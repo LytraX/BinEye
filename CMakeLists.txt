@@ -1,0 +1,36 @@
+cmake_minimum_required(VERSION 3.16)
+project(BinEye LANGUAGES CXX)
+
+find_package(fmt CONFIG REQUIRED)
+
+include(FetchContent)
+FetchContent_Declare(
+  webview
+  GIT_REPOSITORY https://github.com/webview/webview.git
+  GIT_TAG        0.12.0
+)
+FetchContent_MakeAvailable(webview)
+
+add_executable(BinEye WIN32 bineye.cpp)
+
+
+target_link_libraries(BinEye PRIVATE fmt::fmt webview::core)
+
+# Platform-specific dependencies
+if(WIN32)
+  target_compile_definitions(BinEye PRIVATE WEBVIEW_STATIC)
+
+  # 🚨 THIS IS WHAT FIXES THE CONSOLE WINDOW
+  # tells linker to treat main() as entry point even in GUI subsystem
+  target_link_options(BinEye PRIVATE "/ENTRY:mainCRTStartup")
+
+  target_link_libraries(BinEye PRIVATE user32 ole32 oleaut32 uuid gdi32)
+elseif(APPLE)
+  find_library(WEBKIT_LIBRARY WebKit REQUIRED)
+  target_link_libraries(BinEye PRIVATE ${WEBKIT_LIBRARY})
+elseif(UNIX)
+  find_package(PkgConfig REQUIRED)
+  pkg_check_modules(GTK REQUIRED gtk+-3.0 webkit2gtk-4.0)
+  target_include_directories(BinEye PRIVATE ${GTK_INCLUDE_DIRS})
+  target_link_libraries(BinEye PRIVATE ${GTK_LIBRARIES})
+endif()
