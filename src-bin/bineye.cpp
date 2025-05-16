@@ -1,0 +1,59 @@
+#include <filesystem>
+#include <thread>
+#include <webview.h>
+#include <fmt/core.h>
+#include <json-c/json.h>
+
+int main() {
+    fmt::print("Hello New World!\n");
+
+    // assume cwd or exe-cwd is your project root
+    std::filesystem::path index = std::filesystem::current_path() / "../index.html";
+    std::string url = std::string("file://") + index.u8string();
+
+    webview::webview w(true, nullptr);
+    w.set_title("Bineye");
+    w.set_size(800, 600, WEBVIEW_HINT_NONE);
+
+    w.bind("startLongTask", [&](const std::string &raw) -> std::string {
+        // parse with json-c
+        json_object *jarr = json_tokener_parse(raw.c_str());
+        if (!jarr ||
+            json_object_get_type(jarr) != json_type_array ||
+            json_object_array_length(jarr) < 1)
+        {
+            if (jarr) json_object_put(jarr);
+            throw std::runtime_error("Invalid JSON callback name");
+        }
+
+        json_object *jname = json_object_array_get_idx(jarr, 0);
+        if (json_object_get_type(jname) != json_type_string) {
+            json_object_put(jarr);
+            throw std::runtime_error("Callback name is not a string");
+        }
+
+        std::string cbName = json_object_get_string(jname);
+        json_object_put(jarr);
+
+        std::thread([cbName, &w]() {
+            constexpr int STEPS = 50;
+            for (int i = 0; i <= STEPS; ++i) {
+                std::this_thread::sleep_for(std::chrono::milliseconds(200));
+                int pct = (i * 100) / STEPS;
+                std::string js = std::string("window['")
+                               + cbName
+                               + "']("
+                               + std::to_string(pct)
+                               + ");";
+                w.dispatch([js, &w]() { w.eval(js); });
+            }
+        }).detach();
+
+        return "";  // success
+    });
+
+    w.navigate(url.c_str());
+    w.run();
+
+    return 0;
+}

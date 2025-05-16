@@ -1,7 +1,8 @@
 cmake_minimum_required(VERSION 3.16)
 project(BinEye LANGUAGES CXX)
 
-find_package(fmt CONFIG REQUIRED)
+find_package(fmt       CONFIG REQUIRED)
+find_package(json-c    CONFIG REQUIRED)
 
 include(FetchContent)
 FetchContent_Declare(
@@ -11,10 +12,15 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(webview)
 
-add_executable(BinEye WIN32 bineye.cpp)
+add_executable(BinEye WIN32 src-bin/bineye.cpp)
 
 
-target_link_libraries(BinEye PRIVATE fmt::fmt webview::core)
+target_link_libraries(BinEye
+    PRIVATE
+      webview::core
+      fmt::fmt
+      json-c::json-c
+)
 
 # Platform-specific dependencies
 if(WIN32)
@@ -30,7 +36,7 @@ elseif(APPLE)
   target_link_libraries(BinEye PRIVATE ${WEBKIT_LIBRARY})
 elseif(UNIX)
   find_package(PkgConfig REQUIRED)
-  pkg_check_modules(GTK REQUIRED gtk+-3.0 webkit2gtk-4.0)
+  pkg_check_modules(GTK REQUIRED gtk+-3.0 webkit2gtk-4.1)
   target_include_directories(BinEye PRIVATE ${GTK_INCLUDE_DIRS})
   target_link_libraries(BinEye PRIVATE ${GTK_LIBRARIES})
 endif()

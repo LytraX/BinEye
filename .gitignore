@@ -2,3 +2,5 @@ build/
 build-release/
 node_modules/
 dist/
+# vcpkg local install folder
+vcpkg_installed/

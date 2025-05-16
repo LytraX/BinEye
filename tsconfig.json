@@ -1,0 +1,17 @@
+{
+  "compilerOptions": {
+    "moduleResolution": "node",
+    "esModuleInterop": true,
+    "allowSyntheticDefaultImports": true,
+    "jsx": "react-jsx",
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["src-app/*"]
+    },
+    "types": ["vite/client", "node"],
+  },
+  "include": [
+    "src-app",
+    "vite.config.ts"
+  ]
+}
