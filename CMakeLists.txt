@@ -30,11 +30,20 @@ add_executable(BinEye
     src-bin/utils/PathUtils.cpp
 )
 
+add_executable(DevInfo
+    src-devinfo/devinfo.cpp
+)
+
 target_link_libraries(BinEye
     PRIVATE
       webview::core
       fmt::fmt
       json-c::json-c
+)
+
+target_link_libraries(DevInfo
+    PRIVATE
+      fmt::fmt
 )
 
 # Platform-specific dependencies

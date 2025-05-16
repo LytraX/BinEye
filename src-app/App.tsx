@@ -10,7 +10,7 @@ const App: React.FC = () => {
     setPct(0);
     await startLongTaskAsync(setPct);
     setBusy(false);
-    alert("All done!");
+    alert('All done!');
   };
 
   return (
@@ -19,11 +19,11 @@ const App: React.FC = () => {
       <p>Welcome to your Vite + React + TypeScript app!</p>
       <div>
         <button onClick={handleClick} disabled={busy}>
-          {busy ? `Working… ${pct}%` : "Start Long Task"}
+          {busy ? `Working… ${pct}%` : 'Start Long Task'}
         </button>
       </div>
     </div>
-  )
-}
+  );
+};
 
-export default App
+export default App;
