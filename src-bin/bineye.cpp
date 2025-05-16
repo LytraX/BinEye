@@ -3,12 +3,20 @@
 #include <webview.h>
 #include <fmt/core.h>
 #include <json-c/json.h>
+#include <iostream>
+#include "utils/PathUtils.h"
 
-int main() {
+int main(int argc, char* argv[]) {
     fmt::print("Hello New World!\n");
 
+    // Compute the “baseDir” where index.html actually lives in dev.
+    std::filesystem::path exe = std::filesystem::canonical(argv[0]);
+    std::filesystem::path exeDir = exe.parent_path();
+    std::filesystem::path baseDir = PathUtils::locateDevRootDir(exe);
+
+
     // assume cwd or exe-cwd is your project root
-    std::filesystem::path index = std::filesystem::current_path() / "../index.html";
+    std::filesystem::path index = baseDir / "../index.html";
     std::string url = std::string("file://") + index.u8string();
 
     webview::webview w(true, nullptr);

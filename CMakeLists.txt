@@ -16,8 +16,19 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(webview)
 
-add_executable(BinEye WIN32 src-bin/bineye.cpp)
+# 🔧 Define platform-specific flags
+set(EXECUTABLE_GUI_FLAG "")
+if(WIN32)
+  set(EXECUTABLE_GUI_FLAG WIN32)
+elseif(APPLE)
+  set(EXECUTABLE_GUI_FLAG MACOSX_BUNDLE)
+endif()
 
+add_executable(BinEye
+  ${EXECUTABLE_GUI_FLAG}
+    src-bin/bineye.cpp
+    src-bin/utils/PathUtils.cpp
+)
 
 target_link_libraries(BinEye
     PRIVATE
