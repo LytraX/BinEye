@@ -11,5 +11,5 @@ cmake --build build
 
 ```sh
 cmake --preset=release
-cmake --build build
+cmake --build build-release
 ```

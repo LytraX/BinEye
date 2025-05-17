@@ -1,6 +1,8 @@
 {
   "dependencies": [
     "fmt",
-    "json-c"
+    "json-c",
+    "cpp-httplib",
+    "cmakerc"
   ]
 }

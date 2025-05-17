@@ -1,7 +1,10 @@
 import { useState } from 'react';
 import { startLongTaskAsync } from './utils';
+import { useEnvironment } from './utils/use-environment';
 
 const App: React.FC = () => {
+  const { mode, isDev, isProd, baseUrl, apiUrl } = useEnvironment();
+  console.log('Environment:', { mode, isDev, isProd, baseUrl, apiUrl });
   const [pct, setPct] = useState(0);
   const [busy, setBusy] = useState(false);
 
@@ -15,7 +18,7 @@ const App: React.FC = () => {
 
   return (
     <div className="app">
-      <h1>Hello, world!!</h1>
+      <h1>Hello, world!!!</h1>
       <p>Welcome to your Vite + React + TypeScript app!</p>
       <div>
         <button onClick={handleClick} disabled={busy}>

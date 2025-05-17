@@ -1,23 +1,29 @@
+#include <iostream>
 #include <filesystem>
 #include <thread>
+#include <string>
+#include <unordered_map>
+#include <httplib.h>
 #include <webview.h>
 #include <fmt/core.h>
 #include <json-c/json.h>
-#include <iostream>
-#include "utils/PathUtils.h"
+
+#include "infrastructure/Server.h"
+#include "infrastructure/Console.h"
 
 int main(int argc, char* argv[]) {
-    fmt::print("Hello New World!\n");
-
     // Compute the “baseDir” where index.html actually lives in dev.
     std::filesystem::path exe = std::filesystem::canonical(argv[0]);
-    std::filesystem::path exeDir = exe.parent_path();
-    std::filesystem::path baseDir = PathUtils::locateDevRootDir(exe);
+    std::string logFile = (std::filesystem::current_path() / "debug.log").string();
+    bool devMode = Console::initialize(logFile);
 
+    Server::initialize(exe);
+    Server::start();
 
-    // assume cwd or exe-cwd is your project root
-    std::filesystem::path index = baseDir / "../index.html";
-    std::string url = std::string("file://") + index.u8string();
+    std::string url = Server::getUrl();
+
+    fmtprint("Executable path: {}\n", exe.u8string());
+    fmtprint("Server URL: {}\n", url);
 
     webview::webview w(true, nullptr);
     w.set_title("Bineye");
@@ -62,6 +68,9 @@ int main(int argc, char* argv[]) {
 
     w.navigate(url.c_str());
     w.run();
+
+    Console::shutdown();
+    Server::stop();
 
     return 0;
 }

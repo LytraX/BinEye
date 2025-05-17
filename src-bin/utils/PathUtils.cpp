@@ -19,4 +19,11 @@ std::filesystem::path locateDevRootDir(const fs::path& argv0) {
     return dir;
 }
 
+std::filesystem::path locateProdRootDir(const fs::path& argv0) {
+    fs::path exe = fs::canonical(argv0);
+    fs::path dir = exe.parent_path();
+
+    return dir;
+}
+
 } // namespace PathUtils
