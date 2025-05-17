@@ -12,7 +12,9 @@
 #include <unordered_map>
 #include <httplib.h>        // from cpp-httplib
 #include <cmrc/cmrc.hpp>    // CMake Resource Compiler
+
 #include "utils/PathUtils.h"
+#include "infrastructure/Console.h"
 
 CMRC_DECLARE(assets); // Declare the resource namespace for "dist/"
 
@@ -59,35 +61,35 @@ namespace Server {
     /// Initialize the server. Must be called before start().
     /// exePath: argv[0] path to determine dist location in release.
     inline void initialize(const std::filesystem::path& exePath) {
-#ifdef _DEBUG
+#ifdef BINEYE_DEBUG
         isDev = true;
-        std::cout << "[Server] Dev mode: ready for custom handlers or proxy" << std::endl;
+        fmtprint("[Server] Dev mode: ready for custom handlers or proxy\n");
 #else
         isDev = false;
         auto fs = cmrc::assets::get_filesystem();
-        std::cout << "[Server] Release mode: serving embedded static files" << std::endl;
+        fmtprint("[Server] Release mode: serving embedded static files\n");
 
-        LOG("[CMRC Debug] Listing all embedded files:");
-        try {
-            for (auto const& entry : fs.iterate_directory("")) {
-                LOG(" - " + entry.filename() +
-                       (entry.is_directory() ? " (dir)" : " (file)"));
+        // LOG("[CMRC Debug] Listing all embedded files:");
+        // try {
+        //     for (auto const& entry : fs.iterate_directory("")) {
+        //         LOG(" - " + entry.filename() +
+        //                (entry.is_directory() ? " (dir)" : " (file)"));
 
-                // If it's a directory, also list its contents
-                if (entry.is_directory()) {
-                    try {
-                        for (auto const& subentry : fs.iterate_directory(entry.filename())) {
-                            LOG("   - " + entry.filename() + "/" + subentry.filename() +
-                                   (subentry.is_directory() ? " (dir)" : " (file)"));
-                        }
-                    } catch (const std::exception& e) {
-                        LOG("   Error listing directory: " + std::string(e.what()));
-                    }
-                }
-            }
-        } catch (const std::exception& e) {
-            LOG("[CMRC Debug] Error listing files: " + std::string(e.what()));
-        }
+        //         // If it's a directory, also list its contents
+        //         if (entry.is_directory()) {
+        //             try {
+        //                 for (auto const& subentry : fs.iterate_directory(entry.filename())) {
+        //                     LOG("   - " + entry.filename() + "/" + subentry.filename() +
+        //                            (subentry.is_directory() ? " (dir)" : " (file)"));
+        //                 }
+        //             } catch (const std::exception& e) {
+        //                 LOG("   Error listing directory: " + std::string(e.what()));
+        //             }
+        //         }
+        //     }
+        // } catch (const std::exception& e) {
+        //     LOG("[CMRC Debug] Error listing files: " + std::string(e.what()));
+        // }
 
         svr.Get(R"(.*)", [fs](const httplib::Request& req, httplib::Response& res) {
             std::string path = req.path;
@@ -125,20 +127,26 @@ namespace Server {
 #endif
         // Common: log requests and errors
         svr.set_logger([](const httplib::Request& req, const httplib::Response& res) {
-            std::cout << "[HTTP] " << req.method << " " << req.path
-                      << " -> " << res.status << std::endl;
+            fmtprint("[HTTP] {} {} -> {}", req.method, req.path, res.status);
         });
         svr.set_error_handler([](const httplib::Request& req, httplib::Response& res) {
-            std::cerr << "[HTTP-ERR] " << res.status << " for " << req.path << std::endl;
+            fmtprint("[HTTP-ERR] {} {} -> {}", req.method, req.path, res.status);
+
+            if (res.status == 404) {
+                res.set_content("Not Found", "text/plain");
+            } else if (res.status == 500) {
+                res.set_content("Internal Server Error", "text/plain");
+            } else {
+                res.set_content("Error: " + std::to_string(res.status), "text/plain");
+            }
         });
     }
 
     /// Start the HTTP server on localhost:8080.
     inline void start() {
         serverPort = svr.bind_to_any_port("localhost");
-        LOG("[Server] Bound to port " << serverPort);
+        fmtprint("[Server] Bound to port {}\n", serverPort);
         svrThread = std::thread([]() {
-            // svr.listen("localhost", 8080);
             // Start listening on the bound port
             svr.listen_after_bind();
         });

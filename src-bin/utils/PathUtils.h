@@ -10,7 +10,7 @@ std::filesystem::path locateProdRootDir(const std::filesystem::path& argv0);
 
 /// Returns the full path to index.html next to your executable.
 inline std::filesystem::path locateIndexHtml(const std::filesystem::path& argv0) {
-#ifdef _DEBUG
+#ifdef BINEYE_DEBUG
     return locateDevRootDir(argv0) / "../index.html";
 #else
     return locateProdRootDir(argv0) / "index.html";
