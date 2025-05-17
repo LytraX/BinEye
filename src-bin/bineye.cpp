@@ -10,11 +10,13 @@
 
 #include "infrastructure/Server.h"
 #include "infrastructure/Console.h"
+#include "utils/PathUtils.h"
 
 int main(int argc, char* argv[]) {
     // Compute the “baseDir” where index.html actually lives in dev.
     std::filesystem::path exe = std::filesystem::canonical(argv[0]);
-    std::string logFile = (std::filesystem::current_path() / "debug.log").string();
+    auto rootDir = PathUtils::locateDevRootDir(exe);
+    std::string logFile = (rootDir / "debug.log").string();
     bool devMode = Console::initialize(logFile);
 
     Server::initialize(exe);
@@ -54,6 +56,7 @@ int main(int argc, char* argv[]) {
             for (int i = 0; i <= STEPS; ++i) {
                 std::this_thread::sleep_for(std::chrono::milliseconds(200));
                 int pct = (i * 100) / STEPS;
+                fmtprint("[Backend Call] {}: {}%\n", cbName, pct);
                 std::string js = std::string("window['")
                                + cbName
                                + "']("
