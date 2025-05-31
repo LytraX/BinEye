@@ -1,0 +1,59 @@
+.container {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  padding: 4px;
+  font-size: 0.9rem;
+  background-color: #383e4a;
+  border-bottom: 1px solid var(--control-border-color);
+
+  > div {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid var(--control-border-color);
+    border-radius: 4px;
+    background-color: rgba(255, 255, 255, 0.1);
+    user-select: none;
+
+    span {
+      padding: 2px 6px;
+      padding-top: 2.5px;
+      line-height: 1;
+      border-right: 1px solid var(--control-border-color);
+
+      &:last-of-type {
+        border-right: none;
+      }
+    }
+  }
+}
+
+.focused {
+  background-color: #2eb14e;
+  border-bottom-color: #228139;
+
+  > div {
+    background-color: rgba(0, 0, 0, 0.8);
+  }
+}
+
+.firstBlock {
+  border-top-left-radius: calc((1 - var(--has-scroll)) * 4px);
+}
+
+.lastBlock {
+  border-top-right-radius: calc((1 - var(--has-scroll)) * 4px);
+  border-right: 0;
+}
+
+.index {
+  color: #27babb;
+}
+
+.bits {
+  color: #2eb14e;
+}
+
+.word {
+  color: #af9326;
+}

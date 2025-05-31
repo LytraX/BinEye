@@ -12,9 +12,9 @@ endif()
 
 # Define a platform-independent DEBUG macro
 if(CMAKE_BUILD_TYPE STREQUAL "Debug")
-    add_compile_definitions(BINEYE_DEBUG)
+  add_compile_definitions(BINEYE_DEBUG)
 else()
-    add_compile_definitions(BINEYE_RELEASE)
+  add_compile_definitions(BINEYE_RELEASE)
 endif()
 
 message(STATUS "Build type: ${CMAKE_BUILD_TYPE}")
@@ -25,10 +25,26 @@ find_package(httplib CONFIG REQUIRED)
 find_package(CMakeRC CONFIG REQUIRED)
 
 include(FetchContent)
+option(
+  WEBVIEW_SOURCE_DIR
+  "If set, will use this local directory instead of cloning from GitHub"
+  ""
+)
+
+if(WEBVIEW_SOURCE_DIR)
+  file(TO_CMAKE_PATH "${WEBVIEW_SOURCE_DIR}" WEBVIEW_SOURCE_DIR)
+  set(
+    FETCHCONTENT_SOURCE_DIR_webview
+    "${WEBVIEW_SOURCE_DIR}"
+    CACHE PATH "Override webview source with a local checkout")
+endif()
+
 FetchContent_Declare(
   webview
-  GIT_REPOSITORY https://github.com/webview/webview.git
-  GIT_TAG        0.12.0
+  SOURCE_DIR "${WEBVIEW_SOURCE_DIR}"
+  # GIT_REPOSITORY https://github.com/webview/webview.git
+  # GIT_TAG        master
+  # SOURCE_DIR will be picked up automatically if FETCHCONTENT_SOURCE_DIR_webview is set
 )
 FetchContent_MakeAvailable(webview)
 
@@ -63,27 +79,35 @@ add_executable(DevInfo
 )
 
 target_link_libraries(BinEye
-    PRIVATE
-      webview::core
-      fmt::fmt
-      json-c::json-c
-      httplib::httplib
-      assets::res
+  PRIVATE
+    webview::core
+    fmt::fmt
+    json-c::json-c
+    httplib::httplib
+    assets::res
 )
 
 target_include_directories(BinEye PRIVATE
-    ${CMAKE_BINARY_DIR}  # This is where cmrc.hpp is generated
-    ${CMAKE_SOURCE_DIR}/src-bin
+  ${CMAKE_BINARY_DIR}  # This is where cmrc.hpp is generated
+  ${CMAKE_SOURCE_DIR}/src-bin
 )
 
 target_link_libraries(DevInfo
-    PRIVATE
-      fmt::fmt
+  PRIVATE
+    fmt::fmt
+)
+
+target_include_directories(DevInfo PRIVATE
+  ${CMAKE_SOURCE_DIR}/src-bin  # So we can include code from src-bin
 )
 
 # Platform-specific dependencies
 if(WIN32)
   target_compile_definitions(BinEye PRIVATE WEBVIEW_STATIC)
+
+  set_target_properties(DevInfo PROPERTIES
+    WIN32_EXECUTABLE FALSE
+  )
 
   # 🚨 THIS IS WHAT FIXES THE CONSOLE WINDOW
   # tells linker to treat main() as entry point even in GUI subsystem

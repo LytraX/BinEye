@@ -161,10 +161,7 @@ namespace Server {
     /// Get the URL for WebView to navigate.
     /// In dev: Vite dev server, in release: embedded server
     inline std::string getUrl() {
-        if (isDev) {
-            return "http://localhost:5173/";
-        } else {
-            return "http://localhost:" + std::to_string(serverPort) + "/index-prod.html";
-        }
+        auto port = isDev ? 5173 : serverPort;
+        return "http://localhost:" + std::to_string(port);
     }
 }

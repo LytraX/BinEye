@@ -29,7 +29,7 @@ int main(int argc, char* argv[]) {
 
     webview::webview w(true, nullptr);
     w.set_title("Bineye");
-    w.set_size(800, 600, WEBVIEW_HINT_NONE);
+    w.set_size(800, 600, WEBVIEW_HINT_MIN);
 
     w.bind("startLongTask", [&](const std::string &raw) -> std::string {
         // parse with json-c

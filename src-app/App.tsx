@@ -1,32 +1,38 @@
-import { useState } from 'react';
-import { startLongTaskAsync } from './utils';
-import { useEnvironment } from './utils/use-environment';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router';
+import CssBaseline from '@mui/joy/CssBaseline';
+import { CssVarsProvider } from '@mui/joy/styles';
+import { AppLayout } from '@ui';
+import { AnimationLayout } from '@ui/animation-layout';
+import { Bits } from '@features/tools';
+import { Settings } from '@features/settings';
 
-const App: React.FC = () => {
-  const { mode, isDev, isProd, baseUrl, apiUrl } = useEnvironment();
-  console.log('Environment:', { mode, isDev, isProd, baseUrl, apiUrl });
-  const [pct, setPct] = useState(0);
-  const [busy, setBusy] = useState(false);
-
-  const handleClick = async () => {
-    setBusy(true);
-    setPct(0);
-    await startLongTaskAsync(setPct);
-    setBusy(false);
-    alert('All done!');
-  };
-
+export function App() {
   return (
-    <div className="app">
-      <h1>Hello, world!!!!</h1>
-      <p>Welcome to your Vite + React + TypeScript app!</p>
-      <div>
-        <button onClick={handleClick} disabled={busy}>
-          {busy ? `Working… ${pct}%` : 'Start Long Task'}
-        </button>
-      </div>
-    </div>
+    <CssVarsProvider defaultMode="dark">
+      <CssBaseline />
+      <BrowserRouter>
+        <Routes>
+          <Route path="/" element={<AppLayout />}>
+            <Route index element={<Navigate to="/tools/bits" replace />} />
+            <Route
+              path="/tools/bits"
+              element={
+                <AnimationLayout>
+                  <Bits />
+                </AnimationLayout>
+              }
+            />
+            <Route
+              path="/settings"
+              element={
+                <AnimationLayout>
+                  <Settings />
+                </AnimationLayout>
+              }
+            />
+          </Route>
+        </Routes>
+      </BrowserRouter>
+    </CssVarsProvider>
   );
-};
-
-export default App;
+}

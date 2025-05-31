@@ -1,0 +1,329 @@
+export type BitIntResolution = 8 | 16 | 32 | 64 | 128 | 256 | 512 | 1024;
+
+/**
+ * Represents a fixed-bit resolution BigInt value
+ */
+export class BitInt {
+  private value: bigint;
+  private resolution: BitIntResolution;
+
+  /**
+   * Creates a new BitInt instance
+   * @param value The value to store (defaults to 0)
+   * @param resolution The bit resolution (8, 16, 32, 64, 128, 256, 512, or 1024)
+   */
+  constructor(
+    value: bigint | number | string = 0n,
+    resolution: BitIntResolution = 64
+  ) {
+    this.resolution = resolution;
+
+    // Convert input to bigint if needed
+    const bigintValue = typeof value === 'bigint' ? value : BigInt(value);
+
+    // Apply bit mask based on resolution
+    const mask = (1n << BigInt(this.resolution)) - 1n;
+    this.value = bigintValue & mask;
+  }
+
+  /**
+   * Gets the current value
+   */
+  getValue(): bigint {
+    return this.value;
+  }
+
+  /**
+   * Gets the current bit resolution
+   */
+  getResolution(): number {
+    return this.resolution;
+  }
+
+  /**
+   * Extracts a word of specified bit width from the BitInt at the given index
+   * @param index The word index (0-based)
+   * @param wordBits The bit width of each word (8, 16, 32, etc.)
+   * @returns A BigInt containing the extracted word
+   * @throws Error if the extraction would exceed the bit resolution
+   */
+  getWordOf(index: number, wordBits: number): bigint {
+    if (index < 0) {
+      throw new Error('Index cannot be negative');
+    }
+
+    const startBit = index * wordBits;
+    const endBit = startBit + wordBits;
+
+    if (endBit > this.resolution) {
+      throw new Error(
+        `Word extraction would exceed bit resolution. Requested bits ${startBit}-${endBit - 1}, but resolution is ${this.resolution} bits`
+      );
+    }
+
+    // Create a mask for the word
+    const wordMask = (1n << BigInt(wordBits)) - 1n;
+
+    // Shift the value right to align the desired word to the least significant bits
+    // Then apply the mask to extract only the word bits
+    return (this.value >> BigInt(startBit)) & wordMask;
+  }
+
+  /**
+   * Sets a word of specified bit width in the BitInt at the given index
+   * @param index The word index (0-based)
+   * @param wordBits The bit width of each word (8, 16, 32, etc.)
+   * @param value The value to set (will be masked to fit within wordBits)
+   * @throws Error if the operation would exceed the bit resolution
+   */
+  setWordOf(
+    index: number,
+    wordBits: number,
+    value: bigint | number | string
+  ): void {
+    if (index < 0) {
+      throw new Error('Index cannot be negative');
+    }
+
+    const startBit = index * wordBits;
+    const endBit = startBit + wordBits;
+
+    if (endBit > this.resolution) {
+      throw new Error(
+        `Word setting would exceed bit resolution. Requested bits ${startBit}-${endBit - 1}, but resolution is ${this.resolution} bits`
+      );
+    }
+
+    const bigintValue = typeof value === 'bigint' ? value : BigInt(value);
+
+    // Create a mask for the word and ensure the value fits within the word size
+    const wordMask = (1n << BigInt(wordBits)) - 1n;
+    const maskedValue = bigintValue & wordMask;
+
+    // Create a mask to clear the target bits in the current value
+    const clearMask = ~(wordMask << BigInt(startBit));
+
+    // Clear the target bits and set the new value
+    this.value = (this.value & clearMask) | (maskedValue << BigInt(startBit));
+
+    // Ensure we still respect the overall bit resolution
+    const overallMask = (1n << BigInt(this.resolution)) - 1n;
+    this.value = this.value & overallMask;
+  }
+
+  /**
+   * Sets or unsets a specific bit within a word
+   * @param index The word index
+   * @param wordBits The word size in bits
+   * @param bitIndex The bit index within the word (0 = first bit of the word)
+   * @param value true to set bit, false to unset bit
+   */
+  setBitInWord(
+    index: number,
+    wordBits: number,
+    bitIndex: number,
+    value: boolean
+  ): void {
+    if (bitIndex < 0 || bitIndex >= wordBits) {
+      throw new Error(
+        `Bit index ${bitIndex} is out of range for ${wordBits}-bit word`
+      );
+    }
+
+    const currentWordValue = this.getWordOf(index, wordBits);
+    const bitMask = 1n << BigInt(bitIndex);
+
+    let newWordValue: bigint;
+    if (value) {
+      // Set the bit
+      newWordValue = currentWordValue | bitMask;
+    } else {
+      // Unset the bit
+      newWordValue = currentWordValue & ~bitMask;
+    }
+
+    this.setWordOf(index, wordBits, newWordValue);
+  }
+
+  /**
+   * Gets the value of a specific bit within a word
+   * @param index The word index
+   * @param wordBits The word size in bits
+   * @param bitIndex The bit index within the word (0 = first bit of the word)
+   * @returns true if bit is set, false if unset
+   */
+  getBitInWord(index: number, wordBits: number, bitIndex: number): boolean {
+    if (bitIndex < 0 || bitIndex >= wordBits) {
+      throw new Error(
+        `Bit index ${bitIndex} is out of range for ${wordBits}-bit word`
+      );
+    }
+
+    const wordValue = this.getWordOf(index, wordBits);
+    return ((wordValue >> BigInt(bitIndex)) & 1n) === 1n;
+  }
+
+  /**
+   * Toggles a specific bit within a word
+   * @param index The word index
+   * @param wordBits The word size in bits
+   * @param bitIndex The bit index within the word (0 = first bit of the word)
+   */
+  toggleBitInWord(index: number, wordBits: number, bitIndex: number): void {
+    const currentValue = this.getBitInWord(index, wordBits, bitIndex);
+    this.setBitInWord(index, wordBits, bitIndex, !currentValue);
+  }
+
+  /**
+   * Gets the maximum number of words of a given bit width that fit in this BitInt
+   * @param wordBits The bit width of each word
+   * @returns The number of complete words that fit
+   */
+  getMaxWordCount(wordBits: number): number {
+    return Math.floor(this.resolution / wordBits);
+  }
+
+  blocksCount(resolution: BitIntResolution): number {
+    return Math.floor(this.resolution / resolution);
+  }
+
+  /**
+   * Adds a value to the current value, respecting bit resolution
+   */
+  add(other: BitInt | bigint | number | string): BitInt {
+    const otherValue =
+      other instanceof BitInt ? other.getValue() : BigInt(other);
+    const mask = (1n << BigInt(this.resolution)) - 1n;
+    const result = (this.value + otherValue) & mask;
+    return new BitInt(result, this.resolution);
+  }
+
+  /**
+   * Subtracts a value from the current value, respecting bit resolution
+   */
+  subtract(other: BitInt | bigint | number | string): BitInt {
+    const otherValue =
+      other instanceof BitInt ? other.getValue() : BigInt(other);
+    const mask = (1n << BigInt(this.resolution)) - 1n;
+    const result = (this.value - otherValue) & mask;
+    return new BitInt(result, this.resolution);
+  }
+
+  /**
+   * Multiplies the current value by another value, respecting bit resolution
+   */
+  multiply(other: BitInt | bigint | number | string): BitInt {
+    const otherValue =
+      other instanceof BitInt ? other.getValue() : BigInt(other);
+    const mask = (1n << BigInt(this.resolution)) - 1n;
+    const result = (this.value * otherValue) & mask;
+    return new BitInt(result, this.resolution);
+  }
+
+  /**
+   * Divides the current value by another value
+   */
+  divide(other: BitInt | bigint | number | string): BitInt {
+    const otherValue =
+      other instanceof BitInt ? other.getValue() : BigInt(other);
+    if (otherValue === 0n) {
+      throw new Error('Division by zero');
+    }
+    const result = this.value / otherValue;
+    return new BitInt(result, this.resolution);
+  }
+
+  /**
+   * Performs a bitwise AND operation
+   */
+  and(other: BitInt | bigint | number | string): BitInt {
+    const otherValue =
+      other instanceof BitInt ? other.getValue() : BigInt(other);
+    const result = this.value & otherValue;
+    return new BitInt(result, this.resolution);
+  }
+
+  /**
+   * Performs a bitwise OR operation
+   */
+  or(other: BitInt | bigint | number | string): BitInt {
+    const otherValue =
+      other instanceof BitInt ? other.getValue() : BigInt(other);
+    const result = this.value | otherValue;
+    return new BitInt(result, this.resolution);
+  }
+
+  /**
+   * Performs a bitwise XOR operation
+   */
+  xor(other: BitInt | bigint | number | string): BitInt {
+    const otherValue =
+      other instanceof BitInt ? other.getValue() : BigInt(other);
+    const result = this.value ^ otherValue;
+    return new BitInt(result, this.resolution);
+  }
+
+  /**
+   * Performs a left shift operation
+   */
+  leftShift(bits: number): BitInt {
+    const mask = (1n << BigInt(this.resolution)) - 1n;
+    const result = (this.value << BigInt(bits)) & mask;
+    return new BitInt(result, this.resolution);
+  }
+
+  /**
+   * Performs a right shift operation
+   */
+  rightShift(bits: number): BitInt {
+    const result = this.value >> BigInt(bits);
+    return new BitInt(result, this.resolution);
+  }
+
+  /**
+   * Converts to a string representation
+   */
+  toString(radix?: number): string {
+    return this.value.toString(radix);
+  }
+
+  /**
+   * Converts to a hexadecimal string
+   */
+  toHex(): string {
+    return '0x' + this.value.toString(16);
+  }
+
+  /**
+   * Converts to a binary string
+   */
+  toBinary(): string {
+    return '0b' + this.value.toString(2).padStart(this.resolution, '0');
+  }
+
+  /**
+   * Converts to a JSON representation
+   */
+  toJSON(): string {
+    return JSON.stringify({
+      value: this.value.toString(),
+      resolution: this.resolution,
+    });
+  }
+
+  /**
+   * Creates a BitInt from a JSON representation
+   * @param json The JSON string to parse
+   * @returns A new BitInt instance
+   */
+  static fromJSON(json: string): BitInt {
+    const data = JSON.parse(json) as {
+      value: string;
+      resolution: BitIntResolution;
+    };
+    if (typeof data.value !== 'string' || typeof data.resolution !== 'number') {
+      throw new Error('Invalid JSON format for BitInt');
+    }
+    return new BitInt(data.value, data.resolution);
+  }
+}
