@@ -1,0 +1,3 @@
+#include "resource.h"
+IDI_APP_ICON ICON "../assets/app-icons/app.ico"
+IDI_APP_ICON_SMALL ICON "../assets/app-icons/app.ico"

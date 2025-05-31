@@ -8,9 +8,11 @@
 #include <fmt/core.h>
 #include <json-c/json.h>
 
+#include "infrastructure/IconManager.h"
 #include "infrastructure/Server.h"
 #include "infrastructure/Console.h"
 #include "utils/PathUtils.h"
+#include "bineye.h"
 
 int main(int argc, char* argv[]) {
     // Compute the “baseDir” where index.html actually lives in dev.
@@ -30,6 +32,8 @@ int main(int argc, char* argv[]) {
     webview::webview w(true, nullptr);
     w.set_title("Bineye");
     w.set_size(800, 600, WEBVIEW_HINT_MIN);
+
+    IconManager::setIcon(w);
 
     w.bind("startLongTask", [&](const std::string &raw) -> std::string {
         // parse with json-c

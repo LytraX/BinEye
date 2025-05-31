@@ -2,6 +2,7 @@ build/
 build-release/
 node_modules/
 dist/
+design/
 
 # vcpkg local install folder
 vcpkg_installed/

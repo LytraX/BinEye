@@ -58,12 +58,32 @@ cmrc_add_resource_library(assets_res
   ${ASSETS_FILES}
 )
 
+set(APP_ICONS_DIR "${CMAKE_SOURCE_DIR}/assets/app-icons")
+
 set_target_properties(assets_res PROPERTIES EXCLUDE_FROM_ALL TRUE)
+
+set(RASTER_ICON_FILES
+  "${APP_ICONS_DIR}/app-16.png"
+  "${APP_ICONS_DIR}/app-32.png"
+  "${APP_ICONS_DIR}/app-48.png"
+  "${APP_ICONS_DIR}/app-64.png"
+  "${APP_ICONS_DIR}/app-128.png"
+  "${APP_ICONS_DIR}/app-256.png"
+)
+
+cmrc_add_resource_library(icons_res
+  ALIAS icons::res
+  NAMESPACE icons
+  ${RASTER_ICON_FILES}
+)
+
+set_target_properties(icons_res PROPERTIES EXCLUDE_FROM_ALL TRUE)
 
 # 🔧 Define platform-specific flags
 set(EXECUTABLE_GUI_FLAG "")
 if(WIN32)
-  set(EXECUTABLE_GUI_FLAG WIN32)
+  set(RESOURCE_FILES "${CMAKE_SOURCE_DIR}/src-bin/resources.rc")
+  set(EXECUTABLE_GUI_FLAG WIN32 ${RESOURCE_FILES})
 elseif(APPLE)
   set(EXECUTABLE_GUI_FLAG MACOSX_BUNDLE)
 endif()
@@ -85,6 +105,7 @@ target_link_libraries(BinEye
     json-c::json-c
     httplib::httplib
     assets::res
+    icons::res
 )
 
 target_include_directories(BinEye PRIVATE
@@ -115,6 +136,14 @@ if(WIN32)
 
   target_link_libraries(BinEye PRIVATE user32 ole32 oleaut32 uuid gdi32)
 elseif(APPLE)
+  set_target_properties(${PROJECT_NAME} PROPERTIES
+      MACOSX_BUNDLE_BUNDLE_NAME "BinEye"
+      MACOSX_BUNDLE_GUI_IDENTIFIER "io.lytrax.bineye"
+      MACOSX_BUNDLE_ICON_FILE "app.icns"
+  )
+  set_source_files_properties("${APP_ICONS_DIR}/app.icns"
+                              PROPERTIES MACOSX_PACKAGE_LOCATION "Resources")
+  target_sources(${PROJECT_NAME} PRIVATE "${APP_ICONS_DIR}/app.icns")
   find_library(WEBKIT_LIBRARY WebKit REQUIRED)
   target_link_libraries(BinEye PRIVATE ${WEBKIT_LIBRARY})
 elseif(UNIX)
