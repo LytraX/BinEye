@@ -1,7 +1,7 @@
+import { memo, useEffect, useRef, useState } from 'react';
 import { Box } from '@mui/joy';
-import { useEffect, useRef, useState } from 'react';
+import { useBitsStore } from '../bits-store';
 import { MinimapBlock } from './minimap-block';
-import { useBitsStore } from '../store';
 
 interface HorizontalMinimapScrollbarProps {
   contentRef: React.RefObject<HTMLElement | null>;
@@ -13,23 +13,22 @@ interface HorizontalMinimapScrollbarProps {
   blockCount?: number;
 }
 
-export function Minimap({
+function MinimapComponent({
   contentRef,
   bits,
   height = 50,
   thumbColor = 'rgba(128, 128, 128, 0.5)',
   thumbHoverColor = 'rgba(128, 128, 128, 0.8)',
-  // backgroundColor = 'rgba(240, 240, 240, 0.5)',
   blockCount = 8,
 }: HorizontalMinimapScrollbarProps) {
   const [isDragging, setIsDragging] = useState<boolean>(false);
   const [thumbPosition, setThumbPosition] = useState<number>(0);
   const [thumbWidth, setThumbWidth] = useState<number>(50);
   const [hovered, setHovered] = useState<boolean>(false);
-  // const [hasScroll, setHasScroll] = useState<boolean | null>(null);
   const [containerWidth, setContainerWidth] = useState<number>(0);
   const scrollbarRef = useRef<HTMLDivElement>(null);
   const thumbRef = useRef<HTMLDivElement>(null);
+  const sheetId = useBitsStore(state => state.sheetId);
   const hasScroll = useBitsStore(state => state.hasScroll);
   const setHasScroll = useBitsStore(state => state.setHasScroll);
 
@@ -38,7 +37,7 @@ export function Minimap({
     if (!scrollbarRef.current) return;
 
     const updateContainerWidth = () => {
-      if (scrollbarRef.current) {
+      if (scrollbarRef.current && scrollbarRef.current.clientWidth > 0) {
         setContainerWidth(scrollbarRef.current.clientWidth);
       }
     };
@@ -65,6 +64,10 @@ export function Minimap({
     const updateThumbDimensions = (): void => {
       if (!contentRef?.current || containerWidth === 0) return;
       const { scrollWidth, clientWidth, scrollLeft } = contentRef.current;
+
+      if (scrollWidth <= 0 || clientWidth <= 0) {
+        return;
+      }
 
       // Check if scrolling is needed
       const needsScroll = scrollWidth > clientWidth;
@@ -157,9 +160,8 @@ export function Minimap({
       onMouseLeave={() => setHovered(false)}
       style={{
         position: 'relative',
-        width: '100%', // Make it responsive
+        width: '100%',
         height: hasScroll ? height : 0,
-        // backgroundColor,
         borderTopLeftRadius: 4,
         borderTopRightRadius: 4,
         cursor: hasScroll ? 'pointer' : 'default',
@@ -179,7 +181,7 @@ export function Minimap({
         {/* Create blocks based on blockCount */}
         {Array.from({ length: blockCount }).map((_, index) => (
           <MinimapBlock
-            key={`minimap${bits}-block${index}`}
+            key={`minimap-${sheetId}-${bits}-block${index}`}
             bits={bits}
             index={index}
             blockCount={blockCount}
@@ -200,8 +202,6 @@ export function Minimap({
             left: Math.round(thumbPosition),
             backgroundColor:
               hovered || isDragging ? thumbHoverColor : thumbColor,
-            // borderTopRightRadius: 4,
-            // borderTopLeftRadius: 4,
             cursor: 'grab',
             transition: isDragging ? 'none' : 'background-color 0.2s',
             zIndex: 10,
@@ -211,3 +211,5 @@ export function Minimap({
     </div>
   );
 }
+
+export const Minimap = memo(MinimapComponent);

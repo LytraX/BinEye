@@ -1,9 +1,9 @@
 import { useRef } from 'react';
 import { Box } from '@mui/joy';
 import { BitIntResolution } from '@data-access/bitint';
+import { useBitsStore } from '../bits-store';
 import { BitNum } from '../bitnum';
 import { Minimap } from './minimap';
-import { useBitsStore } from '../store';
 
 interface BitNumGroupProps {
   bits: BitIntResolution;
@@ -12,6 +12,7 @@ interface BitNumGroupProps {
 
 export function BitNumGroup({ bits, blocksCount }: BitNumGroupProps) {
   const bitsContainerRef = useRef<HTMLDivElement>(null);
+  const singleBlockPortalRef = useRef<HTMLDivElement>(null);
   const hasScroll = useBitsStore(state => state.hasScroll);
 
   if (blocksCount <= 0) {
@@ -33,11 +34,12 @@ export function BitNumGroup({ bits, blocksCount }: BitNumGroupProps) {
       <Minimap
         bits={bits}
         contentRef={bitsContainerRef}
-        height={24}
+        height={23}
         thumbColor="rgba(100, 100, 100, 0.2)"
         thumbHoverColor="rgba(100, 100, 100, 0.4)"
         blockCount={blocksCount}
       />
+      <Box className="portal" ref={singleBlockPortalRef} />
       <Box
         ref={bitsContainerRef}
         data-scrollable="true"
@@ -57,6 +59,9 @@ export function BitNumGroup({ bits, blocksCount }: BitNumGroupProps) {
             index={index}
             bits={bits}
             blocksCount={blocksCount}
+            singleBlockPortalRef={
+              blocksCount === 1 ? singleBlockPortalRef : undefined
+            }
           />
         ))}
       </Box>

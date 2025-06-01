@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
-import { useBitsStore } from './store';
+import { useBitsStore } from '../bits-store';
 
-export function useBitsHandler() {
+export function useSheetHandler() {
   const intResolution = useBitsStore(state => state.intResolution);
   const {
     blocksCount128,

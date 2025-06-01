@@ -1,7 +1,7 @@
 import { memo } from 'react';
 import cc from 'classcat';
+import { useBitsStore } from '../bits-store';
 import styles from './bits.module.scss';
-import { useBitsStore } from '../store';
 
 interface BitsProps {
   bits: number;

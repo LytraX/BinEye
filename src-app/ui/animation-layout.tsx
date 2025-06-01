@@ -7,7 +7,7 @@ export function AnimationLayout({ children }: { children: React.ReactNode }) {
       animate={{ opacity: 1 }}
       style={{
         overflow: 'hidden',
-        backgroundColor: '#21252b',
+        backgroundColor: '#282c34',
       }}
     >
       {children}

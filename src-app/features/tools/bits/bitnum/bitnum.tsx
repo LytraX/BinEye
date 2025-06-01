@@ -1,18 +1,25 @@
 import { Box } from '@mui/joy';
 import { BitIntResolution } from '@data-access/bitint';
+import { RenderPortal } from '@ui/render-portal';
+import { useWordValue } from '../bits-store';
 import { useBitnumHandler } from './use-bitnum-handler';
 import { Header } from './header';
 import { Number } from './number';
 import { Bits } from './bits';
-import { useWordValue } from '../store';
 
 interface BitNumProps {
+  singleBlockPortalRef?: React.RefObject<HTMLDivElement | null>;
   bits: BitIntResolution;
   index: number;
   blocksCount: number;
 }
 
-export function BitNum({ bits, index, blocksCount }: BitNumProps) {
+export function BitNum({
+  singleBlockPortalRef,
+  bits,
+  index,
+  blocksCount,
+}: BitNumProps) {
   const {
     numberRef,
     numberInputRef,
@@ -38,23 +45,35 @@ export function BitNum({ bits, index, blocksCount }: BitNumProps) {
         },
       }}
     >
-      <Header
-        bits={bits}
-        index={index}
-        blocksCount={blocksCount}
-        focused={isFocused}
-        onMouseDown={handlerHeaderMouseDown}
-      />
-      <Number
-        ref={numberRef}
-        inputRef={numberInputRef}
-        isMain
-        bits={bits}
-        index={index}
-        blocksCount={blocksCount}
-        focused={isFocused}
-        intValue={intValue}
-      />
+      <RenderPortal portalRef={singleBlockPortalRef}>
+        <Header
+          bits={bits}
+          index={index}
+          blocksCount={blocksCount}
+          focused={isFocused}
+          onMouseDown={handlerHeaderMouseDown}
+        />
+        <Number
+          ref={numberRef}
+          useCase="main"
+          inputRef={numberInputRef}
+          bits={bits}
+          index={index}
+          base={10}
+          blocksCount={blocksCount}
+          focused={isFocused}
+          intValue={intValue}
+        />
+        <Number
+          useCase="base"
+          bits={bits}
+          index={index}
+          base={16}
+          blocksCount={blocksCount}
+          focused={isFocused}
+          intValue={intValue}
+        />
+      </RenderPortal>
       <Bits bits={bits} index={index} intValue={intValue} />
     </Box>
   );

@@ -1,6 +1,6 @@
 import { useCallback, useRef } from 'react';
 import { BitIntResolution } from '@data-access/bitint';
-import { useBitsStore } from '../store';
+import { useBitsStore } from '../bits-store';
 import type { NumberMethods } from './number';
 
 export function useBitnumHandler({

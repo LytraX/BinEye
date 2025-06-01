@@ -1,5 +1,6 @@
+import { memo } from 'react';
 import cc from 'classcat';
-import { useBitsStore } from '../store';
+import { useBitsStore } from '../bits-store';
 import { MinimapBlockSignature } from './minimap-block-signature';
 import styles from './minimap-block.module.scss';
 
@@ -10,7 +11,7 @@ interface MinimapBlockProps {
   containerWidth: number;
 }
 
-export function MinimapBlock({
+function MinimapBlockComponent({
   bits,
   index,
   blockCount,
@@ -55,3 +56,5 @@ export function MinimapBlock({
     </div>
   );
 }
+
+export const MinimapBlock = memo(MinimapBlockComponent);

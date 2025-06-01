@@ -1,0 +1,46 @@
+.container {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 0 0.2rem;
+}
+
+.label {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.8rem;
+  font-family: 'Courier New', Courier, monospace;
+  border: 0;
+  color: #979797;
+  background-color: transparent;
+
+  > span {
+    line-height: 1;
+  }
+}
+
+.input {
+  @extend .label;
+
+  width: 100%;
+  padding: 0.1rem;
+  outline: none;
+
+  :focus {
+    outline: none;
+    border: 0;
+  }
+}
+
+.containerFocused {
+  background-color: #000000;
+}
+
+.inputFocused {
+  // background-color: #b1b0b0;
+  color: #d6d6d6;
+}
+
+.inputAltered {
+  color: #bb1b1b;
+}
