@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import { Box } from '@mui/joy';
-import { BitIntResolution } from '@data-access/bitint';
+import { BitIntResolution } from '@domain/types';
 import { useBitsStore } from '../bits-store';
 import { BitNum } from '../bitnum';
 import { Minimap } from './minimap';

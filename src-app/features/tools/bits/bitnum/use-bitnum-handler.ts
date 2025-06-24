@@ -1,5 +1,5 @@
 import { useCallback, useRef } from 'react';
-import { BitIntResolution } from '@data-access/bitint';
+import { BitIntResolution } from '@domain/types';
 import { useBitsStore } from '../bits-store';
 import type { NumberMethods } from './number';
 
@@ -12,6 +12,7 @@ export function useBitnumHandler({
 }) {
   const numberRef = useRef<NumberMethods>(null);
   const numberInputRef = useRef<HTMLInputElement>(null);
+  const toggleWordSign = useBitsStore(state => state.toggleWordSign);
   const focusedBlock = useBitsStore(state => state.focusedBlock);
   const focus = useBitsStore(state => state.focus);
   // const unfocus = useBitsStore(state => state.unfocus);
@@ -23,6 +24,20 @@ export function useBitnumHandler({
     }
   };
 
+  const handleToggleSignPress = useCallback(
+    (e: React.MouseEvent<HTMLSpanElement>) => {
+      if (!isFocused) {
+        return;
+      }
+
+      e.stopPropagation();
+      e.preventDefault();
+
+      toggleWordSign(index, bits);
+    },
+    [bits, index, toggleWordSign, isFocused]
+  );
+
   const handlerHeaderMouseDown = useCallback(() => {
     numberRef.current?.selectFocus();
   }, []);
@@ -33,5 +48,6 @@ export function useBitnumHandler({
     isFocused,
     handleMouseDown,
     handlerHeaderMouseDown,
+    handleToggleSignPress,
   };
 }

@@ -1,6 +1,7 @@
 import { Tabs, TabList, Tab, IconButton, Box, tabClasses } from '@mui/joy';
 import { LuPlus as AddIcon, LuX as CloseIcon } from 'react-icons/lu';
 import { BitInt } from '@data-access/bitint';
+import { SignMap } from '@data-access/signmap';
 import { BitsSheet } from '@data-access/bitssheet';
 import { ToolSurface } from '@ui/tool-surface';
 import { useSheetsStore } from './sheets-store';
@@ -166,6 +167,7 @@ function SheetWithStore({ sheetId, sheet }: SheetWithStoreProps) {
         int: new BitInt(sheet.int, sheet.intResolution),
         intResolution: sheet.intResolution,
         focusedBlock: sheet.focusedBlock,
+        signMap: new SignMap(sheet.intResolution, sheet.signMap),
       }}
     >
       <Sheet sheetId={sheetId} />

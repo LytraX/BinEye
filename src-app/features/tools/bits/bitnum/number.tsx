@@ -1,7 +1,9 @@
 import { memo, useEffect, useImperativeHandle, useState } from 'react';
+import { enqueueSnackbar } from 'notistack';
 import cc from 'classcat';
-import { BitIntResolution } from '@data-access/bitint';
-import { convertToBase } from '@utils/number/convert';
+import { BitIntResolution } from '@domain/types';
+import { validateMultibaseNumber } from '@utils/number/validate';
+import { printToBase } from '@utils/number/convert';
 import { useBitsStore } from '../bits-store';
 import stylesMain from './number-main.module.scss';
 import stylesBase from './number-base.module.scss';
@@ -26,6 +28,7 @@ interface NumberProps {
   blocksCount: number;
   focused: boolean;
   intValue: bigint;
+  signed?: boolean;
   useCase: NumberUseCase;
 }
 
@@ -37,10 +40,13 @@ function NumberComponent({
   inputRef,
   focused,
   intValue,
+  signed,
   useCase,
 }: NumberProps) {
   const styles = styleCases[useCase];
-  const [value, setValue] = useState(convertToBase(intValue, base));
+  const [value, setValue] = useState(
+    printToBase({ value: intValue, base, signed, bits })
+  );
   const [isEditing, setIsEditing] = useState(false);
   const updateWord = useBitsStore(state => state.updateWord);
   const id = `${index}-${bits}-${base}`;
@@ -58,20 +64,36 @@ function NumberComponent({
   }));
 
   useEffect(() => {
-    setValue(convertToBase(intValue, base));
-  }, [base, intValue]);
+    setValue(printToBase({ value: intValue, base, signed, bits }));
+  }, [base, bits, intValue, signed]);
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     switch (e.key) {
       case 'Enter':
         e.preventDefault();
+
+        // eslint-disable-next-line no-case-declarations
+        const { isValid, error } = validateMultibaseNumber(value, {
+          base,
+          bits,
+          signed: signed ? 'signed' : 'unsigned',
+        });
+
+        if (!isValid) {
+          enqueueSnackbar(error, {
+            variant: 'warning',
+          });
+
+          return;
+        }
+
         setIsEditing(false);
         updateWord(index, bits, value);
         break;
       case 'Escape':
         if (isEditing) {
           setIsEditing(false);
-          setValue(convertToBase(intValue, base));
+          setValue(printToBase({ value: intValue, base, signed, bits }));
         }
         break;
     }
@@ -85,7 +107,7 @@ function NumberComponent({
   const handleBlur = () => {
     if (isEditing) {
       setIsEditing(false);
-      setValue(convertToBase(intValue, base));
+      setValue(printToBase({ value: intValue, base, signed, bits }));
     }
   };
 

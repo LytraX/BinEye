@@ -98,7 +98,7 @@ function MinimapComponent({
       contentElement.removeEventListener('scroll', updateThumbDimensions);
       window.removeEventListener('resize', updateThumbDimensions);
     };
-  }, [contentRef, containerWidth, setHasScroll]);
+  }, [contentRef, containerWidth, blockCount, setHasScroll]);
 
   // Handle mouse down on thumb
   const handleThumbMouseDown = (e: React.MouseEvent<HTMLDivElement>): void => {

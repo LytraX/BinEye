@@ -1,7 +1,8 @@
 import { createContext } from 'react';
 import { createStore, StoreApi } from 'zustand';
-import { BlockIndex } from '@data-access/blocks';
-import { BitInt, BitIntResolution } from '@data-access/bitint';
+import { BitIntResolution, BlockIndex } from '@domain/types';
+import { BitInt } from '@data-access/bitint';
+import { SignMap } from '@data-access/signmap';
 import {
   createAtomicStoreContextProvider,
   createStoreContextHook,
@@ -17,6 +18,8 @@ interface BitsState {
   revision: number;
   focusedBlock: BlockFocus;
   hasScroll: boolean;
+  signMap: SignMap;
+  signSignal: number;
 }
 
 interface BitsStore extends BitsState {
@@ -28,7 +31,13 @@ interface BitsStore extends BitsState {
     wordBits: number,
     value: bigint | number | string
   ) => void;
-  toggleWordBit: (index: number, wordBits: number, bitIndex: number) => void;
+  toggleWordBit: (
+    index: BlockIndex,
+    wordBits: BitIntResolution,
+    bitIndex: number
+  ) => void;
+  toggleWordSign: (index: BlockIndex, wordBits: BitIntResolution) => void;
+  setIntResolution: (resolution: BitIntResolution) => void;
 }
 
 const createBitsStore = (initProps?: Partial<BitsState>) => {
@@ -39,6 +48,8 @@ const createBitsStore = (initProps?: Partial<BitsState>) => {
     revision: 0,
     focusedBlock: [null, null],
     hasScroll: false,
+    signMap: new SignMap(64),
+    signSignal: 0,
   };
 
   return createStore<BitsStore>()((set, get) => ({
@@ -63,18 +74,52 @@ const createBitsStore = (initProps?: Partial<BitsState>) => {
     },
     updateWord(index, wordBits, value) {
       const { int } = get();
+
       int.setWordOf(index, wordBits, value);
+
       set(state => ({ revision: state.revision + 1 }));
+
       useSheetsStore.getState().updateSheet(get().sheetId, {
         int: int.getValue(),
       });
     },
     toggleWordBit(index, wordBits, bitIndex) {
       const { int } = get();
+
       int.toggleBitInWord(index, wordBits, bitIndex);
+
       set(state => ({ revision: state.revision + 1 }));
+
       useSheetsStore.getState().updateSheet(get().sheetId, {
         int: int.getValue(),
+      });
+    },
+    toggleWordSign(index, wordBits) {
+      const { signMap } = get();
+
+      signMap.toggle(index, wordBits);
+
+      set(state => ({ signSignal: state.signSignal + 1 }));
+
+      useSheetsStore.getState().updateSheet(get().sheetId, {
+        signMap: signMap.getMap(),
+      });
+    },
+    setIntResolution(resolution) {
+      const { int, intResolution } = get();
+
+      if (intResolution === resolution) return;
+
+      int.setResolution(resolution);
+
+      set(state => ({
+        intResolution: resolution,
+        revision: state.revision + 1,
+      }));
+
+      useSheetsStore.getState().updateSheet(get().sheetId, {
+        int: int.getValue(),
+        intResolution: resolution,
       });
     },
   }));
@@ -96,4 +141,11 @@ export function useWordValue(index: number, wordBits: number) {
   const int = useBitsStore(state => state.int);
 
   return int.getWordOf(index, wordBits);
+}
+
+export function useWordSign(index: BlockIndex, wordBits: BitIntResolution) {
+  useBitsStore(state => state.signSignal);
+  const signMap = useBitsStore(state => state.signMap);
+
+  return signMap.get(index, wordBits);
 }

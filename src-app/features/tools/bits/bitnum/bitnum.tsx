@@ -1,7 +1,7 @@
 import { Box } from '@mui/joy';
-import { BitIntResolution } from '@data-access/bitint';
+import { BitIntResolution } from '@domain/types';
 import { RenderPortal } from '@ui/render-portal';
-import { useWordValue } from '../bits-store';
+import { useWordSign, useWordValue } from '../bits-store';
 import { useBitnumHandler } from './use-bitnum-handler';
 import { Header } from './header';
 import { Number } from './number';
@@ -26,8 +26,10 @@ export function BitNum({
     isFocused,
     handleMouseDown,
     handlerHeaderMouseDown,
+    handleToggleSignPress,
   } = useBitnumHandler({ bits, index });
   const intValue = useWordValue(index, bits);
+  const signed = useWordSign(index, bits);
 
   return (
     <Box
@@ -49,8 +51,10 @@ export function BitNum({
         <Header
           bits={bits}
           index={index}
+          signed={signed}
           blocksCount={blocksCount}
           focused={isFocused}
+          onSignPress={handleToggleSignPress}
           onMouseDown={handlerHeaderMouseDown}
         />
         <Number
@@ -63,6 +67,7 @@ export function BitNum({
           blocksCount={blocksCount}
           focused={isFocused}
           intValue={intValue}
+          signed={signed}
         />
         <Number
           useCase="base"

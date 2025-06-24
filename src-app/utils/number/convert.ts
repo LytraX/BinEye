@@ -24,3 +24,36 @@ export function convertToBase(value: bigint, base: number): string {
   // Use custom function for bases 37-64
   return fastBaseAny(value, base);
 }
+
+export function printToBase({
+  value,
+  base,
+  signed,
+  bits,
+}: {
+  value: bigint;
+  base: number;
+  signed?: boolean;
+  bits: number;
+}): string {
+  let displayValue = value;
+
+  // Only handle signed conversion for base 10
+  if (base === 10 && signed) {
+    // Check if MSB is set (negative in two's complement)
+    const signBit = 1n << BigInt(bits - 1);
+    if (value & signBit) {
+      // Negative: subtract 2^resolution to get signed value
+      const maxValue = 1n << BigInt(bits);
+      displayValue = value - maxValue;
+    }
+  }
+
+  // Use built-in for bases 2-36
+  if (base <= 36) {
+    return displayValue.toString(base).toUpperCase();
+  }
+
+  // Use custom function for bases 37-64
+  return fastBaseAny(displayValue, base);
+}

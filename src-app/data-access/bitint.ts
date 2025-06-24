@@ -1,4 +1,4 @@
-export type BitIntResolution = 8 | 16 | 32 | 64 | 128 | 256 | 512 | 1024;
+import { BitIntResolution } from '@domain/types';
 
 /**
  * Represents a fixed-bit resolution BigInt value
@@ -38,6 +38,18 @@ export class BitInt {
    */
   getResolution(): number {
     return this.resolution;
+  }
+
+  /**
+   * Sets a new bit resolution and masks the current value accordingly
+   * @param resolution The new bit resolution
+   */
+  setResolution(resolution: BitIntResolution): void {
+    this.resolution = resolution;
+
+    // Apply new bit mask to ensure value fits within new resolution
+    const mask = (1n << BigInt(this.resolution)) - 1n;
+    this.value = this.value & mask;
   }
 
   /**

@@ -63,6 +63,10 @@ export const useSheetsStore = create<SheetsState>()(
           sheet.focusedBlock = data.focusedBlock;
         }
 
+        if (data.signMap !== undefined) {
+          sheet.signMap = new Map(data.signMap);
+        }
+
         // Trigger persist by calling set() with the same Map reference
         set({ sheets: get().sheets });
       },

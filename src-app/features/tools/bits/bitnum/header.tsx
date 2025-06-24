@@ -5,21 +5,24 @@ import styles from './header.module.scss';
 interface HeaderProps {
   bits: number;
   index: number;
+  signed: boolean;
   blocksCount: number;
   focused: boolean;
+  onSignPress: (e: React.MouseEvent<HTMLSpanElement>) => void;
   onMouseDown: (e: React.MouseEvent<HTMLDivElement>) => void;
 }
 
 function HeaderComponent({
   bits,
   index,
+  signed,
   blocksCount,
   focused,
+  onSignPress,
   onMouseDown,
 }: HeaderProps) {
   const isFirstBlock = index === 0;
   const isLastBlock = index === blocksCount - 1;
-  const signed = false;
 
   return (
     <div
@@ -36,7 +39,7 @@ function HeaderComponent({
     >
       <div>
         <span className={styles.index}>{index + 1}</span>
-        <span className={styles.bits}>
+        <span className={styles.bits} onMouseDown={onSignPress}>
           {bits} {signed ? 'S' : 'U'}
         </span>
         <span className={styles.word}>
