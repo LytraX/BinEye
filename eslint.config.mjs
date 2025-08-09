@@ -4,9 +4,9 @@ import { FlatCompat } from '@eslint/eslintrc';
 import eslint from '@eslint/js';
 import reactPlugin from 'eslint-plugin-react';
 import tseslint from 'typescript-eslint';
-import eslintPluginReact from 'eslint-plugin-react';
-// import eslintPluginReactHooks from 'eslint-plugin-react-hooks';
 import eslintPluginPrettierRecommended from 'eslint-plugin-prettier/recommended';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
 
 const compat = new FlatCompat();
 
@@ -15,6 +15,7 @@ export default tseslint.config(
     ignores: ['node_modules/', 'dist/', 'build/', 'coverage/', '**/*.min.js'],
   },
 
+  // React (limit to JS/JSX as per original intent; TS/TSX handled by typescript-eslint configs below)
   {
     files: ['**/*.{js,jsx}'],
     ...reactPlugin.configs.flat.recommended,
@@ -26,22 +27,21 @@ export default tseslint.config(
 
   // tseslint.configs.recommended,
   tseslint.configs.recommendedTypeChecked,
+  // Apply project-aware parser only to TypeScript sources (avoid applying to config itself)
   {
+    files: ['**/*.{ts,tsx}'],
     languageOptions: {
       parserOptions: {
-        project: [
-          './tsconfig.json',
-        ],
+        project: ['./tsconfig.json'],
         projectService: true,
-        tsconfigRootDir: import.meta.dirname,
+        tsconfigRootDir: path.dirname(fileURLToPath(import.meta.url)),
       },
     },
   },
   tseslint.configs.strict,
   tseslint.configs.stylistic,
   eslintPluginPrettierRecommended,
-  eslintPluginReact.configs.flat.recommended,
-  eslintPluginReact.configs.flat['jsx-runtime'],
+  // Enable react hooks recommended via FlatCompat (kept for simplicity)
   ...compat.extends('plugin:react-hooks/recommended'),
   {
     rules: {
@@ -61,6 +61,11 @@ export default tseslint.config(
         },
       ],
       'no-console': ['warn', { allow: ['warn', 'error'] }],
+    },
+    settings: {
+      react: {
+        version: 'detect',
+      },
     },
   },
 );

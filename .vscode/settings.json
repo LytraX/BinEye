@@ -5,8 +5,21 @@
   "editor.codeActionsOnSave": {
     "source.fixAll.eslint": "explicit"
   },
-  "eslint.validate": ["javascript", "typescript", "css", "scss"],
+  "eslint.validate": [
+    "javascript",
+    "javascriptreact",
+    "typescript",
+    "typescriptreact",
+    "css",
+    "scss"
+  ],
+  "eslint.useFlatConfig": true,
+  "eslint.options": {
+    "cache": true
+  },
   "scss.lint.unknownAtRules": "ignore",
   "typescript.preferences.quoteStyle": "single",
-  "typescript.tsdk": "./node_modules/typescript/lib"
+  "typescript.tsdk": "./node_modules/typescript/lib",
+  "eslint.format.enable": true,
+  "eslint.lintTask.enable": true
 }

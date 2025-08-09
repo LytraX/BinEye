@@ -14,12 +14,7 @@ interface BitNumProps {
   blocksCount: number;
 }
 
-export function BitNum({
-  singleBlockPortalRef,
-  bits,
-  index,
-  blocksCount,
-}: BitNumProps) {
+export function BitNum({ singleBlockPortalRef, bits, index, blocksCount }: BitNumProps) {
   const {
     numberRef,
     numberInputRef,

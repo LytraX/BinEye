@@ -25,6 +25,11 @@
     //   border-right: none;
     // }
   }
+
+  canvas {
+    display: block;
+    width: 100%;
+  }
 }
 
 .selected {
