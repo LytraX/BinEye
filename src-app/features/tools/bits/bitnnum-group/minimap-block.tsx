@@ -11,12 +11,7 @@ interface MinimapBlockProps {
   containerWidth: number;
 }
 
-function MinimapBlockComponent({
-  bits,
-  index,
-  blockCount,
-  containerWidth,
-}: MinimapBlockProps) {
+function MinimapBlockComponent({ bits, index, blockCount, containerWidth }: MinimapBlockProps) {
   const focusedBlock = useBitsStore(state => state.focusedBlock);
   const isFocused = focusedBlock[0] === bits && focusedBlock[1] === index;
   const blockWidth = containerWidth / blockCount;

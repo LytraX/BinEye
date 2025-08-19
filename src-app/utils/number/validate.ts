@@ -24,12 +24,7 @@ export function validateMultibaseNumber(
   input: string,
   options: ValidationOptions
 ): ValidationResult {
-  const {
-    bits,
-    base,
-    signed = 'unsigned',
-    allowNegativeForNonDecimal = false,
-  } = options;
+  const { bits, base, signed = 'unsigned', allowNegativeForNonDecimal = false } = options;
 
   // Validate base range
   if (base < 2 || base > 64 || !Number.isInteger(base)) {
@@ -146,10 +141,7 @@ export function validateMultibaseNumber(
 /**
  * Calculate min/max values for given bit resolution and sign mode
  */
-function getMinMaxValues(
-  bits: BitIntResolution,
-  signed: SignMode
-): { min: bigint; max: bigint } {
+function getMinMaxValues(bits: BitIntResolution, signed: SignMode): { min: bigint; max: bigint } {
   if (signed === 'unsigned') {
     return {
       min: 0n,
@@ -189,10 +181,7 @@ function getValidCharsForBase(base: number): string {
 /**
  * Validate input format for any base (2-64)
  */
-function validateInputFormat(
-  input: string,
-  base: number
-): { isValid: boolean; error?: string } {
+function validateInputFormat(input: string, base: number): { isValid: boolean; error?: string } {
   if (!input) {
     return { isValid: false, error: 'Empty input' };
   }
@@ -310,10 +299,7 @@ function parseCustomBase(input: string, base: number): bigint {
 /**
  * Helper function to get bit resolution limits as strings for display
  */
-export function getBitResolutionLimits(
-  bits: BitIntResolution,
-  signed: SignMode
-) {
+export function getBitResolutionLimits(bits: BitIntResolution, signed: SignMode) {
   const { min, max } = getMinMaxValues(bits, signed);
   return {
     min: min.toString(),

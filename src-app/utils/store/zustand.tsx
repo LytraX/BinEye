@@ -7,10 +7,7 @@ import { BitInt } from '@data-access/bitint';
 import { BitsSheet } from '@data-access/bitssheet';
 
 export function createStoreContextHook<S>(context: Context<StoreApi<S>>) {
-  return function <T>(
-    selector: (state: S) => T,
-    equalityFn?: (left: T, right: T) => boolean
-  ) {
+  return function <T>(selector: (state: S) => T, equalityFn?: (left: T, right: T) => boolean) {
     const store = useContext(context);
     if (!store) {
       throw new Error('Missing StoreProvider');
@@ -19,16 +16,11 @@ export function createStoreContextHook<S>(context: Context<StoreApi<S>>) {
   };
 }
 
-export function createStoreContextProvider<S>(
-  store: StoreApi<S>,
-  context: Context<StoreApi<S>>
-) {
+export function createStoreContextProvider<S>(store: StoreApi<S>, context: Context<StoreApi<S>>) {
   return function StoreContextProvider({ children }: PropsWithChildren) {
     const storeRef = useRef(store);
 
-    return (
-      <context.Provider value={storeRef.current}>{children}</context.Provider>
-    );
+    return <context.Provider value={storeRef.current}>{children}</context.Provider>;
   };
 }
 
@@ -42,9 +34,7 @@ export function createAtomicStoreContextProvider<S>(
   }: PropsWithChildren<{ init?: Partial<S> }>) {
     const storeRef = useRef(createStore(init));
 
-    return (
-      <context.Provider value={storeRef.current}>{children}</context.Provider>
-    );
+    return <context.Provider value={storeRef.current}>{children}</context.Provider>;
   };
 }
 

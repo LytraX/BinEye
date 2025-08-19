@@ -3,10 +3,7 @@ import { createStore, StoreApi } from 'zustand';
 import { BitIntResolution, BlockIndex } from '@domain/types';
 import { BitInt } from '@data-access/bitint';
 import { SignMap } from '@data-access/signmap';
-import {
-  createAtomicStoreContextProvider,
-  createStoreContextHook,
-} from '@utils/store/zustand';
+import { createAtomicStoreContextProvider, createStoreContextHook } from '@utils/store/zustand';
 import { useSheetsStore } from './sheets-store';
 
 type BlockFocus = [BitIntResolution | null, BlockIndex | null];
@@ -26,16 +23,8 @@ interface BitsStore extends BitsState {
   focus: (bits: BitIntResolution, blockIndex: BlockIndex) => void;
   unfocus: () => void;
   setHasScroll: (hasScroll: boolean) => void;
-  updateWord: (
-    index: number,
-    wordBits: number,
-    value: bigint | number | string
-  ) => void;
-  toggleWordBit: (
-    index: BlockIndex,
-    wordBits: BitIntResolution,
-    bitIndex: number
-  ) => void;
+  updateWord: (index: number, wordBits: number, value: bigint | number | string) => void;
+  toggleWordBit: (index: BlockIndex, wordBits: BitIntResolution, bitIndex: number) => void;
   toggleWordSign: (index: BlockIndex, wordBits: BitIntResolution) => void;
   setIntResolution: (resolution: BitIntResolution) => void;
 }
@@ -125,9 +114,7 @@ const createBitsStore = (initProps?: Partial<BitsState>) => {
   }));
 };
 
-const BitsStoreContext = createContext<StoreApi<BitsStore>>(
-  {} as StoreApi<BitsStore>
-);
+const BitsStoreContext = createContext<StoreApi<BitsStore>>({} as StoreApi<BitsStore>);
 
 export const BitsStoreProvider = createAtomicStoreContextProvider(
   createBitsStore,

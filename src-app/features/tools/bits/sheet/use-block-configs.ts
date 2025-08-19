@@ -10,6 +10,7 @@ export function useBlockConfigs(resolution: BitIntResolution): BlockConfig[] {
   return useMemo(() => {
     const configs: BlockConfig[] = [];
     let currentBits = resolution;
+
     while (currentBits >= 8) {
       configs.push({
         bits: currentBits,
@@ -17,6 +18,7 @@ export function useBlockConfigs(resolution: BitIntResolution): BlockConfig[] {
       });
       currentBits = (currentBits / 2) as BitIntResolution;
     }
+
     return configs;
   }, [resolution]);
 }

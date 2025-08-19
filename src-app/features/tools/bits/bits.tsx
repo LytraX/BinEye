@@ -16,14 +16,9 @@ export function Bits() {
   const removeSheet = useSheetsStore(state => state.removeSheet);
   const setActiveSheet = useSheetsStore(state => state.setActiveSheet);
   const sheetsArray = Array.from(sheets.entries());
-  const activeIndex = activeSheetKey
-    ? sheetsArray.findIndex(([key]) => key === activeSheetKey)
-    : 0;
+  const activeIndex = activeSheetKey ? sheetsArray.findIndex(([key]) => key === activeSheetKey) : 0;
 
-  const handleTabChange = (
-    _event: React.SyntheticEvent | null,
-    value: string | number | null
-  ) => {
+  const handleTabChange = (_event: React.SyntheticEvent | null, value: string | number | null) => {
     if (typeof value === 'number') {
       const selectedKey = sheetsArray[value]?.[0] || null;
       setActiveSheet(selectedKey);

@@ -59,9 +59,7 @@ export function BitNumGroup({ bits, blocksCount }: BitNumGroupProps) {
             index={index}
             bits={bits}
             blocksCount={blocksCount}
-            singleBlockPortalRef={
-              blocksCount === 1 ? singleBlockPortalRef : undefined
-            }
+            singleBlockPortalRef={blocksCount === 1 ? singleBlockPortalRef : undefined}
           />
         ))}
       </Box>

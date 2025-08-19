@@ -37,11 +37,12 @@
       "@workers/*": ["./workers/*"],
       "@/*": ["./*"],
     },
-    "types": ["vite/client", "node"],
+  "types": ["vite/client", "node", "jest"],
   },
   "include": [
     "src-app",
     "vite.config.ts",
     "eslint.config.mjs",
+    "jest.config.ts"
   ]
 }

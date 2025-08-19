@@ -52,11 +52,6 @@ export class BitsSheet implements BitsSheetRecord {
       throw new Error('Invalid JSON format for BitInt');
     }
 
-    return new BitsSheet(
-      data.int,
-      data.intResolution,
-      data.focusedBlock,
-      data.signMap
-    );
+    return new BitsSheet(data.int, data.intResolution, data.focusedBlock, data.signMap);
   }
 }

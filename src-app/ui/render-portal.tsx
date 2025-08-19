@@ -5,10 +5,7 @@ interface RenderPortalProps {
   portalRef?: React.RefObject<HTMLDivElement | null>;
 }
 
-export function RenderPortal({
-  portalRef,
-  children,
-}: PropsWithChildren<RenderPortalProps>) {
+export function RenderPortal({ portalRef, children }: PropsWithChildren<RenderPortalProps>) {
   if (portalRef && portalRef.current) {
     return createPortal(children, portalRef.current);
   }

@@ -1,9 +1,4 @@
-import {
-  Children,
-  cloneElement,
-  isValidElement,
-  PropsWithChildren,
-} from 'react';
+import { Children, cloneElement, isValidElement, PropsWithChildren } from 'react';
 
 interface CaseProps {
   when: boolean | string | number | null;

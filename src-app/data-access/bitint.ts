@@ -12,10 +12,7 @@ export class BitInt {
    * @param value The value to store (defaults to 0)
    * @param resolution The bit resolution (8, 16, 32, 64, 128, 256, 512, or 1024)
    */
-  constructor(
-    value: bigint | number | string = 0n,
-    resolution: BitIntResolution = 64
-  ) {
+  constructor(value: bigint | number | string = 0n, resolution: BitIntResolution = 64) {
     this.resolution = resolution;
 
     // Convert input to bigint if needed
@@ -88,11 +85,7 @@ export class BitInt {
    * @param value The value to set (will be masked to fit within wordBits)
    * @throws Error if the operation would exceed the bit resolution
    */
-  setWordOf(
-    index: number,
-    wordBits: number,
-    value: bigint | number | string
-  ): void {
+  setWordOf(index: number, wordBits: number, value: bigint | number | string): void {
     if (index < 0) {
       throw new Error('Index cannot be negative');
     }
@@ -130,16 +123,9 @@ export class BitInt {
    * @param bitIndex The bit index within the word (0 = first bit of the word)
    * @param value true to set bit, false to unset bit
    */
-  setBitInWord(
-    index: number,
-    wordBits: number,
-    bitIndex: number,
-    value: boolean
-  ): void {
+  setBitInWord(index: number, wordBits: number, bitIndex: number, value: boolean): void {
     if (bitIndex < 0 || bitIndex >= wordBits) {
-      throw new Error(
-        `Bit index ${bitIndex} is out of range for ${wordBits}-bit word`
-      );
+      throw new Error(`Bit index ${bitIndex} is out of range for ${wordBits}-bit word`);
     }
 
     const currentWordValue = this.getWordOf(index, wordBits);
@@ -166,9 +152,7 @@ export class BitInt {
    */
   getBitInWord(index: number, wordBits: number, bitIndex: number): boolean {
     if (bitIndex < 0 || bitIndex >= wordBits) {
-      throw new Error(
-        `Bit index ${bitIndex} is out of range for ${wordBits}-bit word`
-      );
+      throw new Error(`Bit index ${bitIndex} is out of range for ${wordBits}-bit word`);
     }
 
     const wordValue = this.getWordOf(index, wordBits);
@@ -203,8 +187,7 @@ export class BitInt {
    * Adds a value to the current value, respecting bit resolution
    */
   add(other: BitInt | bigint | number | string): BitInt {
-    const otherValue =
-      other instanceof BitInt ? other.getValue() : BigInt(other);
+    const otherValue = other instanceof BitInt ? other.getValue() : BigInt(other);
     const mask = (1n << BigInt(this.resolution)) - 1n;
     const result = (this.value + otherValue) & mask;
     return new BitInt(result, this.resolution);
@@ -214,8 +197,7 @@ export class BitInt {
    * Subtracts a value from the current value, respecting bit resolution
    */
   subtract(other: BitInt | bigint | number | string): BitInt {
-    const otherValue =
-      other instanceof BitInt ? other.getValue() : BigInt(other);
+    const otherValue = other instanceof BitInt ? other.getValue() : BigInt(other);
     const mask = (1n << BigInt(this.resolution)) - 1n;
     const result = (this.value - otherValue) & mask;
     return new BitInt(result, this.resolution);
@@ -225,8 +207,7 @@ export class BitInt {
    * Multiplies the current value by another value, respecting bit resolution
    */
   multiply(other: BitInt | bigint | number | string): BitInt {
-    const otherValue =
-      other instanceof BitInt ? other.getValue() : BigInt(other);
+    const otherValue = other instanceof BitInt ? other.getValue() : BigInt(other);
     const mask = (1n << BigInt(this.resolution)) - 1n;
     const result = (this.value * otherValue) & mask;
     return new BitInt(result, this.resolution);
@@ -236,8 +217,7 @@ export class BitInt {
    * Divides the current value by another value
    */
   divide(other: BitInt | bigint | number | string): BitInt {
-    const otherValue =
-      other instanceof BitInt ? other.getValue() : BigInt(other);
+    const otherValue = other instanceof BitInt ? other.getValue() : BigInt(other);
     if (otherValue === 0n) {
       throw new Error('Division by zero');
     }
@@ -249,8 +229,7 @@ export class BitInt {
    * Performs a bitwise AND operation
    */
   and(other: BitInt | bigint | number | string): BitInt {
-    const otherValue =
-      other instanceof BitInt ? other.getValue() : BigInt(other);
+    const otherValue = other instanceof BitInt ? other.getValue() : BigInt(other);
     const result = this.value & otherValue;
     return new BitInt(result, this.resolution);
   }
@@ -259,8 +238,7 @@ export class BitInt {
    * Performs a bitwise OR operation
    */
   or(other: BitInt | bigint | number | string): BitInt {
-    const otherValue =
-      other instanceof BitInt ? other.getValue() : BigInt(other);
+    const otherValue = other instanceof BitInt ? other.getValue() : BigInt(other);
     const result = this.value | otherValue;
     return new BitInt(result, this.resolution);
   }
@@ -269,8 +247,7 @@ export class BitInt {
    * Performs a bitwise XOR operation
    */
   xor(other: BitInt | bigint | number | string): BitInt {
-    const otherValue =
-      other instanceof BitInt ? other.getValue() : BigInt(other);
+    const otherValue = other instanceof BitInt ? other.getValue() : BigInt(other);
     const result = this.value ^ otherValue;
     return new BitInt(result, this.resolution);
   }

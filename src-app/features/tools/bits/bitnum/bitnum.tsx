@@ -52,27 +52,47 @@ export function BitNum({ singleBlockPortalRef, bits, index, blocksCount }: BitNu
           onSignPress={handleToggleSignPress}
           onMouseDown={handlerHeaderMouseDown}
         />
-        <Number
-          ref={numberRef}
-          useCase="main"
-          inputRef={numberInputRef}
-          bits={bits}
-          index={index}
-          base={10}
-          blocksCount={blocksCount}
-          focused={isFocused}
-          intValue={intValue}
-          signed={signed}
-        />
-        <Number
-          useCase="base"
-          bits={bits}
-          index={index}
-          base={16}
-          blocksCount={blocksCount}
-          focused={isFocused}
-          intValue={intValue}
-        />
+        <Box>
+          <Number
+            ref={numberRef}
+            useCase="main"
+            inputRef={numberInputRef}
+            bits={bits}
+            index={index}
+            base={10}
+            blocksCount={blocksCount}
+            focused={isFocused}
+            intValue={intValue}
+            signed={signed}
+          />
+          <Number
+            useCase="base"
+            bits={bits}
+            index={index}
+            base={16}
+            blocksCount={blocksCount}
+            focused={isFocused}
+            intValue={intValue}
+          />
+          <Number
+            useCase="base"
+            bits={bits}
+            index={index}
+            base={8}
+            blocksCount={blocksCount}
+            focused={isFocused}
+            intValue={intValue}
+          />
+          <Number
+            useCase="base"
+            bits={bits}
+            index={index}
+            base={2}
+            blocksCount={blocksCount}
+            focused={isFocused}
+            intValue={intValue}
+          />
+        </Box>
       </RenderPortal>
       <Bits bits={bits} index={index} intValue={intValue} />
     </Box>

@@ -115,10 +115,7 @@ function MinimapComponent({
 
       const deltaX = e.clientX - startX;
       const scrollbarWidth = containerWidth - thumbWidth;
-      const newThumbPosition = Math.max(
-        0,
-        Math.min(scrollbarWidth, startThumbPosition + deltaX)
-      );
+      const newThumbPosition = Math.max(0, Math.min(scrollbarWidth, startThumbPosition + deltaX));
 
       // Calculate content scroll position
       const { scrollWidth, clientWidth } = contentRef.current;
@@ -200,8 +197,7 @@ function MinimapComponent({
             width: thumbWidth,
             height: '100%',
             left: Math.round(thumbPosition),
-            backgroundColor:
-              hovered || isDragging ? thumbHoverColor : thumbColor,
+            backgroundColor: hovered || isDragging ? thumbHoverColor : thumbColor,
             cursor: 'grab',
             transition: isDragging ? 'none' : 'background-color 0.2s',
             zIndex: 10,

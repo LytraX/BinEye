@@ -10,20 +10,13 @@ export function SheetToolbar({ sheetId }: SheetToolbarProps) {
   const intResolution = useBitsStore(state => state.intResolution);
   const setIntResolution = useBitsStore(state => state.setIntResolution);
 
-  const handleChange = (
-    event: React.SyntheticEvent | null,
-    intRes: string | null
-  ) => {
-    console.log(`Sheet ${sheetId} resolution change event:`, intRes);
-
+  const handleChange = (event: React.SyntheticEvent | null, intRes: string | null) => {
     if (!intRes) {
       return;
     }
 
     setIntResolution(Number(intRes) as BitIntResolution);
   };
-
-  console.log(`Sheet ${sheetId} resolution: ${intResolution}`);
 
   return (
     <Sheet

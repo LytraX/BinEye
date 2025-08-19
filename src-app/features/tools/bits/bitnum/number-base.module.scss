@@ -5,6 +5,10 @@
   padding: 0 0.2rem;
 }
 
+.container:not(:last-child) {
+  border-bottom: 1px solid var(--control-border-color);
+}
+
 .label {
   display: inline-flex;
   align-items: center;
@@ -16,6 +20,8 @@
 
   > span {
     line-height: 1;
+    min-width: 1.7rem;
+    text-align: right;
   }
 }
 

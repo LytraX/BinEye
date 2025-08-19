@@ -36,8 +36,7 @@ export const useSheetsStore = create<SheetsState>()(
           const newSheets = new Map(state.sheets);
           newSheets.delete(id);
           const keys = Array.from(newSheets.keys());
-          const newActiveSheetKey =
-            keys.length > 0 ? keys[keys.length - 1] : null;
+          const newActiveSheetKey = keys.length > 0 ? keys[keys.length - 1] : null;
 
           return { sheets: newSheets, activeSheetKey: newActiveSheetKey };
         });

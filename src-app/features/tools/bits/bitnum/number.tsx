@@ -44,12 +44,11 @@ function NumberComponent({
   useCase,
 }: NumberProps) {
   const styles = styleCases[useCase];
-  const [value, setValue] = useState(
-    printToBase({ value: intValue, base, signed, bits })
-  );
+  const [value, setValue] = useState(printToBase({ value: intValue, base, signed, bits }));
   const [isEditing, setIsEditing] = useState(false);
   const updateWord = useBitsStore(state => state.updateWord);
-  const id = `${index}-${bits}-${base}`;
+  const sheetId = useBitsStore(state => state.sheetId);
+  const id = `${sheetId}-${index}-${bits}-${base}`;
   const isBase = useCase === 'base';
 
   useImperativeHandle(ref, () => ({
@@ -73,13 +72,17 @@ function NumberComponent({
         e.preventDefault();
 
         // eslint-disable-next-line no-case-declarations
-        const { isValid, error } = validateMultibaseNumber(value, {
+        const {
+          isValid,
+          error,
+          value: numberValue,
+        } = validateMultibaseNumber(value, {
           base,
           bits,
           signed: signed ? 'signed' : 'unsigned',
         });
 
-        if (!isValid) {
+        if (!isValid || numberValue === undefined) {
           enqueueSnackbar(error, {
             variant: 'warning',
           });
@@ -88,7 +91,7 @@ function NumberComponent({
         }
 
         setIsEditing(false);
-        updateWord(index, bits, value);
+        updateWord(index, bits, numberValue);
         break;
       case 'Escape':
         if (isEditing) {
@@ -112,9 +115,7 @@ function NumberComponent({
   };
 
   return (
-    <div
-      className={cc([styles.container, { [styles.containerFocused]: focused }])}
-    >
+    <div className={cc([styles.container, { [styles.containerFocused]: focused }])}>
       <label className={styles.label} htmlFor={`number-${id}`}>
         {isBase && <span>{base}:</span>}
 
