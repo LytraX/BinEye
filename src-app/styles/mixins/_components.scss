@@ -1,0 +1,14 @@
+@mixin slider-thumb {
+  appearance: none;
+  width: var(--thumb-width);
+  height: var(--thumb-height);
+  background-color: #ffffffbe;
+  position: relative;
+  transform: translateY(var(--thumb-y-offset));
+  clip-path: polygon(
+    45% 0%, 55% 0%,
+    55% 60%, 50% 70%,
+    100% 100%, 0% 100%,
+    50% 70%, 45% 60%
+  );
+}

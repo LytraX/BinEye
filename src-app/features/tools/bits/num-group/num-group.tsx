@@ -1,19 +1,23 @@
 import { useRef } from 'react';
 import { Box } from '@mui/joy';
-import { BitIntResolution } from '@domain/types';
+import { BitIntResolution, BlockType } from '@domain/types';
 import { useBitsStore } from '../bits-store';
 import { BitNum } from '../bitnum';
 import { Minimap } from './minimap';
+import { ColorNum } from '../bitnum/colornum';
 
-interface BitNumGroupProps {
+interface NumGroupProps {
+  type: BlockType;
   bits: BitIntResolution;
   blocksCount: number;
 }
 
-export function BitNumGroup({ bits, blocksCount }: BitNumGroupProps) {
+export function NumGroup({ type, bits, blocksCount }: NumGroupProps) {
   const bitsContainerRef = useRef<HTMLDivElement>(null);
   const singleBlockPortalRef = useRef<HTMLDivElement>(null);
   const hasScroll = useBitsStore(state => state.hasScroll);
+  const isIntegerGroup = type === 'integer';
+  const isColorGroup = type === 'color32';
 
   if (blocksCount <= 0) {
     return null;
@@ -31,14 +35,7 @@ export function BitNumGroup({ bits, blocksCount }: BitNumGroupProps) {
         '--has-scroll': hasScroll ? '1' : '0',
       }}
     >
-      <Minimap
-        bits={bits}
-        contentRef={bitsContainerRef}
-        height={23}
-        thumbColor="rgba(100, 100, 100, 0.2)"
-        thumbHoverColor="rgba(100, 100, 100, 0.4)"
-        blockCount={blocksCount}
-      />
+      <Minimap type={type} bits={bits} contentRef={bitsContainerRef} blockCount={blocksCount} />
       <Box className="portal" ref={singleBlockPortalRef} />
       <Box
         ref={bitsContainerRef}
@@ -53,15 +50,28 @@ export function BitNumGroup({ bits, blocksCount }: BitNumGroupProps) {
           borderBottomRightRadius: 4,
         }}
       >
-        {Array.from({ length: blocksCount }, (_, index) => (
-          <BitNum
-            key={`number${bits}-block${index}`}
-            index={index}
-            bits={bits}
-            blocksCount={blocksCount}
-            singleBlockPortalRef={blocksCount === 1 ? singleBlockPortalRef : undefined}
-          />
-        ))}
+        {isIntegerGroup &&
+          Array.from({ length: blocksCount }, (_, index) => (
+            <BitNum
+              key={`number${bits}-block${index}`}
+              index={index}
+              bits={bits}
+              blocksCount={blocksCount}
+              singleBlockPortalRef={blocksCount === 1 ? singleBlockPortalRef : undefined}
+              showBits={isIntegerGroup}
+              showBases={isIntegerGroup}
+            />
+          ))}
+        {isColorGroup &&
+          Array.from({ length: blocksCount }, (_, index) => (
+            <ColorNum
+              key={`color-${index}`}
+              type="RGBA"
+              index={index}
+              bits={32}
+              blocksCount={blocksCount}
+            />
+          ))}
       </Box>
     </Box>
   );

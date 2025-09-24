@@ -26,7 +26,6 @@ function HeaderComponent({
 
   return (
     <div
-      key={index}
       onMouseDown={onMouseDown}
       className={cc([
         styles.container,

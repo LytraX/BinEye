@@ -1,0 +1,12 @@
+@use 'sass:math';
+
+@mixin alpha-pattern($size: 8px, $color1: #ddd, $color2: #fff) {
+  background-color: $color1;
+  background:
+    repeating-conic-gradient(
+      $color2 0% 25%,
+      $color1 25% 50%
+    ) 50% / 80px 80px;
+  background-size: $size $size;
+  background-position: 0 0, 0 math.div($size, 2), math.div($size, 2) math.div(-$size, 2), math.div(-$size, 2) 0;
+}

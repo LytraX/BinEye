@@ -1,7 +1,7 @@
 import { memo, useEffect, useImperativeHandle, useState } from 'react';
 import { enqueueSnackbar } from 'notistack';
 import cc from 'classcat';
-import { BitIntResolution } from '@domain/types';
+import { BitIntResolution, BlockType } from '@domain/types';
 import { validateMultibaseNumber } from '@utils/number/validate';
 import { printToBase } from '@utils/number/convert';
 import { useBitsStore } from '../bits-store';
@@ -22,6 +22,7 @@ export interface NumberMethods {
 interface NumberProps {
   ref?: React.Ref<NumberMethods>;
   inputRef?: React.RefObject<HTMLInputElement | null>;
+  type: BlockType;
   bits: BitIntResolution;
   base: number;
   index: number;
@@ -34,6 +35,7 @@ interface NumberProps {
 
 function NumberComponent({
   ref,
+  type,
   bits,
   base,
   index,
@@ -48,7 +50,7 @@ function NumberComponent({
   const [isEditing, setIsEditing] = useState(false);
   const updateWord = useBitsStore(state => state.updateWord);
   const sheetId = useBitsStore(state => state.sheetId);
-  const id = `${sheetId}-${index}-${bits}-${base}`;
+  const id = `${sheetId}-${type}-${index}-${bits}-${base}`;
   const isBase = useCase === 'base';
 
   useImperativeHandle(ref, () => ({

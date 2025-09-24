@@ -1,4 +1,4 @@
-import { BitIntResolution } from '@domain/types';
+import { BitIntResolution, ColorRGBAByteIndexBE, RGBA } from '@domain/types';
 
 /**
  * Represents a fixed-bit resolution BigInt value
@@ -181,6 +181,139 @@ export class BitInt {
 
   blocksCount(resolution: BitIntResolution): number {
     return Math.floor(this.resolution / resolution);
+  }
+
+  color32BlocksCount(): number {
+    return Math.floor(this.resolution / 32);
+  }
+
+  isOfResolution(resolution: BitIntResolution): boolean {
+    return this.resolution === resolution;
+  }
+
+  getColor32PartValue(index: number, part: ColorRGBAByteIndexBE) {
+    return Number((this.value >> BigInt(index * 32 + part * 8)) & 0xffn);
+  }
+
+  setColor32PartValue(index: number, part: ColorRGBAByteIndexBE, partValue: number) {
+    const shift = BigInt((index << 5) + (part << 3)); // index * 32 + part * 8
+    this.value = (this.value & ~(0xffn << shift)) | (BigInt(partValue) << shift);
+  }
+
+  getColor32RGBA(index: number): RGBA {
+    const baseShift = index << 5;
+    const colorValue = Number((this.value >> BigInt(baseShift)) & 0xffffffffn);
+
+    return {
+      r: colorValue & 0xff, // Bits 7-0
+      g: (colorValue >>> 8) & 0xff, // Bits 15-8
+      b: (colorValue >>> 16) & 0xff, // Bits 23-16
+      a: (colorValue >>> 24) & 0xff, // Bits 31-24
+    };
+  }
+
+  /**
+   * Gets the red component of a color block
+   * @param index The color block index (0 = first 32 bits)
+   * @returns The red component value (0-255)
+   */
+  getRed(index: number) {
+    if ((index + 1) * 32 > this.resolution) {
+      throw new Error(
+        `Color block index ${index} exceeds BitInt resolution of ${this.resolution} bits`
+      );
+    }
+
+    return Number((this.value >> BigInt(index * 32)) & 0xffn);
+  }
+
+  getGreen(index: number) {
+    if ((index + 1) * 32 > this.resolution) {
+      throw new Error(
+        `Color block index ${index} exceeds BitInt resolution of ${this.resolution} bits`
+      );
+    }
+
+    return Number((this.value >> BigInt(index * 32 + 8)) & 0xffn);
+  }
+
+  getBlue(index: number) {
+    if ((index + 1) * 32 > this.resolution) {
+      throw new Error(
+        `Color block index ${index} exceeds BitInt resolution of ${this.resolution} bits`
+      );
+    }
+
+    return Number((this.value >> BigInt(index * 32 + 16)) & 0xffn);
+  }
+
+  getAlpha(index: number) {
+    if ((index + 1) * 32 > this.resolution) {
+      throw new Error(
+        `Color block index ${index} exceeds BitInt resolution of ${this.resolution} bits`
+      );
+    }
+
+    return Number((this.value >> BigInt(index * 32 + 24)) & 0xffn);
+  }
+
+  setRed(index: number, red: bigint): void {
+    if ((index + 1) * 32 > this.resolution) {
+      throw new Error(
+        `Color block index ${index} exceeds BitInt resolution of ${this.resolution} bits`
+      );
+    }
+
+    if (red < 0n || red > 255n) {
+      throw new Error(`Red value ${red} is out of range (0-255)`);
+    }
+
+    const clearMask = ~(0xffn << BigInt(index * 32));
+    this.value = (this.value & clearMask) | (BigInt(red) << BigInt(index * 32));
+  }
+
+  setGreen(index: number, green: bigint): void {
+    if ((index + 1) * 32 > this.resolution) {
+      throw new Error(
+        `Color block index ${index} exceeds BitInt resolution of ${this.resolution} bits`
+      );
+    }
+
+    if (green < 0n || green > 255n) {
+      throw new Error(`Green value ${green} is out of range (0-255)`);
+    }
+
+    const clearMask = ~(0xffn << BigInt(index * 32 + 8));
+    this.value = (this.value & clearMask) | (BigInt(green) << BigInt(index * 32 + 8));
+  }
+
+  setBlue(index: number, blue: bigint): void {
+    if ((index + 1) * 32 > this.resolution) {
+      throw new Error(
+        `Color block index ${index} exceeds BitInt resolution of ${this.resolution} bits`
+      );
+    }
+
+    if (blue < 0n || blue > 255n) {
+      throw new Error(`Blue value ${blue} is out of range (0-255)`);
+    }
+
+    const clearMask = ~(0xffn << BigInt(index * 32 + 16));
+    this.value = (this.value & clearMask) | (BigInt(blue) << BigInt(index * 32 + 16));
+  }
+
+  setAlpha(index: number, alpha: bigint): void {
+    if ((index + 1) * 32 > this.resolution) {
+      throw new Error(
+        `Color block index ${index} exceeds BitInt resolution of ${this.resolution} bits`
+      );
+    }
+    if (alpha < 0n || alpha > 255n) {
+      throw new Error(`Alpha value ${alpha} is out of range (0-255)`);
+    }
+
+    const clearMask = ~(0xffn << BigInt(index * 32 + 24));
+    this.value = (this.value & clearMask) | (BigInt(alpha) << BigInt(index * 32 + 24));
   }
 
   /**

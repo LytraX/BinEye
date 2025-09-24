@@ -19,7 +19,7 @@ function BitsComponent({ bits, index, intValue }: BitsProps) {
 
   // Layout constants (height matches previous DOM variant)
   // Add +1px height when bits > 99 for better vertical alignment
-  const BASE_CELL_HEIGHT = bits >= 100 ? 22 : 16;
+  const BASE_CELL_HEIGHT = bits >= 100 ? 24 : 16;
 
   // Distribute bits evenly across container width (flex:1 equivalent per bit)
   const computeCellMetrics = useCallback(() => {
@@ -31,7 +31,7 @@ function BitsComponent({ bits, index, intValue }: BitsProps) {
     return {
       cellWidth: containerWidth / bits,
       cellHeight,
-      totalWidth: containerWidth,
+      totalWidth: containerWidth - 1,
     };
   }, [bits, BASE_CELL_HEIGHT]);
 
@@ -109,8 +109,8 @@ function BitsComponent({ bits, index, intValue }: BitsProps) {
 
     // Leave canvas background transparent so parent (selected/unselected) background shows through.
 
-    // Font: 8px per SCSS; bold when selected
-    const baseFontSize = 8;
+    // Font: 9px per SCSS; bold when selected
+    const baseFontSize = 9;
     const fontFamily = 'system-ui, sans-serif';
     ctx.textAlign = 'center';
     // We'll switch baseline dynamically: alphabetic for precise vertical centering of non-rotated text
@@ -130,7 +130,7 @@ function BitsComponent({ bits, index, intValue }: BitsProps) {
 
       // Cell with rounded corners
       ctx.save();
-      drawRoundedRect(x + 0.5, 0.5, width - 1, cellHeight - 1, 3);
+      drawRoundedRect(x + 0, 0.5, width - 1, cellHeight - 1, 3);
       if (isSet) {
         ctx.fillStyle = selectedColor;
         ctx.fill();

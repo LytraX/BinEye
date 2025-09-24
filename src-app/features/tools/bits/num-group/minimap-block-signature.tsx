@@ -1,23 +1,30 @@
 import { memo } from 'react';
+import { blockTypeCaption } from '@utils/strings';
+import { BlockType } from '@domain/types';
+import styles from './minimap-block-signature.module.scss';
 
 interface MinimapBlockSignatureProps {
+  type: BlockType;
   index: number;
   bits: number;
   signed: boolean;
   showBits: boolean;
+  showType: boolean;
   showWord: boolean;
   fontSize: number;
   size: 'small' | 'normal';
 }
 
 function MinimapBlockSignatureComponent({
+  type,
   index,
   bits,
   signed,
   showBits,
+  showType,
   showWord,
-  fontSize,
-  size,
+  // fontSize,
+  // size,
 }: MinimapBlockSignatureProps) {
   return (
     <>
@@ -27,6 +34,7 @@ function MinimapBlockSignatureComponent({
           {bits} {signed ? 'S' : 'U'}
         </span>
       )}
+      {showType && <span className={styles.type}>{blockTypeCaption(type, bits)}</span>}
       {showWord && (
         <span>
           {index % 2 ? 'HI' : 'LO'}:{bits * 2}

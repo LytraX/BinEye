@@ -1,3 +1,5 @@
+@use 'mixins/background' as *;
+
 .container {
   display: flex;
   flex-direction: row;
@@ -25,6 +27,14 @@
         border-right: none;
       }
     }
+  }
+}
+
+.containerColor {
+  > div {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
   }
 }
 
@@ -56,4 +66,22 @@
 
 .word {
   color: #af9326;
+}
+
+.colorText {
+  text-transform: uppercase;
+  color: #bdbdbd;
+}
+
+.color {
+  display: flex;
+  flex: 1;
+
+  span {
+    flex: 1;
+  }
+}
+
+.colorAlpha {
+  @include alpha-pattern;
 }

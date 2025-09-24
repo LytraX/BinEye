@@ -1,12 +1,12 @@
 import { createContext } from 'react';
 import { createStore, StoreApi } from 'zustand';
-import { BitIntResolution, BlockIndex } from '@domain/types';
-import { BitInt } from '@data-access/bitint';
-import { SignMap } from '@data-access/signmap';
+import { BitIntResolution, BlockIndex, BlockType, ColorRGBAByteIndexBE } from '@domain/types';
 import { createAtomicStoreContextProvider, createStoreContextHook } from '@utils/store/zustand';
+import { SignMap } from '@data-access/signmap';
+import { BitInt } from '@data-access/bitint';
 import { useSheetsStore } from './sheets-store';
 
-type BlockFocus = [BitIntResolution | null, BlockIndex | null];
+export type BlockFocus = [BlockType | null, BitIntResolution | null, BlockIndex | null];
 
 interface BitsState {
   sheetId: string;
@@ -20,12 +20,13 @@ interface BitsState {
 }
 
 interface BitsStore extends BitsState {
-  focus: (bits: BitIntResolution, blockIndex: BlockIndex) => void;
+  focus: (type: BlockType, bits: BitIntResolution, blockIndex: BlockIndex) => void;
   unfocus: () => void;
   setHasScroll: (hasScroll: boolean) => void;
   updateWord: (index: number, wordBits: number, value: bigint | number | string) => void;
   toggleWordBit: (index: BlockIndex, wordBits: BitIntResolution, bitIndex: number) => void;
   toggleWordSign: (index: BlockIndex, wordBits: BitIntResolution) => void;
+  updateColor32: (index: number, part: ColorRGBAByteIndexBE, value: number) => void;
   setIntResolution: (resolution: BitIntResolution) => void;
 }
 
@@ -35,7 +36,7 @@ const createBitsStore = (initProps?: Partial<BitsState>) => {
     int: new BitInt(0n, 64),
     intResolution: 64,
     revision: 0,
-    focusedBlock: [null, null],
+    focusedBlock: [null, null, null],
     hasScroll: false,
     signMap: new SignMap(64),
     signSignal: 0,
@@ -44,15 +45,15 @@ const createBitsStore = (initProps?: Partial<BitsState>) => {
   return createStore<BitsStore>()((set, get) => ({
     ...DEFAULT_PROPS,
     ...initProps,
-    focus(bits, blockIndex) {
-      const focusedBlock: BlockFocus = [bits, blockIndex];
+    focus(type, bits, blockIndex) {
+      const focusedBlock: BlockFocus = [type, bits, blockIndex];
       set({ focusedBlock });
       useSheetsStore.getState().updateSheet(get().sheetId, {
         focusedBlock,
       });
     },
     unfocus() {
-      const focusedBlock: BlockFocus = [null, null];
+      const focusedBlock: BlockFocus = [null, null, null];
       set({ focusedBlock });
       useSheetsStore.getState().updateSheet(get().sheetId, {
         focusedBlock,
@@ -92,6 +93,17 @@ const createBitsStore = (initProps?: Partial<BitsState>) => {
 
       useSheetsStore.getState().updateSheet(get().sheetId, {
         signMap: signMap.getMap(),
+      });
+    },
+    updateColor32(index, part, value) {
+      const { int } = get();
+
+      int.setColor32PartValue(index, part, value);
+
+      set(state => ({ revision: state.revision + 1 }));
+
+      useSheetsStore.getState().updateSheet(get().sheetId, {
+        int: int.getValue(),
       });
     },
     setIntResolution(resolution) {
@@ -135,4 +147,15 @@ export function useWordSign(index: BlockIndex, wordBits: BitIntResolution) {
   const signMap = useBitsStore(state => state.signMap);
 
   return signMap.get(index, wordBits);
+}
+
+export function useRgbaValue(index: number) {
+  useBitsStore(state => state.revision);
+  const int = useBitsStore(state => state.int);
+  const rgba = int.getColor32RGBA(index);
+
+  return {
+    assoc: rgba,
+    list: [rgba.r, rgba.g, rgba.b, rgba.a],
+  };
 }

@@ -1,23 +1,24 @@
 import superjson from 'superjson';
 import { BitIntResolution, BlockIndex } from '@domain/types';
+import { BlockFocus } from '@features/tools/bits/bits-store';
 
 export interface BitsSheetRecord {
   int: bigint;
   intResolution: BitIntResolution;
-  focusedBlock: [BitIntResolution | null, BlockIndex | null];
+  focusedBlock: BlockFocus;
   signMap: Map<string, boolean>;
 }
 
 export class BitsSheet implements BitsSheetRecord {
   int: bigint;
   intResolution: BitIntResolution;
-  focusedBlock: [BitIntResolution | null, BlockIndex | null];
+  focusedBlock: BlockFocus;
   signMap: Map<string, boolean>;
 
   constructor(
     int: bigint,
     intResolution: BitIntResolution,
-    focusedBlock: [BitIntResolution | null, BlockIndex | null] = [null, null],
+    focusedBlock: BlockFocus = [null, null, null],
     signMap = new Map<string, boolean>()
   ) {
     this.int = int;
@@ -39,7 +40,7 @@ export class BitsSheet implements BitsSheetRecord {
     const data = superjson.parse<{
       int: bigint;
       intResolution: BitIntResolution;
-      focusedBlock: [BitIntResolution | null, BlockIndex | null];
+      focusedBlock: BlockFocus;
       signMap?: Map<string, boolean>;
     }>(json);
 
@@ -47,7 +48,7 @@ export class BitsSheet implements BitsSheetRecord {
       typeof data.int !== 'bigint' ||
       typeof data.intResolution !== 'number' ||
       !Array.isArray(data.focusedBlock) ||
-      data.focusedBlock.length !== 2
+      data.focusedBlock.length !== 3
     ) {
       throw new Error('Invalid JSON format for BitInt');
     }

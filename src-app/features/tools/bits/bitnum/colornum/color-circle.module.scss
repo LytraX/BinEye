@@ -1,0 +1,15 @@
+@use 'mixins/background' as *;
+
+.container {
+  @include alpha-pattern;
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  overflow: hidden;
+  position: relative;
+}
+
+.canvas {
+  width: 80px;
+  height: 80px;
+}

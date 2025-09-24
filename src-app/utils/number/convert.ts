@@ -1,8 +1,7 @@
 export function fastBaseAny(value: bigint, base: number): string {
   if (value === 0n) return '0';
 
-  const chars =
-    '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz+/';
+  const chars = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz+/';
   const baseBigInt = BigInt(base);
   const digits: string[] = [];
   let num = value;

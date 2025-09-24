@@ -80,4 +80,24 @@ describe('BitInt', () => {
     expect(b2.getValue()).toBe(BigInt(255));
     expect(b2.getResolution()).toBe(8);
   });
+
+  it('handles RGBA values correctly', () => {
+    //                     AABBGGRR
+    const b = new BitInt(0x44112233, 32);
+    expect(b.getRed(0)).toBe(0x33);
+    expect(b.getGreen(0)).toBe(0x22);
+    expect(b.getBlue(0)).toBe(0x11);
+    expect(b.getAlpha(0)).toBe(0x44);
+
+    b.setRed(0, 0xffn);
+    expect(b.getRed(0)).toBe(0xff);
+    b.setGreen(0, 0xeen);
+    expect(b.getGreen(0)).toBe(0xee);
+    b.setBlue(0, 0xddn);
+    expect(b.getBlue(0)).toBe(0xdd);
+    b.setAlpha(0, 0xccn);
+    expect(b.getAlpha(0)).toBe(0xcc);
+
+    expect(b.getValue()).toBe(BigInt(0xccddeeff));
+  });
 });

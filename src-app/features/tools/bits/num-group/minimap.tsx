@@ -2,8 +2,10 @@ import { memo, useEffect, useRef, useState } from 'react';
 import { Box } from '@mui/joy';
 import { useBitsStore } from '../bits-store';
 import { MinimapBlock } from './minimap-block';
+import { BlockType } from '@domain/types';
 
 interface HorizontalMinimapScrollbarProps {
+  type: BlockType;
   contentRef: React.RefObject<HTMLElement | null>;
   bits: number;
   height?: number;
@@ -14,11 +16,12 @@ interface HorizontalMinimapScrollbarProps {
 }
 
 function MinimapComponent({
+  type,
   contentRef,
   bits,
-  height = 50,
-  thumbColor = 'rgba(128, 128, 128, 0.5)',
-  thumbHoverColor = 'rgba(128, 128, 128, 0.8)',
+  height = 23,
+  thumbColor = 'rgba(100, 100, 100, 0.2)',
+  thumbHoverColor = 'rgba(100, 100, 100, 0.4)',
   blockCount = 8,
 }: HorizontalMinimapScrollbarProps) {
   const [isDragging, setIsDragging] = useState<boolean>(false);
@@ -179,6 +182,7 @@ function MinimapComponent({
         {Array.from({ length: blockCount }).map((_, index) => (
           <MinimapBlock
             key={`minimap-${sheetId}-${bits}-block${index}`}
+            type={type}
             bits={bits}
             index={index}
             blockCount={blockCount}

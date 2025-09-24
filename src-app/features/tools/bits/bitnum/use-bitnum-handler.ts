@@ -10,11 +10,12 @@ export function useBitnumHandler({ bits, index }: { bits: BitIntResolution; inde
   const focusedBlock = useBitsStore(state => state.focusedBlock);
   const focus = useBitsStore(state => state.focus);
   // const unfocus = useBitsStore(state => state.unfocus);
-  const isFocused = focusedBlock[0] === bits && focusedBlock[1] === index;
+  const isFocused =
+    focusedBlock[0] === 'integer' && focusedBlock[1] === bits && focusedBlock[2] === index;
 
   const handleMouseDown = () => {
     if (!isFocused) {
-      focus(bits, index);
+      focus('integer', bits, index);
     }
   };
 

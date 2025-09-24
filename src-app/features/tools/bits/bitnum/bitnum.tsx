@@ -3,6 +3,7 @@ import { BitIntResolution } from '@domain/types';
 import { RenderPortal } from '@ui/render-portal';
 import { useWordSign, useWordValue } from '../bits-store';
 import { useBitnumHandler } from './use-bitnum-handler';
+import { NumContainer } from './num-container';
 import { Header } from './header';
 import { Number } from './number';
 import { Bits } from './bits';
@@ -12,9 +13,18 @@ interface BitNumProps {
   bits: BitIntResolution;
   index: number;
   blocksCount: number;
+  showBits: boolean;
+  showBases: boolean;
 }
 
-export function BitNum({ singleBlockPortalRef, bits, index, blocksCount }: BitNumProps) {
+export function BitNum({
+  singleBlockPortalRef,
+  bits,
+  index,
+  blocksCount,
+  showBits,
+  showBases,
+}: BitNumProps) {
   const {
     numberRef,
     numberInputRef,
@@ -27,21 +37,7 @@ export function BitNum({ singleBlockPortalRef, bits, index, blocksCount }: BitNu
   const signed = useWordSign(index, bits);
 
   return (
-    <Box
-      onMouseDown={handleMouseDown}
-      sx={{
-        flex: 1,
-        minWidth: (bits / 8) * 140,
-        backgroundColor: isFocused ? '#000000' : 'transparent',
-        borderRight: '1px solid var(--control-border-color)',
-        '--bitnum-selected-bit-color': isFocused
-          ? '#b5a21a' // '#51b51a'
-          : 'rgb(181 155 26 / 75%)', // 'rgb(78 181 26 / 70%)',
-        ':last-child': {
-          borderRight: 0,
-        },
-      }}
-    >
+    <NumContainer isFocused={isFocused} minWidth={(bits / 8) * 140} onMouseDown={handleMouseDown}>
       <RenderPortal portalRef={singleBlockPortalRef}>
         <Header
           bits={bits}
@@ -55,6 +51,7 @@ export function BitNum({ singleBlockPortalRef, bits, index, blocksCount }: BitNu
         <Box>
           <Number
             ref={numberRef}
+            type="integer"
             useCase="main"
             inputRef={numberInputRef}
             bits={bits}
@@ -65,36 +62,43 @@ export function BitNum({ singleBlockPortalRef, bits, index, blocksCount }: BitNu
             intValue={intValue}
             signed={signed}
           />
-          <Number
-            useCase="base"
-            bits={bits}
-            index={index}
-            base={16}
-            blocksCount={blocksCount}
-            focused={isFocused}
-            intValue={intValue}
-          />
-          <Number
-            useCase="base"
-            bits={bits}
-            index={index}
-            base={8}
-            blocksCount={blocksCount}
-            focused={isFocused}
-            intValue={intValue}
-          />
-          <Number
-            useCase="base"
-            bits={bits}
-            index={index}
-            base={2}
-            blocksCount={blocksCount}
-            focused={isFocused}
-            intValue={intValue}
-          />
+          {showBases && (
+            <>
+              <Number
+                type="integer"
+                useCase="base"
+                bits={bits}
+                index={index}
+                base={16}
+                blocksCount={blocksCount}
+                focused={isFocused}
+                intValue={intValue}
+              />
+              <Number
+                type="integer"
+                useCase="base"
+                bits={bits}
+                index={index}
+                base={8}
+                blocksCount={blocksCount}
+                focused={isFocused}
+                intValue={intValue}
+              />
+              <Number
+                type="integer"
+                useCase="base"
+                bits={bits}
+                index={index}
+                base={2}
+                blocksCount={blocksCount}
+                focused={isFocused}
+                intValue={intValue}
+              />
+            </>
+          )}
         </Box>
       </RenderPortal>
-      <Bits bits={bits} index={index} intValue={intValue} />
-    </Box>
+      {showBits && <Bits bits={bits} index={index} intValue={intValue} />}
+    </NumContainer>
   );
 }

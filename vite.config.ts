@@ -15,9 +15,10 @@ export default defineConfig({
       name: 'postprocess',
       enforce: 'post',
       generateBundle(options, bundle) {
-        bundle['index-prod.html'].fileName = bundle[
-          'index-prod.html'
-        ].fileName.replace('index-prod.html', 'index.html');
+        bundle['index-prod.html'].fileName = bundle['index-prod.html'].fileName.replace(
+          'index-prod.html',
+          'index.html'
+        );
       },
     },
   ],
@@ -30,5 +31,12 @@ export default defineConfig({
   },
   server: {
     cors: true,
+  },
+  css: {
+    preprocessorOptions: {
+      scss: {
+        loadPaths: ['./src-app/styles'],
+      },
+    },
   },
 });

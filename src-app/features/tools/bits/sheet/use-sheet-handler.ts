@@ -6,6 +6,7 @@ export function useSheetHandler() {
   const blockConfigs = useBlockConfigs(intResolution);
 
   return {
+    intResolution,
     blockConfigs,
   };
 }

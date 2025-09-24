@@ -8,6 +8,7 @@
     "strictNullChecks": true,
     "jsx": "react-jsx",
     "baseUrl": "./src-app",
+    "types": ["vite/client", "node", "jest"],
     "paths": {
       "@assets": ["./assets"],
       "@assets/*": ["./assets/*"],
@@ -37,7 +38,6 @@
       "@workers/*": ["./workers/*"],
       "@/*": ["./*"],
     },
-  "types": ["vite/client", "node", "jest"],
   },
   "include": [
     "src-app",
