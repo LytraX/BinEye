@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { blockTypeCaption } from '@utils/strings';
+import { blockTypeCaption } from '@utils/string';
 import { BlockType } from '@domain/types';
 import styles from './minimap-block-signature.module.scss';
 

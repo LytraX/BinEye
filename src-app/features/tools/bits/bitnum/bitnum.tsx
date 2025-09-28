@@ -5,7 +5,7 @@ import { useWordSign, useWordValue } from '../bits-store';
 import { useBitnumHandler } from './use-bitnum-handler';
 import { NumContainer } from './num-container';
 import { Header } from './header';
-import { Number } from './number';
+import { NumberInput } from './number-input';
 import { Bits } from './bits';
 
 interface BitNumProps {
@@ -49,11 +49,11 @@ export function BitNum({
           onMouseDown={handlerHeaderMouseDown}
         />
         <Box>
-          <Number
+          <NumberInput
             ref={numberRef}
+            inputRef={numberInputRef}
             type="integer"
             useCase="main"
-            inputRef={numberInputRef}
             bits={bits}
             index={index}
             base={10}
@@ -64,7 +64,7 @@ export function BitNum({
           />
           {showBases && (
             <>
-              <Number
+              <NumberInput
                 type="integer"
                 useCase="base"
                 bits={bits}
@@ -74,7 +74,7 @@ export function BitNum({
                 focused={isFocused}
                 intValue={intValue}
               />
-              <Number
+              <NumberInput
                 type="integer"
                 useCase="base"
                 bits={bits}
@@ -84,7 +84,7 @@ export function BitNum({
                 focused={isFocused}
                 intValue={intValue}
               />
-              <Number
+              <NumberInput
                 type="integer"
                 useCase="base"
                 bits={bits}

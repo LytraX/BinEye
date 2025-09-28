@@ -1,7 +1,7 @@
 import { useCallback, useRef } from 'react';
 import { BitIntResolution } from '@domain/types';
 import { useBitsStore } from '../bits-store';
-import type { NumberMethods } from './number';
+import type { NumberMethods } from './number-input';
 
 export function useBitnumHandler({ bits, index }: { bits: BitIntResolution; index: number }) {
   const numberRef = useRef<NumberMethods>(null);

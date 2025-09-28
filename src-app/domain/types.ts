@@ -16,16 +16,6 @@ export const ColorRGBAParts = {
 export type ColorRGBAPartName = keyof typeof ColorRGBAParts;
 export type ColorRGBAPart = (typeof ColorRGBAParts)[ColorRGBAPartName];
 
-export const ColorRGBAByteIndexesBE = {
-  R: 0,
-  G: 1,
-  B: 2,
-  A: 3,
-} as const;
-
-export type ColorRGBAByteIndexBEName = keyof typeof ColorRGBAByteIndexesBE;
-export type ColorRGBAByteIndexBE = (typeof ColorRGBAByteIndexesBE)[ColorRGBAByteIndexBEName];
-
 export const ColorTypes = {
   RGBA: 'RGBA',
 } as const;
@@ -46,13 +36,3 @@ export type BlockIndex = number;
 export type NumberBase = number; // 2 to 64
 
 export type SignMode = 'signed' | 'unsigned';
-
-export interface RGB {
-  r: number;
-  g: number;
-  b: number;
-}
-
-export interface RGBA extends RGB {
-  a: number;
-}

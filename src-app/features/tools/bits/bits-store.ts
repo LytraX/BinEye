@@ -1,6 +1,7 @@
-import { createContext } from 'react';
+import { createContext, useMemo } from 'react';
 import { createStore, StoreApi } from 'zustand';
-import { BitIntResolution, BlockIndex, BlockType, ColorRGBAByteIndexBE } from '@domain/types';
+import { BitIntResolution, BlockIndex, BlockType } from '@domain/types';
+import { ColorRGBAByteIndexBE, RGBAColor } from '@domain/colors';
 import { createAtomicStoreContextProvider, createStoreContextHook } from '@utils/store/zustand';
 import { SignMap } from '@data-access/signmap';
 import { BitInt } from '@data-access/bitint';
@@ -26,7 +27,8 @@ interface BitsStore extends BitsState {
   updateWord: (index: number, wordBits: number, value: bigint | number | string) => void;
   toggleWordBit: (index: BlockIndex, wordBits: BitIntResolution, bitIndex: number) => void;
   toggleWordSign: (index: BlockIndex, wordBits: BitIntResolution) => void;
-  updateColor32: (index: number, part: ColorRGBAByteIndexBE, value: number) => void;
+  updateColor32Part: (index: number, part: ColorRGBAByteIndexBE, value: number) => void;
+  updateColor32: (index: number, color: RGBAColor, applyAlpha: boolean) => void;
   setIntResolution: (resolution: BitIntResolution) => void;
 }
 
@@ -95,10 +97,25 @@ const createBitsStore = (initProps?: Partial<BitsState>) => {
         signMap: signMap.getMap(),
       });
     },
-    updateColor32(index, part, value) {
+    updateColor32Part(index, part, value) {
       const { int } = get();
 
       int.setColor32PartValue(index, part, value);
+
+      set(state => ({ revision: state.revision + 1 }));
+
+      useSheetsStore.getState().updateSheet(get().sheetId, {
+        int: int.getValue(),
+      });
+    },
+    updateColor32(index, color, applyAlpha) {
+      const { int } = get();
+
+      if (applyAlpha) {
+        int.setColor32RGBA(index, color);
+      } else {
+        int.setColor32RGB(index, color);
+      }
 
       set(state => ({ revision: state.revision + 1 }));
 
@@ -149,13 +166,20 @@ export function useWordSign(index: BlockIndex, wordBits: BitIntResolution) {
   return signMap.get(index, wordBits);
 }
 
-export function useRgbaValue(index: number) {
-  useBitsStore(state => state.revision);
+export function useColorValues(index: number) {
+  const revision = useBitsStore(state => state.revision);
   const int = useBitsStore(state => state.int);
-  const rgba = int.getColor32RGBA(index);
 
-  return {
-    assoc: rgba,
-    list: [rgba.r, rgba.g, rgba.b, rgba.a],
-  };
+  const info = useMemo(() => {
+    const rgba = int.getColor32RGBA(index);
+
+    return {
+      revision,
+      assoc: rgba,
+      list: [rgba.r, rgba.g, rgba.b, rgba.a],
+      alpha: rgba.alpha,
+    };
+  }, [revision, int, index]);
+
+  return info;
 }

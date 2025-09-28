@@ -5,8 +5,8 @@ import { BitIntResolution, BlockType } from '@domain/types';
 import { validateMultibaseNumber } from '@utils/number/validate';
 import { printToBase } from '@utils/number/convert';
 import { useBitsStore } from '../bits-store';
-import stylesMain from './number-main.module.scss';
-import stylesBase from './number-base.module.scss';
+import stylesMain from './number-input-main.module.scss';
+import stylesBase from './number-input-base.module.scss';
 
 type NumberUseCase = 'main' | 'base';
 
@@ -19,7 +19,7 @@ export interface NumberMethods {
   selectFocus: () => void;
 }
 
-interface NumberProps {
+interface NumberInputProps {
   ref?: React.Ref<NumberMethods>;
   inputRef?: React.RefObject<HTMLInputElement | null>;
   type: BlockType;
@@ -33,7 +33,7 @@ interface NumberProps {
   useCase: NumberUseCase;
 }
 
-function NumberComponent({
+function NumberInputComponent({
   ref,
   type,
   bits,
@@ -44,7 +44,7 @@ function NumberComponent({
   intValue,
   signed,
   useCase,
-}: NumberProps) {
+}: NumberInputProps) {
   const styles = styleCases[useCase];
   const [value, setValue] = useState(printToBase({ value: intValue, base, signed, bits }));
   const [isEditing, setIsEditing] = useState(false);
@@ -142,4 +142,4 @@ function NumberComponent({
   );
 }
 
-export const Number = memo(NumberComponent);
+export const NumberInput = memo(NumberInputComponent);

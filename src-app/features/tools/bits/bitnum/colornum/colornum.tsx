@@ -1,19 +1,15 @@
 import { Box } from '@mui/joy';
-import {
-  BitColorResolution,
-  ColorRGBAByteIndexBE,
-  ColorRGBAByteIndexesBE,
-  ColorRGBAParts,
-  ColorType,
-} from '@domain/types';
-import { useRgbaValue } from '../../bits-store';
+import { BitColorResolution, ColorRGBAParts, ColorType } from '@domain/types';
+import { ColorRGBAByteIndexBE, ColorRGBAByteIndexesBE } from '@domain/colors';
+import { useColorValues } from '../../bits-store';
 import { NumContainer } from '../num-container';
 import { useColorNumHandler } from './use-colornum-handler';
 import { ColorCircle } from './color-circle';
 import { ColorView } from './color-view';
-import { Number } from '../number';
+import { NumberInput } from '../number-input';
 import { Header } from './header';
 import { Slider } from './slider';
+import { ColorInfo } from './color-info';
 
 interface ColorRGBProps {
   index: number;
@@ -23,7 +19,7 @@ interface ColorRGBProps {
 }
 
 export function ColorNum({ index, bits = 32, blocksCount }: ColorRGBProps) {
-  const color = useRgbaValue(index);
+  const color = useColorValues(index);
   const { isFocused, handleMouseDown } = useColorNumHandler({ bits, index });
   const bytesPerColor = bits / 8;
 
@@ -35,6 +31,9 @@ export function ColorNum({ index, bits = 32, blocksCount }: ColorRGBProps) {
         flex: 1,
         flexDirection: 'column',
         backgroundColor: isFocused ? '#000000' : 'transparent',
+        ':not(:last-child)': {
+          borderRight: '1px solid var(--control-border-color)',
+        },
       }}
     >
       <Box sx={{ display: 'flex', flexDirection: 'row' }}>
@@ -73,7 +72,7 @@ export function ColorNum({ index, bits = 32, blocksCount }: ColorRGBProps) {
                 onMouseDown={handleMouseDown}
               />
               <Box>
-                <Number
+                <NumberInput
                   type="color32"
                   useCase="main"
                   bits={bits}
@@ -89,10 +88,18 @@ export function ColorNum({ index, bits = 32, blocksCount }: ColorRGBProps) {
           );
         })}
       </Box>
-      <Box sx={{ display: 'flex', flexDirection: 'row', p: 1 }}>
+      <Box
+        sx={{
+          display: 'grid',
+          gridTemplateColumns: 'auto minmax(30px, 8%) minmax(20%, min(20%, 160px)) 1fr',
+          gap: 1,
+          p: 1,
+        }}
+      >
         <ColorCircle r={color.assoc.r} g={color.assoc.g} b={color.assoc.b} a={color.assoc.a} />
-        <ColorView color={color.assoc} sx={{ ml: 1 }} />
-        <Box sx={{ display: 'flex', flexDirection: 'column', flex: 1, ml: 1 }}>
+        <ColorView color={color.assoc} />
+        <ColorInfo index={index} color={color.assoc} />
+        <Box sx={{ display: 'flex', flexDirection: 'column' }}>
           {Array.from({ length: bytesPerColor }, (_, byteIndex) => {
             const isAlpha = byteIndex === ColorRGBAByteIndexesBE.A;
             const fromColor = isAlpha

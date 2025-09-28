@@ -1,4 +1,5 @@
-import { BitIntResolution, ColorRGBAByteIndexBE, RGBA } from '@domain/types';
+import { BitIntResolution } from '@domain/types';
+import { ColorRGBAByteIndexBE, RGBAColor, RGBColor } from '@domain/colors';
 
 /**
  * Represents a fixed-bit resolution BigInt value
@@ -200,15 +201,35 @@ export class BitInt {
     this.value = (this.value & ~(0xffn << shift)) | (BigInt(partValue) << shift);
   }
 
-  getColor32RGBA(index: number): RGBA {
+  setColor32RGBA(index: number, color: RGBAColor) {
+    const baseShift = index << 5;
+    const colorValue =
+      (BigInt(color.a) << 24n) |
+      (BigInt(color.b) << 16n) |
+      (BigInt(color.g) << 8n) |
+      BigInt(color.r);
+    const clearMask = ~(0xffffffffn << BigInt(baseShift));
+    this.value = (this.value & clearMask) | (colorValue << BigInt(baseShift));
+  }
+
+  setColor32RGB(index: number, color: RGBColor) {
+    const baseShift = index << 5;
+    const colorValue = (BigInt(color.b) << 16n) | (BigInt(color.g) << 8n) | BigInt(color.r);
+    const clearMask = ~(0x00ffffffn << BigInt(baseShift));
+    this.value = (this.value & clearMask) | (colorValue << BigInt(baseShift));
+  }
+
+  getColor32RGBA(index: number): RGBAColor {
     const baseShift = index << 5;
     const colorValue = Number((this.value >> BigInt(baseShift)) & 0xffffffffn);
+    const a = (colorValue >>> 24) & 0xff; // Bits 31-24
 
     return {
       r: colorValue & 0xff, // Bits 7-0
       g: (colorValue >>> 8) & 0xff, // Bits 15-8
       b: (colorValue >>> 16) & 0xff, // Bits 23-16
-      a: (colorValue >>> 24) & 0xff, // Bits 31-24
+      a, // Bits 31-24
+      alpha: a / 255,
     };
   }
 

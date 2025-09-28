@@ -1,10 +1,10 @@
-import { RGBA } from '@domain/types';
-import styles from './color-view.module.scss';
-import cc from 'classcat';
 import { Box, BoxProps } from '@mui/joy';
+import cc from 'classcat';
+import { RGBAColor } from '@domain/colors';
+import styles from './color-view.module.scss';
 
 interface ColorRGBProps extends Omit<BoxProps, 'color'> {
-  color: RGBA;
+  color: RGBAColor;
 }
 
 export function ColorView({ color, ...rest }: ColorRGBProps) {

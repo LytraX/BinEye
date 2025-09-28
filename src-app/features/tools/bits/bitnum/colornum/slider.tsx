@@ -1,5 +1,5 @@
 import { memo, useRef, useState } from 'react';
-import { ColorRGBAByteIndexBE } from '@domain/types';
+import { ColorRGBAByteIndexBE } from '@domain/colors';
 import { useBitsStore } from '../../bits-store';
 import styles from './slider.module.scss';
 
@@ -24,7 +24,7 @@ function SliderComponent({
   colorFrom,
   colorTo,
 }: SliderProps) {
-  const updateColor32 = useBitsStore(state => state.updateColor32);
+  const updateColor32Part = useBitsStore(state => state.updateColor32Part);
   const isEditingRef = useRef(false);
   const [value, setValue] = useState(inValue);
 
@@ -38,15 +38,15 @@ function SliderComponent({
 
   const handleChange: React.ChangeEventHandler<HTMLInputElement> = e => {
     setValue(Number(e.target.value));
-    updateColor32(index, part, Number(e.target.value));
+    updateColor32Part(index, part, Number(e.target.value));
   };
 
   const handleMinPress = () => {
-    updateColor32(index, part, min);
+    updateColor32Part(index, part, min);
   };
 
   const handleMaxPress = () => {
-    updateColor32(index, part, max);
+    updateColor32Part(index, part, max);
   };
 
   return (
