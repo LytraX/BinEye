@@ -3,7 +3,7 @@ import { enqueueSnackbar } from 'notistack';
 import cc from 'classcat';
 import { validateCssColor } from '@utils/color/validate';
 import { convertToRgb } from '@utils/color/convert';
-import { useBitsStore } from '../../bits-store';
+import { useBitsStore } from '../bits-store';
 import styles from './color-input.module.scss';
 
 export interface NumberMethods {

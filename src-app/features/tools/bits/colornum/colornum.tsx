@@ -1,12 +1,12 @@
 import { Box } from '@mui/joy';
 import { BitColorResolution, ColorRGBAParts, ColorType } from '@domain/types';
 import { ColorRGBAByteIndexBE, ColorRGBAByteIndexesBE } from '@domain/colors';
-import { useColorValues } from '../../bits-store';
-import { NumContainer } from '../num-container';
+import { useColorValues } from '../bits-store';
+import { NumContainer } from '../bitnum/num-container';
 import { useColorNumHandler } from './use-colornum-handler';
 import { ColorCircle } from './color-circle';
 import { ColorView } from './color-view';
-import { NumberInput } from '../number-input';
+import { NumberInput } from '../bitnum/number-input';
 import { Header } from './header';
 import { Slider } from './slider';
 import { ColorInfo } from './color-info';

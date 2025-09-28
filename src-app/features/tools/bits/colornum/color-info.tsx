@@ -11,7 +11,7 @@ import {
   formatOklch,
   formatRgb,
 } from '@utils/color/convert';
-import { useBitsStore } from '../../bits-store';
+import { useBitsStore } from '../bits-store';
 
 interface ColorInfoProps extends Omit<BoxProps, 'color'> {
   index: number;

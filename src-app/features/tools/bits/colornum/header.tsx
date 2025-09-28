@@ -1,7 +1,7 @@
 import { memo } from 'react';
 import cc from 'classcat';
 import { ColorRGBAPart } from '@domain/types';
-import styles from '../header.module.scss';
+import styles from '../bitnum/header.module.scss';
 
 interface HeaderProps {
   index: number;

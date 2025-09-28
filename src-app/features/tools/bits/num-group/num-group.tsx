@@ -4,7 +4,7 @@ import { BitIntResolution, BlockType } from '@domain/types';
 import { useBitsStore } from '../bits-store';
 import { BitNum } from '../bitnum';
 import { Minimap } from './minimap';
-import { ColorNum } from '../bitnum/colornum';
+import { ColorNum } from '../colornum';
 
 interface NumGroupProps {
   type: BlockType;
