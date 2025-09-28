@@ -1,6 +1,6 @@
 import superjson from 'superjson';
 import { BitIntResolution, BlockIndex } from '@domain/types';
-import { BlockFocus } from '@features/tools/bits/bits-store';
+import { BlockFocus } from '@features/tools/bits/stores/bits-store';
 
 export interface BitsSheetRecord {
   int: bigint;

@@ -4,8 +4,8 @@ import { BitInt } from '@data-access/bitint';
 import { SignMap } from '@data-access/signmap';
 import { BitsSheet } from '@data-access/bitssheet';
 import { ToolSurface } from '@ui/tool-surface';
-import { useSheetsStore } from './sheets-store';
-import { BitsStoreProvider } from './bits-store';
+import { useSheetsStore } from './stores/sheets-store';
+import { BitsStoreProvider } from './stores/bits-store';
 import { Sheet } from './sheet';
 import styles from './bits.module.css';
 

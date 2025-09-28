@@ -1,7 +1,7 @@
 import { memo } from 'react';
 import cc from 'classcat';
 import { BlockType } from '@domain/types';
-import { useBitsStore } from '../bits-store';
+import { useBitsStore } from '../../stores/bits-store';
 import { MinimapBlockSignature } from './minimap-block-signature';
 import styles from './minimap-block.module.scss';
 

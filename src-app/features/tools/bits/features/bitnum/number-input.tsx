@@ -4,7 +4,7 @@ import cc from 'classcat';
 import { BitIntResolution, BlockType } from '@domain/types';
 import { validateMultibaseNumber } from '@utils/number/validate';
 import { printToBase } from '@utils/number/convert';
-import { useBitsStore } from '../bits-store';
+import { useBitsStore } from '@/bits/stores/bits-store';
 import stylesMain from './number-input-main.module.scss';
 import stylesBase from './number-input-base.module.scss';
 

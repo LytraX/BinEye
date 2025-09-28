@@ -1,7 +1,7 @@
 import { Box } from '@mui/joy';
 import { BitColorResolution, ColorRGBAParts, ColorType } from '@domain/types';
 import { ColorRGBAByteIndexBE, ColorRGBAByteIndexesBE } from '@domain/colors';
-import { useColorValues } from '../bits-store';
+import { useColorValues } from '@/bits/stores';
 import { NumContainer } from '../bitnum/num-container';
 import { useColorNumHandler } from './use-colornum-handler';
 import { ColorCircle } from './color-circle';

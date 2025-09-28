@@ -1,7 +1,7 @@
 import { memo, useEffect, useRef, useCallback } from 'react';
 import cc from 'classcat';
 import { BitIntResolution } from '@domain/types';
-import { useBitsStore } from '../bits-store';
+import { useBitsStore } from '../stores/bits-store';
 import styles from './bits.module.scss';
 
 interface BitsProps {

@@ -1,7 +1,7 @@
 import { Box } from '@mui/joy';
 import { BitIntResolution } from '@domain/types';
 import { RenderPortal } from '@ui/render-portal';
-import { useWordSign, useWordValue } from '../bits-store';
+import { useWordSign, useWordValue } from '../stores/bits-store';
 import { useBitnumHandler } from './use-bitnum-handler';
 import { NumContainer } from './num-container';
 import { Header } from './header';

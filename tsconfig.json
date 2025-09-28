@@ -36,7 +36,13 @@
       "@wasm/*": ["./wasm/*"],
       "@workers": ["./workers"],
       "@workers/*": ["./workers/*"],
-      "@/*": ["./*"],
+
+      "@/bits/features/*": ["./features/tools/bits/features/*"],
+      "@/bits/features": ["./features/tools/bits/features"],
+      "@/bits/ui/*": ["./features/tools/bits/ui/*"],
+      "@/bits/ui": ["./features/tools/bits/ui"],
+      "@/bits/stores/*": ["./features/tools/bits/stores/*"],
+      "@/bits/stores": ["./features/tools/bits/stores"],
     },
   },
   "include": [

@@ -1,6 +1,6 @@
 import { memo, useEffect, useRef, useState } from 'react';
 import { Box } from '@mui/joy';
-import { useBitsStore } from '../bits-store';
+import { useBitsStore } from '../../stores/bits-store';
 import { MinimapBlock } from './minimap-block';
 import { BlockType } from '@domain/types';
 
@@ -39,9 +39,11 @@ function MinimapComponent({
   useEffect(() => {
     if (!scrollbarRef.current) return;
 
+    const scrollbarElement = scrollbarRef.current;
+
     const updateContainerWidth = () => {
-      if (scrollbarRef.current && scrollbarRef.current.clientWidth > 0) {
-        setContainerWidth(scrollbarRef.current.clientWidth);
+      if (scrollbarElement && scrollbarElement.clientWidth > 0) {
+        setContainerWidth(scrollbarElement.clientWidth);
       }
     };
 
@@ -50,12 +52,10 @@ function MinimapComponent({
 
     // Create ResizeObserver
     const resizeObserver = new ResizeObserver(updateContainerWidth);
-    resizeObserver.observe(scrollbarRef.current);
+    resizeObserver.observe(scrollbarElement);
 
     return () => {
-      if (scrollbarRef.current) {
-        resizeObserver.unobserve(scrollbarRef.current);
-      }
+      resizeObserver.unobserve(scrollbarElement);
       resizeObserver.disconnect();
     };
   }, []);

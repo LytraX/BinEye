@@ -1,6 +1,6 @@
 import { memo, useRef, useState } from 'react';
 import { ColorRGBAByteIndexBE } from '@domain/colors';
-import { useBitsStore } from '../bits-store';
+import { useBitsStore } from '../stores/bits-store';
 import styles from './slider.module.scss';
 
 interface SliderProps {

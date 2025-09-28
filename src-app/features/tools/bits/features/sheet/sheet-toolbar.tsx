@@ -1,6 +1,6 @@
 import { BitIntAvailableResolutions, BitIntResolution } from '@domain/types';
 import { Sheet, Select, Option, Chip } from '@mui/joy';
-import { useBitsStore } from '../bits-store';
+import { useBitsStore } from '../stores/bits-store';
 
 interface SheetToolbarProps {
   sheetId: string;

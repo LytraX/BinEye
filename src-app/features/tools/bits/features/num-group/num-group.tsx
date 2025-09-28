@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import { Box } from '@mui/joy';
 import { BitIntResolution, BlockType } from '@domain/types';
-import { useBitsStore } from '../bits-store';
+import { useBitsStore } from '../stores/bits-store';
 import { BitNum } from '../bitnum';
 import { Minimap } from './minimap';
 import { ColorNum } from '../colornum';
