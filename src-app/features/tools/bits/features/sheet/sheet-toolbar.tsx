@@ -1,16 +1,43 @@
+import { forwardRef, SyntheticEvent, useState } from 'react';
+import {
+  Sheet,
+  Select,
+  Option,
+  Chip,
+  Autocomplete,
+  Box,
+  Typography,
+  TypographyProps,
+} from '@mui/joy';
 import { BitIntAvailableResolutions, BitIntResolution } from '@domain/types';
-import { Sheet, Select, Option, Chip } from '@mui/joy';
-import { useBitsStore } from '../stores/bits-store';
+import { NumConverterPicker } from '@/bits/ui/num-converter-picker';
+import { blockTypeCaption } from '@utils/string';
+import { NumberDefinition, useBitsStore } from '@/bits/stores/bits-store';
 
 interface SheetToolbarProps {
   sheetId: string;
 }
 
+const ToolLabel = forwardRef<HTMLDivElement, TypographyProps>((props, ref) => (
+  <Typography
+    ref={ref}
+    sx={{ fontSize: '0.775rem', gap: 0.5, mr: 0.5, opacity: 0.7, userSelect: 'none' }}
+    {...props}
+  />
+));
+
 export function SheetToolbar({ sheetId }: SheetToolbarProps) {
   const intResolution = useBitsStore(state => state.intResolution);
+  const numberDefinitions = useBitsStore(state => state.numberDefinitions);
+  const converters = useBitsStore(state => state.converters);
+  const setNumberVisibility = useBitsStore(state => state.setNumberVisibility);
+  const setConverters = useBitsStore(state => state.setConverters);
   const setIntResolution = useBitsStore(state => state.setIntResolution);
+  const [numDefsVisible, setNumDefsVisible] = useState(
+    numberDefinitions.filter(def => def.visible)
+  );
 
-  const handleChange = (event: React.SyntheticEvent | null, intRes: string | null) => {
+  const handleResolutionChange = (event: React.SyntheticEvent | null, intRes: string | null) => {
     if (!intRes) {
       return;
     }
@@ -18,42 +45,80 @@ export function SheetToolbar({ sheetId }: SheetToolbarProps) {
     setIntResolution(Number(intRes) as BitIntResolution);
   };
 
+  const handleNumDefVisibilityChange = (e: SyntheticEvent, value: NumberDefinition[]) => {
+    setNumDefsVisible(value);
+
+    numberDefinitions.forEach(def => {
+      const current = value.find(v => v.type === def.type && v.bits === def.bits);
+
+      if (current) {
+        return;
+      }
+
+      setNumberVisibility(def, false);
+    });
+    value.forEach(def => {
+      setNumberVisibility(def, true);
+    });
+  };
+
   return (
     <Sheet
-      // variant="outlined"
       variant="plain"
       sx={{
         borderRadius: 'md',
-        display: 'inline-flex',
+        display: 'flex',
+        justifyContent: 'space-between',
         gap: 2,
-        // p: 0.5,
         mb: 1,
         backgroundColor: 'transparent',
       }}
     >
-      <Select
-        value={intResolution.toString()}
-        size="sm"
-        sx={{ '--Select-minHeight': '1.6rem' }}
-        onChange={handleChange}
-      >
-        {BitIntAvailableResolutions.map(resolution => (
-          <Option
-            key={`sheet-${sheetId}-option-resolution-${resolution}`}
-            value={resolution.toString()}
-            label={
-              <>
-                <Chip size="sm" sx={{ mr: 0.5 }}>
-                  Res
-                </Chip>
-                {resolution}
-              </>
-            }
-          >
-            {resolution}
-          </Option>
-        ))}
-      </Select>
+      <Box sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center' }}>
+        <ToolLabel>Resolution</ToolLabel>
+        <Select value={intResolution.toString()} size="sm" onChange={handleResolutionChange}>
+          {BitIntAvailableResolutions.map(resolution => (
+            <Option
+              key={`sheet-${sheetId}-option-resolution-${resolution}`}
+              value={resolution.toString()}
+              label={
+                <>
+                  <Chip size="sm" sx={{ mr: 0.5 }}>
+                    Res
+                  </Chip>
+                  {resolution}
+                </>
+              }
+            >
+              {resolution}
+            </Option>
+          ))}
+        </Select>
+      </Box>
+      <Box sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 2 }}>
+        <Box sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center' }}>
+          <ToolLabel>Converters</ToolLabel>
+          <NumConverterPicker defaultValue={converters} onChange={setConverters} />
+        </Box>
+        <Box sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center' }}>
+          <ToolLabel>Formats</ToolLabel>
+          <Autocomplete
+            multiple
+            options={numberDefinitions}
+            value={numDefsVisible}
+            getOptionLabel={option => blockTypeCaption(option.type, option.bits)}
+            slotProps={{
+              input: {
+                sx: { display: 'none' },
+              },
+            }}
+            size="sm"
+            disableListWrap
+            disableClearable
+            onChange={handleNumDefVisibilityChange}
+          />
+        </Box>
+      </Box>
     </Sheet>
   );
 }

@@ -36,3 +36,11 @@ export type BlockIndex = number;
 export type NumberBase = number; // 2 to 64
 
 export type SignMode = 'signed' | 'unsigned';
+
+export type BitnumOperations =
+  | 'all'
+  | 'none'
+  | 'bitwise-not'
+  | 'shift-left'
+  | 'shift-right'
+  | 'shift-right-unsigned';

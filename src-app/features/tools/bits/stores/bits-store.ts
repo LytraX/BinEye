@@ -9,6 +9,12 @@ import { useSheetsStore } from './sheets-store';
 
 export type BlockFocus = [BlockType | null, BitIntResolution | null, BlockIndex | null];
 
+export interface NumberDefinition {
+  type: BlockType;
+  bits: number;
+  visible: boolean;
+}
+
 interface BitsState {
   sheetId: string;
   int: BitInt;
@@ -18,6 +24,8 @@ interface BitsState {
   hasScroll: boolean;
   signMap: SignMap;
   signSignal: number;
+  numberDefinitions: NumberDefinition[];
+  converters: string[];
 }
 
 interface BitsStore extends BitsState {
@@ -27,8 +35,15 @@ interface BitsStore extends BitsState {
   updateWord: (index: number, wordBits: number, value: bigint | number | string) => void;
   toggleWordBit: (index: BlockIndex, wordBits: BitIntResolution, bitIndex: number) => void;
   toggleWordSign: (index: BlockIndex, wordBits: BitIntResolution) => void;
+  shiftWordLeft: (index: number, wordBits: BitIntResolution, shiftBits: number) => void;
+  shiftWordRight: (index: number, wordBits: BitIntResolution, shiftBits: number) => void;
+  shiftWordRightUnsigned: (index: number, wordBits: BitIntResolution, shiftBits: number) => void;
+  bitwiseNot: (index: number, wordBits: BitIntResolution) => void;
   updateColor32Part: (index: number, part: ColorRGBAByteIndexBE, value: number) => void;
   updateColor32: (index: number, color: RGBAColor, applyAlpha: boolean) => void;
+  setNumberVisibility: (def: NumberDefinition, visible: boolean) => void;
+  toggleNumberVisibility: (type: BlockType, bits: number) => void;
+  setConverters: (converters: string[]) => void;
   setIntResolution: (resolution: BitIntResolution) => void;
 }
 
@@ -42,6 +57,13 @@ const createBitsStore = (initProps?: Partial<BitsState>) => {
     hasScroll: false,
     signMap: new SignMap(64),
     signSignal: 0,
+    numberDefinitions: [
+      { type: 'integer', bits: 32, visible: true },
+      { type: 'integer', bits: 16, visible: true },
+      { type: 'integer', bits: 8, visible: true },
+      { type: 'color32', bits: 32, visible: true },
+    ],
+    converters: ['A2', 'A8', 'A16'],
   };
 
   return createStore<BitsStore>()((set, get) => ({
@@ -97,6 +119,52 @@ const createBitsStore = (initProps?: Partial<BitsState>) => {
         signMap: signMap.getMap(),
       });
     },
+    shiftWordLeft(index, wordBits, shiftBits) {
+      const { int } = get();
+
+      int.shiftWordLeft(index, wordBits, shiftBits);
+
+      set(state => ({ revision: state.revision + 1 }));
+
+      useSheetsStore.getState().updateSheet(get().sheetId, {
+        int: int.getValue(),
+      });
+    },
+    shiftWordRight(index, wordBits, shiftBits) {
+      const { int, signMap } = get();
+
+      const signed = signMap.get(index, wordBits);
+
+      int.shiftWordRight(index, wordBits, signed, shiftBits);
+
+      set(state => ({ revision: state.revision + 1 }));
+
+      useSheetsStore.getState().updateSheet(get().sheetId, {
+        int: int.getValue(),
+      });
+    },
+    shiftWordRightUnsigned(index, wordBits, shiftBits) {
+      const { int } = get();
+
+      int.shiftWordRightUnsigned(index, wordBits, shiftBits);
+
+      set(state => ({ revision: state.revision + 1 }));
+
+      useSheetsStore.getState().updateSheet(get().sheetId, {
+        int: int.getValue(),
+      });
+    },
+    bitwiseNot(index, wordBits) {
+      const { int } = get();
+
+      int.bitwiseNotWord(index, wordBits);
+
+      set(state => ({ revision: state.revision + 1 }));
+
+      useSheetsStore.getState().updateSheet(get().sheetId, {
+        int: int.getValue(),
+      });
+    },
     updateColor32Part(index, part, value) {
       const { int } = get();
 
@@ -123,15 +191,83 @@ const createBitsStore = (initProps?: Partial<BitsState>) => {
         int: int.getValue(),
       });
     },
+    setNumberVisibility(def, visible) {
+      const { numberDefinitions } = get();
+      const current = numberDefinitions.find(d => d.type === def.type && d.bits === def.bits);
+
+      if (!current || current.visible === visible) {
+        return;
+      }
+
+      current.visible = visible;
+
+      const numDefs = [...numberDefinitions];
+
+      set(state => ({
+        numberDefinitions: numDefs,
+        revision: state.revision + 1,
+      }));
+
+      useSheetsStore.getState().updateSheet(get().sheetId, {
+        numberDefinitions: [...numberDefinitions],
+      });
+    },
+    toggleNumberVisibility(type, bits) {
+      const { numberDefinitions } = get();
+      const def = numberDefinitions.find(def => def.type === type && def.bits === bits);
+
+      if (!def) {
+        return;
+      }
+
+      def.visible = !def.visible;
+
+      set(state => ({
+        numberDefinitions: [...numberDefinitions],
+        revision: state.revision + 1,
+      }));
+    },
+    setConverters(converters) {
+      set(state => ({
+        converters,
+        revision: state.revision + 1,
+      }));
+
+      useSheetsStore.getState().updateSheet(get().sheetId, {
+        converters,
+      });
+    },
     setIntResolution(resolution) {
-      const { int, intResolution } = get();
+      const { int, intResolution, numberDefinitions } = get();
 
       if (intResolution === resolution) return;
 
       int.setResolution(resolution);
 
+      const newNumDefinitions: NumberDefinition[] = [];
+
+      for (let res = intResolution / 2; res >= 8; res /= 2) {
+        const def = numberDefinitions.find(d => d.type === 'integer' && d.bits === res);
+
+        if (def) {
+          newNumDefinitions.push(def);
+          continue;
+        }
+
+        numberDefinitions.push({ type: 'integer', bits: res, visible: true });
+      }
+
+      const def = numberDefinitions.find(d => d.type === 'color32' && d.bits === 32);
+
+      if (def) {
+        newNumDefinitions.push(def);
+      } else {
+        numberDefinitions.push({ type: 'color32', bits: 32, visible: true });
+      }
+
       set(state => ({
         intResolution: resolution,
+        numberDefinitions: newNumDefinitions,
         revision: state.revision + 1,
       }));
 

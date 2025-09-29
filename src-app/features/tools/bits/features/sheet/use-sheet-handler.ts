@@ -1,4 +1,4 @@
-import { useBitsStore } from '../stores/bits-store';
+import { useBitsStore } from '@/bits/stores/bits-store';
 import { useBlockConfigs } from './use-block-configs';
 
 export function useSheetHandler() {

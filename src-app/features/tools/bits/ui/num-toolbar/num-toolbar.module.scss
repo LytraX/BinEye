@@ -1,0 +1,33 @@
+.container {
+  display: flex;
+  justify-content: space-between;
+  border-radius: 0;
+  border-bottom: 1px solid var(--control-border-color);
+
+  button {
+    margin: 0;
+    background-color: transparent;
+    // border: none;
+    padding: 3px 4px;
+    font-size: 0.7rem;
+    line-height: 0.7rem;
+    // font-weight: normal;
+    min-height: auto;
+    min-width: 20px;
+    border-color: var(--control-border-color) !important;
+    border: 0;
+    border-radius: 0;
+  }
+}
+
+.operationalButtons {
+  button  {
+    color: #2f66cf;
+  }
+}
+
+.toolButtons {
+  button  {
+    color: #b4b4b4;
+  }
+}

@@ -1,12 +1,14 @@
 import superjson from 'superjson';
-import { BitIntResolution, BlockIndex } from '@domain/types';
-import { BlockFocus } from '@features/tools/bits/stores/bits-store';
+import { BitIntResolution } from '@domain/types';
+import { BlockFocus, NumberDefinition } from '@/bits/stores/bits-store';
 
 export interface BitsSheetRecord {
   int: bigint;
   intResolution: BitIntResolution;
   focusedBlock: BlockFocus;
   signMap: Map<string, boolean>;
+  numberDefinitions: NumberDefinition[];
+  converters: string[];
 }
 
 export class BitsSheet implements BitsSheetRecord {
@@ -14,6 +16,8 @@ export class BitsSheet implements BitsSheetRecord {
   intResolution: BitIntResolution;
   focusedBlock: BlockFocus;
   signMap: Map<string, boolean>;
+  numberDefinitions: NumberDefinition[];
+  converters: string[] = [];
 
   constructor(
     int: bigint,

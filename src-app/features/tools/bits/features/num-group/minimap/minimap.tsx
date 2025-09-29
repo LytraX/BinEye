@@ -1,8 +1,8 @@
 import { memo, useEffect, useRef, useState } from 'react';
 import { Box } from '@mui/joy';
-import { useBitsStore } from '../../stores/bits-store';
-import { MinimapBlock } from './minimap-block';
 import { BlockType } from '@domain/types';
+import { useBitsStore } from '@/bits/stores/bits-store';
+import { MinimapBlock } from './minimap-block';
 
 interface HorizontalMinimapScrollbarProps {
   type: BlockType;

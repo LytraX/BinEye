@@ -172,6 +172,120 @@ export class BitInt {
   }
 
   /**
+   * Alternative implementation using BigInt's natural sign extension
+   * This works because BigInt naturally handles sign extension
+   */
+  static signPropagatingRightShiftSimple(
+    value: bigint,
+    shiftBits: number,
+    wordBits: number
+  ): bigint {
+    if (shiftBits === 0) return value;
+
+    // First, sign-extend the value to a larger width
+    const signExtended = this.signExtend(value, wordBits);
+
+    // Perform the shift (BigInt >> naturally preserves sign)
+    const shifted = signExtended >> BigInt(shiftBits);
+
+    // Mask back to the original word width
+    const wordMask = (1n << BigInt(wordBits)) - 1n;
+    return shifted & wordMask;
+  }
+
+  /**
+   * Sign extends a value from a smaller bit width to BigInt's natural width
+   */
+  static signExtend(value: bigint, fromBits: number): bigint {
+    const wordMask = (1n << BigInt(fromBits)) - 1n;
+    const maskedValue = value & wordMask;
+
+    const signBit = 1n << BigInt(fromBits - 1);
+    if (maskedValue & signBit) {
+      // Negative: extend with 1s
+      const extensionMask = ~wordMask;
+      return maskedValue | extensionMask;
+    } else {
+      // Positive: no extension needed
+      return maskedValue;
+    }
+  }
+
+  /**
+   * Shifts a word to the left by a certain number of bits
+   * @param index The word index
+   * @param wordBits The word size in bits
+   * @param shiftBits The number of bits to shift
+   */
+  shiftWordLeft(index: number, wordBits: number, shiftBits: number): void {
+    const currentValue = this.getWordOf(index, wordBits);
+    const newValue = currentValue << BigInt(shiftBits);
+    this.setWordOf(index, wordBits, newValue);
+  }
+
+  /**
+   * Shifts a word to the right by a certain number of bits
+   * @param index The word index
+   * @param wordBits The word size in bits
+   * @param shiftBits The number of bits to shift
+   */
+  shiftWordRight(index: number, wordBits: number, signed: boolean, shiftBits: number): void {
+    const currentValue = this.getWordOf(index, wordBits);
+
+    if (shiftBits === 0) {
+      return;
+    }
+
+    if (shiftBits >= wordBits) {
+      return;
+    }
+
+    const wordMask = (1n << BigInt(wordBits)) - 1n;
+    const maskedValue = currentValue & wordMask;
+    const signBit = 1n << BigInt(wordBits - 1);
+    const isNegative = (maskedValue & signBit) !== 0n;
+
+    if (!isNegative) {
+      // Positive number: normal right shift (fills with 0s)
+      const newValue = maskedValue >> BigInt(shiftBits);
+      this.setWordOf(index, wordBits, newValue);
+    } else {
+      // Negative number: need to fill with 1s (sign propagation)
+      const shifted = maskedValue >> BigInt(shiftBits);
+
+      // Create a mask of 1s for the positions that were shifted in
+      const fillBits = BigInt(shiftBits);
+      const fillMask = ((1n << fillBits) - 1n) << BigInt(wordBits - shiftBits);
+
+      // Combine the shifted value with the fill mask
+      const newValue = shifted | fillMask;
+      this.setWordOf(index, wordBits, newValue);
+    }
+  }
+
+  /**
+   * Shifts a word to the right by a certain number of bits
+   * @param index The word index
+   * @param wordBits The word size in bits
+   * @param shiftBits The number of bits to shift
+   */
+  shiftWordRightUnsigned(index: number, wordBits: number, shiftBits: number): void {
+    const currentValue = this.getWordOf(index, wordBits);
+    const mask = (1n << BigInt(wordBits)) - 1n;
+    const unsignedValue = currentValue & mask;
+    const newValue = unsignedValue >> BigInt(shiftBits);
+    this.setWordOf(index, wordBits, newValue);
+  }
+
+  bitwiseNotWord(index: number, wordBits: number): void {
+    const currentValue = this.getWordOf(index, wordBits);
+    const wordMask = (1n << BigInt(wordBits)) - 1n;
+    const maskedValue = currentValue & wordMask;
+    const newValue = maskedValue ^ wordMask;
+    this.setWordOf(index, wordBits, newValue);
+  }
+
+  /**
    * Gets the maximum number of words of a given bit width that fit in this BitInt
    * @param wordBits The bit width of each word
    * @returns The number of complete words that fit
@@ -420,6 +534,16 @@ export class BitInt {
    */
   rightShift(bits: number): BitInt {
     const result = this.value >> BigInt(bits);
+    return new BitInt(result, this.resolution);
+  }
+
+  /**
+   * Performs a right unsigned shift operation
+   */
+  rightUnsignedShift(bits: number): BitInt {
+    // Emulate unsigned right shift for BigInt
+    const mask = (1n << BigInt(this.resolution)) - 1n;
+    const result = (this.value >> BigInt(bits)) & mask;
     return new BitInt(result, this.resolution);
   }
 

@@ -1,3 +1,50 @@
+export type ConverterType = 'integer' | 'float';
+export type ConverterAlphabet =
+  | { name: 'standard' }
+  | {
+      name: 'ascii';
+      base: number;
+    }
+  | {
+      name: 'custom';
+      chars: string;
+    };
+
+export interface Converter {
+  type: ConverterType;
+  alphabet: ConverterAlphabet;
+}
+
+export function expandConverterOption(option: string): Converter | null {
+  const expanded = option.match(/(.*?)(\d+)/);
+  if (!expanded) return null;
+
+  const [, prefix, baseStr] = expanded;
+  const name = prefix.toUpperCase();
+  const base = parseInt(baseStr, 10);
+
+  if (name === 'A' || name === 'ASCII') {
+    return {
+      type: 'integer',
+      alphabet: {
+        name: 'ascii',
+        base,
+      },
+    };
+  }
+
+  if (name === 'F' || name === 'FLOAT') {
+    return {
+      type: 'float',
+      alphabet: {
+        name: 'standard',
+      },
+    };
+  }
+
+  return null;
+}
+
 export function fastBaseAny(value: bigint, base: number): string {
   if (value === 0n) return '0';
 

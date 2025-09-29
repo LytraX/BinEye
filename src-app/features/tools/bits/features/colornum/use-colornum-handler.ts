@@ -1,5 +1,5 @@
 import { BitIntResolution } from '@domain/types';
-import { useBitsStore } from '../stores/bits-store';
+import { useBitsStore } from '@/bits/stores/bits-store';
 
 export function useColorNumHandler({ bits, index }: { bits: BitIntResolution; index: number }) {
   const focusedBlock = useBitsStore(state => state.focusedBlock);

@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import { Box } from '@mui/joy';
 import { BitIntResolution, BlockType } from '@domain/types';
-import { useBitsStore } from '../stores/bits-store';
+import { useBitsStore } from '@/bits/stores/bits-store';
 import { BitNum } from '../bitnum';
 import { Minimap } from './minimap';
 import { ColorNum } from '../colornum';
@@ -15,11 +15,18 @@ interface NumGroupProps {
 export function NumGroup({ type, bits, blocksCount }: NumGroupProps) {
   const bitsContainerRef = useRef<HTMLDivElement>(null);
   const singleBlockPortalRef = useRef<HTMLDivElement>(null);
+  const intResolution = useBitsStore(state => state.intResolution);
   const hasScroll = useBitsStore(state => state.hasScroll);
+  const numberDefinitions = useBitsStore(state => state.numberDefinitions);
+  const isVisible = numberDefinitions.some(
+    def =>
+      (def.type === 'integer' && intResolution === bits) ||
+      (def.type === type && def.bits === bits && def.visible)
+  );
   const isIntegerGroup = type === 'integer';
   const isColorGroup = type === 'color32';
 
-  if (blocksCount <= 0) {
+  if (blocksCount <= 0 || !isVisible) {
     return null;
   }
 

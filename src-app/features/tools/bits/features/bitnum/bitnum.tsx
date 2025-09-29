@@ -1,11 +1,12 @@
-import { Box } from '@mui/joy';
+import { Box, Button } from '@mui/joy';
 import { BitIntResolution } from '@domain/types';
 import { RenderPortal } from '@ui/render-portal';
-import { useWordSign, useWordValue } from '../stores/bits-store';
+import { useWordSign, useWordValue } from '@/bits/stores/bits-store';
+import { NumToolbar } from '@/bits/ui/num-toolbar';
 import { useBitnumHandler } from './use-bitnum-handler';
 import { NumContainer } from './num-container';
-import { Header } from './header';
 import { NumberInput } from './number-input';
+import { Header } from './header';
 import { Bits } from './bits';
 
 interface BitNumProps {
@@ -28,9 +29,11 @@ export function BitNum({
   const {
     numberRef,
     numberInputRef,
+    converters,
     isFocused,
     handleMouseDown,
     handlerHeaderMouseDown,
+    handleOperationButtonPress,
     handleToggleSignPress,
   } = useBitnumHandler({ bits, index });
   const intValue = useWordValue(index, bits);
@@ -62,40 +65,35 @@ export function BitNum({
             intValue={intValue}
             signed={signed}
           />
-          {showBases && (
-            <>
-              <NumberInput
-                type="integer"
-                useCase="base"
-                bits={bits}
-                index={index}
-                base={16}
-                blocksCount={blocksCount}
-                focused={isFocused}
-                intValue={intValue}
-              />
-              <NumberInput
-                type="integer"
-                useCase="base"
-                bits={bits}
-                index={index}
-                base={8}
-                blocksCount={blocksCount}
-                focused={isFocused}
-                intValue={intValue}
-              />
-              <NumberInput
-                type="integer"
-                useCase="base"
-                bits={bits}
-                index={index}
-                base={2}
-                blocksCount={blocksCount}
-                focused={isFocused}
-                intValue={intValue}
-              />
-            </>
-          )}
+          <NumToolbar focused={isFocused}>
+            <Button onClick={handleOperationButtonPress('none')}>0</Button>
+            <Button onClick={handleOperationButtonPress('all')}>1</Button>
+            <Button onClick={handleOperationButtonPress('bitwise-not')}>~</Button>
+            <Button onClick={handleOperationButtonPress('shift-left')}>{'<<'}</Button>
+            <Button onClick={handleOperationButtonPress('shift-right')}>{'>>'}</Button>
+            <Button onClick={handleOperationButtonPress('shift-right-unsigned')}>{'>>>'}</Button>
+          </NumToolbar>
+          {showBases &&
+            converters.length > 0 &&
+            converters.map(converter => {
+              if (converter?.type !== 'integer' || converter.alphabet.name !== 'ascii') {
+                return null;
+              }
+
+              return (
+                <NumberInput
+                  key={`${bits}-${index}-converter-${converter.alphabet.name}-${converter.alphabet.base}`}
+                  type="integer"
+                  useCase="base"
+                  bits={bits}
+                  index={index}
+                  base={converter.alphabet.base}
+                  blocksCount={blocksCount}
+                  focused={isFocused}
+                  intValue={intValue}
+                />
+              );
+            })}
         </Box>
       </RenderPortal>
       {showBits && <Bits bits={bits} index={index} intValue={intValue} />}
