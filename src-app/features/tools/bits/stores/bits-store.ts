@@ -15,6 +15,15 @@ export interface NumberDefinition {
   visible: boolean;
 }
 
+export const Default64BitNumberDefinitions: NumberDefinition[] = [
+  { type: 'integer', bits: 32, visible: true },
+  { type: 'integer', bits: 16, visible: true },
+  { type: 'integer', bits: 8, visible: true },
+  { type: 'color32', bits: 32, visible: true },
+];
+
+export const DefaultIntConverters = ['A2', 'A8', 'A16'];
+
 interface BitsState {
   sheetId: string;
   int: BitInt;
@@ -33,6 +42,7 @@ interface BitsStore extends BitsState {
   unfocus: () => void;
   setHasScroll: (hasScroll: boolean) => void;
   updateWord: (index: number, wordBits: number, value: bigint | number | string) => void;
+  randomWord: (index: number, wordBits: number) => void;
   toggleWordBit: (index: BlockIndex, wordBits: BitIntResolution, bitIndex: number) => void;
   toggleWordSign: (index: BlockIndex, wordBits: BitIntResolution) => void;
   shiftWordLeft: (index: number, wordBits: BitIntResolution, shiftBits: number) => void;
@@ -57,13 +67,8 @@ const createBitsStore = (initProps?: Partial<BitsState>) => {
     hasScroll: false,
     signMap: new SignMap(64),
     signSignal: 0,
-    numberDefinitions: [
-      { type: 'integer', bits: 32, visible: true },
-      { type: 'integer', bits: 16, visible: true },
-      { type: 'integer', bits: 8, visible: true },
-      { type: 'color32', bits: 32, visible: true },
-    ],
-    converters: ['A2', 'A8', 'A16'],
+    numberDefinitions: Default64BitNumberDefinitions,
+    converters: DefaultIntConverters,
   };
 
   return createStore<BitsStore>()((set, get) => ({
@@ -90,6 +95,17 @@ const createBitsStore = (initProps?: Partial<BitsState>) => {
       const { int } = get();
 
       int.setWordOf(index, wordBits, value);
+
+      set(state => ({ revision: state.revision + 1 }));
+
+      useSheetsStore.getState().updateSheet(get().sheetId, {
+        int: int.getValue(),
+      });
+    },
+    randomWord(index, wordBits) {
+      const { int } = get();
+
+      int.setRandomWordOf(index, wordBits);
 
       set(state => ({ revision: state.revision + 1 }));
 
@@ -228,10 +244,9 @@ const createBitsStore = (initProps?: Partial<BitsState>) => {
       }));
     },
     setConverters(converters) {
-      set(state => ({
-        converters,
-        revision: state.revision + 1,
-      }));
+      set({
+        converters: [...converters],
+      });
 
       useSheetsStore.getState().updateSheet(get().sheetId, {
         converters,
@@ -246,7 +261,7 @@ const createBitsStore = (initProps?: Partial<BitsState>) => {
 
       const newNumDefinitions: NumberDefinition[] = [];
 
-      for (let res = intResolution / 2; res >= 8; res /= 2) {
+      for (let res = resolution / 2; res >= 8; res /= 2) {
         const def = numberDefinitions.find(d => d.type === 'integer' && d.bits === res);
 
         if (def) {
@@ -254,7 +269,7 @@ const createBitsStore = (initProps?: Partial<BitsState>) => {
           continue;
         }
 
-        numberDefinitions.push({ type: 'integer', bits: res, visible: true });
+        newNumDefinitions.push({ type: 'integer', bits: res, visible: true });
       }
 
       const def = numberDefinitions.find(d => d.type === 'color32' && d.bits === 32);
@@ -262,7 +277,7 @@ const createBitsStore = (initProps?: Partial<BitsState>) => {
       if (def) {
         newNumDefinitions.push(def);
       } else {
-        numberDefinitions.push({ type: 'color32', bits: 32, visible: true });
+        newNumDefinitions.push({ type: 'color32', bits: 32, visible: true });
       }
 
       set(state => ({
@@ -274,6 +289,7 @@ const createBitsStore = (initProps?: Partial<BitsState>) => {
       useSheetsStore.getState().updateSheet(get().sheetId, {
         int: int.getValue(),
         intResolution: resolution,
+        numberDefinitions: newNumDefinitions,
       });
     },
   }));

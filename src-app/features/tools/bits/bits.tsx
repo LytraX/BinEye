@@ -163,6 +163,8 @@ function SheetWithStore({ sheetId, sheet }: SheetWithStoreProps) {
         intResolution: sheet.intResolution,
         focusedBlock: sheet.focusedBlock,
         signMap: new SignMap(sheet.intResolution, sheet.signMap),
+        numberDefinitions: sheet.numberDefinitions,
+        converters: sheet.converters,
       }}
     >
       <Sheet sheetId={sheetId} />

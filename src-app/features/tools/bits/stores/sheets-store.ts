@@ -66,6 +66,14 @@ export const useSheetsStore = create<SheetsState>()(
           sheet.signMap = new Map(data.signMap);
         }
 
+        if (data.numberDefinitions !== undefined) {
+          sheet.numberDefinitions = [...data.numberDefinitions];
+        }
+
+        if (data.converters !== undefined) {
+          sheet.converters = [...data.converters];
+        }
+
         // Trigger persist by calling set() with the same Map reference
         set({ sheets: get().sheets });
       },

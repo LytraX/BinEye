@@ -1,7 +1,7 @@
 import { BitIntResolution, NumberBase, SignMode } from '@domain/types';
 import { printToBase } from './convert';
 
-export interface ValidationResult {
+interface ValidationResult {
   isValid: boolean;
   value?: bigint;
   error?: string;
@@ -9,7 +9,7 @@ export interface ValidationResult {
   max: bigint;
 }
 
-export interface ValidationOptions {
+interface ValidationOptions {
   bits: BitIntResolution;
   base: NumberBase;
   signed?: SignMode;

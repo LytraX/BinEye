@@ -17,6 +17,14 @@
     border-color: var(--control-border-color) !important;
     border: 0;
     border-radius: 0;
+
+    &:first-of-type {
+      border-left: 0 !important;
+    }
+
+    &:last-of-type {
+      border-right: 0 !important;
+    }
   }
 }
 

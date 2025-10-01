@@ -1,6 +1,11 @@
 import superjson from 'superjson';
 import { BitIntResolution } from '@domain/types';
-import { BlockFocus, NumberDefinition } from '@/bits/stores/bits-store';
+import {
+  BlockFocus,
+  Default64BitNumberDefinitions,
+  DefaultIntConverters,
+  NumberDefinition,
+} from '@/bits/stores/bits-store';
 
 export interface BitsSheetRecord {
   int: bigint;
@@ -23,12 +28,16 @@ export class BitsSheet implements BitsSheetRecord {
     int: bigint,
     intResolution: BitIntResolution,
     focusedBlock: BlockFocus = [null, null, null],
-    signMap = new Map<string, boolean>()
+    signMap = new Map<string, boolean>(),
+    numberDefinitions?: NumberDefinition[],
+    converters?: string[]
   ) {
     this.int = int;
     this.intResolution = intResolution;
     this.focusedBlock = focusedBlock;
     this.signMap = signMap;
+    this.numberDefinitions = numberDefinitions ?? Default64BitNumberDefinitions;
+    this.converters = converters ?? DefaultIntConverters;
   }
 
   toJSON(): string {
@@ -37,6 +46,8 @@ export class BitsSheet implements BitsSheetRecord {
       intResolution: this.intResolution,
       focusedBlock: this.focusedBlock,
       signMap: this.signMap,
+      numberDefinitions: this.numberDefinitions,
+      converters: this.converters,
     });
   }
 
@@ -46,6 +57,8 @@ export class BitsSheet implements BitsSheetRecord {
       intResolution: BitIntResolution;
       focusedBlock: BlockFocus;
       signMap?: Map<string, boolean>;
+      numberDefinitions?: NumberDefinition[];
+      converters?: string[];
     }>(json);
 
     if (
@@ -57,6 +70,13 @@ export class BitsSheet implements BitsSheetRecord {
       throw new Error('Invalid JSON format for BitInt');
     }
 
-    return new BitsSheet(data.int, data.intResolution, data.focusedBlock, data.signMap);
+    return new BitsSheet(
+      data.int,
+      data.intResolution,
+      data.focusedBlock,
+      data.signMap,
+      data.numberDefinitions,
+      data.converters
+    );
   }
 }

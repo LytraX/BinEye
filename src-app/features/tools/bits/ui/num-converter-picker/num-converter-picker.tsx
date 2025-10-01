@@ -33,8 +33,14 @@ export function NumConverterPicker({ defaultValue = [], onChange }: NumConverter
         ? prevOptions.filter(o => o !== option)
         : [...prevOptions, option];
       const newOptions = opts.sort((a, b) => {
-        const na = a.charCodeAt(0) + parseInt(a.replace(/\D+/g, ''), 10);
-        const nb = b.charCodeAt(0) + parseInt(b.replace(/\D+/g, ''), 10);
+        if (b.charAt(0) !== 'A') {
+          return -1;
+        }
+        if (a.charAt(0) !== 'A') {
+          return 1;
+        }
+        const na = a.charCodeAt(0) + parseInt(a.replace(/\D+/g, '') || '0', 10);
+        const nb = b.charCodeAt(0) + parseInt(b.replace(/\D+/g, '') || '0', 10);
         return na - nb;
       });
 
@@ -117,7 +123,9 @@ export function NumConverterPicker({ defaultValue = [], onChange }: NumConverter
                 gridTemplateColumns: 'repeat(6, 1fr)',
                 gap: 0.5,
                 mt: 1,
-                mb: 1,
+                ':last-child': {
+                  mb: 1,
+                },
               }}
             >
               {Array.from({ length: 63 }).map((_, i) => {
@@ -126,8 +134,34 @@ export function NumConverterPicker({ defaultValue = [], onChange }: NumConverter
 
                 return (
                   <ListOption
-                    key={i}
+                    key={`num-converter-option-A${i}`}
                     sx={{ width: '100%' }}
+                    variant={selected ? 'soft' : 'outlined'}
+                    color={selected ? 'success' : 'neutral'}
+                    onClick={() => handleOptionToggle(option)}
+                  >
+                    {option}
+                  </ListOption>
+                );
+              })}
+            </Box>
+            <ListHeader>Arithmetic</ListHeader>
+            <Box
+              sx={{
+                display: 'flex',
+                flexDirection: 'row',
+                flexWrap: 'wrap',
+                gap: 0.5,
+                mt: 1,
+                mb: 1,
+              }}
+            >
+              {['FLOAT'].map(option => {
+                const selected = options.includes(option);
+
+                return (
+                  <ListOption
+                    key={`num-converter-option-numeric-${option}`}
                     variant={selected ? 'soft' : 'outlined'}
                     color={selected ? 'success' : 'neutral'}
                     onClick={() => handleOptionToggle(option)}

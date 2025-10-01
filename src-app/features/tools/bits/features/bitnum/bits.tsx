@@ -4,13 +4,23 @@ import { BitIntResolution } from '@domain/types';
 import { useBitsStore } from '@/bits/stores/bits-store';
 import styles from './bits.module.scss';
 
+export interface BitsLabel {
+  from: number; // starting bit index (0 = least significant)
+  bits: number; // number of bits in label
+  label: string; // text label
+  bgcolor: string; // background color (CSS color string)
+  fgcolor: string; // foreground color (CSS color string)
+}
+
 interface BitsProps {
   bits: BitIntResolution;
   index: number;
   intValue: bigint;
+  focused: boolean;
+  labels?: BitsLabel[];
 }
 
-function BitsComponent({ bits, index, intValue }: BitsProps) {
+function BitsComponent({ bits, index, intValue, focused, labels }: BitsProps) {
   const toggleWordBit = useBitsStore(state => state.toggleWordBit);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -19,27 +29,32 @@ function BitsComponent({ bits, index, intValue }: BitsProps) {
 
   // Layout constants (height matches previous DOM variant)
   // Add +1px height when bits > 99 for better vertical alignment
-  const BASE_CELL_HEIGHT = bits >= 100 ? 24 : 16;
+  const BaseCellHeight = bits >= 100 ? 24 : 16;
+  const BaseLabelsHeight = labels && labels.length > 0 ? 17 : 0;
 
   // Distribute bits evenly across container width (flex:1 equivalent per bit)
   const computeCellMetrics = useCallback(() => {
     const containerWidth = containerRef.current?.clientWidth;
-    const cellHeight = BASE_CELL_HEIGHT;
+    const cellHeight = BaseCellHeight;
+
     if (!containerWidth) {
       return { cellWidth: 20, cellHeight, totalWidth: 20 * bits };
     }
+
     return {
       cellWidth: containerWidth / bits,
       cellHeight,
       totalWidth: containerWidth - 1,
     };
-  }, [bits, BASE_CELL_HEIGHT]);
+  }, [bits, BaseCellHeight]);
 
   const redraw = useCallback(() => {
     const canvas = canvasRef.current;
+
     if (!canvas) {
       return;
     }
+
     const { cellHeight, totalWidth } = computeCellMetrics();
 
     // Build integer x positions with exact total using remainder distribution for perfectly even coverage.
@@ -69,33 +84,41 @@ function BitsComponent({ bits, index, intValue }: BitsProps) {
 
     for (let i = 0; i < bits; i++) {
       const extra = remainder > 0 ? 1 : 0;
+
       if (remainder > 0) {
         remainder--;
       }
+
       xPositions[i + 1] = xPositions[i] + baseWidth + extra;
     }
+
     // Safety: ensure final matches totalWidth (in case of float input)
     xPositions[bits] = totalWidth;
     xPositionsRef.current = xPositions;
 
     const logicalWidth = totalWidth;
-    const logicalHeight = cellHeight;
+    const logicalHeight = cellHeight + BaseLabelsHeight;
     const dpr = window.devicePixelRatio || 1;
+
     if (canvas.width !== logicalWidth * dpr) {
       canvas.width = logicalWidth * dpr;
       canvas.height = logicalHeight * dpr;
       canvas.style.width = logicalWidth + 'px';
       canvas.style.height = logicalHeight + 'px';
     }
+
     const ctx = canvas.getContext('2d');
+
     if (!ctx) {
       return;
     }
+
     if (ctx.reset) {
       ctx.reset();
     } else {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
     }
+
     ctx.scale(dpr, dpr);
 
     // Colors from CSS variables
@@ -130,7 +153,8 @@ function BitsComponent({ bits, index, intValue }: BitsProps) {
 
       // Cell with rounded corners
       ctx.save();
-      drawRoundedRect(x + 0, 0.5, width - 1, cellHeight - 1, 3);
+      drawRoundedRect(x + 0, BaseLabelsHeight + 0.5, width - 1, cellHeight - 1, 3);
+
       if (isSet) {
         ctx.fillStyle = selectedColor;
         ctx.fill();
@@ -138,6 +162,7 @@ function BitsComponent({ bits, index, intValue }: BitsProps) {
         ctx.fillStyle = bitBgColor;
         ctx.fill();
       }
+
       ctx.strokeStyle = borderColor;
       ctx.lineWidth = 1;
       ctx.stroke();
@@ -145,16 +170,18 @@ function BitsComponent({ bits, index, intValue }: BitsProps) {
 
       // Label
       const labelNum = bitIndex + 1;
+
       if (labelEvery === 1 || labelNum % labelEvery === 0) {
         ctx.save();
         ctx.fillStyle = isSet ? '#000' : fontColor;
         ctx.font = `${isSet ? 'bold ' : ''}${baseFontSize}px ${fontFamily}`;
         const rotate = labelNum >= 100; // rotate only 3+ digits
+
         if (rotate) {
           // Use middle baseline while rotated so glyph visually centers
           const prevBaseline = ctx.textBaseline;
           ctx.textBaseline = 'middle';
-          ctx.translate(x + width / 2, cellHeight / 2);
+          ctx.translate(x + width / 2, cellHeight / 2 + BaseLabelsHeight);
           ctx.rotate((-78 * Math.PI) / 180);
           ctx.fillText(String(labelNum), 0, 0);
           ctx.textBaseline = prevBaseline;
@@ -164,13 +191,52 @@ function BitsComponent({ bits, index, intValue }: BitsProps) {
           const ascent = m.actualBoundingBoxAscent || baseFontSize * 0.8;
           const descent = m.actualBoundingBoxDescent || baseFontSize * 0.2;
           const textHeight = ascent + descent;
-          const baselineY = (cellHeight - textHeight) / 2 + ascent; // position baseline so text block is centered
+          const baselineY = (cellHeight - textHeight) / 2 + ascent + BaseLabelsHeight; // position baseline so text block is centered
           ctx.fillText(String(labelNum), x + width / 2, baselineY + 0.5);
         }
+
         ctx.restore();
       }
     }
-  }, [bits, intValue, computeCellMetrics]);
+
+    // Draw custom labels
+    if (!labels || labels.length === 0) {
+      return;
+    }
+
+    const labelAlpha = focused ? 0.8 : 0.4;
+
+    for (const lbl of labels) {
+      if (lbl.from < 0 || lbl.from >= bits || lbl.bits <= 0 || lbl.from + lbl.bits > bits) {
+        continue;
+      }
+      const x0 = xPositions[bits - (lbl.from + lbl.bits)];
+      const x1 = xPositions[bits - lbl.from];
+      const width = x1 - x0;
+      const x = x0; // left pixel boundary
+
+      // Background
+      ctx.save();
+      ctx.globalAlpha = labelAlpha;
+      ctx.fillStyle = lbl.bgcolor;
+      drawRoundedRect(x + 0, 1, width - 1, BaseLabelsHeight - 2, 3);
+      ctx.fill();
+
+      ctx.strokeStyle = borderColor;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.restore();
+
+      // Text
+      ctx.save();
+      ctx.globalAlpha = labelAlpha;
+      ctx.fillStyle = lbl.fgcolor;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(lbl.label, x + width / 2, (BaseLabelsHeight + 1) / 2);
+      ctx.restore();
+    }
+  }, [computeCellMetrics, bits, BaseLabelsHeight, labels, intValue, focused]);
 
   // Redraw on value / size changes
   useEffect(() => {
@@ -245,13 +311,14 @@ function BitsComponent({ bits, index, intValue }: BitsProps) {
   );
 
   return (
-    <div ref={containerRef} className={cc([styles.container, { [styles.vertical]: bits >= 100 }])}>
+    <div
+      ref={containerRef}
+      style={{ '--base-height': `${BaseCellHeight + BaseLabelsHeight}px` } as React.CSSProperties}
+      className={cc([styles.container, { [styles.vertical]: bits >= 100 }])}
+    >
       <canvas
         ref={canvasRef}
         onPointerDown={handlePointerDown}
-        style={{
-          height: BASE_CELL_HEIGHT,
-        }}
         aria-label={`Bit field (${bits} bits)`}
         role="application"
       />

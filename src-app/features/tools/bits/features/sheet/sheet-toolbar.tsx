@@ -1,4 +1,4 @@
-import { forwardRef, SyntheticEvent, useState } from 'react';
+import { forwardRef, SyntheticEvent } from 'react';
 import {
   Sheet,
   Select,
@@ -33,9 +33,6 @@ export function SheetToolbar({ sheetId }: SheetToolbarProps) {
   const setNumberVisibility = useBitsStore(state => state.setNumberVisibility);
   const setConverters = useBitsStore(state => state.setConverters);
   const setIntResolution = useBitsStore(state => state.setIntResolution);
-  const [numDefsVisible, setNumDefsVisible] = useState(
-    numberDefinitions.filter(def => def.visible)
-  );
 
   const handleResolutionChange = (event: React.SyntheticEvent | null, intRes: string | null) => {
     if (!intRes) {
@@ -46,8 +43,6 @@ export function SheetToolbar({ sheetId }: SheetToolbarProps) {
   };
 
   const handleNumDefVisibilityChange = (e: SyntheticEvent, value: NumberDefinition[]) => {
-    setNumDefsVisible(value);
-
     numberDefinitions.forEach(def => {
       const current = value.find(v => v.type === def.type && v.bits === def.bits);
 
@@ -105,8 +100,11 @@ export function SheetToolbar({ sheetId }: SheetToolbarProps) {
           <Autocomplete
             multiple
             options={numberDefinitions}
-            value={numDefsVisible}
+            value={numberDefinitions.filter(def => def.visible)}
             getOptionLabel={option => blockTypeCaption(option.type, option.bits)}
+            isOptionEqualToValue={(option, value) =>
+              option.type === value.type && option.bits === value.bits
+            }
             slotProps={{
               input: {
                 sx: { display: 'none' },

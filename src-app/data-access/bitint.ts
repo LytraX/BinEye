@@ -118,6 +118,16 @@ export class BitInt {
   }
 
   /**
+   * Sets a random word of specified bit width in the BitInt at the given index
+   * @param index The word index (0-based)
+   * @param wordBits The bit width of each word (8, 16, 32, etc.)
+   */
+  setRandomWordOf(index: number, wordBits: number): void {
+    const randomValue = BitInt.generateRandomBigInt(wordBits);
+    this.setWordOf(index, wordBits, randomValue);
+  }
+
+  /**
    * Sets or unsets a specific bit within a word
    * @param index The word index
    * @param wordBits The word size in bits
@@ -169,6 +179,44 @@ export class BitInt {
   toggleBitInWord(index: number, wordBits: number, bitIndex: number): void {
     const currentValue = this.getBitInWord(index, wordBits, bitIndex);
     this.setBitInWord(index, wordBits, bitIndex, !currentValue);
+  }
+
+  /**
+   * Generates a random BigInt with the specified number of bits
+   * All bits have equal probability of being 0 or 1
+   * @param bits Number of bits for the random value
+   * @returns Random BigInt value in range [0, 2^bits - 1]
+   */
+  static generateRandomBigInt(bits: number): bigint {
+    if (bits <= 0) return 0n;
+
+    // For small bit counts, use a single random generation
+    if (bits <= 32) {
+      // Generate random integer in range [0, 2^bits - 1]
+      const maxValue = Math.pow(2, bits);
+      const randomInt = Math.floor(Math.random() * maxValue);
+      return BigInt(randomInt);
+    }
+
+    // For larger bit counts, generate in chunks of 32 bits
+    let result = 0n;
+    const fullChunks = Math.floor(bits / 32);
+    const remainingBits = bits % 32;
+
+    // Generate full 32-bit chunks
+    for (let i = 0; i < fullChunks; i++) {
+      const randomChunk = BigInt(Math.floor(Math.random() * 0x100000000)); // 2^32
+      result = (result << 32n) | randomChunk;
+    }
+
+    // Generate remaining bits
+    if (remainingBits > 0) {
+      const maxValue = Math.pow(2, remainingBits);
+      const randomChunk = BigInt(Math.floor(Math.random() * maxValue));
+      result = (result << BigInt(remainingBits)) | randomChunk;
+    }
+
+    return result;
   }
 
   /**

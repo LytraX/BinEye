@@ -25,6 +25,7 @@ export type ColorType = (typeof ColorTypes)[ColorTypeName];
 
 export const BlockTypes = {
   Integer: 'integer',
+  Float: 'float',
   Color32: 'color32',
 } as const;
 
@@ -40,6 +41,7 @@ export type SignMode = 'signed' | 'unsigned';
 export type BitnumOperations =
   | 'all'
   | 'none'
+  | 'random'
   | 'bitwise-not'
   | 'shift-left'
   | 'shift-right'

@@ -2,17 +2,20 @@ import { memo, useEffect, useImperativeHandle, useState } from 'react';
 import { enqueueSnackbar } from 'notistack';
 import cc from 'classcat';
 import { BitIntResolution, BlockType } from '@domain/types';
-import { validateMultibaseNumber } from '@utils/number/validate';
-import { printToBase } from '@utils/number/convert';
+import { validateMultibaseNumber } from '@utils/integer/validate';
+import { validateFloatNumber } from '@utils/float/validate';
+import { printToBase } from '@utils/integer/convert';
+import { printToFloat } from '@utils/float/convert';
+import { FloatStandard } from '@utils/float/types';
 import { useBitsStore } from '@/bits/stores/bits-store';
 import stylesMain from './number-input-main.module.scss';
 import stylesBase from './number-input-base.module.scss';
 
-type NumberUseCase = 'main' | 'base';
+type NumberUseCase = 'main' | 'converter';
 
 const styleCases = {
   main: stylesMain,
-  base: stylesBase,
+  converter: stylesBase,
 };
 
 export interface NumberMethods {
@@ -26,7 +29,6 @@ interface NumberInputProps {
   bits: BitIntResolution;
   base: number;
   index: number;
-  blocksCount: number;
   focused: boolean;
   intValue: bigint;
   signed?: boolean;
@@ -46,12 +48,17 @@ function NumberInputComponent({
   useCase,
 }: NumberInputProps) {
   const styles = styleCases[useCase];
-  const [value, setValue] = useState(printToBase({ value: intValue, base, signed, bits }));
+  const floatMode: FloatStandard = bits === 8 ? 'E4M3' : 'IEEE754';
+  const [value, setValue] = useState(
+    type === 'float'
+      ? printToFloat(intValue, bits, floatMode)
+      : printToBase({ value: intValue, base, signed, bits })
+  );
   const [isEditing, setIsEditing] = useState(false);
   const updateWord = useBitsStore(state => state.updateWord);
   const sheetId = useBitsStore(state => state.sheetId);
   const id = `${sheetId}-${type}-${index}-${bits}-${base}`;
-  const isBase = useCase === 'base';
+  const isConverter = useCase === 'converter';
 
   useImperativeHandle(ref, () => ({
     selectFocus: () => {
@@ -65,41 +72,58 @@ function NumberInputComponent({
   }));
 
   useEffect(() => {
-    setValue(printToBase({ value: intValue, base, signed, bits }));
-  }, [base, bits, intValue, signed]);
+    const value =
+      type === 'float'
+        ? printToFloat(intValue, bits, floatMode)
+        : printToBase({ value: intValue, base, signed, bits });
+    setValue(value);
+  }, [base, bits, floatMode, intValue, signed, type]);
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     switch (e.key) {
       case 'Enter':
         e.preventDefault();
 
-        // eslint-disable-next-line no-case-declarations
-        const {
-          isValid,
-          error,
-          value: numberValue,
-        } = validateMultibaseNumber(value, {
-          base,
-          bits,
-          signed: signed ? 'signed' : 'unsigned',
-        });
-
-        if (!isValid || numberValue === undefined) {
-          enqueueSnackbar(error, {
-            variant: 'warning',
+        if (type === 'integer') {
+          const validation = validateMultibaseNumber(value, {
+            base,
+            bits,
+            signed: signed ? 'signed' : 'unsigned',
           });
 
-          return;
+          if (!validation.isValid || validation.value === undefined) {
+            enqueueSnackbar(validation.error, {
+              variant: 'warning',
+            });
+
+            return;
+          }
+
+          updateWord(index, bits, validation.value);
+        } else if (type === 'float') {
+          const validation = validateFloatNumber(value, { bits, standard: floatMode });
+
+          if (!validation.isValid) {
+            enqueueSnackbar(validation.error, {
+              variant: 'warning',
+            });
+
+            return;
+          }
+
+          setValue(validation.value);
+          updateWord(index, bits, validation.encoded);
         }
 
         setIsEditing(false);
-        updateWord(index, bits, numberValue);
+
         break;
       case 'Escape':
         if (isEditing) {
           setIsEditing(false);
           setValue(printToBase({ value: intValue, base, signed, bits }));
         }
+
         break;
     }
   };
@@ -119,7 +143,8 @@ function NumberInputComponent({
   return (
     <div className={cc([styles.container, { [styles.containerFocused]: focused }])}>
       <label className={styles.label} htmlFor={`number-${id}`}>
-        {isBase && <span>{base}:</span>}
+        {isConverter && type === 'integer' && <span>{base}:</span>}
+        {isConverter && type === 'float' && <span>F:</span>}
 
         <input
           ref={inputRef}

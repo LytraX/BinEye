@@ -16,12 +16,12 @@ export interface Converter {
 }
 
 export function expandConverterOption(option: string): Converter | null {
-  const expanded = option.match(/(.*?)(\d+)/);
+  const expanded = option.match(/(.*?)(\d*)$/);
   if (!expanded) return null;
 
   const [, prefix, baseStr] = expanded;
   const name = prefix.toUpperCase();
-  const base = parseInt(baseStr, 10);
+  const base = parseInt(baseStr || '10', 10);
 
   if (name === 'A' || name === 'ASCII') {
     return {
