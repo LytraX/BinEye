@@ -59,7 +59,7 @@ function MinimapBlockComponent({
         showType={showType}
         showWord={showWord}
         fontSize={fontSize}
-        size="normal"
+        size={smallSize ? 'small' : 'normal'}
       />
     </div>
   );

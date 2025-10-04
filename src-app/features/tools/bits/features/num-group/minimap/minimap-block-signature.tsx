@@ -24,7 +24,7 @@ function MinimapBlockSignatureComponent({
   showType,
   showWord,
   // fontSize,
-  // size,
+  size,
 }: MinimapBlockSignatureProps) {
   return (
     <>
@@ -34,7 +34,11 @@ function MinimapBlockSignatureComponent({
           {bits} {signed ? 'S' : 'U'}
         </span>
       )}
-      {showType && <span className={styles.type}>{blockTypeCaption(type, bits)}</span>}
+      {showType && (
+        <span className={styles.type}>
+          {blockTypeCaption(type, bits, { short: size === 'small' })}
+        </span>
+      )}
       {showWord && (
         <span>
           {index % 2 ? 'HI' : 'LO'}:{bits * 2}

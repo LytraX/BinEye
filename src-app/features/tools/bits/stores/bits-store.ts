@@ -1,6 +1,6 @@
 import { createContext, useMemo } from 'react';
 import { createStore, StoreApi } from 'zustand';
-import { BitIntResolution, BlockIndex, BlockType } from '@domain/types';
+import { BitIntResolution, BlockIndex, BlockType, FlagOption } from '@domain/types';
 import { ColorRGBAByteIndexBE, RGBAColor } from '@domain/colors';
 import { createAtomicStoreContextProvider, createStoreContextHook } from '@utils/store/zustand';
 import { SignMap } from '@data-access/signmap';
@@ -35,6 +35,7 @@ interface BitsState {
   signSignal: number;
   numberDefinitions: NumberDefinition[];
   converters: string[];
+  flagOptions: FlagOption[];
 }
 
 interface BitsStore extends BitsState {
@@ -54,6 +55,10 @@ interface BitsStore extends BitsState {
   setNumberVisibility: (def: NumberDefinition, visible: boolean) => void;
   toggleNumberVisibility: (type: BlockType, bits: number) => void;
   setConverters: (converters: string[]) => void;
+  setFlagOption: (option: FlagOption, value: boolean) => void;
+  setFlagOptions: (options: FlagOption[]) => void;
+  toggleFlagOption: (option: FlagOption) => void;
+  hasFlagOption: (option: FlagOption) => boolean;
   setIntResolution: (resolution: BitIntResolution) => void;
 }
 
@@ -63,12 +68,13 @@ const createBitsStore = (initProps?: Partial<BitsState>) => {
     int: new BitInt(0n, 64),
     intResolution: 64,
     revision: 0,
-    focusedBlock: [null, null, null],
+    focusedBlock: ['integer', 64, 0],
     hasScroll: false,
     signMap: new SignMap(64),
     signSignal: 0,
     numberDefinitions: Default64BitNumberDefinitions,
     converters: DefaultIntConverters,
+    flagOptions: [],
   };
 
   return createStore<BitsStore>()((set, get) => ({
@@ -251,6 +257,39 @@ const createBitsStore = (initProps?: Partial<BitsState>) => {
       useSheetsStore.getState().updateSheet(get().sheetId, {
         converters,
       });
+    },
+    setFlagOption(option, value) {
+      const { flagOptions } = get();
+      const hasOption = flagOptions.includes(option);
+      let newOptions: FlagOption[] | undefined;
+
+      if (value && !hasOption) {
+        newOptions = [...flagOptions, option];
+      } else if (!value && hasOption) {
+        newOptions = flagOptions.filter(opt => opt !== option);
+      } else {
+        return;
+      }
+
+      set({ flagOptions: newOptions });
+      useSheetsStore.getState().updateSheet(get().sheetId, {
+        flagOptions: newOptions,
+      });
+    },
+    setFlagOptions(options) {
+      set({ flagOptions: [...options] });
+      useSheetsStore.getState().updateSheet(get().sheetId, {
+        flagOptions: [...options],
+      });
+    },
+    toggleFlagOption(option) {
+      const { flagOptions, setFlagOption } = get();
+      const hasOption = flagOptions.includes(option);
+      setFlagOption(option, !hasOption);
+    },
+    hasFlagOption(option) {
+      const { flagOptions } = get();
+      return flagOptions.includes(option);
     },
     setIntResolution(resolution) {
       const { int, intResolution, numberDefinitions } = get();

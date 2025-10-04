@@ -20,12 +20,15 @@ interface ColorRGBProps {
 
 export function ColorNum({ index, bits = 32, blocksCount }: ColorRGBProps) {
   const color = useColorValues(index);
-  const { isFocused, handleMouseDown } = useColorNumHandler({ bits, index });
-  const bytesPerColor = bits / 8;
+  const { inputRefs, numberInputRefs, bytesPerColor, isFocused, handleMouseDown } =
+    useColorNumHandler({
+      bits,
+      index,
+    });
 
   return (
     <Box
-      onMouseDown={handleMouseDown}
+      onMouseDown={handleMouseDown()}
       sx={{
         display: 'flex',
         flex: 1,
@@ -52,7 +55,7 @@ export function ColorNum({ index, bits = 32, blocksCount }: ColorRGBProps) {
               isFocused={isFocused}
               minWidth={140}
               continuesBorder={!isLastByteBlock}
-              onMouseDown={handleMouseDown}
+              onMouseDown={handleMouseDown(byteIndex)}
             >
               <Header
                 index={index}
@@ -69,16 +72,18 @@ export function ColorNum({ index, bits = 32, blocksCount }: ColorRGBProps) {
                     ColorRGBAParts.Alpha,
                   ][byteIndex]
                 }
-                onMouseDown={handleMouseDown}
+                onMouseDown={handleMouseDown(byteIndex)}
               />
               <Box>
                 <NumberInput
+                  ref={numberInputRefs[byteIndex]}
+                  inputRef={inputRefs[byteIndex]}
                   type="color32"
                   useCase="main"
                   bits={bits}
                   index={index}
+                  block={byteIndex}
                   base={10}
-                  blocksCount={bytesPerColor}
                   focused={isFocused}
                   intValue={BigInt(color.list[byteIndex])}
                   signed={false}

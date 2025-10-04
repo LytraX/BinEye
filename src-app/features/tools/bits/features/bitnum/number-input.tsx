@@ -29,10 +29,12 @@ interface NumberInputProps {
   bits: BitIntResolution;
   base: number;
   index: number;
+  block?: string | number;
   focused: boolean;
   intValue: bigint;
   signed?: boolean;
   useCase: NumberUseCase;
+  locked?: boolean;
 }
 
 function NumberInputComponent({
@@ -41,11 +43,13 @@ function NumberInputComponent({
   bits,
   base,
   index,
+  block = 0,
   inputRef,
   focused,
   intValue,
   signed,
   useCase,
+  locked = false,
 }: NumberInputProps) {
   const styles = styleCases[useCase];
   const floatMode: FloatStandard = bits === 8 ? 'E4M3' : 'IEEE754';
@@ -57,7 +61,7 @@ function NumberInputComponent({
   const [isEditing, setIsEditing] = useState(false);
   const updateWord = useBitsStore(state => state.updateWord);
   const sheetId = useBitsStore(state => state.sheetId);
-  const id = `${sheetId}-${type}-${index}-${bits}-${base}`;
+  const id = `${sheetId}-${type}-${index}-b${block}-${bits}-${base}`;
   const isConverter = useCase === 'converter';
 
   useImperativeHandle(ref, () => ({
@@ -80,6 +84,21 @@ function NumberInputComponent({
   }, [base, bits, floatMode, intValue, signed, type]);
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (
+      e.key === 'ArrowLeft' ||
+      e.key === 'ArrowRight' ||
+      e.key === 'Tab' ||
+      e.key === 'Home' ||
+      e.key === 'End'
+    ) {
+      return;
+    }
+
+    if (locked) {
+      e.preventDefault();
+      return;
+    }
+
     switch (e.key) {
       case 'Enter':
         e.preventDefault();

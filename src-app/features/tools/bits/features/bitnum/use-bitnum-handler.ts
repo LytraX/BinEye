@@ -4,6 +4,7 @@ import { FloatFormats, getFloatFormatKey } from '@utils/float/types';
 import { expandConverterOption } from '@utils/integer/convert';
 import { useBitsStore } from '@/bits/stores/bits-store';
 import type { NumberMethods } from './number-input';
+import { getFloatBitsLabels } from './utils';
 import { BitsLabel } from './bits';
 
 export function useBitnumHandler({ bits, index }: { bits: BitIntResolution; index: number }) {
@@ -16,6 +17,7 @@ export function useBitnumHandler({ bits, index }: { bits: BitIntResolution; inde
   const shiftWordRightUnsigned = useBitsStore(state => state.shiftWordRightUnsigned);
   const bitwiseNot = useBitsStore(state => state.bitwiseNot);
   const toggleWordSign = useBitsStore(state => state.toggleWordSign);
+  const toggleWordBit = useBitsStore(state => state.toggleWordBit);
   const selectedConverters = useBitsStore(state => state.converters);
   const focusedBlock = useBitsStore(state => state.focusedBlock);
   const focus = useBitsStore(state => state.focus);
@@ -25,7 +27,7 @@ export function useBitnumHandler({ bits, index }: { bits: BitIntResolution; inde
     [selectedConverters]
   );
   const bitLabels: BitsLabel[] | undefined = useMemo(() => {
-    if (!converters.some(c => c?.type === 'float')) {
+    if (!converters.some(c => c?.type === 'float') || bits > 256) {
       return undefined;
     }
 
@@ -36,29 +38,7 @@ export function useBitnumHandler({ bits, index }: { bits: BitIntResolution; inde
       return undefined;
     }
 
-    return [
-      {
-        from: bits - 1,
-        bits: 1,
-        label: 'S',
-        bgcolor: '#d32f2f',
-        fgcolor: '#ffffff',
-      },
-      {
-        from: bits - 1 - format.exponentBits,
-        bits: format.exponentBits,
-        label: 'Exponent' + (bits > 8 ? ` (${format.exponentBits})` : ''),
-        bgcolor: '#1976d2',
-        fgcolor: '#ffffff',
-      },
-      {
-        from: 0,
-        bits: format.mantissaBits,
-        label: 'Mantissa' + (bits > 8 ? ` (${format.mantissaBits})` : ''),
-        bgcolor: '#be5693ff',
-        fgcolor: '#ffffff',
-      },
-    ];
+    return getFloatBitsLabels(bits, format.exponentBits, format.mantissaBits);
   }, [bits, converters]);
 
   const isFocused =
@@ -85,6 +65,13 @@ export function useBitnumHandler({ bits, index }: { bits: BitIntResolution; inde
       toggleWordSign(index, bits);
     },
     [bits, index, toggleWordSign, isFocused]
+  );
+
+  const handleBitTogglePress = useCallback(
+    (bitIndex: number) => {
+      toggleWordBit(index, bits, bitIndex);
+    },
+    [bits, index, toggleWordBit]
   );
 
   const handlerHeaderMouseDown = useCallback(() => {
@@ -141,5 +128,6 @@ export function useBitnumHandler({ bits, index }: { bits: BitIntResolution; inde
     handlerHeaderMouseDown,
     handleOperationButtonPress,
     handleToggleSignPress,
+    handleBitTogglePress,
   };
 }

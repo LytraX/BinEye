@@ -1,8 +1,6 @@
 import { Box } from '@mui/joy';
-import { IoRadioButtonOn, IoRadioButtonOff } from 'react-icons/io5';
-import { TbTilde } from 'react-icons/tb';
-import { BsFillDice5Fill } from 'react-icons/bs';
 import { BitIntResolution } from '@domain/types';
+import { BitnumOperationIcon } from '@/bits/ui/bitnum-operation-icon';
 import { RenderPortal } from '@ui/render-portal';
 import { useWordSign, useWordValue } from '@/bits/stores/bits-store';
 import { NumToolbar } from '@/bits/ui/num-toolbar';
@@ -39,6 +37,7 @@ export function BitNum({
     handlerHeaderMouseDown,
     handleOperationButtonPress,
     handleToggleSignPress,
+    handleBitTogglePress,
   } = useBitnumHandler({ bits, index });
   const intValue = useWordValue(index, bits);
   const signed = useWordSign(index, bits);
@@ -70,25 +69,25 @@ export function BitNum({
           />
           <NumToolbar focused={isFocused} visibleTools={bits <= 8 ? 5 : undefined}>
             <NumToolbar.Item onClick={handleOperationButtonPress('none')}>
-              <IoRadioButtonOff />
+              <BitnumOperationIcon op="none" />
             </NumToolbar.Item>
             <NumToolbar.Item onClick={handleOperationButtonPress('all')}>
-              <IoRadioButtonOn />
+              <BitnumOperationIcon op="all" />
             </NumToolbar.Item>
             <NumToolbar.Item onClick={handleOperationButtonPress('random')}>
-              <BsFillDice5Fill />
+              <BitnumOperationIcon op="random" />
             </NumToolbar.Item>
             <NumToolbar.Item onClick={handleOperationButtonPress('bitwise-not')}>
-              <TbTilde />
+              <BitnumOperationIcon op="bitwise-not" />
             </NumToolbar.Item>
             <NumToolbar.Item onClick={handleOperationButtonPress('shift-left')}>
-              {'<<'}
+              <BitnumOperationIcon op="shift-left" />
             </NumToolbar.Item>
             <NumToolbar.Item onClick={handleOperationButtonPress('shift-right')}>
-              {'>>'}
+              <BitnumOperationIcon op="shift-right" />
             </NumToolbar.Item>
             <NumToolbar.Item onClick={handleOperationButtonPress('shift-right-unsigned')}>
-              {'>>>'}
+              <BitnumOperationIcon op="shift-right-unsigned" />
             </NumToolbar.Item>
           </NumToolbar>
           {showBases &&
@@ -114,6 +113,10 @@ export function BitNum({
                   );
                 }
                 case 'float': {
+                  if (bits > 256) {
+                    break;
+                  }
+
                   return (
                     <NumberInput
                       key={`${bits}-${index}-converter-${converter.type}-${converter.alphabet.name}`}
@@ -124,6 +127,7 @@ export function BitNum({
                       base={10}
                       focused={isFocused}
                       intValue={intValue}
+                      locked={bits > 128} // Lock float input for >128 bits
                     />
                   );
                 }
@@ -133,15 +137,17 @@ export function BitNum({
             })}
         </Box>
       </RenderPortal>
-      {showBits && (
-        <Bits
-          bits={bits}
-          index={index}
-          intValue={intValue}
-          focused={isFocused}
-          labels={bitLabels}
-        />
-      )}
+      <Box sx={{ display: 'grid' }}>
+        {showBits && (
+          <Bits
+            bits={bits}
+            intValue={intValue}
+            focused={isFocused}
+            labels={bitLabels}
+            onBitPress={handleBitTogglePress}
+          />
+        )}
+      </Box>
     </NumContainer>
   );
 }

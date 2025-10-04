@@ -8,8 +8,15 @@ import {
   Box,
   Typography,
   TypographyProps,
+  ToggleButtonGroup,
+  Button,
 } from '@mui/joy';
-import { BitIntAvailableResolutions, BitIntResolution } from '@domain/types';
+import {
+  BitIntAvailableResolutions,
+  BitIntResolution,
+  FlagOption,
+  FlagOptions,
+} from '@domain/types';
 import { NumConverterPicker } from '@/bits/ui/num-converter-picker';
 import { blockTypeCaption } from '@utils/string';
 import { NumberDefinition, useBitsStore } from '@/bits/stores/bits-store';
@@ -33,6 +40,8 @@ export function SheetToolbar({ sheetId }: SheetToolbarProps) {
   const setNumberVisibility = useBitsStore(state => state.setNumberVisibility);
   const setConverters = useBitsStore(state => state.setConverters);
   const setIntResolution = useBitsStore(state => state.setIntResolution);
+  const flagOptions = useBitsStore(state => state.flagOptions);
+  const setFlagOptions = useBitsStore(state => state.setFlagOptions);
 
   const handleResolutionChange = (event: React.SyntheticEvent | null, intRes: string | null) => {
     if (!intRes) {
@@ -57,6 +66,10 @@ export function SheetToolbar({ sheetId }: SheetToolbarProps) {
     });
   };
 
+  const handleOptionsChange = (event: React.SyntheticEvent | null, value: FlagOption[]) => {
+    setFlagOptions(value);
+  };
+
   return (
     <Sheet
       variant="plain"
@@ -64,9 +77,9 @@ export function SheetToolbar({ sheetId }: SheetToolbarProps) {
         borderRadius: 'md',
         display: 'flex',
         justifyContent: 'space-between',
-        gap: 2,
-        mb: 1,
         backgroundColor: 'transparent',
+        gap: 2,
+        p: 1,
       }}
     >
       <Box sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center' }}>
@@ -89,6 +102,15 @@ export function SheetToolbar({ sheetId }: SheetToolbarProps) {
             </Option>
           ))}
         </Select>
+        <ToggleButtonGroup
+          size="sm"
+          color="primary"
+          sx={{ ml: 2 }}
+          value={flagOptions}
+          onChange={handleOptionsChange}
+        >
+          <Button value={FlagOptions.ScrollLockHorizontal}>ScrLock</Button>
+        </ToggleButtonGroup>
       </Box>
       <Box sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 2 }}>
         <Box sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center' }}>

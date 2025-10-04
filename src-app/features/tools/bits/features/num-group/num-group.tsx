@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useImperativeHandle, useRef } from 'react';
 import { Box } from '@mui/joy';
 import { BitIntResolution, BlockType } from '@domain/types';
 import { useBitsStore } from '@/bits/stores/bits-store';
@@ -6,13 +6,19 @@ import { BitNum } from '../bitnum';
 import { Minimap } from './minimap';
 import { ColorNum } from '../colornum';
 
+export interface NumGroupRef {
+  scrollTo(position: number): void;
+}
+
 interface NumGroupProps {
+  ref?: React.Ref<NumGroupRef>;
   type: BlockType;
   bits: BitIntResolution;
   blocksCount: number;
+  onHorizontalScroll?: (position: number) => void;
 }
 
-export function NumGroup({ type, bits, blocksCount }: NumGroupProps) {
+export function NumGroup({ ref, type, bits, blocksCount, onHorizontalScroll }: NumGroupProps) {
   const bitsContainerRef = useRef<HTMLDivElement>(null);
   const singleBlockPortalRef = useRef<HTMLDivElement>(null);
   const intResolution = useBitsStore(state => state.intResolution);
@@ -25,6 +31,14 @@ export function NumGroup({ type, bits, blocksCount }: NumGroupProps) {
   );
   const isIntegerGroup = type === 'integer';
   const isColorGroup = type === 'color32';
+
+  useImperativeHandle(ref, () => ({
+    scrollTo: (position: number) => {
+      if (bitsContainerRef.current) {
+        bitsContainerRef.current.scrollLeft = position;
+      }
+    },
+  }));
 
   if (blocksCount <= 0 || !isVisible) {
     return null;
@@ -42,7 +56,13 @@ export function NumGroup({ type, bits, blocksCount }: NumGroupProps) {
         '--has-scroll': hasScroll ? '1' : '0',
       }}
     >
-      <Minimap type={type} bits={bits} contentRef={bitsContainerRef} blockCount={blocksCount} />
+      <Minimap
+        type={type}
+        bits={bits}
+        contentRef={bitsContainerRef}
+        blockCount={blocksCount}
+        onScroll={onHorizontalScroll}
+      />
       <Box className="portal" ref={singleBlockPortalRef} />
       <Box
         ref={bitsContainerRef}

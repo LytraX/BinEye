@@ -13,6 +13,7 @@ interface SheetsState {
   removeSheet: (id: BitsSheetId) => void;
   updateSheet: (id: BitsSheetId, data: Partial<BitsSheetRecord>) => void;
   setActiveSheet: (id: BitsSheetId | null) => void;
+  getSheetName: (name?: string | null) => string;
 }
 
 export const useSheetsStore = create<SheetsState>()(
@@ -24,7 +25,8 @@ export const useSheetsStore = create<SheetsState>()(
       addSheet() {
         set(state => {
           const id = nanoid();
-          const sheet = new BitsSheet(0n, 64);
+          const displayName = get().getSheetName();
+          const sheet = new BitsSheet(id, displayName, 0n, 64, ['integer', 64, 0]);
           const newSheets = new Map(state.sheets);
           newSheets.set(id, sheet);
           return { sheets: newSheets, activeSheetKey: id };
@@ -48,6 +50,10 @@ export const useSheetsStore = create<SheetsState>()(
         if (!sheet) {
           console.warn(`Sheet with id ${id} not found for update.`);
           return;
+        }
+
+        if (data.displayName !== undefined) {
+          sheet.displayName = data.displayName;
         }
 
         if (data.int !== undefined) {
@@ -74,12 +80,29 @@ export const useSheetsStore = create<SheetsState>()(
           sheet.converters = [...data.converters];
         }
 
-        // Trigger persist by calling set() with the same Map reference
-        set({ sheets: get().sheets });
+        if (data.flagOptions !== undefined) {
+          sheet.flagOptions = [...data.flagOptions];
+        }
+
+        set({ sheets: new Map(get().sheets) });
       },
 
       setActiveSheet(id) {
         set({ activeSheetKey: id });
+      },
+      getSheetName(name) {
+        if (name) {
+          return name;
+        }
+
+        const sheets = get().sheets;
+        let i = 1;
+
+        do {
+          name = `Sheet ${i++}`;
+        } while (sheets.has(name));
+
+        return name;
       },
     }),
     {

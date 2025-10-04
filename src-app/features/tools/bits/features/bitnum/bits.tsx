@@ -1,7 +1,6 @@
 import { memo, useEffect, useRef, useCallback } from 'react';
 import cc from 'classcat';
 import { BitIntResolution } from '@domain/types';
-import { useBitsStore } from '@/bits/stores/bits-store';
 import styles from './bits.module.scss';
 
 export interface BitsLabel {
@@ -14,15 +13,13 @@ export interface BitsLabel {
 
 interface BitsProps {
   bits: BitIntResolution;
-  index: number;
   intValue: bigint;
   focused: boolean;
   labels?: BitsLabel[];
+  onBitPress?: (bitIndex: number) => void;
 }
 
-function BitsComponent({ bits, index, intValue, focused, labels }: BitsProps) {
-  const toggleWordBit = useBitsStore(state => state.toggleWordBit);
-
+function BitsComponent({ bits, intValue, focused, labels, onBitPress }: BitsProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const xPositionsRef = useRef<number[] | null>(null);
@@ -142,6 +139,7 @@ function BitsComponent({ bits, index, intValue, focused, labels }: BitsProps) {
     // Label density
     // Always show all labels (performance acceptable with canvas)
     const labelEvery = 1;
+    const bitsAlpha = focused ? 1 : 0.7;
 
     for (let i = 0; i < bits; i++) {
       const bitIndex = bits - i - 1; // internal zero-based
@@ -154,6 +152,8 @@ function BitsComponent({ bits, index, intValue, focused, labels }: BitsProps) {
       // Cell with rounded corners
       ctx.save();
       drawRoundedRect(x + 0, BaseLabelsHeight + 0.5, width - 1, cellHeight - 1, 3);
+
+      ctx.globalAlpha = bitsAlpha;
 
       if (isSet) {
         ctx.fillStyle = selectedColor;
@@ -173,6 +173,7 @@ function BitsComponent({ bits, index, intValue, focused, labels }: BitsProps) {
 
       if (labelEvery === 1 || labelNum % labelEvery === 0) {
         ctx.save();
+        ctx.globalAlpha = bitsAlpha;
         ctx.fillStyle = isSet ? '#000' : fontColor;
         ctx.font = `${isSet ? 'bold ' : ''}${baseFontSize}px ${fontFamily}`;
         const rotate = labelNum >= 100; // rotate only 3+ digits
@@ -192,7 +193,7 @@ function BitsComponent({ bits, index, intValue, focused, labels }: BitsProps) {
           const descent = m.actualBoundingBoxDescent || baseFontSize * 0.2;
           const textHeight = ascent + descent;
           const baselineY = (cellHeight - textHeight) / 2 + ascent + BaseLabelsHeight; // position baseline so text block is centered
-          ctx.fillText(String(labelNum), x + width / 2, baselineY + 0.5);
+          ctx.fillText(String(labelNum), x + width / 2 - 1, baselineY + 0.5);
         }
 
         ctx.restore();
@@ -254,15 +255,19 @@ function BitsComponent({ bits, index, intValue, focused, labels }: BitsProps) {
     };
     window.addEventListener('resize', handleResize);
     let ro: ResizeObserver | undefined;
+
     if (containerRef.current && 'ResizeObserver' in window) {
       ro = new ResizeObserver(handleResize);
       ro.observe(containerRef.current);
     }
+
     return () => {
       if (frame) {
         cancelAnimationFrame(frame);
       }
+
       window.removeEventListener('resize', handleResize);
+
       if (ro) {
         ro.disconnect();
       }
@@ -271,20 +276,28 @@ function BitsComponent({ bits, index, intValue, focused, labels }: BitsProps) {
 
   const handlePointerDown = useCallback(
     (e: React.PointerEvent<HTMLCanvasElement>) => {
+      e.stopPropagation();
+      e.preventDefault();
+
       const canvas = canvasRef.current;
+
       if (!canvas) {
         return;
       }
+
       const rect = canvas.getBoundingClientRect();
       const x = e.clientX - rect.left;
       const xs = xPositionsRef.current;
       let i = -1;
+
       if (xs) {
         // Binary search for interval
         let lo = 0;
         let hi = xs.length - 2;
+
         while (lo <= hi) {
           const mid = (lo + hi) >> 1;
+
           if (x < xs[mid]) {
             hi = mid - 1;
           } else if (x >= xs[mid + 1]) {
@@ -294,6 +307,7 @@ function BitsComponent({ bits, index, intValue, focused, labels }: BitsProps) {
             break;
           }
         }
+
         if (lo > hi) {
           i = Math.min(Math.max(Math.floor((x / rect.width) * bits), 0), bits - 1);
         }
@@ -301,13 +315,15 @@ function BitsComponent({ bits, index, intValue, focused, labels }: BitsProps) {
         // Fallback ratio
         i = Math.min(Math.max(Math.floor((x / rect.width) * bits), 0), bits - 1);
       }
+
       if (i < 0 || i >= bits) {
         return;
       }
+
       const bitIndex = bits - i - 1; // leftmost is highest
-      toggleWordBit(index, bits, bitIndex);
+      onBitPress?.(bitIndex);
     },
-    [bits, index, toggleWordBit]
+    [bits, onBitPress]
   );
 
   return (

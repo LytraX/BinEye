@@ -73,3 +73,26 @@ export function encodeToFloat(num: number, format: FloatFormat): bigint | null {
 
   return signBits | expBits | mantBits;
 }
+
+export function formatScientific(isNegative: boolean, value: bigint): string {
+  const str = value.toString();
+  const exponent = str.length - 1;
+  const significand = str[0] + '.' + str.substring(1, Math.min(16, str.length));
+  return (isNegative ? '-' : '') + significand + 'e+' + exponent;
+}
+
+export function formatScientificFromString(
+  isNegative: boolean,
+  digits: string,
+  wholePartLength: number
+): string {
+  let cleanDigits = digits;
+  while (cleanDigits.length > 1 && cleanDigits[cleanDigits.length - 1] === '0') {
+    cleanDigits = cleanDigits.substring(0, cleanDigits.length - 1);
+  }
+
+  const exponent = wholePartLength - 1;
+  const significand =
+    cleanDigits[0] + '.' + cleanDigits.substring(1, Math.min(16, cleanDigits.length));
+  return (isNegative ? '-' : '') + significand + 'e+' + exponent;
+}

@@ -13,6 +13,7 @@ interface HorizontalMinimapScrollbarProps {
   thumbHoverColor?: string;
   // backgroundColor?: string;
   blockCount?: number;
+  onScroll?: (position: number) => void;
 }
 
 function MinimapComponent({
@@ -23,6 +24,7 @@ function MinimapComponent({
   thumbColor = 'rgba(100, 100, 100, 0.2)',
   thumbHoverColor = 'rgba(100, 100, 100, 0.4)',
   blockCount = 8,
+  onScroll,
 }: HorizontalMinimapScrollbarProps) {
   const [isDragging, setIsDragging] = useState<boolean>(false);
   const [thumbPosition, setThumbPosition] = useState<number>(0);
@@ -126,6 +128,8 @@ function MinimapComponent({
       const newScrollLeft = scrollRatio * (scrollWidth - clientWidth);
 
       contentRef.current.scrollLeft = newScrollLeft;
+
+      onScroll?.(newScrollLeft);
     };
 
     const handleMouseUp = (): void => {

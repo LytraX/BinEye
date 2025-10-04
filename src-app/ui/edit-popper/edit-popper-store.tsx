@@ -1,0 +1,72 @@
+import { create } from 'zustand';
+import { PopperProps } from '@mui/base/Popper';
+
+type AnchorElement = Pick<PopperProps, 'anchorEl'>['anchorEl'];
+export type AcceptedPopperProps = Omit<PopperProps, 'anchorEl' | 'open'>;
+export type AnyPopperProps = Partial<AcceptedPopperProps>;
+
+type ConfirmationCallbackResult =
+  | {
+      valid: true;
+    }
+  | {
+      valid: false;
+      error: string;
+    };
+
+// eslint-disable-next-line @typescript-eslint/no-invalid-void-type
+type ConfirmationCallback = (value: string) => void | ConfirmationCallbackResult;
+
+interface EditPopperState {
+  open: boolean;
+  anchorEl: AnchorElement;
+  value: string;
+  popperProps?: AnyPopperProps;
+  error?: string;
+  onConfirm?: ConfirmationCallback;
+  onClose?: () => void;
+  setValue: (value: string) => void;
+  setError: (error: string) => void;
+  resetError: () => void;
+  openPopper: (props: {
+    anchorEl: AnchorElement;
+    defaultValue?: string;
+    popperProps?: AnyPopperProps;
+    onConfirm: ConfirmationCallback;
+    onClose: () => void;
+  }) => void;
+  closePopper: () => void;
+}
+
+export const useEditPopperStore = create<EditPopperState>(set => ({
+  open: false,
+  anchorEl: null,
+  value: '',
+  popperProps: {},
+  error: undefined,
+  onConfirm: undefined,
+  onClose: undefined,
+  setValue: value => {
+    set({ value });
+  },
+  setError: error => {
+    set({ error });
+  },
+  resetError: () => {
+    set({ error: undefined });
+  },
+  openPopper: ({ anchorEl, defaultValue, popperProps, onConfirm, onClose }) => {
+    set({ open: true, anchorEl, value: defaultValue ?? '', popperProps, onConfirm, onClose });
+  },
+  closePopper: () => {
+    set({
+      open: false,
+      anchorEl: null,
+      value: '',
+      popperProps: {},
+      error: undefined,
+      onConfirm: undefined,
+      onClose: undefined,
+    });
+  },
+}));

@@ -45,4 +45,25 @@ export type BitnumOperations =
   | 'bitwise-not'
   | 'shift-left'
   | 'shift-right'
-  | 'shift-right-unsigned';
+  | 'shift-right-unsigned'
+  | 'bitwise-and'
+  | 'bitwise-or'
+  | 'bitwise-xor';
+
+export type DependentBitnumOperation = Extract<
+  BitnumOperations,
+  'bitwise-and' | 'bitwise-or' | 'bitwise-xor'
+>;
+
+export const DependentBitnumOperations: DependentBitnumOperation[] = [
+  'bitwise-and',
+  'bitwise-or',
+  'bitwise-xor',
+];
+
+export const FlagOptions = {
+  ScrollLockHorizontal: 'scroll-lock-horizontal',
+} as const;
+
+export type FlagOptionName = keyof typeof FlagOptions;
+export type FlagOption = (typeof FlagOptions)[FlagOptionName];

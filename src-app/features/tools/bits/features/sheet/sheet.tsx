@@ -1,24 +1,34 @@
+import { Box } from '@mui/joy';
 import { NumGroup } from '../num-group';
 import { SheetToolbar } from './sheet-toolbar';
 import { useSheetHandler } from './use-sheet-handler';
 
 export function Sheet({ sheetId }: { sheetId: string }) {
-  const { intResolution, blockConfigs } = useSheetHandler();
+  const { intResolution, blockConfigs, setNumberRef, handleNumberHorizontalScroll } =
+    useSheetHandler();
 
   return (
-    <div>
+    <div style={{ display: 'grid', gridTemplateRows: 'auto 1fr' }}>
       <SheetToolbar sheetId={sheetId} />
-      <div>
+      <Box sx={{ overflowY: 'auto', px: 1 }}>
         {blockConfigs.numbers.map(({ bits, blocksCount }) => (
           <NumGroup
+            ref={setNumberRef(`int-${bits}`)}
             key={`sheet-${sheetId}-bitnum-${bits}`}
             type="integer"
             bits={bits}
             blocksCount={blocksCount}
+            onHorizontalScroll={handleNumberHorizontalScroll}
           />
         ))}
-        <NumGroup type="color32" bits={32} blocksCount={intResolution / 32} />
-      </div>
+        <NumGroup
+          ref={setNumberRef(`color32`)}
+          type="color32"
+          bits={32}
+          blocksCount={intResolution / 32}
+          onHorizontalScroll={handleNumberHorizontalScroll}
+        />
+      </Box>
     </div>
   );
 }

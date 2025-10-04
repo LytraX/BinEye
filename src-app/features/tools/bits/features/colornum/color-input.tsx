@@ -6,10 +6,6 @@ import { convertToRgb } from '@utils/color/convert';
 import { useBitsStore } from '@/bits/stores/bits-store';
 import styles from './color-input.module.scss';
 
-export interface NumberMethods {
-  selectFocus: () => void;
-}
-
 interface ColorInputProps {
   index: number;
   value: string;
