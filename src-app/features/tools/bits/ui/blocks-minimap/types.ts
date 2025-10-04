@@ -9,7 +9,12 @@ export interface MinimapBlockInfo {
   type: BlockType;
 }
 
+export interface BlocksMinimapRef {
+  redraw: () => void;
+}
+
 export interface BlocksMinimapProps {
+  ref?: React.Ref<BlocksMinimapRef>;
   contentRef: React.RefObject<HTMLElement | null>;
   containerStyle?: React.CSSProperties;
   orientation: MinimapOrientation;

@@ -3,6 +3,7 @@ import { BlocksMinimapProps } from './types';
 import { useBlocksMinimapHandler } from './use-blocks-minimap-handler';
 
 export function BlocksMinimap({
+  ref,
   contentRef,
   containerStyle,
   orientation,
@@ -29,7 +30,7 @@ export function BlocksMinimap({
     blocks,
     handleThumbMouseDown,
     handleScrollbarClick,
-  } = useBlocksMinimapHandler({ contentRef, orientation, hasScroll, setHasScroll, onScroll });
+  } = useBlocksMinimapHandler({ ref, contentRef, orientation, hasScroll, setHasScroll, onScroll });
 
   return (
     <div

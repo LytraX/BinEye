@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { BitIntResolution, BlockType } from '@domain/types';
 import { BlocksMinimapProps, MinimapBlockInfo } from './types';
 
 export function useBlocksMinimapHandler({
+  ref,
   contentRef,
   orientation,
   hasScroll,
@@ -10,7 +11,7 @@ export function useBlocksMinimapHandler({
   onScroll,
 }: Pick<
   BlocksMinimapProps,
-  'contentRef' | 'orientation' | 'hasScroll' | 'setHasScroll' | 'onScroll'
+  'ref' | 'contentRef' | 'orientation' | 'hasScroll' | 'setHasScroll' | 'onScroll'
 >) {
   const [hovered, setHovered] = useState<boolean>(false);
   const [isDragging, setIsDragging] = useState<boolean>(false);
@@ -18,11 +19,16 @@ export function useBlocksMinimapHandler({
   const [thumbPosition, setThumbPosition] = useState<number>(0);
   const [thumbSize, setThumbSize] = useState<number>(50);
   const [blocks, setBlocks] = useState<MinimapBlockInfo[]>([]);
-
+  const updateMinimapFnRef = useRef<(() => void) | null>(null);
   const scrollbarRef = useRef<HTMLDivElement>(null);
   const thumbRef = useRef<HTMLDivElement>(null);
-
   const isHorizontal = orientation === 'horizontal';
+
+  useImperativeHandle(ref, () => ({
+    redraw: () => {
+      updateMinimapFnRef.current?.();
+    },
+  }));
 
   // Update everything when content changes
   useEffect(() => {
@@ -33,7 +39,7 @@ export function useBlocksMinimapHandler({
     const content = contentRef.current;
     const scrollbar = scrollbarRef.current;
 
-    const updateMinimap = (): void => {
+    updateMinimapFnRef.current = (): void => {
       if (!contentRef?.current || !scrollbarRef.current) {
         return;
       }
@@ -125,18 +131,25 @@ export function useBlocksMinimapHandler({
       setBlocks(blockInfos);
     };
 
-    updateMinimap();
+    updateMinimapFnRef.current();
 
-    content.addEventListener('scroll', updateMinimap);
-    window.addEventListener('resize', updateMinimap);
+    content.addEventListener('scroll', updateMinimapFnRef.current);
+    window.addEventListener('resize', updateMinimapFnRef.current);
 
-    const observer = new ResizeObserver(updateMinimap);
-    observer.observe(scrollbar);
+    const observer = new ResizeObserver(updateMinimapFnRef.current);
+    observer.observe(content);
+
+    const mutObserver = new MutationObserver(updateMinimapFnRef.current);
+    mutObserver.observe(content, { childList: true, subtree: true, attributes: true });
 
     return () => {
-      content.removeEventListener('scroll', updateMinimap);
-      window.removeEventListener('resize', updateMinimap);
+      if (updateMinimapFnRef.current) {
+        content.removeEventListener('scroll', updateMinimapFnRef.current);
+        window.removeEventListener('resize', updateMinimapFnRef.current);
+      }
+
       observer.disconnect();
+      mutObserver.disconnect();
     };
   }, [contentRef, scrollbarRef, isHorizontal, setHasScroll]);
 
