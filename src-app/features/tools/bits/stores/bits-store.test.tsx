@@ -6,11 +6,11 @@ import { BitsStoreProvider, useBitsStore } from './bits-store';
 
 function TestComponent() {
   const revision = useBitsStore(s => s.revision);
-  const hasScroll = useBitsStore(s => s.hasScroll);
+  const hasHorizontalScroll = useBitsStore(s => s.hasHorizontalScroll);
   return (
     <div>
       <span data-testid="revision">{revision}</span>
-      <span data-testid="hasScroll">{hasScroll ? 'true' : 'false'}</span>
+      <span data-testid="hasHorizontalScroll">{hasHorizontalScroll ? 'true' : 'false'}</span>
     </div>
   );
 }
@@ -23,6 +23,6 @@ describe('BitsStore context/provider', () => {
       </BitsStoreProvider>
     );
     expect(screen.getByTestId('revision')).toHaveTextContent('0');
-    expect(screen.getByTestId('hasScroll')).toHaveTextContent('false');
+    expect(screen.getByTestId('hasHorizontalScroll')).toHaveTextContent('false');
   });
 });

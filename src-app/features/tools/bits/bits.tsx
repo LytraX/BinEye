@@ -6,9 +6,9 @@ import { BitsSheet } from '@data-access/bitssheet';
 import { ToolSurface } from '@ui/tool-surface';
 import { BitsStoreProvider } from '@/bits/stores/bits-store';
 import { Sheet } from '@/bits/features/sheet';
-import styles from './bits.module.css';
-import { Welcome } from './features/welcome';
 import { useBitsHandler } from './use-bits-handler';
+import { Welcome } from './features/welcome';
+import styles from './bits.module.css';
 
 export function Bits() {
   const {
@@ -109,9 +109,8 @@ export function Bits() {
                 key={sheetId}
                 sx={{
                   display: 'flex',
+                  overflow: 'hidden',
                   position: 'absolute',
-                  overflowX: 'hidden',
-                  overflowY: 'hidden',
                   backgroundColor: 'transparent',
                   visibility: index === activeIndex ? 'visible' : 'hidden',
                   top: 0,

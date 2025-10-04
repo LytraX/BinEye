@@ -1,24 +1,25 @@
 import { Box } from '@mui/joy';
-import { BitColorResolution, ColorRGBAParts, ColorType } from '@domain/types';
+import { BitColorResolution, ColorRGBAParts } from '@domain/types';
 import { ColorRGBAByteIndexBE, ColorRGBAByteIndexesBE } from '@domain/colors';
+import { DataAttributes } from '@utils/types';
 import { useColorValues } from '@/bits/stores';
 import { NumContainer } from '../bitnum/num-container';
+import { NumberInput } from '../bitnum/number-input';
 import { useColorNumHandler } from './use-colornum-handler';
 import { ColorCircle } from './color-circle';
 import { ColorView } from './color-view';
-import { NumberInput } from '../bitnum/number-input';
+import { ColorInfo } from './color-info';
 import { Header } from './header';
 import { Slider } from './slider';
-import { ColorInfo } from './color-info';
 
-interface ColorRGBProps {
+interface ColorRGBProps extends DataAttributes {
   index: number;
   blocksCount: number;
   bits: BitColorResolution;
-  type: ColorType;
+  // type: ColorType;
 }
 
-export function ColorNum({ index, bits = 32, blocksCount }: ColorRGBProps) {
+export function ColorNum({ index, bits = 32, blocksCount, ...dataAttrs }: ColorRGBProps) {
   const color = useColorValues(index);
   const { inputRefs, numberInputRefs, bytesPerColor, isFocused, handleMouseDown } =
     useColorNumHandler({
@@ -28,6 +29,7 @@ export function ColorNum({ index, bits = 32, blocksCount }: ColorRGBProps) {
 
   return (
     <Box
+      {...dataAttrs}
       onMouseDown={handleMouseDown()}
       sx={{
         display: 'flex',

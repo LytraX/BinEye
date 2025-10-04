@@ -1,9 +1,9 @@
-import { useImperativeHandle, useRef } from 'react';
+import { useImperativeHandle, useMemo, useRef } from 'react';
 import { Box } from '@mui/joy';
-import { BitIntResolution, BlockType } from '@domain/types';
+import { BitIntResolution, BlockType, BlockTypes } from '@domain/types';
+import { BlocksMinimap } from '@/bits/ui/blocks-minimap';
 import { useBitsStore } from '@/bits/stores/bits-store';
 import { BitNum } from '../bitnum';
-import { Minimap } from './minimap';
 import { ColorNum } from '../colornum';
 
 export interface NumGroupRef {
@@ -15,20 +15,33 @@ interface NumGroupProps {
   type: BlockType;
   bits: BitIntResolution;
   blocksCount: number;
+  isVisible: boolean;
   onHorizontalScroll?: (position: number) => void;
 }
 
-export function NumGroup({ ref, type, bits, blocksCount, onHorizontalScroll }: NumGroupProps) {
+export function NumGroup({
+  ref,
+  type,
+  bits,
+  blocksCount,
+  isVisible,
+  onHorizontalScroll,
+}: NumGroupProps) {
   const bitsContainerRef = useRef<HTMLDivElement>(null);
   const singleBlockPortalRef = useRef<HTMLDivElement>(null);
-  const intResolution = useBitsStore(state => state.intResolution);
-  const hasScroll = useBitsStore(state => state.hasScroll);
-  const numberDefinitions = useBitsStore(state => state.numberDefinitions);
-  const isVisible = numberDefinitions.some(
-    def =>
-      (def.type === 'integer' && intResolution === bits) ||
-      (def.type === type && def.bits === bits && def.visible)
-  );
+  const hasHorizontalScroll = useBitsStore(state => state.hasHorizontalScroll);
+  const setHasHorizontalScroll = useBitsStore(state => state.setHasHorizontalScroll);
+  const focusedBlock = useBitsStore(state => state.focusedBlock);
+  const horizontalFocusedBlockIndex = useMemo(() => {
+    const [focusType, focusBits, focusIndex] = focusedBlock;
+
+    if (focusType === type && focusBits === bits) {
+      return focusIndex;
+    }
+
+    return null;
+  }, [type, bits, focusedBlock]);
+
   const isIntegerGroup = type === 'integer';
   const isColorGroup = type === 'color32';
 
@@ -46,6 +59,8 @@ export function NumGroup({ ref, type, bits, blocksCount, onHorizontalScroll }: N
 
   return (
     <Box
+      data-bits={bits}
+      data-type={type}
       sx={{
         mb: 1,
         borderRadius: 4,
@@ -53,14 +68,17 @@ export function NumGroup({ ref, type, bits, blocksCount, onHorizontalScroll }: N
         'div[data-scrollable="true"]::-webkit-scrollbar': {
           display: 'none',
         },
-        '--has-scroll': hasScroll ? '1' : '0',
+        '--has-scroll': hasHorizontalScroll ? '1' : '0',
       }}
     >
-      <Minimap
-        type={type}
-        bits={bits}
+      <BlocksMinimap
         contentRef={bitsContainerRef}
-        blockCount={blocksCount}
+        orientation="horizontal"
+        size={23}
+        hasScroll={hasHorizontalScroll}
+        setHasScroll={setHasHorizontalScroll}
+        containerStyle={{ borderTopLeftRadius: 4, borderTopRightRadius: 4 }}
+        focusedBlockIndex={horizontalFocusedBlockIndex}
         onScroll={onHorizontalScroll}
       />
       <Box className="portal" ref={singleBlockPortalRef} />
@@ -81,6 +99,8 @@ export function NumGroup({ ref, type, bits, blocksCount, onHorizontalScroll }: N
           Array.from({ length: blocksCount }, (_, index) => (
             <BitNum
               key={`number${bits}-block${index}`}
+              data-bits={bits}
+              data-type={BlockTypes.Integer}
               index={index}
               bits={bits}
               blocksCount={blocksCount}
@@ -93,7 +113,9 @@ export function NumGroup({ ref, type, bits, blocksCount, onHorizontalScroll }: N
           Array.from({ length: blocksCount }, (_, index) => (
             <ColorNum
               key={`color-${index}`}
-              type="RGBA"
+              data-bits={bits}
+              data-type={BlockTypes.Color32}
+              // type="RGBA"
               index={index}
               bits={32}
               blocksCount={blocksCount}

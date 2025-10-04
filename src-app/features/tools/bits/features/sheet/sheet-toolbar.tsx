@@ -1,4 +1,5 @@
 import { forwardRef, SyntheticEvent } from 'react';
+import { SxProps } from '@mui/joy/styles/types';
 import {
   Sheet,
   Select,
@@ -23,6 +24,7 @@ import { NumberDefinition, useBitsStore } from '@/bits/stores/bits-store';
 
 interface SheetToolbarProps {
   sheetId: string;
+  sx?: SxProps;
 }
 
 const ToolLabel = forwardRef<HTMLDivElement, TypographyProps>((props, ref) => (
@@ -33,7 +35,7 @@ const ToolLabel = forwardRef<HTMLDivElement, TypographyProps>((props, ref) => (
   />
 ));
 
-export function SheetToolbar({ sheetId }: SheetToolbarProps) {
+export function SheetToolbar({ sheetId, sx }: SheetToolbarProps) {
   const intResolution = useBitsStore(state => state.intResolution);
   const numberDefinitions = useBitsStore(state => state.numberDefinitions);
   const converters = useBitsStore(state => state.converters);
@@ -42,6 +44,7 @@ export function SheetToolbar({ sheetId }: SheetToolbarProps) {
   const setIntResolution = useBitsStore(state => state.setIntResolution);
   const flagOptions = useBitsStore(state => state.flagOptions);
   const setFlagOptions = useBitsStore(state => state.setFlagOptions);
+  const hasHorizontalScroll = useBitsStore(state => state.hasHorizontalScroll);
 
   const handleResolutionChange = (event: React.SyntheticEvent | null, intRes: string | null) => {
     if (!intRes) {
@@ -80,6 +83,7 @@ export function SheetToolbar({ sheetId }: SheetToolbarProps) {
         backgroundColor: 'transparent',
         gap: 2,
         p: 1,
+        ...sx,
       }}
     >
       <Box sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center' }}>
@@ -102,15 +106,17 @@ export function SheetToolbar({ sheetId }: SheetToolbarProps) {
             </Option>
           ))}
         </Select>
-        <ToggleButtonGroup
-          size="sm"
-          color="primary"
-          sx={{ ml: 2 }}
-          value={flagOptions}
-          onChange={handleOptionsChange}
-        >
-          <Button value={FlagOptions.ScrollLockHorizontal}>ScrLock</Button>
-        </ToggleButtonGroup>
+        {hasHorizontalScroll && (
+          <ToggleButtonGroup
+            size="sm"
+            color="primary"
+            sx={{ ml: 2 }}
+            value={flagOptions}
+            onChange={handleOptionsChange}
+          >
+            <Button value={FlagOptions.ScrollLockHorizontal}>ScrLock</Button>
+          </ToggleButtonGroup>
+        )}
       </Box>
       <Box sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 2 }}>
         <Box sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center' }}>

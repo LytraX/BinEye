@@ -1,8 +1,9 @@
 import { Box } from '@mui/joy';
 import { BitIntResolution } from '@domain/types';
-import { BitnumOperationIcon } from '@/bits/ui/bitnum-operation-icon';
 import { RenderPortal } from '@ui/render-portal';
+import { DataAttributes } from '@utils/types';
 import { useWordSign, useWordValue } from '@/bits/stores/bits-store';
+import { BitnumOperationIcon } from '@/bits/ui/bitnum-operation-icon';
 import { NumToolbar } from '@/bits/ui/num-toolbar';
 import { useBitnumHandler } from './use-bitnum-handler';
 import { NumContainer } from './num-container';
@@ -10,7 +11,7 @@ import { NumberInput } from './number-input';
 import { Header } from './header';
 import { Bits } from './bits';
 
-interface BitNumProps {
+interface BitNumProps extends DataAttributes {
   singleBlockPortalRef?: React.RefObject<HTMLDivElement | null>;
   bits: BitIntResolution;
   index: number;
@@ -26,6 +27,7 @@ export function BitNum({
   blocksCount,
   showBits,
   showBases,
+  ...dataAttrs
 }: BitNumProps) {
   const {
     numberRef,
@@ -43,7 +45,12 @@ export function BitNum({
   const signed = useWordSign(index, bits);
 
   return (
-    <NumContainer isFocused={isFocused} minWidth={(bits / 8) * 140} onMouseDown={handleMouseDown}>
+    <NumContainer
+      {...dataAttrs}
+      isFocused={isFocused}
+      minWidth={(bits / 8) * 140}
+      onMouseDown={handleMouseDown}
+    >
       <RenderPortal portalRef={singleBlockPortalRef}>
         <Header
           bits={bits}

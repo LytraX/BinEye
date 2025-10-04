@@ -30,7 +30,8 @@ interface BitsState {
   intResolution: BitIntResolution;
   revision: number;
   focusedBlock: BlockFocus;
-  hasScroll: boolean;
+  hasHorizontalScroll: boolean;
+  hasVerticalScroll: boolean;
   signMap: SignMap;
   signSignal: number;
   numberDefinitions: NumberDefinition[];
@@ -41,7 +42,8 @@ interface BitsState {
 interface BitsStore extends BitsState {
   focus: (type: BlockType, bits: BitIntResolution, blockIndex: BlockIndex) => void;
   unfocus: () => void;
-  setHasScroll: (hasScroll: boolean) => void;
+  setHasHorizontalScroll: (hasHorizontalScroll: boolean) => void;
+  setHasVerticalScroll: (hasVerticalScroll: boolean) => void;
   updateWord: (index: number, wordBits: number, value: bigint | number | string) => void;
   randomWord: (index: number, wordBits: number) => void;
   toggleWordBit: (index: BlockIndex, wordBits: BitIntResolution, bitIndex: number) => void;
@@ -69,7 +71,8 @@ const createBitsStore = (initProps?: Partial<BitsState>) => {
     intResolution: 64,
     revision: 0,
     focusedBlock: ['integer', 64, 0],
-    hasScroll: false,
+    hasHorizontalScroll: false,
+    hasVerticalScroll: false,
     signMap: new SignMap(64),
     signSignal: 0,
     numberDefinitions: Default64BitNumberDefinitions,
@@ -94,8 +97,11 @@ const createBitsStore = (initProps?: Partial<BitsState>) => {
         focusedBlock,
       });
     },
-    setHasScroll(hasScroll) {
-      set({ hasScroll });
+    setHasHorizontalScroll(hasHorizontalScroll) {
+      set({ hasHorizontalScroll });
+    },
+    setHasVerticalScroll(hasVerticalScroll) {
+      set({ hasVerticalScroll });
     },
     updateWord(index, wordBits, value) {
       const { int } = get();

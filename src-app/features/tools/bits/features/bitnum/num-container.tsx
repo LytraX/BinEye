@@ -1,7 +1,8 @@
 import { PropsWithChildren } from 'react';
 import { Box } from '@mui/joy';
+import { DataAttributes } from '@utils/types';
 
-interface NumContainerProps {
+interface NumContainerProps extends DataAttributes {
   isFocused: boolean;
   minWidth: number;
   continuesBorder?: boolean;
@@ -14,18 +15,18 @@ export function NumContainer({
   continuesBorder = false,
   onMouseDown,
   children,
+  ...dataAttrs
 }: PropsWithChildren<NumContainerProps>) {
   return (
     <Box
+      {...dataAttrs}
       onMouseDown={onMouseDown}
       sx={{
         flex: 1,
         minWidth,
         backgroundColor: isFocused ? '#000000' : 'transparent',
         borderRight: '1px solid var(--control-border-color)',
-        '--bitnum-selected-bit-color': isFocused
-          ? '#b5a21a' // '#51b51a'
-          : 'rgb(181 155 26 / 75%)', // 'rgb(78 181 26 / 70%)',
+        '--bitnum-selected-bit-color': isFocused ? '#b5a21a' : 'rgb(181 155 26 / 75%)',
         ':last-child': {
           borderRight: continuesBorder ? undefined : 0,
         },

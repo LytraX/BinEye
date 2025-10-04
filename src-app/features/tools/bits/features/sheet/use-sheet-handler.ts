@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useBitsStore } from '@/bits/stores/bits-store';
 import { NumGroupRef } from '../num-group';
 import { useBlockConfigs } from './use-block-configs';
@@ -6,8 +6,34 @@ import { useBlockConfigs } from './use-block-configs';
 export function useSheetHandler() {
   const intResolution = useBitsStore(state => state.intResolution);
   const hasFlagOption = useBitsStore(state => state.hasFlagOption);
+  const hasVerticalScroll = useBitsStore(state => state.hasVerticalScroll);
+  const setHasVerticalScroll = useBitsStore(state => state.setHasVerticalScroll);
+  const focusedBlock = useBitsStore(state => state.focusedBlock);
   const blockConfigs = useBlockConfigs(intResolution);
+  const blocksScrollableRef = useRef<HTMLDivElement>(null);
   const numbersGroupRefs = useRef<Map<string, NumGroupRef | null>>(new Map());
+  const verticalFocusedBlockIndex = useMemo(() => {
+    const [type, bits] = focusedBlock;
+    let idx = 0;
+
+    for (const config of blockConfigs.numbers) {
+      if (!config.visible) {
+        continue;
+      }
+
+      if (config.bits === bits && type === 'integer') {
+        return idx;
+      }
+
+      idx++;
+    }
+
+    if (type === 'color32' && bits === 32 && blockConfigs.colorRgb.visible) {
+      return idx;
+    }
+
+    return null;
+  }, [focusedBlock, blockConfigs]);
 
   useEffect(() => {
     numbersGroupRefs.current.forEach((_ref, key) => {
@@ -38,9 +64,13 @@ export function useSheetHandler() {
   };
 
   return {
+    blocksScrollableRef,
+    setNumberRef,
     intResolution,
     blockConfigs,
-    setNumberRef,
+    hasVerticalScroll,
+    setHasVerticalScroll,
+    verticalFocusedBlockIndex,
     handleNumberHorizontalScroll,
   };
 }

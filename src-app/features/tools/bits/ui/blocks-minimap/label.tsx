@@ -1,13 +1,14 @@
 import { memo } from 'react';
 import { blockTypeCaption } from '@utils/string';
 import { BlockType } from '@domain/types';
-import styles from './minimap-block-signature.module.scss';
+import styles from './label.module.scss';
 
-interface MinimapBlockSignatureProps {
+interface LabelProps {
   type: BlockType;
   index: number;
   bits: number;
   signed: boolean;
+  showIndex: boolean;
   showBits: boolean;
   showType: boolean;
   showWord: boolean;
@@ -15,20 +16,21 @@ interface MinimapBlockSignatureProps {
   size: 'small' | 'normal';
 }
 
-function MinimapBlockSignatureComponent({
+function LabelComponent({
   type,
   index,
   bits,
   signed,
+  showIndex,
   showBits,
   showType,
   showWord,
   // fontSize,
   size,
-}: MinimapBlockSignatureProps) {
+}: LabelProps) {
   return (
     <>
-      <span>{index + 1}</span>
+      {showIndex && <span>{index + 1}</span>}
       {showBits && (
         <span>
           {bits} {signed ? 'S' : 'U'}
@@ -48,4 +50,4 @@ function MinimapBlockSignatureComponent({
   );
 }
 
-export const MinimapBlockSignature = memo(MinimapBlockSignatureComponent);
+export const Label = memo(LabelComponent);

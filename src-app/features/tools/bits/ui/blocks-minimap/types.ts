@@ -1,0 +1,25 @@
+import { BitIntResolution, BlockType } from '@domain/types';
+
+export type MinimapOrientation = 'horizontal' | 'vertical';
+
+export interface MinimapBlockInfo {
+  position: number; // 0 to 1
+  size: number; // 0 to 1
+  bits: BitIntResolution;
+  type: BlockType;
+}
+
+export interface BlocksMinimapProps {
+  contentRef: React.RefObject<HTMLElement | null>;
+  containerStyle?: React.CSSProperties;
+  orientation: MinimapOrientation;
+  size: number;
+  thumbColor?: string;
+  thumbHoverColor?: string;
+  backgroundColor?: string;
+  hasScroll: boolean;
+  rotateLabels?: boolean;
+  focusedBlockIndex?: number | null;
+  setHasScroll: (hasScroll: boolean) => void;
+  onScroll?: (position: number) => void;
+}
