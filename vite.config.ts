@@ -7,7 +7,7 @@ import path from 'path';
 import pkg from './package.json';
 
 export default defineConfig({
-  publicDir: './src-app/public',
+  root: 'src-app',
   plugins: [
     tsconfigPaths(),
     react(),
@@ -37,7 +37,7 @@ export default defineConfig({
     outDir: path.resolve(__dirname, 'dist'),
     emptyOutDir: true,
     rollupOptions: {
-      input: 'index-prod.html',
+      input: path.resolve(__dirname, 'src-app/index-prod.html'),
     },
   },
   server: {
