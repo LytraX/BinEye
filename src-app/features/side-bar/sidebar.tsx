@@ -1,6 +1,7 @@
 import { Link, useLocation } from 'react-router';
 import { Box, IconButton } from '@mui/joy';
 import { LuBinary, LuSettings } from 'react-icons/lu';
+import AppIcon from '@assets/appicon.svg';
 import cc from 'classcat';
 
 export function SideBar() {
@@ -14,8 +15,14 @@ export function SideBar() {
         flexDirection: 'column',
         display: 'flex',
         justifyContent: 'space-between',
-        '& button': {
+        '& a': {
           color: 'text.secondary',
+          '&.about': {
+            opacity: 0.8,
+            '&:hover': {
+              opacity: 1,
+            },
+          },
         },
         '& .active': {
           borderWidth: '1px',
@@ -30,7 +37,10 @@ export function SideBar() {
         },
       }}
     >
-      <Box>
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+        <IconButton className="about" component={Link} to="/about">
+          <img src={AppIcon} alt="About the app" width={24} height={24} />
+        </IconButton>
         <IconButton
           className={cc({ active: location.pathname.endsWith('tools/bits') })}
           component={Link}
@@ -39,7 +49,7 @@ export function SideBar() {
           <LuBinary />
         </IconButton>
       </Box>
-      <Box>
+      {/* <Box>
         <IconButton
           className={cc({ active: location.pathname.endsWith('settings') })}
           component={Link}
@@ -47,7 +57,7 @@ export function SideBar() {
         >
           <LuSettings />
         </IconButton>
-      </Box>
+      </Box> */}
     </Box>
   );
 }

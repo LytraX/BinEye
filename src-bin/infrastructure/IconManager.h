@@ -1,3 +1,5 @@
+#pragma once
+
 #include <webview.h>
 #include <cmrc/cmrc.hpp>
 

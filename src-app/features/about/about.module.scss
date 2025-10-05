@@ -1,0 +1,49 @@
+$breakpoint-mobile: 480px;
+$breakpoint-tablet: 768px;
+$breakpoint-desktop: 1024px;
+$breakpoint-large: 1200px;
+
+@mixin mobile {
+  @media (max-width: #{$breakpoint-mobile}) {
+    @content;
+  }
+}
+
+@mixin tablet {
+  @media (max-width: #{$breakpoint-tablet}) {
+    @content;
+  }
+}
+
+@mixin desktop {
+  @media (min-width: #{$breakpoint-desktop}) {
+    @content;
+  }
+}
+
+.container {
+  width: 100%;
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 20px;
+
+  // Nest media query right inside the selector!
+  @include tablet {
+    max-width: 100%;
+    padding: 15px;
+  }
+
+  @include mobile {
+    padding: 10px;
+  }
+}
+
+.version {
+  color: gray;
+  margin-top: -10px;
+  margin-bottom: 20px;
+}
+
+.content {
+  color: var(--joy-palette-text-tertiary);
+}

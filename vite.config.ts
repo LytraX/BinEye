@@ -16,7 +16,7 @@ export default defineConfig({
     }),
     handlebars({
       context: {
-        title: pkg.name,
+        title: pkg.displayName,
         description: pkg.description,
         version: pkg.version,
         app_bgcolor: '#0f1214',

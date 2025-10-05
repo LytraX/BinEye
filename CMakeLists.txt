@@ -56,6 +56,7 @@ cmrc_add_resource_library(assets_res
   ALIAS assets::res
   NAMESPACE assets
   ${ASSETS_FILES}
+  "${CMAKE_SOURCE_DIR}/package.json"
 )
 
 set(APP_ICONS_DIR "${CMAKE_SOURCE_DIR}/assets/app-icons")

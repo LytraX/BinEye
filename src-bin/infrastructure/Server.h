@@ -25,8 +25,6 @@ static std::ofstream logFile(logPath, std::ios::trunc);
 // helper macro
 #define LOG(...) do { logFile << __VA_ARGS__ << std::endl; } while(0)
 
-
-
 namespace Server {
     // Internal HTTP server
     inline httplib::Server svr;

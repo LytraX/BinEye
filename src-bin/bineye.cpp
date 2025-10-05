@@ -11,6 +11,7 @@
 #include "infrastructure/IconManager.h"
 #include "infrastructure/Server.h"
 #include "infrastructure/Console.h"
+#include "infrastructure/FrontPackageInfo.h"
 #include "utils/PathUtils.h"
 #include "bineye.h"
 
@@ -20,17 +21,19 @@ int main(int argc, char* argv[]) {
     auto rootDir = PathUtils::locateDevRootDir(exe);
     std::string logFile = (rootDir / "debug.log").string();
     bool devMode = Console::initialize(logFile);
+    auto& pkg = FrontPackageInfo::instance();
 
     Server::initialize(exe);
     Server::start();
 
     std::string url = Server::getUrl();
 
+    fmtprint("Application: {} v{}\n", pkg.name(), pkg.version());
     fmtprint("Executable path: {}\n", exe.u8string());
     fmtprint("Server URL: {}\n", url);
 
     webview::webview w(true, nullptr);
-    w.set_title("Bineye");
+    w.set_title(pkg.displayName());
     w.set_size(800, 600, WEBVIEW_HINT_MIN);
 
     IconManager::setIcon(w);

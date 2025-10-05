@@ -11,6 +11,8 @@
     "baseUrl": "./src-app",
     "types": ["vite/client", "node", "jest"],
     "paths": {
+      "@root": ["../"],
+      "@root/*": ["../*"],
       "@assets": ["./assets"],
       "@assets/*": ["./assets/*"],
       "@domain": ["./domain"],

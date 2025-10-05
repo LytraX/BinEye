@@ -1,7 +1,8 @@
 {
-  "name": "BinEye",
+  "name": "bineye",
+  "displayName": "BinEye",
   "version": "1.0.0",
-  "description": "BinEye - View and analyze binary data types",
+  "description": "Utilities to manipulate, view and analyze binary data",
   "main": "index.js",
   "scripts": {
     "dev": "vite",
@@ -29,6 +30,7 @@
     "@mui/joy": "^5.0.0-beta.52",
     "classcat": "^5.0.5",
     "framer-motion": "^12.12.1",
+    "marked-react": "^3.0.1",
     "nanoid": "^5.1.5",
     "notistack": "^3.0.2",
     "react": "^19.1.1",

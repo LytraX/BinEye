@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { Tabs, TabList, Tab, Box, tabClasses, List, ListItemButton, ListItem } from '@mui/joy';
 import { LuPlus as AddIcon, LuX as CloseIcon } from 'react-icons/lu';
 import { BitInt } from '@data-access/bitint';
@@ -20,6 +21,15 @@ export function Bits() {
     handleRemoveSheet,
     handleSheetRename,
   } = useBitsHandler();
+  const [isFirstRender, setIsFirstRender] = useState(true);
+
+  useEffect(() => {
+    if (isFirstRender) {
+      requestAnimationFrame(() => {
+        setIsFirstRender(false);
+      });
+    }
+  }, [isFirstRender]);
 
   return (
     <ToolSurface className={styles.bitsVars}>
@@ -102,7 +112,7 @@ export function Bits() {
           </List>
         </Box>
         {!hasSheets && <Welcome />}
-        {hasSheets && (
+        {!isFirstRender && hasSheets && (
           <Box sx={{ position: 'relative', height: '100%', overflow: 'hidden' }}>
             {sheetsArray.map(([sheetId, sheet], index) => (
               <Box
