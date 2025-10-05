@@ -23,7 +23,6 @@ jobs:
           node-version: 24
 
       - name: Install packages
-        working-directory: ./app
         run: |
           npm ci
 
