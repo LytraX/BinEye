@@ -1,15 +1,26 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
-import path from 'path';
+import handlebars from 'vite-plugin-handlebars';
 import tsconfigPaths from 'vite-tsconfig-paths';
 import rawPlaugin from 'vite-raw-plugin';
+import path from 'path';
+import pkg from './package.json';
 
 export default defineConfig({
+  publicDir: './src-app/public',
   plugins: [
     tsconfigPaths(),
     react(),
     rawPlaugin({
       fileRegex: /\.md$/,
+    }),
+    handlebars({
+      context: {
+        title: pkg.name,
+        description: pkg.description,
+        version: pkg.version,
+        app_bgcolor: '#0f1214',
+      },
     }),
     {
       name: 'postprocess',

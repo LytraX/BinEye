@@ -1,7 +1,7 @@
 {
   "name": "BinEye",
   "version": "1.0.0",
-  "description": "BinEye - View and analyze binary data types.",
+  "description": "BinEye - View and analyze binary data types",
   "main": "index.js",
   "scripts": {
     "dev": "vite",
@@ -67,6 +67,7 @@
     "typescript": "^5.8.3",
     "typescript-eslint": "^8.32.1",
     "vite": "^7.1.9",
+    "vite-plugin-handlebars": "^2.0.0",
     "vite-raw-plugin": "^1.0.2",
     "vite-tsconfig-paths": "^5.1.4"
   },

@@ -1,0 +1,44 @@
+name: Deploy to production
+
+on: workflow_dispatch
+# on:
+#   workflow_dispatch:
+#     inputs:
+#       branch:
+#         description: "Define repo branch name"
+#         required: true
+#         default: "master"
+
+jobs:
+  deploy:
+    name: Deploy
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout app
+        uses: actions/checkout@v5
+
+      - name: Setup Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24
+
+      - name: Install packages
+        working-directory: ./app
+        run: |
+          npm ci
+
+      - name: Build JS app
+        run: npm run build
+
+      - name: Deploy JS bundle files to server
+        uses: easingthemes/ssh-deploy@main
+        with:
+          SSH_PRIVATE_KEY: ${{ secrets.SERVER_TITAN_SSH_PRIVATE_KEY }}
+          REMOTE_HOST: ${{ secrets.SERVER_TITAN_REMOTE_HOST }}
+          REMOTE_PORT: ${{ secrets.SERVER_TITAN_REMOTE_SSH_PORT }}
+          REMOTE_USER: ${{ secrets.SERVER_TITAN_REMOTE_USER }}
+          SOURCE: "dist"
+          TARGET: "/var/www/vhosts/wiznet.gr/bineye.lytrax.io/"
+          # SCRIPT_BEFORE:
+          SCRIPT_AFTER: |
+            echo $RSYNC_STDOUT
