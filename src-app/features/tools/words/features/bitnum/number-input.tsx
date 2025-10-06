@@ -7,7 +7,7 @@ import { validateFloatNumber } from '@utils/float/validate';
 import { printToBase } from '@utils/integer/convert';
 import { printToFloat } from '@utils/float/convert';
 import { FloatStandard } from '@utils/float/types';
-import { useBitsStore } from '@/bits/stores/bits-store';
+import { useBitsStore } from '@/words/stores/bits-store';
 import stylesMain from './number-input-main.module.scss';
 import stylesBase from './number-input-base.module.scss';
 

@@ -9,9 +9,9 @@ export function AppRoutes() {
   return (
     <Routes>
       <Route path="/" element={<AppLayout />}>
-        <Route index element={<Navigate to="/tools/bits" replace />} />
+        <Route index element={<Navigate to="/tools/words" replace />} />
         <Route
-          path="/tools/bits"
+          path="/tools/words"
           element={
             <AnimationLayout>
               <Bits />

@@ -1,5 +1,5 @@
 import { Box, Link, Typography } from '@mui/joy';
-import { useSheetsStore } from '@/bits/stores/sheets-store';
+import { useSheetsStore } from '@/words/stores/sheets-store';
 
 export function Welcome() {
   const addSheet = useSheetsStore(state => state.addSheet);

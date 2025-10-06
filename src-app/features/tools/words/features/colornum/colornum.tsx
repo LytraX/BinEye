@@ -2,7 +2,7 @@ import { Box } from '@mui/joy';
 import { BitColorResolution, ColorRGBAParts } from '@domain/types';
 import { ColorRGBAByteIndexBE, ColorRGBAByteIndexesBE } from '@domain/colors';
 import { DataAttributes } from '@utils/types';
-import { useColorValues } from '@/bits/stores';
+import { useColorValues } from '@/words/stores';
 import { NumContainer } from '../bitnum/num-container';
 import { NumberInput } from '../bitnum/number-input';
 import { useColorNumHandler } from './use-colornum-handler';

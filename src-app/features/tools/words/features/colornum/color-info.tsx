@@ -1,7 +1,6 @@
 import { Box, BoxProps } from '@mui/joy';
 import { RGBAColor } from '@domain/colors';
-import { ColorInput } from './color-input';
-import { useColorInfo } from './use-color-info';
+import { useBitsStore } from '@/words/stores/bits-store';
 import {
   formatHex,
   formatHsl,
@@ -11,7 +10,8 @@ import {
   formatOklch,
   formatRgb,
 } from '@utils/color/convert';
-import { useBitsStore } from '@/bits/stores/bits-store';
+import { ColorInput } from './color-input';
+import { useColorInfo } from './use-color-info';
 
 interface ColorInfoProps extends Omit<BoxProps, 'color'> {
   index: number;

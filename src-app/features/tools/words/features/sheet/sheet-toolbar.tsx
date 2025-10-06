@@ -18,9 +18,9 @@ import {
   FlagOption,
   FlagOptions,
 } from '@domain/types';
-import { NumConverterPicker } from '@/bits/ui/num-converter-picker';
+import { NumConverterPicker } from '@/words/ui/num-converter-picker';
 import { blockTypeCaption } from '@utils/string';
-import { NumberDefinition, useBitsStore } from '@/bits/stores/bits-store';
+import { NumberDefinition, useBitsStore } from '@/words/stores/bits-store';
 
 interface SheetToolbarProps {
   sheetId: string;

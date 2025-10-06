@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { BitIntResolution } from '@domain/types';
-import { useBitsStore } from '@/bits/stores';
+import { useBitsStore } from '@/words/stores';
 
 interface BlockConfig {
   bits: BitIntResolution;

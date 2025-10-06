@@ -5,11 +5,11 @@ import { BitInt } from '@data-access/bitint';
 import { SignMap } from '@data-access/signmap';
 import { BitsSheet } from '@data-access/bitssheet';
 import { ToolSurface } from '@ui/tool-surface';
-import { BitsStoreProvider } from '@/bits/stores/bits-store';
-import { Sheet } from '@/bits/features/sheet';
-import { useBitsHandler } from './use-bits-handler';
+import { BitsStoreProvider } from '@/words/stores/bits-store';
+import { Sheet } from '@/words/features/sheet';
+import { useWordsHandler } from './use-words-handler';
 import { Welcome } from './features/welcome';
-import styles from './bits.module.css';
+import styles from './words.module.css';
 
 export function Bits() {
   const {
@@ -20,7 +20,7 @@ export function Bits() {
     handleAddSheet,
     handleRemoveSheet,
     handleSheetRename,
-  } = useBitsHandler();
+  } = useWordsHandler();
   const [isFirstRender, setIsFirstRender] = useState(true);
 
   useEffect(() => {

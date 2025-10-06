@@ -1,1 +1,1 @@
-export * from './bits/bits';
+export * from './words/words';

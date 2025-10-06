@@ -40,12 +40,12 @@
       "@workers": ["./workers"],
       "@workers/*": ["./workers/*"],
 
-      "@/bits/features": ["./features/tools/bits/features"],
-      "@/bits/features/*": ["./features/tools/bits/features/*"],
-      "@/bits/ui": ["./features/tools/bits/ui"],
-      "@/bits/ui/*": ["./features/tools/bits/ui/*"],
-      "@/bits/stores": ["./features/tools/bits/stores"],
-      "@/bits/stores/*": ["./features/tools/bits/stores/*"],
+      "@/words/features": ["./features/tools/words/features"],
+      "@/words/features/*": ["./features/tools/words/features/*"],
+      "@/words/ui": ["./features/tools/words/ui"],
+      "@/words/ui/*": ["./features/tools/words/ui/*"],
+      "@/words/stores": ["./features/tools/words/stores"],
+      "@/words/stores/*": ["./features/tools/words/stores/*"],
     },
   },
   "include": [

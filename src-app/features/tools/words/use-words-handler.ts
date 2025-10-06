@@ -1,7 +1,7 @@
 import { useEditPopper } from '@ui/edit-popper';
-import { useSheetsStore } from '@/bits/stores';
+import { useSheetsStore } from '@/words/stores';
 
-export function useBitsHandler() {
+export function useWordsHandler() {
   const sheets = useSheetsStore(state => state.sheets);
   const activeSheetKey = useSheetsStore(state => state.activeSheetKey);
   const addSheet = useSheetsStore(state => state.addSheet);

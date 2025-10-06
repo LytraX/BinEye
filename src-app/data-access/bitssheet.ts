@@ -5,7 +5,7 @@ import {
   Default64BitNumberDefinitions,
   DefaultIntConverters,
   NumberDefinition,
-} from '@/bits/stores/bits-store';
+} from '@/words/stores/bits-store';
 
 export interface BitsSheetRecord {
   id: string;

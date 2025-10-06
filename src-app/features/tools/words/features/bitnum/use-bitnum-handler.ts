@@ -2,7 +2,7 @@ import { useCallback, useMemo, useRef } from 'react';
 import { BitIntResolution, BitnumOperations } from '@domain/types';
 import { FloatFormats, getFloatFormatKey } from '@utils/float/types';
 import { expandConverterOption } from '@utils/integer/convert';
-import { useBitsStore } from '@/bits/stores/bits-store';
+import { useBitsStore } from '@/words/stores/bits-store';
 import type { NumberMethods } from './number-input';
 import { getFloatBitsLabels } from './utils';
 import { BitsLabel } from './bits';

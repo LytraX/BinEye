@@ -42,9 +42,9 @@ export function SideBar() {
           <img src={AppIcon} alt="About the app" width={24} height={24} />
         </IconButton>
         <IconButton
-          className={cc({ active: location.pathname.endsWith('tools/bits') })}
+          className={cc({ active: location.pathname.endsWith('tools/words') })}
           component={Link}
-          to="/tools/bits"
+          to="/tools/words"
         >
           <LuBinary />
         </IconButton>

@@ -1,5 +1,5 @@
 import { Box } from '@mui/joy';
-import { BlocksMinimap } from '@/bits/ui/blocks-minimap';
+import { BlocksMinimap } from '@/words/ui/blocks-minimap';
 import { NumGroup } from '../num-group';
 import { SheetToolbar } from './sheet-toolbar';
 import { useSheetHandler } from './use-sheet-handler';

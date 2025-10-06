@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react';
-import { useBitsStore } from '@/bits/stores/bits-store';
+import { useBitsStore } from '@/words/stores/bits-store';
 import { NumGroupRef } from '../num-group';
 import { useBlockConfigs } from './use-block-configs';
 

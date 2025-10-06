@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import { BitIntResolution } from '@domain/types';
-import { useBitsStore } from '@/bits/stores/bits-store';
+import { useBitsStore } from '@/words/stores/bits-store';
 import { NumberMethods } from '../bitnum/number-input';
 
 export function useColorNumHandler({ bits, index }: { bits: BitIntResolution; index: number }) {
