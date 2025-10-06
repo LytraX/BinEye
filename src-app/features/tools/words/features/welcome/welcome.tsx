@@ -16,10 +16,14 @@ export function Welcome() {
         alignItems: 'center',
         justifyContent: 'center',
         flexGrow: 1,
+        p: 2,
       }}
     >
       <Typography level="title-md" color="neutral">
-        Welcome to Bits Tool! Select or add a sheet to get started.
+        Welcome to Words tool!
+      </Typography>
+      <Typography level="body-md" color="neutral">
+        Select or add a sheet to get started.
       </Typography>
       <Box sx={{ mt: 1 }}>
         <Link onClick={handleAddSheet} sx={{ ml: 1 }}>
