@@ -12,6 +12,7 @@
 #include "infrastructure/Server.h"
 #include "infrastructure/Console.h"
 #include "infrastructure/FrontPackageInfo.h"
+#include "infrastructure/AcknowledgeBackend.h"
 #include "utils/PathUtils.h"
 #include "bineye.h"
 
@@ -34,49 +35,52 @@ int main(int argc, char* argv[]) {
 
     webview::webview w(true, nullptr);
     w.set_title(pkg.displayName());
-    w.set_size(800, 600, WEBVIEW_HINT_MIN);
 
     IconManager::setIcon(w);
+    AcknowledgeBackend::acknowledge(w);
 
-    w.bind("startLongTask", [&](const std::string &raw) -> std::string {
-        // parse with json-c
-        json_object *jarr = json_tokener_parse(raw.c_str());
-        if (!jarr ||
-            json_object_get_type(jarr) != json_type_array ||
-            json_object_array_length(jarr) < 1)
-        {
-            if (jarr) json_object_put(jarr);
-            throw std::runtime_error("Invalid JSON callback name");
-        }
+    // w.bind("startLongTask", [&](const std::string &raw) -> std::string {
+    //     // parse with json-c
+    //     json_object *jarr = json_tokener_parse(raw.c_str());
+    //     if (!jarr ||
+    //         json_object_get_type(jarr) != json_type_array ||
+    //         json_object_array_length(jarr) < 1)
+    //     {
+    //         if (jarr) json_object_put(jarr);
+    //         throw std::runtime_error("Invalid JSON callback name");
+    //     }
 
-        json_object *jname = json_object_array_get_idx(jarr, 0);
-        if (json_object_get_type(jname) != json_type_string) {
-            json_object_put(jarr);
-            throw std::runtime_error("Callback name is not a string");
-        }
+    //     json_object *jname = json_object_array_get_idx(jarr, 0);
+    //     if (json_object_get_type(jname) != json_type_string) {
+    //         json_object_put(jarr);
+    //         throw std::runtime_error("Callback name is not a string");
+    //     }
 
-        std::string cbName = json_object_get_string(jname);
-        json_object_put(jarr);
+    //     std::string cbName = json_object_get_string(jname);
+    //     json_object_put(jarr);
 
-        std::thread([cbName, &w]() {
-            constexpr int STEPS = 50;
-            for (int i = 0; i <= STEPS; ++i) {
-                std::this_thread::sleep_for(std::chrono::milliseconds(200));
-                int pct = (i * 100) / STEPS;
-                fmtprint("[Backend Call] {}: {}%\n", cbName, pct);
-                std::string js = std::string("window['")
-                               + cbName
-                               + "']("
-                               + std::to_string(pct)
-                               + ");";
-                w.dispatch([js, &w]() { w.eval(js); });
-            }
-        }).detach();
+    //     std::thread([cbName, &w]() {
+    //         constexpr int STEPS = 50;
+    //         for (int i = 0; i <= STEPS; ++i) {
+    //             std::this_thread::sleep_for(std::chrono::milliseconds(200));
+    //             int pct = (i * 100) / STEPS;
+    //             fmtprint("[Backend Call] {}: {}%\n", cbName, pct);
+    //             std::string js = std::string("window['")
+    //                            + cbName
+    //                            + "']("
+    //                            + std::to_string(pct)
+    //                            + ");";
+    //             w.dispatch([js, &w]() { w.eval(js); });
+    //         }
+    //     }).detach();
 
-        return "";  // success
-    });
+    //     return "";  // success
+    // });
 
-    w.navigate(url.c_str());
+    w.navigate(url);
+    // Size must be set last to take effect
+    w.set_size(800, 600, WEBVIEW_HINT_MIN); // First set minimum size of the app window
+    w.set_size(800, 600, WEBVIEW_HINT_NONE); // Then set actual size
     w.run();
 
     Console::shutdown();

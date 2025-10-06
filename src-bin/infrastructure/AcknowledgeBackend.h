@@ -1,0 +1,51 @@
+#pragma once
+
+#include <webview.h>
+#include <string>
+#include <fmt/format.h>
+
+namespace AcknowledgeBackend {
+
+    inline std::string getOS() {
+        #ifdef _WIN32
+            return "Windows";
+        #elif __APPLE__
+            return "macOS";
+        #elif __linux__
+            return "Linux";
+        #else
+            return "Unknown";
+        #endif
+    }
+
+    inline std::string getArchitecture() {
+        #if defined(__x86_64__) || defined(_M_X64)
+            return "x64";
+        #elif defined(__i386__) || defined(_M_IX86)
+            return "x86";
+        #elif defined(__aarch64__) || defined(_M_ARM64)
+            return "arm64";
+        #elif defined(__arm__) || defined(_M_ARM)
+            return "arm";
+        #elif defined(__riscv) && (__riscv_xlen == 64)
+            return "riscv64";
+        #elif defined(__riscv) && (__riscv_xlen == 32)
+            return "riscv32";
+        #else
+            return "unknown";
+        #endif
+    }
+
+    inline void acknowledge(webview::webview& w) {
+        std::string jsCode = fmt::format(R"(
+            window.bineye = {{
+                osInfo: {{
+                    platform: '{}',
+                    arch: '{}'
+                }},
+            }};
+        )", getOS(), getArchitecture());
+
+        w.init(jsCode);
+    }
+}

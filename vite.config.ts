@@ -1,10 +1,16 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import { VitePWA } from 'vite-plugin-pwa';
 import handlebars from 'vite-plugin-handlebars';
 import tsconfigPaths from 'vite-tsconfig-paths';
 import rawPlaugin from 'vite-raw-plugin';
+import YAML from 'yaml';
+import fs from 'fs';
 import path from 'path';
 import pkg from './package.json';
+
+const appCfgData = fs.readFileSync(path.resolve(__dirname, 'app.yaml'), 'utf8');
+const appCfg = YAML.parse(appCfgData);
 
 export default defineConfig({
   root: 'src-app',
@@ -19,7 +25,7 @@ export default defineConfig({
         title: pkg.displayName,
         description: pkg.description,
         version: pkg.version,
-        app_bgcolor: '#0f1214',
+        app_bgcolor: appCfg.styles.app.bgcolor,
       },
     }),
     {
@@ -32,6 +38,22 @@ export default defineConfig({
         );
       },
     },
+    VitePWA({
+      registerType: 'autoUpdate',
+      manifest: {
+        name: pkg.displayName,
+        short_name: pkg.displayName,
+        description: pkg.description,
+        theme_color: appCfg.styles.app.bgcolor,
+        background_color: appCfg.styles.app.bgcolor,
+        display: 'standalone',
+        start_url: '.',
+        icons: [
+          { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+          { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' },
+        ],
+      },
+    }),
   ],
   build: {
     outDir: path.resolve(__dirname, 'dist'),

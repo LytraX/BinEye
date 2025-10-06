@@ -79,9 +79,10 @@ export function SheetToolbar({ sheetId, sx }: SheetToolbarProps) {
       sx={{
         borderRadius: 'md',
         display: 'flex',
+        flexWrap: 'wrap',
         justifyContent: 'space-between',
         backgroundColor: 'transparent',
-        gap: 2,
+        gap: 1,
         p: 1,
         ...sx,
       }}
@@ -118,7 +119,15 @@ export function SheetToolbar({ sheetId, sx }: SheetToolbarProps) {
           </ToggleButtonGroup>
         )}
       </Box>
-      <Box sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 2 }}>
+      <Box
+        sx={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 1,
+        }}
+      >
         <Box sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center' }}>
           <ToolLabel>Converters</ToolLabel>
           <NumConverterPicker defaultValue={converters} onChange={setConverters} />

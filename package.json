@@ -70,8 +70,10 @@
     "typescript-eslint": "^8.32.1",
     "vite": "^7.1.9",
     "vite-plugin-handlebars": "^2.0.0",
+    "vite-plugin-pwa": "^1.0.3",
     "vite-raw-plugin": "^1.0.2",
-    "vite-tsconfig-paths": "^5.1.4"
+    "vite-tsconfig-paths": "^5.1.4",
+    "yaml": "^2.8.1"
   },
   "engines": {
     "node": ">=24.0.0"
