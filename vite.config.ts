@@ -40,6 +40,11 @@ export default defineConfig({
     },
     VitePWA({
       registerType: 'autoUpdate',
+      workbox: {
+        cleanupOutdatedCaches: true,
+        clientsClaim: true,
+        skipWaiting: true,
+      },
       manifest: {
         name: pkg.displayName,
         short_name: pkg.displayName,
