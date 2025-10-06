@@ -52,6 +52,7 @@
     "src-app",
     "vite.config.ts",
     "eslint.config.mjs",
-    "jest.config.ts"
+    "jest.config.ts",
+    "scripts/**/*.ts",
   ]
 }

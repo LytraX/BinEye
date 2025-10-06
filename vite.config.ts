@@ -4,13 +4,9 @@ import { VitePWA } from 'vite-plugin-pwa';
 import handlebars from 'vite-plugin-handlebars';
 import tsconfigPaths from 'vite-tsconfig-paths';
 import rawPlaugin from 'vite-raw-plugin';
-import YAML from 'yaml';
-import fs from 'fs';
 import path from 'path';
 import pkg from './package.json';
-
-const appCfgData = fs.readFileSync(path.resolve(__dirname, 'app.yaml'), 'utf8');
-const appCfg = YAML.parse(appCfgData);
+import { appCfg } from './scripts/utils/app-config';
 
 export default defineConfig({
   root: 'src-app',
