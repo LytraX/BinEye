@@ -18,6 +18,8 @@ export default defineConfig({
     }),
     handlebars({
       context: {
+        isDev: process.env.NODE_ENV !== 'production',
+        isProd: process.env.NODE_ENV === 'production',
         title: pkg.displayName,
         description: pkg.description,
         version: pkg.version,
@@ -27,12 +29,6 @@ export default defineConfig({
     {
       name: 'postprocess',
       enforce: 'post',
-      generateBundle(options, bundle) {
-        bundle['index-prod.html'].fileName = bundle['index-prod.html'].fileName.replace(
-          'index-prod.html',
-          'index.html'
-        );
-      },
     },
     VitePWA({
       registerType: 'autoUpdate',
@@ -59,9 +55,7 @@ export default defineConfig({
   build: {
     outDir: path.resolve(__dirname, 'dist'),
     emptyOutDir: true,
-    rollupOptions: {
-      input: path.resolve(__dirname, 'src-app/index-prod.html'),
-    },
+    manifest: true,
   },
   server: {
     cors: true,

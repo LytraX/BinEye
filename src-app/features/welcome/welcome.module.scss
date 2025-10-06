@@ -25,22 +25,25 @@ $breakpoint-large: 1200px;
   --bottom-spacer: 3rem;
   width: 100%;
   height: 100%;
-  max-width: 600px;
-  margin: 0 auto;
-  padding: 20px;
   overflow-y: auto;
-  padding-bottom: var(--bottom-spacer);
 
-  // Nest media query right inside the selector!
-  @include tablet {
-    max-width: 100%;
-    padding: 15px;
+  article {
+    max-width: 600px;
+    margin: 0 auto;
+    padding: 20px;
     padding-bottom: var(--bottom-spacer);
-  }
 
-  @include mobile {
-    padding: 10px;
-    padding-bottom: var(--bottom-spacer);
+    // Nest media query right inside the selector!
+    @include tablet {
+      max-width: 100%;
+      padding: 15px;
+      padding-bottom: var(--bottom-spacer);
+    }
+
+    @include mobile {
+      padding: 10px;
+      padding-bottom: var(--bottom-spacer);
+    }
   }
 }
 
