@@ -6,8 +6,8 @@
 #ifdef _WIN32
 #include <windows.h>
 #include "resource.h"
-#elif defined(__APPLE__)
-#include <Cocoa/Cocoa.h>
+// #elif defined(__APPLE__)
+// #include <Cocoa/Cocoa.h>
 #elif defined(__linux__)
 #include <gtk/gtk.h>
 #endif
