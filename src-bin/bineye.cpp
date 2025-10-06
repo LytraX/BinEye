@@ -79,8 +79,8 @@ int main(int argc, char* argv[]) {
 
     w.navigate(url);
     // Size must be set last to take effect
-    w.set_size(800, 600, WEBVIEW_HINT_MIN); // First set minimum size of the app window
-    w.set_size(800, 600, WEBVIEW_HINT_NONE); // Then set actual size
+    // w.set_size(800, 600, WEBVIEW_HINT_MIN); // Not working when using with NONE
+    w.set_size(800, 600, WEBVIEW_HINT_NONE); // Set actual size
     w.run();
 
     Console::shutdown();
