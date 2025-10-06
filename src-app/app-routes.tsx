@@ -1,15 +1,22 @@
-import { Routes, Route, Navigate } from 'react-router';
+import { Routes, Route } from 'react-router';
 import { AppLayout } from '@ui/app-layout';
 import { AnimationLayout } from '@ui/animation-layout';
 import { Bits } from '@features/tools';
 import { Settings } from '@features/settings';
-import { About } from '@features/about';
+import { Welcome } from '@features/welcome';
 
 export function AppRoutes() {
   return (
     <Routes>
       <Route path="/" element={<AppLayout />}>
-        <Route index element={<Navigate to="/tools/words" replace />} />
+        <Route
+          index
+          element={
+            <AnimationLayout>
+              <Welcome />
+            </AnimationLayout>
+          }
+        />
         <Route
           path="/tools/words"
           element={
@@ -23,14 +30,6 @@ export function AppRoutes() {
           element={
             <AnimationLayout>
               <Settings />
-            </AnimationLayout>
-          }
-        />
-        <Route
-          path="/about"
-          element={
-            <AnimationLayout>
-              <About />
             </AnimationLayout>
           }
         />

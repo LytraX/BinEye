@@ -17,7 +17,7 @@ export function SideBar() {
         justifyContent: 'space-between',
         '& a': {
           color: 'text.secondary',
-          '&.about': {
+          '&.home': {
             opacity: 0.8,
             '&:hover': {
               opacity: 1,
@@ -38,7 +38,7 @@ export function SideBar() {
       }}
     >
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-        <IconButton className="about" component={Link} to="/about">
+        <IconButton className="home" component={Link} to="/">
           <img src={AppIcon} alt="About the app" width={24} height={24} />
         </IconButton>
         <IconButton
