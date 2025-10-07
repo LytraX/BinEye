@@ -19,9 +19,10 @@
   background-color: transparent;
 
   > span {
-    line-height: 1;
+    line-height: 0;
     min-width: 1.7rem;
     text-align: right;
+    margin-top: 1px;
   }
 }
 

@@ -25,6 +25,7 @@ export interface BlocksMinimapProps {
   hasScroll: boolean;
   rotateLabels?: boolean;
   focusedBlockIndex?: number | null;
+  signes?: boolean[];
   setHasScroll: (hasScroll: boolean) => void;
   onScroll?: (position: number) => void;
 }

@@ -13,6 +13,7 @@ interface BlockProps {
   blocksCount: number;
   isHorizontal: boolean;
   isFocused?: boolean;
+  isSigned?: boolean;
 }
 
 function BlockComponent({
@@ -24,6 +25,7 @@ function BlockComponent({
   blocksCount,
   isHorizontal,
   isFocused = false,
+  isSigned = false,
 }: BlockProps) {
   if (size < 20) {
     return null;
@@ -57,7 +59,7 @@ function BlockComponent({
           type={type}
           bits={bits}
           index={index}
-          signed
+          signed={isSigned}
           showIndex={showIndex}
           showBits={showBits}
           showType={showType}

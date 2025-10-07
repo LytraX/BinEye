@@ -2,7 +2,7 @@ import { useImperativeHandle, useMemo, useRef } from 'react';
 import { Box } from '@mui/joy';
 import { BitIntResolution, BlockType, BlockTypes } from '@domain/types';
 import { BlocksMinimap } from '@/words/ui/blocks-minimap';
-import { useBitsStore } from '@/words/stores/bits-store';
+import { useBitsStore, useNumberSignes } from '@/words/stores/bits-store';
 import { BitNum } from '../bitnum';
 import { ColorNum } from '../colornum';
 
@@ -31,6 +31,7 @@ export function NumGroup({
   const singleBlockPortalRef = useRef<HTMLDivElement>(null);
   const hasHorizontalScroll = useBitsStore(state => state.hasHorizontalScroll);
   const setHasHorizontalScroll = useBitsStore(state => state.setHasHorizontalScroll);
+  const numSignMap = useNumberSignes(bits, blocksCount);
   const focusedBlock = useBitsStore(state => state.focusedBlock);
   const horizontalFocusedBlockIndex = useMemo(() => {
     const [focusType, focusBits, focusIndex] = focusedBlock;
@@ -79,6 +80,7 @@ export function NumGroup({
         setHasScroll={setHasHorizontalScroll}
         containerStyle={{ borderTopLeftRadius: 4, borderTopRightRadius: 4 }}
         focusedBlockIndex={horizontalFocusedBlockIndex}
+        signes={isIntegerGroup ? numSignMap : undefined}
         onScroll={onHorizontalScroll}
       />
       <Box className="portal" ref={singleBlockPortalRef} />

@@ -56,7 +56,6 @@ export function ColorNum({ index, bits = 32, blocksCount, ...dataAttrs }: ColorR
               key={`color-${index}-byte-${byteIndex}`}
               isFocused={isFocused}
               minWidth={140}
-              continuesBorder={!isLastByteBlock}
               onMouseDown={handleMouseDown(byteIndex)}
             >
               <Header

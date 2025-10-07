@@ -154,7 +154,9 @@ export function useBlocksMinimapHandler({
   }, [contentRef, scrollbarRef, isHorizontal, setHasScroll]);
 
   // Handle thumb drag
-  const handleThumbMouseDown = (e: React.MouseEvent<HTMLDivElement>): void => {
+  const handleThumbMouseDown = (
+    e: React.MouseEvent<HTMLDivElement> | React.TouchEvent<HTMLDivElement>
+  ): void => {
     if (!hasScroll || !contentRef?.current || !scrollbarRef.current) {
       return;
     }
@@ -164,11 +166,25 @@ export function useBlocksMinimapHandler({
 
     const content = contentRef.current;
     const scrollbar = scrollbarRef.current;
-    const startPos = isHorizontal ? e.clientX : e.clientY;
+    const startPos = isHorizontal
+      ? 'touches' in e
+        ? e.touches[0].clientX
+        : e.clientX
+      : 'touches' in e
+        ? e.touches[0].clientY
+        : e.clientY;
+
     const startThumbPosition = thumbPosition;
 
-    const handleMouseMove = (e: MouseEvent): void => {
-      const currentPos = isHorizontal ? e.clientX : e.clientY;
+    const handleMove = (e: MouseEvent | TouchEvent): void => {
+      const currentPos = isHorizontal
+        ? 'touches' in e
+          ? e.touches[0].clientX
+          : e.clientX
+        : 'touches' in e
+          ? e.touches[0].clientY
+          : e.clientY;
+
       const delta = currentPos - startPos;
       const minimapDimension = isHorizontal ? scrollbar.clientWidth : scrollbar.clientHeight;
       const scrollbarSize = minimapDimension - thumbSize;
@@ -188,14 +204,18 @@ export function useBlocksMinimapHandler({
       onScroll?.(newScrollPosition);
     };
 
-    const handleMouseUp = (): void => {
+    const handleEnd = (): void => {
       setIsDragging(false);
-      document.removeEventListener('mousemove', handleMouseMove);
-      document.removeEventListener('mouseup', handleMouseUp);
+      document.removeEventListener('mousemove', handleMove);
+      document.removeEventListener('mouseup', handleEnd);
+      document.removeEventListener('touchmove', handleMove);
+      document.removeEventListener('touchend', handleEnd);
     };
 
-    document.addEventListener('mousemove', handleMouseMove);
-    document.addEventListener('mouseup', handleMouseUp);
+    document.addEventListener('mousemove', handleMove);
+    document.addEventListener('mouseup', handleEnd);
+    document.addEventListener('touchmove', handleMove, { passive: false });
+    document.addEventListener('touchend', handleEnd);
   };
 
   // Handle click on scrollbar track

@@ -12,6 +12,7 @@ export function BlocksMinimap({
   setHasScroll,
   rotateLabels = false,
   focusedBlockIndex = null,
+  signes,
   thumbColor = 'rgba(100, 100, 100, 0.2)',
   thumbHoverColor = 'rgba(100, 100, 100, 0.4)',
   backgroundColor = 'transparent',
@@ -73,6 +74,7 @@ export function BlocksMinimap({
             blocksCount={blocks.length}
             isHorizontal={isHorizontal}
             isFocused={focusedBlockIndex === index}
+            isSigned={signes?.[index]}
           />
         ))}
       </div>
@@ -82,6 +84,7 @@ export function BlocksMinimap({
         <div
           ref={thumbRef}
           onMouseDown={handleThumbMouseDown}
+          onTouchStart={handleThumbMouseDown}
           style={{
             position: 'absolute',
             ...(isHorizontal

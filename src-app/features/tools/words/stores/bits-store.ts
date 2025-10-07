@@ -363,6 +363,18 @@ export function useWordSign(index: BlockIndex, wordBits: BitIntResolution) {
   return signMap.get(index, wordBits);
 }
 
+export function useNumberSignes(bits: BitIntResolution, blocksCount: number) {
+  useBitsStore(state => state.signSignal);
+  const signMap = useBitsStore(state => state.signMap);
+  const signes: boolean[] = [];
+
+  for (let i = 0; i < blocksCount; i++) {
+    signes.push(signMap.get(i, bits));
+  }
+
+  return signes;
+}
+
 export function useColorValues(index: number) {
   const revision = useBitsStore(state => state.revision);
   const int = useBitsStore(state => state.int);

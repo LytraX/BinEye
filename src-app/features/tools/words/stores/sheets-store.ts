@@ -1,6 +1,7 @@
 import { nanoid } from 'nanoid';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { numberToAZBase } from '@utils/string';
 import { createStorageSuperJson } from '@utils/store/zustand';
 import { BitsSheet, BitsSheetRecord } from '@data-access/bitssheet';
 
@@ -96,11 +97,13 @@ export const useSheetsStore = create<SheetsState>()(
         }
 
         const sheets = get().sheets;
+        const names = Array.from(sheets.values()).map(s => s.displayName);
         let i = 1;
 
         do {
-          name = `Sheet ${i++}`;
-        } while (sheets.has(name));
+          const letterNum = numberToAZBase(i++);
+          name = `Number ${letterNum}`;
+        } while (names.includes(name));
 
         return name;
       },

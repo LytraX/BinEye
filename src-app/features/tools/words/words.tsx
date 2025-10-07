@@ -48,11 +48,13 @@ export function Bits() {
             display: 'flex',
             justifyContent: 'space-between',
             backgroundColor: '#21252b',
+            p: 0.5,
           }}
         >
           <TabList
             disableUnderline
             sx={{
+              gap: 0.5,
               [`& .${tabClasses.root}`]: {
                 fontSize: 'sm',
               },
@@ -67,8 +69,17 @@ export function Bits() {
                 sx={{
                   '--ListItem-paddingLeft': '0.7rem',
                   '--ListItem-paddingRight': '0.5rem',
+                  '--variant-plainActiveBg': '#2d0e5d',
+                  '--border-color': index === activeIndex ? '#27005f' : '#00000021',
                   display: 'flex',
                   alignItems: 'center',
+                  borderRadius: 6,
+                  border: '2px solid var(--border-color)',
+                  backgroundColor: index === activeIndex ? '#2d0e5d' : '#1c1f25',
+                  opacity: index === activeIndex ? 0.8 : 0.7,
+                  '&:hover': {
+                    opacity: 1,
+                  },
                   gap: 1,
                   '&:hover .close-button': {
                     opacity: 1,
@@ -105,7 +116,7 @@ export function Bits() {
           <Box />
           <List sx={{ flexGrow: 'unset', '--ListDivider-gap': '0px' }}>
             <ListItem>
-              <ListItemButton onClick={handleAddSheet}>
+              <ListItemButton sx={{ borderRadius: 6 }} onClick={handleAddSheet}>
                 <AddIcon />
               </ListItemButton>
             </ListItem>
