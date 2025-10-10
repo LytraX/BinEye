@@ -1,27 +1,49 @@
+import { useEffect, useRef } from 'react';
 import { useEditPopper } from '@ui/edit-popper';
-import { useSheetsStore } from '@/words/stores';
+import { useBitsStore, useSheetsStore } from '@/words/stores';
+import { SheetRef } from './features/sheet/types';
 
 export function useWordsHandler() {
+  const sheetRef = useRef<SheetRef>(null);
   const sheets = useSheetsStore(state => state.sheets);
   const activeSheetKey = useSheetsStore(state => state.activeSheetKey);
   const addSheet = useSheetsStore(state => state.addSheet);
   const removeSheet = useSheetsStore(state => state.removeSheet);
   const updateSheet = useSheetsStore(state => state.updateSheet);
   const setActiveSheet = useSheetsStore(state => state.setActiveSheet);
+  const setSheet = useBitsStore(state => state.setSheet);
   const { openEditPopper, closeEditPopper } = useEditPopper();
   const sheetsArray = Array.from(sheets.entries());
   const activeIndex = activeSheetKey ? sheetsArray.findIndex(([key]) => key === activeSheetKey) : 0;
   const hasSheets = sheetsArray.length > 0;
 
+  useEffect(() => {
+    const sheet = useSheetsStore.getState().getActiveSheet();
+
+    if (!sheet) {
+      return;
+    }
+
+    useBitsStore.getState().setSheet(sheet);
+  }, []);
+
   const handleTabChange = (_event: React.SyntheticEvent | null, value: string | number | null) => {
     if (typeof value === 'number') {
       const selectedKey = sheetsArray[value]?.[0] || null;
+      const sheet = selectedKey ? sheets.get(selectedKey) : null;
+      if (!sheet || !selectedKey) {
+        return;
+      }
       setActiveSheet(selectedKey);
+      setSheet(sheet);
     }
   };
 
   const handleAddSheet = () => {
-    addSheet();
+    const sheet = addSheet();
+    setSheet(sheet);
+
+    sheetRef.current?.reset();
   };
 
   const handleRemoveSheet = (sheetId: string) => (event: React.MouseEvent) => {
@@ -58,6 +80,7 @@ export function useWordsHandler() {
   };
 
   return {
+    sheetRef,
     sheets,
     activeSheetKey,
     sheetsArray,

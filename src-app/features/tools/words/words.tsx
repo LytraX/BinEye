@@ -1,18 +1,15 @@
-import { useEffect, useState } from 'react';
+import { memo, useEffect, useState } from 'react';
 import { Tabs, TabList, Tab, Box, tabClasses, List, ListItemButton, ListItem } from '@mui/joy';
 import { LuPlus as AddIcon, LuX as CloseIcon } from 'react-icons/lu';
-import { BitInt } from '@data-access/bitint';
-import { SignMap } from '@data-access/signmap';
-import { BitsSheet } from '@data-access/bitssheet';
 import { ToolSurface } from '@ui/tool-surface';
-import { BitsStoreProvider } from '@/words/stores/bits-store';
 import { Sheet } from '@/words/features/sheet';
 import { useWordsHandler } from './use-words-handler';
 import { Welcome } from './features/welcome';
 import styles from './words.module.css';
 
-export function Bits() {
+function WordsComponent() {
   const {
+    sheetRef,
     sheetsArray,
     activeIndex,
     hasSheets,
@@ -55,6 +52,8 @@ export function Bits() {
             disableUnderline
             sx={{
               gap: 0.5,
+              overflowX: 'auto',
+              flexWrap: 'nowrap',
               [`& .${tabClasses.root}`]: {
                 fontSize: 'sm',
               },
@@ -77,6 +76,8 @@ export function Bits() {
                   border: '2px solid var(--border-color)',
                   backgroundColor: index === activeIndex ? '#2d0e5d' : '#1c1f25',
                   opacity: index === activeIndex ? 0.8 : 0.7,
+                  whiteSpace: 'nowrap',
+                  flexShrink: 0,
                   '&:hover': {
                     opacity: 1,
                   },
@@ -125,24 +126,20 @@ export function Bits() {
         {!hasSheets && <Welcome />}
         {!isFirstRender && hasSheets && (
           <Box sx={{ position: 'relative', height: '100%', overflow: 'hidden' }}>
-            {sheetsArray.map(([sheetId, sheet], index) => (
-              <Box
-                key={sheetId}
-                sx={{
-                  display: 'flex',
-                  overflow: 'hidden',
-                  position: 'absolute',
-                  backgroundColor: 'transparent',
-                  visibility: index === activeIndex ? 'visible' : 'hidden',
-                  top: 0,
-                  left: 0,
-                  right: 0,
-                  bottom: 0,
-                }}
-              >
-                <SheetWithStore sheetId={sheetId} sheet={sheet} />
-              </Box>
-            ))}
+            <Box
+              sx={{
+                display: 'flex',
+                overflow: 'hidden',
+                position: 'absolute',
+                backgroundColor: 'transparent',
+                top: 0,
+                left: 0,
+                right: 0,
+                bottom: 0,
+              }}
+            >
+              <Sheet ref={sheetRef} sheetId={sheetsArray[activeIndex][0]} />
+            </Box>
           </Box>
         )}
       </Tabs>
@@ -150,28 +147,4 @@ export function Bits() {
   );
 }
 
-// Separate component to handle individual sheet with its atomic store
-interface SheetWithStoreProps {
-  sheetId: string;
-  sheet: BitsSheet;
-}
-
-function SheetWithStore({ sheetId, sheet }: SheetWithStoreProps) {
-  return (
-    <BitsStoreProvider
-      key={sheetId}
-      init={{
-        sheetId,
-        int: new BitInt(sheet.int, sheet.intResolution),
-        intResolution: sheet.intResolution,
-        focusedBlock: sheet.focusedBlock,
-        signMap: new SignMap(sheet.intResolution, sheet.signMap),
-        numberDefinitions: sheet.numberDefinitions,
-        converters: sheet.converters,
-        flagOptions: sheet.flagOptions,
-      }}
-    >
-      <Sheet sheetId={sheetId} />
-    </BitsStoreProvider>
-  );
-}
+export const Words = memo(WordsComponent);

@@ -6,6 +6,7 @@ import {
   DefaultIntConverters,
   NumberDefinition,
 } from '@/words/stores/bits-store';
+import { ScrollMap } from './scrollmap';
 
 export interface BitsSheetRecord {
   id: string;
@@ -14,6 +15,7 @@ export interface BitsSheetRecord {
   intResolution: BitIntResolution;
   focusedBlock: BlockFocus;
   signMap: Map<string, boolean>;
+  scrollMap: ScrollMap;
   numberDefinitions: NumberDefinition[];
   converters: string[];
   flagOptions: FlagOption[];
@@ -26,6 +28,7 @@ export class BitsSheet implements BitsSheetRecord {
   intResolution: BitIntResolution;
   focusedBlock: BlockFocus;
   signMap: Map<string, boolean>;
+  scrollMap: ScrollMap;
   numberDefinitions: NumberDefinition[];
   converters: string[] = [];
   flagOptions: FlagOption[] = [];
@@ -37,6 +40,7 @@ export class BitsSheet implements BitsSheetRecord {
     intResolution: BitIntResolution,
     focusedBlock: BlockFocus = [null, null, null],
     signMap = new Map<string, boolean>(),
+    scrollMap = new ScrollMap(),
     numberDefinitions?: NumberDefinition[],
     converters?: string[],
     flagOptions?: FlagOption[]
@@ -47,6 +51,7 @@ export class BitsSheet implements BitsSheetRecord {
     this.intResolution = intResolution;
     this.focusedBlock = focusedBlock;
     this.signMap = signMap;
+    this.scrollMap = scrollMap;
     this.numberDefinitions = numberDefinitions ?? Default64BitNumberDefinitions;
     this.converters = converters ?? DefaultIntConverters;
     this.flagOptions = flagOptions ?? [];
@@ -60,6 +65,7 @@ export class BitsSheet implements BitsSheetRecord {
       intResolution: this.intResolution,
       focusedBlock: this.focusedBlock,
       signMap: this.signMap,
+      scrollMap: this.scrollMap,
       numberDefinitions: this.numberDefinitions,
       converters: this.converters,
       flagOptions: this.flagOptions,
@@ -74,6 +80,7 @@ export class BitsSheet implements BitsSheetRecord {
       intResolution: BitIntResolution;
       focusedBlock: BlockFocus;
       signMap?: Map<string, boolean>;
+      scrollMap?: ScrollMap;
       numberDefinitions?: NumberDefinition[];
       converters?: string[];
       flagOptions?: FlagOption[];
@@ -97,6 +104,7 @@ export class BitsSheet implements BitsSheetRecord {
       data.intResolution,
       data.focusedBlock,
       data.signMap,
+      ScrollMap.fromScrollMap(data.scrollMap),
       data.numberDefinitions,
       data.converters,
       data.flagOptions

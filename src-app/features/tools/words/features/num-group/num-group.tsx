@@ -1,4 +1,4 @@
-import { useImperativeHandle, useMemo, useRef } from 'react';
+import { memo, useImperativeHandle, useMemo, useRef } from 'react';
 import { Box } from '@mui/joy';
 import { BitIntResolution, BlockType, BlockTypes } from '@domain/types';
 import { BlocksMinimap } from '@/words/ui/blocks-minimap';
@@ -17,20 +17,23 @@ interface NumGroupProps {
   blocksCount: number;
   isVisible: boolean;
   onHorizontalScroll?: (position: number) => void;
+  onHorizontalUpdateScroll?: (position: number | null) => void;
 }
 
-export function NumGroup({
+function NumGroupComponent({
   ref,
   type,
   bits,
   blocksCount,
   isVisible,
   onHorizontalScroll,
+  onHorizontalUpdateScroll,
 }: NumGroupProps) {
   const bitsContainerRef = useRef<HTMLDivElement>(null);
   const singleBlockPortalRef = useRef<HTMLDivElement>(null);
   const hasHorizontalScroll = useBitsStore(state => state.hasHorizontalScroll);
   const setHasHorizontalScroll = useBitsStore(state => state.setHasHorizontalScroll);
+  const scrollMap = useBitsStore(state => state.scrollMap);
   const numSignMap = useNumberSignes(bits, blocksCount);
   const focusedBlock = useBitsStore(state => state.focusedBlock);
   const horizontalFocusedBlockIndex = useMemo(() => {
@@ -75,6 +78,7 @@ export function NumGroup({
       <BlocksMinimap
         contentRef={bitsContainerRef}
         orientation="horizontal"
+        initialPosition={scrollMap.blocks.get(type, bits)}
         size={23}
         hasScroll={hasHorizontalScroll}
         setHasScroll={setHasHorizontalScroll}
@@ -82,6 +86,7 @@ export function NumGroup({
         focusedBlockIndex={horizontalFocusedBlockIndex}
         signes={isIntegerGroup ? numSignMap : undefined}
         onScroll={onHorizontalScroll}
+        onUpdateScroll={onHorizontalUpdateScroll}
       />
       <Box className="portal" ref={singleBlockPortalRef} />
       <Box
@@ -127,3 +132,5 @@ export function NumGroup({
     </Box>
   );
 }
+
+export const NumGroup = memo(NumGroupComponent);

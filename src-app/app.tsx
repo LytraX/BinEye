@@ -16,7 +16,7 @@ export function App() {
         anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
         autoHideDuration={5000}
       />
-      <BrowserRouter>
+      <BrowserRouter basename="/">
         <AppRoutes />
       </BrowserRouter>
       <EditPopper />

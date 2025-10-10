@@ -1,6 +1,5 @@
 import { Box, BoxProps } from '@mui/joy';
 import { RGBAColor } from '@domain/colors';
-import { useBitsStore } from '@/words/stores/bits-store';
 import {
   formatHex,
   formatHsl,
@@ -19,7 +18,6 @@ interface ColorInfoProps extends Omit<BoxProps, 'color'> {
 }
 
 export function ColorInfo({ index, color }: ColorInfoProps) {
-  const sheetId = useBitsStore(state => state.sheetId);
   const colorInfo = useColorInfo(color);
   const inputDefs = [
     { type: 'HEX', value: formatHex(color, false), hasAlpha: false },
@@ -75,7 +73,7 @@ export function ColorInfo({ index, color }: ColorInfoProps) {
     >
       {inputDefs.map(({ type, value, hasAlpha }) => (
         <ColorInput
-          key={`${sheetId}-color-${type}-${index}`}
+          key={`color-${type}-${index}`}
           index={index}
           value={value}
           hasAlpha={hasAlpha}

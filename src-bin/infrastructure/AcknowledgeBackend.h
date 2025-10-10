@@ -8,13 +8,13 @@ namespace AcknowledgeBackend {
 
     inline std::string getOS() {
         #ifdef _WIN32
-            return "Windows";
+            return "windows";
         #elif __APPLE__
-            return "macOS";
+            return "macos";
         #elif __linux__
-            return "Linux";
+            return "linux";
         #else
-            return "Unknown";
+            return "unknown";
         #endif
     }
 
@@ -39,10 +39,13 @@ namespace AcknowledgeBackend {
     inline void acknowledge(webview::webview& w) {
         std::string jsCode = fmt::format(R"(
             window.bineye = {{
-                osInfo: {{
+                os: {{
                     platform: '{}',
                     arch: '{}'
                 }},
+                backend: {{
+                    implementation: 'cpp',
+                }}
             }};
         )", getOS(), getArchitecture());
 

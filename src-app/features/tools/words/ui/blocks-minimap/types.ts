@@ -11,7 +11,14 @@ export interface MinimapBlockInfo {
 
 export interface BlocksMinimapRef {
   redraw: () => void;
+  reset: () => void;
 }
+
+export interface UpdateMinimapFnParams {
+  source?: 'scroll' | 'resize' | 'mutation' | 'init' | 'reset';
+}
+
+export type UpdateMinimapFn = (params?: UpdateMinimapFnParams) => void;
 
 export interface BlocksMinimapProps {
   ref?: React.Ref<BlocksMinimapRef>;
@@ -19,6 +26,7 @@ export interface BlocksMinimapProps {
   containerStyle?: React.CSSProperties;
   orientation: MinimapOrientation;
   size: number;
+  initialPosition?: number | null; // 0 to 1
   thumbColor?: string;
   thumbHoverColor?: string;
   backgroundColor?: string;
@@ -28,4 +36,6 @@ export interface BlocksMinimapProps {
   signes?: boolean[];
   setHasScroll: (hasScroll: boolean) => void;
   onScroll?: (position: number) => void;
+  onScrollEnd?: (position: number) => void;
+  onUpdateScroll?: (position: number | null) => void;
 }

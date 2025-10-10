@@ -4,34 +4,38 @@ import { persist } from 'zustand/middleware';
 import { numberToAZBase } from '@utils/string';
 import { createStorageSuperJson } from '@utils/store/zustand';
 import { BitsSheet, BitsSheetRecord } from '@data-access/bitssheet';
+import { ScrollMap } from '@data-access/scrollmap';
 
 type BitsSheetId = string;
 
 interface SheetsState {
   sheets: Map<BitsSheetId, BitsSheet>;
   activeSheetKey: BitsSheetId | null;
-  addSheet: () => void;
+  addSheet: () => BitsSheet;
   removeSheet: (id: BitsSheetId) => void;
   updateSheet: (id: BitsSheetId, data: Partial<BitsSheetRecord>) => void;
   setActiveSheet: (id: BitsSheetId | null) => void;
+  getActiveSheet: () => BitsSheet | null;
   getSheetName: (name?: string | null) => string;
+  persistState: () => void;
 }
 
 export const useSheetsStore = create<SheetsState>()(
   persist(
-    (set, get) => ({
+    (set, get, api) => ({
       sheets: new Map<BitsSheetId, BitsSheet>(),
       activeSheetKey: null,
 
       addSheet() {
-        set(state => {
-          const id = nanoid();
-          const displayName = get().getSheetName();
-          const sheet = new BitsSheet(id, displayName, 0n, 64, ['integer', 64, 0]);
-          const newSheets = new Map(state.sheets);
-          newSheets.set(id, sheet);
-          return { sheets: newSheets, activeSheetKey: id };
-        });
+        const id = nanoid();
+        const displayName = get().getSheetName();
+        const sheet = new BitsSheet(id, displayName, 0n, 64, ['integer', 64, 0]);
+        const sheets = new Map(get().sheets);
+        sheets.set(id, sheet);
+
+        set({ sheets, activeSheetKey: id });
+
+        return sheet;
       },
 
       removeSheet(id) {
@@ -73,6 +77,10 @@ export const useSheetsStore = create<SheetsState>()(
           sheet.signMap = new Map(data.signMap);
         }
 
+        if (data.scrollMap !== undefined) {
+          sheet.scrollMap = ScrollMap.fromScrollMap(data.scrollMap);
+        }
+
         if (data.numberDefinitions !== undefined) {
           sheet.numberDefinitions = [...data.numberDefinitions];
         }
@@ -85,12 +93,21 @@ export const useSheetsStore = create<SheetsState>()(
           sheet.flagOptions = [...data.flagOptions];
         }
 
-        set({ sheets: new Map(get().sheets) });
+        get().persistState();
       },
 
       setActiveSheet(id) {
         set({ activeSheetKey: id });
       },
+
+      getActiveSheet() {
+        const { activeSheetKey, sheets } = get();
+        if (activeSheetKey) {
+          return sheets.get(activeSheetKey) || null;
+        }
+        return null;
+      },
+
       getSheetName(name) {
         if (name) {
           return name;
@@ -106,6 +123,16 @@ export const useSheetsStore = create<SheetsState>()(
         } while (names.includes(name));
 
         return name;
+      },
+      persistState() {
+        const opts = api.persist.getOptions();
+
+        if (opts.name) {
+          opts.storage?.setItem(opts.name, {
+            state: opts.partialize?.({ ...get() }),
+            version: opts.version,
+          });
+        }
       },
     }),
     {

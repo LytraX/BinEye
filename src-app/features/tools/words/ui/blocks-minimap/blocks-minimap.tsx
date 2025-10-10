@@ -8,6 +8,7 @@ export function BlocksMinimap({
   containerStyle,
   orientation,
   size,
+  initialPosition = null,
   hasScroll,
   setHasScroll,
   rotateLabels = false,
@@ -17,6 +18,8 @@ export function BlocksMinimap({
   thumbHoverColor = 'rgba(100, 100, 100, 0.4)',
   backgroundColor = 'transparent',
   onScroll,
+  onScrollEnd,
+  onUpdateScroll,
 }: BlocksMinimapProps) {
   const {
     thumbRef,
@@ -31,7 +34,17 @@ export function BlocksMinimap({
     blocks,
     handleThumbMouseDown,
     handleScrollbarClick,
-  } = useBlocksMinimapHandler({ ref, contentRef, orientation, hasScroll, setHasScroll, onScroll });
+  } = useBlocksMinimapHandler({
+    ref,
+    contentRef,
+    orientation,
+    initialPosition,
+    hasScroll,
+    setHasScroll,
+    onScroll,
+    onScrollEnd,
+    onUpdateScroll,
+  });
 
   return (
     <div
@@ -56,7 +69,7 @@ export function BlocksMinimap({
       <div>
         {blocks.map((block, index) => (
           <Block
-            key={index}
+            key={`mminimap-block-${orientation}-${block.type}-${block.bits}-${index}`}
             style={
               {
                 '--horizontal-size': isHorizontal ? `${block.size * 100}%` : '100%',

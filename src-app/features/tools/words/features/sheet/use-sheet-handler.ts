@@ -1,15 +1,23 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useImperativeHandle, useMemo, useRef } from 'react';
+import debounce from 'lodash.debounce';
+import { BitIntResolution, BlockType } from '@domain/types';
+import { BlocksMinimapRef } from '@/words/ui/blocks-minimap/types';
 import { useBitsStore } from '@/words/stores/bits-store';
 import { NumGroupRef } from '../num-group';
 import { useBlockConfigs } from './use-block-configs';
+import { SheetRef } from './types';
 
-export function useSheetHandler() {
+export function useSheetHandler({ ref }: { ref?: React.Ref<SheetRef> }) {
   const intResolution = useBitsStore(state => state.intResolution);
   const hasFlagOption = useBitsStore(state => state.hasFlagOption);
   const hasVerticalScroll = useBitsStore(state => state.hasVerticalScroll);
   const setHasVerticalScroll = useBitsStore(state => state.setHasVerticalScroll);
   const focusedBlock = useBitsStore(state => state.focusedBlock);
+  const scrollMap = useBitsStore(state => state.scrollMap);
+  const updateVerticalScroll = useBitsStore(state => state.updateVerticalScroll);
+  const updateNumbersHorizontalScroll = useBitsStore(state => state.updateNumbersHorizontalScroll);
   const blockConfigs = useBlockConfigs(intResolution);
+  const minimapRef = useRef<BlocksMinimapRef>(null);
   const blocksScrollableRef = useRef<HTMLDivElement>(null);
   const numbersGroupRefs = useRef<Map<string, NumGroupRef | null>>(new Map());
   const verticalFocusedBlockIndex = useMemo(() => {
@@ -34,6 +42,15 @@ export function useSheetHandler() {
 
     return null;
   }, [focusedBlock, blockConfigs]);
+
+  useImperativeHandle(ref, () => ({
+    reset: () => {
+      minimapRef.current?.reset();
+      numbersGroupRefs.current.forEach(ref => {
+        ref?.scrollTo(0);
+      });
+    },
+  }));
 
   useEffect(() => {
     numbersGroupRefs.current.forEach((_ref, key) => {
@@ -63,14 +80,38 @@ export function useSheetHandler() {
     });
   };
 
+  const handleNumberHorizontalUpdateScroll = useMemo(
+    () => (type: BlockType, bits: BitIntResolution) =>
+      debounce((position: number | null) => {
+        if (hasFlagOption('scroll-lock-horizontal')) {
+          updateNumbersHorizontalScroll(blockConfigs.all, position);
+        } else {
+          updateNumbersHorizontalScroll([{ type, bits }], position);
+        }
+      }, 300),
+    [blockConfigs.all, hasFlagOption, updateNumbersHorizontalScroll]
+  );
+
+  const handleVerticalScroll = useMemo(
+    () =>
+      debounce((position: number) => {
+        updateVerticalScroll(position);
+      }, 300),
+    [updateVerticalScroll]
+  );
+
   return {
     blocksScrollableRef,
+    minimapRef,
     setNumberRef,
     intResolution,
     blockConfigs,
+    scrollMap,
     hasVerticalScroll,
     setHasVerticalScroll,
     verticalFocusedBlockIndex,
     handleNumberHorizontalScroll,
+    handleNumberHorizontalUpdateScroll,
+    handleVerticalScroll,
   };
 }

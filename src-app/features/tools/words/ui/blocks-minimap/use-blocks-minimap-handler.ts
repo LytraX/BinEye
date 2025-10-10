@@ -1,17 +1,28 @@
-import { useEffect, useImperativeHandle, useRef, useState } from 'react';
+import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
 import { BitIntResolution, BlockType } from '@domain/types';
-import { BlocksMinimapProps, MinimapBlockInfo } from './types';
+import { BlocksMinimapProps, MinimapBlockInfo, UpdateMinimapFn } from './types';
 
 export function useBlocksMinimapHandler({
   ref,
   contentRef,
   orientation,
+  initialPosition,
   hasScroll,
   setHasScroll,
   onScroll,
+  onScrollEnd,
+  onUpdateScroll,
 }: Pick<
   BlocksMinimapProps,
-  'ref' | 'contentRef' | 'orientation' | 'hasScroll' | 'setHasScroll' | 'onScroll'
+  | 'ref'
+  | 'contentRef'
+  | 'orientation'
+  | 'initialPosition'
+  | 'hasScroll'
+  | 'setHasScroll'
+  | 'onScroll'
+  | 'onScrollEnd'
+  | 'onUpdateScroll'
 >) {
   const [hovered, setHovered] = useState<boolean>(false);
   const [isDragging, setIsDragging] = useState<boolean>(false);
@@ -19,14 +30,27 @@ export function useBlocksMinimapHandler({
   const [thumbPosition, setThumbPosition] = useState<number>(0);
   const [thumbSize, setThumbSize] = useState<number>(50);
   const [blocks, setBlocks] = useState<MinimapBlockInfo[]>([]);
-  const updateMinimapFnRef = useRef<(() => void) | null>(null);
+  const updateMinimapFnRef = useRef<UpdateMinimapFn | null>(null);
   const scrollbarRef = useRef<HTMLDivElement>(null);
   const thumbRef = useRef<HTMLDivElement>(null);
+  const initialPositionRef = useRef(initialPosition);
   const isHorizontal = orientation === 'horizontal';
+
+  useLayoutEffect(() => {
+    if (initialPosition === null) {
+      updateMinimapFnRef.current?.({ source: 'reset' });
+    } else if (initialPosition !== undefined) {
+      initialPositionRef.current = initialPosition;
+      updateMinimapFnRef.current?.({ source: 'init' });
+    }
+  }, [initialPosition, orientation]);
 
   useImperativeHandle(ref, () => ({
     redraw: () => {
       updateMinimapFnRef.current?.();
+    },
+    reset: () => {
+      updateMinimapFnRef.current?.({ source: 'reset' });
     },
   }));
 
@@ -39,14 +63,38 @@ export function useBlocksMinimapHandler({
     const content = contentRef.current;
     const scrollbar = scrollbarRef.current;
 
-    updateMinimapFnRef.current = (): void => {
+    updateMinimapFnRef.current = ({ source } = {}): void => {
       if (!contentRef?.current || !scrollbarRef.current) {
+        return;
+      }
+
+      const initPos = initialPositionRef.current;
+      const hasInitPos = initPos !== undefined;
+
+      if (hasInitPos && source !== 'resize' && source !== 'init' && source !== 'reset') {
         return;
       }
 
       // Get dimensions based on orientation
       const scrollDimension = isHorizontal ? content.scrollWidth : content.scrollHeight;
       const clientDimension = isHorizontal ? content.clientWidth : content.clientHeight;
+
+      if (source === 'reset') {
+        if (isHorizontal) {
+          content.scrollLeft = 0;
+        } else {
+          content.scrollTop = 0;
+        }
+      } else if (hasInitPos) {
+        if (isHorizontal) {
+          content.scrollLeft = (scrollDimension - clientDimension) * (initPos ?? 0);
+        } else {
+          content.scrollTop = (scrollDimension - clientDimension) * (initPos ?? 0);
+        }
+
+        initialPositionRef.current = undefined;
+      }
+
       const scrollPosition = isHorizontal ? content.scrollLeft : content.scrollTop;
       const minimapDimension = isHorizontal ? scrollbar.clientWidth : scrollbar.clientHeight;
 
@@ -65,9 +113,14 @@ export function useBlocksMinimapHandler({
 
         setThumbSize(newThumbSize);
         setThumbPosition(newThumbPosition);
+
+        if (!hasInitPos) {
+          onUpdateScroll?.(scrollRatio);
+        }
       } else {
         setThumbSize(minimapDimension);
         setThumbPosition(0);
+        onUpdateScroll?.(null);
       }
 
       // Calculate blocks - get all direct children that are divs
@@ -133,25 +186,37 @@ export function useBlocksMinimapHandler({
 
     updateMinimapFnRef.current();
 
-    content.addEventListener('scroll', updateMinimapFnRef.current);
-    window.addEventListener('resize', updateMinimapFnRef.current);
+    const handleScrollUpdate = () => {
+      updateMinimapFnRef.current?.({ source: 'scroll' });
+    };
 
-    const observer = new ResizeObserver(updateMinimapFnRef.current);
+    const handleResizeUpdate = () => {
+      updateMinimapFnRef.current?.({ source: 'resize' });
+    };
+
+    const handleMutationUpdate = () => {
+      updateMinimapFnRef.current?.({ source: 'mutation' });
+    };
+
+    content.addEventListener('scroll', handleScrollUpdate);
+    window.addEventListener('resize', handleResizeUpdate);
+
+    const observer = new ResizeObserver(handleResizeUpdate);
     observer.observe(content);
 
-    const mutObserver = new MutationObserver(updateMinimapFnRef.current);
+    const mutObserver = new MutationObserver(handleMutationUpdate);
     mutObserver.observe(content, { childList: true, subtree: true, attributes: true });
 
     return () => {
       if (updateMinimapFnRef.current) {
-        content.removeEventListener('scroll', updateMinimapFnRef.current);
-        window.removeEventListener('resize', updateMinimapFnRef.current);
+        content.removeEventListener('scroll', handleScrollUpdate);
+        window.removeEventListener('resize', handleResizeUpdate);
       }
 
       observer.disconnect();
       mutObserver.disconnect();
     };
-  }, [contentRef, scrollbarRef, isHorizontal, setHasScroll]);
+  }, [contentRef, scrollbarRef, isHorizontal, setHasScroll, onUpdateScroll]);
 
   // Handle thumb drag
   const handleThumbMouseDown = (
@@ -176,7 +241,7 @@ export function useBlocksMinimapHandler({
 
     const startThumbPosition = thumbPosition;
 
-    const handleMove = (e: MouseEvent | TouchEvent): void => {
+    const getScrollInfo = (e: MouseEvent | TouchEvent) => {
       const currentPos = isHorizontal
         ? 'touches' in e
           ? e.touches[0].clientX
@@ -195,6 +260,16 @@ export function useBlocksMinimapHandler({
       const scrollRatio = newThumbPosition / scrollbarSize;
       const newScrollPosition = scrollRatio * (scrollDimension - clientDimension);
 
+      return {
+        scrollRatio,
+        newScrollPosition,
+        newThumbPosition,
+      };
+    };
+
+    const handleMove = (e: MouseEvent | TouchEvent): void => {
+      const { newScrollPosition } = getScrollInfo(e);
+
       if (isHorizontal) {
         content.scrollLeft = newScrollPosition;
       } else {
@@ -204,8 +279,12 @@ export function useBlocksMinimapHandler({
       onScroll?.(newScrollPosition);
     };
 
-    const handleEnd = (): void => {
+    const handleEnd = (e: MouseEvent | TouchEvent): void => {
       setIsDragging(false);
+
+      const { scrollRatio } = getScrollInfo(e);
+      onScrollEnd?.(scrollRatio);
+
       document.removeEventListener('mousemove', handleMove);
       document.removeEventListener('mouseup', handleEnd);
       document.removeEventListener('touchmove', handleMove);

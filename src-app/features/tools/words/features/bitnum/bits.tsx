@@ -1,5 +1,6 @@
 import { memo, useEffect, useRef, useCallback } from 'react';
 import cc from 'classcat';
+import { drawRoundedRect } from '@utils/graphics/canvas';
 import { BitIntResolution } from '@domain/types';
 import styles from './bits.module.scss';
 
@@ -60,24 +61,6 @@ function BitsComponent({ bits, intValue, focused, labels, onBitPress }: BitsProp
     xPositions[0] = 0;
     const baseWidth = Math.floor(totalWidth / bits);
     let remainder = totalWidth - baseWidth * bits; // distribute +1 over first 'remainder' cells
-    // Rounded rectangle helper (restore for per-cell rounding)
-    const drawRoundedRect = (x: number, y: number, w: number, h: number, r: number) => {
-      // ctx is guaranteed non-null here
-      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-      const c = ctx!;
-      const rr = Math.min(r, w / 2, h / 2);
-      c.beginPath();
-      c.moveTo(x + rr, y);
-      c.lineTo(x + w - rr, y);
-      c.quadraticCurveTo(x + w, y, x + w, y + rr);
-      c.lineTo(x + w, y + h - rr);
-      c.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
-      c.lineTo(x + rr, y + h);
-      c.quadraticCurveTo(x, y + h, x, y + h - rr);
-      c.lineTo(x, y + rr);
-      c.quadraticCurveTo(x, y, x + rr, y);
-      c.closePath();
-    };
 
     for (let i = 0; i < bits; i++) {
       const extra = remainder > 0 ? 1 : 0;
@@ -151,7 +134,7 @@ function BitsComponent({ bits, intValue, focused, labels, onBitPress }: BitsProp
 
       // Cell with rounded corners
       ctx.save();
-      drawRoundedRect(x + 0, BaseLabelsHeight + 0.5, width - 1, cellHeight - 1, 3);
+      drawRoundedRect(ctx, x + 0, BaseLabelsHeight + 0.5, width - 1, cellHeight - 1, 3);
 
       ctx.globalAlpha = bitsAlpha;
 
@@ -220,7 +203,7 @@ function BitsComponent({ bits, intValue, focused, labels, onBitPress }: BitsProp
       ctx.save();
       ctx.globalAlpha = labelAlpha;
       ctx.fillStyle = lbl.bgcolor;
-      drawRoundedRect(x + 0, 1, width - 1, BaseLabelsHeight - 2, 3);
+      drawRoundedRect(ctx, x + 0, 1, width - 1, BaseLabelsHeight - 2, 3);
       ctx.fill();
 
       ctx.strokeStyle = borderColor;
@@ -237,7 +220,7 @@ function BitsComponent({ bits, intValue, focused, labels, onBitPress }: BitsProp
       ctx.fillText(lbl.label, x + width / 2, (BaseLabelsHeight + 1) / 2);
       ctx.restore();
     }
-  }, [computeCellMetrics, bits, BaseLabelsHeight, labels, intValue, focused]);
+  }, [computeCellMetrics, bits, BaseLabelsHeight, focused, labels, intValue]);
 
   // Redraw on value / size changes
   useEffect(() => {

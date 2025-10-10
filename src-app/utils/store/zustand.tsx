@@ -3,8 +3,10 @@ import { StoreApi } from 'zustand';
 import { useStoreWithEqualityFn } from 'zustand/traditional';
 import { PersistStorage } from 'zustand/middleware';
 import superjson, { SuperJSON } from 'superjson';
-import { BitInt } from '@data-access/bitint';
 import { BitsSheet } from '@data-access/bitssheet';
+import { ScrollMap } from '@data-access/scrollmap';
+import { BitInt } from '@data-access/bitint';
+import { vscodeApi } from '@utils/system';
 
 export function createStoreContextHook<S>(context: Context<StoreApi<S>>) {
   return function <T>(selector: (state: S) => T, equalityFn?: (left: T, right: T) => boolean) {
@@ -56,16 +58,56 @@ SuperJSON.registerCustom<BitsSheet, string>(
   'bitssheet'
 );
 
+SuperJSON.registerCustom<ScrollMap, string>(
+  {
+    isApplicable: (v): v is ScrollMap => v instanceof ScrollMap,
+    serialize: v => v.toJSON() ?? '',
+    deserialize: v => ScrollMap.fromJSON(v),
+  },
+  'scrollmap'
+);
+
 export function createStorageSuperJson<T>() {
   return {
-    getItem: (key: string) => {
-      const str = localStorage.getItem(key);
+    getItem: (key: string): Partial<T> | null => {
+      let str: string | null = null;
+
+      if (vscodeApi) {
+        const state = vscodeApi.getState() || {};
+        str = state[key] ?? null;
+      } else {
+        str = localStorage.getItem(key);
+      }
+
       if (!str) return null;
       return superjson.parse(str);
     },
-    setItem: (key: string, value: string) => {
-      localStorage.setItem(key, superjson.stringify(value));
+
+    setItem: (key: string, value: Partial<T>) => {
+      const serialized = superjson.stringify(value);
+
+      if (vscodeApi) {
+        const state = vscodeApi.getState() || {};
+        state[key] = serialized;
+        vscodeApi.setState(state);
+      } else {
+        localStorage.setItem(key, serialized);
+      }
     },
-    removeItem: (key: string) => localStorage.removeItem(key),
+
+    removeItem: (key: string) => {
+      if (vscodeApi) {
+        const state = vscodeApi.getState<T>();
+
+        if (state === undefined || state === null) return;
+
+        if (!Object.prototype.hasOwnProperty.call(state, key)) return;
+        // eslint-disable-next-line @typescript-eslint/no-dynamic-delete
+        delete state[key];
+        vscodeApi.setState(state);
+      } else {
+        localStorage.removeItem(key);
+      }
+    },
   } as unknown as PersistStorage<T>;
 }
