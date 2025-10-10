@@ -15,3 +15,8 @@ debug.log
 !CMakeUserPresets.example.json
 CMakeUserPresets.json
 .vscode/c_cpp_properties.json
+
+# VS Code Extension
+src-vscode/out/
+src-vscode/node_modules/
+src-vscode/*.vsix

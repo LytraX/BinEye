@@ -1,0 +1,56 @@
+{
+  "name": "bineye",
+  "displayName": "BinEye",
+  "version": "1.0.0",
+  "description": "",
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "main": "./out/extension.js",
+  "publisher": "Christos Lytras",
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "bineye.openReactApp",
+        "title": "Open React App"
+      }
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "bineyeContainer",
+          "title": "BinEye",
+          "icon": "assets/appicon.svg"
+        }
+      ]
+    },
+    "views": {
+      "bineyeContainer": [
+        {
+          "type": "webview",
+          "id": "bineyeView",
+          "name": "BinEye",
+          "icon": "assets/appicon.svg"
+        }
+      ]
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile && npm run copy-dist",
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "copy-dist": "node scripts/copy-dist.js",
+    "package": "vsce package"
+  },
+  "devDependencies": {
+    "@types/node": "^24.7.0",
+    "@types/vscode": "^1.104.0",
+    "@vscode/vsce": "^3.6.2",
+    "fs-extra": "^11.3.2",
+    "typescript": "^5.9.3"
+  }
+}
