@@ -1,7 +1,7 @@
 {
   "name": "bineye",
   "displayName": "BinEye",
-  "version": "1.1.5",
+  "version": "1.2.0",
   "description": "Utilities to manipulate, view and analyze binary data",
   "main": "index.js",
   "scripts": {
