@@ -1,6 +1,8 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-expect-error
 import handlebars from 'vite-plugin-handlebars';
 import tsconfigPaths from 'vite-tsconfig-paths';
 import rawPlaugin from 'vite-raw-plugin';
@@ -10,6 +12,7 @@ import { appCfg } from './scripts/utils/app-config';
 
 export default defineConfig({
   root: 'src-app',
+  base: './',
   plugins: [
     tsconfigPaths(),
     react(),
