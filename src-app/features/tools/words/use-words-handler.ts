@@ -5,6 +5,7 @@ import { SheetRef } from './features/sheet/types';
 
 export function useWordsHandler() {
   const sheetRef = useRef<SheetRef>(null);
+  const tabsRef = useRef<HTMLDivElement>(null);
   const sheets = useSheetsStore(state => state.sheets);
   const activeSheetKey = useSheetsStore(state => state.activeSheetKey);
   const addSheet = useSheetsStore(state => state.addSheet);
@@ -81,6 +82,7 @@ export function useWordsHandler() {
 
   return {
     sheetRef,
+    tabsRef,
     sheets,
     activeSheetKey,
     sheetsArray,

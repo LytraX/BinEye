@@ -1,0 +1,54 @@
+// Scrollbar Track
+.scrollbarTrack {
+  position: absolute;
+  // cursor: pointer;
+  user-select: none;
+  transition: opacity 0.2s;
+  pointer-events: none;
+  opacity: 0;
+
+  &.hasOverflow {
+    pointer-events: auto;
+  }
+
+  &.hasOverflow.alwaysVisible {
+    opacity: 1;
+  }
+
+  &.dragging {
+    opacity: 1 !important;
+  }
+}
+
+// Scrollbar Thumb
+.scrollbarThumb {
+  position: absolute;
+  background: #5a607a54;
+  transition: opacity 0.2s;
+  // cursor: grab;
+
+  // &:active {
+  //   cursor: grabbing;
+  // }
+}
+
+// Container needs hover support
+.scrollContainer {
+  position: relative;
+
+  &:hover {
+    .scrollbarTrack.hasOverflow.visibleOnHover {
+      opacity: 1;
+    }
+  }
+}
+
+// Hide native scrollbar
+.hideScrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
