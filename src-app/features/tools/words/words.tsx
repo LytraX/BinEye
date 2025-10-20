@@ -3,9 +3,10 @@ import { Tabs, TabList, Tab, Box, tabClasses, List, ListItemButton, ListItem } f
 import { LuPlus as AddIcon, LuX as CloseIcon } from 'react-icons/lu';
 import { FlexyScrollbar } from '@ui/flexy-scrollbar/flexy-scrollbar';
 import { ToolSurface } from '@ui/tool-surface';
+import { MainToolbar } from '@/words/features/main-toolbar';
+import { Welcome } from '@/words/features/welcome';
 import { Sheet } from '@/words/features/sheet';
 import { useWordsHandler } from './use-words-handler';
-import { Welcome } from './features/welcome';
 import styles from './words.module.css';
 
 function WordsComponent() {
@@ -14,6 +15,7 @@ function WordsComponent() {
     tabsRef,
     sheetsArray,
     activeIndex,
+    documentFile,
     hasSheets,
     handleTabChange,
     handleAddSheet,
@@ -32,11 +34,12 @@ function WordsComponent() {
 
   return (
     <ToolSurface className={styles.bitsVars}>
+      {documentFile && <MainToolbar />}
       <Tabs
         value={activeIndex}
         onChange={handleTabChange}
         sx={{
-          height: '100%',
+          flex: 1,
           display: 'flex',
           flexDirection: 'column',
           backgroundColor: 'transparent',
@@ -46,12 +49,12 @@ function WordsComponent() {
           sx={{
             position: 'relative',
             backgroundColor: '#21252b',
-            paddingBottom: 0.5,
+            paddingBottom: documentFile ? 0 : '1px',
           }}
         >
           <Box
             sx={{
-              display: 'flex',
+              display: documentFile ? 'flex' : 'none',
               justifyContent: 'space-between',
               p: 0.5,
             }}

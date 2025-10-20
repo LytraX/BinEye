@@ -1,5 +1,5 @@
 import { TbLogicXor, TbLogicAnd } from 'react-icons/tb';
-import { BitIntResolution, BitnumOperations } from '@domain/types';
+import { BitIntResolution, BitnumOperations } from '@shared/tools/words/domain/blocks';
 import { BitsLabel } from './bits';
 import { IconType } from 'react-icons';
 

@@ -1,0 +1,46 @@
+import { create } from 'zustand';
+import { DialogStore } from './types';
+
+export const useDialogStore = create<DialogStore>(set => ({
+  open: false,
+  title: '',
+  content: '',
+  icon: undefined,
+  isLoading: false,
+  showCancel: undefined,
+  onConfirm: undefined,
+  onCancel: undefined,
+  onClose: undefined,
+  confirmText: undefined,
+  cancelText: undefined,
+  confirmButtonProps: undefined,
+  cancelButtonProps: undefined,
+  actions: undefined,
+
+  openDialog: config =>
+    set({
+      ...config,
+      open: true,
+      isLoading: false,
+    }),
+
+  closeDialog: () =>
+    set({
+      open: false,
+      title: '',
+      content: '',
+      icon: undefined,
+      showCancel: undefined,
+      onConfirm: undefined,
+      onCancel: undefined,
+      onClose: undefined,
+      confirmText: undefined,
+      cancelText: undefined,
+      confirmButtonProps: undefined,
+      cancelButtonProps: undefined,
+      actions: undefined,
+      isLoading: false,
+    }),
+
+  setDialogLoading: loading => set({ isLoading: loading }),
+}));

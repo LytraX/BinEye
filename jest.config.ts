@@ -93,6 +93,13 @@ const config: Config = {
 
   // A map from regular expressions to module names or to arrays of module names that allow to stub out resources with a single module
   moduleNameMapper: {
+    '@shared/(.*)': '<rootDir>/src-shared/typescript/$1',
+    '@root/(.*)': '<rootDir>/$1',
+
+    '@/words/features/(.*)': '<rootDir>/src-app/features/tools/words/features/$1',
+    '@/words/ui/(.*)': '<rootDir>/src-app/features/tools/words/ui/$1',
+    '@/words/stores/(.*)': '<rootDir>/src-app/features/tools/words/stores/$1',
+
     '^@assets/(.*)$': '<rootDir>/src-app/assets/$1',
     '^@domain/(.*)$': '<rootDir>/src-app/domain/$1',
     '^@infrastructure/(.*)$': '<rootDir>/src-app/infrastructure/$1',

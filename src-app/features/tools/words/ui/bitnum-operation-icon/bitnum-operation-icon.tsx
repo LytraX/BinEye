@@ -1,5 +1,5 @@
 import { TbLogicXor, TbLogicAnd, TbTilde, TbLogicOr } from 'react-icons/tb';
-import { BitnumOperations } from '@domain/types';
+import { BitnumOperations } from '@shared/tools/words/domain/blocks';
 import { IoRadioButtonOff, IoRadioButtonOn } from 'react-icons/io5';
 import { BsFillDice5Fill } from 'react-icons/bs';
 

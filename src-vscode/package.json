@@ -7,24 +7,66 @@
   "author": "",
   "license": "ISC",
   "type": "commonjs",
-  "main": "./out/extension.js",
+  "main": "./out/src-vscode/src/extension.js",
   "publisher": "Christos Lytras",
   "engines": {
     "vscode": "^1.80.0"
   },
+  "activationEvents": [
+    "*"
+  ],
   "contributes": {
-    "commands": [
+    "languages": [
       {
-        "command": "bineye.openReactApp",
-        "title": "Open React App"
+        "id": "bineye-words-session",
+        "extensions": [
+          ".words.bineye"
+        ],
+        "aliases": [
+          "BinEye Words Session"
+        ],
+        "icon": {
+          "light": "assets/wordsicon.svg",
+          "dark": "assets/wordsicon.svg"
+        }
       }
     ],
+    "customEditors": [
+      {
+        "viewType": "bineye.words.editor",
+        "displayName": "BinEye Words Editor",
+        "selector": [
+          {
+            "filenamePattern": "*.words.bineye"
+          }
+        ],
+        "priority": "default"
+      }
+    ],
+    "commands": [
+      {
+        "command": "bineye.words.newDocument",
+        "title": "BinEye Words Document",
+        "shortTitle": "BinEye Words Document"
+      },
+      {
+        "command": "bineye.openApp",
+        "title": "BinEye: Open App"
+      }
+    ],
+    "menus": {
+      "file/newFile": [
+        {
+          "command": "bineye.words.newDocument"
+        }
+      ]
+    },
     "viewsContainers": {
       "activitybar": [
         {
           "id": "bineyeContainer",
           "title": "BinEye",
-          "icon": "assets/appicon.svg"
+          "icon": "assets/bineye-mono.svg"
         }
       ]
     },
@@ -34,7 +76,7 @@
           "type": "webview",
           "id": "bineyeView",
           "name": "BinEye",
-          "icon": "assets/appicon.svg"
+          "icon": "assets/bineye-mono.svg"
         }
       ]
     }
@@ -52,5 +94,8 @@
     "@vscode/vsce": "^3.6.2",
     "fs-extra": "^11.3.2",
     "typescript": "^5.9.3"
+  },
+  "dependencies": {
+    "nanoid": "^5.1.6"
   }
 }

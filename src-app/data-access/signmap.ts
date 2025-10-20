@@ -1,4 +1,4 @@
-import { BitIntResolution, BlockIndex } from '@domain/types';
+import { BitIntResolution, BlockIndex } from '@shared/tools/words/domain/blocks';
 import superjson from 'superjson';
 
 export class SignMap {

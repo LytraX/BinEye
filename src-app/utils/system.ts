@@ -1,5 +1,11 @@
-export const isVSCode = typeof acquireVsCodeApi !== 'undefined';
-export const vscodeApi = isVSCode ? acquireVsCodeApi() : null;
+if (typeof globalThis !== 'undefined' && typeof window === 'undefined') {
+  // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+  // @ts-expect-error
+  globalThis.window = {};
+}
+
+export const vscodeApi = typeof acquireVsCodeApi !== 'undefined' ? acquireVsCodeApi() : null;
+export const isVSCode = vscodeApi !== null;
 export const isWindows = window.bineye?.os?.platform === 'windows';
 export const isMacOS = window.bineye?.os?.platform === 'macos';
 export const isLinux = window.bineye?.os?.platform === 'linux';
@@ -7,6 +13,10 @@ export const isCppBackend = window.bineye?.backend?.implementation === 'cpp';
 export const isPWA = isPWAInstalled();
 
 function isPWAInstalled() {
+  if (!window.matchMedia || !window.navigator) {
+    return false;
+  }
+
   const isStandalone = window.matchMedia('(display-mode: standalone)').matches;
   const isIOSStandalone = 'standalone' in window.navigator && window.navigator.standalone;
 

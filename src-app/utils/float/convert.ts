@@ -1,4 +1,4 @@
-import { BitIntResolution } from '@domain/types';
+import { BitIntResolution } from '@shared/tools/words/domain/blocks';
 import { FloatFormats, FloatStandard, getFloatFormatKey } from './types';
 import { formatScientific, formatScientificFromString } from './utils';
 

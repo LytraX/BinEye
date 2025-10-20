@@ -1,5 +1,5 @@
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
-import { BitIntResolution, BlockType } from '@domain/types';
+import { BitIntResolution, BlockType } from '@shared/tools/words/domain/blocks';
 import { BlocksMinimapProps, MinimapBlockInfo, UpdateMinimapFn } from './types';
 
 export function useBlocksMinimapHandler({

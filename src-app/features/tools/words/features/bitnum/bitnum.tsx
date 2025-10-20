@@ -1,5 +1,5 @@
 import { Box } from '@mui/joy';
-import { BitIntResolution } from '@domain/types';
+import { BitIntResolution } from '@shared/tools/words/domain/blocks';
 import { RenderPortal } from '@ui/render-portal';
 import { DataAttributes } from '@utils/types';
 import { useWordSign, useWordValue } from '@/words/stores/bits-store';

@@ -1,0 +1,31 @@
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "module": "esnext",
+    "moduleResolution": "node",
+    "esModuleInterop": true,
+    "allowSyntheticDefaultImports": true,
+    "strictNullChecks": true,
+    "composite": true,
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "jsx": "react-jsx",
+    "resolveJsonModule": true,
+    "rootDir": "./",
+    "baseUrl": "./typescript",
+    "paths": {
+      "@root": ["../../"],
+      "@root/*": ["../../*"],
+
+      "@shared/domain": ["./domain"],
+      "@shared/domain/*": ["./domain/*"],
+      "@shared/ui": ["./ui"],
+      "@shared/ui/*": ["./ui/*"],
+      "@shared/utils": ["./utils"],
+      "@shared/utils/*": ["./utils/*"],
+      "@shared/tools": ["./tools"],
+      "@shared/tools/*": ["./tools/*"],
+    }
+  },
+  "include": ["typescript/**/*.ts", "typescript/**/*.tsx"],
+}

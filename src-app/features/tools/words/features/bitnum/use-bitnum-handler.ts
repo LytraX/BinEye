@@ -1,8 +1,8 @@
 import { useCallback, useMemo, useRef } from 'react';
-import { BitIntResolution, BitnumOperations } from '@domain/types';
+import { BitIntResolution, BitnumOperations } from '@shared/tools/words/domain/blocks';
 import { FloatFormats, getFloatFormatKey } from '@utils/float/types';
 import { expandConverterOption } from '@utils/integer/convert';
-import { useBitsStore } from '@/words/stores/bits-store';
+import { useBitsStore, useNumberConverters } from '@/words/stores/bits-store';
 import type { NumberMethods } from './number-input';
 import { getFloatBitsLabels } from './utils';
 import { BitsLabel } from './bits';
@@ -18,7 +18,7 @@ export function useBitnumHandler({ bits, index }: { bits: BitIntResolution; inde
   const bitwiseNot = useBitsStore(state => state.bitwiseNot);
   const toggleWordSign = useBitsStore(state => state.toggleWordSign);
   const toggleWordBit = useBitsStore(state => state.toggleWordBit);
-  const selectedConverters = useBitsStore(state => state.converters);
+  const selectedConverters = useNumberConverters();
   const focusedBlock = useBitsStore(state => state.focusedBlock);
   const focus = useBitsStore(state => state.focus);
   // const unfocus = useBitsStore(state => state.unfocus);

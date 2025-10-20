@@ -1,6 +1,6 @@
 import { memo, useImperativeHandle, useMemo, useRef } from 'react';
 import { Box } from '@mui/joy';
-import { BitIntResolution, BlockType, BlockTypes } from '@domain/types';
+import { BitIntResolution, BlockType, BlockTypes } from '@shared/tools/words/domain/blocks';
 import { BlocksMinimap } from '@/words/ui/blocks-minimap';
 import { useBitsStore, useNumberSignes } from '@/words/stores/bits-store';
 import { BitNum } from '../bitnum';

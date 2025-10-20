@@ -79,8 +79,11 @@ export function createStorageSuperJson<T>() {
         str = localStorage.getItem(key);
       }
 
-      if (!str) return null;
-      return superjson.parse(str);
+      if (!str) {
+        return null;
+      }
+
+      return superjson.parse<Partial<T> | null>(str);
     },
 
     setItem: (key: string, value: Partial<T>) => {

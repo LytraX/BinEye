@@ -1,5 +1,5 @@
 import { Box } from '@mui/joy';
-import { BitColorResolution, ColorRGBAParts } from '@domain/types';
+import { BitColorResolution, ColorRGBAParts } from '@shared/tools/words/domain/blocks';
 import { ColorRGBAByteIndexBE, ColorRGBAByteIndexesBE } from '@domain/colors';
 import { DataAttributes } from '@utils/types';
 import { useColorValues } from '@/words/stores';

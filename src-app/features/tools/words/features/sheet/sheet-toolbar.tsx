@@ -4,7 +4,6 @@ import {
   Sheet,
   Select,
   Option,
-  Chip,
   Autocomplete,
   Box,
   Typography,
@@ -17,10 +16,11 @@ import {
   BitIntResolution,
   FlagOption,
   FlagOptions,
-} from '@domain/types';
+  NumberDefinition,
+} from '@shared/tools/words/domain/blocks';
+import { useBitsStore, useNumberConverters, useNumberDefinitions } from '@/words/stores/bits-store';
 import { NumConverterPicker } from '@/words/ui/num-converter-picker';
 import { blockTypeCaption } from '@utils/string';
-import { NumberDefinition, useBitsStore } from '@/words/stores/bits-store';
 
 interface SheetToolbarProps {
   sheetId: string;
@@ -37,8 +37,8 @@ const ToolLabel = forwardRef<HTMLDivElement, TypographyProps>((props, ref) => (
 
 export function SheetToolbar({ sheetId, sx }: SheetToolbarProps) {
   const intResolution = useBitsStore(state => state.intResolution);
-  const numberDefinitions = useBitsStore(state => state.numberDefinitions);
-  const converters = useBitsStore(state => state.converters);
+  const numberDefinitions = useNumberDefinitions();
+  const converters = useNumberConverters();
   const setNumberVisibility = useBitsStore(state => state.setNumberVisibility);
   const setConverters = useBitsStore(state => state.setConverters);
   const setIntResolution = useBitsStore(state => state.setIntResolution);
@@ -55,22 +55,23 @@ export function SheetToolbar({ sheetId, sx }: SheetToolbarProps) {
   };
 
   const handleNumDefVisibilityChange = (e: SyntheticEvent, value: NumberDefinition[]) => {
-    numberDefinitions.forEach(def => {
-      const current = value.find(v => v.type === def.type && v.bits === def.bits);
+    numberDefinitions?.definitionsBaseExcluded.forEach(def => {
+      const current = value.findIndex(v => v.type === def.type && v.bits === def.bits);
 
-      if (current) {
-        return;
-      }
-
-      setNumberVisibility(def, false);
-    });
-    value.forEach(def => {
-      setNumberVisibility(def, true);
+      setNumberVisibility(def, current !== -1);
     });
   };
 
   const handleOptionsChange = (event: React.SyntheticEvent | null, value: FlagOption[]) => {
     setFlagOptions(value);
+  };
+
+  const handleConvertersReset = () => {
+    setConverters(undefined);
+  };
+
+  const handleConvertersClear = () => {
+    setConverters([]);
   };
 
   return (
@@ -94,14 +95,7 @@ export function SheetToolbar({ sheetId, sx }: SheetToolbarProps) {
             <Option
               key={`sheet-${sheetId}-option-resolution-${resolution}`}
               value={resolution.toString()}
-              label={
-                <>
-                  <Chip size="sm" sx={{ mr: 0.5 }}>
-                    Res
-                  </Chip>
-                  {resolution}
-                </>
-              }
+              label={resolution.toString()}
             >
               {resolution}
             </Option>
@@ -130,14 +124,19 @@ export function SheetToolbar({ sheetId, sx }: SheetToolbarProps) {
       >
         <Box sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center' }}>
           <ToolLabel>Converters</ToolLabel>
-          <NumConverterPicker defaultValue={converters} onChange={setConverters} />
+          <NumConverterPicker
+            value={converters}
+            onChange={setConverters}
+            onClear={handleConvertersClear}
+            onReset={handleConvertersReset}
+          />
         </Box>
         <Box sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center' }}>
           <ToolLabel>Formats</ToolLabel>
           <Autocomplete
             multiple
-            options={numberDefinitions}
-            value={numberDefinitions.filter(def => def.visible)}
+            options={numberDefinitions?.definitionsBaseExcluded ?? []}
+            value={numberDefinitions?.definitionsBaseExcluded.filter(def => def.visible) ?? []}
             getOptionLabel={option => blockTypeCaption(option.type, option.bits)}
             isOptionEqualToValue={(option, value) =>
               option.type === value.type && option.bits === value.bits

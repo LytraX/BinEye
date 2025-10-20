@@ -13,6 +13,7 @@
 #include "infrastructure/Console.h"
 #include "infrastructure/FrontPackageInfo.h"
 #include "infrastructure/AcknowledgeBackend.h"
+#include "infrastructure/FileSystemBindings.h"
 #include "utils/PathUtils.h"
 #include "bineye.h"
 
@@ -38,6 +39,9 @@ int main(int argc, char* argv[]) {
 
     IconManager::setIcon(w);
     AcknowledgeBackend::acknowledge(w);
+
+    // Register file system bindings
+    FileSystemBindings::registerBindings(w);
 
     // w.bind("startLongTask", [&](const std::string &raw) -> std::string {
     //     // parse with json-c

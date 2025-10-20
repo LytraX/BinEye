@@ -1,7 +1,7 @@
 import { memo, useEffect, useImperativeHandle, useState } from 'react';
 import { enqueueSnackbar } from 'notistack';
 import cc from 'classcat';
-import { BitIntResolution, BlockType } from '@domain/types';
+import { BitIntResolution, BlockType } from '@shared/tools/words/domain/blocks';
 import { validateMultibaseNumber } from '@utils/integer/validate';
 import { validateFloatNumber } from '@utils/float/validate';
 import { printToBase } from '@utils/integer/convert';
