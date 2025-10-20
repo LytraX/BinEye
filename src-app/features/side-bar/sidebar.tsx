@@ -1,7 +1,7 @@
 import { Link, useLocation } from 'react-router';
 import { Box, IconButton } from '@mui/joy';
-import { LuBinary, LuSettings } from 'react-icons/lu';
 import AppIcon from '@assets/appicon.svg';
+import WordsIcon from '@assets/wordsicon.svg';
 import cc from 'classcat';
 
 export function SideBar() {
@@ -30,6 +30,10 @@ export function SideBar() {
           borderStyle: 'solid',
           color: '#ffca00',
           backgroundColor: 'midnightblue',
+          borderTopRightRadius: 16,
+          borderTopLeftRadius: 2,
+          borderBottomLeftRadius: 16,
+          borderBottomRightRadius: 2,
         },
         '& .active:hover': {
           backgroundColor: 'midnightblue',
@@ -46,7 +50,7 @@ export function SideBar() {
           component={Link}
           to="/tools/words"
         >
-          <LuBinary />
+          <img src={WordsIcon} alt="Words" width={24} height={24} />
         </IconButton>
       </Box>
       {/* <Box>

@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
-import { BitIntResolution, BlockType } from '@domain/types';
-import { useBitsStore } from '@/words/stores';
+import { BitIntResolution, BlockType } from '@shared/tools/words/domain/blocks';
+import { useNumberDefinitions } from '@/words/stores';
 
 interface BlockConfig {
   type: BlockType;
@@ -16,7 +16,7 @@ interface BlocksConfig {
 }
 
 export function useBlockConfigs(resolution: BitIntResolution): BlocksConfig {
-  const numberDefinitions = useBitsStore(state => state.numberDefinitions);
+  const numberDefinitions = useNumberDefinitions();
 
   return useMemo(() => {
     const config: BlocksConfig = {
@@ -27,8 +27,8 @@ export function useBlockConfigs(resolution: BitIntResolution): BlocksConfig {
         bits: 32,
         blocksCount: resolution / 8,
         visible:
-          numberDefinitions.find(def => def.type === 'color32' && def.bits === 32)?.visible ===
-          true,
+          numberDefinitions.definitions.find(def => def.type === 'color32' && def.bits === 32)
+            ?.visible === true,
       },
     };
     let currentBits = resolution;
@@ -39,7 +39,8 @@ export function useBlockConfigs(resolution: BitIntResolution): BlocksConfig {
         bits: currentBits,
         blocksCount: resolution / currentBits,
         visible:
-          numberDefinitions.find(
+          currentBits === resolution || // Base integer is always visible
+          numberDefinitions.definitions.find(
             def =>
               (def.type === 'integer' && resolution === currentBits) ||
               (def.type === 'integer' && def.bits === currentBits && def.visible)

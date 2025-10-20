@@ -1,9 +1,9 @@
 import { Routes, Route } from 'react-router';
-import { AppLayout } from '@ui/app-layout';
 import { AnimationLayout } from '@ui/animation-layout';
-import { Words } from '@features/tools';
+import { AppLayout } from '@ui/app-layout';
+import { IndexController } from '@features/index-controller';
 import { Settings } from '@features/settings';
-import { Welcome } from '@features/welcome';
+import { Words } from '@features/tools';
 
 export function AppRoutes() {
   return (
@@ -13,7 +13,7 @@ export function AppRoutes() {
           index
           element={
             <AnimationLayout>
-              <Welcome />
+              <IndexController />
             </AnimationLayout>
           }
         />

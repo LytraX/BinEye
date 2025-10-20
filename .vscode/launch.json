@@ -23,7 +23,11 @@
       "outFiles": [
         "${workspaceFolder}/src-vscode/out/**/*.js"
       ],
-      "preLaunchTask": "extension: compile"
+      "preLaunchTask": "extension: compile",
+      "env": {
+        "VSCODE_DEBUG_MODE": "true",
+        "NODE_ENV": "development"
+      }
     },
   ]
 }

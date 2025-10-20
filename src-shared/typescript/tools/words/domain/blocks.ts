@@ -1,8 +1,21 @@
+import { boolean, literal, number, object, union, enum as zEnum, infer as zInfer } from 'zod/mini';
+
 export type BitIntResolution = 8 | 16 | 32 | 64 | 128 | 256 | 512 | 1024;
 
 export const BitIntResolutions: BitIntResolution[] = [8, 16, 32, 64, 128, 256, 512, 1024];
 
 export const BitIntAvailableResolutions: BitIntResolution[] = [32, 64, 128, 256, 512, 1024];
+
+export const BitIntResolutionSchema = union([
+  literal(8),
+  literal(16),
+  literal(32),
+  literal(64),
+  literal(128),
+  literal(256),
+  literal(512),
+  literal(1024),
+]);
 
 export type BitColorResolution = 32;
 
@@ -32,11 +45,15 @@ export const BlockTypes = {
 export type BlockTypeName = keyof typeof BlockTypes;
 export type BlockType = (typeof BlockTypes)[BlockTypeName];
 
+export const BlockTypeSchema = zEnum(Object.values(BlockTypes));
+
 export type BlockIndex = number;
 
 export type NumberBase = number; // 2 to 64
 
 export type SignMode = 'signed' | 'unsigned';
+
+export type BlockFocus = [BlockType | null, BitIntResolution | null, BlockIndex | null];
 
 export type BitnumOperations =
   | 'all'
@@ -67,3 +84,20 @@ export const FlagOptions = {
 
 export type FlagOptionName = keyof typeof FlagOptions;
 export type FlagOption = (typeof FlagOptions)[FlagOptionName];
+
+export const NumberDefinitionSchema = object({
+  type: BlockTypeSchema,
+  bits: number(),
+  visible: boolean(),
+});
+
+export type NumberDefinition = zInfer<typeof NumberDefinitionSchema>;
+
+export const Default64BitNumberDefinitions: NumberDefinition[] = [
+  { type: 'integer', bits: 32, visible: true },
+  { type: 'integer', bits: 16, visible: true },
+  { type: 'integer', bits: 8, visible: true },
+  { type: 'color32', bits: 32, visible: true },
+];
+
+export const DefaultIntConverters = ['A2', 'A8', 'A16'];

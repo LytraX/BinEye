@@ -1,18 +1,23 @@
 import { useState } from 'react';
-import { Box } from '@mui/joy';
+import { Box, Button, Chip, Divider } from '@mui/joy';
 import { Popper } from '@mui/base/Popper';
 import { ClickAwayListener } from '@mui/base/ClickAwayListener';
-import { Option } from './option';
 import { ListOption } from './list-option';
 import { ListHeader } from './list-header';
 
 interface NumConverterPickerProps {
-  defaultValue?: string[];
+  value: string[];
   onChange?: (options: string[]) => void;
+  onReset?: () => void;
+  onClear?: () => void;
 }
 
-export function NumConverterPicker({ defaultValue = [], onChange }: NumConverterPickerProps) {
-  const [options, setOptions] = useState<string[]>(defaultValue);
+export function NumConverterPicker({
+  value = [],
+  onChange,
+  onReset,
+  onClear,
+}: NumConverterPickerProps) {
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const open = Boolean(anchorEl);
 
@@ -28,28 +33,22 @@ export function NumConverterPicker({ defaultValue = [], onChange }: NumConverter
   };
 
   const handleOptionToggle = (option: string) => {
-    setOptions(prevOptions => {
-      const opts = prevOptions.includes(option)
-        ? prevOptions.filter(o => o !== option)
-        : [...prevOptions, option];
-      const newOptions = opts.sort((a, b) => {
-        if (b.charAt(0) !== 'A') {
-          return -1;
-        }
-        if (a.charAt(0) !== 'A') {
-          return 1;
-        }
-        const na = a.charCodeAt(0) + parseInt(a.replace(/\D+/g, '') || '0', 10);
-        const nb = b.charCodeAt(0) + parseInt(b.replace(/\D+/g, '') || '0', 10);
-        return na - nb;
-      });
-
-      if (onChange) {
-        onChange(newOptions);
+    const opts = value.includes(option) ? value.filter(o => o !== option) : [...value, option];
+    const newOptions = opts.sort((a, b) => {
+      if (b.charAt(0) !== 'A') {
+        return -1;
       }
-
-      return newOptions;
+      if (a.charAt(0) !== 'A') {
+        return 1;
+      }
+      const na = a.charCodeAt(0) + parseInt(a.replace(/\D+/g, '') || '0', 10);
+      const nb = b.charCodeAt(0) + parseInt(b.replace(/\D+/g, '') || '0', 10);
+      return na - nb;
     });
+
+    if (onChange) {
+      onChange(newOptions);
+    }
   };
 
   return (
@@ -57,14 +56,8 @@ export function NumConverterPicker({ defaultValue = [], onChange }: NumConverter
       <Box
         onClick={handleClick}
         sx={theme => ({
-          // display: 'flex',
           flexDirection: 'row',
-          // p: 0.5,
-          pt: 0.5,
-          pl: 0.5,
-          // gap: 0.5,
           flexWrap: 'wrap',
-          // alignSelf: 'stretch',
           boxShadow: theme.shadow.xs,
           borderRadius: theme.radius.sm,
           border: '1px solid',
@@ -72,30 +65,35 @@ export function NumConverterPicker({ defaultValue = [], onChange }: NumConverter
           backgroundColor: theme.vars.palette.background.surface,
           minWidth: 160,
           maxWidth: 240,
-          // minHeight: '2rem',
+          minHeight: 20,
           overflow: 'hidden',
           lineClamp: 2,
+          paddingBlock: '2px',
           display: '-webkit-box',
-          // lineHeight: 'normal',
-          lineHeight: '0.675rem',
+          lineHeight: 'normal',
           whiteSpace: 'normal',
           wordBreak: 'break-word',
           WebkitBoxOrient: 'vertical',
           WebkitLineClamp: 2,
         })}
       >
-        {options.length === 0 && (
-          <Option
-            variant="plain"
-            color="neutral"
-            sx={theme => ({ mt: 0.1, color: theme.palette.text.tertiary })}
-          >
-            None
-          </Option>
-        )}
-        {options.map(option => (
-          <Option key={option}>{option}</Option>
-        ))}
+        <Box sx={{ display: 'inline-flex', gap: '4px', padding: '3px' }}>
+          {value.length === 0 && (
+            <Chip
+              variant="plain"
+              color="neutral"
+              size="sm"
+              sx={theme => ({ mt: 0, color: theme.palette.text.tertiary })}
+            >
+              None
+            </Chip>
+          )}
+          {value.map(option => (
+            <Chip key={option} size="sm">
+              {option}
+            </Chip>
+          ))}
+        </Box>
       </Box>
       <Popper
         open={open}
@@ -130,7 +128,7 @@ export function NumConverterPicker({ defaultValue = [], onChange }: NumConverter
             >
               {Array.from({ length: 63 }).map((_, i) => {
                 const option = `A${i + 2}`;
-                const selected = options.includes(option);
+                const selected = value.includes(option);
 
                 return (
                   <ListOption
@@ -157,7 +155,7 @@ export function NumConverterPicker({ defaultValue = [], onChange }: NumConverter
               }}
             >
               {['FLOAT'].map(option => {
-                const selected = options.includes(option);
+                const selected = value.includes(option);
 
                 return (
                   <ListOption
@@ -171,6 +169,37 @@ export function NumConverterPicker({ defaultValue = [], onChange }: NumConverter
                 );
               })}
             </Box>
+            {Boolean(onReset || onClear) && (
+              <>
+                <Divider />
+                <Box
+                  sx={{
+                    display: 'flex',
+                    gap: 0.5,
+                    my: 1,
+                    '& button': {
+                      px: 1,
+                      py: 0.5,
+                      fontSize: '0.75rem',
+                      fontWeight: 'normal',
+                      lineHeight: 1,
+                      minHeight: 'unset',
+                    },
+                  }}
+                >
+                  {onReset && (
+                    <Button size="sm" variant="outlined" onClick={onReset}>
+                      Reset
+                    </Button>
+                  )}
+                  {onClear && (
+                    <Button size="sm" variant="outlined" onClick={onClear}>
+                      Clear
+                    </Button>
+                  )}
+                </Box>
+              </>
+            )}
           </Box>
         </ClickAwayListener>
       </Popper>

@@ -1,23 +1,17 @@
 import superjson from 'superjson';
-import { BitIntResolution, FlagOption } from '@domain/types';
+import { BitsSheetDocumentRecord } from '@shared/tools/words/domain/sheet';
 import {
-  BlockFocus,
-  Default64BitNumberDefinitions,
-  DefaultIntConverters,
+  BitIntResolution,
+  FlagOption,
   NumberDefinition,
-} from '@/words/stores/bits-store';
+  BlockFocus,
+} from '@shared/tools/words/domain/blocks';
 import { ScrollMap } from './scrollmap';
+import { NumberDefinitions } from './number-definitions';
 
-export interface BitsSheetRecord {
-  id: string;
-  displayName: string;
-  int: bigint;
-  intResolution: BitIntResolution;
+export interface BitsSheetRecord extends BitsSheetDocumentRecord {
   focusedBlock: BlockFocus;
-  signMap: Map<string, boolean>;
   scrollMap: ScrollMap;
-  numberDefinitions: NumberDefinition[];
-  converters: string[];
   flagOptions: FlagOption[];
 }
 
@@ -30,7 +24,7 @@ export class BitsSheet implements BitsSheetRecord {
   signMap: Map<string, boolean>;
   scrollMap: ScrollMap;
   numberDefinitions: NumberDefinition[];
-  converters: string[] = [];
+  converters?: string[] = [];
   flagOptions: FlagOption[] = [];
 
   constructor(
@@ -52,8 +46,8 @@ export class BitsSheet implements BitsSheetRecord {
     this.focusedBlock = focusedBlock;
     this.signMap = signMap;
     this.scrollMap = scrollMap;
-    this.numberDefinitions = numberDefinitions ?? Default64BitNumberDefinitions;
-    this.converters = converters ?? DefaultIntConverters;
+    this.numberDefinitions = NumberDefinitions.createDefinitions(intResolution, numberDefinitions);
+    this.converters = converters;
     this.flagOptions = flagOptions ?? [];
   }
 
@@ -108,6 +102,18 @@ export class BitsSheet implements BitsSheetRecord {
       data.numberDefinitions,
       data.converters,
       data.flagOptions
+    );
+  }
+
+  static dataNeedsStoring(data: Partial<BitsSheetRecord>): boolean {
+    return (
+      data.id !== undefined ||
+      data.displayName !== undefined ||
+      data.int !== undefined ||
+      data.intResolution !== undefined ||
+      data.signMap !== undefined ||
+      data.numberDefinitions !== undefined ||
+      data.converters !== undefined
     );
   }
 }

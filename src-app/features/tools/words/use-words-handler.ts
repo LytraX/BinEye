@@ -12,6 +12,7 @@ export function useWordsHandler() {
   const removeSheet = useSheetsStore(state => state.removeSheet);
   const updateSheet = useSheetsStore(state => state.updateSheet);
   const setActiveSheet = useSheetsStore(state => state.setActiveSheet);
+  const documentFile = useSheetsStore(state => state.documentFile);
   const setSheet = useBitsStore(state => state.setSheet);
   const { openEditPopper, closeEditPopper } = useEditPopper();
   const sheetsArray = Array.from(sheets.entries());
@@ -26,17 +27,18 @@ export function useWordsHandler() {
     }
 
     useBitsStore.getState().setSheet(sheet);
-  }, []);
+  }, [activeSheetKey]);
 
   const handleTabChange = (_event: React.SyntheticEvent | null, value: string | number | null) => {
     if (typeof value === 'number') {
       const selectedKey = sheetsArray[value]?.[0] || null;
       const sheet = selectedKey ? sheets.get(selectedKey) : null;
+
       if (!sheet || !selectedKey) {
         return;
       }
+
       setActiveSheet(selectedKey);
-      setSheet(sheet);
     }
   };
 
@@ -72,7 +74,7 @@ export function useWordsHandler() {
           return;
         }
 
-        updateSheet(sheetId, { displayName: newName });
+        updateSheet(sheetId, { displayName: newName }, { flash: true });
       },
       onClose: () => {
         closeEditPopper();
@@ -86,6 +88,7 @@ export function useWordsHandler() {
     sheets,
     activeSheetKey,
     sheetsArray,
+    documentFile,
     activeIndex,
     hasSheets,
     handleTabChange,

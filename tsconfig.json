@@ -9,14 +9,27 @@
     "jsx": "react-jsx",
     "resolveJsonModule": true,
     "baseUrl": "./src-app",
-    "types": ["vite/client", "node", "jest"],
+    "rootDir": ".",
+    "types": ["vite/client", "node", "jest", "wicg-file-system-access"],
     "paths": {
+      "@shared": ["../src-shared/typescript"],
+      "@shared/*": ["../src-shared/typescript/*"],
       "@root": ["../"],
       "@root/*": ["../*"],
+
+      "@/words/features": ["./features/tools/words/features"],
+      "@/words/features/*": ["./features/tools/words/features/*"],
+      "@/words/ui": ["./features/tools/words/ui"],
+      "@/words/ui/*": ["./features/tools/words/ui/*"],
+      "@/words/stores": ["./features/tools/words/stores"],
+      "@/words/stores/*": ["./features/tools/words/stores/*"],
+
       "@assets": ["./assets"],
       "@assets/*": ["./assets/*"],
       "@domain": ["./domain"],
       "@domain/*": ["./domain/*"],
+      "@i18n": ["./i18n"],
+      "@i18n/*": ["./i18n/*"],
       "@infrastructure": ["./infrastructure"],
       "@infrastructure/*": ["./infrastructure/*"],
       "@data-access": ["./data-access"],
@@ -38,21 +51,17 @@
       "@wasm": ["./wasm"],
       "@wasm/*": ["./wasm/*"],
       "@workers": ["./workers"],
-      "@workers/*": ["./workers/*"],
-
-      "@/words/features": ["./features/tools/words/features"],
-      "@/words/features/*": ["./features/tools/words/features/*"],
-      "@/words/ui": ["./features/tools/words/ui"],
-      "@/words/ui/*": ["./features/tools/words/ui/*"],
-      "@/words/stores": ["./features/tools/words/stores"],
-      "@/words/stores/*": ["./features/tools/words/stores/*"],
+      "@workers/*": ["./workers/*"]
     },
   },
   "include": [
+    "*.ts",
     "src-app",
     "vite.config.ts",
     "eslint.config.mjs",
     "jest.config.ts",
     "scripts/**/*.ts",
+    "experiments/app/**/*.ts",
+    "../src-shared/typescript/**/*.ts?"
   ]
 }

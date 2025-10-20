@@ -32,7 +32,11 @@ export default tseslint.config(
     files: ['**/*.{ts,tsx}'],
     languageOptions: {
       parserOptions: {
-        project: ['./tsconfig.json'],
+        project: [
+          './tsconfig.json',
+          './src-vscode/tsconfig.json',
+          './src-shared/tsconfig.json',
+        ],
         projectService: true,
         tsconfigRootDir: path.dirname(fileURLToPath(import.meta.url)),
       },
@@ -66,6 +70,12 @@ export default tseslint.config(
       react: {
         version: 'detect',
       },
+    },
+  },
+  {
+    files: ['experiments/app/**/*.ts'],
+    rules: {
+      'no-console': 'off',
     },
   },
 );

@@ -1,6 +1,6 @@
 import { useEffect, useImperativeHandle, useMemo, useRef } from 'react';
 import debounce from 'lodash.debounce';
-import { BitIntResolution, BlockType } from '@domain/types';
+import { BitIntResolution, BlockType } from '@shared/tools/words/domain/blocks';
 import { BlocksMinimapRef } from '@/words/ui/blocks-minimap/types';
 import { useBitsStore } from '@/words/stores/bits-store';
 import { NumGroupRef } from '../num-group';

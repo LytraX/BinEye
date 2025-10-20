@@ -1,7 +1,7 @@
 import { memo, useEffect, useRef, useCallback } from 'react';
 import cc from 'classcat';
 import { drawRoundedRect } from '@utils/graphics/canvas';
-import { BitIntResolution } from '@domain/types';
+import { BitIntResolution } from '@shared/tools/words/domain/blocks';
 import styles from './bits.module.scss';
 
 export interface BitsLabel {

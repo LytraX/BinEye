@@ -2,8 +2,10 @@ import { BrowserRouter } from 'react-router';
 import { SnackbarProvider } from 'notistack';
 import CssBaseline from '@mui/joy/CssBaseline';
 import { CssVarsProvider } from '@mui/joy/styles';
+import { DialogSystem } from '@shared/ui/dialog-system';
 import { EditPopper } from '@ui/edit-popper';
 import { AppRoutes } from './app-routes';
+import '@i18n';
 import '@styles/snackbar.scss';
 
 export function App() {
@@ -20,6 +22,7 @@ export function App() {
         <AppRoutes />
       </BrowserRouter>
       <EditPopper />
+      <DialogSystem />
     </CssVarsProvider>
   );
 }

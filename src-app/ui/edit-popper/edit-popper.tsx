@@ -65,7 +65,7 @@ export function EditPopper() {
   };
 
   return (
-    <Popper open={open} anchorEl={anchorEl} {...popperProps}>
+    <Popper open={open} anchorEl={anchorEl} style={{ zIndex: 1000 }} {...popperProps}>
       <ClickAwayListener onClickAway={closePopper}>
         <ControlSurface>
           <FormControl sx={{ maxWidth: 240 }}>

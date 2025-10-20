@@ -1,30 +1,23 @@
 import { useMemo } from 'react';
 import { create } from 'zustand';
-import { BitIntResolution, BlockIndex, BlockType, FlagOption } from '@domain/types';
+import { proxy, useSnapshot } from 'valtio';
+import {
+  BitIntResolution,
+  BlockFocus,
+  BlockIndex,
+  BlockType,
+  DefaultIntConverters,
+  FlagOption,
+  NumberDefinition,
+} from '@shared/tools/words/domain/blocks';
 import { ColorRGBAByteIndexBE, RGBAColor } from '@domain/colors';
 import { SignMap } from '@data-access/signmap';
 import { BitInt } from '@data-access/bitint';
 import { ScrollMap } from '@data-access/scrollmap';
 import { BitsSheet } from '@data-access/bitssheet';
 import { BlocksScrollValue } from '@data-access/blocks-scrollmap';
+import { NumberDefinitions } from '@data-access/number-definitions';
 import { useSheetsStore } from './sheets-store';
-
-export type BlockFocus = [BlockType | null, BitIntResolution | null, BlockIndex | null];
-
-export interface NumberDefinition {
-  type: BlockType;
-  bits: number;
-  visible: boolean;
-}
-
-export const Default64BitNumberDefinitions: NumberDefinition[] = [
-  { type: 'integer', bits: 32, visible: true },
-  { type: 'integer', bits: 16, visible: true },
-  { type: 'integer', bits: 8, visible: true },
-  { type: 'color32', bits: 32, visible: true },
-];
-
-export const DefaultIntConverters = ['A2', 'A8', 'A16'];
 
 interface BitsState {
   sheetId: string;
@@ -37,8 +30,8 @@ interface BitsState {
   signMap: SignMap;
   scrollMap: ScrollMap;
   signSignal: number;
-  numberDefinitions: NumberDefinition[];
-  converters: string[];
+  numberDefinitions: NumberDefinitions;
+  converters?: string[];
   flagOptions: FlagOption[];
 }
 
@@ -59,7 +52,7 @@ interface BitsStore extends BitsState {
   updateColor32: (index: number, color: RGBAColor, applyAlpha: boolean) => void;
   setNumberVisibility: (def: NumberDefinition, visible: boolean) => void;
   toggleNumberVisibility: (type: BlockType, bits: number) => void;
-  setConverters: (converters: string[]) => void;
+  setConverters: (converters: string[] | undefined) => void;
   setFlagOption: (option: FlagOption, value: boolean) => void;
   setFlagOptions: (options: FlagOption[]) => void;
   toggleFlagOption: (option: FlagOption) => void;
@@ -84,8 +77,8 @@ export const useBitsStore = create<BitsStore>()((set, get) => ({
   signMap: new SignMap(64),
   scrollMap: new ScrollMap(),
   signSignal: 0,
-  numberDefinitions: Default64BitNumberDefinitions,
-  converters: DefaultIntConverters,
+  numberDefinitions: proxy(new NumberDefinitions(64)),
+  converters: undefined,
   flagOptions: [],
   focus(type, bits, blockIndex) {
     const focusedBlock: BlockFocus = [type, bits, blockIndex];
@@ -108,62 +101,62 @@ export const useBitsStore = create<BitsStore>()((set, get) => ({
     set({ hasVerticalScroll });
   },
   updateWord(index, wordBits, value) {
-    const { int } = get();
+    const { sheetId, int } = get();
 
     int.setWordOf(index, wordBits, value);
 
     set(state => ({ revision: state.revision + 1 }));
 
-    useSheetsStore.getState().updateSheet(get().sheetId, {
+    useSheetsStore.getState().updateSheet(sheetId, {
       int: int.getValue(),
     });
   },
   randomWord(index, wordBits) {
-    const { int } = get();
+    const { sheetId, int } = get();
 
     int.setRandomWordOf(index, wordBits);
 
     set(state => ({ revision: state.revision + 1 }));
 
-    useSheetsStore.getState().updateSheet(get().sheetId, {
+    useSheetsStore.getState().updateSheet(sheetId, {
       int: int.getValue(),
     });
   },
   toggleWordBit(index, wordBits, bitIndex) {
-    const { int } = get();
+    const { sheetId, int } = get();
 
     int.toggleBitInWord(index, wordBits, bitIndex);
 
     set(state => ({ revision: state.revision + 1 }));
 
-    useSheetsStore.getState().updateSheet(get().sheetId, {
+    useSheetsStore.getState().updateSheet(sheetId, {
       int: int.getValue(),
     });
   },
   toggleWordSign(index, wordBits) {
-    const { signMap } = get();
+    const { sheetId, signMap } = get();
 
     signMap.toggle(index, wordBits);
 
     set(state => ({ signSignal: state.signSignal + 1 }));
 
-    useSheetsStore.getState().updateSheet(get().sheetId, {
+    useSheetsStore.getState().updateSheet(sheetId, {
       signMap: signMap.getMap(),
     });
   },
   shiftWordLeft(index, wordBits, shiftBits) {
-    const { int } = get();
+    const { sheetId, int } = get();
 
     int.shiftWordLeft(index, wordBits, shiftBits);
 
     set(state => ({ revision: state.revision + 1 }));
 
-    useSheetsStore.getState().updateSheet(get().sheetId, {
+    useSheetsStore.getState().updateSheet(sheetId, {
       int: int.getValue(),
     });
   },
   shiftWordRight(index, wordBits, shiftBits) {
-    const { int, signMap } = get();
+    const { sheetId, int, signMap } = get();
 
     const signed = signMap.get(index, wordBits);
 
@@ -171,45 +164,45 @@ export const useBitsStore = create<BitsStore>()((set, get) => ({
 
     set(state => ({ revision: state.revision + 1 }));
 
-    useSheetsStore.getState().updateSheet(get().sheetId, {
+    useSheetsStore.getState().updateSheet(sheetId, {
       int: int.getValue(),
     });
   },
   shiftWordRightUnsigned(index, wordBits, shiftBits) {
-    const { int } = get();
+    const { sheetId, int } = get();
 
     int.shiftWordRightUnsigned(index, wordBits, shiftBits);
 
     set(state => ({ revision: state.revision + 1 }));
 
-    useSheetsStore.getState().updateSheet(get().sheetId, {
+    useSheetsStore.getState().updateSheet(sheetId, {
       int: int.getValue(),
     });
   },
   bitwiseNot(index, wordBits) {
-    const { int } = get();
+    const { sheetId, int } = get();
 
     int.bitwiseNotWord(index, wordBits);
 
     set(state => ({ revision: state.revision + 1 }));
 
-    useSheetsStore.getState().updateSheet(get().sheetId, {
+    useSheetsStore.getState().updateSheet(sheetId, {
       int: int.getValue(),
     });
   },
   updateColor32Part(index, part, value) {
-    const { int } = get();
+    const { sheetId, int } = get();
 
     int.setColor32PartValue(index, part, value);
 
     set(state => ({ revision: state.revision + 1 }));
 
-    useSheetsStore.getState().updateSheet(get().sheetId, {
+    useSheetsStore.getState().updateSheet(sheetId, {
       int: int.getValue(),
     });
   },
   updateColor32(index, color, applyAlpha) {
-    const { int } = get();
+    const { sheetId, int } = get();
 
     if (applyAlpha) {
       int.setColor32RGBA(index, color);
@@ -219,13 +212,20 @@ export const useBitsStore = create<BitsStore>()((set, get) => ({
 
     set(state => ({ revision: state.revision + 1 }));
 
-    useSheetsStore.getState().updateSheet(get().sheetId, {
+    useSheetsStore.getState().updateSheet(sheetId, {
       int: int.getValue(),
     });
   },
   setNumberVisibility(def, visible) {
-    const { numberDefinitions } = get();
-    const current = numberDefinitions.find(d => d.type === def.type && d.bits === def.bits);
+    const { sheetId, intResolution, numberDefinitions } = get();
+
+    if (def.bits === intResolution && def.type === 'integer') {
+      return;
+    }
+
+    const current = numberDefinitions.definitions.find(
+      d => d.type === def.type && d.bits === def.bits
+    );
 
     if (!current || current.visible === visible) {
       return;
@@ -233,35 +233,23 @@ export const useBitsStore = create<BitsStore>()((set, get) => ({
 
     current.visible = visible;
 
-    const numDefs = [...numberDefinitions];
-
-    set(state => ({
-      numberDefinitions: numDefs,
-      revision: state.revision + 1,
-    }));
-
-    useSheetsStore.getState().updateSheet(get().sheetId, {
-      numberDefinitions: [...numberDefinitions],
+    useSheetsStore.getState().updateSheet(sheetId, {
+      numberDefinitions: numberDefinitions.definitions,
     });
   },
   toggleNumberVisibility(type, bits) {
     const { numberDefinitions } = get();
-    const def = numberDefinitions.find(def => def.type === type && def.bits === bits);
+    const def = numberDefinitions.definitions.find(def => def.type === type && def.bits === bits);
 
     if (!def) {
       return;
     }
 
     def.visible = !def.visible;
-
-    set(state => ({
-      numberDefinitions: [...numberDefinitions],
-      revision: state.revision + 1,
-    }));
   },
   setConverters(converters) {
     set({
-      converters: [...converters],
+      converters: Array.isArray(converters) ? [...converters] : undefined,
     });
 
     useSheetsStore.getState().updateSheet(get().sheetId, {
@@ -269,7 +257,7 @@ export const useBitsStore = create<BitsStore>()((set, get) => ({
     });
   },
   setFlagOption(option, value) {
-    const { flagOptions } = get();
+    const { sheetId, flagOptions } = get();
     const hasOption = flagOptions.includes(option);
     let newOptions: FlagOption[] | undefined;
 
@@ -282,7 +270,7 @@ export const useBitsStore = create<BitsStore>()((set, get) => ({
     }
 
     set({ flagOptions: newOptions });
-    useSheetsStore.getState().updateSheet(get().sheetId, {
+    useSheetsStore.getState().updateSheet(sheetId, {
       flagOptions: newOptions,
     });
   },
@@ -302,7 +290,7 @@ export const useBitsStore = create<BitsStore>()((set, get) => ({
     return flagOptions.includes(option);
   },
   updateVerticalScroll(position: number) {
-    const { scrollMap } = get();
+    const { sheetId, scrollMap } = get();
 
     if (!scrollMap) {
       return;
@@ -310,12 +298,12 @@ export const useBitsStore = create<BitsStore>()((set, get) => ({
 
     scrollMap.vertical = position;
 
-    useSheetsStore.getState().updateSheet(get().sheetId, {
+    useSheetsStore.getState().updateSheet(sheetId, {
       scrollMap,
     });
   },
   updateNumbersHorizontalScroll(numbers, position) {
-    const { scrollMap } = get();
+    const { sheetId, scrollMap } = get();
 
     if (!scrollMap) {
       return;
@@ -325,61 +313,43 @@ export const useBitsStore = create<BitsStore>()((set, get) => ({
       scrollMap.blocks.set(type, bits, position);
     }
 
-    useSheetsStore.getState().updateSheet(get().sheetId, {
+    useSheetsStore.getState().updateSheet(sheetId, {
       scrollMap,
     });
   },
   setIntResolution(resolution) {
-    const { int, intResolution, numberDefinitions } = get();
+    const { sheetId, int, intResolution, numberDefinitions } = get();
 
     if (intResolution === resolution) return;
 
     int.setResolution(resolution);
-
-    const newNumDefinitions: NumberDefinition[] = [];
-
-    for (let res = resolution / 2; res >= 8; res /= 2) {
-      const def = numberDefinitions.find(d => d.type === 'integer' && d.bits === res);
-
-      if (def) {
-        newNumDefinitions.push(def);
-        continue;
-      }
-
-      newNumDefinitions.push({ type: 'integer', bits: res, visible: true });
-    }
-
-    const def = numberDefinitions.find(d => d.type === 'color32' && d.bits === 32);
-
-    if (def) {
-      newNumDefinitions.push(def);
-    } else {
-      newNumDefinitions.push({ type: 'color32', bits: 32, visible: true });
-    }
+    numberDefinitions.changeResolution(resolution);
 
     set(state => ({
       intResolution: resolution,
-      numberDefinitions: newNumDefinitions,
       revision: state.revision + 1,
     }));
 
-    useSheetsStore.getState().updateSheet(get().sheetId, {
+    useSheetsStore.getState().updateSheet(sheetId, {
       int: int.getValue(),
       intResolution: resolution,
-      numberDefinitions: newNumDefinitions,
+      numberDefinitions: numberDefinitions.definitions,
     });
   },
   setSheet(sheet) {
-    set({
-      sheetId: sheet.id,
-      int: new BitInt(sheet.int, sheet.intResolution),
-      intResolution: sheet.intResolution,
-      focusedBlock: sheet.focusedBlock,
-      signMap: new SignMap(sheet.intResolution, sheet.signMap),
-      scrollMap: ScrollMap.fromScrollMap(sheet.scrollMap),
-      numberDefinitions: sheet.numberDefinitions,
-      converters: sheet.converters,
-      flagOptions: sheet.flagOptions,
+    set(state => {
+      state.numberDefinitions.reset(sheet.intResolution, sheet.numberDefinitions);
+
+      return {
+        sheetId: sheet.id,
+        int: new BitInt(sheet.int, sheet.intResolution),
+        intResolution: sheet.intResolution,
+        focusedBlock: sheet.focusedBlock,
+        signMap: new SignMap(sheet.intResolution, sheet.signMap),
+        scrollMap: ScrollMap.fromScrollMap(sheet.scrollMap),
+        converters: sheet.converters,
+        flagOptions: sheet.flagOptions,
+      };
     });
   },
 }));
@@ -426,4 +396,17 @@ export function useColorValues(index: number) {
   }, [revision, int, index]);
 
   return info;
+}
+
+export function useNumberDefinitions() {
+  return useSnapshot(useBitsStore.getState().numberDefinitions);
+}
+
+export function useNumberConverters() {
+  const converters = useBitsStore(state => state.converters);
+
+  return useMemo(() => {
+    // TODO: Move default converters to settings store
+    return converters ?? DefaultIntConverters;
+  }, [converters]);
 }

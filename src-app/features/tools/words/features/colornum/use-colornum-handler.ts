@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { BitIntResolution } from '@domain/types';
+import { BitIntResolution } from '@shared/tools/words/domain/blocks';
 import { useBitsStore } from '@/words/stores/bits-store';
 import { NumberMethods } from '../bitnum/number-input';
 

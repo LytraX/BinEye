@@ -1,4 +1,4 @@
-import { BitIntResolution, BlockType } from '@domain/types';
+import { BitIntResolution, BlockType } from '@shared/tools/words/domain/blocks';
 
 export type MinimapOrientation = 'horizontal' | 'vertical';
 
