@@ -6,8 +6,10 @@ import { VitePWA } from 'vite-plugin-pwa';
 import handlebars from 'vite-plugin-handlebars';
 import tsconfigPaths from 'vite-tsconfig-paths';
 import rawPlaugin from 'vite-raw-plugin';
+import svgr from 'vite-plugin-svgr';
 import path from 'path';
 import pkg from './package.json';
+import { uniquePrefix } from './scripts/utils/string';
 import { appCfg } from './scripts/utils/app-config';
 
 export default defineConfig({
@@ -15,6 +17,23 @@ export default defineConfig({
   base: './',
   plugins: [
     tsconfigPaths(),
+    svgr({
+      svgrOptions: {
+        icon: true,
+        svgo: true,
+        plugins: ['@svgr/plugin-svgo', '@svgr/plugin-jsx'],
+        svgoConfig: {
+          plugins: [
+            'preset-default',
+            // 1) Move CSS from <style> into attributes (so urls are in attributes)
+            'inlineStyles', // SVGO v3 plugin
+            'convertStyleToAttrs', // still available in v3; harmless if no styles
+            // 2) Now prefix IDs and fix all url(#...) references in attributes
+            { name: 'prefixIds', params: { prefix: uniquePrefix } },
+          ],
+        },
+      },
+    }),
     react(),
     rawPlaugin({
       fileRegex: /\.md$/,

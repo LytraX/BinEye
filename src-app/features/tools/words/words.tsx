@@ -1,4 +1,4 @@
-import { memo, useEffect, useState } from 'react';
+import { memo } from 'react';
 import { Tabs, TabList, Tab, Box, tabClasses, List, ListItemButton, ListItem } from '@mui/joy';
 import { LuPlus as AddIcon, LuX as CloseIcon } from 'react-icons/lu';
 import { FlexyScrollbar } from '@ui/flexy-scrollbar/flexy-scrollbar';
@@ -11,10 +11,12 @@ import styles from './words.module.css';
 
 function WordsComponent() {
   const {
+    isFirstRender,
     sheetRef,
     tabsRef,
     sheetsArray,
     activeIndex,
+    canRemoveLastSheet,
     documentFile,
     hasSheets,
     handleTabChange,
@@ -22,15 +24,6 @@ function WordsComponent() {
     handleRemoveSheet,
     handleSheetRename,
   } = useWordsHandler();
-  const [isFirstRender, setIsFirstRender] = useState(true);
-
-  useEffect(() => {
-    if (isFirstRender) {
-      requestAnimationFrame(() => {
-        setIsFirstRender(false);
-      });
-    }
-  }, [isFirstRender]);
 
   return (
     <ToolSurface className={styles.bitsVars}>
@@ -100,29 +93,31 @@ function WordsComponent() {
                   }}
                 >
                   <span style={{ pointerEvents: 'none' }}>{sheet.displayName}</span>
-                  <Box
-                    component="span"
-                    className="close-button"
-                    onClick={handleRemoveSheet(sheetId)}
-                    sx={{
-                      opacity: index === activeIndex ? 1 : 0,
-                      transition: 'opacity 0.2s',
-                      cursor: 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      width: 20,
-                      height: 20,
-                      fontSize: 16,
-                      borderRadius: 3,
-                      '&:hover': {
-                        backgroundColor: '#0000004b',
-                        color: 'danger.solidColor',
-                      },
-                    }}
-                  >
-                    <CloseIcon />
-                  </Box>
+                  {(sheetsArray.length > 1 || canRemoveLastSheet) && (
+                    <Box
+                      component="span"
+                      className="close-button"
+                      onClick={handleRemoveSheet(sheetId)}
+                      sx={{
+                        opacity: index === activeIndex ? 1 : 0,
+                        transition: 'opacity 0.2s',
+                        cursor: 'pointer',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        width: 20,
+                        height: 20,
+                        fontSize: 16,
+                        borderRadius: 3,
+                        '&:hover': {
+                          backgroundColor: '#0000004b',
+                          color: 'danger.solidColor',
+                        },
+                      }}
+                    >
+                      <CloseIcon />
+                    </Box>
+                  )}
                 </Tab>
               ))}
             </TabList>

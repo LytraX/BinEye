@@ -169,7 +169,7 @@ class BinEyeSidebarProvider implements vscode.WebviewViewProvider {
   private getSidebarContent(webview: vscode.Webview): string {
     // Get the logo URI for the webview
     const logoUri = webview.asWebviewUri(
-      vscode.Uri.joinPath(this._extensionUri, 'assets', 'bineye-text-logo.svg')
+      vscode.Uri.joinPath(this._extensionUri, 'assets', 'bineye-text-logo.png')
     );
 
     return `<!DOCTYPE html>

@@ -41,7 +41,7 @@ export class BinEyeWordsEditorProvider implements vscode.CustomTextEditorProvide
     let updateTimeout: NodeJS.Timeout | null = null;
 
     // Function to send document data to webview
-    const sendDocumentData = () => {
+    const sendDocumentData = async () => {
       if (!isWebviewReady) {
         logger.info('Webview not ready yet, waiting...');
         return;
@@ -60,10 +60,16 @@ export class BinEyeWordsEditorProvider implements vscode.CustomTextEditorProvide
             logger.info('Restoring document from backup, length:', backup.length);
             documentText = backup;
 
-            // Write the backup content back to the document
+            // Replace the entire document content with the backup
             const edit = new vscode.WorkspaceEdit();
-            edit.insert(document.uri, new vscode.Position(0, 0), documentText);
-            vscode.workspace.applyEdit(edit);
+            const fullRange = new vscode.Range(
+              0,
+              0,
+              document.lineCount,
+              document.lineAt(document.lineCount - 1).text.length
+            );
+            edit.replace(document.uri, fullRange, documentText);
+            await vscode.workspace.applyEdit(edit);
           } else {
             logger.info('No backup found for this untitled document');
           }
@@ -107,7 +113,7 @@ export class BinEyeWordsEditorProvider implements vscode.CustomTextEditorProvide
           case 'ready':
             logger.info('Webview is ready!');
             isWebviewReady = true;
-            sendDocumentData();
+            void sendDocumentData();
             break;
 
           case 'updateDocument': {
@@ -158,7 +164,7 @@ export class BinEyeWordsEditorProvider implements vscode.CustomTextEditorProvide
         // Only send updates to webview if we're not currently updating from webview
         if (!isUpdatingFromWebview) {
           logger.info('Document changed externally, sending updated data');
-          sendDocumentData();
+          void sendDocumentData();
         } else {
           logger.info('Document changed from webview, skipping circular update');
         }

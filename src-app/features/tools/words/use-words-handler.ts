@@ -1,5 +1,6 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useEditPopper } from '@ui/edit-popper';
+import { isVSCode } from '@utils/system';
 import { useBitsStore, useSheetsStore } from '@/words/stores';
 import { SheetRef } from './features/sheet/types';
 
@@ -14,10 +15,19 @@ export function useWordsHandler() {
   const setActiveSheet = useSheetsStore(state => state.setActiveSheet);
   const documentFile = useSheetsStore(state => state.documentFile);
   const setSheet = useBitsStore(state => state.setSheet);
+  const [isFirstRender, setIsFirstRender] = useState(true);
   const { openEditPopper, closeEditPopper } = useEditPopper();
   const sheetsArray = Array.from(sheets.entries());
   const activeIndex = activeSheetKey ? sheetsArray.findIndex(([key]) => key === activeSheetKey) : 0;
   const hasSheets = sheetsArray.length > 0;
+
+  useEffect(() => {
+    if (isFirstRender) {
+      requestAnimationFrame(() => {
+        setIsFirstRender(false);
+      });
+    }
+  }, [isFirstRender]);
 
   useEffect(() => {
     const sheet = useSheetsStore.getState().getActiveSheet();
@@ -83,6 +93,7 @@ export function useWordsHandler() {
   };
 
   return {
+    isFirstRender,
     sheetRef,
     tabsRef,
     sheets,
@@ -90,6 +101,7 @@ export function useWordsHandler() {
     sheetsArray,
     documentFile,
     activeIndex,
+    canRemoveLastSheet: !isVSCode,
     hasSheets,
     handleTabChange,
     handleAddSheet,

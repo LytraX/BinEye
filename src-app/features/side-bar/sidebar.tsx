@@ -1,7 +1,7 @@
 import { Link, useLocation } from 'react-router';
 import { Box, IconButton } from '@mui/joy';
-import AppIcon from '@assets/appicon.svg';
-import WordsIcon from '@assets/wordsicon.svg';
+import AppIcon from '@assets/appicon.svg?react';
+import WordsIcon from '@assets/wordsicon.svg?react';
 import cc from 'classcat';
 
 export function SideBar() {
@@ -43,14 +43,14 @@ export function SideBar() {
     >
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
         <IconButton className="home" component={Link} to="/">
-          <img src={AppIcon} alt="About the app" width={24} height={24} />
+          <AppIcon width={24} height={24} aria-label="About the app" />
         </IconButton>
         <IconButton
           className={cc({ active: location.pathname.endsWith('tools/words') })}
           component={Link}
           to="/tools/words"
         >
-          <img src={WordsIcon} alt="Words" width={24} height={24} />
+          <WordsIcon width={24} height={24} aria-label="Words" />
         </IconButton>
       </Box>
       {/* <Box>
