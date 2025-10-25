@@ -74,11 +74,6 @@ jobs:
         if: matrix.os == 'windows'
         uses: ilammy/msvc-dev-cmd@v1
 
-      - name: Install Windows dependencies
-        if: matrix.os == 'windows'
-        run: |
-          winget install --id Ninja-build.Ninja --silent
-
       - name: Install macOS dependencies
         if: matrix.os == 'macos'
         run: |
