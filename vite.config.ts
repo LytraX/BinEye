@@ -58,6 +58,22 @@ export default defineConfig({
         cleanupOutdatedCaches: true,
         clientsClaim: true,
         skipWaiting: true,
+        // Network-first strategy for navigation (HTML)
+        // When online: always fetch fresh. When offline: use cache
+        runtimeCaching: [
+          {
+            urlPattern: ({ request }) => request.mode === 'navigate',
+            handler: 'NetworkFirst',
+            options: {
+              cacheName: 'pages',
+              networkTimeoutSeconds: 3,
+              expiration: {
+                maxEntries: 5,
+                maxAgeSeconds: 60, // Cache for 1 minute when online
+              },
+            },
+          },
+        ],
       },
       manifest: {
         name: pkg.displayName,
