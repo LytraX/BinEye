@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
-import { fileSystem } from '@utils/filesystem';
+import { fileSystem, FileSystemAdapter } from '@utils/filesystem';
 import { tryLoadDocumentData } from '@shared/domain/fs/document-loader';
 import { showSnack } from '@shared/ui/snack';
 import { usePrompts } from '@/words/ui/use-prompts';
@@ -46,10 +46,8 @@ export function useMainToolbarHandler() {
         void navigate(loaded.navigationRoute);
       }
     } catch (error) {
-      if (error instanceof Error) {
-        if (error.message === 'user-cancelled') {
-          return;
-        }
+      if (FileSystemAdapter.isDialogAbortError(error)) {
+        return;
       }
 
       showSnack(t('messages.file.open.error'), { variant: 'error' });
@@ -76,10 +74,8 @@ export function useMainToolbarHandler() {
         .getState()
         .updateWordsDocumentFileState(file.fileHandle ?? documentFile, false);
     } catch (error) {
-      if (error instanceof Error) {
-        if (error.message === 'user-cancelled') {
-          return;
-        }
+      if (FileSystemAdapter.isDialogAbortError(error)) {
+        return;
       }
 
       showSnack(t('messages.file.save.error'), { variant: 'error' });

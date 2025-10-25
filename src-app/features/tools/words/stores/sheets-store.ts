@@ -79,15 +79,16 @@ export const useSheetsStore = create<SheetsState & SheetsActions>()(
       addSheet() {
         const id = nanoid();
         const displayName = get().getSheetName();
+        let { documentFile } = get();
         const sheet = new BitsSheet(id, displayName, 0n, 64, ['integer', 64, 0]);
         const sheets = new Map(get().sheets);
         sheets.set(id, sheet);
 
-        set({ sheets, activeSheetKey: id, isUnsaved: true });
-
-        if (!get().documentFile) {
-          set({ documentFile: { name: 'Untitled.words.bineye' } });
+        if (!documentFile) {
+          documentFile = { name: 'Untitled.words.bineye' };
         }
+
+        set({ sheets, activeSheetKey: id, documentFile, isUnsaved: true });
 
         return sheet;
       },

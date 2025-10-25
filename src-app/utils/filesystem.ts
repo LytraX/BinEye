@@ -74,7 +74,7 @@ export interface FileFilter {
  * - Web (legacy): Uses traditional file input/download
  * - VSCode extension: Uses VSCode API (if needed)
  */
-class FileSystemAdapter {
+export class FileSystemAdapter {
   private readonly supportsFSA: boolean;
 
   constructor() {
@@ -232,7 +232,7 @@ class FileSystemAdapter {
 
   private async openFileModern(filter?: FileFilter): Promise<OpenFileResult> {
     // File System Access API format uses extensions array directly
-    const types: FilePickerAcceptType[] = filter
+    const types: FilePickerAcceptType[] | undefined = filter
       ? [
           {
             description: filter.name,
@@ -241,14 +241,7 @@ class FileSystemAdapter {
             },
           },
         ]
-      : [
-          {
-            description: 'All Files',
-            accept: {
-              '*/*': ['.*'],
-            },
-          },
-        ];
+      : undefined;
 
     const [fileHandle] = await window.showOpenFilePicker({
       types,
@@ -372,6 +365,18 @@ class FileSystemAdapter {
         name: suggestedName || 'untitled',
       },
     };
+  }
+
+  public static isDialogAbortError(error: unknown): boolean {
+    if (error instanceof DOMException && error.name === 'AbortError') {
+      return true;
+    }
+
+    if (error instanceof Error) {
+      return error.message === 'user-cancelled';
+    }
+
+    return false;
   }
 }
 

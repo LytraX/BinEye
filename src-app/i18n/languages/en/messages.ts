@@ -10,4 +10,12 @@ export default {
       notToolDocument: 'The provided document is not of a recognized format',
     },
   },
+  file: {
+    open: {
+      error: 'An error occurred while opening the file',
+    },
+    save: {
+      error: 'An error occurred while saving the file',
+    },
+  },
 };
