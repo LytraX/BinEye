@@ -1,5 +1,3 @@
-/* eslint-disable @typescript-eslint/no-unsafe-assignment */
-/* eslint-disable @typescript-eslint/no-unsafe-argument */
 import { FlatCompat } from '@eslint/eslintrc';
 import eslint from '@eslint/js';
 import reactPlugin from 'eslint-plugin-react';
@@ -15,7 +13,10 @@ export default tseslint.config(
     ignores: ['node_modules/', 'dist/', 'build/', 'coverage/', '**/*.min.js'],
   },
 
-  // React (limit to JS/JSX as per original intent; TS/TSX handled by typescript-eslint configs below)
+  // Base ESLint rules for all files
+  eslint.configs.recommended,
+
+  // React (limit to JS/JSX as per original intent)
   {
     files: ['**/*.{js,jsx}'],
     ...reactPlugin.configs.flat.recommended,
@@ -23,33 +24,24 @@ export default tseslint.config(
       ...reactPlugin.configs.flat.recommended.languageOptions,
     },
   },
-  eslint.configs.recommended,
 
-  // tseslint.configs.recommended,
-  tseslint.configs.recommendedTypeChecked,
-  // Apply project-aware parser only to TypeScript sources (avoid applying to config itself)
+  // TypeScript rules for TS files
   {
     files: ['**/*.{ts,tsx}'],
+    extends: [
+      ...tseslint.configs.recommended,
+      ...tseslint.configs.recommendedTypeChecked,
+      ...tseslint.configs.strict,
+      ...tseslint.configs.stylistic,
+    ],
     languageOptions: {
       parserOptions: {
-        project: [
-          './tsconfig.json',
-          './src-vscode/tsconfig.json',
-          './src-shared/tsconfig.json',
-        ],
+        project: ['./tsconfig.json', './src-vscode/tsconfig.json', './src-shared/tsconfig.json'],
         projectService: true,
         tsconfigRootDir: path.dirname(fileURLToPath(import.meta.url)),
       },
     },
-  },
-  tseslint.configs.strict,
-  tseslint.configs.stylistic,
-  eslintPluginPrettierRecommended,
-  // Enable react hooks recommended via FlatCompat (kept for simplicity)
-  ...compat.extends('plugin:react-hooks/recommended'),
-  {
     rules: {
-      'no-unused-vars': 'off',
       '@typescript-eslint/no-unsafe-return': 'off',
       '@typescript-eslint/no-unsafe-assignment': 'off',
       '@typescript-eslint/no-redundant-type-constituents': 'off',
@@ -64,6 +56,14 @@ export default tseslint.config(
           caughtErrorsIgnorePattern: '^_',
         },
       ],
+    },
+  },
+
+  eslintPluginPrettierRecommended,
+  ...compat.extends('plugin:react-hooks/recommended'),
+  {
+    rules: {
+      'no-unused-vars': 'off',
       'no-console': ['warn', { allow: ['warn', 'error'] }],
     },
     settings: {
@@ -78,4 +78,21 @@ export default tseslint.config(
       'no-console': 'off',
     },
   },
+  {
+    files: ['**/*.{mjs,cjs}'],
+    languageOptions: {
+      globals: {
+        console: 'readonly',
+        process: 'readonly',
+        Buffer: 'readonly',
+        __dirname: 'readonly',
+        __filename: 'readonly',
+      },
+    },
+    rules: {
+      'no-console': 'off',
+      'no-unused-vars': 'warn',
+      'no-undef': 'off',
+    },
+  }
 );

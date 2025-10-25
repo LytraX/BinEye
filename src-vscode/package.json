@@ -1,13 +1,16 @@
 {
   "name": "bineye",
   "displayName": "BinEye",
-  "version": "1.0.0",
+  "version": "1.0.4",
   "description": "",
   "icon": "assets/appicon.png",
   "keywords": [],
   "author": "Christos Lytras",
   "license": "ISC",
-  "repository": "https://lytrax.io",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/clytras/BinEye.git"
+  },
   "type": "commonjs",
   "main": "./out/extension.js",
   "publisher": "lytrax",
@@ -81,16 +84,18 @@
     }
   },
   "scripts": {
-    "copy-dist": "node scripts/copy-dist.js",
+    "copy-dist": "node scripts/copy-dist.mjs",
     "compile": "npm run check-types && node esbuild.js",
     "check-types": "tsc --noEmit",
     "watch": "npm-run-all -p watch:*",
     "watch:esbuild": "node esbuild.js --watch",
     "watch:tsc": "tsc --noEmit --watch --project tsconfig.json",
     "vscode:prepublish": "npm run package",
-    "package": "npm run check-types && node esbuild.js --production"
+    "package": "npm run check-types && node esbuild.js --production",
+    "publish": "node scripts/publish.mjs"
   },
   "devDependencies": {
+    "@types/fs-extra": "^11.0.4",
     "@types/node": "^24.7.0",
     "@types/vscode": "^1.104.0",
     "@vscode/vsce": "^3.6.2",

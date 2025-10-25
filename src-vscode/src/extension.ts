@@ -53,11 +53,6 @@ export function activate(context: vscode.ExtensionContext) {
 
           untitledCounter++;
 
-          // Create untitled URI - this creates an unsaved document in VS Code
-          const documentFileUri = vscode.Uri.parse(`untitled:${documentFileName}`);
-
-          logger.info('Creating untitled document:', documentFileUri.toString());
-
           // Create empty session file content
           const emptySession = {
             version: 1,
@@ -81,8 +76,13 @@ export function activate(context: vscode.ExtensionContext) {
 
           const initialContent = JSON.stringify(emptySession, null, 2);
 
-          // Create untitled URI with proper filename
-          const untitledUri = vscode.Uri.parse(`untitled:${documentFileName}`);
+          // Create untitled URI with proper path structure
+          // Use a path-like structure so VSCode knows where to save by default
+          const workspaceFolder = workspaceFolders?.[0];
+          const untitledPath = workspaceFolder
+            ? vscode.Uri.joinPath(workspaceFolder.uri, documentFileName).path
+            : `/${documentFileName}`;
+          const untitledUri = vscode.Uri.parse(`untitled:${untitledPath}`);
 
           // Open the text document to get a reference to it
           const textDocument = await vscode.workspace.openTextDocument(untitledUri);
