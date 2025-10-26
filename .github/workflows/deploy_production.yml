@@ -166,7 +166,10 @@ jobs:
       - name: Prepare binary artifact (macOS)
         if: matrix.os == 'macos'
         run: |
-          tar -czf BinEye-${{ env.APP_VERSION }}-macos-arm64.tar.gz -C build BinEye.app
+          # Use ditto to properly preserve macOS app bundle structure
+          cd build
+          ditto -c -k --keepParent BinEye.app ../BinEye-${{ env.APP_VERSION }}-macos-arm64.zip
+          cd ..
 
       # - name: Prepare binary artifact (Linux)
       #   if: matrix.os == 'linux'
@@ -187,7 +190,7 @@ jobs:
         with:
           name: binary-${{ matrix.os }}
           path: |
-            BinEye-*.tar.gz
+            BinEye-*.zip
             MACOS_INSTALL.txt
           retention-days: 1
 
