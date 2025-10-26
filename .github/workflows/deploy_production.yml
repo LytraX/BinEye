@@ -166,8 +166,7 @@ jobs:
       - name: Prepare binary artifact (macOS)
         if: matrix.os == 'macos'
         run: |
-          cd build
-          zip -r ../BinEye-${{ env.APP_VERSION }}-macos-arm64.zip BinEye.app
+          tar -czf BinEye-${{ env.APP_VERSION }}-macos-arm64.tar.gz -C build BinEye.app
 
       # - name: Prepare binary artifact (Linux)
       #   if: matrix.os == 'linux'
@@ -187,7 +186,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: binary-${{ matrix.os }}
-          path: BinEye-*.zip
+          path: |
+            BinEye-*.tar.gz
+            MACOS_INSTALL.txt
           retention-days: 1
 
       # - name: Upload binary artifact (Linux)

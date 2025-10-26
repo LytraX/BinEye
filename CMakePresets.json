@@ -4,19 +4,28 @@
     {
       "name": "vcpkg-debug",
       "generator": "Ninja",
-      "binaryDir": "${sourceDir}/build"
+      "binaryDir": "${sourceDir}/build",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug"
+      }
     },
     {
       "name": "vcpkg-release",
       "displayName": "Release build",
       "generator": "Ninja",
-      "binaryDir": "${sourceDir}/build-release"
+      "binaryDir": "${sourceDir}/build-release",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release"
+      }
     },
     {
       "name": "vcpkg-release-portable",
       "displayName": "Release portable build (static)",
       "generator": "Ninja",
-      "binaryDir": "${sourceDir}/build-release-portable"
+      "binaryDir": "${sourceDir}/build-release-portable",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release"
+      }
     }
   ]
 }
