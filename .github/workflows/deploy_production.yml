@@ -49,9 +49,9 @@ jobs:
           #   artifact-name: bineye-windows-x64.exe
           - os: macos
             runner: macos-latest
-            triplet: x64-osx
+            triplet: arm64-osx
             binary-name: BinEye.app
-            artifact-name: bineye-macos-x64.app
+            artifact-name: bineye-macos-arm64.app
           # - os: linux
           #   runner: ubuntu-latest
           #   triplet: x64-linux
@@ -133,7 +133,7 @@ jobs:
       - name: Configure CMake (macOS)
         if: matrix.os == 'macos'
         run: |
-          cmake -B build -G "Ninja" -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE=$VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake -DVCPKG_TARGET_TRIPLET=${{ matrix.triplet }} -DCMAKE_OSX_ARCHITECTURES=x86_64 -DWEBVIEW_SOURCE_DIR=${{ github.workspace }}/webview
+          cmake -B build -G "Ninja" -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE=$VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake -DVCPKG_TARGET_TRIPLET=${{ matrix.triplet }} -DCMAKE_OSX_ARCHITECTURES=arm64 -DWEBVIEW_SOURCE_DIR=${{ github.workspace }}/webview
         env:
           VCPKG_BINARY_SOURCES: 'clear;x-gha,readwrite'
 
@@ -173,9 +173,15 @@ jobs:
       - name: Prepare binary artifact (macOS)
         if: matrix.os == 'macos'
         run: |
-          # x64 builds don't have the broken linker signature issue, so just zip it
+          # Remove the broken linker-generated signature that causes "damaged" error
+          codesign --remove-signature build/BinEye.app || echo "No signature to remove"
+
+          # Verify it's unsigned
+          codesign -dvvv build/BinEye.app 2>&1 || echo "Successfully unsigned"
+
+          # Create zip
           cd build
-          ditto -c -k --keepParent BinEye.app ../BinEye-${{ env.APP_VERSION }}-macos-x64.zip
+          ditto -c -k --keepParent BinEye.app ../BinEye-${{ env.APP_VERSION }}-macos-arm64.zip
           cd ..
 
       # - name: Prepare binary artifact (Linux)
@@ -196,9 +202,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: binary-${{ matrix.os }}
-          path: |
-            BinEye-*.zip
-            MACOS_INSTALL.txt
+          path: BinEye-*.zip
           retention-days: 1
 
       # - name: Upload binary artifact (Linux)
