@@ -361,7 +361,7 @@ jobs:
           SOURCE: "binaries/*"
           TARGET: "/var/www/vhosts/wiznet.gr/bineye.lytrax.io/downloads/"
 
-      - name: Update latest download symlinks
+      - name: Update download redirects
         uses: appleboy/ssh-action@master
         with:
           host: ${{ secrets.SERVER_TITAN_REMOTE_HOST }}
@@ -370,12 +370,15 @@ jobs:
           port: ${{ secrets.SERVER_TITAN_REMOTE_SSH_PORT }}
           script: |
             cd /var/www/vhosts/wiznet.gr/bineye.lytrax.io/downloads/
-            ln -sf BinEye-${{ env.APP_VERSION }}-win64-installer.exe win64-installer
-            ln -sf BinEye-${{ env.APP_VERSION }}-win64.msix win64-msix
-            ln -sf BinEye-${{ env.APP_VERSION }}-win64-portable.exe win64-portable
-            ln -sf BinEye-${{ env.APP_VERSION }}-macos-arm64.zip macos-arm64
-            ln -sf BinEye-${{ env.APP_VERSION }}-macos-x64.zip macos-x64
-            ln -sf BinEye-${{ env.APP_VERSION }}-linux-x64.AppImage linux-x64-appimage
+            cat > .htaccess << EOF
+            # Latest version redirects
+            Redirect 302 /downloads/win64-installer /downloads/BinEye-${{ env.APP_VERSION }}-win64-installer.exe
+            Redirect 302 /downloads/win64-portable /downloads/BinEye-${{ env.APP_VERSION }}-win64-portable.exe
+            Redirect 302 /downloads/win64-msix /downloads/BinEye-${{ env.APP_VERSION }}-win64.msix
+            Redirect 302 /downloads/macos-arm64 /downloads/BinEye-${{ env.APP_VERSION }}-macos-arm64.zip
+            Redirect 302 /downloads/macos-x64 /downloads/BinEye-${{ env.APP_VERSION }}-macos-x64.zip
+            Redirect 302 /downloads/linux-x64-appimage /downloads/BinEye-${{ env.APP_VERSION }}-linux-x64.AppImage
+            EOF
 
       - name: Deploy documentation to server
         uses: easingthemes/ssh-deploy@main
