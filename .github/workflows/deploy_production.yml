@@ -244,6 +244,17 @@ jobs:
           cp assets/bineye.desktop AppDir/usr/share/applications/bineye.desktop
           cp assets/bineye.desktop AppDir/
 
+          # Create AppRun (required by AppImage to know what to execute)
+          cat > AppDir/AppRun << 'EOF'
+          #!/bin/bash
+          SELF=$(readlink -f "$0")
+          HERE=${SELF%/*}
+          export PATH="${HERE}/usr/bin/:${PATH}"
+          export LD_LIBRARY_PATH="${HERE}/usr/lib/:${LD_LIBRARY_PATH}"
+          exec "${HERE}/usr/bin/bineye" "$@"
+          EOF
+          chmod +x AppDir/AppRun
+
           # Download appimagetool
           wget -q https://github.com/AppImage/AppImageKit/releases/download/continuous/appimagetool-x86_64.AppImage
           chmod +x appimagetool-x86_64.AppImage
