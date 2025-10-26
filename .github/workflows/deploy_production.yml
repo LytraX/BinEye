@@ -122,8 +122,8 @@ jobs:
       - name: Configure CMake (Windows)
         if: matrix.os == 'windows'
         run: |
-          cmake -B build -G "Ninja" -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE=%VCPKG_ROOT%/scripts/buildsystems/vcpkg.cmake -DVCPKG_TARGET_TRIPLET=${{ matrix.triplet }} -DWEBVIEW_SOURCE_DIR=${{ github.workspace }}/webview
-        shell: cmd
+          cmake -B build -G "Ninja" -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" -DVCPKG_TARGET_TRIPLET=${{ matrix.triplet }} -DWEBVIEW_SOURCE_DIR="${{ github.workspace }}/webview"
+        shell: pwsh
         env:
           VCPKG_BINARY_SOURCES: 'clear;x-gha,readwrite'
 
@@ -140,22 +140,23 @@ jobs:
         run: |
           cd build
           cpack -C Release
-        shell: cmd
+        shell: pwsh
 
       - name: Build portable version (Windows)
         if: matrix.os == 'windows'
         run: |
-          cmake -B build-portable -G "Ninja" -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE=%VCPKG_ROOT%/scripts/buildsystems/vcpkg.cmake -DVCPKG_TARGET_TRIPLET=x64-windows-static-md -DWEBVIEW_SOURCE_DIR=${{ github.workspace }}/webview -DBUILD_PORTABLE=ON
+          cmake -B build-portable -G "Ninja" -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" -DVCPKG_TARGET_TRIPLET=x64-windows-static-md -DWEBVIEW_SOURCE_DIR="${{ github.workspace }}/webview" -DBUILD_PORTABLE=ON
           cmake --build build-portable --config Release
-        shell: cmd
+        shell: pwsh
         env:
           VCPKG_BINARY_SOURCES: 'clear;x-gha,readwrite'
 
-      - name: Rename portable exe (Windows)
+      - name: Prepare binaries for upload (Windows)
         if: matrix.os == 'windows'
         run: |
-          copy build-portable\BinEye.exe BinEye-%APP_VERSION%-win64-portable.exe
-        shell: cmd
+          Copy-Item build/BinEye-*.exe -Destination .
+          Copy-Item build-portable/BinEye.exe -Destination "BinEye-$env:APP_VERSION-win64-portable.exe"
+        shell: pwsh
 
       # - name: Prepare binary artifact (macOS)
       #   if: matrix.os == 'macos'
@@ -172,9 +173,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: binary-${{ matrix.os }}
-          path: |
-            build/BinEye-*.exe
-            BinEye-*-portable.exe
+          path: BinEye-*.exe
           retention-days: 1
 
       # - name: Upload binary artifact (macOS/Linux)
