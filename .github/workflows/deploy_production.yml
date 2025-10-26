@@ -70,6 +70,17 @@ jobs:
           name: web-dist
           path: dist/
 
+      - name: Setup Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24
+
+      - name: Get version from package.json
+        run: |
+          $version = (npm version --json | ConvertFrom-Json).bineye
+          echo "APP_VERSION=$version" >> $env:GITHUB_ENV
+        shell: pwsh
+
       - name: Setup MSVC
         if: matrix.os == 'windows'
         uses: ilammy/msvc-dev-cmd@v1
@@ -122,6 +133,19 @@ jobs:
           cpack -C Release
         shell: cmd
 
+      - name: Build portable version (Windows)
+        if: matrix.os == 'windows'
+        run: |
+          cmake -B build-portable -G "Ninja" -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE=$env:VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake -DVCPKG_TARGET_TRIPLET=x64-windows-static-md -DWEBVIEW_SOURCE_DIR="${{ github.workspace }}/webview" -DBUILD_PORTABLE=ON
+          cmake --build build-portable --config Release
+        shell: pwsh
+
+      - name: Rename portable exe (Windows)
+        if: matrix.os == 'windows'
+        run: |
+          Copy-Item build-portable/BinEye.exe -Destination "BinEye-$env:APP_VERSION-win64-portable.exe"
+        shell: pwsh
+
       # - name: Prepare binary artifact (macOS)
       #   if: matrix.os == 'macos'
       #   run: |
@@ -132,12 +156,14 @@ jobs:
       #   run: |
       #     cp build/${{ matrix.binary-name }} ${{ matrix.artifact-name }}
 
-      - name: Upload installer artifact (Windows)
+      - name: Upload binaries artifact (Windows)
         if: matrix.os == 'windows'
         uses: actions/upload-artifact@v4
         with:
           name: binary-${{ matrix.os }}
-          path: build/BinEye-*.exe
+          path: |
+            build/BinEye-*.exe
+            BinEye-*-portable.exe
           retention-days: 1
 
       # - name: Upload binary artifact (macOS/Linux)

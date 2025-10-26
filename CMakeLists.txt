@@ -1,4 +1,10 @@
 cmake_minimum_required(VERSION 3.16)
+
+# Set policy for empty CONFIGURE_COMMAND in FetchContent
+if(POLICY CMP0174)
+  cmake_policy(SET CMP0174 NEW)
+endif()
+
 project(BinEye LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
@@ -106,9 +112,12 @@ add_executable(BinEye
     src-bin/utils/PathUtils.cpp
 )
 
-add_executable(DevInfo
-    src-devinfo/devinfo.cpp
-)
+# DevInfo is not needed for portable builds
+if(NOT BUILD_PORTABLE)
+  add_executable(DevInfo
+      src-devinfo/devinfo.cpp
+  )
+endif()
 
 target_link_libraries(BinEye
   PRIVATE
@@ -125,22 +134,26 @@ target_include_directories(BinEye PRIVATE
   ${CMAKE_SOURCE_DIR}/src-bin
 )
 
-target_link_libraries(DevInfo
-  PRIVATE
-    fmt::fmt
-)
+if(NOT BUILD_PORTABLE)
+  target_link_libraries(DevInfo
+    PRIVATE
+      fmt::fmt
+  )
 
-target_include_directories(DevInfo PRIVATE
-  ${CMAKE_SOURCE_DIR}/src-bin  # So we can include code from src-bin
-)
+  target_include_directories(DevInfo PRIVATE
+    ${CMAKE_SOURCE_DIR}/src-bin  # So we can include code from src-bin
+  )
+endif()
 
 # Platform-specific dependencies
 if(WIN32)
   target_compile_definitions(BinEye PRIVATE WEBVIEW_STATIC)
 
-  set_target_properties(DevInfo PROPERTIES
-    WIN32_EXECUTABLE FALSE
-  )
+  if(NOT BUILD_PORTABLE)
+    set_target_properties(DevInfo PROPERTIES
+      WIN32_EXECUTABLE FALSE
+    )
+  endif()
 
   # 🚨 THIS IS WHAT FIXES THE CONSOLE WINDOW
   # tells linker to treat main() as entry point even in GUI subsystem
@@ -180,8 +193,8 @@ endif()
 #   )
 # endif()
 
-# CPack configuration - only for Release builds
-if(CMAKE_BUILD_TYPE STREQUAL "Release")
+# CPack configuration - only for Release builds (not portable)
+if(CMAKE_BUILD_TYPE STREQUAL "Release" AND NOT BUILD_PORTABLE)
   # Read version from package.json
   file(READ "${CMAKE_SOURCE_DIR}/package.json" PACKAGE_JSON)
   string(REGEX MATCH "\"version\": \"([0-9]+)\\.([0-9]+)\\.([0-9]+)\"" _ ${PACKAGE_JSON})

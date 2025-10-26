@@ -11,6 +11,12 @@
       "displayName": "Release build",
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/build-release"
+    },
+    {
+      "name": "vcpkg-release-portable",
+      "displayName": "Release portable build (static)",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build-release-portable"
     }
   ]
 }

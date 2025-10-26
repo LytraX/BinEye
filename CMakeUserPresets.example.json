@@ -19,6 +19,18 @@
         "CMAKE_WIN32_EXECUTABLE": "ON",
         "WEBVIEW_SOURCE_DIR": "D:/Forks/webview"
       }
+    },
+    {
+      "name": "release-portable",
+      "inherits": "vcpkg-release-portable",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_TOOLCHAIN_FILE": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake",
+        "CMAKE_WIN32_EXECUTABLE": "ON",
+        "VCPKG_TARGET_TRIPLET": "x64-windows-static-md",
+        "WEBVIEW_SOURCE_DIR": "D:/Forks/webview",
+        "BUILD_PORTABLE": "ON"
+      }
     }
   ]
 }
