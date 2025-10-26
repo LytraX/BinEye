@@ -336,6 +336,11 @@ jobs:
           name: binary-linux
           path: binaries/
 
+      - name: Get version from package.json
+        run: |
+          VERSION=$(grep -o '"version": *"[^"]*"' package.json | cut -d'"' -f4)
+          echo "APP_VERSION=$VERSION" >> $GITHUB_ENV
+
       - name: Deploy web files to server
         uses: easingthemes/ssh-deploy@main
         with:
@@ -355,6 +360,22 @@ jobs:
           REMOTE_USER: ${{ secrets.SERVER_TITAN_REMOTE_USER }}
           SOURCE: "binaries/*"
           TARGET: "/var/www/vhosts/wiznet.gr/bineye.lytrax.io/downloads/"
+
+      - name: Update latest download symlinks
+        uses: appleboy/ssh-action@master
+        with:
+          host: ${{ secrets.SERVER_TITAN_REMOTE_HOST }}
+          username: ${{ secrets.SERVER_TITAN_REMOTE_USER }}
+          key: ${{ secrets.SERVER_TITAN_SSH_PRIVATE_KEY }}
+          port: ${{ secrets.SERVER_TITAN_REMOTE_SSH_PORT }}
+          script: |
+            cd /var/www/vhosts/wiznet.gr/bineye.lytrax.io/downloads/
+            ln -sf BinEye-${{ env.APP_VERSION }}-win64-installer.exe win64-installer
+            ln -sf BinEye-${{ env.APP_VERSION }}-win64.msix win64-msix
+            ln -sf BinEye-${{ env.APP_VERSION }}-win64-portable.exe win64-portable
+            ln -sf BinEye-${{ env.APP_VERSION }}-macos-arm64.zip macos-arm64
+            ln -sf BinEye-${{ env.APP_VERSION }}-macos-x64.zip macos-x64
+            ln -sf BinEye-${{ env.APP_VERSION }}-linux-x64.AppImage linux-x64-appimage
 
       - name: Deploy documentation to server
         uses: easingthemes/ssh-deploy@main
