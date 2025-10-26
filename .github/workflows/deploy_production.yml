@@ -49,9 +49,9 @@ jobs:
           #   artifact-name: bineye-windows-x64.exe
           - os: macos
             runner: macos-latest
-            triplet: arm64-osx
+            triplet: x64-osx
             binary-name: BinEye.app
-            artifact-name: bineye-macos-arm64.app
+            artifact-name: bineye-macos-x64.app
           # - os: linux
           #   runner: ubuntu-latest
           #   triplet: x64-linux
@@ -166,26 +166,9 @@ jobs:
       - name: Prepare binary artifact (macOS)
         if: matrix.os == 'macos'
         run: |
-          # Verify app exists
-          echo "=== Checking app location ==="
-          ls -la build/BinEye.app
-
-          # Check signature before removal
-          echo "=== Signature BEFORE removal ==="
-          codesign -dvvv build/BinEye.app 2>&1 || echo "No signature found"
-
-          # Remove linker-generated ad-hoc signature that causes "damaged" error
-          echo "=== Removing signature ==="
-          codesign --remove-signature build/BinEye.app
-
-          # Verify signature was removed
-          echo "=== Signature AFTER removal ==="
-          codesign -dvvv build/BinEye.app 2>&1 && echo "ERROR: Signature still present!" || echo "SUCCESS: Signature removed"
-
-          # Use ditto to properly preserve macOS app bundle structure
-          echo "=== Creating zip ==="
+          # x64 builds don't have the broken linker signature issue, so just zip it
           cd build
-          ditto -c -k --keepParent BinEye.app ../BinEye-${{ env.APP_VERSION }}-macos-arm64.zip
+          ditto -c -k --keepParent BinEye.app ../BinEye-${{ env.APP_VERSION }}-macos-x64.zip
           cd ..
 
       # - name: Prepare binary artifact (Linux)
