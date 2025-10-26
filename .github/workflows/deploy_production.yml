@@ -107,6 +107,13 @@ jobs:
           repository: clytras/webview
           path: webview
 
+      - name: Export GitHub Actions cache environment variables
+        uses: actions/github-script@v7
+        with:
+          script: |
+            core.exportVariable('ACTIONS_CACHE_URL', process.env.ACTIONS_CACHE_URL || '');
+            core.exportVariable('ACTIONS_RUNTIME_TOKEN', process.env.ACTIONS_RUNTIME_TOKEN || '');
+
       - name: Setup vcpkg
         uses: lukka/run-vcpkg@v11
         with:
@@ -117,6 +124,8 @@ jobs:
         run: |
           cmake -B build -G "Ninja" -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE=%VCPKG_ROOT%/scripts/buildsystems/vcpkg.cmake -DVCPKG_TARGET_TRIPLET=${{ matrix.triplet }} -DWEBVIEW_SOURCE_DIR=${{ github.workspace }}/webview
         shell: cmd
+        env:
+          VCPKG_BINARY_SOURCES: 'clear;x-gha,readwrite'
 
       # - name: Configure CMake (Unix)
       #   if: matrix.os != 'windows'
@@ -136,15 +145,17 @@ jobs:
       - name: Build portable version (Windows)
         if: matrix.os == 'windows'
         run: |
-          cmake -B build-portable -G "Ninja" -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE=$env:VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake -DVCPKG_TARGET_TRIPLET=x64-windows-static-md -DWEBVIEW_SOURCE_DIR="${{ github.workspace }}/webview" -DBUILD_PORTABLE=ON
+          cmake -B build-portable -G "Ninja" -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE=%VCPKG_ROOT%/scripts/buildsystems/vcpkg.cmake -DVCPKG_TARGET_TRIPLET=x64-windows-static-md -DWEBVIEW_SOURCE_DIR=${{ github.workspace }}/webview -DBUILD_PORTABLE=ON
           cmake --build build-portable --config Release
-        shell: pwsh
+        shell: cmd
+        env:
+          VCPKG_BINARY_SOURCES: 'clear;x-gha,readwrite'
 
       - name: Rename portable exe (Windows)
         if: matrix.os == 'windows'
         run: |
-          Copy-Item build-portable/BinEye.exe -Destination "BinEye-$env:APP_VERSION-win64-portable.exe"
-        shell: pwsh
+          copy build-portable\BinEye.exe BinEye-%APP_VERSION%-win64-portable.exe
+        shell: cmd
 
       # - name: Prepare binary artifact (macOS)
       #   if: matrix.os == 'macos'
