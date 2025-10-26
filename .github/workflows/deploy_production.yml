@@ -166,11 +166,24 @@ jobs:
       - name: Prepare binary artifact (macOS)
         if: matrix.os == 'macos'
         run: |
+          # Verify app exists
+          echo "=== Checking app location ==="
+          ls -la build/BinEye.app
+
+          # Check signature before removal
+          echo "=== Signature BEFORE removal ==="
+          codesign -dvvv build/BinEye.app 2>&1 || echo "No signature found"
+
           # Remove linker-generated ad-hoc signature that causes "damaged" error
-          # Leave it unsigned (just like local builds) - users will need to remove quarantine
+          echo "=== Removing signature ==="
           codesign --remove-signature build/BinEye.app
 
+          # Verify signature was removed
+          echo "=== Signature AFTER removal ==="
+          codesign -dvvv build/BinEye.app 2>&1 && echo "ERROR: Signature still present!" || echo "SUCCESS: Signature removed"
+
           # Use ditto to properly preserve macOS app bundle structure
+          echo "=== Creating zip ==="
           cd build
           ditto -c -k --keepParent BinEye.app ../BinEye-${{ env.APP_VERSION }}-macos-arm64.zip
           cd ..
