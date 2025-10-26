@@ -112,6 +112,15 @@ add_executable(BinEye
     src-bin/utils/PathUtils.cpp
 )
 
+# On macOS, compile as Objective-C++ to use AppKit
+if(APPLE)
+  set_source_files_properties(
+    src-bin/bineye.cpp
+    PROPERTIES
+    COMPILE_FLAGS "-x objective-c++"
+  )
+endif()
+
 # DevInfo is not needed for portable builds
 if(NOT BUILD_PORTABLE)
   add_executable(DevInfo

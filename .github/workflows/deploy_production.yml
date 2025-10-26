@@ -42,16 +42,16 @@ jobs:
     strategy:
       matrix:
         include:
-          - os: windows
-            runner: windows-latest
-            triplet: x64-windows
-            binary-name: BinEye.exe
-            artifact-name: bineye-windows-x64.exe
-          # - os: macos
-          #   runner: macos-latest
-          #   triplet: x64-osx
-          #   binary-name: BinEye.app
-          #   artifact-name: bineye-macos-x64.app
+          # - os: windows
+          #   runner: windows-latest
+          #   triplet: x64-windows
+          #   binary-name: BinEye.exe
+          #   artifact-name: bineye-windows-x64.exe
+          - os: macos
+            runner: macos-latest
+            triplet: arm64-osx
+            binary-name: BinEye.app
+            artifact-name: bineye-macos-arm64.app
           # - os: linux
           #   runner: ubuntu-latest
           #   triplet: x64-linux
@@ -70,12 +70,19 @@ jobs:
           name: web-dist
           path: dist/
 
-      - name: Get version from package.json
+      - name: Get version from package.json (Windows)
+        if: matrix.os == 'windows'
         run: |
           $packageJson = Get-Content package.json | ConvertFrom-Json
           $version = $packageJson.version
           echo "APP_VERSION=$version" >> $env:GITHUB_ENV
         shell: pwsh
+
+      - name: Get version from package.json (Unix)
+        if: matrix.os != 'windows'
+        run: |
+          VERSION=$(grep -o '"version": *"[^"]*"' package.json | cut -d'"' -f4)
+          echo "APP_VERSION=$VERSION" >> $GITHUB_ENV
 
       - name: Setup MSVC
         if: matrix.os == 'windows'
@@ -86,10 +93,10 @@ jobs:
         run: |
           winget install --id NSIS.NSIS --silent --accept-source-agreements --accept-package-agreements
 
-      # - name: Install macOS dependencies
-      #   if: matrix.os == 'macos'
-      #   run: |
-      #     brew install ninja
+      - name: Install macOS dependencies
+        if: matrix.os == 'macos'
+        run: |
+          brew install ninja
 
       # - name: Install Linux dependencies
       #   if: matrix.os == 'linux'
@@ -123,10 +130,12 @@ jobs:
         env:
           VCPKG_BINARY_SOURCES: 'clear;x-gha,readwrite'
 
-      # - name: Configure CMake (Unix)
-      #   if: matrix.os != 'windows'
-      #   run: |
-      #     cmake -B build -G "Ninja" -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE=$VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake -DVCPKG_TARGET_TRIPLET=${{ matrix.triplet }} -DWEBVIEW_SOURCE_DIR=${{ github.workspace }}/webview
+      - name: Configure CMake (Unix)
+        if: matrix.os != 'windows'
+        run: |
+          cmake -B build -G "Ninja" -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE=$VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake -DVCPKG_TARGET_TRIPLET=${{ matrix.triplet }} -DWEBVIEW_SOURCE_DIR=${{ github.workspace }}/webview
+        env:
+          VCPKG_BINARY_SOURCES: 'clear;x-gha,readwrite'
 
       - name: Build
         run: cmake --build build --config Release
@@ -154,10 +163,11 @@ jobs:
           Copy-Item build-portable/BinEye.exe -Destination "BinEye-$env:APP_VERSION-win64-portable.exe"
         shell: pwsh
 
-      # - name: Prepare binary artifact (macOS)
-      #   if: matrix.os == 'macos'
-      #   run: |
-      #     cp -r build/${{ matrix.binary-name }} ${{ matrix.artifact-name }}
+      - name: Prepare binary artifact (macOS)
+        if: matrix.os == 'macos'
+        run: |
+          cd build
+          zip -r ../BinEye-${{ env.APP_VERSION }}-macos-arm64.zip BinEye.app
 
       # - name: Prepare binary artifact (Linux)
       #   if: matrix.os == 'linux'
@@ -172,8 +182,16 @@ jobs:
           path: BinEye-*.exe
           retention-days: 1
 
-      # - name: Upload binary artifact (macOS/Linux)
-      #   if: matrix.os != 'windows'
+      - name: Upload binary artifact (macOS)
+        if: matrix.os == 'macos'
+        uses: actions/upload-artifact@v4
+        with:
+          name: binary-${{ matrix.os }}
+          path: BinEye-*.zip
+          retention-days: 1
+
+      # - name: Upload binary artifact (Linux)
+      #   if: matrix.os == 'linux'
       #   uses: actions/upload-artifact@v4
       #   with:
       #     name: binary-${{ matrix.os }}
@@ -194,17 +212,17 @@ jobs:
           name: web-dist
           path: dist/
 
-      - name: Download Windows binary
-        uses: actions/download-artifact@v4
-        with:
-          name: binary-windows
-          path: binaries/
-
-      # - name: Download macOS binary
+      # - name: Download Windows binary
       #   uses: actions/download-artifact@v4
       #   with:
-      #     name: binary-macos
+      #     name: binary-windows
       #     path: binaries/
+
+      - name: Download macOS binary
+        uses: actions/download-artifact@v4
+        with:
+          name: binary-macos
+          path: binaries/
 
       # - name: Download Linux binary
       #   uses: actions/download-artifact@v4
