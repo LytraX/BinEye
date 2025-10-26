@@ -49,9 +49,7 @@ jobs:
           #   artifact-name: bineye-windows-x64.exe
           - os: macos
             runner: macos-latest
-            triplet: arm64-osx
             binary-name: BinEye.app
-            artifact-name: bineye-macos-arm64.app
           # - os: linux
           #   runner: ubuntu-latest
           #   triplet: x64-linux
@@ -130,12 +128,27 @@ jobs:
         env:
           VCPKG_BINARY_SOURCES: 'clear;x-gha,readwrite'
 
-      - name: Configure CMake (macOS)
+      - name: Configure CMake (macOS arm64)
         if: matrix.os == 'macos'
         run: |
-          cmake -B build -G "Ninja" -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE=$VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake -DVCPKG_TARGET_TRIPLET=${{ matrix.triplet }} -DCMAKE_OSX_ARCHITECTURES=arm64 -DWEBVIEW_SOURCE_DIR=${{ github.workspace }}/webview
+          cmake -B build-arm64 -G "Ninja" -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE=$VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake -DVCPKG_TARGET_TRIPLET=arm64-osx -DCMAKE_OSX_ARCHITECTURES=arm64 -DWEBVIEW_SOURCE_DIR=${{ github.workspace }}/webview
         env:
           VCPKG_BINARY_SOURCES: 'clear;x-gha,readwrite'
+
+      - name: Build macOS arm64
+        if: matrix.os == 'macos'
+        run: cmake --build build-arm64 --config Release
+
+      - name: Configure CMake (macOS x64)
+        if: matrix.os == 'macos'
+        run: |
+          cmake -B build-x64 -G "Ninja" -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE=$VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake -DVCPKG_TARGET_TRIPLET=x64-osx -DCMAKE_OSX_ARCHITECTURES=x86_64 -DWEBVIEW_SOURCE_DIR=${{ github.workspace }}/webview
+        env:
+          VCPKG_BINARY_SOURCES: 'clear;x-gha,readwrite'
+
+      - name: Build macOS x64
+        if: matrix.os == 'macos'
+        run: cmake --build build-x64 --config Release
 
       - name: Configure CMake (Linux)
         if: matrix.os == 'linux'
@@ -144,7 +157,8 @@ jobs:
         env:
           VCPKG_BINARY_SOURCES: 'clear;x-gha,readwrite'
 
-      - name: Build
+      - name: Build (Linux)
+        if: matrix.os == 'linux'
         run: cmake --build build --config Release
 
       - name: Build installer with CPack (Windows)
@@ -170,18 +184,21 @@ jobs:
           Copy-Item build-portable/BinEye.exe -Destination "BinEye-$env:APP_VERSION-win64-portable.exe"
         shell: pwsh
 
-      - name: Prepare binary artifact (macOS)
+      - name: Prepare binary artifacts (macOS)
         if: matrix.os == 'macos'
         run: |
-          # Remove the broken linker-generated signature that causes "damaged" error
-          codesign --remove-signature build/BinEye.app || echo "No signature to remove"
-
-          # Verify it's unsigned
-          codesign -dvvv build/BinEye.app 2>&1 || echo "Successfully unsigned"
-
-          # Create zip
-          cd build
+          # Process arm64 build
+          echo "=== Processing arm64 build ==="
+          codesign --remove-signature build-arm64/BinEye.app || echo "No signature to remove (arm64)"
+          cd build-arm64
           ditto -c -k --keepParent BinEye.app ../BinEye-${{ env.APP_VERSION }}-macos-arm64.zip
+          cd ..
+
+          # Process x64 build
+          echo "=== Processing x64 build ==="
+          codesign --remove-signature build-x64/BinEye.app || echo "No signature to remove (x64)"
+          cd build-x64
+          ditto -c -k --keepParent BinEye.app ../BinEye-${{ env.APP_VERSION }}-macos-x64.zip
           cd ..
 
       # - name: Prepare binary artifact (Linux)
@@ -197,12 +214,12 @@ jobs:
           path: BinEye-*.exe
           retention-days: 1
 
-      - name: Upload binary artifact (macOS)
+      - name: Upload binary artifacts (macOS)
         if: matrix.os == 'macos'
         uses: actions/upload-artifact@v4
         with:
           name: binary-${{ matrix.os }}
-          path: BinEye-*.zip
+          path: BinEye-*-macos-*.zip
           retention-days: 1
 
       # - name: Upload binary artifact (Linux)
@@ -233,7 +250,7 @@ jobs:
       #     name: binary-windows
       #     path: binaries/
 
-      - name: Download macOS binary
+      - name: Download macOS binaries
         uses: actions/download-artifact@v4
         with:
           name: binary-macos
