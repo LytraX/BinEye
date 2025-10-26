@@ -166,6 +166,16 @@ jobs:
       - name: Prepare binary artifact (macOS)
         if: matrix.os == 'macos'
         run: |
+          # Remove linker-generated ad-hoc signature that causes "damaged" error
+          # The linker creates a partial signature that expects sealed resources but doesn't have them
+          codesign --remove-signature build/BinEye.app
+
+          # Create proper ad-hoc signature with all resources sealed
+          codesign -s - --deep --force --options=runtime build/BinEye.app
+
+          # Verify the signature is correct
+          codesign -vvv build/BinEye.app
+
           # Use ditto to properly preserve macOS app bundle structure
           cd build
           ditto -c -k --keepParent BinEye.app ../BinEye-${{ env.APP_VERSION }}-macos-arm64.zip
