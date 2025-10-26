@@ -387,7 +387,7 @@ jobs:
           REMOTE_HOST: ${{ secrets.SERVER_TITAN_REMOTE_HOST }}
           REMOTE_PORT: ${{ secrets.SERVER_TITAN_REMOTE_SSH_PORT }}
           REMOTE_USER: ${{ secrets.SERVER_TITAN_REMOTE_USER }}
-          SOURCE: "docs/en/app/*.html docs/en/app/*.txt"
+          SOURCE: "docs/en/app/*"
           TARGET: "/var/www/vhosts/wiznet.gr/bineye.lytrax.io/docs/en/app/"
           SCRIPT_AFTER: |
             echo "Deployment complete!"
