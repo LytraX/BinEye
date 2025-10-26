@@ -204,9 +204,44 @@ jobs:
       - name: Prepare binary artifact (Linux)
         if: matrix.os == 'linux'
         run: |
-          cd build
-          tar -czf ../BinEye-${{ env.APP_VERSION }}-linux-x64.tar.gz ${{ matrix.binary-name }}
-          cd ..
+          # Create AppImage structure
+          mkdir -p AppDir/usr/bin
+          mkdir -p AppDir/usr/share/icons/hicolor/16x16/apps
+          mkdir -p AppDir/usr/share/icons/hicolor/32x32/apps
+          mkdir -p AppDir/usr/share/icons/hicolor/48x48/apps
+          mkdir -p AppDir/usr/share/icons/hicolor/64x64/apps
+          mkdir -p AppDir/usr/share/icons/hicolor/128x128/apps
+          mkdir -p AppDir/usr/share/icons/hicolor/256x256/apps
+          mkdir -p AppDir/usr/share/applications
+
+          # Copy binary
+          cp build/${{ matrix.binary-name }} AppDir/usr/bin/bineye
+          chmod +x AppDir/usr/bin/bineye
+
+          # Copy icons
+          cp assets/app-icons/app-16.png AppDir/usr/share/icons/hicolor/16x16/apps/bineye.png
+          cp assets/app-icons/app-32.png AppDir/usr/share/icons/hicolor/32x32/apps/bineye.png
+          cp assets/app-icons/app-48.png AppDir/usr/share/icons/hicolor/48x48/apps/bineye.png
+          cp assets/app-icons/app-64.png AppDir/usr/share/icons/hicolor/64x64/apps/bineye.png
+          cp assets/app-icons/app-128.png AppDir/usr/share/icons/hicolor/128x128/apps/bineye.png
+          cp assets/app-icons/app-256.png AppDir/usr/share/icons/hicolor/256x256/apps/bineye.png
+
+          # Copy icon to AppDir root (required by AppImage)
+          cp assets/app-icons/app-256.png AppDir/bineye.png
+
+          # Copy desktop file and replace version with actual app version
+          sed "s/Version=1.0/Version=${{ env.APP_VERSION }}/" assets/bineye.desktop > AppDir/usr/share/applications/bineye.desktop
+          cp AppDir/usr/share/applications/bineye.desktop AppDir/
+
+          # Download appimagetool
+          wget -q https://github.com/AppImage/AppImageKit/releases/download/continuous/appimagetool-x86_64.AppImage
+          chmod +x appimagetool-x86_64.AppImage
+
+          # Create AppImage
+          ARCH=x86_64 ./appimagetool-x86_64.AppImage AppDir BinEye-${{ env.APP_VERSION }}-linux-x64.AppImage
+
+          # Cleanup
+          rm -rf AppDir appimagetool-x86_64.AppImage
 
       - name: Upload binaries artifact (Windows)
         if: matrix.os == 'windows'
@@ -229,7 +264,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: binary-${{ matrix.os }}
-          path: BinEye-*.tar.gz
+          path: BinEye-*.AppImage
           retention-days: 1
 
   deploy:
