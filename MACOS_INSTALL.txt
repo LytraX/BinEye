@@ -1,19 +1,24 @@
 BinEye for macOS - Installation Instructions
 =============================================
 
-Since this app is not notarized with Apple, you'll need to remove the quarantine flag after extraction.
+Since this app is not notarized with Apple, you need to remove the quarantine flag.
 
-METHOD 1 (Recommended):
+INSTALLATION STEPS:
 1. Double-click the .zip file to extract BinEye.app
 2. Open Terminal
-3. Run: xattr -cr /path/to/BinEye.app
-   (Tip: Type "xattr -cr " then drag BinEye.app into Terminal to auto-fill the path)
+3. Run this command:
+
+   xattr -cr /path/to/BinEye.app
+
+   TIP: Type "xattr -cr " then drag BinEye.app from Finder into Terminal
+        to auto-fill the path, then press Enter.
+
 4. Double-click BinEye.app to launch
 
-METHOD 2 (Alternative):
-1. Double-click the .zip file to extract BinEye.app
+ALTERNATIVE METHOD:
+1. Extract BinEye.app
 2. Right-click (or Control-click) BinEye.app → Open
-3. Click "Open" in the warning dialog that appears
+3. Click "Open" when the dialog appears
 4. The app will launch and can be opened normally afterwards
 
 For more info: https://bineye.lytrax.io/downloads
