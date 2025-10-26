@@ -5,6 +5,7 @@ import Markdown from 'marked-react';
 import toolWordsAbout from '@root/docs/en/app/tools/words/about.md?raw';
 import appAbout from '@root/docs/en/app/about.md?raw';
 import appLinks from '@root/docs/en/app/links.md?raw';
+import appSupport from '@root/docs/en/app/support.md?raw';
 import pkg from '@root/package.json';
 import styles from './welcome.module.scss';
 
@@ -43,9 +44,13 @@ export function Welcome() {
           <Button component={RouterLink} to="/tools/words" variant="solid" color="primary">
             Open Words Tool
           </Button>
-          <Divider sx={{ my: 2 }} />
+          <Divider sx={{ mt: 3 }} />
           <Markdown openLinksInNewTab={false} renderer={rendererAppLinks()}>
             {appLinks}
+          </Markdown>
+          <Divider sx={{ mt: 3 }} />
+          <Markdown openLinksInNewTab={false} renderer={rendererAppLinks()}>
+            {appSupport}
           </Markdown>
         </div>
       </article>
