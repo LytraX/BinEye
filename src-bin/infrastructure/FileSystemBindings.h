@@ -232,7 +232,7 @@ inline std::string showOpenDialog(const std::string& filterName, const std::stri
             return createPathResponse(true, pathStr);
         }
 
-        return createPathResponse(false, "", ERROR_USER_CANCELLED);
+        return createPathResponse(false, "", FSB_ERROR_USER_CANCELLED);
     }
 }
 
@@ -271,7 +271,7 @@ inline std::string showSaveDialog(const std::string& suggestedName, const std::s
             return createPathResponse(true, pathStr);
         }
 
-        return createPathResponse(false, "", ERROR_USER_CANCELLED);
+        return createPathResponse(false, "", FSB_ERROR_USER_CANCELLED);
     }
 }
 
@@ -315,7 +315,7 @@ inline std::string showOpenDialog(const std::string& filterName, const std::stri
         result = createPathResponse(true, filename);
         g_free(filename);
     } else {
-        result = createPathResponse(false, "", ERROR_USER_CANCELLED);
+        result = createPathResponse(false, "", FSB_ERROR_USER_CANCELLED);
     }
 
     gtk_widget_destroy(dialog);
@@ -389,7 +389,7 @@ inline std::string showSaveDialog(const std::string& suggestedName, const std::s
         result = createPathResponse(true, path);
         g_free(filename);
     } else {
-        result = createPathResponse(false, "", ERROR_USER_CANCELLED);
+        result = createPathResponse(false, "", FSB_ERROR_USER_CANCELLED);
     }
 
     gtk_widget_destroy(dialog);
@@ -405,11 +405,11 @@ inline std::string showSaveDialog(const std::string& suggestedName, const std::s
 #else
 // Fallback for unsupported platforms
 inline std::string showOpenDialog(const std::string&, const std::string&) {
-    return createPathResponse(false, "", ERROR_UNSUPPORTED_PLATFORM);
+    return createPathResponse(false, "", FSB_ERROR_UNSUPPORTED_PLATFORM);
 }
 
 inline std::string showSaveDialog(const std::string&, const std::string&, const std::string&, const std::string&) {
-    return createPathResponse(false, "", ERROR_UNSUPPORTED_PLATFORM);
+    return createPathResponse(false, "", FSB_ERROR_UNSUPPORTED_PLATFORM);
 }
 #endif
 
