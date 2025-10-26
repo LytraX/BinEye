@@ -139,6 +139,11 @@ jobs:
         env:
           VCPKG_BINARY_SOURCES: 'clear;x-gha,readwrite'
 
+      - name: Build (Windows)
+        if: matrix.os == 'windows'
+        run: cmake --build build --config Release
+        shell: pwsh
+
       - name: Configure CMake (macOS arm64)
         if: matrix.os == 'macos'
         run: |
