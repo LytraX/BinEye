@@ -237,11 +237,11 @@ jobs:
           wget -q https://github.com/AppImage/AppImageKit/releases/download/continuous/appimagetool-x86_64.AppImage
           chmod +x appimagetool-x86_64.AppImage
 
-          # Create AppImage
-          ARCH=x86_64 ./appimagetool-x86_64.AppImage AppDir BinEye-${{ env.APP_VERSION }}-linux-x64.AppImage
+          # Create AppImage (use --appimage-extract-and-run because CI doesn't have FUSE)
+          ARCH=x86_64 ./appimagetool-x86_64.AppImage --appimage-extract-and-run AppDir BinEye-${{ env.APP_VERSION }}-linux-x64.AppImage
 
           # Cleanup
-          rm -rf AppDir appimagetool-x86_64.AppImage
+          rm -rf AppDir appimagetool-x86_64.AppImage squashfs-root
 
       - name: Upload binaries artifact (Windows)
         if: matrix.os == 'windows'
