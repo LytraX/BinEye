@@ -130,8 +130,15 @@ jobs:
         env:
           VCPKG_BINARY_SOURCES: 'clear;x-gha,readwrite'
 
-      - name: Configure CMake (Unix)
-        if: matrix.os != 'windows'
+      - name: Configure CMake (macOS)
+        if: matrix.os == 'macos'
+        run: |
+          cmake -B build -G "Ninja" -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE=$VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake -DVCPKG_TARGET_TRIPLET=${{ matrix.triplet }} -DCMAKE_OSX_ARCHITECTURES=x86_64 -DWEBVIEW_SOURCE_DIR=${{ github.workspace }}/webview
+        env:
+          VCPKG_BINARY_SOURCES: 'clear;x-gha,readwrite'
+
+      - name: Configure CMake (Linux)
+        if: matrix.os == 'linux'
         run: |
           cmake -B build -G "Ninja" -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE=$VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake -DVCPKG_TARGET_TRIPLET=${{ matrix.triplet }} -DWEBVIEW_SOURCE_DIR=${{ github.workspace }}/webview
         env:
