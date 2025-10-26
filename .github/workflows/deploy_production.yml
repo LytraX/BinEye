@@ -120,6 +120,17 @@ jobs:
         with:
           vcpkgGitCommitId: '271a5b8850aa50f9a40269cbf3cf414b36e333d6'
 
+      - name: Cache vcpkg installed packages
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ github.workspace }}/build*/vcpkg_installed
+            ${{ github.workspace }}/build-*/vcpkg_installed
+          key: vcpkg-${{ runner.os }}-${{ matrix.os }}-${{ hashFiles('**/vcpkg.json', '**/CMakeLists.txt') }}
+          restore-keys: |
+            vcpkg-${{ runner.os }}-${{ matrix.os }}-
+            vcpkg-${{ runner.os }}-
+
       - name: Configure CMake (Windows)
         if: matrix.os == 'windows'
         run: |
@@ -229,9 +240,9 @@ jobs:
           # Copy icon to AppDir root (required by AppImage)
           cp assets/app-icons/app-256.png AppDir/bineye.png
 
-          # Copy desktop file and replace version with actual app version
-          sed "s/Version=1.0/Version=${{ env.APP_VERSION }}/" assets/bineye.desktop > AppDir/usr/share/applications/bineye.desktop
-          cp AppDir/usr/share/applications/bineye.desktop AppDir/
+          # Copy desktop file
+          cp assets/bineye.desktop AppDir/usr/share/applications/bineye.desktop
+          cp assets/bineye.desktop AppDir/
 
           # Download appimagetool
           wget -q https://github.com/AppImage/AppImageKit/releases/download/continuous/appimagetool-x86_64.AppImage
