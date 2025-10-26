@@ -70,14 +70,10 @@ jobs:
           name: web-dist
           path: dist/
 
-      - name: Setup Node
-        uses: actions/setup-node@v5
-        with:
-          node-version: 24
-
       - name: Get version from package.json
         run: |
-          $version = (npm version --json | ConvertFrom-Json).bineye
+          $packageJson = Get-Content package.json | ConvertFrom-Json
+          $version = $packageJson.version
           echo "APP_VERSION=$version" >> $env:GITHUB_ENV
         shell: pwsh
 
