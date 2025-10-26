@@ -355,7 +355,18 @@ jobs:
           REMOTE_USER: ${{ secrets.SERVER_TITAN_REMOTE_USER }}
           SOURCE: "binaries/*"
           TARGET: "/var/www/vhosts/wiznet.gr/bineye.lytrax.io/downloads/"
+
+      - name: Deploy documentation to server
+        uses: easingthemes/ssh-deploy@main
+        with:
+          SSH_PRIVATE_KEY: ${{ secrets.SERVER_TITAN_SSH_PRIVATE_KEY }}
+          REMOTE_HOST: ${{ secrets.SERVER_TITAN_REMOTE_HOST }}
+          REMOTE_PORT: ${{ secrets.SERVER_TITAN_REMOTE_SSH_PORT }}
+          REMOTE_USER: ${{ secrets.SERVER_TITAN_REMOTE_USER }}
+          SOURCE: "docs/en/app/*.html docs/en/app/*.txt"
+          TARGET: "/var/www/vhosts/wiznet.gr/bineye.lytrax.io/docs/en/app/"
           SCRIPT_AFTER: |
             echo "Deployment complete!"
             echo "Web files: /var/www/vhosts/wiznet.gr/bineye.lytrax.io/"
             echo "Binaries: /var/www/vhosts/wiznet.gr/bineye.lytrax.io/downloads/"
+            echo "Documentation: /var/www/vhosts/wiznet.gr/bineye.lytrax.io/docs/en/app/"
