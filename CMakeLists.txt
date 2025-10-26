@@ -179,3 +179,90 @@ endif()
 #     COMMENT "Copy dist/ to output directory"
 #   )
 # endif()
+
+# CPack configuration - only for Release builds
+if(CMAKE_BUILD_TYPE STREQUAL "Release")
+  # Read version from package.json
+  file(READ "${CMAKE_SOURCE_DIR}/package.json" PACKAGE_JSON)
+  string(REGEX MATCH "\"version\": \"([0-9]+)\\.([0-9]+)\\.([0-9]+)\"" _ ${PACKAGE_JSON})
+  set(VERSION_MAJOR ${CMAKE_MATCH_1})
+  set(VERSION_MINOR ${CMAKE_MATCH_2})
+  set(VERSION_PATCH ${CMAKE_MATCH_3})
+
+  message(STATUS "Version from package.json: ${VERSION_MAJOR}.${VERSION_MINOR}.${VERSION_PATCH}")
+
+  # Install rules
+  install(TARGETS BinEye
+    RUNTIME DESTINATION bin
+    BUNDLE DESTINATION .
+  )
+
+  # Install runtime dependencies (DLLs on Windows)
+  if(WIN32)
+    install(CODE [[
+      file(GET_RUNTIME_DEPENDENCIES
+        EXECUTABLES $<TARGET_FILE:BinEye>
+        RESOLVED_DEPENDENCIES_VAR _r_deps
+        UNRESOLVED_DEPENDENCIES_VAR _u_deps
+        DIRECTORIES $ENV{VCPKG_ROOT}/installed/x64-windows/bin
+        PRE_EXCLUDE_REGEXES "api-ms-" "ext-ms-"
+        POST_EXCLUDE_REGEXES ".*system32/.*\\.dll"
+      )
+      foreach(_file ${_r_deps})
+        get_filename_component(_filename "${_file}" NAME)
+        # Skip debug DLLs
+        if(NOT _filename MATCHES "d\\.dll$")
+          file(INSTALL
+            DESTINATION "${CMAKE_INSTALL_PREFIX}/bin"
+            TYPE SHARED_LIBRARY
+            FOLLOW_SYMLINK_CHAIN
+            FILES "${_file}"
+          )
+        endif()
+      endforeach()
+    ]])
+  endif()
+
+  # CPack configuration for NSIS installer
+  set(CPACK_PACKAGE_NAME "BinEye")
+  set(CPACK_PACKAGE_VENDOR "Lytrax")
+  set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Utilities to manipulate, view and analyze binary data")
+  set(CPACK_PACKAGE_VERSION_MAJOR ${VERSION_MAJOR})
+  set(CPACK_PACKAGE_VERSION_MINOR ${VERSION_MINOR})
+  set(CPACK_PACKAGE_VERSION_PATCH ${VERSION_PATCH})
+  set(CPACK_PACKAGE_INSTALL_DIRECTORY "BinEye")
+  set(CPACK_RESOURCE_FILE_LICENSE "${CMAKE_SOURCE_DIR}/LICENSE.txt")
+
+  # NSIS specific settings
+  set(CPACK_GENERATOR "NSIS")
+  set(CPACK_NSIS_DISPLAY_NAME "BinEye")
+  set(CPACK_NSIS_PACKAGE_NAME "BinEye")
+  set(CPACK_NSIS_MUI_ICON "${CMAKE_SOURCE_DIR}/assets/app-icons/app.ico")
+  set(CPACK_NSIS_MUI_UNIICON "${CMAKE_SOURCE_DIR}/assets/app-icons/app.ico")
+  set(CPACK_NSIS_INSTALLED_ICON_NAME "bin\\\\BinEye.exe")
+  set(CPACK_NSIS_HELP_LINK "https://bineye.lytrax.io")
+  set(CPACK_NSIS_URL_INFO_ABOUT "https://bineye.lytrax.io")
+  set(CPACK_NSIS_CONTACT "https://bineye.lytrax.io")
+  set(CPACK_NSIS_ENABLE_UNINSTALL_BEFORE_INSTALL ON)
+  set(CPACK_NSIS_MODIFY_PATH OFF)
+
+  # User-level install (no admin required)
+  set(CPACK_NSIS_DEFINES "
+    RequestExecutionLevel user
+    InstallDir \\\"$LOCALAPPDATA\\\\BinEye\\\"
+  ")
+  set(CPACK_PACKAGE_INSTALL_REGISTRY_KEY "BinEye")
+
+  # Use better compression
+  set(CPACK_NSIS_COMPRESSOR "/SOLID lzma")
+
+  # Create desktop shortcut
+  set(CPACK_NSIS_CREATE_ICONS_EXTRA
+    "CreateShortCut '$DESKTOP\\\\BinEye.lnk' '$INSTDIR\\\\bin\\\\BinEye.exe'"
+  )
+  set(CPACK_NSIS_DELETE_ICONS_EXTRA
+    "Delete '$DESKTOP\\\\BinEye.lnk'"
+  )
+
+  include(CPack)
+endif()

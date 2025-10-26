@@ -74,6 +74,11 @@ jobs:
         if: matrix.os == 'windows'
         uses: ilammy/msvc-dev-cmd@v1
 
+      - name: Install NSIS
+        if: matrix.os == 'windows'
+        run: |
+          winget install --id NSIS.NSIS --silent --accept-source-agreements --accept-package-agreements
+
       # - name: Install macOS dependencies
       #   if: matrix.os == 'macos'
       #   run: |
@@ -110,10 +115,11 @@ jobs:
       - name: Build
         run: cmake --build build --config Release
 
-      - name: Prepare binary artifact (Windows)
+      - name: Build installer with CPack (Windows)
         if: matrix.os == 'windows'
         run: |
-          copy build\${{ matrix.binary-name }} ${{ matrix.artifact-name }}
+          cd build
+          cpack -C Release
         shell: cmd
 
       # - name: Prepare binary artifact (macOS)
@@ -126,12 +132,21 @@ jobs:
       #   run: |
       #     cp build/${{ matrix.binary-name }} ${{ matrix.artifact-name }}
 
-      - name: Upload binary artifact
+      - name: Upload installer artifact (Windows)
+        if: matrix.os == 'windows'
         uses: actions/upload-artifact@v4
         with:
           name: binary-${{ matrix.os }}
-          path: ${{ matrix.artifact-name }}
+          path: build/BinEye-*.exe
           retention-days: 1
+
+      # - name: Upload binary artifact (macOS/Linux)
+      #   if: matrix.os != 'windows'
+      #   uses: actions/upload-artifact@v4
+      #   with:
+      #     name: binary-${{ matrix.os }}
+      #     path: ${{ matrix.artifact-name }}
+      #     retention-days: 1
 
   deploy:
     name: Deploy to Server
