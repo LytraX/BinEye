@@ -247,7 +247,7 @@ if(CMAKE_BUILD_TYPE STREQUAL "Release" AND NOT BUILD_PORTABLE)
     ]])
   endif()
 
-  # CPack configuration for MSIX packaging
+  # CPack configuration for NSIS installer
   set(CPACK_PACKAGE_NAME "BinEye")
   set(CPACK_PACKAGE_VENDOR "Lytrax")
   set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Utilities to manipulate, view and analyze binary data")
@@ -256,10 +256,38 @@ if(CMAKE_BUILD_TYPE STREQUAL "Release" AND NOT BUILD_PORTABLE)
   set(CPACK_PACKAGE_VERSION_PATCH ${VERSION_PATCH})
   set(CPACK_PACKAGE_INSTALL_DIRECTORY "BinEye")
   set(CPACK_RESOURCE_FILE_LICENSE "${CMAKE_SOURCE_DIR}/LICENSE.txt")
+  set(CPACK_PACKAGE_FILE_NAME "BinEye-${VERSION_MAJOR}.${VERSION_MINOR}.${VERSION_PATCH}-win64-installer")
 
-  # Use directory generator to prepare files for MSIX
-  set(CPACK_GENERATOR "ZIP")
-  set(CPACK_PACKAGE_FILE_NAME "BinEye-${VERSION_MAJOR}.${VERSION_MINOR}.${VERSION_PATCH}-win64-msix")
+  # NSIS specific settings
+  set(CPACK_GENERATOR "NSIS")
+  set(CPACK_NSIS_DISPLAY_NAME "BinEye")
+  set(CPACK_NSIS_PACKAGE_NAME "BinEye")
+  set(CPACK_NSIS_MUI_ICON "${CMAKE_SOURCE_DIR}/assets/app-icons/app.ico")
+  set(CPACK_NSIS_MUI_UNIICON "${CMAKE_SOURCE_DIR}/assets/app-icons/app.ico")
+  set(CPACK_NSIS_INSTALLED_ICON_NAME "bin\\\\BinEye.exe")
+  set(CPACK_NSIS_HELP_LINK "https://bineye.lytrax.io")
+  set(CPACK_NSIS_URL_INFO_ABOUT "https://bineye.lytrax.io")
+  set(CPACK_NSIS_CONTACT "https://bineye.lytrax.io")
+  set(CPACK_NSIS_ENABLE_UNINSTALL_BEFORE_INSTALL ON)
+  set(CPACK_NSIS_MODIFY_PATH OFF)
+
+  # User-level install (no admin required)
+  set(CPACK_NSIS_DEFINES "
+    RequestExecutionLevel user
+    InstallDir \\\"$LOCALAPPDATA\\\\BinEye\\\"
+  ")
+  set(CPACK_PACKAGE_INSTALL_REGISTRY_KEY "BinEye")
+
+  # Use better compression
+  set(CPACK_NSIS_COMPRESSOR "/SOLID lzma")
+
+  # Create desktop shortcut
+  set(CPACK_NSIS_CREATE_ICONS_EXTRA
+    "CreateShortCut '$DESKTOP\\\\BinEye.lnk' '$INSTDIR\\\\bin\\\\BinEye.exe'"
+  )
+  set(CPACK_NSIS_DELETE_ICONS_EXTRA
+    "Delete '$DESKTOP\\\\BinEye.lnk'"
+  )
 
   include(CPack)
 
@@ -274,17 +302,23 @@ if(CMAKE_BUILD_TYPE STREQUAL "Release" AND NOT BUILD_PORTABLE)
   # Note: Requires makeappx.exe from Windows SDK (comes with Visual Studio)
   add_custom_target(msix
     COMMAND ${CMAKE_COMMAND} -E echo "Creating MSIX package..."
+    # Run install first to staging directory
+    COMMAND ${CMAKE_COMMAND} --install "${CMAKE_BINARY_DIR}" --prefix "${CMAKE_BINARY_DIR}/msix-stage" --config $<CONFIG>
+    # Create MSIX directory structure
     COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_BINARY_DIR}/msix"
-    COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_INSTALL_PREFIX}/bin" "${CMAKE_BINARY_DIR}/msix"
+    # Copy installed files to MSIX root
+    COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_BINARY_DIR}/msix-stage/bin" "${CMAKE_BINARY_DIR}/msix"
     COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_BINARY_DIR}/AppxManifest.xml" "${CMAKE_BINARY_DIR}/msix/AppxManifest.xml"
-    COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_BINARY_DIR}/msix/Assets"
     # Copy MSIX required icons
+    COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_BINARY_DIR}/msix/Assets"
     COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_SOURCE_DIR}/assets/app-icons/app-150.png" "${CMAKE_BINARY_DIR}/msix/Assets/Square150x150Logo.png"
     COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_SOURCE_DIR}/assets/app-icons/app-44.png" "${CMAKE_BINARY_DIR}/msix/Assets/Square44x44Logo.png"
     COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_SOURCE_DIR}/assets/bineye-banner-350x150.png" "${CMAKE_BINARY_DIR}/msix/Assets/Wide310x150Logo.png"
     COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_SOURCE_DIR}/assets/app-icons/app-50.png" "${CMAKE_BINARY_DIR}/msix/Assets/StoreLogo.png"
     # Package using makeappx (part of Windows SDK)
     COMMAND makeappx.exe pack /d "${CMAKE_BINARY_DIR}/msix" /p "${CMAKE_BINARY_DIR}/BinEye-${VERSION_MAJOR}.${VERSION_MINOR}.${VERSION_PATCH}-win64.msix" /o
+    # Cleanup staging
+    COMMAND ${CMAKE_COMMAND} -E rm -rf "${CMAKE_BINARY_DIR}/msix-stage"
     COMMENT "Building MSIX package"
     VERBATIM
   )
