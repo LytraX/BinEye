@@ -86,10 +86,6 @@ jobs:
         if: matrix.os == 'windows'
         uses: ilammy/msvc-dev-cmd@v1
 
-      - name: Install NSIS
-        if: matrix.os == 'windows'
-        run: |
-          winget install --id NSIS.NSIS --silent --accept-source-agreements --accept-package-agreements
 
       - name: Install macOS dependencies
         if: matrix.os == 'macos'
@@ -177,11 +173,11 @@ jobs:
         if: matrix.os == 'linux'
         run: cmake --build build --config Release
 
-      - name: Build installer with CPack (Windows)
+      - name: Build MSIX package (Windows)
         if: matrix.os == 'windows'
         run: |
-          cd build
-          cpack -C Release
+          cmake --install build --prefix build/install --config Release
+          cmake --build build --target msix --config Release
         shell: pwsh
 
       - name: Build portable version (Windows)
@@ -196,7 +192,7 @@ jobs:
       - name: Prepare binaries for upload (Windows)
         if: matrix.os == 'windows'
         run: |
-          Copy-Item build/BinEye-*.exe -Destination .
+          Copy-Item build/BinEye-*.msix -Destination .
           Copy-Item build-portable/BinEye.exe -Destination "BinEye-$env:APP_VERSION-win64-portable.exe"
         shell: pwsh
 
@@ -275,7 +271,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: binary-${{ matrix.os }}
-          path: BinEye-*.exe
+          path: |
+            BinEye-*.msix
+            BinEye-*-portable.exe
           retention-days: 1
 
       - name: Upload binary artifacts (macOS)
