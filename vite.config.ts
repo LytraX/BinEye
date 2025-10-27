@@ -54,30 +54,7 @@ export default defineConfig({
     },
     VitePWA({
       registerType: 'autoUpdate',
-      workbox: {
-        cleanupOutdatedCaches: true,
-        clientsClaim: true,
-        skipWaiting: true,
-        // Network-first strategy for navigation (HTML)
-        // When online: always fetch fresh. When offline: use cache
-        runtimeCaching: [
-          {
-            urlPattern: ({ request, url }) =>
-              request.mode === 'navigate' &&
-              !url.pathname.startsWith('/downloads/') &&
-              !url.pathname.startsWith('/docs/'),
-            handler: 'NetworkFirst',
-            options: {
-              cacheName: 'pages',
-              networkTimeoutSeconds: 3,
-              expiration: {
-                maxEntries: 5,
-                maxAgeSeconds: 60, // Cache for 1 minute when online
-              },
-            },
-          },
-        ],
-      },
+      injectRegister: false, // Disable service worker - PWA manifest only
       manifest: {
         name: pkg.displayName,
         short_name: pkg.displayName,
