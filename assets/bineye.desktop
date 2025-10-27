@@ -9,4 +9,4 @@ Terminal=false
 Categories=Development;
 Keywords=binary;hex;editor;viewer;utility;
 StartupWMClass=BinEye
-MimeType=application/octet-stream;
+MimeType=application/x-bineye-words;application/octet-stream;

@@ -22,7 +22,7 @@ const roots = [
 const MAX_DIM = 2048; // only shrink extremely large images
 
 // Recursively walk directories
-async function*     walk(dir) {
+async function* walk(dir) {
   try {
     const entries = await fs.promises.readdir(dir, { withFileTypes: true });
     for (const entry of entries) {
@@ -48,12 +48,13 @@ function getViewBoxDimensions(svgText) {
 
 // Convert SVG → PNG (preserve size unless huge)
 async function convert(svgPath) {
-  const pngPath = svgPath.replace(/\.svg$/i, ".png");
+  const pngPath = svgPath.replace(/\.svg$/i, '.png');
   if (fs.existsSync(pngPath)) return; // skip if PNG already exists
 
-  const svgText = await fs.promises.readFile(svgPath, "utf8");
+  const svgText = await fs.promises.readFile(svgPath, 'utf8');
   const dims = getViewBoxDimensions(svgText);
-  let width = 512, height = 512;
+  let width = 512,
+    height = 512;
 
   if (dims) {
     let { w, h } = dims;
@@ -87,7 +88,6 @@ async function convert(svgPath) {
 
   console.log(`✅ Saved ${path.relative(ROOT, pngPath)} (${width}×${height})`);
 }
-
 
 // Main execution (top-level await)
 console.log('🔍 Searching for SVGs in:');

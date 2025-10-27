@@ -378,6 +378,14 @@ export class FileSystemAdapter {
 
     return false;
   }
+
+  /**
+   * Extract filename from a file path (cross-platform)
+   * Handles both forward slashes and backslashes
+   */
+  public static getFileNameFromPath(path: string): string {
+    return path.split(/[/\\]/).pop() || 'unknown';
+  }
 }
 
 // Export singleton instance

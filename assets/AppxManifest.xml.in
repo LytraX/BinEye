@@ -25,6 +25,17 @@
                           Square44x44Logo="Assets\Square44x44Logo.png">
         <uap:DefaultTile Wide310x150Logo="Assets\Wide310x150Logo.png" />
       </uap:VisualElements>
+      <Extensions>
+        <uap:Extension Category="windows.fileTypeAssociation">
+          <uap:FileTypeAssociation Name="wordsbineye">
+            <uap:DisplayName>BinEye Words File</uap:DisplayName>
+            <uap:Logo>Assets\wordsicon.png</uap:Logo>
+            <uap:SupportedFileTypes>
+              <uap:FileType>.words.bineye</uap:FileType>
+            </uap:SupportedFileTypes>
+          </uap:FileTypeAssociation>
+        </uap:Extension>
+      </Extensions>
     </Application>
   </Applications>
   <Capabilities>

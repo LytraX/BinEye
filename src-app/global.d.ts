@@ -10,6 +10,10 @@ declare global {
       backend?: {
         implementation: 'cpp';
       };
+      args?: {
+        error: string | null;
+        filePath: string | null;
+      };
     };
     // VSCode extension data
     vscodeSessionData?: unknown;

@@ -9,6 +9,7 @@
     "build": "vite build",
     "lint": "eslint ./src-app --ext .js,.jsx,.ts,.tsx",
     "format": "prettier --write ./src-app",
+    "generate:icons": "node scripts/generate-file-icons.mjs",
     "test": "jest"
   },
   "repository": {
@@ -71,6 +72,8 @@
     "eslint-plugin-react-hooks": "^5.2.0",
     "jest": "^30.0.5",
     "jest-environment-jsdom": "^30.0.5",
+    "png-to-ico": "^3.0.1",
+    "png2icons": "^2.0.1",
     "postcss-scss": "^4.0.9",
     "prettier": "^3.5.3",
     "react-test-renderer": "^19.1.1",

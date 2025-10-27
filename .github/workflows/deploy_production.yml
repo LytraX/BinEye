@@ -230,6 +230,7 @@ jobs:
           # Create AppImage structure
           mkdir -p AppDir/usr/bin
           mkdir -p AppDir/usr/share/icons/hicolor/16x16/apps
+          mkdir -p AppDir/usr/share/icons/hicolor/22x22/apps
           mkdir -p AppDir/usr/share/icons/hicolor/32x32/apps
           mkdir -p AppDir/usr/share/icons/hicolor/48x48/apps
           mkdir -p AppDir/usr/share/icons/hicolor/64x64/apps
@@ -251,6 +252,19 @@ jobs:
 
           # Copy icon to AppDir root (required by AppImage)
           cp assets/app-icons/app-256.png AppDir/bineye.png
+
+          # Copy file type icons
+          cp assets/native-icons/linux/wordsicon-16.png AppDir/usr/share/icons/hicolor/16x16/apps/bineye-words.png
+          cp assets/native-icons/linux/wordsicon-22.png AppDir/usr/share/icons/hicolor/22x22/apps/bineye-words.png || cp assets/native-icons/linux/wordsicon-16.png AppDir/usr/share/icons/hicolor/22x22/apps/bineye-words.png
+          cp assets/native-icons/linux/wordsicon-32.png AppDir/usr/share/icons/hicolor/32x32/apps/bineye-words.png
+          cp assets/native-icons/linux/wordsicon-48.png AppDir/usr/share/icons/hicolor/48x48/apps/bineye-words.png
+          cp assets/native-icons/linux/wordsicon-64.png AppDir/usr/share/icons/hicolor/64x64/apps/bineye-words.png
+          cp assets/native-icons/linux/wordsicon-128.png AppDir/usr/share/icons/hicolor/128x128/apps/bineye-words.png
+          cp assets/native-icons/linux/wordsicon-256.png AppDir/usr/share/icons/hicolor/256x256/apps/bineye-words.png
+
+          # Copy MIME type definition
+          mkdir -p AppDir/usr/share/mime/packages
+          cp assets/io.lytrax.bineye.xml AppDir/usr/share/mime/packages/
 
           # Copy desktop file
           cp assets/bineye.desktop AppDir/usr/share/applications/bineye.desktop
