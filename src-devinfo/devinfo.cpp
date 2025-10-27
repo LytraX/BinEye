@@ -10,6 +10,7 @@ int main(int argc, char* argv[]) {
 
     fmt::print("Executable path: {}\n", argv[0]);
     fmt::print("Executable path (canonical): {}\n", std::filesystem::canonical(argv[0]).u8string());
+    fmt::print("First argument: {?s}\n\n", (argc > 1) ? argv[1] : "(none)");
 
     SystemDirectory::setAppIdentifier("io.lytrax.bineye");
 

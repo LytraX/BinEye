@@ -40,6 +40,7 @@ find_package(fmt CONFIG REQUIRED)
 find_package(json-c CONFIG REQUIRED)
 find_package(httplib CONFIG REQUIRED)
 find_package(CMakeRC CONFIG REQUIRED)
+find_package(argparse CONFIG REQUIRED)
 
 include(FetchContent)
 option(
@@ -109,13 +110,19 @@ endif()
 add_executable(BinEye
   ${EXECUTABLE_GUI_FLAG}
     src-bin/bineye.cpp
-    src-bin/utils/PathUtils.cpp
+    src-bin/infrastructure/Console.cpp
+    src-bin/infrastructure/FileSystemBindings.cpp
+    src-bin/infrastructure/FrontPackageInfo.cpp
+    src-bin/infrastructure/IconManager.cpp
+    src-bin/infrastructure/Server.cpp
 )
 
 # On macOS, compile as Objective-C++ to use AppKit
 if(APPLE)
   set_source_files_properties(
     src-bin/bineye.cpp
+    src-bin/infrastructure/FileSystemBindings.cpp
+    src-bin/infrastructure/IconManager.cpp
     PROPERTIES
     COMPILE_FLAGS "-x objective-c++"
   )
@@ -134,6 +141,7 @@ target_link_libraries(BinEye
     fmt::fmt
     json-c::json-c
     httplib::httplib
+    argparse::argparse
     assets::res
     icons::res
 )
@@ -156,7 +164,8 @@ endif()
 
 # Platform-specific dependencies
 if(WIN32)
-  target_compile_definitions(BinEye PRIVATE WEBVIEW_STATIC)
+  # Note: WEBVIEW_STATIC removed to allow inline C API functions when using separate .cpp files
+  # target_compile_definitions(BinEye PRIVATE WEBVIEW_STATIC)
 
   if(NOT BUILD_PORTABLE)
     set_target_properties(DevInfo PROPERTIES
@@ -170,14 +179,30 @@ if(WIN32)
 
   target_link_libraries(BinEye PRIVATE user32 ole32 oleaut32 uuid gdi32)
 elseif(APPLE)
+  # Configure Info.plist
+  configure_file(
+    "${CMAKE_SOURCE_DIR}/assets/Info.plist.in"
+    "${CMAKE_BINARY_DIR}/Info.plist"
+    @ONLY
+  )
+
   set_target_properties(${PROJECT_NAME} PROPERTIES
       MACOSX_BUNDLE_BUNDLE_NAME "BinEye"
       MACOSX_BUNDLE_GUI_IDENTIFIER "io.lytrax.bineye"
       MACOSX_BUNDLE_ICON_FILE "app.icns"
+      MACOSX_BUNDLE_INFO_PLIST "${CMAKE_BINARY_DIR}/Info.plist"
   )
+
+  # Add app icon
   set_source_files_properties("${APP_ICONS_DIR}/app.icns"
                               PROPERTIES MACOSX_PACKAGE_LOCATION "Resources")
   target_sources(${PROJECT_NAME} PRIVATE "${APP_ICONS_DIR}/app.icns")
+
+  # Add file type icon
+  set_source_files_properties("${CMAKE_SOURCE_DIR}/assets/native-icons/wordsicon.icns"
+                              PROPERTIES MACOSX_PACKAGE_LOCATION "Resources")
+  target_sources(${PROJECT_NAME} PRIVATE "${CMAKE_SOURCE_DIR}/assets/native-icons/wordsicon.icns")
+
   find_library(WEBKIT_LIBRARY WebKit REQUIRED)
   find_library(FOUNDATION_LIBRARY Foundation REQUIRED)
   find_library(APPKIT_LIBRARY AppKit REQUIRED)
@@ -289,6 +314,26 @@ if(CMAKE_BUILD_TYPE STREQUAL "Release" AND NOT BUILD_PORTABLE)
     "Delete '$DESKTOP\\\\BinEye.lnk'"
   )
 
+  # Install file type icon
+  install(FILES "${CMAKE_SOURCE_DIR}/assets/native-icons/wordsicon.ico"
+          DESTINATION bin)
+
+  # Register .words.bineye file association
+  set(CPACK_NSIS_EXTRA_INSTALL_COMMANDS "
+    WriteRegStr HKCU 'Software\\\\Classes\\\\.words.bineye' '' 'BinEye.WordsFile'
+    WriteRegStr HKCU 'Software\\\\Classes\\\\BinEye.WordsFile' '' 'BinEye Words File'
+    WriteRegStr HKCU 'Software\\\\Classes\\\\BinEye.WordsFile\\\\DefaultIcon' '' '$INSTDIR\\\\bin\\\\wordsicon.ico'
+    WriteRegStr HKCU 'Software\\\\Classes\\\\BinEye.WordsFile\\\\shell\\\\open\\\\command' '' '\\\"$INSTDIR\\\\bin\\\\BinEye.exe\\\" \\\"%1\\\"'
+    System::Call 'shell32.dll::SHChangeNotify(i, i, i, i) v (0x08000000, 0, 0, 0)'
+  ")
+
+  # Unregister .words.bineye file association
+  set(CPACK_NSIS_EXTRA_UNINSTALL_COMMANDS "
+    DeleteRegKey HKCU 'Software\\\\Classes\\\\.words.bineye'
+    DeleteRegKey HKCU 'Software\\\\Classes\\\\BinEye.WordsFile'
+    System::Call 'shell32.dll::SHChangeNotify(i, i, i, i) v (0x08000000, 0, 0, 0)'
+  ")
+
   include(CPack)
 
   # Configure AppxManifest.xml
@@ -315,6 +360,7 @@ if(CMAKE_BUILD_TYPE STREQUAL "Release" AND NOT BUILD_PORTABLE)
     COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_SOURCE_DIR}/assets/app-icons/app-44.png" "${CMAKE_BINARY_DIR}/msix/Assets/Square44x44Logo.png"
     COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_SOURCE_DIR}/assets/bineye-banner-350x150.png" "${CMAKE_BINARY_DIR}/msix/Assets/Wide310x150Logo.png"
     COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_SOURCE_DIR}/assets/app-icons/app-50.png" "${CMAKE_BINARY_DIR}/msix/Assets/StoreLogo.png"
+    COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_SOURCE_DIR}/assets/native-icons/linux/wordsicon-256.png" "${CMAKE_BINARY_DIR}/msix/Assets/wordsicon.png"
     # Package using makeappx (part of Windows SDK)
     COMMAND makeappx.exe pack /d "${CMAKE_BINARY_DIR}/msix" /p "${CMAKE_BINARY_DIR}/BinEye-${VERSION_MAJOR}.${VERSION_MINOR}.${VERSION_PATCH}-win64.msix" /o
     # Cleanup staging

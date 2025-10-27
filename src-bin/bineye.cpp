@@ -14,11 +14,16 @@
 #include "infrastructure/FrontPackageInfo.h"
 #include "infrastructure/AcknowledgeBackend.h"
 #include "infrastructure/FileSystemBindings.h"
+#include "infrastructure/InitializeFrontend.h"
+#include "system/CliArgs.h"
 #include "utils/PathUtils.h"
 #include "bineye.h"
 
 int main(int argc, char* argv[]) {
-    // Compute the “baseDir” where index.html actually lives in dev.
+    // Parse CLI arguments first
+    auto cliResult = CliArgs::parse(argc, argv);
+
+    // Compute the "baseDir" where index.html actually lives in dev.
     std::filesystem::path exe = std::filesystem::canonical(argv[0]);
     auto rootDir = PathUtils::locateDevRootDir(exe);
     std::string logFile = (rootDir / "debug.log").string();
@@ -42,6 +47,9 @@ int main(int argc, char* argv[]) {
 
     // Register file system bindings
     FileSystemBindings::registerBindings(w);
+
+    // Initialize frontend with CLI data
+    InitializeFrontend::initialize(w, cliResult);
 
     // w.bind("startLongTask", [&](const std::string &raw) -> std::string {
     //     // parse with json-c

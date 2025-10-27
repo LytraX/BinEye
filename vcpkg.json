@@ -3,6 +3,7 @@
     "fmt",
     "json-c",
     "cpp-httplib",
-    "cmakerc"
+    "cmakerc",
+    "argparse"
   ]
 }
