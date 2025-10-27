@@ -1,6 +1,9 @@
 <IfModule mod_rewrite.c>
   RewriteEngine On
 
+  # Completely bypass rewrite for downloads and docs folders
+  RewriteRule ^(?:downloads|docs)(?:/|$) - [L]
+
   # Don't rewrite real files or directories
   RewriteCond %{REQUEST_FILENAME} -f [OR]
   RewriteCond %{REQUEST_FILENAME} -d

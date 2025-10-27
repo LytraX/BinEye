@@ -62,7 +62,10 @@ export default defineConfig({
         // When online: always fetch fresh. When offline: use cache
         runtimeCaching: [
           {
-            urlPattern: ({ request }) => request.mode === 'navigate',
+            urlPattern: ({ request, url }) =>
+              request.mode === 'navigate' &&
+              !url.pathname.startsWith('/downloads/') &&
+              !url.pathname.startsWith('/docs/'),
             handler: 'NetworkFirst',
             options: {
               cacheName: 'pages',
