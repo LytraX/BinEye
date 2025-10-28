@@ -27,19 +27,19 @@
 		<dict>
 			<key>CFBundleTypeExtensions</key>
 			<array>
-				<string>words.bineye</string>
+				<string>bineye</string>
 			</array>
 			<key>CFBundleTypeIconFile</key>
-			<string>wordsicon</string>
+			<string>appicon</string>
 			<key>CFBundleTypeName</key>
-			<string>BinEye Words File</string>
+			<string>BinEye File</string>
 			<key>CFBundleTypeRole</key>
 			<string>Editor</string>
 			<key>LSHandlerRank</key>
 			<string>Owner</string>
 			<key>LSItemContentTypes</key>
 			<array>
-				<string>io.lytrax.bineye.words</string>
+				<string>io.lytrax.bineye</string>
 			</array>
 		</dict>
 	</array>
@@ -52,16 +52,16 @@
 				<string>public.content</string>
 			</array>
 			<key>UTTypeDescription</key>
-			<string>BinEye Words File</string>
+			<string>BinEye File</string>
 			<key>UTTypeIconFile</key>
-			<string>wordsicon</string>
+			<string>appicon</string>
 			<key>UTTypeIdentifier</key>
-			<string>io.lytrax.bineye.words</string>
+			<string>io.lytrax.bineye</string>
 			<key>UTTypeTagSpecification</key>
 			<dict>
 				<key>public.filename-extension</key>
 				<array>
-					<string>words.bineye</string>
+					<string>bineye</string>
 				</array>
 			</dict>
 		</dict>

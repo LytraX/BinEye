@@ -27,11 +27,11 @@
       </uap:VisualElements>
       <Extensions>
         <uap:Extension Category="windows.fileTypeAssociation">
-          <uap:FileTypeAssociation Name="wordsbineye">
-            <uap:DisplayName>BinEye Words File</uap:DisplayName>
-            <uap:Logo>Assets\wordsicon.png</uap:Logo>
+          <uap:FileTypeAssociation Name="bineye">
+            <uap:DisplayName>BinEye File</uap:DisplayName>
+            <uap:Logo>Assets\appicon.png</uap:Logo>
             <uap:SupportedFileTypes>
-              <uap:FileType>.words.bineye</uap:FileType>
+              <uap:FileType>.bineye</uap:FileType>
             </uap:SupportedFileTypes>
           </uap:FileTypeAssociation>
         </uap:Extension>

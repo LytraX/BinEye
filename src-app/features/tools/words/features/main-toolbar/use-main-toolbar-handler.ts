@@ -1,10 +1,17 @@
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
-import { fileSystem, FileSystemAdapter } from '@utils/filesystem';
+import { fileSystem, FileSystemAdapter, type FileFilter } from '@utils/filesystem';
 import { tryLoadDocumentData } from '@shared/domain/fs/document-loader';
 import { showSnack } from '@shared/ui/snack';
 import { usePrompts } from '@/words/ui/use-prompts';
 import { useSheetsStore } from '@/words/stores';
+
+const BINEYE_FILE_FILTER: FileFilter = {
+  name: 'BinEye Files',
+  extensions: ['.words.bineye', '.bineye'],
+  mimeType: 'application/json',
+  defaultExt: '.words.bineye', // Use specific extension for VS Code custom editor routing
+};
 
 export function useMainToolbarHandler() {
   const { t } = useTranslation();
@@ -34,7 +41,7 @@ export function useMainToolbarHandler() {
     }
 
     try {
-      const file = await fileSystem.openFile();
+      const file = await fileSystem.openFile(BINEYE_FILE_FILTER);
 
       const loaded = tryLoadDocumentData({ showErrorSnack: true, data: file.content });
 
@@ -67,7 +74,8 @@ export function useMainToolbarHandler() {
               path: !askForFile ? documentFile?.path : undefined,
             }
           : undefined,
-        documentFile?.name
+        documentFile?.name,
+        BINEYE_FILE_FILTER
       );
 
       useSheetsStore

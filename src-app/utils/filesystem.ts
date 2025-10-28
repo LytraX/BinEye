@@ -62,9 +62,9 @@ interface CppFileWriteResponse {
  */
 export interface FileFilter {
   name: string; // Display name: "BinEye Files"
-  extensions: FileExtension[]; // Extensions: [".words.bineye", ".bineye"]
+  extensions: FileExtension[]; // Extensions: [".words.bineye", ".bineye"] - specific first, generic second
   mimeType?: MIMEType; // MIME type: "application/json"
-  defaultExt?: FileExtension; // Default extension: ".words.bineye" (with dot)
+  defaultExt?: FileExtension; // Default extension: ".words.bineye" (with dot) - use specific for VS Code routing
 }
 
 /**

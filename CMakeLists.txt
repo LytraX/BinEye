@@ -315,22 +315,22 @@ if(CMAKE_BUILD_TYPE STREQUAL "Release" AND NOT BUILD_PORTABLE)
   )
 
   # Install file type icon
-  install(FILES "${CMAKE_SOURCE_DIR}/assets/native-icons/wordsicon.ico"
+  install(FILES "${CMAKE_SOURCE_DIR}/assets/native-icons/appicon.ico"
           DESTINATION bin)
 
-  # Register .words.bineye file association
+  # Register .bineye file association
   set(CPACK_NSIS_EXTRA_INSTALL_COMMANDS "
-    WriteRegStr HKCU 'Software\\\\Classes\\\\.words.bineye' '' 'BinEye.WordsFile'
-    WriteRegStr HKCU 'Software\\\\Classes\\\\BinEye.WordsFile' '' 'BinEye Words File'
-    WriteRegStr HKCU 'Software\\\\Classes\\\\BinEye.WordsFile\\\\DefaultIcon' '' '$INSTDIR\\\\bin\\\\wordsicon.ico'
-    WriteRegStr HKCU 'Software\\\\Classes\\\\BinEye.WordsFile\\\\shell\\\\open\\\\command' '' '\\\"$INSTDIR\\\\bin\\\\BinEye.exe\\\" \\\"%1\\\"'
+    WriteRegStr HKCU 'Software\\\\Classes\\\\.bineye' '' 'BinEye.File'
+    WriteRegStr HKCU 'Software\\\\Classes\\\\BinEye.File' '' 'BinEye File'
+    WriteRegStr HKCU 'Software\\\\Classes\\\\BinEye.File\\\\DefaultIcon' '' '$INSTDIR\\\\bin\\\\appicon.ico'
+    WriteRegStr HKCU 'Software\\\\Classes\\\\BinEye.File\\\\shell\\\\open\\\\command' '' '\\\"$INSTDIR\\\\bin\\\\BinEye.exe\\\" \\\"%1\\\"'
     System::Call 'shell32.dll::SHChangeNotify(i, i, i, i) v (0x08000000, 0, 0, 0)'
   ")
 
-  # Unregister .words.bineye file association
+  # Unregister .bineye file association
   set(CPACK_NSIS_EXTRA_UNINSTALL_COMMANDS "
-    DeleteRegKey HKCU 'Software\\\\Classes\\\\.words.bineye'
-    DeleteRegKey HKCU 'Software\\\\Classes\\\\BinEye.WordsFile'
+    DeleteRegKey HKCU 'Software\\\\Classes\\\\.bineye'
+    DeleteRegKey HKCU 'Software\\\\Classes\\\\BinEye.File'
     System::Call 'shell32.dll::SHChangeNotify(i, i, i, i) v (0x08000000, 0, 0, 0)'
   ")
 

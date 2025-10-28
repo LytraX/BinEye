@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
-  <mime-type type="application/x-bineye-words">
-    <comment>BinEye Words File</comment>
-    <icon name="bineye-words"/>
-    <glob pattern="*.words.bineye"/>
+  <mime-type type="application/json">
+    <comment>BinEye File</comment>
+    <icon name="bineye"/>
+    <glob pattern="*.bineye"/>
     <generic-icon name="text-x-generic"/>
   </mime-type>
 </mime-info>
