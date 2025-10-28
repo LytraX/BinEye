@@ -360,7 +360,7 @@ if(CMAKE_BUILD_TYPE STREQUAL "Release" AND NOT BUILD_PORTABLE)
     COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_SOURCE_DIR}/assets/app-icons/app-44.png" "${CMAKE_BINARY_DIR}/msix/Assets/Square44x44Logo.png"
     COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_SOURCE_DIR}/assets/bineye-banner-350x150.png" "${CMAKE_BINARY_DIR}/msix/Assets/Wide310x150Logo.png"
     COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_SOURCE_DIR}/assets/app-icons/app-50.png" "${CMAKE_BINARY_DIR}/msix/Assets/StoreLogo.png"
-    COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_SOURCE_DIR}/assets/native-icons/linux/wordsicon-256.png" "${CMAKE_BINARY_DIR}/msix/Assets/wordsicon.png"
+    COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_SOURCE_DIR}/assets/app-icons/app-256.png" "${CMAKE_BINARY_DIR}/msix/Assets/appicon.png"
     # Package using makeappx (part of Windows SDK)
     COMMAND makeappx.exe pack /d "${CMAKE_BINARY_DIR}/msix" /p "${CMAKE_BINARY_DIR}/BinEye-${VERSION_MAJOR}.${VERSION_MINOR}.${VERSION_PATCH}-win64.msix" /o
     # Cleanup staging
