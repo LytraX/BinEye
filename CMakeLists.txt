@@ -306,12 +306,14 @@ if(CMAKE_BUILD_TYPE STREQUAL "Release" AND NOT BUILD_PORTABLE)
   # Use better compression
   set(CPACK_NSIS_COMPRESSOR "/SOLID lzma")
 
-  # Create desktop shortcut
+  # Create desktop and Start Menu shortcuts
   set(CPACK_NSIS_CREATE_ICONS_EXTRA
-    "CreateShortCut '$DESKTOP\\\\BinEye.lnk' '$INSTDIR\\\\bin\\\\BinEye.exe'"
+    "CreateShortCut '$DESKTOP\\\\BinEye.lnk' '$INSTDIR\\\\bin\\\\BinEye.exe'
+     CreateShortCut '$SMPROGRAMS\\\\$STARTMENU_FOLDER\\\\BinEye.lnk' '$INSTDIR\\\\bin\\\\BinEye.exe'"
   )
   set(CPACK_NSIS_DELETE_ICONS_EXTRA
-    "Delete '$DESKTOP\\\\BinEye.lnk'"
+    "Delete '$DESKTOP\\\\BinEye.lnk'
+     Delete '$SMPROGRAMS\\\\$STARTMENU_FOLDER\\\\BinEye.lnk'"
   )
 
   # Install file type icon
