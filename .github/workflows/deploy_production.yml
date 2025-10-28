@@ -376,15 +376,7 @@ jobs:
           TARGET: "/var/www/vhosts/wiznet.gr/bineye.lytrax.io/downloads/${{ env.APP_VERSION }}/"
           SCRIPT_BEFORE: |
             mkdir -p /var/www/vhosts/wiznet.gr/bineye.lytrax.io/downloads/${{ env.APP_VERSION }}/
-
-      - name: Update download redirects
-        uses: appleboy/ssh-action@master
-        with:
-          host: ${{ secrets.SERVER_TITAN_REMOTE_HOST }}
-          username: ${{ secrets.SERVER_TITAN_REMOTE_USER }}
-          key: ${{ secrets.SERVER_TITAN_SSH_PRIVATE_KEY }}
-          port: ${{ secrets.SERVER_TITAN_REMOTE_SSH_PORT }}
-          script: |
+          SCRIPT_AFTER: |
             cd /var/www/vhosts/wiznet.gr/bineye.lytrax.io/downloads/
             cat > .htaccess << EOF
             # Latest version redirects - point to versioned subdirectories
