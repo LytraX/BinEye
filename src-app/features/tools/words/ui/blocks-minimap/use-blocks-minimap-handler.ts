@@ -1,6 +1,6 @@
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
 import { BitIntResolution, BlockType } from '@shared/tools/words/domain/blocks';
-import { BlocksMinimapProps, MinimapBlockInfo, UpdateMinimapFn } from './types';
+import { BlocksMinimapProps, MinimapBlockInfo, UpdateMinimapFn, UpdateMinimapFnSource } from './types';
 
 export function useBlocksMinimapHandler({
   ref,
@@ -37,12 +37,31 @@ export function useBlocksMinimapHandler({
   const isHorizontal = orientation === 'horizontal';
 
   useLayoutEffect(() => {
+    let source: UpdateMinimapFnSource | undefined;
+
     if (initialPosition === null) {
-      updateMinimapFnRef.current?.({ source: 'reset' });
+      source = 'reset';
     } else if (initialPosition !== undefined) {
       initialPositionRef.current = initialPosition;
-      updateMinimapFnRef.current?.({ source: 'init' });
+      source = 'init';
+    } else {
+      return;
     }
+
+    if (updateMinimapFnRef.current) {
+      updateMinimapFnRef.current({ source });
+    } else {
+      // If the minimap handler is not ready yet, retry after a short delay
+      const timer = setInterval(() => {
+        if (updateMinimapFnRef.current) {
+          updateMinimapFnRef.current({ source });
+          clearInterval(timer);
+        }
+      }, 100);
+
+      return () => clearInterval(timer);
+    }
+
   }, [initialPosition, orientation]);
 
   useImperativeHandle(ref, () => ({

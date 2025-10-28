@@ -14,8 +14,9 @@ export interface BlocksMinimapRef {
   reset: () => void;
 }
 
+export type UpdateMinimapFnSource = 'scroll' | 'resize' | 'mutation' | 'init' | 'reset';
 export interface UpdateMinimapFnParams {
-  source?: 'scroll' | 'resize' | 'mutation' | 'init' | 'reset';
+  source?: UpdateMinimapFnSource;
 }
 
 export type UpdateMinimapFn = (params?: UpdateMinimapFnParams) => void;
