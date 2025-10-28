@@ -373,7 +373,9 @@ jobs:
           REMOTE_PORT: ${{ secrets.SERVER_TITAN_REMOTE_SSH_PORT }}
           REMOTE_USER: ${{ secrets.SERVER_TITAN_REMOTE_USER }}
           SOURCE: "binaries/*"
-          TARGET: "/var/www/vhosts/wiznet.gr/bineye.lytrax.io/downloads/"
+          TARGET: "/var/www/vhosts/wiznet.gr/bineye.lytrax.io/downloads/${{ env.APP_VERSION }}/"
+          SCRIPT_BEFORE: |
+            mkdir -p /var/www/vhosts/wiznet.gr/bineye.lytrax.io/downloads/${{ env.APP_VERSION }}/
 
       - name: Update download redirects
         uses: appleboy/ssh-action@master
@@ -385,13 +387,13 @@ jobs:
           script: |
             cd /var/www/vhosts/wiznet.gr/bineye.lytrax.io/downloads/
             cat > .htaccess << EOF
-            # Latest version redirects
-            Redirect 302 /downloads/win64-installer /downloads/BinEye-${{ env.APP_VERSION }}-win64-installer.exe
-            Redirect 302 /downloads/win64-portable /downloads/BinEye-${{ env.APP_VERSION }}-win64-portable.exe
-            Redirect 302 /downloads/win64-msix /downloads/BinEye-${{ env.APP_VERSION }}-win64.msix
-            Redirect 302 /downloads/macos-arm64 /downloads/BinEye-${{ env.APP_VERSION }}-macos-arm64.zip
-            Redirect 302 /downloads/macos-x64 /downloads/BinEye-${{ env.APP_VERSION }}-macos-x64.zip
-            Redirect 302 /downloads/linux-x64-appimage /downloads/BinEye-${{ env.APP_VERSION }}-linux-x64.AppImage
+            # Latest version redirects - point to versioned subdirectories
+            Redirect 302 /downloads/win64-installer /downloads/${{ env.APP_VERSION }}/BinEye-${{ env.APP_VERSION }}-win64-installer.exe
+            Redirect 302 /downloads/win64-portable /downloads/${{ env.APP_VERSION }}/BinEye-${{ env.APP_VERSION }}-win64-portable.exe
+            Redirect 302 /downloads/win64-msix /downloads/${{ env.APP_VERSION }}/BinEye-${{ env.APP_VERSION }}-win64.msix
+            Redirect 302 /downloads/macos-arm64 /downloads/${{ env.APP_VERSION }}/BinEye-${{ env.APP_VERSION }}-macos-arm64.zip
+            Redirect 302 /downloads/macos-x64 /downloads/${{ env.APP_VERSION }}/BinEye-${{ env.APP_VERSION }}-macos-x64.zip
+            Redirect 302 /downloads/linux-x64-appimage /downloads/${{ env.APP_VERSION }}/BinEye-${{ env.APP_VERSION }}-linux-x64.AppImage
             EOF
 
       - name: Deploy documentation to server
