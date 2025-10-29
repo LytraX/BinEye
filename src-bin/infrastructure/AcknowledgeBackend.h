@@ -3,6 +3,8 @@
 #include <webview.h>
 #include <string>
 #include <fmt/format.h>
+#include "../utils/AppUtils.h"
+#include "../utils/JsUtils.h"
 
 namespace AcknowledgeBackend {
 
@@ -45,9 +47,14 @@ namespace AcknowledgeBackend {
                 }},
                 backend: {{
                     implementation: 'cpp',
+                    msPackageName: {}
                 }}
             }};
-        )", getOS(), getArchitecture());
+        )",
+            getOS(),
+            getArchitecture(),
+            JsUtils::formatJsValue(AppUtils::getMSPackageName())
+        );
 
         w.init(jsCode);
     }

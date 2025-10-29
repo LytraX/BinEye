@@ -4,7 +4,7 @@ import { fileSystem, FileSystemAdapter, type FileFilter } from '@utils/filesyste
 import { tryLoadDocumentData } from '@shared/domain/fs/document-loader';
 import { showSnack } from '@shared/ui/snack';
 import { usePrompts } from '@/words/ui/use-prompts';
-import { useSheetsStore } from '@/words/stores';
+import { useBitsStore, useSheetsStore } from '@/words/stores';
 
 const BINEYE_FILE_FILTER: FileFilter = {
   name: 'BinEye Files',
@@ -28,6 +28,7 @@ export function useMainToolbarHandler() {
       }
     }
 
+    useBitsStore.getState().reset();
     useSheetsStore.getState().reset();
     useSheetsStore.getState().addSheet();
   };
@@ -107,6 +108,7 @@ export function useMainToolbarHandler() {
     }
 
     useSheetsStore.getState().reset();
+    useBitsStore.getState().reset();
   };
 
   return {

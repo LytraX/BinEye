@@ -36,6 +36,7 @@ interface BitsState {
 }
 
 interface BitsStore extends BitsState {
+  reset(): void;
   focus: (type: BlockType, bits: BitIntResolution, blockIndex: BlockIndex) => void;
   unfocus: () => void;
   setHasHorizontalScroll: (hasHorizontalScroll: boolean) => void;
@@ -66,7 +67,7 @@ interface BitsStore extends BitsState {
   setSheet: (sheet: BitsSheet) => void;
 }
 
-export const useBitsStore = create<BitsStore>()((set, get) => ({
+const initialBitsState: () => BitsState = () => ({
   sheetId: '',
   int: new BitInt(0n, 64),
   intResolution: 64,
@@ -80,6 +81,13 @@ export const useBitsStore = create<BitsStore>()((set, get) => ({
   numberDefinitions: proxy(new NumberDefinitions(64)),
   converters: undefined,
   flagOptions: [],
+});
+
+export const useBitsStore = create<BitsStore>()((set, get) => ({
+  ...initialBitsState(),
+  reset() {
+    set(initialBitsState());
+  },
   focus(type, bits, blockIndex) {
     const focusedBlock: BlockFocus = [type, bits, blockIndex];
     set({ focusedBlock });

@@ -6,16 +6,9 @@
 #include <vector>
 #include <optional>
 #include "../system/CliArgs.h"
-#include "../utils/StringUtils.h"
+#include "../utils/JsUtils.h"
 
 namespace InitializeFrontend {
-    inline std::string formatJsValue(const std::optional<std::string>& value) {
-        if (value.has_value()) {
-            return "'" + StringUtils::escapeForJs(*value) + "'";
-        }
-        return "null";
-    }
-
     inline void initialize(webview::webview& w, const CliArgs::ParseResult& cliResult) {
         std::vector<std::string> properties;
 
@@ -31,8 +24,8 @@ namespace InitializeFrontend {
                 filePath: {}
             }};
         )",
-            formatJsValue(error),
-            formatJsValue(cliResult.filePath)
+            JsUtils::formatJsValue(error),
+            JsUtils::formatJsValue(cliResult.filePath)
         );
 
         w.init(jsCode);

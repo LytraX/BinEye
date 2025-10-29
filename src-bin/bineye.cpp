@@ -14,6 +14,7 @@
 #include "infrastructure/FrontPackageInfo.h"
 #include "infrastructure/AcknowledgeBackend.h"
 #include "infrastructure/FileSystemBindings.h"
+#include "infrastructure/ExternalUrlBindings.h"
 #include "infrastructure/InitializeFrontend.h"
 #include "system/CliArgs.h"
 #include "utils/PathUtils.h"
@@ -47,6 +48,9 @@ int main(int argc, char* argv[]) {
 
     // Register file system bindings
     FileSystemBindings::registerBindings(w);
+
+    // Register external URL bindings
+    ExternalUrlBindings::registerBindings(w);
 
     // Initialize frontend with CLI data
     InitializeFrontend::initialize(w, cliResult);

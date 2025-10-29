@@ -11,6 +11,8 @@ export const isMacOS = window.bineye?.os?.platform === 'macos';
 export const isLinux = window.bineye?.os?.platform === 'linux';
 export const isCppBackend = window.bineye?.backend?.implementation === 'cpp';
 export const isPWA = isPWAInstalled();
+export const isMsStorePackage = isMsPackage();
+export const supportsExternalUrlOpening = typeof window.openExternalUrl === 'function';
 
 function isPWAInstalled() {
   if (!window.matchMedia || !window.navigator) {
@@ -22,4 +24,12 @@ function isPWAInstalled() {
 
   // If running in standalone mode = launched from installed PWA
   return isStandalone || isIOSStandalone;
+}
+
+function isMsPackage() {
+  return (
+    window.bineye?.backend?.msPackageName !== null &&
+    typeof window.bineye?.backend?.msPackageName === 'string' &&
+    window.bineye.backend.msPackageName.length > 0
+  );
 }

@@ -112,6 +112,7 @@ add_executable(BinEye
     src-bin/bineye.cpp
     src-bin/infrastructure/Console.cpp
     src-bin/infrastructure/FileSystemBindings.cpp
+    src-bin/infrastructure/ExternalUrlBindings.cpp
     src-bin/infrastructure/FrontPackageInfo.cpp
     src-bin/infrastructure/IconManager.cpp
     src-bin/infrastructure/Server.cpp
@@ -122,6 +123,7 @@ if(APPLE)
   set_source_files_properties(
     src-bin/bineye.cpp
     src-bin/infrastructure/FileSystemBindings.cpp
+    src-bin/infrastructure/ExternalUrlBindings.cpp
     src-bin/infrastructure/IconManager.cpp
     PROPERTIES
     COMPILE_FLAGS "-x objective-c++"
@@ -356,13 +358,37 @@ if(CMAKE_BUILD_TYPE STREQUAL "Release" AND NOT BUILD_PORTABLE)
     # Copy installed files to MSIX root
     COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_BINARY_DIR}/msix-stage/bin" "${CMAKE_BINARY_DIR}/msix"
     COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_BINARY_DIR}/AppxManifest.xml" "${CMAKE_BINARY_DIR}/msix/AppxManifest.xml"
+    # Copy VC Runtime DLLs to MSIX package (avoids vcredist dependency)
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different "$ENV{VCToolsRedistDir}x64\\Microsoft.VC143.CRT\\msvcp140.dll" "${CMAKE_BINARY_DIR}/msix/" || (exit 0)
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different "$ENV{VCToolsRedistDir}x64\\Microsoft.VC143.CRT\\vcruntime140.dll" "${CMAKE_BINARY_DIR}/msix/" || (exit 0)
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different "$ENV{VCToolsRedistDir}x64\\Microsoft.VC143.CRT\\vcruntime140_1.dll" "${CMAKE_BINARY_DIR}/msix/" || (exit 0)
     # Copy MSIX required icons
     COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_BINARY_DIR}/msix/Assets"
+    # Generate resources.pri using MakePri.exe
+    # Generate resources.pri using MakePri.exe and priconfig.xml
     COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_SOURCE_DIR}/assets/app-icons/app-150.png" "${CMAKE_BINARY_DIR}/msix/Assets/Square150x150Logo.png"
+    COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_SOURCE_DIR}/assets/app-icons/app-100.png" "${CMAKE_BINARY_DIR}/msix/Assets/Square150x150Logo.scale-100.png"
+    COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_SOURCE_DIR}/assets/app-icons/app-200.png" "${CMAKE_BINARY_DIR}/msix/Assets/Square150x150Logo.scale-200.png"
     COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_SOURCE_DIR}/assets/app-icons/app-44.png" "${CMAKE_BINARY_DIR}/msix/Assets/Square44x44Logo.png"
     COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_SOURCE_DIR}/assets/bineye-banner-350x150.png" "${CMAKE_BINARY_DIR}/msix/Assets/Wide310x150Logo.png"
     COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_SOURCE_DIR}/assets/app-icons/app-50.png" "${CMAKE_BINARY_DIR}/msix/Assets/StoreLogo.png"
     COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_SOURCE_DIR}/assets/app-icons/app-256.png" "${CMAKE_BINARY_DIR}/msix/Assets/appicon.png"
+    # Copy scaled variants (for different DPI) - proper sizes for each scale
+    COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_SOURCE_DIR}/assets/app-icons/app-100.png" "${CMAKE_BINARY_DIR}/msix/Assets/Square44x44Logo.scale-100.png"
+    COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_SOURCE_DIR}/assets/app-icons/app-125.png" "${CMAKE_BINARY_DIR}/msix/Assets/Square44x44Logo.scale-125.png"
+    COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_SOURCE_DIR}/assets/app-icons/app-150.png" "${CMAKE_BINARY_DIR}/msix/Assets/Square44x44Logo.scale-150.png"
+    COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_SOURCE_DIR}/assets/app-icons/app-200.png" "${CMAKE_BINARY_DIR}/msix/Assets/Square44x44Logo.scale-200.png"
+    COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_SOURCE_DIR}/assets/app-icons/app-400.png" "${CMAKE_BINARY_DIR}/msix/Assets/Square44x44Logo.scale-400.png"
+    # Copy unplated icons for taskbar (these prevent the background color plate)
+    COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_SOURCE_DIR}/assets/app-icons/app-16.png" "${CMAKE_BINARY_DIR}/msix/Assets/Square44x44Logo.targetsize-16_altform-unplated.png"
+    COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_SOURCE_DIR}/assets/app-icons/app-24.png" "${CMAKE_BINARY_DIR}/msix/Assets/Square44x44Logo.targetsize-24_altform-unplated.png"
+    COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_SOURCE_DIR}/assets/app-icons/app-32.png" "${CMAKE_BINARY_DIR}/msix/Assets/Square44x44Logo.targetsize-32_altform-unplated.png"
+    COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_SOURCE_DIR}/assets/app-icons/app-44.png" "${CMAKE_BINARY_DIR}/msix/Assets/Square44x44Logo.targetsize-44_altform-unplated.png"
+    COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_SOURCE_DIR}/assets/app-icons/app-48.png" "${CMAKE_BINARY_DIR}/msix/Assets/Square44x44Logo.targetsize-48_altform-unplated.png"
+    COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_SOURCE_DIR}/assets/app-icons/app-256.png" "${CMAKE_BINARY_DIR}/msix/Assets/Square44x44Logo.targetsize-256_altform-unplated.png"
+    # Generate resources.pri using the config from assets folder
+    # To generate a PRI config xml use: COMMAND MakePri.exe createconfig /cf "${CMAKE_SOURCE_DIR}/assets/priconfig.xml" /dq en-us /o
+    COMMAND MakePri.exe new /pr "${CMAKE_BINARY_DIR}/msix" /cf "${CMAKE_SOURCE_DIR}/assets/priconfig.xml" /of "${CMAKE_BINARY_DIR}/msix/resources.pri" /o
     # Package using makeappx (part of Windows SDK)
     COMMAND makeappx.exe pack /d "${CMAKE_BINARY_DIR}/msix" /p "${CMAKE_BINARY_DIR}/BinEye-${VERSION_MAJOR}.${VERSION_MINOR}.${VERSION_PATCH}-win64.msix" /o
     # Cleanup staging

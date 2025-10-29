@@ -9,6 +9,7 @@ declare global {
       };
       backend?: {
         implementation: 'cpp';
+        msPackageName: string | null;
       };
       args?: {
         error: string | null;
@@ -74,5 +75,6 @@ declare global {
         | 'file-write-failed'
         | 'unsupported-platform';
     }>;
+    openExternalUrl?: (url: string) => Promise<void>;
   }
 }
