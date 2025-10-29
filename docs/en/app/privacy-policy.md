@@ -1,6 +1,6 @@
 # Privacy Policy for BinEye
 
-**Last Updated: October 2025**
+{.last-updated}**Last Updated: October 2025**
 
 ## Overview
 
