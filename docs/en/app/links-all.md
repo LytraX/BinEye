@@ -1,7 +1,8 @@
 ## Download Desktop App
 
 ### Windows
-- [Windows Installer (Recommended)](https://bineye.lytrax.io/downloads/win64-installer)
+- [Microsoft Store](https://apps.microsoft.com/detail/9n9n3k1xxc7k)
+- [Windows Installer](https://bineye.lytrax.io/downloads/win64-installer)
 - [Windows Portable](https://bineye.lytrax.io/downloads/win64-portable)
 
 ### macOS
@@ -14,7 +15,7 @@
 ## Web & Extensions
 
 - [BinEye Online](https://bineye.lytrax.io) - Use BinEye directly in your browser or install as a PWA
-- [VSCode Extension](https://marketplace.visualstudio.com/items?itemName=lytrax.bineye) - Binary viewer for Visual Studio Code
+- [VSCode Extension](https://marketplace.visualstudio.com/items?itemName=lytrax.bineye)
 
 ## Resources
 
