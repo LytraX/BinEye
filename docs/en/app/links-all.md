@@ -2,8 +2,8 @@
 
 ### Windows
 - [Microsoft Store](https://apps.microsoft.com/detail/9n9n3k1xxc7k)
-- [Windows Installer](https://bineye.lytrax.io/downloads/win64-installer)
-- [Windows Portable](https://bineye.lytrax.io/downloads/win64-portable)
+- [Windows Installer (x64)](https://bineye.lytrax.io/downloads/win64-installer)
+- [Windows Portable (x64)](https://bineye.lytrax.io/downloads/win64-portable)
 
 ### macOS
 - [macOS Apple Silicon (arm64)](https://bineye.lytrax.io/downloads/macos-arm64)
@@ -19,4 +19,5 @@
 
 ## Resources
 
+- [Blog post](https://lytrax.io/blog/projects/bineye-next)
 - [Privacy Policy](https://bineye.lytrax.io/docs/en/app/privacy-policy.html)
