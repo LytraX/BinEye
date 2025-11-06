@@ -1,21 +1,26 @@
 import { memo } from 'react';
 import { Tabs, TabList, Tab, Box, tabClasses, List, ListItemButton, ListItem } from '@mui/joy';
 import { LuPlus as AddIcon, LuX as CloseIcon } from 'react-icons/lu';
+import { match } from 'ts-pattern';
+import Color from 'color';
+import { themeColor } from '@shared/theme/theme';
 import { FlexyScrollbar } from '@ui/flexy-scrollbar/flexy-scrollbar';
 import { ToolSurface } from '@ui/tool-surface';
 import { MainToolbar } from '@/words/features/main-toolbar';
 import { Welcome } from '@/words/features/welcome';
-import { Sheet } from '@/words/features/sheet';
+import { BitsSheet, CalculatorSheet } from '@/words/features/sheets';
 import { useWordsHandler } from './use-words-handler';
 import styles from './words.module.css';
 
 function WordsComponent() {
   const {
     isFirstRender,
-    sheetRef,
+    bitsSheetRef,
+    calculatorSheetRef,
     tabsRef,
     sheetsArray,
     activeIndex,
+    activeSheet,
     canRemoveLastSheet,
     documentFile,
     hasSheets,
@@ -48,8 +53,9 @@ function WordsComponent() {
           <Box
             sx={{
               display: documentFile ? 'flex' : 'none',
-              justifyContent: 'space-between',
-              p: 0.5,
+              // justifyContent: 'space-between',
+              px: 0.5,
+              py: 0.6,
             }}
           >
             <TabList
@@ -64,65 +70,75 @@ function WordsComponent() {
                 },
               }}
             >
-              {sheetsArray.map(([sheetId, sheet], index) => (
-                <Tab
-                  key={sheetId}
-                  disableIndicator
-                  value={index}
-                  onDoubleClick={handleSheetRename(sheetId, sheet.displayName)}
-                  sx={{
-                    '--ListItem-paddingLeft': '0.7rem',
-                    '--ListItem-paddingRight': '0.5rem',
-                    '--variant-plainActiveBg': '#2d0e5d',
-                    '--border-color': index === activeIndex ? '#27005f' : '#00000021',
-                    display: 'flex',
-                    alignItems: 'center',
-                    borderRadius: 6,
-                    border: '2px solid var(--border-color)',
-                    backgroundColor: index === activeIndex ? '#2d0e5d' : '#1c1f25',
-                    opacity: index === activeIndex ? 0.8 : 0.7,
-                    whiteSpace: 'nowrap',
-                    flexShrink: 0,
-                    '&:hover': {
-                      opacity: 1,
-                    },
-                    gap: 1,
-                    '&:hover .close-button': {
-                      opacity: 1,
-                    },
-                  }}
-                >
-                  <span style={{ pointerEvents: 'none' }}>{sheet.displayName}</span>
-                  {(sheetsArray.length > 1 || canRemoveLastSheet) && (
-                    <Box
-                      component="span"
-                      className="close-button"
-                      onClick={handleRemoveSheet(sheetId)}
-                      sx={{
-                        opacity: index === activeIndex ? 1 : 0,
-                        transition: 'opacity 0.2s',
-                        cursor: 'pointer',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        width: 20,
-                        height: 20,
-                        fontSize: 16,
-                        borderRadius: 3,
-                        '&:hover': {
-                          backgroundColor: '#0000004b',
-                          color: 'danger.solidColor',
-                        },
-                      }}
-                    >
-                      <CloseIcon />
-                    </Box>
-                  )}
-                </Tab>
-              ))}
+              {sheetsArray.map(([sheetId, sheet], index) => {
+                const isActive = index === activeIndex;
+                const color = match([sheet.type, isActive])
+                  .with(['number', true], () => themeColor('tools.words.sheets.number.accent'))
+                  .with(['calculator', true], () =>
+                    themeColor('tools.words.sheets.calculator.accent')
+                  )
+                  .otherwise(() => themeColor('tools.words.sheets.plain.accent'));
+
+                return (
+                  <Tab
+                    key={sheetId}
+                    disableIndicator
+                    value={index}
+                    onDoubleClick={handleSheetRename(sheetId, sheet.displayName)}
+                    sx={{
+                      '--ListItem-paddingLeft': '0.7rem',
+                      '--ListItem-paddingRight': '0.5rem',
+                      '--variant-plainActiveBg': color,
+                      '--border-color': Color(color).darken(0.2).hex(),
+                      display: 'flex',
+                      alignItems: 'center',
+                      borderRadius: 6,
+                      border: '2px solid var(--border-color)',
+                      backgroundColor: color,
+                      opacity: isActive ? 0.8 : 0.7,
+                      whiteSpace: 'nowrap',
+                      flexShrink: 0,
+                      '&:hover': {
+                        opacity: 1,
+                      },
+                      gap: 1,
+                      '&:hover .close-button': {
+                        opacity: 1,
+                      },
+                    }}
+                  >
+                    <span style={{ pointerEvents: 'none' }}>{sheet.displayName}</span>
+                    {(sheetsArray.length > 1 || canRemoveLastSheet) && (
+                      <Box
+                        component="span"
+                        className="close-button"
+                        onClick={handleRemoveSheet(sheetId)}
+                        sx={{
+                          opacity: isActive ? 1 : 0,
+                          transition: 'opacity 0.2s',
+                          cursor: 'pointer',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          width: 20,
+                          height: 20,
+                          fontSize: 16,
+                          borderRadius: 3,
+                          '&:hover': {
+                            backgroundColor: '#0000004b',
+                            color: 'danger.solidColor',
+                          },
+                        }}
+                      >
+                        <CloseIcon />
+                      </Box>
+                    )}
+                  </Tab>
+                );
+              })}
             </TabList>
             <Box />
-            <List sx={{ flexGrow: 'unset', '--ListDivider-gap': '0px' }}>
+            <List sx={{ flexGrow: 'unset', '--ListDivider-gap': '0px', ml: 0.5 }}>
               <ListItem>
                 <ListItemButton sx={{ borderRadius: 6 }} onClick={handleAddSheet}>
                   <AddIcon />
@@ -152,7 +168,12 @@ function WordsComponent() {
                 bottom: 0,
               }}
             >
-              <Sheet ref={sheetRef} sheetId={sheetsArray[activeIndex][0]} />
+              {activeSheet?.isNumberSheet() && (
+                <BitsSheet ref={bitsSheetRef} sheetId={activeSheet.id} />
+              )}
+              {activeSheet?.isCalculatorSheet() && (
+                <CalculatorSheet ref={calculatorSheetRef} sheetId={activeSheet.id} />
+              )}
             </Box>
           </Box>
         )}

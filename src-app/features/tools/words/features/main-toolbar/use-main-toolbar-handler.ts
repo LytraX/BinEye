@@ -2,9 +2,10 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { fileSystem, FileSystemAdapter, type FileFilter } from '@utils/filesystem';
 import { tryLoadDocumentData } from '@shared/domain/fs/document-loader';
+import { SheetTypes } from '@shared/tools/words/domain/sheet';
 import { showSnack } from '@shared/ui/snack';
-import { usePrompts } from '@/words/ui/use-prompts';
 import { useBitsStore, useSheetsStore } from '@/words/stores';
+import { usePrompts } from '@/words/ui/use-prompts';
 
 const BINEYE_FILE_FILTER: FileFilter = {
   name: 'BinEye Files',
@@ -30,7 +31,7 @@ export function useMainToolbarHandler() {
 
     useBitsStore.getState().reset();
     useSheetsStore.getState().reset();
-    useSheetsStore.getState().addSheet();
+    useSheetsStore.getState().addSheet(SheetTypes.Number);
   };
 
   const handleOpenPress = async () => {

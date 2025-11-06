@@ -1,5 +1,9 @@
 import superjson from 'superjson';
-import { BitsSheetDocumentRecord } from '@shared/tools/words/domain/sheet';
+import {
+  BitsSheetDocumentRecord,
+  SheetTypeNumber,
+  SheetTypes,
+} from '@shared/tools/words/domain/sheet';
 import {
   BitIntResolution,
   FlagOption,
@@ -8,6 +12,7 @@ import {
 } from '@shared/tools/words/domain/blocks';
 import { ScrollMap } from './scrollmap';
 import { NumberDefinitions } from './number-definitions';
+import { SheetBase } from './sheetbase';
 
 export interface BitsSheetRecord extends BitsSheetDocumentRecord {
   focusedBlock: BlockFocus;
@@ -15,9 +20,10 @@ export interface BitsSheetRecord extends BitsSheetDocumentRecord {
   flagOptions: FlagOption[];
 }
 
-export class BitsSheet implements BitsSheetRecord {
+export class BitsSheet extends SheetBase implements BitsSheetRecord {
   id: string;
   displayName: string;
+  type: SheetTypeNumber;
   int: bigint;
   intResolution: BitIntResolution;
   focusedBlock: BlockFocus;
@@ -39,8 +45,7 @@ export class BitsSheet implements BitsSheetRecord {
     converters?: string[],
     flagOptions?: FlagOption[]
   ) {
-    this.id = id;
-    this.displayName = displayName;
+    super(id, displayName, SheetTypes.Number);
     this.int = int;
     this.intResolution = intResolution;
     this.focusedBlock = focusedBlock;
@@ -55,6 +60,7 @@ export class BitsSheet implements BitsSheetRecord {
     return superjson.stringify({
       id: this.id,
       displayName: this.displayName,
+      type: this.type,
       int: this.int,
       intResolution: this.intResolution,
       focusedBlock: this.focusedBlock,
@@ -70,6 +76,7 @@ export class BitsSheet implements BitsSheetRecord {
     const data = superjson.parse<{
       id: string;
       displayName: string;
+      type?: SheetTypeNumber;
       int: bigint;
       intResolution: BitIntResolution;
       focusedBlock: BlockFocus;

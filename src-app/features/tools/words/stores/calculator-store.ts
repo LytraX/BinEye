@@ -1,0 +1,678 @@
+import { create } from 'zustand';
+import {
+  CalculatorNode,
+  CalculatorNodeId,
+  CalculatorConnectionId,
+  CalculatorConnectionPointType,
+  CalculatorNodeTypes,
+  CalculatorNumberNodeData,
+} from '@shared/tools/words/domain/blocks';
+import { PanPosition, SheetId } from '@shared/tools/words/domain/sheet';
+import { BitInt } from '@shared/data-access/bitint';
+import { CalculatorSheet } from '@data-access/calculatorsheet';
+import { useSheetsStore } from './sheets-store';
+
+const ENABLE_CALCULATOR_PERSISTENCE = true;
+const ENABLE_MOUSE_POS_TRACKING = false;
+
+interface DragState {
+  nodeId: CalculatorNodeId;
+  offsetX: number;
+  offsetY: number;
+}
+
+interface ConnectionState {
+  nodeId: CalculatorNodeId;
+  pointId: CalculatorConnectionId;
+  type: CalculatorConnectionPointType;
+  // Track original connection when dragging from a receiver
+  originalReceiverNodeId?: string;
+  originalReceiverPointId?: string;
+}
+
+interface MousePosition {
+  x: number;
+  y: number;
+}
+
+interface CalculatorState {
+  sheetId: SheetId;
+  zoom: number;
+  pan: PanPosition;
+  nodes: CalculatorNode[];
+  connectionVersion: number; // Increments when connections/definitions change
+
+  // Interaction state
+  dragState: DragState | null;
+  connectionState: ConnectionState | null;
+  mousePos: MousePosition | null;
+  hoveredPointId: string | null;
+  isPanning: boolean;
+  panStart: { x: number; y: number } | null;
+  spacePressed: boolean;
+  nodeZIndexStack: CalculatorNodeId[]; // Stack order for z-index (last = top)
+}
+
+interface CalculatorStore extends CalculatorState {
+  // Sheet management
+  reset(): void;
+  setSheet: (sheet: CalculatorSheet) => void;
+
+  // Zoom and pan
+  setZoom: (zoom: number) => void;
+  setPan: (pan: PanPosition) => void;
+  updateZoom: (delta: number, mouseX: number, mouseY: number, containerRect: DOMRect) => void;
+  resetZoom: () => void;
+  centerAndFit: (containerRect: DOMRect) => void;
+
+  // Node management
+  addNode: (node: CalculatorNode) => void;
+  updateNodePosition: (nodeId: CalculatorNodeId, x: number, y: number) => void;
+  finalizeNodePosition: (nodeId: CalculatorNodeId) => void;
+  updateNumberNodeData: (
+    nodeId: CalculatorNodeId,
+    data: Partial<CalculatorNumberNodeData> | null
+  ) => void;
+  updateNumberNodeDataInt: (
+    nodeId: CalculatorNodeId,
+    int: BitInt | string | bigint | number | null
+  ) => void;
+  updateNodeInputCount: (nodeId: CalculatorNodeId, inputCount: number) => void;
+  removeNode: (nodeId: CalculatorNodeId) => void;
+
+  // Connection management
+  connectNodes: (
+    fromNodeId: string,
+    fromPointId: string,
+    toNodeId: string,
+    toPointId: string
+  ) => void;
+  disconnectPoint: (nodeId: string, pointId: string) => void;
+  disconnectTransmitterConnection: (
+    transmitterNodeId: string,
+    transmitterPointId: string,
+    receiverNodeId: string,
+    receiverPointId: string
+  ) => void;
+
+  // Interaction state
+  setDragState: (state: DragState | null) => void;
+  setConnectionState: (state: ConnectionState | null) => void;
+  setMousePos: (pos: MousePosition | null) => void;
+  setHoveredPointId: (id: string | null) => void;
+  setIsPanning: (isPanning: boolean) => void;
+  setPanStart: (pos: { x: number; y: number } | null) => void;
+  setSpacePressed: (pressed: boolean) => void;
+  bringNodeToFront: (nodeId: CalculatorNodeId) => void;
+  getNodeZIndex: (nodeId: CalculatorNodeId) => number;
+}
+
+const initialCalculatorState: () => CalculatorState = () => ({
+  sheetId: '',
+  zoom: 1,
+  pan: { x: 0, y: 0 },
+  nodes: [],
+  connectionVersion: 0,
+  dragState: null,
+  connectionState: null,
+  mousePos: null,
+  hoveredPointId: null,
+  isPanning: false,
+  panStart: null,
+  spacePressed: false,
+  nodeZIndexStack: [],
+});
+
+export const useCalculatorStore = create<CalculatorStore>((set, get) => ({
+  ...initialCalculatorState(),
+
+  reset() {
+    set(initialCalculatorState());
+  },
+
+  setSheet(sheet) {
+    const nodeZIndexStack = sheet.nodes.map(node => node.id);
+    set({
+      sheetId: sheet.id,
+      nodes: sheet.nodes,
+      zoom: sheet.zoom,
+      pan: sheet.pan,
+      nodeZIndexStack,
+    });
+  },
+
+  // Zoom and pan
+  setZoom(zoom) {
+    const { sheetId } = get();
+    set({ zoom });
+    useSheetsStore
+      .getState()
+      .updateCalculatorSheet(sheetId, { zoom }, { store: ENABLE_CALCULATOR_PERSISTENCE });
+  },
+
+  setPan(pan) {
+    const { sheetId } = get();
+    set({ pan });
+    useSheetsStore
+      .getState()
+      .updateCalculatorSheet(sheetId, { pan }, { store: ENABLE_CALCULATOR_PERSISTENCE });
+  },
+
+  updateZoom(delta, mouseX, mouseY, containerRect) {
+    const { sheetId, zoom, pan } = get();
+    const newZoom = Math.max(0.1, Math.min(5, zoom * delta));
+
+    const mouseXRelative = mouseX - containerRect.left;
+    const mouseYRelative = mouseY - containerRect.top;
+
+    const newPan = {
+      x: mouseXRelative - (mouseXRelative - pan.x) * (newZoom / zoom),
+      y: mouseYRelative - (mouseYRelative - pan.y) * (newZoom / zoom),
+    };
+
+    set({ zoom: newZoom, pan: newPan });
+    useSheetsStore
+      .getState()
+      .updateCalculatorSheet(
+        sheetId,
+        { zoom: newZoom, pan: newPan },
+        { store: ENABLE_CALCULATOR_PERSISTENCE }
+      );
+  },
+
+  resetZoom() {
+    const { sheetId } = get();
+    set({ zoom: 1, pan: { x: 0, y: 0 } });
+    useSheetsStore
+      .getState()
+      .updateCalculatorSheet(
+        sheetId,
+        { zoom: 1, pan: { x: 0, y: 0 } },
+        { store: ENABLE_CALCULATOR_PERSISTENCE }
+      );
+  },
+
+  centerAndFit(containerRect) {
+    const { sheetId, nodes } = get();
+    if (nodes.length === 0) return;
+
+    const padding = 100;
+    let minX = Infinity,
+      minY = Infinity,
+      maxX = -Infinity,
+      maxY = -Infinity;
+
+    // Assume node dimensions (can be refined later)
+    const nodeWidth = 140;
+    const nodeHeight = 120;
+
+    nodes.forEach(node => {
+      minX = Math.min(minX, node.x - nodeWidth / 2);
+      minY = Math.min(minY, node.y - nodeHeight / 2);
+      maxX = Math.max(maxX, node.x + nodeWidth / 2);
+      maxY = Math.max(maxY, node.y + nodeHeight / 2);
+    });
+
+    const contentWidth = maxX - minX + padding * 2;
+    const contentHeight = maxY - minY + padding * 2;
+
+    const scaleX = containerRect.width / contentWidth;
+    const scaleY = containerRect.height / contentHeight;
+    const newZoom = Math.min(scaleX, scaleY, 2);
+
+    const centerX = (minX + maxX) / 2;
+    const centerY = (minY + maxY) / 2;
+
+    const newPan = {
+      x: containerRect.width / 2 - centerX * newZoom,
+      y: containerRect.height / 2 - centerY * newZoom,
+    };
+
+    set({ zoom: newZoom, pan: newPan });
+    useSheetsStore
+      .getState()
+      .updateCalculatorSheet(
+        sheetId,
+        { zoom: newZoom, pan: newPan },
+        { store: ENABLE_CALCULATOR_PERSISTENCE }
+      );
+  },
+
+  // Node management
+  addNode(node) {
+    const { sheetId } = get();
+    set(state => {
+      const newNodes = [...state.nodes, node];
+      const nodeZIndexStack = [...state.nodeZIndexStack, node.id];
+      useSheetsStore
+        .getState()
+        .updateCalculatorSheet(
+          sheetId,
+          { nodes: newNodes },
+          { store: ENABLE_CALCULATOR_PERSISTENCE }
+        );
+      return { nodes: newNodes, nodeZIndexStack };
+    });
+  },
+
+  updateNodePosition(nodeId, x, y) {
+    set(state => {
+      const newNodes = state.nodes.map(node => (node.id === nodeId ? { ...node, x, y } : node));
+      return { nodes: newNodes };
+    });
+  },
+
+  finalizeNodePosition(_nodeId) {
+    const { sheetId, nodes } = get();
+    useSheetsStore
+      .getState()
+      .updateCalculatorSheet(sheetId, { nodes }, { store: ENABLE_CALCULATOR_PERSISTENCE });
+  },
+
+  updateNumberNodeData(nodeId, data) {
+    const { sheetId } = get();
+    set(state => {
+      const newNodes = state.nodes.map(node => {
+        if (node.id === nodeId && node.type === CalculatorNodeTypes.Number) {
+          const { data: _, ...rest } = node;
+          const d = node.data ?? { int: new BitInt(0, 32) };
+
+          if (data === null) {
+            return rest;
+          }
+
+          const { int, signMap } = data;
+
+          if (int !== undefined) {
+            d.int = int;
+          }
+
+          if (signMap !== undefined) {
+            d.signMap = signMap;
+          }
+
+          return { ...node, data: d };
+        }
+        return node;
+      });
+
+      useSheetsStore
+        .getState()
+        .updateCalculatorSheet(
+          sheetId,
+          { nodes: newNodes },
+          { store: ENABLE_CALCULATOR_PERSISTENCE }
+        );
+      return { nodes: newNodes };
+    });
+  },
+
+  updateNumberNodeDataInt(nodeId, int) {
+    const { sheetId } = get();
+
+    set(state => {
+      const newNodes = state.nodes.map(node => {
+        if (node.id === nodeId && node.type === CalculatorNodeTypes.Number) {
+          if (int == null) {
+            delete node.data;
+          } else if (int instanceof BitInt) {
+            if (node.data?.int instanceof BitInt) {
+              node.data.int = int;
+            } else if (node.data) {
+              node.data.int = int;
+            } else {
+              node.data = { int };
+            }
+          } else {
+            if (node.data?.int instanceof BitInt) {
+              node.data.int.setValue(int, { adjustResolution: 'auto' });
+            } else if (node.data) {
+              node.data.int = new BitInt(int, 32);
+            } else {
+              node.data = { int: new BitInt(int, 32) };
+            }
+          }
+        }
+        return node;
+      });
+
+      useSheetsStore
+        .getState()
+        .updateCalculatorSheet(
+          sheetId,
+          { nodes: newNodes },
+          { store: ENABLE_CALCULATOR_PERSISTENCE }
+        );
+      return { nodes: newNodes };
+    });
+  },
+
+  updateNodeInputCount(nodeId, inputCount) {
+    const { sheetId } = get();
+    set(state => {
+      const targetNode = state.nodes.find(n => n.id === nodeId);
+      if (!targetNode || targetNode.type !== CalculatorNodeTypes.Operation) {
+        return state;
+      }
+
+      // Determine which input IDs will be removed
+      const labels = ['a', 'b', 'c', 'd', 'e', 'f'];
+      const oldInputCount = targetNode.inputCount ?? 2;
+      const removedInputIds: string[] = [];
+
+      if (inputCount < oldInputCount) {
+        for (let i = inputCount; i < oldInputCount; i++) {
+          removedInputIds.push(`input-${labels[i]}`);
+        }
+      }
+
+      const newNodes = state.nodes.map(node => {
+        if (node.id === nodeId) {
+          // Update the node with new input count
+          const updatedNode = { ...node, inputCount };
+
+          // Clean up connections to removed inputs
+          if (removedInputIds.length > 0) {
+            const updatedConnections = { ...updatedNode.connections };
+            removedInputIds.forEach(inputId => {
+              const connectionRef = updatedConnections[inputId];
+              if (connectionRef && typeof connectionRef === 'string') {
+                // This receiver had a connection, need to remove it from transmitter too
+                const parts = connectionRef.split(':');
+                if (parts.length === 2) {
+                  const transmitterNodeId = parts[0];
+                  const transmitterPointId = parts[1];
+
+                  // Find and update the transmitter node
+                  const transmitterNode = state.nodes.find(n => n.id === transmitterNodeId);
+                  if (transmitterNode) {
+                    const transmitterConnection = transmitterNode.connections[transmitterPointId];
+                    if (Array.isArray(transmitterConnection)) {
+                      // Will be handled in the transmitter node's map iteration
+                    }
+                  }
+                }
+                delete updatedConnections[inputId];
+              }
+            });
+            return { ...updatedNode, connections: updatedConnections };
+          }
+
+          return updatedNode;
+        }
+
+        // Clean up transmitter nodes that had connections to removed inputs
+        if (removedInputIds.length > 0) {
+          const updatedConnections = { ...node.connections };
+          let hasChanges = false;
+
+          Object.entries(updatedConnections).forEach(([pointId, connection]) => {
+            if (Array.isArray(connection)) {
+              const filteredConnections = connection.filter(ref => {
+                const parts = ref.split(':');
+                if (parts.length === 2) {
+                  const targetNodeId = parts[0];
+                  const targetPointId = parts[1];
+                  return !(targetNodeId === nodeId && removedInputIds.includes(targetPointId));
+                }
+                return true;
+              });
+
+              if (filteredConnections.length !== connection.length) {
+                hasChanges = true;
+                updatedConnections[pointId] =
+                  filteredConnections.length > 0 ? filteredConnections : null;
+              }
+            }
+          });
+
+          if (hasChanges) {
+            return { ...node, connections: updatedConnections };
+          }
+        }
+
+        return node;
+      });
+
+      useSheetsStore
+        .getState()
+        .updateCalculatorSheet(
+          sheetId,
+          { nodes: newNodes },
+          { store: ENABLE_CALCULATOR_PERSISTENCE }
+        );
+      return { nodes: newNodes, connectionVersion: state.connectionVersion + 1 };
+    });
+  },
+
+  removeNode(nodeId) {
+    const { sheetId } = get();
+    set(state => {
+      // Remove the node and clean up all connections referencing it
+      const newNodes = state.nodes
+        .filter(node => node.id !== nodeId)
+        .map(node => {
+          // Clean up connections
+          const updatedConnections = { ...node.connections };
+
+          Object.entries(updatedConnections).forEach(([pointId, connection]) => {
+            if (connection === null || connection === undefined) return;
+
+            if (Array.isArray(connection)) {
+              // Transmitter - remove references to deleted node
+              const filtered = connection.filter(ref => {
+                const targetNodeId = ref.split(':')[0];
+                return targetNodeId !== nodeId;
+              });
+              updatedConnections[pointId] = filtered.length > 0 ? filtered : null;
+            } else if (typeof connection === 'string') {
+              // Receiver - remove if it references the deleted node
+              const sourceNodeId = connection.split(':')[0];
+              if (sourceNodeId === nodeId) {
+                updatedConnections[pointId] = null;
+              }
+            }
+          });
+
+          return { ...node, connections: updatedConnections };
+        });
+
+      const nodeZIndexStack = state.nodeZIndexStack.filter(id => id !== nodeId);
+
+      useSheetsStore
+        .getState()
+        .updateCalculatorSheet(
+          sheetId,
+          { nodes: newNodes },
+          { store: ENABLE_CALCULATOR_PERSISTENCE }
+        );
+      return { nodes: newNodes, nodeZIndexStack };
+    });
+  },
+
+  // Connection management
+  connectNodes(fromNodeId, fromPointId, toNodeId, toPointId) {
+    const { sheetId } = get();
+    set(state => {
+      // First, check if the receiver already has a connection
+      const receiverNode = state.nodes.find(n => n.id === toNodeId);
+      let oldTransmitterNodeId: string | null = null;
+      let oldTransmitterPointId: string | null = null;
+
+      if (receiverNode) {
+        const existingConnection = receiverNode.connections[toPointId];
+        if (existingConnection && typeof existingConnection === 'string') {
+          const parts = existingConnection.split(':');
+          if (parts.length === 2) {
+            oldTransmitterNodeId = parts[0];
+            oldTransmitterPointId = parts[1];
+          }
+        }
+      }
+
+      const newNodes = state.nodes.map(node => {
+        let updatedNode = node;
+        const updatedConnections = { ...node.connections };
+
+        // Remove old connection from old transmitter's array (if exists)
+        if (oldTransmitterNodeId && node.id === oldTransmitterNodeId && oldTransmitterPointId) {
+          const connection = updatedConnections[oldTransmitterPointId];
+          if (Array.isArray(connection)) {
+            const oldTargetRef = `${toNodeId}:${toPointId}`;
+            const filteredConnections = connection.filter(ref => ref !== oldTargetRef);
+            updatedConnections[oldTransmitterPointId] =
+              filteredConnections.length > 0 ? filteredConnections : null;
+          }
+        }
+
+        // Add new connection to transmitter
+        if (node.id === fromNodeId) {
+          const currentConnection = updatedConnections[fromPointId];
+          const targetRef = `${toNodeId}:${toPointId}`;
+
+          if (currentConnection === null || currentConnection === undefined) {
+            updatedConnections[fromPointId] = [targetRef];
+          } else if (Array.isArray(currentConnection)) {
+            if (!currentConnection.includes(targetRef)) {
+              updatedConnections[fromPointId] = [...currentConnection, targetRef];
+            }
+          }
+        }
+
+        // Set new connection on receiver (replace old one)
+        if (node.id === toNodeId) {
+          updatedConnections[toPointId] = `${fromNodeId}:${fromPointId}`;
+        }
+
+        // Only create new object if connections changed
+        if (updatedConnections !== node.connections) {
+          updatedNode = { ...node, connections: updatedConnections };
+        }
+
+        return updatedNode;
+      });
+      useSheetsStore
+        .getState()
+        .updateCalculatorSheet(
+          sheetId,
+          { nodes: newNodes },
+          { store: ENABLE_CALCULATOR_PERSISTENCE }
+        );
+      return { nodes: newNodes, connectionVersion: state.connectionVersion + 1 };
+    });
+  },
+
+  disconnectPoint(nodeId, pointId) {
+    const { sheetId } = get();
+    set(state => {
+      const newNodes = state.nodes.map(node => {
+        if (node.id === nodeId) {
+          return {
+            ...node,
+            connections: { ...node.connections, [pointId]: null },
+          };
+        }
+        return node;
+      });
+      useSheetsStore
+        .getState()
+        .updateCalculatorSheet(
+          sheetId,
+          { nodes: newNodes },
+          { store: ENABLE_CALCULATOR_PERSISTENCE }
+        );
+      return { nodes: newNodes, connectionVersion: state.connectionVersion + 1 };
+    });
+  },
+
+  disconnectTransmitterConnection(
+    transmitterNodeId,
+    transmitterPointId,
+    receiverNodeId,
+    receiverPointId
+  ) {
+    const { sheetId } = get();
+    set(state => {
+      const newNodes = state.nodes.map(node => {
+        // Clear from transmitter's array
+        if (node.id === transmitterNodeId) {
+          const connection = node.connections[transmitterPointId];
+          if (Array.isArray(connection)) {
+            const targetRef = `${receiverNodeId}:${receiverPointId}`;
+            const updatedConnections = connection.filter(ref => ref !== targetRef);
+            return {
+              ...node,
+              connections: {
+                ...node.connections,
+                [transmitterPointId]: updatedConnections.length > 0 ? updatedConnections : null,
+              },
+            };
+          }
+        }
+        // Clear from receiver's string
+        else if (node.id === receiverNodeId) {
+          return {
+            ...node,
+            connections: {
+              ...node.connections,
+              [receiverPointId]: null,
+            },
+          };
+        }
+        return node;
+      });
+      useSheetsStore
+        .getState()
+        .updateCalculatorSheet(
+          sheetId,
+          { nodes: newNodes },
+          { store: ENABLE_CALCULATOR_PERSISTENCE }
+        );
+      return { nodes: newNodes, connectionVersion: state.connectionVersion + 1 };
+    });
+  },
+
+  // Interaction state
+  setDragState(state) {
+    set({ dragState: state });
+  },
+
+  setConnectionState(state) {
+    set({ connectionState: state });
+  },
+
+  setMousePos(pos) {
+    if (!ENABLE_MOUSE_POS_TRACKING) return;
+    set({ mousePos: pos });
+  },
+
+  setHoveredPointId(id) {
+    set({ hoveredPointId: id });
+  },
+
+  setIsPanning(isPanning) {
+    set({ isPanning });
+  },
+
+  setPanStart(pos) {
+    set({ panStart: pos });
+  },
+
+  setSpacePressed(pressed) {
+    set({ spacePressed: pressed });
+  },
+
+  bringNodeToFront(nodeId) {
+    set(state => {
+      const nodeZIndexStack = state.nodeZIndexStack.filter(id => id !== nodeId);
+      nodeZIndexStack.push(nodeId);
+      return { nodeZIndexStack };
+    });
+  },
+
+  getNodeZIndex(nodeId) {
+    const { nodeZIndexStack } = get();
+    const index = nodeZIndexStack.indexOf(nodeId);
+    return index >= 0 ? index : 0;
+  },
+}));

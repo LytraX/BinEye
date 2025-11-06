@@ -1,5 +1,5 @@
 import { memo, useRef, useState } from 'react';
-import { ColorRGBAByteIndexBE } from '@domain/colors';
+import { ColorRGBAByteIndexBE } from '@shared/domain/colors';
 import { useBitsStore } from '@/words/stores/bits-store';
 import styles from './slider.module.scss';
 

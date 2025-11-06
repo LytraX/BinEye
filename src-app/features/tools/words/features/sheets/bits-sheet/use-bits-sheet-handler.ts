@@ -3,11 +3,11 @@ import debounce from 'lodash.debounce';
 import { BitIntResolution, BlockType } from '@shared/tools/words/domain/blocks';
 import { BlocksMinimapRef } from '@/words/ui/blocks-minimap/types';
 import { useBitsStore } from '@/words/stores/bits-store';
-import { NumGroupRef } from '../num-group';
+import { NumGroupRef } from '../../num-group';
 import { useBlockConfigs } from './use-block-configs';
-import { SheetRef } from './types';
+import { SheetRef } from '../types';
 
-export function useSheetHandler({ ref }: { ref?: React.Ref<SheetRef> }) {
+export function useBitsSheetHandler({ ref }: { ref?: React.Ref<SheetRef> }) {
   const intResolution = useBitsStore(state => state.intResolution);
   const hasFlagOption = useBitsStore(state => state.hasFlagOption);
   const hasVerticalScroll = useBitsStore(state => state.hasVerticalScroll);

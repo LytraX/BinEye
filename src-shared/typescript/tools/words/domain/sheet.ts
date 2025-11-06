@@ -1,26 +1,52 @@
 import {
   object,
   string,
-  int,
+  bigint,
+  number,
   record,
+  map,
   boolean,
   array,
   union,
+  discriminatedUnion,
   extend,
   optional,
+  nullable,
+  literal,
+  transform,
+  pipe,
+  _default as zDefault,
   infer as zInfer,
 } from 'zod/mini';
 import { BineyeDocumentDataSchema } from '@shared/domain/fs/document';
+import { BitInt } from '@shared/data-access/bitint';
 import {
   BitIntResolution,
   BitIntResolutionSchema,
+  CalculatorNode,
   NumberDefinition,
   NumberDefinitionSchema,
+  BitOperations,
 } from './blocks';
 
-export interface BitsSheetDocumentRecord {
+export type SheetId = string;
+export type SheetTypeNumber = 'number';
+export type SheetTypeCalculator = 'calculator';
+export const SheetTypes = {
+  Number: 'number',
+  Calculator: 'calculator',
+} as const;
+
+export type SheetType = (typeof SheetTypes)[keyof typeof SheetTypes];
+
+export interface SheetDocumentRecord {
   id: string;
+  type: SheetType;
   displayName: string;
+}
+
+export interface BitsSheetDocumentRecord extends SheetDocumentRecord {
+  type: SheetTypeNumber;
   int: bigint;
   intResolution: BitIntResolution;
   signMap: Map<string, boolean>;
@@ -28,11 +54,27 @@ export interface BitsSheetDocumentRecord {
   converters?: string[];
 }
 
-export const BigIntFromJSONSchema = union([string(), int()]);
+export interface PanPosition {
+  x: number;
+  y: number;
+}
 
-export const BitsSheetDocumentRecordSchema = object({
+export interface CalculatorSheetDocumentRecord extends SheetDocumentRecord {
+  type: SheetTypeCalculator;
+  zoom: number;
+  pan: PanPosition;
+  nodes: CalculatorNode[];
+}
+
+export const BigIntFromJSONSchema = union([string(), bigint()]);
+
+export const SheetDocumentRecordSchema = object({
   id: string(),
   displayName: string(),
+});
+
+export const BitsSheetDocumentRecordSchema = extend(SheetDocumentRecordSchema, {
+  type: zDefault(optional(literal(SheetTypes.Number)), SheetTypes.Number),
   int: BigIntFromJSONSchema,
   intResolution: BitIntResolutionSchema,
   signMap: record(string(), boolean()),
@@ -46,8 +88,73 @@ export const BitsSheetDocumentDataSchema = extend(BitsSheetDocumentRecordSchema,
 
 export type BitsSheetDocumentData = zInfer<typeof BitsSheetDocumentDataSchema>;
 
+export const PanPositionSchema = object({
+  x: number(),
+  y: number(),
+});
+
+export const CalculatorNodeCommonSchema = object({
+  id: string(),
+  x: number(),
+  y: number(),
+  connections: record(string(), union([string(), nullable(string()), array(string())])),
+});
+
+export const CalculatorNodeNumberSchema = extend(CalculatorNodeCommonSchema, {
+  type: literal('number'),
+  refId: optional(nullable(string())),
+  data: optional(
+    nullable(
+      object({
+        int: pipe(
+          object({
+            value: BigIntFromJSONSchema,
+            resolution: BitIntResolutionSchema,
+          }),
+          transform(data => {
+            return new BitInt(data.value, data.resolution);
+          })
+        ),
+        signMap: optional(map(string(), boolean())),
+      })
+    )
+  ),
+});
+
+export const CalculatorNodeOperatorSchema = extend(CalculatorNodeCommonSchema, {
+  type: literal('operation'),
+  operation: union([
+    literal(BitOperations.BitwiseNot),
+    literal(BitOperations.BitwiseAnd),
+    literal(BitOperations.BitwiseOr),
+    literal(BitOperations.BitwiseXor),
+    literal(BitOperations.ShiftLeft),
+    literal(BitOperations.ShiftRight),
+    literal(BitOperations.ShiftRightUnsigned),
+  ]),
+  inputCount: optional(number()),
+});
+
+export const CalculatorNodeSchema = discriminatedUnion('type', [
+  CalculatorNodeNumberSchema,
+  CalculatorNodeOperatorSchema,
+]);
+
+export const CalculatorSheetDocumentRecordSchema = extend(SheetDocumentRecordSchema, {
+  type: literal(SheetTypes.Calculator),
+  zoom: number(),
+  pan: PanPositionSchema,
+  nodes: array(CalculatorNodeSchema),
+});
+
+export const CalculatorSheetDocumentDataSchema = CalculatorSheetDocumentRecordSchema;
+
+export type CalculatorSheetDocumentData = zInfer<typeof CalculatorSheetDocumentDataSchema>;
+
 export const WordsDocumentDataSchema = extend(BineyeDocumentDataSchema, {
-  sheets: array(BitsSheetDocumentDataSchema),
+  sheets: array(
+    discriminatedUnion('type', [BitsSheetDocumentDataSchema, CalculatorSheetDocumentDataSchema])
+  ),
 });
 
 export type WordsDocumentData = zInfer<typeof WordsDocumentDataSchema>;

@@ -1,5 +1,5 @@
 import { BitIntResolution } from '@shared/tools/words/domain/blocks';
-import { ColorRGBAByteIndexBE, RGBAColor, RGBColor } from '@domain/colors';
+import { ColorRGBAByteIndexBE, RGBAColor, RGBColor } from '@shared/domain/colors';
 
 /**
  * Represents a fixed-bit resolution BigInt value
@@ -13,15 +13,44 @@ export class BitInt {
    * @param value The value to store (defaults to 0)
    * @param resolution The bit resolution (8, 16, 32, 64, 128, 256, 512, or 1024)
    */
-  constructor(value: bigint | number | string = 0n, resolution: BitIntResolution = 64) {
-    this.resolution = resolution;
-
-    // Convert input to bigint if needed
+  constructor(value: bigint | number | string = 0n, resolution?: BitIntResolution | null) {
     const bigintValue = typeof value === 'bigint' ? value : BigInt(value);
 
-    // Apply bit mask based on resolution
+    // Auto-select resolution if none provided
+    if (resolution == null) {
+      const bitLength = BitInt.getBitLength(bigintValue);
+      this.resolution = BitInt.pickResolution(bitLength);
+    } else {
+      this.resolution = resolution;
+    }
+
+    // Mask to fit resolution
     const mask = (1n << BigInt(this.resolution)) - 1n;
     this.value = bigintValue & mask;
+  }
+
+  /** Get number of bits required to represent the value */
+  private static getBitLength(value: bigint): number {
+    if (value === 0n) return 1;
+    let bits = 0;
+    let v = value < 0n ? -value : value;
+    while (v > 0n) {
+      v >>= 1n;
+      bits++;
+    }
+    return bits;
+  }
+
+  /** Pick smallest supported resolution that can hold bitLength bits */
+  private static pickResolution(bits: number): BitIntResolution {
+    if (bits <= 8) return 8;
+    if (bits <= 16) return 16;
+    if (bits <= 32) return 32;
+    if (bits <= 64) return 64;
+    if (bits <= 128) return 128;
+    if (bits <= 256) return 256;
+    if (bits <= 512) return 512;
+    return 1024;
   }
 
   /**
@@ -29,6 +58,37 @@ export class BitInt {
    */
   getValue(): bigint {
     return this.value;
+  }
+
+  setValue(
+    value: bigint | number | string,
+    options?: { adjustResolution?: 'expand' | 'collapse' | 'auto' }
+  ): null | BitIntResolution {
+    const bigintValue = typeof value === 'bigint' ? value : BigInt(value);
+    let resolution = this.resolution;
+
+    if (options?.adjustResolution != null) {
+      const bitLength = BitInt.getBitLength(bigintValue);
+      const newRes = BitInt.pickResolution(bitLength);
+
+      if (
+        (options?.adjustResolution === 'auto' && newRes !== resolution) ||
+        (options?.adjustResolution === 'expand' && newRes > resolution) ||
+        (options?.adjustResolution === 'collapse' && newRes < resolution)
+      ) {
+        resolution = newRes;
+      }
+    }
+
+    const mask = (1n << BigInt(resolution)) - 1n;
+    this.value = bigintValue & mask;
+
+    if (resolution !== this.resolution) {
+      this.resolution = resolution;
+      return this.resolution;
+    }
+
+    return null;
   }
 
   /**

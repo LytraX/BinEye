@@ -1,6 +1,6 @@
 import { Box } from '@mui/joy';
 import { BitColorResolution, ColorRGBAParts } from '@shared/tools/words/domain/blocks';
-import { ColorRGBAByteIndexBE, ColorRGBAByteIndexesBE } from '@domain/colors';
+import { ColorRGBAByteIndexBE, ColorRGBAByteIndexesBE } from '@shared/domain/colors';
 import { DataAttributes } from '@utils/types';
 import { useColorValues } from '@/words/stores';
 import { NumContainer } from '../bitnum/num-container';

@@ -3,7 +3,10 @@ import { BinEyeTool, BinEyeTools } from '@shared/domain/tools';
 import {
   BitsSheetDocumentData,
   BitsSheetDocumentRecord,
+  CalculatorSheetDocumentData,
+  CalculatorSheetDocumentRecord,
   isWordsDocumentData,
+  SheetTypes,
   WordsDocumentData,
 } from '@shared/tools/words/domain/sheet';
 
@@ -15,7 +18,7 @@ export class WordsDocument implements WordsDocumentData {
   constructor(
     public version: number = WordsDocumentVersion,
     tool: string = BinEyeTools.Words,
-    public sheets: BitsSheetDocumentData[] = []
+    public sheets: (BitsSheetDocumentData | CalculatorSheetDocumentData)[] = []
   ) {
     if (tool !== BinEyeTools.Words) {
       throw new Error(`Invalid tool for WordsDocument: ${tool}`);
@@ -24,19 +27,35 @@ export class WordsDocument implements WordsDocumentData {
     this.tool = tool;
   }
 
-  addSheet(sheet: BitsSheetDocumentRecord): void {
-    this.sheets.push({
-      id: sheet.id,
-      displayName: sheet.displayName,
-      int: `0x${sheet.int.toString(16)}`,
-      intResolution: sheet.intResolution,
-      signMap: Object.fromEntries(sheet.signMap),
-      numberDefinitions: cloneDeep(sheet.numberDefinitions),
-      converters: Array.isArray(sheet.converters) ? cloneDeep(sheet.converters) : undefined,
-    });
+  addSheet(sheet: BitsSheetDocumentRecord | CalculatorSheetDocumentRecord): void {
+    if (sheet.type === SheetTypes.Number) {
+      this.sheets.push({
+        id: sheet.id,
+        displayName: sheet.displayName,
+        type: sheet.type,
+        int: `0x${sheet.int.toString(16)}`,
+        intResolution: sheet.intResolution,
+        signMap: Object.fromEntries(sheet.signMap),
+        numberDefinitions: cloneDeep(sheet.numberDefinitions),
+        converters: Array.isArray(sheet.converters) ? cloneDeep(sheet.converters) : undefined,
+      });
+    } else if (sheet.type === SheetTypes.Calculator) {
+      this.sheets.push({
+        id: sheet.id,
+        displayName: sheet.displayName,
+        type: sheet.type,
+        zoom: sheet.zoom,
+        pan: sheet.pan,
+        nodes: cloneDeep(sheet.nodes),
+      });
+    } else {
+      // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+      // @ts-expect-error
+      throw new Error(`Unsupported sheet type: ${sheet?.type}`);
+    }
   }
 
-  addSheets(sheets: BitsSheetDocumentRecord[]): void {
+  addSheets(sheets: (BitsSheetDocumentRecord | CalculatorSheetDocumentRecord)[]): void {
     sheets.forEach(sheet => this.addSheet(sheet));
   }
 

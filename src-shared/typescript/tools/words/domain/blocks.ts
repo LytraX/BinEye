@@ -1,3 +1,4 @@
+import { BitInt } from '@shared/data-access/bitint';
 import { boolean, literal, number, object, union, enum as zEnum, infer as zInfer } from 'zod/mini';
 
 export type BitIntResolution = 8 | 16 | 32 | 64 | 128 | 256 | 512 | 1024;
@@ -55,27 +56,40 @@ export type SignMode = 'signed' | 'unsigned';
 
 export type BlockFocus = [BlockType | null, BitIntResolution | null, BlockIndex | null];
 
+export const BitOperations = {
+  BitwiseNot: 'bitwise-not',
+  BitwiseAnd: 'bitwise-and',
+  BitwiseOr: 'bitwise-or',
+  BitwiseXor: 'bitwise-xor',
+  ShiftLeft: 'shift-left',
+  ShiftRight: 'shift-right',
+  ShiftRightUnsigned: 'shift-right-unsigned',
+} as const;
+
+export type BitOperationName = keyof typeof BitOperations;
+export type BitOperation = (typeof BitOperations)[BitOperationName];
+
 export type BitnumOperations =
   | 'all'
   | 'none'
   | 'random'
-  | 'bitwise-not'
-  | 'shift-left'
-  | 'shift-right'
-  | 'shift-right-unsigned'
-  | 'bitwise-and'
-  | 'bitwise-or'
-  | 'bitwise-xor';
+  | typeof BitOperations.BitwiseNot
+  | typeof BitOperations.ShiftLeft
+  | typeof BitOperations.ShiftRight
+  | typeof BitOperations.ShiftRightUnsigned
+  | typeof BitOperations.BitwiseAnd
+  | typeof BitOperations.BitwiseOr
+  | typeof BitOperations.BitwiseXor;
 
 export type DependentBitnumOperation = Extract<
   BitnumOperations,
-  'bitwise-and' | 'bitwise-or' | 'bitwise-xor'
+  typeof BitOperations.BitwiseAnd | typeof BitOperations.BitwiseOr | typeof BitOperations.BitwiseXor
 >;
 
 export const DependentBitnumOperations: DependentBitnumOperation[] = [
-  'bitwise-and',
-  'bitwise-or',
-  'bitwise-xor',
+  BitOperations.BitwiseAnd,
+  BitOperations.BitwiseOr,
+  BitOperations.BitwiseXor,
 ];
 
 export const FlagOptions = {
@@ -101,3 +115,48 @@ export const Default64BitNumberDefinitions: NumberDefinition[] = [
 ];
 
 export const DefaultIntConverters = ['A2', 'A8', 'A16'];
+
+export type CalculatorNodeId = string;
+export const CalculatorNodeTypes = {
+  Number: 'number',
+  Operation: 'operation',
+  Converter: 'converter',
+  Output: 'output',
+} as const;
+export type CalculatorNodeType = (typeof CalculatorNodeTypes)[keyof typeof CalculatorNodeTypes];
+
+export type CalculatorConnectionId = string;
+export const CalculatorConnectionPointTypes = {
+  Transmitter: 'transmitter',
+  Receiver: 'receiver',
+} as const;
+export type CalculatorConnectionPointType =
+  (typeof CalculatorConnectionPointTypes)[keyof typeof CalculatorConnectionPointTypes];
+
+export interface CalculatorConnection {
+  id: string;
+  pointType: CalculatorConnectionPointType;
+}
+
+export interface CalculatorNumberNodeData {
+  int: BitInt;
+  signMap?: Map<string, boolean>;
+}
+
+export type CalculatorNode = {
+  id: CalculatorNodeId;
+  x: number;
+  y: number;
+  connections: Record<CalculatorConnectionId, string | null | string[]>;
+} & (
+  | {
+      type: typeof CalculatorNodeTypes.Number;
+      refId?: string | null;
+      data?: CalculatorNumberNodeData | null;
+    }
+  | {
+      type: typeof CalculatorNodeTypes.Operation;
+      operation: BitOperation;
+      inputCount?: number; // Dynamic input count for operations like AND, OR (min: 2, max: 6)
+    }
+);

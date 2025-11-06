@@ -1,24 +1,26 @@
 import { useEffect, useRef, useState } from 'react';
 import { useEditPopper } from '@ui/edit-popper';
 import { isVSCode } from '@utils/system';
-import { useBitsStore, useSheetsStore } from '@/words/stores';
-import { SheetRef } from './features/sheet/types';
+import { useBitsStore, useCalculatorStore, useSheetsStore } from '@/words/stores';
+import { SheetRef } from './features/sheets/types';
 
 export function useWordsHandler() {
-  const sheetRef = useRef<SheetRef>(null);
+  const bitsSheetRef = useRef<SheetRef>(null);
+  const calculatorSheetRef = useRef<SheetRef>(null);
   const tabsRef = useRef<HTMLDivElement>(null);
   const sheets = useSheetsStore(state => state.sheets);
   const activeSheetKey = useSheetsStore(state => state.activeSheetKey);
   const addSheet = useSheetsStore(state => state.addSheet);
   const removeSheet = useSheetsStore(state => state.removeSheet);
-  const updateSheet = useSheetsStore(state => state.updateSheet);
+  const updateSheet = useSheetsStore(state => state.updateBitsSheet);
   const setActiveSheet = useSheetsStore(state => state.setActiveSheet);
   const documentFile = useSheetsStore(state => state.documentFile);
-  const setSheet = useBitsStore(state => state.setSheet);
+  const setBitsSheet = useBitsStore(state => state.setSheet);
   const [isFirstRender, setIsFirstRender] = useState(true);
   const { openEditPopper, closeEditPopper } = useEditPopper();
   const sheetsArray = Array.from(sheets.entries());
   const activeIndex = activeSheetKey ? sheetsArray.findIndex(([key]) => key === activeSheetKey) : 0;
+  const activeSheet = activeSheetKey ? sheets.get(activeSheetKey) : null;
   const hasSheets = sheetsArray.length > 0;
 
   useEffect(() => {
@@ -36,7 +38,11 @@ export function useWordsHandler() {
       return;
     }
 
-    useBitsStore.getState().setSheet(sheet);
+    if (sheet.isNumberSheet()) {
+      useBitsStore.getState().setSheet(sheet);
+    } else if (sheet.isCalculatorSheet()) {
+      useCalculatorStore.getState().setSheet(sheet);
+    }
   }, [activeSheetKey]);
 
   const handleTabChange = (_event: React.SyntheticEvent | null, value: string | number | null) => {
@@ -53,10 +59,15 @@ export function useWordsHandler() {
   };
 
   const handleAddSheet = () => {
-    const sheet = addSheet();
-    setSheet(sheet);
+    const sheet = addSheet('calculator');
 
-    sheetRef.current?.reset();
+    if (sheet.isNumberSheet()) {
+      setBitsSheet(sheet);
+      bitsSheetRef.current?.reset();
+    } else if (sheet.isCalculatorSheet()) {
+      useCalculatorStore.getState().setSheet(sheet);
+      calculatorSheetRef.current?.reset();
+    }
   };
 
   const handleRemoveSheet = (sheetId: string) => (event: React.MouseEvent) => {
@@ -94,13 +105,15 @@ export function useWordsHandler() {
 
   return {
     isFirstRender,
-    sheetRef,
+    bitsSheetRef,
+    calculatorSheetRef,
     tabsRef,
     sheets,
     activeSheetKey,
     sheetsArray,
     documentFile,
     activeIndex,
+    activeSheet,
     canRemoveLastSheet: !isVSCode,
     hasSheets,
     handleTabChange,

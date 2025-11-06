@@ -5,8 +5,9 @@ import { PersistStorage } from 'zustand/middleware';
 import superjson, { SuperJSON } from 'superjson';
 import { BitsSheet } from '@data-access/bitssheet';
 import { ScrollMap } from '@data-access/scrollmap';
-import { BitInt } from '@data-access/bitint';
+import { BitInt } from '@shared/data-access/bitint';
 import { vscodeApi } from '@utils/system';
+import { CalculatorSheet } from '@data-access/calculatorsheet';
 
 export function createStoreContextHook<S>(context: Context<StoreApi<S>>) {
   return function <T>(selector: (state: S) => T, equalityFn?: (left: T, right: T) => boolean) {
@@ -58,6 +59,15 @@ SuperJSON.registerCustom<BitsSheet, string>(
   'bitssheet'
 );
 
+SuperJSON.registerCustom<CalculatorSheet, string>(
+  {
+    isApplicable: (v): v is CalculatorSheet => v instanceof CalculatorSheet,
+    serialize: v => v.toJSON() ?? '',
+    deserialize: v => CalculatorSheet.fromJSON(v),
+  },
+  'calculatorsheet'
+);
+
 SuperJSON.registerCustom<ScrollMap, string>(
   {
     isApplicable: (v): v is ScrollMap => v instanceof ScrollMap,
@@ -105,7 +115,7 @@ export function createStorageSuperJson<T>() {
         if (state === undefined || state === null) return;
 
         if (!Object.prototype.hasOwnProperty.call(state, key)) return;
-        // eslint-disable-next-line @typescript-eslint/no-dynamic-delete
+
         delete state[key];
         vscodeApi.setState(state);
       } else {

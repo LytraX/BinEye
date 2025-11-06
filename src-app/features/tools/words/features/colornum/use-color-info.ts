@@ -6,7 +6,7 @@ import {
   OKLABAColor,
   OKLCHAColor,
   RGBAColor,
-} from '@domain/colors';
+} from '@shared/domain/colors';
 import {
   rgbToHsla,
   rgbToHwba,

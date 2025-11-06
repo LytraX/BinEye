@@ -1,0 +1,764 @@
+import React, { useRef, useEffect, useMemo, useImperativeHandle, useState } from 'react';
+import { useCalculatorStore } from '@/words/stores/calculator-store';
+import {
+  CalculatorNodeTypes,
+  CalculatorConnectionPointType,
+  BitOperations,
+  CalculatorNode,
+} from '@shared/tools/words/domain/blocks';
+import {
+  getDistance,
+  getCurvedPath,
+  getConnectionEdges,
+  parseConnectionRef,
+  isConnectionValid,
+  getNodeConnectionDefinitions,
+  getNodeDimensions,
+  calculateAbsolutePosition,
+} from '../../calculator/helpers/connection-helpers';
+import {
+  NodeDimensionsProvider,
+  useNodeDimensions,
+} from '../../calculator/contexts/node-dimensions-context';
+import { NumberNode } from '../../calculator/nodes/number/number-node';
+import { OperatorNode } from '../../calculator/nodes/operator/operator-node';
+import { SheetProps } from '../types';
+import { CalculatorSheetToolbar } from './calculator-sheet-toolbar';
+import styles from './calculator-sheet.module.scss';
+import { themeColor } from '@shared/theme/theme';
+import { isBitIntNumberNode } from '@domain/utils';
+
+const DOT_RADIUS = 6;
+const DOT_HOVER_RADIUS = 15;
+const DISABLE_NODE_DIMENSIONS = false;
+
+interface SheetConnectionPoint {
+  nodeId: string;
+  id: string;
+  type: CalculatorConnectionPointType;
+  dataType?: string;
+  label?: string;
+  absoluteX: number;
+  absoluteY: number;
+}
+
+function CalculatorSheetInner({ ref, sheetId }: SheetProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const dragAnimationFrameRef = useRef<number | null>(null);
+  const pendingDragPositionRef = useRef<{ x: number; y: number } | null>(null);
+  const [connectionMousePos, setConnectionMousePos] = useState<{ x: number; y: number } | null>(
+    null
+  );
+  const lastConnectionMousePosRef = useRef<{ x: number; y: number } | null>(null);
+
+  const { dimensions, connectionPoints: measuredConnectionPoints } = useNodeDimensions();
+
+  // Get all state from store
+  const {
+    nodes,
+    zoom,
+    pan,
+    connectionVersion,
+    dragState,
+    connectionState,
+    hoveredPointId,
+    isPanning,
+    panStart,
+    spacePressed,
+    setDragState,
+    setConnectionState,
+    setHoveredPointId,
+    setIsPanning,
+    setPanStart,
+    setSpacePressed,
+    finalizeNodePosition,
+    connectNodes,
+    disconnectTransmitterConnection,
+    setPan,
+    resetZoom,
+    removeNode,
+    bringNodeToFront,
+    getNodeZIndex,
+  } = useCalculatorStore();
+
+  const flushPendingDragPosition = () => {
+    if (!pendingDragPositionRef.current) return;
+    const { dragState: currentDragState, updateNodePosition: updatePosition } =
+      useCalculatorStore.getState();
+    if (currentDragState) {
+      updatePosition(
+        currentDragState.nodeId,
+        pendingDragPositionRef.current.x,
+        pendingDragPositionRef.current.y
+      );
+    }
+    pendingDragPositionRef.current = null;
+  };
+
+  const scheduleDragPositionUpdate = () => {
+    if (dragAnimationFrameRef.current !== null) return;
+    dragAnimationFrameRef.current = requestAnimationFrame(() => {
+      dragAnimationFrameRef.current = null;
+      flushPendingDragPosition();
+    });
+  };
+
+  useEffect(() => {
+    return () => {
+      if (dragAnimationFrameRef.current !== null) {
+        cancelAnimationFrame(dragAnimationFrameRef.current);
+      }
+      pendingDragPositionRef.current = null;
+      setConnectionMousePos(null);
+      lastConnectionMousePosRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!connectionState || connectionState.type !== 'transmitter') {
+      setConnectionMousePos(null);
+      lastConnectionMousePosRef.current = null;
+    }
+  }, [connectionState]);
+
+  const connectionPoints = useMemo<SheetConnectionPoint[]>(() => {
+    const resolvedPoints: SheetConnectionPoint[] = [];
+
+    nodes.forEach(node => {
+      const definitions = getNodeConnectionDefinitions(node);
+      const defaultDimensions = getNodeDimensions(node);
+      const measuredDimensions = dimensions.get(node.id);
+
+      definitions.forEach(def => {
+        const fallback = calculateAbsolutePosition(
+          node.x,
+          node.y,
+          {
+            width: measuredDimensions?.width ?? defaultDimensions.width,
+            height: measuredDimensions?.height ?? defaultDimensions.height,
+            headerHeight: measuredDimensions?.headerHeight ?? defaultDimensions.headerHeight,
+          },
+          def.x,
+          def.y
+        );
+        const measured = measuredConnectionPoints.get(`${node.id}::${def.id}`);
+        resolvedPoints.push({
+          nodeId: node.id,
+          id: def.id,
+          type: def.type,
+          dataType: def.dataType,
+          label: def.label,
+          absoluteX: measured?.x ?? fallback.x,
+          absoluteY: measured?.y ?? fallback.y,
+        });
+      });
+    });
+
+    return resolvedPoints;
+  }, [nodes, dimensions, measuredConnectionPoints]);
+
+  const connectionPointMap = useMemo(() => {
+    const map = new Map<string, SheetConnectionPoint>();
+    connectionPoints.forEach(point => {
+      map.set(`${point.nodeId}::${point.id}`, point);
+    });
+    return map;
+  }, [connectionPoints]);
+
+  const nodeValues = useMemo(() => {
+    const nodeMap = new Map<string, CalculatorNode>();
+    nodes.forEach(node => {
+      nodeMap.set(node.id, node);
+    });
+
+    const valueCache = new Map<string, number | null>();
+
+    const calculate = (nodeId: string, visited: Set<string>): number | null => {
+      if (valueCache.has(nodeId)) {
+        return valueCache.get(nodeId) ?? null;
+      }
+
+      if (visited.has(nodeId)) {
+        valueCache.set(nodeId, null);
+        return null;
+      }
+
+      visited.add(nodeId);
+
+      const node = nodeMap.get(nodeId);
+      if (!node) {
+        visited.delete(nodeId);
+        valueCache.set(nodeId, null);
+        return null;
+      }
+
+      let computed: number | null = null;
+
+      if (node.type === CalculatorNodeTypes.Number) {
+        if (isBitIntNumberNode(node)) {
+          computed = Number(node.data.int.getValue());
+        }
+      } else if (node.type === CalculatorNodeTypes.Operation) {
+        if (node.operation === BitOperations.BitwiseNot) {
+          const inputAConnection = node.connections['input-a'];
+          if (inputAConnection && typeof inputAConnection === 'string') {
+            const parsed = parseConnectionRef(inputAConnection);
+            if (parsed) {
+              const inputA = calculate(parsed.nodeId, visited);
+              if (inputA !== null) {
+                computed = ~inputA;
+              }
+            }
+          }
+        } else if (
+          node.operation === BitOperations.BitwiseAnd ||
+          node.operation === BitOperations.BitwiseOr ||
+          node.operation === BitOperations.BitwiseXor
+        ) {
+          const inputCount = node.inputCount ?? 2;
+          const labels = ['a', 'b', 'c', 'd', 'e', 'f'];
+          const inputs: number[] = [];
+
+          for (let i = 0; i < inputCount; i++) {
+            const inputConnection = node.connections[`input-${labels[i]}`];
+            if (inputConnection && typeof inputConnection === 'string') {
+              const parsed = parseConnectionRef(inputConnection);
+              if (parsed) {
+                const value = calculate(parsed.nodeId, visited);
+                if (value !== null) {
+                  inputs.push(value);
+                }
+              }
+            }
+          }
+
+          if (inputs.length >= 2) {
+            let result = inputs[0];
+            for (let i = 1; i < inputs.length; i++) {
+              switch (node.operation) {
+                case BitOperations.BitwiseAnd:
+                  result = result & inputs[i];
+                  break;
+                case BitOperations.BitwiseOr:
+                  result = result | inputs[i];
+                  break;
+                case BitOperations.BitwiseXor:
+                  result = result ^ inputs[i];
+                  break;
+              }
+            }
+            computed = result;
+          }
+        } else {
+          const inputAConnection = node.connections['input-a'];
+          const inputBConnection = node.connections['input-b'];
+
+          let inputA: number | null = null;
+          let inputB: number | null = null;
+
+          if (inputAConnection && typeof inputAConnection === 'string') {
+            const parsed = parseConnectionRef(inputAConnection);
+            if (parsed) {
+              inputA = calculate(parsed.nodeId, visited);
+            }
+          }
+
+          if (inputBConnection && typeof inputBConnection === 'string') {
+            const parsed = parseConnectionRef(inputBConnection);
+            if (parsed) {
+              inputB = calculate(parsed.nodeId, visited);
+            }
+          }
+
+          if (inputA !== null && inputB !== null) {
+            switch (node.operation) {
+              case BitOperations.ShiftLeft:
+                computed = inputA << inputB;
+                break;
+              case BitOperations.ShiftRight:
+                computed = inputA >> inputB;
+                break;
+              case BitOperations.ShiftRightUnsigned:
+                computed = inputA >>> inputB;
+                break;
+            }
+          }
+        }
+      }
+
+      visited.delete(nodeId);
+      valueCache.set(nodeId, computed);
+      return computed;
+    };
+
+    const visited = new Set<string>();
+    nodes.forEach(node => {
+      if (!valueCache.has(node.id)) {
+        calculate(node.id, visited);
+      }
+    });
+
+    return valueCache;
+  }, [nodes, connectionVersion]);
+
+  // Implement SheetRef interface
+  useImperativeHandle(ref, () => ({
+    reset: () => {
+      resetZoom();
+    },
+  }));
+
+  // Handle keyboard events
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.code === 'Space' && !spacePressed) {
+        e.preventDefault();
+        setSpacePressed(true);
+      }
+    };
+
+    const handleKeyUp = (e: KeyboardEvent) => {
+      if (e.code === 'Space') {
+        e.preventDefault();
+        setSpacePressed(false);
+        setIsPanning(false);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('keyup', handleKeyUp);
+
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('keyup', handleKeyUp);
+    };
+  }, [spacePressed, setSpacePressed, setIsPanning]);
+
+  // Global mouse up handler for connections (in case mouse leaves container)
+  useEffect(() => {
+    if (!connectionState) return;
+
+    const handleGlobalMouseUp = (e: MouseEvent) => {
+      handleMouseUp();
+    };
+
+    window.addEventListener('mouseup', handleGlobalMouseUp);
+    return () => {
+      window.removeEventListener('mouseup', handleGlobalMouseUp);
+    };
+  }, [connectionState]);
+
+  // Get SVG point from mouse event
+  const getSVGPoint = (e: React.MouseEvent) => {
+    if (!containerRef.current) return { x: 0, y: 0 };
+    const rect = containerRef.current.getBoundingClientRect();
+    const x = (e.clientX - rect.left - pan.x) / zoom;
+    const y = (e.clientY - rect.top - pan.y) / zoom;
+    return { x, y };
+  };
+
+  // Handle node drag start
+  const handleNodeDragStart = (e: React.MouseEvent, nodeId: string) => {
+    if (spacePressed) return;
+    e.stopPropagation();
+    bringNodeToFront(nodeId);
+    const svgPoint = getSVGPoint(e);
+    const node = nodes.find(n => n.id === nodeId);
+    if (!node) return;
+
+    setDragState({
+      nodeId,
+      offsetX: svgPoint.x - node.x,
+      offsetY: svgPoint.y - node.y,
+    });
+  };
+
+  // Handle node delete
+  const handleNodeDelete = (e: React.MouseEvent, nodeId: string) => {
+    e.stopPropagation();
+    removeNode(nodeId);
+  };
+
+  // Handle node click to bring to front
+  const handleNodeClick = (e: React.MouseEvent, nodeId: string) => {
+    bringNodeToFront(nodeId);
+  };
+
+  // Handle connection dot mouse down
+  const handleConnectionMouseDown = (
+    e: React.MouseEvent,
+    nodeId: string,
+    pointId: string,
+    type: CalculatorConnectionPointType,
+    label?: string
+  ) => {
+    if (spacePressed) return;
+    e.stopPropagation();
+    e.preventDefault();
+
+    const svgPoint = getSVGPoint(e);
+    setConnectionMousePos(svgPoint);
+    lastConnectionMousePosRef.current = svgPoint;
+
+    if (type === 'transmitter') {
+      setConnectionState({ pointId, nodeId, type });
+    } else {
+      // Receiver - read the connection stored on this receiver
+      const currentNodes = useCalculatorStore.getState().nodes;
+      const receiverNode = currentNodes.find(n => n.id === nodeId);
+
+      if (!receiverNode || !receiverNode.connections) {
+        return;
+      }
+
+      const connectionRef = receiverNode.connections[pointId];
+
+      if (!connectionRef || typeof connectionRef !== 'string') {
+        return;
+      }
+
+      const parsed = parseConnectionRef(connectionRef);
+      if (!parsed) {
+        return;
+      }
+
+      // Set connection state to drag from the transmitter end
+      setConnectionState({
+        pointId: parsed.pointId,
+        nodeId: parsed.nodeId,
+        type: 'transmitter',
+        originalReceiverNodeId: nodeId,
+        originalReceiverPointId: pointId,
+      });
+    }
+  };
+
+  // Handle container mouse down (for panning)
+  const handleContainerMouseDown = (e: React.MouseEvent) => {
+    if (spacePressed) {
+      setIsPanning(true);
+      setPanStart({ x: e.clientX - pan.x, y: e.clientY - pan.y });
+    }
+  };
+
+  // Handle mouse move
+  const handleMouseMove = (e: React.MouseEvent) => {
+    // Handle panning
+    if (isPanning && panStart) {
+      setPan({
+        x: e.clientX - panStart.x,
+        y: e.clientY - panStart.y,
+      });
+      return;
+    }
+
+    const svgPoint = getSVGPoint(e);
+    if (connectionState?.type === 'transmitter') {
+      const last = lastConnectionMousePosRef.current;
+      if (!last || Math.abs(last.x - svgPoint.x) > 0.1 || Math.abs(last.y - svgPoint.y) > 0.1) {
+        lastConnectionMousePosRef.current = svgPoint;
+        setConnectionMousePos(svgPoint);
+      }
+    }
+
+    // Handle node dragging
+    if (dragState) {
+      const newX = svgPoint.x - dragState.offsetX;
+      const newY = svgPoint.y - dragState.offsetY;
+      pendingDragPositionRef.current = { x: newX, y: newY };
+      scheduleDragPositionUpdate();
+      return;
+    }
+    // Handle connection preview hover detection
+    else if (connectionState && connectionState.type === 'transmitter') {
+      let foundHover: string | null = null;
+
+      for (const point of connectionPoints) {
+        if (point.type !== 'receiver') continue;
+        if (point.nodeId === connectionState.nodeId) continue;
+
+        // Skip the original receiver when dragging from it
+        if (
+          connectionState.originalReceiverNodeId &&
+          connectionState.originalReceiverPointId &&
+          point.nodeId === connectionState.originalReceiverNodeId &&
+          point.id === connectionState.originalReceiverPointId
+        ) {
+          continue;
+        }
+
+        const distance = getDistance(svgPoint, { x: point.absoluteX, y: point.absoluteY });
+        if (distance <= DOT_HOVER_RADIUS) {
+          foundHover = `${point.nodeId}::${point.id}`;
+          break;
+        }
+      }
+
+      if (foundHover !== hoveredPointId) {
+        setHoveredPointId(foundHover);
+      }
+    }
+  };
+
+  // Handle mouse up
+  const handleMouseUp = () => {
+    if (isPanning) {
+      setIsPanning(false);
+      return;
+    }
+
+    // Finalize drag - persist final position
+    if (dragState) {
+      if (dragAnimationFrameRef.current !== null) {
+        cancelAnimationFrame(dragAnimationFrameRef.current);
+        dragAnimationFrameRef.current = null;
+      }
+      flushPendingDragPosition();
+      finalizeNodePosition(dragState.nodeId);
+    }
+
+    // Handle connection completion
+    if (connectionState && connectionState.type === 'transmitter') {
+      const fromPoint = connectionPointMap.get(
+        `${connectionState.nodeId}::${connectionState.pointId}`
+      );
+
+      // Check if we're dragging from a receiver (reconnecting)
+      const isDraggingFromReceiver =
+        connectionState.originalReceiverNodeId && connectionState.originalReceiverPointId;
+
+      let connectionMade = false;
+      let releasedOnOriginal = false;
+
+      // Check if released on the original receiver (when dragging from receiver)
+      if (isDraggingFromReceiver && connectionMousePos) {
+        const originalPoint = connectionPointMap.get(
+          `${connectionState.originalReceiverNodeId}::${connectionState.originalReceiverPointId}`
+        );
+        if (originalPoint) {
+          const distance = getDistance(connectionMousePos, {
+            x: originalPoint.absoluteX,
+            y: originalPoint.absoluteY,
+          });
+          if (distance <= DOT_HOVER_RADIUS) {
+            releasedOnOriginal = true;
+          }
+        }
+      }
+
+      if (hoveredPointId && !releasedOnOriginal && connectionState?.type === 'transmitter') {
+        // Mouse up on a receiver dot (and not the original one)
+        const parts = hoveredPointId.split('::');
+        if (parts.length === 2) {
+          const toNodeId = parts[0];
+          const toPointId = parts[1];
+          const toPoint = connectionPointMap.get(`${toNodeId}::${toPointId}`);
+
+          if (fromPoint && toPoint && isConnectionValid(fromPoint, toPoint, nodes)) {
+            // If dragging from receiver, remove the old connection first
+            if (isDraggingFromReceiver) {
+              disconnectTransmitterConnection(
+                connectionState.nodeId,
+                connectionState.pointId,
+                connectionState.originalReceiverNodeId,
+                connectionState.originalReceiverPointId
+              );
+            }
+            // Connect to new receiver
+            connectNodes(fromPoint.nodeId, fromPoint.id, toPoint.nodeId, toPoint.id);
+            connectionMade = true;
+          }
+        }
+      }
+
+      // If dragging from receiver and didn't make a new connection and didn't release on original, disconnect
+      if (isDraggingFromReceiver && !connectionMade && !releasedOnOriginal) {
+        disconnectTransmitterConnection(
+          connectionState.nodeId,
+          connectionState.pointId,
+          connectionState.originalReceiverNodeId,
+          connectionState.originalReceiverPointId
+        );
+      }
+    }
+
+    setDragState(null);
+    setConnectionState(null);
+    setHoveredPointId(null);
+    setConnectionMousePos(null);
+    lastConnectionMousePosRef.current = null;
+  };
+
+  // Handle wheel for zoom
+  const handleWheel = (e: React.WheelEvent) => {
+    e.preventDefault();
+    if (!containerRef.current) return;
+
+    const delta = e.deltaY > 0 ? 0.9 : 1.1;
+    const rect = containerRef.current.getBoundingClientRect();
+
+    useCalculatorStore.getState().updateZoom(delta, e.clientX, e.clientY, rect);
+  };
+
+  // Get connection edges for rendering - memo based on connection structure only
+  const connectionEdges = useMemo(() => getConnectionEdges(nodes), [nodes, connectionVersion]);
+
+  return (
+    <div
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        width: '100%',
+        height: '100%',
+        overflow: 'hidden',
+      }}
+    >
+      {/* Toolbar */}
+      <CalculatorSheetToolbar />
+
+      {/* Main canvas */}
+      <div
+        ref={containerRef}
+        data-calculator-container="true"
+        className={styles.container}
+        style={
+          {
+            '--calculator-sheet-background': themeColor('tools.words.sheets.calculator.background'),
+            cursor: isPanning ? 'grabbing' : spacePressed ? 'grab' : 'default',
+          } as React.CSSProperties
+        }
+        onWheel={handleWheel}
+        onMouseDown={handleContainerMouseDown}
+        onMouseMove={handleMouseMove}
+        onMouseUp={handleMouseUp}
+      >
+        {/* SVG for connections */}
+        <svg
+          style={{
+            position: 'absolute',
+            inset: 0,
+            width: '100%',
+            height: '100%',
+            pointerEvents: 'none',
+            zIndex: 0,
+          }}
+        >
+          <g transform={`translate(${pan.x}, ${pan.y}) scale(${zoom})`}>
+            {(() => {
+              return connectionEdges.map((edge, idx) => {
+                // Skip rendering connection being dragged from receiver
+                if (
+                  connectionState?.originalReceiverNodeId === edge.toNodeId &&
+                  connectionState?.originalReceiverPointId === edge.toPointId
+                ) {
+                  return null;
+                }
+
+                const fromPoint = connectionPointMap.get(`${edge.fromNodeId}::${edge.fromPointId}`);
+                const toPoint = connectionPointMap.get(`${edge.toNodeId}::${edge.toPointId}`);
+
+                if (!fromPoint || !toPoint) return null;
+
+                return (
+                  <path
+                    key={`${edge.fromNodeId}-${edge.fromPointId}-${edge.toNodeId}-${edge.toPointId}-${idx}`}
+                    d={getCurvedPath(
+                      { x: fromPoint.absoluteX, y: fromPoint.absoluteY },
+                      { x: toPoint.absoluteX, y: toPoint.absoluteY }
+                    )}
+                    stroke="#3b82f6"
+                    strokeWidth="1"
+                    fill="none"
+                    strokeLinecap="round"
+                  />
+                );
+              });
+            })()}
+
+            {/* Render connection preview */}
+            {connectionState?.type === 'transmitter' &&
+              connectionMousePos &&
+              (() => {
+                const fromPoint = connectionPointMap.get(
+                  `${connectionState.nodeId}::${connectionState.pointId}`
+                );
+                if (!fromPoint) return null;
+
+                return (
+                  <path
+                    d={getCurvedPath(
+                      { x: fromPoint.absoluteX, y: fromPoint.absoluteY },
+                      connectionMousePos
+                    )}
+                    stroke="#3b82f6"
+                    strokeWidth="3"
+                    fill="none"
+                    strokeLinecap="round"
+                    strokeDasharray="5,5"
+                    opacity="0.6"
+                  />
+                );
+              })()}
+          </g>
+        </svg>
+
+        {/* Render nodes */}
+        <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 1 }}>
+          {nodes.map(node => {
+            const value = nodeValues.get(node.id) ?? null;
+
+            if (node.type === CalculatorNodeTypes.Number) {
+              return (
+                <NumberNode
+                  key={node.id}
+                  nodeId={node.id}
+                  node={node}
+                  value={value}
+                  zoom={zoom}
+                  pan={pan}
+                  spacePressed={spacePressed}
+                  hoveredPointId={hoveredPointId}
+                  dotRadius={DOT_RADIUS}
+                  zIndex={getNodeZIndex(node.id)}
+                  onDragStart={handleNodeDragStart}
+                  onConnectionMouseDown={handleConnectionMouseDown}
+                  onDelete={handleNodeDelete}
+                  onClick={handleNodeClick}
+                />
+              );
+            } else if (node.type === CalculatorNodeTypes.Operation) {
+              return (
+                <OperatorNode
+                  key={node.id}
+                  nodeId={node.id}
+                  node={node}
+                  value={value}
+                  zoom={zoom}
+                  pan={pan}
+                  spacePressed={spacePressed}
+                  hoveredPointId={hoveredPointId}
+                  dotRadius={DOT_RADIUS}
+                  zIndex={getNodeZIndex(node.id)}
+                  onDragStart={handleNodeDragStart}
+                  onConnectionMouseDown={handleConnectionMouseDown}
+                  onDelete={handleNodeDelete}
+                  onClick={handleNodeClick}
+                />
+              );
+            }
+
+            return null;
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function CalculatorSheet(props: SheetProps) {
+  return (
+    <NodeDimensionsProvider disabled={DISABLE_NODE_DIMENSIONS}>
+      <CalculatorSheetInner {...props} />
+    </NodeDimensionsProvider>
+  );
+}

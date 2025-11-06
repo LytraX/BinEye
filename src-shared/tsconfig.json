@@ -16,9 +16,13 @@
     "paths": {
       "@root": ["../../"],
       "@root/*": ["../../*"],
+      "@config": ["../config"],
+      "@config/*": ["../config/*"],
 
       "@shared/domain": ["./domain"],
       "@shared/domain/*": ["./domain/*"],
+      "@shared/data-access": ["./data-access"],
+      "@shared/data-access/*": ["./data-access/*"],
       "@shared/ui": ["./ui"],
       "@shared/ui/*": ["./ui/*"],
       "@shared/utils": ["./utils"],
@@ -27,5 +31,9 @@
       "@shared/tools/*": ["./tools/*"],
     }
   },
-  "include": ["typescript/**/*.ts", "typescript/**/*.tsx"],
+  "include": [
+    "typescript/**/*.ts",
+    "typescript/**/*.tsx",
+    "config/**/*.json"
+  ],
 }

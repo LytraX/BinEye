@@ -1,11 +1,11 @@
 import { Box } from '@mui/joy';
 import { BlocksMinimap } from '@/words/ui/blocks-minimap';
-import { NumGroup } from '../num-group';
-import { SheetToolbar } from './sheet-toolbar';
-import { useSheetHandler } from './use-sheet-handler';
-import { SheetRef } from './types';
+import { NumGroup } from '../../num-group';
+import { BitsSheetToolbar } from './bits-sheet-toolbar';
+import { useBitsSheetHandler } from './use-bits-sheet-handler';
+import { SheetProps } from '../types';
 
-export function Sheet({ ref, sheetId }: { ref?: React.Ref<SheetRef>; sheetId: string }) {
+export function BitsSheet({ ref, sheetId }: SheetProps) {
   const {
     blocksScrollableRef,
     minimapRef,
@@ -19,7 +19,7 @@ export function Sheet({ ref, sheetId }: { ref?: React.Ref<SheetRef>; sheetId: st
     handleNumberHorizontalScroll,
     handleNumberHorizontalUpdateScroll,
     handleVerticalScroll,
-  } = useSheetHandler({ ref });
+  } = useBitsSheetHandler({ ref });
 
   return (
     <div
@@ -30,7 +30,7 @@ export function Sheet({ ref, sheetId }: { ref?: React.Ref<SheetRef>; sheetId: st
         width: '100%',
       }}
     >
-      <SheetToolbar sheetId={sheetId} sx={{ gridColumn: '1 / -1' }} />
+      <BitsSheetToolbar sheetId={sheetId} sx={{ gridColumn: '1 / -1' }} />
       <Box
         ref={blocksScrollableRef}
         data-scrollable="true"

@@ -1,6 +1,6 @@
 import { Box, BoxProps } from '@mui/joy';
 import cc from 'classcat';
-import { RGBAColor } from '@domain/colors';
+import { RGBAColor } from '@shared/domain/colors';
 import styles from './color-view.module.scss';
 
 interface ColorRGBProps extends Omit<BoxProps, 'color'> {

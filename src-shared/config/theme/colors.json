@@ -1,0 +1,30 @@
+{
+  "tools": {
+    "words": {
+      "sheets": {
+        "plain": {
+          "accent": {
+            "dark": "#1c1f25",
+            "light": "#fff"
+          }
+        },
+        "number": {
+          "accent": {
+            "dark": "#2d0e5d",
+            "light": "#fff"
+          }
+        },
+        "calculator": {
+          "background": {
+            "dark": "#2e333d",
+            "light": "#fff"
+          },
+          "accent": {
+            "dark": "#5d0e58",
+            "light": "#fff"
+          }
+        }
+      }
+    }
+  }
+}

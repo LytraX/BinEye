@@ -10,9 +10,10 @@ import {
   FlagOption,
   NumberDefinition,
 } from '@shared/tools/words/domain/blocks';
-import { ColorRGBAByteIndexBE, RGBAColor } from '@domain/colors';
+import { SheetId } from '@shared/tools/words/domain/sheet';
+import { ColorRGBAByteIndexBE, RGBAColor } from '@shared/domain/colors';
 import { SignMap } from '@data-access/signmap';
-import { BitInt } from '@data-access/bitint';
+import { BitInt } from '@shared/data-access/bitint';
 import { ScrollMap } from '@data-access/scrollmap';
 import { BitsSheet } from '@data-access/bitssheet';
 import { BlocksScrollValue } from '@data-access/blocks-scrollmap';
@@ -20,7 +21,7 @@ import { NumberDefinitions } from '@data-access/number-definitions';
 import { useSheetsStore } from './sheets-store';
 
 interface BitsState {
-  sheetId: string;
+  sheetId: SheetId;
   int: BitInt;
   intResolution: BitIntResolution;
   revision: number;
@@ -91,14 +92,14 @@ export const useBitsStore = create<BitsStore>()((set, get) => ({
   focus(type, bits, blockIndex) {
     const focusedBlock: BlockFocus = [type, bits, blockIndex];
     set({ focusedBlock });
-    useSheetsStore.getState().updateSheet(get().sheetId, {
+    useSheetsStore.getState().updateBitsSheet(get().sheetId, {
       focusedBlock,
     });
   },
   unfocus() {
     const focusedBlock: BlockFocus = [null, null, null];
     set({ focusedBlock });
-    useSheetsStore.getState().updateSheet(get().sheetId, {
+    useSheetsStore.getState().updateBitsSheet(get().sheetId, {
       focusedBlock,
     });
   },
@@ -115,7 +116,7 @@ export const useBitsStore = create<BitsStore>()((set, get) => ({
 
     set(state => ({ revision: state.revision + 1 }));
 
-    useSheetsStore.getState().updateSheet(sheetId, {
+    useSheetsStore.getState().updateBitsSheet(sheetId, {
       int: int.getValue(),
     });
   },
@@ -126,7 +127,7 @@ export const useBitsStore = create<BitsStore>()((set, get) => ({
 
     set(state => ({ revision: state.revision + 1 }));
 
-    useSheetsStore.getState().updateSheet(sheetId, {
+    useSheetsStore.getState().updateBitsSheet(sheetId, {
       int: int.getValue(),
     });
   },
@@ -137,7 +138,7 @@ export const useBitsStore = create<BitsStore>()((set, get) => ({
 
     set(state => ({ revision: state.revision + 1 }));
 
-    useSheetsStore.getState().updateSheet(sheetId, {
+    useSheetsStore.getState().updateBitsSheet(sheetId, {
       int: int.getValue(),
     });
   },
@@ -148,7 +149,7 @@ export const useBitsStore = create<BitsStore>()((set, get) => ({
 
     set(state => ({ signSignal: state.signSignal + 1 }));
 
-    useSheetsStore.getState().updateSheet(sheetId, {
+    useSheetsStore.getState().updateBitsSheet(sheetId, {
       signMap: signMap.getMap(),
     });
   },
@@ -159,7 +160,7 @@ export const useBitsStore = create<BitsStore>()((set, get) => ({
 
     set(state => ({ revision: state.revision + 1 }));
 
-    useSheetsStore.getState().updateSheet(sheetId, {
+    useSheetsStore.getState().updateBitsSheet(sheetId, {
       int: int.getValue(),
     });
   },
@@ -172,7 +173,7 @@ export const useBitsStore = create<BitsStore>()((set, get) => ({
 
     set(state => ({ revision: state.revision + 1 }));
 
-    useSheetsStore.getState().updateSheet(sheetId, {
+    useSheetsStore.getState().updateBitsSheet(sheetId, {
       int: int.getValue(),
     });
   },
@@ -183,7 +184,7 @@ export const useBitsStore = create<BitsStore>()((set, get) => ({
 
     set(state => ({ revision: state.revision + 1 }));
 
-    useSheetsStore.getState().updateSheet(sheetId, {
+    useSheetsStore.getState().updateBitsSheet(sheetId, {
       int: int.getValue(),
     });
   },
@@ -194,7 +195,7 @@ export const useBitsStore = create<BitsStore>()((set, get) => ({
 
     set(state => ({ revision: state.revision + 1 }));
 
-    useSheetsStore.getState().updateSheet(sheetId, {
+    useSheetsStore.getState().updateBitsSheet(sheetId, {
       int: int.getValue(),
     });
   },
@@ -205,7 +206,7 @@ export const useBitsStore = create<BitsStore>()((set, get) => ({
 
     set(state => ({ revision: state.revision + 1 }));
 
-    useSheetsStore.getState().updateSheet(sheetId, {
+    useSheetsStore.getState().updateBitsSheet(sheetId, {
       int: int.getValue(),
     });
   },
@@ -220,7 +221,7 @@ export const useBitsStore = create<BitsStore>()((set, get) => ({
 
     set(state => ({ revision: state.revision + 1 }));
 
-    useSheetsStore.getState().updateSheet(sheetId, {
+    useSheetsStore.getState().updateBitsSheet(sheetId, {
       int: int.getValue(),
     });
   },
@@ -241,7 +242,7 @@ export const useBitsStore = create<BitsStore>()((set, get) => ({
 
     current.visible = visible;
 
-    useSheetsStore.getState().updateSheet(sheetId, {
+    useSheetsStore.getState().updateBitsSheet(sheetId, {
       numberDefinitions: numberDefinitions.definitions,
     });
   },
@@ -260,7 +261,7 @@ export const useBitsStore = create<BitsStore>()((set, get) => ({
       converters: Array.isArray(converters) ? [...converters] : undefined,
     });
 
-    useSheetsStore.getState().updateSheet(get().sheetId, {
+    useSheetsStore.getState().updateBitsSheet(get().sheetId, {
       converters,
     });
   },
@@ -278,13 +279,13 @@ export const useBitsStore = create<BitsStore>()((set, get) => ({
     }
 
     set({ flagOptions: newOptions });
-    useSheetsStore.getState().updateSheet(sheetId, {
+    useSheetsStore.getState().updateBitsSheet(sheetId, {
       flagOptions: newOptions,
     });
   },
   setFlagOptions(options) {
     set({ flagOptions: [...options] });
-    useSheetsStore.getState().updateSheet(get().sheetId, {
+    useSheetsStore.getState().updateBitsSheet(get().sheetId, {
       flagOptions: [...options],
     });
   },
@@ -306,7 +307,7 @@ export const useBitsStore = create<BitsStore>()((set, get) => ({
 
     scrollMap.vertical = position;
 
-    useSheetsStore.getState().updateSheet(sheetId, {
+    useSheetsStore.getState().updateBitsSheet(sheetId, {
       scrollMap,
     });
   },
@@ -321,7 +322,7 @@ export const useBitsStore = create<BitsStore>()((set, get) => ({
       scrollMap.blocks.set(type, bits, position);
     }
 
-    useSheetsStore.getState().updateSheet(sheetId, {
+    useSheetsStore.getState().updateBitsSheet(sheetId, {
       scrollMap,
     });
   },
@@ -338,7 +339,7 @@ export const useBitsStore = create<BitsStore>()((set, get) => ({
       revision: state.revision + 1,
     }));
 
-    useSheetsStore.getState().updateSheet(sheetId, {
+    useSheetsStore.getState().updateBitsSheet(sheetId, {
       int: int.getValue(),
       intResolution: resolution,
       numberDefinitions: numberDefinitions.definitions,

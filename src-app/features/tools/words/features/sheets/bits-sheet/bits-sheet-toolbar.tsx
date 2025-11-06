@@ -35,7 +35,7 @@ const ToolLabel = forwardRef<HTMLDivElement, TypographyProps>((props, ref) => (
   />
 ));
 
-export function SheetToolbar({ sheetId, sx }: SheetToolbarProps) {
+export function BitsSheetToolbar({ sheetId, sx }: SheetToolbarProps) {
   const intResolution = useBitsStore(state => state.intResolution);
   const numberDefinitions = useNumberDefinitions();
   const converters = useNumberConverters();

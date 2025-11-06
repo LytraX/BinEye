@@ -2,15 +2,20 @@ import { nanoid } from 'nanoid';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import debounce from 'lodash.debounce';
+import { match } from 'ts-pattern';
+import { isVSCode, vscodeApi } from '@utils/system';
 import { numberToAZBase } from '@utils/string';
 import { createStorageSuperJson } from '@utils/store/zustand';
 import { BitsSheet, BitsSheetRecord } from '@data-access/bitssheet';
+import { CalculatorSheet } from '@data-access/calculatorsheet';
 import { ScrollMap } from '@data-access/scrollmap';
-import { WordsDocumentData } from '@shared/tools/words/domain/sheet';
 import { WordsDocument } from '@domain/fs/words-document';
-import { isVSCode, vscodeApi } from '@utils/system';
-
-type BitsSheetId = string;
+import {
+  SheetId,
+  SheetType,
+  SheetTypes,
+  WordsDocumentData,
+} from '@shared/tools/words/domain/sheet';
 
 interface DocumentFile {
   name: string;
@@ -18,24 +23,29 @@ interface DocumentFile {
 }
 
 interface SheetsState {
-  sheets: Map<BitsSheetId, BitsSheet>;
-  activeSheetKey: BitsSheetId | null;
+  sheets: Map<SheetId, BitsSheet | CalculatorSheet>;
+  activeSheetKey: SheetId | null;
   isUnsaved?: boolean;
   documentFile?: DocumentFile;
 }
 
 interface SheetsActions {
   reset(): void;
-  addSheet: () => BitsSheet;
-  removeSheet: (id: BitsSheetId) => void;
-  updateSheet: (
-    id: BitsSheetId,
+  addSheet: (type: SheetType) => BitsSheet | CalculatorSheet;
+  removeSheet: (id: SheetId) => void;
+  updateBitsSheet: (
+    id: SheetId,
     data: Partial<BitsSheetRecord>,
     options?: { flash?: boolean; store?: boolean }
   ) => void;
-  setActiveSheet: (id: BitsSheetId | null) => void;
-  getActiveSheet: () => BitsSheet | null;
-  getSheetName: (name?: string | null) => string;
+  updateCalculatorSheet: (
+    id: SheetId,
+    data: Partial<CalculatorSheet>,
+    options?: { flash?: boolean; store?: boolean }
+  ) => void;
+  setActiveSheet: (id: SheetId | null) => void;
+  getActiveSheet: () => BitsSheet | CalculatorSheet | null;
+  getSheetName: (type: SheetType, name?: string | null) => string;
   loadWordsDocument: (document: WordsDocumentData, file?: DocumentFile) => void;
   getWordsDocument: () => WordsDocument;
   updateWordsDocumentFileState: (
@@ -63,26 +73,30 @@ const sendVscodeUpdate = debounce((getState: () => SheetsActions) => {
 export const useSheetsStore = create<SheetsState & SheetsActions>()(
   persist(
     (set, get, api) => ({
-      sheets: new Map<BitsSheetId, BitsSheet>(),
+      sheets: new Map<SheetId, BitsSheet>(),
       activeSheetKey: null,
       documentFile: undefined,
 
       reset() {
         set({
-          sheets: new Map<BitsSheetId, BitsSheet>(),
+          sheets: new Map<SheetId, BitsSheet>(),
           activeSheetKey: null,
           documentFile: undefined,
           isUnsaved: false,
         });
       },
 
-      addSheet() {
+      addSheet(type: SheetType) {
         const id = nanoid();
-        const displayName = get().getSheetName();
-        let { documentFile } = get();
-        const sheet = new BitsSheet(id, displayName, 0n, 64, ['integer', 64, 0]);
+        const displayName = get().getSheetName(type);
+        const sheet = match(type)
+          .with(SheetTypes.Number, () => new BitsSheet(id, displayName, 0n, 64, ['integer', 64, 0]))
+          .with(SheetTypes.Calculator, () => new CalculatorSheet(id, displayName))
+          .exhaustive();
         const sheets = new Map(get().sheets);
         sheets.set(id, sheet);
+
+        let { documentFile } = get();
 
         if (!documentFile) {
           documentFile = { name: 'Untitled.words.bineye' };
@@ -104,11 +118,16 @@ export const useSheetsStore = create<SheetsState & SheetsActions>()(
         });
       },
 
-      updateSheet(id, data, { flash = false, store = true } = {}) {
+      updateBitsSheet(id, data, { flash = false, store = true } = {}) {
         const sheet = get().sheets.get(id);
 
         if (!sheet) {
           console.warn(`Sheet with id ${id} not found for update.`);
+          return;
+        }
+
+        if (!sheet.isNumberSheet()) {
+          console.warn(`Sheet with id ${id} is not a BitsSheet.`);
           return;
         }
 
@@ -166,6 +185,53 @@ export const useSheetsStore = create<SheetsState & SheetsActions>()(
         }
       },
 
+      updateCalculatorSheet(id, data, { flash = false, store = true } = {}) {
+        const sheet = get().sheets.get(id);
+
+        if (!sheet) {
+          console.warn(`Sheet with id ${id} not found for update.`);
+          return;
+        }
+
+        if (!sheet.isCalculatorSheet()) {
+          console.warn(`Sheet with id ${id} is not a CalculatorSheet.`);
+          return;
+        }
+
+        if (data.displayName !== undefined) {
+          sheet.displayName = data.displayName;
+        }
+
+        if (data.zoom !== undefined) {
+          sheet.zoom = data.zoom;
+        }
+
+        if (data.pan !== undefined) {
+          sheet.pan = data.pan;
+        }
+
+        if (data.nodes !== undefined) {
+          sheet.nodes = [...data.nodes];
+        }
+
+        if (flash) {
+          set(state => ({ sheets: new Map(state.sheets) }));
+        }
+
+        if (store) {
+          get().persistState();
+
+          if (CalculatorSheet.dataNeedsStoring(data)) {
+            if (isVSCode) {
+              // Debounce VS Code updates to prevent infinite loops
+              sendVscodeUpdate(get);
+            } else {
+              set({ isUnsaved: true });
+            }
+          }
+        }
+      },
+
       setActiveSheet(id) {
         set({ activeSheetKey: id });
       },
@@ -178,22 +244,29 @@ export const useSheetsStore = create<SheetsState & SheetsActions>()(
         return null;
       },
 
-      getSheetName(name) {
+      getSheetName(type, name) {
         if (name) {
           return name;
         }
 
+        const prefix = match(type)
+          .with(SheetTypes.Number, () => 'Number')
+          .with(SheetTypes.Calculator, () => 'Calculator')
+          .exhaustive();
         const sheets = get().sheets;
-        const names = Array.from(sheets.values()).map(s => s.displayName);
+        const names = Array.from(sheets.values())
+          .filter(s => s.type === type)
+          .map(s => s.displayName);
         let i = 1;
 
         do {
           const letterNum = numberToAZBase(i++);
-          name = `Number ${letterNum}`;
+          name = `${prefix} ${letterNum}`;
         } while (names.includes(name));
 
         return name;
       },
+
       loadWordsDocument(document, file) {
         // Set flag to prevent sending updates back to VS Code when loading from it
         isUpdatingFromVscode = true;
@@ -202,16 +275,31 @@ export const useSheetsStore = create<SheetsState & SheetsActions>()(
         sendVscodeUpdate.cancel();
 
         const { activeSheetKey } = get();
-        const newSheets = new Map<BitsSheetId, BitsSheet>();
+        const newSheets = new Map<SheetId, BitsSheet | CalculatorSheet>();
         let newActiveSheetKey: string | null = null;
 
         for (const sheetData of document.sheets) {
-          const sheet = new BitsSheet(
-            sheetData.id,
-            sheetData.displayName,
-            BigInt(sheetData.int),
-            sheetData.intResolution
-          );
+          let sheet: BitsSheet | CalculatorSheet | null = null;
+
+          if (sheetData.type === SheetTypes.Number) {
+            sheet = new BitsSheet(
+              sheetData.id,
+              sheetData.displayName,
+              BigInt(sheetData.int),
+              sheetData.intResolution
+            );
+          } else if (sheetData.type === SheetTypes.Calculator) {
+            sheet = new CalculatorSheet(
+              sheetData.id,
+              sheetData.displayName,
+              sheetData.zoom,
+              sheetData.pan,
+              sheetData.nodes
+            );
+          } else {
+            console.warn('Unknown sheet type');
+            continue;
+          }
 
           newSheets.set(sheet.id, sheet);
 
@@ -248,14 +336,17 @@ export const useSheetsStore = create<SheetsState & SheetsActions>()(
           }, 500);
         }
       },
+
       getWordsDocument() {
         const document = new WordsDocument();
         document.addSheets(Array.from(get().sheets.values()));
         return document;
       },
+
       updateWordsDocumentFileState(documentFile, isUnsaved) {
         set({ documentFile, isUnsaved });
       },
+
       persistState() {
         const opts = api.persist.getOptions();
 

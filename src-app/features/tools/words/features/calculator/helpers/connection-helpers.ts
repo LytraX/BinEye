@@ -1,0 +1,308 @@
+import { numberToAZBase } from '@utils/string';
+import {
+  CalculatorNode,
+  CalculatorNodeTypes,
+  CalculatorConnectionPointType,
+  BitOperations,
+  CalculatorConnectionId,
+} from '@shared/tools/words/domain/blocks';
+
+export interface ConnectionPointDefinition {
+  id: CalculatorConnectionId;
+  type: CalculatorConnectionPointType;
+  x: number; // 0-1 relative position, negative positions from opposite edge
+  y: number; // 0-1 relative position, negative positions from opposite edge
+  dataType?: string;
+  label?: string; // 'a', 'b', 'c', etc. for inputs/outputs
+}
+
+export interface ConnectionPoint extends ConnectionPointDefinition {
+  nodeId: string;
+  absoluteX: number;
+  absoluteY: number;
+}
+
+export interface NodeDimensions {
+  width: number;
+  height: number;
+  headerHeight: number;
+}
+
+const DEFAULT_NODE_WIDTH = 140;
+const DEFAULT_NODE_HEIGHT = 120;
+const DEFAULT_HEADER_HEIGHT = 38;
+const NUMBER_NODE_WIDTH = 120;
+const NUMBER_NODE_HEIGHT = 100;
+const NUMBER_HEADER_HEIGHT = 38;
+
+export function getNodeDimensions(node: CalculatorNode): NodeDimensions {
+  if (node.type === CalculatorNodeTypes.Number) {
+    return {
+      width: NUMBER_NODE_WIDTH,
+      height: NUMBER_NODE_HEIGHT,
+      headerHeight: NUMBER_HEADER_HEIGHT,
+    };
+  }
+  return {
+    width: DEFAULT_NODE_WIDTH,
+    height: DEFAULT_NODE_HEIGHT,
+    headerHeight: DEFAULT_HEADER_HEIGHT,
+  };
+}
+
+/**
+ * Get connection point definitions for a node
+ * Uses string identifiers like 'output', 'input-a', 'input-b' instead of numeric indexes
+ */
+export function getNodeConnectionDefinitions(node: CalculatorNode): ConnectionPointDefinition[] {
+  const definitions: ConnectionPointDefinition[] = [];
+
+  // All nodes have an output on the right side (transmitter)
+  definitions.push({
+    id: 'output',
+    type: 'transmitter',
+    x: 1,
+    y: 0.5,
+    dataType: 'number',
+  });
+
+  // Only operator nodes have inputs
+  if (node.type === CalculatorNodeTypes.Operation) {
+    const operation = node.operation;
+
+    // Unary operations (NOT) have one input
+    if (operation === BitOperations.BitwiseNot) {
+      definitions.push({
+        id: 'input-a',
+        type: 'receiver',
+        x: 0,
+        y: 0.5,
+        dataType: 'number',
+        label: 'A',
+      });
+    }
+    // Operations that support dynamic input count (AND, OR, XOR)
+    else if (
+      operation === BitOperations.BitwiseAnd ||
+      operation === BitOperations.BitwiseOr ||
+      operation === BitOperations.BitwiseXor
+    ) {
+      const inputCount = node.inputCount ?? 2; // Default to 2 inputs
+
+      for (let i = 0; i < inputCount; i++) {
+        const yPosition = inputCount === 1 ? 0.5 : 0.2 + (i / (inputCount - 1)) * 0.6; // Distribute evenly from 0.2 to 0.8
+        const label = numberToAZBase(i + 1);
+
+        definitions.push({
+          id: `input-${label}`,
+          type: 'receiver',
+          x: 0,
+          y: yPosition,
+          dataType: 'number',
+          label,
+        });
+      }
+    }
+    // Binary operations have two inputs
+    else {
+      definitions.push({
+        id: 'input-a',
+        type: 'receiver',
+        x: 0,
+        y: 0.35,
+        dataType: 'number',
+        label: 'A',
+      });
+      definitions.push({
+        id: 'input-b',
+        type: 'receiver',
+        x: 0,
+        y: 0.65,
+        dataType: 'number',
+        label: 'B',
+      });
+    }
+  }
+
+  return definitions;
+}
+
+/**
+ * Calculate absolute position for a connection point
+ * Supports negative positioning (e.g., x=1 y=-0.25 means right edge, 25% from bottom)
+ * Accounts for header being outside BaseNode
+ */
+export function calculateAbsolutePosition(
+  nodeX: number,
+  nodeY: number,
+  dimensions: NodeDimensions,
+  relativeX: number,
+  relativeY: number
+): { x: number; y: number } {
+  const { width, height, headerHeight } = dimensions;
+  const headerOffset = headerHeight ?? 0;
+
+  // Handle negative positioning (position from opposite edge)
+  const effectiveX = relativeX < 0 ? 1 + relativeX : relativeX;
+  const effectiveY = relativeY < 0 ? 1 + relativeY : relativeY;
+  const totalHeight = height + headerOffset;
+
+  return {
+    x: nodeX + (effectiveX - 0.5) * width,
+    y: nodeY + (headerOffset + effectiveY * height - totalHeight / 2),
+  };
+}
+
+export function getAbsoluteConnectionPoint(
+  node: CalculatorNode,
+  definition: ConnectionPointDefinition,
+  dimensions: NodeDimensions
+): ConnectionPoint {
+  const { x: absoluteX, y: absoluteY } = calculateAbsolutePosition(
+    node.x,
+    node.y,
+    dimensions,
+    definition.x,
+    definition.y
+  );
+
+  return {
+    ...definition,
+    nodeId: node.id,
+    absoluteX,
+    absoluteY,
+  };
+}
+
+export function getNodeConnectionPoints(node: CalculatorNode): ConnectionPoint[] {
+  const definitions = getNodeConnectionDefinitions(node);
+  const dimensions = getNodeDimensions(node);
+  return definitions.map(def => getAbsoluteConnectionPoint(node, def, dimensions));
+}
+
+export function getAllConnectionPoints(nodes: CalculatorNode[]): ConnectionPoint[] {
+  return nodes.flatMap(node => getNodeConnectionPoints(node));
+}
+
+export function getDistance(p1: { x: number; y: number }, p2: { x: number; y: number }): number {
+  const dx = p1.x - p2.x;
+  const dy = p1.y - p2.y;
+  return Math.sqrt(dx * dx + dy * dy);
+}
+
+/**
+ * Generate a curved path between two points for SVG
+ */
+export function getCurvedPath(
+  from: { x: number; y: number },
+  to: { x: number; y: number }
+): string {
+  const { x: x1, y: y1 } = from;
+  const { x: x2, y: y2 } = to;
+
+  const dx = x2 - x1;
+  const distance = Math.abs(dx);
+  const controlDistance = Math.min(distance * 0.5, 100);
+
+  const cx1 = x1 + controlDistance;
+  const cy1 = y1;
+  const cx2 = x2 - controlDistance;
+  const cy2 = y2;
+
+  return `M ${x1} ${y1} C ${cx1} ${cy1}, ${cx2} ${cy2}, ${x2} ${y2}`;
+}
+
+/**
+ * Parse a connection reference string (format: "nodeId:pointId")
+ */
+export function parseConnectionRef(ref: string): { nodeId: string; pointId: string } | null {
+  const parts = ref.split(':');
+  if (parts.length !== 2) return null;
+  return { nodeId: parts[0], pointId: parts[1] };
+}
+
+/**
+ * Get all connections as edges (for rendering)
+ */
+export interface ConnectionEdge {
+  fromNodeId: string;
+  fromPointId: string;
+  toNodeId: string;
+  toPointId: string;
+}
+
+export function getConnectionEdges(nodes: CalculatorNode[]): ConnectionEdge[] {
+  const edges: ConnectionEdge[] = [];
+
+  nodes.forEach(node => {
+    Object.entries(node.connections).forEach(([pointId, connection]) => {
+      if (connection === null) return;
+
+      if (typeof connection === 'string') {
+        // Single connection (receiver)
+        const parsed = parseConnectionRef(connection);
+        if (parsed) {
+          edges.push({
+            fromNodeId: parsed.nodeId,
+            fromPointId: parsed.pointId,
+            toNodeId: node.id,
+            toPointId: pointId,
+          });
+        }
+      } else if (Array.isArray(connection)) {
+        // Multiple connections (transmitter)
+        connection.forEach(ref => {
+          const parsed = parseConnectionRef(ref);
+          if (parsed) {
+            edges.push({
+              fromNodeId: node.id,
+              fromPointId: pointId,
+              toNodeId: parsed.nodeId,
+              toPointId: parsed.pointId,
+            });
+          }
+        });
+      }
+    });
+  });
+
+  return edges;
+}
+
+/**
+ * Check if a connection would be valid
+ */
+export function isConnectionValid(
+  fromPoint: ConnectionPoint,
+  toPoint: ConnectionPoint,
+  nodes: CalculatorNode[]
+): boolean {
+  // Must be transmitter to receiver
+  if (fromPoint.type !== 'transmitter' || toPoint.type !== 'receiver') {
+    return false;
+  }
+
+  // Cannot connect to self
+  if (fromPoint.nodeId === toPoint.nodeId) {
+    return false;
+  }
+
+  // Validate data types match if both are defined
+  if (fromPoint.dataType && toPoint.dataType && fromPoint.dataType !== toPoint.dataType) {
+    return false;
+  }
+
+  // Check for duplicate connections (same from and to node)
+  const fromNode = nodes.find(n => n.id === fromPoint.nodeId);
+  if (!fromNode) return false;
+
+  const fromConnection = fromNode.connections[fromPoint.id];
+  if (Array.isArray(fromConnection)) {
+    const targetRef = `${toPoint.nodeId}:${toPoint.id}`;
+    if (fromConnection.includes(targetRef)) {
+      return false; // Duplicate connection
+    }
+  }
+
+  return true;
+}

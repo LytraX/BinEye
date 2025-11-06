@@ -1,6 +1,4 @@
 import {
-  CssColorViewType,
-  CssColorViewTypes,
   HSLAColor,
   HSLColor,
   HWBAColor,
@@ -12,7 +10,8 @@ import {
   RGBAColor,
   RGBColor,
   XYZColor,
-} from '@domain/colors';
+} from '@shared/domain/colors';
+import { CssColorViewType, CssColorViewTypes } from '@domain/colors';
 
 // Utility functions
 function clamp(value: number, min: number, max: number): number {
