@@ -99,7 +99,6 @@ function CalculatorSheetInner({ ref, sheetId }: SheetProps) {
     const resolvedPoints: SheetConnectionPoint[] = [];
 
     nodes.forEach(node => {
-      // If this node is being dragged, use its live position
       const isBeingDragged = dragState?.nodeId === node.id && dragOffset !== null;
       const nodeX = isBeingDragged ? node.x + dragOffset.x : node.x;
       const nodeY = isBeingDragged ? node.y + dragOffset.y : node.y;
@@ -109,19 +108,35 @@ function CalculatorSheetInner({ ref, sheetId }: SheetProps) {
       const measuredDimensions = dimensions.get(node.id);
 
       definitions.forEach(def => {
-        // Always use measured dimensions when available
+        let absoluteX: number;
+        let absoluteY: number;
+
         const dims = {
           width: measuredDimensions?.width ?? defaultDimensions.width,
           height: measuredDimensions?.height ?? defaultDimensions.height,
           headerHeight: measuredDimensions?.headerHeight ?? defaultDimensions.headerHeight,
         };
 
-        const calculated = calculateAbsolutePosition(nodeX, nodeY, dims, def.x, def.y);
-
-        // Always prefer measured positions (they update every frame from DOM)
-        const measured = measuredConnectionPoints.get(`${node.id}::${def.id}`);
-        const absoluteX = measured?.x ?? calculated.x;
-        const absoluteY = measured?.y ?? calculated.y;
+        if (isBeingDragged && dragState.initialConnectionPointOffsets) {
+          const offset = dragState.initialConnectionPointOffsets.get(def.id);
+          if (offset) {
+            // While dragging, calculate position synchronously using the captured offset
+            // from the start of the drag. This is fast and accurate.
+            absoluteX = nodeX + offset.x;
+            absoluteY = nodeY + offset.y;
+          } else {
+            // Fallback for dragged node if offset is missing
+            const calculated = calculateAbsolutePosition(nodeX, nodeY, dims, def.x, def.y);
+            absoluteX = calculated.x;
+            absoluteY = calculated.y;
+          }
+        } else {
+          // For static nodes, use the measured DOM position for accuracy.
+          const calculated = calculateAbsolutePosition(nodeX, nodeY, dims, def.x, def.y);
+          const measured = measuredConnectionPoints.get(`${node.id}::${def.id}`);
+          absoluteX = measured?.x ?? calculated.x;
+          absoluteY = measured?.y ?? calculated.y;
+        }
 
         resolvedPoints.push({
           nodeId: node.id,
@@ -347,10 +362,25 @@ function CalculatorSheetInner({ ref, sheetId }: SheetProps) {
     const node = nodes.find(n => n.id === nodeId);
     if (!node) return;
 
+    // Capture the initial offsets of connection points relative to the node's origin.
+    // This allows us to calculate their positions synchronously during the drag.
+    const initialConnectionPointOffsets = new Map<string, { x: number; y: number }>();
+    const definitions = getNodeConnectionDefinitions(node);
+    definitions.forEach(def => {
+      const point = connectionPointMap.get(`${node.id}::${def.id}`);
+      if (point) {
+        initialConnectionPointOffsets.set(def.id, {
+          x: point.absoluteX - node.x,
+          y: point.absoluteY - node.y,
+        });
+      }
+    });
+
     setDragState({
       nodeId,
       offsetX: svgPoint.x - node.x,
       offsetY: svgPoint.y - node.y,
+      initialConnectionPointOffsets,
     });
     // Don't initialize dragOffset - let it stay null until first mousemove
   };

@@ -19,6 +19,7 @@ interface DragState {
   nodeId: CalculatorNodeId;
   offsetX: number;
   offsetY: number;
+  initialConnectionPointOffsets?: Map<string, { x: number; y: number }>;
 }
 
 interface ConnectionState {
