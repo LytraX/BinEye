@@ -45,11 +45,13 @@ interface SheetConnectionPoint {
   type: CalculatorConnectionPointType;
   dataType?: string;
   label?: string;
+  x: number;
+  y: number;
   absoluteX: number;
   absoluteY: number;
 }
 
-function CalculatorSheetInner({ ref, sheetId }: SheetProps) {
+function CalculatorSheetInner({ ref }: SheetProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [connectionMousePos, setConnectionMousePos] = useState<{ x: number; y: number } | null>(
     null
@@ -102,13 +104,27 @@ function CalculatorSheetInner({ ref, sheetId }: SheetProps) {
         prevNode.x === node.x &&
         prevNode.y === node.y &&
         prevNode.type === node.type &&
-        JSON.stringify(prevNode.connections) === JSON.stringify(node.connections) &&
-        JSON.stringify(prevNode.data) === JSON.stringify(node.data) &&
-        prevNode.operation === node.operation &&
-        prevNode.inputCount === node.inputCount
+        JSON.stringify(prevNode.connections) === JSON.stringify(node.connections)
       ) {
-        // Data hasn't changed, return previous reference
-        return prevNode;
+        // Type-specific comparisons
+        let typeSpecificMatch = false;
+        if (
+          node.type === CalculatorNodeTypes.Number &&
+          prevNode.type === CalculatorNodeTypes.Number
+        ) {
+          typeSpecificMatch = JSON.stringify(prevNode.data) === JSON.stringify(node.data);
+        } else if (
+          node.type === CalculatorNodeTypes.Operation &&
+          prevNode.type === CalculatorNodeTypes.Operation
+        ) {
+          typeSpecificMatch =
+            prevNode.operation === node.operation && prevNode.inputCount === node.inputCount;
+        }
+
+        if (typeSpecificMatch) {
+          // Data hasn't changed, return previous reference
+          return prevNode;
+        }
       }
       // Data changed, update cache and return new node
       previousNodesRef.current.set(node.id, node);
@@ -196,6 +212,8 @@ function CalculatorSheetInner({ ref, sheetId }: SheetProps) {
           type: def.type,
           dataType: def.dataType,
           label: def.label,
+          x: def.x,
+          y: def.y,
           absoluteX,
           absoluteY,
         });
@@ -249,6 +267,8 @@ function CalculatorSheetInner({ ref, sheetId }: SheetProps) {
           type: def.type,
           dataType: def.dataType,
           label: def.label,
+          x: def.x,
+          y: def.y,
         }),
         absoluteX,
         absoluteY,
@@ -409,6 +429,7 @@ function CalculatorSheetInner({ ref, sheetId }: SheetProps) {
     });
 
     return valueCache;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [nodes, connectionVersion]);
 
   // Implement SheetRef interface
@@ -448,7 +469,7 @@ function CalculatorSheetInner({ ref, sheetId }: SheetProps) {
   useEffect(() => {
     if (!connectionState) return;
 
-    const handleGlobalMouseUp = (e: MouseEvent) => {
+    const handleGlobalMouseUp = (_e: MouseEvent) => {
       handleMouseUp();
     };
 
@@ -456,6 +477,7 @@ function CalculatorSheetInner({ ref, sheetId }: SheetProps) {
     return () => {
       window.removeEventListener('mouseup', handleGlobalMouseUp);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [connectionState]);
 
   // Get SVG point from mouse event
@@ -521,7 +543,7 @@ function CalculatorSheetInner({ ref, sheetId }: SheetProps) {
       nodeId: string,
       pointId: string,
       type: CalculatorConnectionPointType,
-      label?: string
+      _label?: string
     ) => {
       if (spacePressedRef.current) return;
       e.stopPropagation();
@@ -716,7 +738,11 @@ function CalculatorSheetInner({ ref, sheetId }: SheetProps) {
 
           if (fromPoint && toPoint && isConnectionValid(fromPoint, toPoint, nodesRef.current)) {
             // If dragging from receiver, remove the old connection first
-            if (isDraggingFromReceiver) {
+            if (
+              isDraggingFromReceiver &&
+              connectionState.originalReceiverNodeId &&
+              connectionState.originalReceiverPointId
+            ) {
               disconnectTransmitterConnection(
                 connectionState.nodeId,
                 connectionState.pointId,
@@ -732,7 +758,13 @@ function CalculatorSheetInner({ ref, sheetId }: SheetProps) {
       }
 
       // If dragging from receiver and didn't make a new connection and didn't release on original, disconnect
-      if (isDraggingFromReceiver && !connectionMade && !releasedOnOriginal) {
+      if (
+        isDraggingFromReceiver &&
+        !connectionMade &&
+        !releasedOnOriginal &&
+        connectionState.originalReceiverNodeId &&
+        connectionState.originalReceiverPointId
+      ) {
         disconnectTransmitterConnection(
           connectionState.nodeId,
           connectionState.pointId,
@@ -761,18 +793,11 @@ function CalculatorSheetInner({ ref, sheetId }: SheetProps) {
   };
 
   // Get connection edges for rendering - memo based on connection structure only
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   const connectionEdges = useMemo(() => getConnectionEdges(nodes), [nodes, connectionVersion]);
 
   return (
-    <div
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        width: '100%',
-        height: '100%',
-        overflow: 'hidden',
-      }}
-    >
+    <div className={styles.root}>
       {/* Toolbar */}
       <CalculatorSheetToolbar />
 
@@ -793,16 +818,7 @@ function CalculatorSheetInner({ ref, sheetId }: SheetProps) {
         onMouseUp={handleMouseUp}
       >
         {/* SVG for connections */}
-        <svg
-          style={{
-            position: 'absolute',
-            inset: 0,
-            width: '100%',
-            height: '100%',
-            pointerEvents: 'none',
-            zIndex: 0,
-          }}
-        >
+        <svg className={styles.svgConnections}>
           <g transform={`translate(${pan.x}, ${pan.y}) scale(${zoom})`}>
             {(() => {
               return connectionEdges.map((edge, idx) => {
@@ -864,13 +880,9 @@ function CalculatorSheetInner({ ref, sheetId }: SheetProps) {
 
         {/* Render nodes */}
         <div
+          className={styles.nodesContainer}
           style={{
-            position: 'absolute',
-            inset: 0,
-            pointerEvents: 'none',
-            zIndex: 1,
             transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
-            transformOrigin: '0 0',
           }}
         >
           {nodes.map(node => {

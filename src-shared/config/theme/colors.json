@@ -22,6 +22,56 @@
           "accent": {
             "dark": "#5d0e58",
             "light": "#fff"
+          },
+          "connections": {
+            "transmitter": {
+              "dark": "#94a3b8",
+              "light": "#fff"
+            },
+            "receiver": {
+              "dark": "#f59e0b",
+              "light": "#fff"
+            },
+            "active": {
+              "dark": "#ef4444",
+              "light": "#fff"
+            },
+            "hover": {
+              "dark": "#22c55e",
+              "light": "#fff"
+            },
+            "label": {
+              "dark": "#94a3b8",
+              "light": "#fff"
+            }
+          },
+          "nodes": {
+            "background": {
+              "dark": "#1e293b",
+              "light": "#fff"
+            },
+            "text": {
+              "dark": "#000000C5",
+              "light": "#fff"
+            },
+            "numberAtomic": {
+              "accent": {
+                "dark": "#0bf5e8",
+                "light": "#fff"
+              }
+            },
+            "numberReference": {
+              "accent": {
+                "dark": "#88f50b",
+                "light": "#fff"
+              }
+            },
+            "operationBitwise": {
+              "accent": {
+                "dark": "#505ceb",
+                "light": "#fff"
+              }
+            }
           }
         }
       }

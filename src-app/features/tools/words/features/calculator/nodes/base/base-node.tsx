@@ -3,7 +3,8 @@ import { CalculatorConnectionPointType } from '@shared/tools/words/domain/blocks
 import { useCalculatorStore } from '@/words/stores/calculator-store';
 import { ConnectionPointDefinition } from '../../helpers/connection-helpers';
 import { useNodeDimensions } from '../../contexts/node-dimensions-context';
-import { ConnectionDot } from '../../components/connection-dot';
+import { ConnectionDot } from '../../ui/connection-dot';
+import styles from './base-node.module.scss';
 
 export interface BaseNodeProps {
   nodeId: string;
@@ -63,19 +64,8 @@ export function BaseNode({
   }, [nodeId, setNodeDimensions]);
 
   return (
-    <div
-      ref={containerRef}
-      style={{
-        position: 'relative',
-      }}
-    >
-      <div
-        style={{
-          position: 'relative',
-          width: '100%',
-          height: '100%',
-        }}
-      >
+    <div ref={containerRef} className={styles.root}>
+      <div className={styles.container}>
         {children}
 
         {/* Render connection dots */}

@@ -21,3 +21,6 @@ CMakeUserPresets.json
 src-vscode/out/
 src-vscode/node_modules/
 src-vscode/*.vsix
+
+# AI agents
+.claude/

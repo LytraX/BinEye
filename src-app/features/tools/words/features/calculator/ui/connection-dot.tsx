@@ -1,7 +1,9 @@
 import React, { useRef, useEffect } from 'react';
 import { CalculatorConnectionPointType } from '@shared/tools/words/domain/blocks';
+import { themeColor } from '@shared/theme/theme';
 import { useCalculatorStore } from '@/words/stores/calculator-store';
 import { useNodeDimensions } from '../contexts/node-dimensions-context';
+import styles from './connection-dot.module.scss';
 
 export interface ConnectionDotProps {
   id: string;
@@ -59,6 +61,11 @@ export const ConnectionDot: React.FC<ConnectionDotProps> = ({
   const dotRef = useRef<HTMLDivElement>(null);
   const { setConnectionPointPosition } = useNodeDimensions();
 
+  const color =
+    type === 'transmitter'
+      ? themeColor('tools.words.sheets.calculator.connections.transmitter')
+      : themeColor('tools.words.sheets.calculator.connections.receiver');
+
   // Handle negative positioning (position from opposite edge)
   const effectiveX = x < 0 ? 1 + x : x;
   const effectiveY = y < 0 ? 1 + y : y;
@@ -78,9 +85,9 @@ export const ConnectionDot: React.FC<ConnectionDotProps> = ({
   const maxRadius = dotRadius * 1.5; // Maximum radius for consistent positioning
 
   const getColor = () => {
-    if (isActive) return '#ef4444';
-    if (isHovered) return '#22c55e';
-    return type === 'transmitter' ? '#f59e0b' : '#cbd5e1';
+    if (isActive) return themeColor('tools.words.sheets.calculator.connections.active');
+    if (isHovered) return themeColor('tools.words.sheets.calculator.connection.hover');
+    return color;
   };
 
   // Smart label positioning based on dot position
@@ -88,13 +95,8 @@ export const ConnectionDot: React.FC<ConnectionDotProps> = ({
     if (!label) return {};
 
     const baseStyle: React.CSSProperties = {
-      position: 'absolute',
-      fontSize: '12px',
-      fontWeight: 600,
-      color: type === 'transmitter' ? '#f59e0b' : '#94a3b8',
-      userSelect: 'none',
-      pointerEvents: 'none',
-      whiteSpace: 'nowrap',
+      color: themeColor('tools.words.sheets.calculator.connections.label'),
+      opacity: 0.9,
     };
 
     const threshold = 0.15; // Distance from edge to be considered "at edge"
@@ -188,16 +190,12 @@ export const ConnectionDot: React.FC<ConnectionDotProps> = ({
   return (
     <div
       ref={dotRef}
+      className={styles.root}
       style={{
-        position: 'absolute',
         left: `${leftPx}px`,
         top: `${topPx}px`,
-        transform: 'translate(-50%, -50%)',
-        transformOrigin: 'center',
         width: `${maxRadius * 2}px`,
         height: `${maxRadius * 2}px`,
-        pointerEvents: 'auto',
-        zIndex: 10,
       }}
     >
       {/* Actual dot circle */}
@@ -207,23 +205,20 @@ export const ConnectionDot: React.FC<ConnectionDotProps> = ({
           e.preventDefault();
           onMouseDown(e, nodeId, id, type, label);
         }}
+        className={styles.dot}
         style={{
-          position: 'absolute',
-          left: '50%',
-          top: '50%',
-          transform: 'translate(-50%, -50%)',
           width: `${radius * 2}px`,
           height: `${radius * 2}px`,
           backgroundColor: getColor(),
-          border: '2px solid #1e293b',
-          borderRadius: '50%',
           cursor: spacePressed ? 'grab' : 'crosshair',
-          transition: 'all 0.2s',
-          boxSizing: 'border-box',
         }}
       />
       {/* Label pinned to fixed container */}
-      {label && <span style={getLabelStyle()}>{label}</span>}
+      {label && (
+        <span className={styles.label} style={getLabelStyle()}>
+          {label}
+        </span>
+      )}
     </div>
   );
 };

@@ -4,6 +4,8 @@ import { useCalculatorStore } from '@/words/stores/calculator-store';
 import { getNodeConnectionDefinitions } from '../../helpers/connection-helpers';
 import { BaseNode, BaseNodeProps } from '../base/base-node';
 import { NodeHeader } from '../base/node-header';
+import { useNodeColors } from '../use-node-colors';
+import nodesStyles from '../nodes.module.scss';
 
 export interface NumberNodeProps
   extends Omit<
@@ -37,6 +39,7 @@ const NumberNodeComponent: React.FC<NumberNodeProps> = ({
     throw new Error('NumberNode can only render nodes of type "number"');
   }
 
+  const colors = useNodeColors(node);
   const connectionDefinitions = useMemo(() => getNodeConnectionDefinitions(node), [node]);
   const updateNumberNodeDataInt = useCalculatorStore(state => state.updateNumberNodeDataInt);
 
@@ -93,20 +96,22 @@ const NumberNodeComponent: React.FC<NumberNodeProps> = ({
   return (
     <div
       onMouseDown={e => onClick && onClick(e, node.id)}
-      style={{
-        position: 'absolute',
-        left: node.x,
-        top: node.y,
-        pointerEvents: 'auto',
-        width: 200,
-        zIndex: zIndex ?? 0,
-      }}
+      className={nodesStyles.root}
+      style={
+        {
+          ...colors.var.definitions,
+          left: node.x,
+          top: node.y,
+          width: 200,
+          zIndex: zIndex ?? 0,
+        } as React.CSSProperties
+      }
     >
       {/* Header */}
       <NodeHeader
         nodeId={node.id}
-        backgroundColor="#f59e0b"
-        textColor="#0f172a"
+        backgroundColor={colors.var.use.accent}
+        textColor={colors.var.use.text}
         spacePressed={baseProps.spacePressed}
         onDragStart={baseProps.onDragStart}
         onDelete={onDelete}
@@ -122,20 +127,7 @@ const NumberNodeComponent: React.FC<NumberNodeProps> = ({
         connectionDefinitions={connectionDefinitions}
         activePointId={activePointId}
       >
-        <div
-          style={{
-            width: '100%',
-            height: '100%',
-            backgroundColor: '#1e293b',
-            border: '1px solid #f59e0b',
-            borderRadius: '0 0 8px 8px',
-            borderTop: 'none',
-            boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.5)',
-            display: 'flex',
-            flexDirection: 'column',
-            overflow: 'hidden',
-          }}
-        >
+        <div className={nodesStyles.container}>
           {/* Value Input/Display */}
           <div
             style={{

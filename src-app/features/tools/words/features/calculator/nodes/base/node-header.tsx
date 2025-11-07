@@ -2,6 +2,7 @@ import React, { ReactNode, useRef, useEffect, useState } from 'react';
 import { LuX as CloseIcon } from 'react-icons/lu';
 import { useCalculatorStore } from '@/words/stores/calculator-store';
 import { useNodeDimensions } from '../../contexts/node-dimensions-context';
+import styles from './node-header.module.scss';
 
 export interface NodeHeaderProps {
   nodeId: string;
@@ -63,19 +64,12 @@ export const NodeHeader: React.FC<NodeHeaderProps> = ({
       }}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
+      className={styles.root}
       style={{
         backgroundColor,
         color: textColor,
-        padding: '4px 8px',
-        fontWeight: 600,
-        fontSize: '14px',
-        userSelect: 'none',
-        textAlign: 'center',
         cursor: spacePressed ? 'grab' : 'move',
-        borderRadius: '8px 8px 0 0',
-        border: `1px solid ${backgroundColor}`,
-        borderBottom: 'none',
-        position: 'relative',
+        borderColor: backgroundColor,
       }}
     >
       {children}
@@ -84,24 +78,10 @@ export const NodeHeader: React.FC<NodeHeaderProps> = ({
           onClick={handleDeleteClick}
           onMouseEnter={() => setIsCloseHovered(true)}
           onMouseLeave={() => setIsCloseHovered(false)}
+          className={styles.btnDelete}
           style={{
-            position: 'absolute',
-            right: 4,
-            top: '50%',
-            transform: 'translateY(-50%)',
             opacity: isHovered ? 1 : 0,
-            transition: 'opacity 0.2s',
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            width: 20,
-            height: 20,
-            fontSize: 16,
-            borderRadius: 3,
             backgroundColor: isCloseHovered ? '#0000004b' : 'transparent',
-            // color: isCloseHovered ? '#ef4444' : textColor,
-            pointerEvents: 'auto',
           }}
         >
           <CloseIcon />

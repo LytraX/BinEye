@@ -1,0 +1,27 @@
+.root {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  transform-origin: center;
+  pointer-events: auto;
+  z-index: 10;
+}
+
+.dot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  border: 2px solid #1e293b;
+  border-radius: 50%;
+  transition: all 0.2s;
+  box-sizing: border-box;
+}
+
+.label {
+  position: absolute;
+  font-size: 12px;
+  font-weight: 600;
+  user-select: none;
+  pointer-events: none;
+  white-space: nowrap;
+}
