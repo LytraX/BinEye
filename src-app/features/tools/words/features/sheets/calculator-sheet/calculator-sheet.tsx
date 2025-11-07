@@ -1,4 +1,11 @@
-import React, { useRef, useEffect, useMemo, useImperativeHandle, useState } from 'react';
+import React, {
+  useRef,
+  useEffect,
+  useMemo,
+  useImperativeHandle,
+  useState,
+  useCallback,
+} from 'react';
 import { useCalculatorStore } from '@/words/stores/calculator-store';
 import {
   CalculatorNodeTypes,
@@ -50,11 +57,15 @@ function CalculatorSheetInner({ ref, sheetId }: SheetProps) {
   const lastConnectionMousePosRef = useRef<{ x: number; y: number } | null>(null);
   const [dragOffset, setDragOffset] = useState<{ x: number; y: number } | null>(null);
 
+  // Use refs to track pending updates and RAF ID
+  const pendingDragOffsetRef = useRef<{ x: number; y: number } | null>(null);
+  const rafIdRef = useRef<number | null>(null);
+
   const { dimensions, connectionPoints: measuredConnectionPoints } = useNodeDimensions();
 
   // Get all state from store
   const {
-    nodes,
+    nodes: storeNodes,
     zoom,
     pan,
     connectionVersion,
@@ -80,11 +91,65 @@ function CalculatorSheetInner({ ref, sheetId }: SheetProps) {
     getNodeZIndex,
   } = useCalculatorStore();
 
+  // Memoize nodes to maintain stable references when data hasn't changed
+  const previousNodesRef = useRef<Map<string, CalculatorNode>>(new Map());
+  const nodes = useMemo(() => {
+    const newNodes = storeNodes.map(node => {
+      const prevNode = previousNodesRef.current.get(node.id);
+      // Deep equality check for node data
+      if (
+        prevNode &&
+        prevNode.x === node.x &&
+        prevNode.y === node.y &&
+        prevNode.type === node.type &&
+        JSON.stringify(prevNode.connections) === JSON.stringify(node.connections) &&
+        JSON.stringify(prevNode.data) === JSON.stringify(node.data) &&
+        prevNode.operation === node.operation &&
+        prevNode.inputCount === node.inputCount
+      ) {
+        // Data hasn't changed, return previous reference
+        return prevNode;
+      }
+      // Data changed, update cache and return new node
+      previousNodesRef.current.set(node.id, node);
+      return node;
+    });
+
+    // Clean up removed nodes from cache
+    const currentIds = new Set(storeNodes.map(n => n.id));
+    for (const id of previousNodesRef.current.keys()) {
+      if (!currentIds.has(id)) {
+        previousNodesRef.current.delete(id);
+      }
+    }
+
+    return newNodes;
+  }, [storeNodes]);
+
+  // Create refs for stable callback dependencies - initialize with dummy values
+  const panRef = useRef(pan);
+  const zoomRef = useRef(zoom);
+  const nodesRef = useRef(nodes);
+  const staticConnectionPointMapRef = useRef<Map<string, SheetConnectionPoint>>(new Map());
+  const connectionPointMapRef = useRef<Map<string, SheetConnectionPoint>>(new Map());
+  const connectionPointsRef = useRef<SheetConnectionPoint[]>([]);
+  const spacePressedRef = useRef(spacePressed);
+  const bringNodeToFrontRef = useRef(bringNodeToFront);
+  const setDragStateRef = useRef(setDragState);
+  const removeNodeRef = useRef(removeNode);
+  const setConnectionStateRef = useRef(setConnectionState);
+
   useEffect(() => {
     return () => {
+      // Cancel any pending RAF on unmount
+      if (rafIdRef.current !== null) {
+        cancelAnimationFrame(rafIdRef.current);
+        rafIdRef.current = null;
+      }
       setConnectionMousePos(null);
       lastConnectionMousePosRef.current = null;
       setDragOffset(null);
+      pendingDragOffsetRef.current = null;
     };
   }, []);
 
@@ -95,50 +160,37 @@ function CalculatorSheetInner({ ref, sheetId }: SheetProps) {
     }
   }, [connectionState]);
 
-  const connectionPoints = useMemo<SheetConnectionPoint[]>(() => {
-    const resolvedPoints: SheetConnectionPoint[] = [];
+  // Cancel RAF when drag ends
+  useEffect(() => {
+    if (!dragState) {
+      if (rafIdRef.current !== null) {
+        cancelAnimationFrame(rafIdRef.current);
+        rafIdRef.current = null;
+      }
+      pendingDragOffsetRef.current = null;
+    }
+  }, [dragState]);
 
+  const staticConnectionPointMap = useMemo(() => {
+    const map = new Map<string, SheetConnectionPoint>();
     nodes.forEach(node => {
-      const isBeingDragged = dragState?.nodeId === node.id && dragOffset !== null;
-      const nodeX = isBeingDragged ? node.x + dragOffset.x : node.x;
-      const nodeY = isBeingDragged ? node.y + dragOffset.y : node.y;
-
       const definitions = getNodeConnectionDefinitions(node);
       const defaultDimensions = getNodeDimensions(node);
       const measuredDimensions = dimensions.get(node.id);
 
       definitions.forEach(def => {
-        let absoluteX: number;
-        let absoluteY: number;
-
         const dims = {
           width: measuredDimensions?.width ?? defaultDimensions.width,
           height: measuredDimensions?.height ?? defaultDimensions.height,
           headerHeight: measuredDimensions?.headerHeight ?? defaultDimensions.headerHeight,
         };
 
-        if (isBeingDragged && dragState.initialConnectionPointOffsets) {
-          const offset = dragState.initialConnectionPointOffsets.get(def.id);
-          if (offset) {
-            // While dragging, calculate position synchronously using the captured offset
-            // from the start of the drag. This is fast and accurate.
-            absoluteX = nodeX + offset.x;
-            absoluteY = nodeY + offset.y;
-          } else {
-            // Fallback for dragged node if offset is missing
-            const calculated = calculateAbsolutePosition(nodeX, nodeY, dims, def.x, def.y);
-            absoluteX = calculated.x;
-            absoluteY = calculated.y;
-          }
-        } else {
-          // For static nodes, use the measured DOM position for accuracy.
-          const calculated = calculateAbsolutePosition(nodeX, nodeY, dims, def.x, def.y);
-          const measured = measuredConnectionPoints.get(`${node.id}::${def.id}`);
-          absoluteX = measured?.x ?? calculated.x;
-          absoluteY = measured?.y ?? calculated.y;
-        }
+        const calculated = calculateAbsolutePosition(node.x, node.y, dims, def.x, def.y);
+        const measured = measuredConnectionPoints.get(`${node.id}::${def.id}`);
+        const absoluteX = measured?.x ?? calculated.x;
+        const absoluteY = measured?.y ?? calculated.y;
 
-        resolvedPoints.push({
+        map.set(`${node.id}::${def.id}`, {
           nodeId: node.id,
           id: def.id,
           type: def.type,
@@ -149,17 +201,79 @@ function CalculatorSheetInner({ ref, sheetId }: SheetProps) {
         });
       });
     });
-
-    return resolvedPoints;
-  }, [nodes, dimensions, measuredConnectionPoints, dragState, dragOffset]);
+    return map;
+  }, [nodes, dimensions, measuredConnectionPoints]);
 
   const connectionPointMap = useMemo(() => {
-    const map = new Map<string, SheetConnectionPoint>();
-    connectionPoints.forEach(point => {
-      map.set(`${point.nodeId}::${point.id}`, point);
+    if (!dragState || !dragOffset) {
+      return staticConnectionPointMap;
+    }
+
+    const newMap = new Map(staticConnectionPointMap);
+    const node = nodes.find(n => n.id === dragState.nodeId);
+    if (!node) return staticConnectionPointMap;
+
+    const nodeX = node.x + dragOffset.x;
+    const nodeY = node.y + dragOffset.y;
+    const definitions = getNodeConnectionDefinitions(node);
+
+    definitions.forEach(def => {
+      let absoluteX: number;
+      let absoluteY: number;
+
+      const offset = dragState.initialConnectionPointOffsets?.get(def.id);
+      if (offset) {
+        absoluteX = nodeX + offset.x;
+        absoluteY = nodeY + offset.y;
+      } else {
+        // Fallback (should not be needed often)
+        const defaultDimensions = getNodeDimensions(node);
+        const measuredDimensions = dimensions.get(node.id);
+        const dims = {
+          width: measuredDimensions?.width ?? defaultDimensions.width,
+          height: measuredDimensions?.height ?? defaultDimensions.height,
+          headerHeight: measuredDimensions?.headerHeight ?? defaultDimensions.headerHeight,
+        };
+        const calculated = calculateAbsolutePosition(nodeX, nodeY, dims, def.x, def.y);
+        absoluteX = calculated.x;
+        absoluteY = calculated.y;
+      }
+
+      // The point might not exist in the map if the node was just added,
+      // so we create a new object.
+      const originalPoint = newMap.get(`${node.id}::${def.id}`);
+      newMap.set(`${node.id}::${def.id}`, {
+        ...(originalPoint ?? {
+          nodeId: node.id,
+          id: def.id,
+          type: def.type,
+          dataType: def.dataType,
+          label: def.label,
+        }),
+        absoluteX,
+        absoluteY,
+      });
     });
-    return map;
-  }, [connectionPoints]);
+
+    return newMap;
+  }, [staticConnectionPointMap, dragState, dragOffset, nodes, dimensions]);
+
+  const connectionPoints = useMemo<SheetConnectionPoint[]>(() => {
+    return Array.from(connectionPointMap.values());
+  }, [connectionPointMap]);
+
+  // Update refs with current values after all memoized values are computed
+  panRef.current = pan;
+  zoomRef.current = zoom;
+  nodesRef.current = nodes;
+  staticConnectionPointMapRef.current = staticConnectionPointMap;
+  connectionPointMapRef.current = connectionPointMap;
+  connectionPointsRef.current = connectionPoints;
+  spacePressedRef.current = spacePressed;
+  bringNodeToFrontRef.current = bringNodeToFront;
+  setDragStateRef.current = setDragState;
+  removeNodeRef.current = removeNode;
+  setConnectionStateRef.current = setConnectionState;
 
   const nodeValues = useMemo(() => {
     const nodeMap = new Map<string, CalculatorNode>();
@@ -345,105 +459,112 @@ function CalculatorSheetInner({ ref, sheetId }: SheetProps) {
   }, [connectionState]);
 
   // Get SVG point from mouse event
-  const getSVGPoint = (e: React.MouseEvent) => {
+  // Use refs to avoid recreating this callback when pan/zoom change
+  const getSVGPoint = useCallback((e: React.MouseEvent) => {
     if (!containerRef.current) return { x: 0, y: 0 };
     const rect = containerRef.current.getBoundingClientRect();
-    const x = (e.clientX - rect.left - pan.x) / zoom;
-    const y = (e.clientY - rect.top - pan.y) / zoom;
+    const x = (e.clientX - rect.left - panRef.current.x) / zoomRef.current;
+    const y = (e.clientY - rect.top - panRef.current.y) / zoomRef.current;
     return { x, y };
-  };
+  }, []);
 
-  // Handle node drag start
-  const handleNodeDragStart = (e: React.MouseEvent, nodeId: string) => {
-    if (spacePressed) return;
+  // Handle node drag start - completely stable with no dependencies
+  const handleNodeDragStart = useCallback(
+    (e: React.MouseEvent, nodeId: string) => {
+      if (spacePressedRef.current) return;
+      e.stopPropagation();
+      bringNodeToFrontRef.current(nodeId);
+      const svgPoint = getSVGPoint(e);
+      const node = nodesRef.current.find(n => n.id === nodeId);
+      if (!node) return;
+
+      // Capture the initial offsets of connection points relative to the node\'s origin.
+      // This allows us to calculate their positions synchronously during the drag.
+      const initialConnectionPointOffsets = new Map<string, { x: number; y: number }>();
+      const definitions = getNodeConnectionDefinitions(node);
+      definitions.forEach(def => {
+        const point = staticConnectionPointMapRef.current.get(`${node.id}::${def.id}`);
+        if (point) {
+          initialConnectionPointOffsets.set(def.id, {
+            x: point.absoluteX - node.x,
+            y: point.absoluteY - node.y,
+          });
+        }
+      });
+
+      setDragStateRef.current({
+        nodeId,
+        offsetX: svgPoint.x - node.x,
+        offsetY: svgPoint.y - node.y,
+        initialConnectionPointOffsets,
+      });
+      // Don\'t initialize dragOffset - let it stay null until first mousemove
+    },
+    [getSVGPoint]
+  );
+
+  // Handle node delete - stable with no dependencies
+  const handleNodeDelete = useCallback((e: React.MouseEvent, nodeId: string) => {
     e.stopPropagation();
-    bringNodeToFront(nodeId);
-    const svgPoint = getSVGPoint(e);
-    const node = nodes.find(n => n.id === nodeId);
-    if (!node) return;
+    removeNodeRef.current(nodeId);
+  }, []);
 
-    // Capture the initial offsets of connection points relative to the node's origin.
-    // This allows us to calculate their positions synchronously during the drag.
-    const initialConnectionPointOffsets = new Map<string, { x: number; y: number }>();
-    const definitions = getNodeConnectionDefinitions(node);
-    definitions.forEach(def => {
-      const point = connectionPointMap.get(`${node.id}::${def.id}`);
-      if (point) {
-        initialConnectionPointOffsets.set(def.id, {
-          x: point.absoluteX - node.x,
-          y: point.absoluteY - node.y,
+  // Handle node click to bring to front - stable with no dependencies
+  const handleNodeClick = useCallback((e: React.MouseEvent, nodeId: string) => {
+    bringNodeToFrontRef.current(nodeId);
+  }, []);
+
+  // Handle connection dot mouse down - stable with minimal dependencies
+  const handleConnectionMouseDown = useCallback(
+    (
+      e: React.MouseEvent,
+      nodeId: string,
+      pointId: string,
+      type: CalculatorConnectionPointType,
+      label?: string
+    ) => {
+      if (spacePressedRef.current) return;
+      e.stopPropagation();
+      e.preventDefault();
+
+      const svgPoint = getSVGPoint(e);
+      setConnectionMousePos(svgPoint);
+      lastConnectionMousePosRef.current = svgPoint;
+
+      if (type === 'transmitter') {
+        setConnectionStateRef.current({ pointId, nodeId, type });
+      } else {
+        // Receiver - read the connection stored on this receiver
+        const currentNodes = useCalculatorStore.getState().nodes;
+        const receiverNode = currentNodes.find(n => n.id === nodeId);
+
+        if (!receiverNode || !receiverNode.connections) {
+          return;
+        }
+
+        const connectionRef = receiverNode.connections[pointId];
+
+        if (!connectionRef || typeof connectionRef !== 'string') {
+          return;
+        }
+
+        const parsed = parseConnectionRef(connectionRef);
+        if (!parsed) {
+          return;
+        }
+
+        // Set connection state to drag from the transmitter end
+        setConnectionStateRef.current({
+          pointId: parsed.pointId,
+          nodeId: parsed.nodeId,
+          type: 'transmitter',
+          originalReceiverNodeId: nodeId,
+          originalReceiverPointId: pointId,
         });
       }
-    });
-
-    setDragState({
-      nodeId,
-      offsetX: svgPoint.x - node.x,
-      offsetY: svgPoint.y - node.y,
-      initialConnectionPointOffsets,
-    });
-    // Don't initialize dragOffset - let it stay null until first mousemove
-  };
-
-  // Handle node delete
-  const handleNodeDelete = (e: React.MouseEvent, nodeId: string) => {
-    e.stopPropagation();
-    removeNode(nodeId);
-  };
-
-  // Handle node click to bring to front
-  const handleNodeClick = (e: React.MouseEvent, nodeId: string) => {
-    bringNodeToFront(nodeId);
-  };
-
-  // Handle connection dot mouse down
-  const handleConnectionMouseDown = (
-    e: React.MouseEvent,
-    nodeId: string,
-    pointId: string,
-    type: CalculatorConnectionPointType,
-    label?: string
-  ) => {
-    if (spacePressed) return;
-    e.stopPropagation();
-    e.preventDefault();
-
-    const svgPoint = getSVGPoint(e);
-    setConnectionMousePos(svgPoint);
-    lastConnectionMousePosRef.current = svgPoint;
-
-    if (type === 'transmitter') {
-      setConnectionState({ pointId, nodeId, type });
-    } else {
-      // Receiver - read the connection stored on this receiver
-      const currentNodes = useCalculatorStore.getState().nodes;
-      const receiverNode = currentNodes.find(n => n.id === nodeId);
-
-      if (!receiverNode || !receiverNode.connections) {
-        return;
-      }
-
-      const connectionRef = receiverNode.connections[pointId];
-
-      if (!connectionRef || typeof connectionRef !== 'string') {
-        return;
-      }
-
-      const parsed = parseConnectionRef(connectionRef);
-      if (!parsed) {
-        return;
-      }
-
-      // Set connection state to drag from the transmitter end
-      setConnectionState({
-        pointId: parsed.pointId,
-        nodeId: parsed.nodeId,
-        type: 'transmitter',
-        originalReceiverNodeId: nodeId,
-        originalReceiverPointId: pointId,
-      });
-    }
-  };
+    },
+    [getSVGPoint, setConnectionMousePos]
+  );
 
   // Handle container mouse down (for panning)
   const handleContainerMouseDown = (e: React.MouseEvent) => {
@@ -473,13 +594,26 @@ function CalculatorSheetInner({ ref, sheetId }: SheetProps) {
       }
     }
 
-    // Handle node dragging
+    // Handle node dragging with RAF batching
     if (dragState) {
-      const node = nodes.find(n => n.id === dragState.nodeId);
+      const node = nodesRef.current.find(n => n.id === dragState.nodeId);
       if (node) {
         const newX = svgPoint.x - dragState.offsetX;
         const newY = svgPoint.y - dragState.offsetY;
-        setDragOffset({ x: newX - node.x, y: newY - node.y });
+        const newOffset = { x: newX - node.x, y: newY - node.y };
+
+        // Store the pending offset
+        pendingDragOffsetRef.current = newOffset;
+
+        // Schedule update if not already scheduled
+        if (rafIdRef.current === null) {
+          rafIdRef.current = requestAnimationFrame(() => {
+            rafIdRef.current = null;
+            if (pendingDragOffsetRef.current !== null) {
+              setDragOffset(pendingDragOffsetRef.current);
+            }
+          });
+        }
       }
       return;
     }
@@ -487,7 +621,7 @@ function CalculatorSheetInner({ ref, sheetId }: SheetProps) {
     else if (connectionState && connectionState.type === 'transmitter') {
       let foundHover: string | null = null;
 
-      for (const point of connectionPoints) {
+      for (const point of connectionPointsRef.current) {
         if (point.type !== 'receiver') continue;
         if (point.nodeId === connectionState.nodeId) continue;
 
@@ -521,20 +655,31 @@ function CalculatorSheetInner({ ref, sheetId }: SheetProps) {
       return;
     }
 
+    // Cancel any pending RAF
+    if (rafIdRef.current !== null) {
+      cancelAnimationFrame(rafIdRef.current);
+      rafIdRef.current = null;
+    }
+
     // Finalize drag - persist final position
-    if (dragState && dragOffset) {
-      const node = nodes.find(n => n.id === dragState.nodeId);
-      if (node) {
-        const { updateNodePosition } = useCalculatorStore.getState();
-        updateNodePosition(dragState.nodeId, node.x + dragOffset.x, node.y + dragOffset.y);
-        finalizeNodePosition(dragState.nodeId);
+    // Use pendingDragOffsetRef if there's a more recent value
+    if (dragState) {
+      const finalOffset = pendingDragOffsetRef.current ?? dragOffset;
+      if (finalOffset) {
+        const node = nodesRef.current.find(n => n.id === dragState.nodeId);
+        if (node) {
+          const { updateNodePosition } = useCalculatorStore.getState();
+          updateNodePosition(dragState.nodeId, node.x + finalOffset.x, node.y + finalOffset.y);
+          finalizeNodePosition(dragState.nodeId);
+        }
       }
       setDragOffset(null);
+      pendingDragOffsetRef.current = null;
     }
 
     // Handle connection completion
     if (connectionState && connectionState.type === 'transmitter') {
-      const fromPoint = connectionPointMap.get(
+      const fromPoint = connectionPointMapRef.current.get(
         `${connectionState.nodeId}::${connectionState.pointId}`
       );
 
@@ -547,7 +692,7 @@ function CalculatorSheetInner({ ref, sheetId }: SheetProps) {
 
       // Check if released on the original receiver (when dragging from receiver)
       if (isDraggingFromReceiver && connectionMousePos) {
-        const originalPoint = connectionPointMap.get(
+        const originalPoint = connectionPointMapRef.current.get(
           `${connectionState.originalReceiverNodeId}::${connectionState.originalReceiverPointId}`
         );
         if (originalPoint) {
@@ -567,9 +712,9 @@ function CalculatorSheetInner({ ref, sheetId }: SheetProps) {
         if (parts.length === 2) {
           const toNodeId = parts[0];
           const toPointId = parts[1];
-          const toPoint = connectionPointMap.get(`${toNodeId}::${toPointId}`);
+          const toPoint = connectionPointMapRef.current.get(`${toNodeId}::${toPointId}`);
 
-          if (fromPoint && toPoint && isConnectionValid(fromPoint, toPoint, nodes)) {
+          if (fromPoint && toPoint && isConnectionValid(fromPoint, toPoint, nodesRef.current)) {
             // If dragging from receiver, remove the old connection first
             if (isDraggingFromReceiver) {
               disconnectTransmitterConnection(

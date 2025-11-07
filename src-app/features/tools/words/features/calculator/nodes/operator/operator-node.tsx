@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import { Box } from '@mui/joy';
 import {
   CalculatorNode,
@@ -33,7 +33,7 @@ const operatorLabels: Record<string, string> = {
   [BitOperations.ShiftRightUnsigned]: '>>>',
 };
 
-export const OperatorNode: React.FC<OperatorNodeProps> = ({
+const OperatorNodeComponent: React.FC<OperatorNodeProps> = ({
   node,
   value,
   zIndex,
@@ -45,10 +45,10 @@ export const OperatorNode: React.FC<OperatorNodeProps> = ({
     throw new Error('OperatorNode can only render nodes of type "operator"');
   }
 
-  const [hoveredContent, setHoveredContent] = React.useState<boolean>(false);
+  const [hoveredContent, setHoveredContent] = useState<boolean>(false);
   const updateNodeInputCount = useCalculatorStore(state => state.updateNodeInputCount);
 
-  const connectionDefinitions = getNodeConnectionDefinitions(node);
+  const connectionDefinitions = useMemo(() => getNodeConnectionDefinitions(node), [node]);
 
   // Get the active point ID from connection state
   // hoveredPointId is in format "nodeId::pointId", so we need to extract just the pointId
@@ -59,6 +59,7 @@ export const OperatorNode: React.FC<OperatorNodeProps> = ({
           const pointId = parts[1];
           return node.connections && node.connections[pointId] ? pointId : null;
         }
+
         return null;
       })()
     : null;
@@ -78,7 +79,9 @@ export const OperatorNode: React.FC<OperatorNodeProps> = ({
         position: 'absolute',
         left: 0,
         top: 0,
-        transform: `translate(${node.x * baseProps.zoom + baseProps.pan.x}px, ${node.y * baseProps.zoom + baseProps.pan.y}px) scale(${baseProps.zoom})`,
+        transform: `translate(${node.x * baseProps.zoom + baseProps.pan.x}px, ${
+          node.y * baseProps.zoom + baseProps.pan.y
+        }px) scale(${baseProps.zoom})`,
         transformOrigin: 'center center',
         pointerEvents: 'auto',
         width: 380,
@@ -172,3 +175,5 @@ export const OperatorNode: React.FC<OperatorNodeProps> = ({
     </div>
   );
 };
+
+export const OperatorNode = React.memo(OperatorNodeComponent);

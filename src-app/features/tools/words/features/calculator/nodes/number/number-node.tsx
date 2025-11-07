@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { CalculatorNode, CalculatorNodeTypes } from '@shared/tools/words/domain/blocks';
 import { useCalculatorStore } from '@/words/stores/calculator-store';
 import { getNodeConnectionDefinitions } from '../../helpers/connection-helpers';
@@ -17,19 +17,19 @@ export interface NumberNodeProps
   onClick?: (e: React.MouseEvent, nodeId: string) => void;
 }
 
-export function NumberNode({
+const NumberNodeComponent: React.FC<NumberNodeProps> = ({
   node,
   value,
   zIndex,
   onDelete,
   onClick,
   ...baseProps
-}: NumberNodeProps) {
+}) => {
   if (node.type !== CalculatorNodeTypes.Number) {
     throw new Error('NumberNode can only render nodes of type "number"');
   }
 
-  const connectionDefinitions = getNodeConnectionDefinitions(node);
+  const connectionDefinitions = useMemo(() => getNodeConnectionDefinitions(node), [node]);
   const updateNumberNodeDataInt = useCalculatorStore(state => state.updateNumberNodeDataInt);
 
   const displayValue = node.data?.int ? Number(node.data.int.getValue()) : 0;
@@ -89,7 +89,9 @@ export function NumberNode({
         position: 'absolute',
         left: 0,
         top: 0,
-        transform: `translate(${node.x * baseProps.zoom + baseProps.pan.x}px, ${node.y * baseProps.zoom + baseProps.pan.y}px) scale(${baseProps.zoom})`,
+        transform: `translate(${node.x * baseProps.zoom + baseProps.pan.x}px, ${
+          node.y * baseProps.zoom + baseProps.pan.y
+        }px) scale(${baseProps.zoom})`,
         transformOrigin: 'center center',
         pointerEvents: 'auto',
         width: 200,
@@ -193,4 +195,6 @@ export function NumberNode({
       </BaseNode>
     </div>
   );
-}
+};
+
+export const NumberNode = React.memo(NumberNodeComponent);
