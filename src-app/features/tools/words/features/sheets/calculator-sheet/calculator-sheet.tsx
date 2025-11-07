@@ -863,7 +863,16 @@ function CalculatorSheetInner({ ref, sheetId }: SheetProps) {
         </svg>
 
         {/* Render nodes */}
-        <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 1 }}>
+        <div
+          style={{
+            position: 'absolute',
+            inset: 0,
+            pointerEvents: 'none',
+            zIndex: 1,
+            transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
+            transformOrigin: '0 0',
+          }}
+        >
           {nodes.map(node => {
             const value = nodeValues.get(node.id) ?? null;
 
@@ -880,8 +889,6 @@ function CalculatorSheetInner({ ref, sheetId }: SheetProps) {
                   nodeId={node.id}
                   node={renderNode}
                   value={value}
-                  zoom={zoom}
-                  pan={pan}
                   spacePressed={spacePressed}
                   hoveredPointId={hoveredPointId}
                   dotRadius={DOT_RADIUS}
@@ -899,8 +906,6 @@ function CalculatorSheetInner({ ref, sheetId }: SheetProps) {
                   nodeId={node.id}
                   node={renderNode}
                   value={value}
-                  zoom={zoom}
-                  pan={pan}
                   spacePressed={spacePressed}
                   hoveredPointId={hoveredPointId}
                   dotRadius={DOT_RADIUS}

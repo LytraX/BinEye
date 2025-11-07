@@ -1,5 +1,6 @@
 import React, { useRef, useEffect } from 'react';
 import { CalculatorConnectionPointType } from '@shared/tools/words/domain/blocks';
+import { useCalculatorStore } from '@/words/stores/calculator-store';
 import { useNodeDimensions } from '../contexts/node-dimensions-context';
 
 export interface ConnectionDotProps {
@@ -26,8 +27,6 @@ export interface ConnectionDotProps {
   isActive?: boolean;
   spacePressed?: boolean;
   nodeId: string;
-  zoom: number;
-  pan: { x: number; y: number };
   nodeX: number;
   nodeY: number;
   label?: string;
@@ -52,8 +51,6 @@ export const ConnectionDot: React.FC<ConnectionDotProps> = ({
   isActive = false,
   spacePressed = false,
   nodeId,
-  zoom,
-  pan,
   nodeX,
   nodeY,
   label,
@@ -159,6 +156,7 @@ export const ConnectionDot: React.FC<ConnectionDotProps> = ({
       if (!dotRef.current) return;
       const container = dotRef.current.closest('[data-calculator-container="true"]');
       if (!container) return;
+      const { zoom, pan } = useCalculatorStore.getState();
       const rect = dotRef.current.getBoundingClientRect();
       const containerRect = container.getBoundingClientRect();
       const centerX = rect.left + rect.width / 2;
@@ -185,20 +183,7 @@ export const ConnectionDot: React.FC<ConnectionDotProps> = ({
       }
       setConnectionPointPosition(nodeId, id, null);
     };
-  }, [
-    id,
-    nodeId,
-    x,
-    y,
-    parentWidth,
-    parentHeight,
-    pan.x,
-    pan.y,
-    zoom,
-    nodeX,
-    nodeY,
-    setConnectionPointPosition,
-  ]);
+  }, [id, nodeId, x, y, parentWidth, parentHeight, nodeX, nodeY, setConnectionPointPosition]);
 
   return (
     <div

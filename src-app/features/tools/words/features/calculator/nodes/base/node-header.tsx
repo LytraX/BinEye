@@ -1,5 +1,6 @@
 import React, { ReactNode, useRef, useEffect, useState } from 'react';
 import { LuX as CloseIcon } from 'react-icons/lu';
+import { useCalculatorStore } from '@/words/stores/calculator-store';
 import { useNodeDimensions } from '../../contexts/node-dimensions-context';
 
 export interface NodeHeaderProps {
@@ -7,7 +8,6 @@ export interface NodeHeaderProps {
   backgroundColor: string;
   textColor: string;
   spacePressed: boolean;
-  zoom: number;
   children: ReactNode;
   onDragStart: (e: React.MouseEvent, nodeId: string) => void;
   onDelete?: (e: React.MouseEvent, nodeId: string) => void;
@@ -18,7 +18,6 @@ export const NodeHeader: React.FC<NodeHeaderProps> = ({
   backgroundColor,
   textColor,
   spacePressed,
-  zoom,
   children,
   onDragStart,
   onDelete,
@@ -32,6 +31,7 @@ export const NodeHeader: React.FC<NodeHeaderProps> = ({
     if (headerRef.current) {
       const updateHeight = () => {
         if (headerRef.current) {
+          const zoom = useCalculatorStore.getState().zoom;
           const rect = headerRef.current.getBoundingClientRect();
           setHeaderHeight(nodeId, rect.height / zoom);
         }
@@ -44,7 +44,7 @@ export const NodeHeader: React.FC<NodeHeaderProps> = ({
 
       return () => observer.disconnect();
     }
-  }, [nodeId, setHeaderHeight, zoom]);
+  }, [nodeId, setHeaderHeight]);
 
   const handleDeleteClick = (e: React.MouseEvent) => {
     e.stopPropagation();

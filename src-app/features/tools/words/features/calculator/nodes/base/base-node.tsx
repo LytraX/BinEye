@@ -1,5 +1,6 @@
 import React, { ReactNode, useRef, useEffect, useState } from 'react';
 import { CalculatorConnectionPointType } from '@shared/tools/words/domain/blocks';
+import { useCalculatorStore } from '@/words/stores/calculator-store';
 import { ConnectionPointDefinition } from '../../helpers/connection-helpers';
 import { useNodeDimensions } from '../../contexts/node-dimensions-context';
 import { ConnectionDot } from '../../components/connection-dot';
@@ -8,8 +9,6 @@ export interface BaseNodeProps {
   nodeId: string;
   x: number; // World coordinates
   y: number; // World coordinates
-  zoom: number;
-  pan: { x: number; y: number };
   spacePressed: boolean;
   connectionDefinitions: ConnectionPointDefinition[];
   hoveredPointId: string | null;
@@ -30,8 +29,6 @@ export function BaseNode({
   nodeId,
   x,
   y,
-  zoom,
-  pan,
   spacePressed,
   connectionDefinitions,
   hoveredPointId,
@@ -48,6 +45,7 @@ export function BaseNode({
     if (containerRef.current) {
       const updateDimensions = () => {
         if (containerRef.current) {
+          const zoom = useCalculatorStore.getState().zoom;
           const rect = containerRef.current.getBoundingClientRect();
           const newDimensions = { width: rect.width / zoom, height: rect.height / zoom };
           setDimensions(newDimensions);
@@ -62,7 +60,7 @@ export function BaseNode({
 
       return () => observer.disconnect();
     }
-  }, [zoom, nodeId, setNodeDimensions]);
+  }, [nodeId, setNodeDimensions]);
 
   return (
     <div
@@ -101,8 +99,6 @@ export function BaseNode({
                 isActive={isActive}
                 spacePressed={spacePressed}
                 nodeId={nodeId}
-                zoom={zoom}
-                pan={pan}
                 nodeX={x}
                 nodeY={y}
                 label={def.label}

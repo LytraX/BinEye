@@ -8,7 +8,15 @@ import { NodeHeader } from '../base/node-header';
 export interface NumberNodeProps
   extends Omit<
     BaseNodeProps,
-    'x' | 'y' | 'children' | 'connectionDefinitions' | 'width' | 'height' | 'activePointId'
+    | 'x'
+    | 'y'
+    | 'children'
+    | 'connectionDefinitions'
+    | 'width'
+    | 'height'
+    | 'activePointId'
+    | 'pan'
+    | 'zoom'
   > {
   node: CalculatorNode;
   value: number | null;
@@ -87,12 +95,8 @@ const NumberNodeComponent: React.FC<NumberNodeProps> = ({
       onMouseDown={e => onClick && onClick(e, node.id)}
       style={{
         position: 'absolute',
-        left: 0,
-        top: 0,
-        transform: `translate(${node.x * baseProps.zoom + baseProps.pan.x}px, ${
-          node.y * baseProps.zoom + baseProps.pan.y
-        }px) scale(${baseProps.zoom})`,
-        transformOrigin: 'center center',
+        left: node.x,
+        top: node.y,
         pointerEvents: 'auto',
         width: 200,
         zIndex: zIndex ?? 0,
@@ -104,7 +108,6 @@ const NumberNodeComponent: React.FC<NumberNodeProps> = ({
         backgroundColor="#f59e0b"
         textColor="#0f172a"
         spacePressed={baseProps.spacePressed}
-        zoom={baseProps.zoom}
         onDragStart={baseProps.onDragStart}
         onDelete={onDelete}
       >

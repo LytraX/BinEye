@@ -14,7 +14,15 @@ import { NodeHeader } from '../base/node-header';
 export interface OperatorNodeProps
   extends Omit<
     BaseNodeProps,
-    'x' | 'y' | 'children' | 'connectionDefinitions' | 'width' | 'height' | 'activePointId'
+    | 'x'
+    | 'y'
+    | 'children'
+    | 'connectionDefinitions'
+    | 'width'
+    | 'height'
+    | 'activePointId'
+    | 'pan'
+    | 'zoom'
   > {
   node: CalculatorNode;
   value: number | null;
@@ -77,12 +85,8 @@ const OperatorNodeComponent: React.FC<OperatorNodeProps> = ({
       onMouseDown={e => onClick && onClick(e, node.id)}
       style={{
         position: 'absolute',
-        left: 0,
-        top: 0,
-        transform: `translate(${node.x * baseProps.zoom + baseProps.pan.x}px, ${
-          node.y * baseProps.zoom + baseProps.pan.y
-        }px) scale(${baseProps.zoom})`,
-        transformOrigin: 'center center',
+        left: node.x,
+        top: node.y,
         pointerEvents: 'auto',
         width: 380,
         zIndex: zIndex ?? 0,
@@ -94,7 +98,6 @@ const OperatorNodeComponent: React.FC<OperatorNodeProps> = ({
         backgroundColor="#8b5cf6"
         textColor="#0f172a"
         spacePressed={baseProps.spacePressed}
-        zoom={baseProps.zoom}
         onDragStart={baseProps.onDragStart}
         onDelete={onDelete}
       >
