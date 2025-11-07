@@ -28,10 +28,10 @@ export interface NodeDimensions {
   headerHeight: number;
 }
 
-const DEFAULT_NODE_WIDTH = 140;
+const DEFAULT_NODE_WIDTH = 380;
 const DEFAULT_NODE_HEIGHT = 120;
 const DEFAULT_HEADER_HEIGHT = 38;
-const NUMBER_NODE_WIDTH = 120;
+const NUMBER_NODE_WIDTH = 200;
 const NUMBER_NODE_HEIGHT = 100;
 const NUMBER_HEADER_HEIGHT = 38;
 
@@ -91,15 +91,15 @@ export function getNodeConnectionDefinitions(node: CalculatorNode): ConnectionPo
 
       for (let i = 0; i < inputCount; i++) {
         const yPosition = inputCount === 1 ? 0.5 : 0.2 + (i / (inputCount - 1)) * 0.6; // Distribute evenly from 0.2 to 0.8
-        const label = numberToAZBase(i + 1);
+        const letterId = numberToAZBase(i + 1, { letterCase: 'lower' });
 
         definitions.push({
-          id: `input-${label}`,
+          id: `input-${letterId}`,
           type: 'receiver',
           x: 0,
           y: yPosition,
           dataType: 'number',
-          label,
+          label: letterId.toUpperCase(),
         });
       }
     }

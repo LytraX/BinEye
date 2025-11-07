@@ -44,12 +44,11 @@ interface SheetConnectionPoint {
 
 function CalculatorSheetInner({ ref, sheetId }: SheetProps) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const dragAnimationFrameRef = useRef<number | null>(null);
-  const pendingDragPositionRef = useRef<{ x: number; y: number } | null>(null);
   const [connectionMousePos, setConnectionMousePos] = useState<{ x: number; y: number } | null>(
     null
   );
   const lastConnectionMousePosRef = useRef<{ x: number; y: number } | null>(null);
+  const [dragOffset, setDragOffset] = useState<{ x: number; y: number } | null>(null);
 
   const { dimensions, connectionPoints: measuredConnectionPoints } = useNodeDimensions();
 
@@ -81,36 +80,11 @@ function CalculatorSheetInner({ ref, sheetId }: SheetProps) {
     getNodeZIndex,
   } = useCalculatorStore();
 
-  const flushPendingDragPosition = () => {
-    if (!pendingDragPositionRef.current) return;
-    const { dragState: currentDragState, updateNodePosition: updatePosition } =
-      useCalculatorStore.getState();
-    if (currentDragState) {
-      updatePosition(
-        currentDragState.nodeId,
-        pendingDragPositionRef.current.x,
-        pendingDragPositionRef.current.y
-      );
-    }
-    pendingDragPositionRef.current = null;
-  };
-
-  const scheduleDragPositionUpdate = () => {
-    if (dragAnimationFrameRef.current !== null) return;
-    dragAnimationFrameRef.current = requestAnimationFrame(() => {
-      dragAnimationFrameRef.current = null;
-      flushPendingDragPosition();
-    });
-  };
-
   useEffect(() => {
     return () => {
-      if (dragAnimationFrameRef.current !== null) {
-        cancelAnimationFrame(dragAnimationFrameRef.current);
-      }
-      pendingDragPositionRef.current = null;
       setConnectionMousePos(null);
       lastConnectionMousePosRef.current = null;
+      setDragOffset(null);
     };
   }, []);
 
@@ -125,37 +99,44 @@ function CalculatorSheetInner({ ref, sheetId }: SheetProps) {
     const resolvedPoints: SheetConnectionPoint[] = [];
 
     nodes.forEach(node => {
+      // If this node is being dragged, use its live position
+      const isBeingDragged = dragState?.nodeId === node.id && dragOffset !== null;
+      const nodeX = isBeingDragged ? node.x + dragOffset.x : node.x;
+      const nodeY = isBeingDragged ? node.y + dragOffset.y : node.y;
+
       const definitions = getNodeConnectionDefinitions(node);
       const defaultDimensions = getNodeDimensions(node);
       const measuredDimensions = dimensions.get(node.id);
 
       definitions.forEach(def => {
-        const fallback = calculateAbsolutePosition(
-          node.x,
-          node.y,
-          {
-            width: measuredDimensions?.width ?? defaultDimensions.width,
-            height: measuredDimensions?.height ?? defaultDimensions.height,
-            headerHeight: measuredDimensions?.headerHeight ?? defaultDimensions.headerHeight,
-          },
-          def.x,
-          def.y
-        );
+        // Always use measured dimensions when available
+        const dims = {
+          width: measuredDimensions?.width ?? defaultDimensions.width,
+          height: measuredDimensions?.height ?? defaultDimensions.height,
+          headerHeight: measuredDimensions?.headerHeight ?? defaultDimensions.headerHeight,
+        };
+
+        const calculated = calculateAbsolutePosition(nodeX, nodeY, dims, def.x, def.y);
+
+        // Always prefer measured positions (they update every frame from DOM)
         const measured = measuredConnectionPoints.get(`${node.id}::${def.id}`);
+        const absoluteX = measured?.x ?? calculated.x;
+        const absoluteY = measured?.y ?? calculated.y;
+
         resolvedPoints.push({
           nodeId: node.id,
           id: def.id,
           type: def.type,
           dataType: def.dataType,
           label: def.label,
-          absoluteX: measured?.x ?? fallback.x,
-          absoluteY: measured?.y ?? fallback.y,
+          absoluteX,
+          absoluteY,
         });
       });
     });
 
     return resolvedPoints;
-  }, [nodes, dimensions, measuredConnectionPoints]);
+  }, [nodes, dimensions, measuredConnectionPoints, dragState, dragOffset]);
 
   const connectionPointMap = useMemo(() => {
     const map = new Map<string, SheetConnectionPoint>();
@@ -371,6 +352,7 @@ function CalculatorSheetInner({ ref, sheetId }: SheetProps) {
       offsetX: svgPoint.x - node.x,
       offsetY: svgPoint.y - node.y,
     });
+    // Don't initialize dragOffset - let it stay null until first mousemove
   };
 
   // Handle node delete
@@ -463,10 +445,12 @@ function CalculatorSheetInner({ ref, sheetId }: SheetProps) {
 
     // Handle node dragging
     if (dragState) {
-      const newX = svgPoint.x - dragState.offsetX;
-      const newY = svgPoint.y - dragState.offsetY;
-      pendingDragPositionRef.current = { x: newX, y: newY };
-      scheduleDragPositionUpdate();
+      const node = nodes.find(n => n.id === dragState.nodeId);
+      if (node) {
+        const newX = svgPoint.x - dragState.offsetX;
+        const newY = svgPoint.y - dragState.offsetY;
+        setDragOffset({ x: newX - node.x, y: newY - node.y });
+      }
       return;
     }
     // Handle connection preview hover detection
@@ -508,13 +492,14 @@ function CalculatorSheetInner({ ref, sheetId }: SheetProps) {
     }
 
     // Finalize drag - persist final position
-    if (dragState) {
-      if (dragAnimationFrameRef.current !== null) {
-        cancelAnimationFrame(dragAnimationFrameRef.current);
-        dragAnimationFrameRef.current = null;
+    if (dragState && dragOffset) {
+      const node = nodes.find(n => n.id === dragState.nodeId);
+      if (node) {
+        const { updateNodePosition } = useCalculatorStore.getState();
+        updateNodePosition(dragState.nodeId, node.x + dragOffset.x, node.y + dragOffset.y);
+        finalizeNodePosition(dragState.nodeId);
       }
-      flushPendingDragPosition();
-      finalizeNodePosition(dragState.nodeId);
+      setDragOffset(null);
     }
 
     // Handle connection completion
@@ -707,12 +692,18 @@ function CalculatorSheetInner({ ref, sheetId }: SheetProps) {
           {nodes.map(node => {
             const value = nodeValues.get(node.id) ?? null;
 
+            // Apply drag offset to the node being dragged
+            const renderNode =
+              dragState?.nodeId === node.id && dragOffset !== null
+                ? { ...node, x: node.x + dragOffset.x, y: node.y + dragOffset.y }
+                : node;
+
             if (node.type === CalculatorNodeTypes.Number) {
               return (
                 <NumberNode
                   key={node.id}
                   nodeId={node.id}
-                  node={node}
+                  node={renderNode}
                   value={value}
                   zoom={zoom}
                   pan={pan}
@@ -731,7 +722,7 @@ function CalculatorSheetInner({ ref, sheetId }: SheetProps) {
                 <OperatorNode
                   key={node.id}
                   nodeId={node.id}
-                  node={node}
+                  node={renderNode}
                   value={value}
                   zoom={zoom}
                   pan={pan}
