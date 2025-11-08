@@ -1,6 +1,6 @@
 import { memo, useState, useEffect, useRef, useMemo } from 'react';
 import cc from 'classcat';
-import { BitIntResolution, BlockType } from '@shared/tools/words/domain/blocks';
+import { BitIntResolution, BlockType, SignMode } from '@shared/tools/words/domain/blocks';
 import { validateMultibaseNumber } from '@utils/integer/validate';
 import { validateFloatNumber } from '@utils/float/validate';
 import { printToBase } from '@utils/integer/convert';
@@ -30,6 +30,89 @@ function pickResolution(bits: number): BitIntResolution {
   if (bits <= 256) return 256;
   if (bits <= 512) return 512;
   return 1024;
+}
+
+/** Get max value for a given resolution and signedness */
+function getMaxValue(resolution: BitIntResolution, signed: boolean): bigint {
+  if (signed) {
+    return (1n << BigInt(resolution - 1)) - 1n; // 2^(n-1) - 1
+  } else {
+    return (1n << BigInt(resolution)) - 1n; // 2^n - 1
+  }
+}
+
+/** Get min value for a given resolution and signedness */
+function getMinValue(resolution: BitIntResolution, signed: boolean): bigint {
+  if (signed) {
+    return -(1n << BigInt(resolution - 1)); // -2^(n-1)
+  } else {
+    return 0n;
+  }
+}
+
+/**
+ * Determine optimal sign and resolution for a value.
+ * Returns { signed, resolution } based on the auto-adapt logic.
+ */
+function determineOptimalSignAndResolution(
+  value: bigint,
+  fixedSigned?: boolean,
+  fixedResolution?: BitIntResolution
+): { signed: boolean; resolution: BitIntResolution } {
+  // If both are fixed, just return them
+  if (fixedSigned !== undefined && fixedResolution !== undefined) {
+    return { signed: fixedSigned, resolution: fixedResolution };
+  }
+
+  // If only resolution is fixed, determine sign
+  if (fixedResolution !== undefined) {
+    // If signed is not fixed, determine it
+    if (fixedSigned === undefined) {
+      // Negative always needs signed
+      if (value < 0n) {
+        return { signed: true, resolution: fixedResolution };
+      }
+      // Positive: use unsigned if possible
+      const maxUnsigned = getMaxValue(fixedResolution, false);
+      if (value <= maxUnsigned) {
+        return { signed: false, resolution: fixedResolution };
+      }
+      // Doesn't fit unsigned, use signed
+      return { signed: true, resolution: fixedResolution };
+    }
+    return { signed: fixedSigned, resolution: fixedResolution };
+  }
+
+  // If only signed is fixed, determine resolution
+  if (fixedSigned !== undefined) {
+    const requiredBits = fixedSigned ? getRequiredBitsForSigned(value) : getBitLength(value);
+    return { signed: fixedSigned, resolution: pickResolution(requiredBits) };
+  }
+
+  // Both are auto-adapt
+  // Start with signed by default, but switch to unsigned for positive numbers when beneficial
+  if (value < 0n) {
+    // Negative: must be signed
+    const requiredBits = getRequiredBitsForSigned(value);
+    return { signed: true, resolution: pickResolution(requiredBits) };
+  }
+
+  // Positive: try to find smallest representation
+  // First try current signed at minimal resolution
+  const requiredBitsSigned = getRequiredBitsForSigned(value);
+  const resolutionForSigned = pickResolution(requiredBitsSigned);
+
+  // Try unsigned
+  const requiredBitsUnsigned = getBitLength(value);
+  const resolutionForUnsigned = pickResolution(requiredBitsUnsigned);
+
+  // If unsigned uses smaller or equal resolution, prefer unsigned
+  if (resolutionForUnsigned <= resolutionForSigned) {
+    return { signed: false, resolution: resolutionForUnsigned };
+  }
+
+  // Otherwise use signed
+  return { signed: true, resolution: resolutionForSigned };
 }
 
 /** Get required bits for signed integer representation */
@@ -80,7 +163,7 @@ export interface CompactNumberInputProps {
   intValue: bigint;
   signed?: boolean;
   locked?: boolean;
-  onChange?: (value: bigint) => void;
+  onChange?: (value: bigint, metadata?: { signed: boolean; bits: BitIntResolution }) => void;
   onWidthWillChange?: (widthDelta: number) => void;
 }
 
@@ -89,40 +172,64 @@ function CompactNumberInputComponent({
   bits: propBits,
   base,
   intValue,
-  signed,
+  signed: propSigned,
   locked = false,
   onChange,
   onWidthWillChange,
 }: CompactNumberInputProps) {
-  // Internal bits state - can auto-adapt if propBits is not provided
-  const initialBits = useMemo<BitIntResolution>(() => {
-    if (propBits != null) return propBits;
-
+  // Calculate optimal state directly from intValue (no useState, always fresh)
+  const optimalState = useMemo(() => {
     if (type === 'float') {
-      return pickFloatResolution(intValue);
+      return {
+        bits: propBits ?? pickFloatResolution(intValue),
+        signed: true,
+      };
     } else {
-      const requiredBitLength = signed
-        ? getRequiredBitsForSigned(intValue)
-        : getBitLength(intValue);
-      return pickResolution(requiredBitLength);
+      const optimal = determineOptimalSignAndResolution(intValue, propSigned, propBits);
+      return {
+        bits: propBits ?? optimal.resolution,
+        signed: propSigned ?? optimal.signed,
+      };
     }
-  }, [propBits, type, intValue, signed]);
+  }, [propBits, propSigned, type, intValue]);
 
-  const [internalBits, setInternalBits] = useState<BitIntResolution>(initialBits);
+  // Internal state only for temporary changes during editing
+  const [editingBits, setEditingBits] = useState<BitIntResolution | null>(null);
+  const [editingSigned, setEditingSigned] = useState<boolean | null>(null);
+
+  // Use editing state if available, otherwise use optimal
+  const internalBits = editingBits ?? optimalState.bits;
+  const internalSigned = editingSigned ?? optimalState.signed;
+
   // Committed bits - only updates on Enter/blur, controls width
-  const [committedBits, setCommittedBits] = useState<BitIntResolution>(initialBits);
+  const [committedBits, setCommittedBits] = useState<BitIntResolution>(optimalState.bits);
+  const [committedSigned, setCommittedSigned] = useState<boolean>(optimalState.signed);
 
   // Use propBits if provided, otherwise use internal state for validation
   const bits = propBits ?? internalBits;
+  // Use propSigned if provided, otherwise use internal state
+  const signed = propSigned ?? internalSigned;
 
   // Use propBits if provided, otherwise use committed bits for width
   const displayBits = propBits ?? committedBits;
 
   const floatMode: FloatStandard = bits === 8 ? 'E4M3' : 'IEEE754';
-  const [value, setValue] = useState(
+
+  // Mask intValue to optimal bit resolution for display (not current bits to avoid flicker)
+  const maskedIntValue = useMemo(() => {
+    const mask = (1n << BigInt(optimalState.bits)) - 1n;
+    return intValue & mask;
+  }, [intValue, optimalState.bits]);
+
+  const [value, setValue] = useState(() =>
     type === 'float'
-      ? printToFloat(intValue, bits, floatMode)
-      : printToBase({ value: intValue, base, signed, bits })
+      ? printToFloat(intValue, optimalState.bits, floatMode)
+      : printToBase({
+          value: intValue & ((1n << BigInt(optimalState.bits)) - 1n),
+          base,
+          signed: optimalState.signed,
+          bits: optimalState.bits,
+        })
   );
   const [isEditing, setIsEditing] = useState(false);
   const [isValid, setIsValid] = useState(true);
@@ -137,72 +244,58 @@ function CompactNumberInputComponent({
     onWidthWillChangeRef.current = onWidthWillChange;
   }, [onChange, onWidthWillChange]);
 
-  // Update value and auto-adapt resolution when props change
+  // Derive display value directly - no useState flicker!
+  const displayValue = useMemo(() => {
+    if (isEditing) return value; // Don't change while editing
+
+    return type === 'float'
+      ? printToFloat(intValue, optimalState.bits, floatMode)
+      : printToBase({
+          value: maskedIntValue,
+          base,
+          signed: optimalState.signed,
+          bits: optimalState.bits,
+        });
+  }, [
+    isEditing,
+    value,
+    type,
+    intValue,
+    optimalState.bits,
+    optimalState.signed,
+    floatMode,
+    maskedIntValue,
+    base,
+  ]);
+
+  // Sync value state only when not editing
   useEffect(() => {
-    // DO NOT update value while user is editing - let them type freely!
+    if (isEditing) return;
+    setValue(displayValue);
+    setLastValidValue(displayValue);
+    setIsValid(true);
+  }, [displayValue, isEditing]);
+
+  // Update committed state when optimal changes
+  useEffect(() => {
     if (isEditing) return;
 
-    // Auto-adapt internal resolution if not in fixed mode - EXPAND AND COLLAPSE
-    if (propBits == null) {
-      if (type === 'float') {
-        const requiredResolution = pickFloatResolution(intValue);
-        if (requiredResolution !== internalBits) {
-          setInternalBits(requiredResolution);
-        }
-        if (requiredResolution !== committedBits) {
-          // Calculate width delta and notify parent BEFORE committing
-          const oldWidth = getWidthFromBits(committedBits);
-          const newWidth = getWidthFromBits(requiredResolution);
-          const widthDelta = newWidth - oldWidth;
+    if (optimalState.bits !== committedBits && propBits == null) {
+      const oldWidth = getWidthFromBits(committedBits);
+      const newWidth = getWidthFromBits(optimalState.bits);
+      const widthDelta = newWidth - oldWidth;
 
-          if (widthDelta !== 0) {
-            onWidthWillChangeRef.current?.(widthDelta);
-          }
-
-          setCommittedBits(requiredResolution);
-        }
-      } else {
-        const requiredBitLength = signed
-          ? getRequiredBitsForSigned(intValue)
-          : getBitLength(intValue);
-        const requiredResolution = pickResolution(requiredBitLength);
-        if (requiredResolution !== internalBits) {
-          setInternalBits(requiredResolution);
-        }
-        if (requiredResolution !== committedBits) {
-          // Calculate width delta and notify parent BEFORE committing
-          const oldWidth = getWidthFromBits(committedBits);
-          const newWidth = getWidthFromBits(requiredResolution);
-          const widthDelta = newWidth - oldWidth;
-
-          if (widthDelta !== 0) {
-            onWidthWillChangeRef.current?.(widthDelta);
-          }
-
-          setCommittedBits(requiredResolution);
-        }
+      if (widthDelta !== 0) {
+        onWidthWillChangeRef.current?.(widthDelta);
       }
+
+      setCommittedBits(optimalState.bits);
     }
 
-    const newValue =
-      type === 'float'
-        ? printToFloat(intValue, bits, floatMode)
-        : printToBase({ value: intValue, base, signed, bits });
-    setValue(newValue);
-    setLastValidValue(newValue);
-    setIsValid(true);
-  }, [
-    base,
-    bits,
-    floatMode,
-    intValue,
-    signed,
-    type,
-    propBits,
-    internalBits,
-    committedBits,
-    isEditing,
-  ]);
+    if (optimalState.signed !== committedSigned && propSigned == null) {
+      setCommittedSigned(optimalState.signed);
+    }
+  }, [optimalState, committedBits, committedSigned, propBits, propSigned, isEditing]);
 
   // Calculate width based on committed bits (memoized to prevent flickering)
   const width = useMemo(() => getWidthFromBits(displayBits), [displayBits]);
@@ -228,7 +321,7 @@ function CompactNumberInputComponent({
     return Math.max(0.9, Math.min(1.7, optimalFontSize));
   };
 
-  const fontSize = getFontSize(value, width);
+  const fontSize = getFontSize(isEditing ? value : displayValue, width);
   const getSignLabel = () => {
     if (signed) {
       return 'Signed';
@@ -251,7 +344,7 @@ function CompactNumberInputComponent({
 
   const adjustTextareaHeight = () => {
     if (inputRef.current) {
-      const actualHeight = Math.ceil(inputRef.current.getBoundingClientRect().height);
+      const actualHeight = Math.round(inputRef.current.getBoundingClientRect().height);
       inputRef.current.style.minHeight = `${actualHeight}px`;
     }
   };
@@ -271,23 +364,28 @@ function CompactNumberInputComponent({
     if (type === 'integer') {
       // In auto-adapt mode, validate with max resolution to allow any valid number
       const validationBits = propBits == null ? 1024 : bits;
+      // When auto-adapting sign, use signed for validation (more permissive)
+      const validationSigned: SignMode =
+        propSigned == null ? 'signed' : signed ? 'signed' : 'unsigned';
       const validation = validateMultibaseNumber(newValue, {
         base,
         bits: validationBits,
-        signed: signed ? 'signed' : 'unsigned',
+        signed: validationSigned,
       });
 
       if (validation.value !== undefined) {
-        // If auto-adapt mode, calculate required resolution and adapt
-        if (propBits == null) {
-          const requiredBitLength = signed
-            ? getRequiredBitsForSigned(validation.value)
-            : getBitLength(validation.value);
-          const requiredResolution = pickResolution(requiredBitLength);
+        // If auto-adapt mode, calculate required resolution and sign
+        if (propBits == null || propSigned == null) {
+          const optimal = determineOptimalSignAndResolution(validation.value, propSigned, propBits);
+
+          // ADAPT sign - use editing state during typing
+          if (propSigned == null && optimal.signed !== internalSigned) {
+            setEditingSigned(optimal.signed);
+          }
 
           // ADAPT resolution - both expand AND collapse
-          if (requiredResolution !== internalBits) {
-            setInternalBits(requiredResolution);
+          if (propBits == null && optimal.resolution !== internalBits) {
+            setEditingBits(optimal.resolution);
           }
         }
         setIsValid(true);
@@ -310,7 +408,7 @@ function CompactNumberInputComponent({
 
           // ADAPT resolution - both expand AND collapse
           if (requiredResolution !== internalBits) {
-            setInternalBits(requiredResolution);
+            setEditingBits(requiredResolution);
           }
         }
         setIsValid(true);
@@ -336,43 +434,67 @@ function CompactNumberInputComponent({
     if (type === 'integer') {
       // In auto-adapt mode, validate with max resolution to allow any valid number
       const validationBits = propBits == null ? 1024 : bits;
+      // When auto-adapting sign, use signed for validation (more permissive)
+      const validationSigned: SignMode =
+        propSigned == null ? 'signed' : signed ? 'signed' : 'unsigned';
       const validation = validateMultibaseNumber(value, {
         base,
         bits: validationBits,
-        signed: signed ? 'signed' : 'unsigned',
+        signed: validationSigned,
       });
 
       if (validation.value !== undefined) {
-        // If auto-adapt mode, calculate required resolution and adapt
-        if (propBits == null) {
-          const requiredBitLength = signed
-            ? getRequiredBitsForSigned(validation.value)
-            : getBitLength(validation.value);
-          const requiredResolution = pickResolution(requiredBitLength);
+        let finalSigned = signed;
+        let finalBits = bits;
 
-          // ADAPT resolution - both expand AND collapse
-          if (requiredResolution !== internalBits) {
-            setInternalBits(requiredResolution);
-          }
-          // Update committed bits to change width - ONLY if it actually changes
-          if (requiredResolution !== committedBits) {
+        // If auto-adapt mode, calculate required resolution and sign
+        if (propBits == null || propSigned == null) {
+          const optimal = determineOptimalSignAndResolution(validation.value, propSigned, propBits);
+
+          finalSigned = propSigned ?? optimal.signed;
+          finalBits = propBits ?? optimal.resolution;
+
+          // Update committed bits and sign to change width - ONLY if it actually changes
+          if (
+            (propBits == null && optimal.resolution !== committedBits) ||
+            (propSigned == null && optimal.signed !== committedSigned)
+          ) {
             // Calculate width delta and notify parent BEFORE committing
             const oldWidth = getWidthFromBits(committedBits);
-            const newWidth = getWidthFromBits(requiredResolution);
+            const newWidth = getWidthFromBits(optimal.resolution);
             const widthDelta = newWidth - oldWidth;
 
             if (widthDelta !== 0) {
               onWidthWillChange?.(widthDelta);
             }
 
-            setCommittedBits(requiredResolution);
+            if (propBits == null) setCommittedBits(optimal.resolution);
+            if (propSigned == null) setCommittedSigned(optimal.signed);
           }
         }
 
-        setLastValidValue(value);
+        // Clear editing state
+        setEditingBits(null);
+        setEditingSigned(null);
+
+        // Update display value with final sign and bits
+        const finalDisplayValue = printToBase({
+          value: validation.value,
+          base,
+          signed: finalSigned,
+          bits: finalBits,
+        });
+
+        // Convert to unsigned bit pattern for storage (BitInt stores unsigned values)
+        const mask = (1n << BigInt(finalBits)) - 1n;
+        const unsignedValue = validation.value & mask;
+
+        setLastValidValue(finalDisplayValue);
+        setValue(finalDisplayValue);
         setIsValid(true);
         setIsEditing(false);
-        onChangeRef.current?.(validation.value);
+        // Pass metadata so parent knows the sign and resolution
+        onChangeRef.current?.(unsignedValue, { signed: finalSigned, bits: finalBits });
         return;
       }
 
@@ -392,10 +514,9 @@ function CompactNumberInputComponent({
         if (propBits == null) {
           const requiredResolution = pickFloatResolution(validation.encoded);
 
-          // ADAPT resolution - both expand AND collapse
-          if (requiredResolution !== internalBits) {
-            setInternalBits(requiredResolution);
-          }
+          // Clear editing state
+          setEditingBits(null);
+
           // Update committed bits to change width - ONLY if it actually changes
           if (requiredResolution !== committedBits) {
             // Calculate width delta and notify parent BEFORE committing
@@ -462,7 +583,7 @@ function CompactNumberInputComponent({
           className={cc([styles.view, { [styles.viewLocked]: locked }])}
           style={{ fontSize: `${fontSize}rem` }}
         >
-          {value}
+          {displayValue}
         </div>
       )}
       <div className={styles.info} style={{ opacity: isEditing ? 0.6 : 0.8 }}>

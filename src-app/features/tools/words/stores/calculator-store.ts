@@ -6,6 +6,7 @@ import {
   CalculatorConnectionPointType,
   CalculatorNodeTypes,
   CalculatorNumberNodeData,
+  BitIntResolution,
 } from '@shared/tools/words/domain/blocks';
 import { PanPosition, SheetId } from '@shared/tools/words/domain/sheet';
 import { BitInt } from '@shared/data-access/bitint';
@@ -76,7 +77,8 @@ interface CalculatorStore extends CalculatorState {
   ) => void;
   updateNumberNodeDataInt: (
     nodeId: CalculatorNodeId,
-    int: BitInt | string | bigint | number | null
+    int: BitInt | string | bigint | number | null,
+    resolution?: BitIntResolution
   ) => void;
   updateNodeInputCount: (nodeId: CalculatorNodeId, inputCount: number) => void;
   removeNode: (nodeId: CalculatorNodeId) => void;
@@ -308,7 +310,7 @@ export const useCalculatorStore = create<CalculatorStore>((set, get) => ({
     });
   },
 
-  updateNumberNodeDataInt(nodeId, int) {
+  updateNumberNodeDataInt(nodeId, int, resolution) {
     const { sheetId } = get();
 
     set(state => {
@@ -325,12 +327,18 @@ export const useCalculatorStore = create<CalculatorStore>((set, get) => ({
               node.data = { int };
             }
           } else {
+            const targetResolution = resolution ?? 32;
             if (node.data?.int instanceof BitInt) {
-              node.data.int.setValue(int, { adjustResolution: 'auto' });
+              // Set value with specific resolution, don't auto-adjust
+              node.data.int.setValue(int);
+              // Manually set resolution if different
+              if (node.data.int.getResolution() !== targetResolution) {
+                node.data.int = new BitInt(int, targetResolution);
+              }
             } else if (node.data) {
-              node.data.int = new BitInt(int, 32);
+              node.data.int = new BitInt(int, targetResolution);
             } else {
-              node.data = { int: new BitInt(int, 32) };
+              node.data = { int: new BitInt(int, targetResolution) };
             }
           }
         }
