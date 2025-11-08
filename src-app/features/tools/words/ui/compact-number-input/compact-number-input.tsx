@@ -63,6 +63,16 @@ function pickFloatResolution(value: bigint): BitIntResolution {
   return 64;
 }
 
+/** Base width for 8-bit (1 byte) representation */
+const BYTE_WIDTH = 90;
+
+/** Calculate width in pixels based on bit resolution */
+function getWidthFromBits(bits: BitIntResolution): number {
+  // if (bits === 8) return BYTE_WIDTH;
+  if (bits <= 16) return BYTE_WIDTH * 2;
+  return BYTE_WIDTH * 4; // 32bit and above
+}
+
 export interface CompactNumberInputProps {
   type: BlockType;
   bits?: BitIntResolution;
@@ -126,13 +136,6 @@ function CompactNumberInputComponent({
     onChangeRef.current = onChange;
     onWidthWillChangeRef.current = onWidthWillChange;
   }, [onChange, onWidthWillChange]);
-
-  // Helper to calculate width from bits
-  const getWidthFromBits = (bits: BitIntResolution): number => {
-    if (bits === 8) return 90;
-    if (bits === 16) return 180;
-    return 360;
-  };
 
   // Update value and auto-adapt resolution when props change
   useEffect(() => {
@@ -202,25 +205,37 @@ function CompactNumberInputComponent({
   ]);
 
   // Calculate width based on committed bits (memoized to prevent flickering)
-  const width = useMemo(() => {
-    if (displayBits === 8) return 90;
-    if (displayBits === 16) return 180;
-    return 360; // 32bit and above (32, 64, 128, 256, 512, 1024)
-  }, [displayBits]);
+  const width = useMemo(() => getWidthFromBits(displayBits), [displayBits]);
 
-  // Calculate font size based on string length thresholds (1.7rem to 0.9rem)
-  const getFontSize = (str: string): number => {
-    const len = str.length;
-    // Use discrete thresholds to avoid font size changing on every keystroke
-    if (len <= 5) return 1.7;
-    if (len <= 8) return 1.5;
-    if (len <= 12) return 1.3;
-    if (len <= 16) return 1.1;
-    if (len <= 20) return 1.0;
-    return 0.9;
+  // Calculate optimal font size based on available width
+  const getFontSize = (str: string, containerWidth: number): number => {
+    if (str.length === 0) return 1.7; // Max size for empty string
+
+    // Constants
+    const padding = 16; // 8px on each side
+    const charWidthRatio = 0.6; // Monospace character width is ~60% of font size
+    const rootFontSize = parseFloat(getComputedStyle(document.documentElement).fontSize);
+
+    // Available width for text
+    const availableWidth = containerWidth - padding;
+
+    // Calculate optimal font size in rem
+    // availableWidth = str.length * fontSize(rem) * rootFontSize * charWidthRatio
+    // fontSize(rem) = availableWidth / (str.length * rootFontSize * charWidthRatio)
+    const optimalFontSize = availableWidth / (str.length * rootFontSize * charWidthRatio);
+
+    // Clamp between 0.9rem and 1.7rem
+    return Math.max(0.9, Math.min(1.7, optimalFontSize));
   };
 
-  const fontSize = getFontSize(value);
+  const fontSize = getFontSize(value, width);
+  const getSignLabel = () => {
+    if (signed) {
+      return 'Signed';
+    } else {
+      return 'Unsigned';
+    }
+  };
 
   const handleViewClick = () => {
     if (locked) return;
@@ -236,8 +251,8 @@ function CompactNumberInputComponent({
 
   const adjustTextareaHeight = () => {
     if (inputRef.current) {
-      inputRef.current.style.height = 'auto';
-      inputRef.current.style.height = `${inputRef.current.scrollHeight}px`;
+      const actualHeight = Math.ceil(inputRef.current.getBoundingClientRect().height);
+      inputRef.current.style.minHeight = `${actualHeight}px`;
     }
   };
 
@@ -450,6 +465,12 @@ function CompactNumberInputComponent({
           {value}
         </div>
       )}
+      <div className={styles.info} style={{ opacity: isEditing ? 0.6 : 0.8 }}>
+        <div>
+          <span>{bits} BIT</span>
+          {type !== 'float' && <span>{getSignLabel()}</span>}
+        </div>
+      </div>
     </div>
   );
 }
