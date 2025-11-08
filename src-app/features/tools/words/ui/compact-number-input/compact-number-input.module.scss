@@ -70,13 +70,16 @@
   }
 }
 
-.info {
+.analysis {
   display: flex;
+  flex-direction: column;
   justify-content: center;
+  align-items: center;
   position: relative;
+  gap: 2px;
   top: -8px;
 
-  & > div {
+  .info {
     background-color: var(--joy-palette-neutral-800);
     font-size: 0.7rem;
     color: var(--joy-palette-neutral-400);

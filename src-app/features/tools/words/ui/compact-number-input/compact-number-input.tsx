@@ -6,6 +6,7 @@ import { validateFloatNumber } from '@utils/float/validate';
 import { printToBase } from '@utils/integer/convert';
 import { printToFloat } from '@utils/float/convert';
 import { FloatStandard } from '@utils/float/types';
+import { CompactBits } from './compact-bits';
 import styles from './compact-number-input.module.scss';
 
 /** Get number of bits required to represent the value */
@@ -215,11 +216,12 @@ function CompactNumberInputComponent({
 
   const floatMode: FloatStandard = bits === 8 ? 'E4M3' : 'IEEE754';
 
-  // Mask intValue to optimal bit resolution for display (not current bits to avoid flicker)
+  // Mask intValue to committed bit resolution for display (stable, no flicker during editing)
   const maskedIntValue = useMemo(() => {
-    const mask = (1n << BigInt(optimalState.bits)) - 1n;
+    const bitsToUse = propBits ?? committedBits;
+    const mask = (1n << BigInt(bitsToUse)) - 1n;
     return intValue & mask;
-  }, [intValue, optimalState.bits]);
+  }, [intValue, committedBits, propBits]);
 
   const [value, setValue] = useState(() =>
     type === 'float'
@@ -234,6 +236,7 @@ function CompactNumberInputComponent({
   const [isEditing, setIsEditing] = useState(false);
   const [isValid, setIsValid] = useState(true);
   const [lastValidValue, setLastValidValue] = useState(value);
+  const [hoveredBit, setHoveredBit] = useState<number | null>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
   // Store callbacks in refs to avoid triggering effects when they change
@@ -557,6 +560,20 @@ function CompactNumberInputComponent({
     setIsEditing(false);
   };
 
+  const handleBitToggle = (bitIndex: number) => {
+    if (locked || type === 'float') return; // Only allow bit toggling for integers
+
+    // Toggle the bit
+    const newValue = intValue ^ (1n << BigInt(bitIndex));
+
+    // Mask to current bits
+    const mask = (1n << BigInt(bits)) - 1n;
+    const maskedValue = newValue & mask;
+
+    // Pass metadata so parent knows the sign and resolution
+    onChangeRef.current?.(maskedValue, { signed, bits });
+  };
+
   return (
     <div
       className={styles.container}
@@ -586,11 +603,25 @@ function CompactNumberInputComponent({
           {displayValue}
         </div>
       )}
-      <div className={styles.info} style={{ opacity: isEditing ? 0.6 : 0.8 }}>
-        <div>
-          <span>{bits} BIT</span>
-          {type !== 'float' && <span>{getSignLabel()}</span>}
+      <div className={styles.analysis} style={{ opacity: isEditing ? 0.6 : 0.8 }}>
+        <div className={styles.info}>
+          {hoveredBit !== null ? (
+            <span>BIT {hoveredBit + 1}</span>
+          ) : (
+            <>
+              <span>{bits} BIT</span>
+              {type !== 'float' && <span>{getSignLabel()}</span>}
+            </>
+          )}
         </div>
+        {type === 'integer' && (
+          <CompactBits
+            bits={displayBits}
+            intValue={maskedIntValue}
+            onBitToggle={locked ? undefined : handleBitToggle}
+            onBitHover={setHoveredBit}
+          />
+        )}
       </div>
     </div>
   );
