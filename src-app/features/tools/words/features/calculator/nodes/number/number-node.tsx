@@ -1,4 +1,4 @@
-import React, { useMemo, useRef } from 'react';
+import React, { useMemo, useRef, useCallback } from 'react';
 import { CalculatorNode, CalculatorNodeTypes } from '@shared/tools/words/domain/blocks';
 import { useCalculatorStore } from '@/words/stores/calculator-store';
 import { getNodeConnectionDefinitions } from '../../helpers/connection-helpers';
@@ -45,8 +45,26 @@ const NumberNodeComponent: React.FC<NumberNodeProps> = ({
   const colors = useNodeColors(node);
   const connectionDefinitions = useMemo(() => getNodeConnectionDefinitions(node), [node]);
   const updateNumberNodeDataInt = useCalculatorStore(state => state.updateNumberNodeDataInt);
+  const updateNodePosition = useCalculatorStore(state => state.updateNodePosition);
 
   const displayValue = node.data?.int ? Number(node.data.int.getValue()) : 0;
+
+  // Memoize handlers to avoid recreating on every render
+  const handleValueChange = useCallback(
+    (value: bigint) => {
+      updateNumberNodeDataInt(node.id, value);
+    },
+    [node.id, updateNumberNodeDataInt]
+  );
+
+  const handleWidthChange = useCallback(
+    (widthDelta: number) => {
+      // Center the resize by moving node left by half the delta
+      const newX = node.x - widthDelta / 2;
+      updateNodePosition(node.id, newX, node.y);
+    },
+    [node.id, node.x, node.y, updateNodePosition]
+  );
 
   // Create refs for elements you want to anchor to
   // const inputRef = useRef<HTMLInputElement>(null);
@@ -123,7 +141,8 @@ const NumberNodeComponent: React.FC<NumberNodeProps> = ({
               base={10}
               intValue={BigInt(displayValue)}
               signed={true}
-              onChange={value => updateNumberNodeDataInt(node.id, Number(value))}
+              onChange={handleValueChange}
+              onWidthWillChange={handleWidthChange}
             />
             {/* <Box sx={{ width: '100%' }}>
               <NumericControl

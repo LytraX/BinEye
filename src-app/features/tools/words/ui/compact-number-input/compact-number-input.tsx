@@ -32,6 +32,29 @@ function pickResolution(bits: number): BitIntResolution {
   return 1024;
 }
 
+/** Get required bits for signed integer representation */
+function getRequiredBitsForSigned(value: bigint): number {
+  if (value === 0n) return 1;
+
+  if (value > 0n) {
+    // Positive: need bitLength + 1 for sign bit
+    return getBitLength(value) + 1;
+  } else {
+    // Negative: check if it's exactly -2^n (like -128, -32768, etc.)
+    const absValue = -value;
+    const bitLength = getBitLength(absValue);
+
+    // Check if absValue is a power of 2
+    if ((absValue & (absValue - 1n)) === 0n) {
+      // It's -2^n, fits in bitLength bits (e.g., -128 fits in 8 bits)
+      return bitLength;
+    } else {
+      // Needs extra sign bit
+      return bitLength + 1;
+    }
+  }
+}
+
 /** Auto-detect resolution for float values - 32 for smaller values, 64 for larger */
 function pickFloatResolution(value: bigint): BitIntResolution {
   // For floats, check if the value fits in 32 bits
@@ -48,6 +71,7 @@ export interface CompactNumberInputProps {
   signed?: boolean;
   locked?: boolean;
   onChange?: (value: bigint) => void;
+  onWidthWillChange?: (widthDelta: number) => void;
 }
 
 function CompactNumberInputComponent({
@@ -58,6 +82,7 @@ function CompactNumberInputComponent({
   signed,
   locked = false,
   onChange,
+  onWidthWillChange,
 }: CompactNumberInputProps) {
   // Internal bits state - can auto-adapt if propBits is not provided
   const initialBits = useMemo<BitIntResolution>(() => {
@@ -66,10 +91,12 @@ function CompactNumberInputComponent({
     if (type === 'float') {
       return pickFloatResolution(intValue);
     } else {
-      const bitLength = getBitLength(intValue);
-      return pickResolution(bitLength);
+      const requiredBitLength = signed
+        ? getRequiredBitsForSigned(intValue)
+        : getBitLength(intValue);
+      return pickResolution(requiredBitLength);
     }
-  }, [propBits, type, intValue]);
+  }, [propBits, type, intValue, signed]);
 
   const [internalBits, setInternalBits] = useState<BitIntResolution>(initialBits);
   // Committed bits - only updates on Enter/blur, controls width
@@ -92,6 +119,21 @@ function CompactNumberInputComponent({
   const [lastValidValue, setLastValidValue] = useState(value);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
+  // Store callbacks in refs to avoid triggering effects when they change
+  const onChangeRef = useRef(onChange);
+  const onWidthWillChangeRef = useRef(onWidthWillChange);
+  useEffect(() => {
+    onChangeRef.current = onChange;
+    onWidthWillChangeRef.current = onWidthWillChange;
+  }, [onChange, onWidthWillChange]);
+
+  // Helper to calculate width from bits
+  const getWidthFromBits = (bits: BitIntResolution): number => {
+    if (bits === 8) return 90;
+    if (bits === 16) return 180;
+    return 360;
+  };
+
   // Update value and auto-adapt resolution when props change
   useEffect(() => {
     // DO NOT update value while user is editing - let them type freely!
@@ -105,15 +147,35 @@ function CompactNumberInputComponent({
           setInternalBits(requiredResolution);
         }
         if (requiredResolution !== committedBits) {
+          // Calculate width delta and notify parent BEFORE committing
+          const oldWidth = getWidthFromBits(committedBits);
+          const newWidth = getWidthFromBits(requiredResolution);
+          const widthDelta = newWidth - oldWidth;
+
+          if (widthDelta !== 0) {
+            onWidthWillChangeRef.current?.(widthDelta);
+          }
+
           setCommittedBits(requiredResolution);
         }
       } else {
-        const bitLength = getBitLength(intValue);
-        const requiredResolution = pickResolution(bitLength);
+        const requiredBitLength = signed
+          ? getRequiredBitsForSigned(intValue)
+          : getBitLength(intValue);
+        const requiredResolution = pickResolution(requiredBitLength);
         if (requiredResolution !== internalBits) {
           setInternalBits(requiredResolution);
         }
         if (requiredResolution !== committedBits) {
+          // Calculate width delta and notify parent BEFORE committing
+          const oldWidth = getWidthFromBits(committedBits);
+          const newWidth = getWidthFromBits(requiredResolution);
+          const widthDelta = newWidth - oldWidth;
+
+          if (widthDelta !== 0) {
+            onWidthWillChangeRef.current?.(widthDelta);
+          }
+
           setCommittedBits(requiredResolution);
         }
       }
@@ -203,7 +265,9 @@ function CompactNumberInputComponent({
       if (validation.value !== undefined) {
         // If auto-adapt mode, calculate required resolution and adapt
         if (propBits == null) {
-          const requiredBitLength = getBitLength(validation.value);
+          const requiredBitLength = signed
+            ? getRequiredBitsForSigned(validation.value)
+            : getBitLength(validation.value);
           const requiredResolution = pickResolution(requiredBitLength);
 
           // ADAPT resolution - both expand AND collapse
@@ -266,15 +330,26 @@ function CompactNumberInputComponent({
       if (validation.value !== undefined) {
         // If auto-adapt mode, calculate required resolution and adapt
         if (propBits == null) {
-          const requiredBitLength = getBitLength(validation.value);
+          const requiredBitLength = signed
+            ? getRequiredBitsForSigned(validation.value)
+            : getBitLength(validation.value);
           const requiredResolution = pickResolution(requiredBitLength);
 
           // ADAPT resolution - both expand AND collapse
           if (requiredResolution !== internalBits) {
             setInternalBits(requiredResolution);
           }
-          // Update committed bits to change width
+          // Update committed bits to change width - ONLY if it actually changes
           if (requiredResolution !== committedBits) {
+            // Calculate width delta and notify parent BEFORE committing
+            const oldWidth = getWidthFromBits(committedBits);
+            const newWidth = getWidthFromBits(requiredResolution);
+            const widthDelta = newWidth - oldWidth;
+
+            if (widthDelta !== 0) {
+              onWidthWillChange?.(widthDelta);
+            }
+
             setCommittedBits(requiredResolution);
           }
         }
@@ -282,7 +357,7 @@ function CompactNumberInputComponent({
         setLastValidValue(value);
         setIsValid(true);
         setIsEditing(false);
-        onChange?.(validation.value);
+        onChangeRef.current?.(validation.value);
         return;
       }
 
@@ -306,8 +381,17 @@ function CompactNumberInputComponent({
           if (requiredResolution !== internalBits) {
             setInternalBits(requiredResolution);
           }
-          // Update committed bits to change width
+          // Update committed bits to change width - ONLY if it actually changes
           if (requiredResolution !== committedBits) {
+            // Calculate width delta and notify parent BEFORE committing
+            const oldWidth = getWidthFromBits(committedBits);
+            const newWidth = getWidthFromBits(requiredResolution);
+            const widthDelta = newWidth - oldWidth;
+
+            if (widthDelta !== 0) {
+              onWidthWillChange?.(widthDelta);
+            }
+
             setCommittedBits(requiredResolution);
           }
         }
@@ -317,7 +401,7 @@ function CompactNumberInputComponent({
         setLastValidValue(displayValue);
         setIsValid(true);
         setIsEditing(false);
-        onChange?.(validation.encoded);
+        onChangeRef.current?.(validation.encoded);
         return;
       }
 
