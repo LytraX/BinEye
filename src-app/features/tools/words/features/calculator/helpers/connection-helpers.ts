@@ -6,8 +6,9 @@ import {
   BitOperations,
   CalculatorConnectionId,
 } from '@shared/tools/words/domain/blocks';
+import { AnchorPositioning } from '../types/anchor-positioning';
 
-export interface ConnectionPointDefinition {
+export interface ConnectionPointDefinition extends AnchorPositioning {
   id: CalculatorConnectionId;
   type: CalculatorConnectionPointType;
   x: number; // 0-1 relative position, negative positions from opposite edge

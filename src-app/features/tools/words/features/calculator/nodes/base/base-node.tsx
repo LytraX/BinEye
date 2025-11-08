@@ -24,6 +24,8 @@ export interface BaseNodeProps {
     type: CalculatorConnectionPointType,
     label?: string
   ) => void;
+  // Optional map of anchor IDs to their element refs for anchor-based positioning
+  anchorRefs?: Map<string, React.RefObject<HTMLElement | null>>;
 }
 
 export function BaseNode({
@@ -37,6 +39,7 @@ export function BaseNode({
   dotRadius = 6,
   children,
   onConnectionMouseDown,
+  anchorRefs,
 }: BaseNodeProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [dimensions, setDimensions] = useState({ width: 0, height: 0 });
@@ -74,6 +77,7 @@ export function BaseNode({
           connectionDefinitions.map(def => {
             const isHovered = hoveredPointId === `${nodeId}::${def.id}`;
             const isActive = activePointId === def.id;
+            const anchorRef = def.anchorId && anchorRefs ? anchorRefs.get(def.anchorId) : undefined;
 
             return (
               <ConnectionDot
@@ -93,6 +97,12 @@ export function BaseNode({
                 nodeY={y}
                 label={def.label}
                 onMouseDown={onConnectionMouseDown}
+                positionMode={def.positionMode}
+                anchorRef={anchorRef}
+                anchorAlign={def.anchorAlign}
+                anchorVerticalAlign={def.anchorVerticalAlign}
+                anchorOffset={def.anchorOffset}
+                containerRef={containerRef}
               />
             );
           })}

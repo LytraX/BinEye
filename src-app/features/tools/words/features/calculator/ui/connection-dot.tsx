@@ -1,8 +1,14 @@
-import React, { useRef, useEffect } from 'react';
+import React, { useRef, useEffect, useState } from 'react';
 import { CalculatorConnectionPointType } from '@shared/tools/words/domain/blocks';
 import { themeColor } from '@shared/theme/theme';
 import { useCalculatorStore } from '@/words/stores/calculator-store';
 import { useNodeDimensions } from '../contexts/node-dimensions-context';
+import {
+  PositionMode,
+  AnchorAlign,
+  AnchorVerticalAlign,
+  AnchorOffset,
+} from '../types/anchor-positioning';
 import styles from './connection-dot.module.scss';
 
 export interface ConnectionDotProps {
@@ -39,6 +45,13 @@ export interface ConnectionDotProps {
     type: CalculatorConnectionPointType,
     label?: string
   ) => void;
+  // Anchor-based positioning props
+  positionMode?: PositionMode;
+  anchorRef?: React.RefObject<HTMLElement | null>;
+  anchorAlign?: AnchorAlign | null;
+  anchorVerticalAlign?: AnchorVerticalAlign | null;
+  anchorOffset?: AnchorOffset | null;
+  containerRef?: React.RefObject<HTMLDivElement | null>;
 }
 
 export const ConnectionDot: React.FC<ConnectionDotProps> = ({
@@ -57,9 +70,16 @@ export const ConnectionDot: React.FC<ConnectionDotProps> = ({
   nodeY,
   label,
   onMouseDown,
+  positionMode = 'relative',
+  anchorRef,
+  anchorAlign = 'center',
+  anchorVerticalAlign = 'center',
+  anchorOffset,
+  containerRef,
 }) => {
   const dotRef = useRef<HTMLDivElement>(null);
   const { setConnectionPointPosition } = useNodeDimensions();
+  const [anchorPosition, setAnchorPosition] = useState<{ left: number; top: number } | null>(null);
 
   const color =
     type === 'transmitter'
@@ -70,8 +90,107 @@ export const ConnectionDot: React.FC<ConnectionDotProps> = ({
   const effectiveX = x < 0 ? 1 + x : x;
   const effectiveY = y < 0 ? 1 + y : y;
 
-  const leftPx = effectiveX * parentWidth;
-  const topPx = effectiveY * parentHeight;
+  const radius = isHovered ? dotRadius * 1.5 : dotRadius;
+  const maxRadius = dotRadius * 1.5; // Maximum radius for consistent positioning
+
+  // Calculate position based on mode
+  let leftPx: number;
+  let topPx: number;
+
+  if (positionMode === 'anchor' && anchorRef?.current && containerRef?.current && anchorPosition) {
+    // Use anchor-based positioning (hybrid: can use anchor for one axis and relative for the other)
+    // Note: CSS already applies translate(-50%, -50%), so we use the anchor position directly
+
+    // Horizontal positioning
+    if (anchorAlign !== undefined && anchorAlign !== null) {
+      // Use anchor position for X (CSS transform will center it)
+      leftPx = anchorPosition.left;
+    } else {
+      // Use relative positioning for X
+      leftPx = effectiveX * parentWidth;
+    }
+
+    // Vertical positioning
+    if (anchorVerticalAlign !== undefined && anchorVerticalAlign !== null) {
+      // Use anchor position for Y (CSS transform will center it)
+      topPx = anchorPosition.top;
+    } else {
+      // Use relative positioning for Y
+      topPx = effectiveY * parentHeight;
+    }
+  } else {
+    // Use relative positioning (default)
+    leftPx = effectiveX * parentWidth;
+    topPx = effectiveY * parentHeight;
+  }
+
+  // Calculate anchor-based position
+  useEffect(() => {
+    if (positionMode !== 'anchor' || !anchorRef?.current || !containerRef?.current) {
+      setAnchorPosition(null);
+      return;
+    }
+
+    const calculateAnchorPosition = () => {
+      if (!anchorRef.current || !containerRef.current) return;
+
+      const anchorRect = anchorRef.current.getBoundingClientRect();
+      const containerRect = containerRef.current.getBoundingClientRect();
+
+      // Calculate position relative to container
+      let left = 0;
+      let top = 0;
+
+      // Horizontal alignment
+      switch (anchorAlign) {
+        case 'left':
+          left = anchorRect.left - containerRect.left;
+          break;
+        case 'right':
+          left = anchorRect.right - containerRect.left;
+          break;
+        case 'center':
+        default:
+          left = anchorRect.left + anchorRect.width / 2 - containerRect.left;
+          break;
+      }
+
+      // Vertical alignment
+      switch (anchorVerticalAlign) {
+        case 'top':
+          top = anchorRect.top - containerRect.top;
+          break;
+        case 'bottom':
+          top = anchorRect.bottom - containerRect.top;
+          break;
+        case 'center':
+        default:
+          top = anchorRect.top + anchorRect.height / 2 - containerRect.top;
+          break;
+      }
+
+      // Apply offset
+      if (anchorOffset) {
+        left += anchorOffset.x ?? 0;
+        top += anchorOffset.y ?? 0;
+      }
+
+      setAnchorPosition({ left, top });
+    };
+
+    calculateAnchorPosition();
+
+    // Observe anchor element size changes
+    const resizeObserver = new ResizeObserver(calculateAnchorPosition);
+    resizeObserver.observe(anchorRef.current);
+    if (containerRef.current) {
+      resizeObserver.observe(containerRef.current);
+    }
+
+    return () => {
+      resizeObserver.disconnect();
+    };
+  }, [positionMode, anchorRef, containerRef, anchorAlign, anchorVerticalAlign, anchorOffset]);
 
   // Store ref in a data attribute for external access
   useEffect(() => {
@@ -80,9 +199,6 @@ export const ConnectionDot: React.FC<ConnectionDotProps> = ({
       dotRef.current.setAttribute('data-point-id', id);
     }
   }, [nodeId, id]);
-
-  const radius = isHovered ? dotRadius * 1.5 : dotRadius;
-  const maxRadius = dotRadius * 1.5; // Maximum radius for consistent positioning
 
   const getColor = () => {
     if (isActive) return themeColor('tools.words.sheets.calculator.connections.active');

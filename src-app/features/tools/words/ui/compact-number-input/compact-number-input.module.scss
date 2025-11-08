@@ -1,0 +1,70 @@
+.container {
+  position: relative;
+  display: block;
+  min-height: 2rem;
+  overflow: hidden;
+}
+
+.input,
+.view {
+  display: block;
+  font-family: monospace;
+  font-weight: bold;
+  text-align: center;
+  padding: 4px 8px;
+  margin: 0;
+  border-radius: 4px;
+  transition: background-color 0.2s, border-color 0.2s;
+  line-height: 1.4;
+  word-break: break-all;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  min-height: 2rem;
+  box-sizing: border-box;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 100% !important;
+}
+
+.input {
+  background-color: #0f172a;
+  color: #f59e0b;
+  border: 1px solid #f59e0b;
+  outline: none;
+  resize: none;
+  height: auto;
+  overflow-x: hidden !important;
+  overflow-y: hidden !important;
+
+  &.inputError {
+    color: #ef4444;
+    border-color: #ef4444;
+    background-color: rgba(239, 68, 68, 0.05);
+  }
+
+  &:focus {
+    border-color: #fbbf24;
+    box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.2);
+  }
+}
+
+.view {
+  color: #f8fafc;
+  cursor: text;
+  user-select: none;
+  border: 1px solid transparent;
+
+  &:hover {
+    background-color: rgba(245, 158, 11, 0.1);
+    border-color: rgba(245, 158, 11, 0.3);
+  }
+
+  &.viewLocked {
+    cursor: default;
+
+    &:hover {
+      background-color: transparent;
+      border-color: transparent;
+    }
+  }
+}

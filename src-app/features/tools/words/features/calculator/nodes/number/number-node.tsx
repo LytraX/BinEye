@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useMemo, useRef } from 'react';
 import { CalculatorNode, CalculatorNodeTypes } from '@shared/tools/words/domain/blocks';
 import { useCalculatorStore } from '@/words/stores/calculator-store';
 import { getNodeConnectionDefinitions } from '../../helpers/connection-helpers';
@@ -6,6 +6,9 @@ import { BaseNode, BaseNodeProps } from '../base/base-node';
 import { NodeHeader } from '../base/node-header';
 import { useNodeColors } from '../use-node-colors';
 import nodesStyles from '../nodes.module.scss';
+import { NumericControl } from '@ui/numeric-control';
+import { Box } from '@mui/joy';
+import { CompactNumberInput } from '@/words/ui/compact-number-input';
 
 export interface NumberNodeProps
   extends Omit<
@@ -45,8 +48,15 @@ const NumberNodeComponent: React.FC<NumberNodeProps> = ({
 
   const displayValue = node.data?.int ? Number(node.data.int.getValue()) : 0;
 
-  const [isEditing, setIsEditing] = useState(false);
-  const [editValue, setEditValue] = useState(displayValue.toString());
+  // Create refs for elements you want to anchor to
+  // const inputRef = useRef<HTMLInputElement>(null);
+
+  // Build the anchor refs map
+  // const anchorRefs = useMemo(() => {
+  //   const map = new Map<string, React.RefObject<HTMLElement | null>>();
+  //   map.set('input-a-test', inputRef); // ID must match anchorId
+  //   return map;
+  // }, []);
 
   // Get the active point ID from connection state
   // hoveredPointId is in format "nodeId::pointId", so we need to extract just the pointId
@@ -61,38 +71,6 @@ const NumberNodeComponent: React.FC<NumberNodeProps> = ({
       })()
     : null;
 
-  const handleInputClick = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    setIsEditing(true);
-  };
-
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setEditValue(e.target.value);
-  };
-
-  const handleInputBlur = () => {
-    setIsEditing(false);
-    try {
-      const numValue = parseInt(editValue, 10);
-      if (!isNaN(numValue)) {
-        updateNumberNodeDataInt(node.id, numValue);
-      } else {
-        setEditValue(displayValue.toString());
-      }
-    } catch (err) {
-      setEditValue(displayValue.toString());
-    }
-  };
-
-  const handleInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter') {
-      handleInputBlur();
-    } else if (e.key === 'Escape') {
-      setIsEditing(false);
-      setEditValue(displayValue.toString());
-    }
-  };
-
   return (
     <div
       onMouseDown={e => onClick && onClick(e, node.id)}
@@ -102,7 +80,7 @@ const NumberNodeComponent: React.FC<NumberNodeProps> = ({
           ...colors.var.definitions,
           left: node.x,
           top: node.y,
-          width: 200,
+          minWidth: 200,
           zIndex: zIndex ?? 0,
         } as React.CSSProperties
       }
@@ -126,6 +104,7 @@ const NumberNodeComponent: React.FC<NumberNodeProps> = ({
         y={node.y}
         connectionDefinitions={connectionDefinitions}
         activePointId={activePointId}
+        // anchorRefs={anchorRefs}
       >
         <div className={nodesStyles.container}>
           {/* Value Input/Display */}
@@ -136,55 +115,34 @@ const NumberNodeComponent: React.FC<NumberNodeProps> = ({
               alignItems: 'center',
               justifyContent: 'center',
               padding: '16px',
+              flexDirection: 'column',
             }}
           >
-            {isEditing ? (
-              <input
-                type="text"
-                value={editValue}
-                onChange={handleInputChange}
-                onBlur={handleInputBlur}
-                onKeyDown={handleInputKeyDown}
-                autoFocus
-                style={{
-                  width: '100%',
-                  fontSize: '20px',
-                  fontWeight: 'bold',
-                  fontFamily: 'monospace',
-                  textAlign: 'center',
-                  backgroundColor: '#0f172a',
-                  color: '#f59e0b',
-                  border: '1px solid #f59e0b',
-                  borderRadius: '4px',
-                  padding: '4px 8px',
-                  outline: 'none',
+            <CompactNumberInput
+              type="integer"
+              base={10}
+              intValue={BigInt(displayValue)}
+              signed={true}
+              onChange={value => updateNumberNodeDataInt(node.id, Number(value))}
+            />
+            {/* <Box sx={{ width: '100%' }}>
+              <NumericControl
+                ref={inputRef}
+                label="Inputs count"
+                labelProps={{
+                  sx: {
+                    alignSelf: 'center',
+                    color: 'text.secondary',
+                  },
+                }}
+                // value={node.inputCount ?? 2}
+                minimumValue={2}
+                maximumValue={6}
+                onChange={v => {
+                  // updateNodeInputCount(node.id, v);
                 }}
               />
-            ) : (
-              <div
-                onClick={handleInputClick}
-                style={{
-                  fontSize: '24px',
-                  fontWeight: 'bold',
-                  color: '#f8fafc',
-                  fontFamily: 'monospace',
-                  cursor: 'text',
-                  padding: '4px 8px',
-                  borderRadius: '4px',
-                  transition: 'background-color 0.2s',
-                  minWidth: '60px',
-                  textAlign: 'center',
-                }}
-                onMouseEnter={e => {
-                  e.currentTarget.style.backgroundColor = 'rgba(245, 158, 11, 0.1)';
-                }}
-                onMouseLeave={e => {
-                  e.currentTarget.style.backgroundColor = 'transparent';
-                }}
-              >
-                {displayValue}
-              </div>
-            )}
+            </Box> */}
           </div>
         </div>
       </BaseNode>

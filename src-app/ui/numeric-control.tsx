@@ -8,7 +8,8 @@ import Input, { type InputProps as JoyInputProps } from '@mui/joy/Input';
 import { LuMinus as MinusIcon, LuPlus as PlusIcon } from 'react-icons/lu';
 import { useLongPress } from './use-long-press';
 
-export interface NumericControlProps extends Pick<JoyInputProps, 'size'> {
+export interface NumericControlProps extends Pick<JoyInputProps, 'ref' | 'size'> {
+  inputControlRef?: React.Ref<HTMLDivElement | null>;
   value?: number;
   defaultValue?: number;
   onChange: (value: number) => void;
@@ -44,6 +45,8 @@ const parseNumber = (value: string) => {
 };
 
 export function NumericControl({
+  ref,
+  inputControlRef,
   value,
   defaultValue,
   onChange,
@@ -291,14 +294,24 @@ export function NumericControl({
   }
 
   return (
-    <Box {...containerProps} sx={{ display: 'flex', alignItems: 'center', ...containerProps?.sx }}>
-      <FormControl error={isInvalid} disabled={disabled} size="sm" sx={{ flexGrow: 1 }}>
+    <Box
+      {...containerProps}
+      ref={ref}
+      sx={{ display: 'flex', alignItems: 'center', ...containerProps?.sx }}
+    >
+      <FormControl
+        error={isInvalid}
+        disabled={disabled}
+        size="sm"
+        sx={{ width: '100%', flexGrow: 1 }}
+      >
         {label && (
           <FormLabel {...labelProps} htmlFor={inputId}>
             {label}
           </FormLabel>
         )}
         <Input
+          ref={inputControlRef}
           id={inputId}
           value={internalValue}
           onChange={handleInputChange}
