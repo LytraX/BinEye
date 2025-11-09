@@ -42,7 +42,7 @@ function CompactBitsComponent({ bits, intValue, onBitToggle, onBitHover }: Compa
     const spacing = 2; // 2px between dots
     const availableWidth = containerWidth - padding * 2;
     const totalGaps = bitsPerRow - 1;
-    const dotSize = (availableWidth - totalGaps * spacing) / bitsPerRow;
+    const dotSize = Math.min((availableWidth - totalGaps * spacing) / bitsPerRow, 10);
 
     const rowHeight = dotSize;
     const rowSpacing = 4;
@@ -78,7 +78,8 @@ function CompactBitsComponent({ bits, intValue, onBitToggle, onBitHover }: Compa
     // Clear with transparency
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-    ctx.scale(dpr, dpr);
+    // Reset transform to prevent accumulation, then scale
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     // Colors from CSS variables
     const rootStyles = getComputedStyle(document.documentElement);
@@ -147,37 +148,32 @@ function CompactBitsComponent({ bits, intValue, onBitToggle, onBitHover }: Compa
   }, [redraw]);
 
   const getBitIndexFromPoint = useCallback(
-    (x: number, y: number): number | null => {
-      const layout = layoutRef.current;
-      if (!layout) return null;
+    (x: number, y: number, canvasWidth: number): number | null => {
+      // Recalculate layout based on ACTUAL canvas width to avoid stale values
+      const bitsPerRow = bits > 32 ? 32 : bits;
+      const rows = Math.ceil(bits / bitsPerRow);
+      const padding = 2;
+      const spacing = 2;
+      const availableWidth = canvasWidth - padding * 2;
+      const totalGaps = bitsPerRow - 1;
+      const dotSize = Math.min((availableWidth - totalGaps * spacing) / bitsPerRow, 10);
+      const rowHeight = dotSize;
+      const rowSpacing = 4;
 
-      const { rows, bitsPerRow, dotSize, spacing, padding, rowHeight, rowSpacing } = layout;
+      // Determine row by splitting the y-space evenly
+      const rowIndex = Math.floor((y - padding) / (rowHeight + rowSpacing));
+      if (rowIndex < 0 || rowIndex >= rows) return null;
 
-      // Determine which row was clicked
-      const row = Math.floor((y - padding) / (rowHeight + rowSpacing));
-      if (row < 0 || row >= rows) return null;
+      // Determine column by splitting the x-space evenly
+      const colIndex = Math.floor((x - padding) / (dotSize + spacing));
+      if (colIndex < 0 || colIndex >= bitsPerRow) return null;
 
-      // Determine which column was clicked using rectangular hit areas
-      const xInRow = x - padding;
-
-      // Calculate which bit column was clicked
-      let col = -1;
-      for (let c = 0; c < bitsPerRow; c++) {
-        const bitX = c * (dotSize + spacing);
-        const bitXEnd = c === bitsPerRow - 1 ? bitX + dotSize : bitX + dotSize + spacing;
-
-        if (xInRow >= bitX && xInRow < bitXEnd) {
-          col = c;
-          break;
-        }
-      }
-
-      if (col < 0 || col >= bitsPerRow) return null;
-
-      const i = row * bitsPerRow + col;
+      // Calculate the linear bit position
+      const i = rowIndex * bitsPerRow + colIndex;
       if (i >= bits) return null;
 
-      return bits - i - 1; // MSB first
+      // Return the bit index (MSB first)
+      return bits - i - 1;
     },
     [bits]
   );
@@ -193,7 +189,7 @@ function CompactBitsComponent({ bits, intValue, onBitToggle, onBitHover }: Compa
       const x = e.clientX - rect.left;
       const y = e.clientY - rect.top;
 
-      const bitIndex = getBitIndexFromPoint(x, y);
+      const bitIndex = getBitIndexFromPoint(x, y, rect.width);
       onBitHover(bitIndex);
     },
     [onBitHover, getBitIndexFromPoint]
@@ -222,7 +218,7 @@ function CompactBitsComponent({ bits, intValue, onBitToggle, onBitHover }: Compa
       const x = e.clientX - rect.left;
       const y = e.clientY - rect.top;
 
-      const bitIndex = getBitIndexFromPoint(x, y);
+      const bitIndex = getBitIndexFromPoint(x, y, rect.width);
       if (bitIndex !== null) {
         onBitToggle(bitIndex);
       }
