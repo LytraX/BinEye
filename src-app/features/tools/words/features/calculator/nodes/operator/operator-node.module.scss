@@ -1,0 +1,22 @@
+
+.valueContainer {
+  margin-inline: 24px;
+  margin-block: 12px;
+}
+
+.valueDisplay {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  min-height: 60px;
+}
+
+.valueDisplayEmpty {
+  font-size: 24px;
+  font-weight: bold;
+  color: #f8fafc;
+  font-family: monospace;
+  pointer-events: none;
+}

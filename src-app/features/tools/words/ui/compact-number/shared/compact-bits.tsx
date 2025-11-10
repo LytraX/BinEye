@@ -1,4 +1,4 @@
-import { memo, useEffect, useRef, useCallback } from 'react';
+import { memo, useEffect, useRef, useCallback, useState } from 'react';
 import { BitIntResolution } from '@shared/tools/words/domain/blocks';
 import styles from './compact-bits.module.scss';
 
@@ -12,6 +12,7 @@ interface CompactBitsProps {
 function CompactBitsComponent({ bits, intValue, onBitToggle, onBitHover }: CompactBitsProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const [hoveredBitIndex, setHoveredBitIndex] = useState<number | null>(null);
   const layoutRef = useRef<{
     rows: number;
     bitsPerRow: number;
@@ -91,6 +92,7 @@ function CompactBitsComponent({ bits, intValue, onBitToggle, onBitHover }: Compa
     for (let i = 0; i < bits; i++) {
       const bitIndex = bits - i - 1; // MSB first
       const isSet = (intValue & (1n << BigInt(bitIndex))) !== 0n;
+      const isHovered = bitIndex === hoveredBitIndex;
 
       // Calculate position
       const row = Math.floor(i / bitsPerRow);
@@ -110,8 +112,17 @@ function CompactBitsComponent({ bits, intValue, onBitToggle, onBitHover }: Compa
         ctx.lineWidth = 1;
         ctx.stroke();
       }
+
+      // Draw hover highlight border
+      if (isHovered) {
+        ctx.beginPath();
+        ctx.arc(x + dotSize / 2, y + dotSize / 2, dotSize / 2 + 1, 0, Math.PI * 2);
+        ctx.strokeStyle = fillColor;
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
     }
-  }, [bits, intValue, computeLayout]);
+  }, [computeLayout, bits, intValue, hoveredBitIndex]);
 
   // Redraw on value changes
   useEffect(() => {
@@ -180,8 +191,6 @@ function CompactBitsComponent({ bits, intValue, onBitToggle, onBitHover }: Compa
 
   const handlePointerMove = useCallback(
     (e: React.PointerEvent<HTMLCanvasElement>) => {
-      if (!onBitHover) return;
-
       const canvas = canvasRef.current;
       if (!canvas) return;
 
@@ -190,12 +199,23 @@ function CompactBitsComponent({ bits, intValue, onBitToggle, onBitHover }: Compa
       const y = e.clientY - rect.top;
 
       const bitIndex = getBitIndexFromPoint(x, y, rect.width);
-      onBitHover(bitIndex);
+
+      // Update local hover state for visual feedback
+      setHoveredBitIndex(bitIndex);
+
+      // Call parent callback if provided
+      if (onBitHover) {
+        onBitHover(bitIndex);
+      }
     },
     [onBitHover, getBitIndexFromPoint]
   );
 
   const handlePointerLeave = useCallback(() => {
+    // Clear local hover state
+    setHoveredBitIndex(null);
+
+    // Call parent callback if provided
     if (onBitHover) {
       onBitHover(null);
     }

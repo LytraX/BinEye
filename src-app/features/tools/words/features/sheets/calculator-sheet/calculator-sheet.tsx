@@ -12,6 +12,7 @@ import {
   CalculatorConnectionPointType,
   BitOperations,
   CalculatorNode,
+  BitIntResolution,
 } from '@shared/tools/words/domain/blocks';
 import {
   getDistance,
@@ -301,9 +302,10 @@ function CalculatorSheetInner({ ref }: SheetProps) {
       nodeMap.set(node.id, node);
     });
 
-    const valueCache = new Map<string, number | null>();
+    type ComputedValue = { value: bigint; bits: BitIntResolution } | null;
+    const valueCache = new Map<string, ComputedValue>();
 
-    const calculate = (nodeId: string, visited: Set<string>): number | null => {
+    const calculate = (nodeId: string, visited: Set<string>): ComputedValue => {
       if (valueCache.has(nodeId)) {
         return valueCache.get(nodeId) ?? null;
       }
@@ -322,11 +324,14 @@ function CalculatorSheetInner({ ref }: SheetProps) {
         return null;
       }
 
-      let computed: number | null = null;
+      let computed: ComputedValue = null;
 
       if (node.type === CalculatorNodeTypes.Number) {
         if (isBitIntNumberNode(node)) {
-          computed = Number(node.data.int.getValue());
+          computed = {
+            value: node.data.int.getValue(),
+            bits: node.data.int.getResolution(),
+          };
         }
       } else if (node.type === CalculatorNodeTypes.Operation) {
         if (node.operation === BitOperations.BitwiseNot) {
@@ -336,7 +341,10 @@ function CalculatorSheetInner({ ref }: SheetProps) {
             if (parsed) {
               const inputA = calculate(parsed.nodeId, visited);
               if (inputA !== null) {
-                computed = ~inputA;
+                // Mask to input's bit width to preserve resolution
+                const mask = (1n << BigInt(inputA.bits)) - 1n;
+                const result = ~inputA.value & mask;
+                computed = { value: result, bits: inputA.bits };
               }
             }
           }
@@ -347,7 +355,7 @@ function CalculatorSheetInner({ ref }: SheetProps) {
         ) {
           const inputCount = node.inputCount ?? 2;
           const labels = ['a', 'b', 'c', 'd', 'e', 'f'];
-          const inputs: number[] = [];
+          const inputs: NonNullable<ComputedValue>[] = [];
 
           for (let i = 0; i < inputCount; i++) {
             const inputConnection = node.connections[`input-${labels[i]}`];
@@ -363,28 +371,40 @@ function CalculatorSheetInner({ ref }: SheetProps) {
           }
 
           if (inputs.length >= 2) {
-            let result = inputs[0];
-            for (let i = 1; i < inputs.length; i++) {
-              switch (node.operation) {
-                case BitOperations.BitwiseAnd:
-                  result = result & inputs[i];
-                  break;
-                case BitOperations.BitwiseOr:
-                  result = result | inputs[i];
-                  break;
-                case BitOperations.BitwiseXor:
-                  result = result ^ inputs[i];
-                  break;
+            // Use the largest bit width among inputs
+            const maxBits = Math.max(...inputs.map(inp => inp.bits)) as BitIntResolution;
+
+            // Safety check
+            if (!maxBits || isNaN(maxBits)) {
+              computed = null;
+            } else {
+              let result = inputs[0].value;
+
+              for (let i = 1; i < inputs.length; i++) {
+                switch (node.operation) {
+                  case BitOperations.BitwiseAnd:
+                    result = result & inputs[i].value;
+                    break;
+                  case BitOperations.BitwiseOr:
+                    result = result | inputs[i].value;
+                    break;
+                  case BitOperations.BitwiseXor:
+                    result = result ^ inputs[i].value;
+                    break;
+                }
               }
+
+              // Mask to max bit width
+              const mask = (1n << BigInt(maxBits)) - 1n;
+              computed = { value: result & mask, bits: maxBits };
             }
-            computed = result;
           }
         } else {
           const inputAConnection = node.connections['input-a'];
           const inputBConnection = node.connections['input-b'];
 
-          let inputA: number | null = null;
-          let inputB: number | null = null;
+          let inputA: ComputedValue = null;
+          let inputB: ComputedValue = null;
 
           if (inputAConnection && typeof inputAConnection === 'string') {
             const parsed = parseConnectionRef(inputAConnection);
@@ -401,16 +421,30 @@ function CalculatorSheetInner({ ref }: SheetProps) {
           }
 
           if (inputA !== null && inputB !== null) {
+            // Type narrowing: inputA and inputB are guaranteed non-null here
+            const validInputA: NonNullable<ComputedValue> = inputA;
+            const validInputB: NonNullable<ComputedValue> = inputB;
+
+            // Use the bit width of the value being shifted (inputA)
+            const resultBits = validInputA.bits;
+            const mask = (1n << BigInt(resultBits)) - 1n;
+            // Convert shift amount to Number (BigInt shift requires Number)
+            const shiftAmount = validInputB.value;
+
             switch (node.operation) {
               case BitOperations.ShiftLeft:
-                computed = inputA << inputB;
+                computed = { value: (validInputA.value << shiftAmount) & mask, bits: resultBits };
                 break;
               case BitOperations.ShiftRight:
-                computed = inputA >> inputB;
+                // For signed right shift, preserve sign bit within the bit width
+                computed = { value: validInputA.value >> shiftAmount, bits: resultBits };
                 break;
-              case BitOperations.ShiftRightUnsigned:
-                computed = inputA >>> inputB;
+              case BitOperations.ShiftRightUnsigned: {
+                // Unsigned right shift: mask to bit width first, then shift
+                const unsigned = validInputA.value & mask;
+                computed = { value: unsigned >> shiftAmount, bits: resultBits };
                 break;
+              }
             }
           }
         }

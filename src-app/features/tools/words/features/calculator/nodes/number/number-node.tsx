@@ -7,7 +7,7 @@ import {
 } from '@shared/tools/words/domain/blocks';
 import { NumericControl } from '@ui/numeric-control';
 import { useCalculatorStore } from '@/words/stores/calculator-store';
-import { CompactNumberInput } from '@/words/ui/compact-number-input';
+import { CompactNumberInput } from '@/words/ui/compact-number/compact-number-input';
 import { getNodeConnectionDefinitions } from '../../helpers/connection-helpers';
 import { BaseNode, BaseNodeProps } from '../base/base-node';
 import { useNodeColors } from '../use-node-colors';
@@ -28,7 +28,7 @@ export interface NumberNodeProps
     | 'zoom'
   > {
   node: CalculatorNode;
-  value: number | null;
+  value: { value: bigint; bits: BitIntResolution } | null;
   zIndex?: number;
   onDelete?: (e: React.MouseEvent, nodeId: string) => void;
   onClick?: (e: React.MouseEvent, nodeId: string) => void;

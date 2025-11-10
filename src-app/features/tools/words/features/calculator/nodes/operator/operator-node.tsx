@@ -1,17 +1,21 @@
 import React, { useMemo, useState } from 'react';
 import { Box } from '@mui/joy';
+import cc from 'classcat';
 import {
   CalculatorNode,
   CalculatorNodeTypes,
   BitOperations,
+  BitIntResolution,
 } from '@shared/tools/words/domain/blocks';
 import { useCalculatorStore } from '@/words/stores/calculator-store';
 import { NumericControl } from '@ui/numeric-control';
+import { CompactNumberView } from '@/words/ui/compact-number/compact-number-view';
 import { getNodeConnectionDefinitions } from '../../helpers/connection-helpers';
 import { BaseNode, BaseNodeProps } from '../base/base-node';
 import { NodeHeader } from '../base/node-header';
 import { useNodeColors } from '../use-node-colors';
 import nodesStyles from '../nodes.module.scss';
+import styles from './operator-node.module.scss';
 
 export interface OperatorNodeProps
   extends Omit<
@@ -27,7 +31,7 @@ export interface OperatorNodeProps
     | 'zoom'
   > {
   node: CalculatorNode;
-  value: number | null;
+  value: { value: bigint; bits: BitIntResolution } | null;
   zIndex?: number;
   onDelete?: (e: React.MouseEvent, nodeId: string) => void;
   onClick?: (e: React.MouseEvent, nodeId: string) => void;
@@ -92,7 +96,7 @@ const OperatorNodeComponent: React.FC<OperatorNodeProps> = ({
           ...colors.var.definitions,
           left: node.x,
           top: node.y,
-          width: 380,
+          minWidth: 380,
           zIndex: zIndex ?? 0,
         } as React.CSSProperties
       }
@@ -119,31 +123,23 @@ const OperatorNodeComponent: React.FC<OperatorNodeProps> = ({
       >
         <div className={nodesStyles.container}>
           <div
-            style={{
-              marginInline: '24px',
-              marginBlock: '12px',
-            }}
+            className={styles.valueContainer}
             onMouseEnter={() => setHoveredContent(true)}
             onMouseLeave={() => setHoveredContent(false)}
           >
             {/* Value Display */}
-            <div
-              style={{
-                flex: 1,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                padding: '16px',
-                fontSize: '24px',
-                fontWeight: 'bold',
-                color: '#f8fafc',
-                fontFamily: 'monospace',
-                minHeight: '60px',
-                pointerEvents: 'none',
-              }}
-            >
-              {value !== null ? value : '?'}
-            </div>
+            {value !== null ? (
+              <div className={styles.valueDisplay}>
+                <CompactNumberView
+                  type="integer"
+                  base={10}
+                  intValue={value.value}
+                  bits={value.bits}
+                />
+              </div>
+            ) : (
+              <div className={cc([styles.valueDisplay, styles.valueDisplayEmpty])}>?</div>
+            )}
             {supportsDynamicInputs && (
               <Box>
                 <NumericControl
