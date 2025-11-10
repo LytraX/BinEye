@@ -94,7 +94,7 @@ export class BitInt {
   /**
    * Gets the current bit resolution
    */
-  getResolution(): number {
+  getResolution(): BitIntResolution {
     return this.resolution;
   }
 

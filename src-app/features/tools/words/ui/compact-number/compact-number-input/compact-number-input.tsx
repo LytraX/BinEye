@@ -202,9 +202,12 @@ function CompactNumberInputComponent({
       inputRef.current.style.height = 'auto';
       inputRef.current.style.minHeight = 'auto';
 
-      // Measure the unscaled height (offsetHeight ignores transforms)
-      const textareaNaturalHeight = inputRef.current.offsetHeight;
-      const finalHeight = Math.round(textareaNaturalHeight);
+      // Measure the unscaled content height; scrollHeight expands with wrapped text but ignores borders
+      const textareaNaturalHeight = inputRef.current.scrollHeight;
+      const style = window.getComputedStyle(inputRef.current);
+      const borderTop = parseFloat(style.borderTopWidth) || 0;
+      const borderBottom = parseFloat(style.borderBottomWidth) || 0;
+      const finalHeight = Math.round(textareaNaturalHeight + borderTop + borderBottom);
 
       // Set both height and minHeight to the same value
       inputRef.current.style.height = `${finalHeight}px`;

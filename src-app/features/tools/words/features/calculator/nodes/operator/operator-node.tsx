@@ -1,5 +1,4 @@
-import React, { useMemo, useState } from 'react';
-import { Box } from '@mui/joy';
+import React, { useMemo } from 'react';
 import cc from 'classcat';
 import {
   CalculatorNode,
@@ -8,12 +7,15 @@ import {
   BitIntResolution,
 } from '@shared/tools/words/domain/blocks';
 import { useCalculatorStore } from '@/words/stores/calculator-store';
-import { NumericControl } from '@ui/numeric-control';
 import { CompactNumberView } from '@/words/ui/compact-number/compact-number-view';
-import { getNodeConnectionDefinitions } from '../../helpers/connection-helpers';
+import {
+  getNodeConnectionDefinitions,
+  getNodeDynamicInputCountDefinitions,
+} from '../../helpers/connection-helpers';
+import { DynamicConnectionSpinner } from '../../ui/dynamic-connection-spinner';
 import { BaseNode, BaseNodeProps } from '../base/base-node';
-import { NodeHeader } from '../base/node-header';
 import { useNodeColors } from '../use-node-colors';
+import { NodeHeader } from '../base/node-header';
 import nodesStyles from '../nodes.module.scss';
 import styles from './operator-node.module.scss';
 
@@ -60,10 +62,10 @@ const OperatorNodeComponent: React.FC<OperatorNodeProps> = ({
   }
 
   const colors = useNodeColors(node);
-  const [hoveredContent, setHoveredContent] = useState<boolean>(false);
   const updateNodeInputCount = useCalculatorStore(state => state.updateNodeInputCount);
 
   const connectionDefinitions = useMemo(() => getNodeConnectionDefinitions(node), [node]);
+  const inputDefinitions = useMemo(() => getNodeDynamicInputCountDefinitions(node), [node]);
 
   // Get the active point ID from connection state
   // hoveredPointId is in format "nodeId::pointId", so we need to extract just the pointId
@@ -81,11 +83,17 @@ const OperatorNodeComponent: React.FC<OperatorNodeProps> = ({
 
   const operatorLabel = operatorLabels[node.operation] || node.operation;
 
-  // Check if this operation supports dynamic inputs
-  const supportsDynamicInputs =
-    node.operation === BitOperations.BitwiseAnd ||
-    node.operation === BitOperations.BitwiseOr ||
-    node.operation === BitOperations.BitwiseXor;
+  const handleInputCountAdjust = (adjustment: 1 | -1) => () => {
+    if (!inputDefinitions.supportsDynamicInputs) return;
+
+    const currentCount = node.inputCount ?? inputDefinitions.minInputs;
+    const newCount = currentCount + adjustment;
+
+    // Clamp between minInputs and maxInputs
+    if (newCount >= inputDefinitions.minInputs && newCount <= inputDefinitions.maxInputs) {
+      updateNodeInputCount(node.id, newCount);
+    }
+  };
 
   return (
     <div
@@ -122,11 +130,13 @@ const OperatorNodeComponent: React.FC<OperatorNodeProps> = ({
         activePointId={activePointId}
       >
         <div className={nodesStyles.container}>
-          <div
-            className={styles.valueContainer}
-            onMouseEnter={() => setHoveredContent(true)}
-            onMouseLeave={() => setHoveredContent(false)}
-          >
+          {inputDefinitions.supportsDynamicInputs && (
+            <DynamicConnectionSpinner
+              onDecrease={handleInputCountAdjust(-1)}
+              onIncrease={handleInputCountAdjust(1)}
+            />
+          )}
+          <div className={styles.valueContainer}>
             {/* Value Display */}
             {value !== null ? (
               <div className={styles.valueDisplay}>
@@ -139,26 +149,6 @@ const OperatorNodeComponent: React.FC<OperatorNodeProps> = ({
               </div>
             ) : (
               <div className={cc([styles.valueDisplay, styles.valueDisplayEmpty])}>?</div>
-            )}
-            {supportsDynamicInputs && (
-              <Box>
-                <NumericControl
-                  label="Inputs count"
-                  containerProps={{ sx: { opacity: hoveredContent ? 1 : 0.3 } }}
-                  labelProps={{
-                    sx: {
-                      alignSelf: 'center',
-                      color: 'text.secondary',
-                    },
-                  }}
-                  value={node.inputCount ?? 2}
-                  minimumValue={2}
-                  maximumValue={6}
-                  onChange={v => {
-                    updateNodeInputCount(node.id, v);
-                  }}
-                />
-              </Box>
             )}
           </div>
         </div>

@@ -91,7 +91,7 @@ export function getNodeConnectionDefinitions(node: CalculatorNode): ConnectionPo
       const inputCount = node.inputCount ?? 2; // Default to 2 inputs
 
       for (let i = 0; i < inputCount; i++) {
-        const yPosition = inputCount === 1 ? 0.5 : 0.2 + (i / (inputCount - 1)) * 0.6; // Distribute evenly from 0.2 to 0.8
+        const yPosition = inputCount === 1 ? 0.5 : 0.25 + (i / (inputCount - 1)) * 0.6; // Distribute evenly from 0.2 to 0.8
         const letterId = numberToAZBase(i + 1, { letterCase: 'lower' });
 
         definitions.push({
@@ -126,6 +126,38 @@ export function getNodeConnectionDefinitions(node: CalculatorNode): ConnectionPo
   }
 
   return definitions;
+}
+
+export interface DynamicInputCountDefinition {
+  supportsDynamicInputs: boolean;
+  minInputs: number;
+  maxInputs: number;
+}
+
+export function getNodeDynamicInputCountDefinitions(
+  node: CalculatorNode
+): DynamicInputCountDefinition {
+  if (node.type === CalculatorNodeTypes.Operation) {
+    const operation = node.operation;
+
+    if (
+      operation === BitOperations.BitwiseAnd ||
+      operation === BitOperations.BitwiseOr ||
+      operation === BitOperations.BitwiseXor
+    ) {
+      return {
+        supportsDynamicInputs: true,
+        minInputs: 2,
+        maxInputs: 6,
+      };
+    }
+  }
+
+  return {
+    supportsDynamicInputs: false,
+    minInputs: 2,
+    maxInputs: 2,
+  };
 }
 
 /**

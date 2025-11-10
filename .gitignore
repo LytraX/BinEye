@@ -5,6 +5,7 @@ node_modules/
 dist/
 experiments/
 design/
+src-tmp/
 
 # vcpkg local install folder
 vcpkg_installed/

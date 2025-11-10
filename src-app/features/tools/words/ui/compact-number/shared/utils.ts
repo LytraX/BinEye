@@ -139,7 +139,7 @@ export function pickFloatResolution(value: bigint): BitIntResolution {
 }
 
 /** Base width for 8-bit (1 byte) representation */
-export const BYTE_WIDTH = 90;
+export const BYTE_WIDTH = 80;
 
 /** Calculate width in pixels based on bit resolution */
 export function getWidthFromBits(bits: BitIntResolution): number {

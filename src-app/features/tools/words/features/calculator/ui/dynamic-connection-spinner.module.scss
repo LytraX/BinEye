@@ -1,0 +1,9 @@
+.root {
+  position: absolute;
+  transform: translate(calc(-50%), 3px);
+  opacity: 0.5;
+
+  &:hover {
+    opacity: 0.8;
+  }
+}
