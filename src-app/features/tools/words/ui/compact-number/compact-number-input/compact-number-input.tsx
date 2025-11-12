@@ -228,6 +228,18 @@ function CompactNumberInputComponent({
 
     // Validate on change to update error state
     if (type === 'integer') {
+      // When props are provided, validation is locked to them.
+      if (propBits != null && propSigned != null) {
+        const validation = validateMultibaseNumber(newValue, {
+          base,
+          bits: propBits,
+          signed: propSigned ? 'signed' : 'unsigned',
+        });
+        setIsValid(validation.isValid);
+        // No adaptation needed.
+        return;
+      }
+
       // In auto-adapt mode, validate with max resolution to allow any valid number
       const validationBits = propBits == null ? 1024 : bits;
       // When auto-adapting sign, use signed for validation (more permissive)
@@ -309,7 +321,7 @@ function CompactNumberInputComponent({
         signed: validationSigned,
       });
 
-      if (validation.value !== undefined) {
+      if (validation.isValid && validation.value !== undefined) {
         let finalSigned = signed;
         let finalBits = bits;
 

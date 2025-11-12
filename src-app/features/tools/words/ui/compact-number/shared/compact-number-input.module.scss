@@ -15,7 +15,7 @@
   margin: 0;
   border-radius: 4px;
   transition: background-color 0.2s, border-color 0.2s;
-  line-height: 1.4;
+  line-height: 1.2;
   word-break: break-all;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -78,7 +78,7 @@
   align-items: center;
   position: relative;
   gap: 2px;
-  top: -8px;
+  top: -7px;
 
   .info {
     background-color: var(--joy-palette-neutral-800);

@@ -104,7 +104,7 @@ const OperatorNodeComponent: React.FC<OperatorNodeProps> = ({
           ...colors.var.definitions,
           left: node.x,
           top: node.y,
-          minWidth: 380,
+          minWidth: 360,
           zIndex: zIndex ?? 0,
         } as React.CSSProperties
       }

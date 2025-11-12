@@ -6,7 +6,10 @@ import React, {
   useState,
   useCallback,
 } from 'react';
-import { useCalculatorStore } from '@/words/stores/calculator-store';
+import {
+  useCalculatorBitsSheetReferences,
+  useCalculatorStore,
+} from '@/words/stores/calculator-store';
 import {
   CalculatorNodeTypes,
   CalculatorConnectionPointType,
@@ -34,7 +37,7 @@ import { SheetProps } from '../types';
 import { CalculatorSheetToolbar } from './calculator-sheet-toolbar';
 import styles from './calculator-sheet.module.scss';
 import { themeColor } from '@shared/theme/theme';
-import { isBitIntNumberNode } from '@domain/utils';
+import { isBitIntNumberNode, isReferencedNumberNode } from '@domain/utils';
 
 const DOT_RADIUS = 6;
 const DOT_HOVER_RADIUS = 15;
@@ -65,6 +68,8 @@ function CalculatorSheetInner({ ref }: SheetProps) {
   const rafIdRef = useRef<number | null>(null);
 
   const { dimensions, connectionPoints: measuredConnectionPoints } = useNodeDimensions();
+
+  const sheets = useCalculatorBitsSheetReferences();
 
   // Get all state from store
   const {
@@ -113,7 +118,9 @@ function CalculatorSheetInner({ ref }: SheetProps) {
           node.type === CalculatorNodeTypes.Number &&
           prevNode.type === CalculatorNodeTypes.Number
         ) {
-          typeSpecificMatch = JSON.stringify(prevNode.data) === JSON.stringify(node.data);
+          typeSpecificMatch =
+            prevNode.refId === node.refId &&
+            JSON.stringify(prevNode.data) === JSON.stringify(node.data);
         } else if (
           node.type === CalculatorNodeTypes.Operation &&
           prevNode.type === CalculatorNodeTypes.Operation
@@ -327,7 +334,15 @@ function CalculatorSheetInner({ ref }: SheetProps) {
       let computed: ComputedValue = null;
 
       if (node.type === CalculatorNodeTypes.Number) {
-        if (isBitIntNumberNode(node)) {
+        if (isReferencedNumberNode(node)) {
+          const referencedSheet = sheets.get(node.refId);
+          if (referencedSheet) {
+            computed = {
+              value: referencedSheet.int.getValue(),
+              bits: referencedSheet.int.getResolution(),
+            };
+          }
+        } else if (isBitIntNumberNode(node)) {
           computed = {
             value: node.data.int.getValue(),
             bits: node.data.int.getResolution(),
@@ -464,7 +479,7 @@ function CalculatorSheetInner({ ref }: SheetProps) {
 
     return valueCache;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [nodes, connectionVersion]);
+  }, [nodes, connectionVersion, sheets]);
 
   // Implement SheetRef interface
   useImperativeHandle(ref, () => ({
@@ -817,7 +832,7 @@ function CalculatorSheetInner({ ref }: SheetProps) {
 
   // Handle wheel for zoom
   const handleWheel = (e: React.WheelEvent) => {
-    e.preventDefault();
+    // e.preventDefault(); // Unable to preventDefault inside passive event listener invocation.
     if (!containerRef.current) return;
 
     const delta = e.deltaY > 0 ? 0.9 : 1.1;

@@ -1,4 +1,6 @@
 import { create } from 'zustand';
+import { proxyMap } from 'valtio/utils';
+import { useSnapshot } from 'valtio';
 import {
   CalculatorNode,
   CalculatorNodeId,
@@ -11,6 +13,8 @@ import {
 import { PanPosition, SheetId } from '@shared/tools/words/domain/sheet';
 import { BitInt } from '@shared/data-access/bitint';
 import { CalculatorSheet } from '@data-access/calculatorsheet';
+import { BitsSheetRecord } from '@data-access/bitssheet';
+import { isReferencedNumberNode } from '@domain/utils';
 import { useSheetsStore } from './sheets-store';
 
 const ENABLE_CALCULATOR_PERSISTENCE = true;
@@ -37,11 +41,16 @@ interface MousePosition {
   y: number;
 }
 
+interface BitsSheetReference extends Pick<BitsSheetRecord, 'id' | 'displayName' | 'signMap'> {
+  int: BitInt;
+}
+
 interface CalculatorState {
   sheetId: SheetId;
   zoom: number;
   pan: PanPosition;
   nodes: CalculatorNode[];
+  bitsSheetReferences: Map<SheetId, BitsSheetReference>;
   connectionVersion: number; // Increments when connections/definitions change
 
   // Interaction state
@@ -80,6 +89,7 @@ interface CalculatorStore extends CalculatorState {
     int: BitInt | string | bigint | number | null,
     resolution?: BitIntResolution
   ) => void;
+  updateNumberNodeReference: (nodeId: CalculatorNodeId, data: Partial<BitsSheetRecord>) => void;
   updateNodeInputCount: (nodeId: CalculatorNodeId, inputCount: number) => void;
   removeNode: (nodeId: CalculatorNodeId) => void;
 
@@ -115,6 +125,7 @@ const initialCalculatorState: () => CalculatorState = () => ({
   zoom: 1,
   pan: { x: 0, y: 0 },
   nodes: [],
+  bitsSheetReferences: proxyMap(new Map()),
   connectionVersion: 0,
   dragState: null,
   connectionState: null,
@@ -135,12 +146,29 @@ export const useCalculatorStore = create<CalculatorStore>((set, get) => ({
 
   setSheet(sheet) {
     const nodeZIndexStack = sheet.nodes.map(node => node.id);
-    set({
-      sheetId: sheet.id,
-      nodes: sheet.nodes,
-      zoom: sheet.zoom,
-      pan: sheet.pan,
-      nodeZIndexStack,
+    set(state => {
+      state.bitsSheetReferences.clear();
+      sheet.nodes.forEach(node => {
+        if (isReferencedNumberNode(node)) {
+          const sheet = useSheetsStore.getState().sheets.get(node.refId);
+
+          if (sheet?.isNumberSheet()) {
+            state.bitsSheetReferences.set(sheet.id, {
+              id: sheet.id,
+              int: new BitInt(sheet.int, sheet.intResolution),
+              displayName: sheet.displayName,
+              signMap: sheet.signMap,
+            });
+          }
+        }
+      });
+      return {
+        sheetId: sheet.id,
+        nodes: sheet.nodes,
+        zoom: sheet.zoom,
+        pan: sheet.pan,
+        nodeZIndexStack,
+      };
     });
   },
 
@@ -308,6 +336,38 @@ export const useCalculatorStore = create<CalculatorStore>((set, get) => ({
         );
       return { nodes: newNodes };
     });
+  },
+
+  updateNumberNodeReference(nodeId, data) {
+    const { nodes, bitsSheetReferences } = get();
+
+    const targetNode = nodes.find(n => n.id === nodeId);
+
+    if (!isReferencedNumberNode(targetNode)) {
+      console.warn('Target node is not a referenced number node');
+      return;
+    }
+
+    const reference = bitsSheetReferences.get(targetNode.refId);
+
+    if (!reference) {
+      console.warn('Reference not found');
+      return;
+    }
+
+    if (data.int !== undefined) {
+      reference.int = new BitInt(data.int, reference.int.getResolution());
+    }
+
+    if (data.signMap !== undefined) {
+      reference.signMap = data.signMap;
+    }
+
+    bitsSheetReferences.set(targetNode.refId, { ...reference });
+
+    useSheetsStore
+      .getState()
+      .updateBitsSheet(targetNode.refId, { int: data.int, signMap: data.signMap });
   },
 
   updateNumberNodeDataInt(nodeId, int, resolution) {
@@ -685,3 +745,17 @@ export const useCalculatorStore = create<CalculatorStore>((set, get) => ({
     return index >= 0 ? index : 0;
   },
 }));
+
+export function useCalculatorBitsSheetReferences(): Map<SheetId, BitsSheetReference> {
+  const bitsSheetReferences = useCalculatorStore(state => state.bitsSheetReferences);
+  const snapshot = useSnapshot(bitsSheetReferences);
+  return snapshot;
+}
+
+export function useCalculatorBitsSheetReference(
+  sheetId: SheetId | null | undefined
+): BitsSheetReference | null {
+  const bitsSheetReferences = useCalculatorStore(state => state.bitsSheetReferences);
+  const snapshot = useSnapshot(bitsSheetReferences);
+  return sheetId ? (snapshot.get(sheetId) ?? null) : null;
+}

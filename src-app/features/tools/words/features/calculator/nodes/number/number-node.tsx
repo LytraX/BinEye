@@ -6,8 +6,12 @@ import {
   CalculatorNodeTypes,
 } from '@shared/tools/words/domain/blocks';
 import { NumericControl } from '@ui/numeric-control';
-import { useCalculatorStore } from '@/words/stores/calculator-store';
+import {
+  useCalculatorBitsSheetReference,
+  useCalculatorStore,
+} from '@/words/stores/calculator-store';
 import { CompactNumberInput } from '@/words/ui/compact-number/compact-number-input';
+import { BitsSheetRecord } from '@data-access/bitssheet';
 import { getNodeConnectionDefinitions } from '../../helpers/connection-helpers';
 import { BaseNode, BaseNodeProps } from '../base/base-node';
 import { useNodeColors } from '../use-node-colors';
@@ -50,15 +54,29 @@ const NumberNodeComponent: React.FC<NumberNodeProps> = ({
   const connectionDefinitions = useMemo(() => getNodeConnectionDefinitions(node), [node]);
   const updateNumberNodeDataInt = useCalculatorStore(state => state.updateNumberNodeDataInt);
   const updateNumberNodeData = useCalculatorStore(state => state.updateNumberNodeData);
+  const updateNumberNodeReference = useCalculatorStore(state => state.updateNumberNodeReference);
   const updateNodePosition = useCalculatorStore(state => state.updateNodePosition);
+  const refNumber = useCalculatorBitsSheetReference(node.refId);
 
   // Get the stored value and interpret it based on signMap
   const intValue = useMemo(() => {
-    if (!node.data?.int) return 0n;
+    let unsignedValue: bigint;
+    let resolution: BitIntResolution;
+    let signMap: Map<string, boolean> | undefined;
 
-    const unsignedValue = node.data.int.getValue();
-    const resolution = node.data.int.getResolution();
-    const isSigned = node.data.signMap?.get(resolution.toString());
+    if (refNumber) {
+      unsignedValue = refNumber.int.getValue();
+      resolution = refNumber.int.getResolution();
+      signMap = refNumber.signMap;
+    } else if (node.data?.int) {
+      unsignedValue = node.data.int.getValue();
+      resolution = node.data.int.getResolution();
+      signMap = node.data.signMap;
+    } else {
+      return 0n;
+    }
+
+    const isSigned = signMap?.get(`0:${resolution.toString()}`);
 
     // If signed, convert from unsigned bit pattern to signed value
     if (isSigned) {
@@ -70,11 +88,22 @@ const NumberNodeComponent: React.FC<NumberNodeProps> = ({
       }
     }
     return unsignedValue;
-  }, [node.data?.int, node.data?.signMap]);
+  }, [node.data?.int, node.data?.signMap, refNumber]);
 
   // Memoize handlers to avoid recreating on every render
   const handleValueChange = useCallback(
     (value: bigint, metadata?: { signed: boolean; bits: BitIntResolution }) => {
+      if (refNumber) {
+        const newSheetData: Partial<BitsSheetRecord> = { int: value };
+        if (metadata) {
+          const newSignMap = new Map(refNumber.signMap);
+          newSignMap.set(metadata.bits.toString(), metadata.signed);
+          newSheetData.signMap = newSignMap;
+        }
+        updateNumberNodeReference(node.id, newSheetData);
+        return;
+      }
+
       // Pass resolution to prevent auto-adjustment
       updateNumberNodeDataInt(node.id, value, metadata?.bits);
 
@@ -85,7 +114,7 @@ const NumberNodeComponent: React.FC<NumberNodeProps> = ({
         updateNumberNodeData(node.id, { signMap });
       }
     },
-    [node.id, updateNumberNodeDataInt, updateNumberNodeData]
+    [refNumber, updateNumberNodeDataInt, node.id, updateNumberNodeReference, updateNumberNodeData]
   );
 
   const handleWidthChange = useCallback(
@@ -171,7 +200,8 @@ const NumberNodeComponent: React.FC<NumberNodeProps> = ({
               type="integer"
               base={10}
               intValue={intValue}
-              // signed prop is intentionally undefined to enable auto-adapt mode
+              bits={refNumber?.int.getResolution()}
+              signed={refNumber?.signMap.get(`0:${refNumber.int.getResolution().toString()}`)}
               onChange={handleValueChange}
               onWidthWillChange={handleWidthChange}
             />
