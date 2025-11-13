@@ -11,10 +11,12 @@ import {
   BitIntResolution,
 } from '@shared/tools/words/domain/blocks';
 import { PanPosition, SheetId } from '@shared/tools/words/domain/sheet';
+import { SignMap } from '@shared/data-access/signmap';
 import { BitInt } from '@shared/data-access/bitint';
+import { isBitIntNumberNode, isReferencedNumberNode } from '@domain/utils';
 import { CalculatorSheet } from '@data-access/calculatorsheet';
 import { BitsSheetRecord } from '@data-access/bitssheet';
-import { isReferencedNumberNode } from '@domain/utils';
+import { getNumberNodeIntValue } from '../features/calculator/helpers/node-value-helpers';
 import { useSheetsStore } from './sheets-store';
 
 const ENABLE_CALCULATOR_PERSISTENCE = true;
@@ -41,8 +43,14 @@ interface MousePosition {
   y: number;
 }
 
-interface BitsSheetReference extends Pick<BitsSheetRecord, 'id' | 'displayName' | 'signMap'> {
+export interface BitsSheetReference extends Pick<BitsSheetRecord, 'id' | 'displayName'> {
   int: BitInt;
+  signMap: SignMap;
+}
+
+interface MoreMenuContext {
+  anchorEl: HTMLElement | null;
+  node: CalculatorNode | null;
 }
 
 interface CalculatorState {
@@ -62,6 +70,7 @@ interface CalculatorState {
   panStart: { x: number; y: number } | null;
   spacePressed: boolean;
   nodeZIndexStack: CalculatorNodeId[]; // Stack order for z-index (last = top)
+  moreMenu: MoreMenuContext;
 }
 
 interface CalculatorStore extends CalculatorState {
@@ -118,6 +127,9 @@ interface CalculatorStore extends CalculatorState {
   setSpacePressed: (pressed: boolean) => void;
   bringNodeToFront: (nodeId: CalculatorNodeId) => void;
   getNodeZIndex: (nodeId: CalculatorNodeId) => number;
+  showMoreMenu: (anchorEl: HTMLElement, node: CalculatorNode) => void;
+  hideMoreMenu: () => void;
+  clipboardCopyNumberNode: (node: CalculatorNode) => Promise<void>;
 }
 
 const initialCalculatorState: () => CalculatorState = () => ({
@@ -135,6 +147,7 @@ const initialCalculatorState: () => CalculatorState = () => ({
   panStart: null,
   spacePressed: false,
   nodeZIndexStack: [],
+  moreMenu: { anchorEl: null, node: null },
 });
 
 export const useCalculatorStore = create<CalculatorStore>((set, get) => ({
@@ -157,7 +170,7 @@ export const useCalculatorStore = create<CalculatorStore>((set, get) => ({
               id: sheet.id,
               int: new BitInt(sheet.int, sheet.intResolution),
               displayName: sheet.displayName,
-              signMap: sheet.signMap,
+              signMap: SignMap.fromMap(sheet.signMap),
             });
           }
         }
@@ -306,7 +319,7 @@ export const useCalculatorStore = create<CalculatorStore>((set, get) => ({
       const newNodes = state.nodes.map(node => {
         if (node.id === nodeId && node.type === CalculatorNodeTypes.Number) {
           const { data: _, ...rest } = node;
-          const d = node.data ?? { int: new BitInt(0, 32) };
+          const d = node.data ?? { int: new BitInt(0, 32), signMap: new SignMap() };
 
           if (data === null) {
             return rest;
@@ -319,7 +332,7 @@ export const useCalculatorStore = create<CalculatorStore>((set, get) => ({
           }
 
           if (signMap !== undefined) {
-            d.signMap = signMap;
+            d.signMap.setMap(signMap.getMap());
           }
 
           return { ...node, data: d };
@@ -360,7 +373,7 @@ export const useCalculatorStore = create<CalculatorStore>((set, get) => ({
     }
 
     if (data.signMap !== undefined) {
-      reference.signMap = data.signMap;
+      reference.signMap.setMap(data.signMap);
     }
 
     bitsSheetReferences.set(targetNode.refId, { ...reference });
@@ -384,7 +397,7 @@ export const useCalculatorStore = create<CalculatorStore>((set, get) => ({
             } else if (node.data) {
               node.data.int = int;
             } else {
-              node.data = { int };
+              node.data = { int, signMap: new SignMap() };
             }
           } else {
             const targetResolution = resolution ?? 32;
@@ -398,7 +411,7 @@ export const useCalculatorStore = create<CalculatorStore>((set, get) => ({
             } else if (node.data) {
               node.data.int = new BitInt(int, targetResolution);
             } else {
-              node.data = { int: new BitInt(int, targetResolution) };
+              node.data = { int: new BitInt(int, targetResolution), signMap: new SignMap() };
             }
           }
         }
@@ -744,6 +757,31 @@ export const useCalculatorStore = create<CalculatorStore>((set, get) => ({
     const index = nodeZIndexStack.indexOf(nodeId);
     return index >= 0 ? index : 0;
   },
+
+  showMoreMenu(anchorEl, node) {
+    set({ moreMenu: { anchorEl, node } });
+  },
+
+  hideMoreMenu() {
+    set({ moreMenu: { anchorEl: null, node: null } });
+  },
+
+  async clipboardCopyNumberNode(node) {
+    if (!isBitIntNumberNode(node) && !isReferencedNumberNode(node)) {
+      return;
+    }
+
+    try {
+      const { bitsSheetReferences } = get();
+      const refNumber = node.refId ? (bitsSheetReferences.get(node.refId) ?? null) : null;
+      const intValue = getNumberNodeIntValue(node, refNumber);
+      const stringValue = intValue.toString();
+      await navigator.clipboard.writeText(stringValue);
+    } catch (error) {
+      console.error('Failed to copy to clipboard:', error);
+      // Silently fail - don't break the app
+    }
+  },
 }));
 
 export function useCalculatorBitsSheetReferences(): Map<SheetId, BitsSheetReference> {
@@ -758,4 +796,10 @@ export function useCalculatorBitsSheetReference(
   const bitsSheetReferences = useCalculatorStore(state => state.bitsSheetReferences);
   const snapshot = useSnapshot(bitsSheetReferences);
   return sheetId ? (snapshot.get(sheetId) ?? null) : null;
+}
+
+export function useCalculatorNodeMoreMenu() {
+  const { anchorEl, node } = useCalculatorStore(state => state.moreMenu);
+  const hideMoreMenu = useCalculatorStore(state => state.hideMoreMenu);
+  return { anchorEl, node, hideMoreMenu };
 }

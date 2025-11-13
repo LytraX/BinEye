@@ -1,4 +1,5 @@
 import { BitInt } from '@shared/data-access/bitint';
+import { SignMap } from '@shared/data-access/signmap';
 import { boolean, literal, number, object, union, enum as zEnum, infer as zInfer } from 'zod/mini';
 
 export type BitIntResolution = 8 | 16 | 32 | 64 | 128 | 256 | 512 | 1024;
@@ -140,7 +141,7 @@ export interface CalculatorConnection {
 
 export interface CalculatorNumberNodeData {
   int: BitInt;
-  signMap?: Map<string, boolean>;
+  signMap: SignMap;
 }
 
 export type CalculatorNode = {

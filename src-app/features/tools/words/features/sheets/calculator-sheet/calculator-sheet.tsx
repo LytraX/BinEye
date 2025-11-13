@@ -7,16 +7,18 @@ import React, {
   useCallback,
 } from 'react';
 import {
-  useCalculatorBitsSheetReferences,
-  useCalculatorStore,
-} from '@/words/stores/calculator-store';
-import {
   CalculatorNodeTypes,
   CalculatorConnectionPointType,
   BitOperations,
   CalculatorNode,
   BitIntResolution,
 } from '@shared/tools/words/domain/blocks';
+import { themeColor } from '@shared/theme/theme';
+import { isBitIntNumberNode, isReferencedNumberNode } from '@domain/utils';
+import {
+  useCalculatorBitsSheetReferences,
+  useCalculatorStore,
+} from '@/words/stores/calculator-store';
 import {
   getDistance,
   getCurvedPath,
@@ -26,18 +28,17 @@ import {
   getNodeConnectionDefinitions,
   getNodeDimensions,
   calculateAbsolutePosition,
-} from '../../calculator/helpers/connection-helpers';
+} from '@/words/features/calculator/helpers/connection-helpers';
 import {
   NodeDimensionsProvider,
   useNodeDimensions,
-} from '../../calculator/contexts/node-dimensions-context';
-import { NumberNode } from '../../calculator/nodes/number/number-node';
-import { OperatorNode } from '../../calculator/nodes/operator/operator-node';
+} from '@/words/features/calculator/contexts/node-dimensions-context';
+import { NumberNodeMoreMenu } from '@/words/features/calculator/nodes/number/number-node-more-menu';
+import { OperatorNode } from '@/words/features/calculator/nodes/operator/operator-node';
+import { NumberNode } from '@/words/features/calculator/nodes/number/number-node';
 import { SheetProps } from '../types';
 import { CalculatorSheetToolbar } from './calculator-sheet-toolbar';
 import styles from './calculator-sheet.module.scss';
-import { themeColor } from '@shared/theme/theme';
-import { isBitIntNumberNode, isReferencedNumberNode } from '@domain/utils';
 
 const DOT_RADIUS = 6;
 const DOT_HOVER_RADIUS = 15;
@@ -97,6 +98,7 @@ function CalculatorSheetInner({ ref }: SheetProps) {
     removeNode,
     bringNodeToFront,
     getNodeZIndex,
+    showMoreMenu,
   } = useCalculatorStore();
 
   // Memoize nodes to maintain stable references when data hasn't changed
@@ -574,6 +576,13 @@ function CalculatorSheetInner({ ref }: SheetProps) {
     [getSVGPoint]
   );
 
+  const handleNodeMoreMenu = useCallback(
+    (node: CalculatorNode) => (e: React.MouseEvent<HTMLElement>) => {
+      showMoreMenu(e.currentTarget, node);
+    },
+    [showMoreMenu]
+  );
+
   // Handle node delete - stable with no dependencies
   const handleNodeDelete = useCallback((e: React.MouseEvent, nodeId: string) => {
     e.stopPropagation();
@@ -849,6 +858,7 @@ function CalculatorSheetInner({ ref }: SheetProps) {
     <div className={styles.root}>
       {/* Toolbar */}
       <CalculatorSheetToolbar />
+      <NumberNodeMoreMenu />
 
       {/* Main canvas */}
       <div
@@ -956,6 +966,7 @@ function CalculatorSheetInner({ ref }: SheetProps) {
                   zIndex={getNodeZIndex(node.id)}
                   onDragStart={handleNodeDragStart}
                   onConnectionMouseDown={handleConnectionMouseDown}
+                  onMoreMenu={handleNodeMoreMenu(node)}
                   onDelete={handleNodeDelete}
                   onClick={handleNodeClick}
                 />

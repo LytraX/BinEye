@@ -116,7 +116,7 @@ const OperatorNodeComponent: React.FC<OperatorNodeProps> = ({
         textColor={colors.var.use.text}
         spacePressed={baseProps.spacePressed}
         onDragStart={baseProps.onDragStart}
-        onDelete={onDelete}
+        onDeletePress={onDelete}
       >
         {operatorLabel}
       </NodeHeader>

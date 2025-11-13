@@ -1,6 +1,7 @@
 import React, { ReactNode, useRef, useEffect, useState } from 'react';
-import { LuX as CloseIcon } from 'react-icons/lu';
-import { useCalculatorStore } from '@/words/stores/calculator-store';
+import cc from 'classcat';
+import { LuEllipsisVertical as MoreIcon, LuX as CloseIcon } from 'react-icons/lu';
+import { useCalculatorNodeMoreMenu, useCalculatorStore } from '@/words/stores/calculator-store';
 import { useNodeDimensions } from '../../contexts/node-dimensions-context';
 import styles from './node-header.module.scss';
 
@@ -11,7 +12,8 @@ export interface NodeHeaderProps {
   spacePressed: boolean;
   children: ReactNode;
   onDragStart: (e: React.MouseEvent, nodeId: string) => void;
-  onDelete?: (e: React.MouseEvent, nodeId: string) => void;
+  onMorePress?: (e: React.MouseEvent, nodeId: string) => void;
+  onDeletePress?: (e: React.MouseEvent, nodeId: string) => void;
 }
 
 export const NodeHeader: React.FC<NodeHeaderProps> = ({
@@ -21,12 +23,13 @@ export const NodeHeader: React.FC<NodeHeaderProps> = ({
   spacePressed,
   children,
   onDragStart,
-  onDelete,
+  onMorePress,
+  onDeletePress,
 }) => {
   const headerRef = useRef<HTMLDivElement>(null);
   const { setHeaderHeight } = useNodeDimensions();
+  const { node: moreMenuNode } = useCalculatorNodeMoreMenu();
   const [isHovered, setIsHovered] = useState(false);
-  const [isCloseHovered, setIsCloseHovered] = useState(false);
 
   useEffect(() => {
     if (headerRef.current) {
@@ -47,10 +50,17 @@ export const NodeHeader: React.FC<NodeHeaderProps> = ({
     }
   }, [nodeId, setHeaderHeight]);
 
+  const handleMoreClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (onMorePress) {
+      onMorePress(e, nodeId);
+    }
+  };
+
   const handleDeleteClick = (e: React.MouseEvent) => {
     e.stopPropagation();
-    if (onDelete) {
-      onDelete(e, nodeId);
+    if (onDeletePress) {
+      onDeletePress(e, nodeId);
     }
   };
 
@@ -65,25 +75,31 @@ export const NodeHeader: React.FC<NodeHeaderProps> = ({
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
       className={styles.root}
-      style={{
-        backgroundColor,
-        color: textColor,
-        cursor: spacePressed ? 'grab' : 'move',
-        borderColor: backgroundColor,
-      }}
+      style={
+        {
+          backgroundColor,
+          color: textColor,
+          cursor: spacePressed ? 'grab' : 'move',
+          borderColor: backgroundColor,
+          '--buttons-opacity': isHovered ? 1 : 0,
+        } as React.CSSProperties
+      }
     >
-      {children}
-      {onDelete && (
+      {onMorePress && (
         <span
-          onClick={handleDeleteClick}
-          onMouseEnter={() => setIsCloseHovered(true)}
-          onMouseLeave={() => setIsCloseHovered(false)}
-          className={styles.btnDelete}
-          style={{
-            opacity: isHovered ? 1 : 0,
-            backgroundColor: isCloseHovered ? '#0000004b' : 'transparent',
-          }}
+          onClick={handleMoreClick}
+          className={cc([
+            styles.button,
+            styles.buttonLeft,
+            moreMenuNode?.id === nodeId && styles.buttonActive,
+          ])}
         >
+          <MoreIcon />
+        </span>
+      )}
+      <span className={styles.text}>{children}</span>
+      {onDeletePress && (
+        <span onClick={handleDeleteClick} className={cc([styles.button, styles.buttonRight])}>
           <CloseIcon />
         </span>
       )}

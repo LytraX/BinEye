@@ -1,3 +1,5 @@
+import { OsPlatform, OsPlatforms, PlatformArchitecture, PlatformArchitectures } from './types';
+
 if (typeof globalThis !== 'undefined' && typeof window === 'undefined') {
   // eslint-disable-next-line @typescript-eslint/ban-ts-comment
   // @ts-expect-error
@@ -32,4 +34,34 @@ function isMsPackage() {
     typeof window.bineye?.backend?.msPackageName === 'string' &&
     window.bineye.backend.msPackageName.length > 0
   );
+}
+
+export function detectPlatform(): { os: OsPlatform; arch: PlatformArchitecture } {
+  const ua = navigator.userAgent.toLowerCase();
+
+  // --- OS detection ---
+  let os: OsPlatform = OsPlatforms.Unknown;
+  if (ua.includes('android')) {
+    os = OsPlatforms.Android;
+  } else if (/\b(iphone|ipad|ipod)\b/.test(ua)) {
+    os = OsPlatforms.iOS;
+  } else if (ua.includes('win')) {
+    os = OsPlatforms.Windows;
+  } else if (ua.includes('mac os x') || ua.includes('macintosh')) {
+    const isTouchMac = navigator.maxTouchPoints > 1;
+    os = isTouchMac ? OsPlatforms.iOS : OsPlatforms.MacOS;
+  } else if (ua.includes('linux')) {
+    os = OsPlatforms.Linux;
+  }
+
+  // --- Architecture detection ---
+  let arch: PlatformArchitecture = PlatformArchitectures.Unknown;
+  if (/\b(aarch64|arm64)\b/.test(ua)) arch = PlatformArchitectures.Arm64;
+  else if (/\b(armv7|arm)\b/.test(ua)) arch = PlatformArchitectures.Arm;
+  else if (/\b(x86_64|amd64|wow64|win64|x64)\b/.test(ua)) arch = PlatformArchitectures.X64;
+  else if (/\b(i[3-6]86|x86|ia32)\b/.test(ua)) arch = PlatformArchitectures.X86;
+  else if (/\briscv64\b/.test(ua)) arch = PlatformArchitectures.Riscv64;
+  else if (/\briscv32\b/.test(ua)) arch = PlatformArchitectures.Riscv32;
+
+  return { os, arch };
 }

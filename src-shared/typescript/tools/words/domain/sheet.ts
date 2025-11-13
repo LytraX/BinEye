@@ -19,6 +19,7 @@ import {
   infer as zInfer,
 } from 'zod/mini';
 import { BineyeDocumentDataSchema } from '@shared/domain/fs/document';
+import { SignMap } from '@shared/data-access/signmap';
 import { BitInt } from '@shared/data-access/bitint';
 import {
   BitIntResolution,
@@ -115,7 +116,12 @@ export const CalculatorNodeNumberSchema = extend(CalculatorNodeCommonSchema, {
             return new BitInt(data.value, data.resolution);
           })
         ),
-        signMap: optional(map(string(), boolean())),
+        signMap: pipe(
+          optional(map(string(), boolean())),
+          transform(signMap => {
+            return new SignMap(signMap);
+          })
+        ),
       })
     )
   ),

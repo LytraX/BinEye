@@ -202,7 +202,7 @@ export const ConnectionDot: React.FC<ConnectionDotProps> = ({
 
   const getColor = () => {
     if (isActive) return themeColor('tools.words.sheets.calculator.connections.active');
-    if (isHovered) return themeColor('tools.words.sheets.calculator.connection.hover');
+    if (isHovered) return themeColor('tools.words.sheets.calculator.connections.hover');
     return color;
   };
 

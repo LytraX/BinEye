@@ -3,11 +3,12 @@ import { StoreApi } from 'zustand';
 import { useStoreWithEqualityFn } from 'zustand/traditional';
 import { PersistStorage } from 'zustand/middleware';
 import superjson, { SuperJSON } from 'superjson';
+import { SignMap } from '@shared/data-access/signmap';
+import { BitInt } from '@shared/data-access/bitint';
+import { CalculatorSheet } from '@data-access/calculatorsheet';
 import { BitsSheet } from '@data-access/bitssheet';
 import { ScrollMap } from '@data-access/scrollmap';
-import { BitInt } from '@shared/data-access/bitint';
 import { vscodeApi } from '@utils/system';
-import { CalculatorSheet } from '@data-access/calculatorsheet';
 
 export function createStoreContextHook<S>(context: Context<StoreApi<S>>) {
   return function <T>(selector: (state: S) => T, equalityFn?: (left: T, right: T) => boolean) {
@@ -75,6 +76,15 @@ SuperJSON.registerCustom<ScrollMap, string>(
     deserialize: v => ScrollMap.fromJSON(v),
   },
   'scrollmap'
+);
+
+SuperJSON.registerCustom<SignMap, string>(
+  {
+    isApplicable: (v): v is SignMap => v instanceof SignMap,
+    serialize: v => v.toJSON() ?? '',
+    deserialize: v => SignMap.fromJSON(v),
+  },
+  'signmap'
 );
 
 export function createStorageSuperJson<T>() {

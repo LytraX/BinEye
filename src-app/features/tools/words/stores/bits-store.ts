@@ -12,12 +12,12 @@ import {
 } from '@shared/tools/words/domain/blocks';
 import { SheetId } from '@shared/tools/words/domain/sheet';
 import { ColorRGBAByteIndexBE, RGBAColor } from '@shared/domain/colors';
-import { SignMap } from '@data-access/signmap';
 import { BitInt } from '@shared/data-access/bitint';
+import { NumberDefinitions } from '@data-access/number-definitions';
+import { BlocksScrollValue } from '@data-access/blocks-scrollmap';
+import { SignMapResolution } from '@data-access/signmapres';
 import { ScrollMap } from '@data-access/scrollmap';
 import { BitsSheet } from '@data-access/bitssheet';
-import { BlocksScrollValue } from '@data-access/blocks-scrollmap';
-import { NumberDefinitions } from '@data-access/number-definitions';
 import { useSheetsStore } from './sheets-store';
 
 interface BitsState {
@@ -28,7 +28,7 @@ interface BitsState {
   focusedBlock: BlockFocus;
   hasHorizontalScroll: boolean;
   hasVerticalScroll: boolean;
-  signMap: SignMap;
+  signMap: SignMapResolution;
   scrollMap: ScrollMap;
   signSignal: number;
   numberDefinitions: NumberDefinitions;
@@ -76,7 +76,7 @@ const initialBitsState: () => BitsState = () => ({
   focusedBlock: ['integer', 64, 0],
   hasHorizontalScroll: false,
   hasVerticalScroll: false,
-  signMap: new SignMap(64),
+  signMap: new SignMapResolution(64),
   scrollMap: new ScrollMap(),
   signSignal: 0,
   numberDefinitions: proxy(new NumberDefinitions(64)),
@@ -354,7 +354,7 @@ export const useBitsStore = create<BitsStore>()((set, get) => ({
         int: new BitInt(sheet.int, sheet.intResolution),
         intResolution: sheet.intResolution,
         focusedBlock: sheet.focusedBlock,
-        signMap: new SignMap(sheet.intResolution, sheet.signMap),
+        signMap: new SignMapResolution(sheet.intResolution, sheet.signMap),
         scrollMap: ScrollMap.fromScrollMap(sheet.scrollMap),
         converters: sheet.converters,
         flagOptions: sheet.flagOptions,

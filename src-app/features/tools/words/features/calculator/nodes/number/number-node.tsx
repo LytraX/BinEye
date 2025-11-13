@@ -1,11 +1,11 @@
 import React, { useMemo, useRef, useCallback } from 'react';
-import { Box } from '@mui/joy';
+// import { Box } from '@mui/joy';
 import {
   BitIntResolution,
   CalculatorNode,
   CalculatorNodeTypes,
 } from '@shared/tools/words/domain/blocks';
-import { NumericControl } from '@ui/numeric-control';
+// import { NumericControl } from '@ui/numeric-control';
 import {
   useCalculatorBitsSheetReference,
   useCalculatorStore,
@@ -13,10 +13,12 @@ import {
 import { CompactNumberInput } from '@/words/ui/compact-number/compact-number-input';
 import { BitsSheetRecord } from '@data-access/bitssheet';
 import { getNodeConnectionDefinitions } from '../../helpers/connection-helpers';
+import { getNumberNodeIntValue } from '../../helpers/node-value-helpers';
 import { BaseNode, BaseNodeProps } from '../base/base-node';
 import { useNodeColors } from '../use-node-colors';
 import { NodeHeader } from '../base/node-header';
 import nodesStyles from '../nodes.module.scss';
+import { SignMap } from '@shared/data-access/signmap';
 
 export interface NumberNodeProps
   extends Omit<
@@ -34,6 +36,7 @@ export interface NumberNodeProps
   node: CalculatorNode;
   value: { value: bigint; bits: BitIntResolution } | null;
   zIndex?: number;
+  onMoreMenu?: (e: React.MouseEvent<HTMLElement>, nodeId: string) => void;
   onDelete?: (e: React.MouseEvent, nodeId: string) => void;
   onClick?: (e: React.MouseEvent, nodeId: string) => void;
 }
@@ -42,6 +45,7 @@ const NumberNodeComponent: React.FC<NumberNodeProps> = ({
   node,
   value,
   zIndex,
+  onMoreMenu,
   onDelete,
   onClick,
   ...baseProps
@@ -60,35 +64,8 @@ const NumberNodeComponent: React.FC<NumberNodeProps> = ({
 
   // Get the stored value and interpret it based on signMap
   const intValue = useMemo(() => {
-    let unsignedValue: bigint;
-    let resolution: BitIntResolution;
-    let signMap: Map<string, boolean> | undefined;
-
-    if (refNumber) {
-      unsignedValue = refNumber.int.getValue();
-      resolution = refNumber.int.getResolution();
-      signMap = refNumber.signMap;
-    } else if (node.data?.int) {
-      unsignedValue = node.data.int.getValue();
-      resolution = node.data.int.getResolution();
-      signMap = node.data.signMap;
-    } else {
-      return 0n;
-    }
-
-    const isSigned = signMap?.get(`0:${resolution.toString()}`);
-
-    // If signed, convert from unsigned bit pattern to signed value
-    if (isSigned) {
-      const signBit = 1n << BigInt(resolution - 1);
-      if (unsignedValue & signBit) {
-        // Negative: subtract 2^resolution to get signed value
-        const maxValue = 1n << BigInt(resolution);
-        return unsignedValue - maxValue;
-      }
-    }
-    return unsignedValue;
-  }, [node.data?.int, node.data?.signMap, refNumber]);
+    return getNumberNodeIntValue(node, refNumber);
+  }, [node, refNumber]);
 
   // Memoize handlers to avoid recreating on every render
   const handleValueChange = useCallback(
@@ -96,11 +73,12 @@ const NumberNodeComponent: React.FC<NumberNodeProps> = ({
       if (refNumber) {
         const newSheetData: Partial<BitsSheetRecord> = { int: value };
         if (metadata) {
-          const newSignMap = new Map(refNumber.signMap);
-          newSignMap.set(metadata.bits.toString(), metadata.signed);
-          newSheetData.signMap = newSignMap;
+          refNumber.signMap.setTop(metadata.bits, metadata.signed);
+          newSheetData.signMap = refNumber.signMap.getMap();
         }
+
         updateNumberNodeReference(node.id, newSheetData);
+
         return;
       }
 
@@ -109,8 +87,9 @@ const NumberNodeComponent: React.FC<NumberNodeProps> = ({
 
       // Update sign map if metadata is provided (auto-adapt mode)
       if (metadata) {
-        const signMap = new Map<string, boolean>();
-        signMap.set(metadata.bits.toString(), metadata.signed);
+        const signMap = new SignMap();
+        signMap.setTop(metadata.bits, metadata.signed);
+
         updateNumberNodeData(node.id, { signMap });
       }
     },
@@ -170,7 +149,8 @@ const NumberNodeComponent: React.FC<NumberNodeProps> = ({
         textColor={colors.var.use.text}
         spacePressed={baseProps.spacePressed}
         onDragStart={baseProps.onDragStart}
-        onDelete={onDelete}
+        onMorePress={onMoreMenu}
+        onDeletePress={onDelete}
       >
         Number
       </NodeHeader>
@@ -201,7 +181,7 @@ const NumberNodeComponent: React.FC<NumberNodeProps> = ({
               base={10}
               intValue={intValue}
               bits={refNumber?.int.getResolution()}
-              signed={refNumber?.signMap.get(`0:${refNumber.int.getResolution().toString()}`)}
+              signed={refNumber?.signMap.getTop(refNumber.int.getResolution())}
               onChange={handleValueChange}
               onWidthWillChange={handleWidthChange}
             />

@@ -46,6 +46,8 @@
       "@ui/*": ["./ui/*"],
       "@utils": ["./utils"],
       "@utils/*": ["./utils/*"],
+      "@services": ["./services"],
+      "@services/*": ["./services/*"],
       "@stores": ["./stores"],
       "@stores/*": ["./stores/*"],
       "@styles": ["./styles"],

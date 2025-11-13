@@ -1,11 +1,20 @@
-export {};
+import {
+  OsPlatform,
+  PlatformArchitecture,
+  FSB_ERROR_USER_CANCELLED,
+  FSB_ERROR_UNSUPPORTED_PLATFORM,
+  FSB_ERROR_FILE_NOT_FOUND,
+  FSB_ERROR_FILE_READ_FAILED,
+  FSB_ERROR_INVALID_ARGUMENTS,
+  FSB_ERROR_FILE_WRITE_FAILED,
+} from '@utils/types';
 
 declare global {
   interface Window {
     bineye: {
       os?: {
-        platform: string;
-        arch: string;
+        platform: OsPlatform;
+        arch: PlatformArchitecture;
       };
       backend?: {
         implementation: 'cpp';
@@ -27,13 +36,7 @@ declare global {
     ) => Promise<{
       success: boolean;
       path?: string;
-      error?:
-        | 'user-cancelled'
-        | 'invalid-arguments'
-        | 'file-not-found'
-        | 'file-read-failed'
-        | 'file-write-failed'
-        | 'unsupported-platform';
+      error?: FSB_ERROR_USER_CANCELLED | FSB_ERROR_UNSUPPORTED_PLATFORM;
     }>;
     showSaveDialog?: (
       suggestedName?: string,
@@ -43,37 +46,19 @@ declare global {
     ) => Promise<{
       success: boolean;
       path?: string;
-      error?:
-        | 'user-cancelled'
-        | 'invalid-arguments'
-        | 'file-not-found'
-        | 'file-read-failed'
-        | 'file-write-failed'
-        | 'unsupported-platform';
+      error?: FSB_ERROR_USER_CANCELLED | FSB_ERROR_UNSUPPORTED_PLATFORM;
     }>;
     readFile?: (path: string) => Promise<{
       success: boolean;
       data?: string;
-      error?:
-        | 'user-cancelled'
-        | 'invalid-arguments'
-        | 'file-not-found'
-        | 'file-read-failed'
-        | 'file-write-failed'
-        | 'unsupported-platform';
+      error?: FSB_ERROR_FILE_NOT_FOUND | FSB_ERROR_FILE_READ_FAILED | FSB_ERROR_INVALID_ARGUMENTS;
     }>;
     writeFile?: (
       path: string,
       content: string
     ) => Promise<{
       success: boolean;
-      error?:
-        | 'user-cancelled'
-        | 'invalid-arguments'
-        | 'file-not-found'
-        | 'file-read-failed'
-        | 'file-write-failed'
-        | 'unsupported-platform';
+      error?: FSB_ERROR_FILE_WRITE_FAILED | FSB_ERROR_INVALID_ARGUMENTS;
     }>;
     openExternalUrl?: (url: string) => Promise<void>;
   }
