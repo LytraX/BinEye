@@ -2,21 +2,21 @@ import { useEffect, useRef, useState } from 'react';
 import { useEditPopper } from '@ui/edit-popper';
 import { isVSCode } from '@utils/system';
 import { useBitsStore, useCalculatorStore, useSheetsStore } from '@/words/stores';
-import { SheetRef } from './features/sheets/types';
+import { SheetRef } from '../sheets/types';
 
-export function useWordsHandler() {
+export function useSurfaceHandler() {
   const bitsSheetRef = useRef<SheetRef>(null);
   const calculatorSheetRef = useRef<SheetRef>(null);
   const tabsRef = useRef<HTMLDivElement>(null);
+  const addNewSheetButtonRef = useRef<HTMLDivElement>(null);
   const sheets = useSheetsStore(state => state.sheets);
   const activeSheetKey = useSheetsStore(state => state.activeSheetKey);
-  const addSheet = useSheetsStore(state => state.addSheet);
   const removeSheet = useSheetsStore(state => state.removeSheet);
   const updateSheet = useSheetsStore(state => state.updateBitsSheet);
   const setActiveSheet = useSheetsStore(state => state.setActiveSheet);
   const documentFile = useSheetsStore(state => state.documentFile);
-  const setBitsSheet = useBitsStore(state => state.setSheet);
   const [isFirstRender, setIsFirstRender] = useState(true);
+  const [showingNewSheetPopup, setShowingNewSheetPopup] = useState(false);
   const { openEditPopper, closeEditPopper } = useEditPopper();
   const sheetsArray = Array.from(sheets.entries());
   const activeIndex = activeSheetKey ? sheetsArray.findIndex(([key]) => key === activeSheetKey) : 0;
@@ -58,16 +58,12 @@ export function useWordsHandler() {
     }
   };
 
-  const handleAddSheet = () => {
-    const sheet = addSheet('calculator');
+  const handleNewSheetPopupClose = () => {
+    setShowingNewSheetPopup(false);
+  };
 
-    if (sheet.isNumberSheet()) {
-      setBitsSheet(sheet);
-      bitsSheetRef.current?.reset();
-    } else if (sheet.isCalculatorSheet()) {
-      useCalculatorStore.getState().setSheet(sheet);
-      calculatorSheetRef.current?.reset();
-    }
+  const handleAddSheet = () => {
+    setShowingNewSheetPopup(current => !current);
   };
 
   const handleRemoveSheet = (sheetId: string) => (event: React.MouseEvent) => {
@@ -108,17 +104,20 @@ export function useWordsHandler() {
     bitsSheetRef,
     calculatorSheetRef,
     tabsRef,
+    addNewSheetButtonRef,
     sheets,
     activeSheetKey,
     sheetsArray,
     documentFile,
     activeIndex,
     activeSheet,
+    showingNewSheetPopup,
     canRemoveLastSheet: !isVSCode,
     hasSheets,
     handleTabChange,
     handleAddSheet,
     handleRemoveSheet,
     handleSheetRename,
+    handleNewSheetPopupClose,
   };
 }

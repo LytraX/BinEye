@@ -46,7 +46,12 @@ export function NumberNodeMoreMenu() {
       <ContextMenu.Item label={t('ui.copyValue')} onAction={handleCopyValue} />
       <ContextMenu.Group show={sheets.length > 0}>
         <ContextMenu.Divider />
-        <ContextMenu.Surface title={t('tools.words.nodes.linkNumber')} display="flex" gap={1}>
+        <ContextMenu.Surface
+          title={t('tools.words.nodes.linkNumber')}
+          display="flex"
+          flexWrap="wrap"
+          gap={0.5}
+        >
           {({ closeMenu }) =>
             sheets.map(sheet => (
               <Chip
