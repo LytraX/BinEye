@@ -53,6 +53,11 @@ interface MoreMenuContext {
   node: CalculatorNode | null;
 }
 
+interface NumberLinkMenuContext {
+  anchorEl: HTMLElement | null;
+  dropPosition: { x: number; y: number } | null;
+}
+
 interface CalculatorState {
   sheetId: SheetId;
   zoom: number;
@@ -71,6 +76,7 @@ interface CalculatorState {
   spacePressed: boolean;
   nodeZIndexStack: CalculatorNodeId[]; // Stack order for z-index (last = top)
   moreMenu: MoreMenuContext;
+  numberLinkMenu: NumberLinkMenuContext;
 }
 
 interface CalculatorStore extends CalculatorState {
@@ -129,6 +135,8 @@ interface CalculatorStore extends CalculatorState {
   getNodeZIndex: (nodeId: CalculatorNodeId) => number;
   showMoreMenu: (anchorEl: HTMLElement, node: CalculatorNode) => void;
   hideMoreMenu: () => void;
+  showNumberLinkMenu: (anchorEl: HTMLElement, dropPosition?: { x: number; y: number }) => void;
+  hideNumberLinkMenu: () => void;
   clipboardCopyNumberNode: (node: CalculatorNode) => Promise<void>;
   linkNumberNodeToBitsSheet: (nodeId: CalculatorNodeId, sheetId: SheetId) => void;
   unlinkNumberNode: (nodeId: CalculatorNodeId) => void;
@@ -150,6 +158,7 @@ const initialCalculatorState: () => CalculatorState = () => ({
   spacePressed: false,
   nodeZIndexStack: [],
   moreMenu: { anchorEl: null, node: null },
+  numberLinkMenu: { anchorEl: null, dropPosition: null },
 });
 
 export const useCalculatorStore = create<CalculatorStore>((set, get) => ({
@@ -778,6 +787,24 @@ export const useCalculatorStore = create<CalculatorStore>((set, get) => ({
     });
   },
 
+  showNumberLinkMenu(anchorEl, dropPosition) {
+    set({
+      numberLinkMenu: {
+        anchorEl: get().numberLinkMenu.anchorEl === anchorEl ? null : anchorEl,
+        dropPosition: dropPosition ?? null,
+      },
+    });
+  },
+
+  hideNumberLinkMenu() {
+    set({
+      numberLinkMenu: {
+        anchorEl: null,
+        dropPosition: null,
+      },
+    });
+  },
+
   async clipboardCopyNumberNode(node) {
     if (!isBitIntNumberNode(node) && !isReferencedNumberNode(node)) {
       return;
@@ -903,4 +930,10 @@ export function useCalculatorNodeMoreMenu() {
   const { anchorEl, node } = useCalculatorStore(state => state.moreMenu);
   const hideMoreMenu = useCalculatorStore(state => state.hideMoreMenu);
   return { anchorEl, node, hideMoreMenu };
+}
+
+export function useCalculatorNumberLinkMenu() {
+  const { anchorEl, dropPosition } = useCalculatorStore(state => state.numberLinkMenu);
+  const hideNumberLinkMenu = useCalculatorStore(state => state.hideNumberLinkMenu);
+  return { anchorEl, dropPosition, hideNumberLinkMenu };
 }

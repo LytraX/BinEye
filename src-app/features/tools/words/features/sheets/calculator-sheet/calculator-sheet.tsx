@@ -25,6 +25,8 @@ import {
   BitOperation,
 } from '@shared/tools/words/domain/blocks';
 import { themeColor } from '@shared/theme/theme';
+import { BitInt } from '@shared/data-access/bitint';
+import { SignMap } from '@shared/data-access/signmap';
 import { isBitIntNumberNode, isReferencedNumberNode } from '@domain/utils';
 import {
   useCalculatorBitsSheetReferences,
@@ -49,8 +51,7 @@ import { OperatorNode } from '@/words/features/calculator/nodes/operator/operato
 import { NumberNode } from '@/words/features/calculator/nodes/number/number-node';
 import { SheetProps } from '../types';
 import { CalculatorSheetToolbar } from './calculator-sheet-toolbar';
-import { BitInt } from '@shared/data-access/bitint';
-import { SignMap } from '@shared/data-access/signmap';
+import { NumberLinkMenu } from './number-link-menu';
 import styles from './calculator-sheet.module.scss';
 
 const DOT_RADIUS = 6;
@@ -77,6 +78,10 @@ function CalculatorSheetInner({ ref }: SheetProps) {
   const lastConnectionMousePosRef = useRef<{ x: number; y: number } | null>(null);
   const [dragOffset, setDragOffset] = useState<{ x: number; y: number } | null>(null);
   const [activeDragId, setActiveDragId] = useState<string | null>(null);
+  const [activeDragData, setActiveDragData] = useState<{
+    nodeType: string;
+    operation?: string;
+  } | null>(null);
 
   // Use refs to track pending updates and RAF ID
   const pendingDragOffsetRef = useRef<{ x: number; y: number } | null>(null);
@@ -130,6 +135,7 @@ function CalculatorSheetInner({ ref }: SheetProps) {
     bringNodeToFront,
     getNodeZIndex,
     showMoreMenu,
+    showNumberLinkMenu,
     addNode,
   } = useCalculatorStore();
 
@@ -918,6 +924,8 @@ function CalculatorSheetInner({ ref }: SheetProps) {
   // Handle drag start from toolbar buttons
   const handleDragStart = useCallback((event: DragStartEvent) => {
     setActiveDragId(event.active.id as string);
+    const dragData = event.active.data.current as { nodeType: string; operation?: string };
+    setActiveDragData(dragData);
   }, []);
 
   // Handle drag end from toolbar buttons
@@ -934,6 +942,7 @@ function CalculatorSheetInner({ ref }: SheetProps) {
       // Calculate drop position in canvas coordinates
       if (!containerRef.current) {
         setActiveDragId(null);
+        setActiveDragData(null);
         return;
       }
 
@@ -954,6 +963,7 @@ function CalculatorSheetInner({ ref }: SheetProps) {
         clientY = event.activatorEvent.touches[0].clientY;
       } else {
         setActiveDragId(null);
+        setActiveDragData(null);
         return;
       }
 
@@ -964,12 +974,39 @@ function CalculatorSheetInner({ ref }: SheetProps) {
       // Check if drop is within canvas bounds
       if (finalX < rect.left || finalX > rect.right || finalY < rect.top || finalY > rect.bottom) {
         setActiveDragId(null);
+        setActiveDragData(null);
         return;
       }
 
       // Convert to canvas coordinates accounting for pan and zoom
       const x = (finalX - rect.left - pan.x) / zoom;
       const y = (finalY - rect.top - pan.y) / zoom;
+
+      // Handle number-link drop - show menu to select which number sheet
+      if (nodeType === 'number-link') {
+        // Create a temporary anchor element at the drop position for the menu
+        const tempAnchor = document.createElement('div');
+        tempAnchor.style.position = 'fixed';
+        tempAnchor.style.left = `${finalX}px`;
+        tempAnchor.style.top = `${finalY}px`;
+        tempAnchor.style.width = '1px';
+        tempAnchor.style.height = '1px';
+        document.body.appendChild(tempAnchor);
+
+        // Show the menu with drop position
+        showNumberLinkMenu(tempAnchor, { x, y });
+
+        // Clean up temp anchor when menu closes
+        setTimeout(() => {
+          if (document.body.contains(tempAnchor)) {
+            document.body.removeChild(tempAnchor);
+          }
+        }, 100);
+
+        setActiveDragId(null);
+        setActiveDragData(null);
+        return;
+      }
 
       // Create the node at drop position
       if (nodeType === CalculatorNodeTypes.Number) {
@@ -1019,24 +1056,37 @@ function CalculatorSheetInner({ ref }: SheetProps) {
 
       // Clear active drag
       setActiveDragId(null);
+      setActiveDragData(null);
     },
-    [addNode, pan, zoom]
+    [addNode, pan.x, pan.y, showNumberLinkMenu, zoom]
   );
 
   // Get overlay content based on active drag
   const getOverlayContent = () => {
-    if (!activeDragId) return null;
+    if (!activeDragId || !activeDragData) return null;
 
-    const labelMap: Record<string, string> = {
-      'drag-number-node': 'Add Number',
-      'drag-and-node': 'Add AND',
-      'drag-or-node': 'Add OR',
-      'drag-xor-node': 'Add XOR',
-      'drag-not-node': 'Add NOT',
-    };
+    const { nodeType, operation } = activeDragData;
 
-    const label = labelMap[activeDragId];
+    let label = '';
+    let backgroundColor = '';
+
+    if (nodeType === 'number-link') {
+      label = 'Number Link';
+      backgroundColor = themeColor('tools.words.sheets.calculator.nodes.numberReference.accent');
+    } else if (nodeType === CalculatorNodeTypes.Number) {
+      label = 'Number';
+      backgroundColor = themeColor('tools.words.sheets.calculator.nodes.numberAtomic.accent');
+    } else if (nodeType === CalculatorNodeTypes.Operation) {
+      backgroundColor = themeColor('tools.words.sheets.calculator.nodes.operationBitwise.accent');
+      if (operation === BitOperations.BitwiseAnd) label = 'AND';
+      else if (operation === BitOperations.BitwiseOr) label = 'OR';
+      else if (operation === BitOperations.BitwiseXor) label = 'XOR';
+      else if (operation === BitOperations.BitwiseNot) label = 'NOT';
+    }
+
     if (!label) return null;
+
+    const textColor = themeColor('tools.words.sheets.calculator.nodes.text');
 
     return (
       <button
@@ -1046,8 +1096,8 @@ function CalculatorSheetInner({ ref }: SheetProps) {
           fontWeight: 500,
           borderRadius: '0.375rem',
           border: 'none',
-          backgroundColor: activeDragId === 'drag-number-node' ? '#f59e0b' : '#3b82f6',
-          color: 'white',
+          backgroundColor,
+          color: textColor,
           cursor: 'grabbing',
           boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.3)',
         }}
@@ -1064,6 +1114,7 @@ function CalculatorSheetInner({ ref }: SheetProps) {
         {/* Toolbar */}
         <CalculatorSheetToolbar />
         <NumberNodeMoreMenu />
+        <NumberLinkMenu />
 
         {/* Main canvas */}
         <div

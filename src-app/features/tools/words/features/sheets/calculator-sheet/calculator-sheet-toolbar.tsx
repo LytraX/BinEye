@@ -1,8 +1,12 @@
-import { Button, Box, Chip } from '@mui/joy';
+import { useRef, useMemo } from 'react';
+import { Button, Box, Chip, ButtonGroup } from '@mui/joy';
+import { SxProps } from '@mui/joy/styles/types';
 import { useDraggable } from '@dnd-kit/core';
+import Color from 'color';
 import { useCalculatorStore } from '@/words/stores/calculator-store';
-import { BitInt } from '@shared/data-access/bitint';
 import { SignMap } from '@shared/data-access/signmap';
+import { BitInt } from '@shared/data-access/bitint';
+import { themeColor } from '@shared/theme/theme';
 import {
   CalculatorNodeTypes,
   BitOperations,
@@ -11,26 +15,29 @@ import {
 } from '@shared/tools/words/domain/blocks';
 
 interface DraggableButtonProps {
-  id: string;
   nodeType: string;
   operation?: string;
-  onClick: () => void;
+  onClick: (e: React.MouseEvent<HTMLButtonElement>) => void;
   children: React.ReactNode;
-  color?: 'primary' | 'warning' | 'neutral';
-  variant?: 'solid' | 'outlined';
+  backgroundColor: string;
+  textColor: string;
+  borderColor: string;
+  sx?: SxProps;
 }
 
 function DraggableButton({
-  id,
   nodeType,
   operation,
   onClick,
   children,
-  color = 'primary',
-  variant = 'solid',
+  backgroundColor,
+  textColor,
+  borderColor,
+  sx,
 }: DraggableButtonProps) {
+  const dragId = useRef(`drag-${nodeType}-${operation || 'node'}-${Math.random()}`).current;
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
-    id,
+    id: dragId,
     data: {
       nodeType,
       operation,
@@ -38,28 +45,26 @@ function DraggableButton({
   });
 
   return (
-    <button
+    <Button
       ref={setNodeRef}
+      size="sm"
       onClick={onClick}
-      style={{
-        padding: '0.375rem 0.75rem',
-        fontSize: '0.875rem',
-        fontWeight: 500,
-        borderRadius: '0.375rem',
-        border: variant === 'outlined' ? '1px solid' : 'none',
-        backgroundColor:
-          color === 'warning' ? '#f59e0b' : color === 'neutral' ? '#6b7280' : '#3b82f6',
-        color: 'white',
+      sx={{
+        backgroundColor,
+        color: textColor,
+        '&:hover': { backgroundColor, opacity: 0.8 },
         cursor: isDragging ? 'grabbing' : 'grab',
         opacity: isDragging ? 0.3 : 1,
         touchAction: 'none',
         userSelect: 'none',
+        borderColor: `${borderColor} !important`,
+        ...sx,
       }}
       {...listeners}
       {...attributes}
     >
       {children}
-    </button>
+    </Button>
   );
 }
 
@@ -114,7 +119,42 @@ function findOptimalPosition(
 }
 
 export function CalculatorSheetToolbar() {
-  const { zoom, pan, nodes, addNode, resetZoom, centerAndFit } = useCalculatorStore();
+  const { zoom, pan, nodes, addNode, resetZoom, centerAndFit, showNumberLinkMenu } =
+    useCalculatorStore();
+
+  // Get node colors from theme
+  const colors = useMemo(() => {
+    const BG_ALPHA = 0.05;
+    const BORDER_ALPHA = 0.3;
+    const numberAtomicAccent = themeColor(
+      'tools.words.sheets.calculator.nodes.numberAtomic.accent'
+    );
+    const numberReferenceAccent = themeColor(
+      'tools.words.sheets.calculator.nodes.numberReference.accent'
+    );
+    const operationAccent = themeColor(
+      'tools.words.sheets.calculator.nodes.operationBitwise.accent'
+    );
+
+    return {
+      text: '#ccc',
+      numberAtomic: {
+        accent: numberAtomicAccent,
+        border: Color(numberAtomicAccent).alpha(BORDER_ALPHA).string(),
+        background: Color(numberAtomicAccent).alpha(BG_ALPHA).string(),
+      },
+      numberReference: {
+        accent: numberReferenceAccent,
+        border: Color(numberReferenceAccent).alpha(BORDER_ALPHA).string(),
+        background: Color(numberReferenceAccent).alpha(BG_ALPHA).string(),
+      },
+      operation: {
+        accent: operationAccent,
+        border: Color(operationAccent).alpha(BORDER_ALPHA).string(),
+        background: Color(operationAccent).alpha(BG_ALPHA).string(),
+      },
+    };
+  }, []);
 
   const handleAddNumberNode = () => {
     // Get container dimensions to calculate viewport
@@ -148,6 +188,10 @@ export function CalculatorSheetToolbar() {
       },
     };
     addNode(newNode);
+  };
+
+  const handleNumberLinkClick = (e: React.MouseEvent<HTMLButtonElement>) => {
+    showNumberLinkMenu(e.currentTarget);
   };
 
   const handleAddOperatorNode = (operation: string) => {
@@ -214,67 +258,87 @@ export function CalculatorSheetToolbar() {
         display: 'flex',
         gap: 1.5,
         alignItems: 'center',
-        padding: 2,
-        backgroundColor: 'background.surface',
+        padding: 1,
+        backgroundColor: 'background.level1',
         borderBottom: '1px solid',
         borderColor: 'divider',
         flexWrap: 'wrap',
       }}
     >
-      {/* Add Number Node */}
-      <DraggableButton
-        id="drag-number-node"
-        nodeType={CalculatorNodeTypes.Number}
-        onClick={handleAddNumberNode}
-        color="warning"
-      >
-        Add Number
-      </DraggableButton>
+      {/* Node Buttons Group */}
+      <ButtonGroup size="sm" variant="outlined" spacing={0.5}>
+        <DraggableButton
+          nodeType={CalculatorNodeTypes.Number}
+          onClick={handleAddNumberNode}
+          backgroundColor={colors.numberAtomic.background}
+          textColor={colors.text}
+          borderColor={colors.numberAtomic.border}
+        >
+          Number
+        </DraggableButton>
+        <DraggableButton
+          nodeType="number-link"
+          onClick={handleNumberLinkClick}
+          backgroundColor={colors.numberReference.background}
+          textColor={colors.text}
+          borderColor={colors.numberReference.border}
+        >
+          Number Link
+        </DraggableButton>
+      </ButtonGroup>
 
-      {/* Operator buttons */}
-      <DraggableButton
-        id="drag-and-node"
-        nodeType={CalculatorNodeTypes.Operation}
-        operation={BitOperations.BitwiseAnd}
-        onClick={() => handleAddOperatorNode(BitOperations.BitwiseAnd)}
-      >
-        Add AND
-      </DraggableButton>
-      <DraggableButton
-        id="drag-or-node"
-        nodeType={CalculatorNodeTypes.Operation}
-        operation={BitOperations.BitwiseOr}
-        onClick={() => handleAddOperatorNode(BitOperations.BitwiseOr)}
-      >
-        Add OR
-      </DraggableButton>
-      <DraggableButton
-        id="drag-xor-node"
-        nodeType={CalculatorNodeTypes.Operation}
-        operation={BitOperations.BitwiseXor}
-        onClick={() => handleAddOperatorNode(BitOperations.BitwiseXor)}
-      >
-        Add XOR
-      </DraggableButton>
-      <DraggableButton
-        id="drag-not-node"
-        nodeType={CalculatorNodeTypes.Operation}
-        operation={BitOperations.BitwiseNot}
-        onClick={() => handleAddOperatorNode(BitOperations.BitwiseNot)}
-      >
-        Add NOT
-      </DraggableButton>
+      {/* Operator Buttons Group */}
+      <ButtonGroup size="sm" variant="outlined" spacing={0.5}>
+        <DraggableButton
+          nodeType={CalculatorNodeTypes.Operation}
+          operation={BitOperations.BitwiseAnd}
+          onClick={() => handleAddOperatorNode(BitOperations.BitwiseAnd)}
+          backgroundColor={colors.operation.background}
+          textColor={colors.text}
+          borderColor={colors.operation.border}
+        >
+          AND
+        </DraggableButton>
+        <DraggableButton
+          nodeType={CalculatorNodeTypes.Operation}
+          operation={BitOperations.BitwiseOr}
+          onClick={() => handleAddOperatorNode(BitOperations.BitwiseOr)}
+          backgroundColor={colors.operation.background}
+          textColor={colors.text}
+          borderColor={colors.operation.border}
+        >
+          OR
+        </DraggableButton>
+        <DraggableButton
+          nodeType={CalculatorNodeTypes.Operation}
+          operation={BitOperations.BitwiseXor}
+          onClick={() => handleAddOperatorNode(BitOperations.BitwiseXor)}
+          backgroundColor={colors.operation.background}
+          textColor={colors.text}
+          borderColor={colors.operation.border}
+        >
+          XOR
+        </DraggableButton>
+        <DraggableButton
+          nodeType={CalculatorNodeTypes.Operation}
+          operation={BitOperations.BitwiseNot}
+          onClick={() => handleAddOperatorNode(BitOperations.BitwiseNot)}
+          backgroundColor={colors.operation.background}
+          textColor={colors.text}
+          borderColor={colors.operation.border}
+        >
+          NOT
+        </DraggableButton>
+      </ButtonGroup>
 
-      {/* View controls */}
-      <Button size="sm" color="neutral" variant="outlined" onClick={handleResetZoom}>
-        Reset Zoom
-      </Button>
-      <Button size="sm" color="neutral" variant="outlined" onClick={handleCenterAndFit}>
-        Center & Fit
-      </Button>
+      {/* View Controls Group */}
+      <ButtonGroup size="sm" variant="outlined" color="neutral">
+        <Button onClick={handleResetZoom}>Reset Zoom</Button>
+        <Button onClick={handleCenterAndFit}>Center & Fit</Button>
+      </ButtonGroup>
 
       {/* Zoom indicator */}
-      <Chip size="sm" variant="soft" color="neutral">
+      <Chip size="sm" variant="outlined" color="neutral">
         {Math.round(zoom * 100)}%
       </Chip>
     </Box>
