@@ -7,11 +7,22 @@ import React, {
   useCallback,
 } from 'react';
 import {
+  DndContext,
+  DragEndEvent,
+  DragStartEvent,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  useDroppable,
+  DragOverlay,
+} from '@dnd-kit/core';
+import {
   CalculatorNodeTypes,
   CalculatorConnectionPointType,
   BitOperations,
   CalculatorNode,
   BitIntResolution,
+  BitOperation,
 } from '@shared/tools/words/domain/blocks';
 import { themeColor } from '@shared/theme/theme';
 import { isBitIntNumberNode, isReferencedNumberNode } from '@domain/utils';
@@ -38,6 +49,8 @@ import { OperatorNode } from '@/words/features/calculator/nodes/operator/operato
 import { NumberNode } from '@/words/features/calculator/nodes/number/number-node';
 import { SheetProps } from '../types';
 import { CalculatorSheetToolbar } from './calculator-sheet-toolbar';
+import { BitInt } from '@shared/data-access/bitint';
+import { SignMap } from '@shared/data-access/signmap';
 import styles from './calculator-sheet.module.scss';
 
 const DOT_RADIUS = 6;
@@ -63,14 +76,32 @@ function CalculatorSheetInner({ ref }: SheetProps) {
   );
   const lastConnectionMousePosRef = useRef<{ x: number; y: number } | null>(null);
   const [dragOffset, setDragOffset] = useState<{ x: number; y: number } | null>(null);
+  const [activeDragId, setActiveDragId] = useState<string | null>(null);
 
   // Use refs to track pending updates and RAF ID
   const pendingDragOffsetRef = useRef<{ x: number; y: number } | null>(null);
   const rafIdRef = useRef<number | null>(null);
 
+  // RAF for panning
+  const pendingPanRef = useRef<{ x: number; y: number } | null>(null);
+  const panRafIdRef = useRef<number | null>(null);
+
   const { dimensions, connectionPoints: measuredConnectionPoints } = useNodeDimensions();
 
   const sheets = useCalculatorBitsSheetReferences();
+
+  // Setup dnd-kit sensors for both mouse and touch
+  const pointerSensor = useSensor(PointerSensor, {
+    activationConstraint: {
+      distance: 8, // Require 8px movement before drag starts (prevents conflicts with clicks)
+    },
+  });
+  const sensors = useSensors(pointerSensor);
+
+  // Setup droppable zone for the calculator canvas
+  const { setNodeRef: setDroppableRef } = useDroppable({
+    id: 'calculator-drop-zone',
+  });
 
   // Get all state from store
   const {
@@ -99,6 +130,7 @@ function CalculatorSheetInner({ ref }: SheetProps) {
     bringNodeToFront,
     getNodeZIndex,
     showMoreMenu,
+    addNode,
   } = useCalculatorStore();
 
   // Memoize nodes to maintain stable references when data hasn't changed
@@ -172,10 +204,15 @@ function CalculatorSheetInner({ ref }: SheetProps) {
         cancelAnimationFrame(rafIdRef.current);
         rafIdRef.current = null;
       }
+      if (panRafIdRef.current !== null) {
+        cancelAnimationFrame(panRafIdRef.current);
+        panRafIdRef.current = null;
+      }
       setConnectionMousePos(null);
       lastConnectionMousePosRef.current = null;
       setDragOffset(null);
       pendingDragOffsetRef.current = null;
+      pendingPanRef.current = null;
     };
   }, []);
 
@@ -196,6 +233,17 @@ function CalculatorSheetInner({ ref }: SheetProps) {
       pendingDragOffsetRef.current = null;
     }
   }, [dragState]);
+
+  // Cancel pan RAF when panning ends
+  useEffect(() => {
+    if (!isPanning) {
+      if (panRafIdRef.current !== null) {
+        cancelAnimationFrame(panRafIdRef.current);
+        panRafIdRef.current = null;
+      }
+      pendingPanRef.current = null;
+    }
+  }, [isPanning]);
 
   const staticConnectionPointMap = useMemo(() => {
     const map = new Map<string, SheetConnectionPoint>();
@@ -656,12 +704,25 @@ function CalculatorSheetInner({ ref }: SheetProps) {
 
   // Handle mouse move
   const handleMouseMove = (e: React.MouseEvent) => {
-    // Handle panning
+    // Handle panning with RAF batching
     if (isPanning && panStart) {
-      setPan({
+      const newPan = {
         x: e.clientX - panStart.x,
         y: e.clientY - panStart.y,
-      });
+      };
+
+      // Store the pending pan
+      pendingPanRef.current = newPan;
+
+      // Schedule update if not already scheduled
+      if (panRafIdRef.current === null) {
+        panRafIdRef.current = requestAnimationFrame(() => {
+          panRafIdRef.current = null;
+          if (pendingPanRef.current !== null) {
+            setPan(pendingPanRef.current);
+          }
+        });
+      }
       return;
     }
 
@@ -854,147 +915,301 @@ function CalculatorSheetInner({ ref }: SheetProps) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const connectionEdges = useMemo(() => getConnectionEdges(nodes), [nodes, connectionVersion]);
 
-  return (
-    <div className={styles.root}>
-      {/* Toolbar */}
-      <CalculatorSheetToolbar />
-      <NumberNodeMoreMenu />
+  // Handle drag start from toolbar buttons
+  const handleDragStart = useCallback((event: DragStartEvent) => {
+    setActiveDragId(event.active.id as string);
+  }, []);
 
-      {/* Main canvas */}
-      <div
-        ref={containerRef}
-        data-calculator-container="true"
-        className={styles.container}
-        style={
-          {
-            '--calculator-sheet-background': themeColor('tools.words.sheets.calculator.background'),
-            cursor: isPanning ? 'grabbing' : spacePressed ? 'grab' : 'default',
-          } as React.CSSProperties
-        }
-        onWheel={handleWheel}
-        onMouseDown={handleContainerMouseDown}
-        onMouseMove={handleMouseMove}
-        onMouseUp={handleMouseUp}
-      >
-        {/* SVG for connections */}
-        <svg className={styles.svgConnections}>
-          <g transform={`translate(${pan.x}, ${pan.y}) scale(${zoom})`}>
-            {(() => {
-              return connectionEdges.map((edge, idx) => {
-                // Skip rendering connection being dragged from receiver
-                if (
-                  connectionState?.originalReceiverNodeId === edge.toNodeId &&
-                  connectionState?.originalReceiverPointId === edge.toPointId
-                ) {
-                  return null;
+  // Handle drag end from toolbar buttons
+  const handleDragEnd = useCallback(
+    (event: DragEndEvent) => {
+      const { active, delta } = event;
+
+      // Get the node type and operation from the dragged item
+      const { nodeType, operation } = active.data.current as {
+        nodeType: string;
+        operation?: string;
+      };
+
+      // Calculate drop position in canvas coordinates
+      if (!containerRef.current) {
+        setActiveDragId(null);
+        return;
+      }
+
+      const rect = containerRef.current.getBoundingClientRect();
+
+      // Get initial position from activator event with proper type guards
+      let clientX: number;
+      let clientY: number;
+
+      if (event.activatorEvent instanceof MouseEvent) {
+        clientX = event.activatorEvent.clientX;
+        clientY = event.activatorEvent.clientY;
+      } else if (
+        event.activatorEvent instanceof TouchEvent &&
+        event.activatorEvent.touches.length > 0
+      ) {
+        clientX = event.activatorEvent.touches[0].clientX;
+        clientY = event.activatorEvent.touches[0].clientY;
+      } else {
+        setActiveDragId(null);
+        return;
+      }
+
+      // Add delta to get final position
+      const finalX = clientX + delta.x;
+      const finalY = clientY + delta.y;
+
+      // Check if drop is within canvas bounds
+      if (finalX < rect.left || finalX > rect.right || finalY < rect.top || finalY > rect.bottom) {
+        setActiveDragId(null);
+        return;
+      }
+
+      // Convert to canvas coordinates accounting for pan and zoom
+      const x = (finalX - rect.left - pan.x) / zoom;
+      const y = (finalY - rect.top - pan.y) / zoom;
+
+      // Create the node at drop position
+      if (nodeType === CalculatorNodeTypes.Number) {
+        const newNode: CalculatorNode = {
+          id: `node-${Date.now()}`,
+          type: CalculatorNodeTypes.Number,
+          x,
+          y,
+          refId: null,
+          data: {
+            int: new BitInt(0n, 32),
+            signMap: new SignMap(),
+          },
+          connections: {
+            output: null,
+          },
+        };
+        addNode(newNode);
+      } else if (nodeType === CalculatorNodeTypes.Operation && operation) {
+        // Check if this operation supports dynamic inputs
+        const supportsDynamicInputs =
+          operation === BitOperations.BitwiseAnd ||
+          operation === BitOperations.BitwiseOr ||
+          operation === BitOperations.BitwiseXor;
+
+        const newNode: CalculatorNode = {
+          id: `node-${Date.now()}`,
+          type: CalculatorNodeTypes.Operation,
+          x,
+          y,
+          operation: operation as BitOperation,
+          ...(supportsDynamicInputs && { inputCount: 2 }),
+          connections:
+            operation === BitOperations.BitwiseNot
+              ? {
+                  'input-a': null,
+                  output: null,
                 }
+              : {
+                  'input-a': null,
+                  'input-b': null,
+                  output: null,
+                },
+        };
+        addNode(newNode);
+      }
 
-                const fromPoint = connectionPointMap.get(`${edge.fromNodeId}::${edge.fromPointId}`);
-                const toPoint = connectionPointMap.get(`${edge.toNodeId}::${edge.toPointId}`);
+      // Clear active drag
+      setActiveDragId(null);
+    },
+    [addNode, pan, zoom]
+  );
 
-                if (!fromPoint || !toPoint) return null;
+  // Get overlay content based on active drag
+  const getOverlayContent = () => {
+    if (!activeDragId) return null;
 
-                return (
-                  <path
-                    key={`${edge.fromNodeId}-${edge.fromPointId}-${edge.toNodeId}-${edge.toPointId}-${idx}`}
-                    d={getCurvedPath(
-                      { x: fromPoint.absoluteX, y: fromPoint.absoluteY },
-                      { x: toPoint.absoluteX, y: toPoint.absoluteY }
-                    )}
-                    stroke="#3b82f6"
-                    strokeWidth="1"
-                    fill="none"
-                    strokeLinecap="round"
-                  />
-                );
-              });
-            })()}
+    const labelMap: Record<string, string> = {
+      'drag-number-node': 'Add Number',
+      'drag-and-node': 'Add AND',
+      'drag-or-node': 'Add OR',
+      'drag-xor-node': 'Add XOR',
+      'drag-not-node': 'Add NOT',
+    };
 
-            {/* Render connection preview */}
-            {connectionState?.type === 'transmitter' &&
-              connectionMousePos &&
-              (() => {
-                const fromPoint = connectionPointMap.get(
-                  `${connectionState.nodeId}::${connectionState.pointId}`
-                );
-                if (!fromPoint) return null;
+    const label = labelMap[activeDragId];
+    if (!label) return null;
 
-                return (
-                  <path
-                    d={getCurvedPath(
-                      { x: fromPoint.absoluteX, y: fromPoint.absoluteY },
-                      connectionMousePos
-                    )}
-                    stroke="#3b82f6"
-                    strokeWidth="3"
-                    fill="none"
-                    strokeLinecap="round"
-                    strokeDasharray="5,5"
-                    opacity="0.6"
-                  />
-                );
-              })()}
-          </g>
-        </svg>
+    return (
+      <button
+        style={{
+          padding: '0.375rem 0.75rem',
+          fontSize: '0.875rem',
+          fontWeight: 500,
+          borderRadius: '0.375rem',
+          border: 'none',
+          backgroundColor: activeDragId === 'drag-number-node' ? '#f59e0b' : '#3b82f6',
+          color: 'white',
+          cursor: 'grabbing',
+          boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.3)',
+        }}
+      >
+        {label}
+      </button>
+    );
+  };
 
-        {/* Render nodes */}
+  return (
+    <DndContext sensors={sensors} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
+      <DragOverlay dropAnimation={null}>{getOverlayContent()}</DragOverlay>
+      <div className={styles.root}>
+        {/* Toolbar */}
+        <CalculatorSheetToolbar />
+        <NumberNodeMoreMenu />
+
+        {/* Main canvas */}
         <div
-          className={styles.nodesContainer}
-          style={{
-            transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
-          }}
-        >
-          {nodes.map(node => {
-            const value = nodeValues.get(node.id) ?? null;
-
-            // Apply drag offset to the node being dragged
-            const renderNode =
-              dragState?.nodeId === node.id && dragOffset !== null
-                ? { ...node, x: node.x + dragOffset.x, y: node.y + dragOffset.y }
-                : node;
-
-            if (node.type === CalculatorNodeTypes.Number) {
-              return (
-                <NumberNode
-                  key={node.id}
-                  nodeId={node.id}
-                  node={renderNode}
-                  value={value}
-                  spacePressed={spacePressed}
-                  hoveredPointId={hoveredPointId}
-                  dotRadius={DOT_RADIUS}
-                  zIndex={getNodeZIndex(node.id)}
-                  onDragStart={handleNodeDragStart}
-                  onConnectionMouseDown={handleConnectionMouseDown}
-                  onMoreMenu={handleNodeMoreMenu(node)}
-                  onDelete={handleNodeDelete}
-                  onClick={handleNodeClick}
-                />
-              );
-            } else if (node.type === CalculatorNodeTypes.Operation) {
-              return (
-                <OperatorNode
-                  key={node.id}
-                  nodeId={node.id}
-                  node={renderNode}
-                  value={value}
-                  spacePressed={spacePressed}
-                  hoveredPointId={hoveredPointId}
-                  dotRadius={DOT_RADIUS}
-                  zIndex={getNodeZIndex(node.id)}
-                  onDragStart={handleNodeDragStart}
-                  onConnectionMouseDown={handleConnectionMouseDown}
-                  onDelete={handleNodeDelete}
-                  onClick={handleNodeClick}
-                />
-              );
+          ref={node => {
+            if (node) {
+              containerRef.current = node;
+              setDroppableRef(node);
             }
+          }}
+          data-calculator-container="true"
+          className={styles.container}
+          style={
+            {
+              '--calculator-sheet-background': themeColor(
+                'tools.words.sheets.calculator.background'
+              ),
+              cursor: isPanning ? 'grabbing' : spacePressed ? 'grab' : 'default',
+            } as React.CSSProperties
+          }
+          onWheel={handleWheel}
+          onMouseDown={handleContainerMouseDown}
+          onMouseMove={handleMouseMove}
+          onMouseUp={handleMouseUp}
+        >
+          {/* SVG for connections */}
+          <svg className={styles.svgConnections}>
+            <g transform={`translate(${pan.x}, ${pan.y}) scale(${zoom})`}>
+              {(() => {
+                return connectionEdges.map((edge, idx) => {
+                  // Skip rendering connection being dragged from receiver
+                  if (
+                    connectionState?.originalReceiverNodeId === edge.toNodeId &&
+                    connectionState?.originalReceiverPointId === edge.toPointId
+                  ) {
+                    return null;
+                  }
 
-            return null;
-          })}
+                  const fromPoint = connectionPointMap.get(
+                    `${edge.fromNodeId}::${edge.fromPointId}`
+                  );
+                  const toPoint = connectionPointMap.get(`${edge.toNodeId}::${edge.toPointId}`);
+
+                  if (!fromPoint || !toPoint) return null;
+
+                  return (
+                    <path
+                      key={`${edge.fromNodeId}-${edge.fromPointId}-${edge.toNodeId}-${edge.toPointId}-${idx}`}
+                      d={getCurvedPath(
+                        { x: fromPoint.absoluteX, y: fromPoint.absoluteY },
+                        { x: toPoint.absoluteX, y: toPoint.absoluteY }
+                      )}
+                      stroke="#3b82f6"
+                      strokeWidth="1"
+                      fill="none"
+                      strokeLinecap="round"
+                    />
+                  );
+                });
+              })()}
+
+              {/* Render connection preview */}
+              {connectionState?.type === 'transmitter' &&
+                connectionMousePos &&
+                (() => {
+                  const fromPoint = connectionPointMap.get(
+                    `${connectionState.nodeId}::${connectionState.pointId}`
+                  );
+                  if (!fromPoint) return null;
+
+                  return (
+                    <path
+                      d={getCurvedPath(
+                        { x: fromPoint.absoluteX, y: fromPoint.absoluteY },
+                        connectionMousePos
+                      )}
+                      stroke="#3b82f6"
+                      strokeWidth="3"
+                      fill="none"
+                      strokeLinecap="round"
+                      strokeDasharray="5,5"
+                      opacity="0.6"
+                    />
+                  );
+                })()}
+            </g>
+          </svg>
+
+          {/* Render nodes */}
+          <div
+            className={styles.nodesContainer}
+            style={{
+              transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
+            }}
+          >
+            {nodes.map(node => {
+              const value = nodeValues.get(node.id) ?? null;
+
+              // Apply drag offset to the node being dragged
+              const renderNode =
+                dragState?.nodeId === node.id && dragOffset !== null
+                  ? { ...node, x: node.x + dragOffset.x, y: node.y + dragOffset.y }
+                  : node;
+
+              if (node.type === CalculatorNodeTypes.Number) {
+                return (
+                  <NumberNode
+                    key={node.id}
+                    nodeId={node.id}
+                    node={renderNode}
+                    value={value}
+                    spacePressed={spacePressed}
+                    hoveredPointId={hoveredPointId}
+                    dotRadius={DOT_RADIUS}
+                    zIndex={getNodeZIndex(node.id)}
+                    onDragStart={handleNodeDragStart}
+                    onConnectionMouseDown={handleConnectionMouseDown}
+                    onMoreMenu={handleNodeMoreMenu(node)}
+                    onDelete={handleNodeDelete}
+                    onClick={handleNodeClick}
+                  />
+                );
+              } else if (node.type === CalculatorNodeTypes.Operation) {
+                return (
+                  <OperatorNode
+                    key={node.id}
+                    nodeId={node.id}
+                    node={renderNode}
+                    value={value}
+                    spacePressed={spacePressed}
+                    hoveredPointId={hoveredPointId}
+                    dotRadius={DOT_RADIUS}
+                    zIndex={getNodeZIndex(node.id)}
+                    onDragStart={handleNodeDragStart}
+                    onConnectionMouseDown={handleConnectionMouseDown}
+                    onDelete={handleNodeDelete}
+                    onClick={handleNodeClick}
+                  />
+                );
+              }
+
+              return null;
+            })}
+          </div>
         </div>
       </div>
-    </div>
+    </DndContext>
   );
 }
 

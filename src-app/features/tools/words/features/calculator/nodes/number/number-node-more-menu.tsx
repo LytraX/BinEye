@@ -1,12 +1,12 @@
 import { useTranslation } from 'react-i18next';
 import { isBitIntNumberNode, isReferencedNumberNode } from '@domain/utils';
 import { ContextMenu } from '@ui/menu';
+import { SheetSelectionChip } from '@/words/ui/sheet-selection-chip';
 import {
   useCalculatorNodeMoreMenu,
   useCalculatorStore,
   useSheetsStoreNumberSheets,
 } from '@/words/stores';
-import { Chip } from '@mui/joy';
 
 export function NumberNodeMoreMenu() {
   const { t } = useTranslation();
@@ -54,14 +54,12 @@ export function NumberNodeMoreMenu() {
         >
           {({ closeMenu }) =>
             sheets.map(sheet => (
-              <Chip
+              <SheetSelectionChip
                 key={`number-node-more-menu-number-reference-${sheet.id}`}
-                size="sm"
-                color={sheet.id === refId ? 'success' : 'neutral'}
+                sheet={sheet}
+                selected={sheet.id === refId}
                 onClick={handleLinkToNumberSheet(sheet.id, closeMenu)}
-              >
-                {sheet.displayName}
-              </Chip>
+              />
             ))
           }
         </ContextMenu.Surface>

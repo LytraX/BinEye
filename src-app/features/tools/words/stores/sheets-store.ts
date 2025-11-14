@@ -9,6 +9,7 @@ import { createStorageSuperJson } from '@utils/store/zustand';
 import { BitsSheet, BitsSheetRecord } from '@data-access/bitssheet';
 import { CalculatorSheet } from '@data-access/calculatorsheet';
 import { ScrollMap } from '@data-access/scrollmap';
+import { WordsSheet } from '@data-access/types';
 import { WordsDocument } from '@domain/fs/words-document';
 import {
   SheetId,
@@ -23,7 +24,7 @@ interface DocumentFile {
 }
 
 interface SheetsState {
-  sheets: Map<SheetId, BitsSheet | CalculatorSheet>;
+  sheets: Map<SheetId, WordsSheet>;
   activeSheetKey: SheetId | null;
   isUnsaved?: boolean;
   documentFile?: DocumentFile;
@@ -31,7 +32,7 @@ interface SheetsState {
 
 interface SheetsActions {
   reset(): void;
-  addSheet: (type: SheetType) => BitsSheet | CalculatorSheet;
+  addSheet: (type: SheetType) => WordsSheet;
   removeSheet: (id: SheetId) => void;
   updateBitsSheet: (
     id: SheetId,
@@ -44,7 +45,7 @@ interface SheetsActions {
     options?: { flash?: boolean; store?: boolean }
   ) => void;
   setActiveSheet: (id: SheetId | null) => void;
-  getActiveSheet: () => BitsSheet | CalculatorSheet | null;
+  getActiveSheet: () => WordsSheet | null;
   getSheetName: (type: SheetType, name?: string | null) => string;
   loadWordsDocument: (document: WordsDocumentData, file?: DocumentFile) => void;
   getWordsDocument: () => WordsDocument;
@@ -73,13 +74,13 @@ const sendVscodeUpdate = debounce((getState: () => SheetsActions) => {
 export const useSheetsStore = create<SheetsState & SheetsActions>()(
   persist(
     (set, get, api) => ({
-      sheets: new Map<SheetId, BitsSheet>(),
+      sheets: new Map<SheetId, WordsSheet>(),
       activeSheetKey: null,
       documentFile: undefined,
 
       reset() {
         set({
-          sheets: new Map<SheetId, BitsSheet>(),
+          sheets: new Map<SheetId, WordsSheet>(),
           activeSheetKey: null,
           documentFile: undefined,
           isUnsaved: false,
@@ -275,7 +276,7 @@ export const useSheetsStore = create<SheetsState & SheetsActions>()(
         sendVscodeUpdate.cancel();
 
         const { activeSheetKey } = get();
-        const newSheets = new Map<SheetId, BitsSheet | CalculatorSheet>();
+        const newSheets = new Map<SheetId, WordsSheet>();
         let newActiveSheetKey: string | null = null;
 
         for (const sheetData of document.sheets) {
