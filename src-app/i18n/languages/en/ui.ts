@@ -9,4 +9,11 @@ export default {
   delete: 'Delete',
   remove: 'Remove',
   copyValue: 'Copy Value',
+  attach: 'Attach',
+  detach: 'Detach',
+  cancel: 'Cancel',
+  confirm: 'Confirm',
+  yes: 'Yes',
+  no: 'No',
+  ok: 'OK',
 };

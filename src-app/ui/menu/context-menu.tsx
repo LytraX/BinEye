@@ -2,8 +2,14 @@ import { Children, cloneElement, ReactElement, useState } from 'react';
 import { ClickAwayListener } from '@mui/base/ClickAwayListener';
 import { Popper } from '@mui/base/Popper';
 import { MenuSurface } from './menu-surface';
-import { hasShortcutsInChildren } from './utils';
-import { ContextMenuProps, MenuContextType, MenuItemProps, MenuSurfaceProps } from './types';
+import { hasShortcutsInChildren, flattenMenuChildren } from './utils';
+import {
+  ContextMenuProps,
+  MenuContextType,
+  MenuItemProps,
+  MenuSurfaceProps,
+  MenuDividerProps,
+} from './types';
 import { MenuDivider } from './menu-divider';
 import styles from './menu.module.scss';
 
@@ -28,7 +34,9 @@ export function ContextMenu({
 
   if (!open || !anchorEl) return null;
 
-  const hasShortcuts = hasShortcutsInChildren(children);
+  // Flatten MenuGroup children before processing
+  const flattenedChildren = flattenMenuChildren(children);
+  const hasShortcuts = hasShortcutsInChildren(flattenedChildren);
 
   return (
     <Popper
@@ -41,9 +49,12 @@ export function ContextMenu({
         <div
           className={`${styles.contextMenu} ${hasShortcuts ? styles.hasShortcuts : styles.noShortcuts}`}
         >
-          {Children.map(children, (child, index) => {
+          {Children.map(flattenedChildren, (child, index) => {
             const element = child as ReactElement;
             if (element.type === MenuDivider) {
+              const props = element.props as MenuDividerProps;
+              const show = props.show ?? true;
+              if (!show) return null;
               return <div key={index} className={styles.menuDivider} />;
             }
             if (element.type === MenuSurface) {

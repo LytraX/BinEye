@@ -1,5 +1,6 @@
 import { ReactNode } from 'react';
 import { PopperProps } from '@mui/base/Popper';
+import { BoxProps } from '@mui/joy';
 import { OsPlatform } from '@utils/types';
 
 export type KeySymbolMap = Record<string, string>;
@@ -19,15 +20,22 @@ export interface MenuItemProps {
   onAction?: () => void;
   shortcut?: string[];
   disabled?: boolean;
+  show?: boolean;
   children?: ReactNode;
   context?: MenuContextType;
   isRoot?: boolean;
   parentPath?: string[];
 }
 
-export interface MenuSurfaceProps {
+export interface MenuSurfaceProps extends Omit<BoxProps, 'children'> {
   children: ReactNode | ((props: { closeMenu: () => void }) => ReactNode);
   context?: MenuContextType;
+  title?: string;
+  show?: boolean;
+}
+
+export interface MenuHeaderProps {
+  title: string;
 }
 
 export interface AppMenuProps {
@@ -37,4 +45,13 @@ export interface AppMenuProps {
 export interface ContextMenuProps extends Pick<PopperProps, 'anchorEl' | 'open' | 'placement'> {
   onClose: () => void;
   children: ReactNode;
+}
+
+export interface MenuGroupProps {
+  show?: boolean;
+  children: ReactNode;
+}
+
+export interface MenuDividerProps {
+  show?: boolean;
 }

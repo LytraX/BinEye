@@ -1,7 +1,7 @@
 import { Children, cloneElement, ReactElement, useEffect, useState } from 'react';
 import { shortcutManager } from '@services/shortcut-manager';
 import { formatShortcut, hasShortcutsInChildren } from './utils';
-import { MenuItemProps, MenuSurfaceProps } from './types';
+import { MenuItemProps, MenuSurfaceProps, MenuDividerProps } from './types';
 import { MenuDivider } from './menu-divider';
 import { MenuSurface } from './menu-surface';
 import styles from './menu.module.scss';
@@ -11,6 +11,7 @@ export function MenuItem({
   onAction,
   shortcut,
   disabled,
+  show = true,
   children,
   context,
   isRoot,
@@ -26,6 +27,8 @@ export function MenuItem({
       return () => shortcutManager.unregister(shortcut, 'menu');
     }
   }, [shortcut, onAction]);
+
+  if (!show) return null;
 
   if (isRoot && context) {
     const isActive = context.activeMenu === label;
@@ -65,6 +68,9 @@ export function MenuItem({
             {Children.map(children, (child, index) => {
               const element = child as ReactElement;
               if (element.type === MenuDivider) {
+                const props = element.props as MenuDividerProps;
+                const show = props.show ?? true;
+                if (!show) return null;
                 return <div key={index} className={styles.menuDivider} />;
               }
               if (element.type === MenuSurface) {
@@ -128,6 +134,9 @@ export function MenuItem({
           {Children.map(children, (child, index) => {
             const element = child as ReactElement;
             if (element.type === MenuDivider) {
+              const props = element.props as MenuDividerProps;
+              const show = props.show ?? true;
+              if (!show) return null;
               return <div key={index} className={styles.menuDivider} />;
             }
             if (element.type === MenuSurface) {

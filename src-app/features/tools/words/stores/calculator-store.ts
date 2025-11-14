@@ -130,6 +130,8 @@ interface CalculatorStore extends CalculatorState {
   showMoreMenu: (anchorEl: HTMLElement, node: CalculatorNode) => void;
   hideMoreMenu: () => void;
   clipboardCopyNumberNode: (node: CalculatorNode) => Promise<void>;
+  linkNumberNodeToBitsSheet: (nodeId: CalculatorNodeId, sheetId: SheetId) => void;
+  unlinkNumberNode: (nodeId: CalculatorNodeId) => void;
 }
 
 const initialCalculatorState: () => CalculatorState = () => ({
@@ -759,11 +761,21 @@ export const useCalculatorStore = create<CalculatorStore>((set, get) => ({
   },
 
   showMoreMenu(anchorEl, node) {
-    set({ moreMenu: { anchorEl, node } });
+    set({
+      moreMenu: {
+        anchorEl: get().moreMenu.anchorEl === anchorEl ? null : anchorEl,
+        node,
+      },
+    });
   },
 
   hideMoreMenu() {
-    set({ moreMenu: { anchorEl: null, node: null } });
+    set({
+      moreMenu: {
+        anchorEl: null,
+        node: null,
+      },
+    });
   },
 
   async clipboardCopyNumberNode(node) {
@@ -781,6 +793,95 @@ export const useCalculatorStore = create<CalculatorStore>((set, get) => ({
       console.error('Failed to copy to clipboard:', error);
       // Silently fail - don't break the app
     }
+  },
+
+  linkNumberNodeToBitsSheet(nodeId, sheetId) {
+    const { sheetId: calculatorSheetId, bitsSheetReferences } = get();
+
+    // Get the bits sheet from the sheets store
+    const sheet = useSheetsStore.getState().sheets.get(sheetId);
+
+    if (!sheet?.isNumberSheet()) {
+      console.warn('Sheet is not a number sheet');
+      return;
+    }
+
+    // Add the sheet to bitsSheetReferences
+    bitsSheetReferences.set(sheetId, {
+      id: sheet.id,
+      int: new BitInt(sheet.int, sheet.intResolution),
+      displayName: sheet.displayName,
+      signMap: SignMap.fromMap(sheet.signMap),
+    });
+
+    // Update the node to remove data and set refId
+    set(state => {
+      const newNodes = state.nodes.map(node => {
+        if (node.id === nodeId && node.type === CalculatorNodeTypes.Number) {
+          const { data: _, ...rest } = node;
+          return { ...rest, refId: sheetId };
+        }
+        return node;
+      });
+
+      useSheetsStore
+        .getState()
+        .updateCalculatorSheet(
+          calculatorSheetId,
+          { nodes: newNodes },
+          { store: ENABLE_CALCULATOR_PERSISTENCE }
+        );
+      return { nodes: newNodes };
+    });
+  },
+
+  unlinkNumberNode(nodeId) {
+    const { sheetId: calculatorSheetId, nodes, bitsSheetReferences } = get();
+
+    // Find the node
+    const targetNode = nodes.find(n => n.id === nodeId);
+
+    if (!isReferencedNumberNode(targetNode)) {
+      console.warn('Target node is not a referenced number node');
+      return;
+    }
+
+    // Get the reference
+    const reference = bitsSheetReferences.get(targetNode.refId);
+
+    if (!reference) {
+      console.warn('Reference not found');
+      return;
+    }
+
+    // Update the node to set data and remove refId
+    set(state => {
+      const newNodes = state.nodes.map(node => {
+        if (node.id === nodeId && node.type === CalculatorNodeTypes.Number) {
+          const { refId: _, ...rest } = node;
+          return {
+            ...rest,
+            data: {
+              int: new BitInt(reference.int.getValue(), reference.int.getResolution()),
+              signMap: SignMap.fromMap(reference.signMap.getMap()),
+            },
+          };
+        }
+        return node;
+      });
+
+      // Remove the reference from bitsSheetReferences
+      state.bitsSheetReferences.delete(targetNode.refId);
+
+      useSheetsStore
+        .getState()
+        .updateCalculatorSheet(
+          calculatorSheetId,
+          { nodes: newNodes },
+          { store: ENABLE_CALCULATOR_PERSISTENCE }
+        );
+      return { nodes: newNodes };
+    });
   },
 }));
 

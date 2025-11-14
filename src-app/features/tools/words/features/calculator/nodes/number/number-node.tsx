@@ -1,10 +1,12 @@
 import React, { useMemo, useRef, useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 // import { Box } from '@mui/joy';
 import {
   BitIntResolution,
   CalculatorNode,
   CalculatorNodeTypes,
 } from '@shared/tools/words/domain/blocks';
+import { SignMap } from '@shared/data-access/signmap';
 // import { NumericControl } from '@ui/numeric-control';
 import {
   useCalculatorBitsSheetReference,
@@ -18,7 +20,6 @@ import { BaseNode, BaseNodeProps } from '../base/base-node';
 import { useNodeColors } from '../use-node-colors';
 import { NodeHeader } from '../base/node-header';
 import nodesStyles from '../nodes.module.scss';
-import { SignMap } from '@shared/data-access/signmap';
 
 export interface NumberNodeProps
   extends Omit<
@@ -54,6 +55,7 @@ const NumberNodeComponent: React.FC<NumberNodeProps> = ({
     throw new Error('NumberNode can only render nodes of type "number"');
   }
 
+  const { t } = useTranslation();
   const colors = useNodeColors(node);
   const connectionDefinitions = useMemo(() => getNodeConnectionDefinitions(node), [node]);
   const updateNumberNodeDataInt = useCalculatorStore(state => state.updateNumberNodeDataInt);
@@ -152,7 +154,7 @@ const NumberNodeComponent: React.FC<NumberNodeProps> = ({
         onMorePress={onMoreMenu}
         onDeletePress={onDelete}
       >
-        Number
+        {refNumber ? `"${refNumber.displayName}"` : t('tools.words.nodes.number')}
       </NodeHeader>
 
       <BaseNode

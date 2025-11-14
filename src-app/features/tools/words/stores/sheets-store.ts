@@ -371,3 +371,8 @@ export const useSheetsStore = create<SheetsState & SheetsActions>()(
     }
   )
 );
+
+export function useSheetsStoreNumberSheets() {
+  const sheets = useSheetsStore(state => state.sheets);
+  return Array.from(sheets.values()).filter(sheet => sheet.isNumberSheet());
+}

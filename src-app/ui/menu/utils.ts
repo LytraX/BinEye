@@ -1,7 +1,8 @@
 import { Children, ReactElement, ReactNode } from 'react';
 import { detectPlatform } from '@utils/system';
 import { OsPlatform } from '@utils/types';
-import { KeySymbols, MenuItemProps } from './types';
+import { KeySymbols, MenuItemProps, MenuGroupProps } from './types';
+import { MenuGroup } from './menu-group';
 import { MenuItem } from './menu-item';
 
 export function getOS(): OsPlatform {
@@ -63,4 +64,30 @@ export function hasShortcutsInChildren(children: ReactNode): boolean {
     }
   });
   return hasShortcuts;
+}
+
+// Flatten MenuGroup children - unwrap MenuGroup components and return their children
+export function flattenMenuChildren(children: ReactNode): ReactNode[] {
+  const result: ReactNode[] = [];
+
+  Children.forEach(children, child => {
+    const element = child as ReactElement;
+
+    // If it's a MenuGroup, unwrap its children based on the show prop
+    if (element?.type === MenuGroup) {
+      const props = element.props as MenuGroupProps;
+      const show = props.show ?? true;
+
+      if (show && props.children) {
+        // Recursively flatten in case there are nested MenuGroups
+        const groupChildren = flattenMenuChildren(props.children);
+        result.push(...groupChildren);
+      }
+    } else {
+      // Not a MenuGroup, just add it to the result
+      result.push(child);
+    }
+  });
+
+  return result;
 }

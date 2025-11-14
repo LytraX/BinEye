@@ -1,6 +1,7 @@
 import { useState, Children, cloneElement, ReactElement } from 'react';
 import { AppMenuProps, MenuContextType, MenuItemProps } from './types';
 import { MenuItem } from './menu-item';
+import { flattenMenuChildren } from './utils';
 import styles from './menu.module.scss';
 
 export function AppMenu({ children }: AppMenuProps) {
@@ -18,7 +19,9 @@ export function AppMenu({ children }: AppMenuProps) {
     },
   };
 
-  const rootChildren = Children.toArray(children).filter(
+  // Flatten MenuGroup children before filtering
+  const flattenedChildren = flattenMenuChildren(children);
+  const rootChildren = flattenedChildren.filter(
     child => (child as ReactElement).type === MenuItem
   ) as ReactElement<MenuItemProps>[];
 
