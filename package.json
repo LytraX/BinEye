@@ -50,6 +50,7 @@
     "superjson": "^2.2.2",
     "ts-pattern": "^5.9.0",
     "valtio": "^2.1.8",
+    "valtio-persist": "^2.2.4",
     "zod": "^4.1.12",
     "zustand": "^4.5.4"
   },

@@ -1,9 +1,8 @@
 import { useRef, useMemo } from 'react';
-import { Button, Box, Chip, ButtonGroup } from '@mui/joy';
+import { Button, Box, Chip, ButtonGroup, ToggleButtonGroup } from '@mui/joy';
 import { SxProps } from '@mui/joy/styles/types';
 import { useDraggable } from '@dnd-kit/core';
 import Color from 'color';
-import { useCalculatorStore } from '@/words/stores/calculator-store';
 import { SignMap } from '@shared/data-access/signmap';
 import { BitInt } from '@shared/data-access/bitint';
 import { themeColor } from '@shared/theme/theme';
@@ -13,6 +12,8 @@ import {
   CalculatorNode,
   BitOperation,
 } from '@shared/tools/words/domain/blocks';
+import { setCalculatorSetting, useWordsSettings } from '@/words/stores/words-settings';
+import { useCalculatorStore } from '@/words/stores/calculator-store';
 
 interface DraggableButtonProps {
   nodeType: string;
@@ -121,6 +122,16 @@ function findOptimalPosition(
 export function CalculatorSheetToolbar() {
   const { zoom, pan, nodes, addNode, resetZoom, centerAndFit, showNumberLinkMenu } =
     useCalculatorStore();
+  const wordsSettings = useWordsSettings();
+  const options = useMemo(() => {
+    const opts: string[] = [];
+
+    if (wordsSettings.sheets.calculator.dragLock) {
+      opts.push('drag-lock');
+    }
+
+    return opts;
+  }, [wordsSettings.sheets.calculator.dragLock]);
 
   // Get node colors from theme
   const colors = useMemo(() => {
@@ -239,17 +250,24 @@ export function CalculatorSheetToolbar() {
     addNode(newNode);
   };
 
-  const handleResetZoom = () => {
-    resetZoom();
-  };
+  const handleViewControlsAction = (_event: React.MouseEvent<HTMLElement>, value: string[]) => {
+    if (value.includes('action:center-fit')) {
+      const container = document.querySelector('[data-calculator-container="true"]');
 
-  const handleCenterAndFit = () => {
-    // Get the container element from the parent
-    const container = document.querySelector('[data-calculator-container="true"]');
-    if (container) {
-      const rect = container.getBoundingClientRect();
-      centerAndFit(rect);
+      if (container) {
+        const rect = container.getBoundingClientRect();
+        centerAndFit(rect);
+      }
+
+      return;
     }
+
+    if (value.includes('action:reset-zoom')) {
+      resetZoom();
+      return;
+    }
+
+    setCalculatorSetting('dragLock', value.includes('drag-lock'));
   };
 
   return (
@@ -332,10 +350,17 @@ export function CalculatorSheetToolbar() {
       </ButtonGroup>
 
       {/* View Controls Group */}
-      <ButtonGroup size="sm" variant="outlined" color="neutral">
-        <Button onClick={handleResetZoom}>Reset Zoom</Button>
-        <Button onClick={handleCenterAndFit}>Center & Fit</Button>
-      </ButtonGroup>
+      <ToggleButtonGroup
+        size="sm"
+        variant="outlined"
+        color="primary"
+        value={options}
+        onChange={handleViewControlsAction}
+      >
+        <Button value="action:reset-zoom">Reset Zoom</Button>
+        <Button value="action:center-fit">Center & Fit</Button>
+        <Button value="drag-lock">Drag Lock</Button>
+      </ToggleButtonGroup>
 
       {/* Zoom indicator */}
       <Chip size="sm" variant="outlined" color="neutral">

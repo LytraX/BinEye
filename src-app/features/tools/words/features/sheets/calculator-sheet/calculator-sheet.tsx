@@ -45,6 +45,7 @@ import { NumberNode } from '@/words/features/calculator/nodes/number/number-node
 import { useNodeValues } from '@/words/features/calculator/hooks/use-node-values';
 import { useDragAnimation } from '@/words/features/calculator/hooks/use-drag-animation';
 import { useToolbarDragDrop } from '@/words/features/calculator/hooks/use-toolbar-drag-drop';
+import { useWordsSettings } from '@/words/stores/words-settings';
 import { SheetProps } from '../types';
 import { CalculatorSheetToolbar } from './calculator-sheet-toolbar';
 import { NumberLinkMenu } from './number-link-menu';
@@ -78,9 +79,16 @@ function CalculatorSheetInner({ ref }: SheetProps) {
   const pendingPanRef = useRef<{ x: number; y: number } | null>(null);
   const panRafIdRef = useRef<number | null>(null);
 
+  // Track if mouse is over a node (for cursor styling when dragLock is enabled)
+  const [isOverNode, setIsOverNode] = useState(false);
+
   const { dimensions, connectionPoints: measuredConnectionPoints } = useNodeDimensions();
 
   const sheets = useCalculatorBitsSheetReferences();
+
+  // Get dragLock setting
+  const settings = useWordsSettings();
+  const dragLock = settings.sheets.calculator.dragLock;
 
   // Setup dnd-kit sensors for both mouse and touch
   const pointerSensor = useSensor(PointerSensor, {
@@ -318,6 +326,13 @@ function CalculatorSheetInner({ ref }: SheetProps) {
     }
   }, [isPanning]);
 
+  // Reset isOverNode when dragLock is disabled
+  useEffect(() => {
+    if (!dragLock && isOverNode) {
+      setIsOverNode(false);
+    }
+  }, [dragLock, isOverNode]);
+
   const staticConnectionPointMap = useMemo(() => {
     const map = new Map<string, SheetConnectionPoint>();
     nodes.forEach(node => {
@@ -515,9 +530,32 @@ function CalculatorSheetInner({ ref }: SheetProps) {
     [getSVGPoint, setConnectionMousePos]
   );
 
+  // Check if click is on canvas background (not on a node)
+  const isClickOnCanvas = useCallback((e: React.MouseEvent) => {
+    let target = e.target as HTMLElement;
+
+    while (target) {
+      // Check if we're inside a calculator node
+      if (target.id?.startsWith('calc-node-')) {
+        return false;
+      }
+
+      // Reached the container without finding a node
+      if (target.getAttribute('data-calculator-container') === 'true') {
+        return true;
+      }
+
+      target = target.parentElement as HTMLElement;
+    }
+
+    return true;
+  }, []);
+
   // Handle container mouse down (for panning)
   const handleContainerMouseDown = (e: React.MouseEvent) => {
-    if (spacePressed) {
+    // Allow panning if space is pressed OR if dragLock is enabled and clicking on canvas
+    const canPan = spacePressed || (dragLock && isClickOnCanvas(e));
+    if (canPan) {
       setIsPanning(true);
       setPanStart({ x: e.clientX - pan.x, y: e.clientY - pan.y });
     }
@@ -525,6 +563,30 @@ function CalculatorSheetInner({ ref }: SheetProps) {
 
   // Handle mouse move
   const handleMouseMove = (e: React.MouseEvent) => {
+    // Track if mouse is over a node (for dragLock cursor) - only when dragLock is enabled
+    if (dragLock && !isPanning && !dragState) {
+      let target = e.target as HTMLElement;
+      let overNode = false;
+
+      while (target) {
+        if (target.id?.startsWith('calc-node-')) {
+          overNode = true;
+          break;
+        }
+
+        if (target.getAttribute('data-calculator-container') === 'true') {
+          break;
+        }
+
+        target = target.parentElement as HTMLElement;
+      }
+
+      // Only update state if it changed (avoid unnecessary re-renders)
+      if (overNode !== isOverNode) {
+        setIsOverNode(overNode);
+      }
+    }
+
     // Handle panning with RAF batching
     if (isPanning && panStart) {
       const newPan = {
@@ -759,7 +821,13 @@ function CalculatorSheetInner({ ref }: SheetProps) {
               '--calculator-sheet-background': themeColor(
                 'tools.words.sheets.calculator.background'
               ),
-              cursor: isPanning ? 'grabbing' : spacePressed ? 'grab' : 'default',
+              cursor: isPanning
+                ? 'grabbing'
+                : spacePressed
+                  ? 'grab'
+                  : dragLock && !isOverNode
+                    ? 'grab'
+                    : 'default',
             } as React.CSSProperties
           }
           onWheel={handleWheel}
