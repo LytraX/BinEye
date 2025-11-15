@@ -9,8 +9,6 @@ import React, {
 } from 'react';
 import {
   DndContext,
-  DragEndEvent,
-  DragStartEvent,
   PointerSensor,
   useSensor,
   useSensors,
@@ -20,15 +18,9 @@ import {
 import {
   CalculatorNodeTypes,
   CalculatorConnectionPointType,
-  BitOperations,
   CalculatorNode,
-  BitIntResolution,
-  BitOperation,
 } from '@shared/tools/words/domain/blocks';
 import { themeColor } from '@shared/theme/theme';
-import { BitInt } from '@shared/data-access/bitint';
-import { SignMap } from '@shared/data-access/signmap';
-import { isBitIntNumberNode, isReferencedNumberNode } from '@domain/utils';
 import {
   useCalculatorBitsSheetReferences,
   useCalculatorStore,
@@ -50,6 +42,9 @@ import {
 import { NumberNodeMoreMenu } from '@/words/features/calculator/nodes/number/number-node-more-menu';
 import { OperatorNode } from '@/words/features/calculator/nodes/operator/operator-node';
 import { NumberNode } from '@/words/features/calculator/nodes/number/number-node';
+import { useNodeValues } from '@/words/features/calculator/hooks/use-node-values';
+import { useDragAnimation } from '@/words/features/calculator/hooks/use-drag-animation';
+import { useToolbarDragDrop } from '@/words/features/calculator/hooks/use-toolbar-drag-drop';
 import { SheetProps } from '../types';
 import { CalculatorSheetToolbar } from './calculator-sheet-toolbar';
 import { NumberLinkMenu } from './number-link-menu';
@@ -77,27 +72,7 @@ function CalculatorSheetInner({ ref }: SheetProps) {
     null
   );
   const lastConnectionMousePosRef = useRef<{ x: number; y: number } | null>(null);
-  const [activeDragId, setActiveDragId] = useState<string | null>(null);
-  const [activeDragData, setActiveDragData] = useState<{
-    nodeType: string;
-    operation?: string;
-  } | null>(null);
-
-  // --- START: Performance-critical drag refs ---
-  const draggedElementRef = useRef<HTMLElement | null>(null);
-  const draggedEdgesRef = useRef<
-    {
-      element: SVGPathElement;
-      type: 'from' | 'to';
-      fromPointId: string;
-      toPointId: string;
-    }[]
-  >([]);
-  const latestDragPositionRef = useRef({ x: 0, y: 0 });
-  const dragAnimationRef = useRef<number | null>(null);
   const pendingPositionUpdateRef = useRef<{ nodeId: string; x: number; y: number } | null>(null);
-  const [dragPathsReady, setDragPathsReady] = useState(false);
-  // --- END: Performance-critical drag refs ---
 
   // RAF for panning
   const pendingPanRef = useRef<{ x: number; y: number } | null>(null);
@@ -215,6 +190,45 @@ function CalculatorSheetInner({ ref }: SheetProps) {
   const removeNodeRef = useRef(removeNode);
   const setConnectionStateRef = useRef(setConnectionState);
 
+  // Get SVG point from mouse event (needed by hooks)
+  const getSVGPoint = useCallback((e: React.MouseEvent) => {
+    if (!containerRef.current) return { x: 0, y: 0 };
+    const rect = containerRef.current.getBoundingClientRect();
+    const x = (e.clientX - rect.left - panRef.current.x) / zoomRef.current;
+    const y = (e.clientY - rect.top - panRef.current.y) / zoomRef.current;
+    return { x, y };
+  }, []);
+
+  // Use custom hooks
+  const {
+    draggedElementRef,
+    draggedEdgesRef,
+    latestDragPositionRef,
+    dragAnimationRef,
+    dragPathsReady,
+    setDragPathsReady,
+    handleNodeDragStart,
+    animateDrag,
+  } = useDragAnimation({
+    dragState,
+    staticConnectionPointMapRef,
+    nodesRef,
+    spacePressedRef,
+    bringNodeToFrontRef,
+    setDragStateRef,
+    getSVGPoint,
+  });
+
+  const { handleDragStart, handleDragEnd, getOverlayContent } = useToolbarDragDrop({
+    containerRef,
+    pan,
+    zoom,
+    addNode,
+    showNumberLinkMenu,
+  });
+
+  const nodeValues = useNodeValues(nodes, connectionVersion, sheets);
+
   useEffect(() => {
     return () => {
       // Cancel any pending RAF on unmount
@@ -230,6 +244,7 @@ function CalculatorSheetInner({ ref }: SheetProps) {
       lastConnectionMousePosRef.current = null;
       pendingPanRef.current = null;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -247,6 +262,7 @@ function CalculatorSheetInner({ ref }: SheetProps) {
         dragAnimationRef.current = null;
       }
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dragState]);
 
   // Handle drag lifecycle
@@ -376,184 +392,6 @@ function CalculatorSheetInner({ ref }: SheetProps) {
   removeNodeRef.current = removeNode;
   setConnectionStateRef.current = setConnectionState;
 
-  const nodeValues = useMemo(() => {
-    const nodeMap = new Map<string, CalculatorNode>();
-    nodes.forEach(node => {
-      nodeMap.set(node.id, node);
-    });
-
-    type ComputedValue = { value: bigint; bits: BitIntResolution } | null;
-    const valueCache = new Map<string, ComputedValue>();
-
-    const calculate = (nodeId: string, visited: Set<string>): ComputedValue => {
-      if (valueCache.has(nodeId)) {
-        return valueCache.get(nodeId) ?? null;
-      }
-
-      if (visited.has(nodeId)) {
-        valueCache.set(nodeId, null);
-        return null;
-      }
-
-      visited.add(nodeId);
-
-      const node = nodeMap.get(nodeId);
-      if (!node) {
-        visited.delete(nodeId);
-        valueCache.set(nodeId, null);
-        return null;
-      }
-
-      let computed: ComputedValue = null;
-
-      if (node.type === CalculatorNodeTypes.Number) {
-        if (isReferencedNumberNode(node)) {
-          const referencedSheet = sheets.get(node.refId);
-          if (referencedSheet) {
-            computed = {
-              value: referencedSheet.int.getValue(),
-              bits: referencedSheet.int.getResolution(),
-            };
-          }
-        } else if (isBitIntNumberNode(node)) {
-          computed = {
-            value: node.data.int.getValue(),
-            bits: node.data.int.getResolution(),
-          };
-        }
-      } else if (node.type === CalculatorNodeTypes.Operation) {
-        if (node.operation === BitOperations.BitwiseNot) {
-          const inputAConnection = node.connections['input-a'];
-          if (inputAConnection && typeof inputAConnection === 'string') {
-            const parsed = parseConnectionRef(inputAConnection);
-            if (parsed) {
-              const inputA = calculate(parsed.nodeId, visited);
-              if (inputA !== null) {
-                // Mask to input's bit width to preserve resolution
-                const mask = (1n << BigInt(inputA.bits)) - 1n;
-                const result = ~inputA.value & mask;
-                computed = { value: result, bits: inputA.bits };
-              }
-            }
-          }
-        } else if (
-          node.operation === BitOperations.BitwiseAnd ||
-          node.operation === BitOperations.BitwiseOr ||
-          node.operation === BitOperations.BitwiseXor
-        ) {
-          const inputCount = node.inputCount ?? 2;
-          const labels = ['a', 'b', 'c', 'd', 'e', 'f'];
-          const inputs: NonNullable<ComputedValue>[] = [];
-
-          for (let i = 0; i < inputCount; i++) {
-            const inputConnection = node.connections[`input-${labels[i]}`];
-            if (inputConnection && typeof inputConnection === 'string') {
-              const parsed = parseConnectionRef(inputConnection);
-              if (parsed) {
-                const value = calculate(parsed.nodeId, visited);
-                if (value !== null) {
-                  inputs.push(value);
-                }
-              }
-            }
-          }
-
-          if (inputs.length >= 2) {
-            // Use the largest bit width among inputs
-            const maxBits = Math.max(...inputs.map(inp => inp.bits)) as BitIntResolution;
-
-            // Safety check
-            if (!maxBits || isNaN(maxBits)) {
-              computed = null;
-            } else {
-              let result = inputs[0].value;
-
-              for (let i = 1; i < inputs.length; i++) {
-                switch (node.operation) {
-                  case BitOperations.BitwiseAnd:
-                    result = result & inputs[i].value;
-                    break;
-                  case BitOperations.BitwiseOr:
-                    result = result | inputs[i].value;
-                    break;
-                  case BitOperations.BitwiseXor:
-                    result = result ^ inputs[i].value;
-                    break;
-                }
-              }
-
-              // Mask to max bit width
-              const mask = (1n << BigInt(maxBits)) - 1n;
-              computed = { value: result & mask, bits: maxBits };
-            }
-          }
-        } else {
-          const inputAConnection = node.connections['input-a'];
-          const inputBConnection = node.connections['input-b'];
-
-          let inputA: ComputedValue = null;
-          let inputB: ComputedValue = null;
-
-          if (inputAConnection && typeof inputAConnection === 'string') {
-            const parsed = parseConnectionRef(inputAConnection);
-            if (parsed) {
-              inputA = calculate(parsed.nodeId, visited);
-            }
-          }
-
-          if (inputBConnection && typeof inputBConnection === 'string') {
-            const parsed = parseConnectionRef(inputBConnection);
-            if (parsed) {
-              inputB = calculate(parsed.nodeId, visited);
-            }
-          }
-
-          if (inputA !== null && inputB !== null) {
-            // Type narrowing: inputA and inputB are guaranteed non-null here
-            const validInputA: NonNullable<ComputedValue> = inputA;
-            const validInputB: NonNullable<ComputedValue> = inputB;
-
-            // Use the bit width of the value being shifted (inputA)
-            const resultBits = validInputA.bits;
-            const mask = (1n << BigInt(resultBits)) - 1n;
-            // Convert shift amount to Number (BigInt shift requires Number)
-            const shiftAmount = validInputB.value;
-
-            switch (node.operation) {
-              case BitOperations.ShiftLeft:
-                computed = { value: (validInputA.value << shiftAmount) & mask, bits: resultBits };
-                break;
-              case BitOperations.ShiftRight:
-                // For signed right shift, preserve sign bit within the bit width
-                computed = { value: validInputA.value >> shiftAmount, bits: resultBits };
-                break;
-              case BitOperations.ShiftRightUnsigned: {
-                // Unsigned right shift: mask to bit width first, then shift
-                const unsigned = validInputA.value & mask;
-                computed = { value: unsigned >> shiftAmount, bits: resultBits };
-                break;
-              }
-            }
-          }
-        }
-      }
-
-      visited.delete(nodeId);
-      valueCache.set(nodeId, computed);
-      return computed;
-    };
-
-    const visited = new Set<string>();
-    nodes.forEach(node => {
-      if (!valueCache.has(node.id)) {
-        calculate(node.id, visited);
-      }
-    });
-
-    return valueCache;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [nodes, connectionVersion, sheets]);
-
   // Implement SheetRef interface
   useImperativeHandle(ref, () => ({
     reset: () => {
@@ -602,135 +440,7 @@ function CalculatorSheetInner({ ref }: SheetProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [connectionState]);
 
-  // Get SVG point from mouse event
-  // Use refs to avoid recreating this callback when pan/zoom change
-  const getSVGPoint = useCallback((e: React.MouseEvent) => {
-    if (!containerRef.current) return { x: 0, y: 0 };
-    const rect = containerRef.current.getBoundingClientRect();
-    const x = (e.clientX - rect.left - panRef.current.x) / zoomRef.current;
-    const y = (e.clientY - rect.top - panRef.current.y) / zoomRef.current;
-    return { x, y };
-  }, []);
-
-  // Update drag visuals - extracted logic to call both sync and async
-  const updateDragVisuals = useCallback(() => {
-    if (!draggedElementRef.current || !dragState) return;
-
-    const { x: newX, y: newY } = latestDragPositionRef.current;
-    const node = nodesRef.current.find(n => n.id === dragState.nodeId);
-    if (!node) return;
-
-    const offsetX = newX - node.x;
-    const offsetY = newY - node.y;
-
-    // Update node transform
-    draggedElementRef.current.style.transform = `translate(${offsetX}px, ${offsetY}px)`;
-
-    // Update connected edges
-    const currentPoints = staticConnectionPointMapRef.current;
-
-    draggedEdgesRef.current.forEach(edge => {
-      const fromPointBase = currentPoints.get(edge.fromPointId);
-      const toPointBase = currentPoints.get(edge.toPointId);
-
-      // Safety check: skip if connection points are missing
-      if (!fromPointBase || !toPointBase) return;
-
-      const fromPoint =
-        edge.type === 'from'
-          ? {
-              ...fromPointBase,
-              absoluteX: fromPointBase.absoluteX + offsetX,
-              absoluteY: fromPointBase.absoluteY + offsetY,
-            }
-          : fromPointBase;
-
-      const toPoint =
-        edge.type === 'to'
-          ? {
-              ...toPointBase,
-              absoluteX: toPointBase.absoluteX + offsetX,
-              absoluteY: toPointBase.absoluteY + offsetY,
-            }
-          : toPointBase;
-
-      edge.element.setAttribute(
-        'd',
-        getCurvedPath(
-          { x: fromPoint.absoluteX, y: fromPoint.absoluteY },
-          { x: toPoint.absoluteX, y: toPoint.absoluteY }
-        )
-      );
-    });
-  }, [dragState]);
-
-  // Animate drag via direct DOM manipulation
-  const animateDrag = useCallback(() => {
-    if (!dragState || !draggedElementRef.current) {
-      dragAnimationRef.current = null;
-      return;
-    }
-
-    updateDragVisuals();
-    dragAnimationRef.current = requestAnimationFrame(animateDrag);
-  }, [dragState, updateDragVisuals]);
-
-  // --- START: New Direct DOM Drag Logic ---
-  const handleNodeDragStart = useCallback(
-    (e: React.MouseEvent, nodeId: string) => {
-      if (spacePressedRef.current) return;
-      e.stopPropagation();
-      bringNodeToFrontRef.current(nodeId);
-
-      const node = nodesRef.current.find(n => n.id === nodeId);
-      const element = document.getElementById(`calc-node-${nodeId}`);
-      if (!node || !element) return;
-
-      draggedElementRef.current = element;
-
-      // Find connected edges
-      const edges = getConnectionEdges(nodesRef.current);
-      draggedEdgesRef.current = [];
-
-      edges.forEach(edge => {
-        let edgeType: 'from' | 'to' | null = null;
-        if (edge.fromNodeId === nodeId) edgeType = 'from';
-        if (edge.toNodeId === nodeId) edgeType = 'to';
-
-        if (edgeType) {
-          const edgeId = `edge-${edge.fromNodeId}-${edge.fromPointId}-${edge.toNodeId}-${edge.toPointId}`;
-          const edgeElement = document.getElementById(edgeId) as SVGPathElement | null;
-          if (edgeElement) {
-            draggedEdgesRef.current.push({
-              element: edgeElement,
-              type: edgeType,
-              fromPointId: `${edge.fromNodeId}::${edge.fromPointId}`,
-              toPointId: `${edge.toNodeId}::${edge.toPointId}`,
-            });
-          }
-        }
-      });
-
-      const svgPoint = getSVGPoint(e);
-
-      latestDragPositionRef.current = { x: node.x, y: node.y };
-
-      // Set drag state - useLayoutEffect will initialize paths before paint
-      setDragStateRef.current({
-        nodeId,
-        offsetX: svgPoint.x - node.x,
-        offsetY: svgPoint.y - node.y,
-        initialConnectionPointOffsets: new Map(),
-      });
-
-      // Start RAF animation
-      if (dragAnimationRef.current === null) {
-        dragAnimationRef.current = requestAnimationFrame(animateDrag);
-      }
-    },
-    [getSVGPoint, animateDrag]
-  );
-
+  // Node more menu handler
   const handleNodeMoreMenu = useCallback(
     (e: React.MouseEvent<HTMLElement>, nodeId: string) => {
       const node = nodesRef.current.find(n => n.id === nodeId);
@@ -1024,192 +734,6 @@ function CalculatorSheetInner({ ref }: SheetProps) {
   // Optimize: Skip updating connection edge positions during drag to reduce overhead
   // The edges will update when drag ends
   const shouldUpdateConnectionsDuringDrag = false; // Set to true for smoother connections, false for better performance
-
-  // Handle drag start from toolbar buttons
-  const handleDragStart = useCallback((event: DragStartEvent) => {
-    setActiveDragId(event.active.id as string);
-    const dragData = event.active.data.current as { nodeType: string; operation?: string };
-    setActiveDragData(dragData);
-  }, []);
-
-  // Handle drag end from toolbar buttons
-  const handleDragEnd = useCallback(
-    (event: DragEndEvent) => {
-      const { active, delta } = event;
-
-      // Get the node type and operation from the dragged item
-      const { nodeType, operation } = active.data.current as {
-        nodeType: string;
-        operation?: string;
-      };
-
-      // Calculate drop position in canvas coordinates
-      if (!containerRef.current) {
-        setActiveDragId(null);
-        setActiveDragData(null);
-        return;
-      }
-
-      const rect = containerRef.current.getBoundingClientRect();
-
-      // Get initial position from activator event with proper type guards
-      let clientX: number;
-      let clientY: number;
-
-      if (event.activatorEvent instanceof MouseEvent) {
-        clientX = event.activatorEvent.clientX;
-        clientY = event.activatorEvent.clientY;
-      } else if (
-        event.activatorEvent instanceof TouchEvent &&
-        event.activatorEvent.touches.length > 0
-      ) {
-        clientX = event.activatorEvent.touches[0].clientX;
-        clientY = event.activatorEvent.touches[0].clientY;
-      } else {
-        setActiveDragId(null);
-        setActiveDragData(null);
-        return;
-      }
-
-      // Add delta to get final position
-      const finalX = clientX + delta.x;
-      const finalY = clientY + delta.y;
-
-      // Check if drop is within canvas bounds
-      if (finalX < rect.left || finalX > rect.right || finalY < rect.top || finalY > rect.bottom) {
-        setActiveDragId(null);
-        setActiveDragData(null);
-        return;
-      }
-
-      // Convert to canvas coordinates accounting for pan and zoom
-      const x = (finalX - rect.left - pan.x) / zoom;
-      const y = (finalY - rect.top - pan.y) / zoom;
-
-      // Handle number-link drop - show menu to select which number sheet
-      if (nodeType === 'number-link') {
-        // Create a temporary anchor element at the drop position for the menu
-        const tempAnchor = document.createElement('div');
-        tempAnchor.style.position = 'fixed';
-        tempAnchor.style.left = `${finalX}px`;
-        tempAnchor.style.top = `${finalY}px`;
-        tempAnchor.style.width = '1px';
-        tempAnchor.style.height = '1px';
-        document.body.appendChild(tempAnchor);
-
-        // Show the menu with drop position
-        showNumberLinkMenu(tempAnchor, { x, y });
-
-        // Clean up temp anchor when menu closes
-        setTimeout(() => {
-          if (document.body.contains(tempAnchor)) {
-            document.body.removeChild(tempAnchor);
-          }
-        }, 100);
-
-        setActiveDragId(null);
-        setActiveDragData(null);
-        return;
-      }
-
-      // Create the node at drop position
-      if (nodeType === CalculatorNodeTypes.Number) {
-        const newNode: CalculatorNode = {
-          id: `node-${Date.now()}`,
-          type: CalculatorNodeTypes.Number,
-          x,
-          y,
-          refId: null,
-          data: {
-            int: new BitInt(0n, 32),
-            signMap: new SignMap(),
-          },
-          connections: {
-            output: null,
-          },
-        };
-        addNode(newNode);
-      } else if (nodeType === CalculatorNodeTypes.Operation && operation) {
-        // Check if this operation supports dynamic inputs
-        const supportsDynamicInputs =
-          operation === BitOperations.BitwiseAnd ||
-          operation === BitOperations.BitwiseOr ||
-          operation === BitOperations.BitwiseXor;
-
-        const newNode: CalculatorNode = {
-          id: `node-${Date.now()}`,
-          type: CalculatorNodeTypes.Operation,
-          x,
-          y,
-          operation: operation as BitOperation,
-          ...(supportsDynamicInputs && { inputCount: 2 }),
-          connections:
-            operation === BitOperations.BitwiseNot
-              ? {
-                  'input-a': null,
-                  output: null,
-                }
-              : {
-                  'input-a': null,
-                  'input-b': null,
-                  output: null,
-                },
-        };
-        addNode(newNode);
-      }
-
-      // Clear active drag
-      setActiveDragId(null);
-      setActiveDragData(null);
-    },
-    [addNode, pan.x, pan.y, showNumberLinkMenu, zoom]
-  );
-
-  // Get overlay content based on active drag
-  const getOverlayContent = () => {
-    if (!activeDragId || !activeDragData) return null;
-
-    const { nodeType, operation } = activeDragData;
-
-    let label = '';
-    let backgroundColor = '';
-
-    if (nodeType === 'number-link') {
-      label = 'Number Link';
-      backgroundColor = themeColor('tools.words.sheets.calculator.nodes.numberReference.accent');
-    } else if (nodeType === CalculatorNodeTypes.Number) {
-      label = 'Number';
-      backgroundColor = themeColor('tools.words.sheets.calculator.nodes.numberAtomic.accent');
-    } else if (nodeType === CalculatorNodeTypes.Operation) {
-      backgroundColor = themeColor('tools.words.sheets.calculator.nodes.operationBitwise.accent');
-      if (operation === BitOperations.BitwiseAnd) label = 'AND';
-      else if (operation === BitOperations.BitwiseOr) label = 'OR';
-      else if (operation === BitOperations.BitwiseXor) label = 'XOR';
-      else if (operation === BitOperations.BitwiseNot) label = 'NOT';
-    }
-
-    if (!label) return null;
-
-    const textColor = themeColor('tools.words.sheets.calculator.nodes.text');
-
-    return (
-      <button
-        style={{
-          padding: '0.375rem 0.75rem',
-          fontSize: '0.875rem',
-          fontWeight: 500,
-          borderRadius: '0.375rem',
-          border: 'none',
-          backgroundColor,
-          color: textColor,
-          cursor: 'grabbing',
-          boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.3)',
-        }}
-      >
-        {label}
-      </button>
-    );
-  };
 
   return (
     <DndContext sensors={sensors} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
