@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
 import type { CalculatorNode } from '@shared/tools/words/domain/blocks';
 import { getCurvedPath, getConnectionEdges } from '../helpers/connection-helpers';
+import { DragState } from '../types/dnd';
 
 interface SheetConnectionPoint {
   nodeId: string;
@@ -15,12 +16,12 @@ interface SheetConnectionPoint {
 }
 
 interface UseDragAnimationParams {
-  dragState: { nodeId: string; offsetX: number; offsetY: number } | null;
-  staticConnectionPointMapRef: React.MutableRefObject<Map<string, SheetConnectionPoint>>;
-  nodesRef: React.MutableRefObject<CalculatorNode[]>;
-  spacePressedRef: React.MutableRefObject<boolean>;
-  bringNodeToFrontRef: React.MutableRefObject<(nodeId: string) => void>;
-  setDragStateRef: React.MutableRefObject<(state: any) => void>;
+  dragState: DragState | null;
+  staticConnectionPointMapRef: React.RefObject<Map<string, SheetConnectionPoint>>;
+  nodesRef: React.RefObject<CalculatorNode[]>;
+  spacePressedRef: React.RefObject<boolean>;
+  bringNodeToFrontRef: React.RefObject<(nodeId: string) => void>;
+  setDragStateRef: React.RefObject<(state: DragState) => void>;
   getSVGPoint: (e: React.MouseEvent) => { x: number; y: number };
 }
 

@@ -4,8 +4,6 @@ import { useSnapshot } from 'valtio';
 import {
   CalculatorNode,
   CalculatorNodeId,
-  CalculatorConnectionId,
-  CalculatorConnectionPointType,
   CalculatorNodeTypes,
   CalculatorNumberNodeData,
   BitIntResolution,
@@ -17,26 +15,12 @@ import { isBitIntNumberNode, isReferencedNumberNode } from '@domain/utils';
 import { CalculatorSheet } from '@data-access/calculatorsheet';
 import { BitsSheetRecord } from '@data-access/bitssheet';
 import { getNumberNodeIntValue } from '../features/calculator/helpers/node-value-helpers';
+import { ConnectionState } from '../features/calculator/types/connections';
+import { DragState } from '../features/calculator/types/dnd';
 import { useSheetsStore } from './sheets-store';
 
 const ENABLE_CALCULATOR_PERSISTENCE = true;
 const ENABLE_MOUSE_POS_TRACKING = false;
-
-interface DragState {
-  nodeId: CalculatorNodeId;
-  offsetX: number;
-  offsetY: number;
-  initialConnectionPointOffsets?: Map<string, { x: number; y: number }>;
-}
-
-interface ConnectionState {
-  nodeId: CalculatorNodeId;
-  pointId: CalculatorConnectionId;
-  type: CalculatorConnectionPointType;
-  // Track original connection when dragging from a receiver
-  originalReceiverNodeId?: string;
-  originalReceiverPointId?: string;
-}
 
 interface MousePosition {
   x: number;
