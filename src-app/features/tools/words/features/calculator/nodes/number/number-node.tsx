@@ -132,6 +132,7 @@ const NumberNodeComponent: React.FC<NumberNodeProps> = ({
 
   return (
     <div
+      id={`calc-node-${node.id}`}
       onMouseDown={e => onClick && onClick(e, node.id)}
       className={nodesStyles.root}
       style={

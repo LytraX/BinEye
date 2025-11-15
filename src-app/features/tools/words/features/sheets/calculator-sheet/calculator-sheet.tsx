@@ -5,6 +5,7 @@ import React, {
   useImperativeHandle,
   useState,
   useCallback,
+  useLayoutEffect,
 } from 'react';
 import {
   DndContext,
@@ -76,16 +77,27 @@ function CalculatorSheetInner({ ref }: SheetProps) {
     null
   );
   const lastConnectionMousePosRef = useRef<{ x: number; y: number } | null>(null);
-  const [dragOffset, setDragOffset] = useState<{ x: number; y: number } | null>(null);
   const [activeDragId, setActiveDragId] = useState<string | null>(null);
   const [activeDragData, setActiveDragData] = useState<{
     nodeType: string;
     operation?: string;
   } | null>(null);
 
-  // Use refs to track pending updates and RAF ID
-  const pendingDragOffsetRef = useRef<{ x: number; y: number } | null>(null);
-  const rafIdRef = useRef<number | null>(null);
+  // --- START: Performance-critical drag refs ---
+  const draggedElementRef = useRef<HTMLElement | null>(null);
+  const draggedEdgesRef = useRef<
+    {
+      element: SVGPathElement;
+      type: 'from' | 'to';
+      fromPointId: string;
+      toPointId: string;
+    }[]
+  >([]);
+  const latestDragPositionRef = useRef({ x: 0, y: 0 });
+  const dragAnimationRef = useRef<number | null>(null);
+  const pendingPositionUpdateRef = useRef<{ nodeId: string; x: number; y: number } | null>(null);
+  const [dragPathsReady, setDragPathsReady] = useState(false);
+  // --- END: Performance-critical drag refs ---
 
   // RAF for panning
   const pendingPanRef = useRef<{ x: number; y: number } | null>(null);
@@ -206,9 +218,9 @@ function CalculatorSheetInner({ ref }: SheetProps) {
   useEffect(() => {
     return () => {
       // Cancel any pending RAF on unmount
-      if (rafIdRef.current !== null) {
-        cancelAnimationFrame(rafIdRef.current);
-        rafIdRef.current = null;
+      if (dragAnimationRef.current !== null) {
+        cancelAnimationFrame(dragAnimationRef.current);
+        dragAnimationRef.current = null;
       }
       if (panRafIdRef.current !== null) {
         cancelAnimationFrame(panRafIdRef.current);
@@ -216,8 +228,6 @@ function CalculatorSheetInner({ ref }: SheetProps) {
       }
       setConnectionMousePos(null);
       lastConnectionMousePosRef.current = null;
-      setDragOffset(null);
-      pendingDragOffsetRef.current = null;
       pendingPanRef.current = null;
     };
   }, []);
@@ -232,13 +242,54 @@ function CalculatorSheetInner({ ref }: SheetProps) {
   // Cancel RAF when drag ends
   useEffect(() => {
     if (!dragState) {
-      if (rafIdRef.current !== null) {
-        cancelAnimationFrame(rafIdRef.current);
-        rafIdRef.current = null;
+      if (dragAnimationRef.current !== null) {
+        cancelAnimationFrame(dragAnimationRef.current);
+        dragAnimationRef.current = null;
       }
-      pendingDragOffsetRef.current = null;
     }
   }, [dragState]);
+
+  // Handle drag lifecycle
+  useLayoutEffect(() => {
+    if (dragState && draggedEdgesRef.current.length > 0) {
+      // Set paths via setAttribute - this runs on EVERY render during drag
+      // to ensure paths are visible even when React sets d=""
+      const currentPoints = staticConnectionPointMapRef.current;
+      draggedEdgesRef.current.forEach(edge => {
+        const fromPointBase = currentPoints.get(edge.fromPointId);
+        const toPointBase = currentPoints.get(edge.toPointId);
+        if (!fromPointBase || !toPointBase) return;
+
+        edge.element.setAttribute(
+          'd',
+          getCurvedPath(
+            { x: fromPointBase.absoluteX, y: fromPointBase.absoluteY },
+            { x: toPointBase.absoluteX, y: toPointBase.absoluteY }
+          )
+        );
+      });
+
+      // Switch to d="" mode after first render
+      if (!dragPathsReady) {
+        setDragPathsReady(true);
+      }
+    } else if (!dragState && pendingPositionUpdateRef.current) {
+      const { nodeId, x, y } = pendingPositionUpdateRef.current;
+      const { updateNodePosition } = useCalculatorStore.getState();
+      updateNodePosition(nodeId, x, y);
+      finalizeNodePosition(nodeId);
+
+      pendingPositionUpdateRef.current = null;
+      draggedElementRef.current = null;
+      draggedEdgesRef.current = [];
+      setDragPathsReady(false);
+    } else if (!dragState) {
+      draggedElementRef.current = null;
+      draggedEdgesRef.current = [];
+      setDragPathsReady(false);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dragState, dragPathsReady]);
 
   // Cancel pan RAF when panning ends
   useEffect(() => {
@@ -258,6 +309,16 @@ function CalculatorSheetInner({ ref }: SheetProps) {
       const defaultDimensions = getNodeDimensions(node);
       const measuredDimensions = dimensions.get(node.id);
 
+      // Use pending position ONLY if drag has ended (not during drag)
+      const nodeX =
+        !dragState && pendingPositionUpdateRef.current?.nodeId === node.id
+          ? pendingPositionUpdateRef.current.x
+          : node.x;
+      const nodeY =
+        !dragState && pendingPositionUpdateRef.current?.nodeId === node.id
+          ? pendingPositionUpdateRef.current.y
+          : node.y;
+
       definitions.forEach(def => {
         const dims = {
           width: measuredDimensions?.width ?? defaultDimensions.width,
@@ -265,7 +326,7 @@ function CalculatorSheetInner({ ref }: SheetProps) {
           headerHeight: measuredDimensions?.headerHeight ?? defaultDimensions.headerHeight,
         };
 
-        const calculated = calculateAbsolutePosition(node.x, node.y, dims, def.x, def.y);
+        const calculated = calculateAbsolutePosition(nodeX, nodeY, dims, def.x, def.y);
         const measured = measuredConnectionPoints.get(`${node.id}::${def.id}`);
         const absoluteX = measured?.x ?? calculated.x;
         const absoluteY = measured?.y ?? calculated.y;
@@ -284,67 +345,23 @@ function CalculatorSheetInner({ ref }: SheetProps) {
       });
     });
     return map;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [nodes, dimensions, measuredConnectionPoints]);
 
+  // This map is now primarily for initial render and connection-dragging.
+  // During node-dragging, it's bypassed by direct DOM updates.
   const connectionPointMap = useMemo(() => {
-    if (!dragState || !dragOffset) {
-      return staticConnectionPointMap;
-    }
+    return staticConnectionPointMap;
+  }, [staticConnectionPointMap]);
 
-    const newMap = new Map(staticConnectionPointMap);
-    const node = nodes.find(n => n.id === dragState.nodeId);
-    if (!node) return staticConnectionPointMap;
-
-    const nodeX = node.x + dragOffset.x;
-    const nodeY = node.y + dragOffset.y;
-    const definitions = getNodeConnectionDefinitions(node);
-
-    definitions.forEach(def => {
-      let absoluteX: number;
-      let absoluteY: number;
-
-      const offset = dragState.initialConnectionPointOffsets?.get(def.id);
-      if (offset) {
-        absoluteX = nodeX + offset.x;
-        absoluteY = nodeY + offset.y;
-      } else {
-        // Fallback (should not be needed often)
-        const defaultDimensions = getNodeDimensions(node);
-        const measuredDimensions = dimensions.get(node.id);
-        const dims = {
-          width: measuredDimensions?.width ?? defaultDimensions.width,
-          height: measuredDimensions?.height ?? defaultDimensions.height,
-          headerHeight: measuredDimensions?.headerHeight ?? defaultDimensions.headerHeight,
-        };
-        const calculated = calculateAbsolutePosition(nodeX, nodeY, dims, def.x, def.y);
-        absoluteX = calculated.x;
-        absoluteY = calculated.y;
-      }
-
-      // The point might not exist in the map if the node was just added,
-      // so we create a new object.
-      const originalPoint = newMap.get(`${node.id}::${def.id}`);
-      newMap.set(`${node.id}::${def.id}`, {
-        ...(originalPoint ?? {
-          nodeId: node.id,
-          id: def.id,
-          type: def.type,
-          dataType: def.dataType,
-          label: def.label,
-          x: def.x,
-          y: def.y,
-        }),
-        absoluteX,
-        absoluteY,
-      });
-    });
-
-    return newMap;
-  }, [staticConnectionPointMap, dragState, dragOffset, nodes, dimensions]);
-
+  // Optimize: Avoid creating array when not needed for hover detection
   const connectionPoints = useMemo<SheetConnectionPoint[]>(() => {
+    // This array is only needed for connection hover detection, which is not active during a node drag.
+    if (dragState) {
+      return [];
+    }
     return Array.from(connectionPointMap.values());
-  }, [connectionPointMap]);
+  }, [connectionPointMap, dragState]);
 
   // Update refs with current values after all memoized values are computed
   panRef.current = pan;
@@ -595,44 +612,131 @@ function CalculatorSheetInner({ ref }: SheetProps) {
     return { x, y };
   }, []);
 
-  // Handle node drag start - completely stable with no dependencies
+  // Update drag visuals - extracted logic to call both sync and async
+  const updateDragVisuals = useCallback(() => {
+    if (!draggedElementRef.current || !dragState) return;
+
+    const { x: newX, y: newY } = latestDragPositionRef.current;
+    const node = nodesRef.current.find(n => n.id === dragState.nodeId);
+    if (!node) return;
+
+    const offsetX = newX - node.x;
+    const offsetY = newY - node.y;
+
+    // Update node transform
+    draggedElementRef.current.style.transform = `translate(${offsetX}px, ${offsetY}px)`;
+
+    // Update connected edges
+    const currentPoints = staticConnectionPointMapRef.current;
+
+    draggedEdgesRef.current.forEach(edge => {
+      const fromPointBase = currentPoints.get(edge.fromPointId);
+      const toPointBase = currentPoints.get(edge.toPointId);
+
+      // Safety check: skip if connection points are missing
+      if (!fromPointBase || !toPointBase) return;
+
+      const fromPoint =
+        edge.type === 'from'
+          ? {
+              ...fromPointBase,
+              absoluteX: fromPointBase.absoluteX + offsetX,
+              absoluteY: fromPointBase.absoluteY + offsetY,
+            }
+          : fromPointBase;
+
+      const toPoint =
+        edge.type === 'to'
+          ? {
+              ...toPointBase,
+              absoluteX: toPointBase.absoluteX + offsetX,
+              absoluteY: toPointBase.absoluteY + offsetY,
+            }
+          : toPointBase;
+
+      edge.element.setAttribute(
+        'd',
+        getCurvedPath(
+          { x: fromPoint.absoluteX, y: fromPoint.absoluteY },
+          { x: toPoint.absoluteX, y: toPoint.absoluteY }
+        )
+      );
+    });
+  }, [dragState]);
+
+  // Animate drag via direct DOM manipulation
+  const animateDrag = useCallback(() => {
+    if (!dragState || !draggedElementRef.current) {
+      dragAnimationRef.current = null;
+      return;
+    }
+
+    updateDragVisuals();
+    dragAnimationRef.current = requestAnimationFrame(animateDrag);
+  }, [dragState, updateDragVisuals]);
+
+  // --- START: New Direct DOM Drag Logic ---
   const handleNodeDragStart = useCallback(
     (e: React.MouseEvent, nodeId: string) => {
       if (spacePressedRef.current) return;
       e.stopPropagation();
       bringNodeToFrontRef.current(nodeId);
-      const svgPoint = getSVGPoint(e);
-      const node = nodesRef.current.find(n => n.id === nodeId);
-      if (!node) return;
 
-      // Capture the initial offsets of connection points relative to the node\'s origin.
-      // This allows us to calculate their positions synchronously during the drag.
-      const initialConnectionPointOffsets = new Map<string, { x: number; y: number }>();
-      const definitions = getNodeConnectionDefinitions(node);
-      definitions.forEach(def => {
-        const point = staticConnectionPointMapRef.current.get(`${node.id}::${def.id}`);
-        if (point) {
-          initialConnectionPointOffsets.set(def.id, {
-            x: point.absoluteX - node.x,
-            y: point.absoluteY - node.y,
-          });
+      const node = nodesRef.current.find(n => n.id === nodeId);
+      const element = document.getElementById(`calc-node-${nodeId}`);
+      if (!node || !element) return;
+
+      draggedElementRef.current = element;
+
+      // Find connected edges
+      const edges = getConnectionEdges(nodesRef.current);
+      draggedEdgesRef.current = [];
+
+      edges.forEach(edge => {
+        let edgeType: 'from' | 'to' | null = null;
+        if (edge.fromNodeId === nodeId) edgeType = 'from';
+        if (edge.toNodeId === nodeId) edgeType = 'to';
+
+        if (edgeType) {
+          const edgeId = `edge-${edge.fromNodeId}-${edge.fromPointId}-${edge.toNodeId}-${edge.toPointId}`;
+          const edgeElement = document.getElementById(edgeId) as SVGPathElement | null;
+          if (edgeElement) {
+            draggedEdgesRef.current.push({
+              element: edgeElement,
+              type: edgeType,
+              fromPointId: `${edge.fromNodeId}::${edge.fromPointId}`,
+              toPointId: `${edge.toNodeId}::${edge.toPointId}`,
+            });
+          }
         }
       });
 
+      const svgPoint = getSVGPoint(e);
+
+      latestDragPositionRef.current = { x: node.x, y: node.y };
+
+      // Set drag state - useLayoutEffect will initialize paths before paint
       setDragStateRef.current({
         nodeId,
         offsetX: svgPoint.x - node.x,
         offsetY: svgPoint.y - node.y,
-        initialConnectionPointOffsets,
+        initialConnectionPointOffsets: new Map(),
       });
-      // Don\'t initialize dragOffset - let it stay null until first mousemove
+
+      // Start RAF animation
+      if (dragAnimationRef.current === null) {
+        dragAnimationRef.current = requestAnimationFrame(animateDrag);
+      }
     },
-    [getSVGPoint]
+    [getSVGPoint, animateDrag]
   );
 
   const handleNodeMoreMenu = useCallback(
-    (node: CalculatorNode) => (e: React.MouseEvent<HTMLElement>) => {
-      showMoreMenu(e.currentTarget, node);
+    (e: React.MouseEvent<HTMLElement>, nodeId: string) => {
+      const node = nodesRef.current.find(n => n.id === nodeId);
+      if (node) {
+        showMoreMenu(e.currentTarget, node);
+      }
     },
     [showMoreMenu]
   );
@@ -647,6 +751,7 @@ function CalculatorSheetInner({ ref }: SheetProps) {
   const handleNodeClick = useCallback((e: React.MouseEvent, nodeId: string) => {
     bringNodeToFrontRef.current(nodeId);
   }, []);
+  // --- END: New Direct DOM Drag Logic ---
 
   // Handle connection dot mouse down - stable with minimal dependencies
   const handleConnectionMouseDown = useCallback(
@@ -733,6 +838,20 @@ function CalculatorSheetInner({ ref }: SheetProps) {
     }
 
     const svgPoint = getSVGPoint(e);
+
+    // Handle node dragging with direct DOM manipulation
+    if (dragState) {
+      latestDragPositionRef.current = {
+        x: svgPoint.x - dragState.offsetX,
+        y: svgPoint.y - dragState.offsetY,
+      };
+
+      if (dragAnimationRef.current === null) {
+        dragAnimationRef.current = requestAnimationFrame(animateDrag);
+      }
+      return;
+    }
+
     if (connectionState?.type === 'transmitter') {
       const last = lastConnectionMousePosRef.current;
       if (!last || Math.abs(last.x - svgPoint.x) > 0.1 || Math.abs(last.y - svgPoint.y) > 0.1) {
@@ -740,32 +859,8 @@ function CalculatorSheetInner({ ref }: SheetProps) {
         setConnectionMousePos(svgPoint);
       }
     }
-
-    // Handle node dragging with RAF batching
-    if (dragState) {
-      const node = nodesRef.current.find(n => n.id === dragState.nodeId);
-      if (node) {
-        const newX = svgPoint.x - dragState.offsetX;
-        const newY = svgPoint.y - dragState.offsetY;
-        const newOffset = { x: newX - node.x, y: newY - node.y };
-
-        // Store the pending offset
-        pendingDragOffsetRef.current = newOffset;
-
-        // Schedule update if not already scheduled
-        if (rafIdRef.current === null) {
-          rafIdRef.current = requestAnimationFrame(() => {
-            rafIdRef.current = null;
-            if (pendingDragOffsetRef.current !== null) {
-              setDragOffset(pendingDragOffsetRef.current);
-            }
-          });
-        }
-      }
-      return;
-    }
     // Handle connection preview hover detection
-    else if (connectionState && connectionState.type === 'transmitter') {
+    if (connectionState && connectionState.type === 'transmitter') {
       let foundHover: string | null = null;
 
       for (const point of connectionPointsRef.current) {
@@ -803,25 +898,30 @@ function CalculatorSheetInner({ ref }: SheetProps) {
     }
 
     // Cancel any pending RAF
-    if (rafIdRef.current !== null) {
-      cancelAnimationFrame(rafIdRef.current);
-      rafIdRef.current = null;
+    if (dragAnimationRef.current !== null) {
+      cancelAnimationFrame(dragAnimationRef.current);
+      dragAnimationRef.current = null;
     }
 
     // Finalize drag - persist final position
-    // Use pendingDragOffsetRef if there's a more recent value
     if (dragState) {
-      const finalOffset = pendingDragOffsetRef.current ?? dragOffset;
-      if (finalOffset) {
-        const node = nodesRef.current.find(n => n.id === dragState.nodeId);
-        if (node) {
-          const { updateNodePosition } = useCalculatorStore.getState();
-          updateNodePosition(dragState.nodeId, node.x + finalOffset.x, node.y + finalOffset.y);
-          finalizeNodePosition(dragState.nodeId);
-        }
+      const { x: finalX, y: finalY } = latestDragPositionRef.current;
+
+      // Store the pending update to be applied in useLayoutEffect
+      // This ensures the position update happens synchronously with dragState clearing
+      pendingPositionUpdateRef.current = {
+        nodeId: dragState.nodeId,
+        x: finalX,
+        y: finalY,
+      };
+
+      // Clean up DOM transform immediately so React's render uses correct position
+      if (draggedElementRef.current) {
+        draggedElementRef.current.style.transform = '';
       }
-      setDragOffset(null);
-      pendingDragOffsetRef.current = null;
+
+      // Clear drag state, which will trigger useLayoutEffect to apply the position
+      setDragState(null);
     }
 
     // Handle connection completion
@@ -920,6 +1020,10 @@ function CalculatorSheetInner({ ref }: SheetProps) {
   // Get connection edges for rendering - memo based on connection structure only
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const connectionEdges = useMemo(() => getConnectionEdges(nodes), [nodes, connectionVersion]);
+
+  // Optimize: Skip updating connection edge positions during drag to reduce overhead
+  // The edges will update when drag ends
+  const shouldUpdateConnectionsDuringDrag = false; // Set to true for smoother connections, false for better performance
 
   // Handle drag start from toolbar buttons
   const handleDragStart = useCallback((event: DragStartEvent) => {
@@ -1143,6 +1247,12 @@ function CalculatorSheetInner({ ref }: SheetProps) {
           <svg className={styles.svgConnections}>
             <g transform={`translate(${pan.x}, ${pan.y}) scale(${zoom})`}>
               {(() => {
+                // Optimize: Use static map for connections during drag if shouldUpdateConnectionsDuringDrag is false
+                const mapForConnections =
+                  !shouldUpdateConnectionsDuringDrag && dragState
+                    ? staticConnectionPointMap
+                    : connectionPointMap;
+
                 return connectionEdges.map((edge, idx) => {
                   // Skip rendering connection being dragged from receiver
                   if (
@@ -1152,20 +1262,34 @@ function CalculatorSheetInner({ ref }: SheetProps) {
                     return null;
                   }
 
-                  const fromPoint = connectionPointMap.get(
+                  const fromPoint = mapForConnections.get(
                     `${edge.fromNodeId}::${edge.fromPointId}`
                   );
-                  const toPoint = connectionPointMap.get(`${edge.toNodeId}::${edge.toPointId}`);
+                  const toPoint = mapForConnections.get(`${edge.toNodeId}::${edge.toPointId}`);
 
                   if (!fromPoint || !toPoint) return null;
 
+                  const edgeId = `edge-${edge.fromNodeId}-${edge.fromPointId}-${edge.toNodeId}-${edge.toPointId}`;
+
+                  const isConnectedToDraggedNode =
+                    dragState &&
+                    (edge.fromNodeId === dragState.nodeId || edge.toNodeId === dragState.nodeId);
+
+                  // Only use d="" after paths are ready (prevents flicker)
+                  const useEmptyPath = isConnectedToDraggedNode && dragPathsReady;
+
                   return (
                     <path
+                      id={edgeId}
                       key={`${edge.fromNodeId}-${edge.fromPointId}-${edge.toNodeId}-${edge.toPointId}-${idx}`}
-                      d={getCurvedPath(
-                        { x: fromPoint.absoluteX, y: fromPoint.absoluteY },
-                        { x: toPoint.absoluteX, y: toPoint.absoluteY }
-                      )}
+                      d={
+                        useEmptyPath
+                          ? ''
+                          : getCurvedPath(
+                              { x: fromPoint.absoluteX, y: fromPoint.absoluteY },
+                              { x: toPoint.absoluteX, y: toPoint.absoluteY }
+                            )
+                      }
                       stroke="#3b82f6"
                       strokeWidth="1"
                       fill="none"
@@ -1212,41 +1336,47 @@ function CalculatorSheetInner({ ref }: SheetProps) {
             {nodes.map(node => {
               const value = nodeValues.get(node.id) ?? null;
 
-              // Apply drag offset to the node being dragged
-              const renderNode =
-                dragState?.nodeId === node.id && dragOffset !== null
-                  ? { ...node, x: node.x + dragOffset.x, y: node.y + dragOffset.y }
+              // Use pending position if available (during drag finalization)
+              const nodeWithPosition =
+                pendingPositionUpdateRef.current?.nodeId === node.id
+                  ? {
+                      ...node,
+                      x: pendingPositionUpdateRef.current.x,
+                      y: pendingPositionUpdateRef.current.y,
+                    }
                   : node;
 
-              if (node.type === CalculatorNodeTypes.Number) {
+              // When using direct DOM manipulation, we no longer pass dragOffset.
+              // The transform is applied directly to the element.
+              if (nodeWithPosition.type === CalculatorNodeTypes.Number) {
                 return (
                   <NumberNode
-                    key={node.id}
-                    nodeId={node.id}
-                    node={renderNode}
+                    key={nodeWithPosition.id}
+                    nodeId={nodeWithPosition.id}
+                    node={nodeWithPosition}
                     value={value}
                     spacePressed={spacePressed}
                     hoveredPointId={hoveredPointId}
                     dotRadius={DOT_RADIUS}
-                    zIndex={getNodeZIndex(node.id)}
+                    zIndex={getNodeZIndex(nodeWithPosition.id)}
                     onDragStart={handleNodeDragStart}
                     onConnectionMouseDown={handleConnectionMouseDown}
-                    onMoreMenu={handleNodeMoreMenu(node)}
+                    onMoreMenu={handleNodeMoreMenu}
                     onDelete={handleNodeDelete}
                     onClick={handleNodeClick}
                   />
                 );
-              } else if (node.type === CalculatorNodeTypes.Operation) {
+              } else if (nodeWithPosition.type === CalculatorNodeTypes.Operation) {
                 return (
                   <OperatorNode
-                    key={node.id}
-                    nodeId={node.id}
-                    node={renderNode}
+                    key={nodeWithPosition.id}
+                    nodeId={nodeWithPosition.id}
+                    node={nodeWithPosition}
                     value={value}
                     spacePressed={spacePressed}
                     hoveredPointId={hoveredPointId}
                     dotRadius={DOT_RADIUS}
-                    zIndex={getNodeZIndex(node.id)}
+                    zIndex={getNodeZIndex(nodeWithPosition.id)}
                     onDragStart={handleNodeDragStart}
                     onConnectionMouseDown={handleConnectionMouseDown}
                     onDelete={handleNodeDelete}
