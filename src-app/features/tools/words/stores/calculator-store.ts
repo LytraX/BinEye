@@ -313,24 +313,28 @@ export const useCalculatorStore = create<CalculatorStore>((set, get) => ({
     set(state => {
       const newNodes = state.nodes.map(node => {
         if (node.id === nodeId && node.type === CalculatorNodeTypes.Number) {
-          const { data: _, ...rest } = node;
-          const d = node.data ?? { int: new BitInt(0, 32), signMap: new SignMap() };
-
           if (data === null) {
+            const { data: _, ...rest } = node;
             return rest;
           }
 
+          const currentData = node.data ?? { int: new BitInt(0, 32), signMap: new SignMap() };
           const { int, signMap } = data;
 
-          if (int !== undefined) {
-            d.int = int;
-          }
+          // Create new data object (immutable update)
+          const newData = {
+            int: int !== undefined ? int : currentData.int,
+            signMap: currentData.signMap,
+          };
 
+          // Update signMap if provided (create new instance to avoid mutations)
           if (signMap !== undefined) {
-            d.signMap.setMap(signMap.getMap());
+            const newSignMap = new SignMap();
+            newSignMap.setMap(signMap.getMap());
+            newData.signMap = newSignMap;
           }
 
-          return { ...node, data: d };
+          return { ...node, data: newData };
         }
         return node;
       });
@@ -384,31 +388,34 @@ export const useCalculatorStore = create<CalculatorStore>((set, get) => ({
     set(state => {
       const newNodes = state.nodes.map(node => {
         if (node.id === nodeId && node.type === CalculatorNodeTypes.Number) {
+          // Remove data if int is null
           if (int == null) {
-            delete node.data;
-          } else if (int instanceof BitInt) {
-            if (node.data?.int instanceof BitInt) {
-              node.data.int = int;
-            } else if (node.data) {
-              node.data.int = int;
-            } else {
-              node.data = { int, signMap: new SignMap() };
-            }
-          } else {
-            const targetResolution = resolution ?? 32;
-            if (node.data?.int instanceof BitInt) {
-              // Set value with specific resolution, don't auto-adjust
-              node.data.int.setValue(int);
-              // Manually set resolution if different
-              if (node.data.int.getResolution() !== targetResolution) {
-                node.data.int = new BitInt(int, targetResolution);
-              }
-            } else if (node.data) {
-              node.data.int = new BitInt(int, targetResolution);
-            } else {
-              node.data = { int: new BitInt(int, targetResolution), signMap: new SignMap() };
-            }
+            const { data: _, ...rest } = node;
+            return rest;
           }
+
+          // Handle BitInt instance
+          if (int instanceof BitInt) {
+            return {
+              ...node,
+              data: {
+                int,
+                signMap: node.data?.signMap ?? new SignMap(),
+              },
+            };
+          }
+
+          // Handle primitive value (number, bigint, string)
+          const targetResolution = resolution ?? node.data?.int?.getResolution?.() ?? 32;
+
+          // Always create a new BitInt instance and new node object
+          return {
+            ...node,
+            data: {
+              int: new BitInt(int, targetResolution),
+              signMap: node.data?.signMap ?? new SignMap(),
+            },
+          };
         }
         return node;
       });
