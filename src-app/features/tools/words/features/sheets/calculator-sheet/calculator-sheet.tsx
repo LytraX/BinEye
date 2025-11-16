@@ -80,6 +80,15 @@ function CalculatorSheetInner({ ref }: SheetProps) {
   const pendingPanRef = useRef<{ x: number; y: number } | null>(null);
   const panRafIdRef = useRef<number | null>(null);
 
+  // RAF for zooming
+  const pendingZoomRef = useRef<{
+    delta: number;
+    mouseX: number;
+    mouseY: number;
+    containerRect: DOMRect;
+  } | null>(null);
+  const zoomRafIdRef = useRef<number | null>(null);
+
   // Track if mouse is over a node (for cursor styling when dragLock is enabled)
   const [isOverNode, setIsOverNode] = useState(false);
 
@@ -248,10 +257,15 @@ function CalculatorSheetInner({ ref }: SheetProps) {
       if (panRafIdRef.current !== null) {
         cancelAnimationFrame(panRafIdRef.current);
         panRafIdRef.current = null;
+        if (zoomRafIdRef.current !== null) {
+          cancelAnimationFrame(zoomRafIdRef.current);
+          zoomRafIdRef.current = null;
+        }
       }
       setConnectionMousePos(null);
       lastConnectionMousePosRef.current = null;
       pendingPanRef.current = null;
+      pendingZoomRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -815,7 +829,19 @@ function CalculatorSheetInner({ ref }: SheetProps) {
     const delta = e.deltaY > 0 ? 0.9 : 1.1;
     const rect = containerRef.current.getBoundingClientRect();
 
-    useCalculatorStore.getState().updateZoom(delta, e.clientX, e.clientY, rect);
+    // Store the pending zoom
+    pendingZoomRef.current = { delta, mouseX: e.clientX, mouseY: e.clientY, containerRect: rect };
+
+    // Schedule update if not already scheduled
+    if (zoomRafIdRef.current === null) {
+      zoomRafIdRef.current = requestAnimationFrame(() => {
+        zoomRafIdRef.current = null;
+        if (pendingZoomRef.current !== null) {
+          const { delta, mouseX, mouseY, containerRect } = pendingZoomRef.current;
+          useCalculatorStore.getState().updateZoom(delta, mouseX, mouseY, containerRect);
+        }
+      });
+    }
   };
 
   // Get connection edges for rendering - memo based on connection structure only

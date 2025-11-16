@@ -1,6 +1,11 @@
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
 import { BitIntResolution, BlockType } from '@shared/tools/words/domain/blocks';
-import { BlocksMinimapProps, MinimapBlockInfo, UpdateMinimapFn, UpdateMinimapFnSource } from './types';
+import {
+  BlocksMinimapProps,
+  MinimapBlockInfo,
+  UpdateMinimapFn,
+  UpdateMinimapFnSource,
+} from './types';
 
 export function useBlocksMinimapHandler({
   ref,
@@ -61,7 +66,6 @@ export function useBlocksMinimapHandler({
 
       return () => clearInterval(timer);
     }
-
   }, [initialPosition, orientation]);
 
   useImperativeHandle(ref, () => ({
