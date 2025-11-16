@@ -80,6 +80,7 @@ export const ConnectionDot: React.FC<ConnectionDotProps> = ({
   const dotRef = useRef<HTMLDivElement>(null);
   const { setConnectionPointPosition } = useNodeDimensions();
   const [anchorPosition, setAnchorPosition] = useState<{ left: number; top: number } | null>(null);
+  const zoom = useCalculatorStore(state => state.zoom);
 
   const color =
     type === 'transmitter'
@@ -137,35 +138,35 @@ export const ConnectionDot: React.FC<ConnectionDotProps> = ({
       const anchorRect = anchorRef.current.getBoundingClientRect();
       const containerRect = containerRef.current.getBoundingClientRect();
 
-      // Calculate position relative to container
+      // Calculate position relative to container, adjusted for zoom
       let left = 0;
       let top = 0;
 
       // Horizontal alignment
       switch (anchorAlign) {
         case 'left':
-          left = anchorRect.left - containerRect.left;
+          left = (anchorRect.left - containerRect.left) / zoom;
           break;
         case 'right':
-          left = anchorRect.right - containerRect.left;
+          left = (anchorRect.right - containerRect.left) / zoom;
           break;
         case 'center':
         default:
-          left = anchorRect.left + anchorRect.width / 2 - containerRect.left;
+          left = (anchorRect.left + anchorRect.width / 2 - containerRect.left) / zoom;
           break;
       }
 
       // Vertical alignment
       switch (anchorVerticalAlign) {
         case 'top':
-          top = anchorRect.top - containerRect.top;
+          top = (anchorRect.top - containerRect.top) / zoom;
           break;
         case 'bottom':
-          top = anchorRect.bottom - containerRect.top;
+          top = (anchorRect.bottom - containerRect.top) / zoom;
           break;
         case 'center':
         default:
-          top = anchorRect.top + anchorRect.height / 2 - containerRect.top;
+          top = (anchorRect.top + anchorRect.height / 2 - containerRect.top) / zoom;
           break;
       }
 
@@ -190,7 +191,7 @@ export const ConnectionDot: React.FC<ConnectionDotProps> = ({
     return () => {
       resizeObserver.disconnect();
     };
-  }, [positionMode, anchorRef, containerRef, anchorAlign, anchorVerticalAlign, anchorOffset]);
+  }, [positionMode, anchorRef, containerRef, anchorAlign, anchorVerticalAlign, anchorOffset, zoom]);
 
   // Store ref in a data attribute for external access
   useEffect(() => {

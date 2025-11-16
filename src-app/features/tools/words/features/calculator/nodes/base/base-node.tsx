@@ -77,7 +77,7 @@ export function BaseNode({
           connectionDefinitions.map(def => {
             const isHovered = hoveredPointId === `${nodeId}::${def.id}`;
             const isActive = activePointId === def.id;
-            const anchorRef = def.anchorId && anchorRefs ? anchorRefs.get(def.id) : undefined;
+            const anchorRef = def.anchorId && anchorRefs ? anchorRefs.get(def.anchorId) : undefined;
 
             return (
               <ConnectionDot

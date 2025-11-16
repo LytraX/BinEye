@@ -6,7 +6,7 @@ const { store } = await persist<WordsSettings>(
   {
     sheets: {
       calculator: {
-        dragLock: false,
+        dragLock: true,
       },
     },
   },

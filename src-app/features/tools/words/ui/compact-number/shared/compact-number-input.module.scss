@@ -87,6 +87,7 @@
     padding: 0px 6px;
     border-radius: 6px;
     line-height: 1.3;
+    user-select: none;
 
     span {
       border-right: 1px solid var(--joy-palette-neutral-700);
