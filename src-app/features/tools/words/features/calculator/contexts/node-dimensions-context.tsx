@@ -1,4 +1,12 @@
-import React, { createContext, useContext, useState, useCallback, ReactNode, useMemo } from 'react';
+import React, {
+  createContext,
+  useContext,
+  useState,
+  useCallback,
+  ReactNode,
+  useMemo,
+  useEffect,
+} from 'react';
 
 interface NodeDimensions {
   width: number;
@@ -14,6 +22,7 @@ interface ConnectionPointPosition {
 interface NodeDimensionsContextType {
   dimensions: Map<string, NodeDimensions>;
   connectionPoints: Map<string, ConnectionPointPosition>;
+  measurementsReady: boolean;
   setNodeDimensions: (nodeId: string, dimensions: NodeDimensions) => void;
   getNodeDimensions: (nodeId: string) => NodeDimensions | undefined;
   setHeaderHeight: (nodeId: string, height: number) => void;
@@ -40,6 +49,7 @@ const createDisabledContextValue = (): NodeDimensionsContextType => {
   return {
     dimensions: sharedDimensions,
     connectionPoints: sharedConnectionPoints,
+    measurementsReady: true,
     setNodeDimensions: noop,
     getNodeDimensions: () => undefined,
     setHeaderHeight: noop,
@@ -58,6 +68,7 @@ export const NodeDimensionsProvider: React.FC<{ children: ReactNode; disabled?: 
   const [connectionPoints, setConnectionPoints] = useState<Map<string, ConnectionPointPosition>>(
     new Map()
   );
+  const [measurementsReady, setMeasurementsReady] = useState(false);
 
   const setNodeDimensions = useCallback((nodeId: string, nodeDimensions: NodeDimensions) => {
     setDimensions(prev => {
@@ -124,10 +135,24 @@ export const NodeDimensionsProvider: React.FC<{ children: ReactNode; disabled?: 
     [connectionPoints]
   );
 
+  // Set measurementsReady to true after initial measurements are captured
+  // useLayoutEffect in connection-dot ensures positions are set before paint,
+  // but we still need a small delay for anchor-positioned dots (double RAF)
+  useEffect(() => {
+    if (connectionPoints.size > 0 && !measurementsReady) {
+      // Minimal delay only for anchor positions (double RAF ~32ms + margin)
+      const timer = setTimeout(() => {
+        setMeasurementsReady(true);
+      }, 50);
+      return () => clearTimeout(timer);
+    }
+  }, [connectionPoints, measurementsReady]);
+
   const contextValue = useMemo<NodeDimensionsContextType>(
     () => ({
       dimensions,
       connectionPoints,
+      measurementsReady,
       setNodeDimensions,
       getNodeDimensions,
       setHeaderHeight,
@@ -137,6 +162,7 @@ export const NodeDimensionsProvider: React.FC<{ children: ReactNode; disabled?: 
     [
       dimensions,
       connectionPoints,
+      measurementsReady,
       setNodeDimensions,
       getNodeDimensions,
       setHeaderHeight,

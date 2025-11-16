@@ -1,4 +1,4 @@
-import React, { useRef, useEffect, useState } from 'react';
+import React, { useRef, useEffect, useLayoutEffect, useState } from 'react';
 import {
   CalculatorConnectionPointType,
   CalculatorConnectionPointSubtype,
@@ -87,6 +87,8 @@ export const ConnectionDot: React.FC<ConnectionDotProps> = ({
   const { setConnectionPointPosition } = useNodeDimensions();
   const [anchorPosition, setAnchorPosition] = useState<{ left: number; top: number } | null>(null);
   const zoom = useCalculatorStore(state => state.zoom);
+  const updatePositionRef = useRef<(() => void) | null>(null);
+  const anchorInitializedRef = useRef(false);
 
   // Determine base color based on subType or type
   const color = (() => {
@@ -141,6 +143,7 @@ export const ConnectionDot: React.FC<ConnectionDotProps> = ({
   useEffect(() => {
     if (positionMode !== 'anchor' || !anchorRef?.current || !containerRef?.current) {
       setAnchorPosition(null);
+      anchorInitializedRef.current = false;
       return;
     }
 
@@ -189,6 +192,15 @@ export const ConnectionDot: React.FC<ConnectionDotProps> = ({
       }
 
       setAnchorPosition({ left, top });
+
+      // For anchored dots, we can calculate the world position directly without waiting for DOM
+      // This eliminates the double RAF delay
+      if (!anchorInitializedRef.current) {
+        anchorInitializedRef.current = true;
+
+        // Anchor coordinates are already in world space, set them directly
+        setConnectionPointPosition(nodeId, id, { x: left, y: top });
+      }
     };
 
     calculateAnchorPosition();
@@ -203,7 +215,19 @@ export const ConnectionDot: React.FC<ConnectionDotProps> = ({
     return () => {
       resizeObserver.disconnect();
     };
-  }, [positionMode, anchorRef, containerRef, anchorAlign, anchorVerticalAlign, anchorOffset, zoom]);
+  }, [
+    positionMode,
+    anchorRef,
+    containerRef,
+    anchorAlign,
+    anchorVerticalAlign,
+    anchorOffset,
+    zoom,
+    dotRadius,
+    nodeId,
+    id,
+    setConnectionPointPosition,
+  ]);
 
   // Store ref in a data attribute for external access
   useEffect(() => {
@@ -280,7 +304,9 @@ export const ConnectionDot: React.FC<ConnectionDotProps> = ({
     return { ...baseStyle, ...horizontalStyle, ...verticalStyle };
   };
 
-  useEffect(() => {
+  // Use useLayoutEffect to measure position BEFORE browser paint
+  // This prevents flickering by ensuring positions are set before lines render
+  useLayoutEffect(() => {
     void nodeX;
     void nodeY;
     const updatePosition = () => {
@@ -296,6 +322,9 @@ export const ConnectionDot: React.FC<ConnectionDotProps> = ({
       const worldY = (centerY - containerRect.top - pan.y) / zoom;
       setConnectionPointPosition(nodeId, id, { x: worldX, y: worldY });
     };
+
+    // Store update function in ref so anchor calculation can trigger it
+    updatePositionRef.current = updatePosition;
 
     updatePosition();
     const raf = requestAnimationFrame(updatePosition);
@@ -313,6 +342,7 @@ export const ConnectionDot: React.FC<ConnectionDotProps> = ({
         resizeObserver.disconnect();
       }
       setConnectionPointPosition(nodeId, id, null);
+      updatePositionRef.current = null;
     };
   }, [id, nodeId, x, y, parentWidth, parentHeight, nodeX, nodeY, setConnectionPointPosition]);
 

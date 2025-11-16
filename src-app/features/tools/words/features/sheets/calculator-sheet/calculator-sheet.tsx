@@ -92,7 +92,11 @@ function CalculatorSheetInner({ ref }: SheetProps) {
   // Track if mouse is over a node (for cursor styling when dragLock is enabled)
   const [isOverNode, setIsOverNode] = useState(false);
 
-  const { dimensions, connectionPoints: measuredConnectionPoints } = useNodeDimensions();
+  const {
+    dimensions,
+    connectionPoints: measuredConnectionPoints,
+    measurementsReady,
+  } = useNodeDimensions();
 
   const sheets = useCalculatorBitsSheetReferences();
 
@@ -893,66 +897,67 @@ function CalculatorSheetInner({ ref }: SheetProps) {
           {/* SVG for connections */}
           <svg className={styles.svgConnections}>
             <g transform={`translate(${pan.x}, ${pan.y}) scale(${zoom})`}>
-              {(() => {
-                // Optimize: Use static map for connections during drag if shouldUpdateConnectionsDuringDrag is false
-                const mapForConnections =
-                  !shouldUpdateConnectionsDuringDrag && dragState
-                    ? staticConnectionPointMap
-                    : connectionPointMap;
+              {measurementsReady &&
+                (() => {
+                  // Optimize: Use static map for connections during drag if shouldUpdateConnectionsDuringDrag is false
+                  const mapForConnections =
+                    !shouldUpdateConnectionsDuringDrag && dragState
+                      ? staticConnectionPointMap
+                      : connectionPointMap;
 
-                return connectionEdges.map((edge, idx) => {
-                  // Skip rendering connection being dragged from receiver
-                  if (
-                    connectionState?.originalReceiverNodeId === edge.toNodeId &&
-                    connectionState?.originalReceiverPointId === edge.toPointId
-                  ) {
-                    return null;
-                  }
+                  return connectionEdges.map((edge, idx) => {
+                    // Skip rendering connection being dragged from receiver
+                    if (
+                      connectionState?.originalReceiverNodeId === edge.toNodeId &&
+                      connectionState?.originalReceiverPointId === edge.toPointId
+                    ) {
+                      return null;
+                    }
 
-                  const fromPoint = mapForConnections.get(
-                    `${edge.fromNodeId}::${edge.fromPointId}`
-                  );
-                  const toPoint = mapForConnections.get(`${edge.toNodeId}::${edge.toPointId}`);
+                    const fromPoint = mapForConnections.get(
+                      `${edge.fromNodeId}::${edge.fromPointId}`
+                    );
+                    const toPoint = mapForConnections.get(`${edge.toNodeId}::${edge.toPointId}`);
 
-                  if (!fromPoint || !toPoint) return null;
+                    if (!fromPoint || !toPoint) return null;
 
-                  const edgeId = `edge-${edge.fromNodeId}-${edge.fromPointId}-${edge.toNodeId}-${edge.toPointId}`;
+                    const edgeId = `edge-${edge.fromNodeId}-${edge.fromPointId}-${edge.toNodeId}-${edge.toPointId}`;
 
-                  const isConnectedToDraggedNode =
-                    dragState &&
-                    (edge.fromNodeId === dragState.nodeId || edge.toNodeId === dragState.nodeId);
+                    const isConnectedToDraggedNode =
+                      dragState &&
+                      (edge.fromNodeId === dragState.nodeId || edge.toNodeId === dragState.nodeId);
 
-                  // Only use d="" after paths are ready (prevents flicker)
-                  const useEmptyPath = isConnectedToDraggedNode && dragPathsReady;
+                    // Only use d="" after paths are ready (prevents flicker)
+                    const useEmptyPath = isConnectedToDraggedNode && dragPathsReady;
 
-                  return (
-                    <path
-                      id={edgeId}
-                      key={`${edge.fromNodeId}-${edge.fromPointId}-${edge.toNodeId}-${edge.toPointId}-${idx}`}
-                      d={
-                        useEmptyPath
-                          ? ''
-                          : getCurvedPath(
-                              {
-                                x: fromPoint.absoluteX,
-                                y: fromPoint.absoluteY,
-                                relativeX: fromPoint.x,
-                              },
-                              {
-                                x: toPoint.absoluteX,
-                                y: toPoint.absoluteY,
-                                relativeX: toPoint.x,
-                              }
-                            )
-                      }
-                      stroke="#3b82f6"
-                      strokeWidth="1"
-                      fill="none"
-                      strokeLinecap="round"
-                    />
-                  );
-                });
-              })()}
+                    return (
+                      <path
+                        id={edgeId}
+                        key={`${edge.fromNodeId}-${edge.fromPointId}-${edge.toNodeId}-${edge.toPointId}-${idx}`}
+                        d={
+                          useEmptyPath
+                            ? ''
+                            : getCurvedPath(
+                                {
+                                  x: fromPoint.absoluteX,
+                                  y: fromPoint.absoluteY,
+                                  relativeX: fromPoint.x,
+                                },
+                                {
+                                  x: toPoint.absoluteX,
+                                  y: toPoint.absoluteY,
+                                  relativeX: toPoint.x,
+                                }
+                              )
+                        }
+                        stroke="#3b82f6"
+                        strokeWidth="1"
+                        fill="none"
+                        strokeLinecap="round"
+                      />
+                    );
+                  });
+                })()}
 
               {/* Render connection preview */}
               {connectionState?.type === 'transmitter' &&
