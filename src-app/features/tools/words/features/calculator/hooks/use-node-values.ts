@@ -60,6 +60,15 @@ export function useNodeValues(
             bits: node.data.int.getResolution(),
           };
         }
+      } else if (node.type === CalculatorNodeTypes.Mapper) {
+        // Mapper nodes display the value from their input connection
+        const inputConnection = node.connections['input-mapper'];
+        if (inputConnection && typeof inputConnection === 'string') {
+          const parsed = parseConnectionRef(inputConnection);
+          if (parsed) {
+            computed = calculate(parsed.nodeId, visited);
+          }
+        }
       } else if (node.type === CalculatorNodeTypes.Operation) {
         if (node.operation === BitOperations.BitwiseNot) {
           const inputAConnection = node.connections['input-a'];

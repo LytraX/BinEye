@@ -25,11 +25,15 @@
           },
           "connections": {
             "transmitter": {
-              "dark": "#94a3b8",
+              "dark": "#3192EC",
               "light": "#fff"
             },
             "receiver": {
-              "dark": "#f59e0b",
+              "dark": "#E977C3",
+              "light": "#fff"
+            },
+            "mapper": {
+              "dark": "#E977C3",
               "light": "#fff"
             },
             "active": {
@@ -69,6 +73,12 @@
             "operationBitwise": {
               "accent": {
                 "dark": "#505ceb",
+                "light": "#fff"
+              }
+            },
+            "mapper": {
+              "accent": {
+                "dark": "#c352f1",
                 "light": "#fff"
               }
             }

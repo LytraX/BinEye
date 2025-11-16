@@ -1,12 +1,15 @@
 import { useCallback, useRef, useState } from 'react';
-import type { CalculatorNode } from '@shared/tools/words/domain/blocks';
+import type {
+  CalculatorConnectionPointType,
+  CalculatorNode,
+} from '@shared/tools/words/domain/blocks';
 import { getCurvedPath, getConnectionEdges } from '../helpers/connection-helpers';
 import { DragState } from '../types/dnd';
 
 interface SheetConnectionPoint {
   nodeId: string;
   id: string;
-  type: 'transmitter' | 'receiver';
+  type: CalculatorConnectionPointType;
   dataType?: string;
   label?: string;
   x: number;
@@ -94,8 +97,8 @@ export function useDragAnimation({
       edge.element.setAttribute(
         'd',
         getCurvedPath(
-          { x: fromPoint.absoluteX, y: fromPoint.absoluteY },
-          { x: toPoint.absoluteX, y: toPoint.absoluteY }
+          { x: fromPoint.absoluteX, y: fromPoint.absoluteY, relativeX: fromPoint.x },
+          { x: toPoint.absoluteX, y: toPoint.absoluteY, relativeX: toPoint.x }
         )
       );
     });

@@ -12,7 +12,7 @@ export function useSurfaceHandler() {
   const sheets = useSheetsStore(state => state.sheets);
   const activeSheetKey = useSheetsStore(state => state.activeSheetKey);
   const removeSheet = useSheetsStore(state => state.removeSheet);
-  const updateSheet = useSheetsStore(state => state.updateBitsSheet);
+  const updateSheet = useSheetsStore(state => state.updateSheet);
   const setActiveSheet = useSheetsStore(state => state.setActiveSheet);
   const documentFile = useSheetsStore(state => state.documentFile);
   const [isFirstRender, setIsFirstRender] = useState(true);

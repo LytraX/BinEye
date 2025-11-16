@@ -5,12 +5,14 @@ import {
   CalculatorConnectionPointType,
   BitOperations,
   CalculatorConnectionId,
+  CalculatorConnectionPointSubtype,
 } from '@shared/tools/words/domain/blocks';
 import { AnchorPositioning } from '../types/anchor-positioning';
 
 export interface ConnectionPointDefinition extends AnchorPositioning {
   id: CalculatorConnectionId;
   type: CalculatorConnectionPointType;
+  subType?: CalculatorConnectionPointSubtype;
   x: number; // 0-1 relative position, negative positions from opposite edge
   y: number; // 0-1 relative position, negative positions from opposite edge
   dataType?: string;
@@ -123,6 +125,29 @@ export function getNodeConnectionDefinitions(node: CalculatorNode): ConnectionPo
         label: 'B',
       });
     }
+  } else if (node.type === CalculatorNodeTypes.Number) {
+    definitions.push({
+      id: 'mapper-a',
+      type: 'transmitter',
+      subType: 'mapper',
+      x: 0,
+      y: 1,
+      dataType: 'mapper',
+      positionMode: 'anchor',
+      anchorId: 'mapper-a-anchor',
+      anchorAlign: null,
+      anchorVerticalAlign: 'center',
+    });
+  } else if (node.type === CalculatorNodeTypes.Mapper) {
+    // Mapper nodes have a receiver mapper input on the RIGHT (no output)
+    definitions.push({
+      id: 'input-mapper',
+      type: 'receiver',
+      subType: 'mapper',
+      x: 1,
+      y: 0.5,
+      dataType: 'mapper',
+    });
   }
 
   return definitions;
@@ -225,21 +250,52 @@ export function getDistance(p1: { x: number; y: number }, p2: { x: number; y: nu
 
 /**
  * Generate a curved path between two points for SVG
+ * @param from Starting point with absolute coordinates and optional relative position (0-1)
+ * @param to Ending point with absolute coordinates and optional relative position (0-1)
  */
 export function getCurvedPath(
-  from: { x: number; y: number },
-  to: { x: number; y: number }
+  from: { x: number; y: number; relativeX?: number },
+  to: { x: number; y: number; relativeX?: number }
 ): string {
-  const { x: x1, y: y1 } = from;
-  const { x: x2, y: y2 } = to;
+  const { x: x1, y: y1, relativeX: fromRelX } = from;
+  const { x: x2, y: y2, relativeX: toRelX } = to;
 
   const dx = x2 - x1;
   const distance = Math.abs(dx);
   const controlDistance = Math.min(distance * 0.5, 100);
 
-  const cx1 = x1 + controlDistance;
+  // Determine control point directions based on relative position (0-1)
+  // If relativeX is close to 0, point is on LEFT, extend control to LEFT
+  // If relativeX is close to 1, point is on RIGHT, extend control to RIGHT
+  // Default behavior (no relativeX): assume left-to-right (transmitter on left, receiver on right)
+
+  let cx1: number;
+  let cx2: number;
+
+  if (fromRelX !== undefined) {
+    // Use position-based anchoring for start point
+    cx1 = fromRelX < 0.5 ? x1 - controlDistance : x1 + controlDistance;
+  } else {
+    // Default: extend to the right
+    cx1 = x1 + controlDistance;
+  }
+
+  if (toRelX !== undefined) {
+    // Use position-based anchoring for end point
+    cx2 = toRelX < 0.5 ? x2 - controlDistance : x2 + controlDistance;
+  } else {
+    // When toRelX is undefined (e.g., mouse position), extend in opposite direction of start point
+    // This creates a natural curve without bias toward any specific connection direction
+    if (fromRelX !== undefined) {
+      // Mirror the start point's direction for natural curve
+      cx2 = fromRelX < 0.5 ? x2 + controlDistance : x2 - controlDistance;
+    } else {
+      // Both undefined - use horizontal position to determine direction
+      cx2 = dx < 0 ? x2 + controlDistance : x2 - controlDistance;
+    }
+  }
+
   const cy1 = y1;
-  const cx2 = x2 - controlDistance;
   const cy2 = y2;
 
   return `M ${x1} ${y1} C ${cx1} ${cy1}, ${cx2} ${cy2}, ${x2} ${y2}`;

@@ -146,6 +146,7 @@ export function CalculatorSheetToolbar() {
     const operationAccent = themeColor(
       'tools.words.sheets.calculator.nodes.operationBitwise.accent'
     );
+    const mapperAccent = themeColor('tools.words.sheets.calculator.nodes.mapper.accent');
 
     return {
       text: '#ccc',
@@ -164,13 +165,27 @@ export function CalculatorSheetToolbar() {
         border: Color(operationAccent).alpha(BORDER_ALPHA).string(),
         background: Color(operationAccent).alpha(BG_ALPHA).string(),
       },
+      mapper: {
+        accent: mapperAccent,
+        border: Color(mapperAccent).alpha(BORDER_ALPHA).string(),
+        background: Color(mapperAccent).alpha(BG_ALPHA).string(),
+      },
     };
   }, []);
 
-  const handleAddNumberNode = () => {
+  /**
+   * Helper to find optimal position for a new node within the current viewport
+   * @param nodeWidth Width of the node to be added
+   * @param nodeHeight Height of the node to be added
+   * @returns Position {x, y} or null if container not found
+   */
+  const getOptimalNodePosition = (
+    nodeWidth: number,
+    nodeHeight: number
+  ): { x: number; y: number } | null => {
     // Get container dimensions to calculate viewport
     const container = document.querySelector('[data-calculator-container="true"]');
-    if (!container) return;
+    if (!container) return null;
 
     const rect = container.getBoundingClientRect();
 
@@ -182,7 +197,12 @@ export function CalculatorSheetToolbar() {
       bottom: (rect.height - pan.y) / zoom,
     };
 
-    const position = findOptimalPosition(nodes, viewportBounds, 200, 100);
+    return findOptimalPosition(nodes, viewportBounds, nodeWidth, nodeHeight);
+  };
+
+  const handleAddNumberNode = () => {
+    const position = getOptimalNodePosition(200, 100);
+    if (!position) return;
 
     const newNode: CalculatorNode = {
       id: `node-${Date.now()}`,
@@ -191,7 +211,7 @@ export function CalculatorSheetToolbar() {
       y: position.y,
       refId: null,
       data: {
-        int: new BitInt(0n, 32),
+        int: new BitInt(0n, 8),
         signMap: new SignMap(),
       },
       connections: {
@@ -206,21 +226,8 @@ export function CalculatorSheetToolbar() {
   };
 
   const handleAddOperatorNode = (operation: string) => {
-    // Get container dimensions to calculate viewport
-    const container = document.querySelector('[data-calculator-container="true"]');
-    if (!container) return;
-
-    const rect = container.getBoundingClientRect();
-
-    // Calculate viewport bounds in canvas coordinates
-    const viewportBounds = {
-      left: (0 - pan.x) / zoom,
-      top: (0 - pan.y) / zoom,
-      right: (rect.width - pan.x) / zoom,
-      bottom: (rect.height - pan.y) / zoom,
-    };
-
-    const position = findOptimalPosition(nodes, viewportBounds, 180, 80);
+    const position = getOptimalNodePosition(180, 80);
+    if (!position) return;
 
     // Check if this operation supports dynamic inputs
     const supportsDynamicInputs =
@@ -246,6 +253,23 @@ export function CalculatorSheetToolbar() {
               'input-b': null,
               output: null,
             },
+    };
+    addNode(newNode);
+  };
+
+  const handleAddMapperNode = () => {
+    const position = getOptimalNodePosition(360, 120);
+    if (!position) return;
+
+    const newNode: CalculatorNode = {
+      id: `node-${Date.now()}`,
+      type: CalculatorNodeTypes.Mapper,
+      x: position.x,
+      y: position.y,
+      mapType: 'bits',
+      connections: {
+        'input-mapper': null,
+      },
     };
     addNode(newNode);
   };
@@ -302,6 +326,15 @@ export function CalculatorSheetToolbar() {
           borderColor={colors.numberReference.border}
         >
           Number Link
+        </DraggableButton>
+        <DraggableButton
+          nodeType={CalculatorNodeTypes.Mapper}
+          onClick={handleAddMapperNode}
+          backgroundColor={colors.mapper.background}
+          textColor={colors.text}
+          borderColor={colors.mapper.border}
+        >
+          Mapper
         </DraggableButton>
       </ButtonGroup>
 

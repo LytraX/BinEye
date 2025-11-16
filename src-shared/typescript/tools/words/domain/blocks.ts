@@ -121,10 +121,19 @@ export type CalculatorNodeId = string;
 export const CalculatorNodeTypes = {
   Number: 'number',
   Operation: 'operation',
+  Selector: 'selector',
+  Mapper: 'mapper',
   Converter: 'converter',
   Output: 'output',
 } as const;
 export type CalculatorNodeType = (typeof CalculatorNodeTypes)[keyof typeof CalculatorNodeTypes];
+
+export const CalculatorNodeMapperTypes = {
+  Bits: 'bits',
+  Color32: 'color32',
+} as const;
+export type CalculatorNodeMapperType =
+  (typeof CalculatorNodeMapperTypes)[keyof typeof CalculatorNodeMapperTypes];
 
 export type CalculatorConnectionId = string;
 export const CalculatorConnectionPointTypes = {
@@ -133,6 +142,12 @@ export const CalculatorConnectionPointTypes = {
 } as const;
 export type CalculatorConnectionPointType =
   (typeof CalculatorConnectionPointTypes)[keyof typeof CalculatorConnectionPointTypes];
+
+export const CalculatorConnectionPointSubtypes = {
+  Mapper: 'mapper',
+} as const;
+export type CalculatorConnectionPointSubtype =
+  (typeof CalculatorConnectionPointSubtypes)[keyof typeof CalculatorConnectionPointSubtypes];
 
 export interface CalculatorConnection {
   id: string;
@@ -159,5 +174,9 @@ export type CalculatorNode = {
       type: typeof CalculatorNodeTypes.Operation;
       operation: BitOperation;
       inputCount?: number; // Dynamic input count for operations like AND, OR (min: 2, max: 6)
+    }
+  | {
+      type: typeof CalculatorNodeTypes.Mapper;
+      mapType: CalculatorNodeMapperType;
     }
 );

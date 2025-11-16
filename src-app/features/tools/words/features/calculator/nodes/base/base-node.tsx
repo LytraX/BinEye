@@ -84,6 +84,7 @@ export function BaseNode({
                 key={def.id}
                 id={def.id}
                 type={def.type}
+                subType={def.subType}
                 x={def.x}
                 y={def.y}
                 parentWidth={dimensions.width}

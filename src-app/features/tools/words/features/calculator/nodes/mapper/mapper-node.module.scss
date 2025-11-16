@@ -1,0 +1,20 @@
+
+.valueContainer {
+  margin: 16px;
+}
+
+.valueDisplay {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100px;
+}
+
+.valueDisplayEmpty {
+  font-size: 24px;
+  font-weight: bold;
+  color: #f8fafc;
+  font-family: monospace;
+  pointer-events: none;
+}

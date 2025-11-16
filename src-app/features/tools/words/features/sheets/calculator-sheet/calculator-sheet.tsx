@@ -42,6 +42,7 @@ import {
 import { NumberNodeMoreMenu } from '@/words/features/calculator/nodes/number/number-node-more-menu';
 import { OperatorNode } from '@/words/features/calculator/nodes/operator/operator-node';
 import { NumberNode } from '@/words/features/calculator/nodes/number/number-node';
+import { MapperNode } from '@/words/features/calculator/nodes/mapper/mapper-node';
 import { useNodeValues } from '@/words/features/calculator/hooks/use-node-values';
 import { useDragAnimation } from '@/words/features/calculator/hooks/use-drag-animation';
 import { useToolbarDragDrop } from '@/words/features/calculator/hooks/use-toolbar-drag-drop';
@@ -287,8 +288,8 @@ function CalculatorSheetInner({ ref }: SheetProps) {
         edge.element.setAttribute(
           'd',
           getCurvedPath(
-            { x: fromPointBase.absoluteX, y: fromPointBase.absoluteY },
-            { x: toPointBase.absoluteX, y: toPointBase.absoluteY }
+            { x: fromPointBase.absoluteX, y: fromPointBase.absoluteY, relativeX: fromPointBase.x },
+            { x: toPointBase.absoluteX, y: toPointBase.absoluteY, relativeX: toPointBase.x }
           )
         );
       });
@@ -417,6 +418,20 @@ function CalculatorSheetInner({ ref }: SheetProps) {
   // Handle keyboard events
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      // Don't handle space if user is typing in an input/textarea/contenteditable
+      if (e.target instanceof HTMLElement) {
+        const tagName = e.target.tagName.toLowerCase();
+        const isContentEditable = e.target.contentEditable === 'true';
+        if (
+          tagName === 'input' ||
+          tagName === 'textarea' ||
+          tagName === 'select' ||
+          isContentEditable
+        ) {
+          return;
+        }
+      }
+
       if (e.code === 'Space' && !spacePressed) {
         e.preventDefault();
         setSpacePressed(true);
@@ -424,6 +439,20 @@ function CalculatorSheetInner({ ref }: SheetProps) {
     };
 
     const handleKeyUp = (e: KeyboardEvent) => {
+      // Don't handle space if user is typing in an input/textarea/contenteditable
+      if (e.target instanceof HTMLElement) {
+        const tagName = e.target.tagName.toLowerCase();
+        const isContentEditable = e.target.contentEditable === 'true';
+        if (
+          tagName === 'input' ||
+          tagName === 'textarea' ||
+          tagName === 'select' ||
+          isContentEditable
+        ) {
+          return;
+        }
+      }
+
       if (e.code === 'Space') {
         e.preventDefault();
         setSpacePressed(false);
@@ -878,8 +907,16 @@ function CalculatorSheetInner({ ref }: SheetProps) {
                         useEmptyPath
                           ? ''
                           : getCurvedPath(
-                              { x: fromPoint.absoluteX, y: fromPoint.absoluteY },
-                              { x: toPoint.absoluteX, y: toPoint.absoluteY }
+                              {
+                                x: fromPoint.absoluteX,
+                                y: fromPoint.absoluteY,
+                                relativeX: fromPoint.x,
+                              },
+                              {
+                                x: toPoint.absoluteX,
+                                y: toPoint.absoluteY,
+                                relativeX: toPoint.x,
+                              }
                             )
                       }
                       stroke="#3b82f6"
@@ -903,7 +940,7 @@ function CalculatorSheetInner({ ref }: SheetProps) {
                   return (
                     <path
                       d={getCurvedPath(
-                        { x: fromPoint.absoluteX, y: fromPoint.absoluteY },
+                        { x: fromPoint.absoluteX, y: fromPoint.absoluteY, relativeX: fromPoint.x },
                         connectionMousePos
                       )}
                       stroke="#3b82f6"
@@ -961,6 +998,23 @@ function CalculatorSheetInner({ ref }: SheetProps) {
               } else if (nodeWithPosition.type === CalculatorNodeTypes.Operation) {
                 return (
                   <OperatorNode
+                    key={nodeWithPosition.id}
+                    nodeId={nodeWithPosition.id}
+                    node={nodeWithPosition}
+                    value={value}
+                    spacePressed={spacePressed}
+                    hoveredPointId={hoveredPointId}
+                    dotRadius={DOT_RADIUS}
+                    zIndex={getNodeZIndex(nodeWithPosition.id)}
+                    onDragStart={handleNodeDragStart}
+                    onConnectionMouseDown={handleConnectionMouseDown}
+                    onDelete={handleNodeDelete}
+                    onClick={handleNodeClick}
+                  />
+                );
+              } else if (nodeWithPosition.type === CalculatorNodeTypes.Mapper) {
+                return (
+                  <MapperNode
                     key={nodeWithPosition.id}
                     nodeId={nodeWithPosition.id}
                     node={nodeWithPosition}

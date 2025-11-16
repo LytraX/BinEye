@@ -1,11 +1,8 @@
 import React, { useMemo, useRef, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 // import { Box } from '@mui/joy';
-import {
-  BitIntResolution,
-  CalculatorNode,
-  CalculatorNodeTypes,
-} from '@shared/tools/words/domain/blocks';
+import cc from 'classcat';
+import { BitIntResolution, CalculatorNodeTypes } from '@shared/tools/words/domain/blocks';
 import { SignMap } from '@shared/data-access/signmap';
 // import { NumericControl } from '@ui/numeric-control';
 import {
@@ -16,30 +13,16 @@ import { CompactNumberInput } from '@/words/ui/compact-number/compact-number-inp
 import { BitsSheetRecord } from '@data-access/bitssheet';
 import { getNodeConnectionDefinitions } from '../../helpers/connection-helpers';
 import { getNumberNodeIntValue } from '../../helpers/node-value-helpers';
-import { BaseNode, BaseNodeProps } from '../base/base-node';
+import { Label } from '../../ui/connected-controls/label';
+import { NodeProps } from '../../types/nodes';
 import { useNodeColors } from '../use-node-colors';
 import { NodeHeader } from '../base/node-header';
 import nodesStyles from '../nodes.module.scss';
+import { BaseNode } from '../base/base-node';
+import styles from './number-node.module.scss';
 
-export interface NumberNodeProps
-  extends Omit<
-    BaseNodeProps,
-    | 'x'
-    | 'y'
-    | 'children'
-    | 'connectionDefinitions'
-    | 'width'
-    | 'height'
-    | 'activePointId'
-    | 'pan'
-    | 'zoom'
-  > {
-  node: CalculatorNode;
+export interface NumberNodeProps extends NodeProps {
   value: { value: bigint; bits: BitIntResolution } | null;
-  zIndex?: number;
-  onMoreMenu?: (e: React.MouseEvent<HTMLElement>, nodeId: string) => void;
-  onDelete?: (e: React.MouseEvent, nodeId: string) => void;
-  onClick?: (e: React.MouseEvent, nodeId: string) => void;
 }
 
 const NumberNodeComponent: React.FC<NumberNodeProps> = ({
@@ -108,14 +91,14 @@ const NumberNodeComponent: React.FC<NumberNodeProps> = ({
   );
 
   // Create refs for elements you want to anchor to
-  // const inputRef = useRef<HTMLInputElement>(null);
+  const mapperLabelRef = useRef<HTMLDivElement>(null);
 
   // Build the anchor refs map
-  // const anchorRefs = useMemo(() => {
-  //   const map = new Map<string, React.RefObject<HTMLElement | null>>();
-  //   map.set('input-a-test', inputRef); // ID must match anchorId
-  //   return map;
-  // }, []);
+  const anchorRefs = useMemo(() => {
+    const map = new Map<string, React.RefObject<HTMLElement | null>>();
+    map.set('mapper-a-anchor', mapperLabelRef); // ID must match anchorId
+    return map;
+  }, []);
 
   // Get the active point ID from connection state
   // hoveredPointId is in format "nodeId::pointId", so we need to extract just the pointId
@@ -165,20 +148,11 @@ const NumberNodeComponent: React.FC<NumberNodeProps> = ({
         y={node.y}
         connectionDefinitions={connectionDefinitions}
         activePointId={activePointId}
-        // anchorRefs={anchorRefs}
+        anchorRefs={anchorRefs}
       >
-        <div className={nodesStyles.container}>
+        <div className={cc([nodesStyles.container, styles.container])}>
           {/* Value Input/Display */}
-          <div
-            style={{
-              flex: 1,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              padding: '16px',
-              flexDirection: 'column',
-            }}
-          >
+          <div className={styles.content}>
             <CompactNumberInput
               type="integer"
               base={10}
@@ -207,6 +181,7 @@ const NumberNodeComponent: React.FC<NumberNodeProps> = ({
               />
             </Box> */}
           </div>
+          <Label ref={mapperLabelRef}>Mapper</Label>
         </div>
       </BaseNode>
     </div>

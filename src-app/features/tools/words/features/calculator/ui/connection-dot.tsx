@@ -1,6 +1,10 @@
 import React, { useRef, useEffect, useState } from 'react';
-import { CalculatorConnectionPointType } from '@shared/tools/words/domain/blocks';
+import {
+  CalculatorConnectionPointType,
+  CalculatorConnectionPointSubtype,
+} from '@shared/tools/words/domain/blocks';
 import { themeColor } from '@shared/theme/theme';
+import cc from 'classcat';
 import { useCalculatorStore } from '@/words/stores/calculator-store';
 import { useNodeDimensions } from '../contexts/node-dimensions-context';
 import {
@@ -14,6 +18,7 @@ import styles from './connection-dot.module.scss';
 export interface ConnectionDotProps {
   id: string;
   type: CalculatorConnectionPointType;
+  subType?: CalculatorConnectionPointSubtype;
   /**
    * Relative X position (0-1)
    * - 0 = left edge
@@ -57,6 +62,7 @@ export interface ConnectionDotProps {
 export const ConnectionDot: React.FC<ConnectionDotProps> = ({
   id,
   type,
+  subType,
   x,
   y,
   parentWidth,
@@ -82,10 +88,16 @@ export const ConnectionDot: React.FC<ConnectionDotProps> = ({
   const [anchorPosition, setAnchorPosition] = useState<{ left: number; top: number } | null>(null);
   const zoom = useCalculatorStore(state => state.zoom);
 
-  const color =
-    type === 'transmitter'
-      ? themeColor('tools.words.sheets.calculator.connections.transmitter')
+  // Determine base color based on subType or type
+  const color = (() => {
+    if (type === 'transmitter') {
+      return themeColor('tools.words.sheets.calculator.connections.transmitter');
+    }
+
+    return subType === 'mapper'
+      ? themeColor('tools.words.sheets.calculator.connections.mapper')
       : themeColor('tools.words.sheets.calculator.connections.receiver');
+  })();
 
   // Handle negative positioning (position from opposite edge)
   const effectiveX = x < 0 ? 1 + x : x;
@@ -315,14 +327,14 @@ export const ConnectionDot: React.FC<ConnectionDotProps> = ({
         height: `${maxRadius * 2}px`,
       }}
     >
-      {/* Actual dot circle */}
+      {/* Actual dot (circle or diamond) */}
       <div
         onMouseDown={e => {
           e.stopPropagation();
           e.preventDefault();
           onMouseDown(e, nodeId, id, type, label);
         }}
-        className={styles.dot}
+        className={cc([styles.dot, subType === 'mapper' && styles.diamond])}
         style={{
           width: `${radius * 2}px`,
           height: `${radius * 2}px`,

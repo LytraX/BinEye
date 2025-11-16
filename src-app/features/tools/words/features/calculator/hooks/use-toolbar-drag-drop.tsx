@@ -127,7 +127,7 @@ export function useToolbarDragDrop({
           y,
           refId: null,
           data: {
-            int: new BitInt(0n, 32),
+            int: new BitInt(0n, 8),
             signMap: new SignMap(),
           },
           connections: {

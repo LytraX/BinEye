@@ -44,6 +44,11 @@ interface SheetsActions {
     data: Partial<CalculatorSheet>,
     options?: { flash?: boolean; store?: boolean }
   ) => void;
+  updateSheet: (
+    id: SheetId,
+    data: { displayName?: string },
+    options?: { flash?: boolean; store?: boolean }
+  ) => void;
   setActiveSheet: (id: SheetId | null) => void;
   getActiveSheet: () => WordsSheet | null;
   getSheetName: (type: SheetType, name?: string | null) => string;
@@ -229,6 +234,34 @@ export const useSheetsStore = create<SheetsState & SheetsActions>()(
             } else {
               set({ isUnsaved: true });
             }
+          }
+        }
+      },
+
+      updateSheet(id, data, { flash = false, store = true } = {}) {
+        const sheet = get().sheets.get(id);
+
+        if (!sheet) {
+          console.warn(`Sheet with id ${id} not found for update.`);
+          return;
+        }
+
+        if (data.displayName !== undefined) {
+          sheet.displayName = data.displayName;
+        }
+
+        if (flash) {
+          set(state => ({ sheets: new Map(state.sheets) }));
+        }
+
+        if (store) {
+          get().persistState();
+
+          if (isVSCode) {
+            // Debounce VS Code updates to prevent infinite loops
+            sendVscodeUpdate(get);
+          } else {
+            set({ isUnsaved: true });
           }
         }
       },

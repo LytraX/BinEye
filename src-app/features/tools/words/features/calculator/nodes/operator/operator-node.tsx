@@ -1,7 +1,6 @@
 import React, { useMemo } from 'react';
 import cc from 'classcat';
 import {
-  CalculatorNode,
   CalculatorNodeTypes,
   BitOperations,
   BitIntResolution,
@@ -13,30 +12,15 @@ import {
   getNodeDynamicInputCountDefinitions,
 } from '../../helpers/connection-helpers';
 import { DynamicConnectionSpinner } from '../../ui/dynamic-connection-spinner';
-import { BaseNode, BaseNodeProps } from '../base/base-node';
+import { BaseNode } from '../base/base-node';
 import { useNodeColors } from '../use-node-colors';
 import { NodeHeader } from '../base/node-header';
 import nodesStyles from '../nodes.module.scss';
 import styles from './operator-node.module.scss';
+import { NodeProps } from '../../types/nodes';
 
-export interface OperatorNodeProps
-  extends Omit<
-    BaseNodeProps,
-    | 'x'
-    | 'y'
-    | 'children'
-    | 'connectionDefinitions'
-    | 'width'
-    | 'height'
-    | 'activePointId'
-    | 'pan'
-    | 'zoom'
-  > {
-  node: CalculatorNode;
+export interface OperatorNodeProps extends NodeProps {
   value: { value: bigint; bits: BitIntResolution } | null;
-  zIndex?: number;
-  onDelete?: (e: React.MouseEvent, nodeId: string) => void;
-  onClick?: (e: React.MouseEvent, nodeId: string) => void;
 }
 
 const operatorLabels: Record<string, string> = {
