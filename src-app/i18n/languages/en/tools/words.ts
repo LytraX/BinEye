@@ -9,5 +9,12 @@ export default {
     number: 'Number',
     linkNumber: 'Link Number',
     unlinkNumber: 'Unlink Number',
+    mapper: 'Mapper',
+    mapperBits: 'Bits Mapper',
+    mapperColor32: 'Color32 Mapper',
+    operation: 'Operation',
+    output: 'Output',
+    selector: 'Selector',
+    converter: 'Converter',
   },
 };

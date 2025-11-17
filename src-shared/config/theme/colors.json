@@ -36,7 +36,7 @@
               "dark": "#E977C3",
               "light": "#fff"
             },
-            "active": {
+            "invalid": {
               "dark": "#ef4444",
               "light": "#fff"
             },
@@ -46,6 +46,16 @@
             },
             "label": {
               "dark": "#94a3b8",
+              "light": "#fff"
+            }
+          },
+          "lines": {
+            "normal": {
+              "dark": "#3b82f6",
+              "light": "#fff"
+            },
+            "invalid": {
+              "dark": "#f87171",
               "light": "#fff"
             }
           },
@@ -78,7 +88,7 @@
             },
             "mapper": {
               "accent": {
-                "dark": "#c352f1",
+                "dark": "#ff87f7",
                 "light": "#fff"
               }
             }

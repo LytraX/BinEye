@@ -14,6 +14,7 @@ import {
 } from '@shared/tools/words/domain/blocks';
 import { setCalculatorSetting, useWordsSettings } from '@/words/stores/words-settings';
 import { useCalculatorStore } from '@/words/stores/calculator-store';
+import { getOptimalNodePosition } from './utils';
 
 interface DraggableButtonProps {
   nodeType: string;
@@ -69,58 +70,8 @@ function DraggableButton({
   );
 }
 
-// Helper to find optimal position within viewport, avoiding overlaps
-function findOptimalPosition(
-  existingNodes: CalculatorNode[],
-  viewportBounds: { left: number; top: number; right: number; bottom: number },
-  nodeWidth = 200,
-  nodeHeight = 100
-): { x: number; y: number } {
-  const margin = 20; // Minimum margin between nodes
-  const padding = 30; // Padding from viewport edges
-  const gridSize = 40; // Grid spacing for position attempts
-
-  // Start from top-left and scan left-to-right, top-to-bottom
-  const startX = viewportBounds.left + padding;
-  const startY = viewportBounds.top + padding;
-  const endX = viewportBounds.right - nodeWidth - padding;
-  const endY = viewportBounds.bottom - nodeHeight - padding;
-
-  // Try positions in a grid pattern from top-left to bottom-right
-  for (let y = startY; y <= endY; y += gridSize) {
-    for (let x = startX; x <= endX; x += gridSize) {
-      // Check if this position overlaps with existing nodes
-      let hasOverlap = false;
-
-      for (const node of existingNodes) {
-        // Approximate node dimensions (slightly larger to account for actual rendered size)
-        const existingWidth = node.type === CalculatorNodeTypes.Number ? 220 : 200;
-        const existingHeight = node.type === CalculatorNodeTypes.Number ? 120 : 100;
-
-        // Check if rectangles overlap (with margin)
-        if (
-          x < node.x + existingWidth + margin &&
-          x + nodeWidth + margin > node.x &&
-          y < node.y + existingHeight + margin &&
-          y + nodeHeight + margin > node.y
-        ) {
-          hasOverlap = true;
-          break;
-        }
-      }
-
-      if (!hasOverlap) {
-        return { x, y }; // Found a non-overlapping position!
-      }
-    }
-  }
-
-  // If no non-overlapping position found, place at top-left (viewport is crowded)
-  return { x: startX, y: startY };
-}
-
 export function CalculatorSheetToolbar() {
-  const { zoom, pan, nodes, addNode, resetZoom, centerAndFit, showNumberLinkMenu } =
+  const { zoom, pan, nodes, addNode, resetZoom, centerAndFit, showNumberLinkMenu, showMapperMenu } =
     useCalculatorStore();
   const wordsSettings = useWordsSettings();
   const options = useMemo(() => {
@@ -173,35 +124,8 @@ export function CalculatorSheetToolbar() {
     };
   }, []);
 
-  /**
-   * Helper to find optimal position for a new node within the current viewport
-   * @param nodeWidth Width of the node to be added
-   * @param nodeHeight Height of the node to be added
-   * @returns Position {x, y} or null if container not found
-   */
-  const getOptimalNodePosition = (
-    nodeWidth: number,
-    nodeHeight: number
-  ): { x: number; y: number } | null => {
-    // Get container dimensions to calculate viewport
-    const container = document.querySelector('[data-calculator-container="true"]');
-    if (!container) return null;
-
-    const rect = container.getBoundingClientRect();
-
-    // Calculate viewport bounds in canvas coordinates
-    const viewportBounds = {
-      left: (0 - pan.x) / zoom,
-      top: (0 - pan.y) / zoom,
-      right: (rect.width - pan.x) / zoom,
-      bottom: (rect.height - pan.y) / zoom,
-    };
-
-    return findOptimalPosition(nodes, viewportBounds, nodeWidth, nodeHeight);
-  };
-
   const handleAddNumberNode = () => {
-    const position = getOptimalNodePosition(200, 100);
+    const position = getOptimalNodePosition(200, 100, nodes, pan, zoom);
     if (!position) return;
 
     const newNode: CalculatorNode = {
@@ -226,7 +150,7 @@ export function CalculatorSheetToolbar() {
   };
 
   const handleAddOperatorNode = (operation: string) => {
-    const position = getOptimalNodePosition(180, 80);
+    const position = getOptimalNodePosition(180, 80, nodes, pan, zoom);
     if (!position) return;
 
     // Check if this operation supports dynamic inputs
@@ -257,21 +181,8 @@ export function CalculatorSheetToolbar() {
     addNode(newNode);
   };
 
-  const handleAddMapperNode = () => {
-    const position = getOptimalNodePosition(360, 120);
-    if (!position) return;
-
-    const newNode: CalculatorNode = {
-      id: `node-${Date.now()}`,
-      type: CalculatorNodeTypes.Mapper,
-      x: position.x,
-      y: position.y,
-      mapType: 'bits',
-      connections: {
-        'input-mapper': null,
-      },
-    };
-    addNode(newNode);
+  const handleAddMapperNode = (e: React.MouseEvent<HTMLButtonElement>) => {
+    showMapperMenu(e.currentTarget);
   };
 
   const handleViewControlsAction = (_event: React.MouseEvent<HTMLElement>, value: string[]) => {

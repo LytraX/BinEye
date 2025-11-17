@@ -15,6 +15,7 @@ import {
   useDroppable,
   DragOverlay,
 } from '@dnd-kit/core';
+import { Point } from '@shared/tools/words/domain/sheet';
 import {
   CalculatorNodeTypes,
   CalculatorConnectionPointType,
@@ -34,6 +35,7 @@ import {
   getNodeConnectionDefinitions,
   getNodeDimensions,
   calculateAbsolutePosition,
+  isConnectionInvalid,
 } from '@/words/features/calculator/helpers/connection-helpers';
 import {
   NodeDimensionsProvider,
@@ -51,6 +53,7 @@ import { SheetProps } from '../types';
 import { CalculatorSheetToolbar } from './calculator-sheet-toolbar';
 import { NumberLinkMenu } from './number-link-menu';
 import styles from './calculator-sheet.module.scss';
+import { MapperMenu } from './mapper-menu';
 
 const DOT_RADIUS = 6;
 const DOT_HOVER_RADIUS = 15;
@@ -70,14 +73,12 @@ interface SheetConnectionPoint {
 
 function CalculatorSheetInner({ ref }: SheetProps) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const [connectionMousePos, setConnectionMousePos] = useState<{ x: number; y: number } | null>(
-    null
-  );
-  const lastConnectionMousePosRef = useRef<{ x: number; y: number } | null>(null);
+  const [connectionMousePos, setConnectionMousePos] = useState<Point | null>(null);
+  const lastConnectionMousePosRef = useRef<Point | null>(null);
   const pendingPositionUpdateRef = useRef<{ nodeId: string; x: number; y: number } | null>(null);
 
   // RAF for panning
-  const pendingPanRef = useRef<{ x: number; y: number } | null>(null);
+  const pendingPanRef = useRef<Point | null>(null);
   const panRafIdRef = useRef<number | null>(null);
 
   // RAF for zooming
@@ -864,6 +865,7 @@ function CalculatorSheetInner({ ref }: SheetProps) {
         <CalculatorSheetToolbar />
         <NumberNodeMoreMenu />
         <NumberLinkMenu />
+        <MapperMenu />
 
         {/* Main canvas */}
         <div
@@ -927,6 +929,15 @@ function CalculatorSheetInner({ ref }: SheetProps) {
                       dragState &&
                       (edge.fromNodeId === dragState.nodeId || edge.toNodeId === dragState.nodeId);
 
+                    // Check if connection is invalid (generic validation)
+                    const toNode = nodes.find(n => n.id === edge.toNodeId);
+                    const isInvalid = toNode
+                      ? isConnectionInvalid(toNode, edge.toPointId, nodes)
+                      : false;
+                    const lineColor = isInvalid
+                      ? themeColor('tools.words.sheets.calculator.lines.invalid')
+                      : themeColor('tools.words.sheets.calculator.lines.normal');
+
                     // Only use d="" after paths are ready (prevents flicker)
                     const useEmptyPath = isConnectedToDraggedNode && dragPathsReady;
 
@@ -950,7 +961,7 @@ function CalculatorSheetInner({ ref }: SheetProps) {
                                 }
                               )
                         }
-                        stroke="#3b82f6"
+                        stroke={lineColor}
                         strokeWidth="1"
                         fill="none"
                         strokeLinecap="round"

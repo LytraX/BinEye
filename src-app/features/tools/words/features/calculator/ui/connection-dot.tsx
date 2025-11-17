@@ -38,6 +38,7 @@ export interface ConnectionDotProps {
   dotRadius: number;
   isHovered?: boolean;
   isActive?: boolean;
+  isInvalid?: boolean;
   spacePressed?: boolean;
   nodeId: string;
   nodeX: number;
@@ -70,6 +71,7 @@ export const ConnectionDot: React.FC<ConnectionDotProps> = ({
   dotRadius,
   isHovered = false,
   isActive = false,
+  isInvalid = false,
   spacePressed = false,
   nodeId,
   nodeX,
@@ -238,6 +240,7 @@ export const ConnectionDot: React.FC<ConnectionDotProps> = ({
   }, [nodeId, id]);
 
   const getColor = () => {
+    if (isInvalid) return themeColor('tools.words.sheets.calculator.connections.invalid');
     if (isActive) return themeColor('tools.words.sheets.calculator.connections.active');
     if (isHovered) return themeColor('tools.words.sheets.calculator.connections.hover');
     return color;

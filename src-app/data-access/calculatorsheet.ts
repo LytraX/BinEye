@@ -1,7 +1,7 @@
 import superjson from 'superjson';
 import {
   CalculatorSheetDocumentRecord,
-  PanPosition,
+  Point,
   SheetTypeCalculator,
   SheetTypes,
 } from '@shared/tools/words/domain/sheet';
@@ -17,7 +17,7 @@ export class CalculatorSheet extends SheetBase implements CalculatorSheetRecord 
   displayName: string;
   type: SheetTypeCalculator;
   zoom: number;
-  pan: PanPosition;
+  pan: Point;
   nodes: CalculatorNode[];
   connections: CalculatorConnection[];
 
@@ -25,7 +25,7 @@ export class CalculatorSheet extends SheetBase implements CalculatorSheetRecord 
     id: string,
     displayName: string,
     zoom?: number,
-    pan?: PanPosition,
+    pan?: Point,
     nodes?: CalculatorNode[]
   ) {
     super(id, displayName, SheetTypes.Calculator);
@@ -51,7 +51,7 @@ export class CalculatorSheet extends SheetBase implements CalculatorSheetRecord 
       displayName: string;
       type: SheetTypeCalculator;
       zoom: number;
-      pan: PanPosition;
+      pan: Point;
       nodes: CalculatorNode[];
     }>(json);
 

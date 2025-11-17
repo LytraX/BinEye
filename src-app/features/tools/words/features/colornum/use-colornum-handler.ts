@@ -1,5 +1,6 @@
 import { useRef } from 'react';
 import { BitIntResolution } from '@shared/tools/words/domain/blocks';
+import { ColorRGBAByteIndexBE } from '@shared/domain/colors';
 import { useBitsStore } from '@/words/stores/bits-store';
 import { NumberMethods } from '../bitnum/number-input';
 
@@ -17,6 +18,7 @@ export function useColorNumHandler({ bits, index }: { bits: BitIntResolution; in
     useRef<HTMLInputElement>(null),
     useRef<HTMLInputElement>(null),
   ];
+  const updateColor32Part = useBitsStore(state => state.updateColor32Part);
   const focusedBlock = useBitsStore(state => state.focusedBlock);
   const focus = useBitsStore(state => state.focus);
   const isFocused =
@@ -33,5 +35,17 @@ export function useColorNumHandler({ bits, index }: { bits: BitIntResolution; in
     }
   };
 
-  return { inputRefs, numberInputRefs, bytesPerColor, isFocused, handleMouseDown };
+  const handleColorSliderChange =
+    (index: number, part: ColorRGBAByteIndexBE) => (value: number) => {
+      updateColor32Part(index, part, value);
+    };
+
+  return {
+    inputRefs,
+    numberInputRefs,
+    bytesPerColor,
+    isFocused,
+    handleMouseDown,
+    handleColorSliderChange,
+  };
 }

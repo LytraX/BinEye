@@ -1,21 +1,22 @@
 import { useCallback, useState } from 'react';
 import type { DragStartEvent, DragEndEvent } from '@dnd-kit/core';
+import { Point } from '@shared/tools/words/domain/sheet';
+import { SignMap } from '@shared/data-access/signmap';
+import { BitInt } from '@shared/data-access/bitint';
+import { themeColor } from '@shared/theme/theme';
 import {
   CalculatorNodeTypes,
   BitOperations,
   CalculatorNode,
   BitOperation,
 } from '@shared/tools/words/domain/blocks';
-import { themeColor } from '@shared/theme/theme';
-import { BitInt } from '@shared/data-access/bitint';
-import { SignMap } from '@shared/data-access/signmap';
 
 interface UseToolbarDragDropParams {
   containerRef: React.RefObject<HTMLDivElement | null>;
-  pan: { x: number; y: number };
+  pan: Point;
   zoom: number;
   addNode: (node: CalculatorNode) => void;
-  showNumberLinkMenu: (anchor: HTMLElement, position: { x: number; y: number }) => void;
+  showNumberLinkMenu: (anchor: HTMLElement, position: Point) => void;
 }
 
 export function useToolbarDragDrop({

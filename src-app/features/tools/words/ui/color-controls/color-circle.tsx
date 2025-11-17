@@ -1,14 +1,16 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { memo, useCallback, useEffect, useRef } from 'react';
 import styles from './color-circle.module.scss';
 
 interface ColorCircleCanvasProps {
+  width: number;
+  height: number;
   r: number;
   g: number;
   b: number;
   a: number;
 }
 
-export function ColorCircle({ r, g, b, a }: ColorCircleCanvasProps) {
+function ColorCircleComponent({ width, height, r, g, b, a }: ColorCircleCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const paintCircle = useCallback(
     (ctx: CanvasRenderingContext2D, r: number, g: number, b: number, a: number) => {
@@ -84,8 +86,18 @@ export function ColorCircle({ r, g, b, a }: ColorCircleCanvasProps) {
   }, [paintCircle, r, g, b, a]);
 
   return (
-    <div className={styles.container}>
-      <canvas ref={canvasRef} className={styles.canvas} width={80} height={80} />
+    <div
+      className={styles.container}
+      style={
+        {
+          '--color-circle-width': `${width}px`,
+          '--color-circle-height': `${height}px`,
+        } as React.CSSProperties
+      }
+    >
+      <canvas ref={canvasRef} className={styles.canvas} width={width} height={height} />
     </div>
   );
 }
+
+export const ColorCircle = memo(ColorCircleComponent);

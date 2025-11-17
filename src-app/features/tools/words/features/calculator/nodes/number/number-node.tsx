@@ -27,7 +27,6 @@ export interface NumberNodeProps extends NodeProps {
 
 const NumberNodeComponent: React.FC<NumberNodeProps> = ({
   node,
-  value,
   zIndex,
   onMoreMenu,
   onDelete,
@@ -181,7 +180,9 @@ const NumberNodeComponent: React.FC<NumberNodeProps> = ({
               />
             </Box> */}
           </div>
-          <Label ref={mapperLabelRef}>Mapper</Label>
+          <Label ref={mapperLabelRef} align="right">
+            Mapper
+          </Label>
         </div>
       </BaseNode>
     </div>

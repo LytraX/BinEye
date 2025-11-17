@@ -1,4 +1,5 @@
 import { numberToAZBase } from '@utils/string';
+import { Point } from '@shared/tools/words/domain/sheet';
 import {
   CalculatorNode,
   CalculatorNodeTypes,
@@ -16,6 +17,7 @@ export interface ConnectionPointDefinition extends AnchorPositioning {
   x: number; // 0-1 relative position, negative positions from opposite edge
   y: number; // 0-1 relative position, negative positions from opposite edge
   dataType?: string;
+  bitResolution?: number; // Expected bit resolution (8, 16, 32, 64) for validation
   label?: string; // 'a', 'b', 'c', etc. for inputs/outputs
 }
 
@@ -60,17 +62,16 @@ export function getNodeDimensions(node: CalculatorNode): NodeDimensions {
 export function getNodeConnectionDefinitions(node: CalculatorNode): ConnectionPointDefinition[] {
   const definitions: ConnectionPointDefinition[] = [];
 
-  // All nodes have an output on the right side (transmitter)
-  definitions.push({
-    id: 'output',
-    type: 'transmitter',
-    x: 1,
-    y: 0.5,
-    dataType: 'number',
-  });
-
   // Only operator nodes have inputs
   if (node.type === CalculatorNodeTypes.Operation) {
+    definitions.push({
+      id: 'output',
+      type: 'transmitter',
+      x: 1,
+      y: 0.5,
+      dataType: 'number',
+    });
+
     const operation = node.operation;
 
     // Unary operations (NOT) have one input
@@ -127,10 +128,18 @@ export function getNodeConnectionDefinitions(node: CalculatorNode): ConnectionPo
     }
   } else if (node.type === CalculatorNodeTypes.Number) {
     definitions.push({
+      id: 'output',
+      type: 'transmitter',
+      x: 1,
+      y: 0.5,
+      dataType: 'number',
+    });
+
+    definitions.push({
       id: 'mapper-a',
       type: 'transmitter',
       subType: 'mapper',
-      x: 0,
+      x: 1,
       y: 1,
       dataType: 'mapper',
       positionMode: 'anchor',
@@ -139,15 +148,50 @@ export function getNodeConnectionDefinitions(node: CalculatorNode): ConnectionPo
       anchorVerticalAlign: 'center',
     });
   } else if (node.type === CalculatorNodeTypes.Mapper) {
-    // Mapper nodes have a receiver mapper input on the RIGHT (no output)
-    definitions.push({
-      id: 'input-mapper',
-      type: 'receiver',
-      subType: 'mapper',
-      x: 1,
-      y: 0.5,
-      dataType: 'mapper',
-    });
+    if (node.mapType === 'bits') {
+      definitions.push({
+        id: 'input-mapper',
+        type: 'receiver',
+        subType: 'mapper',
+        x: 0,
+        y: 0.5,
+        dataType: 'mapper',
+      });
+    } else if (node.mapType === 'color32') {
+      // Color32 mapper has 5 mapper connections on the RIGHT side
+      // 32-bit color input (right top)
+      definitions.push({
+        id: 'input-color32',
+        type: 'receiver',
+        subType: 'mapper',
+        x: 0,
+        y: 0.15,
+        dataType: 'mapper',
+        bitResolution: 32,
+        label: 'C32',
+      });
+
+      // 8-bit RGBA inputs (right side, below 32-bit)
+      const rgbaInputs = [
+        { id: 'input-r', label: 'R', y: 0.35 },
+        { id: 'input-g', label: 'G', y: 0.5 },
+        { id: 'input-b', label: 'B', y: 0.65 },
+        { id: 'input-a', label: 'A', y: 0.8 },
+      ];
+
+      rgbaInputs.forEach(input => {
+        definitions.push({
+          id: input.id,
+          type: 'receiver',
+          subType: 'mapper',
+          x: 0,
+          y: input.y,
+          dataType: 'mapper',
+          bitResolution: 8,
+          label: input.label,
+        });
+      });
+    }
   }
 
   return definitions;
@@ -196,7 +240,7 @@ export function calculateAbsolutePosition(
   dimensions: NodeDimensions,
   relativeX: number,
   relativeY: number
-): { x: number; y: number } {
+): Point {
   const { width, height, headerHeight } = dimensions;
   const headerOffset = headerHeight ?? 0;
 
@@ -242,7 +286,7 @@ export function getAllConnectionPoints(nodes: CalculatorNode[]): ConnectionPoint
   return nodes.flatMap(node => getNodeConnectionPoints(node));
 }
 
-export function getDistance(p1: { x: number; y: number }, p2: { x: number; y: number }): number {
+export function getDistance(p1: Point, p2: Point): number {
   const dx = p1.x - p2.x;
   const dy = p1.y - p2.y;
   return Math.sqrt(dx * dx + dy * dy);
@@ -381,6 +425,18 @@ export function isConnectionValid(
     return false;
   }
 
+  // Validate bit resolution matches if defined
+  if (fromPoint.bitResolution && toPoint.bitResolution) {
+    const fromNode = nodes.find(n => n.id === fromPoint.nodeId);
+    if (fromNode && fromNode.type === CalculatorNodeTypes.Number) {
+      // For number nodes, check the actual bit resolution
+      // For now, we'll use the defined bit resolution
+      if (fromPoint.bitResolution !== toPoint.bitResolution) {
+        return false;
+      }
+    }
+  }
+
   // Check for duplicate connections (same from and to node)
   const fromNode = nodes.find(n => n.id === fromPoint.nodeId);
   if (!fromNode) return false;
@@ -394,4 +450,54 @@ export function isConnectionValid(
   }
 
   return true;
+}
+
+/**
+ * Generic connection validation that checks if a connection is invalid
+ * This is called for each connection point to determine visual styling
+ */
+export function isConnectionInvalid(
+  node: CalculatorNode,
+  pointId: string,
+  nodes: CalculatorNode[]
+): boolean {
+  // Color32 mapper specific validation
+  if (node.type === CalculatorNodeTypes.Mapper && node.mapType === 'color32') {
+    // If 32-bit color input is connected, all 8-bit inputs are invalid
+    const has32BitConnection = !!node.connections?.['input-color32'];
+
+    if (has32BitConnection && ['input-r', 'input-g', 'input-b', 'input-a'].includes(pointId)) {
+      return true;
+    }
+
+    // Check bit resolution mismatch
+    const connection = node.connections?.[pointId];
+    if (connection && typeof connection === 'string') {
+      const parsed = parseConnectionRef(connection);
+      if (parsed) {
+        const sourceNode = nodes.find(n => n.id === parsed.nodeId);
+        if (sourceNode && sourceNode.type === CalculatorNodeTypes.Number) {
+          // Get expected bit resolution for this connection point
+          const expectedBits = pointId === 'input-color32' ? 32 : 8;
+
+          // Get actual source bit resolution
+          let sourceBits = 8; // Default
+          if (sourceNode.refId) {
+            // Would need to check ref - for now assume valid
+          } else if (sourceNode.data?.int) {
+            sourceBits = sourceNode.data.int.getResolution();
+          }
+
+          // If bit resolution doesn't match, mark as invalid
+          if (sourceBits !== expectedBits) {
+            return true;
+          }
+        }
+      }
+    }
+  }
+
+  // Add more node type validations here in the future
+
+  return false;
 }

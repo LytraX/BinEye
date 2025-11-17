@@ -3,11 +3,11 @@ import cc from 'classcat';
 import { RGBAColor } from '@shared/domain/colors';
 import styles from './color-view.module.scss';
 
-interface ColorRGBProps extends Omit<BoxProps, 'color'> {
-  color: RGBAColor;
+interface ColorViewProps extends Omit<BoxProps, 'color'> {
+  color: Omit<RGBAColor, 'alpha'>;
 }
 
-export function ColorView({ color, ...rest }: ColorRGBProps) {
+export function ColorView({ color, ...rest }: ColorViewProps) {
   return (
     <Box {...rest} className={styles.container}>
       <div

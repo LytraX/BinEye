@@ -8,7 +8,7 @@ import {
   CalculatorNumberNodeData,
   BitIntResolution,
 } from '@shared/tools/words/domain/blocks';
-import { PanPosition, SheetId } from '@shared/tools/words/domain/sheet';
+import { Point, SheetId } from '@shared/tools/words/domain/sheet';
 import { SignMap } from '@shared/data-access/signmap';
 import { BitInt } from '@shared/data-access/bitint';
 import { isBitIntNumberNode, isReferencedNumberNode } from '@domain/utils';
@@ -39,13 +39,18 @@ interface MoreMenuContext {
 
 interface NumberLinkMenuContext {
   anchorEl: HTMLElement | null;
-  dropPosition: { x: number; y: number } | null;
+  dropPosition: Point | null;
+}
+
+interface MapperMenuContext {
+  anchorEl: HTMLElement | null;
+  dropPosition: Point | null;
 }
 
 interface CalculatorState {
   sheetId: SheetId;
   zoom: number;
-  pan: PanPosition;
+  pan: Point;
   nodes: CalculatorNode[];
   bitsSheetReferences: Map<SheetId, BitsSheetReference>;
   connectionVersion: number; // Increments when connections/definitions change
@@ -56,11 +61,12 @@ interface CalculatorState {
   mousePos: MousePosition | null;
   hoveredPointId: string | null;
   isPanning: boolean;
-  panStart: { x: number; y: number } | null;
+  panStart: Point | null;
   spacePressed: boolean;
   nodeZIndexStack: CalculatorNodeId[]; // Stack order for z-index (last = top)
   moreMenu: MoreMenuContext;
   numberLinkMenu: NumberLinkMenuContext;
+  mapperMenu: MapperMenuContext;
 }
 
 interface CalculatorStore extends CalculatorState {
@@ -70,7 +76,7 @@ interface CalculatorStore extends CalculatorState {
 
   // Zoom and pan
   setZoom: (zoom: number) => void;
-  setPan: (pan: PanPosition) => void;
+  setPan: (pan: Point) => void;
   updateZoom: (delta: number, mouseX: number, mouseY: number, containerRect: DOMRect) => void;
   resetZoom: () => void;
   centerAndFit: (containerRect: DOMRect) => void;
@@ -113,14 +119,16 @@ interface CalculatorStore extends CalculatorState {
   setMousePos: (pos: MousePosition | null) => void;
   setHoveredPointId: (id: string | null) => void;
   setIsPanning: (isPanning: boolean) => void;
-  setPanStart: (pos: { x: number; y: number } | null) => void;
+  setPanStart: (pos: Point | null) => void;
   setSpacePressed: (pressed: boolean) => void;
   bringNodeToFront: (nodeId: CalculatorNodeId) => void;
   getNodeZIndex: (nodeId: CalculatorNodeId) => number;
   showMoreMenu: (anchorEl: HTMLElement, node: CalculatorNode) => void;
   hideMoreMenu: () => void;
-  showNumberLinkMenu: (anchorEl: HTMLElement, dropPosition?: { x: number; y: number }) => void;
+  showNumberLinkMenu: (anchorEl: HTMLElement, dropPosition?: Point) => void;
   hideNumberLinkMenu: () => void;
+  showMapperMenu: (anchorEl: HTMLElement, dropPosition?: Point) => void;
+  hideMapperMenu: () => void;
   clipboardCopyNumberNode: (node: CalculatorNode) => Promise<void>;
   linkNumberNodeToBitsSheet: (nodeId: CalculatorNodeId, sheetId: SheetId) => void;
   unlinkNumberNode: (nodeId: CalculatorNodeId) => void;
@@ -143,6 +151,7 @@ const initialCalculatorState: () => CalculatorState = () => ({
   nodeZIndexStack: [],
   moreMenu: { anchorEl: null, node: null },
   numberLinkMenu: { anchorEl: null, dropPosition: null },
+  mapperMenu: { anchorEl: null, dropPosition: null },
 });
 
 export const useCalculatorStore = create<CalculatorStore>((set, get) => ({
@@ -796,6 +805,24 @@ export const useCalculatorStore = create<CalculatorStore>((set, get) => ({
     });
   },
 
+  showMapperMenu(anchorEl, dropPosition) {
+    set({
+      mapperMenu: {
+        anchorEl: get().mapperMenu.anchorEl === anchorEl ? null : anchorEl,
+        dropPosition: dropPosition ?? null,
+      },
+    });
+  },
+
+  hideMapperMenu() {
+    set({
+      mapperMenu: {
+        anchorEl: null,
+        dropPosition: null,
+      },
+    });
+  },
+
   async clipboardCopyNumberNode(node) {
     if (!isBitIntNumberNode(node) && !isReferencedNumberNode(node)) {
       return;
@@ -927,4 +954,10 @@ export function useCalculatorNumberLinkMenu() {
   const { anchorEl, dropPosition } = useCalculatorStore(state => state.numberLinkMenu);
   const hideNumberLinkMenu = useCalculatorStore(state => state.hideNumberLinkMenu);
   return { anchorEl, dropPosition, hideNumberLinkMenu };
+}
+
+export function useCalculatorMapperMenu() {
+  const { anchorEl, dropPosition } = useCalculatorStore(state => state.mapperMenu);
+  const hideMapperMenu = useCalculatorStore(state => state.hideMapperMenu);
+  return { anchorEl, dropPosition, hideMapperMenu };
 }

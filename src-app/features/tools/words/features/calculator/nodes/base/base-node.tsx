@@ -1,7 +1,7 @@
-import React, { ReactNode, useRef, useEffect, useState } from 'react';
+import React, { ReactNode, useRef, useEffect, useState, useMemo } from 'react';
 import { CalculatorConnectionPointType } from '@shared/tools/words/domain/blocks';
 import { useCalculatorStore } from '@/words/stores/calculator-store';
-import { ConnectionPointDefinition } from '../../helpers/connection-helpers';
+import { ConnectionPointDefinition, isConnectionInvalid } from '../../helpers/connection-helpers';
 import { useNodeDimensions } from '../../contexts/node-dimensions-context';
 import { ConnectionDot } from '../../ui/connection-dot';
 import styles from './base-node.module.scss';
@@ -44,6 +44,8 @@ export function BaseNode({
   const containerRef = useRef<HTMLDivElement>(null);
   const [dimensions, setDimensions] = useState({ width: 0, height: 0 });
   const { setNodeDimensions } = useNodeDimensions();
+  const nodes = useCalculatorStore(state => state.nodes);
+  const currentNode = useMemo(() => nodes.find(n => n.id === nodeId), [nodes, nodeId]);
 
   useEffect(() => {
     if (containerRef.current) {
@@ -78,6 +80,7 @@ export function BaseNode({
             const isHovered = hoveredPointId === `${nodeId}::${def.id}`;
             const isActive = activePointId === def.id;
             const anchorRef = def.anchorId && anchorRefs ? anchorRefs.get(def.anchorId) : undefined;
+            const isInvalid = currentNode ? isConnectionInvalid(currentNode, def.id, nodes) : false;
 
             return (
               <ConnectionDot
@@ -92,6 +95,7 @@ export function BaseNode({
                 dotRadius={dotRadius}
                 isHovered={isHovered}
                 isActive={isActive}
+                isInvalid={isInvalid}
                 spacePressed={spacePressed}
                 nodeId={nodeId}
                 nodeX={x}

@@ -1,4 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
+import { Point } from '@shared/tools/words/domain/sheet';
 import type {
   CalculatorConnectionPointType,
   CalculatorNode,
@@ -25,7 +26,7 @@ interface UseDragAnimationParams {
   spacePressedRef: React.RefObject<boolean>;
   bringNodeToFrontRef: React.RefObject<(nodeId: string) => void>;
   setDragStateRef: React.RefObject<(state: DragState) => void>;
-  getSVGPoint: (e: React.MouseEvent) => { x: number; y: number };
+  getSVGPoint: (e: React.MouseEvent) => Point;
 }
 
 export function useDragAnimation({

@@ -55,7 +55,7 @@ export interface BitsSheetDocumentRecord extends SheetDocumentRecord {
   converters?: string[];
 }
 
-export interface PanPosition {
+export interface Point {
   x: number;
   y: number;
 }
@@ -63,7 +63,7 @@ export interface PanPosition {
 export interface CalculatorSheetDocumentRecord extends SheetDocumentRecord {
   type: SheetTypeCalculator;
   zoom: number;
-  pan: PanPosition;
+  pan: Point;
   nodes: CalculatorNode[];
 }
 
