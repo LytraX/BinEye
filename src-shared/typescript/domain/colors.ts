@@ -12,11 +12,17 @@ export interface AlphaColor {
   alpha: number; // 0-1
 }
 
-export interface RGBColor {
+export interface RGB {
   r: number;
   g: number;
   b: number;
 }
+
+export interface RGBA extends RGB {
+  a: number;
+}
+
+export type RGBColor = RGB;
 
 export interface RGBAColor extends RGBColor, AlphaColor {
   a: number; // 0-255

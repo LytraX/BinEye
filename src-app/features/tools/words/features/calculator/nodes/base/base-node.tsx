@@ -1,5 +1,5 @@
 import React, { ReactNode, useRef, useEffect, useState, useMemo } from 'react';
-import { CalculatorConnectionPointType } from '@shared/tools/words/domain/blocks';
+import { CalculatorConnectionPointType, BitIntResolution } from '@shared/tools/words/domain/blocks';
 import { useCalculatorStore } from '@/words/stores/calculator-store';
 import { ConnectionPointDefinition, isConnectionInvalid } from '../../helpers/connection-helpers';
 import { useNodeDimensions } from '../../contexts/node-dimensions-context';
@@ -26,6 +26,8 @@ export interface BaseNodeProps {
   ) => void;
   // Optional map of anchor IDs to their element refs for anchor-based positioning
   anchorRefs?: Map<string, React.RefObject<HTMLElement | null>>;
+  // Pre-computed bit resolutions for all number nodes (from useNodeValues)
+  nodeBitResolutions: Map<string, BitIntResolution>;
 }
 
 export function BaseNode({
@@ -40,6 +42,7 @@ export function BaseNode({
   children,
   onConnectionMouseDown,
   anchorRefs,
+  nodeBitResolutions,
 }: BaseNodeProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [dimensions, setDimensions] = useState({ width: 0, height: 0 });
@@ -80,7 +83,9 @@ export function BaseNode({
             const isHovered = hoveredPointId === `${nodeId}::${def.id}`;
             const isActive = activePointId === def.id;
             const anchorRef = def.anchorId && anchorRefs ? anchorRefs.get(def.anchorId) : undefined;
-            const isInvalid = currentNode ? isConnectionInvalid(currentNode, def.id, nodes) : false;
+            const isInvalid = currentNode
+              ? isConnectionInvalid(currentNode, def.id, nodes, nodeBitResolutions)
+              : false;
 
             return (
               <ConnectionDot

@@ -100,4 +100,22 @@ describe('BitInt', () => {
 
     expect(b.getValue()).toBe(BigInt(0xccddeeff));
   });
+
+  it('should get Most Significant Byte and Least Significant Byte', () => {
+    const b = new BitInt(0x12345678, 32);
+    expect(b.getMSByte()).toBe(0x12);
+    expect(b.getLSByte()).toBe(0x78);
+
+    const b2 = new BitInt(0xff, 8);
+    expect(b2.getMSByte()).toBe(0xff);
+    expect(b2.getLSByte()).toBe(0xff);
+
+    const b3 = new BitInt(0x1234, 16);
+    expect(b3.getMSByte()).toBe(0x12);
+    expect(b3.getLSByte()).toBe(0x34);
+
+    const b4 = new BitInt(0x1234567890abcdefn, 64);
+    expect(b4.getMSByte()).toBe(0x12);
+    expect(b4.getLSByte()).toBe(0xef);
+  });
 });

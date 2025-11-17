@@ -83,6 +83,7 @@ describe('Sheet Schema Validation', () => {
       sheets: [
         {
           id: 'sheet1',
+          type: 'number',
           displayName: 'Example',
           int: '512',
           intResolution: 64,
@@ -97,7 +98,10 @@ describe('Sheet Schema Validation', () => {
       const result = await WordsDocumentDataSchema.parseAsync(validData);
       expect(result.version).toBe(1);
       expect(result.tool).toBe('words');
-      expect(result.sheets[0].int).toBe(512n);
+      expect(result.sheets[0].type).toBe('number');
+      if (result.sheets[0].type === 'number') {
+        expect(result.sheets[0].int).toBe(512n);
+      }
     });
 
     it('rejects invalid tool type', async () => {

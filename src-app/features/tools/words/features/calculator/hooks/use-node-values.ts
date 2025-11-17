@@ -18,8 +18,22 @@ export function useNodeValues(
 ) {
   return useMemo(() => {
     const nodeMap = new Map<string, CalculatorNode>();
+    const bitResolutionMap = new Map<string, BitIntResolution>();
+
     nodes.forEach(node => {
       nodeMap.set(node.id, node);
+
+      // Extract bit resolution for number nodes while we're looping
+      if (node.type === CalculatorNodeTypes.Number) {
+        if (isReferencedNumberNode(node)) {
+          const ref = sheets.get(node.refId);
+          if (ref) {
+            bitResolutionMap.set(node.id, ref.int.getResolution());
+          }
+        } else if (isBitIntNumberNode(node)) {
+          bitResolutionMap.set(node.id, node.data.int.getResolution());
+        }
+      }
     });
 
     const valueCache = new Map<string, ComputedValue>();
@@ -198,7 +212,7 @@ export function useNodeValues(
       }
     });
 
-    return valueCache;
+    return { valueCache, bitResolutionMap };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [nodes, connectionVersion, sheets]);
 }

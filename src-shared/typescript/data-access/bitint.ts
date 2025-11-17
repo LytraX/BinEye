@@ -1,5 +1,5 @@
 import { BitIntResolution } from '@shared/tools/words/domain/blocks';
-import { ColorRGBAByteIndexBE, RGBAColor, RGBColor } from '@shared/domain/colors';
+import { ColorRGBAByteIndexBE, RGB, RGBA, RGBAColor } from '@shared/domain/colors';
 
 /**
  * Represents a fixed-bit resolution BigInt value
@@ -27,6 +27,20 @@ export class BitInt {
     // Mask to fit resolution
     const mask = (1n << BigInt(this.resolution)) - 1n;
     this.value = bigintValue & mask;
+  }
+
+  static fromBitInt(bitInt: BitInt): BitInt {
+    return new BitInt(bitInt.getValue(), bitInt.getResolution());
+  }
+
+  static fromBigInt(value: bigint | number | string, resolution: BitIntResolution): BitInt {
+    return new BitInt(value, resolution);
+  }
+
+  static fromRBGAColor(color: RGBA | RGBAColor): BitInt {
+    const colorValue = new BitInt(0n, 32);
+    colorValue.setColor32RGBA(0, color);
+    return colorValue;
   }
 
   /** Get number of bits required to represent the value */
@@ -96,6 +110,24 @@ export class BitInt {
    */
   getResolution(): BitIntResolution {
     return this.resolution;
+  }
+
+  /**
+   * Gets the least significant byte (LSB) of the BitInt value.
+   * @returns A Number representing the least significant byte (0-255).
+   */
+  getLSByte(): number {
+    return Number(this.value & 0xffn);
+  }
+
+  /**
+   * Gets the most significant byte (MSB) of the BitInt value based on its resolution.
+   * If the resolution is less than 8 bits, the entire value is considered the MSB.
+   * @returns A Number representing the most significant byte (0-255).
+   */
+  getMSByte(): number {
+    const shift = BigInt(Math.max(0, this.resolution - 8));
+    return Number((this.value >> shift) & 0xffn);
   }
 
   /**
@@ -423,7 +455,7 @@ export class BitInt {
     this.value = (this.value & ~(0xffn << shift)) | (BigInt(partValue) << shift);
   }
 
-  setColor32RGBA(index: number, color: RGBAColor) {
+  setColor32RGBA(index: number, color: RGBA | RGBAColor) {
     const baseShift = index << 5;
     const colorValue =
       (BigInt(color.a) << 24n) |
@@ -434,7 +466,7 @@ export class BitInt {
     this.value = (this.value & clearMask) | (colorValue << BigInt(baseShift));
   }
 
-  setColor32RGB(index: number, color: RGBColor) {
+  setColor32RGB(index: number, color: RGB | RGBA | RGBAColor) {
     const baseShift = index << 5;
     const colorValue = (BigInt(color.b) << 16n) | (BigInt(color.g) << 8n) | BigInt(color.r);
     const clearMask = ~(0x00ffffffn << BigInt(baseShift));

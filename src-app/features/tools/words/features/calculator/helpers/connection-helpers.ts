@@ -7,6 +7,8 @@ import {
   BitOperations,
   CalculatorConnectionId,
   CalculatorConnectionPointSubtype,
+  CalculatorNodeMapperTypes,
+  BitIntResolution,
 } from '@shared/tools/words/domain/blocks';
 import { AnchorPositioning } from '../types/anchor-positioning';
 
@@ -455,14 +457,23 @@ export function isConnectionValid(
 /**
  * Generic connection validation that checks if a connection is invalid
  * This is called for each connection point to determine visual styling
+ *
+ * @param node - The node containing the connection point
+ * @param pointId - The connection point ID to check
+ * @param nodes - All calculator nodes
+ * @param nodeBitResolutions - Optional map of nodeId -> bit resolution (computed via buildNodeBitResolutionMap)
  */
 export function isConnectionInvalid(
   node: CalculatorNode,
   pointId: string,
-  nodes: CalculatorNode[]
+  nodes: CalculatorNode[],
+  nodeBitResolutions?: Map<string, BitIntResolution>
 ): boolean {
   // Color32 mapper specific validation
-  if (node.type === CalculatorNodeTypes.Mapper && node.mapType === 'color32') {
+  if (
+    node.type === CalculatorNodeTypes.Mapper &&
+    node.mapType === CalculatorNodeMapperTypes.Color32
+  ) {
     // If 32-bit color input is connected, all 8-bit inputs are invalid
     const has32BitConnection = !!node.connections?.['input-color32'];
 
@@ -481,15 +492,20 @@ export function isConnectionInvalid(
           const expectedBits = pointId === 'input-color32' ? 32 : 8;
 
           // Get actual source bit resolution
-          let sourceBits = 8; // Default
-          if (sourceNode.refId) {
-            // Would need to check ref - for now assume valid
-          } else if (sourceNode.data?.int) {
-            sourceBits = sourceNode.data.int.getResolution();
+          let sourceBits: BitIntResolution | undefined;
+
+          if (nodeBitResolutions) {
+            // Use pre-computed resolution map (optimal path)
+            sourceBits = nodeBitResolutions.get(sourceNode.id);
+          } else {
+            // Fallback: compute inline (less optimal but maintains backward compatibility)
+            if (sourceNode.data?.int) {
+              sourceBits = sourceNode.data.int.getResolution();
+            }
           }
 
           // If bit resolution doesn't match, mark as invalid
-          if (sourceBits !== expectedBits) {
+          if (sourceBits !== undefined && sourceBits !== expectedBits) {
             return true;
           }
         }

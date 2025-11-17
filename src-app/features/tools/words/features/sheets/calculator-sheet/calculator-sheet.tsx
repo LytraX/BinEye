@@ -250,7 +250,11 @@ function CalculatorSheetInner({ ref }: SheetProps) {
     showNumberLinkMenu,
   });
 
-  const nodeValues = useNodeValues(nodes, connectionVersion, sheets);
+  const { valueCache: nodeValues, bitResolutionMap: nodeBitResolutions } = useNodeValues(
+    nodes,
+    connectionVersion,
+    sheets
+  );
 
   useEffect(() => {
     return () => {
@@ -932,7 +936,7 @@ function CalculatorSheetInner({ ref }: SheetProps) {
                     // Check if connection is invalid (generic validation)
                     const toNode = nodes.find(n => n.id === edge.toNodeId);
                     const isInvalid = toNode
-                      ? isConnectionInvalid(toNode, edge.toPointId, nodes)
+                      ? isConnectionInvalid(toNode, edge.toPointId, nodes, nodeBitResolutions)
                       : false;
                     const lineColor = isInvalid
                       ? themeColor('tools.words.sheets.calculator.lines.invalid')
@@ -1035,6 +1039,7 @@ function CalculatorSheetInner({ ref }: SheetProps) {
                     onMoreMenu={handleNodeMoreMenu}
                     onDelete={handleNodeDelete}
                     onClick={handleNodeClick}
+                    nodeBitResolutions={nodeBitResolutions}
                   />
                 );
               } else if (nodeWithPosition.type === CalculatorNodeTypes.Operation) {
@@ -1052,6 +1057,7 @@ function CalculatorSheetInner({ ref }: SheetProps) {
                     onConnectionMouseDown={handleConnectionMouseDown}
                     onDelete={handleNodeDelete}
                     onClick={handleNodeClick}
+                    nodeBitResolutions={nodeBitResolutions}
                   />
                 );
               } else if (nodeWithPosition.type === CalculatorNodeTypes.Mapper) {
@@ -1069,6 +1075,7 @@ function CalculatorSheetInner({ ref }: SheetProps) {
                     onConnectionMouseDown={handleConnectionMouseDown}
                     onDelete={handleNodeDelete}
                     onClick={handleNodeClick}
+                    nodeBitResolutions={nodeBitResolutions}
                   />
                 );
               }

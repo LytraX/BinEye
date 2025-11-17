@@ -130,7 +130,11 @@ interface CalculatorStore extends CalculatorState {
   showMapperMenu: (anchorEl: HTMLElement, dropPosition?: Point) => void;
   hideMapperMenu: () => void;
   clipboardCopyNumberNode: (node: CalculatorNode) => Promise<void>;
-  linkNumberNodeToBitsSheet: (nodeId: CalculatorNodeId, sheetId: SheetId) => void;
+  linkNumberNodeToBitsSheet: (
+    nodeId: CalculatorNodeId,
+    sheetId: SheetId,
+    options?: { updateNode?: boolean }
+  ) => void;
   unlinkNumberNode: (nodeId: CalculatorNodeId) => void;
 }
 
@@ -292,6 +296,11 @@ export const useCalculatorStore = create<CalculatorStore>((set, get) => ({
     set(state => {
       const newNodes = [...state.nodes, node];
       const nodeZIndexStack = [...state.nodeZIndexStack, node.id];
+
+      if (node.type === CalculatorNodeTypes.Number && isReferencedNumberNode(node)) {
+        get().linkNumberNodeToBitsSheet(node.id, node.refId, { updateNode: false });
+      }
+
       useSheetsStore
         .getState()
         .updateCalculatorSheet(
@@ -840,7 +849,7 @@ export const useCalculatorStore = create<CalculatorStore>((set, get) => ({
     }
   },
 
-  linkNumberNodeToBitsSheet(nodeId, sheetId) {
+  linkNumberNodeToBitsSheet(nodeId, sheetId, { updateNode = true } = {}) {
     const { sheetId: calculatorSheetId, bitsSheetReferences } = get();
 
     // Get the bits sheet from the sheets store
@@ -858,6 +867,10 @@ export const useCalculatorStore = create<CalculatorStore>((set, get) => ({
       displayName: sheet.displayName,
       signMap: SignMap.fromMap(sheet.signMap),
     });
+
+    if (!updateNode) {
+      return;
+    }
 
     // Update the node to remove data and set refId
     set(state => {

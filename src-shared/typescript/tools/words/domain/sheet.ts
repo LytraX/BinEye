@@ -28,6 +28,8 @@ import {
   NumberDefinition,
   NumberDefinitionSchema,
   BitOperations,
+  CalculatorConnectionPointSubtypes,
+  CalculatorNodeMapperTypes,
 } from './blocks';
 
 export type SheetId = string;
@@ -141,9 +143,18 @@ export const CalculatorNodeOperatorSchema = extend(CalculatorNodeCommonSchema, {
   inputCount: optional(number()),
 });
 
+export const CalculatorNodeMapperSchema = extend(CalculatorNodeCommonSchema, {
+  type: literal(CalculatorConnectionPointSubtypes.Mapper),
+  mapType: union([
+    literal(CalculatorNodeMapperTypes.Bits),
+    literal(CalculatorNodeMapperTypes.Color32),
+  ]),
+});
+
 export const CalculatorNodeSchema = discriminatedUnion('type', [
   CalculatorNodeNumberSchema,
   CalculatorNodeOperatorSchema,
+  CalculatorNodeMapperSchema,
 ]);
 
 export const CalculatorSheetDocumentRecordSchema = extend(SheetDocumentRecordSchema, {

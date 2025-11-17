@@ -1,10 +1,10 @@
-import { memo, useMemo } from 'react';
-import { RGBAColor } from '@shared/domain/colors';
-import { ColorCircle, ColorView, ColorSlider } from '../color-controls';
+import { memo } from 'react';
+import { BitInt } from '@shared/data-access/bitint';
+import { ColorCircle, ColorView, ColorSlider } from '../../color-controls';
 import styles from './color32-mapper.module.scss';
 
 interface Color32MapperProps {
-  value: number; // 32-bit integer representing RGBA color
+  value: BitInt; // 32-bit BitInt representing RGBA color
   locked: boolean;
   onChangeR?: (value: number) => void;
   onChangeG?: (value: number) => void;
@@ -20,14 +20,7 @@ function Color32MapperComponent({
   onChangeB,
   onChangeA,
 }: Color32MapperProps) {
-  // Extract RGBA from 32-bit integer (RGBA format: 0xRRGGBBAA)
-  const color: Omit<RGBAColor, 'alpha'> = useMemo(() => {
-    const r = (value >>> 24) & 0xff;
-    const g = (value >>> 16) & 0xff;
-    const b = (value >>> 8) & 0xff;
-    const a = value & 0xff;
-    return { r, g, b, a };
-  }, [value]);
+  const color = value.getColor32RGBA(0);
 
   const handleRChange = (r: number) => {
     if (!locked && onChangeR) {
