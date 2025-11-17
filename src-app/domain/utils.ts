@@ -47,3 +47,14 @@ export function isBitsMapperNode(
     node?.type === CalculatorNodeTypes.Mapper && node.mapType === CalculatorNodeMapperTypes.Bits
   );
 }
+
+export function isColor32MapperNode(
+  node: CalculatorNode | null | undefined
+): node is CalculatorNode & {
+  type: typeof CalculatorNodeTypes.Mapper;
+  mapType: typeof CalculatorNodeMapperTypes.Color32;
+} {
+  return (
+    node?.type === CalculatorNodeTypes.Mapper && node.mapType === CalculatorNodeMapperTypes.Color32
+  );
+}

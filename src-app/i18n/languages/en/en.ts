@@ -9,4 +9,4 @@ export const en = {
   tools,
   titles,
   messages,
-};
+} as const;

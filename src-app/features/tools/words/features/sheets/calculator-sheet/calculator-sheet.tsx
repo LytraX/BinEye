@@ -146,6 +146,7 @@ function CalculatorSheetInner({ ref }: SheetProps) {
     getNodeZIndex,
     showMoreMenu,
     showNumberLinkMenu,
+    showMapperMenu,
     addNode,
   } = useCalculatorStore();
 
@@ -248,6 +249,7 @@ function CalculatorSheetInner({ ref }: SheetProps) {
     zoom,
     addNode,
     showNumberLinkMenu,
+    showMapperMenu,
   });
 
   const { valueCache: nodeValues, bitResolutionMap: nodeBitResolutions } = useNodeValues(

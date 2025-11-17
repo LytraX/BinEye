@@ -7,6 +7,7 @@ export default {
   numberReferences: 'Number References',
   nodes: {
     number: 'Number',
+    numberLink: 'Number Link',
     linkNumber: 'Link Number',
     unlinkNumber: 'Unlink Number',
     mapper: 'Mapper',

@@ -24,7 +24,7 @@ const MapperNodeComponent: React.FC<MapperNodeProps> = ({
     throw new Error('MapperNode can only render nodes of type "mapper"');
   }
 
-  const { colors, connectionDefinitions, nodes, activePointId } = useMapperNodeHandler({
+  const { colors, title, connectionDefinitions, nodes, activePointId } = useMapperNodeHandler({
     node,
     hoveredPointId: baseProps.hoveredPointId,
   });
@@ -63,7 +63,7 @@ const MapperNodeComponent: React.FC<MapperNodeProps> = ({
         onDragStart={baseProps.onDragStart}
         onDeletePress={onDelete}
       >
-        Mapper
+        {title}
       </NodeHeader>
 
       <BaseNode

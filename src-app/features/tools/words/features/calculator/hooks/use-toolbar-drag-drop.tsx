@@ -10,6 +10,8 @@ import {
   CalculatorNode,
   BitOperation,
 } from '@shared/tools/words/domain/blocks';
+import { useTranslation } from '@i18n';
+import { createMenuAnchor } from '../helpers/dnd-menu-anchor-helper';
 
 interface UseToolbarDragDropParams {
   containerRef: React.RefObject<HTMLDivElement | null>;
@@ -17,6 +19,7 @@ interface UseToolbarDragDropParams {
   zoom: number;
   addNode: (node: CalculatorNode) => void;
   showNumberLinkMenu: (anchor: HTMLElement, position: Point) => void;
+  showMapperMenu: (anchor: HTMLElement, position: Point) => void;
 }
 
 export function useToolbarDragDrop({
@@ -25,7 +28,9 @@ export function useToolbarDragDrop({
   zoom,
   addNode,
   showNumberLinkMenu,
+  showMapperMenu,
 }: UseToolbarDragDropParams) {
+  const { t } = useTranslation('tools.words');
   const [activeDragId, setActiveDragId] = useState<string | null>(null);
   const [activeDragData, setActiveDragData] = useState<{
     nodeType: string;
@@ -95,24 +100,18 @@ export function useToolbarDragDrop({
 
       // Handle number-link drop - show menu to select which number sheet
       if (nodeType === 'number-link') {
-        // Create a temporary anchor element at the drop position for the menu
-        const tempAnchor = document.createElement('div');
-        tempAnchor.style.position = 'fixed';
-        tempAnchor.style.left = `${finalX}px`;
-        tempAnchor.style.top = `${finalY}px`;
-        tempAnchor.style.width = '1px';
-        tempAnchor.style.height = '1px';
-        document.body.appendChild(tempAnchor);
-
-        // Show the menu with drop position
+        const tempAnchor = createMenuAnchor({ finalX, finalY, menuType: 'number-link' });
         showNumberLinkMenu(tempAnchor, { x, y });
 
-        // Clean up temp anchor when menu closes
-        setTimeout(() => {
-          if (document.body.contains(tempAnchor)) {
-            document.body.removeChild(tempAnchor);
-          }
-        }, 100);
+        setActiveDragId(null);
+        setActiveDragData(null);
+        return;
+      }
+
+      // Handle mapper drop - show menu to select mapper type
+      if (nodeType === CalculatorNodeTypes.Mapper) {
+        const tempAnchor = createMenuAnchor({ finalX, finalY, menuType: 'mapper' });
+        showMapperMenu(tempAnchor, { x, y });
 
         setActiveDragId(null);
         setActiveDragData(null);
@@ -169,7 +168,7 @@ export function useToolbarDragDrop({
       setActiveDragId(null);
       setActiveDragData(null);
     },
-    [addNode, pan.x, pan.y, showNumberLinkMenu, zoom, containerRef]
+    [addNode, pan.x, pan.y, showNumberLinkMenu, showMapperMenu, zoom, containerRef]
   );
 
   // Get overlay content based on active drag
@@ -182,10 +181,10 @@ export function useToolbarDragDrop({
     let backgroundColor = '';
 
     if (nodeType === 'number-link') {
-      label = 'Number Link';
+      label = t('nodes.numberLink');
       backgroundColor = themeColor('tools.words.sheets.calculator.nodes.numberReference.accent');
     } else if (nodeType === CalculatorNodeTypes.Number) {
-      label = 'Number';
+      label = t('nodes.number');
       backgroundColor = themeColor('tools.words.sheets.calculator.nodes.numberAtomic.accent');
     } else if (nodeType === CalculatorNodeTypes.Operation) {
       backgroundColor = themeColor('tools.words.sheets.calculator.nodes.operationBitwise.accent');
@@ -193,6 +192,9 @@ export function useToolbarDragDrop({
       else if (operation === BitOperations.BitwiseOr) label = 'OR';
       else if (operation === BitOperations.BitwiseXor) label = 'XOR';
       else if (operation === BitOperations.BitwiseNot) label = 'NOT';
+    } else if (nodeType === CalculatorNodeTypes.Mapper) {
+      label = t('nodes.mapper');
+      backgroundColor = themeColor('tools.words.sheets.calculator.nodes.mapper.accent');
     }
 
     if (!label) return null;
@@ -216,7 +218,7 @@ export function useToolbarDragDrop({
         {label}
       </button>
     );
-  }, [activeDragId, activeDragData]);
+  }, [activeDragId, activeDragData, t]);
 
   return {
     activeDragId,
