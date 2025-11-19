@@ -192,13 +192,20 @@ function CompactBitsComponent({ bits, intValue, onBitToggle, onBitHover }: Compa
   const handlePointerMove = useCallback(
     (e: React.PointerEvent<HTMLCanvasElement>) => {
       const canvas = canvasRef.current;
-      if (!canvas) return;
+      const container = containerRef.current;
+      if (!canvas || !container) return;
 
       const rect = canvas.getBoundingClientRect();
-      const x = e.clientX - rect.left;
-      const y = e.clientY - rect.top;
+      const canvasWidth = container.clientWidth;
 
-      const bitIndex = getBitIndexFromPoint(x, y, rect.width);
+      // Calculate scale factor (handles parent zoom/transforms)
+      const scale = rect.width / canvasWidth;
+
+      // Convert mouse position from scaled space to unscaled space
+      const x = (e.clientX - rect.left) / scale;
+      const y = (e.clientY - rect.top) / scale;
+
+      const bitIndex = getBitIndexFromPoint(x, y, canvasWidth);
 
       // Update local hover state for visual feedback
       setHoveredBitIndex(bitIndex);
@@ -232,13 +239,20 @@ function CompactBitsComponent({ bits, intValue, onBitToggle, onBitHover }: Compa
       if (!onBitToggle) return;
 
       const canvas = canvasRef.current;
-      if (!canvas) return;
+      const container = containerRef.current;
+      if (!canvas || !container) return;
 
       const rect = canvas.getBoundingClientRect();
-      const x = e.clientX - rect.left;
-      const y = e.clientY - rect.top;
+      const canvasWidth = container.clientWidth;
 
-      const bitIndex = getBitIndexFromPoint(x, y, rect.width);
+      // Calculate scale factor (handles parent zoom/transforms)
+      const scale = rect.width / canvasWidth;
+
+      // Convert mouse position from scaled space to unscaled space
+      const x = (e.clientX - rect.left) / scale;
+      const y = (e.clientY - rect.top) / scale;
+
+      const bitIndex = getBitIndexFromPoint(x, y, canvasWidth);
       if (bitIndex !== null) {
         onBitToggle(bitIndex);
       }

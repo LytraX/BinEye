@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useEditPopper } from '@ui/edit-popper';
+import { FlexyScrollbarHandle } from '@ui/flexy-scrollbar/flexy-scrollbar';
 import { isVSCode } from '@utils/system';
 import { useSheetsStore, useCalculatorStore, useBitsStore } from '@/words/stores';
 import { SheetRef } from '../sheets/types';
@@ -9,6 +10,7 @@ export function useSurfaceHandler() {
   const calculatorSheetRef = useRef<SheetRef>(null);
   const tabsRef = useRef<HTMLDivElement>(null);
   const addNewSheetButtonRef = useRef<HTMLDivElement>(null);
+  const scrollbarRef = useRef<FlexyScrollbarHandle>(null);
   const sheets = useSheetsStore(state => state.sheets);
   const activeSheetKey = useSheetsStore(state => state.activeSheetKey);
   const removeSheet = useSheetsStore(state => state.removeSheet);
@@ -119,6 +121,7 @@ export function useSurfaceHandler() {
     calculatorSheetRef,
     tabsRef,
     addNewSheetButtonRef,
+    scrollbarRef,
     sheets,
     activeSheetKey,
     sheetsArray,

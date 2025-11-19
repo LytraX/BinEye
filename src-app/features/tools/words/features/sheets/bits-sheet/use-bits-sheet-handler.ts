@@ -8,6 +8,7 @@ import { SheetRef } from '../types';
 import { BlockConfig, useBlockConfigs } from './use-block-configs';
 
 export function useBitsSheetHandler({ ref }: { ref?: React.Ref<SheetRef> }) {
+  const sheetId = useBitsStore(state => state.sheetId);
   const intResolution = useBitsStore(state => state.intResolution);
   const hasFlagOption = useBitsStore(state => state.hasFlagOption);
   const hasVerticalScroll = useBitsStore(state => state.hasVerticalScroll);
@@ -124,6 +125,7 @@ export function useBitsSheetHandler({ ref }: { ref?: React.Ref<SheetRef> }) {
   );
 
   return {
+    sheetId,
     blocksScrollableRef,
     minimapRef,
     setNumberRef,

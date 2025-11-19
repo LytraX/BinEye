@@ -3,6 +3,7 @@ import { Tabs, TabList, Tab, Box, tabClasses, List, ListItemButton, ListItem } f
 import { LuPlus as AddIcon, LuX as CloseIcon } from 'react-icons/lu';
 import { match } from 'ts-pattern';
 import Color from 'color';
+import cc from 'classcat';
 import { themeColor } from '@shared/theme/theme';
 import { FlexyScrollbar } from '@ui/flexy-scrollbar/flexy-scrollbar';
 import { ToolSurface } from '@ui/tool-surface';
@@ -20,6 +21,7 @@ function SurfaceComponent() {
     calculatorSheetRef,
     tabsRef,
     addNewSheetButtonRef,
+    scrollbarRef,
     sheetsArray,
     activeIndex,
     activeSheet,
@@ -35,7 +37,7 @@ function SurfaceComponent() {
   } = useSurfaceHandler();
 
   return (
-    <ToolSurface className={styles.bitsVars}>
+    <ToolSurface className={styles.root}>
       {documentFile && <MainToolbar />}
       <Tabs
         value={activeIndex}
@@ -81,7 +83,14 @@ function SurfaceComponent() {
                   .with(['calculator', true], () =>
                     themeColor('tools.words.sheets.calculator.accent')
                   )
-                  .otherwise(() => themeColor('tools.words.sheets.plain.accent'));
+                  .with(['number', false], () =>
+                    Color(themeColor('tools.words.sheets.number.accent')).alpha(0.3).hexa()
+                  )
+                  .with(['calculator', false], () =>
+                    Color(themeColor('tools.words.sheets.calculator.accent')).alpha(0.3).hexa()
+                  )
+                  .exhaustive();
+                // .otherwise(() => themeColor('tools.words.sheets.plain.accent'));
 
                 return (
                   <Tab
@@ -93,7 +102,8 @@ function SurfaceComponent() {
                       '--ListItem-paddingLeft': '0.7rem',
                       '--ListItem-paddingRight': '0.5rem',
                       '--variant-plainActiveBg': color,
-                      '--border-color': Color(color).darken(0.2).hex(),
+                      '--variant-plainHoverBg': Color(color).alpha(0.5).hexa(),
+                      '--border-color': Color(color).darken(0.2).hexa(),
                       display: 'flex',
                       alignItems: 'center',
                       borderRadius: 6,
@@ -155,6 +165,7 @@ function SurfaceComponent() {
             </List>
           </Box>
           <FlexyScrollbar
+            ref={scrollbarRef}
             contentRef={tabsRef}
             orientation="horizontal"
             size={6}
@@ -163,33 +174,28 @@ function SurfaceComponent() {
         </Box>
         {!hasSheets && <Welcome />}
         {!isFirstRender && hasSheets && (
-          <Box sx={{ position: 'relative', height: '100%', overflow: 'hidden' }}>
-            <Box
-              sx={{
-                display: 'flex',
-                overflow: 'hidden',
-                position: 'absolute',
-                backgroundColor: 'transparent',
-                top: 0,
-                left: 0,
-                right: 0,
-                bottom: 0,
-              }}
+          <div className={styles.sheetContainer}>
+            <div
+              className={cc([styles.sheet, activeSheet?.isNumberSheet() && styles.sheetVisible])}
             >
-              {activeSheet?.isNumberSheet() && (
-                <BitsSheet ref={bitsSheetRef} sheetId={activeSheet.id} />
-              )}
-              {activeSheet?.isCalculatorSheet() && (
-                <CalculatorSheet ref={calculatorSheetRef} sheetId={activeSheet.id} />
-              )}
-            </Box>
-          </Box>
+              <BitsSheet ref={bitsSheetRef} />
+            </div>
+            <div
+              className={cc([
+                styles.sheet,
+                activeSheet?.isCalculatorSheet() && styles.sheetVisible,
+              ])}
+            >
+              <CalculatorSheet ref={calculatorSheetRef} />
+            </div>
+          </div>
         )}
       </Tabs>
       <NewSheetSelectionPopup
         anchorEl={addNewSheetButtonRef.current}
         open={showingNewSheetPopup}
         onClose={handleNewSheetPopupClose}
+        scrollbarRef={scrollbarRef}
       />
     </ToolSurface>
   );

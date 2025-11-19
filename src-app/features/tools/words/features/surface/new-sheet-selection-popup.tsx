@@ -2,17 +2,24 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import Color from 'color';
 import { ClickAwayListener } from '@mui/base/ClickAwayListener';
-import { Popper, PopperOwnProps } from '@mui/base/Popper';
+import { Popper, PopperProps } from '@mui/base/Popper';
 import { MenuItem, MenuList } from '@mui/joy';
 import { SheetType, SheetTypes } from '@shared/tools/words/domain/sheet';
 import { themeColor } from '@shared/theme/theme';
+import { FlexyScrollbarHandle } from '@ui/flexy-scrollbar/flexy-scrollbar';
 import { useSheetsStore } from '@/words/stores';
 
-interface NewSheetSelectionPopupProps extends Pick<PopperOwnProps, 'open' | 'anchorEl'> {
+interface NewSheetSelectionPopupProps extends Pick<PopperProps, 'open' | 'anchorEl'> {
   onClose?: () => void;
+  scrollbarRef?: React.RefObject<FlexyScrollbarHandle | null>;
 }
 
-export function NewSheetSelectionPopup({ open, anchorEl, onClose }: NewSheetSelectionPopupProps) {
+export function NewSheetSelectionPopup({
+  open,
+  anchorEl,
+  onClose,
+  scrollbarRef,
+}: NewSheetSelectionPopupProps) {
   const { t } = useTranslation();
   const addSheet = useSheetsStore(state => state.addSheet);
   const color = useMemo(() => {
@@ -36,10 +43,15 @@ export function NewSheetSelectionPopup({ open, anchorEl, onClose }: NewSheetSele
   const handleSheetAddClick = (type: SheetType) => () => {
     addSheet(type);
     onClose?.();
+
+    // Scroll to the newly added sheet after DOM updates
+    requestAnimationFrame(() => {
+      scrollbarRef?.current?.scrollToEnd();
+    });
   };
 
   return (
-    <Popper open={open} anchorEl={anchorEl}>
+    <Popper open={open} anchorEl={anchorEl} style={{ zIndex: 100 }}>
       <ClickAwayListener
         onClickAway={() => {
           onClose?.();

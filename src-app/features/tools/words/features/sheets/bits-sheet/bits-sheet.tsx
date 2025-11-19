@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { Box } from '@mui/joy';
 import { BlocksMinimap } from '@/words/ui/blocks-minimap';
 import { NumGroup } from '../../num-group';
@@ -5,8 +6,9 @@ import { BitsSheetToolbar } from './bits-sheet-toolbar';
 import { useBitsSheetHandler } from './use-bits-sheet-handler';
 import { SheetProps } from '../types';
 
-export function BitsSheet({ ref, sheetId }: SheetProps) {
+function BitsSheetComponent({ ref }: SheetProps) {
   const {
+    sheetId,
     blocksScrollableRef,
     minimapRef,
     setNumberRef,
@@ -79,3 +81,5 @@ export function BitsSheet({ ref, sheetId }: SheetProps) {
     </div>
   );
 }
+
+export const BitsSheet = memo(BitsSheetComponent);

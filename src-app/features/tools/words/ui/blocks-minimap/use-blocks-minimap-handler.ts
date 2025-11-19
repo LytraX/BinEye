@@ -75,6 +75,10 @@ export function useBlocksMinimapHandler({
     reset: () => {
       updateMinimapFnRef.current?.({ source: 'reset' });
     },
+    init: (position: number | null) => {
+      initialPositionRef.current = position;
+      updateMinimapFnRef.current?.({ source: 'init' });
+    },
   }));
 
   // Update everything when content changes
