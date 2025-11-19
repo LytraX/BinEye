@@ -35,6 +35,7 @@ interface NodeDimensionsContextType {
     nodeId: string,
     pointId: string
   ) => ConnectionPointPosition | undefined;
+  resetMeasurements?: () => void;
 }
 
 const NodeDimensionsContext = createContext<NodeDimensionsContextType | null>(null);
@@ -55,6 +56,7 @@ const createDisabledContextValue = (): NodeDimensionsContextType => {
     setHeaderHeight: noop,
     setConnectionPointPosition: noop,
     getConnectionPointPosition: () => undefined,
+    resetMeasurements: noop,
   };
 };
 
@@ -135,6 +137,12 @@ export const NodeDimensionsProvider: React.FC<{ children: ReactNode; disabled?: 
     [connectionPoints]
   );
 
+  const resetMeasurements = useCallback(() => {
+    setConnectionPoints(new Map());
+    setDimensions(new Map());
+    setMeasurementsReady(false);
+  }, []);
+
   // Set measurementsReady to true after initial measurements are captured
   // useLayoutEffect in connection-dot ensures positions are set before paint,
   // but we still need a small delay for anchor-positioned dots (double RAF)
@@ -158,6 +166,7 @@ export const NodeDimensionsProvider: React.FC<{ children: ReactNode; disabled?: 
       setHeaderHeight,
       setConnectionPointPosition,
       getConnectionPointPosition,
+      resetMeasurements,
     }),
     [
       dimensions,
@@ -168,6 +177,7 @@ export const NodeDimensionsProvider: React.FC<{ children: ReactNode; disabled?: 
       setHeaderHeight,
       setConnectionPointPosition,
       getConnectionPointPosition,
+      resetMeasurements,
     ]
   );
 

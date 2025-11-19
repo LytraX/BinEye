@@ -54,6 +54,7 @@ interface CalculatorState {
   nodes: CalculatorNode[];
   bitsSheetReferences: Map<SheetId, BitsSheetReference>;
   connectionVersion: number; // Increments when connections/definitions change
+  storedConnectionPoints: Record<string, Point> | undefined;
 
   // Interaction state
   dragState: DragState | null;
@@ -97,6 +98,9 @@ interface CalculatorStore extends CalculatorState {
   updateNumberNodeReference: (nodeId: CalculatorNodeId, data: Partial<BitsSheetRecord>) => void;
   updateNodeInputCount: (nodeId: CalculatorNodeId, inputCount: number) => void;
   removeNode: (nodeId: CalculatorNodeId) => void;
+
+  // Connection points
+  updateConnectionPoints: (connectionPoints: Record<string, Point>) => void;
 
   // Connection management
   connectNodes: (
@@ -145,6 +149,7 @@ const initialCalculatorState: () => CalculatorState = () => ({
   nodes: [],
   bitsSheetReferences: proxyMap(new Map()),
   connectionVersion: 0,
+  storedConnectionPoints: undefined,
   dragState: null,
   connectionState: null,
   mousePos: null,
@@ -188,6 +193,7 @@ export const useCalculatorStore = create<CalculatorStore>((set, get) => ({
         nodes: sheet.nodes,
         zoom: sheet.zoom,
         pan: sheet.pan,
+        storedConnectionPoints: sheet.connectionPoints, // Load cached connection points from sheet
         nodeZIndexStack,
       };
     });
@@ -324,6 +330,19 @@ export const useCalculatorStore = create<CalculatorStore>((set, get) => ({
     useSheetsStore
       .getState()
       .updateCalculatorSheet(sheetId, { nodes }, { store: ENABLE_CALCULATOR_PERSISTENCE });
+  },
+
+  updateConnectionPoints(connectionPoints) {
+    const { sheetId } = get();
+    set({ storedConnectionPoints: connectionPoints });
+    // Persist to sheet for fast tab switching without re-measurement
+    useSheetsStore
+      .getState()
+      .updateCalculatorSheet(
+        sheetId,
+        { connectionPoints },
+        { store: ENABLE_CALCULATOR_PERSISTENCE }
+      );
   },
 
   updateNumberNodeData(nodeId, data) {

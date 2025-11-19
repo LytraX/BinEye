@@ -17,6 +17,8 @@ import {
   SheetTypes,
   WordsDocumentData,
 } from '@shared/tools/words/domain/sheet';
+import { useCalculatorStore } from './calculator-store';
+import { useBitsStore } from './bits-store';
 
 interface DocumentFile {
   name: string;
@@ -220,6 +222,10 @@ export const useSheetsStore = create<SheetsState & SheetsActions>()(
           sheet.nodes = [...data.nodes];
         }
 
+        if (data.connectionPoints !== undefined) {
+          sheet.connectionPoints = data.connectionPoints;
+        }
+
         if (flash) {
           set(state => ({ sheets: new Map(state.sheets) }));
         }
@@ -267,6 +273,25 @@ export const useSheetsStore = create<SheetsState & SheetsActions>()(
       },
 
       setActiveSheet(id) {
+        if (!id) {
+          set({ activeSheetKey: id });
+          return;
+        }
+
+        // Get the sheet that will become active
+        const sheet = get().sheets.get(id);
+
+        if (sheet) {
+          // Synchronously update calculator/bits store BEFORE updating activeSheetKey
+          // This ensures both stores are synchronized when the component re-renders
+          if (sheet.isCalculatorSheet()) {
+            useCalculatorStore.getState().setSheet(sheet);
+          } else if (sheet.isNumberSheet()) {
+            useBitsStore.getState().setSheet(sheet);
+          }
+        }
+
+        // Now update activeSheetKey, triggering component re-render with synchronized stores
         set({ activeSheetKey: id });
       },
 
@@ -328,7 +353,8 @@ export const useSheetsStore = create<SheetsState & SheetsActions>()(
               sheetData.displayName,
               sheetData.zoom,
               sheetData.pan,
-              sheetData.nodes
+              sheetData.nodes,
+              sheetData.connectionPoints
             );
           } else {
             console.warn('Unknown sheet type');

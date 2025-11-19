@@ -57,7 +57,8 @@ import { MapperMenu } from './mapper-menu';
 
 const DOT_RADIUS = 6;
 const DOT_HOVER_RADIUS = 15;
-const DISABLE_NODE_DIMENSIONS = false;
+const DISABLE_NODE_DIMENSIONS = false; // Disable dimension measurements, use only stored connection points
+const DEBUG_LOGGING = false; // Enable debug logging (slows down rendering)
 
 interface SheetConnectionPoint {
   nodeId: string;
@@ -93,11 +94,8 @@ function CalculatorSheetInner({ ref }: SheetProps) {
   // Track if mouse is over a node (for cursor styling when dragLock is enabled)
   const [isOverNode, setIsOverNode] = useState(false);
 
-  const {
-    dimensions,
-    connectionPoints: measuredConnectionPoints,
-    measurementsReady,
-  } = useNodeDimensions();
+  const { dimensions, measurementsReady, getConnectionPointPosition, resetMeasurements } =
+    useNodeDimensions();
 
   const sheets = useCalculatorBitsSheetReferences();
 
@@ -120,6 +118,7 @@ function CalculatorSheetInner({ ref }: SheetProps) {
 
   // Get all state from store
   const {
+    sheetId,
     nodes: storeNodes,
     zoom,
     pan,
@@ -148,7 +147,22 @@ function CalculatorSheetInner({ ref }: SheetProps) {
     showNumberLinkMenu,
     showMapperMenu,
     addNode,
+    storedConnectionPoints,
+    updateConnectionPoints,
   } = useCalculatorStore();
+
+  // Reset measurements SYNCHRONOUSLY when sheet changes (before browser paint)
+  const previousSheetIdRef = useRef<string>(sheetId);
+  useLayoutEffect(() => {
+    if (sheetId !== previousSheetIdRef.current) {
+      resetMeasurements?.();
+      previousSheetIdRef.current = sheetId;
+    }
+  }, [sheetId, resetMeasurements]);
+
+  // Connection points are synchronized via setSheet() (called synchronously in setActiveSheet)
+  // Calculator-store is the single source of truth for all calculator sheet state
+  const storedPoints = storedConnectionPoints ?? {};
 
   // Memoize nodes to maintain stable references when data hasn't changed
   const previousNodesRef = useRef<Map<string, CalculatorNode>>(new Map());
@@ -361,10 +375,14 @@ function CalculatorSheetInner({ ref }: SheetProps) {
 
   const staticConnectionPointMap = useMemo(() => {
     const map = new Map<string, SheetConnectionPoint>();
+
+    let storedCount = 0;
+    let calculatedCount = 0;
+    const sampleMissingKeys: string[] = [];
+    const effectiveKeys = Object.keys(storedPoints);
+
     nodes.forEach(node => {
       const definitions = getNodeConnectionDefinitions(node);
-      const defaultDimensions = getNodeDimensions(node);
-      const measuredDimensions = dimensions.get(node.id);
 
       // Use pending position ONLY if drag has ended (not during drag)
       const nodeX =
@@ -377,18 +395,50 @@ function CalculatorSheetInner({ ref }: SheetProps) {
           : node.y;
 
       definitions.forEach(def => {
-        const dims = {
-          width: measuredDimensions?.width ?? defaultDimensions.width,
-          height: measuredDimensions?.height ?? defaultDimensions.height,
-          headerHeight: measuredDimensions?.headerHeight ?? defaultDimensions.headerHeight,
-        };
+        const pointKey = `${node.id}::${def.id}`;
 
-        const calculated = calculateAbsolutePosition(nodeX, nodeY, dims, def.x, def.y);
-        const measured = measuredConnectionPoints.get(`${node.id}::${def.id}`);
-        const absoluteX = measured?.x ?? calculated.x;
-        const absoluteY = measured?.y ?? calculated.y;
+        let absoluteX: number;
+        let absoluteY: number;
 
-        map.set(`${node.id}::${def.id}`, {
+        // Priority logic:
+        // - ALWAYS use cache if it exists (prevents flicker on tab switch even if stale measurements exist)
+        // - Only use measured positions when no cache (first load) AND measurements are ready
+        // - Fall back to calculated if neither cache nor measurements exist
+        const stored = storedPoints[pointKey];
+        const measured =
+          !stored && measurementsReady ? getConnectionPointPosition(node.id, def.id) : undefined;
+
+        if (stored) {
+          // Use cached position - always prefer cache to prevent tab switch flicker
+          absoluteX = stored.x;
+          absoluteY = stored.y;
+          storedCount++;
+        } else if (measured) {
+          // Use fresh measured position when no cache exists
+          absoluteX = measured.x;
+          absoluteY = measured.y;
+          storedCount++;
+        } else {
+          // Calculate from node dimensions (first render before any measurements/cache)
+          const defaultDimensions = getNodeDimensions(node);
+          const measuredDimensions = dimensions.get(node.id);
+          const dims = {
+            width: measuredDimensions?.width ?? defaultDimensions.width,
+            height: measuredDimensions?.height ?? defaultDimensions.height,
+            headerHeight: measuredDimensions?.headerHeight ?? defaultDimensions.headerHeight,
+          };
+          const calculated = calculateAbsolutePosition(nodeX, nodeY, dims, def.x, def.y);
+          absoluteX = calculated.x;
+          absoluteY = calculated.y;
+          calculatedCount++;
+
+          // Track missing for debugging
+          if (sampleMissingKeys.length < 3) {
+            sampleMissingKeys.push(pointKey);
+          }
+        }
+
+        map.set(pointKey, {
           nodeId: node.id,
           id: def.id,
           type: def.type,
@@ -401,44 +451,78 @@ function CalculatorSheetInner({ ref }: SheetProps) {
         });
       });
     });
+
+    if (DEBUG_LOGGING) {
+      // eslint-disable-next-line no-console
+      console.log(
+        `[ConnectionPoints] stored=${storedCount}, calculated=${calculatedCount}, measurementsReady=${measurementsReady}, nodeCount=${nodes.length}, effectiveKeysCount=${effectiveKeys.length}, sampleMissingKeys=${sampleMissingKeys.join(', ') || 'none'}, sampleEffectiveKeys=${effectiveKeys.slice(0, 3).join(', ')}`
+      );
+    }
+
     return map;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [nodes, dimensions, measuredConnectionPoints]);
+  }, [nodes, storedPoints, dimensions, dragState, getConnectionPointPosition]);
 
-  // This map is now primarily for initial render and connection-dragging.
-  // During node-dragging, it's bypassed by direct DOM updates.
-  const connectionPointMap = useMemo(() => {
-    return staticConnectionPointMap;
-  }, [staticConnectionPointMap]);
-
-  // Optimize: Avoid creating array when not needed for hover detection
-  const connectionPoints = useMemo<SheetConnectionPoint[]>(() => {
-    // This array is only needed for connection hover detection, which is not active during a node drag.
-    if (dragState) {
-      return [];
+  // Cache measured connection points for fast tab switching
+  // Update cache whenever measurements are ready (after drag, resize, or initial load)
+  // But only if the cache is actually different (prevent unnecessary re-renders)
+  useEffect(() => {
+    if (!measurementsReady) {
+      // Don't save until measurements are ready
+      return;
     }
-    return Array.from(connectionPointMap.values());
-  }, [connectionPointMap, dragState]);
 
-  // Update refs with current values after all memoized values are computed
-  panRef.current = pan;
-  zoomRef.current = zoom;
-  nodesRef.current = nodes;
-  staticConnectionPointMapRef.current = staticConnectionPointMap;
-  connectionPointMapRef.current = connectionPointMap;
-  connectionPointsRef.current = connectionPoints;
-  spacePressedRef.current = spacePressed;
-  bringNodeToFrontRef.current = bringNodeToFront;
-  setDragStateRef.current = setDragState;
-  removeNodeRef.current = removeNode;
-  setConnectionStateRef.current = setConnectionState;
+    // Build cache from measured positions
+    const cache: Record<string, { x: number; y: number }> = {};
+    let hasAny = false;
 
-  // Implement SheetRef interface
-  useImperativeHandle(ref, () => ({
-    reset: () => {
-      resetZoom();
-    },
-  }));
+    nodes.forEach(node => {
+      const definitions = getNodeConnectionDefinitions(node);
+      definitions.forEach(def => {
+        const measured = getConnectionPointPosition(node.id, def.id);
+        if (measured) {
+          const pointKey = `${node.id}::${def.id}`;
+          cache[pointKey] = { x: measured.x, y: measured.y };
+          hasAny = true;
+        }
+      });
+    });
+
+    // Only save if cache has changed (deep comparison)
+    if (hasAny) {
+      const currentCache = storedConnectionPoints || {};
+      const cacheKeys = Object.keys(cache);
+      const currentKeys = Object.keys(currentCache);
+
+      // Check if cache is different
+      let isDifferent = cacheKeys.length !== currentKeys.length;
+      if (!isDifferent) {
+        for (const key of cacheKeys) {
+          const cached = cache[key];
+          const current = currentCache[key];
+          if (
+            !current ||
+            Math.abs(cached.x - current.x) > 0.01 ||
+            Math.abs(cached.y - current.y) > 0.01
+          ) {
+            isDifferent = true;
+            break;
+          }
+        }
+      }
+
+      // Only update if actually different
+      if (isDifferent) {
+        updateConnectionPoints(cache);
+      }
+    }
+  }, [
+    measurementsReady,
+    nodes,
+    getConnectionPointPosition,
+    updateConnectionPoints,
+    storedConnectionPoints,
+  ]);
 
   // Handle keyboard events
   useEffect(() => {
@@ -859,9 +943,49 @@ function CalculatorSheetInner({ ref }: SheetProps) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const connectionEdges = useMemo(() => getConnectionEdges(nodes), [nodes, connectionVersion]);
 
+  // This map is now primarily for initial render and connection-dragging.
+  // During node-dragging, it's bypassed by direct DOM updates.
+  const connectionPointMap = useMemo(() => {
+    return staticConnectionPointMap;
+  }, [staticConnectionPointMap]);
+
+  // Optimize: Avoid creating array when not needed for hover detection
+  const connectionPoints = useMemo<SheetConnectionPoint[]>(() => {
+    // This array is only needed for connection hover detection, which is not active during a node drag.
+    if (dragState) {
+      return [];
+    }
+    return Array.from(connectionPointMap.values());
+  }, [connectionPointMap, dragState]);
+
+  // Update refs with current values after all memoized values are computed
+  panRef.current = pan;
+  zoomRef.current = zoom;
+  nodesRef.current = nodes;
+  staticConnectionPointMapRef.current = staticConnectionPointMap;
+  connectionPointMapRef.current = connectionPointMap;
+  connectionPointsRef.current = connectionPoints;
+  spacePressedRef.current = spacePressed;
+  bringNodeToFrontRef.current = bringNodeToFront;
+  setDragStateRef.current = setDragState;
+  removeNodeRef.current = removeNode;
+  setConnectionStateRef.current = setConnectionState;
+
+  // Implement SheetRef interface
+  useImperativeHandle(ref, () => ({
+    reset: () => {
+      resetZoom();
+    },
+  }));
+
   // Optimize: Skip updating connection edge positions during drag to reduce overhead
   // The edges will update when drag ends
   const shouldUpdateConnectionsDuringDrag = false; // Set to true for smoother connections, false for better performance
+
+  // Render connections immediately using available data (cached, measured, or calculated)
+  // Cached data ensures instant rendering on tab switch
+  // Calculated fallback ensures no flicker on first load (positions get refined by measurements)
+  const canRenderConnections = true;
 
   return (
     <DndContext sensors={sensors} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
@@ -905,7 +1029,7 @@ function CalculatorSheetInner({ ref }: SheetProps) {
           {/* SVG for connections */}
           <svg className={styles.svgConnections}>
             <g transform={`translate(${pan.x}, ${pan.y}) scale(${zoom})`}>
-              {measurementsReady &&
+              {canRenderConnections &&
                 (() => {
                   // Optimize: Use static map for connections during drag if shouldUpdateConnectionsDuringDrag is false
                   const mapForConnections =

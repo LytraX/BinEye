@@ -67,6 +67,7 @@ export interface CalculatorSheetDocumentRecord extends SheetDocumentRecord {
   zoom: number;
   pan: Point;
   nodes: CalculatorNode[];
+  connectionPoints?: Record<string, Point>;
 }
 
 export const BigIntFromJSONSchema = union([string(), bigint()]);
@@ -92,6 +93,11 @@ export const BitsSheetDocumentDataSchema = extend(BitsSheetDocumentRecordSchema,
 export type BitsSheetDocumentData = zInfer<typeof BitsSheetDocumentDataSchema>;
 
 export const PanPositionSchema = object({
+  x: number(),
+  y: number(),
+});
+
+export const ConnectionPositionSchema = object({
   x: number(),
   y: number(),
 });
@@ -162,6 +168,7 @@ export const CalculatorSheetDocumentRecordSchema = extend(SheetDocumentRecordSch
   zoom: number(),
   pan: PanPositionSchema,
   nodes: array(CalculatorNodeSchema),
+  connectionPoints: optional(record(string(), ConnectionPositionSchema)),
 });
 
 export const CalculatorSheetDocumentDataSchema = CalculatorSheetDocumentRecordSchema;
