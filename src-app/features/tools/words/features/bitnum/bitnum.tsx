@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { Box } from '@mui/joy';
 import { BitIntResolution } from '@shared/tools/words/domain/blocks';
 import { RenderPortal } from '@ui/render-portal';
@@ -20,7 +21,7 @@ interface BitNumProps extends DataAttributes {
   showBases: boolean;
 }
 
-export function BitNum({
+function BitNumComponent({
   singleBlockPortalRef,
   bits,
   index,
@@ -158,3 +159,5 @@ export function BitNum({
     </NumContainer>
   );
 }
+
+export const BitNum = memo(BitNumComponent);

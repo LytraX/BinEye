@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { Box } from '@mui/joy';
 import { BitColorResolution, ColorRGBAParts } from '@shared/tools/words/domain/blocks';
 import { ColorRGBAByteIndexBE, ColorRGBAByteIndexesBE } from '@shared/domain/colors';
@@ -17,7 +18,7 @@ interface ColorRGBProps extends DataAttributes {
   // type: ColorType;
 }
 
-export function ColorNum({ index, bits = 32, blocksCount, ...dataAttrs }: ColorRGBProps) {
+function ColorNumComponent({ index, bits = 32, blocksCount, ...dataAttrs }: ColorRGBProps) {
   const color = useColorValues(index);
   const {
     inputRefs,
@@ -144,3 +145,5 @@ export function ColorNum({ index, bits = 32, blocksCount, ...dataAttrs }: ColorR
     </Box>
   );
 }
+
+export const ColorNum = memo(ColorNumComponent);

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useEditPopper } from '@ui/edit-popper';
 import { isVSCode } from '@utils/system';
-import { useBitsStore, useCalculatorStore, useSheetsStore } from '@/words/stores';
+import { useSheetsStore, useCalculatorStore, useBitsStore } from '@/words/stores';
 import { SheetRef } from '../sheets/types';
 
 export function useSurfaceHandler() {
@@ -31,13 +31,27 @@ export function useSurfaceHandler() {
     }
   }, [isFirstRender]);
 
+  // Initialize domain store when activeSheetKey changes
+  // Handles initial load AND ensures store is initialized if setActiveSheet wasn't called
+  // Smart: Only initializes if not already done (prevents double calls on tab switch)
   useEffect(() => {
     const sheet = useSheetsStore.getState().getActiveSheet();
+    if (!sheet) return;
 
-    if (!sheet) {
+    // Check if domain store is already initialized for this sheet
+    const currentSheetId = sheet.isCalculatorSheet()
+      ? useCalculatorStore.getState().sheetId
+      : sheet.isNumberSheet()
+        ? useBitsStore.getState().sheetId
+        : null;
+
+    if (currentSheetId === sheet.id) {
+      // Already initialized (setActiveSheet() called setSheet() synchronously)
       return;
     }
 
+    // Not initialized yet (initial load or direct activeSheetKey change)
+    // Initialize domain store now
     if (sheet.isNumberSheet()) {
       useBitsStore.getState().setSheet(sheet);
     } else if (sheet.isCalculatorSheet()) {

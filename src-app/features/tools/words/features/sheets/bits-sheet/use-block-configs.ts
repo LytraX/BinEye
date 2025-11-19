@@ -2,14 +2,14 @@ import { useMemo } from 'react';
 import { BitIntResolution, BlockType } from '@shared/tools/words/domain/blocks';
 import { useNumberDefinitions } from '@/words/stores';
 
-interface BlockConfig {
+export interface BlockConfig {
   type: BlockType;
   bits: BitIntResolution;
   blocksCount: number;
   visible: boolean;
 }
 
-interface BlocksConfig {
+export interface BlocksConfig {
   all: BlockConfig[];
   numbers: BlockConfig[];
   colorRgb: BlockConfig;

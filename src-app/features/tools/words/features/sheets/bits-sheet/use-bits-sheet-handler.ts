@@ -1,11 +1,11 @@
-import { useEffect, useImperativeHandle, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useImperativeHandle, useMemo, useRef } from 'react';
 import debounce from 'lodash.debounce';
 import { BitIntResolution, BlockType } from '@shared/tools/words/domain/blocks';
 import { BlocksMinimapRef } from '@/words/ui/blocks-minimap/types';
 import { useBitsStore } from '@/words/stores/bits-store';
 import { NumGroupRef } from '../../num-group';
-import { useBlockConfigs } from './use-block-configs';
 import { SheetRef } from '../types';
+import { BlockConfig, useBlockConfigs } from './use-block-configs';
 
 export function useBitsSheetHandler({ ref }: { ref?: React.Ref<SheetRef> }) {
   const intResolution = useBitsStore(state => state.intResolution);
@@ -62,42 +62,65 @@ export function useBitsSheetHandler({ ref }: { ref?: React.Ref<SheetRef> }) {
     });
   }, [blockConfigs]);
 
-  const setNumberRef = (key: string) => (el: NumGroupRef | null) => {
-    if (el) {
-      numbersGroupRefs.current.set(key, el);
-    } else {
-      numbersGroupRefs.current.delete(key);
-    }
-  };
-
-  const handleNumberHorizontalScroll = (position: number) => {
-    if (!hasFlagOption('scroll-lock-horizontal')) {
-      return;
-    }
-
-    numbersGroupRefs.current.forEach(ref => {
-      ref?.scrollTo(position);
-    });
-  };
-
-  const handleNumberHorizontalUpdateScroll = useMemo(
-    () => (type: BlockType, bits: BitIntResolution) =>
-      debounce((position: number | null) => {
-        if (hasFlagOption('scroll-lock-horizontal')) {
-          updateNumbersHorizontalScroll(blockConfigs.all, position);
-        } else {
-          updateNumbersHorizontalScroll([{ type, bits }], position);
-        }
-      }, 300),
-    [blockConfigs.all, hasFlagOption, updateNumbersHorizontalScroll]
+  const setNumberRef = useCallback(
+    (key: string) => (el: NumGroupRef | null) => {
+      if (el) {
+        numbersGroupRefs.current.set(key, el);
+      } else {
+        numbersGroupRefs.current.delete(key);
+      }
+    },
+    []
   );
 
-  const handleVerticalScroll = useMemo(
+  const handleNumberHorizontalScroll = useCallback(
+    (position: number) => {
+      if (!hasFlagOption('scroll-lock-horizontal')) {
+        return;
+      }
+
+      numbersGroupRefs.current.forEach(ref => {
+        ref?.scrollTo(position);
+      });
+    },
+    [hasFlagOption]
+  );
+
+  // Create a stable debounced function
+  const debouncedUpdateScroll = useMemo(
+    () =>
+      debounce((blocks: Pick<BlockConfig, 'type' | 'bits'>[], position: number | null) => {
+        updateNumbersHorizontalScroll(blocks, position);
+      }, 300),
+    [updateNumbersHorizontalScroll]
+  );
+
+  // Return a stable callback that uses the debounced function
+  const handleNumberHorizontalUpdateScroll = useCallback(
+    (type: BlockType, bits: BitIntResolution) => (position: number | null) => {
+      if (hasFlagOption('scroll-lock-horizontal')) {
+        debouncedUpdateScroll(blockConfigs.all, position);
+      } else {
+        debouncedUpdateScroll([{ type, bits }], position);
+      }
+    },
+    [blockConfigs.all, hasFlagOption, debouncedUpdateScroll]
+  );
+
+  // Create a stable debounced function for vertical scroll
+  const debouncedVerticalScroll = useMemo(
     () =>
       debounce((position: number) => {
         updateVerticalScroll(position);
       }, 300),
     [updateVerticalScroll]
+  );
+
+  const handleVerticalScroll = useCallback(
+    (position: number) => {
+      debouncedVerticalScroll(position);
+    },
+    [debouncedVerticalScroll]
   );
 
   return {
