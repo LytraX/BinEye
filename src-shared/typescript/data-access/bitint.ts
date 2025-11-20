@@ -13,7 +13,13 @@ export class BitInt {
    * @param value The value to store (defaults to 0)
    * @param resolution The bit resolution (8, 16, 32, 64, 128, 256, 512, or 1024)
    */
-  constructor(value: bigint | number | string = 0n, resolution?: BitIntResolution | null) {
+  constructor(value: BitInt | bigint | number | string = 0n, resolution?: BitIntResolution | null) {
+    if (value instanceof BitInt) {
+      this.value = value.getValue();
+      this.resolution = value.getResolution();
+      return;
+    }
+
     const bigintValue = typeof value === 'bigint' ? value : BigInt(value);
 
     // Auto-select resolution if none provided

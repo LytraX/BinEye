@@ -16,5 +16,14 @@
 .sliders {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 4px;
+}
+
+.inputsWrapper {
+  display: flex;
+  flex-direction: row;
+  gap: 2px;
+  max-width: 400px;
+  justify-content: stretch;
+  flex-wrap: nowrap;
 }

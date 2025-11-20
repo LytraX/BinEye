@@ -192,11 +192,10 @@ function CompactBitsComponent({ bits, intValue, onBitToggle, onBitHover }: Compa
   const handlePointerMove = useCallback(
     (e: React.PointerEvent<HTMLCanvasElement>) => {
       const canvas = canvasRef.current;
-      const container = containerRef.current;
-      if (!canvas || !container) return;
+      if (!canvas) return;
 
       const rect = canvas.getBoundingClientRect();
-      const canvasWidth = container.clientWidth;
+      const canvasWidth = canvas.clientWidth;
 
       // Calculate scale factor (handles parent zoom/transforms)
       const scale = rect.width / canvasWidth;
@@ -239,11 +238,10 @@ function CompactBitsComponent({ bits, intValue, onBitToggle, onBitHover }: Compa
       if (!onBitToggle) return;
 
       const canvas = canvasRef.current;
-      const container = containerRef.current;
-      if (!canvas || !container) return;
+      if (!canvas) return;
 
       const rect = canvas.getBoundingClientRect();
-      const canvasWidth = container.clientWidth;
+      const canvasWidth = canvas.clientWidth;
 
       // Calculate scale factor (handles parent zoom/transforms)
       const scale = rect.width / canvasWidth;

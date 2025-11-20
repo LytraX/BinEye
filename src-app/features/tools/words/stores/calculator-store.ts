@@ -70,6 +70,10 @@ interface CalculatorState {
   mapperMenu: MapperMenuContext;
 }
 
+interface UpdateNodeIntOptions {
+  keepResolution?: boolean;
+}
+
 interface CalculatorStore extends CalculatorState {
   // Sheet management
   reset(): void;
@@ -93,9 +97,14 @@ interface CalculatorStore extends CalculatorState {
   updateNumberNodeDataInt: (
     nodeId: CalculatorNodeId,
     int: BitInt | string | bigint | number | null,
-    resolution?: BitIntResolution
+    resolution?: BitIntResolution,
+    options?: UpdateNodeIntOptions
   ) => void;
-  updateNumberNodeReference: (nodeId: CalculatorNodeId, data: Partial<BitsSheetRecord>) => void;
+  updateNumberNodeReference: (
+    nodeId: CalculatorNodeId,
+    data: Partial<BitsSheetRecord>,
+    options?: UpdateNodeIntOptions
+  ) => void;
   updateNodeInputCount: (nodeId: CalculatorNodeId, inputCount: number) => void;
   removeNode: (nodeId: CalculatorNodeId) => void;
 
@@ -387,7 +396,7 @@ export const useCalculatorStore = create<CalculatorStore>((set, get) => ({
     });
   },
 
-  updateNumberNodeReference(nodeId, data) {
+  updateNumberNodeReference(nodeId, data, { keepResolution = false } = {}) {
     const { nodes, bitsSheetReferences } = get();
 
     const targetNode = nodes.find(n => n.id === nodeId);
@@ -404,8 +413,17 @@ export const useCalculatorStore = create<CalculatorStore>((set, get) => ({
       return;
     }
 
+    let int: bigint | undefined;
+
     if (data.int !== undefined) {
-      reference.int = new BitInt(data.int, reference.int.getResolution());
+      if (keepResolution) {
+        const bitint = new BitInt(data.int);
+        reference.int.setWordOf(0, bitint.getResolution(), bitint.getValue());
+        int = bitint.getValue();
+      } else {
+        reference.int = new BitInt(data.int, reference.int.getResolution());
+        int = reference.int.getValue();
+      }
     }
 
     if (data.signMap !== undefined) {
@@ -414,12 +432,10 @@ export const useCalculatorStore = create<CalculatorStore>((set, get) => ({
 
     bitsSheetReferences.set(targetNode.refId, { ...reference });
 
-    useSheetsStore
-      .getState()
-      .updateBitsSheet(targetNode.refId, { int: data.int, signMap: data.signMap });
+    useSheetsStore.getState().updateBitsSheet(targetNode.refId, { int, signMap: data.signMap });
   },
 
-  updateNumberNodeDataInt(nodeId, int, resolution) {
+  updateNumberNodeDataInt(nodeId, int, resolution, { keepResolution = false } = {}) {
     const { sheetId } = get();
 
     set(state => {
@@ -431,25 +447,26 @@ export const useCalculatorStore = create<CalculatorStore>((set, get) => ({
             return rest;
           }
 
-          // Handle BitInt instance
-          if (int instanceof BitInt) {
-            return {
-              ...node,
-              data: {
-                int,
-                signMap: node.data?.signMap ?? new SignMap(),
-              },
-            };
+          // Normalize input to BitInt
+          const inputBitInt =
+            int instanceof BitInt
+              ? int
+              : new BitInt(int, resolution ?? node.data?.int?.getResolution?.() ?? 32);
+
+          // Determine result based on keepResolution
+          let resultInt: BitInt;
+          if (keepResolution && node.data?.int) {
+            const existingResolution = node.data.int.getResolution();
+            resultInt = new BitInt(node.data.int.getValue(), existingResolution);
+            resultInt.setWordOf(0, inputBitInt.getResolution(), inputBitInt.getValue());
+          } else {
+            resultInt = inputBitInt;
           }
 
-          // Handle primitive value (number, bigint, string)
-          const targetResolution = resolution ?? node.data?.int?.getResolution?.() ?? 32;
-
-          // Always create a new BitInt instance and new node object
           return {
             ...node,
             data: {
-              int: new BitInt(int, targetResolution),
+              int: resultInt,
               signMap: node.data?.signMap ?? new SignMap(),
             },
           };

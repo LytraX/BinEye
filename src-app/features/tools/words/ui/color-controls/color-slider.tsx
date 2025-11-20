@@ -1,4 +1,4 @@
-import { memo, useRef, useState } from 'react';
+import { memo, useState, useEffect } from 'react';
 import styles from './color-slider.module.scss';
 
 interface ColorSliderProps {
@@ -20,15 +20,22 @@ function ColorSliderComponent({
   colorTo,
   onChange,
 }: ColorSliderProps) {
-  const isEditingRef = useRef(false);
+  const [isEditing, setIsEditing] = useState(false);
   const [value, setValue] = useState(inValue);
 
+  // Sync internal state with prop when not editing
+  useEffect(() => {
+    if (!isEditing) {
+      setValue(inValue);
+    }
+  }, [inValue, isEditing]);
+
   const handleStartEditing = () => {
-    isEditingRef.current = true;
+    setIsEditing(true);
   };
 
   const handleStopEditing = () => {
-    isEditingRef.current = false;
+    setIsEditing(false);
   };
 
   const handleChange: React.ChangeEventHandler<HTMLInputElement> = e => {
@@ -66,7 +73,7 @@ function ColorSliderComponent({
           type="range"
           min={min}
           max={max}
-          value={isEditingRef.current ? value : inValue}
+          value={isEditing ? value : inValue}
           onChange={handleChange}
           onPointerDown={handleStartEditing}
           onPointerUp={handleStopEditing}

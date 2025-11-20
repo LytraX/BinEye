@@ -8,6 +8,30 @@ export const ColorRGBAByteIndexesBE = {
 export type ColorRGBAByteIndexBEName = keyof typeof ColorRGBAByteIndexesBE;
 export type ColorRGBAByteIndexBE = (typeof ColorRGBAByteIndexesBE)[ColorRGBAByteIndexBEName];
 
+export const ColorRGBKeys = {
+  R: 'r',
+  G: 'g',
+  B: 'b',
+} as const;
+
+export type ColorRGBKeyName = keyof typeof ColorRGBKeys;
+export type ColorRGBKey = (typeof ColorRGBKeys)[ColorRGBKeyName];
+
+export const ColorRGBAKeys = {
+  ...ColorRGBKeys,
+  A: 'a',
+} as const;
+
+export type ColorRGBAKeyName = keyof typeof ColorRGBAKeys;
+export type ColorRGBAKey = (typeof ColorRGBAKeys)[ColorRGBAKeyName];
+
+export const ColorKeyToByteIndexBE: Record<ColorRGBAKey, ColorRGBAByteIndexBE> = {
+  r: ColorRGBAByteIndexesBE.R,
+  g: ColorRGBAByteIndexesBE.G,
+  b: ColorRGBAByteIndexesBE.B,
+  a: ColorRGBAByteIndexesBE.A,
+} as const;
+
 export interface AlphaColor {
   alpha: number; // 0-1
 }

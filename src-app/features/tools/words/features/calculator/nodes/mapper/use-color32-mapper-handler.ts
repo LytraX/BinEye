@@ -94,9 +94,6 @@ export function useColor32MapperHandler({
 
   const handleColor32ComponentChange = useCallback(
     (component: ColorRGBAByteIndexBE) => (newValue: number) => {
-      const newColor32Value = BitInt.fromBitInt(color32Value);
-      newColor32Value.setColor32PartValue(0, component, newValue);
-
       // If we have a 32-bit connection, update that source
       if (hasColor32Connection) {
         const inputConnection = node.connections?.['input-color32'];
@@ -105,8 +102,15 @@ export function useColor32MapperHandler({
           if (parsed) {
             const sourceNode = nodes.find(n => n.id === parsed.nodeId);
             if (sourceNode && sourceNode.type === CalculatorNodeTypes.Number) {
+              const newColor32Value = BitInt.fromBitInt(color32Value);
+              newColor32Value.setColor32PartValue(0, component, newValue);
+
               if (sourceNode.refId) {
-                updateNumberNodeReference(sourceNode.id, { int: newColor32Value.getValue() });
+                updateNumberNodeReference(
+                  sourceNode.id,
+                  { int: newColor32Value.getValue() },
+                  { keepResolution: true }
+                );
               } else {
                 updateNumberNodeDataInt(sourceNode.id, newColor32Value.getValue(), 32);
               }
@@ -124,9 +128,15 @@ export function useColor32MapperHandler({
             const sourceNode = nodes.find(n => n.id === parsed.nodeId);
             if (sourceNode && sourceNode.type === CalculatorNodeTypes.Number) {
               if (sourceNode.refId) {
-                updateNumberNodeReference(sourceNode.id, { int: BigInt(newValue) });
+                updateNumberNodeReference(
+                  sourceNode.id,
+                  { int: BigInt(newValue) },
+                  { keepResolution: true }
+                );
               } else {
-                updateNumberNodeDataInt(sourceNode.id, BigInt(newValue), 8);
+                updateNumberNodeDataInt(sourceNode.id, BigInt(newValue), 8, {
+                  keepResolution: true,
+                });
               }
             }
           }
