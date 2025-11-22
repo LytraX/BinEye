@@ -23,7 +23,7 @@ const CANVAS_PADDING_X = 2;
 const CANVAS_PADDING_Y = 1;
 const MAX_BLOCKS_PER_ROW = 16;
 
-export function IntegerWordsSelector({
+function IntegerWordsSelectorComponent({
   value,
   selectedWords,
   onToggleWord,
@@ -338,3 +338,5 @@ export function IntegerWordsSelector({
     </div>
   );
 }
+
+export const IntegerWordsSelector = React.memo(IntegerWordsSelectorComponent);

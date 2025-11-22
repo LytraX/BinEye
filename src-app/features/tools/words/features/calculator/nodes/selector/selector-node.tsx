@@ -1,15 +1,16 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useRef } from 'react';
 import { BitInt } from '@shared/data-access/bitint';
 import {
   CalculatorNodeTypes,
   CalculatorNodeSelectorTypes,
 } from '@shared/tools/words/domain/blocks';
 import { IntegerWordsSelector } from '@/words/ui/selectors/integer-words-selector/integer-words-selector';
+import { ColorRGBASelector } from '@/words/ui/selectors/color-rgba-selector/color-rgba-selector';
 import { NodeHeader } from '../base/node-header';
 import nodesStyles from '../nodes.module.scss';
 import { BaseNode } from '../base/base-node';
-import { useSelectorNodeHandler } from './use-selector-node-handler';
 import { useIntegerWordsSelectorHandler } from './use-integer-words-selector-handler';
+import { useSelectorNodeHandler } from './use-selector-node-handler';
 import styles from './selector-node.module.scss';
 import { SelectorNodeProps } from './types';
 
@@ -30,11 +31,11 @@ const SelectorNodeComponent: React.FC<SelectorNodeProps> = ({
     hoveredPointId: baseProps.hoveredPointId,
   });
 
-  // Convert value to BitInt
+  // Convert value to BitInt - memoize by actual value/bits to prevent unnecessary re-renders
   const bitIntValue = useMemo(() => {
-    if (!value) return null;
+    if (value?.value === undefined) return null;
     return new BitInt(value.value, value.bits);
-  }, [value]);
+  }, [value?.value, value?.bits]);
 
   // Integer Words Selector Handler
   const { selectedWords, handleToggleWord } = useIntegerWordsSelectorHandler({
@@ -42,12 +43,31 @@ const SelectorNodeComponent: React.FC<SelectorNodeProps> = ({
     value: bitIntValue,
   });
 
+  // Create refs for ColorRGBA selector anchor points
+  const colorRGBARRef = useRef<HTMLDivElement>(null);
+  const colorRGBAGRef = useRef<HTMLDivElement>(null);
+  const colorRGBABRef = useRef<HTMLDivElement>(null);
+  const colorRGBAARef = useRef<HTMLDivElement>(null);
+
+  // Build the anchor refs map for ColorRGBA selector
+  const anchorRefs = useMemo(() => {
+    const map = new Map<string, React.RefObject<HTMLElement | null>>();
+    map.set('output-r', colorRGBARRef);
+    map.set('output-g', colorRGBAGRef);
+    map.set('output-b', colorRGBABRef);
+    map.set('output-a', colorRGBAARef);
+    return map;
+  }, []);
+
   // Calculate minWidth based on input resolution
   const minWidth = useMemo(() => {
+    if (node.selectorType === CalculatorNodeSelectorTypes.ColorRGBA) {
+      return 200;
+    }
     if (!bitIntValue) return 280;
     const resolution = bitIntValue.getResolution();
     return resolution >= 256 ? 380 : 280;
-  }, [bitIntValue]);
+  }, [bitIntValue, node.selectorType]);
 
   return (
     <div
@@ -83,6 +103,7 @@ const SelectorNodeComponent: React.FC<SelectorNodeProps> = ({
         y={node.y}
         connectionDefinitions={connectionDefinitions}
         activePointId={activePointId}
+        anchorRefs={anchorRefs}
       >
         <div className={nodesStyles.container}>
           {/* Render selector based on type */}
@@ -95,9 +116,13 @@ const SelectorNodeComponent: React.FC<SelectorNodeProps> = ({
             />
           )}
           {node.selectorType === CalculatorNodeSelectorTypes.ColorRGBA && (
-            <div className={styles.placeholder}>
-              <span>Color RGBA Selector (Coming Soon)</span>
-            </div>
+            <ColorRGBASelector
+              value={bitIntValue}
+              rRef={colorRGBARRef}
+              gRef={colorRGBAGRef}
+              bRef={colorRGBABRef}
+              aRef={colorRGBAARef}
+            />
           )}
           {node.selectorType === CalculatorNodeSelectorTypes.BitRange && (
             <div className={styles.placeholder}>

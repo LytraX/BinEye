@@ -54,10 +54,11 @@ export function useIntegerWordsSelectorHandler({
   }, [node.connections]);
 
   // Get valid word sizes for the current resolution
+  // Memoize by resolution to prevent unnecessary re-renders
+  const resolution = value?.getResolution();
   const validWordSizes = useMemo(() => {
-    if (!value) return new Set<number>();
+    if (!resolution) return new Set<number>();
 
-    const resolution = value.getResolution();
     const sizes = new Set<number>();
 
     // Add full resolution
@@ -76,7 +77,7 @@ export function useIntegerWordsSelectorHandler({
     }
 
     return sizes;
-  }, [value]);
+  }, [resolution]);
 
   // Check if a word is valid for the current resolution
   const isWordValid = useCallback(

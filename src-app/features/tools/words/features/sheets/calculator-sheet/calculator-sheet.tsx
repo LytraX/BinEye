@@ -20,6 +20,7 @@ import {
   CalculatorNodeTypes,
   CalculatorConnectionPointType,
   CalculatorNode,
+  BitIntResolution,
 } from '@shared/tools/words/domain/blocks';
 import { themeColor } from '@shared/theme/theme';
 import {
@@ -195,6 +196,16 @@ function CalculatorSheetInner({ ref }: SheetProps) {
         ) {
           typeSpecificMatch =
             prevNode.operation === node.operation && prevNode.inputCount === node.inputCount;
+        } else if (
+          node.type === CalculatorNodeTypes.Selector &&
+          prevNode.type === CalculatorNodeTypes.Selector
+        ) {
+          typeSpecificMatch = prevNode.selectorType === node.selectorType;
+        } else if (
+          node.type === CalculatorNodeTypes.Mapper &&
+          prevNode.type === CalculatorNodeTypes.Mapper
+        ) {
+          typeSpecificMatch = prevNode.mapType === node.mapType;
         }
 
         if (typeSpecificMatch) {
@@ -270,11 +281,39 @@ function CalculatorSheetInner({ ref }: SheetProps) {
     showSelectorMenu,
   });
 
-  const { valueCache: nodeValues, bitResolutionMap: nodeBitResolutions } = useNodeValues(
+  const { valueCache: nodeValues, bitResolutionMap: nodeBitResolutionsRaw } = useNodeValues(
     nodes,
     connectionVersion,
     sheets
   );
+
+  // Memoize nodeBitResolutions to prevent unnecessary re-renders of ALL nodes
+  // Only create a new Map if the content actually changed
+  const prevBitResolutionsRef = useRef<Map<string, BitIntResolution>>(new Map());
+  const nodeBitResolutions = useMemo(() => {
+    // Check if content changed
+    if (nodeBitResolutionsRaw.size !== prevBitResolutionsRef.current.size) {
+      prevBitResolutionsRef.current = nodeBitResolutionsRaw;
+      return nodeBitResolutionsRaw;
+    }
+
+    // Deep equality check
+    let hasChanged = false;
+    for (const [key, value] of nodeBitResolutionsRaw.entries()) {
+      if (prevBitResolutionsRef.current.get(key) !== value) {
+        hasChanged = true;
+        break;
+      }
+    }
+
+    if (hasChanged) {
+      prevBitResolutionsRef.current = nodeBitResolutionsRaw;
+      return nodeBitResolutionsRaw;
+    }
+
+    // Content hasn't changed, return previous reference to preserve React.memo
+    return prevBitResolutionsRef.current;
+  }, [nodeBitResolutionsRaw]);
 
   useEffect(() => {
     return () => {
@@ -470,9 +509,14 @@ function CalculatorSheetInner({ ref }: SheetProps) {
   // Cache measured connection points for fast tab switching
   // Update cache whenever measurements are ready (after drag, resize, or initial load)
   // But only if the cache is actually different (prevent unnecessary re-renders)
+  // IMPORTANT: We DON'T depend on storedConnectionPoints to avoid circular re-renders!
+  // PERFORMANCE: Use requestIdleCallback to defer updates and avoid blocking UI
+  const storedConnectionPointsRef = useRef(storedConnectionPoints);
+  storedConnectionPointsRef.current = storedConnectionPoints;
+  const cacheUpdateTimeoutRef = useRef<number | null>(null);
+
   useEffect(() => {
     if (!measurementsReady) {
-      // Don't save until measurements are ready
       return;
     }
 
@@ -494,7 +538,7 @@ function CalculatorSheetInner({ ref }: SheetProps) {
 
     // Only save if cache has changed (deep comparison)
     if (hasAny) {
-      const currentCache = storedConnectionPoints || {};
+      const currentCache = storedConnectionPointsRef.current || {};
       const cacheKeys = Object.keys(cache);
       const currentKeys = Object.keys(currentCache);
 
@@ -515,18 +559,29 @@ function CalculatorSheetInner({ ref }: SheetProps) {
         }
       }
 
-      // Only update if actually different
+      // Only update if actually different, and defer to idle time to avoid blocking
       if (isDifferent) {
-        updateConnectionPoints(cache);
+        // Cancel any pending update
+        if (cacheUpdateTimeoutRef.current !== null) {
+          cancelIdleCallback(cacheUpdateTimeoutRef.current);
+        }
+
+        // Defer the update to when browser is idle (won't block rendering)
+        cacheUpdateTimeoutRef.current = requestIdleCallback(() => {
+          updateConnectionPoints(cache);
+          cacheUpdateTimeoutRef.current = null;
+        }) as unknown as number;
       }
     }
-  }, [
-    measurementsReady,
-    nodes,
-    getConnectionPointPosition,
-    updateConnectionPoints,
-    storedConnectionPoints,
-  ]);
+
+    return () => {
+      // Cleanup pending update on unmount
+      if (cacheUpdateTimeoutRef.current !== null) {
+        cancelIdleCallback(cacheUpdateTimeoutRef.current);
+        cacheUpdateTimeoutRef.current = null;
+      }
+    };
+  }, [measurementsReady, nodes, getConnectionPointPosition, updateConnectionPoints]);
 
   // Handle keyboard events
   useEffect(() => {

@@ -9,6 +9,7 @@ import {
   CalculatorConnectionPointSubtype,
   CalculatorNodeMapperTypes,
   BitIntResolution,
+  CalculatorNodeSelectorTypes,
 } from '@shared/tools/words/domain/blocks';
 import { AnchorPositioning } from '../types/anchor-positioning';
 
@@ -204,7 +205,35 @@ export function getNodeConnectionDefinitions(node: CalculatorNode): ConnectionPo
       dataType: 'number',
     });
 
-    // And multiple dynamic outputs on the right based on selected words
+    // Handle ColorRGBA selector fixed outputs
+    if (node.selectorType === CalculatorNodeSelectorTypes.ColorRGBA) {
+      const rgbaOutputs = [
+        { id: 'output-r', label: 'R', y: 0.2 },
+        { id: 'output-g', label: 'G', y: 0.4 },
+        { id: 'output-b', label: 'B', y: 0.6 },
+        { id: 'output-a', label: 'A', y: 0.8 },
+      ];
+
+      rgbaOutputs.forEach(output => {
+        definitions.push({
+          id: output.id,
+          type: 'transmitter',
+          x: 1,
+          y: output.y,
+          dataType: 'number',
+          bitResolution: 8,
+          label: output.label,
+          positionMode: 'anchor',
+          anchorId: output.id,
+          anchorAlign: null,
+          anchorVerticalAlign: 'center',
+        });
+      });
+
+      return definitions;
+    }
+
+    // And multiple dynamic outputs on the right based on selected words (IntegerWords selector)
     // Format: output-{wordSize}-{index}
     const outputConnections = Object.keys(node.connections).filter(id => id.startsWith('output-'));
 

@@ -101,34 +101,68 @@ export const NodeDimensionsProvider: React.FC<{ children: ReactNode; disabled?: 
     });
   }, []);
 
-  const setConnectionPointPosition = useCallback(
-    (nodeId: string, pointId: string, position: ConnectionPointPosition | null) => {
-      setConnectionPoints(prev => {
-        const key = `${nodeId}::${pointId}`;
+  // Batch connection point updates to prevent render cascades
+  const pendingUpdatesRef = React.useRef<Map<string, ConnectionPointPosition | null>>(new Map());
+  const batchTimeoutRef = React.useRef<number | null>(null);
+
+  const flushPendingUpdates = useCallback(() => {
+    if (pendingUpdatesRef.current.size === 0) return;
+
+    const updates = new Map(pendingUpdatesRef.current);
+    pendingUpdatesRef.current.clear();
+
+    setConnectionPoints(prev => {
+      let next: Map<string, ConnectionPointPosition> | null = null;
+
+      for (const [key, position] of updates.entries()) {
         if (position) {
           const existing = prev.get(key);
           if (existing) {
             const deltaX = Math.abs(existing.x - position.x);
             const deltaY = Math.abs(existing.y - position.y);
             if (deltaX < 0.1 && deltaY < 0.1) {
-              return prev;
+              continue; // Skip unchanged
             }
           }
-          const next = new Map(prev);
+          if (!next) next = new Map(prev);
           next.set(key, position);
-          return next;
         } else {
           if (!prev.has(key)) {
-            return prev;
+            continue; // Skip non-existent
           }
-          const next = new Map(prev);
+          if (!next) next = new Map(prev);
           next.delete(key);
-          return next;
         }
-      });
+      }
+
+      return next || prev;
+    });
+  }, []);
+
+  const setConnectionPointPosition = useCallback(
+    (nodeId: string, pointId: string, position: ConnectionPointPosition | null) => {
+      const key = `${nodeId}::${pointId}`;
+      pendingUpdatesRef.current.set(key, position);
+
+      // Batch updates using RAF for smooth 60fps updates
+      if (batchTimeoutRef.current === null) {
+        batchTimeoutRef.current = requestAnimationFrame(() => {
+          batchTimeoutRef.current = null;
+          flushPendingUpdates();
+        }) as unknown as number;
+      }
     },
-    []
+    [flushPendingUpdates]
   );
+
+  // Cleanup RAF on unmount
+  useEffect(() => {
+    return () => {
+      if (batchTimeoutRef.current !== null) {
+        cancelAnimationFrame(batchTimeoutRef.current);
+      }
+    };
+  }, []);
 
   const getConnectionPointPosition = useCallback(
     (nodeId: string, pointId: string) => {

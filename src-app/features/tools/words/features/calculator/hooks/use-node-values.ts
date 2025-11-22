@@ -4,6 +4,7 @@ import {
   CalculatorNodeTypes,
   BitOperations,
   BitIntResolution,
+  CalculatorNodeSelectorTypes,
 } from '@shared/tools/words/domain/blocks';
 import { isBitIntNumberNode, isReferencedNumberNode } from '@domain/utils';
 import { parseConnectionRef } from '../helpers/connection-helpers';
@@ -48,6 +49,36 @@ export function useNodeValues(
         return inputValue;
       }
 
+      // Handle ColorRGBA selector outputs
+      if (selectorNode.selectorType === CalculatorNodeSelectorTypes.ColorRGBA) {
+        // Extract RGBA channels from first 32 bits
+        const channelMap: Record<string, number> = {
+          'output-r': 0, // bits 0-7
+          'output-g': 8, // bits 8-15
+          'output-b': 16, // bits 16-23
+          'output-a': 24, // bits 24-31
+        };
+
+        const startBit = channelMap[pointId];
+        if (startBit === undefined) {
+          return null;
+        }
+
+        try {
+          // Extract 8-bit channel value
+          const channelMask = 0xffn;
+          const channelValue = (inputValue.value >> BigInt(startBit)) & channelMask;
+
+          return {
+            value: channelValue,
+            bits: 8,
+          };
+        } catch {
+          return null;
+        }
+      }
+
+      // Handle IntegerWords selector outputs
       // Parse output connection ID: "output-{wordSize}-{index}"
       const parts = pointId.split('-');
       if (parts.length !== 3 || parts[0] !== 'output') {
