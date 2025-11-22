@@ -135,6 +135,14 @@ export const CalculatorNodeMapperTypes = {
 export type CalculatorNodeMapperType =
   (typeof CalculatorNodeMapperTypes)[keyof typeof CalculatorNodeMapperTypes];
 
+export const CalculatorNodeSelectorTypes = {
+  IntegerWords: 'integer-words',
+  ColorRGBA: 'color-rgba',
+  BitRange: 'bit-range',
+} as const;
+export type CalculatorNodeSelectorType =
+  (typeof CalculatorNodeSelectorTypes)[keyof typeof CalculatorNodeSelectorTypes];
+
 export type CalculatorConnectionId = string;
 export const CalculatorConnectionPointTypes = {
   Transmitter: 'transmitter',
@@ -178,5 +186,9 @@ export type CalculatorNode = {
   | {
       type: typeof CalculatorNodeTypes.Mapper;
       mapType: CalculatorNodeMapperType;
+    }
+  | {
+      type: typeof CalculatorNodeTypes.Selector;
+      selectorType: CalculatorNodeSelectorType;
     }
 );

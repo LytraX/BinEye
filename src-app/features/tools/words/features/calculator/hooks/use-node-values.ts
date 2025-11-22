@@ -9,7 +9,7 @@ import { isBitIntNumberNode, isReferencedNumberNode } from '@domain/utils';
 import { parseConnectionRef } from '../helpers/connection-helpers';
 import type { BitsSheetReference } from '@/words/stores';
 
-type ComputedValue = { value: bigint; bits: BitIntResolution } | null;
+export type ComputedValue = { value: bigint; bits: BitIntResolution } | null;
 
 export function useNodeValues(
   nodes: CalculatorNode[],
@@ -38,8 +38,63 @@ export function useNodeValues(
 
     const valueCache = new Map<string, ComputedValue>();
 
-    const calculate = (nodeId: string, visited: Set<string>): ComputedValue => {
-      if (valueCache.has(nodeId)) {
+    // Helper to extract word value from selector output
+    const extractSelectorWord = (
+      selectorNode: CalculatorNode,
+      pointId: string,
+      inputValue: ComputedValue
+    ): ComputedValue => {
+      if (!inputValue || selectorNode.type !== CalculatorNodeTypes.Selector) {
+        return inputValue;
+      }
+
+      // Parse output connection ID: "output-{wordSize}-{index}"
+      const parts = pointId.split('-');
+      if (parts.length !== 3 || parts[0] !== 'output') {
+        return inputValue;
+      }
+
+      const wordSize = parseInt(parts[1], 10);
+      const index = parseInt(parts[2], 10);
+
+      if (isNaN(wordSize) || isNaN(index)) {
+        return inputValue;
+      }
+
+      // Extract the word from the input value
+      try {
+        const startBit = index * wordSize;
+        const endBit = startBit + wordSize;
+
+        if (endBit > inputValue.bits) {
+          return null; // Word extraction would exceed bit resolution
+        }
+
+        // Create a mask for the word
+        const wordMask = (1n << BigInt(wordSize)) - 1n;
+        const extractedWord = (inputValue.value >> BigInt(startBit)) & wordMask;
+
+        // Selector word sizes are always valid BitIntResolutions (4->8, 8, 16, 32, ...)
+        // Only 4-bit (from 8-bit input) needs rounding up to 8
+        const validBits: BitIntResolution = wordSize >= 8 ? (wordSize as BitIntResolution) : 8;
+
+        return {
+          value: extractedWord,
+          bits: validBits,
+        };
+      } catch {
+        return null;
+      }
+    };
+
+    const calculate = (nodeId: string, visited: Set<string>, pointId?: string): ComputedValue => {
+      // Check cache first for non-selector-output requests
+      // Selector outputs must not use cache as each pointId extracts a different word
+      const node = nodeMap.get(nodeId);
+      const isSelectorOutput =
+        pointId?.startsWith('output-') && node?.type === CalculatorNodeTypes.Selector;
+
+      if (!isSelectorOutput && valueCache.has(nodeId)) {
         return valueCache.get(nodeId) ?? null;
       }
 
@@ -50,7 +105,6 @@ export function useNodeValues(
 
       visited.add(nodeId);
 
-      const node = nodeMap.get(nodeId);
       if (!node) {
         visited.delete(nodeId);
         valueCache.set(nodeId, null);
@@ -58,6 +112,26 @@ export function useNodeValues(
       }
 
       let computed: ComputedValue = null;
+
+      // If we're asking for a specific output point from a selector, handle specially
+      if (isSelectorOutput && pointId) {
+        // Get the selector's input value first
+        const inputConnection = node.connections['input'];
+        if (inputConnection && typeof inputConnection === 'string') {
+          const parsed = parseConnectionRef(inputConnection);
+          if (parsed) {
+            const selectorInput = calculate(parsed.nodeId, visited, parsed.pointId);
+            if (selectorInput) {
+              // Extract the specific word based on the output pointId
+              computed = extractSelectorWord(node, pointId, selectorInput);
+            }
+          }
+        }
+
+        visited.delete(nodeId);
+        // Don't cache selector outputs - they have different values per pointId
+        return computed;
+      }
 
       if (node.type === CalculatorNodeTypes.Number) {
         if (isReferencedNumberNode(node)) {
@@ -80,7 +154,16 @@ export function useNodeValues(
         if (inputConnection && typeof inputConnection === 'string') {
           const parsed = parseConnectionRef(inputConnection);
           if (parsed) {
-            computed = calculate(parsed.nodeId, visited);
+            computed = calculate(parsed.nodeId, visited, parsed.pointId);
+          }
+        }
+      } else if (node.type === CalculatorNodeTypes.Selector) {
+        // Selector nodes display the value from their input connection
+        const inputConnection = node.connections['input'];
+        if (inputConnection && typeof inputConnection === 'string') {
+          const parsed = parseConnectionRef(inputConnection);
+          if (parsed) {
+            computed = calculate(parsed.nodeId, visited, parsed.pointId);
           }
         }
       } else if (node.type === CalculatorNodeTypes.Operation) {
@@ -89,7 +172,7 @@ export function useNodeValues(
           if (inputAConnection && typeof inputAConnection === 'string') {
             const parsed = parseConnectionRef(inputAConnection);
             if (parsed) {
-              const inputA = calculate(parsed.nodeId, visited);
+              const inputA = calculate(parsed.nodeId, visited, parsed.pointId);
               if (inputA !== null) {
                 // Mask to input's bit width to preserve resolution
                 const mask = (1n << BigInt(inputA.bits)) - 1n;
@@ -112,7 +195,7 @@ export function useNodeValues(
             if (inputConnection && typeof inputConnection === 'string') {
               const parsed = parseConnectionRef(inputConnection);
               if (parsed) {
-                const value = calculate(parsed.nodeId, visited);
+                const value = calculate(parsed.nodeId, visited, parsed.pointId);
                 if (value !== null) {
                   inputs.push(value);
                 }
@@ -159,14 +242,14 @@ export function useNodeValues(
           if (inputAConnection && typeof inputAConnection === 'string') {
             const parsed = parseConnectionRef(inputAConnection);
             if (parsed) {
-              inputA = calculate(parsed.nodeId, visited);
+              inputA = calculate(parsed.nodeId, visited, parsed.pointId);
             }
           }
 
           if (inputBConnection && typeof inputBConnection === 'string') {
             const parsed = parseConnectionRef(inputBConnection);
             if (parsed) {
-              inputB = calculate(parsed.nodeId, visited);
+              inputB = calculate(parsed.nodeId, visited, parsed.pointId);
             }
           }
 

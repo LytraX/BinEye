@@ -20,6 +20,7 @@ interface UseToolbarDragDropParams {
   addNode: (node: CalculatorNode) => void;
   showNumberLinkMenu: (anchor: HTMLElement, position: Point) => void;
   showMapperMenu: (anchor: HTMLElement, position: Point) => void;
+  showSelectorMenu: (anchor: HTMLElement, position: Point) => void;
 }
 
 export function useToolbarDragDrop({
@@ -29,6 +30,7 @@ export function useToolbarDragDrop({
   addNode,
   showNumberLinkMenu,
   showMapperMenu,
+  showSelectorMenu,
 }: UseToolbarDragDropParams) {
   const { t } = useTranslation('tools.words');
   const [activeDragId, setActiveDragId] = useState<string | null>(null);
@@ -118,6 +120,15 @@ export function useToolbarDragDrop({
         return;
       }
 
+      if (nodeType === CalculatorNodeTypes.Selector) {
+        const tempAnchor = createMenuAnchor({ finalX, finalY, menuType: 'selector' });
+        showSelectorMenu(tempAnchor, { x, y });
+
+        setActiveDragId(null);
+        setActiveDragData(null);
+        return;
+      }
+
       // Create the node at drop position
       if (nodeType === CalculatorNodeTypes.Number) {
         const newNode: CalculatorNode = {
@@ -168,7 +179,16 @@ export function useToolbarDragDrop({
       setActiveDragId(null);
       setActiveDragData(null);
     },
-    [addNode, pan.x, pan.y, showNumberLinkMenu, showMapperMenu, zoom, containerRef]
+    [
+      containerRef,
+      pan.x,
+      pan.y,
+      zoom,
+      showNumberLinkMenu,
+      showMapperMenu,
+      showSelectorMenu,
+      addNode,
+    ]
   );
 
   // Get overlay content based on active drag
@@ -195,6 +215,9 @@ export function useToolbarDragDrop({
     } else if (nodeType === CalculatorNodeTypes.Mapper) {
       label = t('nodes.mapper');
       backgroundColor = themeColor('tools.words.sheets.calculator.nodes.mapper.accent');
+    } else if (nodeType === CalculatorNodeTypes.Selector) {
+      label = t('nodes.selector');
+      backgroundColor = themeColor('tools.words.sheets.calculator.nodes.selector.accent');
     }
 
     if (!label) return null;

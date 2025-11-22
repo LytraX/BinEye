@@ -47,6 +47,11 @@ interface MapperMenuContext {
   dropPosition: Point | null;
 }
 
+interface SelectorMenuContext {
+  anchorEl: HTMLElement | null;
+  dropPosition: Point | null;
+}
+
 interface CalculatorState {
   sheetId: SheetId;
   zoom: number;
@@ -68,6 +73,7 @@ interface CalculatorState {
   moreMenu: MoreMenuContext;
   numberLinkMenu: NumberLinkMenuContext;
   mapperMenu: MapperMenuContext;
+  selectorMenu: SelectorMenuContext;
 }
 
 interface UpdateNodeIntOptions {
@@ -119,6 +125,11 @@ interface CalculatorStore extends CalculatorState {
     toPointId: string
   ) => void;
   disconnectPoint: (nodeId: string, pointId: string) => void;
+  unlinkConnectionPoint: (
+    nodeId: string,
+    pointId: string,
+    options?: { removeConnection?: boolean }
+  ) => void;
   disconnectTransmitterConnection: (
     transmitterNodeId: string,
     transmitterPointId: string,
@@ -142,6 +153,8 @@ interface CalculatorStore extends CalculatorState {
   hideNumberLinkMenu: () => void;
   showMapperMenu: (anchorEl: HTMLElement, dropPosition?: Point) => void;
   hideMapperMenu: () => void;
+  showSelectorMenu: (anchorEl: HTMLElement, dropPosition?: Point) => void;
+  hideSelectorMenu: () => void;
   clipboardCopyNumberNode: (node: CalculatorNode) => Promise<void>;
   linkNumberNodeToBitsSheet: (
     nodeId: CalculatorNodeId,
@@ -170,6 +183,7 @@ const initialCalculatorState: () => CalculatorState = () => ({
   moreMenu: { anchorEl: null, node: null },
   numberLinkMenu: { anchorEl: null, dropPosition: null },
   mapperMenu: { anchorEl: null, dropPosition: null },
+  selectorMenu: { anchorEl: null, dropPosition: null },
 });
 
 export const useCalculatorStore = create<CalculatorStore>((set, get) => ({
@@ -227,7 +241,11 @@ export const useCalculatorStore = create<CalculatorStore>((set, get) => ({
 
   updateZoom(delta, mouseX, mouseY, containerRect) {
     const { sheetId, zoom, pan } = get();
-    const newZoom = Math.max(0.1, Math.min(5, zoom * delta));
+    let newZoom = Math.max(0.1, Math.min(5, zoom * delta));
+
+    if (newZoom >= 0.95 && newZoom <= 1.05) {
+      newZoom = 1;
+    }
 
     const mouseXRelative = mouseX - containerRect.left;
     const mouseYRelative = mouseY - containerRect.top;
@@ -723,6 +741,76 @@ export const useCalculatorStore = create<CalculatorStore>((set, get) => ({
     });
   },
 
+  unlinkConnectionPoint(nodeId, pointId, { removeConnection = false } = {}) {
+    const { sheetId } = get();
+    set(state => {
+      const newNodes = state.nodes.map(node => {
+        // Remove the connection point from the target node
+        if (node.id === nodeId) {
+          const { [pointId]: _, ...remainingConnections } = node.connections;
+          return {
+            ...node,
+            connections: remainingConnections,
+          };
+        }
+
+        if (!removeConnection) return node;
+
+        // Clean up all references to this connection point in other nodes
+        const updatedConnections = { ...node.connections };
+        let hasChanges = false;
+
+        Object.entries(updatedConnections).forEach(([connPointId, connection]) => {
+          if (connection === null || connection === undefined) return;
+
+          if (Array.isArray(connection)) {
+            // Transmitter - remove references to the removed point
+            const filtered = connection.filter(ref => {
+              const parts = ref.split(':');
+              if (parts.length === 2) {
+                const targetNodeId = parts[0];
+                const targetPointId = parts[1];
+                return !(targetNodeId === nodeId && targetPointId === pointId);
+              }
+              return true;
+            });
+
+            if (filtered.length !== connection.length) {
+              hasChanges = true;
+              updatedConnections[connPointId] = filtered.length > 0 ? filtered : null;
+            }
+          } else if (typeof connection === 'string') {
+            // Receiver - remove if it references the removed point
+            const parts = connection.split(':');
+            if (parts.length === 2) {
+              const sourceNodeId = parts[0];
+              const sourcePointId = parts[1];
+              if (sourceNodeId === nodeId && sourcePointId === pointId) {
+                hasChanges = true;
+                updatedConnections[connPointId] = null;
+              }
+            }
+          }
+        });
+
+        if (hasChanges) {
+          return { ...node, connections: updatedConnections };
+        }
+
+        return node;
+      });
+
+      useSheetsStore
+        .getState()
+        .updateCalculatorSheet(
+          sheetId,
+          { nodes: newNodes },
+          { store: ENABLE_CALCULATOR_PERSISTENCE }
+        );
+      return { nodes: newNodes, connectionVersion: state.connectionVersion + 1 };
+    });
+  },
+
   disconnectTransmitterConnection(
     transmitterNodeId,
     transmitterPointId,
@@ -862,6 +950,24 @@ export const useCalculatorStore = create<CalculatorStore>((set, get) => ({
   hideMapperMenu() {
     set({
       mapperMenu: {
+        anchorEl: null,
+        dropPosition: null,
+      },
+    });
+  },
+
+  showSelectorMenu(anchorEl, dropPosition) {
+    set({
+      selectorMenu: {
+        anchorEl: get().selectorMenu.anchorEl === anchorEl ? null : anchorEl,
+        dropPosition: dropPosition ?? null,
+      },
+    });
+  },
+
+  hideSelectorMenu() {
+    set({
+      selectorMenu: {
         anchorEl: null,
         dropPosition: null,
       },
@@ -1009,4 +1115,10 @@ export function useCalculatorMapperMenu() {
   const { anchorEl, dropPosition } = useCalculatorStore(state => state.mapperMenu);
   const hideMapperMenu = useCalculatorStore(state => state.hideMapperMenu);
   return { anchorEl, dropPosition, hideMapperMenu };
+}
+
+export function useCalculatorSelectorMenu() {
+  const { anchorEl, dropPosition } = useCalculatorStore(state => state.selectorMenu);
+  const hideSelectorMenu = useCalculatorStore(state => state.hideSelectorMenu);
+  return { anchorEl, dropPosition, hideSelectorMenu };
 }

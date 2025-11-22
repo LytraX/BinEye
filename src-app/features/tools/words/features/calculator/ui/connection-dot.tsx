@@ -256,21 +256,23 @@ export const ConnectionDot: React.FC<ConnectionDotProps> = ({
     };
 
     const threshold = 0.15; // Distance from edge to be considered "at edge"
-    const offset = maxRadius + 8; // Distance from dot center (use max radius for pinned position)
+    const labelOffset = 8; // Distance from dot edge to label
+
+    // For left/right positioning, we need to account for the dot center being at maxRadius from the container edge
+    const leftEdgeLabelX = maxRadius + labelOffset; // Label's left edge, to the right of dot
+    const rightEdgeLabelX = maxRadius + labelOffset; // Label's right edge, to the left of dot
 
     // Determine horizontal position
     let horizontalStyle: React.CSSProperties = {};
     if (effectiveX < threshold) {
-      // Left edge - label goes to the right
+      // Left edge - label goes to the right of the dot
       horizontalStyle = {
-        left: `${offset}px`,
-        transform: 'translateY(-50%)',
+        left: `${leftEdgeLabelX}px`,
       };
     } else if (effectiveX > 1 - threshold) {
-      // Right edge - label goes to the left
+      // Right edge - label goes to the left of the dot (inside the node)
       horizontalStyle = {
-        right: `${offset}px`,
-        transform: 'translateY(-50%)',
+        right: `${rightEdgeLabelX}px`,
       };
     } else {
       // Center horizontally - label below or above
@@ -282,25 +284,32 @@ export const ConnectionDot: React.FC<ConnectionDotProps> = ({
 
     // Determine vertical position
     let verticalStyle: React.CSSProperties = {};
-    if (effectiveY < threshold) {
+    const verticalOffset = maxRadius + labelOffset;
+
+    // For dots on left or right edge, ALWAYS center labels vertically to avoid overlap
+    if (effectiveX < threshold || effectiveX > 1 - threshold) {
+      verticalStyle = {
+        top: '50%',
+        transform: horizontalStyle.transform
+          ? `${horizontalStyle.transform} translateY(-50%)`
+          : 'translateY(-50%)',
+      };
+    }
+    // For dots not on left/right edge, use top/bottom positioning
+    else if (effectiveY < threshold) {
       // Top edge - label goes below
       verticalStyle = {
-        top: `${offset}px`,
+        top: `${verticalOffset}px`,
       };
     } else if (effectiveY > 1 - threshold) {
       // Bottom edge - label goes above
       verticalStyle = {
-        bottom: `${offset}px`,
-      };
-    } else if (effectiveX < threshold || effectiveX > 1 - threshold) {
-      // On left or right edge - center vertically
-      verticalStyle = {
-        top: '50%',
+        bottom: `${verticalOffset}px`,
       };
     } else {
       // Centered - default to below
       verticalStyle = {
-        top: `${offset}px`,
+        top: `${verticalOffset}px`,
       };
     }
 

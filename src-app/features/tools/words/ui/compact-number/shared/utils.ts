@@ -150,7 +150,7 @@ export function getWidthFromBits(bits: BitIntResolution): number {
 
 /** Calculate optimal font size based on available width */
 export function getFontSize(str: string, containerWidth: number): number {
-  if (str.length === 0) return 1.7; // Max size for empty string
+  if (str.length === 0) return 1.5; // Max size for empty string
 
   // Constants
   const padding = 16; // 8px on each side
@@ -166,7 +166,7 @@ export function getFontSize(str: string, containerWidth: number): number {
   const optimalFontSize = availableWidth / (str.length * rootFontSize * charWidthRatio);
 
   // Clamp between 0.9rem and 1.7rem
-  return Math.max(0.9, Math.min(1.7, optimalFontSize));
+  return Math.max(0.9, Math.min(1.5, optimalFontSize));
 }
 
 /** Get sign label text */

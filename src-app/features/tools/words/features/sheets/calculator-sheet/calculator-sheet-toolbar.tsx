@@ -3,6 +3,7 @@ import { Button, Box, Chip, ButtonGroup, ToggleButtonGroup } from '@mui/joy';
 import { SxProps } from '@mui/joy/styles/types';
 import { useDraggable } from '@dnd-kit/core';
 import Color from 'color';
+import { useTranslation } from '@i18n';
 import { SignMap } from '@shared/data-access/signmap';
 import { BitInt } from '@shared/data-access/bitint';
 import { themeColor } from '@shared/theme/theme';
@@ -71,8 +72,18 @@ function DraggableButton({
 }
 
 export function CalculatorSheetToolbar() {
-  const { zoom, pan, nodes, addNode, resetZoom, centerAndFit, showNumberLinkMenu, showMapperMenu } =
-    useCalculatorStore();
+  const { t } = useTranslation('tools.words');
+  const {
+    zoom,
+    pan,
+    nodes,
+    addNode,
+    resetZoom,
+    centerAndFit,
+    showNumberLinkMenu,
+    showMapperMenu,
+    showSelectorMenu,
+  } = useCalculatorStore();
   const wordsSettings = useWordsSettings();
   const options = useMemo(() => {
     const opts: string[] = [];
@@ -98,6 +109,7 @@ export function CalculatorSheetToolbar() {
       'tools.words.sheets.calculator.nodes.operationBitwise.accent'
     );
     const mapperAccent = themeColor('tools.words.sheets.calculator.nodes.mapper.accent');
+    const selectorAccent = themeColor('tools.words.sheets.calculator.nodes.selector.accent');
 
     return {
       text: '#ccc',
@@ -120,6 +132,11 @@ export function CalculatorSheetToolbar() {
         accent: mapperAccent,
         border: Color(mapperAccent).alpha(BORDER_ALPHA).string(),
         background: Color(mapperAccent).alpha(BG_ALPHA).string(),
+      },
+      selector: {
+        accent: selectorAccent,
+        border: Color(selectorAccent).alpha(BORDER_ALPHA).string(),
+        background: Color(selectorAccent).alpha(BG_ALPHA).string(),
       },
     };
   }, []);
@@ -185,6 +202,10 @@ export function CalculatorSheetToolbar() {
     showMapperMenu(e.currentTarget);
   };
 
+  const handleAddSelectorNode = (e: React.MouseEvent<HTMLButtonElement>) => {
+    showSelectorMenu(e.currentTarget);
+  };
+
   const handleViewControlsAction = (_event: React.MouseEvent<HTMLElement>, value: string[]) => {
     if (value.includes('action:center-fit')) {
       const container = document.querySelector('[data-calculator-container="true"]');
@@ -227,7 +248,7 @@ export function CalculatorSheetToolbar() {
           textColor={colors.text}
           borderColor={colors.numberAtomic.border}
         >
-          Number
+          {t('nodes.number')}
         </DraggableButton>
         <DraggableButton
           nodeType="number-link"
@@ -236,7 +257,7 @@ export function CalculatorSheetToolbar() {
           textColor={colors.text}
           borderColor={colors.numberReference.border}
         >
-          Number Link
+          {t('nodes.numberLink')}
         </DraggableButton>
         <DraggableButton
           nodeType={CalculatorNodeTypes.Mapper}
@@ -245,7 +266,16 @@ export function CalculatorSheetToolbar() {
           textColor={colors.text}
           borderColor={colors.mapper.border}
         >
-          Mapper
+          {t('nodes.mapper')}
+        </DraggableButton>
+        <DraggableButton
+          nodeType={CalculatorNodeTypes.Selector}
+          onClick={handleAddSelectorNode}
+          backgroundColor={colors.selector.background}
+          textColor={colors.text}
+          borderColor={colors.selector.border}
+        >
+          {t('nodes.selector')}
         </DraggableButton>
       </ButtonGroup>
 

@@ -45,6 +45,7 @@ import { NumberNodeMoreMenu } from '@/words/features/calculator/nodes/number/num
 import { OperatorNode } from '@/words/features/calculator/nodes/operator/operator-node';
 import { NumberNode } from '@/words/features/calculator/nodes/number/number-node';
 import { MapperNode } from '@/words/features/calculator/nodes/mapper/mapper-node';
+import { SelectorNode } from '@/words/features/calculator/nodes/selector/selector-node';
 import { useNodeValues } from '@/words/features/calculator/hooks/use-node-values';
 import { useDragAnimation } from '@/words/features/calculator/hooks/use-drag-animation';
 import { useToolbarDragDrop } from '@/words/features/calculator/hooks/use-toolbar-drag-drop';
@@ -53,6 +54,7 @@ import { SheetProps } from '../types';
 import { CalculatorSheetToolbar } from './calculator-sheet-toolbar';
 import { NumberLinkMenu } from './number-link-menu';
 import styles from './calculator-sheet.module.scss';
+import { SelectorMenu } from './selector-menu';
 import { MapperMenu } from './mapper-menu';
 
 const DOT_RADIUS = 6;
@@ -146,6 +148,7 @@ function CalculatorSheetInner({ ref }: SheetProps) {
     showMoreMenu,
     showNumberLinkMenu,
     showMapperMenu,
+    showSelectorMenu,
     addNode,
     storedConnectionPoints,
     updateConnectionPoints,
@@ -264,6 +267,7 @@ function CalculatorSheetInner({ ref }: SheetProps) {
     addNode,
     showNumberLinkMenu,
     showMapperMenu,
+    showSelectorMenu,
   });
 
   const { valueCache: nodeValues, bitResolutionMap: nodeBitResolutions } = useNodeValues(
@@ -996,6 +1000,7 @@ function CalculatorSheetInner({ ref }: SheetProps) {
         <NumberNodeMoreMenu />
         <NumberLinkMenu />
         <MapperMenu />
+        <SelectorMenu />
 
         {/* Main canvas */}
         <div
@@ -1189,6 +1194,24 @@ function CalculatorSheetInner({ ref }: SheetProps) {
               } else if (nodeWithPosition.type === CalculatorNodeTypes.Mapper) {
                 return (
                   <MapperNode
+                    key={nodeWithPosition.id}
+                    nodeId={nodeWithPosition.id}
+                    node={nodeWithPosition}
+                    value={value}
+                    spacePressed={spacePressed}
+                    hoveredPointId={hoveredPointId}
+                    dotRadius={DOT_RADIUS}
+                    zIndex={getNodeZIndex(nodeWithPosition.id)}
+                    onDragStart={handleNodeDragStart}
+                    onConnectionMouseDown={handleConnectionMouseDown}
+                    onDelete={handleNodeDelete}
+                    onClick={handleNodeClick}
+                    nodeBitResolutions={nodeBitResolutions}
+                  />
+                );
+              } else if (nodeWithPosition.type === CalculatorNodeTypes.Selector) {
+                return (
+                  <SelectorNode
                     key={nodeWithPosition.id}
                     nodeId={nodeWithPosition.id}
                     node={nodeWithPosition}

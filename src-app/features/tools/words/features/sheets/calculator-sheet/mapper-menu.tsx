@@ -22,7 +22,7 @@ export function MapperMenu() {
     const position = dropPosition ?? getOptimalNodePosition(200, 100, nodes, pan, zoom);
     if (!position) return;
 
-    // Create a new number node linked to the selected sheet
+    // Create a new mapper node linked to the selected sheet
     const newNode: CalculatorNode = {
       id: `node-${Date.now()}`,
       type: CalculatorNodeTypes.Mapper,

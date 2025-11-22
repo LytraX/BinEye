@@ -194,6 +194,77 @@ export function getNodeConnectionDefinitions(node: CalculatorNode): ConnectionPo
         });
       });
     }
+  } else if (node.type === CalculatorNodeTypes.Selector) {
+    // Selector node has one input on the left
+    definitions.push({
+      id: 'input',
+      type: 'receiver',
+      x: 0,
+      y: 0.5,
+      dataType: 'number',
+    });
+
+    // And multiple dynamic outputs on the right based on selected words
+    // Format: output-{wordSize}-{index}
+    const outputConnections = Object.keys(node.connections).filter(id => id.startsWith('output-'));
+
+    // Group outputs by word size to distribute them evenly
+    const outputsByWordSize = new Map<number, string[]>();
+    outputConnections.forEach(id => {
+      const parts = id.split('-');
+      if (parts.length === 3) {
+        const wordSize = parseInt(parts[1], 10);
+        if (!outputsByWordSize.has(wordSize)) {
+          outputsByWordSize.set(wordSize, []);
+        }
+        outputsByWordSize.get(wordSize)?.push(id);
+      }
+    });
+
+    // Calculate Y positions using space-evenly distribution (like CSS)
+    // All positions are in relative units (0-1 range)
+    const usableHeight = 1; // Use 90% of node height (0.05 to 0.95)
+    const startY = 0;
+
+    // Sort by word size (descending) for consistent ordering
+    const sortedWordSizes = Array.from(outputsByWordSize.keys()).sort((a, b) => b - a);
+
+    // Collect all outputs in order
+    const allOutputs: string[] = [];
+    sortedWordSizes.forEach(wordSize => {
+      const outputs = outputsByWordSize.get(wordSize) ?? [];
+      // Sort outputs by index
+      outputs.sort((a, b) => {
+        const indexA = parseInt(a.split('-')[2], 10);
+        const indexB = parseInt(b.split('-')[2], 10);
+        return indexA - indexB;
+      });
+      allOutputs.push(...outputs);
+    });
+
+    // Space-evenly: N dots create N+1 equal gaps (before first, between, after last)
+    const numDots = allOutputs.length;
+    const gap = usableHeight / (numDots + 1);
+
+    allOutputs.forEach((outputId, index) => {
+      const parts = outputId.split('-');
+      const wordSize = parseInt(parts[1], 10);
+      const wordIndex = parseInt(parts[2], 10);
+      const label = `${wordSize}:${wordIndex + 1}`; // One-based label
+
+      // Position: start + gap * (index + 1)
+      const y = startY + gap * (index + 1);
+
+      definitions.push({
+        id: outputId,
+        type: 'transmitter',
+        x: 1,
+        y: y,
+        dataType: 'number',
+        bitResolution: wordSize,
+        label,
+      });
+    });
   }
 
   return definitions;

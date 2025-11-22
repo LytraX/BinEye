@@ -40,6 +40,10 @@
               "dark": "#ef4444",
               "light": "#fff"
             },
+            "active": {
+              "dark": "#F8EE5E",
+              "light": "#fff"
+            },
             "hover": {
               "dark": "#22c55e",
               "light": "#fff"
@@ -89,6 +93,12 @@
             "mapper": {
               "accent": {
                 "dark": "#ff87f7",
+                "light": "#fff"
+              }
+            },
+            "selector": {
+              "accent": {
+                "dark": "#f5e30b",
                 "light": "#fff"
               }
             }

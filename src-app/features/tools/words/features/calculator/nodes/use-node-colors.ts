@@ -16,6 +16,8 @@ export function useNodeColors(node: CalculatorNode) {
       nodeTypeKey = 'operationBitwise';
     } else if (node.type === 'mapper') {
       nodeTypeKey = 'mapper';
+    } else if (node.type === 'selector') {
+      nodeTypeKey = 'selector';
     }
 
     if (nodeTypeKey) {

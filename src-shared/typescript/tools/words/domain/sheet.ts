@@ -28,8 +28,9 @@ import {
   NumberDefinition,
   NumberDefinitionSchema,
   BitOperations,
-  CalculatorConnectionPointSubtypes,
   CalculatorNodeMapperTypes,
+  CalculatorNodeTypes,
+  CalculatorNodeSelectorTypes,
 } from './blocks';
 
 export type SheetId = string;
@@ -110,7 +111,7 @@ export const CalculatorNodeCommonSchema = object({
 });
 
 export const CalculatorNodeNumberSchema = extend(CalculatorNodeCommonSchema, {
-  type: literal('number'),
+  type: literal(CalculatorNodeTypes.Number),
   refId: optional(nullable(string())),
   data: optional(
     nullable(
@@ -136,7 +137,7 @@ export const CalculatorNodeNumberSchema = extend(CalculatorNodeCommonSchema, {
 });
 
 export const CalculatorNodeOperatorSchema = extend(CalculatorNodeCommonSchema, {
-  type: literal('operation'),
+  type: literal(CalculatorNodeTypes.Operation),
   operation: union([
     literal(BitOperations.BitwiseNot),
     literal(BitOperations.BitwiseAnd),
@@ -150,10 +151,19 @@ export const CalculatorNodeOperatorSchema = extend(CalculatorNodeCommonSchema, {
 });
 
 export const CalculatorNodeMapperSchema = extend(CalculatorNodeCommonSchema, {
-  type: literal(CalculatorConnectionPointSubtypes.Mapper),
+  type: literal(CalculatorNodeTypes.Mapper),
   mapType: union([
     literal(CalculatorNodeMapperTypes.Bits),
     literal(CalculatorNodeMapperTypes.Color32),
+  ]),
+});
+
+export const CalculatorNodeSelectorSchema = extend(CalculatorNodeCommonSchema, {
+  type: literal(CalculatorNodeTypes.Selector),
+  selectorType: union([
+    literal(CalculatorNodeSelectorTypes.IntegerWords),
+    literal(CalculatorNodeSelectorTypes.ColorRGBA),
+    literal(CalculatorNodeSelectorTypes.BitRange),
   ]),
 });
 
@@ -161,6 +171,7 @@ export const CalculatorNodeSchema = discriminatedUnion('type', [
   CalculatorNodeNumberSchema,
   CalculatorNodeOperatorSchema,
   CalculatorNodeMapperSchema,
+  CalculatorNodeSelectorSchema,
 ]);
 
 export const CalculatorSheetDocumentRecordSchema = extend(SheetDocumentRecordSchema, {
