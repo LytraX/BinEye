@@ -7,12 +7,8 @@ import { useTranslation } from '@i18n';
 import { SignMap } from '@shared/data-access/signmap';
 import { BitInt } from '@shared/data-access/bitint';
 import { themeColor } from '@shared/theme/theme';
-import {
-  CalculatorNodeTypes,
-  BitOperations,
-  CalculatorNode,
-  BitOperation,
-} from '@shared/tools/words/domain/blocks';
+import { BitOperations, BitOperation } from '@shared/tools/words/domain/blocks';
+import { CalculatorNodeTypes, CalculatorNode } from '@shared/tools/words/domain/nodes';
 import { setCalculatorSetting, useWordsSettings } from '@/words/stores/words-settings';
 import { useCalculatorStore } from '@/words/stores/calculator-store';
 import { getOptimalNodePosition } from './utils';

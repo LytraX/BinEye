@@ -1,4 +1,4 @@
-import { CalculatorNode, CalculatorNodeTypes } from '@shared/tools/words/domain/blocks';
+import { CalculatorNode, CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
 import { Point } from '@shared/tools/words/domain/sheet';
 
 // Helper to find optimal position within viewport, avoiding overlaps

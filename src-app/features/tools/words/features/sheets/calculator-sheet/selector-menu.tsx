@@ -3,7 +3,7 @@ import {
   CalculatorNode,
   CalculatorNodeSelectorType,
   CalculatorNodeTypes,
-} from '@shared/tools/words/domain/blocks';
+} from '@shared/tools/words/domain/nodes';
 import { ContextMenu } from '@ui/menu';
 import { useCalculatorSelectorMenu, useCalculatorStore } from '@/words/stores';
 import { getOptimalNodePosition } from './utils';
@@ -46,10 +46,11 @@ export function SelectorMenu() {
         label={t('tools.words.nodes.selectorColorRGBA')}
         onAction={handleNewSelector('color-rgba')}
       />
-      <ContextMenu.Item
+      {/* TODO: Add bit range selector */}
+      {/* <ContextMenu.Item
         label={t('tools.words.nodes.selectorBitRange')}
         onAction={handleNewSelector('bit-range')}
-      />
+      /> */}
     </ContextMenu>
   );
 }

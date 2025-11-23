@@ -1,10 +1,7 @@
 import React, { useMemo } from 'react';
 import cc from 'classcat';
-import {
-  CalculatorNodeTypes,
-  BitOperations,
-  BitIntResolution,
-} from '@shared/tools/words/domain/blocks';
+import { BitOperations, BitIntResolution } from '@shared/tools/words/domain/blocks';
+import { CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
 import { useCalculatorStore } from '@/words/stores/calculator-store';
 import { CompactNumberView } from '@/words/ui/compact-number/compact-number-view';
 import {

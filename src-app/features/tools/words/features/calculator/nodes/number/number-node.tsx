@@ -2,7 +2,8 @@ import React, { useMemo, useRef, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 // import { Box } from '@mui/joy';
 import cc from 'classcat';
-import { BitIntResolution, CalculatorNodeTypes } from '@shared/tools/words/domain/blocks';
+import { BitIntResolution } from '@shared/tools/words/domain/blocks';
+import { CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
 import { SignMap } from '@shared/data-access/signmap';
 // import { NumericControl } from '@ui/numeric-control';
 import {

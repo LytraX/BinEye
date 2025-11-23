@@ -4,12 +4,8 @@ import { Point } from '@shared/tools/words/domain/sheet';
 import { SignMap } from '@shared/data-access/signmap';
 import { BitInt } from '@shared/data-access/bitint';
 import { themeColor } from '@shared/theme/theme';
-import {
-  CalculatorNodeTypes,
-  BitOperations,
-  CalculatorNode,
-  BitOperation,
-} from '@shared/tools/words/domain/blocks';
+import { BitOperations, BitOperation } from '@shared/tools/words/domain/blocks';
+import { CalculatorNodeTypes, CalculatorNode } from '@shared/tools/words/domain/nodes';
 import { useTranslation } from '@i18n';
 import { createMenuAnchor } from '../helpers/dnd-menu-anchor-helper';
 

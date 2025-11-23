@@ -1,16 +1,15 @@
 import { numberToAZBase } from '@utils/string';
 import { Point } from '@shared/tools/words/domain/sheet';
+import { BitOperations, BitIntResolution } from '@shared/tools/words/domain/blocks';
 import {
   CalculatorNode,
   CalculatorNodeTypes,
   CalculatorConnectionPointType,
-  BitOperations,
   CalculatorConnectionId,
   CalculatorConnectionPointSubtype,
   CalculatorNodeMapperTypes,
-  BitIntResolution,
   CalculatorNodeSelectorTypes,
-} from '@shared/tools/words/domain/blocks';
+} from '@shared/tools/words/domain/nodes';
 import { AnchorPositioning } from '../types/anchor-positioning';
 
 export interface ConnectionPointDefinition extends AnchorPositioning {

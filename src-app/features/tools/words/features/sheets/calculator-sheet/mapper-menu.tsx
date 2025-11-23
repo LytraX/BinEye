@@ -3,7 +3,7 @@ import {
   CalculatorNode,
   CalculatorNodeMapperType,
   CalculatorNodeTypes,
-} from '@shared/tools/words/domain/blocks';
+} from '@shared/tools/words/domain/nodes';
 import { ContextMenu } from '@ui/menu';
 import { useCalculatorMapperMenu, useCalculatorStore } from '@/words/stores';
 import { getOptimalNodePosition } from './utils';

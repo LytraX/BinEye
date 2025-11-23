@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { themeColor } from '@shared/theme/theme';
-import { CalculatorNode } from '@shared/tools/words/domain/blocks';
+import { CalculatorNode } from '@shared/tools/words/domain/nodes';
 
 export function useNodeColors(node: CalculatorNode) {
   return useMemo(() => {

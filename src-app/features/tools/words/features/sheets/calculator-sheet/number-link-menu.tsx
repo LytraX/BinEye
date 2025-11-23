@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { CalculatorNode, CalculatorNodeTypes } from '@shared/tools/words/domain/blocks';
+import { CalculatorNode, CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
 import { ContextMenu } from '@ui/menu';
 import { SheetSelectionChip } from '@/words/ui/sheet-selection-chip';
 import {

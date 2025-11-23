@@ -1,13 +1,13 @@
 import { create } from 'zustand';
 import { proxyMap } from 'valtio/utils';
 import { useSnapshot } from 'valtio';
+import { BitIntResolution } from '@shared/tools/words/domain/blocks';
 import {
   CalculatorNode,
   CalculatorNodeId,
   CalculatorNodeTypes,
   CalculatorNumberNodeData,
-  BitIntResolution,
-} from '@shared/tools/words/domain/blocks';
+} from '@shared/tools/words/domain/nodes';
 import { Point, SheetId } from '@shared/tools/words/domain/sheet';
 import { SignMap } from '@shared/data-access/signmap';
 import { BitInt } from '@shared/data-access/bitint';

@@ -16,12 +16,12 @@ import {
   DragOverlay,
 } from '@dnd-kit/core';
 import { Point } from '@shared/tools/words/domain/sheet';
+import { BitIntResolution } from '@shared/tools/words/domain/blocks';
 import {
   CalculatorNodeTypes,
   CalculatorConnectionPointType,
   CalculatorNode,
-  BitIntResolution,
-} from '@shared/tools/words/domain/blocks';
+} from '@shared/tools/words/domain/nodes';
 import { themeColor } from '@shared/theme/theme';
 import {
   useCalculatorBitsSheetReferences,

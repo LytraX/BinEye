@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { CalculatorNode, CalculatorNodeTypes } from '@shared/tools/words/domain/blocks';
+import { CalculatorNode, CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
 import { useCalculatorStore } from '@/words/stores/calculator-store';
 import { parseConnectionRef } from '../../helpers/connection-helpers';
 import { MapperNodeValue } from './types';

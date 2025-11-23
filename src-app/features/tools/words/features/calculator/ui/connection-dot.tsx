@@ -2,7 +2,7 @@ import React, { useRef, useEffect, useLayoutEffect, useState } from 'react';
 import {
   CalculatorConnectionPointType,
   CalculatorConnectionPointSubtype,
-} from '@shared/tools/words/domain/blocks';
+} from '@shared/tools/words/domain/nodes';
 import { themeColor } from '@shared/theme/theme';
 import cc from 'classcat';
 import { useCalculatorStore } from '@/words/stores/calculator-store';

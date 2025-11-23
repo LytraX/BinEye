@@ -1,9 +1,6 @@
 import React, { useMemo, useRef } from 'react';
 import { BitInt } from '@shared/data-access/bitint';
-import {
-  CalculatorNodeTypes,
-  CalculatorNodeSelectorTypes,
-} from '@shared/tools/words/domain/blocks';
+import { CalculatorNodeTypes, CalculatorNodeSelectorTypes } from '@shared/tools/words/domain/nodes';
 import { IntegerWordsSelector } from '@/words/ui/selectors/integer-words-selector/integer-words-selector';
 import { ColorRGBASelector } from '@/words/ui/selectors/color-rgba-selector/color-rgba-selector';
 import { NodeHeader } from '../base/node-header';

@@ -3,7 +3,7 @@ import { Point } from '@shared/tools/words/domain/sheet';
 import type {
   CalculatorConnectionPointType,
   CalculatorNode,
-} from '@shared/tools/words/domain/blocks';
+} from '@shared/tools/words/domain/nodes';
 import { getCurvedPath, getConnectionEdges } from '../helpers/connection-helpers';
 import { DragState } from '../types/dnd';
 

@@ -24,14 +24,16 @@ import { BitInt } from '@shared/data-access/bitint';
 import {
   BitIntResolution,
   BitIntResolutionSchema,
-  CalculatorNode,
   NumberDefinition,
   NumberDefinitionSchema,
   BitOperations,
-  CalculatorNodeMapperTypes,
-  CalculatorNodeTypes,
-  CalculatorNodeSelectorTypes,
 } from './blocks';
+import {
+  CalculatorNode,
+  CalculatorNodeMapperTypes,
+  CalculatorNodeSelectorTypes,
+  CalculatorNodeTypes,
+} from './nodes';
 
 export type SheetId = string;
 export type SheetTypeNumber = 'number';

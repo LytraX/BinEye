@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useEffect } from 'react';
 import { BitInt } from '@shared/data-access/bitint';
-import { CalculatorNode, CalculatorNodeTypes } from '@shared/tools/words/domain/blocks';
+import { CalculatorNode, CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
 import { useCalculatorStore } from '@/words/stores/calculator-store';
 import { useSheetsStore } from '@/words/stores/sheets-store';
 

@@ -1,4 +1,4 @@
-import { CalculatorNodeId } from '@shared/tools/words/domain/blocks';
+import { CalculatorNodeId } from '@shared/tools/words/domain/nodes';
 
 export interface DragState {
   nodeId: CalculatorNodeId;

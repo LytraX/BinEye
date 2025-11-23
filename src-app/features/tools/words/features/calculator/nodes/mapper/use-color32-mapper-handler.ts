@@ -5,7 +5,7 @@ import {
   CalculatorNodeTypes,
   CalculatorNodeMapperTypes,
   CalculatorNode,
-} from '@shared/tools/words/domain/blocks';
+} from '@shared/tools/words/domain/nodes';
 import { isMapperNode } from '@domain/utils';
 import {
   useCalculatorBitsSheetReferences,

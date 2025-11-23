@@ -5,7 +5,7 @@ import {
   SheetTypeCalculator,
   SheetTypes,
 } from '@shared/tools/words/domain/sheet';
-import { CalculatorNode, CalculatorConnection } from '@shared/tools/words/domain/blocks';
+import { CalculatorNode, CalculatorConnection } from '@shared/tools/words/domain/nodes';
 import { SheetBase } from './sheetbase';
 
 export interface CalculatorSheetRecord extends CalculatorSheetDocumentRecord {

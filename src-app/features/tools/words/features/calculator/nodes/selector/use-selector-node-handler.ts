@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useTranslation } from '@i18n';
-import { CalculatorNodeSelectorTypes } from '@shared/tools/words/domain/blocks';
+import { CalculatorNodeSelectorTypes } from '@shared/tools/words/domain/nodes';
 import { useCalculatorStore } from '@/words/stores/calculator-store';
 import { getNodeConnectionDefinitions } from '../../helpers/connection-helpers';
 import { useNodeColors } from '../use-node-colors';

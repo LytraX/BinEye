@@ -1,6 +1,6 @@
 import React from 'react';
 import { ColorRGBAByteIndexesBE } from '@shared/domain/colors';
-import { CalculatorNodeTypes, CalculatorNodeMapperTypes } from '@shared/tools/words/domain/blocks';
+import { CalculatorNodeTypes, CalculatorNodeMapperTypes } from '@shared/tools/words/domain/nodes';
 import { BitsMapper } from '@/words/ui/mappers/bits-mapper';
 import { Color32Mapper } from '@/words/ui/mappers/color32-mapper';
 import { NodeHeader } from '../base/node-header';

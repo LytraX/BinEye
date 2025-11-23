@@ -2,7 +2,7 @@ import {
   CalculatorConnectionId,
   CalculatorConnectionPointType,
   CalculatorNodeId,
-} from '@shared/tools/words/domain/blocks';
+} from '@shared/tools/words/domain/nodes';
 
 export interface ConnectionState {
   nodeId: CalculatorNodeId;

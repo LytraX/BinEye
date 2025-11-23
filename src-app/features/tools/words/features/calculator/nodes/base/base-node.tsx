@@ -1,5 +1,6 @@
 import React, { ReactNode, useRef, useEffect, useState, useMemo } from 'react';
-import { CalculatorConnectionPointType, BitIntResolution } from '@shared/tools/words/domain/blocks';
+import { CalculatorConnectionPointType } from '@shared/tools/words/domain/nodes';
+import { BitIntResolution } from '@shared/tools/words/domain/blocks';
 import { useCalculatorStore } from '@/words/stores/calculator-store';
 import { ConnectionPointDefinition, isConnectionInvalid } from '../../helpers/connection-helpers';
 import { useNodeDimensions } from '../../contexts/node-dimensions-context';

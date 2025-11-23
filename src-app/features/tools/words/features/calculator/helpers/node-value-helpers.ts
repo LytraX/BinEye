@@ -1,8 +1,5 @@
-import {
-  CalculatorNode,
-  CalculatorNodeTypes,
-  BitIntResolution,
-} from '@shared/tools/words/domain/blocks';
+import { BitIntResolution } from '@shared/tools/words/domain/blocks';
+import { CalculatorNode, CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
 import { integerSignAdjust } from '@utils/integer/convert';
 import { BitsSheetReference } from '@/words/stores/calculator-store';
 

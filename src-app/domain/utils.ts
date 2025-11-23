@@ -3,7 +3,7 @@ import {
   CalculatorNodeTypes,
   CalculatorNumberNodeData,
   CalculatorNodeMapperTypes,
-} from '@shared/tools/words/domain/blocks';
+} from '@shared/tools/words/domain/nodes';
 import { BitInt } from '@shared/data-access/bitint';
 
 export function isBitIntNumberNode(

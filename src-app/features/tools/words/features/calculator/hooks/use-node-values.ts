@@ -1,11 +1,10 @@
 import { useMemo } from 'react';
+import { BitOperations, BitIntResolution } from '@shared/tools/words/domain/blocks';
 import {
   CalculatorNode,
   CalculatorNodeTypes,
-  BitOperations,
-  BitIntResolution,
   CalculatorNodeSelectorTypes,
-} from '@shared/tools/words/domain/blocks';
+} from '@shared/tools/words/domain/nodes';
 import { isBitIntNumberNode, isReferencedNumberNode } from '@domain/utils';
 import { parseConnectionRef } from '../helpers/connection-helpers';
 import type { BitsSheetReference } from '@/words/stores';
