@@ -30,74 +30,70 @@ function ColorRGBASelectorComponent({ value, rRef, gRef, bRef, aRef }: ColorRGBA
   return (
     <div className={styles.container}>
       <div className={styles.channelsWrapper}>
-        <div ref={rRef} className={styles.channel}>
-          <CompactNumberInput
-            type="integer"
-            base={10}
-            intValue={BigInt(rgba.r)}
-            bits={8}
-            signed={false}
-            locked={true}
-            showAnalysis={false}
-            noWrap
-            maxNonAutoWidth={80}
-            showColor
-            colorLabel="R"
-            colorPart={ColorRGBAKeys.R}
-            colorValue={{ a: 255 }}
-          />
-        </div>
-        <div ref={gRef} className={styles.channel}>
-          <CompactNumberInput
-            type="integer"
-            base={10}
-            intValue={BigInt(rgba.g)}
-            bits={8}
-            signed={false}
-            locked={true}
-            showAnalysis={false}
-            noWrap
-            maxNonAutoWidth={80}
-            showColor
-            colorLabel="G"
-            colorPart={ColorRGBAKeys.G}
-            colorValue={{ a: 255 }}
-          />
-        </div>
-        <div ref={bRef} className={styles.channel}>
-          <CompactNumberInput
-            type="integer"
-            base={10}
-            intValue={BigInt(rgba.b)}
-            bits={8}
-            signed={false}
-            locked={true}
-            showAnalysis={false}
-            noWrap
-            maxNonAutoWidth={80}
-            showColor
-            colorLabel="B"
-            colorPart={ColorRGBAKeys.B}
-            colorValue={{ a: 255 }}
-          />
-        </div>
-        <div ref={aRef} className={styles.channel}>
-          <CompactNumberInput
-            type="integer"
-            base={10}
-            intValue={BigInt(rgba.a)}
-            bits={8}
-            signed={false}
-            locked={true}
-            showAnalysis={false}
-            noWrap
-            maxNonAutoWidth={80}
-            showColor
-            colorLabel="A"
-            colorPart={ColorRGBAKeys.A}
-            colorValue={{ r: rgba.r, g: rgba.g, b: rgba.b }}
-          />
-        </div>
+        <CompactNumberInput
+          containerRef={rRef}
+          type="integer"
+          base={10}
+          intValue={BigInt(rgba.r)}
+          bits={8}
+          signed={false}
+          locked={true}
+          showAnalysis={false}
+          noWrap
+          maxNonAutoWidth="100%"
+          showColor
+          colorLabel="R"
+          colorPart={ColorRGBAKeys.R}
+          colorValue={{ a: 255 }}
+        />
+        <CompactNumberInput
+          containerRef={gRef}
+          type="integer"
+          base={10}
+          intValue={BigInt(rgba.g)}
+          bits={8}
+          signed={false}
+          locked={true}
+          showAnalysis={false}
+          noWrap
+          maxNonAutoWidth="100%"
+          showColor
+          colorLabel="G"
+          colorPart={ColorRGBAKeys.G}
+          colorValue={{ a: 255 }}
+        />
+        <CompactNumberInput
+          containerRef={bRef}
+          type="integer"
+          base={10}
+          intValue={BigInt(rgba.b)}
+          bits={8}
+          signed={false}
+          locked={true}
+          showAnalysis={false}
+          noWrap
+          maxNonAutoWidth="100%"
+          showColor
+          colorLabel="B"
+          colorPart={ColorRGBAKeys.B}
+          colorValue={{ a: 255 }}
+        />
+        <CompactNumberInput
+          containerRef={aRef}
+          type="integer"
+          base={10}
+          intValue={BigInt(rgba.a)}
+          bits={8}
+          signed={false}
+          locked={true}
+          showAnalysis={false}
+          noWrap
+          maxNonAutoWidth="100%"
+          showColor
+          colorLabel="A"
+          colorPart={ColorRGBAKeys.A}
+          colorValue={{ r: rgba.r, g: rgba.g, b: rgba.b }}
+        />
       </div>
     </div>
   );

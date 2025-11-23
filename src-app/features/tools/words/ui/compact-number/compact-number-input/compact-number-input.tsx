@@ -8,6 +8,7 @@ import { useCompactNumberInputHandler } from './use-compact-number-input-handler
 import { type CompactNumberInputProps } from './types';
 
 function CompactNumberInputComponent({
+  containerRef,
   noWrap = false,
   colorLabel,
   ...props
@@ -42,6 +43,7 @@ function CompactNumberInputComponent({
 
   return (
     <div
+      ref={containerRef}
       className={styles.container}
       style={{
         width: styleWidth,
