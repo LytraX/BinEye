@@ -281,39 +281,11 @@ function CalculatorSheetInner({ ref }: SheetProps) {
     showSelectorMenu,
   });
 
-  const { valueCache: nodeValues, bitResolutionMap: nodeBitResolutionsRaw } = useNodeValues(
+  const { valueCache: nodeValues, bitResolutionMap: nodeBitResolutions } = useNodeValues(
     nodes,
     connectionVersion,
     sheets
   );
-
-  // Memoize nodeBitResolutions to prevent unnecessary re-renders of ALL nodes
-  // Only create a new Map if the content actually changed
-  const prevBitResolutionsRef = useRef<Map<string, BitIntResolution>>(new Map());
-  const nodeBitResolutions = useMemo(() => {
-    // Check if content changed
-    if (nodeBitResolutionsRaw.size !== prevBitResolutionsRef.current.size) {
-      prevBitResolutionsRef.current = nodeBitResolutionsRaw;
-      return nodeBitResolutionsRaw;
-    }
-
-    // Deep equality check
-    let hasChanged = false;
-    for (const [key, value] of nodeBitResolutionsRaw.entries()) {
-      if (prevBitResolutionsRef.current.get(key) !== value) {
-        hasChanged = true;
-        break;
-      }
-    }
-
-    if (hasChanged) {
-      prevBitResolutionsRef.current = nodeBitResolutionsRaw;
-      return nodeBitResolutionsRaw;
-    }
-
-    // Content hasn't changed, return previous reference to preserve React.memo
-    return prevBitResolutionsRef.current;
-  }, [nodeBitResolutionsRaw]);
 
   useEffect(() => {
     return () => {
@@ -509,14 +481,9 @@ function CalculatorSheetInner({ ref }: SheetProps) {
   // Cache measured connection points for fast tab switching
   // Update cache whenever measurements are ready (after drag, resize, or initial load)
   // But only if the cache is actually different (prevent unnecessary re-renders)
-  // IMPORTANT: We DON'T depend on storedConnectionPoints to avoid circular re-renders!
-  // PERFORMANCE: Use requestIdleCallback to defer updates and avoid blocking UI
-  const storedConnectionPointsRef = useRef(storedConnectionPoints);
-  storedConnectionPointsRef.current = storedConnectionPoints;
-  const cacheUpdateTimeoutRef = useRef<number | null>(null);
-
   useEffect(() => {
     if (!measurementsReady) {
+      // Don't save until measurements are ready
       return;
     }
 
@@ -538,7 +505,7 @@ function CalculatorSheetInner({ ref }: SheetProps) {
 
     // Only save if cache has changed (deep comparison)
     if (hasAny) {
-      const currentCache = storedConnectionPointsRef.current || {};
+      const currentCache = storedConnectionPoints || {};
       const cacheKeys = Object.keys(cache);
       const currentKeys = Object.keys(currentCache);
 
@@ -559,29 +526,18 @@ function CalculatorSheetInner({ ref }: SheetProps) {
         }
       }
 
-      // Only update if actually different, and defer to idle time to avoid blocking
+      // Only update if actually different
       if (isDifferent) {
-        // Cancel any pending update
-        if (cacheUpdateTimeoutRef.current !== null) {
-          cancelIdleCallback(cacheUpdateTimeoutRef.current);
-        }
-
-        // Defer the update to when browser is idle (won't block rendering)
-        cacheUpdateTimeoutRef.current = requestIdleCallback(() => {
-          updateConnectionPoints(cache);
-          cacheUpdateTimeoutRef.current = null;
-        }) as unknown as number;
+        updateConnectionPoints(cache);
       }
     }
-
-    return () => {
-      // Cleanup pending update on unmount
-      if (cacheUpdateTimeoutRef.current !== null) {
-        cancelIdleCallback(cacheUpdateTimeoutRef.current);
-        cacheUpdateTimeoutRef.current = null;
-      }
-    };
-  }, [measurementsReady, nodes, getConnectionPointPosition, updateConnectionPoints]);
+  }, [
+    measurementsReady,
+    nodes,
+    getConnectionPointPosition,
+    updateConnectionPoints,
+    storedConnectionPoints,
+  ]);
 
   // Handle keyboard events
   useEffect(() => {

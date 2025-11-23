@@ -101,9 +101,10 @@ export const NodeDimensionsProvider: React.FC<{ children: ReactNode; disabled?: 
     });
   }, []);
 
-  // Batch connection point updates to prevent render cascades
+  // Batch connection point updates to prevent render cascades, but use microtask queue
+  // instead of RAF to minimize delay (executes before next paint, not next frame)
   const pendingUpdatesRef = React.useRef<Map<string, ConnectionPointPosition | null>>(new Map());
-  const batchTimeoutRef = React.useRef<number | null>(null);
+  const batchTimeoutRef = React.useRef<Promise<void> | null>(null);
 
   const flushPendingUpdates = useCallback(() => {
     if (pendingUpdatesRef.current.size === 0) return;
@@ -144,25 +145,18 @@ export const NodeDimensionsProvider: React.FC<{ children: ReactNode; disabled?: 
       const key = `${nodeId}::${pointId}`;
       pendingUpdatesRef.current.set(key, position);
 
-      // Batch updates using RAF for smooth 60fps updates
+      // Batch updates using microtask (Promise) instead of RAF
+      // This executes BEFORE next paint (same frame), not next frame
+      // Prevents render cascades while avoiding one-frame delay
       if (batchTimeoutRef.current === null) {
-        batchTimeoutRef.current = requestAnimationFrame(() => {
+        batchTimeoutRef.current = Promise.resolve().then(() => {
           batchTimeoutRef.current = null;
           flushPendingUpdates();
-        }) as unknown as number;
+        });
       }
     },
     [flushPendingUpdates]
   );
-
-  // Cleanup RAF on unmount
-  useEffect(() => {
-    return () => {
-      if (batchTimeoutRef.current !== null) {
-        cancelAnimationFrame(batchTimeoutRef.current);
-      }
-    };
-  }, []);
 
   const getConnectionPointPosition = useCallback(
     (nodeId: string, pointId: string) => {
