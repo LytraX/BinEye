@@ -9,6 +9,7 @@ export default {
   delete: 'Delete',
   remove: 'Remove',
   copyValue: 'Copy Value',
+  copyAllValues: 'Copy All Values',
   attach: 'Attach',
   detach: 'Detach',
   cancel: 'Cancel',
@@ -16,4 +17,7 @@ export default {
   yes: 'Yes',
   no: 'No',
   ok: 'OK',
+  reset: 'Reset',
+  clear: 'Clear',
+  none: 'None',
 };

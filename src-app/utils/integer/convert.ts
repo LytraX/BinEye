@@ -1,6 +1,9 @@
 export type ConverterType = 'integer' | 'float';
 export type ConverterAlphabet =
-  | { name: 'standard' }
+  | {
+      name: 'standard';
+      base: 10;
+    }
   | {
       name: 'ascii';
       base: number;
@@ -38,6 +41,7 @@ export function expandConverterOption(option: string): Converter | null {
       type: 'float',
       alphabet: {
         name: 'standard',
+        base: 10,
       },
     };
   }

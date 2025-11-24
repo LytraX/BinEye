@@ -293,6 +293,14 @@ export function getNodeConnectionDefinitions(node: CalculatorNode): ConnectionPo
         label,
       });
     });
+  } else if (node.type === CalculatorNodeTypes.Monitor) {
+    definitions.push({
+      id: 'input',
+      type: 'receiver',
+      x: 0,
+      y: 0.5,
+      dataType: 'number',
+    });
   }
 
   return definitions;

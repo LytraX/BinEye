@@ -17,6 +17,7 @@ interface UseToolbarDragDropParams {
   showNumberLinkMenu: (anchor: HTMLElement, position: Point) => void;
   showMapperMenu: (anchor: HTMLElement, position: Point) => void;
   showSelectorMenu: (anchor: HTMLElement, position: Point) => void;
+  showMonitorMenu: (anchor: HTMLElement, position: Point) => void;
 }
 
 export function useToolbarDragDrop({
@@ -27,6 +28,7 @@ export function useToolbarDragDrop({
   showNumberLinkMenu,
   showMapperMenu,
   showSelectorMenu,
+  showMonitorMenu,
 }: UseToolbarDragDropParams) {
   const { t } = useTranslation('tools.words');
   const [activeDragId, setActiveDragId] = useState<string | null>(null);
@@ -125,6 +127,15 @@ export function useToolbarDragDrop({
         return;
       }
 
+      if (nodeType === CalculatorNodeTypes.Monitor) {
+        const tempAnchor = createMenuAnchor({ finalX, finalY, menuType: 'monitor' });
+        showMonitorMenu(tempAnchor, { x, y });
+
+        setActiveDragId(null);
+        setActiveDragData(null);
+        return;
+      }
+
       // Create the node at drop position
       if (nodeType === CalculatorNodeTypes.Number) {
         const newNode: CalculatorNode = {
@@ -183,6 +194,7 @@ export function useToolbarDragDrop({
       showNumberLinkMenu,
       showMapperMenu,
       showSelectorMenu,
+      showMonitorMenu,
       addNode,
     ]
   );
@@ -214,6 +226,9 @@ export function useToolbarDragDrop({
     } else if (nodeType === CalculatorNodeTypes.Selector) {
       label = t('nodes.selector');
       backgroundColor = themeColor('tools.words.sheets.calculator.nodes.selector.accent');
+    } else if (nodeType === CalculatorNodeTypes.Monitor) {
+      label = t('nodes.monitor');
+      backgroundColor = themeColor('tools.words.sheets.calculator.nodes.monitor.accent');
     }
 
     if (!label) return null;

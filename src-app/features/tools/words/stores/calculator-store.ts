@@ -37,17 +37,7 @@ interface MoreMenuContext {
   node: CalculatorNode | null;
 }
 
-interface NumberLinkMenuContext {
-  anchorEl: HTMLElement | null;
-  dropPosition: Point | null;
-}
-
-interface MapperMenuContext {
-  anchorEl: HTMLElement | null;
-  dropPosition: Point | null;
-}
-
-interface SelectorMenuContext {
+interface DropMenuContext {
   anchorEl: HTMLElement | null;
   dropPosition: Point | null;
 }
@@ -71,9 +61,10 @@ interface CalculatorState {
   spacePressed: boolean;
   nodeZIndexStack: CalculatorNodeId[]; // Stack order for z-index (last = top)
   moreMenu: MoreMenuContext;
-  numberLinkMenu: NumberLinkMenuContext;
-  mapperMenu: MapperMenuContext;
-  selectorMenu: SelectorMenuContext;
+  numberLinkMenu: DropMenuContext;
+  mapperMenu: DropMenuContext;
+  selectorMenu: DropMenuContext;
+  monitorMenu: DropMenuContext;
 }
 
 interface UpdateNodeIntOptions {
@@ -112,6 +103,8 @@ interface CalculatorStore extends CalculatorState {
     options?: UpdateNodeIntOptions
   ) => void;
   updateNodeInputCount: (nodeId: CalculatorNodeId, inputCount: number) => void;
+  updateMonitorNodeConverters: (nodeId: CalculatorNodeId, converters: string[]) => void;
+  updateMonitorNodeSigned: (nodeId: CalculatorNodeId, signed: boolean) => void;
   removeNode: (nodeId: CalculatorNodeId) => void;
 
   // Connection points
@@ -155,6 +148,8 @@ interface CalculatorStore extends CalculatorState {
   hideMapperMenu: () => void;
   showSelectorMenu: (anchorEl: HTMLElement, dropPosition?: Point) => void;
   hideSelectorMenu: () => void;
+  showMonitorMenu: (anchorEl: HTMLElement, dropPosition?: Point) => void;
+  hideMonitorMenu: () => void;
   clipboardCopyNumberNode: (node: CalculatorNode) => Promise<void>;
   linkNumberNodeToBitsSheet: (
     nodeId: CalculatorNodeId,
@@ -184,6 +179,7 @@ const initialCalculatorState: () => CalculatorState = () => ({
   numberLinkMenu: { anchorEl: null, dropPosition: null },
   mapperMenu: { anchorEl: null, dropPosition: null },
   selectorMenu: { anchorEl: null, dropPosition: null },
+  monitorMenu: { anchorEl: null, dropPosition: null },
 });
 
 export const useCalculatorStore = create<CalculatorStore>((set, get) => ({
@@ -601,6 +597,48 @@ export const useCalculatorStore = create<CalculatorStore>((set, get) => ({
     });
   },
 
+  updateMonitorNodeConverters(nodeId, converters) {
+    const { sheetId } = get();
+    set(state => {
+      const newNodes = state.nodes.map(node => {
+        if (node.id === nodeId && node.type === CalculatorNodeTypes.Monitor) {
+          return { ...node, converters };
+        }
+        return node;
+      });
+
+      useSheetsStore
+        .getState()
+        .updateCalculatorSheet(
+          sheetId,
+          { nodes: newNodes },
+          { store: ENABLE_CALCULATOR_PERSISTENCE }
+        );
+      return { nodes: newNodes };
+    });
+  },
+
+  updateMonitorNodeSigned(nodeId, signed) {
+    const { sheetId } = get();
+    set(state => {
+      const newNodes = state.nodes.map(node => {
+        if (node.id === nodeId && node.type === CalculatorNodeTypes.Monitor) {
+          return { ...node, signed };
+        }
+        return node;
+      });
+
+      useSheetsStore
+        .getState()
+        .updateCalculatorSheet(
+          sheetId,
+          { nodes: newNodes },
+          { store: ENABLE_CALCULATOR_PERSISTENCE }
+        );
+      return { nodes: newNodes };
+    });
+  },
+
   removeNode(nodeId) {
     const { sheetId } = get();
     set(state => {
@@ -974,6 +1012,24 @@ export const useCalculatorStore = create<CalculatorStore>((set, get) => ({
     });
   },
 
+  showMonitorMenu(anchorEl, dropPosition) {
+    set({
+      monitorMenu: {
+        anchorEl: get().monitorMenu.anchorEl === anchorEl ? null : anchorEl,
+        dropPosition: dropPosition ?? null,
+      },
+    });
+  },
+
+  hideMonitorMenu() {
+    set({
+      monitorMenu: {
+        anchorEl: null,
+        dropPosition: null,
+      },
+    });
+  },
+
   async clipboardCopyNumberNode(node) {
     if (!isBitIntNumberNode(node) && !isReferencedNumberNode(node)) {
       return;
@@ -1121,4 +1177,10 @@ export function useCalculatorSelectorMenu() {
   const { anchorEl, dropPosition } = useCalculatorStore(state => state.selectorMenu);
   const hideSelectorMenu = useCalculatorStore(state => state.hideSelectorMenu);
   return { anchorEl, dropPosition, hideSelectorMenu };
+}
+
+export function useCalculatorMonitorMenu() {
+  const { anchorEl, dropPosition } = useCalculatorStore(state => state.monitorMenu);
+  const hideMonitorMenu = useCalculatorStore(state => state.hideMonitorMenu);
+  return { anchorEl, dropPosition, hideMonitorMenu };
 }

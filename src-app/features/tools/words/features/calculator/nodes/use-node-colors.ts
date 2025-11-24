@@ -18,6 +18,8 @@ export function useNodeColors(node: CalculatorNode) {
       nodeTypeKey = 'mapper';
     } else if (node.type === 'selector') {
       nodeTypeKey = 'selector';
+    } else if (node.type === 'monitor') {
+      nodeTypeKey = 'monitor';
     }
 
     if (nodeTypeKey) {

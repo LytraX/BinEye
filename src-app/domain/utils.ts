@@ -58,3 +58,18 @@ export function isColor32MapperNode(
     node?.type === CalculatorNodeTypes.Mapper && node.mapType === CalculatorNodeMapperTypes.Color32
   );
 }
+
+export function isMonitorNode(node: CalculatorNode | null | undefined): node is CalculatorNode & {
+  type: typeof CalculatorNodeTypes.Monitor;
+} {
+  return node?.type === CalculatorNodeTypes.Monitor;
+}
+
+export function isNumberMonitorNode(
+  node: CalculatorNode | null | undefined
+): node is CalculatorNode & {
+  type: typeof CalculatorNodeTypes.Monitor;
+  monitorType: 'number';
+} {
+  return node?.type === CalculatorNodeTypes.Monitor && node.monitorType === 'number';
+}

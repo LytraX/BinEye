@@ -7,9 +7,10 @@ export const CalculatorNodeTypes = {
   Number: 'number',
   Operation: 'operation',
   Selector: 'selector',
+  Composer: 'composer',
   Mapper: 'mapper',
   Converter: 'converter',
-  Output: 'output',
+  Monitor: 'monitor',
 } as const;
 export type CalculatorNodeType = (typeof CalculatorNodeTypes)[keyof typeof CalculatorNodeTypes];
 
@@ -27,6 +28,14 @@ export const CalculatorNodeSelectorTypes = {
 } as const;
 export type CalculatorNodeSelectorType =
   (typeof CalculatorNodeSelectorTypes)[keyof typeof CalculatorNodeSelectorTypes];
+
+export const CalculatorNodeMonitorTypes = {
+  Number: 'number',
+  Color: 'color',
+  Bits: 'bits',
+} as const;
+export type CalculatorNodeMonitorType =
+  (typeof CalculatorNodeMonitorTypes)[keyof typeof CalculatorNodeMonitorTypes];
 
 export type CalculatorConnectionId = string;
 export const CalculatorConnectionPointTypes = {
@@ -75,5 +84,19 @@ export type CalculatorNode = {
   | {
       type: typeof CalculatorNodeTypes.Selector;
       selectorType: CalculatorNodeSelectorType;
+    }
+  | {
+      type: typeof CalculatorNodeTypes.Monitor;
+      monitorType: typeof CalculatorNodeMonitorTypes.Number;
+      converters: string[];
+      signed: boolean;
+    }
+  | {
+      type: typeof CalculatorNodeTypes.Monitor;
+      monitorType: typeof CalculatorNodeMonitorTypes.Color;
+    }
+  | {
+      type: typeof CalculatorNodeTypes.Monitor;
+      monitorType: typeof CalculatorNodeMonitorTypes.Bits;
     }
 );

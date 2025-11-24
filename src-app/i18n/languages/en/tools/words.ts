@@ -5,6 +5,12 @@ export default {
   numberSheet: 'Number Sheet',
   calculatorSheet: 'Calculator Sheet',
   numberReferences: 'Number References',
+  converters: {
+    one: 'Converter',
+    many: 'Converters',
+    asciiAlphabet: 'ASCII Alphabet',
+    arithmetic: 'Arithmetic',
+  },
   nodes: {
     number: 'Number',
     operation: 'Operation',
@@ -12,6 +18,7 @@ export default {
     selector: 'Selector',
     converter: 'Converter',
     output: 'Output',
+    monitor: 'Monitor',
     numberLink: 'Number Link',
     linkNumber: 'Link Number',
     unlinkNumber: 'Unlink Number',
@@ -20,5 +27,8 @@ export default {
     selectorIntegerWords: 'Integer Words Selector',
     selectorColorRGBA: 'Color RGBA Selector',
     selectorBitRange: 'Bit Range Selector',
+    monitorNumber: 'Number Monitor',
+    monitorColor: 'Color Monitor',
+    monitorBits: 'Bits Monitor',
   },
 };

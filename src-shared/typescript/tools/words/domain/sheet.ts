@@ -31,6 +31,7 @@ import {
 import {
   CalculatorNode,
   CalculatorNodeMapperTypes,
+  CalculatorNodeMonitorTypes,
   CalculatorNodeSelectorTypes,
   CalculatorNodeTypes,
 } from './nodes';
@@ -169,11 +170,35 @@ export const CalculatorNodeSelectorSchema = extend(CalculatorNodeCommonSchema, {
   ]),
 });
 
+export const CalculatorNodeMonitorNumberSchema = extend(CalculatorNodeCommonSchema, {
+  type: literal(CalculatorNodeTypes.Monitor),
+  monitorType: literal(CalculatorNodeMonitorTypes.Number),
+  converters: array(string()),
+  signed: boolean(),
+});
+
+export const CalculatorNodeMonitorColorSchema = extend(CalculatorNodeCommonSchema, {
+  type: literal(CalculatorNodeTypes.Monitor),
+  monitorType: literal(CalculatorNodeMonitorTypes.Color),
+});
+
+export const CalculatorNodeMonitorBitsSchema = extend(CalculatorNodeCommonSchema, {
+  type: literal(CalculatorNodeTypes.Monitor),
+  monitorType: literal(CalculatorNodeMonitorTypes.Bits),
+});
+
+export const CalculatorNodeMonitorSchema = discriminatedUnion('monitorType', [
+  CalculatorNodeMonitorNumberSchema,
+  CalculatorNodeMonitorColorSchema,
+  CalculatorNodeMonitorBitsSchema,
+]);
+
 export const CalculatorNodeSchema = discriminatedUnion('type', [
   CalculatorNodeNumberSchema,
   CalculatorNodeOperatorSchema,
   CalculatorNodeMapperSchema,
   CalculatorNodeSelectorSchema,
+  CalculatorNodeMonitorSchema,
 ]);
 
 export const CalculatorSheetDocumentRecordSchema = extend(SheetDocumentRecordSchema, {

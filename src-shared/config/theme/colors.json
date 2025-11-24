@@ -101,6 +101,12 @@
                 "dark": "#f5e30b",
                 "light": "#fff"
               }
+            },
+            "monitor": {
+              "accent": {
+                "dark": "#ffffff",
+                "light": "#fff"
+              }
             }
           }
         }

@@ -79,6 +79,7 @@ export function CalculatorSheetToolbar() {
     showNumberLinkMenu,
     showMapperMenu,
     showSelectorMenu,
+    showMonitorMenu,
   } = useCalculatorStore();
   const wordsSettings = useWordsSettings();
   const options = useMemo(() => {
@@ -133,6 +134,15 @@ export function CalculatorSheetToolbar() {
         accent: selectorAccent,
         border: Color(selectorAccent).alpha(BORDER_ALPHA).string(),
         background: Color(selectorAccent).alpha(BG_ALPHA).string(),
+      },
+      monitor: {
+        accent: themeColor('tools.words.sheets.calculator.nodes.monitor.accent'),
+        border: Color(themeColor('tools.words.sheets.calculator.nodes.monitor.accent'))
+          .alpha(BORDER_ALPHA)
+          .string(),
+        background: Color(themeColor('tools.words.sheets.calculator.nodes.monitor.accent'))
+          .alpha(BG_ALPHA)
+          .string(),
       },
     };
   }, []);
@@ -200,6 +210,10 @@ export function CalculatorSheetToolbar() {
 
   const handleAddSelectorNode = (e: React.MouseEvent<HTMLButtonElement>) => {
     showSelectorMenu(e.currentTarget);
+  };
+
+  const handleAddMonitorNode = (e: React.MouseEvent<HTMLButtonElement>) => {
+    showMonitorMenu(e.currentTarget);
   };
 
   const handleViewControlsAction = (_event: React.MouseEvent<HTMLElement>, value: string[]) => {
@@ -272,6 +286,15 @@ export function CalculatorSheetToolbar() {
           borderColor={colors.selector.border}
         >
           {t('nodes.selector')}
+        </DraggableButton>
+        <DraggableButton
+          nodeType={CalculatorNodeTypes.Monitor}
+          onClick={handleAddMonitorNode}
+          backgroundColor={colors.monitor.background}
+          textColor={colors.text}
+          borderColor={colors.monitor.border}
+        >
+          {t('nodes.monitor')}
         </DraggableButton>
       </ButtonGroup>
 

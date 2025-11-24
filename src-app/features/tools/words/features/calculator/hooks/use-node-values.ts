@@ -196,6 +196,14 @@ export function useNodeValues(
             computed = calculate(parsed.nodeId, visited, parsed.pointId);
           }
         }
+      } else if (node.type === CalculatorNodeTypes.Monitor) {
+        const inputConnection = node.connections['input'];
+        if (inputConnection && typeof inputConnection === 'string') {
+          const parsed = parseConnectionRef(inputConnection);
+          if (parsed) {
+            computed = calculate(parsed.nodeId, visited, parsed.pointId);
+          }
+        }
       } else if (node.type === CalculatorNodeTypes.Operation) {
         if (node.operation === BitOperations.BitwiseNot) {
           const inputAConnection = node.connections['input-a'];

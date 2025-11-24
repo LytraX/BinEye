@@ -1,4 +1,4 @@
-import { memo, useMemo, useState } from 'react';
+import { memo, useCallback, useMemo, useState } from 'react';
 import { BitIntResolution, BlockType } from '@shared/tools/words/domain/blocks';
 import { printToBase } from '@utils/integer/convert';
 import { printToFloat } from '@utils/float/convert';
@@ -20,7 +20,11 @@ export interface CompactNumberViewProps {
   base: number;
   intValue: bigint;
   signed?: boolean;
+  showBase?: boolean;
+  showBits?: boolean;
+  showSign?: boolean;
   showBitHover?: boolean;
+  onSignChange?: (signed: boolean) => void;
 }
 
 function CompactNumberViewComponent({
@@ -29,7 +33,11 @@ function CompactNumberViewComponent({
   base,
   intValue,
   signed: propSigned,
+  showBase = false,
+  showBits = true,
+  showSign = true,
   showBitHover = true,
+  onSignChange,
 }: CompactNumberViewProps) {
   // Calculate optimal state directly from intValue
   const optimalState = useMemo(() => {
@@ -78,6 +86,12 @@ function CompactNumberViewComponent({
   // Calculate optimal font size
   const fontSize = getFontSize(displayValue, width);
 
+  const handleSignClick = useCallback(() => {
+    if (onSignChange) {
+      onSignChange(!signed);
+    }
+  }, [onSignChange, signed]);
+
   return (
     <div
       className={styles.container}
@@ -99,12 +113,15 @@ function CompactNumberViewComponent({
             <span>BIT {hoveredBit + 1}</span>
           ) : (
             <>
-              <span>{bits} BIT</span>
-              {type !== 'float' && <span>{getSignLabel(signed)}</span>}
+              {showBits && <span>{bits} BIT</span>}
+              {showBase && <span>{type === 'integer' ? `BASE ${base}` : `FLOAT ${bits}`}</span>}
+              {showSign && type !== 'float' && (
+                <span onClick={handleSignClick}>{getSignLabel(signed)}</span>
+              )}
             </>
           )}
         </div>
-        {type === 'integer' && (
+        {showBits && type === 'integer' && (
           <CompactBits
             bits={bits}
             intValue={maskedIntValue}

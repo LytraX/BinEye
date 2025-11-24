@@ -16,7 +16,6 @@ import {
   DragOverlay,
 } from '@dnd-kit/core';
 import { Point } from '@shared/tools/words/domain/sheet';
-import { BitIntResolution } from '@shared/tools/words/domain/blocks';
 import {
   CalculatorNodeTypes,
   CalculatorConnectionPointType,
@@ -42,11 +41,13 @@ import {
   NodeDimensionsProvider,
   useNodeDimensions,
 } from '@/words/features/calculator/contexts/node-dimensions-context';
+import { MonitorNodeMoreMenu } from '@/words/features/calculator/nodes/monitor/monitor-node-more-menu';
 import { NumberNodeMoreMenu } from '@/words/features/calculator/nodes/number/number-node-more-menu';
 import { OperatorNode } from '@/words/features/calculator/nodes/operator/operator-node';
 import { NumberNode } from '@/words/features/calculator/nodes/number/number-node';
 import { MapperNode } from '@/words/features/calculator/nodes/mapper/mapper-node';
 import { SelectorNode } from '@/words/features/calculator/nodes/selector/selector-node';
+import { MonitorNode } from '@/words/features/calculator/nodes/monitor/monitor-node';
 import { useNodeValues } from '@/words/features/calculator/hooks/use-node-values';
 import { useDragAnimation } from '@/words/features/calculator/hooks/use-drag-animation';
 import { useToolbarDragDrop } from '@/words/features/calculator/hooks/use-toolbar-drag-drop';
@@ -54,9 +55,10 @@ import { useWordsSettings } from '@/words/stores/words-settings';
 import { SheetProps } from '../types';
 import { CalculatorSheetToolbar } from './calculator-sheet-toolbar';
 import { NumberLinkMenu } from './number-link-menu';
-import styles from './calculator-sheet.module.scss';
 import { SelectorMenu } from './selector-menu';
 import { MapperMenu } from './mapper-menu';
+import { MonitorMenu } from './monitor-menu';
+import styles from './calculator-sheet.module.scss';
 
 const DOT_RADIUS = 6;
 const DOT_HOVER_RADIUS = 15;
@@ -150,6 +152,7 @@ function CalculatorSheetInner({ ref }: SheetProps) {
     showNumberLinkMenu,
     showMapperMenu,
     showSelectorMenu,
+    showMonitorMenu,
     addNode,
     storedConnectionPoints,
     updateConnectionPoints,
@@ -279,6 +282,7 @@ function CalculatorSheetInner({ ref }: SheetProps) {
     showNumberLinkMenu,
     showMapperMenu,
     showSelectorMenu,
+    showMonitorMenu,
   });
 
   const { valueCache: nodeValues, bitResolutionMap: nodeBitResolutions } = useNodeValues(
@@ -1009,9 +1013,11 @@ function CalculatorSheetInner({ ref }: SheetProps) {
         {/* Toolbar */}
         <CalculatorSheetToolbar />
         <NumberNodeMoreMenu />
+        <MonitorNodeMoreMenu />
         <NumberLinkMenu />
         <MapperMenu />
         <SelectorMenu />
+        <MonitorMenu />
 
         {/* Main canvas */}
         <div
@@ -1233,6 +1239,25 @@ function CalculatorSheetInner({ ref }: SheetProps) {
                     zIndex={getNodeZIndex(nodeWithPosition.id)}
                     onDragStart={handleNodeDragStart}
                     onConnectionMouseDown={handleConnectionMouseDown}
+                    onDelete={handleNodeDelete}
+                    onClick={handleNodeClick}
+                    nodeBitResolutions={nodeBitResolutions}
+                  />
+                );
+              } else if (nodeWithPosition.type === CalculatorNodeTypes.Monitor) {
+                return (
+                  <MonitorNode
+                    key={nodeWithPosition.id}
+                    nodeId={nodeWithPosition.id}
+                    node={nodeWithPosition}
+                    value={value}
+                    spacePressed={spacePressed}
+                    hoveredPointId={hoveredPointId}
+                    dotRadius={DOT_RADIUS}
+                    zIndex={getNodeZIndex(nodeWithPosition.id)}
+                    onDragStart={handleNodeDragStart}
+                    onConnectionMouseDown={handleConnectionMouseDown}
+                    onMoreMenu={handleNodeMoreMenu}
                     onDelete={handleNodeDelete}
                     onClick={handleNodeClick}
                     nodeBitResolutions={nodeBitResolutions}
