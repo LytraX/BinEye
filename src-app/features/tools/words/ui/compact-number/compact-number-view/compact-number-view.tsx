@@ -1,5 +1,8 @@
 import { memo, useCallback, useMemo, useState } from 'react';
+import { TbClipboard as ClipboardIcon } from 'react-icons/tb';
+import cc from 'classcat';
 import { BitIntResolution, BlockType } from '@shared/tools/words/domain/blocks';
+import { clipboardManager } from '@shared/services/clipboard-manager';
 import { printToBase } from '@utils/integer/convert';
 import { printToFloat } from '@utils/float/convert';
 import { FloatStandard } from '@utils/float/types';
@@ -12,7 +15,6 @@ import {
   getSignLabel,
 } from '../shared/utils';
 import styles from '../shared/compact-number-input.module.scss';
-import cc from 'classcat';
 
 export interface CompactNumberViewProps {
   type: BlockType;
@@ -92,6 +94,10 @@ function CompactNumberViewComponent({
     }
   }, [onSignChange, signed]);
 
+  const handleClipboardCopy = useCallback(() => {
+    void clipboardManager.writeText(displayValue.toString());
+  }, [displayValue]);
+
   return (
     <div
       className={styles.container}
@@ -108,18 +114,23 @@ function CompactNumberViewComponent({
         {displayValue}
       </div>
       <div className={styles.analysis} style={{ opacity: 0.8 }}>
-        <div className={styles.info}>
-          {showBitHover && hoveredBit !== null ? (
-            <span>BIT {hoveredBit + 1}</span>
-          ) : (
-            <>
-              {showBits && <span>{bits} BIT</span>}
-              {showBase && <span>{type === 'integer' ? `BASE ${base}` : `FLOAT ${bits}`}</span>}
-              {showSign && type !== 'float' && (
-                <span onClick={handleSignClick}>{getSignLabel(signed)}</span>
-              )}
-            </>
-          )}
+        <div className={styles.infoContainer}>
+          <div className={styles.info}>
+            {showBitHover && hoveredBit !== null ? (
+              <span>BIT {hoveredBit + 1}</span>
+            ) : (
+              <>
+                {showBits && <span>{bits} BIT</span>}
+                {showBase && <span>{type === 'integer' ? `BASE ${base}` : `FLOAT ${bits}`}</span>}
+                {showSign && type !== 'float' && (
+                  <span onClick={handleSignClick}>{getSignLabel(signed)}</span>
+                )}
+              </>
+            )}
+          </div>
+          <div className={styles.copyButton} onClick={handleClipboardCopy}>
+            <ClipboardIcon />
+          </div>
         </div>
         {showBits && type === 'integer' && (
           <CompactBits

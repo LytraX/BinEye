@@ -64,11 +64,9 @@ export function MonitorNodeMoreMenu() {
         >
           <ConverterPicker
             inline
-            value={
-              isNumberMonitor
-                ? (monitorNode?.converters ?? DefaultIntConverters)
-                : DefaultIntConverters
-            }
+            itemsPerRow={8}
+            maxWidth={300}
+            value={isNumberMonitor ? monitorNode.converters : []}
             onChange={handleChangeConverters}
             onReset={handleResetConverters}
             onClear={handleClearConverters}

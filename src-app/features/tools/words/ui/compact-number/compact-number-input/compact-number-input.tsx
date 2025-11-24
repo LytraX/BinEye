@@ -1,5 +1,6 @@
 import { memo } from 'react';
 import cc from 'classcat';
+import { TbClipboard as ClipboardIcon } from 'react-icons/tb';
 import { ColorRGBAKeys } from '@shared/domain/colors';
 import styles from '../shared/compact-number-input.module.scss';
 import { CompactBits } from '../shared/compact-bits';
@@ -39,6 +40,7 @@ function CompactNumberInputComponent({
     handleKeyDown,
     handleBlur,
     handleBitToggle,
+    handleClipboardCopy,
   } = useCompactNumberInputHandler(props);
 
   return (
@@ -82,15 +84,20 @@ function CompactNumberInputComponent({
       )}
       {showAnalysis && (
         <div className={styles.analysis} style={{ opacity: isEditing ? 0.6 : 0.8 }}>
-          <div className={styles.info}>
-            {hoveredBit !== null ? (
-              <span>BIT {hoveredBit + 1}</span>
-            ) : (
-              <>
-                <span>{bits} BIT</span>
-                {type !== 'float' && <span>{getSignLabel(signed)}</span>}
-              </>
-            )}
+          <div className={styles.infoContainer}>
+            <div className={styles.info}>
+              {hoveredBit !== null ? (
+                <span>BIT {hoveredBit + 1}</span>
+              ) : (
+                <>
+                  <span>{bits} BIT</span>
+                  {type !== 'float' && <span>{getSignLabel(signed)}</span>}
+                </>
+              )}
+            </div>
+            <div className={styles.copyButton} onClick={handleClipboardCopy}>
+              <ClipboardIcon />
+            </div>
           </div>
           {type === 'integer' && (
             <CompactBits
@@ -107,10 +114,17 @@ function CompactNumberInputComponent({
           className={styles.colorView}
           style={{ '--compact-number-input-color-value': colorCssValue } as React.CSSProperties}
         >
-          <div className={styles.info}>
-            {colorLabel && <span>{colorLabel}</span>}
-            <div className={cc([styles.color, colorPart === ColorRGBAKeys.A && styles.colorAlpha])}>
-              <div className={styles.colorValue} />
+          <div className={styles.infoContainer}>
+            <div className={styles.info}>
+              {colorLabel && <span>{colorLabel}</span>}
+              <div
+                className={cc([styles.color, colorPart === ColorRGBAKeys.A && styles.colorAlpha])}
+              >
+                <div className={styles.colorValue} />
+              </div>
+            </div>
+            <div className={styles.copyButton} onClick={handleClipboardCopy}>
+              <ClipboardIcon />
             </div>
           </div>
         </div>

@@ -3,6 +3,7 @@ import {
   CalculatorNodeTypes,
   CalculatorNumberNodeData,
   CalculatorNodeMapperTypes,
+  CalculatorNodeMonitorTypes,
 } from '@shared/tools/words/domain/nodes';
 import { BitInt } from '@shared/data-access/bitint';
 
@@ -69,7 +70,10 @@ export function isNumberMonitorNode(
   node: CalculatorNode | null | undefined
 ): node is CalculatorNode & {
   type: typeof CalculatorNodeTypes.Monitor;
-  monitorType: 'number';
+  monitorType: typeof CalculatorNodeMonitorTypes.Number;
 } {
-  return node?.type === CalculatorNodeTypes.Monitor && node.monitorType === 'number';
+  return (
+    node?.type === CalculatorNodeTypes.Monitor &&
+    node.monitorType === CalculatorNodeMonitorTypes.Number
+  );
 }

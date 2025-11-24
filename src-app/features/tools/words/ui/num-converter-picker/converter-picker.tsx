@@ -7,6 +7,8 @@ import { NumConverterPickerProps } from './types';
 
 interface ConverterPickerProps extends NumConverterPickerProps {
   inline?: boolean;
+  itemsPerRow?: number;
+  maxWidth?: number | string;
 }
 
 const ASCII_OPTIONS = Array.from({ length: 63 }, (_, i) => `A${i + 2}`);
@@ -16,6 +18,8 @@ const OPTION_SX = { width: '100%' };
 
 export function ConverterPicker({
   inline = false,
+  itemsPerRow = 6,
+  maxWidth = 240,
   value = [],
   onChange,
   onReset,
@@ -56,7 +60,7 @@ export function ConverterPicker({
         borderColor: inline ? 'transparent' : theme.vars.palette.neutral.outlinedBorder,
         backgroundColor: inline ? 'transparent' : theme.vars.palette.background.surface,
         minWidth: 160,
-        maxWidth: 240,
+        maxWidth,
         px: inline ? 0 : 1,
       })}
     >
@@ -64,7 +68,7 @@ export function ConverterPicker({
       <Box
         sx={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(6, 1fr)',
+          gridTemplateColumns: `repeat(${itemsPerRow}, 1fr)`,
           gap: 0.5,
           mt: 1,
           ':last-child': {

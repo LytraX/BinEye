@@ -6,6 +6,7 @@ export default {
   close: 'Close',
   or: 'or',
   copy: 'Copy',
+  copyToClipboard: 'Copy to Clipboard',
   delete: 'Delete',
   remove: 'Remove',
   copyValue: 'Copy Value',

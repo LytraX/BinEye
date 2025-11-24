@@ -60,6 +60,10 @@ declare global {
       success: boolean;
       error?: FSB_ERROR_FILE_WRITE_FAILED | FSB_ERROR_INVALID_ARGUMENTS;
     }>;
+    clipboardWriteText?: (text: string) => Promise<{
+      success: boolean;
+      error?: string;
+    }>;
     openExternalUrl?: (url: string) => Promise<void>;
   }
 }
