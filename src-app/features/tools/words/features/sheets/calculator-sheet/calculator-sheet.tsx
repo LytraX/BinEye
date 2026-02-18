@@ -710,6 +710,8 @@ function CalculatorSheetInner({ ref }: SheetProps) {
 
   // Handle container mouse down (for panning)
   const handleContainerMouseDown = (e: React.MouseEvent) => {
+    if (e.button !== 0) return; // Only left mouse button
+
     // Allow panning if space is pressed OR if dragLock is enabled and clicking on canvas
     const canPan = spacePressed || (dragLock && isClickOnCanvas(e));
     if (canPan) {
@@ -958,6 +960,10 @@ function CalculatorSheetInner({ ref }: SheetProps) {
     }
   };
 
+  const handleContextMenu = (e: React.MouseEvent) => {
+    e.preventDefault();
+  };
+
   // Get connection edges for rendering - memo based on connection structure only
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const connectionEdges = useMemo(() => getConnectionEdges(nodes), [nodes, connectionVersion]);
@@ -1047,6 +1053,7 @@ function CalculatorSheetInner({ ref }: SheetProps) {
           onMouseDown={handleContainerMouseDown}
           onMouseMove={handleMouseMove}
           onMouseUp={handleMouseUp}
+          onContextMenu={handleContextMenu}
         >
           {/* SVG for connections */}
           <svg className={styles.svgConnections}>

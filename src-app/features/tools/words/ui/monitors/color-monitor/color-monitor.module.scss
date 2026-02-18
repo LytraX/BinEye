@@ -1,0 +1,29 @@
+.container {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  padding: 12px;
+}
+
+.visualsWrapper {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: normal;
+  padding: 8px 20px;
+}
+
+.inputsWrapper {
+  display: flex;
+  flex-direction: row;
+  gap: 2px;
+  max-width: 400px;
+  justify-content: stretch;
+  flex-wrap: nowrap;
+}
+
+.empty {
+  padding: 12px;
+  text-align: center;
+  opacity: 0.5;
+}

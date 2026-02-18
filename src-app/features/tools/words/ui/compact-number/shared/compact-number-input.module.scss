@@ -5,6 +5,7 @@
   display: block;
   min-height: 2rem;
   overflow: hidden;
+  margin-bottom: -7px;
 }
 
 .input,
@@ -163,7 +164,7 @@
 .copyButton {
   position: absolute;
   font-size: 0.7rem;
-  right: 4px;
+  right: 0;
   background: var(--joy-palette-neutral-800);
   border: none;
   border-radius: 4px;

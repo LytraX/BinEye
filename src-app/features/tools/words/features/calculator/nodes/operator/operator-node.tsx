@@ -11,6 +11,7 @@ import {
 import { DynamicConnectionSpinner } from '../../ui/dynamic-connection-spinner';
 import { BaseNode } from '../base/base-node';
 import { useNodeColors } from '../use-node-colors';
+import { useActivePointId } from '../use-active-point-id';
 import { NodeHeader } from '../base/node-header';
 import nodesStyles from '../nodes.module.scss';
 import styles from './operator-node.module.scss';
@@ -47,20 +48,7 @@ const OperatorNodeComponent: React.FC<OperatorNodeProps> = ({
 
   const connectionDefinitions = useMemo(() => getNodeConnectionDefinitions(node), [node]);
   const inputDefinitions = useMemo(() => getNodeDynamicInputCountDefinitions(node), [node]);
-
-  // Get the active point ID from connection state
-  // hoveredPointId is in format "nodeId::pointId", so we need to extract just the pointId
-  const activePointId = baseProps.hoveredPointId
-    ? (() => {
-        const parts = baseProps.hoveredPointId.split('::');
-        if (parts.length === 2 && parts[0] === node.id) {
-          const pointId = parts[1];
-          return node.connections && node.connections[pointId] ? pointId : null;
-        }
-
-        return null;
-      })()
-    : null;
+  const activePointId = useActivePointId(baseProps.hoveredPointId, node);
 
   const operatorLabel = operatorLabels[node.operation] || node.operation;
 

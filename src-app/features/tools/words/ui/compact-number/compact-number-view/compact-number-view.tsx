@@ -2,11 +2,15 @@ import { memo, useCallback, useMemo, useState } from 'react';
 import { TbClipboard as ClipboardIcon } from 'react-icons/tb';
 import cc from 'classcat';
 import { BitIntResolution, BlockType } from '@shared/tools/words/domain/blocks';
+import { ColorRGBAKey, RGBA } from '@shared/domain/colors';
 import { clipboardManager } from '@shared/services/clipboard-manager';
+import { extractRGBAColorPartFromKey } from '@utils/color/extract';
+import { composePartialRGBAColor } from '@utils/color/compose';
 import { printToBase } from '@utils/integer/convert';
 import { printToFloat } from '@utils/float/convert';
 import { FloatStandard } from '@utils/float/types';
 import { CompactBits } from '../shared/compact-bits';
+import { CompactNumberColorView } from '../shared/compact-number-color-view';
 import {
   determineOptimalSignAndResolution,
   pickFloatResolution,
@@ -26,6 +30,13 @@ export interface CompactNumberViewProps {
   showBits?: boolean;
   showSign?: boolean;
   showBitHover?: boolean;
+  showAnalysis?: boolean;
+  showColor?: boolean;
+  colorLabel?: string;
+  colorPart?: ColorRGBAKey;
+  colorValue?: Partial<RGBA>;
+  noWrap?: boolean;
+  maxNonAutoWidth?: number | string;
   onSignChange?: (signed: boolean) => void;
 }
 
@@ -39,6 +50,13 @@ function CompactNumberViewComponent({
   showBits = true,
   showSign = true,
   showBitHover = true,
+  showAnalysis = true,
+  showColor = false,
+  colorLabel,
+  colorPart,
+  colorValue,
+  noWrap = false,
+  maxNonAutoWidth,
   onSignChange,
 }: CompactNumberViewProps) {
   // Calculate optimal state directly from intValue
@@ -85,8 +103,21 @@ function CompactNumberViewComponent({
   // Calculate width based on bits
   const width = useMemo(() => getWidthFromBits(bits), [bits]);
 
+  const styleWidth = showAnalysis ? `${width}px` : (maxNonAutoWidth ?? 'auto');
+
   // Calculate optimal font size
   const fontSize = getFontSize(displayValue, width);
+
+  const colorCssValue = useMemo(() => {
+    if (!showColor || !colorPart) {
+      return 'transparent';
+    }
+
+    const colorWordValue =
+      bits === 8 ? Number(maskedIntValue) : extractRGBAColorPartFromKey(maskedIntValue, colorPart);
+
+    return composePartialRGBAColor({ ...colorValue, [colorPart]: colorWordValue });
+  }, [maskedIntValue, colorPart, colorValue, showColor, bits]);
 
   const handleSignClick = useCallback(() => {
     if (onSignChange) {
@@ -102,44 +133,54 @@ function CompactNumberViewComponent({
     <div
       className={styles.container}
       style={{
-        width: `${width}px`,
-        maxWidth: `${width}px`,
-        minWidth: `${width}px`,
+        width: styleWidth,
+        maxWidth: styleWidth,
+        minWidth: styleWidth,
       }}
     >
       <div
-        className={cc([styles.view, styles.viewLocked])}
+        className={cc([styles.view, styles.viewLocked, { [styles.viewNoWrap]: noWrap }])}
         style={{ fontSize: `${fontSize}rem`, cursor: 'default' }}
       >
         {displayValue}
       </div>
-      <div className={styles.analysis} style={{ opacity: 0.8 }}>
-        <div className={styles.infoContainer}>
-          <div className={styles.info}>
-            {showBitHover && hoveredBit !== null ? (
-              <span>BIT {hoveredBit + 1}</span>
-            ) : (
-              <>
-                {showBits && <span>{bits} BIT</span>}
-                {showBase && <span>{type === 'integer' ? `BASE ${base}` : `FLOAT ${bits}`}</span>}
-                {showSign && type !== 'float' && (
-                  <span onClick={handleSignClick}>{getSignLabel(signed)}</span>
-                )}
-              </>
-            )}
+      {showAnalysis && (
+        <div className={styles.analysis} style={{ opacity: 0.8 }}>
+          <div className={styles.infoContainer}>
+            <div className={styles.info}>
+              {showBitHover && hoveredBit !== null ? (
+                <span>BIT {hoveredBit + 1}</span>
+              ) : (
+                <>
+                  {showBits && <span>{bits} BIT</span>}
+                  {showBase && <span>{type === 'integer' ? `BASE ${base}` : `FLOAT ${bits}`}</span>}
+                  {showSign && type !== 'float' && (
+                    <span onClick={handleSignClick}>{getSignLabel(signed)}</span>
+                  )}
+                </>
+              )}
+            </div>
+            <div className={styles.copyButton} onClick={handleClipboardCopy}>
+              <ClipboardIcon />
+            </div>
           </div>
-          <div className={styles.copyButton} onClick={handleClipboardCopy}>
-            <ClipboardIcon />
-          </div>
+          {showBits && type === 'integer' && (
+            <CompactBits
+              bits={bits}
+              intValue={maskedIntValue}
+              onBitHover={showBitHover ? setHoveredBit : undefined}
+            />
+          )}
         </div>
-        {showBits && type === 'integer' && (
-          <CompactBits
-            bits={bits}
-            intValue={maskedIntValue}
-            onBitHover={showBitHover ? setHoveredBit : undefined}
-          />
-        )}
-      </div>
+      )}
+      {showColor && (
+        <CompactNumberColorView
+          colorLabel={colorLabel}
+          colorPart={colorPart}
+          colorCssValue={colorCssValue}
+          onClipboardCopy={handleClipboardCopy}
+        />
+      )}
     </div>
   );
 }

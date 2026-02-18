@@ -1,9 +1,9 @@
 import { memo } from 'react';
 import cc from 'classcat';
 import { TbClipboard as ClipboardIcon } from 'react-icons/tb';
-import { ColorRGBAKeys } from '@shared/domain/colors';
 import styles from '../shared/compact-number-input.module.scss';
 import { CompactBits } from '../shared/compact-bits';
+import { CompactNumberColorView } from '../shared/compact-number-color-view';
 import { getSignLabel } from '../shared/utils';
 import { useCompactNumberInputHandler } from './use-compact-number-input-handler';
 import { type CompactNumberInputProps } from './types';
@@ -110,24 +110,12 @@ function CompactNumberInputComponent({
         </div>
       )}
       {showColor && (
-        <div
-          className={styles.colorView}
-          style={{ '--compact-number-input-color-value': colorCssValue } as React.CSSProperties}
-        >
-          <div className={styles.infoContainer}>
-            <div className={styles.info}>
-              {colorLabel && <span>{colorLabel}</span>}
-              <div
-                className={cc([styles.color, colorPart === ColorRGBAKeys.A && styles.colorAlpha])}
-              >
-                <div className={styles.colorValue} />
-              </div>
-            </div>
-            <div className={styles.copyButton} onClick={handleClipboardCopy}>
-              <ClipboardIcon />
-            </div>
-          </div>
-        </div>
+        <CompactNumberColorView
+          colorLabel={colorLabel}
+          colorPart={colorPart}
+          colorCssValue={colorCssValue}
+          onClipboardCopy={handleClipboardCopy}
+        />
       )}
     </div>
   );

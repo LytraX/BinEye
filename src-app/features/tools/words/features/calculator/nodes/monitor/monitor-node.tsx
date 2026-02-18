@@ -1,17 +1,19 @@
 import React, { useMemo } from 'react';
-import { useTranslation } from 'react-i18next';
 import { CalculatorNodeMonitorTypes } from '@shared/tools/words/domain/nodes';
 import { BitIntResolution } from '@shared/tools/words/domain/blocks';
 import { BitInt } from '@shared/data-access/bitint';
 import { isMonitorNode } from '@domain/utils';
 import { NumberMonitor } from '@/words/ui/monitors/number-monitor/number-monitor';
+import { ColorMonitor } from '@/words/ui/monitors/color-monitor/color-monitor';
 import { useNumberMonitorHandler } from './use-number-monitor-handler';
 import { getNodeConnectionDefinitions } from '../../helpers/connection-helpers';
 import { NodeProps } from '../../types/nodes';
 import { useNodeColors } from '../use-node-colors';
+import { useActivePointId } from '../use-active-point-id';
 import { NodeHeader } from '../base/node-header';
 import nodesStyles from '../nodes.module.scss';
 import { BaseNode } from '../base/base-node';
+import { useMonitorNodeHandler } from './use-monitor-node-handler';
 import styles from './monitor-node.module.scss';
 
 export interface MonitorNodeProps extends NodeProps {
@@ -31,22 +33,11 @@ const MonitorNodeComponent: React.FC<MonitorNodeProps> = ({
     throw new Error('MonitorNode can only render nodes of type "monitor"');
   }
 
-  const { t } = useTranslation();
   const colors = useNodeColors(node);
   const connectionDefinitions = useMemo(() => getNodeConnectionDefinitions(node), [node]);
+  const { title } = useMonitorNodeHandler(node);
   const { handleSignChange } = useNumberMonitorHandler(node);
-
-  // Get the active point ID from connection state
-  const activePointId = baseProps.hoveredPointId
-    ? (() => {
-        const parts = baseProps.hoveredPointId.split('::');
-        if (parts.length === 2 && parts[0] === node.id) {
-          const pointId = parts[1];
-          return node.connections && node.connections[pointId] ? pointId : null;
-        }
-        return null;
-      })()
-    : null;
+  const activePointId = useActivePointId(baseProps.hoveredPointId, node);
 
   const bitIntValue = useMemo(() => {
     if (!value) return null;
@@ -76,7 +67,7 @@ const MonitorNodeComponent: React.FC<MonitorNodeProps> = ({
         onMorePress={onMoreMenu}
         onDeletePress={onDelete}
       >
-        {t('tools.words.nodes.monitorNumber')}
+        {title}
       </NodeHeader>
 
       <BaseNode
@@ -97,9 +88,13 @@ const MonitorNodeComponent: React.FC<MonitorNodeProps> = ({
                 onSignChange={handleSignChange}
               />
             )}
-            {node.monitorType !== CalculatorNodeMonitorTypes.Number && (
-              <div className={styles.empty}>Unsupported Monitor Type</div>
+            {node.monitorType === CalculatorNodeMonitorTypes.Color && (
+              <ColorMonitor value={bitIntValue} />
             )}
+            {node.monitorType !== CalculatorNodeMonitorTypes.Number &&
+              node.monitorType !== CalculatorNodeMonitorTypes.Color && (
+                <div className={styles.empty}>Unsupported Monitor Type</div>
+              )}
           </div>
         </div>
       </BaseNode>

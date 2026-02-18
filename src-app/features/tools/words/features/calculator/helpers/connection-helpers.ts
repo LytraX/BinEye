@@ -624,3 +624,36 @@ export function isConnectionInvalid(
 
   return false;
 }
+
+/**
+ * Extract the active connection point ID from a hovered point ID string
+ * Format: "nodeId::pointId" -> returns pointId if node matches and connection exists
+ *
+ * @param hoveredPointId - The hovered point ID string (format: "nodeId::pointId")
+ * @param node - The node to check against
+ * @param options - Optional configuration
+ * @param options.checkConnection - Whether to verify the connection exists (default: true)
+ * @returns The point ID if valid, null otherwise
+ */
+export function extractActivePointId(
+  hoveredPointId: string | null | undefined,
+  node: CalculatorNode,
+  options?: { checkConnection?: boolean }
+): string | null {
+  const checkConnection = options?.checkConnection ?? true;
+
+  if (!hoveredPointId) return null;
+
+  const parts = hoveredPointId.split('::');
+  if (parts.length !== 2) return null;
+
+  const [nodeId, pointId] = parts;
+  if (nodeId !== node.id) return null;
+
+  // Optionally verify the connection exists
+  if (checkConnection && (!node.connections || !node.connections[pointId])) {
+    return null;
+  }
+
+  return pointId;
+}

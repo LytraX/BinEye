@@ -77,3 +77,15 @@ export function isNumberMonitorNode(
     node.monitorType === CalculatorNodeMonitorTypes.Number
   );
 }
+
+export function isColorMonitorNode(
+  node: CalculatorNode | null | undefined
+): node is CalculatorNode & {
+  type: typeof CalculatorNodeTypes.Monitor;
+  monitorType: typeof CalculatorNodeMonitorTypes.Color;
+} {
+  return (
+    node?.type === CalculatorNodeTypes.Monitor &&
+    node.monitorType === CalculatorNodeMonitorTypes.Color
+  );
+}
