@@ -58,6 +58,7 @@ import { NumberLinkMenu } from './number-link-menu';
 import { SelectorMenu } from './selector-menu';
 import { MapperMenu } from './mapper-menu';
 import { MonitorMenu } from './monitor-menu';
+import { CalculatorMinimap } from './calculator-minimap';
 import styles from './calculator-sheet.module.scss';
 
 const DOT_RADIUS = 6;
@@ -1275,6 +1276,9 @@ function CalculatorSheetInner({ ref }: SheetProps) {
               return null;
             })}
           </div>
+
+          {/* Minimap */}
+          <CalculatorMinimap containerRef={containerRef} />
         </div>
       </div>
     </DndContext>
