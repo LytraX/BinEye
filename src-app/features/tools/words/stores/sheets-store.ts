@@ -340,8 +340,13 @@ export const useSheetsStore = create<SheetsState & SheetsActions>()(
             sheet = new BitsSheet(
               sheetData.id,
               sheetData.displayName,
-              BigInt(sheetData.int),
-              sheetData.intResolution
+              sheetData.int,
+              sheetData.intResolution,
+              undefined,
+              new Map(Object.entries(sheetData.signMap ?? {})),
+              undefined,
+              sheetData.numberDefinitions,
+              sheetData.converters
             );
           } else if (sheetData.type === SheetTypes.Calculator) {
             sheet = new CalculatorSheet(

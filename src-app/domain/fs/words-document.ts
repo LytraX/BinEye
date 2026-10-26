@@ -1,24 +1,46 @@
 import cloneDeep from 'lodash.clonedeep';
 import { BinEyeTool, BinEyeTools } from '@shared/domain/tools';
+import { CalculatorNode, CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
 import {
-  BitsSheetDocumentData,
+  BitsSheetDocumentFileData,
   BitsSheetDocumentRecord,
-  CalculatorSheetDocumentData,
+  CalculatorNodeFileData,
+  CalculatorSheetDocumentFileData,
   CalculatorSheetDocumentRecord,
-  isWordsDocumentData,
+  isWordsDocumentFileData,
   SheetTypes,
-  WordsDocumentData,
+  WordsDocumentFileData,
 } from '@shared/tools/words/domain/sheet';
 
 export const WordsDocumentVersion = 1;
 
-export class WordsDocument implements WordsDocumentData {
+/**
+ * Plain JSON shape of a calculator node. Number node data holds BitInt/SignMap instances, whose
+ * own toJSON() produce nested JSON strings the document schema doesn't accept.
+ */
+function toNodeFileData(node: CalculatorNode): CalculatorNodeFileData {
+  if (node.type === CalculatorNodeTypes.Number && node.data) {
+    const { int, signMap } = node.data;
+    return {
+      ...cloneDeep(node),
+      data: {
+        int: { value: int.getValue().toString(), resolution: int.getResolution() },
+        signMap: Object.fromEntries(signMap.getMap()),
+      },
+    };
+  }
+
+  return cloneDeep(node) as CalculatorNodeFileData;
+}
+
+/** A Words document in its file (JSON) shape */
+export class WordsDocument implements WordsDocumentFileData {
   public tool: BinEyeTool;
 
   constructor(
     public version: number = WordsDocumentVersion,
     tool: string = BinEyeTools.Words,
-    public sheets: (BitsSheetDocumentData | CalculatorSheetDocumentData)[] = []
+    public sheets: (BitsSheetDocumentFileData | CalculatorSheetDocumentFileData)[] = []
   ) {
     if (tool !== BinEyeTools.Words) {
       throw new Error(`Invalid tool for WordsDocument: ${tool}`);
@@ -46,7 +68,7 @@ export class WordsDocument implements WordsDocumentData {
         type: sheet.type,
         zoom: sheet.zoom,
         pan: sheet.pan,
-        nodes: cloneDeep(sheet.nodes),
+        nodes: sheet.nodes.map(toNodeFileData),
       });
     } else {
       // eslint-disable-next-line @typescript-eslint/ban-ts-comment
@@ -59,7 +81,7 @@ export class WordsDocument implements WordsDocumentData {
     sheets.forEach(sheet => this.addSheet(sheet));
   }
 
-  toData(): WordsDocumentData {
+  toData(): WordsDocumentFileData {
     return {
       tool: this.tool,
       version: this.version,
@@ -71,7 +93,7 @@ export class WordsDocument implements WordsDocumentData {
     return JSON.stringify(this.toData(), null, 2);
   }
 
-  static fromData(data: WordsDocumentData): WordsDocument {
+  static fromData(data: WordsDocumentFileData): WordsDocument {
     return new WordsDocument(data.version, data.tool, data.sheets);
   }
 
@@ -84,7 +106,7 @@ export class WordsDocument implements WordsDocumentData {
       throw new Error('Failed to parse Words document data');
     }
 
-    if (!isWordsDocumentData(data)) {
+    if (!isWordsDocumentFileData(data)) {
       throw new Error('Invalid Words document data structure');
     }
 

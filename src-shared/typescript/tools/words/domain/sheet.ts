@@ -4,7 +4,6 @@ import {
   bigint,
   number,
   record,
-  map,
   boolean,
   array,
   union,
@@ -15,8 +14,11 @@ import {
   literal,
   transform,
   pipe,
+  int,
+  regex,
   _default as zDefault,
   infer as zInfer,
+  input as zInput,
 } from 'zod/mini';
 import { BineyeDocumentDataSchema } from '@shared/domain/fs/document';
 import { SignMap } from '@shared/data-access/signmap';
@@ -73,7 +75,14 @@ export interface CalculatorSheetDocumentRecord extends SheetDocumentRecord {
   nodes: CalculatorNode[];
 }
 
-export const BigIntFromJSONSchema = union([string(), bigint()]);
+// Decimal (optionally negative) or 0x / 0b / 0o prefixed, as accepted by BigInt()
+const BIGINT_STRING = /^(-?\d+|0x[0-9a-f]+|0b[01]+|0o[0-7]+)$/i;
+
+/** Integer from JSON (string, safe integer number, or bigint), output as bigint */
+export const BigIntFromJSONSchema = pipe(
+  union([string().check(regex(BIGINT_STRING)), int(), bigint()]),
+  transform(value => BigInt(value))
+);
 
 export const SheetDocumentRecordSchema = object({
   id: string(),
@@ -93,7 +102,10 @@ export const BitsSheetDocumentDataSchema = extend(BitsSheetDocumentRecordSchema,
   signMap: optional(record(string(), boolean())),
 });
 
+/** Number sheet as parsed from a document (int is a bigint) */
 export type BitsSheetDocumentData = zInfer<typeof BitsSheetDocumentDataSchema>;
+/** Number sheet as stored in a document file (JSON) */
+export type BitsSheetDocumentFileData = zInput<typeof BitsSheetDocumentDataSchema>;
 
 export const PanPositionSchema = object({
   x: number(),
@@ -128,9 +140,9 @@ export const CalculatorNodeNumberSchema = extend(CalculatorNodeCommonSchema, {
           })
         ),
         signMap: pipe(
-          optional(map(string(), boolean())),
+          optional(record(string(), boolean())),
           transform(signMap => {
-            return new SignMap(signMap);
+            return new SignMap(new Map(Object.entries(signMap ?? {})));
           })
         ),
       })
@@ -209,7 +221,11 @@ export const CalculatorSheetDocumentRecordSchema = extend(SheetDocumentRecordSch
 
 export const CalculatorSheetDocumentDataSchema = CalculatorSheetDocumentRecordSchema;
 
+/** Calculator sheet as parsed from a document (number node data revived as BitInt/SignMap) */
 export type CalculatorSheetDocumentData = zInfer<typeof CalculatorSheetDocumentDataSchema>;
+/** Calculator sheet as stored in a document file (JSON) */
+export type CalculatorSheetDocumentFileData = zInput<typeof CalculatorSheetDocumentDataSchema>;
+export type CalculatorNodeFileData = zInput<typeof CalculatorNodeSchema>;
 
 export const WordsDocumentDataSchema = extend(BineyeDocumentDataSchema, {
   sheets: array(
@@ -217,9 +233,21 @@ export const WordsDocumentDataSchema = extend(BineyeDocumentDataSchema, {
   ),
 });
 
+/** Words document as parsed (see parseWordsDocumentData): ready to load into the app */
 export type WordsDocumentData = zInfer<typeof WordsDocumentDataSchema>;
+/** Words document as stored in a file (JSON) */
+export type WordsDocumentFileData = zInput<typeof WordsDocumentDataSchema>;
 
-export function isWordsDocumentData(data: unknown): data is WordsDocumentData {
+/**
+ * Validate document file data and return the parsed result, with integers as bigint and calculator
+ * number node data as BitInt/SignMap. Returns null when the data isn't a valid Words document.
+ */
+export function parseWordsDocumentData(data: unknown): WordsDocumentData | null {
   const res = WordsDocumentDataSchema.safeParse(data);
-  return res.success;
+  return res.success ? res.data : null;
+}
+
+/** Whether `data` is valid Words document file data (JSON shape, before parsing) */
+export function isWordsDocumentFileData(data: unknown): data is WordsDocumentFileData {
+  return WordsDocumentDataSchema.safeParse(data).success;
 }

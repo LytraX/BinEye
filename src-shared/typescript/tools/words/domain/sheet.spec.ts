@@ -1,3 +1,5 @@
+import { BitInt } from '@shared/data-access/bitint';
+import { SignMap } from '@shared/data-access/signmap';
 import {
   BigIntFromJSONSchema,
   BitsSheetDocumentRecordSchema,
@@ -20,6 +22,11 @@ describe('Sheet Schema Validation', () => {
 
     it('rejects invalid string input', async () => {
       await expect(BigIntFromJSONSchema.parseAsync('abc')).rejects.toThrow();
+    });
+
+    it('accepts hex strings as written by document files', async () => {
+      const result = await BigIntFromJSONSchema.parseAsync('0x1234');
+      expect(result).toBe(0x1234n);
     });
   });
 
@@ -102,6 +109,74 @@ describe('Sheet Schema Validation', () => {
       if (result.sheets[0].type === 'number') {
         expect(result.sheets[0].int).toBe(512n);
       }
+    });
+
+    it('revives calculator number node data as BitInt and SignMap', async () => {
+      const result = await WordsDocumentDataSchema.parseAsync({
+        version: 1,
+        tool: 'words',
+        sheets: [
+          {
+            id: 'calc1',
+            type: 'calculator',
+            displayName: 'Calc',
+            zoom: 1,
+            pan: { x: 0, y: 0 },
+            nodes: [
+              {
+                id: 'n1',
+                type: 'number',
+                x: 10,
+                y: 20,
+                refId: null,
+                connections: { output: null },
+                data: { int: { value: '200', resolution: 8 }, signMap: { '8': true } },
+              },
+            ],
+          },
+        ],
+      });
+
+      const sheet = result.sheets[0];
+      expect(sheet.type).toBe('calculator');
+      if (sheet.type === 'calculator') {
+        const node = sheet.nodes[0];
+        expect(node.type).toBe('number');
+        if (node.type === 'number' && node.data) {
+          expect(node.data.int).toBeInstanceOf(BitInt);
+          expect(node.data.int.getValue()).toBe(200n);
+          expect(node.data.int.getResolution()).toBe(8);
+          expect(node.data.signMap).toBeInstanceOf(SignMap);
+          expect(node.data.signMap.getMap().get('8')).toBe(true);
+        }
+      }
+    });
+
+    it('rejects calculator number node data serialized as nested JSON strings', async () => {
+      const bad = {
+        version: 1,
+        tool: 'words',
+        sheets: [
+          {
+            id: 'calc1',
+            type: 'calculator',
+            displayName: 'Calc',
+            zoom: 1,
+            pan: { x: 0, y: 0 },
+            nodes: [
+              {
+                id: 'n1',
+                type: 'number',
+                x: 0,
+                y: 0,
+                connections: {},
+                data: { int: '{"value":"0","resolution":8}', signMap: '{"json":[]}' },
+              },
+            ],
+          },
+        ],
+      };
+      await expect(WordsDocumentDataSchema.parseAsync(bad)).rejects.toThrow();
     });
 
     it('rejects invalid tool type', async () => {

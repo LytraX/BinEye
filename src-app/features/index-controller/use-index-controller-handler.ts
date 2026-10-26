@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { BineyeDocumentData } from '@shared/domain/fs/document';
-import { isWordsDocumentData } from '@shared/tools/words/domain/sheet';
+import { BinEyeTools } from '@shared/domain/tools';
 import { tryLoadDocumentData } from '@shared/domain/fs/document-loader';
 import { vscodeApi } from '@utils/system';
 import { useSheetsStore } from '@/words/stores';
@@ -49,7 +49,7 @@ export function useIndexControllerHandler() {
           return;
         }
 
-        if (isWordsDocumentData(loaded.data)) {
+        if (loaded.tool === BinEyeTools.Words) {
           setLoadingError(null);
           useSheetsStore.getState().loadWordsDocument(loaded.data);
           void navigate('/tools/words');
@@ -98,7 +98,7 @@ export function useIndexControllerHandler() {
             return false;
           }
 
-          if (isWordsDocumentData(loaded.data)) {
+          if (loaded.tool === BinEyeTools.Words) {
             setLoadingError(null);
             const fileName = FileSystemAdapter.getFileNameFromPath(filePath);
             useSheetsStore.getState().loadWordsDocument(loaded.data, {

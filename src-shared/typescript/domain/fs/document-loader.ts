@@ -1,5 +1,5 @@
 import i18n from 'i18next';
-import { isWordsDocumentData, WordsDocumentData } from '@shared/tools/words/domain/sheet';
+import { parseWordsDocumentData, WordsDocumentData } from '@shared/tools/words/domain/sheet';
 import { BinEyeTools } from '@shared/domain/tools';
 import { isValidJson } from '@shared/utils/json';
 import { showSnack } from '@shared/ui/snack';
@@ -51,10 +51,13 @@ export function tryLoadDocumentData({
     return error(i18n.t('messages.document.load.invalidStructure', { tool: pkg.displayName }));
   }
 
-  if (isWordsDocumentData(docData)) {
+  // Use the parsed result: it carries the schema's conversions (bigint, BitInt, SignMap)
+  const wordsData = parseWordsDocumentData(docData);
+
+  if (wordsData) {
     return {
       success: true,
-      data: docData,
+      data: wordsData,
       tool: BinEyeTools.Words,
       navigationRoute: '/tools/words',
     };
