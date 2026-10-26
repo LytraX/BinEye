@@ -6,20 +6,27 @@ import {
 } from '@shared/tools/words/domain/nodes';
 import { ContextMenu } from '@ui/menu';
 import { useCalculatorSelectorMenu, useCalculatorStore } from '@/words/stores';
-import { getOptimalNodePosition } from './utils';
+import { useCalculatorEngine } from '@/words/features/calculator/engine/engine-context';
+import { getOptimalNodePosition, NEW_NODE_SIZES } from './utils';
 
 export function SelectorMenu() {
   const { t } = useTranslation();
   const addNode = useCalculatorStore(state => state.addNode);
-  const zoom = useCalculatorStore(state => state.zoom);
-  const pan = useCalculatorStore(state => state.pan);
+  const engine = useCalculatorEngine();
   const nodes = useCalculatorStore(state => state.nodes);
   const { anchorEl, dropPosition, hideSelectorMenu } = useCalculatorSelectorMenu();
   const isOpened = Boolean(anchorEl);
 
   const handleNewSelector = (selectorType: CalculatorNodeSelectorType) => () => {
     // Use drop position if available (from drag-drop), otherwise find optimal position (from click)
-    const position = dropPosition ?? getOptimalNodePosition(200, 100, nodes, pan, zoom);
+    const position =
+      dropPosition ??
+      getOptimalNodePosition(
+        engine,
+        nodes,
+        NEW_NODE_SIZES.selector.width,
+        NEW_NODE_SIZES.selector.height
+      );
     if (!position) return;
 
     // Create a new selector node with input connection

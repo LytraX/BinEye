@@ -7,21 +7,28 @@ import {
   useCalculatorStore,
   useSheetsStoreNumberSheets,
 } from '@/words/stores';
-import { getOptimalNodePosition } from './utils';
+import { useCalculatorEngine } from '@/words/features/calculator/engine/engine-context';
+import { getOptimalNodePosition, NEW_NODE_SIZES } from './utils';
 
 export function NumberLinkMenu() {
   const { t } = useTranslation();
   const sheets = useSheetsStoreNumberSheets();
   const addNode = useCalculatorStore(state => state.addNode);
-  const zoom = useCalculatorStore(state => state.zoom);
-  const pan = useCalculatorStore(state => state.pan);
+  const engine = useCalculatorEngine();
   const nodes = useCalculatorStore(state => state.nodes);
   const { anchorEl, dropPosition, hideNumberLinkMenu } = useCalculatorNumberLinkMenu();
   const isOpened = Boolean(anchorEl);
 
   const handleLinkToNumberSheet = (sheetId: string, closeMenu: () => void) => () => {
     // Use drop position if available (from drag-drop), otherwise find optimal position (from click)
-    const position = dropPosition ?? getOptimalNodePosition(200, 100, nodes, pan, zoom);
+    const position =
+      dropPosition ??
+      getOptimalNodePosition(
+        engine,
+        nodes,
+        NEW_NODE_SIZES.number.width,
+        NEW_NODE_SIZES.number.height
+      );
     if (!position) return;
 
     // Create a new number node linked to the selected sheet

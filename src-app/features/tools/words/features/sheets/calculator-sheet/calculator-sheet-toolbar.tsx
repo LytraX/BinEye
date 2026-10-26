@@ -12,7 +12,7 @@ import { CalculatorNodeTypes, CalculatorNode } from '@shared/tools/words/domain/
 import { setCalculatorSetting, useWordsSettings } from '@/words/stores/words-settings';
 import { useCalculatorStore } from '@/words/stores/calculator-store';
 import { useCalculatorEngine } from '@/words/features/calculator/engine/engine-context';
-import { getOptimalNodePosition } from './utils';
+import { getOptimalNodePosition, NEW_NODE_SIZES } from './utils';
 
 interface DraggableButtonProps {
   nodeType: string;
@@ -71,9 +71,8 @@ function DraggableButton({
 export function CalculatorSheetToolbar() {
   const { t } = useTranslation('tools.words');
   const engine = useCalculatorEngine();
-  // Persisted viewport (updates once a pan/zoom gesture settles)
+  // Persisted zoom (updates once a pan/zoom gesture settles)
   const zoom = useCalculatorStore(state => state.zoom);
-  const pan = useCalculatorStore(state => state.pan);
   const nodes = useCalculatorStore(state => state.nodes);
   const addNode = useCalculatorStore(state => state.addNode);
   const showNumberLinkMenu = useCalculatorStore(state => state.showNumberLinkMenu);
@@ -147,7 +146,8 @@ export function CalculatorSheetToolbar() {
   }, []);
 
   const handleAddNumberNode = () => {
-    const position = getOptimalNodePosition(200, 100, nodes, pan, zoom);
+    const { width, height } = NEW_NODE_SIZES.number;
+    const position = getOptimalNodePosition(engine, nodes, width, height);
     if (!position) return;
 
     const newNode: CalculatorNode = {
@@ -172,7 +172,8 @@ export function CalculatorSheetToolbar() {
   };
 
   const handleAddOperatorNode = (operation: string) => {
-    const position = getOptimalNodePosition(180, 80, nodes, pan, zoom);
+    const { width, height } = NEW_NODE_SIZES.operator;
+    const position = getOptimalNodePosition(engine, nodes, width, height);
     if (!position) return;
 
     // Check if this operation supports dynamic inputs
