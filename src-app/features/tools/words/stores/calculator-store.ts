@@ -16,16 +16,9 @@ import { CalculatorSheet } from '@data-access/calculatorsheet';
 import { BitsSheetRecord } from '@data-access/bitssheet';
 import { getNumberNodeIntValue } from '../features/calculator/helpers/node-value-helpers';
 import { ConnectionState } from '../features/calculator/types/connections';
-import { DragState } from '../features/calculator/types/dnd';
 import { useSheetsStore } from './sheets-store';
 
 const ENABLE_CALCULATOR_PERSISTENCE = true;
-const ENABLE_MOUSE_POS_TRACKING = false;
-
-interface MousePosition {
-  x: number;
-  y: number;
-}
 
 export interface BitsSheetReference extends Pick<BitsSheetRecord, 'id' | 'displayName'> {
   int: BitInt;
@@ -44,20 +37,17 @@ interface DropMenuContext {
 
 interface CalculatorState {
   sheetId: SheetId;
+  // Persisted viewport. The live viewport is owned by the calculator engine, which commits here
+  // once a pan/zoom gesture settles.
   zoom: number;
   pan: Point;
   nodes: CalculatorNode[];
   bitsSheetReferences: Map<SheetId, BitsSheetReference>;
   connectionVersion: number; // Increments when connections/definitions change
-  storedConnectionPoints: Record<string, Point> | undefined;
 
   // Interaction state
-  dragState: DragState | null;
   connectionState: ConnectionState | null;
-  mousePos: MousePosition | null;
   hoveredPointId: string | null;
-  isPanning: boolean;
-  panStart: Point | null;
   spacePressed: boolean;
   nodeZIndexStack: CalculatorNodeId[]; // Stack order for z-index (last = top)
   moreMenu: MoreMenuContext;
@@ -76,17 +66,12 @@ interface CalculatorStore extends CalculatorState {
   reset(): void;
   setSheet: (sheet: CalculatorSheet) => void;
 
-  // Zoom and pan
-  setZoom: (zoom: number) => void;
-  setPan: (pan: Point) => void;
-  updateZoom: (delta: number, mouseX: number, mouseY: number, containerRect: DOMRect) => void;
-  resetZoom: () => void;
-  centerAndFit: (containerRect: DOMRect) => void;
+  // Viewport (persist only; see CalculatorState.zoom)
+  setViewport: (zoom: number, pan: Point, sheetId?: SheetId) => void;
 
   // Node management
   addNode: (node: CalculatorNode) => void;
   updateNodePosition: (nodeId: CalculatorNodeId, x: number, y: number) => void;
-  finalizeNodePosition: (nodeId: CalculatorNodeId) => void;
   updateNumberNodeData: (
     nodeId: CalculatorNodeId,
     data: Partial<CalculatorNumberNodeData> | null
@@ -106,9 +91,6 @@ interface CalculatorStore extends CalculatorState {
   updateMonitorNodeConverters: (nodeId: CalculatorNodeId, converters: string[]) => void;
   updateMonitorNodeSigned: (nodeId: CalculatorNodeId, signed: boolean) => void;
   removeNode: (nodeId: CalculatorNodeId) => void;
-
-  // Connection points
-  updateConnectionPoints: (connectionPoints: Record<string, Point>) => void;
 
   // Connection management
   connectNodes: (
@@ -131,15 +113,10 @@ interface CalculatorStore extends CalculatorState {
   ) => void;
 
   // Interaction state
-  setDragState: (state: DragState | null) => void;
   setConnectionState: (state: ConnectionState | null) => void;
-  setMousePos: (pos: MousePosition | null) => void;
   setHoveredPointId: (id: string | null) => void;
-  setIsPanning: (isPanning: boolean) => void;
-  setPanStart: (pos: Point | null) => void;
   setSpacePressed: (pressed: boolean) => void;
   bringNodeToFront: (nodeId: CalculatorNodeId) => void;
-  getNodeZIndex: (nodeId: CalculatorNodeId) => number;
   showMoreMenu: (anchorEl: HTMLElement, node: CalculatorNode) => void;
   hideMoreMenu: () => void;
   showNumberLinkMenu: (anchorEl: HTMLElement, dropPosition?: Point) => void;
@@ -166,13 +143,8 @@ const initialCalculatorState: () => CalculatorState = () => ({
   nodes: [],
   bitsSheetReferences: proxyMap(new Map()),
   connectionVersion: 0,
-  storedConnectionPoints: undefined,
-  dragState: null,
   connectionState: null,
-  mousePos: null,
   hoveredPointId: null,
-  isPanning: false,
-  panStart: null,
   spacePressed: false,
   nodeZIndexStack: [],
   moreMenu: { anchorEl: null, node: null },
@@ -212,111 +184,19 @@ export const useCalculatorStore = create<CalculatorStore>((set, get) => ({
         nodes: sheet.nodes,
         zoom: sheet.zoom,
         pan: sheet.pan,
-        storedConnectionPoints: sheet.connectionPoints, // Load cached connection points from sheet
         nodeZIndexStack,
       };
     });
   },
 
-  // Zoom and pan
-  setZoom(zoom) {
-    const { sheetId } = get();
-    set({ zoom });
-    useSheetsStore
-      .getState()
-      .updateCalculatorSheet(sheetId, { zoom }, { store: ENABLE_CALCULATOR_PERSISTENCE });
-  },
-
-  setPan(pan) {
-    const { sheetId } = get();
-    set({ pan });
-    useSheetsStore
-      .getState()
-      .updateCalculatorSheet(sheetId, { pan }, { store: ENABLE_CALCULATOR_PERSISTENCE });
-  },
-
-  updateZoom(delta, mouseX, mouseY, containerRect) {
-    const { sheetId, zoom, pan } = get();
-    let newZoom = Math.max(0.1, Math.min(5, zoom * delta));
-
-    if (newZoom >= 0.95 && newZoom <= 1.05) {
-      newZoom = 1;
+  setViewport(zoom, pan, sheetId = get().sheetId) {
+    // A late commit for a sheet that's no longer active only needs persisting
+    if (sheetId === get().sheetId) {
+      set({ zoom, pan });
     }
-
-    const mouseXRelative = mouseX - containerRect.left;
-    const mouseYRelative = mouseY - containerRect.top;
-
-    const newPan = {
-      x: mouseXRelative - (mouseXRelative - pan.x) * (newZoom / zoom),
-      y: mouseYRelative - (mouseYRelative - pan.y) * (newZoom / zoom),
-    };
-
-    set({ zoom: newZoom, pan: newPan });
     useSheetsStore
       .getState()
-      .updateCalculatorSheet(
-        sheetId,
-        { zoom: newZoom, pan: newPan },
-        { store: ENABLE_CALCULATOR_PERSISTENCE }
-      );
-  },
-
-  resetZoom() {
-    const { sheetId } = get();
-    set({ zoom: 1, pan: { x: 0, y: 0 } });
-    useSheetsStore
-      .getState()
-      .updateCalculatorSheet(
-        sheetId,
-        { zoom: 1, pan: { x: 0, y: 0 } },
-        { store: ENABLE_CALCULATOR_PERSISTENCE }
-      );
-  },
-
-  centerAndFit(containerRect) {
-    const { sheetId, nodes } = get();
-    if (nodes.length === 0) return;
-
-    const padding = 100;
-    let minX = Infinity,
-      minY = Infinity,
-      maxX = -Infinity,
-      maxY = -Infinity;
-
-    // Assume node dimensions (can be refined later)
-    const nodeWidth = 140;
-    const nodeHeight = 120;
-
-    nodes.forEach(node => {
-      minX = Math.min(minX, node.x - nodeWidth / 2);
-      minY = Math.min(minY, node.y - nodeHeight / 2);
-      maxX = Math.max(maxX, node.x + nodeWidth / 2);
-      maxY = Math.max(maxY, node.y + nodeHeight / 2);
-    });
-
-    const contentWidth = maxX - minX + padding * 2;
-    const contentHeight = maxY - minY + padding * 2;
-
-    const scaleX = containerRect.width / contentWidth;
-    const scaleY = containerRect.height / contentHeight;
-    const newZoom = Math.min(scaleX, scaleY, 2);
-
-    const centerX = (minX + maxX) / 2;
-    const centerY = (minY + maxY) / 2;
-
-    const newPan = {
-      x: containerRect.width / 2 - centerX * newZoom,
-      y: containerRect.height / 2 - centerY * newZoom,
-    };
-
-    set({ zoom: newZoom, pan: newPan });
-    useSheetsStore
-      .getState()
-      .updateCalculatorSheet(
-        sheetId,
-        { zoom: newZoom, pan: newPan },
-        { store: ENABLE_CALCULATOR_PERSISTENCE }
-      );
+      .updateCalculatorSheet(sheetId, { zoom, pan }, { store: ENABLE_CALCULATOR_PERSISTENCE });
   },
 
   // Node management
@@ -342,30 +222,18 @@ export const useCalculatorStore = create<CalculatorStore>((set, get) => ({
   },
 
   updateNodePosition(nodeId, x, y) {
+    const { sheetId } = get();
     set(state => {
       const newNodes = state.nodes.map(node => (node.id === nodeId ? { ...node, x, y } : node));
+      useSheetsStore
+        .getState()
+        .updateCalculatorSheet(
+          sheetId,
+          { nodes: newNodes },
+          { store: ENABLE_CALCULATOR_PERSISTENCE }
+        );
       return { nodes: newNodes };
     });
-  },
-
-  finalizeNodePosition(_nodeId) {
-    const { sheetId, nodes } = get();
-    useSheetsStore
-      .getState()
-      .updateCalculatorSheet(sheetId, { nodes }, { store: ENABLE_CALCULATOR_PERSISTENCE });
-  },
-
-  updateConnectionPoints(connectionPoints) {
-    const { sheetId } = get();
-    set({ storedConnectionPoints: connectionPoints });
-    // Persist to sheet for fast tab switching without re-measurement
-    useSheetsStore
-      .getState()
-      .updateCalculatorSheet(
-        sheetId,
-        { connectionPoints },
-        { store: ENABLE_CALCULATOR_PERSISTENCE }
-      );
   },
 
   updateNumberNodeData(nodeId, data) {
@@ -897,29 +765,12 @@ export const useCalculatorStore = create<CalculatorStore>((set, get) => ({
   },
 
   // Interaction state
-  setDragState(state) {
-    set({ dragState: state });
-  },
-
   setConnectionState(state) {
     set({ connectionState: state });
   },
 
-  setMousePos(pos) {
-    if (!ENABLE_MOUSE_POS_TRACKING) return;
-    set({ mousePos: pos });
-  },
-
   setHoveredPointId(id) {
     set({ hoveredPointId: id });
-  },
-
-  setIsPanning(isPanning) {
-    set({ isPanning });
-  },
-
-  setPanStart(pos) {
-    set({ panStart: pos });
   },
 
   setSpacePressed(pressed) {
@@ -928,16 +779,13 @@ export const useCalculatorStore = create<CalculatorStore>((set, get) => ({
 
   bringNodeToFront(nodeId) {
     set(state => {
+      if (state.nodeZIndexStack[state.nodeZIndexStack.length - 1] === nodeId) {
+        return state;
+      }
       const nodeZIndexStack = state.nodeZIndexStack.filter(id => id !== nodeId);
       nodeZIndexStack.push(nodeId);
       return { nodeZIndexStack };
     });
-  },
-
-  getNodeZIndex(nodeId) {
-    const { nodeZIndexStack } = get();
-    const index = nodeZIndexStack.indexOf(nodeId);
-    return index >= 0 ? index : 0;
   },
 
   showMoreMenu(anchorEl, node) {

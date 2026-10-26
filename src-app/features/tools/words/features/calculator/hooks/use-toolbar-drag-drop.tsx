@@ -11,8 +11,7 @@ import { createMenuAnchor } from '../helpers/dnd-menu-anchor-helper';
 
 interface UseToolbarDragDropParams {
   containerRef: React.RefObject<HTMLDivElement | null>;
-  pan: Point;
-  zoom: number;
+  screenToWorld: (clientX: number, clientY: number) => Point;
   addNode: (node: CalculatorNode) => void;
   showNumberLinkMenu: (anchor: HTMLElement, position: Point) => void;
   showMapperMenu: (anchor: HTMLElement, position: Point) => void;
@@ -22,8 +21,7 @@ interface UseToolbarDragDropParams {
 
 export function useToolbarDragDrop({
   containerRef,
-  pan,
-  zoom,
+  screenToWorld,
   addNode,
   showNumberLinkMenu,
   showMapperMenu,
@@ -94,9 +92,8 @@ export function useToolbarDragDrop({
         return;
       }
 
-      // Convert to canvas coordinates accounting for pan and zoom
-      const x = (finalX - rect.left - pan.x) / zoom;
-      const y = (finalY - rect.top - pan.y) / zoom;
+      // Convert to world coordinates
+      const { x, y } = screenToWorld(finalX, finalY);
 
       // Handle number-link drop - show menu to select which number sheet
       if (nodeType === 'number-link') {
@@ -188,9 +185,7 @@ export function useToolbarDragDrop({
     },
     [
       containerRef,
-      pan.x,
-      pan.y,
-      zoom,
+      screenToWorld,
       showNumberLinkMenu,
       showMapperMenu,
       showSelectorMenu,

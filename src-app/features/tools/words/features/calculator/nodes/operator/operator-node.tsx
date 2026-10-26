@@ -13,6 +13,7 @@ import { BaseNode } from '../base/base-node';
 import { useNodeColors } from '../use-node-colors';
 import { useActivePointId } from '../use-active-point-id';
 import { NodeHeader } from '../base/node-header';
+import { NodeShell } from '../base/node-shell';
 import nodesStyles from '../nodes.module.scss';
 import styles from './operator-node.module.scss';
 import { NodeProps } from '../../types/nodes';
@@ -65,19 +66,11 @@ const OperatorNodeComponent: React.FC<OperatorNodeProps> = ({
   };
 
   return (
-    <div
-      id={`calc-node-${node.id}`}
-      onMouseDown={e => onClick && onClick(e, node.id)}
-      className={nodesStyles.root}
-      style={
-        {
-          ...colors.var.definitions,
-          left: node.x,
-          top: node.y,
-          minWidth: 360,
-          zIndex: zIndex ?? 0,
-        } as React.CSSProperties
-      }
+    <NodeShell
+      node={node}
+      zIndex={zIndex}
+      onClick={onClick}
+      style={{ ...colors.var.definitions, minWidth: 360 } as React.CSSProperties}
     >
       {/* Header */}
       <NodeHeader
@@ -94,8 +87,6 @@ const OperatorNodeComponent: React.FC<OperatorNodeProps> = ({
       <BaseNode
         {...baseProps}
         nodeId={node.id}
-        x={node.x}
-        y={node.y}
         connectionDefinitions={connectionDefinitions}
         activePointId={activePointId}
       >
@@ -123,7 +114,7 @@ const OperatorNodeComponent: React.FC<OperatorNodeProps> = ({
           </div>
         </div>
       </BaseNode>
-    </div>
+    </NodeShell>
   );
 };
 

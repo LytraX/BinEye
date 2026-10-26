@@ -11,6 +11,7 @@ import { BitOperations, BitOperation } from '@shared/tools/words/domain/blocks';
 import { CalculatorNodeTypes, CalculatorNode } from '@shared/tools/words/domain/nodes';
 import { setCalculatorSetting, useWordsSettings } from '@/words/stores/words-settings';
 import { useCalculatorStore } from '@/words/stores/calculator-store';
+import { useCalculatorEngine } from '@/words/features/calculator/engine/engine-context';
 import { getOptimalNodePosition } from './utils';
 
 interface DraggableButtonProps {
@@ -69,18 +70,16 @@ function DraggableButton({
 
 export function CalculatorSheetToolbar() {
   const { t } = useTranslation('tools.words');
-  const {
-    zoom,
-    pan,
-    nodes,
-    addNode,
-    resetZoom,
-    centerAndFit,
-    showNumberLinkMenu,
-    showMapperMenu,
-    showSelectorMenu,
-    showMonitorMenu,
-  } = useCalculatorStore();
+  const engine = useCalculatorEngine();
+  // Persisted viewport (updates once a pan/zoom gesture settles)
+  const zoom = useCalculatorStore(state => state.zoom);
+  const pan = useCalculatorStore(state => state.pan);
+  const nodes = useCalculatorStore(state => state.nodes);
+  const addNode = useCalculatorStore(state => state.addNode);
+  const showNumberLinkMenu = useCalculatorStore(state => state.showNumberLinkMenu);
+  const showMapperMenu = useCalculatorStore(state => state.showMapperMenu);
+  const showSelectorMenu = useCalculatorStore(state => state.showSelectorMenu);
+  const showMonitorMenu = useCalculatorStore(state => state.showMonitorMenu);
   const wordsSettings = useWordsSettings();
   const options = useMemo(() => {
     const opts: string[] = [];
@@ -218,18 +217,12 @@ export function CalculatorSheetToolbar() {
 
   const handleViewControlsAction = (_event: React.MouseEvent<HTMLElement>, value: string[]) => {
     if (value.includes('action:center-fit')) {
-      const container = document.querySelector('[data-calculator-container="true"]');
-
-      if (container) {
-        const rect = container.getBoundingClientRect();
-        centerAndFit(rect);
-      }
-
+      engine.fitToContent();
       return;
     }
 
     if (value.includes('action:reset-zoom')) {
-      resetZoom();
+      engine.resetViewport();
       return;
     }
 

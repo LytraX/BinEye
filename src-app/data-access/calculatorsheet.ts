@@ -20,21 +20,18 @@ export class CalculatorSheet extends SheetBase implements CalculatorSheetRecord 
   pan: Point;
   nodes: CalculatorNode[];
   connections: CalculatorConnection[];
-  connectionPoints?: Record<string, Point>;
 
   constructor(
     id: string,
     displayName: string,
     zoom?: number,
     pan?: Point,
-    nodes?: CalculatorNode[],
-    connectionPoints?: Record<string, Point>
+    nodes?: CalculatorNode[]
   ) {
     super(id, displayName, SheetTypes.Calculator);
     this.zoom = zoom ?? 1;
     this.pan = pan ?? { x: 0, y: 0 };
     this.nodes = nodes ?? [];
-    this.connectionPoints = connectionPoints;
   }
 
   toJSON(): string {
@@ -45,7 +42,6 @@ export class CalculatorSheet extends SheetBase implements CalculatorSheetRecord 
       zoom: this.zoom,
       pan: this.pan,
       nodes: this.nodes,
-      connectionPoints: this.connectionPoints,
     });
   }
 
@@ -57,7 +53,6 @@ export class CalculatorSheet extends SheetBase implements CalculatorSheetRecord 
       zoom: number;
       pan: Point;
       nodes: CalculatorNode[];
-      connectionPoints?: Record<string, Point>;
     }>(json);
 
     if (
@@ -73,14 +68,7 @@ export class CalculatorSheet extends SheetBase implements CalculatorSheetRecord 
       throw new Error('Invalid JSON format for CalculatorSheet');
     }
 
-    return new CalculatorSheet(
-      data.id,
-      data.displayName,
-      data.zoom,
-      data.pan,
-      data.nodes,
-      data.connectionPoints
-    );
+    return new CalculatorSheet(data.id, data.displayName, data.zoom, data.pan, data.nodes);
   }
 
   static dataNeedsStoring(data: Partial<CalculatorSheetRecord>): boolean {
@@ -89,8 +77,7 @@ export class CalculatorSheet extends SheetBase implements CalculatorSheetRecord 
       data.displayName !== undefined ||
       data.zoom !== undefined ||
       data.pan !== undefined ||
-      data.nodes !== undefined ||
-      data.connectionPoints !== undefined
+      data.nodes !== undefined
     );
   }
 }

@@ -11,6 +11,7 @@ import { NodeProps } from '../../types/nodes';
 import { useNodeColors } from '../use-node-colors';
 import { useActivePointId } from '../use-active-point-id';
 import { NodeHeader } from '../base/node-header';
+import { NodeShell } from '../base/node-shell';
 import nodesStyles from '../nodes.module.scss';
 import { BaseNode } from '../base/base-node';
 import { useMonitorNodeHandler } from './use-monitor-node-handler';
@@ -45,18 +46,11 @@ const MonitorNodeComponent: React.FC<MonitorNodeProps> = ({
   }, [value]);
 
   return (
-    <div
-      id={`calc-node-${node.id}`}
-      onMouseDown={e => onClick && onClick(e, node.id)}
-      className={nodesStyles.root}
-      style={
-        {
-          ...colors.var.definitions,
-          left: node.x,
-          top: node.y,
-          zIndex: zIndex ?? 0,
-        } as React.CSSProperties
-      }
+    <NodeShell
+      node={node}
+      zIndex={zIndex}
+      onClick={onClick}
+      style={colors.var.definitions as React.CSSProperties}
     >
       <NodeHeader
         nodeId={node.id}
@@ -73,8 +67,6 @@ const MonitorNodeComponent: React.FC<MonitorNodeProps> = ({
       <BaseNode
         {...baseProps}
         nodeId={node.id}
-        x={node.x}
-        y={node.y}
         connectionDefinitions={connectionDefinitions}
         activePointId={activePointId}
       >
@@ -98,7 +90,7 @@ const MonitorNodeComponent: React.FC<MonitorNodeProps> = ({
           </div>
         </div>
       </BaseNode>
-    </div>
+    </NodeShell>
   );
 };
 

@@ -3,6 +3,7 @@ import { CalculatorNode, CalculatorNodeTypes } from '@shared/tools/words/domain/
 import { themeColor } from '@shared/theme/theme';
 import { getNodeDimensions } from '@/words/features/calculator/helpers/connection-helpers';
 import { useCalculatorStore } from '@/words/stores/calculator-store';
+import { CalculatorEngine } from '../engine/calculator-engine';
 
 const MINIMAP_PADDING = 80;
 const NODE_CORNER_RADIUS = 2;
@@ -11,10 +12,15 @@ const NODE_ALPHA = 0.6;
 interface MinimapBounds {
   minX: number;
   minY: number;
-  maxX: number;
-  maxY: number;
   worldWidth: number;
   worldHeight: number;
+}
+
+interface MinimapTransform {
+  bounds: MinimapBounds;
+  scale: number;
+  offsetX: number;
+  offsetY: number;
 }
 
 function getNodeAccentColor(node: CalculatorNode): string {
@@ -44,28 +50,16 @@ function hexToRgba(hex: string, alpha: number): string {
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
-interface MeasuredNodeDimensions {
-  width: number;
-  height: number;
-  headerHeight?: number;
-}
-
-function getEffectiveNodeDimensions(
-  node: CalculatorNode,
-  measuredDimensions?: Map<string, MeasuredNodeDimensions>
-): { width: number; height: number } {
-  const measured = measuredDimensions?.get(node.id);
-  if (measured && measured.width > 0 && measured.height > 0) {
-    return { width: measured.width, height: measured.height };
-  }
+/** Node rectangle in world coordinates: live engine geometry, or estimated before measurement */
+function getNodeRect(engine: CalculatorEngine, node: CalculatorNode) {
+  const rect = engine.getNodeRect(node.id);
+  if (rect) return rect;
+  const position = engine.getNodePosition(node.id) ?? node;
   const defaults = getNodeDimensions(node);
-  return { width: defaults.width, height: defaults.height };
+  return { x: position.x, y: position.y, width: defaults.width, height: defaults.height };
 }
 
-function computeBounds(
-  nodes: CalculatorNode[],
-  measuredDimensions?: Map<string, MeasuredNodeDimensions>
-): MinimapBounds | null {
+function computeBounds(engine: CalculatorEngine, nodes: CalculatorNode[]): MinimapBounds | null {
   if (nodes.length === 0) return null;
 
   let minX = Infinity;
@@ -74,11 +68,11 @@ function computeBounds(
   let maxY = -Infinity;
 
   for (const node of nodes) {
-    const dims = getEffectiveNodeDimensions(node, measuredDimensions);
-    minX = Math.min(minX, node.x);
-    minY = Math.min(minY, node.y);
-    maxX = Math.max(maxX, node.x + dims.width);
-    maxY = Math.max(maxY, node.y + dims.height);
+    const rect = getNodeRect(engine, node);
+    minX = Math.min(minX, rect.x);
+    minY = Math.min(minY, rect.y);
+    maxX = Math.max(maxX, rect.x + rect.width);
+    maxY = Math.max(maxY, rect.y + rect.height);
   }
 
   minX -= MINIMAP_PADDING;
@@ -86,45 +80,33 @@ function computeBounds(
   maxX += MINIMAP_PADDING;
   maxY += MINIMAP_PADDING;
 
-  return {
-    minX,
-    minY,
-    maxX,
-    maxY,
-    worldWidth: maxX - minX,
-    worldHeight: maxY - minY,
-  };
+  return { minX, minY, worldWidth: maxX - minX, worldHeight: maxY - minY };
 }
 
 export interface UseCalculatorMinimapOptions {
+  engine: CalculatorEngine;
   canvasRef: React.RefObject<HTMLCanvasElement | null>;
   viewportRef: React.RefObject<HTMLDivElement | null>;
   containerRef: React.RefObject<HTMLDivElement | null>;
-  nodeDimensions: Map<string, MeasuredNodeDimensions>;
   minimapWidth: number;
   minimapHeight: number;
 }
 
 export function useCalculatorMinimap({
+  engine,
   canvasRef,
   viewportRef,
   containerRef,
-  nodeDimensions,
   minimapWidth,
   minimapHeight,
 }: UseCalculatorMinimapOptions) {
   const rafIdRef = useRef<number | null>(null);
-  const isDraggingRef = useRef(false);
   const didDragRef = useRef(false); // Tracks if a drag just completed (to suppress the trailing click)
-  const dragOffsetRef = useRef({ x: 0, y: 0 });
-  const boundsRef = useRef<MinimapBounds | null>(null);
-  const scaleRef = useRef(1);
+  const transformRef = useRef<MinimapTransform | null>(null);
 
   // Store current values in refs for event handlers
   const minimapSizeRef = useRef({ width: minimapWidth, height: minimapHeight });
   minimapSizeRef.current = { width: minimapWidth, height: minimapHeight };
-  const nodeDimensionsRef = useRef(nodeDimensions);
-  nodeDimensionsRef.current = nodeDimensions;
 
   const draw = useCallback(() => {
     const canvas = canvasRef.current;
@@ -135,81 +117,59 @@ export function useCalculatorMinimap({
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const { nodes, pan, zoom } = useCalculatorStore.getState();
-    const dims = nodeDimensionsRef.current;
-    const bounds = computeBounds(nodes, dims);
-    boundsRef.current = bounds;
+    const { nodes } = useCalculatorStore.getState();
+    const bounds = computeBounds(engine, nodes);
 
     // Set canvas resolution for crisp rendering
     const dpr = window.devicePixelRatio || 1;
     const cw = minimapSizeRef.current.width;
     const ch = minimapSizeRef.current.height;
 
-    if (canvas.width !== cw * dpr || canvas.height !== ch * dpr) {
-      canvas.width = cw * dpr;
-      canvas.height = ch * dpr;
-      ctx.scale(dpr, dpr);
+    if (canvas.width !== Math.round(cw * dpr) || canvas.height !== Math.round(ch * dpr)) {
+      canvas.width = Math.round(cw * dpr);
+      canvas.height = Math.round(ch * dpr);
     }
 
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, cw, ch);
 
-    if (!bounds || nodes.length === 0) {
-      // Hide viewport when no nodes
+    if (!bounds) {
+      transformRef.current = null;
       viewport.style.display = 'none';
       return;
     }
 
-    // Compute scale to fit all nodes in minimap
+    // Fit all nodes in the minimap, centered
     const scale = Math.min(cw / bounds.worldWidth, ch / bounds.worldHeight);
-    scaleRef.current = scale;
+    const offsetX = (cw - bounds.worldWidth * scale) / 2;
+    const offsetY = (ch - bounds.worldHeight * scale) / 2;
+    transformRef.current = { bounds, scale, offsetX, offsetY };
 
-    // Center the content in the minimap
-    const contentWidth = bounds.worldWidth * scale;
-    const contentHeight = bounds.worldHeight * scale;
-    const offsetX = (cw - contentWidth) / 2;
-    const offsetY = (ch - contentHeight) / 2;
-
-    // Draw each node as a rounded rectangle
     for (const node of nodes) {
-      const nodeDims = getEffectiveNodeDimensions(node, dims);
-      const x = (node.x - bounds.minX) * scale + offsetX;
-      const y = (node.y - bounds.minY) * scale + offsetY;
-      const w = nodeDims.width * scale;
-      const h = nodeDims.height * scale;
+      const rect = getNodeRect(engine, node);
+      const x = (rect.x - bounds.minX) * scale + offsetX;
+      const y = (rect.y - bounds.minY) * scale + offsetY;
+      const w = rect.width * scale;
+      const h = rect.height * scale;
 
-      const accentHex = getNodeAccentColor(node);
-      ctx.fillStyle = hexToRgba(accentHex, NODE_ALPHA);
-
-      const r = Math.min(NODE_CORNER_RADIUS, w / 2, h / 2);
+      ctx.fillStyle = hexToRgba(getNodeAccentColor(node), NODE_ALPHA);
       ctx.beginPath();
-      ctx.roundRect(x, y, w, h, r);
+      ctx.roundRect(x, y, w, h, Math.min(NODE_CORNER_RADIUS, w / 2, h / 2));
       ctx.fill();
     }
 
-    // Update viewport rectangle
+    // Visible area rectangle
     if (container) {
-      const containerRect = container.getBoundingClientRect();
-      const containerW = containerRect.width;
-      const containerH = containerRect.height;
-
-      // World-space visible area
-      const worldViewX = -pan.x / zoom;
-      const worldViewY = -pan.y / zoom;
-      const worldViewW = containerW / zoom;
-      const worldViewH = containerH / zoom;
-
-      // Convert to minimap space
-      const vx = (worldViewX - bounds.minX) * scale + offsetX;
-      const vy = (worldViewY - bounds.minY) * scale + offsetY;
-      const vw = worldViewW * scale;
-      const vh = worldViewH * scale;
+      const { x: panX, y: panY, zoom } = engine.getViewport();
+      const vx = (-panX / zoom - bounds.minX) * scale + offsetX;
+      const vy = (-panY / zoom - bounds.minY) * scale + offsetY;
 
       viewport.style.display = '';
       viewport.style.transform = `translate(${vx}px, ${vy}px)`;
-      viewport.style.width = `${vw}px`;
-      viewport.style.height = `${vh}px`;
+      viewport.style.width = `${(container.clientWidth / zoom) * scale}px`;
+      viewport.style.height = `${(container.clientHeight / zoom) * scale}px`;
     }
-  }, [canvasRef, viewportRef, containerRef]);
+  }, [engine, canvasRef, viewportRef, containerRef]);
 
   // Schedule a draw via RAF (coalesces multiple calls per frame)
   const scheduleDraw = useCallback(() => {
@@ -220,114 +180,76 @@ export function useCalculatorMinimap({
     });
   }, [draw]);
 
-  // Subscribe to store changes
   useEffect(() => {
-    const unsub = useCalculatorStore.subscribe(scheduleDraw);
-    // Initial draw
+    const unsubscribeStore = useCalculatorStore.subscribe((state, prev) => {
+      if (state.nodes !== prev.nodes) {
+        scheduleDraw();
+      }
+    });
+    const unsubscribeViewport = engine.subscribeViewport(scheduleDraw);
+    const unsubscribeLayout = engine.subscribeLayout(scheduleDraw);
+
+    const container = containerRef.current;
+    const observer = container ? new ResizeObserver(scheduleDraw) : null;
+    if (container) {
+      observer?.observe(container);
+    }
+
     scheduleDraw();
 
     return () => {
-      unsub();
+      unsubscribeStore();
+      unsubscribeViewport();
+      unsubscribeLayout();
+      observer?.disconnect();
       if (rafIdRef.current !== null) {
         cancelAnimationFrame(rafIdRef.current);
         rafIdRef.current = null;
       }
     };
-  }, [scheduleDraw]);
-
-  // Redraw when measured dimensions change
-  useEffect(() => {
-    scheduleDraw();
-  }, [nodeDimensions, scheduleDraw]);
-
-  // Redraw on container resize
-  useEffect(() => {
-    const container = containerRef.current;
-    if (!container) return;
-
-    const observer = new ResizeObserver(scheduleDraw);
-    observer.observe(container);
-    return () => observer.disconnect();
-  }, [containerRef, scheduleDraw]);
+  }, [engine, containerRef, scheduleDraw]);
 
   // Convert a minimap-local coordinate to world coordinate
   const minimapToWorld = useCallback((mx: number, my: number): { x: number; y: number } | null => {
-    const bounds = boundsRef.current;
-    if (!bounds) return null;
-
-    const cw = minimapSizeRef.current.width;
-    const ch = minimapSizeRef.current.height;
-    const scale = scaleRef.current;
-
-    const contentWidth = bounds.worldWidth * scale;
-    const contentHeight = bounds.worldHeight * scale;
-    const offsetX = (cw - contentWidth) / 2;
-    const offsetY = (ch - contentHeight) / 2;
-
-    const worldX = (mx - offsetX) / scale + bounds.minX;
-    const worldY = (my - offsetY) / scale + bounds.minY;
-    return { x: worldX, y: worldY };
+    const transform = transformRef.current;
+    if (!transform) return null;
+    const { bounds, scale, offsetX, offsetY } = transform;
+    return {
+      x: (mx - offsetX) / scale + bounds.minX,
+      y: (my - offsetY) / scale + bounds.minY,
+    };
   }, []);
 
-  // Viewport drag handlers
+  // Drag the visible-area rectangle to pan
   const handleViewportMouseDown = useCallback(
     (e: React.MouseEvent) => {
       e.preventDefault();
       e.stopPropagation();
-      isDraggingRef.current = true;
 
-      const viewport = viewportRef.current;
-      if (!viewport) return;
+      const transform = transformRef.current;
+      const rect = viewportRef.current?.parentElement?.getBoundingClientRect();
+      if (!transform || !rect) return;
 
-      const rect = viewport.parentElement?.getBoundingClientRect();
-      if (!rect) return;
-      const mx = e.clientX - rect.left;
-      const my = e.clientY - rect.top;
+      // Keep the bounds fixed while dragging so the rectangle tracks the pointer
+      const { bounds, scale, offsetX, offsetY } = transform;
+      const { x: panX, y: panY, zoom } = engine.getViewport();
+      const vx = (-panX / zoom - bounds.minX) * scale + offsetX;
+      const vy = (-panY / zoom - bounds.minY) * scale + offsetY;
+      const grabX = e.clientX - rect.left - vx;
+      const grabY = e.clientY - rect.top - vy;
 
-      // Get current viewport position from transform
-      const { pan, zoom } = useCalculatorStore.getState();
-      const bounds = boundsRef.current;
-      if (!bounds) return;
-
-      const container = containerRef.current;
-      if (!container) return;
-
-      const cw = minimapSizeRef.current.width;
-      const ch = minimapSizeRef.current.height;
-      const scale = scaleRef.current;
-      const contentWidth = bounds.worldWidth * scale;
-      const contentHeight = bounds.worldHeight * scale;
-      const offsetX = (cw - contentWidth) / 2;
-      const offsetY = (ch - contentHeight) / 2;
-
-      const vx = (-pan.x / zoom - bounds.minX) * scale + offsetX;
-      const vy = (-pan.y / zoom - bounds.minY) * scale + offsetY;
-
-      dragOffsetRef.current = { x: mx - vx, y: my - vy };
-
-      const handleMouseMove = (e: MouseEvent) => {
-        if (!isDraggingRef.current) return;
-
-        const mmx = e.clientX - rect.left;
-        const mmy = e.clientY - rect.top;
-
-        const newVx = mmx - dragOffsetRef.current.x;
-        const newVy = mmy - dragOffsetRef.current.y;
-
-        // Convert minimap position back to world coordinate
-        const worldX = (newVx - offsetX) / scale + bounds.minX;
-        const worldY = (newVy - offsetY) / scale + bounds.minY;
-
-        // pan = -worldTopLeft * zoom
-        const { zoom: currentZoom } = useCalculatorStore.getState();
-        useCalculatorStore.getState().setPan({
+      const handleMouseMove = (ev: MouseEvent) => {
+        const worldX = (ev.clientX - rect.left - grabX - offsetX) / scale + bounds.minX;
+        const worldY = (ev.clientY - rect.top - grabY - offsetY) / scale + bounds.minY;
+        const { zoom: currentZoom } = engine.getViewport();
+        engine.setViewport({
           x: -worldX * currentZoom,
           y: -worldY * currentZoom,
+          zoom: currentZoom,
         });
       };
 
       const handleMouseUp = () => {
-        isDraggingRef.current = false;
         didDragRef.current = true;
         document.removeEventListener('mousemove', handleMouseMove);
         document.removeEventListener('mouseup', handleMouseUp);
@@ -336,47 +258,35 @@ export function useCalculatorMinimap({
       document.addEventListener('mousemove', handleMouseMove);
       document.addEventListener('mouseup', handleMouseUp);
     },
-    [viewportRef, containerRef]
+    [engine, viewportRef]
   );
 
-  // Click on minimap background to center viewport
+  // Click on minimap background to center the viewport there
   const handleMinimapClick = useCallback(
     (e: React.MouseEvent) => {
-      // Don't handle if a viewport drag just completed
-      // (click fires after mouseup, but isDraggingRef is already false by then)
+      // Don't handle if a viewport drag just completed (click fires after mouseup)
       if (didDragRef.current) {
         didDragRef.current = false;
         return;
       }
 
-      const minimapEl = e.currentTarget as HTMLElement;
-      const rect = minimapEl.getBoundingClientRect();
-      const mx = e.clientX - rect.left;
-      const my = e.clientY - rect.top;
-
-      const world = minimapToWorld(mx, my);
-      if (!world) return;
-
+      const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+      const world = minimapToWorld(e.clientX - rect.left, e.clientY - rect.top);
       const container = containerRef.current;
-      if (!container) return;
+      if (!world || !container) return;
 
-      const { zoom } = useCalculatorStore.getState();
-      const containerRect = container.getBoundingClientRect();
-
-      // Center the clicked world point in the viewport
-      const newPan = {
-        x: -world.x * zoom + containerRect.width / 2,
-        y: -world.y * zoom + containerRect.height / 2,
-      };
-
-      useCalculatorStore.getState().setPan(newPan);
+      const { zoom } = engine.getViewport();
+      engine.setViewport({
+        x: -world.x * zoom + container.clientWidth / 2,
+        y: -world.y * zoom + container.clientHeight / 2,
+        zoom,
+      });
     },
-    [minimapToWorld, containerRef]
+    [engine, minimapToWorld, containerRef]
   );
 
   return {
     handleViewportMouseDown,
     handleMinimapClick,
-    isDraggingRef,
   };
 }

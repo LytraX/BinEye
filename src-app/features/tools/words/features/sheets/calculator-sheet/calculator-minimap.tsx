@@ -1,5 +1,5 @@
 import React, { useRef, useCallback } from 'react';
-import { useNodeDimensions } from '@/words/features/calculator/contexts/node-dimensions-context';
+import { useCalculatorEngine } from '@/words/features/calculator/engine/engine-context';
 import { useCalculatorMinimap } from '@/words/features/calculator/hooks/use-calculator-minimap';
 import styles from './calculator-sheet.module.scss';
 
@@ -13,13 +13,13 @@ interface CalculatorMinimapProps {
 export function CalculatorMinimap({ containerRef }: CalculatorMinimapProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
-  const { dimensions } = useNodeDimensions();
+  const engine = useCalculatorEngine();
 
   const { handleViewportMouseDown, handleMinimapClick } = useCalculatorMinimap({
+    engine,
     canvasRef,
     viewportRef,
     containerRef,
-    nodeDimensions: dimensions,
     minimapWidth: MINIMAP_WIDTH,
     minimapHeight: MINIMAP_HEIGHT,
   });

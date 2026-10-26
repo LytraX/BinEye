@@ -1,8 +1,7 @@
-import React, { ReactNode, useRef, useEffect, useState } from 'react';
+import React, { ReactNode, useState } from 'react';
 import cc from 'classcat';
 import { LuEllipsisVertical as MoreIcon, LuX as CloseIcon } from 'react-icons/lu';
-import { useCalculatorNodeMoreMenu, useCalculatorStore } from '@/words/stores/calculator-store';
-import { useNodeDimensions } from '../../contexts/node-dimensions-context';
+import { useCalculatorNodeMoreMenu } from '@/words/stores/calculator-store';
 import styles from './node-header.module.scss';
 
 export interface NodeHeaderProps {
@@ -26,29 +25,8 @@ export const NodeHeader: React.FC<NodeHeaderProps> = ({
   onMorePress,
   onDeletePress,
 }) => {
-  const headerRef = useRef<HTMLDivElement>(null);
-  const { setHeaderHeight } = useNodeDimensions();
   const { node: moreMenuNode } = useCalculatorNodeMoreMenu();
   const [isHovered, setIsHovered] = useState(false);
-
-  useEffect(() => {
-    if (headerRef.current) {
-      const updateHeight = () => {
-        if (headerRef.current) {
-          const zoom = useCalculatorStore.getState().zoom;
-          const rect = headerRef.current.getBoundingClientRect();
-          setHeaderHeight(nodeId, rect.height / zoom);
-        }
-      };
-
-      updateHeight();
-
-      const observer = new ResizeObserver(updateHeight);
-      observer.observe(headerRef.current);
-
-      return () => observer.disconnect();
-    }
-  }, [nodeId, setHeaderHeight]);
 
   const handleMoreClick = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -66,7 +44,6 @@ export const NodeHeader: React.FC<NodeHeaderProps> = ({
 
   return (
     <div
-      ref={headerRef}
       onMouseDown={e => {
         if (!spacePressed) {
           onDragStart(e, nodeId);

@@ -222,10 +222,6 @@ export const useSheetsStore = create<SheetsState & SheetsActions>()(
           sheet.nodes = [...data.nodes];
         }
 
-        if (data.connectionPoints !== undefined) {
-          sheet.connectionPoints = data.connectionPoints;
-        }
-
         if (flash) {
           set(state => ({ sheets: new Map(state.sheets) }));
         }
@@ -353,8 +349,7 @@ export const useSheetsStore = create<SheetsState & SheetsActions>()(
               sheetData.displayName,
               sheetData.zoom,
               sheetData.pan,
-              sheetData.nodes,
-              sheetData.connectionPoints
+              sheetData.nodes
             );
           } else {
             console.warn('Unknown sheet type');

@@ -4,6 +4,7 @@ import { CalculatorNodeTypes, CalculatorNodeSelectorTypes } from '@shared/tools/
 import { IntegerWordsSelector } from '@/words/ui/selectors/integer-words-selector/integer-words-selector';
 import { ColorRGBASelector } from '@/words/ui/selectors/color-rgba-selector/color-rgba-selector';
 import { NodeHeader } from '../base/node-header';
+import { NodeShell } from '../base/node-shell';
 import nodesStyles from '../nodes.module.scss';
 import { BaseNode } from '../base/base-node';
 import { useIntegerWordsSelectorHandler } from './use-integer-words-selector-handler';
@@ -67,19 +68,11 @@ const SelectorNodeComponent: React.FC<SelectorNodeProps> = ({
   }, [bitIntValue, node.selectorType]);
 
   return (
-    <div
-      id={`calc-node-${node.id}`}
-      onMouseDown={e => onClick && onClick(e, node.id)}
-      className={nodesStyles.root}
-      style={
-        {
-          ...colors.var.definitions,
-          left: node.x,
-          top: node.y,
-          minWidth,
-          zIndex: zIndex ?? 0,
-        } as React.CSSProperties
-      }
+    <NodeShell
+      node={node}
+      zIndex={zIndex}
+      onClick={onClick}
+      style={{ ...colors.var.definitions, minWidth } as React.CSSProperties}
     >
       {/* Header */}
       <NodeHeader
@@ -96,8 +89,6 @@ const SelectorNodeComponent: React.FC<SelectorNodeProps> = ({
       <BaseNode
         {...baseProps}
         nodeId={node.id}
-        x={node.x}
-        y={node.y}
         connectionDefinitions={connectionDefinitions}
         activePointId={activePointId}
         anchorRefs={anchorRefs}
@@ -128,7 +119,7 @@ const SelectorNodeComponent: React.FC<SelectorNodeProps> = ({
           )}
         </div>
       </BaseNode>
-    </div>
+    </NodeShell>
   );
 };
 

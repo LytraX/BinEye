@@ -1,5 +1,8 @@
+// Positioned by the calculator engine through `transform: translate(x, y)`
 .root {
   position: absolute;
+  left: 0;
+  top: 0;
   pointer-events: auto;
 }
 

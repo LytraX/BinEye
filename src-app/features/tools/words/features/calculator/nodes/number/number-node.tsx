@@ -19,6 +19,7 @@ import { NodeProps } from '../../types/nodes';
 import { useNodeColors } from '../use-node-colors';
 import { useActivePointId } from '../use-active-point-id';
 import { NodeHeader } from '../base/node-header';
+import { NodeShell } from '../base/node-shell';
 import nodesStyles from '../nodes.module.scss';
 import { BaseNode } from '../base/base-node';
 import styles from './number-node.module.scss';
@@ -104,19 +105,11 @@ const NumberNodeComponent: React.FC<NumberNodeProps> = ({
   const activePointId = useActivePointId(baseProps.hoveredPointId, node);
 
   return (
-    <div
-      id={`calc-node-${node.id}`}
-      onMouseDown={e => onClick && onClick(e, node.id)}
-      className={nodesStyles.root}
-      style={
-        {
-          ...colors.var.definitions,
-          left: node.x,
-          top: node.y,
-          minWidth: 200,
-          zIndex: zIndex ?? 0,
-        } as React.CSSProperties
-      }
+    <NodeShell
+      node={node}
+      zIndex={zIndex}
+      onClick={onClick}
+      style={{ ...colors.var.definitions, minWidth: 200 } as React.CSSProperties}
     >
       {/* Header */}
       <NodeHeader
@@ -134,8 +127,6 @@ const NumberNodeComponent: React.FC<NumberNodeProps> = ({
       <BaseNode
         {...baseProps}
         nodeId={node.id}
-        x={node.x}
-        y={node.y}
         connectionDefinitions={connectionDefinitions}
         activePointId={activePointId}
         anchorRefs={anchorRefs}
@@ -176,7 +167,7 @@ const NumberNodeComponent: React.FC<NumberNodeProps> = ({
           </Label>
         </div>
       </BaseNode>
-    </div>
+    </NodeShell>
   );
 };
 

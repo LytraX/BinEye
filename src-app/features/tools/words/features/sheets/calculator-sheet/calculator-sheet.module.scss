@@ -13,23 +13,26 @@
   background: var(--calculator-sheet-background);
 }
 
-.svgConnections {
+// Pan/zoom layer holding both lines and nodes; the calculator engine writes its transform.
+// Zero-sized: children are absolutely positioned in world coordinates.
+.world {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  transform-origin: 0 0;
   pointer-events: none;
-  z-index: 0;
-  // Forces hardware acceleration to prevent rendering artifacts during transforms
-  transform: translateZ(0);
 }
 
-.nodesContainer {
+.edges {
   position: absolute;
-  inset: 0;
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  overflow: visible;
   pointer-events: none;
-  z-index: 1;
-  transform-origin: 0 0;
 }
 
 .minimap {

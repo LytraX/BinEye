@@ -71,7 +71,6 @@ export interface CalculatorSheetDocumentRecord extends SheetDocumentRecord {
   zoom: number;
   pan: Point;
   nodes: CalculatorNode[];
-  connectionPoints?: Record<string, Point>;
 }
 
 export const BigIntFromJSONSchema = union([string(), bigint()]);
@@ -206,7 +205,6 @@ export const CalculatorSheetDocumentRecordSchema = extend(SheetDocumentRecordSch
   zoom: number(),
   pan: PanPositionSchema,
   nodes: array(CalculatorNodeSchema),
-  connectionPoints: optional(record(string(), ConnectionPositionSchema)),
 });
 
 export const CalculatorSheetDocumentDataSchema = CalculatorSheetDocumentRecordSchema;

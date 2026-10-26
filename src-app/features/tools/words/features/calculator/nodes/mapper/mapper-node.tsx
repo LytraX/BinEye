@@ -4,6 +4,7 @@ import { CalculatorNodeTypes, CalculatorNodeMapperTypes } from '@shared/tools/wo
 import { BitsMapper } from '@/words/ui/mappers/bits-mapper';
 import { Color32Mapper } from '@/words/ui/mappers/color32-mapper';
 import { NodeHeader } from '../base/node-header';
+import { NodeShell } from '../base/node-shell';
 import nodesStyles from '../nodes.module.scss';
 import { BaseNode } from '../base/base-node';
 import { useColor32MapperHandler } from './use-color32-mapper-handler';
@@ -40,19 +41,11 @@ const MapperNodeComponent: React.FC<MapperNodeProps> = ({
     });
 
   return (
-    <div
-      id={`calc-node-${node.id}`}
-      onMouseDown={e => onClick && onClick(e, node.id)}
-      className={nodesStyles.root}
-      style={
-        {
-          ...colors.var.definitions,
-          left: node.x,
-          top: node.y,
-          minWidth: 360,
-          zIndex: zIndex ?? 0,
-        } as React.CSSProperties
-      }
+    <NodeShell
+      node={node}
+      zIndex={zIndex}
+      onClick={onClick}
+      style={{ ...colors.var.definitions, minWidth: 360 } as React.CSSProperties}
     >
       {/* Header */}
       <NodeHeader
@@ -69,8 +62,6 @@ const MapperNodeComponent: React.FC<MapperNodeProps> = ({
       <BaseNode
         {...baseProps}
         nodeId={node.id}
-        x={node.x}
-        y={node.y}
         connectionDefinitions={connectionDefinitions}
         activePointId={activePointId}
       >
@@ -101,7 +92,7 @@ const MapperNodeComponent: React.FC<MapperNodeProps> = ({
           </div>
         </div>
       </BaseNode>
-    </div>
+    </NodeShell>
   );
 };
 
