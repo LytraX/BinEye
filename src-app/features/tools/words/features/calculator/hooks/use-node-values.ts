@@ -11,329 +11,338 @@ import type { BitsSheetReference } from '@/words/stores';
 
 export type ComputedValue = { value: bigint; bits: BitIntResolution } | null;
 
-export function useNodeValues(
+/** Pure computation — no React dependency. Usable from both hooks and export. */
+export function computeNodeValues(
   nodes: CalculatorNode[],
-  connectionVersion: number,
   sheets: Map<string, BitsSheetReference>
-) {
-  return useMemo(() => {
-    const nodeMap = new Map<string, CalculatorNode>();
-    const bitResolutionMap = new Map<string, BitIntResolution>();
+): { valueCache: Map<string, ComputedValue>; bitResolutionMap: Map<string, BitIntResolution> } {
+  const nodeMap = new Map<string, CalculatorNode>();
+  const bitResolutionMap = new Map<string, BitIntResolution>();
 
-    nodes.forEach(node => {
-      nodeMap.set(node.id, node);
+  nodes.forEach(node => {
+    nodeMap.set(node.id, node);
 
-      // Extract bit resolution for number nodes while we're looping
-      if (node.type === CalculatorNodeTypes.Number) {
-        if (isReferencedNumberNode(node)) {
-          const ref = sheets.get(node.refId);
-          if (ref) {
-            bitResolutionMap.set(node.id, ref.int.getResolution());
-          }
-        } else if (isBitIntNumberNode(node)) {
-          bitResolutionMap.set(node.id, node.data.int.getResolution());
+    // Extract bit resolution for number nodes while we're looping
+    if (node.type === CalculatorNodeTypes.Number) {
+      if (isReferencedNumberNode(node)) {
+        const ref = sheets.get(node.refId);
+        if (ref) {
+          bitResolutionMap.set(node.id, ref.int.getResolution());
         }
+      } else if (isBitIntNumberNode(node)) {
+        bitResolutionMap.set(node.id, node.data.int.getResolution());
       }
-    });
+    }
+  });
 
-    const valueCache = new Map<string, ComputedValue>();
+  const valueCache = new Map<string, ComputedValue>();
 
-    // Helper to extract word value from selector output
-    const extractSelectorWord = (
-      selectorNode: CalculatorNode,
-      pointId: string,
-      inputValue: ComputedValue
-    ): ComputedValue => {
-      if (!inputValue || selectorNode.type !== CalculatorNodeTypes.Selector) {
-        return inputValue;
-      }
+  // Helper to extract word value from selector output
+  const extractSelectorWord = (
+    selectorNode: CalculatorNode,
+    pointId: string,
+    inputValue: ComputedValue
+  ): ComputedValue => {
+    if (!inputValue || selectorNode.type !== CalculatorNodeTypes.Selector) {
+      return inputValue;
+    }
 
-      // Handle ColorRGBA selector outputs
-      if (selectorNode.selectorType === CalculatorNodeSelectorTypes.ColorRGBA) {
-        // Extract RGBA channels from first 32 bits
-        const channelMap: Record<string, number> = {
-          'output-r': 0, // bits 0-7
-          'output-g': 8, // bits 8-15
-          'output-b': 16, // bits 16-23
-          'output-a': 24, // bits 24-31
-        };
+    // Handle ColorRGBA selector outputs
+    if (selectorNode.selectorType === CalculatorNodeSelectorTypes.ColorRGBA) {
+      // Extract RGBA channels from first 32 bits
+      const channelMap: Record<string, number> = {
+        'output-r': 0, // bits 0-7
+        'output-g': 8, // bits 8-15
+        'output-b': 16, // bits 16-23
+        'output-a': 24, // bits 24-31
+      };
 
-        const startBit = channelMap[pointId];
-        if (startBit === undefined) {
-          return null;
-        }
-
-        try {
-          // Extract 8-bit channel value
-          const channelMask = 0xffn;
-          const channelValue = (inputValue.value >> BigInt(startBit)) & channelMask;
-
-          return {
-            value: channelValue,
-            bits: 8,
-          };
-        } catch {
-          return null;
-        }
+      const startBit = channelMap[pointId];
+      if (startBit === undefined) {
+        return null;
       }
 
-      // Handle IntegerWords selector outputs
-      // Parse output connection ID: "output-{wordSize}-{index}"
-      const parts = pointId.split('-');
-      if (parts.length !== 3 || parts[0] !== 'output') {
-        return inputValue;
-      }
-
-      const wordSize = parseInt(parts[1], 10);
-      const index = parseInt(parts[2], 10);
-
-      if (isNaN(wordSize) || isNaN(index)) {
-        return inputValue;
-      }
-
-      // Extract the word from the input value
       try {
-        const startBit = index * wordSize;
-        const endBit = startBit + wordSize;
-
-        if (endBit > inputValue.bits) {
-          return null; // Word extraction would exceed bit resolution
-        }
-
-        // Create a mask for the word
-        const wordMask = (1n << BigInt(wordSize)) - 1n;
-        const extractedWord = (inputValue.value >> BigInt(startBit)) & wordMask;
-
-        // Selector word sizes are always valid BitIntResolutions (4->8, 8, 16, 32, ...)
-        // Only 4-bit (from 8-bit input) needs rounding up to 8
-        const validBits: BitIntResolution = wordSize >= 8 ? (wordSize as BitIntResolution) : 8;
+        // Extract 8-bit channel value
+        const channelMask = 0xffn;
+        const channelValue = (inputValue.value >> BigInt(startBit)) & channelMask;
 
         return {
-          value: extractedWord,
-          bits: validBits,
+          value: channelValue,
+          bits: 8,
         };
       } catch {
         return null;
       }
-    };
+    }
 
-    const calculate = (nodeId: string, visited: Set<string>, pointId?: string): ComputedValue => {
-      // Check cache first for non-selector-output requests
-      // Selector outputs must not use cache as each pointId extracts a different word
-      const node = nodeMap.get(nodeId);
-      const isSelectorOutput =
-        pointId?.startsWith('output-') && node?.type === CalculatorNodeTypes.Selector;
+    // Handle IntegerWords selector outputs
+    // Parse output connection ID: "output-{wordSize}-{index}"
+    const parts = pointId.split('-');
+    if (parts.length !== 3 || parts[0] !== 'output') {
+      return inputValue;
+    }
 
-      if (!isSelectorOutput && valueCache.has(nodeId)) {
-        return valueCache.get(nodeId) ?? null;
+    const wordSize = parseInt(parts[1], 10);
+    const index = parseInt(parts[2], 10);
+
+    if (isNaN(wordSize) || isNaN(index)) {
+      return inputValue;
+    }
+
+    // Extract the word from the input value
+    try {
+      const startBit = index * wordSize;
+      const endBit = startBit + wordSize;
+
+      if (endBit > inputValue.bits) {
+        return null; // Word extraction would exceed bit resolution
       }
 
-      if (visited.has(nodeId)) {
-        valueCache.set(nodeId, null);
-        return null;
-      }
+      // Create a mask for the word
+      const wordMask = (1n << BigInt(wordSize)) - 1n;
+      const extractedWord = (inputValue.value >> BigInt(startBit)) & wordMask;
 
-      visited.add(nodeId);
+      // Selector word sizes are always valid BitIntResolutions (4->8, 8, 16, 32, ...)
+      // Only 4-bit (from 8-bit input) needs rounding up to 8
+      const validBits: BitIntResolution = wordSize >= 8 ? (wordSize as BitIntResolution) : 8;
 
-      if (!node) {
-        visited.delete(nodeId);
-        valueCache.set(nodeId, null);
-        return null;
-      }
+      return {
+        value: extractedWord,
+        bits: validBits,
+      };
+    } catch {
+      return null;
+    }
+  };
 
-      let computed: ComputedValue = null;
+  const calculate = (nodeId: string, visited: Set<string>, pointId?: string): ComputedValue => {
+    // Check cache first for non-selector-output requests
+    // Selector outputs must not use cache as each pointId extracts a different word
+    const node = nodeMap.get(nodeId);
+    const isSelectorOutput =
+      pointId?.startsWith('output-') && node?.type === CalculatorNodeTypes.Selector;
 
-      // If we're asking for a specific output point from a selector, handle specially
-      if (isSelectorOutput && pointId) {
-        // Get the selector's input value first
-        const inputConnection = node.connections['input'];
-        if (inputConnection && typeof inputConnection === 'string') {
-          const parsed = parseConnectionRef(inputConnection);
-          if (parsed) {
-            const selectorInput = calculate(parsed.nodeId, visited, parsed.pointId);
-            if (selectorInput) {
-              // Extract the specific word based on the output pointId
-              computed = extractSelectorWord(node, pointId, selectorInput);
-            }
-          }
-        }
+    if (!isSelectorOutput && valueCache.has(nodeId)) {
+      return valueCache.get(nodeId) ?? null;
+    }
 
-        visited.delete(nodeId);
-        // Don't cache selector outputs - they have different values per pointId
-        return computed;
-      }
+    if (visited.has(nodeId)) {
+      valueCache.set(nodeId, null);
+      return null;
+    }
 
-      if (node.type === CalculatorNodeTypes.Number) {
-        if (isReferencedNumberNode(node)) {
-          const referencedSheet = sheets.get(node.refId);
-          if (referencedSheet) {
-            computed = {
-              value: referencedSheet.int.getValue(),
-              bits: referencedSheet.int.getResolution(),
-            };
-          }
-        } else if (isBitIntNumberNode(node)) {
-          computed = {
-            value: node.data.int.getValue(),
-            bits: node.data.int.getResolution(),
-          };
-        }
-      } else if (node.type === CalculatorNodeTypes.Mapper) {
-        // Mapper nodes display the value from their input connection
-        const inputConnection = node.connections['input-mapper'];
-        if (inputConnection && typeof inputConnection === 'string') {
-          const parsed = parseConnectionRef(inputConnection);
-          if (parsed) {
-            computed = calculate(parsed.nodeId, visited, parsed.pointId);
-          }
-        }
-      } else if (node.type === CalculatorNodeTypes.Selector) {
-        // Selector nodes display the value from their input connection
-        const inputConnection = node.connections['input'];
-        if (inputConnection && typeof inputConnection === 'string') {
-          const parsed = parseConnectionRef(inputConnection);
-          if (parsed) {
-            computed = calculate(parsed.nodeId, visited, parsed.pointId);
-          }
-        }
-      } else if (node.type === CalculatorNodeTypes.Monitor) {
-        const inputConnection = node.connections['input'];
-        if (inputConnection && typeof inputConnection === 'string') {
-          const parsed = parseConnectionRef(inputConnection);
-          if (parsed) {
-            computed = calculate(parsed.nodeId, visited, parsed.pointId);
-          }
-        }
-      } else if (node.type === CalculatorNodeTypes.Operation) {
-        if (node.operation === BitOperations.BitwiseNot) {
-          const inputAConnection = node.connections['input-a'];
-          if (inputAConnection && typeof inputAConnection === 'string') {
-            const parsed = parseConnectionRef(inputAConnection);
-            if (parsed) {
-              const inputA = calculate(parsed.nodeId, visited, parsed.pointId);
-              if (inputA !== null) {
-                // Mask to input's bit width to preserve resolution
-                const mask = (1n << BigInt(inputA.bits)) - 1n;
-                const result = ~inputA.value & mask;
-                computed = { value: result, bits: inputA.bits };
-              }
-            }
-          }
-        } else if (
-          node.operation === BitOperations.BitwiseAnd ||
-          node.operation === BitOperations.BitwiseOr ||
-          node.operation === BitOperations.BitwiseXor
-        ) {
-          const inputCount = node.inputCount ?? 2;
-          const labels = ['a', 'b', 'c', 'd', 'e', 'f'];
-          const inputs: NonNullable<ComputedValue>[] = [];
+    visited.add(nodeId);
 
-          for (let i = 0; i < inputCount; i++) {
-            const inputConnection = node.connections[`input-${labels[i]}`];
-            if (inputConnection && typeof inputConnection === 'string') {
-              const parsed = parseConnectionRef(inputConnection);
-              if (parsed) {
-                const value = calculate(parsed.nodeId, visited, parsed.pointId);
-                if (value !== null) {
-                  inputs.push(value);
-                }
-              }
-            }
-          }
+    if (!node) {
+      visited.delete(nodeId);
+      valueCache.set(nodeId, null);
+      return null;
+    }
 
-          if (inputs.length >= 2) {
-            // Use the largest bit width among inputs
-            const maxBits = Math.max(...inputs.map(inp => inp.bits)) as BitIntResolution;
+    let computed: ComputedValue = null;
 
-            // Safety check
-            if (!maxBits || isNaN(maxBits)) {
-              computed = null;
-            } else {
-              let result = inputs[0].value;
-
-              for (let i = 1; i < inputs.length; i++) {
-                switch (node.operation) {
-                  case BitOperations.BitwiseAnd:
-                    result = result & inputs[i].value;
-                    break;
-                  case BitOperations.BitwiseOr:
-                    result = result | inputs[i].value;
-                    break;
-                  case BitOperations.BitwiseXor:
-                    result = result ^ inputs[i].value;
-                    break;
-                }
-              }
-
-              // Mask to max bit width
-              const mask = (1n << BigInt(maxBits)) - 1n;
-              computed = { value: result & mask, bits: maxBits };
-            }
-          }
-        } else {
-          const inputAConnection = node.connections['input-a'];
-          const inputBConnection = node.connections['input-b'];
-
-          let inputA: ComputedValue = null;
-          let inputB: ComputedValue = null;
-
-          if (inputAConnection && typeof inputAConnection === 'string') {
-            const parsed = parseConnectionRef(inputAConnection);
-            if (parsed) {
-              inputA = calculate(parsed.nodeId, visited, parsed.pointId);
-            }
-          }
-
-          if (inputBConnection && typeof inputBConnection === 'string') {
-            const parsed = parseConnectionRef(inputBConnection);
-            if (parsed) {
-              inputB = calculate(parsed.nodeId, visited, parsed.pointId);
-            }
-          }
-
-          if (inputA !== null && inputB !== null) {
-            // Type narrowing: inputA and inputB are guaranteed non-null here
-            const validInputA: NonNullable<ComputedValue> = inputA;
-            const validInputB: NonNullable<ComputedValue> = inputB;
-
-            // Use the bit width of the value being shifted (inputA)
-            const resultBits = validInputA.bits;
-            const mask = (1n << BigInt(resultBits)) - 1n;
-            // Convert shift amount to Number (BigInt shift requires Number)
-            const shiftAmount = validInputB.value;
-
-            switch (node.operation) {
-              case BitOperations.ShiftLeft:
-                computed = { value: (validInputA.value << shiftAmount) & mask, bits: resultBits };
-                break;
-              case BitOperations.ShiftRight:
-                // For signed right shift, preserve sign bit within the bit width
-                computed = { value: validInputA.value >> shiftAmount, bits: resultBits };
-                break;
-              case BitOperations.ShiftRightUnsigned: {
-                // Unsigned right shift: mask to bit width first, then shift
-                const unsigned = validInputA.value & mask;
-                computed = { value: unsigned >> shiftAmount, bits: resultBits };
-                break;
-              }
-            }
+    // If we're asking for a specific output point from a selector, handle specially
+    if (isSelectorOutput && pointId) {
+      // Get the selector's input value first
+      const inputConnection = node.connections['input'];
+      if (inputConnection && typeof inputConnection === 'string') {
+        const parsed = parseConnectionRef(inputConnection);
+        if (parsed) {
+          const selectorInput = calculate(parsed.nodeId, visited, parsed.pointId);
+          if (selectorInput) {
+            // Extract the specific word based on the output pointId
+            computed = extractSelectorWord(node, pointId, selectorInput);
           }
         }
       }
 
       visited.delete(nodeId);
-      valueCache.set(nodeId, computed);
+      // Don't cache selector outputs - they have different values per pointId
       return computed;
-    };
+    }
 
-    const visited = new Set<string>();
-    nodes.forEach(node => {
-      if (!valueCache.has(node.id)) {
-        calculate(node.id, visited);
+    if (node.type === CalculatorNodeTypes.Number) {
+      if (isReferencedNumberNode(node)) {
+        const referencedSheet = sheets.get(node.refId);
+        if (referencedSheet) {
+          computed = {
+            value: referencedSheet.int.getValue(),
+            bits: referencedSheet.int.getResolution(),
+          };
+        }
+      } else if (isBitIntNumberNode(node)) {
+        computed = {
+          value: node.data.int.getValue(),
+          bits: node.data.int.getResolution(),
+        };
       }
-    });
+    } else if (node.type === CalculatorNodeTypes.Mapper) {
+      // Mapper nodes display the value from their input connection
+      const inputConnection = node.connections['input-mapper'];
+      if (inputConnection && typeof inputConnection === 'string') {
+        const parsed = parseConnectionRef(inputConnection);
+        if (parsed) {
+          computed = calculate(parsed.nodeId, visited, parsed.pointId);
+        }
+      }
+    } else if (node.type === CalculatorNodeTypes.Selector) {
+      // Selector nodes display the value from their input connection
+      const inputConnection = node.connections['input'];
+      if (inputConnection && typeof inputConnection === 'string') {
+        const parsed = parseConnectionRef(inputConnection);
+        if (parsed) {
+          computed = calculate(parsed.nodeId, visited, parsed.pointId);
+        }
+      }
+    } else if (node.type === CalculatorNodeTypes.Monitor) {
+      const inputConnection = node.connections['input'];
+      if (inputConnection && typeof inputConnection === 'string') {
+        const parsed = parseConnectionRef(inputConnection);
+        if (parsed) {
+          computed = calculate(parsed.nodeId, visited, parsed.pointId);
+        }
+      }
+    } else if (node.type === CalculatorNodeTypes.Operation) {
+      if (node.operation === BitOperations.BitwiseNot) {
+        const inputAConnection = node.connections['input-a'];
+        if (inputAConnection && typeof inputAConnection === 'string') {
+          const parsed = parseConnectionRef(inputAConnection);
+          if (parsed) {
+            const inputA = calculate(parsed.nodeId, visited, parsed.pointId);
+            if (inputA !== null) {
+              // Mask to input's bit width to preserve resolution
+              const mask = (1n << BigInt(inputA.bits)) - 1n;
+              const result = ~inputA.value & mask;
+              computed = { value: result, bits: inputA.bits };
+            }
+          }
+        }
+      } else if (
+        node.operation === BitOperations.BitwiseAnd ||
+        node.operation === BitOperations.BitwiseOr ||
+        node.operation === BitOperations.BitwiseXor
+      ) {
+        const inputCount = node.inputCount ?? 2;
+        const labels = ['a', 'b', 'c', 'd', 'e', 'f'];
+        const inputs: NonNullable<ComputedValue>[] = [];
 
-    return { valueCache, bitResolutionMap };
+        for (let i = 0; i < inputCount; i++) {
+          const inputConnection = node.connections[`input-${labels[i]}`];
+          if (inputConnection && typeof inputConnection === 'string') {
+            const parsed = parseConnectionRef(inputConnection);
+            if (parsed) {
+              const value = calculate(parsed.nodeId, visited, parsed.pointId);
+              if (value !== null) {
+                inputs.push(value);
+              }
+            }
+          }
+        }
+
+        if (inputs.length >= 2) {
+          // Use the largest bit width among inputs
+          const maxBits = Math.max(...inputs.map(inp => inp.bits)) as BitIntResolution;
+
+          // Safety check
+          if (!maxBits || isNaN(maxBits)) {
+            computed = null;
+          } else {
+            let result = inputs[0].value;
+
+            for (let i = 1; i < inputs.length; i++) {
+              switch (node.operation) {
+                case BitOperations.BitwiseAnd:
+                  result = result & inputs[i].value;
+                  break;
+                case BitOperations.BitwiseOr:
+                  result = result | inputs[i].value;
+                  break;
+                case BitOperations.BitwiseXor:
+                  result = result ^ inputs[i].value;
+                  break;
+              }
+            }
+
+            // Mask to max bit width
+            const mask = (1n << BigInt(maxBits)) - 1n;
+            computed = { value: result & mask, bits: maxBits };
+          }
+        }
+      } else {
+        const inputAConnection = node.connections['input-a'];
+        const inputBConnection = node.connections['input-b'];
+
+        let inputA: ComputedValue = null;
+        let inputB: ComputedValue = null;
+
+        if (inputAConnection && typeof inputAConnection === 'string') {
+          const parsed = parseConnectionRef(inputAConnection);
+          if (parsed) {
+            inputA = calculate(parsed.nodeId, visited, parsed.pointId);
+          }
+        }
+
+        if (inputBConnection && typeof inputBConnection === 'string') {
+          const parsed = parseConnectionRef(inputBConnection);
+          if (parsed) {
+            inputB = calculate(parsed.nodeId, visited, parsed.pointId);
+          }
+        }
+
+        if (inputA !== null && inputB !== null) {
+          // Type narrowing: inputA and inputB are guaranteed non-null here
+          const validInputA: NonNullable<ComputedValue> = inputA;
+          const validInputB: NonNullable<ComputedValue> = inputB;
+
+          // Use the bit width of the value being shifted (inputA)
+          const resultBits = validInputA.bits;
+          const mask = (1n << BigInt(resultBits)) - 1n;
+          // Convert shift amount to Number (BigInt shift requires Number)
+          const shiftAmount = validInputB.value;
+
+          switch (node.operation) {
+            case BitOperations.ShiftLeft:
+              computed = { value: (validInputA.value << shiftAmount) & mask, bits: resultBits };
+              break;
+            case BitOperations.ShiftRight:
+              // For signed right shift, preserve sign bit within the bit width
+              computed = { value: validInputA.value >> shiftAmount, bits: resultBits };
+              break;
+            case BitOperations.ShiftRightUnsigned: {
+              // Unsigned right shift: mask to bit width first, then shift
+              const unsigned = validInputA.value & mask;
+              computed = { value: unsigned >> shiftAmount, bits: resultBits };
+              break;
+            }
+          }
+        }
+      }
+    }
+
+    visited.delete(nodeId);
+    valueCache.set(nodeId, computed);
+    return computed;
+  };
+
+  const visited = new Set<string>();
+  nodes.forEach(node => {
+    if (!valueCache.has(node.id)) {
+      calculate(node.id, visited);
+    }
+  });
+
+  return { valueCache, bitResolutionMap };
+}
+
+export function useNodeValues(
+  nodes: CalculatorNode[],
+  connectionVersion: number,
+  sheets: Map<string, BitsSheetReference>
+) {
+  return useMemo(
+    () => computeNodeValues(nodes, sheets),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [nodes, connectionVersion, sheets]);
+    [nodes, connectionVersion, sheets]
+  );
 }

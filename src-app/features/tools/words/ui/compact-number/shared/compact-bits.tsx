@@ -1,6 +1,96 @@
 import { memo, useEffect, useRef, useCallback, useState } from 'react';
 import { BitIntResolution } from '@shared/tools/words/domain/blocks';
+import type { DrawingContext } from '@utils/graphics/draw-context';
 import styles from './compact-bits.module.scss';
+
+export interface CompactBitsLayout {
+  rows: number;
+  bitsPerRow: number;
+  dotSize: number;
+  spacing: number;
+  padding: number;
+  rowHeight: number;
+  rowSpacing: number;
+}
+
+export interface CompactBitsColors {
+  fillColor: string;
+  emptyColor: string;
+}
+
+export function computeCompactBitsLayout(
+  bits: BitIntResolution,
+  containerWidth: number
+): CompactBitsLayout {
+  const bitsPerRow = bits > 32 ? 32 : bits;
+  const rows = Math.ceil(bits / bitsPerRow);
+  const padding = 2;
+  const spacing = 2;
+  const availableWidth = containerWidth - padding * 2;
+  const totalGaps = bitsPerRow - 1;
+  const dotSize = Math.min((availableWidth - totalGaps * spacing) / bitsPerRow, 10);
+  const rowHeight = dotSize;
+  const rowSpacing = 4;
+  return { rows, bitsPerRow, dotSize, spacing, padding, rowHeight, rowSpacing };
+}
+
+export function getCompactBitsCanvasSize(layout: CompactBitsLayout): {
+  width: number;
+  height: number;
+} {
+  const { rows, bitsPerRow, dotSize, spacing, padding, rowHeight, rowSpacing } = layout;
+  return {
+    width: padding * 2 + bitsPerRow * dotSize + (bitsPerRow - 1) * spacing,
+    height: padding * 2 + rows * rowHeight + (rows - 1) * rowSpacing,
+  };
+}
+
+/** Pure drawing function — works with both CanvasRenderingContext2D and SvgContext2D. */
+export function drawCompactBits(
+  ctx: DrawingContext,
+  bits: BitIntResolution,
+  intValue: bigint,
+  layout: CompactBitsLayout,
+  colors: CompactBitsColors,
+  hoveredBitIndex: number | null
+): void {
+  const { bitsPerRow, dotSize, spacing, padding, rowHeight, rowSpacing } = layout;
+  const { fillColor, emptyColor } = colors;
+
+  for (let i = 0; i < bits; i++) {
+    const bitIndex = bits - i - 1;
+    const isSet = (intValue & (1n << BigInt(bitIndex))) !== 0n;
+    const isHovered = bitIndex === hoveredBitIndex;
+
+    const row = Math.floor(i / bitsPerRow);
+    const col = i % bitsPerRow;
+
+    const x = padding + col * (dotSize + spacing);
+    const y = padding + row * (rowHeight + rowSpacing);
+
+    ctx.beginPath();
+    ctx.arc(x + dotSize / 2, y + dotSize / 2, dotSize / 2, 0, Math.PI * 2);
+
+    if (isSet) {
+      ctx.fillStyle = fillColor;
+      ctx.fill();
+    } else {
+      ctx.strokeStyle = emptyColor;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+
+    if (isHovered) {
+      ctx.beginPath();
+      ctx.arc(x + dotSize / 2, y + dotSize / 2, dotSize / 2 + 1, 0, Math.PI * 2);
+      ctx.strokeStyle = fillColor;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+  }
+}
+
+// --- React Component ---
 
 interface CompactBitsProps {
   bits: BitIntResolution;
@@ -13,42 +103,11 @@ function CompactBitsComponent({ bits, intValue, onBitToggle, onBitHover }: Compa
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [hoveredBitIndex, setHoveredBitIndex] = useState<number | null>(null);
-  const layoutRef = useRef<{
-    rows: number;
-    bitsPerRow: number;
-    dotSize: number;
-    spacing: number;
-    padding: number;
-    rowHeight: number;
-    rowSpacing: number;
-  } | null>(null);
+  const layoutRef = useRef<CompactBitsLayout | null>(null);
 
-  // Determine layout based on bit count
   const computeLayout = useCallback(() => {
     const containerWidth = containerRef.current?.clientWidth || 90;
-
-    // For bits > 32, use multiple rows
-    const bitsPerRow = bits > 32 ? 32 : bits;
-    const rows = Math.ceil(bits / bitsPerRow);
-
-    // Calculate dot size based on available width
-    // For 8 bits in 90px with 2px gaps:
-    // 90px = padding + (8 * dotSize) + (7 * 2px gaps)
-    // 90px = padding + (8 * dotSize) + 14px
-    // Assuming 2px padding on each side (4px total):
-    // 86px = (8 * dotSize) + 14px
-    // 72px = 8 * dotSize
-    // dotSize = 9px for 8 bits
-    const padding = 2;
-    const spacing = 2; // 2px between dots
-    const availableWidth = containerWidth - padding * 2;
-    const totalGaps = bitsPerRow - 1;
-    const dotSize = Math.min((availableWidth - totalGaps * spacing) / bitsPerRow, 10);
-
-    const rowHeight = dotSize;
-    const rowSpacing = 4;
-
-    return { rows, bitsPerRow, dotSize, spacing, padding, rowHeight, rowSpacing };
+    return computeCompactBitsLayout(bits, containerWidth);
   }, [bits]);
 
   const redraw = useCallback(() => {
@@ -58,11 +117,7 @@ function CompactBitsComponent({ bits, intValue, onBitToggle, onBitHover }: Compa
     const layout = computeLayout();
     layoutRef.current = layout;
 
-    const { rows, bitsPerRow, dotSize, spacing, padding, rowHeight, rowSpacing } = layout;
-
-    // Calculate canvas dimensions
-    const canvasWidth = padding * 2 + bitsPerRow * dotSize + (bitsPerRow - 1) * spacing;
-    const canvasHeight = padding * 2 + rows * rowHeight + (rows - 1) * rowSpacing;
+    const { width: canvasWidth, height: canvasHeight } = getCompactBitsCanvasSize(layout);
 
     const dpr = window.devicePixelRatio || 1;
 
@@ -76,60 +131,22 @@ function CompactBitsComponent({ bits, intValue, onBitToggle, onBitHover }: Compa
       canvas.style.height = canvasHeight + 'px';
     }
 
-    // Clear with transparency
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-    // Reset transform to prevent accumulation, then scale
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    // Colors from CSS variables
     const rootStyles = getComputedStyle(document.documentElement);
-    const fillColor =
-      rootStyles.getPropertyValue('--bitnum-selected-bit-color')?.trim() || '#f9e65c';
-    const emptyColor = rootStyles.getPropertyValue('--control-border-color')?.trim() || '#555';
+    const colors: CompactBitsColors = {
+      fillColor: rootStyles.getPropertyValue('--bitnum-selected-bit-color')?.trim() || '#f9e65c',
+      emptyColor: rootStyles.getPropertyValue('--control-border-color')?.trim() || '#555',
+    };
 
-    // Draw bits as dots (MSB to LSB, left to right, top to bottom)
-    for (let i = 0; i < bits; i++) {
-      const bitIndex = bits - i - 1; // MSB first
-      const isSet = (intValue & (1n << BigInt(bitIndex))) !== 0n;
-      const isHovered = bitIndex === hoveredBitIndex;
-
-      // Calculate position
-      const row = Math.floor(i / bitsPerRow);
-      const col = i % bitsPerRow;
-
-      const x = padding + col * (dotSize + spacing);
-      const y = padding + row * (rowHeight + rowSpacing);
-
-      ctx.beginPath();
-      ctx.arc(x + dotSize / 2, y + dotSize / 2, dotSize / 2, 0, Math.PI * 2);
-
-      if (isSet) {
-        ctx.fillStyle = fillColor;
-        ctx.fill();
-      } else {
-        ctx.strokeStyle = emptyColor;
-        ctx.lineWidth = 1;
-        ctx.stroke();
-      }
-
-      // Draw hover highlight border
-      if (isHovered) {
-        ctx.beginPath();
-        ctx.arc(x + dotSize / 2, y + dotSize / 2, dotSize / 2 + 1, 0, Math.PI * 2);
-        ctx.strokeStyle = fillColor;
-        ctx.lineWidth = 1;
-        ctx.stroke();
-      }
-    }
+    drawCompactBits(ctx, bits, intValue, layout, colors, hoveredBitIndex);
   }, [computeLayout, bits, intValue, hoveredBitIndex]);
 
-  // Redraw on value changes
   useEffect(() => {
     redraw();
   }, [redraw]);
 
-  // Redraw on resize
   useEffect(() => {
     let frame: number | null = null;
     const handleResize = () => {
@@ -160,30 +177,19 @@ function CompactBitsComponent({ bits, intValue, onBitToggle, onBitHover }: Compa
 
   const getBitIndexFromPoint = useCallback(
     (x: number, y: number, canvasWidth: number): number | null => {
-      // Recalculate layout based on ACTUAL canvas width to avoid stale values
-      const bitsPerRow = bits > 32 ? 32 : bits;
-      const rows = Math.ceil(bits / bitsPerRow);
-      const padding = 2;
-      const spacing = 2;
-      const availableWidth = canvasWidth - padding * 2;
-      const totalGaps = bitsPerRow - 1;
-      const dotSize = Math.min((availableWidth - totalGaps * spacing) / bitsPerRow, 10);
-      const rowHeight = dotSize;
-      const rowSpacing = 4;
+      const layout = computeCompactBitsLayout(bits, canvasWidth);
+      const { bitsPerRow, dotSize, spacing, padding, rowHeight, rowSpacing } = layout;
+      const rows = layout.rows;
 
-      // Determine row by splitting the y-space evenly
       const rowIndex = Math.floor((y - padding) / (rowHeight + rowSpacing));
       if (rowIndex < 0 || rowIndex >= rows) return null;
 
-      // Determine column by splitting the x-space evenly
       const colIndex = Math.floor((x - padding) / (dotSize + spacing));
       if (colIndex < 0 || colIndex >= bitsPerRow) return null;
 
-      // Calculate the linear bit position
       const i = rowIndex * bitsPerRow + colIndex;
       if (i >= bits) return null;
 
-      // Return the bit index (MSB first)
       return bits - i - 1;
     },
     [bits]
@@ -196,20 +202,14 @@ function CompactBitsComponent({ bits, intValue, onBitToggle, onBitHover }: Compa
 
       const rect = canvas.getBoundingClientRect();
       const canvasWidth = canvas.clientWidth;
-
-      // Calculate scale factor (handles parent zoom/transforms)
       const scale = rect.width / canvasWidth;
 
-      // Convert mouse position from scaled space to unscaled space
       const x = (e.clientX - rect.left) / scale;
       const y = (e.clientY - rect.top) / scale;
 
       const bitIndex = getBitIndexFromPoint(x, y, canvasWidth);
-
-      // Update local hover state for visual feedback
       setHoveredBitIndex(bitIndex);
 
-      // Call parent callback if provided
       if (onBitHover) {
         onBitHover(bitIndex);
       }
@@ -218,10 +218,7 @@ function CompactBitsComponent({ bits, intValue, onBitToggle, onBitHover }: Compa
   );
 
   const handlePointerLeave = useCallback(() => {
-    // Clear local hover state
     setHoveredBitIndex(null);
-
-    // Call parent callback if provided
     if (onBitHover) {
       onBitHover(null);
     }
@@ -232,9 +229,7 @@ function CompactBitsComponent({ bits, intValue, onBitToggle, onBitHover }: Compa
       e.stopPropagation();
       e.preventDefault();
 
-      // Only handle left click (button 0)
       if (e.button !== 0) return;
-
       if (!onBitToggle) return;
 
       const canvas = canvasRef.current;
@@ -242,11 +237,8 @@ function CompactBitsComponent({ bits, intValue, onBitToggle, onBitHover }: Compa
 
       const rect = canvas.getBoundingClientRect();
       const canvasWidth = canvas.clientWidth;
-
-      // Calculate scale factor (handles parent zoom/transforms)
       const scale = rect.width / canvasWidth;
 
-      // Convert mouse position from scaled space to unscaled space
       const x = (e.clientX - rect.left) / scale;
       const y = (e.clientY - rect.top) / scale;
 

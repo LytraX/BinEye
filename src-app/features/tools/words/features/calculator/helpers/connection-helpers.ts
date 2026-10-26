@@ -408,14 +408,17 @@ export function getDistance(p1: Point, p2: Point): number {
  */
 export function getCurvedPath(
   from: { x: number; y: number; relativeX?: number },
-  to: { x: number; y: number; relativeX?: number }
+  to: { x: number; y: number; relativeX?: number },
+  options?: { maxControlDistance?: number; controlProportion?: number }
 ): string {
   const { x: x1, y: y1, relativeX: fromRelX } = from;
   const { x: x2, y: y2, relativeX: toRelX } = to;
 
   const dx = x2 - x1;
   const distance = Math.abs(dx);
-  const controlDistance = Math.min(distance * 0.5, 100);
+  const proportion = options?.controlProportion ?? 0.5;
+  const maxCtrl = options?.maxControlDistance ?? 100;
+  const controlDistance = Math.min(distance * proportion, maxCtrl);
 
   // Determine control point directions based on relative position (0-1)
   // If relativeX is close to 0, point is on LEFT, extend control to LEFT
@@ -476,33 +479,20 @@ export interface ConnectionEdge {
 export function getConnectionEdges(nodes: CalculatorNode[]): ConnectionEdge[] {
   const edges: ConnectionEdge[] = [];
 
+  // Only process receiver-side connections (strings) to avoid duplicates.
+  // Each connection is stored on both sides (transmitter array + receiver string),
+  // so processing only receivers yields exactly one edge per connection.
   nodes.forEach(node => {
     Object.entries(node.connections).forEach(([pointId, connection]) => {
-      if (connection === null) return;
+      if (connection === null || typeof connection !== 'string') return;
 
-      if (typeof connection === 'string') {
-        // Single connection (receiver)
-        const parsed = parseConnectionRef(connection);
-        if (parsed) {
-          edges.push({
-            fromNodeId: parsed.nodeId,
-            fromPointId: parsed.pointId,
-            toNodeId: node.id,
-            toPointId: pointId,
-          });
-        }
-      } else if (Array.isArray(connection)) {
-        // Multiple connections (transmitter)
-        connection.forEach(ref => {
-          const parsed = parseConnectionRef(ref);
-          if (parsed) {
-            edges.push({
-              fromNodeId: node.id,
-              fromPointId: pointId,
-              toNodeId: parsed.nodeId,
-              toPointId: parsed.pointId,
-            });
-          }
+      const parsed = parseConnectionRef(connection);
+      if (parsed) {
+        edges.push({
+          fromNodeId: parsed.nodeId,
+          fromPointId: parsed.pointId,
+          toNodeId: node.id,
+          toPointId: pointId,
         });
       }
     });

@@ -1,6 +1,8 @@
+import type { DrawingContext } from './draw-context';
+
 // Rounded rectangle helper (restore for per-cell rounding)
 export function drawRoundedRect(
-  ctx: CanvasRenderingContext2D,
+  ctx: DrawingContext,
   x: number,
   y: number,
   w: number,
