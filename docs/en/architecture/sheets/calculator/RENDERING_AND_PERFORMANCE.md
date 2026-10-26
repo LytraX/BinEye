@@ -1,607 +1,160 @@
-# Calculator Sheet - Rendering Architecture & Performance
+# Calculator Sheet: Rendering and Performance
 
-## ⚠️ CRITICAL: Read This Before Making Changes
+How the calculator sheet positions nodes, connection dots and lines, and handles drag, pan and zoom. Read this before changing anything under `features/calculator/` or `features/sheets/calculator-sheet/`.
 
-This document explains the calculator sheet's rendering architecture, connection line positioning system, and **critical pitfalls** that cause flickering and performance issues.
+## The core rule
 
-**If you're an AI agent working on this codebase**: The architecture here is delicate and optimized. Follow the guidelines below to avoid introducing regressions.
+**World coordinates are the only real data. A connection dot's world position is its node's position plus the dot's offset inside the node.**
 
----
+- A node's position (`node.x`, `node.y`) is its **top-left corner** in world coordinates. Every consumer (rendering, minimap, fit-to-content, placement, export) must use this convention.
+- A dot's offset is measured only when the node's layout changes. Dragging, panning and zooming never measure anything.
+- Positions are written directly to the DOM by the engine, so dragging, panning and zooming never re-render React.
 
-## Table of Contents
+## Files
 
-1. [Architecture Overview](#architecture-overview)
-2. [Connection Point Positioning System](#connection-point-positioning-system)
-3. [Render Flow & Timing](#render-flow--timing)
-4. [Critical Pitfalls & Anti-Patterns](#critical-pitfalls--anti-patterns)
-5. [Performance Optimization Guidelines](#performance-optimization-guidelines)
-6. [Testing Checklist](#testing-checklist)
+| File                                                    | Role                                                                                                        |
+| ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `features/calculator/engine/calculator-engine.ts`       | `CalculatorEngine`: viewport, node geometry, line paths. Plain TypeScript, no React.                        |
+| `features/calculator/engine/engine-context.tsx`         | `CalculatorEngineProvider` (one engine per mounted sheet), `useCalculatorEngine()`, `useNodeLayout(nodeId)` |
+| `features/calculator/nodes/base/node-shell.tsx`         | Root element of every node; registers it with the engine                                                    |
+| `features/calculator/nodes/base/base-node.tsx`          | Node body; registers the body, port definitions and anchor elements; renders dots from the measured layout  |
+| `features/calculator/ui/connection-dot.tsx`             | Display-only dot                                                                                            |
+| `features/calculator/ui/connection-edge.tsx`            | One `<path>` per connection; the engine writes its `d`                                                      |
+| `features/calculator/helpers/connection-helpers.ts`     | Port definitions per node type (`getNodeConnectionDefinitions`), edges, validation, curve path              |
+| `features/sheets/calculator-sheet/calculator-sheet.tsx` | Layers, pointer interactions, store ↔ engine viewport sync                                                 |
+| `ui/canvas/canvas-scale.ts`                             | `useCanvasScale()` / `prepareCanvas()` for sharp canvases                                                   |
 
----
+## Coordinate spaces
 
-## Architecture Overview
+| Space      | Meaning                                                 | Convert with                              |
+| ---------- | ------------------------------------------------------- | ----------------------------------------- |
+| Screen     | `clientX/clientY`                                       | `engine.screenToWorld(clientX, clientY)`  |
+| World      | Unscaled canvas coordinates; node positions, line paths | `screen = container + pan + world × zoom` |
+| Node-local | CSS px from the node root's top-left; port offsets      | `world = node position + local`           |
 
-### Key Components
+Use `engine.screenToWorld` for any pointer → world conversion. Don't use `zoom`/`pan` from the store for live math: they are the _persisted_ values and lag behind gestures by ~200 ms.
 
-```
-calculator-sheet.tsx (Main Sheet)
-├── NodeDimensionsProvider (Context for measurements)
-│   ├── connectionPoints: Map<string, {x, y}>  (World coordinates)
-│   ├── dimensions: Map<string, {width, height}>
-│   └── setConnectionPointPosition()  (Batched updates)
-│
-├── Node Components (Input, Operator, Mapper, Selector)
-│   └── BaseNode
-│       └── ConnectionDot (Multiple per node)
-│           ├── useLayoutEffect → measures DOM position
-│           └── Anchor-based positioning (for ColorRGBA)
-│
-└── Connection Lines Rendering
-    └── staticConnectionPointMap (useMemo)
-        ├── Cached positions (storedPoints)
-        ├── Fresh measurements (connectionPoints)
-        └── Calculated fallback
-```
-
-### Data Flow
+## Layers
 
 ```
-1. Node renders with ConnectionDots
-2. ConnectionDot measures its position via:
-   - DOM measurement (useLayoutEffect) OR
-   - Anchor calculation (for fixed UI elements)
-3. Calls setConnectionPointPosition(nodeId, pointId, {x, y})
-4. Context batches updates (microtask queue)
-5. connectionPoints Map updates
-6. staticConnectionPointMap recalculates
-7. Connection lines render using absolute positions
+container (.container, overflow hidden, pointer handlers, wheel listener)
+└── world (.world, transform-origin 0 0)           ← engine: translate(pan) scale(zoom)
+    ├── svg (.edges, 1px, overflow visible)        ← line paths in world coordinates
+    └── node roots (position absolute, left/top 0) ← engine: translate(x, y)
+minimap (outside the world layer)
 ```
 
----
+Lines and nodes share one transform, so they can't drift apart.
 
-## Connection Point Positioning System
+## Who writes what
 
-### Two Positioning Modes
+| Thing                                               | Owner                                       | Never                                       |
+| --------------------------------------------------- | ------------------------------------------- | ------------------------------------------- |
+| World layer `transform`                             | `engine.setViewport`                        | React style                                 |
+| Node root `transform`                               | `engine.setNodePosition` (via `NodeShell`)  | React `left/top/transform` on the node root |
+| Line `d` attribute                                  | engine (`attachEdge`, node move/re-measure) | React props                                 |
+| Connection preview `d`                              | pointer handlers in the sheet               | React state per mouse move                  |
+| Which nodes/lines exist, colours, validity, z-order | React (store)                               | engine                                      |
+| Persisted `zoom`/`pan`, node `x/y`                  | store → sheet document                      | written every frame                         |
 
-#### 1. DOM-Based Positioning (Default)
-Used for most connection points where position is calculated from node x/y and relative offsets.
+## Measurement
 
-**How it works:**
-```typescript
-// connection-dot.tsx (useLayoutEffect)
-const rect = dotRef.current.getBoundingClientRect();
-const worldX = (centerX - containerRect.left - pan.x) / zoom;
-const worldY = (centerY - containerRect.top - pan.y) / zoom;
-setConnectionPointPosition(nodeId, id, { x: worldX, y: worldY });
+`engine.measureNode(id)` runs when a node mounts, when its port definitions or anchors change (`BaseNode` re-attaches), and from a `ResizeObserver` on the node root, body and anchor elements.
+
+- Size comes from `offsetWidth/offsetHeight` (layout px, unaffected by transforms).
+- Body and anchor positions come from `getBoundingClientRect()` relative to the node root, divided by `rootRect.width / root.offsetWidth`. That ratio is the node's current on-screen scale, so zoom (and anything else) cancels out without the engine needing to know it.
+- Hidden nodes (inactive sheet tab, `offsetWidth === 0`) keep their last layout; the observer re-measures when they become visible.
+- If the layout didn't change (0.01 px tolerance), nothing is notified.
+
+After a change the engine rewrites that node's lines and notifies `useNodeLayout` subscribers (the node's dots) and layout subscribers (minimap).
+
+## Connection points
+
+Each node type declares its ports in `getNodeConnectionDefinitions(node)`.
+
+### Relative ports (default)
+
+`x`/`y` are fractions (0–1) of the node **body** (below the header). Negative values count from the opposite edge (`-0.25` = 75%).
+
+```ts
+{ id: 'output', type: 'transmitter', x: 1, y: 0.5, dataType: 'number' }
 ```
 
-**Timing:** Runs in `useLayoutEffect` → **before browser paint** → no flicker
+### Anchored ports
 
-#### 2. Anchor-Based Positioning
-Used for connection points anchored to specific UI elements (e.g., ColorRGBA selector channels).
+Pin a dot to an element inside the node, e.g. a row of the ColorRGBA selector or the Number node's "Mapper" label.
 
-**How it works:**
-```typescript
-// connection-dot.tsx (useEffect with ResizeObserver)
-const anchorRect = anchorRef.current.getBoundingClientRect();
-const left = (anchorRect.left + anchorRect.width / 2 - containerRect.left) / zoom;
-const top = (anchorRect.top + anchorRect.height / 2 - containerRect.top) / zoom;
-
-// Only set once on initialization
-if (!anchorInitializedRef.current) {
-  setConnectionPointPosition(nodeId, id, { x: left, y: top });
+```ts
+{
+  id: 'output-g',
+  type: 'transmitter',
+  x: 1,                          // used for the axis that isn't anchored
+  y: 0.4,                        // fallback until the anchor exists
+  positionMode: 'anchor',
+  anchorId: 'output-g',          // key in the node's anchorRefs map
+  anchorAlign: null,             // 'left' | 'center' | 'right' | null (null = use x)
+  anchorVerticalAlign: 'center', // 'top' | 'center' | 'bottom' | null (null = use y)
+  anchorOffset: { x: 0, y: 0 },  // optional px offset
 }
 ```
 
-**Why only once?** The `useLayoutEffect` handles continuous updates for anchored dots too, so we only need the anchor effect for initial positioning.
+In the node component, create a ref per anchor, put them in a memoized map and pass it to `BaseNode`:
 
----
+```tsx
+const gRef = useRef<HTMLDivElement>(null);
+const anchorRefs = useMemo(() => new Map([['output-g', gRef]]), []);
 
-## Render Flow & Timing
-
-### Critical Timing Chain (Drag & Drop Example)
-
-```
-User drops node
-├─ 0ms: Node position updates (x, y changed)
-├─ 0ms: React re-renders node components
-├─ 0ms: ConnectionDot components re-render
-│
-├─ Microtask: setConnectionPointPosition batched updates flush
-│   └─ connectionPoints Map updates
-│
-├─ Before Paint: useLayoutEffect runs
-│   └─ Measures new dot positions
-│   └─ Calls setConnectionPointPosition again
-│
-├─ Microtask: Second batch flush
-│   └─ connectionPoints Map updates with measured positions
-│
-├─ React Effect: staticConnectionPointMap recalculates
-│   └─ Priority: cached > measured > calculated
-│
-└─ Browser Paint: Lines render at correct positions ✅
+<BaseNode anchorRefs={anchorRefs} connectionDefinitions={connectionDefinitions} ... >
+  <div ref={gRef}>...</div>
+</BaseNode>
 ```
 
-### Why Microtask Batching?
-
-**Microtask (Promise.resolve().then())** vs **RAF (requestAnimationFrame)**:
-
-| Timing | Microtask | RAF |
-|--------|-----------|-----|
-| Execution | **Same frame**, before paint | **Next frame** (~16ms later) |
-| Batching | ✅ Batches multiple updates | ✅ Batches multiple updates |
-| Flicker | ✅ No flicker (updates before paint) | ❌ **Causes flicker** (one frame delay) |
-| Use Case | Connection points | Animations |
-
-**Code:**
-```typescript
-// ✅ CORRECT - Microtask batching
-if (batchTimeoutRef.current === null) {
-  batchTimeoutRef.current = Promise.resolve().then(() => {
-    batchTimeoutRef.current = null;
-    flushPendingUpdates();
-  });
-}
-
-// ❌ WRONG - RAF batching (causes flicker!)
-if (batchTimeoutRef.current === null) {
-  batchTimeoutRef.current = requestAnimationFrame(() => {
-    batchTimeoutRef.current = null;
-    flushPendingUpdates();
-  });
-}
-```
-
----
-
-## Critical Pitfalls & Anti-Patterns
-
-### ⚠️ Pitfall #1: RAF Batching for Connection Points
-
-**Problem:**
-```typescript
-// ❌ DON'T DO THIS
-batchTimeoutRef.current = requestAnimationFrame(() => {
-  flushPendingUpdates();
-});
-```
-
-**Why it breaks:**
-- RAF executes on **next frame** (~16ms delay)
-- During drag/drop, lines render with **old positions** for one frame
-- **Visual flicker** as lines jump from old → new position
-
-**Solution:**
-```typescript
-// ✅ DO THIS
-batchTimeoutRef.current = Promise.resolve().then(() => {
-  flushPendingUpdates();
-});
-```
-
----
-
-### ⚠️ Pitfall #2: Deferred Cache Updates
-
-**Problem:**
-```typescript
-// ❌ DON'T DO THIS
-requestIdleCallback(() => {
-  updateConnectionPoints(cache);
-});
-```
-
-**Why it breaks:**
-1. Cache update is **delayed** unpredictably (could be 50ms+)
-2. When cache updates, `storedConnectionPoints` changes
-3. `staticConnectionPointMap` depends on `storedConnectionPoints`
-4. Map recalculates → connection lines re-render → **flicker!**
-
-**Solution:**
-```typescript
-// ✅ DO THIS - Synchronous cache updates
-if (isDifferent) {
-  updateConnectionPoints(cache);
-}
-```
-
-**Dependency chain that causes re-render:**
-```
-updateConnectionPoints(cache)
-└─> storedConnectionPoints changes
-    └─> staticConnectionPointMap dependency triggers
-        └─> useMemo recalculates
-            └─> Connection lines re-render
-```
-
----
-
-### ⚠️ Pitfall #3: Complex Reference Memoization
-
-**Problem:**
-```typescript
-// ❌ DON'T DO THIS
-const prevRef = useRef(map);
-const memoized = useMemo(() => {
-  // Deep equality checks
-  if (hasChanged) return newMap;
-  return prevRef.current; // Preserve reference
-}, [rawMap]);
-```
-
-**Why it's dangerous:**
-- Adds complexity and potential bugs
-- Reference preservation can cause stale data
-- React's built-in memoization is usually sufficient
-- **If you think you need this, you probably have a design issue**
-
-**Solution:**
-```typescript
-// ✅ DO THIS - Trust React's memoization
-const { bitResolutionMap } = useNodeValues(nodes, version, sheets);
-```
-
----
-
-### ⚠️ Pitfall #4: Removing DOM Measurements
-
-**Problem:**
-```typescript
-// ❌ DON'T DO THIS
-useLayoutEffect(() => {
-  // Skip measurements for anchor-positioned dots
-  if (positionMode === 'anchor') return;
-
-  updatePosition(); // Only for non-anchored
-}, [...]);
-```
-
-**Why it breaks:**
-- Anchor positions are **node-relative**, not **world coordinates**
-- During drag, node moves but anchor effect only runs once
-- Connection lines stay at old world position → **wrong positioning**
-
-**Solution:**
-```typescript
-// ✅ DO THIS - Always measure, even for anchored dots
-useLayoutEffect(() => {
-  // Anchor effect sets initial position
-  // This effect handles continuous updates during drag/zoom/pan
-  updatePosition();
-}, [...]);
-```
-
-**Coordinate spaces:**
-```
-Anchor calculation:  (relative to node container)
-   x: 50px from container left
-   y: 100px from container top
-
-World coordinates:   (absolute on canvas)
-   x: nodeX + 50px - panX
-   y: nodeY + 100px - panY
-```
-
----
-
-### ⚠️ Pitfall #5: Changing Priority in staticConnectionPointMap
-
-**Problem:**
-```typescript
-// ❌ DON'T DO THIS - Prioritize fresh measurements
-const measured = getConnectionPointPosition(node.id, def.id);
-const stored = !measured ? storedPoints[pointKey] : undefined;
-
-if (measured) {
-  // Use fresh
-} else if (stored) {
-  // Use cache
-}
-```
-
-**Why it breaks:**
-The priority logic is carefully balanced:
-
-```typescript
-// ✅ CURRENT (CORRECT) PRIORITY
-1. Cached (storedPoints)     ← Fast tab switching, no re-measurement
-2. Measured (connectionPoints) ← Fresh data when no cache
-3. Calculated (fallback)       ← First render
-```
-
-If you prioritize fresh measurements:
-- Every position update triggers map recalculation
-- Cache becomes useless
-- Tab switching causes re-measurement delay
-- **Performance degradation**
-
-**Current logic (DO NOT CHANGE):**
-```typescript
-const stored = storedPoints[pointKey];
-const measured = !stored && measurementsReady
-  ? getConnectionPointPosition(node.id, def.id)
-  : undefined;
-
-if (stored) {
-  // Cached - fast, prevents tab switch flicker
-  absoluteX = stored.x;
-  absoluteY = stored.y;
-} else if (measured) {
-  // Fresh - when no cache exists
-  absoluteX = measured.x;
-  absoluteY = measured.y;
-} else {
-  // Calculated - first render fallback
-  const calculated = calculateAbsolutePosition(...);
-  absoluteX = calculated.x;
-  absoluteY = calculated.y;
-}
-```
-
----
-
-## Performance Optimization Guidelines
-
-### ✅ Safe Optimizations
-
-1. **Memoize expensive calculations**
-   ```typescript
-   const expensiveValue = useMemo(() => {
-     return heavyComputation(data);
-   }, [data]);
-   ```
-
-2. **Use React.memo for components**
-   ```typescript
-   export const ConnectionLine = React.memo(ConnectionLineComponent);
-   ```
-
-3. **Debounce user input**
-   ```typescript
-   const debouncedSearch = useMemo(
-     () => debounce(handleSearch, 300),
-     [handleSearch]
-   );
-   ```
-
-4. **Virtualize long lists** (if rendering many nodes)
-
-### ❌ Unsafe Optimizations (DON'T DO)
-
-1. **RAF batching for position updates** → Causes flicker
-2. **Deferred cache updates (requestIdleCallback)** → Causes flicker
-3. **Complex reference memoization** → Hard to debug, often wrong
-4. **Skipping measurements for specific position modes** → Wrong coordinates
-5. **Changing staticConnectionPointMap priority** → Performance issues
-
-### Questions to Ask Before Optimizing
-
-1. **Is there a measured performance problem?**
-   - Use React DevTools Profiler
-   - Measure actual frame times
-   - Don't optimize based on assumptions
-
-2. **Will this affect render timing?**
-   - Connection point updates must happen **before paint**
-   - Cache updates trigger re-renders via dependencies
-   - Be aware of `useMemo` dependency chains
-
-3. **Does this change coordinate spaces?**
-   - Node-relative vs world coordinates
-   - Zoom/pan transformations
-   - Anchor positioning vs DOM positioning
-
-4. **Can this cause visual artifacts?**
-   - Test drag & drop thoroughly
-   - Check connection line positioning
-   - Verify no flickering on node drop
-
----
-
-## Testing Checklist
-
-Before committing changes that affect rendering:
-
-### 1. Visual Tests
-
-- [ ] **Drag a node with connections**
-  - Lines should follow smoothly
-  - No flickering on drag
-  - No flickering on drop
-
-- [ ] **Create a ColorRGBA selector node**
-  - Connect input to selector
-  - Connect selector outputs to other nodes
-  - Drag the selector → lines should stay attached correctly
-
-- [ ] **Zoom in/out**
-  - Connection lines maintain correct positions
-  - No visual glitches
-
-- [ ] **Pan the canvas**
-  - Lines stay connected to correct dots
-
-- [ ] **Switch between calculator sheets (tabs)**
-  - Lines appear instantly (cached positions)
-  - No re-measurement delay
-
-### 2. Performance Tests
-
-- [ ] **Open browser DevTools Performance tab**
-  - Record while dragging node
-  - Check for smooth 60 FPS
-  - No dropped frames on drop
-
-- [ ] **React DevTools Profiler**
-  - Measure component render times
-  - Check for unnecessary re-renders
-  - Verify memoization is working
-
-### 3. Edge Cases
-
-- [ ] **Create 20+ nodes with many connections**
-  - Still smooth drag & drop
-  - No performance degradation
-
-- [ ] **Rapidly drag multiple nodes**
-  - No visual glitches
-  - Lines update correctly
-
-- [ ] **Delete a node with connections**
-  - Lines disappear cleanly
-  - No console errors
-
----
-
-## Code Examples
-
-### ✅ Correct: Microtask Batching
-
-```typescript
-// node-dimensions-context.tsx
-const setConnectionPointPosition = useCallback(
-  (nodeId: string, pointId: string, position: ConnectionPointPosition | null) => {
-    const key = `${nodeId}::${pointId}`;
-    pendingUpdatesRef.current.set(key, position);
-
-    // Batch updates using microtask (Promise) instead of RAF
-    // This executes BEFORE next paint (same frame), not next frame
-    if (batchTimeoutRef.current === null) {
-      batchTimeoutRef.current = Promise.resolve().then(() => {
-        batchTimeoutRef.current = null;
-        flushPendingUpdates();
-      });
-    }
-  },
-  [flushPendingUpdates]
-);
-```
-
-### ✅ Correct: Synchronous Cache Updates
-
-```typescript
-// calculator-sheet.tsx
-useEffect(() => {
-  if (!measurementsReady) return;
-
-  const cache = buildCache();
-
-  if (isDifferent(cache, storedConnectionPoints)) {
-    // Synchronous update - no delay
-    updateConnectionPoints(cache);
-  }
-}, [measurementsReady, nodes, getConnectionPointPosition,
-    updateConnectionPoints, storedConnectionPoints]);
-```
-
-### ✅ Correct: Position Priority
-
-```typescript
-// calculator-sheet.tsx
-const stored = storedPoints[pointKey];
-const measured = !stored && measurementsReady
-  ? getConnectionPointPosition(node.id, def.id)
-  : undefined;
-
-if (stored) {
-  // Cached position - fast, prevents tab switch flicker
-  absoluteX = stored.x;
-  absoluteY = stored.y;
-} else if (measured) {
-  // Fresh measurement - when no cache
-  absoluteX = measured.x;
-  absoluteY = measured.y;
-} else {
-  // Calculated fallback - first render
-  const calculated = calculateAbsolutePosition(nodeX, nodeY, dims, def.x, def.y);
-  absoluteX = calculated.x;
-  absoluteY = calculated.y;
-}
-```
-
----
-
-## Debugging Flickering Issues
-
-If you see flickering during drag/drop:
-
-### 1. Check Update Timing
-
-Add logging to understand the update sequence:
-
-```typescript
-// node-dimensions-context.tsx
-const flushPendingUpdates = useCallback(() => {
-  console.log('[Flush] Updating', pendingUpdatesRef.current.size, 'points');
-  // ... flush logic
-}, []);
-```
-
-### 2. Verify Microtask Batching
-
-```typescript
-// Should use Promise, not RAF
-if (batchTimeoutRef.current === null) {
-  console.log('[Batch] Scheduling flush via microtask');
-  batchTimeoutRef.current = Promise.resolve().then(() => {
-    console.log('[Batch] Executing flush');
-    flushPendingUpdates();
-  });
-}
-```
-
-### 3. Check Cache Update Timing
-
-```typescript
-// calculator-sheet.tsx
-if (isDifferent) {
-  console.log('[Cache] Updating connection points cache');
-  console.trace(); // See call stack
-  updateConnectionPoints(cache);
-}
-```
-
-### 4. Monitor Dependency Chain
-
-```typescript
-// calculator-sheet.tsx
-const staticConnectionPointMap = useMemo(() => {
-  console.log('[Map] Recalculating', {
-    nodeCount: nodes.length,
-    storedPointsCount: Object.keys(storedPoints).length,
-    measurementsReady,
-  });
-  // ... calculate map
-}, [nodes, storedPoints, dimensions, dragState, getConnectionPointPosition]);
-```
-
-**Look for:**
-- Unexpected recalculations during drag
-- Cache updates triggering map recalculation
-- Multiple flushes per frame
-
----
-
-## Summary: Golden Rules
-
-1. **Always use microtask batching** (Promise) for connection point updates, never RAF
-2. **Never defer cache updates** (no requestIdleCallback/setTimeout)
-3. **Don't skip DOM measurements** for any position mode
-4. **Preserve the position priority** (cached > measured > calculated)
-5. **Test drag & drop thoroughly** before committing
-6. **Measure before optimizing** - use DevTools Profiler
-7. **When in doubt, keep it simple** - complex optimizations often introduce bugs
-
----
-
-## Questions?
-
-If you're unsure whether a change is safe:
-
-1. Read this document again
-2. Test with the checklist above
-3. Profile with React DevTools
-4. Ask a human reviewer
-
-**Remember:** Performance optimization is about making things faster **without breaking them**. A slow feature is better than a broken one.
+Keep `connectionDefinitions` and `anchorRefs` memoized: a new array/map identity re-attaches the body and re-measures.
+
+## Interactions
+
+All pointer interactions run as one _pointer session_ (`startPointerSession` in the sheet): window `mousemove`/`mouseup` listeners that also end on a move without the primary button, on `dragstart` and on window `blur`. A missed `mouseup` (for example a native drag taking over) can't leave a session stuck.
+
+- **Node drag** (header mousedown): `engine.setNodePosition` on every move; one store update (`updateNodePosition`, persisted) on drop.
+- **Pan** (space + drag, or dragging empty canvas with Drag Lock): `engine.setViewport`.
+- **Wheel zoom**: native non-passive listener (so it can `preventDefault`), factor proportional to `deltaY` (~10% per mouse wheel notch, smooth on trackpads), `engine.zoomAt` keeps the point under the cursor fixed and stops at 100% when crossing it.
+- **Connections**: mousedown on a dot sets `connectionState`; the preview path is written directly; hit-testing uses `engine.getWorldPorts()` within `DOT_HOVER_RADIUS`. Dragging from a connected receiver picks up its existing line.
+
+Mousedown that starts a pan or node drag calls `preventDefault()` (and blurs the focused element, since focus no longer moves). Without it, a fast drag can start a native text-selection drag that swallows the `mouseup`.
+
+## Viewport persistence
+
+The engine owns the live viewport. Once a gesture settles (200 ms), it calls `onViewportCommit`, which writes `zoom`/`pan` to the calculator store and the sheet document.
+
+The sheet subscribes to the store and adopts external changes (sheet switch, restored state) with `setViewport(..., { commit: false })`. On a sheet switch, a commit that was still pending is written to the sheet it belongs to (`takePendingViewportCommit`), not the new one.
+
+## Canvases
+
+Canvases are bitmaps: when the world layer is scaled up, the browser stretches them and they blur, unlike DOM text and SVG. Canvas components use `useCanvasScale()` (device pixel ratio × `CanvasRenderScaleContext`) and `prepareCanvas()` to render at the displayed resolution. The calculator provides the persisted (settled) zoom as the render scale, so canvases redraw once per zoom gesture, not per frame. Backing stores are capped at 4096 px per side.
+
+## Store
+
+`calculator-store` holds document state (`sheetId`, `nodes`, `bitsSheetReferences`), the persisted `zoom`/`pan`, and UI state React needs to render (`connectionState`, `hoveredPointId`, `spacePressed`, z-order, menus). Subscribe with selectors (`useCalculatorStore(state => state.x)`); a bare `useCalculatorStore()` re-renders on every store change.
+
+## Rules
+
+1. Don't set `left`/`top`/`transform` on a node root from React; the engine owns it.
+2. Don't measure the DOM during drag, pan or zoom. If something needs a position, ask the engine.
+3. Don't use the store's `zoom`/`pan` for pointer math; use `engine.screenToWorld` / `engine.getViewport()`.
+4. Don't store or persist derived geometry (dot positions, sizes). Only node positions and the viewport are document data.
+5. Treat `node.x/y` as the top-left corner everywhere.
+6. Size canvases with `prepareCanvas` and a scale from `useCanvasScale`.
+7. Start pointer interactions with `startPointerSession` and `preventDefault` the mousedown that starts them.
+
+## Verifying changes
+
+Check with lines connected on both ends of a node:
+
+- drag nodes, including the ColorRGBA selector and a Number node with a mapper connection (anchored dots);
+- wheel-zoom in and out, then drag while zoomed;
+- pan with space and with Drag Lock;
+- switch between calculator sheets and back; reload the app;
+- connect, reconnect by dragging off a receiver, and drop on empty canvas to disconnect;
+- change a node's size (type a long number, change a selector's input width) and check its lines follow.
+
+For an exact check, compare each line's endpoints (its `d`, mapped through the world transform) with the screen centres of the dots (`[data-point-id]` elements); they should match within a fraction of a pixel.

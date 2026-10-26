@@ -338,63 +338,6 @@ export function getNodeDynamicInputCountDefinitions(
   };
 }
 
-/**
- * Calculate absolute position for a connection point
- * Supports negative positioning (e.g., x=1 y=-0.25 means right edge, 25% from bottom)
- * Accounts for header being outside BaseNode
- */
-export function calculateAbsolutePosition(
-  nodeX: number,
-  nodeY: number,
-  dimensions: NodeDimensions,
-  relativeX: number,
-  relativeY: number
-): Point {
-  const { width, height, headerHeight } = dimensions;
-  const headerOffset = headerHeight ?? 0;
-
-  // Handle negative positioning (position from opposite edge)
-  const effectiveX = relativeX < 0 ? 1 + relativeX : relativeX;
-  const effectiveY = relativeY < 0 ? 1 + relativeY : relativeY;
-  const totalHeight = height + headerOffset;
-
-  return {
-    x: nodeX + (effectiveX - 0.5) * width,
-    y: nodeY + (headerOffset + effectiveY * height - totalHeight / 2),
-  };
-}
-
-export function getAbsoluteConnectionPoint(
-  node: CalculatorNode,
-  definition: ConnectionPointDefinition,
-  dimensions: NodeDimensions
-): ConnectionPoint {
-  const { x: absoluteX, y: absoluteY } = calculateAbsolutePosition(
-    node.x,
-    node.y,
-    dimensions,
-    definition.x,
-    definition.y
-  );
-
-  return {
-    ...definition,
-    nodeId: node.id,
-    absoluteX,
-    absoluteY,
-  };
-}
-
-export function getNodeConnectionPoints(node: CalculatorNode): ConnectionPoint[] {
-  const definitions = getNodeConnectionDefinitions(node);
-  const dimensions = getNodeDimensions(node);
-  return definitions.map(def => getAbsoluteConnectionPoint(node, def, dimensions));
-}
-
-export function getAllConnectionPoints(nodes: CalculatorNode[]): ConnectionPoint[] {
-  return nodes.flatMap(node => getNodeConnectionPoints(node));
-}
-
 export function getDistance(p1: Point, p2: Point): number {
   const dx = p1.x - p2.x;
   const dy = p1.y - p2.y;
