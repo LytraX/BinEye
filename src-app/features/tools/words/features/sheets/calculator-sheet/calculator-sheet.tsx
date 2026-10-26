@@ -66,18 +66,33 @@ const DOT_HOVER_RADIUS = 15;
 const WHEEL_ZOOM_SPEED = Math.log(1.1) / 100;
 const WHEEL_ZOOM_MAX_STEP = 1.25;
 
-/** Track the pointer on window until mouse up; returns a function that cancels tracking */
-function trackPointer(onMove: (e: MouseEvent) => void, onUp: (e: MouseEvent) => void) {
-  const handleUp = (e: MouseEvent) => {
+/**
+ * Track the pointer on window until the primary button is released; returns a function that
+ * cancels tracking. Also ends when the release can't be seen directly (a native drag took over, or
+ * the window lost focus), so a session can never stay stuck.
+ */
+function trackPointer(onMove: (e: MouseEvent) => void, onEnd: () => void) {
+  const end = () => {
     cancel();
-    onUp(e);
+    onEnd();
+  };
+  const handleMove = (e: MouseEvent) => {
+    if ((e.buttons & 1) === 0) {
+      end();
+      return;
+    }
+    onMove(e);
   };
   const cancel = () => {
-    window.removeEventListener('mousemove', onMove);
-    window.removeEventListener('mouseup', handleUp);
+    window.removeEventListener('mousemove', handleMove);
+    window.removeEventListener('mouseup', end);
+    window.removeEventListener('dragstart', end);
+    window.removeEventListener('blur', end);
   };
-  window.addEventListener('mousemove', onMove);
-  window.addEventListener('mouseup', handleUp);
+  window.addEventListener('mousemove', handleMove);
+  window.addEventListener('mouseup', end);
+  window.addEventListener('dragstart', end);
+  window.addEventListener('blur', end);
   return cancel;
 }
 
@@ -89,6 +104,17 @@ function getConnectionPoint(
   const node = nodes.find(n => n.id === nodeId);
   const def = node && getNodeConnectionDefinitions(node).find(d => d.id === pointId);
   return def ? { ...def, nodeId, absoluteX: 0, absoluteY: 0 } : null;
+}
+
+/**
+ * Prevent text selection / native drag on a mouse down that starts a pan or drag (a native drag
+ * swallows the mouse up). Preventing it also stops focus moving, so blur explicitly instead.
+ */
+function preventSelectionStart(e: React.MouseEvent) {
+  e.preventDefault();
+  if (document.activeElement instanceof HTMLElement) {
+    document.activeElement.blur();
+  }
 }
 
 function isInsideNode(target: EventTarget | null) {
@@ -239,16 +265,13 @@ function CalculatorSheetInner({ ref }: SheetProps) {
   // Cancel any pointer session on unmount
   useEffect(() => () => cancelPointerRef.current?.(), []);
 
-  const startPointerSession = useCallback(
-    (onMove: (e: MouseEvent) => void, onUp: (e: MouseEvent) => void) => {
-      cancelPointerRef.current?.();
-      cancelPointerRef.current = trackPointer(onMove, e => {
-        cancelPointerRef.current = null;
-        onUp(e);
-      });
-    },
-    []
-  );
+  const startPointerSession = useCallback((onMove: (e: MouseEvent) => void, onEnd: () => void) => {
+    cancelPointerRef.current?.();
+    cancelPointerRef.current = trackPointer(onMove, () => {
+      cancelPointerRef.current = null;
+      onEnd();
+    });
+  }, []);
 
   // --- Keyboard ---
 
@@ -312,6 +335,7 @@ function CalculatorSheetInner({ ref }: SheetProps) {
     (e: React.MouseEvent, nodeId: string) => {
       if (e.button !== 0 || useCalculatorStore.getState().spacePressed) return;
       e.stopPropagation();
+      preventSelectionStart(e);
 
       const start = engine.getNodePosition(nodeId);
       if (!start) return;
@@ -474,6 +498,8 @@ function CalculatorSheetInner({ ref }: SheetProps) {
 
     // Pan with space held, or by dragging the empty canvas when drag lock is enabled
     if (!spacePressed && !(dragLock && !isInsideNode(e.target))) return;
+
+    preventSelectionStart(e);
 
     const start = engine.getViewport();
     const startX = e.clientX;
