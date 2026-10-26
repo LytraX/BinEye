@@ -1,6 +1,7 @@
 import { memo, useEffect, useRef, useCallback, useState } from 'react';
 import { BitIntResolution } from '@shared/tools/words/domain/blocks';
 import type { DrawingContext } from '@utils/graphics/draw-context';
+import { prepareCanvas, useCanvasScale } from '@ui/canvas/canvas-scale';
 import styles from './bits-mapper.module.scss';
 
 export interface BitsMapperLayout {
@@ -159,6 +160,7 @@ function BitsMapperComponent({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [hoveredBitIndex, setHoveredBitIndex] = useState<number | null>(null);
   const layoutRef = useRef<BitsMapperLayout | null>(null);
+  const canvasScale = useCanvasScale();
 
   const computeLayout = useCallback(() => {
     const containerWidth = containerRef.current?.clientWidth || 360;
@@ -173,21 +175,8 @@ function BitsMapperComponent({
     layoutRef.current = layout;
 
     const { width: canvasWidth, height: canvasHeight } = getBitsMapperCanvasSize(layout);
-
-    const dpr = window.devicePixelRatio || 1;
-
-    const ctx = canvas.getContext('2d', { alpha: true });
+    const ctx = prepareCanvas(canvas, canvasWidth, canvasHeight, canvasScale);
     if (!ctx) return;
-
-    if (canvas.width !== canvasWidth * dpr || canvas.height !== canvasHeight * dpr) {
-      canvas.width = canvasWidth * dpr;
-      canvas.height = canvasHeight * dpr;
-      canvas.style.width = canvasWidth + 'px';
-      canvas.style.height = canvasHeight + 'px';
-    }
-
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     const rootStyles = getComputedStyle(document.documentElement);
     const colors: BitsMapperColors = {
@@ -197,7 +186,7 @@ function BitsMapperComponent({
     };
 
     drawBitsMapper(ctx, bits, intValue, layout, colors, hoveredBitIndex);
-  }, [computeLayout, bits, intValue, hoveredBitIndex]);
+  }, [computeLayout, bits, intValue, hoveredBitIndex, canvasScale]);
 
   useEffect(() => {
     redraw();

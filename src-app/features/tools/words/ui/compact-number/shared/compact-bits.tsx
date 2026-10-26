@@ -1,6 +1,7 @@
 import { memo, useEffect, useRef, useCallback, useState } from 'react';
 import { BitIntResolution } from '@shared/tools/words/domain/blocks';
 import type { DrawingContext } from '@utils/graphics/draw-context';
+import { prepareCanvas, useCanvasScale } from '@ui/canvas/canvas-scale';
 import styles from './compact-bits.module.scss';
 
 export interface CompactBitsLayout {
@@ -104,6 +105,7 @@ function CompactBitsComponent({ bits, intValue, onBitToggle, onBitHover }: Compa
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [hoveredBitIndex, setHoveredBitIndex] = useState<number | null>(null);
   const layoutRef = useRef<CompactBitsLayout | null>(null);
+  const canvasScale = useCanvasScale();
 
   const computeLayout = useCallback(() => {
     const containerWidth = containerRef.current?.clientWidth || 90;
@@ -118,21 +120,8 @@ function CompactBitsComponent({ bits, intValue, onBitToggle, onBitHover }: Compa
     layoutRef.current = layout;
 
     const { width: canvasWidth, height: canvasHeight } = getCompactBitsCanvasSize(layout);
-
-    const dpr = window.devicePixelRatio || 1;
-
-    const ctx = canvas.getContext('2d', { alpha: true });
+    const ctx = prepareCanvas(canvas, canvasWidth, canvasHeight, canvasScale);
     if (!ctx) return;
-
-    if (canvas.width !== canvasWidth * dpr || canvas.height !== canvasHeight * dpr) {
-      canvas.width = canvasWidth * dpr;
-      canvas.height = canvasHeight * dpr;
-      canvas.style.width = canvasWidth + 'px';
-      canvas.style.height = canvasHeight + 'px';
-    }
-
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     const rootStyles = getComputedStyle(document.documentElement);
     const colors: CompactBitsColors = {
@@ -141,7 +130,7 @@ function CompactBitsComponent({ bits, intValue, onBitToggle, onBitHover }: Compa
     };
 
     drawCompactBits(ctx, bits, intValue, layout, colors, hoveredBitIndex);
-  }, [computeLayout, bits, intValue, hoveredBitIndex]);
+  }, [computeLayout, bits, intValue, hoveredBitIndex, canvasScale]);
 
   useEffect(() => {
     redraw();

@@ -22,6 +22,7 @@ import {
   CalculatorNode,
 } from '@shared/tools/words/domain/nodes';
 import { themeColor } from '@shared/theme/theme';
+import { CanvasRenderScaleContext } from '@ui/canvas/canvas-scale';
 import {
   useCalculatorBitsSheetReferences,
   useCalculatorStore,
@@ -139,6 +140,8 @@ function CalculatorSheetInner({ ref }: SheetProps) {
   const hoveredPointId = useCalculatorStore(state => state.hoveredPointId);
   const spacePressed = useCalculatorStore(state => state.spacePressed);
   const nodeZIndexStack = useCalculatorStore(state => state.nodeZIndexStack);
+  // Persisted zoom: the engine commits it once a pan/zoom gesture settles
+  const settledZoom = useCalculatorStore(state => state.zoom);
   const addNode = useCalculatorStore(state => state.addNode);
   const showMoreMenu = useCalculatorStore(state => state.showMoreMenu);
   const showNumberLinkMenu = useCalculatorStore(state => state.showNumberLinkMenu);
@@ -644,7 +647,10 @@ function CalculatorSheetInner({ ref }: SheetProps) {
               />
             </svg>
 
-            {nodes.map(renderNode)}
+            {/* Canvases render at the settled zoom so they stay sharp when scaled up */}
+            <CanvasRenderScaleContext.Provider value={settledZoom}>
+              {nodes.map(renderNode)}
+            </CanvasRenderScaleContext.Provider>
           </div>
 
           <CalculatorMinimap containerRef={containerRef} />

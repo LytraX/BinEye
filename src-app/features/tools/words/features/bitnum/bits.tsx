@@ -2,6 +2,7 @@ import { memo, useEffect, useRef, useCallback } from 'react';
 import cc from 'classcat';
 import { drawRoundedRect } from '@utils/graphics/canvas';
 import type { DrawingContext } from '@utils/graphics/draw-context';
+import { prepareCanvas, useCanvasScale } from '@ui/canvas/canvas-scale';
 import { BitIntResolution } from '@shared/tools/words/domain/blocks';
 import styles from './bits.module.scss';
 
@@ -149,6 +150,7 @@ function BitsComponent({ bits, intValue, focused, labels, onBitPress }: BitsProp
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const xPositionsRef = useRef<number[] | null>(null);
+  const canvasScale = useCanvasScale();
 
   const BaseCellHeight = bits >= 100 ? 24 : 16;
   const BaseLabelsHeight = labels && labels.length > 0 ? 17 : 0;
@@ -196,30 +198,11 @@ function BitsComponent({ bits, intValue, focused, labels, onBitPress }: BitsProp
     xPositions[bits] = totalWidth;
     xPositionsRef.current = xPositions;
 
-    const logicalWidth = totalWidth;
-    const logicalHeight = cellHeight + BaseLabelsHeight;
-    const dpr = window.devicePixelRatio || 1;
-
-    if (canvas.width !== logicalWidth * dpr) {
-      canvas.width = logicalWidth * dpr;
-      canvas.height = logicalHeight * dpr;
-      canvas.style.width = logicalWidth + 'px';
-      canvas.style.height = logicalHeight + 'px';
-    }
-
-    const ctx = canvas.getContext('2d');
+    const ctx = prepareCanvas(canvas, totalWidth, cellHeight + BaseLabelsHeight, canvasScale);
 
     if (!ctx) {
       return;
     }
-
-    if (ctx.reset) {
-      ctx.reset();
-    } else {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-    }
-
-    ctx.scale(dpr, dpr);
 
     const rootStyles = getComputedStyle(document.documentElement);
     const colors: BitsColors = {
@@ -241,7 +224,7 @@ function BitsComponent({ bits, intValue, focused, labels, onBitPress }: BitsProp
       focused,
       labels
     );
-  }, [computeCellMetrics, bits, BaseLabelsHeight, focused, labels, intValue]);
+  }, [computeCellMetrics, bits, BaseLabelsHeight, focused, labels, intValue, canvasScale]);
 
   useEffect(() => {
     redraw();

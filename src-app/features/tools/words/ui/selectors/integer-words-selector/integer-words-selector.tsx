@@ -2,6 +2,7 @@ import React, { useRef, useLayoutEffect, useState, useCallback } from 'react';
 import { BitIntResolution } from '@shared/tools/words/domain/blocks';
 import { BitInt } from '@shared/data-access/bitint';
 import type { DrawingContext } from '@utils/graphics/draw-context';
+import { prepareCanvas, useCanvasScale } from '@ui/canvas/canvas-scale';
 import styles from './integer-words-selector.module.scss';
 
 export interface WordSection {
@@ -130,6 +131,7 @@ function IntegerWordsSelectorComponent({
 }: IntegerWordsSelectorProps) {
   const [hoveredWord, setHoveredWord] = useState<{ wordSize: number; index: number } | null>(null);
   const sectionsRef = useRef<Map<number, HTMLCanvasElement>>(new Map());
+  const canvasScale = useCanvasScale();
 
   const sections = React.useMemo((): WordSection[] => {
     if (!value) return [];
@@ -176,19 +178,10 @@ function IntegerWordsSelectorComponent({
 
   const drawSectionOnCanvas = useCallback(
     (canvas: HTMLCanvasElement, section: WordSection, _resolution: BitIntResolution) => {
-      const ctx = canvas.getContext('2d');
-      if (!ctx) return;
-
       const canvasWidth = maxWidth;
       const canvasHeight = getWordsSectionCanvasHeight(section);
-
-      canvas.width = canvasWidth * window.devicePixelRatio;
-      canvas.height = canvasHeight * window.devicePixelRatio;
-      canvas.style.width = `${canvasWidth}px`;
-      canvas.style.height = `${canvasHeight}px`;
-
-      ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
-      ctx.clearRect(0, 0, canvasWidth, canvasHeight);
+      const ctx = prepareCanvas(canvas, canvasWidth, canvasHeight, canvasScale);
+      if (!ctx) return;
 
       const rootStyles = getComputedStyle(document.documentElement);
       const colors: WordsSectionColors = {
@@ -199,7 +192,7 @@ function IntegerWordsSelectorComponent({
 
       drawWordsSection(ctx, section, canvasWidth, selectedWords, colors, hoveredWord);
     },
-    [selectedWords, hoveredWord, maxWidth]
+    [selectedWords, hoveredWord, maxWidth, canvasScale]
   );
 
   useLayoutEffect(() => {

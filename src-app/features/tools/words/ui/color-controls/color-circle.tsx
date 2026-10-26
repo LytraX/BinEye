@@ -1,5 +1,6 @@
-import { memo, useCallback, useEffect, useRef } from 'react';
+import { memo, useEffect, useRef } from 'react';
 import type { DrawingContext } from '@utils/graphics/draw-context';
+import { prepareCanvas, useCanvasScale } from '@ui/canvas/canvas-scale';
 import styles from './color-circle.module.scss';
 
 /** Pure drawing function — works with both CanvasRenderingContext2D and SvgContext2D. */
@@ -73,23 +74,15 @@ interface ColorCircleCanvasProps {
 
 function ColorCircleComponent({ width, height, r, g, b, a }: ColorCircleCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const paintCircle = useCallback(
-    (ctx: CanvasRenderingContext2D, r: number, g: number, b: number, a: number) => {
-      drawColorCircle(ctx, ctx.canvas.width, ctx.canvas.height, r, g, b, a);
-    },
-    []
-  );
+  const canvasScale = useCanvasScale();
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (canvas) {
-      const ctx = canvas.getContext('2d');
-
-      if (ctx) {
-        paintCircle(ctx, r, g, b, a);
-      }
+    const ctx = canvas && prepareCanvas(canvas, width, height, canvasScale);
+    if (ctx) {
+      drawColorCircle(ctx, width, height, r, g, b, a);
     }
-  }, [paintCircle, r, g, b, a]);
+  }, [width, height, canvasScale, r, g, b, a]);
 
   return (
     <div
@@ -101,7 +94,7 @@ function ColorCircleComponent({ width, height, r, g, b, a }: ColorCircleCanvasPr
         } as React.CSSProperties
       }
     >
-      <canvas ref={canvasRef} className={styles.canvas} width={width} height={height} />
+      <canvas ref={canvasRef} className={styles.canvas} />
     </div>
   );
 }
