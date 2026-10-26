@@ -81,6 +81,16 @@ export default tseslint.config(
     },
   },
   {
+    // Jest manual mocks are CommonJS and use Jest globals
+    files: ['**/__mocks__/**/*.js'],
+    languageOptions: {
+      globals: {
+        module: 'readonly',
+        jest: 'readonly',
+      },
+    },
+  },
+  {
     files: ['**/*.{mjs,cjs}'],
     languageOptions: {
       globals: {

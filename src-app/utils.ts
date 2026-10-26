@@ -4,7 +4,6 @@ declare global {
   }
 }
 
-
 let counter = 0;
 
 /**
@@ -13,11 +12,11 @@ let counter = 0;
  * @returns {Promise<void>}
  */
 export function startLongTaskAsync(onProgress: (pct: number) => void): Promise<void> {
-  return new Promise((resolve) => {
+  return new Promise(resolve => {
     const cbName = `__lt_cb_${Date.now()}_${counter++}`;
 
     // install a one‐time callback that deletes itself
-    window[cbName] = (pct) => {
+    window[cbName] = pct => {
       try {
         console.log(`Long task progress: ${pct}%`);
         onProgress(pct);

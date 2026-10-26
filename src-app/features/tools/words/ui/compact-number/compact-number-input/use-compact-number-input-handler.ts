@@ -233,7 +233,7 @@ export function useCompactNumberInputHandler({
     if (isEditing) {
       adjustTextareaHeight();
     }
-  }, [value, isEditing]);
+  }, [value, isEditing, adjustTextareaHeight]);
 
   const handleChange = useCallback(
     (e: React.ChangeEvent<HTMLTextAreaElement>) => {

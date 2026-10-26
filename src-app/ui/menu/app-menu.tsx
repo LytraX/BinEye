@@ -1,4 +1,4 @@
-import { useState, Children, cloneElement, ReactElement } from 'react';
+import { useState, cloneElement, ReactElement } from 'react';
 import { AppMenuProps, MenuContextType, MenuItemProps } from './types';
 import { MenuItem } from './menu-item';
 import { flattenMenuChildren } from './utils';

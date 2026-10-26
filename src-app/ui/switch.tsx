@@ -27,7 +27,7 @@ export function Switch({
       return false;
     }
 
-    if (!isValidElement(child)) {
+    if (!isValidElement<CaseProps>(child)) {
       return;
     }
 
