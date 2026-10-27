@@ -6,6 +6,7 @@ import { vscodeApi } from '@utils/system';
 import { useSheetsStore } from '@/words/stores';
 import { AlertProps } from '@mui/joy';
 import { FileSystemAdapter } from '@utils/filesystem';
+import { loadVscodeDocument } from './load-vscode-document';
 
 export function useIndexControllerHandler() {
   const [loadingError, setLoadingError] = useState<{
@@ -23,12 +24,7 @@ export function useIndexControllerHandler() {
 
       // Handle session data from VSCode
       const handleSessionData = (event: WindowEventMap['vscode-session-data']) => {
-        const data =
-          'rawContent' in event.detail.data && event.detail.data.rawContent
-            ? event.detail.data.rawContent
-            : event.detail.data;
-
-        const loaded = tryLoadDocumentData({ showErrorSnack: false, data });
+        const loaded = loadVscodeDocument(event.detail);
 
         if (!loaded.success) {
           setLoadingError({
@@ -37,11 +33,8 @@ export function useIndexControllerHandler() {
           return;
         }
 
-        if (loaded.tool === BinEyeTools.Words) {
-          setLoadingError(null);
-          useSheetsStore.getState().loadWordsDocument(loaded.data);
-          void navigate('/tools/words');
-        }
+        setLoadingError(null);
+        void navigate('/tools/words');
       };
 
       window.addEventListener('vscode-session-data', handleSessionData);

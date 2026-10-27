@@ -1,4 +1,3 @@
-import superjson from 'superjson';
 import { BlocksScrollMap, BlocksScrollValue } from './blocks-scrollmap';
 
 export class ScrollMap {
@@ -24,26 +23,6 @@ export class ScrollMap {
 
   set vertical(value: number | null) {
     this._vertical = value;
-  }
-
-  toJSON(): string {
-    return superjson.stringify({
-      blocks: this._blocks.getMap(),
-      vertical: this._vertical,
-    });
-  }
-
-  static fromJSON(json: string): ScrollMap {
-    const data = superjson.parse<{
-      blocks: Map<string, number>;
-      vertical: number | null;
-    }>(json);
-
-    if (!(data.blocks instanceof Map)) {
-      throw new Error('Invalid JSON format for ScrollMap');
-    }
-
-    return new ScrollMap(data.blocks, data.vertical);
   }
 
   static fromScrollMap(scrollMap?: ScrollMap): ScrollMap {

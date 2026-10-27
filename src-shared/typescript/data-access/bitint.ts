@@ -713,30 +713,4 @@ export class BitInt {
   toBinary(): string {
     return '0b' + this.value.toString(2).padStart(this.resolution, '0');
   }
-
-  /**
-   * Converts to a JSON representation
-   */
-  toJSON(): string {
-    return JSON.stringify({
-      value: this.value.toString(),
-      resolution: this.resolution,
-    });
-  }
-
-  /**
-   * Creates a BitInt from a JSON representation
-   * @param json The JSON string to parse
-   * @returns A new BitInt instance
-   */
-  static fromJSON(json: string): BitInt {
-    const data = JSON.parse(json) as {
-      value: string;
-      resolution: BitIntResolution;
-    };
-    if (typeof data.value !== 'string' || typeof data.resolution !== 'number') {
-      throw new Error('Invalid JSON format for BitInt');
-    }
-    return new BitInt(data.value, data.resolution);
-  }
 }

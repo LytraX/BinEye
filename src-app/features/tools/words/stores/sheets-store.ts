@@ -5,29 +5,21 @@ import debounce from 'lodash.debounce';
 import { match } from 'ts-pattern';
 import { isVSCode, vscodeApi } from '@utils/system';
 import { numberToAZBase } from '@utils/string';
-import { createStorageSuperJson } from '@utils/store/zustand';
 import { BitsSheet, BitsSheetRecord } from '@data-access/bitssheet';
 import { CalculatorSheet } from '@data-access/calculatorsheet';
 import { ScrollMap } from '@data-access/scrollmap';
 import { WordsSheet } from '@data-access/types';
 import { WordsDocument } from '@domain/fs/words-document';
 import { documentFromSheets, sheetFromDocument } from '@domain/fs/document-adapter';
+import { copySheetView, DocumentFile, SessionState } from '@domain/fs/session-adapter';
 import { DocumentV2 } from '@shared/format/document';
+import { SESSION_KEY, SESSION_V2_VERSION } from '@shared/format/session';
 import { SheetId, SheetType, SheetTypes } from '@shared/tools/words/domain/sheet';
 import { useCalculatorStore } from './calculator-store';
 import { useBitsStore } from './bits-store';
+import { createSessionStorage } from './session-storage';
 
-interface DocumentFile {
-  name: string;
-  path?: string;
-}
-
-interface SheetsState {
-  sheets: Map<SheetId, WordsSheet>;
-  activeSheetKey: SheetId | null;
-  isUnsaved?: boolean;
-  documentFile?: DocumentFile;
-}
+type SheetsState = SessionState;
 
 interface SheetsActions {
   reset(): void;
@@ -51,7 +43,16 @@ interface SheetsActions {
   setActiveSheet: (id: SheetId | null) => void;
   getActiveSheet: () => WordsSheet | null;
   getSheetName: (type: SheetType, name?: string | null) => string;
-  loadWordsDocument: (document: DocumentV2, file?: DocumentFile) => void;
+  /**
+   * Replace the sheets with a document's. With `keepViewState`, number sheets that were already
+   * open keep their focus, scroll and flags (VS Code sends the document after the session has
+   * been restored).
+   */
+  loadWordsDocument: (
+    document: DocumentV2,
+    file?: DocumentFile,
+    options?: { keepViewState?: boolean }
+  ) => void;
   getWordsDocument: () => WordsDocument;
   updateWordsDocumentFileState: (
     file: DocumentFile | undefined,
@@ -349,19 +350,24 @@ export const useSheetsStore = create<SheetsState & SheetsActions>()(
         return name;
       },
 
-      loadWordsDocument(document, file) {
+      loadWordsDocument(document, file, { keepViewState = false } = {}) {
         // Set flag to prevent sending updates back to VS Code when loading from it
         isUpdatingFromVscode = true;
 
         // Cancel any pending VS Code updates since we're loading fresh data
         sendVscodeUpdate.cancel();
 
-        const { activeSheetKey } = get();
+        const { activeSheetKey, sheets } = get();
         const newSheets = new Map<SheetId, WordsSheet>();
         let newActiveSheetKey: string | null = null;
 
         for (const sheetData of document.sheets) {
           const sheet = sheetFromDocument(sheetData);
+          const previous = keepViewState ? sheets.get(sheet.id) : undefined;
+
+          if (previous?.isNumberSheet() && sheet.isNumberSheet()) {
+            copySheetView(previous, sheet);
+          }
 
           newSheets.set(sheet.id, sheet);
 
@@ -425,10 +431,10 @@ export const useSheetsStore = create<SheetsState & SheetsActions>()(
       },
     }),
     {
-      name: 'bits-sheets-storage',
-      version: 1,
-      storage: createStorageSuperJson<SheetsState>(),
-      partialize: state => ({
+      name: SESSION_KEY,
+      version: SESSION_V2_VERSION,
+      storage: createSessionStorage(),
+      partialize: (state): SessionState => ({
         sheets: state.sheets,
         activeSheetKey: state.activeSheetKey,
         documentFile: state.documentFile,

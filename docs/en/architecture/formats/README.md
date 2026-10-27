@@ -5,24 +5,28 @@ Everything BinEye reads and writes outside memory: the published **1.5.4**, the 
 are read or written.
 
 2.0 writes **document v2** and reads every older document through one versioned codec (refactor work
-package R2). The session format is still the legacy one; its 2.0 replacement is task 13 (R2b).
+package R2a). It stores the working session as **session v2** under a new key, `bineye.session`, and
+reads the legacy session once, without ever writing it (R2b).
 
 | Page | Covers |
 | --- | --- |
 | [Document v2](DOCUMENT_V2.md) | `*.words.bineye` files as 2.0 writes them; how v1 is upgraded; errors |
 | [Document v1](DOCUMENT_V1.md) | `*.words.bineye` files: 1.5.4, the VS Code extension's template, and the unreleased calculator variant (read and upgraded by 2.0) |
-| [Session v1 (legacy)](SESSION_V1.md) | `bits-sheets-storage`: localStorage and the VS Code webview state |
-| [Other persisted data](OTHER_PERSISTED_DATA.md) | The extension's untitled backups, `tool-words-settings`, the theme keys |
+| [Session v2](SESSION_V2.md) | `bineye.session` as 2.0 writes it; how the legacy session is migrated; unreadable values; VS Code view state |
+| [Session v1 (legacy)](SESSION_V1.md) | `bits-sheets-storage`: localStorage and the VS Code webview state (read once by 2.0, never written) |
+| [Other persisted data](OTHER_PERSISTED_DATA.md) | The extension's untitled backups, `tool-words-settings` (and its unreadable handling), the theme keys |
 
 ## Overview
 
 | Data | Where | Key / name | Format | Hosts |
 | --- | --- | --- | --- | --- |
 | Document | A file (browser File System Access, desktop `readFile`/`writeFile`, VS Code text document) | `*.words.bineye` (Open also accepts `*.bineye`) | JSON, 2-space indent; 2.0 writes v2, reads v1 and v2 | all |
-| Session | `localStorage` | `bits-sheets-storage` | superjson in superjson | browser, PWA, desktop |
-| Session | `vscodeApi.getState()` object | property `bits-sheets-storage` | same string | VS Code |
+| Session | `localStorage` | `bineye.session` | session v2: plain JSON wrapping document v2 | browser, PWA, desktop |
+| Session | `vscodeApi.getState()` object | property `bineye.session` | same string | VS Code |
+| Legacy session (read once, never written) | `localStorage` / `getState()` object | `bits-sheets-storage` | superjson in superjson | the same hosts |
+| Unreadable session | same storage as the session | `bineye.session.unreadable.<ISO timestamp>` | the raw value that couldn't be read | all |
 | Untitled backups | Extension `workspaceState` | `bineye.untitledBackups` | `Record<uri, document text>` | VS Code extension |
-| Words settings (branch only) | `localStorage` | `tool-words-settings` | JSON | all, VS Code included |
+| Words settings (branch only) | `localStorage` | `tool-words-settings` (unreadable: `tool-words-settings.unreadable.<ISO timestamp>`) | JSON | all, VS Code included |
 | Theme | `localStorage` | `joy-mode`, `joy-color-scheme-light`, `joy-color-scheme-dark` | MUI Joy's own | all |
 
 The desktop app's origin changes per launch (random port), so its localStorage session is effectively
@@ -37,8 +41,11 @@ not kept between launches.
 | Document loading (all entry points) | `src-shared/typescript/domain/fs/document-loader.ts` (`tryLoadDocumentData`: `parseDocument` plus the error messages), then `useSheetsStore.loadWordsDocument(DocumentV2)` |
 | Document writing | `useSheetsStore.getWordsDocument()` → `WordsDocument` (`src-app/domain/fs/words-document.ts`) → `toFileData()` (`serializeDocument`) or `toData()` (`toDocumentJson`, for VS Code) |
 | Store bridge (temporary, removed in R3/R5) | `src-app/domain/fs/document-adapter.ts`: v2 data ↔ `BitsSheet`/`CalculatorSheet`, `edges` ↔ `connections`, `selections` ↔ `output-*` keys, `BitInt`/`SignMap` ↔ plain values |
-| Session storage | `src-app/utils/store/zustand.tsx` (`createStorageSuperJson`, superjson registrations); `persist` options in `src-app/features/tools/words/stores/sheets-store.ts` |
-| Session classes | `src-app/data-access/bitssheet.ts`, `calculatorsheet.ts`, `scrollmap.ts`; `src-shared/typescript/data-access/bitint.ts`, `signmap.ts` |
+| Session codec (v2 in and out) | `src-shared/typescript/format/session/` (`parseSession`, `serializeSession`, `toSessionJson`, `detectSessionVersion`) |
+| Legacy session reader (frozen) | `src-shared/typescript/format/session/legacy/` (own `SuperJSON` instance; plain data, then session v2 through the document v1 → v2 upgrade) |
+| Session storage | `src-app/features/tools/words/stores/session-storage.ts` (reading steps, migration, unreadable copies, the snack); host storage in `src-app/utils/store/host-storage.ts`; `persist` options in `src-app/features/tools/words/stores/sheets-store.ts` |
+| Session bridge (temporary, removed in R3/R5) | `src-app/domain/fs/session-adapter.ts`: session v2 ↔ store state, view state ↔ `BitsSheet` fields |
+| Words settings reading | `src-app/features/tools/words/stores/words-settings-serializer.ts` |
 | 1.5.4 code | `git show master:<path>` (master `cf760fa` is 1.5.4) |
 
 Document entry points, all through `tryLoadDocumentData` (and so the codec):
@@ -47,7 +54,7 @@ Document entry points, all through `tryLoadDocumentData` (and so the codec):
 | --- | --- | --- | --- |
 | Open (toolbar) | `use-main-toolbar-handler.ts` | file text | `{name, path}` (`path` only on desktop) |
 | Desktop start arguments | `use-index-controller-handler.ts` | file text | `{name, path}` |
-| VS Code custom editor | `use-index-controller-handler.ts` (`vscode-session-data` event) | parsed JSON, or the text when it isn't JSON (`rawContent`) | none: `Untitled.words.bineye`, unsaved |
+| VS Code custom editor | `use-index-controller-handler.ts` (`vscode-session-data` event) → `load-vscode-document.ts` | parsed JSON, or the text when it isn't JSON (`rawContent`) | `{name}` from the extension's `filePath` (`Untitled.words.bineye` without one), unsaved; the restored view state of sheets still in the document is kept |
 
 Document writing: Save / Save As write `toFileData()`; in VS Code every document change sends
 `toData()` (`updateDocument`, debounced 300 ms) and the extension writes it into the text document.
@@ -63,8 +70,11 @@ see its README). Any change to what BinEye reads or writes fails one of them:
 | `src-shared/typescript/format/document-codec.test.ts` | The codec: every legacy fixture upgrades to its expected v2 fixture (`__fixtures__/v2/`); v2 parse → serialize → parse; unknown node types; version and value errors; edge normalization; detection |
 | `src-shared/typescript/format/document-reading.test.ts` | What `tryLoadDocumentData` returns for every fixture (all entry points) |
 | `src-app/features/tools/words/stores/sheets-store.document.test.ts` | Loading into the stores (through the adapter), saving v2, load → save → load, and load → save giving the v2 fixture |
-| `src-app/features/tools/words/stores/sheets-store.session.test.ts` | Rehydrating sessions (localStorage and VS Code), saving and rehydrating again |
+| `src-shared/typescript/format/session-codec.test.ts` | The session codec: every legacy session fixture converts to its session v2 fixture (`__fixtures__/session-v2/`); v2 parse → serialize → parse; detection; view rules; read errors |
+| `src-app/features/tools/words/stores/sheets-store.session.test.ts` | The store and storage: legacy migration (written right away, legacy byte-identical), both keys present, unreadable values (new and legacy), newer versions, VS Code variants and the document sent after `ready`, saving and rehydrating again |
+| `src-app/features/tools/words/stores/words-settings-serializer.test.ts` | `tool-words-settings`: readable and unreadable values through valtio-persist's `persist()` |
 | `src-app/domain/fs/words-document.test.ts` | Number-only documents 2.0 writes still open in 1.5.4 (frozen copy of its schema in `src-shared/typescript/format/__frozen__/v1-1.5.4.ts`) |
 
-Behaviour that is known to be wrong is pinned as it is and marked `// R2 changes this:` in the tests.
-The document ones are fixed in 2.0; the session ones remain for task 13.
+Behaviour that was known to be wrong was pinned as it was and marked `// R2 changes this:` in the
+tests. All of them (documents and sessions) are fixed in 2.0, and the tests assert the corrected
+behaviour.

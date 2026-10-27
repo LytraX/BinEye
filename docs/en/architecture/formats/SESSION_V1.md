@@ -1,9 +1,17 @@
 # Session v1 (legacy `bits-sheets-storage`)
 
 The working state the app restores on start: open sheets with their view state, the active sheet, the
-document file name and the unsaved flag. It is written by zustand's `persist` middleware for
-`useSheetsStore` (name `bits-sheets-storage`, `version: 1`) through `createStorageSuperJson`
-(`src-app/utils/store/zustand.tsx`).
+document file name and the unsaved flag. 1.5.4 and the pre-2.0 `feature/calculator` builds write it
+with zustand's `persist` middleware for `useSheetsStore` (name `bits-sheets-storage`, `version: 1`)
+through `createStorageSuperJson` (`src-app/utils/store/zustand.tsx`, removed in 2.0).
+
+> **2.0 reads it once and never writes it.** 2.0 stores the session as [session v2](SESSION_V2.md)
+> under `bineye.session`. Only when `bineye.session` doesn't exist, it reads `bits-sheets-storage`
+> with a frozen legacy reader (`src-shared/typescript/format/session/legacy/`), converts it and
+> writes `bineye.session` right away. The legacy value is never written, changed or removed (D5).
+> This page describes the legacy format and the pre-2.0 code that wrote and read it; the classes'
+> `toJSON`/`fromJSON` methods, the superjson registrations and `createStorageSuperJson` it mentions
+> no longer exist in 2.0. Behaviour 2.0 no longer has is marked **Changed in 2.0**.
 
 Fixtures: `src-shared/typescript/format/__fixtures__/1.5.4/` and `feature-calculator/`
 (`localStorage.bits-sheets-storage.txt`, `vscode-state.json`).
@@ -104,8 +112,13 @@ Nodes are not schema-checked: every field the app put on a node is kept, includi
 | `signmap` | `SignMap` | feature/calculator only |
 
 These names are part of the format. Renaming a registration makes every stored session unreadable.
+2.0's legacy reader registers the same five names on its own `SuperJSON` instance and deserializes
+them into plain data.
 
 ## Writing
+
+**Changed in 2.0:** 2.0 never writes this format; it writes [session v2](SESSION_V2.md#writing)
+with the same timing. The rest of this section is the pre-2.0 behaviour.
 
 - zustand `persist` writes the whole partialized state (`sheets`, `activeSheetKey`, `documentFile`,
   `isUnsaved`) on every `set()` of the sheets store.
@@ -125,6 +138,9 @@ After a load from the extension, these messages are suppressed for 500 ms.
 
 ## Reading
 
+**Changed in 2.0:** see [session v2, Reading](SESSION_V2.md#reading). The rest of this section is
+the pre-2.0 behaviour.
+
 - The store rehydrates **synchronously when the sheets store module loads**. Rehydration doesn't write
   the value back; the stored value stays as it was until the next write.
 - Sheets come back as `BitsSheet` / `CalculatorSheet` instances with their view state (`focusedBlock`,
@@ -136,10 +152,14 @@ After a load from the extension, these messages are suppressed for 500 ms.
   mount.
 - **In the VS Code custom editor** the extension sends the document after the webview reports `ready`.
   `loadWordsDocument` then replaces the rehydrated sheets with the document's, so the session's view state
-  is lost there; only the active sheet id survives (when the document still has it).
+  is lost there; only the active sheet id survives (when the document still has it). **Changed in
+  2.0:** the view state of sheets the document still has is kept, and the file name comes from the
+  extension's `filePath` (see [session v2, VS Code](SESSION_V2.md#vs-code)).
 - A stored `version` other than 1 is not migrated: zustand logs an error and keeps the defaults.
 
 **Unreadable values.** If the string can't be parsed (not JSON, an unknown custom type name, a sheet that
 `fromJSON` rejects), the store silently starts empty and the **next write replaces the stored value**.
 1.5.4 behaves the same way, so a session written by feature/calculator that contains a calculator sheet
-(custom type `calculatorsheet`) makes 1.5.4 start empty and overwrite it.
+(custom type `calculatorsheet`) makes 1.5.4 start empty and overwrite it. **Changed in 2.0:** an
+unreadable legacy value starts the store empty with a snack, and the value stays as it is (2.0 writes
+`bineye.session` instead; see [session v2, Unreadable values](SESSION_V2.md#unreadable-values)).

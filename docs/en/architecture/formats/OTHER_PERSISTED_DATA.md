@@ -28,7 +28,21 @@ Stored by the extension (not the app) in `context.workspaceState` under `bineye.
 - Read once, when the module loads (a top-level `await`). The stored object is merged over the defaults
   with a **shallow** spread: a stored `sheets` replaces the whole default `sheets`, so a setting added to
   the defaults later is missing for users who already have a stored value.
-- A stored value that isn't JSON makes `persist()` reject, so the module's top-level `await` throws.
+- Serialization is plain JSON (`createSettingsSerializer` in
+  `src-app/features/tools/words/stores/words-settings-serializer.ts`, passed to `persist()`; it writes
+  what valtio-persist's default JSON serializer writes for this plain data).
+
+**Unreadable values.** A stored value that isn't JSON, isn't a JSON object, or has a `sheets` (or
+`sheets.calculator`) that isn't an object is unreadable:
+
+- the raw value is copied unchanged to `tool-words-settings.unreadable.<ISO timestamp>` in
+  localStorage (not copied again when such a key already holds exactly that value, for example after
+  a restart without a change);
+- the defaults are used, and the app starts normally. No snack is shown;
+- `tool-words-settings` itself is left as it is until the first settings change writes it.
+
+Before 2.0, an unreadable value made `persist()` reject, so the module's top-level `await` threw and
+the app didn't start.
 
 ## Theme
 

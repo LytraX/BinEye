@@ -70,15 +70,11 @@ describe('BitInt', () => {
     expect(b.rightShift(2).getValue()).toBe(BigInt(0b0));
   });
 
-  it('string and JSON conversions', () => {
+  it('string conversions', () => {
     const b = new BitInt(255, 8);
     expect(b.toString()).toBe('255');
     expect(b.toHex()).toBe('0xff');
     expect(b.toBinary()).toBe('0b11111111');
-    const json = b.toJSON();
-    const b2 = BitInt.fromJSON(json);
-    expect(b2.getValue()).toBe(BigInt(255));
-    expect(b2.getResolution()).toBe(8);
   });
 
   it('handles RGBA values correctly', () => {

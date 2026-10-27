@@ -1,5 +1,4 @@
 import { BitIntResolution, BlockIndex } from '@shared/tools/words/domain/blocks';
-import superjson from 'superjson';
 
 export class SignMapResolution {
   private resolution: BitIntResolution;
@@ -82,25 +81,5 @@ export class SignMapResolution {
 
   has(index: BlockIndex, wordRes: BitIntResolution) {
     return this.map.has(`${index}:${wordRes}`);
-  }
-
-  toJSON(): string {
-    return superjson.stringify({
-      resolution: this.resolution,
-      map: this.map,
-    });
-  }
-
-  static fromJSON(json: string): SignMapResolution {
-    const data = superjson.parse<{
-      resolution: BitIntResolution;
-      map: Map<string, boolean>;
-    }>(json);
-
-    if (typeof data.resolution !== 'number' || !(data.map instanceof Map)) {
-      throw new Error('Invalid JSON format for SignMapResolution');
-    }
-
-    return new SignMapResolution(data.resolution, data.map);
   }
 }

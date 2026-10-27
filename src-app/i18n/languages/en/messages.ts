@@ -14,6 +14,14 @@ export default {
       invalidNodeValue: 'The value of node "{{node}}" in sheet "{{sheet}}" is not a valid number',
     },
   },
+  session: {
+    restore: {
+      unreadable:
+        'The previous session could not be restored. It was kept, and {{tool}} started with an empty session',
+      newerVersion:
+        'The previous session was saved by a newer version of {{tool}} and could not be restored. It was kept, and {{tool}} started with an empty session',
+    },
+  },
   file: {
     open: {
       error: 'An error occurred while opening the file',

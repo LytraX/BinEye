@@ -1,5 +1,4 @@
 import { BitIntResolution, BlockIndex } from '@shared/tools/words/domain/blocks';
-import superjson from 'superjson';
 
 export class SignMap {
   private map: Map<string, boolean>;
@@ -79,19 +78,5 @@ export class SignMap {
         this.map.delete(key);
       }
     }
-  }
-
-  toJSON(): string {
-    return superjson.stringify(this.map);
-  }
-
-  static fromJSON(json: string): SignMap {
-    const data = superjson.parse<Map<string, boolean>>(json);
-
-    if (!(data instanceof Map)) {
-      throw new Error('Invalid JSON format for SignMap');
-    }
-
-    return new SignMap(data);
   }
 }

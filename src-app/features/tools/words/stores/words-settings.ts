@@ -1,6 +1,9 @@
 import { useSnapshot } from 'valtio';
 import { persist } from 'valtio-persist';
 import { WordsSettings } from '@domain/settings';
+import { createSettingsSerializer } from './words-settings-serializer';
+
+const SETTINGS_KEY = 'tool-words-settings';
 
 const { store } = await persist<WordsSettings>(
   {
@@ -10,7 +13,8 @@ const { store } = await persist<WordsSettings>(
       },
     },
   },
-  'tool-words-settings'
+  SETTINGS_KEY,
+  { serializationStrategy: createSettingsSerializer<WordsSettings>(SETTINGS_KEY) }
 );
 
 export function useWordsSettings() {
