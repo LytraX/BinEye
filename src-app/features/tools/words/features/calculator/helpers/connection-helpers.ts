@@ -1,3 +1,4 @@
+import type { TranslationKey } from '@i18n';
 import { Point } from '@shared/tools/words/domain/sheet';
 import { BitIntResolution } from '@shared/tools/words/domain/blocks';
 import {
@@ -20,6 +21,14 @@ export interface ConnectionPointDefinition extends AnchorPositioning {
   dataType?: string;
   bitResolution?: number; // Expected bit resolution (8, 16, 32, 64) for validation
   label?: string; // 'a', 'b', 'c', etc. for inputs/outputs
+  /** The port's long name, shown as the dot's tooltip */
+  description?: PortDescription;
+}
+
+/** A port's long name: an i18n key and its interpolation values (models don't translate) */
+export interface PortDescription {
+  key: TranslationKey;
+  values?: Record<string, string | number>;
 }
 
 export interface ConnectionPoint extends ConnectionPointDefinition {

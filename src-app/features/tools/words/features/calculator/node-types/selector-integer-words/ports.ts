@@ -3,6 +3,7 @@
  * (`index` is 0-based from the least significant end). The ids are built and parsed only here.
  */
 import type { Selection } from '@shared/format/document';
+import type { PortDescription } from '../../helpers/connection-helpers';
 
 export type { Selection };
 
@@ -23,6 +24,35 @@ export function parseIntegerWordsPortId(portId: string): Selection | null {
 export function integerWordsPortLabel({ bits, index }: Selection): string {
   const low = bits * index;
   return `${low}–${low + bits - 1}`;
+}
+
+/**
+ * The port tooltip of a selected word: `Hi (bits 32–63)` / `Lo (bits 0–31)` for the two halves of
+ * an input of `inputBits`, otherwise `Byte <n>` for 8-bit words and `Word <n>` for the others
+ * (`Byte 8 (bits 56–63)`, `Word 3 (bits 32–47)`), `n` counted from 1 at the least significant end,
+ * as the word blocks on screen are numbered. Without an input there are no halves.
+ */
+export function integerWordsPortDescription(
+  selection: Selection,
+  inputBits?: number
+): PortDescription {
+  const range = integerWordsPortLabel(selection);
+  if (inputBits !== undefined && selection.bits * 2 === inputBits && selection.index <= 1) {
+    return {
+      key:
+        selection.index === 1
+          ? 'tools.words.nodes.integerWords.hi'
+          : 'tools.words.nodes.integerWords.lo',
+      values: { range },
+    };
+  }
+  return {
+    key:
+      selection.bits === 8
+        ? 'tools.words.nodes.integerWords.byte'
+        : 'tools.words.nodes.integerWords.word',
+    values: { index: selection.index + 1, range },
+  };
 }
 
 /** The selected words in output order: largest words first, then from the least significant */

@@ -66,6 +66,9 @@ function knownNodeToJson(node: KnownNodeV2): NodeV2Json {
         y,
         selectorType: node.selectorType,
         ...('selections' in node ? { selections: node.selections.map(s => ({ ...s })) } : {}),
+        ...('ranges' in node
+          ? { ranges: node.ranges.map(({ id, start, length }) => ({ id, start, length })) }
+          : {}),
       };
     case 'monitor':
       return {

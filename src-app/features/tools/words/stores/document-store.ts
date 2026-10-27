@@ -9,6 +9,7 @@
 import { create } from 'zustand';
 import { immer } from 'zustand/middleware/immer';
 import { castDraft } from 'immer';
+import { nanoid } from 'nanoid';
 import {
   CalculatorSheetV2,
   DocumentV2,
@@ -27,6 +28,7 @@ import * as numberModel from './document/number-sheet';
 import { SignMapRecord } from './document/number-sheet';
 import * as calculatorModel from './document/calculator-sheet';
 import { NumberValue } from './document/calculator-sheet';
+import type { BitRangeBits } from '../features/calculator/node-types/selector-bit-range/ranges';
 
 export type { DocumentData };
 
@@ -66,6 +68,16 @@ interface DocumentActions {
   disconnectPort: (sheetId: SheetId, port: PortRef) => void;
   setInputCount: (sheetId: SheetId, nodeId: string, inputCount: number) => void;
   toggleSelection: (sheetId: SheetId, nodeId: string, selection: Selection) => void;
+  /** Add a range (with a new id) to a Bit Range selector, after its last range */
+  addBitRange: (sheetId: SheetId, nodeId: string) => void;
+  setBitRange: (
+    sheetId: SheetId,
+    nodeId: string,
+    rangeId: string,
+    edit: Partial<BitRangeBits>
+  ) => void;
+  /** Remove a Bit Range selector's range and its edges */
+  removeBitRange: (sheetId: SheetId, nodeId: string, rangeId: string) => void;
   setNumberNodeValue: (sheetId: SheetId, nodeId: string, value: Partial<NumberValue>) => void;
   linkNumberNode: (sheetId: SheetId, nodeId: string, refId: SheetId) => void;
   unlinkNumberNode: (sheetId: SheetId, nodeId: string, value: NumberValue) => void;
@@ -183,6 +195,12 @@ export const useDocumentStore = create<DocumentStore>()(
         calculator(sheetId, sheet => calculatorModel.setInputCount(sheet, nodeId, inputCount)),
       toggleSelection: (sheetId, nodeId, selection) =>
         calculator(sheetId, sheet => calculatorModel.toggleSelection(sheet, nodeId, selection)),
+      addBitRange: (sheetId, nodeId) =>
+        calculator(sheetId, sheet => calculatorModel.addBitRange(sheet, nodeId, nanoid())),
+      setBitRange: (sheetId, nodeId, rangeId, edit) =>
+        calculator(sheetId, sheet => calculatorModel.setBitRange(sheet, nodeId, rangeId, edit)),
+      removeBitRange: (sheetId, nodeId, rangeId) =>
+        calculator(sheetId, sheet => calculatorModel.removeBitRange(sheet, nodeId, rangeId)),
       setNumberNodeValue: (sheetId, nodeId, value) =>
         calculator(sheetId, sheet => calculatorModel.setNumberNodeValue(sheet, nodeId, value)),
       linkNumberNode: (sheetId, nodeId, refId) =>

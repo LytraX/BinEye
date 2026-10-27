@@ -82,6 +82,7 @@ export function BaseNode({
                 spacePressed={spacePressed}
                 nodeId={nodeId}
                 label={def.label}
+                description={def.description}
                 onMouseDown={onConnectionMouseDown}
               />
             );

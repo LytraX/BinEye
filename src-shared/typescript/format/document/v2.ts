@@ -6,6 +6,7 @@
  * - integers to `bigint`, masked to their resolution (negative values as two's complement);
  * - `numberDefinitions` to the rows of the sheet's resolution (`normalizeNumberDefinitions`);
  * - Integer Words `selections` (always present on Integer Words selectors, absent on others);
+ * - Bit Range `ranges` (kept on Bit Range selectors when stored, absent on others);
  * - `edges`: edges to missing nodes are dropped, and a receiver port keeps its first edge only.
  *
  * Nodes of a type the reader doesn't know, or of a known type with a subtype it doesn't know, are
@@ -201,15 +202,41 @@ export const SelectionSchema = object({ bits: int(), index: int() });
 
 export type Selection = zInfer<typeof SelectionSchema>;
 
+/** A Bit Range selector's range ends at most here: the widest Number (1024 bits) */
+export const BIT_RANGE_MAX_END = 1024;
+
+/**
+ * A Bit Range selector's range: `length` bits from bit `start` (0 is the least significant). Its
+ * `id` is its output port's id, so it can't be the input's (`input`)
+ */
+export const BitRangeSchema = object({ id: string(), start: int(), length: int() }).check(
+  refine(
+    ({ id, start, length }) =>
+      id !== 'input' && start >= 0 && length >= 1 && start + length <= BIT_RANGE_MAX_END
+  )
+);
+
+export type BitRange = zInfer<typeof BitRangeSchema>;
+
+const BitRangesSchema = array(BitRangeSchema).check(
+  refine(ranges => new Set(ranges.map(range => range.id)).size === ranges.length)
+);
+
 const SelectorNodeV2Schema = pipe(
   object({
     ...NodeCommon,
     type: literal('selector'),
     selectorType: zEnum(NODE_SUBTYPES.selector.known),
     selections: optional(array(SelectionSchema)),
+    ranges: optional(BitRangesSchema),
   }),
-  transform(({ selections, ...node }) =>
-    node.selectorType === 'integer-words' ? { ...node, selections: selections ?? [] } : node
+  // `selections` only on Integer Words (always), `ranges` only on Bit Range (when stored)
+  transform(({ selections, ranges, ...node }) =>
+    node.selectorType === 'integer-words'
+      ? { ...node, selections: selections ?? [] }
+      : node.selectorType === 'bit-range' && ranges
+        ? { ...node, ranges }
+        : node
   )
 );
 

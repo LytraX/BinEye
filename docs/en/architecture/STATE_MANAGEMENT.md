@@ -43,7 +43,7 @@ The pure functions take and return plain data and sit next to their tests in `st
 | --- | --- |
 | `sheets.ts` | `fromDocument`/`toDocument`, `createNumberSheet`, `createCalculatorSheet`, `nextSheetName`, `addSheet`, `removeSheet`, `renameSheet`, `moveSheet` |
 | `number-sheet.ts` | `setNumberValue` (masked), `setNumberResolution` (masks the value, rebuilds the definition rows), `setNumberSigns`, `setNumberDefinitions`, `setNumberDefinitionVisible`, `setNumberFormats` (`converters`; `undefined` removes them), `mergeLowBits` |
-| `calculator-sheet.ts` | `addNode`, `moveNode`, `removeNode`, `connect`, `disconnectReceiver`, `disconnectPort`, `setInputCount`, `toggleSelection`, `setNumberNodeValue`, `linkNumberNode`, `unlinkNumberNode`, `setMonitorFormats`, `setMonitorSigned`, `setViewport`, `nodesById` |
+| `calculator-sheet.ts` | `addNode`, `moveNode`, `removeNode`, `connect`, `disconnectReceiver`, `disconnectPort`, `setInputCount`, `toggleSelection`, `addBitRange`, `setBitRange`, `removeBitRange`, `setNumberNodeValue`, `linkNumberNode`, `unlinkNumberNode`, `setMonitorFormats`, `setMonitorSigned`, `setViewport`, `nodesById` |
 
 Edge bookkeeping stays in the calculator's graph module (`features/calculator/graph/edges.ts`); the
 calculator functions only call it.

@@ -1,8 +1,10 @@
 import {
+  integerWordsPorts,
   integerWordsSelectorModel,
   IntegerWordsSelectorNode,
 } from './selector-integer-words/model';
 import {
+  integerWordsPortDescription,
   integerWordsPortId,
   integerWordsPortLabel,
   sortedSelections,
@@ -75,5 +77,45 @@ describe('Integer Words ports', () => {
       'output-8-0',
       'output-8-3',
     ]);
+  });
+});
+
+describe('Integer Words port descriptions', () => {
+  const key = (name: string) => `tools.words.nodes.integerWords.${name}`;
+
+  // SELECTOR.md §1: Hi/Lo for the two halves of the input, else Byte n / Word n
+  it.each([
+    [32, 1, 64, key('hi'), { range: '32–63' }],
+    [32, 0, 64, key('lo'), { range: '0–31' }],
+    [8, 1, 16, key('hi'), { range: '8–15' }],
+    [16, 2, 64, key('word'), { index: 3, range: '32–47' }],
+    [8, 7, 64, key('byte'), { index: 8, range: '56–63' }],
+    [32, 1, 128, key('word'), { index: 2, range: '32–63' }],
+    [64, 0, 64, key('word'), { index: 1, range: '0–63' }],
+    // A word past a narrower input's width is no half, even at the half's size
+    [16, 3, 32, key('word'), { index: 4, range: '48–63' }],
+    [4, 1, 8, key('hi'), { range: '4–7' }],
+    // Without an input there are no halves
+    [32, 1, undefined, key('word'), { index: 2, range: '32–63' }],
+    [8, 0, undefined, key('byte'), { index: 1, range: '0–7' }],
+  ])('a %i-bit word %i of a %p-bit input', (bits, index, inputBits, descriptionKey, values) => {
+    expect(integerWordsPortDescription({ bits, index }, inputBits)).toEqual({
+      key: descriptionKey,
+      values,
+    });
+  });
+
+  it('the ports carry them; with the input width, the halves are Hi and Lo', () => {
+    const node = selector([
+      { bits: 32, index: 1 },
+      { bits: 8, index: 0 },
+    ]);
+    const descriptions = (inputBits?: number) =>
+      integerWordsPorts(node, inputBits)
+        .filter(def => def.type === 'transmitter')
+        .map(def => def.description?.key);
+    expect(descriptions(64)).toEqual([key('hi'), key('byte')]);
+    expect(descriptions()).toEqual([key('word'), key('byte')]);
+    expect(integerWordsSelectorModel.ports(node)).toEqual(integerWordsPorts(node));
   });
 });

@@ -14,7 +14,7 @@ A kind is a node's `type`, plus its subtype for the types that have one:
 | `number` | `type: "number"` | Number and Number Link (`refId`): one kind, a link is a variant |
 | `operation` | `type: "operation"` | one kind; `operation` (AND, `<<`, ...) is data |
 | `mapper.bits`, `mapper.color32` | `type: "mapper"`, `mapType` | |
-| `selector.integer-words`, `selector.color-rgba`, `selector.bit-range` | `type: "selector"`, `selectorType` | Bit Range: placeholder body, not in the toolbar |
+| `selector.integer-words`, `selector.color-rgba`, `selector.bit-range` | `type: "selector"`, `selectorType` | Bit Range: user-defined `ranges` ([Selector](nodes/SELECTOR.md#3-bit-range-selector)) |
 | `monitor.number`, `monitor.color`, `monitor.bits` | `type: "monitor"`, `monitorType` | one component (`MonitorNode`) and more menu for the three ([Monitor](nodes/MONITOR.md)) |
 
 `kindOf(node)` (`node-types/models.ts`) maps a node to its kind, or to `null` for a kind this version
@@ -69,7 +69,7 @@ definition missing a required field doesn't compile.
 | --- | --- | --- |
 | `kind` | everything | the kind id (the key in both lists) |
 | `create(at, options)` | toolbar, palette menus, drag-drop (through `palette`) | a new node with its top-left corner at `at`, a `nanoid()` id and the kind's defaults. `options` is the kind's own (`{ refId }` for Number, `{ operation }` for Operation, `void` for the others) |
-| `ports(node)` | `getNodeConnectionDefinitions`, the node's `BaseNode`, export, validity, the document store (input count) | the node's `ConnectionPointDefinition`s, relative or anchored ([Connection points](RENDERING_AND_PERFORMANCE.md#connection-points)). Port ids that encode data are built and parsed only in the kind's folder (`selector-integer-words/ports.ts`) |
+| `ports(node)` | `getNodeConnectionDefinitions`, the node's `BaseNode`, export, validity, the document store (input count) | the node's `ConnectionPointDefinition`s, relative or anchored ([Connection points](RENDERING_AND_PERFORMANCE.md#connection-points)). Port ids that encode data are built and parsed only in the kind's folder (`selector-integer-words/ports.ts`); a Bit Range's output ids are its ranges' ids. A port's optional `description` is its tooltip: an i18n key and its values (`PortDescription`), translated by the dot, since models don't translate |
 | `compute(node, inputs, ctx)` | `computeNodeValues` | the values the node sends, per transmitter port. `inputs.value(port)` is the value at a receiver, `inputs.source(port)` the node feeding it; `ctx.references` are the number sheets Number Links read (document v2 data) |
 | `value(node, ports)` | `getNodeValue` | the value the node shows, from its port values |
 | `invalidPorts?(node, ctx)` | `getInvalidPorts` | ports the kind's own rules mark invalid (red); the generic rules (loops, invalid sources) follow |
@@ -134,7 +134,7 @@ for the rest (moved unchanged from `export-sheet.ts`; Phase C rewrites export):
 
 | Field | Does |
 | --- | --- |
-| `title?(node, ctx)` | the header text when it isn't `titleKey` (Number: the sheet name; Operation: its label; Bits Monitor and Bit Range Selector keep their pre-registry export titles) |
+| `title?(node, ctx)` | the header text when it isn't `titleKey` (Number: the sheet name; Operation: its label) |
 | `width?(node, ctx)` | estimated width of a node the engine hasn't measured (default 380) |
 | `bodyHeight(node, width, value, ctx)` | estimated body height of such a node |
 | `anchorY?(node, portId, dims, ctx)` | estimated position of an anchored port (the Number's "Mapper" label) |
@@ -153,13 +153,15 @@ own). Each step says where.
    - `format/document/serialize.ts`: write those fields (only with data of its own);
    - `tools/words/domain/nodes.ts`: the subtype constant and the node type (`CalculatorNode`, the
      v2 data the document store holds);
-   - `DOCUMENT_V2.md`: the subtype (and fields) in the node table; a fixture and a codec test when
-     the stored form changes.
+   - `format/document/index.ts`: export new types of the kind's data (`BitRange`);
+   - `DOCUMENT_V2.md`: the subtype (and fields) in the node table; a fixture (listed in
+     `__fixtures__/README.md`) and a codec test when the stored form changes.
 
    The document store holds nodes as the codec reads them, so there is no conversion to update.
    A kind with data of its own that the user edits gets a pure function in
    `stores/document/calculator-sheet.ts` (with its test) and a document store action
-   ([State Management](../../STATE_MANAGEMENT.md)).
+   ([State Management](../../STATE_MANAGEMENT.md)), plus the calculator store action the node
+   component calls, which forwards it for the shown sheet (`addBitRange`, `updateBitRange`, ...).
 2. **The kind's folder** `node-types/monitor-led/`:
    - `model.ts`: `create`, `ports`, `compute`, `value`, `invalidPorts?`;
    - `definition.ts`: `...model`, `view`, `palette`, `exportContent` (an `export.ts` when long);
@@ -194,6 +196,26 @@ For the LED monitor (no data of its own): 2 new files in its folder (`model.ts`,
 and 8 existing files: `models.ts`, `registry.ts`, the i18n file, `nodes.ts`, `v2.ts`,
 `monitor-node.tsx` (its body, with its `.module.scss`), `MONITOR.md`, `DOCUMENT_V2.md`, plus tests. With data of its own (the Bit Range Selector's ranges, a Composer's parts) add
 `serialize.ts`, and the edit function and action for that data.
+
+Giving a declared kind data of its own and a body (the Bit Range Selector, task 19) touched 14
+existing files and 4 new ones, plus tests:
+
+- predicted: its `model.ts` and `definition.ts` (and a new `ranges.ts` for its pure helpers), `v2.ts`,
+  `serialize.ts`, `nodes.ts`, the edit functions (`calculator-sheet.ts`) and actions
+  (`document-store.ts`), the type's component (`selector-node.tsx`; its rows are a new widget in
+  `words/ui/selectors/bit-range-selector/`, `.tsx` and `.module.scss`), the i18n file,
+  `SELECTOR.md`, `DOCUMENT_V2.md`, and a fixture;
+- not predicted before: `format/document/index.ts` (exporting `BitRange`), `calculator-store.ts`
+  (the forwarding actions the component calls) and the fixtures' `README.md` (now in the steps
+  above);
+- tests: the codec test, the edit functions' and the document store's tests, and the kind's
+  `selector-bit-range.test.ts`;
+- nothing in `models.ts`, `registry.ts`, `palette.ts`, the toolbar, the menus, drag-drop, the
+  minimap or `export-sheet.ts`: the palette entry is one item in `definition.ts`.
+
+Port tooltips (`description`, the same task) were shared work: `connection-helpers.ts`,
+`connection-dot.tsx`, `base-node.tsx`, and the Integer Words `ports.ts`, `model.ts` and
+`use-selector-node-handler.ts`.
 
 Giving a declared kind its body (the Bits Monitor, task 17) touched its `model.ts` and
 `definition.ts` (`copyText`, comments), the type's component and its `.module.scss`, a `readOnly`

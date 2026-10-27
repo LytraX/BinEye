@@ -1,0 +1,60 @@
+.container {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  padding: 10px 40px 12px 20px;
+}
+
+.columns,
+.row {
+  display: grid;
+  grid-template-columns: 72px 72px auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.row {
+  position: relative;
+}
+
+.columnTitle {
+  font-size: 11px;
+  font-weight: 600;
+  font-family: monospace;
+  color: var(--joy-palette-text-secondary);
+  text-align: center;
+}
+
+.field {
+  min-width: 0;
+}
+
+// Where a range's output dot goes: its vertical centre is the dot's. The container's right
+// padding (the labels' room) is outside the row, so it sits at the row's right edge
+.dotAnchor {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  width: 1px;
+  height: 2px;
+  margin-top: -1px;
+  pointer-events: none;
+}
+
+.actions {
+  display: flex;
+}
+
+.emptyState {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 20px 4px;
+  color: var(--joy-palette-text-tertiary);
+  font-size: 12px;
+}
+
+.emptyText {
+  font-style: italic;
+}

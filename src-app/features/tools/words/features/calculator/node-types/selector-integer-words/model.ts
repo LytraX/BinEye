@@ -9,6 +9,7 @@ import type { ConnectionPointDefinition } from '../../helpers/connection-helpers
 import type { ComputedValue } from '../../hooks/use-node-values';
 import type { NodeKindModel } from '../types';
 import {
+  integerWordsPortDescription,
   integerWordsPortId,
   integerWordsPortLabel,
   isIntegerWordsOutputValid,
@@ -47,6 +48,46 @@ function extractWord(
   };
 }
 
+/**
+ * The ports of an Integer Words selector. With `inputBits` (the input's width, which the node
+ * knows when it renders) the tooltips name the input's halves Hi and Lo
+ */
+export function integerWordsPorts(
+  node: IntegerWordsSelectorNode,
+  inputBits?: number
+): ConnectionPointDefinition[] {
+  // One input on the left
+  const definitions: ConnectionPointDefinition[] = [{ ...SELECTOR_INPUT_PORT }];
+
+  // And one output on the right per selected word, largest words first
+  const selections = sortedSelections(node.selections ?? []);
+
+  // Each dot is anchored to its word's marker in the words UI (at its block's height, or below
+  // the blocks when the word isn't shown). Until measured, and in the export, the dots are
+  // spaced evenly (like CSS space-evenly: N dots, N+1 equal gaps), in relative units (0-1)
+  const gap = 1 / (selections.length + 1);
+
+  selections.forEach((selection, index) => {
+    const id = integerWordsPortId(selection);
+    definitions.push({
+      id,
+      type: 'transmitter',
+      x: 1,
+      y: gap * (index + 1),
+      positionMode: 'anchor',
+      anchorId: id,
+      anchorAlign: null,
+      anchorVerticalAlign: 'center',
+      dataType: 'number',
+      bitResolution: selection.bits,
+      label: integerWordsPortLabel(selection),
+      description: integerWordsPortDescription(selection, inputBits),
+    });
+  });
+
+  return definitions;
+}
+
 export const integerWordsSelectorModel: NodeKindModel<
   'selector.integer-words',
   IntegerWordsSelectorNode,
@@ -67,35 +108,7 @@ export const integerWordsSelectorModel: NodeKindModel<
   },
 
   ports(node) {
-    // One input on the left
-    const definitions: ConnectionPointDefinition[] = [{ ...SELECTOR_INPUT_PORT }];
-
-    // And one output on the right per selected word, largest words first
-    const selections = sortedSelections(node.selections ?? []);
-
-    // Each dot is anchored to its word's marker in the words UI (at its block's height, or below
-    // the blocks when the word isn't shown). Until measured, and in the export, the dots are
-    // spaced evenly (like CSS space-evenly: N dots, N+1 equal gaps), in relative units (0-1)
-    const gap = 1 / (selections.length + 1);
-
-    selections.forEach((selection, index) => {
-      const id = integerWordsPortId(selection);
-      definitions.push({
-        id,
-        type: 'transmitter',
-        x: 1,
-        y: gap * (index + 1),
-        positionMode: 'anchor',
-        anchorId: id,
-        anchorAlign: null,
-        anchorVerticalAlign: 'center',
-        dataType: 'number',
-        bitResolution: selection.bits,
-        label: integerWordsPortLabel(selection),
-      });
-    });
-
-    return definitions;
+    return integerWordsPorts(node);
   },
 
   compute(node, inputs) {

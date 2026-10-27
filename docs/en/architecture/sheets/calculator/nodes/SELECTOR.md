@@ -6,11 +6,12 @@ Selector nodes are designed to deconstruct a single data input into multiple out
 - **Inputs:** One primary input.
 - **Outputs:** Multiple outputs, dynamically determined by the selector's type and the input data.
 - **Data Flow:** When the input value changes, all output values are recalculated and updated.
-- **Connection Management:** If the input data changes in a way that invalidates an existing output (e.g., switching a 64-bit input to 32-bit removes the high 32-bit word), any connection to that invalid output will be automatically severed. The user should be notified of such disconnections.
+- **Connection Management:** If the input changes in a way that invalidates an existing output (e.g., switching a 64-bit input to 32-bit removes the high 32-bit word), the output stays, with its connections: its dot and lines are red and it carries no value. Widening the input again restores it. Outputs and their connections are only removed by the user.
+- **Tooltips:** output dots with a long name show it as their tooltip (a port's `description`).
 
 ---
 
-## Proposed Selector Sub-Types
+## Selector Sub-Types
 
 ### 1. Integer Words Selector
 Breaks an integer into words: halves, quarters, ... down to bytes. Built (kind `selector.integer-words`).
@@ -25,9 +26,20 @@ Breaks an integer into words: halves, quarters, ... down to bytes. Built (kind `
   `index` from the least significant end), largest words first, then from the least significant.
   A word carries `bits` bits of the input (4-bit words carry 8-bit values).
 - **Labels:** each output is labelled with its bit range, low–high: for a 64-bit input `0–63`;
-  `0–31` and `32–63`; `0–15` to `48–63`; `0–7` to `56–63`. Ports have no tooltip, so the full
-  names (`Hi (bits 32-63)`, `Word 2 (bits 32-47)`, `Byte 7`) are not shown. The node's right
-  padding grows to fit the longest label.
+  `0–31` and `32–63`; `0–15` to `48–63`; `0–7` to `56–63`. The node's right padding grows to fit
+  the longest label.
+- **Tooltips:** each output dot's tooltip is the word's full name (the port's `description`,
+  `integerWordsPortDescription` in `selector-integer-words/ports.ts`), `n` being the word's number
+  from the least significant end, counted from 1 as the word blocks on screen are numbered (the
+  port id's `index` plus 1):
+  - the two halves of the input: `Lo (bits 0–31)` (index 0) and `Hi (bits 32–63)` (index 1);
+  - any other 8-bit word: `Byte n`, for example `Byte 8 (bits 56–63)`;
+  - any other word: `Word n`, for example `Word 3 (bits 32–47)`; the whole value is `Word 1`, and
+    a 4-bit word of an 8-bit input is `Hi`/`Lo`.
+
+  Hi/Lo depend on the input's width, so the node builds its ports with it
+  (`integerWordsPorts(node, inputBits)`). Without an input, and in the model's `ports(node)`, there
+  are no halves: a 32-bit word at index 1 is `Word 2`, not `Hi`.
 - **Dot positions:** each output dot is anchored to a marker the words UI places at the right edge,
   at the height of its word's block ([Anchored ports](../RENDERING_AND_PERFORMANCE.md#anchored-ports)).
   Dots of words in the same block row spread around the row's centre, 16 px apart, and their
@@ -54,14 +66,41 @@ This selector is specialized for handling 32-bit color values.
   - `A (Alpha)`
 - **Use Case:** Perfect for isolating and manipulating individual color channels from a packed 32-bit value.
 
-### 3. Bit Range Selector (Advanced)
-This provides maximum flexibility, allowing the user to define custom bit ranges to extract from an integer.
+### 3. Bit Range Selector
+Extracts user-defined bit ranges of an integer, one output each: bitfields of packed data, custom
+binary formats. Built (kind `selector.bit-range`, in the Selector menu after Color RGBA).
 
-- **Input:** A single integer of any supported bit-width.
-- **Outputs:** A dynamic list of outputs, each corresponding to a user-defined bit range.
-- **Configuration:** The node's UI must allow a user to:
-  - Add a new output.
-  - For each output, configure its `start bit` and `length` (or `end bit`).
-  - Remove outputs.
-- **Display:** Each output port should be clearly labeled with its corresponding bit range, for example, `bits[8-15]`.
-- **Use Case:** Indispensable for reverse-engineering custom binary formats, packed data structures, or bitfields.
+- **Input:** one integer, 8 to 1024 bits.
+- **Ranges:** `ranges: {id, start, length}[]` in the document
+  ([Document v2](../../../formats/DOCUMENT_V2.md#nodes)). `start` is the lowest bit, counted from 0
+  at the least significant end; `length` is the number of bits. A new node starts with one range,
+  bits 0–7. A stored node without `ranges` (documents could hold the declared kind before) has no
+  ranges, and is written back without the field until one is added.
+- **Limits:** `start` ≥ 0, `length` ≥ 1, `start + length` ≤ 1024 (the widest Number). An edit is
+  clamped to them, start first: an edited start keeps its value and the length shrinks to end at
+  bit 1023 (`clampBitRange`).
+- **UI:** one row per range, in output order: a start field, a length field (the compact number
+  input, decimal) and a remove button, under the column titles; an "Add range" button under the
+  rows. A new range starts right after the last range's end, with the same length, clamped (bits
+  0–7 when there is none). Without an input the rows stay editable and "No input connected" shows
+  under them. Rows can't be reordered or named.
+- **Outputs:** one per range, in row order. The port id is the range's `id` (a `nanoid()` made
+  when the range is added), so editing a range keeps its edges; removing it removes its edges.
+- **Values:** a range's value is `(input >> start) & mask(length)`, unsigned, as wide as the
+  smallest resolution that holds `length` bits (a 1- to 8-bit range is 8 bits wide, 9 to 16 bits
+  16, ..., like the 4-bit words of Integer Words).
+- **Out of range:** a range that ends past the input's width (`start + length > input bits`) has
+  no value; its dot and edges are red and its monitors show their empty state. It stays connected,
+  and widening the input restores it. Without an input nothing is invalid; the outputs carry no
+  value.
+- **Labels:** the bit range, low–high: `8–15`, or `8` for one bit. The node's right padding grows to
+  fit the longest label.
+- **Tooltips:** `Bits 8–15 (8 bits)`, or `Bit 8` for one bit.
+- **Dot positions:** each output dot is anchored to a marker at the right edge of its row, at the
+  row's vertical centre ([Anchored ports](../RENDERING_AND_PERFORMANCE.md#anchored-ports)).
+- **Code:** `node-types/selector-bit-range/` (`model.ts`, `ranges.ts`: limits, the next range,
+  labels, values), the rows in `ui/selectors/bit-range-selector/`, the edits in
+  `stores/document/calculator-sheet.ts` (`addBitRange`, `setBitRange`, `removeBitRange`).
+- **Export:** the frame (280 px wide), the title and the labelled output dots; the body is empty
+  (Phase C draws the rows). An unmeasured node's height is estimated from its number of rows and
+  its dots are spaced evenly over it.

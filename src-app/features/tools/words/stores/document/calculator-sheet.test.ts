@@ -1,6 +1,7 @@
 import { CalculatorSheetV2, NodeV2 } from '@shared/format/document';
 import { createCalculatorSheet } from './sheets';
 import {
+  addBitRange,
   addNode,
   connect,
   disconnectPort,
@@ -8,7 +9,9 @@ import {
   linkNumberNode,
   moveNode,
   nodesById,
+  removeBitRange,
   removeNode,
+  setBitRange,
   setInputCount,
   setMonitorFormats,
   setMonitorSigned,
@@ -157,6 +160,100 @@ describe('calculator sheet: edges', () => {
     expect(removed.nodes[3]).toMatchObject({ selections: [{ bits: 32, index: 0 }] });
     expect(removed.edges.some(e => e.from.node === 'w')).toBe(false);
     expect(toggleSelection(added, 'm', { bits: 8, index: 0 })).toBe(added);
+  });
+});
+
+describe('calculator sheet: Bit Range ranges', () => {
+  const ranges: NodeV2 = {
+    id: 'r',
+    type: 'selector',
+    x: 600,
+    y: 300,
+    selectorType: 'bit-range',
+    ranges: [
+      { id: 'low', start: 0, length: 8 },
+      { id: 'high', start: 8, length: 8 },
+    ],
+  };
+  const old: NodeV2 = { id: 'old', type: 'selector', x: 0, y: 0, selectorType: 'bit-range' };
+
+  function rangesSheet(): CalculatorSheetV2 {
+    let sheet = [num, ranges, old, mon, { ...mon, id: 'm2' }].reduce(
+      addNode,
+      createCalculatorSheet('c', 'Calculator A')
+    );
+    sheet = connect(sheet, { node: 'n', port: 'output' }, { node: 'r', port: 'input' });
+    sheet = connect(sheet, { node: 'r', port: 'low' }, { node: 'm', port: 'input' });
+    sheet = connect(sheet, { node: 'r', port: 'high' }, { node: 'm2', port: 'input' });
+    return sheet;
+  }
+
+  const rangesOf = (sheet: CalculatorSheetV2, id = 'r') =>
+    (sheet.nodes.find(n => n.id === id) as { ranges?: object[] }).ranges;
+
+  it('addBitRange adds a range after the last one, as long; edges stay', () => {
+    const sheet = rangesSheet();
+    const added = addBitRange(sheet, 'r', 'new');
+    expect(rangesOf(added)).toEqual([
+      { id: 'low', start: 0, length: 8 },
+      { id: 'high', start: 8, length: 8 },
+      { id: 'new', start: 16, length: 8 },
+    ]);
+    expect(added.edges).toBe(sheet.edges);
+    expect(added.nodes[0]).toBe(sheet.nodes[0]);
+    // A node without ranges gets its first one, bits 0–7
+    expect(rangesOf(addBitRange(sheet, 'old', 'first'), 'old')).toEqual([
+      { id: 'first', start: 0, length: 8 },
+    ]);
+    // Not a Bit Range selector, a taken id, or the input's id: unchanged
+    expect(addBitRange(sheet, 'm', 'new')).toBe(sheet);
+    expect(addBitRange(sheet, 'r', 'low')).toBe(sheet);
+    expect(addBitRange(sheet, 'r', 'input')).toBe(sheet);
+  });
+
+  it('setBitRange edits a range within the limits; its edges stay', () => {
+    const sheet = rangesSheet();
+    const edited = setBitRange(sheet, 'r', 'high', { start: 4 });
+    expect(rangesOf(edited)).toEqual([
+      { id: 'low', start: 0, length: 8 },
+      { id: 'high', start: 4, length: 8 },
+    ]);
+    expect(edited.edges).toBe(sheet.edges);
+    expect(rangesOf(setBitRange(sheet, 'r', 'high', { length: 2000 }))).toContainEqual({
+      id: 'high',
+      start: 8,
+      length: 1016,
+    });
+    expect(rangesOf(setBitRange(sheet, 'r', 'low', { start: -5, length: 0 }))).toContainEqual({
+      id: 'low',
+      start: 0,
+      length: 1,
+    });
+  });
+
+  it('an edit that changes nothing keeps every identity', () => {
+    const sheet = rangesSheet();
+    expect(setBitRange(sheet, 'r', 'high', { start: 8 })).toBe(sheet);
+    expect(setBitRange(sheet, 'r', 'high', {})).toBe(sheet);
+    // Clamped to what it already is
+    expect(setBitRange(sheet, 'r', 'low', { start: -1 })).toBe(sheet);
+    expect(setBitRange(sheet, 'r', 'gone', { start: 1 })).toBe(sheet);
+    expect(setBitRange(sheet, 'old', 'low', { start: 1 })).toBe(sheet);
+    expect(setBitRange(sheet, 'm', 'low', { start: 1 })).toBe(sheet);
+    expect(removeBitRange(sheet, 'r', 'gone')).toBe(sheet);
+    expect(removeBitRange(sheet, 'old', 'low')).toBe(sheet);
+  });
+
+  it('removeBitRange removes the range and its edges; the others keep theirs', () => {
+    const sheet = rangesSheet();
+    const removed = removeBitRange(sheet, 'r', 'low');
+    expect(rangesOf(removed)).toEqual([{ id: 'high', start: 8, length: 8 }]);
+    expect(removed.edges).toEqual([
+      edge('n', 'output', 'r', 'input'),
+      edge('r', 'high', 'm2', 'input'),
+    ]);
+    // The last range can go too
+    expect(rangesOf(removeBitRange(removed, 'r', 'high'))).toEqual([]);
   });
 });
 

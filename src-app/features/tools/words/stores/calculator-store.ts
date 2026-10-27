@@ -18,6 +18,7 @@ import {
   isValueNumberNode,
 } from '../features/calculator/node-types/number/model';
 import { Selection } from '../features/calculator/node-types/selector-integer-words/ports';
+import type { BitRangeBits } from '../features/calculator/node-types/selector-bit-range/ranges';
 import { selectCalculatorSheet, selectNumberSheet, useDocumentStore } from './document-store';
 import { mergeLowBits } from './document/number-sheet';
 
@@ -76,6 +77,12 @@ interface CalculatorStore extends CalculatorState {
   ) => void;
   /** Select an Integer Words word, or deselect it and remove its edges */
   toggleIntegerWordsSelection: (nodeId: CalculatorNodeId, selection: Selection) => void;
+  /** Add a range to a Bit Range selector, after its last range */
+  addBitRange: (nodeId: CalculatorNodeId) => void;
+  /** Set a Bit Range selector's range (clamped to the limits); its edges stay */
+  updateBitRange: (nodeId: CalculatorNodeId, rangeId: string, edit: Partial<BitRangeBits>) => void;
+  /** Remove a Bit Range selector's range and its edges */
+  removeBitRange: (nodeId: CalculatorNodeId, rangeId: string) => void;
   updateNodeInputCount: (nodeId: CalculatorNodeId, inputCount: number) => void;
   updateMonitorNodeConverters: (nodeId: CalculatorNodeId, converters: string[]) => void;
   updateMonitorNodeSigned: (nodeId: CalculatorNodeId, signed: boolean) => void;
@@ -195,6 +202,18 @@ export const useCalculatorStore = create<CalculatorStore>((set, get) => {
 
     toggleIntegerWordsSelection(nodeId, selection) {
       documentStore().toggleSelection(get().sheetId, nodeId, selection);
+    },
+
+    addBitRange(nodeId) {
+      documentStore().addBitRange(get().sheetId, nodeId);
+    },
+
+    updateBitRange(nodeId, rangeId, edit) {
+      documentStore().setBitRange(get().sheetId, nodeId, rangeId, edit);
+    },
+
+    removeBitRange(nodeId, rangeId) {
+      documentStore().removeBitRange(get().sheetId, nodeId, rangeId);
     },
 
     updateNodeInputCount(nodeId, inputCount) {

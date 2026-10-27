@@ -17,6 +17,13 @@ import { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import { Point } from '@shared/tools/words/domain/sheet';
 import * as graph from '../../features/calculator/graph/edges';
 import { getNodeConnectionDefinitions } from '../../features/calculator/helpers/connection-helpers';
+import { isKind } from '../../features/calculator/node-types/models';
+import { bitRanges } from '../../features/calculator/node-types/selector-bit-range/model';
+import {
+  BitRangeBits,
+  clampBitRange,
+  nextBitRange,
+} from '../../features/calculator/node-types/selector-bit-range/ranges';
 import {
   integerWordsPortId,
   sameSelection,
@@ -143,6 +150,76 @@ export function toggleSelection(
   return withEdges(
     next,
     graph.removePorts(next.edges, nodeId, port => port !== portId)
+  );
+}
+
+/** The Bit Range selector `nodeId` and its ranges; `null` for any other node */
+function bitRangeNode(sheet: CalculatorSheetV2, nodeId: string) {
+  const node = sheet.nodes.find(n => n.id === nodeId) as CalculatorNode | undefined;
+  return isKind(node, 'selector.bit-range') ? { node, ranges: bitRanges(node) } : null;
+}
+
+/** Add a range `id` to a Bit Range selector, right after its last range (`nextBitRange`) */
+export function addBitRange(
+  sheet: CalculatorSheetV2,
+  nodeId: string,
+  id: string
+): CalculatorSheetV2 {
+  const selector = bitRangeNode(sheet, nodeId);
+  if (!selector || id === 'input' || selector.ranges.some(range => range.id === id)) {
+    return sheet;
+  }
+  const { node, ranges } = selector;
+  return updateNode(sheet, nodeId, () => ({
+    ...node,
+    ranges: [...ranges, { id, ...nextBitRange(ranges) }],
+  }));
+}
+
+/**
+ * Set a Bit Range selector's range `rangeId` (within the limits, `clampBitRange`). Fields left out
+ * keep their value. The range keeps its id, so its edges stay
+ */
+export function setBitRange(
+  sheet: CalculatorSheetV2,
+  nodeId: string,
+  rangeId: string,
+  edit: Partial<BitRangeBits>
+): CalculatorSheetV2 {
+  const selector = bitRangeNode(sheet, nodeId);
+  const index = selector?.ranges.findIndex(range => range.id === rangeId) ?? -1;
+  if (!selector || index === -1) {
+    return sheet;
+  }
+  const { node, ranges } = selector;
+  const range = ranges[index];
+  const { start, length } = clampBitRange({ ...range, ...edit });
+  if (start === range.start && length === range.length) {
+    return sheet;
+  }
+  const next = [...ranges];
+  next[index] = { id: range.id, start, length };
+  return updateNode(sheet, nodeId, () => ({ ...node, ranges: next }));
+}
+
+/** Remove a Bit Range selector's range `rangeId`, and the edges of its output port */
+export function removeBitRange(
+  sheet: CalculatorSheetV2,
+  nodeId: string,
+  rangeId: string
+): CalculatorSheetV2 {
+  const selector = bitRangeNode(sheet, nodeId);
+  if (!selector?.ranges.some(range => range.id === rangeId)) {
+    return sheet;
+  }
+  const { node, ranges } = selector;
+  const next = updateNode(sheet, nodeId, () => ({
+    ...node,
+    ranges: ranges.filter(range => range.id !== rangeId),
+  }));
+  return withEdges(
+    next,
+    graph.removePorts(next.edges, nodeId, port => port !== rangeId)
   );
 }
 

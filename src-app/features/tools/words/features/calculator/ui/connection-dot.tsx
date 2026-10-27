@@ -1,10 +1,12 @@
 import React from 'react';
+import { useTranslation } from '@i18n';
 import {
   CalculatorConnectionPointType,
   CalculatorConnectionPointSubtype,
 } from '@shared/tools/words/domain/nodes';
 import { themeColor } from '@shared/theme/theme';
 import cc from 'classcat';
+import type { PortDescription } from '../helpers/connection-helpers';
 import styles from './connection-dot.module.scss';
 
 export interface ConnectionDotProps {
@@ -25,6 +27,8 @@ export interface ConnectionDotProps {
   spacePressed?: boolean;
   nodeId: string;
   label?: string;
+  /** The port's long name, shown as the dot's tooltip */
+  description?: PortDescription;
   onMouseDown: (
     e: React.MouseEvent,
     nodeId: string,
@@ -52,8 +56,10 @@ function ConnectionDotComponent({
   spacePressed = false,
   nodeId,
   label,
+  description,
   onMouseDown,
 }: ConnectionDotProps) {
+  const { t } = useTranslation();
   const radius = isHovered ? dotRadius * 1.5 : dotRadius;
   const maxRadius = dotRadius * 1.5; // Maximum radius for consistent positioning
   const relY = y < 0 ? 1 + y : y;
@@ -104,6 +110,7 @@ function ConnectionDotComponent({
       className={styles.root}
       data-node-id={nodeId}
       data-point-id={id}
+      title={description && t(description.key, description.values ?? {})}
       style={{
         left: `${left}px`,
         top: `${top}px`,

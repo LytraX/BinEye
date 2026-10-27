@@ -8,8 +8,9 @@ A number-only v2 document still opens in 1.5.4 (D3): number sheets keep the 1.5.
 encodings and only add `type`.
 
 Fixtures: `src-shared/typescript/format/__fixtures__/v2/` (the expected v2 form of every legacy
-fixture that loads), `__fixtures__/edge-cases/v2-unknown-node-type.words.bineye` and
-`__fixtures__/edge-cases/v2-unknown-node-subtype.words.bineye`.
+fixture that loads), `__fixtures__/edge-cases/v2-unknown-node-type.words.bineye`,
+`__fixtures__/edge-cases/v2-unknown-node-subtype.words.bineye` and
+`__fixtures__/edge-cases/v2-bit-range.words.bineye`.
 
 ## Text form
 
@@ -134,13 +135,34 @@ There is no `connections` field: connections are [`edges`](#edges).
 | `number` | `refId: string \| null`; with `refId: null` also `int`, `intResolution`, `signMap` | A **Number** has `refId: null` and its value, with the same names and encodings as a number sheet (D8). A **Number Link** has `refId` (a number sheet id) and no value fields; value fields on a link are dropped when read. A Number without `int`/`intResolution` is refused (`notToolDocument`) |
 | `operation` | `operation`, `inputCount?` | `operation`: `bitwise-not`, `bitwise-and`, `bitwise-or`, `bitwise-xor`, `shift-left`, `shift-right`, `shift-right-unsigned`. AND/OR/XOR carry `inputCount` (2–6) |
 | `mapper` | `mapType`: `bits` \| `color32` | |
-| `selector` | `selectorType`: `integer-words` \| `color-rgba` \| `bit-range`; `selections` on Integer Words | see below |
+| `selector` | `selectorType`: `integer-words` \| `color-rgba` \| `bit-range`; `selections` on Integer Words; `ranges?` on Bit Range | see below |
 | `monitor` | `monitorType`: `number` \| `color` \| `bits`; `converters?: string[]`, `signed?: boolean` | `converters` and `signed` are kept on every monitor type when present (the UI writes them on all) |
 
 **Integer Words selections.** `selections: {bits: number, index: number}[]` lists the selected words
 (`index` is 0-based from the least significant end, as in `signMap`), connected or not, in the order
 they were selected. It is always written on Integer Words selectors (`[]` when none) and never on
 the other selector types (dropped when read). The port ids stay `output-<bits>-<index>`.
+
+**Bit Range ranges.** `ranges: {id: string, start: number, length: number}[]` lists a Bit Range
+selector's ranges in output order ([Selector](../sheets/calculator/nodes/SELECTOR.md#3-bit-range-selector)).
+`start` is the range's lowest bit, counted from 0 at the least significant end; `length` is its
+number of bits. `id` is the range's output port id (a `nanoid()` made when the range is added),
+so edges name it: `{ "from": { "node": "range", "port": "<id>" }, ... }`.
+
+- Read: integers with `start` ≥ 0, `length` ≥ 1 and `start + length` ≤ 1024; ids unique within
+  the node and not `input` (the selector's input port). Anything else is an invalid field and fails
+  the document. A range that ends past its input's width is valid data (the calculator marks it
+  invalid).
+- Optional: a Bit Range selector stored without `ranges` (the type was in the schema before it was
+  built) is held without it, has no ranges, and is written back without it until a range is added.
+  `ranges: []` is kept as written.
+- Written on Bit Range selectors when present, keys in the order `id`, `start`, `length`; never on
+  the other selector types (dropped when read).
+
+```jsonc
+{ "id": "range", "type": "selector", "x": 300, "y": 0, "selectorType": "bit-range",
+  "ranges": [{ "id": "lowByte", "start": 0, "length": 8 }, { "id": "bit31", "start": 31, "length": 1 }] }
+```
 
 ### Unknown node kinds (D7)
 
@@ -181,7 +203,8 @@ document with an unknown subtype still fails.
 
 `edges: {from: {node, port}, to: {node, port}}[]`. `from` is the transmitter (output) port, `to`
 the receiver (input) port. The ports of each node kind are listed in
-[Document v1](DOCUMENT_V1.md#connections); they didn't change.
+[Document v1](DOCUMENT_V1.md#connections); they didn't change. A Bit Range selector, new in v2,
+has `input` and one output per range, named by the range's `id`.
 
 - A receiver port has at most one edge.
 - The order of the edges is the order in which they are written; it has no other meaning.
@@ -275,7 +298,8 @@ writes against a frozen copy of 1.5.4's schema.
 (`src-app/features/tools/words/stores/sheet-actions.ts`). The document store holds the document as
 the codec returns it: there is no conversion, and saving writes
 `useDocumentStore.getState().getDocument()` back through the codec. Unknown nodes are kept as their
-v2 objects, number values stay `bigint`, `edges` and Integer Words `selections` stay as they are.
+v2 objects, number values stay `bigint`, `edges`, Integer Words `selections` and Bit Range `ranges`
+stay as they are.
 
 - The active sheet stays when the document has it, otherwise the first sheet is active.
 - Number sheets start with the default view state (nothing focused, no scroll, no flags). With

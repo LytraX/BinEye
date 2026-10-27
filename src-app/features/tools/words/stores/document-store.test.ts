@@ -102,6 +102,48 @@ describe('document store', () => {
     });
   });
 
+  it('Bit Range actions: add (with a new id), edit, remove; no-op edits keep the state', () => {
+    const name = 'edge-cases/v2-bit-range.words.bineye';
+    store().load(parseFixture(name));
+    const before = store().sheets;
+    const ranges = () =>
+      (
+        sheet<CalculatorSheetV2>('calculatorA').nodes.find(n => n.id === 'range') as {
+          ranges: { id: string; start: number; length: number }[];
+        }
+      ).ranges;
+
+    store().setBitRange('calculatorA', 'range', 'lowByte', { start: 0, length: 8 });
+    store().removeBitRange('calculatorA', 'range', 'gone');
+    expect(store().sheets).toBe(before);
+
+    store().addBitRange('calculatorA', 'range');
+    const added = ranges()[3];
+    expect(added).toMatchObject({ start: 40, length: 16 });
+    expect(added.id).toMatch(/^[\w-]{21}$/);
+
+    store().setBitRange('calculatorA', 'range', 'lowByte', { start: 4 });
+    expect(ranges()[0]).toEqual({ id: 'lowByte', start: 4, length: 8 });
+    store().removeBitRange('calculatorA', 'range', 'lowByte');
+    expect(ranges().map(r => r.id)).toEqual(['bit31', 'past', added.id]);
+    expect(sheet<CalculatorSheetV2>('calculatorA').edges.some(e => e.from.port === 'lowByte')).toBe(
+      false
+    );
+  });
+
+  it('a Bit Range document survives load -> save byte for byte, and an old node without ranges too', () => {
+    const name = 'edge-cases/v2-bit-range.words.bineye';
+    store().load(parseFixture(name));
+    expect(serializeDocument(store().getDocument())).toBe(
+      JSON.stringify(readFixtureJson(name), null, 2)
+    );
+    store().load(parseFixture('feature-calculator/document.words.bineye'));
+    const range = sheet<CalculatorSheetV2>('sheetC0000000000000002').nodes.find(
+      n => n.id === 'range'
+    );
+    expect(range).not.toHaveProperty('ranges');
+  });
+
   it('a load -> save round trip through the store writes the expected v2 fixture', () => {
     store().load(parseFixture('feature-calculator/document.words.bineye'));
     expect(JSON.parse(serializeDocument(store().getDocument()))).toEqual(

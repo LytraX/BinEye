@@ -32,6 +32,7 @@ explain why in the commit.
 | `converters-unknown` | `converters: ["F", "A64", "bogus"]` |
 | `unknown-node-type` | a calculator node with `type: "converter"` (v1; kept opaque by 2.0) |
 | `v2-unknown-node-type` | a v2 document with an unknown `composer` node with extra fields, and edges into and out of it |
+| `v2-bit-range` | a v2 document with Bit Range selectors: one with ranges (one of them past its 32-bit input) and edges from them, one stored without `ranges`, one with `ranges: []` |
 | `version-2` | `version: 2` with v1-shaped sheets (no `type`): not a v2 document |
 | `version-99` | a version newer than 2.0 reads: refused |
 | `tool-other` | `tool: "colors"` |

@@ -33,6 +33,7 @@ const V2_FIXTURES = [
   ...listFixtures('v2/edge-cases').map(name => `v2/edge-cases/${name}`),
   'edge-cases/v2-unknown-node-type.words.bineye',
   'edge-cases/v2-unknown-node-subtype.words.bineye',
+  'edge-cases/v2-bit-range.words.bineye',
 ];
 
 function read(input: unknown): DocumentV2 {
@@ -352,6 +353,63 @@ describe('document codec: v2', () => {
     const [words, rgba] = (doc.sheets[0] as { nodes: object[] }).nodes;
     expect(words).toMatchObject({ selections: [] });
     expect(rgba).not.toHaveProperty('selections');
+  });
+
+  it('Bit Range ranges round-trip byte for byte: with ranges, without them, past the input', () => {
+    const input = readFixture('edge-cases/v2-bit-range.words.bineye');
+    const doc = read(input);
+    expect(serializeDocument(doc)).toBe(JSON.stringify(JSON.parse(input), null, 2));
+    const [, range, old, none] = (doc.sheets[0] as { nodes: object[] }).nodes;
+    expect(range).toMatchObject({
+      ranges: [
+        { id: 'lowByte', start: 0, length: 8 },
+        { id: 'bit31', start: 31, length: 1 },
+        // Past the 32-bit input: stored as it is (the calculator marks it invalid)
+        { id: 'past', start: 24, length: 16 },
+      ],
+    });
+    // A Bit Range selector stored without ranges is held, and written, without them
+    expect(old).not.toHaveProperty('ranges');
+    expect(none).toMatchObject({ ranges: [] });
+    expect((doc.sheets[0] as { edges: object[] }).edges).toHaveLength(4);
+  });
+
+  it('ranges only exist on Bit Range selectors', () => {
+    const selector = { id: 's', type: 'selector', x: 0, y: 0 };
+    const ranges = [{ id: 'r', start: 0, length: 8 }];
+    const doc = read(
+      v2Calculator([
+        { ...selector, id: 'w', selectorType: 'integer-words', ranges },
+        { ...selector, id: 'c', selectorType: 'color-rgba', ranges },
+        { ...selector, id: 'b', selectorType: 'bit-range', selections: [{ bits: 8, index: 0 }] },
+      ])
+    );
+    const [words, rgba, bitRange] = (doc.sheets[0] as { nodes: object[] }).nodes;
+    expect(words).not.toHaveProperty('ranges');
+    expect(rgba).not.toHaveProperty('ranges');
+    expect(bitRange).not.toHaveProperty('selections');
+    expect(bitRange).not.toHaveProperty('ranges');
+  });
+
+  it.each([
+    [[{ id: 'r', start: -1, length: 8 }], 'a negative start'],
+    [[{ id: 'r', start: 0, length: 0 }], 'an empty range'],
+    [[{ id: 'r', start: 1000, length: 25 }], 'an end past bit 1023'],
+    [[{ id: 'r', start: 0.5, length: 8 }], 'a fraction'],
+    [[{ id: 'input', start: 0, length: 8 }], "the input port's id"],
+    [
+      [
+        { id: 'r', start: 0, length: 8 },
+        { id: 'r', start: 8, length: 8 },
+      ],
+      'two ranges with one id',
+    ],
+  ])('refuses Bit Range ranges %j (%s)', ranges => {
+    const node = { id: 'b', type: 'selector', x: 0, y: 0, selectorType: 'bit-range', ranges };
+    expect(parseDocument(v2Calculator([node]))).toEqual({
+      success: false,
+      error: { code: 'notToolDocument' },
+    });
   });
 
   it('drops edges to missing nodes and keeps the first edge of a receiver port', () => {

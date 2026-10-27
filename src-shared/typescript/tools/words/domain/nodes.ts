@@ -1,4 +1,4 @@
-import type { Selection } from '@shared/format/document';
+import type { BitRange, Selection } from '@shared/format/document';
 import { BitIntResolution, BitOperation } from './blocks';
 
 export type CalculatorNodeId = string;
@@ -98,9 +98,13 @@ export type CalculatorNode = {
     }
   | {
       type: typeof CalculatorNodeTypes.Selector;
-      selectorType:
-        | typeof CalculatorNodeSelectorTypes.ColorRGBA
-        | typeof CalculatorNodeSelectorTypes.BitRange;
+      selectorType: typeof CalculatorNodeSelectorTypes.ColorRGBA;
+    }
+  | {
+      type: typeof CalculatorNodeTypes.Selector;
+      selectorType: typeof CalculatorNodeSelectorTypes.BitRange;
+      /** The ranges, in output order; absent on a stored node that was never edited */
+      ranges?: BitRange[];
     }
   | MonitorNode<typeof CalculatorNodeMonitorTypes.Number>
   | MonitorNode<typeof CalculatorNodeMonitorTypes.Color>

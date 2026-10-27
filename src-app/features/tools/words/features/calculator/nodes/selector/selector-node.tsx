@@ -1,11 +1,16 @@
-import React, { createRef, useMemo, useRef } from 'react';
-import { useTranslation } from '@i18n';
+import React, { createRef, useCallback, useMemo, useRef } from 'react';
 import { BitInt } from '@shared/data-access/bitint';
 import { CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
 import { IntegerWordsSelector } from '@/words/ui/selectors/integer-words-selector/integer-words-selector';
 import { ColorRGBASelector } from '@/words/ui/selectors/color-rgba-selector/color-rgba-selector';
+import {
+  BitRangeEdit,
+  BitRangeSelector,
+} from '@/words/ui/selectors/bit-range-selector/bit-range-selector';
+import { useCalculatorStore } from '@/words/stores/calculator-store';
 import { isKind } from '../../node-types/models';
 import { isColorRGBAInputWidthValid } from '../../node-types/selector-color-rgba/model';
+import { bitRanges } from '../../node-types/selector-bit-range/model';
 import {
   integerWordsPortId,
   sortedSelections,
@@ -17,7 +22,6 @@ import nodesStyles from '../nodes.module.scss';
 import { BaseNode } from '../base/base-node';
 import { useIntegerWordsSelectorHandler } from './use-integer-words-selector-handler';
 import { useSelectorNodeHandler } from './use-selector-node-handler';
-import styles from './selector-node.module.scss';
 import type { KindNodeProps } from '../../node-types/types';
 
 // Output labels of the Integer Words selector: they start this far left of the node's edge (the
@@ -43,11 +47,11 @@ const SelectorNodeComponent: React.FC<KindNodeProps> = ({
     throw new Error('SelectorNode can only render nodes of type "selector"');
   }
 
-  const { t } = useTranslation();
   const { colors, title, connectionDefinitions } = useSelectorNodeHandler({
     node,
     colorToken,
     titleKey,
+    inputBits: value?.bits,
   });
 
   // Convert value to BitInt - memoize by actual value/bits to prevent unnecessary re-renders
@@ -82,15 +86,35 @@ const SelectorNodeComponent: React.FC<KindNodeProps> = ({
     return { wordAnchors: byWord, wordPortAnchors: byPort };
   }, [selections]);
 
-  // Build the anchor refs map (ColorRGBA rows, Integer Words markers)
+  // Bit Range: an anchor per range (its port id is the range's), at its row's height
+  const ranges = isKind(node, 'selector.bit-range') ? bitRanges(node) : undefined;
+  const rangeAnchors = useMemo(
+    () => new Map((ranges ?? []).map(range => [range.id, createRef<HTMLDivElement>()] as const)),
+    [ranges]
+  );
+  const addBitRange = useCalculatorStore(state => state.addBitRange);
+  const updateBitRange = useCalculatorStore(state => state.updateBitRange);
+  const removeBitRange = useCalculatorStore(state => state.removeBitRange);
+  const handleAddRange = useCallback(() => addBitRange(node.id), [addBitRange, node.id]);
+  const handleChangeRange = useCallback(
+    (rangeId: string, edit: BitRangeEdit) => updateBitRange(node.id, rangeId, edit),
+    [updateBitRange, node.id]
+  );
+  const handleRemoveRange = useCallback(
+    (rangeId: string) => removeBitRange(node.id, rangeId),
+    [removeBitRange, node.id]
+  );
+
+  // Build the anchor refs map (ColorRGBA rows, Integer Words markers, Bit Range rows)
   const anchorRefs = useMemo(() => {
     const map = new Map<string, React.RefObject<HTMLElement | null>>(wordPortAnchors);
     map.set('output-r', colorRGBARRef);
     map.set('output-g', colorRGBAGRef);
     map.set('output-b', colorRGBABRef);
     map.set('output-a', colorRGBAARef);
+    rangeAnchors.forEach((ref, id) => map.set(id, ref));
     return map;
-  }, [wordPortAnchors]);
+  }, [wordPortAnchors, rangeAnchors]);
 
   // Room on the right for the longest output label (`low–high`, beside its dot)
   const labelsWidth = useMemo(() => {
@@ -105,10 +129,11 @@ const SelectorNodeComponent: React.FC<KindNodeProps> = ({
     if (isColorRGBA) {
       return 200;
     }
-    if (!bitIntValue) return 280;
+    // Integer Words grows for wide inputs; the Bit Range rows don't depend on the input
+    if (!bitIntValue || ranges) return 280;
     const resolution = bitIntValue.getResolution();
     return resolution >= 256 ? 380 : 280;
-  }, [bitIntValue, isColorRGBA]);
+  }, [bitIntValue, isColorRGBA, ranges]);
 
   return (
     <NodeShell
@@ -160,10 +185,16 @@ const SelectorNodeComponent: React.FC<KindNodeProps> = ({
               aRef={colorRGBAARef}
             />
           )}
-          {isKind(node, 'selector.bit-range') && (
-            <div className={styles.placeholder}>
-              <span>{t('tools.words.nodes.bitRangeComingSoon')}</span>
-            </div>
+          {ranges && (
+            <BitRangeSelector
+              ranges={ranges}
+              hasInput={value !== null}
+              rangeAnchors={rangeAnchors}
+              paddingRight={labelsWidth}
+              onChange={handleChangeRange}
+              onRemove={handleRemoveRange}
+              onAdd={handleAddRange}
+            />
           )}
         </div>
       </BaseNode>

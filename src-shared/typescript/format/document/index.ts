@@ -8,6 +8,7 @@ export { serializeDocument, toDocumentJson } from './serialize';
 export { upgradeV1ToV2 } from './upgrade-v1';
 export { intToHex, maskInt, readInt } from './int-value';
 export {
+  BIT_RANGE_MAX_END,
   DOCUMENT_V2_VERSION,
   hasUnknownKind,
   isKnownNode,
@@ -17,6 +18,7 @@ export {
   normalizeNumberDefinitions,
 } from './v2';
 export type {
+  BitRange,
   CalculatorSheetV2,
   DocumentV2,
   DocumentV2Json,

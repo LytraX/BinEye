@@ -174,7 +174,7 @@ export interface NodeKindDefinition<
   O = unknown,
 > extends NodeKindModel<K, N, O> {
   view: NodeKindView<N>;
-  /** Toolbar entries; none for a kind that can't be created (Bit Range Selector) */
+  /** Toolbar entries; none for a kind that can't be created from the toolbar */
   palette?: PaletteItem<O>[];
   exportContent: NodeExportContent<N>;
   /**
