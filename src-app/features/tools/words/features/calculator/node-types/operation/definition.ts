@@ -25,7 +25,7 @@ export const operationDefinition: NodeKindDefinition<
     component: OperatorNode,
     titleKey: 'tools.words.nodes.operation',
     colorToken: 'operationBitwise',
-    minSize: { width: 360, height: 150 },
+    minSize: { width: 360, height: 146 },
   },
   palette: OPERATIONS.map(
     (operation, order): PaletteItem<OperationCreateOptions> => ({

@@ -19,7 +19,7 @@ export const integerWordsSelectorDefinition: NodeKindDefinition<
     component: SelectorNode,
     titleKey: 'tools.words.nodes.selectorIntegerWords',
     colorToken: 'selector',
-    minSize: { width: 280, height: 260 },
+    minSize: { width: 280, height: 84 },
   },
   palette: [
     {

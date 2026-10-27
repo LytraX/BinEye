@@ -90,7 +90,7 @@ monitor), and each monitor's copy text.
 | `colorToken` | node, toolbar button, drag overlay, minimap, export | `tools.words.sheets.calculator.nodes.<token>.accent` |
 | `nodeColorToken?(node)` | same | a node's colour when it isn't the kind's (a Number Link) |
 | `moreMenu?` | the sheet | the menu of the header's "more" button; the sheet mounts each menu once and passes `active` when the open menu's node uses it, and, to the active one, `copyText` ([Copy text](#copy-text-copytext)). No `moreMenu`, no button |
-| `minSize` | placement of new nodes, minimap and placement before a node is measured | approximate rendered size, header included |
+| `minSize` | placement of new nodes (`sheets/calculator-sheet/placement.ts`), minimap and placement before a node is measured (`nodeMinSize`) | the rendered size of a **new** node of the kind, header included, as measured in the browser (a Number Monitor without input: 202 × 108). Not a CSS minimum: nodes grow with their content. Re-measure it when the kind's default look changes |
 
 ### Copy text (`copyText?`)
 
@@ -175,7 +175,9 @@ own). Each step says where.
 3. **The lists:** one line (and its import) in `models.ts`, one in `registry.ts`. The compiler
    reports a missing definition or field.
 4. **Text:** the i18n keys (title, palette label, empty-state text) in
-   `i18n/languages/en/tools/words.ts`. English is the only locale the app ships today.
+   `i18n/languages/en/tools/words.ts`. English is the only locale the app ships today. No
+   user-visible text is hard-coded, `aria-label`s and export text included (export, which runs
+   outside React, uses `i18n.t`); console messages and thrown errors stay in English.
 5. **Spec:** `docs/en/architecture/sheets/calculator/nodes/MONITOR.md`.
 6. **Tests:** the model (`node-types/models.test.ts` covers `kindOf` and `create` for every kind;
    add the kind's own `compute`/`invalidPorts` cases; `node-types/monitors.test.ts` has the

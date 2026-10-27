@@ -1,3 +1,4 @@
+import { i18n } from '@i18n';
 import { BitIntResolution } from '@shared/tools/words/domain/blocks';
 import { SvgContext2D } from '@utils/graphics/svg-context-2d';
 import { determineOptimalSignAndResolution } from '@/words/ui/compact-number/shared/utils';
@@ -46,7 +47,7 @@ export const numberExportContent: NodeExportContent<NumberNode> = {
   title(node, { references }) {
     const refDisplayName = node.refId ? references.get(node.refId)?.displayName : undefined;
     if (node.refId && refDisplayName) return `"${refDisplayName}"`;
-    return node.refId ? 'Reference' : 'Number';
+    return i18n.t(node.refId ? 'tools.words.nodes.numberLink' : 'tools.words.nodes.number');
   },
 
   width(node, { references }) {

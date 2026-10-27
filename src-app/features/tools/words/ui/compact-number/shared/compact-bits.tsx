@@ -1,4 +1,5 @@
 import { memo, useEffect, useRef, useCallback, useState } from 'react';
+import { useTranslation } from '@i18n';
 import { BitIntResolution } from '@shared/tools/words/domain/blocks';
 import type { DrawingContext } from '@utils/graphics/draw-context';
 import { prepareCanvas, useCanvasScale } from '@ui/canvas/canvas-scale';
@@ -106,6 +107,7 @@ function CompactBitsComponent({ bits, intValue, onBitToggle, onBitHover }: Compa
   const [hoveredBitIndex, setHoveredBitIndex] = useState<number | null>(null);
   const layoutRef = useRef<CompactBitsLayout | null>(null);
   const canvasScale = useCanvasScale();
+  const { t } = useTranslation();
 
   const computeLayout = useCallback(() => {
     const containerWidth = containerRef.current?.clientWidth || 90;
@@ -246,7 +248,7 @@ function CompactBitsComponent({ bits, intValue, onBitToggle, onBitHover }: Compa
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerLeave={handlePointerLeave}
-        aria-label={`Compact bit field (${bits} bits)`}
+        aria-label={t('tools.words.compactBitsLabel', { bits })}
         role="application"
       />
     </div>

@@ -19,9 +19,25 @@ export function parseIntegerWordsPortId(portId: string): Selection | null {
   return match ? { bits: Number(match[1]), index: Number(match[2]) } : null;
 }
 
+/** The port label of a selected word: its bit range, low–high (`0–31`, `32–63`) */
+export function integerWordsPortLabel({ bits, index }: Selection): string {
+  const low = bits * index;
+  return `${low}–${low + bits - 1}`;
+}
+
+/** The selected words in output order: largest words first, then from the least significant */
+export function sortedSelections(selections: readonly Selection[]): Selection[] {
+  return [...selections].sort((a, b) => b.bits - a.bits || a.index - b.index);
+}
+
+/** A selected word as the words canvas (`drawWordsSection`) keys it: `<bits>-<index>` */
+export function wordKey({ bits, index }: Selection): string {
+  return `${bits}-${index}`;
+}
+
 /** The selected words as the words canvas (`drawWordsSection`) keys them: `<bits>-<index>` */
 export function selectedWordKeys(selections: readonly Selection[]): Set<string> {
-  return new Set(selections.map(({ bits, index }) => `${bits}-${index}`));
+  return new Set(selections.map(wordKey));
 }
 
 export function sameSelection(a: Selection, b: Selection): boolean {

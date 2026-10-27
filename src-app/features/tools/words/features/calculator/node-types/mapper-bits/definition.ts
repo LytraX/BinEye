@@ -14,7 +14,7 @@ export const bitsMapperDefinition: NodeKindDefinition<'mapper.bits', BitsMapperN
     component: MapperNode,
     titleKey: 'tools.words.nodes.mapperBits',
     colorToken: 'mapper',
-    minSize: { width: 360, height: 160 },
+    minSize: { width: 360, height: 158 },
   },
   palette: [
     {

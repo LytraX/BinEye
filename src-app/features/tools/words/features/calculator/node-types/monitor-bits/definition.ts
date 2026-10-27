@@ -12,7 +12,7 @@ export const bitsMonitorDefinition: NodeKindDefinition<'monitor.bits', BitsMonit
     titleKey: 'tools.words.nodes.monitorBits',
     colorToken: 'monitor',
     moreMenu: MonitorNodeMoreMenu,
-    minSize: { width: 350, height: 280 },
+    minSize: { width: 202, height: 108 },
   },
   palette: [
     {

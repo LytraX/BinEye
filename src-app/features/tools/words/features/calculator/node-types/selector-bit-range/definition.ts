@@ -13,7 +13,7 @@ export const bitRangeSelectorDefinition: NodeKindDefinition<
     component: SelectorNode,
     titleKey: 'tools.words.nodes.selectorBitRange',
     colorToken: 'selector',
-    minSize: { width: 280, height: 260 },
+    minSize: { width: 280, height: 92 },
   },
   exportContent: {
     bodyHeight() {

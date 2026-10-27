@@ -1,4 +1,5 @@
 import React, { useMemo } from 'react';
+import { useTranslation } from '@i18n';
 import { themeColor } from '@shared/theme/theme';
 import { BaseNode } from '../base/base-node';
 import { NodeHeader } from '../base/node-header';
@@ -23,6 +24,7 @@ const UnknownNodeComponent: React.FC<NodeProps> = ({
   onClick,
   ...baseProps
 }) => {
+  const { t } = useTranslation();
   const style = useMemo(
     () =>
       ({
@@ -49,7 +51,7 @@ const UnknownNodeComponent: React.FC<NodeProps> = ({
       </NodeHeader>
       <BaseNode {...baseProps} nodeId={node.id} connectionDefinitions={NO_PORTS}>
         <div className={nodesStyles.container}>
-          <div className={styles.body}>Unknown node type</div>
+          <div className={styles.body}>{t('tools.words.nodes.unknownKind')}</div>
         </div>
       </BaseNode>
     </NodeShell>

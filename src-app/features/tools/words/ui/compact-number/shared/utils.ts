@@ -1,3 +1,4 @@
+import { i18n } from '@i18n';
 import { BitIntResolution, BlockType } from '@shared/tools/words/domain/blocks';
 import { printToBase } from '@utils/integer/convert';
 import { printToFloat } from '@utils/float/convert';
@@ -173,7 +174,7 @@ export function getFontSize(str: string, containerWidth: number): number {
 
 /** Get sign label text */
 export function getSignLabel(signed: boolean): string {
-  return signed ? 'Signed' : 'Unsigned';
+  return i18n.t(signed ? 'tools.words.signed' : 'tools.words.unsigned');
 }
 
 /** What a compact number view shows: its type, base, value and (fixed or auto) bits and sign */

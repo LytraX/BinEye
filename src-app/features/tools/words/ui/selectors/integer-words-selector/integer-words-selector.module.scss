@@ -60,6 +60,25 @@
   }
 }
 
+.canvasBox {
+  position: relative;
+}
+
+// Where a selected word's output dot goes: its vertical centre is the dot's (word-layout.ts)
+.dotAnchor {
+  position: absolute;
+  right: 0;
+  width: 1px;
+  height: 2px;
+  margin-top: -1px;
+  pointer-events: none;
+}
+
+// Anchors of the selected words that aren't shown, one row each
+.hiddenWords {
+  position: relative;
+}
+
 .canvas {
   display: block;
   user-select: none;

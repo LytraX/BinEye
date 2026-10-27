@@ -1,35 +1,28 @@
 import React, { useRef, useLayoutEffect, useState, useCallback } from 'react';
+import { useTranslation } from '@i18n';
 import { BitIntResolution } from '@shared/tools/words/domain/blocks';
 import { BitInt } from '@shared/data-access/bitint';
 import type { DrawingContext } from '@utils/graphics/draw-context';
 import { prepareCanvas, useCanvasScale } from '@ui/canvas/canvas-scale';
+import {
+  getWordsSectionCanvasHeight,
+  WordSection,
+  wordDotsLayout,
+  wordSections,
+  WORDS_BLOCK_GAP,
+  WORDS_BLOCK_HEIGHT,
+  WORDS_CANVAS_PADDING_X,
+  WORDS_CANVAS_PADDING_Y,
+} from './word-layout';
 import styles from './integer-words-selector.module.scss';
 
-export interface WordSection {
-  wordSize: number;
-  count: number;
-  blocksPerRow: number;
-  rows: number;
-}
-
-export const WORDS_BLOCK_HEIGHT = 22;
-export const WORDS_BLOCK_GAP = 2;
-export const WORDS_CANVAS_PADDING_X = 2;
-export const WORDS_CANVAS_PADDING_Y = 1;
-const MAX_BLOCKS_PER_ROW = 16;
+export type { WordSection } from './word-layout';
+export { getWordsSectionCanvasHeight } from './word-layout';
 
 export interface WordsSectionColors {
   fillColor: string;
   emptyColor: string;
   fontColor: string;
-}
-
-export function getWordsSectionCanvasHeight(section: WordSection): number {
-  return (
-    WORDS_CANVAS_PADDING_Y * 2 +
-    WORDS_BLOCK_HEIGHT * section.rows +
-    WORDS_BLOCK_GAP * (section.rows - 1)
-  );
 }
 
 /** Pure drawing function — works with both CanvasRenderingContext2D and SvgContext2D. */
@@ -116,11 +109,32 @@ export function drawWordsSection(
 
 // --- React Component ---
 
+/** An element per selected word, for its output dot to anchor to; keyed `<bits>-<index>` */
+export type WordAnchors = ReadonlyMap<string, React.RefObject<HTMLDivElement | null>>;
+
 interface IntegerWordsSelectorProps {
   value: BitInt | null;
   selectedWords: Set<string>;
   onToggleWord: (wordSize: number, index: number) => void;
   maxWidth?: number;
+  /**
+   * The selected words' anchors, in output order (largest words first, then from the least
+   * significant). Each is placed where its word's dot goes: at its block's height, or in an area
+   * below the blocks when the word isn't shown
+   */
+  wordAnchors?: WordAnchors;
+  /** Space on the right for the output labels (px) */
+  paddingRight?: number;
+}
+
+const NO_ANCHORS: WordAnchors = new Map();
+
+/** The words of `wordAnchors` keys (`<bits>-<index>`), in their order */
+function anchoredWords(wordAnchors: WordAnchors) {
+  return [...wordAnchors.keys()].map(key => {
+    const [bits, index] = key.split('-').map(Number);
+    return { bits, index };
+  });
 }
 
 function IntegerWordsSelectorComponent({
@@ -128,53 +142,25 @@ function IntegerWordsSelectorComponent({
   selectedWords,
   onToggleWord,
   maxWidth = 380,
+  wordAnchors = NO_ANCHORS,
+  paddingRight,
 }: IntegerWordsSelectorProps) {
+  const { t } = useTranslation();
   const [hoveredWord, setHoveredWord] = useState<{ wordSize: number; index: number } | null>(null);
   const sectionsRef = useRef<Map<number, HTMLCanvasElement>>(new Map());
   const canvasScale = useCanvasScale();
 
-  const sections = React.useMemo((): WordSection[] => {
-    if (!value) return [];
+  const resolution = value?.getResolution();
+  const sections = React.useMemo(
+    (): WordSection[] => (resolution ? wordSections(resolution) : []),
+    [resolution]
+  );
 
-    const resolution = value.getResolution();
-    const result: WordSection[] = [];
-
-    result.push({
-      wordSize: resolution,
-      count: 1,
-      blocksPerRow: 1,
-      rows: 1,
-    });
-
-    const minWordSize = resolution === 8 ? 4 : 8;
-    let currentSize = resolution / 2;
-    let iterations = 0;
-    const maxIterations = 10;
-
-    while (currentSize >= minWordSize && iterations < maxIterations) {
-      iterations++;
-      const count = Math.floor(resolution / currentSize);
-
-      let blocksPerRow = Math.min(count, MAX_BLOCKS_PER_ROW);
-
-      if (blocksPerRow > 1) {
-        blocksPerRow = Math.pow(2, Math.floor(Math.log2(blocksPerRow)));
-      }
-
-      const rows = Math.ceil(count / blocksPerRow);
-
-      result.push({
-        wordSize: currentSize,
-        count,
-        blocksPerRow,
-        rows,
-      });
-
-      currentSize = currentSize / 2;
-    }
-
-    return result;
-  }, [value]);
+  // Where the selected words' dots go (their anchors)
+  const dots = React.useMemo(
+    () => wordDotsLayout(sections, anchoredWords(wordAnchors)),
+    [sections, wordAnchors]
+  );
 
   const drawSectionOnCanvas = useCallback(
     (canvas: HTMLCanvasElement, section: WordSection, _resolution: BitIntResolution) => {
@@ -271,10 +257,27 @@ function IntegerWordsSelectorComponent({
     setHoveredWord(null);
   }, []);
 
+  // Anchors of the words that aren't shown, one row each below the blocks (or the empty state)
+  const hiddenAnchors = dots.hidden.length > 0 && (
+    <div className={styles.hiddenWords} style={{ height: dots.hiddenHeight }}>
+      {dots.hidden.map(dot => (
+        <div
+          key={dot.key}
+          ref={wordAnchors.get(dot.key)}
+          className={styles.dotAnchor}
+          style={{ top: dot.y }}
+        />
+      ))}
+    </div>
+  );
+
   if (!value) {
     return (
-      <div className={styles.emptyState}>
-        <span className={styles.emptyText}>No input connected</span>
+      <div style={{ paddingRight }}>
+        <div className={styles.emptyState}>
+          <span className={styles.emptyText}>{t('tools.words.nodes.integerWords.noInput')}</span>
+        </div>
+        {hiddenAnchors}
       </div>
     );
   }
@@ -297,35 +300,56 @@ function IntegerWordsSelectorComponent({
   }
 
   return (
-    <div className={styles.container}>
+    <div className={styles.container} style={{ paddingRight }}>
       <div className={styles.hoveredWordInfo}>
         <span style={{ fontSize: hoveredFontSize }}>
           {hoveredWordValue !== null ? hoveredWordValue.toString() : '\u00a0'}
         </span>
       </div>
       {sections.map(section => {
+        const sectionDots = dots.sections.get(section.wordSize);
         return (
           <div key={section.wordSize} className={styles.section}>
             <div className={styles.sectionHeader}>
               <span className={styles.sectionTitle}>{section.wordSize}-bit</span>
             </div>
-            <canvas
-              ref={el => {
-                if (el) {
-                  sectionsRef.current.set(section.wordSize, el);
-                  drawSectionOnCanvas(el, section, value.getResolution());
-                } else {
-                  sectionsRef.current.delete(section.wordSize);
+            <div
+              className={styles.canvasBox}
+              style={
+                sectionDots && {
+                  marginTop: sectionDots.marginTop,
+                  marginBottom: sectionDots.marginBottom,
                 }
-              }}
-              className={styles.canvas}
-              onMouseDown={e => handleCanvasClick(e, section)}
-              onMouseMove={e => handleCanvasMouseMove(e, section)}
-              onMouseLeave={handleCanvasMouseLeave}
-            />
+              }
+            >
+              <canvas
+                ref={el => {
+                  if (el) {
+                    sectionsRef.current.set(section.wordSize, el);
+                    drawSectionOnCanvas(el, section, value.getResolution());
+                  } else {
+                    sectionsRef.current.delete(section.wordSize);
+                  }
+                }}
+                className={styles.canvas}
+                onMouseDown={e => handleCanvasClick(e, section)}
+                onMouseMove={e => handleCanvasMouseMove(e, section)}
+                onMouseLeave={handleCanvasMouseLeave}
+              />
+              {/* Anchors of this section's selected words, at the right edge */}
+              {sectionDots?.dots.map(dot => (
+                <div
+                  key={dot.key}
+                  ref={wordAnchors.get(dot.key)}
+                  className={styles.dotAnchor}
+                  style={{ top: dot.y }}
+                />
+              ))}
+            </div>
           </div>
         );
       })}
+      {hiddenAnchors}
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import { memo, useEffect, useRef, useCallback, useState } from 'react';
+import { useTranslation } from '@i18n';
 import { BitIntResolution } from '@shared/tools/words/domain/blocks';
 import type { DrawingContext } from '@utils/graphics/draw-context';
 import { prepareCanvas, useCanvasScale } from '@ui/canvas/canvas-scale';
@@ -164,6 +165,7 @@ function BitsMapperComponent({
   const [hoveredBitIndex, setHoveredBitIndex] = useState<number | null>(null);
   const layoutRef = useRef<BitsMapperLayout | null>(null);
   const canvasScale = useCanvasScale();
+  const { t } = useTranslation();
 
   const computeLayout = useCallback(() => {
     const containerWidth = containerRef.current?.clientWidth || 360;
@@ -311,14 +313,18 @@ function BitsMapperComponent({
   return (
     <div ref={containerRef} className={styles.container}>
       {readOnly ? (
-        <canvas ref={canvasRef} aria-label={`Bits (${bits} bits)`} role="img" />
+        <canvas
+          ref={canvasRef}
+          aria-label={t('tools.words.bitsCanvasLabel', { bits })}
+          role="img"
+        />
       ) : (
         <canvas
           ref={canvasRef}
           onPointerDown={locked ? undefined : handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerLeave={handlePointerLeave}
-          aria-label={`Bit mapper (${bits} bits)`}
+          aria-label={t('tools.words.bitsMapperLabel', { bits })}
           role="application"
         />
       )}

@@ -11,7 +11,7 @@ export const colorMonitorDefinition: NodeKindDefinition<'monitor.color', ColorMo
     titleKey: 'tools.words.nodes.monitorColor',
     colorToken: 'monitor',
     moreMenu: MonitorNodeMoreMenu,
-    minSize: { width: 350, height: 280 },
+    minSize: { width: 202, height: 108 },
   },
   palette: [
     {

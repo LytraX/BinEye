@@ -37,7 +37,6 @@ const NumberNodeComponent: React.FC<KindNodeProps> = ({
   const connectionDefinitions = useMemo(() => numberModel.ports(node), [node]);
   const setNumberNodeValue = useCalculatorStore(state => state.setNumberNodeValue);
   const setNumberNodeSign = useCalculatorStore(state => state.setNumberNodeSign);
-  const updateNodePosition = useCalculatorStore(state => state.updateNodePosition);
   // A Number Link's sheet, from the document store: the node re-renders when that sheet changes
   const refNumber = useNumberReference(node.refId);
   // A Number Link whose sheet no longer exists
@@ -60,15 +59,6 @@ const NumberNodeComponent: React.FC<KindNodeProps> = ({
       }
     },
     [node.id, setNumberNodeValue, setNumberNodeSign]
-  );
-
-  const handleWidthChange = useCallback(
-    (widthDelta: number) => {
-      // Center the resize by moving node left by half the delta
-      const newX = node.x - widthDelta / 2;
-      updateNodePosition(node.id, newX, node.y);
-    },
-    [node.id, node.x, node.y, updateNodePosition]
   );
 
   // Create refs for elements you want to anchor to
@@ -148,12 +138,11 @@ const NumberNodeComponent: React.FC<KindNodeProps> = ({
                   refNumber ? isTopSigned(refNumber.signMap, refNumber.intResolution) : undefined
                 }
                 onChange={handleValueChange}
-                onWidthWillChange={handleWidthChange}
               />
             )}
           </div>
           <Label ref={mapperLabelRef} align="right">
-            Mapper
+            {t('tools.words.nodes.mapperPort')}
           </Label>
         </div>
       </BaseNode>

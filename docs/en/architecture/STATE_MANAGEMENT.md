@@ -108,9 +108,11 @@ writes nothing (except the one-time legacy migration, [Session v2](formats/SESSI
 
 **Loads.** `runAsLoad(load)` marks a load (`openDocument`, `closeDocument`): its document changes
 are not edits, so they don't set the unsaved flag and aren't sent to VS Code, and a pending VS Code
-update is dropped. In VS Code, document changes in the 500 ms after a load are not sent either:
-they come from the views settling (a Number node re-centring when its value width changes, for
-example), not from the user.
+update is dropped. The first document change after a load is sent like any other: views never
+write the document on their own (a change of a node's size, for example, isn't a document edit, see
+[Rendering and Performance](sheets/calculator/RENDERING_AND_PERFORMANCE.md#who-writes-what)), so
+there is no settle time after a load. A view that wrote the document in reaction to a load would
+send it back to VS Code and mark it changed there.
 
 ## Adding state
 

@@ -4,8 +4,8 @@
  * - **Session:** the session (`bineye.session`) is written 250 ms after the document or the
  *   persisted view state last changed, and right away when the page is hidden or closed.
  * - **VS Code sync:** after a document change (not a view change), the document is sent to the
- *   extension (`updateDocument`), 300 ms after the last change. Not for a load, nor for what the
- *   views write while a loaded document settles (the first 500 ms after a load in VS Code).
+ *   extension (`updateDocument`), 300 ms after the last change. Not for a load. (Views write
+ *   nothing on their own after a load: there is no settle time.)
  * - **Unsaved flag:** set by a document change after a load or save; never in VS Code (the text
  *   document tracks unsaved changes there).
  *
@@ -21,8 +21,6 @@ import { restoreSession, writeSession } from './session-storage';
 
 export const SESSION_WRITE_DELAY = 250;
 export const VSCODE_UPDATE_DELAY = 300;
-/** In VS Code, document changes this soon after a load come from the views settling */
-export const VSCODE_LOAD_SETTLE_TIME = 500;
 
 const sessionWrite = debounce(() => writeSession(), SESSION_WRITE_DELAY);
 
@@ -35,8 +33,6 @@ const vscodeUpdate = debounce(() => {
 
 /** Set while a load replaces the document */
 let loading = false;
-/** VS Code: document changes are not sent before this time (`Date.now()`) */
-let vscodeSuppressedUntil = 0;
 
 /**
  * Run a load: the document changes it makes are not edits (no unsaved flag, nothing sent to VS
@@ -49,9 +45,6 @@ export function runAsLoad(load: () => void): void {
     load();
   } finally {
     loading = false;
-  }
-  if (isVSCode) {
-    vscodeSuppressedUntil = Date.now() + VSCODE_LOAD_SETTLE_TIME;
   }
 }
 
@@ -74,9 +67,7 @@ useDocumentStore.subscribe((state, previous) => {
   if (loading) return;
 
   if (isVSCode) {
-    if (Date.now() >= vscodeSuppressedUntil) {
-      vscodeUpdate();
-    }
+    vscodeUpdate();
   } else {
     useViewStateStore.getState().setUnsaved(true);
   }

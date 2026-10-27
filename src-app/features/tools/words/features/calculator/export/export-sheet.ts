@@ -61,7 +61,7 @@ const UNKNOWN_EXPORT_BODY_HEIGHT = 60;
 /** Header text: the kind's export title, or its name; `Node` for an unknown kind */
 function getNodeTitle(node: CalculatorNode, ctx: ExportContext): string {
   const definition = definitionOf(node);
-  if (!definition) return 'Node';
+  if (!definition) return i18n.t('tools.words.nodes.untitled');
   return definition.exportContent.title?.(node, ctx) ?? i18n.t(definition.view.titleKey);
 }
 
@@ -305,7 +305,9 @@ export async function exportCalculatorSheet(
 }
 
 const SVG_FILE_FILTER: FileFilter = {
-  name: 'SVG Image',
+  get name() {
+    return i18n.t('tools.words.calculator.svgFileType');
+  },
   extensions: ['.svg'],
   mimeType: 'image/svg+xml',
   defaultExt: '.svg',

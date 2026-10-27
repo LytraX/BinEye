@@ -13,7 +13,7 @@ export const numberDefinition: NodeKindDefinition<'number', NumberNode, NumberCr
     colorToken: 'numberAtomic',
     nodeColorToken: node => (node.refId ? 'numberReference' : 'numberAtomic'),
     moreMenu: NumberNodeMoreMenu,
-    minSize: { width: 200, height: 150 },
+    minSize: { width: 200, height: 149 },
   },
   palette: [
     {

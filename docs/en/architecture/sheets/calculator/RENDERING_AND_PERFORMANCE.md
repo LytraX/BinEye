@@ -59,6 +59,7 @@ Lines and nodes share one transform, so they can't drift apart.
 | Connection preview `d`                              | pointer handlers in the sheet               | React state per mouse move                  |
 | Which nodes/lines exist, colours, validity, z-order | React (store)                               | engine                                      |
 | Persisted `zoom`/`pan`, node `x/y`                  | document store (the sheet's data)           | written every frame                         |
+| Node size                                           | the node's content (CSS)                    | a position write: a node keeps its top-left corner and grows or shrinks to the right and down (a Number node whose value gets wider, for example) |
 
 ## Measurement
 
@@ -114,6 +115,8 @@ const anchorRefs = useMemo(() => new Map([['output-g', gRef]]), []);
 
 Keep `connectionDefinitions` and `anchorRefs` memoized: a new array/map identity re-attaches the body and re-measures.
 
+When the anchor is drawn on a canvas (the Integer Words selector's word blocks), the component places an invisible marker element where the dot goes and anchors to it. The Integer Words selector's markers sit at the right edge, at the height of each selected word's block, or below the blocks for a word the input can't hold ([Selector](nodes/SELECTOR.md#1-integer-words-selector)). If an anchor element doesn't exist when the node is measured, the dot falls back to the relative `x`/`y`.
+
 ## Interactions
 
 All pointer interactions run as one _pointer session_ (`startPointerSession` in the sheet): window `mousemove`/`mouseup` listeners that also end on a move without the primary button, on `dragstart` and on window `blur`. A missed `mouseup` (for example a native drag taking over) can't leave a session stuck.
@@ -124,6 +127,15 @@ All pointer interactions run as one _pointer session_ (`startPointerSession` in 
 - **Connections**: mousedown on a dot sets `connectionState`; the preview path is written directly; hit-testing uses `engine.getWorldPorts()` within `DOT_HOVER_RADIUS`. Dragging from a connected receiver picks up its existing line. The hovered port is stored as its `portKey` (`hoveredPointId`); it is active when it already has an edge.
 
 Mousedown that starts a pan or node drag calls `preventDefault()` (and blurs the focused element, since focus no longer moves). Without it, a fast drag can start a native text-selection drag that swallows the `mouseup`.
+
+## Placing new nodes
+
+A node dropped from the toolbar goes where it is dropped. A node created by clicking a toolbar button (or a menu entry) goes to a free spot found by `findFreePosition` (`features/sheets/calculator-sheet/placement.ts`, pure, with its test), in world coordinates:
+
+- existing nodes count with their measured size (`engine.getNodeRect`), or their kind's `minSize` before they are measured; the new node with its kind's `minSize` (its measured default size, [Node Kinds](NODE_KINDS.md#view-view));
+- the preferred spot is the visible area's top-left corner, 30 px inside; nodes keep 20 px apart;
+- when it is taken, the spots of a 40 px grid around it are tried in square rings (one step away, then two, ...); within a ring the nearest first, then the higher, then the one further left. Only spots where the whole node stays in the visible area (less the 30 px) count;
+- when nothing in view is free, the node goes below the lowest node.
 
 ## Viewport persistence
 

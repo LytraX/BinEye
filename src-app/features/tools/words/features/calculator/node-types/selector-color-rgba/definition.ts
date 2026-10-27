@@ -12,7 +12,7 @@ export const colorRGBASelectorDefinition: NodeKindDefinition<
     component: SelectorNode,
     titleKey: 'tools.words.nodes.selectorColorRGBA',
     colorToken: 'selector',
-    minSize: { width: 280, height: 260 },
+    minSize: { width: 200, height: 249 },
   },
   palette: [
     {

@@ -13,7 +13,7 @@ export const color32MapperDefinition: NodeKindDefinition<
     component: MapperNode,
     titleKey: 'tools.words.nodes.mapperColor32',
     colorToken: 'mapper',
-    minSize: { width: 360, height: 160 },
+    minSize: { width: 384, height: 375 },
   },
   palette: [
     {

@@ -153,7 +153,6 @@ describe('VS Code sync', () => {
     stores.openDocument(parseFixture('1.5.4/document.words.bineye'), {
       name: 'Example.words.bineye',
     });
-    jest.advanceTimersByTime(500);
 
     stores.renameSheet('sheetA0000000000000001', 'One');
     jest.advanceTimersByTime(200);
@@ -175,7 +174,6 @@ describe('VS Code sync', () => {
     stores.openDocument(parseFixture('1.5.4/document.words.bineye'), {
       name: 'Example.words.bineye',
     });
-    jest.advanceTimersByTime(500);
 
     stores.setActiveSheet('sheetB0000000000000002');
     stores.useViewStateStore.getState().setVerticalScroll('sheetB0000000000000002', 10);
@@ -185,13 +183,12 @@ describe('VS Code sync', () => {
     expect(vscode.setState).toHaveBeenCalled();
   });
 
-  it('a load is not sent back, nor what changes while it settles (500 ms); a pending update is dropped', async () => {
+  it('a load is not sent back, and a pending update is dropped', async () => {
     const vscode = installVsCode();
     const stores = await freshStores();
     stores.openDocument(parseFixture('1.5.4/document.words.bineye'), {
       name: 'Example.words.bineye',
     });
-    jest.advanceTimersByTime(500);
 
     // A pending edit, then a load from the extension
     stores.renameSheet('sheetA0000000000000001', 'Pending');
@@ -202,22 +199,30 @@ describe('VS Code sync', () => {
         keepViewState: true,
       }
     );
-    // A view writing the document right after the load (a Number node re-centring, for example)
-    stores.useDocumentStore.getState().setNumberValue('sheetB0000000000000002', 7n);
     jest.advanceTimersByTime(1000);
     expect(vscode.postMessage).not.toHaveBeenCalled();
+  });
 
-    // After the settle time, edits are sent again
-    stores.renameSheet('sheetA0000000000000001', 'Edited');
+  it('an edit right after a load is sent: there is no settle time', async () => {
+    const vscode = installVsCode();
+    const stores = await freshStores();
+    stores.openDocument(parseFixture('1.5.4/document.words.bineye'), {
+      name: 'Example.words.bineye',
+    });
+
+    stores.useDocumentStore.getState().setNumberValue('sheetB0000000000000002', 7n);
     jest.advanceTimersByTime(300);
     expect(vscode.postMessage).toHaveBeenCalledTimes(1);
+    expect(vscode.postMessage).toHaveBeenCalledWith({
+      type: 'updateDocument',
+      data: toDocumentJson(stores.useDocumentStore.getState().getDocument()),
+    });
   });
 
   it('the unsaved flag stays as the load set it', async () => {
     installVsCode();
     const stores = await freshStores();
     stores.openDocument(parseFixture('1.5.4/document.words.bineye'), FILE);
-    jest.advanceTimersByTime(500);
     stores.renameSheet('sheetA0000000000000001', 'Edited');
     expect(stores.useViewStateStore.getState().isUnsaved).toBe(false);
   });

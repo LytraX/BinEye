@@ -1,3 +1,4 @@
+import { i18n } from '@i18n';
 import { themeColor } from '@shared/theme/theme';
 import { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import { getNodeConnectionDefinitions } from '../helpers/connection-helpers';
@@ -139,7 +140,10 @@ export function renderNodeFrame({
     // Dot label — use def.label, or fall back to "Mapper" for mapper dots (the live app
     // renders this via a separate <Label> component in the node JSX, not the definition)
     const label =
-      def.label ?? (def.subType === 'mapper' && def.type === 'transmitter' ? 'Mapper' : undefined);
+      def.label ??
+      (def.subType === 'mapper' && def.type === 'transmitter'
+        ? i18n.t('tools.words.nodes.mapperPort')
+        : undefined);
     if (label) {
       const labelOffset = port.relX < 0.5 ? DOT_RADIUS + 4 : -(DOT_RADIUS + 4);
       const textAnchor = port.relX < 0.5 ? 'start' : 'end';

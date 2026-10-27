@@ -15,7 +15,7 @@ export const numberMonitorDefinition: NodeKindDefinition<
     titleKey: 'tools.words.nodes.monitorNumber',
     colorToken: 'monitor',
     moreMenu: MonitorNodeMoreMenu,
-    minSize: { width: 350, height: 280 },
+    minSize: { width: 202, height: 108 },
   },
   palette: [
     {

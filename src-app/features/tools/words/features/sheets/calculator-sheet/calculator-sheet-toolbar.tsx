@@ -142,7 +142,8 @@ export function CalculatorSheetToolbar() {
         return;
       }
       console.error('Calculator sheet export failed:', error);
-      showSnack(`Export failed: ${error instanceof Error ? error.message : String(error)}`, {
+      const message = error instanceof Error ? error.message : String(error);
+      showSnack(t('tools.words.calculator.exportFailed', { message }), {
         variant: 'error',
       });
     }
@@ -186,18 +187,18 @@ export function CalculatorSheetToolbar() {
         value={options}
         onChange={handleViewControlsAction}
       >
-        <Button value="action:reset-zoom">Reset Zoom</Button>
-        <Button value="action:center-fit">Center & Fit</Button>
-        <Button value="drag-lock">Drag Lock</Button>
+        <Button value="action:reset-zoom">{t('tools.words.calculator.resetZoom')}</Button>
+        <Button value="action:center-fit">{t('tools.words.calculator.centerFit')}</Button>
+        <Button value="drag-lock">{t('tools.words.calculator.dragLock')}</Button>
       </ToggleButtonGroup>
 
       {/* Export */}
       <ButtonGroup size="sm" variant="outlined" spacing={0.5}>
         <Button onClick={handleExport('svg')} disabled={!hasNodes}>
-          Export SVG
+          {t('tools.words.calculator.exportSvg')}
         </Button>
         <Button onClick={handleExport('png')} disabled={!hasNodes}>
-          Export PNG
+          {t('tools.words.calculator.exportPng')}
         </Button>
       </ButtonGroup>
 

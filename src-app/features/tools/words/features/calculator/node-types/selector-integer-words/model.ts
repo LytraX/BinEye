@@ -8,7 +8,12 @@ import {
 import type { ConnectionPointDefinition } from '../../helpers/connection-helpers';
 import type { ComputedValue } from '../../hooks/use-node-values';
 import type { NodeKindModel } from '../types';
-import { integerWordsPortId, isIntegerWordsOutputValid } from './ports';
+import {
+  integerWordsPortId,
+  integerWordsPortLabel,
+  isIntegerWordsOutputValid,
+  sortedSelections,
+} from './ports';
 
 export type IntegerWordsSelectorNode = Extract<
   CalculatorNode,
@@ -66,23 +71,27 @@ export const integerWordsSelectorModel: NodeKindModel<
     const definitions: ConnectionPointDefinition[] = [{ ...SELECTOR_INPUT_PORT }];
 
     // And one output on the right per selected word, largest words first
-    const selections = [...(node.selections ?? [])].sort(
-      (a, b) => b.bits - a.bits || a.index - b.index
-    );
+    const selections = sortedSelections(node.selections ?? []);
 
-    // Space-evenly (like CSS): N dots create N+1 equal gaps (before first, between, after last),
-    // in relative units (0-1)
+    // Each dot is anchored to its word's marker in the words UI (at its block's height, or below
+    // the blocks when the word isn't shown). Until measured, and in the export, the dots are
+    // spaced evenly (like CSS space-evenly: N dots, N+1 equal gaps), in relative units (0-1)
     const gap = 1 / (selections.length + 1);
 
     selections.forEach((selection, index) => {
+      const id = integerWordsPortId(selection);
       definitions.push({
-        id: integerWordsPortId(selection),
+        id,
         type: 'transmitter',
         x: 1,
         y: gap * (index + 1),
+        positionMode: 'anchor',
+        anchorId: id,
+        anchorAlign: null,
+        anchorVerticalAlign: 'center',
         dataType: 'number',
         bitResolution: selection.bits,
-        label: `${selection.bits}:${selection.index + 1}`, // One-based label
+        label: integerWordsPortLabel(selection),
       });
     });
 
