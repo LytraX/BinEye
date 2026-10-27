@@ -215,6 +215,9 @@ export function useToolbarDragDrop({
       else if (operation === BitOperations.BitwiseOr) label = 'OR';
       else if (operation === BitOperations.BitwiseXor) label = 'XOR';
       else if (operation === BitOperations.BitwiseNot) label = 'NOT';
+      else if (operation === BitOperations.ShiftLeft) label = '<<';
+      else if (operation === BitOperations.ShiftRight) label = '>>';
+      else if (operation === BitOperations.ShiftRightUnsigned) label = '>>>';
     } else if (nodeType === CalculatorNodeTypes.Mapper) {
       label = t('nodes.mapper');
       backgroundColor = themeColor('tools.words.sheets.calculator.nodes.mapper.accent');

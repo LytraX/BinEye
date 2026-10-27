@@ -3,6 +3,7 @@ import { BitOperations, BitIntResolution } from '@shared/tools/words/domain/bloc
 import {
   CalculatorNode,
   CalculatorNodeTypes,
+  CalculatorNodeMapperTypes,
   CalculatorNodeSelectorTypes,
 } from '@shared/tools/words/domain/nodes';
 import { isBitIntNumberNode, isReferencedNumberNode } from '@domain/utils';
@@ -11,9 +12,87 @@ import {
   isColorRGBAInputWidthValid,
   parseConnectionRef,
 } from '../helpers/connection-helpers';
+import { computeColor32MapperValue } from '../helpers/color32-mapper-value';
 import type { BitsSheetReference } from '@/words/stores';
 
 export type ComputedValue = { value: bigint; bits: BitIntResolution } | null;
+
+/** Value of a Number node (atomic, or linked through its sheet reference); `null` for a dead link */
+export function getNumberNodeValue(
+  node: CalculatorNode,
+  sheets: Map<string, BitsSheetReference>
+): ComputedValue {
+  if (isReferencedNumberNode(node)) {
+    const referencedSheet = sheets.get(node.refId);
+    return referencedSheet
+      ? { value: referencedSheet.int.getValue(), bits: referencedSheet.int.getResolution() }
+      : null;
+  }
+  if (isBitIntNumberNode(node)) {
+    return { value: node.data.int.getValue(), bits: node.data.int.getResolution() };
+  }
+  return null;
+}
+
+/**
+ * Whether a Number node's value is signed: its sign map (atomic: the node's, linked: the
+ * reference's) marks its top resolution as signed. Values of other node types are unsigned.
+ */
+export function isNumberNodeSigned(
+  node: CalculatorNode | undefined,
+  sheets: Map<string, BitsSheetReference>
+): boolean {
+  if (isReferencedNumberNode(node)) {
+    const referencedSheet = sheets.get(node.refId);
+    return referencedSheet?.signMap.getTop(referencedSheet.int.getResolution()) ?? false;
+  }
+  if (isBitIntNumberNode(node)) {
+    return node.data.signMap?.getTop(node.data.int.getResolution()) ?? false;
+  }
+  return false;
+}
+
+type ShiftOperation =
+  | typeof BitOperations.ShiftLeft
+  | typeof BitOperations.ShiftRight
+  | typeof BitOperations.ShiftRightUnsigned;
+
+/**
+ * Shift `value` (A, `bits` wide) by `amount` (B's value). The result has A's width.
+ *
+ * - `<<` and `>>>` are logical shifts within A's width.
+ * - `>>` is arithmetic: it fills with A's top bit when A is signed, otherwise it is `>>>`.
+ *
+ * Amounts >= the width shift everything out (0, or all ones for a negative A with `>>`), so no
+ * BigInt wider than A is ever built.
+ */
+export function shiftValue(
+  operation: ShiftOperation,
+  value: bigint,
+  bits: BitIntResolution,
+  amount: bigint,
+  signed: boolean
+): bigint {
+  const width = BigInt(bits);
+  const mask = (1n << width) - 1n;
+  const a = value & mask;
+  const negative =
+    operation === BitOperations.ShiftRight && signed && ((a >> (width - 1n)) & 1n) === 1n;
+
+  if (amount >= width) {
+    return negative ? mask : 0n;
+  }
+
+  switch (operation) {
+    case BitOperations.ShiftLeft:
+      return (a << amount) & mask;
+    case BitOperations.ShiftRightUnsigned:
+      return a >> amount;
+    case BitOperations.ShiftRight:
+      // A negative A fills the vacated top `amount` bits with ones
+      return negative ? (a >> amount) | (mask ^ (mask >> amount)) : a >> amount;
+  }
+}
 
 /** Pure computation — no React dependency. Usable from both hooks and export. */
 export function computeNodeValues(
@@ -179,20 +258,15 @@ export function computeNodeValues(
     }
 
     if (node.type === CalculatorNodeTypes.Number) {
-      if (isReferencedNumberNode(node)) {
-        const referencedSheet = sheets.get(node.refId);
-        if (referencedSheet) {
-          computed = {
-            value: referencedSheet.int.getValue(),
-            bits: referencedSheet.int.getResolution(),
-          };
-        }
-      } else if (isBitIntNumberNode(node)) {
-        computed = {
-          value: node.data.int.getValue(),
-          bits: node.data.int.getResolution(),
-        };
-      }
+      computed = getNumberNodeValue(node, sheets);
+    } else if (
+      node.type === CalculatorNodeTypes.Mapper &&
+      node.mapType === CalculatorNodeMapperTypes.Color32
+    ) {
+      computed = computeColor32MapperValue(node, connectionRef => {
+        const parsed = parseConnectionRef(connectionRef);
+        return parsed ? calculate(parsed.nodeId, visited, parsed.pointId) : null;
+      });
     } else if (node.type === CalculatorNodeTypes.Mapper) {
       // Mapper nodes display the value from their input connection
       const inputConnection = node.connections['input-mapper'];
@@ -285,17 +359,23 @@ export function computeNodeValues(
             computed = { value: result & mask, bits: maxBits };
           }
         }
-      } else {
+      } else if (
+        node.operation === BitOperations.ShiftLeft ||
+        node.operation === BitOperations.ShiftRight ||
+        node.operation === BitOperations.ShiftRightUnsigned
+      ) {
         const inputAConnection = node.connections['input-a'];
         const inputBConnection = node.connections['input-b'];
 
         let inputA: ComputedValue = null;
         let inputB: ComputedValue = null;
+        let inputASigned = false;
 
         if (inputAConnection && typeof inputAConnection === 'string') {
           const parsed = parseConnectionRef(inputAConnection);
           if (parsed) {
             inputA = calculate(parsed.nodeId, visited, parsed.pointId);
+            inputASigned = isNumberNodeSigned(nodeMap.get(parsed.nodeId), sheets);
           }
         }
 
@@ -307,31 +387,17 @@ export function computeNodeValues(
         }
 
         if (inputA !== null && inputB !== null) {
-          // Type narrowing: inputA and inputB are guaranteed non-null here
-          const validInputA: NonNullable<ComputedValue> = inputA;
-          const validInputB: NonNullable<ComputedValue> = inputB;
-
-          // Use the bit width of the value being shifted (inputA)
-          const resultBits = validInputA.bits;
-          const mask = (1n << BigInt(resultBits)) - 1n;
-          // Convert shift amount to Number (BigInt shift requires Number)
-          const shiftAmount = validInputB.value;
-
-          switch (node.operation) {
-            case BitOperations.ShiftLeft:
-              computed = { value: (validInputA.value << shiftAmount) & mask, bits: resultBits };
-              break;
-            case BitOperations.ShiftRight:
-              // For signed right shift, preserve sign bit within the bit width
-              computed = { value: validInputA.value >> shiftAmount, bits: resultBits };
-              break;
-            case BitOperations.ShiftRightUnsigned: {
-              // Unsigned right shift: mask to bit width first, then shift
-              const unsigned = validInputA.value & mask;
-              computed = { value: unsigned >> shiftAmount, bits: resultBits };
-              break;
-            }
-          }
+          // The result has the width of the value being shifted (A); B is the shift amount
+          computed = {
+            value: shiftValue(
+              node.operation,
+              inputA.value,
+              inputA.bits,
+              inputB.value,
+              inputASigned
+            ),
+            bits: inputA.bits,
+          };
         }
       }
     }

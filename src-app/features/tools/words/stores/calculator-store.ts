@@ -14,7 +14,10 @@ import { BitInt } from '@shared/data-access/bitint';
 import { isBitIntNumberNode, isReferencedNumberNode } from '@domain/utils';
 import { CalculatorSheet } from '@data-access/calculatorsheet';
 import { BitsSheetRecord } from '@data-access/bitssheet';
-import { getNumberNodeIntValue } from '../features/calculator/helpers/node-value-helpers';
+import {
+  getNumberNodeIntValue,
+  mergeLowBits,
+} from '../features/calculator/helpers/node-value-helpers';
 import { ConnectionState } from '../features/calculator/types/connections';
 import { useSheetsStore } from './sheets-store';
 
@@ -61,6 +64,14 @@ interface UpdateNodeIntOptions {
   keepResolution?: boolean;
 }
 
+interface UpdateNodeReferenceOptions {
+  /**
+   * Write only the value's low `width` bits, merged into the reference's existing value and
+   * resolution. Without it the whole value is written at the reference's resolution.
+   */
+  width?: number;
+}
+
 interface CalculatorStore extends CalculatorState {
   // Sheet management
   reset(): void;
@@ -85,7 +96,7 @@ interface CalculatorStore extends CalculatorState {
   updateNumberNodeReference: (
     nodeId: CalculatorNodeId,
     data: Partial<BitsSheetRecord>,
-    options?: UpdateNodeIntOptions
+    options?: UpdateNodeReferenceOptions
   ) => void;
   updateNodeInputCount: (nodeId: CalculatorNodeId, inputCount: number) => void;
   updateMonitorNodeConverters: (nodeId: CalculatorNodeId, converters: string[]) => void;
@@ -279,7 +290,7 @@ export const useCalculatorStore = create<CalculatorStore>((set, get) => ({
     });
   },
 
-  updateNumberNodeReference(nodeId, data, { keepResolution = false } = {}) {
+  updateNumberNodeReference(nodeId, data, { width } = {}) {
     const { nodes, bitsSheetReferences } = get();
 
     const targetNode = nodes.find(n => n.id === nodeId);
@@ -299,14 +310,12 @@ export const useCalculatorStore = create<CalculatorStore>((set, get) => ({
     let int: bigint | undefined;
 
     if (data.int !== undefined) {
-      if (keepResolution) {
-        const bitint = new BitInt(data.int);
-        reference.int.setWordOf(0, bitint.getResolution(), bitint.getValue());
-        int = bitint.getValue();
-      } else {
-        reference.int = new BitInt(data.int, reference.int.getResolution());
-        int = reference.int.getValue();
-      }
+      reference.int =
+        width !== undefined
+          ? mergeLowBits(reference.int, BigInt(data.int), width)
+          : new BitInt(data.int, reference.int.getResolution());
+      // The sheet gets the same (merged) value as the reference
+      int = reference.int.getValue();
     }
 
     if (data.signMap !== undefined) {

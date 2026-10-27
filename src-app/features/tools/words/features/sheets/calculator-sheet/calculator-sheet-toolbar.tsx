@@ -351,6 +351,36 @@ export function CalculatorSheetToolbar() {
         >
           NOT
         </DraggableButton>
+        <DraggableButton
+          nodeType={CalculatorNodeTypes.Operation}
+          operation={BitOperations.ShiftLeft}
+          onClick={() => handleAddOperatorNode(BitOperations.ShiftLeft)}
+          backgroundColor={colors.operation.background}
+          textColor={colors.text}
+          borderColor={colors.operation.border}
+        >
+          {'<<'}
+        </DraggableButton>
+        <DraggableButton
+          nodeType={CalculatorNodeTypes.Operation}
+          operation={BitOperations.ShiftRight}
+          onClick={() => handleAddOperatorNode(BitOperations.ShiftRight)}
+          backgroundColor={colors.operation.background}
+          textColor={colors.text}
+          borderColor={colors.operation.border}
+        >
+          {'>>'}
+        </DraggableButton>
+        <DraggableButton
+          nodeType={CalculatorNodeTypes.Operation}
+          operation={BitOperations.ShiftRightUnsigned}
+          onClick={() => handleAddOperatorNode(BitOperations.ShiftRightUnsigned)}
+          backgroundColor={colors.operation.background}
+          textColor={colors.text}
+          borderColor={colors.operation.border}
+        >
+          {'>>>'}
+        </DraggableButton>
       </ButtonGroup>
 
       {/* View Controls Group */}

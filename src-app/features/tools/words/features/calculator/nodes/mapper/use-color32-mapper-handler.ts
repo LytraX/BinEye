@@ -12,6 +12,8 @@ import {
   useCalculatorStore,
 } from '@/words/stores/calculator-store';
 import { parseConnectionRef } from '../../helpers/connection-helpers';
+import { computeColor32MapperValue } from '../../helpers/color32-mapper-value';
+import { getNumberNodeValue } from '../../hooks/use-node-values';
 
 export function useColor32MapperHandler({
   node,
@@ -32,67 +34,22 @@ export function useColor32MapperHandler({
     return !!node.connections?.['input-color32'];
   }, [mapType, node.connections]);
 
-  // Get all number node values
+  // The same value computeNodeValues gives the mapper; no value shows as 0 (all channels locked)
   const sheets = useCalculatorBitsSheetReferences();
-  const nodeValues = useMemo(() => {
-    const valueMap = new Map<string, BitInt>();
-    nodes.forEach(n => {
-      if (n.type === CalculatorNodeTypes.Number) {
-        if (n.refId) {
-          const ref = sheets.get(n.refId);
-          if (ref) {
-            valueMap.set(n.id, ref.int);
-          }
-        } else if (n.data?.int) {
-          valueMap.set(n.id, n.data.int);
-        }
-      }
-    });
-    return valueMap;
-  }, [nodes, sheets]);
-
-  // Get RGBA values from connections or default to 0
   const color32Value = useMemo(() => {
     if (mapType !== CalculatorNodeMapperTypes.Color32) {
       return new BitInt(0n, 32);
     }
 
-    if (hasColor32Connection) {
-      // Use 32-bit input if connected
-      const connection = node.connections?.['input-color32'];
-      if (connection && typeof connection === 'string') {
-        const parsed = parseConnectionRef(connection);
-        if (parsed) {
-          const sourceValue = nodeValues.get(parsed.nodeId);
-          if (sourceValue) {
-            return new BitInt(sourceValue.getValue(), 32);
-          }
-        }
-      }
-      return new BitInt(0n, 32);
-    }
+    // Mapper inputs are fed by Number nodes only (their Mapper port)
+    const computed = computeColor32MapperValue(node, connectionRef => {
+      const parsed = parseConnectionRef(connectionRef);
+      const sourceNode = parsed && nodes.find(n => n.id === parsed.nodeId);
+      return sourceNode ? getNumberNodeValue(sourceNode, sheets) : null;
+    });
 
-    // Otherwise, compose from RGBA inputs
-    const getInputValue = (inputId: string): number => {
-      const connection = node.connections?.[inputId];
-      if (!connection || typeof connection !== 'string') return 0;
-
-      const parsed = parseConnectionRef(connection);
-      if (!parsed) return 0;
-
-      const sourceValue = nodeValues.get(parsed.nodeId);
-      if (!sourceValue) return 0;
-
-      return sourceValue.getLSByte();
-    };
-
-    const r = getInputValue('input-r');
-    const g = getInputValue('input-g');
-    const b = getInputValue('input-b');
-    const a = getInputValue('input-a');
-
-    return BitInt.fromRBGAColor({ r, g, b, a });
-  }, [mapType, node.connections, hasColor32Connection, nodeValues]);
+    return new BitInt(computed?.value ?? 0n, 32);
+  }, [mapType, node, nodes, sheets]);
 
   const handleColor32ComponentChange = useCallback(
     (component: ColorRGBAByteIndexBE) => (newValue: number) => {
@@ -113,10 +70,11 @@ export function useColor32MapperHandler({
               newColor32Value.setColor32PartValue(0, component, newValue);
 
               if (sourceNode.refId) {
-                // An editable C32 source is exactly 32-bit, so write the whole value (this keeps
-                // the reference's resolution); keepResolution would write only the value's
-                // minimal width and leave cleared high bytes set
-                updateNumberNodeReference(sourceNode.id, { int: newColor32Value.getValue() });
+                updateNumberNodeReference(
+                  sourceNode.id,
+                  { int: newColor32Value.getValue() },
+                  { width: 32 }
+                );
               } else {
                 updateNumberNodeDataInt(sourceNode.id, newColor32Value.getValue(), 32, {
                   keepResolution: true,
@@ -135,11 +93,7 @@ export function useColor32MapperHandler({
             const sourceNode = nodes.find(n => n.id === parsed.nodeId);
             if (sourceNode && sourceNode.type === CalculatorNodeTypes.Number) {
               if (sourceNode.refId) {
-                updateNumberNodeReference(
-                  sourceNode.id,
-                  { int: BigInt(newValue) },
-                  { keepResolution: true }
-                );
+                updateNumberNodeReference(sourceNode.id, { int: BigInt(newValue) }, { width: 8 });
               } else {
                 updateNumberNodeDataInt(sourceNode.id, BigInt(newValue), 8, {
                   keepResolution: true,
