@@ -1,4 +1,4 @@
-import React, { useMemo, useRef } from 'react';
+import React, { useCallback, useMemo, useRef } from 'react';
 import { useTranslation } from '@i18n';
 import { BitInt } from '@shared/data-access/bitint';
 import { CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
@@ -7,6 +7,11 @@ import { useCalculatorStore } from '@/words/stores/calculator-store';
 import { selectCalculatorSheet, useDocumentStore } from '@/words/stores/document-store';
 import { nodeEdges } from '../../graph/edges';
 import { sheetEdges } from '../../hooks/sheet-values';
+import {
+  ComposerWords,
+  composerWords,
+  composerWordsBodyMinHeight,
+} from '../../node-types/composer-integer-words/words';
 import { isKind, modelOf } from '../../node-types/models';
 import { NodeHeader } from '../base/node-header';
 import { NodeShell } from '../base/node-shell';
@@ -15,13 +20,18 @@ import { BaseNode } from '../base/base-node';
 import { useNodeColors } from '../use-node-colors';
 import type { KindNodeProps } from '../../node-types/types';
 import styles from './composer-node.module.scss';
+import { IntegerWordsComposerControls } from './integer-words-composer-controls';
 
 /** Wide enough for the longest title, "Color RGBA Composer" (the selector's 200 cuts it) */
 const MIN_WIDTH = 210;
 
+/** Integer Words: room for the input labels on the left, the selects and the output dot */
+const INTEGER_WORDS_MIN_WIDTH = 300;
+
 /**
  * Composers (docs/en/architecture/sheets/calculator/nodes/COMPOSER.md): inputs on the left, one
- * output on the right. The Color RGBA Composer shows the composed color's channels.
+ * output on the right. The Integer Words Composer shows its word count and size, the Color RGBA
+ * Composer the composed color's channels.
  */
 const ComposerNodeComponent: React.FC<KindNodeProps> = ({
   node,
@@ -49,6 +59,17 @@ const ComposerNodeComponent: React.FC<KindNodeProps> = ({
     )
   );
 
+  // Integer Words: its settings
+  const updateComposerWords = useCalculatorStore(state => state.updateComposerWords);
+  const words = useMemo(
+    () => (isKind(node, 'composer.integer-words') ? composerWords(node) : null),
+    [node]
+  );
+  const handleWordsChange = useCallback(
+    (change: Partial<ComposerWords>) => updateComposerWords(node.id, change),
+    [node.id, updateComposerWords]
+  );
+
   const bitIntValue = useMemo(() => (value ? new BitInt(value.value, value.bits) : null), [value]);
 
   // Color RGBA: the channel rows are the input dots' anchors
@@ -72,7 +93,12 @@ const ComposerNodeComponent: React.FC<KindNodeProps> = ({
       node={node}
       zIndex={zIndex}
       onClick={onClick}
-      style={{ ...colors.var.definitions, minWidth: MIN_WIDTH } as React.CSSProperties}
+      style={
+        {
+          ...colors.var.definitions,
+          minWidth: words ? INTEGER_WORDS_MIN_WIDTH : MIN_WIDTH,
+        } as React.CSSProperties
+      }
     >
       <NodeHeader
         nodeId={node.id}
@@ -91,7 +117,11 @@ const ComposerNodeComponent: React.FC<KindNodeProps> = ({
         connectionDefinitions={connectionDefinitions}
         anchorRefs={anchorRefs}
       >
-        <div className={nodesStyles.container}>
+        <div
+          className={nodesStyles.container}
+          style={words ? { minHeight: composerWordsBodyMinHeight(words.wordCount) } : undefined}
+        >
+          {words && <IntegerWordsComposerControls words={words} onChange={handleWordsChange} />}
           {isKind(node, 'composer.color-rgba') && (
             <ColorRGBASelector
               value={bitIntValue}

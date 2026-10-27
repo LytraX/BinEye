@@ -17,6 +17,12 @@ import { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import { Point } from '@shared/tools/words/domain/sheet';
 import * as graph from '../../features/calculator/graph/edges';
 import { getNodeConnectionDefinitions } from '../../features/calculator/helpers/connection-helpers';
+import {
+  ComposerWords,
+  composerWords,
+  composerWordsInputs,
+  isComposerWordsValid,
+} from '../../features/calculator/node-types/composer-integer-words/words';
 import { isKind } from '../../features/calculator/node-types/models';
 import { bitRanges } from '../../features/calculator/node-types/selector-bit-range/model';
 import {
@@ -220,6 +226,43 @@ export function removeBitRange(
   return withEdges(
     next,
     graph.removePorts(next.edges, nodeId, port => port !== rangeId)
+  );
+}
+
+/**
+ * Set an Integer Words Composer's word size and/or count. A combination over 1024 bits is refused
+ * (the sheet unchanged). Lowering the count removes the edges of the inputs that go; the input ids
+ * don't encode the word size, so a size change keeps every edge. Only a setting whose value
+ * changes is written: a stored node without a field keeps it absent until that setting changes.
+ */
+export function setComposerWords(
+  sheet: CalculatorSheetV2,
+  nodeId: string,
+  change: Partial<ComposerWords>
+): CalculatorSheetV2 {
+  const node = sheet.nodes.find(n => n.id === nodeId) as CalculatorNode | undefined;
+  if (!isKind(node, 'composer.integer-words')) {
+    return sheet;
+  }
+  const current = composerWords(node);
+  const words = { ...current, ...change };
+  if (!isComposerWordsValid(words)) {
+    return sheet;
+  }
+  const updated = { ...node };
+  if (words.wordBits !== current.wordBits) updated.wordBits = words.wordBits;
+  if (words.wordCount !== current.wordCount) updated.wordCount = words.wordCount;
+  if (updated.wordBits === node.wordBits && updated.wordCount === node.wordCount) {
+    return sheet;
+  }
+  const next = updateNode(sheet, nodeId, () => updated);
+  if (words.wordCount >= current.wordCount) {
+    return next;
+  }
+  const removed = composerWordsInputs(current.wordCount).slice(words.wordCount);
+  return withEdges(
+    next,
+    graph.removePorts(next.edges, nodeId, port => !removed.includes(port))
   );
 }
 

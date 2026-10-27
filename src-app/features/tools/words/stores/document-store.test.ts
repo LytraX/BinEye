@@ -156,6 +156,49 @@ describe('document store', () => {
     }
   });
 
+  it('Integer Words Composer words: only the changed field is written; dropped inputs lose their edges', () => {
+    const name = 'edge-cases/v2-composer-converter.words.bineye';
+    store().load(parseFixture(name));
+    const before = store().sheets;
+    const node = (id: string) =>
+      sheet<CalculatorSheetV2>('calculatorA').nodes.find(n => n.id === id);
+    const joinEdges = () =>
+      sheet<CalculatorSheetV2>('calculatorA').edges.filter(e => e.to.node === 'join');
+
+    // Unchanged (the stored defaults included) or over 1024 bits: the state is kept
+    store().setComposerWords('calculatorA', 'join', { wordBits: 32, wordCount: 2 });
+    store().setComposerWords('calculatorA', 'joinOld', { wordBits: 32 });
+    store().setComposerWords('calculatorA', 'join', { wordBits: 512, wordCount: 4 });
+    expect(store().sheets).toBe(before);
+
+    // `joinOld` was stored without its fields: a count change writes only `wordCount`
+    store().setComposerWords('calculatorA', 'joinOld', { wordCount: 4 });
+    expect(node('joinOld')).toEqual({
+      id: 'joinOld',
+      type: 'composer',
+      x: 400,
+      y: 250,
+      composerType: 'integer-words',
+      wordCount: 4,
+    });
+    expect(serializeDocument(store().getDocument())).toContain(
+      '"composerType": "integer-words",\n          "wordCount": 4'
+    );
+
+    // A size change keeps both of `join`'s edges; 4 words and back to 2 drops only input-3's
+    store().setComposerWords('calculatorA', 'join', { wordBits: 16 });
+    expect(joinEdges().map(e => e.to.port)).toEqual(['input-0', 'input-1']);
+    store().setComposerWords('calculatorA', 'join', { wordCount: 4 });
+    store().connect(
+      'calculatorA',
+      { node: 'lo', port: 'output' },
+      { node: 'join', port: 'input-3' }
+    );
+    store().setComposerWords('calculatorA', 'join', { wordCount: 2 });
+    expect(joinEdges().map(e => e.to.port)).toEqual(['input-0', 'input-1']);
+    expect(node('join')).toMatchObject({ wordBits: 16, wordCount: 2 });
+  });
+
   it('a load -> save round trip through the store writes the expected v2 fixture', () => {
     store().load(parseFixture('feature-calculator/document.words.bineye'));
     expect(JSON.parse(serializeDocument(store().getDocument()))).toEqual(

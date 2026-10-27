@@ -16,6 +16,7 @@ import { color32MapperModel } from './mapper-color32/model';
 import { integerWordsSelectorModel } from './selector-integer-words/model';
 import { colorRGBASelectorModel } from './selector-color-rgba/model';
 import { bitRangeSelectorModel } from './selector-bit-range/model';
+import { integerWordsComposerModel } from './composer-integer-words/model';
 import { colorRGBAComposerModel } from './composer-color-rgba/model';
 import { numberMonitorModel } from './monitor-number/model';
 import { colorMonitorModel } from './monitor-color/model';
@@ -30,6 +31,7 @@ export const NODE_MODELS = {
   'selector.integer-words': integerWordsSelectorModel,
   'selector.color-rgba': colorRGBASelectorModel,
   'selector.bit-range': bitRangeSelectorModel,
+  'composer.integer-words': integerWordsComposerModel,
   'composer.color-rgba': colorRGBAComposerModel,
   'monitor.number': numberMonitorModel,
   'monitor.color': colorMonitorModel,

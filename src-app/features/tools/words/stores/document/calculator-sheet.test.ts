@@ -12,6 +12,7 @@ import {
   removeBitRange,
   removeNode,
   setBitRange,
+  setComposerWords,
   setInputCount,
   setMonitorFormats,
   setMonitorSigned,
@@ -254,6 +255,102 @@ describe('calculator sheet: Bit Range ranges', () => {
     ]);
     // The last range can go too
     expect(rangesOf(removeBitRange(removed, 'r', 'high'))).toEqual([]);
+  });
+});
+
+describe('calculator sheet: Integer Words Composer words', () => {
+  const join: NodeV2 = {
+    id: 'j',
+    type: 'composer',
+    x: 300,
+    y: 300,
+    composerType: 'integer-words',
+    wordBits: 16,
+    wordCount: 4,
+  };
+  // Stored without its fields (2 × 32)
+  const old: NodeV2 = { id: 'old', type: 'composer', x: 0, y: 0, composerType: 'integer-words' };
+  const rgba: NodeV2 = { id: 'rgba', type: 'composer', x: 0, y: 0, composerType: 'color-rgba' };
+
+  function joinSheet(): CalculatorSheetV2 {
+    let sheet = [num, join, old, rgba, mon].reduce(
+      addNode,
+      createCalculatorSheet('c', 'Calculator A')
+    );
+    for (const port of ['input-0', 'input-2', 'input-3']) {
+      sheet = connect(sheet, { node: 'n', port: 'output' }, { node: 'j', port });
+    }
+    sheet = connect(sheet, { node: 'j', port: 'output' }, { node: 'm', port: 'input' });
+    sheet = connect(sheet, { node: 'n', port: 'output' }, { node: 'old', port: 'input-1' });
+    return sheet;
+  }
+
+  const nodeOf = (sheet: CalculatorSheetV2, id: string) => sheet.nodes.find(n => n.id === id);
+
+  it('a lower word count removes the edges of the inputs that go; the others stay', () => {
+    const sheet = joinSheet();
+    const lowered = setComposerWords(sheet, 'j', { wordCount: 2 });
+    expect(nodeOf(lowered, 'j')).toEqual({ ...join, wordCount: 2 });
+    expect(lowered.edges).toEqual([
+      edge('n', 'output', 'j', 'input-0'),
+      edge('j', 'output', 'm', 'input'),
+      edge('n', 'output', 'old', 'input-1'),
+    ]);
+    // Raising it adds unconnected inputs and keeps every edge
+    expect(setComposerWords(lowered, 'j', { wordCount: 8 }).edges).toBe(lowered.edges);
+  });
+
+  it('a word size change keeps every edge', () => {
+    const sheet = joinSheet();
+    const changed = setComposerWords(sheet, 'j', { wordBits: 64 });
+    expect(nodeOf(changed, 'j')).toEqual({ ...join, wordBits: 64 });
+    expect(changed.edges).toBe(sheet.edges);
+    // Both at once
+    const both = setComposerWords(sheet, 'j', { wordBits: 8, wordCount: 8 });
+    expect(nodeOf(both, 'j')).toEqual({ ...join, wordBits: 8, wordCount: 8 });
+    expect(both.edges).toBe(sheet.edges);
+  });
+
+  it('refuses a combination over 1024 bits', () => {
+    const sheet = joinSheet();
+    expect(setComposerWords(sheet, 'j', { wordBits: 512 })).toBe(sheet);
+    expect(setComposerWords(sheet, 'j', { wordBits: 256, wordCount: 8 })).toBe(sheet);
+    const eight = setComposerWords(sheet, 'j', { wordBits: 128, wordCount: 8 });
+    expect(nodeOf(eight, 'j')).toMatchObject({ wordBits: 128, wordCount: 8 });
+    expect(setComposerWords(eight, 'j', { wordBits: 256 })).toBe(eight);
+    // An absent field counts as its default: 512-bit words with the default 2 fit, then 4 don't
+    const wide = setComposerWords(sheet, 'old', { wordBits: 512 });
+    expect(nodeOf(wide, 'old')).toEqual({ ...old, wordBits: 512 });
+    expect(setComposerWords(wide, 'old', { wordCount: 4 })).toBe(wide);
+  });
+
+  it('an edit that changes nothing keeps every identity', () => {
+    const sheet = joinSheet();
+    expect(setComposerWords(sheet, 'j', { wordBits: 16 })).toBe(sheet);
+    expect(setComposerWords(sheet, 'j', { wordBits: 16, wordCount: 4 })).toBe(sheet);
+    expect(setComposerWords(sheet, 'j', {})).toBe(sheet);
+    // The stored defaults
+    expect(setComposerWords(sheet, 'old', { wordBits: 32, wordCount: 2 })).toBe(sheet);
+    // Not an Integer Words Composer
+    expect(setComposerWords(sheet, 'rgba', { wordCount: 4 })).toBe(sheet);
+    expect(setComposerWords(sheet, 'm', { wordCount: 4 })).toBe(sheet);
+    expect(setComposerWords(sheet, 'gone', { wordCount: 4 })).toBe(sheet);
+  });
+
+  it('a node stored without its fields gets only the field that changes', () => {
+    const sheet = joinSheet();
+    const counted = setComposerWords(sheet, 'old', { wordCount: 4 });
+    expect(nodeOf(counted, 'old')).toEqual({ ...old, wordCount: 4 });
+    expect(counted.edges).toBe(sheet.edges);
+    const sized = setComposerWords(sheet, 'old', { wordBits: 16 });
+    expect(nodeOf(sized, 'old')).toEqual({ ...old, wordBits: 16 });
+    // Setting the other to its default value writes nothing for it
+    expect(nodeOf(setComposerWords(sheet, 'old', { wordBits: 32, wordCount: 8 }), 'old')).toEqual({
+      ...old,
+      wordCount: 8,
+    });
+    // The other nodes are kept
+    expect(nodeOf(counted, 'j')).toBe(nodeOf(sheet, 'j'));
   });
 });
 

@@ -15,7 +15,7 @@ A kind is a node's `type`, plus its subtype for the types that have one:
 | `operation` | `type: "operation"` | one kind; `operation` (AND, `<<`, ...) is data |
 | `mapper.bits`, `mapper.color32` | `type: "mapper"`, `mapType` | |
 | `selector.integer-words`, `selector.color-rgba`, `selector.bit-range` | `type: "selector"`, `selectorType` | Bit Range: user-defined `ranges` ([Selector](nodes/SELECTOR.md#3-bit-range-selector)) |
-| `composer.color-rgba` | `type: "composer"`, `composerType` | one component (`ComposerNode`) for the composers ([Composer](nodes/COMPOSER.md)); `composer.integer-words` is in the format but not registered yet (task 22) |
+| `composer.integer-words`, `composer.color-rgba` | `type: "composer"`, `composerType` | one component (`ComposerNode`) for the composers ([Composer](nodes/COMPOSER.md)); Integer Words: `wordBits`, `wordCount` |
 | `converter.endianness` | `type: "converter"`, `converterType` | in the format, not registered yet (task 23) ([Converter](nodes/CONVERTER.md)) |
 | `monitor.number`, `monitor.color`, `monitor.bits` | `type: "monitor"`, `monitorType` | one component (`MonitorNode`) and more menu for the three ([Monitor](nodes/MONITOR.md)) |
 
@@ -46,8 +46,9 @@ no ports and no value; its edges are kept but not drawn.
 The same frame shows a node whose kind the format knows but the app hasn't registered yet: the
 document store holds it as a known node (read and written with its fields), `kindOf` returns
 `null` because `NODE_MODELS` has no entry, and every lookup (`modelOf`, `definitionOf`, ports,
-values, export) treats it as unknown. Today that is the Integer Words Composer and the Endianness
-Converter, until their tasks register them.
+values, export) treats it as unknown. Today that is the Endianness Converter, until its task
+registers it. Registering such a kind keeps a stored node's edges: they were in the store all along,
+and its ports now draw them.
 
 ## Layers
 
@@ -245,6 +246,22 @@ Color RGBA Composer, task 21), touched 15 existing files and 6 new ones, plus te
   `composer-parts.ts`, the new type's component `nodes/composer/` (`.tsx`, `.module.scss`), a
   `dotsSide` prop on the reused `ColorRGBASelector`;
 - nothing in the toolbar, menus, drag-drop, minimap or `export-sheet.ts`.
+
+Registering a kind the format already knows, with data of its own and a body (the Integer Words
+Composer, task 22), touched 9 existing files and 4 new ones, plus tests:
+
+- the kind: `composer-integer-words/words.ts`, `model.ts` and `definition.ts`; one line each in
+  `models.ts` and `registry.ts`; the Color RGBA Composer's palette `order` (Integer Words comes
+  first);
+- the body: `integer-words-composer-controls.tsx` (new) and the type's component and
+  `.module.scss` (`nodes/composer/`);
+- the edit: `setComposerWords` (`calculator-sheet.ts`), its action (`document-store.ts`) and the
+  forwarding action (`calculator-store.ts`); the i18n file;
+- tests: the kind's `composer-integer-words.test.ts` (new), `models.test.ts`, the edit function's,
+  the document store's and the calculator store's tests;
+- nothing in the format, `serialize.ts`, the fixtures, `palette.ts`, the toolbar, the menus,
+  drag-drop, the minimap or `export-sheet.ts` (the format and the fixture came with the type, task
+  21).
 
 Before the registry, the same kind touched about 14 places in some 20 files: type guards, ports
 and dimensions, the value evaluator, the render switch, the more menus, the toolbar and its

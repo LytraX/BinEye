@@ -25,6 +25,7 @@ describe('kindOf', () => {
     [{ type: 'selector', selectorType: 'integer-words' }, 'selector.integer-words'],
     [{ type: 'selector', selectorType: 'color-rgba' }, 'selector.color-rgba'],
     [{ type: 'selector', selectorType: 'bit-range' }, 'selector.bit-range'],
+    [{ type: 'composer', composerType: 'integer-words' }, 'composer.integer-words'],
     [{ type: 'composer', composerType: 'color-rgba' }, 'composer.color-rgba'],
     [{ type: 'monitor', monitorType: 'number' }, 'monitor.number'],
     [{ type: 'monitor', monitorType: 'color' }, 'monitor.color'],
@@ -39,8 +40,7 @@ describe('kindOf', () => {
     [{ type: 'monitor', monitorType: 'graph' }, 'monitor.graph'],
     [{ type: 'selector', selectorType: 'nibbles' }, 'selector.nibbles'],
     [{ type: 'composer', composerType: 'nibbles' }, 'composer.nibbles'],
-    // Known to the format, not registered yet (tasks 22 and 23): shown as unknown frames
-    [{ type: 'composer', composerType: 'integer-words' }, 'composer.integer-words'],
+    // Known to the format, not registered yet (task 23): shown as an unknown frame
     [{ type: 'converter', converterType: 'endianness' }, 'converter.endianness'],
     // Without a subtype field: the bare type, not `mapper.undefined`
     [{ type: 'mapper' }, 'mapper'],
@@ -137,6 +137,15 @@ describe('create: the defaults the toolbar, menus and drag-drop used', () => {
       type: 'composer',
       ...AT,
       composerType: 'color-rgba',
+    });
+    const join = NODE_MODELS['composer.integer-words'].create(AT);
+    expect(join).toEqual({
+      id: join.id,
+      type: 'composer',
+      ...AT,
+      composerType: 'integer-words',
+      wordBits: 32,
+      wordCount: 2,
     });
     const words = NODE_MODELS['selector.integer-words'].create(AT);
     expect(words).toEqual({

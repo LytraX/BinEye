@@ -1,6 +1,6 @@
 # Composer Nodes
 
-Status: Approved (2026-10-28). Color RGBA Composer built; Integer Words Composer not built yet
+Status: Approved (2026-10-28). Both composers built
 
 Composers are the selectors' counterparts: a selector splits one value into parts, a composer joins
 parts into one value. There are two, each the reverse of a selector:
@@ -38,16 +38,15 @@ one-in, one-out nodes, and [Node Kinds](../NODE_KINDS.md) for kinds.
 - **More menu:** none (the header's delete button removes the node), like the selectors and
   operations. The composed value is read with a monitor.
 - **Color:** amber accent `#f5a30b` (color token `composer`).
-- **Created from:** the toolbar's Composer menu (a new group, after Selector), a click or the button
-  dropped on the canvas.
+- **Created from:** the toolbar's Composer menu (a new group, after Selector; Integer Words first,
+  then Color RGBA), a click or the button dropped on the canvas.
 - **Component:** `ComposerNode` (`features/calculator/nodes/composer/`) for both kinds.
 
 ---
 
 ## Integer Words Composer (`composer.integer-words`)
 
-Status: approved, not built yet (the format reads and writes it; the app shows it as an unknown
-node's frame until it is built).
+Status: built.
 
 Joins equal-width words into one integer: two 32-bit words into a 64-bit value, four bytes into a
 32-bit value. Shifting each word into place and ORing them gives the same value, with more nodes.
@@ -66,7 +65,8 @@ Joins equal-width words into one integer: two 32-bit words into a 64-bit value, 
   is an invalid field and fails the document.
 - **Inputs:** `wordCount` receivers, `input-0` to `input-<wordCount − 1>`, `input-<i>` being word
   `i` from the least significant end. They are spread evenly down the left edge, `input-0` at the
-  top (the selectors' order: least significant first). The body is at least 20 px tall per input.
+  top (the selectors' order: least significant first). The body is at least `20 × (wordCount + 1)`
+  px tall, so the dots are at least 20 px apart (8 inputs: 180 px).
   - The ids don't encode the word size, so changing `wordBits` keeps every edge (inputs that are
     now too wide turn red). Lowering `wordCount` removes the edges of the inputs that go
     (`removePorts`, like an operation's input count); raising it adds unconnected inputs.
@@ -85,9 +85,13 @@ Joins equal-width words into one integer: two 32-bit words into a 64-bit value, 
   2 × 32 with `input-0 = 0x9ABCDEF0`, `input-1 = 0x12345678` gives `0x123456789ABCDEF0`, 64 bits.
   4 × 16 with `input-2` unconnected: `0xABCD000012345678`. A 2 × 16 composer fed two 8-bit values
   `0x12`, `0x34` gives `0x00340012`, 32 bits.
-- **UI:** two selects, the word count and the word size, and the output width they give. An option
-  whose product would be over 1024 is disabled (512 bits with 4 words; 8 words with 256 or 512
-  bits), so a choice never changes the other setting.
+- **UI:** two selects (the app's Joy `Select`, small), the word count and the word size, and the
+  output width they give. An option whose product would be over 1024 is disabled (512 bits with 4
+  words; 8 words with 256 or 512 bits), so a choice never changes the other setting. The node is
+  300 px wide: the left padding (76 px) holds the input labels, up to `960–1023`.
+  - The selects' lists open in a portal, but React bubbles their events to the node and the canvas,
+    so the list stops its mouse downs: outside any node, the canvas takes one for the start of a pan
+    (with drag lock) and blurs the select, which closed the list before the option was picked.
 
   ```text
   ┌─ Integer Words Composer ───────────── ✕ ┐
@@ -102,8 +106,12 @@ Joins equal-width words into one integer: two 32-bit words into a 64-bit value, 
   under the selects. A connected input without a value, or a red one, shows no text: the red dot
   (or the empty source) says why.
 - **Edit:** `setComposerWords(sheet, nodeId, { wordBits?, wordCount? })` (pure, in
-  `stores/document/calculator-sheet.ts`) sets either field, refuses a product over 1024 (no change)
-  and removes the edges of inputs past the new count.
+  `stores/document/calculator-sheet.ts`) sets either field or both, refuses a product over 1024 (the
+  same sheet back) and removes the edges of inputs at or past the new count. Only a setting whose
+  value changes is written: a node stored without a field keeps it absent until that setting
+  changes, and choosing a field's default value on such a node is no change. The document store
+  action is `setComposerWords(sheetId, nodeId, change)`; the calculator store's
+  `updateComposerWords(nodeId, change)` forwards it for the shown sheet.
 
 ## Color RGBA Composer (`composer.color-rgba`)
 
@@ -146,8 +154,9 @@ results, selector outputs) and sends the color on.
 ## Export
 
 Phase C reworks export; until then a composer exports its frame, title and labelled dots, with an
-empty body (as the Bit Range selector), the dots spaced evenly over an estimated body. What Phase C
-needs to draw:
+empty body (as the Bit Range selector), the dots spaced evenly over an estimated body (Integer
+Words: 300 px wide, a body of 110 px or the inputs' least height if taller). What Phase C needs to
+draw:
 
 - Integer Words Composer: the line `2 words × 32 bits = 64 bits`.
 - Color RGBA Composer: the four channel rows with their values, as the Color RGBA selector.
@@ -155,9 +164,12 @@ needs to draw:
 ## Code
 
 `node-types/composer-integer-words/` and `node-types/composer-color-rgba/` (`model.ts`,
-`definition.ts`; the integer one's limits and value in a `words.ts`), the component in
-`nodes/composer/` (`ComposerNode`), the edit in `stores/document/calculator-sheet.ts`
-(`setComposerWords`).
+`definition.ts`). The integer one's `words.ts` has its settings with their defaults
+(`composerWords`), the limit check (`isComposerWordsValid`), the output width, the input ids
+(`composerWordsInputs`), the ports (`composerWordsPorts`) and the body's least height; its value is
+`composeParts` over those inputs. The component is in `nodes/composer/` (`ComposerNode`, with the
+Integer Words selects in `integer-words-composer-controls.tsx`), the edit in
+`stores/document/calculator-sheet.ts` (`setComposerWords`).
 
 The value rule both composers share ("Values" above) is one helper, `composeParts(inputs, ports,
 partBits)` in `node-types/composer-parts.ts`, with `composerInvalidInputs` (the red inputs) and

@@ -528,6 +528,10 @@ function CalculatorSheetInner({ ref }: SheetProps) {
   const handleContainerMouseDown = (e: React.MouseEvent) => {
     if (e.button !== 0) return;
 
+    // React bubbles events from portals (a node's select list or menu) up the component tree to
+    // here; they aren't on the canvas, so they never start a pan
+    if (!e.currentTarget.contains(e.target as Node)) return;
+
     // Pan with space held, or by dragging the empty canvas when drag lock is enabled
     if (!spacePressed && !(dragLock && !isInsideNode(e.target))) return;
 

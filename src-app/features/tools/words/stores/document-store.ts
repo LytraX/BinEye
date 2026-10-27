@@ -29,6 +29,7 @@ import { SignMapRecord } from './document/number-sheet';
 import * as calculatorModel from './document/calculator-sheet';
 import { NumberValue } from './document/calculator-sheet';
 import type { BitRangeBits } from '../features/calculator/node-types/selector-bit-range/ranges';
+import type { ComposerWords } from '../features/calculator/node-types/composer-integer-words/words';
 
 export type { DocumentData };
 
@@ -78,6 +79,8 @@ interface DocumentActions {
   ) => void;
   /** Remove a Bit Range selector's range and its edges */
   removeBitRange: (sheetId: SheetId, nodeId: string, rangeId: string) => void;
+  /** Set an Integer Words Composer's word size and/or count; dropped inputs lose their edges */
+  setComposerWords: (sheetId: SheetId, nodeId: string, change: Partial<ComposerWords>) => void;
   setNumberNodeValue: (sheetId: SheetId, nodeId: string, value: Partial<NumberValue>) => void;
   linkNumberNode: (sheetId: SheetId, nodeId: string, refId: SheetId) => void;
   unlinkNumberNode: (sheetId: SheetId, nodeId: string, value: NumberValue) => void;
@@ -201,6 +204,8 @@ export const useDocumentStore = create<DocumentStore>()(
         calculator(sheetId, sheet => calculatorModel.setBitRange(sheet, nodeId, rangeId, edit)),
       removeBitRange: (sheetId, nodeId, rangeId) =>
         calculator(sheetId, sheet => calculatorModel.removeBitRange(sheet, nodeId, rangeId)),
+      setComposerWords: (sheetId, nodeId, change) =>
+        calculator(sheetId, sheet => calculatorModel.setComposerWords(sheet, nodeId, change)),
       setNumberNodeValue: (sheetId, nodeId, value) =>
         calculator(sheetId, sheet => calculatorModel.setNumberNodeValue(sheet, nodeId, value)),
       linkNumberNode: (sheetId, nodeId, refId) =>

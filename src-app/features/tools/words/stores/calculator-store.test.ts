@@ -164,6 +164,35 @@ describe('connection actions', () => {
     expect(nodes().find(n => n.id === 'and')).toMatchObject({ inputCount: 2 });
   });
 
+  it('updateComposerWords sets the words; a lower count removes the dropped inputs’ edges', () => {
+    documentStore().addNode('calc', {
+      id: 'join',
+      type: CalculatorNodeTypes.Composer,
+      x: 0,
+      y: 0,
+      composerType: 'integer-words',
+      wordBits: 16,
+      wordCount: 4,
+    });
+    store().connectNodes('a', 'output', 'join', 'input-0');
+    store().connectNodes('b', 'output', 'join', 'input-3');
+    store().connectNodes('join', 'output', 'm', 'input');
+
+    store().updateComposerWords('join', { wordBits: 8 });
+    expect(nodes().find(n => n.id === 'join')).toMatchObject({ wordBits: 8, wordCount: 4 });
+    expect(edges()).toHaveLength(3);
+
+    store().updateComposerWords('join', { wordCount: 2 });
+    expect(nodes().find(n => n.id === 'join')).toMatchObject({ wordBits: 8, wordCount: 2 });
+    expect(edges()).toEqual([edge('a:output', 'join:input-0'), edge('join:output', 'm:input')]);
+
+    // Refused (over 1024 bits) or unchanged: the document stays as it is
+    const before = documentStore().sheets;
+    store().updateComposerWords('join', { wordBits: 512, wordCount: 4 });
+    store().updateComposerWords('join', { wordBits: 8 });
+    expect(documentStore().sheets).toBe(before);
+  });
+
   it('toggling an Integer Words word selects it; deselecting removes its edges', () => {
     store().toggleIntegerWordsSelection('w', { bits: 32, index: 1 });
     store().toggleIntegerWordsSelection('w', { bits: 8, index: 0 });

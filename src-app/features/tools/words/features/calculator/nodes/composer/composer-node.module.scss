@@ -1,3 +1,29 @@
+// Integer Words: the selects and the output width, centred in the body (as tall as its inputs
+// need). The left padding is the input labels' room (up to "960–1023")
+.words {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  padding: 12px 20px 12px 76px;
+}
+
+.wordsRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--joy-palette-text-secondary);
+  white-space: nowrap;
+}
+
+.wordsOutput {
+  font-size: 13px;
+  font-family: monospace;
+  color: var(--joy-palette-text-primary);
+}
+
 // "No input connected" under the body, in the selectors' empty-state style
 .emptyState {
   display: flex;

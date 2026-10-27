@@ -17,7 +17,7 @@ export const colorRGBAComposerDefinition: NodeKindDefinition<
   palette: [
     {
       group: 'composer',
-      order: 0,
+      order: 1,
       labelKey: 'tools.words.nodes.composerColorRGBA',
       options: () => undefined,
     },
