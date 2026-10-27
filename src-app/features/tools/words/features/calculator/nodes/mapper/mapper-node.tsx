@@ -1,9 +1,10 @@
 import React, { useMemo } from 'react';
 import { ColorRGBAByteIndexesBE } from '@shared/domain/colors';
-import { CalculatorNodeTypes, CalculatorNodeMapperTypes } from '@shared/tools/words/domain/nodes';
+import { CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
 import { BitsMapper } from '@/words/ui/mappers/bits-mapper';
 import { Color32Mapper } from '@/words/ui/mappers/color32-mapper';
-import { getColor32MapperEditableChannels } from '../../helpers/connection-helpers';
+import { isKind } from '../../node-types/models';
+import { getColor32MapperEditableChannels } from '../../node-types/mapper-color32/model';
 import { NodeHeader } from '../base/node-header';
 import { NodeShell } from '../base/node-shell';
 import nodesStyles from '../nodes.module.scss';
@@ -12,10 +13,12 @@ import { useColor32MapperHandler } from './use-color32-mapper-handler';
 import { useMapperNodeHandler } from './use-mapper-node-handler';
 import { useBitsMapperHandler } from './use-bits-mapper-handler';
 import styles from './mapper-node.module.scss';
-import { MapperNodeProps } from './types';
+import type { KindNodeProps } from '../../node-types/types';
 
-const MapperNodeComponent: React.FC<MapperNodeProps> = ({
+const MapperNodeComponent: React.FC<KindNodeProps> = ({
   node,
+  colorToken,
+  titleKey,
   value,
   zIndex,
   onDelete,
@@ -26,7 +29,11 @@ const MapperNodeComponent: React.FC<MapperNodeProps> = ({
     throw new Error('MapperNode can only render nodes of type "mapper"');
   }
 
-  const { colors, title, connectionDefinitions, nodes, edges } = useMapperNodeHandler({ node });
+  const { colors, title, connectionDefinitions, nodes, edges } = useMapperNodeHandler({
+    node,
+    colorToken,
+    titleKey,
+  });
   const { handleBitsValueChange } = useBitsMapperHandler({
     node,
     nodes,
@@ -80,7 +87,7 @@ const MapperNodeComponent: React.FC<MapperNodeProps> = ({
             {/* Value Display based on mapper type */}
 
             <div className={styles.valueDisplay}>
-              {node.mapType === CalculatorNodeMapperTypes.Bits && (
+              {isKind(node, 'mapper.bits') && (
                 <BitsMapper
                   bits={value?.bits ?? 8}
                   intValue={value?.value ?? 0n}
@@ -88,7 +95,7 @@ const MapperNodeComponent: React.FC<MapperNodeProps> = ({
                   onChange={handleBitsValueChange}
                 />
               )}
-              {node.mapType === CalculatorNodeMapperTypes.Color32 && (
+              {isKind(node, 'mapper.color32') && (
                 <Color32Mapper
                   value={color32Value}
                   locked={lockedChannels}

@@ -1,23 +1,15 @@
-import { numberToAZBase } from '@utils/string';
-import { ColorRGBAKey } from '@shared/domain/colors';
 import { Point } from '@shared/tools/words/domain/sheet';
-import { BitOperations, BitIntResolution } from '@shared/tools/words/domain/blocks';
+import { BitIntResolution } from '@shared/tools/words/domain/blocks';
 import {
   CalculatorNode,
-  CalculatorNodeTypes,
   CalculatorConnectionPointType,
   CalculatorConnectionId,
   CalculatorConnectionPointSubtype,
-  CalculatorNodeMapperTypes,
-  CalculatorNodeSelectorTypes,
 } from '@shared/tools/words/domain/nodes';
 import { AnchorPositioning } from '../types/anchor-positioning';
 import { Edge, edgeTo, getNodeLoops, portKey, samePort, wouldCreateLoop } from '../graph/edges';
-import {
-  integerWordsPortId,
-  isIntegerWordsOutputValid,
-} from '../nodes/selector/integer-words-ports';
 import type { PortValues } from '../hooks/use-node-values';
+import { isKind, modelOf } from '../node-types/models';
 
 export interface ConnectionPointDefinition extends AnchorPositioning {
   id: CalculatorConnectionId;
@@ -36,272 +28,13 @@ export interface ConnectionPoint extends ConnectionPointDefinition {
   absoluteY: number;
 }
 
-export interface NodeDimensions {
-  width: number;
-  height: number;
-  headerHeight: number;
-}
-
-const DEFAULT_NODE_WIDTH = 380;
-const DEFAULT_NODE_HEIGHT = 120;
-const DEFAULT_HEADER_HEIGHT = 38;
-const NUMBER_NODE_WIDTH = 200;
-const NUMBER_NODE_HEIGHT = 100;
-const NUMBER_HEADER_HEIGHT = 38;
-
-export function getNodeDimensions(node: CalculatorNode): NodeDimensions {
-  if (node.type === CalculatorNodeTypes.Number) {
-    return {
-      width: NUMBER_NODE_WIDTH,
-      height: NUMBER_NODE_HEIGHT,
-      headerHeight: NUMBER_HEADER_HEIGHT,
-    };
-  }
-  return {
-    width: DEFAULT_NODE_WIDTH,
-    height: DEFAULT_NODE_HEIGHT,
-    headerHeight: DEFAULT_HEADER_HEIGHT,
-  };
-}
-
 /**
- * Get connection point definitions for a node
- * Uses string identifiers like 'output', 'input-a', 'input-b' instead of numeric indexes
+ * The ports of a node, from its kind (`ports` in node-types/). Port ids are strings like
+ * 'output', 'input-a', 'input-b'.
  */
 export function getNodeConnectionDefinitions(node: CalculatorNode): ConnectionPointDefinition[] {
-  const definitions: ConnectionPointDefinition[] = [];
-
-  // Only operator nodes have inputs
-  if (node.type === CalculatorNodeTypes.Operation) {
-    definitions.push({
-      id: 'output',
-      type: 'transmitter',
-      x: 1,
-      y: 0.5,
-      dataType: 'number',
-    });
-
-    const operation = node.operation;
-
-    // Unary operations (NOT) have one input
-    if (operation === BitOperations.BitwiseNot) {
-      definitions.push({
-        id: 'input-a',
-        type: 'receiver',
-        x: 0,
-        y: 0.5,
-        dataType: 'number',
-        label: 'A',
-      });
-    }
-    // Operations that support dynamic input count (AND, OR, XOR)
-    else if (
-      operation === BitOperations.BitwiseAnd ||
-      operation === BitOperations.BitwiseOr ||
-      operation === BitOperations.BitwiseXor
-    ) {
-      const inputCount = node.inputCount ?? 2; // Default to 2 inputs
-
-      for (let i = 0; i < inputCount; i++) {
-        const yPosition = inputCount === 1 ? 0.5 : 0.25 + (i / (inputCount - 1)) * 0.6; // Distribute evenly from 0.2 to 0.8
-        const letterId = numberToAZBase(i + 1, { letterCase: 'lower' });
-
-        definitions.push({
-          id: `input-${letterId}`,
-          type: 'receiver',
-          x: 0,
-          y: yPosition,
-          dataType: 'number',
-          label: letterId.toUpperCase(),
-        });
-      }
-    }
-    // Binary operations have two inputs
-    else {
-      definitions.push({
-        id: 'input-a',
-        type: 'receiver',
-        x: 0,
-        y: 0.35,
-        dataType: 'number',
-        label: 'A',
-      });
-      definitions.push({
-        id: 'input-b',
-        type: 'receiver',
-        x: 0,
-        y: 0.65,
-        dataType: 'number',
-        label: 'B',
-      });
-    }
-  } else if (node.type === CalculatorNodeTypes.Number) {
-    definitions.push({
-      id: 'output',
-      type: 'transmitter',
-      x: 1,
-      y: 0.5,
-      dataType: 'number',
-    });
-
-    definitions.push({
-      id: 'mapper-a',
-      type: 'transmitter',
-      subType: 'mapper',
-      x: 1,
-      y: 1,
-      dataType: 'mapper',
-      positionMode: 'anchor',
-      anchorId: 'mapper-a-anchor',
-      anchorAlign: null,
-      anchorVerticalAlign: 'center',
-    });
-  } else if (node.type === CalculatorNodeTypes.Mapper) {
-    if (node.mapType === 'bits') {
-      definitions.push({
-        id: 'input-mapper',
-        type: 'receiver',
-        subType: 'mapper',
-        x: 0,
-        y: 0.5,
-        dataType: 'mapper',
-      });
-    } else if (node.mapType === 'color32') {
-      // Color32 mapper has 5 mapper connections on the RIGHT side
-      // 32-bit color input (right top)
-      definitions.push({
-        id: 'input-color32',
-        type: 'receiver',
-        subType: 'mapper',
-        x: 0,
-        y: 0.15,
-        dataType: 'mapper',
-        bitResolution: 32,
-        label: 'C32',
-      });
-
-      // 8-bit RGBA inputs (right side, below 32-bit)
-      const rgbaInputs = [
-        { id: 'input-r', label: 'R', y: 0.35 },
-        { id: 'input-g', label: 'G', y: 0.5 },
-        { id: 'input-b', label: 'B', y: 0.65 },
-        { id: 'input-a', label: 'A', y: 0.8 },
-      ];
-
-      rgbaInputs.forEach(input => {
-        definitions.push({
-          id: input.id,
-          type: 'receiver',
-          subType: 'mapper',
-          x: 0,
-          y: input.y,
-          dataType: 'mapper',
-          bitResolution: 8,
-          label: input.label,
-        });
-      });
-    }
-  } else if (node.type === CalculatorNodeTypes.Selector) {
-    // Selector node has one input on the left
-    definitions.push({
-      id: 'input',
-      type: 'receiver',
-      x: 0,
-      y: 0.5,
-      dataType: 'number',
-    });
-
-    // Handle ColorRGBA selector fixed outputs
-    if (node.selectorType === CalculatorNodeSelectorTypes.ColorRGBA) {
-      const rgbaOutputs = [
-        { id: 'output-r', label: 'R', y: 0.2 },
-        { id: 'output-g', label: 'G', y: 0.4 },
-        { id: 'output-b', label: 'B', y: 0.6 },
-        { id: 'output-a', label: 'A', y: 0.8 },
-      ];
-
-      rgbaOutputs.forEach(output => {
-        definitions.push({
-          id: output.id,
-          type: 'transmitter',
-          x: 1,
-          y: output.y,
-          dataType: 'number',
-          bitResolution: 8,
-          label: output.label,
-          positionMode: 'anchor',
-          anchorId: output.id,
-          anchorAlign: null,
-          anchorVerticalAlign: 'center',
-        });
-      });
-
-      return definitions;
-    }
-
-    // And one output on the right per selected word (IntegerWords selector), largest words first
-    const selections = [...(node.selections ?? [])].sort(
-      (a, b) => b.bits - a.bits || a.index - b.index
-    );
-
-    // Space-evenly (like CSS): N dots create N+1 equal gaps (before first, between, after last),
-    // in relative units (0-1)
-    const gap = 1 / (selections.length + 1);
-
-    selections.forEach((selection, index) => {
-      definitions.push({
-        id: integerWordsPortId(selection),
-        type: 'transmitter',
-        x: 1,
-        y: gap * (index + 1),
-        dataType: 'number',
-        bitResolution: selection.bits,
-        label: `${selection.bits}:${selection.index + 1}`, // One-based label
-      });
-    });
-  } else if (node.type === CalculatorNodeTypes.Monitor) {
-    definitions.push({
-      id: 'input',
-      type: 'receiver',
-      x: 0,
-      y: 0.5,
-      dataType: 'number',
-    });
-  }
-
-  return definitions;
-}
-
-export interface DynamicInputCountDefinition {
-  supportsDynamicInputs: boolean;
-  minInputs: number;
-  maxInputs: number;
-}
-
-export function getNodeDynamicInputCountDefinitions(
-  node: CalculatorNode
-): DynamicInputCountDefinition {
-  if (node.type === CalculatorNodeTypes.Operation) {
-    const operation = node.operation;
-
-    if (
-      operation === BitOperations.BitwiseAnd ||
-      operation === BitOperations.BitwiseOr ||
-      operation === BitOperations.BitwiseXor
-    ) {
-      return {
-        supportsDynamicInputs: true,
-        minInputs: 2,
-        maxInputs: 6,
-      };
-    }
-  }
-
-  return {
-    supportsDynamicInputs: false,
-    minInputs: 2,
-    maxInputs: 2,
-  };
+  // A node of an unknown kind has no ports (its edges are kept, not drawn)
+  return modelOf(node)?.ports(node) ?? [];
 }
 
 export function getDistance(p1: Point, p2: Point): number {
@@ -393,7 +126,7 @@ export function isConnectionValid(
   // Validate bit resolution matches if defined
   if (fromPoint.bitResolution && toPoint.bitResolution) {
     const fromNode = nodes.find(n => n.id === fromPoint.nodeId);
-    if (fromNode && fromNode.type === CalculatorNodeTypes.Number) {
+    if (isKind(fromNode, 'number')) {
       // For number nodes, check the actual bit resolution
       // For now, we'll use the defined bit resolution
       if (fromPoint.bitResolution !== toPoint.bitResolution) {
@@ -420,11 +153,6 @@ export function isConnectionValid(
   return true;
 }
 
-/** The Color RGBA selector takes exactly one 32-bit color */
-export function isColorRGBAInputWidthValid(inputBits: number): boolean {
-  return inputBits === 32;
-}
-
 export interface InvalidPortsContext {
   /** Port values per node (from computeNodeValues) */
   portValues: ReadonlyMap<string, PortValues>;
@@ -447,40 +175,14 @@ export interface InvalidPortsContext {
 export function getInvalidPorts(
   nodes: CalculatorNode[],
   edges: readonly Edge[],
-  { portValues, nodeBitResolutions, references }: InvalidPortsContext
+  context: InvalidPortsContext
 ): Set<string> {
   const invalid = new Set<string>();
-  const markInvalid = (node: string, port: string) => invalid.add(portKey({ node, port }));
 
+  // The kinds' own rules
   for (const node of nodes) {
-    for (const def of getNodeConnectionDefinitions(node)) {
-      if (isConnectionInvalid(node, def.id, nodes, edges, nodeBitResolutions)) {
-        markInvalid(node.id, def.id);
-      }
-    }
-
-    if (node.type === CalculatorNodeTypes.Number) {
-      if (node.refId != null && node.data == null && !references.has(node.refId)) {
-        markInvalid(node.id, 'output');
-        markInvalid(node.id, 'mapper-a');
-      }
-    } else if (node.type === CalculatorNodeTypes.Selector) {
-      // Without an input (or with an input that has no value) nothing is in conflict
-      const inputBits = portValues.get(node.id)?.get('input')?.bits;
-      if (inputBits === undefined) continue;
-
-      if (node.selectorType === CalculatorNodeSelectorTypes.IntegerWords) {
-        for (const selection of node.selections ?? []) {
-          const portId = integerWordsPortId(selection);
-          if (!isIntegerWordsOutputValid(portId, inputBits)) {
-            markInvalid(node.id, portId);
-          }
-        }
-      } else if (node.selectorType === CalculatorNodeSelectorTypes.ColorRGBA) {
-        if (!isColorRGBAInputWidthValid(inputBits)) {
-          markInvalid(node.id, 'input');
-        }
-      }
+    for (const port of modelOf(node)?.invalidPorts?.(node, { nodes, edges, ...context }) ?? []) {
+      invalid.add(portKey({ node: node.id, port }));
     }
   }
 
@@ -496,92 +198,4 @@ export function getInvalidPorts(
   }
 
   return invalid;
-}
-
-/**
- * Generic connection validation that checks if a connection is invalid
- * This is called for each connection point to determine visual styling
- *
- * @param node - The node containing the connection point
- * @param pointId - The connection point ID to check
- * @param nodes - All calculator nodes
- * @param edges - The sheet's edges
- * @param nodeBitResolutions - Optional map of nodeId -> bit resolution (from computeNodeValues)
- */
-export function isConnectionInvalid(
-  node: CalculatorNode,
-  pointId: string,
-  nodes: CalculatorNode[],
-  edges: readonly Edge[],
-  nodeBitResolutions?: Map<string, BitIntResolution>
-): boolean {
-  // Color32 mapper specific validation
-  if (
-    node.type === CalculatorNodeTypes.Mapper &&
-    node.mapType === CalculatorNodeMapperTypes.Color32
-  ) {
-    const sourceOf = (port: string) => edgeTo(edges, { node: node.id, port })?.from;
-
-    // If 32-bit color input is connected, connected 8-bit inputs conflict with it
-    if (
-      sourceOf('input-color32') &&
-      ['input-r', 'input-g', 'input-b', 'input-a'].includes(pointId)
-    ) {
-      return !!sourceOf(pointId);
-    }
-
-    // Check bit resolution mismatch
-    const source = sourceOf(pointId);
-    const sourceNode = source && nodes.find(n => n.id === source.node);
-    if (sourceNode && sourceNode.type === CalculatorNodeTypes.Number) {
-      // Get expected bit resolution for this connection point
-      const expectedBits = pointId === 'input-color32' ? 32 : 8;
-
-      // Actual source bit resolution: pre-computed when given, otherwise from the node's value
-      const sourceBits: BitIntResolution | undefined = nodeBitResolutions
-        ? nodeBitResolutions.get(sourceNode.id)
-        : sourceNode.data?.int?.getResolution();
-
-      // If bit resolution doesn't match, mark as invalid
-      if (sourceBits !== undefined && sourceBits !== expectedBits) {
-        return true;
-      }
-    }
-  }
-
-  // Rules that need computed values (selector widths, loops, missing references) are in
-  // getInvalidPorts
-
-  return false;
-}
-
-/**
- * Which channels of a Color32 mapper can be edited. A channel is editable only when it has a valid
- * source: a valid C32 connection makes all four editable; without C32 each channel depends on its
- * own input.
- *
- * @param node - The Color32 mapper node
- * @param edges - The sheet's edges
- * @param invalidPorts - Keys (`portKey`) of ports whose connection is invalid
- */
-export function getColor32MapperEditableChannels(
-  node: CalculatorNode,
-  edges: readonly Edge[],
-  invalidPorts: ReadonlySet<string>
-): Record<ColorRGBAKey, boolean> {
-  const isConnected = (port: string) => !!edgeTo(edges, { node: node.id, port });
-  const isValidSource = (port: string) =>
-    isConnected(port) && !invalidPorts.has(portKey({ node: node.id, port }));
-
-  if (isConnected('input-color32')) {
-    const editable = isValidSource('input-color32');
-    return { r: editable, g: editable, b: editable, a: editable };
-  }
-
-  return {
-    r: isValidSource('input-r'),
-    g: isValidSource('input-g'),
-    b: isValidSource('input-b'),
-    a: isValidSource('input-a'),
-  };
 }

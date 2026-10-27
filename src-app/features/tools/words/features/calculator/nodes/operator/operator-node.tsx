@@ -1,13 +1,14 @@
 import React, { useMemo } from 'react';
 import cc from 'classcat';
-import { BitOperations, BitIntResolution } from '@shared/tools/words/domain/blocks';
+import { useTranslation } from 'react-i18next';
 import { CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
 import { useCalculatorStore } from '@/words/stores/calculator-store';
 import { CompactNumberView } from '@/words/ui/compact-number/compact-number-view';
 import {
-  getNodeConnectionDefinitions,
   getNodeDynamicInputCountDefinitions,
-} from '../../helpers/connection-helpers';
+  operationLabelKey,
+  operationModel,
+} from '../../node-types/operation/model';
 import { DynamicConnectionSpinner } from '../../ui/dynamic-connection-spinner';
 import { BaseNode } from '../base/base-node';
 import { useNodeColors } from '../use-node-colors';
@@ -15,24 +16,11 @@ import { NodeHeader } from '../base/node-header';
 import { NodeShell } from '../base/node-shell';
 import nodesStyles from '../nodes.module.scss';
 import styles from './operator-node.module.scss';
-import { NodeProps } from '../../types/nodes';
+import type { KindNodeProps } from '../../node-types/types';
 
-export interface OperatorNodeProps extends NodeProps {
-  value: { value: bigint; bits: BitIntResolution } | null;
-}
-
-const operatorLabels: Record<string, string> = {
-  [BitOperations.BitwiseAnd]: 'AND',
-  [BitOperations.BitwiseOr]: 'OR',
-  [BitOperations.BitwiseXor]: 'XOR',
-  [BitOperations.BitwiseNot]: 'NOT',
-  [BitOperations.ShiftLeft]: '<<',
-  [BitOperations.ShiftRight]: '>>',
-  [BitOperations.ShiftRightUnsigned]: '>>>',
-};
-
-const OperatorNodeComponent: React.FC<OperatorNodeProps> = ({
+const OperatorNodeComponent: React.FC<KindNodeProps> = ({
   node,
+  colorToken,
   value,
   zIndex,
   onDelete,
@@ -43,13 +31,14 @@ const OperatorNodeComponent: React.FC<OperatorNodeProps> = ({
     throw new Error('OperatorNode can only render nodes of type "operator"');
   }
 
-  const colors = useNodeColors(node);
+  const { t } = useTranslation();
+  const colors = useNodeColors(colorToken);
   const updateNodeInputCount = useCalculatorStore(state => state.updateNodeInputCount);
 
-  const connectionDefinitions = useMemo(() => getNodeConnectionDefinitions(node), [node]);
+  const connectionDefinitions = useMemo(() => operationModel.ports(node), [node]);
   const inputDefinitions = useMemo(() => getNodeDynamicInputCountDefinitions(node), [node]);
 
-  const operatorLabel = operatorLabels[node.operation] || node.operation;
+  const operatorLabel = t(operationLabelKey(node.operation));
 
   const handleInputCountAdjust = (adjustment: 1 | -1) => () => {
     if (!inputDefinitions.supportsDynamicInputs) return;

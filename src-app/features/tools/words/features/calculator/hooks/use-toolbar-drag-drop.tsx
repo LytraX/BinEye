@@ -1,45 +1,39 @@
-import { nanoid } from 'nanoid';
 import { useCallback, useState } from 'react';
 import type { DragStartEvent, DragEndEvent } from '@dnd-kit/core';
 import { Point } from '@shared/tools/words/domain/sheet';
-import { SignMap } from '@shared/data-access/signmap';
-import { BitInt } from '@shared/data-access/bitint';
 import { themeColor } from '@shared/theme/theme';
-import { BitOperations, BitOperation } from '@shared/tools/words/domain/blocks';
-import { CalculatorNodeTypes, CalculatorNode } from '@shared/tools/words/domain/nodes';
+import { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import { useTranslation } from '@i18n';
 import { createMenuAnchor } from '../helpers/dnd-menu-anchor-helper';
+import { paletteButton } from '../node-types/palette';
+import { nodeAccentColor } from '../node-types/registry';
 
 interface UseToolbarDragDropParams {
   containerRef: React.RefObject<HTMLDivElement | null>;
   screenToWorld: (clientX: number, clientY: number) => Point;
   addNode: (node: CalculatorNode) => void;
-  showNumberLinkMenu: (anchor: HTMLElement, position: Point) => void;
-  showMapperMenu: (anchor: HTMLElement, position: Point) => void;
-  showSelectorMenu: (anchor: HTMLElement, position: Point) => void;
-  showMonitorMenu: (anchor: HTMLElement, position: Point) => void;
+  showPaletteMenu: (button: string, anchor: HTMLElement, position: Point) => void;
+}
+
+/** What a toolbar button carries while it is dragged (see DraggableButton) */
+interface DragData {
+  buttonId: string;
 }
 
 export function useToolbarDragDrop({
   containerRef,
   screenToWorld,
   addNode,
-  showNumberLinkMenu,
-  showMapperMenu,
-  showSelectorMenu,
-  showMonitorMenu,
+  showPaletteMenu,
 }: UseToolbarDragDropParams) {
-  const { t } = useTranslation('tools.words');
+  const { t } = useTranslation();
   const [activeDragId, setActiveDragId] = useState<string | null>(null);
-  const [activeDragData, setActiveDragData] = useState<{
-    nodeType: string;
-    operation?: string;
-  } | null>(null);
+  const [activeDragData, setActiveDragData] = useState<DragData | null>(null);
 
   // Handle drag start from toolbar buttons
   const handleDragStart = useCallback((event: DragStartEvent) => {
     setActiveDragId(event.active.id as string);
-    const dragData = event.active.data.current as { nodeType: string; operation?: string };
+    const dragData = event.active.data.current as DragData;
     setActiveDragData(dragData);
   }, []);
 
@@ -48,14 +42,11 @@ export function useToolbarDragDrop({
     (event: DragEndEvent) => {
       const { active, delta } = event;
 
-      // Get the node type and operation from the dragged item
-      const { nodeType, operation } = active.data.current as {
-        nodeType: string;
-        operation?: string;
-      };
+      // The toolbar button that was dragged
+      const button = paletteButton((active.data.current as DragData).buttonId);
 
       // Calculate drop position in canvas coordinates
-      if (!containerRef.current) {
+      if (!containerRef.current || !button) {
         setActiveDragId(null);
         setActiveDragData(null);
         return;
@@ -96,128 +87,31 @@ export function useToolbarDragDrop({
       // Convert to world coordinates
       const { x, y } = screenToWorld(finalX, finalY);
 
-      // Handle number-link drop - show menu to select which number sheet
-      if (nodeType === 'number-link') {
-        const tempAnchor = createMenuAnchor({ finalX, finalY, menuType: 'number-link' });
-        showNumberLinkMenu(tempAnchor, { x, y });
-
-        setActiveDragId(null);
-        setActiveDragData(null);
-        return;
-      }
-
-      // Handle mapper drop - show menu to select mapper type
-      if (nodeType === CalculatorNodeTypes.Mapper) {
-        const tempAnchor = createMenuAnchor({ finalX, finalY, menuType: 'mapper' });
-        showMapperMenu(tempAnchor, { x, y });
-
-        setActiveDragId(null);
-        setActiveDragData(null);
-        return;
-      }
-
-      if (nodeType === CalculatorNodeTypes.Selector) {
-        const tempAnchor = createMenuAnchor({ finalX, finalY, menuType: 'selector' });
-        showSelectorMenu(tempAnchor, { x, y });
-
-        setActiveDragId(null);
-        setActiveDragData(null);
-        return;
-      }
-
-      if (nodeType === CalculatorNodeTypes.Monitor) {
-        const tempAnchor = createMenuAnchor({ finalX, finalY, menuType: 'monitor' });
-        showMonitorMenu(tempAnchor, { x, y });
-
-        setActiveDragId(null);
-        setActiveDragData(null);
-        return;
-      }
-
-      // Create the node at drop position
-      if (nodeType === CalculatorNodeTypes.Number) {
-        const newNode: CalculatorNode = {
-          id: nanoid(),
-          type: CalculatorNodeTypes.Number,
-          x,
-          y,
-          refId: null,
-          data: {
-            int: new BitInt(0n, 8),
-            signMap: new SignMap(),
-          },
-        };
-        addNode(newNode);
-      } else if (nodeType === CalculatorNodeTypes.Operation && operation) {
-        // Check if this operation supports dynamic inputs
-        const supportsDynamicInputs =
-          operation === BitOperations.BitwiseAnd ||
-          operation === BitOperations.BitwiseOr ||
-          operation === BitOperations.BitwiseXor;
-
-        const newNode: CalculatorNode = {
-          id: nanoid(),
-          type: CalculatorNodeTypes.Operation,
-          x,
-          y,
-          operation: operation as BitOperation,
-          ...(supportsDynamicInputs && { inputCount: 2 }),
-        };
-        addNode(newNode);
+      if (button.type === 'menu' || button.entry.numberSheet) {
+        // Show the button's menu at the drop position (the node type, or the number sheet)
+        const tempAnchor = createMenuAnchor({ finalX, finalY, menuType: button.id });
+        showPaletteMenu(button.id, tempAnchor, { x, y });
+      } else {
+        // Create the node at drop position
+        addNode(button.entry.create({ x, y }, null));
       }
 
       // Clear active drag
       setActiveDragId(null);
       setActiveDragData(null);
     },
-    [
-      containerRef,
-      screenToWorld,
-      showNumberLinkMenu,
-      showMapperMenu,
-      showSelectorMenu,
-      showMonitorMenu,
-      addNode,
-    ]
+    [containerRef, screenToWorld, showPaletteMenu, addNode]
   );
 
   // Get overlay content based on active drag
   const getOverlayContent = useCallback(() => {
     if (!activeDragId || !activeDragData) return null;
 
-    const { nodeType, operation } = activeDragData;
+    const button = paletteButton(activeDragData.buttonId);
+    if (!button) return null;
 
-    let label = '';
-    let backgroundColor = '';
-
-    if (nodeType === 'number-link') {
-      label = t('nodes.numberLink');
-      backgroundColor = themeColor('tools.words.sheets.calculator.nodes.numberReference.accent');
-    } else if (nodeType === CalculatorNodeTypes.Number) {
-      label = t('nodes.number');
-      backgroundColor = themeColor('tools.words.sheets.calculator.nodes.numberAtomic.accent');
-    } else if (nodeType === CalculatorNodeTypes.Operation) {
-      backgroundColor = themeColor('tools.words.sheets.calculator.nodes.operationBitwise.accent');
-      if (operation === BitOperations.BitwiseAnd) label = 'AND';
-      else if (operation === BitOperations.BitwiseOr) label = 'OR';
-      else if (operation === BitOperations.BitwiseXor) label = 'XOR';
-      else if (operation === BitOperations.BitwiseNot) label = 'NOT';
-      else if (operation === BitOperations.ShiftLeft) label = '<<';
-      else if (operation === BitOperations.ShiftRight) label = '>>';
-      else if (operation === BitOperations.ShiftRightUnsigned) label = '>>>';
-    } else if (nodeType === CalculatorNodeTypes.Mapper) {
-      label = t('nodes.mapper');
-      backgroundColor = themeColor('tools.words.sheets.calculator.nodes.mapper.accent');
-    } else if (nodeType === CalculatorNodeTypes.Selector) {
-      label = t('nodes.selector');
-      backgroundColor = themeColor('tools.words.sheets.calculator.nodes.selector.accent');
-    } else if (nodeType === CalculatorNodeTypes.Monitor) {
-      label = t('nodes.monitor');
-      backgroundColor = themeColor('tools.words.sheets.calculator.nodes.monitor.accent');
-    }
-
-    if (!label) return null;
-
+    const label = t(button.labelKey);
+    const backgroundColor = nodeAccentColor(button.colorToken);
     const textColor = themeColor('tools.words.sheets.calculator.nodes.text');
 
     return (

@@ -1,7 +1,8 @@
 import { useCallback } from 'react';
-import { CalculatorNode, CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
+import { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import { useCalculatorStore } from '@/words/stores/calculator-store';
 import { Edge, sourceOf } from '../../graph/edges';
+import { isKind } from '../../node-types/models';
 import { MapperNodeValue } from './types';
 
 export function useBitsMapperHandler({
@@ -24,7 +25,7 @@ export function useBitsMapperHandler({
       // Find the source node from the mapper's input connection
       const source = sourceOf(edges, { node: node.id, port: 'input-mapper' });
       const sourceNode = source && nodes.find(n => n.id === source.node);
-      if (!sourceNode || sourceNode.type !== CalculatorNodeTypes.Number) {
+      if (!isKind(sourceNode, 'number')) {
         return;
       }
 

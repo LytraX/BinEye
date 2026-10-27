@@ -1,9 +1,8 @@
 import { useRef, useEffect, useCallback } from 'react';
-import { CalculatorNode, CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
-import { themeColor } from '@shared/theme/theme';
-import { getNodeDimensions } from '@/words/features/calculator/helpers/connection-helpers';
+import { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import { useCalculatorStore } from '@/words/stores/calculator-store';
 import { CalculatorEngine } from '../engine/calculator-engine';
+import { nodeAccentColor, nodeColorToken, nodeMinSize } from '../node-types/registry';
 
 const MINIMAP_PADDING = 80;
 const NODE_CORNER_RADIUS = 2;
@@ -23,26 +22,6 @@ interface MinimapTransform {
   offsetY: number;
 }
 
-function getNodeAccentColor(node: CalculatorNode): string {
-  let nodeTypeKey: string;
-
-  if (node.type === CalculatorNodeTypes.Number) {
-    nodeTypeKey = node.refId ? 'numberReference' : 'numberAtomic';
-  } else if (node.type === CalculatorNodeTypes.Operation) {
-    nodeTypeKey = 'operationBitwise';
-  } else if (node.type === CalculatorNodeTypes.Mapper) {
-    nodeTypeKey = 'mapper';
-  } else if (node.type === CalculatorNodeTypes.Selector) {
-    nodeTypeKey = 'selector';
-  } else if (node.type === CalculatorNodeTypes.Monitor) {
-    nodeTypeKey = 'monitor';
-  } else {
-    nodeTypeKey = 'numberAtomic';
-  }
-
-  return themeColor(`tools.words.sheets.calculator.nodes.${nodeTypeKey}.accent`);
-}
-
 function hexToRgba(hex: string, alpha: number): string {
   const r = parseInt(hex.slice(1, 3), 16);
   const g = parseInt(hex.slice(3, 5), 16);
@@ -55,8 +34,8 @@ function getNodeRect(engine: CalculatorEngine, node: CalculatorNode) {
   const rect = engine.getNodeRect(node.id);
   if (rect) return rect;
   const position = engine.getNodePosition(node.id) ?? node;
-  const defaults = getNodeDimensions(node);
-  return { x: position.x, y: position.y, width: defaults.width, height: defaults.height };
+  const { width, height } = nodeMinSize(node);
+  return { x: position.x, y: position.y, width, height };
 }
 
 function computeBounds(engine: CalculatorEngine, nodes: CalculatorNode[]): MinimapBounds | null {
@@ -152,7 +131,7 @@ export function useCalculatorMinimap({
       const w = rect.width * scale;
       const h = rect.height * scale;
 
-      ctx.fillStyle = hexToRgba(getNodeAccentColor(node), NODE_ALPHA);
+      ctx.fillStyle = hexToRgba(nodeAccentColor(nodeColorToken(node)), NODE_ALPHA);
       ctx.beginPath();
       ctx.roundRect(x, y, w, h, Math.min(NODE_CORNER_RADIUS, w / 2, h / 2));
       ctx.fill();

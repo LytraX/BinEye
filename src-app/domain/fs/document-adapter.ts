@@ -6,8 +6,8 @@
  * - `BitInt`/`SignMap` ↔ plain `bigint` and sign map records (number sheets and Number nodes).
  *
  * Calculator `edges` and Integer Words `selections` are the store's own shape and pass through
- * (copied). Nodes of a type the codec doesn't know (D7) go into the calculator store as their v2
- * object, and come back unchanged.
+ * (copied). Nodes of a kind the codec doesn't know (an unknown type or subtype, D7) go into the
+ * calculator store as their v2 object, and come back unchanged.
  */
 import {
   CalculatorNode,
@@ -21,8 +21,8 @@ import {
   DocumentV2,
   DOCUMENT_V2_VERSION,
   Edge,
+  hasUnknownKind,
   isKnownNode,
-  KNOWN_NODE_TYPES,
   KnownNodeV2,
   maskInt,
   NodeV2,
@@ -33,9 +33,9 @@ import { BitsSheet } from '@data-access/bitssheet';
 import { CalculatorSheet } from '@data-access/calculatorsheet';
 import { WordsSheet } from '@data-access/types';
 
-/** Whether a calculator store node is of a type the codec doesn't know (kept opaque, D7) */
+/** Whether a calculator store node is of a kind the codec doesn't know (kept opaque, D7) */
 export function isOpaqueStoreNode(node: { type: string }): boolean {
-  return !KNOWN_NODE_TYPES.includes(node.type);
+  return hasUnknownKind(node);
 }
 
 function knownNodeFromDocument(node: KnownNodeV2): CalculatorNode {

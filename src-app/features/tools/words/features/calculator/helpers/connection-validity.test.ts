@@ -11,19 +11,15 @@ import {
 import type { BitsSheetReference } from '@/words/stores/calculator-store';
 import { computeNodeValues, getNodeValue } from '../hooks/use-node-values';
 import { canReach, disconnectReceiver, getNodeLoops } from '../graph/edges';
-import { isIntegerWordsOutputValid } from '../nodes/selector/integer-words-ports';
-import {
-  ConnectionPoint,
-  getColor32MapperEditableChannels,
-  getInvalidPorts,
-  isConnectionValid,
-} from './connection-helpers';
+import { isIntegerWordsOutputValid } from '../node-types/selector-integer-words/ports';
+import { ConnectionPoint, getInvalidPorts, isConnectionValid } from './connection-helpers';
+import { getColor32MapperEditableChannels } from '../node-types/mapper-color32/model';
 import { connect as graphConnect, Edge, PortRef } from '../graph/edges';
 import {
   parseIntegerWordsPortId,
   sameSelection,
   Selection,
-} from '../nodes/selector/integer-words-ports';
+} from '../node-types/selector-integer-words/ports';
 
 const base = { x: 0, y: 0 };
 

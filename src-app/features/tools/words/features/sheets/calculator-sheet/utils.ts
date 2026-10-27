@@ -1,7 +1,7 @@
 import { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import { Point } from '@shared/tools/words/domain/sheet';
 import { CalculatorEngine } from '@/words/features/calculator/engine/calculator-engine';
-import { getNodeDimensions } from '@/words/features/calculator/helpers/connection-helpers';
+import { nodeMinSize } from '@/words/features/calculator/node-types/registry';
 
 interface Rect {
   x: number;
@@ -9,18 +9,6 @@ interface Rect {
   width: number;
   height: number;
 }
-
-/**
- * Approximate rendered sizes (header included) of nodes that haven't been rendered yet, used to
- * place new nodes without overlapping existing ones
- */
-export const NEW_NODE_SIZES = {
-  number: { width: 200, height: 150 },
-  operator: { width: 360, height: 150 },
-  mapper: { width: 360, height: 160 },
-  selector: { width: 280, height: 260 },
-  monitor: { width: 350, height: 280 },
-} as const;
 
 // Helper to find optimal position within viewport, avoiding overlaps
 export function findOptimalPosition(
@@ -66,7 +54,7 @@ export function findOptimalPosition(
 /**
  * Find a position for a new node within the visible area, avoiding existing nodes (using their
  * measured sizes from the engine)
- * @param nodeWidth Expected width of the node to be added (see NEW_NODE_SIZES)
+ * @param nodeWidth Expected width of the node to be added (its kind's `view.minSize`)
  * @param nodeHeight Expected height of the node to be added
  * @returns Position {x, y} or null if the canvas isn't mounted
  */
@@ -89,7 +77,7 @@ export function getOptimalNodePosition(
   };
 
   const existingRects = nodes.map(
-    node => engine.getNodeRect(node.id) ?? { x: node.x, y: node.y, ...getNodeDimensions(node) }
+    node => engine.getNodeRect(node.id) ?? { x: node.x, y: node.y, ...nodeMinSize(node) }
   );
 
   return findOptimalPosition(existingRects, viewportBounds, nodeWidth, nodeHeight);

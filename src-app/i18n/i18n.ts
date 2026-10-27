@@ -17,6 +17,9 @@ type NestedKeys<T> = {
 
 type AllKeys = NestedKeys<typeof en>;
 
+/** Every translation key, in full (`tools.words.nodes.number`) */
+export type TranslationKey = AllKeys;
+
 // Scoped key extractor
 type ExtractScopedKeys<All extends string, Scope extends string | undefined> = Scope extends string
   ? All extends `${Scope}.${infer Rest}`

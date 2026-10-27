@@ -340,6 +340,18 @@ describe('loading documents into the stores', () => {
       note: 'made by a newer 2.x',
     });
   });
+
+  it('a known node type with an unknown subtype goes into the calculator store as is (D7)', () => {
+    open('edge-cases/v2-unknown-node-subtype.words.bineye', FILE);
+    const { nodes, edges } = calculatorState(useCalculatorStore);
+    const file = readFixtureJson<{ sheets: { nodes: object[]; edges: object[] }[] }>(
+      'edge-cases/v2-unknown-node-subtype.words.bineye'
+    ).sheets[0];
+    expect(nodes.filter(n => ['graph', 'split'].includes((n as { id: string }).id))).toEqual(
+      file.nodes.slice(1, 3)
+    );
+    expect(edges).toEqual(file.edges);
+  });
 });
 
 describe('saving documents', () => {
@@ -430,6 +442,15 @@ describe('saving documents', () => {
     expect(JSON.parse(save())).toEqual(
       readFixtureJson('edge-cases/v2-unknown-node-type.words.bineye')
     );
+  });
+
+  it('an unknown node subtype and its edges survive load -> save unchanged', () => {
+    const name = 'edge-cases/v2-unknown-node-subtype.words.bineye';
+    open(name, FILE);
+    const text = save();
+    expect(JSON.parse(text)).toEqual(readFixtureJson(name));
+    // Fields in their order, too
+    expect(text).toBe(JSON.stringify(readFixtureJson(name), null, 2));
   });
 
   it.each([...NUMBER_DOCUMENT_FIXTURES, ...CALCULATOR_DOCUMENT_FIXTURES])(

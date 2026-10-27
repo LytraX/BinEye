@@ -202,7 +202,7 @@ Changes from 1.5.4:
 | `type` | `"calculator"` | yes | |
 | `zoom` | number | yes | 1 for a new sheet |
 | `pan` | `{x: number, y: number}` | yes | |
-| `nodes` | array of nodes | yes | one unknown node `type` fails the whole document. **Changed in 2.0:** kept as an opaque node (D7), see [Document v2](DOCUMENT_V2.md#unknown-node-types-d7) |
+| `nodes` | array of nodes | yes | one unknown node `type` fails the whole document. **Changed in 2.0:** kept as an opaque node (D7), see [Document v2](DOCUMENT_V2.md#unknown-node-kinds-d7) |
 
 ### Nodes
 

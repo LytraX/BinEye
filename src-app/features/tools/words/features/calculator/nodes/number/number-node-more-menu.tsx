@@ -1,5 +1,4 @@
 import { useTranslation } from 'react-i18next';
-import { isBitIntNumberNode, isReferencedNumberNode } from '@domain/utils';
 import { ContextMenu } from '@ui/menu';
 import { SheetSelectionChip } from '@/words/ui/sheet-selection-chip';
 import {
@@ -7,8 +6,10 @@ import {
   useCalculatorStore,
   useSheetsStoreNumberSheets,
 } from '@/words/stores';
+import { isReferencedNumberNode } from '../../node-types/number/model';
+import type { MoreMenuProps } from '../../node-types/types';
 
-export function NumberNodeMoreMenu() {
+export function NumberNodeMoreMenu({ active }: MoreMenuProps) {
   const { t } = useTranslation();
   const sheets = useSheetsStoreNumberSheets();
   const clipboardCopyNumberNode = useCalculatorStore(state => state.clipboardCopyNumberNode);
@@ -18,7 +19,7 @@ export function NumberNodeMoreMenu() {
   const { anchorEl, node, hideMoreMenu } = useCalculatorNodeMoreMenu();
   const isReference = isReferencedNumberNode(node);
   const refId = isReference && node ? node.refId : null;
-  const isOpened = Boolean(anchorEl) && (isReference || isBitIntNumberNode(node));
+  const isOpened = Boolean(anchorEl) && active;
 
   const handleCopyValue = () => {
     if (!node) return;

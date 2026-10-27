@@ -1,33 +1,22 @@
 import { useMemo } from 'react';
 import { useTranslation } from '@i18n';
-import { CalculatorNodeSelectorTypes } from '@shared/tools/words/domain/nodes';
 import { useCalculatorStore } from '@/words/stores/calculator-store';
-import { getNodeConnectionDefinitions } from '../../helpers/connection-helpers';
+import { modelOf } from '../../node-types/models';
 import { useNodeColors } from '../use-node-colors';
-import { NodeProps } from '../../types/nodes';
+import type { KindNodeProps } from '../../node-types/types';
 
-export function useSelectorNodeHandler({ node }: Pick<NodeProps, 'node'>) {
-  const { t } = useTranslation('tools.words');
-  const colors = useNodeColors(node);
-  const connectionDefinitions = useMemo(() => getNodeConnectionDefinitions(node), [node]);
+export function useSelectorNodeHandler({
+  node,
+  colorToken,
+  titleKey,
+}: Pick<KindNodeProps, 'node' | 'colorToken' | 'titleKey'>) {
+  const { t } = useTranslation();
+  const colors = useNodeColors(colorToken);
+  // Any selector kind
+  const connectionDefinitions = useMemo(() => modelOf(node)?.ports(node) ?? [], [node]);
   const nodes = useCalculatorStore(state => state.nodes);
 
-  const title = useMemo(() => {
-    if (node.type !== 'selector') {
-      return t('nodes.selector');
-    }
-
-    switch (node.selectorType) {
-      case CalculatorNodeSelectorTypes.IntegerWords:
-        return t('nodes.selectorIntegerWords');
-      case CalculatorNodeSelectorTypes.ColorRGBA:
-        return t('nodes.selectorColorRGBA');
-      case CalculatorNodeSelectorTypes.BitRange:
-        return t('nodes.selectorBitRange');
-      default:
-        return t('nodes.selector');
-    }
-  }, [node, t]);
+  const title = t(titleKey);
 
   return {
     colors,

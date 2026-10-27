@@ -1,13 +1,7 @@
 import { themeColor } from '@shared/theme/theme';
-import {
-  CalculatorNode,
-  CalculatorNodeTypes,
-  CalculatorNodeMapperTypes,
-  CalculatorNodeSelectorTypes,
-  CalculatorNodeMonitorTypes,
-} from '@shared/tools/words/domain/nodes';
-import { BitOperations } from '@shared/tools/words/domain/blocks';
+import { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import { getNodeConnectionDefinitions } from '../helpers/connection-helpers';
+import { escapeXml } from './export-content';
 
 /** Node size for export: body height excludes the header */
 export interface ExportNodeDimensions {
@@ -39,93 +33,24 @@ const DOT_BORDER_WIDTH = 2;
 const LABEL_FONT_SIZE = 12;
 const LABEL_COLOR = '#94a3b8';
 
-function escapeXml(s: string): string {
-  return s
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-}
-
-// --- Node accent color (same logic as minimap) ---
-
-export function getNodeAccentColor(node: CalculatorNode): string {
-  let nodeTypeKey: string;
-
-  if (node.type === CalculatorNodeTypes.Number) {
-    nodeTypeKey = node.refId ? 'numberReference' : 'numberAtomic';
-  } else if (node.type === CalculatorNodeTypes.Operation) {
-    nodeTypeKey = 'operationBitwise';
-  } else if (node.type === CalculatorNodeTypes.Mapper) {
-    nodeTypeKey = 'mapper';
-  } else if (node.type === CalculatorNodeTypes.Selector) {
-    nodeTypeKey = 'selector';
-  } else if (node.type === CalculatorNodeTypes.Monitor) {
-    nodeTypeKey = 'monitor';
-  } else {
-    nodeTypeKey = 'numberAtomic';
-  }
-
-  return themeColor(`tools.words.sheets.calculator.nodes.${nodeTypeKey}.accent`);
-}
-
-// --- Node title ---
-
-const OPERATION_LABELS: Record<string, string> = {
-  [BitOperations.BitwiseAnd]: 'AND',
-  [BitOperations.BitwiseOr]: 'OR',
-  [BitOperations.BitwiseXor]: 'XOR',
-  [BitOperations.BitwiseNot]: 'NOT',
-  [BitOperations.ShiftLeft]: '<<',
-  [BitOperations.ShiftRight]: '>>',
-  [BitOperations.ShiftRightUnsigned]: '>>>',
-};
-
-export function getNodeTitle(node: CalculatorNode, refDisplayName?: string): string {
-  if (node.type === CalculatorNodeTypes.Number) {
-    if (node.refId && refDisplayName) return `"${refDisplayName}"`;
-    return node.refId ? 'Reference' : 'Number';
-  }
-  if (node.type === CalculatorNodeTypes.Operation) {
-    return OPERATION_LABELS[node.operation] || node.operation.toUpperCase();
-  }
-  if (node.type === CalculatorNodeTypes.Mapper) {
-    if (node.mapType === CalculatorNodeMapperTypes.Bits) return 'Bits Mapper';
-    if (node.mapType === CalculatorNodeMapperTypes.Color32) return 'Color32 Mapper';
-    return 'Mapper';
-  }
-  if (node.type === CalculatorNodeTypes.Selector) {
-    if (node.selectorType === CalculatorNodeSelectorTypes.IntegerWords)
-      return 'Integer Words Selector';
-    if (node.selectorType === CalculatorNodeSelectorTypes.ColorRGBA) return 'Color RGBA Selector';
-    return 'Selector';
-  }
-  if (node.type === CalculatorNodeTypes.Monitor) {
-    if (node.monitorType === CalculatorNodeMonitorTypes.Number) return 'Number Monitor';
-    if (node.monitorType === CalculatorNodeMonitorTypes.Color) return 'Color Monitor';
-    if (node.monitorType === CalculatorNodeMonitorTypes.Bits) return 'Bits Monitor';
-    return 'Monitor';
-  }
-  return 'Node';
-}
-
 // --- SVG rendering ---
 
 export interface RenderNodeFrameOptions {
   node: CalculatorNode;
   geometry: ExportNodeGeometry;
   filterId: string;
-  refDisplayName?: string;
+  /** Header text and colour (from the node's kind) */
+  title: string;
+  accentColor: string;
 }
 
 export function renderNodeFrame({
   node,
   geometry,
   filterId,
-  refDisplayName,
+  title,
+  accentColor,
 }: RenderNodeFrameOptions): string {
-  const accentColor = getNodeAccentColor(node);
-  const title = getNodeTitle(node, refDisplayName);
   const textColor = '#000000C5';
   const { dims } = geometry;
   const headerHeight = dims.headerHeight;

@@ -16,11 +16,7 @@ import {
   DragOverlay,
 } from '@dnd-kit/core';
 import { Point } from '@shared/tools/words/domain/sheet';
-import {
-  CalculatorNodeTypes,
-  CalculatorConnectionPointType,
-  CalculatorNode,
-} from '@shared/tools/words/domain/nodes';
+import { CalculatorConnectionPointType, CalculatorNode } from '@shared/tools/words/domain/nodes';
 import { themeColor } from '@shared/theme/theme';
 import { CanvasRenderScaleContext } from '@ui/canvas/canvas-scale';
 import {
@@ -46,25 +42,37 @@ import {
 } from '@/words/features/calculator/engine/engine-context';
 import { ConnectionState } from '@/words/features/calculator/types/connections';
 import { ConnectionEdge } from '@/words/features/calculator/ui/connection-edge';
-import { MonitorNodeMoreMenu } from '@/words/features/calculator/nodes/monitor/monitor-node-more-menu';
-import { NumberNodeMoreMenu } from '@/words/features/calculator/nodes/number/number-node-more-menu';
-import { OperatorNode } from '@/words/features/calculator/nodes/operator/operator-node';
-import { NumberNode } from '@/words/features/calculator/nodes/number/number-node';
-import { MapperNode } from '@/words/features/calculator/nodes/mapper/mapper-node';
-import { SelectorNode } from '@/words/features/calculator/nodes/selector/selector-node';
-import { MonitorNode } from '@/words/features/calculator/nodes/monitor/monitor-node';
 import { UnknownNode } from '@/words/features/calculator/nodes/unknown/unknown-node';
 import { getNodeValue, useNodeValues } from '@/words/features/calculator/hooks/use-node-values';
+import {
+  definitionOf,
+  nodeColorToken,
+  nodeDefinitions,
+} from '@/words/features/calculator/node-types/registry';
+import type { MoreMenuProps } from '@/words/features/calculator/node-types/types';
 import { useToolbarDragDrop } from '@/words/features/calculator/hooks/use-toolbar-drag-drop';
 import { useWordsSettings } from '@/words/stores/words-settings';
 import { SheetProps } from '../types';
 import { CalculatorSheetToolbar } from './calculator-sheet-toolbar';
-import { NumberLinkMenu } from './number-link-menu';
-import { SelectorMenu } from './selector-menu';
-import { MapperMenu } from './mapper-menu';
-import { MonitorMenu } from './monitor-menu';
+import { PaletteMenus } from './palette-menu';
 import { CalculatorMinimap } from './calculator-minimap';
 import styles from './calculator-sheet.module.scss';
+
+/** The more menus of the kinds, each mounted once */
+const MORE_MENUS = [
+  ...new Set(nodeDefinitions().flatMap(definition => definition.view.moreMenu ?? [])),
+];
+
+/** The kinds' more menus; the one of the node whose menu is open is active */
+function NodeMoreMenus() {
+  const node = useCalculatorStore(state => state.moreMenu.node);
+  const activeMenu: React.ComponentType<MoreMenuProps> | null =
+    (node && definitionOf(node)?.view.moreMenu) ?? null;
+
+  return MORE_MENUS.map((MoreMenu, index) => (
+    <MoreMenu key={index} active={activeMenu === MoreMenu} />
+  ));
+}
 
 const DOT_RADIUS = 6;
 const DOT_HOVER_RADIUS = 15;
@@ -149,10 +157,7 @@ function CalculatorSheetInner({ ref }: SheetProps) {
   const settledZoom = useCalculatorStore(state => state.zoom);
   const addNode = useCalculatorStore(state => state.addNode);
   const showMoreMenu = useCalculatorStore(state => state.showMoreMenu);
-  const showNumberLinkMenu = useCalculatorStore(state => state.showNumberLinkMenu);
-  const showMapperMenu = useCalculatorStore(state => state.showMapperMenu);
-  const showSelectorMenu = useCalculatorStore(state => state.showSelectorMenu);
-  const showMonitorMenu = useCalculatorStore(state => state.showMonitorMenu);
+  const showPaletteMenu = useCalculatorStore(state => state.showPaletteMenu);
 
   // Setup dnd-kit sensors for both mouse and touch
   const pointerSensor = useSensor(PointerSensor, {
@@ -176,10 +181,7 @@ function CalculatorSheetInner({ ref }: SheetProps) {
     containerRef,
     screenToWorld,
     addNode,
-    showNumberLinkMenu,
-    showMapperMenu,
-    showSelectorMenu,
-    showMonitorMenu,
+    showPaletteMenu,
   });
 
   const { ports: portValues, bitResolutionMap: nodeBitResolutions } = useNodeValues(
@@ -555,27 +557,23 @@ function CalculatorSheetInner({ ref }: SheetProps) {
       invalidPorts,
     };
 
-    switch (node.type) {
-      case CalculatorNodeTypes.Number:
-        return (
-          <NumberNode key={node.id} {...commonProps} node={node} onMoreMenu={handleNodeMoreMenu} />
-        );
-      case CalculatorNodeTypes.Operation:
-        return <OperatorNode key={node.id} {...commonProps} node={node} />;
-      case CalculatorNodeTypes.Mapper:
-        return <MapperNode key={node.id} {...commonProps} node={node} />;
-      case CalculatorNodeTypes.Selector:
-        return <SelectorNode key={node.id} {...commonProps} node={node} />;
-      case CalculatorNodeTypes.Monitor:
-        return (
-          <MonitorNode key={node.id} {...commonProps} node={node} onMoreMenu={handleNodeMoreMenu} />
-        );
-      default: {
-        // A type this version doesn't know, kept from the document (D7)
-        const unknown = node as CalculatorNode;
-        return <UnknownNode key={unknown.id} {...commonProps} node={unknown} />;
-      }
+    const definition = definitionOf(node);
+    if (definition) {
+      const { component: NodeComponent, titleKey, moreMenu } = definition.view;
+      return (
+        <NodeComponent
+          key={node.id}
+          {...commonProps}
+          node={node}
+          titleKey={titleKey}
+          colorToken={nodeColorToken(node)}
+          onMoreMenu={moreMenu ? handleNodeMoreMenu : undefined}
+        />
+      );
     }
+
+    // A kind this version doesn't know (type or subtype), kept from the document (D7)
+    return <UnknownNode key={node.id} {...commonProps} node={node} />;
   };
 
   const normalLineColor = themeColor('tools.words.sheets.calculator.lines.normal');
@@ -586,12 +584,8 @@ function CalculatorSheetInner({ ref }: SheetProps) {
       <DragOverlay dropAnimation={null}>{getOverlayContent()}</DragOverlay>
       <div className={styles.root}>
         <CalculatorSheetToolbar />
-        <NumberNodeMoreMenu />
-        <MonitorNodeMoreMenu />
-        <NumberLinkMenu />
-        <MapperMenu />
-        <SelectorMenu />
-        <MonitorMenu />
+        <NodeMoreMenus />
+        <PaletteMenus />
 
         <div
           ref={node => {

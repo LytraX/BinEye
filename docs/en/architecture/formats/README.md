@@ -67,7 +67,7 @@ see its README). Any change to what BinEye reads or writes fails one of them:
 
 | Test | Pins |
 | --- | --- |
-| `src-shared/typescript/format/document-codec.test.ts` | The codec: every legacy fixture upgrades to its expected v2 fixture (`__fixtures__/v2/`); v2 parse → serialize → parse; unknown node types; version and value errors; edge normalization; detection |
+| `src-shared/typescript/format/document-codec.test.ts` | The codec: every legacy fixture upgrades to its expected v2 fixture (`__fixtures__/v2/`); v2 parse → serialize → parse; unknown node types and subtypes; version and value errors; edge normalization; detection |
 | `src-shared/typescript/format/document-reading.test.ts` | What `tryLoadDocumentData` returns for every fixture (all entry points) |
 | `src-app/features/tools/words/stores/sheets-store.document.test.ts` | Loading into the stores (through the adapter), saving v2, load → save → load, and load → save giving the v2 fixture |
 | `src-shared/typescript/format/session-codec.test.ts` | The session codec: every legacy session fixture converts to its session v2 fixture (`__fixtures__/session-v2/`); v2 parse → serialize → parse; detection; view rules; read errors |

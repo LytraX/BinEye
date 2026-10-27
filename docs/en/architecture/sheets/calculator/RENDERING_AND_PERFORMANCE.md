@@ -20,7 +20,8 @@ How the calculator sheet positions nodes, connection dots and lines, and handles
 | `features/calculator/nodes/base/base-node.tsx`          | Node body; registers the body, port definitions and anchor elements; renders dots from the measured layout  |
 | `features/calculator/ui/connection-dot.tsx`             | Display-only dot                                                                                            |
 | `features/calculator/ui/connection-edge.tsx`            | One `<path>` per connection; the engine writes its `d`                                                      |
-| `features/calculator/helpers/connection-helpers.ts`     | Port definitions per node type (`getNodeConnectionDefinitions`), validation, curve path                     |
+| `features/calculator/helpers/connection-helpers.ts`     | A node's ports (`getNodeConnectionDefinitions`, from its kind), validation, curve path                      |
+| `features/calculator/node-types/`                       | One folder per node kind: ports, values, component, toolbar entries, export (see [Node Kinds](NODE_KINDS.md)) |
 | `features/calculator/graph/edges.ts`                    | The edge list: operations, indexes, `portKey` (see [Graph and Values](GRAPH.md))                            |
 | `features/sheets/calculator-sheet/calculator-sheet.tsx` | Layers, pointer interactions, store ↔ engine viewport sync                                                 |
 | `ui/canvas/canvas-scale.ts`                             | `useCanvasScale()` / `prepareCanvas()` for sharp canvases                                                   |
@@ -71,7 +72,7 @@ After a change the engine rewrites that node's lines and notifies `useNodeLayout
 
 ## Connection points
 
-Each node type declares its ports in `getNodeConnectionDefinitions(node)`.
+Each node kind declares its ports in its model's `ports(node)` (`node-types/<kind>/model.ts`, see [Node Kinds](NODE_KINDS.md)); `getNodeConnectionDefinitions(node)` returns them.
 
 ### Relative ports (default)
 

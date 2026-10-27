@@ -4,15 +4,17 @@ import { BaseNode } from '../base/base-node';
 import { NodeHeader } from '../base/node-header';
 import { NodeShell } from '../base/node-shell';
 import nodesStyles from '../nodes.module.scss';
+import { kindName } from '../../node-types/models';
 import { NodeProps } from '../../types/nodes';
 import styles from './unknown-node.module.scss';
 
 const NO_PORTS: [] = [];
 
 /**
- * Placeholder for a node whose type this version doesn't know. The document keeps it as it was
- * (D7, see document-adapter.ts); here it is a plain frame with its type name that can be moved
- * and deleted. It has no ports, so its connections are kept but not drawn.
+ * Placeholder for a node whose kind (type or subtype) this version doesn't know. The document
+ * keeps it as it was (D7, see document-adapter.ts); here it is a plain frame with its kind name
+ * (`composer`, `monitor.graph`) that can be moved and deleted. It has no ports, so its
+ * connections are kept but not drawn.
  */
 const UnknownNodeComponent: React.FC<NodeProps> = ({
   node,
@@ -32,7 +34,6 @@ const UnknownNodeComponent: React.FC<NodeProps> = ({
       }) as React.CSSProperties,
     []
   );
-  const type = (node as { type: string }).type;
 
   return (
     <NodeShell node={node} zIndex={zIndex} onClick={onClick} style={style}>
@@ -44,7 +45,7 @@ const UnknownNodeComponent: React.FC<NodeProps> = ({
         onDragStart={baseProps.onDragStart}
         onDeletePress={onDelete}
       >
-        {type}
+        {kindName(node)}
       </NodeHeader>
       <BaseNode {...baseProps} nodeId={node.id} connectionDefinitions={NO_PORTS}>
         <div className={nodesStyles.container}>

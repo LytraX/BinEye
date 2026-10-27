@@ -9,9 +9,11 @@ export { upgradeV1ToV2 } from './upgrade-v1';
 export { intToHex, maskInt, readInt } from './int-value';
 export {
   DOCUMENT_V2_VERSION,
+  hasUnknownKind,
   isKnownNode,
   isOpaqueNode,
   KNOWN_NODE_TYPES,
+  NODE_SUBTYPES,
   normalizeNumberDefinitions,
 } from './v2';
 export type {

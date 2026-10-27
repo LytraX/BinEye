@@ -1,9 +1,10 @@
 import React, { useMemo, useRef } from 'react';
 import { BitInt } from '@shared/data-access/bitint';
-import { CalculatorNodeTypes, CalculatorNodeSelectorTypes } from '@shared/tools/words/domain/nodes';
+import { CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
 import { IntegerWordsSelector } from '@/words/ui/selectors/integer-words-selector/integer-words-selector';
 import { ColorRGBASelector } from '@/words/ui/selectors/color-rgba-selector/color-rgba-selector';
-import { isColorRGBAInputWidthValid } from '../../helpers/connection-helpers';
+import { isKind } from '../../node-types/models';
+import { isColorRGBAInputWidthValid } from '../../node-types/selector-color-rgba/model';
 import { NodeHeader } from '../base/node-header';
 import { NodeShell } from '../base/node-shell';
 import nodesStyles from '../nodes.module.scss';
@@ -11,10 +12,12 @@ import { BaseNode } from '../base/base-node';
 import { useIntegerWordsSelectorHandler } from './use-integer-words-selector-handler';
 import { useSelectorNodeHandler } from './use-selector-node-handler';
 import styles from './selector-node.module.scss';
-import { SelectorNodeProps } from './types';
+import type { KindNodeProps } from '../../node-types/types';
 
-const SelectorNodeComponent: React.FC<SelectorNodeProps> = ({
+const SelectorNodeComponent: React.FC<KindNodeProps> = ({
   node,
+  colorToken,
+  titleKey,
   value,
   zIndex,
   onDelete,
@@ -25,7 +28,11 @@ const SelectorNodeComponent: React.FC<SelectorNodeProps> = ({
     throw new Error('SelectorNode can only render nodes of type "selector"');
   }
 
-  const { colors, title, connectionDefinitions } = useSelectorNodeHandler({ node });
+  const { colors, title, connectionDefinitions } = useSelectorNodeHandler({
+    node,
+    colorToken,
+    titleKey,
+  });
 
   // Convert value to BitInt - memoize by actual value/bits to prevent unnecessary re-renders
   const bitIntValue = useMemo(() => {
@@ -55,15 +62,17 @@ const SelectorNodeComponent: React.FC<SelectorNodeProps> = ({
     return map;
   }, []);
 
+  const isColorRGBA = isKind(node, 'selector.color-rgba');
+
   // Calculate minWidth based on input resolution
   const minWidth = useMemo(() => {
-    if (node.selectorType === CalculatorNodeSelectorTypes.ColorRGBA) {
+    if (isColorRGBA) {
       return 200;
     }
     if (!bitIntValue) return 280;
     const resolution = bitIntValue.getResolution();
     return resolution >= 256 ? 380 : 280;
-  }, [bitIntValue, node.selectorType]);
+  }, [bitIntValue, isColorRGBA]);
 
   return (
     <NodeShell
@@ -92,7 +101,7 @@ const SelectorNodeComponent: React.FC<SelectorNodeProps> = ({
       >
         <div className={nodesStyles.container}>
           {/* Render selector based on type */}
-          {node.selectorType === CalculatorNodeSelectorTypes.IntegerWords && (
+          {isKind(node, 'selector.integer-words') && (
             <IntegerWordsSelector
               value={bitIntValue}
               selectedWords={selectedWords}
@@ -100,7 +109,7 @@ const SelectorNodeComponent: React.FC<SelectorNodeProps> = ({
               maxWidth={minWidth - 40}
             />
           )}
-          {node.selectorType === CalculatorNodeSelectorTypes.ColorRGBA && (
+          {isColorRGBA && (
             <ColorRGBASelector
               value={
                 bitIntValue && isColorRGBAInputWidthValid(bitIntValue.getResolution())
@@ -113,7 +122,7 @@ const SelectorNodeComponent: React.FC<SelectorNodeProps> = ({
               aRef={colorRGBAARef}
             />
           )}
-          {node.selectorType === CalculatorNodeSelectorTypes.BitRange && (
+          {isKind(node, 'selector.bit-range') && (
             <div className={styles.placeholder}>
               <span>Bit Range Selector (Coming Soon)</span>
             </div>

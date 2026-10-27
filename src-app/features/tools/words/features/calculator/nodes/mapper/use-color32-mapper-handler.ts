@@ -1,15 +1,11 @@
 import { useMemo, useCallback } from 'react';
 import { ColorRGBAByteIndexBE, ColorRGBAKey } from '@shared/domain/colors';
 import { BitInt } from '@shared/data-access/bitint';
-import {
-  CalculatorNodeTypes,
-  CalculatorNodeMapperTypes,
-  CalculatorNode,
-} from '@shared/tools/words/domain/nodes';
-import { isMapperNode } from '@domain/utils';
+import { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import { useCalculatorStore } from '@/words/stores/calculator-store';
 import { Edge, sourceOf } from '../../graph/edges';
-import { COLOR32_MAPPER_CHANNEL_INPUTS } from '../../helpers/color32-mapper-value';
+import { isKind } from '../../node-types/models';
+import { COLOR32_MAPPER_CHANNEL_INPUTS } from '../../node-types/mapper-color32/model';
 import { MapperNodeValue } from './types';
 
 export function useColor32MapperHandler({
@@ -28,28 +24,28 @@ export function useColor32MapperHandler({
 }) {
   const updateNumberNodeDataInt = useCalculatorStore(state => state.updateNumberNodeDataInt);
   const updateNumberNodeReference = useCalculatorStore(state => state.updateNumberNodeReference);
-  const mapType = isMapperNode(node) ? node.mapType : null;
+  const isColor32 = isKind(node, 'mapper.color32');
 
   // Mapper inputs are fed by Number nodes only (their Mapper port)
   const sourceNodeOf = useCallback(
     (port: string) => {
       const source = sourceOf(edges, { node: node.id, port });
       const sourceNode = source && nodes.find(n => n.id === source.node);
-      return sourceNode?.type === CalculatorNodeTypes.Number ? sourceNode : undefined;
+      return isKind(sourceNode, 'number') ? sourceNode : undefined;
     },
     [edges, node.id, nodes]
   );
 
   // For color32 mapper, determine if we have a 32-bit connection
   const hasColor32Connection = useMemo(() => {
-    if (mapType !== CalculatorNodeMapperTypes.Color32) return false;
+    if (!isColor32) return false;
     return !!sourceOf(edges, { node: node.id, port: 'input-color32' });
-  }, [mapType, edges, node.id]);
+  }, [isColor32, edges, node.id]);
 
   // No value shows as 0 (all channels locked)
   const color32Value = useMemo(
-    () => new BitInt(mapType === CalculatorNodeMapperTypes.Color32 ? (value?.value ?? 0n) : 0n, 32),
-    [mapType, value]
+    () => new BitInt(isColor32 ? (value?.value ?? 0n) : 0n, 32),
+    [isColor32, value]
   );
 
   const handleColor32ComponentChange = useCallback(

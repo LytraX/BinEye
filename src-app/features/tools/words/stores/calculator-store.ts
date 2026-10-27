@@ -11,7 +11,6 @@ import {
 import { Point, SheetId } from '@shared/tools/words/domain/sheet';
 import { SignMap } from '@shared/data-access/signmap';
 import { BitInt } from '@shared/data-access/bitint';
-import { isBitIntNumberNode, isReferencedNumberNode } from '@domain/utils';
 import { CalculatorSheet } from '@data-access/calculatorsheet';
 import { BitsSheetRecord } from '@data-access/bitssheet';
 import {
@@ -19,6 +18,10 @@ import {
   mergeLowBits,
 } from '../features/calculator/helpers/node-value-helpers';
 import { ConnectionState } from '../features/calculator/types/connections';
+import {
+  isBitIntNumberNode,
+  isReferencedNumberNode,
+} from '../features/calculator/node-types/number/model';
 import * as graph from '../features/calculator/graph/edges';
 import { Edge } from '../features/calculator/graph/edges';
 import { getNodeConnectionDefinitions } from '../features/calculator/helpers/connection-helpers';
@@ -26,7 +29,7 @@ import {
   integerWordsPortId,
   sameSelection,
   Selection,
-} from '../features/calculator/nodes/selector/integer-words-ports';
+} from '../features/calculator/node-types/selector-integer-words/ports';
 import { useSheetsStore } from './sheets-store';
 
 const ENABLE_CALCULATOR_PERSISTENCE = true;
@@ -41,9 +44,12 @@ interface MoreMenuContext {
   node: CalculatorNode | null;
 }
 
-interface DropMenuContext {
+interface PaletteMenuContext {
   anchorEl: HTMLElement | null;
+  /** Where a node dropped from the toolbar goes; `null` when the menu opened from a click */
   dropPosition: Point | null;
+  /** The toolbar button whose menu it is (a node-types palette button id) */
+  button: string | null;
 }
 
 interface CalculatorState {
@@ -66,10 +72,7 @@ interface CalculatorState {
   spacePressed: boolean;
   nodeZIndexStack: CalculatorNodeId[]; // Stack order for z-index (last = top)
   moreMenu: MoreMenuContext;
-  numberLinkMenu: DropMenuContext;
-  mapperMenu: DropMenuContext;
-  selectorMenu: DropMenuContext;
-  monitorMenu: DropMenuContext;
+  paletteMenu: PaletteMenuContext;
 }
 
 interface UpdateNodeIntOptions {
@@ -144,14 +147,10 @@ interface CalculatorStore extends CalculatorState {
   bringNodeToFront: (nodeId: CalculatorNodeId) => void;
   showMoreMenu: (anchorEl: HTMLElement, node: CalculatorNode) => void;
   hideMoreMenu: () => void;
-  showNumberLinkMenu: (anchorEl: HTMLElement, dropPosition?: Point) => void;
-  hideNumberLinkMenu: () => void;
-  showMapperMenu: (anchorEl: HTMLElement, dropPosition?: Point) => void;
-  hideMapperMenu: () => void;
-  showSelectorMenu: (anchorEl: HTMLElement, dropPosition?: Point) => void;
-  hideSelectorMenu: () => void;
-  showMonitorMenu: (anchorEl: HTMLElement, dropPosition?: Point) => void;
-  hideMonitorMenu: () => void;
+  /** Open (or, from the same anchor, close) a toolbar button's menu */
+  showPaletteMenu: (button: string, anchorEl: HTMLElement, dropPosition?: Point) => void;
+  /** Close a toolbar button's menu; nothing when another button's menu is open */
+  hidePaletteMenu: (button: string) => void;
   clipboardCopyNumberNode: (node: CalculatorNode) => Promise<void>;
   linkNumberNodeToBitsSheet: (
     nodeId: CalculatorNodeId,
@@ -174,10 +173,7 @@ const initialCalculatorState: () => CalculatorState = () => ({
   spacePressed: false,
   nodeZIndexStack: [],
   moreMenu: { anchorEl: null, node: null },
-  numberLinkMenu: { anchorEl: null, dropPosition: null },
-  mapperMenu: { anchorEl: null, dropPosition: null },
-  selectorMenu: { anchorEl: null, dropPosition: null },
-  monitorMenu: { anchorEl: null, dropPosition: null },
+  paletteMenu: { anchorEl: null, dropPosition: null, button: null },
 });
 
 export const useCalculatorStore = create<CalculatorStore>((set, get) => ({
@@ -599,76 +595,19 @@ export const useCalculatorStore = create<CalculatorStore>((set, get) => ({
     });
   },
 
-  showNumberLinkMenu(anchorEl, dropPosition) {
+  showPaletteMenu(button, anchorEl, dropPosition) {
     set({
-      numberLinkMenu: {
-        anchorEl: get().numberLinkMenu.anchorEl === anchorEl ? null : anchorEl,
+      paletteMenu: {
+        anchorEl: get().paletteMenu.anchorEl === anchorEl ? null : anchorEl,
         dropPosition: dropPosition ?? null,
+        button,
       },
     });
   },
 
-  hideNumberLinkMenu() {
-    set({
-      numberLinkMenu: {
-        anchorEl: null,
-        dropPosition: null,
-      },
-    });
-  },
-
-  showMapperMenu(anchorEl, dropPosition) {
-    set({
-      mapperMenu: {
-        anchorEl: get().mapperMenu.anchorEl === anchorEl ? null : anchorEl,
-        dropPosition: dropPosition ?? null,
-      },
-    });
-  },
-
-  hideMapperMenu() {
-    set({
-      mapperMenu: {
-        anchorEl: null,
-        dropPosition: null,
-      },
-    });
-  },
-
-  showSelectorMenu(anchorEl, dropPosition) {
-    set({
-      selectorMenu: {
-        anchorEl: get().selectorMenu.anchorEl === anchorEl ? null : anchorEl,
-        dropPosition: dropPosition ?? null,
-      },
-    });
-  },
-
-  hideSelectorMenu() {
-    set({
-      selectorMenu: {
-        anchorEl: null,
-        dropPosition: null,
-      },
-    });
-  },
-
-  showMonitorMenu(anchorEl, dropPosition) {
-    set({
-      monitorMenu: {
-        anchorEl: get().monitorMenu.anchorEl === anchorEl ? null : anchorEl,
-        dropPosition: dropPosition ?? null,
-      },
-    });
-  },
-
-  hideMonitorMenu() {
-    set({
-      monitorMenu: {
-        anchorEl: null,
-        dropPosition: null,
-      },
-    });
+  hidePaletteMenu(button) {
+    if (get().paletteMenu.button !== button) return;
+    set({ paletteMenu: { anchorEl: null, dropPosition: null, button: null } });
   },
 
   async clipboardCopyNumberNode(node) {
@@ -808,26 +747,8 @@ export function useCalculatorNodeMoreMenu() {
   return { anchorEl, node, hideMoreMenu };
 }
 
-export function useCalculatorNumberLinkMenu() {
-  const { anchorEl, dropPosition } = useCalculatorStore(state => state.numberLinkMenu);
-  const hideNumberLinkMenu = useCalculatorStore(state => state.hideNumberLinkMenu);
-  return { anchorEl, dropPosition, hideNumberLinkMenu };
-}
-
-export function useCalculatorMapperMenu() {
-  const { anchorEl, dropPosition } = useCalculatorStore(state => state.mapperMenu);
-  const hideMapperMenu = useCalculatorStore(state => state.hideMapperMenu);
-  return { anchorEl, dropPosition, hideMapperMenu };
-}
-
-export function useCalculatorSelectorMenu() {
-  const { anchorEl, dropPosition } = useCalculatorStore(state => state.selectorMenu);
-  const hideSelectorMenu = useCalculatorStore(state => state.hideSelectorMenu);
-  return { anchorEl, dropPosition, hideSelectorMenu };
-}
-
-export function useCalculatorMonitorMenu() {
-  const { anchorEl, dropPosition } = useCalculatorStore(state => state.monitorMenu);
-  const hideMonitorMenu = useCalculatorStore(state => state.hideMonitorMenu);
-  return { anchorEl, dropPosition, hideMonitorMenu };
+export function useCalculatorPaletteMenu() {
+  const { anchorEl, dropPosition, button } = useCalculatorStore(state => state.paletteMenu);
+  const hidePaletteMenu = useCalculatorStore(state => state.hidePaletteMenu);
+  return { anchorEl, dropPosition, button, hidePaletteMenu };
 }

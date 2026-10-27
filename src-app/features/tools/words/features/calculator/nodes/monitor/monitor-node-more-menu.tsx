@@ -1,11 +1,12 @@
 import { useTranslation } from 'react-i18next';
-import { isMonitorNode, isNumberMonitorNode } from '@domain/utils';
 import { ContextMenu } from '@ui/menu';
 import { useCalculatorNodeMoreMenu, useCalculatorStore } from '@/words/stores';
 import { ConverterPicker } from '@/words/ui/num-converter-picker';
 import { DefaultIntConverters } from '@shared/tools/words/domain/blocks';
+import { isKind } from '../../node-types/models';
+import type { MoreMenuProps } from '../../node-types/types';
 
-export function MonitorNodeMoreMenu() {
+export function MonitorNodeMoreMenu({ active }: MoreMenuProps) {
   const { t } = useTranslation();
   const removeNode = useCalculatorStore(state => state.removeNode);
   const updateMonitorNodeConverters = useCalculatorStore(
@@ -18,7 +19,7 @@ export function MonitorNodeMoreMenu() {
     menuNode ? state.nodes.find(n => n.id === menuNode.id) : null
   );
 
-  const isOpened = Boolean(anchorEl) && isMonitorNode(node);
+  const isOpened = Boolean(anchorEl) && active && node != null;
 
   const handleCopyValues = () => {
     if (!node) return;
@@ -32,28 +33,27 @@ export function MonitorNodeMoreMenu() {
   };
 
   const handleChangeConverters = (converters: string[]) => {
-    if (!node || !isMonitorNode(node)) return;
+    if (!node) return;
     updateMonitorNodeConverters(node.id, converters);
   };
 
   const handleResetConverters = () => {
-    if (!node || !isMonitorNode(node)) return;
+    if (!node) return;
     updateMonitorNodeConverters(node.id, DefaultIntConverters);
   };
 
   const handleClearConverters = () => {
-    if (!node || !isMonitorNode(node)) return;
+    if (!node) return;
     updateMonitorNodeConverters(node.id, []);
   };
 
-  // Ensure we have a valid monitor node for the menu content
-  const monitorNode = isMonitorNode(node) ? node : null;
-  const isNumberMonitor = isNumberMonitorNode(monitorNode);
+  // Formats are a Number monitor's
+  const numberMonitor = isKind(node, 'monitor.number') ? node : null;
 
   return (
     <ContextMenu anchorEl={anchorEl} open={isOpened} onClose={hideMoreMenu}>
       <ContextMenu.Item label={t('ui.copyAllValues')} onAction={handleCopyValues} />
-      <ContextMenu.Group show={isNumberMonitor}>
+      <ContextMenu.Group show={numberMonitor !== null}>
         <ContextMenu.Divider />
         <ContextMenu.Surface
           title={t('tools.words.converters.many')}
@@ -65,7 +65,7 @@ export function MonitorNodeMoreMenu() {
             inline
             itemsPerRow={8}
             maxWidth={300}
-            value={isNumberMonitor ? monitorNode.converters : []}
+            value={numberMonitor?.converters ?? []}
             onChange={handleChangeConverters}
             onReset={handleResetConverters}
             onClear={handleClearConverters}

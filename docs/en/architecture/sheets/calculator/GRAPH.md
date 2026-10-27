@@ -2,7 +2,8 @@
 
 How the calculator keeps its connections, keeps them consistent, and computes values. Read this
 before changing connection actions, validity or values. Rendering and interactions are in
-[Rendering and Performance](RENDERING_AND_PERFORMANCE.md).
+[Rendering and Performance](RENDERING_AND_PERFORMANCE.md); what each node kind contributes (ports,
+values, validity) is in [Node Kinds](NODE_KINDS.md).
 
 ## Model
 
@@ -21,7 +22,7 @@ interface Edge { from: PortRef; to: PortRef } // transmitter port -> receiver po
   identity.
 - Integer Words selections are node data (`selections: {bits, index}[]`, in selection order). Each
   selection is an output port `output-<bits>-<index>`. The port ids are built and parsed only in
-  `nodes/selector/integer-words-ports.ts`.
+  `node-types/selector-integer-words/ports.ts`.
 - New nodes get `nanoid()` ids. Ids from documents are kept as they are.
 
 ## Graph module
@@ -59,7 +60,8 @@ node or the port keeps the `PortRef`.
 
 `computeNodeValues(nodes, edges, references)` (`hooks/use-node-values.ts`) visits the nodes once,
 in topological order, and returns the values **per port**: `ports: Map<nodeId, Map<portId,
-Value>>`.
+Value>>`. For each node it collects the values at its receivers and asks the node's kind for the
+values it sends (`compute`, see [Node Kinds](NODE_KINDS.md)). Unknown kinds send nothing.
 
 - A connected receiver holds the value that arrives (`null` when none does). An unconnected
   receiver is absent.
@@ -68,16 +70,16 @@ Value>>`.
   selection.
 - Nodes in a loop carry no value on any port.
 
-`getNodeValue(node, ports)` gives the value a node shows: what it sends (Number, Operation), what it
-receives (Bits mapper, selectors, monitors), or the color a Color32 mapper composes from its inputs.
-The sheet, the nodes, export and validity all read these values.
+`getNodeValue(node, ports)` gives the value a node shows (its kind's `value`): what it sends
+(Number, Operation), what it receives (Bits mapper, selectors, monitors), or the color a Color32
+mapper composes from its inputs. The sheet, the nodes, export and validity all read these values.
 
 ## Validity
 
 `getInvalidPorts(nodes, edges, { portValues, nodeBitResolutions, references })` returns the keys of
 the ports whose connection can't carry a meaningful value (red dots and lines; a line is red when
-its receiver is invalid): a node's own rules (`isConnectionInvalid`: Color32 mapper sources;
-Integer Words selections that don't exist for the input width; a Color RGBA input that isn't
-32-bit; a Number Link without its sheet), then every receiver of a loop edge or of an invalid
-transmitter. `isConnectionValid(from, to, nodes, edges)` decides whether a new connection is
+its receiver is invalid): a node's own rules (its kind's `invalidPorts`: Color32 mapper
+sources; Integer Words selections that don't exist for the input width; a Color RGBA input that
+isn't 32-bit; a Number Link without its sheet), then every receiver of a loop edge or of an
+invalid transmitter. `isConnectionValid(from, to, nodes, edges)` decides whether a new connection is
 allowed (transmitter to receiver, matching data types, not a duplicate, no loop).

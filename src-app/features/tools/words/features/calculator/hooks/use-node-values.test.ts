@@ -9,9 +9,10 @@ import {
   CalculatorNodeTypes,
 } from '@shared/tools/words/domain/nodes';
 import type { BitsSheetReference } from '@/words/stores/calculator-store';
-import { computeNodeValues, getNodeValue, shiftValue } from './use-node-values';
+import { computeNodeValues, getNodeValue } from './use-node-values';
+import { shiftValue } from '../node-types/operation/model';
 import { connect as graphConnect, Edge, PortRef } from '../graph/edges';
-import { parseIntegerWordsPortId, sameSelection } from '../nodes/selector/integer-words-ports';
+import { parseIntegerWordsPortId, sameSelection } from '../node-types/selector-integer-words/ports';
 import { mergeLowBits } from '../helpers/node-value-helpers';
 
 const base = { x: 0, y: 0 };

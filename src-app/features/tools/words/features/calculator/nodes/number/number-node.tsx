@@ -5,17 +5,16 @@ import cc from 'classcat';
 import { BitIntResolution } from '@shared/tools/words/domain/blocks';
 import { CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
 import { SignMap } from '@shared/data-access/signmap';
-import { isReferencedNumberNode } from '@domain/utils';
 import {
   useCalculatorBitsSheetReference,
   useCalculatorStore,
 } from '@/words/stores/calculator-store';
 import { CompactNumberInput } from '@/words/ui/compact-number/compact-number-input';
 import { BitsSheetRecord } from '@data-access/bitssheet';
-import { getNodeConnectionDefinitions } from '../../helpers/connection-helpers';
 import { getNumberNodeIntValue } from '../../helpers/node-value-helpers';
+import { isReferencedNumberNode, numberModel } from '../../node-types/number/model';
+import type { KindNodeProps } from '../../node-types/types';
 import { Label } from '../../ui/connected-controls/label';
-import { NodeProps } from '../../types/nodes';
 import { useNodeColors } from '../use-node-colors';
 import { NodeHeader } from '../base/node-header';
 import { NodeShell } from '../base/node-shell';
@@ -23,12 +22,10 @@ import nodesStyles from '../nodes.module.scss';
 import { BaseNode } from '../base/base-node';
 import styles from './number-node.module.scss';
 
-export interface NumberNodeProps extends NodeProps {
-  value: { value: bigint; bits: BitIntResolution } | null;
-}
-
-const NumberNodeComponent: React.FC<NumberNodeProps> = ({
+const NumberNodeComponent: React.FC<KindNodeProps> = ({
   node,
+  colorToken,
+  titleKey,
   zIndex,
   onMoreMenu,
   onDelete,
@@ -40,8 +37,8 @@ const NumberNodeComponent: React.FC<NumberNodeProps> = ({
   }
 
   const { t } = useTranslation();
-  const colors = useNodeColors(node);
-  const connectionDefinitions = useMemo(() => getNodeConnectionDefinitions(node), [node]);
+  const colors = useNodeColors(colorToken);
+  const connectionDefinitions = useMemo(() => numberModel.ports(node), [node]);
   const updateNumberNodeDataInt = useCalculatorStore(state => state.updateNumberNodeDataInt);
   const updateNumberNodeData = useCalculatorStore(state => state.updateNumberNodeData);
   const updateNumberNodeReference = useCalculatorStore(state => state.updateNumberNodeReference);
@@ -132,7 +129,7 @@ const NumberNodeComponent: React.FC<NumberNodeProps> = ({
           ? `"${refNumber.displayName}"`
           : isReferenceMissing
             ? t('tools.words.nodes.numberLink')
-            : t('tools.words.nodes.number')}
+            : t(titleKey)}
       </NodeHeader>
 
       <BaseNode

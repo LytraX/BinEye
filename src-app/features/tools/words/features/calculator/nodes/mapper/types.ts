@@ -1,8 +1,3 @@
-import { BitIntResolution } from '@shared/tools/words/domain/blocks';
-import { NodeProps } from '../../types/nodes';
+import type { ComputedValue } from '../../hooks/use-node-values';
 
-export type MapperNodeValue = { value: bigint; bits: BitIntResolution } | null;
-
-export interface MapperNodeProps extends NodeProps {
-  value: MapperNodeValue;
-}
+export type MapperNodeValue = ComputedValue;

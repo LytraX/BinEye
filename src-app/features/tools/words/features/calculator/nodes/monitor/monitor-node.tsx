@@ -1,27 +1,24 @@
 import React, { useMemo } from 'react';
-import { CalculatorNodeMonitorTypes } from '@shared/tools/words/domain/nodes';
-import { BitIntResolution } from '@shared/tools/words/domain/blocks';
+import { useTranslation } from 'react-i18next';
+import { CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
 import { BitInt } from '@shared/data-access/bitint';
-import { isMonitorNode } from '@domain/utils';
 import { NumberMonitor } from '@/words/ui/monitors/number-monitor/number-monitor';
 import { ColorMonitor } from '@/words/ui/monitors/color-monitor/color-monitor';
 import { useNumberMonitorHandler } from './use-number-monitor-handler';
-import { getNodeConnectionDefinitions } from '../../helpers/connection-helpers';
-import { NodeProps } from '../../types/nodes';
+import { isKind } from '../../node-types/models';
+import { monitorPorts } from '../../node-types/monitor-number/model';
+import type { KindNodeProps } from '../../node-types/types';
 import { useNodeColors } from '../use-node-colors';
 import { NodeHeader } from '../base/node-header';
 import { NodeShell } from '../base/node-shell';
 import nodesStyles from '../nodes.module.scss';
 import { BaseNode } from '../base/base-node';
-import { useMonitorNodeHandler } from './use-monitor-node-handler';
 import styles from './monitor-node.module.scss';
 
-export interface MonitorNodeProps extends NodeProps {
-  value: { value: bigint; bits: BitIntResolution } | null;
-}
-
-const MonitorNodeComponent: React.FC<MonitorNodeProps> = ({
+const MonitorNodeComponent: React.FC<KindNodeProps> = ({
   node,
+  colorToken,
+  titleKey,
   value,
   zIndex,
   onMoreMenu,
@@ -29,13 +26,14 @@ const MonitorNodeComponent: React.FC<MonitorNodeProps> = ({
   onClick,
   ...baseProps
 }) => {
-  if (!isMonitorNode(node)) {
+  if (node.type !== CalculatorNodeTypes.Monitor) {
     throw new Error('MonitorNode can only render nodes of type "monitor"');
   }
 
-  const colors = useNodeColors(node);
-  const connectionDefinitions = useMemo(() => getNodeConnectionDefinitions(node), [node]);
-  const { title } = useMonitorNodeHandler(node);
+  const { t } = useTranslation();
+  const colors = useNodeColors(colorToken);
+  // Every monitor kind has the same input
+  const connectionDefinitions = useMemo(() => monitorPorts(), []);
   const { handleSignChange } = useNumberMonitorHandler(node);
 
   const bitIntValue = useMemo(() => {
@@ -59,13 +57,13 @@ const MonitorNodeComponent: React.FC<MonitorNodeProps> = ({
         onMorePress={onMoreMenu}
         onDeletePress={onDelete}
       >
-        {title}
+        {t(titleKey)}
       </NodeHeader>
 
       <BaseNode {...baseProps} nodeId={node.id} connectionDefinitions={connectionDefinitions}>
         <div className={nodesStyles.container}>
           <div className={styles.container}>
-            {node.monitorType === CalculatorNodeMonitorTypes.Number && (
+            {isKind(node, 'monitor.number') && (
               <NumberMonitor
                 value={bitIntValue}
                 converters={node.converters}
@@ -73,13 +71,10 @@ const MonitorNodeComponent: React.FC<MonitorNodeProps> = ({
                 onSignChange={handleSignChange}
               />
             )}
-            {node.monitorType === CalculatorNodeMonitorTypes.Color && (
-              <ColorMonitor value={bitIntValue} />
+            {isKind(node, 'monitor.color') && <ColorMonitor value={bitIntValue} />}
+            {isKind(node, 'monitor.bits') && (
+              <div className={styles.empty}>Unsupported Monitor Type</div>
             )}
-            {node.monitorType !== CalculatorNodeMonitorTypes.Number &&
-              node.monitorType !== CalculatorNodeMonitorTypes.Color && (
-                <div className={styles.empty}>Unsupported Monitor Type</div>
-              )}
           </div>
         </div>
       </BaseNode>

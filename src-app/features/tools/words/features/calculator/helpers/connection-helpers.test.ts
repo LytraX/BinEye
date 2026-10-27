@@ -5,7 +5,10 @@ import {
   CalculatorNodeTypes,
 } from '@shared/tools/words/domain/nodes';
 import { Edge, portKey } from '../graph/edges';
-import { getColor32MapperEditableChannels, isConnectionInvalid } from './connection-helpers';
+import {
+  getColor32MapperEditableChannels,
+  isColor32InputInvalid,
+} from '../node-types/mapper-color32/model';
 
 function numberNode(id: string): CalculatorNode {
   return { id, x: 0, y: 0, type: CalculatorNodeTypes.Number };
@@ -39,7 +42,7 @@ function invalidPortsOf(
 ) {
   return new Set(
     ports
-      .filter(port => isConnectionInvalid(mapper, port, nodes, edges, resolutions))
+      .filter(port => isColor32InputInvalid(mapper, port, nodes, edges, resolutions))
       .map(port => portKey({ node: mapper.id, port }))
   );
 }

@@ -8,7 +8,8 @@ A number-only v2 document still opens in 1.5.4 (D3): number sheets keep the 1.5.
 encodings and only add `type`.
 
 Fixtures: `src-shared/typescript/format/__fixtures__/v2/` (the expected v2 form of every legacy
-fixture that loads) and `__fixtures__/edge-cases/v2-unknown-node-type.words.bineye`.
+fixture that loads), `__fixtures__/edge-cases/v2-unknown-node-type.words.bineye` and
+`__fixtures__/edge-cases/v2-unknown-node-subtype.words.bineye`.
 
 ## Text form
 
@@ -74,7 +75,7 @@ Readers must not depend on key order.
 | --- | --- | --- |
 | `tool` | `"words"` | anything else: `invalidStructure` |
 | `version` | `2` | see [Versions](#versions) |
-| `sheets` | array of number and calculator sheets | may be empty; a sheet with an unknown `type` fails the document |
+| `sheets` | array of number and calculator sheets | may be empty; a sheet with an unknown `type` fails the document (unknown *node* kinds don't, see [D7](#unknown-node-kinds-d7)) |
 
 ### Versions
 
@@ -141,20 +142,40 @@ There is no `connections` field: connections are [`edges`](#edges).
 they were selected. It is always written on Integer Words selectors (`[]` when none) and never on
 the other selector types (dropped when read). The port ids stay `output-<bits>-<index>`.
 
-### Unknown node types (D7)
+### Unknown node kinds (D7)
 
-A node whose `type` the reader doesn't know is kept as an opaque object:
+A node of a kind the reader doesn't know is kept as an opaque object. That is a node whose `type`
+it doesn't know, or a node of a known type whose subtype it doesn't know (for example
+`"monitorType": "graph"`, written by a later 2.x):
 
 - only `id`, `type`, `x` and `y` are required (a node without them fails the document);
-- every other field is kept, and the node is written back unchanged, fields in their order;
+- every other field is kept, and the node is written back unchanged, fields in their order (an
+  unknown selector keeps its `selections`, for example);
 - edges that touch it are kept;
-- a node of a *known* type with invalid fields is not taken as opaque: it fails the document.
+- a node of a *known* kind with invalid fields is not taken as opaque: it fails the document.
 
-The calculator shows such a node as a plain frame with its type name. It can be moved and deleted;
-it has no ports, so its edges are kept but not drawn.
+Known types and their subtypes:
 
-Known types: `number`, `operation`, `mapper`, `selector`, `monitor`. The planned `composer` and
-`converter` (they exist in the app's enum) are unknown to this reader.
+| `type` | Subtype field | Known subtypes |
+| --- | --- | --- |
+| `number` | – | |
+| `operation` | – | (`operation` is data, not a subtype: an unknown operation fails the document) |
+| `mapper` | `mapType` | `bits`, `color32` |
+| `selector` | `selectorType` | `integer-words`, `color-rgba`, `bit-range` |
+| `monitor` | `monitorType` | `number`, `color`, `bits` |
+
+An unknown subtype is a **string** that isn't in the list. A missing subtype field, or one that
+isn't a string, is an invalid field and fails the document.
+
+The planned `composer` and `converter` (they exist in the app's enum) are unknown to this reader.
+
+The calculator shows such a node as a plain frame named after its kind (`composer`,
+`monitor.graph`). It can be moved and deleted; it has no ports, so its edges are kept but not
+drawn. In code, `hasUnknownKind(node)` (`document/v2.ts`) decides, for the reader and for the
+app's store bridge.
+
+Version 1 documents are read with the frozen v1 schema, which knows only these subtypes: a v1
+document with an unknown subtype still fails.
 
 ### Edges
 
@@ -224,6 +245,7 @@ converts, masks and normalizes them (so a v1 value that can't be read is refused
 | Integer Words `output-<bits>-<index>` keys | `selections`, in key order |
 | monitor `converters`/`signed` | kept on every monitor type |
 | node of an unknown type | kept opaque, without `connections` |
+| node of a known type with an unknown subtype | fails, as before (the v1 schema is frozen) |
 
 ## Compatibility with 1.5.4 (D3)
 

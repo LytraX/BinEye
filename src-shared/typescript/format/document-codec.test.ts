@@ -5,6 +5,9 @@
 import {
   detectDocumentVersion,
   DocumentV2,
+  hasUnknownKind,
+  isOpaqueNode,
+  NodeV2,
   parseDocument,
   serializeDocument,
   toDocumentJson,
@@ -29,6 +32,7 @@ const V2_FIXTURES = [
   ),
   ...listFixtures('v2/edge-cases').map(name => `v2/edge-cases/${name}`),
   'edge-cases/v2-unknown-node-type.words.bineye',
+  'edge-cases/v2-unknown-node-subtype.words.bineye',
 ];
 
 function read(input: unknown): DocumentV2 {
@@ -209,9 +213,70 @@ describe('document codec: v2', () => {
   });
 
   it('a known node type with invalid fields is not taken as opaque', () => {
+    const monitor = { id: 'm', type: 'monitor', x: 0, y: 0, monitorType: 'number' };
+    expect(parseDocument(v2Calculator([{ ...monitor, signed: 'yes' }]))).toEqual({
+      success: false,
+      error: { code: 'notToolDocument' },
+    });
+    // A subtype field that isn't a string, or is missing, is invalid, not an unknown subtype
+    for (const monitorType of [42, null, undefined]) {
+      expect(parseDocument(v2Calculator([{ ...monitor, monitorType }]))).toEqual({
+        success: false,
+        error: { code: 'notToolDocument' },
+      });
+    }
+    // An unknown operation is invalid: the operation is data, not a subtype
     expect(
-      parseDocument(v2Calculator([{ id: 'm', type: 'monitor', x: 0, y: 0, monitorType: 'graph' }]))
+      parseDocument(v2Calculator([{ id: 'o', type: 'operation', x: 0, y: 0, operation: 'rol' }]))
     ).toEqual({ success: false, error: { code: 'notToolDocument' } });
+  });
+
+  it('a known node type with an unknown subtype round-trips unchanged, edges included (D7)', () => {
+    const input = readFixture('edge-cases/v2-unknown-node-subtype.words.bineye');
+    const doc = read(input);
+    expect(serializeDocument(doc)).toBe(JSON.stringify(JSON.parse(input), null, 2));
+    expect(doc.sheets[0]).toMatchObject({
+      nodes: [
+        { id: 'num' },
+        {
+          id: 'graph',
+          type: 'monitor',
+          monitorType: 'graph',
+          history: 64,
+          style: { line: 'step', color: null },
+        },
+        // Kept whole: an unknown selector keeps `selections`, which known non-Integer Words
+        // selectors drop
+        {
+          id: 'split',
+          type: 'selector',
+          selectorType: 'nibbles',
+          selections: [{ bits: 4, index: 1 }],
+        },
+        { id: 'mon', monitorType: 'number' },
+      ],
+      edges: [
+        { from: { node: 'num' }, to: { node: 'graph', port: 'input' } },
+        { from: { node: 'num' }, to: { node: 'split', port: 'input' } },
+        { from: { node: 'split', port: 'nibble-1' }, to: { node: 'mon' } },
+      ],
+    });
+    const [, graph, split] = (doc.sheets[0] as { nodes: NodeV2[] }).nodes;
+    expect([isOpaqueNode(graph), isOpaqueNode(split)]).toEqual([true, true]);
+  });
+
+  it.each([
+    [{ type: 'composer' }, true],
+    [{ type: 'monitor', monitorType: 'graph' }, true],
+    [{ type: 'mapper', mapType: 'float64' }, true],
+    [{ type: 'selector', selectorType: 'nibbles' }, true],
+    [{ type: 'monitor', monitorType: 'bits' }, false],
+    [{ type: 'selector', selectorType: 'bit-range' }, false],
+    [{ type: 'operation', operation: 'rol' }, false],
+    [{ type: 'monitor', monitorType: 42 }, false],
+    [{ type: 'number' }, false],
+  ])('hasUnknownKind(%p) is %p', (node, unknown) => {
+    expect(hasUnknownKind(node)).toBe(unknown);
   });
 
   it.each([3, 99])('version %d is refused as made with a newer BinEye', version => {

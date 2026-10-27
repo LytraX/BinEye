@@ -32,5 +32,14 @@ export default {
     monitorNumber: 'Number Monitor',
     monitorColor: 'Color Monitor',
     monitorBits: 'Bits Monitor',
+    operations: {
+      'bitwise-and': 'AND',
+      'bitwise-or': 'OR',
+      'bitwise-xor': 'XOR',
+      'bitwise-not': 'NOT',
+      'shift-left': '<<',
+      'shift-right': '>>',
+      'shift-right-unsigned': '>>>',
+    },
   },
 };

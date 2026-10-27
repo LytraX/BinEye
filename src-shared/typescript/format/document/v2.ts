@@ -8,7 +8,8 @@
  * - Integer Words `selections` (always present on Integer Words selectors, absent on others);
  * - `edges`: edges to missing nodes are dropped, and a receiver port keeps its first edge only.
  *
- * Nodes of a type the reader doesn't know are kept whole as opaque objects (D7).
+ * Nodes of a type the reader doesn't know, or of a known type with a subtype it doesn't know, are
+ * kept whole as opaque objects (D7).
  */
 import {
   _default as zDefault,
@@ -180,10 +181,20 @@ const OperationNodeV2Schema = object({
   inputCount: optional(number()),
 });
 
+/**
+ * The node types that have subtypes: the field that holds the subtype, and the subtypes this
+ * reader knows. A node with another subtype (a string) is kept opaque (D7).
+ */
+export const NODE_SUBTYPES = {
+  mapper: { field: 'mapType', known: ['bits', 'color32'] },
+  selector: { field: 'selectorType', known: ['integer-words', 'color-rgba', 'bit-range'] },
+  monitor: { field: 'monitorType', known: ['number', 'color', 'bits'] },
+} as const;
+
 const MapperNodeV2Schema = object({
   ...NodeCommon,
   type: literal('mapper'),
-  mapType: zEnum(['bits', 'color32']),
+  mapType: zEnum(NODE_SUBTYPES.mapper.known),
 });
 
 export const SelectionSchema = object({ bits: int(), index: int() });
@@ -194,7 +205,7 @@ const SelectorNodeV2Schema = pipe(
   object({
     ...NodeCommon,
     type: literal('selector'),
-    selectorType: zEnum(['integer-words', 'color-rgba', 'bit-range']),
+    selectorType: zEnum(NODE_SUBTYPES.selector.known),
     selections: optional(array(SelectionSchema)),
   }),
   transform(({ selections, ...node }) =>
@@ -205,7 +216,7 @@ const SelectorNodeV2Schema = pipe(
 const MonitorNodeV2Schema = object({
   ...NodeCommon,
   type: literal('monitor'),
-  monitorType: zEnum(['number', 'color', 'bits']),
+  monitorType: zEnum(NODE_SUBTYPES.monitor.known),
   converters: optional(array(string())),
   signed: optional(boolean()),
 });
@@ -226,13 +237,29 @@ const KnownNodeV2Schema = discriminatedUnion('type', [
   MonitorNodeV2Schema,
 ]);
 
-const OpaqueNodeShape = looseObject({
-  ...NodeCommon,
-  type: string().check(refine(type => !KNOWN_NODE_TYPES.includes(type))),
-});
+/**
+ * Whether a node (as read, or as the app holds it) is of a kind this reader doesn't know: an
+ * unknown `type`, or a known type whose subtype field holds an unknown string (D7)
+ */
+export function hasUnknownKind(node: { type: string }): boolean {
+  if (!KNOWN_NODE_TYPES.includes(node.type)) {
+    return true;
+  }
+  const subtypes: { field: string; known: readonly string[] } | undefined =
+    NODE_SUBTYPES[node.type as keyof typeof NODE_SUBTYPES];
+  if (!subtypes) {
+    return false;
+  }
+  const subtype = (node as Record<string, unknown>)[subtypes.field];
+  return typeof subtype === 'string' && !subtypes.known.includes(subtype);
+}
+
+const OpaqueNodeShape = looseObject({ ...NodeCommon, type: string() }).check(
+  refine(hasUnknownKind)
+);
 
 /**
- * A node of a type this reader doesn't know (D7): kept whole, written back unchanged. Only
+ * A node of a kind this reader doesn't know (D7): kept whole, written back unchanged. Only
  * checked, not rebuilt, so its fields keep their order; the result is a copy.
  */
 const OpaqueNodeV2Schema = pipe(
@@ -298,9 +325,9 @@ export type SheetV2Json = DocumentV2Json['sheets'][number];
 export type NodeV2Json = zInput<typeof KnownNodeV2Schema> | zInput<typeof OpaqueNodeShape>;
 
 export function isOpaqueNode(node: NodeV2): node is OpaqueNodeV2 {
-  return !KNOWN_NODE_TYPES.includes(node.type);
+  return hasUnknownKind(node);
 }
 
 export function isKnownNode(node: NodeV2): node is KnownNodeV2 {
-  return KNOWN_NODE_TYPES.includes(node.type);
+  return !hasUnknownKind(node);
 }
