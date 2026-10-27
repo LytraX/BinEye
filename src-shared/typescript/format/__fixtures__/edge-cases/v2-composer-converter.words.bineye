@@ -1,0 +1,116 @@
+{
+  "tool": "words",
+  "version": 2,
+  "sheets": [
+    {
+      "id": "calculatorA",
+      "displayName": "Calculator A",
+      "type": "calculator",
+      "zoom": 1,
+      "pan": { "x": 0, "y": 0 },
+      "nodes": [
+        {
+          "id": "lo",
+          "type": "number",
+          "x": 0,
+          "y": 0,
+          "refId": null,
+          "int": "0x9abcdef0",
+          "intResolution": 32,
+          "signMap": {}
+        },
+        {
+          "id": "hi",
+          "type": "number",
+          "x": 0,
+          "y": 200,
+          "refId": null,
+          "int": "0x12345678",
+          "intResolution": 32,
+          "signMap": {}
+        },
+        {
+          "id": "join",
+          "type": "composer",
+          "x": 400,
+          "y": 0,
+          "composerType": "integer-words",
+          "wordBits": 32,
+          "wordCount": 2
+        },
+        {
+          "id": "joinOld",
+          "type": "composer",
+          "x": 400,
+          "y": 250,
+          "composerType": "integer-words"
+        },
+        {
+          "id": "red",
+          "type": "number",
+          "x": 0,
+          "y": 400,
+          "refId": null,
+          "int": "0x78",
+          "intResolution": 8,
+          "signMap": {}
+        },
+        {
+          "id": "alpha",
+          "type": "number",
+          "x": 0,
+          "y": 600,
+          "refId": null,
+          "int": "0x12",
+          "intResolution": 8,
+          "signMap": {}
+        },
+        {
+          "id": "rgba",
+          "type": "composer",
+          "x": 400,
+          "y": 450,
+          "composerType": "color-rgba"
+        },
+        {
+          "id": "swap",
+          "type": "converter",
+          "x": 400,
+          "y": 800,
+          "converterType": "endianness"
+        },
+        {
+          "id": "joined",
+          "type": "monitor",
+          "x": 800,
+          "y": 0,
+          "monitorType": "number"
+        },
+        {
+          "id": "color",
+          "type": "monitor",
+          "x": 800,
+          "y": 450,
+          "monitorType": "color"
+        },
+        {
+          "id": "swapped",
+          "type": "monitor",
+          "x": 800,
+          "y": 800,
+          "monitorType": "number"
+        }
+      ],
+      "edges": [
+        { "from": { "node": "lo", "port": "output" }, "to": { "node": "join", "port": "input-0" } },
+        { "from": { "node": "hi", "port": "output" }, "to": { "node": "join", "port": "input-1" } },
+        { "from": { "node": "join", "port": "output" }, "to": { "node": "joined", "port": "input" } },
+        { "from": { "node": "red", "port": "output" }, "to": { "node": "rgba", "port": "input-r" } },
+        { "from": { "node": "alpha", "port": "output" }, "to": { "node": "rgba", "port": "input-a" } },
+        { "from": { "node": "rgba", "port": "output" }, "to": { "node": "color", "port": "input" } },
+        { "from": { "node": "hi", "port": "output" }, "to": { "node": "swap", "port": "input" } },
+        { "from": { "node": "swap", "port": "output" }, "to": { "node": "swapped", "port": "input" } }
+      ]
+    }
+  ]
+}

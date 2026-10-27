@@ -16,6 +16,7 @@ import { color32MapperDefinition } from './mapper-color32/definition';
 import { integerWordsSelectorDefinition } from './selector-integer-words/definition';
 import { colorRGBASelectorDefinition } from './selector-color-rgba/definition';
 import { bitRangeSelectorDefinition } from './selector-bit-range/definition';
+import { colorRGBAComposerDefinition } from './composer-color-rgba/definition';
 import { numberMonitorDefinition } from './monitor-number/definition';
 import { colorMonitorDefinition } from './monitor-color/definition';
 import { bitsMonitorDefinition } from './monitor-bits/definition';
@@ -31,6 +32,7 @@ export const NODE_DEFINITIONS: {
   'selector.integer-words': integerWordsSelectorDefinition,
   'selector.color-rgba': colorRGBASelectorDefinition,
   'selector.bit-range': bitRangeSelectorDefinition,
+  'composer.color-rgba': colorRGBAComposerDefinition,
   'monitor.number': numberMonitorDefinition,
   'monitor.color': colorMonitorDefinition,
   'monitor.bits': bitsMonitorDefinition,

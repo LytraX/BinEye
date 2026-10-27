@@ -1,6 +1,6 @@
 # Composer Nodes
 
-Status: Approved (2026-10-28), not built yet
+Status: Approved (2026-10-28). Color RGBA Composer built; Integer Words Composer not built yet
 
 Composers are the selectors' counterparts: a selector splits one value into parts, a composer joins
 parts into one value. There are two, each the reverse of a selector:
@@ -45,6 +45,9 @@ one-in, one-out nodes, and [Node Kinds](../NODE_KINDS.md) for kinds.
 ---
 
 ## Integer Words Composer (`composer.integer-words`)
+
+Status: approved, not built yet (the format reads and writes it; the app shows it as an unknown
+node's frame until it is built).
 
 Joins equal-width words into one integer: two 32-bit words into a 64-bit value, four bytes into a
 32-bit value. Shifting each word into place and ORing them gives the same value, with more nodes.
@@ -104,6 +107,8 @@ Joins equal-width words into one integer: two 32-bit words into a 64-bit value, 
 
 ## Color RGBA Composer (`composer.color-rgba`)
 
+Status: built.
+
 Builds a 32-bit color from four 8-bit channels. Unlike the Color32 mapper, which edits a Number
 through its channels (mapper connections, no output), the composer takes any values (operation
 results, selector outputs) and sends the color on.
@@ -151,4 +156,12 @@ needs to draw:
 
 `node-types/composer-integer-words/` and `node-types/composer-color-rgba/` (`model.ts`,
 `definition.ts`; the integer one's limits and value in a `words.ts`), the component in
-`nodes/composer/`, the edit in `stores/document/calculator-sheet.ts` (`setComposerWords`).
+`nodes/composer/` (`ComposerNode`), the edit in `stores/document/calculator-sheet.ts`
+(`setComposerWords`).
+
+The value rule both composers share ("Values" above) is one helper, `composeParts(inputs, ports,
+partBits)` in `node-types/composer-parts.ts`, with `composerInvalidInputs` (the red inputs) and
+`COMPOSER_OUTPUT_PORT`. The Color RGBA Composer is `composeParts` over `input-r` … `input-a` with
+8-bit parts; its rows are the Color RGBA selector's widget (`ColorRGBASelector`, `dotsSide="left"`).
+The stored form's limits are in the format (`COMPOSER_WORD_BITS`, `COMPOSER_WORD_COUNTS`,
+`COMPOSER_MAX_BITS` in `format/document/v2.ts`).

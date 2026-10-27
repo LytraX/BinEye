@@ -1,0 +1,13 @@
+// "No input connected" under the body, in the selectors' empty-state style
+.emptyState {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 20px 16px;
+  color: var(--joy-palette-text-tertiary);
+  font-size: 12px;
+}
+
+.emptyText {
+  font-style: italic;
+}

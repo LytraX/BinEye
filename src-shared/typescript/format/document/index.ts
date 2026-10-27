@@ -9,6 +9,11 @@ export { upgradeV1ToV2 } from './upgrade-v1';
 export { intToHex, maskInt, readInt } from './int-value';
 export {
   BIT_RANGE_MAX_END,
+  COMPOSER_DEFAULT_WORD_BITS,
+  COMPOSER_DEFAULT_WORD_COUNT,
+  COMPOSER_MAX_BITS,
+  COMPOSER_WORD_BITS,
+  COMPOSER_WORD_COUNTS,
   DOCUMENT_V2_VERSION,
   hasUnknownKind,
   isKnownNode,
@@ -20,6 +25,8 @@ export {
 export type {
   BitRange,
   CalculatorSheetV2,
+  ComposerNodeV2,
+  ConverterNodeV2,
   DocumentV2,
   DocumentV2Json,
   Edge,

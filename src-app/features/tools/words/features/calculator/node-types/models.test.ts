@@ -25,6 +25,7 @@ describe('kindOf', () => {
     [{ type: 'selector', selectorType: 'integer-words' }, 'selector.integer-words'],
     [{ type: 'selector', selectorType: 'color-rgba' }, 'selector.color-rgba'],
     [{ type: 'selector', selectorType: 'bit-range' }, 'selector.bit-range'],
+    [{ type: 'composer', composerType: 'color-rgba' }, 'composer.color-rgba'],
     [{ type: 'monitor', monitorType: 'number' }, 'monitor.number'],
     [{ type: 'monitor', monitorType: 'color' }, 'monitor.color'],
     [{ type: 'monitor', monitorType: 'bits' }, 'monitor.bits'],
@@ -37,7 +38,12 @@ describe('kindOf', () => {
     [{ type: 'converter' }, 'converter'],
     [{ type: 'monitor', monitorType: 'graph' }, 'monitor.graph'],
     [{ type: 'selector', selectorType: 'nibbles' }, 'selector.nibbles'],
-    [{ type: 'mapper' }, 'mapper.undefined'],
+    [{ type: 'composer', composerType: 'nibbles' }, 'composer.nibbles'],
+    // Known to the format, not registered yet (tasks 22 and 23): shown as unknown frames
+    [{ type: 'composer', composerType: 'integer-words' }, 'composer.integer-words'],
+    [{ type: 'converter', converterType: 'endianness' }, 'converter.endianness'],
+    // Without a subtype field: the bare type, not `mapper.undefined`
+    [{ type: 'mapper' }, 'mapper'],
   ])('%p is unknown (named %s)', (node, name) => {
     expect(kindOf(node)).toBeNull();
     expect(modelOf(node)).toBeNull();
@@ -101,8 +107,10 @@ describe('create: the defaults the toolbar, menus and drag-drop used', () => {
     }
   });
 
-  it('Mappers, selectors: their subtype; Integer Words with no selections', () => {
-    const create = (kind: 'mapper.bits' | 'mapper.color32' | 'selector.color-rgba') => {
+  it('Mappers, selectors, composers: their subtype; Integer Words with no selections', () => {
+    const create = (
+      kind: 'mapper.bits' | 'mapper.color32' | 'selector.color-rgba' | 'composer.color-rgba'
+    ) => {
       const node = NODE_MODELS[kind].create(AT);
       return { ...node, id: undefined };
     };
@@ -123,6 +131,12 @@ describe('create: the defaults the toolbar, menus and drag-drop used', () => {
       type: 'selector',
       ...AT,
       selectorType: 'color-rgba',
+    });
+    expect(create('composer.color-rgba')).toEqual({
+      id: undefined,
+      type: 'composer',
+      ...AT,
+      composerType: 'color-rgba',
     });
     const words = NODE_MODELS['selector.integer-words'].create(AT);
     expect(words).toEqual({

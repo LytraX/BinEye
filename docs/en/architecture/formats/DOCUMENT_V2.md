@@ -9,8 +9,9 @@ encodings and only add `type`.
 
 Fixtures: `src-shared/typescript/format/__fixtures__/v2/` (the expected v2 form of every legacy
 fixture that loads), `__fixtures__/edge-cases/v2-unknown-node-type.words.bineye`,
-`__fixtures__/edge-cases/v2-unknown-node-subtype.words.bineye` and
-`__fixtures__/edge-cases/v2-bit-range.words.bineye`.
+`__fixtures__/edge-cases/v2-unknown-node-subtype.words.bineye`,
+`__fixtures__/edge-cases/v2-bit-range.words.bineye` and
+`__fixtures__/edge-cases/v2-composer-converter.words.bineye`.
 
 ## Text form
 
@@ -136,6 +137,8 @@ There is no `connections` field: connections are [`edges`](#edges).
 | `operation` | `operation`, `inputCount?` | `operation`: `bitwise-not`, `bitwise-and`, `bitwise-or`, `bitwise-xor`, `shift-left`, `shift-right`, `shift-right-unsigned`. AND/OR/XOR carry `inputCount` (2–6) |
 | `mapper` | `mapType`: `bits` \| `color32` | |
 | `selector` | `selectorType`: `integer-words` \| `color-rgba` \| `bit-range`; `selections` on Integer Words; `ranges?` on Bit Range | see below |
+| `composer` | `composerType`: `integer-words` \| `color-rgba`; `wordBits?`, `wordCount?` on Integer Words | see below |
+| `converter` | `converterType`: `endianness` | no fields of its own |
 | `monitor` | `monitorType`: `number` \| `color` \| `bits`; `converters?: string[]`, `signed?: boolean` | `converters` and `signed` are kept on every monitor type when present (the UI writes them on all) |
 
 **Integer Words selections.** `selections: {bits: number, index: number}[]` lists the selected words
@@ -164,6 +167,21 @@ so edges name it: `{ "from": { "node": "range", "port": "<id>" }, ... }`.
   "ranges": [{ "id": "lowByte", "start": 0, "length": 8 }, { "id": "bit31", "start": 31, "length": 1 }] }
 ```
 
+**Integer Words composer words.** `wordBits` (8, 16, 32, 64, 128, 256 or 512) and `wordCount` (2,
+4 or 8) set an Integer Words composer's inputs: `wordCount` words of `wordBits` bits
+([Composer](../sheets/calculator/nodes/COMPOSER.md#integer-words-composer-composerinteger-words)).
+
+- Read: a value outside these lists, or `wordBits × wordCount` over 1024, is an invalid field and
+  fails the document. Either field may be absent: `wordBits` reads as 32, `wordCount` as 2 (the
+  product is checked with these defaults).
+- Written on Integer Words composers when present (the app writes both on a new node), `wordBits`
+  first; never on the Color RGBA composer (checked as above, then dropped when read).
+
+```jsonc
+{ "id": "join", "type": "composer", "x": 300, "y": 0, "composerType": "integer-words",
+  "wordBits": 32, "wordCount": 2 }
+```
+
 ### Unknown node kinds (D7)
 
 A node of a kind the reader doesn't know is kept as an opaque object. That is a node whose `type`
@@ -184,15 +202,19 @@ Known types and their subtypes:
 | `operation` | – | (`operation` is data, not a subtype: an unknown operation fails the document) |
 | `mapper` | `mapType` | `bits`, `color32` |
 | `selector` | `selectorType` | `integer-words`, `color-rgba`, `bit-range` |
+| `composer` | `composerType` | `integer-words`, `color-rgba` |
+| `converter` | `converterType` | `endianness` |
 | `monitor` | `monitorType` | `number`, `color`, `bits` |
 
 An unknown subtype is a **string** that isn't in the list. A missing subtype field, or one that
-isn't a string, is an invalid field and fails the document.
+isn't a string, is an invalid field and fails the document, except on `composer` and `converter`
+nodes: a node of either type without its subtype field is kept opaque. Both types were declared
+before they had a stored form, and files from that time (hand-written, such as this repository's
+edge-case fixtures) hold them without a subtype. In code, `missingIsOpaque` on the type's
+`NODE_SUBTYPES` entry.
 
-The planned `composer` and `converter` (they exist in the app's enum) are unknown to this reader.
-
-The calculator shows such a node as a plain frame named after its kind (`composer`,
-`monitor.graph`). It can be moved and deleted; it has no ports, so its edges are kept but not
+The calculator shows such a node as a plain frame named after its kind (`converter`,
+`monitor.graph`; the bare type when the subtype field is missing). It can be moved and deleted; it has no ports, so its edges are kept but not
 drawn. In code, `hasUnknownKind(node)` (`document/v2.ts`) decides, for the reader and for the
 app (`kindOf` returns `null` for such a node).
 
@@ -205,6 +227,11 @@ document with an unknown subtype still fails.
 the receiver (input) port. The ports of each node kind are listed in
 [Document v1](DOCUMENT_V1.md#connections); they didn't change. A Bit Range selector, new in v2,
 has `input` and one output per range, named by the range's `id`.
+
+Composers and converters, also new in v2: an Integer Words composer has `input-0` to
+`input-<wordCount − 1>` (word 0 is the least significant) and `output`; a Color RGBA composer
+`input-r`, `input-g`, `input-b`, `input-a` and `output`; an Endianness converter `input` and
+`output`.
 
 - A receiver port has at most one edge.
 - The order of the edges is the order in which they are written; it has no other meaning.

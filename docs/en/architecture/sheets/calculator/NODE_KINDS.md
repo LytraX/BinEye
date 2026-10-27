@@ -15,28 +15,39 @@ A kind is a node's `type`, plus its subtype for the types that have one:
 | `operation` | `type: "operation"` | one kind; `operation` (AND, `<<`, ...) is data |
 | `mapper.bits`, `mapper.color32` | `type: "mapper"`, `mapType` | |
 | `selector.integer-words`, `selector.color-rgba`, `selector.bit-range` | `type: "selector"`, `selectorType` | Bit Range: user-defined `ranges` ([Selector](nodes/SELECTOR.md#3-bit-range-selector)) |
+| `composer.color-rgba` | `type: "composer"`, `composerType` | one component (`ComposerNode`) for the composers ([Composer](nodes/COMPOSER.md)); `composer.integer-words` is in the format but not registered yet (task 22) |
+| `converter.endianness` | `type: "converter"`, `converterType` | in the format, not registered yet (task 23) ([Converter](nodes/CONVERTER.md)) |
 | `monitor.number`, `monitor.color`, `monitor.bits` | `type: "monitor"`, `monitorType` | one component (`MonitorNode`) and more menu for the three ([Monitor](nodes/MONITOR.md)) |
 
 `kindOf(node)` (`node-types/models.ts`) maps a node to its kind, or to `null` for a kind this version
-doesn't know: an unknown type (`composer`) or an unknown subtype (`monitor.graph`). It is the only
+doesn't know: an unknown type (`future`), an unknown subtype (`monitor.graph`), a `composer` or
+`converter` without its subtype field, or a kind the format knows but this version hasn't
+registered (no model in `NODE_MODELS`). It is the only
 code that reads type/subtype pairs; everything else asks for the kind:
 
 - `kindOf(node) === 'monitor.number'`, or `isKind(node, 'monitor.number')`, which also narrows the
   node's TypeScript type;
 - `modelOf(node)` and `definitionOf(node)` give the kind's model and definition (`null` when
   unknown);
-- `kindName(node)` is the kind's name, known or not (the unknown-node placeholder shows it).
+- `kindName(node)` is the kind's name, known or not (the unknown-node placeholder shows it); the
+  bare type when the subtype field is missing (`composer`, not `composer.undefined`).
 
-Which field holds a type's subtype (`mapType`, `selectorType`, `monitorType`) and which subtypes
-exist is format knowledge: `NODE_SUBTYPES` in `src-shared/typescript/format/document/v2.ts`.
+Which field holds a type's subtype (`mapType`, `selectorType`, `composerType`, `converterType`,
+`monitorType`) and which subtypes exist is format knowledge: `NODE_SUBTYPES` in
+`src-shared/typescript/format/document/v2.ts`.
 
 ### Unknown kinds
 
 A node of an unknown kind is kept from the document unchanged, edges included, and saved back as it
 was (D7, [Document v2](../../formats/DOCUMENT_V2.md#unknown-node-kinds-d7)). The sheet renders it with
 `nodes/unknown/unknown-node.tsx`: a frame named after the kind that can be moved and deleted. It has
-no ports and no value; its edges are kept but not drawn. Composer and Converter are such nodes
-today.
+no ports and no value; its edges are kept but not drawn.
+
+The same frame shows a node whose kind the format knows but the app hasn't registered yet: the
+document store holds it as a known node (read and written with its fields), `kindOf` returns
+`null` because `NODE_MODELS` has no entry, and every lookup (`modelOf`, `definitionOf`, ports,
+values, export) treats it as unknown. Today that is the Integer Words Composer and the Endianness
+Converter, until their tasks register them.
 
 ## Layers
 
@@ -119,7 +130,7 @@ The groups and their toolbar order are in `palette.ts`:
 | Group | Toolbar |
 | --- | --- |
 | `number` | one button per entry: Number, Number Link |
-| `mapper`, `selector`, `monitor` | one button (the group's label and colour) opening a menu of the entries |
+| `mapper`, `selector`, `composer`, `converter`, `monitor` | one button (the group's label and colour) opening a menu of the entries; no button while the group has no entry (the Converter group until its first kind) |
 | `operation` | one button per entry, in a second button group |
 
 The toolbar (`calculator-sheet-toolbar.tsx`), the menus (`palette-menu.tsx`, one menu per button,
@@ -221,6 +232,19 @@ Giving a declared kind its body (the Bits Monitor, task 17) touched its `model.t
 `definition.ts` (`copyText`, comments), the type's component and its `.module.scss`, a `readOnly`
 prop on the reused `BitsMapper`, `MONITOR.md` and a test: nothing in `models.ts`, `registry.ts`, the
 toolbar, palette, minimap, export or the stored form.
+
+Two new **types** with their toolbar groups and colours, and the first kind of one of them (the
+Color RGBA Composer, task 21), touched 15 existing files and 6 new ones, plus tests:
+
+- format: `v2.ts` (types, subtypes with `missingIsOpaque`, two schemas), `serialize.ts`,
+  `index.ts`, `nodes.ts`, a fixture and its README row, `DOCUMENT_V2.md`;
+- the new groups and colours: `types.ts`, `palette.ts` (a menu group without entries has no
+  button), `colors.json`;
+- `models.ts` (the kind, and `kindName` for a missing subtype field), `registry.ts`, the i18n file;
+- the kind: `composer-color-rgba/model.ts` and `definition.ts`, the shared rule
+  `composer-parts.ts`, the new type's component `nodes/composer/` (`.tsx`, `.module.scss`), a
+  `dotsSide` prop on the reused `ColorRGBASelector`;
+- nothing in the toolbar, menus, drag-drop, minimap or `export-sheet.ts`.
 
 Before the registry, the same kind touched about 14 places in some 20 files: type guards, ports
 and dimensions, the value evaluator, the render switch, the more menus, the toolbar and its

@@ -1,4 +1,9 @@
-import type { BitRange, Selection } from '@shared/format/document';
+import type {
+  BitRange,
+  COMPOSER_WORD_BITS,
+  COMPOSER_WORD_COUNTS,
+  Selection,
+} from '@shared/format/document';
 import { BitIntResolution, BitOperation } from './blocks';
 
 export type CalculatorNodeId = string;
@@ -28,6 +33,19 @@ export const CalculatorNodeSelectorTypes = {
 export type CalculatorNodeSelectorType =
   (typeof CalculatorNodeSelectorTypes)[keyof typeof CalculatorNodeSelectorTypes];
 
+export const CalculatorNodeComposerTypes = {
+  IntegerWords: 'integer-words',
+  ColorRGBA: 'color-rgba',
+} as const;
+export type CalculatorNodeComposerType =
+  (typeof CalculatorNodeComposerTypes)[keyof typeof CalculatorNodeComposerTypes];
+
+export const CalculatorNodeConverterTypes = {
+  Endianness: 'endianness',
+} as const;
+export type CalculatorNodeConverterType =
+  (typeof CalculatorNodeConverterTypes)[keyof typeof CalculatorNodeConverterTypes];
+
 export const CalculatorNodeMonitorTypes = {
   Number: 'number',
   Color: 'color',
@@ -35,6 +53,9 @@ export const CalculatorNodeMonitorTypes = {
 } as const;
 export type CalculatorNodeMonitorType =
   (typeof CalculatorNodeMonitorTypes)[keyof typeof CalculatorNodeMonitorTypes];
+
+export type ComposerWordBits = (typeof COMPOSER_WORD_BITS)[number];
+export type ComposerWordCount = (typeof COMPOSER_WORD_COUNTS)[number];
 
 export type CalculatorConnectionId = string;
 export const CalculatorConnectionPointTypes = {
@@ -105,6 +126,22 @@ export type CalculatorNode = {
       selectorType: typeof CalculatorNodeSelectorTypes.BitRange;
       /** The ranges, in output order; absent on a stored node that was never edited */
       ranges?: BitRange[];
+    }
+  | {
+      type: typeof CalculatorNodeTypes.Composer;
+      composerType: typeof CalculatorNodeComposerTypes.IntegerWords;
+      /** Word size (8-512); 32 when absent */
+      wordBits?: ComposerWordBits;
+      /** Word count (2, 4 or 8); 2 when absent */
+      wordCount?: ComposerWordCount;
+    }
+  | {
+      type: typeof CalculatorNodeTypes.Composer;
+      composerType: typeof CalculatorNodeComposerTypes.ColorRGBA;
+    }
+  | {
+      type: typeof CalculatorNodeTypes.Converter;
+      converterType: typeof CalculatorNodeConverterTypes.Endianness;
     }
   | MonitorNode<typeof CalculatorNodeMonitorTypes.Number>
   | MonitorNode<typeof CalculatorNodeMonitorTypes.Color>

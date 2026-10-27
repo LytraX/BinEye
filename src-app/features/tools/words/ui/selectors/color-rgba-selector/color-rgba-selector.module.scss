@@ -11,3 +11,8 @@
   flex-direction: column;
   align-items: flex-end;
 }
+
+// The composer's rows: the dots are on the left
+.dotsLeft {
+  align-items: flex-start;
+}

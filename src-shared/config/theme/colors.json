@@ -102,6 +102,18 @@
                 "light": "#fff"
               }
             },
+            "composer": {
+              "accent": {
+                "dark": "#f5a30b",
+                "light": "#fff"
+              }
+            },
+            "converter": {
+              "accent": {
+                "dark": "#2ec4b6",
+                "light": "#fff"
+              }
+            },
             "monitor": {
               "accent": {
                 "dark": "#ffffff",

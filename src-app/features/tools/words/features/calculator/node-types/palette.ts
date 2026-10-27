@@ -43,7 +43,8 @@ export type PaletteButton =
 
 /**
  * The toolbar's button groups, in order. A group with `menu` is one button opening a menu of its
- * entries; the entries of a group without one are buttons of their own.
+ * entries (no button while it has none); the entries of a group without one are buttons of their
+ * own.
  */
 const PALETTE_GROUPS: {
   group: PaletteGroup;
@@ -56,6 +57,16 @@ const PALETTE_GROUPS: {
     group: 'selector',
     bar: 0,
     menu: { labelKey: 'tools.words.nodes.selector', colorToken: 'selector' },
+  },
+  {
+    group: 'composer',
+    bar: 0,
+    menu: { labelKey: 'tools.words.nodes.composer', colorToken: 'composer' },
+  },
+  {
+    group: 'converter',
+    bar: 0,
+    menu: { labelKey: 'tools.words.nodes.converter', colorToken: 'converter' },
   },
   {
     group: 'monitor',
@@ -90,7 +101,9 @@ export function paletteButtonBars(): PaletteButton[][] {
         .filter(entry => entry.group === group)
         .sort((a, b) => a.order - b.order);
       const buttons: PaletteButton[] = menu
-        ? [{ id: `menu:${group}`, type: 'menu', ...menu, entries: groupEntries }]
+        ? groupEntries.length > 0
+          ? [{ id: `menu:${group}`, type: 'menu', ...menu, entries: groupEntries }]
+          : []
         : groupEntries.map(entry => ({
             id: entry.id,
             type: 'entry',

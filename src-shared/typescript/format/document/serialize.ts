@@ -70,6 +70,18 @@ function knownNodeToJson(node: KnownNodeV2): NodeV2Json {
           ? { ranges: node.ranges.map(({ id, start, length }) => ({ id, start, length })) }
           : {}),
       };
+    case 'composer':
+      return {
+        id,
+        type: node.type,
+        x,
+        y,
+        composerType: node.composerType,
+        ...('wordBits' in node ? { wordBits: node.wordBits } : {}),
+        ...('wordCount' in node ? { wordCount: node.wordCount } : {}),
+      };
+    case 'converter':
+      return { id, type: node.type, x, y, converterType: node.converterType };
     case 'monitor':
       return {
         id,

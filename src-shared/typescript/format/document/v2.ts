@@ -7,10 +7,13 @@
  * - `numberDefinitions` to the rows of the sheet's resolution (`normalizeNumberDefinitions`);
  * - Integer Words `selections` (always present on Integer Words selectors, absent on others);
  * - Bit Range `ranges` (kept on Bit Range selectors when stored, absent on others);
+ * - Integer Words composer `wordBits`/`wordCount` (kept on Integer Words composers when stored,
+ *   absent on others);
  * - `edges`: edges to missing nodes are dropped, and a receiver port keeps its first edge only.
  *
  * Nodes of a type the reader doesn't know, or of a known type with a subtype it doesn't know, are
- * kept whole as opaque objects (D7).
+ * kept whole as opaque objects (D7), as are `composer` and `converter` nodes without their subtype
+ * field (see `NODE_SUBTYPES`).
  */
 import {
   _default as zDefault,
@@ -184,11 +187,19 @@ const OperationNodeV2Schema = object({
 
 /**
  * The node types that have subtypes: the field that holds the subtype, and the subtypes this
- * reader knows. A node with another subtype (a string) is kept opaque (D7).
+ * reader knows. A node with another subtype (a string) is kept opaque (D7). A node without its
+ * subtype field is invalid, unless `missingIsOpaque`: `composer` and `converter` were declared
+ * before they had a stored form, and files from that time hold them without a subtype.
  */
 export const NODE_SUBTYPES = {
   mapper: { field: 'mapType', known: ['bits', 'color32'] },
   selector: { field: 'selectorType', known: ['integer-words', 'color-rgba', 'bit-range'] },
+  composer: {
+    field: 'composerType',
+    known: ['integer-words', 'color-rgba'],
+    missingIsOpaque: true,
+  },
+  converter: { field: 'converterType', known: ['endianness'], missingIsOpaque: true },
   monitor: { field: 'monitorType', known: ['number', 'color', 'bits'] },
 } as const;
 
@@ -240,6 +251,50 @@ const SelectorNodeV2Schema = pipe(
   )
 );
 
+/** An Integer Words composer's word sizes */
+export const COMPOSER_WORD_BITS = [8, 16, 32, 64, 128, 256, 512] as const;
+
+/** An Integer Words composer's word counts */
+export const COMPOSER_WORD_COUNTS = [2, 4, 8] as const;
+
+/** An Integer Words composer's output is at most this wide: the widest Number (1024 bits) */
+export const COMPOSER_MAX_BITS = 1024;
+
+/** An Integer Words composer's word size and count when the field is absent */
+export const COMPOSER_DEFAULT_WORD_BITS = 32;
+export const COMPOSER_DEFAULT_WORD_COUNT = 2;
+
+const ComposerNodeV2Schema = pipe(
+  object({
+    ...NodeCommon,
+    type: literal('composer'),
+    composerType: zEnum(NODE_SUBTYPES.composer.known),
+    wordBits: optional(literal(COMPOSER_WORD_BITS)),
+    wordCount: optional(literal(COMPOSER_WORD_COUNTS)),
+  }).check(
+    refine(
+      ({ wordBits = COMPOSER_DEFAULT_WORD_BITS, wordCount = COMPOSER_DEFAULT_WORD_COUNT }) =>
+        wordBits * wordCount <= COMPOSER_MAX_BITS
+    )
+  ),
+  // `wordBits`/`wordCount` only on Integer Words (when stored)
+  transform(({ wordBits, wordCount, ...node }) =>
+    node.composerType === 'integer-words'
+      ? {
+          ...node,
+          ...(wordBits !== undefined ? { wordBits } : {}),
+          ...(wordCount !== undefined ? { wordCount } : {}),
+        }
+      : node
+  )
+);
+
+const ConverterNodeV2Schema = object({
+  ...NodeCommon,
+  type: literal('converter'),
+  converterType: zEnum(NODE_SUBTYPES.converter.known),
+});
+
 const MonitorNodeV2Schema = object({
   ...NodeCommon,
   type: literal('monitor'),
@@ -253,6 +308,8 @@ export const KNOWN_NODE_TYPES: readonly string[] = [
   'operation',
   'mapper',
   'selector',
+  'composer',
+  'converter',
   'monitor',
 ];
 
@@ -261,23 +318,30 @@ const KnownNodeV2Schema = discriminatedUnion('type', [
   OperationNodeV2Schema,
   MapperNodeV2Schema,
   SelectorNodeV2Schema,
+  ComposerNodeV2Schema,
+  ConverterNodeV2Schema,
   MonitorNodeV2Schema,
 ]);
 
 /**
  * Whether a node (as read, or as the app holds it) is of a kind this reader doesn't know: an
- * unknown `type`, or a known type whose subtype field holds an unknown string (D7)
+ * unknown `type`, a known type whose subtype field holds an unknown string, or a `composer` or
+ * `converter` without its subtype field (D7)
  */
 export function hasUnknownKind(node: { type: string }): boolean {
   if (!KNOWN_NODE_TYPES.includes(node.type)) {
     return true;
   }
-  const subtypes: { field: string; known: readonly string[] } | undefined =
-    NODE_SUBTYPES[node.type as keyof typeof NODE_SUBTYPES];
+  const subtypes:
+    | { field: string; known: readonly string[]; missingIsOpaque?: boolean }
+    | undefined = NODE_SUBTYPES[node.type as keyof typeof NODE_SUBTYPES];
   if (!subtypes) {
     return false;
   }
   const subtype = (node as Record<string, unknown>)[subtypes.field];
+  if (subtype === undefined) {
+    return subtypes.missingIsOpaque === true;
+  }
   return typeof subtype === 'string' && !subtypes.known.includes(subtype);
 }
 
@@ -344,6 +408,8 @@ export type KnownNodeV2 = zInfer<typeof KnownNodeV2Schema>;
 export type OpaqueNodeV2 = zInfer<typeof OpaqueNodeV2Schema>;
 export type NumberNodeV2 = zInfer<typeof NumberNodeV2Schema>;
 export type SelectorNodeV2 = zInfer<typeof SelectorNodeV2Schema>;
+export type ComposerNodeV2 = zInfer<typeof ComposerNodeV2Schema>;
+export type ConverterNodeV2 = zInfer<typeof ConverterNodeV2Schema>;
 export type MonitorNodeV2 = zInfer<typeof MonitorNodeV2Schema>;
 
 /** A v2 document as JSON (what v2 reading accepts; `serializeDocument` writes a subset of it) */

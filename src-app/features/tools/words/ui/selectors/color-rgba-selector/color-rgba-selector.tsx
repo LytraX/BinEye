@@ -10,9 +10,18 @@ interface ColorRGBASelectorProps {
   gRef: React.Ref<HTMLDivElement | null>;
   bRef: React.Ref<HTMLDivElement | null>;
   aRef: React.Ref<HTMLDivElement | null>;
+  /** The side the rows' dots are on: `right` for the selector's outputs, `left` for the composer's inputs */
+  dotsSide?: 'left' | 'right';
 }
 
-function ColorRGBASelectorComponent({ value, rRef, gRef, bRef, aRef }: ColorRGBASelectorProps) {
+function ColorRGBASelectorComponent({
+  value,
+  rRef,
+  gRef,
+  bRef,
+  aRef,
+  dotsSide = 'right',
+}: ColorRGBASelectorProps) {
   // Extract RGBA values from BitInt
   // If no input, default to 0 for all channels
   // If input < 32-bit, treat as 32-bit (pad with zeros)
@@ -29,7 +38,7 @@ function ColorRGBASelectorComponent({ value, rRef, gRef, bRef, aRef }: ColorRGBA
 
   return (
     <div className={styles.container}>
-      <div className={styles.channelsWrapper}>
+      <div className={`${styles.channelsWrapper} ${dotsSide === 'left' ? styles.dotsLeft : ''}`}>
         <CompactNumberInput
           containerRef={rRef}
           type="integer"

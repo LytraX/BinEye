@@ -34,6 +34,7 @@ const V2_FIXTURES = [
   'edge-cases/v2-unknown-node-type.words.bineye',
   'edge-cases/v2-unknown-node-subtype.words.bineye',
   'edge-cases/v2-bit-range.words.bineye',
+  'edge-cases/v2-composer-converter.words.bineye',
 ];
 
 function read(input: unknown): DocumentV2 {
@@ -268,6 +269,14 @@ describe('document codec: v2', () => {
 
   it.each([
     [{ type: 'composer' }, true],
+    [{ type: 'converter' }, true],
+    [{ type: 'composer', composerType: 'integer-words' }, false],
+    [{ type: 'composer', composerType: 'color-rgba' }, false],
+    [{ type: 'composer', composerType: 'nibbles' }, true],
+    [{ type: 'converter', converterType: 'endianness' }, false],
+    [{ type: 'converter', converterType: 'byte-order' }, true],
+    [{ type: 'composer', composerType: 42 }, false],
+    [{ type: 'monitor' }, false],
     [{ type: 'monitor', monitorType: 'graph' }, true],
     [{ type: 'mapper', mapType: 'float64' }, true],
     [{ type: 'selector', selectorType: 'nibbles' }, true],
@@ -410,6 +419,93 @@ describe('document codec: v2', () => {
       success: false,
       error: { code: 'notToolDocument' },
     });
+  });
+
+  it('composers and converters round-trip byte for byte, edges included', () => {
+    const input = readFixture('edge-cases/v2-composer-converter.words.bineye');
+    const doc = read(input);
+    expect(serializeDocument(doc)).toBe(JSON.stringify(JSON.parse(input), null, 2));
+    const nodes = (doc.sheets[0] as { nodes: NodeV2[] }).nodes;
+    const byId = (id: string) => nodes.find(node => node.id === id);
+    expect(byId('join')).toEqual({
+      id: 'join',
+      type: 'composer',
+      x: 400,
+      y: 0,
+      composerType: 'integer-words',
+      wordBits: 32,
+      wordCount: 2,
+    });
+    // Stored without its words: held, and written, without them
+    expect(byId('joinOld')).not.toHaveProperty('wordBits');
+    expect(byId('joinOld')).not.toHaveProperty('wordCount');
+    expect(byId('swap')).toMatchObject({ type: 'converter', converterType: 'endianness' });
+    expect(nodes.filter(isOpaqueNode)).toEqual([]);
+    expect((doc.sheets[0] as { edges: object[] }).edges).toHaveLength(8);
+  });
+
+  it('a composer or converter without its subtype field is kept opaque', () => {
+    const composer = { id: 'c', type: 'composer', x: 0, y: 0, wordBits: 'any' };
+    const converter = { id: 'v', type: 'converter', x: 0, y: 0 };
+    const doc = read(v2Calculator([composer, converter]));
+    const nodes = (doc.sheets[0] as { nodes: NodeV2[] }).nodes;
+    expect(nodes).toEqual([composer, converter]);
+    expect(nodes.map(isOpaqueNode)).toEqual([true, true]);
+    expect((toDocumentJson(doc).sheets[0] as { nodes: object[] }).nodes).toEqual([
+      composer,
+      converter,
+    ]);
+  });
+
+  it.each([
+    [{ composerType: 42 }, 'a subtype that is not a string'],
+    [{ composerType: null }, 'a null subtype'],
+    [{ composerType: 'integer-words', wordBits: 24 }, 'a word size not in the list'],
+    [{ composerType: 'integer-words', wordBits: 1024 }, 'a 1024-bit word'],
+    [{ composerType: 'integer-words', wordCount: 3 }, 'a word count not in the list'],
+    [{ composerType: 'integer-words', wordBits: 512, wordCount: 4 }, 'over 1024 bits'],
+    [{ composerType: 'integer-words', wordBits: 256, wordCount: 8 }, 'over 1024 bits'],
+    [{ composerType: 'integer-words', wordCount: 8, wordBits: '8' }, 'a word size as a string'],
+  ] as [object, string][])('refuses a composer with %j (%s)', fields => {
+    const node = { id: 'c', type: 'composer', x: 0, y: 0, ...fields };
+    expect(parseDocument(v2Calculator([node]))).toEqual({
+      success: false,
+      error: { code: 'notToolDocument' },
+    });
+  });
+
+  it('reads 512 × 2 and 128 × 8 words (1024 bits)', () => {
+    const node = { id: 'c', type: 'composer', x: 0, y: 0, composerType: 'integer-words' };
+    expect(parseDocument(v2Calculator([{ ...node, wordBits: 512, wordCount: 2 }])).success).toBe(
+      true
+    );
+    expect(parseDocument(v2Calculator([{ ...node, wordBits: 128, wordCount: 8 }])).success).toBe(
+      true
+    );
+  });
+
+  it('words only exist on Integer Words composers', () => {
+    const doc = read(
+      v2Calculator([
+        {
+          id: 'c',
+          type: 'composer',
+          x: 0,
+          y: 0,
+          composerType: 'color-rgba',
+          wordBits: 8,
+          wordCount: 4,
+        },
+      ])
+    );
+    const [rgba] = (doc.sheets[0] as { nodes: object[] }).nodes;
+    expect(rgba).toEqual({ id: 'c', type: 'composer', x: 0, y: 0, composerType: 'color-rgba' });
+  });
+
+  it('a converter keeps no fields besides its subtype', () => {
+    const node = { id: 'v', type: 'converter', x: 0, y: 0, converterType: 'endianness' };
+    const doc = read(v2Calculator([{ ...node, bits: 32 }]));
+    expect((toDocumentJson(doc).sheets[0] as { nodes: object[] }).nodes).toEqual([node]);
   });
 
   it('drops edges to missing nodes and keeps the first edge of a receiver port', () => {

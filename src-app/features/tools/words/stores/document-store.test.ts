@@ -144,6 +144,18 @@ describe('document store', () => {
     expect(range).not.toHaveProperty('ranges');
   });
 
+  it('composers and converters survive load -> save byte for byte, with or without a subtype', () => {
+    for (const name of [
+      'edge-cases/v2-composer-converter.words.bineye',
+      'edge-cases/v2-unknown-node-type.words.bineye',
+    ]) {
+      store().load(parseFixture(name));
+      expect(serializeDocument(store().getDocument())).toBe(
+        JSON.stringify(readFixtureJson(name), null, 2)
+      );
+    }
+  });
+
   it('a load -> save round trip through the store writes the expected v2 fixture', () => {
     store().load(parseFixture('feature-calculator/document.words.bineye'));
     expect(JSON.parse(serializeDocument(store().getDocument()))).toEqual(

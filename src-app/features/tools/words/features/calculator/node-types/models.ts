@@ -16,6 +16,7 @@ import { color32MapperModel } from './mapper-color32/model';
 import { integerWordsSelectorModel } from './selector-integer-words/model';
 import { colorRGBASelectorModel } from './selector-color-rgba/model';
 import { bitRangeSelectorModel } from './selector-bit-range/model';
+import { colorRGBAComposerModel } from './composer-color-rgba/model';
 import { numberMonitorModel } from './monitor-number/model';
 import { colorMonitorModel } from './monitor-color/model';
 import { bitsMonitorModel } from './monitor-bits/model';
@@ -29,6 +30,7 @@ export const NODE_MODELS = {
   'selector.integer-words': integerWordsSelectorModel,
   'selector.color-rgba': colorRGBASelectorModel,
   'selector.bit-range': bitRangeSelectorModel,
+  'composer.color-rgba': colorRGBAComposerModel,
   'monitor.number': numberMonitorModel,
   'monitor.color': colorMonitorModel,
   'monitor.bits': bitsMonitorModel,
@@ -44,15 +46,16 @@ export type CreateOptionsOf<K extends NodeKind> = Parameters<(typeof NODE_MODELS
 
 /**
  * A node's `type`, plus `.<subtype>` for types that have one (`selector.integer-words`), known or
- * not (`monitor.graph`). The only place that reads type/subtype pairs.
+ * not (`monitor.graph`); the bare type when the subtype field is absent (a `composer` kept opaque,
+ * D7). The only place that reads type/subtype pairs.
  */
 export function kindName(node: { type: string }): string {
   const subtypes = NODE_SUBTYPES[node.type as keyof typeof NODE_SUBTYPES] as
     | { field: string }
     | undefined;
-  return subtypes
-    ? `${node.type}.${String((node as Record<string, unknown>)[subtypes.field])}`
-    : node.type;
+  const subtype = subtypes && (node as Record<string, unknown>)[subtypes.field];
+  if (subtype === undefined) return node.type;
+  return `${node.type}.${typeof subtype === 'string' ? subtype : JSON.stringify(subtype)}`;
 }
 
 /**

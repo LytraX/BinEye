@@ -25,6 +25,8 @@ export type NodeColorToken =
   | 'operationBitwise'
   | 'mapper'
   | 'selector'
+  | 'composer'
+  | 'converter'
   | 'monitor';
 
 /** What `compute` reads at a node's receivers */
@@ -117,7 +119,14 @@ export interface NodeKindView<N> {
 }
 
 /** Toolbar groups, in toolbar order (see palette.ts) */
-export type PaletteGroup = 'number' | 'mapper' | 'selector' | 'monitor' | 'operation';
+export type PaletteGroup =
+  | 'number'
+  | 'mapper'
+  | 'selector'
+  | 'composer'
+  | 'converter'
+  | 'monitor'
+  | 'operation';
 
 /** A toolbar entry that creates a node of the kind */
 export interface PaletteItem<O> {
