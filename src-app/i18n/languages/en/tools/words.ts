@@ -22,6 +22,8 @@ export default {
     numberLink: 'Number Link',
     linkNumber: 'Link Number',
     unlinkNumber: 'Unlink Number',
+    numberLinkMissing: 'Linked sheet not found',
+    numberLinkMissingAction: 'Relink or unlink',
     mapperBits: 'Bits Mapper',
     mapperColor32: 'Color32 Mapper',
     selectorIntegerWords: 'Integer Words Selector',

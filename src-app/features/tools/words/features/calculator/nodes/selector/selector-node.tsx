@@ -3,6 +3,7 @@ import { BitInt } from '@shared/data-access/bitint';
 import { CalculatorNodeTypes, CalculatorNodeSelectorTypes } from '@shared/tools/words/domain/nodes';
 import { IntegerWordsSelector } from '@/words/ui/selectors/integer-words-selector/integer-words-selector';
 import { ColorRGBASelector } from '@/words/ui/selectors/color-rgba-selector/color-rgba-selector';
+import { isColorRGBAInputWidthValid } from '../../helpers/connection-helpers';
 import { NodeHeader } from '../base/node-header';
 import { NodeShell } from '../base/node-shell';
 import nodesStyles from '../nodes.module.scss';
@@ -105,7 +106,11 @@ const SelectorNodeComponent: React.FC<SelectorNodeProps> = ({
           )}
           {node.selectorType === CalculatorNodeSelectorTypes.ColorRGBA && (
             <ColorRGBASelector
-              value={bitIntValue}
+              value={
+                bitIntValue && isColorRGBAInputWidthValid(bitIntValue.getResolution())
+                  ? bitIntValue
+                  : null
+              }
               rRef={colorRGBARRef}
               gRef={colorRGBAGRef}
               bRef={colorRGBABRef}

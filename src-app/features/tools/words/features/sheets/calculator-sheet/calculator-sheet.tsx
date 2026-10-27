@@ -34,7 +34,7 @@ import {
   parseConnectionRef,
   isConnectionValid,
   getNodeConnectionDefinitions,
-  isConnectionInvalid,
+  getInvalidPorts,
 } from '@/words/features/calculator/helpers/connection-helpers';
 import {
   CalculatorEngineProvider,
@@ -184,17 +184,10 @@ function CalculatorSheetInner({ ref }: SheetProps) {
   );
 
   // Keys of ports whose connection is invalid, computed once for all nodes
-  const invalidPorts = useMemo(() => {
-    const result = new Set<string>();
-    for (const node of nodes) {
-      for (const def of getNodeConnectionDefinitions(node)) {
-        if (isConnectionInvalid(node, def.id, nodes, nodeBitResolutions)) {
-          result.add(`${node.id}::${def.id}`);
-        }
-      }
-    }
-    return result;
-  }, [nodes, nodeBitResolutions]);
+  const invalidPorts = useMemo(
+    () => getInvalidPorts(nodes, { nodeValues, nodeBitResolutions, references: sheets }),
+    [nodes, nodeValues, nodeBitResolutions, sheets]
+  );
 
   const zIndexes = useMemo(
     () => new Map(nodeZIndexStack.map((id, index) => [id, index])),

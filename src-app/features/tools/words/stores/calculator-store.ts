@@ -134,6 +134,7 @@ interface CalculatorStore extends CalculatorState {
     options?: { updateNode?: boolean }
   ) => void;
   unlinkNumberNode: (nodeId: CalculatorNodeId) => void;
+  removeBitsSheetReference: (sheetId: SheetId) => void;
 }
 
 const initialCalculatorState: () => CalculatorState = () => ({
@@ -950,13 +951,8 @@ export const useCalculatorStore = create<CalculatorStore>((set, get) => ({
       return;
     }
 
-    // Get the reference
+    // Get the reference; when its sheet is gone the node becomes a new atomic Number
     const reference = bitsSheetReferences.get(targetNode.refId);
-
-    if (!reference) {
-      console.warn('Reference not found');
-      return;
-    }
 
     // Update the node to set data and remove refId
     set(state => {
@@ -965,17 +961,24 @@ export const useCalculatorStore = create<CalculatorStore>((set, get) => ({
           const { refId: _, ...rest } = node;
           return {
             ...rest,
-            data: {
-              int: new BitInt(reference.int.getValue(), reference.int.getResolution()),
-              signMap: SignMap.fromMap(reference.signMap.getMap()),
-            },
+            data: reference
+              ? {
+                  int: new BitInt(reference.int.getValue(), reference.int.getResolution()),
+                  signMap: SignMap.fromMap(reference.signMap.getMap()),
+                }
+              : { int: new BitInt(0n, 8), signMap: new SignMap() },
           };
         }
         return node;
       });
 
-      // Remove the reference from bitsSheetReferences
-      state.bitsSheetReferences.delete(targetNode.refId);
+      // Remove the reference unless other Number Links still use the same sheet
+      const stillReferenced = newNodes.some(
+        node => node.type === CalculatorNodeTypes.Number && node.refId === targetNode.refId
+      );
+      if (!stillReferenced) {
+        state.bitsSheetReferences.delete(targetNode.refId);
+      }
 
       useSheetsStore
         .getState()
@@ -986,6 +989,10 @@ export const useCalculatorStore = create<CalculatorStore>((set, get) => ({
         );
       return { nodes: newNodes };
     });
+  },
+
+  removeBitsSheetReference(sheetId) {
+    get().bitsSheetReferences.delete(sheetId);
   },
 }));
 

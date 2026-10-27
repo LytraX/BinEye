@@ -6,7 +6,11 @@ import {
   CalculatorNodeSelectorTypes,
 } from '@shared/tools/words/domain/nodes';
 import { isBitIntNumberNode, isReferencedNumberNode } from '@domain/utils';
-import { parseConnectionRef } from '../helpers/connection-helpers';
+import {
+  getNodeLoops,
+  isColorRGBAInputWidthValid,
+  parseConnectionRef,
+} from '../helpers/connection-helpers';
 import type { BitsSheetReference } from '@/words/stores';
 
 export type ComputedValue = { value: bigint; bits: BitIntResolution } | null;
@@ -37,6 +41,9 @@ export function computeNodeValues(
 
   const valueCache = new Map<string, ComputedValue>();
 
+  // Nodes in a loop (only possible in documents created before loops were refused) carry no value
+  const loops = getNodeLoops(nodes);
+
   // Helper to extract word value from selector output
   const extractSelectorWord = (
     selectorNode: CalculatorNode,
@@ -49,7 +56,11 @@ export function computeNodeValues(
 
     // Handle ColorRGBA selector outputs
     if (selectorNode.selectorType === CalculatorNodeSelectorTypes.ColorRGBA) {
-      // Extract RGBA channels from first 32 bits
+      if (!isColorRGBAInputWidthValid(inputValue.bits)) {
+        return null;
+      }
+
+      // Extract RGBA channels from the 32-bit color
       const channelMap: Record<string, number> = {
         'output-r': 0, // bits 0-7
         'output-g': 8, // bits 8-15
@@ -125,6 +136,11 @@ export function computeNodeValues(
 
     if (!isSelectorOutput && valueCache.has(nodeId)) {
       return valueCache.get(nodeId) ?? null;
+    }
+
+    if (loops.has(nodeId)) {
+      valueCache.set(nodeId, null);
+      return null;
     }
 
     if (visited.has(nodeId)) {

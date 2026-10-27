@@ -492,7 +492,198 @@ export function isConnectionValid(
     }
   }
 
+  // Would close a loop: the receiver already feeds the transmitter
+  if (canReachNode(nodes, toPoint.nodeId, fromPoint.nodeId)) {
+    return false;
+  }
+
   return true;
+}
+
+/**
+ * Map of node id -> ids of the nodes its outputs feed (one entry per connection)
+ */
+function getDownstreamNodeIds(nodes: CalculatorNode[]): Map<string, string[]> {
+  const downstream = new Map<string, string[]>();
+  for (const edge of getConnectionEdges(nodes)) {
+    const targets = downstream.get(edge.fromNodeId);
+    if (targets) {
+      targets.push(edge.toNodeId);
+    } else {
+      downstream.set(edge.fromNodeId, [edge.toNodeId]);
+    }
+  }
+  return downstream;
+}
+
+/**
+ * Whether `toNodeId` can be reached from `fromNodeId` by following existing connections
+ * (transmitter -> receiver)
+ */
+export function canReachNode(nodes: CalculatorNode[], fromNodeId: string, toNodeId: string) {
+  const downstream = getDownstreamNodeIds(nodes);
+  const visited = new Set<string>([fromNodeId]);
+  const stack = [fromNodeId];
+
+  while (stack.length > 0) {
+    const nodeId = stack.pop() as string;
+    if (nodeId === toNodeId) return true;
+    for (const next of downstream.get(nodeId) ?? []) {
+      if (!visited.has(next)) {
+        visited.add(next);
+        stack.push(next);
+      }
+    }
+  }
+
+  return false;
+}
+
+/**
+ * Loop index of every node that is part of a loop (strongly connected components with more than one
+ * node, or a node connected to itself). Nodes in the same loop share an index; nodes in no loop are
+ * absent.
+ */
+export function getNodeLoops(nodes: CalculatorNode[]): Map<string, number> {
+  const downstream = getDownstreamNodeIds(nodes);
+  const indexes = new Map<string, number>();
+  const onStack = new Set<string>();
+  const stack: string[] = [];
+  const loops = new Map<string, number>();
+  let nextIndex = 0;
+  let loopCount = 0;
+
+  // Strongly connected components (Tarjan); returns the node's low link
+  const visit = (nodeId: string): number => {
+    const index = nextIndex++;
+    let lowLink = index;
+    indexes.set(nodeId, index);
+    stack.push(nodeId);
+    onStack.add(nodeId);
+
+    for (const next of downstream.get(nodeId) ?? []) {
+      const nextIndexValue = indexes.get(next);
+      if (nextIndexValue === undefined) {
+        lowLink = Math.min(lowLink, visit(next));
+      } else if (onStack.has(next)) {
+        lowLink = Math.min(lowLink, nextIndexValue);
+      }
+    }
+
+    if (lowLink === index) {
+      const component: string[] = [];
+      let member: string;
+      do {
+        member = stack.pop() as string;
+        onStack.delete(member);
+        component.push(member);
+      } while (member !== nodeId);
+
+      const isSelfConnected = downstream.get(nodeId)?.includes(nodeId) ?? false;
+      if (component.length > 1 || isSelfConnected) {
+        component.forEach(id => loops.set(id, loopCount));
+        loopCount++;
+      }
+    }
+
+    return lowLink;
+  };
+
+  for (const id of downstream.keys()) {
+    if (!indexes.has(id)) visit(id);
+  }
+
+  return loops;
+}
+
+/**
+ * Whether an Integer Words output (`output-{wordSize}-{index}`) exists for an input of `inputBits`
+ */
+export function isIntegerWordsOutputValid(pointId: string, inputBits: number): boolean {
+  const parts = pointId.split('-');
+  if (parts.length !== 3 || parts[0] !== 'output') return false;
+
+  const wordSize = parseInt(parts[1], 10);
+  const index = parseInt(parts[2], 10);
+  if (isNaN(wordSize) || isNaN(index) || wordSize <= 0 || index < 0) return false;
+
+  return wordSize <= inputBits && index < inputBits / wordSize;
+}
+
+/** The Color RGBA selector takes exactly one 32-bit color */
+export function isColorRGBAInputWidthValid(inputBits: number): boolean {
+  return inputBits === 32;
+}
+
+export interface InvalidPortsContext {
+  /** Computed value per node (a selector's value is its input value) */
+  nodeValues: ReadonlyMap<string, { bits: number } | null>;
+  /** Bit resolution per Number node (from computeNodeValues) */
+  nodeBitResolutions: Map<string, BitIntResolution>;
+  /** Sheets that Number Link nodes can reference, by sheet id */
+  references: { has(sheetId: string): boolean };
+}
+
+/**
+ * Keys ("nodeId::pointId") of every port whose connection can't carry a meaningful value. Computed
+ * once per change; drives red dots and red lines (a line is red when its receiver port is in the set).
+ *
+ * A port is invalid when:
+ * - its node's own rules say so (Color32 mapper sources, Integer Words outputs that don't exist for
+ *   the input width, a Color RGBA input that isn't 32-bit, a Number Link whose sheet is missing);
+ * - it receives a connection that is part of a loop;
+ * - it receives from an invalid transmitter port.
+ */
+export function getInvalidPorts(
+  nodes: CalculatorNode[],
+  { nodeValues, nodeBitResolutions, references }: InvalidPortsContext
+): Set<string> {
+  const invalid = new Set<string>();
+
+  for (const node of nodes) {
+    for (const def of getNodeConnectionDefinitions(node)) {
+      if (isConnectionInvalid(node, def.id, nodes, nodeBitResolutions)) {
+        invalid.add(`${node.id}::${def.id}`);
+      }
+    }
+
+    if (node.type === CalculatorNodeTypes.Number) {
+      if (node.refId != null && node.data == null && !references.has(node.refId)) {
+        invalid.add(`${node.id}::output`);
+        invalid.add(`${node.id}::mapper-a`);
+      }
+    } else if (node.type === CalculatorNodeTypes.Selector) {
+      // Without an input (or with an input that has no value) nothing is in conflict
+      const inputBits = node.connections['input'] ? nodeValues.get(node.id)?.bits : undefined;
+      if (inputBits === undefined) continue;
+
+      if (node.selectorType === CalculatorNodeSelectorTypes.IntegerWords) {
+        for (const pointId of Object.keys(node.connections)) {
+          if (pointId.startsWith('output-') && !isIntegerWordsOutputValid(pointId, inputBits)) {
+            invalid.add(`${node.id}::${pointId}`);
+          }
+        }
+      } else if (node.selectorType === CalculatorNodeSelectorTypes.ColorRGBA) {
+        if (!isColorRGBAInputWidthValid(inputBits)) {
+          invalid.add(`${node.id}::input`);
+        }
+      }
+    }
+  }
+
+  const edges = getConnectionEdges(nodes);
+  const loops = getNodeLoops(nodes);
+
+  for (const edge of edges) {
+    const fromLoop = loops.get(edge.fromNodeId);
+    const isLoopEdge = fromLoop !== undefined && fromLoop === loops.get(edge.toNodeId);
+
+    if (isLoopEdge || invalid.has(`${edge.fromNodeId}::${edge.fromPointId}`)) {
+      invalid.add(`${edge.toNodeId}::${edge.toPointId}`);
+    }
+  }
+
+  return invalid;
 }
 
 /**
@@ -554,7 +745,8 @@ export function isConnectionInvalid(
     }
   }
 
-  // Add more node type validations here in the future
+  // Rules that need computed values (selector widths, loops, missing references) are in
+  // getInvalidPorts
 
   return false;
 }

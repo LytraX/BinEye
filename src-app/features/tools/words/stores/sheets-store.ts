@@ -147,6 +147,9 @@ export const useSheetsStore = create<SheetsState & SheetsActions>()(
 
           return { sheets: newSheets, activeSheetKey: newActiveSheetKey, isUnsaved: true };
         });
+
+        // Number Links to this sheet now show their missing-sheet state
+        useCalculatorStore.getState().removeBitsSheetReference(id);
       },
 
       updateBitsSheet(id, data, { flash = false, store = true } = {}) {

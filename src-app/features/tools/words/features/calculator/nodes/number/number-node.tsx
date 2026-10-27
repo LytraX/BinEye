@@ -1,10 +1,12 @@
 import React, { useMemo, useRef, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Button, Typography } from '@mui/joy';
 // import { Box } from '@mui/joy';
 import cc from 'classcat';
 import { BitIntResolution } from '@shared/tools/words/domain/blocks';
 import { CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
 import { SignMap } from '@shared/data-access/signmap';
+import { isReferencedNumberNode } from '@domain/utils';
 // import { NumericControl } from '@ui/numeric-control';
 import {
   useCalculatorBitsSheetReference,
@@ -48,6 +50,8 @@ const NumberNodeComponent: React.FC<NumberNodeProps> = ({
   const updateNumberNodeReference = useCalculatorStore(state => state.updateNumberNodeReference);
   const updateNodePosition = useCalculatorStore(state => state.updateNodePosition);
   const refNumber = useCalculatorBitsSheetReference(node.refId);
+  // A Number Link whose sheet no longer exists
+  const isReferenceMissing = isReferencedNumberNode(node) && !refNumber;
 
   // Get the stored value and interpret it based on signMap
   const intValue = useMemo(() => {
@@ -104,6 +108,14 @@ const NumberNodeComponent: React.FC<NumberNodeProps> = ({
 
   const activePointId = useActivePointId(baseProps.hoveredPointId, node);
 
+  const handleMissingReferenceAction = useCallback(
+    (e: React.MouseEvent<HTMLElement>) => {
+      e.stopPropagation();
+      onMoreMenu?.(e, node.id);
+    },
+    [onMoreMenu, node.id]
+  );
+
   return (
     <NodeShell
       node={node}
@@ -121,7 +133,11 @@ const NumberNodeComponent: React.FC<NumberNodeProps> = ({
         onMorePress={onMoreMenu}
         onDeletePress={onDelete}
       >
-        {refNumber ? `"${refNumber.displayName}"` : t('tools.words.nodes.number')}
+        {refNumber
+          ? `"${refNumber.displayName}"`
+          : isReferenceMissing
+            ? t('tools.words.nodes.numberLink')
+            : t('tools.words.nodes.number')}
       </NodeHeader>
 
       <BaseNode
@@ -134,15 +150,33 @@ const NumberNodeComponent: React.FC<NumberNodeProps> = ({
         <div className={cc([nodesStyles.container, styles.container])}>
           {/* Value Input/Display */}
           <div className={styles.content}>
-            <CompactNumberInput
-              type="integer"
-              base={10}
-              intValue={intValue}
-              bits={refNumber?.int.getResolution()}
-              signed={refNumber?.signMap.getTop(refNumber.int.getResolution())}
-              onChange={handleValueChange}
-              onWidthWillChange={handleWidthChange}
-            />
+            {isReferenceMissing ? (
+              <div className={styles.missingReference}>
+                <Typography level="body-sm" color="danger">
+                  {t('tools.words.nodes.numberLinkMissing')}
+                </Typography>
+                {onMoreMenu && (
+                  <Button
+                    size="sm"
+                    variant="soft"
+                    color="danger"
+                    onClick={handleMissingReferenceAction}
+                  >
+                    {t('tools.words.nodes.numberLinkMissingAction')}
+                  </Button>
+                )}
+              </div>
+            ) : (
+              <CompactNumberInput
+                type="integer"
+                base={10}
+                intValue={intValue}
+                bits={refNumber?.int.getResolution()}
+                signed={refNumber?.signMap.getTop(refNumber.int.getResolution())}
+                onChange={handleValueChange}
+                onWidthWillChange={handleWidthChange}
+              />
+            )}
             {/* <Box sx={{ width: '100%' }}>
               <NumericControl
                 ref={inputRef}
