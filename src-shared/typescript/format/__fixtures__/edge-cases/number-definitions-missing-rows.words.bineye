@@ -1,0 +1,25 @@
+{
+  "tool": "words",
+  "version": 1,
+  "sheets": [
+    {
+      "id": "someRows",
+      "displayName": "Number A",
+      "int": "0x1",
+      "intResolution": 64,
+      "signMap": {},
+      "numberDefinitions": [
+        { "type": "integer", "bits": 16, "visible": false },
+        { "type": "float", "bits": 32, "visible": true }
+      ]
+    },
+    {
+      "id": "noRows",
+      "displayName": "Number B",
+      "int": "0x2",
+      "intResolution": 16,
+      "signMap": {},
+      "numberDefinitions": []
+    }
+  ]
+}

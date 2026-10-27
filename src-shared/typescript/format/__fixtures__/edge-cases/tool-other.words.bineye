@@ -1,0 +1,19 @@
+{
+  "tool": "colors",
+  "version": 1,
+  "sheets": [
+    {
+      "id": "toolOther",
+      "displayName": "Number A",
+      "int": "0x1",
+      "intResolution": 32,
+      "signMap": {},
+      "numberDefinitions": [
+        { "type": "integer", "bits": 32, "visible": true },
+        { "type": "integer", "bits": 16, "visible": true },
+        { "type": "integer", "bits": 8, "visible": true },
+        { "type": "color32", "bits": 32, "visible": true }
+      ]
+    }
+  ]
+}

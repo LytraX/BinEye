@@ -1,0 +1,8 @@
+{
+  "tool": "words",
+  "version": 1,
+  "sheets": [
+    {
+      "id": "invalidJson",
+      "displayName": "Number A",
+      "int": "0x1",
