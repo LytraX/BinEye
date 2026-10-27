@@ -3,6 +3,11 @@
 
 .container {
   display: flex;
+
+  &.disabled {
+    opacity: 0.4;
+    pointer-events: none;
+  }
 }
 
 .sliderContainer {
@@ -12,12 +17,12 @@
   --thumb-height: 22px;
   --thumb-y-offset: 2px;
 
-  input[type="range"]::-webkit-slider-thumb {
+  input[type='range']::-webkit-slider-thumb {
     -webkit-appearance: none;
     @include slider-thumb;
   }
 
-  input[type="range"]::-moz-range-thumb {
+  input[type='range']::-moz-range-thumb {
     border: none;
     @include slider-thumb;
   }

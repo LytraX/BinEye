@@ -1,5 +1,5 @@
 import { memo, useCallback } from 'react';
-import { ColorRGBAKeys } from '@shared/domain/colors';
+import { ColorRGBAKey, ColorRGBAKeys } from '@shared/domain/colors';
 import { BitInt } from '@shared/data-access/bitint';
 import { CompactNumberInput } from '../../compact-number/compact-number-input';
 import { ColorCircle, ColorView, ColorSlider } from '../../color-controls';
@@ -7,7 +7,7 @@ import styles from './color32-mapper.module.scss';
 
 interface Color32MapperProps {
   value: BitInt; // 32-bit BitInt representing RGBA color
-  locked: boolean;
+  locked: boolean | Partial<Record<ColorRGBAKey, boolean>>; // all channels, or per channel
   onChangeR?: (value: number) => void;
   onChangeG?: (value: number) => void;
   onChangeB?: (value: number) => void;
@@ -23,41 +23,45 @@ function Color32MapperComponent({
   onChangeA,
 }: Color32MapperProps) {
   const color = value.getColor32RGBA(0);
+  const lockedR = typeof locked === 'boolean' ? locked : !!locked.r;
+  const lockedG = typeof locked === 'boolean' ? locked : !!locked.g;
+  const lockedB = typeof locked === 'boolean' ? locked : !!locked.b;
+  const lockedA = typeof locked === 'boolean' ? locked : !!locked.a;
 
   const handleRChange = useCallback(
     (r: number | bigint) => {
-      if (!locked && onChangeR) {
+      if (!lockedR && onChangeR) {
         onChangeR(Number(r));
       }
     },
-    [locked, onChangeR]
+    [lockedR, onChangeR]
   );
 
   const handleGChange = useCallback(
     (g: number | bigint) => {
-      if (!locked && onChangeG) {
+      if (!lockedG && onChangeG) {
         onChangeG(Number(g));
       }
     },
-    [locked, onChangeG]
+    [lockedG, onChangeG]
   );
 
   const handleBChange = useCallback(
     (b: number | bigint) => {
-      if (!locked && onChangeB) {
+      if (!lockedB && onChangeB) {
         onChangeB(Number(b));
       }
     },
-    [locked, onChangeB]
+    [lockedB, onChangeB]
   );
 
   const handleAChange = useCallback(
     (a: number | bigint) => {
-      if (!locked && onChangeA) {
+      if (!lockedA && onChangeA) {
         onChangeA(Number(a));
       }
     },
-    [locked, onChangeA]
+    [lockedA, onChangeA]
   );
 
   return (
@@ -78,6 +82,7 @@ function Color32MapperComponent({
           maxNonAutoWidth={80}
           showColor
           colorLabel="R"
+          locked={lockedR}
           colorPart={ColorRGBAKeys.R}
           colorValue={{ a: 255 }}
           onChange={handleRChange}
@@ -93,6 +98,7 @@ function Color32MapperComponent({
           maxNonAutoWidth={80}
           showColor
           colorLabel="G"
+          locked={lockedG}
           colorPart={ColorRGBAKeys.G}
           colorValue={{ a: 255 }}
           onChange={handleGChange}
@@ -108,6 +114,7 @@ function Color32MapperComponent({
           maxNonAutoWidth={80}
           showColor
           colorLabel="B"
+          locked={lockedB}
           colorPart={ColorRGBAKeys.B}
           colorValue={{ a: 255 }}
           onChange={handleBChange}
@@ -123,6 +130,7 @@ function Color32MapperComponent({
           maxNonAutoWidth={80}
           showColor
           colorLabel="A"
+          locked={lockedA}
           colorPart={ColorRGBAKeys.A}
           colorValue={{ r: color.r, g: color.g, b: color.b }}
           onChange={handleAChange}
@@ -136,6 +144,7 @@ function Color32MapperComponent({
           isAlpha={false}
           colorFrom="#000"
           colorTo="#f00"
+          disabled={lockedR}
           onChange={handleRChange}
         />
         <ColorSlider
@@ -145,6 +154,7 @@ function Color32MapperComponent({
           isAlpha={false}
           colorFrom="#000"
           colorTo="#0f0"
+          disabled={lockedG}
           onChange={handleGChange}
         />
         <ColorSlider
@@ -154,6 +164,7 @@ function Color32MapperComponent({
           isAlpha={false}
           colorFrom="#000"
           colorTo="#00f"
+          disabled={lockedB}
           onChange={handleBChange}
         />
         <ColorSlider
@@ -163,6 +174,7 @@ function Color32MapperComponent({
           isAlpha={true}
           colorFrom={`rgba(${color.r}, ${color.g}, ${color.b}, 0)`}
           colorTo={`rgba(${color.r}, ${color.g}, ${color.b}, 1)`}
+          disabled={lockedA}
           onChange={handleAChange}
         />
       </div>

@@ -1,5 +1,5 @@
 import { useMemo, useCallback } from 'react';
-import { ColorRGBAByteIndexBE } from '@shared/domain/colors';
+import { ColorRGBAByteIndexBE, ColorRGBAKey } from '@shared/domain/colors';
 import { BitInt } from '@shared/data-access/bitint';
 import {
   CalculatorNodeTypes,
@@ -16,9 +16,11 @@ import { parseConnectionRef } from '../../helpers/connection-helpers';
 export function useColor32MapperHandler({
   node,
   nodes,
+  editableChannels,
 }: {
   node: CalculatorNode;
   nodes: CalculatorNode[];
+  editableChannels: Record<ColorRGBAKey, boolean>;
 }) {
   const updateNumberNodeDataInt = useCalculatorStore(state => state.updateNumberNodeDataInt);
   const updateNumberNodeReference = useCalculatorStore(state => state.updateNumberNodeReference);
@@ -94,6 +96,11 @@ export function useColor32MapperHandler({
 
   const handleColor32ComponentChange = useCallback(
     (component: ColorRGBAByteIndexBE) => (newValue: number) => {
+      const componentInputMap = (['r', 'g', 'b', 'a'] as const)[component];
+
+      // Invalid or missing sources are read-only
+      if (!editableChannels[componentInputMap]) return;
+
       // If we have a 32-bit connection, update that source
       if (hasColor32Connection) {
         const inputConnection = node.connections?.['input-color32'];
@@ -106,20 +113,20 @@ export function useColor32MapperHandler({
               newColor32Value.setColor32PartValue(0, component, newValue);
 
               if (sourceNode.refId) {
-                updateNumberNodeReference(
-                  sourceNode.id,
-                  { int: newColor32Value.getValue() },
-                  { keepResolution: true }
-                );
+                // An editable C32 source is exactly 32-bit, so write the whole value (this keeps
+                // the reference's resolution); keepResolution would write only the value's
+                // minimal width and leave cleared high bytes set
+                updateNumberNodeReference(sourceNode.id, { int: newColor32Value.getValue() });
               } else {
-                updateNumberNodeDataInt(sourceNode.id, newColor32Value.getValue(), 32);
+                updateNumberNodeDataInt(sourceNode.id, newColor32Value.getValue(), 32, {
+                  keepResolution: true,
+                });
               }
             }
           }
         }
       } else {
         // Update the individual component connection
-        const componentInputMap = ['r', 'g', 'b', 'a'][component];
         const componentInputId = `input-${componentInputMap}`;
         const inputConnection = node.connections?.[componentInputId];
         if (inputConnection && typeof inputConnection === 'string') {
@@ -145,6 +152,7 @@ export function useColor32MapperHandler({
     },
     [
       color32Value,
+      editableChannels,
       hasColor32Connection,
       node,
       nodes,

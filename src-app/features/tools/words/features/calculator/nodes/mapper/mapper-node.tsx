@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { ColorRGBAByteIndexesBE } from '@shared/domain/colors';
 import { CalculatorNodeTypes, CalculatorNodeMapperTypes } from '@shared/tools/words/domain/nodes';
 import { BitsMapper } from '@/words/ui/mappers/bits-mapper';
 import { Color32Mapper } from '@/words/ui/mappers/color32-mapper';
+import { getColor32MapperEditableChannels } from '../../helpers/connection-helpers';
 import { NodeHeader } from '../base/node-header';
 import { NodeShell } from '../base/node-shell';
 import nodesStyles from '../nodes.module.scss';
@@ -34,11 +35,25 @@ const MapperNodeComponent: React.FC<MapperNodeProps> = ({
     nodes,
     value,
   });
-  const { hasColor32Connection, color32Value, handleColor32ComponentChange } =
-    useColor32MapperHandler({
-      node,
-      nodes,
-    });
+  const { invalidPorts } = baseProps;
+  const editableChannels = useMemo(
+    () => getColor32MapperEditableChannels(node, invalidPorts),
+    [node, invalidPorts]
+  );
+  const lockedChannels = useMemo(
+    () => ({
+      r: !editableChannels.r,
+      g: !editableChannels.g,
+      b: !editableChannels.b,
+      a: !editableChannels.a,
+    }),
+    [editableChannels]
+  );
+  const { color32Value, handleColor32ComponentChange } = useColor32MapperHandler({
+    node,
+    nodes,
+    editableChannels,
+  });
 
   return (
     <NodeShell
@@ -81,7 +96,7 @@ const MapperNodeComponent: React.FC<MapperNodeProps> = ({
               {node.mapType === CalculatorNodeMapperTypes.Color32 && (
                 <Color32Mapper
                   value={color32Value}
-                  locked={!hasColor32Connection && !node.connections?.['input-r']}
+                  locked={lockedChannels}
                   onChangeR={handleColor32ComponentChange(ColorRGBAByteIndexesBE.R)}
                   onChangeG={handleColor32ComponentChange(ColorRGBAByteIndexesBE.G)}
                   onChangeB={handleColor32ComponentChange(ColorRGBAByteIndexesBE.B)}

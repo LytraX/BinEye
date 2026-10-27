@@ -78,6 +78,29 @@ const sendVscodeUpdate = debounce((getState: () => SheetsActions) => {
   }
 }, 300);
 
+/**
+ * Points the calculator and bits stores at the given sheets: each store gets the active sheet if
+ * it's of its type, otherwise the loaded version of the sheet it already holds (both sheets stay
+ * mounted, so a hidden one can still write back).
+ */
+function syncDomainStores(sheets: Map<SheetId, WordsSheet>, activeSheetKey: SheetId | null) {
+  const activeSheet = activeSheetKey ? sheets.get(activeSheetKey) : undefined;
+  const calculatorSheet = activeSheet?.isCalculatorSheet()
+    ? activeSheet
+    : sheets.get(useCalculatorStore.getState().sheetId);
+  const bitsSheet = activeSheet?.isNumberSheet()
+    ? activeSheet
+    : sheets.get(useBitsStore.getState().sheetId);
+
+  if (calculatorSheet?.isCalculatorSheet()) {
+    useCalculatorStore.getState().setSheet(calculatorSheet);
+  }
+
+  if (bitsSheet?.isNumberSheet()) {
+    useBitsStore.getState().setSheet(bitsSheet);
+  }
+}
+
 export const useSheetsStore = create<SheetsState & SheetsActions>()(
   persist(
     (set, get, api) => ({
@@ -382,6 +405,12 @@ export const useSheetsStore = create<SheetsState & SheetsActions>()(
           documentFile: file ?? { name: 'Untitled.words.bineye' },
           isUnsaved: !file?.path,
         });
+
+        // The domain stores may still hold a sheet with the same id from before the load (the
+        // same document reopened, or a VS Code update), and the surface handler only initializes
+        // them when the sheet id differs. Re-initialize them from the loaded sheets, after the
+        // sheets are set so the calculator resolves its Number Link references from them.
+        syncDomainStores(newSheets, newActiveSheetKey);
 
         if (isVSCode) {
           // Clear any existing suppress timeout to avoid race conditions

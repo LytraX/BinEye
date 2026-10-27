@@ -1,4 +1,5 @@
 import { numberToAZBase } from '@utils/string';
+import { ColorRGBAKey } from '@shared/domain/colors';
 import { Point } from '@shared/tools/words/domain/sheet';
 import { BitOperations, BitIntResolution } from '@shared/tools/words/domain/blocks';
 import {
@@ -514,11 +515,11 @@ export function isConnectionInvalid(
     node.type === CalculatorNodeTypes.Mapper &&
     node.mapType === CalculatorNodeMapperTypes.Color32
   ) {
-    // If 32-bit color input is connected, all 8-bit inputs are invalid
+    // If 32-bit color input is connected, connected 8-bit inputs conflict with it
     const has32BitConnection = !!node.connections?.['input-color32'];
 
     if (has32BitConnection && ['input-r', 'input-g', 'input-b', 'input-a'].includes(pointId)) {
-      return true;
+      return !!node.connections?.[pointId];
     }
 
     // Check bit resolution mismatch
@@ -556,6 +557,34 @@ export function isConnectionInvalid(
   // Add more node type validations here in the future
 
   return false;
+}
+
+/**
+ * Which channels of a Color32 mapper can be edited. A channel is editable only when it has a valid
+ * source: a valid C32 connection makes all four editable; without C32 each channel depends on its
+ * own input.
+ *
+ * @param node - The Color32 mapper node
+ * @param invalidPorts - Keys ("nodeId::pointId") of ports whose connection is invalid
+ */
+export function getColor32MapperEditableChannels(
+  node: CalculatorNode,
+  invalidPorts: ReadonlySet<string>
+): Record<ColorRGBAKey, boolean> {
+  const isValidSource = (pointId: string) =>
+    !!node.connections?.[pointId] && !invalidPorts.has(`${node.id}::${pointId}`);
+
+  if (node.connections?.['input-color32']) {
+    const editable = isValidSource('input-color32');
+    return { r: editable, g: editable, b: editable, a: editable };
+  }
+
+  return {
+    r: isValidSource('input-r'),
+    g: isValidSource('input-g'),
+    b: isValidSource('input-b'),
+    a: isValidSource('input-a'),
+  };
 }
 
 /**

@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useEffect } from 'react';
+import { useCallback, useMemo } from 'react';
 import { BitInt } from '@shared/data-access/bitint';
 import { CalculatorNode, CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
 import { useCalculatorStore } from '@/words/stores/calculator-store';
@@ -19,22 +19,9 @@ export function useIntegerWordsSelectorHandler({
 
   const unlinkConnectionPoint = useCalculatorStore(state => state.unlinkConnectionPoint);
 
-  // Clean up all output connections when input is disconnected
-  useEffect(() => {
-    if (value === null) {
-      // Remove all output connections
-      const connectionsToRemove: string[] = [];
-      Object.keys(node.connections).forEach(connectionId => {
-        if (connectionId.startsWith('output-')) {
-          connectionsToRemove.push(connectionId);
-        }
-      });
-
-      connectionsToRemove.forEach(connectionId => {
-        unlinkConnectionPoint(node.id, connectionId, { removeConnection: true });
-      });
-    }
-  }, [value, node.connections, node.id, unlinkConnectionPoint]);
+  // Selections and output connections are never removed because the input is null: it can be
+  // temporarily missing (input disconnected, a Number Link without its sheet, load order). The
+  // outputs then carry no value. Only explicit user actions remove them.
 
   // Extract selected words from node connections
   // Format: output-{wordSize}-{index} -> "wordSize-index"
@@ -132,7 +119,8 @@ export function useIntegerWordsSelectorHandler({
       const connectionExists = connection !== undefined;
 
       if (connectionExists) {
-        unlinkConnectionPoint(node.id, connectionId);
+        // Deselecting removes the output and its downstream connections
+        unlinkConnectionPoint(node.id, connectionId, { removeConnection: true });
       } else {
         // Word is not selected, add it
         // Add a new connection point (initially null - not connected to anything)

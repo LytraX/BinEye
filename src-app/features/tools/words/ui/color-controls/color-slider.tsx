@@ -1,4 +1,5 @@
 import { memo, useState, useEffect } from 'react';
+import cc from 'classcat';
 import styles from './color-slider.module.scss';
 
 interface ColorSliderProps {
@@ -8,6 +9,7 @@ interface ColorSliderProps {
   isAlpha: boolean;
   colorFrom: string;
   colorTo: string;
+  disabled?: boolean;
   onChange: (value: number) => void;
 }
 
@@ -18,6 +20,7 @@ function ColorSliderComponent({
   isAlpha,
   colorFrom,
   colorTo,
+  disabled = false,
   onChange,
 }: ColorSliderProps) {
   const [isEditing, setIsEditing] = useState(false);
@@ -45,16 +48,16 @@ function ColorSliderComponent({
   };
 
   const handleMinPress = () => {
-    onChange(min);
+    if (!disabled) onChange(min);
   };
 
   const handleMaxPress = () => {
-    onChange(max);
+    if (!disabled) onChange(max);
   };
 
   return (
     <div
-      className={styles.container}
+      className={cc([styles.container, { [styles.disabled]: disabled }])}
       style={
         {
           '--slider-base-color-from': colorFrom,
@@ -74,6 +77,7 @@ function ColorSliderComponent({
           min={min}
           max={max}
           value={isEditing ? value : inValue}
+          disabled={disabled}
           onChange={handleChange}
           onPointerDown={handleStartEditing}
           onPointerUp={handleStopEditing}
