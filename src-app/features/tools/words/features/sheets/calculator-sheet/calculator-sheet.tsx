@@ -30,12 +30,16 @@ import {
 import {
   ConnectionPoint,
   getDistance,
-  getConnectionEdges,
-  parseConnectionRef,
   isConnectionValid,
   getNodeConnectionDefinitions,
   getInvalidPorts,
 } from '@/words/features/calculator/helpers/connection-helpers';
+import {
+  edgesByReceiver,
+  portKey,
+  PortRef,
+  sourceOf,
+} from '@/words/features/calculator/graph/edges';
 import {
   CalculatorEngineProvider,
   useCalculatorEngine,
@@ -50,7 +54,7 @@ import { MapperNode } from '@/words/features/calculator/nodes/mapper/mapper-node
 import { SelectorNode } from '@/words/features/calculator/nodes/selector/selector-node';
 import { MonitorNode } from '@/words/features/calculator/nodes/monitor/monitor-node';
 import { UnknownNode } from '@/words/features/calculator/nodes/unknown/unknown-node';
-import { useNodeValues } from '@/words/features/calculator/hooks/use-node-values';
+import { getNodeValue, useNodeValues } from '@/words/features/calculator/hooks/use-node-values';
 import { useToolbarDragDrop } from '@/words/features/calculator/hooks/use-toolbar-drag-drop';
 import { useWordsSettings } from '@/words/stores/words-settings';
 import { SheetProps } from '../types';
@@ -136,7 +140,7 @@ function CalculatorSheetInner({ ref }: SheetProps) {
   const dragLock = useWordsSettings().sheets.calculator.dragLock;
 
   const nodes = useCalculatorStore(state => state.nodes);
-  const connectionVersion = useCalculatorStore(state => state.connectionVersion);
+  const edges = useCalculatorStore(state => state.edges);
   const connectionState = useCalculatorStore(state => state.connectionState);
   const hoveredPointId = useCalculatorStore(state => state.hoveredPointId);
   const spacePressed = useCalculatorStore(state => state.spacePressed);
@@ -178,25 +182,32 @@ function CalculatorSheetInner({ ref }: SheetProps) {
     showMonitorMenu,
   });
 
-  const { valueCache: nodeValues, bitResolutionMap: nodeBitResolutions } = useNodeValues(
+  const { ports: portValues, bitResolutionMap: nodeBitResolutions } = useNodeValues(
     nodes,
-    connectionVersion,
+    edges,
     sheets
+  );
+
+  // The value each node shows, recomputed only with the values (nodes are memoized on it)
+  const nodeValues = useMemo(
+    () => new Map(nodes.map(node => [node.id, getNodeValue(node, portValues.get(node.id))])),
+    [nodes, portValues]
   );
 
   // Keys of ports whose connection is invalid, computed once for all nodes
   const invalidPorts = useMemo(
-    () => getInvalidPorts(nodes, { nodeValues, nodeBitResolutions, references: sheets }),
-    [nodes, nodeValues, nodeBitResolutions, sheets]
+    () => getInvalidPorts(nodes, edges, { portValues, nodeBitResolutions, references: sheets }),
+    [nodes, edges, portValues, nodeBitResolutions, sheets]
   );
+
+  // The hovered port while dragging a connection, when it already has one (it would be replaced)
+  const activePortKey =
+    hoveredPointId !== null && edgesByReceiver(edges).has(hoveredPointId) ? hoveredPointId : null;
 
   const zIndexes = useMemo(
     () => new Map(nodeZIndexStack.map((id, index) => [id, index])),
     [nodeZIndexStack]
   );
-
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const connectionEdges = useMemo(() => getConnectionEdges(nodes), [nodes, connectionVersion]);
 
   // --- Engine wiring ---
 
@@ -363,8 +374,8 @@ function CalculatorSheetInner({ ref }: SheetProps) {
   );
 
   const completeConnection = useCallback(
-    (state: ConnectionState, pointer: Point, hovered: string | null) => {
-      const { nodes, connectNodes, disconnectTransmitterConnection } =
+    (state: ConnectionState, pointer: Point, hovered: PortRef | null) => {
+      const { nodes, edges, connectNodes, disconnectTransmitterConnection } =
         useCalculatorStore.getState();
       const { originalReceiverNodeId, originalReceiverPointId } = state;
       const isDraggingFromReceiver = Boolean(originalReceiverNodeId && originalReceiverPointId);
@@ -378,11 +389,11 @@ function CalculatorSheetInner({ ref }: SheetProps) {
 
       let connectionMade = false;
       if (hovered && !releasedOnOriginal) {
-        const [toNodeId, toPointId] = hovered.split('::');
+        const { node: toNodeId, port: toPointId } = hovered;
         const fromPoint = getConnectionPoint(nodes, state.nodeId, state.pointId);
         const toPoint = getConnectionPoint(nodes, toNodeId, toPointId);
 
-        if (fromPoint && toPoint && isConnectionValid(fromPoint, toPoint, nodes)) {
+        if (fromPoint && toPoint && isConnectionValid(fromPoint, toPoint, nodes, edges)) {
           if (originalReceiverNodeId && originalReceiverPointId) {
             disconnectTransmitterConnection(
               state.nodeId,
@@ -428,13 +439,12 @@ function CalculatorSheetInner({ ref }: SheetProps) {
         state = { nodeId, pointId, type };
       } else {
         // Receiver: pick up its existing connection from the transmitter end
-        const connectionRef = store.nodes.find(n => n.id === nodeId)?.connections?.[pointId];
-        const parsed = typeof connectionRef === 'string' ? parseConnectionRef(connectionRef) : null;
-        if (!parsed) return;
+        const source = sourceOf(store.edges, { node: nodeId, port: pointId });
+        if (!source) return;
 
         state = {
-          nodeId: parsed.nodeId,
-          pointId: parsed.pointId,
+          nodeId: source.node,
+          pointId: source.port,
           type: 'transmitter',
           originalReceiverNodeId: nodeId,
           originalReceiverPointId: pointId,
@@ -445,7 +455,7 @@ function CalculatorSheetInner({ ref }: SheetProps) {
 
       const from = { nodeId: state.nodeId, portId: state.pointId };
       let pointer = engine.screenToWorld(e.clientX, e.clientY);
-      let hovered: string | null = null;
+      let hovered: PortRef | null = null;
 
       const updatePreview = () => {
         previewPathRef.current?.setAttribute('d', engine.getPathToPoint(from, pointer) ?? '');
@@ -457,7 +467,7 @@ function CalculatorSheetInner({ ref }: SheetProps) {
           pointer = engine.screenToWorld(ev.clientX, ev.clientY);
           updatePreview();
 
-          let found: string | null = null;
+          let found: PortRef | null = null;
           for (const port of engine.getWorldPorts()) {
             if (port.type !== 'receiver' || port.nodeId === state.nodeId) continue;
             if (
@@ -467,14 +477,15 @@ function CalculatorSheetInner({ ref }: SheetProps) {
               continue;
             }
             if (getDistance(pointer, port) <= DOT_HOVER_RADIUS) {
-              found = `${port.nodeId}::${port.portId}`;
+              found = { node: port.nodeId, port: port.portId };
               break;
             }
           }
 
-          if (found !== hovered) {
+          const foundKey = found && portKey(found);
+          if (foundKey !== (hovered && portKey(hovered))) {
             hovered = found;
-            useCalculatorStore.getState().setHoveredPointId(found);
+            useCalculatorStore.getState().setHoveredPointId(foundKey);
           }
         },
         () => {
@@ -533,6 +544,7 @@ function CalculatorSheetInner({ ref }: SheetProps) {
       value: nodeValues.get(node.id) ?? null,
       spacePressed,
       hoveredPointId,
+      activePortKey,
       dotRadius: DOT_RADIUS,
       zIndex: zIndexes.get(node.id) ?? 0,
       onDragStart: handleNodeDragStart,
@@ -607,26 +619,27 @@ function CalculatorSheetInner({ ref }: SheetProps) {
           {/* World layer: the engine writes its pan/zoom transform */}
           <div ref={worldRef} className={styles.world}>
             <svg className={styles.edges}>
-              {connectionEdges.map(edge => {
+              {edges.map(({ from, to }) => {
                 // Hide the connection being dragged off its receiver
                 if (
-                  connectionState?.originalReceiverNodeId === edge.toNodeId &&
-                  connectionState?.originalReceiverPointId === edge.toPointId
+                  connectionState?.originalReceiverNodeId === to.node &&
+                  connectionState?.originalReceiverPointId === to.port
                 ) {
                   return null;
                 }
 
-                const edgeKey = `${edge.fromNodeId}::${edge.fromPointId}->${edge.toNodeId}::${edge.toPointId}`;
-                const isInvalid = invalidPorts.has(`${edge.toNodeId}::${edge.toPointId}`);
+                // A receiver has one edge, so its key identifies the edge
+                const edgeKey = portKey(to);
+                const isInvalid = invalidPorts.has(edgeKey);
 
                 return (
                   <ConnectionEdge
                     key={edgeKey}
                     edgeKey={edgeKey}
-                    fromNodeId={edge.fromNodeId}
-                    fromPointId={edge.fromPointId}
-                    toNodeId={edge.toNodeId}
-                    toPointId={edge.toPointId}
+                    fromNodeId={from.node}
+                    fromPointId={from.port}
+                    toNodeId={to.node}
+                    toPointId={to.port}
                     color={isInvalid ? invalidLineColor : normalLineColor}
                   />
                 );

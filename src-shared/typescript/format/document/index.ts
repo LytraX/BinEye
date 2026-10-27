@@ -26,6 +26,7 @@ export type {
   NumberNodeV2,
   NumberSheetV2,
   OpaqueNodeV2,
+  PortRef,
   Resolution,
   Selection,
   SelectorNodeV2,

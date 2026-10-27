@@ -9,18 +9,23 @@ import {
   CalculatorNodeTypes,
 } from '@shared/tools/words/domain/nodes';
 import type { BitsSheetReference } from '@/words/stores/calculator-store';
-import { computeNodeValues } from '../hooks/use-node-values';
+import { computeNodeValues, getNodeValue } from '../hooks/use-node-values';
+import { canReach, disconnectReceiver, getNodeLoops } from '../graph/edges';
+import { isIntegerWordsOutputValid } from '../nodes/selector/integer-words-ports';
 import {
   ConnectionPoint,
-  canReachNode,
   getColor32MapperEditableChannels,
   getInvalidPorts,
-  getNodeLoops,
   isConnectionValid,
-  isIntegerWordsOutputValid,
 } from './connection-helpers';
+import { connect as graphConnect, Edge, PortRef } from '../graph/edges';
+import {
+  parseIntegerWordsPortId,
+  sameSelection,
+  Selection,
+} from '../nodes/selector/integer-words-ports';
 
-const base = { x: 0, y: 0, connections: {} };
+const base = { x: 0, y: 0 };
 
 function number(id: string, value: bigint, bits: BitIntResolution): CalculatorNode {
   return {
@@ -29,12 +34,11 @@ function number(id: string, value: bigint, bits: BitIntResolution): CalculatorNo
     type: CalculatorNodeTypes.Number,
     refId: null,
     data: { int: new BitInt(value, bits), signMap: new SignMap() },
-    connections: {},
   };
 }
 
 function numberLink(id: string, refId: string): CalculatorNode {
-  return { ...base, id, type: CalculatorNodeTypes.Number, refId, data: null, connections: {} };
+  return { ...base, id, type: CalculatorNodeTypes.Number, refId, data: null };
 }
 
 function selector(
@@ -47,7 +51,7 @@ function selector(
     id,
     type: CalculatorNodeTypes.Selector,
     selectorType,
-    connections: Object.fromEntries(outputs.map(output => [output, null])),
+    selections: outputs.map(output => parseIntegerWordsPortId(output) as Selection),
   };
 }
 
@@ -59,7 +63,6 @@ function monitor(id: string): CalculatorNode {
     monitorType: CalculatorNodeMonitorTypes.Number,
     converters: [],
     signed: false,
-    connections: {},
   };
 }
 
@@ -69,7 +72,6 @@ function operation(id: string, op: string): CalculatorNode {
     id,
     type: CalculatorNodeTypes.Operation,
     operation: op as (typeof BitOperations)[keyof typeof BitOperations],
-    connections: {},
   };
 }
 
@@ -79,29 +81,42 @@ function color32Mapper(id: string): CalculatorNode {
     id,
     type: CalculatorNodeTypes.Mapper,
     mapType: CalculatorNodeMapperTypes.Color32,
-    connections: {},
   };
 }
 
-/** Connect in place, storing the connection on both sides as the store does */
+/** The edges of each test graph (node arrays are built up in place) */
+const graphEdges = new WeakMap<CalculatorNode[], Edge[]>();
+const edgesOf = (nodes: CalculatorNode[]) => graphEdges.get(nodes) ?? [];
+
+function ref(portRef: string): PortRef {
+  const [node, port] = portRef.split(':');
+  return { node, port };
+}
+
+/** Connect as the store does (graph.connect); an Integer Words port is selected first */
 function connect(nodes: CalculatorNode[], from: string, to: string) {
-  const [fromId, fromPoint] = from.split(':');
-  const [toId, toPoint] = to.split(':');
-  const fromNode = nodes.find(n => n.id === fromId) as CalculatorNode;
-  const toNode = nodes.find(n => n.id === toId) as CalculatorNode;
-  const existing = fromNode.connections[fromPoint];
-  fromNode.connections[fromPoint] = [...(Array.isArray(existing) ? existing : []), to];
-  toNode.connections[toPoint] = from;
+  const fromRef = ref(from);
+  const fromNode = nodes.find(n => n.id === fromRef.node) as CalculatorNode;
+  const selection = parseIntegerWordsPortId(fromRef.port);
+  if (fromNode.type === CalculatorNodeTypes.Selector && selection) {
+    const selections = fromNode.selections ?? [];
+    if (!selections.some(s => sameSelection(s, selection))) {
+      fromNode.selections = [...selections, selection];
+    }
+  }
+  graphEdges.set(nodes, graphConnect(edgesOf(nodes), fromRef, ref(to)));
 }
 
 function evaluate(nodes: CalculatorNode[], sheets = new Map<string, BitsSheetReference>()) {
-  const { valueCache, bitResolutionMap } = computeNodeValues(nodes, sheets);
-  const invalidPorts = getInvalidPorts(nodes, {
-    nodeValues: valueCache,
+  const edges = edgesOf(nodes);
+  const { ports, bitResolutionMap } = computeNodeValues(nodes, edges, sheets);
+  const invalidPorts = getInvalidPorts(nodes, edges, {
+    portValues: ports,
     nodeBitResolutions: bitResolutionMap,
     references: sheets,
   });
-  return { values: valueCache, invalidPorts };
+  const values = new Map(nodes.map(node => [node.id, getNodeValue(node, ports.get(node.id))]));
+  return { values, invalidPorts };
 }
 
 function point(nodeId: string, id: string, type: 'transmitter' | 'receiver'): ConnectionPoint {
@@ -167,8 +182,7 @@ describe('Integer Words outputs vs input width', () => {
 
   it('does not mark outputs when the selector has no input', () => {
     const nodes = setup(32, 0n);
-    nodes[0].connections = {};
-    nodes[1].connections['input'] = null;
+    graphEdges.set(nodes, disconnectReceiver(edgesOf(nodes), ref('s:input')));
     const { values, invalidPorts } = evaluate(nodes);
     expect(invalidPorts.size).toBe(0);
     expect(values.get('m32')).toBeNull();
@@ -210,12 +224,13 @@ describe('loops', () => {
       operation('and', BitOperations.BitwiseAnd),
     ];
     connect(nodes, 'not:output', 'and:input-a');
-    expect(canReachNode(nodes, 'not', 'and')).toBe(true);
+    expect(canReach(edgesOf(nodes), 'not', 'and')).toBe(true);
     expect(
       isConnectionValid(
         point('and', 'output', 'transmitter'),
         point('not', 'input-a', 'receiver'),
-        nodes
+        nodes,
+        edgesOf(nodes)
       )
     ).toBe(false);
   });
@@ -234,7 +249,8 @@ describe('loops', () => {
       isConnectionValid(
         point('d', 'output', 'transmitter'),
         point('a', 'input-a', 'receiver'),
-        nodes
+        nodes,
+        edgesOf(nodes)
       )
     ).toBe(false);
     // a -> d skips nodes but closes no loop
@@ -242,7 +258,8 @@ describe('loops', () => {
       isConnectionValid(
         point('a', 'output', 'transmitter'),
         point('d', 'input-a', 'receiver'),
-        nodes
+        nodes,
+        edgesOf(nodes)
       )
     ).toBe(true);
   });
@@ -264,7 +281,7 @@ describe('loops', () => {
     connect(nodes, 'not2:output', 'xor:input-c');
     connect(nodes, 'not2:output', 'm:input');
 
-    expect([...getNodeLoops(nodes).keys()].sort()).toEqual(['not1', 'not2', 'xor']);
+    expect([...getNodeLoops(edgesOf(nodes)).keys()].sort()).toEqual(['not1', 'not2', 'xor']);
 
     const { values, invalidPorts } = evaluate(nodes);
     expect([...invalidPorts].sort()).toEqual(['not1::input-a', 'not2::input-a', 'xor::input-c']);
@@ -302,7 +319,7 @@ describe('Number Link with a missing sheet', () => {
     ]);
     expect(values.get('link')).toBeNull();
     expect(values.get('m')).toBeNull();
-    expect(getColor32MapperEditableChannels(nodes[2], invalidPorts)).toEqual({
+    expect(getColor32MapperEditableChannels(nodes[2], edgesOf(nodes), invalidPorts)).toEqual({
       r: false,
       g: false,
       b: false,

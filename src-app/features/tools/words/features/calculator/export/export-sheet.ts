@@ -14,13 +14,10 @@ import { isVSCode } from '@utils/system';
 import { useCalculatorStore, BitsSheetReference } from '@/words/stores/calculator-store';
 import { useSheetsStore } from '@/words/stores/sheets-store';
 import { CalculatorEngine } from '../engine/calculator-engine';
-import { computeNodeValues, ComputedValue } from '../hooks/use-node-values';
+import { computeNodeValues, ComputedValue, getNodeValue } from '../hooks/use-node-values';
 import { getNumberNodeIntValue } from '../helpers/node-value-helpers';
-import {
-  getConnectionEdges,
-  getCurvedPath,
-  getNodeConnectionDefinitions,
-} from '../helpers/connection-helpers';
+import { getCurvedPath, getNodeConnectionDefinitions } from '../helpers/connection-helpers';
+import { selectedWordKeys } from '../nodes/selector/integer-words-ports';
 import {
   renderNodeFrame,
   renderDropShadowFilter,
@@ -649,18 +646,8 @@ function renderNodeContent(
       const sectionParts: string[] = [];
       let yOffset = 10;
 
-      // Get selected words from the node's connections
-      const selectedWords = new Set<string>();
-      if (node.connections) {
-        for (const key of Object.keys(node.connections)) {
-          if (key.startsWith('output-')) {
-            const match = key.match(/^output-(\d+)-(\d+)$/);
-            if (match && node.connections[key]) {
-              selectedWords.add(`${match[1]}-${match[2]}`);
-            }
-          }
-        }
-      }
+      // Every selected word, connected or not, as the node shows them
+      const selectedWords = selectedWordKeys(node.selections ?? []);
 
       // Build sections (same logic as component)
       const resolution = bits;
@@ -724,7 +711,7 @@ export async function exportCalculatorSheet(
   options: ExportSheetOptions
 ): Promise<Blob> {
   const state = useCalculatorStore.getState();
-  const { nodes, bitsSheetReferences } = state;
+  const { nodes, edges, bitsSheetReferences } = state;
 
   if (nodes.length === 0) {
     throw new Error('No nodes to export');
@@ -733,7 +720,8 @@ export async function exportCalculatorSheet(
   const colors = resolveExportColors();
 
   // 1. Node values (needed for estimated sizes and node content)
-  const { valueCache: nodeValues } = computeNodeValues(nodes, bitsSheetReferences);
+  const { ports } = computeNodeValues(nodes, edges, bitsSheetReferences);
+  const nodeValues = new Map(nodes.map(node => [node.id, getNodeValue(node, ports.get(node.id))]));
 
   // 2. Geometry per node: position, size and dot positions
   const geometries = new Map<string, ExportNodeGeometry>();
@@ -759,10 +747,9 @@ export async function exportCalculatorSheet(
   );
 
   // 3. Connection lines
-  const edges = getConnectionEdges(nodes);
-  for (const edge of edges) {
-    const fromPoint = geometries.get(edge.fromNodeId)?.ports.get(edge.fromPointId);
-    const toPoint = geometries.get(edge.toNodeId)?.ports.get(edge.toPointId);
+  for (const { from, to } of edges) {
+    const fromPoint = geometries.get(from.node)?.ports.get(from.port);
+    const toPoint = geometries.get(to.node)?.ports.get(to.port);
     if (!fromPoint || !toPoint) continue;
 
     const d = getCurvedPath(

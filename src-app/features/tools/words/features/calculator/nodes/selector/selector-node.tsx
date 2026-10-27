@@ -25,10 +25,7 @@ const SelectorNodeComponent: React.FC<SelectorNodeProps> = ({
     throw new Error('SelectorNode can only render nodes of type "selector"');
   }
 
-  const { colors, title, connectionDefinitions, activePointId } = useSelectorNodeHandler({
-    node,
-    hoveredPointId: baseProps.hoveredPointId,
-  });
+  const { colors, title, connectionDefinitions } = useSelectorNodeHandler({ node });
 
   // Convert value to BitInt - memoize by actual value/bits to prevent unnecessary re-renders
   const bitIntValue = useMemo(() => {
@@ -91,7 +88,6 @@ const SelectorNodeComponent: React.FC<SelectorNodeProps> = ({
         {...baseProps}
         nodeId={node.id}
         connectionDefinitions={connectionDefinitions}
-        activePointId={activePointId}
         anchorRefs={anchorRefs}
       >
         <div className={nodesStyles.container}>

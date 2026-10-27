@@ -196,11 +196,14 @@ describe('loading documents into the stores', () => {
       y: 240,
       refId: null,
       data: { int: { value: 0xaabbccddn, resolution: 32 }, signMap: {} },
-      connections: {
-        output: ['and:input-a', 'rgba:input', 'mcol:input'],
-        'mapper-a': ['c32:input-color32'],
-      },
     });
+    // Its connections are edges in the store, each once
+    expect(calculator.edges.filter(edge => edge.from.node === 'n32')).toEqual([
+      { from: { node: 'n32', port: 'output' }, to: { node: 'and', port: 'input-a' } },
+      { from: { node: 'n32', port: 'mapper-a' }, to: { node: 'c32', port: 'input-color32' } },
+      { from: { node: 'n32', port: 'output' }, to: { node: 'rgba', port: 'input' } },
+      { from: { node: 'n32', port: 'output' }, to: { node: 'mcol', port: 'input' } },
+    ]);
   });
 
   it('empty sheets: no sheets, no active sheet, the domain stores are reset', () => {
@@ -295,25 +298,35 @@ describe('loading documents into the stores', () => {
     expect(bitsState(useBitsStore).int).toEqual({ value: 0xffffffffn, resolution: 32 });
   });
 
-  it('feature/calculator: Integer Words selections become output port keys', () => {
+  it('feature/calculator: Integer Words selections stay node data; their ports are edge ends', () => {
     open('feature-calculator/document.words.bineye', FILE);
     useSheetsStore.getState().setActiveSheet('sheetC0000000000000002');
-    const words = calculatorState(useCalculatorStore).nodes.find(
-      n => (n as { id: string }).id === 'words'
-    );
+    const { nodes, edges } = calculatorState(useCalculatorStore);
+    const words = nodes.find(n => (n as { id: string }).id === 'words');
     expect(words).toEqual({
       id: 'words',
       type: 'selector',
       x: 600,
       y: 360,
       selectorType: 'integer-words',
-      connections: { 'output-32-1': ['mnum2:input'], 'output-8-0': null, input: 'n64:output' },
+      selections: [
+        { bits: 32, index: 1 },
+        { bits: 8, index: 0 },
+      ],
     });
+    expect(edges.filter(edge => edge.from.node === 'words' || edge.to.node === 'words')).toEqual([
+      { from: { node: 'n64', port: 'output' }, to: { node: 'words', port: 'input' } },
+      { from: { node: 'words', port: 'output-32-1' }, to: { node: 'mnum2', port: 'input' } },
+    ]);
   });
 
-  it('an unknown node type goes into the calculator store as is, with its connections', () => {
+  it('an unknown node type goes into the calculator store as is, with its edges', () => {
     open('edge-cases/v2-unknown-node-type.words.bineye', FILE);
-    const nodes = calculatorState(useCalculatorStore).nodes;
+    const { nodes, edges } = calculatorState(useCalculatorStore);
+    expect(edges.filter(edge => edge.from.node === 'comp' || edge.to.node === 'comp')).toEqual([
+      { from: { node: 'num', port: 'output' }, to: { node: 'comp', port: 'input-low' } },
+      { from: { node: 'comp', port: 'output' }, to: { node: 'mon', port: 'input' } },
+    ]);
     expect(nodes.find(n => (n as { id: string }).id === 'comp')).toEqual({
       id: 'comp',
       type: 'composer',
@@ -325,7 +338,6 @@ describe('loading documents into the stores', () => {
       ],
       options: { endianness: 'little', pad: null },
       note: 'made by a newer 2.x',
-      connections: { 'input-low': 'num:output', output: ['mon:input'] },
     });
   });
 });

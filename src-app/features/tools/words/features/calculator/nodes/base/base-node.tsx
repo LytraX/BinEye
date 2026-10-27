@@ -2,6 +2,7 @@ import React, { ReactNode, useRef, useLayoutEffect } from 'react';
 import { CalculatorConnectionPointType } from '@shared/tools/words/domain/nodes';
 import { BitIntResolution } from '@shared/tools/words/domain/blocks';
 import { ConnectionPointDefinition } from '../../helpers/connection-helpers';
+import { portKey } from '../../graph/edges';
 import { useCalculatorEngine, useNodeLayout } from '../../engine/engine-context';
 import { ConnectionDot } from '../../ui/connection-dot';
 import styles from './base-node.module.scss';
@@ -10,8 +11,10 @@ export interface BaseNodeProps {
   nodeId: string;
   spacePressed: boolean;
   connectionDefinitions: ConnectionPointDefinition[];
+  /** Key (`portKey`) of the port hovered while dragging a connection */
   hoveredPointId: string | null;
-  activePointId: string | null;
+  /** Key of the hovered port when it is connected (dropping would replace its connection) */
+  activePortKey: string | null;
   dotRadius?: number;
   children: ReactNode;
   onDragStart: (e: React.MouseEvent, nodeId: string) => void;
@@ -26,7 +29,7 @@ export interface BaseNodeProps {
   anchorRefs?: Map<string, React.RefObject<HTMLElement | null>>;
   // Pre-computed bit resolutions for all number nodes (from useNodeValues)
   nodeBitResolutions: Map<string, BitIntResolution>;
-  // Keys ("nodeId::pointId") of ports whose connection is invalid
+  // Keys (`portKey`) of ports whose connection is invalid
   invalidPorts: ReadonlySet<string>;
 }
 
@@ -35,7 +38,7 @@ export function BaseNode({
   spacePressed,
   connectionDefinitions,
   hoveredPointId,
-  activePointId,
+  activePortKey,
   dotRadius = 6,
   children,
   onConnectionMouseDown,
@@ -63,7 +66,7 @@ export function BaseNode({
             const port = layout.ports.get(def.id);
             if (!port) return null;
 
-            const pointKey = `${nodeId}::${def.id}`;
+            const pointKey = portKey({ node: nodeId, port: def.id });
 
             return (
               <ConnectionDot
@@ -77,7 +80,7 @@ export function BaseNode({
                 y={def.y}
                 dotRadius={dotRadius}
                 isHovered={hoveredPointId === pointKey}
-                isActive={activePointId === def.id}
+                isActive={activePortKey === pointKey}
                 isInvalid={invalidPorts.has(pointKey)}
                 spacePressed={spacePressed}
                 nodeId={nodeId}

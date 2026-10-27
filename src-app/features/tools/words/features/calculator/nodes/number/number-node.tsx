@@ -17,7 +17,6 @@ import { getNumberNodeIntValue } from '../../helpers/node-value-helpers';
 import { Label } from '../../ui/connected-controls/label';
 import { NodeProps } from '../../types/nodes';
 import { useNodeColors } from '../use-node-colors';
-import { useActivePointId } from '../use-active-point-id';
 import { NodeHeader } from '../base/node-header';
 import { NodeShell } from '../base/node-shell';
 import nodesStyles from '../nodes.module.scss';
@@ -104,8 +103,6 @@ const NumberNodeComponent: React.FC<NumberNodeProps> = ({
     return map;
   }, []);
 
-  const activePointId = useActivePointId(baseProps.hoveredPointId, node);
-
   const handleMissingReferenceAction = useCallback(
     (e: React.MouseEvent<HTMLElement>) => {
       e.stopPropagation();
@@ -142,7 +139,6 @@ const NumberNodeComponent: React.FC<NumberNodeProps> = ({
         {...baseProps}
         nodeId={node.id}
         connectionDefinitions={connectionDefinitions}
-        activePointId={activePointId}
         anchorRefs={anchorRefs}
       >
         <div className={cc([nodesStyles.container, styles.container])}>

@@ -1,3 +1,4 @@
+import { nanoid } from 'nanoid';
 import { useTranslation } from 'react-i18next';
 import {
   CalculatorNode,
@@ -31,12 +32,11 @@ export function MapperMenu() {
 
     // Create a new mapper node linked to the selected sheet
     const newNode: CalculatorNode = {
-      id: `node-${Date.now()}`,
+      id: nanoid(),
       type: CalculatorNodeTypes.Mapper,
       x: position.x,
       y: position.y,
       mapType,
-      connections: {},
     };
     addNode(newNode);
   };

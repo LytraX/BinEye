@@ -1,3 +1,4 @@
+import { nanoid } from 'nanoid';
 import { useCallback, useState } from 'react';
 import type { DragStartEvent, DragEndEvent } from '@dnd-kit/core';
 import { Point } from '@shared/tools/words/domain/sheet';
@@ -136,7 +137,7 @@ export function useToolbarDragDrop({
       // Create the node at drop position
       if (nodeType === CalculatorNodeTypes.Number) {
         const newNode: CalculatorNode = {
-          id: `node-${Date.now()}`,
+          id: nanoid(),
           type: CalculatorNodeTypes.Number,
           x,
           y,
@@ -144,9 +145,6 @@ export function useToolbarDragDrop({
           data: {
             int: new BitInt(0n, 8),
             signMap: new SignMap(),
-          },
-          connections: {
-            output: null,
           },
         };
         addNode(newNode);
@@ -158,23 +156,12 @@ export function useToolbarDragDrop({
           operation === BitOperations.BitwiseXor;
 
         const newNode: CalculatorNode = {
-          id: `node-${Date.now()}`,
+          id: nanoid(),
           type: CalculatorNodeTypes.Operation,
           x,
           y,
           operation: operation as BitOperation,
           ...(supportsDynamicInputs && { inputCount: 2 }),
-          connections:
-            operation === BitOperations.BitwiseNot
-              ? {
-                  'input-a': null,
-                  output: null,
-                }
-              : {
-                  'input-a': null,
-                  'input-b': null,
-                  output: null,
-                },
         };
         addNode(newNode);
       }

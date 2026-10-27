@@ -1,4 +1,5 @@
 import { BitIntResolution, NumberDefinition } from './blocks';
+import type { Edge } from '@shared/format/document';
 import { CalculatorNode } from './nodes';
 
 /*
@@ -42,4 +43,5 @@ export interface CalculatorSheetDocumentRecord extends SheetDocumentRecord {
   zoom: number;
   pan: Point;
   nodes: CalculatorNode[];
+  edges: Edge[];
 }

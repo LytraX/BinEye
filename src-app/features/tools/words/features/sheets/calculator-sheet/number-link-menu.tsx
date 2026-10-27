@@ -1,3 +1,4 @@
+import { nanoid } from 'nanoid';
 import { useTranslation } from 'react-i18next';
 import { CalculatorNode, CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
 import { ContextMenu } from '@ui/menu';
@@ -33,14 +34,11 @@ export function NumberLinkMenu() {
 
     // Create a new number node linked to the selected sheet
     const newNode: CalculatorNode = {
-      id: `node-${Date.now()}`,
+      id: nanoid(),
       type: CalculatorNodeTypes.Number,
       x: position.x,
       y: position.y,
       refId: sheetId,
-      connections: {
-        output: null,
-      },
     };
     addNode(newNode);
     closeMenu();

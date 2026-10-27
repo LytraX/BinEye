@@ -1,16 +1,18 @@
 import { useCallback } from 'react';
 import { CalculatorNode, CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
 import { useCalculatorStore } from '@/words/stores/calculator-store';
-import { parseConnectionRef } from '../../helpers/connection-helpers';
+import { Edge, sourceOf } from '../../graph/edges';
 import { MapperNodeValue } from './types';
 
 export function useBitsMapperHandler({
   node,
   nodes,
+  edges,
   value,
 }: {
   node: CalculatorNode;
   nodes: CalculatorNode[];
+  edges: readonly Edge[];
   value: MapperNodeValue;
 }) {
   const updateNumberNodeDataInt = useCalculatorStore(state => state.updateNumberNodeDataInt);
@@ -20,18 +22,8 @@ export function useBitsMapperHandler({
   const handleBitsValueChange = useCallback(
     (newValue: bigint) => {
       // Find the source node from the mapper's input connection
-      const inputConnection = node.connections['input-mapper'];
-      if (!inputConnection || typeof inputConnection !== 'string') {
-        return;
-      }
-
-      const parsed = parseConnectionRef(inputConnection);
-      if (!parsed) {
-        return;
-      }
-
-      // Find the source node
-      const sourceNode = nodes.find(n => n.id === parsed.nodeId);
+      const source = sourceOf(edges, { node: node.id, port: 'input-mapper' });
+      const sourceNode = source && nodes.find(n => n.id === source.node);
       if (!sourceNode || sourceNode.type !== CalculatorNodeTypes.Number) {
         return;
       }
@@ -47,7 +39,7 @@ export function useBitsMapperHandler({
         }
       }
     },
-    [node, nodes, value, updateNumberNodeDataInt, updateNumberNodeReference]
+    [node, nodes, edges, value, updateNumberNodeDataInt, updateNumberNodeReference]
   );
 
   return {

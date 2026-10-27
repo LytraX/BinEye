@@ -7,15 +7,27 @@ import {
   CalculatorNodeSelectorTypes,
 } from '@shared/tools/words/domain/nodes';
 import { isBitIntNumberNode, isReferencedNumberNode } from '@domain/utils';
-import {
-  getNodeLoops,
-  isColorRGBAInputWidthValid,
-  parseConnectionRef,
-} from '../helpers/connection-helpers';
+import { Edge, getNodeLoops, nodeEdges, topologicalOrder } from '../graph/edges';
+import { isColorRGBAInputWidthValid } from '../helpers/connection-helpers';
 import { computeColor32MapperValue } from '../helpers/color32-mapper-value';
+import { integerWordsPortId } from '../nodes/selector/integer-words-ports';
 import type { BitsSheetReference } from '@/words/stores';
 
 export type ComputedValue = { value: bigint; bits: BitIntResolution } | null;
+
+/**
+ * Values of one node's ports, by port id. A connected receiver holds the value that arrives
+ * (`null` when none does); a transmitter holds the value it sends. Unconnected receivers are
+ * absent.
+ */
+export type PortValues = ReadonlyMap<string, ComputedValue>;
+
+export interface ComputedNodeValues {
+  /** Port values of every node, by node id */
+  ports: Map<string, PortValues>;
+  /** Bit resolution per Number node that has a value */
+  bitResolutionMap: Map<string, BitIntResolution>;
+}
 
 /** Value of a Number node (atomic, or linked through its sheet reference); `null` for a dead link */
 export function getNumberNodeValue(
@@ -94,337 +106,223 @@ export function shiftValue(
   }
 }
 
-/** Pure computation — no React dependency. Usable from both hooks and export. */
+/** Receivers of AND / OR / XOR, in order; the node uses the first `inputCount` */
+const AND_OR_XOR_INPUTS = ['a', 'b', 'c', 'd', 'e', 'f'].map(label => `input-${label}`);
+
+/** Color RGBA selector outputs and the first bit of their byte in the 32-bit color */
+const RGBA_OUTPUTS: [string, number][] = [
+  ['output-r', 0],
+  ['output-g', 8],
+  ['output-b', 16],
+  ['output-a', 24],
+];
+
+/** Word `index` (from the least significant end) of `input`, `bits` wide; `null` past its width */
+function extractWord(
+  input: NonNullable<ComputedValue>,
+  bits: number,
+  index: number
+): ComputedValue {
+  const startBit = index * bits;
+  if (startBit + bits > input.bits) {
+    return null;
+  }
+  const wordMask = (1n << BigInt(bits)) - 1n;
+  return {
+    value: (input.value >> BigInt(startBit)) & wordMask,
+    // Selector word sizes are valid resolutions, except 4-bit words (of an 8-bit input): 8
+    bits: bits >= 8 ? (bits as BitIntResolution) : 8,
+  };
+}
+
+interface NodeInputs {
+  /** Value at a receiver port; `null` when unconnected or nothing arrives */
+  value(port: string): ComputedValue;
+  /** The node feeding a receiver port */
+  source(port: string): CalculatorNode | undefined;
+}
+
+function computeOperation(
+  node: Extract<CalculatorNode, { type: typeof CalculatorNodeTypes.Operation }>,
+  inputs: NodeInputs,
+  sheets: Map<string, BitsSheetReference>
+): ComputedValue {
+  switch (node.operation) {
+    case BitOperations.BitwiseNot: {
+      const inputA = inputs.value('input-a');
+      if (inputA === null) return null;
+      // Mask to the input's width to keep its resolution
+      const mask = (1n << BigInt(inputA.bits)) - 1n;
+      return { value: ~inputA.value & mask, bits: inputA.bits };
+    }
+
+    case BitOperations.BitwiseAnd:
+    case BitOperations.BitwiseOr:
+    case BitOperations.BitwiseXor: {
+      // The connected inputs that have a value; fewer than two give no value
+      const values = AND_OR_XOR_INPUTS.slice(0, node.inputCount ?? 2)
+        .map(port => inputs.value(port))
+        .filter(value => value !== null);
+      if (values.length < 2) return null;
+
+      // The result takes the widest input's width
+      const maxBits = Math.max(...values.map(value => value.bits)) as BitIntResolution;
+      let result = values[0].value;
+      for (let i = 1; i < values.length; i++) {
+        switch (node.operation) {
+          case BitOperations.BitwiseAnd:
+            result = result & values[i].value;
+            break;
+          case BitOperations.BitwiseOr:
+            result = result | values[i].value;
+            break;
+          case BitOperations.BitwiseXor:
+            result = result ^ values[i].value;
+            break;
+        }
+      }
+      return { value: result & ((1n << BigInt(maxBits)) - 1n), bits: maxBits };
+    }
+
+    case BitOperations.ShiftLeft:
+    case BitOperations.ShiftRight:
+    case BitOperations.ShiftRightUnsigned: {
+      const inputA = inputs.value('input-a');
+      const inputB = inputs.value('input-b');
+      if (inputA === null || inputB === null) return null;
+      // The result has the width of the value being shifted (A); B is the shift amount
+      return {
+        value: shiftValue(
+          node.operation,
+          inputA.value,
+          inputA.bits,
+          inputB.value,
+          isNumberNodeSigned(inputs.source('input-a'), sheets)
+        ),
+        bits: inputA.bits,
+      };
+    }
+
+    default:
+      return null;
+  }
+}
+
+/** The values a node sends from its transmitter ports */
+function computeOutputs(
+  node: CalculatorNode,
+  inputs: NodeInputs,
+  sheets: Map<string, BitsSheetReference>
+): [string, ComputedValue][] {
+  switch (node.type) {
+    case CalculatorNodeTypes.Number: {
+      const value = getNumberNodeValue(node, sheets);
+      return [
+        ['output', value],
+        ['mapper-a', value],
+      ];
+    }
+
+    case CalculatorNodeTypes.Operation:
+      return [['output', computeOperation(node, inputs, sheets)]];
+
+    case CalculatorNodeTypes.Selector: {
+      const input = inputs.value('input');
+      if (node.selectorType === CalculatorNodeSelectorTypes.ColorRGBA) {
+        const valid = input !== null && isColorRGBAInputWidthValid(input.bits);
+        return RGBA_OUTPUTS.map(([port, startBit]) => [
+          port,
+          valid ? { value: (input.value >> BigInt(startBit)) & 0xffn, bits: 8 } : null,
+        ]);
+      }
+      if (node.selectorType === CalculatorNodeSelectorTypes.IntegerWords) {
+        return (node.selections ?? []).map(selection => [
+          integerWordsPortId(selection),
+          input && extractWord(input, selection.bits, selection.index),
+        ]);
+      }
+      return [];
+    }
+
+    default:
+      // Mappers and monitors only receive; unknown nodes have no ports
+      return [];
+  }
+}
+
+/**
+ * Port values of every node, in one pass over the graph in topological order. Pure (no React):
+ * used by the sheet, export and validity.
+ *
+ * Nodes in a loop (only possible in documents made before loops were refused) carry no value on
+ * any port.
+ */
 export function computeNodeValues(
   nodes: CalculatorNode[],
+  edges: readonly Edge[],
   sheets: Map<string, BitsSheetReference>
-): { valueCache: Map<string, ComputedValue>; bitResolutionMap: Map<string, BitIntResolution> } {
-  const nodeMap = new Map<string, CalculatorNode>();
+): ComputedNodeValues {
+  const nodeMap = new Map(nodes.map(node => [node.id, node]));
+  const ports = new Map<string, PortValues>();
   const bitResolutionMap = new Map<string, BitIntResolution>();
+  const loops = getNodeLoops(edges);
 
-  nodes.forEach(node => {
-    nodeMap.set(node.id, node);
+  for (const nodeId of topologicalOrder([...nodeMap.keys()], edges, loops)) {
+    const node = nodeMap.get(nodeId) as CalculatorNode;
+    const inLoop = loops.has(nodeId);
+    const own = new Map<string, ComputedValue>();
+    const sources = new Map<string, string>();
 
-    // Extract bit resolution for number nodes while we're looping
-    if (node.type === CalculatorNodeTypes.Number) {
-      if (isReferencedNumberNode(node)) {
-        const ref = sheets.get(node.refId);
-        if (ref) {
-          bitResolutionMap.set(node.id, ref.int.getResolution());
-        }
-      } else if (isBitIntNumberNode(node)) {
-        bitResolutionMap.set(node.id, node.data.int.getResolution());
-      }
-    }
-  });
-
-  const valueCache = new Map<string, ComputedValue>();
-
-  // Nodes in a loop (only possible in documents created before loops were refused) carry no value
-  const loops = getNodeLoops(nodes);
-
-  // Helper to extract word value from selector output
-  const extractSelectorWord = (
-    selectorNode: CalculatorNode,
-    pointId: string,
-    inputValue: ComputedValue
-  ): ComputedValue => {
-    if (!inputValue || selectorNode.type !== CalculatorNodeTypes.Selector) {
-      return inputValue;
+    for (const { from, to } of nodeEdges(edges, nodeId)) {
+      if (to.node !== nodeId) continue;
+      sources.set(to.port, from.node);
+      own.set(to.port, inLoop ? null : (ports.get(from.node)?.get(from.port) ?? null));
     }
 
-    // Handle ColorRGBA selector outputs
-    if (selectorNode.selectorType === CalculatorNodeSelectorTypes.ColorRGBA) {
-      if (!isColorRGBAInputWidthValid(inputValue.bits)) {
-        return null;
-      }
-
-      // Extract RGBA channels from the 32-bit color
-      const channelMap: Record<string, number> = {
-        'output-r': 0, // bits 0-7
-        'output-g': 8, // bits 8-15
-        'output-b': 16, // bits 16-23
-        'output-a': 24, // bits 24-31
-      };
-
-      const startBit = channelMap[pointId];
-      if (startBit === undefined) {
-        return null;
-      }
-
-      try {
-        // Extract 8-bit channel value
-        const channelMask = 0xffn;
-        const channelValue = (inputValue.value >> BigInt(startBit)) & channelMask;
-
-        return {
-          value: channelValue,
-          bits: 8,
-        };
-      } catch {
-        return null;
-      }
+    const inputs: NodeInputs = {
+      value: port => own.get(port) ?? null,
+      source: port => nodeMap.get(sources.get(port) ?? ''),
+    };
+    for (const [port, value] of computeOutputs(node, inputs, sheets)) {
+      own.set(port, inLoop ? null : value);
     }
+    ports.set(nodeId, own);
 
-    // Handle IntegerWords selector outputs
-    // Parse output connection ID: "output-{wordSize}-{index}"
-    const parts = pointId.split('-');
-    if (parts.length !== 3 || parts[0] !== 'output') {
-      return inputValue;
+    const output = own.get('output');
+    if (node.type === CalculatorNodeTypes.Number && output) {
+      bitResolutionMap.set(nodeId, output.bits);
     }
+  }
 
-    const wordSize = parseInt(parts[1], 10);
-    const index = parseInt(parts[2], 10);
+  return { ports, bitResolutionMap };
+}
 
-    if (isNaN(wordSize) || isNaN(index)) {
-      return inputValue;
-    }
-
-    // Extract the word from the input value
-    try {
-      const startBit = index * wordSize;
-      const endBit = startBit + wordSize;
-
-      if (endBit > inputValue.bits) {
-        return null; // Word extraction would exceed bit resolution
-      }
-
-      // Create a mask for the word
-      const wordMask = (1n << BigInt(wordSize)) - 1n;
-      const extractedWord = (inputValue.value >> BigInt(startBit)) & wordMask;
-
-      // Selector word sizes are always valid BitIntResolutions (4->8, 8, 16, 32, ...)
-      // Only 4-bit (from 8-bit input) needs rounding up to 8
-      const validBits: BitIntResolution = wordSize >= 8 ? (wordSize as BitIntResolution) : 8;
-
-      return {
-        value: extractedWord,
-        bits: validBits,
-      };
-    } catch {
+/**
+ * The value a node shows: what it sends (Number, Operation), what it receives (Bits mapper,
+ * selectors, monitors), or the color a Color32 mapper composes from its inputs.
+ */
+export function getNodeValue(node: CalculatorNode, ports: PortValues | undefined): ComputedValue {
+  const port = (id: string) => ports?.get(id) ?? null;
+  switch (node.type) {
+    case CalculatorNodeTypes.Number:
+    case CalculatorNodeTypes.Operation:
+      return port('output');
+    case CalculatorNodeTypes.Mapper:
+      return node.mapType === CalculatorNodeMapperTypes.Color32
+        ? computeColor32MapperValue(ports ?? new Map())
+        : port('input-mapper');
+    case CalculatorNodeTypes.Selector:
+    case CalculatorNodeTypes.Monitor:
+      return port('input');
+    default:
       return null;
-    }
-  };
-
-  const calculate = (nodeId: string, visited: Set<string>, pointId?: string): ComputedValue => {
-    // Check cache first for non-selector-output requests
-    // Selector outputs must not use cache as each pointId extracts a different word
-    const node = nodeMap.get(nodeId);
-    const isSelectorOutput =
-      pointId?.startsWith('output-') && node?.type === CalculatorNodeTypes.Selector;
-
-    if (!isSelectorOutput && valueCache.has(nodeId)) {
-      return valueCache.get(nodeId) ?? null;
-    }
-
-    if (loops.has(nodeId)) {
-      valueCache.set(nodeId, null);
-      return null;
-    }
-
-    if (visited.has(nodeId)) {
-      valueCache.set(nodeId, null);
-      return null;
-    }
-
-    visited.add(nodeId);
-
-    if (!node) {
-      visited.delete(nodeId);
-      valueCache.set(nodeId, null);
-      return null;
-    }
-
-    let computed: ComputedValue = null;
-
-    // If we're asking for a specific output point from a selector, handle specially
-    if (isSelectorOutput && pointId) {
-      // Get the selector's input value first
-      const inputConnection = node.connections['input'];
-      if (inputConnection && typeof inputConnection === 'string') {
-        const parsed = parseConnectionRef(inputConnection);
-        if (parsed) {
-          const selectorInput = calculate(parsed.nodeId, visited, parsed.pointId);
-          if (selectorInput) {
-            // Extract the specific word based on the output pointId
-            computed = extractSelectorWord(node, pointId, selectorInput);
-          }
-        }
-      }
-
-      visited.delete(nodeId);
-      // Don't cache selector outputs - they have different values per pointId
-      return computed;
-    }
-
-    if (node.type === CalculatorNodeTypes.Number) {
-      computed = getNumberNodeValue(node, sheets);
-    } else if (
-      node.type === CalculatorNodeTypes.Mapper &&
-      node.mapType === CalculatorNodeMapperTypes.Color32
-    ) {
-      computed = computeColor32MapperValue(node, connectionRef => {
-        const parsed = parseConnectionRef(connectionRef);
-        return parsed ? calculate(parsed.nodeId, visited, parsed.pointId) : null;
-      });
-    } else if (node.type === CalculatorNodeTypes.Mapper) {
-      // Mapper nodes display the value from their input connection
-      const inputConnection = node.connections['input-mapper'];
-      if (inputConnection && typeof inputConnection === 'string') {
-        const parsed = parseConnectionRef(inputConnection);
-        if (parsed) {
-          computed = calculate(parsed.nodeId, visited, parsed.pointId);
-        }
-      }
-    } else if (node.type === CalculatorNodeTypes.Selector) {
-      // Selector nodes display the value from their input connection
-      const inputConnection = node.connections['input'];
-      if (inputConnection && typeof inputConnection === 'string') {
-        const parsed = parseConnectionRef(inputConnection);
-        if (parsed) {
-          computed = calculate(parsed.nodeId, visited, parsed.pointId);
-        }
-      }
-    } else if (node.type === CalculatorNodeTypes.Monitor) {
-      const inputConnection = node.connections['input'];
-      if (inputConnection && typeof inputConnection === 'string') {
-        const parsed = parseConnectionRef(inputConnection);
-        if (parsed) {
-          computed = calculate(parsed.nodeId, visited, parsed.pointId);
-        }
-      }
-    } else if (node.type === CalculatorNodeTypes.Operation) {
-      if (node.operation === BitOperations.BitwiseNot) {
-        const inputAConnection = node.connections['input-a'];
-        if (inputAConnection && typeof inputAConnection === 'string') {
-          const parsed = parseConnectionRef(inputAConnection);
-          if (parsed) {
-            const inputA = calculate(parsed.nodeId, visited, parsed.pointId);
-            if (inputA !== null) {
-              // Mask to input's bit width to preserve resolution
-              const mask = (1n << BigInt(inputA.bits)) - 1n;
-              const result = ~inputA.value & mask;
-              computed = { value: result, bits: inputA.bits };
-            }
-          }
-        }
-      } else if (
-        node.operation === BitOperations.BitwiseAnd ||
-        node.operation === BitOperations.BitwiseOr ||
-        node.operation === BitOperations.BitwiseXor
-      ) {
-        const inputCount = node.inputCount ?? 2;
-        const labels = ['a', 'b', 'c', 'd', 'e', 'f'];
-        const inputs: NonNullable<ComputedValue>[] = [];
-
-        for (let i = 0; i < inputCount; i++) {
-          const inputConnection = node.connections[`input-${labels[i]}`];
-          if (inputConnection && typeof inputConnection === 'string') {
-            const parsed = parseConnectionRef(inputConnection);
-            if (parsed) {
-              const value = calculate(parsed.nodeId, visited, parsed.pointId);
-              if (value !== null) {
-                inputs.push(value);
-              }
-            }
-          }
-        }
-
-        if (inputs.length >= 2) {
-          // Use the largest bit width among inputs
-          const maxBits = Math.max(...inputs.map(inp => inp.bits)) as BitIntResolution;
-
-          // Safety check
-          if (!maxBits || isNaN(maxBits)) {
-            computed = null;
-          } else {
-            let result = inputs[0].value;
-
-            for (let i = 1; i < inputs.length; i++) {
-              switch (node.operation) {
-                case BitOperations.BitwiseAnd:
-                  result = result & inputs[i].value;
-                  break;
-                case BitOperations.BitwiseOr:
-                  result = result | inputs[i].value;
-                  break;
-                case BitOperations.BitwiseXor:
-                  result = result ^ inputs[i].value;
-                  break;
-              }
-            }
-
-            // Mask to max bit width
-            const mask = (1n << BigInt(maxBits)) - 1n;
-            computed = { value: result & mask, bits: maxBits };
-          }
-        }
-      } else if (
-        node.operation === BitOperations.ShiftLeft ||
-        node.operation === BitOperations.ShiftRight ||
-        node.operation === BitOperations.ShiftRightUnsigned
-      ) {
-        const inputAConnection = node.connections['input-a'];
-        const inputBConnection = node.connections['input-b'];
-
-        let inputA: ComputedValue = null;
-        let inputB: ComputedValue = null;
-        let inputASigned = false;
-
-        if (inputAConnection && typeof inputAConnection === 'string') {
-          const parsed = parseConnectionRef(inputAConnection);
-          if (parsed) {
-            inputA = calculate(parsed.nodeId, visited, parsed.pointId);
-            inputASigned = isNumberNodeSigned(nodeMap.get(parsed.nodeId), sheets);
-          }
-        }
-
-        if (inputBConnection && typeof inputBConnection === 'string') {
-          const parsed = parseConnectionRef(inputBConnection);
-          if (parsed) {
-            inputB = calculate(parsed.nodeId, visited, parsed.pointId);
-          }
-        }
-
-        if (inputA !== null && inputB !== null) {
-          // The result has the width of the value being shifted (A); B is the shift amount
-          computed = {
-            value: shiftValue(
-              node.operation,
-              inputA.value,
-              inputA.bits,
-              inputB.value,
-              inputASigned
-            ),
-            bits: inputA.bits,
-          };
-        }
-      }
-    }
-
-    visited.delete(nodeId);
-    valueCache.set(nodeId, computed);
-    return computed;
-  };
-
-  const visited = new Set<string>();
-  nodes.forEach(node => {
-    if (!valueCache.has(node.id)) {
-      calculate(node.id, visited);
-    }
-  });
-
-  return { valueCache, bitResolutionMap };
+  }
 }
 
 export function useNodeValues(
   nodes: CalculatorNode[],
-  connectionVersion: number,
+  edges: readonly Edge[],
   sheets: Map<string, BitsSheetReference>
 ) {
-  return useMemo(
-    () => computeNodeValues(nodes, sheets),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [nodes, connectionVersion, sheets]
-  );
+  return useMemo(() => computeNodeValues(nodes, edges, sheets), [nodes, edges, sheets]);
 }

@@ -4,21 +4,29 @@ import {
   CalculatorNodeMapperTypes,
   CalculatorNodeTypes,
 } from '@shared/tools/words/domain/nodes';
+import { Edge, portKey } from '../graph/edges';
 import { getColor32MapperEditableChannels, isConnectionInvalid } from './connection-helpers';
 
 function numberNode(id: string): CalculatorNode {
-  return { id, x: 0, y: 0, type: CalculatorNodeTypes.Number, connections: {} };
+  return { id, x: 0, y: 0, type: CalculatorNodeTypes.Number };
 }
 
-function color32Mapper(connections: Record<string, string>): CalculatorNode {
+function color32Mapper(): CalculatorNode {
   return {
     id: 'm',
     x: 0,
     y: 0,
     type: CalculatorNodeTypes.Mapper,
     mapType: CalculatorNodeMapperTypes.Color32,
-    connections,
   };
+}
+
+/** The mapper's edges, from a map of its receiver ports to "sourceNode:sourcePort" */
+function edgesTo(mapper: CalculatorNode, connections: Record<string, string>): Edge[] {
+  return Object.entries(connections).map(([port, source]) => {
+    const [node, sourcePort] = source.split(':');
+    return { from: { node, port: sourcePort }, to: { node: mapper.id, port } };
+  });
 }
 
 const ports = ['input-color32', 'input-r', 'input-g', 'input-b', 'input-a'];
@@ -26,20 +34,22 @@ const ports = ['input-color32', 'input-r', 'input-g', 'input-b', 'input-a'];
 function invalidPortsOf(
   mapper: CalculatorNode,
   nodes: CalculatorNode[],
+  edges: Edge[],
   resolutions: Map<string, BitIntResolution>
 ) {
   return new Set(
     ports
-      .filter(port => isConnectionInvalid(mapper, port, nodes, resolutions))
-      .map(port => `${mapper.id}::${port}`)
+      .filter(port => isConnectionInvalid(mapper, port, nodes, edges, resolutions))
+      .map(port => portKey({ node: mapper.id, port }))
   );
 }
 
 function setup(connections: Record<string, string>, resolutions: Record<string, BitIntResolution>) {
-  const mapper = color32Mapper(connections);
+  const mapper = color32Mapper();
+  const edges = edgesTo(mapper, connections);
   const nodes = [mapper, ...Object.keys(resolutions).map(numberNode)];
-  const invalidPorts = invalidPortsOf(mapper, nodes, new Map(Object.entries(resolutions)));
-  return { mapper, invalidPorts };
+  const invalidPorts = invalidPortsOf(mapper, nodes, edges, new Map(Object.entries(resolutions)));
+  return { mapper, edges, invalidPorts };
 }
 
 describe('Color32 mapper connection validity', () => {
@@ -69,8 +79,8 @@ describe('Color32 mapper connection validity', () => {
 
 describe('getColor32MapperEditableChannels', () => {
   it('locks every channel when nothing is connected', () => {
-    const { mapper, invalidPorts } = setup({}, {});
-    expect(getColor32MapperEditableChannels(mapper, invalidPorts)).toEqual({
+    const { mapper, edges, invalidPorts } = setup({}, {});
+    expect(getColor32MapperEditableChannels(mapper, edges, invalidPorts)).toEqual({
       r: false,
       g: false,
       b: false,
@@ -79,8 +89,8 @@ describe('getColor32MapperEditableChannels', () => {
   });
 
   it('makes all channels editable with a valid 32-bit C32 source', () => {
-    const { mapper, invalidPorts } = setup({ 'input-color32': 'n32:mapper-a' }, { n32: 32 });
-    expect(getColor32MapperEditableChannels(mapper, invalidPorts)).toEqual({
+    const { mapper, edges, invalidPorts } = setup({ 'input-color32': 'n32:mapper-a' }, { n32: 32 });
+    expect(getColor32MapperEditableChannels(mapper, edges, invalidPorts)).toEqual({
       r: true,
       g: true,
       b: true,
@@ -89,8 +99,8 @@ describe('getColor32MapperEditableChannels', () => {
   });
 
   it('makes the mapper read-only with a 64-bit C32 source', () => {
-    const { mapper, invalidPorts } = setup({ 'input-color32': 'n64:mapper-a' }, { n64: 64 });
-    expect(getColor32MapperEditableChannels(mapper, invalidPorts)).toEqual({
+    const { mapper, edges, invalidPorts } = setup({ 'input-color32': 'n64:mapper-a' }, { n64: 64 });
+    expect(getColor32MapperEditableChannels(mapper, edges, invalidPorts)).toEqual({
       r: false,
       g: false,
       b: false,
@@ -99,11 +109,11 @@ describe('getColor32MapperEditableChannels', () => {
   });
 
   it('follows C32 when channel inputs are also connected', () => {
-    const { mapper, invalidPorts } = setup(
+    const { mapper, edges, invalidPorts } = setup(
       { 'input-color32': 'n32:mapper-a', 'input-r': 'n8:mapper-a' },
       { n32: 32, n8: 8 }
     );
-    expect(getColor32MapperEditableChannels(mapper, invalidPorts)).toEqual({
+    expect(getColor32MapperEditableChannels(mapper, edges, invalidPorts)).toEqual({
       r: true,
       g: true,
       b: true,
@@ -112,11 +122,11 @@ describe('getColor32MapperEditableChannels', () => {
   });
 
   it('enables only the channels that have a valid 8-bit source', () => {
-    const { mapper, invalidPorts } = setup(
+    const { mapper, edges, invalidPorts } = setup(
       { 'input-g': 'n8:mapper-a', 'input-a': 'n16:mapper-a' },
       { n8: 8, n16: 16 }
     );
-    expect(getColor32MapperEditableChannels(mapper, invalidPorts)).toEqual({
+    expect(getColor32MapperEditableChannels(mapper, edges, invalidPorts)).toEqual({
       r: false,
       g: true,
       b: false,

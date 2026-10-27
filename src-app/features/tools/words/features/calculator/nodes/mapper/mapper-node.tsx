@@ -26,19 +26,17 @@ const MapperNodeComponent: React.FC<MapperNodeProps> = ({
     throw new Error('MapperNode can only render nodes of type "mapper"');
   }
 
-  const { colors, title, connectionDefinitions, nodes, activePointId } = useMapperNodeHandler({
-    node,
-    hoveredPointId: baseProps.hoveredPointId,
-  });
+  const { colors, title, connectionDefinitions, nodes, edges } = useMapperNodeHandler({ node });
   const { handleBitsValueChange } = useBitsMapperHandler({
     node,
     nodes,
+    edges,
     value,
   });
   const { invalidPorts } = baseProps;
   const editableChannels = useMemo(
-    () => getColor32MapperEditableChannels(node, invalidPorts),
-    [node, invalidPorts]
+    () => getColor32MapperEditableChannels(node, edges, invalidPorts),
+    [node, edges, invalidPorts]
   );
   const lockedChannels = useMemo(
     () => ({
@@ -52,6 +50,8 @@ const MapperNodeComponent: React.FC<MapperNodeProps> = ({
   const { color32Value, handleColor32ComponentChange } = useColor32MapperHandler({
     node,
     nodes,
+    edges,
+    value,
     editableChannels,
   });
 
@@ -74,12 +74,7 @@ const MapperNodeComponent: React.FC<MapperNodeProps> = ({
         {title}
       </NodeHeader>
 
-      <BaseNode
-        {...baseProps}
-        nodeId={node.id}
-        connectionDefinitions={connectionDefinitions}
-        activePointId={activePointId}
-      >
+      <BaseNode {...baseProps} nodeId={node.id} connectionDefinitions={connectionDefinitions}>
         <div className={nodesStyles.container}>
           <div className={styles.valueContainer}>
             {/* Value Display based on mapper type */}

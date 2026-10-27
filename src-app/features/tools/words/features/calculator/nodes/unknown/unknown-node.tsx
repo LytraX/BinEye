@@ -46,12 +46,7 @@ const UnknownNodeComponent: React.FC<NodeProps> = ({
       >
         {type}
       </NodeHeader>
-      <BaseNode
-        {...baseProps}
-        nodeId={node.id}
-        connectionDefinitions={NO_PORTS}
-        activePointId={null}
-      >
+      <BaseNode {...baseProps} nodeId={node.id} connectionDefinitions={NO_PORTS}>
         <div className={nodesStyles.container}>
           <div className={styles.body}>Unknown node type</div>
         </div>

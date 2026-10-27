@@ -220,7 +220,7 @@ converts, masks and normalizes them (so a v1 value that can't be read is refused
 | Number node `data: {int: {value, resolution}, signMap?}` | `int`, `intResolution`, `signMap` on the node |
 | Number node with `refId` (a link) | `refId` only; `data` is dropped |
 | Number node with `refId: null` and no `data` (never written by the UI) | `int: "0x0"`, `intResolution: 64`, `signMap: {}` |
-| node `connections` | `edges`: one per receiver port that holds a `"<nodeId>:<portId>"` string, in node order, then port order. Transmitter arrays repeat the same connections and are not read (the app draws edges from receivers too) |
+| node `connections` | `edges`: one per receiver port that holds a `"<nodeId>:<portId>"` string, in node order, then port order. Transmitter arrays repeat the same connections and are not read (the pre-2.0 app drew edges from receivers too) |
 | Integer Words `output-<bits>-<index>` keys | `selections`, in key order |
 | monitor `converters`/`signed` | kept on every monitor type |
 | node of an unknown type | kept opaque, without `connections` |
@@ -245,15 +245,15 @@ writes against a frozen copy of 1.5.4's schema.
 | v2 schema and domain types (the schema's output: plain data, `bigint` integers) | `src-shared/typescript/format/document/v2.ts` |
 | v1 reading schema (frozen) | `src-shared/typescript/format/__frozen__/document-v1.ts` |
 | Error messages | `src-shared/typescript/domain/fs/document-loader.ts` (`tryLoadDocumentData`) |
-| Store bridge (temporary, removed in R3/R5) | `src-app/domain/fs/document-adapter.ts` |
+| Store bridge (temporary, removed in R5) | `src-app/domain/fs/document-adapter.ts` |
 
 ## Loading into the stores
 
 `loadWordsDocument(document: DocumentV2, file?)`. The stores still hold the pre-2.0 classes, so the
-temporary adapter converts each sheet: `edges` become `connections` on both ends,
-`selections` become `output-<bits>-<index>` keys (`null` until connected), values become
-`BitInt`/`SignMap`. An unknown node goes into the calculator store as its v2 object plus
-`connections`. Saving converts back.
+temporary adapter converts each sheet into them: number values become `BitInt`/`SignMap`. The
+calculator store holds `edges` and Integer Words `selections` in the v2 shape, so they pass through
+(copied); see [Graph and Values](../sheets/calculator/GRAPH.md). An unknown node goes into the
+calculator store as its v2 object. Saving converts back.
 
 The rest is as before (see [Document v1](DOCUMENT_V1.md#loading-into-the-stores-pre-20-code)),
 with one change: a domain store (bits, calculator) whose sheet isn't in the loaded document is

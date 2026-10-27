@@ -1,6 +1,6 @@
 # Calculator Sheet: Rendering and Performance
 
-How the calculator sheet positions nodes, connection dots and lines, and handles drag, pan and zoom. Read this before changing anything under `features/calculator/` or `features/sheets/calculator-sheet/`.
+How the calculator sheet positions nodes, connection dots and lines, and handles drag, pan and zoom. Read this before changing anything under `features/calculator/` or `features/sheets/calculator-sheet/`. How connections are stored and values computed is in [Graph and Values](GRAPH.md).
 
 ## The core rule
 
@@ -20,7 +20,8 @@ How the calculator sheet positions nodes, connection dots and lines, and handles
 | `features/calculator/nodes/base/base-node.tsx`          | Node body; registers the body, port definitions and anchor elements; renders dots from the measured layout  |
 | `features/calculator/ui/connection-dot.tsx`             | Display-only dot                                                                                            |
 | `features/calculator/ui/connection-edge.tsx`            | One `<path>` per connection; the engine writes its `d`                                                      |
-| `features/calculator/helpers/connection-helpers.ts`     | Port definitions per node type (`getNodeConnectionDefinitions`), edges, validation, curve path              |
+| `features/calculator/helpers/connection-helpers.ts`     | Port definitions per node type (`getNodeConnectionDefinitions`), validation, curve path                     |
+| `features/calculator/graph/edges.ts`                    | The edge list: operations, indexes, `portKey` (see [Graph and Values](GRAPH.md))                            |
 | `features/sheets/calculator-sheet/calculator-sheet.tsx` | Layers, pointer interactions, store ↔ engine viewport sync                                                 |
 | `ui/canvas/canvas-scale.ts`                             | `useCanvasScale()` / `prepareCanvas()` for sharp canvases                                                   |
 
@@ -118,7 +119,7 @@ All pointer interactions run as one _pointer session_ (`startPointerSession` in 
 - **Node drag** (header mousedown): `engine.setNodePosition` on every move; one store update (`updateNodePosition`, persisted) on drop.
 - **Pan** (space + drag, or dragging empty canvas with Drag Lock): `engine.setViewport`.
 - **Wheel zoom**: native non-passive listener (so it can `preventDefault`), factor proportional to `deltaY` (~10% per mouse wheel notch, smooth on trackpads), `engine.zoomAt` keeps the point under the cursor fixed and stops at 100% when crossing it.
-- **Connections**: mousedown on a dot sets `connectionState`; the preview path is written directly; hit-testing uses `engine.getWorldPorts()` within `DOT_HOVER_RADIUS`. Dragging from a connected receiver picks up its existing line.
+- **Connections**: mousedown on a dot sets `connectionState`; the preview path is written directly; hit-testing uses `engine.getWorldPorts()` within `DOT_HOVER_RADIUS`. Dragging from a connected receiver picks up its existing line. The hovered port is stored as its `portKey` (`hoveredPointId`); it is active when it already has an edge.
 
 Mousedown that starts a pan or node drag calls `preventDefault()` (and blurs the focused element, since focus no longer moves). Without it, a fast drag can start a native text-selection drag that swallows the `mouseup`.
 
@@ -134,7 +135,9 @@ Canvases are bitmaps: when the world layer is scaled up, the browser stretches t
 
 ## Store
 
-`calculator-store` holds document state (`sheetId`, `nodes`, `bitsSheetReferences`), the persisted `zoom`/`pan`, and UI state React needs to render (`connectionState`, `hoveredPointId`, `spacePressed`, z-order, menus). Subscribe with selectors (`useCalculatorStore(state => state.x)`); a bare `useCalculatorStore()` re-renders on every store change.
+`calculator-store` holds document state (`sheetId`, `nodes`, `edges`, `bitsSheetReferences`), the persisted `zoom`/`pan`, and UI state React needs to render (`connectionState`, `hoveredPointId`, `spacePressed`, z-order, menus). Subscribe with selectors (`useCalculatorStore(state => state.x)`); a bare `useCalculatorStore()` re-renders on every store change.
+
+Nodes have no connections: each connection is one edge in `edges`, changed only through the graph module ([Graph and Values](GRAPH.md)). `edges` is immutable, so lines, values and validity are memoized on `nodes` and `edges` identity; there is no version counter. Each line is keyed by its receiver's `portKey`.
 
 ## Rules
 

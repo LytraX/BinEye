@@ -2,7 +2,7 @@ import { useCallback, useMemo } from 'react';
 import { BitInt } from '@shared/data-access/bitint';
 import { CalculatorNode, CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
 import { useCalculatorStore } from '@/words/stores/calculator-store';
-import { useSheetsStore } from '@/words/stores/sheets-store';
+import { selectedWordKeys } from './integer-words-ports';
 
 interface UseIntegerWordsSelectorHandlerProps {
   node: CalculatorNode;
@@ -17,28 +17,16 @@ export function useIntegerWordsSelectorHandler({
     throw new Error('useIntegerWordsSelectorHandler can only be used with Selector nodes');
   }
 
-  const unlinkConnectionPoint = useCalculatorStore(state => state.unlinkConnectionPoint);
+  const toggleIntegerWordsSelection = useCalculatorStore(
+    state => state.toggleIntegerWordsSelection
+  );
 
-  // Selections and output connections are never removed because the input is null: it can be
+  // Selections and their edges are never removed because the input is null: it can be
   // temporarily missing (input disconnected, a Number Link without its sheet, load order). The
   // outputs then carry no value. Only explicit user actions remove them.
 
-  // Extract selected words from node connections
-  // Format: output-{wordSize}-{index} -> "wordSize-index"
-  const selectedWords = useMemo(() => {
-    const words = new Set<string>();
-    Object.keys(node.connections).forEach(connectionId => {
-      if (connectionId.startsWith('output-')) {
-        const parts = connectionId.split('-');
-        if (parts.length === 3) {
-          const wordSize = parts[1];
-          const index = parts[2];
-          words.add(`${wordSize}-${index}`);
-        }
-      }
-    });
-    return words;
-  }, [node.connections]);
+  // Selected words, keyed as the words canvas draws them ("wordSize-index")
+  const selectedWords = useMemo(() => selectedWordKeys(node.selections ?? []), [node.selections]);
 
   // Get valid word sizes for the current resolution
   // Memoize by resolution to prevent unnecessary re-renders
@@ -79,79 +67,13 @@ export function useIntegerWordsSelectorHandler({
     [value, validWordSizes]
   );
 
-  // Clean up invalid connections when resolution changes
-  const cleanupInvalidConnections = useCallback(() => {
-    if (!value) return;
-
-    // Find all output connections that are no longer valid
-    const connectionsToRemove: string[] = [];
-
-    Object.keys(node.connections).forEach(connectionId => {
-      if (connectionId.startsWith('output-')) {
-        const parts = connectionId.split('-');
-        if (parts.length === 3) {
-          const wordSize = parseInt(parts[1], 10);
-          const index = parseInt(parts[2], 10);
-
-          if (!isWordValid(wordSize, index)) {
-            connectionsToRemove.push(connectionId);
-          }
-        }
-      }
-    });
-
-    connectionsToRemove.forEach(connectionId => {
-      unlinkConnectionPoint(node.id, connectionId);
-    });
-  }, [value, node.connections, node.id, isWordValid, unlinkConnectionPoint]);
-
-  // Handle toggling a word selection
+  // Select a word, or deselect it (which removes its output and its edges)
   const handleToggleWord = useCallback(
     (wordSize: number, index: number) => {
       if (!isWordValid(wordSize, index)) return;
-
-      const connectionId = `output-${wordSize}-${index}`;
-      const { sheetId } = useCalculatorStore.getState();
-
-      // Check if connection exists and is not just null
-      const currentNode = useCalculatorStore.getState().nodes.find(n => n.id === node.id);
-      const connection = currentNode?.connections?.[connectionId];
-      const connectionExists = connection !== undefined;
-
-      if (connectionExists) {
-        // Deselecting removes the output and its downstream connections
-        unlinkConnectionPoint(node.id, connectionId, { removeConnection: true });
-      } else {
-        // Word is not selected, add it
-        // Add a new connection point (initially null - not connected to anything)
-        useCalculatorStore.setState(state => {
-          // Create new nodes array with updated node
-          const updatedNodes = state.nodes.map(n => {
-            if (n.id === node.id) {
-              return {
-                ...n,
-                connections: {
-                  ...n.connections,
-                  [connectionId]: null,
-                },
-              };
-            }
-            return n;
-          });
-
-          // Persist to storage
-          useSheetsStore
-            .getState()
-            .updateCalculatorSheet(sheetId, { nodes: updatedNodes }, { store: true });
-
-          return {
-            nodes: updatedNodes,
-            connectionVersion: state.connectionVersion + 1,
-          };
-        });
-      }
+      toggleIntegerWordsSelection(node.id, { bits: wordSize, index });
     },
-    [isWordValid, node.id, unlinkConnectionPoint]
+    [isWordValid, node.id, toggleIntegerWordsSelection]
   );
 
   // Extract word value from BitInt
@@ -168,15 +90,13 @@ export function useIntegerWordsSelectorHandler({
     [value, isWordValid]
   );
 
-  // Note: Automatic cleanup of invalid connections is disabled to prevent infinite loops
-  // Invalid connections will be visually indicated but not automatically removed
-  // Users can manually disconnect them if needed
+  // Selections that don't fit the input are not removed automatically (that would loop on
+  // resolution changes); their ports and edges are marked invalid instead
 
   return {
     selectedWords,
     handleToggleWord,
     getWordValue,
-    cleanupInvalidConnections,
     isWordValid,
   };
 }

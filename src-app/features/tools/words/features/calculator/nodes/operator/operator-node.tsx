@@ -11,7 +11,6 @@ import {
 import { DynamicConnectionSpinner } from '../../ui/dynamic-connection-spinner';
 import { BaseNode } from '../base/base-node';
 import { useNodeColors } from '../use-node-colors';
-import { useActivePointId } from '../use-active-point-id';
 import { NodeHeader } from '../base/node-header';
 import { NodeShell } from '../base/node-shell';
 import nodesStyles from '../nodes.module.scss';
@@ -49,7 +48,6 @@ const OperatorNodeComponent: React.FC<OperatorNodeProps> = ({
 
   const connectionDefinitions = useMemo(() => getNodeConnectionDefinitions(node), [node]);
   const inputDefinitions = useMemo(() => getNodeDynamicInputCountDefinitions(node), [node]);
-  const activePointId = useActivePointId(baseProps.hoveredPointId, node);
 
   const operatorLabel = operatorLabels[node.operation] || node.operation;
 
@@ -84,12 +82,7 @@ const OperatorNodeComponent: React.FC<OperatorNodeProps> = ({
         {operatorLabel}
       </NodeHeader>
 
-      <BaseNode
-        {...baseProps}
-        nodeId={node.id}
-        connectionDefinitions={connectionDefinitions}
-        activePointId={activePointId}
-      >
+      <BaseNode {...baseProps} nodeId={node.id} connectionDefinitions={connectionDefinitions}>
         <div className={nodesStyles.container}>
           {inputDefinitions.supportsDynamicInputs && (
             <DynamicConnectionSpinner

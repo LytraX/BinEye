@@ -242,6 +242,8 @@ const OpaqueNodeV2Schema = pipe(
 
 const PortRefSchema = object({ node: string(), port: string() });
 
+export type PortRef = zInfer<typeof PortRefSchema>;
+
 export const EdgeSchema = object({ from: PortRefSchema, to: PortRefSchema });
 
 export type Edge = zInfer<typeof EdgeSchema>;

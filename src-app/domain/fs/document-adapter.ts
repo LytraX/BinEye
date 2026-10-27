@@ -1,14 +1,13 @@
 /**
- * TEMPORARY BRIDGE between document format v2 data and the current store classes and calculator
- * store shapes. It is removed in R3/R5, when the stores hold v2 data directly; until then it is
- * the only place that converts between the two:
+ * TEMPORARY BRIDGE between document format v2 data and the current store classes. It is removed
+ * in R5, when the stores hold v2 data directly; until then it is the only place that converts
+ * between the two:
  * - `BitsSheet`/`CalculatorSheet` ↔ v2 sheets;
- * - node `connections` (both sides of every connection) ↔ v2 `edges` (each connection once);
- * - Integer Words `output-<bits>-<index>` connection keys ↔ v2 `selections`;
- * - `BitInt`/`SignMap` ↔ plain `bigint` and sign map records.
+ * - `BitInt`/`SignMap` ↔ plain `bigint` and sign map records (number sheets and Number nodes).
  *
- * Nodes of a type the codec doesn't know (D7) go into the calculator store as their v2 object
- * plus `connections`, and come back without them.
+ * Calculator `edges` and Integer Words `selections` are the store's own shape and pass through
+ * (copied). Nodes of a type the codec doesn't know (D7) go into the calculator store as their v2
+ * object, and come back unchanged.
  */
 import {
   CalculatorNode,
@@ -34,22 +33,18 @@ import { BitsSheet } from '@data-access/bitssheet';
 import { CalculatorSheet } from '@data-access/calculatorsheet';
 import { WordsSheet } from '@data-access/types';
 
-type Connections = CalculatorNode['connections'];
-
-const INTEGER_WORDS_PORT = /^output-(\d+)-(\d+)$/;
-
 /** Whether a calculator store node is of a type the codec doesn't know (kept opaque, D7) */
 export function isOpaqueStoreNode(node: { type: string }): boolean {
   return !KNOWN_NODE_TYPES.includes(node.type);
 }
 
-function knownNodeFromDocument(node: KnownNodeV2, connections: Connections): CalculatorNode {
+function knownNodeFromDocument(node: KnownNodeV2): CalculatorNode {
   const { id, x, y } = node;
 
   switch (node.type) {
     case 'number':
       if (node.refId !== null) {
-        return { id, type: CalculatorNodeTypes.Number, x, y, refId: node.refId, connections };
+        return { id, type: CalculatorNodeTypes.Number, x, y, refId: node.refId };
       }
       return {
         id,
@@ -61,7 +56,6 @@ function knownNodeFromDocument(node: KnownNodeV2, connections: Connections): Cal
           int: new BitInt(node.int, node.intResolution),
           signMap: new SignMap(new Map(Object.entries(node.signMap))),
         },
-        connections,
       };
     case 'operation':
       return {
@@ -71,10 +65,9 @@ function knownNodeFromDocument(node: KnownNodeV2, connections: Connections): Cal
         y,
         operation: node.operation,
         ...(node.inputCount !== undefined ? { inputCount: node.inputCount } : {}),
-        connections,
       };
     case 'mapper':
-      return { id, type: CalculatorNodeTypes.Mapper, x, y, mapType: node.mapType, connections };
+      return { id, type: CalculatorNodeTypes.Mapper, x, y, mapType: node.mapType };
     case 'selector':
       return {
         id,
@@ -82,7 +75,7 @@ function knownNodeFromDocument(node: KnownNodeV2, connections: Connections): Cal
         x,
         y,
         selectorType: node.selectorType,
-        connections,
+        ...('selections' in node ? { selections: node.selections.map(s => ({ ...s })) } : {}),
       };
     case 'monitor': {
       const { converters, signed } = node;
@@ -96,7 +89,6 @@ function knownNodeFromDocument(node: KnownNodeV2, connections: Connections): Cal
           monitorType: node.monitorType,
           converters: converters ?? [...DefaultIntConverters],
           signed: signed ?? true,
-          connections,
         };
       }
       // Color and bits monitors keep converters/signed too (the menu writes them on every monitor)
@@ -108,51 +100,30 @@ function knownNodeFromDocument(node: KnownNodeV2, connections: Connections): Cal
         monitorType: node.monitorType,
         ...(converters !== undefined ? { converters } : {}),
         ...(signed !== undefined ? { signed } : {}),
-        connections,
       };
     }
   }
 }
 
-/** Calculator store nodes from v2 nodes and edges */
-export function nodesFromDocument(
-  nodes: readonly NodeV2[],
-  edges: readonly Edge[]
-): CalculatorNode[] {
-  const connections = new Map<string, Connections>(nodes.map(node => [node.id, {}]));
+/** Calculator store nodes from v2 nodes */
+export function nodesFromDocument(nodes: readonly NodeV2[]): CalculatorNode[] {
+  return nodes.map(node =>
+    isKnownNode(node)
+      ? knownNodeFromDocument(node)
+      : (JSON.parse(JSON.stringify(node)) as CalculatorNode)
+  );
+}
 
-  // An Integer Words selection is a port key, null until it is connected
-  for (const node of nodes) {
-    if (isKnownNode(node) && node.type === 'selector' && 'selections' in node) {
-      const own = connections.get(node.id) as Connections;
-      for (const { bits, index } of node.selections) {
-        own[`output-${bits}-${index}`] = null;
-      }
-    }
-  }
-
-  for (const { from, to } of edges) {
-    const transmitter = connections.get(from.node);
-    const receiver = connections.get(to.node);
-    if (!transmitter || !receiver) continue;
-    const targets = transmitter[from.port];
-    transmitter[from.port] = [...(Array.isArray(targets) ? targets : []), `${to.node}:${to.port}`];
-    receiver[to.port] = `${from.node}:${from.port}`;
-  }
-
-  return nodes.map(node => {
-    const own = connections.get(node.id) as Connections;
-    if (isKnownNode(node)) {
-      return knownNodeFromDocument(node, own);
-    }
-    return { ...JSON.parse(JSON.stringify(node)), connections: own } as CalculatorNode;
-  });
+function copyEdges(edges: readonly Edge[]): Edge[] {
+  return edges.map(({ from, to }) => ({
+    from: { node: from.node, port: from.port },
+    to: { node: to.node, port: to.port },
+  }));
 }
 
 function nodeToDocument(node: CalculatorNode): NodeV2 {
   if (isOpaqueStoreNode(node)) {
-    const { connections: _, ...rest } = node as CalculatorNode & Record<string, unknown>;
-    return JSON.parse(JSON.stringify(rest)) as OpaqueNodeV2;
+    return JSON.parse(JSON.stringify(node)) as OpaqueNodeV2;
   }
 
   const { id, x, y } = node;
@@ -195,10 +166,7 @@ function nodeToDocument(node: CalculatorNode): NodeV2 {
         x,
         y,
         selectorType: node.selectorType,
-        selections: Object.keys(node.connections).flatMap(port => {
-          const match = INTEGER_WORDS_PORT.exec(port);
-          return match ? [{ bits: Number(match[1]), index: Number(match[2]) }] : [];
-        }),
+        selections: (node.selections ?? []).map(s => ({ ...s })),
       };
     case CalculatorNodeTypes.Monitor: {
       // Every monitor type may carry converters/signed (the menu writes them on all)
@@ -214,22 +182,6 @@ function nodeToDocument(node: CalculatorNode): NodeV2 {
       };
     }
   }
-}
-
-/**
- * v2 edges from calculator store nodes: one per receiver port that holds a "<nodeId>:<portId>"
- * string (transmitter arrays repeat the same connections), skipping refs to missing nodes.
- */
-function edgesFromNodes(nodes: readonly CalculatorNode[]): Edge[] {
-  const ids = new Set(nodes.map(node => node.id));
-  return nodes.flatMap(node =>
-    Object.entries(node.connections).flatMap(([port, ref]): Edge[] => {
-      if (typeof ref !== 'string') return [];
-      const parts = ref.split(':');
-      if (parts.length !== 2 || !ids.has(parts[0])) return [];
-      return [{ from: { node: parts[0], port: parts[1] }, to: { node: node.id, port } }];
-    })
-  );
 }
 
 /** A store sheet (class instance) from a v2 sheet */
@@ -253,7 +205,8 @@ export function sheetFromDocument(sheet: SheetV2): WordsSheet {
     sheet.displayName,
     sheet.zoom,
     { x: sheet.pan.x, y: sheet.pan.y },
-    nodesFromDocument(sheet.nodes, sheet.edges)
+    nodesFromDocument(sheet.nodes),
+    copyEdges(sheet.edges)
   );
 }
 
@@ -279,7 +232,7 @@ export function sheetToDocument(sheet: WordsSheet): SheetV2 {
     zoom: sheet.zoom,
     pan: { x: sheet.pan.x, y: sheet.pan.y },
     nodes: sheet.nodes.map(nodeToDocument),
-    edges: edgesFromNodes(sheet.nodes),
+    edges: copyEdges(sheet.edges),
   };
 }
 

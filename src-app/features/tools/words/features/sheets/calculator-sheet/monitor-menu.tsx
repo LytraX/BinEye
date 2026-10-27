@@ -1,3 +1,4 @@
+import { nanoid } from 'nanoid';
 import { useTranslation } from 'react-i18next';
 import { DefaultIntConverters } from '@shared/tools/words/domain/blocks';
 import {
@@ -30,18 +31,15 @@ export function MonitorMenu() {
       );
     if (!position) return;
 
-    // Create a new monitor node with input connection
+    // Create a new monitor node
     const newNode: CalculatorNode = {
-      id: `node-${Date.now()}`,
+      id: nanoid(),
       type: CalculatorNodeTypes.Monitor,
       x: position.x,
       y: position.y,
       monitorType,
       converters: DefaultIntConverters,
       signed: true,
-      connections: {
-        input: null,
-      },
     };
     addNode(newNode);
   };

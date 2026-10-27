@@ -9,7 +9,6 @@ import { useNumberMonitorHandler } from './use-number-monitor-handler';
 import { getNodeConnectionDefinitions } from '../../helpers/connection-helpers';
 import { NodeProps } from '../../types/nodes';
 import { useNodeColors } from '../use-node-colors';
-import { useActivePointId } from '../use-active-point-id';
 import { NodeHeader } from '../base/node-header';
 import { NodeShell } from '../base/node-shell';
 import nodesStyles from '../nodes.module.scss';
@@ -38,7 +37,6 @@ const MonitorNodeComponent: React.FC<MonitorNodeProps> = ({
   const connectionDefinitions = useMemo(() => getNodeConnectionDefinitions(node), [node]);
   const { title } = useMonitorNodeHandler(node);
   const { handleSignChange } = useNumberMonitorHandler(node);
-  const activePointId = useActivePointId(baseProps.hoveredPointId, node);
 
   const bitIntValue = useMemo(() => {
     if (!value) return null;
@@ -64,12 +62,7 @@ const MonitorNodeComponent: React.FC<MonitorNodeProps> = ({
         {title}
       </NodeHeader>
 
-      <BaseNode
-        {...baseProps}
-        nodeId={node.id}
-        connectionDefinitions={connectionDefinitions}
-        activePointId={activePointId}
-      >
+      <BaseNode {...baseProps} nodeId={node.id} connectionDefinitions={connectionDefinitions}>
         <div className={nodesStyles.container}>
           <div className={styles.container}>
             {node.monitorType === CalculatorNodeMonitorTypes.Number && (

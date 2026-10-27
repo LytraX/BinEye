@@ -1,3 +1,4 @@
+import { nanoid } from 'nanoid';
 import { useRef, useMemo } from 'react';
 import { Button, Box, Chip, ButtonGroup, ToggleButtonGroup } from '@mui/joy';
 import { SxProps } from '@mui/joy/styles/types';
@@ -154,7 +155,7 @@ export function CalculatorSheetToolbar() {
     if (!position) return;
 
     const newNode: CalculatorNode = {
-      id: `node-${Date.now()}`,
+      id: nanoid(),
       type: CalculatorNodeTypes.Number,
       x: position.x,
       y: position.y,
@@ -162,9 +163,6 @@ export function CalculatorSheetToolbar() {
       data: {
         int: new BitInt(0n, 8),
         signMap: new SignMap(),
-      },
-      connections: {
-        output: null,
       },
     };
     addNode(newNode);
@@ -186,23 +184,12 @@ export function CalculatorSheetToolbar() {
       operation === BitOperations.BitwiseXor;
 
     const newNode: CalculatorNode = {
-      id: `node-${Date.now()}`,
+      id: nanoid(),
       type: CalculatorNodeTypes.Operation,
       x: position.x,
       y: position.y,
       operation: operation as BitOperation,
       ...(supportsDynamicInputs && { inputCount: 2 }),
-      connections:
-        operation === BitOperations.BitwiseNot
-          ? {
-              'input-a': null,
-              output: null,
-            }
-          : {
-              'input-a': null,
-              'input-b': null,
-              output: null,
-            },
     };
     addNode(newNode);
   };

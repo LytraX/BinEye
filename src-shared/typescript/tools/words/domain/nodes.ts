@@ -1,5 +1,6 @@
 import { SignMap } from '@shared/data-access/signmap';
 import { BitInt } from '@shared/data-access/bitint';
+import type { Selection } from '@shared/format/document';
 import { BitOperation } from './blocks';
 
 export type CalculatorNodeId = string;
@@ -61,11 +62,14 @@ export interface CalculatorNumberNodeData {
   signMap: SignMap;
 }
 
+/**
+ * A calculator node. Connections are not on the nodes: the sheet keeps them as one edge list
+ * (`Edge[]`, see src-app/.../calculator/graph/).
+ */
 export type CalculatorNode = {
   id: CalculatorNodeId;
   x: number;
   y: number;
-  connections: Record<CalculatorConnectionId, string | null | string[]>;
 } & (
   | {
       type: typeof CalculatorNodeTypes.Number;
@@ -84,6 +88,8 @@ export type CalculatorNode = {
   | {
       type: typeof CalculatorNodeTypes.Selector;
       selectorType: CalculatorNodeSelectorType;
+      /** Integer Words only: the selected words, in the order they were selected */
+      selections?: Selection[];
     }
   | {
       type: typeof CalculatorNodeTypes.Monitor;

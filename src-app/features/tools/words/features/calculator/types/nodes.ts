@@ -4,15 +4,7 @@ import { BaseNodeProps } from '../nodes/base/base-node';
 export interface NodeProps
   extends Omit<
     BaseNodeProps,
-    | 'x'
-    | 'y'
-    | 'children'
-    | 'connectionDefinitions'
-    | 'width'
-    | 'height'
-    | 'activePointId'
-    | 'pan'
-    | 'zoom'
+    'x' | 'y' | 'children' | 'connectionDefinitions' | 'width' | 'height' | 'pan' | 'zoom'
   > {
   node: CalculatorNode;
   zIndex?: number;

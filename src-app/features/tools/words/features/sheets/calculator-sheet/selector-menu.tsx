@@ -1,7 +1,9 @@
+import { nanoid } from 'nanoid';
 import { useTranslation } from 'react-i18next';
 import {
   CalculatorNode,
   CalculatorNodeSelectorType,
+  CalculatorNodeSelectorTypes,
   CalculatorNodeTypes,
 } from '@shared/tools/words/domain/nodes';
 import { ContextMenu } from '@ui/menu';
@@ -29,16 +31,14 @@ export function SelectorMenu() {
       );
     if (!position) return;
 
-    // Create a new selector node with input connection
+    // Create a new selector node; an Integer Words selector starts with no words selected
     const newNode: CalculatorNode = {
-      id: `node-${Date.now()}`,
+      id: nanoid(),
       type: CalculatorNodeTypes.Selector,
       x: position.x,
       y: position.y,
       selectorType,
-      connections: {
-        input: null,
-      },
+      ...(selectorType === CalculatorNodeSelectorTypes.IntegerWords && { selections: [] }),
     };
     addNode(newNode);
   };

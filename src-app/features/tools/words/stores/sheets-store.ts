@@ -250,6 +250,10 @@ export const useSheetsStore = create<SheetsState & SheetsActions>()(
           sheet.nodes = [...data.nodes];
         }
 
+        if (data.edges !== undefined) {
+          sheet.edges = [...data.edges];
+        }
+
         if (flash) {
           set(state => ({ sheets: new Map(state.sheets) }));
         }

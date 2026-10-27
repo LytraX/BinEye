@@ -19,6 +19,14 @@ import {
   mergeLowBits,
 } from '../features/calculator/helpers/node-value-helpers';
 import { ConnectionState } from '../features/calculator/types/connections';
+import * as graph from '../features/calculator/graph/edges';
+import { Edge } from '../features/calculator/graph/edges';
+import { getNodeConnectionDefinitions } from '../features/calculator/helpers/connection-helpers';
+import {
+  integerWordsPortId,
+  sameSelection,
+  Selection,
+} from '../features/calculator/nodes/selector/integer-words-ports';
 import { useSheetsStore } from './sheets-store';
 
 const ENABLE_CALCULATOR_PERSISTENCE = true;
@@ -45,8 +53,12 @@ interface CalculatorState {
   zoom: number;
   pan: Point;
   nodes: CalculatorNode[];
+  /**
+   * The connections, each once (see features/calculator/graph/). Immutable: every change makes a
+   * new array, so consumers can memoize on its identity.
+   */
+  edges: Edge[];
   bitsSheetReferences: Map<SheetId, BitsSheetReference>;
-  connectionVersion: number; // Increments when connections/definitions change
 
   // Interaction state
   connectionState: ConnectionState | null;
@@ -103,25 +115,27 @@ interface CalculatorStore extends CalculatorState {
   updateMonitorNodeSigned: (nodeId: CalculatorNodeId, signed: boolean) => void;
   removeNode: (nodeId: CalculatorNodeId) => void;
 
-  // Connection management
+  // Connection management (edge bookkeeping is in features/calculator/graph/)
+  /** Connect a transmitter to a receiver, replacing the receiver's existing edge */
   connectNodes: (
     fromNodeId: string,
     fromPointId: string,
     toNodeId: string,
     toPointId: string
   ) => void;
+  /** Remove every edge of a port, on either end */
   disconnectPoint: (nodeId: string, pointId: string) => void;
-  unlinkConnectionPoint: (
-    nodeId: string,
-    pointId: string,
-    options?: { removeConnection?: boolean }
-  ) => void;
+  /** Select an Integer Words word, or deselect it and remove its edges */
+  toggleIntegerWordsSelection: (nodeId: CalculatorNodeId, selection: Selection) => void;
+  /** Remove the edge of a receiver (dragged off it) */
   disconnectTransmitterConnection: (
     transmitterNodeId: string,
     transmitterPointId: string,
     receiverNodeId: string,
     receiverPointId: string
   ) => void;
+  /** Replace the edges with `update(edges)` and persist them (internal) */
+  setEdges: (update: (edges: Edge[]) => Edge[]) => void;
 
   // Interaction state
   setConnectionState: (state: ConnectionState | null) => void;
@@ -153,8 +167,8 @@ const initialCalculatorState: () => CalculatorState = () => ({
   zoom: 1,
   pan: { x: 0, y: 0 },
   nodes: [],
+  edges: [],
   bitsSheetReferences: proxyMap(new Map()),
-  connectionVersion: 0,
   connectionState: null,
   hoveredPointId: null,
   spacePressed: false,
@@ -194,6 +208,7 @@ export const useCalculatorStore = create<CalculatorStore>((set, get) => ({
       return {
         sheetId: sheet.id,
         nodes: sheet.nodes,
+        edges: sheet.edges,
         zoom: sheet.zoom,
         pan: sheet.pan,
         nodeZIndexStack,
@@ -385,93 +400,24 @@ export const useCalculatorStore = create<CalculatorStore>((set, get) => ({
         return state;
       }
 
-      // Determine which input IDs will be removed
-      const labels = ['a', 'b', 'c', 'd', 'e', 'f'];
-      const oldInputCount = targetNode.inputCount ?? 2;
-      const removedInputIds: string[] = [];
+      const updatedNode = { ...targetNode, inputCount };
+      const newNodes = state.nodes.map(node => (node.id === nodeId ? updatedNode : node));
 
-      if (inputCount < oldInputCount) {
-        for (let i = inputCount; i < oldInputCount; i++) {
-          removedInputIds.push(`input-${labels[i]}`);
-        }
-      }
-
-      const newNodes = state.nodes.map(node => {
-        if (node.id === nodeId) {
-          // Update the node with new input count
-          const updatedNode = { ...node, inputCount };
-
-          // Clean up connections to removed inputs
-          if (removedInputIds.length > 0) {
-            const updatedConnections = { ...updatedNode.connections };
-            removedInputIds.forEach(inputId => {
-              const connectionRef = updatedConnections[inputId];
-              if (connectionRef && typeof connectionRef === 'string') {
-                // This receiver had a connection, need to remove it from transmitter too
-                const parts = connectionRef.split(':');
-                if (parts.length === 2) {
-                  const transmitterNodeId = parts[0];
-                  const transmitterPointId = parts[1];
-
-                  // Find and update the transmitter node
-                  const transmitterNode = state.nodes.find(n => n.id === transmitterNodeId);
-                  if (transmitterNode) {
-                    const transmitterConnection = transmitterNode.connections[transmitterPointId];
-                    if (Array.isArray(transmitterConnection)) {
-                      // Will be handled in the transmitter node's map iteration
-                    }
-                  }
-                }
-                delete updatedConnections[inputId];
-              }
-            });
-            return { ...updatedNode, connections: updatedConnections };
-          }
-
-          return updatedNode;
-        }
-
-        // Clean up transmitter nodes that had connections to removed inputs
-        if (removedInputIds.length > 0) {
-          const updatedConnections = { ...node.connections };
-          let hasChanges = false;
-
-          Object.entries(updatedConnections).forEach(([pointId, connection]) => {
-            if (Array.isArray(connection)) {
-              const filteredConnections = connection.filter(ref => {
-                const parts = ref.split(':');
-                if (parts.length === 2) {
-                  const targetNodeId = parts[0];
-                  const targetPointId = parts[1];
-                  return !(targetNodeId === nodeId && removedInputIds.includes(targetPointId));
-                }
-                return true;
-              });
-
-              if (filteredConnections.length !== connection.length) {
-                hasChanges = true;
-                updatedConnections[pointId] =
-                  filteredConnections.length > 0 ? filteredConnections : null;
-              }
-            }
-          });
-
-          if (hasChanges) {
-            return { ...node, connections: updatedConnections };
-          }
-        }
-
-        return node;
-      });
+      // Ports the new count drops lose their edges
+      const ports = new Set(getNodeConnectionDefinitions(updatedNode).map(def => def.id));
+      const removed = getNodeConnectionDefinitions(targetNode).filter(def => !ports.has(def.id));
+      const newEdges = graph.removePorts(state.edges, nodeId, port =>
+        removed.every(def => def.id !== port)
+      );
 
       useSheetsStore
         .getState()
         .updateCalculatorSheet(
           sheetId,
-          { nodes: newNodes },
+          { nodes: newNodes, edges: newEdges },
           { store: ENABLE_CALCULATOR_PERSISTENCE }
         );
-      return { nodes: newNodes, connectionVersion: state.connectionVersion + 1 };
+      return { nodes: newNodes, edges: newEdges };
     });
   },
 
@@ -520,258 +466,95 @@ export const useCalculatorStore = create<CalculatorStore>((set, get) => ({
   removeNode(nodeId) {
     const { sheetId } = get();
     set(state => {
-      // Remove the node and clean up all connections referencing it
-      const newNodes = state.nodes
-        .filter(node => node.id !== nodeId)
-        .map(node => {
-          // Clean up connections
-          const updatedConnections = { ...node.connections };
-
-          Object.entries(updatedConnections).forEach(([pointId, connection]) => {
-            if (connection === null || connection === undefined) return;
-
-            if (Array.isArray(connection)) {
-              // Transmitter - remove references to deleted node
-              const filtered = connection.filter(ref => {
-                const targetNodeId = ref.split(':')[0];
-                return targetNodeId !== nodeId;
-              });
-              updatedConnections[pointId] = filtered.length > 0 ? filtered : null;
-            } else if (typeof connection === 'string') {
-              // Receiver - remove if it references the deleted node
-              const sourceNodeId = connection.split(':')[0];
-              if (sourceNodeId === nodeId) {
-                updatedConnections[pointId] = null;
-              }
-            }
-          });
-
-          return { ...node, connections: updatedConnections };
-        });
-
+      const newNodes = state.nodes.filter(node => node.id !== nodeId);
+      const newEdges = graph.removeNode(state.edges, nodeId);
       const nodeZIndexStack = state.nodeZIndexStack.filter(id => id !== nodeId);
 
       useSheetsStore
         .getState()
         .updateCalculatorSheet(
           sheetId,
-          { nodes: newNodes },
+          { nodes: newNodes, edges: newEdges },
           { store: ENABLE_CALCULATOR_PERSISTENCE }
         );
-      return { nodes: newNodes, nodeZIndexStack };
+      return { nodes: newNodes, edges: newEdges, nodeZIndexStack };
     });
   },
 
   // Connection management
   connectNodes(fromNodeId, fromPointId, toNodeId, toPointId) {
-    const { sheetId } = get();
-    set(state => {
-      // First, check if the receiver already has a connection
-      const receiverNode = state.nodes.find(n => n.id === toNodeId);
-      let oldTransmitterNodeId: string | null = null;
-      let oldTransmitterPointId: string | null = null;
-
-      if (receiverNode) {
-        const existingConnection = receiverNode.connections[toPointId];
-        if (existingConnection && typeof existingConnection === 'string') {
-          const parts = existingConnection.split(':');
-          if (parts.length === 2) {
-            oldTransmitterNodeId = parts[0];
-            oldTransmitterPointId = parts[1];
-          }
-        }
-      }
-
-      const newNodes = state.nodes.map(node => {
-        let updatedNode = node;
-        const updatedConnections = { ...node.connections };
-
-        // Remove old connection from old transmitter's array (if exists)
-        if (oldTransmitterNodeId && node.id === oldTransmitterNodeId && oldTransmitterPointId) {
-          const connection = updatedConnections[oldTransmitterPointId];
-          if (Array.isArray(connection)) {
-            const oldTargetRef = `${toNodeId}:${toPointId}`;
-            const filteredConnections = connection.filter(ref => ref !== oldTargetRef);
-            updatedConnections[oldTransmitterPointId] =
-              filteredConnections.length > 0 ? filteredConnections : null;
-          }
-        }
-
-        // Add new connection to transmitter
-        if (node.id === fromNodeId) {
-          const currentConnection = updatedConnections[fromPointId];
-          const targetRef = `${toNodeId}:${toPointId}`;
-
-          if (currentConnection === null || currentConnection === undefined) {
-            updatedConnections[fromPointId] = [targetRef];
-          } else if (Array.isArray(currentConnection)) {
-            if (!currentConnection.includes(targetRef)) {
-              updatedConnections[fromPointId] = [...currentConnection, targetRef];
-            }
-          }
-        }
-
-        // Set new connection on receiver (replace old one)
-        if (node.id === toNodeId) {
-          updatedConnections[toPointId] = `${fromNodeId}:${fromPointId}`;
-        }
-
-        // Only create new object if connections changed
-        if (updatedConnections !== node.connections) {
-          updatedNode = { ...node, connections: updatedConnections };
-        }
-
-        return updatedNode;
-      });
-      useSheetsStore
-        .getState()
-        .updateCalculatorSheet(
-          sheetId,
-          { nodes: newNodes },
-          { store: ENABLE_CALCULATOR_PERSISTENCE }
-        );
-      return { nodes: newNodes, connectionVersion: state.connectionVersion + 1 };
-    });
+    get().setEdges(edges =>
+      graph.connect(
+        edges,
+        { node: fromNodeId, port: fromPointId },
+        { node: toNodeId, port: toPointId }
+      )
+    );
   },
 
   disconnectPoint(nodeId, pointId) {
-    const { sheetId } = get();
-    set(state => {
-      const newNodes = state.nodes.map(node => {
-        if (node.id === nodeId) {
-          return {
-            ...node,
-            connections: { ...node.connections, [pointId]: null },
-          };
-        }
-        return node;
-      });
-      useSheetsStore
-        .getState()
-        .updateCalculatorSheet(
-          sheetId,
-          { nodes: newNodes },
-          { store: ENABLE_CALCULATOR_PERSISTENCE }
-        );
-      return { nodes: newNodes, connectionVersion: state.connectionVersion + 1 };
-    });
+    get().setEdges(edges => graph.removePorts(edges, nodeId, port => port !== pointId));
   },
 
-  unlinkConnectionPoint(nodeId, pointId, { removeConnection = false } = {}) {
+  toggleIntegerWordsSelection(nodeId, selection) {
     const { sheetId } = get();
     set(state => {
-      const newNodes = state.nodes.map(node => {
-        // Remove the connection point from the target node
-        if (node.id === nodeId) {
-          const { [pointId]: _, ...remainingConnections } = node.connections;
-          return {
-            ...node,
-            connections: remainingConnections,
-          };
-        }
+      const node = state.nodes.find(n => n.id === nodeId);
+      if (node?.type !== CalculatorNodeTypes.Selector) {
+        return state;
+      }
 
-        if (!removeConnection) return node;
-
-        // Clean up all references to this connection point in other nodes
-        const updatedConnections = { ...node.connections };
-        let hasChanges = false;
-
-        Object.entries(updatedConnections).forEach(([connPointId, connection]) => {
-          if (connection === null || connection === undefined) return;
-
-          if (Array.isArray(connection)) {
-            // Transmitter - remove references to the removed point
-            const filtered = connection.filter(ref => {
-              const parts = ref.split(':');
-              if (parts.length === 2) {
-                const targetNodeId = parts[0];
-                const targetPointId = parts[1];
-                return !(targetNodeId === nodeId && targetPointId === pointId);
-              }
-              return true;
-            });
-
-            if (filtered.length !== connection.length) {
-              hasChanges = true;
-              updatedConnections[connPointId] = filtered.length > 0 ? filtered : null;
-            }
-          } else if (typeof connection === 'string') {
-            // Receiver - remove if it references the removed point
-            const parts = connection.split(':');
-            if (parts.length === 2) {
-              const sourceNodeId = parts[0];
-              const sourcePointId = parts[1];
-              if (sourceNodeId === nodeId && sourcePointId === pointId) {
-                hasChanges = true;
-                updatedConnections[connPointId] = null;
-              }
-            }
-          }
-        });
-
-        if (hasChanges) {
-          return { ...node, connections: updatedConnections };
-        }
-
-        return node;
-      });
+      const selections = node.selections ?? [];
+      const isSelected = selections.some(s => sameSelection(s, selection));
+      const updatedNode = {
+        ...node,
+        selections: isSelected
+          ? selections.filter(s => !sameSelection(s, selection))
+          : [...selections, { bits: selection.bits, index: selection.index }],
+      };
+      const newNodes = state.nodes.map(n => (n.id === nodeId ? updatedNode : n));
+      // Deselecting removes the word's output port and its edges
+      const portId = integerWordsPortId(selection);
+      const newEdges = isSelected
+        ? graph.removePorts(state.edges, nodeId, port => port !== portId)
+        : state.edges;
 
       useSheetsStore
         .getState()
         .updateCalculatorSheet(
           sheetId,
-          { nodes: newNodes },
+          { nodes: newNodes, edges: newEdges },
           { store: ENABLE_CALCULATOR_PERSISTENCE }
         );
-      return { nodes: newNodes, connectionVersion: state.connectionVersion + 1 };
+      return { nodes: newNodes, edges: newEdges };
     });
   },
 
   disconnectTransmitterConnection(
-    transmitterNodeId,
-    transmitterPointId,
+    _transmitterNodeId,
+    _transmitterPointId,
     receiverNodeId,
     receiverPointId
   ) {
-    const { sheetId } = get();
-    set(state => {
-      const newNodes = state.nodes.map(node => {
-        // Clear from transmitter's array
-        if (node.id === transmitterNodeId) {
-          const connection = node.connections[transmitterPointId];
-          if (Array.isArray(connection)) {
-            const targetRef = `${receiverNodeId}:${receiverPointId}`;
-            const updatedConnections = connection.filter(ref => ref !== targetRef);
-            return {
-              ...node,
-              connections: {
-                ...node.connections,
-                [transmitterPointId]: updatedConnections.length > 0 ? updatedConnections : null,
-              },
-            };
-          }
-        }
-        // Clear from receiver's string
-        else if (node.id === receiverNodeId) {
-          return {
-            ...node,
-            connections: {
-              ...node.connections,
-              [receiverPointId]: null,
-            },
-          };
-        }
-        return node;
-      });
-      useSheetsStore
-        .getState()
-        .updateCalculatorSheet(
-          sheetId,
-          { nodes: newNodes },
-          { store: ENABLE_CALCULATOR_PERSISTENCE }
-        );
-      return { nodes: newNodes, connectionVersion: state.connectionVersion + 1 };
-    });
+    // A receiver has one edge, so it identifies the edge
+    get().setEdges(edges =>
+      graph.disconnectReceiver(edges, { node: receiverNodeId, port: receiverPointId })
+    );
+  },
+
+  setEdges(update) {
+    const { sheetId, edges } = get();
+    const newEdges = update(edges);
+    if (newEdges === edges) return;
+
+    set({ edges: newEdges });
+    useSheetsStore
+      .getState()
+      .updateCalculatorSheet(
+        sheetId,
+        { edges: newEdges },
+        { store: ENABLE_CALCULATOR_PERSISTENCE }
+      );
   },
 
   // Interaction state

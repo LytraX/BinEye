@@ -48,6 +48,7 @@ export function documentSheet(sheet: WordsSheet): unknown {
     zoom: sheet.zoom,
     pan: { ...sheet.pan },
     nodes: sheet.nodes.map(plainNode),
+    edges: sheet.edges,
   };
 }
 
@@ -101,6 +102,7 @@ export function calculatorState(store: typeof useCalculatorStore) {
     zoom: s.zoom,
     pan: s.pan,
     nodes: s.nodes.map(plainNode),
+    edges: s.edges,
     bitsSheetReferences: Object.fromEntries(
       Array.from(s.bitsSheetReferences.entries()).map(([id, ref]) => [
         id,

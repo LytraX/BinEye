@@ -6,10 +6,7 @@ import { getNodeConnectionDefinitions } from '../../helpers/connection-helpers';
 import { useNodeColors } from '../use-node-colors';
 import { NodeProps } from '../../types/nodes';
 
-export function useSelectorNodeHandler({
-  node,
-  hoveredPointId,
-}: Pick<NodeProps, 'node' | 'hoveredPointId'>) {
+export function useSelectorNodeHandler({ node }: Pick<NodeProps, 'node'>) {
   const { t } = useTranslation('tools.words');
   const colors = useNodeColors(node);
   const connectionDefinitions = useMemo(() => getNodeConnectionDefinitions(node), [node]);
@@ -32,25 +29,10 @@ export function useSelectorNodeHandler({
     }
   }, [node, t]);
 
-  // Get the active point ID from connection state
-  // hoveredPointId is in format "nodeId::pointId", so we need to extract just the pointId
-  const activePointId = hoveredPointId
-    ? (() => {
-        const parts = hoveredPointId.split('::');
-        if (parts.length === 2 && parts[0] === node.id) {
-          const pointId = parts[1];
-          return node.connections && node.connections[pointId] ? pointId : null;
-        }
-
-        return null;
-      })()
-    : null;
-
   return {
     colors,
     title,
     connectionDefinitions,
     nodes,
-    activePointId,
   };
 }
