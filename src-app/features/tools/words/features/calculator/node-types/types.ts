@@ -10,7 +10,7 @@ import type { TranslationKey } from '@i18n';
 import type { BitIntResolution } from '@shared/tools/words/domain/blocks';
 import type { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import type { Point } from '@shared/tools/words/domain/sheet';
-import type { BitsSheetReference } from '@/words/stores/calculator-store';
+import type { NumberSheetV2 } from '@shared/format/document';
 import type { ExportColors } from '../export/export-content';
 import type { ExportNodeDimensions } from '../export/export-node-frame';
 import type { Edge } from '../graph/edges';
@@ -35,9 +35,12 @@ export interface NodeInputs {
   source(port: string): CalculatorNode | undefined;
 }
 
+/** The number sheets Number Links read (document v2 data), by sheet id */
+export type NumberReferences = ReadonlyMap<string, NumberSheetV2>;
+
 export interface ComputeContext {
   /** Number sheets that Number Links read, by sheet id */
-  references: Map<string, BitsSheetReference>;
+  references: NumberReferences;
 }
 
 export interface ValidityContext {
@@ -129,7 +132,7 @@ export interface PaletteItem<O> {
 export interface ExportContext {
   colors: ExportColors;
   /** Number sheets that Number Links read, by sheet id */
-  references: Map<string, BitsSheetReference>;
+  references: NumberReferences;
 }
 
 /**

@@ -28,7 +28,7 @@ export function createMonitor<T extends CalculatorNodeMonitorType>(
     x,
     y,
     monitorType,
-    converters: DefaultIntConverters,
+    converters: [...DefaultIntConverters],
     signed: true,
   };
 }

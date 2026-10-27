@@ -2,7 +2,15 @@ import { useEffect, useRef, useState } from 'react';
 import { useEditPopper } from '@ui/edit-popper';
 import { FlexyScrollbarHandle } from '@ui/flexy-scrollbar/flexy-scrollbar';
 import { isVSCode } from '@utils/system';
-import { useSheetsStore, useCalculatorStore, useBitsStore } from '@/words/stores';
+import {
+  removeSheet,
+  renameSheet,
+  setActiveSheet,
+  showActiveSheet,
+  useActiveSheetId,
+  useDocumentFile,
+  useSheetList,
+} from '@/words/stores';
 import { SheetRef } from '../sheets/types';
 
 export function useSurfaceHandler() {
@@ -11,19 +19,15 @@ export function useSurfaceHandler() {
   const tabsRef = useRef<HTMLDivElement>(null);
   const addNewSheetButtonRef = useRef<HTMLDivElement>(null);
   const scrollbarRef = useRef<FlexyScrollbarHandle>(null);
-  const sheets = useSheetsStore(state => state.sheets);
-  const activeSheetKey = useSheetsStore(state => state.activeSheetKey);
-  const removeSheet = useSheetsStore(state => state.removeSheet);
-  const updateSheet = useSheetsStore(state => state.updateSheet);
-  const setActiveSheet = useSheetsStore(state => state.setActiveSheet);
-  const documentFile = useSheetsStore(state => state.documentFile);
+  const sheets = useSheetList();
+  const activeSheetKey = useActiveSheetId();
+  const documentFile = useDocumentFile();
   const [isFirstRender, setIsFirstRender] = useState(true);
   const [showingNewSheetPopup, setShowingNewSheetPopup] = useState(false);
   const { openEditPopper, closeEditPopper } = useEditPopper();
-  const sheetsArray = Array.from(sheets.entries());
-  const activeIndex = activeSheetKey ? sheetsArray.findIndex(([key]) => key === activeSheetKey) : 0;
-  const activeSheet = activeSheetKey ? sheets.get(activeSheetKey) : null;
-  const hasSheets = sheetsArray.length > 0;
+  const activeIndex = activeSheetKey ? sheets.findIndex(sheet => sheet.id === activeSheetKey) : 0;
+  const activeSheet = sheets[activeIndex] ?? null;
+  const hasSheets = sheets.length > 0;
 
   useEffect(() => {
     if (isFirstRender) {
@@ -33,44 +37,21 @@ export function useSurfaceHandler() {
     }
   }, [isFirstRender]);
 
-  // Initialize domain store when activeSheetKey changes
-  // Handles initial load AND ensures store is initialized if setActiveSheet wasn't called
-  // Smart: Only initializes if not already done (prevents double calls on tab switch)
+  // Point the domain store at the active sheet: on start (the restored session), and when the
+  // active sheet changes without setActiveSheet (a new or removed sheet)
   useEffect(() => {
-    const sheet = useSheetsStore.getState().getActiveSheet();
-    if (!sheet) return;
-
-    // Check if domain store is already initialized for this sheet
-    const currentSheetId = sheet.isCalculatorSheet()
-      ? useCalculatorStore.getState().sheetId
-      : sheet.isNumberSheet()
-        ? useBitsStore.getState().sheetId
-        : null;
-
-    if (currentSheetId === sheet.id) {
-      // Already initialized (setActiveSheet() called setSheet() synchronously)
-      return;
-    }
-
-    // Not initialized yet (initial load or direct activeSheetKey change)
-    // Initialize domain store now
-    if (sheet.isNumberSheet()) {
-      useBitsStore.getState().setSheet(sheet);
-    } else if (sheet.isCalculatorSheet()) {
-      useCalculatorStore.getState().setSheet(sheet);
-    }
+    showActiveSheet();
   }, [activeSheetKey]);
 
   const handleTabChange = (_event: React.SyntheticEvent | null, value: string | number | null) => {
     if (typeof value === 'number') {
-      const selectedKey = sheetsArray[value]?.[0] || null;
-      const sheet = selectedKey ? sheets.get(selectedKey) : null;
+      const sheet = sheets[value];
 
-      if (!sheet || !selectedKey) {
+      if (!sheet) {
         return;
       }
 
-      setActiveSheet(selectedKey);
+      setActiveSheet(sheet.id);
     }
   };
 
@@ -107,7 +88,7 @@ export function useSurfaceHandler() {
           return;
         }
 
-        updateSheet(sheetId, { displayName: newName }, { flash: true });
+        renameSheet(sheetId, newName);
       },
       onClose: () => {
         closeEditPopper();
@@ -124,7 +105,6 @@ export function useSurfaceHandler() {
     scrollbarRef,
     sheets,
     activeSheetKey,
-    sheetsArray,
     documentFile,
     activeIndex,
     activeSheet,

@@ -11,7 +11,16 @@ import {
 } from '../node-types/mapper-color32/model';
 
 function numberNode(id: string): CalculatorNode {
-  return { id, x: 0, y: 0, type: CalculatorNodeTypes.Number };
+  return {
+    id,
+    x: 0,
+    y: 0,
+    type: CalculatorNodeTypes.Number,
+    refId: null,
+    int: 0n,
+    intResolution: 8,
+    signMap: {},
+  };
 }
 
 function color32Mapper(): CalculatorNode {

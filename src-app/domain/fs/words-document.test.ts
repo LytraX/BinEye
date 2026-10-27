@@ -5,20 +5,23 @@
  */
 import { isWordsDocumentData } from '@shared/format/__frozen__/v1-1.5.4';
 import { listFixtures, readFixtureJson } from '@shared/format/test-utils';
-import { useBitsStore, useCalculatorStore, useSheetsStore } from '@/words/stores';
+import { serializeDocument } from '@shared/format/document';
+import { addSheet, closeDocument, openDocument, useDocumentStore } from '@/words/stores';
 import { NUMBER_DOCUMENT_FIXTURES, parseFixture } from '@/words/stores/format-test-utils';
 
 function resetStores() {
-  useSheetsStore.getState().reset();
-  useBitsStore.getState().reset();
-  useCalculatorStore.getState().reset();
+  closeDocument();
   localStorage.clear();
+}
+
+function save(): unknown {
+  return JSON.parse(serializeDocument(useDocumentStore.getState().getDocument()));
 }
 
 function saveFixture(name: string): unknown {
   resetStores();
-  useSheetsStore.getState().loadWordsDocument(parseFixture(name));
-  return JSON.parse(useSheetsStore.getState().getWordsDocument().toFileData());
+  openDocument(parseFixture(name));
+  return save();
 }
 
 /** What 1.5.4 does with a document: schema check, then BigInt(int) per sheet */
@@ -55,9 +58,9 @@ describe('frozen 1.5.4 contract', () => {
 
   it('a new number sheet saved by 2.0 opens in 1.5.4', () => {
     resetStores();
-    useSheetsStore.getState().addSheet('number');
-    useSheetsStore.getState().addSheet('number');
-    const saved = JSON.parse(useSheetsStore.getState().getWordsDocument().toFileData());
+    addSheet('number');
+    addSheet('number');
+    const saved = save();
     expect(opensIn154(saved)).toBe(true);
   });
 

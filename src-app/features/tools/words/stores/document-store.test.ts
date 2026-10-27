@@ -1,0 +1,111 @@
+import { readFixtureJson } from '@shared/format/test-utils';
+import { CalculatorSheetV2, NumberSheetV2, serializeDocument } from '@shared/format/document';
+import { useDocumentStore } from './document-store';
+import { createNumberSheet } from './document/sheets';
+import { parseFixture } from './format-test-utils';
+
+const store = () => useDocumentStore.getState();
+const sheet = <T>(id: string) => store().sheets[id] as T;
+
+beforeEach(() => store().reset());
+
+describe('document store', () => {
+  it('load replaces the state with the document as the codec returns it; getDocument gives it back', () => {
+    const document = parseFixture('feature-calculator/document.words.bineye');
+    store().load(document);
+    expect(store().sheetOrder).toEqual(['sheetN0000000000000001', 'sheetC0000000000000002']);
+    expect(store().getDocument()).toEqual(document);
+
+    store().load(parseFixture('1.5.4/document.words.bineye'));
+    expect(store().sheetOrder).toEqual(['sheetA0000000000000001', 'sheetB0000000000000002']);
+    expect(store().sheets).not.toHaveProperty('sheetC0000000000000002');
+  });
+
+  it('holds plain, frozen data', () => {
+    store().load(parseFixture('feature-calculator/document.words.bineye'));
+    const number = sheet<NumberSheetV2>('sheetN0000000000000001');
+    expect(typeof number.int).toBe('bigint');
+    expect(Object.isFrozen(number)).toBe(true);
+    expect(Object.isFrozen(sheet<CalculatorSheetV2>('sheetC0000000000000002').nodes[0])).toBe(true);
+  });
+
+  it('an action that changes nothing keeps the state', () => {
+    store().load(parseFixture('1.5.4/document.words.bineye'));
+    const before = store().sheets;
+    store().renameSheet('sheetA0000000000000001', 'Number A');
+    store().setNumberValue('sheetA0000000000000001', 0x1122334455667788n);
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    store().setNumberValue('missing', 1n);
+    expect(store().sheets).toBe(before);
+    warn.mockRestore();
+  });
+
+  it('an action changes only its sheet', () => {
+    store().load(parseFixture('feature-calculator/document.words.bineye'));
+    const calculator = sheet<CalculatorSheetV2>('sheetC0000000000000002');
+    store().setNumberValue('sheetN0000000000000001', 5n);
+    expect(sheet<NumberSheetV2>('sheetN0000000000000001').int).toBe(5n);
+    expect(sheet('sheetC0000000000000002')).toBe(calculator);
+
+    store().moveNode('sheetC0000000000000002', 'n32', 10, 20);
+    const moved = sheet<CalculatorSheetV2>('sheetC0000000000000002');
+    expect(moved.nodes.find(n => n.id === 'n32')).toMatchObject({ x: 10, y: 20 });
+    // Unchanged nodes and the edges keep their identity
+    expect(moved.nodes.find(n => n.id === 'and')).toBe(calculator.nodes.find(n => n.id === 'and'));
+    expect(moved.edges).toBe(calculator.edges);
+  });
+
+  it('an action for the wrong sheet type does nothing', () => {
+    store().load(parseFixture('feature-calculator/document.words.bineye'));
+    const before = store().sheets;
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    store().setNumberValue('sheetC0000000000000002', 1n);
+    store().moveNode('sheetN0000000000000001', 'n32', 1, 1);
+    expect(store().sheets).toBe(before);
+    expect(warn).toHaveBeenCalledTimes(2);
+    warn.mockRestore();
+  });
+
+  it('sheet list actions', () => {
+    store().addSheet(createNumberSheet('a', 'Number A'));
+    store().addSheet(createNumberSheet('b', 'Number B'));
+    store().moveSheet('b', 0);
+    expect(store().sheetOrder).toEqual(['b', 'a']);
+    store().renameSheet('a', 'Renamed');
+    expect(store().sheets.a.displayName).toBe('Renamed');
+    store().removeSheet('b');
+    expect(
+      store()
+        .getDocument()
+        .sheets.map(s => s.id)
+    ).toEqual(['a']);
+  });
+
+  it('number sheet actions', () => {
+    store().addSheet(createNumberSheet('a', 'Number A'));
+    store().setNumberValue('a', 0xff00ff00n);
+    store().setNumberLowBits('a', 0x11n, 8);
+    expect(sheet<NumberSheetV2>('a').int).toBe(0xff00ff11n);
+    store().setNumberResolution('a', 16);
+    expect(sheet<NumberSheetV2>('a')).toMatchObject({ int: 0xff11n, intResolution: 16 });
+    store().setNumberSigns('a', { '0:16': true });
+    store().setNumberDefinitionVisible('a', 'integer', 8, false);
+    store().setNumberFormats('a', ['A2']);
+    expect(sheet<NumberSheetV2>('a')).toMatchObject({
+      signMap: { '0:16': true },
+      numberDefinitions: [
+        { type: 'integer', bits: 16, visible: true },
+        { type: 'integer', bits: 8, visible: false },
+        { type: 'color32', bits: 32, visible: true },
+      ],
+      converters: ['A2'],
+    });
+  });
+
+  it('a load -> save round trip through the store writes the expected v2 fixture', () => {
+    store().load(parseFixture('feature-calculator/document.words.bineye'));
+    expect(JSON.parse(serializeDocument(store().getDocument()))).toEqual(
+      readFixtureJson('v2/feature-calculator/document.words.bineye')
+    );
+  });
+});

@@ -1,8 +1,14 @@
 import { useTranslation } from 'react-i18next';
 import { ContextMenu } from '@ui/menu';
-import { useCalculatorNodeMoreMenu, useCalculatorStore } from '@/words/stores';
+import {
+  selectCalculatorSheet,
+  useCalculatorNodeMoreMenu,
+  useCalculatorStore,
+  useDocumentStore,
+} from '@/words/stores';
 import { ConverterPicker } from '@/words/ui/num-converter-picker';
 import { DefaultIntConverters } from '@shared/tools/words/domain/blocks';
+import { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import { isKind } from '../../node-types/models';
 import type { MoreMenuProps } from '../../node-types/types';
 
@@ -15,8 +21,13 @@ export function MonitorNodeMoreMenu({ active }: MoreMenuProps) {
   const { anchorEl, node: menuNode, hideMoreMenu } = useCalculatorNodeMoreMenu();
 
   // Get the live node from the store to ensure reactivity
-  const node = useCalculatorStore(state =>
-    menuNode ? state.nodes.find(n => n.id === menuNode.id) : null
+  const sheetId = useCalculatorStore(state => state.sheetId);
+  const node = useDocumentStore(state =>
+    menuNode
+      ? (selectCalculatorSheet(state, sheetId)?.nodes.find(n => n.id === menuNode.id) as
+          | CalculatorNode
+          | undefined)
+      : null
   );
 
   const isOpened = Boolean(anchorEl) && active && node != null;
@@ -65,7 +76,7 @@ export function MonitorNodeMoreMenu({ active }: MoreMenuProps) {
             inline
             itemsPerRow={8}
             maxWidth={300}
-            value={numberMonitor?.converters ?? []}
+            value={numberMonitor ? (numberMonitor.converters ?? DefaultIntConverters) : []}
             onChange={handleChangeConverters}
             onReset={handleResetConverters}
             onClear={handleClearConverters}

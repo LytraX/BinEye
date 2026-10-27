@@ -3,8 +3,7 @@ import { BitIntResolution } from '@shared/tools/words/domain/blocks';
 import { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import { Edge, getNodeLoops, nodeEdges, topologicalOrder } from '../graph/edges';
 import { isKind, modelOf } from '../node-types/models';
-import type { NodeInputs } from '../node-types/types';
-import type { BitsSheetReference } from '@/words/stores';
+import type { NodeInputs, NumberReferences } from '../node-types/types';
 
 export type ComputedValue = { value: bigint; bits: BitIntResolution } | null;
 
@@ -26,7 +25,7 @@ export interface ComputedNodeValues {
 function computeOutputs(
   node: CalculatorNode,
   inputs: NodeInputs,
-  sheets: Map<string, BitsSheetReference>
+  sheets: NumberReferences
 ): [string, ComputedValue][] {
   return modelOf(node)?.compute(node, inputs, { references: sheets }) ?? [];
 }
@@ -41,7 +40,7 @@ function computeOutputs(
 export function computeNodeValues(
   nodes: CalculatorNode[],
   edges: readonly Edge[],
-  sheets: Map<string, BitsSheetReference>
+  sheets: NumberReferences
 ): ComputedNodeValues {
   const nodeMap = new Map(nodes.map(node => [node.id, node]));
   const ports = new Map<string, PortValues>();
@@ -89,7 +88,7 @@ export function getNodeValue(node: CalculatorNode, ports: PortValues | undefined
 export function useNodeValues(
   nodes: CalculatorNode[],
   edges: readonly Edge[],
-  sheets: Map<string, BitsSheetReference>
+  sheets: NumberReferences
 ) {
   return useMemo(() => computeNodeValues(nodes, edges, sheets), [nodes, edges, sheets]);
 }

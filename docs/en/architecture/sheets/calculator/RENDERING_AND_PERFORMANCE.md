@@ -23,6 +23,7 @@ How the calculator sheet positions nodes, connection dots and lines, and handles
 | `features/calculator/helpers/connection-helpers.ts`     | A node's ports (`getNodeConnectionDefinitions`, from its kind), validation, curve path                      |
 | `features/calculator/node-types/`                       | One folder per node kind: ports, values, component, toolbar entries, export (see [Node Kinds](NODE_KINDS.md)) |
 | `features/calculator/graph/edges.ts`                    | The edge list: operations, indexes, `portKey` (see [Graph and Values](GRAPH.md))                            |
+| `features/calculator/hooks/sheet-values.ts`             | Document store selectors: the shown sheet, its values and invalid ports per node, Number Link sheets        |
 | `features/sheets/calculator-sheet/calculator-sheet.tsx` | Layers, pointer interactions, store ↔ engine viewport sync                                                 |
 | `ui/canvas/canvas-scale.ts`                             | `useCanvasScale()` / `prepareCanvas()` for sharp canvases                                                   |
 
@@ -57,7 +58,7 @@ Lines and nodes share one transform, so they can't drift apart.
 | Line `d` attribute                                  | engine (`attachEdge`, node move/re-measure) | React props                                 |
 | Connection preview `d`                              | pointer handlers in the sheet               | React state per mouse move                  |
 | Which nodes/lines exist, colours, validity, z-order | React (store)                               | engine                                      |
-| Persisted `zoom`/`pan`, node `x/y`                  | store → sheet document                      | written every frame                         |
+| Persisted `zoom`/`pan`, node `x/y`                  | document store (the sheet's data)           | written every frame                         |
 
 ## Measurement
 
@@ -126,9 +127,9 @@ Mousedown that starts a pan or node drag calls `preventDefault()` (and blurs the
 
 ## Viewport persistence
 
-The engine owns the live viewport. Once a gesture settles (200 ms), it calls `onViewportCommit`, which writes `zoom`/`pan` to the calculator store and the sheet document.
+The engine owns the live viewport. Once a gesture settles (200 ms), it calls `onViewportCommit`, which writes `zoom`/`pan` to the sheet in the document store (`setViewport`).
 
-The sheet subscribes to the store and adopts external changes (sheet switch, restored state) with `setViewport(..., { commit: false })`. On a sheet switch, a commit that was still pending is written to the sheet it belongs to (`takePendingViewportCommit`), not the new one.
+The sheet subscribes to the document store and to the calculator store's `sheetId`, and adopts external changes (sheet switch, restored state, a load) with `setViewport(..., { commit: false })`. On a sheet switch, a commit that was still pending is written to the sheet it belongs to (`takePendingViewportCommit`), not the new one.
 
 ## Canvases
 
@@ -136,7 +137,15 @@ Canvases are bitmaps: when the world layer is scaled up, the browser stretches t
 
 ## Store
 
-`calculator-store` holds document state (`sheetId`, `nodes`, `edges`, `bitsSheetReferences`), the persisted `zoom`/`pan`, and UI state React needs to render (`connectionState`, `hoveredPointId`, `spacePressed`, z-order, menus). Subscribe with selectors (`useCalculatorStore(state => state.x)`); a bare `useCalculatorStore()` re-renders on every store change.
+The sheet (`nodes`, `edges`, `zoom`, `pan`) is document data in the document store ([State Management](../../STATE_MANAGEMENT.md)). `calculator-store` holds only UI state: `sheetId` (the sheet the view shows), `connectionState`, `hoveredPointId`, `spacePressed`, z-order and menus; its node and edge actions forward to the document store for `sheetId`. Subscribe with selectors (`useCalculatorStore(state => state.x)`); a bare `useCalculatorStore()` re-renders on every store change.
+
+**Per-node rendering.** A node re-renders only when its own data or a value it shows changes:
+
+- the sheet passes each node its node object (unchanged nodes keep their identity in the document store), its own value and its own invalid ports from `selectSheetValues` (`hooks/sheet-values.ts`), which keeps a value or a set of invalid ports identical while it is equal;
+- a Number Link reads its sheet with `useNumberReference(refId)`, so it re-renders when that sheet changes;
+- node components don't subscribe to the whole node list; handlers that need other nodes read them when the event happens (`getCalculatorNodes()`), and a mapper subscribes to the edges only.
+
+Editing one Number node in a 22-node sheet re-renders that node and the nodes whose shown value changed (task 16 measured 4 of 22; before, all 22).
 
 Nodes have no connections: each connection is one edge in `edges`, changed only through the graph module ([Graph and Values](GRAPH.md)). `edges` is immutable, so lines, values and validity are memoized on `nodes` and `edges` identity; there is no version counter. Each line is keyed by its receiver's `portKey`.
 

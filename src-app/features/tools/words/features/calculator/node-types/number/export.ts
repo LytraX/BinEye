@@ -1,6 +1,5 @@
 import { BitIntResolution } from '@shared/tools/words/domain/blocks';
 import { SvgContext2D } from '@utils/graphics/svg-context-2d';
-import type { BitsSheetReference } from '@/words/stores/calculator-store';
 import { determineOptimalSignAndResolution } from '@/words/ui/compact-number/shared/utils';
 import {
   drawCompactBits,
@@ -13,8 +12,8 @@ import {
   EXPORT_FRAME_PADDING,
   renderValueSection,
 } from '../../export/export-content';
-import type { NodeExportContent } from '../types';
-import type { NumberNode } from './model';
+import type { NodeExportContent, NumberReferences } from '../types';
+import { isTopSigned, type NumberNode } from './model';
 
 /**
  * Get display bits and sign for a Number node, matching the live app behavior.
@@ -23,27 +22,22 @@ import type { NumberNode } from './model';
  */
 function getNumberNodeDisplayBits(
   node: NumberNode,
-  refs: Map<string, BitsSheetReference>
+  refs: NumberReferences
 ): { bits: BitIntResolution; signed: boolean } {
   if (node.refId) {
     const ref = refs.get(node.refId);
     if (ref) {
-      const bits = ref.int.getResolution();
-      const signed = ref.signMap.getTop(bits) ?? false;
-      return { bits, signed };
+      return { bits: ref.intResolution, signed: isTopSigned(ref.signMap, ref.intResolution) };
     }
   }
   // Non-referenced: auto-adapt (same as live app when bits/signed props are undefined)
-  const intValue = node.data?.int?.getValue() ?? 0n;
+  const intValue = node.refId === null ? node.int : 0n;
   const optimal = determineOptimalSignAndResolution(intValue);
   return { bits: optimal.resolution, signed: optimal.signed };
 }
 
 /** Get the display value string for a number node (sign-adjusted). */
-function getNumberNodeDisplayValue(
-  node: NumberNode,
-  refs: Map<string, BitsSheetReference>
-): string {
+function getNumberNodeDisplayValue(node: NumberNode, refs: NumberReferences): string {
   const refNumber = node.refId ? (refs.get(node.refId) ?? null) : null;
   return getNumberNodeIntValue(node, refNumber).toString();
 }

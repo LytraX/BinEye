@@ -16,8 +16,8 @@ Stored by the extension (not the app) in `context.workspaceState` under `bineye.
 
 ## Words settings: `tool-words-settings` (feature/calculator only)
 
-`src-app/features/tools/words/stores/words-settings.ts`, through `valtio-persist` with its defaults
-(localStorage, JSON serialization, shallow merge, 100 ms debounce).
+`src-app/features/tools/words/stores/words-settings.ts`: a small zustand store (before R5a,
+valtio with `valtio-persist`; the stored data and the timing are the same).
 
 ```json
 { "sheets": { "calculator": { "dragLock": true } } }
@@ -25,12 +25,10 @@ Stored by the extension (not the app) in `context.workspaceState` under `bineye.
 
 - Stored in `localStorage` in every host, VS Code included (unlike the session).
 - Written 100 ms after a change; nothing is written until the first change.
-- Read once, when the module loads (a top-level `await`). The stored object is merged over the defaults
+- Read once, when the module loads (synchronously). The stored object is merged over the defaults
   with a **shallow** spread: a stored `sheets` replaces the whole default `sheets`, so a setting added to
   the defaults later is missing for users who already have a stored value.
-- Serialization is plain JSON (`createSettingsSerializer` in
-  `src-app/features/tools/words/stores/words-settings-serializer.ts`, passed to `persist()`; it writes
-  what valtio-persist's default JSON serializer writes for this plain data).
+- Serialization is plain JSON (`JSON.stringify` of the settings data).
 
 **Unreadable values.** A stored value that isn't JSON, isn't a JSON object, or has a `sheets` (or
 `sheets.calculator`) that isn't an object is unreadable:
@@ -41,8 +39,8 @@ Stored by the extension (not the app) in `context.workspaceState` under `bineye.
 - the defaults are used, and the app starts normally. No snack is shown;
 - `tool-words-settings` itself is left as it is until the first settings change writes it.
 
-Before 2.0, an unreadable value made `persist()` reject, so the module's top-level `await` threw and
-the app didn't start.
+Before 2.0, an unreadable value made valtio-persist's `persist()` reject, so the module's
+top-level `await` threw and the app didn't start.
 
 ## Theme
 

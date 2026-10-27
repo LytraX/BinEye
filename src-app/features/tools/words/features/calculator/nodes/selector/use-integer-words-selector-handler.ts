@@ -26,7 +26,8 @@ export function useIntegerWordsSelectorHandler({
   // outputs then carry no value. Only explicit user actions remove them.
 
   // Selected words, keyed as the words canvas draws them ("wordSize-index")
-  const selectedWords = useMemo(() => selectedWordKeys(node.selections ?? []), [node.selections]);
+  const selections = 'selections' in node ? node.selections : undefined;
+  const selectedWords = useMemo(() => selectedWordKeys(selections ?? []), [selections]);
 
   // Get valid word sizes for the current resolution
   // Memoize by resolution to prevent unnecessary re-renders

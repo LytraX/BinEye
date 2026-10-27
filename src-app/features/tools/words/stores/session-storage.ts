@@ -1,24 +1,26 @@
 /**
- * The sheets store's session storage (docs/en/architecture/formats/SESSION_V2.md): session v2
- * under `bineye.session`, with a one-time migration from the legacy `bits-sheets-storage`, which
- * is never written. A stored value that can't be read is kept under
+ * The session storage (docs/en/architecture/formats/SESSION_V2.md): session v2 under
+ * `bineye.session`, with a one-time migration from the legacy `bits-sheets-storage`, which is
+ * never written. A stored value that can't be read is kept under
  * `bineye.session.unreadable.<ISO timestamp>` before anything can overwrite it.
+ *
+ * The session is the document store's document plus the view-state store's state.
  */
 import i18n from 'i18next';
-import { PersistStorage } from 'zustand/middleware';
 import {
+  defaultSheetView,
   LEGACY_SESSION_KEY,
   parseLegacySession,
   parseSession,
   serializeSession,
   SessionV2,
   SESSION_KEY,
-  SESSION_V2_VERSION,
 } from '@shared/format/session';
 import { showSnack } from '@shared/ui/snack';
 import { hostStorage, keepUnreadable, KeyValueStorage } from '@utils/store/host-storage';
-import { sessionFromState, SessionState, stateFromSession } from '@domain/fs/session-adapter';
 import pkg from '@root/package.json';
+import { useDocumentStore } from './document-store';
+import { useViewStateStore } from './view-state-store';
 
 /** Why the previous session wasn't restored */
 export type SessionRestoreNotice = 'unreadable' | 'newerVersion';
@@ -66,20 +68,51 @@ export function readSession(storage: KeyValueStorage = hostStorage): SessionV2 |
   return legacy.session;
 }
 
-export function writeSession(state: SessionState, storage: KeyValueStorage = hostStorage): void {
-  storage.setItem(SESSION_KEY, serializeSession(sessionFromState(state)));
+/**
+ * The session of the current state: the document, and the view state. Every number sheet gets a
+ * `view.sheets` entry (the defaults when it has none); other entries are left out.
+ */
+export function sessionFromStores(): SessionV2 {
+  const document = useDocumentStore.getState().getDocument();
+  const { activeSheetId, file, isUnsaved, sheets } = useViewStateStore.getState();
+
+  return {
+    document,
+    view: {
+      activeSheetId,
+      file: file
+        ? { name: file.name, ...(file.path !== undefined ? { path: file.path } : {}) }
+        : null,
+      isUnsaved,
+      sheets: Object.fromEntries(
+        document.sheets.flatMap(sheet =>
+          sheet.type === 'number' ? [[sheet.id, sheets[sheet.id] ?? defaultSheetView()]] : []
+        )
+      ),
+    },
+  };
 }
 
-/** zustand `persist` storage for the sheets store */
-export function createSessionStorage(): PersistStorage<SessionState> {
-  return {
-    getItem: () => {
-      const session = readSession();
-      return session ? { state: stateFromSession(session), version: SESSION_V2_VERSION } : null;
-    },
-    setItem: (_name, value) => writeSession(value.state),
-    removeItem: () => hostStorage.removeItem(SESSION_KEY),
-  };
+/** Write the current session */
+export function writeSession(storage: KeyValueStorage = hostStorage): void {
+  storage.setItem(SESSION_KEY, serializeSession(sessionFromStores()));
+}
+
+/**
+ * Restore the stored session into the document and view-state stores (on start). Nothing is
+ * written, except for the one-time legacy migration (`readSession`). Returns whether a session
+ * was restored.
+ */
+export function restoreSession(storage: KeyValueStorage = hostStorage): boolean {
+  const session = readSession(storage);
+
+  if (!session) {
+    return false;
+  }
+
+  useDocumentStore.getState().load(session.document);
+  useViewStateStore.getState().load(session.view);
+  return true;
 }
 
 /** Takes the notice left by the last read, if any */

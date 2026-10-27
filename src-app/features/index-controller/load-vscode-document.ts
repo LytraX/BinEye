@@ -1,6 +1,6 @@
 import { tryLoadDocumentData } from '@shared/domain/fs/document-loader';
 import { BinEyeTools } from '@shared/domain/tools';
-import { useSheetsStore } from '@/words/stores';
+import { openDocument } from '@/words/stores';
 import { FileSystemAdapter } from '@utils/filesystem';
 
 type VscodeSessionData = WindowEventMap['vscode-session-data']['detail'];
@@ -24,13 +24,11 @@ export function loadVscodeDocument(
 
   if (loaded.tool === BinEyeTools.Words) {
     const { filePath } = detail;
-    useSheetsStore
-      .getState()
-      .loadWordsDocument(
-        loaded.data,
-        filePath ? { name: FileSystemAdapter.getFileNameFromPath(filePath) } : undefined,
-        { keepViewState: true }
-      );
+    openDocument(
+      loaded.data,
+      filePath ? { name: FileSystemAdapter.getFileNameFromPath(filePath) } : undefined,
+      { keepViewState: true }
+    );
   }
 
   return { success: true };

@@ -1,46 +1,40 @@
 import { useCallback } from 'react';
 import { CalculatorNode } from '@shared/tools/words/domain/nodes';
-import { useCalculatorStore } from '@/words/stores/calculator-store';
+import { getCalculatorNodes, useCalculatorStore } from '@/words/stores/calculator-store';
 import { Edge, sourceOf } from '../../graph/edges';
 import { isKind } from '../../node-types/models';
 import { MapperNodeValue } from './types';
 
 export function useBitsMapperHandler({
   node,
-  nodes,
   edges,
   value,
 }: {
   node: CalculatorNode;
-  nodes: CalculatorNode[];
   edges: readonly Edge[];
   value: MapperNodeValue;
 }) {
-  const updateNumberNodeDataInt = useCalculatorStore(state => state.updateNumberNodeDataInt);
-  const updateNumberNodeReference = useCalculatorStore(state => state.updateNumberNodeReference);
+  const setNumberNodeValue = useCalculatorStore(state => state.setNumberNodeValue);
 
   // Handler for when mapper value changes (bit toggles)
   const handleBitsValueChange = useCallback(
     (newValue: bigint) => {
       // Find the source node from the mapper's input connection
       const source = sourceOf(edges, { node: node.id, port: 'input-mapper' });
-      const sourceNode = source && nodes.find(n => n.id === source.node);
+      const sourceNode = source && getCalculatorNodes().find(n => n.id === source.node);
       if (!isKind(sourceNode, 'number')) {
         return;
       }
 
-      // Update the source node's value
-      if (sourceNode.refId) {
-        // If it's a referenced node, update the reference
-        updateNumberNodeReference(sourceNode.id, { int: newValue });
-      } else {
-        // If it's a direct value node, update the data
-        if (value) {
-          updateNumberNodeDataInt(sourceNode.id, newValue, value.bits);
-        }
+      // Update the source node's value: a Number Link writes its sheet (at the sheet's
+      // resolution), a Number its own value at the mapper's width
+      if (sourceNode.refId !== null) {
+        setNumberNodeValue(sourceNode.id, newValue);
+      } else if (value) {
+        setNumberNodeValue(sourceNode.id, newValue, value.bits);
       }
     },
-    [node, nodes, edges, value, updateNumberNodeDataInt, updateNumberNodeReference]
+    [node, edges, value, setNumberNodeValue]
   );
 
   return {

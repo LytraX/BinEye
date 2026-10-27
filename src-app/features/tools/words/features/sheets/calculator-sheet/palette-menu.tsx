@@ -3,9 +3,10 @@ import { useTranslation } from 'react-i18next';
 import { ContextMenu } from '@ui/menu';
 import { SheetSelectionChip } from '@/words/ui/sheet-selection-chip';
 import {
+  getCalculatorNodes,
   useCalculatorPaletteMenu,
   useCalculatorStore,
-  useSheetsStoreNumberSheets,
+  useNumberSheetList,
 } from '@/words/stores';
 import { useCalculatorEngine } from '@/words/features/calculator/engine/engine-context';
 import {
@@ -23,10 +24,9 @@ import { getOptimalNodePosition } from './utils';
  */
 function PaletteButtonMenu({ button }: { button: PaletteButton }) {
   const { t } = useTranslation();
-  const sheets = useSheetsStoreNumberSheets();
+  const sheets = useNumberSheetList();
   const addNode = useCalculatorStore(state => state.addNode);
   const engine = useCalculatorEngine();
-  const nodes = useCalculatorStore(state => state.nodes);
   const {
     anchorEl,
     dropPosition,
@@ -39,7 +39,12 @@ function PaletteButtonMenu({ button }: { button: PaletteButton }) {
     // Use drop position if available (from drag-drop), otherwise find optimal position (from click)
     const position =
       dropPosition ??
-      getOptimalNodePosition(engine, nodes, entry.minSize.width, entry.minSize.height);
+      getOptimalNodePosition(
+        engine,
+        getCalculatorNodes(),
+        entry.minSize.width,
+        entry.minSize.height
+      );
     if (!position) return;
 
     addNode(entry.create(position, sheetId));

@@ -1,5 +1,4 @@
-import { BitInt } from '@shared/data-access/bitint';
-import { SignMap } from '@shared/data-access/signmap';
+import { maskInt, normalizeNumberDefinitions, NumberSheetV2 } from '@shared/format/document';
 import { BitIntResolution, BitOperations } from '@shared/tools/words/domain/blocks';
 import {
   CalculatorNode,
@@ -8,19 +7,15 @@ import {
   CalculatorNodeSelectorTypes,
   CalculatorNodeTypes,
 } from '@shared/tools/words/domain/nodes';
-import type { BitsSheetReference } from '@/words/stores/calculator-store';
 import { computeNodeValues, getNodeValue } from './use-node-values';
 import { shiftValue } from '../node-types/operation/model';
 import { connect as graphConnect, Edge, PortRef } from '../graph/edges';
 import { parseIntegerWordsPortId, sameSelection } from '../node-types/selector-integer-words/ports';
-import { mergeLowBits } from '../helpers/node-value-helpers';
 
 const base = { x: 0, y: 0 };
 
-function signMapOf(bits: BitIntResolution, signed: boolean) {
-  const signMap = new SignMap();
-  if (signed) signMap.setTop(bits, true);
-  return signMap;
+function signMapOf(bits: BitIntResolution, signed: boolean): Record<string, boolean> {
+  return signed ? { [`0:${bits}`]: true } : {};
 }
 
 function number(id: string, value: bigint, bits: BitIntResolution, signed = false): CalculatorNode {
@@ -29,12 +24,14 @@ function number(id: string, value: bigint, bits: BitIntResolution, signed = fals
     id,
     type: CalculatorNodeTypes.Number,
     refId: null,
-    data: { int: new BitInt(value, bits), signMap: signMapOf(bits, signed) },
+    int: maskInt(value, bits),
+    intResolution: bits,
+    signMap: signMapOf(bits, signed),
   };
 }
 
 function numberLink(id: string, refId: string): CalculatorNode {
-  return { ...base, id, type: CalculatorNodeTypes.Number, refId, data: null };
+  return { ...base, id, type: CalculatorNodeTypes.Number, refId };
 }
 
 function reference(
@@ -42,12 +39,15 @@ function reference(
   value: bigint,
   bits: BitIntResolution,
   signed = false
-): BitsSheetReference {
+): NumberSheetV2 {
   return {
     id,
     displayName: id,
-    int: new BitInt(value, bits),
+    type: 'number',
+    int: maskInt(value, bits),
+    intResolution: bits,
     signMap: signMapOf(bits, signed),
+    numberDefinitions: normalizeNumberDefinitions(bits, []),
   };
 }
 
@@ -72,7 +72,11 @@ function selector(
   id: string,
   selectorType: (typeof CalculatorNodeSelectorTypes)[keyof typeof CalculatorNodeSelectorTypes]
 ): CalculatorNode {
-  return { ...base, id, type: CalculatorNodeTypes.Selector, selectorType };
+  return (
+    selectorType === CalculatorNodeSelectorTypes.IntegerWords
+      ? { ...base, id, type: CalculatorNodeTypes.Selector, selectorType, selections: [] }
+      : { ...base, id, type: CalculatorNodeTypes.Selector, selectorType }
+  ) as CalculatorNode;
 }
 
 function monitor(id: string): CalculatorNode {
@@ -100,8 +104,8 @@ function connect(nodes: CalculatorNode[], from: string, to: string) {
   const fromRef = ref(from);
   const fromNode = nodes.find(n => n.id === fromRef.node) as CalculatorNode;
   const selection = parseIntegerWordsPortId(fromRef.port);
-  if (fromNode.type === CalculatorNodeTypes.Selector && selection) {
-    const selections = fromNode.selections ?? [];
+  if (fromNode.type === CalculatorNodeTypes.Selector && 'selections' in fromNode && selection) {
+    const selections = fromNode.selections;
     if (!selections.some(s => sameSelection(s, selection))) {
       fromNode.selections = [...selections, selection];
     }
@@ -110,13 +114,13 @@ function connect(nodes: CalculatorNode[], from: string, to: string) {
 }
 
 /** Per-port values, read as each node shows them (`valueCache`), plus the Number resolutions */
-function evaluate(nodes: CalculatorNode[], sheets: Map<string, BitsSheetReference>) {
+function evaluate(nodes: CalculatorNode[], sheets: Map<string, NumberSheetV2>) {
   const { ports, bitResolutionMap } = computeNodeValues(nodes, edgesOf(nodes), sheets);
   const valueCache = new Map(nodes.map(node => [node.id, getNodeValue(node, ports.get(node.id))]));
   return { valueCache, bitResolutionMap };
 }
 
-function values(nodes: CalculatorNode[], sheets = new Map<string, BitsSheetReference>()) {
+function values(nodes: CalculatorNode[], sheets = new Map<string, NumberSheetV2>()) {
   return evaluate(nodes, sheets).valueCache;
 }
 
@@ -474,28 +478,5 @@ describe('Color RGBA selector', () => {
     connect(nodes, 'n:output', 's:input');
     connect(nodes, `s:${pointId}`, 'm:input');
     expect(values(nodes).get('m')).toEqual({ value, bits: 8 });
-  });
-});
-
-describe('mergeLowBits', () => {
-  it('replaces only the low bits and keeps the resolution', () => {
-    const merged = mergeLowBits(new BitInt(0xff0000ffn, 32), 0x00n, 8);
-    expect(merged.getValue()).toBe(0xff000000n);
-    expect(merged.getResolution()).toBe(32);
-  });
-
-  it('masks the value to the width', () => {
-    expect(mergeLowBits(new BitInt(0xaabbccddn, 32), 0x1234n, 8).getValue()).toBe(0xaabbcc34n);
-  });
-
-  it('a width at or above the resolution replaces the whole value', () => {
-    expect(mergeLowBits(new BitInt(0xffn, 8), 0x1234n, 32).getValue()).toBe(0x34n);
-    expect(mergeLowBits(new BitInt(0x1122334455667788n, 64), 0n, 64).getValue()).toBe(0n);
-  });
-
-  it('does not change the target', () => {
-    const target = new BitInt(0xffffn, 16);
-    mergeLowBits(target, 0n, 8);
-    expect(target.getValue()).toBe(0xffffn);
   });
 });

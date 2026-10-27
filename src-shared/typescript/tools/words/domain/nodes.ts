@@ -1,7 +1,5 @@
-import { SignMap } from '@shared/data-access/signmap';
-import { BitInt } from '@shared/data-access/bitint';
 import type { Selection } from '@shared/format/document';
-import { BitOperation } from './blocks';
+import { BitIntResolution, BitOperation } from './blocks';
 
 export type CalculatorNodeId = string;
 export const CalculatorNodeTypes = {
@@ -57,14 +55,13 @@ export interface CalculatorConnection {
   pointType: CalculatorConnectionPointType;
 }
 
-export interface CalculatorNumberNodeData {
-  int: BitInt;
-  signMap: SignMap;
-}
-
 /**
- * A calculator node. Connections are not on the nodes: the sheet keeps them as one edge list
- * (`Edge[]`, see src-app/.../calculator/graph/).
+ * A calculator node of a kind this version knows: document v2 data (`KnownNodeV2`, see
+ * docs/en/architecture/formats/DOCUMENT_V2.md), as the document store holds it, written as a
+ * union discriminated by type and subtype. A Number's value is plain data (`int: bigint`,
+ * `intResolution`, `signMap` record). A node of an unknown kind is an `OpaqueNodeV2` (D7).
+ * Connections are not on the nodes: the sheet keeps them as one edge list (`Edge[]`, see
+ * src-app/.../calculator/graph/).
  */
 export type CalculatorNode = {
   id: CalculatorNodeId;
@@ -72,9 +69,17 @@ export type CalculatorNode = {
   y: number;
 } & (
   | {
+      /** A Number: its own value */
       type: typeof CalculatorNodeTypes.Number;
-      refId?: string | null;
-      data?: CalculatorNumberNodeData | null;
+      refId: null;
+      int: bigint;
+      intResolution: BitIntResolution;
+      signMap: Record<string, boolean>;
+    }
+  | {
+      /** A Number Link: reads the number sheet `refId` */
+      type: typeof CalculatorNodeTypes.Number;
+      refId: string;
     }
   | {
       type: typeof CalculatorNodeTypes.Operation;
@@ -87,22 +92,27 @@ export type CalculatorNode = {
     }
   | {
       type: typeof CalculatorNodeTypes.Selector;
-      selectorType: CalculatorNodeSelectorType;
-      /** Integer Words only: the selected words, in the order they were selected */
-      selections?: Selection[];
+      selectorType: typeof CalculatorNodeSelectorTypes.IntegerWords;
+      /** The selected words, in the order they were selected */
+      selections: Selection[];
     }
   | {
-      type: typeof CalculatorNodeTypes.Monitor;
-      monitorType: typeof CalculatorNodeMonitorTypes.Number;
-      converters: string[];
-      signed: boolean;
+      type: typeof CalculatorNodeTypes.Selector;
+      selectorType:
+        | typeof CalculatorNodeSelectorTypes.ColorRGBA
+        | typeof CalculatorNodeSelectorTypes.BitRange;
     }
-  | {
-      type: typeof CalculatorNodeTypes.Monitor;
-      monitorType: typeof CalculatorNodeMonitorTypes.Color;
-    }
-  | {
-      type: typeof CalculatorNodeTypes.Monitor;
-      monitorType: typeof CalculatorNodeMonitorTypes.Bits;
-    }
+  | MonitorNode<typeof CalculatorNodeMonitorTypes.Number>
+  | MonitorNode<typeof CalculatorNodeMonitorTypes.Color>
+  | MonitorNode<typeof CalculatorNodeMonitorTypes.Bits>
 );
+
+/** Every monitor type may carry `converters`/`signed` (the menu writes them on all) */
+interface MonitorNode<T extends CalculatorNodeMonitorType> {
+  type: typeof CalculatorNodeTypes.Monitor;
+  monitorType: T;
+  /** Formats; a Number monitor without them shows the defaults */
+  converters?: string[];
+  /** Number monitor; `true` when absent */
+  signed?: boolean;
+}

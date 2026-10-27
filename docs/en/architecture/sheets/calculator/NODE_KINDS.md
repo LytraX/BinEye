@@ -43,7 +43,7 @@ today.
 | File | What | Imported by |
 | --- | --- | --- |
 | `node-types/types.ts` | The shapes: `NodeKindModel`, `NodeKindDefinition`, `PaletteItem`, `NodeExportContent`, `KindNodeProps`, `NodeColorToken` | (types only) |
-| `node-types/<kind>/model.ts` | The kind's **model**: plain TypeScript, no React | `models.ts`, the kind's component, the store |
+| `node-types/<kind>/model.ts` | The kind's **model**: plain TypeScript, no React | `models.ts`, the kind's component, the stores |
 | `node-types/models.ts` | `NODE_MODELS` (every model, by kind), `kindOf`, `isKind`, `modelOf`, `kindName` | evaluator, validity, store, components, tests |
 | `node-types/<kind>/definition.ts` | The kind's **definition**: the model plus view, palette and export | `registry.ts` |
 | `node-types/registry.ts` | `NODE_DEFINITIONS` (every definition, by kind), `definitionOf`, colours (`nodeColorToken`, `nodeAccentColor`), `nodeMinSize` | sheet, toolbar, minimap, export, palette |
@@ -69,14 +69,15 @@ definition missing a required field doesn't compile.
 | --- | --- | --- |
 | `kind` | everything | the kind id (the key in both lists) |
 | `create(at, options)` | toolbar, palette menus, drag-drop (through `palette`) | a new node with its top-left corner at `at`, a `nanoid()` id and the kind's defaults. `options` is the kind's own (`{ refId }` for Number, `{ operation }` for Operation, `void` for the others) |
-| `ports(node)` | `getNodeConnectionDefinitions`, the node's `BaseNode`, export, validity, the store (input count) | the node's `ConnectionPointDefinition`s, relative or anchored ([Connection points](RENDERING_AND_PERFORMANCE.md#connection-points)). Port ids that encode data are built and parsed only in the kind's folder (`selector-integer-words/ports.ts`) |
-| `compute(node, inputs, ctx)` | `computeNodeValues` | the values the node sends, per transmitter port. `inputs.value(port)` is the value at a receiver, `inputs.source(port)` the node feeding it; `ctx.references` are the number sheets Number Links read |
+| `ports(node)` | `getNodeConnectionDefinitions`, the node's `BaseNode`, export, validity, the document store (input count) | the node's `ConnectionPointDefinition`s, relative or anchored ([Connection points](RENDERING_AND_PERFORMANCE.md#connection-points)). Port ids that encode data are built and parsed only in the kind's folder (`selector-integer-words/ports.ts`) |
+| `compute(node, inputs, ctx)` | `computeNodeValues` | the values the node sends, per transmitter port. `inputs.value(port)` is the value at a receiver, `inputs.source(port)` the node feeding it; `ctx.references` are the number sheets Number Links read (document v2 data) |
 | `value(node, ports)` | `getNodeValue` | the value the node shows, from its port values |
 | `invalidPorts?(node, ctx)` | `getInvalidPorts` | ports the kind's own rules mark invalid (red); the generic rules (loops, invalid sources) follow |
 
-Helpers that belong to one kind live in its model too: `isBitIntNumberNode`/`isReferencedNumberNode`
-(Number), `shiftValue` (Operation), `computeColor32MapperValue`, `isColor32InputInvalid` and
-`getColor32MapperEditableChannels` (Color32 mapper), `isColorRGBAInputWidthValid` (Color RGBA).
+Helpers that belong to one kind live in its model too: `isValueNumberNode`,
+`isReferencedNumberNode` and `isTopSigned` (Number), `shiftValue` (Operation),
+`computeColor32MapperValue`, `isColor32InputInvalid` and `getColor32MapperEditableChannels`
+(Color32 mapper), `isColorRGBAInputWidthValid` (Color RGBA).
 
 ### View (`view`)
 
@@ -134,12 +135,15 @@ own). Each step says where.
    - `format/document/v2.ts`: add `led` to `NODE_SUBTYPES.monitor.known`; add fields to the
      type's schema if the kind has data of its own;
    - `format/document/serialize.ts`: write those fields (only with data of its own);
-   - `tools/words/domain/nodes.ts`: the subtype constant and the store node type;
+   - `tools/words/domain/nodes.ts`: the subtype constant and the node type (`CalculatorNode`, the
+     v2 data the document store holds);
    - `DOCUMENT_V2.md`: the subtype (and fields) in the node table; a fixture and a codec test when
      the stored form changes.
 
-   Until R5, `src-app/domain/fs/document-adapter.ts` converts known nodes between the format and
-   the store: add the fields there too (only with data of its own).
+   The document store holds nodes as the codec reads them, so there is no conversion to update.
+   A kind with data of its own that the user edits gets a pure function in
+   `stores/document/calculator-sheet.ts` (with its test) and a document store action
+   ([State Management](../../STATE_MANAGEMENT.md)).
 2. **The kind's folder** `node-types/monitor-led/`:
    - `model.ts`: `create`, `ports`, `compute`, `value`, `invalidPorts?`;
    - `definition.ts`: `...model`, `view`, `palette`, `exportContent` (an `export.ts` when long);
@@ -162,7 +166,7 @@ A new toolbar group or colour also touches `PaletteGroup` / `NodeColorToken` (`t
 For the LED monitor (no data of its own): 3–4 new files in its folder, and 7 existing files:
 `models.ts`, `registry.ts`, the i18n file, `nodes.ts`, `v2.ts`, `MONITOR.md`, `DOCUMENT_V2.md`,
 plus tests. With data of its own (the Bit Range Selector's ranges, a Composer's parts) add
-`serialize.ts` and, until R5, `document-adapter.ts`.
+`serialize.ts`, and the edit function and action for that data.
 
 Before the registry, the same kind touched about 14 places in some 20 files: type guards, ports
 and dimensions, the value evaluator, the render switch, the more menus, the toolbar and its

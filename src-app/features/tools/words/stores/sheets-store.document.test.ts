@@ -1,12 +1,21 @@
 /**
  * Golden tests: loading document fixtures into the stores and saving them again
- * (docs/en/architecture/formats/). Loading goes through the document codec and the temporary
- * adapter (src-app/domain/fs/document-adapter.ts); saving writes document v2.
+ * (docs/en/architecture/formats/). Loading goes through the document codec into the document
+ * store; saving writes the document store's document as v2.
  * Fixtures: src-shared/typescript/format/__fixtures__/README.md.
  */
 import { readFixtureJson } from '@shared/format/test-utils';
 import { isWordsDocumentData } from '@shared/format/__frozen__/v1-1.5.4';
-import { useBitsStore, useCalculatorStore, useSheetsStore } from './index';
+import { serializeDocument } from '@shared/format/document';
+import {
+  addSheet,
+  openDocument,
+  setActiveSheet,
+  useBitsStore,
+  useCalculatorStore,
+  useDocumentStore,
+  useViewStateStore,
+} from './index';
 import {
   bitsState,
   CALCULATOR_DOCUMENT_FIXTURES,
@@ -15,9 +24,12 @@ import {
   NUMBER_DOCUMENT_FIXTURES,
   parseDocument,
   parseFixture,
+  sessionSheet,
   sheetsState,
   v2FixtureName,
 } from './format-test-utils';
+
+const stores = { useDocumentStore, useViewStateStore, useCalculatorStore };
 
 const FILE = { name: 'Example.words.bineye', path: 'C:\\Users\\me\\Example.words.bineye' };
 
@@ -31,15 +43,16 @@ const DEFS_64 = [
 const DEFS_32 = DEFS_64.slice(1);
 
 function open(name: string, file?: { name: string; path?: string }) {
-  useSheetsStore.getState().loadWordsDocument(parseFixture(name), file);
+  openDocument(parseFixture(name), file);
 }
 
 function save(): string {
-  return useSheetsStore.getState().getWordsDocument().toFileData();
+  return serializeDocument(useDocumentStore.getState().getDocument());
 }
 
 function resetStores() {
-  useSheetsStore.getState().reset();
+  useDocumentStore.getState().reset();
+  useViewStateStore.getState().reset();
   useBitsStore.getState().reset();
   useCalculatorStore.getState().reset();
   localStorage.clear();
@@ -52,7 +65,7 @@ describe('loading documents into the stores', () => {
   it('1.5.4 document: sheets, file state and the bits store', () => {
     open('1.5.4/document.words.bineye', FILE);
 
-    expect(sheetsState(useSheetsStore, documentSheet)).toEqual({
+    expect(sheetsState(stores, documentSheet)).toEqual({
       sheets: [
         {
           type: 'number',
@@ -87,8 +100,8 @@ describe('loading documents into the stores', () => {
     });
 
     // View state isn't in documents: it starts from the defaults
-    const a = useSheetsStore.getState().sheets.get('sheetA0000000000000001');
-    expect(a?.isNumberSheet() && [a.focusedBlock, a.scrollMap.vertical, a.flagOptions]).toEqual([
+    const a = sheetsState(stores, sessionSheet).sheets[0] as Record<string, { vertical: null }>;
+    expect([a.focusedBlock, a.scrollMap.vertical, a.flagOptions]).toEqual([
       [null, null, null],
       null,
       [],
@@ -112,15 +125,15 @@ describe('loading documents into the stores', () => {
       scrollVertical: null,
     });
     // No calculator sheet: the calculator store is untouched
-    expect(calculatorState(useCalculatorStore).sheetId).toBe('');
+    expect(calculatorState(stores).sheetId).toBe('');
   });
 
   it('a file without a path is marked unsaved; no file names it Untitled', () => {
     open('1.5.4/document.words.bineye', { name: 'Example.words.bineye' });
-    expect(useSheetsStore.getState().isUnsaved).toBe(true);
+    expect(sheetsState(stores, documentSheet).isUnsaved).toBe(true);
 
     open('1.5.4/document.words.bineye');
-    expect(useSheetsStore.getState()).toMatchObject({
+    expect(sheetsState(stores, documentSheet)).toMatchObject({
       documentFile: { name: 'Untitled.words.bineye' },
       isUnsaved: true,
     });
@@ -128,15 +141,15 @@ describe('loading documents into the stores', () => {
 
   it('reopening keeps the active sheet when the document has its id', () => {
     open('1.5.4/document.words.bineye', FILE);
-    useSheetsStore.getState().setActiveSheet('sheetB0000000000000002');
+    setActiveSheet('sheetB0000000000000002');
     open('1.5.4/document.words.bineye', FILE);
-    expect(useSheetsStore.getState().activeSheetKey).toBe('sheetB0000000000000002');
+    expect(sheetsState(stores, documentSheet).activeSheetKey).toBe('sheetB0000000000000002');
     expect(useBitsStore.getState().sheetId).toBe('sheetB0000000000000002');
   });
 
   it('extension template: fills the missing 64-bit definition row', () => {
     open('extension-template/document.words.bineye');
-    expect(sheetsState(useSheetsStore, documentSheet).sheets).toEqual([
+    expect(sheetsState(stores, documentSheet).sheets).toEqual([
       {
         type: 'number',
         id: 'templateSheet00000001',
@@ -162,17 +175,17 @@ describe('loading documents into the stores', () => {
     );
 
     // The number sheet comes first, so it is active; the calculator store is not set yet
-    expect(useSheetsStore.getState().activeSheetKey).toBe('sheetN0000000000000001');
+    expect(sheetsState(stores, documentSheet).activeSheetKey).toBe('sheetN0000000000000001');
     expect(bitsState(useBitsStore)).toMatchObject({
       sheetId: 'sheetN0000000000000001',
       int: { value: 0x8000000000000001n, resolution: 64 },
       signMap: { '0:64': true },
       converters: ['A2', 'F'],
     });
-    expect(calculatorState(useCalculatorStore).sheetId).toBe('');
+    expect(calculatorState(stores).sheetId).toBe('');
 
-    useSheetsStore.getState().setActiveSheet('sheetC0000000000000002');
-    const calculator = calculatorState(useCalculatorStore);
+    setActiveSheet('sheetC0000000000000002');
+    const calculator = calculatorState(stores);
     expect(calculator).toMatchObject({
       sheetId: 'sheetC0000000000000002',
       zoom: 1.25,
@@ -208,29 +221,29 @@ describe('loading documents into the stores', () => {
 
   it('empty sheets: no sheets, no active sheet, the domain stores are reset', () => {
     open('feature-calculator/document.words.bineye', FILE);
-    useSheetsStore.getState().setActiveSheet('sheetC0000000000000002');
+    setActiveSheet('sheetC0000000000000002');
     open('edge-cases/empty-sheets.words.bineye', FILE);
-    expect(sheetsState(useSheetsStore, documentSheet)).toEqual({
+    expect(sheetsState(stores, documentSheet)).toEqual({
       sheets: [],
       activeSheetKey: null,
       documentFile: FILE,
       isUnsaved: false,
     });
     expect(useBitsStore.getState().sheetId).toBe('');
-    expect(calculatorState(useCalculatorStore)).toMatchObject({ sheetId: '', nodes: [] });
+    expect(calculatorState(stores)).toMatchObject({ sheetId: '', nodes: [] });
   });
 
   it('a document without a calculator sheet resets the calculator store', () => {
     open('feature-calculator/document.words.bineye', FILE);
-    useSheetsStore.getState().setActiveSheet('sheetC0000000000000002');
+    setActiveSheet('sheetC0000000000000002');
     open('1.5.4/document.words.bineye', FILE);
     expect(useBitsStore.getState().sheetId).toBe('sheetA0000000000000001');
-    expect(calculatorState(useCalculatorStore)).toMatchObject({ sheetId: '', nodes: [] });
+    expect(calculatorState(stores)).toMatchObject({ sheetId: '', nodes: [] });
   });
 
   it('numberDefinitions are rebuilt for the resolution: missing rows added, others dropped', () => {
     open('edge-cases/number-definitions-missing-rows.words.bineye');
-    const [someRows, noRows] = sheetsState(useSheetsStore, documentSheet).sheets;
+    const [someRows, noRows] = sheetsState(stores, documentSheet).sheets;
     expect(someRows).toMatchObject({
       intResolution: 64,
       numberDefinitions: [
@@ -253,7 +266,7 @@ describe('loading documents into the stores', () => {
 
   it('missing signMap and converters become an empty map and undefined', () => {
     open('edge-cases/missing-signmap-converters.words.bineye');
-    expect(sheetsState(useSheetsStore, documentSheet).sheets[0]).toMatchObject({
+    expect(sheetsState(stores, documentSheet).sheets[0]).toMatchObject({
       signMap: {},
       converters: undefined,
     });
@@ -267,7 +280,7 @@ describe('loading documents into the stores', () => {
       bits,
       visible: bits !== 1024,
     }));
-    expect(sheetsState(useSheetsStore, documentSheet).sheets[0]).toMatchObject({
+    expect(sheetsState(stores, documentSheet).sheets[0]).toMatchObject({
       int: (1n << 1023n) | 1n,
       intResolution: 1024,
       signMap: { '0:1024': true },
@@ -286,13 +299,13 @@ describe('loading documents into the stores', () => {
 
   it('an int outside the resolution: the sheet and the bits store get it masked', () => {
     open('edge-cases/int-negative.words.bineye');
-    expect(sheetsState(useSheetsStore, documentSheet).sheets[0]).toMatchObject({
+    expect(sheetsState(stores, documentSheet).sheets[0]).toMatchObject({
       int: 0xffffffffn,
     });
     expect(bitsState(useBitsStore).int).toEqual({ value: 0xffffffffn, resolution: 32 });
 
     open('edge-cases/int-wider-than-resolution.words.bineye');
-    expect(sheetsState(useSheetsStore, documentSheet).sheets[0]).toMatchObject({
+    expect(sheetsState(stores, documentSheet).sheets[0]).toMatchObject({
       int: 0xffffffffn,
     });
     expect(bitsState(useBitsStore).int).toEqual({ value: 0xffffffffn, resolution: 32 });
@@ -300,8 +313,8 @@ describe('loading documents into the stores', () => {
 
   it('feature/calculator: Integer Words selections stay node data; their ports are edge ends', () => {
     open('feature-calculator/document.words.bineye', FILE);
-    useSheetsStore.getState().setActiveSheet('sheetC0000000000000002');
-    const { nodes, edges } = calculatorState(useCalculatorStore);
+    setActiveSheet('sheetC0000000000000002');
+    const { nodes, edges } = calculatorState(stores);
     const words = nodes.find(n => (n as { id: string }).id === 'words');
     expect(words).toEqual({
       id: 'words',
@@ -322,7 +335,7 @@ describe('loading documents into the stores', () => {
 
   it('an unknown node type goes into the calculator store as is, with its edges', () => {
     open('edge-cases/v2-unknown-node-type.words.bineye', FILE);
-    const { nodes, edges } = calculatorState(useCalculatorStore);
+    const { nodes, edges } = calculatorState(stores);
     expect(edges.filter(edge => edge.from.node === 'comp' || edge.to.node === 'comp')).toEqual([
       { from: { node: 'num', port: 'output' }, to: { node: 'comp', port: 'input-low' } },
       { from: { node: 'comp', port: 'output' }, to: { node: 'mon', port: 'input' } },
@@ -343,7 +356,7 @@ describe('loading documents into the stores', () => {
 
   it('a known node type with an unknown subtype goes into the calculator store as is (D7)', () => {
     open('edge-cases/v2-unknown-node-subtype.words.bineye', FILE);
-    const { nodes, edges } = calculatorState(useCalculatorStore);
+    const { nodes, edges } = calculatorState(stores);
     const file = readFixtureJson<{ sheets: { nodes: object[]; edges: object[] }[] }>(
       'edge-cases/v2-unknown-node-subtype.words.bineye'
     ).sheets[0];
@@ -422,8 +435,9 @@ describe('saving documents', () => {
   });
 
   it('masks a sheet value set outside the resolution in the session', () => {
-    const sheet = useSheetsStore.getState().addSheet('number');
-    useSheetsStore.getState().updateBitsSheet(sheet.id, { int: -1n, intResolution: 32 });
+    const id = addSheet('number');
+    useDocumentStore.getState().setNumberResolution(id, 32);
+    useDocumentStore.getState().setNumberValue(id, -1n);
     const saved = JSON.parse(save()) as { sheets: { int: string }[] };
     expect(saved.sheets[0].int).toBe('0xffffffff');
     expect(isWordsDocumentData(saved)).toBe(true);
@@ -457,12 +471,12 @@ describe('saving documents', () => {
     'load -> save -> load gives the same sheets: %s',
     name => {
       open(name, FILE);
-      const first = sheetsState(useSheetsStore, documentSheet);
+      const first = sheetsState(stores, documentSheet);
       const text = save();
 
       resetStores();
-      useSheetsStore.getState().loadWordsDocument(parseDocument(text), FILE);
-      expect(sheetsState(useSheetsStore, documentSheet)).toEqual(first);
+      openDocument(parseDocument(text), FILE);
+      expect(sheetsState(stores, documentSheet)).toEqual(first);
     }
   );
 
@@ -471,20 +485,20 @@ describe('saving documents', () => {
       open(name, FILE);
       const first = save();
       resetStores();
-      useSheetsStore.getState().loadWordsDocument(parseDocument(first), FILE);
+      openDocument(parseDocument(first), FILE);
       expect(JSON.parse(save())).toEqual(JSON.parse(first));
       resetStores();
     }
   });
 
   it('a new number sheet saves the defaults', () => {
-    const sheet = useSheetsStore.getState().addSheet('number');
+    const id = addSheet('number');
     expect(JSON.parse(save())).toEqual({
       tool: 'words',
       version: 2,
       sheets: [
         {
-          id: sheet.id,
+          id,
           displayName: 'Number A',
           type: 'number',
           int: '0x0',

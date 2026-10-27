@@ -1,39 +1,102 @@
-import { useSnapshot } from 'valtio';
-import { persist } from 'valtio-persist';
+/**
+ * Words settings (docs/en/architecture/formats/OTHER_PERSISTED_DATA.md): a small zustand store
+ * kept in localStorage under `tool-words-settings` (in every host, VS Code included).
+ * - Read once, when this module loads. The stored object is merged over the defaults with a
+ *   shallow spread, as before. A value that can't be read is kept under
+ *   `tool-words-settings.unreadable.<ISO timestamp>` and the defaults are used.
+ * - Written 100 ms after a change; nothing is written until the first change.
+ */
+import { create } from 'zustand';
+import debounce from 'lodash.debounce';
 import { WordsSettings } from '@domain/settings';
-import { createSettingsSerializer } from './words-settings-serializer';
+import { keepUnreadable, KeyValueStorage, localStorageStorage } from '@utils/store/host-storage';
 
-const SETTINGS_KEY = 'tool-words-settings';
+export const SETTINGS_KEY = 'tool-words-settings';
+const WRITE_DELAY = 100;
 
-const { store } = await persist<WordsSettings>(
-  {
-    sheets: {
-      calculator: {
-        dragLock: true,
-      },
-    },
+function defaultSettings(): WordsSettings {
+  return { sheets: { calculator: { dragLock: true } } };
+}
+
+function isObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/** A JSON object whose `sheets` and `sheets.calculator`, when present, are objects */
+function isReadable(value: unknown): value is Partial<WordsSettings> {
+  if (!isObject(value)) return false;
+  if (value.sheets === undefined) return true;
+  if (!isObject(value.sheets)) return false;
+  return value.sheets.calculator === undefined || isObject(value.sheets.calculator);
+}
+
+/** The stored settings over the defaults; the defaults when nothing (readable) is stored */
+export function readSettings(storage: KeyValueStorage = localStorageStorage): WordsSettings {
+  const raw = storage.getItem(SETTINGS_KEY);
+
+  if (raw === null) {
+    return defaultSettings();
+  }
+
+  let value: unknown;
+  try {
+    value = JSON.parse(raw);
+  } catch {
+    value = undefined;
+  }
+
+  if (!isReadable(value)) {
+    keepUnreadable(storage, SETTINGS_KEY, raw);
+    return defaultSettings();
+  }
+
+  return { ...defaultSettings(), ...value };
+}
+
+type CalculatorSettings = WordsSettings['sheets']['calculator'];
+
+interface WordsSettingsStore extends WordsSettings {
+  setCalculatorSetting: <K extends keyof CalculatorSettings>(
+    key: K,
+    value: CalculatorSettings[K]
+  ) => void;
+}
+
+export const useWordsSettingsStore = create<WordsSettingsStore>()(set => ({
+  ...readSettings(),
+
+  setCalculatorSetting(key, value) {
+    set(state => ({
+      sheets: { ...state.sheets, calculator: { ...state.sheets.calculator, [key]: value } },
+    }));
   },
-  SETTINGS_KEY,
-  { serializationStrategy: createSettingsSerializer<WordsSettings>(SETTINGS_KEY) }
-);
+}));
 
-export function useWordsSettings() {
-  return useSnapshot(store);
+/** The settings as stored: data only */
+function settingsData({ setCalculatorSetting: _, ...settings }: WordsSettingsStore) {
+  return settings;
+}
+
+const writeSettings = debounce(() => {
+  localStorageStorage.setItem(
+    SETTINGS_KEY,
+    JSON.stringify(settingsData(useWordsSettingsStore.getState()))
+  );
+}, WRITE_DELAY);
+
+useWordsSettingsStore.subscribe(() => writeSettings());
+
+export function useWordsSettings(): WordsSettings {
+  return { sheets: useWordsSettingsStore(state => state.sheets) };
+}
+
+export function setCalculatorSetting<K extends keyof CalculatorSettings>(
+  key: K,
+  value: CalculatorSettings[K]
+) {
+  useWordsSettingsStore.getState().setCalculatorSetting(key, value);
 }
 
 export function toggleCalculatorDragLock() {
-  // Direct, efficient mutation
-  store.sheets.calculator.dragLock = !store.sheets.calculator.dragLock;
+  setCalculatorSetting('dragLock', !useWordsSettingsStore.getState().sheets.calculator.dragLock);
 }
-
-type CalculatorKeys = keyof (typeof store)['sheets']['calculator'];
-
-export function setCalculatorSetting<K extends CalculatorKeys>(
-  key: K,
-  value: (typeof store)['sheets']['calculator'][K]
-) {
-  // Direct mutation
-  store.sheets.calculator[key] = value;
-}
-
-export { store as wordsSettings };

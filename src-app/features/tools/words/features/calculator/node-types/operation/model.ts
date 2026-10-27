@@ -3,10 +3,9 @@ import type { TranslationKey } from '@i18n';
 import { numberToAZBase } from '@utils/string';
 import { BitIntResolution, BitOperation, BitOperations } from '@shared/tools/words/domain/blocks';
 import { CalculatorNode, CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
-import type { BitsSheetReference } from '@/words/stores/calculator-store';
 import type { ConnectionPointDefinition } from '../../helpers/connection-helpers';
 import type { ComputedValue } from '../../hooks/use-node-values';
-import type { NodeInputs, NodeKindModel } from '../types';
+import type { NodeInputs, NodeKindModel, NumberReferences } from '../types';
 import { isNumberNodeSigned } from '../number/model';
 
 /** One kind for every operation; `operation` is the node's data */
@@ -190,7 +189,7 @@ export const operationModel: NodeKindModel<'operation', OperationNode, Operation
 function computeOperation(
   node: OperationNode,
   inputs: NodeInputs,
-  sheets: Map<string, BitsSheetReference>
+  sheets: NumberReferences
 ): ComputedValue {
   switch (node.operation) {
     case BitOperations.BitwiseNot: {

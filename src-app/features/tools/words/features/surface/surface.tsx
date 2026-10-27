@@ -22,7 +22,7 @@ function SurfaceComponent() {
     tabsRef,
     addNewSheetButtonRef,
     scrollbarRef,
-    sheetsArray,
+    sheets,
     activeIndex,
     activeSheet,
     showingNewSheetPopup,
@@ -76,7 +76,8 @@ function SurfaceComponent() {
                 },
               }}
             >
-              {sheetsArray.map(([sheetId, sheet], index) => {
+              {sheets.map((sheet, index) => {
+                const sheetId = sheet.id;
                 const isActive = index === activeIndex;
                 const color = match([sheet.type, isActive])
                   .with(['number', true], () => themeColor('tools.words.sheets.number.accent'))
@@ -121,7 +122,7 @@ function SurfaceComponent() {
                     }}
                   >
                     <span style={{ pointerEvents: 'none' }}>{sheet.displayName}</span>
-                    {(sheetsArray.length > 1 || canRemoveLastSheet) && (
+                    {(sheets.length > 1 || canRemoveLastSheet) && (
                       <Box
                         component="span"
                         className="close-button"
@@ -175,14 +176,14 @@ function SurfaceComponent() {
         {!isFirstRender && hasSheets && (
           <div className={styles.sheetContainer}>
             <div
-              className={cc([styles.sheet, activeSheet?.isNumberSheet() && styles.sheetVisible])}
+              className={cc([styles.sheet, activeSheet?.type === 'number' && styles.sheetVisible])}
             >
               <BitsSheet ref={bitsSheetRef} />
             </div>
             <div
               className={cc([
                 styles.sheet,
-                activeSheet?.isCalculatorSheet() && styles.sheetVisible,
+                activeSheet?.type === 'calculator' && styles.sheetVisible,
               ])}
             >
               <CalculatorSheet ref={calculatorSheetRef} />

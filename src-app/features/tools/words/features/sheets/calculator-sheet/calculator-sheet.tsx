@@ -19,16 +19,13 @@ import { Point } from '@shared/tools/words/domain/sheet';
 import { CalculatorConnectionPointType, CalculatorNode } from '@shared/tools/words/domain/nodes';
 import { themeColor } from '@shared/theme/theme';
 import { CanvasRenderScaleContext } from '@ui/canvas/canvas-scale';
-import {
-  useCalculatorBitsSheetReferences,
-  useCalculatorStore,
-} from '@/words/stores/calculator-store';
+import { getCalculatorNodes, useCalculatorStore } from '@/words/stores/calculator-store';
+import { selectCalculatorSheet, useDocumentStore } from '@/words/stores/document-store';
 import {
   ConnectionPoint,
   getDistance,
   isConnectionValid,
   getNodeConnectionDefinitions,
-  getInvalidPorts,
 } from '@/words/features/calculator/helpers/connection-helpers';
 import {
   edgesByReceiver,
@@ -43,7 +40,13 @@ import {
 import { ConnectionState } from '@/words/features/calculator/types/connections';
 import { ConnectionEdge } from '@/words/features/calculator/ui/connection-edge';
 import { UnknownNode } from '@/words/features/calculator/nodes/unknown/unknown-node';
-import { getNodeValue, useNodeValues } from '@/words/features/calculator/hooks/use-node-values';
+import {
+  nodeInvalidPorts,
+  sheetEdges,
+  sheetNodes,
+  useCalculatorSheet,
+  useSheetValues,
+} from '@/words/features/calculator/hooks/sheet-values';
 import {
   definitionOf,
   nodeColorToken,
@@ -110,6 +113,12 @@ function trackPointer(onMove: (e: MouseEvent) => void, onEnd: () => void) {
   return cancel;
 }
 
+/** The shown sheet's edges, now (for handlers) */
+function currentEdges() {
+  const { sheetId } = useCalculatorStore.getState();
+  return sheetEdges(selectCalculatorSheet(useDocumentStore.getState(), sheetId));
+}
+
 function getConnectionPoint(
   nodes: CalculatorNode[],
   nodeId: string,
@@ -144,17 +153,19 @@ function CalculatorSheetInner({ ref }: SheetProps) {
   const [isPanning, setIsPanning] = useState(false);
   const [isOverNode, setIsOverNode] = useState(false);
 
-  const sheets = useCalculatorBitsSheetReferences();
   const dragLock = useWordsSettings().sheets.calculator.dragLock;
 
-  const nodes = useCalculatorStore(state => state.nodes);
-  const edges = useCalculatorStore(state => state.edges);
+  // The shown sheet, from the document store
+  const sheetId = useCalculatorStore(state => state.sheetId);
+  const sheet = useCalculatorSheet(sheetId);
+  const nodes = sheetNodes(sheet);
+  const edges = sheetEdges(sheet);
   const connectionState = useCalculatorStore(state => state.connectionState);
   const hoveredPointId = useCalculatorStore(state => state.hoveredPointId);
   const spacePressed = useCalculatorStore(state => state.spacePressed);
   const nodeZIndexStack = useCalculatorStore(state => state.nodeZIndexStack);
   // Persisted zoom: the engine commits it once a pan/zoom gesture settles
-  const settledZoom = useCalculatorStore(state => state.zoom);
+  const settledZoom = sheet?.zoom ?? 1;
   const addNode = useCalculatorStore(state => state.addNode);
   const showMoreMenu = useCalculatorStore(state => state.showMoreMenu);
   const showPaletteMenu = useCalculatorStore(state => state.showPaletteMenu);
@@ -184,23 +195,10 @@ function CalculatorSheetInner({ ref }: SheetProps) {
     showPaletteMenu,
   });
 
-  const { ports: portValues, bitResolutionMap: nodeBitResolutions } = useNodeValues(
-    nodes,
-    edges,
-    sheets
-  );
-
-  // The value each node shows, recomputed only with the values (nodes are memoized on it)
-  const nodeValues = useMemo(
-    () => new Map(nodes.map(node => [node.id, getNodeValue(node, portValues.get(node.id))])),
-    [nodes, portValues]
-  );
-
-  // Keys of ports whose connection is invalid, computed once for all nodes
-  const invalidPorts = useMemo(
-    () => getInvalidPorts(nodes, edges, { portValues, nodeBitResolutions, references: sheets }),
-    [nodes, edges, portValues, nodeBitResolutions, sheets]
-  );
+  // Values and invalid ports, memoized on the sheet; a node's own value and invalid ports keep
+  // their identity while equal, so only the nodes whose display changes re-render
+  const values = useSheetValues(sheetId);
+  const { nodeValues, invalidPorts } = values;
 
   // The hovered port while dragging a connection, when it already has one (it would be replaced)
   const activePortKey =
@@ -222,32 +220,44 @@ function CalculatorSheetInner({ ref }: SheetProps) {
     };
   }, [engine]);
 
-  // The store holds the persisted viewport; the engine holds the live one. Adopt store changes
-  // (sheet switch, restore) and commit settled engine changes back.
+  // The document store holds the persisted viewport; the engine holds the live one. Adopt
+  // stored changes (sheet switch, restore, load) and commit settled engine changes back.
   useLayoutEffect(() => {
-    const store = useCalculatorStore;
-    const adopt = ({ zoom, pan }: { zoom: number; pan: Point }) =>
-      engine.setViewport({ x: pan.x, y: pan.y, zoom }, { commit: false });
+    const viewportOf = (sheetId: string) => {
+      const shown = selectCalculatorSheet(useDocumentStore.getState(), sheetId);
+      return shown ? { zoom: shown.zoom, pan: shown.pan } : { zoom: 1, pan: { x: 0, y: 0 } };
+    };
+    let adopted = viewportOf(useCalculatorStore.getState().sheetId);
+    const adopt = () => {
+      const next = viewportOf(useCalculatorStore.getState().sheetId);
+      if (next.zoom !== adopted.zoom || next.pan !== adopted.pan) {
+        adopted = next;
+        engine.setViewport({ x: next.pan.x, y: next.pan.y, zoom: next.zoom }, { commit: false });
+      }
+    };
 
     engine.onViewportCommit = viewport =>
-      store.getState().setViewport(viewport.zoom, { x: viewport.x, y: viewport.y });
-    adopt(store.getState());
+      useCalculatorStore.getState().setViewport(viewport.zoom, { x: viewport.x, y: viewport.y });
+    engine.setViewport(
+      { x: adopted.pan.x, y: adopted.pan.y, zoom: adopted.zoom },
+      { commit: false }
+    );
 
-    const unsubscribe = store.subscribe((state, prev) => {
+    const unsubscribeSheet = useCalculatorStore.subscribe((state, prev) => {
       if (state.sheetId !== prev.sheetId) {
         // Persist a gesture that hadn't settled yet to the sheet it belongs to
         const pending = engine.takePendingViewportCommit();
         if (pending && prev.sheetId) {
           state.setViewport(pending.zoom, { x: pending.x, y: pending.y }, prev.sheetId);
         }
-      }
-      if (state.zoom !== prev.zoom || state.pan !== prev.pan) {
-        adopt(state);
+        adopt();
       }
     });
+    const unsubscribeDocument = useDocumentStore.subscribe(adopt);
 
     return () => {
-      unsubscribe();
+      unsubscribeSheet();
+      unsubscribeDocument();
       engine.flushViewportCommit();
       engine.onViewportCommit = null;
     };
@@ -323,7 +333,7 @@ function CalculatorSheetInner({ ref }: SheetProps) {
 
   const handleNodeMoreMenu = useCallback(
     (e: React.MouseEvent<HTMLElement>, nodeId: string) => {
-      const node = useCalculatorStore.getState().nodes.find(n => n.id === nodeId);
+      const node = getCalculatorNodes().find(n => n.id === nodeId);
       if (node) {
         showMoreMenu(e.currentTarget, node);
       }
@@ -377,8 +387,9 @@ function CalculatorSheetInner({ ref }: SheetProps) {
 
   const completeConnection = useCallback(
     (state: ConnectionState, pointer: Point, hovered: PortRef | null) => {
-      const { nodes, edges, connectNodes, disconnectTransmitterConnection } =
-        useCalculatorStore.getState();
+      const { connectNodes, disconnectTransmitterConnection } = useCalculatorStore.getState();
+      const nodes = getCalculatorNodes();
+      const edges = currentEdges();
       const { originalReceiverNodeId, originalReceiverPointId } = state;
       const isDraggingFromReceiver = Boolean(originalReceiverNodeId && originalReceiverPointId);
 
@@ -441,7 +452,7 @@ function CalculatorSheetInner({ ref }: SheetProps) {
         state = { nodeId, pointId, type };
       } else {
         // Receiver: pick up its existing connection from the transmitter end
-        const source = sourceOf(store.edges, { node: nodeId, port: pointId });
+        const source = sourceOf(currentEdges(), { node: nodeId, port: pointId });
         if (!source) return;
 
         state = {
@@ -553,8 +564,7 @@ function CalculatorSheetInner({ ref }: SheetProps) {
       onConnectionMouseDown: handleConnectionMouseDown,
       onDelete: handleNodeDelete,
       onClick: handleNodeClick,
-      nodeBitResolutions,
-      invalidPorts,
+      invalidPorts: nodeInvalidPorts(values, node.id),
     };
 
     const definition = definitionOf(node);

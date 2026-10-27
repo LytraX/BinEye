@@ -7,8 +7,9 @@ values, validity) is in [Node Kinds](NODE_KINDS.md).
 
 ## Model
 
-The calculator store holds the active sheet as `nodes` plus one `edges` list, the same shape that
-[document v2](../../formats/DOCUMENT_V2.md#calculator-sheet) stores:
+The document store holds each calculator sheet as `nodes` plus one `edges` list: the
+[document v2](../../formats/DOCUMENT_V2.md#calculator-sheet) data itself (see
+[State Management](../../STATE_MANAGEMENT.md)):
 
 ```ts
 interface PortRef { node: string; port: string }
@@ -20,6 +21,8 @@ interface Edge { from: PortRef; to: PortRef } // transmitter port -> receiver po
   identifies the edge (it is also the edge's React and engine key).
 - The edge list is immutable: every change makes a new array, so consumers memoize on its
   identity.
+- A Number's value is plain data on the node (`int: bigint`, `intResolution`, `signMap` record); a
+  Number Link has only `refId`. `BitInt`/`SignMap` are only used inside computations.
 - Integer Words selections are node data (`selections: {bits, index}[]`, in selection order). Each
   selection is an output port `output-<bits>-<index>`. The port ids are built and parsed only in
   `node-types/selector-integer-words/ports.ts`.
@@ -45,10 +48,13 @@ Indexes: `indexEdges(edges)` gives `byReceiver` (by `portKey(to)`), `byNode` (ev
 and `downstream`. They are built once per edge list (cached by identity); `edgesByReceiver`,
 `edgesByNode`, `edgeTo`, `sourceOf` and `nodeEdges` read them.
 
-The invariants hold because the store's connection actions (`connectNodes`, `disconnectPoint`,
-`disconnectTransmitterConnection`, `removeNode`, `updateNodeInputCount`,
-`toggleIntegerWordsSelection`) only call these functions; none does its own edge bookkeeping.
-`graph/edges.test.ts` covers each operation and invariant.
+The invariants hold because the calculator's pure sheet functions
+(`stores/document/calculator-sheet.ts`: `connect`, `disconnectReceiver`, `disconnectPort`,
+`removeNode`, `setInputCount`, `toggleSelection`), which the document store's actions wrap, only
+call these functions; none does its own edge bookkeeping. The calculator store's actions
+(`connectNodes`, `disconnectPoint`, ...) forward to them for the shown sheet.
+`graph/edges.test.ts` and `stores/document/calculator-sheet.test.ts` cover each operation and
+invariant.
 
 ### Keys
 
@@ -58,7 +64,8 @@ node or the port keeps the `PortRef`.
 
 ## Values
 
-`computeNodeValues(nodes, edges, references)` (`hooks/use-node-values.ts`) visits the nodes once,
+`computeNodeValues(nodes, edges, references)` (`hooks/use-node-values.ts`; `references` are the
+number sheets the Number Links read, document v2 data) visits the nodes once,
 in topological order, and returns the values **per port**: `ports: Map<nodeId, Map<portId,
 Value>>`. For each node it collects the values at its receivers and asks the node's kind for the
 values it sends (`compute`, see [Node Kinds](NODE_KINDS.md)). Unknown kinds send nothing.
@@ -73,6 +80,11 @@ values it sends (`compute`, see [Node Kinds](NODE_KINDS.md)). Unknown kinds send
 `getNodeValue(node, ports)` gives the value a node shows (its kind's `value`): what it sends
 (Number, Operation), what it receives (Bits mapper, selectors, monitors), or the color a Color32
 mapper composes from its inputs. The sheet, the nodes, export and validity all read these values.
+
+In the app they come from `selectSheetValues(state, sheetId)` (`hooks/sheet-values.ts`), memoized
+on the sheet's nodes and edges and on the referenced sheets; a node's value keeps its identity while
+it is equal, so only the nodes whose value changes re-render
+([Rendering and Performance](RENDERING_AND_PERFORMANCE.md#store)).
 
 ## Validity
 

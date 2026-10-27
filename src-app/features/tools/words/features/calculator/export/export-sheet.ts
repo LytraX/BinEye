@@ -5,7 +5,8 @@ import { downloadBlob, svgBlobToPng } from '@utils/graphics/export';
 import { fileSystem, FileFilter } from '@utils/filesystem';
 import { isVSCode } from '@utils/system';
 import { useCalculatorStore } from '@/words/stores/calculator-store';
-import { useSheetsStore } from '@/words/stores/sheets-store';
+import { selectCalculatorSheet, useDocumentStore } from '@/words/stores/document-store';
+import { selectReferences, sheetEdges, sheetNodes } from '../hooks/sheet-values';
 import { CalculatorEngine } from '../engine/calculator-engine';
 import { computeNodeValues, ComputedValue, getNodeValue } from '../hooks/use-node-values';
 import { getCurvedPath, getNodeConnectionDefinitions } from '../helpers/connection-helpers';
@@ -196,8 +197,11 @@ export async function exportCalculatorSheet(
   engine: CalculatorEngine | null,
   options: ExportSheetOptions
 ): Promise<Blob> {
-  const state = useCalculatorStore.getState();
-  const { nodes, edges, bitsSheetReferences } = state;
+  const document = useDocumentStore.getState();
+  const sheet = selectCalculatorSheet(document, useCalculatorStore.getState().sheetId);
+  const nodes = sheetNodes(sheet);
+  const edges = sheetEdges(sheet);
+  const references = selectReferences(document, nodes);
 
   if (nodes.length === 0) {
     throw new Error('No nodes to export');
@@ -206,10 +210,10 @@ export async function exportCalculatorSheet(
   const colors = resolveExportColors();
 
   // 1. Node values (needed for estimated sizes and node content)
-  const { ports } = computeNodeValues(nodes, edges, bitsSheetReferences);
+  const { ports } = computeNodeValues(nodes, edges, references);
   const nodeValues = new Map(nodes.map(node => [node.id, getNodeValue(node, ports.get(node.id))]));
 
-  const ctx: ExportContext = { colors, references: bitsSheetReferences };
+  const ctx: ExportContext = { colors, references };
 
   // 2. Geometry per node: position, size and dot positions
   const geometries = new Map<string, ExportNodeGeometry>();
@@ -317,7 +321,7 @@ export async function saveCalculatorSheetExport(
   format: 'svg' | 'png'
 ): Promise<void> {
   const { sheetId } = useCalculatorStore.getState();
-  const sheetName = useSheetsStore.getState().sheets.get(sheetId)?.displayName ?? 'calculator';
+  const sheetName = useDocumentStore.getState().sheets[sheetId]?.displayName ?? 'calculator';
   const fileName = `${sheetName.replace(/[\\/:*?"<>|]+/g, '_')}.${format}`;
 
   const blob = await exportCalculatorSheet(engine, { format, scale: 2 });

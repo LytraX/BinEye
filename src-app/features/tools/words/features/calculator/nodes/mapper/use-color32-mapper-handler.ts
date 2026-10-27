@@ -2,7 +2,7 @@ import { useMemo, useCallback } from 'react';
 import { ColorRGBAByteIndexBE, ColorRGBAKey } from '@shared/domain/colors';
 import { BitInt } from '@shared/data-access/bitint';
 import { CalculatorNode } from '@shared/tools/words/domain/nodes';
-import { useCalculatorStore } from '@/words/stores/calculator-store';
+import { getCalculatorNodes, useCalculatorStore } from '@/words/stores/calculator-store';
 import { Edge, sourceOf } from '../../graph/edges';
 import { isKind } from '../../node-types/models';
 import { COLOR32_MAPPER_CHANNEL_INPUTS } from '../../node-types/mapper-color32/model';
@@ -10,30 +10,27 @@ import { MapperNodeValue } from './types';
 
 export function useColor32MapperHandler({
   node,
-  nodes,
   edges,
   value,
   editableChannels,
 }: {
   node: CalculatorNode;
-  nodes: CalculatorNode[];
   edges: readonly Edge[];
   /** The mapper's value (computeColor32MapperValue, through computeNodeValues) */
   value: MapperNodeValue;
   editableChannels: Record<ColorRGBAKey, boolean>;
 }) {
-  const updateNumberNodeDataInt = useCalculatorStore(state => state.updateNumberNodeDataInt);
-  const updateNumberNodeReference = useCalculatorStore(state => state.updateNumberNodeReference);
+  const setNumberNodeLowBits = useCalculatorStore(state => state.setNumberNodeLowBits);
   const isColor32 = isKind(node, 'mapper.color32');
 
   // Mapper inputs are fed by Number nodes only (their Mapper port)
   const sourceNodeOf = useCallback(
     (port: string) => {
       const source = sourceOf(edges, { node: node.id, port });
-      const sourceNode = source && nodes.find(n => n.id === source.node);
+      const sourceNode = source && getCalculatorNodes().find(n => n.id === source.node);
       return isKind(sourceNode, 'number') ? sourceNode : undefined;
     },
-    [edges, node.id, nodes]
+    [edges, node.id]
   );
 
   // For color32 mapper, determine if we have a 32-bit connection
@@ -63,39 +60,17 @@ export function useColor32MapperHandler({
         const newColor32Value = BitInt.fromBitInt(color32Value);
         newColor32Value.setColor32PartValue(0, component, newValue);
 
-        if (sourceNode.refId) {
-          updateNumberNodeReference(
-            sourceNode.id,
-            { int: newColor32Value.getValue() },
-            { width: 32 }
-          );
-        } else {
-          updateNumberNodeDataInt(sourceNode.id, newColor32Value.getValue(), 32, {
-            keepResolution: true,
-          });
-        }
+        // The low 32 bits of the source (its own value or its linked sheet)
+        setNumberNodeLowBits(sourceNode.id, newColor32Value.getValue(), 32);
       } else {
         // Update the channel's own source
         const sourceNode = sourceNodeOf(COLOR32_MAPPER_CHANNEL_INPUTS[channel]);
         if (!sourceNode) return;
 
-        if (sourceNode.refId) {
-          updateNumberNodeReference(sourceNode.id, { int: BigInt(newValue) }, { width: 8 });
-        } else {
-          updateNumberNodeDataInt(sourceNode.id, BigInt(newValue), 8, {
-            keepResolution: true,
-          });
-        }
+        setNumberNodeLowBits(sourceNode.id, BigInt(newValue), 8);
       }
     },
-    [
-      color32Value,
-      editableChannels,
-      hasColor32Connection,
-      sourceNodeOf,
-      updateNumberNodeDataInt,
-      updateNumberNodeReference,
-    ]
+    [color32Value, editableChannels, hasColor32Connection, sourceNodeOf, setNumberNodeLowBits]
   );
 
   return {

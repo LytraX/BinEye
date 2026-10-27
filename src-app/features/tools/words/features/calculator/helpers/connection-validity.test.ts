@@ -1,5 +1,4 @@
-import { BitInt } from '@shared/data-access/bitint';
-import { SignMap } from '@shared/data-access/signmap';
+import { maskInt, normalizeNumberDefinitions, NumberSheetV2 } from '@shared/format/document';
 import { BitIntResolution, BitOperations } from '@shared/tools/words/domain/blocks';
 import {
   CalculatorNode,
@@ -8,7 +7,6 @@ import {
   CalculatorNodeSelectorTypes,
   CalculatorNodeTypes,
 } from '@shared/tools/words/domain/nodes';
-import type { BitsSheetReference } from '@/words/stores/calculator-store';
 import { computeNodeValues, getNodeValue } from '../hooks/use-node-values';
 import { canReach, disconnectReceiver, getNodeLoops } from '../graph/edges';
 import { isIntegerWordsOutputValid } from '../node-types/selector-integer-words/ports';
@@ -29,12 +27,14 @@ function number(id: string, value: bigint, bits: BitIntResolution): CalculatorNo
     id,
     type: CalculatorNodeTypes.Number,
     refId: null,
-    data: { int: new BitInt(value, bits), signMap: new SignMap() },
+    int: maskInt(value, bits),
+    intResolution: bits,
+    signMap: {},
   };
 }
 
 function numberLink(id: string, refId: string): CalculatorNode {
-  return { ...base, id, type: CalculatorNodeTypes.Number, refId, data: null };
+  return { ...base, id, type: CalculatorNodeTypes.Number, refId };
 }
 
 function selector(
@@ -48,7 +48,7 @@ function selector(
     type: CalculatorNodeTypes.Selector,
     selectorType,
     selections: outputs.map(output => parseIntegerWordsPortId(output) as Selection),
-  };
+  } as CalculatorNode;
 }
 
 function monitor(id: string): CalculatorNode {
@@ -95,15 +95,15 @@ function connect(nodes: CalculatorNode[], from: string, to: string) {
   const fromNode = nodes.find(n => n.id === fromRef.node) as CalculatorNode;
   const selection = parseIntegerWordsPortId(fromRef.port);
   if (fromNode.type === CalculatorNodeTypes.Selector && selection) {
-    const selections = fromNode.selections ?? [];
+    const selections = 'selections' in fromNode ? fromNode.selections : [];
     if (!selections.some(s => sameSelection(s, selection))) {
-      fromNode.selections = [...selections, selection];
+      (fromNode as { selections: Selection[] }).selections = [...selections, selection];
     }
   }
   graphEdges.set(nodes, graphConnect(edgesOf(nodes), fromRef, ref(to)));
 }
 
-function evaluate(nodes: CalculatorNode[], sheets = new Map<string, BitsSheetReference>()) {
+function evaluate(nodes: CalculatorNode[], sheets = new Map<string, NumberSheetV2>()) {
   const edges = edgesOf(nodes);
   const { ports, bitResolutionMap } = computeNodeValues(nodes, edges, sheets);
   const invalidPorts = getInvalidPorts(nodes, edges, {
@@ -324,14 +324,17 @@ describe('Number Link with a missing sheet', () => {
   });
 
   it('is valid while its sheet exists', () => {
-    const sheets = new Map<string, BitsSheetReference>([
+    const sheets = new Map<string, NumberSheetV2>([
       [
         'sheet-1',
         {
           id: 'sheet-1',
-          int: new BitInt(0xff0000ffn, 32),
+          type: 'number',
+          int: 0xff0000ffn,
+          intResolution: 32,
           displayName: 'A',
-          signMap: new SignMap(),
+          signMap: {},
+          numberDefinitions: normalizeNumberDefinitions(32, []),
         },
       ],
     ]);

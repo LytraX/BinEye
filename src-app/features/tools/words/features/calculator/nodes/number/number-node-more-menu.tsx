@@ -1,17 +1,13 @@
 import { useTranslation } from 'react-i18next';
 import { ContextMenu } from '@ui/menu';
 import { SheetSelectionChip } from '@/words/ui/sheet-selection-chip';
-import {
-  useCalculatorNodeMoreMenu,
-  useCalculatorStore,
-  useSheetsStoreNumberSheets,
-} from '@/words/stores';
+import { useCalculatorNodeMoreMenu, useCalculatorStore, useNumberSheetList } from '@/words/stores';
 import { isReferencedNumberNode } from '../../node-types/number/model';
 import type { MoreMenuProps } from '../../node-types/types';
 
 export function NumberNodeMoreMenu({ active }: MoreMenuProps) {
   const { t } = useTranslation();
-  const sheets = useSheetsStoreNumberSheets();
+  const sheets = useNumberSheetList();
   const clipboardCopyNumberNode = useCalculatorStore(state => state.clipboardCopyNumberNode);
   const linkNumberNodeToBitsSheet = useCalculatorStore(state => state.linkNumberNodeToBitsSheet);
   const unlinkNumberNode = useCalculatorStore(state => state.unlinkNumberNode);

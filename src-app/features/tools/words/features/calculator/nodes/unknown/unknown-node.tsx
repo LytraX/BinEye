@@ -12,9 +12,9 @@ const NO_PORTS: [] = [];
 
 /**
  * Placeholder for a node whose kind (type or subtype) this version doesn't know. The document
- * keeps it as it was (D7, see document-adapter.ts); here it is a plain frame with its kind name
- * (`composer`, `monitor.graph`) that can be moved and deleted. It has no ports, so its
- * connections are kept but not drawn.
+ * store keeps it as it was read (D7); here it is a plain frame with its kind name (`composer`,
+ * `monitor.graph`) that can be moved and deleted. It has no ports, so its connections are kept
+ * but not drawn.
  */
 const UnknownNodeComponent: React.FC<NodeProps> = ({
   node,

@@ -6,10 +6,11 @@
  * way the app does at startup. Fixtures: src-shared/typescript/format/__fixtures__/README.md.
  */
 import { readFixture, readFixtureJson } from '@shared/format/test-utils';
+import { toDocumentJson } from '@shared/format/document';
 import {
+  calculatorState,
   documentSheet,
   parseFixture,
-  plainNode,
   sessionSheet,
   sheetsState,
 } from './format-test-utils';
@@ -22,13 +23,9 @@ interface Modules {
   stores: typeof import('./index');
   sessionStorage: typeof import('./session-storage');
   loadVscodeDocument: typeof import('@features/index-controller/load-vscode-document').loadVscodeDocument;
-  BitsSheet: typeof import('@data-access/bitssheet').BitsSheet;
-  CalculatorSheet: typeof import('@data-access/calculatorsheet').CalculatorSheet;
-  BitInt: typeof import('@shared/data-access/bitint').BitInt;
-  SignMap: typeof import('@shared/data-access/signmap').SignMap;
 }
 
-/** New store modules; the sheets store rehydrates from storage when it loads */
+/** New store modules; the session is restored from storage when they load */
 async function freshStores(): Promise<Modules> {
   let modules: Modules | undefined;
   await jest.isolateModulesAsync(async () => {
@@ -37,10 +34,6 @@ async function freshStores(): Promise<Modules> {
       sessionStorage: await import('./session-storage'),
       loadVscodeDocument: (await import('@features/index-controller/load-vscode-document'))
         .loadVscodeDocument,
-      BitsSheet: (await import('@data-access/bitssheet')).BitsSheet,
-      CalculatorSheet: (await import('@data-access/calculatorsheet')).CalculatorSheet,
-      BitInt: (await import('@shared/data-access/bitint')).BitInt,
-      SignMap: (await import('@shared/data-access/signmap')).SignMap,
     };
   });
   if (!modules) throw new Error('stores did not load');
@@ -131,13 +124,18 @@ const SESSION_154 = {
 async function loadedFromDocument(name: string) {
   localStorage.clear();
   const { stores } = await freshStores();
-  stores.useSheetsStore.getState().loadWordsDocument(parseFixture(name));
-  const { sheets } = sheetsState(stores.useSheetsStore, documentSheet);
+  stores.openDocument(parseFixture(name));
+  const { sheets } = sheetsState(stores, documentSheet);
   localStorage.clear();
   return sheets;
 }
 
-beforeEach(() => localStorage.clear());
+// The session is written 250 ms after a change (persistence.ts): fake timers keep a test's
+// pending write from landing in the next test; tests flush it (or advance the timers)
+beforeEach(() => {
+  jest.useFakeTimers();
+  localStorage.clear();
+});
 afterEach(() => {
   delete (globalThis as Record<string, unknown>).acquireVsCodeApi;
   jest.useRealTimers();
@@ -147,11 +145,12 @@ afterEach(() => {
 describe('session: 1.5.4 localStorage (legacy, read once)', () => {
   it('rehydrates sheets, active sheet, file, focus, scroll and flags', async () => {
     localStorage.setItem(LEGACY_KEY, LEGACY_154());
-    const { stores, BitsSheet } = await freshStores();
+    const { stores } = await freshStores();
 
-    expect(sheetsState(stores.useSheetsStore, sessionSheet)).toEqual(SESSION_154);
-    for (const sheet of stores.useSheetsStore.getState().sheets.values()) {
-      expect(sheet).toBeInstanceOf(BitsSheet);
+    expect(sheetsState(stores, sessionSheet)).toEqual(SESSION_154);
+    // The document store holds plain v2 data
+    for (const sheet of Object.values(stores.useDocumentStore.getState().sheets)) {
+      expect(sheet).toMatchObject({ type: 'number', int: expect.any(BigInt) as bigint });
     }
   });
 
@@ -175,8 +174,8 @@ describe('session: 1.5.4 localStorage (legacy, read once)', () => {
   it('re-saving writes the same session v2 and leaves the legacy value', async () => {
     const raw = LEGACY_154();
     localStorage.setItem(LEGACY_KEY, raw);
-    const { stores } = await freshStores();
-    stores.useSheetsStore.getState().persistState();
+    const { sessionStorage } = await freshStores();
+    sessionStorage.writeSession();
 
     expect(storedSession(localStorage.getItem(KEY))).toEqual(readFixtureJson(V2_154));
     expect(localStorage.getItem(LEGACY_KEY)).toBe(raw);
@@ -187,8 +186,11 @@ describe('session: 1.5.4 localStorage (legacy, read once)', () => {
     localStorage.setItem(LEGACY_KEY, raw);
     const { stores } = await freshStores();
 
-    stores.useSheetsStore.getState().updateBitsSheet('sheetA0000000000000001', { int: 5n });
-    stores.useSheetsStore.getState().addSheet('number');
+    // A number sheet edit, as the word inputs make it
+    stores.useBitsStore.getState().setSheet('sheetA0000000000000001');
+    stores.useBitsStore.getState().updateWord(0, 64, 5n);
+    stores.addSheet('number');
+    stores.flushSession();
 
     const stored = storedSession(localStorage.getItem(KEY)) as {
       document: { sheets: { int?: string }[] };
@@ -201,10 +203,10 @@ describe('session: 1.5.4 localStorage (legacy, read once)', () => {
   it('save -> rehydrate in fresh stores gives the same session', async () => {
     localStorage.setItem(LEGACY_KEY, LEGACY_154());
     const first = await freshStores();
-    first.stores.useSheetsStore.getState().persistState();
+    first.sessionStorage.writeSession();
 
     const second = await freshStores();
-    expect(sheetsState(second.stores.useSheetsStore, sessionSheet)).toEqual(SESSION_154);
+    expect(sheetsState(second.stores, sessionSheet)).toEqual(SESSION_154);
   });
 });
 
@@ -223,7 +225,7 @@ describe('session: bineye.session', () => {
 
     const { stores } = await freshStores();
 
-    expect(sheetsState(stores.useSheetsStore, sessionSheet)).toEqual({
+    expect(sheetsState(stores, sessionSheet)).toEqual({
       ...SESSION_154,
       sheets: [
         { ...SESSION_154.sheets[0], displayName: 'From the new key' },
@@ -242,7 +244,7 @@ describe('session: bineye.session', () => {
     localStorage.setItem(KEY, JSON.stringify(v2));
 
     const { stores } = await freshStores();
-    for (const sheet of sheetsState(stores.useSheetsStore, sessionSheet).sheets) {
+    for (const sheet of sheetsState(stores, sessionSheet).sheets) {
       expect(sheet).toMatchObject({
         focusedBlock: [null, null, null],
         scrollMap: { blocks: {}, vertical: null },
@@ -253,7 +255,7 @@ describe('session: bineye.session', () => {
 
   it('no stored session: starts empty and writes nothing', async () => {
     const { stores, sessionStorage } = await freshStores();
-    expect(stores.useSheetsStore.getState().sheets.size).toBe(0);
+    expect(stores.useDocumentStore.getState().sheetOrder.length).toBe(0);
     expect(localStorage.length).toBe(0);
     expect(sessionStorage.takeSessionRestoreNotice()).toBeNull();
   });
@@ -266,7 +268,7 @@ describe('session: 1.5.4 VS Code webview state', () => {
     const { stores } = await freshStores();
 
     // The same session, except that edits in VS Code never set isUnsaved
-    expect(sheetsState(stores.useSheetsStore, sessionSheet)).toEqual({
+    expect(sheetsState(stores, sessionSheet)).toEqual({
       ...SESSION_154,
       isUnsaved: false,
     });
@@ -284,9 +286,8 @@ describe('session: 1.5.4 VS Code webview state', () => {
     const legacy = vscode.state()[LEGACY_KEY];
     const { stores } = await freshStores();
 
-    stores.useSheetsStore
-      .getState()
-      .updateSheet('sheetA0000000000000001', { displayName: 'Renamed' });
+    stores.renameSheet('sheetA0000000000000001', 'Renamed');
+    jest.advanceTimersByTime(250);
 
     const saved = storedSession(vscode.state()[KEY]) as {
       document: { sheets: { displayName: string }[] };
@@ -296,14 +297,14 @@ describe('session: 1.5.4 VS Code webview state', () => {
     expect(localStorage.length).toBe(0);
 
     expect(vscode.postMessage).not.toHaveBeenCalled();
-    jest.advanceTimersByTime(300);
+    jest.advanceTimersByTime(50);
     expect(vscode.postMessage).toHaveBeenCalledTimes(1);
     expect(vscode.postMessage).toHaveBeenCalledWith({
       type: 'updateDocument',
-      data: stores.useSheetsStore.getState().getWordsDocument().toData(),
+      data: toDocumentJson(stores.useDocumentStore.getState().getDocument()),
     });
     // In VS Code the document is the text document: edits don't set the session's unsaved flag
-    expect(stores.useSheetsStore.getState().isUnsaved).toBe(false);
+    expect(stores.useViewStateStore.getState().isUnsaved).toBe(false);
   });
 
   it('the document the extension sends after "ready" keeps the view state of the sheets it still has', async () => {
@@ -319,7 +320,7 @@ describe('session: 1.5.4 VS Code webview state', () => {
     jest.advanceTimersByTime(500);
 
     expect(loaded).toEqual({ success: true });
-    expect(sheetsState(stores.useSheetsStore, sessionSheet)).toEqual({
+    expect(sheetsState(stores, sessionSheet)).toEqual({
       ...SESSION_154,
       documentFile: { name: 'Example.words.bineye' },
       isUnsaved: true,
@@ -341,10 +342,7 @@ describe('session: 1.5.4 VS Code webview state', () => {
     loadVscodeDocument({ data: document, filePath: 'Untitled-1' });
     jest.advanceTimersByTime(500);
 
-    const { sheets, activeSheetKey, documentFile } = sheetsState(
-      stores.useSheetsStore,
-      sessionSheet
-    );
+    const { sheets, activeSheetKey, documentFile } = sheetsState(stores, sessionSheet);
     expect(sheets).toEqual([
       SESSION_154.sheets[1],
       {
@@ -369,7 +367,7 @@ describe('session: 1.5.4 VS Code webview state', () => {
       filePath: '',
     });
     jest.advanceTimersByTime(500);
-    expect(stores.useSheetsStore.getState().documentFile).toEqual({
+    expect(stores.useViewStateStore.getState().file).toEqual({
       name: 'Untitled.words.bineye',
     });
   });
@@ -379,7 +377,7 @@ describe('session: 1.5.4 VS Code webview state', () => {
     const value = readFixture(V2_154);
     installVsCode({ [KEY]: value, [LEGACY_KEY]: 'not read' });
     const { stores } = await freshStores();
-    expect(sheetsState(stores.useSheetsStore, sessionSheet)).toEqual(SESSION_154);
+    expect(sheetsState(stores, sessionSheet)).toEqual(SESSION_154);
   });
 });
 
@@ -393,8 +391,8 @@ describe('session: feature/calculator (legacy, read once)', () => {
     const [, calculatorFromDocument] = await loadedFromDocument(
       'feature-calculator/document.words.bineye'
     );
-    const { stores, CalculatorSheet, BitInt, SignMap } = await rehydrated();
-    const state = sheetsState(stores.useSheetsStore, sessionSheet);
+    const { stores } = await rehydrated();
+    const state = sheetsState(stores, sessionSheet);
 
     expect(state).toEqual({
       sheets: [
@@ -428,30 +426,29 @@ describe('session: feature/calculator (legacy, read once)', () => {
       isUnsaved: true,
     });
 
-    const calculator = stores.useSheetsStore.getState().sheets.get('sheetC0000000000000002');
-    expect(calculator).toBeInstanceOf(CalculatorSheet);
-    expect(calculator?.isCalculatorSheet() && calculator.nodes).toHaveLength(22);
-    const n8s = calculator?.isCalculatorSheet() && calculator.nodes.find(n => n.id === 'n8s');
-    expect(n8s && n8s.type === 'number' && n8s.data?.int).toBeInstanceOf(BitInt);
-    expect(n8s && n8s.type === 'number' && n8s.data?.signMap).toBeInstanceOf(SignMap);
+    // Plain v2 data: the value a bigint, the signs a record
+    const calculator = stores.useDocumentStore.getState().sheets.sheetC0000000000000002;
+    expect(calculator.type === 'calculator' && calculator.nodes).toHaveLength(22);
+    const n8s = calculator.type === 'calculator' && calculator.nodes.find(n => n.id === 'n8s');
+    expect(n8s).toMatchObject({ int: expect.any(BigInt) as bigint, signMap: expect.any(Object) });
   });
 
   it('holds the same document data as the document fixture saved from the same state', async () => {
     const fromDocument = await loadedFromDocument('feature-calculator/document.words.bineye');
     const session = await rehydrated();
-    expect(sheetsState(session.stores.useSheetsStore, documentSheet).sheets).toEqual(fromDocument);
+    expect(sheetsState(session.stores, documentSheet).sheets).toEqual(fromDocument);
   });
 
   it('save -> rehydrate in fresh stores gives the same session, and the same stored value', async () => {
     const raw = LEGACY_CALCULATOR();
     const first = await rehydrated();
-    const expected = sheetsState(first.stores.useSheetsStore, sessionSheet);
-    first.stores.useSheetsStore.getState().persistState();
+    const expected = sheetsState(first.stores, sessionSheet);
+    first.sessionStorage.writeSession();
     expect(storedSession(localStorage.getItem(KEY))).toEqual(readFixtureJson(V2_CALCULATOR));
     expect(localStorage.getItem(LEGACY_KEY)).toBe(raw);
 
     const second = await freshStores();
-    expect(sheetsState(second.stores.useSheetsStore, sessionSheet)).toEqual(expected);
+    expect(sheetsState(second.stores, sessionSheet)).toEqual(expected);
   });
 
   it('the calculator store gets the nodes when the sheet is activated', async () => {
@@ -459,24 +456,21 @@ describe('session: feature/calculator (legacy, read once)', () => {
       'feature-calculator/document.words.bineye'
     );
     const { stores } = await rehydrated();
-    stores.useSheetsStore.getState().setActiveSheet('sheetC0000000000000002');
-    expect(stores.useCalculatorStore.getState().nodes.map(plainNode)).toEqual(
-      (calculatorFromDocument as { nodes: unknown[] }).nodes
-    );
-    expect(
-      stores.useCalculatorStore.getState().bitsSheetReferences.has('sheetN0000000000000001')
-    ).toBe(true);
+    stores.setActiveSheet('sheetC0000000000000002');
+    const calculator = calculatorState(stores);
+    expect(calculator.nodes).toEqual((calculatorFromDocument as { nodes: unknown[] }).nodes);
+    expect(calculator.bitsSheetReferences).toHaveProperty('sheetN0000000000000001');
   });
 
   it('VS Code state rehydrates the same session', async () => {
-    const fromLocalStorage = sheetsState((await rehydrated()).stores.useSheetsStore, sessionSheet);
+    const fromLocalStorage = sheetsState((await rehydrated()).stores, sessionSheet);
     localStorage.clear();
 
     jest.useFakeTimers();
     installVsCode(readFixtureJson<VsCodeState>('feature-calculator/vscode-state.json'));
     const { stores } = await freshStores();
     // Edits in VS Code never set isUnsaved
-    expect(sheetsState(stores.useSheetsStore, sessionSheet)).toEqual({
+    expect(sheetsState(stores, sessionSheet)).toEqual({
       ...fromLocalStorage,
       isUnsaved: false,
     });
@@ -502,7 +496,7 @@ describe('session: unreadable bineye.session', () => {
       localStorage.setItem(LEGACY_KEY, LEGACY_154());
       const { stores, sessionStorage } = await freshStores();
 
-      expect(stores.useSheetsStore.getState().sheets.size).toBe(0);
+      expect(stores.useDocumentStore.getState().sheetOrder.length).toBe(0);
       const [copy, ...more] = unreadableKeys(Object.keys(localStorage));
       expect(more).toEqual([]);
       expect(copy).toMatch(UNREADABLE);
@@ -511,7 +505,8 @@ describe('session: unreadable bineye.session', () => {
       expect(localStorage.getItem(KEY)).toBe(raw);
       expect(sessionStorage.takeSessionRestoreNotice()).toBe('unreadable');
 
-      stores.useSheetsStore.getState().addSheet('number');
+      stores.addSheet('number');
+      stores.flushSession();
       expect(storedSession(localStorage.getItem(KEY))).toMatchObject({
         format: 'bineye.session',
         version: 2,
@@ -526,7 +521,7 @@ describe('session: unreadable bineye.session', () => {
     localStorage.setItem(KEY, raw);
     const { stores, sessionStorage } = await freshStores();
 
-    expect(stores.useSheetsStore.getState().sheets.size).toBe(0);
+    expect(stores.useDocumentStore.getState().sheetOrder.length).toBe(0);
     const [copy] = unreadableKeys(Object.keys(localStorage));
     expect(localStorage.getItem(copy)).toBe(raw);
     expect(sessionStorage.takeSessionRestoreNotice()).toBe('newerVersion');
@@ -549,14 +544,15 @@ describe('session: unreadable bineye.session', () => {
     const vscode = installVsCode({ [KEY]: 'not json' });
     const { stores, sessionStorage } = await freshStores();
 
-    expect(stores.useSheetsStore.getState().sheets.size).toBe(0);
+    expect(stores.useDocumentStore.getState().sheetOrder.length).toBe(0);
     const [copy] = unreadableKeys(Object.keys(vscode.state()));
     expect(copy).toMatch(UNREADABLE);
     expect(vscode.state()[copy]).toBe('not json');
     expect(sessionStorage.takeSessionRestoreNotice()).toBe('unreadable');
     expect(localStorage.length).toBe(0);
 
-    stores.useSheetsStore.getState().addSheet('number');
+    stores.addSheet('number');
+    stores.flushSession();
     expect(storedSession(vscode.state()[KEY])).toMatchObject({ format: 'bineye.session' });
     expect(vscode.state()[copy]).toBe('not json');
   });
@@ -575,11 +571,12 @@ describe('session: unreadable legacy value', () => {
     localStorage.setItem(LEGACY_KEY, raw);
     const { stores, sessionStorage } = await freshStores();
 
-    expect(stores.useSheetsStore.getState().sheets.size).toBe(0);
+    expect(stores.useDocumentStore.getState().sheetOrder.length).toBe(0);
     expect(Object.keys(localStorage)).toEqual([LEGACY_KEY]);
     expect(sessionStorage.takeSessionRestoreNotice()).toBe('unreadable');
 
-    stores.useSheetsStore.getState().addSheet('number');
+    stores.addSheet('number');
+    stores.flushSession();
     expect(storedSession(localStorage.getItem(KEY))).toMatchObject({ format: 'bineye.session' });
     expect(localStorage.getItem(LEGACY_KEY)).toBe(raw);
   });
@@ -589,11 +586,12 @@ describe('session: unreadable legacy value', () => {
     const vscode = installVsCode({ [LEGACY_KEY]: 'not json' });
     const { stores, sessionStorage } = await freshStores();
 
-    expect(stores.useSheetsStore.getState().sheets.size).toBe(0);
+    expect(stores.useDocumentStore.getState().sheetOrder.length).toBe(0);
     expect(Object.keys(vscode.state())).toEqual([LEGACY_KEY]);
     expect(sessionStorage.takeSessionRestoreNotice()).toBe('unreadable');
 
-    stores.useSheetsStore.getState().addSheet('number');
+    stores.addSheet('number');
+    stores.flushSession();
     expect(vscode.state()[LEGACY_KEY]).toBe('not json');
     expect(storedSession(vscode.state()[KEY])).toMatchObject({ format: 'bineye.session' });
   });

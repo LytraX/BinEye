@@ -1,6 +1,5 @@
 import React, { ReactNode, useRef, useLayoutEffect } from 'react';
 import { CalculatorConnectionPointType } from '@shared/tools/words/domain/nodes';
-import { BitIntResolution } from '@shared/tools/words/domain/blocks';
 import { ConnectionPointDefinition } from '../../helpers/connection-helpers';
 import { portKey } from '../../graph/edges';
 import { useCalculatorEngine, useNodeLayout } from '../../engine/engine-context';
@@ -27,9 +26,7 @@ export interface BaseNodeProps {
   ) => void;
   // Optional map of anchor IDs to their element refs for anchor-based positioning
   anchorRefs?: Map<string, React.RefObject<HTMLElement | null>>;
-  // Pre-computed bit resolutions for all number nodes (from useNodeValues)
-  nodeBitResolutions: Map<string, BitIntResolution>;
-  // Keys (`portKey`) of ports whose connection is invalid
+  // Keys (`portKey`) of this node's ports whose connection is invalid
   invalidPorts: ReadonlySet<string>;
 }
 

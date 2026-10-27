@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
+import { DefaultIntConverters } from '@shared/tools/words/domain/blocks';
 import { BitInt } from '@shared/data-access/bitint';
 import { NumberMonitor } from '@/words/ui/monitors/number-monitor/number-monitor';
 import { ColorMonitor } from '@/words/ui/monitors/color-monitor/color-monitor';
@@ -14,6 +15,9 @@ import { NodeShell } from '../base/node-shell';
 import nodesStyles from '../nodes.module.scss';
 import { BaseNode } from '../base/base-node';
 import styles from './monitor-node.module.scss';
+
+/** A Number monitor without stored formats shows the defaults (as the menu creates it) */
+const DEFAULT_CONVERTERS = [...DefaultIntConverters];
 
 const MonitorNodeComponent: React.FC<KindNodeProps> = ({
   node,
@@ -66,8 +70,8 @@ const MonitorNodeComponent: React.FC<KindNodeProps> = ({
             {isKind(node, 'monitor.number') && (
               <NumberMonitor
                 value={bitIntValue}
-                converters={node.converters}
-                signed={node.signed}
+                converters={node.converters ?? DEFAULT_CONVERTERS}
+                signed={node.signed ?? true}
                 onSignChange={handleSignChange}
               />
             )}

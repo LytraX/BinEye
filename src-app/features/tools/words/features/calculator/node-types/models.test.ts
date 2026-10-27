@@ -1,5 +1,3 @@
-import { BitInt } from '@shared/data-access/bitint';
-import { SignMap } from '@shared/data-access/signmap';
 import { DefaultIntConverters } from '@shared/tools/words/domain/blocks';
 import { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import { isKind, kindName, kindOf, modelOf, NODE_MODELS, NodeKind } from './models';
@@ -70,9 +68,18 @@ describe('create: the defaults the toolbar, menus and drag-drop used', () => {
 
   it('Number: 0 at 8 bits, an empty sign map; Number Link: the sheet only', () => {
     const number = NODE_MODELS.number.create(AT, { refId: null });
-    expect(Object.keys(number)).toEqual(['id', 'type', 'x', 'y', 'refId', 'data']);
-    expect(number.data?.int).toEqual(new BitInt(0n, 8));
-    expect(number.data?.signMap).toEqual(new SignMap());
+    // The value is plain data (document v2), not BitInt/SignMap
+    expect(Object.keys(number)).toEqual([
+      'id',
+      'type',
+      'x',
+      'y',
+      'refId',
+      'int',
+      'intResolution',
+      'signMap',
+    ]);
+    expect(number).toMatchObject({ int: 0n, intResolution: 8, signMap: {} });
 
     const link = NODE_MODELS.number.create(AT, { refId: 'sheetA' });
     expect(link).toEqual({ id: link.id, type: 'number', ...AT, refId: 'sheetA' });

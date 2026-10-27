@@ -4,15 +4,11 @@ import { Button, Typography } from '@mui/joy';
 import cc from 'classcat';
 import { BitIntResolution } from '@shared/tools/words/domain/blocks';
 import { CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
-import { SignMap } from '@shared/data-access/signmap';
-import {
-  useCalculatorBitsSheetReference,
-  useCalculatorStore,
-} from '@/words/stores/calculator-store';
+import { useCalculatorStore } from '@/words/stores/calculator-store';
 import { CompactNumberInput } from '@/words/ui/compact-number/compact-number-input';
-import { BitsSheetRecord } from '@data-access/bitssheet';
 import { getNumberNodeIntValue } from '../../helpers/node-value-helpers';
-import { isReferencedNumberNode, numberModel } from '../../node-types/number/model';
+import { useNumberReference } from '../../hooks/sheet-values';
+import { isReferencedNumberNode, isTopSigned, numberModel } from '../../node-types/number/model';
 import type { KindNodeProps } from '../../node-types/types';
 import { Label } from '../../ui/connected-controls/label';
 import { useNodeColors } from '../use-node-colors';
@@ -39,11 +35,11 @@ const NumberNodeComponent: React.FC<KindNodeProps> = ({
   const { t } = useTranslation();
   const colors = useNodeColors(colorToken);
   const connectionDefinitions = useMemo(() => numberModel.ports(node), [node]);
-  const updateNumberNodeDataInt = useCalculatorStore(state => state.updateNumberNodeDataInt);
-  const updateNumberNodeData = useCalculatorStore(state => state.updateNumberNodeData);
-  const updateNumberNodeReference = useCalculatorStore(state => state.updateNumberNodeReference);
+  const setNumberNodeValue = useCalculatorStore(state => state.setNumberNodeValue);
+  const setNumberNodeSign = useCalculatorStore(state => state.setNumberNodeSign);
   const updateNodePosition = useCalculatorStore(state => state.updateNodePosition);
-  const refNumber = useCalculatorBitsSheetReference(node.refId);
+  // A Number Link's sheet, from the document store: the node re-renders when that sheet changes
+  const refNumber = useNumberReference(node.refId);
   // A Number Link whose sheet no longer exists
   const isReferenceMissing = isReferencedNumberNode(node) && !refNumber;
 
@@ -55,30 +51,15 @@ const NumberNodeComponent: React.FC<KindNodeProps> = ({
   // Memoize handlers to avoid recreating on every render
   const handleValueChange = useCallback(
     (value: bigint, metadata?: { signed: boolean; bits: BitIntResolution }) => {
-      if (refNumber) {
-        const newSheetData: Partial<BitsSheetRecord> = { int: value };
-        if (metadata) {
-          refNumber.signMap.setTop(metadata.bits, metadata.signed);
-          newSheetData.signMap = refNumber.signMap.getMap();
-        }
+      // A Number keeps the resolution the input chose; a Number Link writes its sheet
+      setNumberNodeValue(node.id, value, metadata?.bits);
 
-        updateNumberNodeReference(node.id, newSheetData);
-
-        return;
-      }
-
-      // Pass resolution to prevent auto-adjustment
-      updateNumberNodeDataInt(node.id, value, metadata?.bits);
-
-      // Update sign map if metadata is provided (auto-adapt mode)
+      // Update the sign if metadata is provided (auto-adapt mode)
       if (metadata) {
-        const signMap = new SignMap();
-        signMap.setTop(metadata.bits, metadata.signed);
-
-        updateNumberNodeData(node.id, { signMap });
+        setNumberNodeSign(node.id, metadata.bits, metadata.signed);
       }
     },
-    [refNumber, updateNumberNodeDataInt, node.id, updateNumberNodeReference, updateNumberNodeData]
+    [node.id, setNumberNodeValue, setNumberNodeSign]
   );
 
   const handleWidthChange = useCallback(
@@ -162,8 +143,10 @@ const NumberNodeComponent: React.FC<KindNodeProps> = ({
                 type="integer"
                 base={10}
                 intValue={intValue}
-                bits={refNumber?.int.getResolution()}
-                signed={refNumber?.signMap.getTop(refNumber.int.getResolution())}
+                bits={refNumber?.intResolution}
+                signed={
+                  refNumber ? isTopSigned(refNumber.signMap, refNumber.intResolution) : undefined
+                }
                 onChange={handleValueChange}
                 onWidthWillChange={handleWidthChange}
               />

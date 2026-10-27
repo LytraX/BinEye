@@ -2,9 +2,18 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { fileSystem, FileSystemAdapter, type FileFilter } from '@utils/filesystem';
 import { tryLoadDocumentData } from '@shared/domain/fs/document-loader';
-import { SheetTypes } from '@shared/tools/words/domain/sheet';
+import { serializeDocument } from '@shared/format/document';
 import { showSnack } from '@shared/ui/snack';
-import { useBitsStore, useSheetsStore } from '@/words/stores';
+import {
+  closeDocument,
+  markSaved,
+  newDocument,
+  openDocument,
+  useDocumentFile,
+  useDocumentStore,
+  useIsUnsaved,
+  useViewStateStore,
+} from '@/words/stores';
 import { usePrompts } from '@/words/ui/use-prompts';
 
 const BINEYE_FILE_FILTER: FileFilter = {
@@ -17,25 +26,25 @@ const BINEYE_FILE_FILTER: FileFilter = {
 export function useMainToolbarHandler() {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const isUnsaved = useSheetsStore(state => state.isUnsaved);
-  const documentFile = useSheetsStore(state => state.documentFile);
+  const isUnsaved = useIsUnsaved();
+  const documentFile = useDocumentFile();
   const { askForUnsavedFile } = usePrompts();
 
   const handleNewPress = async () => {
-    if (isUnsaved) {
+    // Read at click time: the last render can be older than the store
+    if (useViewStateStore.getState().isUnsaved) {
       const discard = await askForUnsavedFile();
       if (!discard) {
         return;
       }
     }
 
-    useBitsStore.getState().reset();
-    useSheetsStore.getState().reset();
-    useSheetsStore.getState().addSheet(SheetTypes.Number);
+    newDocument();
   };
 
   const handleOpenPress = async () => {
-    if (isUnsaved) {
+    // Read at click time: the last render can be older than the store
+    if (useViewStateStore.getState().isUnsaved) {
       const discard = await askForUnsavedFile();
       if (!discard) {
         return;
@@ -48,7 +57,7 @@ export function useMainToolbarHandler() {
       const loaded = tryLoadDocumentData({ showErrorSnack: true, data: file.content });
 
       if (loaded.success) {
-        useSheetsStore.getState().loadWordsDocument(loaded.data, {
+        openDocument(loaded.data, {
           name: file.fileHandle.name || 'Untitled.words.bineye',
           path: file.fileHandle.path,
         });
@@ -65,9 +74,8 @@ export function useMainToolbarHandler() {
 
   const doSaveFile = async (askForFile = false) => {
     try {
-      const document = useSheetsStore.getState().getWordsDocument();
-      const documentFile = useSheetsStore.getState().documentFile;
-      const fileData = document.toFileData();
+      const documentFile = useViewStateStore.getState().file;
+      const fileData = serializeDocument(useDocumentStore.getState().getDocument());
       const file = await fileSystem.saveFile(
         fileData,
         documentFile
@@ -80,9 +88,7 @@ export function useMainToolbarHandler() {
         BINEYE_FILE_FILTER
       );
 
-      useSheetsStore
-        .getState()
-        .updateWordsDocumentFileState(file.fileHandle ?? documentFile, false);
+      markSaved(file.fileHandle ?? documentFile);
     } catch (error) {
       if (FileSystemAdapter.isDialogAbortError(error)) {
         return;
@@ -101,15 +107,15 @@ export function useMainToolbarHandler() {
   };
 
   const handleClosePress = async () => {
-    if (isUnsaved) {
+    // Read at click time: the last render can be older than the store
+    if (useViewStateStore.getState().isUnsaved) {
       const discard = await askForUnsavedFile();
       if (!discard) {
         return;
       }
     }
 
-    useSheetsStore.getState().reset();
-    useBitsStore.getState().reset();
+    closeDocument();
   };
 
   return {

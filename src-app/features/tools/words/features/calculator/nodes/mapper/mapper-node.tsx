@@ -29,14 +29,13 @@ const MapperNodeComponent: React.FC<KindNodeProps> = ({
     throw new Error('MapperNode can only render nodes of type "mapper"');
   }
 
-  const { colors, title, connectionDefinitions, nodes, edges } = useMapperNodeHandler({
+  const { colors, title, connectionDefinitions, edges } = useMapperNodeHandler({
     node,
     colorToken,
     titleKey,
   });
   const { handleBitsValueChange } = useBitsMapperHandler({
     node,
-    nodes,
     edges,
     value,
   });
@@ -56,7 +55,6 @@ const MapperNodeComponent: React.FC<KindNodeProps> = ({
   );
   const { color32Value, handleColor32ComponentChange } = useColor32MapperHandler({
     node,
-    nodes,
     edges,
     value,
     editableChannels,

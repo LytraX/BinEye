@@ -90,7 +90,9 @@ export function isColor32InputInvalid(
     // Actual source bit resolution: pre-computed when given, otherwise from the node's value
     const sourceBits: BitIntResolution | undefined = nodeBitResolutions
       ? nodeBitResolutions.get(sourceNode.id)
-      : sourceNode.data?.int?.getResolution();
+      : sourceNode.refId === null
+        ? sourceNode.intResolution
+        : undefined;
 
     // If bit resolution doesn't match, mark as invalid
     if (sourceBits !== undefined && sourceBits !== expectedBits) {

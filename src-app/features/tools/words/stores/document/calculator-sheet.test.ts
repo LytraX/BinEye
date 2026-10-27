@@ -1,0 +1,215 @@
+import { CalculatorSheetV2, NodeV2 } from '@shared/format/document';
+import { createCalculatorSheet } from './sheets';
+import {
+  addNode,
+  connect,
+  disconnectPort,
+  disconnectReceiver,
+  linkNumberNode,
+  moveNode,
+  nodesById,
+  removeNode,
+  setInputCount,
+  setMonitorFormats,
+  setMonitorSigned,
+  setNumberNodeValue,
+  setViewport,
+  toggleSelection,
+  unlinkNumberNode,
+} from './calculator-sheet';
+
+const num: NodeV2 = {
+  id: 'n',
+  type: 'number',
+  x: 0,
+  y: 0,
+  refId: null,
+  int: 0xf0n,
+  intResolution: 8,
+  signMap: {},
+};
+const link: NodeV2 = { id: 'link', type: 'number', x: 0, y: 100, refId: 'sheetA' };
+const and: NodeV2 = {
+  id: 'and',
+  type: 'operation',
+  x: 300,
+  y: 0,
+  operation: 'bitwise-and',
+  inputCount: 3,
+};
+const words: NodeV2 = {
+  id: 'w',
+  type: 'selector',
+  x: 600,
+  y: 0,
+  selectorType: 'integer-words',
+  selections: [{ bits: 8, index: 0 }],
+};
+const mon: NodeV2 = {
+  id: 'm',
+  type: 'monitor',
+  x: 900,
+  y: 0,
+  monitorType: 'number',
+  converters: ['A16'],
+  signed: false,
+};
+const opaque = { id: 'x', type: 'composer', x: 1, y: 2, parts: [1] } as NodeV2;
+
+function graph(): CalculatorSheetV2 {
+  let sheet = [num, link, and, words, mon, opaque].reduce(
+    addNode,
+    createCalculatorSheet('c', 'Calculator A')
+  );
+  sheet = connect(sheet, { node: 'n', port: 'output' }, { node: 'and', port: 'input-a' });
+  sheet = connect(sheet, { node: 'link', port: 'output' }, { node: 'and', port: 'input-c' });
+  sheet = connect(sheet, { node: 'and', port: 'output' }, { node: 'w', port: 'input' });
+  sheet = connect(sheet, { node: 'w', port: 'output-8-0' }, { node: 'm', port: 'input' });
+  sheet = connect(sheet, { node: 'n', port: 'output' }, { node: 'x', port: 'input-low' });
+  return sheet;
+}
+
+const edge = (from: string, fromPort: string, to: string, toPort: string) => ({
+  from: { node: from, port: fromPort },
+  to: { node: to, port: toPort },
+});
+
+describe('calculator sheet: nodes', () => {
+  it('addNode appends; moveNode moves one node and keeps the others', () => {
+    const sheet = graph();
+    expect(sheet.nodes.map(n => n.id)).toEqual(['n', 'link', 'and', 'w', 'm', 'x']);
+    const moved = moveNode(sheet, 'and', 10, 20);
+    expect(moved.nodes[2]).toMatchObject({ id: 'and', x: 10, y: 20 });
+    expect(moved.nodes[0]).toBe(sheet.nodes[0]);
+    expect(moved.edges).toBe(sheet.edges);
+    expect(moveNode(sheet, 'and', 300, 0)).toBe(sheet);
+    expect(moveNode(sheet, 'nope', 1, 1)).toBe(sheet);
+    // Unknown kinds can be moved too, and keep their fields
+    expect(moveNode(sheet, 'x', 5, 5).nodes[5]).toEqual({ ...opaque, x: 5, y: 5 });
+  });
+
+  it('removeNode removes the node and every edge on either end', () => {
+    const sheet = removeNode(graph(), 'and');
+    expect(sheet.nodes.map(n => n.id)).toEqual(['n', 'link', 'w', 'm', 'x']);
+    expect(sheet.edges).toEqual([
+      edge('w', 'output-8-0', 'm', 'input'),
+      edge('n', 'output', 'x', 'input-low'),
+    ]);
+    const unchanged = graph();
+    expect(removeNode(unchanged, 'nope')).toBe(unchanged);
+  });
+
+  it('nodesById is memoized on the node array', () => {
+    const sheet = graph();
+    expect(nodesById(sheet).get('w')).toBe(words);
+    expect(nodesById(sheet)).toBe(nodesById({ ...sheet }));
+    expect(nodesById(moveNode(sheet, 'w', 1, 1))).not.toBe(nodesById(sheet));
+  });
+});
+
+describe('calculator sheet: edges', () => {
+  it('connect replaces the receiver edge; the same edge changes nothing', () => {
+    const sheet = graph();
+    const replaced = connect(
+      sheet,
+      { node: 'link', port: 'output' },
+      { node: 'and', port: 'input-a' }
+    );
+    expect(replaced.edges.filter(e => e.to.node === 'and' && e.to.port === 'input-a')).toEqual([
+      edge('link', 'output', 'and', 'input-a'),
+    ]);
+    expect(connect(sheet, { node: 'n', port: 'output' }, { node: 'and', port: 'input-a' })).toBe(
+      sheet
+    );
+  });
+
+  it('disconnectReceiver removes one edge; disconnectPort every edge of a port', () => {
+    const sheet = graph();
+    expect(disconnectReceiver(sheet, { node: 'and', port: 'input-a' }).edges).toHaveLength(4);
+    expect(disconnectReceiver(sheet, { node: 'and', port: 'input-b' })).toBe(sheet);
+    const noOutput = disconnectPort(sheet, { node: 'n', port: 'output' });
+    expect(noOutput.edges.some(e => e.from.node === 'n')).toBe(false);
+    expect(noOutput.edges).toHaveLength(3);
+  });
+
+  it('setInputCount drops the edges of the inputs it removes', () => {
+    const sheet = setInputCount(graph(), 'and', 2);
+    expect(sheet.nodes[2]).toMatchObject({ inputCount: 2 });
+    expect(sheet.edges.some(e => e.to.node === 'and' && e.to.port === 'input-c')).toBe(false);
+    expect(sheet.edges.some(e => e.to.node === 'and' && e.to.port === 'input-a')).toBe(true);
+    expect(setInputCount(sheet, 'and', 2)).toBe(sheet);
+    expect(setInputCount(sheet, 'n', 4)).toBe(sheet);
+    // Raising it keeps every edge
+    expect(setInputCount(sheet, 'and', 6).edges).toBe(sheet.edges);
+  });
+
+  it('toggleSelection adds a word, or removes it with its edges', () => {
+    const sheet = graph();
+    const added = toggleSelection(sheet, 'w', { bits: 32, index: 0 });
+    expect(added.nodes[3]).toMatchObject({
+      selections: [
+        { bits: 8, index: 0 },
+        { bits: 32, index: 0 },
+      ],
+    });
+    expect(added.edges).toBe(sheet.edges);
+    const removed = toggleSelection(added, 'w', { bits: 8, index: 0 });
+    expect(removed.nodes[3]).toMatchObject({ selections: [{ bits: 32, index: 0 }] });
+    expect(removed.edges.some(e => e.from.node === 'w')).toBe(false);
+    expect(toggleSelection(added, 'm', { bits: 8, index: 0 })).toBe(added);
+  });
+});
+
+describe('calculator sheet: node data', () => {
+  it('setNumberNodeValue sets the value masked to the resolution, and the signs', () => {
+    const sheet = graph();
+    expect(setNumberNodeValue(sheet, 'n', { int: 0x1ffn }).nodes[0]).toMatchObject({
+      int: 0xffn,
+      intResolution: 8,
+    });
+    expect(
+      setNumberNodeValue(sheet, 'n', { int: 0x1ffn, intResolution: 16, signMap: { '0:16': true } })
+        .nodes[0]
+    ).toMatchObject({ int: 0x1ffn, intResolution: 16, signMap: { '0:16': true } });
+    expect(setNumberNodeValue(sheet, 'n', { int: 0xf0n, signMap: {} })).toBe(sheet);
+    // Not on links
+    expect(setNumberNodeValue(sheet, 'link', { int: 1n })).toBe(sheet);
+  });
+
+  it('linkNumberNode drops the value; unlinkNumberNode gives it one', () => {
+    const sheet = graph();
+    const linked = linkNumberNode(sheet, 'n', 'sheetB');
+    expect(linked.nodes[0]).toEqual({ id: 'n', type: 'number', x: 0, y: 0, refId: 'sheetB' });
+    expect(linked.edges).toBe(sheet.edges);
+    const unlinked = unlinkNumberNode(sheet, 'link', {
+      int: 0x1ffn,
+      intResolution: 8,
+      signMap: { '0:8': true },
+    });
+    expect(unlinked.nodes[1]).toEqual({
+      id: 'link',
+      type: 'number',
+      x: 0,
+      y: 100,
+      refId: null,
+      int: 0xffn,
+      intResolution: 8,
+      signMap: { '0:8': true },
+    });
+    expect(unlinkNumberNode(sheet, 'n', { int: 0n, intResolution: 8, signMap: {} })).toBe(sheet);
+  });
+
+  it('setMonitorFormats and setMonitorSigned', () => {
+    const sheet = graph();
+    expect(setMonitorFormats(sheet, 'm', ['A2']).nodes[4]).toMatchObject({ converters: ['A2'] });
+    expect(setMonitorSigned(sheet, 'm', true).nodes[4]).toMatchObject({ signed: true });
+    expect(setMonitorSigned(sheet, 'm', false)).toBe(sheet);
+    expect(setMonitorSigned(sheet, 'and', true)).toBe(sheet);
+  });
+
+  it('setViewport', () => {
+    const sheet = graph();
+    expect(setViewport(sheet, 2, { x: 3, y: 4 })).toMatchObject({ zoom: 2, pan: { x: 3, y: 4 } });
+    expect(setViewport(sheet, 1, { x: 0, y: 0 })).toBe(sheet);
+  });
+});

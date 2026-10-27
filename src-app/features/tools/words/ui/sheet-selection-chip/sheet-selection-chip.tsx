@@ -1,8 +1,7 @@
 import { Chip } from '@mui/joy';
-import { WordsSheet } from '@data-access/types';
 
 interface SheetSelectionChipProps {
-  sheet: WordsSheet;
+  sheet: { id: string; displayName: string };
   selected?: boolean;
   onClick?: () => void;
 }

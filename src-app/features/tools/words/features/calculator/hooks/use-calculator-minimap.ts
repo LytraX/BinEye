@@ -1,6 +1,7 @@
 import { useRef, useEffect, useCallback } from 'react';
 import { CalculatorNode } from '@shared/tools/words/domain/nodes';
-import { useCalculatorStore } from '@/words/stores/calculator-store';
+import { getCalculatorNodes, useCalculatorStore } from '@/words/stores/calculator-store';
+import { selectCalculatorSheet, useDocumentStore } from '@/words/stores/document-store';
 import { CalculatorEngine } from '../engine/calculator-engine';
 import { nodeAccentColor, nodeColorToken, nodeMinSize } from '../node-types/registry';
 
@@ -96,7 +97,7 @@ export function useCalculatorMinimap({
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const { nodes } = useCalculatorStore.getState();
+    const nodes = getCalculatorNodes();
     const bounds = computeBounds(engine, nodes);
 
     // Set canvas resolution for crisp rendering
@@ -160,11 +161,20 @@ export function useCalculatorMinimap({
   }, [draw]);
 
   useEffect(() => {
-    const unsubscribeStore = useCalculatorStore.subscribe((state, prev) => {
-      if (state.nodes !== prev.nodes) {
+    // Redraw when the shown sheet's nodes change, or another sheet is shown
+    const shownNodes = () =>
+      selectCalculatorSheet(useDocumentStore.getState(), useCalculatorStore.getState().sheetId)
+        ?.nodes;
+    let nodes = shownNodes();
+    const redrawOnNodes = () => {
+      const next = shownNodes();
+      if (next !== nodes) {
+        nodes = next;
         scheduleDraw();
       }
-    });
+    };
+    const unsubscribeDocument = useDocumentStore.subscribe(redrawOnNodes);
+    const unsubscribeStore = useCalculatorStore.subscribe(redrawOnNodes);
     const unsubscribeViewport = engine.subscribeViewport(scheduleDraw);
     const unsubscribeLayout = engine.subscribeLayout(scheduleDraw);
 
@@ -177,6 +187,7 @@ export function useCalculatorMinimap({
     scheduleDraw();
 
     return () => {
+      unsubscribeDocument();
       unsubscribeStore();
       unsubscribeViewport();
       unsubscribeLayout();

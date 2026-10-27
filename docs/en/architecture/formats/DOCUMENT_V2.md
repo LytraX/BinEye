@@ -172,7 +172,7 @@ The planned `composer` and `converter` (they exist in the app's enum) are unknow
 The calculator shows such a node as a plain frame named after its kind (`composer`,
 `monitor.graph`). It can be moved and deleted; it has no ports, so its edges are kept but not
 drawn. In code, `hasUnknownKind(node)` (`document/v2.ts`) decides, for the reader and for the
-app's store bridge.
+app (`kindOf` returns `null` for such a node).
 
 Version 1 documents are read with the frozen v1 schema, which knows only these subtypes: a v1
 document with an unknown subtype still fails.
@@ -267,16 +267,24 @@ writes against a frozen copy of 1.5.4's schema.
 | v2 schema and domain types (the schema's output: plain data, `bigint` integers) | `src-shared/typescript/format/document/v2.ts` |
 | v1 reading schema (frozen) | `src-shared/typescript/format/__frozen__/document-v1.ts` |
 | Error messages | `src-shared/typescript/domain/fs/document-loader.ts` (`tryLoadDocumentData`) |
-| Store bridge (temporary, removed in R5) | `src-app/domain/fs/document-adapter.ts` |
+| The document in the app | `src-app/features/tools/words/stores/document-store.ts` (see [State Management](../STATE_MANAGEMENT.md)) |
 
 ## Loading into the stores
 
-`loadWordsDocument(document: DocumentV2, file?)`. The stores still hold the pre-2.0 classes, so the
-temporary adapter converts each sheet into them: number values become `BitInt`/`SignMap`. The
-calculator store holds `edges` and Integer Words `selections` in the v2 shape, so they pass through
-(copied); see [Graph and Values](../sheets/calculator/GRAPH.md). An unknown node goes into the
-calculator store as its v2 object. Saving converts back.
+`openDocument(document: DocumentV2, file?, { keepViewState? })`
+(`src-app/features/tools/words/stores/sheet-actions.ts`). The document store holds the document as
+the codec returns it: there is no conversion, and saving writes
+`useDocumentStore.getState().getDocument()` back through the codec. Unknown nodes are kept as their
+v2 objects, number values stay `bigint`, `edges` and Integer Words `selections` stay as they are.
 
-The rest is as before (see [Document v1](DOCUMENT_V1.md#loading-into-the-stores-pre-20-code)),
-with one change: a domain store (bits, calculator) whose sheet isn't in the loaded document is
-reset, instead of keeping the previous document's sheet.
+- The active sheet stays when the document has it, otherwise the first sheet is active.
+- Number sheets start with the default view state (nothing focused, no scroll, no flags). With
+  `keepViewState` (the document VS Code sends), sheets still in the document keep theirs.
+- The file is the one opened (`Untitled.words.bineye` when there is none); the document is unsaved
+  when the file has no path.
+- The active sheet's view store (bits or calculator) loads it. The other one follows the document:
+  it reloads its sheet when the document still has it, and is reset otherwise.
+
+A Number monitor stored without `converters`/`signed` is held without them too, and shown with
+the defaults (formats `A2`, `A8`, `A16`, signed). Before R5a, the store bridge filled the defaults
+in on load, so a save wrote them; it now writes the monitor as it was read.

@@ -38,19 +38,17 @@ not kept between launches.
 | --- | --- |
 | Document codec (all versions in, v2 out) | `src-shared/typescript/format/document/` (`parseDocument`, `serializeDocument`, `toDocumentJson`, `upgradeV1ToV2`; v2 schema and domain types in `v2.ts`) |
 | Document v1 reading schema (frozen) | `src-shared/typescript/format/__frozen__/document-v1.ts` |
-| Document loading (all entry points) | `src-shared/typescript/domain/fs/document-loader.ts` (`tryLoadDocumentData`: `parseDocument` plus the error messages), then `useSheetsStore.loadWordsDocument(DocumentV2)` |
-| Document writing | `useSheetsStore.getWordsDocument()` → `WordsDocument` (`src-app/domain/fs/words-document.ts`) → `toFileData()` (`serializeDocument`) or `toData()` (`toDocumentJson`, for VS Code) |
-| Store bridge (temporary, removed in R3/R5) | `src-app/domain/fs/document-adapter.ts`: v2 data ↔ `BitsSheet`/`CalculatorSheet`, `edges` ↔ `connections`, `selections` ↔ `output-*` keys, `BitInt`/`SignMap` ↔ plain values |
+| Document loading (all entry points) | `src-shared/typescript/domain/fs/document-loader.ts` (`tryLoadDocumentData`: `parseDocument` plus the error messages), then `openDocument(DocumentV2)` (`src-app/features/tools/words/stores/sheet-actions.ts`) into the document store |
+| Document writing | `useDocumentStore.getState().getDocument()` → `serializeDocument` (Save) or `toDocumentJson` (VS Code's `updateDocument`, `src-app/features/tools/words/stores/persistence.ts`) |
 | Session codec (v2 in and out) | `src-shared/typescript/format/session/` (`parseSession`, `serializeSession`, `toSessionJson`, `detectSessionVersion`) |
 | Legacy session reader (frozen) | `src-shared/typescript/format/session/legacy/` (own `SuperJSON` instance; plain data, then session v2 through the document v1 → v2 upgrade) |
-| Session storage | `src-app/features/tools/words/stores/session-storage.ts` (reading steps, migration, unreadable copies, the snack); host storage in `src-app/utils/store/host-storage.ts`; `persist` options in `src-app/features/tools/words/stores/sheets-store.ts` |
-| Session bridge (temporary, removed in R3/R5) | `src-app/domain/fs/session-adapter.ts`: session v2 ↔ store state, view state ↔ `BitsSheet` fields |
-| Words settings reading | `src-app/features/tools/words/stores/words-settings-serializer.ts` |
+| Session storage | `src-app/features/tools/words/stores/session-storage.ts` (reading steps, migration, unreadable copies, the snack); host storage in `src-app/utils/store/host-storage.ts`; written by the subscriber in `src-app/features/tools/words/stores/persistence.ts` |
+| Words settings reading and writing | `src-app/features/tools/words/stores/words-settings.ts` |
 | 1.5.4 code | `git show master:<path>` (master `cf760fa` is 1.5.4) |
 
 Document entry points, all through `tryLoadDocumentData` (and so the codec):
 
-| Entry point | Code | Input | File passed to `loadWordsDocument` |
+| Entry point | Code | Input | File passed to `openDocument` |
 | --- | --- | --- | --- |
 | Open (toolbar) | `use-main-toolbar-handler.ts` | file text | `{name, path}` (`path` only on desktop) |
 | Desktop start arguments | `use-index-controller-handler.ts` | file text | `{name, path}` |
@@ -69,10 +67,11 @@ see its README). Any change to what BinEye reads or writes fails one of them:
 | --- | --- |
 | `src-shared/typescript/format/document-codec.test.ts` | The codec: every legacy fixture upgrades to its expected v2 fixture (`__fixtures__/v2/`); v2 parse → serialize → parse; unknown node types and subtypes; version and value errors; edge normalization; detection |
 | `src-shared/typescript/format/document-reading.test.ts` | What `tryLoadDocumentData` returns for every fixture (all entry points) |
-| `src-app/features/tools/words/stores/sheets-store.document.test.ts` | Loading into the stores (through the adapter), saving v2, load → save → load, and load → save giving the v2 fixture |
+| `src-app/features/tools/words/stores/sheets-store.document.test.ts` | Loading into the stores (the document store, the view state, the bits and calculator stores), saving v2, load → save → load, and load → save giving the v2 fixture |
 | `src-shared/typescript/format/session-codec.test.ts` | The session codec: every legacy session fixture converts to its session v2 fixture (`__fixtures__/session-v2/`); v2 parse → serialize → parse; detection; view rules; read errors |
 | `src-app/features/tools/words/stores/sheets-store.session.test.ts` | The store and storage: legacy migration (written right away, legacy byte-identical), both keys present, unreadable values (new and legacy), newer versions, VS Code variants and the document sent after `ready`, saving and rehydrating again |
-| `src-app/features/tools/words/stores/words-settings-serializer.test.ts` | `tool-words-settings`: readable and unreadable values through valtio-persist's `persist()` |
+| `src-app/features/tools/words/stores/words-settings.test.ts` | `tool-words-settings`: readable and unreadable values, the shallow merge, the 100 ms write |
+| `src-app/features/tools/words/stores/persistence.test.ts` | When the session is written (debounce, flushes), the unsaved flag, the VS Code sync and its load guard |
 | `src-app/domain/fs/words-document.test.ts` | Number-only documents 2.0 writes still open in 1.5.4 (frozen copy of its schema in `src-shared/typescript/format/__frozen__/v1-1.5.4.ts`) |
 
 Behaviour that was known to be wrong was pinned as it was and marked `// R2 changes this:` in the

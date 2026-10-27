@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router';
 import { BinEyeTools } from '@shared/domain/tools';
 import { tryLoadDocumentData } from '@shared/domain/fs/document-loader';
 import { vscodeApi } from '@utils/system';
-import { useSheetsStore } from '@/words/stores';
+import { openDocument } from '@/words/stores';
 import { AlertProps } from '@mui/joy';
 import { FileSystemAdapter } from '@utils/filesystem';
 import { loadVscodeDocument } from './load-vscode-document';
@@ -82,10 +82,7 @@ export function useIndexControllerHandler() {
           if (loaded.tool === BinEyeTools.Words) {
             setLoadingError(null);
             const fileName = FileSystemAdapter.getFileNameFromPath(filePath);
-            useSheetsStore.getState().loadWordsDocument(loaded.data, {
-              path: filePath,
-              name: fileName,
-            });
+            openDocument(loaded.data, { path: filePath, name: fileName });
             await navigate('/tools/words');
             return true;
           }

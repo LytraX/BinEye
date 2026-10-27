@@ -67,20 +67,22 @@ Unknown fields are ignored when read and not written back.
 
 ## Writing
 
-- What the sheets store persists (`sheets`, `activeSheetKey`, `documentFile`, `isUnsaved`), through
-  zustand `persist` with a custom storage (`createSessionStorage`).
-- The timing is unchanged from 1.5.4: on every `set()` of the sheets store, and explicitly through
-  `persistState()` from `updateBitsSheet` / `updateCalculatorSheet` / `updateSheet`. Each write
-  serializes the whole session, synchronously. (Debounced, subscriber-based persistence is R5a.)
-- Every number sheet gets a `view.sheets` entry. A store `focusedBlock` with a `null` part is
-  written as `null`. A missing `documentFile` is `file: null`; a missing `isUnsaved` is `false`.
+- The document store's document and the view-state store's state (`sessionFromStores` in
+  `session-storage.ts`; see [State Management](../STATE_MANAGEMENT.md)).
+- **When:** a subscriber writes the session 250 ms after the document or the view state last
+  changed (one write per burst of edits), and at once when the page is hidden or closed
+  (`pagehide`, `visibilitychange` to hidden). Each write serializes the whole session. (Before
+  R5a: synchronously, on every change of the sheets store.)
+- Every number sheet gets a `view.sheets` entry (the defaults when it has none). No file is
+  `file: null`.
 
 ## Reading
 
-On start, when the sheets store module loads (synchronously):
+On start, when the stores load (`stores/persistence.ts`, synchronously, before its subscribers
+start):
 
 1. **`bineye.session` exists:** it is read.
-   - Readable: the store is restored from it.
+   - Readable: the document store and the view-state store are restored from it.
    - Not readable (not JSON, another `format`, a `version` other than 2, a `view` that doesn't match
      the format, or a document the codec refuses): see [Unreadable values](#unreadable-values).
      A `version` above 2 (or a document `version` above 2) is unreadable too, with its own message.
@@ -100,8 +102,8 @@ Reading doesn't write `bineye.session` back (except for the one-time migration i
 - An `activeSheetId` that isn't in the document becomes the first sheet's id, or `null` when the
   document has no sheets.
 
-The domain stores (bits, calculator) are not set by reading; the sheet views set them when they
-mount, as before.
+The bits and calculator stores are not set by reading; the surface shows the active sheet when
+it mounts (`showActiveSheet`), as before.
 
 ### Converting the legacy session
 
@@ -149,14 +151,14 @@ Messages: `messages.session.restore.unreadable` and `messages.session.restore.ne
 
 ## VS Code
 
-The session is restored from the webview state when the store loads. The extension then sends the
+The session is restored from the webview state when the stores load. The extension then sends the
 document after the webview reports `ready` (and again when the text document changes outside the
 webview). Loading it:
 
 - replaces the sheets with the document's, but **keeps the restored view state** (focus, scroll,
   flags) of number sheets whose id is still in the document; new sheets get the defaults;
 - keeps the active sheet when the document still has it, otherwise the first sheet;
-- sets `documentFile.name` from the `filePath` the extension sends (the last path segment, for
+- sets the file name from the `filePath` the extension sends (the last path segment, for
   example `Example.words.bineye`, or `Untitled-1` for an untitled document). Without a `filePath`
   it is `Untitled.words.bineye`. `isUnsaved` stays `true` there, as before (the text document tracks
   unsaved changes in VS Code).
@@ -167,7 +169,7 @@ webview). Loading it:
 | --- | --- |
 | Codec: `parseSession`, `serializeSession`, `toSessionJson`, `detectSessionVersion`, view rules | `src-shared/typescript/format/session/` (plain TypeScript and zod/mini, no app imports) |
 | Legacy reader (frozen): `readLegacySession` (plain data), `legacySessionToV2`, `parseLegacySession` | `src-shared/typescript/format/session/legacy/` |
-| Store bridge (temporary, removed in R3/R5): session v2 ↔ store state | `src-app/domain/fs/session-adapter.ts`, with `document-adapter.ts` for the document |
-| Storage: the reading steps, migration, unreadable copies, the notice | `src-app/features/tools/words/stores/session-storage.ts` |
+| Storage: the reading steps, migration, unreadable copies, the notice; session ↔ stores (`sessionFromStores`, `restoreSession`) | `src-app/features/tools/words/stores/session-storage.ts` |
+| When it is written (the subscriber, the flushes) | `src-app/features/tools/words/stores/persistence.ts` |
 | Host storage (localStorage or VS Code state), `keepUnreadable` | `src-app/utils/store/host-storage.ts` |
 | VS Code document load | `src-app/features/index-controller/load-vscode-document.ts` |

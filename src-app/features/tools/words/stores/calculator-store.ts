@@ -1,43 +1,25 @@
+/**
+ * The calculator's UI state: which calculator sheet the view shows (`sheetId`), the connection
+ * being dragged, the hovered port, Space, node z-order and the menus. None of it is persisted.
+ *
+ * The sheet itself (nodes, edges, viewport) is in the document store; the views read it by
+ * `sheetId`. The document actions here are shortcuts for the shown sheet: each forwards to the
+ * document store's action (Number Link writes go to the linked number sheet).
+ * Spec: docs/en/architecture/STATE_MANAGEMENT.md.
+ */
 import { create } from 'zustand';
-import { proxyMap } from 'valtio/utils';
-import { useSnapshot } from 'valtio';
-import { BitIntResolution } from '@shared/tools/words/domain/blocks';
-import {
-  CalculatorNode,
-  CalculatorNodeId,
-  CalculatorNodeTypes,
-  CalculatorNumberNodeData,
-} from '@shared/tools/words/domain/nodes';
+import { Resolution } from '@shared/format/document';
+import { CalculatorNode, CalculatorNodeId } from '@shared/tools/words/domain/nodes';
 import { Point, SheetId } from '@shared/tools/words/domain/sheet';
-import { SignMap } from '@shared/data-access/signmap';
-import { BitInt } from '@shared/data-access/bitint';
-import { CalculatorSheet } from '@data-access/calculatorsheet';
-import { BitsSheetRecord } from '@data-access/bitssheet';
-import {
-  getNumberNodeIntValue,
-  mergeLowBits,
-} from '../features/calculator/helpers/node-value-helpers';
+import { getNumberNodeIntValue } from '../features/calculator/helpers/node-value-helpers';
 import { ConnectionState } from '../features/calculator/types/connections';
 import {
-  isBitIntNumberNode,
   isReferencedNumberNode,
+  isValueNumberNode,
 } from '../features/calculator/node-types/number/model';
-import * as graph from '../features/calculator/graph/edges';
-import { Edge } from '../features/calculator/graph/edges';
-import { getNodeConnectionDefinitions } from '../features/calculator/helpers/connection-helpers';
-import {
-  integerWordsPortId,
-  sameSelection,
-  Selection,
-} from '../features/calculator/node-types/selector-integer-words/ports';
-import { useSheetsStore } from './sheets-store';
-
-const ENABLE_CALCULATOR_PERSISTENCE = true;
-
-export interface BitsSheetReference extends Pick<BitsSheetRecord, 'id' | 'displayName'> {
-  int: BitInt;
-  signMap: SignMap;
-}
+import { Selection } from '../features/calculator/node-types/selector-integer-words/ports';
+import { selectCalculatorSheet, selectNumberSheet, useDocumentStore } from './document-store';
+import { mergeLowBits } from './document/number-sheet';
 
 interface MoreMenuContext {
   anchorEl: HTMLElement | null;
@@ -53,18 +35,8 @@ interface PaletteMenuContext {
 }
 
 interface CalculatorState {
+  /** The calculator sheet the view shows ('' for none) */
   sheetId: SheetId;
-  // Persisted viewport. The live viewport is owned by the calculator engine, which commits here
-  // once a pan/zoom gesture settles.
-  zoom: number;
-  pan: Point;
-  nodes: CalculatorNode[];
-  /**
-   * The connections, each once (see features/calculator/graph/). Immutable: every change makes a
-   * new array, so consumers can memoize on its identity.
-   */
-  edges: Edge[];
-  bitsSheetReferences: Map<SheetId, BitsSheetReference>;
 
   // Interaction state
   connectionState: ConnectionState | null;
@@ -75,50 +47,17 @@ interface CalculatorState {
   paletteMenu: PaletteMenuContext;
 }
 
-interface UpdateNodeIntOptions {
-  keepResolution?: boolean;
-}
-
-interface UpdateNodeReferenceOptions {
-  /**
-   * Write only the value's low `width` bits, merged into the reference's existing value and
-   * resolution. Without it the whole value is written at the reference's resolution.
-   */
-  width?: number;
-}
-
 interface CalculatorStore extends CalculatorState {
-  // Sheet management
   reset(): void;
-  setSheet: (sheet: CalculatorSheet) => void;
+  /** Show a calculator sheet; z-order starts in node order */
+  setSheet: (sheetId: SheetId) => void;
 
-  // Viewport (persist only; see CalculatorState.zoom)
+  // Document actions for the shown sheet (see the module comment)
+  /** Persist a settled viewport; `sheetId` for a late commit to a sheet no longer shown */
   setViewport: (zoom: number, pan: Point, sheetId?: SheetId) => void;
-
-  // Node management
   addNode: (node: CalculatorNode) => void;
   updateNodePosition: (nodeId: CalculatorNodeId, x: number, y: number) => void;
-  updateNumberNodeData: (
-    nodeId: CalculatorNodeId,
-    data: Partial<CalculatorNumberNodeData> | null
-  ) => void;
-  updateNumberNodeDataInt: (
-    nodeId: CalculatorNodeId,
-    int: BitInt | string | bigint | number | null,
-    resolution?: BitIntResolution,
-    options?: UpdateNodeIntOptions
-  ) => void;
-  updateNumberNodeReference: (
-    nodeId: CalculatorNodeId,
-    data: Partial<BitsSheetRecord>,
-    options?: UpdateNodeReferenceOptions
-  ) => void;
-  updateNodeInputCount: (nodeId: CalculatorNodeId, inputCount: number) => void;
-  updateMonitorNodeConverters: (nodeId: CalculatorNodeId, converters: string[]) => void;
-  updateMonitorNodeSigned: (nodeId: CalculatorNodeId, signed: boolean) => void;
   removeNode: (nodeId: CalculatorNodeId) => void;
-
-  // Connection management (edge bookkeeping is in features/calculator/graph/)
   /** Connect a transmitter to a receiver, replacing the receiver's existing edge */
   connectNodes: (
     fromNodeId: string,
@@ -128,8 +67,6 @@ interface CalculatorStore extends CalculatorState {
   ) => void;
   /** Remove every edge of a port, on either end */
   disconnectPoint: (nodeId: string, pointId: string) => void;
-  /** Select an Integer Words word, or deselect it and remove its edges */
-  toggleIntegerWordsSelection: (nodeId: CalculatorNodeId, selection: Selection) => void;
   /** Remove the edge of a receiver (dragged off it) */
   disconnectTransmitterConnection: (
     transmitterNodeId: string,
@@ -137,8 +74,27 @@ interface CalculatorStore extends CalculatorState {
     receiverNodeId: string,
     receiverPointId: string
   ) => void;
-  /** Replace the edges with `update(edges)` and persist them (internal) */
-  setEdges: (update: (edges: Edge[]) => Edge[]) => void;
+  /** Select an Integer Words word, or deselect it and remove its edges */
+  toggleIntegerWordsSelection: (nodeId: CalculatorNodeId, selection: Selection) => void;
+  updateNodeInputCount: (nodeId: CalculatorNodeId, inputCount: number) => void;
+  updateMonitorNodeConverters: (nodeId: CalculatorNodeId, converters: string[]) => void;
+  updateMonitorNodeSigned: (nodeId: CalculatorNodeId, signed: boolean) => void;
+  /**
+   * Set a Number node's whole value: a Number's own (at `resolution`, or its current one), or the
+   * linked sheet's (at the sheet's resolution)
+   */
+  setNumberNodeValue: (nodeId: CalculatorNodeId, int: bigint, resolution?: Resolution) => void;
+  /** Write only the low `width` bits of a Number node's value (its own, or the linked sheet's) */
+  setNumberNodeLowBits: (nodeId: CalculatorNodeId, int: bigint, width: number) => void;
+  /**
+   * Mark a Number node's value signed or not at `bits`: a Number's signs become just that one, a
+   * linked sheet's signs keep the others
+   */
+  setNumberNodeSign: (nodeId: CalculatorNodeId, bits: number, signed: boolean) => void;
+  linkNumberNodeToBitsSheet: (nodeId: CalculatorNodeId, sheetId: SheetId) => void;
+  /** A Number Link becomes a Number with the linked sheet's value (zero when it is missing) */
+  unlinkNumberNode: (nodeId: CalculatorNodeId) => void;
+  clipboardCopyNumberNode: (node: CalculatorNode) => Promise<void>;
 
   // Interaction state
   setConnectionState: (state: ConnectionState | null) => void;
@@ -151,23 +107,10 @@ interface CalculatorStore extends CalculatorState {
   showPaletteMenu: (button: string, anchorEl: HTMLElement, dropPosition?: Point) => void;
   /** Close a toolbar button's menu; nothing when another button's menu is open */
   hidePaletteMenu: (button: string) => void;
-  clipboardCopyNumberNode: (node: CalculatorNode) => Promise<void>;
-  linkNumberNodeToBitsSheet: (
-    nodeId: CalculatorNodeId,
-    sheetId: SheetId,
-    options?: { updateNode?: boolean }
-  ) => void;
-  unlinkNumberNode: (nodeId: CalculatorNodeId) => void;
-  removeBitsSheetReference: (sheetId: SheetId) => void;
 }
 
 const initialCalculatorState: () => CalculatorState = () => ({
   sheetId: '',
-  zoom: 1,
-  pan: { x: 0, y: 0 },
-  nodes: [],
-  edges: [],
-  bitsSheetReferences: proxyMap(new Map()),
   connectionState: null,
   hoveredPointId: null,
   spacePressed: false,
@@ -176,569 +119,247 @@ const initialCalculatorState: () => CalculatorState = () => ({
   paletteMenu: { anchorEl: null, dropPosition: null, button: null },
 });
 
-export const useCalculatorStore = create<CalculatorStore>((set, get) => ({
-  ...initialCalculatorState(),
-
-  reset() {
-    set(initialCalculatorState());
-  },
-
-  setSheet(sheet) {
-    const nodeZIndexStack = sheet.nodes.map(node => node.id);
-    set(state => {
-      state.bitsSheetReferences.clear();
-      sheet.nodes.forEach(node => {
-        if (isReferencedNumberNode(node)) {
-          const sheet = useSheetsStore.getState().sheets.get(node.refId);
-
-          if (sheet?.isNumberSheet()) {
-            state.bitsSheetReferences.set(sheet.id, {
-              id: sheet.id,
-              int: new BitInt(sheet.int, sheet.intResolution),
-              displayName: sheet.displayName,
-              signMap: SignMap.fromMap(sheet.signMap),
-            });
-          }
-        }
-      });
-      return {
-        sheetId: sheet.id,
-        nodes: sheet.nodes,
-        edges: sheet.edges,
-        zoom: sheet.zoom,
-        pan: sheet.pan,
-        nodeZIndexStack,
-      };
-    });
-  },
-
-  setViewport(zoom, pan, sheetId = get().sheetId) {
-    // A late commit for a sheet that's no longer active only needs persisting
-    if (sheetId === get().sheetId) {
-      set({ zoom, pan });
-    }
-    useSheetsStore
-      .getState()
-      .updateCalculatorSheet(sheetId, { zoom, pan }, { store: ENABLE_CALCULATOR_PERSISTENCE });
-  },
-
-  // Node management
-  addNode(node) {
-    const { sheetId } = get();
-    set(state => {
-      const newNodes = [...state.nodes, node];
-      const nodeZIndexStack = [...state.nodeZIndexStack, node.id];
-
-      if (node.type === CalculatorNodeTypes.Number && isReferencedNumberNode(node)) {
-        get().linkNumberNodeToBitsSheet(node.id, node.refId, { updateNode: false });
-      }
-
-      useSheetsStore
-        .getState()
-        .updateCalculatorSheet(
-          sheetId,
-          { nodes: newNodes },
-          { store: ENABLE_CALCULATOR_PERSISTENCE }
-        );
-      return { nodes: newNodes, nodeZIndexStack };
-    });
-  },
-
-  updateNodePosition(nodeId, x, y) {
-    const { sheetId } = get();
-    set(state => {
-      const newNodes = state.nodes.map(node => (node.id === nodeId ? { ...node, x, y } : node));
-      useSheetsStore
-        .getState()
-        .updateCalculatorSheet(
-          sheetId,
-          { nodes: newNodes },
-          { store: ENABLE_CALCULATOR_PERSISTENCE }
-        );
-      return { nodes: newNodes };
-    });
-  },
-
-  updateNumberNodeData(nodeId, data) {
-    const { sheetId } = get();
-    set(state => {
-      const newNodes = state.nodes.map(node => {
-        if (node.id === nodeId && node.type === CalculatorNodeTypes.Number) {
-          if (data === null) {
-            const { data: _, ...rest } = node;
-            return rest;
-          }
-
-          const currentData = node.data ?? { int: new BitInt(0, 32), signMap: new SignMap() };
-          const { int, signMap } = data;
-
-          // Create new data object (immutable update)
-          const newData = {
-            int: int !== undefined ? int : currentData.int,
-            signMap: currentData.signMap,
-          };
-
-          // Update signMap if provided (create new instance to avoid mutations)
-          if (signMap !== undefined) {
-            const newSignMap = new SignMap();
-            newSignMap.setMap(signMap.getMap());
-            newData.signMap = newSignMap;
-          }
-
-          return { ...node, data: newData };
-        }
-        return node;
-      });
-
-      useSheetsStore
-        .getState()
-        .updateCalculatorSheet(
-          sheetId,
-          { nodes: newNodes },
-          { store: ENABLE_CALCULATOR_PERSISTENCE }
-        );
-      return { nodes: newNodes };
-    });
-  },
-
-  updateNumberNodeReference(nodeId, data, { width } = {}) {
-    const { nodes, bitsSheetReferences } = get();
-
-    const targetNode = nodes.find(n => n.id === nodeId);
-
-    if (!isReferencedNumberNode(targetNode)) {
-      console.warn('Target node is not a referenced number node');
-      return;
-    }
-
-    const reference = bitsSheetReferences.get(targetNode.refId);
-
-    if (!reference) {
-      console.warn('Reference not found');
-      return;
-    }
-
-    let int: bigint | undefined;
-
-    if (data.int !== undefined) {
-      reference.int =
-        width !== undefined
-          ? mergeLowBits(reference.int, BigInt(data.int), width)
-          : new BitInt(data.int, reference.int.getResolution());
-      // The sheet gets the same (merged) value as the reference
-      int = reference.int.getValue();
-    }
-
-    if (data.signMap !== undefined) {
-      reference.signMap.setMap(data.signMap);
-    }
-
-    bitsSheetReferences.set(targetNode.refId, { ...reference });
-
-    useSheetsStore.getState().updateBitsSheet(targetNode.refId, { int, signMap: data.signMap });
-  },
-
-  updateNumberNodeDataInt(nodeId, int, resolution, { keepResolution = false } = {}) {
-    const { sheetId } = get();
-
-    set(state => {
-      const newNodes = state.nodes.map(node => {
-        if (node.id === nodeId && node.type === CalculatorNodeTypes.Number) {
-          // Remove data if int is null
-          if (int == null) {
-            const { data: _, ...rest } = node;
-            return rest;
-          }
-
-          // Normalize input to BitInt
-          const inputBitInt =
-            int instanceof BitInt
-              ? int
-              : new BitInt(int, resolution ?? node.data?.int?.getResolution?.() ?? 32);
-
-          // Determine result based on keepResolution
-          let resultInt: BitInt;
-          if (keepResolution && node.data?.int) {
-            const existingResolution = node.data.int.getResolution();
-            resultInt = new BitInt(node.data.int.getValue(), existingResolution);
-            resultInt.setWordOf(0, inputBitInt.getResolution(), inputBitInt.getValue());
-          } else {
-            resultInt = inputBitInt;
-          }
-
-          return {
-            ...node,
-            data: {
-              int: resultInt,
-              signMap: node.data?.signMap ?? new SignMap(),
-            },
-          };
-        }
-        return node;
-      });
-
-      useSheetsStore
-        .getState()
-        .updateCalculatorSheet(
-          sheetId,
-          { nodes: newNodes },
-          { store: ENABLE_CALCULATOR_PERSISTENCE }
-        );
-      return { nodes: newNodes };
-    });
-  },
-
-  updateNodeInputCount(nodeId, inputCount) {
-    const { sheetId } = get();
-    set(state => {
-      const targetNode = state.nodes.find(n => n.id === nodeId);
-      if (!targetNode || targetNode.type !== CalculatorNodeTypes.Operation) {
-        return state;
-      }
-
-      const updatedNode = { ...targetNode, inputCount };
-      const newNodes = state.nodes.map(node => (node.id === nodeId ? updatedNode : node));
-
-      // Ports the new count drops lose their edges
-      const ports = new Set(getNodeConnectionDefinitions(updatedNode).map(def => def.id));
-      const removed = getNodeConnectionDefinitions(targetNode).filter(def => !ports.has(def.id));
-      const newEdges = graph.removePorts(state.edges, nodeId, port =>
-        removed.every(def => def.id !== port)
-      );
-
-      useSheetsStore
-        .getState()
-        .updateCalculatorSheet(
-          sheetId,
-          { nodes: newNodes, edges: newEdges },
-          { store: ENABLE_CALCULATOR_PERSISTENCE }
-        );
-      return { nodes: newNodes, edges: newEdges };
-    });
-  },
-
-  updateMonitorNodeConverters(nodeId, converters) {
-    const { sheetId } = get();
-    set(state => {
-      const newNodes = state.nodes.map(node => {
-        if (node.id === nodeId && node.type === CalculatorNodeTypes.Monitor) {
-          return { ...node, converters };
-        }
-        return node;
-      });
-
-      useSheetsStore
-        .getState()
-        .updateCalculatorSheet(
-          sheetId,
-          { nodes: newNodes },
-          { store: ENABLE_CALCULATOR_PERSISTENCE }
-        );
-      return { nodes: newNodes };
-    });
-  },
-
-  updateMonitorNodeSigned(nodeId, signed) {
-    const { sheetId } = get();
-    set(state => {
-      const newNodes = state.nodes.map(node => {
-        if (node.id === nodeId && node.type === CalculatorNodeTypes.Monitor) {
-          return { ...node, signed };
-        }
-        return node;
-      });
-
-      useSheetsStore
-        .getState()
-        .updateCalculatorSheet(
-          sheetId,
-          { nodes: newNodes },
-          { store: ENABLE_CALCULATOR_PERSISTENCE }
-        );
-      return { nodes: newNodes };
-    });
-  },
-
-  removeNode(nodeId) {
-    const { sheetId } = get();
-    set(state => {
-      const newNodes = state.nodes.filter(node => node.id !== nodeId);
-      const newEdges = graph.removeNode(state.edges, nodeId);
-      const nodeZIndexStack = state.nodeZIndexStack.filter(id => id !== nodeId);
-
-      useSheetsStore
-        .getState()
-        .updateCalculatorSheet(
-          sheetId,
-          { nodes: newNodes, edges: newEdges },
-          { store: ENABLE_CALCULATOR_PERSISTENCE }
-        );
-      return { nodes: newNodes, edges: newEdges, nodeZIndexStack };
-    });
-  },
-
-  // Connection management
-  connectNodes(fromNodeId, fromPointId, toNodeId, toPointId) {
-    get().setEdges(edges =>
-      graph.connect(
-        edges,
-        { node: fromNodeId, port: fromPointId },
-        { node: toNodeId, port: toPointId }
-      )
-    );
-  },
-
-  disconnectPoint(nodeId, pointId) {
-    get().setEdges(edges => graph.removePorts(edges, nodeId, port => port !== pointId));
-  },
-
-  toggleIntegerWordsSelection(nodeId, selection) {
-    const { sheetId } = get();
-    set(state => {
-      const node = state.nodes.find(n => n.id === nodeId);
-      if (node?.type !== CalculatorNodeTypes.Selector) {
-        return state;
-      }
-
-      const selections = node.selections ?? [];
-      const isSelected = selections.some(s => sameSelection(s, selection));
-      const updatedNode = {
-        ...node,
-        selections: isSelected
-          ? selections.filter(s => !sameSelection(s, selection))
-          : [...selections, { bits: selection.bits, index: selection.index }],
-      };
-      const newNodes = state.nodes.map(n => (n.id === nodeId ? updatedNode : n));
-      // Deselecting removes the word's output port and its edges
-      const portId = integerWordsPortId(selection);
-      const newEdges = isSelected
-        ? graph.removePorts(state.edges, nodeId, port => port !== portId)
-        : state.edges;
-
-      useSheetsStore
-        .getState()
-        .updateCalculatorSheet(
-          sheetId,
-          { nodes: newNodes, edges: newEdges },
-          { store: ENABLE_CALCULATOR_PERSISTENCE }
-        );
-      return { nodes: newNodes, edges: newEdges };
-    });
-  },
-
-  disconnectTransmitterConnection(
-    _transmitterNodeId,
-    _transmitterPointId,
-    receiverNodeId,
-    receiverPointId
-  ) {
-    // A receiver has one edge, so it identifies the edge
-    get().setEdges(edges =>
-      graph.disconnectReceiver(edges, { node: receiverNodeId, port: receiverPointId })
-    );
-  },
-
-  setEdges(update) {
-    const { sheetId, edges } = get();
-    const newEdges = update(edges);
-    if (newEdges === edges) return;
-
-    set({ edges: newEdges });
-    useSheetsStore
-      .getState()
-      .updateCalculatorSheet(
-        sheetId,
-        { edges: newEdges },
-        { store: ENABLE_CALCULATOR_PERSISTENCE }
-      );
-  },
-
-  // Interaction state
-  setConnectionState(state) {
-    set({ connectionState: state });
-  },
-
-  setHoveredPointId(id) {
-    set({ hoveredPointId: id });
-  },
-
-  setSpacePressed(pressed) {
-    set({ spacePressed: pressed });
-  },
-
-  bringNodeToFront(nodeId) {
-    set(state => {
-      if (state.nodeZIndexStack[state.nodeZIndexStack.length - 1] === nodeId) {
-        return state;
-      }
-      const nodeZIndexStack = state.nodeZIndexStack.filter(id => id !== nodeId);
-      nodeZIndexStack.push(nodeId);
-      return { nodeZIndexStack };
-    });
-  },
-
-  showMoreMenu(anchorEl, node) {
-    set({
-      moreMenu: {
-        anchorEl: get().moreMenu.anchorEl === anchorEl ? null : anchorEl,
-        node,
-      },
-    });
-  },
-
-  hideMoreMenu() {
-    set({
-      moreMenu: {
-        anchorEl: null,
-        node: null,
-      },
-    });
-  },
-
-  showPaletteMenu(button, anchorEl, dropPosition) {
-    set({
-      paletteMenu: {
-        anchorEl: get().paletteMenu.anchorEl === anchorEl ? null : anchorEl,
-        dropPosition: dropPosition ?? null,
-        button,
-      },
-    });
-  },
-
-  hidePaletteMenu(button) {
-    if (get().paletteMenu.button !== button) return;
-    set({ paletteMenu: { anchorEl: null, dropPosition: null, button: null } });
-  },
-
-  async clipboardCopyNumberNode(node) {
-    if (!isBitIntNumberNode(node) && !isReferencedNumberNode(node)) {
-      return;
-    }
-
-    try {
-      const { bitsSheetReferences } = get();
-      const refNumber = node.refId ? (bitsSheetReferences.get(node.refId) ?? null) : null;
-      const intValue = getNumberNodeIntValue(node, refNumber);
-      const stringValue = intValue.toString();
-      await navigator.clipboard.writeText(stringValue);
-    } catch (error) {
-      console.error('Failed to copy to clipboard:', error);
-      // Silently fail - don't break the app
-    }
-  },
-
-  linkNumberNodeToBitsSheet(nodeId, sheetId, { updateNode = true } = {}) {
-    const { sheetId: calculatorSheetId, bitsSheetReferences } = get();
-
-    // Get the bits sheet from the sheets store
-    const sheet = useSheetsStore.getState().sheets.get(sheetId);
-
-    if (!sheet?.isNumberSheet()) {
-      console.warn('Sheet is not a number sheet');
-      return;
-    }
-
-    // Add the sheet to bitsSheetReferences
-    bitsSheetReferences.set(sheetId, {
-      id: sheet.id,
-      int: new BitInt(sheet.int, sheet.intResolution),
-      displayName: sheet.displayName,
-      signMap: SignMap.fromMap(sheet.signMap),
-    });
-
-    if (!updateNode) {
-      return;
-    }
-
-    // Update the node to remove data and set refId
-    set(state => {
-      const newNodes = state.nodes.map(node => {
-        if (node.id === nodeId && node.type === CalculatorNodeTypes.Number) {
-          const { data: _, ...rest } = node;
-          return { ...rest, refId: sheetId };
-        }
-        return node;
-      });
-
-      useSheetsStore
-        .getState()
-        .updateCalculatorSheet(
-          calculatorSheetId,
-          { nodes: newNodes },
-          { store: ENABLE_CALCULATOR_PERSISTENCE }
-        );
-      return { nodes: newNodes };
-    });
-  },
-
-  unlinkNumberNode(nodeId) {
-    const { sheetId: calculatorSheetId, nodes, bitsSheetReferences } = get();
-
-    // Find the node
-    const targetNode = nodes.find(n => n.id === nodeId);
-
-    if (!isReferencedNumberNode(targetNode)) {
-      console.warn('Target node is not a referenced number node');
-      return;
-    }
-
-    // Get the reference; when its sheet is gone the node becomes a new atomic Number
-    const reference = bitsSheetReferences.get(targetNode.refId);
-
-    // Update the node to set data and remove refId
-    set(state => {
-      const newNodes = state.nodes.map(node => {
-        if (node.id === nodeId && node.type === CalculatorNodeTypes.Number) {
-          const { refId: _, ...rest } = node;
-          return {
-            ...rest,
-            data: reference
-              ? {
-                  int: new BitInt(reference.int.getValue(), reference.int.getResolution()),
-                  signMap: SignMap.fromMap(reference.signMap.getMap()),
-                }
-              : { int: new BitInt(0n, 8), signMap: new SignMap() },
-          };
-        }
-        return node;
-      });
-
-      // Remove the reference unless other Number Links still use the same sheet
-      const stillReferenced = newNodes.some(
-        node => node.type === CalculatorNodeTypes.Number && node.refId === targetNode.refId
-      );
-      if (!stillReferenced) {
-        state.bitsSheetReferences.delete(targetNode.refId);
-      }
-
-      useSheetsStore
-        .getState()
-        .updateCalculatorSheet(
-          calculatorSheetId,
-          { nodes: newNodes },
-          { store: ENABLE_CALCULATOR_PERSISTENCE }
-        );
-      return { nodes: newNodes };
-    });
-  },
-
-  removeBitsSheetReference(sheetId) {
-    get().bitsSheetReferences.delete(sheetId);
-  },
-}));
-
-export function useCalculatorBitsSheetReferences(): Map<SheetId, BitsSheetReference> {
-  const bitsSheetReferences = useCalculatorStore(state => state.bitsSheetReferences);
-  const snapshot = useSnapshot(bitsSheetReferences);
-  return snapshot;
+const documentStore = () => useDocumentStore.getState();
+
+/** A node of the shown sheet */
+function findNode(sheetId: SheetId, nodeId: CalculatorNodeId): CalculatorNode | undefined {
+  const nodes = selectCalculatorSheet(documentStore(), sheetId)?.nodes as
+    | CalculatorNode[]
+    | undefined;
+  return nodes?.find(node => node.id === nodeId);
 }
 
-export function useCalculatorBitsSheetReference(
-  sheetId: SheetId | null | undefined
-): BitsSheetReference | null {
-  const bitsSheetReferences = useCalculatorStore(state => state.bitsSheetReferences);
-  const snapshot = useSnapshot(bitsSheetReferences);
-  return sheetId ? (snapshot.get(sheetId) ?? null) : null;
+export const useCalculatorStore = create<CalculatorStore>((set, get) => {
+  /** The shown sheet's Number node (own value or link), with its linked sheet */
+  const numberNode = (nodeId: CalculatorNodeId) => {
+    const node = findNode(get().sheetId, nodeId);
+    const linked = isReferencedNumberNode(node)
+      ? selectNumberSheet(documentStore(), node.refId)
+      : null;
+    return { node, linked };
+  };
+
+  return {
+    ...initialCalculatorState(),
+
+    reset() {
+      set(initialCalculatorState());
+    },
+
+    setSheet(sheetId) {
+      const sheet = selectCalculatorSheet(documentStore(), sheetId);
+      set({ sheetId, nodeZIndexStack: sheet?.nodes.map(node => node.id) ?? [] });
+    },
+
+    setViewport(zoom, pan, sheetId = get().sheetId) {
+      documentStore().setViewport(sheetId, zoom, pan);
+    },
+
+    addNode(node) {
+      // The z-order follows the document (see the subscription below): a new node goes on top
+      documentStore().addNode(get().sheetId, node);
+    },
+
+    updateNodePosition(nodeId, x, y) {
+      documentStore().moveNode(get().sheetId, nodeId, x, y);
+    },
+
+    removeNode(nodeId) {
+      documentStore().removeNode(get().sheetId, nodeId);
+    },
+
+    connectNodes(fromNodeId, fromPointId, toNodeId, toPointId) {
+      documentStore().connect(
+        get().sheetId,
+        { node: fromNodeId, port: fromPointId },
+        { node: toNodeId, port: toPointId }
+      );
+    },
+
+    disconnectPoint(nodeId, pointId) {
+      documentStore().disconnectPort(get().sheetId, { node: nodeId, port: pointId });
+    },
+
+    disconnectTransmitterConnection(
+      _transmitterNodeId,
+      _transmitterPointId,
+      receiverNodeId,
+      receiverPointId
+    ) {
+      // A receiver has one edge, so it identifies the edge
+      documentStore().disconnectReceiver(get().sheetId, {
+        node: receiverNodeId,
+        port: receiverPointId,
+      });
+    },
+
+    toggleIntegerWordsSelection(nodeId, selection) {
+      documentStore().toggleSelection(get().sheetId, nodeId, selection);
+    },
+
+    updateNodeInputCount(nodeId, inputCount) {
+      documentStore().setInputCount(get().sheetId, nodeId, inputCount);
+    },
+
+    updateMonitorNodeConverters(nodeId, converters) {
+      documentStore().setMonitorFormats(get().sheetId, nodeId, converters);
+    },
+
+    updateMonitorNodeSigned(nodeId, signed) {
+      documentStore().setMonitorSigned(get().sheetId, nodeId, signed);
+    },
+
+    setNumberNodeValue(nodeId, int, resolution) {
+      const { node, linked } = numberNode(nodeId);
+      if (linked) {
+        documentStore().setNumberValue(linked.id, int);
+      } else if (isValueNumberNode(node)) {
+        documentStore().setNumberNodeValue(get().sheetId, nodeId, {
+          int,
+          intResolution: resolution ?? node.intResolution,
+        });
+      }
+    },
+
+    setNumberNodeLowBits(nodeId, int, width) {
+      const { node, linked } = numberNode(nodeId);
+      if (linked) {
+        documentStore().setNumberLowBits(linked.id, int, width);
+      } else if (isValueNumberNode(node)) {
+        documentStore().setNumberNodeValue(get().sheetId, nodeId, {
+          int: mergeLowBits(node.int, node.intResolution, int, width),
+        });
+      }
+    },
+
+    setNumberNodeSign(nodeId, bits, signed) {
+      const { node, linked } = numberNode(nodeId);
+      if (linked) {
+        documentStore().setNumberSigns(linked.id, { ...linked.signMap, [`0:${bits}`]: signed });
+      } else if (isValueNumberNode(node)) {
+        documentStore().setNumberNodeValue(get().sheetId, nodeId, {
+          signMap: { [`0:${bits}`]: signed },
+        });
+      }
+    },
+
+    linkNumberNodeToBitsSheet(nodeId, sheetId) {
+      documentStore().linkNumberNode(get().sheetId, nodeId, sheetId);
+    },
+
+    unlinkNumberNode(nodeId) {
+      const { node, linked } = numberNode(nodeId);
+      if (!isReferencedNumberNode(node)) {
+        console.warn('Target node is not a referenced number node');
+        return;
+      }
+      // When the linked sheet is gone the node becomes a new Number
+      const value = linked
+        ? { int: linked.int, intResolution: linked.intResolution, signMap: linked.signMap }
+        : { int: 0n, intResolution: 8 as const, signMap: {} };
+      documentStore().unlinkNumberNode(get().sheetId, nodeId, value);
+    },
+
+    async clipboardCopyNumberNode(node) {
+      if (node.type !== 'number') {
+        return;
+      }
+
+      try {
+        const linked = node.refId !== null ? selectNumberSheet(documentStore(), node.refId) : null;
+        const stringValue = getNumberNodeIntValue(node, linked).toString();
+        await navigator.clipboard.writeText(stringValue);
+      } catch (error) {
+        console.error('Failed to copy to clipboard:', error);
+        // Silently fail - don't break the app
+      }
+    },
+
+    // Interaction state
+    setConnectionState(state) {
+      set({ connectionState: state });
+    },
+
+    setHoveredPointId(id) {
+      set({ hoveredPointId: id });
+    },
+
+    setSpacePressed(pressed) {
+      set({ spacePressed: pressed });
+    },
+
+    bringNodeToFront(nodeId) {
+      set(state => {
+        if (state.nodeZIndexStack[state.nodeZIndexStack.length - 1] === nodeId) {
+          return state;
+        }
+        const nodeZIndexStack = state.nodeZIndexStack.filter(id => id !== nodeId);
+        nodeZIndexStack.push(nodeId);
+        return { nodeZIndexStack };
+      });
+    },
+
+    showMoreMenu(anchorEl, node) {
+      set({
+        moreMenu: {
+          anchorEl: get().moreMenu.anchorEl === anchorEl ? null : anchorEl,
+          node,
+        },
+      });
+    },
+
+    hideMoreMenu() {
+      set({
+        moreMenu: {
+          anchorEl: null,
+          node: null,
+        },
+      });
+    },
+
+    showPaletteMenu(button, anchorEl, dropPosition) {
+      set({
+        paletteMenu: {
+          anchorEl: get().paletteMenu.anchorEl === anchorEl ? null : anchorEl,
+          dropPosition: dropPosition ?? null,
+          button,
+        },
+      });
+    },
+
+    hidePaletteMenu(button) {
+      if (get().paletteMenu.button !== button) return;
+      set({ paletteMenu: { anchorEl: null, dropPosition: null, button: null } });
+    },
+  };
+});
+
+// Follow the document: the store resets when its sheet is gone, and the z-order keeps the nodes
+// that are still there in their order, with new nodes (added, or loaded) on top
+useDocumentStore.subscribe(state => {
+  const { sheetId, nodeZIndexStack } = useCalculatorStore.getState();
+  if (!sheetId) return;
+
+  const sheet = selectCalculatorSheet(state, sheetId);
+  if (!sheet) {
+    useCalculatorStore.getState().reset();
+    return;
+  }
+
+  const ids = sheet.nodes.map(node => node.id);
+  const present = new Set(ids);
+  const kept = nodeZIndexStack.filter(id => present.has(id));
+  const stacked = new Set(kept);
+  const added = ids.filter(id => !stacked.has(id));
+  if (added.length > 0 || kept.length !== nodeZIndexStack.length) {
+    useCalculatorStore.setState({ nodeZIndexStack: [...kept, ...added] });
+  }
+});
+
+/** The shown calculator sheet's nodes, now (for handlers; views subscribe through selectors) */
+export function getCalculatorNodes(): CalculatorNode[] {
+  const sheet = selectCalculatorSheet(documentStore(), useCalculatorStore.getState().sheetId);
+  return (sheet?.nodes as CalculatorNode[] | undefined) ?? [];
 }
 
 export function useCalculatorNodeMoreMenu() {

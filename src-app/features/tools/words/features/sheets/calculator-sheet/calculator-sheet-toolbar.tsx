@@ -5,7 +5,8 @@ import { useDraggable } from '@dnd-kit/core';
 import Color from 'color';
 import { useTranslation } from '@i18n';
 import { setCalculatorSetting, useWordsSettings } from '@/words/stores/words-settings';
-import { useCalculatorStore } from '@/words/stores/calculator-store';
+import { getCalculatorNodes, useCalculatorStore } from '@/words/stores/calculator-store';
+import { selectCalculatorSheet, useDocumentStore } from '@/words/stores/document-store';
 import { useCalculatorEngine } from '@/words/features/calculator/engine/engine-context';
 import { saveCalculatorSheetExport } from '@/words/features/calculator/export/export-sheet';
 import { nodeAccentColor } from '@/words/features/calculator/node-types/registry';
@@ -82,8 +83,11 @@ export function CalculatorSheetToolbar() {
   const { t } = useTranslation();
   const engine = useCalculatorEngine();
   // Persisted zoom (updates once a pan/zoom gesture settles)
-  const zoom = useCalculatorStore(state => state.zoom);
-  const nodes = useCalculatorStore(state => state.nodes);
+  const sheetId = useCalculatorStore(state => state.sheetId);
+  const zoom = useDocumentStore(state => selectCalculatorSheet(state, sheetId)?.zoom ?? 1);
+  const hasNodes = useDocumentStore(
+    state => (selectCalculatorSheet(state, sheetId)?.nodes.length ?? 0) > 0
+  );
   const addNode = useCalculatorStore(state => state.addNode);
   const showPaletteMenu = useCalculatorStore(state => state.showPaletteMenu);
   const wordsSettings = useWordsSettings();
@@ -108,7 +112,7 @@ export function CalculatorSheetToolbar() {
       const { entry } = button;
       const position = getOptimalNodePosition(
         engine,
-        nodes,
+        getCalculatorNodes(),
         entry.minSize.width,
         entry.minSize.height
       );
@@ -189,10 +193,10 @@ export function CalculatorSheetToolbar() {
 
       {/* Export */}
       <ButtonGroup size="sm" variant="outlined" spacing={0.5}>
-        <Button onClick={handleExport('svg')} disabled={nodes.length === 0}>
+        <Button onClick={handleExport('svg')} disabled={!hasNodes}>
           Export SVG
         </Button>
-        <Button onClick={handleExport('png')} disabled={nodes.length === 0}>
+        <Button onClick={handleExport('png')} disabled={!hasNodes}>
           Export PNG
         </Button>
       </ButtonGroup>

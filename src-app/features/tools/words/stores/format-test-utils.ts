@@ -5,30 +5,33 @@
  * Not imported by the app.
  */
 import { tryLoadDocumentData } from '@shared/domain/fs/document-loader';
-import { DocumentV2 } from '@shared/format/document';
+import { DocumentV2, NodeV2, SheetV2 } from '@shared/format/document';
+import { SheetViewV2 } from '@shared/format/session';
 import { CalculatorNode } from '@shared/tools/words/domain/nodes';
+import { FlagOptions } from '@shared/tools/words/domain/blocks';
 import { readFixture } from '@shared/format/test-utils';
-import { WordsSheet } from '@data-access/types';
 import type { useBitsStore } from './bits-store';
 import type { useCalculatorStore } from './calculator-store';
-import type { useSheetsStore } from './sheets-store';
+import type { useDocumentStore } from './document-store';
+import type { useViewStateStore } from './view-state-store';
 
-/** Number node data as plain values ({value: bigint, resolution}, signMap as a record) */
-export function plainNode(node: CalculatorNode): unknown {
-  if (node.type === 'number' && node.data) {
-    return {
-      ...node,
-      data: {
-        int: { value: node.data.int.getValue(), resolution: node.data.int.getResolution() },
-        signMap: Object.fromEntries(node.data.signMap.getMap()),
-      },
-    };
+/**
+ * Number node data as plain values ({value: bigint, resolution}, signMap as a record): the shape
+ * the calculator store held before R5a, so expectations written for it still apply
+ */
+export function plainNode(node: NodeV2): unknown {
+  if (node.type === 'number' && 'int' in node && node.refId === null) {
+    const { int, intResolution, signMap, ...rest } = node as Extract<
+      CalculatorNode,
+      { refId: null }
+    >;
+    return { ...rest, data: { int: { value: int, resolution: intResolution }, signMap } };
   }
   return { ...node };
 }
 
 /** The fields a document stores, for either sheet type */
-export function documentSheet(sheet: WordsSheet): unknown {
+export function documentSheet(sheet: SheetV2): unknown {
   if (sheet.type === 'number') {
     return {
       type: sheet.type,
@@ -36,7 +39,7 @@ export function documentSheet(sheet: WordsSheet): unknown {
       displayName: sheet.displayName,
       int: sheet.int,
       intResolution: sheet.intResolution,
-      signMap: Object.fromEntries(sheet.signMap),
+      signMap: { ...sheet.signMap },
       numberDefinitions: sheet.numberDefinitions.map(d => ({ ...d })),
       converters: sheet.converters,
     };
@@ -52,31 +55,46 @@ export function documentSheet(sheet: WordsSheet): unknown {
   };
 }
 
-/** Everything a session stores for a sheet: the document fields plus the view state */
-export function sessionSheet(sheet: WordsSheet): unknown {
+const FLAGS: readonly string[] = Object.values(FlagOptions);
+
+/**
+ * Everything a session stores for a sheet: the document fields plus the view state (focus as a
+ * `[type, bits, index]` tuple, scroll and flags, as the bits store holds them)
+ */
+export function sessionSheet(sheet: SheetV2, view: SheetViewV2 | undefined): unknown {
   if (sheet.type === 'number') {
+    const focus = view?.focusedBlock;
     return {
       ...(documentSheet(sheet) as object),
-      focusedBlock: sheet.focusedBlock,
+      focusedBlock: focus ? [focus.type, focus.bits, focus.index] : [null, null, null],
       scrollMap: {
-        blocks: Object.fromEntries(sheet.scrollMap.blocks.getMap()),
-        vertical: sheet.scrollMap.vertical,
+        blocks: { ...view?.scroll.blocks },
+        vertical: view?.scroll.vertical ?? null,
       },
-      flagOptions: sheet.flagOptions,
+      flagOptions: (view?.flags ?? []).filter(flag => FLAGS.includes(flag)),
     };
   }
   return documentSheet(sheet);
 }
 
-type SheetsStore = typeof useSheetsStore;
+/** The document and view-state stores (of one module registry) */
+export interface DocumentStores {
+  useDocumentStore: typeof useDocumentStore;
+  useViewStateStore: typeof useViewStateStore;
+}
 
-export function sheetsState(store: SheetsStore, view: (sheet: WordsSheet) => unknown) {
-  const { sheets, activeSheetKey, documentFile, isUnsaved } = store.getState();
+/** The open document and its view state, as the sheets store held them before R5a */
+export function sheetsState(
+  stores: DocumentStores,
+  view: (sheet: SheetV2, sheetView: SheetViewV2 | undefined) => unknown
+) {
+  const { sheets, sheetOrder } = stores.useDocumentStore.getState();
+  const state = stores.useViewStateStore.getState();
   return {
-    sheets: Array.from(sheets.values()).map(view),
-    activeSheetKey,
-    documentFile,
-    isUnsaved,
+    sheets: sheetOrder.map(id => view(sheets[id], state.sheets[id])),
+    activeSheetKey: state.activeSheetId,
+    documentFile: state.file ?? undefined,
+    isUnsaved: state.isUnsaved,
   };
 }
 
@@ -95,24 +113,43 @@ export function bitsState(store: typeof useBitsStore) {
   };
 }
 
-export function calculatorState(store: typeof useCalculatorStore) {
-  const s = store.getState();
+/** The shown calculator sheet (from the document store), as the calculator store held it */
+export function calculatorState(
+  stores: DocumentStores & { useCalculatorStore: typeof useCalculatorStore }
+) {
+  const { sheetId } = stores.useCalculatorStore.getState();
+  const { sheets } = stores.useDocumentStore.getState();
+  const sheet = sheetId ? sheets[sheetId] : undefined;
+  const calculator = sheet?.type === 'calculator' ? sheet : null;
+  const refIds = new Set(
+    (calculator?.nodes ?? []).flatMap(node =>
+      node.type === 'number' && typeof node.refId === 'string' ? [node.refId] : []
+    )
+  );
   return {
-    sheetId: s.sheetId,
-    zoom: s.zoom,
-    pan: s.pan,
-    nodes: s.nodes.map(plainNode),
-    edges: s.edges,
+    sheetId,
+    zoom: calculator?.zoom ?? 1,
+    pan: calculator?.pan ?? { x: 0, y: 0 },
+    nodes: (calculator?.nodes ?? []).map(plainNode),
+    edges: calculator?.edges ?? [],
+    // The number sheets its Number Links read (bitsSheetReferences before R5a)
     bitsSheetReferences: Object.fromEntries(
-      Array.from(s.bitsSheetReferences.entries()).map(([id, ref]) => [
-        id,
-        {
-          id: ref.id,
-          displayName: ref.displayName,
-          int: { value: ref.int.getValue(), resolution: ref.int.getResolution() },
-          signMap: Object.fromEntries(ref.signMap.getMap()),
-        },
-      ])
+      [...refIds].flatMap(id => {
+        const ref = sheets[id];
+        return ref?.type === 'number'
+          ? [
+              [
+                id,
+                {
+                  id: ref.id,
+                  displayName: ref.displayName,
+                  int: { value: ref.int, resolution: ref.intResolution },
+                  signMap: { ...ref.signMap },
+                },
+              ],
+            ]
+          : [];
+      })
     ),
   };
 }
