@@ -11,6 +11,11 @@ The document file. Three variants exist in the wild or in builds:
 
 All three say `"version": 1`.
 
+> **2.0** reads all three with a frozen v1 reading schema (`src-shared/typescript/format/__frozen__/document-v1.ts`)
+> and upgrades them to [document v2](DOCUMENT_V2.md#upgrading-v1) in memory; it never writes v1.
+> Behaviour of the pre-2.0 reader and writer that 2.0 no longer has is marked **Changed in 2.0**
+> below.
+
 Fixtures: `src-shared/typescript/format/__fixtures__/{1.5.4,extension-template,feature-calculator,edge-cases}/`.
 
 ## Text form
@@ -95,27 +100,31 @@ Details:
 - **Failure is per document.** If any sheet fails the schema (for example a missing
   `numberDefinitions`), the whole document is rejected.
 
-### Reading in the current code
+### Reading in the pre-2.0 code
 
-The current code reads the 1.5.4 document fully. Differences from 1.5.4:
+The pre-2.0 code (`feature/calculator` before R2) reads the 1.5.4 document fully. Differences from
+1.5.4, and what 2.0 does:
 
-| Field | Current reader |
-| --- | --- |
-| `type` | optional; defaults to `"number"` |
-| `int` | must be a decimal string (optionally negative), a `0x`/`0b`/`0o` string, or a safe JSON integer; converted to `bigint` in the schema. Anything else fails **the whole document** ("not a tool document" error) |
-| `signMap` | kept (missing → empty) |
-| `numberDefinitions` | kept, then rebuilt by `NumberDefinitions.createDefinitions(intResolution, rows)`: one `integer` row per size from `intResolution` down to 8 plus `color32`/32, taking `visible` from a matching existing row. Rows that don't fit (e.g. `float`, or sizes above the resolution) are dropped; missing rows are added as visible |
-| `converters` | kept as written, unknown names included |
-| unknown keys | stripped (the parsed result is used) |
-| `version` | still any integer > 0 (2 and 99 are read as v1) |
+| Field | Pre-2.0 reader | 2.0 |
+| --- | --- | --- |
+| `type` | optional; defaults to `"number"` | same (the upgrade adds it) |
+| `int` | must be a decimal string (optionally negative), a `0x`/`0b`/`0o` string, or a safe JSON integer; converted to `bigint` in the schema. Anything else fails **the whole document** ("not a tool document" error) | **Changed in 2.0:** the same values are accepted and masked to `intResolution` (negative as two's complement); anything else refuses the document with an error that names the sheet (`invalidSheetValue`) |
+| `signMap` | kept (missing → empty) | same |
+| `numberDefinitions` | kept, then rebuilt by `NumberDefinitions.createDefinitions(intResolution, rows)` in the store: one `integer` row per size from `intResolution` down to 8 plus `color32`/32, taking `visible` from a matching existing row. Rows that don't fit (e.g. `float`, or sizes above the resolution) are dropped; missing rows are added as visible | same rows; **changed in 2.0:** normalized by the reader already |
+| `converters` | kept as written, unknown names included | same |
+| unknown keys | stripped (the parsed result is used) | same |
+| `version` | still any integer > 0 (2 and 99 are read as v1) | **Changed in 2.0:** 1 is upgraded, 2 is read as v2, above 2 is refused (`newerVersion`) |
 
-Other current behaviour pinned by the golden tests (all marked "R2 changes this"):
+Other pre-2.0 behaviour pinned by the task 11 golden tests, all **changed in 2.0**:
 
 - `int` is not normalized to `intResolution`. `"-1"` stays `-1n` in the sheet and is saved back as
   `"0x-1"`, which the reader then rejects. `"0x1ffffffff"` at 32 bits stays as is in the sheet (the bits
-  store masks it to `0xffffffff` for display) and is saved unmasked.
-- The writer always writes `version: 1`.
+  store masks it to `0xffffffff` for display) and is saved unmasked. *2.0 masks on read and on write.*
+- The writer always writes `version: 1`. *2.0 writes v2.*
 - Loading a document with no sheets leaves the bits/calculator stores on the previous document's sheet.
+  *2.0 resets a domain store whose sheet isn't in the loaded document.*
+- An `int` JSON number above 2^53 − 1 fails the whole document with `notToolDocument`. *2.0 refuses it
+  with `invalidSheetValue`.*
 
 Errors returned by `tryLoadDocumentData` (i18n keys under `messages.document.load.`):
 
@@ -125,7 +134,10 @@ Errors returned by `tryLoadDocumentData` (i18n keys under `messages.document.loa
 | `invalidStructure` | `version` isn't an integer > 0, or `tool` isn't `"words"` |
 | `notToolDocument` | the sheets fail the Words schema |
 
-### Loading into the stores (current code)
+2.0 adds `newerVersion`, `invalidSheetValue` and `invalidNodeValue`; see
+[Document v2](DOCUMENT_V2.md#errors).
+
+### Loading into the stores (pre-2.0 code)
 
 `loadWordsDocument(data, file?)`:
 
@@ -190,7 +202,7 @@ Changes from 1.5.4:
 | `type` | `"calculator"` | yes | |
 | `zoom` | number | yes | 1 for a new sheet |
 | `pan` | `{x: number, y: number}` | yes | |
-| `nodes` | array of nodes | yes | one unknown node `type` fails the whole document |
+| `nodes` | array of nodes | yes | one unknown node `type` fails the whole document. **Changed in 2.0:** kept as an opaque node (D7), see [Document v2](DOCUMENT_V2.md#unknown-node-types-d7) |
 
 ### Nodes
 
@@ -203,9 +215,10 @@ coordinates), `connections` (see below).
 | `operation` | `operation`, `inputCount?: number` | `operation`: `bitwise-not`, `bitwise-and`, `bitwise-or`, `bitwise-xor`, `shift-left`, `shift-right`, `shift-right-unsigned`. AND/OR/XOR are written with `inputCount` (2–6) |
 | `mapper` | `mapType`: `bits` \| `color32` | |
 | `selector` | `selectorType`: `integer-words` \| `color-rgba` \| `bit-range` | Integer Words selections live in `connections` (below) |
-| `monitor` | `monitorType`: `number` \| `color` \| `bits`; `converters: string[]` and `signed: boolean` for `number` | The UI writes `converters` and `signed` on **every** monitor; the reader keeps them only on `number` monitors (pinned; R2 should keep them) |
+| `monitor` | `monitorType`: `number` \| `color` \| `bits`; `converters: string[]` and `signed: boolean` for `number` | The UI writes `converters` and `signed` on **every** monitor; the pre-2.0 reader keeps them only on `number` monitors. **Changed in 2.0:** kept on every monitor type |
 
-Number node data is revived as `BitInt`/`SignMap` on read.
+The pre-2.0 reader revives number node data as `BitInt`/`SignMap`. 2.0 upgrades it to the v2
+number encoding (hex `int`, `intResolution`, `signMap` on the node, D8).
 
 ### Connections
 

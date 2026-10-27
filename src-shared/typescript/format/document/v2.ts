@@ -1,0 +1,304 @@
+/**
+ * Document format v2 (docs/en/architecture/formats/DOCUMENT_V2.md): the reading schema and the
+ * domain types. The domain types are the schema's output: plain data with `bigint` integers.
+ *
+ * Reading normalizes:
+ * - integers to `bigint`, masked to their resolution (negative values as two's complement);
+ * - `numberDefinitions` to the rows of the sheet's resolution (`normalizeNumberDefinitions`);
+ * - Integer Words `selections` (always present on Integer Words selectors, absent on others);
+ * - `edges`: edges to missing nodes are dropped, and a receiver port keeps its first edge only.
+ *
+ * Nodes of a type the reader doesn't know are kept whole as opaque objects (D7).
+ */
+import {
+  _default as zDefault,
+  array,
+  boolean,
+  custom,
+  discriminatedUnion,
+  input as zInput,
+  int,
+  literal,
+  looseObject,
+  NEVER,
+  nullable,
+  number,
+  object,
+  optional,
+  pipe,
+  record,
+  refine,
+  string,
+  transform,
+  union,
+  enum as zEnum,
+  infer as zInfer,
+} from 'zod/mini';
+import { maskInt, readInt } from './int-value';
+
+export const DOCUMENT_V2_VERSION = 2;
+
+/** Marks the issue of an integer that can't be read (see parse.ts) */
+export const INVALID_VALUE_ISSUE = 'bineye.invalidValue';
+
+export const ResolutionSchema = union([
+  literal(8),
+  literal(16),
+  literal(32),
+  literal(64),
+  literal(128),
+  literal(256),
+  literal(512),
+  literal(1024),
+]);
+
+export type Resolution = zInfer<typeof ResolutionSchema>;
+
+/** An integer as found in a document, read as a bigint (not masked yet) */
+const IntSchema = pipe(
+  union([string(), number()]),
+  transform((value, ctx) => {
+    const result = readInt(value);
+    if (result === null) {
+      ctx.issues.push({
+        code: 'custom',
+        message: 'Not an integer',
+        input: value,
+        params: { [INVALID_VALUE_ISSUE]: true },
+      });
+      return NEVER;
+    }
+    return result;
+  })
+);
+
+const SignMapSchema = record(string(), boolean());
+
+export const NumberDefinitionSchema = object({
+  type: zEnum(['integer', 'float', 'color32']),
+  bits: number(),
+  visible: boolean(),
+});
+
+export type NumberDefinition = zInfer<typeof NumberDefinitionSchema>;
+
+/**
+ * The definition rows of a number sheet: one integer row per size from `resolution` down to 8,
+ * then color32/32, each taking `visible` from a matching existing row (visible when there is
+ * none). Other rows are dropped. Same as `NumberDefinitions.createDefinitions` in the app.
+ */
+export function normalizeNumberDefinitions(
+  resolution: number,
+  existing: readonly NumberDefinition[]
+): NumberDefinition[] {
+  const row = (type: NumberDefinition['type'], bits: number): NumberDefinition => ({
+    type,
+    bits,
+    visible: existing.find(d => d.type === type && d.bits === bits)?.visible ?? true,
+  });
+  const rows: NumberDefinition[] = [];
+  for (let bits = resolution; bits >= 8; bits /= 2) {
+    rows.push(row('integer', bits));
+  }
+  rows.push(row('color32', 32));
+  return rows;
+}
+
+export const NumberSheetV2Schema = pipe(
+  object({
+    id: string(),
+    displayName: string(),
+    type: literal('number'),
+    int: IntSchema,
+    intResolution: ResolutionSchema,
+    signMap: zDefault(optional(SignMapSchema), () => ({})),
+    numberDefinitions: array(NumberDefinitionSchema),
+    converters: optional(array(string())),
+  }),
+  transform(({ converters, ...sheet }) => ({
+    ...sheet,
+    int: maskInt(sheet.int, sheet.intResolution),
+    numberDefinitions: normalizeNumberDefinitions(sheet.intResolution, sheet.numberDefinitions),
+    ...(converters ? { converters } : {}),
+  }))
+);
+
+const NodeCommon = {
+  id: string(),
+  x: number(),
+  y: number(),
+};
+
+/** A Number (`refId: null`, with a value) or a Number Link (`refId`: a number sheet id) */
+const NumberNodeV2Schema = pipe(
+  object({
+    ...NodeCommon,
+    type: literal('number'),
+    refId: nullable(string()),
+    int: optional(IntSchema),
+    intResolution: optional(ResolutionSchema),
+    signMap: optional(SignMapSchema),
+  }),
+  transform(({ int, intResolution, signMap, ...node }, ctx) => {
+    const { id, type, x, y } = node;
+    if (node.refId !== null) {
+      return { id, type, x, y, refId: node.refId };
+    }
+    if (int === undefined || intResolution === undefined) {
+      ctx.issues.push({
+        code: 'custom',
+        message: 'A Number node needs int and intResolution',
+        input: node,
+      });
+      return NEVER;
+    }
+    return {
+      id,
+      type,
+      x,
+      y,
+      refId: null,
+      int: maskInt(int, intResolution),
+      intResolution,
+      signMap: signMap ?? {},
+    };
+  })
+);
+
+const OperationNodeV2Schema = object({
+  ...NodeCommon,
+  type: literal('operation'),
+  operation: zEnum([
+    'bitwise-not',
+    'bitwise-and',
+    'bitwise-or',
+    'bitwise-xor',
+    'shift-left',
+    'shift-right',
+    'shift-right-unsigned',
+  ]),
+  inputCount: optional(number()),
+});
+
+const MapperNodeV2Schema = object({
+  ...NodeCommon,
+  type: literal('mapper'),
+  mapType: zEnum(['bits', 'color32']),
+});
+
+export const SelectionSchema = object({ bits: int(), index: int() });
+
+export type Selection = zInfer<typeof SelectionSchema>;
+
+const SelectorNodeV2Schema = pipe(
+  object({
+    ...NodeCommon,
+    type: literal('selector'),
+    selectorType: zEnum(['integer-words', 'color-rgba', 'bit-range']),
+    selections: optional(array(SelectionSchema)),
+  }),
+  transform(({ selections, ...node }) =>
+    node.selectorType === 'integer-words' ? { ...node, selections: selections ?? [] } : node
+  )
+);
+
+const MonitorNodeV2Schema = object({
+  ...NodeCommon,
+  type: literal('monitor'),
+  monitorType: zEnum(['number', 'color', 'bits']),
+  converters: optional(array(string())),
+  signed: optional(boolean()),
+});
+
+export const KNOWN_NODE_TYPES: readonly string[] = [
+  'number',
+  'operation',
+  'mapper',
+  'selector',
+  'monitor',
+];
+
+const KnownNodeV2Schema = discriminatedUnion('type', [
+  NumberNodeV2Schema,
+  OperationNodeV2Schema,
+  MapperNodeV2Schema,
+  SelectorNodeV2Schema,
+  MonitorNodeV2Schema,
+]);
+
+const OpaqueNodeShape = looseObject({
+  ...NodeCommon,
+  type: string().check(refine(type => !KNOWN_NODE_TYPES.includes(type))),
+});
+
+/**
+ * A node of a type this reader doesn't know (D7): kept whole, written back unchanged. Only
+ * checked, not rebuilt, so its fields keep their order; the result is a copy.
+ */
+const OpaqueNodeV2Schema = pipe(
+  custom<zInfer<typeof OpaqueNodeShape>>(value => OpaqueNodeShape.safeParse(value).success),
+  transform(node => JSON.parse(JSON.stringify(node)) as typeof node)
+);
+
+const PortRefSchema = object({ node: string(), port: string() });
+
+export const EdgeSchema = object({ from: PortRefSchema, to: PortRefSchema });
+
+export type Edge = zInfer<typeof EdgeSchema>;
+
+/** Drop edges to missing nodes, and keep only the first edge of each receiver port */
+function normalizeEdges(nodes: readonly { id: string }[], edges: readonly Edge[]): Edge[] {
+  const ids = new Set(nodes.map(n => n.id));
+  const receivers = new Set<string>();
+  return edges.filter(edge => {
+    const receiver = JSON.stringify([edge.to.node, edge.to.port]);
+    if (!ids.has(edge.from.node) || !ids.has(edge.to.node) || receivers.has(receiver)) {
+      return false;
+    }
+    receivers.add(receiver);
+    return true;
+  });
+}
+
+export const CalculatorSheetV2Schema = pipe(
+  object({
+    id: string(),
+    displayName: string(),
+    type: literal('calculator'),
+    zoom: number(),
+    pan: object({ x: number(), y: number() }),
+    nodes: array(union([KnownNodeV2Schema, OpaqueNodeV2Schema])),
+    edges: array(EdgeSchema),
+  }),
+  transform(sheet => ({ ...sheet, edges: normalizeEdges(sheet.nodes, sheet.edges) }))
+);
+
+export const DocumentV2Schema = object({
+  tool: literal('words'),
+  version: literal(DOCUMENT_V2_VERSION),
+  sheets: array(discriminatedUnion('type', [NumberSheetV2Schema, CalculatorSheetV2Schema])),
+});
+
+export type DocumentV2 = zInfer<typeof DocumentV2Schema>;
+export type SheetV2 = DocumentV2['sheets'][number];
+export type NumberSheetV2 = zInfer<typeof NumberSheetV2Schema>;
+export type CalculatorSheetV2 = zInfer<typeof CalculatorSheetV2Schema>;
+export type NodeV2 = CalculatorSheetV2['nodes'][number];
+export type KnownNodeV2 = zInfer<typeof KnownNodeV2Schema>;
+export type OpaqueNodeV2 = zInfer<typeof OpaqueNodeV2Schema>;
+export type NumberNodeV2 = zInfer<typeof NumberNodeV2Schema>;
+export type SelectorNodeV2 = zInfer<typeof SelectorNodeV2Schema>;
+export type MonitorNodeV2 = zInfer<typeof MonitorNodeV2Schema>;
+
+/** A v2 document as JSON (what v2 reading accepts; `serializeDocument` writes a subset of it) */
+export type DocumentV2Json = zInput<typeof DocumentV2Schema>;
+export type SheetV2Json = DocumentV2Json['sheets'][number];
+export type NodeV2Json = zInput<typeof KnownNodeV2Schema> | zInput<typeof OpaqueNodeShape>;
+
+export function isOpaqueNode(node: NodeV2): node is OpaqueNodeV2 {
+  return !KNOWN_NODE_TYPES.includes(node.type);
+}
+
+export function isKnownNode(node: NodeV2): node is KnownNodeV2 {
+  return KNOWN_NODE_TYPES.includes(node.type);
+}

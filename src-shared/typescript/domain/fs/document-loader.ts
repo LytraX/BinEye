@@ -1,10 +1,8 @@
 import i18n from 'i18next';
-import { parseWordsDocumentData, WordsDocumentData } from '@shared/tools/words/domain/sheet';
+import { DocumentReadError, DocumentV2, parseDocument } from '@shared/format/document';
 import { BinEyeTools } from '@shared/domain/tools';
-import { isValidJson } from '@shared/utils/json';
 import { showSnack } from '@shared/ui/snack';
 import pkg from '@root/package.json';
-import { BineyeDocumentData, isBinEyeDocumentData } from './document';
 
 type DocumentLoaderResult =
   | ({
@@ -12,13 +10,37 @@ type DocumentLoaderResult =
       navigationRoute: string;
     } & {
       tool: typeof BinEyeTools.Words;
-      data: WordsDocumentData;
+      data: DocumentV2;
     })
   | {
       success: false;
       error: string;
     };
 
+function errorMessage(error: DocumentReadError): string {
+  switch (error.code) {
+    case 'invalidJson':
+      return i18n.t('messages.document.load.invalidJson');
+    case 'invalidStructure':
+      return i18n.t('messages.document.load.invalidStructure', { tool: pkg.displayName });
+    case 'newerVersion':
+      return i18n.t('messages.document.load.newerVersion', { tool: pkg.displayName });
+    case 'invalidValue':
+      return error.node !== undefined
+        ? i18n.t('messages.document.load.invalidNodeValue', {
+            sheet: error.sheet.displayName,
+            node: error.node,
+          })
+        : i18n.t('messages.document.load.invalidSheetValue', { sheet: error.sheet.displayName });
+    case 'notToolDocument':
+      return i18n.t('messages.document.load.notToolDocument');
+  }
+}
+
+/**
+ * Read a document for every entry point (Open, desktop start arguments, VS Code): file text or
+ * parsed JSON, any supported version, upgraded to v2 (see @shared/format/document).
+ */
 export function tryLoadDocumentData({
   data,
   showErrorSnack = true,
@@ -26,42 +48,22 @@ export function tryLoadDocumentData({
   data: unknown;
   showErrorSnack?: boolean;
 }): DocumentLoaderResult {
-  const error = (message: string): DocumentLoaderResult => {
+  const result = parseDocument(data);
+
+  if (!result.success) {
+    const message = errorMessage(result.error);
+
     if (showErrorSnack) {
       showSnack(message, { variant: 'error' });
     }
 
     return { success: false, error: message };
+  }
+
+  return {
+    success: true,
+    data: result.document,
+    tool: BinEyeTools.Words,
+    navigationRoute: '/tools/words',
   };
-
-  let docData: unknown;
-
-  if (typeof data === 'string') {
-    const validation = isValidJson<BineyeDocumentData>(data);
-    if (!validation.valid) {
-      return error(i18n.t('messages.document.load.invalidJson'));
-    }
-
-    docData = validation.data;
-  } else {
-    docData = data;
-  }
-
-  if (!isBinEyeDocumentData(docData)) {
-    return error(i18n.t('messages.document.load.invalidStructure', { tool: pkg.displayName }));
-  }
-
-  // Use the parsed result: it carries the schema's conversions (bigint, BitInt, SignMap)
-  const wordsData = parseWordsDocumentData(docData);
-
-  if (wordsData) {
-    return {
-      success: true,
-      data: wordsData,
-      tool: BinEyeTools.Words,
-      navigationRoute: '/tools/words',
-    };
-  }
-
-  return error(i18n.t('messages.document.load.notToolDocument'));
 }

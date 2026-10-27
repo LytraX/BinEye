@@ -1,0 +1,116 @@
+/**
+ * Writing v2 documents. Only the current version is written; there are no downgrade writers.
+ */
+import { intToHex } from './int-value';
+import {
+  CalculatorSheetV2,
+  DocumentV2,
+  DocumentV2Json,
+  DOCUMENT_V2_VERSION,
+  isKnownNode,
+  KnownNodeV2,
+  NodeV2,
+  NodeV2Json,
+  normalizeNumberDefinitions,
+  NumberSheetV2,
+  SheetV2Json,
+} from './v2';
+
+function numberSheetToJson(sheet: NumberSheetV2): SheetV2Json {
+  return {
+    id: sheet.id,
+    displayName: sheet.displayName,
+    type: sheet.type,
+    int: intToHex(sheet.int, sheet.intResolution),
+    intResolution: sheet.intResolution,
+    signMap: { ...sheet.signMap },
+    numberDefinitions: normalizeNumberDefinitions(sheet.intResolution, sheet.numberDefinitions),
+    ...(sheet.converters ? { converters: [...sheet.converters] } : {}),
+  };
+}
+
+function knownNodeToJson(node: KnownNodeV2): NodeV2Json {
+  const { id, x, y } = node;
+
+  switch (node.type) {
+    case 'number':
+      if (node.refId !== null) {
+        return { id, type: node.type, x, y, refId: node.refId };
+      }
+      return {
+        id,
+        type: node.type,
+        x,
+        y,
+        refId: null,
+        int: intToHex(node.int, node.intResolution),
+        intResolution: node.intResolution,
+        signMap: { ...node.signMap },
+      };
+    case 'operation':
+      return {
+        id,
+        type: node.type,
+        x,
+        y,
+        operation: node.operation,
+        ...(node.inputCount !== undefined ? { inputCount: node.inputCount } : {}),
+      };
+    case 'mapper':
+      return { id, type: node.type, x, y, mapType: node.mapType };
+    case 'selector':
+      return {
+        id,
+        type: node.type,
+        x,
+        y,
+        selectorType: node.selectorType,
+        ...('selections' in node ? { selections: node.selections.map(s => ({ ...s })) } : {}),
+      };
+    case 'monitor':
+      return {
+        id,
+        type: node.type,
+        x,
+        y,
+        monitorType: node.monitorType,
+        ...(node.converters !== undefined ? { converters: [...node.converters] } : {}),
+        ...(node.signed !== undefined ? { signed: node.signed } : {}),
+      };
+  }
+}
+
+function nodeToJson(node: NodeV2): NodeV2Json {
+  // Opaque nodes (D7) are written back as read (they hold JSON values only)
+  return isKnownNode(node)
+    ? knownNodeToJson(node)
+    : (JSON.parse(JSON.stringify(node)) as NodeV2Json);
+}
+
+function calculatorSheetToJson(sheet: CalculatorSheetV2): SheetV2Json {
+  return {
+    id: sheet.id,
+    displayName: sheet.displayName,
+    type: sheet.type,
+    zoom: sheet.zoom,
+    pan: { x: sheet.pan.x, y: sheet.pan.y },
+    nodes: sheet.nodes.map(nodeToJson),
+    edges: sheet.edges.map(({ from, to }) => ({ from: { ...from }, to: { ...to } })),
+  };
+}
+
+/** The document as JSON data (what VS Code's `updateDocument` message carries) */
+export function toDocumentJson(document: DocumentV2): DocumentV2Json {
+  return {
+    tool: 'words',
+    version: DOCUMENT_V2_VERSION,
+    sheets: document.sheets.map(sheet =>
+      sheet.type === 'number' ? numberSheetToJson(sheet) : calculatorSheetToJson(sheet)
+    ),
+  };
+}
+
+/** The document's file text: `JSON.stringify(…, null, 2)`, no trailing newline */
+export function serializeDocument(document: DocumentV2): string {
+  return JSON.stringify(toDocumentJson(document), null, 2);
+}

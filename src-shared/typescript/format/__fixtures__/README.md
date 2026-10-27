@@ -12,6 +12,7 @@ explain why in the commit.
 | `extension-template/` | `document.words.bineye` | The document the VS Code extension's "new document" command writes: the `emptySession` literal in `src-vscode/src/extension.ts`, read with the TypeScript compiler (`extractExtensionTemplate` in `../test-utils.ts`) with `nanoid()` replaced by `templateSheet00000001`. A test checks that it still matches the source |
 | `feature-calculator/` | `document.words.bineye`, `localStorage.bits-sheets-storage.txt`, `vscode-state.json` | Written by this branch's code through the store actions: one number sheet with view state, and a calculator sheet with every persisted node kind and a connection on every kind of port. Unreleased format |
 | `edge-cases/` | One document per case | Written by hand from the spec |
+| `v2/` | The expected document v2 of every fixture above that loads, in the same folder layout (`v2/1.5.4/document.words.bineye`, …) | Generated once by the 2.0 codec (`parseDocument` → `serializeDocument`, generator in the task 12 evidence) and checked by hand against `DOCUMENT_V2.md`. A test checks that every legacy fixture that loads has one |
 
 ## Edge cases
 
@@ -21,14 +22,16 @@ explain why in the commit.
 | `int-number` | `int` as a JSON number |
 | `int-decimal-string` | `int` as a decimal string |
 | `int-zero-hex` | `int: "0x0"` |
-| `int-negative` | `int: "-1"` (accepted; saved back as `"0x-1"`, which the reader rejects) |
+| `int-negative` | `int: "-1"` (read as two's complement: `0xffffffff` at 32 bits; before 2.0 it was saved back as `"0x-1"`, which the reader rejected) |
 | `int-wider-than-resolution` | `int: "0x1ffffffff"` at 32 bits |
-| `int-garbage` | `int: "hello"` |
+| `int-garbage` | `int: "hello"` (refused, naming the sheet) |
 | `missing-signmap-converters` | no `signMap`, no `converters` |
 | `number-definitions-missing-rows` | rows missing, a row that isn't in the template, and an empty list |
 | `resolution-1024` | `intResolution: 1024` with a 1024-bit value |
 | `converters-unknown` | `converters: ["F", "A64", "bogus"]` |
-| `unknown-node-type` | a calculator node with `type: "converter"` |
-| `version-2`, `version-99` | `version` above 1 |
+| `unknown-node-type` | a calculator node with `type: "converter"` (v1; kept opaque by 2.0) |
+| `v2-unknown-node-type` | a v2 document with an unknown `composer` node with extra fields, and edges into and out of it |
+| `version-2` | `version: 2` with v1-shaped sheets (no `type`): not a v2 document |
+| `version-99` | a version newer than 2.0 reads: refused |
 | `tool-other` | `tool: "colors"` |
 | `invalid-json` | truncated JSON |

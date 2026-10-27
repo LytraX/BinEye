@@ -11,12 +11,9 @@ import { CalculatorSheet } from '@data-access/calculatorsheet';
 import { ScrollMap } from '@data-access/scrollmap';
 import { WordsSheet } from '@data-access/types';
 import { WordsDocument } from '@domain/fs/words-document';
-import {
-  SheetId,
-  SheetType,
-  SheetTypes,
-  WordsDocumentData,
-} from '@shared/tools/words/domain/sheet';
+import { documentFromSheets, sheetFromDocument } from '@domain/fs/document-adapter';
+import { DocumentV2 } from '@shared/format/document';
+import { SheetId, SheetType, SheetTypes } from '@shared/tools/words/domain/sheet';
 import { useCalculatorStore } from './calculator-store';
 import { useBitsStore } from './bits-store';
 
@@ -54,7 +51,7 @@ interface SheetsActions {
   setActiveSheet: (id: SheetId | null) => void;
   getActiveSheet: () => WordsSheet | null;
   getSheetName: (type: SheetType, name?: string | null) => string;
-  loadWordsDocument: (document: WordsDocumentData, file?: DocumentFile) => void;
+  loadWordsDocument: (document: DocumentV2, file?: DocumentFile) => void;
   getWordsDocument: () => WordsDocument;
   updateWordsDocumentFileState: (
     file: DocumentFile | undefined,
@@ -81,7 +78,7 @@ const sendVscodeUpdate = debounce((getState: () => SheetsActions) => {
 /**
  * Points the calculator and bits stores at the given sheets: each store gets the active sheet if
  * it's of its type, otherwise the loaded version of the sheet it already holds (both sheets stay
- * mounted, so a hidden one can still write back).
+ * mounted, so a hidden one can still write back). A store whose sheet is gone is reset.
  */
 function syncDomainStores(sheets: Map<SheetId, WordsSheet>, activeSheetKey: SheetId | null) {
   const activeSheet = activeSheetKey ? sheets.get(activeSheetKey) : undefined;
@@ -94,10 +91,14 @@ function syncDomainStores(sheets: Map<SheetId, WordsSheet>, activeSheetKey: Shee
 
   if (calculatorSheet?.isCalculatorSheet()) {
     useCalculatorStore.getState().setSheet(calculatorSheet);
+  } else {
+    useCalculatorStore.getState().reset();
   }
 
   if (bitsSheet?.isNumberSheet()) {
     useBitsStore.getState().setSheet(bitsSheet);
+  } else {
+    useBitsStore.getState().reset();
   }
 }
 
@@ -360,32 +361,7 @@ export const useSheetsStore = create<SheetsState & SheetsActions>()(
         let newActiveSheetKey: string | null = null;
 
         for (const sheetData of document.sheets) {
-          let sheet: BitsSheet | CalculatorSheet | null = null;
-
-          if (sheetData.type === SheetTypes.Number) {
-            sheet = new BitsSheet(
-              sheetData.id,
-              sheetData.displayName,
-              sheetData.int,
-              sheetData.intResolution,
-              undefined,
-              new Map(Object.entries(sheetData.signMap ?? {})),
-              undefined,
-              sheetData.numberDefinitions,
-              sheetData.converters
-            );
-          } else if (sheetData.type === SheetTypes.Calculator) {
-            sheet = new CalculatorSheet(
-              sheetData.id,
-              sheetData.displayName,
-              sheetData.zoom,
-              sheetData.pan,
-              sheetData.nodes
-            );
-          } else {
-            console.warn('Unknown sheet type');
-            continue;
-          }
+          const sheet = sheetFromDocument(sheetData);
 
           newSheets.set(sheet.id, sheet);
 
@@ -430,9 +406,7 @@ export const useSheetsStore = create<SheetsState & SheetsActions>()(
       },
 
       getWordsDocument() {
-        const document = new WordsDocument();
-        document.addSheets(Array.from(get().sheets.values()));
-        return document;
+        return new WordsDocument(documentFromSheets(get().sheets.values()));
       },
 
       updateWordsDocumentFileState(documentFile, isUnsaved) {

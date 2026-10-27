@@ -1,0 +1,33 @@
+/**
+ * The document codec: every supported document version in, document format v2 out.
+ * Spec: docs/en/architecture/formats/DOCUMENT_V2.md.
+ */
+export { CURRENT_DOCUMENT_VERSION, detectDocumentVersion, parseDocument } from './parse';
+export type { DocumentReadError, ParseDocumentResult } from './parse';
+export { serializeDocument, toDocumentJson } from './serialize';
+export { upgradeV1ToV2 } from './upgrade-v1';
+export { intToHex, maskInt, readInt } from './int-value';
+export {
+  DOCUMENT_V2_VERSION,
+  isKnownNode,
+  isOpaqueNode,
+  KNOWN_NODE_TYPES,
+  normalizeNumberDefinitions,
+} from './v2';
+export type {
+  CalculatorSheetV2,
+  DocumentV2,
+  DocumentV2Json,
+  Edge,
+  KnownNodeV2,
+  MonitorNodeV2,
+  NodeV2,
+  NumberDefinition,
+  NumberNodeV2,
+  NumberSheetV2,
+  OpaqueNodeV2,
+  Resolution,
+  Selection,
+  SelectorNodeV2,
+  SheetV2,
+} from './v2';

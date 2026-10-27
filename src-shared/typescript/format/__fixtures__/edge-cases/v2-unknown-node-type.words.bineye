@@ -1,0 +1,47 @@
+{
+  "tool": "words",
+  "version": 2,
+  "sheets": [
+    {
+      "id": "calculatorA",
+      "displayName": "Calculator A",
+      "type": "calculator",
+      "zoom": 1,
+      "pan": { "x": 0, "y": 0 },
+      "nodes": [
+        {
+          "id": "num",
+          "type": "number",
+          "x": 0,
+          "y": 0,
+          "refId": null,
+          "int": "0xff",
+          "intResolution": 8,
+          "signMap": {}
+        },
+        {
+          "id": "comp",
+          "type": "composer",
+          "x": 300,
+          "y": 0,
+          "parts": [{ "bits": 8, "label": "low" }, { "bits": 8, "label": "high" }],
+          "options": { "endianness": "little", "pad": null },
+          "note": "made by a newer 2.x"
+        },
+        {
+          "id": "mon",
+          "type": "monitor",
+          "x": 600,
+          "y": 0,
+          "monitorType": "number",
+          "converters": ["A16"],
+          "signed": false
+        }
+      ],
+      "edges": [
+        { "from": { "node": "num", "port": "output" }, "to": { "node": "comp", "port": "input-low" } },
+        { "from": { "node": "comp", "port": "output" }, "to": { "node": "mon", "port": "input" } }
+      ]
+    }
+  ]
+}

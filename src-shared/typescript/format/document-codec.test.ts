@@ -1,0 +1,340 @@
+/**
+ * The document codec (document/): v1 upgrade against the expected v2 fixtures, v2 round trips,
+ * opaque nodes (D7), version and value errors. Spec: docs/en/architecture/formats/DOCUMENT_V2.md.
+ */
+import {
+  detectDocumentVersion,
+  DocumentV2,
+  parseDocument,
+  serializeDocument,
+  toDocumentJson,
+  upgradeV1ToV2,
+} from './document';
+import { DocumentV1Schema } from './__frozen__/document-v1';
+import { listFixtures, readFixture, readFixtureJson } from './test-utils';
+
+/** Every legacy fixture with an expected v2 fixture (the ones that load) */
+const UPGRADED = [
+  '1.5.4/document.words.bineye',
+  'extension-template/document.words.bineye',
+  'feature-calculator/document.words.bineye',
+  ...listFixtures('v2/edge-cases')
+    .filter(name => !name.startsWith('v2-'))
+    .map(name => `edge-cases/${name}`),
+];
+
+const V2_FIXTURES = [
+  ...['1.5.4', 'extension-template', 'feature-calculator'].map(
+    folder => `v2/${folder}/document.words.bineye`
+  ),
+  ...listFixtures('v2/edge-cases').map(name => `v2/edge-cases/${name}`),
+  'edge-cases/v2-unknown-node-type.words.bineye',
+];
+
+function read(input: unknown): DocumentV2 {
+  const result = parseDocument(input);
+  if (!result.success) {
+    throw new Error(`did not load: ${JSON.stringify(result.error)}`);
+  }
+  return result.document;
+}
+
+/** A minimal v1 document around one calculator sheet's nodes */
+function v1Calculator(nodes: object[]) {
+  return {
+    tool: 'words',
+    version: 1,
+    sheets: [
+      {
+        id: 'calc',
+        displayName: 'Calculator A',
+        type: 'calculator',
+        zoom: 1,
+        pan: { x: 0, y: 0 },
+        nodes,
+      },
+    ],
+  };
+}
+
+/** A minimal v2 document around one calculator sheet */
+function v2Calculator(nodes: object[], edges: object[] = []) {
+  return {
+    tool: 'words',
+    version: 2,
+    sheets: [
+      {
+        id: 'calc',
+        displayName: 'Calculator A',
+        type: 'calculator',
+        zoom: 1,
+        pan: { x: 0, y: 0 },
+        nodes,
+        edges,
+      },
+    ],
+  };
+}
+
+const NUM = { id: 'num', type: 'number', x: 0, y: 0, refId: null, int: '0x1', intResolution: 8 };
+const MON = { id: 'mon', type: 'monitor', x: 0, y: 0, monitorType: 'bits' };
+const MON2 = { id: 'mon2', type: 'monitor', x: 0, y: 0, monitorType: 'bits' };
+
+describe('document codec: v1 upgrade', () => {
+  it('has an expected v2 fixture for every legacy fixture that loads', () => {
+    const legacy = [
+      '1.5.4/document.words.bineye',
+      'extension-template/document.words.bineye',
+      'feature-calculator/document.words.bineye',
+      ...listFixtures('edge-cases').map(name => `edge-cases/${name}`),
+    ].filter(name => parseDocument(readFixture(name)).success && !name.includes('/v2-'));
+    expect(legacy.sort()).toEqual([...UPGRADED].sort());
+  });
+
+  it.each(UPGRADED)('%s -> upgrade -> equals its v2 fixture', name => {
+    const result = parseDocument(readFixture(name));
+    expect(result).toMatchObject({ success: true, sourceVersion: 1 });
+    expect(toDocumentJson(read(readFixture(name)))).toEqual(readFixtureJson(`v2/${name}`));
+  });
+
+  it('upgradeV1ToV2 is structural: v1 integers are passed on as written', () => {
+    const v1 = DocumentV1Schema.parse(readFixtureJson('edge-cases/int-negative.words.bineye'));
+    const upgraded = upgradeV1ToV2(v1);
+    expect(upgraded).toMatchObject({ version: 2, sheets: [{ type: 'number', int: '-1' }] });
+    // ...and does not change its input
+    expect(v1).toEqual(
+      DocumentV1Schema.parse(readFixtureJson('edge-cases/int-negative.words.bineye'))
+    );
+  });
+
+  it('a Number node without data is read as 0 at 64 bits', () => {
+    const doc = read(
+      v1Calculator([{ id: 'n', type: 'number', x: 0, y: 0, refId: null, connections: {} }])
+    );
+    expect(doc.sheets[0]).toMatchObject({
+      nodes: [{ id: 'n', refId: null, int: 0n, intResolution: 64, signMap: {} }],
+    });
+  });
+
+  it('a Number Link drops data; a transmitter array without a receiver string is not an edge', () => {
+    const doc = read(
+      v1Calculator([
+        {
+          id: 'link',
+          type: 'number',
+          x: 0,
+          y: 0,
+          refId: 'sheetA',
+          data: { int: { value: '1', resolution: 8 } },
+          connections: { output: ['mon:input'] },
+        },
+        { ...MON, connections: {} },
+      ])
+    );
+    expect(doc.sheets[0]).toEqual(
+      expect.objectContaining({
+        nodes: [{ id: 'link', type: 'number', x: 0, y: 0, refId: 'sheetA' }, MON],
+        edges: [],
+      })
+    );
+  });
+
+  it('refuses an unreadable node value, naming the sheet and the node', () => {
+    expect(
+      parseDocument(
+        v1Calculator([
+          {
+            id: 'bad',
+            type: 'number',
+            x: 0,
+            y: 0,
+            refId: null,
+            data: { int: { value: 'zz', resolution: 8 } },
+            connections: {},
+          },
+        ])
+      )
+    ).toEqual({
+      success: false,
+      error: {
+        code: 'invalidValue',
+        sheet: { id: 'calc', displayName: 'Calculator A' },
+        node: 'bad',
+      },
+    });
+  });
+});
+
+describe('document codec: v2', () => {
+  it.each(V2_FIXTURES)('%s -> parse -> serialize -> parse gives the same structure', name => {
+    const first = read(readFixture(name));
+    const text = serializeDocument(first);
+    expect(read(text)).toEqual(first);
+    // The fixtures are normalized, so writing them gives the same JSON
+    expect(JSON.parse(text)).toEqual(readFixtureJson(name));
+  });
+
+  it('serializes as JSON with a 2-space indent and no trailing newline', () => {
+    const text = serializeDocument(read(readFixture('1.5.4/document.words.bineye')));
+    expect(text).toBe(JSON.stringify(JSON.parse(text), null, 2));
+    expect(text.endsWith('}')).toBe(true);
+  });
+
+  it('an unknown node type round-trips unchanged, edges included, fields in their order', () => {
+    const input = readFixture('edge-cases/v2-unknown-node-type.words.bineye');
+    const doc = read(input);
+    expect(serializeDocument(doc)).toBe(JSON.stringify(JSON.parse(input), null, 2));
+    expect(doc.sheets[0]).toMatchObject({
+      nodes: [
+        { id: 'num' },
+        {
+          id: 'comp',
+          type: 'composer',
+          parts: [
+            { bits: 8, label: 'low' },
+            { bits: 8, label: 'high' },
+          ],
+          options: { endianness: 'little', pad: null },
+        },
+        { id: 'mon' },
+      ],
+    });
+  });
+
+  it('an unknown node needs id, type, x and y', () => {
+    expect(parseDocument(v2Calculator([{ id: 'u', type: 'future', x: 0 }]))).toEqual({
+      success: false,
+      error: { code: 'notToolDocument' },
+    });
+  });
+
+  it('a known node type with invalid fields is not taken as opaque', () => {
+    expect(
+      parseDocument(v2Calculator([{ id: 'm', type: 'monitor', x: 0, y: 0, monitorType: 'graph' }]))
+    ).toEqual({ success: false, error: { code: 'notToolDocument' } });
+  });
+
+  it.each([3, 99])('version %d is refused as made with a newer BinEye', version => {
+    expect(parseDocument({ tool: 'words', version, sheets: 'anything' })).toEqual({
+      success: false,
+      error: { code: 'newerVersion', version },
+    });
+  });
+
+  it.each([
+    ['hello', 'garbage'],
+    ['0x-1', 'a negative hex string (pre-2.0 builds wrote it)'],
+    [2 ** 53, 'an unsafe JSON integer'],
+    [1.5, 'a fraction'],
+  ] as [unknown, string][])('refuses a sheet int %p (%s), naming the sheet', int => {
+    const doc = readFixtureJson<{ sheets: Record<string, unknown>[] }>(
+      'v2/edge-cases/int-number.words.bineye'
+    );
+    expect(parseDocument({ ...doc, sheets: [{ ...doc.sheets[0], int }] })).toEqual({
+      success: false,
+      error: { code: 'invalidValue', sheet: { id: 'intNumber', displayName: 'Number A' } },
+    });
+  });
+
+  it('refuses a node int that can not be read, naming the sheet and the node', () => {
+    expect(parseDocument(v2Calculator([{ ...NUM, int: 'hello' }]))).toEqual({
+      success: false,
+      error: {
+        code: 'invalidValue',
+        sheet: { id: 'calc', displayName: 'Calculator A' },
+        node: 'num',
+      },
+    });
+  });
+
+  it('reads node ints like sheet ints: decimal, negative, masked', () => {
+    const doc = read(
+      v2Calculator([
+        { ...NUM, id: 'a', int: '-1' },
+        { ...NUM, id: 'b', int: 511 },
+      ])
+    );
+    expect(doc.sheets[0]).toMatchObject({
+      nodes: [
+        { id: 'a', int: 0xffn, signMap: {} },
+        { id: 'b', int: 0xffn },
+      ],
+    });
+  });
+
+  it('a Number without a value is not a v2 document; a Number Link drops value fields', () => {
+    const { int: _, ...noValue } = NUM;
+    expect(parseDocument(v2Calculator([noValue]))).toEqual({
+      success: false,
+      error: { code: 'notToolDocument' },
+    });
+    expect(read(v2Calculator([{ ...NUM, refId: 'sheetA' }])).sheets[0]).toMatchObject({
+      nodes: [{ id: 'num', type: 'number', x: 0, y: 0, refId: 'sheetA' }],
+    });
+    expect(
+      (read(v2Calculator([{ ...NUM, refId: 'sheetA' }])).sheets[0] as { nodes: object[] }).nodes[0]
+    ).not.toHaveProperty('int');
+  });
+
+  it('selections only exist on Integer Words selectors', () => {
+    const selector = { id: 's', type: 'selector', x: 0, y: 0 };
+    const doc = read(
+      v2Calculator([
+        { ...selector, id: 'w', selectorType: 'integer-words' },
+        { ...selector, id: 'c', selectorType: 'color-rgba', selections: [{ bits: 8, index: 0 }] },
+      ])
+    );
+    const [words, rgba] = (doc.sheets[0] as { nodes: object[] }).nodes;
+    expect(words).toMatchObject({ selections: [] });
+    expect(rgba).not.toHaveProperty('selections');
+  });
+
+  it('drops edges to missing nodes and keeps the first edge of a receiver port', () => {
+    const edge = (from: string, to: string) => ({
+      from: { node: from, port: 'output' },
+      to: { node: to, port: 'input' },
+    });
+    const doc = read(
+      v2Calculator(
+        [NUM, MON, MON2, { ...NUM, id: 'num2' }],
+        [edge('num', 'mon'), edge('gone', 'mon2'), edge('num2', 'mon'), edge('num2', 'mon2')]
+      )
+    );
+    expect((doc.sheets[0] as { edges: object[] }).edges).toEqual([
+      edge('num', 'mon'),
+      edge('num2', 'mon2'),
+    ]);
+  });
+
+  it('a v2 number sheet needs its type', () => {
+    expect(parseDocument(readFixture('edge-cases/version-2.words.bineye'))).toEqual({
+      success: false,
+      error: { code: 'notToolDocument' },
+    });
+  });
+
+  it('writes masked hex for any domain value', () => {
+    const doc = read(readFixture('v2/edge-cases/int-number.words.bineye'));
+    const sheet = { ...doc.sheets[0], int: -2n } as DocumentV2['sheets'][number];
+    expect(toDocumentJson({ ...doc, sheets: [sheet] }).sheets[0]).toMatchObject({
+      int: '0xfffffffe',
+    });
+  });
+});
+
+describe('document codec: detection', () => {
+  it.each([
+    [{ tool: 'words', version: 1 }, 1],
+    [{ tool: 'words', version: 2 }, 2],
+    [{ tool: 'words', version: 99 }, 99],
+    [{ tool: 'colors', version: 1 }, null],
+    [{ tool: 'words', version: 0 }, null],
+    [{ tool: 'words', version: '2' }, null],
+    [{ tool: 'words' }, null],
+    [[], null],
+    [null, null],
+    ['{"tool":"words","version":1}', null],
+  ])('detectDocumentVersion(%p) is %p', (json, version) => {
+    expect(detectDocumentVersion(json)).toBe(version);
+  });
+});

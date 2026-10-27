@@ -8,6 +8,10 @@ export default {
       invalidJson: 'Failed to parse document data: Invalid JSON',
       invalidStructure: 'Invalid {{tool}} document data structure',
       notToolDocument: 'The provided document is not of a recognized format',
+      newerVersion:
+        'This document was made with a newer version of {{tool}}. Update {{tool}} to open it',
+      invalidSheetValue: 'The value of sheet "{{sheet}}" is not a valid number',
+      invalidNodeValue: 'The value of node "{{node}}" in sheet "{{sheet}}" is not a valid number',
     },
   },
   file: {

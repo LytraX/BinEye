@@ -8,7 +8,6 @@ import {
   FSB_ERROR_INVALID_ARGUMENTS,
   FSB_ERROR_FILE_WRITE_FAILED,
 } from '@utils/types';
-import type { BineyeDocumentData } from '@shared/domain/fs/document';
 
 declare global {
   interface Window {
@@ -72,7 +71,8 @@ declare global {
     // Dispatched by the VS Code webview (src-vscode/src/view.ts) with the document to load
     'vscode-session-data': CustomEvent<{
       type: string;
-      data: { rawContent?: string } | BineyeDocumentData;
+      // The parsed document JSON, or its text when it isn't JSON
+      data: { rawContent?: string } | Record<string, unknown>;
       filePath: string;
     }>;
   }

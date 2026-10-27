@@ -5,7 +5,7 @@
  * Not imported by the app.
  */
 import { tryLoadDocumentData } from '@shared/domain/fs/document-loader';
-import { WordsDocumentData } from '@shared/tools/words/domain/sheet';
+import { DocumentV2 } from '@shared/format/document';
 import { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import { readFixture } from '@shared/format/test-utils';
 import { WordsSheet } from '@data-access/types';
@@ -116,7 +116,7 @@ export function calculatorState(store: typeof useCalculatorStore) {
 }
 
 /** Parse a document (file text) the way Open does; throws when it doesn't load */
-export function parseDocument(text: string): WordsDocumentData {
+export function parseDocument(text: string): DocumentV2 {
   const result = tryLoadDocumentData({ data: text, showErrorSnack: false });
   if (!result.success) {
     throw new Error(`document did not load: ${String(result.error)}`);
@@ -124,11 +124,11 @@ export function parseDocument(text: string): WordsDocumentData {
   return result.data;
 }
 
-export function parseFixture(name: string): WordsDocumentData {
+export function parseFixture(name: string): DocumentV2 {
   return parseDocument(readFixture(name));
 }
 
-/** Number-only document fixtures that today's code loads */
+/** Number-only document fixtures that load */
 export const NUMBER_DOCUMENT_FIXTURES = [
   '1.5.4/document.words.bineye',
   'extension-template/document.words.bineye',
@@ -142,6 +142,16 @@ export const NUMBER_DOCUMENT_FIXTURES = [
   'edge-cases/number-definitions-missing-rows.words.bineye',
   'edge-cases/resolution-1024.words.bineye',
   'edge-cases/converters-unknown.words.bineye',
-  'edge-cases/version-2.words.bineye',
-  'edge-cases/version-99.words.bineye',
 ];
+
+/** Document fixtures with a calculator sheet that load */
+export const CALCULATOR_DOCUMENT_FIXTURES = [
+  'feature-calculator/document.words.bineye',
+  'edge-cases/unknown-node-type.words.bineye',
+  'edge-cases/v2-unknown-node-type.words.bineye',
+];
+
+/** The expected v2 fixture (`__fixtures__/v2/…`) of a fixture */
+export function v2FixtureName(name: string): string {
+  return `v2/${name}`;
+}

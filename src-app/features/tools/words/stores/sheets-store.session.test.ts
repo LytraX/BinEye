@@ -335,14 +335,18 @@ describe('session: feature/calculator', () => {
     const fromDocument = sheetsState(document.stores.useSheetsStore, documentSheet).sheets;
 
     expect(fromSession[0]).toEqual(fromDocument[0]);
-    // Only difference: the document reader drops converters/signed on color and bits monitors
-    const strip = (node: unknown) => {
-      const n = node as Record<string, unknown>;
-      if (n.type !== 'monitor' || n.monitorType === 'number') return n;
-      const { converters: _c, signed: _s, ...rest } = n;
-      return rest;
+    // Only difference: a document stores each connection once (v2 edges), so a transmitter port
+    // that the session keeps as `null` (nothing connected any more) has no entry after loading
+    const dropEmptyTransmitters = (node: unknown) => {
+      const n = node as { connections: Record<string, unknown> };
+      const connections = Object.fromEntries(
+        Object.entries(n.connections).filter(
+          ([port, ref]) => ref !== null || /^output-\d+-\d+$/.test(port)
+        )
+      );
+      return { ...n, connections };
     };
-    expect((fromSession[1] as { nodes: unknown[] }).nodes.map(strip)).toEqual(
+    expect((fromSession[1] as { nodes: unknown[] }).nodes.map(dropEmptyTransmitters)).toEqual(
       (fromDocument[1] as { nodes: unknown[] }).nodes
     );
   });

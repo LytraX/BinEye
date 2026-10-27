@@ -30,6 +30,8 @@
       "@shared/utils/*": ["./utils/*"],
       "@shared/tools": ["./tools"],
       "@shared/tools/*": ["./tools/*"],
+      "@shared/format": ["./format"],
+      "@shared/format/*": ["./format/*"],
     }
   },
   "include": [

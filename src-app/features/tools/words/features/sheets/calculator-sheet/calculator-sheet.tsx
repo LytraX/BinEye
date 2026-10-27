@@ -49,6 +49,7 @@ import { NumberNode } from '@/words/features/calculator/nodes/number/number-node
 import { MapperNode } from '@/words/features/calculator/nodes/mapper/mapper-node';
 import { SelectorNode } from '@/words/features/calculator/nodes/selector/selector-node';
 import { MonitorNode } from '@/words/features/calculator/nodes/monitor/monitor-node';
+import { UnknownNode } from '@/words/features/calculator/nodes/unknown/unknown-node';
 import { useNodeValues } from '@/words/features/calculator/hooks/use-node-values';
 import { useToolbarDragDrop } from '@/words/features/calculator/hooks/use-toolbar-drag-drop';
 import { useWordsSettings } from '@/words/stores/words-settings';
@@ -557,8 +558,11 @@ function CalculatorSheetInner({ ref }: SheetProps) {
         return (
           <MonitorNode key={node.id} {...commonProps} node={node} onMoreMenu={handleNodeMoreMenu} />
         );
-      default:
-        return null;
+      default: {
+        // A type this version doesn't know, kept from the document (D7)
+        const unknown = node as CalculatorNode;
+        return <UnknownNode key={unknown.id} {...commonProps} node={unknown} />;
+      }
     }
   };
 
