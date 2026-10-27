@@ -36,8 +36,10 @@ export function findOptimalPosition(
   // Start from top-left and scan left-to-right, top-to-bottom
   const startX = viewportBounds.left + padding;
   const startY = viewportBounds.top + padding;
-  const endX = viewportBounds.right - nodeWidth - padding;
-  const endY = viewportBounds.bottom - nodeHeight - padding;
+  const endX = Math.max(startX, viewportBounds.right - nodeWidth - padding);
+  // When the visible area is full, keep scanning below it: past the lowest node a row is free
+  const contentBottom = Math.max(startY, ...existingRects.map(rect => rect.y + rect.height));
+  const endY = Math.max(viewportBounds.bottom - nodeHeight - padding, contentBottom + margin);
 
   // Try positions in a grid pattern from top-left to bottom-right
   for (let y = startY; y <= endY; y += gridSize) {
@@ -57,8 +59,8 @@ export function findOptimalPosition(
     }
   }
 
-  // If no non-overlapping position found, place at top-left (viewport is crowded)
-  return { x: startX, y: startY };
+  // Unreachable in practice (rows below the content are free); keep a defined result
+  return { x: startX, y: contentBottom + margin };
 }
 
 /**
