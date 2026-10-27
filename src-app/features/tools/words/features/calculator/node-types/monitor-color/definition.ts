@@ -2,7 +2,7 @@ import { renderColorCircleContent } from '../../export/export-content';
 import { MonitorNode } from '../../nodes/monitor/monitor-node';
 import { MonitorNodeMoreMenu } from '../../nodes/monitor/monitor-node-more-menu';
 import type { NodeKindDefinition } from '../types';
-import { colorMonitorModel, ColorMonitorNode } from './model';
+import { colorMonitorCopyText, colorMonitorModel, ColorMonitorNode } from './model';
 
 export const colorMonitorDefinition: NodeKindDefinition<'monitor.color', ColorMonitorNode, void> = {
   ...colorMonitorModel,
@@ -31,4 +31,5 @@ export const colorMonitorDefinition: NodeKindDefinition<'monitor.color', ColorMo
       return renderColorCircleContent(value, dims);
     },
   },
+  copyText: colorMonitorCopyText,
 };

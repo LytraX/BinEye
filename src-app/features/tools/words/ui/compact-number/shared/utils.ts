@@ -1,4 +1,7 @@
-import { BitIntResolution } from '@shared/tools/words/domain/blocks';
+import { BitIntResolution, BlockType } from '@shared/tools/words/domain/blocks';
+import { printToBase } from '@utils/integer/convert';
+import { printToFloat } from '@utils/float/convert';
+import { FloatStandard } from '@utils/float/types';
 
 /** Get number of bits required to represent the value */
 export function getBitLength(value: bigint): number {
@@ -171,4 +174,69 @@ export function getFontSize(str: string, containerWidth: number): number {
 /** Get sign label text */
 export function getSignLabel(signed: boolean): string {
   return signed ? 'Signed' : 'Unsigned';
+}
+
+/** What a compact number view shows: its type, base, value and (fixed or auto) bits and sign */
+export interface CompactNumberDisplayOptions {
+  type: BlockType;
+  base: number;
+  intValue: bigint;
+  bits?: BitIntResolution;
+  signed?: boolean;
+}
+
+/** The bits and sign a compact number view shows: the given ones, or picked for the value */
+export function compactNumberState({ type, intValue, bits, signed }: CompactNumberDisplayOptions): {
+  bits: BitIntResolution;
+  signed: boolean;
+} {
+  if (type === 'float') {
+    return { bits: bits ?? pickFloatResolution(intValue), signed: true };
+  }
+  const optimal = determineOptimalSignAndResolution(intValue, signed, bits);
+  return { bits: bits ?? optimal.resolution, signed: signed ?? optimal.signed };
+}
+
+/** The value text of a compact number view (`bits` and `signed` from `compactNumberState`) */
+export function compactNumberText({
+  type,
+  base,
+  intValue,
+  bits,
+  signed,
+}: Omit<CompactNumberDisplayOptions, 'bits' | 'signed'> & {
+  bits: BitIntResolution;
+  signed: boolean;
+}): string {
+  if (type === 'float') {
+    const floatMode: FloatStandard = bits === 8 ? 'E4M3' : 'IEEE754';
+    return printToFloat(intValue, bits, floatMode);
+  }
+  const mask = (1n << BigInt(bits)) - 1n;
+  return printToBase({ value: intValue & mask, base, signed, bits });
+}
+
+/** The labels a compact number view shows above its value (`undefined` for a hidden one) */
+export function compactNumberLabels({
+  type,
+  base,
+  bits,
+  signed,
+  showBits,
+  showBase,
+  showSign,
+}: {
+  type: BlockType;
+  base: number;
+  bits: BitIntResolution;
+  signed: boolean;
+  showBits: boolean;
+  showBase: boolean;
+  showSign: boolean;
+}): { bits?: string; base?: string; sign?: string } {
+  return {
+    bits: showBits ? `${bits} BIT` : undefined,
+    base: showBase ? (type === 'integer' ? `BASE ${base}` : `FLOAT ${bits}`) : undefined,
+    sign: showSign && type !== 'float' ? getSignLabel(signed) : undefined,
+  };
 }

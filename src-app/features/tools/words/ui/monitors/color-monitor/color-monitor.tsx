@@ -1,23 +1,15 @@
 import { memo } from 'react';
-import { ColorRGBAKeys } from '@shared/domain/colors';
-import { BitInt } from '@shared/data-access/bitint';
+import { ColorRGBAKeys, RGBAColor } from '@shared/domain/colors';
 import { CompactNumberView } from '../../compact-number/compact-number-view';
 import { ColorCircle, ColorView } from '../../color-controls';
 import styles from './color-monitor.module.scss';
 
 interface ColorMonitorProps {
-  value: BitInt | null;
+  /** The input's first 32-bit color */
+  color: RGBAColor;
 }
 
-function ColorMonitorComponent({ value }: ColorMonitorProps) {
-  // If no value or value is not at least 32 bits, show empty state
-  if (!value || value.getResolution() < 32) {
-    return <div className={styles.empty}>No color data</div>;
-  }
-
-  // Get the first 32-bit color block
-  const color = value.getColor32RGBA(0);
-
+function ColorMonitorComponent({ color }: ColorMonitorProps) {
   return (
     <div className={styles.container}>
       <div className={styles.visualsWrapper}>

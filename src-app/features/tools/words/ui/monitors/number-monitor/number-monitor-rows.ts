@@ -1,0 +1,71 @@
+import { BitIntResolution, BlockType } from '@shared/tools/words/domain/blocks';
+import { expandConverterOption } from '@utils/integer/convert';
+import {
+  compactNumberLabels,
+  compactNumberState,
+  compactNumberText,
+} from '../../compact-number/shared/utils';
+
+/** One row of a Number monitor: a compact number view of the input value */
+export interface NumberMonitorRow {
+  key: string;
+  type: BlockType;
+  base: number;
+  signed: boolean;
+  showBits: boolean;
+  showBase: boolean;
+  showSign: boolean;
+  /** The decimal row, whose sign the user toggles */
+  decimal: boolean;
+}
+
+/** The rows a Number monitor shows: the decimal value, then each format it can show, in order */
+export function numberMonitorRows(
+  converters: readonly string[],
+  signed: boolean
+): NumberMonitorRow[] {
+  const rows: NumberMonitorRow[] = [
+    {
+      key: 'decimal',
+      type: 'integer',
+      base: 10,
+      signed,
+      showBits: true,
+      showBase: false,
+      showSign: true,
+      decimal: true,
+    },
+  ];
+
+  for (const converter of converters) {
+    const opts = expandConverterOption(converter);
+    if (!opts || opts.alphabet.name === 'custom') continue;
+
+    rows.push({
+      key: converter,
+      type: opts.type,
+      base: opts.alphabet.base,
+      signed: false,
+      showBits: false,
+      showBase: true,
+      showSign: false,
+      decimal: false,
+    });
+  }
+
+  return rows;
+}
+
+/** A row's label and value text, as its compact number view shows them */
+export function numberMonitorRowText(
+  row: NumberMonitorRow,
+  intValue: bigint,
+  bits: BitIntResolution
+): { label: string; value: string } {
+  const state = compactNumberState({ ...row, intValue, bits });
+  const labels = compactNumberLabels({ ...row, ...state });
+  return {
+    label: [labels.bits, labels.base, labels.sign].filter(Boolean).join(' '),
+    value: compactNumberText({ ...row, intValue, ...state }),
+  };
+}

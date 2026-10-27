@@ -32,6 +32,10 @@ export default {
     monitorNumber: 'Number Monitor',
     monitorColor: 'Color Monitor',
     monitorBits: 'Bits Monitor',
+    monitorEmpty: {
+      noValue: 'No input value',
+      noColorData: 'No color data',
+    },
     operations: {
       'bitwise-and': 'AND',
       'bitwise-or': 'OR',

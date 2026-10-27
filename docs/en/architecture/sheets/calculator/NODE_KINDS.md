@@ -15,7 +15,7 @@ A kind is a node's `type`, plus its subtype for the types that have one:
 | `operation` | `type: "operation"` | one kind; `operation` (AND, `<<`, ...) is data |
 | `mapper.bits`, `mapper.color32` | `type: "mapper"`, `mapType` | |
 | `selector.integer-words`, `selector.color-rgba`, `selector.bit-range` | `type: "selector"`, `selectorType` | Bit Range: placeholder body, not in the toolbar |
-| `monitor.number`, `monitor.color`, `monitor.bits` | `type: "monitor"`, `monitorType` | Bits: "Unsupported Monitor Type" body, titled "Monitor" (its component is a later task) |
+| `monitor.number`, `monitor.color`, `monitor.bits` | `type: "monitor"`, `monitorType` | one component (`MonitorNode`) and more menu for the three ([Monitor](nodes/MONITOR.md)) |
 
 `kindOf(node)` (`node-types/models.ts`) maps a node to its kind, or to `null` for a kind this version
 doesn't know: an unknown type (`composer`) or an unknown subtype (`monitor.graph`). It is the only
@@ -77,7 +77,9 @@ definition missing a required field doesn't compile.
 Helpers that belong to one kind live in its model too: `isValueNumberNode`,
 `isReferencedNumberNode` and `isTopSigned` (Number), `shiftValue` (Operation),
 `computeColor32MapperValue`, `isColor32InputInvalid` and `getColor32MapperEditableChannels`
-(Color32 mapper), `isColorRGBAInputWidthValid` (Color RGBA).
+(Color32 mapper), `isColorRGBAInputWidthValid` (Color RGBA), `createMonitor`, `monitorPorts` and
+`monitorEmptyState` (all monitors, in the Number monitor's model), `colorMonitorColor` (Color
+monitor), and each monitor's copy text.
 
 ### View (`view`)
 
@@ -87,8 +89,22 @@ Helpers that belong to one kind live in its model too: `isValueNumberNode`,
 | `titleKey` | the node header, export | i18n key of the kind's name |
 | `colorToken` | node, toolbar button, drag overlay, minimap, export | `tools.words.sheets.calculator.nodes.<token>.accent` |
 | `nodeColorToken?(node)` | same | a node's colour when it isn't the kind's (a Number Link) |
-| `moreMenu?` | the sheet | the menu of the header's "more" button; the sheet mounts each menu once and passes `active` when the open menu's node uses it. No `moreMenu`, no button |
+| `moreMenu?` | the sheet | the menu of the header's "more" button; the sheet mounts each menu once and passes `active` when the open menu's node uses it, and, to the active one, `copyText` ([Copy text](#copy-text-copytext)). No `moreMenu`, no button |
 | `minSize` | placement of new nodes, minimap and placement before a node is measured | approximate rendered size, header included |
+
+### Copy text (`copyText?`)
+
+`copyText(node, value)` is the text of the more menu's "Copy All Values": what the node shows, as
+plain text, one line per row, or `null` when the node has no value. It is pure (it lives in the
+kind's `model.ts` and the definition points to it: `copyText: numberMonitorCopyText`), so it is
+tested without React.
+
+The sheet (`NodeMoreMenus` in `calculator-sheet.tsx`, which may import the registry) calls it for
+the open menu's node, with the live node and the value the node shows, and passes the result to the
+active menu as `MoreMenuProps.copyText`: a string (the item copies it), `null` (the item is
+disabled) or `undefined` (the kind has no `copyText`: no item). A menu component never imports the
+registry (see the import rule above), so this is how it gets the kind's text. The monitors define
+it ([Monitor](nodes/MONITOR.md#copy-all-values)).
 
 ### Palette (`palette?`)
 
@@ -147,14 +163,23 @@ own). Each step says where.
 2. **The kind's folder** `node-types/monitor-led/`:
    - `model.ts`: `create`, `ports`, `compute`, `value`, `invalidPorts?`;
    - `definition.ts`: `...model`, `view`, `palette`, `exportContent` (an `export.ts` when long);
-   - the component (`led-monitor-node.tsx` and its `.module.scss`), built on `NodeShell`,
-     `NodeHeader` and `BaseNode` like the others. It imports its own model, never `registry.ts`.
+   - `copyText` in `model.ts` when the node has a "Copy All Values" (and its more menu shows the
+     item).
+
+   The component is not in the kind's folder: node components are per type, in
+   `features/calculator/nodes/<type>/` (`monitor-node.tsx` serves the three monitors and would serve
+   the LED one, branching with `isKind`), built on `NodeShell`, `NodeHeader` and `BaseNode`. Reusable
+   widgets they draw (the Bits Mapper grid, the compact number views) are in `words/ui/`. A
+   component imports its own model (or `models.ts`), never `registry.ts`. A new type gets its own
+   `nodes/<type>/` component and more menu.
 3. **The lists:** one line (and its import) in `models.ts`, one in `registry.ts`. The compiler
    reports a missing definition or field.
-4. **Text:** the i18n keys (title, palette label) in `i18n/languages/en/tools/words.ts`.
+4. **Text:** the i18n keys (title, palette label, empty-state text) in
+   `i18n/languages/en/tools/words.ts`. English is the only locale the app ships today.
 5. **Spec:** `docs/en/architecture/sheets/calculator/nodes/MONITOR.md`.
 6. **Tests:** the model (`node-types/models.test.ts` covers `kindOf` and `create` for every kind;
-   add the kind's own `compute`/`invalidPorts` cases), the format test when the stored form
+   add the kind's own `compute`/`invalidPorts` cases; `node-types/monitors.test.ts` has the
+   monitors' empty states, copy text and stored form), the format test when the stored form
    changed.
 
 A new **type** (Composer, Converter) is the same, plus `KNOWN_NODE_TYPES` and a schema in `v2.ts`.
@@ -163,10 +188,15 @@ A new toolbar group or colour also touches `PaletteGroup` / `NodeColorToken` (`t
 
 ### Files touched
 
-For the LED monitor (no data of its own): 3–4 new files in its folder, and 7 existing files:
-`models.ts`, `registry.ts`, the i18n file, `nodes.ts`, `v2.ts`, `MONITOR.md`, `DOCUMENT_V2.md`,
-plus tests. With data of its own (the Bit Range Selector's ranges, a Composer's parts) add
+For the LED monitor (no data of its own): 2 new files in its folder (`model.ts`, `definition.ts`),
+and 8 existing files: `models.ts`, `registry.ts`, the i18n file, `nodes.ts`, `v2.ts`,
+`monitor-node.tsx` (its body, with its `.module.scss`), `MONITOR.md`, `DOCUMENT_V2.md`, plus tests. With data of its own (the Bit Range Selector's ranges, a Composer's parts) add
 `serialize.ts`, and the edit function and action for that data.
+
+Giving a declared kind its body (the Bits Monitor, task 17) touched its `model.ts` and
+`definition.ts` (`copyText`, comments), the type's component and its `.module.scss`, a `readOnly`
+prop on the reused `BitsMapper`, `MONITOR.md` and a test: nothing in `models.ts`, `registry.ts`, the
+toolbar, palette, minimap, export or the stored form.
 
 Before the registry, the same kind touched about 14 places in some 20 files: type guards, ports
 and dimensions, the value evaluator, the render switch, the more menus, the toolbar and its

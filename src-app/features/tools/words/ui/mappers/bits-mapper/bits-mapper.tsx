@@ -143,6 +143,8 @@ interface BitsMapperProps {
   bits: BitIntResolution;
   intValue: bigint;
   locked?: boolean;
+  /** A display only (Bits Monitor): no clicks, no hover highlight */
+  readOnly?: boolean;
   onBitToggle?: (bitIndex: number) => void;
   onBitHover?: (bitIndex: number | null) => void;
   onChange?: (value: bigint) => void;
@@ -152,6 +154,7 @@ function BitsMapperComponent({
   bits,
   intValue,
   locked = false,
+  readOnly = false,
   onBitToggle,
   onBitHover,
   onChange,
@@ -307,14 +310,18 @@ function BitsMapperComponent({
 
   return (
     <div ref={containerRef} className={styles.container}>
-      <canvas
-        ref={canvasRef}
-        onPointerDown={locked ? undefined : handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerLeave={handlePointerLeave}
-        aria-label={`Bit mapper (${bits} bits)`}
-        role="application"
-      />
+      {readOnly ? (
+        <canvas ref={canvasRef} aria-label={`Bits (${bits} bits)`} role="img" />
+      ) : (
+        <canvas
+          ref={canvasRef}
+          onPointerDown={locked ? undefined : handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerLeave={handlePointerLeave}
+          aria-label={`Bit mapper (${bits} bits)`}
+          role="application"
+        />
+      )}
     </div>
   );
 }

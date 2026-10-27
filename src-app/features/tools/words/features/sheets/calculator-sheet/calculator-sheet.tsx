@@ -44,6 +44,7 @@ import {
   nodeInvalidPorts,
   sheetEdges,
   sheetNodes,
+  SheetValues,
   useCalculatorSheet,
   useSheetValues,
 } from '@/words/features/calculator/hooks/sheet-values';
@@ -66,15 +67,25 @@ const MORE_MENUS = [
   ...new Set(nodeDefinitions().flatMap(definition => definition.view.moreMenu ?? [])),
 ];
 
-/** The kinds' more menus; the one of the node whose menu is open is active */
-function NodeMoreMenus() {
-  const node = useCalculatorStore(state => state.moreMenu.node);
-  const activeMenu: React.ComponentType<MoreMenuProps> | null =
-    (node && definitionOf(node)?.view.moreMenu) ?? null;
+/**
+ * The kinds' more menus; the one of the node whose menu is open is active, and gets the node's
+ * "Copy all values" text (from the live node and the value it shows)
+ */
+function NodeMoreMenus({ values }: { values: SheetValues }) {
+  const menuNode = useCalculatorStore(state => state.moreMenu.node);
+  const definition = menuNode && definitionOf(menuNode);
+  const activeMenu: React.ComponentType<MoreMenuProps> | null = definition?.view.moreMenu ?? null;
 
-  return MORE_MENUS.map((MoreMenu, index) => (
-    <MoreMenu key={index} active={activeMenu === MoreMenu} />
-  ));
+  let copyText: string | null | undefined;
+  if (definition?.copyText && menuNode) {
+    const node = values.nodes.find(n => n.id === menuNode.id) ?? menuNode;
+    copyText = definition.copyText(node, values.nodeValues.get(node.id) ?? null);
+  }
+
+  return MORE_MENUS.map((MoreMenu, index) => {
+    const active = activeMenu === MoreMenu;
+    return <MoreMenu key={index} active={active} copyText={active ? copyText : undefined} />;
+  });
 }
 
 const DOT_RADIUS = 6;
@@ -594,7 +605,7 @@ function CalculatorSheetInner({ ref }: SheetProps) {
       <DragOverlay dropAnimation={null}>{getOverlayContent()}</DragOverlay>
       <div className={styles.root}>
         <CalculatorSheetToolbar />
-        <NodeMoreMenus />
+        <NodeMoreMenus values={values} />
         <PaletteMenus />
 
         <div

@@ -95,6 +95,11 @@ export interface KindNodeProps extends NodeProps {
 export interface MoreMenuProps {
   /** Whether the open more menu belongs to a node of a kind that uses this menu */
   active: boolean;
+  /**
+   * "Copy all values" of the open menu's node (`copyText`): its text, `null` when the node has
+   * no value (the item is disabled), `undefined` when the kind has no `copyText` (no item)
+   */
+  copyText?: string | null;
 }
 
 export interface NodeKindView<N> {
@@ -172,4 +177,9 @@ export interface NodeKindDefinition<
   /** Toolbar entries; none for a kind that can't be created (Bit Range Selector) */
   palette?: PaletteItem<O>[];
   exportContent: NodeExportContent<N>;
+  /**
+   * "Copy all values": what the node shows, as plain text, one line per row; `null` when it has
+   * no value. The more menu shows the item only for kinds that define it
+   */
+  copyText?(node: N, value: ComputedValue): string | null;
 }

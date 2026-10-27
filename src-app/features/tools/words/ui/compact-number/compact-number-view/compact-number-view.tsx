@@ -6,17 +6,14 @@ import { ColorRGBAKey, RGBA } from '@shared/domain/colors';
 import { clipboardManager } from '@shared/services/clipboard-manager';
 import { extractRGBAColorPartFromKey } from '@utils/color/extract';
 import { composePartialRGBAColor } from '@utils/color/compose';
-import { printToBase } from '@utils/integer/convert';
-import { printToFloat } from '@utils/float/convert';
-import { FloatStandard } from '@utils/float/types';
 import { CompactBits } from '../shared/compact-bits';
 import { CompactNumberColorView } from '../shared/compact-number-color-view';
 import {
-  determineOptimalSignAndResolution,
-  pickFloatResolution,
+  compactNumberLabels,
+  compactNumberState,
+  compactNumberText,
   getWidthFromBits,
   getFontSize,
-  getSignLabel,
 } from '../shared/utils';
 import styles from '../shared/compact-number-input.module.scss';
 
@@ -60,27 +57,15 @@ function CompactNumberViewComponent({
   onSignChange,
 }: CompactNumberViewProps) {
   // Calculate optimal state directly from intValue
-  const optimalState = useMemo(() => {
-    if (type === 'float') {
-      return {
-        bits: propBits ?? pickFloatResolution(intValue),
-        signed: true,
-      };
-    } else {
-      const optimal = determineOptimalSignAndResolution(intValue, propSigned, propBits);
-      return {
-        bits: propBits ?? optimal.resolution,
-        signed: propSigned ?? optimal.signed,
-      };
-    }
-  }, [propBits, propSigned, type, intValue]);
+  const optimalState = useMemo(
+    () => compactNumberState({ type, base, intValue, bits: propBits, signed: propSigned }),
+    [propBits, propSigned, type, base, intValue]
+  );
 
   const bits = optimalState.bits;
   const signed = optimalState.signed;
 
   const [hoveredBit, setHoveredBit] = useState<number | null>(null);
-
-  const floatMode: FloatStandard = bits === 8 ? 'E4M3' : 'IEEE754';
 
   // Mask intValue to bit resolution for display
   const maskedIntValue = useMemo(() => {
@@ -89,16 +74,12 @@ function CompactNumberViewComponent({
   }, [intValue, bits]);
 
   // Calculate display value
-  const displayValue = useMemo(() => {
-    return type === 'float'
-      ? printToFloat(intValue, bits, floatMode)
-      : printToBase({
-          value: maskedIntValue,
-          base,
-          signed,
-          bits,
-        });
-  }, [type, intValue, bits, floatMode, maskedIntValue, base, signed]);
+  const displayValue = useMemo(
+    () => compactNumberText({ type, base, intValue, bits, signed }),
+    [type, base, intValue, bits, signed]
+  );
+
+  const labels = compactNumberLabels({ type, base, bits, signed, showBits, showBase, showSign });
 
   // Calculate width based on bits
   const width = useMemo(() => getWidthFromBits(bits), [bits]);
@@ -152,11 +133,9 @@ function CompactNumberViewComponent({
                 <span>BIT {hoveredBit + 1}</span>
               ) : (
                 <>
-                  {showBits && <span>{bits} BIT</span>}
-                  {showBase && <span>{type === 'integer' ? `BASE ${base}` : `FLOAT ${bits}`}</span>}
-                  {showSign && type !== 'float' && (
-                    <span onClick={handleSignClick}>{getSignLabel(signed)}</span>
-                  )}
+                  {labels.bits && <span>{labels.bits}</span>}
+                  {labels.base && <span>{labels.base}</span>}
+                  {labels.sign && <span onClick={handleSignClick}>{labels.sign}</span>}
                 </>
               )}
             </div>
