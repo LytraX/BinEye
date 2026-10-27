@@ -12,6 +12,9 @@ import { CalculatorNodeTypes, CalculatorNode } from '@shared/tools/words/domain/
 import { setCalculatorSetting, useWordsSettings } from '@/words/stores/words-settings';
 import { useCalculatorStore } from '@/words/stores/calculator-store';
 import { useCalculatorEngine } from '@/words/features/calculator/engine/engine-context';
+import { saveCalculatorSheetExport } from '@/words/features/calculator/export/export-sheet';
+import { FileSystemAdapter } from '@utils/filesystem';
+import { showSnack } from '@shared/ui/snack';
 import { getOptimalNodePosition, NEW_NODE_SIZES } from './utils';
 
 interface DraggableButtonProps {
@@ -230,6 +233,20 @@ export function CalculatorSheetToolbar() {
     setCalculatorSetting('dragLock', value.includes('drag-lock'));
   };
 
+  const handleExport = (format: 'svg' | 'png') => async () => {
+    try {
+      await saveCalculatorSheetExport(engine, format);
+    } catch (error) {
+      if (FileSystemAdapter.isDialogAbortError(error)) {
+        return;
+      }
+      console.error('Calculator sheet export failed:', error);
+      showSnack(`Export failed: ${error instanceof Error ? error.message : String(error)}`, {
+        variant: 'error',
+      });
+    }
+  };
+
   return (
     <Box
       sx={{
@@ -348,6 +365,16 @@ export function CalculatorSheetToolbar() {
         <Button value="action:center-fit">Center & Fit</Button>
         <Button value="drag-lock">Drag Lock</Button>
       </ToggleButtonGroup>
+
+      {/* Export */}
+      <ButtonGroup size="sm" variant="outlined" spacing={0.5}>
+        <Button onClick={handleExport('svg')} disabled={nodes.length === 0}>
+          Export SVG
+        </Button>
+        <Button onClick={handleExport('png')} disabled={nodes.length === 0}>
+          Export PNG
+        </Button>
+      </ButtonGroup>
 
       {/* Zoom indicator */}
       <Chip size="sm" variant="outlined" color="neutral">
