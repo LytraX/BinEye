@@ -4,6 +4,13 @@
  */
 
 import type { Config } from 'jest';
+import { pathsToModuleNameMapper } from 'ts-jest';
+import ts from 'typescript';
+
+const { config: tsconfig } = ts.readConfigFile('./tsconfig.json', ts.sys.readFile) as {
+  config: { compilerOptions: { paths: Record<string, string[]> } };
+};
+const { compilerOptions } = tsconfig;
 
 const config: Config = {
   // All imported modules in your tests should be mocked automatically
@@ -92,29 +99,8 @@ const config: Config = {
   // ],
 
   // A map from regular expressions to module names or to arrays of module names that allow to stub out resources with a single module
-  moduleNameMapper: {
-    '@shared/(.*)': '<rootDir>/src-shared/typescript/$1',
-    '@root/(.*)': '<rootDir>/$1',
-
-    '@/words/features/(.*)': '<rootDir>/src-app/features/tools/words/features/$1',
-    '@/words/ui/(.*)': '<rootDir>/src-app/features/tools/words/ui/$1',
-    '@/words/stores/(.*)': '<rootDir>/src-app/features/tools/words/stores/$1',
-
-    '^@assets/(.*)$': '<rootDir>/src-app/assets/$1',
-    '^@domain/(.*)$': '<rootDir>/src-app/domain/$1',
-    '^@infrastructure/(.*)$': '<rootDir>/src-app/infrastructure/$1',
-    '^@data-access/(.*)$': '<rootDir>/src-app/data-access/$1',
-    '^@events/(.*)$': '<rootDir>/src-app/events/$1',
-    '^@features/(.*)$': '<rootDir>/src-app/features/$1',
-    '^@locales/(.*)$': '<rootDir>/src-app/locales/$1',
-    '^@ui/(.*)$': '<rootDir>/src-app/ui/$1',
-    '^@utils/(.*)$': '<rootDir>/src-app/utils/$1',
-    '^@stores/(.*)$': '<rootDir>/src-app/stores/$1',
-    '^@styles/(.*)$': '<rootDir>/src-app/styles/$1',
-    '^@wasm/(.*)$': '<rootDir>/src-app/wasm/$1',
-    '^@workers/(.*)$': '<rootDir>/src-app/workers/$1',
-    '^@/(.*)$': '<rootDir>/src-app/$1',
-  },
+  // Generated from the tsconfig `paths`, so the aliases are defined in one place
+  moduleNameMapper: pathsToModuleNameMapper(compilerOptions.paths, { prefix: '<rootDir>/' }),
 
   // An array of regexp pattern strings, matched against all module paths before considered 'visible' to the module loader
   // modulePathIgnorePatterns: [],
@@ -208,7 +194,8 @@ const config: Config = {
   transformIgnorePatterns: [
     // "\\\\node_modules\\\\",
     //  "\\.pnp\\.[^\\\\]+$"
-    'node_modules/(?!(nanoid)/)',
+    // ESM-only packages (superjson and its dependencies) are transformed by babel-jest
+    'node_modules/(?!(nanoid|superjson|copy-anything|is-what)/)',
   ],
 
   // An array of regexp pattern strings that are matched against all modules before the module loader will automatically return a mock for them

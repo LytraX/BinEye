@@ -11,7 +11,7 @@ export interface NodeHeaderProps {
   spacePressed: boolean;
   children: ReactNode;
   onDragStart: (e: React.MouseEvent, nodeId: string) => void;
-  onMorePress?: (e: React.MouseEvent, nodeId: string) => void;
+  onMorePress?: (e: React.MouseEvent<HTMLElement>, nodeId: string) => void;
   onDeletePress?: (e: React.MouseEvent, nodeId: string) => void;
 }
 
@@ -28,7 +28,7 @@ export const NodeHeader: React.FC<NodeHeaderProps> = ({
   const { node: moreMenuNode } = useCalculatorNodeMoreMenu();
   const [isHovered, setIsHovered] = useState(false);
 
-  const handleMoreClick = (e: React.MouseEvent) => {
+  const handleMoreClick = (e: React.MouseEvent<HTMLElement>) => {
     e.stopPropagation();
     if (onMorePress) {
       onMorePress(e, nodeId);

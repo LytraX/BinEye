@@ -162,7 +162,6 @@ export function useBlocksMinimapHandler({
       for (let i = 0; i < children.length; i++) {
         const child = children[i] as HTMLElement;
 
-        // if (child.tagName !== 'DIV') continue;
         childDivs.push(child);
 
         const offset = isHorizontal ? child.offsetLeft : child.offsetTop;

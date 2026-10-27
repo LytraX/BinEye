@@ -9,7 +9,12 @@ interface OptionItemProps {
   sx?: SxProps;
 }
 
-export const OptionItem = memo<OptionItemProps>(({ option, selected, onToggle, sx }) => {
+export const OptionItem = memo<OptionItemProps>(function OptionItem({
+  option,
+  selected,
+  onToggle,
+  sx,
+}) {
   const handleClick = useCallback(() => onToggle(option), [option, onToggle]);
 
   return (

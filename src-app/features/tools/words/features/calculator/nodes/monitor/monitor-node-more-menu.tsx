@@ -7,7 +7,6 @@ import { DefaultIntConverters } from '@shared/tools/words/domain/blocks';
 
 export function MonitorNodeMoreMenu() {
   const { t } = useTranslation();
-  // const clipboardCopyNumberNode = useCalculatorStore(state => state.clipboardCopyNumberNode);
   const removeNode = useCalculatorStore(state => state.removeNode);
   const updateMonitorNodeConverters = useCalculatorStore(
     state => state.updateMonitorNodeConverters

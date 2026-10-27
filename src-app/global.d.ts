@@ -8,6 +8,7 @@ import {
   FSB_ERROR_INVALID_ARGUMENTS,
   FSB_ERROR_FILE_WRITE_FAILED,
 } from '@utils/types';
+import type { BineyeDocumentData } from '@shared/domain/fs/document';
 
 declare global {
   interface Window {
@@ -65,5 +66,14 @@ declare global {
       error?: string;
     }>;
     openExternalUrl?: (url: string) => Promise<void>;
+  }
+
+  interface WindowEventMap {
+    // Dispatched by the VS Code webview (src-vscode/src/view.ts) with the document to load
+    'vscode-session-data': CustomEvent<{
+      type: string;
+      data: { rawContent?: string } | BineyeDocumentData;
+      filePath: string;
+    }>;
   }
 }

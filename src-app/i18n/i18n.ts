@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import i18n from 'i18next';
+import i18n, { type TOptions } from 'i18next';
 import { initReactI18next, useTranslation as useI18nTranslation } from 'react-i18next';
 import { en } from './languages/en/en';
 
@@ -51,13 +51,16 @@ function useTranslation<Scope extends string | undefined = undefined>(
   type TKey = ExtractScopedKeys<AllKeys, Scope> | `@(${string})` | `${string}@(${string})${string}`;
 
   function t(key: TKey): string;
-  function t(key: TKey, options: object): string;
+  function t(key: TKey, options: TOptions): string;
   function t(key: TKey, defaultValue: string): string;
-  function t(key: TKey, defaultValue: string, options: object): string;
+  function t(key: TKey, defaultValue: string, options: TOptions): string;
 
-  function t(key: TKey, ...params: unknown[]): string {
+  function t(
+    key: TKey,
+    ...params: [options?: TOptions] | [defaultValue: string, options?: TOptions]
+  ): string {
     const fullKey = basePath ? `${basePath}.${key}` : key;
-    return (originalT as (k: string, ...p: unknown[]) => string)(fullKey, ...params);
+    return originalT(fullKey, ...params);
   }
 
   // eslint-disable-next-line react-hooks/exhaustive-deps

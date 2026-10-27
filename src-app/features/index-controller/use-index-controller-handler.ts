@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { BineyeDocumentData } from '@shared/domain/fs/document';
 import { BinEyeTools } from '@shared/domain/tools';
 import { tryLoadDocumentData } from '@shared/domain/fs/document-loader';
 import { vscodeApi } from '@utils/system';
@@ -19,22 +18,11 @@ export function useIndexControllerHandler() {
 
   useEffect(() => {
     if (vscodeApi) {
-      // console.info('BinEye: Running in VSCode, sending ready message...');
-
       // Send ready message to extension
       vscodeApi.postMessage({ type: 'ready' });
-      // console.info('BinEye: Ready message sent to extension');
 
       // Handle session data from VSCode
-      const handleSessionData = (
-        event: CustomEvent<{
-          type: string;
-          data: { rawContent?: string } | BineyeDocumentData;
-          filePath: string;
-        }>
-      ) => {
-        // console.info('BinEye: Received session data from VSCode:', event.detail);
-
+      const handleSessionData = (event: WindowEventMap['vscode-session-data']) => {
         const data =
           'rawContent' in event.detail.data && event.detail.data.rawContent
             ? event.detail.data.rawContent

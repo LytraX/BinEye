@@ -44,7 +44,7 @@ export function formatShortcut(shortcut: string[]): string {
     const key = part.toLowerCase();
 
     if (['ctrl', 'cmd', 'alt', 'shift', 'control'].includes(key)) {
-      currentGroup.push(symbols[key] || key);
+      currentGroup.push(symbols?.[key] || key);
     } else {
       currentGroup.push(key.toUpperCase());
       parts.push(currentGroup.join(os === 'macos' ? '' : '+'));

@@ -79,7 +79,7 @@ export function drawBits(
     const rotate = labelNum >= 100;
 
     if (rotate) {
-      const prevBaseline = ctx.textBaseline;
+      const prevBaseline: CanvasTextBaseline = ctx.textBaseline;
       ctx.textBaseline = 'middle';
       ctx.translate(x + width / 2, cellHeight / 2 + baseLabelsHeight);
       ctx.rotate((-78 * Math.PI) / 180);

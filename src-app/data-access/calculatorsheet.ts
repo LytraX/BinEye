@@ -5,21 +5,14 @@ import {
   SheetTypeCalculator,
   SheetTypes,
 } from '@shared/tools/words/domain/sheet';
-import { CalculatorNode, CalculatorConnection } from '@shared/tools/words/domain/nodes';
+import { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import { SheetBase } from './sheetbase';
 
-export interface CalculatorSheetRecord extends CalculatorSheetDocumentRecord {
-  connections: CalculatorConnection[];
-}
-
-export class CalculatorSheet extends SheetBase implements CalculatorSheetRecord {
-  id: string;
-  displayName: string;
-  type: SheetTypeCalculator;
+export class CalculatorSheet extends SheetBase implements CalculatorSheetDocumentRecord {
+  declare type: SheetTypeCalculator;
   zoom: number;
   pan: Point;
   nodes: CalculatorNode[];
-  connections: CalculatorConnection[];
 
   constructor(
     id: string,
@@ -71,7 +64,7 @@ export class CalculatorSheet extends SheetBase implements CalculatorSheetRecord 
     return new CalculatorSheet(data.id, data.displayName, data.zoom, data.pan, data.nodes);
   }
 
-  static dataNeedsStoring(data: Partial<CalculatorSheetRecord>): boolean {
+  static dataNeedsStoring(data: Partial<CalculatorSheetDocumentRecord>): boolean {
     return (
       data.id !== undefined ||
       data.displayName !== undefined ||

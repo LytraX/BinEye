@@ -6,9 +6,17 @@ export const Theme = {
   colors,
 } as const;
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
 export function themeColor(path: string, mode: ThemeMode = 'dark'): string {
   const pathParts = path.split('.');
-  const value = pathParts.reduce((obj, part) => obj?.[part] ?? {}, Theme.colors)[mode];
+  const node = pathParts.reduce<unknown>(
+    (obj, part) => (isRecord(obj) ? obj[part] : undefined) ?? {},
+    Theme.colors
+  );
+  const value = isRecord(node) ? node[mode] : undefined;
 
   if (value && typeof value === 'string') {
     return value;

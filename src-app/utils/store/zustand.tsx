@@ -87,13 +87,16 @@ SuperJSON.registerCustom<SignMap, string>(
   'signmap'
 );
 
+// Webview state: one serialized string per storage key
+type VsCodeState = Record<string, string | undefined>;
+
 export function createStorageSuperJson<T>() {
   return {
     getItem: (key: string): Partial<T> | null => {
       let str: string | null = null;
 
       if (vscodeApi) {
-        const state = vscodeApi.getState() || {};
+        const state = vscodeApi.getState<VsCodeState>() || {};
         str = state[key] ?? null;
       } else {
         str = localStorage.getItem(key);
@@ -110,7 +113,7 @@ export function createStorageSuperJson<T>() {
       const serialized = superjson.stringify(value);
 
       if (vscodeApi) {
-        const state = vscodeApi.getState() || {};
+        const state = vscodeApi.getState<VsCodeState>() || {};
         state[key] = serialized;
         vscodeApi.setState(state);
       } else {
@@ -120,7 +123,7 @@ export function createStorageSuperJson<T>() {
 
     removeItem: (key: string) => {
       if (vscodeApi) {
-        const state = vscodeApi.getState<T>();
+        const state = vscodeApi.getState<VsCodeState>();
 
         if (state === undefined || state === null) return;
 

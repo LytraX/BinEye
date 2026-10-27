@@ -7,11 +7,13 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "lint": "eslint ./src-app --ext .js,.jsx,.ts,.tsx",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "lint": "eslint ./src-app ./src-shared",
     "format": "prettier --write ./src-app",
     "generate:icons": "node scripts/generate-file-icons.mjs",
     "compose:docs": "node scripts/compose-docs.mjs",
-    "test": "jest"
+    "test": "jest",
+    "check": "npm run typecheck && npm run lint && npm run test"
   },
   "repository": {
     "type": "git",

@@ -111,14 +111,14 @@ export function useBitsSheetHandler({ ref }: { ref?: React.Ref<SheetRef> }) {
   // Create a stable debounced function for vertical scroll
   const debouncedVerticalScroll = useMemo(
     () =>
-      debounce((position: number) => {
+      debounce((position: number | null) => {
         updateVerticalScroll(position);
       }, 300),
     [updateVerticalScroll]
   );
 
   const handleVerticalScroll = useCallback(
-    (position: number) => {
+    (position: number | null) => {
       debouncedVerticalScroll(position);
     },
     [debouncedVerticalScroll]

@@ -90,7 +90,6 @@ function SurfaceComponent() {
                     Color(themeColor('tools.words.sheets.calculator.accent')).alpha(0.3).hexa()
                   )
                   .exhaustive();
-                // .otherwise(() => themeColor('tools.words.sheets.plain.accent'));
 
                 return (
                   <Tab

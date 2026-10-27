@@ -59,13 +59,6 @@ export class SignMapResolution {
     return this.resolution;
   }
 
-  setResolution(resolution: BitIntResolution): void {
-    if (this.resolution !== resolution) {
-      this.resolution = resolution;
-      this.buildMap();
-    }
-  }
-
   getMap(): Map<string, boolean> {
     return this.map;
   }
@@ -90,14 +83,6 @@ export class SignMapResolution {
   has(index: BlockIndex, wordRes: BitIntResolution) {
     return this.map.has(`${index}:${wordRes}`);
   }
-
-  // delete(key: string): boolean {
-  //   return this.map.delete(key);
-  // }
-
-  // clear(): void {
-  //   this.map.clear();
-  // }
 
   toJSON(): string {
     return superjson.stringify({

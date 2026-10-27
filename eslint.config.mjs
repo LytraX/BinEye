@@ -1,12 +1,10 @@
-import { FlatCompat } from '@eslint/eslintrc';
 import eslint from '@eslint/js';
 import reactPlugin from 'eslint-plugin-react';
+import reactHooksPlugin from 'eslint-plugin-react-hooks';
 import tseslint from 'typescript-eslint';
 import eslintPluginPrettierRecommended from 'eslint-plugin-prettier/recommended';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-
-const compat = new FlatCompat();
 
 export default tseslint.config(
   {
@@ -16,13 +14,19 @@ export default tseslint.config(
   // Base ESLint rules for all files
   eslint.configs.recommended,
 
-  // React (limit to JS/JSX as per original intent)
+  // React
   {
-    files: ['**/*.{js,jsx}'],
+    files: ['**/*.{js,jsx,ts,tsx}'],
     ...reactPlugin.configs.flat.recommended,
-    languageOptions: {
-      ...reactPlugin.configs.flat.recommended.languageOptions,
-    },
+  },
+  {
+    // React 19 with the new JSX transform: React doesn't need to be in scope for JSX
+    files: ['**/*.{js,jsx,ts,tsx}'],
+    ...reactPlugin.configs.flat['jsx-runtime'],
+  },
+  {
+    files: ['**/*.{js,jsx,ts,tsx}'],
+    ...reactHooksPlugin.configs['recommended-latest'],
   },
 
   // TypeScript rules for TS files
@@ -42,6 +46,8 @@ export default tseslint.config(
       },
     },
     rules: {
+      // Props are typed with TypeScript; runtime propTypes would only repeat that
+      'react/prop-types': 'off',
       '@typescript-eslint/no-unsafe-argument': 'off',
       '@typescript-eslint/no-unsafe-return': 'off',
       '@typescript-eslint/no-unsafe-assignment': 'off',
@@ -62,7 +68,6 @@ export default tseslint.config(
   },
 
   eslintPluginPrettierRecommended,
-  ...compat.extends('plugin:react-hooks/recommended'),
   {
     rules: {
       'no-unused-vars': 'off',
@@ -78,16 +83,6 @@ export default tseslint.config(
     files: ['experiments/app/**/*.ts'],
     rules: {
       'no-console': 'off',
-    },
-  },
-  {
-    // Jest manual mocks are CommonJS and use Jest globals
-    files: ['**/__mocks__/**/*.js'],
-    languageOptions: {
-      globals: {
-        module: 'readonly',
-        jest: 'readonly',
-      },
     },
   },
   {

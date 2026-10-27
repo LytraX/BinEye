@@ -27,13 +27,15 @@ interface SheetToolbarProps {
   sx?: SxProps;
 }
 
-const ToolLabel = forwardRef<HTMLDivElement, TypographyProps>((props, ref) => (
-  <Typography
-    ref={ref}
-    sx={{ fontSize: '0.775rem', gap: 0.5, mr: 0.5, opacity: 0.7, userSelect: 'none' }}
-    {...props}
-  />
-));
+const ToolLabel = forwardRef<HTMLDivElement, TypographyProps>(function ToolLabel(props, ref) {
+  return (
+    <Typography
+      ref={ref}
+      sx={{ fontSize: '0.775rem', gap: 0.5, mr: 0.5, opacity: 0.7, userSelect: 'none' }}
+      {...props}
+    />
+  );
+});
 
 export function BitsSheetToolbar({ sheetId, sx }: SheetToolbarProps) {
   const intResolution = useBitsStore(state => state.intResolution);

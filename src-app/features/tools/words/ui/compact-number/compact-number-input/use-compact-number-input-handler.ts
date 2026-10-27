@@ -161,9 +161,6 @@ export function useCompactNumberInputHandler({
   const styleWidth = showAnalysis ? `${width}px` : (maxNonAutoWidth ?? 'auto');
 
   const colorCssValue = useMemo(() => {
-    // const colorValue = Number(maskedIntValue % 0xffffffn);
-    // return `#${colorValue.toString(16).padStart(6, '0')}`;
-
     if (!showColor || !colorPart) {
       return 'transparent';
     }

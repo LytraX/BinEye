@@ -143,7 +143,6 @@ export const BYTE_WIDTH = 80;
 
 /** Calculate width in pixels based on bit resolution */
 export function getWidthFromBits(bits: BitIntResolution): number {
-  // if (bits === 8) return BYTE_WIDTH;
   if (bits <= 16) return BYTE_WIDTH * 2;
   return BYTE_WIDTH * 4; // 32bit and above
 }

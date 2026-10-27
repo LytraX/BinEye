@@ -399,7 +399,7 @@ export const useSheetsStore = create<SheetsState & SheetsActions>()(
         }
 
         if (!newActiveSheetKey) {
-          newActiveSheetKey = newSheets.size > 0 ? newSheets.keys().next().value : null;
+          newActiveSheetKey = newSheets.keys().next().value ?? null;
         }
 
         set({

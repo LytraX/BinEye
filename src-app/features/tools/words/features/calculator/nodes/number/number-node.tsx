@@ -1,13 +1,11 @@
 import React, { useMemo, useRef, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, Typography } from '@mui/joy';
-// import { Box } from '@mui/joy';
 import cc from 'classcat';
 import { BitIntResolution } from '@shared/tools/words/domain/blocks';
 import { CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
 import { SignMap } from '@shared/data-access/signmap';
 import { isReferencedNumberNode } from '@domain/utils';
-// import { NumericControl } from '@ui/numeric-control';
 import {
   useCalculatorBitsSheetReference,
   useCalculatorStore,
@@ -177,24 +175,6 @@ const NumberNodeComponent: React.FC<NumberNodeProps> = ({
                 onWidthWillChange={handleWidthChange}
               />
             )}
-            {/* <Box sx={{ width: '100%' }}>
-              <NumericControl
-                ref={inputRef}
-                label="Inputs count"
-                labelProps={{
-                  sx: {
-                    alignSelf: 'center',
-                    color: 'text.secondary',
-                  },
-                }}
-                // value={node.inputCount ?? 2}
-                minimumValue={2}
-                maximumValue={6}
-                onChange={v => {
-                  // updateNodeInputCount(node.id, v);
-                }}
-              />
-            </Box> */}
           </div>
           <Label ref={mapperLabelRef} align="right">
             Mapper

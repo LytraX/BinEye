@@ -5,7 +5,8 @@ import { OsPlatform } from '@utils/types';
 
 export type KeySymbolMap = Record<string, string>;
 
-export type KeySymbols = Record<Exclude<OsPlatform, 'android' | 'ios' | 'unknown'>, KeySymbolMap>;
+// No symbols for mobile or unknown platforms; the key names are shown as they are
+export type KeySymbols = Partial<Record<OsPlatform, KeySymbolMap>>;
 
 export interface MenuContextType {
   activeMenu: string | null;

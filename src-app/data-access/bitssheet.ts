@@ -21,9 +21,7 @@ export interface BitsSheetRecord extends BitsSheetDocumentRecord {
 }
 
 export class BitsSheet extends SheetBase implements BitsSheetRecord {
-  id: string;
-  displayName: string;
-  type: SheetTypeNumber;
+  declare type: SheetTypeNumber;
   int: bigint;
   intResolution: BitIntResolution;
   focusedBlock: BlockFocus;

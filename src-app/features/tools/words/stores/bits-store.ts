@@ -59,7 +59,7 @@ interface BitsStore extends BitsState {
   setFlagOptions: (options: FlagOption[]) => void;
   toggleFlagOption: (option: FlagOption) => void;
   hasFlagOption: (option: FlagOption) => boolean;
-  updateVerticalScroll: (position: number) => void;
+  updateVerticalScroll: (position: number | null) => void;
   updateNumbersHorizontalScroll: (
     numbers: { type: BlockType; bits: BitIntResolution }[],
     position: BlocksScrollValue
@@ -298,7 +298,7 @@ export const useBitsStore = create<BitsStore>()((set, get) => ({
     const { flagOptions } = get();
     return flagOptions.includes(option);
   },
-  updateVerticalScroll(position: number) {
+  updateVerticalScroll(position: number | null) {
     const { sheetId, scrollMap } = get();
 
     if (!scrollMap) {
