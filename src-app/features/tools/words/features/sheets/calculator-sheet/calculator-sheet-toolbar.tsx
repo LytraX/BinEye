@@ -1,21 +1,39 @@
-import { useRef, useMemo } from 'react';
-import { Button, Box, Chip, ButtonGroup, ToggleButtonGroup } from '@mui/joy';
+import { useRef, useMemo, useState } from 'react';
+import {
+  Button,
+  Box,
+  Chip,
+  ButtonGroup,
+  ToggleButtonGroup,
+  Dropdown,
+  MenuButton,
+  Menu,
+  MenuItem,
+  ListDivider,
+  ListItem,
+  Typography,
+  RadioGroup,
+  Radio,
+} from '@mui/joy';
 import { SxProps } from '@mui/joy/styles/types';
 import { useDraggable } from '@dnd-kit/core';
 import Color from 'color';
+import { LuChevronDown as MenuIcon } from 'react-icons/lu';
 import { useTranslation } from '@i18n';
-import { setCalculatorSetting, useWordsSettings } from '@/words/stores/words-settings';
+import {
+  PNG_SCALES,
+  setCalculatorSetting,
+  useExportPngScale,
+  useWordsSettings,
+} from '@/words/stores/words-settings';
 import { getCalculatorNodes, useCalculatorStore } from '@/words/stores/calculator-store';
 import { selectCalculatorSheet, useDocumentStore } from '@/words/stores/document-store';
 import { useCalculatorEngine } from '@/words/features/calculator/engine/engine-context';
-import {
-  DEFAULT_PNG_SCALE,
-  saveCalculatorSheetExport,
-} from '@/words/features/calculator/export/export-sheet';
+import { saveCalculatorSheetExport } from '@/words/features/calculator/export/export-sheet';
+import { reducedPngScale } from '@/words/features/calculator/export/rasterize';
 import { nodeAccentColor } from '@/words/features/calculator/node-types/registry';
 import { PaletteButton, paletteButtonBars } from '@/words/features/calculator/node-types/palette';
 import type { NodeColorToken } from '@/words/features/calculator/node-types/types';
-import { FileSystemAdapter } from '@utils/filesystem';
 import { showSnack } from '@shared/ui/snack';
 import { getOptimalNodePosition } from './utils';
 
@@ -94,6 +112,8 @@ export function CalculatorSheetToolbar() {
   const addNode = useCalculatorStore(state => state.addNode);
   const showPaletteMenu = useCalculatorStore(state => state.showPaletteMenu);
   const wordsSettings = useWordsSettings();
+  const pngScale = useExportPngScale();
+  const [exporting, setExporting] = useState(false);
   const options = useMemo(() => {
     const opts: string[] = [];
 
@@ -138,21 +158,24 @@ export function CalculatorSheetToolbar() {
   };
 
   const handleExport = (format: 'svg' | 'png') => async () => {
+    setExporting(true);
     try {
-      const { scale } = await saveCalculatorSheetExport(engine, format, DEFAULT_PNG_SCALE);
+      const { scale, status } = await saveCalculatorSheetExport(engine, format, pngScale);
       // The PNG didn't fit the size limits at the chosen scale: say which scale it has
-      if (scale !== null && scale < DEFAULT_PNG_SCALE) {
-        showSnack(t('tools.words.calculator.pngScaleReduced', { scale }), { variant: 'info' });
+      const reduced = reducedPngScale(scale, pngScale);
+      if (status === 'saved' && reduced !== null) {
+        showSnack(t('tools.words.calculator.pngScaleReduced', { scale: reduced }), {
+          variant: 'info',
+        });
       }
     } catch (error) {
-      if (FileSystemAdapter.isDialogAbortError(error)) {
-        return;
-      }
       console.error('Calculator sheet export failed:', error);
       const message = error instanceof Error ? error.message : String(error);
       showSnack(t('tools.words.calculator.exportFailed', { message }), {
         variant: 'error',
       });
+    } finally {
+      setExporting(false);
     }
   };
 
@@ -199,15 +222,46 @@ export function CalculatorSheetToolbar() {
         <Button value="drag-lock">{t('tools.words.calculator.dragLock')}</Button>
       </ToggleButtonGroup>
 
-      {/* Export */}
-      <ButtonGroup size="sm" variant="outlined" spacing={0.5}>
-        <Button onClick={handleExport('svg')} disabled={!hasNodes}>
-          {t('tools.words.calculator.exportSvg')}
-        </Button>
-        <Button onClick={handleExport('png')} disabled={!hasNodes}>
-          {t('tools.words.calculator.exportPng')}
-        </Button>
-      </ButtonGroup>
+      {/* Export: SVG, PNG, PNG scale (choosing the scale keeps the menu open) */}
+      <Dropdown>
+        <MenuButton
+          size="sm"
+          variant="outlined"
+          // An explicit `disabled` overrides the one `loading` implies
+          disabled={!hasNodes || exporting}
+          loading={exporting}
+          loadingPosition="end"
+          endDecorator={<MenuIcon />}
+        >
+          {t('tools.words.calculator.export')}
+        </MenuButton>
+        <Menu size="sm" placement="bottom-start">
+          <MenuItem onClick={handleExport('svg')}>
+            {t('tools.words.calculator.exportAsSvg')}
+          </MenuItem>
+          <MenuItem onClick={handleExport('png')}>
+            {t('tools.words.calculator.exportAsPng')}
+          </MenuItem>
+          <ListDivider />
+          <ListItem sx={{ flexDirection: 'column', alignItems: 'flex-start', gap: 0.5 }}>
+            <Typography level="body-xs">{t('tools.words.calculator.pngScale')}</Typography>
+            <RadioGroup
+              size="sm"
+              orientation="horizontal"
+              value={String(pngScale)}
+              onChange={e => setCalculatorSetting('exportPngScale', Number(e.target.value))}
+            >
+              {PNG_SCALES.map(scale => (
+                <Radio
+                  key={scale}
+                  value={String(scale)}
+                  label={t('tools.words.calculator.pngScaleOption', { scale })}
+                />
+              ))}
+            </RadioGroup>
+          </ListItem>
+        </Menu>
+      </Dropdown>
 
       {/* Zoom indicator */}
       <Chip size="sm" variant="outlined" color="neutral">

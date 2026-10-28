@@ -74,6 +74,39 @@ describe('words settings: reading', () => {
   });
 });
 
+describe('words settings: PNG scale', () => {
+  it('reads as 2 when nothing is stored', async () => {
+    const settings = await load();
+    expect(settings.exportPngScale(settings.useWordsSettingsStore.getState())).toBe(2);
+  });
+
+  it('reads as 2 from an older stored value without the field', async () => {
+    localStorage.setItem(KEY, JSON.stringify({ sheets: { calculator: { dragLock: false } } }));
+    const settings = await load();
+    expect(settings.exportPngScale(settings.useWordsSettingsStore.getState())).toBe(2);
+  });
+
+  it('reads a stored scale, and survives a reload', async () => {
+    jest.useFakeTimers();
+    const first = await load();
+    first.setCalculatorSetting('exportPngScale', 3);
+    jest.advanceTimersByTime(100);
+
+    const second = await load();
+    expect(second.exportPngScale(second.useWordsSettingsStore.getState())).toBe(3);
+    expect(read(second).sheets.calculator.dragLock).toBe(true);
+  });
+
+  it.each([[0], [5], [2.5], ['3'], [null]])('reads %p as 2', async scale => {
+    localStorage.setItem(
+      KEY,
+      JSON.stringify({ sheets: { calculator: { dragLock: true, exportPngScale: scale } } })
+    );
+    const settings = await load();
+    expect(settings.exportPngScale(settings.useWordsSettingsStore.getState())).toBe(2);
+  });
+});
+
 describe('words settings: writing', () => {
   it('a change is written after 100 ms, in the stored shape; the copy stays', async () => {
     jest.useFakeTimers();
@@ -90,6 +123,18 @@ describe('words settings: writing', () => {
       sheets: { calculator: { dragLock: false } },
     });
     expect(localStorage.getItem(copy)).toBe('not json');
+  });
+
+  it('the PNG scale is written as an optional field next to dragLock', async () => {
+    jest.useFakeTimers();
+    const settings = await load();
+
+    settings.setCalculatorSetting('exportPngScale', 3);
+    jest.advanceTimersByTime(100);
+
+    expect(JSON.parse(localStorage.getItem(KEY) ?? 'null')).toEqual({
+      sheets: { calculator: { dragLock: true, exportPngScale: 3 } },
+    });
   });
 
   it('toggleCalculatorDragLock flips the setting', async () => {

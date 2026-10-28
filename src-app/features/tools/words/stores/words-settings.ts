@@ -97,6 +97,20 @@ export function setCalculatorSetting<K extends keyof CalculatorSettings>(
   useWordsSettingsStore.getState().setCalculatorSetting(key, value);
 }
 
+/** The Export menu's PNG scales */
+export const PNG_SCALES = [1, 2, 3, 4] as const;
+export const DEFAULT_PNG_SCALE = 2;
+
+/** The PNG scale chosen: 2 when none is stored (older values) or the stored one isn't a scale */
+export function exportPngScale(settings: WordsSettings): number {
+  const scale = settings.sheets.calculator.exportPngScale;
+  return PNG_SCALES.some(s => s === scale) ? (scale as number) : DEFAULT_PNG_SCALE;
+}
+
+export function useExportPngScale(): number {
+  return useWordsSettingsStore(exportPngScale);
+}
+
 export function toggleCalculatorDragLock() {
   setCalculatorSetting('dragLock', !useWordsSettingsStore.getState().sheets.calculator.dragLock);
 }

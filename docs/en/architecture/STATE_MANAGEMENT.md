@@ -25,7 +25,7 @@ the immer middleware).
 | `view-state-store.ts` (`useViewStateStore`) | `activeSheetId`, `file` (`{ name, path? }`), `isUnsaved`, and per number sheet `sheets[id]`: `focusedBlock`, `scroll`, `flags` (session v2's `SheetViewV2`) | the session's `view` |
 | `calculator-store.ts` (`useCalculatorStore`) | calculator UI: `sheetId` (the calculator sheet the view shows), connection drag, hovered port, Space, node z-order, menus | no |
 | `bits-store.ts` (`useBitsStore`) | the number sheet view's working copy (see [Number sheets](#number-sheets)) | no (it writes through the document and view-state stores) |
-| `words-settings.ts` (`useWordsSettingsStore`) | settings (`sheets.calculator.dragLock`) | `tool-words-settings` ([Other Persisted Data](formats/OTHER_PERSISTED_DATA.md)) |
+| `words-settings.ts` (`useWordsSettingsStore`) | settings (`sheets.calculator.dragLock`, `sheets.calculator.exportPngScale`) | `tool-words-settings` ([Other Persisted Data](formats/OTHER_PERSISTED_DATA.md)) |
 
 Calculator sheets keep the v2 shape: a `nodes` array and an `edges` array. There is no
 normalization (node counts are small); `nodesById(sheet)` (`stores/document/calculator-sheet.ts`)

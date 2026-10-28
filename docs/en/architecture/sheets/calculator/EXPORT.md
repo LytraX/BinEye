@@ -1,6 +1,6 @@
 Status: Approved (2026-10-28). The open questions were answered as recommended. Built: task 25
-(scene, walker, renderer) and task 26 (CSS features, canvas drawers, skip markers). Tasks 27–30 are
-not built yet.
+(scene, walker, renderer), task 26 (CSS features, canvas drawers, skip markers) and task 27 (Export
+menu, web saving). Tasks 28–30 are not built yet.
 
 # Calculator Sheet: Export
 
@@ -120,7 +120,7 @@ remainder is tiny: canvases (five shared components, each with a draw function t
 
 ```
 toolbar Export menu
-  └─ saveCalculatorSheetExport(engine, format, scale) → { blob, scale }
+  └─ saveCalculatorSheetExport(engine, format, scale) → { blob, scale, status }
        1. prepare     blur, clear hover/connection state, await transitions and layouts
        2. measure     DOM ─► ExportScene (plain data, world coordinates)   measure-scene.ts
        3. render      ExportScene ─► SVG string (pure, deterministic)     render-svg.ts
@@ -137,9 +137,9 @@ Files (all in `features/calculator/export/` unless noted):
 | `render-svg.ts` | Scene → SVG string. Pure: no DOM, no globals; unit-tested with golden files |
 | `canvas-export.ts` | `registerCanvasExport(canvas, draw)`: the vector drawer of a canvas element (a `WeakMap`), read by the walker with `canvasExportDrawer(canvas)` |
 | `fonts.ts` | The `@font-face` rules of the faces `findFontFaces` returns, as data URLs: the loaded `@fontsource` files, fetched again (from the cache) and base64-encoded once per URL |
-| `rasterize.ts` | Replaces `svgBlobToPng`: `data:` URL, scale, size limits |
-| `save-export.ts` | File name and the save per host |
-| `export-sheet.ts` | `saveCalculatorSheetExport`: runs the steps; `export-node-frame.ts` and `export-content.ts` are deleted |
+| `rasterize.ts` | Replaces `svgBlobToPng`: `data:` URL, scale, size limits (`fitPngScale`); `reducedPngScale` decides the reduced-scale message |
+| `save-export.ts` | `saveExportFile(blob, fileName, filter)`: the save per host, `'saved'` or `'cancelled'`; throws when the file can't be saved |
+| `export-sheet.ts` | `saveCalculatorSheetExport`: runs the steps, names the file after the sheet and passes the format's file filter; `export-node-frame.ts` and `export-content.ts` are deleted |
 
 ### 1. Prepare
 
@@ -358,7 +358,8 @@ red dots and lines, labels and the title come from the DOM.
   - Headers use weight 600, but only Inter 400 is loaded, so the screen shows synthetic bold;
     Chromium does the same in the PNG. Loading Inter 600 is a screen change (follow-up, Q8).
 - **PNG scale**: 1×, 2×, 3×, 4×; default 2×; the last choice is remembered (words settings,
-  `calculator.exportPngScale`). Limits as in [Rasterise](#4-rasterise-png).
+  `calculator.exportPngScale`, optional: absent or not one of the four, it reads as 2). Limits as
+  in [Rasterise](#4-rasterise-png).
 - **Background and margins**: the sheet's background colour (the shown container's), 60 px margin
   around the nodes, in world px (× scale in the PNG). No transparent option (Q6).
 - **What is exported**: all nodes and lines of the shown sheet. The calculator has no node
@@ -392,6 +393,15 @@ The two Export buttons become one menu button, so the toolbar fits one row again
   their gap. One "Export ▾" button is about 90 px, which leaves about 1484 px, under the about
   1508 px available at a 1584 px window. The margin is small: the UI task checks it in the browser
   at 1584 px, and if it still wraps, the zoom chip moves into the view-controls group.
+- Built (task 27):
+  - the scale is a Joy `RadioGroup` of four radios on one row, under a "PNG scale" label, in a
+    `ListItem` (not a `MenuItem`, which would close the menu);
+  - progress is the `MenuButton`'s `loading` (a spinner in place of the chevron). `disabled` is
+    passed as `!hasNodes || exporting`: an explicit `disabled` overrides the one `loading` implies;
+  - width, measured in Chrome Beta 157 with the all-kinds fixture: at a 1584 px window (1568 px
+    viewport) the toolbar is one row, its content ending at 1531 px; the Export button is 89 px. The
+    zoom chip stays where it is;
+  - messages: a cancelled save shows nothing; `pngScaleReduced` only after a saved PNG.
 
 i18n keys (`tools.words.calculator.*`, English):
 
@@ -416,11 +426,15 @@ One function, `saveExportFile(data: Blob, fileName, filter)` (`save-export.ts`),
 
 ### Web
 
-- Exists: `fileSystem.saveFile` (File System Access picker, or an anchor download in browsers
-  without it) for SVG; `downloadBlob` for PNG.
-- Change: both formats go through the picker. `FileSystemAdapter.saveFile` accepts
+- Before task 27: `fileSystem.saveFile` (File System Access picker, or an anchor download in
+  browsers without it) for SVG; `downloadBlob` for PNG.
+- Built (task 27): both formats go through the picker. `FileSystemAdapter.saveFile` accepts
   `string | Blob` (`FileSystemWritableFileStream.write` takes either); the legacy path downloads the
-  Blob. Behaviour otherwise as today.
+  Blob. A cancelled picker (`AbortError`) is `'cancelled'`. On the desktop `saveFile` still takes
+  text only and throws for a Blob.
+- The picker needs user activation (transient, about 5 s in Chromium after the click), and it is
+  shown after the export is made. Measured in task 27: activation was still active for every
+  export, the slowest a 9522 px wide sheet at 4× (reduced to 1.72×), about 1.9 s from the click.
 
 ### Desktop (C++ host, WebView2 / WKWebView / WebKitGTK)
 
@@ -451,8 +465,11 @@ One function, `saveExportFile(data: Blob, fileName, filter)` (`save-export.ts`),
   base64 through the binding's JSON, which the bindings already handle for documents.
 - JS: `saveExportFile` on the desktop calls `showSaveDialog` with the format's filter, then
   `writeFile` (SVG text) or `writeBinaryFile` (PNG, `FileReader.readAsDataURL` split at the
-  comma). A cancelled dialog (`success: false`, `user-cancelled`) is silent; today export ignores
-  the result of `saveFile` on the desktop, so a failed write is never reported.
+  comma). A cancelled dialog (`success: false`, `user-cancelled`) is silent. Before task 27 export
+  ignored the result of `saveFile` on the desktop, so a failed write was never reported.
+- Built (task 27): the SVG branch (`showSaveDialog`, `writeFile`); its result is now checked: a
+  cancelled dialog is `'cancelled'`, any other failure is thrown and shown with `exportFailed`. A
+  PNG is still `downloadBlob` (`saveOnDesktop` in `save-export.ts` marks the seam for task 29).
 - Noticed while reading (not part of export): `writeFile` opens the file in text mode, so on
   Windows `\n` is written as `\r\n`, and it passes the UTF-8 path to `std::ofstream` as a narrow
   string, so non-ASCII paths fail on Windows. Both are fixed in task 29, with the new binding (they
@@ -488,7 +505,8 @@ One function, `saveExportFile(data: Blob, fileName, filter)` (`save-export.ts`),
 - Order: with the VS Code extension work (Phase E), after the merge, unless the user wants every
   host before it (Q3). Until then the Export menu stays enabled in VS Code but shows the
   `exportFailed` snack with "Saving exports is not supported in VS Code yet" instead of downloading
-  nothing.
+  nothing (built in task 27: `saveExportFile` throws it, `VSCODE_SAVE_UNSUPPORTED`; English only,
+  not an i18n key, as task 30 removes it).
 
 ## Testing
 
@@ -557,7 +575,7 @@ against the screen.
 | --- | --- | --- | --- | --- | --- |
 | 25 | **Scene, walker, renderer** (built) | `scene.ts`, `measure-scene.ts`, `render-svg.ts`, `fonts.ts`, `rasterize.ts`, `export-sheet.ts`. Prepare step; boxes, text runs and line splitting, inputs, icons, lines, bounds; embedded Inter; `data:`-URL rasterising with limits. Delete `export-node-frame.ts`, `export-content.ts`, `exportContent` and the kinds' `export.ts`; update `types.ts`, `registry.ts`, `NODE_KINDS.md` | Renderer unit tests with golden files; tsc/eslint/jest/build. Browser: all-kinds export compared per node; nodes with only boxes and text (Number, operations, converters, Number Monitor) ≤ 6 % | L | before merge |
 | 26 | **CSS features, canvases, skip markers** (built) | gradients, checkerboard, rotation, per-side borders, shadow, `opacity`, `rgba`; `registerCanvasExport` in the five canvas components; `SvgContext2D` additions; `data-export="skip"` per Q1; development warnings for unsupported styles | Unit tests for the new primitives; browser: every node ≤ 6 %, mean ≤ 4 %; Inkscape render of the fixture | M | before merge |
-| 27 | **Export menu and web saving** | `calculator-sheet-toolbar.tsx` (menu, scale, progress), words settings `exportPngScale`, i18n keys, `save-export.ts`, `FileSystemAdapter.saveFile` with Blob | Browser: one toolbar row at 1584 px; SVG and PNG through the picker; cancel is silent; the scale is remembered after a reload | M | before merge |
+| 27 | **Export menu and web saving** (built) | `calculator-sheet-toolbar.tsx` (menu, scale, progress), words settings `exportPngScale`, i18n keys, `save-export.ts`, `FileSystemAdapter.saveFile` with Blob | Browser: one toolbar row at 1584 px; SVG and PNG through the picker; cancel is silent; the scale is remembered after a reload | M | before merge |
 | 28 | **e2e and goldens** | `scripts/e2e/export-scenes.mjs`, `scripts/e2e/export-vs-screen.mjs`, the fixtures above, committed scene fixtures and golden SVGs | The scripts pass on the fixtures; the README says how to run them | M | before merge |
 | 29 | **Desktop binary write** | `FileSystemBindings.{h,cpp}` `writeBinaryFile`, `global.d.ts`, `save-export.ts` desktop branch; desktop save result checked | Also fixes `writeFile`: binary mode (no `
 ` → `

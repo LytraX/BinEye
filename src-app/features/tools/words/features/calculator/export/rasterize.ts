@@ -34,6 +34,14 @@ export function fitPngScale(width: number, height: number, scale: number): numbe
   return fitted;
 }
 
+/**
+ * The scale the reduced-scale message (`pngScaleReduced`) names: the one used, when it's below the
+ * one chosen; null when there's nothing to say (an SVG, or a PNG at the chosen scale)
+ */
+export function reducedPngScale(used: number | null, chosen: number): number | null {
+  return used !== null && used < chosen ? used : null;
+}
+
 export interface RasterizedPng {
   blob: Blob;
   /** The scale used: the requested one, or less when it didn't fit */

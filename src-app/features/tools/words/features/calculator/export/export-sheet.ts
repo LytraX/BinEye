@@ -3,11 +3,10 @@
  * rasterise it for PNG. See docs/en/architecture/sheets/calculator/EXPORT.md#architecture.
  */
 import { i18n } from '@i18n';
-import { downloadBlob } from '@utils/graphics/export';
-import { fileSystem, FileFilter } from '@utils/filesystem';
-import { isVSCode } from '@utils/system';
+import { FileFilter } from '@utils/filesystem';
 import { useCalculatorStore } from '@/words/stores/calculator-store';
 import { selectCalculatorSheet, useDocumentStore } from '@/words/stores/document-store';
+import { DEFAULT_PNG_SCALE } from '@/words/stores/words-settings';
 import { sheetNodes } from '../hooks/sheet-values';
 import { CalculatorEngine } from '../engine/calculator-engine';
 import { embeddedFontCss } from './fonts';
@@ -20,12 +19,10 @@ import {
 } from './measure-scene';
 import { rasterizeSvg } from './rasterize';
 import { renderSvg } from './render-svg';
+import { saveExportFile, SaveExportStatus } from './save-export';
 
 /** How long an export waits for the nodes' first measurement after a load */
 const MEASURE_TIMEOUT = 500;
-
-/** Today's PNG scale (the Export menu's scale setting comes with task 27) */
-export const DEFAULT_PNG_SCALE = 2;
 
 const nextFrame = () => new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
 
@@ -90,35 +87,43 @@ export async function exportCalculatorSheet(
   return rasterizeSvg(svg, width, height, options.scale ?? DEFAULT_PNG_SCALE);
 }
 
-const SVG_FILE_FILTER: FileFilter = {
-  get name() {
-    return i18n.t('tools.words.calculator.svgFileType');
+const FILE_FILTERS: Record<ExportSheetOptions['format'], FileFilter> = {
+  svg: {
+    get name() {
+      return i18n.t('tools.words.calculator.svgFileType');
+    },
+    extensions: ['.svg'],
+    mimeType: 'image/svg+xml',
+    defaultExt: '.svg',
   },
-  extensions: ['.svg'],
-  mimeType: 'image/svg+xml',
-  defaultExt: '.svg',
+  png: {
+    get name() {
+      return i18n.t('tools.words.calculator.pngFileType');
+    },
+    extensions: ['.png'],
+    mimeType: 'image/png',
+    defaultExt: '.png',
+  },
 };
 
+export interface SavedSheetExport extends SheetExport {
+  status: SaveExportStatus;
+}
+
 /**
- * Export the shown calculator sheet and let the user save it, named after the sheet.
- * SVG (text) goes through the platform save dialog (desktop app and browser); PNG is binary,
- * which the desktop file bindings don't support, so it's offered as a download.
+ * Export the shown calculator sheet and let the user save it, named after the sheet, through the
+ * host's save dialog (`saveExportFile`)
  */
 export async function saveCalculatorSheetExport(
   engine: CalculatorEngine,
   format: 'svg' | 'png',
   scale = DEFAULT_PNG_SCALE
-): Promise<SheetExport> {
+): Promise<SavedSheetExport> {
   const { sheetId } = useCalculatorStore.getState();
   const sheetName = useDocumentStore.getState().sheets[sheetId]?.displayName ?? 'calculator';
   const fileName = `${sheetName.replace(/[\\/:*?"<>|]+/g, '_')}.${format}`;
 
   const result = await exportCalculatorSheet(engine, { format, scale });
-
-  if (format === 'svg' && !isVSCode) {
-    await fileSystem.saveFile(await result.blob.text(), undefined, fileName, SVG_FILE_FILTER);
-  } else {
-    downloadBlob(result.blob, fileName);
-  }
-  return result;
+  const status = await saveExportFile(result.blob, fileName, FILE_FILTERS[format]);
+  return { ...result, status };
 }

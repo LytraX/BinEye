@@ -101,15 +101,19 @@ export class FileSystemAdapter {
   }
 
   /**
-   * Save a file using the appropriate method for the platform
+   * Save a file using the appropriate method for the platform. A Blob is written as is in the
+   * browser; the desktop host writes text only (a binary write comes with export task 29).
    */
   async saveFile(
-    content: string,
+    content: string | Blob,
     fileHandle?: BinEyeFileHandle,
     suggestedName?: string,
     filter?: FileFilter
   ): Promise<SaveFileResult> {
     if (isCppBackend) {
+      if (typeof content !== 'string') {
+        throw new Error('The desktop host writes text files only');
+      }
       return this.saveFileCppBackend(content, fileHandle?.path, suggestedName, filter);
     } else if (isVSCode) {
       throw new Error('VSCode file saving should be handled by the extension');
@@ -261,7 +265,7 @@ export class FileSystemAdapter {
   }
 
   private async saveFileModern(
-    content: string,
+    content: string | Blob,
     fileHandle?: BinEyeFileHandle,
     suggestedName?: string,
     filter?: FileFilter
@@ -348,8 +352,9 @@ export class FileSystemAdapter {
     });
   }
 
-  private saveFileLegacy(content: string, suggestedName?: string): SaveFileResult {
-    const blob = new Blob([content], { type: 'application/json' });
+  private saveFileLegacy(content: string | Blob, suggestedName?: string): SaveFileResult {
+    const blob =
+      typeof content === 'string' ? new Blob([content], { type: 'application/json' }) : content;
     const url = URL.createObjectURL(blob);
 
     const a = document.createElement('a');

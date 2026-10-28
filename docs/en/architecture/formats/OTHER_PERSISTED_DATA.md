@@ -20,8 +20,12 @@ Stored by the extension (not the app) in `context.workspaceState` under `bineye.
 valtio with `valtio-persist`; the stored data and the timing are the same).
 
 ```json
-{ "sheets": { "calculator": { "dragLock": true } } }
+{ "sheets": { "calculator": { "dragLock": true, "exportPngScale": 2 } } }
 ```
+
+- `exportPngScale` (optional, export task 27): the Export menu's PNG scale, 1–4. Written only once
+  a scale is chosen. When it is absent (values stored before it, and the defaults) or not one of 1,
+  2, 3, 4, it reads as 2 (`exportPngScale()` in the store).
 
 - Stored in `localStorage` in every host, VS Code included (unlike the session).
 - Written 100 ms after a change; nothing is written until the first change.
