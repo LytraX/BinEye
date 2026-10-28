@@ -1,316 +1,322 @@
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
 import { BitIntResolution, BlockType } from '@shared/tools/words/domain/blocks';
 import {
-  BlocksMinimapProps,
-  MinimapBlockInfo,
-  UpdateMinimapFn,
-  UpdateMinimapFnSource,
-} from './types';
+  boxesFromExtents,
+  MinimapBox,
+  MinimapExtent,
+  pxToRatio,
+  ratioToPx,
+  sameBoxes,
+  scrollRange,
+  thumbGeometry,
+  thumbOffsetToPx,
+  trackPointToPx,
+} from './geometry';
+import { BlocksMinimapProps, MinimapScrollPosition } from './types';
+
+/** How long after a user input (wheel, touch, pointer, key, focus) a scroll counts as the user's */
+const USER_INPUT_MS = 500;
+
+const NO_BOXES: readonly MinimapBox[] = [];
+
+interface ContentMetrics {
+  position: number;
+  scrollSize: number;
+  clientSize: number;
+  range: number;
+}
+
+interface Controller {
+  /** Re-read the sizes: scroll flag, track, measured boxes, pending restore, thumb */
+  measure: () => void;
+  /** Scroll without reporting it */
+  scrollTo: (px: number) => MinimapScrollPosition;
+  /** The next scroll events (for `USER_INPUT_MS`) are the user's */
+  markUserInput: () => void;
+  read: () => ContentMetrics | null;
+  trackSize: () => number;
+}
 
 export function useBlocksMinimapHandler({
   ref,
   contentRef,
   orientation,
-  initialPosition,
-  hasScroll,
+  boxes,
+  savedPosition,
+  restoreKey,
   setHasScroll,
   onScroll,
-  onScrollEnd,
-  onUpdateScroll,
 }: Pick<
   BlocksMinimapProps,
   | 'ref'
   | 'contentRef'
   | 'orientation'
-  | 'initialPosition'
-  | 'hasScroll'
+  | 'boxes'
+  | 'savedPosition'
+  | 'restoreKey'
   | 'setHasScroll'
   | 'onScroll'
-  | 'onScrollEnd'
-  | 'onUpdateScroll'
 >) {
-  const [hovered, setHovered] = useState<boolean>(false);
-  const [isDragging, setIsDragging] = useState<boolean>(false);
-  const [containerSize, setContainerSize] = useState<number>(0);
-  const [thumbPosition, setThumbPosition] = useState<number>(0);
-  const [thumbSize, setThumbSize] = useState<number>(50);
-  const [blocks, setBlocks] = useState<MinimapBlockInfo[]>([]);
-  const updateMinimapFnRef = useRef<UpdateMinimapFn | null>(null);
+  const isHorizontal = orientation === 'horizontal';
+  const measuresChildren = boxes === undefined;
   const scrollbarRef = useRef<HTMLDivElement>(null);
   const thumbRef = useRef<HTMLDivElement>(null);
-  const initialPositionRef = useRef(initialPosition);
-  const isHorizontal = orientation === 'horizontal';
+  const [trackSize, setTrackSize] = useState(0);
+  const [measuredBoxes, setMeasuredBoxes] = useState<readonly MinimapBox[]>(NO_BOXES);
+  const controllerRef = useRef<Controller | null>(null);
+  // The latest props, for the listeners (set up once per content element)
+  const latestRef = useRef({ setHasScroll, onScroll, savedPosition });
+  latestRef.current = { setHasScroll, onScroll, savedPosition };
+  /** A restore still to apply (ratio, `null` for the start), `undefined` once the user scrolled */
+  const restoreRef = useRef<number | null | undefined>(undefined);
 
-  useLayoutEffect(() => {
-    let source: UpdateMinimapFnSource | undefined;
-
-    if (initialPosition === null) {
-      source = 'reset';
-    } else if (initialPosition !== undefined) {
-      initialPositionRef.current = initialPosition;
-      source = 'init';
-    } else {
-      return;
-    }
-
-    if (updateMinimapFnRef.current) {
-      updateMinimapFnRef.current({ source });
-    } else {
-      // If the minimap handler is not ready yet, retry after a short delay
-      const timer = setInterval(() => {
-        if (updateMinimapFnRef.current) {
-          updateMinimapFnRef.current({ source });
-          clearInterval(timer);
-        }
-      }, 100);
-
-      return () => clearInterval(timer);
-    }
-  }, [initialPosition, orientation]);
-
-  useImperativeHandle(ref, () => ({
-    redraw: () => {
-      updateMinimapFnRef.current?.();
-    },
-    reset: () => {
-      updateMinimapFnRef.current?.({ source: 'reset' });
-    },
-    init: (position: number | null) => {
-      initialPositionRef.current = position;
-      updateMinimapFnRef.current?.({ source: 'init' });
-    },
-  }));
-
-  // Update everything when content changes
+  // A passive effect: the horizontal minimap comes before its content, whose ref isn't attached
+  // yet when the minimap's layout effects run at mount
   useEffect(() => {
-    if (!contentRef?.current || !scrollbarRef.current) {
+    const content = contentRef.current;
+    const track = scrollbarRef.current;
+
+    if (!content || !track) {
       return;
     }
 
-    const content = contentRef.current;
-    const scrollbar = scrollbarRef.current;
+    /** A position this minimap scrolled to, whose scroll event isn't the user's */
+    let expectedPosition: number | null = null;
+    let userInputUntil = 0;
+    /** Whether the last pointerdown was in the content or the track (keyboard scrolling goes there) */
+    let pointerInside = false;
+    let trackLength = 0;
 
-    updateMinimapFnRef.current = ({ source } = {}): void => {
-      if (!contentRef?.current || !scrollbarRef.current) {
+    const read = (): ContentMetrics => {
+      const position = isHorizontal ? content.scrollLeft : content.scrollTop;
+      const scrollSize = isHorizontal ? content.scrollWidth : content.scrollHeight;
+      const clientSize = isHorizontal ? content.clientWidth : content.clientHeight;
+      return { position, scrollSize, clientSize, range: scrollRange(scrollSize, clientSize) };
+    };
+
+    const updateThumb = ({ position, scrollSize, clientSize }: ContentMetrics) => {
+      const thumb = thumbRef.current;
+      if (!thumb) {
         return;
       }
+      const { size, offset } = thumbGeometry(position, scrollSize, clientSize, trackLength);
+      thumb.style[isHorizontal ? 'width' : 'height'] = `${size}px`;
+      thumb.style.transform = isHorizontal ? `translateX(${offset}px)` : `translateY(${offset}px)`;
+    };
 
-      const initPos = initialPositionRef.current;
-      const hasInitPos = initPos !== undefined;
-
-      if (hasInitPos && source !== 'resize' && source !== 'init' && source !== 'reset') {
-        return;
-      }
-
-      // Get dimensions based on orientation
-      const scrollDimension = isHorizontal ? content.scrollWidth : content.scrollHeight;
-      const clientDimension = isHorizontal ? content.clientWidth : content.clientHeight;
-
-      if (source === 'reset') {
-        if (isHorizontal) {
-          content.scrollLeft = 0;
-        } else {
-          content.scrollTop = 0;
-        }
-      } else if (hasInitPos) {
-        if (isHorizontal) {
-          content.scrollLeft = (scrollDimension - clientDimension) * (initPos ?? 0);
-        } else {
-          content.scrollTop = (scrollDimension - clientDimension) * (initPos ?? 0);
-        }
-
-        initialPositionRef.current = undefined;
-      }
-
-      const scrollPosition = isHorizontal ? content.scrollLeft : content.scrollTop;
-      const minimapDimension = isHorizontal ? scrollbar.clientWidth : scrollbar.clientHeight;
-
-      setContainerSize(clientDimension);
-
-      // Check if scrolling is needed
-      const needsScroll = scrollDimension > clientDimension;
-      setHasScroll(needsScroll);
-
-      // Calculate thumb
-      if (needsScroll) {
-        const ratio = clientDimension / scrollDimension;
-        const newThumbSize = Math.max(20, minimapDimension * ratio);
-        const scrollRatio = scrollPosition / (scrollDimension - clientDimension || 1);
-        const newThumbPosition = scrollRatio * (minimapDimension - newThumbSize);
-
-        setThumbSize(newThumbSize);
-        setThumbPosition(newThumbPosition);
-
-        if (!hasInitPos) {
-          onUpdateScroll?.(scrollRatio);
-        }
+    const setPosition = (px: number) => {
+      const before = isHorizontal ? content.scrollLeft : content.scrollTop;
+      if (isHorizontal) {
+        content.scrollLeft = px;
       } else {
-        setThumbSize(minimapDimension);
-        setThumbPosition(0);
-        onUpdateScroll?.(null);
+        content.scrollTop = px;
+      }
+      const after = isHorizontal ? content.scrollLeft : content.scrollTop;
+      // No scroll event comes when the position didn't change
+      expectedPosition = after !== before ? after : null;
+    };
+
+    const measureBoxes = () => {
+      const extents: MinimapExtent[] = [];
+      for (const child of content.children) {
+        const el = child as HTMLElement;
+        extents.push({
+          type: el.dataset.type as BlockType,
+          bits: Number(el.dataset.bits) as BitIntResolution,
+          start: isHorizontal ? el.offsetLeft : el.offsetTop,
+        });
+      }
+      const next = boxesFromExtents(
+        extents,
+        isHorizontal ? content.scrollWidth : content.scrollHeight
+      );
+      setMeasuredBoxes(prev => (sameBoxes(prev, next) ? prev : next));
+    };
+
+    const measure = () => {
+      let metrics = read();
+      latestRef.current.setHasScroll(metrics.range > 0);
+
+      const restore = restoreRef.current;
+      if (restore !== undefined && metrics.range > 0) {
+        setPosition(ratioToPx(restore, metrics.range));
+        metrics = read();
       }
 
-      // Calculate blocks - get all direct children that are divs
-      const children = content.children;
-      const blockInfos: MinimapBlockInfo[] = [];
+      trackLength = isHorizontal ? track.clientWidth : track.clientHeight;
+      setTrackSize(trackLength);
 
-      // First, find the minimum offset to normalize positions
-      let minOffset = Infinity;
-      const childDivs: HTMLElement[] = [];
-
-      // eslint-disable-next-line @typescript-eslint/prefer-for-of
-      for (let i = 0; i < children.length; i++) {
-        const child = children[i] as HTMLElement;
-
-        childDivs.push(child);
-
-        const offset = isHorizontal ? child.offsetLeft : child.offsetTop;
-        if (offset < minOffset) {
-          minOffset = offset;
-        }
+      if (measuresChildren) {
+        measureBoxes();
       }
 
-      // Now calculate positions relative to the first block
-      for (let i = 0; i < childDivs.length; i++) {
-        const child = childDivs[i];
-        const nextChild = childDivs[i + 1];
+      updateThumb(metrics);
+    };
 
-        const bits = child.getAttribute('data-bits') as unknown as BitIntResolution;
-        const type = child.getAttribute('data-type') as unknown as BlockType;
+    const markUserInput = () => {
+      userInputUntil = performance.now() + USER_INPUT_MS;
+    };
 
-        if (isHorizontal) {
-          const left = child.offsetLeft - minOffset;
-          // If there's a next block, extend size to reach it, otherwise extend to the end
-          const extendedWidth = nextChild
-            ? nextChild.offsetLeft - child.offsetLeft
-            : scrollDimension - (child.offsetLeft - minOffset);
+    const handleScroll = () => {
+      const metrics = read();
+      updateThumb(metrics);
 
-          blockInfos.push({
-            position: left / scrollDimension,
-            size: extendedWidth / scrollDimension,
-            bits,
-            type,
+      const expected = expectedPosition;
+      expectedPosition = null;
+
+      // Our own restore or sync, or a scroll the user didn't make (clamping, scroll anchoring)
+      if (expected !== null && Math.abs(metrics.position - expected) < 1) {
+        return;
+      }
+      if (performance.now() > userInputUntil) {
+        return;
+      }
+
+      restoreRef.current = undefined;
+      latestRef.current.onScroll?.({
+        px: metrics.position,
+        ratio: pxToRatio(metrics.position, metrics.range),
+      });
+    };
+
+    const handleDocumentPointerDown = (e: PointerEvent) => {
+      const target = e.target as Node | null;
+      pointerInside = !!target && (content.contains(target) || track.contains(target));
+    };
+
+    const handleDocumentKeyDown = () => {
+      if (pointerInside || content.contains(document.activeElement)) {
+        markUserInput();
+      }
+    };
+
+    controllerRef.current = {
+      measure,
+      scrollTo: px => {
+        restoreRef.current = undefined;
+        setPosition(px);
+        const metrics = read();
+        updateThumb(metrics);
+        return { px: metrics.position, ratio: pxToRatio(metrics.position, metrics.range) };
+      },
+      markUserInput,
+      read,
+      trackSize: () => trackLength,
+    };
+
+    const resizeObserver = new ResizeObserver(measure);
+    resizeObserver.observe(content);
+    resizeObserver.observe(track);
+
+    // Rows added or removed, and a row's size: the vertical minimap's boxes
+    let mutationObserver: MutationObserver | undefined;
+    if (measuresChildren) {
+      for (const child of content.children) {
+        resizeObserver.observe(child);
+      }
+      mutationObserver = new MutationObserver(records => {
+        for (const record of records) {
+          record.addedNodes.forEach(node => {
+            if (node instanceof Element) resizeObserver.observe(node);
           });
-        } else {
-          const top = child.offsetTop - minOffset;
-          // If there's a next block, extend size to reach it, otherwise extend to the end
-          const extendedHeight = nextChild
-            ? nextChild.offsetTop - child.offsetTop
-            : scrollDimension - (child.offsetTop - minOffset);
-
-          blockInfos.push({
-            position: top / scrollDimension,
-            size: extendedHeight / scrollDimension,
-            bits,
-            type,
+          record.removedNodes.forEach(node => {
+            if (node instanceof Element) resizeObserver.unobserve(node);
           });
         }
-      }
+        measure();
+      });
+      mutationObserver.observe(content, { childList: true });
+    }
 
-      setBlocks(blockInfos);
-    };
+    const userInputs = ['wheel', 'touchstart', 'touchmove', 'pointerdown', 'focusin'] as const;
+    for (const type of userInputs) {
+      content.addEventListener(type, markUserInput, { passive: true });
+    }
+    content.addEventListener('scroll', handleScroll, { passive: true });
+    document.addEventListener('pointerdown', handleDocumentPointerDown, true);
+    document.addEventListener('keydown', handleDocumentKeyDown, true);
 
-    updateMinimapFnRef.current();
-
-    const handleScrollUpdate = () => {
-      updateMinimapFnRef.current?.({ source: 'scroll' });
-    };
-
-    const handleResizeUpdate = () => {
-      updateMinimapFnRef.current?.({ source: 'resize' });
-    };
-
-    const handleMutationUpdate = () => {
-      updateMinimapFnRef.current?.({ source: 'mutation' });
-    };
-
-    content.addEventListener('scroll', handleScrollUpdate);
-    window.addEventListener('resize', handleResizeUpdate);
-
-    const observer = new ResizeObserver(handleResizeUpdate);
-    observer.observe(content);
-
-    const mutObserver = new MutationObserver(handleMutationUpdate);
-    mutObserver.observe(content, { childList: true, subtree: true, attributes: true });
+    measure();
 
     return () => {
-      if (updateMinimapFnRef.current) {
-        content.removeEventListener('scroll', handleScrollUpdate);
-        window.removeEventListener('resize', handleResizeUpdate);
+      resizeObserver.disconnect();
+      mutationObserver?.disconnect();
+      for (const type of userInputs) {
+        content.removeEventListener(type, markUserInput);
       }
-
-      observer.disconnect();
-      mutObserver.disconnect();
+      content.removeEventListener('scroll', handleScroll);
+      document.removeEventListener('pointerdown', handleDocumentPointerDown, true);
+      document.removeEventListener('keydown', handleDocumentKeyDown, true);
+      controllerRef.current = null;
     };
-  }, [contentRef, scrollbarRef, isHorizontal, setHasScroll, onUpdateScroll]);
+  }, [contentRef, isHorizontal, measuresChildren]);
 
-  // Handle thumb drag
+  // Restore the saved position at mount and each time `restoreKey` changes
+  useLayoutEffect(() => {
+    restoreRef.current = latestRef.current.savedPosition ?? null;
+    controllerRef.current?.measure();
+  }, [restoreKey]);
+
+  // Given boxes changed (blocks added or removed): the scroll range changed with them
+  useLayoutEffect(() => {
+    if (boxes) {
+      controllerRef.current?.measure();
+    }
+  }, [boxes]);
+
+  useImperativeHandle(ref, () => ({
+    scrollTo: (px: number) => controllerRef.current?.scrollTo(px) ?? { px: 0, ratio: null },
+  }));
+
+  // Drag the thumb
   const handleThumbMouseDown = (
     e: React.MouseEvent<HTMLDivElement> | React.TouchEvent<HTMLDivElement>
   ): void => {
-    if (!hasScroll || !contentRef?.current || !scrollbarRef.current) {
+    const controller = controllerRef.current;
+    const metrics = controller?.read();
+    const thumb = thumbRef.current;
+
+    if (!controller || !metrics || !thumb || metrics.range <= 0) {
       return;
     }
 
     e.preventDefault();
-    setIsDragging(true);
+    thumb.dataset.dragging = 'true';
+    controller.markUserInput();
 
     const content = contentRef.current;
-    const scrollbar = scrollbarRef.current;
-    const startPos = isHorizontal
-      ? 'touches' in e
-        ? e.touches[0].clientX
-        : e.clientX
-      : 'touches' in e
-        ? e.touches[0].clientY
-        : e.clientY;
+    const pointOf = (event: { clientX: number; clientY: number }) =>
+      isHorizontal ? event.clientX : event.clientY;
+    const startPoint = pointOf('touches' in e ? e.touches[0] : e);
+    const track = controller.trackSize();
+    const { size: thumbSize, offset: startOffset } = thumbGeometry(
+      metrics.position,
+      metrics.scrollSize,
+      metrics.clientSize,
+      track
+    );
 
-    const startThumbPosition = thumbPosition;
-
-    const getScrollInfo = (e: MouseEvent | TouchEvent) => {
-      const currentPos = isHorizontal
-        ? 'touches' in e
-          ? e.touches[0].clientX
-          : e.clientX
-        : 'touches' in e
-          ? e.touches[0].clientY
-          : e.clientY;
-
-      const delta = currentPos - startPos;
-      const minimapDimension = isHorizontal ? scrollbar.clientWidth : scrollbar.clientHeight;
-      const scrollbarSize = minimapDimension - thumbSize;
-      const newThumbPosition = Math.max(0, Math.min(scrollbarSize, startThumbPosition + delta));
-
-      const scrollDimension = isHorizontal ? content.scrollWidth : content.scrollHeight;
-      const clientDimension = isHorizontal ? content.clientWidth : content.clientHeight;
-      const scrollRatio = newThumbPosition / scrollbarSize;
-      const newScrollPosition = scrollRatio * (scrollDimension - clientDimension);
-
-      return {
-        scrollRatio,
-        newScrollPosition,
-        newThumbPosition,
-      };
-    };
-
-    const handleMove = (e: MouseEvent | TouchEvent): void => {
-      const { newScrollPosition } = getScrollInfo(e);
-
-      if (isHorizontal) {
-        content.scrollLeft = newScrollPosition;
-      } else {
-        content.scrollTop = newScrollPosition;
+    const handleMove = (event: MouseEvent | TouchEvent): void => {
+      const current = controller.read();
+      if (!content || !current) {
+        return;
       }
+      const delta = pointOf('touches' in event ? event.touches[0] : event) - startPoint;
+      const offset = Math.max(0, Math.min(track - thumbSize, startOffset + delta));
+      const px = thumbOffsetToPx(offset, thumbSize, track, current.range);
 
-      onScroll?.(newScrollPosition);
+      // A user scroll: its scroll event reports it
+      controller.markUserInput();
+      if (isHorizontal) {
+        content.scrollLeft = px;
+      } else {
+        content.scrollTop = px;
+      }
     };
 
-    const handleEnd = (e: MouseEvent | TouchEvent): void => {
-      setIsDragging(false);
-
-      const { scrollRatio } = getScrollInfo(e);
-      onScrollEnd?.(scrollRatio);
-
+    const handleEnd = (): void => {
+      delete thumb.dataset.dragging;
+      controller.markUserInput();
       document.removeEventListener('mousemove', handleMove);
       document.removeEventListener('mouseup', handleEnd);
       document.removeEventListener('touchmove', handleMove);
@@ -323,9 +329,14 @@ export function useBlocksMinimapHandler({
     document.addEventListener('touchend', handleEnd);
   };
 
-  // Handle click on scrollbar track
+  // Click on the track: jump there
   const handleScrollbarClick = (e: React.MouseEvent<HTMLDivElement>): void => {
-    if (!hasScroll || !contentRef?.current || !scrollbarRef.current) {
+    const controller = controllerRef.current;
+    const metrics = controller?.read();
+    const content = contentRef.current;
+    const scrollbar = scrollbarRef.current;
+
+    if (!controller || !metrics || !content || !scrollbar || metrics.range <= 0) {
       return;
     }
 
@@ -333,35 +344,24 @@ export function useBlocksMinimapHandler({
       return;
     }
 
-    const content = contentRef.current;
-    const scrollbar = scrollbarRef.current;
-    const scrollbarRect = scrollbar.getBoundingClientRect();
-    const clickPos = isHorizontal ? e.clientX - scrollbarRect.left : e.clientY - scrollbarRect.top;
-    const minimapDimension = isHorizontal ? scrollbar.clientWidth : scrollbar.clientHeight;
-    const clickRatio = clickPos / minimapDimension;
+    const rect = scrollbar.getBoundingClientRect();
+    const point = isHorizontal ? e.clientX - rect.left : e.clientY - rect.top;
+    const px = trackPointToPx(point, controller.trackSize(), metrics.range);
 
-    const scrollDimension = isHorizontal ? content.scrollWidth : content.scrollHeight;
-    const clientDimension = isHorizontal ? content.clientWidth : content.clientHeight;
-    const newScrollPosition = clickRatio * (scrollDimension - clientDimension);
-
+    controller.markUserInput();
     if (isHorizontal) {
-      content.scrollLeft = newScrollPosition;
+      content.scrollLeft = px;
     } else {
-      content.scrollTop = newScrollPosition;
+      content.scrollTop = px;
     }
   };
 
   return {
     thumbRef,
     scrollbarRef,
-    containerSize,
-    hovered,
-    setHovered,
-    thumbSize,
-    thumbPosition,
-    isDragging,
+    trackSize,
     isHorizontal,
-    blocks,
+    boxes: boxes ?? measuredBoxes,
     handleThumbMouseDown,
     handleScrollbarClick,
   };

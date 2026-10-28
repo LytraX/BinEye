@@ -181,6 +181,24 @@ describe('session: 1.5.4 localStorage (legacy, read once)', () => {
     expect(localStorage.getItem(LEGACY_KEY)).toBe(raw);
   });
 
+  it('a flush runs the registered pending writes first, so they are in the written session', async () => {
+    const { stores } = await freshStores();
+    stores.addSheet('number');
+    const sheetId = stores.useViewStateStore.getState().activeSheetId;
+    if (!sheetId) throw new Error('no active sheet');
+    // A pending scroll write, as the bits sheet's debounced writers hold one
+    const unregister = stores.onBeforeSessionFlush(() =>
+      stores.useViewStateStore.getState().setVerticalScroll(sheetId, 0.5)
+    );
+    stores.flushSession();
+    unregister();
+
+    const stored = storedSession(localStorage.getItem(KEY)) as {
+      view: { sheets: Record<string, { scroll: { vertical: number | null } }> };
+    };
+    expect(stored.view.sheets[sheetId].scroll.vertical).toBe(0.5);
+  });
+
   it('edits are written to bineye.session, never to the legacy key', async () => {
     const raw = LEGACY_154();
     localStorage.setItem(LEGACY_KEY, raw);

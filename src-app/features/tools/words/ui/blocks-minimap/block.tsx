@@ -5,11 +5,14 @@ import { Label } from './label';
 import styles from './block.module.scss';
 
 interface BlockProps {
-  style?: React.CSSProperties;
   type: BlockType;
   bits: number;
   index: number;
+  /** Offset and length as ratios of the content */
+  position: number;
   size: number;
+  /** Length in px of the track */
+  pxSize: number;
   blocksCount: number;
   isHorizontal: boolean;
   isFocused?: boolean;
@@ -17,26 +20,27 @@ interface BlockProps {
 }
 
 function BlockComponent({
-  style,
   type,
   bits,
   index,
+  position,
   size,
+  pxSize,
   blocksCount,
   isHorizontal,
   isFocused = false,
   isSigned = false,
 }: BlockProps) {
-  if (size < 20) {
+  if (pxSize < 20) {
     return null;
   }
 
   const isColor32 = type === 'color32';
   const showIndex = isHorizontal;
-  const showBits = isHorizontal && !isColor32 && size > 46;
-  const showType = !isHorizontal || (isColor32 && size > 60);
-  const showWord = isHorizontal && size > 80;
-  const smallSize = !isHorizontal || size < 96;
+  const showBits = isHorizontal && !isColor32 && pxSize > 46;
+  const showType = !isHorizontal || (isColor32 && pxSize > 60);
+  const showWord = isHorizontal && pxSize > 80;
+  const smallSize = !isHorizontal || pxSize < 96;
   let fontSize = 12;
 
   if (blocksCount > 8) {
@@ -45,7 +49,16 @@ function BlockComponent({
 
   return (
     <div
-      style={style}
+      style={
+        {
+          '--horizontal-size': isHorizontal ? `${size * 100}%` : '100%',
+          '--horizontal-offset': isHorizontal ? `${position * 100}%` : 'unset',
+          '--horizontal-border-width': isHorizontal ? '1px' : '0',
+          '--vertical-size': isHorizontal ? '100%' : `${size * 100}%`,
+          '--vertical-offset': isHorizontal ? 'unset' : `${position * 100}%`,
+          '--vertical-border-width': isHorizontal ? '0' : '1px',
+        } as React.CSSProperties
+      }
       className={cc([
         styles.block,
         {

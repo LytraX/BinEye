@@ -13,8 +13,9 @@ interface BitsState {
   /** The number sheet the bits view shows ('' for none) */
   sheetId: SheetId;
   /**
-   * Bumped each time a sheet is shown (also the same one again after a load): the view restores
-   * the saved scroll positions then
+   * Bumped each time a sheet is shown (also the same one again after a load) and on a reset: the
+   * view restores the saved scroll positions and re-measures its scrollers then. It never goes
+   * back, so a reset followed by showing a sheet always changes it.
    */
   shown: number;
   /** Whether the rows scroll horizontally (all rows have the same minimum width) */
@@ -41,7 +42,7 @@ const initialBitsState = (): BitsState => ({
 export const useBitsStore = create<BitsStore>()((set, get) => ({
   ...initialBitsState(),
   reset() {
-    set(initialBitsState());
+    set({ ...initialBitsState(), shown: get().shown + 1 });
   },
   setHasHorizontalScroll(hasHorizontalScroll) {
     set({ hasHorizontalScroll });

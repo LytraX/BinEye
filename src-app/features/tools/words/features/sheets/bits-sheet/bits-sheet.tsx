@@ -2,9 +2,9 @@ import { memo } from 'react';
 import { Box } from '@mui/joy';
 import { SheetId } from '@shared/tools/words/domain/sheet';
 import { BlocksMinimap } from '@/words/ui/blocks-minimap';
-import { BlocksMinimapProps } from '@/words/ui/blocks-minimap/types';
+import { BlocksMinimapProps } from '@/words/ui/blocks-minimap';
 import { NumberRows, useFocusedRowIndex } from '@/words/stores/number-sheet-hooks';
-import { NumGroup } from '../../num-group';
+import { NumGroup, rowScrollKey } from '../../num-group';
 import { BitsSheetToolbar } from './bits-sheet-toolbar';
 import { useBitsSheetHandler } from './use-bits-sheet-handler';
 
@@ -39,13 +39,13 @@ function BitsSheetComponent() {
   const {
     sheetId,
     blocksScrollableRef,
+    shown,
     setNumberRef,
     rows,
-    scroll,
+    savedVerticalPosition,
     hasVerticalScroll,
     setHasVerticalScroll,
-    handleNumberHorizontalScroll,
-    handleNumberHorizontalUpdateScroll,
+    handleRowScroll,
     handleVerticalScroll,
   } = useBitsSheetHandler();
 
@@ -71,38 +71,37 @@ function BitsSheetComponent() {
       >
         {rows.integers.map(({ bits, blocksCount, visible }) => (
           <NumGroup
-            ref={setNumberRef(`int-${bits}`)}
+            ref={setNumberRef(rowScrollKey('integer', bits))}
             key={`bitnum-${bits}`}
             sheetId={sheetId}
             type="integer"
             bits={bits}
             blocksCount={blocksCount}
             isVisible={visible}
-            initialPosition={scroll.blocks[`integer:${bits}`]}
-            onHorizontalScroll={handleNumberHorizontalScroll}
-            onHorizontalUpdateScroll={handleNumberHorizontalUpdateScroll}
+            restoreKey={shown}
+            onRowScroll={handleRowScroll}
           />
         ))}
         <NumGroup
-          ref={setNumberRef(`color32`)}
+          ref={setNumberRef(rowScrollKey('color32', 32))}
           sheetId={sheetId}
           type="color32"
           bits={32}
           blocksCount={rows.color.blocksCount}
           isVisible={rows.color.visible}
-          initialPosition={scroll.blocks['color32:32']}
-          onHorizontalScroll={handleNumberHorizontalScroll}
-          onHorizontalUpdateScroll={handleNumberHorizontalUpdateScroll}
+          restoreKey={shown}
+          onRowScroll={handleRowScroll}
         />
       </Box>
       <VerticalMinimap
         sheetId={sheetId}
         rows={rows}
         contentRef={blocksScrollableRef}
-        initialPosition={scroll.vertical}
+        savedPosition={savedVerticalPosition}
+        restoreKey={shown}
         hasScroll={hasVerticalScroll}
         setHasScroll={setHasVerticalScroll}
-        onUpdateScroll={handleVerticalScroll}
+        onScroll={handleVerticalScroll}
       />
     </div>
   );

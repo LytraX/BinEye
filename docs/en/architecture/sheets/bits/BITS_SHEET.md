@@ -13,12 +13,13 @@ Paths under `src-app/features/tools/words/` unless they start with `src-`.
 
 | File | Role |
 | --- | --- |
-| `features/sheets/bits-sheet/bits-sheet.tsx`, `use-bits-sheet-handler.ts` | The sheet: toolbar, the groups in a vertical scroller, the vertical minimap, horizontal scroll sync, saved scroll positions |
+| `features/sheets/bits-sheet/bits-sheet.tsx`, `use-bits-sheet-handler.ts` | The sheet: toolbar, the groups in a vertical scroller, the vertical minimap, ScrLock sync, saved scroll positions |
+| `features/sheets/bits-sheet/keyed-debounce.ts` | One debounce per key: the per-row (and vertical) writers of the saved positions |
 | `features/sheets/bits-sheet/bits-sheet-toolbar.tsx` | Resolution, ScrLock, Converters, Formats |
 | `features/num-group/num-group.tsx` | One group: its horizontal minimap, the single-block portal, the row of blocks |
 | `features/bitnum/` | An integer block: `bitnum.tsx`, `use-bitnum-handler.ts`, `header.tsx`, `number-input.tsx`, `bits.tsx` (the canvas bit grid), `bit-grid-tiles.ts` (its cell edges and tiles), `num-container.tsx` |
 | `features/colornum/` | A Color32 block: `colornum.tsx`, `color-input.tsx`, `color-info.tsx`, `header.tsx` |
-| `ui/blocks-minimap/` | The minimaps (vertical for groups, horizontal for blocks) |
+| `ui/blocks-minimap/` | The minimaps (vertical for groups, horizontal for blocks); `geometry.ts`: boxes, thumb, ratio ↔ px |
 | `ui/num-toolbar/` | A block's operation buttons and its "more" menu |
 | `ui/num-converter-picker/` | The Converters picker |
 | `stores/bits-store.ts` | View UI state that isn't persisted: the number sheet the view shows, whether rows and groups scroll |
@@ -207,8 +208,9 @@ MAX buttons.
   converter, colour byte and colour format inputs, also in the single-block portal. Toolbar
   buttons don't focus a block. There is no arrow-key navigation between blocks and no other
   keyboard shortcut on the bits sheet.
-- Focusing does not scroll: there is no focus-into-view (Tab scrolls the input into view, as the
-  browser does).
+- Focusing does not scroll: there is no focus-into-view of its own. Tab (or a click on a partly
+  hidden input) scrolls the input into view, as the browser does; that counts as a user scroll
+  (it is saved, ScrLock syncs it, and it ends a pending restore; see [Scroll](#scroll)).
 - A resolution change that removes the focused block clears the focus: nothing is focused
   **(R5b, B11)**.
 
@@ -228,20 +230,39 @@ MAX buttons.
 
 ## Scroll
 
-- **Vertical**: the groups scroll in the sheet's scroller (wheel, trackpad, or the vertical
-  minimap). **Horizontal**: each row scrolls on its own (shift-wheel, trackpad, or its minimap).
-- **ScrLock** (`scroll-lock-horizontal`): while on, dragging a row's minimap thumb scrolls every
-  row to the same `scrollLeft`, and a row's saved horizontal position is written for all rows.
-  Wheel or trackpad scrolling of a row, and clicks on a minimap track, don't sync the other rows
-  (bug B6).
-- **Saved positions**: 300 ms after scrolling stops, the position is written to the session:
-  `scroll.vertical` and `scroll.blocks["<type>:<bits>"]`, as a ratio 0–1 of the scroll range
-  (the unit Session v2 specifies), or `null` when the content doesn't scroll. Every minimap also
-  writes its position when it mounts: `null` for a row that fits, replacing a saved position
-  (bug B8). All rows share one 300 ms debounce, so when two rows report within 300 ms only the
-  last one is saved (bug B18).
-- **Restore**: when a sheet is shown, each scroller is set to its saved ratio of its current
-  range. The vertical position comes back a little off (bug B9).
+- **Vertical**: the groups scroll in the sheet's scroller (wheel, trackpad, keyboard, or the
+  vertical minimap). **Horizontal**: each row scrolls on its own (shift-wheel, trackpad, keyboard
+  and Tab focus, or its minimap's track and thumb).
+- **User scrolls.** A scroll counts as the user's when it follows a user input on that scroller
+  within 500 ms: wheel, touch, pointerdown, focus moving into it, a key while the last pointerdown
+  was in it or focus is in it, a click on its minimap track or a drag of its thumb. Scrolls the
+  view makes itself (a restore, a ScrLock sync) and scrolls nobody asked for (the browser
+  clamping after the content shrank, scroll anchoring) aren't user scrolls: nothing is synced or
+  saved for them.
+- **ScrLock** (`scroll-lock-horizontal`): while on, every user scroll of a row (any of the inputs
+  above) sets every other shown row to the same `scrollLeft` in **px** (the rule the thumb drag
+  used before; all rows have the same minimum width, so the same px is the same bit column).
+  The rows moved by the sync don't sync back. Each moved row's own position is saved too.
+- **Saved positions**: 300 ms after a row (or the sheet) last scrolled, its position is written to
+  the session: `scroll.blocks["<type>:<bits>"]` and `scroll.vertical`, as a ratio 0–1 of the
+  scroll range (the unit Session v2 specifies). **(task 35)**:
+  - Only user scrolls (and the ScrLock syncs they cause) write. Mounting, showing a sheet,
+    resizing and resolution changes write nothing, so a saved position of a row that fits now
+    stays saved. `null` isn't written.
+  - Each row has its own 300 ms debounce, and the vertical position another, so rows scrolled
+    within 300 ms of each other are all saved.
+  - The writes keep the sheet that was scrolled. Pending writes are flushed when a sheet is
+    shown (also the same one again, coming back from a calculator sheet) and when the view
+    unmounts, so they never land on another sheet and the restore reads them, and before the
+    session is written when the page is hidden or closed (`onBeforeSessionFlush`), so a reload
+    within 300 ms of a scroll keeps it.
+- **Restore**: each time a sheet is shown, each scroller (the vertical one and every row) is set
+  to its saved ratio of its current range (no saved position: the start). The restore stays
+  pending until the user scrolls that scroller: whenever the content's size changes before that
+  (the rows mounting, the single-block portal move, a converter or resolution change, a window
+  resize) it is applied again, so it ends at the content's final size. A row that fits keeps its
+  restore pending and takes the saved position when it becomes scrollable. A user scroll (also
+  a focus-into-view) ends it, so the restore never fights the user.
 
 ## Minimaps
 
@@ -254,8 +275,18 @@ as the scrollbar of their scroller:
   width: block number; `"<bits> S|U"` (integers, over 46 px); the type for colour rows (over
   60 px); `"HI|LO:<2×bits>"` (over 80 px); nothing under 20 px. The focused block is highlighted.
 - A minimap collapses to zero size when its content fits.
-- The thumb shows the visible part; dragging it scrolls, a click on the track jumps there. Boxes
-  and thumb are recomputed on scroll, resize and any DOM change inside the scroller.
+- The thumb shows the visible part (at least 20 px); dragging it scrolls, a click on the track
+  jumps there.
+- **Geometry (task 35).** A row's boxes come from its block count: the blocks of a row all have
+  `flex: 1` and the same minimum width, so box `i` of `n` is at `i / n` and `1 / n` long, at any
+  width. The vertical minimap measures its groups' offsets, but only when a group is added or
+  removed (a `childList` observer on the scroller, not its subtree) or a group's size changes
+  (a `ResizeObserver` on each group). The scroller and the track are observed for size too.
+  The boxes stay the same array while unchanged, and each box is memoized on primitive props,
+  so a focus or sign change re-renders only the boxes whose mark changed.
+- **On scroll** only the thumb moves: its size and offset are set on the element (style), with no
+  React render and no read of the children. Edits, focus and sign changes inside the sheet don't
+  make the minimaps measure anything.
 
 ## Resolution changes
 
@@ -278,8 +309,8 @@ Choosing a resolution:
   document) shows at once, through the same selectors; removing it resets the view.
 - While hidden behind a calculator sheet the view stays mounted and costs little **(R5b, Q10)**:
   a Number Link edit re-renders only the blocks whose word changed (for one bit, 8 integer
-  blocks and 1 colour block), and edits to other sheets re-render nothing. The minimaps still
-  re-measure on that DOM change (task 35).
+  blocks and 1 colour block), and edits to other sheets re-render nothing. The minimaps don't
+  react to it (task 35).
 
 ## Empty and edge states
 
@@ -304,6 +335,6 @@ Choosing a resolution:
 | Row visibility | document | `numberDefinitions` (normalized to the resolution) |
 | Converters | document | `converters` (absent = defaults `A2`, `A8`, `A16`; `[]` = none) |
 | Focused block | session | `view.sheets[id].focusedBlock` (`{type, bits, index}` or `null`) |
-| Scroll positions | session | `view.sheets[id].scroll.vertical`, `.scroll.blocks["<type>:<bits>"]` (ratio 0–1) |
+| Scroll positions | session | `view.sheets[id].scroll.vertical`, `.scroll.blocks["<type>:<bits>"]` (ratio 0–1; written only after a user scroll) |
 | Flags | session | `view.sheets[id].flags` (`["scroll-lock-horizontal"]` or `[]`) |
 | Whether rows/sheet scroll, minimap sizes, input text being edited, picker open | nothing | recomputed |

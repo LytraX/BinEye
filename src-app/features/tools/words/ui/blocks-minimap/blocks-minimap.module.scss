@@ -1,0 +1,24 @@
+.track {
+  position: relative;
+  overflow: hidden;
+}
+
+.thumb {
+  position: absolute;
+  top: 0;
+  left: 0;
+  cursor: grab;
+  z-index: 10;
+  background-color: var(--thumb-color);
+  transition: background-color 0.2s;
+  will-change: transform;
+
+  .track:hover &,
+  &[data-dragging] {
+    background-color: var(--thumb-hover-color);
+  }
+
+  &[data-dragging] {
+    transition: none;
+  }
+}
