@@ -3,7 +3,8 @@
 How the Words tool holds the open document and its view state, how views read them, how edits
 flow, and what persists them. Read this before adding a store, an action, or anything that writes
 to storage or VS Code. The stored formats are in [Formats](formats/README.md); the calculator's
-graph and values in [Graph and Values](sheets/calculator/GRAPH.md).
+graph and values in [Graph and Values](sheets/calculator/GRAPH.md); what the bits sheet does in
+[Bits Sheet](sheets/bits/BITS_SHEET.md).
 
 ## The rule
 

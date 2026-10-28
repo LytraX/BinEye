@@ -36,7 +36,7 @@ Plain JSON (`JSON.stringify`, no indentation, no superjson):
     "sheets": {
       "sheetA0000000000000001": {
         "focusedBlock": { "type": "integer", "bits": 32, "index": 1 }, // or null
-        "scroll": { "blocks": { "integer:8": 40 }, "vertical": 120 },  // values may be null
+        "scroll": { "blocks": { "integer:8": 0.25 }, "vertical": 0.5 }, // values may be null
         "flags": ["scroll-lock-horizontal"]
       }
     }
@@ -59,8 +59,8 @@ Plain JSON (`JSON.stringify`, no indentation, no superjson):
 | Field | Type | Notes |
 | --- | --- | --- |
 | `focusedBlock` | `{type: "integer" \| "float" \| "color32", bits: integer, index: integer}` or `null` | the focused word (`index` 0-based, as in `signMap`); `null` when nothing is focused |
-| `scroll.blocks` | `Record<"<blockType>:<bits>", number \| null>` | horizontal scroll of each block row, in px |
-| `scroll.vertical` | number or `null` | vertical scroll of the sheet, in px |
+| `scroll.blocks` | `Record<"<blockType>:<bits>", number \| null>` | horizontal scroll of each block row, as a ratio from 0 (start) to 1 (end) of its scroll range |
+| `scroll.vertical` | number or `null` | vertical scroll of the sheet, as a ratio from 0 to 1 of its scroll range |
 | `flags` | string array | the only flag is `scroll-lock-horizontal`; the app ignores others |
 
 Unknown fields are ignored when read and not written back.

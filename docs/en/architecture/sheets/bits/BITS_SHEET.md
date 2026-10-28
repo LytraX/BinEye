@@ -1,0 +1,281 @@
+# Bits ("Number") Sheet
+
+What the bits sheet does, as of `feature/bits-sheet` before R5b. It is the checklist for R5b
+(the move onto the document store): R5b keeps every item below unless a decision says otherwise.
+Items marked **(bug B*n*)** look unintended; the bug list with steps and causes is in the bits
+audit report (task 32). Where the persisted format is involved, the formats are authoritative:
+[Document v2](../../formats/DOCUMENT_V2.md#number-sheet) and
+[Session v2](../../formats/SESSION_V2.md).
+
+## Files
+
+Paths under `src-app/features/tools/words/` unless they start with `src-`.
+
+| File | Role |
+| --- | --- |
+| `features/sheets/bits-sheet/bits-sheet.tsx`, `use-bits-sheet-handler.ts` | The sheet: toolbar, the groups in a vertical scroller, the vertical minimap, horizontal scroll sync |
+| `features/sheets/bits-sheet/bits-sheet-toolbar.tsx` | Resolution, ScrLock, Converters, Formats |
+| `features/sheets/bits-sheet/use-block-configs.ts` | The groups (rows) to show for a resolution and its row visibility |
+| `features/num-group/num-group.tsx` | One group: its horizontal minimap, the single-block portal, the row of blocks |
+| `features/bitnum/` | An integer block: `bitnum.tsx`, `use-bitnum-handler.ts`, `header.tsx`, `number-input.tsx`, `bits.tsx` (the canvas bit grid), `num-container.tsx` |
+| `features/colornum/` | A Color32 block: `colornum.tsx`, `color-input.tsx`, `color-info.tsx`, `header.tsx` |
+| `ui/blocks-minimap/` | The minimaps (vertical for groups, horizontal for blocks) |
+| `ui/num-toolbar/` | A block's operation buttons and its "more" menu |
+| `ui/num-converter-picker/` | The Converters picker |
+| `stores/bits-store.ts` | The working copy of the shown number sheet and every bits sheet action |
+| `stores/document/number-sheet.ts` | Pure functions on a number sheet (document v2 data) |
+| `stores/view-state-store.ts` | Focus, scroll and flags per number sheet (the session's `view.sheets`) |
+| `src-app/data-access/` | `ScrollMap`/`BlocksScrollMap`, `SignMapResolution`, `NumberDefinitions` (working-copy classes) |
+| `src-shared/typescript/data-access/bitint.ts` | `BitInt`: word, bit, shift and colour operations on the value |
+| `features/surface/surface.tsx` | Mounts the bits view and the calculator view once and shows the active one |
+
+## Model
+
+A number sheet is one unsigned integer `int` of `intResolution` bits (8, 16, 32, 64, 128, 256, 512
+or 1024). Everything on the sheet is a view of that one value:
+
+- a **word** is `(bits, index)`: bits `index × bits` to `index × bits + bits − 1` of the value,
+  `index` 0-based from the least significant end, for every power of two `bits` from 8 to the
+  resolution;
+- a **colour** is word `(32, index)` read as RGBA: R is bits 0–7 of the word, G 8–15, B 16–23,
+  A 24–31.
+
+Editing any word or colour writes those bits of the one value, so every other view of the same
+bits changes with it.
+
+Per word the sheet also keeps a **sign** (`signMap["<index>:<bits>"]`, signed or unsigned, default
+unsigned); per sheet the **row visibility** (`numberDefinitions`) and the **formats**
+(`converters`).
+
+## Layout
+
+The sheet is a grid: the toolbar across the top, the groups in a vertical scroller below it, and
+the vertical minimap on the right of the scroller. The scrollers' native scrollbars are hidden;
+the minimaps are the scrollbars.
+
+The bits view is mounted once when the document has sheets and stays mounted: switching to a
+calculator sheet hides it with `visibility: hidden` (it keeps its layout and DOM). Switching
+between number sheets loads the other sheet into the same view.
+
+## Toolbar
+
+| Control | Does |
+| --- | --- |
+| **Resolution** (select) | 8 … 1024. See [Resolution changes](#resolution-changes) |
+| **ScrLock** (toggle) | Only shown while the rows scroll horizontally. Sets the `scroll-lock-horizontal` flag. See [Scroll](#scroll) |
+| **Converters** (chips; click opens the picker) | The formats shown under each block's main input. Picker: `A2` … `A64` (an integer in that base) and `FLOAT`; a click toggles one; the list is kept sorted (`A` entries by base, `FLOAT` first). **Reset** removes the setting (the defaults `A2`, `A8`, `A16` apply); **Clear** sets none (the chip area shows "None"). Saved as `converters` |
+| **Formats** (multi-select chips) | Row visibility: one entry per integer size below the resolution (`Int <bits>`) and `Color 32`. Removing a chip hides that row, adding it shows it. The resolution's own row is not listed and is always shown. Saved as `numberDefinitions` |
+
+The names are crossed: the toolbar calls the converters "Converters" and the row list "Formats",
+while the document spec and D13 call `converters` "formats". See the audit's open questions.
+
+## Groups
+
+One group (row) per integer size from the resolution down to 8, largest first, then the Color32
+group. A row whose definition is not visible is not rendered at all.
+
+| Row | Blocks | Shown |
+| --- | --- | --- |
+| `integer`, `bits` = resolution | 1 | always |
+| `integer`, each smaller `bits` down to 8 | resolution / bits | when visible (default: visible) |
+| `color32` | resolution / 32 | when visible and resolution ≥ 32 (none at 8 and 16) |
+
+A 64-bit sheet has 15 integer blocks and 2 colour blocks; a 1024-bit sheet 255 and 32 (**287
+blocks**).
+
+Each group is: its horizontal minimap, a portal box (for single-block rows, below), and the row of
+blocks. Blocks run **least significant first**: block `index` 0 (bits 0 to `bits − 1`) is the
+leftmost and its header says `1`. Inside a block the bit grid runs the other way, most
+significant bit on the left.
+
+Every block has a minimum width of `bits / 8 × 140` px (a colour byte 140 px), so **every row of a
+sheet has the same minimum width, resolution / 8 × 140 px** (1,120 px at 64 bits, 17,920 px at
+1024). Rows grow to fill wider windows. Either all rows scroll horizontally or none does; the
+sheet keeps one "rows scroll" flag (`hasHorizontalScroll`) for all of them.
+
+**Single-block rows** (the resolution's own word, and any row with one block) render the block's
+header, main input, toolbar and converters into the portal box above the row, so they stay in view
+while the bit grid scrolls. Only the bit grid stays in the scrolling row. (bug B4: on first mount
+they render in the row; they move to the portal at the first update.)
+
+## Integer block
+
+From top to bottom:
+
+1. **Header**: the 1-based block number (`index + 1`), the sign label `"<bits> S"` or
+   `"<bits> U"`, and `"LO:<2×bits>"` for even indexes or `"HI:<2×bits>"` for odd ones (which half
+   of the next larger word it is). The resolution's own word shows `LO:<2×resolution>` too
+   (bug B17).
+2. **Main input**: the word in decimal, two's complement when the word is signed. Large values
+   are centred in the block, so at 128 bits and more they start off screen (bug B5).
+3. **Block toolbar**: when the block is focused, the operation buttons (8-bit blocks show the
+   first five, the rest are in the menu), then a "more" (⋮) button that is always shown and opens
+   all seven operations:
+
+   | Operation | Does to the word |
+   | --- | --- |
+   | none | 0 |
+   | all | all ones (bug B1 at 1024 bits) |
+   | random | uniform random bits |
+   | bitwise-not | inverts every bit |
+   | shift-left | `<< 1` (top bit dropped) |
+   | shift-right | `>> 1`, filling with the top bit (arithmetic) whatever the sign (bug B13) |
+   | shift-right-unsigned | `>>> 1`, filling with 0 |
+
+4. **Converter inputs**, one per converter, when the block shows bases (all integer blocks):
+   - `A<base>`: the word in that base (2–64), unsigned, uppercase for bases ≤ 36; bases 37–64 use
+     `0-9A-Za-z+/` and are case sensitive. Label `"<base>:"`.
+   - `FLOAT` (label `"F:"`): the word as a float: 8-bit E4M3, 16/32/64/128/256-bit IEEE 754. Not
+     shown for words over 256 bits; read-only (locked) for words over 128 bits.
+   - Other converter names are not shown. Bases outside 2–64 are not range-checked: `A0` and
+     `A1` crash the app, also on every later start from the saved session; bases over 64 show
+     wrong digits (bug B12).
+5. **Bit grid** (canvas): one cell per bit, most significant on the left, each labelled with its
+   1-based bit number (`bitIndex + 1`); labels of 100 and more are drawn rotated. Words of 128
+   bits and more get taller cells. Set bits are filled. The grid is drawn at alpha 1 when the
+   block is focused, 0.7 otherwise (the per-block set-bit colours in `num-container.tsx` never
+   reach the canvas: bug B14). With a `FLOAT` converter and a word ≤ 256 bits, a label strip
+   above the cells marks sign, exponent and mantissa. **Clicking a cell toggles that bit**,
+   focused block or not.
+
+### Editing a value
+
+- Inputs are editable only in the focused block (and the locked float input never). In other
+  blocks they are read-only and swallow keys other than arrows, Tab, Home and End.
+- Typing marks the input as edited (styled); nothing is written yet.
+- **Enter** validates and writes: integer inputs accept the base's digits (with an optional `0b`,
+  `0o` or `0x` prefix in bases 2, 8 and 16), a leading `-` only in decimal, and the range of the
+  word (signed range when the word is signed; converters are always unsigned). An invalid entry
+  shows a warning snackbar and stays in the input. The float input accepts a float and writes its
+  encoding.
+- **Escape** and leaving the input (blur) restore the shown value. (bug B3: the float input shows
+  the integer text after Escape or blur.)
+- There is no clipboard feature of its own: copy and paste are the native ones of the text
+  inputs (read-only inputs can be selected and copied).
+
+## Color32 block
+
+A colour block spans four byte columns, R, G, B, A, each 140 px wide with:
+
+- a header: block number, the part letter, and a swatch of that channel (the A swatch shows the
+  colour with its alpha on a checkerboard);
+- a decimal byte input (0–255). (bug B2: Enter doesn't write it.)
+
+Under the four columns: a colour circle, a colour view, the colour in 14 CSS formats (`HEX`,
+`HEXA`, `RGB`, `RGBA`, `HSL`, `HSLA`, `LAB`, `LABA`, `LCH`, `LCHA`, `OKLAB`, `OKLABA`, `OKLCH`,
+`OKLCHA`), and four sliders (R, G, B on black-to-channel tracks, A on a checkerboard) with MIN and
+MAX buttons.
+
+- A format input is always editable (focused block or not); on focus it selects its text. Enter
+  parses any CSS colour: a colour with alpha written in an alpha format sets R, G, B and A; any
+  other sets R, G and B and keeps A. Invalid input shows a warning snackbar. Escape and blur
+  restore the shown text.
+- A slider writes its channel on every change while dragging; MIN and MAX set 0 and 255.
+
+## Focus
+
+- One block of the sheet is focused, or none: `focusedBlock = (type, bits, index)`. A new sheet
+  has none focused.
+- A mousedown on a block focuses it, except on elements marked `data-prevent-focus` (the toolbar
+  buttons). A mousedown on an integer block's header also selects its main input's text and
+  focuses the input. A mousedown on a colour byte column focuses the colour block and selects
+  that byte's input.
+- The focused block shows a black background, a highlighted header, its operation buttons, its
+  bit grid at full alpha, editable inputs, and a highlight on its box in its row's minimap and on
+  its row in the vertical minimap.
+- Focus is saved in the session (`view.sheets[id].focusedBlock`) and restored when the sheet is
+  shown again.
+- Focusing does not scroll: there is no focus-into-view. Nothing focuses a block from the
+  keyboard: Tab moves through the inputs but doesn't focus their block, so a tabbed-to input stays
+  read-only (bug B15). There are no keyboard shortcuts on the bits sheet.
+- A resolution change keeps the focus even when the focused block no longer exists (bug B11).
+
+## Signs
+
+- Each integer word has a sign flag, default unsigned. It changes how the main input shows the
+  word (two's complement when signed) and the range Enter accepts; the converter inputs, the bit
+  grid and the float input don't change. The minimap boxes of integer rows show `S`/`U`.
+- **Toggle**: a mousedown on the `"<bits> S|U"` header label of the **focused** block. On an
+  unfocused block the same mousedown only focuses the block.
+- The signs of words are independent: signing word `(64, 0)` doesn't sign `(32, 1)`.
+- Colour words have no sign.
+- A resolution change keeps every sign entry, including those of words that no longer exist; they
+  are saved and come back if the resolution grows again (bug B10).
+
+## Scroll
+
+- **Vertical**: the groups scroll in the sheet's scroller (wheel, trackpad, or the vertical
+  minimap). **Horizontal**: each row scrolls on its own (shift-wheel, trackpad, or its minimap).
+- **ScrLock** (`scroll-lock-horizontal`): while on, dragging a row's minimap thumb scrolls every
+  row to the same `scrollLeft`, and a row's saved horizontal position is written for all rows.
+  Wheel or trackpad scrolling of a row, and clicks on a minimap track, don't sync the other rows
+  (bug B6).
+- **Saved positions**: 300 ms after scrolling stops, the position is written to the session:
+  `scroll.vertical` and `scroll.blocks["<type>:<bits>"]`, as a ratio 0–1 of the scroll range
+  (the unit Session v2 specifies), or `null` when the content doesn't scroll. Every minimap also
+  writes its position when it mounts: `null` for a row that fits, replacing a saved position
+  (bug B8). All rows share one 300 ms debounce, so when two rows report within 300 ms only the
+  last one is saved (bug B18).
+- **Restore**: when a sheet is shown, each scroller is set to its saved ratio of its current
+  range. The vertical position comes back a little off (bug B9).
+
+## Minimaps
+
+Both are [`BlocksMinimap`](../../../../../src-app/features/tools/words/ui/blocks-minimap/), and act
+as the scrollbar of their scroller:
+
+- **Vertical** (right edge, 32 px wide): one box per shown group, labelled with its type and bits
+  (rotated). The focused block's group is highlighted.
+- **Horizontal** (above each row, 23 px high): one box per block. Box labels depend on the box
+  width: block number; `"<bits> S|U"` (integers, over 46 px); the type for colour rows (over
+  60 px); `"HI|LO:<2×bits>"` (over 80 px); nothing under 20 px. The focused block is highlighted.
+- A minimap collapses to zero size when its content fits.
+- The thumb shows the visible part; dragging it scrolls, a click on the track jumps there. Boxes
+  and thumb are recomputed on scroll, resize and any DOM change inside the scroller.
+
+## Resolution changes
+
+Choosing a resolution:
+
+- masks the value to the new resolution: growing keeps the value (new high bits 0), shrinking
+  drops the high bits;
+- rebuilds the rows: sizes from the new resolution down to 8 and Color32; existing rows keep
+  their visibility, new rows are visible; the new resolution's row is always shown;
+- keeps the signs, converters, flags, focus and saved scroll positions as they are (see B10,
+  B11).
+
+## Number sheets and the view
+
+- Switching to another number sheet loads its value, signs, rows, formats, focus, scroll and
+  flags into the view.
+- A change to the shown sheet made elsewhere (a Number Link edit in a calculator, opening a
+  document) reloads it into the view; removing it resets the view.
+- The bits view keeps rendering while hidden behind a calculator sheet: a Number Link edit to the
+  number sheet it shows re-renders it.
+
+## Empty and edge states
+
+| State | Behaviour |
+| --- | --- |
+| No sheets | The welcome text with "Create Document" and "Open Document" |
+| No converters (Clear) | Blocks show only the main input; the chip area shows "None" |
+| Unknown converter names | Kept and saved; not shown |
+| `FLOAT` and words over 256 bits | No float input; no float labels on the grid |
+| `FLOAT` and words of 256 bits | Shown, read-only |
+| All smaller rows hidden | Only the resolution's own row (and nothing else) |
+| 8-bit sheet | One block, no colour row; the 8-bit block toolbar shows 5 operations |
+| 1024-bit sheet | 287 blocks, rows 17,920 px wide; bit grid labels rotated; decimal values of the big words start off screen (B5); "all" fails on the 1024-bit word (B1) |
+
+## What is saved
+
+| Data | Where | Field |
+| --- | --- | --- |
+| Value | document | `int` (hex) |
+| Resolution | document | `intResolution` |
+| Signs | document | `signMap` (`"<index>:<bits>"` → boolean; `false` entries may be present) |
+| Row visibility | document | `numberDefinitions` (normalized to the resolution) |
+| Converters | document | `converters` (absent = defaults `A2`, `A8`, `A16`; `[]` = none) |
+| Focused block | session | `view.sheets[id].focusedBlock` (`{type, bits, index}` or `null`) |
+| Scroll positions | session | `view.sheets[id].scroll.vertical`, `.scroll.blocks["<type>:<bits>"]` (ratio 0–1) |
+| Flags | session | `view.sheets[id].flags` (`["scroll-lock-horizontal"]` or `[]`) |
+| Whether rows/sheet scroll, minimap sizes, input text being edited, picker open | nothing | recomputed |
