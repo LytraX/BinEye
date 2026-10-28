@@ -2,8 +2,7 @@
  * Saving an export file, by host. See
  * docs/en/architecture/sheets/calculator/EXPORT.md#file-output-per-host.
  */
-import { downloadBlob } from '@utils/graphics/export';
-import { fileSystem, FileFilter, FileSystemAdapter } from '@utils/filesystem';
+import { fileSystem, FileFilter } from '@utils/filesystem';
 import { isCppBackend, isVSCode } from '@utils/system';
 
 /** The `exportFailed` message in VS Code until task 30 adds the `saveExport` message */
@@ -12,9 +11,19 @@ export const VSCODE_SAVE_UNSUPPORTED = 'Saving exports is not supported in VS Co
 /** A cancelled save dialog is not an error: the caller shows nothing */
 export type SaveExportStatus = 'saved' | 'cancelled';
 
-/** Let the user save `data` as `fileName`; throws when the file can't be saved */
+/**
+ * Let the user choose where to save `fileName`, then `build` the file and write it. The dialog
+ * comes first: the browser's picker needs the click's user activation (about 5 s), and a cancel
+ * builds nothing. Throws when the file can't be built or saved.
+ *
+ * - Web: the File System Access picker, then the Blob is written to the handle. Without the
+ *   picker, the file is built and downloaded. A failed build removes the empty file the picker
+ *   created (`discardPickedFile`).
+ * - Desktop: `showSaveDialog`, then `writeFile` (SVG, as text) or `writeBinaryFile` (PNG).
+ * - VS Code: not supported yet (task 30).
+ */
 export async function saveExportFile(
-  data: Blob,
+  build: () => Promise<Blob>,
   fileName: string,
   filter: FileFilter
 ): Promise<SaveExportStatus> {
@@ -23,35 +32,23 @@ export async function saveExportFile(
     throw new Error(VSCODE_SAVE_UNSUPPORTED);
   }
 
-  if (isCppBackend) {
-    return saveOnDesktop(data, fileName, filter);
-  }
+  const pickedAt = Date.now();
+  const target = await fileSystem.pickSaveFile(fileName, filter);
+  if (target === 'cancelled') return 'cancelled';
 
-  // The File System Access picker, or a download in browsers without it
+  let data: Blob;
   try {
-    await fileSystem.saveFile(data, undefined, fileName, filter);
+    data = await build();
   } catch (error) {
-    if (FileSystemAdapter.isDialogAbortError(error)) return 'cancelled';
+    await fileSystem.discardPickedFile(target, pickedAt);
     throw error;
   }
-  return 'saved';
-}
 
-/** The desktop app: `showSaveDialog`, then `writeFile` (text) */
-async function saveOnDesktop(
-  data: Blob,
-  fileName: string,
-  filter: FileFilter
-): Promise<SaveExportStatus> {
-  if (data.type !== 'image/svg+xml') {
-    // Task 29: `showSaveDialog`, then `writeBinaryFile`. Until then a PNG is a download, which
-    // depends on the webview's download handling.
-    downloadBlob(data, fileName);
-    return 'saved';
+  // The desktop writes an SVG as text (`writeFile`) and a PNG as base64 (`writeBinaryFile`)
+  const content = isCppBackend && data.type === 'image/svg+xml' ? await data.text() : data;
+  const result = await fileSystem.writeSaveFile(target, content);
+  if (!result.success) {
+    throw new Error(result.error ?? 'file-write-failed');
   }
-
-  const result = await fileSystem.saveFile(await data.text(), undefined, fileName, filter);
-  if (result.success) return 'saved';
-  if (result.error === 'user-cancelled') return 'cancelled';
-  throw new Error(result.error ?? 'file-write-failed');
+  return 'saved';
 }

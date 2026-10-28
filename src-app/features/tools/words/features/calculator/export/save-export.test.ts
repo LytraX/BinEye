@@ -1,5 +1,6 @@
 /**
- * `saveExportFile` chooses by host (docs/en/architecture/sheets/calculator/EXPORT.md#file-output-per-host).
+ * `saveExportFile` chooses by host (docs/en/architecture/sheets/calculator/EXPORT.md#file-output-per-host)
+ * and asks for the file before it builds the export.
  * The host is read when `@utils/system` loads, so each test sets up its host's globals and loads
  * fresh modules.
  */
@@ -32,8 +33,9 @@ if (!Blob.prototype.text) {
   };
 }
 
-const png = () => new Blob([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], { type: 'image/png' });
-const svg = () => new Blob(['<svg/>'], { type: 'image/svg+xml' });
+const PNG_BYTES = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+const png = () => new Blob([new Uint8Array(PNG_BYTES)], { type: 'image/png' });
+const svg = () => new Blob(['<svg/>\n'], { type: 'image/svg+xml' });
 
 // The globals each host adds; removed after every test
 type HostGlobals = Record<string, unknown>;
@@ -43,9 +45,28 @@ const HOST_KEYS = [
   'bineye',
   'showSaveDialog',
   'writeFile',
+  'writeBinaryFile',
   'showSaveFilePicker',
   'showOpenFilePicker',
 ];
+
+/** The order of the calls the host and the build make */
+let calls: string[];
+
+/** A build that records its call and returns `blob` */
+function building(blob: Blob) {
+  return jest.fn(() => {
+    calls.push('build');
+    return Promise.resolve(blob);
+  });
+}
+
+function failingBuild() {
+  return jest.fn(() => {
+    calls.push('build');
+    return Promise.reject(new Error('Nodes are not measured yet; try again'));
+  });
+}
 
 async function load(): Promise<SaveExportModule> {
   let module: SaveExportModule | undefined;
@@ -68,11 +89,18 @@ function captureDownloads() {
   jest.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
     this: HTMLAnchorElement
   ) {
-    if (pending) downloads.push({ blob: pending, name: this.download });
+    if (pending) {
+      calls.push('download');
+      downloads.push({ blob: pending, name: this.download });
+    }
     pending = null;
   });
   return downloads;
 }
+
+beforeEach(() => {
+  calls = [];
+});
 
 afterEach(() => {
   for (const key of HOST_KEYS) delete host[key];
@@ -80,76 +108,126 @@ afterEach(() => {
 });
 
 describe('saveExportFile: web', () => {
-  function pickerReturning(written: unknown[]) {
+  /** A picker whose handle records what is written; the file has `file`'s size and time */
+  function picker(file: { size: number; lastModified: number } = { size: 0, lastModified: 0 }) {
+    const written: unknown[] = [];
     const handle = {
+      name: 'sheet.png',
       createWritable: () =>
         Promise.resolve({
-          write: (data: unknown) => Promise.resolve(void written.push(data)),
+          write: (data: unknown) => {
+            calls.push('write');
+            return Promise.resolve(void written.push(data));
+          },
           close: () => Promise.resolve(),
         }),
-      getFile: () => Promise.resolve({ name: 'sheet.png' }),
+      getFile: () => Promise.resolve({ name: 'sheet.png', ...file }),
+      remove: jest.fn(() => Promise.resolve()),
     };
     host.showOpenFilePicker = jest.fn();
-    host.showSaveFilePicker = jest.fn(() => Promise.resolve(handle));
-    return host.showSaveFilePicker as jest.Mock;
+    host.showSaveFilePicker = jest.fn(() => {
+      calls.push('pick');
+      return Promise.resolve(handle);
+    });
+    return { picker: host.showSaveFilePicker as jest.Mock, handle, written };
   }
 
-  it('writes the Blob as is through the picker, with the format filter', async () => {
-    const written: unknown[] = [];
-    const picker = pickerReturning(written);
+  it('picks the file, then builds, then writes the Blob as is', async () => {
+    const { picker: showPicker, written } = picker();
     const { saveExportFile } = await load();
     const blob = png();
 
-    await expect(saveExportFile(blob, 'sheet.png', PNG_FILTER)).resolves.toBe('saved');
-    expect(picker).toHaveBeenCalledWith({
+    await expect(saveExportFile(building(blob), 'sheet.png', PNG_FILTER)).resolves.toBe('saved');
+    expect(calls).toEqual(['pick', 'build', 'write']);
+    expect(showPicker).toHaveBeenCalledWith({
       suggestedName: 'sheet.png',
       types: [{ description: 'PNG Image', accept: { 'image/png': ['.png'] } }],
     });
     expect(written).toEqual([blob]);
   });
 
-  it('a cancelled picker is "cancelled", not an error', async () => {
+  it('a cancelled picker is "cancelled", and nothing is built', async () => {
     host.showOpenFilePicker = jest.fn();
     host.showSaveFilePicker = jest.fn(() =>
       Promise.reject(new DOMException('The user aborted a request.', 'AbortError'))
     );
     const { saveExportFile } = await load();
+    const build = building(svg());
 
-    await expect(saveExportFile(svg(), 'sheet.svg', SVG_FILTER)).resolves.toBe('cancelled');
+    await expect(saveExportFile(build, 'sheet.svg', SVG_FILTER)).resolves.toBe('cancelled');
+    expect(build).not.toHaveBeenCalled();
   });
 
-  it('other picker errors are thrown', async () => {
+  it('other picker errors are thrown, and nothing is built', async () => {
     host.showOpenFilePicker = jest.fn();
     host.showSaveFilePicker = jest.fn(() =>
       Promise.reject(new DOMException('Must be handling a user gesture', 'SecurityError'))
     );
     const { saveExportFile } = await load();
+    const build = building(png());
 
-    await expect(saveExportFile(png(), 'sheet.png', PNG_FILTER)).rejects.toThrow(
+    await expect(saveExportFile(build, 'sheet.png', PNG_FILTER)).rejects.toThrow(
       'Must be handling a user gesture'
     );
+    expect(build).not.toHaveBeenCalled();
   });
 
-  it('without the picker, the Blob is downloaded', async () => {
+  it('a failed build after the pick is thrown and removes the empty file the picker made', async () => {
+    const { handle, written } = picker({ size: 0, lastModified: Date.now() });
+    const { saveExportFile } = await load();
+
+    await expect(saveExportFile(failingBuild(), 'sheet.png', PNG_FILTER)).rejects.toThrow(
+      'Nodes are not measured yet'
+    );
+    expect(calls).toEqual(['pick', 'build']);
+    expect(written).toEqual([]);
+    expect(handle.remove).toHaveBeenCalledTimes(1);
+  });
+
+  it('a failed build keeps an existing file the user chose to overwrite', async () => {
+    const old = Date.now() - 60_000;
+    const empty = picker({ size: 0, lastModified: old });
+    const { saveExportFile } = await load();
+
+    await expect(saveExportFile(failingBuild(), 'sheet.png', PNG_FILTER)).rejects.toThrow();
+    expect(empty.handle.remove).not.toHaveBeenCalled();
+
+    const full = picker({ size: 1234, lastModified: Date.now() });
+    await expect(saveExportFile(failingBuild(), 'sheet.png', PNG_FILTER)).rejects.toThrow();
+    expect(full.handle.remove).not.toHaveBeenCalled();
+  });
+
+  it('without the picker, the file is built, then downloaded', async () => {
     const downloads = captureDownloads();
     const { saveExportFile } = await load();
     const blob = png();
 
-    await expect(saveExportFile(blob, 'sheet.png', PNG_FILTER)).resolves.toBe('saved');
+    await expect(saveExportFile(building(blob), 'sheet.png', PNG_FILTER)).resolves.toBe('saved');
+    expect(calls).toEqual(['build', 'download']);
     expect(downloads).toEqual([{ blob, name: 'sheet.png' }]);
+  });
+
+  it('without the picker, a failed build downloads nothing', async () => {
+    const downloads = captureDownloads();
+    const { saveExportFile } = await load();
+
+    await expect(saveExportFile(failingBuild(), 'sheet.png', PNG_FILTER)).rejects.toThrow();
+    expect(downloads).toEqual([]);
   });
 });
 
 describe('saveExportFile: VS Code', () => {
-  it('says saving is not supported yet, and saves nothing', async () => {
+  it('says saving is not supported yet, and builds and saves nothing', async () => {
     host.acquireVsCodeApi = () => ({ postMessage: jest.fn() });
     const downloads = captureDownloads();
     const { saveExportFile, VSCODE_SAVE_UNSUPPORTED } = await load();
+    const build = building(png());
 
-    await expect(saveExportFile(png(), 'sheet.png', PNG_FILTER)).rejects.toThrow(
+    await expect(saveExportFile(build, 'sheet.png', PNG_FILTER)).rejects.toThrow(
       VSCODE_SAVE_UNSUPPORTED
     );
     expect(VSCODE_SAVE_UNSUPPORTED).toBe('Saving exports is not supported in VS Code yet');
+    expect(build).not.toHaveBeenCalled();
     expect(downloads).toEqual([]);
   });
 });
@@ -157,29 +235,67 @@ describe('saveExportFile: VS Code', () => {
 describe('saveExportFile: desktop', () => {
   function desktop(dialog: object, write: object = { success: true }) {
     host.bineye = { backend: { implementation: 'cpp' } };
-    host.showSaveDialog = jest.fn(() => Promise.resolve(dialog));
-    host.writeFile = jest.fn(() => Promise.resolve(write));
+    const record = (name: string, result: object) =>
+      jest.fn(() => {
+        calls.push(name);
+        return Promise.resolve(result);
+      });
+    host.showSaveDialog = record('dialog', dialog);
+    host.writeFile = record('writeFile', write);
+    host.writeBinaryFile = record('writeBinaryFile', write);
     return {
       showSaveDialog: host.showSaveDialog as jest.Mock,
       writeFile: host.writeFile as jest.Mock,
+      writeBinaryFile: host.writeBinaryFile as jest.Mock,
     };
   }
 
-  it('an SVG goes through showSaveDialog and writeFile, as text', async () => {
+  it('an SVG: the dialog, then the build, then writeFile as text', async () => {
     const { showSaveDialog, writeFile } = desktop({ success: true, path: 'C:\\out\\sheet.svg' });
     const { saveExportFile } = await load();
 
-    await expect(saveExportFile(svg(), 'sheet.svg', SVG_FILTER)).resolves.toBe('saved');
+    await expect(saveExportFile(building(svg()), 'sheet.svg', SVG_FILTER)).resolves.toBe('saved');
+    expect(calls).toEqual(['dialog', 'build', 'writeFile']);
     expect(showSaveDialog).toHaveBeenCalledWith('sheet.svg', 'SVG Image', '*.svg', 'svg');
-    expect(writeFile).toHaveBeenCalledWith('C:\\out\\sheet.svg', '<svg/>');
+    expect(writeFile).toHaveBeenCalledWith('C:\\out\\sheet.svg', '<svg/>\n');
   });
 
-  it('a cancelled dialog is "cancelled"', async () => {
-    const { writeFile } = desktop({ success: false, error: 'user-cancelled' });
+  it('a PNG: the dialog, then the build, then writeBinaryFile with its base64', async () => {
+    const { showSaveDialog, writeBinaryFile } = desktop({
+      success: true,
+      path: 'C:\\Δοκιμή\\φύλλο.png',
+    });
+    const downloads = captureDownloads();
     const { saveExportFile } = await load();
 
-    await expect(saveExportFile(svg(), 'sheet.svg', SVG_FILTER)).resolves.toBe('cancelled');
-    expect(writeFile).not.toHaveBeenCalled();
+    await expect(saveExportFile(building(png()), 'sheet.png', PNG_FILTER)).resolves.toBe('saved');
+    expect(calls).toEqual(['dialog', 'build', 'writeBinaryFile']);
+    expect(showSaveDialog).toHaveBeenCalledWith('sheet.png', 'PNG Image', '*.png', 'png');
+    expect(writeBinaryFile).toHaveBeenCalledWith(
+      'C:\\Δοκιμή\\φύλλο.png',
+      Buffer.from(PNG_BYTES).toString('base64')
+    );
+    expect(downloads).toEqual([]);
+  });
+
+  it('a cancelled dialog is "cancelled", and nothing is built or written', async () => {
+    desktop({ success: false, error: 'user-cancelled' });
+    const { saveExportFile } = await load();
+    const build = building(png());
+
+    await expect(saveExportFile(build, 'sheet.png', PNG_FILTER)).resolves.toBe('cancelled');
+    expect(calls).toEqual(['dialog']);
+    expect(build).not.toHaveBeenCalled();
+  });
+
+  it('a failed build after the dialog is thrown, and nothing is written', async () => {
+    desktop({ success: true, path: 'C:\\out\\sheet.png' });
+    const { saveExportFile } = await load();
+
+    await expect(saveExportFile(failingBuild(), 'sheet.png', PNG_FILTER)).rejects.toThrow(
+      'Nodes are not measured yet'
+    );
+    expect(calls).toEqual(['dialog', 'build']);
   });
 
   it('a failed write is thrown', async () => {
@@ -189,19 +305,19 @@ describe('saveExportFile: desktop', () => {
     );
     const { saveExportFile } = await load();
 
-    await expect(saveExportFile(svg(), 'sheet.svg', SVG_FILTER)).rejects.toThrow(
+    await expect(saveExportFile(building(svg()), 'sheet.svg', SVG_FILTER)).rejects.toThrow(
       'file-write-failed'
     );
   });
 
-  it('a PNG is still a download (task 29 adds the binary write)', async () => {
-    const { showSaveDialog } = desktop({ success: true, path: 'C:\\out\\sheet.png' });
-    const downloads = captureDownloads();
+  it('other dialog failures are thrown before building', async () => {
+    desktop({ success: false, error: 'unsupported-platform' });
     const { saveExportFile } = await load();
-    const blob = png();
+    const build = building(svg());
 
-    await expect(saveExportFile(blob, 'sheet.png', PNG_FILTER)).resolves.toBe('saved');
-    expect(showSaveDialog).not.toHaveBeenCalled();
-    expect(downloads).toEqual([{ blob, name: 'sheet.png' }]);
+    await expect(saveExportFile(build, 'sheet.svg', SVG_FILTER)).rejects.toThrow(
+      'unsupported-platform'
+    );
+    expect(build).not.toHaveBeenCalled();
   });
 });

@@ -1,5 +1,7 @@
 #include "FileSystemBindings.h"
 #include <webview.h>
+#include <array>
+#include <filesystem>
 #include <fstream>
 #include <sstream>
 #include <json-c/json.h>
@@ -402,9 +404,36 @@ std::string showSaveDialog(const std::string&, const std::string&, const std::st
 }
 #endif
 
+// A path from the UTF-8 string the webview passes. On Windows a narrow string would be read in
+// the ANSI code page, so non-ASCII names (a Greek folder) would fail; u8path converts to UTF-16.
+// On macOS and Linux the native encoding is UTF-8 and the bytes are kept.
+static std::filesystem::path pathFromUtf8(const std::string& path) {
+    return std::filesystem::u8path(path);
+}
+
+// Write bytes as they are: binary mode, so Windows doesn't turn "\n" into "\r\n"
+static std::string writeBytes(const std::string& path, const std::string& bytes) {
+    try {
+        std::ofstream file(pathFromUtf8(path), std::ios::out | std::ios::binary | std::ios::trunc);
+        if (!file.is_open()) {
+            return createJsonResponse(false, "", FSB_ERROR_FILE_WRITE_FAILED);
+        }
+
+        file.write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
+        file.close();
+        if (file.fail()) {
+            return createJsonResponse(false, "", FSB_ERROR_FILE_WRITE_FAILED);
+        }
+
+        return createJsonResponse(true);
+    } catch (const std::exception&) {
+        return createJsonResponse(false, "", FSB_ERROR_FILE_WRITE_FAILED);
+    }
+}
+
 std::string readFile(const std::string& path) {
     try {
-        std::ifstream file(path, std::ios::in);
+        std::ifstream file(pathFromUtf8(path), std::ios::in | std::ios::binary);
         if (!file.is_open()) {
             return createJsonResponse(false, "", FSB_ERROR_FILE_NOT_FOUND);
         }
@@ -422,19 +451,71 @@ std::string readFile(const std::string& path) {
 }
 
 std::string writeFile(const std::string& path, const std::string& data) {
-    try {
-        std::ofstream file(path, std::ios::out | std::ios::trunc);
-        if (!file.is_open()) {
-            return createJsonResponse(false, "", FSB_ERROR_FILE_WRITE_FAILED);
+    return writeBytes(path, data);
+}
+
+bool decodeBase64(const std::string& base64, std::string& out) {
+    // Value of each character, -1 for characters outside the alphabet
+    static const auto table = [] {
+        std::array<int, 256> t{};
+        t.fill(-1);
+        const char* alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+        for (int i = 0; i < 64; ++i) {
+            t[static_cast<unsigned char>(alphabet[i])] = i;
+        }
+        return t;
+    }();
+
+    out.clear();
+    const size_t length = base64.size();
+    if (length % 4 != 0) {
+        return false;
+    }
+    out.reserve(length / 4 * 3);
+
+    for (size_t i = 0; i < length; i += 4) {
+        const bool last = i + 4 == length;
+        int values[4];
+        int padding = 0;
+        for (size_t j = 0; j < 4; ++j) {
+            const char c = base64[i + j];
+            if (c == '=') {
+                // Padding only at the end of the last quad: "xx==" or "xxx="
+                if (!last || j < 2) {
+                    return false;
+                }
+                values[j] = 0;
+                ++padding;
+            } else {
+                if (padding > 0) {
+                    return false;
+                }
+                values[j] = table[static_cast<unsigned char>(c)];
+                if (values[j] < 0) {
+                    return false;
+                }
+            }
         }
 
-        file << data;
-        file.close();
-
-        return createJsonResponse(true);
-    } catch (const std::exception&) {
-        return createJsonResponse(false, "", FSB_ERROR_FILE_WRITE_FAILED);
+        const unsigned int triple = (values[0] << 18) | (values[1] << 12) | (values[2] << 6) | values[3];
+        out.push_back(static_cast<char>((triple >> 16) & 0xFF));
+        if (padding < 2) {
+            out.push_back(static_cast<char>((triple >> 8) & 0xFF));
+        }
+        if (padding < 1) {
+            out.push_back(static_cast<char>(triple & 0xFF));
+        }
     }
+
+    return true;
+}
+
+std::string writeBinaryFile(const std::string& path, const std::string& base64) {
+    std::string bytes;
+    if (!decodeBase64(base64, bytes)) {
+        return createJsonResponse(false, "", FSB_ERROR_INVALID_ARGUMENTS);
+    }
+    return writeBytes(path, bytes);
 }
 
 void registerBindings(webview::webview& w) {
@@ -576,6 +657,36 @@ void registerBindings(webview::webview& w) {
         json_object_put(jarr);
 
         return writeFile(path, data);
+    });
+
+    // Write a binary file
+    // Args: [path, base64]
+    w.bind("writeBinaryFile", [](const std::string& args) -> std::string {
+        json_object* jarr = json_tokener_parse(args.c_str());
+        if (!jarr || json_object_get_type(jarr) != json_type_array) {
+            if (jarr) json_object_put(jarr);
+            return createJsonResponse(false, "", FSB_ERROR_INVALID_ARGUMENTS);
+        }
+
+        if (json_object_array_length(jarr) < 2) {
+            json_object_put(jarr);
+            return createJsonResponse(false, "", FSB_ERROR_INVALID_ARGUMENTS);
+        }
+
+        json_object* jpath = json_object_array_get_idx(jarr, 0);
+        json_object* jbase64 = json_object_array_get_idx(jarr, 1);
+
+        if (json_object_get_type(jpath) != json_type_string ||
+            json_object_get_type(jbase64) != json_type_string) {
+            json_object_put(jarr);
+            return createJsonResponse(false, "", FSB_ERROR_INVALID_ARGUMENTS);
+        }
+
+        std::string path = json_object_get_string(jpath);
+        std::string base64 = json_object_get_string(jbase64);
+        json_object_put(jarr);
+
+        return writeBinaryFile(path, base64);
     });
 }
 

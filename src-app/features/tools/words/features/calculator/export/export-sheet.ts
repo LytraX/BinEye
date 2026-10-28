@@ -106,13 +106,15 @@ const FILE_FILTERS: Record<ExportSheetOptions['format'], FileFilter> = {
   },
 };
 
-export interface SavedSheetExport extends SheetExport {
+export interface SavedSheetExport {
   status: SaveExportStatus;
+  /** PNG only, once built: the scale used (see `SheetExport.scale`) */
+  scale: number | null;
 }
 
 /**
- * Export the shown calculator sheet and let the user save it, named after the sheet, through the
- * host's save dialog (`saveExportFile`)
+ * Let the user choose the file, named after the sheet, through the host's save dialog, then
+ * export the shown calculator sheet into it (`saveExportFile`)
  */
 export async function saveCalculatorSheetExport(
   engine: CalculatorEngine,
@@ -123,7 +125,12 @@ export async function saveCalculatorSheetExport(
   const sheetName = useDocumentStore.getState().sheets[sheetId]?.displayName ?? 'calculator';
   const fileName = `${sheetName.replace(/[\\/:*?"<>|]+/g, '_')}.${format}`;
 
-  const result = await exportCalculatorSheet(engine, { format, scale });
-  const status = await saveExportFile(result.blob, fileName, FILE_FILTERS[format]);
-  return { ...result, status };
+  let usedScale: number | null = null;
+  const build = async () => {
+    const result = await exportCalculatorSheet(engine, { format, scale });
+    usedScale = result.scale;
+    return result.blob;
+  };
+  const status = await saveExportFile(build, fileName, FILE_FILTERS[format]);
+  return { status, scale: usedScale };
 }

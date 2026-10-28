@@ -88,6 +88,15 @@ export function useMainToolbarHandler() {
         BINEYE_FILE_FILTER
       );
 
+      // The desktop app reports a cancelled dialog or a failed write in the result (it doesn't
+      // throw): the document isn't saved then
+      if (!file.success) {
+        if (file.error !== 'user-cancelled') {
+          showSnack(t('messages.file.save.error'), { variant: 'error' });
+        }
+        return;
+      }
+
       markSaved(file.fileHandle ?? documentFile);
     } catch (error) {
       if (FileSystemAdapter.isDialogAbortError(error)) {

@@ -60,6 +60,14 @@ declare global {
       success: boolean;
       error?: FSB_ERROR_FILE_WRITE_FAILED | FSB_ERROR_INVALID_ARGUMENTS;
     }>;
+    // Standard base64 (padding required, no line breaks); invalid input is `invalid-arguments`
+    writeBinaryFile?: (
+      path: string,
+      base64: string
+    ) => Promise<{
+      success: boolean;
+      error?: FSB_ERROR_INVALID_ARGUMENTS | FSB_ERROR_FILE_WRITE_FAILED;
+    }>;
     clipboardWriteText?: (text: string) => Promise<{
       success: boolean;
       error?: string;

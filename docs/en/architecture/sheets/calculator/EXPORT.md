@@ -1,6 +1,7 @@
 Status: Approved (2026-10-28). The open questions were answered as recommended. Built: task 25
-(scene, walker, renderer), task 26 (CSS features, canvas drawers, skip markers) and task 27 (Export
-menu, web saving) and task 28 (e2e scripts, fixtures, golden SVGs). Tasks 29–30 are not built yet.
+(scene, walker, renderer), task 26 (CSS features, canvas drawers, skip markers), task 27 (Export
+menu, web saving), task 28 (e2e scripts, fixtures, golden SVGs) and task 29 (desktop binary write,
+file I/O fixes, pick-first saving). Task 30 (VS Code) is not built yet.
 
 # Calculator Sheet: Export
 
@@ -120,12 +121,13 @@ remainder is tiny: canvases (five shared components, each with a draw function t
 
 ```
 toolbar Export menu
-  └─ saveCalculatorSheetExport(engine, format, scale) → { blob, scale, status }
+  └─ saveCalculatorSheetExport(engine, format, scale) → { status, scale }
+       0. pick        the host's save dialog first; a cancel stops here       save-export.ts
        1. prepare     blur, clear hover/connection state, await transitions and layouts
        2. measure     DOM ─► ExportScene (plain data, world coordinates)   measure-scene.ts
        3. render      ExportScene ─► SVG string (pure, deterministic)     render-svg.ts
        4. rasterise   SVG ─► PNG (data: URL ─► <img> ─► canvas)            rasterize.ts (PNG only)
-       5. save        per host                                             save-export.ts
+       5. write       to the picked file, per host                          save-export.ts
 ```
 
 Files (all in `features/calculator/export/` unless noted):
@@ -138,8 +140,8 @@ Files (all in `features/calculator/export/` unless noted):
 | `canvas-export.ts` | `registerCanvasExport(canvas, draw)`: the vector drawer of a canvas element (a `WeakMap`), read by the walker with `canvasExportDrawer(canvas)` |
 | `fonts.ts` | The `@font-face` rules of the faces `findFontFaces` returns, as data URLs: the loaded `@fontsource` files, fetched again (from the cache) and base64-encoded once per URL |
 | `rasterize.ts` | Replaces `svgBlobToPng`: `data:` URL, scale, size limits (`fitPngScale`); `reducedPngScale` decides the reduced-scale message |
-| `save-export.ts` | `saveExportFile(blob, fileName, filter)`: the save per host, `'saved'` or `'cancelled'`; throws when the file can't be saved |
-| `export-sheet.ts` | `saveCalculatorSheetExport`: runs the steps, names the file after the sheet and passes the format's file filter; `export-node-frame.ts` and `export-content.ts` are deleted |
+| `save-export.ts` | `saveExportFile(build, fileName, filter)`: the save dialog per host, then `build()` (steps 1–4), then the write; `'saved'` or `'cancelled'`; throws when the file can't be built or saved |
+| `export-sheet.ts` | `saveCalculatorSheetExport`: names the file after the sheet, passes the format's file filter and the steps as `build`; returns `{ status, scale }` (`scale`: the PNG scale used, `null` when cancelled or SVG); `export-node-frame.ts` and `export-content.ts` are deleted |
 
 ### 1. Prepare
 
@@ -422,7 +424,20 @@ Removed: `exportSvg`, `exportPng`.
 
 ## File output per host
 
-One function, `saveExportFile(data: Blob, fileName, filter)` (`save-export.ts`), chooses by host.
+One function, `saveExportFile(build: () => Promise<Blob>, fileName, filter)` (`save-export.ts`),
+chooses by host.
+
+**Pick first** (built in task 29): the user chooses the file before the export is built. The save
+dialog opens right after the click, so the browser's picker always has the click's user activation
+(about 5 s in Chromium), and a cancel builds nothing. The order is:
+
+1. the host's save dialog (`FileSystemAdapter.pickSaveFile` → the chosen file or `'cancelled'`);
+2. `build()`: prepare, measure, render, rasterise;
+3. the write (`FileSystemAdapter.writeSaveFile`).
+
+A failed build after a successful pick is thrown and shown with `exportFailed`. What is left on
+disk: nothing on the desktop (its dialog creates no file); on the web see below. The toolbar's
+spinner runs from the click, through the dialog, to the write.
 
 ### Web
 
@@ -432,9 +447,19 @@ One function, `saveExportFile(data: Blob, fileName, filter)` (`save-export.ts`),
   `string | Blob` (`FileSystemWritableFileStream.write` takes either); the legacy path downloads the
   Blob. A cancelled picker (`AbortError`) is `'cancelled'`. On the desktop `saveFile` still takes
   text only and throws for a Blob.
-- The picker needs user activation (transient, about 5 s in Chromium after the click), and it is
-  shown after the export is made. Measured in task 27: activation was still active for every
-  export, the slowest a 9522 px wide sheet at 4× (reduced to 1.72×), about 1.9 s from the click.
+- The picker needs user activation (transient, about 5 s in Chromium after the click). Until
+  task 29 it was shown after the export was made (measured in task 27: activation was still active
+  for every export, the slowest about 1.9 s from the click). Since task 29 it is shown first.
+- Built (task 29): `FileSystemAdapter.saveFile` is split for exports into `pickSaveFile` (the
+  picker; `AbortError` → `'cancelled'`, other errors thrown) and `writeSaveFile` (the Blob to the
+  handle). `saveFile` itself, used for documents, is unchanged and shares their helpers.
+  - Browsers without the picker have nothing to pick: `pickSaveFile` returns the suggested name,
+    then the export is built and downloaded, as before.
+  - A failed build after the pick: Chromium's picker has already created the file when the name is
+    new, empty. `discardPickedFile` removes it (`FileSystemHandle.remove()`, Chromium only) when it
+    is still empty and was modified since the picker opened (2 s margin). An existing file the
+    user chose to overwrite is kept as it was: nothing was written to it. Without `remove()` (other
+    browsers) the empty file stays.
 
 ### Desktop (C++ host, WebView2 / WKWebView / WebKitGTK)
 
@@ -464,8 +489,9 @@ One function, `saveExportFile(data: Blob, fileName, filter)` (`save-export.ts`),
   `createJsonResponse(true)` or `file-write-failed`. A 4× PNG of a large sheet is a few MB of
   base64 through the binding's JSON, which the bindings already handle for documents.
 - JS: `saveExportFile` on the desktop calls `showSaveDialog` with the format's filter, then
-  `writeFile` (SVG text) or `writeBinaryFile` (PNG, `FileReader.readAsDataURL` split at the
-  comma). A cancelled dialog (`success: false`, `user-cancelled`) is silent. Before task 27 export
+  builds the export, then `writeFile` (SVG text) or `writeBinaryFile` (PNG, `FileReader.readAsDataURL`
+  split at the comma: `blobToBase64` and the pure `base64FromDataUrl` in `utils/filesystem.ts`). A
+  cancelled dialog (`success: false`, `user-cancelled`) is silent and builds nothing. Before task 27 export
   ignored the result of `saveFile` on the desktop, so a failed write was never reported.
 - Built (task 27): the SVG branch (`showSaveDialog`, `writeFile`); its result is now checked: a
   cancelled dialog is `'cancelled'`, any other failure is thrown and shown with `exportFailed`. A
@@ -474,6 +500,26 @@ One function, `saveExportFile(data: Blob, fileName, filter)` (`save-export.ts`),
   Windows `\n` is written as `\r\n`, and it passes the UTF-8 path to `std::ofstream` as a narrow
   string, so non-ASCII paths fail on Windows. Both are fixed in task 29, with the new binding (they
   affect document saving too).
+- Built (task 29):
+  - `writeBinaryFile` as above. The decoder is hand-written (`decodeBase64`): standard alphabet,
+    length a multiple of 4, `=` only at the end of the last group; anything else, including line
+    breaks, spaces and the URL-safe alphabet, is `invalid-arguments` and writes nothing. Missing or
+    non-string arguments are `invalid-arguments` too; a folder that doesn't exist is
+    `file-write-failed`.
+  - **`readFile`, `writeFile` and `writeBinaryFile` fixed**: all three build the path with
+    `std::filesystem::u8path` (UTF-16 on Windows; the UTF-8 bytes as they are on macOS and Linux,
+    where `std::filesystem` is already used by `Server.cpp` and `bineye.cpp`) and open the file in
+    binary mode. A saved document now has LF line endings and is byte-identical to the web save of
+    the same document (both are the UTF-8 of `serializeDocument`'s string). `readFile` returns the
+    bytes as they are: a document saved with CRLF by an older build reads back with its CRs, which
+    the JSON parser treats as whitespace. A write checks the stream after closing it.
+  - `FileSystemAdapter.saveFile` takes a Blob on the desktop too (through `writeBinaryFile`).
+  - PNG export no longer uses `downloadBlob` on the desktop.
+  - Checked in the Windows desktop app (debug and release builds, WebView2 over CDP, the native
+    Save dialog driven through UI Automation): PNG files byte-identical to the exported Blob; a
+    document and both formats under a Greek folder and file name; the release build fetches Inter
+    from its embedded assets and embeds it in the SVG. macOS and Linux were checked by reading the
+    code only.
 - Order: the C++ binding is a task of its own, recommended **before the merge** (Q2), so PNG export
   in the desktop app doesn't rely on unverified download handling.
 
@@ -600,9 +646,7 @@ README), normalised by the codec and part of the v2 round-trip test:
 | 26 | **CSS features, canvases, skip markers** (built) | gradients, checkerboard, rotation, per-side borders, shadow, `opacity`, `rgba`; `registerCanvasExport` in the five canvas components; `SvgContext2D` additions; `data-export="skip"` per Q1; development warnings for unsupported styles | Unit tests for the new primitives; browser: every node ≤ 6 %, mean ≤ 4 %; Inkscape render of the fixture | M | before merge |
 | 27 | **Export menu and web saving** (built) | `calculator-sheet-toolbar.tsx` (menu, scale, progress), words settings `exportPngScale`, i18n keys, `save-export.ts`, `FileSystemAdapter.saveFile` with Blob | Browser: one toolbar row at 1584 px; SVG and PNG through the picker; cancel is silent; the scale is remembered after a reload | M | before merge |
 | 28 | **e2e and goldens** (built) | `scripts/e2e/export-scenes.mjs`, `scripts/e2e/export-vs-screen.mjs`, the fixtures above, committed scene fixtures and golden SVGs | The scripts pass on the fixtures; the README says how to run them | M | before merge |
-| 29 | **Desktop binary write** | `FileSystemBindings.{h,cpp}` `writeBinaryFile`, `global.d.ts`, `save-export.ts` desktop branch; desktop save result checked | Also fixes `writeFile`: binary mode (no `
-` → `
-` on Windows) and UTF-8 paths (`std::filesystem::u8path`), which affect document saving too. Build the desktop app; export SVG and PNG at 1× and 4× from it; open both; a non-ASCII file name for the PNG and for a saved document; a saved document keeps LF line endings | S–M | before merge (Q2) |
+| 29 | **Desktop binary write, file I/O, pick-first** (built) | `FileSystemBindings.{h,cpp}` `writeBinaryFile`, `global.d.ts`, `save-export.ts` (pick first on the web and the desktop), `FileSystemAdapter.pickSaveFile`/`writeSaveFile`; desktop save result checked | Also fixes `readFile`/`writeFile`: binary mode (no `\n` → `\r\n` on Windows) and UTF-8 paths (`std::filesystem::u8path`), which affect document saving too. Build the desktop app; export SVG and PNG from it; a non-ASCII file name for the PNG and for a saved document; a saved document keeps LF line endings | S–M | before merge (Q2) |
 | 30 | **VS Code saving** | `src-vscode/src/export-save.ts`, both webviews' handlers, `save-export.ts` VS Code branch | Extension Development Host: SVG and PNG saved from the custom editor and the Open App panel; cancel | M | after merge, Phase E (Q3) |
 
 25 → 26 → 27 → 28 → 29, then the merge; 30 with the extension work. 27 and 29 don't depend on 26
