@@ -1,0 +1,18 @@
+{
+  "tool": "words",
+  "version": 2,
+  "sheets": [
+    {
+      "id": "calcEmpty",
+      "displayName": "Empty",
+      "type": "calculator",
+      "zoom": 1,
+      "pan": {
+        "x": 0,
+        "y": 0
+      },
+      "nodes": [],
+      "edges": []
+    }
+  ]
+}

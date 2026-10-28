@@ -1,0 +1,592 @@
+{
+  "tool": "words",
+  "version": 2,
+  "sheets": [
+    {
+      "id": "numberA",
+      "displayName": "Number A",
+      "type": "number",
+      "int": "0x8000000000000001",
+      "intResolution": 64,
+      "signMap": {
+        "0:64": true
+      },
+      "numberDefinitions": [
+        {
+          "type": "integer",
+          "bits": 64,
+          "visible": true
+        },
+        {
+          "type": "integer",
+          "bits": 32,
+          "visible": true
+        },
+        {
+          "type": "integer",
+          "bits": 16,
+          "visible": true
+        },
+        {
+          "type": "integer",
+          "bits": 8,
+          "visible": false
+        },
+        {
+          "type": "color32",
+          "bits": 32,
+          "visible": true
+        }
+      ],
+      "converters": [
+        "A2",
+        "F"
+      ]
+    },
+    {
+      "id": "calcAll",
+      "displayName": "All kinds",
+      "type": "calculator",
+      "zoom": 0.4626974076281287,
+      "pan": {
+        "x": 289.0547247467223,
+        "y": 27.761844457687744
+      },
+      "nodes": [
+        {
+          "id": "n32",
+          "type": "number",
+          "x": 0,
+          "y": 0,
+          "refId": null,
+          "int": "0x12345678",
+          "intResolution": 32,
+          "signMap": {}
+        },
+        {
+          "id": "n8s",
+          "type": "number",
+          "x": 0,
+          "y": 187,
+          "refId": null,
+          "int": "0xf0",
+          "intResolution": 8,
+          "signMap": {
+            "0:8": true
+          }
+        },
+        {
+          "id": "n64",
+          "type": "number",
+          "x": 0,
+          "y": 376,
+          "refId": null,
+          "int": "0x1122334455667788",
+          "intResolution": 64,
+          "signMap": {}
+        },
+        {
+          "id": "n16",
+          "type": "number",
+          "x": 0,
+          "y": 575,
+          "refId": null,
+          "int": "0xbeef",
+          "intResolution": 16,
+          "signMap": {}
+        },
+        {
+          "id": "link",
+          "type": "number",
+          "x": 0,
+          "y": 762,
+          "refId": "numberA"
+        },
+        {
+          "id": "and",
+          "type": "operation",
+          "x": 474,
+          "y": 0,
+          "operation": "bitwise-and",
+          "inputCount": 3
+        },
+        {
+          "id": "not",
+          "type": "operation",
+          "x": 474,
+          "y": 190,
+          "operation": "bitwise-not"
+        },
+        {
+          "id": "sar",
+          "type": "operation",
+          "x": 474,
+          "y": 376,
+          "operation": "shift-right"
+        },
+        {
+          "id": "bits",
+          "type": "mapper",
+          "x": 988,
+          "y": 0,
+          "mapType": "bits"
+        },
+        {
+          "id": "c32",
+          "type": "mapper",
+          "x": 988,
+          "y": 204,
+          "mapType": "color32"
+        },
+        {
+          "id": "words",
+          "type": "selector",
+          "x": 988,
+          "y": 619,
+          "selectorType": "integer-words",
+          "selections": [
+            {
+              "bits": 64,
+              "index": 0
+            },
+            {
+              "bits": 32,
+              "index": 1
+            },
+            {
+              "bits": 8,
+              "index": 0
+            }
+          ]
+        },
+        {
+          "id": "words16",
+          "type": "selector",
+          "x": 988,
+          "y": 947,
+          "selectorType": "integer-words",
+          "selections": [
+            {
+              "bits": 8,
+              "index": 1
+            },
+            {
+              "bits": 32,
+              "index": 0
+            }
+          ]
+        },
+        {
+          "id": "wordsNone",
+          "type": "selector",
+          "x": 988,
+          "y": 1195,
+          "selectorType": "integer-words",
+          "selections": []
+        },
+        {
+          "id": "rgbaSel",
+          "type": "selector",
+          "x": 1492,
+          "y": 0,
+          "selectorType": "color-rgba"
+        },
+        {
+          "id": "range",
+          "type": "selector",
+          "x": 1492,
+          "y": 289,
+          "selectorType": "bit-range",
+          "ranges": [
+            {
+              "id": "lowByte",
+              "start": 0,
+              "length": 8
+            },
+            {
+              "id": "bit31",
+              "start": 31,
+              "length": 1
+            },
+            {
+              "id": "past",
+              "start": 24,
+              "length": 16
+            }
+          ]
+        },
+        {
+          "id": "join",
+          "type": "composer",
+          "x": 1492,
+          "y": 545,
+          "composerType": "integer-words",
+          "wordBits": 32,
+          "wordCount": 2
+        },
+        {
+          "id": "joinNone",
+          "type": "composer",
+          "x": 1492,
+          "y": 692,
+          "composerType": "integer-words",
+          "wordBits": 16,
+          "wordCount": 4
+        },
+        {
+          "id": "rgbaComp",
+          "type": "composer",
+          "x": 1492,
+          "y": 873,
+          "composerType": "color-rgba"
+        },
+        {
+          "id": "swap",
+          "type": "converter",
+          "x": 1492,
+          "y": 1162,
+          "converterType": "endianness"
+        },
+        {
+          "id": "swapNone",
+          "type": "converter",
+          "x": 1492,
+          "y": 1294,
+          "converterType": "endianness"
+        },
+        {
+          "id": "mnum",
+          "type": "monitor",
+          "x": 1912,
+          "y": 0,
+          "monitorType": "number",
+          "converters": [
+            "A2",
+            "A8",
+            "A16"
+          ],
+          "signed": true
+        },
+        {
+          "id": "mnumNone",
+          "type": "monitor",
+          "x": 1912,
+          "y": 325,
+          "monitorType": "number",
+          "converters": [
+            "A2",
+            "A8",
+            "A16"
+          ],
+          "signed": true
+        },
+        {
+          "id": "mcol",
+          "type": "monitor",
+          "x": 1912,
+          "y": 473,
+          "monitorType": "color",
+          "converters": [
+            "A2",
+            "A8",
+            "A16"
+          ],
+          "signed": true
+        },
+        {
+          "id": "mcol8",
+          "type": "monitor",
+          "x": 1912,
+          "y": 760,
+          "monitorType": "color",
+          "converters": [
+            "A2",
+            "A8",
+            "A16"
+          ],
+          "signed": true
+        },
+        {
+          "id": "mbits",
+          "type": "monitor",
+          "x": 1912,
+          "y": 908,
+          "monitorType": "bits",
+          "converters": [
+            "A2",
+            "A8",
+            "A16"
+          ],
+          "signed": true
+        },
+        {
+          "id": "mpast",
+          "type": "monitor",
+          "x": 1912,
+          "y": 1328,
+          "monitorType": "number",
+          "converters": [
+            "A16"
+          ],
+          "signed": false
+        },
+        {
+          "id": "mjoin",
+          "type": "monitor",
+          "x": 1912,
+          "y": 1112,
+          "monitorType": "number",
+          "converters": [
+            "A16"
+          ],
+          "signed": false
+        },
+        {
+          "id": "unknown",
+          "type": "composer",
+          "x": 1912,
+          "y": 1476,
+          "parts": [
+            {
+              "bits": 8,
+              "label": "low"
+            }
+          ],
+          "note": "made by a newer 2.x"
+        }
+      ],
+      "edges": [
+        {
+          "from": {
+            "node": "n32",
+            "port": "output"
+          },
+          "to": {
+            "node": "and",
+            "port": "input-a"
+          }
+        },
+        {
+          "from": {
+            "node": "link",
+            "port": "output"
+          },
+          "to": {
+            "node": "and",
+            "port": "input-b"
+          }
+        },
+        {
+          "from": {
+            "node": "n16",
+            "port": "output"
+          },
+          "to": {
+            "node": "and",
+            "port": "input-c"
+          }
+        },
+        {
+          "from": {
+            "node": "n8s",
+            "port": "output"
+          },
+          "to": {
+            "node": "sar",
+            "port": "input-a"
+          }
+        },
+        {
+          "from": {
+            "node": "n8s",
+            "port": "output"
+          },
+          "to": {
+            "node": "sar",
+            "port": "input-b"
+          }
+        },
+        {
+          "from": {
+            "node": "n64",
+            "port": "mapper-a"
+          },
+          "to": {
+            "node": "bits",
+            "port": "input-mapper"
+          }
+        },
+        {
+          "from": {
+            "node": "n32",
+            "port": "mapper-a"
+          },
+          "to": {
+            "node": "c32",
+            "port": "input-color32"
+          }
+        },
+        {
+          "from": {
+            "node": "n64",
+            "port": "output"
+          },
+          "to": {
+            "node": "words",
+            "port": "input"
+          }
+        },
+        {
+          "from": {
+            "node": "n16",
+            "port": "output"
+          },
+          "to": {
+            "node": "words16",
+            "port": "input"
+          }
+        },
+        {
+          "from": {
+            "node": "n32",
+            "port": "output"
+          },
+          "to": {
+            "node": "rgbaSel",
+            "port": "input"
+          }
+        },
+        {
+          "from": {
+            "node": "n32",
+            "port": "output"
+          },
+          "to": {
+            "node": "range",
+            "port": "input"
+          }
+        },
+        {
+          "from": {
+            "node": "words",
+            "port": "output-32-1"
+          },
+          "to": {
+            "node": "join",
+            "port": "input-0"
+          }
+        },
+        {
+          "from": {
+            "node": "n32",
+            "port": "output"
+          },
+          "to": {
+            "node": "join",
+            "port": "input-1"
+          }
+        },
+        {
+          "from": {
+            "node": "rgbaSel",
+            "port": "output-r"
+          },
+          "to": {
+            "node": "rgbaComp",
+            "port": "input-r"
+          }
+        },
+        {
+          "from": {
+            "node": "rgbaSel",
+            "port": "output-a"
+          },
+          "to": {
+            "node": "rgbaComp",
+            "port": "input-a"
+          }
+        },
+        {
+          "from": {
+            "node": "n32",
+            "port": "output"
+          },
+          "to": {
+            "node": "swap",
+            "port": "input"
+          }
+        },
+        {
+          "from": {
+            "node": "and",
+            "port": "output"
+          },
+          "to": {
+            "node": "mnum",
+            "port": "input"
+          }
+        },
+        {
+          "from": {
+            "node": "n32",
+            "port": "output"
+          },
+          "to": {
+            "node": "mcol",
+            "port": "input"
+          }
+        },
+        {
+          "from": {
+            "node": "n8s",
+            "port": "output"
+          },
+          "to": {
+            "node": "mcol8",
+            "port": "input"
+          }
+        },
+        {
+          "from": {
+            "node": "n64",
+            "port": "output"
+          },
+          "to": {
+            "node": "mbits",
+            "port": "input"
+          }
+        },
+        {
+          "from": {
+            "node": "range",
+            "port": "past"
+          },
+          "to": {
+            "node": "mpast",
+            "port": "input"
+          }
+        },
+        {
+          "from": {
+            "node": "join",
+            "port": "output"
+          },
+          "to": {
+            "node": "mjoin",
+            "port": "input"
+          }
+        },
+        {
+          "from": {
+            "node": "n8s",
+            "port": "output"
+          },
+          "to": {
+            "node": "unknown",
+            "port": "input-low"
+          }
+        }
+      ]
+    }
+  ]
+}

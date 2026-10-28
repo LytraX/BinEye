@@ -1,0 +1,28 @@
+.container {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  min-width: 200px;
+  align-items: center;
+}
+
+// The look of the other nodes' empty states (Integer Words Selector)
+.empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  color: var(--joy-palette-text-tertiary);
+  font-size: 12px;
+  font-style: italic;
+}
+
+// The Bits Mapper's body: the same margins and height, so the node has the same size
+.bitsGrid {
+  margin: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100px;
+}

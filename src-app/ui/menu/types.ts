@@ -1,0 +1,58 @@
+import { ReactNode } from 'react';
+import { PopperProps } from '@mui/base/Popper';
+import { BoxProps } from '@mui/joy';
+import { OsPlatform } from '@utils/types';
+
+export type KeySymbolMap = Record<string, string>;
+
+// No symbols for mobile or unknown platforms; the key names are shown as they are
+export type KeySymbols = Partial<Record<OsPlatform, KeySymbolMap>>;
+
+export interface MenuContextType {
+  activeMenu: string | null;
+  setActiveMenu: (menu: string | null) => void;
+  hoveredItem: string | null;
+  setHoveredItem: (item: string | null) => void;
+  closeAll: () => void;
+}
+
+export interface MenuItemProps {
+  label: string;
+  onAction?: () => void;
+  shortcut?: string[];
+  disabled?: boolean;
+  show?: boolean;
+  children?: ReactNode;
+  context?: MenuContextType;
+  isRoot?: boolean;
+  parentPath?: string[];
+}
+
+export interface MenuSurfaceProps extends Omit<BoxProps, 'children'> {
+  children: ReactNode | ((props: { closeMenu: () => void }) => ReactNode);
+  context?: MenuContextType;
+  title?: string;
+  show?: boolean;
+}
+
+export interface MenuHeaderProps {
+  title: string;
+}
+
+export interface AppMenuProps {
+  children: ReactNode;
+}
+
+export interface ContextMenuProps extends Pick<PopperProps, 'anchorEl' | 'open' | 'placement'> {
+  onClose: () => void;
+  children: ReactNode;
+}
+
+export interface MenuGroupProps {
+  show?: boolean;
+  children: ReactNode;
+}
+
+export interface MenuDividerProps {
+  show?: boolean;
+}

@@ -1,0 +1,57 @@
+{
+  "tool": "words",
+  "version": 2,
+  "sheets": [
+    {
+      "id": "calculatorA",
+      "displayName": "Calculator A",
+      "type": "calculator",
+      "zoom": 1,
+      "pan": { "x": 0, "y": 0 },
+      "nodes": [
+        {
+          "id": "num",
+          "type": "number",
+          "x": 0,
+          "y": 0,
+          "refId": null,
+          "int": "0xff",
+          "intResolution": 8,
+          "signMap": {}
+        },
+        {
+          "id": "graph",
+          "type": "monitor",
+          "x": 300,
+          "y": 0,
+          "monitorType": "graph",
+          "history": 64,
+          "converters": ["A16"],
+          "style": { "line": "step", "color": null }
+        },
+        {
+          "id": "split",
+          "type": "selector",
+          "x": 300,
+          "y": 200,
+          "selectorType": "nibbles",
+          "selections": [{ "bits": 4, "index": 1 }]
+        },
+        {
+          "id": "mon",
+          "type": "monitor",
+          "x": 600,
+          "y": 200,
+          "monitorType": "number",
+          "converters": ["A16"],
+          "signed": false
+        }
+      ],
+      "edges": [
+        { "from": { "node": "num", "port": "output" }, "to": { "node": "graph", "port": "input" } },
+        { "from": { "node": "num", "port": "output" }, "to": { "node": "split", "port": "input" } },
+        { "from": { "node": "split", "port": "nibble-1" }, "to": { "node": "mon", "port": "input" } }
+      ]
+    }
+  ]
+}

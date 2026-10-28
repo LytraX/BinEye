@@ -1,0 +1,1351 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2415" height="1678" viewBox="-60 -60 2415 1678">
+<defs><style>/* fonts */</style><filter id="g1" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3"/></filter><pattern id="g2" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="#dddddd"/><rect x="4" width="4" height="4" fill="#ffffff"/><rect y="4" width="4" height="4" fill="#ffffff"/></pattern><linearGradient id="g3" gradientUnits="userSpaceOnUse" x1="1055" y1="450" x2="1305" y2="450"><stop offset="0" stop-color="#000000"/><stop offset="1" stop-color="#ff0000"/></linearGradient><linearGradient id="g4" gradientUnits="userSpaceOnUse" x1="1055" y1="478" x2="1305" y2="478"><stop offset="0" stop-color="#000000"/><stop offset="1" stop-color="#00ff00"/></linearGradient><linearGradient id="g5" gradientUnits="userSpaceOnUse" x1="1055" y1="506" x2="1305" y2="506"><stop offset="0" stop-color="#000000"/><stop offset="1" stop-color="#0000ff"/></linearGradient><linearGradient id="g6" gradientUnits="userSpaceOnUse" x1="1055" y1="534" x2="1305" y2="534"><stop offset="0" stop-color="#785634" stop-opacity="0"/><stop offset="1" stop-color="#785634"/></linearGradient></defs>
+<rect x="-60" y="-60" width="2415" height="1678" fill="#2e333d"/>
+<path d="M 354 85.65 C 414 85.65, 414 55.81, 474 55.81" fill="none" stroke="#3b82f6" stroke-width="1" stroke-linecap="round"/>
+<path d="M 354 853.62 C 414 853.62, 414 93.38, 474 93.38" fill="none" stroke="#3b82f6" stroke-width="1" stroke-linecap="round"/>
+<path d="M 200 660.62 C 300 660.62, 374 130.95, 474 130.95" fill="none" stroke="#3b82f6" stroke-width="1" stroke-linecap="round"/>
+<path d="M 200 273.68 C 300 273.68, 374 442.85, 474 442.85" fill="none" stroke="#3b82f6" stroke-width="1" stroke-linecap="round"/>
+<path d="M 200 273.68 C 300 273.68, 374 479.15, 474 479.15" fill="none" stroke="#3b82f6" stroke-width="1" stroke-linecap="round"/>
+<path d="M 354 507.23 C 454 507.23, 888 94, 988 94" fill="none" stroke="#3b82f6" stroke-width="1" stroke-linecap="round"/>
+<path d="M 354 119.3 C 454 119.3, 888 281.12, 988 281.12" fill="none" stroke="#3b82f6" stroke-width="1" stroke-linecap="round"/>
+<path d="M 354 467.62 C 454 467.62, 888 775, 988 775" fill="none" stroke="#3b82f6" stroke-width="1" stroke-linecap="round"/>
+<path d="M 200 660.62 C 300 660.62, 888 1063, 988 1063" fill="none" stroke="#3b82f6" stroke-width="1" stroke-linecap="round"/>
+<path d="M 354 85.65 C 454 85.65, 1392 136.59, 1492 136.59" fill="none" stroke="#3b82f6" stroke-width="1" stroke-linecap="round"/>
+<path d="M 354 85.65 C 454 85.65, 1392 409.25, 1492 409.25" fill="none" stroke="#3b82f6" stroke-width="1" stroke-linecap="round"/>
+<path d="M 1328 763.5 C 1410 763.5, 1410 597, 1492 597" fill="none" stroke="#3b82f6" stroke-width="1" stroke-linecap="round"/>
+<path d="M 354 85.65 C 454 85.65, 1392 624.5, 1492 624.5" fill="none" stroke="#3b82f6" stroke-width="1" stroke-linecap="round"/>
+<path d="M 1692 70.9 C 1792 70.9, 1392 943.9, 1492 943.9" fill="none" stroke="#3b82f6" stroke-width="1" stroke-linecap="round"/>
+<path d="M 1692 208.29 C 1792 208.29, 1392 1081.29, 1492 1081.29" fill="none" stroke="#3b82f6" stroke-width="1" stroke-linecap="round"/>
+<path d="M 354 85.65 C 454 85.65, 1392 1220, 1492 1220" fill="none" stroke="#3b82f6" stroke-width="1" stroke-linecap="round"/>
+<path d="M 868 87.12 C 968 87.12, 1812 154.66, 1912 154.66" fill="none" stroke="#3b82f6" stroke-width="1" stroke-linecap="round"/>
+<path d="M 354 85.65 C 454 85.65, 1812 608.9, 1912 608.9" fill="none" stroke="#3b82f6" stroke-width="1" stroke-linecap="round"/>
+<path d="M 200 273.68 C 300 273.68, 1812 826, 1912 826" fill="none" stroke="#3b82f6" stroke-width="1" stroke-linecap="round"/>
+<path d="M 354 467.62 C 454 467.62, 1812 1002, 1912 1002" fill="none" stroke="#3b82f6" stroke-width="1" stroke-linecap="round"/>
+<path d="M 1772 438 C 1842 438, 1842 1394, 1912 1394" fill="none" stroke="#f87171" stroke-width="1" stroke-linecap="round"/>
+<path d="M 1792 610.75 C 1852 610.75, 1852 1212.3, 1912 1212.3" fill="none" stroke="#3b82f6" stroke-width="1" stroke-linecap="round"/>
+<g data-node="n32">
+<path d="M8 0 H346 A8 8 0 0 1 354 8 V24 H0 V8 A8 8 0 0 1 8 0 Z" fill="#0bf5e8"/>
+<path d="M8 0 H346 A8 8 0 0 1 354 8 V24 H0 V8 A8 8 0 0 1 8 0 Z M8 1 H346 A7 7 0 0 1 353 8 V24 H1 V8 A7 7 0 0 1 8 1 Z" fill-rule="evenodd" fill="#0bf5e8"/>
+<text x="177" y="17" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="13" font-weight="600" fill="#000000" fill-opacity="0.77" xml:space="preserve">Number</text>
+<path d="M1 29 H353 V143 A7 7 0 0 1 346 150 H8 A7 7 0 0 1 1 143 V29 Z" fill="#000000" fill-opacity="0.5" filter="url(#g1)"/>
+<path d="M0 24 H354 V139 A8 8 0 0 1 346 147 H8 A8 8 0 0 1 0 139 V24 Z" fill="#1e293b"/>
+<path d="M0 24 H354 V139 A8 8 0 0 1 346 147 H8 A8 8 0 0 1 0 139 V24 Z M1 24 H353 V139 A7 7 0 0 1 346 146 H8 A7 7 0 0 1 1 139 V24 Z" fill-rule="evenodd" fill="#0bf5e8"/>
+<text x="176.99" y="67.5" text-anchor="middle" font-family="monospace" font-size="24" font-weight="700" fill="#f8fafc" xml:space="preserve">305419896</text>
+<rect x="116" y="72" width="122" height="15" rx="6" fill="#171a1c" opacity="0.8"/>
+<path d="M122 72 H165 V86 H122 V72 Z M122 72 H164 V86 H122 V72 Z" fill-rule="evenodd" fill="#32383e" opacity="0.8"/>
+<text x="123.97" y="83.3" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="11.2" font-weight="400" fill="#9fa6ad" opacity="0.8" xml:space="preserve">32</text>
+<text x="140.86" y="83.3" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="11.2" font-weight="400" fill="#9fa6ad" opacity="0.8" xml:space="preserve">BIT</text>
+<text x="171.44" y="83.3" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="11.2" font-weight="400" fill="#9fa6ad" opacity="0.8" xml:space="preserve">UNSIGNED</text>
+<svg x="17" y="88.86" width="320" height="11.94" viewBox="0 0 320 12" preserveAspectRatio="none" opacity="0.8">
+<circle cx="5.97" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="15.91" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="25.84" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="35.78" cy="5.97" r="3.97" fill="#f9e65c"/>
+<circle cx="45.72" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="55.66" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="65.59" cy="5.97" r="3.97" fill="#f9e65c"/>
+<circle cx="75.53" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="85.47" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="95.41" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="105.34" cy="5.97" r="3.97" fill="#f9e65c"/>
+<circle cx="115.28" cy="5.97" r="3.97" fill="#f9e65c"/>
+<circle cx="125.22" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="135.16" cy="5.97" r="3.97" fill="#f9e65c"/>
+<circle cx="145.09" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="155.03" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="164.97" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="174.91" cy="5.97" r="3.97" fill="#f9e65c"/>
+<circle cx="184.84" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="194.78" cy="5.97" r="3.97" fill="#f9e65c"/>
+<circle cx="204.72" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="214.66" cy="5.97" r="3.97" fill="#f9e65c"/>
+<circle cx="224.59" cy="5.97" r="3.97" fill="#f9e65c"/>
+<circle cx="234.53" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="244.47" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="254.41" cy="5.97" r="3.97" fill="#f9e65c"/>
+<circle cx="264.34" cy="5.97" r="3.97" fill="#f9e65c"/>
+<circle cx="274.28" cy="5.97" r="3.97" fill="#f9e65c"/>
+<circle cx="284.22" cy="5.97" r="3.97" fill="#f9e65c"/>
+<circle cx="294.16" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="304.09" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="314.03" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+</svg>
+<text x="337" y="124.8" text-anchor="end" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="14" font-weight="400" fill="#9fa6ad" xml:space="preserve">Mapper</text>
+<rect x="349" y="81" width="10" height="10" rx="5" fill="#3192ec" stroke="#1e293b" stroke-width="2"/>
+<rect x="349.5" y="114.8" width="9" height="9" fill="#3192ec" stroke="#1e293b" stroke-width="1.8" transform="rotate(45 354 119.3)"/>
+</g>
+<g data-node="n8s">
+<path d="M8 187 H192 A8 8 0 0 1 200 195 V211 H0 V195 A8 8 0 0 1 8 187 Z" fill="#0bf5e8"/>
+<path d="M8 187 H192 A8 8 0 0 1 200 195 V211 H0 V195 A8 8 0 0 1 8 187 Z M8 188 H192 A7 7 0 0 1 199 195 V211 H1 V195 A7 7 0 0 1 8 188 Z" fill-rule="evenodd" fill="#0bf5e8"/>
+<text x="100" y="204" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="13" font-weight="600" fill="#000000" fill-opacity="0.77" xml:space="preserve">Number</text>
+<path d="M1 216 H199 V332 A7 7 0 0 1 192 339 H8 A7 7 0 0 1 1 332 V216 Z" fill="#000000" fill-opacity="0.5" filter="url(#g1)"/>
+<path d="M0 211 H200 V328 A8 8 0 0 1 192 336 H8 A8 8 0 0 1 0 328 V211 Z" fill="#1e293b"/>
+<path d="M0 211 H200 V328 A8 8 0 0 1 192 336 H8 A8 8 0 0 1 0 328 V211 Z M1 211 H199 V328 A7 7 0 0 1 192 335 H8 A7 7 0 0 1 1 328 V211 Z" fill-rule="evenodd" fill="#0bf5e8"/>
+<text x="100" y="254.5" text-anchor="middle" font-family="monospace" font-size="24" font-weight="700" fill="#f8fafc" xml:space="preserve">-16</text>
+<rect x="51" y="259" width="98" height="15" rx="6" fill="#171a1c" opacity="0.8"/>
+<path d="M57 259 H93 V273 H57 V259 Z M57 259 H92 V273 H57 V259 Z" fill-rule="evenodd" fill="#32383e" opacity="0.8"/>
+<text x="58.77" y="270.3" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="11.2" font-weight="400" fill="#9fa6ad" opacity="0.8" xml:space="preserve">8</text>
+<text x="68.84" y="270.3" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="11.2" font-weight="400" fill="#9fa6ad" opacity="0.8" xml:space="preserve">BIT</text>
+<text x="99.42" y="270.3" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="11.2" font-weight="400" fill="#9fa6ad" opacity="0.8" xml:space="preserve">SIGNED</text>
+<svg x="51" y="275.86" width="98" height="14" viewBox="0 0 98 14" preserveAspectRatio="none" opacity="0.8">
+<circle cx="7" cy="7" r="5" fill="#f9e65c"/>
+<circle cx="19" cy="7" r="5" fill="#f9e65c"/>
+<circle cx="31" cy="7" r="5" fill="#f9e65c"/>
+<circle cx="43" cy="7" r="5" fill="#f9e65c"/>
+<circle cx="55" cy="7" r="5" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="67" cy="7" r="5" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="79" cy="7" r="5" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="91" cy="7" r="5" fill="none" stroke="#555555" stroke-width="1"/>
+</svg>
+<text x="183" y="313.86" text-anchor="end" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="14" font-weight="400" fill="#9fa6ad" xml:space="preserve">Mapper</text>
+<rect x="195" y="269" width="10" height="10" rx="5" fill="#3192ec" stroke="#1e293b" stroke-width="2"/>
+<rect x="195.5" y="303.84" width="9" height="9" fill="#3192ec" stroke="#1e293b" stroke-width="1.8" transform="rotate(45 200 308.34)"/>
+</g>
+<g data-node="n64">
+<path d="M8 376 H346 A8 8 0 0 1 354 384 V400 H0 V384 A8 8 0 0 1 8 376 Z" fill="#0bf5e8"/>
+<path d="M8 376 H346 A8 8 0 0 1 354 384 V400 H0 V384 A8 8 0 0 1 8 376 Z M8 377 H346 A7 7 0 0 1 353 384 V400 H1 V384 A7 7 0 0 1 8 377 Z" fill-rule="evenodd" fill="#0bf5e8"/>
+<text x="177" y="393" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="13" font-weight="600" fill="#000000" fill-opacity="0.77" xml:space="preserve">Number</text>
+<path d="M1 405 H353 V531 A7 7 0 0 1 346 538 H8 A7 7 0 0 1 1 531 V405 Z" fill="#000000" fill-opacity="0.5" filter="url(#g1)"/>
+<path d="M0 400 H354 V527 A8 8 0 0 1 346 535 H8 A8 8 0 0 1 0 527 V400 Z" fill="#1e293b"/>
+<path d="M0 400 H354 V527 A8 8 0 0 1 346 535 H8 A8 8 0 0 1 0 527 V400 Z M1 400 H353 V527 A7 7 0 0 1 346 534 H8 A7 7 0 0 1 1 527 V400 Z" fill-rule="evenodd" fill="#0bf5e8"/>
+<text x="177" y="443.5" text-anchor="middle" font-family="monospace" font-size="24" font-weight="700" fill="#f8fafc" xml:space="preserve">1234605616436508552</text>
+<rect x="116" y="448" width="122" height="15" rx="6" fill="#171a1c" opacity="0.8"/>
+<path d="M122 448 H166 V462 H122 V448 Z M122 448 H165 V462 H122 V448 Z" fill-rule="evenodd" fill="#32383e" opacity="0.8"/>
+<text x="123.75" y="459.3" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="11.2" font-weight="400" fill="#9fa6ad" opacity="0.8" xml:space="preserve">64</text>
+<text x="141.08" y="459.3" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="11.2" font-weight="400" fill="#9fa6ad" opacity="0.8" xml:space="preserve">BIT</text>
+<text x="171.66" y="459.3" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="11.2" font-weight="400" fill="#9fa6ad" opacity="0.8" xml:space="preserve">UNSIGNED</text>
+<svg x="17" y="464.86" width="320" height="23.88" viewBox="0 0 320 24" preserveAspectRatio="none" opacity="0.8">
+<circle cx="5.97" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="15.91" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="25.84" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="35.78" cy="5.97" r="3.97" fill="#f9e65c"/>
+<circle cx="45.72" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="55.66" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="65.59" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="75.53" cy="5.97" r="3.97" fill="#f9e65c"/>
+<circle cx="85.47" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="95.41" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="105.34" cy="5.97" r="3.97" fill="#f9e65c"/>
+<circle cx="115.28" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="125.22" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="135.16" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="145.09" cy="5.97" r="3.97" fill="#f9e65c"/>
+<circle cx="155.03" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="164.97" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="174.91" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="184.84" cy="5.97" r="3.97" fill="#f9e65c"/>
+<circle cx="194.78" cy="5.97" r="3.97" fill="#f9e65c"/>
+<circle cx="204.72" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="214.66" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="224.59" cy="5.97" r="3.97" fill="#f9e65c"/>
+<circle cx="234.53" cy="5.97" r="3.97" fill="#f9e65c"/>
+<circle cx="244.47" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="254.41" cy="5.97" r="3.97" fill="#f9e65c"/>
+<circle cx="264.34" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="274.28" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="284.22" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="294.16" cy="5.97" r="3.97" fill="#f9e65c"/>
+<circle cx="304.09" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="314.03" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="5.97" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="15.91" cy="17.91" r="3.97" fill="#f9e65c"/>
+<circle cx="25.84" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="35.78" cy="17.91" r="3.97" fill="#f9e65c"/>
+<circle cx="45.72" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="55.66" cy="17.91" r="3.97" fill="#f9e65c"/>
+<circle cx="65.59" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="75.53" cy="17.91" r="3.97" fill="#f9e65c"/>
+<circle cx="85.47" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="95.41" cy="17.91" r="3.97" fill="#f9e65c"/>
+<circle cx="105.34" cy="17.91" r="3.97" fill="#f9e65c"/>
+<circle cx="115.28" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="125.22" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="135.16" cy="17.91" r="3.97" fill="#f9e65c"/>
+<circle cx="145.09" cy="17.91" r="3.97" fill="#f9e65c"/>
+<circle cx="155.03" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="164.97" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="174.91" cy="17.91" r="3.97" fill="#f9e65c"/>
+<circle cx="184.84" cy="17.91" r="3.97" fill="#f9e65c"/>
+<circle cx="194.78" cy="17.91" r="3.97" fill="#f9e65c"/>
+<circle cx="204.72" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="214.66" cy="17.91" r="3.97" fill="#f9e65c"/>
+<circle cx="224.59" cy="17.91" r="3.97" fill="#f9e65c"/>
+<circle cx="234.53" cy="17.91" r="3.97" fill="#f9e65c"/>
+<circle cx="244.47" cy="17.91" r="3.97" fill="#f9e65c"/>
+<circle cx="254.41" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="264.34" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="274.28" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="284.22" cy="17.91" r="3.97" fill="#f9e65c"/>
+<circle cx="294.16" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="304.09" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="314.03" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+</svg>
+<text x="337" y="512.73" text-anchor="end" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="14" font-weight="400" fill="#9fa6ad" xml:space="preserve">Mapper</text>
+<rect x="349" y="463" width="10" height="10" rx="5" fill="#3192ec" stroke="#1e293b" stroke-width="2"/>
+<rect x="349.5" y="502.73" width="9" height="9" fill="#3192ec" stroke="#1e293b" stroke-width="1.8" transform="rotate(45 354 507.23)"/>
+</g>
+<g data-node="n16">
+<path d="M8 575 H192 A8 8 0 0 1 200 583 V599 H0 V583 A8 8 0 0 1 8 575 Z" fill="#0bf5e8"/>
+<path d="M8 575 H192 A8 8 0 0 1 200 583 V599 H0 V583 A8 8 0 0 1 8 575 Z M8 576 H192 A7 7 0 0 1 199 583 V599 H1 V583 A7 7 0 0 1 8 576 Z" fill-rule="evenodd" fill="#0bf5e8"/>
+<text x="100" y="592" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="13" font-weight="600" fill="#000000" fill-opacity="0.77" xml:space="preserve">Number</text>
+<path d="M1 604 H199 V718 A7 7 0 0 1 192 725 H8 A7 7 0 0 1 1 718 V604 Z" fill="#000000" fill-opacity="0.5" filter="url(#g1)"/>
+<path d="M0 599 H200 V714 A8 8 0 0 1 192 722 H8 A8 8 0 0 1 0 714 V599 Z" fill="#1e293b"/>
+<path d="M0 599 H200 V714 A8 8 0 0 1 192 722 H8 A8 8 0 0 1 0 714 V599 Z M1 599 H199 V714 A7 7 0 0 1 192 721 H8 A7 7 0 0 1 1 714 V599 Z" fill-rule="evenodd" fill="#0bf5e8"/>
+<text x="99.99" y="642.5" text-anchor="middle" font-family="monospace" font-size="24" font-weight="700" fill="#f8fafc" xml:space="preserve">48879</text>
+<rect x="40" y="647" width="120" height="15" rx="6" fill="#171a1c" opacity="0.8"/>
+<path d="M46 647 H87 V661 H46 V647 Z M46 647 H86 V661 H46 V647 Z" fill-rule="evenodd" fill="#32383e" opacity="0.8"/>
+<text x="48.09" y="658.3" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="11.2" font-weight="400" fill="#9fa6ad" opacity="0.8" xml:space="preserve">16</text>
+<text x="62.75" y="658.3" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="11.2" font-weight="400" fill="#9fa6ad" opacity="0.8" xml:space="preserve">BIT</text>
+<text x="93.33" y="658.3" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="11.2" font-weight="400" fill="#9fa6ad" opacity="0.8" xml:space="preserve">UNSIGNED</text>
+<svg x="20" y="663.86" width="160" height="11.88" viewBox="0 0 160 12" preserveAspectRatio="none" opacity="0.8">
+<circle cx="5.94" cy="5.94" r="3.94" fill="#f9e65c"/>
+<circle cx="15.81" cy="5.94" r="3.94" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="25.69" cy="5.94" r="3.94" fill="#f9e65c"/>
+<circle cx="35.56" cy="5.94" r="3.94" fill="#f9e65c"/>
+<circle cx="45.44" cy="5.94" r="3.94" fill="#f9e65c"/>
+<circle cx="55.31" cy="5.94" r="3.94" fill="#f9e65c"/>
+<circle cx="65.19" cy="5.94" r="3.94" fill="#f9e65c"/>
+<circle cx="75.06" cy="5.94" r="3.94" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="84.94" cy="5.94" r="3.94" fill="#f9e65c"/>
+<circle cx="94.81" cy="5.94" r="3.94" fill="#f9e65c"/>
+<circle cx="104.69" cy="5.94" r="3.94" fill="#f9e65c"/>
+<circle cx="114.56" cy="5.94" r="3.94" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="124.44" cy="5.94" r="3.94" fill="#f9e65c"/>
+<circle cx="134.31" cy="5.94" r="3.94" fill="#f9e65c"/>
+<circle cx="144.19" cy="5.94" r="3.94" fill="#f9e65c"/>
+<circle cx="154.06" cy="5.94" r="3.94" fill="#f9e65c"/>
+</svg>
+<text x="183" y="699.73" text-anchor="end" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="14" font-weight="400" fill="#9fa6ad" xml:space="preserve">Mapper</text>
+<rect x="195" y="656" width="10" height="10" rx="5" fill="#3192ec" stroke="#1e293b" stroke-width="2"/>
+<rect x="195.5" y="689.72" width="9" height="9" fill="#3192ec" stroke="#1e293b" stroke-width="1.8" transform="rotate(45 200 694.22)"/>
+</g>
+<g data-node="link">
+<path d="M8 762 H346 A8 8 0 0 1 354 770 V786 H0 V770 A8 8 0 0 1 8 762 Z" fill="#88f50b"/>
+<path d="M8 762 H346 A8 8 0 0 1 354 770 V786 H0 V770 A8 8 0 0 1 8 762 Z M8 763 H346 A7 7 0 0 1 353 770 V786 H1 V770 A7 7 0 0 1 8 763 Z" fill-rule="evenodd" fill="#88f50b"/>
+<text x="176.99" y="779" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="13" font-weight="600" fill="#000000" fill-opacity="0.77" xml:space="preserve">&quot;Number A&quot;</text>
+<path d="M1 791 H353 V917 A7 7 0 0 1 346 924 H8 A7 7 0 0 1 1 917 V791 Z" fill="#000000" fill-opacity="0.5" filter="url(#g1)"/>
+<path d="M0 786 H354 V913 A8 8 0 0 1 346 921 H8 A8 8 0 0 1 0 913 V786 Z" fill="#1e293b"/>
+<path d="M0 786 H354 V913 A8 8 0 0 1 346 921 H8 A8 8 0 0 1 0 913 V786 Z M1 786 H353 V913 A7 7 0 0 1 346 920 H8 A7 7 0 0 1 1 913 V786 Z" fill-rule="evenodd" fill="#88f50b"/>
+<text x="177" y="829.5" text-anchor="middle" font-family="monospace" font-size="24" font-weight="700" fill="#f8fafc" xml:space="preserve">-9223372036854775807</text>
+<rect x="124" y="834" width="106" height="15" rx="6" fill="#171a1c" opacity="0.8"/>
+<path d="M130 834 H174 V848 H130 V834 Z M130 834 H173 V848 H130 V834 Z" fill-rule="evenodd" fill="#32383e" opacity="0.8"/>
+<text x="132.14" y="845.3" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="11.2" font-weight="400" fill="#9fa6ad" opacity="0.8" xml:space="preserve">64</text>
+<text x="149.47" y="845.3" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="11.2" font-weight="400" fill="#9fa6ad" opacity="0.8" xml:space="preserve">BIT</text>
+<text x="180.05" y="845.3" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="11.2" font-weight="400" fill="#9fa6ad" opacity="0.8" xml:space="preserve">SIGNED</text>
+<svg x="17" y="850.86" width="320" height="23.88" viewBox="0 0 320 24" preserveAspectRatio="none" opacity="0.8">
+<circle cx="5.97" cy="5.97" r="3.97" fill="#f9e65c"/>
+<circle cx="15.91" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="25.84" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="35.78" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="45.72" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="55.66" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="65.59" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="75.53" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="85.47" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="95.41" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="105.34" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="115.28" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="125.22" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="135.16" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="145.09" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="155.03" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="164.97" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="174.91" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="184.84" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="194.78" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="204.72" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="214.66" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="224.59" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="234.53" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="244.47" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="254.41" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="264.34" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="274.28" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="284.22" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="294.16" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="304.09" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="314.03" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="5.97" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="15.91" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="25.84" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="35.78" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="45.72" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="55.66" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="65.59" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="75.53" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="85.47" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="95.41" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="105.34" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="115.28" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="125.22" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="135.16" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="145.09" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="155.03" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="164.97" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="174.91" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="184.84" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="194.78" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="204.72" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="214.66" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="224.59" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="234.53" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="244.47" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="254.41" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="264.34" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="274.28" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="284.22" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="294.16" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="304.09" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="314.03" cy="17.91" r="3.97" fill="#f9e65c"/>
+</svg>
+<text x="337" y="898.73" text-anchor="end" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="14" font-weight="400" fill="#9fa6ad" xml:space="preserve">Mapper</text>
+<rect x="349" y="849" width="10" height="10" rx="5" fill="#3192ec" stroke="#1e293b" stroke-width="2"/>
+<rect x="349.5" y="888.72" width="9" height="9" fill="#3192ec" stroke="#1e293b" stroke-width="1.8" transform="rotate(45 354 893.22)"/>
+</g>
+<g data-node="and">
+<path d="M482 0 H860 A8 8 0 0 1 868 8 V24 H474 V8 A8 8 0 0 1 482 0 Z" fill="#505ceb"/>
+<path d="M482 0 H860 A8 8 0 0 1 868 8 V24 H474 V8 A8 8 0 0 1 482 0 Z M482 1 H860 A7 7 0 0 1 867 8 V24 H475 V8 A7 7 0 0 1 482 1 Z" fill-rule="evenodd" fill="#505ceb"/>
+<text x="671" y="17" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="13" font-weight="600" fill="#000000" fill-opacity="0.77" xml:space="preserve">AND</text>
+<path d="M475 29 H867 V146 A7 7 0 0 1 860 153 H482 A7 7 0 0 1 475 146 V29 Z" fill="#000000" fill-opacity="0.5" filter="url(#g1)"/>
+<path d="M474 24 H868 V142 A8 8 0 0 1 860 150 H482 A8 8 0 0 1 474 142 V24 Z" fill="#1e293b"/>
+<path d="M474 24 H868 V142 A8 8 0 0 1 860 150 H482 A8 8 0 0 1 474 142 V24 Z M475 24 H867 V142 A7 7 0 0 1 860 149 H482 A7 7 0 0 1 475 142 V24 Z" fill-rule="evenodd" fill="#505ceb"/>
+<text x="670.99" y="77.5" text-anchor="middle" font-family="monospace" font-size="24" font-weight="700" fill="#f8fafc" xml:space="preserve">0</text>
+<rect x="610" y="82" width="122" height="15" rx="6" fill="#171a1c" opacity="0.8"/>
+<path d="M616 82 H660 V96 H616 V82 Z M616 82 H659 V96 H616 V82 Z" fill-rule="evenodd" fill="#32383e" opacity="0.8"/>
+<text x="617.75" y="93.3" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="11.2" font-weight="400" fill="#9fa6ad" opacity="0.8" xml:space="preserve">64 BIT</text>
+<text x="665.66" y="93.3" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="11.2" font-weight="400" fill="#9fa6ad" opacity="0.8" xml:space="preserve">UNSIGNED</text>
+<svg x="511" y="98.86" width="320" height="23.88" viewBox="0 0 320 24" preserveAspectRatio="none" opacity="0.8">
+<circle cx="5.97" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="15.91" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="25.84" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="35.78" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="45.72" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="55.66" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="65.59" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="75.53" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="85.47" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="95.41" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="105.34" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="115.28" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="125.22" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="135.16" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="145.09" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="155.03" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="164.97" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="174.91" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="184.84" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="194.78" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="204.72" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="214.66" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="224.59" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="234.53" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="244.47" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="254.41" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="264.34" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="274.28" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="284.22" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="294.16" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="304.09" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="314.03" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="5.97" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="15.91" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="25.84" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="35.78" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="45.72" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="55.66" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="65.59" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="75.53" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="85.47" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="95.41" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="105.34" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="115.28" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="125.22" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="135.16" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="145.09" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="155.03" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="164.97" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="174.91" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="184.84" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="194.78" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="204.72" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="214.66" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="224.59" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="234.53" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="244.47" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="254.41" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="264.34" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="274.28" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="284.22" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="294.16" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="304.09" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="314.03" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+</svg>
+<rect x="863" y="82" width="10" height="10" rx="5" fill="#3192ec" stroke="#1e293b" stroke-width="2"/>
+<rect x="469" y="51" width="10" height="10" rx="5" fill="#e977c3" stroke="#1e293b" stroke-width="2"/>
+<text x="482" y="59.8" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="12" font-weight="600" fill="#94a3b8" opacity="0.9" xml:space="preserve">A</text>
+<rect x="469" y="88" width="10" height="10" rx="5" fill="#e977c3" stroke="#1e293b" stroke-width="2"/>
+<text x="482" y="97.38" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="12" font-weight="600" fill="#94a3b8" opacity="0.9" xml:space="preserve">B</text>
+<rect x="469" y="126" width="10" height="10" rx="5" fill="#e977c3" stroke="#1e293b" stroke-width="2"/>
+<text x="482" y="134.94" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="12" font-weight="600" fill="#94a3b8" opacity="0.9" xml:space="preserve">C</text>
+</g>
+<g data-node="not">
+<path d="M482 190 H826 A8 8 0 0 1 834 198 V214 H474 V198 A8 8 0 0 1 482 190 Z" fill="#505ceb"/>
+<path d="M482 190 H826 A8 8 0 0 1 834 198 V214 H474 V198 A8 8 0 0 1 482 190 Z M482 191 H826 A7 7 0 0 1 833 198 V214 H475 V198 A7 7 0 0 1 482 191 Z" fill-rule="evenodd" fill="#505ceb"/>
+<text x="654" y="207" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="13" font-weight="600" fill="#000000" fill-opacity="0.77" xml:space="preserve">NOT</text>
+<path d="M475 219 H833 V331 A7 7 0 0 1 826 338 H482 A7 7 0 0 1 475 331 V219 Z" fill="#000000" fill-opacity="0.5" filter="url(#g1)"/>
+<path d="M474 214 H834 V327 A8 8 0 0 1 826 335 H482 A8 8 0 0 1 474 327 V214 Z" fill="#1e293b"/>
+<path d="M474 214 H834 V327 A8 8 0 0 1 826 335 H482 A8 8 0 0 1 474 327 V214 Z M475 214 H833 V327 A7 7 0 0 1 826 334 H482 A7 7 0 0 1 475 327 V214 Z" fill-rule="evenodd" fill="#505ceb"/>
+<text x="647.39" y="282.5" font-family="monospace" font-size="24" font-weight="700" fill="#f8fafc" xml:space="preserve">?</text>
+<rect x="829" y="270" width="10" height="10" rx="5" fill="#3192ec" stroke="#1e293b" stroke-width="2"/>
+<rect x="469" y="270" width="10" height="10" rx="5" fill="#e977c3" stroke="#1e293b" stroke-width="2"/>
+<text x="482" y="279" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="12" font-weight="600" fill="#94a3b8" opacity="0.9" xml:space="preserve">A</text>
+</g>
+<g data-node="sar">
+<path d="M482 376 H826 A8 8 0 0 1 834 384 V400 H474 V384 A8 8 0 0 1 482 376 Z" fill="#505ceb"/>
+<path d="M482 376 H826 A8 8 0 0 1 834 384 V400 H474 V384 A8 8 0 0 1 482 376 Z M482 377 H826 A7 7 0 0 1 833 384 V400 H475 V384 A7 7 0 0 1 482 377 Z" fill-rule="evenodd" fill="#505ceb"/>
+<text x="653.99" y="393" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="13" font-weight="600" fill="#000000" fill-opacity="0.77" xml:space="preserve">&gt;&gt;</text>
+<path d="M475 405 H833 V517 A7 7 0 0 1 826 524 H482 A7 7 0 0 1 475 517 V405 Z" fill="#000000" fill-opacity="0.5" filter="url(#g1)"/>
+<path d="M474 400 H834 V513 A8 8 0 0 1 826 521 H482 A8 8 0 0 1 474 513 V400 Z" fill="#1e293b"/>
+<path d="M474 400 H834 V513 A8 8 0 0 1 826 521 H482 A8 8 0 0 1 474 513 V400 Z M475 400 H833 V513 A7 7 0 0 1 826 520 H482 A7 7 0 0 1 475 513 V400 Z" fill-rule="evenodd" fill="#505ceb"/>
+<text x="654" y="456.31" text-anchor="middle" font-family="monospace" font-size="24" font-weight="700" fill="#f8fafc" xml:space="preserve">255</text>
+<rect x="596" y="461" width="116" height="15" rx="6" fill="#171a1c" opacity="0.8"/>
+<path d="M602 461 H639 V475 H602 V461 Z M602 461 H638 V475 H602 V461 Z" fill-rule="evenodd" fill="#32383e" opacity="0.8"/>
+<text x="604.38" y="472.11" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="11.2" font-weight="400" fill="#9fa6ad" opacity="0.8" xml:space="preserve">8 BIT</text>
+<text x="645.03" y="472.11" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="11.2" font-weight="400" fill="#9fa6ad" opacity="0.8" xml:space="preserve">UNSIGNED</text>
+<svg x="605" y="477.67" width="98" height="14" viewBox="0 0 98 14" preserveAspectRatio="none" opacity="0.8">
+<circle cx="7" cy="7" r="5" fill="#f9e65c"/>
+<circle cx="19" cy="7" r="5" fill="#f9e65c"/>
+<circle cx="31" cy="7" r="5" fill="#f9e65c"/>
+<circle cx="43" cy="7" r="5" fill="#f9e65c"/>
+<circle cx="55" cy="7" r="5" fill="#f9e65c"/>
+<circle cx="67" cy="7" r="5" fill="#f9e65c"/>
+<circle cx="79" cy="7" r="5" fill="#f9e65c"/>
+<circle cx="91" cy="7" r="5" fill="#f9e65c"/>
+</svg>
+<rect x="829" y="456" width="10" height="10" rx="5" fill="#3192ec" stroke="#1e293b" stroke-width="2"/>
+<rect x="469" y="438" width="10" height="10" rx="5" fill="#e977c3" stroke="#1e293b" stroke-width="2"/>
+<text x="482" y="446.84" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="12" font-weight="600" fill="#94a3b8" opacity="0.9" xml:space="preserve">A</text>
+<rect x="469" y="474" width="10" height="10" rx="5" fill="#e977c3" stroke="#1e293b" stroke-width="2"/>
+<text x="482" y="483.14" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="12" font-weight="600" fill="#94a3b8" opacity="0.9" xml:space="preserve">B</text>
+</g>
+<g data-node="bits">
+<path d="M996 0 H1363 A8 8 0 0 1 1371 8 V24 H988 V8 A8 8 0 0 1 996 0 Z" fill="#ff87f7"/>
+<path d="M996 0 H1363 A8 8 0 0 1 1371 8 V24 H988 V8 A8 8 0 0 1 996 0 Z M996 1 H1363 A7 7 0 0 1 1370 8 V24 H989 V8 A7 7 0 0 1 996 1 Z" fill-rule="evenodd" fill="#ff87f7"/>
+<text x="1179.49" y="17" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="13" font-weight="600" fill="#000000" fill-opacity="0.77" xml:space="preserve">Bits Mapper</text>
+<path d="M989 29 H1370 V159 A7 7 0 0 1 1363 166 H996 A7 7 0 0 1 989 159 V29 Z" fill="#000000" fill-opacity="0.5" filter="url(#g1)"/>
+<path d="M988 24 H1371 V155 A8 8 0 0 1 1363 163 H996 A8 8 0 0 1 988 155 V24 Z" fill="#1e293b"/>
+<path d="M988 24 H1371 V155 A8 8 0 0 1 1363 163 H996 A8 8 0 0 1 988 155 V24 Z M989 24 H1370 V155 A7 7 0 0 1 1363 162 H996 A7 7 0 0 1 989 155 V24 Z" fill-rule="evenodd" fill="#ff87f7"/>
+<svg x="1005" y="40.5" width="349" height="106" viewBox="0 0 349 106" preserveAspectRatio="none">
+<path d="M11 8 L23 8 Q26 8 26 11 L26 23 Q26 26 23 26 L11 26 Q8 26 8 23 L8 11 Q8 8 11 8 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="17" y="19.98" fill="#dddddd" font-size="10.799999999999999px" font-family="system-ui, sans-serif" text-anchor="middle">64</text>
+<path d="M32 8 L44 8 Q47 8 47 11 L47 23 Q47 26 44 26 L32 26 Q29 26 29 23 L29 11 Q29 8 32 8 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="38" y="19.98" fill="#dddddd" font-size="10.799999999999999px" font-family="system-ui, sans-serif" text-anchor="middle">63</text>
+<path d="M53 8 L65 8 Q68 8 68 11 L68 23 Q68 26 65 26 L53 26 Q50 26 50 23 L50 11 Q50 8 53 8 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="59" y="19.98" fill="#dddddd" font-size="10.799999999999999px" font-family="system-ui, sans-serif" text-anchor="middle">62</text>
+<path d="M74 8 L86 8 Q89 8 89 11 L89 23 Q89 26 86 26 L74 26 Q71 26 71 23 L71 11 Q71 8 74 8 Z" fill="#f9e65c"/>
+<path d="M74 8 L86 8 Q89 8 89 11 L89 23 Q89 26 86 26 L74 26 Q71 26 71 23 L71 11 Q71 8 74 8 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="80" y="19.98" fill="#000000" font-size="10.799999999999999px" font-family="system-ui, sans-serif" font-weight="bold" text-anchor="middle">61</text>
+<path d="M95 8 L107 8 Q110 8 110 11 L110 23 Q110 26 107 26 L95 26 Q92 26 92 23 L92 11 Q92 8 95 8 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="101" y="19.98" fill="#dddddd" font-size="10.799999999999999px" font-family="system-ui, sans-serif" text-anchor="middle">60</text>
+<path d="M116 8 L128 8 Q131 8 131 11 L131 23 Q131 26 128 26 L116 26 Q113 26 113 23 L113 11 Q113 8 116 8 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="122" y="19.98" fill="#dddddd" font-size="10.799999999999999px" font-family="system-ui, sans-serif" text-anchor="middle">59</text>
+<path d="M137 8 L149 8 Q152 8 152 11 L152 23 Q152 26 149 26 L137 26 Q134 26 134 23 L134 11 Q134 8 137 8 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="143" y="19.98" fill="#dddddd" font-size="10.799999999999999px" font-family="system-ui, sans-serif" text-anchor="middle">58</text>
+<path d="M158 8 L170 8 Q173 8 173 11 L173 23 Q173 26 170 26 L158 26 Q155 26 155 23 L155 11 Q155 8 158 8 Z" fill="#f9e65c"/>
+<path d="M158 8 L170 8 Q173 8 173 11 L173 23 Q173 26 170 26 L158 26 Q155 26 155 23 L155 11 Q155 8 158 8 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="164" y="19.98" fill="#000000" font-size="10.799999999999999px" font-family="system-ui, sans-serif" font-weight="bold" text-anchor="middle">57</text>
+<path d="M179 8 L191 8 Q194 8 194 11 L194 23 Q194 26 191 26 L179 26 Q176 26 176 23 L176 11 Q176 8 179 8 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="185" y="19.98" fill="#dddddd" font-size="10.799999999999999px" font-family="system-ui, sans-serif" text-anchor="middle">56</text>
+<path d="M200 8 L212 8 Q215 8 215 11 L215 23 Q215 26 212 26 L200 26 Q197 26 197 23 L197 11 Q197 8 200 8 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="206" y="19.98" fill="#dddddd" font-size="10.799999999999999px" font-family="system-ui, sans-serif" text-anchor="middle">55</text>
+<path d="M221 8 L233 8 Q236 8 236 11 L236 23 Q236 26 233 26 L221 26 Q218 26 218 23 L218 11 Q218 8 221 8 Z" fill="#f9e65c"/>
+<path d="M221 8 L233 8 Q236 8 236 11 L236 23 Q236 26 233 26 L221 26 Q218 26 218 23 L218 11 Q218 8 221 8 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="227" y="19.98" fill="#000000" font-size="10.799999999999999px" font-family="system-ui, sans-serif" font-weight="bold" text-anchor="middle">54</text>
+<path d="M242 8 L254 8 Q257 8 257 11 L257 23 Q257 26 254 26 L242 26 Q239 26 239 23 L239 11 Q239 8 242 8 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="248" y="19.98" fill="#dddddd" font-size="10.799999999999999px" font-family="system-ui, sans-serif" text-anchor="middle">53</text>
+<path d="M263 8 L275 8 Q278 8 278 11 L278 23 Q278 26 275 26 L263 26 Q260 26 260 23 L260 11 Q260 8 263 8 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="269" y="19.98" fill="#dddddd" font-size="10.799999999999999px" font-family="system-ui, sans-serif" text-anchor="middle">52</text>
+<path d="M284 8 L296 8 Q299 8 299 11 L299 23 Q299 26 296 26 L284 26 Q281 26 281 23 L281 11 Q281 8 284 8 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="290" y="19.98" fill="#dddddd" font-size="10.799999999999999px" font-family="system-ui, sans-serif" text-anchor="middle">51</text>
+<path d="M305 8 L317 8 Q320 8 320 11 L320 23 Q320 26 317 26 L305 26 Q302 26 302 23 L302 11 Q302 8 305 8 Z" fill="#f9e65c"/>
+<path d="M305 8 L317 8 Q320 8 320 11 L320 23 Q320 26 317 26 L305 26 Q302 26 302 23 L302 11 Q302 8 305 8 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="311" y="19.98" fill="#000000" font-size="10.799999999999999px" font-family="system-ui, sans-serif" font-weight="bold" text-anchor="middle">50</text>
+<path d="M326 8 L338 8 Q341 8 341 11 L341 23 Q341 26 338 26 L326 26 Q323 26 323 23 L323 11 Q323 8 326 8 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="332" y="19.98" fill="#dddddd" font-size="10.799999999999999px" font-family="system-ui, sans-serif" text-anchor="middle">49</text>
+<path d="M11 32 L23 32 Q26 32 26 35 L26 47 Q26 50 23 50 L11 50 Q8 50 8 47 L8 35 Q8 32 11 32 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="17" y="43.98" fill="#dddddd" font-size="10.799999999999999px" font-family="system-ui, sans-serif" text-anchor="middle">48</text>
+<path d="M32 32 L44 32 Q47 32 47 35 L47 47 Q47 50 44 50 L32 50 Q29 50 29 47 L29 35 Q29 32 32 32 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="38" y="43.98" fill="#dddddd" font-size="10.799999999999999px" font-family="system-ui, sans-serif" text-anchor="middle">47</text>
+<path d="M53 32 L65 32 Q68 32 68 35 L68 47 Q68 50 65 50 L53 50 Q50 50 50 47 L50 35 Q50 32 53 32 Z" fill="#f9e65c"/>
+<path d="M53 32 L65 32 Q68 32 68 35 L68 47 Q68 50 65 50 L53 50 Q50 50 50 47 L50 35 Q50 32 53 32 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="59" y="43.98" fill="#000000" font-size="10.799999999999999px" font-family="system-ui, sans-serif" font-weight="bold" text-anchor="middle">46</text>
+<path d="M74 32 L86 32 Q89 32 89 35 L89 47 Q89 50 86 50 L74 50 Q71 50 71 47 L71 35 Q71 32 74 32 Z" fill="#f9e65c"/>
+<path d="M74 32 L86 32 Q89 32 89 35 L89 47 Q89 50 86 50 L74 50 Q71 50 71 47 L71 35 Q71 32 74 32 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="80" y="43.98" fill="#000000" font-size="10.799999999999999px" font-family="system-ui, sans-serif" font-weight="bold" text-anchor="middle">45</text>
+<path d="M95 32 L107 32 Q110 32 110 35 L110 47 Q110 50 107 50 L95 50 Q92 50 92 47 L92 35 Q92 32 95 32 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="101" y="43.98" fill="#dddddd" font-size="10.799999999999999px" font-family="system-ui, sans-serif" text-anchor="middle">44</text>
+<path d="M116 32 L128 32 Q131 32 131 35 L131 47 Q131 50 128 50 L116 50 Q113 50 113 47 L113 35 Q113 32 116 32 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="122" y="43.98" fill="#dddddd" font-size="10.799999999999999px" font-family="system-ui, sans-serif" text-anchor="middle">43</text>
+<path d="M137 32 L149 32 Q152 32 152 35 L152 47 Q152 50 149 50 L137 50 Q134 50 134 47 L134 35 Q134 32 137 32 Z" fill="#f9e65c"/>
+<path d="M137 32 L149 32 Q152 32 152 35 L152 47 Q152 50 149 50 L137 50 Q134 50 134 47 L134 35 Q134 32 137 32 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="143" y="43.98" fill="#000000" font-size="10.799999999999999px" font-family="system-ui, sans-serif" font-weight="bold" text-anchor="middle">42</text>
+<path d="M158 32 L170 32 Q173 32 173 35 L173 47 Q173 50 170 50 L158 50 Q155 50 155 47 L155 35 Q155 32 158 32 Z" fill="#f9e65c"/>
+<path d="M158 32 L170 32 Q173 32 173 35 L173 47 Q173 50 170 50 L158 50 Q155 50 155 47 L155 35 Q155 32 158 32 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="164" y="43.98" fill="#000000" font-size="10.799999999999999px" font-family="system-ui, sans-serif" font-weight="bold" text-anchor="middle">41</text>
+<path d="M179 32 L191 32 Q194 32 194 35 L194 47 Q194 50 191 50 L179 50 Q176 50 176 47 L176 35 Q176 32 179 32 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="185" y="43.98" fill="#dddddd" font-size="10.799999999999999px" font-family="system-ui, sans-serif" text-anchor="middle">40</text>
+<path d="M200 32 L212 32 Q215 32 215 35 L215 47 Q215 50 212 50 L200 50 Q197 50 197 47 L197 35 Q197 32 200 32 Z" fill="#f9e65c"/>
+<path d="M200 32 L212 32 Q215 32 215 35 L215 47 Q215 50 212 50 L200 50 Q197 50 197 47 L197 35 Q197 32 200 32 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="206" y="43.98" fill="#000000" font-size="10.799999999999999px" font-family="system-ui, sans-serif" font-weight="bold" text-anchor="middle">39</text>
+<path d="M221 32 L233 32 Q236 32 236 35 L236 47 Q236 50 233 50 L221 50 Q218 50 218 47 L218 35 Q218 32 221 32 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="227" y="43.98" fill="#dddddd" font-size="10.799999999999999px" font-family="system-ui, sans-serif" text-anchor="middle">38</text>
+<path d="M242 32 L254 32 Q257 32 257 35 L257 47 Q257 50 254 50 L242 50 Q239 50 239 47 L239 35 Q239 32 242 32 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="248" y="43.98" fill="#dddddd" font-size="10.799999999999999px" font-family="system-ui, sans-serif" text-anchor="middle">37</text>
+<path d="M263 32 L275 32 Q278 32 278 35 L278 47 Q278 50 275 50 L263 50 Q260 50 260 47 L260 35 Q260 32 263 32 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="269" y="43.98" fill="#dddddd" font-size="10.799999999999999px" font-family="system-ui, sans-serif" text-anchor="middle">36</text>
+<path d="M284 32 L296 32 Q299 32 299 35 L299 47 Q299 50 296 50 L284 50 Q281 50 281 47 L281 35 Q281 32 284 32 Z" fill="#f9e65c"/>
+<path d="M284 32 L296 32 Q299 32 299 35 L299 47 Q299 50 296 50 L284 50 Q281 50 281 47 L281 35 Q281 32 284 32 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="290" y="43.98" fill="#000000" font-size="10.799999999999999px" font-family="system-ui, sans-serif" font-weight="bold" text-anchor="middle">35</text>
+<path d="M305 32 L317 32 Q320 32 320 35 L320 47 Q320 50 317 50 L305 50 Q302 50 302 47 L302 35 Q302 32 305 32 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="311" y="43.98" fill="#dddddd" font-size="10.799999999999999px" font-family="system-ui, sans-serif" text-anchor="middle">34</text>
+<path d="M326 32 L338 32 Q341 32 341 35 L341 47 Q341 50 338 50 L326 50 Q323 50 323 47 L323 35 Q323 32 326 32 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="332" y="43.98" fill="#dddddd" font-size="10.799999999999999px" font-family="system-ui, sans-serif" text-anchor="middle">33</text>
+<path d="M11 56 L23 56 Q26 56 26 59 L26 71 Q26 74 23 74 L11 74 Q8 74 8 71 L8 59 Q8 56 11 56 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="17" y="67.98" fill="#dddddd" font-size="10.799999999999999px" font-family="system-ui, sans-serif" text-anchor="middle">32</text>
+<path d="M32 56 L44 56 Q47 56 47 59 L47 71 Q47 74 44 74 L32 74 Q29 74 29 71 L29 59 Q29 56 32 56 Z" fill="#f9e65c"/>
+<path d="M32 56 L44 56 Q47 56 47 59 L47 71 Q47 74 44 74 L32 74 Q29 74 29 71 L29 59 Q29 56 32 56 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="38" y="67.98" fill="#000000" font-size="10.799999999999999px" font-family="system-ui, sans-serif" font-weight="bold" text-anchor="middle">31</text>
+<path d="M53 56 L65 56 Q68 56 68 59 L68 71 Q68 74 65 74 L53 74 Q50 74 50 71 L50 59 Q50 56 53 56 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="59" y="67.98" fill="#dddddd" font-size="10.799999999999999px" font-family="system-ui, sans-serif" text-anchor="middle">30</text>
+<path d="M74 56 L86 56 Q89 56 89 59 L89 71 Q89 74 86 74 L74 74 Q71 74 71 71 L71 59 Q71 56 74 56 Z" fill="#f9e65c"/>
+<path d="M74 56 L86 56 Q89 56 89 59 L89 71 Q89 74 86 74 L74 74 Q71 74 71 71 L71 59 Q71 56 74 56 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="80" y="67.98" fill="#000000" font-size="10.799999999999999px" font-family="system-ui, sans-serif" font-weight="bold" text-anchor="middle">29</text>
+<path d="M95 56 L107 56 Q110 56 110 59 L110 71 Q110 74 107 74 L95 74 Q92 74 92 71 L92 59 Q92 56 95 56 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="101" y="67.98" fill="#dddddd" font-size="10.799999999999999px" font-family="system-ui, sans-serif" text-anchor="middle">28</text>
+<path d="M116 56 L128 56 Q131 56 131 59 L131 71 Q131 74 128 74 L116 74 Q113 74 113 71 L113 59 Q113 56 116 56 Z" fill="#f9e65c"/>
+<path d="M116 56 L128 56 Q131 56 131 59 L131 71 Q131 74 128 74 L116 74 Q113 74 113 71 L113 59 Q113 56 116 56 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="122" y="67.98" fill="#000000" font-size="10.799999999999999px" font-family="system-ui, sans-serif" font-weight="bold" text-anchor="middle">27</text>
+<path d="M137 56 L149 56 Q152 56 152 59 L152 71 Q152 74 149 74 L137 74 Q134 74 134 71 L134 59 Q134 56 137 56 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="143" y="67.98" fill="#dddddd" font-size="10.799999999999999px" font-family="system-ui, sans-serif" text-anchor="middle">26</text>
+<path d="M158 56 L170 56 Q173 56 173 59 L173 71 Q173 74 170 74 L158 74 Q155 74 155 71 L155 59 Q155 56 158 56 Z" fill="#f9e65c"/>
+<path d="M158 56 L170 56 Q173 56 173 59 L173 71 Q173 74 170 74 L158 74 Q155 74 155 71 L155 59 Q155 56 158 56 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="164" y="67.98" fill="#000000" font-size="10.799999999999999px" font-family="system-ui, sans-serif" font-weight="bold" text-anchor="middle">25</text>
+<path d="M179 56 L191 56 Q194 56 194 59 L194 71 Q194 74 191 74 L179 74 Q176 74 176 71 L176 59 Q176 56 179 56 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="185" y="67.98" fill="#dddddd" font-size="10.799999999999999px" font-family="system-ui, sans-serif" text-anchor="middle">24</text>
+<path d="M200 56 L212 56 Q215 56 215 59 L215 71 Q215 74 212 74 L200 74 Q197 74 197 71 L197 59 Q197 56 200 56 Z" fill="#f9e65c"/>
+<path d="M200 56 L212 56 Q215 56 215 59 L215 71 Q215 74 212 74 L200 74 Q197 74 197 71 L197 59 Q197 56 200 56 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="206" y="67.98" fill="#000000" font-size="10.799999999999999px" font-family="system-ui, sans-serif" font-weight="bold" text-anchor="middle">23</text>
+<path d="M221 56 L233 56 Q236 56 236 59 L236 71 Q236 74 233 74 L221 74 Q218 74 218 71 L218 59 Q218 56 221 56 Z" fill="#f9e65c"/>
+<path d="M221 56 L233 56 Q236 56 236 59 L236 71 Q236 74 233 74 L221 74 Q218 74 218 71 L218 59 Q218 56 221 56 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="227" y="67.98" fill="#000000" font-size="10.799999999999999px" font-family="system-ui, sans-serif" font-weight="bold" text-anchor="middle">22</text>
+<path d="M242 56 L254 56 Q257 56 257 59 L257 71 Q257 74 254 74 L242 74 Q239 74 239 71 L239 59 Q239 56 242 56 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="248" y="67.98" fill="#dddddd" font-size="10.799999999999999px" font-family="system-ui, sans-serif" text-anchor="middle">21</text>
+<path d="M263 56 L275 56 Q278 56 278 59 L278 71 Q278 74 275 74 L263 74 Q260 74 260 71 L260 59 Q260 56 263 56 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="269" y="67.98" fill="#dddddd" font-size="10.799999999999999px" font-family="system-ui, sans-serif" text-anchor="middle">20</text>
+<path d="M284 56 L296 56 Q299 56 299 59 L299 71 Q299 74 296 74 L284 74 Q281 74 281 71 L281 59 Q281 56 284 56 Z" fill="#f9e65c"/>
+<path d="M284 56 L296 56 Q299 56 299 59 L299 71 Q299 74 296 74 L284 74 Q281 74 281 71 L281 59 Q281 56 284 56 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="290" y="67.98" fill="#000000" font-size="10.799999999999999px" font-family="system-ui, sans-serif" font-weight="bold" text-anchor="middle">19</text>
+<path d="M305 56 L317 56 Q320 56 320 59 L320 71 Q320 74 317 74 L305 74 Q302 74 302 71 L302 59 Q302 56 305 56 Z" fill="#f9e65c"/>
+<path d="M305 56 L317 56 Q320 56 320 59 L320 71 Q320 74 317 74 L305 74 Q302 74 302 71 L302 59 Q302 56 305 56 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="311" y="67.98" fill="#000000" font-size="10.799999999999999px" font-family="system-ui, sans-serif" font-weight="bold" text-anchor="middle">18</text>
+<path d="M326 56 L338 56 Q341 56 341 59 L341 71 Q341 74 338 74 L326 74 Q323 74 323 71 L323 59 Q323 56 326 56 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="332" y="67.98" fill="#dddddd" font-size="10.799999999999999px" font-family="system-ui, sans-serif" text-anchor="middle">17</text>
+<path d="M11 80 L23 80 Q26 80 26 83 L26 95 Q26 98 23 98 L11 98 Q8 98 8 95 L8 83 Q8 80 11 80 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="17" y="91.98" fill="#dddddd" font-size="10.799999999999999px" font-family="system-ui, sans-serif" text-anchor="middle">16</text>
+<path d="M32 80 L44 80 Q47 80 47 83 L47 95 Q47 98 44 98 L32 98 Q29 98 29 95 L29 83 Q29 80 32 80 Z" fill="#f9e65c"/>
+<path d="M32 80 L44 80 Q47 80 47 83 L47 95 Q47 98 44 98 L32 98 Q29 98 29 95 L29 83 Q29 80 32 80 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="38" y="91.98" fill="#000000" font-size="10.799999999999999px" font-family="system-ui, sans-serif" font-weight="bold" text-anchor="middle">15</text>
+<path d="M53 80 L65 80 Q68 80 68 83 L68 95 Q68 98 65 98 L53 98 Q50 98 50 95 L50 83 Q50 80 53 80 Z" fill="#f9e65c"/>
+<path d="M53 80 L65 80 Q68 80 68 83 L68 95 Q68 98 65 98 L53 98 Q50 98 50 95 L50 83 Q50 80 53 80 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="59" y="91.98" fill="#000000" font-size="10.799999999999999px" font-family="system-ui, sans-serif" font-weight="bold" text-anchor="middle">14</text>
+<path d="M74 80 L86 80 Q89 80 89 83 L89 95 Q89 98 86 98 L74 98 Q71 98 71 95 L71 83 Q71 80 74 80 Z" fill="#f9e65c"/>
+<path d="M74 80 L86 80 Q89 80 89 83 L89 95 Q89 98 86 98 L74 98 Q71 98 71 95 L71 83 Q71 80 74 80 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="80" y="91.98" fill="#000000" font-size="10.799999999999999px" font-family="system-ui, sans-serif" font-weight="bold" text-anchor="middle">13</text>
+<path d="M95 80 L107 80 Q110 80 110 83 L110 95 Q110 98 107 98 L95 98 Q92 98 92 95 L92 83 Q92 80 95 80 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="101" y="91.98" fill="#dddddd" font-size="10.799999999999999px" font-family="system-ui, sans-serif" text-anchor="middle">12</text>
+<path d="M116 80 L128 80 Q131 80 131 83 L131 95 Q131 98 128 98 L116 98 Q113 98 113 95 L113 83 Q113 80 116 80 Z" fill="#f9e65c"/>
+<path d="M116 80 L128 80 Q131 80 131 83 L131 95 Q131 98 128 98 L116 98 Q113 98 113 95 L113 83 Q113 80 116 80 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="122" y="91.98" fill="#000000" font-size="10.799999999999999px" font-family="system-ui, sans-serif" font-weight="bold" text-anchor="middle">11</text>
+<path d="M137 80 L149 80 Q152 80 152 83 L152 95 Q152 98 149 98 L137 98 Q134 98 134 95 L134 83 Q134 80 137 80 Z" fill="#f9e65c"/>
+<path d="M137 80 L149 80 Q152 80 152 83 L152 95 Q152 98 149 98 L137 98 Q134 98 134 95 L134 83 Q134 80 137 80 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="143" y="91.98" fill="#000000" font-size="10.799999999999999px" font-family="system-ui, sans-serif" font-weight="bold" text-anchor="middle">10</text>
+<path d="M158 80 L170 80 Q173 80 173 83 L173 95 Q173 98 170 98 L158 98 Q155 98 155 95 L155 83 Q155 80 158 80 Z" fill="#f9e65c"/>
+<path d="M158 80 L170 80 Q173 80 173 83 L173 95 Q173 98 170 98 L158 98 Q155 98 155 95 L155 83 Q155 80 158 80 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="164" y="91.98" fill="#000000" font-size="10.799999999999999px" font-family="system-ui, sans-serif" font-weight="bold" text-anchor="middle">9</text>
+<path d="M179 80 L191 80 Q194 80 194 83 L194 95 Q194 98 191 98 L179 98 Q176 98 176 95 L176 83 Q176 80 179 80 Z" fill="#f9e65c"/>
+<path d="M179 80 L191 80 Q194 80 194 83 L194 95 Q194 98 191 98 L179 98 Q176 98 176 95 L176 83 Q176 80 179 80 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="185" y="91.98" fill="#000000" font-size="10.799999999999999px" font-family="system-ui, sans-serif" font-weight="bold" text-anchor="middle">8</text>
+<path d="M200 80 L212 80 Q215 80 215 83 L215 95 Q215 98 212 98 L200 98 Q197 98 197 95 L197 83 Q197 80 200 80 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="206" y="91.98" fill="#dddddd" font-size="10.799999999999999px" font-family="system-ui, sans-serif" text-anchor="middle">7</text>
+<path d="M221 80 L233 80 Q236 80 236 83 L236 95 Q236 98 233 98 L221 98 Q218 98 218 95 L218 83 Q218 80 221 80 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="227" y="91.98" fill="#dddddd" font-size="10.799999999999999px" font-family="system-ui, sans-serif" text-anchor="middle">6</text>
+<path d="M242 80 L254 80 Q257 80 257 83 L257 95 Q257 98 254 98 L242 98 Q239 98 239 95 L239 83 Q239 80 242 80 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="248" y="91.98" fill="#dddddd" font-size="10.799999999999999px" font-family="system-ui, sans-serif" text-anchor="middle">5</text>
+<path d="M263 80 L275 80 Q278 80 278 83 L278 95 Q278 98 275 98 L263 98 Q260 98 260 95 L260 83 Q260 80 263 80 Z" fill="#f9e65c"/>
+<path d="M263 80 L275 80 Q278 80 278 83 L278 95 Q278 98 275 98 L263 98 Q260 98 260 95 L260 83 Q260 80 263 80 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="269" y="91.98" fill="#000000" font-size="10.799999999999999px" font-family="system-ui, sans-serif" font-weight="bold" text-anchor="middle">4</text>
+<path d="M284 80 L296 80 Q299 80 299 83 L299 95 Q299 98 296 98 L284 98 Q281 98 281 95 L281 83 Q281 80 284 80 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="290" y="91.98" fill="#dddddd" font-size="10.799999999999999px" font-family="system-ui, sans-serif" text-anchor="middle">3</text>
+<path d="M305 80 L317 80 Q320 80 320 83 L320 95 Q320 98 317 98 L305 98 Q302 98 302 95 L302 83 Q302 80 305 80 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="311" y="91.98" fill="#dddddd" font-size="10.799999999999999px" font-family="system-ui, sans-serif" text-anchor="middle">2</text>
+<path d="M326 80 L338 80 Q341 80 341 83 L341 95 Q341 98 338 98 L326 98 Q323 98 323 95 L323 83 Q323 80 326 80 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="332" y="91.98" fill="#dddddd" font-size="10.799999999999999px" font-family="system-ui, sans-serif" text-anchor="middle">1</text>
+</svg>
+<rect x="983.5" y="89.5" width="9" height="9" fill="#e977c3" stroke="#1e293b" stroke-width="1.8" transform="rotate(45 988 94)"/>
+</g>
+<g data-node="c32">
+<path d="M996 204 H1364 A8 8 0 0 1 1372 212 V228 H988 V212 A8 8 0 0 1 996 204 Z" fill="#ff87f7"/>
+<path d="M996 204 H1364 A8 8 0 0 1 1372 212 V228 H988 V212 A8 8 0 0 1 996 204 Z M996 205 H1364 A7 7 0 0 1 1371 212 V228 H989 V212 A7 7 0 0 1 996 205 Z" fill-rule="evenodd" fill="#ff87f7"/>
+<text x="1180" y="221" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="13" font-weight="600" fill="#000000" fill-opacity="0.77" xml:space="preserve">Color32 Mapper</text>
+<path d="M989 233 H1371 V575 A7 7 0 0 1 1364 582 H996 A7 7 0 0 1 989 575 V233 Z" fill="#000000" fill-opacity="0.5" filter="url(#g1)"/>
+<path d="M988 228 H1372 V571 A8 8 0 0 1 1364 579 H996 A8 8 0 0 1 988 571 V228 Z" fill="#1e293b"/>
+<path d="M988 228 H1372 V571 A8 8 0 0 1 1364 579 H996 A8 8 0 0 1 988 571 V228 Z M989 228 H1371 V571 A7 7 0 0 1 1364 578 H996 A7 7 0 0 1 989 571 V228 Z" fill-rule="evenodd" fill="#ff87f7"/>
+<g transform="translate(1037 264)"><rect x="0" y="0" width="100" height="100" rx="50" fill="url(#g2)"/></g>
+<svg x="1037" y="264.5" width="100" height="100" viewBox="0 0 100 100" preserveAspectRatio="none">
+<g style="isolation:isolate">
+<defs><clipPath id="c9-1"><circle cx="50" cy="50" r="50"/></clipPath></defs>
+<g clip-path="url(#c9-1)">
+<g opacity="0.07">
+<circle cx="33" cy="39.5" r="30" fill="#780000" style="mix-blend-mode:screen"/>
+<circle cx="67" cy="39.5" r="30" fill="#005600" style="mix-blend-mode:screen"/>
+<circle cx="50" cy="70" r="30" fill="#000034" style="mix-blend-mode:screen"/>
+</g>
+</g>
+</g>
+</svg>
+<rect x="1180.5" y="264.5" width="142" height="99" rx="2.5" fill="none" stroke="#3f3f3f" stroke-width="1"/>
+<rect x="1181" y="265" width="141" height="49" fill="#785634"/>
+<g transform="translate(1181 314)"><rect x="0" y="0" width="141" height="49" fill="url(#g2)"/></g>
+<rect x="1181" y="314" width="141" height="49" fill="#785634" fill-opacity="0.07"/>
+<text x="1057" y="411.5" text-anchor="middle" font-family="monospace" font-size="24" font-weight="700" fill="#f8fafc" xml:space="preserve">120</text>
+<rect x="1027" y="416" width="60" height="14" rx="6" fill="#171a1c"/>
+<text x="1035" y="427.3" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="11.2" font-weight="400" fill="#9fa6ad" xml:space="preserve">R</text>
+<rect x="1050" y="416" width="37" height="14" fill="#780000"/>
+<text x="1138.99" y="411.5" text-anchor="middle" font-family="monospace" font-size="24" font-weight="700" fill="#f8fafc" xml:space="preserve">86</text>
+<rect x="1109" y="416" width="60" height="14" rx="6" fill="#171a1c"/>
+<text x="1117" y="427.3" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="11.2" font-weight="400" fill="#9fa6ad" xml:space="preserve">G</text>
+<rect x="1133" y="416" width="36" height="14" fill="#005600"/>
+<text x="1220.99" y="411.5" text-anchor="middle" font-family="monospace" font-size="24" font-weight="700" fill="#f8fafc" xml:space="preserve">52</text>
+<rect x="1191" y="416" width="60" height="14" rx="6" fill="#171a1c"/>
+<text x="1199" y="427.3" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="11.2" font-weight="400" fill="#9fa6ad" xml:space="preserve">B</text>
+<rect x="1214" y="416" width="37" height="14" fill="#000034"/>
+<text x="1302.99" y="411.5" text-anchor="middle" font-family="monospace" font-size="24" font-weight="700" fill="#f8fafc" xml:space="preserve">18</text>
+<rect x="1273" y="416" width="60" height="14" rx="6" fill="#171a1c"/>
+<text x="1281" y="427.3" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="11.2" font-weight="400" fill="#9fa6ad" xml:space="preserve">A</text>
+<g transform="translate(1297 416)"><rect x="0" y="0" width="36" height="14" fill="url(#g2)"/></g>
+<rect x="1297" y="416" width="36" height="14" fill="#785634" fill-opacity="0.07"/>
+<path d="M1021 442 H1055 V458 H1021 A4 4 0 0 1 1017 454 V446 A4 4 0 0 1 1021 442 Z M1021 443 H1055 V457 H1021 A3 3 0 0 1 1018 454 V446 A3 3 0 0 1 1021 443 Z" fill-rule="evenodd" fill="#3f3f3f"/>
+<text x="1036.49" y="454.3" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="9.6" font-weight="700" fill="#cdd7e1" xml:space="preserve">MIN</text>
+<rect x="1055" y="442" width="250" height="16" fill="url(#g3)"/>
+<path d="M1055 442 H1305 V458 H1055 V442 Z M1055 443 H1305 V457 H1055 V443 Z" fill-rule="evenodd" fill="#3f3f3f"/>
+<path d="M1305 442 H1339 A4 4 0 0 1 1343 446 V454 A4 4 0 0 1 1339 458 H1305 V442 Z M1305 443 H1339 A3 3 0 0 1 1342 446 V454 A3 3 0 0 1 1339 457 H1305 V443 Z" fill-rule="evenodd" fill="#3f3f3f"/>
+<text x="1323.5" y="454.3" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="9.6" font-weight="700" fill="#cdd7e1" xml:space="preserve">MAX</text>
+<path d="M1021 470 H1055 V486 H1021 A4 4 0 0 1 1017 482 V474 A4 4 0 0 1 1021 470 Z M1021 471 H1055 V485 H1021 A3 3 0 0 1 1018 482 V474 A3 3 0 0 1 1021 471 Z" fill-rule="evenodd" fill="#3f3f3f"/>
+<text x="1036.49" y="482.3" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="9.6" font-weight="700" fill="#cdd7e1" xml:space="preserve">MIN</text>
+<rect x="1055" y="470" width="250" height="16" fill="url(#g4)"/>
+<path d="M1055 470 H1305 V486 H1055 V470 Z M1055 471 H1305 V485 H1055 V471 Z" fill-rule="evenodd" fill="#3f3f3f"/>
+<path d="M1305 470 H1339 A4 4 0 0 1 1343 474 V482 A4 4 0 0 1 1339 486 H1305 V470 Z M1305 471 H1339 A3 3 0 0 1 1342 474 V482 A3 3 0 0 1 1339 485 H1305 V471 Z" fill-rule="evenodd" fill="#3f3f3f"/>
+<text x="1323.5" y="482.3" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="9.6" font-weight="700" fill="#cdd7e1" xml:space="preserve">MAX</text>
+<path d="M1021 498 H1055 V514 H1021 A4 4 0 0 1 1017 510 V502 A4 4 0 0 1 1021 498 Z M1021 499 H1055 V513 H1021 A3 3 0 0 1 1018 510 V502 A3 3 0 0 1 1021 499 Z" fill-rule="evenodd" fill="#3f3f3f"/>
+<text x="1036.49" y="510.3" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="9.6" font-weight="700" fill="#cdd7e1" xml:space="preserve">MIN</text>
+<rect x="1055" y="498" width="250" height="16" fill="url(#g5)"/>
+<path d="M1055 498 H1305 V514 H1055 V498 Z M1055 499 H1305 V513 H1055 V499 Z" fill-rule="evenodd" fill="#3f3f3f"/>
+<path d="M1305 498 H1339 A4 4 0 0 1 1343 502 V510 A4 4 0 0 1 1339 514 H1305 V498 Z M1305 499 H1339 A3 3 0 0 1 1342 502 V510 A3 3 0 0 1 1339 513 H1305 V499 Z" fill-rule="evenodd" fill="#3f3f3f"/>
+<text x="1323.5" y="510.3" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="9.6" font-weight="700" fill="#cdd7e1" xml:space="preserve">MAX</text>
+<path d="M1021 526 H1055 V542 H1021 A4 4 0 0 1 1017 538 V530 A4 4 0 0 1 1021 526 Z M1021 527 H1055 V541 H1021 A3 3 0 0 1 1018 538 V530 A3 3 0 0 1 1021 527 Z" fill-rule="evenodd" fill="#3f3f3f"/>
+<text x="1036.49" y="538.3" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="9.6" font-weight="700" fill="#cdd7e1" xml:space="preserve">MIN</text>
+<g transform="translate(1055 527)"><rect x="0" y="0" width="250" height="15" fill="url(#g2)"/></g>
+<rect x="1055" y="526" width="250" height="16" fill="url(#g6)"/>
+<path d="M1055 526 H1305 V542 H1055 V526 Z M1055 527 H1305 V541 H1055 V527 Z" fill-rule="evenodd" fill="#3f3f3f"/>
+<path d="M1305 526 H1339 A4 4 0 0 1 1343 530 V538 A4 4 0 0 1 1339 542 H1305 V526 Z M1305 527 H1339 A3 3 0 0 1 1342 530 V538 A3 3 0 0 1 1339 541 H1305 V527 Z" fill-rule="evenodd" fill="#3f3f3f"/>
+<text x="1323.5" y="538.3" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="9.6" font-weight="700" fill="#cdd7e1" xml:space="preserve">MAX</text>
+<rect x="983.5" y="276.61" width="9" height="9" fill="#e977c3" stroke="#1e293b" stroke-width="1.8" transform="rotate(45 988 281.11)"/>
+<text x="996" y="285.11" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="12" font-weight="600" fill="#94a3b8" opacity="0.9" xml:space="preserve">C32</text>
+<rect x="983.5" y="346.77" width="9" height="9" fill="#e977c3" stroke="#1e293b" stroke-width="1.8" transform="rotate(45 988 351.27)"/>
+<text x="996" y="355.27" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="12" font-weight="600" fill="#94a3b8" opacity="0.9" xml:space="preserve">R</text>
+<rect x="983.5" y="399.39" width="9" height="9" fill="#e977c3" stroke="#1e293b" stroke-width="1.8" transform="rotate(45 988 403.89)"/>
+<text x="996" y="407.89" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="12" font-weight="600" fill="#94a3b8" opacity="0.9" xml:space="preserve">G</text>
+<rect x="983.5" y="452.02" width="9" height="9" fill="#e977c3" stroke="#1e293b" stroke-width="1.8" transform="rotate(45 988 456.52)"/>
+<text x="996" y="460.52" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="12" font-weight="600" fill="#94a3b8" opacity="0.9" xml:space="preserve">B</text>
+<rect x="983.5" y="504.63" width="9" height="9" fill="#e977c3" stroke="#1e293b" stroke-width="1.8" transform="rotate(45 988 509.13)"/>
+<text x="996" y="513.13" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="12" font-weight="600" fill="#94a3b8" opacity="0.9" xml:space="preserve">A</text>
+</g>
+<g data-node="words">
+<path d="M996 619 H1320 A8 8 0 0 1 1328 627 V643 H988 V627 A8 8 0 0 1 996 619 Z" fill="#f5e30b"/>
+<path d="M996 619 H1320 A8 8 0 0 1 1328 627 V643 H988 V627 A8 8 0 0 1 996 619 Z M996 620 H1320 A7 7 0 0 1 1327 627 V643 H989 V627 A7 7 0 0 1 996 620 Z" fill-rule="evenodd" fill="#f5e30b"/>
+<text x="1158" y="636" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="13" font-weight="600" fill="#000000" fill-opacity="0.77" xml:space="preserve">Integer Words Selector</text>
+<path d="M989 648 H1327 V902 A7 7 0 0 1 1320 909 H996 A7 7 0 0 1 989 902 V648 Z" fill="#000000" fill-opacity="0.5" filter="url(#g1)"/>
+<path d="M988 643 H1328 V898 A8 8 0 0 1 1320 906 H996 A8 8 0 0 1 988 898 V643 Z" fill="#1e293b"/>
+<path d="M988 643 H1328 V898 A8 8 0 0 1 1320 906 H996 A8 8 0 0 1 988 898 V643 Z M989 643 H1327 V898 A7 7 0 0 1 1320 905 H996 A7 7 0 0 1 989 898 V643 Z" fill-rule="evenodd" fill="#f5e30b"/>
+<text x="1033" y="692.25" font-family="monospace" font-size="11" font-weight="600" fill="#f0f4f8" xml:space="preserve">64</text>
+<text x="1045.11" y="692.25" font-family="monospace" font-size="11" font-weight="600" fill="#f0f4f8" xml:space="preserve">-bit</text>
+<svg x="1029" y="701.5" width="240" height="24" viewBox="0 0 240 24" preserveAspectRatio="none">
+<path d="M5 1 L235 1 Q238 1 238 4 L238 20 Q238 23 235 23 L5 23 Q2 23 2 20 L2 4 Q2 1 5 1 Z" fill="#f3b352"/>
+<path d="M5 1 L235 1 Q238 1 238 4 L238 20 Q238 23 235 23 L5 23 Q2 23 2 20 L2 4 Q2 1 5 1 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="120" y="14.19" fill="#000000" font-size="9px" font-family="monospace" font-weight="bold" text-anchor="middle">1</text>
+</svg>
+<text x="1033" y="742.25" font-family="monospace" font-size="11" font-weight="600" fill="#f0f4f8" xml:space="preserve">32</text>
+<text x="1045.11" y="742.25" font-family="monospace" font-size="11" font-weight="600" fill="#f0f4f8" xml:space="preserve">-bit</text>
+<svg x="1029" y="751.5" width="240" height="24" viewBox="0 0 240 24" preserveAspectRatio="none">
+<path d="M5 1 L116 1 Q119 1 119 4 L119 20 Q119 23 116 23 L5 23 Q2 23 2 20 L2 4 Q2 1 5 1 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="60.5" y="14.19" fill="#dddddd" font-size="9px" font-family="monospace" text-anchor="middle">1</text>
+<path d="M124 1 L235 1 Q238 1 238 4 L238 20 Q238 23 235 23 L124 23 Q121 23 121 20 L121 4 Q121 1 124 1 Z" fill="#f3b352"/>
+<path d="M124 1 L235 1 Q238 1 238 4 L238 20 Q238 23 235 23 L124 23 Q121 23 121 20 L121 4 Q121 1 124 1 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="179.5" y="14.19" fill="#000000" font-size="9px" font-family="monospace" font-weight="bold" text-anchor="middle">2</text>
+</svg>
+<text x="1033" y="792.25" font-family="monospace" font-size="11" font-weight="600" fill="#f0f4f8" xml:space="preserve">16</text>
+<text x="1045.11" y="792.25" font-family="monospace" font-size="11" font-weight="600" fill="#f0f4f8" xml:space="preserve">-bit</text>
+<svg x="1029" y="801.5" width="240" height="24" viewBox="0 0 240 24" preserveAspectRatio="none">
+<path d="M5 1 L57 1 Q60 1 60 4 L60 20 Q60 23 57 23 L5 23 Q2 23 2 20 L2 4 Q2 1 5 1 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="31" y="14.19" fill="#dddddd" font-size="9px" font-family="monospace" text-anchor="middle">1</text>
+<path d="M65 1 L117 1 Q120 1 120 4 L120 20 Q120 23 117 23 L65 23 Q62 23 62 20 L62 4 Q62 1 65 1 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="91" y="14.19" fill="#dddddd" font-size="9px" font-family="monospace" text-anchor="middle">2</text>
+<path d="M125 1 L176 1 Q179 1 179 4 L179 20 Q179 23 176 23 L125 23 Q122 23 122 20 L122 4 Q122 1 125 1 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="150.5" y="14.19" fill="#dddddd" font-size="9px" font-family="monospace" text-anchor="middle">3</text>
+<path d="M184 1 L235 1 Q238 1 238 4 L238 20 Q238 23 235 23 L184 23 Q181 23 181 20 L181 4 Q181 1 184 1 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="209.5" y="14.19" fill="#dddddd" font-size="9px" font-family="monospace" text-anchor="middle">4</text>
+</svg>
+<text x="1033" y="842.25" font-family="monospace" font-size="11" font-weight="600" fill="#f0f4f8" xml:space="preserve">8</text>
+<text x="1039.06" y="842.25" font-family="monospace" font-size="11" font-weight="600" fill="#f0f4f8" xml:space="preserve">-bit</text>
+<svg x="1029" y="851.5" width="240" height="24" viewBox="0 0 240 24" preserveAspectRatio="none">
+<path d="M5 1 L27 1 Q30 1 30 4 L30 20 Q30 23 27 23 L5 23 Q2 23 2 20 L2 4 Q2 1 5 1 Z" fill="#f3b352"/>
+<path d="M5 1 L27 1 Q30 1 30 4 L30 20 Q30 23 27 23 L5 23 Q2 23 2 20 L2 4 Q2 1 5 1 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="16" y="14.19" fill="#000000" font-size="9px" font-family="monospace" font-weight="bold" text-anchor="middle">1</text>
+<path d="M35 1 L57 1 Q60 1 60 4 L60 20 Q60 23 57 23 L35 23 Q32 23 32 20 L32 4 Q32 1 35 1 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="46" y="14.19" fill="#dddddd" font-size="9px" font-family="monospace" text-anchor="middle">2</text>
+<path d="M65 1 L87 1 Q90 1 90 4 L90 20 Q90 23 87 23 L65 23 Q62 23 62 20 L62 4 Q62 1 65 1 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="76" y="14.19" fill="#dddddd" font-size="9px" font-family="monospace" text-anchor="middle">3</text>
+<path d="M95 1 L117 1 Q120 1 120 4 L120 20 Q120 23 117 23 L95 23 Q92 23 92 20 L92 4 Q92 1 95 1 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="106" y="14.19" fill="#dddddd" font-size="9px" font-family="monospace" text-anchor="middle">4</text>
+<path d="M125 1 L147 1 Q150 1 150 4 L150 20 Q150 23 147 23 L125 23 Q122 23 122 20 L122 4 Q122 1 125 1 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="136" y="14.19" fill="#dddddd" font-size="9px" font-family="monospace" text-anchor="middle">5</text>
+<path d="M155 1 L177 1 Q180 1 180 4 L180 20 Q180 23 177 23 L155 23 Q152 23 152 20 L152 4 Q152 1 155 1 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="166" y="14.19" fill="#dddddd" font-size="9px" font-family="monospace" text-anchor="middle">6</text>
+<path d="M185 1 L206 1 Q209 1 209 4 L209 20 Q209 23 206 23 L185 23 Q182 23 182 20 L182 4 Q182 1 185 1 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="195.5" y="14.19" fill="#dddddd" font-size="9px" font-family="monospace" text-anchor="middle">7</text>
+<path d="M214 1 L235 1 Q238 1 238 4 L238 20 Q238 23 235 23 L214 23 Q211 23 211 20 L211 4 Q211 1 214 1 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="224.5" y="14.19" fill="#dddddd" font-size="9px" font-family="monospace" text-anchor="middle">8</text>
+</svg>
+<rect x="983" y="770" width="10" height="10" rx="5" fill="#e977c3" stroke="#1e293b" stroke-width="2"/>
+<rect x="1323" y="708" width="10" height="10" rx="5" fill="#3192ec" stroke="#1e293b" stroke-width="2"/>
+<text x="1291.56" y="717.5" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="12" font-weight="600" fill="#94a3b8" opacity="0.9" xml:space="preserve">0–63</text>
+<rect x="1323" y="758" width="10" height="10" rx="5" fill="#3192ec" stroke="#1e293b" stroke-width="2"/>
+<text x="1284.41" y="767.5" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="12" font-weight="600" fill="#94a3b8" opacity="0.9" xml:space="preserve">32–63</text>
+<rect x="1323" y="858" width="10" height="10" rx="5" fill="#3192ec" stroke="#1e293b" stroke-width="2"/>
+<text x="1299.63" y="867.5" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="12" font-weight="600" fill="#94a3b8" opacity="0.9" xml:space="preserve">0–7</text>
+</g>
+<g data-node="words16">
+<path d="M996 947 H1313 A8 8 0 0 1 1321 955 V971 H988 V955 A8 8 0 0 1 996 947 Z" fill="#f5e30b"/>
+<path d="M996 947 H1313 A8 8 0 0 1 1321 955 V971 H988 V955 A8 8 0 0 1 996 947 Z M996 948 H1313 A7 7 0 0 1 1320 955 V971 H989 V955 A7 7 0 0 1 996 948 Z" fill-rule="evenodd" fill="#f5e30b"/>
+<text x="1154.5" y="964" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="13" font-weight="600" fill="#000000" fill-opacity="0.77" xml:space="preserve">Integer Words Selector</text>
+<path d="M989 976 H1320 V1150 A7 7 0 0 1 1313 1157 H996 A7 7 0 0 1 989 1150 V976 Z" fill="#000000" fill-opacity="0.5" filter="url(#g1)"/>
+<path d="M988 971 H1321 V1146 A8 8 0 0 1 1313 1154 H996 A8 8 0 0 1 988 1146 V971 Z" fill="#1e293b"/>
+<path d="M988 971 H1321 V1146 A8 8 0 0 1 1313 1154 H996 A8 8 0 0 1 988 1146 V971 Z M989 971 H1320 V1146 A7 7 0 0 1 1313 1153 H996 A7 7 0 0 1 989 1146 V971 Z" fill-rule="evenodd" fill="#f5e30b"/>
+<text x="1033" y="1020.25" font-family="monospace" font-size="11" font-weight="600" fill="#f0f4f8" xml:space="preserve">16</text>
+<text x="1045.11" y="1020.25" font-family="monospace" font-size="11" font-weight="600" fill="#f0f4f8" xml:space="preserve">-bit</text>
+<svg x="1029" y="1029.5" width="240" height="24" viewBox="0 0 240 24" preserveAspectRatio="none">
+<path d="M5 1 L235 1 Q238 1 238 4 L238 20 Q238 23 235 23 L5 23 Q2 23 2 20 L2 4 Q2 1 5 1 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="120" y="14.19" fill="#dddddd" font-size="9px" font-family="monospace" text-anchor="middle">1</text>
+</svg>
+<text x="1033" y="1070.25" font-family="monospace" font-size="11" font-weight="600" fill="#f0f4f8" xml:space="preserve">8</text>
+<text x="1039.06" y="1070.25" font-family="monospace" font-size="11" font-weight="600" fill="#f0f4f8" xml:space="preserve">-bit</text>
+<svg x="1029" y="1079.5" width="240" height="24" viewBox="0 0 240 24" preserveAspectRatio="none">
+<path d="M5 1 L116 1 Q119 1 119 4 L119 20 Q119 23 116 23 L5 23 Q2 23 2 20 L2 4 Q2 1 5 1 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="60.5" y="14.19" fill="#dddddd" font-size="9px" font-family="monospace" text-anchor="middle">1</text>
+<path d="M124 1 L235 1 Q238 1 238 4 L238 20 Q238 23 235 23 L124 23 Q121 23 121 20 L121 4 Q121 1 124 1 Z" fill="#f3b352"/>
+<path d="M124 1 L235 1 Q238 1 238 4 L238 20 Q238 23 235 23 L124 23 Q121 23 121 20 L121 4 Q121 1 124 1 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="179.5" y="14.19" fill="#000000" font-size="9px" font-family="monospace" font-weight="bold" text-anchor="middle">2</text>
+</svg>
+<rect x="983" y="1058" width="10" height="10" rx="5" fill="#e977c3" stroke="#1e293b" stroke-width="2"/>
+<rect x="1316" y="1110" width="10" height="10" rx="5" fill="#ef4444" stroke="#1e293b" stroke-width="2"/>
+<text x="1287.13" y="1119.5" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="12" font-weight="600" fill="#94a3b8" opacity="0.9" xml:space="preserve">0–31</text>
+<rect x="1316" y="1086" width="10" height="10" rx="5" fill="#3192ec" stroke="#1e293b" stroke-width="2"/>
+<text x="1287.56" y="1095.5" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="12" font-weight="600" fill="#94a3b8" opacity="0.9" xml:space="preserve">8–15</text>
+</g>
+<g data-node="wordsNone">
+<path d="M996 1195 H1260 A8 8 0 0 1 1268 1203 V1219 H988 V1203 A8 8 0 0 1 996 1195 Z" fill="#f5e30b"/>
+<path d="M996 1195 H1260 A8 8 0 0 1 1268 1203 V1219 H988 V1203 A8 8 0 0 1 996 1195 Z M996 1196 H1260 A7 7 0 0 1 1267 1203 V1219 H989 V1203 A7 7 0 0 1 996 1196 Z" fill-rule="evenodd" fill="#f5e30b"/>
+<text x="1128" y="1212" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="13" font-weight="600" fill="#000000" fill-opacity="0.77" xml:space="preserve">Integer Words Selector</text>
+<path d="M989 1224 H1267 V1274 A7 7 0 0 1 1260 1281 H996 A7 7 0 0 1 989 1274 V1224 Z" fill="#000000" fill-opacity="0.5" filter="url(#g1)"/>
+<path d="M988 1219 H1268 V1270 A8 8 0 0 1 1260 1278 H996 A8 8 0 0 1 988 1270 V1219 Z" fill="#1e293b"/>
+<path d="M988 1219 H1268 V1270 A8 8 0 0 1 1260 1278 H996 A8 8 0 0 1 988 1270 V1219 Z M989 1219 H1267 V1270 A7 7 0 0 1 1260 1277 H996 A7 7 0 0 1 989 1270 V1219 Z" fill-rule="evenodd" fill="#f5e30b"/>
+<text x="1052.2" y="1252.5" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="12" font-weight="400" font-style="italic" fill="#9fa6ad" xml:space="preserve">No input connected</text>
+<rect x="983" y="1244" width="10" height="10" rx="5" fill="#e977c3" stroke="#1e293b" stroke-width="2"/>
+</g>
+<g data-node="rgbaSel">
+<path d="M1500 0 H1684 A8 8 0 0 1 1692 8 V24 H1492 V8 A8 8 0 0 1 1500 0 Z" fill="#f5e30b"/>
+<path d="M1500 0 H1684 A8 8 0 0 1 1692 8 V24 H1492 V8 A8 8 0 0 1 1500 0 Z M1500 1 H1684 A7 7 0 0 1 1691 8 V24 H1493 V8 A7 7 0 0 1 1500 1 Z" fill-rule="evenodd" fill="#f5e30b"/>
+<text x="1592" y="17" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="13" font-weight="600" fill="#000000" fill-opacity="0.77" xml:space="preserve">Color RGBA Selector</text>
+<path d="M1493 29 H1691 V245 A7 7 0 0 1 1684 252 H1500 A7 7 0 0 1 1493 245 V29 Z" fill="#000000" fill-opacity="0.5" filter="url(#g1)"/>
+<path d="M1492 24 H1692 V241 A8 8 0 0 1 1684 249 H1500 A8 8 0 0 1 1492 241 V24 Z" fill="#1e293b"/>
+<path d="M1492 24 H1692 V241 A8 8 0 0 1 1684 249 H1500 A8 8 0 0 1 1492 241 V24 Z M1493 24 H1691 V241 A7 7 0 0 1 1684 248 H1500 A7 7 0 0 1 1493 241 V24 Z" fill-rule="evenodd" fill="#f5e30b"/>
+<text x="1592" y="71.5" text-anchor="middle" font-family="monospace" font-size="24" font-weight="700" fill="#f8fafc" xml:space="preserve">120</text>
+<rect x="1523" y="76" width="138" height="14" rx="6" fill="#171a1c"/>
+<text x="1531" y="87.3" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="11.2" font-weight="400" fill="#9fa6ad" xml:space="preserve">R</text>
+<rect x="1546" y="76" width="115" height="14" fill="#780000"/>
+<text x="1591.99" y="117.3" text-anchor="middle" font-family="monospace" font-size="24" font-weight="700" fill="#f8fafc" xml:space="preserve">86</text>
+<rect x="1523" y="122" width="138" height="14" rx="6" fill="#171a1c"/>
+<text x="1531" y="133.09" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="11.2" font-weight="400" fill="#9fa6ad" xml:space="preserve">G</text>
+<rect x="1547" y="122" width="114" height="14" fill="#005600"/>
+<text x="1591.99" y="163.09" text-anchor="middle" font-family="monospace" font-size="24" font-weight="700" fill="#f8fafc" xml:space="preserve">52</text>
+<rect x="1523" y="168" width="138" height="14" rx="6" fill="#171a1c"/>
+<text x="1531" y="178.89" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="11.2" font-weight="400" fill="#9fa6ad" xml:space="preserve">B</text>
+<rect x="1546" y="168" width="115" height="14" fill="#000034"/>
+<text x="1591.99" y="208.89" text-anchor="middle" font-family="monospace" font-size="24" font-weight="700" fill="#f8fafc" xml:space="preserve">18</text>
+<rect x="1523" y="214" width="138" height="14" rx="6" fill="#171a1c"/>
+<text x="1531" y="224.69" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="11.2" font-weight="400" fill="#9fa6ad" xml:space="preserve">A</text>
+<g transform="translate(1547 214)"><rect x="0" y="0" width="114" height="14" fill="url(#g2)"/></g>
+<rect x="1547" y="214" width="114" height="14" fill="#785634" fill-opacity="0.07"/>
+<rect x="1487" y="132" width="10" height="10" rx="5" fill="#e977c3" stroke="#1e293b" stroke-width="2"/>
+<rect x="1687" y="66" width="10" height="10" rx="5" fill="#3192ec" stroke="#1e293b" stroke-width="2"/>
+<text x="1676.27" y="74.89" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="12" font-weight="600" fill="#94a3b8" opacity="0.9" xml:space="preserve">R</text>
+<rect x="1687" y="112" width="10" height="10" rx="5" fill="#3192ec" stroke="#1e293b" stroke-width="2"/>
+<text x="1675.05" y="120.69" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="12" font-weight="600" fill="#94a3b8" opacity="0.9" xml:space="preserve">G</text>
+<rect x="1687" y="157" width="10" height="10" rx="5" fill="#3192ec" stroke="#1e293b" stroke-width="2"/>
+<text x="1676.14" y="166.48" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="12" font-weight="600" fill="#94a3b8" opacity="0.9" xml:space="preserve">B</text>
+<rect x="1687" y="203" width="10" height="10" rx="5" fill="#3192ec" stroke="#1e293b" stroke-width="2"/>
+<text x="1675.72" y="212.28" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="12" font-weight="600" fill="#94a3b8" opacity="0.9" xml:space="preserve">A</text>
+</g>
+<g data-node="range">
+<path d="M1500 289 H1764 A8 8 0 0 1 1772 297 V313 H1492 V297 A8 8 0 0 1 1500 289 Z" fill="#f5e30b"/>
+<path d="M1500 289 H1764 A8 8 0 0 1 1772 297 V313 H1492 V297 A8 8 0 0 1 1500 289 Z M1500 290 H1764 A7 7 0 0 1 1771 297 V313 H1493 V297 A7 7 0 0 1 1500 290 Z" fill-rule="evenodd" fill="#f5e30b"/>
+<text x="1631.99" y="306" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="13" font-weight="600" fill="#000000" fill-opacity="0.77" xml:space="preserve">Bit Range Selector</text>
+<path d="M1493 318 H1771 V501 A7 7 0 0 1 1764 508 H1500 A7 7 0 0 1 1493 501 V318 Z" fill="#000000" fill-opacity="0.5" filter="url(#g1)"/>
+<path d="M1492 313 H1772 V497 A8 8 0 0 1 1764 505 H1500 A8 8 0 0 1 1492 497 V313 Z" fill="#1e293b"/>
+<path d="M1492 313 H1772 V497 A8 8 0 0 1 1764 505 H1500 A8 8 0 0 1 1492 497 V313 Z M1493 313 H1771 V497 A7 7 0 0 1 1764 504 H1500 A7 7 0 0 1 1493 497 V313 Z" fill-rule="evenodd" fill="#f5e30b"/>
+<text x="1549" y="334.5" text-anchor="middle" font-family="monospace" font-size="11" font-weight="600" fill="#cdd7e1" xml:space="preserve">Start</text>
+<text x="1628.99" y="334.5" text-anchor="middle" font-family="monospace" font-size="11" font-weight="600" fill="#cdd7e1" xml:space="preserve">Length</text>
+<text x="1548.99" y="373.09" text-anchor="middle" font-family="monospace" font-size="24" font-weight="700" fill="#f8fafc" xml:space="preserve">0</text>
+<text x="1628.99" y="373.09" text-anchor="middle" font-family="monospace" font-size="24" font-weight="700" fill="#f8fafc" xml:space="preserve">8</text>
+<text x="1548.99" y="411.09" text-anchor="middle" font-family="monospace" font-size="24" font-weight="700" fill="#f8fafc" xml:space="preserve">31</text>
+<text x="1628.99" y="411.09" text-anchor="middle" font-family="monospace" font-size="24" font-weight="700" fill="#f8fafc" xml:space="preserve">1</text>
+<text x="1548.99" y="449.09" text-anchor="middle" font-family="monospace" font-size="24" font-weight="700" fill="#f8fafc" xml:space="preserve">24</text>
+<text x="1628.99" y="449.09" text-anchor="middle" font-family="monospace" font-size="24" font-weight="700" fill="#f8fafc" xml:space="preserve">16</text>
+<rect x="1487" y="404" width="10" height="10" rx="5" fill="#e977c3" stroke="#1e293b" stroke-width="2"/>
+<rect x="1767" y="357" width="10" height="10" rx="5" fill="#3192ec" stroke="#1e293b" stroke-width="2"/>
+<text x="1743.63" y="366" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="12" font-weight="600" fill="#94a3b8" opacity="0.9" xml:space="preserve">0–7</text>
+<rect x="1767" y="395" width="10" height="10" rx="5" fill="#3192ec" stroke="#1e293b" stroke-width="2"/>
+<text x="1751.7" y="404" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="12" font-weight="600" fill="#94a3b8" opacity="0.9" xml:space="preserve">31</text>
+<rect x="1767" y="433" width="10" height="10" rx="5" fill="#ef4444" stroke="#1e293b" stroke-width="2"/>
+<text x="1728.25" y="442" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="12" font-weight="600" fill="#94a3b8" opacity="0.9" xml:space="preserve">24–39</text>
+</g>
+<g data-node="join">
+<path d="M1500 545 H1784 A8 8 0 0 1 1792 553 V569 H1492 V553 A8 8 0 0 1 1500 545 Z" fill="#f5a30b"/>
+<path d="M1500 545 H1784 A8 8 0 0 1 1792 553 V569 H1492 V553 A8 8 0 0 1 1500 545 Z M1500 546 H1784 A7 7 0 0 1 1791 553 V569 H1493 V553 A7 7 0 0 1 1500 546 Z" fill-rule="evenodd" fill="#f5a30b"/>
+<text x="1641.99" y="562" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="13" font-weight="600" fill="#000000" fill-opacity="0.77" xml:space="preserve">Integer Words Composer</text>
+<path d="M1493 574 H1791 V648 A7 7 0 0 1 1784 655 H1500 A7 7 0 0 1 1493 648 V574 Z" fill="#000000" fill-opacity="0.5" filter="url(#g1)"/>
+<path d="M1492 569 H1792 V644 A8 8 0 0 1 1784 652 H1500 A8 8 0 0 1 1492 644 V569 Z" fill="#1e293b"/>
+<path d="M1492 569 H1792 V644 A8 8 0 0 1 1784 652 H1500 A8 8 0 0 1 1492 644 V569 Z M1493 569 H1791 V644 A7 7 0 0 1 1784 651 H1500 A7 7 0 0 1 1493 644 V569 Z" fill-rule="evenodd" fill="#f5a30b"/>
+<text x="1581.27" y="603" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="14" font-weight="400" fill="#dde7ee" xml:space="preserve">2</text>
+<text x="1623.55" y="601.75" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="13" font-weight="400" fill="#cdd7e1" xml:space="preserve">words</text>
+<text x="1667.25" y="601.75" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="13" font-weight="400" fill="#cdd7e1" xml:space="preserve">×</text>
+<text x="1712.32" y="603" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="14" font-weight="400" fill="#dde7ee" xml:space="preserve">32 bits</text>
+<text x="1569" y="633.5" font-family="monospace" font-size="13" font-weight="400" fill="#f0f4f8" xml:space="preserve">= 64 bits</text>
+<rect x="1487" y="592" width="10" height="10" rx="5" fill="#e977c3" stroke="#1e293b" stroke-width="2"/>
+<text x="1500" y="601" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="12" font-weight="600" fill="#94a3b8" opacity="0.9" xml:space="preserve">0–31</text>
+<rect x="1487" y="619" width="10" height="10" rx="5" fill="#e977c3" stroke="#1e293b" stroke-width="2"/>
+<text x="1500" y="628.5" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="12" font-weight="600" fill="#94a3b8" opacity="0.9" xml:space="preserve">32–63</text>
+<rect x="1787" y="606" width="10" height="10" rx="5" fill="#3192ec" stroke="#1e293b" stroke-width="2"/>
+</g>
+<g data-node="joinNone">
+<path d="M1500 692 H1784 A8 8 0 0 1 1792 700 V716 H1492 V700 A8 8 0 0 1 1500 692 Z" fill="#f5a30b"/>
+<path d="M1500 692 H1784 A8 8 0 0 1 1792 700 V716 H1492 V700 A8 8 0 0 1 1500 692 Z M1500 693 H1784 A7 7 0 0 1 1791 700 V716 H1493 V700 A7 7 0 0 1 1500 693 Z" fill-rule="evenodd" fill="#f5a30b"/>
+<text x="1641.99" y="709" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="13" font-weight="600" fill="#000000" fill-opacity="0.77" xml:space="preserve">Integer Words Composer</text>
+<path d="M1493 721 H1791 V829 A7 7 0 0 1 1784 836 H1500 A7 7 0 0 1 1493 829 V721 Z" fill="#000000" fill-opacity="0.5" filter="url(#g1)"/>
+<path d="M1492 716 H1792 V825 A8 8 0 0 1 1784 833 H1500 A8 8 0 0 1 1492 825 V716 Z" fill="#1e293b"/>
+<path d="M1492 716 H1792 V825 A8 8 0 0 1 1784 833 H1500 A8 8 0 0 1 1492 825 V716 Z M1493 716 H1791 V825 A7 7 0 0 1 1784 832 H1500 A7 7 0 0 1 1493 825 V716 Z" fill-rule="evenodd" fill="#f5a30b"/>
+<text x="1581.52" y="750" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="14" font-weight="400" fill="#dde7ee" xml:space="preserve">4</text>
+<text x="1624.05" y="748.75" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="13" font-weight="400" fill="#cdd7e1" xml:space="preserve">words</text>
+<text x="1667.75" y="748.75" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="13" font-weight="400" fill="#cdd7e1" xml:space="preserve">×</text>
+<text x="1711.41" y="750" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="14" font-weight="400" fill="#dde7ee" xml:space="preserve">16 bits</text>
+<text x="1569" y="780.5" font-family="monospace" font-size="13" font-weight="400" fill="#f0f4f8" xml:space="preserve">= 64 bits</text>
+<text x="1586.2" y="811" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="12" font-weight="400" font-style="italic" fill="#9fa6ad" xml:space="preserve">No input connected</text>
+<rect x="1487" y="735" width="10" height="10" rx="5" fill="#e977c3" stroke="#1e293b" stroke-width="2"/>
+<text x="1500" y="743.8" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="12" font-weight="600" fill="#94a3b8" opacity="0.9" xml:space="preserve">0–15</text>
+<rect x="1487" y="758" width="10" height="10" rx="5" fill="#e977c3" stroke="#1e293b" stroke-width="2"/>
+<text x="1500" y="767.09" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="12" font-weight="600" fill="#94a3b8" opacity="0.9" xml:space="preserve">16–31</text>
+<rect x="1487" y="781" width="10" height="10" rx="5" fill="#e977c3" stroke="#1e293b" stroke-width="2"/>
+<text x="1500" y="790.39" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="12" font-weight="600" fill="#94a3b8" opacity="0.9" xml:space="preserve">32–47</text>
+<rect x="1487" y="805" width="10" height="10" rx="5" fill="#e977c3" stroke="#1e293b" stroke-width="2"/>
+<text x="1500" y="813.69" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="12" font-weight="600" fill="#94a3b8" opacity="0.9" xml:space="preserve">48–63</text>
+<rect x="1787" y="770" width="10" height="10" rx="5" fill="#3192ec" stroke="#1e293b" stroke-width="2"/>
+</g>
+<g data-node="rgbaComp">
+<path d="M1500 873 H1694 A8 8 0 0 1 1702 881 V897 H1492 V881 A8 8 0 0 1 1500 873 Z" fill="#f5a30b"/>
+<path d="M1500 873 H1694 A8 8 0 0 1 1702 881 V897 H1492 V881 A8 8 0 0 1 1500 873 Z M1500 874 H1694 A7 7 0 0 1 1701 881 V897 H1493 V881 A7 7 0 0 1 1500 874 Z" fill-rule="evenodd" fill="#f5a30b"/>
+<text x="1597" y="890" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="13" font-weight="600" fill="#000000" fill-opacity="0.77" xml:space="preserve">Color RGBA Composer</text>
+<path d="M1493 902 H1701 V1118 A7 7 0 0 1 1694 1125 H1500 A7 7 0 0 1 1493 1118 V902 Z" fill="#000000" fill-opacity="0.5" filter="url(#g1)"/>
+<path d="M1492 897 H1702 V1114 A8 8 0 0 1 1694 1122 H1500 A8 8 0 0 1 1492 1114 V897 Z" fill="#1e293b"/>
+<path d="M1492 897 H1702 V1114 A8 8 0 0 1 1694 1122 H1500 A8 8 0 0 1 1492 1114 V897 Z M1493 897 H1701 V1114 A7 7 0 0 1 1694 1121 H1500 A7 7 0 0 1 1493 1114 V897 Z" fill-rule="evenodd" fill="#f5a30b"/>
+<text x="1597" y="944.5" text-anchor="middle" font-family="monospace" font-size="24" font-weight="700" fill="#f8fafc" xml:space="preserve">120</text>
+<rect x="1523" y="949" width="148" height="14" rx="6" fill="#171a1c"/>
+<text x="1531" y="960.3" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="11.2" font-weight="400" fill="#9fa6ad" xml:space="preserve">R</text>
+<rect x="1546" y="949" width="125" height="14" fill="#780000"/>
+<text x="1596.99" y="990.3" text-anchor="middle" font-family="monospace" font-size="24" font-weight="700" fill="#f8fafc" xml:space="preserve">0</text>
+<rect x="1523" y="995" width="148" height="14" rx="6" fill="#171a1c"/>
+<text x="1531" y="1006.09" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="11.2" font-weight="400" fill="#9fa6ad" xml:space="preserve">G</text>
+<rect x="1547" y="995" width="124" height="14" fill="#000000"/>
+<text x="1596.99" y="1036.09" text-anchor="middle" font-family="monospace" font-size="24" font-weight="700" fill="#f8fafc" xml:space="preserve">0</text>
+<rect x="1523" y="1041" width="148" height="14" rx="6" fill="#171a1c"/>
+<text x="1531" y="1051.89" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="11.2" font-weight="400" fill="#9fa6ad" xml:space="preserve">B</text>
+<rect x="1546" y="1041" width="125" height="14" fill="#000000"/>
+<text x="1596.99" y="1081.89" text-anchor="middle" font-family="monospace" font-size="24" font-weight="700" fill="#f8fafc" xml:space="preserve">18</text>
+<rect x="1523" y="1087" width="148" height="14" rx="6" fill="#171a1c"/>
+<text x="1531" y="1097.69" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="11.2" font-weight="400" fill="#9fa6ad" xml:space="preserve">A</text>
+<g transform="translate(1547 1087)"><rect x="0" y="0" width="124" height="14" fill="url(#g2)"/></g>
+<rect x="1547" y="1087" width="124" height="14" fill="#780000" fill-opacity="0.07"/>
+<rect x="1487" y="939" width="10" height="10" rx="5" fill="#e977c3" stroke="#1e293b" stroke-width="2"/>
+<text x="1500" y="947.89" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="12" font-weight="600" fill="#94a3b8" opacity="0.9" xml:space="preserve">R</text>
+<rect x="1487" y="985" width="10" height="10" rx="5" fill="#e977c3" stroke="#1e293b" stroke-width="2"/>
+<text x="1500" y="993.69" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="12" font-weight="600" fill="#94a3b8" opacity="0.9" xml:space="preserve">G</text>
+<rect x="1487" y="1030" width="10" height="10" rx="5" fill="#e977c3" stroke="#1e293b" stroke-width="2"/>
+<text x="1500" y="1039.48" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="12" font-weight="600" fill="#94a3b8" opacity="0.9" xml:space="preserve">B</text>
+<rect x="1487" y="1076" width="10" height="10" rx="5" fill="#e977c3" stroke="#1e293b" stroke-width="2"/>
+<text x="1500" y="1085.28" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="12" font-weight="600" fill="#94a3b8" opacity="0.9" xml:space="preserve">A</text>
+<rect x="1697" y="1005" width="10" height="10" rx="5" fill="#3192ec" stroke="#1e293b" stroke-width="2"/>
+</g>
+<g data-node="swap">
+<path d="M1500 1162 H1724 A8 8 0 0 1 1732 1170 V1186 H1492 V1170 A8 8 0 0 1 1500 1162 Z" fill="#2ec486"/>
+<path d="M1500 1162 H1724 A8 8 0 0 1 1732 1170 V1186 H1492 V1170 A8 8 0 0 1 1500 1162 Z M1500 1163 H1724 A7 7 0 0 1 1731 1170 V1186 H1493 V1170 A7 7 0 0 1 1500 1163 Z" fill-rule="evenodd" fill="#2ec486"/>
+<text x="1612" y="1179" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="13" font-weight="600" fill="#000000" fill-opacity="0.77" xml:space="preserve">Endianness Converter</text>
+<path d="M1493 1191 H1731 V1249 A7 7 0 0 1 1724 1256 H1500 A7 7 0 0 1 1493 1249 V1191 Z" fill="#000000" fill-opacity="0.5" filter="url(#g1)"/>
+<path d="M1492 1186 H1732 V1245 A8 8 0 0 1 1724 1253 H1500 A8 8 0 0 1 1492 1245 V1186 Z" fill="#1e293b"/>
+<path d="M1492 1186 H1732 V1245 A8 8 0 0 1 1724 1253 H1500 A8 8 0 0 1 1492 1245 V1186 Z M1493 1186 H1731 V1245 A7 7 0 0 1 1724 1252 H1500 A7 7 0 0 1 1493 1245 V1186 Z" fill-rule="evenodd" fill="#2ec486"/>
+<text x="1509" y="1211.5" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="11" font-weight="600" fill="#9fa6ad" xml:space="preserve">IN</text>
+<text x="1544.7" y="1211.5" font-family="monospace" font-size="13" font-weight="400" fill="#f0f4f8" xml:space="preserve">12 34 56 78</text>
+<text x="1509" y="1235.5" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="11" font-weight="600" fill="#9fa6ad" xml:space="preserve">OUT</text>
+<text x="1544.7" y="1235.5" font-family="monospace" font-size="13" font-weight="400" fill="#f0f4f8" xml:space="preserve">78 56 34 12</text>
+<rect x="1487" y="1215" width="10" height="10" rx="5" fill="#e977c3" stroke="#1e293b" stroke-width="2"/>
+<rect x="1727" y="1215" width="10" height="10" rx="5" fill="#3192ec" stroke="#1e293b" stroke-width="2"/>
+</g>
+<g data-node="swapNone">
+<path d="M1500 1294 H1724 A8 8 0 0 1 1732 1302 V1318 H1492 V1302 A8 8 0 0 1 1500 1294 Z" fill="#2ec486"/>
+<path d="M1500 1294 H1724 A8 8 0 0 1 1732 1302 V1318 H1492 V1302 A8 8 0 0 1 1500 1294 Z M1500 1295 H1724 A7 7 0 0 1 1731 1302 V1318 H1493 V1302 A7 7 0 0 1 1500 1295 Z" fill-rule="evenodd" fill="#2ec486"/>
+<text x="1612" y="1311" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="13" font-weight="600" fill="#000000" fill-opacity="0.77" xml:space="preserve">Endianness Converter</text>
+<path d="M1493 1323 H1731 V1373 A7 7 0 0 1 1724 1380 H1500 A7 7 0 0 1 1493 1373 V1323 Z" fill="#000000" fill-opacity="0.5" filter="url(#g1)"/>
+<path d="M1492 1318 H1732 V1369 A8 8 0 0 1 1724 1377 H1500 A8 8 0 0 1 1492 1369 V1318 Z" fill="#1e293b"/>
+<path d="M1492 1318 H1732 V1369 A8 8 0 0 1 1724 1377 H1500 A8 8 0 0 1 1492 1369 V1318 Z M1493 1318 H1731 V1369 A7 7 0 0 1 1724 1376 H1500 A7 7 0 0 1 1493 1369 V1318 Z" fill-rule="evenodd" fill="#2ec486"/>
+<text x="1571.11" y="1351.5" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="12" font-weight="400" font-style="italic" fill="#9fa6ad" xml:space="preserve">No input value</text>
+<rect x="1487" y="1343" width="10" height="10" rx="5" fill="#e977c3" stroke="#1e293b" stroke-width="2"/>
+<rect x="1727" y="1343" width="10" height="10" rx="5" fill="#3192ec" stroke="#1e293b" stroke-width="2"/>
+</g>
+<g data-node="mnum">
+<path d="M1920 0 H2250 A8 8 0 0 1 2258 8 V24 H1912 V8 A8 8 0 0 1 1920 0 Z" fill="#ffffff"/>
+<path d="M1920 0 H2250 A8 8 0 0 1 2258 8 V24 H1912 V8 A8 8 0 0 1 1920 0 Z M1920 1 H2250 A7 7 0 0 1 2257 8 V24 H1913 V8 A7 7 0 0 1 1920 1 Z" fill-rule="evenodd" fill="#ffffff"/>
+<text x="2084.99" y="17" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="13" font-weight="600" fill="#000000" fill-opacity="0.77" xml:space="preserve">Number Monitor</text>
+<path d="M1913 29 H2257 V281 A7 7 0 0 1 2250 288 H1920 A7 7 0 0 1 1913 281 V29 Z" fill="#000000" fill-opacity="0.5" filter="url(#g1)"/>
+<path d="M1912 24 H2258 V277 A8 8 0 0 1 2250 285 H1920 A8 8 0 0 1 1912 277 V24 Z" fill="#1e293b"/>
+<path d="M1912 24 H2258 V277 A8 8 0 0 1 2250 285 H1920 A8 8 0 0 1 1912 277 V24 Z M1913 24 H2257 V277 A7 7 0 0 1 2250 284 H1920 A7 7 0 0 1 1913 277 V24 Z" fill-rule="evenodd" fill="#ffffff"/>
+<text x="2084.99" y="63.5" text-anchor="middle" font-family="monospace" font-size="24" font-weight="700" fill="#f8fafc" xml:space="preserve">0</text>
+<rect x="2032" y="68" width="106" height="15" rx="6" fill="#171a1c" opacity="0.8"/>
+<path d="M2038 68 H2082 V82 H2038 V68 Z M2038 68 H2081 V82 H2038 V68 Z" fill-rule="evenodd" fill="#32383e" opacity="0.8"/>
+<text x="2040.14" y="79.3" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="11.2" font-weight="400" fill="#9fa6ad" opacity="0.8" xml:space="preserve">64 BIT</text>
+<text x="2088.05" y="79.3" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="11.2" font-weight="400" fill="#9fa6ad" opacity="0.8" xml:space="preserve">SIGNED</text>
+<svg x="1925" y="84.86" width="320" height="23.88" viewBox="0 0 320 24" preserveAspectRatio="none" opacity="0.8">
+<circle cx="5.97" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="15.91" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="25.84" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="35.78" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="45.72" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="55.66" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="65.59" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="75.53" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="85.47" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="95.41" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="105.34" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="115.28" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="125.22" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="135.16" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="145.09" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="155.03" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="164.97" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="174.91" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="184.84" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="194.78" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="204.72" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="214.66" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="224.59" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="234.53" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="244.47" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="254.41" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="264.34" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="274.28" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="284.22" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="294.16" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="304.09" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="314.03" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="5.97" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="15.91" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="25.84" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="35.78" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="45.72" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="55.66" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="65.59" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="75.53" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="85.47" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="95.41" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="105.34" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="115.28" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="125.22" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="135.16" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="145.09" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="155.03" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="164.97" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="174.91" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="184.84" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="194.78" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="204.72" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="214.66" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="224.59" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="234.53" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="244.47" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="254.41" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="264.34" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="274.28" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="284.22" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="294.16" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="304.09" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="314.03" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+</svg>
+<text x="2084.99" y="143.73" text-anchor="middle" font-family="monospace" font-size="24" font-weight="700" fill="#f8fafc" xml:space="preserve">0</text>
+<rect x="2058" y="149" width="54" height="14" rx="6" fill="#171a1c" opacity="0.8"/>
+<text x="2065.52" y="159.53" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="11.2" font-weight="400" fill="#9fa6ad" opacity="0.8" xml:space="preserve">BASE 2</text>
+<text x="2084.99" y="198.09" text-anchor="middle" font-family="monospace" font-size="24" font-weight="700" fill="#f8fafc" xml:space="preserve">0</text>
+<rect x="2057" y="203" width="56" height="14" rx="6" fill="#171a1c" opacity="0.8"/>
+<text x="2065.47" y="213.89" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="11.2" font-weight="400" fill="#9fa6ad" opacity="0.8" xml:space="preserve">BASE 8</text>
+<text x="2084.99" y="252.45" text-anchor="middle" font-family="monospace" font-size="24" font-weight="700" fill="#f8fafc" xml:space="preserve">0</text>
+<rect x="2055" y="257" width="60" height="15" rx="6" fill="#171a1c" opacity="0.8"/>
+<text x="2063.19" y="268.25" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="11.2" font-weight="400" fill="#9fa6ad" opacity="0.8" xml:space="preserve">BASE 16</text>
+<rect x="1907" y="150" width="10" height="10" rx="5" fill="#e977c3" stroke="#1e293b" stroke-width="2"/>
+</g>
+<g data-node="mnumNone">
+<path d="M1920 325 H2106 A8 8 0 0 1 2114 333 V349 H1912 V333 A8 8 0 0 1 1920 325 Z" fill="#ffffff"/>
+<path d="M1920 325 H2106 A8 8 0 0 1 2114 333 V349 H1912 V333 A8 8 0 0 1 1920 325 Z M1920 326 H2106 A7 7 0 0 1 2113 333 V349 H1913 V333 A7 7 0 0 1 1920 326 Z" fill-rule="evenodd" fill="#ffffff"/>
+<text x="2012.99" y="342" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="13" font-weight="600" fill="#000000" fill-opacity="0.77" xml:space="preserve">Number Monitor</text>
+<path d="M1913 354 H2113 V428 A7 7 0 0 1 2106 435 H1920 A7 7 0 0 1 1913 428 V354 Z" fill="#000000" fill-opacity="0.5" filter="url(#g1)"/>
+<path d="M1912 349 H2114 V424 A8 8 0 0 1 2106 432 H1920 A8 8 0 0 1 1912 424 V349 Z" fill="#1e293b"/>
+<path d="M1912 349 H2114 V424 A8 8 0 0 1 2106 432 H1920 A8 8 0 0 1 1912 424 V349 Z M1913 349 H2113 V424 A7 7 0 0 1 2106 431 H1920 A7 7 0 0 1 1913 424 V349 Z" fill-rule="evenodd" fill="#ffffff"/>
+<text x="1972.11" y="394.5" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="12" font-weight="400" font-style="italic" fill="#9fa6ad" xml:space="preserve">No input value</text>
+<rect x="1907" y="386" width="10" height="10" rx="5" fill="#e977c3" stroke="#1e293b" stroke-width="2"/>
+</g>
+<g data-node="mcol">
+<path d="M1920 473 H2280 A8 8 0 0 1 2288 481 V497 H1912 V481 A8 8 0 0 1 1920 473 Z" fill="#ffffff"/>
+<path d="M1920 473 H2280 A8 8 0 0 1 2288 481 V497 H1912 V481 A8 8 0 0 1 1920 473 Z M1920 474 H2280 A7 7 0 0 1 2287 481 V497 H1913 V481 A7 7 0 0 1 1920 474 Z" fill-rule="evenodd" fill="#ffffff"/>
+<text x="2100" y="490" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="13" font-weight="600" fill="#000000" fill-opacity="0.77" xml:space="preserve">Color Monitor</text>
+<path d="M1913 502 H2287 V716 A7 7 0 0 1 2280 723 H1920 A7 7 0 0 1 1913 716 V502 Z" fill="#000000" fill-opacity="0.5" filter="url(#g1)"/>
+<path d="M1912 497 H2288 V712 A8 8 0 0 1 2280 720 H1920 A8 8 0 0 1 1912 712 V497 Z" fill="#1e293b"/>
+<path d="M1912 497 H2288 V712 A8 8 0 0 1 2280 720 H1920 A8 8 0 0 1 1912 712 V497 Z M1913 497 H2287 V712 A7 7 0 0 1 2280 719 H1920 A7 7 0 0 1 1913 712 V497 Z" fill-rule="evenodd" fill="#ffffff"/>
+<g transform="translate(1957 529)"><rect x="0" y="0" width="100" height="100" rx="50" fill="url(#g2)"/></g>
+<svg x="1957" y="529.5" width="100" height="100" viewBox="0 0 100 100" preserveAspectRatio="none">
+<g style="isolation:isolate">
+<defs><clipPath id="c17-1"><circle cx="50" cy="50" r="50"/></clipPath></defs>
+<g clip-path="url(#c17-1)">
+<g opacity="0.07">
+<circle cx="33" cy="39.5" r="30" fill="#780000" style="mix-blend-mode:screen"/>
+<circle cx="67" cy="39.5" r="30" fill="#005600" style="mix-blend-mode:screen"/>
+<circle cx="50" cy="70" r="30" fill="#000034" style="mix-blend-mode:screen"/>
+</g>
+</g>
+</g>
+</svg>
+<rect x="2100.5" y="529.5" width="142" height="99" rx="2.5" fill="none" stroke="#3f3f3f" stroke-width="1"/>
+<rect x="2101" y="530" width="141" height="49" fill="#785634"/>
+<g transform="translate(2101 579)"><rect x="0" y="0" width="141" height="49" fill="url(#g2)"/></g>
+<rect x="2101" y="579" width="141" height="49" fill="#785634" fill-opacity="0.07"/>
+<text x="1977" y="676.5" text-anchor="middle" font-family="monospace" font-size="24" font-weight="700" fill="#f8fafc" xml:space="preserve">120</text>
+<rect x="1947" y="681" width="60" height="14" rx="6" fill="#171a1c"/>
+<text x="1955" y="692.3" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="11.2" font-weight="400" fill="#9fa6ad" xml:space="preserve">R</text>
+<rect x="1970" y="681" width="37" height="14" fill="#780000"/>
+<text x="2058.99" y="676.5" text-anchor="middle" font-family="monospace" font-size="24" font-weight="700" fill="#f8fafc" xml:space="preserve">86</text>
+<rect x="2029" y="681" width="60" height="14" rx="6" fill="#171a1c"/>
+<text x="2037" y="692.3" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="11.2" font-weight="400" fill="#9fa6ad" xml:space="preserve">G</text>
+<rect x="2053" y="681" width="36" height="14" fill="#005600"/>
+<text x="2140.99" y="676.5" text-anchor="middle" font-family="monospace" font-size="24" font-weight="700" fill="#f8fafc" xml:space="preserve">52</text>
+<rect x="2111" y="681" width="60" height="14" rx="6" fill="#171a1c"/>
+<text x="2119" y="692.3" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="11.2" font-weight="400" fill="#9fa6ad" xml:space="preserve">B</text>
+<rect x="2134" y="681" width="37" height="14" fill="#000034"/>
+<text x="2222.99" y="676.5" text-anchor="middle" font-family="monospace" font-size="24" font-weight="700" fill="#f8fafc" xml:space="preserve">18</text>
+<rect x="2193" y="681" width="60" height="14" rx="6" fill="#171a1c"/>
+<text x="2201" y="692.3" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="11.2" font-weight="400" fill="#9fa6ad" xml:space="preserve">A</text>
+<g transform="translate(2217 681)"><rect x="0" y="0" width="36" height="14" fill="url(#g2)"/></g>
+<rect x="2217" y="681" width="36" height="14" fill="#785634" fill-opacity="0.07"/>
+<rect x="1907" y="604" width="10" height="10" rx="5" fill="#e977c3" stroke="#1e293b" stroke-width="2"/>
+</g>
+<g data-node="mcol8">
+<path d="M1920 760 H2106 A8 8 0 0 1 2114 768 V784 H1912 V768 A8 8 0 0 1 1920 760 Z" fill="#ffffff"/>
+<path d="M1920 760 H2106 A8 8 0 0 1 2114 768 V784 H1912 V768 A8 8 0 0 1 1920 760 Z M1920 761 H2106 A7 7 0 0 1 2113 768 V784 H1913 V768 A7 7 0 0 1 1920 761 Z" fill-rule="evenodd" fill="#ffffff"/>
+<text x="2013" y="777" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="13" font-weight="600" fill="#000000" fill-opacity="0.77" xml:space="preserve">Color Monitor</text>
+<path d="M1913 789 H2113 V863 A7 7 0 0 1 2106 870 H1920 A7 7 0 0 1 1913 863 V789 Z" fill="#000000" fill-opacity="0.5" filter="url(#g1)"/>
+<path d="M1912 784 H2114 V859 A8 8 0 0 1 2106 867 H1920 A8 8 0 0 1 1912 859 V784 Z" fill="#1e293b"/>
+<path d="M1912 784 H2114 V859 A8 8 0 0 1 2106 867 H1920 A8 8 0 0 1 1912 859 V784 Z M1913 784 H2113 V859 A7 7 0 0 1 2106 866 H1920 A7 7 0 0 1 1913 859 V784 Z" fill-rule="evenodd" fill="#ffffff"/>
+<text x="1974.77" y="829.5" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="12" font-weight="400" font-style="italic" fill="#9fa6ad" xml:space="preserve">No color data</text>
+<rect x="1907" y="821" width="10" height="10" rx="5" fill="#e977c3" stroke="#1e293b" stroke-width="2"/>
+</g>
+<g data-node="mbits">
+<path d="M1920 908 H2287 A8 8 0 0 1 2295 916 V932 H1912 V916 A8 8 0 0 1 1920 908 Z" fill="#ffffff"/>
+<path d="M1920 908 H2287 A8 8 0 0 1 2295 916 V932 H1912 V916 A8 8 0 0 1 1920 908 Z M1920 909 H2287 A7 7 0 0 1 2294 916 V932 H1913 V916 A7 7 0 0 1 1920 909 Z" fill-rule="evenodd" fill="#ffffff"/>
+<text x="2103.49" y="925" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="13" font-weight="600" fill="#000000" fill-opacity="0.77" xml:space="preserve">Bits Monitor</text>
+<path d="M1913 937 H2294 V1067 A7 7 0 0 1 2287 1074 H1920 A7 7 0 0 1 1913 1067 V937 Z" fill="#000000" fill-opacity="0.5" filter="url(#g1)"/>
+<path d="M1912 932 H2295 V1063 A8 8 0 0 1 2287 1071 H1920 A8 8 0 0 1 1912 1063 V932 Z" fill="#1e293b"/>
+<path d="M1912 932 H2295 V1063 A8 8 0 0 1 2287 1071 H1920 A8 8 0 0 1 1912 1063 V932 Z M1913 932 H2294 V1063 A7 7 0 0 1 2287 1070 H1920 A7 7 0 0 1 1913 1063 V932 Z" fill-rule="evenodd" fill="#ffffff"/>
+<svg x="1929" y="948.5" width="349" height="106" viewBox="0 0 349 106" preserveAspectRatio="none">
+<path d="M11 8 L23 8 Q26 8 26 11 L26 23 Q26 26 23 26 L11 26 Q8 26 8 23 L8 11 Q8 8 11 8 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="17" y="19.98" fill="#dddddd" font-size="10.799999999999999px" font-family="system-ui, sans-serif" text-anchor="middle">64</text>
+<path d="M32 8 L44 8 Q47 8 47 11 L47 23 Q47 26 44 26 L32 26 Q29 26 29 23 L29 11 Q29 8 32 8 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="38" y="19.98" fill="#dddddd" font-size="10.799999999999999px" font-family="system-ui, sans-serif" text-anchor="middle">63</text>
+<path d="M53 8 L65 8 Q68 8 68 11 L68 23 Q68 26 65 26 L53 26 Q50 26 50 23 L50 11 Q50 8 53 8 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="59" y="19.98" fill="#dddddd" font-size="10.799999999999999px" font-family="system-ui, sans-serif" text-anchor="middle">62</text>
+<path d="M74 8 L86 8 Q89 8 89 11 L89 23 Q89 26 86 26 L74 26 Q71 26 71 23 L71 11 Q71 8 74 8 Z" fill="#f9e65c"/>
+<path d="M74 8 L86 8 Q89 8 89 11 L89 23 Q89 26 86 26 L74 26 Q71 26 71 23 L71 11 Q71 8 74 8 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="80" y="19.98" fill="#000000" font-size="10.799999999999999px" font-family="system-ui, sans-serif" font-weight="bold" text-anchor="middle">61</text>
+<path d="M95 8 L107 8 Q110 8 110 11 L110 23 Q110 26 107 26 L95 26 Q92 26 92 23 L92 11 Q92 8 95 8 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="101" y="19.98" fill="#dddddd" font-size="10.799999999999999px" font-family="system-ui, sans-serif" text-anchor="middle">60</text>
+<path d="M116 8 L128 8 Q131 8 131 11 L131 23 Q131 26 128 26 L116 26 Q113 26 113 23 L113 11 Q113 8 116 8 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="122" y="19.98" fill="#dddddd" font-size="10.799999999999999px" font-family="system-ui, sans-serif" text-anchor="middle">59</text>
+<path d="M137 8 L149 8 Q152 8 152 11 L152 23 Q152 26 149 26 L137 26 Q134 26 134 23 L134 11 Q134 8 137 8 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="143" y="19.98" fill="#dddddd" font-size="10.799999999999999px" font-family="system-ui, sans-serif" text-anchor="middle">58</text>
+<path d="M158 8 L170 8 Q173 8 173 11 L173 23 Q173 26 170 26 L158 26 Q155 26 155 23 L155 11 Q155 8 158 8 Z" fill="#f9e65c"/>
+<path d="M158 8 L170 8 Q173 8 173 11 L173 23 Q173 26 170 26 L158 26 Q155 26 155 23 L155 11 Q155 8 158 8 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="164" y="19.98" fill="#000000" font-size="10.799999999999999px" font-family="system-ui, sans-serif" font-weight="bold" text-anchor="middle">57</text>
+<path d="M179 8 L191 8 Q194 8 194 11 L194 23 Q194 26 191 26 L179 26 Q176 26 176 23 L176 11 Q176 8 179 8 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="185" y="19.98" fill="#dddddd" font-size="10.799999999999999px" font-family="system-ui, sans-serif" text-anchor="middle">56</text>
+<path d="M200 8 L212 8 Q215 8 215 11 L215 23 Q215 26 212 26 L200 26 Q197 26 197 23 L197 11 Q197 8 200 8 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="206" y="19.98" fill="#dddddd" font-size="10.799999999999999px" font-family="system-ui, sans-serif" text-anchor="middle">55</text>
+<path d="M221 8 L233 8 Q236 8 236 11 L236 23 Q236 26 233 26 L221 26 Q218 26 218 23 L218 11 Q218 8 221 8 Z" fill="#f9e65c"/>
+<path d="M221 8 L233 8 Q236 8 236 11 L236 23 Q236 26 233 26 L221 26 Q218 26 218 23 L218 11 Q218 8 221 8 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="227" y="19.98" fill="#000000" font-size="10.799999999999999px" font-family="system-ui, sans-serif" font-weight="bold" text-anchor="middle">54</text>
+<path d="M242 8 L254 8 Q257 8 257 11 L257 23 Q257 26 254 26 L242 26 Q239 26 239 23 L239 11 Q239 8 242 8 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="248" y="19.98" fill="#dddddd" font-size="10.799999999999999px" font-family="system-ui, sans-serif" text-anchor="middle">53</text>
+<path d="M263 8 L275 8 Q278 8 278 11 L278 23 Q278 26 275 26 L263 26 Q260 26 260 23 L260 11 Q260 8 263 8 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="269" y="19.98" fill="#dddddd" font-size="10.799999999999999px" font-family="system-ui, sans-serif" text-anchor="middle">52</text>
+<path d="M284 8 L296 8 Q299 8 299 11 L299 23 Q299 26 296 26 L284 26 Q281 26 281 23 L281 11 Q281 8 284 8 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="290" y="19.98" fill="#dddddd" font-size="10.799999999999999px" font-family="system-ui, sans-serif" text-anchor="middle">51</text>
+<path d="M305 8 L317 8 Q320 8 320 11 L320 23 Q320 26 317 26 L305 26 Q302 26 302 23 L302 11 Q302 8 305 8 Z" fill="#f9e65c"/>
+<path d="M305 8 L317 8 Q320 8 320 11 L320 23 Q320 26 317 26 L305 26 Q302 26 302 23 L302 11 Q302 8 305 8 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="311" y="19.98" fill="#000000" font-size="10.799999999999999px" font-family="system-ui, sans-serif" font-weight="bold" text-anchor="middle">50</text>
+<path d="M326 8 L338 8 Q341 8 341 11 L341 23 Q341 26 338 26 L326 26 Q323 26 323 23 L323 11 Q323 8 326 8 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="332" y="19.98" fill="#dddddd" font-size="10.799999999999999px" font-family="system-ui, sans-serif" text-anchor="middle">49</text>
+<path d="M11 32 L23 32 Q26 32 26 35 L26 47 Q26 50 23 50 L11 50 Q8 50 8 47 L8 35 Q8 32 11 32 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="17" y="43.98" fill="#dddddd" font-size="10.799999999999999px" font-family="system-ui, sans-serif" text-anchor="middle">48</text>
+<path d="M32 32 L44 32 Q47 32 47 35 L47 47 Q47 50 44 50 L32 50 Q29 50 29 47 L29 35 Q29 32 32 32 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="38" y="43.98" fill="#dddddd" font-size="10.799999999999999px" font-family="system-ui, sans-serif" text-anchor="middle">47</text>
+<path d="M53 32 L65 32 Q68 32 68 35 L68 47 Q68 50 65 50 L53 50 Q50 50 50 47 L50 35 Q50 32 53 32 Z" fill="#f9e65c"/>
+<path d="M53 32 L65 32 Q68 32 68 35 L68 47 Q68 50 65 50 L53 50 Q50 50 50 47 L50 35 Q50 32 53 32 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="59" y="43.98" fill="#000000" font-size="10.799999999999999px" font-family="system-ui, sans-serif" font-weight="bold" text-anchor="middle">46</text>
+<path d="M74 32 L86 32 Q89 32 89 35 L89 47 Q89 50 86 50 L74 50 Q71 50 71 47 L71 35 Q71 32 74 32 Z" fill="#f9e65c"/>
+<path d="M74 32 L86 32 Q89 32 89 35 L89 47 Q89 50 86 50 L74 50 Q71 50 71 47 L71 35 Q71 32 74 32 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="80" y="43.98" fill="#000000" font-size="10.799999999999999px" font-family="system-ui, sans-serif" font-weight="bold" text-anchor="middle">45</text>
+<path d="M95 32 L107 32 Q110 32 110 35 L110 47 Q110 50 107 50 L95 50 Q92 50 92 47 L92 35 Q92 32 95 32 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="101" y="43.98" fill="#dddddd" font-size="10.799999999999999px" font-family="system-ui, sans-serif" text-anchor="middle">44</text>
+<path d="M116 32 L128 32 Q131 32 131 35 L131 47 Q131 50 128 50 L116 50 Q113 50 113 47 L113 35 Q113 32 116 32 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="122" y="43.98" fill="#dddddd" font-size="10.799999999999999px" font-family="system-ui, sans-serif" text-anchor="middle">43</text>
+<path d="M137 32 L149 32 Q152 32 152 35 L152 47 Q152 50 149 50 L137 50 Q134 50 134 47 L134 35 Q134 32 137 32 Z" fill="#f9e65c"/>
+<path d="M137 32 L149 32 Q152 32 152 35 L152 47 Q152 50 149 50 L137 50 Q134 50 134 47 L134 35 Q134 32 137 32 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="143" y="43.98" fill="#000000" font-size="10.799999999999999px" font-family="system-ui, sans-serif" font-weight="bold" text-anchor="middle">42</text>
+<path d="M158 32 L170 32 Q173 32 173 35 L173 47 Q173 50 170 50 L158 50 Q155 50 155 47 L155 35 Q155 32 158 32 Z" fill="#f9e65c"/>
+<path d="M158 32 L170 32 Q173 32 173 35 L173 47 Q173 50 170 50 L158 50 Q155 50 155 47 L155 35 Q155 32 158 32 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="164" y="43.98" fill="#000000" font-size="10.799999999999999px" font-family="system-ui, sans-serif" font-weight="bold" text-anchor="middle">41</text>
+<path d="M179 32 L191 32 Q194 32 194 35 L194 47 Q194 50 191 50 L179 50 Q176 50 176 47 L176 35 Q176 32 179 32 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="185" y="43.98" fill="#dddddd" font-size="10.799999999999999px" font-family="system-ui, sans-serif" text-anchor="middle">40</text>
+<path d="M200 32 L212 32 Q215 32 215 35 L215 47 Q215 50 212 50 L200 50 Q197 50 197 47 L197 35 Q197 32 200 32 Z" fill="#f9e65c"/>
+<path d="M200 32 L212 32 Q215 32 215 35 L215 47 Q215 50 212 50 L200 50 Q197 50 197 47 L197 35 Q197 32 200 32 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="206" y="43.98" fill="#000000" font-size="10.799999999999999px" font-family="system-ui, sans-serif" font-weight="bold" text-anchor="middle">39</text>
+<path d="M221 32 L233 32 Q236 32 236 35 L236 47 Q236 50 233 50 L221 50 Q218 50 218 47 L218 35 Q218 32 221 32 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="227" y="43.98" fill="#dddddd" font-size="10.799999999999999px" font-family="system-ui, sans-serif" text-anchor="middle">38</text>
+<path d="M242 32 L254 32 Q257 32 257 35 L257 47 Q257 50 254 50 L242 50 Q239 50 239 47 L239 35 Q239 32 242 32 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="248" y="43.98" fill="#dddddd" font-size="10.799999999999999px" font-family="system-ui, sans-serif" text-anchor="middle">37</text>
+<path d="M263 32 L275 32 Q278 32 278 35 L278 47 Q278 50 275 50 L263 50 Q260 50 260 47 L260 35 Q260 32 263 32 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="269" y="43.98" fill="#dddddd" font-size="10.799999999999999px" font-family="system-ui, sans-serif" text-anchor="middle">36</text>
+<path d="M284 32 L296 32 Q299 32 299 35 L299 47 Q299 50 296 50 L284 50 Q281 50 281 47 L281 35 Q281 32 284 32 Z" fill="#f9e65c"/>
+<path d="M284 32 L296 32 Q299 32 299 35 L299 47 Q299 50 296 50 L284 50 Q281 50 281 47 L281 35 Q281 32 284 32 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="290" y="43.98" fill="#000000" font-size="10.799999999999999px" font-family="system-ui, sans-serif" font-weight="bold" text-anchor="middle">35</text>
+<path d="M305 32 L317 32 Q320 32 320 35 L320 47 Q320 50 317 50 L305 50 Q302 50 302 47 L302 35 Q302 32 305 32 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="311" y="43.98" fill="#dddddd" font-size="10.799999999999999px" font-family="system-ui, sans-serif" text-anchor="middle">34</text>
+<path d="M326 32 L338 32 Q341 32 341 35 L341 47 Q341 50 338 50 L326 50 Q323 50 323 47 L323 35 Q323 32 326 32 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="332" y="43.98" fill="#dddddd" font-size="10.799999999999999px" font-family="system-ui, sans-serif" text-anchor="middle">33</text>
+<path d="M11 56 L23 56 Q26 56 26 59 L26 71 Q26 74 23 74 L11 74 Q8 74 8 71 L8 59 Q8 56 11 56 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="17" y="67.98" fill="#dddddd" font-size="10.799999999999999px" font-family="system-ui, sans-serif" text-anchor="middle">32</text>
+<path d="M32 56 L44 56 Q47 56 47 59 L47 71 Q47 74 44 74 L32 74 Q29 74 29 71 L29 59 Q29 56 32 56 Z" fill="#f9e65c"/>
+<path d="M32 56 L44 56 Q47 56 47 59 L47 71 Q47 74 44 74 L32 74 Q29 74 29 71 L29 59 Q29 56 32 56 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="38" y="67.98" fill="#000000" font-size="10.799999999999999px" font-family="system-ui, sans-serif" font-weight="bold" text-anchor="middle">31</text>
+<path d="M53 56 L65 56 Q68 56 68 59 L68 71 Q68 74 65 74 L53 74 Q50 74 50 71 L50 59 Q50 56 53 56 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="59" y="67.98" fill="#dddddd" font-size="10.799999999999999px" font-family="system-ui, sans-serif" text-anchor="middle">30</text>
+<path d="M74 56 L86 56 Q89 56 89 59 L89 71 Q89 74 86 74 L74 74 Q71 74 71 71 L71 59 Q71 56 74 56 Z" fill="#f9e65c"/>
+<path d="M74 56 L86 56 Q89 56 89 59 L89 71 Q89 74 86 74 L74 74 Q71 74 71 71 L71 59 Q71 56 74 56 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="80" y="67.98" fill="#000000" font-size="10.799999999999999px" font-family="system-ui, sans-serif" font-weight="bold" text-anchor="middle">29</text>
+<path d="M95 56 L107 56 Q110 56 110 59 L110 71 Q110 74 107 74 L95 74 Q92 74 92 71 L92 59 Q92 56 95 56 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="101" y="67.98" fill="#dddddd" font-size="10.799999999999999px" font-family="system-ui, sans-serif" text-anchor="middle">28</text>
+<path d="M116 56 L128 56 Q131 56 131 59 L131 71 Q131 74 128 74 L116 74 Q113 74 113 71 L113 59 Q113 56 116 56 Z" fill="#f9e65c"/>
+<path d="M116 56 L128 56 Q131 56 131 59 L131 71 Q131 74 128 74 L116 74 Q113 74 113 71 L113 59 Q113 56 116 56 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="122" y="67.98" fill="#000000" font-size="10.799999999999999px" font-family="system-ui, sans-serif" font-weight="bold" text-anchor="middle">27</text>
+<path d="M137 56 L149 56 Q152 56 152 59 L152 71 Q152 74 149 74 L137 74 Q134 74 134 71 L134 59 Q134 56 137 56 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="143" y="67.98" fill="#dddddd" font-size="10.799999999999999px" font-family="system-ui, sans-serif" text-anchor="middle">26</text>
+<path d="M158 56 L170 56 Q173 56 173 59 L173 71 Q173 74 170 74 L158 74 Q155 74 155 71 L155 59 Q155 56 158 56 Z" fill="#f9e65c"/>
+<path d="M158 56 L170 56 Q173 56 173 59 L173 71 Q173 74 170 74 L158 74 Q155 74 155 71 L155 59 Q155 56 158 56 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="164" y="67.98" fill="#000000" font-size="10.799999999999999px" font-family="system-ui, sans-serif" font-weight="bold" text-anchor="middle">25</text>
+<path d="M179 56 L191 56 Q194 56 194 59 L194 71 Q194 74 191 74 L179 74 Q176 74 176 71 L176 59 Q176 56 179 56 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="185" y="67.98" fill="#dddddd" font-size="10.799999999999999px" font-family="system-ui, sans-serif" text-anchor="middle">24</text>
+<path d="M200 56 L212 56 Q215 56 215 59 L215 71 Q215 74 212 74 L200 74 Q197 74 197 71 L197 59 Q197 56 200 56 Z" fill="#f9e65c"/>
+<path d="M200 56 L212 56 Q215 56 215 59 L215 71 Q215 74 212 74 L200 74 Q197 74 197 71 L197 59 Q197 56 200 56 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="206" y="67.98" fill="#000000" font-size="10.799999999999999px" font-family="system-ui, sans-serif" font-weight="bold" text-anchor="middle">23</text>
+<path d="M221 56 L233 56 Q236 56 236 59 L236 71 Q236 74 233 74 L221 74 Q218 74 218 71 L218 59 Q218 56 221 56 Z" fill="#f9e65c"/>
+<path d="M221 56 L233 56 Q236 56 236 59 L236 71 Q236 74 233 74 L221 74 Q218 74 218 71 L218 59 Q218 56 221 56 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="227" y="67.98" fill="#000000" font-size="10.799999999999999px" font-family="system-ui, sans-serif" font-weight="bold" text-anchor="middle">22</text>
+<path d="M242 56 L254 56 Q257 56 257 59 L257 71 Q257 74 254 74 L242 74 Q239 74 239 71 L239 59 Q239 56 242 56 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="248" y="67.98" fill="#dddddd" font-size="10.799999999999999px" font-family="system-ui, sans-serif" text-anchor="middle">21</text>
+<path d="M263 56 L275 56 Q278 56 278 59 L278 71 Q278 74 275 74 L263 74 Q260 74 260 71 L260 59 Q260 56 263 56 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="269" y="67.98" fill="#dddddd" font-size="10.799999999999999px" font-family="system-ui, sans-serif" text-anchor="middle">20</text>
+<path d="M284 56 L296 56 Q299 56 299 59 L299 71 Q299 74 296 74 L284 74 Q281 74 281 71 L281 59 Q281 56 284 56 Z" fill="#f9e65c"/>
+<path d="M284 56 L296 56 Q299 56 299 59 L299 71 Q299 74 296 74 L284 74 Q281 74 281 71 L281 59 Q281 56 284 56 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="290" y="67.98" fill="#000000" font-size="10.799999999999999px" font-family="system-ui, sans-serif" font-weight="bold" text-anchor="middle">19</text>
+<path d="M305 56 L317 56 Q320 56 320 59 L320 71 Q320 74 317 74 L305 74 Q302 74 302 71 L302 59 Q302 56 305 56 Z" fill="#f9e65c"/>
+<path d="M305 56 L317 56 Q320 56 320 59 L320 71 Q320 74 317 74 L305 74 Q302 74 302 71 L302 59 Q302 56 305 56 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="311" y="67.98" fill="#000000" font-size="10.799999999999999px" font-family="system-ui, sans-serif" font-weight="bold" text-anchor="middle">18</text>
+<path d="M326 56 L338 56 Q341 56 341 59 L341 71 Q341 74 338 74 L326 74 Q323 74 323 71 L323 59 Q323 56 326 56 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="332" y="67.98" fill="#dddddd" font-size="10.799999999999999px" font-family="system-ui, sans-serif" text-anchor="middle">17</text>
+<path d="M11 80 L23 80 Q26 80 26 83 L26 95 Q26 98 23 98 L11 98 Q8 98 8 95 L8 83 Q8 80 11 80 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="17" y="91.98" fill="#dddddd" font-size="10.799999999999999px" font-family="system-ui, sans-serif" text-anchor="middle">16</text>
+<path d="M32 80 L44 80 Q47 80 47 83 L47 95 Q47 98 44 98 L32 98 Q29 98 29 95 L29 83 Q29 80 32 80 Z" fill="#f9e65c"/>
+<path d="M32 80 L44 80 Q47 80 47 83 L47 95 Q47 98 44 98 L32 98 Q29 98 29 95 L29 83 Q29 80 32 80 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="38" y="91.98" fill="#000000" font-size="10.799999999999999px" font-family="system-ui, sans-serif" font-weight="bold" text-anchor="middle">15</text>
+<path d="M53 80 L65 80 Q68 80 68 83 L68 95 Q68 98 65 98 L53 98 Q50 98 50 95 L50 83 Q50 80 53 80 Z" fill="#f9e65c"/>
+<path d="M53 80 L65 80 Q68 80 68 83 L68 95 Q68 98 65 98 L53 98 Q50 98 50 95 L50 83 Q50 80 53 80 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="59" y="91.98" fill="#000000" font-size="10.799999999999999px" font-family="system-ui, sans-serif" font-weight="bold" text-anchor="middle">14</text>
+<path d="M74 80 L86 80 Q89 80 89 83 L89 95 Q89 98 86 98 L74 98 Q71 98 71 95 L71 83 Q71 80 74 80 Z" fill="#f9e65c"/>
+<path d="M74 80 L86 80 Q89 80 89 83 L89 95 Q89 98 86 98 L74 98 Q71 98 71 95 L71 83 Q71 80 74 80 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="80" y="91.98" fill="#000000" font-size="10.799999999999999px" font-family="system-ui, sans-serif" font-weight="bold" text-anchor="middle">13</text>
+<path d="M95 80 L107 80 Q110 80 110 83 L110 95 Q110 98 107 98 L95 98 Q92 98 92 95 L92 83 Q92 80 95 80 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="101" y="91.98" fill="#dddddd" font-size="10.799999999999999px" font-family="system-ui, sans-serif" text-anchor="middle">12</text>
+<path d="M116 80 L128 80 Q131 80 131 83 L131 95 Q131 98 128 98 L116 98 Q113 98 113 95 L113 83 Q113 80 116 80 Z" fill="#f9e65c"/>
+<path d="M116 80 L128 80 Q131 80 131 83 L131 95 Q131 98 128 98 L116 98 Q113 98 113 95 L113 83 Q113 80 116 80 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="122" y="91.98" fill="#000000" font-size="10.799999999999999px" font-family="system-ui, sans-serif" font-weight="bold" text-anchor="middle">11</text>
+<path d="M137 80 L149 80 Q152 80 152 83 L152 95 Q152 98 149 98 L137 98 Q134 98 134 95 L134 83 Q134 80 137 80 Z" fill="#f9e65c"/>
+<path d="M137 80 L149 80 Q152 80 152 83 L152 95 Q152 98 149 98 L137 98 Q134 98 134 95 L134 83 Q134 80 137 80 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="143" y="91.98" fill="#000000" font-size="10.799999999999999px" font-family="system-ui, sans-serif" font-weight="bold" text-anchor="middle">10</text>
+<path d="M158 80 L170 80 Q173 80 173 83 L173 95 Q173 98 170 98 L158 98 Q155 98 155 95 L155 83 Q155 80 158 80 Z" fill="#f9e65c"/>
+<path d="M158 80 L170 80 Q173 80 173 83 L173 95 Q173 98 170 98 L158 98 Q155 98 155 95 L155 83 Q155 80 158 80 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="164" y="91.98" fill="#000000" font-size="10.799999999999999px" font-family="system-ui, sans-serif" font-weight="bold" text-anchor="middle">9</text>
+<path d="M179 80 L191 80 Q194 80 194 83 L194 95 Q194 98 191 98 L179 98 Q176 98 176 95 L176 83 Q176 80 179 80 Z" fill="#f9e65c"/>
+<path d="M179 80 L191 80 Q194 80 194 83 L194 95 Q194 98 191 98 L179 98 Q176 98 176 95 L176 83 Q176 80 179 80 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="185" y="91.98" fill="#000000" font-size="10.799999999999999px" font-family="system-ui, sans-serif" font-weight="bold" text-anchor="middle">8</text>
+<path d="M200 80 L212 80 Q215 80 215 83 L215 95 Q215 98 212 98 L200 98 Q197 98 197 95 L197 83 Q197 80 200 80 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="206" y="91.98" fill="#dddddd" font-size="10.799999999999999px" font-family="system-ui, sans-serif" text-anchor="middle">7</text>
+<path d="M221 80 L233 80 Q236 80 236 83 L236 95 Q236 98 233 98 L221 98 Q218 98 218 95 L218 83 Q218 80 221 80 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="227" y="91.98" fill="#dddddd" font-size="10.799999999999999px" font-family="system-ui, sans-serif" text-anchor="middle">6</text>
+<path d="M242 80 L254 80 Q257 80 257 83 L257 95 Q257 98 254 98 L242 98 Q239 98 239 95 L239 83 Q239 80 242 80 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="248" y="91.98" fill="#dddddd" font-size="10.799999999999999px" font-family="system-ui, sans-serif" text-anchor="middle">5</text>
+<path d="M263 80 L275 80 Q278 80 278 83 L278 95 Q278 98 275 98 L263 98 Q260 98 260 95 L260 83 Q260 80 263 80 Z" fill="#f9e65c"/>
+<path d="M263 80 L275 80 Q278 80 278 83 L278 95 Q278 98 275 98 L263 98 Q260 98 260 95 L260 83 Q260 80 263 80 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="269" y="91.98" fill="#000000" font-size="10.799999999999999px" font-family="system-ui, sans-serif" font-weight="bold" text-anchor="middle">4</text>
+<path d="M284 80 L296 80 Q299 80 299 83 L299 95 Q299 98 296 98 L284 98 Q281 98 281 95 L281 83 Q281 80 284 80 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="290" y="91.98" fill="#dddddd" font-size="10.799999999999999px" font-family="system-ui, sans-serif" text-anchor="middle">3</text>
+<path d="M305 80 L317 80 Q320 80 320 83 L320 95 Q320 98 317 98 L305 98 Q302 98 302 95 L302 83 Q302 80 305 80 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="311" y="91.98" fill="#dddddd" font-size="10.799999999999999px" font-family="system-ui, sans-serif" text-anchor="middle">2</text>
+<path d="M326 80 L338 80 Q341 80 341 83 L341 95 Q341 98 338 98 L326 98 Q323 98 323 95 L323 83 Q323 80 326 80 Z" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="332" y="91.98" fill="#dddddd" font-size="10.799999999999999px" font-family="system-ui, sans-serif" text-anchor="middle">1</text>
+</svg>
+<rect x="1907" y="997" width="10" height="10" rx="5" fill="#e977c3" stroke="#1e293b" stroke-width="2"/>
+</g>
+<g data-node="mpast">
+<path d="M1920 1328 H2106 A8 8 0 0 1 2114 1336 V1352 H1912 V1336 A8 8 0 0 1 1920 1328 Z" fill="#ffffff"/>
+<path d="M1920 1328 H2106 A8 8 0 0 1 2114 1336 V1352 H1912 V1336 A8 8 0 0 1 1920 1328 Z M1920 1329 H2106 A7 7 0 0 1 2113 1336 V1352 H1913 V1336 A7 7 0 0 1 1920 1329 Z" fill-rule="evenodd" fill="#ffffff"/>
+<text x="2012.99" y="1345" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="13" font-weight="600" fill="#000000" fill-opacity="0.77" xml:space="preserve">Number Monitor</text>
+<path d="M1913 1357 H2113 V1431 A7 7 0 0 1 2106 1438 H1920 A7 7 0 0 1 1913 1431 V1357 Z" fill="#000000" fill-opacity="0.5" filter="url(#g1)"/>
+<path d="M1912 1352 H2114 V1427 A8 8 0 0 1 2106 1435 H1920 A8 8 0 0 1 1912 1427 V1352 Z" fill="#1e293b"/>
+<path d="M1912 1352 H2114 V1427 A8 8 0 0 1 2106 1435 H1920 A8 8 0 0 1 1912 1427 V1352 Z M1913 1352 H2113 V1427 A7 7 0 0 1 2106 1434 H1920 A7 7 0 0 1 1913 1427 V1352 Z" fill-rule="evenodd" fill="#ffffff"/>
+<text x="1972.11" y="1397.5" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="12" font-weight="400" font-style="italic" fill="#9fa6ad" xml:space="preserve">No input value</text>
+<rect x="1907" y="1389" width="10" height="10" rx="5" fill="#ef4444" stroke="#1e293b" stroke-width="2"/>
+</g>
+<g data-node="mjoin">
+<path d="M1920 1112 H2250 A8 8 0 0 1 2258 1120 V1136 H1912 V1120 A8 8 0 0 1 1920 1112 Z" fill="#ffffff"/>
+<path d="M1920 1112 H2250 A8 8 0 0 1 2258 1120 V1136 H1912 V1120 A8 8 0 0 1 1920 1112 Z M1920 1113 H2250 A7 7 0 0 1 2257 1120 V1136 H1913 V1120 A7 7 0 0 1 1920 1113 Z" fill-rule="evenodd" fill="#ffffff"/>
+<text x="2084.99" y="1129" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="13" font-weight="600" fill="#000000" fill-opacity="0.77" xml:space="preserve">Number Monitor</text>
+<path d="M1913 1141 H2257 V1284 A7 7 0 0 1 2250 1291 H1920 A7 7 0 0 1 1913 1284 V1141 Z" fill="#000000" fill-opacity="0.5" filter="url(#g1)"/>
+<path d="M1912 1136 H2258 V1280 A8 8 0 0 1 2250 1288 H1920 A8 8 0 0 1 1912 1280 V1136 Z" fill="#1e293b"/>
+<path d="M1912 1136 H2258 V1280 A8 8 0 0 1 2250 1288 H1920 A8 8 0 0 1 1912 1280 V1136 Z M1913 1136 H2257 V1280 A7 7 0 0 1 2250 1287 H1920 A7 7 0 0 1 1913 1280 V1136 Z" fill-rule="evenodd" fill="#ffffff"/>
+<text x="2085" y="1175.5" text-anchor="middle" font-family="monospace" font-size="24" font-weight="700" fill="#f8fafc" xml:space="preserve">1311768465155175236</text>
+<rect x="2024" y="1180" width="122" height="15" rx="6" fill="#171a1c" opacity="0.8"/>
+<path d="M2030 1180 H2074 V1194 H2030 V1180 Z M2030 1180 H2073 V1194 H2030 V1180 Z" fill-rule="evenodd" fill="#32383e" opacity="0.8"/>
+<text x="2031.75" y="1191.3" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="11.2" font-weight="400" fill="#9fa6ad" opacity="0.8" xml:space="preserve">64 BIT</text>
+<text x="2079.66" y="1191.3" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="11.2" font-weight="400" fill="#9fa6ad" opacity="0.8" xml:space="preserve">UNSIGNED</text>
+<svg x="1925" y="1196.86" width="320" height="23.88" viewBox="0 0 320 24" preserveAspectRatio="none" opacity="0.8">
+<circle cx="5.97" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="15.91" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="25.84" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="35.78" cy="5.97" r="3.97" fill="#f9e65c"/>
+<circle cx="45.72" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="55.66" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="65.59" cy="5.97" r="3.97" fill="#f9e65c"/>
+<circle cx="75.53" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="85.47" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="95.41" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="105.34" cy="5.97" r="3.97" fill="#f9e65c"/>
+<circle cx="115.28" cy="5.97" r="3.97" fill="#f9e65c"/>
+<circle cx="125.22" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="135.16" cy="5.97" r="3.97" fill="#f9e65c"/>
+<circle cx="145.09" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="155.03" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="164.97" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="174.91" cy="5.97" r="3.97" fill="#f9e65c"/>
+<circle cx="184.84" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="194.78" cy="5.97" r="3.97" fill="#f9e65c"/>
+<circle cx="204.72" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="214.66" cy="5.97" r="3.97" fill="#f9e65c"/>
+<circle cx="224.59" cy="5.97" r="3.97" fill="#f9e65c"/>
+<circle cx="234.53" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="244.47" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="254.41" cy="5.97" r="3.97" fill="#f9e65c"/>
+<circle cx="264.34" cy="5.97" r="3.97" fill="#f9e65c"/>
+<circle cx="274.28" cy="5.97" r="3.97" fill="#f9e65c"/>
+<circle cx="284.22" cy="5.97" r="3.97" fill="#f9e65c"/>
+<circle cx="294.16" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="304.09" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="314.03" cy="5.97" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="5.97" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="15.91" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="25.84" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="35.78" cy="17.91" r="3.97" fill="#f9e65c"/>
+<circle cx="45.72" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="55.66" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="65.59" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="75.53" cy="17.91" r="3.97" fill="#f9e65c"/>
+<circle cx="85.47" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="95.41" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="105.34" cy="17.91" r="3.97" fill="#f9e65c"/>
+<circle cx="115.28" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="125.22" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="135.16" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="145.09" cy="17.91" r="3.97" fill="#f9e65c"/>
+<circle cx="155.03" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="164.97" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="174.91" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="184.84" cy="17.91" r="3.97" fill="#f9e65c"/>
+<circle cx="194.78" cy="17.91" r="3.97" fill="#f9e65c"/>
+<circle cx="204.72" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="214.66" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="224.59" cy="17.91" r="3.97" fill="#f9e65c"/>
+<circle cx="234.53" cy="17.91" r="3.97" fill="#f9e65c"/>
+<circle cx="244.47" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="254.41" cy="17.91" r="3.97" fill="#f9e65c"/>
+<circle cx="264.34" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="274.28" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="284.22" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="294.16" cy="17.91" r="3.97" fill="#f9e65c"/>
+<circle cx="304.09" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+<circle cx="314.03" cy="17.91" r="3.97" fill="none" stroke="#555555" stroke-width="1"/>
+</svg>
+<text x="2085" y="1255.73" text-anchor="middle" font-family="monospace" font-size="24" font-weight="700" fill="#f8fafc" xml:space="preserve">1234567811223344</text>
+<rect x="2055" y="1261" width="60" height="14" rx="6" fill="#171a1c" opacity="0.8"/>
+<text x="2063.19" y="1271.53" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="11.2" font-weight="400" fill="#9fa6ad" opacity="0.8" xml:space="preserve">BASE 16</text>
+<rect x="1907" y="1207" width="10" height="10" rx="5" fill="#e977c3" stroke="#1e293b" stroke-width="2"/>
+</g>
+<g data-node="unknown">
+<path d="M1920 1476 H2106 A8 8 0 0 1 2114 1484 V1500 H1912 V1484 A8 8 0 0 1 1920 1476 Z" fill="#3b82f6"/>
+<path d="M1920 1476 H2106 A8 8 0 0 1 2114 1484 V1500 H1912 V1484 A8 8 0 0 1 1920 1476 Z M1920 1477 H2106 A7 7 0 0 1 2113 1484 V1500 H1913 V1484 A7 7 0 0 1 1920 1477 Z" fill-rule="evenodd" fill="#3b82f6"/>
+<text x="2012.99" y="1493" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="13" font-weight="600" fill="#000000" fill-opacity="0.77" xml:space="preserve">composer</text>
+<path d="M1913 1505 H2113 V1553 A7 7 0 0 1 2106 1560 H1920 A7 7 0 0 1 1913 1553 V1505 Z" fill="#000000" fill-opacity="0.5" filter="url(#g1)"/>
+<path d="M1912 1500 H2114 V1549 A8 8 0 0 1 2106 1557 H1920 A8 8 0 0 1 1912 1549 V1500 Z" fill="#1e293b"/>
+<path d="M1912 1500 H2114 V1549 A8 8 0 0 1 2106 1557 H1920 A8 8 0 0 1 1912 1549 V1500 Z M1913 1500 H2113 V1549 A7 7 0 0 1 2106 1556 H1920 A7 7 0 0 1 1913 1549 V1500 Z" fill-rule="evenodd" fill="#3b82f6"/>
+<text x="2013" y="1534.5" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'" font-size="16" font-weight="400" font-style="italic" fill="#3b82f6" xml:space="preserve">Unknown node type</text>
+</g>
+</svg>

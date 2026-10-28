@@ -1,0 +1,348 @@
+# Document v2 (`*.words.bineye`)
+
+The document format written by BinEye 2.0. It reads every older document (v1: 1.5.4, the VS Code
+extension's template and the unreleased calculator variant, see [Document v1](DOCUMENT_V1.md)),
+upgrades it in memory and writes v2 on the next save, silently (decision D4).
+
+A number-only v2 document still opens in 1.5.4 (D3): number sheets keep the 1.5.4 fields and
+encodings and only add `type`.
+
+Fixtures: `src-shared/typescript/format/__fixtures__/v2/` (the expected v2 form of every legacy
+fixture that loads), `__fixtures__/edge-cases/v2-unknown-node-type.words.bineye`,
+`__fixtures__/edge-cases/v2-unknown-node-subtype.words.bineye`,
+`__fixtures__/edge-cases/v2-unknown-operation.words.bineye`,
+`__fixtures__/edge-cases/v2-bit-range.words.bineye` and
+`__fixtures__/edge-cases/v2-composer-converter.words.bineye`.
+
+## Text form
+
+`JSON.stringify(document, null, 2)`: 2-space indent, no trailing newline, keys in the order shown
+below. In VS Code the webview sends the same JSON data (`updateDocument`) and the extension writes it
+with the same call.
+
+Readers must not depend on key order.
+
+## Example
+
+```jsonc
+{
+  "tool": "words",
+  "version": 2,
+  "sheets": [
+    {
+      "id": "sheetA0000000000000001",
+      "displayName": "Number A",
+      "type": "number",
+      "int": "0x1122334455667788",
+      "intResolution": 64,
+      "signMap": { "0:64": true, "1:8": true },
+      "numberDefinitions": [
+        { "type": "integer", "bits": 64, "visible": true },
+        { "type": "integer", "bits": 32, "visible": true },
+        { "type": "integer", "bits": 16, "visible": false },
+        { "type": "integer", "bits": 8, "visible": true },
+        { "type": "color32", "bits": 32, "visible": true }
+      ],
+      "converters": ["A2", "A16"]
+    },
+    {
+      "id": "sheetC0000000000000002",
+      "displayName": "Calculator A",
+      "type": "calculator",
+      "zoom": 1,
+      "pan": { "x": 0, "y": 0 },
+      "nodes": [
+        { "id": "n8", "type": "number", "x": 0, "y": 0, "refId": null,
+          "int": "0xf0", "intResolution": 8, "signMap": { "0:8": true } },
+        { "id": "link", "type": "number", "x": 0, "y": 120, "refId": "sheetA0000000000000001" },
+        { "id": "and", "type": "operation", "x": 300, "y": 0, "operation": "bitwise-and", "inputCount": 2 },
+        { "id": "words", "type": "selector", "x": 600, "y": 0, "selectorType": "integer-words",
+          "selections": [{ "bits": 32, "index": 1 }, { "bits": 8, "index": 0 }] },
+        { "id": "mon", "type": "monitor", "x": 900, "y": 0, "monitorType": "number",
+          "converters": ["A16"], "signed": false }
+      ],
+      "edges": [
+        { "from": { "node": "n8", "port": "output" }, "to": { "node": "and", "port": "input-a" } },
+        { "from": { "node": "link", "port": "output" }, "to": { "node": "and", "port": "input-b" } },
+        { "from": { "node": "link", "port": "output" }, "to": { "node": "words", "port": "input" } },
+        { "from": { "node": "words", "port": "output-32-1" }, "to": { "node": "mon", "port": "input" } }
+      ]
+    }
+  ]
+}
+```
+
+## Document
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `tool` | `"words"` | anything else: `invalidStructure` |
+| `version` | `2` | see [Versions](#versions) |
+| `sheets` | array of number and calculator sheets | may be empty; a sheet with an unknown `type` fails the document (unknown *node* kinds don't, see [D7](#unknown-node-kinds-d7)) |
+
+### Versions
+
+| `version` | Reader |
+| --- | --- |
+| `1` | read with the frozen v1 schema, then [upgraded](#upgrading-v1) to v2 |
+| `2` | read as v2 |
+| an integer above 2 | refused: `newerVersion` ("made with a newer version of BinEye") |
+| anything else (missing, not an integer, ≤ 0) | refused: `invalidStructure`, as before |
+
+A v2 document must say `type` on every sheet: a document that says `version: 2` but has v1-shaped
+sheets (no `type`) is refused with `notToolDocument`.
+
+## Number sheet
+
+The 1.5.4 fields and encodings, plus `type`.
+
+| Field | Type | Written | Read |
+| --- | --- | --- | --- |
+| `id` | string | | required |
+| `displayName` | string | | required |
+| `type` | `"number"` | always | required |
+| `int` | string | `"0x"` + lowercase hex of the value masked to `intResolution`, no padding (`"0x0"` for zero) | see [Integers](#integers) |
+| `intResolution` | `8 \| 16 \| 32 \| 64 \| 128 \| 256 \| 512 \| 1024` | | required |
+| `signMap` | `Record<"<blockIndex>:<wordBits>", boolean>` | always (`{}` when empty) | optional, missing → `{}` |
+| `numberDefinitions` | array of `{type: "integer" \| "float" \| "color32", bits, visible}` | normalized (below) | required, then normalized |
+| `converters` | string array | when set, as stored | optional, kept as written (unknown names too) |
+
+`signMap` keys and `converters` entries mean the same as in v1 (see
+[Document v1](DOCUMENT_V1.md#document-fields)). The persisted name stays `converters`; code and UI
+may call them "formats" (D13).
+
+**`numberDefinitions` normalization** (on read and on write, the same as
+`NumberDefinitions.createDefinitions`): one `integer` row per size from `intResolution` down to 8,
+then `color32`/32. Each row takes `visible` from a matching existing row, and is visible when there
+is none. Other rows (for example `float`, or sizes above the resolution) are dropped.
+
+## Calculator sheet
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `id`, `displayName` | string | |
+| `type` | `"calculator"` | |
+| `zoom` | number | |
+| `pan` | `{x: number, y: number}` | |
+| `nodes` | array of nodes | |
+| `edges` | array of edges | each connection stored once |
+
+### Nodes
+
+Every node has `id` (string), `type`, `x`, `y` (numbers: the top-left corner in world coordinates).
+There is no `connections` field: connections are [`edges`](#edges).
+
+| `type` | Own fields | Notes |
+| --- | --- | --- |
+| `number` | `refId: string \| null`; with `refId: null` also `int`, `intResolution`, `signMap` | A **Number** has `refId: null` and its value, with the same names and encodings as a number sheet (D8). A **Number Link** has `refId` (a number sheet id) and no value fields; value fields on a link are dropped when read. A Number without `int`/`intResolution` is refused (`notToolDocument`) |
+| `operation` | `operation`, `inputCount?` | `operation`: `bitwise-not`, `bitwise-and`, `bitwise-or`, `bitwise-xor`, `shift-left`, `shift-right`, `shift-right-unsigned`. AND/OR/XOR carry `inputCount` (2–6) |
+| `mapper` | `mapType`: `bits` \| `color32` | |
+| `selector` | `selectorType`: `integer-words` \| `color-rgba` \| `bit-range`; `selections` on Integer Words; `ranges?` on Bit Range | see below |
+| `composer` | `composerType`: `integer-words` \| `color-rgba`; `wordBits?`, `wordCount?` on Integer Words | see below |
+| `converter` | `converterType`: `endianness` | no fields of its own |
+| `monitor` | `monitorType`: `number` \| `color` \| `bits`; `converters?: string[]`, `signed?: boolean` | `converters` and `signed` are kept on every monitor type when present (the UI writes them on all) |
+
+**Integer Words selections.** `selections: {bits: number, index: number}[]` lists the selected words
+(`index` is 0-based from the least significant end, as in `signMap`), connected or not, in the order
+they were selected. It is always written on Integer Words selectors (`[]` when none) and never on
+the other selector types (dropped when read). The port ids stay `output-<bits>-<index>`.
+
+**Bit Range ranges.** `ranges: {id: string, start: number, length: number}[]` lists a Bit Range
+selector's ranges in output order ([Selector](../sheets/calculator/nodes/SELECTOR.md#3-bit-range-selector)).
+`start` is the range's lowest bit, counted from 0 at the least significant end; `length` is its
+number of bits. `id` is the range's output port id (a `nanoid()` made when the range is added),
+so edges name it: `{ "from": { "node": "range", "port": "<id>" }, ... }`.
+
+- Read: integers with `start` ≥ 0, `length` ≥ 1 and `start + length` ≤ 1024; ids unique within
+  the node and not `input` (the selector's input port). Anything else is an invalid field and fails
+  the document. A range that ends past its input's width is valid data (the calculator marks it
+  invalid).
+- Optional: a Bit Range selector stored without `ranges` (the type was in the schema before it was
+  built) is held without it, has no ranges, and is written back without it until a range is added.
+  `ranges: []` is kept as written.
+- Written on Bit Range selectors when present, keys in the order `id`, `start`, `length`; never on
+  the other selector types (dropped when read).
+
+```jsonc
+{ "id": "range", "type": "selector", "x": 300, "y": 0, "selectorType": "bit-range",
+  "ranges": [{ "id": "lowByte", "start": 0, "length": 8 }, { "id": "bit31", "start": 31, "length": 1 }] }
+```
+
+**Integer Words composer words.** `wordBits` (8, 16, 32, 64, 128, 256 or 512) and `wordCount` (2,
+4 or 8) set an Integer Words composer's inputs: `wordCount` words of `wordBits` bits
+([Composer](../sheets/calculator/nodes/COMPOSER.md#integer-words-composer-composerinteger-words)).
+
+- Read: a value outside these lists, or `wordBits × wordCount` over 1024, is an invalid field and
+  fails the document. Either field may be absent: `wordBits` reads as 32, `wordCount` as 2 (the
+  product is checked with these defaults).
+- Written on Integer Words composers when present (the app writes both on a new node), `wordBits`
+  first; never on the Color RGBA composer (checked as above, then dropped when read).
+
+```jsonc
+{ "id": "join", "type": "composer", "x": 300, "y": 0, "composerType": "integer-words",
+  "wordBits": 32, "wordCount": 2 }
+```
+
+### Unknown node kinds (D7)
+
+A node of a kind the reader doesn't know is kept as an opaque object. That is a node whose `type`
+it doesn't know, or a node of a known type whose subtype it doesn't know (for example
+`"monitorType": "graph"` or `"operation": "add"`, written by a later 2.x):
+
+- only `id`, `type`, `x` and `y` are required (a node without them fails the document);
+- every other field is kept, and the node is written back unchanged, fields in their order (an
+  unknown selector keeps its `selections`, for example);
+- edges that touch it are kept;
+- a node of a *known* kind with invalid fields is not taken as opaque: it fails the document.
+
+Known types and their subtypes:
+
+| `type` | Subtype field | Known subtypes |
+| --- | --- | --- |
+| `number` | – | |
+| `operation` | `operation` | `bitwise-not`, `bitwise-and`, `bitwise-or`, `bitwise-xor`, `shift-left`, `shift-right`, `shift-right-unsigned` |
+| `mapper` | `mapType` | `bits`, `color32` |
+| `selector` | `selectorType` | `integer-words`, `color-rgba`, `bit-range` |
+| `composer` | `composerType` | `integer-words`, `color-rgba` |
+| `converter` | `converterType` | `endianness` |
+| `monitor` | `monitorType` | `number`, `color`, `bits` |
+
+An unknown subtype is a **string** that isn't in the list. A missing subtype field, or one that
+isn't a string, is an invalid field and fails the document, except on `composer` and `converter`
+nodes: a node of either type without its subtype field is kept opaque. Both types were declared
+before they had a stored form, and files from that time (hand-written, such as this repository's
+edge-case fixtures) hold them without a subtype. In code, `missingIsOpaque` on the type's
+`NODE_SUBTYPES` entry.
+
+The operation of an `operation` node is treated as its subtype for this rule only: a later build
+may add operations, and a 2.0 reader must not refuse the whole document for one. In the app it stays
+data: there is one `operation` kind (`kindOf` gives `operation` for every known operation). In code,
+`inKindName: false` on the `operation` entry. (Before this rule an unknown operation failed the
+document; no released build wrote one.)
+
+The calculator shows such a node as a plain frame named after its kind (`converter`,
+`monitor.graph`, `operation.add`; the bare type when the subtype field is missing). It can be moved and deleted; it has no ports, so its edges are kept but not
+drawn. In code, `hasUnknownKind(node)` (`document/v2.ts`) decides, for the reader and for the
+app (`kindOf` returns `null` for such a node).
+
+Version 1 documents are read with the frozen v1 schema, which knows only these subtypes: a v1
+document with an unknown subtype still fails.
+
+### Edges
+
+`edges: {from: {node, port}, to: {node, port}}[]`. `from` is the transmitter (output) port, `to`
+the receiver (input) port. The ports of each node kind are listed in
+[Document v1](DOCUMENT_V1.md#connections); they didn't change. A Bit Range selector, new in v2,
+has `input` and one output per range, named by the range's `id`.
+
+Composers and converters, also new in v2: an Integer Words composer has `input-0` to
+`input-<wordCount − 1>` (word 0 is the least significant) and `output`; a Color RGBA composer
+`input-r`, `input-g`, `input-b`, `input-a` and `output`; an Endianness converter `input` and
+`output`.
+
+- A receiver port has at most one edge.
+- The order of the edges is the order in which they are written; it has no other meaning.
+
+Reading normalizes: an edge whose `from` or `to` node doesn't exist is dropped, and when a receiver
+port has more than one edge, the first one is kept. Port ids are not checked against the node kind
+(unknown nodes have unknown ports).
+
+## Integers
+
+`int` on number sheets and on Number nodes. Written as `"0x"` + lowercase hex, masked to the
+resolution.
+
+Read, the same as the pre-2.0 reader accepted:
+
+- hex (`0x…`), binary (`0b…`) and octal (`0o…`) strings, case-insensitive;
+- decimal strings, optionally negative;
+- safe JSON integers (|n| ≤ 2^53 − 1).
+
+The value is then masked to the resolution. A negative value is read as two's complement
+(`"-1"` at 32 bits is `0xffffffff`), and a value wider than the resolution keeps its low bits.
+
+Anything else (`"hello"`, `"0x-1"`, `1.5`, `2 ** 53`) refuses the document with `invalidValue`,
+naming the sheet (and the node for a node value). The sheet is not dropped: a save would then delete
+user data.
+
+## Unknown fields
+
+Unknown fields on known objects (document, sheets, known nodes, edges) are dropped, as before.
+
+## Errors
+
+`parseDocument` returns a typed error; the loader (`tryLoadDocumentData`) turns it into a message
+(i18n keys under `messages.document.load.`):
+
+| Code | Key | When |
+| --- | --- | --- |
+| `invalidJson` | `invalidJson` | the text isn't JSON |
+| `invalidStructure` | `invalidStructure` | `tool` isn't `"words"`, or `version` isn't an integer > 0 |
+| `newerVersion` | `newerVersion` | `version` is above 2 |
+| `invalidValue` | `invalidSheetValue` / `invalidNodeValue` | an `int` can't be read; the message names the sheet (and the node) |
+| `notToolDocument` | `notToolDocument` | the sheets don't match the format of their version |
+
+## Upgrading v1
+
+`upgradeV1ToV2` is pure and structural: it passes v1 integers on as written, and the v2 reader then
+converts, masks and normalizes them (so a v1 value that can't be read is refused with the same
+`invalidValue` error, naming the sheet and node).
+
+| v1 | v2 |
+| --- | --- |
+| `version: 1` | `version: 2` |
+| number sheet without `type` (1.5.4, template) | `type: "number"` |
+| `int` as a JSON number, decimal or negative string | masked hex (by the v2 reader) |
+| missing `signMap` | `{}` |
+| `numberDefinitions` with rows missing or extra | normalized |
+| Number node `data: {int: {value, resolution}, signMap?}` | `int`, `intResolution`, `signMap` on the node |
+| Number node with `refId` (a link) | `refId` only; `data` is dropped |
+| Number node with `refId: null` and no `data` (never written by the UI) | `int: "0x0"`, `intResolution: 64`, `signMap: {}` |
+| node `connections` | `edges`: one per receiver port that holds a `"<nodeId>:<portId>"` string, in node order, then port order. Transmitter arrays repeat the same connections and are not read (the pre-2.0 app drew edges from receivers too) |
+| Integer Words `output-<bits>-<index>` keys | `selections`, in key order |
+| monitor `converters`/`signed` | kept on every monitor type |
+| node of an unknown type | kept opaque, without `connections` |
+| node of a known type with an unknown subtype | fails, as before (the v1 schema is frozen) |
+
+## Compatibility with 1.5.4 (D3)
+
+1.5.4 checks `version` only as an integer > 0, ignores `type`, and reads `id`, `displayName`, `int`
+and `intResolution`. A number-only v2 document therefore opens in 1.5.4, as a v1 document from 2.0
+would: signs, hidden rows and formats reset to their defaults there (1.5.4 never read them). Since v2
+always writes masked hex, every `int` passes 1.5.4's `BigInt()` call.
+
+A document with a calculator sheet doesn't open in 1.5.4 (a calculator sheet has no `int`).
+
+The golden test `src-app/domain/fs/words-document.test.ts` checks every number-only document 2.0
+writes against a frozen copy of 1.5.4's schema.
+
+## Code
+
+| What | Where |
+| --- | --- |
+| Codec: `parseDocument`, `serializeDocument`, `toDocumentJson`, `detectDocumentVersion`, `upgradeV1ToV2` | `src-shared/typescript/format/document/` (plain TypeScript and zod/mini, no app imports) |
+| v2 schema and domain types (the schema's output: plain data, `bigint` integers) | `src-shared/typescript/format/document/v2.ts` |
+| v1 reading schema (frozen) | `src-shared/typescript/format/__frozen__/document-v1.ts` |
+| Error messages | `src-shared/typescript/domain/fs/document-loader.ts` (`tryLoadDocumentData`) |
+| The document in the app | `src-app/features/tools/words/stores/document-store.ts` (see [State Management](../STATE_MANAGEMENT.md)) |
+
+## Loading into the stores
+
+`openDocument(document: DocumentV2, file?, { keepViewState? })`
+(`src-app/features/tools/words/stores/sheet-actions.ts`). The document store holds the document as
+the codec returns it: there is no conversion, and saving writes
+`useDocumentStore.getState().getDocument()` back through the codec. Unknown nodes are kept as their
+v2 objects, number values stay `bigint`, `edges`, Integer Words `selections` and Bit Range `ranges`
+stay as they are.
+
+- The active sheet stays when the document has it, otherwise the first sheet is active.
+- Number sheets start with the default view state (nothing focused, no scroll, no flags). With
+  `keepViewState` (the document VS Code sends), sheets still in the document keep theirs.
+- The file is the one opened (`Untitled.words.bineye` when there is none); the document is unsaved
+  when the file has no path.
+- The active sheet's view store (bits or calculator) loads it. The other one follows the document:
+  it reloads its sheet when the document still has it, and is reset otherwise.
+
+A Number monitor stored without `converters`/`signed` is held without them too, and shown with
+the defaults (formats `A2`, `A8`, `A16`, signed). Before R5a, the store bridge filled the defaults
+in on load, so a save wrote them; it now writes the monitor as it was read.

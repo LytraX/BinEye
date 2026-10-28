@@ -1,5 +1,5 @@
 import { Box, BoxProps } from '@mui/joy';
-import { RGBAColor } from '@domain/colors';
+import { RGBAColor } from '@shared/domain/colors';
 import {
   formatHex,
   formatHsl,
@@ -65,10 +65,6 @@ export function ColorInfo({ index, color }: ColorInfoProps) {
           margin: 0,
           backgroundColor: '#585859',
         },
-        // Maybe add buttons in the future
-        // '&::-webkit-scrollbar-button': {
-        //   backgroundColor: foreColor,
-        // },
       }}
     >
       {inputDefs.map(({ type, value, hasAlpha }) => (

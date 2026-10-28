@@ -24,9 +24,14 @@ std::string showOpenDialog(const std::string& filterName, const std::string& fil
 std::string showSaveDialog(const std::string& suggestedName, const std::string& filterName,
                            const std::string& filterExtensions, const std::string& defaultExt);
 
-// File I/O functions
+// File I/O functions. Paths are UTF-8; files are read and written as bytes (no newline
+// translation on Windows).
 std::string readFile(const std::string& path);
 std::string writeFile(const std::string& path, const std::string& data);
+std::string writeBinaryFile(const std::string& path, const std::string& base64);
+
+// Decode standard base64 (padding required, no line breaks); false for invalid input
+bool decodeBase64(const std::string& base64, std::string& out);
 
 // Register bindings with webview
 void registerBindings(webview::webview& w);

@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "tool": "words",
+  "sheets": [
+    {
+      "id": "templateSheet00000001",
+      "displayName": "Number A",
+      "int": 0,
+      "intResolution": 64,
+      "signMap": {},
+      "numberDefinitions": [
+        {
+          "type": "integer",
+          "bits": 32,
+          "visible": true
+        },
+        {
+          "type": "integer",
+          "bits": 16,
+          "visible": true
+        },
+        {
+          "type": "integer",
+          "bits": 8,
+          "visible": true
+        },
+        {
+          "type": "color32",
+          "bits": 32,
+          "visible": true
+        }
+      ]
+    }
+  ]
+}

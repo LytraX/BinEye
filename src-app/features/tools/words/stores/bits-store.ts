@@ -8,26 +8,30 @@ import {
   BlockType,
   DefaultIntConverters,
   FlagOption,
+  FlagOptions,
   NumberDefinition,
 } from '@shared/tools/words/domain/blocks';
-import { ColorRGBAByteIndexBE, RGBAColor } from '@domain/colors';
-import { SignMap } from '@data-access/signmap';
-import { BitInt } from '@data-access/bitint';
-import { ScrollMap } from '@data-access/scrollmap';
-import { BitsSheet } from '@data-access/bitssheet';
-import { BlocksScrollValue } from '@data-access/blocks-scrollmap';
+import { SheetId } from '@shared/tools/words/domain/sheet';
+import { ColorRGBAByteIndexBE, RGBAColor } from '@shared/domain/colors';
+import { NumberSheetV2, Resolution } from '@shared/format/document';
+import { FocusedBlockV2 } from '@shared/format/session';
+import { BitInt } from '@shared/data-access/bitint';
 import { NumberDefinitions } from '@data-access/number-definitions';
-import { useSheetsStore } from './sheets-store';
+import { BlocksScrollValue } from '@data-access/blocks-scrollmap';
+import { SignMapResolution } from '@data-access/signmapres';
+import { ScrollMap } from '@data-access/scrollmap';
+import { selectNumberSheet, useDocumentStore } from './document-store';
+import { selectSheetView, useViewStateStore } from './view-state-store';
 
 interface BitsState {
-  sheetId: string;
+  sheetId: SheetId;
   int: BitInt;
   intResolution: BitIntResolution;
   revision: number;
   focusedBlock: BlockFocus;
   hasHorizontalScroll: boolean;
   hasVerticalScroll: boolean;
-  signMap: SignMap;
+  signMap: SignMapResolution;
   scrollMap: ScrollMap;
   signSignal: number;
   numberDefinitions: NumberDefinitions;
@@ -58,13 +62,65 @@ interface BitsStore extends BitsState {
   setFlagOptions: (options: FlagOption[]) => void;
   toggleFlagOption: (option: FlagOption) => void;
   hasFlagOption: (option: FlagOption) => boolean;
-  updateVerticalScroll: (position: number) => void;
+  updateVerticalScroll: (position: number | null) => void;
   updateNumbersHorizontalScroll: (
     numbers: { type: BlockType; bits: BitIntResolution }[],
     position: BlocksScrollValue
   ) => void;
   setIntResolution: (resolution: BitIntResolution) => void;
-  setSheet: (sheet: BitsSheet) => void;
+  /** Load a number sheet (document data and view state) into the working copy */
+  setSheet: (sheetId: SheetId) => void;
+}
+
+/*
+ * The bits store keeps a working copy of one number sheet (`BitInt`, `SignMapResolution`, the
+ * `NumberDefinitions` proxy, `revision`; R5b replaces these internals). It loads the sheet from
+ * the document store and the view-state store, and writes every change back through their
+ * actions. It follows changes to its sheet made elsewhere (a Number Link edit, a load): those
+ * reload the working copy. Its own writes don't (`ownSheet`).
+ */
+
+const FLAGS: readonly string[] = Object.values(FlagOptions);
+
+/** The document's version of the sheet the working copy matches */
+let ownSheet: NumberSheetV2 | null = null;
+/** Set while the store writes its own change to the document */
+let writing = false;
+
+/** Write a change of the working copy to the document store, without reloading it from there */
+function writeDocument(update: (sheetId: SheetId) => void) {
+  const { sheetId } = useBitsStore.getState();
+  writing = true;
+  try {
+    update(sheetId);
+  } finally {
+    writing = false;
+  }
+  ownSheet = selectNumberSheet(useDocumentStore.getState(), sheetId);
+}
+
+/** Write a change of the sheet's view state (focus, scroll, flags) */
+function writeView(update: (sheetId: SheetId) => void) {
+  update(useBitsStore.getState().sheetId);
+}
+
+function toFocusedBlock([type, bits, index]: BlockFocus): FocusedBlockV2 | null {
+  return type !== null && bits !== null && index !== null ? { type, bits, index } : null;
+}
+
+/** The working copy's document fields, from a number sheet */
+function documentFields(sheet: NumberSheetV2, numberDefinitions: NumberDefinitions) {
+  numberDefinitions.reset(
+    sheet.intResolution,
+    sheet.numberDefinitions.map(d => ({ ...d }))
+  );
+  return {
+    sheetId: sheet.id,
+    int: new BitInt(sheet.int, sheet.intResolution),
+    intResolution: sheet.intResolution,
+    signMap: new SignMapResolution(sheet.intResolution, new Map(Object.entries(sheet.signMap))),
+    converters: sheet.converters ? [...sheet.converters] : undefined,
+  };
 }
 
 const initialBitsState: () => BitsState = () => ({
@@ -75,7 +131,7 @@ const initialBitsState: () => BitsState = () => ({
   focusedBlock: ['integer', 64, 0],
   hasHorizontalScroll: false,
   hasVerticalScroll: false,
-  signMap: new SignMap(64),
+  signMap: new SignMapResolution(64),
   scrollMap: new ScrollMap(),
   signSignal: 0,
   numberDefinitions: proxy(new NumberDefinitions(64)),
@@ -91,16 +147,12 @@ export const useBitsStore = create<BitsStore>()((set, get) => ({
   focus(type, bits, blockIndex) {
     const focusedBlock: BlockFocus = [type, bits, blockIndex];
     set({ focusedBlock });
-    useSheetsStore.getState().updateSheet(get().sheetId, {
-      focusedBlock,
-    });
+    writeView(id => useViewStateStore.getState().setFocusedBlock(id, toFocusedBlock(focusedBlock)));
   },
   unfocus() {
     const focusedBlock: BlockFocus = [null, null, null];
     set({ focusedBlock });
-    useSheetsStore.getState().updateSheet(get().sheetId, {
-      focusedBlock,
-    });
+    writeView(id => useViewStateStore.getState().setFocusedBlock(id, null));
   },
   setHasHorizontalScroll(hasHorizontalScroll) {
     set({ hasHorizontalScroll });
@@ -115,9 +167,7 @@ export const useBitsStore = create<BitsStore>()((set, get) => ({
 
     set(state => ({ revision: state.revision + 1 }));
 
-    useSheetsStore.getState().updateSheet(sheetId, {
-      int: int.getValue(),
-    });
+    writeDocument(() => useDocumentStore.getState().setNumberValue(sheetId, int.getValue()));
   },
   randomWord(index, wordBits) {
     const { sheetId, int } = get();
@@ -126,9 +176,7 @@ export const useBitsStore = create<BitsStore>()((set, get) => ({
 
     set(state => ({ revision: state.revision + 1 }));
 
-    useSheetsStore.getState().updateSheet(sheetId, {
-      int: int.getValue(),
-    });
+    writeDocument(() => useDocumentStore.getState().setNumberValue(sheetId, int.getValue()));
   },
   toggleWordBit(index, wordBits, bitIndex) {
     const { sheetId, int } = get();
@@ -137,9 +185,7 @@ export const useBitsStore = create<BitsStore>()((set, get) => ({
 
     set(state => ({ revision: state.revision + 1 }));
 
-    useSheetsStore.getState().updateSheet(sheetId, {
-      int: int.getValue(),
-    });
+    writeDocument(() => useDocumentStore.getState().setNumberValue(sheetId, int.getValue()));
   },
   toggleWordSign(index, wordBits) {
     const { sheetId, signMap } = get();
@@ -148,9 +194,9 @@ export const useBitsStore = create<BitsStore>()((set, get) => ({
 
     set(state => ({ signSignal: state.signSignal + 1 }));
 
-    useSheetsStore.getState().updateSheet(sheetId, {
-      signMap: signMap.getMap(),
-    });
+    writeDocument(() =>
+      useDocumentStore.getState().setNumberSigns(sheetId, Object.fromEntries(signMap.getMap()))
+    );
   },
   shiftWordLeft(index, wordBits, shiftBits) {
     const { sheetId, int } = get();
@@ -159,9 +205,7 @@ export const useBitsStore = create<BitsStore>()((set, get) => ({
 
     set(state => ({ revision: state.revision + 1 }));
 
-    useSheetsStore.getState().updateSheet(sheetId, {
-      int: int.getValue(),
-    });
+    writeDocument(() => useDocumentStore.getState().setNumberValue(sheetId, int.getValue()));
   },
   shiftWordRight(index, wordBits, shiftBits) {
     const { sheetId, int, signMap } = get();
@@ -172,9 +216,7 @@ export const useBitsStore = create<BitsStore>()((set, get) => ({
 
     set(state => ({ revision: state.revision + 1 }));
 
-    useSheetsStore.getState().updateSheet(sheetId, {
-      int: int.getValue(),
-    });
+    writeDocument(() => useDocumentStore.getState().setNumberValue(sheetId, int.getValue()));
   },
   shiftWordRightUnsigned(index, wordBits, shiftBits) {
     const { sheetId, int } = get();
@@ -183,9 +225,7 @@ export const useBitsStore = create<BitsStore>()((set, get) => ({
 
     set(state => ({ revision: state.revision + 1 }));
 
-    useSheetsStore.getState().updateSheet(sheetId, {
-      int: int.getValue(),
-    });
+    writeDocument(() => useDocumentStore.getState().setNumberValue(sheetId, int.getValue()));
   },
   bitwiseNot(index, wordBits) {
     const { sheetId, int } = get();
@@ -194,9 +234,7 @@ export const useBitsStore = create<BitsStore>()((set, get) => ({
 
     set(state => ({ revision: state.revision + 1 }));
 
-    useSheetsStore.getState().updateSheet(sheetId, {
-      int: int.getValue(),
-    });
+    writeDocument(() => useDocumentStore.getState().setNumberValue(sheetId, int.getValue()));
   },
   updateColor32Part(index, part, value) {
     const { sheetId, int } = get();
@@ -205,9 +243,7 @@ export const useBitsStore = create<BitsStore>()((set, get) => ({
 
     set(state => ({ revision: state.revision + 1 }));
 
-    useSheetsStore.getState().updateSheet(sheetId, {
-      int: int.getValue(),
-    });
+    writeDocument(() => useDocumentStore.getState().setNumberValue(sheetId, int.getValue()));
   },
   updateColor32(index, color, applyAlpha) {
     const { sheetId, int } = get();
@@ -220,9 +256,7 @@ export const useBitsStore = create<BitsStore>()((set, get) => ({
 
     set(state => ({ revision: state.revision + 1 }));
 
-    useSheetsStore.getState().updateSheet(sheetId, {
-      int: int.getValue(),
-    });
+    writeDocument(() => useDocumentStore.getState().setNumberValue(sheetId, int.getValue()));
   },
   setNumberVisibility(def, visible) {
     const { sheetId, intResolution, numberDefinitions } = get();
@@ -241,9 +275,9 @@ export const useBitsStore = create<BitsStore>()((set, get) => ({
 
     current.visible = visible;
 
-    useSheetsStore.getState().updateSheet(sheetId, {
-      numberDefinitions: numberDefinitions.definitions,
-    });
+    writeDocument(() =>
+      useDocumentStore.getState().setNumberDefinitions(sheetId, numberDefinitions.definitions)
+    );
   },
   toggleNumberVisibility(type, bits) {
     const { numberDefinitions } = get();
@@ -260,9 +294,8 @@ export const useBitsStore = create<BitsStore>()((set, get) => ({
       converters: Array.isArray(converters) ? [...converters] : undefined,
     });
 
-    useSheetsStore.getState().updateSheet(get().sheetId, {
-      converters,
-    });
+    // `undefined` removes the formats (the defaults apply)
+    writeDocument(id => useDocumentStore.getState().setNumberFormats(id, converters));
   },
   setFlagOption(option, value) {
     const { sheetId, flagOptions } = get();
@@ -278,15 +311,11 @@ export const useBitsStore = create<BitsStore>()((set, get) => ({
     }
 
     set({ flagOptions: newOptions });
-    useSheetsStore.getState().updateSheet(sheetId, {
-      flagOptions: newOptions,
-    });
+    writeView(() => useViewStateStore.getState().setFlags(sheetId, newOptions));
   },
   setFlagOptions(options) {
     set({ flagOptions: [...options] });
-    useSheetsStore.getState().updateSheet(get().sheetId, {
-      flagOptions: [...options],
-    });
+    writeView(id => useViewStateStore.getState().setFlags(id, options));
   },
   toggleFlagOption(option) {
     const { flagOptions, setFlagOption } = get();
@@ -297,7 +326,7 @@ export const useBitsStore = create<BitsStore>()((set, get) => ({
     const { flagOptions } = get();
     return flagOptions.includes(option);
   },
-  updateVerticalScroll(position: number) {
+  updateVerticalScroll(position: number | null) {
     const { sheetId, scrollMap } = get();
 
     if (!scrollMap) {
@@ -306,9 +335,7 @@ export const useBitsStore = create<BitsStore>()((set, get) => ({
 
     scrollMap.vertical = position;
 
-    useSheetsStore.getState().updateSheet(sheetId, {
-      scrollMap,
-    });
+    writeView(() => useViewStateStore.getState().setVerticalScroll(sheetId, position));
   },
   updateNumbersHorizontalScroll(numbers, position) {
     const { sheetId, scrollMap } = get();
@@ -321,9 +348,13 @@ export const useBitsStore = create<BitsStore>()((set, get) => ({
       scrollMap.blocks.set(type, bits, position);
     }
 
-    useSheetsStore.getState().updateSheet(sheetId, {
-      scrollMap,
-    });
+    writeView(() =>
+      useViewStateStore.getState().setBlocksScroll(
+        sheetId,
+        numbers.map(({ type, bits }) => `${type}:${bits}`),
+        position
+      )
+    );
   },
   setIntResolution(resolution) {
     const { sheetId, int, intResolution, numberDefinitions } = get();
@@ -338,29 +369,61 @@ export const useBitsStore = create<BitsStore>()((set, get) => ({
       revision: state.revision + 1,
     }));
 
-    useSheetsStore.getState().updateSheet(sheetId, {
-      int: int.getValue(),
-      intResolution: resolution,
-      numberDefinitions: numberDefinitions.definitions,
-    });
+    // The document masks the value and rebuilds the definition rows the same way
+    writeDocument(() =>
+      useDocumentStore.getState().setNumberResolution(sheetId, resolution as Resolution)
+    );
   },
-  setSheet(sheet) {
-    set(state => {
-      state.numberDefinitions.reset(sheet.intResolution, sheet.numberDefinitions);
+  setSheet(sheetId) {
+    const sheet = selectNumberSheet(useDocumentStore.getState(), sheetId);
 
-      return {
-        sheetId: sheet.id,
-        int: new BitInt(sheet.int, sheet.intResolution),
-        intResolution: sheet.intResolution,
-        focusedBlock: sheet.focusedBlock,
-        signMap: new SignMap(sheet.intResolution, sheet.signMap),
-        scrollMap: ScrollMap.fromScrollMap(sheet.scrollMap),
-        converters: sheet.converters,
-        flagOptions: sheet.flagOptions,
-      };
-    });
+    if (!sheet) {
+      console.warn(`No number sheet with id ${sheetId}`);
+      return;
+    }
+
+    const {
+      focusedBlock: focus,
+      scroll,
+      flags,
+    } = selectSheetView(useViewStateStore.getState(), sheetId);
+    ownSheet = sheet;
+
+    set(state => ({
+      ...documentFields(sheet, state.numberDefinitions),
+      focusedBlock: focus
+        ? [focus.type, focus.bits as BitIntResolution, focus.index]
+        : [null, null, null],
+      scrollMap: new ScrollMap(new Map(Object.entries(scroll.blocks)), scroll.vertical),
+      flagOptions: flags.filter((flag): flag is FlagOption => FLAGS.includes(flag)),
+    }));
   },
 }));
+
+// Follow the document: a change to the sheet made elsewhere (a Number Link edit, a load) reloads
+// the working copy's document fields; a removed sheet resets the store
+useDocumentStore.subscribe(state => {
+  const { sheetId, numberDefinitions } = useBitsStore.getState();
+  if (!sheetId) return;
+
+  const sheet = selectNumberSheet(state, sheetId);
+  if (sheet === ownSheet) return;
+  ownSheet = sheet;
+
+  if (writing) {
+    return;
+  }
+
+  if (!sheet) {
+    useBitsStore.getState().reset();
+  } else {
+    useBitsStore.setState(current => ({
+      ...documentFields(sheet, numberDefinitions),
+      revision: current.revision + 1,
+      signSignal: current.signSignal + 1,
+    }));
+  }
+});
 
 export function useWordValue(index: number, wordBits: number) {
   useBitsStore(state => state.revision);

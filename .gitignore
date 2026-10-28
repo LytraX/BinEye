@@ -5,6 +5,7 @@ node_modules/
 dist/
 experiments/
 design/
+src-tmp/
 
 # vcpkg local install folder
 vcpkg_installed/
@@ -21,3 +22,8 @@ CMakeUserPresets.json
 src-vscode/out/
 src-vscode/node_modules/
 src-vscode/*.vsix
+
+# AI agents
+.claude/
+
+docs/local

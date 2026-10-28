@@ -1,0 +1,127 @@
+# State Management
+
+How the Words tool holds the open document and its view state, how views read them, how edits
+flow, and what persists them. Read this before adding a store, an action, or anything that writes
+to storage or VS Code. The stored formats are in [Formats](formats/README.md); the calculator's
+graph and values in [Graph and Values](sheets/calculator/GRAPH.md).
+
+## The rule
+
+**The document has one source of truth: the document store.** Its state is the v2 document data
+exactly as the codec returns it. Views read it by sheet id; every edit goes through its actions.
+Nothing else holds a copy of a sheet, so two views can't disagree.
+
+Side effects (the session, VS Code, the unsaved flag) are subscribers. Actions never call storage
+or `postMessage`.
+
+## Stores
+
+All in `src-app/features/tools/words/stores/`, zustand 4 (the document and view-state stores with
+the immer middleware).
+
+| Store | Holds | Persisted |
+| --- | --- | --- |
+| `document-store.ts` (`useDocumentStore`) | `{ sheets: Record<SheetId, SheetV2>, sheetOrder: SheetId[] }`: document v2 data, plain (`bigint` integers, no classes), frozen by immer | in the session's `document`, and in document files |
+| `view-state-store.ts` (`useViewStateStore`) | `activeSheetId`, `file` (`{ name, path? }`), `isUnsaved`, and per number sheet `sheets[id]`: `focusedBlock`, `scroll`, `flags` (session v2's `SheetViewV2`) | the session's `view` |
+| `calculator-store.ts` (`useCalculatorStore`) | calculator UI: `sheetId` (the calculator sheet the view shows), connection drag, hovered port, Space, node z-order, menus | no |
+| `bits-store.ts` (`useBitsStore`) | the number sheet view's working copy (see [Number sheets](#number-sheets)) | no (it writes through the document and view-state stores) |
+| `words-settings.ts` (`useWordsSettingsStore`) | settings (`sheets.calculator.dragLock`, `sheets.calculator.exportPngScale`) | `tool-words-settings` ([Other Persisted Data](formats/OTHER_PERSISTED_DATA.md)) |
+
+Calculator sheets keep the v2 shape: a `nodes` array and an `edges` array. There is no
+normalization (node counts are small); `nodesById(sheet)` (`stores/document/calculator-sheet.ts`)
+is a lookup memoized on the node array.
+
+## Actions and pure functions
+
+Document store actions are thin wrappers: read the sheet, call a pure function, and `set` only when
+it returns a new object. So an action that changes nothing keeps every object identity, and
+subscribers see no change.
+
+The pure functions take and return plain data and sit next to their tests in `stores/document/`:
+
+| Module | Functions |
+| --- | --- |
+| `sheets.ts` | `fromDocument`/`toDocument`, `createNumberSheet`, `createCalculatorSheet`, `nextSheetName`, `addSheet`, `removeSheet`, `renameSheet`, `moveSheet` |
+| `number-sheet.ts` | `setNumberValue` (masked), `setNumberResolution` (masks the value, rebuilds the definition rows), `setNumberSigns`, `setNumberDefinitions`, `setNumberDefinitionVisible`, `setNumberFormats` (`converters`; `undefined` removes them), `mergeLowBits` |
+| `calculator-sheet.ts` | `addNode`, `moveNode`, `removeNode`, `connect`, `disconnectReceiver`, `disconnectPort`, `setInputCount`, `toggleSelection`, `addBitRange`, `setBitRange`, `removeBitRange`, `setNumberNodeValue`, `linkNumberNode`, `unlinkNumberNode`, `setMonitorFormats`, `setMonitorSigned`, `setViewport`, `nodesById` |
+
+Edge bookkeeping stays in the calculator's graph module (`features/calculator/graph/edges.ts`); the
+calculator functions only call it.
+
+Actions that change both the document and the view state are in `stores/sheet-actions.ts`:
+`openDocument` (Open, start arguments, VS Code), `newDocument`, `closeDocument`, `addSheet`,
+`removeSheet`, `renameSheet`, `setActiveSheet`, `showActiveSheet` and `markSaved` (Save).
+
+## Reading
+
+Views read with selectors, so they re-render only when what they read changes:
+
+| Hook / selector | Where | Gives |
+| --- | --- | --- |
+| `useSheet(id)`, `useSheetList()`, `useNumberSheetList()` | `stores/sheet-hooks.ts` | a sheet; the tabs (id, type, name); the number sheets a Number Link can read. The list selectors return the previous array while the items are equal |
+| `useActiveSheetId()`, `useDocumentFile()`, `useIsUnsaved()` | `stores/sheet-hooks.ts` | view state |
+| `useCalculatorSheet(id)`, `useSheetEdges(id)`, `useNumberReference(refId)` | `features/calculator/hooks/sheet-values.ts` | the calculator sheet; its edges; the number sheet a Number Link reads (`null` when it is missing) |
+| `selectSheetValues(state, sheetId)` / `useSheetValues` | same | values, invalid ports and referenced sheets of a calculator sheet (see below) |
+
+Handlers that need the current state at the time of an event read `getState()` (for example
+`getCalculatorNodes()`), instead of subscribing a component to it.
+
+### Calculator values
+
+`selectSheetValues` runs `computeNodeValues` and `getInvalidPorts` once per change of the sheet's
+nodes, its edges, or the number sheets its links read, and shares structure with its previous
+result: a node's value, and the set of its own invalid ports, keep their identity while they are
+equal. The calculator sheet passes each node only its own value and invalid ports, and node
+components are `React.memo`. So editing one node re-renders that node and the nodes whose shown
+value changes, not the others. Node components must not subscribe to the whole node list.
+
+## Number sheets
+
+The bits store keeps a working copy of one number sheet for the bits view: `BitInt`,
+`SignMapResolution`, the `NumberDefinitions` valtio proxy, `revision`/`signSignal`, a `ScrollMap`
+(R5b replaces these internals).
+
+- `setSheet(sheetId)` loads the sheet from the document store and its view state from the
+  view-state store.
+- Every edit changes the working copy, then writes through the document store (`setNumberValue`,
+  `setNumberSigns`, ...) or the view-state store (focus, scroll, flags).
+- It follows its sheet in the document store: a change made elsewhere (a Number Link edit, a load)
+  reloads the working copy; a removed sheet resets the store. Its own writes don't echo back: the
+  store records the sheet object its write produced, and the subscription skips it.
+
+The calculator store follows its sheet the same way: it resets when the sheet is gone, and keeps
+its z-order in step with the nodes.
+
+The active sheet's store gets the sheet when the sheet becomes active (`setActiveSheet`, or
+`showActiveSheet` on start and after a load).
+
+## Subscribers (`stores/persistence.ts`)
+
+| Subscriber | On | Does |
+| --- | --- | --- |
+| Session | a document or view-state change | writes `bineye.session` (session v2) 250 ms after the last change; `pagehide` and `visibilitychange` to hidden write a pending session at once |
+| VS Code sync | a document change (not a view change), in VS Code | sends `updateDocument` 300 ms after the last change |
+| Unsaved flag | a document change, outside VS Code | sets `isUnsaved` |
+
+The session is restored when `persistence.ts` loads, before the subscribers start, so restoring
+writes nothing (except the one-time legacy migration, [Session v2](formats/SESSION_V2.md)).
+
+**Loads.** `runAsLoad(load)` marks a load (`openDocument`, `closeDocument`): its document changes
+are not edits, so they don't set the unsaved flag and aren't sent to VS Code, and a pending VS Code
+update is dropped. The first document change after a load is sent like any other: views never
+write the document on their own (a change of a node's size, for example, isn't a document edit, see
+[Rendering and Performance](sheets/calculator/RENDERING_AND_PERFORMANCE.md#who-writes-what)), so
+there is no settle time after a load. A view that wrote the document in reaction to a load would
+send it back to VS Code and mark it changed there.
+
+## Adding state
+
+- **Document data** (anything a document file stores): a field of the v2 types
+  (`src-shared/typescript/format/document/`), a pure function with its test in `stores/document/`,
+  and a document store action. The format change follows [Formats](formats/README.md).
+- **Persisted view state:** the session format's `view` (`SessionViewV2`), the view-state store,
+  and `sessionFromStores` in `session-storage.ts`.
+- **UI state that isn't persisted:** the store of the view that needs it (the calculator store for
+  the calculator).
+
+Don't keep a copy of document data in another store, and don't write storage from an action.

@@ -1,0 +1,26 @@
+{
+  "tool": "words",
+  "version": 1,
+  "sheets": [
+    {
+      "id": "numberA",
+      "displayName": "Number A",
+      "type": "number",
+      "int": "0x1",
+      "intResolution": 32,
+      "signMap": {},
+      "numberDefinitions": []
+    },
+    {
+      "id": "calculatorA",
+      "displayName": "Calculator A",
+      "type": "calculator",
+      "zoom": 1,
+      "pan": { "x": 0, "y": 0 },
+      "nodes": [
+        { "id": "mon", "type": "monitor", "x": 0, "y": 0, "monitorType": "bits", "connections": { "input": "conv:output" } },
+        { "id": "conv", "type": "converter", "x": 0, "y": 0, "connections": { "output": ["mon:input"] } }
+      ]
+    }
+  ]
+}

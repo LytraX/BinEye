@@ -12,6 +12,7 @@ export interface MinimapBlockInfo {
 export interface BlocksMinimapRef {
   redraw: () => void;
   reset: () => void;
+  init: (position: number | null) => void;
 }
 
 export type UpdateMinimapFnSource = 'scroll' | 'resize' | 'mutation' | 'init' | 'reset';

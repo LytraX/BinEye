@@ -6,7 +6,7 @@ interface NumContainerProps extends DataAttributes {
   isFocused: boolean;
   minWidth: number;
   continuesBorder?: boolean;
-  onMouseDown: (e: React.MouseEvent) => void;
+  onMouseDown: (e: React.MouseEvent<HTMLDivElement>) => void;
 }
 
 export function NumContainer({

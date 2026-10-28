@@ -1,0 +1,245 @@
+/**
+ * The document store: the one source of truth for the open document. Its state is the v2
+ * document data exactly as the codec returns it (plain data, `bigint` integers, no classes),
+ * keyed by sheet id. Views read it by sheet id; every edit goes through its actions, which are
+ * thin wrappers around the pure functions in `./document/`. Actions never touch storage or VS
+ * Code: session saving, VS Code sync and the unsaved flag are subscribers (`./persistence.ts`).
+ * Spec: docs/en/architecture/STATE_MANAGEMENT.md.
+ */
+import { create } from 'zustand';
+import { immer } from 'zustand/middleware/immer';
+import { castDraft } from 'immer';
+import { nanoid } from 'nanoid';
+import {
+  CalculatorSheetV2,
+  DocumentV2,
+  NodeV2,
+  NumberDefinition,
+  NumberSheetV2,
+  PortRef,
+  Resolution,
+  Selection,
+  SheetV2,
+} from '@shared/format/document';
+import { Point, SheetId } from '@shared/tools/words/domain/sheet';
+import * as sheetsModel from './document/sheets';
+import { DocumentData } from './document/sheets';
+import * as numberModel from './document/number-sheet';
+import { SignMapRecord } from './document/number-sheet';
+import * as calculatorModel from './document/calculator-sheet';
+import { NumberValue } from './document/calculator-sheet';
+import type { BitRangeBits } from '../features/calculator/node-types/selector-bit-range/ranges';
+import type { ComposerWords } from '../features/calculator/node-types/composer-integer-words/words';
+
+export type { DocumentData };
+
+interface DocumentActions {
+  /** Replace the whole document */
+  load: (document: DocumentV2) => void;
+  reset: () => void;
+  getDocument: () => DocumentV2;
+
+  // Sheets
+  addSheet: (sheet: SheetV2) => void;
+  removeSheet: (id: SheetId) => void;
+  renameSheet: (id: SheetId, displayName: string) => void;
+  moveSheet: (id: SheetId, index: number) => void;
+
+  // Number sheets
+  setNumberValue: (id: SheetId, int: bigint) => void;
+  /** Write only the value's low `width` bits, keeping the rest and the resolution */
+  setNumberLowBits: (id: SheetId, int: bigint, width: number) => void;
+  setNumberResolution: (id: SheetId, resolution: Resolution) => void;
+  setNumberSigns: (id: SheetId, signMap: SignMapRecord) => void;
+  setNumberDefinitions: (id: SheetId, definitions: readonly NumberDefinition[]) => void;
+  setNumberDefinitionVisible: (
+    id: SheetId,
+    type: NumberDefinition['type'],
+    bits: number,
+    visible: boolean
+  ) => void;
+  setNumberFormats: (id: SheetId, converters: readonly string[] | undefined) => void;
+
+  // Calculator sheets
+  addNode: (sheetId: SheetId, node: NodeV2) => void;
+  moveNode: (sheetId: SheetId, nodeId: string, x: number, y: number) => void;
+  removeNode: (sheetId: SheetId, nodeId: string) => void;
+  connect: (sheetId: SheetId, from: PortRef, to: PortRef) => void;
+  disconnectReceiver: (sheetId: SheetId, to: PortRef) => void;
+  disconnectPort: (sheetId: SheetId, port: PortRef) => void;
+  setInputCount: (sheetId: SheetId, nodeId: string, inputCount: number) => void;
+  toggleSelection: (sheetId: SheetId, nodeId: string, selection: Selection) => void;
+  /** Add a range (with a new id) to a Bit Range selector, after its last range */
+  addBitRange: (sheetId: SheetId, nodeId: string) => void;
+  setBitRange: (
+    sheetId: SheetId,
+    nodeId: string,
+    rangeId: string,
+    edit: Partial<BitRangeBits>
+  ) => void;
+  /** Remove a Bit Range selector's range and its edges */
+  removeBitRange: (sheetId: SheetId, nodeId: string, rangeId: string) => void;
+  /** Set an Integer Words Composer's word size and/or count; dropped inputs lose their edges */
+  setComposerWords: (sheetId: SheetId, nodeId: string, change: Partial<ComposerWords>) => void;
+  setNumberNodeValue: (sheetId: SheetId, nodeId: string, value: Partial<NumberValue>) => void;
+  linkNumberNode: (sheetId: SheetId, nodeId: string, refId: SheetId) => void;
+  unlinkNumberNode: (sheetId: SheetId, nodeId: string, value: NumberValue) => void;
+  setMonitorFormats: (sheetId: SheetId, nodeId: string, converters: readonly string[]) => void;
+  setMonitorSigned: (sheetId: SheetId, nodeId: string, signed: boolean) => void;
+  setViewport: (sheetId: SheetId, zoom: number, pan: Point) => void;
+}
+
+export type DocumentStore = DocumentData & DocumentActions;
+
+export const useDocumentStore = create<DocumentStore>()(
+  immer((set, get) => {
+    /** Replace the document data with `update(data)`, unless it returns the same data */
+    const updateDocument = (update: (data: DocumentData) => DocumentData) => {
+      const { sheets, sheetOrder } = get();
+      const next = update({ sheets, sheetOrder });
+      if (next.sheets !== sheets || next.sheetOrder !== sheetOrder) {
+        set(state => {
+          state.sheets = castDraft(next.sheets);
+          state.sheetOrder = next.sheetOrder;
+        });
+      }
+    };
+
+    /** Replace a sheet of a type with `update(sheet)`, unless it returns the same sheet */
+    function updateSheet(
+      id: SheetId,
+      type: 'number',
+      update: (sheet: NumberSheetV2) => NumberSheetV2
+    ): void;
+    function updateSheet(
+      id: SheetId,
+      type: 'calculator',
+      update: (sheet: CalculatorSheetV2) => CalculatorSheetV2
+    ): void;
+    function updateSheet(id: SheetId, type: SheetV2['type'], update: (sheet: never) => SheetV2) {
+      const sheet = get().sheets[id];
+      if (sheet?.type !== type) {
+        console.warn(`No ${type} sheet with id ${id}`);
+        return;
+      }
+      const next = update(sheet as never);
+      if (next !== sheet) {
+        set(state => {
+          state.sheets[id] = castDraft(next);
+        });
+      }
+    }
+
+    const number = (id: SheetId, update: (sheet: NumberSheetV2) => NumberSheetV2) =>
+      updateSheet(id, 'number', update);
+    const calculator = (id: SheetId, update: (sheet: CalculatorSheetV2) => CalculatorSheetV2) =>
+      updateSheet(id, 'calculator', update);
+
+    return {
+      ...sheetsModel.emptyDocument(),
+
+      load(document) {
+        const data = sheetsModel.fromDocument(document);
+        set(state => {
+          state.sheets = castDraft(data.sheets);
+          state.sheetOrder = data.sheetOrder;
+        });
+      },
+
+      reset() {
+        set(state => {
+          state.sheets = {};
+          state.sheetOrder = [];
+        });
+      },
+
+      getDocument() {
+        return sheetsModel.toDocument(get());
+      },
+
+      addSheet: sheet => updateDocument(data => sheetsModel.addSheet(data, sheet)),
+      removeSheet: id => updateDocument(data => sheetsModel.removeSheet(data, id)),
+      moveSheet: (id, index) => updateDocument(data => sheetsModel.moveSheet(data, id, index)),
+      renameSheet: (id, displayName) =>
+        updateDocument(data => sheetsModel.renameSheet(data, id, displayName)),
+
+      setNumberValue: (id, int) => number(id, sheet => numberModel.setNumberValue(sheet, int)),
+      setNumberLowBits: (id, int, width) =>
+        number(id, sheet =>
+          numberModel.setNumberValue(
+            sheet,
+            numberModel.mergeLowBits(sheet.int, sheet.intResolution, int, width)
+          )
+        ),
+      setNumberResolution: (id, resolution) =>
+        number(id, sheet => numberModel.setNumberResolution(sheet, resolution)),
+      setNumberSigns: (id, signMap) =>
+        number(id, sheet => numberModel.setNumberSigns(sheet, signMap)),
+      setNumberDefinitions: (id, definitions) =>
+        number(id, sheet => numberModel.setNumberDefinitions(sheet, definitions)),
+      setNumberDefinitionVisible: (id, type, bits, visible) =>
+        number(id, sheet => numberModel.setNumberDefinitionVisible(sheet, type, bits, visible)),
+      setNumberFormats: (id, converters) =>
+        number(id, sheet => numberModel.setNumberFormats(sheet, converters)),
+
+      addNode: (sheetId, node) =>
+        calculator(sheetId, sheet => calculatorModel.addNode(sheet, node)),
+      moveNode: (sheetId, nodeId, x, y) =>
+        calculator(sheetId, sheet => calculatorModel.moveNode(sheet, nodeId, x, y)),
+      removeNode: (sheetId, nodeId) =>
+        calculator(sheetId, sheet => calculatorModel.removeNode(sheet, nodeId)),
+      connect: (sheetId, from, to) =>
+        calculator(sheetId, sheet => calculatorModel.connect(sheet, from, to)),
+      disconnectReceiver: (sheetId, to) =>
+        calculator(sheetId, sheet => calculatorModel.disconnectReceiver(sheet, to)),
+      disconnectPort: (sheetId, port) =>
+        calculator(sheetId, sheet => calculatorModel.disconnectPort(sheet, port)),
+      setInputCount: (sheetId, nodeId, inputCount) =>
+        calculator(sheetId, sheet => calculatorModel.setInputCount(sheet, nodeId, inputCount)),
+      toggleSelection: (sheetId, nodeId, selection) =>
+        calculator(sheetId, sheet => calculatorModel.toggleSelection(sheet, nodeId, selection)),
+      addBitRange: (sheetId, nodeId) =>
+        calculator(sheetId, sheet => calculatorModel.addBitRange(sheet, nodeId, nanoid())),
+      setBitRange: (sheetId, nodeId, rangeId, edit) =>
+        calculator(sheetId, sheet => calculatorModel.setBitRange(sheet, nodeId, rangeId, edit)),
+      removeBitRange: (sheetId, nodeId, rangeId) =>
+        calculator(sheetId, sheet => calculatorModel.removeBitRange(sheet, nodeId, rangeId)),
+      setComposerWords: (sheetId, nodeId, change) =>
+        calculator(sheetId, sheet => calculatorModel.setComposerWords(sheet, nodeId, change)),
+      setNumberNodeValue: (sheetId, nodeId, value) =>
+        calculator(sheetId, sheet => calculatorModel.setNumberNodeValue(sheet, nodeId, value)),
+      linkNumberNode: (sheetId, nodeId, refId) =>
+        calculator(sheetId, sheet => calculatorModel.linkNumberNode(sheet, nodeId, refId)),
+      unlinkNumberNode: (sheetId, nodeId, value) =>
+        calculator(sheetId, sheet => calculatorModel.unlinkNumberNode(sheet, nodeId, value)),
+      setMonitorFormats: (sheetId, nodeId, converters) =>
+        calculator(sheetId, sheet => calculatorModel.setMonitorFormats(sheet, nodeId, converters)),
+      setMonitorSigned: (sheetId, nodeId, signed) =>
+        calculator(sheetId, sheet => calculatorModel.setMonitorSigned(sheet, nodeId, signed)),
+      setViewport: (sheetId, zoom, pan) =>
+        calculator(sheetId, sheet => calculatorModel.setViewport(sheet, zoom, pan)),
+    };
+  })
+);
+
+// Selectors
+
+export function selectSheet(state: DocumentData, id: SheetId | null | undefined): SheetV2 | null {
+  return (id && state.sheets[id]) || null;
+}
+
+export function selectNumberSheet(
+  state: DocumentData,
+  id: SheetId | null | undefined
+): NumberSheetV2 | null {
+  const sheet = selectSheet(state, id);
+  return sheet?.type === 'number' ? sheet : null;
+}
+
+export function selectCalculatorSheet(
+  state: DocumentData,
+  id: SheetId | null | undefined
+): CalculatorSheetV2 | null {
+  const sheet = selectSheet(state, id);
+  return sheet?.type === 'calculator' ? sheet : null;
+}

@@ -1,0 +1,25 @@
+import { SelectorNode } from '../../nodes/selector/selector-node';
+import type { NodeKindDefinition } from '../types';
+import { colorRGBASelectorModel, ColorRGBASelectorNode } from './model';
+
+export const colorRGBASelectorDefinition: NodeKindDefinition<
+  'selector.color-rgba',
+  ColorRGBASelectorNode,
+  void
+> = {
+  ...colorRGBASelectorModel,
+  view: {
+    component: SelectorNode,
+    titleKey: 'tools.words.nodes.selectorColorRGBA',
+    colorToken: 'selector',
+    minSize: { width: 200, height: 249 },
+  },
+  palette: [
+    {
+      group: 'selector',
+      order: 1,
+      labelKey: 'tools.words.nodes.selectorColorRGBA',
+      options: () => undefined,
+    },
+  ],
+};

@@ -1,0 +1,136 @@
+/**
+ * Calculator sheet export: prepare, measure the shown sheet into a scene, render it as SVG, and
+ * rasterise it for PNG. See docs/en/architecture/sheets/calculator/EXPORT.md#architecture.
+ */
+import { i18n } from '@i18n';
+import { FileFilter } from '@utils/filesystem';
+import { useCalculatorStore } from '@/words/stores/calculator-store';
+import { selectCalculatorSheet, useDocumentStore } from '@/words/stores/document-store';
+import { DEFAULT_PNG_SCALE } from '@/words/stores/words-settings';
+import { sheetNodes } from '../hooks/sheet-values';
+import { CalculatorEngine } from '../engine/calculator-engine';
+import { embeddedFontCss } from './fonts';
+import {
+  blurSheetFocus,
+  findFontFaces,
+  measureScene,
+  notMeasuredError,
+  sheetAnimationsSettled,
+} from './measure-scene';
+import { rasterizeSvg } from './rasterize';
+import { renderSvg } from './render-svg';
+import { saveExportFile, SaveExportStatus } from './save-export';
+
+/** How long an export waits for the nodes' first measurement after a load */
+const MEASURE_TIMEOUT = 500;
+
+const nextFrame = () => new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+
+/**
+ * Step 1: no focus, hover or connection in the file, and every node measured. Waits two frames
+ * (React re-renders the cleared state) and for the transitions that starts (a hovered dot
+ * shrinking back), then for the layouts, each at most `MEASURE_TIMEOUT` ms.
+ */
+async function prepare(engine: CalculatorEngine, nodeIds: readonly string[]): Promise<void> {
+  blurSheetFocus(engine);
+  const store = useCalculatorStore.getState();
+  store.setHoveredPointId(null);
+  store.setConnectionState(null);
+
+  await nextFrame();
+  await nextFrame();
+  await sheetAnimationsSettled(engine, MEASURE_TIMEOUT);
+
+  const deadline = performance.now() + MEASURE_TIMEOUT;
+  while (!nodeIds.every(id => engine.getNodeLayout(id))) {
+    if (performance.now() > deadline) throw notMeasuredError();
+    await nextFrame();
+  }
+}
+
+export interface ExportSheetOptions {
+  format: 'svg' | 'png';
+  /** PNG only, default 2 */
+  scale?: number;
+}
+
+export interface SheetExport {
+  blob: Blob;
+  /** PNG only: the scale used, below the requested one when that exceeded the size limits */
+  scale: number | null;
+}
+
+/** Export the shown calculator sheet, measured from its DOM */
+export async function exportCalculatorSheet(
+  engine: CalculatorEngine,
+  options: ExportSheetOptions
+): Promise<SheetExport> {
+  const sheet = selectCalculatorSheet(
+    useDocumentStore.getState(),
+    useCalculatorStore.getState().sheetId
+  );
+  const nodeIds = sheetNodes(sheet).map(node => node.id);
+  if (nodeIds.length === 0) {
+    throw new Error('No nodes to export');
+  }
+
+  await prepare(engine, nodeIds);
+  const scene = measureScene(engine, nodeIds);
+  const fonts = await embeddedFontCss(findFontFaces(scene));
+  const svg = renderSvg(scene, { fonts });
+
+  if (options.format === 'svg') {
+    return { blob: new Blob([svg], { type: 'image/svg+xml' }), scale: null };
+  }
+
+  const { width, height } = scene.bounds;
+  return rasterizeSvg(svg, width, height, options.scale ?? DEFAULT_PNG_SCALE);
+}
+
+const FILE_FILTERS: Record<ExportSheetOptions['format'], FileFilter> = {
+  svg: {
+    get name() {
+      return i18n.t('tools.words.calculator.svgFileType');
+    },
+    extensions: ['.svg'],
+    mimeType: 'image/svg+xml',
+    defaultExt: '.svg',
+  },
+  png: {
+    get name() {
+      return i18n.t('tools.words.calculator.pngFileType');
+    },
+    extensions: ['.png'],
+    mimeType: 'image/png',
+    defaultExt: '.png',
+  },
+};
+
+export interface SavedSheetExport {
+  status: SaveExportStatus;
+  /** PNG only, once built: the scale used (see `SheetExport.scale`) */
+  scale: number | null;
+}
+
+/**
+ * Let the user choose the file, named after the sheet, through the host's save dialog, then
+ * export the shown calculator sheet into it (`saveExportFile`)
+ */
+export async function saveCalculatorSheetExport(
+  engine: CalculatorEngine,
+  format: 'svg' | 'png',
+  scale = DEFAULT_PNG_SCALE
+): Promise<SavedSheetExport> {
+  const { sheetId } = useCalculatorStore.getState();
+  const sheetName = useDocumentStore.getState().sheets[sheetId]?.displayName ?? 'calculator';
+  const fileName = `${sheetName.replace(/[\\/:*?"<>|]+/g, '_')}.${format}`;
+
+  let usedScale: number | null = null;
+  const build = async () => {
+    const result = await exportCalculatorSheet(engine, { format, scale });
+    usedScale = result.scale;
+    return result.blob;
+  };
+  const status = await saveExportFile(build, fileName, FILE_FILTERS[format]);
+  return { status, scale: usedScale };
+}

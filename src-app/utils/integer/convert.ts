@@ -1,6 +1,9 @@
 export type ConverterType = 'integer' | 'float';
 export type ConverterAlphabet =
-  | { name: 'standard' }
+  | {
+      name: 'standard';
+      base: 10;
+    }
   | {
       name: 'ascii';
       base: number;
@@ -38,6 +41,7 @@ export function expandConverterOption(option: string): Converter | null {
       type: 'float',
       alphabet: {
         name: 'standard',
+        base: 10,
       },
     };
   }
@@ -71,6 +75,28 @@ export function convertToBase(value: bigint, base: number): string {
   return fastBaseAny(value, base);
 }
 
+export function integerSignAdjust({
+  value,
+  bits,
+  signed,
+}: {
+  value: bigint;
+  bits: number;
+  signed?: boolean;
+}): bigint {
+  if (signed) {
+    // Check if MSB is set (negative in two's complement)
+    const signBit = 1n << BigInt(bits - 1);
+    if (value & signBit) {
+      // Negative: subtract 2^resolution to get signed value
+      const maxValue = 1n << BigInt(bits);
+      return value - maxValue;
+    }
+  }
+
+  return value;
+}
+
 export function printToBase({
   value,
   base,
@@ -82,18 +108,7 @@ export function printToBase({
   signed?: boolean;
   bits: number;
 }): string {
-  let displayValue = value;
-
-  // Only handle signed conversion for base 10
-  if (base === 10 && signed) {
-    // Check if MSB is set (negative in two's complement)
-    const signBit = 1n << BigInt(bits - 1);
-    if (value & signBit) {
-      // Negative: subtract 2^resolution to get signed value
-      const maxValue = 1n << BigInt(bits);
-      displayValue = value - maxValue;
-    }
-  }
+  const displayValue = base === 10 ? integerSignAdjust({ value, bits, signed }) : value;
 
   // Use built-in for bases 2-36
   if (base <= 36) {

@@ -1,0 +1,159 @@
+import type {
+  BitRange,
+  COMPOSER_WORD_BITS,
+  COMPOSER_WORD_COUNTS,
+  Selection,
+} from '@shared/format/document';
+import { BitIntResolution, BitOperation } from './blocks';
+
+export type CalculatorNodeId = string;
+export const CalculatorNodeTypes = {
+  Number: 'number',
+  Operation: 'operation',
+  Selector: 'selector',
+  Composer: 'composer',
+  Mapper: 'mapper',
+  Converter: 'converter',
+  Monitor: 'monitor',
+} as const;
+export type CalculatorNodeType = (typeof CalculatorNodeTypes)[keyof typeof CalculatorNodeTypes];
+
+export const CalculatorNodeMapperTypes = {
+  Bits: 'bits',
+  Color32: 'color32',
+} as const;
+export type CalculatorNodeMapperType =
+  (typeof CalculatorNodeMapperTypes)[keyof typeof CalculatorNodeMapperTypes];
+
+export const CalculatorNodeSelectorTypes = {
+  IntegerWords: 'integer-words',
+  ColorRGBA: 'color-rgba',
+  BitRange: 'bit-range',
+} as const;
+export type CalculatorNodeSelectorType =
+  (typeof CalculatorNodeSelectorTypes)[keyof typeof CalculatorNodeSelectorTypes];
+
+export const CalculatorNodeComposerTypes = {
+  IntegerWords: 'integer-words',
+  ColorRGBA: 'color-rgba',
+} as const;
+export type CalculatorNodeComposerType =
+  (typeof CalculatorNodeComposerTypes)[keyof typeof CalculatorNodeComposerTypes];
+
+export const CalculatorNodeConverterTypes = {
+  Endianness: 'endianness',
+} as const;
+export type CalculatorNodeConverterType =
+  (typeof CalculatorNodeConverterTypes)[keyof typeof CalculatorNodeConverterTypes];
+
+export const CalculatorNodeMonitorTypes = {
+  Number: 'number',
+  Color: 'color',
+  Bits: 'bits',
+} as const;
+export type CalculatorNodeMonitorType =
+  (typeof CalculatorNodeMonitorTypes)[keyof typeof CalculatorNodeMonitorTypes];
+
+export type ComposerWordBits = (typeof COMPOSER_WORD_BITS)[number];
+export type ComposerWordCount = (typeof COMPOSER_WORD_COUNTS)[number];
+
+export type CalculatorConnectionId = string;
+export const CalculatorConnectionPointTypes = {
+  Transmitter: 'transmitter',
+  Receiver: 'receiver',
+} as const;
+export type CalculatorConnectionPointType =
+  (typeof CalculatorConnectionPointTypes)[keyof typeof CalculatorConnectionPointTypes];
+
+export const CalculatorConnectionPointSubtypes = {
+  Mapper: 'mapper',
+} as const;
+export type CalculatorConnectionPointSubtype =
+  (typeof CalculatorConnectionPointSubtypes)[keyof typeof CalculatorConnectionPointSubtypes];
+
+export interface CalculatorConnection {
+  id: string;
+  pointType: CalculatorConnectionPointType;
+}
+
+/**
+ * A calculator node of a kind this version knows: document v2 data (`KnownNodeV2`, see
+ * docs/en/architecture/formats/DOCUMENT_V2.md), as the document store holds it, written as a
+ * union discriminated by type and subtype. A Number's value is plain data (`int: bigint`,
+ * `intResolution`, `signMap` record). A node of an unknown kind is an `OpaqueNodeV2` (D7).
+ * Connections are not on the nodes: the sheet keeps them as one edge list (`Edge[]`, see
+ * src-app/.../calculator/graph/).
+ */
+export type CalculatorNode = {
+  id: CalculatorNodeId;
+  x: number;
+  y: number;
+} & (
+  | {
+      /** A Number: its own value */
+      type: typeof CalculatorNodeTypes.Number;
+      refId: null;
+      int: bigint;
+      intResolution: BitIntResolution;
+      signMap: Record<string, boolean>;
+    }
+  | {
+      /** A Number Link: reads the number sheet `refId` */
+      type: typeof CalculatorNodeTypes.Number;
+      refId: string;
+    }
+  | {
+      type: typeof CalculatorNodeTypes.Operation;
+      operation: BitOperation;
+      inputCount?: number; // Dynamic input count for operations like AND, OR (min: 2, max: 6)
+    }
+  | {
+      type: typeof CalculatorNodeTypes.Mapper;
+      mapType: CalculatorNodeMapperType;
+    }
+  | {
+      type: typeof CalculatorNodeTypes.Selector;
+      selectorType: typeof CalculatorNodeSelectorTypes.IntegerWords;
+      /** The selected words, in the order they were selected */
+      selections: Selection[];
+    }
+  | {
+      type: typeof CalculatorNodeTypes.Selector;
+      selectorType: typeof CalculatorNodeSelectorTypes.ColorRGBA;
+    }
+  | {
+      type: typeof CalculatorNodeTypes.Selector;
+      selectorType: typeof CalculatorNodeSelectorTypes.BitRange;
+      /** The ranges, in output order; absent on a stored node that was never edited */
+      ranges?: BitRange[];
+    }
+  | {
+      type: typeof CalculatorNodeTypes.Composer;
+      composerType: typeof CalculatorNodeComposerTypes.IntegerWords;
+      /** Word size (8-512); 32 when absent */
+      wordBits?: ComposerWordBits;
+      /** Word count (2, 4 or 8); 2 when absent */
+      wordCount?: ComposerWordCount;
+    }
+  | {
+      type: typeof CalculatorNodeTypes.Composer;
+      composerType: typeof CalculatorNodeComposerTypes.ColorRGBA;
+    }
+  | {
+      type: typeof CalculatorNodeTypes.Converter;
+      converterType: typeof CalculatorNodeConverterTypes.Endianness;
+    }
+  | MonitorNode<typeof CalculatorNodeMonitorTypes.Number>
+  | MonitorNode<typeof CalculatorNodeMonitorTypes.Color>
+  | MonitorNode<typeof CalculatorNodeMonitorTypes.Bits>
+);
+
+/** Every monitor type may carry `converters`/`signed` (the menu writes them on all) */
+interface MonitorNode<T extends CalculatorNodeMonitorType> {
+  type: typeof CalculatorNodeTypes.Monitor;
+  monitorType: T;
+  /** Formats; a Number monitor without them shows the defaults */
+  converters?: string[];
+  /** Number monitor; `true` when absent */
+  signed?: boolean;
+}

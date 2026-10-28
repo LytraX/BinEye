@@ -1,0 +1,274 @@
+# Calculator Sheet: Node Kinds
+
+How the calculator knows its kinds of nodes, and how to add one. Everything the app knows about a
+kind lives in one folder under `features/calculator/node-types/`. Connections and values are in
+[Graph and Values](GRAPH.md), rendering in [Rendering and Performance](RENDERING_AND_PERFORMANCE.md),
+the stored form in [Document v2](../../formats/DOCUMENT_V2.md#calculator-sheet).
+
+## Kinds
+
+A kind is a node's `type`, plus its subtype for the types that have one:
+
+| Kind | Stored as | Notes |
+| --- | --- | --- |
+| `number` | `type: "number"` | Number and Number Link (`refId`): one kind, a link is a variant |
+| `operation` | `type: "operation"` | one kind; `operation` (AND, `<<`, ...) is data |
+| `mapper.bits`, `mapper.color32` | `type: "mapper"`, `mapType` | |
+| `selector.integer-words`, `selector.color-rgba`, `selector.bit-range` | `type: "selector"`, `selectorType` | Bit Range: user-defined `ranges` ([Selector](nodes/SELECTOR.md#3-bit-range-selector)) |
+| `composer.integer-words`, `composer.color-rgba` | `type: "composer"`, `composerType` | one component (`ComposerNode`) for the composers ([Composer](nodes/COMPOSER.md)); Integer Words: `wordBits`, `wordCount` |
+| `converter.endianness` | `type: "converter"`, `converterType` | `ConverterNode` ([Converter](nodes/CONVERTER.md)); its more menu is the monitors' (`MonitorNodeMoreMenu`) |
+| `monitor.number`, `monitor.color`, `monitor.bits` | `type: "monitor"`, `monitorType` | one component (`MonitorNode`) and more menu for the three ([Monitor](nodes/MONITOR.md)) |
+
+`kindOf(node)` (`node-types/models.ts`) maps a node to its kind, or to `null` for a kind this version
+doesn't know: an unknown type (`future`), an unknown subtype (`monitor.graph`), a `composer` or
+`converter` without its subtype field, or a kind the format knows but this version hasn't
+registered (no model in `NODE_MODELS`). It is the only
+code that reads type/subtype pairs; everything else asks for the kind:
+
+- `kindOf(node) === 'monitor.number'`, or `isKind(node, 'monitor.number')`, which also narrows the
+  node's TypeScript type;
+- `modelOf(node)` and `definitionOf(node)` give the kind's model and definition (`null` when
+  unknown);
+- `kindName(node)` is the kind's name, known or not (the unknown-node placeholder shows it); the
+  bare type when the subtype field is missing (`composer`, not `composer.undefined`).
+
+Which field holds a type's subtype (`mapType`, `selectorType`, `composerType`, `converterType`,
+`monitorType`) and which subtypes exist is format knowledge: `NODE_SUBTYPES` in
+`src-shared/typescript/format/document/v2.ts`.
+
+### Unknown kinds
+
+A node of an unknown kind is kept from the document unchanged, edges included, and saved back as it
+was (D7, [Document v2](../../formats/DOCUMENT_V2.md#unknown-node-kinds-d7)). The sheet renders it with
+`nodes/unknown/unknown-node.tsx`: a frame named after the kind that can be moved and deleted. It has
+no ports and no value; its edges are kept but not drawn.
+
+The same frame shows a node whose kind the format knows but the app hasn't registered yet: the
+document store holds it as a known node (read and written with its fields), `kindOf` returns
+`null` because `NODE_MODELS` has no entry, and every lookup (`modelOf`, `definitionOf`, ports,
+values) treats it as unknown. No such kind is left: the last one, the Endianness Converter,
+was registered in task 23. Registering such a kind keeps a stored node's edges: they were in the
+store all along, and its ports now draw them.
+
+## Layers
+
+| File | What | Imported by |
+| --- | --- | --- |
+| `node-types/types.ts` | The shapes: `NodeKindModel`, `NodeKindDefinition`, `PaletteItem`, `KindNodeProps`, `NodeColorToken` | (types only) |
+| `node-types/<kind>/model.ts` | The kind's **model**: plain TypeScript, no React | `models.ts`, the kind's component, the stores |
+| `node-types/models.ts` | `NODE_MODELS` (every model, by kind), `kindOf`, `isKind`, `modelOf`, `kindName` | evaluator, validity, store, components, tests |
+| `node-types/<kind>/definition.ts` | The kind's **definition**: the model plus view and palette | `registry.ts` |
+| `node-types/registry.ts` | `NODE_DEFINITIONS` (every definition, by kind), `definitionOf`, colours (`nodeColorToken`, `nodeAccentColor`), `nodeMinSize` | sheet, toolbar, minimap, palette |
+| `node-types/palette.ts` | Toolbar buttons and menus built from the definitions' `palette` | toolbar, palette menus, drag-drop |
+
+Two lists, because the models must load without React (jest runs the evaluator and validity tests
+without a DOM stylesheet loader) and the definitions import components.
+
+**Import rule.** A definition imports its component, so a component (and anything a component
+imports at load time) must not import `registry.ts` or `palette.ts`: that would be an import cycle.
+Components import their own kind's model (or `models.ts`) and get the rest as props. Kind modules
+may import `models.ts` but must only use it inside functions (it imports them).
+
+`NODE_DEFINITIONS` is typed `{ [K in NodeKind]: NodeKindDefinition<K, ...> }` with `NodeKind` the
+keys of `NODE_MODELS`: a kind with a model but no definition, a definition of the wrong kind, or a
+definition missing a required field doesn't compile.
+
+## The definition
+
+### Model (`model.ts`)
+
+| Field | Used by | Does |
+| --- | --- | --- |
+| `kind` | everything | the kind id (the key in both lists) |
+| `create(at, options)` | toolbar, palette menus, drag-drop (through `palette`) | a new node with its top-left corner at `at`, a `nanoid()` id and the kind's defaults. `options` is the kind's own (`{ refId }` for Number, `{ operation }` for Operation, `void` for the others) |
+| `ports(node)` | `getNodeConnectionDefinitions`, the node's `BaseNode`, validity, the document store (input count) | the node's `ConnectionPointDefinition`s, relative or anchored ([Connection points](RENDERING_AND_PERFORMANCE.md#connection-points)). Port ids that encode data are built and parsed only in the kind's folder (`selector-integer-words/ports.ts`); a Bit Range's output ids are its ranges' ids. A port's optional `description` is its tooltip: an i18n key and its values (`PortDescription`), translated by the dot, since models don't translate |
+| `compute(node, inputs, ctx)` | `computeNodeValues` | the values the node sends, per transmitter port. `inputs.value(port)` is the value at a receiver, `inputs.source(port)` the node feeding it; `ctx.references` are the number sheets Number Links read (document v2 data) |
+| `value(node, ports)` | `getNodeValue` | the value the node shows, from its port values |
+| `invalidPorts?(node, ctx)` | `getInvalidPorts` | ports the kind's own rules mark invalid (red); the generic rules (loops, invalid sources) follow |
+
+Helpers that belong to one kind live in its model too: `isValueNumberNode`,
+`isReferencedNumberNode` and `isTopSigned` (Number), `shiftValue` (Operation),
+`computeColor32MapperValue`, `isColor32InputInvalid` and `getColor32MapperEditableChannels`
+(Color32 mapper), `isColorRGBAInputWidthValid` (Color RGBA), `createMonitor`, `monitorPorts` and
+`monitorEmptyState` (all monitors, in the Number monitor's model), `colorMonitorColor` (Color
+monitor), and each monitor's copy text.
+
+### View (`view`)
+
+| Field | Used by | Does |
+| --- | --- | --- |
+| `component` | the sheet's render | the node component; it gets `KindNodeProps` (`node`, `value`, `titleKey`, `colorToken`, ...). One component may serve several kinds (`MapperNode` for both mappers) and branch with `isKind` |
+| `titleKey` | the node header | i18n key of the kind's name |
+| `colorToken` | node, toolbar button, drag overlay, minimap | `tools.words.sheets.calculator.nodes.<token>.accent` |
+| `nodeColorToken?(node)` | same | a node's colour when it isn't the kind's (a Number Link) |
+| `moreMenu?` | the sheet | the menu of the header's "more" button; the sheet mounts each menu once and passes `active` when the open menu's node uses it, and, to the active one, `copyText` ([Copy text](#copy-text-copytext)). No `moreMenu`, no button |
+| `minSize` | placement of new nodes (`sheets/calculator-sheet/placement.ts`), minimap and placement before a node is measured (`nodeMinSize`) | the rendered size of a **new** node of the kind, header included, as measured in the browser (a Number Monitor without input: 202 × 108). Not a CSS minimum: nodes grow with their content. Re-measure it when the kind's default look changes |
+
+### Copy text (`copyText?`)
+
+`copyText(node, value)` is the text of the more menu's "Copy All Values": what the node shows, as
+plain text, one line per row, or `null` when the node has no value. It is pure (it lives in the
+kind's `model.ts` and the definition points to it: `copyText: numberMonitorCopyText`), so it is
+tested without React.
+
+The sheet (`NodeMoreMenus` in `calculator-sheet.tsx`, which may import the registry) calls it for
+the open menu's node, with the live node and the value the node shows, and passes the result to the
+active menu as `MoreMenuProps.copyText`: a string (the item copies it), `null` (the item is
+disabled) or `undefined` (the kind has no `copyText`: no item). A menu component never imports the
+registry (see the import rule above), so this is how it gets the kind's text. The monitors define
+it ([Monitor](nodes/MONITOR.md#copy-all-values)).
+
+### Palette (`palette?`)
+
+Toolbar entries that create the kind. Each `PaletteItem` has a `group`, an `order` within the
+group, a `labelKey`, an optional `colorToken` (when the button isn't the kind's colour) and
+`options(sheetId)`, the `create` options. A `numberSheet` entry first opens a menu of the number
+sheets and passes the picked sheet to `options` (Number Link). A kind without `palette` can't be
+created from the toolbar.
+
+The groups and their toolbar order are in `palette.ts`:
+
+| Group | Toolbar |
+| --- | --- |
+| `number` | one button per entry: Number, Number Link |
+| `mapper`, `selector`, `composer`, `converter`, `monitor` | one button (the group's label and colour) opening a menu of the entries; no button while the group has no entry (the Converter group had none until task 23) |
+| `operation` | one button per entry, in a second button group |
+
+The toolbar (`calculator-sheet-toolbar.tsx`), the menus (`palette-menu.tsx`, one menu per button,
+opened by a click or by dropping the button on the canvas) and the drag overlay
+(`use-toolbar-drag-drop.tsx`) all read `paletteButtonBars()`. The store keeps one menu state,
+`paletteMenu` (`showPaletteMenu(button, anchor, dropPosition?)` / `hidePaletteMenu(button)`).
+
+## Adding a kind
+
+Example: a Boolean (LED) monitor, `monitor.led` (a subtype of a known type, without data of its
+own). Each step says where.
+
+1. **Stored form** (`src-shared`, shared with the VS Code extension, no app imports):
+   - `format/document/v2.ts`: add `led` to `NODE_SUBTYPES.monitor.known`; add fields to the
+     type's schema if the kind has data of its own;
+   - `format/document/serialize.ts`: write those fields (only with data of its own);
+   - `tools/words/domain/nodes.ts`: the subtype constant and the node type (`CalculatorNode`, the
+     v2 data the document store holds);
+   - `format/document/index.ts`: export new types of the kind's data (`BitRange`);
+   - `DOCUMENT_V2.md`: the subtype (and fields) in the node table; a fixture (listed in
+     `__fixtures__/README.md`) and a codec test when the stored form changes.
+
+   The document store holds nodes as the codec reads them, so there is no conversion to update.
+   A kind with data of its own that the user edits gets a pure function in
+   `stores/document/calculator-sheet.ts` (with its test) and a document store action
+   ([State Management](../../STATE_MANAGEMENT.md)), plus the calculator store action the node
+   component calls, which forwards it for the shown sheet (`addBitRange`, `updateBitRange`, ...).
+2. **The kind's folder** `node-types/monitor-led/`:
+   - `model.ts`: `create`, `ports`, `compute`, `value`, `invalidPorts?`;
+   - `definition.ts`: `...model`, `view`, `palette`;
+   - `copyText` in `model.ts` when the node has a "Copy All Values" (and its more menu shows the
+     item).
+
+   The component is not in the kind's folder: node components are per type, in
+   `features/calculator/nodes/<type>/` (`monitor-node.tsx` serves the three monitors and would serve
+   the LED one, branching with `isKind`), built on `NodeShell`, `NodeHeader` and `BaseNode`. Reusable
+   widgets they draw (the Bits Mapper grid, the compact number views) are in `words/ui/`. A
+   component imports its own model (or `models.ts`), never `registry.ts`. A new type gets its own
+   `nodes/<type>/` component and more menu.
+
+   Export needs no code of the kind: it draws what the mounted node shows
+   ([Export](EXPORT.md)). In the component, mark action controls and hover-only elements
+   `data-export="skip"`, and an element drawing the alpha checkerboard `data-export="checkerboard"`;
+   a new canvas component registers its vector drawer with `registerCanvasExport(canvas, draw)` in
+   the effect that draws it, without hover state (a canvas without one is exported as a bitmap, with
+   a development warning).
+3. **The lists:** one line (and its import) in `models.ts`, one in `registry.ts`. The compiler
+   reports a missing definition or field.
+4. **Text:** the i18n keys (title, palette label, empty-state text) in
+   `i18n/languages/en/tools/words.ts`. English is the only locale the app ships today. No
+   user-visible text is hard-coded, `aria-label`s included (export takes its text from the
+   screen); console messages and thrown errors stay in English.
+5. **Spec:** `docs/en/architecture/sheets/calculator/nodes/MONITOR.md`.
+6. **Tests:** the model (`node-types/models.test.ts` covers `kindOf` and `create` for every kind;
+   add the kind's own `compute`/`invalidPorts` cases; `node-types/monitors.test.ts` has the
+   monitors' empty states, copy text and stored form), the format test when the stored form
+   changed.
+
+A new **type** (Composer, Converter) is the same, plus `KNOWN_NODE_TYPES` and a schema in `v2.ts`.
+A new toolbar group or colour also touches `PaletteGroup` / `NodeColorToken` (`types.ts`),
+`PALETTE_GROUPS` (`palette.ts`) and the theme (`src-shared/config/theme/colors.json`).
+
+### Files touched
+
+For the LED monitor (no data of its own): 2 new files in its folder (`model.ts`, `definition.ts`),
+and 8 existing files: `models.ts`, `registry.ts`, the i18n file, `nodes.ts`, `v2.ts`,
+`monitor-node.tsx` (its body, with its `.module.scss`), `MONITOR.md`, `DOCUMENT_V2.md`, plus tests. With data of its own (the Bit Range Selector's ranges, a Composer's parts) add
+`serialize.ts`, and the edit function and action for that data.
+
+Giving a declared kind data of its own and a body (the Bit Range Selector, task 19) touched 14
+existing files and 4 new ones, plus tests:
+
+- predicted: its `model.ts` and `definition.ts` (and a new `ranges.ts` for its pure helpers), `v2.ts`,
+  `serialize.ts`, `nodes.ts`, the edit functions (`calculator-sheet.ts`) and actions
+  (`document-store.ts`), the type's component (`selector-node.tsx`; its rows are a new widget in
+  `words/ui/selectors/bit-range-selector/`, `.tsx` and `.module.scss`), the i18n file,
+  `SELECTOR.md`, `DOCUMENT_V2.md`, and a fixture;
+- not predicted before: `format/document/index.ts` (exporting `BitRange`), `calculator-store.ts`
+  (the forwarding actions the component calls) and the fixtures' `README.md` (now in the steps
+  above);
+- tests: the codec test, the edit functions' and the document store's tests, and the kind's
+  `selector-bit-range.test.ts`;
+- nothing in `models.ts`, `registry.ts`, `palette.ts`, the toolbar, the menus, drag-drop, the
+  minimap or `export-sheet.ts`: the palette entry is one item in `definition.ts`.
+
+Port tooltips (`description`, the same task) were shared work: `connection-helpers.ts`,
+`connection-dot.tsx`, `base-node.tsx`, and the Integer Words `ports.ts`, `model.ts` and
+`use-selector-node-handler.ts`.
+
+Giving a declared kind its body (the Bits Monitor, task 17) touched its `model.ts` and
+`definition.ts` (`copyText`, comments), the type's component and its `.module.scss`, a `readOnly`
+prop on the reused `BitsMapper`, `MONITOR.md` and a test: nothing in `models.ts`, `registry.ts`, the
+toolbar, palette, minimap, export or the stored form.
+
+Two new **types** with their toolbar groups and colours, and the first kind of one of them (the
+Color RGBA Composer, task 21), touched 15 existing files and 6 new ones, plus tests:
+
+- format: `v2.ts` (types, subtypes with `missingIsOpaque`, two schemas), `serialize.ts`,
+  `index.ts`, `nodes.ts`, a fixture and its README row, `DOCUMENT_V2.md`;
+- the new groups and colours: `types.ts`, `palette.ts` (a menu group without entries has no
+  button), `colors.json`;
+- `models.ts` (the kind, and `kindName` for a missing subtype field), `registry.ts`, the i18n file;
+- the kind: `composer-color-rgba/model.ts` and `definition.ts`, the shared rule
+  `composer-parts.ts`, the new type's component `nodes/composer/` (`.tsx`, `.module.scss`), a
+  `dotsSide` prop on the reused `ColorRGBASelector`;
+- nothing in the toolbar, menus, drag-drop, minimap or `export-sheet.ts`.
+
+Registering a kind the format already knows, with data of its own and a body (the Integer Words
+Composer, task 22), touched 9 existing files and 4 new ones, plus tests:
+
+- the kind: `composer-integer-words/words.ts`, `model.ts` and `definition.ts`; one line each in
+  `models.ts` and `registry.ts`; the Color RGBA Composer's palette `order` (Integer Words comes
+  first);
+- the body: `integer-words-composer-controls.tsx` (new) and the type's component and
+  `.module.scss` (`nodes/composer/`);
+- the edit: `setComposerWords` (`calculator-sheet.ts`), its action (`document-store.ts`) and the
+  forwarding action (`calculator-store.ts`); the i18n file;
+- tests: the kind's `composer-integer-words.test.ts` (new), `models.test.ts`, the edit function's,
+  the document store's and the calculator store's tests;
+- nothing in the format, `serialize.ts`, the fixtures, `palette.ts`, the toolbar, the menus,
+  drag-drop, the minimap or `export-sheet.ts` (the format and the fixture came with the type, task
+  21).
+
+Registering a kind the format already knows, without data, with a body and a more menu (the
+Endianness Converter, task 23), touched 5 existing files and 4 new ones, plus tests:
+
+- the kind: `converter-endianness/model.ts` and `definition.ts`; one line each in `models.ts` and
+  `registry.ts`; the i18n file;
+- the body: the new type's component `nodes/converter/` (`.tsx`, `.module.scss`);
+- the more menu: none of its own. The monitors' `MonitorNodeMoreMenu` already shows Copy All Values
+  for any kind with `copyText` and the formats only for a Number monitor, so the definition names
+  it (only its comments changed); the sheet mounts each menu component once;
+- tests: the kind's `converter-endianness.test.ts` (new) and `models.test.ts`;
+- nothing in the format, the fixtures, `palette.ts`, the toolbar, the menus, drag-drop, the minimap
+  or `export-sheet.ts`. The Converter button appears because the group now has an entry.
+
+Before the registry, the same kind touched about 14 places in some 20 files: type guards, ports
+and dimensions, the value evaluator, the render switch, the more menus, the toolbar and its
+per-group menu file and store state, drag-drop, export title, colour and content, the minimap and
+node colours, plus the type, schema, i18n, spec and tests.

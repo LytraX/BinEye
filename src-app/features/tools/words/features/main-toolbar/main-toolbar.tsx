@@ -28,15 +28,13 @@ export function MainToolbar() {
       >
         <Button onClick={handleNewPress}>{t('ui.new')}</Button>
         <Button onClick={handleOpenPress}>{t('ui.open')}</Button>
-        {Boolean(documentFile) && (
-          <>
-            <Button disabled={!isUnsaved} onClick={handleSavePress}>
-              {t('ui.save')}
-            </Button>
-            <Button onClick={handleSaveAsPress}>{t('ui.saveAs')}</Button>
-            <Button onClick={handleClosePress}>{t('ui.close')}</Button>
-          </>
+        {documentFile && (
+          <Button disabled={!isUnsaved} onClick={handleSavePress}>
+            {t('ui.save')}
+          </Button>
         )}
+        {documentFile && <Button onClick={handleSaveAsPress}>{t('ui.saveAs')}</Button>}
+        {documentFile && <Button onClick={handleClosePress}>{t('ui.close')}</Button>}
       </ButtonGroup>
       <Box sx={{ mr: 1 }}>
         {documentFile?.name !== undefined && (

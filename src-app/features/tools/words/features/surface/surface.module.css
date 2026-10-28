@@ -1,0 +1,28 @@
+.root {
+  --control-border-color: #3f3f3f;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.sheetContainer {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+}
+
+.sheet {
+  display: flex;
+  overflow: hidden;
+  position: absolute;
+  background-color: transparent;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  visibility: hidden;
+}
+
+.sheetVisible {
+  visibility: visible;
+}

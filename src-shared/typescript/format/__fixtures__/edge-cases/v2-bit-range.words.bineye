@@ -1,0 +1,72 @@
+{
+  "tool": "words",
+  "version": 2,
+  "sheets": [
+    {
+      "id": "calculatorA",
+      "displayName": "Calculator A",
+      "type": "calculator",
+      "zoom": 1,
+      "pan": { "x": 0, "y": 0 },
+      "nodes": [
+        {
+          "id": "num",
+          "type": "number",
+          "x": 0,
+          "y": 0,
+          "refId": null,
+          "int": "0x12345678",
+          "intResolution": 32,
+          "signMap": {}
+        },
+        {
+          "id": "range",
+          "type": "selector",
+          "x": 300,
+          "y": 0,
+          "selectorType": "bit-range",
+          "ranges": [
+            { "id": "lowByte", "start": 0, "length": 8 },
+            { "id": "bit31", "start": 31, "length": 1 },
+            { "id": "past", "start": 24, "length": 16 }
+          ]
+        },
+        {
+          "id": "old",
+          "type": "selector",
+          "x": 300,
+          "y": 200,
+          "selectorType": "bit-range"
+        },
+        {
+          "id": "none",
+          "type": "selector",
+          "x": 300,
+          "y": 400,
+          "selectorType": "bit-range",
+          "ranges": []
+        },
+        {
+          "id": "mon",
+          "type": "monitor",
+          "x": 600,
+          "y": 0,
+          "monitorType": "number"
+        },
+        {
+          "id": "mon2",
+          "type": "monitor",
+          "x": 600,
+          "y": 200,
+          "monitorType": "number"
+        }
+      ],
+      "edges": [
+        { "from": { "node": "num", "port": "output" }, "to": { "node": "range", "port": "input" } },
+        { "from": { "node": "num", "port": "output" }, "to": { "node": "old", "port": "input" } },
+        { "from": { "node": "range", "port": "lowByte" }, "to": { "node": "mon", "port": "input" } },
+        { "from": { "node": "range", "port": "past" }, "to": { "node": "mon2", "port": "input" } }
+      ]
+    }
+  ]
+}

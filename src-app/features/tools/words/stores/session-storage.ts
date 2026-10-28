@@ -1,0 +1,135 @@
+/**
+ * The session storage (docs/en/architecture/formats/SESSION_V2.md): session v2 under
+ * `bineye.session`, with a one-time migration from the legacy `bits-sheets-storage`, which is
+ * never written. A stored value that can't be read is kept under
+ * `bineye.session.unreadable.<ISO timestamp>` before anything can overwrite it.
+ *
+ * The session is the document store's document plus the view-state store's state.
+ */
+import i18n from 'i18next';
+import {
+  defaultSheetView,
+  LEGACY_SESSION_KEY,
+  parseLegacySession,
+  parseSession,
+  serializeSession,
+  SessionV2,
+  SESSION_KEY,
+} from '@shared/format/session';
+import { showSnack } from '@shared/ui/snack';
+import { hostStorage, keepUnreadable, KeyValueStorage } from '@utils/store/host-storage';
+import pkg from '@root/package.json';
+import { useDocumentStore } from './document-store';
+import { useViewStateStore } from './view-state-store';
+
+/** Why the previous session wasn't restored */
+export type SessionRestoreNotice = 'unreadable' | 'newerVersion';
+
+// Set while the store rehydrates (module load, before the snackbar exists); shown by the app
+let pendingNotice: SessionRestoreNotice | null = null;
+
+/**
+ * The stored session (session v2, or the legacy session converted once), or null to start empty.
+ * - `bineye.session` is read when it exists. If it can't be read, it is kept under an unreadable
+ *   key and the store starts empty.
+ * - Only when it doesn't exist, the legacy key is read and converted, and the result is written
+ *   to `bineye.session` right away. The legacy value is never written, changed or removed.
+ */
+export function readSession(storage: KeyValueStorage = hostStorage): SessionV2 | null {
+  const raw = storage.getItem(SESSION_KEY);
+
+  if (raw !== null) {
+    const result = parseSession(raw);
+
+    if (result.success) {
+      return result.session;
+    }
+
+    keepUnreadable(storage, SESSION_KEY, raw);
+    pendingNotice = result.error.code === 'newerVersion' ? 'newerVersion' : 'unreadable';
+    return null;
+  }
+
+  const legacyRaw = storage.getItem(LEGACY_SESSION_KEY);
+
+  if (legacyRaw === null) {
+    return null;
+  }
+
+  const legacy = parseLegacySession(legacyRaw);
+
+  if (!legacy.success) {
+    // Nothing to copy: the legacy key is never written
+    pendingNotice = 'unreadable';
+    return null;
+  }
+
+  storage.setItem(SESSION_KEY, serializeSession(legacy.session));
+  return legacy.session;
+}
+
+/**
+ * The session of the current state: the document, and the view state. Every number sheet gets a
+ * `view.sheets` entry (the defaults when it has none); other entries are left out.
+ */
+export function sessionFromStores(): SessionV2 {
+  const document = useDocumentStore.getState().getDocument();
+  const { activeSheetId, file, isUnsaved, sheets } = useViewStateStore.getState();
+
+  return {
+    document,
+    view: {
+      activeSheetId,
+      file: file
+        ? { name: file.name, ...(file.path !== undefined ? { path: file.path } : {}) }
+        : null,
+      isUnsaved,
+      sheets: Object.fromEntries(
+        document.sheets.flatMap(sheet =>
+          sheet.type === 'number' ? [[sheet.id, sheets[sheet.id] ?? defaultSheetView()]] : []
+        )
+      ),
+    },
+  };
+}
+
+/** Write the current session */
+export function writeSession(storage: KeyValueStorage = hostStorage): void {
+  storage.setItem(SESSION_KEY, serializeSession(sessionFromStores()));
+}
+
+/**
+ * Restore the stored session into the document and view-state stores (on start). Nothing is
+ * written, except for the one-time legacy migration (`readSession`). Returns whether a session
+ * was restored.
+ */
+export function restoreSession(storage: KeyValueStorage = hostStorage): boolean {
+  const session = readSession(storage);
+
+  if (!session) {
+    return false;
+  }
+
+  useDocumentStore.getState().load(session.document);
+  useViewStateStore.getState().load(session.view);
+  return true;
+}
+
+/** Takes the notice left by the last read, if any */
+export function takeSessionRestoreNotice(): SessionRestoreNotice | null {
+  const notice = pendingNotice;
+  pendingNotice = null;
+  return notice;
+}
+
+/** Shows the snack for a session that wasn't restored. Call once the snackbar is mounted. */
+export function showSessionRestoreNotice(): void {
+  const notice = takeSessionRestoreNotice();
+
+  if (notice) {
+    showSnack(i18n.t(`messages.session.restore.${notice}`, { tool: pkg.displayName }), {
+      variant: 'warning',
+      autoHideDuration: 10000,
+    });
+  }
+}

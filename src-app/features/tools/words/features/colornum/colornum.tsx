@@ -1,16 +1,15 @@
+import { memo } from 'react';
 import { Box } from '@mui/joy';
 import { BitColorResolution, ColorRGBAParts } from '@shared/tools/words/domain/blocks';
-import { ColorRGBAByteIndexBE, ColorRGBAByteIndexesBE } from '@domain/colors';
+import { ColorRGBAByteIndexBE, ColorRGBAByteIndexesBE } from '@shared/domain/colors';
 import { DataAttributes } from '@utils/types';
+import { ColorCircle, ColorSlider, ColorView } from '@/words/ui/color-controls';
 import { useColorValues } from '@/words/stores';
 import { NumContainer } from '../bitnum/num-container';
 import { NumberInput } from '../bitnum/number-input';
 import { useColorNumHandler } from './use-colornum-handler';
-import { ColorCircle } from './color-circle';
-import { ColorView } from './color-view';
 import { ColorInfo } from './color-info';
 import { Header } from './header';
-import { Slider } from './slider';
 
 interface ColorRGBProps extends DataAttributes {
   index: number;
@@ -19,13 +18,19 @@ interface ColorRGBProps extends DataAttributes {
   // type: ColorType;
 }
 
-export function ColorNum({ index, bits = 32, blocksCount, ...dataAttrs }: ColorRGBProps) {
+function ColorNumComponent({ index, bits = 32, blocksCount, ...dataAttrs }: ColorRGBProps) {
   const color = useColorValues(index);
-  const { inputRefs, numberInputRefs, bytesPerColor, isFocused, handleMouseDown } =
-    useColorNumHandler({
-      bits,
-      index,
-    });
+  const {
+    inputRefs,
+    numberInputRefs,
+    bytesPerColor,
+    isFocused,
+    handleMouseDown,
+    handleColorSliderChange,
+  } = useColorNumHandler({
+    bits,
+    index,
+  });
 
   return (
     <Box
@@ -102,7 +107,14 @@ export function ColorNum({ index, bits = 32, blocksCount, ...dataAttrs }: ColorR
           p: 1,
         }}
       >
-        <ColorCircle r={color.assoc.r} g={color.assoc.g} b={color.assoc.b} a={color.assoc.a} />
+        <ColorCircle
+          width={80}
+          height={80}
+          r={color.assoc.r}
+          g={color.assoc.g}
+          b={color.assoc.b}
+          a={color.assoc.a}
+        />
         <ColorView color={color.assoc} />
         <ColorInfo index={index} color={color.assoc} />
         <Box sx={{ display: 'flex', flexDirection: 'column' }}>
@@ -116,9 +128,7 @@ export function ColorNum({ index, bits = 32, blocksCount, ...dataAttrs }: ColorR
               : `rgb(${byteIndex === ColorRGBAByteIndexesBE.R ? 255 : 0}, ${byteIndex === ColorRGBAByteIndexesBE.G ? 255 : 0}, ${byteIndex === ColorRGBAByteIndexesBE.B ? 255 : 0})`;
 
             return (
-              <Slider
-                index={index}
-                part={byteIndex as ColorRGBAByteIndexBE}
+              <ColorSlider
                 key={`color-slider-${index}-byte-${byteIndex}`}
                 min={0}
                 max={255}
@@ -126,6 +136,7 @@ export function ColorNum({ index, bits = 32, blocksCount, ...dataAttrs }: ColorR
                 value={color.list[byteIndex]}
                 colorFrom={fromColor}
                 colorTo={toColor}
+                onChange={handleColorSliderChange(index, byteIndex as ColorRGBAByteIndexBE)}
               />
             );
           })}
@@ -134,3 +145,5 @@ export function ColorNum({ index, bits = 32, blocksCount, ...dataAttrs }: ColorR
     </Box>
   );
 }
+
+export const ColorNum = memo(ColorNumComponent);

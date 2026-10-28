@@ -21,7 +21,6 @@ export function useBitnumHandler({ bits, index }: { bits: BitIntResolution; inde
   const selectedConverters = useNumberConverters();
   const focusedBlock = useBitsStore(state => state.focusedBlock);
   const focus = useBitsStore(state => state.focus);
-  // const unfocus = useBitsStore(state => state.unfocus);
   const converters = useMemo(
     () => selectedConverters.map(c => expandConverterOption(c)).filter(Boolean),
     [selectedConverters]

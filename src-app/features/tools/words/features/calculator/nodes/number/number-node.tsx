@@ -1,0 +1,160 @@
+import React, { useMemo, useRef, useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Button, Typography } from '@mui/joy';
+import cc from 'classcat';
+import { BitIntResolution } from '@shared/tools/words/domain/blocks';
+import { CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
+import { useCalculatorStore } from '@/words/stores/calculator-store';
+import { CompactNumberInput } from '@/words/ui/compact-number/compact-number-input';
+import { getNumberNodeIntValue } from '../../helpers/node-value-helpers';
+import { useNumberReference } from '../../hooks/sheet-values';
+import {
+  isReferencedNumberNode,
+  isTopSigned,
+  isValueNumberNode,
+  numberModel,
+} from '../../node-types/number/model';
+import type { KindNodeProps } from '../../node-types/types';
+import { Label } from '../../ui/connected-controls/label';
+import { useNodeColors } from '../use-node-colors';
+import { NodeHeader } from '../base/node-header';
+import { NodeShell } from '../base/node-shell';
+import nodesStyles from '../nodes.module.scss';
+import { BaseNode } from '../base/base-node';
+import styles from './number-node.module.scss';
+
+const NumberNodeComponent: React.FC<KindNodeProps> = ({
+  node,
+  colorToken,
+  titleKey,
+  zIndex,
+  onMoreMenu,
+  onDelete,
+  onClick,
+  ...baseProps
+}) => {
+  if (node.type !== CalculatorNodeTypes.Number) {
+    throw new Error('NumberNode can only render nodes of type "number"');
+  }
+
+  const { t } = useTranslation();
+  const colors = useNodeColors(colorToken);
+  const connectionDefinitions = useMemo(() => numberModel.ports(node), [node]);
+  const setNumberNodeValue = useCalculatorStore(state => state.setNumberNodeValue);
+  const setNumberNodeSign = useCalculatorStore(state => state.setNumberNodeSign);
+  // A Number Link's sheet, from the document store: the node re-renders when that sheet changes
+  const refNumber = useNumberReference(node.refId);
+  // A Number Link whose sheet no longer exists
+  const isReferenceMissing = isReferencedNumberNode(node) && !refNumber;
+
+  // Get the stored value and interpret it based on signMap
+  const intValue = useMemo(() => {
+    return getNumberNodeIntValue(node, refNumber);
+  }, [node, refNumber]);
+
+  // Memoize handlers to avoid recreating on every render
+  const handleValueChange = useCallback(
+    (value: bigint, metadata?: { signed: boolean; bits: BitIntResolution }) => {
+      // A Number keeps the resolution the input chose; a Number Link writes its sheet
+      setNumberNodeValue(node.id, value, metadata?.bits);
+
+      // Update the sign if metadata is provided (auto-adapt mode)
+      if (metadata) {
+        setNumberNodeSign(node.id, metadata.bits, metadata.signed);
+      }
+    },
+    [node.id, setNumberNodeValue, setNumberNodeSign]
+  );
+
+  // Create refs for elements you want to anchor to
+  const mapperLabelRef = useRef<HTMLDivElement>(null);
+
+  // Build the anchor refs map
+  const anchorRefs = useMemo(() => {
+    const map = new Map<string, React.RefObject<HTMLElement | null>>();
+    map.set('mapper-a-anchor', mapperLabelRef); // ID must match anchorId
+    return map;
+  }, []);
+
+  const handleMissingReferenceAction = useCallback(
+    (e: React.MouseEvent<HTMLElement>) => {
+      e.stopPropagation();
+      onMoreMenu?.(e, node.id);
+    },
+    [onMoreMenu, node.id]
+  );
+
+  return (
+    <NodeShell
+      node={node}
+      zIndex={zIndex}
+      onClick={onClick}
+      style={{ ...colors.var.definitions, minWidth: 200 } as React.CSSProperties}
+    >
+      {/* Header */}
+      <NodeHeader
+        nodeId={node.id}
+        backgroundColor={colors.var.use.accent}
+        textColor={colors.var.use.text}
+        spacePressed={baseProps.spacePressed}
+        onDragStart={baseProps.onDragStart}
+        onMorePress={onMoreMenu}
+        onDeletePress={onDelete}
+      >
+        {refNumber
+          ? `"${refNumber.displayName}"`
+          : isReferenceMissing
+            ? t('tools.words.nodes.numberLink')
+            : t(titleKey)}
+      </NodeHeader>
+
+      <BaseNode
+        {...baseProps}
+        nodeId={node.id}
+        connectionDefinitions={connectionDefinitions}
+        anchorRefs={anchorRefs}
+      >
+        <div className={cc([nodesStyles.container, styles.container])}>
+          {/* Value Input/Display */}
+          <div className={styles.content}>
+            {isReferenceMissing ? (
+              <div className={styles.missingReference}>
+                <Typography level="body-sm" color="danger">
+                  {t('tools.words.nodes.numberLinkMissing')}
+                </Typography>
+                {onMoreMenu && (
+                  <Button
+                    size="sm"
+                    variant="soft"
+                    color="danger"
+                    onClick={handleMissingReferenceAction}
+                  >
+                    {t('tools.words.nodes.numberLinkMissingAction')}
+                  </Button>
+                )}
+              </div>
+            ) : (
+              <CompactNumberInput
+                type="integer"
+                base={10}
+                intValue={intValue}
+                bits={refNumber?.intResolution}
+                // A Number shows its stored resolution when not editing (typing still adapts)
+                displayBits={isValueNumberNode(node) ? node.intResolution : undefined}
+                signed={
+                  refNumber ? isTopSigned(refNumber.signMap, refNumber.intResolution) : undefined
+                }
+                onChange={handleValueChange}
+              />
+            )}
+          </div>
+          <Label ref={mapperLabelRef} align="right">
+            {t('tools.words.nodes.mapperPort')}
+          </Label>
+        </div>
+      </BaseNode>
+    </NodeShell>
+  );
+};
+
+export const NumberNode = React.memo(NumberNodeComponent);

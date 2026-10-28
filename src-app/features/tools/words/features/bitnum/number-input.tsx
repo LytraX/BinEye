@@ -63,6 +63,7 @@ function NumberInputComponent({
   const sheetId = useBitsStore(state => state.sheetId);
   const id = `${sheetId}-${type}-${index}-b${block}-${bits}-${base}`;
   const isConverter = useCase === 'converter';
+  const isEditable = focused && !locked;
 
   useImperativeHandle(ref, () => ({
     selectFocus: () => {
@@ -84,6 +85,7 @@ function NumberInputComponent({
   }, [base, bits, floatMode, intValue, signed, type]);
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    // Allow navigation keys always
     if (
       e.key === 'ArrowLeft' ||
       e.key === 'ArrowRight' ||
@@ -94,7 +96,8 @@ function NumberInputComponent({
       return;
     }
 
-    if (locked) {
+    // Prevent all other keys when not editable
+    if (!isEditable) {
       e.preventDefault();
       return;
     }
@@ -148,15 +151,19 @@ function NumberInputComponent({
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (!isEditable) {
+      return;
+    }
     setIsEditing(true);
     setValue(e.target.value);
   };
 
   const handleBlur = () => {
-    if (isEditing) {
-      setIsEditing(false);
-      setValue(printToBase({ value: intValue, base, signed, bits }));
+    if (!isEditable || !isEditing) {
+      return;
     }
+    setIsEditing(false);
+    setValue(printToBase({ value: intValue, base, signed, bits }));
   };
 
   return (
@@ -177,6 +184,7 @@ function NumberInputComponent({
           ])}
           type="text"
           value={value}
+          readOnly={!isEditable}
           onChange={handleChange}
           onKeyDown={handleKeyDown}
           onBlur={handleBlur}

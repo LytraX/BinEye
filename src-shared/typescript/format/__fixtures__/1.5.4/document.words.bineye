@@ -1,0 +1,76 @@
+{
+  "tool": "words",
+  "version": 1,
+  "sheets": [
+    {
+      "id": "sheetA0000000000000001",
+      "displayName": "Number A",
+      "int": "0x1122334455667788",
+      "intResolution": 64,
+      "signMap": {
+        "0:64": true,
+        "1:8": true
+      },
+      "numberDefinitions": [
+        {
+          "type": "integer",
+          "bits": 64,
+          "visible": true
+        },
+        {
+          "type": "integer",
+          "bits": 32,
+          "visible": true
+        },
+        {
+          "type": "integer",
+          "bits": 16,
+          "visible": false
+        },
+        {
+          "type": "integer",
+          "bits": 8,
+          "visible": true
+        },
+        {
+          "type": "color32",
+          "bits": 32,
+          "visible": true
+        }
+      ],
+      "converters": [
+        "A2",
+        "A16"
+      ]
+    },
+    {
+      "id": "sheetB0000000000000002",
+      "displayName": "Number B",
+      "int": "0xdeadbeef",
+      "intResolution": 32,
+      "signMap": {},
+      "numberDefinitions": [
+        {
+          "type": "integer",
+          "bits": 32,
+          "visible": true
+        },
+        {
+          "type": "integer",
+          "bits": 16,
+          "visible": true
+        },
+        {
+          "type": "integer",
+          "bits": 8,
+          "visible": true
+        },
+        {
+          "type": "color32",
+          "bits": 32,
+          "visible": true
+        }
+      ]
+    }
+  ]
+}

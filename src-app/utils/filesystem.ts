@@ -67,6 +67,57 @@ export interface FileFilter {
   defaultExt?: FileExtension; // Default extension: ".words.bineye" (with dot) - use specific for VS Code routing
 }
 
+/** Chromium's `FileSystemHandle.remove()`, not in the TypeScript DOM types */
+type RemovableFileHandle = FileSystemFileHandle & { remove?: () => Promise<void> };
+
+/** Slack for file times when telling a file the picker created from an older one (FAT: 2 s) */
+const PICKED_FILE_TIME_MARGIN = 2000;
+
+/** A filter as the File System Access picker's `types` (it uses the extensions array directly) */
+function fileTypes(filter?: FileFilter): FilePickerAcceptType[] | undefined {
+  return filter
+    ? [
+        {
+          description: filter.name,
+          accept: {
+            [filter.mimeType || 'application/json']: filter.extensions,
+          },
+        },
+      ]
+    : undefined;
+}
+
+async function writeToHandle(handle: FileSystemFileHandle, content: string | Blob): Promise<void> {
+  const writable = await handle.createWritable();
+  await writable.write(content);
+  await writable.close();
+}
+
+/** The base64 data of a `data:` URL (`FileReader.readAsDataURL`): everything after the comma */
+export function base64FromDataUrl(dataUrl: string): string {
+  const comma = dataUrl.indexOf(',');
+  if (!dataUrl.startsWith('data:') || comma < 0 || !dataUrl.slice(0, comma).endsWith(';base64')) {
+    throw new Error('Not a base64 data URL');
+  }
+  return dataUrl.slice(comma + 1);
+}
+
+/** A Blob's bytes as standard base64, for the desktop's `writeBinaryFile` */
+export function blobToBase64(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        resolve(base64FromDataUrl(reader.result as string));
+      } catch (error) {
+        reject(error instanceof Error ? error : new Error(String(error)));
+      }
+    };
+    reader.onerror = () => reject(reader.error ?? new Error('Failed to read the Blob'));
+    reader.readAsDataURL(blob);
+  });
+}
+
 /**
  * File system adapter that handles file operations across different platforms
  * - Desktop (C++ backend): Uses native file dialogs and file I/O
@@ -101,10 +152,11 @@ export class FileSystemAdapter {
   }
 
   /**
-   * Save a file using the appropriate method for the platform
+   * Save a file using the appropriate method for the platform. A string is written as text, a
+   * Blob as its bytes (`writeBinaryFile` on the desktop).
    */
   async saveFile(
-    content: string,
+    content: string | Blob,
     fileHandle?: BinEyeFileHandle,
     suggestedName?: string,
     filter?: FileFilter
@@ -117,6 +169,87 @@ export class FileSystemAdapter {
       return this.saveFileModern(content, fileHandle, suggestedName, filter);
     } else {
       return this.saveFileLegacy(content, suggestedName);
+    }
+  }
+
+  /**
+   * Saving in two steps, for content that is made after the user chose the file (an export):
+   * show the save dialog and return the chosen file, or `'cancelled'`. Nothing is written yet.
+   * Browsers without the File System Access picker have nothing to pick: `writeSaveFile`
+   * downloads the file under `suggestedName`. Other dialog failures are thrown.
+   */
+  async pickSaveFile(
+    suggestedName?: string,
+    filter?: FileFilter
+  ): Promise<BinEyeFileHandle | 'cancelled'> {
+    if (isCppBackend) {
+      const result = await this.showSaveDialogCppBackend(suggestedName, filter);
+      if (!result.success) {
+        if (result.error === 'user-cancelled') return 'cancelled';
+        throw new Error(result.error || 'Failed to show the save dialog');
+      }
+      if (!result.path) {
+        throw new Error('No file path returned');
+      }
+      return { path: result.path, name: FileSystemAdapter.getFileNameFromPath(result.path) };
+    } else if (isVSCode) {
+      throw new Error('VSCode file saving should be handled by the extension');
+    } else if (this.supportsFSA) {
+      try {
+        const handle = await window.showSaveFilePicker({
+          suggestedName: suggestedName || 'untitled',
+          types: fileTypes(filter),
+        });
+        return { name: handle.name, handle };
+      } catch (error) {
+        if (FileSystemAdapter.isDialogAbortError(error)) return 'cancelled';
+        throw error;
+      }
+    } else {
+      return { name: suggestedName || 'untitled' };
+    }
+  }
+
+  /** The second step of `pickSaveFile`: write `content` to the chosen file */
+  async writeSaveFile(
+    fileHandle: BinEyeFileHandle,
+    content: string | Blob
+  ): Promise<SaveFileResult> {
+    if (isCppBackend) {
+      if (!fileHandle.path) {
+        return { success: false, error: 'No file path provided' };
+      }
+      const result = await this.writeFileCppBackend(fileHandle.path, content);
+      if (!result.success) {
+        return { success: false, error: result.error || 'file-write-failed' };
+      }
+      return { success: true, fileHandle };
+    } else if (isVSCode) {
+      throw new Error('VSCode file saving should be handled by the extension');
+    } else if (fileHandle.handle) {
+      await writeToHandle(fileHandle.handle, content);
+      return { success: true, fileHandle };
+    } else {
+      return this.saveFileLegacy(content, fileHandle.name);
+    }
+  }
+
+  /**
+   * Nothing will be written to a picked file (making the content failed): remove the empty file
+   * Chromium's picker creates for a new name. Only a file that is still empty and was modified
+   * since `pickedAt` (`Date.now()` before the picker) is removed, so an existing file the user
+   * chose to overwrite is kept. The desktop dialog creates no file; a download has none yet.
+   */
+  async discardPickedFile(fileHandle: BinEyeFileHandle, pickedAt: number): Promise<void> {
+    const handle = fileHandle.handle as RemovableFileHandle | undefined;
+    if (!handle?.remove) return;
+    try {
+      const file = await handle.getFile();
+      if (file.size === 0 && file.lastModified >= pickedAt - PICKED_FILE_TIME_MARGIN) {
+        await handle.remove();
+      }
+    } catch (error) {
+      console.warn('Could not remove the empty file after a failed save:', error);
     }
   }
 
@@ -163,32 +296,57 @@ export class FileSystemAdapter {
     };
   }
 
+  private async showSaveDialogCppBackend(
+    suggestedName?: string,
+    filter?: FileFilter
+  ): Promise<CppFileDialogResponse> {
+    if (!window.showSaveDialog) {
+      throw new Error('C++ backend file dialog binding not available');
+    }
+
+    // Convert extensions array to C++ format: [".ext1", ".ext2"] -> "*.ext1;*.ext2"
+    const cppExtensions = filter?.extensions.map(ext => `*${ext}`).join(';');
+
+    // Convert default extension: ".words.bineye" -> "words.bineye"
+    const cppDefaultExt = filter?.defaultExt?.replace(/^\./, '');
+
+    return window.showSaveDialog(
+      suggestedName || 'untitled',
+      filter?.name,
+      cppExtensions,
+      cppDefaultExt
+    );
+  }
+
+  /** Text through `writeFile`, a Blob's bytes as base64 through `writeBinaryFile` */
+  private async writeFileCppBackend(
+    path: string,
+    content: string | Blob
+  ): Promise<CppFileWriteResponse> {
+    if (typeof content === 'string') {
+      if (!window.writeFile) {
+        throw new Error('C++ backend file write binding not available');
+      }
+      return window.writeFile(path, content);
+    }
+
+    if (!window.writeBinaryFile) {
+      throw new Error('C++ backend binary write binding not available');
+    }
+    return window.writeBinaryFile(path, await blobToBase64(content));
+  }
+
   private async saveFileCppBackend(
-    content: string,
+    content: string | Blob,
     existingPath?: string,
     suggestedName?: string,
     filter?: FileFilter
   ): Promise<SaveFileResult> {
-    if (!window.showSaveDialog || !window.writeFile) {
-      throw new Error('C++ backend file dialog binding not available');
-    }
-
     let path = existingPath;
 
     // If no existing path, show save dialog
     if (!path) {
-      // Convert extensions array to C++ format: [".ext1", ".ext2"] -> "*.ext1;*.ext2"
-      const cppExtensions = filter?.extensions.map(ext => `*${ext}`).join(';');
-
-      // Convert default extension: ".words.bineye" -> "words.bineye"
-      const cppDefaultExt = filter?.defaultExt?.replace(/^\./, '');
-
-      const dialogResult: CppFileDialogResponse = await window.showSaveDialog(
-        suggestedName || 'untitled',
-        filter?.name,
-        cppExtensions,
-        cppDefaultExt
-      );
+      const dialogResult = await this.showSaveDialogCppBackend(suggestedName, filter);
 
       if (!dialogResult.success) {
         return {
@@ -208,7 +366,7 @@ export class FileSystemAdapter {
     }
 
     // Write the file
-    const writeResult: CppFileWriteResponse = await window.writeFile(path, content);
+    const writeResult = await this.writeFileCppBackend(path, content);
 
     if (!writeResult.success) {
       return {
@@ -261,7 +419,7 @@ export class FileSystemAdapter {
   }
 
   private async saveFileModern(
-    content: string,
+    content: string | Blob,
     fileHandle?: BinEyeFileHandle,
     suggestedName?: string,
     filter?: FileFilter
@@ -270,27 +428,13 @@ export class FileSystemAdapter {
 
     // If no existing handle, show save dialog
     if (!handle) {
-      // File System Access API format uses extensions array directly
-      const types = filter
-        ? [
-            {
-              description: filter.name,
-              accept: {
-                [filter.mimeType || 'application/json']: filter.extensions,
-              },
-            },
-          ]
-        : undefined;
-
       handle = await window.showSaveFilePicker({
         suggestedName: suggestedName || 'untitled',
-        types,
+        types: fileTypes(filter),
       });
     }
 
-    const writable = await handle.createWritable();
-    await writable.write(content);
-    await writable.close();
+    await writeToHandle(handle, content);
 
     const file = await handle.getFile();
 
@@ -348,8 +492,9 @@ export class FileSystemAdapter {
     });
   }
 
-  private saveFileLegacy(content: string, suggestedName?: string): SaveFileResult {
-    const blob = new Blob([content], { type: 'application/json' });
+  private saveFileLegacy(content: string | Blob, suggestedName?: string): SaveFileResult {
+    const blob =
+      typeof content === 'string' ? new Blob([content], { type: 'application/json' }) : content;
     const url = URL.createObjectURL(blob);
 
     const a = document.createElement('a');

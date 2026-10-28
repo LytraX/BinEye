@@ -1,6 +1,11 @@
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
 import { BitIntResolution, BlockType } from '@shared/tools/words/domain/blocks';
-import { BlocksMinimapProps, MinimapBlockInfo, UpdateMinimapFn, UpdateMinimapFnSource } from './types';
+import {
+  BlocksMinimapProps,
+  MinimapBlockInfo,
+  UpdateMinimapFn,
+  UpdateMinimapFnSource,
+} from './types';
 
 export function useBlocksMinimapHandler({
   ref,
@@ -61,7 +66,6 @@ export function useBlocksMinimapHandler({
 
       return () => clearInterval(timer);
     }
-
   }, [initialPosition, orientation]);
 
   useImperativeHandle(ref, () => ({
@@ -70,6 +74,10 @@ export function useBlocksMinimapHandler({
     },
     reset: () => {
       updateMinimapFnRef.current?.({ source: 'reset' });
+    },
+    init: (position: number | null) => {
+      initialPositionRef.current = position;
+      updateMinimapFnRef.current?.({ source: 'init' });
     },
   }));
 
@@ -154,7 +162,6 @@ export function useBlocksMinimapHandler({
       for (let i = 0; i < children.length; i++) {
         const child = children[i] as HTMLElement;
 
-        // if (child.tagName !== 'DIV') continue;
         childDivs.push(child);
 
         const offset = isHorizontal ? child.offsetLeft : child.offsetTop;

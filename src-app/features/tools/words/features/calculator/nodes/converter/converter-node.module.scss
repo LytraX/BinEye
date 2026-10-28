@@ -1,0 +1,36 @@
+// The IN and OUT hex rows: a label column and the bytes, 8 per line
+.rows {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: start;
+  column-gap: 12px;
+  row-gap: 6px;
+  padding: 12px 16px;
+}
+
+.label {
+  font-size: 11px;
+  line-height: 18px;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--joy-palette-text-tertiary);
+}
+
+.bytes {
+  font-family: monospace;
+  font-size: 13px;
+  line-height: 18px;
+  white-space: pre;
+  color: var(--joy-palette-text-primary);
+}
+
+// The monitors' empty state
+.empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  color: var(--joy-palette-text-tertiary);
+  font-size: 12px;
+  font-style: italic;
+}

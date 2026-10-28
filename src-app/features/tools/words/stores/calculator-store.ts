@@ -1,0 +1,401 @@
+/**
+ * The calculator's UI state: which calculator sheet the view shows (`sheetId`), the connection
+ * being dragged, the hovered port, Space, node z-order and the menus. None of it is persisted.
+ *
+ * The sheet itself (nodes, edges, viewport) is in the document store; the views read it by
+ * `sheetId`. The document actions here are shortcuts for the shown sheet: each forwards to the
+ * document store's action (Number Link writes go to the linked number sheet).
+ * Spec: docs/en/architecture/STATE_MANAGEMENT.md.
+ */
+import { create } from 'zustand';
+import { Resolution } from '@shared/format/document';
+import { CalculatorNode, CalculatorNodeId } from '@shared/tools/words/domain/nodes';
+import { Point, SheetId } from '@shared/tools/words/domain/sheet';
+import { getNumberNodeIntValue } from '../features/calculator/helpers/node-value-helpers';
+import { ConnectionState } from '../features/calculator/types/connections';
+import {
+  isReferencedNumberNode,
+  isValueNumberNode,
+} from '../features/calculator/node-types/number/model';
+import { Selection } from '../features/calculator/node-types/selector-integer-words/ports';
+import type { BitRangeBits } from '../features/calculator/node-types/selector-bit-range/ranges';
+import type { ComposerWords } from '../features/calculator/node-types/composer-integer-words/words';
+import { selectCalculatorSheet, selectNumberSheet, useDocumentStore } from './document-store';
+import { mergeLowBits } from './document/number-sheet';
+
+interface MoreMenuContext {
+  anchorEl: HTMLElement | null;
+  node: CalculatorNode | null;
+}
+
+interface PaletteMenuContext {
+  anchorEl: HTMLElement | null;
+  /** Where a node dropped from the toolbar goes; `null` when the menu opened from a click */
+  dropPosition: Point | null;
+  /** The toolbar button whose menu it is (a node-types palette button id) */
+  button: string | null;
+}
+
+interface CalculatorState {
+  /** The calculator sheet the view shows ('' for none) */
+  sheetId: SheetId;
+
+  // Interaction state
+  connectionState: ConnectionState | null;
+  hoveredPointId: string | null;
+  spacePressed: boolean;
+  nodeZIndexStack: CalculatorNodeId[]; // Stack order for z-index (last = top)
+  moreMenu: MoreMenuContext;
+  paletteMenu: PaletteMenuContext;
+}
+
+interface CalculatorStore extends CalculatorState {
+  reset(): void;
+  /** Show a calculator sheet; z-order starts in node order */
+  setSheet: (sheetId: SheetId) => void;
+
+  // Document actions for the shown sheet (see the module comment)
+  /** Persist a settled viewport; `sheetId` for a late commit to a sheet no longer shown */
+  setViewport: (zoom: number, pan: Point, sheetId?: SheetId) => void;
+  addNode: (node: CalculatorNode) => void;
+  updateNodePosition: (nodeId: CalculatorNodeId, x: number, y: number) => void;
+  removeNode: (nodeId: CalculatorNodeId) => void;
+  /** Connect a transmitter to a receiver, replacing the receiver's existing edge */
+  connectNodes: (
+    fromNodeId: string,
+    fromPointId: string,
+    toNodeId: string,
+    toPointId: string
+  ) => void;
+  /** Remove every edge of a port, on either end */
+  disconnectPoint: (nodeId: string, pointId: string) => void;
+  /** Remove the edge of a receiver (dragged off it) */
+  disconnectTransmitterConnection: (
+    transmitterNodeId: string,
+    transmitterPointId: string,
+    receiverNodeId: string,
+    receiverPointId: string
+  ) => void;
+  /** Select an Integer Words word, or deselect it and remove its edges */
+  toggleIntegerWordsSelection: (nodeId: CalculatorNodeId, selection: Selection) => void;
+  /** Add a range to a Bit Range selector, after its last range */
+  addBitRange: (nodeId: CalculatorNodeId) => void;
+  /** Set a Bit Range selector's range (clamped to the limits); its edges stay */
+  updateBitRange: (nodeId: CalculatorNodeId, rangeId: string, edit: Partial<BitRangeBits>) => void;
+  /** Remove a Bit Range selector's range and its edges */
+  removeBitRange: (nodeId: CalculatorNodeId, rangeId: string) => void;
+  /** Set an Integer Words Composer's word size and/or count; dropped inputs lose their edges */
+  updateComposerWords: (nodeId: CalculatorNodeId, change: Partial<ComposerWords>) => void;
+  updateNodeInputCount: (nodeId: CalculatorNodeId, inputCount: number) => void;
+  updateMonitorNodeConverters: (nodeId: CalculatorNodeId, converters: string[]) => void;
+  updateMonitorNodeSigned: (nodeId: CalculatorNodeId, signed: boolean) => void;
+  /**
+   * Set a Number node's whole value: a Number's own (at `resolution`, or its current one), or the
+   * linked sheet's (at the sheet's resolution)
+   */
+  setNumberNodeValue: (nodeId: CalculatorNodeId, int: bigint, resolution?: Resolution) => void;
+  /** Write only the low `width` bits of a Number node's value (its own, or the linked sheet's) */
+  setNumberNodeLowBits: (nodeId: CalculatorNodeId, int: bigint, width: number) => void;
+  /**
+   * Mark a Number node's value signed or not at `bits`: a Number's signs become just that one, a
+   * linked sheet's signs keep the others
+   */
+  setNumberNodeSign: (nodeId: CalculatorNodeId, bits: number, signed: boolean) => void;
+  linkNumberNodeToBitsSheet: (nodeId: CalculatorNodeId, sheetId: SheetId) => void;
+  /** A Number Link becomes a Number with the linked sheet's value (zero when it is missing) */
+  unlinkNumberNode: (nodeId: CalculatorNodeId) => void;
+  clipboardCopyNumberNode: (node: CalculatorNode) => Promise<void>;
+
+  // Interaction state
+  setConnectionState: (state: ConnectionState | null) => void;
+  setHoveredPointId: (id: string | null) => void;
+  setSpacePressed: (pressed: boolean) => void;
+  bringNodeToFront: (nodeId: CalculatorNodeId) => void;
+  showMoreMenu: (anchorEl: HTMLElement, node: CalculatorNode) => void;
+  hideMoreMenu: () => void;
+  /** Open (or, from the same anchor, close) a toolbar button's menu */
+  showPaletteMenu: (button: string, anchorEl: HTMLElement, dropPosition?: Point) => void;
+  /** Close a toolbar button's menu; nothing when another button's menu is open */
+  hidePaletteMenu: (button: string) => void;
+}
+
+const initialCalculatorState: () => CalculatorState = () => ({
+  sheetId: '',
+  connectionState: null,
+  hoveredPointId: null,
+  spacePressed: false,
+  nodeZIndexStack: [],
+  moreMenu: { anchorEl: null, node: null },
+  paletteMenu: { anchorEl: null, dropPosition: null, button: null },
+});
+
+const documentStore = () => useDocumentStore.getState();
+
+/** A node of the shown sheet */
+function findNode(sheetId: SheetId, nodeId: CalculatorNodeId): CalculatorNode | undefined {
+  const nodes = selectCalculatorSheet(documentStore(), sheetId)?.nodes as
+    | CalculatorNode[]
+    | undefined;
+  return nodes?.find(node => node.id === nodeId);
+}
+
+export const useCalculatorStore = create<CalculatorStore>((set, get) => {
+  /** The shown sheet's Number node (own value or link), with its linked sheet */
+  const numberNode = (nodeId: CalculatorNodeId) => {
+    const node = findNode(get().sheetId, nodeId);
+    const linked = isReferencedNumberNode(node)
+      ? selectNumberSheet(documentStore(), node.refId)
+      : null;
+    return { node, linked };
+  };
+
+  return {
+    ...initialCalculatorState(),
+
+    reset() {
+      set(initialCalculatorState());
+    },
+
+    setSheet(sheetId) {
+      const sheet = selectCalculatorSheet(documentStore(), sheetId);
+      set({ sheetId, nodeZIndexStack: sheet?.nodes.map(node => node.id) ?? [] });
+    },
+
+    setViewport(zoom, pan, sheetId = get().sheetId) {
+      documentStore().setViewport(sheetId, zoom, pan);
+    },
+
+    addNode(node) {
+      // The z-order follows the document (see the subscription below): a new node goes on top
+      documentStore().addNode(get().sheetId, node);
+    },
+
+    updateNodePosition(nodeId, x, y) {
+      documentStore().moveNode(get().sheetId, nodeId, x, y);
+    },
+
+    removeNode(nodeId) {
+      documentStore().removeNode(get().sheetId, nodeId);
+    },
+
+    connectNodes(fromNodeId, fromPointId, toNodeId, toPointId) {
+      documentStore().connect(
+        get().sheetId,
+        { node: fromNodeId, port: fromPointId },
+        { node: toNodeId, port: toPointId }
+      );
+    },
+
+    disconnectPoint(nodeId, pointId) {
+      documentStore().disconnectPort(get().sheetId, { node: nodeId, port: pointId });
+    },
+
+    disconnectTransmitterConnection(
+      _transmitterNodeId,
+      _transmitterPointId,
+      receiverNodeId,
+      receiverPointId
+    ) {
+      // A receiver has one edge, so it identifies the edge
+      documentStore().disconnectReceiver(get().sheetId, {
+        node: receiverNodeId,
+        port: receiverPointId,
+      });
+    },
+
+    toggleIntegerWordsSelection(nodeId, selection) {
+      documentStore().toggleSelection(get().sheetId, nodeId, selection);
+    },
+
+    addBitRange(nodeId) {
+      documentStore().addBitRange(get().sheetId, nodeId);
+    },
+
+    updateBitRange(nodeId, rangeId, edit) {
+      documentStore().setBitRange(get().sheetId, nodeId, rangeId, edit);
+    },
+
+    removeBitRange(nodeId, rangeId) {
+      documentStore().removeBitRange(get().sheetId, nodeId, rangeId);
+    },
+
+    updateComposerWords(nodeId, change) {
+      documentStore().setComposerWords(get().sheetId, nodeId, change);
+    },
+
+    updateNodeInputCount(nodeId, inputCount) {
+      documentStore().setInputCount(get().sheetId, nodeId, inputCount);
+    },
+
+    updateMonitorNodeConverters(nodeId, converters) {
+      documentStore().setMonitorFormats(get().sheetId, nodeId, converters);
+    },
+
+    updateMonitorNodeSigned(nodeId, signed) {
+      documentStore().setMonitorSigned(get().sheetId, nodeId, signed);
+    },
+
+    setNumberNodeValue(nodeId, int, resolution) {
+      const { node, linked } = numberNode(nodeId);
+      if (linked) {
+        documentStore().setNumberValue(linked.id, int);
+      } else if (isValueNumberNode(node)) {
+        documentStore().setNumberNodeValue(get().sheetId, nodeId, {
+          int,
+          intResolution: resolution ?? node.intResolution,
+        });
+      }
+    },
+
+    setNumberNodeLowBits(nodeId, int, width) {
+      const { node, linked } = numberNode(nodeId);
+      if (linked) {
+        documentStore().setNumberLowBits(linked.id, int, width);
+      } else if (isValueNumberNode(node)) {
+        documentStore().setNumberNodeValue(get().sheetId, nodeId, {
+          int: mergeLowBits(node.int, node.intResolution, int, width),
+        });
+      }
+    },
+
+    setNumberNodeSign(nodeId, bits, signed) {
+      const { node, linked } = numberNode(nodeId);
+      if (linked) {
+        documentStore().setNumberSigns(linked.id, { ...linked.signMap, [`0:${bits}`]: signed });
+      } else if (isValueNumberNode(node)) {
+        documentStore().setNumberNodeValue(get().sheetId, nodeId, {
+          signMap: { [`0:${bits}`]: signed },
+        });
+      }
+    },
+
+    linkNumberNodeToBitsSheet(nodeId, sheetId) {
+      documentStore().linkNumberNode(get().sheetId, nodeId, sheetId);
+    },
+
+    unlinkNumberNode(nodeId) {
+      const { node, linked } = numberNode(nodeId);
+      if (!isReferencedNumberNode(node)) {
+        console.warn('Target node is not a referenced number node');
+        return;
+      }
+      // When the linked sheet is gone the node becomes a new Number
+      const value = linked
+        ? { int: linked.int, intResolution: linked.intResolution, signMap: linked.signMap }
+        : { int: 0n, intResolution: 8 as const, signMap: {} };
+      documentStore().unlinkNumberNode(get().sheetId, nodeId, value);
+    },
+
+    async clipboardCopyNumberNode(node) {
+      if (node.type !== 'number') {
+        return;
+      }
+
+      try {
+        const linked = node.refId !== null ? selectNumberSheet(documentStore(), node.refId) : null;
+        const stringValue = getNumberNodeIntValue(node, linked).toString();
+        await navigator.clipboard.writeText(stringValue);
+      } catch (error) {
+        console.error('Failed to copy to clipboard:', error);
+        // Silently fail - don't break the app
+      }
+    },
+
+    // Interaction state
+    setConnectionState(state) {
+      set({ connectionState: state });
+    },
+
+    setHoveredPointId(id) {
+      set({ hoveredPointId: id });
+    },
+
+    setSpacePressed(pressed) {
+      set({ spacePressed: pressed });
+    },
+
+    bringNodeToFront(nodeId) {
+      set(state => {
+        if (state.nodeZIndexStack[state.nodeZIndexStack.length - 1] === nodeId) {
+          return state;
+        }
+        const nodeZIndexStack = state.nodeZIndexStack.filter(id => id !== nodeId);
+        nodeZIndexStack.push(nodeId);
+        return { nodeZIndexStack };
+      });
+    },
+
+    showMoreMenu(anchorEl, node) {
+      set({
+        moreMenu: {
+          anchorEl: get().moreMenu.anchorEl === anchorEl ? null : anchorEl,
+          node,
+        },
+      });
+    },
+
+    hideMoreMenu() {
+      set({
+        moreMenu: {
+          anchorEl: null,
+          node: null,
+        },
+      });
+    },
+
+    showPaletteMenu(button, anchorEl, dropPosition) {
+      set({
+        paletteMenu: {
+          anchorEl: get().paletteMenu.anchorEl === anchorEl ? null : anchorEl,
+          dropPosition: dropPosition ?? null,
+          button,
+        },
+      });
+    },
+
+    hidePaletteMenu(button) {
+      if (get().paletteMenu.button !== button) return;
+      set({ paletteMenu: { anchorEl: null, dropPosition: null, button: null } });
+    },
+  };
+});
+
+// Follow the document: the store resets when its sheet is gone, and the z-order keeps the nodes
+// that are still there in their order, with new nodes (added, or loaded) on top
+useDocumentStore.subscribe(state => {
+  const { sheetId, nodeZIndexStack } = useCalculatorStore.getState();
+  if (!sheetId) return;
+
+  const sheet = selectCalculatorSheet(state, sheetId);
+  if (!sheet) {
+    useCalculatorStore.getState().reset();
+    return;
+  }
+
+  const ids = sheet.nodes.map(node => node.id);
+  const present = new Set(ids);
+  const kept = nodeZIndexStack.filter(id => present.has(id));
+  const stacked = new Set(kept);
+  const added = ids.filter(id => !stacked.has(id));
+  if (added.length > 0 || kept.length !== nodeZIndexStack.length) {
+    useCalculatorStore.setState({ nodeZIndexStack: [...kept, ...added] });
+  }
+});
+
+/** The shown calculator sheet's nodes, now (for handlers; views subscribe through selectors) */
+export function getCalculatorNodes(): CalculatorNode[] {
+  const sheet = selectCalculatorSheet(documentStore(), useCalculatorStore.getState().sheetId);
+  return (sheet?.nodes as CalculatorNode[] | undefined) ?? [];
+}
+
+export function useCalculatorNodeMoreMenu() {
+  const { anchorEl, node } = useCalculatorStore(state => state.moreMenu);
+  const hideMoreMenu = useCalculatorStore(state => state.hideMoreMenu);
+  return { anchorEl, node, hideMoreMenu };
+}
+
+export function useCalculatorPaletteMenu() {
+  const { anchorEl, dropPosition, button } = useCalculatorStore(state => state.paletteMenu);
+  const hidePaletteMenu = useCalculatorStore(state => state.hidePaletteMenu);
+  return { anchorEl, dropPosition, button, hidePaletteMenu };
+}

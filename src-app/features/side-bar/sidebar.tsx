@@ -53,15 +53,6 @@ export function SideBar() {
           <WordsIcon width={24} height={24} aria-label="Words" />
         </IconButton>
       </Box>
-      {/* <Box>
-        <IconButton
-          className={cc({ active: location.pathname.endsWith('settings') })}
-          component={Link}
-          to="/settings"
-        >
-          <LuSettings />
-        </IconButton>
-      </Box> */}
     </Box>
   );
 }

@@ -55,27 +55,40 @@ export type SignMode = 'signed' | 'unsigned';
 
 export type BlockFocus = [BlockType | null, BitIntResolution | null, BlockIndex | null];
 
+export const BitOperations = {
+  BitwiseNot: 'bitwise-not',
+  BitwiseAnd: 'bitwise-and',
+  BitwiseOr: 'bitwise-or',
+  BitwiseXor: 'bitwise-xor',
+  ShiftLeft: 'shift-left',
+  ShiftRight: 'shift-right',
+  ShiftRightUnsigned: 'shift-right-unsigned',
+} as const;
+
+export type BitOperationName = keyof typeof BitOperations;
+export type BitOperation = (typeof BitOperations)[BitOperationName];
+
 export type BitnumOperations =
   | 'all'
   | 'none'
   | 'random'
-  | 'bitwise-not'
-  | 'shift-left'
-  | 'shift-right'
-  | 'shift-right-unsigned'
-  | 'bitwise-and'
-  | 'bitwise-or'
-  | 'bitwise-xor';
+  | typeof BitOperations.BitwiseNot
+  | typeof BitOperations.ShiftLeft
+  | typeof BitOperations.ShiftRight
+  | typeof BitOperations.ShiftRightUnsigned
+  | typeof BitOperations.BitwiseAnd
+  | typeof BitOperations.BitwiseOr
+  | typeof BitOperations.BitwiseXor;
 
 export type DependentBitnumOperation = Extract<
   BitnumOperations,
-  'bitwise-and' | 'bitwise-or' | 'bitwise-xor'
+  typeof BitOperations.BitwiseAnd | typeof BitOperations.BitwiseOr | typeof BitOperations.BitwiseXor
 >;
 
 export const DependentBitnumOperations: DependentBitnumOperation[] = [
-  'bitwise-and',
-  'bitwise-or',
-  'bitwise-xor',
+  BitOperations.BitwiseAnd,
+  BitOperations.BitwiseOr,
+  BitOperations.BitwiseXor,
 ];
 
 export const FlagOptions = {

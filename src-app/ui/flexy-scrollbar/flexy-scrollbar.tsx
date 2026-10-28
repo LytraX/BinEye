@@ -1,7 +1,16 @@
-import React, { useState, useRef, useEffect, useCallback } from 'react';
+import React, { useState, useRef, useEffect, useCallback, useImperativeHandle } from 'react';
 import styles from './flexy-scrollbar.module.scss';
 
+export interface FlexyScrollbarHandle {
+  ensureVisible: (
+    target: HTMLElement | number,
+    options?: { align?: 'start' | 'end' | 'center' | 'nearest'; behavior?: ScrollBehavior }
+  ) => void;
+  scrollToEnd: (behavior?: ScrollBehavior) => void;
+}
+
 interface FlexyScrollbarProps {
+  ref?: React.Ref<FlexyScrollbarHandle>;
   contentRef: React.RefObject<HTMLDivElement | null>;
   orientation?: 'horizontal' | 'vertical';
   size?: number;
@@ -10,6 +19,7 @@ interface FlexyScrollbarProps {
 }
 
 export function FlexyScrollbar({
+  ref,
   contentRef,
   orientation = 'horizontal',
   size = 12,
@@ -30,6 +40,115 @@ export function FlexyScrollbar({
   });
 
   const isHorizontal = orientation === 'horizontal';
+
+  const ensureVisible = useCallback(
+    (
+      target: HTMLElement | number,
+      options?: { align?: 'start' | 'end' | 'center' | 'nearest'; behavior?: ScrollBehavior }
+    ) => {
+      if (!contentRef.current) return;
+
+      const { align = 'nearest', behavior = 'smooth' } = options || {};
+      let targetElement: HTMLElement | null = null;
+
+      // Get target element
+      if (typeof target === 'number') {
+        const children = Array.from(contentRef.current.children) as HTMLElement[];
+        targetElement = children[target] || null;
+      } else {
+        targetElement = target;
+      }
+
+      if (!targetElement) return;
+
+      const container = contentRef.current;
+      const containerRect = container.getBoundingClientRect();
+      const targetRect = targetElement.getBoundingClientRect();
+
+      if (isHorizontal) {
+        const targetLeft = targetRect.left - containerRect.left + container.scrollLeft;
+        const targetRight = targetLeft + targetRect.width;
+        const visibleLeft = container.scrollLeft;
+        const visibleRight = visibleLeft + container.clientWidth;
+
+        let scrollTo: number | undefined;
+
+        if (align === 'start') {
+          scrollTo = targetLeft;
+        } else if (align === 'end') {
+          scrollTo = targetRight - container.clientWidth;
+        } else if (align === 'center') {
+          scrollTo = targetLeft - (container.clientWidth - targetRect.width) / 2;
+        } else {
+          // nearest
+          if (targetLeft < visibleLeft) {
+            scrollTo = targetLeft;
+          } else if (targetRight > visibleRight) {
+            scrollTo = targetRight - container.clientWidth;
+          }
+        }
+
+        if (scrollTo !== undefined) {
+          container.scrollTo({ left: scrollTo, behavior });
+        }
+      } else {
+        const targetTop = targetRect.top - containerRect.top + container.scrollTop;
+        const targetBottom = targetTop + targetRect.height;
+        const visibleTop = container.scrollTop;
+        const visibleBottom = visibleTop + container.clientHeight;
+
+        let scrollTo: number | undefined;
+
+        if (align === 'start') {
+          scrollTo = targetTop;
+        } else if (align === 'end') {
+          scrollTo = targetBottom - container.clientHeight;
+        } else if (align === 'center') {
+          scrollTo = targetTop - (container.clientHeight - targetRect.height) / 2;
+        } else {
+          // nearest
+          if (targetTop < visibleTop) {
+            scrollTo = targetTop;
+          } else if (targetBottom > visibleBottom) {
+            scrollTo = targetBottom - container.clientHeight;
+          }
+        }
+
+        if (scrollTo !== undefined) {
+          container.scrollTo({ top: scrollTo, behavior });
+        }
+      }
+    },
+    [contentRef, isHorizontal]
+  );
+
+  const scrollToEnd = useCallback(
+    (behavior: ScrollBehavior = 'smooth') => {
+      if (!contentRef.current) return;
+
+      if (isHorizontal) {
+        contentRef.current.scrollTo({
+          left: contentRef.current.scrollWidth,
+          behavior,
+        });
+      } else {
+        contentRef.current.scrollTo({
+          top: contentRef.current.scrollHeight,
+          behavior,
+        });
+      }
+    },
+    [contentRef, isHorizontal]
+  );
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      ensureVisible,
+      scrollToEnd,
+    }),
+    [ensureVisible, scrollToEnd]
+  );
 
   const updateScrollbar = useCallback(() => {
     if (!contentRef.current) return;
@@ -112,6 +231,12 @@ export function FlexyScrollbar({
       track.addEventListener('wheel', handleTrackWheel, { passive: false });
     }
 
+    // Watch for content size changes using ResizeObserver
+    const resizeObserver = new ResizeObserver(() => {
+      updateScrollbar();
+    });
+    resizeObserver.observe(content);
+
     return () => {
       content.removeEventListener('scroll', handleScroll);
       content.removeEventListener('wheel', handleContentWheel);
@@ -119,6 +244,7 @@ export function FlexyScrollbar({
       if (track) {
         track.removeEventListener('wheel', handleTrackWheel);
       }
+      resizeObserver.disconnect();
     };
   }, [updateScrollbar, isHorizontal, hasOverflow, contentRef]);
 
