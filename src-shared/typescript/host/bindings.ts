@@ -1,0 +1,133 @@
+/**
+ * The desktop host's surface (docs/en/architecture/HOST.md): the bindings the C++ host adds to
+ * `window` (`src-bin/infrastructure/*Bindings.cpp`, `HostStorage.cpp`, `WindowClose.cpp`), their
+ * results and error codes, and the `window.bineye` object its init scripts set.
+ *
+ * Arguments are passed by the webview as a JSON array and parsed by hand in C++; results are
+ * `{ success, ... }` objects. The error codes are the strings in the C++ headers
+ * (`FileSystemBindings.h`); a test checks that the two lists match.
+ */
+
+/** Error codes of the desktop bindings: the only values of a result's `error` */
+export const HostErrorCodes = {
+  UserCancelled: 'user-cancelled',
+  InvalidArguments: 'invalid-arguments',
+  FileNotFound: 'file-not-found',
+  FileReadFailed: 'file-read-failed',
+  FileWriteFailed: 'file-write-failed',
+  UnsupportedPlatform: 'unsupported-platform',
+} as const;
+
+export type HostErrorCode = (typeof HostErrorCodes)[keyof typeof HostErrorCodes];
+
+/** A binding's result; `error` is set when `success` is false */
+export interface HostResult<E extends HostErrorCode = HostErrorCode> {
+  success: boolean;
+  error?: E;
+}
+
+export interface DialogResult extends HostResult<'user-cancelled' | 'unsupported-platform'> {
+  /** The chosen file (UTF-8), when `success` */
+  path?: string;
+}
+
+export interface ReadFileResult
+  extends HostResult<'file-not-found' | 'file-read-failed' | 'invalid-arguments'> {
+  /** The file's content, when `success` */
+  data?: string;
+}
+
+export type WriteResult = HostResult<'file-write-failed' | 'invalid-arguments'>;
+
+export const OsPlatforms = {
+  Windows: 'windows',
+  MacOS: 'macos',
+  Linux: 'linux',
+  Android: 'android',
+  iOS: 'ios',
+  Unknown: 'unknown',
+} as const;
+
+export type OsPlatform = (typeof OsPlatforms)[keyof typeof OsPlatforms];
+
+export const PlatformArchitectures = {
+  X64: 'x64',
+  X86: 'x86',
+  Arm64: 'arm64',
+  Arm: 'arm',
+  Riscv64: 'riscv64',
+  Riscv32: 'riscv32',
+  Unknown: 'unknown',
+} as const;
+
+export type PlatformArchitecture =
+  (typeof PlatformArchitectures)[keyof typeof PlatformArchitectures];
+
+/** The storage file's content: string values by key (what the browser keeps in localStorage) */
+export type HostStorageValues = Record<string, string>;
+
+/**
+ * `window.bineye`, set by the desktop host's init scripts before the page's scripts run. In the
+ * browser, the PWA and VS Code it is absent.
+ */
+export interface BinEyeHostGlobals {
+  os?: {
+    platform: OsPlatform;
+    arch: PlatformArchitecture;
+  };
+  backend?: {
+    implementation: 'cpp';
+    /** The MSIX package's full name, or null when the app isn't packaged */
+    msPackageName: string | null;
+  };
+  /** The command line: a file to open, or why the arguments were refused */
+  args?: {
+    error: string | null;
+    filePath: string | null;
+  };
+  /**
+   * The storage file, read when the document was created (every load and reload). null when the
+   * host couldn't read it: nothing must be written over it then.
+   */
+  storage?: HostStorageValues | null;
+  /** The name of the unreadable storage file the host kept aside at this load, or null */
+  storageUnreadable?: string | null;
+  /**
+   * Set by the app: called by the host when the window is asked to close; the window closes when
+   * the returned promise settles (or after a timeout).
+   */
+  beforeClose?: () => Promise<void> | void;
+}
+
+/** The desktop bindings: functions on `window`, only in the desktop app */
+export interface DesktopBindings {
+  /** Args `[filterName, filterExtensions]`, for example `['BinEye Files', '*.words.bineye;*.bineye']` */
+  showOpenDialog(filterName?: string, filterExtensions?: string): Promise<DialogResult>;
+  /** `defaultExt` without the dot (`words.bineye`); the dialog asks before overwriting */
+  showSaveDialog(
+    suggestedName?: string,
+    filterName?: string,
+    filterExtensions?: string,
+    defaultExt?: string
+  ): Promise<DialogResult>;
+  /** The file's bytes as a string (no newline translation) */
+  readFile(path: string): Promise<ReadFileResult>;
+  /** Writes the string's bytes (binary mode: no newline translation) */
+  writeFile(path: string, content: string): Promise<WriteResult>;
+  /** Standard base64 (padding required, no line breaks); invalid input is `invalid-arguments` */
+  writeBinaryFile(path: string, base64: string): Promise<WriteResult>;
+  /** http(s) and mailto URLs only; rejects (throws) on any failure */
+  openExternalUrl(url: string): Promise<null>;
+  /**
+   * Implemented in `ClipboardBindings.cpp` but not registered by `bineye.cpp`: absent today (the
+   * app falls back to the web clipboard). Its `error` is free text, not an error code.
+   */
+  clipboardWriteText(text: string): Promise<{ success: boolean; error?: string }>;
+  /**
+   * Replaces the storage file with `json` (a JSON object of string values; anything else is
+   * `invalid-arguments`), atomically.
+   */
+  writeStorage(json: string): Promise<WriteResult>;
+  /** Internal: the page's answer to the host's close request (`beforeClose`) */
+  readyToClose(): Promise<null>;
+}

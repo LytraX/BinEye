@@ -190,7 +190,7 @@ describe('session: 1.5.4 localStorage (legacy, read once)', () => {
     const unregister = stores.onBeforeSessionFlush(() =>
       stores.useViewStateStore.getState().setVerticalScroll(sheetId, 0.5)
     );
-    stores.flushSession();
+    void stores.flushSession();
     unregister();
 
     const stored = storedSession(localStorage.getItem(KEY)) as {
@@ -208,7 +208,7 @@ describe('session: 1.5.4 localStorage (legacy, read once)', () => {
     stores.useBitsStore.getState().setSheet('sheetA0000000000000001');
     stores.useDocumentStore.getState().setNumberWord('sheetA0000000000000001', 64, 0, 5n);
     stores.addSheet('number');
-    stores.flushSession();
+    void stores.flushSession();
 
     const stored = storedSession(localStorage.getItem(KEY)) as {
       document: { sheets: { int?: string }[] };
@@ -524,7 +524,7 @@ describe('session: unreadable bineye.session', () => {
       expect(sessionStorage.takeSessionRestoreNotice()).toBe('unreadable');
 
       stores.addSheet('number');
-      stores.flushSession();
+      void stores.flushSession();
       expect(storedSession(localStorage.getItem(KEY))).toMatchObject({
         format: 'bineye.session',
         version: 2,
@@ -570,7 +570,7 @@ describe('session: unreadable bineye.session', () => {
     expect(localStorage.length).toBe(0);
 
     stores.addSheet('number');
-    stores.flushSession();
+    void stores.flushSession();
     expect(storedSession(vscode.state()[KEY])).toMatchObject({ format: 'bineye.session' });
     expect(vscode.state()[copy]).toBe('not json');
   });
@@ -594,7 +594,7 @@ describe('session: unreadable legacy value', () => {
     expect(sessionStorage.takeSessionRestoreNotice()).toBe('unreadable');
 
     stores.addSheet('number');
-    stores.flushSession();
+    void stores.flushSession();
     expect(storedSession(localStorage.getItem(KEY))).toMatchObject({ format: 'bineye.session' });
     expect(localStorage.getItem(LEGACY_KEY)).toBe(raw);
   });
@@ -609,7 +609,7 @@ describe('session: unreadable legacy value', () => {
     expect(sessionStorage.takeSessionRestoreNotice()).toBe('unreadable');
 
     stores.addSheet('number');
-    stores.flushSession();
+    void stores.flushSession();
     expect(vscode.state()[LEGACY_KEY]).toBe('not json');
     expect(storedSession(vscode.state()[KEY])).toMatchObject({ format: 'bineye.session' });
   });
@@ -634,7 +634,7 @@ describe('session: start empty after a crash', () => {
     const { stores } = await freshStores();
     expect(stores.useDocumentStore.getState().sheetOrder.length).toBe(2);
 
-    stores.startEmptyAfterCrash();
+    void stores.startEmptyAfterCrash();
 
     expect(Object.keys(localStorage).sort()).toEqual([KEY, CRASHED]);
     expect(localStorage.getItem(CRASHED)).toBe(raw);
@@ -652,10 +652,10 @@ describe('session: start empty after a crash', () => {
     const { stores } = await freshStores();
     stores.addSheet('number');
 
-    stores.startEmptyAfterCrash();
+    void stores.startEmptyAfterCrash();
     jest.runAllTimers();
     // What `pagehide` runs (dispatching it would also reach the earlier tests' module instances)
-    stores.flushSession();
+    void stores.flushSession();
 
     expect(storedSession(localStorage.getItem(KEY))).toEqual(EMPTY);
   });
@@ -666,7 +666,7 @@ describe('session: start empty after a crash', () => {
     const { stores } = await freshStores();
     const migrated = localStorage.getItem(KEY);
 
-    stores.startEmptyAfterCrash();
+    void stores.startEmptyAfterCrash();
     const next = await freshStores();
 
     expect(next.stores.useDocumentStore.getState().sheetOrder.length).toBe(0);
@@ -677,7 +677,7 @@ describe('session: start empty after a crash', () => {
   it('without a stored session, nothing is copied', async () => {
     const { stores } = await freshStores();
 
-    stores.startEmptyAfterCrash();
+    void stores.startEmptyAfterCrash();
 
     expect(Object.keys(localStorage)).toEqual([KEY]);
     expect(storedSession(localStorage.getItem(KEY))).toEqual(EMPTY);

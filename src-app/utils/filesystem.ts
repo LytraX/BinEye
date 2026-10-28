@@ -1,3 +1,4 @@
+import type { DialogResult, ReadFileResult, WriteResult } from '@shared/host/bindings';
 import { isCppBackend, isVSCode } from './system';
 
 /**
@@ -24,37 +25,6 @@ export interface SaveFileResult {
   success: boolean;
   fileHandle?: BinEyeFileHandle;
   error?: string;
-}
-
-/**
- * Error codes from C++ backend bindings
- */
-export type FileSystemErrorCode =
-  | 'user-cancelled'
-  | 'invalid-arguments'
-  | 'file-not-found'
-  | 'file-read-failed'
-  | 'file-write-failed'
-  | 'unsupported-platform';
-
-/**
- * Response from C++ backend bindings
- */
-interface CppFileDialogResponse {
-  success: boolean;
-  path?: string;
-  error?: FileSystemErrorCode;
-}
-
-interface CppFileReadResponse {
-  success: boolean;
-  data?: string;
-  error?: FileSystemErrorCode;
-}
-
-interface CppFileWriteResponse {
-  success: boolean;
-  error?: FileSystemErrorCode;
 }
 
 /**
@@ -264,7 +234,7 @@ export class FileSystemAdapter {
     const cppExtensions = filter?.extensions.map(ext => `*${ext}`).join(';');
 
     // Call C++ binding with filter
-    const result: CppFileDialogResponse = await window.showOpenDialog(filter?.name, cppExtensions);
+    const result: DialogResult = await window.showOpenDialog(filter?.name, cppExtensions);
 
     if (!result.success) {
       // Don't throw on user cancellation, let caller handle it
@@ -279,7 +249,7 @@ export class FileSystemAdapter {
     }
 
     // Read the file content
-    const readResult: CppFileReadResponse = await window.readFile(result.path);
+    const readResult: ReadFileResult = await window.readFile(result.path);
 
     if (!readResult.success) {
       throw new Error(readResult.error || 'Failed to read file');
@@ -299,7 +269,7 @@ export class FileSystemAdapter {
   private async showSaveDialogCppBackend(
     suggestedName?: string,
     filter?: FileFilter
-  ): Promise<CppFileDialogResponse> {
+  ): Promise<DialogResult> {
     if (!window.showSaveDialog) {
       throw new Error('C++ backend file dialog binding not available');
     }
@@ -319,10 +289,7 @@ export class FileSystemAdapter {
   }
 
   /** Text through `writeFile`, a Blob's bytes as base64 through `writeBinaryFile` */
-  private async writeFileCppBackend(
-    path: string,
-    content: string | Blob
-  ): Promise<CppFileWriteResponse> {
+  private async writeFileCppBackend(path: string, content: string | Blob): Promise<WriteResult> {
     if (typeof content === 'string') {
       if (!window.writeFile) {
         throw new Error('C++ backend file write binding not available');

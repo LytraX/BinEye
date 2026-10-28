@@ -1,4 +1,5 @@
-import { vscodeApi } from '@utils/system';
+import { isCppBackend, vscodeApi } from '@utils/system';
+import { createDesktopStorage, DesktopStorage } from './desktop-storage';
 
 /** String values by key */
 export interface KeyValueStorage {
@@ -40,12 +41,64 @@ function vscodeStateStorage(api: VsCodeApi): KeyValueStorage {
 }
 
 /**
- * Where the session lives: the VS Code webview state in VS Code, localStorage everywhere else
- * (browser, PWA, desktop).
+ * The desktop's storage file (docs/en/architecture/HOST.md), or null outside the desktop app. The
+ * host gives the file's content in `window.bineye.storage`; when it couldn't read the file, the
+ * storage is kept in memory only, so nothing is written over the file.
+ */
+function desktopStorage(): DesktopStorage | null {
+  const write = window.writeStorage;
+  if (!isCppBackend || !write) return null;
+
+  const initial = window.bineye.storage;
+  if (!initial) {
+    console.error('BinEye: no storage file content from the host; nothing will be stored');
+    return createDesktopStorage({}, () => Promise.resolve({ success: true }));
+  }
+  return createDesktopStorage(initial, json => write(json));
+}
+
+const desktop = desktopStorage();
+
+/**
+ * Where the session lives: the VS Code webview state in VS Code, the storage file on the
+ * desktop, localStorage in the browser and the PWA.
  */
 export const hostStorage: KeyValueStorage = vscodeApi
   ? vscodeStateStorage(vscodeApi)
-  : localStorageStorage;
+  : (desktop ?? localStorageStorage);
+
+/**
+ * Where the app's settings live: the storage file on the desktop, localStorage everywhere else
+ * (VS Code included: the settings aren't part of the webview state).
+ */
+export const settingsStorage: KeyValueStorage = desktop ?? localStorageStorage;
+
+/** The name of the unreadable storage file the desktop host kept aside at this load, or null */
+export const hostStorageUnreadable: string | null = desktop
+  ? (window.bineye.storageUnreadable ?? null)
+  : null;
+
+/** Writes that are debounced elsewhere and must reach the storage before it is flushed */
+const beforeFlush = new Set<() => void>();
+
+/**
+ * Run `flush` before every storage flush, so a pending debounced write (the settings) is part
+ * of it. Returns the unregister function.
+ */
+export function onBeforeStorageFlush(flush: () => void): () => void {
+  beforeFlush.add(flush);
+  return () => beforeFlush.delete(flush);
+}
+
+/**
+ * Write what is pending now: the writes registered with `onBeforeStorageFlush`, then, on the
+ * desktop, the storage file. Resolves when the file write is done (at once in other hosts, whose
+ * storage writes are synchronous).
+ */
+export function flushHostStorage(): Promise<void> {
+  beforeFlush.forEach(flush => flush());
+  return desktop ? desktop.flush() : Promise.resolve();
+}
 
 /**
  * Keep a stored value that couldn't be read under `<key>.unreadable.<ISO timestamp>`, in the same

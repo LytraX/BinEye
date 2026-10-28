@@ -57,10 +57,14 @@ export function useMainToolbarHandler() {
       const loaded = tryLoadDocumentData({ showErrorSnack: true, data: file.content });
 
       if (loaded.success) {
-        openDocument(loaded.data, {
+        const opened = {
           name: file.fileHandle.name || 'Untitled.words.bineye',
           path: file.fileHandle.path,
-        });
+        };
+        openDocument(loaded.data, opened);
+        // The document is what the file holds, also when the browser gives no path (File System
+        // Access handles have none, and openDocument counts a file without a path as unsaved)
+        markSaved(opened);
         void navigate(loaded.navigationRoute);
       }
     } catch (error) {
