@@ -1,9 +1,9 @@
 /**
- * The node type registry: every node kind's definition (model, view, palette, export). See
+ * The node type registry: every node kind's definition (model, view, palette). See
  * docs/en/architecture/sheets/calculator/NODE_KINDS.md.
  *
- * It imports the kinds' components, so only the sheet, the toolbar, the minimap and export read
- * it. Code without React (evaluator, validity, store) uses models.ts.
+ * It imports the kinds' components, so only the sheet, the toolbar and the minimap read it. Code
+ * without React (evaluator, validity, store) uses models.ts.
  */
 import { themeColor } from '@shared/theme/theme';
 import { CalculatorNode } from '@shared/tools/words/domain/nodes';
@@ -53,7 +53,7 @@ export function nodeDefinitions(): NodeKindDefinition[] {
   return Object.values(NODE_DEFINITIONS) as NodeKindDefinition[];
 }
 
-/** Minimap and export colour of a node whose kind is unknown (as before the registry) */
+/** Minimap colour of a node whose kind is unknown (as before the registry) */
 const UNKNOWN_NODE_COLOR_TOKEN: NodeColorToken = 'numberAtomic';
 
 /** A node's colour token: its kind's, or the node's own (Number Link) */

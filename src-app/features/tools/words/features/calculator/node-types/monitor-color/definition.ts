@@ -1,4 +1,3 @@
-import { renderColorCircleContent } from '../../export/export-content';
 import { MonitorNode } from '../../nodes/monitor/monitor-node';
 import { MonitorNodeMoreMenu } from '../../nodes/monitor/monitor-node-more-menu';
 import type { NodeKindDefinition } from '../types';
@@ -21,15 +20,5 @@ export const colorMonitorDefinition: NodeKindDefinition<'monitor.color', ColorMo
       options: () => undefined,
     },
   ],
-  exportContent: {
-    bodyHeight(_node, _nodeWidth, value) {
-      if (!value) return 60;
-      return 100;
-    },
-
-    render(_node, dims, { value }) {
-      return renderColorCircleContent(value, dims);
-    },
-  },
   copyText: colorMonitorCopyText,
 };

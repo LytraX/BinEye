@@ -22,18 +22,4 @@ export const colorRGBAComposerDefinition: NodeKindDefinition<
       options: () => undefined,
     },
   ],
-  exportContent: {
-    width() {
-      return 210;
-    },
-
-    bodyHeight() {
-      return 160;
-    },
-
-    render() {
-      // The frame, title and labelled ports only; the channel rows are not drawn yet (Phase C)
-      return '';
-    },
-  },
 };

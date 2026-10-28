@@ -8,7 +8,10 @@ import { setCalculatorSetting, useWordsSettings } from '@/words/stores/words-set
 import { getCalculatorNodes, useCalculatorStore } from '@/words/stores/calculator-store';
 import { selectCalculatorSheet, useDocumentStore } from '@/words/stores/document-store';
 import { useCalculatorEngine } from '@/words/features/calculator/engine/engine-context';
-import { saveCalculatorSheetExport } from '@/words/features/calculator/export/export-sheet';
+import {
+  DEFAULT_PNG_SCALE,
+  saveCalculatorSheetExport,
+} from '@/words/features/calculator/export/export-sheet';
 import { nodeAccentColor } from '@/words/features/calculator/node-types/registry';
 import { PaletteButton, paletteButtonBars } from '@/words/features/calculator/node-types/palette';
 import type { NodeColorToken } from '@/words/features/calculator/node-types/types';
@@ -136,7 +139,11 @@ export function CalculatorSheetToolbar() {
 
   const handleExport = (format: 'svg' | 'png') => async () => {
     try {
-      await saveCalculatorSheetExport(engine, format);
+      const { scale } = await saveCalculatorSheetExport(engine, format, DEFAULT_PNG_SCALE);
+      // The PNG didn't fit the size limits at the chosen scale: say which scale it has
+      if (scale !== null && scale < DEFAULT_PNG_SCALE) {
+        showSnack(t('tools.words.calculator.pngScaleReduced', { scale }), { variant: 'info' });
+      }
     } catch (error) {
       if (FileSystemAdapter.isDialogAbortError(error)) {
         return;

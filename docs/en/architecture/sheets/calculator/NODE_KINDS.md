@@ -46,7 +46,7 @@ no ports and no value; its edges are kept but not drawn.
 The same frame shows a node whose kind the format knows but the app hasn't registered yet: the
 document store holds it as a known node (read and written with its fields), `kindOf` returns
 `null` because `NODE_MODELS` has no entry, and every lookup (`modelOf`, `definitionOf`, ports,
-values, export) treats it as unknown. No such kind is left: the last one, the Endianness Converter,
+values) treats it as unknown. No such kind is left: the last one, the Endianness Converter,
 was registered in task 23. Registering such a kind keeps a stored node's edges: they were in the
 store all along, and its ports now draw them.
 
@@ -54,11 +54,11 @@ store all along, and its ports now draw them.
 
 | File | What | Imported by |
 | --- | --- | --- |
-| `node-types/types.ts` | The shapes: `NodeKindModel`, `NodeKindDefinition`, `PaletteItem`, `NodeExportContent`, `KindNodeProps`, `NodeColorToken` | (types only) |
+| `node-types/types.ts` | The shapes: `NodeKindModel`, `NodeKindDefinition`, `PaletteItem`, `KindNodeProps`, `NodeColorToken` | (types only) |
 | `node-types/<kind>/model.ts` | The kind's **model**: plain TypeScript, no React | `models.ts`, the kind's component, the stores |
 | `node-types/models.ts` | `NODE_MODELS` (every model, by kind), `kindOf`, `isKind`, `modelOf`, `kindName` | evaluator, validity, store, components, tests |
-| `node-types/<kind>/definition.ts` | The kind's **definition**: the model plus view, palette and export | `registry.ts` |
-| `node-types/registry.ts` | `NODE_DEFINITIONS` (every definition, by kind), `definitionOf`, colours (`nodeColorToken`, `nodeAccentColor`), `nodeMinSize` | sheet, toolbar, minimap, export, palette |
+| `node-types/<kind>/definition.ts` | The kind's **definition**: the model plus view and palette | `registry.ts` |
+| `node-types/registry.ts` | `NODE_DEFINITIONS` (every definition, by kind), `definitionOf`, colours (`nodeColorToken`, `nodeAccentColor`), `nodeMinSize` | sheet, toolbar, minimap, palette |
 | `node-types/palette.ts` | Toolbar buttons and menus built from the definitions' `palette` | toolbar, palette menus, drag-drop |
 
 Two lists, because the models must load without React (jest runs the evaluator and validity tests
@@ -81,7 +81,7 @@ definition missing a required field doesn't compile.
 | --- | --- | --- |
 | `kind` | everything | the kind id (the key in both lists) |
 | `create(at, options)` | toolbar, palette menus, drag-drop (through `palette`) | a new node with its top-left corner at `at`, a `nanoid()` id and the kind's defaults. `options` is the kind's own (`{ refId }` for Number, `{ operation }` for Operation, `void` for the others) |
-| `ports(node)` | `getNodeConnectionDefinitions`, the node's `BaseNode`, export, validity, the document store (input count) | the node's `ConnectionPointDefinition`s, relative or anchored ([Connection points](RENDERING_AND_PERFORMANCE.md#connection-points)). Port ids that encode data are built and parsed only in the kind's folder (`selector-integer-words/ports.ts`); a Bit Range's output ids are its ranges' ids. A port's optional `description` is its tooltip: an i18n key and its values (`PortDescription`), translated by the dot, since models don't translate |
+| `ports(node)` | `getNodeConnectionDefinitions`, the node's `BaseNode`, validity, the document store (input count) | the node's `ConnectionPointDefinition`s, relative or anchored ([Connection points](RENDERING_AND_PERFORMANCE.md#connection-points)). Port ids that encode data are built and parsed only in the kind's folder (`selector-integer-words/ports.ts`); a Bit Range's output ids are its ranges' ids. A port's optional `description` is its tooltip: an i18n key and its values (`PortDescription`), translated by the dot, since models don't translate |
 | `compute(node, inputs, ctx)` | `computeNodeValues` | the values the node sends, per transmitter port. `inputs.value(port)` is the value at a receiver, `inputs.source(port)` the node feeding it; `ctx.references` are the number sheets Number Links read (document v2 data) |
 | `value(node, ports)` | `getNodeValue` | the value the node shows, from its port values |
 | `invalidPorts?(node, ctx)` | `getInvalidPorts` | ports the kind's own rules mark invalid (red); the generic rules (loops, invalid sources) follow |
@@ -98,8 +98,8 @@ monitor), and each monitor's copy text.
 | Field | Used by | Does |
 | --- | --- | --- |
 | `component` | the sheet's render | the node component; it gets `KindNodeProps` (`node`, `value`, `titleKey`, `colorToken`, ...). One component may serve several kinds (`MapperNode` for both mappers) and branch with `isKind` |
-| `titleKey` | the node header, export | i18n key of the kind's name |
-| `colorToken` | node, toolbar button, drag overlay, minimap, export | `tools.words.sheets.calculator.nodes.<token>.accent` |
+| `titleKey` | the node header | i18n key of the kind's name |
+| `colorToken` | node, toolbar button, drag overlay, minimap | `tools.words.sheets.calculator.nodes.<token>.accent` |
 | `nodeColorToken?(node)` | same | a node's colour when it isn't the kind's (a Number Link) |
 | `moreMenu?` | the sheet | the menu of the header's "more" button; the sheet mounts each menu once and passes `active` when the open menu's node uses it, and, to the active one, `copyText` ([Copy text](#copy-text-copytext)). No `moreMenu`, no button |
 | `minSize` | placement of new nodes (`sheets/calculator-sheet/placement.ts`), minimap and placement before a node is measured (`nodeMinSize`) | the rendered size of a **new** node of the kind, header included, as measured in the browser (a Number Monitor without input: 202 × 108). Not a CSS minimum: nodes grow with their content. Re-measure it when the kind's default look changes |
@@ -139,21 +139,6 @@ opened by a click or by dropping the button on the canvas) and the drag overlay
 (`use-toolbar-drag-drop.tsx`) all read `paletteButtonBars()`. The store keeps one menu state,
 `paletteMenu` (`showPaletteMenu(button, anchor, dropPosition?)` / `hidePaletteMenu(button)`).
 
-### Export (`exportContent`)
-
-The SVG export (`export/export-sheet.ts`) draws the frame, dots and lines itself and asks the kind
-for the rest (moved unchanged from `export-sheet.ts`; Phase C rewrites export):
-
-| Field | Does |
-| --- | --- |
-| `title?(node, ctx)` | the header text when it isn't `titleKey` (Number: the sheet name; Operation: its label) |
-| `width?(node, ctx)` | estimated width of a node the engine hasn't measured (default 380) |
-| `bodyHeight(node, width, value, ctx)` | estimated body height of such a node |
-| `anchorY?(node, portId, dims, ctx)` | estimated position of an anchored port (the Number's "Mapper" label) |
-| `render(node, dims, value, ctx)` | the body content as SVG (only called when the node has a value) |
-
-Shared drawing helpers are in `export/export-content.ts`.
-
 ## Adding a kind
 
 Example: a Boolean (LED) monitor, `monitor.led` (a subtype of a known type, without data of its
@@ -176,7 +161,7 @@ own). Each step says where.
    component calls, which forwards it for the shown sheet (`addBitRange`, `updateBitRange`, ...).
 2. **The kind's folder** `node-types/monitor-led/`:
    - `model.ts`: `create`, `ports`, `compute`, `value`, `invalidPorts?`;
-   - `definition.ts`: `...model`, `view`, `palette`, `exportContent` (an `export.ts` when long);
+   - `definition.ts`: `...model`, `view`, `palette`;
    - `copyText` in `model.ts` when the node has a "Copy All Values" (and its more menu shows the
      item).
 
@@ -186,12 +171,17 @@ own). Each step says where.
    widgets they draw (the Bits Mapper grid, the compact number views) are in `words/ui/`. A
    component imports its own model (or `models.ts`), never `registry.ts`. A new type gets its own
    `nodes/<type>/` component and more menu.
+
+   Export needs no code of the kind: it draws what the mounted node shows
+   ([Export](EXPORT.md)). In the component, mark action controls `data-export="skip"`; a new canvas
+   component registers its vector drawer (`registerCanvasExport`, from task 26; until then a canvas
+   is exported as a bitmap).
 3. **The lists:** one line (and its import) in `models.ts`, one in `registry.ts`. The compiler
    reports a missing definition or field.
 4. **Text:** the i18n keys (title, palette label, empty-state text) in
    `i18n/languages/en/tools/words.ts`. English is the only locale the app ships today. No
-   user-visible text is hard-coded, `aria-label`s and export text included (export, which runs
-   outside React, uses `i18n.t`); console messages and thrown errors stay in English.
+   user-visible text is hard-coded, `aria-label`s included (export takes its text from the
+   screen); console messages and thrown errors stay in English.
 5. **Spec:** `docs/en/architecture/sheets/calculator/nodes/MONITOR.md`.
 6. **Tests:** the model (`node-types/models.test.ts` covers `kindOf` and `create` for every kind;
    add the kind's own `compute`/`invalidPorts` cases; `node-types/monitors.test.ts` has the

@@ -1,7 +1,6 @@
 import { MonitorNode } from '../../nodes/monitor/monitor-node';
 import { MonitorNodeMoreMenu } from '../../nodes/monitor/monitor-node-more-menu';
 import type { NodeKindDefinition } from '../types';
-import { bitsGridExportContent } from './export';
 import { numberMonitorCopyText, numberMonitorModel, NumberMonitorNode } from './model';
 
 export const numberMonitorDefinition: NodeKindDefinition<
@@ -25,6 +24,5 @@ export const numberMonitorDefinition: NodeKindDefinition<
       options: () => undefined,
     },
   ],
-  exportContent: bitsGridExportContent,
   copyText: numberMonitorCopyText,
 };

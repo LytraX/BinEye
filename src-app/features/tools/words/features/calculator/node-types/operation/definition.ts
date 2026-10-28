@@ -1,7 +1,6 @@
 import { BitOperation, BitOperations } from '@shared/tools/words/domain/blocks';
 import { OperatorNode } from '../../nodes/operator/operator-node';
 import type { NodeKindDefinition, PaletteItem } from '../types';
-import { operationExportContent } from './export';
 import { OperationCreateOptions, operationLabelKey, operationModel, OperationNode } from './model';
 
 /** Toolbar order */
@@ -35,5 +34,4 @@ export const operationDefinition: NodeKindDefinition<
       options: () => ({ operation }),
     })
   ),
-  exportContent: operationExportContent,
 };

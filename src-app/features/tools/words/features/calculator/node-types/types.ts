@@ -11,8 +11,6 @@ import type { BitIntResolution } from '@shared/tools/words/domain/blocks';
 import type { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import type { Point } from '@shared/tools/words/domain/sheet';
 import type { NumberSheetV2 } from '@shared/format/document';
-import type { ExportColors } from '../export/export-content';
-import type { ExportNodeDimensions } from '../export/export-node-frame';
 import type { Edge } from '../graph/edges';
 import type { ConnectionPointDefinition } from '../helpers/connection-helpers';
 import type { ComputedValue, PortValues } from '../hooks/use-node-values';
@@ -106,9 +104,9 @@ export interface MoreMenuProps {
 
 export interface NodeKindView<N> {
   component: ComponentType<KindNodeProps>;
-  /** The kind's name: node header and export title (unless `exportContent.title` says otherwise) */
+  /** The kind's name: the node header */
   titleKey: TranslationKey;
-  /** The kind's colour: node, toolbar, drag overlay, minimap and export */
+  /** The kind's colour: node, toolbar, drag overlay and minimap */
   colorToken: NodeColorToken;
   /** A node's colour when it isn't the kind's (a Number Link) */
   nodeColorToken?(node: N): NodeColorToken;
@@ -143,40 +141,7 @@ export interface PaletteItem<O> {
   options(sheetId: string | null): O;
 }
 
-export interface ExportContext {
-  colors: ExportColors;
-  /** Number sheets that Number Links read, by sheet id */
-  references: NumberReferences;
-}
-
-/**
- * A kind's SVG export: size estimate and body content (moved unchanged from export-sheet.ts;
- * Phase C rewrites export)
- */
-export interface NodeExportContent<N> {
-  /** Export title when it isn't `view.titleKey` */
-  title?(node: N, ctx: ExportContext): string;
-  /** Estimated width of an unmeasured node (default 380) */
-  width?(node: N, ctx: ExportContext): number;
-  /** Estimated body height of an unmeasured node (header excluded) */
-  bodyHeight(node: N, width: number, value: ComputedValue, ctx: ExportContext): number;
-  /** Fraction of the body height of an anchored port in an unmeasured node (default `y`) */
-  anchorY?(
-    node: N,
-    portId: string,
-    dims: ExportNodeDimensions,
-    ctx: ExportContext
-  ): number | undefined;
-  /** SVG of the body content, in body coordinates; only called when the node has a value */
-  render(
-    node: N,
-    dims: ExportNodeDimensions,
-    value: NonNullable<ComputedValue>,
-    ctx: ExportContext
-  ): string;
-}
-
-/** Everything about one node kind: its model plus view, palette and export */
+/** Everything about one node kind: its model plus view and palette */
 export interface NodeKindDefinition<
   K extends string = string,
   N extends CalculatorNode = CalculatorNode,
@@ -185,7 +150,6 @@ export interface NodeKindDefinition<
   view: NodeKindView<N>;
   /** Toolbar entries; none for a kind that can't be created from the toolbar */
   palette?: PaletteItem<O>[];
-  exportContent: NodeExportContent<N>;
   /**
    * "Copy all values": what the node shows, as plain text, one line per row; `null` when it has
    * no value. The more menu shows the item only for kinds that define it

@@ -1,10 +1,6 @@
 import { ComposerNode } from '../../nodes/composer/composer-node';
 import type { NodeKindDefinition } from '../types';
 import { integerWordsComposerModel, IntegerWordsComposerNode } from './model';
-import { composerWords, composerWordsBodyMinHeight } from './words';
-
-/** Estimated body height of an unmeasured node with few inputs (the selects and the width) */
-const ESTIMATED_BODY_HEIGHT = 110;
 
 export const integerWordsComposerDefinition: NodeKindDefinition<
   'composer.integer-words',
@@ -26,21 +22,4 @@ export const integerWordsComposerDefinition: NodeKindDefinition<
       options: () => undefined,
     },
   ],
-  exportContent: {
-    width() {
-      return 300;
-    },
-
-    bodyHeight(node) {
-      return Math.max(
-        ESTIMATED_BODY_HEIGHT,
-        composerWordsBodyMinHeight(composerWords(node).wordCount)
-      );
-    },
-
-    render() {
-      // The frame, title and labelled ports only; the words line is not drawn yet (Phase C)
-      return '';
-    },
-  },
 };

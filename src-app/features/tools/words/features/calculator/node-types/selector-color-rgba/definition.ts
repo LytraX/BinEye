@@ -22,14 +22,4 @@ export const colorRGBASelectorDefinition: NodeKindDefinition<
       options: () => undefined,
     },
   ],
-  exportContent: {
-    bodyHeight() {
-      return 60;
-    },
-
-    render() {
-      // The export draws no content for it yet
-      return '';
-    },
-  },
 };

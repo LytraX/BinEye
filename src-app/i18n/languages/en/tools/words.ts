@@ -20,6 +20,8 @@ export default {
     exportSvg: 'Export SVG',
     exportPng: 'Export PNG',
     exportFailed: 'Export failed: {{message}}',
+    exportNotMeasured: 'Nodes are not measured yet; try again',
+    pngScaleReduced: 'Exported at {{scale}}× to stay within the image size limit',
     svgFileType: 'SVG Image',
   },
   bitsCanvasLabel: 'Bits ({{bits}} bits)',

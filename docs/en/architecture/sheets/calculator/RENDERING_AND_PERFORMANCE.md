@@ -14,14 +14,14 @@ How the calculator sheet positions nodes, connection dots and lines, and handles
 
 | File                                                    | Role                                                                                                        |
 | ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `features/calculator/engine/calculator-engine.ts`       | `CalculatorEngine`: viewport, node geometry, line paths. Plain TypeScript, no React.                        |
+| `features/calculator/engine/calculator-engine.ts`       | `CalculatorEngine`: viewport, node geometry, line paths. Plain TypeScript, no React. `getContainer()` gives export the shown sheet's DOM ([Export](EXPORT.md)) |
 | `features/calculator/engine/engine-context.tsx`         | `CalculatorEngineProvider` (one engine per mounted sheet), `useCalculatorEngine()`, `useNodeLayout(nodeId)` |
 | `features/calculator/nodes/base/node-shell.tsx`         | Root element of every node; registers it with the engine                                                    |
 | `features/calculator/nodes/base/base-node.tsx`          | Node body; registers the body, port definitions and anchor elements; renders dots from the measured layout  |
 | `features/calculator/ui/connection-dot.tsx`             | Display-only dot                                                                                            |
 | `features/calculator/ui/connection-edge.tsx`            | One `<path>` per connection; the engine writes its `d`                                                      |
 | `features/calculator/helpers/connection-helpers.ts`     | A node's ports (`getNodeConnectionDefinitions`, from its kind), validation, curve path                      |
-| `features/calculator/node-types/`                       | One folder per node kind: ports, values, component, toolbar entries, export (see [Node Kinds](NODE_KINDS.md)) |
+| `features/calculator/node-types/`                       | One folder per node kind: ports, values, component, toolbar entries (see [Node Kinds](NODE_KINDS.md))       |
 | `features/calculator/graph/edges.ts`                    | The edge list: operations, indexes, `portKey` (see [Graph and Values](GRAPH.md))                            |
 | `features/calculator/hooks/sheet-values.ts`             | Document store selectors: the shown sheet, its values and invalid ports per node, Number Link sheets        |
 | `features/sheets/calculator-sheet/calculator-sheet.tsx` | Layers, pointer interactions, store ↔ engine viewport sync                                                 |

@@ -1,7 +1,6 @@
 import { NumberNode as NumberNodeComponent } from '../../nodes/number/number-node';
 import { NumberNodeMoreMenu } from '../../nodes/number/number-node-more-menu';
 import type { NodeKindDefinition } from '../types';
-import { numberExportContent } from './export';
 import { NumberCreateOptions, numberModel, NumberNode } from './model';
 
 /** Number and Number Link (a Number with `refId`: a variant, not its own kind) */
@@ -31,5 +30,4 @@ export const numberDefinition: NodeKindDefinition<'number', NumberNode, NumberCr
       options: sheetId => ({ refId: sheetId }),
     },
   ],
-  exportContent: numberExportContent,
 };

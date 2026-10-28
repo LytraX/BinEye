@@ -1,10 +1,11 @@
-Status: Approved (2026-10-28), not built yet. The open questions were answered as recommended.
+Status: Approved (2026-10-28). The open questions were answered as recommended. Built: task 25
+(scene, walker, renderer). Tasks 26–30 are not built yet.
 
 # Calculator Sheet: Export
 
 How a calculator sheet becomes an SVG or PNG file: where node content comes from, what each kind
-exports, the export menu, file output per host, and how export is tested. It replaces the export
-described in [Node Kinds](NODE_KINDS.md#export-exportcontent) (`exportContent`). Read
+exports, the export menu, file output per host, and how export is tested. It replaces the per-kind
+export (`exportContent`, removed in task 25). Read
 [Rendering and Performance](RENDERING_AND_PERFORMANCE.md) first: export relies on its coordinate
 spaces and measurement.
 
@@ -116,8 +117,8 @@ remainder is tiny: canvases (five shared components, each with a draw function t
 
 ```
 toolbar Export menu
-  └─ saveCalculatorSheetExport(engine, { format, scale })
-       1. prepare     blur, clear hover/connection state, await layouts
+  └─ saveCalculatorSheetExport(engine, format, scale) → { blob, scale }
+       1. prepare     blur, clear hover/connection state, await transitions and layouts
        2. measure     DOM ─► ExportScene (plain data, world coordinates)   measure-scene.ts
        3. render      ExportScene ─► SVG string (pure, deterministic)     render-svg.ts
        4. rasterise   SVG ─► PNG (data: URL ─► <img> ─► canvas)            rasterize.ts (PNG only)
@@ -129,10 +130,10 @@ Files (all in `features/calculator/export/` unless noted):
 | File | Role |
 | --- | --- |
 | `scene.ts` | `ExportScene` types: background, bounds, lines, and per node a list of primitives |
-| `measure-scene.ts` | The walker: reads the sheet's DOM (node roots and the edges layer) into a scene. Only file that touches the DOM |
+| `measure-scene.ts` | The walker: reads the sheet's DOM (node roots and the edges layer) into a scene. Only export file that reads the sheet's DOM; it also blurs the sheet, waits for its transitions and finds the loaded `@font-face` rules (`findFontFaces`) |
 | `render-svg.ts` | Scene → SVG string. Pure: no DOM, no globals; unit-tested with golden files |
 | `canvas-export.ts` | `registerCanvasExport(canvas, draw)`: the vector drawer of a canvas element (a `WeakMap`), used by the walker |
-| `fonts.ts` | The `@font-face` rules of the fonts the scene uses, as data URLs (from the loaded `@fontsource` files) |
+| `fonts.ts` | The `@font-face` rules of the faces `findFontFaces` returns, as data URLs: the loaded `@fontsource` files, fetched again (from the cache) and base64-encoded once per URL |
 | `rasterize.ts` | Replaces `svgBlobToPng`: `data:` URL, scale, size limits |
 | `save-export.ts` | File name and the save per host |
 | `export-sheet.ts` | `saveCalculatorSheetExport`: runs the steps; `export-node-frame.ts` and `export-content.ts` are deleted |
@@ -141,8 +142,13 @@ Files (all in `features/calculator/export/` unless noted):
 
 - Blur `document.activeElement` if it is inside the sheet; clear `hoveredPointId` and
   `connectionState`.
-- Wait two animation frames, then until `engine.getNodeLayout(id)` exists for every node of the
-  sheet (bounded: 500 ms, then fail with the "not measured" error).
+- Wait two animation frames, then for the sheet's running finite animations
+  (`container.getAnimations({ subtree: true })`, bounded: 500 ms). A hovered dot shrinks back with a
+  CSS transition: two frames after clearing the hover it is still half-way (found in task 25).
+  Endless animations are not waited for.
+- Then wait until `engine.getNodeLayout(id)` exists for every node of the sheet (bounded: 500 ms,
+  then fail with the "not measured" error). The engine's container comes from
+  `engine.getContainer()` (a read-only accessor added in task 25).
 - No zoom or pan change: the walker divides by each node's on-screen scale, as `measureNode` does.
 
 ### 2. Measure (the walker)
@@ -160,14 +166,28 @@ the node's world position from `engine.getNodeRect`:
 | text node | `text` per line box: runs from `Range.getClientRects`, baseline = line top + font ascent, family/size/weight/style/colour/letter-spacing from computed style, `text-transform` applied, anchored by the block's `text-align` |
 | `input` (not `range`, not hidden or zero-size) | `text` with the input's value, placed by its padding and `text-align` |
 | inline `<svg>` (icons) | copied, scaled into its rect, `currentColor` resolved |
-| `<canvas>` | its registered drawer run on an `SvgContext2D` sized to the canvas's CSS size, placed at its rect; without a drawer, an `<image>` of the bitmap |
+| `<canvas>` | its registered drawer run on an `SvgContext2D` sized to the canvas's CSS size, placed at its rect; without a drawer, an `<image>` of the bitmap (a development warning gives the count). Its own background is a `box` before it |
 | `data-export="skip"` | skipped with its subtree |
-| `display: none`, `visibility: hidden`, `opacity: 0` | skipped |
+| `display: none`, `opacity: 0` | skipped with the subtree |
+| `visibility: hidden` | the element draws nothing itself; its children are walked (a child may be visible) |
+| `clip: rect(...)` with no area (the "visually hidden" pattern: the Joy `Select`'s value input) | skipped with the subtree |
+| `input` of type `range`, `checkbox`, `radio`, `hidden`, buttons, `color`, `file` | only its box; the value is not text |
 | element `opacity` < 1 | carried to its primitives |
 
-Lines come from the edges layer (`svg[class*=edges] path`): the engine's own `d` (world
-coordinates) and the computed `stroke`, so red lines are red and widths match the screen (1 px
-today; the old export drew 2 px). The connection preview and its path are not exported.
+Lines come from the edges layer (`[data-calculator-edges] path`; CSS module class names aren't
+stable in a build): the engine's own `d` (world coordinates) and the computed `stroke`, so red
+lines are red and widths match the screen (1 px today; the old export drew 2 px). The connection
+preview path is marked `data-export="skip"` and is not exported.
+
+Text details: a text node's line boxes come from its characters' rects grouped by line (one
+`Range.getClientRects` call tells whether it wraps; only wrapped nodes are split per character);
+whitespace at a line's ends is left out, and runs of whitespace collapse unless `white-space` keeps
+them. The baseline is the line box's top plus the font's ascent, with the font's content area
+(`measureText().fontBoundingBox*`) centred in the box. Inputs are centred vertically in their
+content box.
+
+Zoom: the scene is the same at 46 %, 100 % and 250 % (task 25: 395 primitives, 3149 numbers, largest
+difference about 3·10⁻⁶ px).
 
 Bounds: the union of node rects plus 60 px (today's margin); dots that stick out are inside it.
 
@@ -176,14 +196,21 @@ Bounds: the union of node rects plus 60 px (today's margin); dots that stick out
 `renderSvg(scene, { fonts })` writes, in order: `<defs>` (fonts, shadow filter, gradients,
 checkerboard pattern), background rect, lines, then each node as a `<g data-node="<id>">` with its
 primitives in DOM order (DOM order is paint order inside a node; nodes keep the sheet's z-order).
-Numbers are rounded to 2 decimals; ids are `g1`, `g2`, … per export; attribute order is fixed.
+Numbers are rounded to 2 decimals (path data included); ids are `g1`, `g2`, … per export (no
+primitive needs one before task 26's gradients); attribute order is fixed. Colours are written as
+`#rrggbb` plus `fill-opacity`/`stroke-opacity` below 1. Corner radii are scaled down as CSS does
+when they overlap; a box with different corners is a `path`, one with equal corners a `rect`. A
+uniform border is a stroke inset by half its width. Inline icons are nested `<svg>` elements with
+the icon's children copied and `currentColor` replaced.
 
 ### 4. Rasterise (PNG)
 
 - The SVG is loaded from a `data:` URL (safe even if a future scene contained `foreignObject`), drawn
   on a canvas at `scale`, encoded with `canvas.toBlob('image/png')`.
 - Size limits: at most 16384 px per side and 100 MP in total. When the chosen scale exceeds them,
-  the largest scale that fits is used and the success message says so. Today's 4096 px clamp made
+  the largest scale that fits, rounded down to 2 decimals, is used (`fitPngScale`) and the message
+  says so: an info snack, `pngScaleReduced` (the toolbar shows no message for a normal export).
+  Task 25: a 9522 px wide sheet at 4× is exported at 1.72× (16378 × 2886 px). Today's 4096 px clamp made
   "2×" of the 2415 px wide fixture 1.7×, without telling the user.
 
 ### Kinds' part
@@ -258,7 +285,9 @@ red dots and lines, labels and the title come from the DOM.
   removed.
 - **Fonts.**
   - The SVG embeds the web fonts its text uses: Inter, the latin woff2 of each loaded weight (today
-    400 only, about 31 KB), as `@font-face` data URLs in `<defs><style>`. Other subsets are added
+    400 only: 23.7 KB, about 31.5 KB as base64), as `@font-face` data URLs in `<defs><style>`. The
+    latin face is the one whose `unicode-range` starts with `U+0-FF`. The file is fetched at export
+    time, not bundled into the script. Other subsets are added
     when text needs them (Greek or Cyrillic sheet names).
   - Font stacks are written as computed (`Inter, -apple-system, …, sans-serif`;
     `monospace`). System fonts aren't embedded: the PNG is made on the same machine, so it matches
@@ -423,7 +452,10 @@ against the screen.
 - A scene fixture changes only when the screen changes. The capture script regenerates them, and
   the diff of the scene JSON shows what moved (review it like a snapshot).
 - Unit tests next to it: text anchoring, `rgba` → opacity, gradient and checkerboard defs, line
-  splitting input (scene-level), rasterise limits (scale reduction maths).
+  splitting input (scene-level), rasterise limits (scale reduction maths). Task 25 added
+  `render-svg.test.ts` (a hand-made scene with every primitive against a golden string, anchoring,
+  opacity, rounding, corner radii) and `scene.test.ts` (`toPaint`, anchoring, bounds,
+  `fitPngScale`, the `@font-face` rule).
 
 ### PNG against the screen (browser, CDP)
 
@@ -453,7 +485,7 @@ against the screen.
 
 | # | Task | Scope and files | Tests and checks | Size | When |
 | --- | --- | --- | --- | --- | --- |
-| 25 | **Scene, walker, renderer** | `scene.ts`, `measure-scene.ts`, `render-svg.ts`, `fonts.ts`, `rasterize.ts`, `export-sheet.ts`. Prepare step; boxes, text runs and line splitting, inputs, icons, lines, bounds; embedded Inter; `data:`-URL rasterising with limits. Delete `export-node-frame.ts`, `export-content.ts`, `exportContent` and the kinds' `export.ts`; update `types.ts`, `registry.ts`, `NODE_KINDS.md` | Renderer unit tests with golden files; tsc/eslint/jest/build. Browser: all-kinds export compared per node; nodes with only boxes and text (Number, operations, converters, Number Monitor) ≤ 6 % | L | before merge |
+| 25 | **Scene, walker, renderer** (built) | `scene.ts`, `measure-scene.ts`, `render-svg.ts`, `fonts.ts`, `rasterize.ts`, `export-sheet.ts`. Prepare step; boxes, text runs and line splitting, inputs, icons, lines, bounds; embedded Inter; `data:`-URL rasterising with limits. Delete `export-node-frame.ts`, `export-content.ts`, `exportContent` and the kinds' `export.ts`; update `types.ts`, `registry.ts`, `NODE_KINDS.md` | Renderer unit tests with golden files; tsc/eslint/jest/build. Browser: all-kinds export compared per node; nodes with only boxes and text (Number, operations, converters, Number Monitor) ≤ 6 % | L | before merge |
 | 26 | **CSS features, canvases, skip markers** | gradients, checkerboard, rotation, per-side borders, shadow, `opacity`, `rgba`; `registerCanvasExport` in the five canvas components; `SvgContext2D` additions; `data-export="skip"` per Q1; development warnings for unsupported styles | Unit tests for the new primitives; browser: every node ≤ 6 %, mean ≤ 4 %; Inkscape render of the fixture | M | before merge |
 | 27 | **Export menu and web saving** | `calculator-sheet-toolbar.tsx` (menu, scale, progress), words settings `exportPngScale`, i18n keys, `save-export.ts`, `FileSystemAdapter.saveFile` with Blob | Browser: one toolbar row at 1584 px; SVG and PNG through the picker; cancel is silent; the scale is remembered after a reload | M | before merge |
 | 28 | **e2e and goldens** | `scripts/e2e/export-scenes.mjs`, `scripts/e2e/export-vs-screen.mjs`, the fixtures above, committed scene fixtures and golden SVGs | The scripts pass on the fixtures; the README says how to run them | M | before merge |

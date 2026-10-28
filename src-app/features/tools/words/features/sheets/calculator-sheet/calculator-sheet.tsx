@@ -637,7 +637,7 @@ function CalculatorSheetInner({ ref }: SheetProps) {
         >
           {/* World layer: the engine writes its pan/zoom transform */}
           <div ref={worldRef} className={styles.world}>
-            <svg className={styles.edges}>
+            <svg className={styles.edges} data-calculator-edges="true">
               {edges.map(({ from, to }) => {
                 // Hide the connection being dragged off its receiver
                 if (
@@ -667,6 +667,7 @@ function CalculatorSheetInner({ ref }: SheetProps) {
               {/* Connection preview while dragging; `d` is written by the pointer handlers */}
               <path
                 ref={previewPathRef}
+                data-export="skip"
                 stroke="#3b82f6"
                 strokeWidth="3"
                 fill="none"

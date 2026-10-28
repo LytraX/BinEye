@@ -194,6 +194,11 @@ export class CalculatorEngine {
     return this.container?.getBoundingClientRect() ?? null;
   }
 
+  /** The sheet's container element: export reads the shown sheet's DOM inside it */
+  getContainer(): HTMLElement | null {
+    return this.container;
+  }
+
   subscribeViewport(listener: (viewport: Viewport) => void): () => void {
     this.viewportListeners.add(listener);
     return () => this.viewportListeners.delete(listener);

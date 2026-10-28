@@ -1,4 +1,3 @@
-import { renderColorCircleContent } from '../../export/export-content';
 import { MapperNode } from '../../nodes/mapper/mapper-node';
 import type { NodeKindDefinition } from '../types';
 import { color32MapperModel, Color32MapperNode } from './model';
@@ -23,14 +22,4 @@ export const color32MapperDefinition: NodeKindDefinition<
       options: () => undefined,
     },
   ],
-  exportContent: {
-    bodyHeight(_node, _nodeWidth, value) {
-      if (!value) return 60;
-      return 100; // circle (80) + padding
-    },
-
-    render(_node, dims, { value }) {
-      return renderColorCircleContent(value, dims);
-    },
-  },
 };

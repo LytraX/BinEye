@@ -1,10 +1,9 @@
 import { MonitorNode } from '../../nodes/monitor/monitor-node';
 import { MonitorNodeMoreMenu } from '../../nodes/monitor/monitor-node-more-menu';
 import type { NodeKindDefinition } from '../types';
-import { bitsGridExportContent } from '../monitor-number/export';
 import { bitsMonitorCopyText, bitsMonitorModel, BitsMonitorNode } from './model';
 
-/** The node shows its input's bits as a read-only Bits Mapper grid; export draws its bits */
+/** The node shows its input's bits as a read-only Bits Mapper grid */
 export const bitsMonitorDefinition: NodeKindDefinition<'monitor.bits', BitsMonitorNode, void> = {
   ...bitsMonitorModel,
   view: {
@@ -22,6 +21,5 @@ export const bitsMonitorDefinition: NodeKindDefinition<'monitor.bits', BitsMonit
       options: () => undefined,
     },
   ],
-  exportContent: bitsGridExportContent,
   copyText: bitsMonitorCopyText,
 };
