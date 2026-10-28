@@ -88,6 +88,15 @@ describe('Number monitor copy text', () => {
     );
   });
 
+  it('bases outside 2–64 are skipped like unknown formats', () => {
+    expect(
+      numberMonitorCopyText(
+        numberMonitor({ signed: false, converters: ['A1', 'A0', 'A16', 'A65', 'A100'] }),
+        value(165n, 8)
+      )
+    ).toBe(['8 BIT UNSIGNED: 165', 'BASE 16: A5'].join('\n'));
+  });
+
   it('no formats: the decimal row only', () => {
     expect(numberMonitorCopyText(numberMonitor({ converters: [] }), value(5n, 16))).toBe(
       '16 BIT SIGNED: 5'

@@ -4,4 +4,5 @@ export * from './sheet-hooks';
 export * from './sheet-actions';
 export * from './persistence';
 export * from './bits-store';
+export * from './number-sheet-hooks';
 export * from './calculator-store';

@@ -36,7 +36,7 @@ Plain JSON (`JSON.stringify`, no indentation, no superjson):
     "sheets": {
       "sheetA0000000000000001": {
         "focusedBlock": { "type": "integer", "bits": 32, "index": 1 }, // or null
-        "scroll": { "blocks": { "integer:8": 40 }, "vertical": 120 },  // values may be null
+        "scroll": { "blocks": { "integer:8": 0.25 }, "vertical": 0.5 }, // values may be null
         "flags": ["scroll-lock-horizontal"]
       }
     }
@@ -59,8 +59,8 @@ Plain JSON (`JSON.stringify`, no indentation, no superjson):
 | Field | Type | Notes |
 | --- | --- | --- |
 | `focusedBlock` | `{type: "integer" \| "float" \| "color32", bits: integer, index: integer}` or `null` | the focused word (`index` 0-based, as in `signMap`); `null` when nothing is focused |
-| `scroll.blocks` | `Record<"<blockType>:<bits>", number \| null>` | horizontal scroll of each block row, in px |
-| `scroll.vertical` | number or `null` | vertical scroll of the sheet, in px |
+| `scroll.blocks` | `Record<"<blockType>:<bits>", number \| null>` | horizontal scroll of each block row, as a ratio from 0 (start) to 1 (end) of its scroll range |
+| `scroll.vertical` | number or `null` | vertical scroll of the sheet, as a ratio from 0 to 1 of its scroll range |
 | `flags` | string array | the only flag is `scroll-lock-horizontal`; the app ignores others |
 
 Unknown fields are ignored when read and not written back.
@@ -144,7 +144,14 @@ Nothing BinEye stored is overwritten because BinEye couldn't read it.
   `fromJSON` rejected, a document part the v1 schema refuses): no copy, since the legacy key is never
   written. The store starts empty and the same snack is shown. Nothing is written until the first
   change; the legacy value stays as it is.
-- There is no "export raw data" action yet (R6). The unreadable keys are never removed by the app.
+- **A session that crashes the app.** A render error shows a plain error page (the app's top-level
+  error boundary) with **Reload** and **Start with an empty session**. The second copies the
+  stored `bineye.session` unchanged to `bineye.session.crashed.<ISO timestamp>`, stores an empty
+  session (no sheets) under `bineye.session`, stops writing the session and reloads. An empty
+  session is stored rather than none, so the legacy key isn't migrated again. In VS Code the page
+  offers Reload only: the file is the source there.
+- There is no "export raw data" action yet (R6). The unreadable and crashed keys are never removed
+  by the app.
 
 The snack is shown when the app mounts (the store reads the session before the snackbar exists).
 Messages: `messages.session.restore.unreadable` and `messages.session.restore.newerVersion`.

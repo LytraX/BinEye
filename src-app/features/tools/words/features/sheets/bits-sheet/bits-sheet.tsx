@@ -1,84 +1,114 @@
-import { memo } from 'react';
+import { memo, useState } from 'react';
 import { Box } from '@mui/joy';
+import { SheetId } from '@shared/tools/words/domain/sheet';
 import { BlocksMinimap } from '@/words/ui/blocks-minimap';
-import { NumGroup } from '../../num-group';
+import { BlocksMinimapProps } from '@/words/ui/blocks-minimap';
+import { NumberRows, useFocusedRowIndex } from '@/words/stores/number-sheet-hooks';
+import { BitGridColorsContext, createBitGridColorsReader } from '../../bitnum/bit-grid-colors';
+import { NumGroup, rowScrollKey } from '../../num-group';
 import { BitsSheetToolbar } from './bits-sheet-toolbar';
 import { useBitsSheetHandler } from './use-bits-sheet-handler';
-import { SheetProps } from '../types';
 
-function BitsSheetComponent({ ref }: SheetProps) {
+const VERTICAL_MINIMAP_STYLE = { borderLeft: '1px solid var(--control-border-color)' };
+
+/** The vertical minimap: the only part of the sheet that follows the focused row */
+function VerticalMinimapComponent({
+  sheetId,
+  rows,
+  ...props
+}: Omit<BlocksMinimapProps, 'orientation' | 'size' | 'focusedBlockIndex'> & {
+  sheetId: SheetId;
+  rows: NumberRows;
+}) {
+  const focusedBlockIndex = useFocusedRowIndex(sheetId, rows);
+
+  return (
+    <BlocksMinimap
+      {...props}
+      orientation="vertical"
+      size={32}
+      rotateLabels
+      focusedBlockIndex={focusedBlockIndex}
+      containerStyle={VERTICAL_MINIMAP_STYLE}
+    />
+  );
+}
+
+const VerticalMinimap = memo(VerticalMinimapComponent);
+
+function BitsSheetComponent() {
   const {
     sheetId,
     blocksScrollableRef,
-    minimapRef,
+    shown,
     setNumberRef,
-    intResolution,
-    blockConfigs,
-    scrollMap,
+    rows,
+    savedVerticalPosition,
     hasVerticalScroll,
     setHasVerticalScroll,
-    verticalFocusedBlockIndex,
-    handleNumberHorizontalScroll,
-    handleNumberHorizontalUpdateScroll,
+    handleRowScroll,
     handleVerticalScroll,
-  } = useBitsSheetHandler({ ref });
+  } = useBitsSheetHandler();
+  // The grids' theme colours, read once for the view (at the first grid drawn)
+  const [readGridColors] = useState(createBitGridColorsReader);
 
   return (
-    <div
-      style={{
-        display: 'grid',
-        gridTemplateRows: 'auto 1fr',
-        gridTemplateColumns: '1fr auto',
-        width: '100%',
-      }}
-    >
-      <BitsSheetToolbar sheetId={sheetId} sx={{ gridColumn: '1 / -1' }} />
-      <Box
-        ref={blocksScrollableRef}
-        data-scrollable="true"
-        sx={{
-          overflowY: 'auto',
-          scrollbarWidth: 'none',
-          msOverflowStyle: 'none',
-          px: 1,
+    <BitGridColorsContext value={readGridColors}>
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateRows: 'auto 1fr',
+          gridTemplateColumns: '1fr auto',
+          width: '100%',
         }}
       >
-        {blockConfigs.numbers.map(({ bits, blocksCount, visible }) => (
+        <BitsSheetToolbar sheetId={sheetId} sx={{ gridColumn: '1 / -1' }} />
+        <Box
+          ref={blocksScrollableRef}
+          data-scrollable="true"
+          sx={{
+            overflowY: 'auto',
+            scrollbarWidth: 'none',
+            msOverflowStyle: 'none',
+            px: 1,
+          }}
+        >
+          {rows.integers.map(({ bits, blocksCount, visible }) => (
+            <NumGroup
+              ref={setNumberRef(rowScrollKey('integer', bits))}
+              key={`bitnum-${bits}`}
+              sheetId={sheetId}
+              type="integer"
+              bits={bits}
+              blocksCount={blocksCount}
+              isVisible={visible}
+              restoreKey={shown}
+              onRowScroll={handleRowScroll}
+            />
+          ))}
           <NumGroup
-            ref={setNumberRef(`int-${bits}`)}
-            key={`bitnum-${bits}`}
-            type="integer"
-            bits={bits}
-            blocksCount={blocksCount}
-            isVisible={visible}
-            onHorizontalScroll={handleNumberHorizontalScroll}
-            onHorizontalUpdateScroll={handleNumberHorizontalUpdateScroll('integer', bits)}
+            ref={setNumberRef(rowScrollKey('color32', 32))}
+            sheetId={sheetId}
+            type="color32"
+            bits={32}
+            blocksCount={rows.color.blocksCount}
+            isVisible={rows.color.visible}
+            restoreKey={shown}
+            onRowScroll={handleRowScroll}
           />
-        ))}
-        <NumGroup
-          ref={setNumberRef(`color32`)}
-          type="color32"
-          bits={32}
-          blocksCount={intResolution / 32}
-          isVisible={blockConfigs.colorRgb.visible}
-          onHorizontalScroll={handleNumberHorizontalScroll}
-          onHorizontalUpdateScroll={handleNumberHorizontalUpdateScroll('color32', 32)}
+        </Box>
+        <VerticalMinimap
+          sheetId={sheetId}
+          rows={rows}
+          contentRef={blocksScrollableRef}
+          savedPosition={savedVerticalPosition}
+          restoreKey={shown}
+          hasScroll={hasVerticalScroll}
+          setHasScroll={setHasVerticalScroll}
+          onScroll={handleVerticalScroll}
         />
-      </Box>
-      <BlocksMinimap
-        ref={minimapRef}
-        contentRef={blocksScrollableRef}
-        orientation="vertical"
-        initialPosition={scrollMap.vertical}
-        size={32}
-        hasScroll={hasVerticalScroll}
-        setHasScroll={setHasVerticalScroll}
-        rotateLabels
-        focusedBlockIndex={verticalFocusedBlockIndex}
-        containerStyle={{ borderLeft: '1px solid var(--control-border-color)' }}
-        onUpdateScroll={handleVerticalScroll}
-      />
-    </div>
+      </div>
+    </BitGridColorsContext>
   );
 }
 

@@ -2,12 +2,14 @@ import { memo, useEffect, useImperativeHandle, useState } from 'react';
 import { enqueueSnackbar } from 'notistack';
 import cc from 'classcat';
 import { BitIntResolution, BlockType } from '@shared/tools/words/domain/blocks';
+import { SheetId } from '@shared/tools/words/domain/sheet';
 import { validateMultibaseNumber } from '@utils/integer/validate';
 import { validateFloatNumber } from '@utils/float/validate';
 import { printToBase } from '@utils/integer/convert';
 import { printToFloat } from '@utils/float/convert';
 import { FloatStandard } from '@utils/float/types';
-import { useBitsStore } from '@/words/stores/bits-store';
+import { ColorRGBAByteIndexBE } from '@shared/domain/colors';
+import { useDocumentStore } from '@/words/stores/document-store';
 import stylesMain from './number-input-main.module.scss';
 import stylesBase from './number-input-base.module.scss';
 
@@ -18,6 +20,24 @@ const styleCases = {
   converter: stylesBase,
 };
 
+/** The float encoding of a word: E4M3 for 8 bits, IEEE 754 otherwise */
+function floatStandard(bits: BitIntResolution): FloatStandard {
+  return bits === 8 ? 'E4M3' : 'IEEE754';
+}
+
+/** The text an input of `type` shows for `intValue`: float text for `float`, else `base` digits */
+function displayText(
+  type: BlockType,
+  intValue: bigint,
+  bits: BitIntResolution,
+  base: number,
+  signed: boolean | undefined
+): string {
+  return type === 'float'
+    ? printToFloat(intValue, bits, floatStandard(bits))
+    : printToBase({ value: intValue, base, signed, bits });
+}
+
 export interface NumberMethods {
   selectFocus: () => void;
 }
@@ -25,6 +45,7 @@ export interface NumberMethods {
 interface NumberInputProps {
   ref?: React.Ref<NumberMethods>;
   inputRef?: React.RefObject<HTMLInputElement | null>;
+  sheetId: SheetId;
   type: BlockType;
   bits: BitIntResolution;
   base: number;
@@ -39,6 +60,7 @@ interface NumberInputProps {
 
 function NumberInputComponent({
   ref,
+  sheetId,
   type,
   bits,
   base,
@@ -52,15 +74,9 @@ function NumberInputComponent({
   locked = false,
 }: NumberInputProps) {
   const styles = styleCases[useCase];
-  const floatMode: FloatStandard = bits === 8 ? 'E4M3' : 'IEEE754';
-  const [value, setValue] = useState(
-    type === 'float'
-      ? printToFloat(intValue, bits, floatMode)
-      : printToBase({ value: intValue, base, signed, bits })
-  );
+  const floatMode = floatStandard(bits);
+  const [value, setValue] = useState(() => displayText(type, intValue, bits, base, signed));
   const [isEditing, setIsEditing] = useState(false);
-  const updateWord = useBitsStore(state => state.updateWord);
-  const sheetId = useBitsStore(state => state.sheetId);
   const id = `${sheetId}-${type}-${index}-b${block}-${bits}-${base}`;
   const isConverter = useCase === 'converter';
   const isEditable = focused && !locked;
@@ -77,12 +93,8 @@ function NumberInputComponent({
   }));
 
   useEffect(() => {
-    const value =
-      type === 'float'
-        ? printToFloat(intValue, bits, floatMode)
-        : printToBase({ value: intValue, base, signed, bits });
-    setValue(value);
-  }, [base, bits, floatMode, intValue, signed, type]);
+    setValue(displayText(type, intValue, bits, base, signed));
+  }, [base, bits, intValue, signed, type]);
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     // Allow navigation keys always
@@ -121,7 +133,7 @@ function NumberInputComponent({
             return;
           }
 
-          updateWord(index, bits, validation.value);
+          useDocumentStore.getState().setNumberWord(sheetId, bits, index, validation.value);
         } else if (type === 'float') {
           const validation = validateFloatNumber(value, { bits, standard: floatMode });
 
@@ -134,7 +146,24 @@ function NumberInputComponent({
           }
 
           setValue(validation.value);
-          updateWord(index, bits, validation.encoded);
+          useDocumentStore.getState().setNumberWord(sheetId, bits, index, validation.encoded);
+        } else if (type === 'color32') {
+          // One byte of the colour: `block` is its part (R, G, B, A)
+          const validation = validateMultibaseNumber(value, { base: 10, bits: 8 });
+
+          if (!validation.isValid || validation.value === undefined) {
+            enqueueSnackbar(validation.error, {
+              variant: 'warning',
+            });
+
+            return;
+          }
+
+          const byte = Number(validation.value);
+          setValue(String(byte));
+          useDocumentStore
+            .getState()
+            .setNumberColorPart(sheetId, index, Number(block) as ColorRGBAByteIndexBE, byte);
         }
 
         setIsEditing(false);
@@ -143,7 +172,7 @@ function NumberInputComponent({
       case 'Escape':
         if (isEditing) {
           setIsEditing(false);
-          setValue(printToBase({ value: intValue, base, signed, bits }));
+          setValue(displayText(type, intValue, bits, base, signed));
         }
 
         break;
@@ -163,7 +192,7 @@ function NumberInputComponent({
       return;
     }
     setIsEditing(false);
-    setValue(printToBase({ value: intValue, base, signed, bits }));
+    setValue(displayText(type, intValue, bits, base, signed));
   };
 
   return (
@@ -177,11 +206,15 @@ function NumberInputComponent({
           id={`number-${id}`}
           className={cc([
             styles.input,
+            // An integer word's main input keeps in view in a row of blocks wider than the window
+            !isConverter && type === 'integer' && styles.keepInView,
             {
               [styles.inputFocused]: focused,
               [styles.inputAltered]: isEditing,
             },
           ])}
+          // The main input is as wide as its text (see number-input-main.module.scss)
+          style={{ '--chars': value.length } as React.CSSProperties}
           type="text"
           value={value}
           readOnly={!isEditable}

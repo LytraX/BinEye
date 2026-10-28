@@ -14,7 +14,6 @@ import {
 import { SheetRef } from '../sheets/types';
 
 export function useSurfaceHandler() {
-  const bitsSheetRef = useRef<SheetRef>(null);
   const calculatorSheetRef = useRef<SheetRef>(null);
   const tabsRef = useRef<HTMLDivElement>(null);
   const addNewSheetButtonRef = useRef<HTMLDivElement>(null);
@@ -98,7 +97,6 @@ export function useSurfaceHandler() {
 
   return {
     isFirstRender,
-    bitsSheetRef,
     calculatorSheetRef,
     tabsRef,
     addNewSheetButtonRef,

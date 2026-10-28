@@ -1,4 +1,5 @@
-import { forwardRef, SyntheticEvent } from 'react';
+import { forwardRef, SyntheticEvent, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { SxProps } from '@mui/joy/styles/types';
 import {
   Sheet,
@@ -13,17 +14,25 @@ import {
 } from '@mui/joy';
 import {
   BitIntAvailableResolutions,
-  BitIntResolution,
   FlagOption,
   FlagOptions,
   NumberDefinition,
 } from '@shared/tools/words/domain/blocks';
-import { useBitsStore, useNumberConverters, useNumberDefinitions } from '@/words/stores/bits-store';
+import { Resolution } from '@shared/format/document';
+import { SheetId } from '@shared/tools/words/domain/sheet';
+import { useBitsStore } from '@/words/stores/bits-store';
+import { selectNumberSheet, useDocumentStore } from '@/words/stores/document-store';
+import { selectSheetView, useViewStateStore } from '@/words/stores/view-state-store';
+import { useConverters } from '@/words/stores/number-sheet-hooks';
+import { setNumberResolution } from '@/words/stores/sheet-actions';
 import { NumConverterPicker } from '@/words/ui/num-converter-picker';
 import { blockTypeCaption } from '@utils/string';
 
+const FLAGS: readonly string[] = Object.values(FlagOptions);
+const NO_DEFINITIONS: NumberDefinition[] = [];
+
 interface SheetToolbarProps {
-  sheetId: string;
+  sheetId: SheetId;
   sx?: SxProps;
 }
 
@@ -38,14 +47,21 @@ const ToolLabel = forwardRef<HTMLDivElement, TypographyProps>(function ToolLabel
 });
 
 export function BitsSheetToolbar({ sheetId, sx }: SheetToolbarProps) {
-  const intResolution = useBitsStore(state => state.intResolution);
-  const numberDefinitions = useNumberDefinitions();
-  const converters = useNumberConverters();
-  const setNumberVisibility = useBitsStore(state => state.setNumberVisibility);
-  const setConverters = useBitsStore(state => state.setConverters);
-  const setIntResolution = useBitsStore(state => state.setIntResolution);
-  const flagOptions = useBitsStore(state => state.flagOptions);
-  const setFlagOptions = useBitsStore(state => state.setFlagOptions);
+  const { t } = useTranslation();
+  const intResolution = useDocumentStore(
+    state => selectNumberSheet(state, sheetId)?.intResolution ?? 64
+  );
+  const numberDefinitions = useDocumentStore(
+    state => selectNumberSheet(state, sheetId)?.numberDefinitions ?? NO_DEFINITIONS
+  );
+  // Every row but the resolution's own (always shown); the rows are normalized, largest first
+  const definitionsBaseExcluded = useMemo(() => numberDefinitions.slice(1), [numberDefinitions]);
+  const converters = useConverters(sheetId);
+  const flags = useViewStateStore(state => selectSheetView(state, sheetId).flags);
+  const flagOptions = useMemo(
+    () => flags.filter((flag): flag is FlagOption => FLAGS.includes(flag)),
+    [flags]
+  );
   const hasHorizontalScroll = useBitsStore(state => state.hasHorizontalScroll);
 
   const handleResolutionChange = (event: React.SyntheticEvent | null, intRes: string | null) => {
@@ -53,19 +69,29 @@ export function BitsSheetToolbar({ sheetId, sx }: SheetToolbarProps) {
       return;
     }
 
-    setIntResolution(Number(intRes) as BitIntResolution);
+    setNumberResolution(sheetId, Number(intRes) as Resolution);
   };
 
   const handleNumDefVisibilityChange = (e: SyntheticEvent, value: NumberDefinition[]) => {
-    numberDefinitions?.definitionsBaseExcluded.forEach(def => {
-      const current = value.findIndex(v => v.type === def.type && v.bits === def.bits);
+    // Only the row whose chip changed differs: one document change
+    const changed = definitionsBaseExcluded.find(
+      def => value.some(v => v.type === def.type && v.bits === def.bits) !== def.visible
+    );
 
-      setNumberVisibility(def, current !== -1);
-    });
+    if (changed) {
+      useDocumentStore
+        .getState()
+        .setNumberDefinitionVisible(sheetId, changed.type, changed.bits, !changed.visible);
+    }
   };
 
   const handleOptionsChange = (event: React.SyntheticEvent | null, value: FlagOption[]) => {
-    setFlagOptions(value);
+    useViewStateStore.getState().setFlags(sheetId, value);
+  };
+
+  const setConverters = (value: string[] | undefined) => {
+    // `undefined` removes the formats (the defaults apply)
+    useDocumentStore.getState().setNumberFormats(sheetId, value);
   };
 
   const handleConvertersReset = () => {
@@ -125,7 +151,7 @@ export function BitsSheetToolbar({ sheetId, sx }: SheetToolbarProps) {
         }}
       >
         <Box sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center' }}>
-          <ToolLabel>Converters</ToolLabel>
+          <ToolLabel>{t('tools.words.converters.many')}</ToolLabel>
           <NumConverterPicker
             value={converters}
             onChange={setConverters}
@@ -134,11 +160,11 @@ export function BitsSheetToolbar({ sheetId, sx }: SheetToolbarProps) {
           />
         </Box>
         <Box sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center' }}>
-          <ToolLabel>Formats</ToolLabel>
+          <ToolLabel>{t('tools.words.numberRows')}</ToolLabel>
           <Autocomplete
             multiple
-            options={numberDefinitions?.definitionsBaseExcluded ?? []}
-            value={numberDefinitions?.definitionsBaseExcluded.filter(def => def.visible) ?? []}
+            options={definitionsBaseExcluded}
+            value={definitionsBaseExcluded.filter(def => def.visible)}
             getOptionLabel={option => blockTypeCaption(option.type, option.bits)}
             isOptionEqualToValue={(option, value) =>
               option.type === value.type && option.bits === value.bits

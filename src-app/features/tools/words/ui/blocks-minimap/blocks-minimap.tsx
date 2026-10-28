@@ -1,6 +1,7 @@
 import { Block } from './block';
 import { BlocksMinimapProps } from './types';
 import { useBlocksMinimapHandler } from './use-blocks-minimap-handler';
+import styles from './blocks-minimap.module.scss';
 
 export function BlocksMinimap({
   ref,
@@ -8,116 +9,86 @@ export function BlocksMinimap({
   containerStyle,
   orientation,
   size,
-  initialPosition = null,
+  boxes: givenBoxes,
+  savedPosition = null,
+  restoreKey,
   hasScroll,
   setHasScroll,
   rotateLabels = false,
   focusedBlockIndex = null,
-  signes,
+  signs,
   thumbColor = 'rgba(100, 100, 100, 0.2)',
   thumbHoverColor = 'rgba(100, 100, 100, 0.4)',
   backgroundColor = 'transparent',
   onScroll,
-  onScrollEnd,
-  onUpdateScroll,
 }: BlocksMinimapProps) {
   const {
     thumbRef,
     scrollbarRef,
-    containerSize,
-    hovered,
-    setHovered,
-    thumbSize,
-    thumbPosition,
-    isDragging,
+    trackSize,
     isHorizontal,
-    blocks,
+    boxes,
     handleThumbMouseDown,
     handleScrollbarClick,
   } = useBlocksMinimapHandler({
     ref,
     contentRef,
     orientation,
-    initialPosition,
-    hasScroll,
+    boxes: givenBoxes,
+    savedPosition,
+    restoreKey,
     setHasScroll,
     onScroll,
-    onScrollEnd,
-    onUpdateScroll,
   });
 
   return (
     <div
       ref={scrollbarRef}
+      className={styles.track}
       onClick={handleScrollbarClick}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
       style={
         {
-          position: 'relative',
           width: !hasScroll ? 0 : isHorizontal ? '100%' : size,
           height: !hasScroll ? 0 : isHorizontal ? size : '100%',
           backgroundColor,
           cursor: hasScroll ? 'pointer' : 'default',
-          overflow: 'hidden',
           '--label-rotate': rotateLabels ? 'rotate(-90deg)' : 'unset',
+          '--thumb-color': thumbColor,
+          '--thumb-hover-color': thumbHoverColor,
           ...containerStyle,
         } as React.CSSProperties
       }
     >
-      {/* Render blocks */}
       <div>
-        {blocks.map((block, index) => (
+        {boxes.map((box, index) => (
           <Block
-            key={`mminimap-block-${orientation}-${block.type}-${block.bits}-${index}`}
-            style={
-              {
-                '--horizontal-size': isHorizontal ? `${block.size * 100}%` : '100%',
-                '--horizontal-offset': isHorizontal ? `${block.position * 100}%` : 'unset',
-                '--horizontal-border-width': isHorizontal ? '1px' : '0',
-                '--vertical-size': isHorizontal ? '100%' : `${block.size * 100}%`,
-                '--vertical-offset': isHorizontal ? 'unset' : `${block.position * 100}%`,
-                '--vertical-border-width': isHorizontal ? '0' : '1px',
-              } as React.CSSProperties
-            }
-            type={block.type}
-            bits={block.bits}
+            key={`${box.type}-${box.bits}-${index}`}
+            type={box.type}
+            bits={box.bits}
             index={index}
-            size={block.size * containerSize}
-            blocksCount={blocks.length}
+            position={box.position}
+            size={box.size}
+            pxSize={box.size * trackSize}
+            blocksCount={boxes.length}
             isHorizontal={isHorizontal}
             isFocused={focusedBlockIndex === index}
-            isSigned={signes?.[index]}
+            isSigned={signs?.[index]}
           />
         ))}
       </div>
 
-      {/* Scrollbar thumb */}
-      {hasScroll && (
-        <div
-          ref={thumbRef}
-          onMouseDown={handleThumbMouseDown}
-          onTouchStart={handleThumbMouseDown}
-          style={{
-            position: 'absolute',
-            ...(isHorizontal
-              ? {
-                  width: thumbSize,
-                  height: '100%',
-                  left: thumbPosition,
-                }
-              : {
-                  height: thumbSize,
-                  width: '100%',
-                  top: thumbPosition,
-                }),
-            backgroundColor: hovered || isDragging ? thumbHoverColor : thumbColor,
-            cursor: 'grab',
-            transition: isDragging ? 'none' : 'background-color 0.2s',
-            zIndex: 10,
-          }}
-        />
-      )}
+      {/* The thumb's size and offset are set on scroll and resize, without rendering */}
+      <div
+        ref={thumbRef}
+        className={styles.thumb}
+        onMouseDown={handleThumbMouseDown}
+        onTouchStart={handleThumbMouseDown}
+        style={
+          isHorizontal
+            ? { height: '100%', display: hasScroll ? undefined : 'none' }
+            : { width: '100%', display: hasScroll ? undefined : 'none' }
+        }
+      />
     </div>
   );
 }

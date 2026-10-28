@@ -31,6 +31,12 @@ $tool-color: #b4b4b4;
   }
 }
 
+// The place of the operation buttons in an unfocused block (an empty button group's box)
+.noButtons {
+  display: flex;
+  border-radius: 6px;
+}
+
 .operationalButtons {
   button  {
     color: $operation-color;

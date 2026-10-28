@@ -1,0 +1,35 @@
+.block {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  // An explicit minimum, its four byte columns (`--block-min-width`) and its border: the automatic
+  // one depends on the block's own width (the percentage grid tracks below), so it differed by
+  // layout
+  min-width: var(--block-min-width);
+
+  &:not(:last-child) {
+    min-width: calc(var(--block-min-width) + 1px);
+    border-right: 1px solid var(--control-border-color);
+  }
+}
+
+.focused {
+  background-color: #000000;
+}
+
+.bytes {
+  display: flex;
+  flex-direction: row;
+}
+
+.info {
+  display: grid;
+  grid-template-columns: auto minmax(30px, 8%) minmax(20%, min(20%, 160px)) 1fr;
+  gap: 8px;
+  padding: 8px;
+}
+
+.sliders {
+  display: flex;
+  flex-direction: column;
+}

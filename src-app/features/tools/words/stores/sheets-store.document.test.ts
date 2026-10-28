@@ -107,7 +107,7 @@ describe('loading documents into the stores', () => {
       [],
     ]);
 
-    expect(bitsState(useBitsStore)).toEqual({
+    expect(bitsState(useBitsStore, useDocumentStore, useViewStateStore)).toEqual({
       sheetId: 'sheetA0000000000000001',
       int: { value: 0x1122334455667788n, resolution: 64 },
       intResolution: 64,
@@ -161,7 +161,7 @@ describe('loading documents into the stores', () => {
         converters: undefined,
       },
     ]);
-    expect(bitsState(useBitsStore)).toMatchObject({
+    expect(bitsState(useBitsStore, useDocumentStore, useViewStateStore)).toMatchObject({
       int: { value: 0n, resolution: 64 },
       numberDefinitions: DEFS_64,
       converters: undefined,
@@ -176,7 +176,7 @@ describe('loading documents into the stores', () => {
 
     // The number sheet comes first, so it is active; the calculator store is not set yet
     expect(sheetsState(stores, documentSheet).activeSheetKey).toBe('sheetN0000000000000001');
-    expect(bitsState(useBitsStore)).toMatchObject({
+    expect(bitsState(useBitsStore, useDocumentStore, useViewStateStore)).toMatchObject({
       sheetId: 'sheetN0000000000000001',
       int: { value: 0x8000000000000001n, resolution: 64 },
       signMap: { '0:64': true },
@@ -270,7 +270,10 @@ describe('loading documents into the stores', () => {
       signMap: {},
       converters: undefined,
     });
-    expect(bitsState(useBitsStore)).toMatchObject({ signMap: {}, converters: undefined });
+    expect(bitsState(useBitsStore, useDocumentStore, useViewStateStore)).toMatchObject({
+      signMap: {},
+      converters: undefined,
+    });
   });
 
   it('resolution 1024', () => {
@@ -286,7 +289,7 @@ describe('loading documents into the stores', () => {
       signMap: { '0:1024': true },
       numberDefinitions: [...defs, { type: 'color32', bits: 32, visible: true }],
     });
-    expect(bitsState(useBitsStore)).toMatchObject({
+    expect(bitsState(useBitsStore, useDocumentStore, useViewStateStore)).toMatchObject({
       int: { value: (1n << 1023n) | 1n, resolution: 1024 },
       signMap: { '0:1024': true },
     });
@@ -294,7 +297,11 @@ describe('loading documents into the stores', () => {
 
   it('unknown converters are kept in the sheet and the bits store', () => {
     open('edge-cases/converters-unknown.words.bineye');
-    expect(bitsState(useBitsStore).converters).toEqual(['F', 'A64', 'bogus']);
+    expect(bitsState(useBitsStore, useDocumentStore, useViewStateStore).converters).toEqual([
+      'F',
+      'A64',
+      'bogus',
+    ]);
   });
 
   it('an int outside the resolution: the sheet and the bits store get it masked', () => {
@@ -302,13 +309,19 @@ describe('loading documents into the stores', () => {
     expect(sheetsState(stores, documentSheet).sheets[0]).toMatchObject({
       int: 0xffffffffn,
     });
-    expect(bitsState(useBitsStore).int).toEqual({ value: 0xffffffffn, resolution: 32 });
+    expect(bitsState(useBitsStore, useDocumentStore, useViewStateStore).int).toEqual({
+      value: 0xffffffffn,
+      resolution: 32,
+    });
 
     open('edge-cases/int-wider-than-resolution.words.bineye');
     expect(sheetsState(stores, documentSheet).sheets[0]).toMatchObject({
       int: 0xffffffffn,
     });
-    expect(bitsState(useBitsStore).int).toEqual({ value: 0xffffffffn, resolution: 32 });
+    expect(bitsState(useBitsStore, useDocumentStore, useViewStateStore).int).toEqual({
+      value: 0xffffffffn,
+      resolution: 32,
+    });
   });
 
   it('feature/calculator: Integer Words selections stay node data; their ports are edge ends', () => {

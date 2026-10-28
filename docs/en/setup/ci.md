@@ -5,10 +5,14 @@ GitHub Actions. It can also be started by hand from the Actions tab (**Checks �
 There is no run on the push to `master` after a merge: the PR run already tested the merge of the PR
 into `master`, and a second run would only cost Actions minutes.
 
-**Cost:** one run bills about 3–4 minutes on GitHub's 2-core Linux runner (the cheapest, 1× rate).
-At about 40 PR pushes a month that is roughly 150 minutes, well within the Free plan's 2,000
-included minutes for private repositories. Superseded runs are cancelled, which saves the rest of
-their time.
+**Cost:** a run takes about 1 minute 15 seconds (the first one, on PR #6: `npm ci` 24 s, `npm run
+check` 42 s) on GitHub's 2-core Linux runner (the cheapest, 1× rate). Billing rounds each job up to
+whole minutes, so a run bills 2 minutes: about 80 minutes a month at 40 PR pushes, well within the
+Free plan's 2,000 included minutes for private repositories. Superseded runs are cancelled, which
+saves the rest of their time.
+
+**On GitHub Free** rulesets and branch protection aren't enforced on private repositories, so the
+check can't block a merge: merge a PR only when `checks` is green.
 
 ## What runs
 

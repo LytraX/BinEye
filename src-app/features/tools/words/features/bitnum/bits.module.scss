@@ -20,9 +20,16 @@
 
   canvas {
     display: block;
+    flex: none;
     width: 100%;
     height: var(--base-height);
   }
+}
+
+// The grid's canvases side by side (one, or the tiles of a wide grid)
+.tiles {
+  display: flex;
+  flex: none;
 }
 
 .selected {

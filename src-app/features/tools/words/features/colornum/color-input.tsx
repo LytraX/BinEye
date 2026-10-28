@@ -3,20 +3,21 @@ import { enqueueSnackbar } from 'notistack';
 import cc from 'classcat';
 import { validateCssColor } from '@utils/color/validate';
 import { convertToRgb } from '@utils/color/convert';
-import { useBitsStore } from '@/words/stores/bits-store';
+import { SheetId } from '@shared/tools/words/domain/sheet';
+import { useDocumentStore } from '@/words/stores/document-store';
 import styles from './color-input.module.scss';
 
 interface ColorInputProps {
+  sheetId: SheetId;
   index: number;
   value: string;
   hasAlpha: boolean;
 }
 
-function ColorInputComponent({ index, value: inValue, hasAlpha }: ColorInputProps) {
+function ColorInputComponent({ sheetId, index, value: inValue, hasAlpha }: ColorInputProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [value, setValue] = useState(inValue);
   const [isEditing, setIsEditing] = useState(false);
-  const updateColor32 = useBitsStore(state => state.updateColor32);
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     switch (e.key) {
@@ -40,17 +41,15 @@ function ColorInputComponent({ index, value: inValue, hasAlpha }: ColorInputProp
         const a = validation.alpha !== null ? Math.round(validation.alpha * 255) : 1;
 
         setIsEditing(false);
-        updateColor32(
-          index,
-          {
-            r,
-            g,
-            b,
-            a,
-            alpha: validation.alpha !== null ? validation.alpha : hasAlpha ? 1 : 0,
-          },
-          validation.alpha !== null ? hasAlpha : false
-        );
+        // A colour with alpha, in an alpha format, sets A too; otherwise A is kept
+        useDocumentStore
+          .getState()
+          .setNumberColor(
+            sheetId,
+            index,
+            { r, g, b, a },
+            validation.alpha !== null ? hasAlpha : false
+          );
         break;
       case 'Escape':
         if (isEditing) {

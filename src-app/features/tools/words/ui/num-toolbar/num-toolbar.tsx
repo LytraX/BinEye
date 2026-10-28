@@ -40,35 +40,43 @@ export function NumToolbar({
   const tools =
     visibleTools && Array.isArray(children) ? children.slice(0, visibleTools) : children;
 
+  // Every block has a toolbar: an unfocused one renders an empty box for the buttons, and the
+  // menu only while it is open
   return (
     <div className={styles.container}>
-      <ButtonGroup className={styles.operationalButtons}>{focused && tools}</ButtonGroup>
+      {focused ? (
+        <ButtonGroup className={styles.operationalButtons}>{tools}</ButtonGroup>
+      ) : (
+        <div className={styles.noButtons} />
+      )}
       <IconButton data-prevent-focus onClick={handleOpen}>
         <IoMdMore />
       </IconButton>
-      <Popper
-        open={open}
-        anchorEl={anchorEl}
-        placement="bottom"
-        disablePortal
-        slotProps={{ root: { style: { zIndex: 100 } } }}
-      >
-        <ClickAwayListener onClickAway={handleClose}>
-          <ControlSurface
-            sx={{
-              minWidth: 160,
-              // maxWidth: 240,
-              px: 1,
-              '& button': {
-                fontSize: '1.2rem',
-                lineHeight: 'inherit',
-              },
-            }}
-          >
-            <ButtonGroup variant="plain">{children}</ButtonGroup>
-          </ControlSurface>
-        </ClickAwayListener>
-      </Popper>
+      {open && (
+        <Popper
+          open
+          anchorEl={anchorEl}
+          placement="bottom"
+          disablePortal
+          slotProps={{ root: { style: { zIndex: 100 } } }}
+        >
+          <ClickAwayListener onClickAway={handleClose}>
+            <ControlSurface
+              sx={{
+                minWidth: 160,
+                // maxWidth: 240,
+                px: 1,
+                '& button': {
+                  fontSize: '1.2rem',
+                  lineHeight: 'inherit',
+                },
+              }}
+            >
+              <ButtonGroup variant="plain">{children}</ButtonGroup>
+            </ControlSurface>
+          </ClickAwayListener>
+        </Popper>
+      )}
     </div>
   );
 }

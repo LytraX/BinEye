@@ -93,8 +93,9 @@ Details:
   `intResolution` down to 8, then `color32`/32. `visible: false` hides a row.
 - **`converters`** are the "Formats" shown per row. Each entry is a prefix plus an optional number,
   case-insensitive: `A<base>`/`ASCII<base>` (integer in base `<base>`, 10 when omitted) or `F`/`FLOAT`
-  (float). Other entries are ignored when displayed (`expandConverterOption`). The base isn't
-  range-checked when read. When unset, the UI shows `A2`, `A8`, `A16`.
+  (float). Other entries, and `A`/`ASCII` bases outside 2–64 (`A0`, `A1`, `A65`), are ignored
+  when displayed (`expandConverterOption`). Reading doesn't check the base: such an entry is kept
+  as written and saved back, like an unknown name. When unset, the UI shows `A2`, `A8`, `A16`.
 - **Unknown keys.** 1.5.4 validates with zod objects, which accept unknown keys, and then reads only
   the fields above: unknown keys are ignored.
 - **Failure is per document.** If any sheet fails the schema (for example a missing

@@ -1,5 +1,5 @@
 export interface NumConverterPickerProps {
-  value: string[];
+  value: readonly string[];
   onChange?: (options: string[]) => void;
   onReset?: () => void;
   onClear?: () => void;

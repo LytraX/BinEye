@@ -52,7 +52,6 @@
     "react-router": "^7.6.0",
     "superjson": "^2.2.2",
     "ts-pattern": "^5.9.0",
-    "valtio": "^2.1.8",
     "zod": "^4.1.12",
     "zustand": "^4.5.4"
   },

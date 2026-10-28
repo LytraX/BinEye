@@ -1,10 +1,13 @@
-import { memo, useEffect, useRef, useCallback } from 'react';
+import { memo, useCallback, useContext, useLayoutEffect, useRef, useState } from 'react';
 import cc from 'classcat';
 import { drawRoundedRect } from '@utils/graphics/canvas';
 import type { DrawingContext } from '@utils/graphics/draw-context';
 import { prepareCanvas, useCanvasScale } from '@ui/canvas/canvas-scale';
 import { registerCanvasExport } from '@/words/features/calculator/export/canvas-export';
 import { BitIntResolution } from '@shared/tools/words/domain/blocks';
+import { BitGridColorsContext } from './bit-grid-colors';
+import { cellEdges, estimatedTileCount, gridTiles, gridTotalWidth } from './bit-grid-tiles';
+import { observeGridSize } from './grid-size-observer';
 import styles from './bits.module.scss';
 
 export interface BitsLabel {
@@ -22,7 +25,11 @@ export interface BitsColors {
   bitBgColor: string;
 }
 
-/** Pure drawing function — works with both CanvasRenderingContext2D and SvgContext2D. */
+/**
+ * Pure drawing function — works with both CanvasRenderingContext2D and SvgContext2D. With `part`
+ * (an x range in CSS px), only the cells and labels that reach into it are drawn: a tile of the
+ * grid, whose canvas clips the rest.
+ */
 export function drawBits(
   ctx: DrawingContext,
   bits: BitIntResolution,
@@ -32,7 +39,8 @@ export function drawBits(
   baseLabelsHeight: number,
   colors: BitsColors,
   focused: boolean,
-  labels?: BitsLabel[]
+  labels?: BitsLabel[],
+  part?: { from: number; to: number }
 ): void {
   const { selectedColor, borderColor, fontColor, bitBgColor } = colors;
 
@@ -47,6 +55,12 @@ export function drawBits(
     const bitIndex = bits - i - 1;
     const x0 = xPositions[i];
     const x1 = xPositions[i + 1];
+
+    // A cell's left border reaches half a px left of x0, into the tile before
+    if (part && (x1 <= part.from || x0 > part.to)) {
+      continue;
+    }
+
     const width = x1 - x0;
     const x = x0;
     const isSet = (intValue & (1n << BigInt(bitIndex))) !== 0n;
@@ -111,6 +125,11 @@ export function drawBits(
     }
     const x0 = xPositions[bits - (lbl.from + lbl.bits)];
     const x1 = xPositions[bits - lbl.from];
+
+    if (part && (x1 <= part.from || x0 > part.to)) {
+      continue;
+    }
+
     const width = x1 - x0;
     const x = x0;
 
@@ -143,91 +162,77 @@ interface BitsProps {
   bits: BitIntResolution;
   intValue: bigint;
   focused: boolean;
+  /** The block's set-bit colour */
+  selectedColor: string;
+  /** The block's minimum width (CSS px): the canvases the grid mounts with are counted from it */
+  minWidth: number;
   labels?: BitsLabel[];
   onBitPress?: (bitIndex: number) => void;
 }
 
-function BitsComponent({ bits, intValue, focused, labels, onBitPress }: BitsProps) {
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+function BitsComponent({
+  bits,
+  intValue,
+  focused,
+  selectedColor,
+  minWidth,
+  labels,
+  onBitPress,
+}: BitsProps) {
+  // The grid's canvases, left to right: several when it is wider than one canvas renders sharp
+  const canvasRefs = useRef<(HTMLCanvasElement | null)[]>([]);
+  const tilesRef = useRef<HTMLSpanElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const xPositionsRef = useRef<number[] | null>(null);
+  // The container's border-box width, from the shared ResizeObserver (null until laid out)
+  const boxWidthRef = useRef<number | null>(null);
   const canvasScale = useCanvasScale();
+  const readColors = useContext(BitGridColorsContext);
+  const [tileCount, setTileCount] = useState(() => estimatedTileCount(minWidth, bits, canvasScale));
 
   const BaseCellHeight = bits >= 100 ? 24 : 16;
   const BaseLabelsHeight = labels && labels.length > 0 ? 17 : 0;
 
-  const computeCellMetrics = useCallback(() => {
-    const containerWidth = containerRef.current?.clientWidth;
-    const cellHeight = BaseCellHeight;
-
-    if (!containerWidth) {
-      return { cellWidth: 20, cellHeight, totalWidth: 20 * bits };
-    }
-
-    return {
-      cellWidth: containerWidth / bits,
-      cellHeight,
-      totalWidth: containerWidth - 1,
-    };
-  }, [bits, BaseCellHeight]);
-
   const redraw = useCallback(() => {
-    const canvas = canvasRef.current;
+    const container = containerRef.current;
+    const boxWidth = boxWidthRef.current;
 
-    if (!canvas) {
+    // Not laid out yet: the first size from the observer draws
+    if (!container || !boxWidth) {
       return;
     }
 
-    const { cellHeight, totalWidth } = computeCellMetrics();
-
-    // Build integer x positions with remainder distribution
-    const xPositions: number[] = new Array(bits + 1);
-    xPositions[0] = 0;
-    const baseWidth = Math.floor(totalWidth / bits);
-    let remainder = totalWidth - baseWidth * bits;
-
-    for (let i = 0; i < bits; i++) {
-      const extra = remainder > 0 ? 1 : 0;
-
-      if (remainder > 0) {
-        remainder--;
-      }
-
-      xPositions[i + 1] = xPositions[i] + baseWidth + extra;
-    }
-
-    xPositions[bits] = totalWidth;
+    const cellHeight = BaseCellHeight;
+    const xPositions = cellEdges(gridTotalWidth(boxWidth), bits);
     xPositionsRef.current = xPositions;
 
-    const ctx = prepareCanvas(canvas, totalWidth, cellHeight + BaseLabelsHeight, canvasScale);
+    const tiles = gridTiles(xPositions, canvasScale);
 
-    if (!ctx) {
+    if (tiles.length !== tileCount) {
+      // Render that many canvases first; the layout effect then draws them
+      setTileCount(tiles.length);
       return;
     }
 
-    const rootStyles = getComputedStyle(document.documentElement);
-    const colors: BitsColors = {
-      selectedColor:
-        rootStyles.getPropertyValue('--bitnum-selected-bit-color')?.trim() || '#f9e65c',
-      borderColor: rootStyles.getPropertyValue('--control-border-color')?.trim() || '#555',
-      fontColor: rootStyles.getPropertyValue('--color')?.trim() || '#ddd',
-      bitBgColor: rootStyles.getPropertyValue('--bitnum-bit-bg-color')?.trim() || 'transparent',
-    };
+    const colors: BitsColors = { selectedColor, ...readColors(container) };
+    const height = cellHeight + BaseLabelsHeight;
 
-    drawBits(
-      ctx,
-      bits,
-      intValue,
-      xPositions,
-      cellHeight,
-      BaseLabelsHeight,
-      colors,
-      focused,
-      labels
-    );
-    registerCanvasExport(canvas, svg =>
+    tiles.forEach(({ from, to }, t) => {
+      const canvas = canvasRefs.current[t];
+      const left = xPositions[from];
+      const right = xPositions[to];
+      // CPU-backed: an accelerated canvas is a composited layer of its own (~100 at 1024 bits)
+      const ctx =
+        canvas &&
+        prepareCanvas(canvas, right - left, height, canvasScale, { willReadFrequently: true });
+
+      if (!ctx) {
+        return;
+      }
+
+      ctx.translate(-left, 0);
       drawBits(
-        svg,
+        ctx,
         bits,
         intValue,
         xPositions,
@@ -235,56 +240,75 @@ function BitsComponent({ bits, intValue, focused, labels, onBitPress }: BitsProp
         BaseLabelsHeight,
         colors,
         focused,
-        labels
-      )
-    );
-  }, [computeCellMetrics, bits, BaseLabelsHeight, focused, labels, intValue, canvasScale]);
+        labels,
+        tiles.length > 1 ? { from: left, to: right } : undefined
+      );
+    });
 
-  useEffect(() => {
+    // One vector drawing of the whole grid, on the first canvas (the others skip the export)
+    const first = canvasRefs.current[0];
+
+    if (first) {
+      registerCanvasExport(
+        first,
+        svg =>
+          drawBits(
+            svg,
+            bits,
+            intValue,
+            xPositions,
+            cellHeight,
+            BaseLabelsHeight,
+            colors,
+            focused,
+            labels
+          ),
+        tiles.length > 1 ? (tilesRef.current ?? undefined) : undefined
+      );
+    }
+  }, [
+    bits,
+    BaseCellHeight,
+    BaseLabelsHeight,
+    focused,
+    selectedColor,
+    readColors,
+    labels,
+    intValue,
+    canvasScale,
+    tileCount,
+  ]);
+
+  // The observer's callback draws with the current props
+  const redrawRef = useRef(redraw);
+
+  // Before paint: a change of value, focus, scale or tiles draws in the same frame. On mount the
+  // size isn't known yet and this draws nothing; the observer's first callback does.
+  useLayoutEffect(() => {
+    redrawRef.current = redraw;
     redraw();
   }, [redraw]);
 
-  useEffect(() => {
-    let frame: number | null = null;
-    const handleResize = () => {
-      if (frame) {
-        cancelAnimationFrame(frame);
-      }
-      frame = requestAnimationFrame(redraw);
-    };
-    window.addEventListener('resize', handleResize);
-    let ro: ResizeObserver | undefined;
+  useLayoutEffect(() => {
+    const container = containerRef.current;
 
-    if (containerRef.current && 'ResizeObserver' in window) {
-      ro = new ResizeObserver(handleResize);
-      ro.observe(containerRef.current);
+    if (!container) {
+      return;
     }
 
-    return () => {
-      if (frame) {
-        cancelAnimationFrame(frame);
-      }
-
-      window.removeEventListener('resize', handleResize);
-
-      if (ro) {
-        ro.disconnect();
-      }
-    };
-  }, [redraw]);
+    return observeGridSize(container, width => {
+      boxWidthRef.current = width;
+      redrawRef.current();
+    });
+  }, []);
 
   const handlePointerDown = useCallback(
-    (e: React.PointerEvent<HTMLCanvasElement>) => {
+    (e: React.PointerEvent<HTMLSpanElement>) => {
       e.stopPropagation();
       e.preventDefault();
 
-      const canvas = canvasRef.current;
-
-      if (!canvas) {
-        return;
-      }
-
-      const rect = canvas.getBoundingClientRect();
+      // The tiles' box: x in the whole grid's CSS px, whichever tile was hit
+      const rect = e.currentTarget.getBoundingClientRect();
       const x = e.clientX - rect.left;
       const xs = xPositionsRef.current;
       let i = -1;
@@ -329,12 +353,23 @@ function BitsComponent({ bits, intValue, focused, labels, onBitPress }: BitsProp
       style={{ '--base-height': `${BaseCellHeight + BaseLabelsHeight}px` } as React.CSSProperties}
       className={cc([styles.container, { [styles.vertical]: bits >= 100 }])}
     >
-      <canvas
-        ref={canvasRef}
+      <span
+        ref={tilesRef}
+        className={styles.tiles}
         onPointerDown={handlePointerDown}
         aria-label={`Bit field (${bits} bits)`}
         role="application"
-      />
+      >
+        {Array.from({ length: tileCount }, (_, t) => (
+          <canvas
+            key={t}
+            ref={canvas => {
+              canvasRefs.current[t] = canvas;
+            }}
+            data-export={t > 0 ? 'skip' : undefined}
+          />
+        ))}
+      </span>
     </div>
   );
 }

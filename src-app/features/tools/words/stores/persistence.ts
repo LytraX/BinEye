@@ -9,7 +9,8 @@
  * - **Unsaved flag:** set by a document change after a load or save; never in VS Code (the text
  *   document tracks unsaved changes there).
  *
- * The session is restored when this module loads, before the subscribers start.
+ * The session is restored when this module loads, before the subscribers start. After a crash,
+ * `startEmptyAfterCrash` stops all session writes until the reload.
  * Spec: docs/en/architecture/STATE_MANAGEMENT.md.
  */
 import debounce from 'lodash.debounce';
@@ -17,12 +18,17 @@ import { toDocumentJson } from '@shared/format/document';
 import { isVSCode, vscodeApi } from '@utils/system';
 import { DocumentData, useDocumentStore } from './document-store';
 import { useViewStateStore } from './view-state-store';
-import { restoreSession, writeSession } from './session-storage';
+import { keepCrashedSession, restoreSession, writeSession } from './session-storage';
 
 export const SESSION_WRITE_DELAY = 250;
 export const VSCODE_UPDATE_DELAY = 300;
 
-const sessionWrite = debounce(() => writeSession(), SESSION_WRITE_DELAY);
+/** Set by `startEmptyAfterCrash`: the session is no longer written */
+let sessionStopped = false;
+
+const sessionWrite = debounce(() => {
+  if (!sessionStopped) writeSession();
+}, SESSION_WRITE_DELAY);
 
 const vscodeUpdate = debounce(() => {
   vscodeApi?.postMessage({
@@ -48,9 +54,33 @@ export function runAsLoad(load: () => void): void {
   }
 }
 
-/** Write a pending session now */
+/** Writes that are debounced elsewhere and must reach the stores before the session is written */
+const beforeFlush = new Set<() => void>();
+
+/**
+ * Run `flush` before every session flush (page hidden or closed), so a pending debounced write, such
+ * as a scroll position, is part of the written session. Returns the unregister function.
+ */
+export function onBeforeSessionFlush(flush: () => void): () => void {
+  beforeFlush.add(flush);
+  return () => beforeFlush.delete(flush);
+}
+
+/** Write a pending session now, after the pending writes registered with `onBeforeSessionFlush` */
 export function flushSession(): void {
+  beforeFlush.forEach(flush => flush());
   sessionWrite.flush();
+}
+
+/**
+ * After a render error, before a reload: keep the stored session under a crashed key, store an
+ * empty one, and stop writing the session (a pending write, or the one when the page is hidden,
+ * would store the state that crashed again). Not for VS Code, where the file is the source.
+ */
+export function startEmptyAfterCrash(): void {
+  sessionStopped = true;
+  sessionWrite.cancel();
+  keepCrashedSession();
 }
 
 function documentChanged(state: DocumentData, previous: DocumentData): boolean {

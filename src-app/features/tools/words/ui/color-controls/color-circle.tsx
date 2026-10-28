@@ -71,20 +71,34 @@ interface ColorCircleCanvasProps {
   g: number;
   b: number;
   a: number;
+  /** A CPU-backed canvas, not a composited layer of its own (pages with many circles) */
+  cpuBacked?: boolean;
 }
 
-function ColorCircleComponent({ width, height, r, g, b, a }: ColorCircleCanvasProps) {
+function ColorCircleComponent({
+  width,
+  height,
+  r,
+  g,
+  b,
+  a,
+  cpuBacked = false,
+}: ColorCircleCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const canvasScale = useCanvasScale();
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    const ctx = canvas && prepareCanvas(canvas, width, height, canvasScale);
+    const ctx =
+      canvas &&
+      prepareCanvas(canvas, width, height, canvasScale, {
+        willReadFrequently: cpuBacked,
+      });
     if (ctx) {
       drawColorCircle(ctx, width, height, r, g, b, a);
       registerCanvasExport(canvas, svg => drawColorCircle(svg, width, height, r, g, b, a));
     }
-  }, [width, height, canvasScale, r, g, b, a]);
+  }, [width, height, canvasScale, r, g, b, a, cpuBacked]);
 
   return (
     <div

@@ -1,19 +1,26 @@
 import { memo } from 'react';
-import { Box } from '@mui/joy';
 import { BitIntResolution } from '@shared/tools/words/domain/blocks';
+import { SheetId } from '@shared/tools/words/domain/sheet';
 import { RenderPortal } from '@ui/render-portal';
 import { DataAttributes } from '@utils/types';
-import { useWordSign, useWordValue } from '@/words/stores/bits-store';
+import { useSign, useWord } from '@/words/stores/number-sheet-hooks';
 import { BitnumOperationIcon } from '@/words/ui/bitnum-operation-icon';
 import { NumToolbar } from '@/words/ui/num-toolbar';
 import { useBitnumHandler } from './use-bitnum-handler';
-import { NumContainer } from './num-container';
+import { NumContainer, SET_BIT_COLOR } from './num-container';
 import { NumberInput } from './number-input';
 import { Header } from './header';
 import { Bits } from './bits';
+import { blockMinWidth } from './block-widths';
+import styles from './bitnum.module.scss';
 
 interface BitNumProps extends DataAttributes {
-  singleBlockPortalRef?: React.RefObject<HTMLDivElement | null>;
+  sheetId: SheetId;
+  /**
+   * A single-block row's portal box: the header, inputs and toolbar render there (nothing until it
+   * is attached). `undefined` for the blocks of other rows
+   */
+  singleBlockPortal?: HTMLElement | null;
   bits: BitIntResolution;
   index: number;
   blocksCount: number;
@@ -22,7 +29,8 @@ interface BitNumProps extends DataAttributes {
 }
 
 function BitNumComponent({
-  singleBlockPortalRef,
+  sheetId,
+  singleBlockPortal,
   bits,
   index,
   blocksCount,
@@ -37,22 +45,24 @@ function BitNumComponent({
     bitLabels,
     isFocused,
     handleMouseDown,
+    handleFocus,
     handlerHeaderMouseDown,
     handleOperationButtonPress,
     handleToggleSignPress,
     handleBitTogglePress,
-  } = useBitnumHandler({ bits, index });
-  const intValue = useWordValue(index, bits);
-  const signed = useWordSign(index, bits);
+  } = useBitnumHandler({ sheetId, bits, index });
+  const intValue = useWord(sheetId, bits, index);
+  const signed = useSign(sheetId, bits, index);
 
   return (
     <NumContainer
       {...dataAttrs}
       isFocused={isFocused}
-      minWidth={(bits / 8) * 140}
+      minWidth={blockMinWidth(bits)}
       onMouseDown={handleMouseDown}
+      onFocus={handleFocus}
     >
-      <RenderPortal portalRef={singleBlockPortalRef}>
+      <RenderPortal target={singleBlockPortal}>
         <Header
           bits={bits}
           index={index}
@@ -62,10 +72,11 @@ function BitNumComponent({
           onSignPress={handleToggleSignPress}
           onMouseDown={handlerHeaderMouseDown}
         />
-        <Box>
+        <div>
           <NumberInput
             ref={numberRef}
             inputRef={numberInputRef}
+            sheetId={sheetId}
             type="integer"
             useCase="main"
             bits={bits}
@@ -110,6 +121,7 @@ function BitNumComponent({
                   return (
                     <NumberInput
                       key={`${bits}-${index}-converter-${converter.alphabet.name}-${converter.alphabet.base}`}
+                      sheetId={sheetId}
                       type="integer"
                       useCase="converter"
                       bits={bits}
@@ -128,6 +140,7 @@ function BitNumComponent({
                   return (
                     <NumberInput
                       key={`${bits}-${index}-converter-${converter.type}-${converter.alphabet.name}`}
+                      sheetId={sheetId}
                       type="float"
                       useCase="converter"
                       bits={bits}
@@ -143,19 +156,21 @@ function BitNumComponent({
 
               return null;
             })}
-        </Box>
+        </div>
       </RenderPortal>
-      <Box sx={{ display: 'grid' }}>
+      <div className={styles.grid}>
         {showBits && (
           <Bits
             bits={bits}
             intValue={intValue}
             focused={isFocused}
+            selectedColor={SET_BIT_COLOR}
+            minWidth={blockMinWidth(bits)}
             labels={bitLabels}
             onBitPress={handleBitTogglePress}
           />
         )}
-      </Box>
+      </div>
     </NumContainer>
   );
 }

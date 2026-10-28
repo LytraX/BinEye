@@ -1,142 +1,137 @@
-import { useCallback, useEffect, useImperativeHandle, useMemo, useRef } from 'react';
-import debounce from 'lodash.debounce';
-import { BitIntResolution, BlockType } from '@shared/tools/words/domain/blocks';
-import { BlocksMinimapRef } from '@/words/ui/blocks-minimap/types';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { BitIntResolution, BlockType, FlagOptions } from '@shared/tools/words/domain/blocks';
+import { SheetId } from '@shared/tools/words/domain/sheet';
+import { MinimapScrollPosition } from '@/words/ui/blocks-minimap';
 import { useBitsStore } from '@/words/stores/bits-store';
-import { NumGroupRef } from '../../num-group';
-import { SheetRef } from '../types';
-import { BlockConfig, useBlockConfigs } from './use-block-configs';
+import { selectSheetView, useViewStateStore } from '@/words/stores/view-state-store';
+import { onBeforeSessionFlush } from '@/words/stores/persistence';
+import { selectHasFlag, useRows } from '@/words/stores/number-sheet-hooks';
+import { NumGroupRef, rowScrollKey } from '../../num-group';
+import { createKeyedDebounce } from './keyed-debounce';
 
-export function useBitsSheetHandler({ ref }: { ref?: React.Ref<SheetRef> }) {
+/** How long after the last scroll of a row (or the sheet) its position is saved */
+const SAVE_SCROLL_MS = 300;
+
+export function useBitsSheetHandler() {
   const sheetId = useBitsStore(state => state.sheetId);
-  const intResolution = useBitsStore(state => state.intResolution);
-  const hasFlagOption = useBitsStore(state => state.hasFlagOption);
+  const shown = useBitsStore(state => state.shown);
   const hasVerticalScroll = useBitsStore(state => state.hasVerticalScroll);
   const setHasVerticalScroll = useBitsStore(state => state.setHasVerticalScroll);
-  const focusedBlock = useBitsStore(state => state.focusedBlock);
-  const scrollMap = useBitsStore(state => state.scrollMap);
-  const updateVerticalScroll = useBitsStore(state => state.updateVerticalScroll);
-  const updateNumbersHorizontalScroll = useBitsStore(state => state.updateNumbersHorizontalScroll);
-  const blockConfigs = useBlockConfigs(intResolution);
-  const minimapRef = useRef<BlocksMinimapRef>(null);
+  const rows = useRows(sheetId);
+  // The saved vertical position, read each time a sheet is shown (the same one too, after a load);
+  // the rows read their own (`NumGroup`)
+  const savedVerticalPosition = useMemo(
+    () => selectSheetView(useViewStateStore.getState(), sheetId).scroll.vertical,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [sheetId, shown]
+  );
   const blocksScrollableRef = useRef<HTMLDivElement>(null);
-  const numbersGroupRefs = useRef<Map<string, NumGroupRef | null>>(new Map());
-  const verticalFocusedBlockIndex = useMemo(() => {
-    const [type, bits] = focusedBlock;
-    let idx = 0;
+  /** The rows by their scroll key */
+  const numbersGroupRefs = useRef<Map<string, NumGroupRef>>(new Map());
+  const numberRefSetters = useRef<Map<string, (el: NumGroupRef | null) => void>>(new Map());
+  // The sheet, for the scroll handlers (which stay the same functions)
+  const sheetIdRef = useRef(sheetId);
+  sheetIdRef.current = sheetId;
+  // One debounced writer per row and one for the vertical position (B18), keyed by sheet too
+  const writers = useMemo(() => createKeyedDebounce(SAVE_SCROLL_MS), []);
 
-    for (const config of blockConfigs.numbers) {
-      if (!config.visible) {
-        continue;
-      }
-
-      if (config.bits === bits && type === 'integer') {
-        return idx;
-      }
-
-      idx++;
-    }
-
-    if (type === 'color32' && bits === 32 && blockConfigs.colorRgb.visible) {
-      return idx;
-    }
-
-    return null;
-  }, [focusedBlock, blockConfigs]);
-
-  useImperativeHandle(ref, () => ({
-    reset: () => {
-      minimapRef.current?.reset();
-      numbersGroupRefs.current.forEach(ref => {
-        ref?.scrollTo(0);
-      });
-    },
-  }));
-
+  // Pending positions are written before a sheet is shown (and its saved positions read), so they
+  // land on the sheet that was scrolled and the restore sees them; and when the view unmounts
   useEffect(() => {
-    numbersGroupRefs.current.forEach((_ref, key) => {
-      const exists = blockConfigs.numbers.find(cfg => `int-${cfg.bits}` === key);
-
-      if (!exists) {
-        numbersGroupRefs.current.delete(key);
+    const unsubscribe = useBitsStore.subscribe((state, prev) => {
+      if (state.shown !== prev.shown || state.sheetId !== prev.sheetId) {
+        writers.flush();
       }
     });
-  }, [blockConfigs]);
+    // A reload or close within the debounce still saves the position
+    const unregister = onBeforeSessionFlush(writers.flush);
 
-  const setNumberRef = useCallback(
-    (key: string) => (el: NumGroupRef | null) => {
-      if (el) {
-        numbersGroupRefs.current.set(key, el);
-      } else {
-        numbersGroupRefs.current.delete(key);
+    return () => {
+      unsubscribe();
+      unregister();
+      writers.flush();
+    };
+  }, [writers]);
+
+  /** One ref setter per row, the same function on every render */
+  const setNumberRef = useCallback((key: string) => {
+    let setter = numberRefSetters.current.get(key);
+
+    if (!setter) {
+      setter = (el: NumGroupRef | null) => {
+        if (el) {
+          numbersGroupRefs.current.set(key, el);
+        } else {
+          numbersGroupRefs.current.delete(key);
+        }
+      };
+      numberRefSetters.current.set(key, setter);
+    }
+
+    return setter;
+  }, []);
+
+  const saveRowPosition = useCallback(
+    (id: SheetId, key: string, ratio: number | null) => {
+      // A row that doesn't scroll keeps its saved position
+      if (ratio === null) {
+        return;
       }
+      writers.schedule(`${id} ${key}`, () =>
+        useViewStateStore.getState().setBlocksScroll(id, [key], ratio)
+      );
     },
-    []
+    [writers]
   );
 
-  const handleNumberHorizontalScroll = useCallback(
-    (position: number) => {
-      if (!hasFlagOption('scroll-lock-horizontal')) {
+  /**
+   * The user scrolled a row. With ScrLock on, every other row is set to the same `scrollLeft`
+   * (px, as the thumb drag did); those scrolls aren't reported back, so they don't sync again.
+   */
+  const handleRowScroll = useCallback(
+    (type: BlockType, bits: BitIntResolution, position: MinimapScrollPosition) => {
+      const id = sheetIdRef.current;
+      const ownKey = rowScrollKey(type, bits);
+      saveRowPosition(id, ownKey, position.ratio);
+
+      if (!selectHasFlag(useViewStateStore.getState(), id, FlagOptions.ScrollLockHorizontal)) {
         return;
       }
 
-      numbersGroupRefs.current.forEach(ref => {
-        ref?.scrollTo(position);
+      numbersGroupRefs.current.forEach((row, key) => {
+        if (key !== ownKey) {
+          const synced = row.syncTo(position.px);
+          if (synced) {
+            saveRowPosition(id, key, synced.ratio);
+          }
+        }
       });
     },
-    [hasFlagOption]
-  );
-
-  // Create a stable debounced function
-  const debouncedUpdateScroll = useMemo(
-    () =>
-      debounce((blocks: Pick<BlockConfig, 'type' | 'bits'>[], position: number | null) => {
-        updateNumbersHorizontalScroll(blocks, position);
-      }, 300),
-    [updateNumbersHorizontalScroll]
-  );
-
-  // Return a stable callback that uses the debounced function
-  const handleNumberHorizontalUpdateScroll = useCallback(
-    (type: BlockType, bits: BitIntResolution) => (position: number | null) => {
-      if (hasFlagOption('scroll-lock-horizontal')) {
-        debouncedUpdateScroll(blockConfigs.all, position);
-      } else {
-        debouncedUpdateScroll([{ type, bits }], position);
-      }
-    },
-    [blockConfigs.all, hasFlagOption, debouncedUpdateScroll]
-  );
-
-  // Create a stable debounced function for vertical scroll
-  const debouncedVerticalScroll = useMemo(
-    () =>
-      debounce((position: number | null) => {
-        updateVerticalScroll(position);
-      }, 300),
-    [updateVerticalScroll]
+    [saveRowPosition]
   );
 
   const handleVerticalScroll = useCallback(
-    (position: number | null) => {
-      debouncedVerticalScroll(position);
+    ({ ratio }: MinimapScrollPosition) => {
+      const id = sheetIdRef.current;
+      if (ratio !== null) {
+        writers.schedule(`${id} vertical`, () =>
+          useViewStateStore.getState().setVerticalScroll(id, ratio)
+        );
+      }
     },
-    [debouncedVerticalScroll]
+    [writers]
   );
 
   return {
     sheetId,
+    shown,
     blocksScrollableRef,
-    minimapRef,
     setNumberRef,
-    intResolution,
-    blockConfigs,
-    scrollMap,
+    rows,
+    savedVerticalPosition,
     hasVerticalScroll,
     setHasVerticalScroll,
-    verticalFocusedBlockIndex,
-    handleNumberHorizontalScroll,
-    handleNumberHorizontalUpdateScroll,
+    handleRowScroll,
     handleVerticalScroll,
   };
 }
