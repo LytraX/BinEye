@@ -17,7 +17,8 @@ with `monitorType` `number`, `color` or `bits` ([Document v2](../../../formats/D
 - **Component:** `MonitorNode` (`features/calculator/nodes/monitor/`) for all three, through each
   kind's `view.component`. It reads the value from the props the sheet passes.
 - **More menu** (`MonitorNodeMoreMenu`): "Copy All Values", the formats picker (Number monitor
-  only), "Remove".
+  only), "Remove". The Endianness Converter uses the same menu (Copy All Values and Remove,
+  [Converter](CONVERTER.md#endianness-converter-converterendianness)).
 
 ### Empty state
 

@@ -16,7 +16,7 @@ A kind is a node's `type`, plus its subtype for the types that have one:
 | `mapper.bits`, `mapper.color32` | `type: "mapper"`, `mapType` | |
 | `selector.integer-words`, `selector.color-rgba`, `selector.bit-range` | `type: "selector"`, `selectorType` | Bit Range: user-defined `ranges` ([Selector](nodes/SELECTOR.md#3-bit-range-selector)) |
 | `composer.integer-words`, `composer.color-rgba` | `type: "composer"`, `composerType` | one component (`ComposerNode`) for the composers ([Composer](nodes/COMPOSER.md)); Integer Words: `wordBits`, `wordCount` |
-| `converter.endianness` | `type: "converter"`, `converterType` | in the format, not registered yet (task 23) ([Converter](nodes/CONVERTER.md)) |
+| `converter.endianness` | `type: "converter"`, `converterType` | `ConverterNode` ([Converter](nodes/CONVERTER.md)); its more menu is the monitors' (`MonitorNodeMoreMenu`) |
 | `monitor.number`, `monitor.color`, `monitor.bits` | `type: "monitor"`, `monitorType` | one component (`MonitorNode`) and more menu for the three ([Monitor](nodes/MONITOR.md)) |
 
 `kindOf(node)` (`node-types/models.ts`) maps a node to its kind, or to `null` for a kind this version
@@ -46,9 +46,9 @@ no ports and no value; its edges are kept but not drawn.
 The same frame shows a node whose kind the format knows but the app hasn't registered yet: the
 document store holds it as a known node (read and written with its fields), `kindOf` returns
 `null` because `NODE_MODELS` has no entry, and every lookup (`modelOf`, `definitionOf`, ports,
-values, export) treats it as unknown. Today that is the Endianness Converter, until its task
-registers it. Registering such a kind keeps a stored node's edges: they were in the store all along,
-and its ports now draw them.
+values, export) treats it as unknown. No such kind is left: the last one, the Endianness Converter,
+was registered in task 23. Registering such a kind keeps a stored node's edges: they were in the
+store all along, and its ports now draw them.
 
 ## Layers
 
@@ -131,7 +131,7 @@ The groups and their toolbar order are in `palette.ts`:
 | Group | Toolbar |
 | --- | --- |
 | `number` | one button per entry: Number, Number Link |
-| `mapper`, `selector`, `composer`, `converter`, `monitor` | one button (the group's label and colour) opening a menu of the entries; no button while the group has no entry (the Converter group until its first kind) |
+| `mapper`, `selector`, `composer`, `converter`, `monitor` | one button (the group's label and colour) opening a menu of the entries; no button while the group has no entry (the Converter group had none until task 23) |
 | `operation` | one button per entry, in a second button group |
 
 The toolbar (`calculator-sheet-toolbar.tsx`), the menus (`palette-menu.tsx`, one menu per button,
@@ -262,6 +262,19 @@ Composer, task 22), touched 9 existing files and 4 new ones, plus tests:
 - nothing in the format, `serialize.ts`, the fixtures, `palette.ts`, the toolbar, the menus,
   drag-drop, the minimap or `export-sheet.ts` (the format and the fixture came with the type, task
   21).
+
+Registering a kind the format already knows, without data, with a body and a more menu (the
+Endianness Converter, task 23), touched 5 existing files and 4 new ones, plus tests:
+
+- the kind: `converter-endianness/model.ts` and `definition.ts`; one line each in `models.ts` and
+  `registry.ts`; the i18n file;
+- the body: the new type's component `nodes/converter/` (`.tsx`, `.module.scss`);
+- the more menu: none of its own. The monitors' `MonitorNodeMoreMenu` already shows Copy All Values
+  for any kind with `copyText` and the formats only for a Number monitor, so the definition names
+  it (only its comments changed); the sheet mounts each menu component once;
+- tests: the kind's `converter-endianness.test.ts` (new) and `models.test.ts`;
+- nothing in the format, the fixtures, `palette.ts`, the toolbar, the menus, drag-drop, the minimap
+  or `export-sheet.ts`. The Converter button appears because the group now has an entry.
 
 Before the registry, the same kind touched about 14 places in some 20 files: type guards, ports
 and dimensions, the value evaluator, the render switch, the more menus, the toolbar and its

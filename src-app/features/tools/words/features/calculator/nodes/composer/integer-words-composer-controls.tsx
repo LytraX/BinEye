@@ -30,6 +30,7 @@ function IntegerWordsComposerControlsComponent({
       <div className={styles.wordsRow}>
         <Select<ComposerWordCount>
           size="sm"
+          className={styles.select}
           value={words.wordCount}
           aria-label={t('tools.words.nodes.integerWordsComposer.wordCount')}
           onChange={(_event, wordCount) => wordCount !== null && onChange({ wordCount })}
@@ -48,6 +49,7 @@ function IntegerWordsComposerControlsComponent({
         <span>×</span>
         <Select<ComposerWordBits>
           size="sm"
+          className={styles.select}
           value={words.wordBits}
           aria-label={t('tools.words.nodes.integerWordsComposer.wordBits')}
           onChange={(_event, wordBits) => wordBits !== null && onChange({ wordBits })}

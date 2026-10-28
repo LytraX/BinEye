@@ -5,6 +5,11 @@ export interface CompactNumberInputProps {
   containerRef?: React.Ref<HTMLDivElement | null>;
   type: BlockType;
   bits?: BitIntResolution;
+  /**
+   * Integer auto-adapt mode (no `bits`): the width the badge and bit strip show when not editing
+   * (see `compactNumberDisplayBits`). Typing still adapts the width, and validation isn't locked.
+   */
+  displayBits?: BitIntResolution;
   base: number;
   intValue: bigint;
   signed?: boolean;

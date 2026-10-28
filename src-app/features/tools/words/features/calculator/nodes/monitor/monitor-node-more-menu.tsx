@@ -12,7 +12,7 @@ import { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import { isKind } from '../../node-types/models';
 import type { MoreMenuProps } from '../../node-types/types';
 
-/** Write a monitor's "Copy all values" text; a clipboard error is logged, not shown */
+/** Write a node's "Copy all values" text; a clipboard error is logged, not shown */
 async function clipboardCopyText(text: string) {
   try {
     await navigator.clipboard.writeText(text);
@@ -22,6 +22,10 @@ async function clipboardCopyText(text: string) {
   }
 }
 
+/**
+ * The more menu of the nodes that show values: the monitors and the Endianness Converter. Copy All
+ * Values (for kinds with `copyText`), a Number monitor's formats, Remove.
+ */
 export function MonitorNodeMoreMenu({ active, copyText }: MoreMenuProps) {
   const { t } = useTranslation();
   const removeNode = useCalculatorStore(state => state.removeNode);

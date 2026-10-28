@@ -8,7 +8,12 @@ import { useCalculatorStore } from '@/words/stores/calculator-store';
 import { CompactNumberInput } from '@/words/ui/compact-number/compact-number-input';
 import { getNumberNodeIntValue } from '../../helpers/node-value-helpers';
 import { useNumberReference } from '../../hooks/sheet-values';
-import { isReferencedNumberNode, isTopSigned, numberModel } from '../../node-types/number/model';
+import {
+  isReferencedNumberNode,
+  isTopSigned,
+  isValueNumberNode,
+  numberModel,
+} from '../../node-types/number/model';
 import type { KindNodeProps } from '../../node-types/types';
 import { Label } from '../../ui/connected-controls/label';
 import { useNodeColors } from '../use-node-colors';
@@ -134,6 +139,8 @@ const NumberNodeComponent: React.FC<KindNodeProps> = ({
                 base={10}
                 intValue={intValue}
                 bits={refNumber?.intResolution}
+                // A Number shows its stored resolution when not editing (typing still adapts)
+                displayBits={isValueNumberNode(node) ? node.intResolution : undefined}
                 signed={
                   refNumber ? isTopSigned(refNumber.signMap, refNumber.intResolution) : undefined
                 }

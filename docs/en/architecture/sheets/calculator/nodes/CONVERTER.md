@@ -1,6 +1,6 @@
 # Converter Nodes
 
-Status: Approved (2026-10-28), not built yet
+Status: Approved (2026-10-28), built (task 23)
 
 A converter takes one value and sends one value of the same kind of data, transformed: the bytes
 reversed, for now. Converters are one in, one out; nodes that join several values into one are
@@ -18,8 +18,10 @@ The other converters once planned here are in [Not in 2.0](#not-in-20).
   converter has no value.
 - **Output:** one transmitter, `output`, on the right edge at mid-height.
 - **Values:** the output is computed from the value at `input`; no input value, no output value.
-  Results are **unsigned**, like the operations' results.
-- **Color:** teal accent `#2ec4b6` (color token `converter`).
+  Results are **unsigned**, like the operations' results. The value a converter shows (the node's
+  `value`, which its body, copy text and export read) is its input; the body derives the output
+  from it.
+- **Color:** green accent `#2EC486` (color token `converter`).
 - **Created from:** the toolbar's Converter menu (a new group, after Composer).
 - **Component:** `ConverterNode` (`features/calculator/nodes/converter/`).
 
@@ -58,10 +60,19 @@ both ways). For data from a system with the other byte order: network protocols,
   └──────────────────────────────────┘
   ```
 
+  The labels are `endianness.input` / `endianness.output` ("In", "Out"), upper-cased like the
+  monitors' labels; the bytes are monospace, left-aligned after the labels. The node is 240 px wide
+  (the title with the more and remove buttons); 8 bytes fit on a line at that width, so the width
+  doesn't change with the value. `minSize` is 240 × 84, the measured size of a new node (empty
+  state); a 64-bit value makes it 92 px tall, a 1024-bit one 632.
+
   **Empty state:** without an input value, the monitors' "No input value" (`monitorEmpty.noValue`)
   instead of the rows.
-- **More menu:** Copy All Values, Remove (the node shows values, as a monitor does).
-- **Copy text:** the width, then the two rows, each on one line whatever the wrapping:
+- **More menu:** Copy All Values, Remove (the node shows values, as a monitor does). It is the
+  monitors' `MonitorNodeMoreMenu`, reused: it shows Copy All Values for any kind with `copyText`
+  (disabled without a value) and the formats picker only on a Number monitor.
+- **Copy text:** the width (`endianness.bits`), then the two rows, each on one line whatever the
+  wrapping:
 
   ```text
   32 bits
@@ -71,9 +82,11 @@ both ways). For data from a system with the other byte order: network protocols,
 
   `null` (the item disabled) without an input value.
 - **Export:** until Phase C, the frame, title and dots with an empty body. Phase C draws the two
-  rows.
-- **Code:** `node-types/converter-endianness/` (`model.ts`: `swapBytes`, `endiannessRows`, the
-  copy text; `definition.ts`), the component and its more menu in `nodes/converter/`.
+  rows. An unmeasured node is estimated at 240 px wide, with a body of two rows of 18 px lines
+  plus 30 (60 without a value).
+- **Code:** `node-types/converter-endianness/` (`model.ts`: `swapBytes`, `endiannessRows`,
+  `endiannessCopyText`; `definition.ts`), the component in `nodes/converter/` (`converter-node.tsx`,
+  `.module.scss`). The more menu is `nodes/monitor/monitor-node-more-menu.tsx`.
 
 ---
 

@@ -27,6 +27,7 @@ describe('kindOf', () => {
     [{ type: 'selector', selectorType: 'bit-range' }, 'selector.bit-range'],
     [{ type: 'composer', composerType: 'integer-words' }, 'composer.integer-words'],
     [{ type: 'composer', composerType: 'color-rgba' }, 'composer.color-rgba'],
+    [{ type: 'converter', converterType: 'endianness' }, 'converter.endianness'],
     [{ type: 'monitor', monitorType: 'number' }, 'monitor.number'],
     [{ type: 'monitor', monitorType: 'color' }, 'monitor.color'],
     [{ type: 'monitor', monitorType: 'bits' }, 'monitor.bits'],
@@ -40,8 +41,7 @@ describe('kindOf', () => {
     [{ type: 'monitor', monitorType: 'graph' }, 'monitor.graph'],
     [{ type: 'selector', selectorType: 'nibbles' }, 'selector.nibbles'],
     [{ type: 'composer', composerType: 'nibbles' }, 'composer.nibbles'],
-    // Known to the format, not registered yet (task 23): shown as an unknown frame
-    [{ type: 'converter', converterType: 'endianness' }, 'converter.endianness'],
+    [{ type: 'converter', converterType: 'byte-order' }, 'converter.byte-order'],
     // Without a subtype field: the bare type, not `mapper.undefined`
     [{ type: 'mapper' }, 'mapper'],
   ])('%p is unknown (named %s)', (node, name) => {
@@ -107,9 +107,14 @@ describe('create: the defaults the toolbar, menus and drag-drop used', () => {
     }
   });
 
-  it('Mappers, selectors, composers: their subtype; Integer Words with no selections', () => {
+  it('Mappers, selectors, composers, converters: their subtype; Integer Words with no selections', () => {
     const create = (
-      kind: 'mapper.bits' | 'mapper.color32' | 'selector.color-rgba' | 'composer.color-rgba'
+      kind:
+        | 'mapper.bits'
+        | 'mapper.color32'
+        | 'selector.color-rgba'
+        | 'composer.color-rgba'
+        | 'converter.endianness'
     ) => {
       const node = NODE_MODELS[kind].create(AT);
       return { ...node, id: undefined };
@@ -137,6 +142,12 @@ describe('create: the defaults the toolbar, menus and drag-drop used', () => {
       type: 'composer',
       ...AT,
       composerType: 'color-rgba',
+    });
+    expect(create('converter.endianness')).toEqual({
+      id: undefined,
+      type: 'converter',
+      ...AT,
+      converterType: 'endianness',
     });
     const join = NODE_MODELS['composer.integer-words'].create(AT);
     expect(join).toEqual({

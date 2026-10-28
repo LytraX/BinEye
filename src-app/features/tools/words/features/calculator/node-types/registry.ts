@@ -18,6 +18,7 @@ import { colorRGBASelectorDefinition } from './selector-color-rgba/definition';
 import { bitRangeSelectorDefinition } from './selector-bit-range/definition';
 import { integerWordsComposerDefinition } from './composer-integer-words/definition';
 import { colorRGBAComposerDefinition } from './composer-color-rgba/definition';
+import { endiannessConverterDefinition } from './converter-endianness/definition';
 import { numberMonitorDefinition } from './monitor-number/definition';
 import { colorMonitorDefinition } from './monitor-color/definition';
 import { bitsMonitorDefinition } from './monitor-bits/definition';
@@ -35,6 +36,7 @@ export const NODE_DEFINITIONS: {
   'selector.bit-range': bitRangeSelectorDefinition,
   'composer.integer-words': integerWordsComposerDefinition,
   'composer.color-rgba': colorRGBAComposerDefinition,
+  'converter.endianness': endiannessConverterDefinition,
   'monitor.number': numberMonitorDefinition,
   'monitor.color': colorMonitorDefinition,
   'monitor.bits': bitsMonitorDefinition,

@@ -134,6 +134,18 @@ export function determineOptimalSignAndResolution(
   return { signed: true, resolution: resolutionForSigned };
 }
 
+/**
+ * The width an auto-adapting integer input shows when it isn't editing: `displayBits` when given
+ * (a Number node's stored resolution), but never narrower than the value needs (`autoBits`);
+ * `autoBits` without it. Unlike `bits`, it doesn't lock validation or typing.
+ */
+export function compactNumberDisplayBits(
+  autoBits: BitIntResolution,
+  displayBits?: BitIntResolution
+): BitIntResolution {
+  return displayBits !== undefined && displayBits > autoBits ? displayBits : autoBits;
+}
+
 /** Auto-detect resolution for float values - 32 for smaller values, 64 for larger */
 export function pickFloatResolution(value: bigint): BitIntResolution {
   // For floats, check if the value fits in 32 bits

@@ -18,6 +18,7 @@ import { colorRGBASelectorModel } from './selector-color-rgba/model';
 import { bitRangeSelectorModel } from './selector-bit-range/model';
 import { integerWordsComposerModel } from './composer-integer-words/model';
 import { colorRGBAComposerModel } from './composer-color-rgba/model';
+import { endiannessConverterModel } from './converter-endianness/model';
 import { numberMonitorModel } from './monitor-number/model';
 import { colorMonitorModel } from './monitor-color/model';
 import { bitsMonitorModel } from './monitor-bits/model';
@@ -33,6 +34,7 @@ export const NODE_MODELS = {
   'selector.bit-range': bitRangeSelectorModel,
   'composer.integer-words': integerWordsComposerModel,
   'composer.color-rgba': colorRGBAComposerModel,
+  'converter.endianness': endiannessConverterModel,
   'monitor.number': numberMonitorModel,
   'monitor.color': colorMonitorModel,
   'monitor.bits': bitsMonitorModel,

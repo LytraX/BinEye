@@ -13,12 +13,14 @@ import {
   pickFloatResolution,
   getWidthFromBits,
   getFontSize,
+  compactNumberDisplayBits,
 } from '../shared/utils';
 import { type CompactNumberInputProps } from './types';
 
 export function useCompactNumberInputHandler({
   type,
   bits: propBits,
+  displayBits: propDisplayBits,
   base,
   intValue,
   signed: propSigned,
@@ -41,11 +43,11 @@ export function useCompactNumberInputHandler({
     } else {
       const optimal = determineOptimalSignAndResolution(intValue, propSigned, propBits);
       return {
-        bits: propBits ?? optimal.resolution,
+        bits: propBits ?? compactNumberDisplayBits(optimal.resolution, propDisplayBits),
         signed: propSigned ?? optimal.signed,
       };
     }
-  }, [propBits, propSigned, type, intValue]);
+  }, [propBits, propDisplayBits, propSigned, type, intValue]);
 
   // Internal state only for temporary changes during editing
   const [editingBits, setEditingBits] = useState<BitIntResolution | null>(null);
@@ -449,11 +451,13 @@ export function useCompactNumberInputHandler({
       // Fallback to last valid value on blur if invalid
       setValue(lastValidValue);
       setIsValid(true);
-    } else {
+    } else if (value !== lastValidValue) {
+      // Only an edit is committed: focusing and leaving changes nothing (a commit would also
+      // narrow an auto-adapting value's resolution)
       handleCommit();
     }
     setIsEditing(false);
-  }, [isValid, lastValidValue, handleCommit]);
+  }, [isValid, value, lastValidValue, handleCommit]);
 
   const handleBitToggle = useCallback(
     (bitIndex: number) => {
