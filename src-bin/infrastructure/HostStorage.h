@@ -1,0 +1,43 @@
+#pragma once
+
+// The desktop app's storage file (docs/en/architecture/HOST.md): one JSON object of string values
+// by key, in the per-user app data folder. It holds what the browser keeps in localStorage (the
+// session, its kept copies, the settings), since the UI's origin (a random port) changes on every
+// launch.
+//
+// - The page reads it synchronously at document creation (an init script fetches it from the
+//   embedded server with a per-process token), so a reload sees the current file.
+// - The page writes it through the `writeStorage` binding: the whole object, atomically (a temp
+//   file in the same folder, then a replace).
+// - A file that can't be read as such an object is kept aside under
+//   `storage.unreadable.<UTC time>.json` (never deleted) and the page starts empty; the next read
+//   tells the page the kept file's name, once.
+
+#include <filesystem>
+#include <string>
+#include <httplib.h>
+#include <webview.h>
+
+namespace HostStorage {
+
+constexpr const char* FILE_NAME = "storage.json";
+// Route of the embedded server that serves the file to the init script
+constexpr const char* ROUTE = "/__bineye/storage";
+
+/// The folder of the storage file: `%APPDATA%\BinEye` on Windows,
+/// `~/Library/Application Support/BinEye` on macOS, `$XDG_CONFIG_HOME/BinEye` (`~/.config/BinEye`)
+/// on Linux.
+std::filesystem::path directory();
+
+/// Registers the route that serves the file. Before any catch-all route.
+void registerRoutes(httplib::Server& svr);
+
+/// Registers `writeStorage` and the init script that sets `window.bineye.storage` and
+/// `window.bineye.storageUnreadable`. `serverPort` is the embedded server's port.
+void registerBindings(webview::webview& w, int serverPort);
+
+/// Validates `json` (an object of string values) and writes it atomically. Returns the binding's
+/// result: `{"success":true}` or `{"success":false,"error":"..."}`.
+std::string writeStorage(const std::string& json);
+
+} // namespace HostStorage

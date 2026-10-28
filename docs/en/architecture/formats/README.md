@@ -21,16 +21,19 @@ reads the legacy session once, without ever writing it (R2b).
 | Data | Where | Key / name | Format | Hosts |
 | --- | --- | --- | --- | --- |
 | Document | A file (browser File System Access, desktop `readFile`/`writeFile`, VS Code text document) | `*.words.bineye` (Open also accepts `*.bineye`) | JSON, 2-space indent; 2.0 writes v2, reads v1 and v2 | all |
-| Session | `localStorage` | `bineye.session` | session v2: plain JSON wrapping document v2 | browser, PWA, desktop |
+| Session | `localStorage` | `bineye.session` | session v2: plain JSON wrapping document v2 | browser, PWA |
+| Session | the desktop's storage file (`%APPDATA%\BinEye\storage.json`), one JSON object of strings ([Hosts](../HOST.md#the-storage-file)) | key `bineye.session` | same string | desktop |
 | Session | `vscodeApi.getState()` object | property `bineye.session` | same string | VS Code |
 | Legacy session (read once, never written) | `localStorage` / `getState()` object | `bits-sheets-storage` | superjson in superjson | the same hosts |
 | Unreadable session | same storage as the session | `bineye.session.unreadable.<ISO timestamp>` | the raw value that couldn't be read | all |
+| Unreadable storage file | next to it | `storage.unreadable.<UTC time>.json` | the whole file that couldn't be read | desktop |
 | Untitled backups | Extension `workspaceState` | `bineye.untitledBackups` | `Record<uri, document text>` | VS Code extension |
-| Words settings (branch only) | `localStorage` | `tool-words-settings` (unreadable: `tool-words-settings.unreadable.<ISO timestamp>`) | JSON | all, VS Code included |
+| Words settings (branch only) | `localStorage`; the storage file on the desktop | `tool-words-settings` (unreadable: `tool-words-settings.unreadable.<ISO timestamp>`) | JSON | all, VS Code included |
 | Theme | `localStorage` | `joy-mode`, `joy-color-scheme-light`, `joy-color-scheme-dark` | MUI Joy's own | all |
 
-The desktop app's origin changes per launch (random port), so its localStorage session is effectively
-not kept between launches.
+The desktop app's origin changes per launch (random port), so its localStorage is effectively not kept
+between launches: the desktop keeps the session and the settings in its storage file instead (2.0; the
+1.5.4 desktop app kept nothing, and there is nothing to migrate).
 
 ## Code
 

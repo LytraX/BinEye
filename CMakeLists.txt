@@ -115,8 +115,10 @@ add_executable(BinEye
     src-bin/infrastructure/ClipboardBindings.cpp
     src-bin/infrastructure/ExternalUrlBindings.cpp
     src-bin/infrastructure/FrontPackageInfo.cpp
+    src-bin/infrastructure/HostStorage.cpp
     src-bin/infrastructure/IconManager.cpp
     src-bin/infrastructure/Server.cpp
+    src-bin/infrastructure/WindowClose.cpp
 )
 
 # On macOS, compile as Objective-C++ to use AppKit

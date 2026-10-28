@@ -4,6 +4,7 @@
 #include <cmrc/cmrc.hpp>
 #include "utils/PathUtils.h"
 #include "infrastructure/Console.h"
+#include "infrastructure/HostStorage.h"
 
 CMRC_DECLARE(assets); // Declare the resource namespace for "dist/"
 
@@ -50,6 +51,9 @@ std::unordered_map<std::string, std::string> mimeTypes = {
 /// Initialize the server. Must be called before start().
 /// exePath: argv[0] path to determine dist location in release.
 void initialize(const std::filesystem::path& exePath) {
+    // Before the release catch-all route
+    HostStorage::registerRoutes(svr);
+
 #ifdef BINEYE_DEBUG
     isDev = true;
     fmtprint("[Server] Dev mode: ready for custom handlers or proxy\n");

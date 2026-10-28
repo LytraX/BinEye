@@ -14,7 +14,8 @@ legacy session fixture).
 
 | Host | Storage |
 | --- | --- |
-| Browser, PWA, desktop | `localStorage["bineye.session"]` (the string) |
+| Browser, PWA | `localStorage["bineye.session"]` (the string) |
+| Desktop | the storage file, `%APPDATA%\BinEye\storage.json` on Windows: key `bineye.session` of its JSON object (the same string). See [Hosts](../HOST.md#the-storage-file). localStorage is not used: its origin changes on every launch |
 | VS Code webview | `vscodeApi.getState()["bineye.session"]` (the same string). The state object is read, the key set and the object passed back to `setState`, as for the legacy key. localStorage is not used for the session |
 
 The legacy key `bits-sheets-storage` stays where it is, in the same storage (see
@@ -133,8 +134,8 @@ Nothing BinEye stored is overwritten because BinEye couldn't read it.
 
 - **`bineye.session` unreadable:** the raw value is copied unchanged to
   `bineye.session.unreadable.<ISO timestamp>` (for example
-  `bineye.session.unreadable.2026-10-27T12:46:51.495Z`), in the same storage (localStorage, or the
-  VS Code state object). The store starts empty and a snack says that the previous session couldn't be
+  `bineye.session.unreadable.2026-10-27T12:46:51.495Z`), in the same storage (localStorage, the
+  desktop's storage file, or the VS Code state object). The store starts empty and a snack says that the previous session couldn't be
   restored and was kept (or that it was saved by a newer version). Then the app continues normally:
   the next write writes `bineye.session`.
   - If the app restarts before anything is written, the same value is still under
@@ -150,6 +151,9 @@ Nothing BinEye stored is overwritten because BinEye couldn't read it.
   session (no sheets) under `bineye.session`, stops writing the session and reloads. An empty
   session is stored rather than none, so the legacy key isn't migrated again. In VS Code the page
   offers Reload only: the file is the source there.
+- **Desktop: a storage file that can't be read at all** (not a JSON object of strings): the host
+  keeps the whole file aside as `storage.unreadable.<UTC time>.json`, and the app starts empty with
+  the same snack ([Hosts](../HOST.md#the-storage-file)).
 - There is no "export raw data" action yet (R6). The unreadable and crashed keys are never removed
   by the app.
 
@@ -178,5 +182,5 @@ webview). Loading it:
 | Legacy reader (frozen): `readLegacySession` (plain data), `legacySessionToV2`, `parseLegacySession` | `src-shared/typescript/format/session/legacy/` |
 | Storage: the reading steps, migration, unreadable copies, the notice; session ↔ stores (`sessionFromStores`, `restoreSession`) | `src-app/features/tools/words/stores/session-storage.ts` |
 | When it is written (the subscriber, the flushes) | `src-app/features/tools/words/stores/persistence.ts` |
-| Host storage (localStorage or VS Code state), `keepUnreadable` | `src-app/utils/store/host-storage.ts` |
+| Host storage (localStorage, the desktop's storage file or VS Code state), `keepUnreadable` | `src-app/utils/store/host-storage.ts`; the desktop's file in `desktop-storage.ts` and `src-bin/infrastructure/HostStorage.cpp` |
 | VS Code document load | `src-app/features/index-controller/load-vscode-document.ts` |

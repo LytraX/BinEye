@@ -19,7 +19,12 @@ import {
   SESSION_KEY,
 } from '@shared/format/session';
 import { showSnack } from '@shared/ui/snack';
-import { hostStorage, keepUnreadable, KeyValueStorage } from '@utils/store/host-storage';
+import {
+  hostStorage,
+  hostStorageUnreadable,
+  keepUnreadable,
+  KeyValueStorage,
+} from '@utils/store/host-storage';
 import pkg from '@root/package.json';
 import { useDocumentStore } from './document-store';
 import { emptyDocument, toDocument } from './document/sheets';
@@ -28,8 +33,9 @@ import { useViewStateStore } from './view-state-store';
 /** Why the previous session wasn't restored */
 export type SessionRestoreNotice = 'unreadable' | 'newerVersion';
 
-// Set while the store rehydrates (module load, before the snackbar exists); shown by the app
-let pendingNotice: SessionRestoreNotice | null = null;
+// Set while the store rehydrates (module load, before the snackbar exists); shown by the app. On
+// the desktop, a storage file the host couldn't read (and kept aside) gets the same notice.
+let pendingNotice: SessionRestoreNotice | null = hostStorageUnreadable ? 'unreadable' : null;
 
 /**
  * The stored session (session v2, or the legacy session converted once), or null to start empty.

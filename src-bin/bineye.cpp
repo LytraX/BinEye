@@ -15,6 +15,8 @@
 #include "infrastructure/AcknowledgeBackend.h"
 #include "infrastructure/FileSystemBindings.h"
 #include "infrastructure/ExternalUrlBindings.h"
+#include "infrastructure/HostStorage.h"
+#include "infrastructure/WindowClose.h"
 #include "infrastructure/InitializeFrontend.h"
 #include "system/CliArgs.h"
 #include "utils/PathUtils.h"
@@ -54,6 +56,10 @@ int main(int argc, char* argv[]) {
 
     // Initialize frontend with CLI data
     InitializeFrontend::initialize(w, cliResult);
+
+    // The storage file (after window.bineye exists), and closing without losing its last write
+    HostStorage::registerBindings(w, Server::serverPort);
+    WindowClose::install(w);
 
     // w.bind("startLongTask", [&](const std::string &raw) -> std::string {
     //     // parse with json-c

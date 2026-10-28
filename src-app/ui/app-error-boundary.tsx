@@ -11,8 +11,11 @@ import pkg from '@root/package.json';
 
 interface AppErrorBoundaryProps {
   children: ReactNode;
-  /** Put the stored session aside before the reload; without it, only Reload is offered */
-  onStartEmpty?: () => void;
+  /**
+   * Put the stored session aside before the reload (the reload waits for a returned promise);
+   * without it, only Reload is offered
+   */
+  onStartEmpty?: () => Promise<void> | void;
 }
 
 interface AppErrorBoundaryState {
@@ -78,8 +81,10 @@ export class AppErrorBoundary extends Component<AppErrorBoundaryProps, AppErrorB
   };
 
   private handleStartEmpty = () => {
-    this.props.onStartEmpty?.();
-    location.reload();
+    // The desktop writes its storage file asynchronously: reload once it is written
+    void Promise.resolve(this.props.onStartEmpty?.())
+      .catch((error: unknown) => console.error('Could not put the session aside', error))
+      .finally(() => location.reload());
   };
 
   render() {

@@ -27,8 +27,11 @@ valtio with `valtio-persist`; the stored data and the timing are the same).
   a scale is chosen. When it is absent (values stored before it, and the defaults) or not one of 1,
   2, 3, 4, it reads as 2 (`exportPngScale()` in the store).
 
-- Stored in `localStorage` in every host, VS Code included (unlike the session).
-- Written 100 ms after a change; nothing is written until the first change.
+- Stored in `localStorage` in the browser, the PWA and VS Code (in VS Code, unlike the session, not in
+  the webview state). On the desktop it is a key of the storage file, like the session
+  ([Hosts](../HOST.md#the-storage-file)).
+- Written 100 ms after a change, or right away when the storage is flushed (the page is hidden, the
+  desktop window is closing); nothing is written until the first change.
 - Read once, when the module loads (synchronously). The stored object is merged over the defaults
   with a **shallow** spread: a stored `sheets` replaces the whole default `sheets`, so a setting added to
   the defaults later is missing for users who already have a stored value.
@@ -37,8 +40,8 @@ valtio with `valtio-persist`; the stored data and the timing are the same).
 **Unreadable values.** A stored value that isn't JSON, isn't a JSON object, or has a `sheets` (or
 `sheets.calculator`) that isn't an object is unreadable:
 
-- the raw value is copied unchanged to `tool-words-settings.unreadable.<ISO timestamp>` in
-  localStorage (not copied again when such a key already holds exactly that value, for example after
+- the raw value is copied unchanged to `tool-words-settings.unreadable.<ISO timestamp>` in the
+  same storage (not copied again when such a key already holds exactly that value, for example after
   a restart without a change);
 - the defaults are used, and the app starts normally. No snack is shown;
 - `tool-words-settings` itself is left as it is until the first settings change writes it.
@@ -51,4 +54,5 @@ top-level `await` threw and the app didn't start.
 MUI Joy's `CssVarsProvider` (`src-app/app.tsx`, `defaultMode="dark"`) keeps its own keys in
 `localStorage`: `joy-mode`, `joy-color-scheme-light` and `joy-color-scheme-dark`. Each is written with
 its default on start when it is absent. They are not app data: there is no mode switch in the UI, and nothing needs to
-migrate them.
+migrate them. They stay in `localStorage` on the desktop too (not in its storage file), so there they
+are written again on every launch.

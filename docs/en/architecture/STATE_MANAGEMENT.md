@@ -120,7 +120,7 @@ The active sheet's store gets the sheet when the sheet becomes active (`setActiv
 
 | Subscriber | On | Does |
 | --- | --- | --- |
-| Session | a document or view-state change | writes `bineye.session` (session v2) 250 ms after the last change; `pagehide` and `visibilitychange` to hidden write a pending session at once |
+| Session | a document or view-state change | writes `bineye.session` (session v2) 250 ms after the last change; `pagehide` and `visibilitychange` to hidden write a pending session at once (`flushSession`), and flush the host storage. On the desktop the storage file is written asynchronously; `flushSession` resolves when it is, and the host waits for it before closing the window ([Hosts](HOST.md#closing)) |
 | VS Code sync | a document change (not a view change), in VS Code | sends `updateDocument` 300 ms after the last change |
 | Unsaved flag | a document change, outside VS Code | sets `isUnsaved` |
 

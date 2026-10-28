@@ -2,7 +2,9 @@
  * Side effects of the document and view state, as store subscribers. Actions never touch storage
  * or VS Code; these do:
  * - **Session:** the session (`bineye.session`) is written 250 ms after the document or the
- *   persisted view state last changed, and right away when the page is hidden or closed.
+ *   persisted view state last changed, and right away when the page is hidden or closed. On the
+ *   desktop the storage file's write is flushed too, and the host waits for it before closing the
+ *   window (`window.bineye.beforeClose`).
  * - **VS Code sync:** after a document change (not a view change), the document is sent to the
  *   extension (`updateDocument`), 300 ms after the last change. Not for a load. (Views write
  *   nothing on their own after a load: there is no settle time.)
@@ -15,7 +17,8 @@
  */
 import debounce from 'lodash.debounce';
 import { toDocumentJson } from '@shared/format/document';
-import { isVSCode, vscodeApi } from '@utils/system';
+import { flushHostStorage } from '@utils/store/host-storage';
+import { isCppBackend, isVSCode, vscodeApi } from '@utils/system';
 import { DocumentData, useDocumentStore } from './document-store';
 import { useViewStateStore } from './view-state-store';
 import { keepCrashedSession, restoreSession, writeSession } from './session-storage';
@@ -66,21 +69,27 @@ export function onBeforeSessionFlush(flush: () => void): () => void {
   return () => beforeFlush.delete(flush);
 }
 
-/** Write a pending session now, after the pending writes registered with `onBeforeSessionFlush` */
-export function flushSession(): void {
+/**
+ * Write a pending session now, after the pending writes registered with `onBeforeSessionFlush`,
+ * and flush the host storage. Resolves when the desktop's storage file is written.
+ */
+export function flushSession(): Promise<void> {
   beforeFlush.forEach(flush => flush());
   sessionWrite.flush();
+  return flushHostStorage();
 }
 
 /**
  * After a render error, before a reload: keep the stored session under a crashed key, store an
  * empty one, and stop writing the session (a pending write, or the one when the page is hidden,
  * would store the state that crashed again). Not for VS Code, where the file is the source.
+ * Resolves when the desktop's storage file is written: reload after that.
  */
-export function startEmptyAfterCrash(): void {
+export function startEmptyAfterCrash(): Promise<void> {
   sessionStopped = true;
   sessionWrite.cancel();
   keepCrashedSession();
+  return flushHostStorage();
 }
 
 function documentChanged(state: DocumentData, previous: DocumentData): boolean {
@@ -106,10 +115,15 @@ useDocumentStore.subscribe((state, previous) => {
 useViewStateStore.subscribe(() => sessionWrite());
 
 if (typeof window !== 'undefined') {
-  window.addEventListener('pagehide', flushSession);
+  window.addEventListener('pagehide', () => void flushSession());
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') {
-      flushSession();
+      void flushSession();
     }
   });
+
+  // The desktop host asks before closing the window and waits for the storage file's write
+  if (isCppBackend) {
+    window.bineye.beforeClose = flushSession;
+  }
 }

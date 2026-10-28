@@ -1,15 +1,22 @@
 /**
  * Words settings (docs/en/architecture/formats/OTHER_PERSISTED_DATA.md): a small zustand store
- * kept in localStorage under `tool-words-settings` (in every host, VS Code included).
+ * kept under `tool-words-settings` in the settings storage: the storage file on the desktop,
+ * localStorage everywhere else (VS Code included).
  * - Read once, when this module loads. The stored object is merged over the defaults with a
  *   shallow spread, as before. A value that can't be read is kept under
  *   `tool-words-settings.unreadable.<ISO timestamp>` and the defaults are used.
- * - Written 100 ms after a change; nothing is written until the first change.
+ * - Written 100 ms after a change, or when the storage is flushed (page hidden, window closing);
+ *   nothing is written until the first change.
  */
 import { create } from 'zustand';
 import debounce from 'lodash.debounce';
 import { WordsSettings } from '@domain/settings';
-import { keepUnreadable, KeyValueStorage, localStorageStorage } from '@utils/store/host-storage';
+import {
+  keepUnreadable,
+  KeyValueStorage,
+  onBeforeStorageFlush,
+  settingsStorage,
+} from '@utils/store/host-storage';
 
 export const SETTINGS_KEY = 'tool-words-settings';
 const WRITE_DELAY = 100;
@@ -31,7 +38,7 @@ function isReadable(value: unknown): value is Partial<WordsSettings> {
 }
 
 /** The stored settings over the defaults; the defaults when nothing (readable) is stored */
-export function readSettings(storage: KeyValueStorage = localStorageStorage): WordsSettings {
+export function readSettings(storage: KeyValueStorage = settingsStorage): WordsSettings {
   const raw = storage.getItem(SETTINGS_KEY);
 
   if (raw === null) {
@@ -78,13 +85,14 @@ function settingsData({ setCalculatorSetting: _, ...settings }: WordsSettingsSto
 }
 
 const writeSettings = debounce(() => {
-  localStorageStorage.setItem(
+  settingsStorage.setItem(
     SETTINGS_KEY,
     JSON.stringify(settingsData(useWordsSettingsStore.getState()))
   );
 }, WRITE_DELAY);
 
 useWordsSettingsStore.subscribe(() => writeSettings());
+onBeforeStorageFlush(() => writeSettings.flush());
 
 export function useWordsSettings(): WordsSettings {
   return { sheets: useWordsSettingsStore(state => state.sheets) };
