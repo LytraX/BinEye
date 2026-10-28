@@ -36,6 +36,7 @@ const V2_FIXTURES = [
   'edge-cases/v2-bit-range.words.bineye',
   'edge-cases/v2-composer-converter.words.bineye',
   'edge-cases/v2-unknown-operation.words.bineye',
+  ...listFixtures('export').map(name => `export/${name}`),
 ];
 
 function read(input: unknown): DocumentV2 {

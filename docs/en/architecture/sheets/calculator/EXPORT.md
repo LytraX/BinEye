@@ -1,6 +1,6 @@
 Status: Approved (2026-10-28). The open questions were answered as recommended. Built: task 25
 (scene, walker, renderer), task 26 (CSS features, canvas drawers, skip markers) and task 27 (Export
-menu, web saving). Tasks 28–30 are not built yet.
+menu, web saving) and task 28 (e2e scripts, fixtures, golden SVGs). Tasks 29–30 are not built yet.
 
 # Calculator Sheet: Export
 
@@ -516,15 +516,27 @@ against the screen.
 ### Golden SVGs (jest)
 
 - Input: **scene fixtures**, `ExportScene` JSON captured once from the fixture sheets in the browser
-  by `scripts/e2e/export-scenes.mjs` and committed (`features/calculator/export/__fixtures__/`).
-  Output: committed golden SVGs, compared as exact strings.
+  by `scripts/e2e/export-scenes.mjs` and committed (`features/calculator/export/__fixtures__/`
+  `<name>.scene.json`: `all-kinds`, `bits-1024`). The script commits zoom 100 % and runs the
+  export's prepare step before measuring.
+  Output: committed golden SVGs (`__fixtures__/<name>.svg`), compared as exact strings by
+  `export-goldens.test.ts` (built in task 28; about 30 ms for both). A failure lists the differing
+  lines. The goldens are written only with `UPDATE_EXPORT_GOLDENS=1`, never by a normal run; how to
+  run it is in [`scripts/e2e/README.md`](../../../../../scripts/e2e/README.md). CRLF in a checked-out
+  golden is read as LF.
 - Stable by construction:
   - numbers rounded to 2 decimals;
   - ids numbered per export (`g1`, …);
   - fixed attribute order;
-  - fonts replaced by a placeholder rule (`fonts: 'test'`);
+  - fonts replaced by a placeholder (`fonts: '/* fonts */'`); with it swapped back for the
+    `@font-face` rules, a golden equals the browser's SVG export of that sheet byte for byte
+    (checked in task 28);
   - no dates or random ids;
   - DOM order kept.
+
+  Task 28 checked it: two captures give identical scenes, and the goldens regenerated in a fresh
+  clone (another time zone and locale) are byte-identical. The test also checks that every id is
+  an export id (`g<n>`, or `c<n>-<n>` from a canvas drawer) and that there is no `foreignObject`.
 - A scene fixture changes only when the screen changes. The capture script regenerates them, and
   the diff of the scene JSON shows what moved (review it like a snapshot).
 - Unit tests next to it: text anchoring, `rgba` → opacity, gradient and checkerboard defs, line
@@ -540,13 +552,19 @@ against the screen.
 
 ### PNG against the screen (browser, CDP)
 
-- `scripts/e2e/export-vs-screen.mjs` (D12): loads the fixture, exports PNG at 1×, captures each node
-  at 100 % zoom and compares; the method is the prototype's `03-compare.mjs`. Zoom 100 % is
+- `scripts/e2e/export-vs-screen.mjs` (D12, built in task 28; how to run it is in
+  [`scripts/e2e/README.md`](../../../../../scripts/e2e/README.md)): loads each fixture, exports PNG at
+  1×, captures each node at 100 % zoom and compares; the method is the prototype's `03-compare.mjs`.
+  A node larger than the free part of the sheet (the minimap covers its bottom-right corner) is
+  captured in tiles, and its score is over all its tiles. It exits 1 when a check fails. It also
+  checks that Export is disabled on the empty fixture sheet. Zoom 100 % is
   **committed** before the captures: canvases render at the sheet's settled (stored) zoom, so
   captured right after a `commit: false` zoom change from the fit zoom they are blurry bitmaps scaled
   up (task 26: the Bits Mapper scored 9.1 % against its blurry screen canvas, 2.9 % against the
   sharp one).
-- Results (task 26, Chrome Beta 157): every node 0.2–4.7 %, mean 2.1 %; the SVG rendered by
+- Results (task 26, Chrome Beta 157; the same in task 28 with the committed script): every node
+  0.2–4.7 %, mean 2.1 %; `bits-1024`: the Number Link 4.1 % (2 tiles), the Bits Monitor 0.0 %
+  (4 tiles); the SVG rendered by
   Inkscape 1.4 at 96 dpi: 0.4–9.0 %, mean 4.1 % (Inkscape ignores `@font-face` and draws the text in
   fallback fonts: the widths differ, the vector content matches).
 - **Tolerances**: a node passes when at most **6 %** of its pixels differ by more than 48 in some
@@ -556,18 +574,23 @@ against the screen.
 - Also checked by the script:
   - zoom invariance: scenes at 46 %, 100 % and 250 % equal within 0.05 px;
   - no `foreignObject` in the SVG;
-  - the SVG renders in Inkscape when `inkscape` is on PATH (`--export-type=png`, then the per-node
-    check again). Without Inkscape this check is skipped and the script says so. This is a
+  - the SVG renders in Inkscape when `inkscape` is on PATH or given with `--inkscape <path>`
+    (`--export-type=png`, then the per-node check again, reported only). Without Inkscape this check is skipped and the script says so. This is a
     developer check only: neither the app, the build nor `npm run check` needs Inkscape.
 
 ### Fixtures
 
-- `calculator-all-kinds.words.bineye` (from this task's evidence, `all-kinds.packed.words.bineye`):
+The documents are in `src-shared/typescript/format/__fixtures__/export/` (rows in that folder's
+README), normalised by the codec and part of the v2 round-trip test:
+
+- `calculator-all-kinds.words.bineye` (the task 24 evidence's `all-kinds.packed.words.bineye`,
+  unchanged: it still has every kind), sheet `calcAll`:
   every kind; a negative signed Number; a Number Link; every empty state; a red Bit Range output; a
   red Integer Words word; an 8-bit input on a Color monitor; an unknown kind.
-- `resolution-1024` (existing edge case) plus a 1024-bit Bits Monitor (2116 px tall): PNG size
-  limits and wrapped grids.
-- An empty calculator sheet: Export disabled.
+- `calculator-bits-1024.words.bineye`, sheet `calc1024`: the `resolution-1024` edge case's number
+  sheet, and a Number Link to it feeding a 1024-bit Bits Monitor (2116 px tall): PNG size limits,
+  wrapped grids, nodes captured in tiles.
+- `calculator-empty.words.bineye`, sheet `calcEmpty`: an empty calculator sheet, Export disabled.
 
 ## Implementation outline
 
@@ -576,7 +599,7 @@ against the screen.
 | 25 | **Scene, walker, renderer** (built) | `scene.ts`, `measure-scene.ts`, `render-svg.ts`, `fonts.ts`, `rasterize.ts`, `export-sheet.ts`. Prepare step; boxes, text runs and line splitting, inputs, icons, lines, bounds; embedded Inter; `data:`-URL rasterising with limits. Delete `export-node-frame.ts`, `export-content.ts`, `exportContent` and the kinds' `export.ts`; update `types.ts`, `registry.ts`, `NODE_KINDS.md` | Renderer unit tests with golden files; tsc/eslint/jest/build. Browser: all-kinds export compared per node; nodes with only boxes and text (Number, operations, converters, Number Monitor) ≤ 6 % | L | before merge |
 | 26 | **CSS features, canvases, skip markers** (built) | gradients, checkerboard, rotation, per-side borders, shadow, `opacity`, `rgba`; `registerCanvasExport` in the five canvas components; `SvgContext2D` additions; `data-export="skip"` per Q1; development warnings for unsupported styles | Unit tests for the new primitives; browser: every node ≤ 6 %, mean ≤ 4 %; Inkscape render of the fixture | M | before merge |
 | 27 | **Export menu and web saving** (built) | `calculator-sheet-toolbar.tsx` (menu, scale, progress), words settings `exportPngScale`, i18n keys, `save-export.ts`, `FileSystemAdapter.saveFile` with Blob | Browser: one toolbar row at 1584 px; SVG and PNG through the picker; cancel is silent; the scale is remembered after a reload | M | before merge |
-| 28 | **e2e and goldens** | `scripts/e2e/export-scenes.mjs`, `scripts/e2e/export-vs-screen.mjs`, the fixtures above, committed scene fixtures and golden SVGs | The scripts pass on the fixtures; the README says how to run them | M | before merge |
+| 28 | **e2e and goldens** (built) | `scripts/e2e/export-scenes.mjs`, `scripts/e2e/export-vs-screen.mjs`, the fixtures above, committed scene fixtures and golden SVGs | The scripts pass on the fixtures; the README says how to run them | M | before merge |
 | 29 | **Desktop binary write** | `FileSystemBindings.{h,cpp}` `writeBinaryFile`, `global.d.ts`, `save-export.ts` desktop branch; desktop save result checked | Also fixes `writeFile`: binary mode (no `
 ` → `
 ` on Windows) and UTF-8 paths (`std::filesystem::u8path`), which affect document saving too. Build the desktop app; export SVG and PNG at 1× and 4× from it; open both; a non-ASCII file name for the PNG and for a saved document; a saved document keeps LF line endings | S–M | before merge (Q2) |
