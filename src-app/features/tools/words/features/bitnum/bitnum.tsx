@@ -8,10 +8,11 @@ import { useSign, useWord } from '@/words/stores/number-sheet-hooks';
 import { BitnumOperationIcon } from '@/words/ui/bitnum-operation-icon';
 import { NumToolbar } from '@/words/ui/num-toolbar';
 import { useBitnumHandler } from './use-bitnum-handler';
-import { NumContainer } from './num-container';
+import { NumContainer, SET_BIT_COLOR } from './num-container';
 import { NumberInput } from './number-input';
 import { Header } from './header';
 import { Bits } from './bits';
+import { blockMinWidth } from './block-widths';
 
 interface BitNumProps extends DataAttributes {
   sheetId: SheetId;
@@ -53,7 +54,7 @@ function BitNumComponent({
     <NumContainer
       {...dataAttrs}
       isFocused={isFocused}
-      minWidth={(bits / 8) * 140}
+      minWidth={blockMinWidth(bits)}
       onMouseDown={handleMouseDown}
       onFocus={handleFocus}
     >
@@ -159,6 +160,8 @@ function BitNumComponent({
             bits={bits}
             intValue={intValue}
             focused={isFocused}
+            selectedColor={SET_BIT_COLOR}
+            minWidth={blockMinWidth(bits)}
             labels={bitLabels}
             onBitPress={handleBitTogglePress}
           />

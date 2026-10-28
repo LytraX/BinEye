@@ -1,9 +1,10 @@
-import { memo } from 'react';
+import { memo, useState } from 'react';
 import { Box } from '@mui/joy';
 import { SheetId } from '@shared/tools/words/domain/sheet';
 import { BlocksMinimap } from '@/words/ui/blocks-minimap';
 import { BlocksMinimapProps } from '@/words/ui/blocks-minimap';
 import { NumberRows, useFocusedRowIndex } from '@/words/stores/number-sheet-hooks';
+import { BitGridColorsContext, createBitGridColorsReader } from '../../bitnum/bit-grid-colors';
 import { NumGroup, rowScrollKey } from '../../num-group';
 import { BitsSheetToolbar } from './bits-sheet-toolbar';
 import { useBitsSheetHandler } from './use-bits-sheet-handler';
@@ -48,62 +49,66 @@ function BitsSheetComponent() {
     handleRowScroll,
     handleVerticalScroll,
   } = useBitsSheetHandler();
+  // The grids' theme colours, read once for the view (at the first grid drawn)
+  const [readGridColors] = useState(createBitGridColorsReader);
 
   return (
-    <div
-      style={{
-        display: 'grid',
-        gridTemplateRows: 'auto 1fr',
-        gridTemplateColumns: '1fr auto',
-        width: '100%',
-      }}
-    >
-      <BitsSheetToolbar sheetId={sheetId} sx={{ gridColumn: '1 / -1' }} />
-      <Box
-        ref={blocksScrollableRef}
-        data-scrollable="true"
-        sx={{
-          overflowY: 'auto',
-          scrollbarWidth: 'none',
-          msOverflowStyle: 'none',
-          px: 1,
+    <BitGridColorsContext value={readGridColors}>
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateRows: 'auto 1fr',
+          gridTemplateColumns: '1fr auto',
+          width: '100%',
         }}
       >
-        {rows.integers.map(({ bits, blocksCount, visible }) => (
+        <BitsSheetToolbar sheetId={sheetId} sx={{ gridColumn: '1 / -1' }} />
+        <Box
+          ref={blocksScrollableRef}
+          data-scrollable="true"
+          sx={{
+            overflowY: 'auto',
+            scrollbarWidth: 'none',
+            msOverflowStyle: 'none',
+            px: 1,
+          }}
+        >
+          {rows.integers.map(({ bits, blocksCount, visible }) => (
+            <NumGroup
+              ref={setNumberRef(rowScrollKey('integer', bits))}
+              key={`bitnum-${bits}`}
+              sheetId={sheetId}
+              type="integer"
+              bits={bits}
+              blocksCount={blocksCount}
+              isVisible={visible}
+              restoreKey={shown}
+              onRowScroll={handleRowScroll}
+            />
+          ))}
           <NumGroup
-            ref={setNumberRef(rowScrollKey('integer', bits))}
-            key={`bitnum-${bits}`}
+            ref={setNumberRef(rowScrollKey('color32', 32))}
             sheetId={sheetId}
-            type="integer"
-            bits={bits}
-            blocksCount={blocksCount}
-            isVisible={visible}
+            type="color32"
+            bits={32}
+            blocksCount={rows.color.blocksCount}
+            isVisible={rows.color.visible}
             restoreKey={shown}
             onRowScroll={handleRowScroll}
           />
-        ))}
-        <NumGroup
-          ref={setNumberRef(rowScrollKey('color32', 32))}
+        </Box>
+        <VerticalMinimap
           sheetId={sheetId}
-          type="color32"
-          bits={32}
-          blocksCount={rows.color.blocksCount}
-          isVisible={rows.color.visible}
+          rows={rows}
+          contentRef={blocksScrollableRef}
+          savedPosition={savedVerticalPosition}
           restoreKey={shown}
-          onRowScroll={handleRowScroll}
+          hasScroll={hasVerticalScroll}
+          setHasScroll={setHasVerticalScroll}
+          onScroll={handleVerticalScroll}
         />
-      </Box>
-      <VerticalMinimap
-        sheetId={sheetId}
-        rows={rows}
-        contentRef={blocksScrollableRef}
-        savedPosition={savedVerticalPosition}
-        restoreKey={shown}
-        hasScroll={hasVerticalScroll}
-        setHasScroll={setHasVerticalScroll}
-        onScroll={handleVerticalScroll}
-      />
-    </div>
+      </div>
+    </BitGridColorsContext>
   );
 }
 

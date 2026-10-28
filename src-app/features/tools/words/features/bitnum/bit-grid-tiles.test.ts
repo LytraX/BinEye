@@ -1,5 +1,5 @@
 import { MAX_BACKING_SIZE } from '@ui/canvas/canvas-scale';
-import { cellEdges, gridTiles } from './bit-grid-tiles';
+import { cellEdges, estimatedTileCount, gridTiles, gridTotalWidth } from './bit-grid-tiles';
 
 describe('cellEdges', () => {
   it('spreads the remainder over the first cells', () => {
@@ -43,5 +43,25 @@ describe('gridTiles', () => {
       { from: 0, to: 1 },
       { from: 1, to: 2 },
     ]);
+  });
+});
+
+describe('gridTotalWidth', () => {
+  it('draws whole px, one less than the box', () => {
+    expect(gridTotalWidth(17920)).toBe(17919);
+    expect(gridTotalWidth(139.6)).toBe(139);
+    expect(gridTotalWidth(0)).toBe(0);
+  });
+});
+
+describe('estimatedTileCount', () => {
+  it('counts the tiles of a grid at its block minimum width (bits / 8 × 140 px)', () => {
+    expect(estimatedTileCount(140, 8, 1)).toBe(1);
+    expect(estimatedTileCount(2240, 128, 1)).toBe(1);
+    expect(estimatedTileCount(2240, 128, 2)).toBe(2);
+    expect(estimatedTileCount(4480, 256, 1)).toBe(2);
+    expect(estimatedTileCount(8960, 512, 1)).toBe(3);
+    expect(estimatedTileCount(17920, 1024, 1)).toBe(5);
+    expect(estimatedTileCount(17920, 1024, 2)).toBe(9);
   });
 });

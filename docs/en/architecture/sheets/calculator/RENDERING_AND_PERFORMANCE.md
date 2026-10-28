@@ -145,7 +145,7 @@ The sheet subscribes to the document store and to the calculator store's `sheetI
 
 ## Canvases
 
-Canvases are bitmaps: when the world layer is scaled up, the browser stretches them and they blur, unlike DOM text and SVG. Canvas components use `useCanvasScale()` (device pixel ratio × `CanvasRenderScaleContext`) and `prepareCanvas()` to render at the displayed resolution. The calculator provides the persisted (settled) zoom as the render scale, so canvases redraw once per zoom gesture, not per frame. Backing stores are capped at 4096 px per side (`MAX_BACKING_SIZE`); the bits sheet's bit grids are tiled into several canvases when wider. `prepareCanvas(..., { willReadFrequently: true })` makes a canvas CPU-backed (not a composited layer of its own); only the bits sheet's grids use it so far, the calculator's canvases are accelerated.
+Canvases are bitmaps: when the world layer is scaled up, the browser stretches them and they blur, unlike DOM text and SVG. Canvas components use `useCanvasScale()` (device pixel ratio × `CanvasRenderScaleContext`) and `prepareCanvas()` to render at the displayed resolution. The calculator provides the persisted (settled) zoom as the render scale, so canvases redraw once per zoom gesture, not per frame. Backing stores are capped at 4096 px per side (`MAX_BACKING_SIZE`); the bits sheet's bit grids are tiled into several canvases when wider. `prepareCanvas(..., { willReadFrequently: true })` makes a canvas CPU-backed (not a composited layer of its own); only the bits sheet's grids use it so far, the calculator's canvases are accelerated. How the bits sheet sizes and draws its grids, and which of its blocks it renders, is in [Bits Sheet](../bits/BITS_SHEET.md#integer-block) (its own notes, not this sheet's).
 
 ## Store
 

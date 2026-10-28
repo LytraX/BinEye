@@ -35,6 +35,22 @@ export function cellEdges(totalWidth: number, cells: number): number[] {
 }
 
 /**
+ * The grid's drawn width in CSS px for its container's border-box width (`clientWidth`): a whole
+ * number of px, one less than the box
+ */
+export function gridTotalWidth(boxWidth: number): number {
+  return Math.max(0, Math.round(boxWidth) - 1);
+}
+
+/**
+ * The tiles a grid needs at its block's minimum width (the block's right border off), so a grid
+ * mounts with its canvases. A block wider than its minimum may need more; the grid adds them then.
+ */
+export function estimatedTileCount(blockMinWidth: number, cells: number, scale: number): number {
+  return gridTiles(cellEdges(gridTotalWidth(blockMinWidth - 1), cells), scale).length;
+}
+
+/**
  * Split the cells into tiles of at most `MAX_BACKING_SIZE` device px each at `scale`, breaking at
  * cell edges, so each tile renders at full scale. One tile when the grid fits. A cell wider than
  * the limit gets a tile of its own (rendered below `scale`).

@@ -2,6 +2,9 @@ import { PropsWithChildren } from 'react';
 import { Box } from '@mui/joy';
 import { DataAttributes } from '@utils/types';
 
+/** A block's set-bit colour: passed to its bit grid, and set as a CSS variable on the block */
+export const SET_BIT_COLOR = '#f9e65c';
+
 interface NumContainerProps extends DataAttributes {
   isFocused: boolean;
   minWidth: number;
@@ -30,7 +33,7 @@ export function NumContainer({
         minWidth,
         backgroundColor: isFocused ? '#000000' : 'transparent',
         borderRight: '1px solid var(--control-border-color)',
-        '--bitnum-selected-bit-color': '#f9e65c',
+        '--bitnum-selected-bit-color': SET_BIT_COLOR,
         ':last-child': {
           borderRight: continuesBorder ? undefined : 0,
         },

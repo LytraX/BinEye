@@ -16,8 +16,9 @@ Paths under `src-app/features/tools/words/` unless they start with `src-`.
 | `features/sheets/bits-sheet/bits-sheet.tsx`, `use-bits-sheet-handler.ts` | The sheet: toolbar, the groups in a vertical scroller, the vertical minimap, ScrLock sync, saved scroll positions |
 | `features/sheets/bits-sheet/keyed-debounce.ts` | One debounce per key: the per-row (and vertical) writers of the saved positions |
 | `features/sheets/bits-sheet/bits-sheet-toolbar.tsx` | Resolution, ScrLock, Converters, Formats |
-| `features/num-group/num-group.tsx` | One group: its horizontal minimap, the single-block portal, the row of blocks |
-| `features/bitnum/` | An integer block: `bitnum.tsx`, `use-bitnum-handler.ts`, `header.tsx`, `number-input.tsx`, `bits.tsx` (the canvas bit grid), `bit-grid-tiles.ts` (its cell edges and tiles), `num-container.tsx` |
+| `features/num-group/num-group.tsx` | One group: its horizontal minimap, the single-block portal, the row's scroller |
+| `features/num-group/row-blocks.tsx`, `use-row-window.ts`, `row-window.ts` | The row's blocks: which of them are rendered (the row window) and the spacers for the others. See [What is rendered](#what-is-rendered) |
+| `features/bitnum/` | An integer block: `bitnum.tsx`, `use-bitnum-handler.ts`, `header.tsx`, `number-input.tsx`, `bits.tsx` (the canvas bit grid), `bit-grid-tiles.ts` (its cell edges and tiles), `grid-size-observer.ts` (the grids' shared `ResizeObserver`), `bit-grid-colors.ts` (the grids' theme colours), `block-widths.ts` (minimum widths), `num-container.tsx` |
 | `features/colornum/` | A Color32 block: `colornum.tsx`, `color-input.tsx`, `color-info.tsx`, `header.tsx` |
 | `ui/blocks-minimap/` | The minimaps (vertical for groups, horizontal for blocks); `geometry.ts`: boxes, thumb, ratio ↔ px |
 | `ui/num-toolbar/` | A block's operation buttons and its "more" menu |
@@ -94,9 +95,12 @@ blocks. Blocks run **least significant first**: block `index` 0 (bits 0 to `bits
 leftmost and its header says `1`. Inside a block the bit grid runs the other way, most
 significant bit on the left.
 
-Every block has a minimum width of `bits / 8 × 140` px (a colour byte 140 px), so **every row of a
-sheet has the same minimum width, resolution / 8 × 140 px** (1,120 px at 64 bits, 17,920 px at
-1024). Rows grow to fill wider windows. Either all rows scroll horizontally or none does; the
+Every block has a minimum width of `bits / 8 × 140` px (a colour byte 140 px; a colour block its
+four bytes, 560 px, plus its 1 px right border, set explicitly **(task 36)**: its automatic minimum
+depended on its own width), so **every row of a sheet has the same minimum width, resolution / 8 ×
+140 px** (1,120 px at 64 bits, 17,920 px at 1024; the colour row 1 px more per border, 17,951 px).
+Rows grow to fill wider windows. A row that scrolls has every block at its minimum width, so a
+block's position in it is known without measuring (the minimaps and the row window use this). Either all rows scroll horizontally or none does; the
 sheet keeps one "rows scroll" flag (`hasHorizontalScroll`) for all of them.
 
 **Single-block rows** (the resolution's own word, and any row with one block) render the block's
@@ -153,6 +157,22 @@ From top to bottom:
      of their own: with accelerated canvases a 1024-bit sheet had ~97 layers and every changed
      frame paid ~60 ms of layerization. Other canvases of the app (the calculator's) are
      accelerated.
+   - **Canvas setup (task 36).** Drawing a grid reads nothing from the layout, so mounting a
+     sheet forces no layout per grid (it forced one per canvas: 261 on show, 524 on open):
+     - Size: one `ResizeObserver` for every grid of the app (`grid-size-observer.ts`), registered
+       in a layout effect. Its first callback, after the layout and before the paint of the
+       frame the grid mounts in, gives the grid's width and draws it; later callbacks redraw on a
+       resize. Value, focus and scale changes redraw (in a layout effect) with the last width.
+       There is no window `resize` listener.
+     - Colours: the border, text and cell background colours come from the CSS
+       (`--control-border-color`, `--color`, `--bitnum-bit-bg-color`), read with
+       `getComputedStyle` once per bits view, at the first grid drawn (`BitGridColorsContext`,
+       provided by the sheet). The app has one theme; a theme switch would provide a new reader.
+       The block's set-bit colour is a prop (`SET_BIT_COLOR` in `num-container.tsx`, which also
+       sets it as `--bitnum-selected-bit-color` on the block).
+     - Tiles: a grid mounts with the canvases its block's minimum width needs at the current
+       scale (`estimatedTileCount`), so a tiled grid renders once on mount. A grid wider than its
+       minimum (a window wider than the row's minimum) that needs more tiles adds them then.
 
 ### Editing a value
 
@@ -208,6 +228,8 @@ MAX buttons.
   converter, colour byte and colour format inputs, also in the single-block portal. Toolbar
   buttons don't focus a block. There is no arrow-key navigation between blocks and no other
   keyboard shortcut on the bits sheet.
+- The focused block stays rendered when its row is scrolled away from it, so it keeps its DOM
+  focus and the text being typed (see [What is rendered](#what-is-rendered)).
 - Focusing does not scroll: there is no focus-into-view of its own. Tab (or a click on a partly
   hidden input) scrolls the input into view, as the browser does; that counts as a user scroll
   (it is saved, ScrLock syncs it, and it ends a pending restore; see [Scroll](#scroll)).
@@ -288,6 +310,49 @@ as the scrollbar of their scroller:
   React render and no read of the children. Edits, focus and sign changes inside the sheet don't
   make the minimaps measure anything.
 
+## What is rendered
+
+**(task 36)** A row renders only the blocks in or near its visible part; a spacer of the right
+width stands for each run of the others, so the row's width, its scroll range and its minimap are
+exactly as with every block rendered. At 1024 bits (1,490 px of row in view) 37–51 of the 287
+blocks are rendered, depending on the scroll positions: 1 of 1 in the 1024-bit row, 2 of 2 at 512,
+2–4 of 4 at 256, 2–4 of 8 at 128, 3–5 of 16 at 64, 4–6 of 32 at 32, 7–9 of 64 at 16, 12–14 of 128
+at 8, and 4–6 of the 32 colour blocks.
+
+- **The window**: the blocks under the row's visible width plus one more on each side
+  (`ROW_OVERSCAN`), and the focused block wherever it is. A row that fits (no horizontal scroll)
+  renders all its blocks: its blocks grow to share the width, so their positions aren't the
+  minimum widths. Single-block rows always render their block.
+- **Positions**: block `i` of a row that scrolls starts at `i ×` its minimum width (a colour
+  block's 561 px; the last one has no border, 560 px). The row reads only its scroller's
+  `scrollLeft` (on `scroll`) and width (its own `ResizeObserver`); nothing is measured per block.
+- **When it moves**: on the row's `scroll` event and when the scroller's width changes. A change
+  of window renders synchronously (`flushSync`): scroll events and resize callbacks come before
+  the frame is painted, so blocks coming into view are drawn in the same frame, at any scroll
+  speed (thumb drags and track clicks jump straight there). A move inside the same window renders
+  nothing. Only the row's block list renders (`RowBlocks`); the blocks that stay don't.
+- **Mount**: before the scroller has a size, the first window is estimated from the row's saved
+  position and the last width a row scroller had (or the window's width), so a restored row mounts
+  its blocks at the restored position, not at the start.
+- **Restore and ScrLock**: the rows are scrolled over their spacers (the scroll range is the full
+  one), and the blocks there mount with the row's scroll event. A ScrLock sync moves each row's
+  window directly (`NumGroupRef.syncTo`), not one frame later at its scroll event.
+- **Focus**: the focused block stays rendered when its row scrolls away from it, so DOM focus,
+  the text being typed and the block's state are kept. Moving the focus to a block that isn't
+  rendered takes a scroll there first: the bits sheet has no focus-into-view of its own and no
+  keyboard navigation between blocks, and a minimap click scrolls (it doesn't focus).
+- **Tab**: the blocks just outside the visible part are rendered, so Tab from the last visible
+  block moves into the next one; the browser scrolls it into view, the window moves with the
+  scroll, and the block after it mounts. So Tab walks through every block of a row in order, and
+  leaves the row only after its last block, as with every block rendered. Shift+Tab works the same
+  way to the left.
+- **Minimaps**: the boxes come from the block count (see [Minimaps](#minimaps)), and the focus and
+  sign marks from the stores, so blocks that aren't rendered show their marks.
+- **Edits made elsewhere** (a Number Link edit in a calculator sheet, opening a document) reach
+  the rendered blocks through their selectors; a block that mounts later reads the current value.
+- **Unmounting**: a block that leaves the window unmounts (its canvases and listeners go), except
+  the focused one.
+
 ## Resolution changes
 
 Choosing a resolution:
@@ -323,7 +388,7 @@ Choosing a resolution:
 | `FLOAT` and words of 256 bits | Shown, read-only |
 | All smaller rows hidden | Only the resolution's own row (and nothing else) |
 | 8-bit sheet | One block, no colour row; the 8-bit block toolbar shows 5 operations |
-| 1024-bit sheet | 287 blocks, rows 17,920 px wide; bit grid labels rotated; the 256-, 512- and 1024-bit grids tiled; decimal values of the big words start off screen (B5) |
+| 1024-bit sheet | 287 blocks, of which 37–51 are rendered (see [What is rendered](#what-is-rendered)), rows 17,920 px wide; bit grid labels rotated; the 256-, 512- and 1024-bit grids tiled; decimal values of the big words start off screen (B5) |
 
 ## What is saved
 

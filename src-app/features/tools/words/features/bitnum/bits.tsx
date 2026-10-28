@@ -1,11 +1,13 @@
-import { memo, useEffect, useRef, useCallback, useState } from 'react';
+import { memo, useCallback, useContext, useLayoutEffect, useRef, useState } from 'react';
 import cc from 'classcat';
 import { drawRoundedRect } from '@utils/graphics/canvas';
 import type { DrawingContext } from '@utils/graphics/draw-context';
 import { prepareCanvas, useCanvasScale } from '@ui/canvas/canvas-scale';
 import { registerCanvasExport } from '@/words/features/calculator/export/canvas-export';
 import { BitIntResolution } from '@shared/tools/words/domain/blocks';
-import { cellEdges, gridTiles } from './bit-grid-tiles';
+import { BitGridColorsContext } from './bit-grid-colors';
+import { cellEdges, estimatedTileCount, gridTiles, gridTotalWidth } from './bit-grid-tiles';
+import { observeGridSize } from './grid-size-observer';
 import styles from './bits.module.scss';
 
 export interface BitsLabel {
@@ -160,66 +162,59 @@ interface BitsProps {
   bits: BitIntResolution;
   intValue: bigint;
   focused: boolean;
+  /** The block's set-bit colour */
+  selectedColor: string;
+  /** The block's minimum width (CSS px): the canvases the grid mounts with are counted from it */
+  minWidth: number;
   labels?: BitsLabel[];
   onBitPress?: (bitIndex: number) => void;
 }
 
-function BitsComponent({ bits, intValue, focused, labels, onBitPress }: BitsProps) {
+function BitsComponent({
+  bits,
+  intValue,
+  focused,
+  selectedColor,
+  minWidth,
+  labels,
+  onBitPress,
+}: BitsProps) {
   // The grid's canvases, left to right: several when it is wider than one canvas renders sharp
   const canvasRefs = useRef<(HTMLCanvasElement | null)[]>([]);
   const tilesRef = useRef<HTMLSpanElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const xPositionsRef = useRef<number[] | null>(null);
-  const [tileCount, setTileCount] = useState(1);
+  // The container's border-box width, from the shared ResizeObserver (null until laid out)
+  const boxWidthRef = useRef<number | null>(null);
   const canvasScale = useCanvasScale();
+  const readColors = useContext(BitGridColorsContext);
+  const [tileCount, setTileCount] = useState(() => estimatedTileCount(minWidth, bits, canvasScale));
 
   const BaseCellHeight = bits >= 100 ? 24 : 16;
   const BaseLabelsHeight = labels && labels.length > 0 ? 17 : 0;
 
-  const computeCellMetrics = useCallback(() => {
-    const containerWidth = containerRef.current?.clientWidth;
-    const cellHeight = BaseCellHeight;
-
-    if (!containerWidth) {
-      return { cellWidth: 20, cellHeight, totalWidth: 20 * bits };
-    }
-
-    return {
-      cellWidth: containerWidth / bits,
-      cellHeight,
-      totalWidth: containerWidth - 1,
-    };
-  }, [bits, BaseCellHeight]);
-
   const redraw = useCallback(() => {
     const container = containerRef.current;
+    const boxWidth = boxWidthRef.current;
 
-    if (!container) {
+    // Not laid out yet: the first size from the observer draws
+    if (!container || !boxWidth) {
       return;
     }
 
-    const { cellHeight, totalWidth } = computeCellMetrics();
-    const xPositions = cellEdges(totalWidth, bits);
+    const cellHeight = BaseCellHeight;
+    const xPositions = cellEdges(gridTotalWidth(boxWidth), bits);
     xPositionsRef.current = xPositions;
 
     const tiles = gridTiles(xPositions, canvasScale);
 
     if (tiles.length !== tileCount) {
-      // Render that many canvases first; the effect then draws them
+      // Render that many canvases first; the layout effect then draws them
       setTileCount(tiles.length);
       return;
     }
 
-    // The block sets its own set-bit colour (focused or not); the others are inherited. Read after
-    // `clientWidth` above, so this doesn't force another layout.
-    const blockStyles = getComputedStyle(container);
-    const colors: BitsColors = {
-      selectedColor:
-        blockStyles.getPropertyValue('--bitnum-selected-bit-color')?.trim() || '#f9e65c',
-      borderColor: blockStyles.getPropertyValue('--control-border-color')?.trim() || '#555',
-      fontColor: blockStyles.getPropertyValue('--color')?.trim() || '#ddd',
-      bitBgColor: blockStyles.getPropertyValue('--bitnum-bit-bg-color')?.trim() || 'transparent',
-    };
+    const colors: BitsColors = { selectedColor, ...readColors(container) };
     const height = cellHeight + BaseLabelsHeight;
 
     tiles.forEach(({ from, to }, t) => {
@@ -272,48 +267,40 @@ function BitsComponent({ bits, intValue, focused, labels, onBitPress }: BitsProp
       );
     }
   }, [
-    computeCellMetrics,
     bits,
+    BaseCellHeight,
     BaseLabelsHeight,
     focused,
+    selectedColor,
+    readColors,
     labels,
     intValue,
     canvasScale,
     tileCount,
   ]);
 
-  useEffect(() => {
+  // The observer's callback draws with the current props
+  const redrawRef = useRef(redraw);
+
+  // Before paint: a change of value, focus, scale or tiles draws in the same frame. On mount the
+  // size isn't known yet and this draws nothing; the observer's first callback does.
+  useLayoutEffect(() => {
+    redrawRef.current = redraw;
     redraw();
   }, [redraw]);
 
-  useEffect(() => {
-    let frame: number | null = null;
-    const handleResize = () => {
-      if (frame) {
-        cancelAnimationFrame(frame);
-      }
-      frame = requestAnimationFrame(redraw);
-    };
-    window.addEventListener('resize', handleResize);
-    let ro: ResizeObserver | undefined;
+  useLayoutEffect(() => {
+    const container = containerRef.current;
 
-    if (containerRef.current && 'ResizeObserver' in window) {
-      ro = new ResizeObserver(handleResize);
-      ro.observe(containerRef.current);
+    if (!container) {
+      return;
     }
 
-    return () => {
-      if (frame) {
-        cancelAnimationFrame(frame);
-      }
-
-      window.removeEventListener('resize', handleResize);
-
-      if (ro) {
-        ro.disconnect();
-      }
-    };
-  }, [redraw]);
+    return observeGridSize(container, width => {
+      boxWidthRef.current = width;
+      redrawRef.current();
+    });
+  }, []);
 
   const handlePointerDown = useCallback(
     (e: React.PointerEvent<HTMLSpanElement>) => {

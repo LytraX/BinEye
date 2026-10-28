@@ -7,6 +7,7 @@ import { SheetId } from '@shared/tools/words/domain/sheet';
 import { DataAttributes } from '@utils/types';
 import { ColorCircle, ColorSlider, ColorView } from '@/words/ui/color-controls';
 import { useColorWord } from '@/words/stores/number-sheet-hooks';
+import { BYTE_MIN_WIDTH } from '../bitnum/block-widths';
 import { NumContainer } from '../bitnum/num-container';
 import { NumberInput } from '../bitnum/number-input';
 import { useColorNumHandler } from './use-colornum-handler';
@@ -56,8 +57,12 @@ function ColorNumComponent({
         display: 'flex',
         flex: 1,
         flexDirection: 'column',
+        // An explicit minimum, its four byte columns and its border: the automatic one depends on
+        // the block's own width (the percentage grid tracks below), so it differed by layout
+        minWidth: 4 * BYTE_MIN_WIDTH,
         backgroundColor: isFocused ? '#000000' : 'transparent',
         ':not(:last-child)': {
+          minWidth: 4 * BYTE_MIN_WIDTH + 1,
           borderRight: '1px solid var(--control-border-color)',
         },
       }}
@@ -76,7 +81,7 @@ function ColorNumComponent({
             <NumContainer
               key={`color-${index}-byte-${byteIndex}`}
               isFocused={isFocused}
-              minWidth={140}
+              minWidth={BYTE_MIN_WIDTH}
               onMouseDown={handleMouseDown(byteIndex)}
             >
               <Header

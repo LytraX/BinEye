@@ -1,6 +1,6 @@
 import { memo, useCallback, useImperativeHandle, useMemo, useRef } from 'react';
 import { Box } from '@mui/joy';
-import { BitIntResolution, BlockType, BlockTypes } from '@shared/tools/words/domain/blocks';
+import { BitIntResolution, BlockType } from '@shared/tools/words/domain/blocks';
 import { SheetId } from '@shared/tools/words/domain/sheet';
 import {
   BlocksMinimap,
@@ -11,8 +11,7 @@ import {
 import { useBitsStore } from '@/words/stores/bits-store';
 import { selectSheetView, useViewStateStore } from '@/words/stores/view-state-store';
 import { useFocusedIndex, useRowSigns } from '@/words/stores/number-sheet-hooks';
-import { BitNum } from '../bitnum';
-import { ColorNum } from '../colornum';
+import { RowBlocks, RowBlocksRef } from './row-blocks';
 
 /** The session key of a row's horizontal position (`scroll.blocks`) */
 export const rowScrollKey = (type: BlockType, bits: number) => `${type}:${bits}`;
@@ -50,11 +49,11 @@ function NumGroupComponent({
 }: NumGroupProps) {
   const bitsContainerRef = useRef<HTMLDivElement>(null);
   const minimapRef = useRef<BlocksMinimapRef>(null);
+  const rowBlocksRef = useRef<RowBlocksRef>(null);
   const singleBlockPortalRef = useRef<HTMLDivElement>(null);
   const hasHorizontalScroll = useBitsStore(state => state.hasHorizontalScroll);
   const setHasHorizontalScroll = useBitsStore(state => state.setHasHorizontalScroll);
   const isIntegerGroup = type === 'integer';
-  const isColorGroup = type === 'color32';
   // Colour words have no sign
   const numSignMap = useRowSigns(sheetId, isIntegerGroup ? bits : 0);
   const horizontalFocusedBlockIndex = useFocusedIndex(sheetId, type, bits);
@@ -75,8 +74,15 @@ function NumGroupComponent({
   );
 
   useImperativeHandle(ref, () => ({
-    syncTo: (px: number) =>
-      bitsContainerRef.current && minimapRef.current ? minimapRef.current.scrollTo(px) : null,
+    syncTo: (px: number) => {
+      if (!bitsContainerRef.current || !minimapRef.current) {
+        return null;
+      }
+      const position = minimapRef.current.scrollTo(px);
+      // The blocks there mount now, not at the row's scroll event in the next frame
+      rowBlocksRef.current?.follow(position.px);
+      return position;
+    },
   }));
 
   if (blocksCount <= 0 || !isVisible) {
@@ -126,34 +132,17 @@ function NumGroupComponent({
           borderBottomRightRadius: 4,
         }}
       >
-        {isIntegerGroup &&
-          Array.from({ length: blocksCount }, (_, index) => (
-            <BitNum
-              key={`number${bits}-block${index}`}
-              sheetId={sheetId}
-              data-bits={bits}
-              data-type={BlockTypes.Integer}
-              index={index}
-              bits={bits}
-              blocksCount={blocksCount}
-              singleBlockPortalRef={blocksCount === 1 ? singleBlockPortalRef : undefined}
-              showBits={isIntegerGroup}
-              showBases={isIntegerGroup}
-            />
-          ))}
-        {isColorGroup &&
-          Array.from({ length: blocksCount }, (_, index) => (
-            <ColorNum
-              key={`color-${index}`}
-              sheetId={sheetId}
-              data-bits={bits}
-              data-type={BlockTypes.Color32}
-              // type="RGBA"
-              index={index}
-              bits={32}
-              blocksCount={blocksCount}
-            />
-          ))}
+        <RowBlocks
+          ref={rowBlocksRef}
+          sheetId={sheetId}
+          type={type}
+          bits={bits}
+          blocksCount={blocksCount}
+          scrollerRef={bitsContainerRef}
+          singleBlockPortalRef={singleBlockPortalRef}
+          savedRatio={savedPosition}
+          focusedIndex={horizontalFocusedBlockIndex}
+        />
       </Box>
     </Box>
   );
