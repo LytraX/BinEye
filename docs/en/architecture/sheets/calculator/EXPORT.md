@@ -1,0 +1,496 @@
+Status: Approved (2026-10-28), not built yet. The open questions were answered as recommended.
+
+# Calculator Sheet: Export
+
+How a calculator sheet becomes an SVG or PNG file: where node content comes from, what each kind
+exports, the export menu, file output per host, and how export is tested. It replaces the export
+described in [Node Kinds](NODE_KINDS.md#export-exportcontent) (`exportContent`). Read
+[Rendering and Performance](RENDERING_AND_PERFORMANCE.md) first: export relies on its coordinate
+spaces and measurement.
+
+## Summary of decisions
+
+1. **Content comes from the mounted DOM, measured, drawn as native SVG** (approach b below, built as
+   one shared walker). Frames, content, dots and lines are all read from what the sheet shows, so
+   the export matches the screen by construction. There are no estimated layouts anymore.
+2. **Kinds write no export code.** `exportContent` leaves the registry. A kind only marks elements
+   to skip (action controls) and, if it adds a new canvas component, registers that canvas's vector
+   drawer once.
+3. **One SVG pipeline; PNG is the SVG rasterised.** No `foreignObject` anywhere.
+4. **Inter is embedded** in the SVG (`@font-face`, latin woff2), so the PNG and browsers render the
+   app's font; editors fall back through the font stack.
+5. **One Export menu** in the toolbar: SVG, PNG, PNG scale.
+6. **Every host saves through a save dialog**: the browser's File System Access picker, a new
+   binary-write binding on the desktop, a message to the extension in VS Code.
+7. **No external tools at run time.** Export runs entirely in the app (DOM measurement, SVG
+   written in TypeScript, PNG through the webview's canvas). Inkscape appears in this spec only as
+   a target viewer the SVG must open in, and as an optional developer check in the e2e script.
+
+## Content approach
+
+### What was compared
+
+The prototype (task 24 evidence: `docs/local/tasks/24-export-architecture-spec/`) loaded a sheet
+with every kind, empty states and red ports (`all-kinds.words.bineye`) into Chrome Beta 157 over
+CDP, and exported it three ways:
+
+- **a. Estimated layouts per kind (today).** Frames, dots and lines come from the engine; each kind
+  redraws its body from estimated positions (`exportContent.render`).
+- **b. Measured rects.** Content is drawn as native SVG elements (`rect`, `text`, `path`) at rects
+  measured from the mounted node's DOM, the way the engine measures anchors. The prototype is one
+  generic walker: boxes, text runs, input values, inline icons, canvases.
+- **c. DOM capture.** Each node's DOM, cloned with inlined computed styles, inside an SVG
+  `foreignObject`.
+
+Each PNG (scale 1) was compared per node with a screenshot of the node at 100% zoom. The metric is
+the share of pixels whose largest channel difference is above 48, so anti-aliasing is tolerated.
+The full table is in the evidence (`out/chrome-compare.md`).
+
+| | a. Estimated (today) | b. Measured (prototype) | c. DOM capture |
+| --- | --- | --- | --- |
+| Mean of 28 nodes | **14.0 %** | **4.6 %** | **3.4 %** |
+| Worst node | 31.4 % (unknown kind) | 19.6 % (Color32 mapper: gradients not handled yet) | 6.3 % |
+| Kinds with empty or wrong bodies | 9 of 13 | none (gaps are CSS features, see below) | none |
+| Opens in Inkscape 1.4 | yes | **yes, complete** | **no: only the lines; every `foreignObject` is dropped** |
+| SVG size (28 nodes) | 159 KB | 187 KB with canvases as PNG images; 112 KB without them (31 KB font included); vector canvases add about what today's export spends on them | **24 MB** (inlined computed styles) |
+| PNG through `blob:` URL | yes | yes | **no: canvas tainted, `SecurityError`** (Chrome 157, Edge 156) |
+| Zoom at export time | no effect | no effect (same 459 primitives at 46 %, 100 %, 250 %, numbers within 0.01 px) | canvases are bitmaps at the screen zoom: blurry at PNG 2× unless swapped |
+| Cost per new kind | a renderer + size estimates + anchor estimates (each audit gap was one) | none, unless it adds a canvas component or a CSS feature the walker lacks | none |
+
+The b prototype's remaining gaps are CSS features the walker didn't handle yet, each solved once
+for all kinds:
+- `linear-gradient` backgrounds (the color sliders);
+- the alpha checkerboard;
+- the 45° rotation of mapper diamonds;
+- borders per side and the node shadow;
+- the hidden value of range inputs and of the Joy `Select`, which leaked as text.
+
+### Findings that decide it
+
+- **`foreignObject` is not portable.** Inkscape 1.4 renders nothing of it (verified:
+  `out/inkscape-chrome-c-dom-font.png`). Illustrator and most non-browser SVG tools don't support
+  it either (not tested here; Illustrator isn't installed). An SVG export people can't open in an
+  editor fails the purpose of SVG.
+- **`foreignObject` taints the canvas when loaded from a `blob:` URL**, in Chrome 157 and in Edge 156
+  (WebView2's engine). A `data:` URL works in both (`out/chrome-engine-test.json`,
+  `out/edge-engine-test.json`). Today's `svgBlobToPng` uses a `blob:` URL.
+- **Web fonts don't reach SVG drawn through `<img>`** (the PNG path) unless embedded. A 16 px Inter
+  string: 289 px in the page, 270 px in an `<img>` SVG without the font (another font), 286 px of
+  ink with Inter embedded (`out/chrome-font-test.json`). The same holds for b and c.
+- **Every node of the shown sheet is mounted and measured.** The sheet renders all nodes (no
+  culling; the 28-node fixture at fit-to-content had all 28 measured, off-screen ones included), and
+  the engine measures layout size, so zoom cancels out. One `CalculatorSheet` is mounted and it
+  shows the active calculator sheet; export runs from that sheet's toolbar. A sheet that isn't
+  shown can't be exported, so "unmounted nodes" only means "right after a load, before the first
+  measurement" (see [Preparing](#1-prepare)).
+
+### Recommendation: b, as one shared walker
+
+b matches the screen as closely as c once its CSS rules are complete, and it produces SVG that
+editors open, at a fraction of the size. Approach a can't match the screen except by re-implementing
+each kind's layout, which is why every audit export finding (E1–E7) exists, and every new kind adds
+to it.
+
+**No mix.** c for PNG plus b for SVG would give two pipelines that disagree, and c's PNG advantage
+disappears as the walker's CSS rules are completed. a remains only as history: there is no case left
+for estimates (unmeasured nodes don't occur, see above).
+
+**Per kind or shared?** The task framed b as "renderers stay per kind behind `exportContent`". The
+prototype shows a shared walker gets every kind right without per-kind code, and the per-kind
+remainder is tiny: canvases (five shared components, each with a draw function that already takes a
+2D context) and controls to skip. So the renderer is shared, and per-kind input is declarative
+(markers in the component), not an export renderer.
+
+### Risks of b and their mitigations
+
+| Risk | Mitigation |
+| --- | --- |
+| A CSS feature the walker doesn't translate (new gradient, filter, pseudo-element) | The walker warns once per element in development when it meets an unsupported style (`background-image` other than the supported ones, `::before`/`::after` content, `filter`, a transform other than rotate). The e2e comparison (≤ 6 % per node) catches a gap on the fixture. |
+| Transient state leaks into the file: hover highlight, focus caret, a hovered Integer Words value, an open select list | Before capture: blur the active element, clear `hoveredPointId` and connection state, wait two frames. The walker walks only inside node roots (portals such as open lists are outside). Kinds mark hover-only elements `data-export="skip"`. |
+| Text shifts when the viewer lacks the font | Text is anchored as its block aligns it (`text-anchor="middle"` at the run's centre for centred text), so a fallback font grows or shrinks around the same point instead of drifting right. |
+| A canvas without a registered drawer | It is exported as an `<image>` of its bitmap (correct but not vector, blurry above 1×), with a development warning. |
+| Wrapped text | The walker splits a text node into line boxes (`Range.getClientRects`, one `<text>` per line). |
+| Export runs before the first measurement after a load | The export waits until the engine has a layout for every node (two frames, then a short timeout); after that it fails with "Nodes are not measured yet". |
+
+## Architecture
+
+```
+toolbar Export menu
+  └─ saveCalculatorSheetExport(engine, { format, scale })
+       1. prepare     blur, clear hover/connection state, await layouts
+       2. measure     DOM ─► ExportScene (plain data, world coordinates)   measure-scene.ts
+       3. render      ExportScene ─► SVG string (pure, deterministic)     render-svg.ts
+       4. rasterise   SVG ─► PNG (data: URL ─► <img> ─► canvas)            rasterize.ts (PNG only)
+       5. save        per host                                             save-export.ts
+```
+
+Files (all in `features/calculator/export/` unless noted):
+
+| File | Role |
+| --- | --- |
+| `scene.ts` | `ExportScene` types: background, bounds, lines, and per node a list of primitives |
+| `measure-scene.ts` | The walker: reads the sheet's DOM (node roots and the edges layer) into a scene. Only file that touches the DOM |
+| `render-svg.ts` | Scene → SVG string. Pure: no DOM, no globals; unit-tested with golden files |
+| `canvas-export.ts` | `registerCanvasExport(canvas, draw)`: the vector drawer of a canvas element (a `WeakMap`), used by the walker |
+| `fonts.ts` | The `@font-face` rules of the fonts the scene uses, as data URLs (from the loaded `@fontsource` files) |
+| `rasterize.ts` | Replaces `svgBlobToPng`: `data:` URL, scale, size limits |
+| `save-export.ts` | File name and the save per host |
+| `export-sheet.ts` | `saveCalculatorSheetExport`: runs the steps; `export-node-frame.ts` and `export-content.ts` are deleted |
+
+### 1. Prepare
+
+- Blur `document.activeElement` if it is inside the sheet; clear `hoveredPointId` and
+  `connectionState`.
+- Wait two animation frames, then until `engine.getNodeLayout(id)` exists for every node of the
+  sheet (bounded: 500 ms, then fail with the "not measured" error).
+- No zoom or pan change: the walker divides by each node's on-screen scale, as `measureNode` does.
+
+### 2. Measure (the walker)
+
+For each node root (`[data-calculator-node]`), with `scale = rootRect.width / root.offsetWidth` and
+the node's world position from `engine.getNodeRect`:
+
+| DOM | Scene primitive |
+| --- | --- |
+| element with a background colour and/or border | `box`: rect, per-corner radius, fill, per-side border (one stroke when uniform). An `rgba()` colour becomes colour + opacity (Inkscape draws `rgba()` fills black) |
+| `box-shadow` on the node container | `shadow` (one shared SVG filter) |
+| `background-image: linear-gradient(...)` | `box` with a gradient fill (`linearGradient`, ids numbered per export) |
+| the alpha checkerboard (`data-export="checkerboard"` on the element that draws it) | `box` with the shared checkerboard pattern |
+| `transform: rotate(...)` (mapper diamonds) | rotation on the primitive |
+| text node | `text` per line box: runs from `Range.getClientRects`, baseline = line top + font ascent, family/size/weight/style/colour/letter-spacing from computed style, `text-transform` applied, anchored by the block's `text-align` |
+| `input` (not `range`, not hidden or zero-size) | `text` with the input's value, placed by its padding and `text-align` |
+| inline `<svg>` (icons) | copied, scaled into its rect, `currentColor` resolved |
+| `<canvas>` | its registered drawer run on an `SvgContext2D` sized to the canvas's CSS size, placed at its rect; without a drawer, an `<image>` of the bitmap |
+| `data-export="skip"` | skipped with its subtree |
+| `display: none`, `visibility: hidden`, `opacity: 0` | skipped |
+| element `opacity` < 1 | carried to its primitives |
+
+Lines come from the edges layer (`svg[class*=edges] path`): the engine's own `d` (world
+coordinates) and the computed `stroke`, so red lines are red and widths match the screen (1 px
+today; the old export drew 2 px). The connection preview and its path are not exported.
+
+Bounds: the union of node rects plus 60 px (today's margin); dots that stick out are inside it.
+
+### 3. Render
+
+`renderSvg(scene, { fonts })` writes, in order: `<defs>` (fonts, shadow filter, gradients,
+checkerboard pattern), background rect, lines, then each node as a `<g data-node="<id>">` with its
+primitives in DOM order (DOM order is paint order inside a node; nodes keep the sheet's z-order).
+Numbers are rounded to 2 decimals; ids are `g1`, `g2`, … per export; attribute order is fixed.
+
+### 4. Rasterise (PNG)
+
+- The SVG is loaded from a `data:` URL (safe even if a future scene contained `foreignObject`), drawn
+  on a canvas at `scale`, encoded with `canvas.toBlob('image/png')`.
+- Size limits: at most 16384 px per side and 100 MP in total. When the chosen scale exceeds them,
+  the largest scale that fits is used and the success message says so. Today's 4096 px clamp made
+  "2×" of the 2415 px wide fixture 1.7×, without telling the user.
+
+### Kinds' part
+
+- `NodeKindDefinition.exportContent` and `NodeExportContent` are removed, with every kind's
+  `exportContent` and the `export.ts` files of `number`, `operation` and `monitor-number`.
+  `NODE_KINDS.md` drops the Export section and the step in "Adding a kind" becomes: "mark action
+  controls `data-export="skip"`; a new canvas component registers its drawer".
+- Canvas components register their drawer with `registerCanvasExport` in the effect that draws
+  them. These already draw through a context, so the drawer is the same call:
+  - `CompactBits` (`drawCompactBits`);
+  - `BitsMapper` (`drawBitsMapper`, Bits Mapper and Bits Monitor);
+  - `Bits` (`drawBits`);
+  - the Integer Words section (`drawWordsSection`);
+  - `ColorCircle` (`drawColorCircle`).
+- `SvgContext2D` gets whatever these drawers use that it lacks (checked in the first task).
+
+## Per kind
+
+Export shows what the node shows; the table is what that is, from each node spec, and what changes
+compared with today's export. "As on screen" in every row means: text, values, colours, empty states,
+red dots and lines, labels and the title come from the DOM.
+
+| Kind | Content | Empty state | Red ports and lines | Sign chip | Labels and title |
+| --- | --- | --- | --- | --- | --- |
+| `number` | value, chip, compact bits ([Node Kinds](NODE_KINDS.md)) | none (always a value) | none of its own | stored width and sign (`displayBits`, signMap): −16 exports `8 BIT \| SIGNED` | "Mapper" (case as on screen) with its diamond; title "Number" |
+| `number` (Number Link) | the linked sheet's value, chip, compact bits | a link to a missing sheet shows what the screen shows (B9) | — | the linked sheet's width/sign | title `"<sheet name>"`, lime accent |
+| `operation` | value, chip, compact bits; NOT/shifts the same | unconnected: `?` | invalid inputs red | the result's (unsigned, as on screen) | input labels A, B, C…; title AND/OR/XOR/NOT/`<<`/`>>`/`>>>`; the −/+ input spinner is skipped (Q1) |
+| `mapper.bits` | the bit grid, 16 per row, numbered, set bits highlighted ([Mapper](nodes/MAPPER.md)) | as on screen | — | — | "Bits Mapper" |
+| `mapper.color32` | colour circle, swatches without/with alpha, R/G/B/A values with channel bars, four sliders (gradient tracks) | as on screen | — | — | port labels C32, R, G, B, A; "Color32 Mapper" |
+| `selector.integer-words` | section titles (`64-bit` …), word blocks numbered from 1, every selected word highlighted, connected or not ([Selector](nodes/SELECTOR.md#1-integer-words-selector)) | "No input connected" | a word the input can't hold: red dot and lines, its dot below the blocks | — | bit-range labels (`0–31`); dots at their measured blocks |
+| `selector.color-rgba` | four rows: value and channel bar | as on screen | an input that isn't 32-bit is red | — | R, G, B, A |
+| `selector.bit-range` | column titles Start/Length, one row per range ([Selector](nodes/SELECTOR.md#3-bit-range-selector)) | "No input connected" under the rows | a range past the input's width: red dot and lines | — | `8–15` / `8`; "Add range" and row × skipped (Q1) |
+| `composer.integer-words` | the two settings as text (`2 words × 32 bits`), `= 64 bits` ([Composer](nodes/COMPOSER.md)) | "No input connected" | inputs too wide: red | — | input labels `0–31`…; select chevrons skipped (Q1) |
+| `composer.color-rgba` | the four channel rows of the composed colour | rows at 0 and "No input connected" | — | — | R, G, B, A on the left |
+| `converter.endianness` | IN and OUT hex rows ([Converter](nodes/CONVERTER.md)) | "No input value" | — | — | IN/OUT; "Endianness Converter" |
+| `monitor.number` | value with chip, compact bits, one row per format with its base label ([Monitor](nodes/MONITOR.md#number-monitor-monitornumber)) | "No input value" | input red when its source is | the stored `signed` (the chip's sign label) | `BASE 16`… |
+| `monitor.color` | colour circle, swatches, R/G/B/A values | "No input value", "No color data" | as on screen | — | — |
+| `monitor.bits` | the Bits Mapper's grid, read-only, wrapped at 16 per row | "No input value" | as on screen | — | — |
+| unknown kind | the frame as on screen: header with the stored type name, "Unknown node type" | — | its edges aren't drawn on screen, so not exported | — | — |
+
+### Audit findings and Phase C notes
+
+| Finding | Closed by |
+| --- | --- |
+| E1 Number Monitor is a bit grid only | DOM content: value, chip, compact bits, format rows |
+| E2 Color32 mapper not drawn; channel order wrong; swatch and RGBA rows missing; black circle for "No color data" | DOM content. The Color32 mapper's value was fixed in task 08 (G6); the circle is drawn by `drawColorCircle` with the screen's channel order; "No color data" is the screen's text |
+| E3 Color RGBA selector empty | DOM content |
+| E4 Integer Words titles missing, unconnected selections not highlighted, labels overlap, content compressed | DOM content and measured dots. The highlight was fixed in task 14; the rest by construction |
+| E5 Number sign chip from the value | The chip's text is the screen's (stored width and sign) |
+| E6 Invalid lines and dots not red | Lines take the edges layer's computed stroke; dots are DOM |
+| E7 Empty states and English titles | Empty states and titles are the screen's, translated by i18n |
+| E8 −/+ spinner missing; "MAPPER" upper-cased | "Mapper" as on screen. The spinner is an action control: skipped by Q1's recommendation (exported if Q1 decides otherwise) |
+| Task 17: Bits Monitor exports one row | DOM content: the wrapped grid |
+| Task 17: Number Monitor exports a bit strip | as E1 |
+| Task 18: estimated Integer Words dots 52–130 px off | No estimates: dots are the measured ones |
+| Task 19: past-width ranges not red | as E6 |
+| Tasks 21–23: empty bodies of the composers and the converter | DOM content |
+| Unknown-kind frames | Exported as shown: the header's type name and "Unknown node type" (today: "Node" in the default colour) |
+| E-G6 (measured rects) | This spec |
+| E-G7 (Bits Monitor, Bit Range, composers, converter) | By construction; nothing per kind |
+
+## Shared rules
+
+- **Titles and text** are the screen's: translated by i18n where the node translates them, upper-
+  or lower-cased where CSS does. Export builds no text of its own except the error messages.
+- **Colours** are the computed styles of the shown sheet. The calculator uses only the dark values
+  of its theme tokens (`tools.words.sheets.calculator.*`; the light values are `#fff`
+  placeholders), so exports are dark. When a light calculator theme exists, export follows what the
+  screen shows with no change. An "export in light colours" option needs the sheet rendered in the
+  other theme and is not part of this spec (Q7). `resolveExportColors` and `ExportColors` are
+  removed.
+- **Fonts.**
+  - The SVG embeds the web fonts its text uses: Inter, the latin woff2 of each loaded weight (today
+    400 only, about 31 KB), as `@font-face` data URLs in `<defs><style>`. Other subsets are added
+    when text needs them (Greek or Cyrillic sheet names).
+  - Font stacks are written as computed (`Inter, -apple-system, …, sans-serif`;
+    `monospace`). System fonts aren't embedded: the PNG is made on the same machine, so it matches
+    the screen.
+  - In other viewers: browsers use the embedded Inter. Inkscape (and other editors) ignore
+    `@font-face` and use an installed Inter or the next family in the stack. Text stays anchored to
+    its alignment point, so a fallback changes widths, not positions.
+  - Text is not converted to paths (it would need glyph outlines and a font parser dependency, and
+    the text would no longer be editable or searchable).
+  - Headers use weight 600, but only Inter 400 is loaded, so the screen shows synthetic bold;
+    Chromium does the same in the PNG. Loading Inter 600 is a screen change (follow-up, Q8).
+- **PNG scale**: 1×, 2×, 3×, 4×; default 2×; the last choice is remembered (words settings,
+  `calculator.exportPngScale`). Limits as in [Rasterise](#4-rasterise-png).
+- **Background and margins**: the sheet's background colour (the shown container's), 60 px margin
+  around the nodes, in world px (× scale in the PNG). No transparent option (Q6).
+- **What is exported**: all nodes and lines of the shown sheet. The calculator has no node
+  selection today; when it gets one, the menu gains "Selection only". The minimap, toolbar, the
+  connection preview and open menus are never exported.
+- **File name**: the sheet's display name with `\ / : * ? " < > |` replaced by `_`, plus `.svg` or
+  `.png` (as today).
+- **Errors**: one snack, `exportFailed` with the message; a cancelled save dialog is silent.
+
+## UI
+
+The two Export buttons become one menu button, so the toolbar fits one row again at about
+1584 px.
+
+```
+… [Reset Zoom][Center & Fit][Drag Lock]  [Export ▾]  (46%)
+                                          ┌─────────────────────────┐
+                                          │ Export as SVG…          │
+                                          │ Export as PNG…          │
+                                          │ ─────────────────────── │
+                                          │ PNG scale               │
+                                          │  ( ) 1×  (•) 2×  ( ) 3× │
+                                          │  ( ) 4×                 │
+                                          └─────────────────────────┘
+```
+
+- Joy `Dropdown` + `MenuButton` (size `sm`, outlined, as the other toolbar groups), disabled when
+  the sheet has no nodes. Choosing the scale doesn't close the menu; choosing an export does.
+- While an export runs, the menu button shows a small progress indicator and is disabled.
+- Width: at a 1700 px window the toolbar content is about 1600 px, the two buttons about 206 px with
+  their gap. One "Export ▾" button is about 90 px, which leaves about 1484 px, under the about
+  1508 px available at a 1584 px window. The margin is small: the UI task checks it in the browser
+  at 1584 px, and if it still wraps, the zoom chip moves into the view-controls group.
+
+i18n keys (`tools.words.calculator.*`, English):
+
+| Key | Text |
+| --- | --- |
+| `export` | Export |
+| `exportAsSvg` | Export as SVG… |
+| `exportAsPng` | Export as PNG… |
+| `pngScale` | PNG scale |
+| `pngScaleOption` | {{scale}}× |
+| `pngScaleReduced` | Exported at {{scale}}× to stay within the image size limit |
+| `exportNotMeasured` | Nodes are not measured yet; try again |
+| `pngFileType` | PNG Image |
+| `exportFailed` (kept) | Export failed: {{message}} |
+| `svgFileType` (kept) | SVG Image |
+
+Removed: `exportSvg`, `exportPng`.
+
+## File output per host
+
+One function, `saveExportFile(data: Blob, fileName, filter)` (`save-export.ts`), chooses by host.
+
+### Web
+
+- Exists: `fileSystem.saveFile` (File System Access picker, or an anchor download in browsers
+  without it) for SVG; `downloadBlob` for PNG.
+- Change: both formats go through the picker. `FileSystemAdapter.saveFile` accepts
+  `string | Blob` (`FileSystemWritableFileStream.write` takes either); the legacy path downloads the
+  Blob. Behaviour otherwise as today.
+
+### Desktop (C++ host, WebView2 / WKWebView / WebKitGTK)
+
+- Exists: `showSaveDialog(suggestedName, filterName, filterExtensions, defaultExt)` and
+  `writeFile(path, text)` (`src-bin/infrastructure/FileSystemBindings.cpp`, typed in
+  `src-app/global.d.ts`). SVG export works through them today. PNG uses `downloadBlob`, which
+  depends on the webview's download handling: WebView2's default download UI, not checked in the
+  desktop app (the debug build didn't start its WebView2 under CDP in this task).
+- Missing: a binary write. New binding:
+
+  ```ts
+  // src-app/global.d.ts
+  writeBinaryFile?: (
+    path: string,
+    base64: string
+  ) => Promise<{ success: boolean; error?: 'invalid-arguments' | 'file-write-failed' }>;
+  ```
+
+  ```cpp
+  // FileSystemBindings.h
+  std::string writeBinaryFile(const std::string& path, const std::string& base64);
+  ```
+
+  Arguments `[path, base64]` as JSON (like `writeFile`). It decodes standard base64 (padding
+  required, no line breaks; invalid input → `invalid-arguments`) and writes with
+  `std::ofstream(std::filesystem::u8path(path), std::ios::binary | std::ios::trunc)`. Response:
+  `createJsonResponse(true)` or `file-write-failed`. A 4× PNG of a large sheet is a few MB of
+  base64 through the binding's JSON, which the bindings already handle for documents.
+- JS: `saveExportFile` on the desktop calls `showSaveDialog` with the format's filter, then
+  `writeFile` (SVG text) or `writeBinaryFile` (PNG, `FileReader.readAsDataURL` split at the
+  comma). A cancelled dialog (`success: false`, `user-cancelled`) is silent; today export ignores
+  the result of `saveFile` on the desktop, so a failed write is never reported.
+- Noticed while reading (not part of export): `writeFile` opens the file in text mode, so on
+  Windows `\n` is written as `\r\n`, and it passes the UTF-8 path to `std::ofstream` as a narrow
+  string, so non-ASCII paths fail on Windows. Both are fixed in task 29, with the new binding (they
+  affect document saving too).
+- Order: the C++ binding is a task of its own, recommended **before the merge** (Q2), so PNG export
+  in the desktop app doesn't rely on unverified download handling.
+
+### VS Code
+
+- Exists: nothing for export. `fileSystem.saveFile` throws in VS Code, so export uses
+  `downloadBlob` there, and an anchor download inside a webview doesn't save a file (the webview is a
+  sandboxed iframe; not verified in this task).
+  Messages today: `ready` and `updateDocument` (webview → custom editor,
+  `src-vscode/src/editors/words-editor-provider.ts`), `loadSession` back. The "Open App" panel
+  (`src-vscode/src/extension.ts`) has no message handler for the app.
+- Missing, a request and its reply:
+
+  ```ts
+  // webview → extension
+  { type: 'saveExport', requestId: string, fileName: string, mimeType: 'image/svg+xml' | 'image/png', base64: string }
+  // extension → webview
+  { type: 'saveExportResult', requestId: string, status: 'saved' | 'cancelled' | 'failed', error?: string }
+  ```
+
+  - Extension: one handler (`src-vscode/src/export-save.ts`) used by both webviews:
+    - `vscode.window.showSaveDialog({ defaultUri, filters })`, where `defaultUri` is the document's
+      folder plus `fileName` (the workspace folder for an untitled document) and `filters` is
+      `{ 'SVG Image': ['svg'] }` or `{ 'PNG Image': ['png'] }`;
+    - then `vscode.workspace.fs.writeFile(uri, Buffer.from(base64, 'base64'))`;
+    - then the reply.
+  - App: `saveExportFile` posts through `vscodeApi` and awaits the reply with the same `requestId`
+    (a `message` listener, 60 s timeout).
+- Order: with the VS Code extension work (Phase E), after the merge, unless the user wants every
+  host before it (Q3). Until then the Export menu stays enabled in VS Code but shows the
+  `exportFailed` snack with "Saving exports is not supported in VS Code yet" instead of downloading
+  nothing.
+
+## Testing
+
+Two levels: the pure renderer with golden files in jest, and the whole pipeline in the browser
+against the screen.
+
+### Golden SVGs (jest)
+
+- Input: **scene fixtures**, `ExportScene` JSON captured once from the fixture sheets in the browser
+  by `scripts/e2e/export-scenes.mjs` and committed (`features/calculator/export/__fixtures__/`).
+  Output: committed golden SVGs, compared as exact strings.
+- Stable by construction:
+  - numbers rounded to 2 decimals;
+  - ids numbered per export (`g1`, …);
+  - fixed attribute order;
+  - fonts replaced by a placeholder rule (`fonts: 'test'`);
+  - no dates or random ids;
+  - DOM order kept.
+- A scene fixture changes only when the screen changes. The capture script regenerates them, and
+  the diff of the scene JSON shows what moved (review it like a snapshot).
+- Unit tests next to it: text anchoring, `rgba` → opacity, gradient and checkerboard defs, line
+  splitting input (scene-level), rasterise limits (scale reduction maths).
+
+### PNG against the screen (browser, CDP)
+
+- `scripts/e2e/export-vs-screen.mjs` (D12): loads the fixture, exports PNG at 1×, captures each node
+  at 100 % zoom and compares; the method is the prototype's `03-compare.mjs`.
+- **Tolerances**: a node passes when at most **6 %** of its pixels differ by more than 48 in some
+  channel; the run passes when every node passes and the mean is at most **4 %**. Baselines from the
+  prototype: DOM capture 2–6.3 % per node (3.4 % mean), which is the floor anti-aliasing and
+  sub-pixel text give; the walker prototype 1.2–6 % on nodes without unsupported CSS.
+- Also checked by the script:
+  - zoom invariance: scenes at 46 %, 100 % and 250 % equal within 0.05 px;
+  - no `foreignObject` in the SVG;
+  - the SVG renders in Inkscape when `inkscape` is on PATH (`--export-type=png`, then the per-node
+    check again). Without Inkscape this check is skipped and the script says so. This is a
+    developer check only: neither the app, the build nor `npm run check` needs Inkscape.
+
+### Fixtures
+
+- `calculator-all-kinds.words.bineye` (from this task's evidence, `all-kinds.packed.words.bineye`):
+  every kind; a negative signed Number; a Number Link; every empty state; a red Bit Range output; a
+  red Integer Words word; an 8-bit input on a Color monitor; an unknown kind.
+- `resolution-1024` (existing edge case) plus a 1024-bit Bits Monitor (2116 px tall): PNG size
+  limits and wrapped grids.
+- An empty calculator sheet: Export disabled.
+
+## Implementation outline
+
+| # | Task | Scope and files | Tests and checks | Size | When |
+| --- | --- | --- | --- | --- | --- |
+| 25 | **Scene, walker, renderer** | `scene.ts`, `measure-scene.ts`, `render-svg.ts`, `fonts.ts`, `rasterize.ts`, `export-sheet.ts`. Prepare step; boxes, text runs and line splitting, inputs, icons, lines, bounds; embedded Inter; `data:`-URL rasterising with limits. Delete `export-node-frame.ts`, `export-content.ts`, `exportContent` and the kinds' `export.ts`; update `types.ts`, `registry.ts`, `NODE_KINDS.md` | Renderer unit tests with golden files; tsc/eslint/jest/build. Browser: all-kinds export compared per node; nodes with only boxes and text (Number, operations, converters, Number Monitor) ≤ 6 % | L | before merge |
+| 26 | **CSS features, canvases, skip markers** | gradients, checkerboard, rotation, per-side borders, shadow, `opacity`, `rgba`; `registerCanvasExport` in the five canvas components; `SvgContext2D` additions; `data-export="skip"` per Q1; development warnings for unsupported styles | Unit tests for the new primitives; browser: every node ≤ 6 %, mean ≤ 4 %; Inkscape render of the fixture | M | before merge |
+| 27 | **Export menu and web saving** | `calculator-sheet-toolbar.tsx` (menu, scale, progress), words settings `exportPngScale`, i18n keys, `save-export.ts`, `FileSystemAdapter.saveFile` with Blob | Browser: one toolbar row at 1584 px; SVG and PNG through the picker; cancel is silent; the scale is remembered after a reload | M | before merge |
+| 28 | **e2e and goldens** | `scripts/e2e/export-scenes.mjs`, `scripts/e2e/export-vs-screen.mjs`, the fixtures above, committed scene fixtures and golden SVGs | The scripts pass on the fixtures; the README says how to run them | M | before merge |
+| 29 | **Desktop binary write** | `FileSystemBindings.{h,cpp}` `writeBinaryFile`, `global.d.ts`, `save-export.ts` desktop branch; desktop save result checked | Also fixes `writeFile`: binary mode (no `
+` → `
+` on Windows) and UTF-8 paths (`std::filesystem::u8path`), which affect document saving too. Build the desktop app; export SVG and PNG at 1× and 4× from it; open both; a non-ASCII file name for the PNG and for a saved document; a saved document keeps LF line endings | S–M | before merge (Q2) |
+| 30 | **VS Code saving** | `src-vscode/src/export-save.ts`, both webviews' handlers, `save-export.ts` VS Code branch | Extension Development Host: SVG and PNG saved from the custom editor and the Open App panel; cancel | M | after merge, Phase E (Q3) |
+
+25 → 26 → 27 → 28 → 29, then the merge; 30 with the extension work. 27 and 29 don't depend on 26
+and can swap with it if useful.
+
+## Open questions
+
+1. **Action controls in the export** (the operations' −/+ spinner, "Add range", the range rows' ×,
+   select chevrons, header buttons when shown). a) Export them as on screen. b) Skip controls that
+   only act; keep everything that shows state, select values included as text. **Recommended: b**: an
+   export is a picture of the computation, not of the editor. E8's spinner closes as "skipped by
+   design".
+2. **Desktop PNG before the merge?** a) Task 29 before the merge. b) After, keeping `downloadBlob`
+   in the desktop app meanwhile (unverified there). **Recommended: a** (small, and release goal 2
+   covers every host).
+3. **VS Code saving before the merge?** a) After, with Phase E; meanwhile export in VS Code says
+   "not supported yet". b) Before the merge. **Recommended: a**: the extension's identity is
+   decided in Phase A2 and may change which webviews exist.
+4. **Font embedding.** a) The whole latin woff2 of each loaded Inter weight (~31 KB today). b) A
+   per-export subset of the glyphs used (smaller, needs a subsetting dependency). c) No embedding
+   (PNG text 7 % narrower than the screen). **Recommended: a.**
+5. **PNG scales.** a) 1×, 2×, 3×, 4×, default 2×, remembered. b) Only 1× and 2×. **Recommended: a.**
+6. **Transparent background option for PNG/SVG?** a) No, the sheet's background always.
+   b) A "Transparent background" check in the menu. **Recommended: a** for 2.0 (node shadows and
+   dark text-on-transparent look wrong on light backgrounds).
+7. **Light colours.** a) Export what the screen shows (dark today); revisit when the calculator gets
+   a light theme. b) An option that renders the sheet in light colours for export. **Recommended:
+   a.**
+8. **Inter 600.** Headers are weight 600 with only Inter 400 loaded (synthetic bold on screen and
+   in exports). a) Leave it. b) Load `@fontsource/inter/600.css` (a small screen change; the export
+   then embeds both weights, ~62 KB). **Recommended: b**, as a follow-up outside export.
+9. **Registry field.** a) Remove `exportContent` entirely; kinds use markers in their components.
+   b) Keep an optional `exportContent` with hooks (title override, skip list). **Recommended: a**:
+   nothing uses the hooks once content comes from the DOM.
