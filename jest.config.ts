@@ -186,6 +186,8 @@ const config: Config = {
 
   // A map from regular expressions to paths to transformers
   transform: {
+    // Transpile only (`isolatedModules` in tsconfig.json): `npm run typecheck` type-checks the
+    // tests, so ts-jest doesn't again
     '^.+\\.(ts|tsx)$': 'ts-jest',
     '^.+\\.(js|jsx)$': 'babel-jest',
   },
