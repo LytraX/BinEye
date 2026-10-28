@@ -365,6 +365,16 @@ describe('loading documents into the stores', () => {
     );
     expect(edges).toEqual(file.edges);
   });
+
+  it('an operation with an unknown operation goes into the calculator store as is (D7)', () => {
+    open('edge-cases/v2-unknown-operation.words.bineye', FILE);
+    const { nodes, edges } = calculatorState(stores);
+    const file = readFixtureJson<{ sheets: { nodes: object[]; edges: object[] }[] }>(
+      'edge-cases/v2-unknown-operation.words.bineye'
+    ).sheets[0];
+    expect(nodes.find(n => (n as { id: string }).id === 'sum')).toEqual(file.nodes[2]);
+    expect(edges).toEqual(file.edges);
+  });
 });
 
 describe('saving documents', () => {
@@ -465,6 +475,12 @@ describe('saving documents', () => {
     expect(JSON.parse(text)).toEqual(readFixtureJson(name));
     // Fields in their order, too
     expect(text).toBe(JSON.stringify(readFixtureJson(name), null, 2));
+  });
+
+  it('an unknown operation and its edges survive load -> save byte for byte', () => {
+    const name = 'edge-cases/v2-unknown-operation.words.bineye';
+    open(name, FILE);
+    expect(save()).toBe(JSON.stringify(readFixtureJson(name), null, 2));
   });
 
   it.each([...NUMBER_DOCUMENT_FIXTURES, ...CALCULATOR_DOCUMENT_FIXTURES])(

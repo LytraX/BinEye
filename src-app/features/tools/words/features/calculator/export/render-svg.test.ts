@@ -103,8 +103,135 @@ function renderPrimitives(primitives: ScenePrimitive[]): string[] {
     { fonts: '' }
   );
   const lines = svg.split('\n');
-  return lines.slice(lines.indexOf('<g data-node="x">') + 1, lines.indexOf('</g>'));
+  return lines.slice(lines.indexOf('<g data-node="x">') + 1, lines.lastIndexOf('</g>'));
 }
+
+const WHITE = { color: '#ffffff', opacity: 1 };
+const ACCENT = { color: '#3b82f6', opacity: 1 };
+
+/** Task 26's primitives: gradient, checkerboards, shadows, per-side borders, rotation, opacity, canvas */
+const SCENE_26: ExportScene = {
+  bounds: { x: 0, y: 0, width: 200, height: 120 },
+  background: { color: '#1f2937', opacity: 1 },
+  lines: [],
+  nodes: [
+    {
+      id: 'n',
+      rect: { x: 0, y: 0, width: 200, height: 120 },
+      primitives: [
+        {
+          type: 'shadow',
+          rect: { x: 0, y: 25, width: 200, height: 57 },
+          radius: [0, 0, 8, 8],
+          offsetX: 0,
+          offsetY: 4,
+          blur: 6,
+          spread: -1,
+          paint: { color: '#000000', opacity: 0.5 },
+        },
+        {
+          type: 'box',
+          rect: { x: 0, y: 0, width: 200, height: 25 },
+          radius: [8, 8, 0, 0],
+          fill: ACCENT,
+          border: null,
+          sides: { widths: [1, 1, 0, 1], paints: [ACCENT, ACCENT, null, ACCENT] },
+        },
+        {
+          type: 'box',
+          rect: { x: 10, y: 30, width: 50, height: 10 },
+          radius: [0, 0, 0, 0],
+          fill: null,
+          border: null,
+          sides: {
+            widths: [1, 0, 1, 2],
+            paints: [WHITE, null, ACCENT, ACCENT],
+          },
+        },
+        {
+          type: 'box',
+          rect: { x: 10, y: 50, width: 100, height: 16 },
+          radius: [0, 0, 0, 0],
+          fill: { color: '#000000', opacity: 1 },
+          border: null,
+          image: {
+            type: 'linear-gradient',
+            x1: 10,
+            y1: 58,
+            x2: 110,
+            y2: 58,
+            stops: [
+              { offset: 0, color: '#785634', opacity: 0 },
+              { offset: 1, color: '#785634', opacity: 1 },
+            ],
+          },
+        },
+        {
+          type: 'box',
+          rect: { x: 120, y: 50, width: 16, height: 16 },
+          radius: [4, 4, 4, 4],
+          fill: { color: '#dddddd', opacity: 1 },
+          border: { width: 1, paint: WHITE },
+          image: { type: 'checkerboard', size: 8, colors: ['#dddddd', '#ffffff'] },
+        },
+        {
+          type: 'box',
+          rect: { x: 140, y: 50, width: 16, height: 16 },
+          radius: [0, 0, 0, 0],
+          fill: null,
+          border: null,
+          image: { type: 'checkerboard', size: 8, colors: ['#dddddd', '#ffffff'] },
+        },
+        {
+          type: 'shadow',
+          rect: { x: 160, y: 50, width: 10, height: 10 },
+          radius: [0, 0, 0, 0],
+          offsetX: 0,
+          offsetY: 4,
+          blur: 6,
+          spread: 0,
+          paint: { color: '#000000', opacity: 0.5 },
+        },
+        {
+          type: 'box',
+          rect: { x: 194.6, y: 94.6, width: 10.8, height: 10.8 },
+          radius: [0, 0, 0, 0],
+          fill: ACCENT,
+          border: { width: 0.9, paint: WHITE },
+          rotate: 45,
+        },
+        {
+          type: 'text',
+          x: 100,
+          y: 15,
+          anchor: 'middle',
+          text: 'Mapper',
+          font: { family: 'Inter', size: 12, weight: 400, style: 'normal' },
+          fill: WHITE,
+          letterSpacing: 0,
+          opacity: 0.9,
+        },
+        {
+          type: 'icon',
+          rect: { x: 0, y: 0, width: 8, height: 8 },
+          viewBox: '0 0 24 24',
+          content: '<path d="M0 0h24v24H0z"/>',
+          fill: WHITE,
+          stroke: null,
+          opacity: 0.5,
+        },
+        {
+          type: 'canvas',
+          rect: { x: 10, y: 70, width: 90, height: 20 },
+          width: 90,
+          height: 20,
+          content: '<circle cx="5" cy="5" r="4" fill="#f9e65c"/>',
+          opacity: 0.8,
+        },
+      ],
+    },
+  ],
+};
 
 const text = (anchor: 'start' | 'middle' | 'end'): ScenePrimitive => ({
   type: 'text',
@@ -187,6 +314,93 @@ describe('renderSvg', () => {
         },
       ])
     ).toEqual([]);
+  });
+});
+
+const GOLDEN_26 = [
+  '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="120" viewBox="0 0 200 120">',
+  '<defs><style>/* fonts */</style>' +
+    '<filter id="g1" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3"/></filter>' +
+    '<linearGradient id="g2" gradientUnits="userSpaceOnUse" x1="10" y1="58" x2="110" y2="58">' +
+    '<stop offset="0" stop-color="#785634" stop-opacity="0"/><stop offset="1" stop-color="#785634"/></linearGradient>' +
+    '<pattern id="g3" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="#dddddd"/>' +
+    '<rect x="4" width="4" height="4" fill="#ffffff"/><rect y="4" width="4" height="4" fill="#ffffff"/></pattern></defs>',
+  '<rect x="0" y="0" width="200" height="120" fill="#1f2937"/>',
+  '<g data-node="n">',
+  // The shadow: moved down 4, shrunk by the spread, radii shrunk with it, blurred by the shared filter
+  '<path d="M1 30 H199 V78 A7 7 0 0 1 192 85 H8 A7 7 0 0 1 1 78 V30 Z" fill="#000000" fill-opacity="0.5" filter="url(#g1)"/>',
+  // A header: its fill, then its border of one colour as a ring (no bottom side: square inner corners)
+  '<path d="M8 0 H192 A8 8 0 0 1 200 8 V25 H0 V8 A8 8 0 0 1 8 0 Z" fill="#3b82f6"/>',
+  '<path d="M8 0 H192 A8 8 0 0 1 200 8 V25 H0 V8 A8 8 0 0 1 8 0 Z M8 1 H192 A7 7 0 0 1 199 8 V25 H1 V8 A7 7 0 0 1 8 1 Z" fill-rule="evenodd" fill="#3b82f6"/>',
+  // Sides of different colours: one mitred quadrilateral per side
+  '<path d="M10 30 L60 30 L60 31 L12 31 Z" fill="#ffffff"/>',
+  '<path d="M60 40 L10 40 L12 39 L60 39 Z" fill="#3b82f6"/>',
+  '<path d="M10 40 L10 30 L12 31 L12 39 Z" fill="#3b82f6"/>',
+  // The gradient over the background colour
+  '<rect x="10" y="50" width="100" height="16" fill="#000000"/>',
+  '<rect x="10" y="50" width="100" height="16" fill="url(#g2)"/>',
+  // Checkerboards share one pattern, tiled from each box's corner; the border on top
+  '<rect x="120" y="50" width="16" height="16" rx="4" fill="#dddddd"/>',
+  '<g transform="translate(120 50)"><rect x="0" y="0" width="16" height="16" rx="4" fill="url(#g3)"/></g>',
+  '<rect x="120.5" y="50.5" width="15" height="15" rx="3.5" fill="none" stroke="#ffffff" stroke-width="1"/>',
+  '<g transform="translate(140 50)"><rect x="0" y="0" width="16" height="16" fill="url(#g3)"/></g>',
+  // A second shadow of the same blur shares the filter
+  '<rect x="160" y="54" width="10" height="10" fill="#000000" fill-opacity="0.5" filter="url(#g1)"/>',
+  // A diamond: rotated about its centre
+  '<rect x="195.05" y="95.05" width="9.9" height="9.9" fill="#3b82f6" stroke="#ffffff" stroke-width="0.9" transform="rotate(45 200 100)"/>',
+  '<text x="100" y="15" text-anchor="middle" font-family="Inter" font-size="12" font-weight="400" fill="#ffffff" opacity="0.9" xml:space="preserve">Mapper</text>',
+  '<svg x="0" y="0" width="8" height="8" viewBox="0 0 24 24" fill="#ffffff" opacity="0.5"><path d="M0 0h24v24H0z"/></svg>',
+  // A canvas drawn by its drawer, in its CSS px
+  '<svg x="10" y="70" width="90" height="20" viewBox="0 0 90 20" preserveAspectRatio="none" opacity="0.8">',
+  '<circle cx="5" cy="5" r="4" fill="#f9e65c"/>',
+  '</svg>',
+  '</g>',
+  '</svg>',
+  '',
+].join('\n');
+
+describe('renderSvg: task 26 primitives', () => {
+  it('writes the golden SVG of gradients, checkerboards, shadows, sides, rotation, canvases', () => {
+    expect(renderSvg(SCENE_26, { fonts: FONTS })).toBe(GOLDEN_26);
+  });
+
+  it('writes defs without fonts when a primitive needs one', () => {
+    const svg = renderSvg(SCENE_26, { fonts: '' });
+    expect(svg).toContain('<defs><filter id="g1"');
+    expect(svg).not.toContain('<style>');
+  });
+
+  it('numbers ids per export, in order of first use', () => {
+    const [shadow, , , gradient] = SCENE_26.nodes[0].primitives;
+    const svg = renderSvg(
+      { ...SCENE_26, nodes: [{ ...SCENE_26.nodes[0], primitives: [gradient, shadow, gradient] }] },
+      { fonts: '' }
+    );
+    expect(svg.match(/ id="g\d+"/g)).toEqual([' id="g1"', ' id="g2"', ' id="g3"']);
+    expect(svg).toContain('<linearGradient id="g1"');
+    expect(svg).toContain('<filter id="g2"');
+  });
+
+  it('groups a box of several parts for its rotation and opacity', () => {
+    expect(
+      renderPrimitives([
+        {
+          type: 'box',
+          rect: { x: 0, y: 0, width: 10, height: 10 },
+          radius: [0, 0, 0, 0],
+          fill: WHITE,
+          border: null,
+          sides: { widths: [1, 0, 0, 0], paints: [ACCENT, null, null, null] },
+          rotate: 90,
+          opacity: 0.5,
+        },
+      ])
+    ).toEqual([
+      '<g transform="rotate(90 5 5)" opacity="0.5">',
+      '<rect x="0" y="0" width="10" height="10" fill="#ffffff"/>',
+      '<path d="M0 0 H10 V10 H0 V0 Z M0 1 H10 V10 H0 V1 Z" fill-rule="evenodd" fill="#3b82f6"/>',
+      '</g>',
+    ]);
   });
 });
 

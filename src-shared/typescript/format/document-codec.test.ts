@@ -35,6 +35,7 @@ const V2_FIXTURES = [
   'edge-cases/v2-unknown-node-subtype.words.bineye',
   'edge-cases/v2-bit-range.words.bineye',
   'edge-cases/v2-composer-converter.words.bineye',
+  'edge-cases/v2-unknown-operation.words.bineye',
 ];
 
 function read(input: unknown): DocumentV2 {
@@ -227,10 +228,42 @@ describe('document codec: v2', () => {
         error: { code: 'notToolDocument' },
       });
     }
-    // An unknown operation is invalid: the operation is data, not a subtype
-    expect(
-      parseDocument(v2Calculator([{ id: 'o', type: 'operation', x: 0, y: 0, operation: 'rol' }]))
-    ).toEqual({ success: false, error: { code: 'notToolDocument' } });
+    // The same for an operation (an unknown operation string is kept opaque, see below), and a
+    // known operation with an invalid field
+    const operation = { id: 'o', type: 'operation', x: 0, y: 0 };
+    for (const node of [
+      { ...operation, operation: 42 },
+      { ...operation, operation: null },
+      operation,
+      { ...operation, operation: 'bitwise-and', inputCount: 'two' },
+    ]) {
+      expect(parseDocument(v2Calculator([node]))).toEqual({
+        success: false,
+        error: { code: 'notToolDocument' },
+      });
+    }
+  });
+
+  it('an operation node with an unknown operation round-trips unchanged, edges included (D7)', () => {
+    const input = readFixture('edge-cases/v2-unknown-operation.words.bineye');
+    const doc = read(input);
+    expect(serializeDocument(doc)).toBe(JSON.stringify(JSON.parse(input), null, 2));
+    const { nodes, edges } = doc.sheets[0] as { nodes: NodeV2[]; edges: object[] };
+    expect(nodes[2]).toEqual({
+      id: 'sum',
+      type: 'operation',
+      x: 300,
+      y: 0,
+      operation: 'add',
+      inputCount: 2,
+      wrap: true,
+    });
+    expect(nodes.map(isOpaqueNode)).toEqual([false, false, true, false]);
+    expect(edges).toEqual([
+      { from: { node: 'a', port: 'output' }, to: { node: 'sum', port: 'input-a' } },
+      { from: { node: 'b', port: 'output' }, to: { node: 'sum', port: 'input-b' } },
+      { from: { node: 'sum', port: 'output' }, to: { node: 'mon', port: 'input' } },
+    ]);
   });
 
   it('a known node type with an unknown subtype round-trips unchanged, edges included (D7)', () => {
@@ -282,7 +315,10 @@ describe('document codec: v2', () => {
     [{ type: 'selector', selectorType: 'nibbles' }, true],
     [{ type: 'monitor', monitorType: 'bits' }, false],
     [{ type: 'selector', selectorType: 'bit-range' }, false],
-    [{ type: 'operation', operation: 'rol' }, false],
+    [{ type: 'operation', operation: 'rol' }, true],
+    [{ type: 'operation', operation: 'shift-right-unsigned' }, false],
+    [{ type: 'operation', operation: 42 }, false],
+    [{ type: 'operation' }, false],
     [{ type: 'monitor', monitorType: 42 }, false],
     [{ type: 'number' }, false],
   ])('hasUnknownKind(%p) is %p', (node, unknown) => {

@@ -72,6 +72,7 @@ function RangeRow({ range, anchorRef, removeLabel, onChange, onRemove }: RangeRo
         color="neutral"
         aria-label={removeLabel}
         title={removeLabel}
+        data-export="skip"
         onClick={() => onRemove(range.id)}
       >
         <RemoveIcon />
@@ -118,6 +119,7 @@ function BitRangeSelectorComponent({
           variant="soft"
           color="neutral"
           startDecorator={<AddIcon />}
+          data-export="skip"
           onClick={onAdd}
         >
           {t('tools.words.nodes.bitRange.addRange')}

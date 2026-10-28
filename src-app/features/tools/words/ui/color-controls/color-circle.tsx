@@ -1,6 +1,7 @@
 import { memo, useEffect, useRef } from 'react';
 import type { DrawingContext } from '@utils/graphics/draw-context';
 import { prepareCanvas, useCanvasScale } from '@ui/canvas/canvas-scale';
+import { registerCanvasExport } from '@/words/features/calculator/export/canvas-export';
 import styles from './color-circle.module.scss';
 
 /** Pure drawing function — works with both CanvasRenderingContext2D and SvgContext2D. */
@@ -81,12 +82,14 @@ function ColorCircleComponent({ width, height, r, g, b, a }: ColorCircleCanvasPr
     const ctx = canvas && prepareCanvas(canvas, width, height, canvasScale);
     if (ctx) {
       drawColorCircle(ctx, width, height, r, g, b, a);
+      registerCanvasExport(canvas, svg => drawColorCircle(svg, width, height, r, g, b, a));
     }
   }, [width, height, canvasScale, r, g, b, a]);
 
   return (
     <div
       className={styles.container}
+      data-export="checkerboard"
       style={
         {
           '--color-circle-width': `${width}px`,

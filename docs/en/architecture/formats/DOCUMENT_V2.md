@@ -10,6 +10,7 @@ encodings and only add `type`.
 Fixtures: `src-shared/typescript/format/__fixtures__/v2/` (the expected v2 form of every legacy
 fixture that loads), `__fixtures__/edge-cases/v2-unknown-node-type.words.bineye`,
 `__fixtures__/edge-cases/v2-unknown-node-subtype.words.bineye`,
+`__fixtures__/edge-cases/v2-unknown-operation.words.bineye`,
 `__fixtures__/edge-cases/v2-bit-range.words.bineye` and
 `__fixtures__/edge-cases/v2-composer-converter.words.bineye`.
 
@@ -186,7 +187,7 @@ so edges name it: `{ "from": { "node": "range", "port": "<id>" }, ... }`.
 
 A node of a kind the reader doesn't know is kept as an opaque object. That is a node whose `type`
 it doesn't know, or a node of a known type whose subtype it doesn't know (for example
-`"monitorType": "graph"`, written by a later 2.x):
+`"monitorType": "graph"` or `"operation": "add"`, written by a later 2.x):
 
 - only `id`, `type`, `x` and `y` are required (a node without them fails the document);
 - every other field is kept, and the node is written back unchanged, fields in their order (an
@@ -199,7 +200,7 @@ Known types and their subtypes:
 | `type` | Subtype field | Known subtypes |
 | --- | --- | --- |
 | `number` | – | |
-| `operation` | – | (`operation` is data, not a subtype: an unknown operation fails the document) |
+| `operation` | `operation` | `bitwise-not`, `bitwise-and`, `bitwise-or`, `bitwise-xor`, `shift-left`, `shift-right`, `shift-right-unsigned` |
 | `mapper` | `mapType` | `bits`, `color32` |
 | `selector` | `selectorType` | `integer-words`, `color-rgba`, `bit-range` |
 | `composer` | `composerType` | `integer-words`, `color-rgba` |
@@ -213,8 +214,14 @@ before they had a stored form, and files from that time (hand-written, such as t
 edge-case fixtures) hold them without a subtype. In code, `missingIsOpaque` on the type's
 `NODE_SUBTYPES` entry.
 
+The operation of an `operation` node is treated as its subtype for this rule only: a later build
+may add operations, and a 2.0 reader must not refuse the whole document for one. In the app it stays
+data: there is one `operation` kind (`kindOf` gives `operation` for every known operation). In code,
+`inKindName: false` on the `operation` entry. (Before this rule an unknown operation failed the
+document; no released build wrote one.)
+
 The calculator shows such a node as a plain frame named after its kind (`converter`,
-`monitor.graph`; the bare type when the subtype field is missing). It can be moved and deleted; it has no ports, so its edges are kept but not
+`monitor.graph`, `operation.add`; the bare type when the subtype field is missing). It can be moved and deleted; it has no ports, so its edges are kept but not
 drawn. In code, `hasUnknownKind(node)` (`document/v2.ts`) decides, for the reader and for the
 app (`kindOf` returns `null` for such a node).
 

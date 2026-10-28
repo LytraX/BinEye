@@ -51,14 +51,19 @@ export type CreateOptionsOf<K extends NodeKind> = Parameters<(typeof NODE_MODELS
 /**
  * A node's `type`, plus `.<subtype>` for types that have one (`selector.integer-words`), known or
  * not (`monitor.graph`); the bare type when the subtype field is absent (a `composer` kept opaque,
- * D7). The only place that reads type/subtype pairs.
+ * D7). An `operation` is data, not part of the kind: `operation`, or `operation.add` for an
+ * operation this version doesn't know. The only place that reads type/subtype pairs.
  */
 export function kindName(node: { type: string }): string {
   const subtypes = NODE_SUBTYPES[node.type as keyof typeof NODE_SUBTYPES] as
-    | { field: string }
+    | { field: string; known: readonly string[]; inKindName?: boolean }
     | undefined;
-  const subtype = subtypes && (node as Record<string, unknown>)[subtypes.field];
+  if (!subtypes) return node.type;
+  const subtype = (node as Record<string, unknown>)[subtypes.field];
   if (subtype === undefined) return node.type;
+  if (subtypes.inKindName === false && subtypes.known.includes(subtype as string)) {
+    return node.type;
+  }
   return `${node.type}.${typeof subtype === 'string' ? subtype : JSON.stringify(subtype)}`;
 }
 

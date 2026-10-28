@@ -173,9 +173,11 @@ own). Each step says where.
    `nodes/<type>/` component and more menu.
 
    Export needs no code of the kind: it draws what the mounted node shows
-   ([Export](EXPORT.md)). In the component, mark action controls `data-export="skip"`; a new canvas
-   component registers its vector drawer (`registerCanvasExport`, from task 26; until then a canvas
-   is exported as a bitmap).
+   ([Export](EXPORT.md)). In the component, mark action controls and hover-only elements
+   `data-export="skip"`, and an element drawing the alpha checkerboard `data-export="checkerboard"`;
+   a new canvas component registers its vector drawer with `registerCanvasExport(canvas, draw)` in
+   the effect that draws it, without hover state (a canvas without one is exported as a bitmap, with
+   a development warning).
 3. **The lists:** one line (and its import) in `models.ts`, one in `registry.ts`. The compiler
    reports a missing definition or field.
 4. **Text:** the i18n keys (title, palette label, empty-state text) in

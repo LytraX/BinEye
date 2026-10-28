@@ -7,12 +7,13 @@ interface DynamicConnectionSpinnerProps {
   onDecrease?: () => void;
 }
 
+/** The −/+ input count spinner: an action control, not exported (EXPORT.md, open question 1) */
 export function DynamicConnectionSpinner({
   onIncrease,
   onDecrease,
 }: DynamicConnectionSpinnerProps) {
   return (
-    <div className={styles.root}>
+    <div className={styles.root} data-export="skip">
       <ButtonGroup
         variant="soft"
         size="sm"

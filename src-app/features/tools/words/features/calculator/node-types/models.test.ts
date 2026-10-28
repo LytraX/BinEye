@@ -42,6 +42,8 @@ describe('kindOf', () => {
     [{ type: 'selector', selectorType: 'nibbles' }, 'selector.nibbles'],
     [{ type: 'composer', composerType: 'nibbles' }, 'composer.nibbles'],
     [{ type: 'converter', converterType: 'byte-order' }, 'converter.byte-order'],
+    // The operation is data; only an unknown one shows in the name
+    [{ type: 'operation', operation: 'add' }, 'operation.add'],
     // Without a subtype field: the bare type, not `mapper.undefined`
     [{ type: 'mapper' }, 'mapper'],
   ])('%p is unknown (named %s)', (node, name) => {

@@ -32,6 +32,8 @@ explain why in the commit.
 | `converters-unknown` | `converters: ["F", "A64", "bogus"]` |
 | `unknown-node-type` | a calculator node with `type: "converter"` (v1; kept opaque by 2.0) |
 | `v2-unknown-node-type` | a v2 document with an unknown `composer` node with extra fields, and edges into and out of it |
+| `v2-unknown-node-subtype` | a v2 document with a monitor and a selector of unknown subtypes (`graph`, `nibbles`) with extra fields, and edges into and out of them |
+| `v2-unknown-operation` | a v2 document with an `operation` node of an unknown operation (`"add"`) with an extra field, edges into both inputs and out of it |
 | `v2-bit-range` | a v2 document with Bit Range selectors: one with ranges (one of them past its 32-bit input) and edges from them, one stored without `ranges`, one with `ranges: []` |
 | `v2-composer-converter` | a v2 document with an Integer Words composer (2 × 32, edges into both inputs and out), one stored without `wordBits`/`wordCount`, a Color RGBA composer with R and A connected, and an Endianness converter between a Number and a monitor |
 | `version-2` | `version: 2` with v1-shaped sheets (no `type`): not a v2 document |

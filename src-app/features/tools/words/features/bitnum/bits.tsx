@@ -3,6 +3,7 @@ import cc from 'classcat';
 import { drawRoundedRect } from '@utils/graphics/canvas';
 import type { DrawingContext } from '@utils/graphics/draw-context';
 import { prepareCanvas, useCanvasScale } from '@ui/canvas/canvas-scale';
+import { registerCanvasExport } from '@/words/features/calculator/export/canvas-export';
 import { BitIntResolution } from '@shared/tools/words/domain/blocks';
 import styles from './bits.module.scss';
 
@@ -223,6 +224,19 @@ function BitsComponent({ bits, intValue, focused, labels, onBitPress }: BitsProp
       colors,
       focused,
       labels
+    );
+    registerCanvasExport(canvas, svg =>
+      drawBits(
+        svg,
+        bits,
+        intValue,
+        xPositions,
+        cellHeight,
+        BaseLabelsHeight,
+        colors,
+        focused,
+        labels
+      )
     );
   }, [computeCellMetrics, bits, BaseLabelsHeight, focused, labels, intValue, canvasScale]);
 

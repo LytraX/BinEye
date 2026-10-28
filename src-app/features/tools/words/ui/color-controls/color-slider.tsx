@@ -69,7 +69,7 @@ function ColorSliderComponent({
         MIN
       </div>
       <div className={styles.sliderContainer}>
-        {isAlpha && <div className={styles.trackAlpha} />}
+        {isAlpha && <div className={styles.trackAlpha} data-export="checkerboard" />}
         <div className={styles.track} />
         <input
           className={styles.slider}

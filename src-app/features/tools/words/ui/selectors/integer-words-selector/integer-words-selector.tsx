@@ -4,6 +4,7 @@ import { BitIntResolution } from '@shared/tools/words/domain/blocks';
 import { BitInt } from '@shared/data-access/bitint';
 import type { DrawingContext } from '@utils/graphics/draw-context';
 import { prepareCanvas, useCanvasScale } from '@ui/canvas/canvas-scale';
+import { registerCanvasExport } from '@/words/features/calculator/export/canvas-export';
 import {
   getWordsSectionCanvasHeight,
   WordSection,
@@ -177,6 +178,9 @@ function IntegerWordsSelectorComponent({
       };
 
       drawWordsSection(ctx, section, canvasWidth, selectedWords, colors, hoveredWord);
+      registerCanvasExport(canvas, svg =>
+        drawWordsSection(svg, section, canvasWidth, selectedWords, colors, null)
+      );
     },
     [selectedWords, hoveredWord, maxWidth, canvasScale]
   );
@@ -301,7 +305,8 @@ function IntegerWordsSelectorComponent({
 
   return (
     <div className={styles.container} style={{ paddingRight }}>
-      <div className={styles.hoveredWordInfo}>
+      {/* The hovered word's value: hover state, not exported */}
+      <div className={styles.hoveredWordInfo} data-export="skip">
         <span style={{ fontSize: hoveredFontSize }}>
           {hoveredWordValue !== null ? hoveredWordValue.toString() : '\u00a0'}
         </span>

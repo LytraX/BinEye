@@ -5,17 +5,25 @@
  * docs/en/architecture/sheets/calculator/EXPORT.md#2-measure-the-walker.
  */
 import { i18n } from '@i18n';
+import { SvgContext2D } from '@utils/graphics/svg-context-2d';
 import type { CalculatorEngine } from '../engine/calculator-engine';
+import { canvasExportDrawer } from './canvas-export';
 import type { FontFaceSource } from './fonts';
 import {
   anchorX,
+  BoxImage,
+  checkerboardImage,
   ExportScene,
+  linearGradientImage,
   Paint,
+  parseBoxShadows,
   SceneLine,
   SceneNode,
   ScenePrimitive,
   SceneRect,
   sceneBounds,
+  SideBorders,
+  snapRect,
   textAnchor,
   TextPrimitive,
   toPaint,
@@ -129,11 +137,28 @@ interface WalkContext {
   /** Screen rect → world rect */
   toWorld(rect: DOMRect): SceneRect;
   out: ScenePrimitive[];
+  /** The opacity of the element being walked and its ancestors */
+  opacity: number;
   /** Canvases exported as bitmaps */
   bitmaps: number;
+  /** Canvases drawn by their drawers (numbers their ids) */
+  vectors: number;
 }
 
 const isEmpty = (rect: SceneRect) => rect.width <= 0 || rect.height <= 0;
+
+/** The walk's opacity as a primitive field (absent at 1) */
+const opacityOf = (ctx: WalkContext) => (ctx.opacity < 1 ? { opacity: ctx.opacity } : {});
+
+/** Elements already warned about (one warning per element) */
+const warned = new WeakSet<Element>();
+
+/** A development warning about a style the walker doesn't translate, once per element */
+function warnUnsupported(el: Element, what: string) {
+  if (!import.meta.env.DEV || warned.has(el)) return;
+  warned.add(el);
+  console.warn(`Calculator export: ${what} is not exported`, el);
+}
 
 /** Corner radius of a computed `border-*-radius` (first value; `%` of the smaller side) */
 function cornerRadius(value: string, rect: SceneRect): number {
@@ -142,39 +167,153 @@ function cornerRadius(value: string, rect: SceneRect): number {
   return first.endsWith('%') ? (n / 100) * Math.min(rect.width, rect.height) : n;
 }
 
-/** The border when all four sides have the same width and colour; otherwise none */
-function uniformBorder(cs: CSSStyleDeclaration): { width: number; paint: Paint } | null {
-  const sides = (['Top', 'Right', 'Bottom', 'Left'] as const).map(side => {
-    const width = parseFloat(cs.getPropertyValue(`border-${side.toLowerCase()}-width`)) || 0;
-    const style = cs.getPropertyValue(`border-${side.toLowerCase()}-style`);
-    const color = cs.getPropertyValue(`border-${side.toLowerCase()}-color`);
-    const shown = width > 0 && style !== 'none' && style !== 'hidden' && toPaint(color) !== null;
-    return { width: shown ? width : 0, color };
+const SIDES = ['top', 'right', 'bottom', 'left'] as const;
+
+/** Each side's border width (0 when not drawn) and paint */
+function borderSides(cs: CSSStyleDeclaration): SideBorders {
+  const sides = SIDES.map(side => {
+    const width = parseFloat(cs.getPropertyValue(`border-${side}-width`)) || 0;
+    const style = cs.getPropertyValue(`border-${side}-style`);
+    const paint = toPaint(cs.getPropertyValue(`border-${side}-color`));
+    const shown = width > 0 && style !== 'none' && style !== 'hidden' && paint !== null;
+    return { width: shown ? width : 0, paint: shown ? paint : null };
   });
-  const [first] = sides;
-  if (first.width === 0) return null;
-  if (sides.some(s => s.width !== first.width || s.color !== first.color)) return null;
-  const paint = toPaint(first.color);
-  return paint ? { width: first.width, paint } : null;
+  return {
+    widths: sides.map(s => s.width) as SideBorders['widths'],
+    paints: sides.map(s => s.paint) as SideBorders['paints'],
+  };
+}
+
+const samePaint = (a: Paint | null, b: Paint | null) =>
+  a?.color === b?.color && a?.opacity === b?.opacity;
+
+/** The rotation and uniform scale of a computed `transform` matrix; `null` when it has neither */
+function rotation(el: Element, transform: string): { degrees: number; scale: number } | null {
+  if (transform === 'none') return null;
+  const m = /^matrix\(([^)]+)\)$/.exec(transform);
+  if (!m) {
+    warnUnsupported(el, `transform ${transform}`);
+    return null;
+  }
+  const [a, b, c, d] = m[1].split(',').map(Number);
+  // Translation alone is in the measured rect already
+  if (a === 1 && b === 0 && c === 0 && d === 1) return null;
+  const scale = Math.hypot(a, b);
+  if (Math.abs(a - d) > 1e-6 || Math.abs(b + c) > 1e-6 || scale === 0) {
+    warnUnsupported(el, `transform ${transform} (only rotation and uniform scale are)`);
+    return null;
+  }
+  return { degrees: (Math.atan2(b, a) * 180) / Math.PI, scale };
+}
+
+/** The background image: a `linear-gradient()`, or the marked checkerboard */
+function backgroundImage(
+  el: Element,
+  cs: CSSStyleDeclaration,
+  rect: SceneRect,
+  borders: SideBorders
+): BoxImage | undefined {
+  if ((el as HTMLElement).dataset?.export === 'checkerboard') {
+    return checkerboardImage(cs.backgroundImage, cs.backgroundSize);
+  }
+  if (cs.backgroundImage === 'none') return undefined;
+  // The gradient covers the padding box
+  const [top, right, bottom, left] = borders.widths;
+  const gradient = linearGradientImage(cs.backgroundImage, {
+    x: rect.x + left,
+    y: rect.y + top,
+    width: rect.width - left - right,
+    height: rect.height - top - bottom,
+  });
+  if (!gradient) warnUnsupported(el, `background-image ${cs.backgroundImage.slice(0, 60)}`);
+  return gradient ?? undefined;
+}
+
+/** The element's outer `box-shadow`s, painted under its background (as CSS does) */
+function pushShadows(
+  el: Element,
+  cs: CSSStyleDeclaration,
+  rect: SceneRect,
+  radius: [number, number, number, number],
+  ctx: WalkContext
+) {
+  for (const shadow of parseBoxShadows(cs.boxShadow)) {
+    if (shadow.inset) {
+      warnUnsupported(el, 'an inset box-shadow');
+      continue;
+    }
+    if (!shadow.paint) continue;
+    ctx.out.push({
+      type: 'shadow',
+      rect,
+      radius,
+      offsetX: shadow.offsetX,
+      offsetY: shadow.offsetY,
+      blur: shadow.blur,
+      spread: shadow.spread,
+      paint: shadow.paint,
+      ...opacityOf(ctx),
+    });
+  }
 }
 
 function pushBox(el: Element, cs: CSSStyleDeclaration, ctx: WalkContext) {
   const fill = toPaint(cs.backgroundColor);
-  const border = uniformBorder(cs);
-  if (!fill && !border) return;
-  const rect = ctx.toWorld(el.getBoundingClientRect());
+  const hasImage = cs.backgroundImage !== 'none';
+  const hasShadow = cs.boxShadow !== 'none';
+  const sides = borderSides(cs);
+  if (!fill && !hasImage && !hasShadow && sides.widths.every(w => w === 0)) return;
+
+  // A rotated element: its unrotated layout box around the measured box's centre. Others are
+  // snapped to whole px, as the screen paints them
+  const rotated = rotation(el, cs.transform);
+  let rect = ctx.toWorld(el.getBoundingClientRect());
+  const scale = rotated?.scale ?? 1;
+  if (!rotated) {
+    rect = snapRect(rect);
+  } else if (el instanceof HTMLElement) {
+    const width = el.offsetWidth * scale;
+    const height = el.offsetHeight * scale;
+    rect = {
+      x: rect.x + rect.width / 2 - width / 2,
+      y: rect.y + rect.height / 2 - height / 2,
+      width,
+      height,
+    };
+  }
   if (isEmpty(rect)) return;
+
+  // Borders and radii are in the element's own px: scaled with it
+  sides.widths = sides.widths.map(w => w * scale) as SideBorders['widths'];
+  const unscaled = { ...rect, width: rect.width / scale, height: rect.height / scale };
+  const radius = [
+    cs.borderTopLeftRadius,
+    cs.borderTopRightRadius,
+    cs.borderBottomRightRadius,
+    cs.borderBottomLeftRadius,
+  ].map(value => cornerRadius(value, unscaled) * scale) as [number, number, number, number];
+
+  if (hasShadow) pushShadows(el, cs, rect, radius, ctx);
+
+  const image = backgroundImage(el, cs, rect, sides);
+  const [top] = sides.widths;
+  const uniform =
+    top > 0 &&
+    sides.widths.every(w => w === top) &&
+    sides.paints.every(p => samePaint(p, sides.paints[0]));
+  const anyBorder = sides.widths.some(w => w > 0);
+  if (!fill && !image && !anyBorder) return;
+
   ctx.out.push({
     type: 'box',
     rect,
-    radius: [
-      cornerRadius(cs.borderTopLeftRadius, rect),
-      cornerRadius(cs.borderTopRightRadius, rect),
-      cornerRadius(cs.borderBottomRightRadius, rect),
-      cornerRadius(cs.borderBottomLeftRadius, rect),
-    ],
+    radius,
     fill,
-    border,
+    border: uniform ? { width: top, paint: sides.paints[0] as Paint } : null,
+    ...(image ? { image } : {}),
+    ...(anyBorder && !uniform ? { sides } : {}),
+    ...(rotated && rotated.degrees !== 0 ? { rotate: rotated.degrees } : {}),
+    ...opacityOf(ctx),
   });
 }
 
@@ -240,6 +379,7 @@ function pushText(node: Text, cs: CSSStyleDeclaration, ctx: WalkContext) {
       font,
       fill,
       letterSpacing,
+      ...opacityOf(ctx),
     });
   }
 }
@@ -265,6 +405,7 @@ function pushInputValue(input: HTMLInputElement, cs: CSSStyleDeclaration, ctx: W
     font: sceneFont(cs),
     fill,
     letterSpacing: cs.letterSpacing === 'normal' ? 0 : parseFloat(cs.letterSpacing) || 0,
+    ...opacityOf(ctx),
   });
 }
 
@@ -286,15 +427,67 @@ function pushIcon(svg: SVGSVGElement, cs: CSSStyleDeclaration, ctx: WalkContext)
     content,
     fill: toPaint(cs.fill),
     stroke: toPaint(cs.stroke),
+    ...opacityOf(ctx),
   });
 }
 
-/** A canvas as a bitmap (canvas drawers come with task 26) */
+/**
+ * A canvas: its registered drawer run on an `SvgContext2D` in the canvas's CSS px; without one
+ * (or when it fails), the bitmap
+ */
 function pushCanvas(canvas: HTMLCanvasElement, ctx: WalkContext) {
   const rect = ctx.toWorld(canvas.getBoundingClientRect());
   if (isEmpty(rect) || canvas.width === 0 || canvas.height === 0) return;
-  ctx.out.push({ type: 'image', rect, href: canvas.toDataURL('image/png') });
+
+  const draw = canvasExportDrawer(canvas);
+  if (draw && canvas.offsetWidth > 0 && canvas.offsetHeight > 0) {
+    const svg = new SvgContext2D({ idPrefix: `c${ctx.vectors + 1}-` });
+    try {
+      draw(svg);
+      ctx.vectors++;
+      ctx.out.push({
+        type: 'canvas',
+        rect,
+        width: canvas.offsetWidth,
+        height: canvas.offsetHeight,
+        content: svg.toSvgContent(),
+        ...opacityOf(ctx),
+      });
+      return;
+    } catch (error) {
+      if (import.meta.env.DEV) console.warn('Calculator export: a canvas drawer failed', error);
+    }
+  }
+  ctx.out.push({ type: 'image', rect, href: canvas.toDataURL('image/png'), ...opacityOf(ctx) });
   ctx.bitmaps++;
+}
+
+/** Whether a `::before`/`::after` draws something (content text, a background, a border) */
+function pseudoDraws(cs: CSSStyleDeclaration): boolean {
+  if (cs.content === 'none' || cs.content === 'normal' || cs.display === 'none') return false;
+  const borderShown = SIDES.some(
+    side =>
+      parseFloat(cs.getPropertyValue(`border-${side}-width`)) > 0 &&
+      cs.getPropertyValue(`border-${side}-style`) !== 'none' &&
+      toPaint(cs.getPropertyValue(`border-${side}-color`)) !== null
+  );
+  return (
+    (cs.content !== '""' && cs.content !== "''") ||
+    toPaint(cs.backgroundColor) !== null ||
+    cs.backgroundImage !== 'none' ||
+    cs.boxShadow !== 'none' ||
+    borderShown
+  );
+}
+
+/** Development warnings for what an element shows that the walker doesn't translate */
+function checkUnsupported(el: Element, cs: CSSStyleDeclaration) {
+  if (!import.meta.env.DEV) return;
+  if (cs.filter !== 'none') warnUnsupported(el, `filter ${cs.filter}`);
+  rotation(el, cs.transform);
+  for (const pseudo of ['::before', '::after']) {
+    if (pseudoDraws(getComputedStyle(el, pseudo))) warnUnsupported(el, `${pseudo} content`);
+  }
 }
 
 /** `clip: rect(...)` with no area: the "visually hidden" pattern (Joy Select's value input) */
@@ -310,32 +503,34 @@ function clippedAway(clip: string): boolean {
 function walk(el: Element, ctx: WalkContext) {
   if ((el as HTMLElement | SVGElement).dataset?.export === 'skip') return;
   const cs = getComputedStyle(el);
-  if (cs.display === 'none' || parseFloat(cs.opacity) === 0 || clippedAway(cs.clip)) return;
+  const elementOpacity = parseFloat(cs.opacity);
+  if (cs.display === 'none' || elementOpacity === 0 || clippedAway(cs.clip)) return;
   // A hidden element draws nothing itself; a child may still be visible
   const visible = cs.visibility === 'visible';
 
-  if (visible) pushBox(el, cs, ctx);
+  const parentOpacity = ctx.opacity;
+  if (elementOpacity < 1) ctx.opacity *= elementOpacity;
+  if (visible) {
+    checkUnsupported(el, cs);
+    pushBox(el, cs, ctx);
+  }
+
   if (el instanceof SVGSVGElement) {
     if (visible) pushIcon(el, cs, ctx);
-    return;
-  }
-  if (el instanceof HTMLCanvasElement) {
+  } else if (el instanceof HTMLCanvasElement) {
     if (visible) pushCanvas(el, ctx);
-    return;
-  }
-  if (el instanceof HTMLInputElement) {
+  } else if (el instanceof HTMLInputElement) {
     if (visible) pushInputValue(el, cs, ctx);
-    return;
-  }
-  if (el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement) return;
-
-  for (const child of Array.from(el.childNodes)) {
-    if (child instanceof Text) {
-      if (visible) pushText(child, cs, ctx);
-    } else if (child instanceof Element) {
-      walk(child, ctx);
+  } else if (!(el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement)) {
+    for (const child of Array.from(el.childNodes)) {
+      if (child instanceof Text) {
+        if (visible) pushText(child, cs, ctx);
+      } else if (child instanceof Element) {
+        walk(child, ctx);
+      }
     }
   }
+  ctx.opacity = parentOpacity;
 }
 
 function measureNode(id: string, root: HTMLElement, world: SceneRect, ctx: WalkContext) {
@@ -348,6 +543,7 @@ function measureNode(id: string, root: HTMLElement, world: SceneRect, ctx: WalkC
     height: rect.height / scale,
   });
   ctx.out = [];
+  ctx.opacity = 1;
   walk(root, ctx);
   return { id, rect: world, primitives: ctx.out } satisfies SceneNode;
 }
@@ -399,7 +595,7 @@ export function measureScene(engine: CalculatorEngine, nodeIds: readonly string[
   const domOrder = Array.from(roots.values());
   measured.sort((a, b) => a.z - b.z || domOrder.indexOf(a.root) - domOrder.indexOf(b.root));
 
-  const ctx: WalkContext = { toWorld: () => bounds, out: [], bitmaps: 0 };
+  const ctx: WalkContext = { toWorld: () => bounds, out: [], opacity: 1, bitmaps: 0, vectors: 0 };
   const nodes = measured.map(({ id, root, world }) => measureNode(id, root, world, ctx));
 
   if (import.meta.env.DEV && ctx.bitmaps > 0) {

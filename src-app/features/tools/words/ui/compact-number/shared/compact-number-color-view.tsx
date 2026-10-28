@@ -24,11 +24,14 @@ export function CompactNumberColorView({
       <div className={styles.infoContainer}>
         <div className={styles.info}>
           {colorLabel && <span>{colorLabel}</span>}
-          <div className={cc([styles.color, colorPart === ColorRGBAKeys.A && styles.colorAlpha])}>
+          <div
+            className={cc([styles.color, colorPart === ColorRGBAKeys.A && styles.colorAlpha])}
+            data-export={colorPart === ColorRGBAKeys.A ? 'checkerboard' : undefined}
+          >
             <div className={styles.colorValue} />
           </div>
         </div>
-        <div className={styles.copyButton} onClick={onClipboardCopy}>
+        <div className={styles.copyButton} onClick={onClipboardCopy} data-export="skip">
           <ClipboardIcon />
         </div>
       </div>

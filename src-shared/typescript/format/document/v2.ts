@@ -11,9 +11,9 @@
  *   absent on others);
  * - `edges`: edges to missing nodes are dropped, and a receiver port keeps its first edge only.
  *
- * Nodes of a type the reader doesn't know, or of a known type with a subtype it doesn't know, are
- * kept whole as opaque objects (D7), as are `composer` and `converter` nodes without their subtype
- * field (see `NODE_SUBTYPES`).
+ * Nodes of a type the reader doesn't know, or of a known type with a subtype it doesn't know (an
+ * `operation` node's operation included), are kept whole as opaque objects (D7), as are `composer`
+ * and `converter` nodes without their subtype field (see `NODE_SUBTYPES`).
  */
 import {
   _default as zDefault,
@@ -170,28 +170,28 @@ const NumberNodeV2Schema = pipe(
   })
 );
 
-const OperationNodeV2Schema = object({
-  ...NodeCommon,
-  type: literal('operation'),
-  operation: zEnum([
-    'bitwise-not',
-    'bitwise-and',
-    'bitwise-or',
-    'bitwise-xor',
-    'shift-left',
-    'shift-right',
-    'shift-right-unsigned',
-  ]),
-  inputCount: optional(number()),
-});
-
 /**
  * The node types that have subtypes: the field that holds the subtype, and the subtypes this
  * reader knows. A node with another subtype (a string) is kept opaque (D7). A node without its
  * subtype field is invalid, unless `missingIsOpaque`: `composer` and `converter` were declared
  * before they had a stored form, and files from that time hold them without a subtype.
+ * `inKindName: false`: the subtype is the node's data, not part of its kind (one `operation` kind,
+ * the operation as data); it only decides whether the node is known.
  */
 export const NODE_SUBTYPES = {
+  operation: {
+    field: 'operation',
+    known: [
+      'bitwise-not',
+      'bitwise-and',
+      'bitwise-or',
+      'bitwise-xor',
+      'shift-left',
+      'shift-right',
+      'shift-right-unsigned',
+    ],
+    inKindName: false,
+  },
   mapper: { field: 'mapType', known: ['bits', 'color32'] },
   selector: { field: 'selectorType', known: ['integer-words', 'color-rgba', 'bit-range'] },
   composer: {
@@ -202,6 +202,13 @@ export const NODE_SUBTYPES = {
   converter: { field: 'converterType', known: ['endianness'], missingIsOpaque: true },
   monitor: { field: 'monitorType', known: ['number', 'color', 'bits'] },
 } as const;
+
+const OperationNodeV2Schema = object({
+  ...NodeCommon,
+  type: literal('operation'),
+  operation: zEnum(NODE_SUBTYPES.operation.known),
+  inputCount: optional(number()),
+});
 
 const MapperNodeV2Schema = object({
   ...NodeCommon,
@@ -325,8 +332,8 @@ const KnownNodeV2Schema = discriminatedUnion('type', [
 
 /**
  * Whether a node (as read, or as the app holds it) is of a kind this reader doesn't know: an
- * unknown `type`, a known type whose subtype field holds an unknown string, or a `composer` or
- * `converter` without its subtype field (D7)
+ * unknown `type`, a known type whose subtype field holds an unknown string (an unknown
+ * `operation` included), or a `composer` or `converter` without its subtype field (D7)
  */
 export function hasUnknownKind(node: { type: string }): boolean {
   if (!KNOWN_NODE_TYPES.includes(node.type)) {

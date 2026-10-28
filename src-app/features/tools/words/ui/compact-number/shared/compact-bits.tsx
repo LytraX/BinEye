@@ -3,6 +3,7 @@ import { useTranslation } from '@i18n';
 import { BitIntResolution } from '@shared/tools/words/domain/blocks';
 import type { DrawingContext } from '@utils/graphics/draw-context';
 import { prepareCanvas, useCanvasScale } from '@ui/canvas/canvas-scale';
+import { registerCanvasExport } from '@/words/features/calculator/export/canvas-export';
 import styles from './compact-bits.module.scss';
 
 export interface CompactBitsLayout {
@@ -132,6 +133,7 @@ function CompactBitsComponent({ bits, intValue, onBitToggle, onBitHover }: Compa
     };
 
     drawCompactBits(ctx, bits, intValue, layout, colors, hoveredBitIndex);
+    registerCanvasExport(canvas, svg => drawCompactBits(svg, bits, intValue, layout, colors, null));
   }, [computeLayout, bits, intValue, hoveredBitIndex, canvasScale]);
 
   useEffect(() => {

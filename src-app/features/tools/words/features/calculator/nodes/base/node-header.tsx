@@ -65,6 +65,7 @@ export const NodeHeader: React.FC<NodeHeaderProps> = ({
       {onMorePress && (
         <span
           onClick={handleMoreClick}
+          data-export="skip"
           className={cc([
             styles.button,
             styles.buttonLeft,
@@ -76,7 +77,11 @@ export const NodeHeader: React.FC<NodeHeaderProps> = ({
       )}
       <span className={styles.text}>{children}</span>
       {onDeletePress && (
-        <span onClick={handleDeleteClick} className={cc([styles.button, styles.buttonRight])}>
+        <span
+          onClick={handleDeleteClick}
+          data-export="skip"
+          className={cc([styles.button, styles.buttonRight])}
+        >
           <CloseIcon />
         </span>
       )}

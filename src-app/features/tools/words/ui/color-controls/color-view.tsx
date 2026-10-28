@@ -14,7 +14,7 @@ export function ColorView({ color, ...rest }: ColorViewProps) {
         className={styles.color}
         style={{ backgroundColor: `rgb(${color.r}, ${color.g}, ${color.b})` }}
       />
-      <div className={cc([styles.color, styles.rgba])}>
+      <div className={cc([styles.color, styles.rgba])} data-export="checkerboard">
         <div
           style={{ backgroundColor: `rgba(${color.r}, ${color.g}, ${color.b}, ${color.a / 255})` }}
         />

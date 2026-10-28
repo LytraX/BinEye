@@ -1,3 +1,4 @@
+import { parseCssColor } from './css-color';
 import type { DrawingContext } from './draw-context';
 
 // --- Path segment types ---
@@ -85,25 +86,27 @@ function textAnchorFromAlign(align: CanvasTextAlign): string {
   }
 }
 
-function dominantBaselineFromBaseline(baseline: CanvasTextBaseline): string {
-  switch (baseline) {
-    case 'top':
-    case 'hanging':
-      return 'hanging';
-    case 'middle':
-      return 'central';
-    case 'alphabetic':
-      return 'alphabetic';
-    case 'bottom':
-    case 'ideographic':
-      return 'text-after-edge';
-    default:
-      return 'alphabetic';
-  }
+/** A number rounded to `decimals`, without `-0` */
+function fmt(n: number, decimals = 2): string {
+  const f = 10 ** decimals;
+  const v = Math.round(n * f) / f;
+  return Object.is(v, -0) ? '0' : String(v);
 }
 
 function matrixToString(m: DOMMatrix): string {
-  return `matrix(${m.a},${m.b},${m.c},${m.d},${m.e},${m.f})`;
+  return `matrix(${[m.a, m.b, m.c, m.d].map(v => fmt(v, 4)).join(',')},${fmt(m.e)},${fmt(m.f)})`;
+}
+
+/**
+ * `fill`/`stroke` attributes of a canvas style: `#rrggbb` plus `*-opacity` below 1, since
+ * Inkscape draws `rgba()` paints black. A colour it can't read is written as given.
+ */
+function paintAttrs(name: 'fill' | 'stroke', style: string): string {
+  const color = parseCssColor(style);
+  if (!color) return `${name}="${escapeXml(style)}"`;
+  return color.opacity < 1
+    ? `${name}="${color.color}" ${name}-opacity="${fmt(color.opacity)}"`
+    : `${name}="${color.color}"`;
 }
 
 function isIdentityMatrix(m: DOMMatrix): boolean {
@@ -116,13 +119,13 @@ function buildPathD(segments: PathSegment[]): string {
   for (const seg of segments) {
     switch (seg.type) {
       case 'M':
-        parts.push(`M${seg.x} ${seg.y}`);
+        parts.push(`M${fmt(seg.x)} ${fmt(seg.y)}`);
         break;
       case 'L':
-        parts.push(`L${seg.x} ${seg.y}`);
+        parts.push(`L${fmt(seg.x)} ${fmt(seg.y)}`);
         break;
       case 'Q':
-        parts.push(`Q${seg.cpx} ${seg.cpy} ${seg.x} ${seg.y}`);
+        parts.push(`Q${fmt(seg.cpx)} ${fmt(seg.cpy)} ${fmt(seg.x)} ${fmt(seg.y)}`);
         break;
       case 'Z':
         parts.push('Z');
@@ -158,13 +161,25 @@ function roundRectPathSegments(
 
 // --- SvgContext2D ---
 
+export interface SvgContext2DOptions {
+  /** Prefix of the ids it writes (clip paths), so several contexts can share one document */
+  idPrefix?: string;
+}
+
 /**
  * An implementation of DrawingContext that builds SVG elements as strings.
  * Used for export only — never on the hot rendering path.
+ * Numbers are rounded to 2 decimals; colours are `#rrggbb` plus an opacity; text is placed on its
+ * alphabetic baseline (measured), so it doesn't depend on `dominant-baseline` support.
  */
 export class SvgContext2D implements DrawingContext {
+  constructor(private readonly _options: SvgContext2DOptions = {}) {}
+
   // Accumulated SVG elements
   private _elements: string[] = [];
+
+  // Whether a blend mode was used: the content then needs its own isolated group
+  private _blended = false;
 
   // State
   private _stateStack: StateSnapshot[] = [];
@@ -193,7 +208,7 @@ export class SvgContext2D implements DrawingContext {
   globalCompositeOperation: GlobalCompositeOperation = 'source-over';
 
   private _nextId(): string {
-    return `svgctx-${++this._idCounter}`;
+    return `${this._options.idPrefix ?? 'svgctx-'}${++this._idCounter}`;
   }
 
   private _getTransformAttr(): string {
@@ -203,11 +218,13 @@ export class SvgContext2D implements DrawingContext {
 
   private _getOpacityAttr(): string {
     if (this.globalAlpha >= 1) return '';
-    return ` opacity="${this.globalAlpha}"`;
+    return ` opacity="${fmt(this.globalAlpha)}"`;
   }
 
   private _getBlendAttr(): string {
     if (this.globalCompositeOperation === 'lighter') {
+      // `lighter` adds; screen gives the same for the colour circle's separate channels
+      this._blended = true;
       return ` style="mix-blend-mode:screen"`;
     }
     return '';
@@ -219,6 +236,14 @@ export class SvgContext2D implements DrawingContext {
 
   private _strokeStyleStr(): string {
     return typeof this.strokeStyle === 'string' ? this.strokeStyle : '#000000';
+  }
+
+  private _fillAttrs(): string {
+    return paintAttrs('fill', this._fillStyleStr());
+  }
+
+  private _strokeAttrs(): string {
+    return `fill="none" ${paintAttrs('stroke', this._strokeStyleStr())} stroke-width="${fmt(this.lineWidth)}"`;
   }
 
   // Emit a fill element from the current path
@@ -233,7 +258,7 @@ export class SvgContext2D implements DrawingContext {
     if (this._path.length === 1 && this._path[0].type === 'circle') {
       const c = this._path[0];
       this._elements.push(
-        `<circle cx="${c.cx}" cy="${c.cy}" r="${c.r}" fill="${this._fillStyleStr()}"${opacity}${blend}${transform}/>`
+        `<circle cx="${fmt(c.cx)}" cy="${fmt(c.cy)}" r="${fmt(c.r)}" ${this._fillAttrs()}${opacity}${blend}${transform}/>`
       );
       return;
     }
@@ -244,17 +269,13 @@ export class SvgContext2D implements DrawingContext {
       // Expand to path segments for consistent rendering
       const segments = roundRectPathSegments(rr.x, rr.y, rr.w, rr.h, rr.radii);
       const d = buildPathD(segments);
-      this._elements.push(
-        `<path d="${d}" fill="${this._fillStyleStr()}"${opacity}${blend}${transform}/>`
-      );
+      this._elements.push(`<path d="${d}" ${this._fillAttrs()}${opacity}${blend}${transform}/>`);
       return;
     }
 
     const d = buildPathD(this._path);
     if (d) {
-      this._elements.push(
-        `<path d="${d}" fill="${this._fillStyleStr()}"${opacity}${blend}${transform}/>`
-      );
+      this._elements.push(`<path d="${d}" ${this._fillAttrs()}${opacity}${blend}${transform}/>`);
     }
   }
 
@@ -270,7 +291,7 @@ export class SvgContext2D implements DrawingContext {
     if (this._path.length === 1 && this._path[0].type === 'circle') {
       const c = this._path[0];
       this._elements.push(
-        `<circle cx="${c.cx}" cy="${c.cy}" r="${c.r}" fill="none" stroke="${this._strokeStyleStr()}" stroke-width="${this.lineWidth}"${opacity}${blend}${transform}/>`
+        `<circle cx="${fmt(c.cx)}" cy="${fmt(c.cy)}" r="${fmt(c.r)}" ${this._strokeAttrs()}${opacity}${blend}${transform}/>`
       );
       return;
     }
@@ -280,17 +301,13 @@ export class SvgContext2D implements DrawingContext {
       const rr = this._path[0];
       const segments = roundRectPathSegments(rr.x, rr.y, rr.w, rr.h, rr.radii);
       const d = buildPathD(segments);
-      this._elements.push(
-        `<path d="${d}" fill="none" stroke="${this._strokeStyleStr()}" stroke-width="${this.lineWidth}"${opacity}${blend}${transform}/>`
-      );
+      this._elements.push(`<path d="${d}" ${this._strokeAttrs()}${opacity}${blend}${transform}/>`);
       return;
     }
 
     const d = buildPathD(this._path);
     if (d) {
-      this._elements.push(
-        `<path d="${d}" fill="none" stroke="${this._strokeStyleStr()}" stroke-width="${this.lineWidth}"${opacity}${blend}${transform}/>`
-      );
+      this._elements.push(`<path d="${d}" ${this._strokeAttrs()}${opacity}${blend}${transform}/>`);
     }
   }
 
@@ -314,7 +331,7 @@ export class SvgContext2D implements DrawingContext {
         if (opacity < 1) {
           // Wrap all existing elements in a group with reduced opacity
           const wrapped = this._elements.join('\n');
-          this._elements = [`<g opacity="${opacity}">\n${wrapped}\n</g>`];
+          this._elements = [`<g opacity="${fmt(opacity)}">\n${wrapped}\n</g>`];
         }
       }
       return;
@@ -330,7 +347,7 @@ export class SvgContext2D implements DrawingContext {
     const opacity = this._getOpacityAttr();
     const blend = this._getBlendAttr();
     this._elements.push(
-      `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${this._fillStyleStr()}"${opacity}${blend}${transform}/>`
+      `<rect x="${fmt(x)}" y="${fmt(y)}" width="${fmt(w)}" height="${fmt(h)}" ${this._fillAttrs()}${opacity}${blend}${transform}/>`
     );
   }
 
@@ -405,7 +422,7 @@ export class SvgContext2D implements DrawingContext {
         let clipContent: string;
         if (this._path.length === 1 && this._path[0].type === 'circle') {
           const c = this._path[0];
-          clipContent = `<circle cx="${c.cx}" cy="${c.cy}" r="${c.r}"/>`;
+          clipContent = `<circle cx="${fmt(c.cx)}" cy="${fmt(c.cy)}" r="${fmt(c.r)}"/>`;
         } else {
           const d = buildPathD(this._path);
           clipContent = `<path d="${d}"/>`;
@@ -433,12 +450,11 @@ export class SvgContext2D implements DrawingContext {
     const transform = this._getTransformAttr();
     const opacity = this._getOpacityAttr();
     const anchor = textAnchorFromAlign(this.textAlign);
-    const baseline = dominantBaselineFromBaseline(this.textBaseline);
 
     const attrs = [
-      `x="${x}"`,
-      `y="${y}"`,
-      `fill="${this._fillStyleStr()}"`,
+      `x="${fmt(x)}"`,
+      `y="${fmt(y + this._alphabeticOffset(text))}"`,
+      this._fillAttrs(),
       `font-size="${parsed.fontSize}"`,
       `font-family="${escapeXml(parsed.fontFamily)}"`,
     ];
@@ -446,7 +462,6 @@ export class SvgContext2D implements DrawingContext {
     if (parsed.fontWeight !== 'normal') attrs.push(`font-weight="${parsed.fontWeight}"`);
     if (parsed.fontStyle !== 'normal') attrs.push(`font-style="${parsed.fontStyle}"`);
     if (anchor !== 'start') attrs.push(`text-anchor="${anchor}"`);
-    if (baseline !== 'alphabetic') attrs.push(`dominant-baseline="${baseline}"`);
     if (opacity) attrs.push(opacity.trim());
     if (transform) attrs.push(transform.trim());
 
@@ -462,7 +477,16 @@ export class SvgContext2D implements DrawingContext {
       throw new Error('SvgContext2D: 2D canvas context unavailable for measureText');
     }
     this._measureCtx.font = this.font;
+    this._measureCtx.textBaseline = this.textBaseline;
     return this._measureCtx.measureText(text);
+  }
+
+  /** How far below `textBaseline`'s line the alphabetic baseline is, in the canvas's font */
+  private _alphabeticOffset(text: string): number {
+    if (this.textBaseline === 'alphabetic') return 0;
+    // `alphabeticBaseline` is the distance from the textBaseline line to the alphabetic baseline,
+    // positive going up (as `fontBoundingBoxAscent`)
+    return -this.measureText(text).alphabeticBaseline;
   }
 
   save(): void {
@@ -520,12 +544,15 @@ export class SvgContext2D implements DrawingContext {
    * The caller wraps this in an <svg> element with appropriate viewBox/dimensions.
    */
   toSvgContent(): string {
-    return this._elements.join('\n');
+    const content = this._elements.join('\n');
+    // Blending stays inside the content, as on a canvas (not with what is drawn under it)
+    return this._blended ? `<g style="isolation:isolate">\n${content}\n</g>` : content;
   }
 
   /** Clears all accumulated elements and resets state. */
   reset(): void {
     this._elements = [];
+    this._blended = false;
     this._stateStack = [];
     this._path = [];
     this._transform = new DOMMatrix();

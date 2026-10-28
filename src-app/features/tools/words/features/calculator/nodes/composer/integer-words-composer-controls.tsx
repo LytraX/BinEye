@@ -10,6 +10,9 @@ import {
 } from '../../node-types/composer-integer-words/words';
 import styles from './composer-node.module.scss';
 
+/** The chevron is an action control: not exported (EXPORT.md, open question 1); the value is */
+const SELECT_SLOT_PROPS = { indicator: { 'data-export': 'skip' } };
+
 interface IntegerWordsComposerControlsProps {
   words: ComposerWords;
   onChange: (change: Partial<ComposerWords>) => void;
@@ -31,6 +34,7 @@ function IntegerWordsComposerControlsComponent({
         <Select<ComposerWordCount>
           size="sm"
           className={styles.select}
+          slotProps={SELECT_SLOT_PROPS}
           value={words.wordCount}
           aria-label={t('tools.words.nodes.integerWordsComposer.wordCount')}
           onChange={(_event, wordCount) => wordCount !== null && onChange({ wordCount })}
@@ -50,6 +54,7 @@ function IntegerWordsComposerControlsComponent({
         <Select<ComposerWordBits>
           size="sm"
           className={styles.select}
+          slotProps={SELECT_SLOT_PROPS}
           value={words.wordBits}
           aria-label={t('tools.words.nodes.integerWordsComposer.wordBits')}
           onChange={(_event, wordBits) => wordBits !== null && onChange({ wordBits })}
