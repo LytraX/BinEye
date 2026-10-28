@@ -17,7 +17,6 @@ import styles from './surface.module.css';
 function SurfaceComponent() {
   const {
     isFirstRender,
-    bitsSheetRef,
     calculatorSheetRef,
     tabsRef,
     addNewSheetButtonRef,
@@ -178,7 +177,7 @@ function SurfaceComponent() {
             <div
               className={cc([styles.sheet, activeSheet?.type === 'number' && styles.sheetVisible])}
             >
-              <BitsSheet ref={bitsSheetRef} />
+              <BitsSheet />
             </div>
             <div
               className={cc([

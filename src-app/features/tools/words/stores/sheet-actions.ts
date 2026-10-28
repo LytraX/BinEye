@@ -5,12 +5,12 @@
  * Spec: docs/en/architecture/STATE_MANAGEMENT.md.
  */
 import { nanoid } from 'nanoid';
-import { DocumentV2 } from '@shared/format/document';
+import { DocumentV2, Resolution } from '@shared/format/document';
 import { defaultSheetView } from '@shared/format/session';
 import { SheetId, SheetType, SheetTypes } from '@shared/tools/words/domain/sheet';
 import { useDocumentStore } from './document-store';
 import { createCalculatorSheet, createNumberSheet, nextSheetName } from './document/sheets';
-import { DocumentFile, useViewStateStore } from './view-state-store';
+import { DocumentFile, selectSheetView, useViewStateStore } from './view-state-store';
 import { useBitsStore } from './bits-store';
 import { useCalculatorStore } from './calculator-store';
 import { runAsLoad } from './persistence';
@@ -142,6 +142,20 @@ export function setActiveSheet(id: SheetId | null): void {
   }
 
   useViewStateStore.getState().setActiveSheet(id);
+}
+
+/**
+ * Change a number sheet's resolution (the document masks the value, rebuilds the rows and drops
+ * the signs of removed words). A focused block that no longer exists loses the focus.
+ */
+export function setNumberResolution(id: SheetId, resolution: Resolution): void {
+  useDocumentStore.getState().setNumberResolution(id, resolution);
+
+  const view = useViewStateStore.getState();
+  const focused = selectSheetView(view, id).focusedBlock;
+  if (focused && (focused.bits > resolution || (focused.index + 1) * focused.bits > resolution)) {
+    view.setFocusedBlock(id, null);
+  }
 }
 
 /** The document was saved to `file` */

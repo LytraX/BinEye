@@ -1,9 +1,10 @@
 import { memo } from 'react';
 import { Box } from '@mui/joy';
 import { BitIntResolution } from '@shared/tools/words/domain/blocks';
+import { SheetId } from '@shared/tools/words/domain/sheet';
 import { RenderPortal } from '@ui/render-portal';
 import { DataAttributes } from '@utils/types';
-import { useWordSign, useWordValue } from '@/words/stores/bits-store';
+import { useSign, useWord } from '@/words/stores/number-sheet-hooks';
 import { BitnumOperationIcon } from '@/words/ui/bitnum-operation-icon';
 import { NumToolbar } from '@/words/ui/num-toolbar';
 import { useBitnumHandler } from './use-bitnum-handler';
@@ -13,6 +14,7 @@ import { Header } from './header';
 import { Bits } from './bits';
 
 interface BitNumProps extends DataAttributes {
+  sheetId: SheetId;
   singleBlockPortalRef?: React.RefObject<HTMLDivElement | null>;
   bits: BitIntResolution;
   index: number;
@@ -22,6 +24,7 @@ interface BitNumProps extends DataAttributes {
 }
 
 function BitNumComponent({
+  sheetId,
   singleBlockPortalRef,
   bits,
   index,
@@ -37,13 +40,14 @@ function BitNumComponent({
     bitLabels,
     isFocused,
     handleMouseDown,
+    handleFocus,
     handlerHeaderMouseDown,
     handleOperationButtonPress,
     handleToggleSignPress,
     handleBitTogglePress,
-  } = useBitnumHandler({ bits, index });
-  const intValue = useWordValue(index, bits);
-  const signed = useWordSign(index, bits);
+  } = useBitnumHandler({ sheetId, bits, index });
+  const intValue = useWord(sheetId, bits, index);
+  const signed = useSign(sheetId, bits, index);
 
   return (
     <NumContainer
@@ -51,6 +55,7 @@ function BitNumComponent({
       isFocused={isFocused}
       minWidth={(bits / 8) * 140}
       onMouseDown={handleMouseDown}
+      onFocus={handleFocus}
     >
       <RenderPortal portalRef={singleBlockPortalRef}>
         <Header
@@ -66,6 +71,7 @@ function BitNumComponent({
           <NumberInput
             ref={numberRef}
             inputRef={numberInputRef}
+            sheetId={sheetId}
             type="integer"
             useCase="main"
             bits={bits}
@@ -110,6 +116,7 @@ function BitNumComponent({
                   return (
                     <NumberInput
                       key={`${bits}-${index}-converter-${converter.alphabet.name}-${converter.alphabet.base}`}
+                      sheetId={sheetId}
                       type="integer"
                       useCase="converter"
                       bits={bits}
@@ -128,6 +135,7 @@ function BitNumComponent({
                   return (
                     <NumberInput
                       key={`${bits}-${index}-converter-${converter.type}-${converter.alphabet.name}`}
+                      sheetId={sheetId}
                       type="float"
                       useCase="converter"
                       bits={bits}

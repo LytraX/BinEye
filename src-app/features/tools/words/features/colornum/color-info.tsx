@@ -1,5 +1,6 @@
 import { Box, BoxProps } from '@mui/joy';
 import { RGBAColor } from '@shared/domain/colors';
+import { SheetId } from '@shared/tools/words/domain/sheet';
 import {
   formatHex,
   formatHsl,
@@ -13,11 +14,12 @@ import { ColorInput } from './color-input';
 import { useColorInfo } from './use-color-info';
 
 interface ColorInfoProps extends Omit<BoxProps, 'color'> {
+  sheetId: SheetId;
   index: number;
   color: RGBAColor;
 }
 
-export function ColorInfo({ index, color }: ColorInfoProps) {
+export function ColorInfo({ sheetId, index, color }: ColorInfoProps) {
   const colorInfo = useColorInfo(color);
   const inputDefs = [
     { type: 'HEX', value: formatHex(color, false), hasAlpha: false },
@@ -70,6 +72,7 @@ export function ColorInfo({ index, color }: ColorInfoProps) {
       {inputDefs.map(({ type, value, hasAlpha }) => (
         <ColorInput
           key={`color-${type}-${index}`}
+          sheetId={sheetId}
           index={index}
           value={value}
           hasAlpha={hasAlpha}

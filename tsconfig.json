@@ -33,8 +33,6 @@
       "@domain/*": ["./src-app/domain/*"],
       "@i18n": ["./src-app/i18n"],
       "@i18n/*": ["./src-app/i18n/*"],
-      "@data-access": ["./src-app/data-access"],
-      "@data-access/*": ["./src-app/data-access/*"],
       "@features": ["./src-app/features"],
       "@features/*": ["./src-app/features/*"],
       "@ui": ["./src-app/ui"],

@@ -98,18 +98,31 @@ export function sheetsState(
   };
 }
 
-export function bitsState(store: typeof useBitsStore) {
-  const s = store.getState();
+/**
+ * What the bits view shows: its sheet id from the bits store, the sheet from the document store
+ * and its focus, flags and vertical scroll from the view-state store (the shape the bits store
+ * held before R5b)
+ */
+export function bitsState(
+  store: typeof useBitsStore,
+  documentStore: typeof useDocumentStore,
+  viewStateStore: typeof useViewStateStore
+) {
+  const { sheetId } = store.getState();
+  const sheet = documentStore.getState().sheets[sheetId];
+  const number = sheet?.type === 'number' ? sheet : null;
+  const view = viewStateStore.getState().sheets[sheetId];
+  const focused = view?.focusedBlock ?? null;
   return {
-    sheetId: s.sheetId,
-    int: { value: s.int.getValue(), resolution: s.int.getResolution() },
-    intResolution: s.intResolution,
-    focusedBlock: s.focusedBlock,
-    signMap: Object.fromEntries(s.signMap.getMap()),
-    numberDefinitions: s.numberDefinitions.definitions.map(d => ({ ...d })),
-    converters: s.converters,
-    flagOptions: s.flagOptions,
-    scrollVertical: s.scrollMap.vertical,
+    sheetId,
+    int: { value: number?.int ?? 0n, resolution: number?.intResolution ?? 64 },
+    intResolution: number?.intResolution ?? 64,
+    focusedBlock: focused ? [focused.type, focused.bits, focused.index] : [null, null, null],
+    signMap: { ...number?.signMap },
+    numberDefinitions: (number?.numberDefinitions ?? []).map(d => ({ ...d })),
+    converters: number?.converters,
+    flagOptions: (view?.flags ?? []).filter(flag => FLAGS.includes(flag)),
+    scrollVertical: view?.scroll.vertical ?? null,
   };
 }
 

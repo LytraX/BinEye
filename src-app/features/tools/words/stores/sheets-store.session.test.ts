@@ -188,7 +188,7 @@ describe('session: 1.5.4 localStorage (legacy, read once)', () => {
 
     // A number sheet edit, as the word inputs make it
     stores.useBitsStore.getState().setSheet('sheetA0000000000000001');
-    stores.useBitsStore.getState().updateWord(0, 64, 5n);
+    stores.useDocumentStore.getState().setNumberWord('sheetA0000000000000001', 64, 0, 5n);
     stores.addSheet('number');
     stores.flushSession();
 

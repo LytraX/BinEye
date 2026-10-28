@@ -1,82 +1,75 @@
-import { useCallback, useEffect, useImperativeHandle, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import debounce from 'lodash.debounce';
-import { BitIntResolution, BlockType } from '@shared/tools/words/domain/blocks';
-import { BlocksMinimapRef } from '@/words/ui/blocks-minimap/types';
+import { BitIntResolution, BlockType, FlagOptions } from '@shared/tools/words/domain/blocks';
+import { SheetId } from '@shared/tools/words/domain/sheet';
 import { useBitsStore } from '@/words/stores/bits-store';
+import { selectSheetView, useViewStateStore } from '@/words/stores/view-state-store';
+import { NumberRow, selectHasFlag, useRows } from '@/words/stores/number-sheet-hooks';
 import { NumGroupRef } from '../../num-group';
-import { SheetRef } from '../types';
-import { BlockConfig, useBlockConfigs } from './use-block-configs';
 
-export function useBitsSheetHandler({ ref }: { ref?: React.Ref<SheetRef> }) {
+export function useBitsSheetHandler() {
   const sheetId = useBitsStore(state => state.sheetId);
-  const intResolution = useBitsStore(state => state.intResolution);
-  const hasFlagOption = useBitsStore(state => state.hasFlagOption);
+  const shown = useBitsStore(state => state.shown);
   const hasVerticalScroll = useBitsStore(state => state.hasVerticalScroll);
   const setHasVerticalScroll = useBitsStore(state => state.setHasVerticalScroll);
-  const focusedBlock = useBitsStore(state => state.focusedBlock);
-  const scrollMap = useBitsStore(state => state.scrollMap);
-  const updateVerticalScroll = useBitsStore(state => state.updateVerticalScroll);
-  const updateNumbersHorizontalScroll = useBitsStore(state => state.updateNumbersHorizontalScroll);
-  const blockConfigs = useBlockConfigs(intResolution);
-  const minimapRef = useRef<BlocksMinimapRef>(null);
+  const rows = useRows(sheetId);
+  // The saved positions the scrollers start from, read when the sheet is shown; the view writes
+  // later positions to the view state without reading them back
+  const scroll = useMemo(
+    () => selectSheetView(useViewStateStore.getState(), sheetId).scroll,
+    // `shown`: read again each time a sheet is shown, the same one too (after a load)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [sheetId, shown]
+  );
   const blocksScrollableRef = useRef<HTMLDivElement>(null);
   const numbersGroupRefs = useRef<Map<string, NumGroupRef | null>>(new Map());
-  const verticalFocusedBlockIndex = useMemo(() => {
-    const [type, bits] = focusedBlock;
-    let idx = 0;
-
-    for (const config of blockConfigs.numbers) {
-      if (!config.visible) {
-        continue;
-      }
-
-      if (config.bits === bits && type === 'integer') {
-        return idx;
-      }
-
-      idx++;
-    }
-
-    if (type === 'color32' && bits === 32 && blockConfigs.colorRgb.visible) {
-      return idx;
-    }
-
-    return null;
-  }, [focusedBlock, blockConfigs]);
-
-  useImperativeHandle(ref, () => ({
-    reset: () => {
-      minimapRef.current?.reset();
-      numbersGroupRefs.current.forEach(ref => {
-        ref?.scrollTo(0);
-      });
-    },
-  }));
-
-  useEffect(() => {
-    numbersGroupRefs.current.forEach((_ref, key) => {
-      const exists = blockConfigs.numbers.find(cfg => `int-${cfg.bits}` === key);
-
-      if (!exists) {
-        numbersGroupRefs.current.delete(key);
-      }
-    });
-  }, [blockConfigs]);
-
-  const setNumberRef = useCallback(
-    (key: string) => (el: NumGroupRef | null) => {
-      if (el) {
-        numbersGroupRefs.current.set(key, el);
-      } else {
-        numbersGroupRefs.current.delete(key);
-      }
-    },
+  const numberRefSetters = useRef<Map<string, (el: NumGroupRef | null) => void>>(new Map());
+  // The sheet and its rows, for the scroll handlers (which stay the same functions)
+  const sheetIdRef = useRef(sheetId);
+  sheetIdRef.current = sheetId;
+  const rowsRef = useRef(rows);
+  rowsRef.current = rows;
+  const hasScrollLock = useCallback(
+    () =>
+      selectHasFlag(
+        useViewStateStore.getState(),
+        sheetIdRef.current,
+        FlagOptions.ScrollLockHorizontal
+      ),
     []
   );
 
+  useEffect(() => {
+    numbersGroupRefs.current.forEach((_ref, key) => {
+      const exists = rows.integers.find(row => `int-${row.bits}` === key);
+
+      if (!exists && key !== 'color32') {
+        numbersGroupRefs.current.delete(key);
+      }
+    });
+  }, [rows]);
+
+  /** One ref setter per row, the same function on every render */
+  const setNumberRef = useCallback((key: string) => {
+    let setter = numberRefSetters.current.get(key);
+
+    if (!setter) {
+      setter = (el: NumGroupRef | null) => {
+        if (el) {
+          numbersGroupRefs.current.set(key, el);
+        } else {
+          numbersGroupRefs.current.delete(key);
+        }
+      };
+      numberRefSetters.current.set(key, setter);
+    }
+
+    return setter;
+  }, []);
+
   const handleNumberHorizontalScroll = useCallback(
     (position: number) => {
-      if (!hasFlagOption('scroll-lock-horizontal')) {
+      if (!hasScrollLock()) {
         return;
       }
 
@@ -84,42 +77,48 @@ export function useBitsSheetHandler({ ref }: { ref?: React.Ref<SheetRef> }) {
         ref?.scrollTo(position);
       });
     },
-    [hasFlagOption]
+    [hasScrollLock]
   );
 
-  // Create a stable debounced function
+  // One debounced writer for all rows (B18, task 35)
   const debouncedUpdateScroll = useMemo(
     () =>
-      debounce((blocks: Pick<BlockConfig, 'type' | 'bits'>[], position: number | null) => {
-        updateNumbersHorizontalScroll(blocks, position);
-      }, 300),
-    [updateNumbersHorizontalScroll]
+      debounce(
+        (id: SheetId, blocks: Pick<NumberRow, 'type' | 'bits'>[], position: number | null) => {
+          useViewStateStore.getState().setBlocksScroll(
+            id,
+            blocks.map(({ type, bits }) => `${type}:${bits}`),
+            position
+          );
+        },
+        300
+      ),
+    []
   );
 
-  // Return a stable callback that uses the debounced function
+  // A row's horizontal position; each row binds its own type and bits (`NumGroup`)
   const handleNumberHorizontalUpdateScroll = useCallback(
-    (type: BlockType, bits: BitIntResolution) => (position: number | null) => {
-      if (hasFlagOption('scroll-lock-horizontal')) {
-        debouncedUpdateScroll(blockConfigs.all, position);
+    (type: BlockType, bits: BitIntResolution, position: number | null) => {
+      if (hasScrollLock()) {
+        debouncedUpdateScroll(sheetIdRef.current, rowsRef.current.all, position);
       } else {
-        debouncedUpdateScroll([{ type, bits }], position);
+        debouncedUpdateScroll(sheetIdRef.current, [{ type, bits }], position);
       }
     },
-    [blockConfigs.all, hasFlagOption, debouncedUpdateScroll]
+    [hasScrollLock, debouncedUpdateScroll]
   );
 
-  // Create a stable debounced function for vertical scroll
   const debouncedVerticalScroll = useMemo(
     () =>
-      debounce((position: number | null) => {
-        updateVerticalScroll(position);
+      debounce((id: SheetId, position: number | null) => {
+        useViewStateStore.getState().setVerticalScroll(id, position);
       }, 300),
-    [updateVerticalScroll]
+    []
   );
 
   const handleVerticalScroll = useCallback(
     (position: number | null) => {
-      debouncedVerticalScroll(position);
+      debouncedVerticalScroll(sheetIdRef.current, position);
     },
     [debouncedVerticalScroll]
   );
@@ -127,14 +126,11 @@ export function useBitsSheetHandler({ ref }: { ref?: React.Ref<SheetRef> }) {
   return {
     sheetId,
     blocksScrollableRef,
-    minimapRef,
     setNumberRef,
-    intResolution,
-    blockConfigs,
-    scrollMap,
+    rows,
+    scroll,
     hasVerticalScroll,
     setHasVerticalScroll,
-    verticalFocusedBlockIndex,
     handleNumberHorizontalScroll,
     handleNumberHorizontalUpdateScroll,
     handleVerticalScroll,

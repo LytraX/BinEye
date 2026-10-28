@@ -1,10 +1,12 @@
-import { memo } from 'react';
+import { memo, useMemo } from 'react';
 import { Box } from '@mui/joy';
 import { BitColorResolution, ColorRGBAParts } from '@shared/tools/words/domain/blocks';
 import { ColorRGBAByteIndexBE, ColorRGBAByteIndexesBE } from '@shared/domain/colors';
+import { rgbaOf } from '@shared/data-access/words';
+import { SheetId } from '@shared/tools/words/domain/sheet';
 import { DataAttributes } from '@utils/types';
 import { ColorCircle, ColorSlider, ColorView } from '@/words/ui/color-controls';
-import { useColorValues } from '@/words/stores';
+import { useColorWord } from '@/words/stores/number-sheet-hooks';
 import { NumContainer } from '../bitnum/num-container';
 import { NumberInput } from '../bitnum/number-input';
 import { useColorNumHandler } from './use-colornum-handler';
@@ -12,22 +14,35 @@ import { ColorInfo } from './color-info';
 import { Header } from './header';
 
 interface ColorRGBProps extends DataAttributes {
+  sheetId: SheetId;
   index: number;
   blocksCount: number;
   bits: BitColorResolution;
   // type: ColorType;
 }
 
-function ColorNumComponent({ index, bits = 32, blocksCount, ...dataAttrs }: ColorRGBProps) {
-  const color = useColorValues(index);
+function ColorNumComponent({
+  sheetId,
+  index,
+  bits = 32,
+  blocksCount,
+  ...dataAttrs
+}: ColorRGBProps) {
+  const colorWord = useColorWord(sheetId, index);
+  const color = useMemo(() => {
+    const rgba = rgbaOf(colorWord);
+    return { assoc: rgba, list: [rgba.r, rgba.g, rgba.b, rgba.a] };
+  }, [colorWord]);
   const {
     inputRefs,
     numberInputRefs,
     bytesPerColor,
     isFocused,
     handleMouseDown,
+    handleFocus,
     handleColorSliderChange,
   } = useColorNumHandler({
+    sheetId,
     bits,
     index,
   });
@@ -36,6 +51,7 @@ function ColorNumComponent({ index, bits = 32, blocksCount, ...dataAttrs }: Colo
     <Box
       {...dataAttrs}
       onMouseDown={handleMouseDown()}
+      onFocus={handleFocus}
       sx={{
         display: 'flex',
         flex: 1,
@@ -84,6 +100,7 @@ function ColorNumComponent({ index, bits = 32, blocksCount, ...dataAttrs }: Colo
                 <NumberInput
                   ref={numberInputRefs[byteIndex]}
                   inputRef={inputRefs[byteIndex]}
+                  sheetId={sheetId}
                   type="color32"
                   useCase="main"
                   bits={bits}
@@ -117,7 +134,7 @@ function ColorNumComponent({ index, bits = 32, blocksCount, ...dataAttrs }: Colo
           cpuBacked
         />
         <ColorView color={color.assoc} />
-        <ColorInfo index={index} color={color.assoc} />
+        <ColorInfo sheetId={sheetId} index={index} color={color.assoc} />
         <Box sx={{ display: 'flex', flexDirection: 'column' }}>
           {Array.from({ length: bytesPerColor }, (_, byteIndex) => {
             const isAlpha = byteIndex === ColorRGBAByteIndexesBE.A;

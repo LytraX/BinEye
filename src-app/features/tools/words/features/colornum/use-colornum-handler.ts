@@ -1,10 +1,21 @@
 import { useRef } from 'react';
 import { BitIntResolution } from '@shared/tools/words/domain/blocks';
 import { ColorRGBAByteIndexBE } from '@shared/domain/colors';
-import { useBitsStore } from '@/words/stores/bits-store';
+import { SheetId } from '@shared/tools/words/domain/sheet';
+import { useDocumentStore } from '@/words/stores/document-store';
+import { useViewStateStore } from '@/words/stores/view-state-store';
+import { useIsFocused } from '@/words/stores/number-sheet-hooks';
 import { NumberMethods } from '../bitnum/number-input';
 
-export function useColorNumHandler({ bits, index }: { bits: BitIntResolution; index: number }) {
+export function useColorNumHandler({
+  sheetId,
+  bits,
+  index,
+}: {
+  sheetId: SheetId;
+  bits: BitIntResolution;
+  index: number;
+}) {
   const bytesPerColor = bits / 8;
   const numberInputRefs = [
     useRef<NumberMethods>(null),
@@ -18,15 +29,14 @@ export function useColorNumHandler({ bits, index }: { bits: BitIntResolution; in
     useRef<HTMLInputElement>(null),
     useRef<HTMLInputElement>(null),
   ];
-  const updateColor32Part = useBitsStore(state => state.updateColor32Part);
-  const focusedBlock = useBitsStore(state => state.focusedBlock);
-  const focus = useBitsStore(state => state.focus);
-  const isFocused =
-    focusedBlock[0] === 'color32' && focusedBlock[1] === bits && focusedBlock[2] === index;
+  const isFocused = useIsFocused(sheetId, 'color32', bits, index);
+
+  const focus = () =>
+    useViewStateStore.getState().setFocusedBlock(sheetId, { type: 'color32', bits, index });
 
   const handleMouseDown = (idx?: number) => (e: React.MouseEvent) => {
     if (!isFocused) {
-      focus('color32', bits, index);
+      focus();
     }
 
     if (typeof idx === 'number') {
@@ -35,9 +45,16 @@ export function useColorNumHandler({ bits, index }: { bits: BitIntResolution; in
     }
   };
 
+  // An input reached by Tab (a byte or a format input) focuses the colour block
+  const handleFocus = (e: React.FocusEvent) => {
+    if (!isFocused && e.target instanceof HTMLInputElement) {
+      focus();
+    }
+  };
+
   const handleColorSliderChange =
     (index: number, part: ColorRGBAByteIndexBE) => (value: number) => {
-      updateColor32Part(index, part, value);
+      useDocumentStore.getState().setNumberColorPart(sheetId, index, part, value);
     };
 
   return {
@@ -46,6 +63,7 @@ export function useColorNumHandler({ bits, index }: { bits: BitIntResolution; in
     bytesPerColor,
     isFocused,
     handleMouseDown,
+    handleFocus,
     handleColorSliderChange,
   };
 }

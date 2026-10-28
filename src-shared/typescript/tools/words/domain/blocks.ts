@@ -53,8 +53,6 @@ export type NumberBase = number; // 2 to 64
 
 export type SignMode = 'signed' | 'unsigned';
 
-export type BlockFocus = [BlockType | null, BitIntResolution | null, BlockIndex | null];
-
 export const BitOperations = {
   BitwiseNot: 'bitwise-not',
   BitwiseAnd: 'bitwise-and',

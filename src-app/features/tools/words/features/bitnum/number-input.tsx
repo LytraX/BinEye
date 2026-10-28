@@ -2,13 +2,14 @@ import { memo, useEffect, useImperativeHandle, useState } from 'react';
 import { enqueueSnackbar } from 'notistack';
 import cc from 'classcat';
 import { BitIntResolution, BlockType } from '@shared/tools/words/domain/blocks';
+import { SheetId } from '@shared/tools/words/domain/sheet';
 import { validateMultibaseNumber } from '@utils/integer/validate';
 import { validateFloatNumber } from '@utils/float/validate';
 import { printToBase } from '@utils/integer/convert';
 import { printToFloat } from '@utils/float/convert';
 import { FloatStandard } from '@utils/float/types';
 import { ColorRGBAByteIndexBE } from '@shared/domain/colors';
-import { useBitsStore } from '@/words/stores/bits-store';
+import { useDocumentStore } from '@/words/stores/document-store';
 import stylesMain from './number-input-main.module.scss';
 import stylesBase from './number-input-base.module.scss';
 
@@ -44,6 +45,7 @@ export interface NumberMethods {
 interface NumberInputProps {
   ref?: React.Ref<NumberMethods>;
   inputRef?: React.RefObject<HTMLInputElement | null>;
+  sheetId: SheetId;
   type: BlockType;
   bits: BitIntResolution;
   base: number;
@@ -58,6 +60,7 @@ interface NumberInputProps {
 
 function NumberInputComponent({
   ref,
+  sheetId,
   type,
   bits,
   base,
@@ -74,9 +77,6 @@ function NumberInputComponent({
   const floatMode = floatStandard(bits);
   const [value, setValue] = useState(() => displayText(type, intValue, bits, base, signed));
   const [isEditing, setIsEditing] = useState(false);
-  const updateWord = useBitsStore(state => state.updateWord);
-  const updateColor32Part = useBitsStore(state => state.updateColor32Part);
-  const sheetId = useBitsStore(state => state.sheetId);
   const id = `${sheetId}-${type}-${index}-b${block}-${bits}-${base}`;
   const isConverter = useCase === 'converter';
   const isEditable = focused && !locked;
@@ -133,7 +133,7 @@ function NumberInputComponent({
             return;
           }
 
-          updateWord(index, bits, validation.value);
+          useDocumentStore.getState().setNumberWord(sheetId, bits, index, validation.value);
         } else if (type === 'float') {
           const validation = validateFloatNumber(value, { bits, standard: floatMode });
 
@@ -146,7 +146,7 @@ function NumberInputComponent({
           }
 
           setValue(validation.value);
-          updateWord(index, bits, validation.encoded);
+          useDocumentStore.getState().setNumberWord(sheetId, bits, index, validation.encoded);
         } else if (type === 'color32') {
           // One byte of the colour: `block` is its part (R, G, B, A)
           const validation = validateMultibaseNumber(value, { base: 10, bits: 8 });
@@ -161,7 +161,9 @@ function NumberInputComponent({
 
           const byte = Number(validation.value);
           setValue(String(byte));
-          updateColor32Part(index, Number(block) as ColorRGBAByteIndexBE, byte);
+          useDocumentStore
+            .getState()
+            .setNumberColorPart(sheetId, index, Number(block) as ColorRGBAByteIndexBE, byte);
         }
 
         setIsEditing(false);

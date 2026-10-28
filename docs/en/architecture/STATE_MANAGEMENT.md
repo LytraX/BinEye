@@ -25,7 +25,7 @@ the immer middleware).
 | `document-store.ts` (`useDocumentStore`) | `{ sheets: Record<SheetId, SheetV2>, sheetOrder: SheetId[] }`: document v2 data, plain (`bigint` integers, no classes), frozen by immer | in the session's `document`, and in document files |
 | `view-state-store.ts` (`useViewStateStore`) | `activeSheetId`, `file` (`{ name, path? }`), `isUnsaved`, and per number sheet `sheets[id]`: `focusedBlock`, `scroll`, `flags` (session v2's `SheetViewV2`) | the session's `view` |
 | `calculator-store.ts` (`useCalculatorStore`) | calculator UI: `sheetId` (the calculator sheet the view shows), connection drag, hovered port, Space, node z-order, menus | no |
-| `bits-store.ts` (`useBitsStore`) | the number sheet view's working copy (see [Number sheets](#number-sheets)) | no (it writes through the document and view-state stores) |
+| `bits-store.ts` (`useBitsStore`) | number sheet view UI: `sheetId` (the number sheet the bits view shows), `shown` (bumped each time a sheet is shown), whether the rows and groups scroll (see [Number sheets](#number-sheets)) | no |
 | `words-settings.ts` (`useWordsSettingsStore`) | settings (`sheets.calculator.dragLock`, `sheets.calculator.exportPngScale`) | `tool-words-settings` ([Other Persisted Data](formats/OTHER_PERSISTED_DATA.md)) |
 
 Calculator sheets keep the v2 shape: a `nodes` array and an `edges` array. There is no
@@ -43,15 +43,19 @@ The pure functions take and return plain data and sit next to their tests in `st
 | Module | Functions |
 | --- | --- |
 | `sheets.ts` | `fromDocument`/`toDocument`, `createNumberSheet`, `createCalculatorSheet`, `nextSheetName`, `addSheet`, `removeSheet`, `renameSheet`, `moveSheet` |
-| `number-sheet.ts` | `setNumberValue` (masked), `setNumberResolution` (masks the value, rebuilds the definition rows), `setNumberSigns`, `setNumberDefinitions`, `setNumberDefinitionVisible`, `setNumberFormats` (`converters`; `undefined` removes them), `mergeLowBits` |
+| `number-sheet.ts` | `setNumberValue` (masked), `setNumberResolution` (masks the value, rebuilds the definition rows, drops the signs of words that no longer exist), `setNumberSigns`, `setNumberDefinitions`, `setNumberDefinitionVisible`, `setNumberFormats` (`converters`; `undefined` removes them), `mergeLowBits`; words and colours: `wordOf`, `setWord`, `toggleBit`, `applyWordOperation` (none, all, random, not, `<<`, `>>` with sign fill only for a signed word, `>>>`), `colorOf`, `setColorPart`, `setColor`, `toggleSign`, `isSigned` |
 | `calculator-sheet.ts` | `addNode`, `moveNode`, `removeNode`, `connect`, `disconnectReceiver`, `disconnectPort`, `setInputCount`, `toggleSelection`, `addBitRange`, `setBitRange`, `removeBitRange`, `setNumberNodeValue`, `linkNumberNode`, `unlinkNumberNode`, `setMonitorFormats`, `setMonitorSigned`, `setViewport`, `nodesById` |
 
 Edge bookkeeping stays in the calculator's graph module (`features/calculator/graph/edges.ts`); the
-calculator functions only call it.
+calculator functions only call it. Bigint helpers that aren't about a sheet (word and colour
+extraction, shifts, masks that work at 1024 bits) are in `src-shared/typescript/data-access/words.ts`;
+`BitInt` (`bitint.ts`) is used only by the calculator.
 
 Actions that change both the document and the view state are in `stores/sheet-actions.ts`:
 `openDocument` (Open, start arguments, VS Code), `newDocument`, `closeDocument`, `addSheet`,
-`removeSheet`, `renameSheet`, `setActiveSheet`, `showActiveSheet` and `markSaved` (Save).
+`removeSheet`, `renameSheet`, `setActiveSheet`, `showActiveSheet`, `setNumberResolution` (the
+document change, then the focus is cleared when its block no longer exists) and `markSaved`
+(Save).
 
 ## Reading
 
@@ -63,6 +67,7 @@ Views read with selectors, so they re-render only when what they read changes:
 | `useActiveSheetId()`, `useDocumentFile()`, `useIsUnsaved()` | `stores/sheet-hooks.ts` | view state |
 | `useCalculatorSheet(id)`, `useSheetEdges(id)`, `useNumberReference(refId)` | `features/calculator/hooks/sheet-values.ts` | the calculator sheet; its edges; the number sheet a Number Link reads (`null` when it is missing) |
 | `selectSheetValues(state, sheetId)` / `useSheetValues` | same | values, invalid ports and referenced sheets of a calculator sheet (see below) |
+| `useWord`, `useColorWord`, `useSign`, `useRowSigns`, `useRows`, `useConverters`, `useIsFocused`, `useFocusedIndex`, `useFocusedRowIndex` | `stores/number-sheet-hooks.ts` | one word, colour or sign of a number sheet; a row's signs; its rows and converters; its focus (see [Number sheets](#number-sheets)) |
 
 Handlers that need the current state at the time of an event read `getState()` (for example
 `getCalculatorNodes()`), instead of subscribing a component to it.
@@ -78,17 +83,32 @@ value changes, not the others. Node components must not subscribe to the whole n
 
 ## Number sheets
 
-The bits store keeps a working copy of one number sheet for the bits view: `BitInt`,
-`SignMapResolution`, the `NumberDefinitions` valtio proxy, `revision`/`signSignal`, a `ScrollMap`
-(R5b replaces these internals).
+The bits view reads the number sheet from the document store and its view state (focus, scroll,
+flags) from the view-state store, by sheet id. There is no copy of the sheet anywhere else.
 
-- `setSheet(sheetId)` loads the sheet from the document store and its view state from the
-  view-state store.
-- Every edit changes the working copy, then writes through the document store (`setNumberValue`,
-  `setNumberSigns`, ...) or the view-state store (focus, scroll, flags).
-- It follows its sheet in the document store: a change made elsewhere (a Number Link edit, a load)
-  reloads the working copy; a removed sheet resets the store. Its own writes don't echo back: the
-  store records the sheet object its write produced, and the subscription skips it.
+- **Which sheet.** The bits store's `sheetId` is the number sheet the view shows. `setSheet(id)`
+  sets it (from `setActiveSheet`, or `showActiveSheet` on start and after a load) and bumps
+  `shown`; a removed sheet resets it to none. The view stays on that sheet while a calculator
+  sheet is active.
+- **Reading.** Each block subscribes to its own word (`useWord(sheetId, bits, index)`, a `bigint`,
+  equal by value), colour (`useColorWord`, a 32-bit number), sign (`useSign`) and focus
+  (`useIsFocused`). A row reads its signs (`useRowSigns`, compared shallowly) and its focused
+  index (`useFocusedIndex`); the vertical minimap reads `useFocusedRowIndex`. The sheet reads
+  `useRows` (the rows from `intResolution` and `numberDefinitions`, the same object while those
+  don't change). So an edit re-renders the blocks whose word changed, a focus change the two
+  blocks concerned, a sign toggle one block and its row, and nothing in the view re-renders for
+  edits of other sheets, also while it is hidden behind a calculator sheet.
+- **Callbacks.** Handlers that take a row's type and bits are bound inside the row (`NumGroup`),
+  so the sheet passes every row the same functions and doesn't re-render rows.
+- **Writing.** Each user edit is one document-store action that calls a pure function
+  (`setNumberWord`, `toggleNumberBit`, `applyNumberWordOperation`, `setNumberColorPart`,
+  `setNumberColor`, `toggleNumberSign`, `setNumberDefinitionVisible`, `setNumberFormats`; the
+  resolution through `setNumberResolution` in `sheet-actions.ts`), so the session and VS Code see
+  one change. Focus, flags and scroll positions are written to the view-state store directly.
+- **Scroll positions** are read once each time a sheet is shown (`shown`) and given to the
+  scrollers as their start; later positions are written, not read back.
+- **Not persisted** (bits store): whether the rows and the groups scroll, which the minimaps
+  measure.
 
 The calculator store follows its sheet the same way: it resets when the sheet is gone, and keeps
 its z-order in step with the nodes.
@@ -123,6 +143,6 @@ send it back to VS Code and mark it changed there.
 - **Persisted view state:** the session format's `view` (`SessionViewV2`), the view-state store,
   and `sessionFromStores` in `session-storage.ts`.
 - **UI state that isn't persisted:** the store of the view that needs it (the calculator store for
-  the calculator).
+  the calculator, the bits store for the bits sheet).
 
 Don't keep a copy of document data in another store, and don't write storage from an action.

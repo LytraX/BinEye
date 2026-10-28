@@ -7,6 +7,8 @@ interface NumContainerProps extends DataAttributes {
   minWidth: number;
   continuesBorder?: boolean;
   onMouseDown: (e: React.MouseEvent<HTMLDivElement>) => void;
+  /** Focus moved into the block (React focus events bubble, through portals too) */
+  onFocus?: (e: React.FocusEvent<HTMLDivElement>) => void;
 }
 
 export function NumContainer({
@@ -14,6 +16,7 @@ export function NumContainer({
   minWidth,
   continuesBorder = false,
   onMouseDown,
+  onFocus,
   children,
   ...dataAttrs
 }: PropsWithChildren<NumContainerProps>) {
@@ -21,6 +24,7 @@ export function NumContainer({
     <Box
       {...dataAttrs}
       onMouseDown={onMouseDown}
+      onFocus={onFocus}
       sx={{
         flex: 1,
         minWidth,

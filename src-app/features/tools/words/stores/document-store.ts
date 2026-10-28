@@ -22,10 +22,11 @@ import {
   SheetV2,
 } from '@shared/format/document';
 import { Point, SheetId } from '@shared/tools/words/domain/sheet';
+import { ColorRGBAByteIndexBE, RGB, RGBA } from '@shared/domain/colors';
 import * as sheetsModel from './document/sheets';
 import { DocumentData } from './document/sheets';
 import * as numberModel from './document/number-sheet';
-import { SignMapRecord } from './document/number-sheet';
+import { SignMapRecord, WordOperation } from './document/number-sheet';
 import * as calculatorModel from './document/calculator-sheet';
 import { NumberValue } from './document/calculator-sheet';
 import type { BitRangeBits } from '../features/calculator/node-types/selector-bit-range/ranges';
@@ -59,6 +60,23 @@ interface DocumentActions {
     visible: boolean
   ) => void;
   setNumberFormats: (id: SheetId, converters: readonly string[] | undefined) => void;
+  /** Set word `(bits, index)` (masked to `bits`) */
+  setNumberWord: (id: SheetId, bits: number, index: number, word: bigint) => void;
+  toggleNumberBit: (id: SheetId, bits: number, index: number, bit: number) => void;
+  applyNumberWordOperation: (
+    id: SheetId,
+    bits: number,
+    index: number,
+    operation: WordOperation
+  ) => void;
+  setNumberColorPart: (
+    id: SheetId,
+    index: number,
+    part: ColorRGBAByteIndexBE,
+    byte: number
+  ) => void;
+  setNumberColor: (id: SheetId, index: number, rgba: RGB | RGBA, withAlpha: boolean) => void;
+  toggleNumberSign: (id: SheetId, bits: number, index: number) => void;
 
   // Calculator sheets
   addNode: (sheetId: SheetId, node: NodeV2) => void;
@@ -181,6 +199,18 @@ export const useDocumentStore = create<DocumentStore>()(
         number(id, sheet => numberModel.setNumberDefinitionVisible(sheet, type, bits, visible)),
       setNumberFormats: (id, converters) =>
         number(id, sheet => numberModel.setNumberFormats(sheet, converters)),
+      setNumberWord: (id, bits, index, word) =>
+        number(id, sheet => numberModel.setWord(sheet, bits, index, word)),
+      toggleNumberBit: (id, bits, index, bit) =>
+        number(id, sheet => numberModel.toggleBit(sheet, bits, index, bit)),
+      applyNumberWordOperation: (id, bits, index, operation) =>
+        number(id, sheet => numberModel.applyWordOperation(sheet, bits, index, operation)),
+      setNumberColorPart: (id, index, part, byte) =>
+        number(id, sheet => numberModel.setColorPart(sheet, index, part, byte)),
+      setNumberColor: (id, index, rgba, withAlpha) =>
+        number(id, sheet => numberModel.setColor(sheet, index, rgba, withAlpha)),
+      toggleNumberSign: (id, bits, index) =>
+        number(id, sheet => numberModel.toggleSign(sheet, bits, index)),
 
       addNode: (sheetId, node) =>
         calculator(sheetId, sheet => calculatorModel.addNode(sheet, node)),

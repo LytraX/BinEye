@@ -1,8 +1,10 @@
-import { memo, useImperativeHandle, useMemo, useRef } from 'react';
+import { memo, useCallback, useImperativeHandle, useRef } from 'react';
 import { Box } from '@mui/joy';
 import { BitIntResolution, BlockType, BlockTypes } from '@shared/tools/words/domain/blocks';
+import { SheetId } from '@shared/tools/words/domain/sheet';
 import { BlocksMinimap } from '@/words/ui/blocks-minimap';
-import { useBitsStore, useNumberSignes } from '@/words/stores/bits-store';
+import { useBitsStore } from '@/words/stores/bits-store';
+import { useFocusedIndex, useRowSigns } from '@/words/stores/number-sheet-hooks';
 import { BitNum } from '../bitnum';
 import { ColorNum } from '../colornum';
 
@@ -12,20 +14,30 @@ export interface NumGroupRef {
 
 interface NumGroupProps {
   ref?: React.Ref<NumGroupRef>;
+  sheetId: SheetId;
   type: BlockType;
   bits: BitIntResolution;
   blocksCount: number;
   isVisible: boolean;
+  /** The saved horizontal position to start from (ratio; `null` scrolls to 0, absent keeps it) */
+  initialPosition?: number | null;
   onHorizontalScroll?: (position: number) => void;
-  onHorizontalUpdateScroll?: (position: number | null) => void;
+  /** A row's scroll position changed (each row passes its own type and bits) */
+  onHorizontalUpdateScroll?: (
+    type: BlockType,
+    bits: BitIntResolution,
+    position: number | null
+  ) => void;
 }
 
 function NumGroupComponent({
   ref,
+  sheetId,
   type,
   bits,
   blocksCount,
   isVisible,
+  initialPosition,
   onHorizontalScroll,
   onHorizontalUpdateScroll,
 }: NumGroupProps) {
@@ -33,21 +45,15 @@ function NumGroupComponent({
   const singleBlockPortalRef = useRef<HTMLDivElement>(null);
   const hasHorizontalScroll = useBitsStore(state => state.hasHorizontalScroll);
   const setHasHorizontalScroll = useBitsStore(state => state.setHasHorizontalScroll);
-  const scrollMap = useBitsStore(state => state.scrollMap);
-  const numSignMap = useNumberSignes(bits, blocksCount);
-  const focusedBlock = useBitsStore(state => state.focusedBlock);
-  const horizontalFocusedBlockIndex = useMemo(() => {
-    const [focusType, focusBits, focusIndex] = focusedBlock;
-
-    if (focusType === type && focusBits === bits) {
-      return focusIndex;
-    }
-
-    return null;
-  }, [type, bits, focusedBlock]);
-
   const isIntegerGroup = type === 'integer';
   const isColorGroup = type === 'color32';
+  // Colour words have no sign
+  const numSignMap = useRowSigns(sheetId, isIntegerGroup ? bits : 0);
+  const horizontalFocusedBlockIndex = useFocusedIndex(sheetId, type, bits);
+  const handleUpdateScroll = useCallback(
+    (position: number | null) => onHorizontalUpdateScroll?.(type, bits, position),
+    [type, bits, onHorizontalUpdateScroll]
+  );
 
   useImperativeHandle(ref, () => ({
     scrollTo: (position: number) => {
@@ -78,7 +84,7 @@ function NumGroupComponent({
       <BlocksMinimap
         contentRef={bitsContainerRef}
         orientation="horizontal"
-        initialPosition={scrollMap.blocks.get(type, bits)}
+        initialPosition={initialPosition}
         size={23}
         hasScroll={hasHorizontalScroll}
         setHasScroll={setHasHorizontalScroll}
@@ -86,7 +92,7 @@ function NumGroupComponent({
         focusedBlockIndex={horizontalFocusedBlockIndex}
         signes={isIntegerGroup ? numSignMap : undefined}
         onScroll={onHorizontalScroll}
-        onUpdateScroll={onHorizontalUpdateScroll}
+        onUpdateScroll={handleUpdateScroll}
       />
       <Box className="portal" ref={singleBlockPortalRef} />
       <Box
@@ -106,6 +112,7 @@ function NumGroupComponent({
           Array.from({ length: blocksCount }, (_, index) => (
             <BitNum
               key={`number${bits}-block${index}`}
+              sheetId={sheetId}
               data-bits={bits}
               data-type={BlockTypes.Integer}
               index={index}
@@ -120,6 +127,7 @@ function NumGroupComponent({
           Array.from({ length: blocksCount }, (_, index) => (
             <ColorNum
               key={`color-${index}`}
+              sheetId={sheetId}
               data-bits={bits}
               data-type={BlockTypes.Color32}
               // type="RGBA"

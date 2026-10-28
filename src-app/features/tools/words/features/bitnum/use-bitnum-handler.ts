@@ -1,26 +1,39 @@
 import { useCallback, useMemo, useRef } from 'react';
 import { BitIntResolution, BitnumOperations } from '@shared/tools/words/domain/blocks';
+import { SheetId } from '@shared/tools/words/domain/sheet';
 import { FloatFormats, getFloatFormatKey } from '@utils/float/types';
-import { expandConverterOption, maxUnsigned } from '@utils/integer/convert';
-import { useBitsStore, useNumberConverters } from '@/words/stores/bits-store';
+import { expandConverterOption } from '@utils/integer/convert';
+import { useDocumentStore } from '@/words/stores/document-store';
+import { useViewStateStore } from '@/words/stores/view-state-store';
+import { useConverters, useIsFocused } from '@/words/stores/number-sheet-hooks';
+import { WordOperation } from '@/words/stores/document/number-sheet';
 import type { NumberMethods } from './number-input';
 import { getFloatBitsLabels } from './utils';
 import { BitsLabel } from './bits';
 
-export function useBitnumHandler({ bits, index }: { bits: BitIntResolution; index: number }) {
+const WORD_OPERATIONS: readonly BitnumOperations[] = [
+  'none',
+  'all',
+  'random',
+  'bitwise-not',
+  'shift-left',
+  'shift-right',
+  'shift-right-unsigned',
+] satisfies WordOperation[];
+
+export function useBitnumHandler({
+  sheetId,
+  bits,
+  index,
+}: {
+  sheetId: SheetId;
+  bits: BitIntResolution;
+  index: number;
+}) {
   const numberRef = useRef<NumberMethods>(null);
   const numberInputRef = useRef<HTMLInputElement>(null);
-  const updateWord = useBitsStore(state => state.updateWord);
-  const randomWord = useBitsStore(state => state.randomWord);
-  const shiftWordLeft = useBitsStore(state => state.shiftWordLeft);
-  const shiftWordRight = useBitsStore(state => state.shiftWordRight);
-  const shiftWordRightUnsigned = useBitsStore(state => state.shiftWordRightUnsigned);
-  const bitwiseNot = useBitsStore(state => state.bitwiseNot);
-  const toggleWordSign = useBitsStore(state => state.toggleWordSign);
-  const toggleWordBit = useBitsStore(state => state.toggleWordBit);
-  const selectedConverters = useNumberConverters();
-  const focusedBlock = useBitsStore(state => state.focusedBlock);
-  const focus = useBitsStore(state => state.focus);
+  const selectedConverters = useConverters(sheetId);
+  const isFocused = useIsFocused(sheetId, 'integer', bits, index);
   const converters = useMemo(
     () => selectedConverters.map(c => expandConverterOption(c)).filter(Boolean),
     [selectedConverters]
@@ -40,15 +53,22 @@ export function useBitnumHandler({ bits, index }: { bits: BitIntResolution; inde
     return getFloatBitsLabels(bits, format.exponentBits, format.mantissaBits);
   }, [bits, converters]);
 
-  const isFocused =
-    focusedBlock[0] === 'integer' && focusedBlock[1] === bits && focusedBlock[2] === index;
+  const focus = () =>
+    useViewStateStore.getState().setFocusedBlock(sheetId, { type: 'integer', bits, index });
 
   const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
     const parent = (e.target as HTMLElement).closest('[data-prevent-focus]');
     const preventGainFocus = parent?.getAttribute('data-prevent-focus') === 'true';
 
     if (!isFocused && !preventGainFocus) {
-      focus('integer', bits, index);
+      focus();
+    }
+  };
+
+  // An input reached by Tab (or focused any other way) focuses its block, so it is editable
+  const handleFocus = (e: React.FocusEvent<HTMLDivElement>) => {
+    if (!isFocused && e.target instanceof HTMLInputElement) {
+      focus();
     }
   };
 
@@ -61,16 +81,16 @@ export function useBitnumHandler({ bits, index }: { bits: BitIntResolution; inde
       e.stopPropagation();
       e.preventDefault();
 
-      toggleWordSign(index, bits);
+      useDocumentStore.getState().toggleNumberSign(sheetId, bits, index);
     },
-    [bits, index, toggleWordSign, isFocused]
+    [sheetId, bits, index, isFocused]
   );
 
   const handleBitTogglePress = useCallback(
     (bitIndex: number) => {
-      toggleWordBit(index, bits, bitIndex);
+      useDocumentStore.getState().toggleNumberBit(sheetId, bits, index, bitIndex);
     },
-    [bits, index, toggleWordBit]
+    [sheetId, bits, index]
   );
 
   const handlerHeaderMouseDown = useCallback(() => {
@@ -79,42 +99,13 @@ export function useBitnumHandler({ bits, index }: { bits: BitIntResolution; inde
 
   const handleOperationButtonPress = useCallback(
     (operation: BitnumOperations) => () => {
-      switch (operation) {
-        case 'all':
-          updateWord(index, bits, maxUnsigned(bits));
-          break;
-        case 'none':
-          updateWord(index, bits, BigInt(0));
-          break;
-        case 'random':
-          randomWord(index, bits);
-          break;
-        case 'shift-left':
-          shiftWordLeft(index, bits, 1);
-          break;
-        case 'shift-right':
-          shiftWordRight(index, bits, 1);
-          break;
-        case 'shift-right-unsigned':
-          shiftWordRightUnsigned(index, bits, 1);
-          break;
-        case 'bitwise-not':
-          bitwiseNot(index, bits);
-          break;
-        default:
-          break;
+      if (WORD_OPERATIONS.includes(operation)) {
+        useDocumentStore
+          .getState()
+          .applyNumberWordOperation(sheetId, bits, index, operation as WordOperation);
       }
     },
-    [
-      bits,
-      bitwiseNot,
-      index,
-      randomWord,
-      shiftWordLeft,
-      shiftWordRight,
-      shiftWordRightUnsigned,
-      updateWord,
-    ]
+    [sheetId, bits, index]
   );
 
   return {
@@ -124,6 +115,7 @@ export function useBitnumHandler({ bits, index }: { bits: BitIntResolution; inde
     bitLabels,
     isFocused,
     handleMouseDown,
+    handleFocus,
     handlerHeaderMouseDown,
     handleOperationButtonPress,
     handleToggleSignPress,

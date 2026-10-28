@@ -1,10 +1,10 @@
 # Bits ("Number") Sheet
 
-What the bits sheet does, as of `feature/bits-sheet` before R5b. It is the checklist for R5b
-(the move onto the document store): R5b keeps every item below unless a decision says otherwise.
-Items marked **(bug B*n*)** look unintended; the bug list with steps and causes is in the bits
-audit report (task 32). Where the persisted format is involved, the formats are authoritative:
-[Document v2](../../formats/DOCUMENT_V2.md#number-sheet) and
+What the bits sheet does, as of `feature/bits-sheet` after R5b (the move onto the document
+store, task 34). Before R5b it was R5b's checklist; R5b kept every item, except where a decision
+changed it (marked **(R5b)**). Items marked **(bug B*n*)** look unintended; the bug list with
+steps and causes is in the bits audit report (task 32). Where the persisted format is involved,
+the formats are authoritative: [Document v2](../../formats/DOCUMENT_V2.md#number-sheet) and
 [Session v2](../../formats/SESSION_V2.md).
 
 ## Files
@@ -13,20 +13,21 @@ Paths under `src-app/features/tools/words/` unless they start with `src-`.
 
 | File | Role |
 | --- | --- |
-| `features/sheets/bits-sheet/bits-sheet.tsx`, `use-bits-sheet-handler.ts` | The sheet: toolbar, the groups in a vertical scroller, the vertical minimap, horizontal scroll sync |
+| `features/sheets/bits-sheet/bits-sheet.tsx`, `use-bits-sheet-handler.ts` | The sheet: toolbar, the groups in a vertical scroller, the vertical minimap, horizontal scroll sync, saved scroll positions |
 | `features/sheets/bits-sheet/bits-sheet-toolbar.tsx` | Resolution, ScrLock, Converters, Formats |
-| `features/sheets/bits-sheet/use-block-configs.ts` | The groups (rows) to show for a resolution and its row visibility |
 | `features/num-group/num-group.tsx` | One group: its horizontal minimap, the single-block portal, the row of blocks |
 | `features/bitnum/` | An integer block: `bitnum.tsx`, `use-bitnum-handler.ts`, `header.tsx`, `number-input.tsx`, `bits.tsx` (the canvas bit grid), `bit-grid-tiles.ts` (its cell edges and tiles), `num-container.tsx` |
 | `features/colornum/` | A Color32 block: `colornum.tsx`, `color-input.tsx`, `color-info.tsx`, `header.tsx` |
 | `ui/blocks-minimap/` | The minimaps (vertical for groups, horizontal for blocks) |
 | `ui/num-toolbar/` | A block's operation buttons and its "more" menu |
 | `ui/num-converter-picker/` | The Converters picker |
-| `stores/bits-store.ts` | The working copy of the shown number sheet and every bits sheet action |
-| `stores/document/number-sheet.ts` | Pure functions on a number sheet (document v2 data) |
+| `stores/bits-store.ts` | View UI state that isn't persisted: the number sheet the view shows, whether rows and groups scroll |
+| `stores/number-sheet-hooks.ts` | The per-block selectors: word, colour, sign, row signs, rows, converters, focus |
+| `stores/document/number-sheet.ts` | Pure functions on a number sheet (document v2 data): words, bits, operations, colours, signs, resolution, rows, converters |
+| `stores/document-store.ts` | The number sheet actions, one per user edit |
+| `stores/sheet-actions.ts` | `setNumberResolution` (the document change, and the focus it removes) |
 | `stores/view-state-store.ts` | Focus, scroll and flags per number sheet (the session's `view.sheets`) |
-| `src-app/data-access/` | `ScrollMap`/`BlocksScrollMap`, `SignMapResolution`, `NumberDefinitions` (working-copy classes) |
-| `src-shared/typescript/data-access/bitint.ts` | `BitInt`: word, bit, shift and colour operations on the value |
+| `src-shared/typescript/data-access/words.ts` | Bigint word, shift and colour helpers (any width, 1024 bits included) |
 | `features/surface/surface.tsx` | Mounts the bits view and the calculator view once and shows the active one |
 
 ## Model
@@ -47,6 +48,10 @@ Per word the sheet also keeps a **sign** (`signMap["<index>:<bits>"]`, signed or
 unsigned); per sheet the **row visibility** (`numberDefinitions`) and the **formats**
 (`converters`).
 
+The view holds no copy of any of this: each block reads its own word, colour, sign and focus from
+the document and view-state stores, and each edit is one document-store action (see
+[State Management](../../STATE_MANAGEMENT.md#number-sheets)).
+
 ## Layout
 
 The sheet is a grid: the toolbar across the top, the groups in a vertical scroller below it, and
@@ -55,7 +60,7 @@ the minimaps are the scrollbars.
 
 The bits view is mounted once when the document has sheets and stays mounted: switching to a
 calculator sheet hides it with `visibility: hidden` (it keeps its layout and DOM). Switching
-between number sheets loads the other sheet into the same view.
+between number sheets shows the other sheet in the same view.
 
 ## Toolbar
 
@@ -119,7 +124,7 @@ From top to bottom:
    | random | uniform random bits |
    | bitwise-not | inverts every bit |
    | shift-left | `<< 1` (top bit dropped) |
-   | shift-right | `>> 1`, filling with the top bit (arithmetic) whatever the sign (bug B13) |
+   | shift-right | `>> 1`: a signed word fills with its top bit (arithmetic), an unsigned word with 0 (logical) **(R5b, Q3)** |
    | shift-right-unsigned | `>>> 1`, filling with 0 |
 
 4. **Converter inputs**, one per converter, when the block shows bases (all integer blocks):
@@ -197,10 +202,15 @@ MAX buttons.
   its row in the vertical minimap.
 - Focus is saved in the session (`view.sheets[id].focusedBlock`) and restored when the sheet is
   shown again.
-- Focusing does not scroll: there is no focus-into-view. Nothing focuses a block from the
-  keyboard: Tab moves through the inputs but doesn't focus their block, so a tabbed-to input stays
-  read-only (bug B15). There are no keyboard shortcuts on the bits sheet.
-- A resolution change keeps the focus even when the focused block no longer exists (bug B11).
+- **Focusing an input focuses its block (R5b, Q9):** an input reached by Tab, or focused any
+  other way, focuses the block it is in, so it becomes editable. This applies to the main,
+  converter, colour byte and colour format inputs, also in the single-block portal. Toolbar
+  buttons don't focus a block. There is no arrow-key navigation between blocks and no other
+  keyboard shortcut on the bits sheet.
+- Focusing does not scroll: there is no focus-into-view (Tab scrolls the input into view, as the
+  browser does).
+- A resolution change that removes the focused block clears the focus: nothing is focused
+  **(R5b, B11)**.
 
 ## Signs
 
@@ -211,8 +221,10 @@ MAX buttons.
   unfocused block the same mousedown only focuses the block.
 - The signs of words are independent: signing word `(64, 0)` doesn't sign `(32, 1)`.
 - Colour words have no sign.
-- A resolution change keeps every sign entry, including those of words that no longer exist; they
-  are saved and come back if the resolution grows again (bug B10).
+- A resolution change drops the sign entries of words that no longer exist, as the row
+  definitions are normalized; growing the resolution again doesn't bring them back **(R5b, Q2)**.
+  Entries that aren't a word key (`"<index>:<bits>"`) are dropped then too; loading and saving
+  keep `signMap` as it is.
 
 ## Scroll
 
@@ -253,17 +265,21 @@ Choosing a resolution:
   drops the high bits;
 - rebuilds the rows: sizes from the new resolution down to 8 and Color32; existing rows keep
   their visibility, new rows are visible; the new resolution's row is always shown;
-- keeps the signs, converters, flags, focus and saved scroll positions as they are (see B10,
-  B11).
+- drops the signs of words that no longer exist (Q2), and clears the focus when its block no
+  longer exists (B11);
+- keeps the other signs, the converters, flags and saved scroll positions;
+- is one document change (the session and VS Code see one edit).
 
 ## Number sheets and the view
 
-- Switching to another number sheet loads its value, signs, rows, formats, focus, scroll and
-  flags into the view.
+- Switching to another number sheet shows its value, signs, rows, formats, focus, scroll and
+  flags; the saved scroll positions are applied each time a sheet is shown.
 - A change to the shown sheet made elsewhere (a Number Link edit in a calculator, opening a
-  document) reloads it into the view; removing it resets the view.
-- The bits view keeps rendering while hidden behind a calculator sheet: a Number Link edit to the
-  number sheet it shows re-renders it.
+  document) shows at once, through the same selectors; removing it resets the view.
+- While hidden behind a calculator sheet the view stays mounted and costs little **(R5b, Q10)**:
+  a Number Link edit re-renders only the blocks whose word changed (for one bit, 8 integer
+  blocks and 1 colour block), and edits to other sheets re-render nothing. The minimaps still
+  re-measure on that DOM change (task 35).
 
 ## Empty and edge states
 
@@ -284,7 +300,7 @@ Choosing a resolution:
 | --- | --- | --- |
 | Value | document | `int` (hex) |
 | Resolution | document | `intResolution` |
-| Signs | document | `signMap` (`"<index>:<bits>"` → boolean; `false` entries may be present) |
+| Signs | document | `signMap` (`"<index>:<bits>"` → boolean; `false` entries may be present; entries of words removed by a resolution change are dropped) |
 | Row visibility | document | `numberDefinitions` (normalized to the resolution) |
 | Converters | document | `converters` (absent = defaults `A2`, `A8`, `A16`; `[]` = none) |
 | Focused block | session | `view.sheets[id].focusedBlock` (`{type, bits, index}` or `null`) |
