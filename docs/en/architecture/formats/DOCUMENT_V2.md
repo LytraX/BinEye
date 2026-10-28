@@ -105,7 +105,7 @@ The 1.5.4 fields and encodings, plus `type`.
 | `intResolution` | `8 \| 16 \| 32 \| 64 \| 128 \| 256 \| 512 \| 1024` | | required |
 | `signMap` | `Record<"<blockIndex>:<wordBits>", boolean>` | always (`{}` when empty) | optional, missing → `{}` |
 | `numberDefinitions` | array of `{type: "integer" \| "float" \| "color32", bits, visible}` | normalized (below) | required, then normalized |
-| `converters` | string array | when set, as stored | optional, kept as written (unknown names too) |
+| `converters` | string array | when set, as stored | optional, kept as written (unknown names and bases outside 2–64 too; neither is shown) |
 
 `signMap` keys and `converters` entries mean the same as in v1 (see
 [Document v1](DOCUMENT_V1.md#document-fields)). The persisted name stays `converters`; code and UI

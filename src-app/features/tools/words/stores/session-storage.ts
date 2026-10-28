@@ -2,7 +2,9 @@
  * The session storage (docs/en/architecture/formats/SESSION_V2.md): session v2 under
  * `bineye.session`, with a one-time migration from the legacy `bits-sheets-storage`, which is
  * never written. A stored value that can't be read is kept under
- * `bineye.session.unreadable.<ISO timestamp>` before anything can overwrite it.
+ * `bineye.session.unreadable.<ISO timestamp>` before anything can overwrite it, and one that
+ * crashed the app is kept under `bineye.session.crashed.<ISO timestamp>` when the user restarts
+ * empty.
  *
  * The session is the document store's document plus the view-state store's state.
  */
@@ -20,6 +22,7 @@ import { showSnack } from '@shared/ui/snack';
 import { hostStorage, keepUnreadable, KeyValueStorage } from '@utils/store/host-storage';
 import pkg from '@root/package.json';
 import { useDocumentStore } from './document-store';
+import { emptyDocument, toDocument } from './document/sheets';
 import { useViewStateStore } from './view-state-store';
 
 /** Why the previous session wasn't restored */
@@ -96,6 +99,36 @@ export function sessionFromStores(): SessionV2 {
 /** Write the current session */
 export function writeSession(storage: KeyValueStorage = hostStorage): void {
   storage.setItem(SESSION_KEY, serializeSession(sessionFromStores()));
+}
+
+/** The session of an app with no sheets */
+export function emptySession(): SessionV2 {
+  return {
+    document: toDocument(emptyDocument()),
+    view: { activeSheetId: null, file: null, isUnsaved: false, sheets: {} },
+  };
+}
+
+/**
+ * Start the next run empty after a crash: the stored session is kept under
+ * `bineye.session.crashed.<ISO timestamp>`, and an empty session is stored in its place (an absent
+ * one would let the legacy session be migrated again). Nothing is removed. Returns the key that
+ * holds the copy, or null when no session was stored.
+ */
+export function keepCrashedSession(
+  storage: KeyValueStorage = hostStorage,
+  now = new Date()
+): string | null {
+  const raw = storage.getItem(SESSION_KEY);
+  let copyKey: string | null = null;
+
+  if (raw !== null) {
+    copyKey = `${SESSION_KEY}.crashed.${now.toISOString()}`;
+    storage.setItem(copyKey, raw);
+  }
+
+  storage.setItem(SESSION_KEY, serializeSession(emptySession()));
+  return copyKey;
 }
 
 /**

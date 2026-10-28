@@ -18,6 +18,21 @@ export interface Converter {
   alphabet: ConverterAlphabet;
 }
 
+/** Digits of bases up to 64: base 64 uses all of them */
+const BASE_DIGITS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz+/';
+
+export const MIN_BASE = 2;
+export const MAX_BASE = BASE_DIGITS.length;
+
+/** Whether integers can be printed in `base`: an integer from 2 to 64 */
+export function isSupportedBase(base: number): boolean {
+  return Number.isInteger(base) && base >= MIN_BASE && base <= MAX_BASE;
+}
+
+/**
+ * The converter an entry of `converters` names, or null for an entry that isn't shown: an unknown
+ * name, or an `A`/`ASCII` base outside 2–64. The stored entries aren't changed either way.
+ */
 export function expandConverterOption(option: string): Converter | null {
   const expanded = option.match(/(.*?)(\d*)$/);
   if (!expanded) return null;
@@ -27,6 +42,8 @@ export function expandConverterOption(option: string): Converter | null {
   const base = parseInt(baseStr || '10', 10);
 
   if (name === 'A' || name === 'ASCII') {
+    if (!isSupportedBase(base)) return null;
+
     return {
       type: 'integer',
       alphabet: {
@@ -49,23 +66,28 @@ export function expandConverterOption(option: string): Converter | null {
   return null;
 }
 
+/** `value` in `base` (2–64) with the `0-9A-Za-z+/` digits; empty for an unsupported base */
 export function fastBaseAny(value: bigint, base: number): string {
+  if (!isSupportedBase(base)) return '';
   if (value === 0n) return '0';
+  if (value < 0n) return `-${fastBaseAny(-value, base)}`;
 
-  const chars = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz+/';
   const baseBigInt = BigInt(base);
   const digits: string[] = [];
   let num = value;
 
   while (num > 0n) {
-    digits.push(chars[Number(num % baseBigInt)]);
+    digits.push(BASE_DIGITS[Number(num % baseBigInt)]);
     num = num / baseBigInt;
   }
 
   return digits.reverse().join('');
 }
 
+/** `value` in `base` (2–64), uppercase up to base 36; empty for an unsupported base */
 export function convertToBase(value: bigint, base: number): string {
+  if (!isSupportedBase(base)) return '';
+
   // Use built-in for bases 2-36
   if (base <= 36) {
     return value.toString(base).toUpperCase();
@@ -73,6 +95,11 @@ export function convertToBase(value: bigint, base: number): string {
 
   // Use custom function for bases 37-64
   return fastBaseAny(value, base);
+}
+
+/** All ones in `bits` bits: the largest unsigned value (exact at any size, unlike `2 ** bits`) */
+export function maxUnsigned(bits: number): bigint {
+  return (1n << BigInt(bits)) - 1n;
 }
 
 export function integerSignAdjust({
@@ -97,6 +124,10 @@ export function integerSignAdjust({
   return value;
 }
 
+/**
+ * `value` as an input shows it in `base` (2–64): two's complement in base 10 when `signed`,
+ * uppercase up to base 36. Empty for an unsupported base (never throws: it runs in render).
+ */
 export function printToBase({
   value,
   base,
@@ -108,6 +139,8 @@ export function printToBase({
   signed?: boolean;
   bits: number;
 }): string {
+  if (!isSupportedBase(base)) return '';
+
   const displayValue = base === 10 ? integerSignAdjust({ value, bits, signed }) : value;
 
   // Use built-in for bases 2-36

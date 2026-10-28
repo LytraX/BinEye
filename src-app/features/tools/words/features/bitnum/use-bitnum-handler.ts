@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useRef } from 'react';
 import { BitIntResolution, BitnumOperations } from '@shared/tools/words/domain/blocks';
 import { FloatFormats, getFloatFormatKey } from '@utils/float/types';
-import { expandConverterOption } from '@utils/integer/convert';
+import { expandConverterOption, maxUnsigned } from '@utils/integer/convert';
 import { useBitsStore, useNumberConverters } from '@/words/stores/bits-store';
 import type { NumberMethods } from './number-input';
 import { getFloatBitsLabels } from './utils';
@@ -81,7 +81,7 @@ export function useBitnumHandler({ bits, index }: { bits: BitIntResolution; inde
     (operation: BitnumOperations) => () => {
       switch (operation) {
         case 'all':
-          updateWord(index, bits, BigInt(2 ** bits) - BigInt(1));
+          updateWord(index, bits, maxUnsigned(bits));
           break;
         case 'none':
           updateWord(index, bits, BigInt(0));

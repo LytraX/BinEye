@@ -22,6 +22,12 @@ export default {
         'The previous session was saved by a newer version of {{tool}} and could not be restored. It was kept, and {{tool}} started with an empty session',
     },
   },
+  crash: {
+    title: 'Something went wrong',
+    reload: 'Reload',
+    startEmpty: 'Start with an empty session',
+    startEmptyHint: 'Starts {{tool}} with no sheets. The current session is kept as a backup.',
+  },
   file: {
     open: {
       error: 'An error occurred while opening the file',

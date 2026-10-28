@@ -137,7 +137,7 @@ Files (all in `features/calculator/export/` unless noted):
 | `scene.ts` | `ExportScene` types: background, bounds, lines, and per node a list of primitives |
 | `measure-scene.ts` | The walker: reads the sheet's DOM (node roots and the edges layer) into a scene. Only export file that reads the sheet's DOM; it also blurs the sheet, waits for its transitions and finds the loaded `@font-face` rules (`findFontFaces`) |
 | `render-svg.ts` | Scene → SVG string. Pure: no DOM, no globals; unit-tested with golden files |
-| `canvas-export.ts` | `registerCanvasExport(canvas, draw)`: the vector drawer of a canvas element (a `WeakMap`), read by the walker with `canvasExportDrawer(canvas)` |
+| `canvas-export.ts` | `registerCanvasExport(canvas, draw, box?)`: the vector drawer of a canvas element (a `WeakMap`), read by the walker with `canvasExportDrawer(canvas)`. A drawing split into tiles (several canvases side by side) registers the whole drawing on its first canvas with `box`, the element it covers (`canvasExportBox`); the other tiles are `data-export="skip"` |
 | `fonts.ts` | The `@font-face` rules of the faces `findFontFaces` returns, as data URLs: the loaded `@fontsource` files, fetched again (from the cache) and base64-encoded once per URL |
 | `rasterize.ts` | Replaces `svgBlobToPng`: `data:` URL, scale, size limits (`fitPngScale`); `reducedPngScale` decides the reduced-scale message |
 | `save-export.ts` | `saveExportFile(build, fileName, filter)`: the save dialog per host, then `build()` (steps 1–4), then the write; `'saved'` or `'cancelled'`; throws when the file can't be built or saved |
@@ -171,7 +171,7 @@ the node's world position from `engine.getNodeRect`:
 | text node | `text` per line box: runs from `Range.getClientRects`, baseline = line top + font ascent, family/size/weight/style/colour/letter-spacing from computed style, `text-transform` applied, anchored by the block's `text-align` |
 | `input` (not `range`, not hidden or zero-size) | `text` with the input's value, placed by its padding and `text-align` |
 | inline `<svg>` (icons) | copied, scaled into its rect, `currentColor` resolved |
-| `<canvas>` | its registered drawer run on an `SvgContext2D` in the canvas's CSS px (`offsetWidth` × `offsetHeight`), a `canvas` primitive placed at its rect; its clip-path ids are prefixed `c<n>-` (the n-th drawn canvas of the export). Without a drawer (or when the drawer throws), an `<image>` of the bitmap, and a development warning gives the count. Its own background is a `box` before it |
+| `<canvas>` | its registered drawer run on an `SvgContext2D` in the canvas's CSS px (`offsetWidth` × `offsetHeight`; those of its `box` when it registered one), a `canvas` primitive placed at its rect (the box's); its clip-path ids are prefixed `c<n>-` (the n-th drawn canvas of the export). Without a drawer (or when the drawer throws), an `<image>` of the bitmap, and a development warning gives the count. Its own background is a `box` before it |
 | `data-export="skip"` | skipped with its subtree |
 | `display: none`, `opacity: 0` | skipped with the subtree |
 | `visibility: hidden` | the element draws nothing itself; its children are walked (a child may be visible) |

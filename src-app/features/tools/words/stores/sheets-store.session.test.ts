@@ -596,3 +596,72 @@ describe('session: unreadable legacy value', () => {
     expect(storedSession(vscode.state()[KEY])).toMatchObject({ format: 'bineye.session' });
   });
 });
+
+describe('session: start empty after a crash', () => {
+  const CRASHED = 'bineye.session.crashed.2026-10-28T09:30:00.000Z';
+  const EMPTY = {
+    format: 'bineye.session',
+    version: 2,
+    document: { tool: 'words', version: 2, sheets: [] },
+    view: { activeSheetId: null, file: null, isUnsaved: false, sheets: {} },
+  };
+
+  beforeEach(() => {
+    jest.setSystemTime(new Date('2026-10-28T09:30:00.000Z'));
+  });
+
+  it('keeps the stored session under a crashed key and stores an empty one', async () => {
+    const raw = JSON.stringify(readFixtureJson(V2_154));
+    localStorage.setItem(KEY, raw);
+    const { stores } = await freshStores();
+    expect(stores.useDocumentStore.getState().sheetOrder.length).toBe(2);
+
+    stores.startEmptyAfterCrash();
+
+    expect(Object.keys(localStorage).sort()).toEqual([KEY, CRASHED]);
+    expect(localStorage.getItem(CRASHED)).toBe(raw);
+    expect(storedSession(localStorage.getItem(KEY))).toEqual(EMPTY);
+
+    // The next start (the reload) is empty, and keeps the copy
+    const next = await freshStores();
+    expect(next.stores.useDocumentStore.getState().sheetOrder.length).toBe(0);
+    expect(next.sessionStorage.takeSessionRestoreNotice()).toBeNull();
+    expect(localStorage.getItem(CRASHED)).toBe(raw);
+  });
+
+  it('a pending write, or the one when the page is hidden, does not store the state again', async () => {
+    localStorage.setItem(KEY, JSON.stringify(readFixtureJson(V2_154)));
+    const { stores } = await freshStores();
+    stores.addSheet('number');
+
+    stores.startEmptyAfterCrash();
+    jest.runAllTimers();
+    // What `pagehide` runs (dispatching it would also reach the earlier tests' module instances)
+    stores.flushSession();
+
+    expect(storedSession(localStorage.getItem(KEY))).toEqual(EMPTY);
+  });
+
+  it('a migrated legacy session is not migrated again; the legacy value stays', async () => {
+    const legacy = LEGACY_154();
+    localStorage.setItem(LEGACY_KEY, legacy);
+    const { stores } = await freshStores();
+    const migrated = localStorage.getItem(KEY);
+
+    stores.startEmptyAfterCrash();
+    const next = await freshStores();
+
+    expect(next.stores.useDocumentStore.getState().sheetOrder.length).toBe(0);
+    expect(localStorage.getItem(CRASHED)).toBe(migrated);
+    expect(localStorage.getItem(LEGACY_KEY)).toBe(legacy);
+  });
+
+  it('without a stored session, nothing is copied', async () => {
+    const { stores } = await freshStores();
+
+    stores.startEmptyAfterCrash();
+
+    expect(Object.keys(localStorage)).toEqual([KEY]);
+    expect(storedSession(localStorage.getItem(KEY))).toEqual(EMPTY);
+  });
+});

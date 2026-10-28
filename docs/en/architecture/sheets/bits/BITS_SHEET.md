@@ -17,7 +17,7 @@ Paths under `src-app/features/tools/words/` unless they start with `src-`.
 | `features/sheets/bits-sheet/bits-sheet-toolbar.tsx` | Resolution, ScrLock, Converters, Formats |
 | `features/sheets/bits-sheet/use-block-configs.ts` | The groups (rows) to show for a resolution and its row visibility |
 | `features/num-group/num-group.tsx` | One group: its horizontal minimap, the single-block portal, the row of blocks |
-| `features/bitnum/` | An integer block: `bitnum.tsx`, `use-bitnum-handler.ts`, `header.tsx`, `number-input.tsx`, `bits.tsx` (the canvas bit grid), `num-container.tsx` |
+| `features/bitnum/` | An integer block: `bitnum.tsx`, `use-bitnum-handler.ts`, `header.tsx`, `number-input.tsx`, `bits.tsx` (the canvas bit grid), `bit-grid-tiles.ts` (its cell edges and tiles), `num-container.tsx` |
 | `features/colornum/` | A Color32 block: `colornum.tsx`, `color-input.tsx`, `color-info.tsx`, `header.tsx` |
 | `ui/blocks-minimap/` | The minimaps (vertical for groups, horizontal for blocks) |
 | `ui/num-toolbar/` | A block's operation buttons and its "more" menu |
@@ -115,7 +115,7 @@ From top to bottom:
    | Operation | Does to the word |
    | --- | --- |
    | none | 0 |
-   | all | all ones (bug B1 at 1024 bits) |
+   | all | all ones |
    | random | uniform random bits |
    | bitwise-not | inverts every bit |
    | shift-left | `<< 1` (top bit dropped) |
@@ -127,16 +127,26 @@ From top to bottom:
      `0-9A-Za-z+/` and are case sensitive. Label `"<base>:"`.
    - `FLOAT` (label `"F:"`): the word as a float: 8-bit E4M3, 16/32/64/128/256-bit IEEE 754. Not
      shown for words over 256 bits; read-only (locked) for words over 128 bits.
-   - Other converter names are not shown. Bases outside 2–64 are not range-checked: `A0` and
-     `A1` crash the app, also on every later start from the saved session; bases over 64 show
-     wrong digits (bug B12).
+   - Other converter names, and `A` bases outside 2–64 (`A0`, `A1`, `A65`), are not shown, like
+     unknown names; they stay in `converters` and are saved. The Number Monitor does the same.
 5. **Bit grid** (canvas): one cell per bit, most significant on the left, each labelled with its
    1-based bit number (`bitIndex + 1`); labels of 100 and more are drawn rotated. Words of 128
-   bits and more get taller cells. Set bits are filled. The grid is drawn at alpha 1 when the
-   block is focused, 0.7 otherwise (the per-block set-bit colours in `num-container.tsx` never
-   reach the canvas: bug B14). With a `FLOAT` converter and a word ≤ 256 bits, a label strip
+   bits and more get taller cells. Set bits are filled with the block's set-bit colour
+   (`--bitnum-selected-bit-color`, set per block in `num-container.tsx`, `#f9e65c` for every
+   block). The grid is drawn at alpha 1 when the
+   block is focused, 0.7 otherwise. With a `FLOAT` converter and a word ≤ 256 bits, a label strip
    above the cells marks sign, exponent and mantissa. **Clicking a cell toggles that bit**,
    focused block or not.
+   - The grid renders at the device's resolution at every size. A canvas's backing store is at
+     most 4,096 device px wide, so a wider grid is split at cell edges into several canvases side
+     by side (tiles), each drawing only its own cells: at DPR 1 the 256-bit grid has 2, the
+     512-bit 3 and the 1024-bit 5; at DPR 2 grids from 128 bits up are tiled. Clicks are taken on
+     the tiles' box, so they work across tile borders. The export gets one vector drawing of the
+     whole grid, registered on the first tile (the others are `data-export="skip"`).
+   - The grid canvases are CPU-backed (`willReadFrequently`), so they aren't composited layers
+     of their own: with accelerated canvases a 1024-bit sheet had ~97 layers and every changed
+     frame paid ~60 ms of layerization. Other canvases of the app (the calculator's) are
+     accelerated.
 
 ### Editing a value
 
@@ -148,8 +158,8 @@ From top to bottom:
   word (signed range when the word is signed; converters are always unsigned). An invalid entry
   shows a warning snackbar and stays in the input. The float input accepts a float and writes its
   encoding.
-- **Escape** and leaving the input (blur) restore the shown value. (bug B3: the float input shows
-  the integer text after Escape or blur.)
+- **Escape** and leaving the input (blur) restore the shown value: the float text in the float
+  input, the digits of its base in the others.
 - There is no clipboard feature of its own: copy and paste are the native ones of the text
   inputs (read-only inputs can be selected and copied).
 
@@ -159,7 +169,9 @@ A colour block spans four byte columns, R, G, B, A, each 140 px wide with:
 
 - a header: block number, the part letter, and a swatch of that channel (the A swatch shows the
   colour with its alpha on a checkerboard);
-- a decimal byte input (0–255). (bug B2: Enter doesn't write it.)
+- a decimal byte input (0–255), editable in the focused block. Enter writes the byte into the
+  colour (an invalid value shows a warning snackbar and stays in the input); Escape and blur
+  restore it.
 
 Under the four columns: a colour circle, a colour view, the colour in 14 CSS formats (`HEX`,
 `HEXA`, `RGB`, `RGBA`, `HSL`, `HSLA`, `LAB`, `LABA`, `LCH`, `LCHA`, `OKLAB`, `OKLABA`, `OKLCH`,
@@ -259,12 +271,12 @@ Choosing a resolution:
 | --- | --- |
 | No sheets | The welcome text with "Create Document" and "Open Document" |
 | No converters (Clear) | Blocks show only the main input; the chip area shows "None" |
-| Unknown converter names | Kept and saved; not shown |
+| Unknown converter names, `A` bases outside 2–64 | Kept and saved; not shown |
 | `FLOAT` and words over 256 bits | No float input; no float labels on the grid |
 | `FLOAT` and words of 256 bits | Shown, read-only |
 | All smaller rows hidden | Only the resolution's own row (and nothing else) |
 | 8-bit sheet | One block, no colour row; the 8-bit block toolbar shows 5 operations |
-| 1024-bit sheet | 287 blocks, rows 17,920 px wide; bit grid labels rotated; decimal values of the big words start off screen (B5); "all" fails on the 1024-bit word (B1) |
+| 1024-bit sheet | 287 blocks, rows 17,920 px wide; bit grid labels rotated; the 256-, 512- and 1024-bit grids tiled; decimal values of the big words start off screen (B5) |
 
 ## What is saved
 

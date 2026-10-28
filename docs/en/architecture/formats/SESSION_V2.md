@@ -144,7 +144,14 @@ Nothing BinEye stored is overwritten because BinEye couldn't read it.
   `fromJSON` rejected, a document part the v1 schema refuses): no copy, since the legacy key is never
   written. The store starts empty and the same snack is shown. Nothing is written until the first
   change; the legacy value stays as it is.
-- There is no "export raw data" action yet (R6). The unreadable keys are never removed by the app.
+- **A session that crashes the app.** A render error shows a plain error page (the app's top-level
+  error boundary) with **Reload** and **Start with an empty session**. The second copies the
+  stored `bineye.session` unchanged to `bineye.session.crashed.<ISO timestamp>`, stores an empty
+  session (no sheets) under `bineye.session`, stops writing the session and reloads. An empty
+  session is stored rather than none, so the legacy key isn't migrated again. In VS Code the page
+  offers Reload only: the file is the source there.
+- There is no "export raw data" action yet (R6). The unreadable and crashed keys are never removed
+  by the app.
 
 The snack is shown when the app mounts (the store reads the session before the snackbar exists).
 Messages: `messages.session.restore.unreadable` and `messages.session.restore.newerVersion`.

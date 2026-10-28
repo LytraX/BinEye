@@ -114,6 +114,7 @@ function ColorNumComponent({ index, bits = 32, blocksCount, ...dataAttrs }: Colo
           g={color.assoc.g}
           b={color.assoc.b}
           a={color.assoc.a}
+          cpuBacked
         />
         <ColorView color={color.assoc} />
         <ColorInfo index={index} color={color.assoc} />

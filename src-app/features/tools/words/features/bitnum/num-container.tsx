@@ -26,7 +26,7 @@ export function NumContainer({
         minWidth,
         backgroundColor: isFocused ? '#000000' : 'transparent',
         borderRight: '1px solid var(--control-border-color)',
-        '--bitnum-selected-bit-color': isFocused ? '#b5a21a' : 'rgb(181 155 26 / 75%)',
+        '--bitnum-selected-bit-color': '#f9e65c',
         ':last-child': {
           borderRight: continuesBorder ? undefined : 0,
         },

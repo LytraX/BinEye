@@ -8,14 +8,32 @@ import type { DrawingContext } from '@utils/graphics/draw-context';
 
 export type CanvasExportDrawer = (ctx: DrawingContext) => void;
 
-const drawers = new WeakMap<HTMLCanvasElement, CanvasExportDrawer>();
+interface CanvasExport {
+  draw: CanvasExportDrawer;
+  box?: HTMLElement;
+}
 
-/** Register (or replace) the vector drawer of `canvas` */
-export function registerCanvasExport(canvas: HTMLCanvasElement, draw: CanvasExportDrawer): void {
-  drawers.set(canvas, draw);
+const drawers = new WeakMap<HTMLCanvasElement, CanvasExport>();
+
+/**
+ * Register (or replace) the vector drawer of `canvas`. A drawing split into several canvases side
+ * by side (tiles) registers the whole drawing on its first canvas, with `box`, the element the
+ * drawing covers, in whose CSS px it draws; the other canvases are marked `data-export="skip"`.
+ */
+export function registerCanvasExport(
+  canvas: HTMLCanvasElement,
+  draw: CanvasExportDrawer,
+  box?: HTMLElement
+): void {
+  drawers.set(canvas, { draw, box });
 }
 
 /** The registered drawer of `canvas`, if any */
 export function canvasExportDrawer(canvas: HTMLCanvasElement): CanvasExportDrawer | undefined {
-  return drawers.get(canvas);
+  return drawers.get(canvas)?.draw;
+}
+
+/** The element the registered drawing of `canvas` covers: its `box`, or the canvas itself */
+export function canvasExportBox(canvas: HTMLCanvasElement): HTMLElement {
+  return drawers.get(canvas)?.box ?? canvas;
 }

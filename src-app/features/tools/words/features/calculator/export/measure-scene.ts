@@ -7,7 +7,7 @@
 import { i18n } from '@i18n';
 import { SvgContext2D } from '@utils/graphics/svg-context-2d';
 import type { CalculatorEngine } from '../engine/calculator-engine';
-import { canvasExportDrawer } from './canvas-export';
+import { canvasExportBox, canvasExportDrawer } from './canvas-export';
 import type { FontFaceSource } from './fonts';
 import {
   anchorX,
@@ -432,24 +432,25 @@ function pushIcon(svg: SVGSVGElement, cs: CSSStyleDeclaration, ctx: WalkContext)
 }
 
 /**
- * A canvas: its registered drawer run on an `SvgContext2D` in the canvas's CSS px; without one
- * (or when it fails), the bitmap
+ * A canvas: its registered drawer run on an `SvgContext2D` in the CSS px of the canvas (or of the
+ * box a tiled drawing covers); without one (or when it fails), the bitmap
  */
 function pushCanvas(canvas: HTMLCanvasElement, ctx: WalkContext) {
   const rect = ctx.toWorld(canvas.getBoundingClientRect());
   if (isEmpty(rect) || canvas.width === 0 || canvas.height === 0) return;
 
   const draw = canvasExportDrawer(canvas);
-  if (draw && canvas.offsetWidth > 0 && canvas.offsetHeight > 0) {
+  const box = canvasExportBox(canvas);
+  if (draw && box.offsetWidth > 0 && box.offsetHeight > 0) {
     const svg = new SvgContext2D({ idPrefix: `c${ctx.vectors + 1}-` });
     try {
       draw(svg);
       ctx.vectors++;
       ctx.out.push({
         type: 'canvas',
-        rect,
-        width: canvas.offsetWidth,
-        height: canvas.offsetHeight,
+        rect: box === canvas ? rect : ctx.toWorld(box.getBoundingClientRect()),
+        width: box.offsetWidth,
+        height: box.offsetHeight,
         content: svg.toSvgContent(),
         ...opacityOf(ctx),
       });
