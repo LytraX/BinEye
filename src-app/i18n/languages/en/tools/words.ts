@@ -5,12 +5,15 @@ export default {
   numberSheet: 'Number Sheet',
   calculatorSheet: 'Calculator Sheet',
   numberReferences: 'Number References',
+  // The formats a number is shown in (stored as `converters`)
   converters: {
-    one: 'Converter',
-    many: 'Converters',
+    one: 'Format',
+    many: 'Formats',
     asciiAlphabet: 'ASCII Alphabet',
     arithmetic: 'Arithmetic',
   },
+  // Which rows (word sizes) a number sheet shows (stored as `numberDefinitions`)
+  numberRows: 'Rows',
   signed: 'Signed',
   unsigned: 'Unsigned',
   calculator: {

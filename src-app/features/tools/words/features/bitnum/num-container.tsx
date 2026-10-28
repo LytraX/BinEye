@@ -1,14 +1,17 @@
 import { PropsWithChildren } from 'react';
-import { Box } from '@mui/joy';
+import cc from 'classcat';
 import { DataAttributes } from '@utils/types';
+import styles from './num-container.module.scss';
 
-/** A block's set-bit colour: passed to its bit grid, and set as a CSS variable on the block */
+/**
+ * A block's set-bit colour: passed to its bit grid, and set as a CSS variable on the block
+ * (`--bitnum-selected-bit-color` in num-container.module.scss)
+ */
 export const SET_BIT_COLOR = '#f9e65c';
 
 interface NumContainerProps extends DataAttributes {
   isFocused: boolean;
   minWidth: number;
-  continuesBorder?: boolean;
   onMouseDown: (e: React.MouseEvent<HTMLDivElement>) => void;
   /** Focus moved into the block (React focus events bubble, through portals too) */
   onFocus?: (e: React.FocusEvent<HTMLDivElement>) => void;
@@ -17,29 +20,20 @@ interface NumContainerProps extends DataAttributes {
 export function NumContainer({
   isFocused,
   minWidth,
-  continuesBorder = false,
   onMouseDown,
   onFocus,
   children,
   ...dataAttrs
 }: PropsWithChildren<NumContainerProps>) {
   return (
-    <Box
+    <div
       {...dataAttrs}
+      className={cc([styles.container, { [styles.focused]: isFocused }])}
+      style={{ minWidth }}
       onMouseDown={onMouseDown}
       onFocus={onFocus}
-      sx={{
-        flex: 1,
-        minWidth,
-        backgroundColor: isFocused ? '#000000' : 'transparent',
-        borderRight: '1px solid var(--control-border-color)',
-        '--bitnum-selected-bit-color': SET_BIT_COLOR,
-        ':last-child': {
-          borderRight: continuesBorder ? undefined : 0,
-        },
-      }}
     >
       {children}
-    </Box>
+    </div>
   );
 }

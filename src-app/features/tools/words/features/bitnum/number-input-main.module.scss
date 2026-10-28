@@ -1,18 +1,35 @@
 .container {
   display: flex;
   flex-direction: column;
-  align-items: stretch;;
+  align-items: stretch;
+  // The input's band across the block: the input itself is only as wide as its text
+  background-color: #22262d;
+}
+
+.containerFocused {
+  background-color: #b1b0b0;
+}
+
+.label {
+  display: flex;
+  justify-content: center;
 }
 
 .input {
-  width: 100%;
-  padding: 0.2rem;
+  // About the text's width: `--chars` characters (the font's digits are about 1ch each), with
+  // half a character of slack each side
+  --text-width: calc(var(--chars, 0) * 1ch + 1ch + 0.4rem);
+
+  width: min(100%, var(--text-width));
+  padding: 0.2rem calc(0.2rem + 0.5ch);
   font-size: 1.2rem;
   border: 0;
   outline: none;
+  // Centred by the text's real width; a text longer than the input starts at its left edge (an
+  // input shows the start of a text that overflows it, whatever the alignment)
   text-align: center;
   color: #979797;
-  background-color: #22262d;
+  background-color: transparent;
 
   :focus {
     outline: none;
@@ -20,8 +37,18 @@
   }
 }
 
+// A block wider than its row's visible part (the row scrolls, and every block is at its minimum
+// width): the input keeps to the visible part, centred there, and stays inside its block when the
+// block's edge is in view. Sticky, so scrolling needs no script. The row's scroller has
+// `data-wide-blocks` and its visible width `--row-width` (use-row-window.ts).
+:global([data-wide-blocks]) .keepInView {
+  position: sticky;
+  left: max(0px, (var(--row-width) - var(--text-width)) / 2);
+  right: max(0px, (var(--row-width) - var(--text-width)) / 2);
+  width: min(var(--row-width), var(--text-width));
+}
+
 .inputFocused {
-  background-color: #b1b0b0;
   color: #303030;
 }
 

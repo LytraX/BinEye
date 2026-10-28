@@ -206,11 +206,15 @@ function NumberInputComponent({
           id={`number-${id}`}
           className={cc([
             styles.input,
+            // An integer word's main input keeps in view in a row of blocks wider than the window
+            !isConverter && type === 'integer' && styles.keepInView,
             {
               [styles.inputFocused]: focused,
               [styles.inputAltered]: isEditing,
             },
           ])}
+          // The main input is as wide as its text (see number-input-main.module.scss)
+          style={{ '--chars': value.length } as React.CSSProperties}
           type="text"
           value={value}
           readOnly={!isEditable}

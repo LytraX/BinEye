@@ -1,5 +1,4 @@
 import { memo } from 'react';
-import { Box } from '@mui/joy';
 import { BitIntResolution } from '@shared/tools/words/domain/blocks';
 import { SheetId } from '@shared/tools/words/domain/sheet';
 import { RenderPortal } from '@ui/render-portal';
@@ -13,10 +12,15 @@ import { NumberInput } from './number-input';
 import { Header } from './header';
 import { Bits } from './bits';
 import { blockMinWidth } from './block-widths';
+import styles from './bitnum.module.scss';
 
 interface BitNumProps extends DataAttributes {
   sheetId: SheetId;
-  singleBlockPortalRef?: React.RefObject<HTMLDivElement | null>;
+  /**
+   * A single-block row's portal box: the header, inputs and toolbar render there (nothing until it
+   * is attached). `undefined` for the blocks of other rows
+   */
+  singleBlockPortal?: HTMLElement | null;
   bits: BitIntResolution;
   index: number;
   blocksCount: number;
@@ -26,7 +30,7 @@ interface BitNumProps extends DataAttributes {
 
 function BitNumComponent({
   sheetId,
-  singleBlockPortalRef,
+  singleBlockPortal,
   bits,
   index,
   blocksCount,
@@ -58,7 +62,7 @@ function BitNumComponent({
       onMouseDown={handleMouseDown}
       onFocus={handleFocus}
     >
-      <RenderPortal portalRef={singleBlockPortalRef}>
+      <RenderPortal target={singleBlockPortal}>
         <Header
           bits={bits}
           index={index}
@@ -68,7 +72,7 @@ function BitNumComponent({
           onSignPress={handleToggleSignPress}
           onMouseDown={handlerHeaderMouseDown}
         />
-        <Box>
+        <div>
           <NumberInput
             ref={numberRef}
             inputRef={numberInputRef}
@@ -152,9 +156,9 @@ function BitNumComponent({
 
               return null;
             })}
-        </Box>
+        </div>
       </RenderPortal>
-      <Box sx={{ display: 'grid' }}>
+      <div className={styles.grid}>
         {showBits && (
           <Bits
             bits={bits}
@@ -166,7 +170,7 @@ function BitNumComponent({
             onBitPress={handleBitTogglePress}
           />
         )}
-      </Box>
+      </div>
     </NumContainer>
   );
 }

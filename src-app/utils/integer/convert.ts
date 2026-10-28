@@ -66,6 +66,27 @@ export function expandConverterOption(option: string): Converter | null {
   return null;
 }
 
+/**
+ * The converters `options` name, in order, each once: entries naming the same converter (`A16`
+ * and `a16`, `F` and `FLOAT`) give one, and entries that aren't shown none
+ */
+export function expandConverterOptions(options: readonly string[]): Converter[] {
+  const seen = new Set<string>();
+  const converters: Converter[] = [];
+
+  for (const option of options) {
+    const converter = expandConverterOption(option);
+    const key = converter && JSON.stringify(converter);
+
+    if (converter && key && !seen.has(key)) {
+      seen.add(key);
+      converters.push(converter);
+    }
+  }
+
+  return converters;
+}
+
 /** `value` in `base` (2–64) with the `0-9A-Za-z+/` digits; empty for an unsupported base */
 export function fastBaseAny(value: bigint, base: number): string {
   if (!isSupportedBase(base)) return '';

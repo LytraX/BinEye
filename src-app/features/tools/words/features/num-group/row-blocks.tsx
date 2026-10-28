@@ -18,8 +18,11 @@ interface RowBlocksProps {
   bits: BitIntResolution;
   blocksCount: number;
   scrollerRef: React.RefObject<HTMLDivElement | null>;
-  singleBlockPortalRef: React.RefObject<HTMLDivElement | null>;
+  /** The portal box above the row (`null` until attached), for a row with one block */
+  singleBlockPortal: HTMLElement | null;
   savedRatio?: number | null;
+  /** Bumped each time a sheet is shown (the row's restore) */
+  restoreKey: number;
   /** The row's focused block: rendered wherever it is */
   focusedIndex: number | null;
 }
@@ -36,8 +39,9 @@ function RowBlocksComponent({
   bits,
   blocksCount,
   scrollerRef,
-  singleBlockPortalRef,
+  singleBlockPortal,
   savedRatio,
+  restoreKey,
   focusedIndex,
 }: RowBlocksProps) {
   const { shownWindow, follow } = useRowWindow({
@@ -46,6 +50,7 @@ function RowBlocksComponent({
     bits,
     count: blocksCount,
     savedRatio,
+    restoreKey,
   });
 
   useImperativeHandle(ref, () => ({ follow }), [follow]);
@@ -82,7 +87,7 @@ function RowBlocksComponent({
         index={part}
         bits={bits}
         blocksCount={blocksCount}
-        singleBlockPortalRef={blocksCount === 1 ? singleBlockPortalRef : undefined}
+        singleBlockPortal={blocksCount === 1 ? singleBlockPortal : undefined}
         showBits
         showBases
       />

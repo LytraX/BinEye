@@ -39,7 +39,8 @@ function BlockComponent({
   const showIndex = isHorizontal;
   const showBits = isHorizontal && !isColor32 && pxSize > 46;
   const showType = !isHorizontal || (isColor32 && pxSize > 60);
-  const showWord = isHorizontal && pxSize > 80;
+  // A row of one block is the resolution's own word: it isn't half of a larger one
+  const showWord = isHorizontal && pxSize > 80 && blocksCount > 1;
   const smallSize = !isHorizontal || pxSize < 96;
   let fontSize = 12;
 

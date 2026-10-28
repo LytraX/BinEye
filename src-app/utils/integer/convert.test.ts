@@ -1,6 +1,7 @@
 import { BitInt } from '@shared/data-access/bitint';
 import {
   expandConverterOption,
+  expandConverterOptions,
   fastBaseAny,
   isSupportedBase,
   maxUnsigned,
@@ -42,6 +43,24 @@ describe('expandConverterOption', () => {
     expect(expandConverterOption('X')).toBeNull();
     expect(expandConverterOption('')).toBeNull();
     expect(expandConverterOption('B16')).toBeNull();
+  });
+});
+
+describe('expandConverterOptions', () => {
+  it('gives each converter once, at its first entry', () => {
+    // Entries that differ only in case, or name the same converter, would make duplicate inputs
+    expect(expandConverterOptions(['A16', 'FLOAT', 'a16', 'A2', 'F', 'ascii16'])).toEqual([
+      { type: 'integer', alphabet: { name: 'ascii', base: 16 } },
+      { type: 'float', alphabet: { name: 'standard', base: 10 } },
+      { type: 'integer', alphabet: { name: 'ascii', base: 2 } },
+    ]);
+  });
+
+  it('leaves out entries that are not shown', () => {
+    expect(expandConverterOptions(['X', 'A65', 'A8', ''])).toEqual([
+      { type: 'integer', alphabet: { name: 'ascii', base: 8 } },
+    ]);
+    expect(expandConverterOptions([])).toEqual([]);
   });
 });
 

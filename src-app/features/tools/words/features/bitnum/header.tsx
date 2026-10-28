@@ -41,9 +41,12 @@ function HeaderComponent({
         <span className={styles.bits} onMouseDown={onSignPress}>
           {bits} {signed ? 'S' : 'U'}
         </span>
-        <span className={styles.word}>
-          {index % 2 ? 'HI' : 'LO'}:{bits * 2}
-        </span>
+        {/* Which half of the next larger word; the resolution's own word (one block) has none */}
+        {blocksCount > 1 && (
+          <span className={styles.word}>
+            {index % 2 ? 'HI' : 'LO'}:{bits * 2}
+          </span>
+        )}
       </div>
     </div>
   );

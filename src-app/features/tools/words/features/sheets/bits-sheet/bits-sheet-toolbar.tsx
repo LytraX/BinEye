@@ -1,4 +1,5 @@
 import { forwardRef, SyntheticEvent, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { SxProps } from '@mui/joy/styles/types';
 import {
   Sheet,
@@ -46,6 +47,7 @@ const ToolLabel = forwardRef<HTMLDivElement, TypographyProps>(function ToolLabel
 });
 
 export function BitsSheetToolbar({ sheetId, sx }: SheetToolbarProps) {
+  const { t } = useTranslation();
   const intResolution = useDocumentStore(
     state => selectNumberSheet(state, sheetId)?.intResolution ?? 64
   );
@@ -149,7 +151,7 @@ export function BitsSheetToolbar({ sheetId, sx }: SheetToolbarProps) {
         }}
       >
         <Box sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center' }}>
-          <ToolLabel>Converters</ToolLabel>
+          <ToolLabel>{t('tools.words.converters.many')}</ToolLabel>
           <NumConverterPicker
             value={converters}
             onChange={setConverters}
@@ -158,7 +160,7 @@ export function BitsSheetToolbar({ sheetId, sx }: SheetToolbarProps) {
           />
         </Box>
         <Box sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center' }}>
-          <ToolLabel>Formats</ToolLabel>
+          <ToolLabel>{t('tools.words.numberRows')}</ToolLabel>
           <Autocomplete
             multiple
             options={definitionsBaseExcluded}

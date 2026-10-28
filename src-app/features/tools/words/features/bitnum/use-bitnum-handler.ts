@@ -2,7 +2,7 @@ import { useCallback, useMemo, useRef } from 'react';
 import { BitIntResolution, BitnumOperations } from '@shared/tools/words/domain/blocks';
 import { SheetId } from '@shared/tools/words/domain/sheet';
 import { FloatFormats, getFloatFormatKey } from '@utils/float/types';
-import { expandConverterOption } from '@utils/integer/convert';
+import { expandConverterOptions } from '@utils/integer/convert';
 import { useDocumentStore } from '@/words/stores/document-store';
 import { useViewStateStore } from '@/words/stores/view-state-store';
 import { useConverters, useIsFocused } from '@/words/stores/number-sheet-hooks';
@@ -34,8 +34,9 @@ export function useBitnumHandler({
   const numberInputRef = useRef<HTMLInputElement>(null);
   const selectedConverters = useConverters(sheetId);
   const isFocused = useIsFocused(sheetId, 'integer', bits, index);
+  // Entries naming the same converter (`A16` and `a16`) show it once
   const converters = useMemo(
-    () => selectedConverters.map(c => expandConverterOption(c)).filter(Boolean),
+    () => expandConverterOptions(selectedConverters),
     [selectedConverters]
   );
   const bitLabels: BitsLabel[] | undefined = useMemo(() => {

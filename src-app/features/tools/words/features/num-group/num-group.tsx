@@ -1,5 +1,4 @@
-import { memo, useCallback, useImperativeHandle, useMemo, useRef } from 'react';
-import { Box } from '@mui/joy';
+import { memo, useCallback, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { BitIntResolution, BlockType } from '@shared/tools/words/domain/blocks';
 import { SheetId } from '@shared/tools/words/domain/sheet';
 import {
@@ -12,6 +11,8 @@ import { useBitsStore } from '@/words/stores/bits-store';
 import { selectSheetView, useViewStateStore } from '@/words/stores/view-state-store';
 import { useFocusedIndex, useRowSigns } from '@/words/stores/number-sheet-hooks';
 import { RowBlocks, RowBlocksRef } from './row-blocks';
+import { markRowWidth } from './use-row-window';
+import styles from './num-group.module.scss';
 
 /** The session key of a row's horizontal position (`scroll.blocks`) */
 export const rowScrollKey = (type: BlockType, bits: number) => `${type}:${bits}`;
@@ -50,7 +51,8 @@ function NumGroupComponent({
   const bitsContainerRef = useRef<HTMLDivElement>(null);
   const minimapRef = useRef<BlocksMinimapRef>(null);
   const rowBlocksRef = useRef<RowBlocksRef>(null);
-  const singleBlockPortalRef = useRef<HTMLDivElement>(null);
+  // The portal box of a single-block row, in state: the block renders into it from its first commit
+  const [singleBlockPortal, setSingleBlockPortal] = useState<HTMLDivElement | null>(null);
   const hasHorizontalScroll = useBitsStore(state => state.hasHorizontalScroll);
   const setHasHorizontalScroll = useBitsStore(state => state.setHasHorizontalScroll);
   const isIntegerGroup = type === 'integer';
@@ -67,6 +69,18 @@ function NumGroupComponent({
       ],
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [sheetId, type, bits, restoreKey, isVisible]
+  );
+  // The row's scroller; when attached it gets its estimated width (the row window measures it
+  // after), so the main inputs of wide blocks keep in view from the first frame
+  const setScroller = useCallback(
+    (scroller: HTMLDivElement | null) => {
+      bitsContainerRef.current = scroller;
+
+      if (scroller) {
+        markRowWidth(scroller, type, bits);
+      }
+    },
+    [type, bits]
   );
   const handleScroll = useCallback(
     (position: MinimapScrollPosition) => onRowScroll?.(type, bits, position),
@@ -90,18 +104,11 @@ function NumGroupComponent({
   }
 
   return (
-    <Box
+    <div
       data-bits={bits}
       data-type={type}
-      sx={{
-        mb: 1,
-        borderRadius: 4,
-        border: '1px solid var(--control-border-color)',
-        'div[data-scrollable="true"]::-webkit-scrollbar': {
-          display: 'none',
-        },
-        '--has-scroll': hasHorizontalScroll ? '1' : '0',
-      }}
+      className={styles.group}
+      style={{ '--has-scroll': hasHorizontalScroll ? '1' : '0' } as React.CSSProperties}
     >
       <BlocksMinimap
         ref={minimapRef}
@@ -118,20 +125,8 @@ function NumGroupComponent({
         signs={isIntegerGroup ? numSignMap : undefined}
         onScroll={handleScroll}
       />
-      <Box className="portal" ref={singleBlockPortalRef} />
-      <Box
-        ref={bitsContainerRef}
-        data-scrollable="true"
-        sx={{
-          display: 'flex',
-          flexDirection: 'row',
-          overflowX: 'auto',
-          scrollbarWidth: 'none',
-          msOverflowStyle: 'none',
-          borderBottomLeftRadius: 4,
-          borderBottomRightRadius: 4,
-        }}
-      >
+      <div className="portal" ref={setSingleBlockPortal} />
+      <div ref={setScroller} data-scrollable="true" className={styles.scroller}>
         <RowBlocks
           ref={rowBlocksRef}
           sheetId={sheetId}
@@ -139,12 +134,13 @@ function NumGroupComponent({
           bits={bits}
           blocksCount={blocksCount}
           scrollerRef={bitsContainerRef}
-          singleBlockPortalRef={singleBlockPortalRef}
+          singleBlockPortal={singleBlockPortal}
           savedRatio={savedPosition}
+          restoreKey={restoreKey}
           focusedIndex={horizontalFocusedBlockIndex}
         />
-      </Box>
-    </Box>
+      </div>
+    </div>
   );
 }
 

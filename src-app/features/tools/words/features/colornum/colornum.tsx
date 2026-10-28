@@ -1,5 +1,5 @@
 import { memo, useMemo } from 'react';
-import { Box } from '@mui/joy';
+import cc from 'classcat';
 import { BitColorResolution, ColorRGBAParts } from '@shared/tools/words/domain/blocks';
 import { ColorRGBAByteIndexBE, ColorRGBAByteIndexesBE } from '@shared/domain/colors';
 import { rgbaOf } from '@shared/data-access/words';
@@ -13,6 +13,7 @@ import { NumberInput } from '../bitnum/number-input';
 import { useColorNumHandler } from './use-colornum-handler';
 import { ColorInfo } from './color-info';
 import { Header } from './header';
+import styles from './colornum.module.scss';
 
 interface ColorRGBProps extends DataAttributes {
   sheetId: SheetId;
@@ -49,25 +50,14 @@ function ColorNumComponent({
   });
 
   return (
-    <Box
+    <div
       {...dataAttrs}
+      className={cc([styles.block, { [styles.focused]: isFocused }])}
+      style={{ '--block-min-width': `${4 * BYTE_MIN_WIDTH}px` } as React.CSSProperties}
       onMouseDown={handleMouseDown()}
       onFocus={handleFocus}
-      sx={{
-        display: 'flex',
-        flex: 1,
-        flexDirection: 'column',
-        // An explicit minimum, its four byte columns and its border: the automatic one depends on
-        // the block's own width (the percentage grid tracks below), so it differed by layout
-        minWidth: 4 * BYTE_MIN_WIDTH,
-        backgroundColor: isFocused ? '#000000' : 'transparent',
-        ':not(:last-child)': {
-          minWidth: 4 * BYTE_MIN_WIDTH + 1,
-          borderRight: '1px solid var(--control-border-color)',
-        },
-      }}
     >
-      <Box sx={{ display: 'flex', flexDirection: 'row' }}>
+      <div className={styles.bytes}>
         {Array.from({ length: bytesPerColor }, (_, byteIndex) => {
           const isFirstByteBlock = index === 0 && byteIndex === 0;
           const isLastByteBlock = index + 1 === blocksCount && byteIndex === bytesPerColor - 1;
@@ -101,7 +91,7 @@ function ColorNumComponent({
                 }
                 onMouseDown={handleMouseDown(byteIndex)}
               />
-              <Box>
+              <div>
                 <NumberInput
                   ref={numberInputRefs[byteIndex]}
                   inputRef={inputRefs[byteIndex]}
@@ -116,19 +106,12 @@ function ColorNumComponent({
                   intValue={BigInt(color.list[byteIndex])}
                   signed={false}
                 />
-              </Box>
+              </div>
             </NumContainer>
           );
         })}
-      </Box>
-      <Box
-        sx={{
-          display: 'grid',
-          gridTemplateColumns: 'auto minmax(30px, 8%) minmax(20%, min(20%, 160px)) 1fr',
-          gap: 1,
-          p: 1,
-        }}
-      >
+      </div>
+      <div className={styles.info}>
         <ColorCircle
           width={80}
           height={80}
@@ -140,7 +123,7 @@ function ColorNumComponent({
         />
         <ColorView color={color.assoc} />
         <ColorInfo sheetId={sheetId} index={index} color={color.assoc} />
-        <Box sx={{ display: 'flex', flexDirection: 'column' }}>
+        <div className={styles.sliders}>
           {Array.from({ length: bytesPerColor }, (_, byteIndex) => {
             const isAlpha = byteIndex === ColorRGBAByteIndexesBE.A;
             const fromColor = isAlpha
@@ -163,9 +146,9 @@ function ColorNumComponent({
               />
             );
           })}
-        </Box>
-      </Box>
-    </Box>
+        </div>
+      </div>
+    </div>
   );
 }
 
