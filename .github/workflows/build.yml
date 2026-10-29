@@ -9,7 +9,6 @@ name: Build
 on:
   push:
     tags: ['v*']
-    branches: [ci/build-workflow] # TEMP: trying the workflow before it is on master
   workflow_dispatch:
     inputs:
       windows:
@@ -158,7 +157,7 @@ jobs:
   windows:
     name: windows
     needs: [version, web]
-    if: github.ref_type == 'tag' || inputs.windows || contains(github.event.head_commit.message, '[build windows]') # TEMP: the branch trigger
+    if: github.ref_type == 'tag' || inputs.windows
     # windows-2022: VS 2022 (the v143 toolset the MSIX's VC runtime path names) and NSIS 3.10 are
     # on the image; windows-2025 has no NSIS
     runs-on: windows-2022
@@ -259,7 +258,7 @@ jobs:
   macos:
     name: macos
     needs: [version, web]
-    if: github.ref_type == 'tag' || inputs.macos || contains(github.event.head_commit.message, '[build macos]') # TEMP: the branch trigger
+    if: github.ref_type == 'tag' || inputs.macos
     # macos-15: Apple Silicon; the x64 build is a cross build (CMAKE_OSX_ARCHITECTURES, x64-osx)
     runs-on: macos-15
     timeout-minutes: 30
@@ -334,7 +333,7 @@ jobs:
   linux:
     name: linux
     needs: [version, web]
-    if: github.ref_type == 'tag' || inputs.linux || contains(github.event.head_commit.message, '[build linux]') # TEMP: the branch trigger
+    if: github.ref_type == 'tag' || inputs.linux
     # ubuntu-22.04: the oldest glibc (2.35) GitHub still offers; the AppImage runs on that and newer
     runs-on: ubuntu-22.04
     timeout-minutes: 30

@@ -44,6 +44,41 @@ cmake --build build-release --target msix      # MSIX for the Microsoft Store
 cmake --preset=release-portable && cmake --build build-release-portable   # portable exe
 ```
 
+The installer and the MSIX carry the VC++ runtime DLLs; the portable exe links the runtime
+statically, so it needs the `x64-windows-static` triplet (CMake stops with an error on another one).
+
+### Release builds on GitHub (`build.yml`)
+
+`.github/workflows/build.yml` builds every artifact of a release from one commit. It runs on the
+push of a `v*` tag, with every platform. To try a branch, run it by hand (the workflow file must be
+on `master` for the Actions tab and `gh` to offer it):
+
+```sh
+gh workflow run build.yml --ref <branch>                                   # web, .vsix, Windows, Linux
+gh workflow run build.yml --ref <branch> -f macos=true                     # ... and macOS
+gh workflow run build.yml --ref <branch> -f windows=false -f linux=false   # web and .vsix only
+gh run download <run id> --dir <folder>                                    # the artifacts
+```
+
+The web app and the `.vsix` are always built; Windows and Linux are on by default and macOS is off
+(its minutes cost ten times Linux's). The first job runs `set-version --check` (with `--tag` on a
+tag) and everything else waits for it. Artifacts, kept for 7 days:
+
+| Artifact | Contents |
+| --- | --- |
+| `BinEye-<v>-web` | the web app (`dist/`), also embedded by the desktop builds |
+| `bineye-<v>-vsix` | `bineye-<v>.vsix` (README images not rewritten yet: the public images URL comes with the publishing workflow) |
+| `BinEye-<v>-windows` | `BinEye-<v>-win64-installer.exe` (NSIS), `BinEye-<v>-win64-portable.exe`, `BinEye-<v>-win64.msix` (unsigned, for the Store) |
+| `BinEye-<v>-macos` | `BinEye-<v>-macos-arm64.zip`, `BinEye-<v>-macos-x64.zip` (ad-hoc signed, not notarized) |
+| `BinEye-<v>-linux` | `BinEye-<v>-linux-x64.AppImage` (built on Ubuntu 22.04; uses the system's GTK 3 and WebKitGTK 4.1) |
+
+Nothing is deployed or published by this workflow. vcpkg (the tool and its scripts) is checked out
+at a pinned commit in `.github/actions/setup-vcpkg`; the ports' versions come from the baseline in
+`vcpkg-configuration.json`. Its binary packages are kept in the Actions cache. The pinned
+versions (actions by commit SHA, runner images, the webview fork's commit, `appimagetool` and the
+AppImage runtime with their SHA-256) are at the top of the workflow; Dependabot proposes action
+updates once a month.
+
 Changes users see go in [CHANGELOG.md](CHANGELOG.md) (the extension's own notes:
 [src-vscode/CHANGELOG.md](src-vscode/CHANGELOG.md)).
 
