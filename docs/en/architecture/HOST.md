@@ -261,9 +261,12 @@ URLs. VS Code doesn't show relative images in an extension's README either, even
 in the package (its sanitizer drops the `src`), so the local package shows the README without its
 images, and `images/` is left out of it. For the Marketplace the images must be at a public https
 URL: `scripts/publish.mjs` (`npm run publish:marketplace`) takes it as `--images-url` and passes it
-to vsce's `--baseImagesUrl`. It publishes the version in `package.json` as it is (no bump), only
-with `--yes` and a clean working tree, then tags `ext-v<version>`. `"private": true` keeps `npm
-publish` from publishing the extension to npm.
+to vsce's `--baseImagesUrl`. It publishes the version in `package.json` as it is (no bump; the
+root `npm run set-version` writes it, the same as the app's), only with `--yes` and a clean working
+tree, and refuses a release candidate (`X.Y.Z-rc.N`: the Marketplace doesn't take semver
+pre-release versions; its `.vsix` is installed by hand). It doesn't tag: one `v<version>` tag
+covers every channel ([README, Versions](../../../README.md#versions)). `"private": true` keeps
+`npm publish` from publishing the extension to npm.
 
 ### Protocol
 

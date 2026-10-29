@@ -142,7 +142,7 @@ build with `--build`). Run it before a release and after any change to the exten
 VS Code host code or VS Code itself.
 
 ```powershell
-& $n scripts/e2e/vscode-smoke.mjs --vsix <path>\bineye-2.0.0.vsix
+& $n scripts/e2e/vscode-smoke.mjs --vsix <path>\bineye-<version>.vsix
 & $n scripts/e2e/vscode-smoke.mjs --build          # npm run vsix in src-vscode first
 npm run smoke:vscode -- --build                     # the same, where npm is on PATH
 ```
