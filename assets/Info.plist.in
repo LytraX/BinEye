@@ -19,7 +19,7 @@
 	<key>CFBundleVersion</key>
 	<string>@VERSION_MAJOR@.@VERSION_MINOR@.@VERSION_PATCH@</string>
 	<key>LSMinimumSystemVersion</key>
-	<string>10.13</string>
+	<string>@BINEYE_MACOS_DEPLOYMENT_TARGET@</string>
 	<key>NSHighResolutionCapable</key>
 	<true/>
 	<key>CFBundleDocumentTypes</key>

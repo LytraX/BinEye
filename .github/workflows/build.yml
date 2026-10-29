@@ -290,8 +290,12 @@ jobs:
         with:
           cache-key: macos
 
+      # The deployment target comes from cmake/BinEyeMacOS.cmake (the app and the overlay triplets
+      # in triplets/). A library built for a newer macOS, or an API newer than the target used
+      # without an availability check, fails the build here
       - name: Build arm64 and x64
         run: |
+          set -o pipefail
           cmake --version
           for arch in arm64 x64; do
             if [ $arch = arm64 ]; then osx=arm64; else osx=x86_64; fi
@@ -299,24 +303,36 @@ jobs:
               -DCMAKE_TOOLCHAIN_FILE="$VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" \
               -DVCPKG_TARGET_TRIPLET=$arch-osx -DCMAKE_OSX_ARCHITECTURES=$osx \
               -DWEBVIEW_SOURCE_DIR="$GITHUB_WORKSPACE/webview"
-            cmake --build build-$arch
+            cmake --build build-$arch 2>&1 | tee build-$arch.log
           done
+          if grep -E 'built for newer macOS|unguarded-availability|is only available on macOS' build-*.log; then
+            echo "::error::Code or a library needs a newer macOS than the deployment target"
+            exit 1
+          fi
 
       # An ad-hoc signature, never none: Apple Silicon kills arm64 code without a signature. Users
       # clear the quarantine flag (docs/en/setup/macos-install.md); notarization would replace this
+      # The binary's minos and the plist's LSMinimumSystemVersion are both the deployment target
       - name: Sign ad hoc, check and zip
         run: |
+          target=$(sed -nE 's/^set\(BINEYE_MACOS_DEPLOYMENT_TARGET ([0-9.]+)\)$/\1/p' cmake/BinEyeMacOS.cmake)
+          [ -n "$target" ] || { echo "::error::No deployment target in cmake/BinEyeMacOS.cmake"; exit 1; }
           mkdir out
           for arch in arm64 x64; do
             app=build-$arch/BinEye.app
             codesign --force --deep -s - "$app"
             codesign --verify --deep --strict --verbose=2 "$app"
             lipo -archs "$app/Contents/MacOS/BinEye"
+            vtool -show-build "$app/Contents/MacOS/BinEye"
+            minos=$(vtool -show-build "$app/Contents/MacOS/BinEye" | awk '$1 == "minos" { print $2 }')
+            echo "$arch minos=$minos"
+            [ "$minos" = "$target" ] || { echo "::error::$arch minos is '$minos', not $target"; exit 1; }
             plist="$app/Contents/Info.plist"
-            for key in CFBundleShortVersionString CFBundleVersion; do
+            for key in CFBundleShortVersionString CFBundleVersion LSMinimumSystemVersion; do
               value=$(/usr/libexec/PlistBuddy -c "Print :$key" "$plist")
               echo "$arch $key=$value"
-              [ "$value" = "$NUMERIC" ] || { echo "::error::$key is '$value'"; exit 1; }
+              if [ $key = LSMinimumSystemVersion ]; then expected=$target; else expected=$NUMERIC; fi
+              [ "$value" = "$expected" ] || { echo "::error::$key is '$value', not $expected"; exit 1; }
             done
             ditto -c -k --keepParent "$app" "out/BinEye-$VERSION-macos-$arch.zip"
           done

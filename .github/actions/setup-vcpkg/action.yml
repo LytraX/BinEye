@@ -2,7 +2,7 @@ name: Set up vcpkg
 description: >
   vcpkg (the tool and its CMake scripts) at a pinned commit, with its binary cache (the files
   provider) kept in the Actions cache. The ports' versions come from the baseline in
-  vcpkg-configuration.json.
+  vcpkg-configuration.json, the same commit.
 
 inputs:
   cache-key:
@@ -13,14 +13,15 @@ runs:
   using: composite
   steps:
     # The checkout is the tool and the helper scripts the ports call (vcpkg_acquire_msys and the
-    # like); the ports themselves come from the baseline. They can't be one commit while the
-    # baseline is 2024-12: that checkout's scripts ask MSYS2 for packages its mirrors have deleted
-    # (404). This commit is the one the local builds use (2026-09-04). bootstrap-vcpkg downloads the
-    # vcpkg executable named in its scripts/vcpkg-tool-metadata.txt and checks its SHA-512.
+    # like); the ports themselves come from the baseline. Both are the commit of vcpkg's release
+    # tag 2026.10.16, and the local builds use it too: move this and the baseline in
+    # vcpkg-configuration.json together, to a release tag (a release and its hotfix must build the
+    # same library versions). bootstrap-vcpkg downloads the vcpkg executable named in its
+    # scripts/vcpkg-tool-metadata.txt and checks its SHA-512.
     - name: Clone and bootstrap vcpkg
       shell: bash
       env:
-        VCPKG_COMMIT: 04a9d8e5212d01ee1dd9478eadd9caade4f8b0d4
+        VCPKG_COMMIT: 9eec002df1cd109f8f104cd966a763daf9751489 # 2026.10.16
       run: |
         commit=$VCPKG_COMMIT
         root="$RUNNER_TEMP/vcpkg"
@@ -51,7 +52,7 @@ runs:
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ${{ steps.vcpkg.outputs.cache }}
-        key: vcpkg-${{ inputs.cache-key }}-${{ steps.vcpkg.outputs.image }}-${{ steps.vcpkg.outputs.commit }}-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json') }}
+        key: vcpkg-${{ inputs.cache-key }}-${{ steps.vcpkg.outputs.image }}-${{ steps.vcpkg.outputs.commit }}-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json', 'triplets/*.cmake', 'cmake/BinEyeMacOS.cmake') }}
         restore-keys: |
           vcpkg-${{ inputs.cache-key }}-${{ steps.vcpkg.outputs.image }}-
           vcpkg-${{ inputs.cache-key }}-
