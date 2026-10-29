@@ -41,7 +41,8 @@ jobs:
           get manifest.webmanifest
           for f in favicon.ico favicon.svg favicon.png apple-touch-icon.png; do get $f; done
           for s in 16 32 48 64 128 192 256 512; do get app-icons/app-$s.png; done
-          for f in $(grep -oE 'workbox-[0-9a-f]+\.js' "$site/sw.js" | sort -u); do get "$f"; done
+          # sw.js names its runtime without the extension: define(["./workbox-<hash>"], …)
+          for f in $(grep -oE 'workbox-[0-9a-f]+' "$site/sw.js" | sort -u); do get "$f.js"; done
           for f in $(grep -oE 'assets/[A-Za-z0-9_.-]+\.(js|css)' "$site/index.html" | sort -u); do get "$f"; done
           for css in "$site"/assets/*.css; do
             for f in $(grep -oE 'url\(\./[^)]+\)' "$css" | sed -E 's/^url\(\.\/(.*)\)$/\1/' | sort -u); do get "assets/$f"; done
