@@ -1,0 +1,286 @@
+name: Deploy
+
+# Puts a successful build.yml run's files on the server: the downloads, the user docs and the web
+# app. Nothing is built here. Targets:
+# - next: https://bineye-next.lytrax.io (a test site on its own origin). Any successful build.yml
+#   run; it needs the web artifact, and uploads whichever download artifacts the run has.
+# - production: https://bineye.lytrax.io. Only a run built from a v* tag of a final version, with
+#   every artifact.
+# The run's artifacts are kept 7 days (build.yml), so deploy within that time.
+#
+# The server forces each deploy key to `rrsync -wo -no-del <docroot>`: upload into that site only,
+# never delete, never read. So the deploy can't list the server, and it checks the result over https.
+# Order (docs/en/architecture/HOST.md#web-and-pwa): downloads, docs, the web assets, index.html, sw.js,
+# then latest.json and the download redirects. Nothing is ever deleted: old versions' downloads and
+# old hashed assets stay (open tabs of an old version keep loading them).
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Where to deploy
+        type: choice
+        options: [next, production]
+        default: next
+      run-id:
+        description: The id of a successful build.yml run (the number in its URL)
+        type: string
+        required: true
+  # TEMPORARY (task 50, removed before merging): deploy.yml can only be dispatched once it's on
+  # master, so a push to ci/deploy whose message has `[deploy next <run id>]` deploys that run to next
+  push:
+    branches: [ci/deploy]
+
+permissions:
+  contents: read
+  actions: read
+
+# One deploy per target at a time; a deploy is never cancelled halfway
+concurrency:
+  group: ${{ github.workflow }}-${{ inputs.target || 'next' }}
+  cancel-in-progress: false
+
+env:
+  DEPLOY_HOST: titan.wiznet.gr
+  DEPLOY_PORT: '61991'
+  DEPLOY_USER: lytraxio
+
+jobs:
+  deploy:
+    name: deploy (${{ inputs.target || 'next' }})
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[deploy next ')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      TARGET: ${{ inputs.target || 'next' }}
+      RUN_ID: ${{ inputs.run-id }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      # A completed, successful build.yml run of this repository; for production, built from a
+      # v* tag of a final version that still points at the run's commit, with every artifact
+      - name: Check the build run
+        id: run
+        env:
+          MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          set -euo pipefail
+          fail() { echo "::error::$1"; exit 1; }
+          # TEMPORARY (task 50): the push trigger's run id
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            RUN_ID=$(grep -oE '\[deploy next [0-9]+\]' <<< "$MESSAGE" | grep -oE '[0-9]+' | head -1)
+            echo "RUN_ID=$RUN_ID" >> "$GITHUB_ENV"
+          fi
+          case "$TARGET" in
+            next) site=https://bineye-next.lytrax.io ;;
+            production) site=https://bineye.lytrax.io ;;
+            *) fail "Unknown target '$TARGET'" ;;
+          esac
+          [[ "$RUN_ID" =~ ^[0-9]+$ ]] || fail "run-id '$RUN_ID' is not a run id"
+
+          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID") || fail "No run $RUN_ID in $GITHUB_REPOSITORY"
+          path=$(jq -r .path <<< "$run")
+          status=$(jq -r .status <<< "$run")
+          conclusion=$(jq -r .conclusion <<< "$run")
+          event=$(jq -r .event <<< "$run")
+          ref=$(jq -r .head_branch <<< "$run")
+          sha=$(jq -r .head_sha <<< "$run")
+          repo=$(jq -r .head_repository.full_name <<< "$run")
+          created=$(jq -r .created_at <<< "$run")
+          echo "Run $RUN_ID: $path, $event on $ref ($sha), $status/$conclusion, $created"
+          [ "$path" = .github/workflows/build.yml ] || fail "Run $RUN_ID is $path, not build.yml"
+          [ "$repo" = "$GITHUB_REPOSITORY" ] || fail "Run $RUN_ID was built from $repo"
+          [ "$status" = completed ] && [ "$conclusion" = success ] || fail "Run $RUN_ID is $status/$conclusion, not a successful run"
+
+          artifacts=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/artifacts" --jq '.artifacts[] | select(.expired | not) | .name')
+          echo "Artifacts:"; echo "$artifacts" | sed 's/^/  /'
+          version=$(sed -nE 's/^BinEye-(.+)-web$/\1/p' <<< "$artifacts")
+          [ -n "$version" ] || fail "Run $RUN_ID has no web artifact (expired after 7 days?)"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]] || fail "Odd version '$version'"
+          final=false
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] && final=true
+
+          if [ "$TARGET" = production ]; then
+            [ "$event" = push ] && [ "$ref" = "v$version" ] || fail "Production deploys a run built from the tag v$version; run $RUN_ID is a $event on $ref"
+            tagged=$(gh api "repos/$GITHUB_REPOSITORY/commits/v$version" --jq .sha) || fail "No tag v$version"
+            [ "$tagged" = "$sha" ] || fail "Tag v$version is $tagged now, not the run's $sha"
+            [ "$final" = true ] || fail "Production deploys a final version, not $version"
+            for name in "BinEye-$version-windows" "BinEye-$version-macos" "BinEye-$version-linux" "bineye-$version-vsix"; do
+              grep -qxF "$name" <<< "$artifacts" || fail "Run $RUN_ID has no $name artifact"
+            done
+          fi
+
+          {
+            echo "site=$site"
+            echo "sha=$sha"
+            echo "version=$version"
+            echo "final=$final"
+            echo "date=${created%%T*}"
+          } >> "$GITHUB_OUTPUT"
+          echo "Deploy BinEye $version (run $RUN_ID, $ref) to $TARGET: $site" >> "$GITHUB_STEP_SUMMARY"
+
+      # The docs come from the run's commit
+      - name: Checkout the run's commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ steps.run.outputs.sha }}
+          persist-credentials: false
+
+      - name: Download the run's artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          run-id: ${{ env.RUN_ID }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/artifacts
+
+      # site/ mirrors the docroot: the web app at the root, docs/en/app/, downloads/<version>/ (no
+      # MSIX: it's unsigned and only for the Store), and for a final version downloads/latest.json
+      # and downloads/.htaccess (the 302s that the docs, the Store listing and the blog link to)
+      - name: Assemble the site
+        env:
+          SITE: ${{ steps.run.outputs.site }}
+          VERSION: ${{ steps.run.outputs.version }}
+          FINAL: ${{ steps.run.outputs.final }}
+          DATE: ${{ steps.run.outputs.date }}
+        run: |
+          set -euo pipefail
+          a="$RUNNER_TEMP/artifacts"
+          site="$RUNNER_TEMP/site"
+          ls -lR "$a"
+          [ "$(node -p "require('./package.json').version")" = "$VERSION" ] || { echo "::error::package.json isn't $VERSION"; exit 1; }
+
+          mkdir -p "$site"
+          cp -a "$a/BinEye-$VERSION-web/." "$site/"
+          rm -rf "$site/.vite"
+          for f in index.html sw.js sw-handoff.js .htaccess manifest.webmanifest; do
+            [ -f "$site/$f" ] || { echo "::error::The web build has no $f"; exit 1; }
+          done
+
+          mkdir -p "$site/docs/en"
+          cp -a docs/en/app "$site/docs/en/app"
+
+          d="$site/downloads/$VERSION"
+          mkdir -p "$d"
+          # name in the redirects (as in 1.5.x) and the file
+          files=(
+            "win64-installer BinEye-$VERSION-win64-installer.exe"
+            "win64-portable BinEye-$VERSION-win64-portable.exe"
+            "macos-arm64 BinEye-$VERSION-macos-arm64.zip"
+            "macos-x64 BinEye-$VERSION-macos-x64.zip"
+            "linux-x64-appimage BinEye-$VERSION-linux-x64.AppImage"
+            "vsix bineye-$VERSION.vsix"
+          )
+          for entry in "${files[@]}"; do
+            file=${entry#* }
+            found=$(find "$a" -type f -name "$file" | head -1)
+            if [ -n "$found" ]; then cp "$found" "$d/"; else echo "Not in this run: $file"; fi
+          done
+          [ -n "$(ls -A "$d")" ] || rmdir "$d"
+
+          if [ -d "$d" ]; then
+            (cd "$d" && sha256sum -- $(ls | LC_ALL=C sort) > SHA256SUMS && cat SHA256SUMS)
+            if [ "$FINAL" = true ]; then
+              redirects="$site/downloads/.htaccess"
+              {
+                echo "# BinEye $VERSION: the latest version's downloads (written by deploy.yml)"
+              } > "$redirects"
+              json='{}'
+              for entry in "${files[@]}"; do
+                key=${entry%% *}; file=${entry#* }
+                [ -f "$d/$file" ] || continue
+                [ "$key" = vsix ] || echo "Redirect 302 /downloads/$key /downloads/$VERSION/$file" >> "$redirects"
+                json=$(jq --arg k "$key" --arg u "$SITE/downloads/$VERSION/$file" --arg n "$file" \
+                  --arg s "$(sha256sum "$d/$file" | cut -d' ' -f1)" --argjson b "$(stat -c %s "$d/$file")" \
+                  '.[$k] = {name: $n, url: $u, size: $b, sha256: $s}' <<< "$json")
+              done
+              jq -n --arg v "$VERSION" --arg d "$DATE" --arg s "$SITE/downloads/$VERSION/SHA256SUMS" \
+                --argjson f "$json" '{version: $v, date: $d, sha256sums: $s, files: $f}' > "$site/downloads/latest.json"
+              cat "$redirects" "$site/downloads/latest.json"
+            fi
+          fi
+          find "$site" -type f | sort | sed "s|^$site/||"
+
+      - name: Set up SSH
+        env:
+          DEPLOY_KEY: ${{ (inputs.target || 'next') == 'production' && secrets.DEPLOY_KEY_PRODUCTION || secrets.DEPLOY_KEY_NEXT }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          [ -n "$DEPLOY_KEY" ] && [ -n "$KNOWN_HOSTS" ] || { echo "::error::Missing deploy secrets"; exit 1; }
+          umask 077
+          mkdir -p "$RUNNER_TEMP/ssh"
+          printf '%s\n' "$DEPLOY_KEY" > "$RUNNER_TEMP/ssh/key"
+          printf '%s\n' "$KNOWN_HOSTS" > "$RUNNER_TEMP/ssh/known_hosts"
+
+      # -c: files are compared by content, so a second deploy of the same run sends nothing; no -t
+      # (the artifacts' times are the download's). --itemize-changes lists what was sent
+      - name: Upload
+        env:
+          VERSION: ${{ steps.run.outputs.version }}
+        run: |
+          set -euo pipefail
+          site="$RUNNER_TEMP/site"
+          ssh="ssh -i $RUNNER_TEMP/ssh/key -p $DEPLOY_PORT -o IdentitiesOnly=yes -o BatchMode=yes"
+          ssh="$ssh -o UserKnownHostsFile=$RUNNER_TEMP/ssh/known_hosts -o StrictHostKeyChecking=yes"
+          ssh="$ssh -o ConnectTimeout=30 -o ServerAliveInterval=15 -o ServerAliveCountMax=4"
+          dest="$DEPLOY_USER@$DEPLOY_HOST:"
+          up() {
+            echo "::group::$1"; shift
+            timeout 600 rsync -rc -p --chmod=D0755,F0644 --itemize-changes -e "$ssh" "$@"
+            echo "::endgroup::"
+          }
+          cd "$site"
+          # --relative (-R) creates the parent folders (downloads/, docs/en/) on a new site
+          if [ -d "downloads/$VERSION" ]; then up "downloads/$VERSION" -R "./downloads/$VERSION" "$dest"; fi
+          up "docs" -R ./docs/en/app "$dest"
+          up "web assets" --exclude=/index.html --exclude=/sw.js --exclude=/downloads/ --exclude=/docs/ ./ "$dest"
+          up "index.html" ./index.html "$dest"
+          up "sw.js" ./sw.js "$dest"
+          extra=()
+          for f in downloads/latest.json downloads/.htaccess; do [ -f "$f" ] && extra+=("./$f"); done
+          if [ ${#extra[@]} -gt 0 ]; then up "latest.json and redirects" -R "${extra[@]}" "$dest"; fi
+
+      - name: Remove the key
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/ssh"
+
+      # Over https (the key can't read the server): what's served is what was uploaded
+      - name: Check the site
+        env:
+          SITE: ${{ steps.run.outputs.site }}
+          VERSION: ${{ steps.run.outputs.version }}
+        run: |
+          set -euo pipefail
+          site="$RUNNER_TEMP/site"
+          bad=0
+          same() {
+            local got
+            got=$(curl -fsSL --retry 3 -H 'Cache-Control: no-cache' "$SITE/$1?deploy=$GITHUB_RUN_ID" | sha256sum | cut -d' ' -f1) || got=missing
+            if [ "$got" = "$(sha256sum "$site/$1" | cut -d' ' -f1)" ]; then echo "ok   $1"; else echo "::error::$SITE/$1 differs from the upload"; bad=1; fi
+          }
+          header() { curl -fsSI "$SITE/$1" | tr -d '\r' | grep -i "^$2:" || echo "(no $2)"; }
+          same index.html
+          same sw.js
+          same sw-handoff.js
+          same manifest.webmanifest
+          same docs/en/app/privacy-policy.html
+          for f in assets/*; do same "$f"; done
+          echo "index.html $(header index.html cache-control)"
+          echo "sw.js      $(header sw.js cache-control)"
+          echo "asset      $(header "$(ls assets/*.js | head -1)" cache-control)"
+          d="downloads/$VERSION"
+          if [ -d "$d" ]; then
+            same "$d/SHA256SUMS"
+            mkdir -p "$RUNNER_TEMP/check"
+            (cd "$d" && for f in $(cut -d' ' -f3 SHA256SUMS | tr -d '*'); do
+              curl -fsSL --retry 3 -o "$RUNNER_TEMP/check/$f" "$SITE/$d/$f" || echo "::error::$SITE/$d/$f missing"
+            done)
+            (cd "$RUNNER_TEMP/check" && sha256sum -c "$site/$d/SHA256SUMS") || { echo "::error::Downloads differ from SHA256SUMS"; bad=1; }
+          fi
+          if [ -f downloads/latest.json ]; then
+            same downloads/latest.json
+            while read -r from to; do
+              location=$(curl -fsSI "$SITE$from" | tr -d '\r' | sed -n 's/^[Ll]ocation: //p')
+              if [ "$location" = "$SITE$to" ] || [ "$location" = "$to" ]; then echo "ok   $from -> $to"; else echo "::error::$from redirects to '$location', not $to"; bad=1; fi
+            done < <(sed -n 's/^Redirect 302 //p' downloads/.htaccess)
+          fi
+          exit $bad
