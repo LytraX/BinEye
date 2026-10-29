@@ -45,7 +45,12 @@ export function registerServiceWorker(): void {
 async function register(): Promise<void> {
   let registration: ServiceWorkerRegistration;
   try {
-    registration = await navigator.serviceWorker.register('./sw.js', { scope: './' });
+    // updateViaCache 'none': the update check never takes sw.js or sw-handoff.js from the HTTP
+    // cache (Cloudflare gives .js files a 4 hour max-age, whatever the server says)
+    registration = await navigator.serviceWorker.register('./sw.js', {
+      scope: './',
+      updateViaCache: 'none',
+    });
   } catch {
     return;
   }
