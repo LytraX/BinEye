@@ -4,6 +4,7 @@ import { isVSCode } from '@utils/system';
 import { AppErrorBoundary } from '@ui/app-error-boundary';
 import { startEmptyAfterCrash } from '@/words/stores/persistence';
 import { startVscodeHost } from '@services/vscode/host';
+import { registerServiceWorker } from '@services/service-worker';
 import { App } from './app';
 
 // In VS Code: listen for the extension's messages and say ready (after the stores have loaded)
@@ -16,3 +17,6 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
     <App />
   </AppErrorBoundary>
 );
+
+// On the web host: the offline worker, and the "new version" notice after a deploy
+registerServiceWorker();

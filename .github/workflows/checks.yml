@@ -4,7 +4,7 @@ name: Checks
 # pull request into master or a release branch, then build the web app and the extension so a broken
 # install script or bundling step shows up before a release. A PR run tests the merge of the PR into
 # its base, so there's no second run on the push after merging (it would cost minutes and test the
-# same tree). Release builds live in build.yml, deploys in the deploy_*.yml workflows.
+# same tree). Release builds live in build.yml, deploys in deploy.yml.
 
 on:
   pull_request:

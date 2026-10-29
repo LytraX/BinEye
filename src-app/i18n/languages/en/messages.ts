@@ -14,6 +14,10 @@ export default {
       invalidNodeValue: 'The value of node "{{node}}" in sheet "{{sheet}}" is not a valid number',
     },
   },
+  update: {
+    available: 'A new version of {{tool}} is available',
+    reload: 'Reload',
+  },
   session: {
     restore: {
       unreadable:

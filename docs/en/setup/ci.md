@@ -30,8 +30,8 @@ One job, `checks`, on `ubuntu-latest`:
 A new push to the same branch or PR cancels the run still going for the older commit. The job is
 stopped after 15 minutes. The workflow only reads the repository; it gets no secrets.
 
-Builds and deploys are separate, manual workflows (`deploy_production.yml`,
-`deploy_web_production.yml`) and don't run here.
+Builds and deploys are separate workflows (`build.yml`, `deploy.yml`; see the README's Release
+section) and don't run here.
 
 ## Running the same check locally
 

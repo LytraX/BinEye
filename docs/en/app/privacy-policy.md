@@ -1,6 +1,6 @@
 # Privacy Policy for BinEye
 
-{.last-updated}**Last Updated: October 2025**
+{.last-updated}**Last Updated: October 2026**
 
 ## Overview
 
@@ -24,6 +24,8 @@ All data you work with in BinEye remains on your local device. The application:
 - Does not access any files without your direct action
 - Does not create backups or copies of your files in hidden locations
 - Stores application preferences locally on your device only
+
+The web version (https://bineye.lytrax.io) keeps a copy of the application itself in your browser, so it starts and works offline. It only downloads BinEye's own files from that site, to check for and install a new version; it never sends your data.
 
 ## Permissions
 
