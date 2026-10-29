@@ -45,6 +45,16 @@ endif()
 
 message(STATUS "Build type: ${CMAKE_BUILD_TYPE}")
 
+# The portable exe is one file: the C++ runtime is linked statically (/MT), so it starts on a
+# machine without the VC++ redistributable. The vcpkg ports must use the same runtime
+if(BUILD_PORTABLE AND MSVC)
+  if(DEFINED VCPKG_TARGET_TRIPLET AND NOT VCPKG_TARGET_TRIPLET MATCHES "-static$")
+    message(FATAL_ERROR "BUILD_PORTABLE needs a static-runtime triplet (x64-windows-static), "
+      "not ${VCPKG_TARGET_TRIPLET}")
+  endif()
+  set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+endif()
+
 find_package(fmt CONFIG REQUIRED)
 find_package(json-c CONFIG REQUIRED)
 find_package(httplib CONFIG REQUIRED)
@@ -342,6 +352,13 @@ if(CMAKE_BUILD_TYPE STREQUAL "Release" AND NOT BUILD_PORTABLE)
   # Install file type icon
   install(FILES "${CMAKE_SOURCE_DIR}/assets/native-icons/appicon.ico"
           DESTINATION bin)
+
+  # The VC++ runtime DLLs (msvcp140, vcruntime140, ...) next to the exe: a Windows without the
+  # VC++ redistributable has none of them (the exe fails with STATUS_DLL_NOT_FOUND)
+  if(WIN32)
+    set(CMAKE_INSTALL_SYSTEM_RUNTIME_DESTINATION bin)
+    include(InstallRequiredSystemLibraries)
+  endif()
 
   # Register .bineye file association
   set(CPACK_NSIS_EXTRA_INSTALL_COMMANDS "

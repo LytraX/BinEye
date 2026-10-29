@@ -233,7 +233,7 @@ jobs:
         run: >
           cmake -B build-portable -G Ninja -DCMAKE_BUILD_TYPE=Release
           -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake"
-          -DVCPKG_TARGET_TRIPLET=x64-windows-static-md
+          -DVCPKG_TARGET_TRIPLET=x64-windows-static
           -DWEBVIEW_SOURCE_DIR="$env:GITHUB_WORKSPACE/webview"
           -DBUILD_PORTABLE=ON
 
