@@ -1,6 +1,9 @@
-// Detect development mode
-const isDevelopment =
-  process.env.NODE_ENV === 'development' || process.env.VSCODE_DEBUG_MODE === 'true';
+// Logs only outside production: `enableLogging` is called on activation with the extension's mode
+let isDevelopment = false;
+
+export function enableLogging(enabled: boolean): void {
+  isDevelopment = enabled;
+}
 
 // Create a type that matches the Console interface
 type Logger = Console;

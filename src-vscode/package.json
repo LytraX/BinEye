@@ -84,27 +84,21 @@
     }
   },
   "scripts": {
-    "copy-dist": "node scripts/copy-dist.mjs",
     "compile": "npm run check-types && node esbuild.js",
     "check-types": "tsc --noEmit",
     "watch": "npm-run-all -p watch:*",
     "watch:esbuild": "node esbuild.js --watch",
     "watch:tsc": "tsc --noEmit --watch --project tsconfig.json",
-    "vscode:prepublish": "npm run package",
+    "vscode:prepublish": "npm run --prefix .. build:vscode",
     "package": "npm run check-types && node esbuild.js --production",
     "publish": "node scripts/publish.mjs"
   },
   "devDependencies": {
-    "@types/fs-extra": "^11.0.4",
     "@types/node": "^24.7.0",
     "@types/vscode": "^1.104.0",
     "@vscode/vsce": "^3.6.2",
     "esbuild": "^0.25.11",
-    "fs-extra": "^11.3.2",
     "npm-run-all": "^4.1.5",
     "typescript": "^5.9.3"
-  },
-  "dependencies": {
-    "nanoid": "^5.1.6"
   }
 }

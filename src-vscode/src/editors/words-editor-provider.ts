@@ -5,7 +5,7 @@ import {
   readyProtocol,
   VSCODE_PROTOCOL_VERSION,
 } from '@shared/host/vscode-protocol';
-import { getBinEyeContent } from '../view';
+import { appRoot, getBinEyeContent } from '../view';
 import { logger } from '../utils/logger';
 import { DocumentSync, fileNameOfPath } from './document-sync';
 import { SaveFileRequests } from './save-file';
@@ -67,19 +67,16 @@ export class BinEyeWordsEditorProvider implements vscode.CustomTextEditorProvide
     );
   }
 
-  public resolveCustomTextEditor(
+  public async resolveCustomTextEditor(
     document: vscode.TextDocument,
     webviewPanel: vscode.WebviewPanel,
     _token: vscode.CancellationToken
-  ): void {
+  ): Promise<void> {
     logger.info('resolveCustomTextEditor', document.uri.toString());
 
     webviewPanel.webview.options = {
       enableScripts: true,
-      localResourceRoots: [
-        this.context.extensionUri,
-        vscode.Uri.joinPath(this.context.extensionUri, 'dist'),
-      ],
+      localResourceRoots: [appRoot(this.context.extensionUri)],
     };
 
     const key = document.uri.toString();
@@ -123,7 +120,9 @@ export class BinEyeWordsEditorProvider implements vscode.CustomTextEditorProvide
       }
     );
 
+    let disposed = false;
     webviewPanel.onDidDispose(() => {
+      disposed = true;
       messageSubscription.dispose();
       documentSync.removeEditor(editorId);
       this.saveFiles.dropEditor(editorId);
@@ -132,7 +131,9 @@ export class BinEyeWordsEditorProvider implements vscode.CustomTextEditorProvide
       }
     });
 
-    webviewPanel.webview.html = getBinEyeContent(webviewPanel.webview, this.context.extensionUri);
+    const html = await getBinEyeContent(webviewPanel.webview, this.context);
+    // Closed while the manifest was read
+    if (!disposed) webviewPanel.webview.html = html;
   }
 
   /** An empty untitled document gets its backup back (before the editor is sent the text) */
