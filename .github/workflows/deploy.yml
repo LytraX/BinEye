@@ -26,10 +26,6 @@ on:
         description: The id of a successful build.yml run (the number in its URL)
         type: string
         required: true
-  # TEMPORARY (task 50, removed before merging): deploy.yml can only be dispatched once it's on
-  # master, so a push to ci/deploy whose message has `[deploy next <run id>]` deploys that run to next
-  push:
-    branches: [ci/deploy]
 
 permissions:
   contents: read
@@ -48,7 +44,6 @@ env:
 jobs:
   deploy:
     name: deploy
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[deploy next ')
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
@@ -60,16 +55,9 @@ jobs:
       # v* tag of a final version that still points at the run's commit, with every artifact
       - name: Check the build run
         id: run
-        env:
-          MESSAGE: ${{ github.event.head_commit.message }}
         run: |
           set -euo pipefail
           fail() { echo "::error::$1"; exit 1; }
-          # TEMPORARY (task 50): the push trigger's run id
-          if [ "$GITHUB_EVENT_NAME" = push ]; then
-            RUN_ID=$(grep -oE '\[deploy next [0-9]+\]' <<< "$MESSAGE" | grep -oE '[0-9]+' | head -1)
-            echo "RUN_ID=$RUN_ID" >> "$GITHUB_ENV"
-          fi
           case "$TARGET" in
             next) site=https://bineye-next.lytrax.io ;;
             production) site=https://bineye.lytrax.io ;;
