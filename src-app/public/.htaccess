@@ -40,4 +40,12 @@
   <FilesMatch "\.(png|jpg|jpeg|gif|svg|ico|webp)$">
     Header set Cache-Control "public, max-age=604800"
   </FilesMatch>
+
+  # The service worker, the script it imports and the web manifest: the browser checks them on
+  # every visit, so a new deploy is seen at once (after the js rule above, which they override)
+  <FilesMatch "^(sw\.js|sw-handoff\.js|manifest\.webmanifest)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
 </IfModule>
+
+AddType application/manifest+json .webmanifest

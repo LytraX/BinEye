@@ -61,10 +61,31 @@ export default defineConfig(({ mode }) => {
         enforce: 'post',
       },
       !vscode &&
+        // The offline worker (web host only): sw.js precaches the whole app and nothing else. The
+        // app registers it (src-app/services/service-worker.tsx; never in the desktop app) and
+        // offers a new deploy with a Reload notice: no skipWaiting, the new worker waits for it.
+        // docs/en/architecture/HOST.md#web-and-pwa
         VitePWA({
-          registerType: 'autoUpdate',
-          injectRegister: false, // Disable service worker - PWA manifest only
+          registerType: 'prompt',
+          injectRegister: false,
+          // The icons are in globPatterns already
+          includeManifestIcons: false,
+          workbox: {
+            globPatterns: ['**/*.{js,css,html,woff2,png,svg,ico}'],
+            // Imported by sw.js, not precached; the .vite manifest isn't part of the app
+            globIgnores: ['sw-handoff.js', '.vite/**'],
+            importScripts: ['sw-handoff.js'],
+            // Navigations offline get the app, except the server's own folders: /downloads and
+            // /docs always go to the network (the 2025 worker answered them with the app)
+            navigateFallback: 'index.html',
+            navigateFallbackDenylist: [/^\/(?:downloads|docs)(?:\/|$)/],
+            cleanupOutdatedCaches: true,
+            // No runtime caching: the worker fetches only the site's own precached files
+            runtimeCaching: [],
+          },
           manifest: {
+            // The id an install keeps (the one 1.5.x's manifest got from its start_url)
+            id: '/',
             name: pkg.displayName,
             short_name: pkg.displayName,
             description: pkg.description,
