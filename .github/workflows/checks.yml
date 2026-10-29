@@ -1,13 +1,14 @@
 name: Checks
 
 # Type-check, lint and test (`npm run check`: the app, src-shared and the VS Code extension) on every
-# pull request into master. A PR run tests the merge of the PR into master, so there's no second run
-# on the push to master after merging (it would cost minutes and test the same tree). Builds and
-# deploys live in the deploy_*.yml workflows.
+# pull request into master or a release branch, then build the web app and the extension so a broken
+# install script or bundling step shows up before a release. A PR run tests the merge of the PR into
+# its base, so there's no second run on the push after merging (it would cost minutes and test the
+# same tree). Release builds live in build.yml, deploys in the deploy_*.yml workflows.
 
 on:
   pull_request:
-    branches: [master]
+    branches: [master, 'release/**']
   workflow_dispatch:
 
 permissions:
@@ -21,7 +22,7 @@ concurrency:
 jobs:
   checks:
     name: checks
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - name: Checkout
@@ -36,11 +37,24 @@ jobs:
           cache: npm
 
       - name: Install packages
-        run: npm ci
+        run: |
+          npm --version
+          npm ci
 
       # The extension's own packages (@types/vscode) for its type-check and lint
       - name: Install extension packages
         run: npm ci --prefix src-vscode
 
+      # Every copy of the version matches package.json
+      - name: Check the version
+        run: npm run set-version -- --check
+
       - name: Type-check, lint and test
         run: npm run check
+
+      # Into a temporary folder: only whether it builds matters here
+      - name: Build the web app
+        run: npm run build -- --outDir "$RUNNER_TEMP/dist" --emptyOutDir
+
+      - name: Build the extension
+        run: npm run build:vscode

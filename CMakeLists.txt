@@ -45,6 +45,16 @@ endif()
 
 message(STATUS "Build type: ${CMAKE_BUILD_TYPE}")
 
+# The portable exe is one file: the C++ runtime is linked statically (/MT), so it starts on a
+# machine without the VC++ redistributable. The vcpkg ports must use the same runtime
+if(BUILD_PORTABLE AND MSVC)
+  if(DEFINED VCPKG_TARGET_TRIPLET AND NOT VCPKG_TARGET_TRIPLET MATCHES "-static$")
+    message(FATAL_ERROR "BUILD_PORTABLE needs a static-runtime triplet (x64-windows-static), "
+      "not ${VCPKG_TARGET_TRIPLET}")
+  endif()
+  set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+endif()
+
 find_package(fmt CONFIG REQUIRED)
 find_package(json-c CONFIG REQUIRED)
 find_package(httplib CONFIG REQUIRED)
@@ -261,17 +271,23 @@ if(CMAKE_BUILD_TYPE STREQUAL "Release" AND NOT BUILD_PORTABLE)
     BUNDLE DESTINATION .
   )
 
-  # Install runtime dependencies (DLLs on Windows)
+  # Install runtime dependencies (DLLs on Windows). vcpkg's manifest mode installs them into
+  # <build>/vcpkg_installed (not VCPKG_ROOT/installed), and its applocal step copies them next to
+  # the exe; a DLL found in neither fails the install (and so the installer and the MSIX).
   if(WIN32)
+    install(CODE "set(_bineye_dll_dirs \"${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/bin\")")
     install(CODE [[
       file(GET_RUNTIME_DEPENDENCIES
         EXECUTABLES $<TARGET_FILE:BinEye>
         RESOLVED_DEPENDENCIES_VAR _r_deps
         UNRESOLVED_DEPENDENCIES_VAR _u_deps
-        DIRECTORIES $ENV{VCPKG_ROOT}/installed/x64-windows/bin
+        DIRECTORIES ${_bineye_dll_dirs} $<TARGET_FILE_DIR:BinEye>
         PRE_EXCLUDE_REGEXES "api-ms-" "ext-ms-"
         POST_EXCLUDE_REGEXES ".*system32/.*\\.dll"
       )
+      if(_u_deps)
+        message(FATAL_ERROR "BinEye.exe needs DLLs that weren't found: ${_u_deps}")
+      endif()
       foreach(_file ${_r_deps})
         get_filename_component(_filename "${_file}" NAME)
         # Skip debug DLLs
@@ -337,6 +353,13 @@ if(CMAKE_BUILD_TYPE STREQUAL "Release" AND NOT BUILD_PORTABLE)
   install(FILES "${CMAKE_SOURCE_DIR}/assets/native-icons/appicon.ico"
           DESTINATION bin)
 
+  # The VC++ runtime DLLs (msvcp140, vcruntime140, ...) next to the exe: a Windows without the
+  # VC++ redistributable has none of them (the exe fails with STATUS_DLL_NOT_FOUND)
+  if(WIN32)
+    set(CMAKE_INSTALL_SYSTEM_RUNTIME_DESTINATION bin)
+    include(InstallRequiredSystemLibraries)
+  endif()
+
   # Register .bineye file association
   set(CPACK_NSIS_EXTRA_INSTALL_COMMANDS "
     WriteRegStr HKCU 'Software\\\\Classes\\\\.bineye' '' 'BinEye.File'
@@ -362,6 +385,11 @@ if(CMAKE_BUILD_TYPE STREQUAL "Release" AND NOT BUILD_PORTABLE)
     @ONLY
   )
 
+  # The VC runtime the MSIX carries: VCToolsRedistDir is set by the VS developer environment
+  # (vcvars). VC143 is the redistributable of the VS 2022 toolset (v143)
+  file(TO_CMAKE_PATH "$ENV{VCToolsRedistDir}" BINEYE_VC_REDIST_DIR)
+  set(BINEYE_VC_CRT_DIR "${BINEYE_VC_REDIST_DIR}/x64/Microsoft.VC143.CRT")
+
   # Add custom target to create MSIX package
   # Note: Requires makeappx.exe from Windows SDK (comes with Visual Studio)
   add_custom_target(msix
@@ -373,10 +401,11 @@ if(CMAKE_BUILD_TYPE STREQUAL "Release" AND NOT BUILD_PORTABLE)
     # Copy installed files to MSIX root
     COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_BINARY_DIR}/msix-stage/bin" "${CMAKE_BINARY_DIR}/msix"
     COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_BINARY_DIR}/AppxManifest.xml" "${CMAKE_BINARY_DIR}/msix/AppxManifest.xml"
-    # Copy VC Runtime DLLs to MSIX package (avoids vcredist dependency)
-    COMMAND ${CMAKE_COMMAND} -E copy_if_different "$ENV{VCToolsRedistDir}x64\\Microsoft.VC143.CRT\\msvcp140.dll" "${CMAKE_BINARY_DIR}/msix/" || (exit 0)
-    COMMAND ${CMAKE_COMMAND} -E copy_if_different "$ENV{VCToolsRedistDir}x64\\Microsoft.VC143.CRT\\vcruntime140.dll" "${CMAKE_BINARY_DIR}/msix/" || (exit 0)
-    COMMAND ${CMAKE_COMMAND} -E copy_if_different "$ENV{VCToolsRedistDir}x64\\Microsoft.VC143.CRT\\vcruntime140_1.dll" "${CMAKE_BINARY_DIR}/msix/" || (exit 0)
+    # Copy VC Runtime DLLs to MSIX package (avoids vcredist dependency). A missing DLL fails the
+    # target: the package doesn't start without them
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different "${BINEYE_VC_CRT_DIR}/msvcp140.dll" "${CMAKE_BINARY_DIR}/msix/"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different "${BINEYE_VC_CRT_DIR}/vcruntime140.dll" "${CMAKE_BINARY_DIR}/msix/"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different "${BINEYE_VC_CRT_DIR}/vcruntime140_1.dll" "${CMAKE_BINARY_DIR}/msix/"
     # Copy MSIX required icons
     COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_BINARY_DIR}/msix/Assets"
     # Generate resources.pri using MakePri.exe

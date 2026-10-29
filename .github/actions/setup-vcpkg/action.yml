@@ -1,0 +1,57 @@
+name: Set up vcpkg
+description: >
+  vcpkg (the tool and its CMake scripts) at a pinned commit, with its binary cache (the files
+  provider) kept in the Actions cache. The ports' versions come from the baseline in
+  vcpkg-configuration.json.
+
+inputs:
+  cache-key:
+    description: What this job builds (for example windows, macos, linux); part of the cache key
+    required: true
+
+runs:
+  using: composite
+  steps:
+    # The checkout is the tool and the helper scripts the ports call (vcpkg_acquire_msys and the
+    # like); the ports themselves come from the baseline. They can't be one commit while the
+    # baseline is 2024-12: that checkout's scripts ask MSYS2 for packages its mirrors have deleted
+    # (404). This commit is the one the local builds use (2026-09-04). bootstrap-vcpkg downloads the
+    # vcpkg executable named in its scripts/vcpkg-tool-metadata.txt and checks its SHA-512.
+    - name: Clone and bootstrap vcpkg
+      shell: bash
+      env:
+        VCPKG_COMMIT: 04a9d8e5212d01ee1dd9478eadd9caade4f8b0d4
+      run: |
+        commit=$VCPKG_COMMIT
+        root="$RUNNER_TEMP/vcpkg"
+        git init --quiet "$root"
+        git -C "$root" fetch --quiet --depth 1 https://github.com/microsoft/vcpkg "$commit"
+        git -C "$root" checkout --quiet FETCH_HEAD
+        if [ "$RUNNER_OS" = Windows ]; then
+          "$root/bootstrap-vcpkg.bat" -disableMetrics
+        else
+          "$root/bootstrap-vcpkg.sh" -disableMetrics
+        fi
+        cache="$RUNNER_TEMP/vcpkg-binary-cache"
+        mkdir -p "$cache"
+        {
+          echo "VCPKG_ROOT=$root"
+          echo "VCPKG_BINARY_SOURCES=clear;files,$cache,readwrite"
+          echo "VCPKG_DISABLE_METRICS=1"
+        } >> "$GITHUB_ENV"
+        echo "commit=$commit" >> "$GITHUB_OUTPUT"
+        echo "cache=$cache" >> "$GITHUB_OUTPUT"
+        # A new runner image can bring a new compiler, which changes every package's ABI hash
+        echo "image=${ImageOS:-unknown}-${ImageVersion:-unknown}" >> "$GITHUB_OUTPUT"
+      id: vcpkg
+
+    # An exact hit isn't saved again; on a miss the closest older cache is restored, vcpkg rebuilds
+    # only the packages whose ABI changed, and the result is saved under the new key
+    - name: Cache vcpkg binary packages
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ steps.vcpkg.outputs.cache }}
+        key: vcpkg-${{ inputs.cache-key }}-${{ steps.vcpkg.outputs.image }}-${{ steps.vcpkg.outputs.commit }}-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json') }}
+        restore-keys: |
+          vcpkg-${{ inputs.cache-key }}-${{ steps.vcpkg.outputs.image }}-
+          vcpkg-${{ inputs.cache-key }}-
