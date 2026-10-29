@@ -8,6 +8,7 @@
     "dev": "vite",
     "build": "vite build",
     "build:vscode": "vite build --mode vscode && npm run --prefix src-vscode package",
+    "smoke:vscode": "node scripts/e2e/vscode-smoke.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p src-vscode/tsconfig.json",
     "lint": "eslint ./src-app ./src-shared ./src-vscode/src",
     "format": "prettier --write ./src-app",

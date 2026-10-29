@@ -275,7 +275,7 @@ esbuild reads it, and `src-shared/tsconfig.json` for the src-shared files). Ever
 | Direction | Message | When | Content |
 | --- | --- | --- | --- |
 | webview → extension | `ready` | once, when the app has started (`src-app/services/vscode/host.ts`) | `protocol`: the app's `VSCODE_PROTOCOL_VERSION`; `role: "editor"` |
-| extension → webview | `loadDocument` | after `ready`, and after every change of the text document that this webview didn't make itself (undo, redo, revert, another editor of the same file, a text editor, a change on disk) | `text`: the document's text as it is; `fileName`: the last segment of its path (`Untitled-1.words.bineye` for a new document); `isUntitled`; `revision`: the number of this load (increasing per document) |
+| extension → webview | `loadDocument` | after `ready`, and after every change of the text document that this webview didn't make itself (undo, redo, revert, another editor of the same file, a text editor, a change on disk) | `text`: the document's text as it is; `fileName`: the last segment of its path (`Untitled-1` for a new document); `isUntitled`; `revision`: the number of this load (increasing per document) |
 | webview → extension | `documentChanged` | 300 ms after the last document change in the app (`persistence.ts`), never for a load | `text`: the document's file text (`serializeDocument`); `revision`: the `revision` of the last `loadDocument` the app applied |
 | extension → webview | `protocolMismatch` | instead of `loadDocument`, when `ready`'s `protocol` isn't the extension's | `protocol`: the extension's version. Its shape never changes |
 | webview → extension | `pickSaveFile` | an export: before it is built ([Requests](#requests)) | `requestId`; `suggestedName`, e.g. `Calculator A.png`; `filter`: `{ name, extensions }`, extensions without the dot (`{ name: "PNG Image", extensions: ["png"] }`) |
@@ -378,20 +378,28 @@ shows and the revision of the last load it was sent.
 ### New documents
 
 "New BinEye Words Document" (`bineye.words.newDocument`, category "BinEye"; in **File > New
-File…** it shows its `shortTitle`, "BinEye Words Document") opens an untitled
-`Untitled-N.words.bineye` with `serializeDocument(createEmptyDocument())`: a v2 document with one
-number sheet, "Number A", the same as the app's New
-(`src-shared/typescript/format/document/new-document.ts`), in its own BinEye editor.
+File…** it shows its `shortTitle`, "BinEye Words Document") opens a new untitled document with
+`serializeDocument(createEmptyDocument())`: a v2 document with one number sheet, "Number A", the
+same as the app's New (`src-shared/typescript/format/document/new-document.ts`), in its own BinEye
+editor (`vscode.openWith` with the editor's view type).
 
-- **The name** (`nextUntitledName`, `src-vscode/src/editors/untitled-name.ts`, tested without VS
-  Code): the first `Untitled-N.words.bineye`, N from 1, that no open untitled document
-  (`workspace.textDocuments`) and no tab (`window.tabGroups`, for the editors hot exit restored but
-  that haven't been shown yet) has, compared without case, and that isn't a file in the first
-  workspace folder. There is no counter: a second New in a session and a New after a restart both
-  get a new name. The untitled URI has the workspace folder's path (`untitled:/<folder>/<name>`),
-  so Save proposes that folder.
-- **Never into an existing document:** if the untitled document the name opens has text anyway, the
-  command takes the next name instead of writing the template into it.
+- **VS Code creates the document:** `workspace.openTextDocument({ language: 'bineye-words-session',
+  content })`, so it is a plain untitled document like the ones Ctrl+N makes. VS Code names it
+  `Untitled-N` (the tab title, and the `fileName` the app gets), with the first N that no untitled
+  document of the window has, the ones hot exit restored included. A second New in a session and a
+  New after a reload both get a new name.
+- **Save asks where to save:** the document has no associated file, so Save (Ctrl+S) and Save As
+  open the save dialog. It proposes the name plus the language's extension,
+  `Untitled-N.words.bineye`, in VS Code's default folder: the folder of the last active file, else
+  the workspace folder, else the home folder. Nothing is written before the dialog is confirmed.
+- **Why not an `untitled:` URI with a name:** `workspace.openTextDocument(uri)` with an untitled URI
+  whose path isn't empty makes that path the document's **associated file** (VS Code's
+  `MainThreadDocuments._handleUntitledScheme`, which passes it as `associatedResource` to the
+  untitled text editor service). Save then writes to that path without a dialog: for
+  `untitled:/<workspace folder>/<name>` into the workspace folder, and for
+  `untitled:<name>` into the root of the current drive (`C:\<name>`). Only
+  `openTextDocument({ language, content })` makes an untitled document without one. 1.x and the
+  first 2.0 builds used such URIs; the documents hot exit keeps from them keep their URIs.
 
 The extension contributes the language `bineye-words-session` (alias "BinEye Words Document", the
 file icon), so a `.words.bineye` file opened as text ("Reopen Editor With… > Text Editor") shows
