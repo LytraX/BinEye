@@ -120,12 +120,18 @@ The active sheet's store gets the sheet when the sheet becomes active (`setActiv
 
 | Subscriber | On | Does |
 | --- | --- | --- |
-| Session | a document or view-state change | writes `bineye.session` (session v2) 250 ms after the last change; `pagehide` and `visibilitychange` to hidden write a pending session at once (`flushSession`), and flush the host storage. On the desktop the storage file is written asynchronously; `flushSession` resolves when it is, and the host waits for it before closing the window ([Hosts](HOST.md#closing)) |
-| VS Code sync | a document change (not a view change), in VS Code | sends `updateDocument` 300 ms after the last change |
+| Session | a document or view-state change | writes `bineye.session` (session v2) 250 ms after the last change; `pagehide` and `visibilitychange` to hidden write a pending session at once (`flushSession`), and flush the host storage. On the desktop the storage file is written asynchronously; `flushSession` resolves when it is, and the host waits for it before closing the window ([Hosts](HOST.md#closing)). In VS Code it writes the view state only (`bineye.vscode.view`, [VS Code view state](formats/VSCODE_VIEW.md)) |
+| VS Code sync | a document change (not a view change), in VS Code | sends `documentChanged` (the serialized document and the revision of the last `loadDocument`) 300 ms after the last change; nothing before the first `loadDocument` ([Hosts](HOST.md#vs-code)) |
 | Unsaved flag | a document change, outside VS Code | sets `isUnsaved` |
 
-The session is restored when `persistence.ts` loads, before the subscribers start, so restoring
-writes nothing (except the one-time legacy migration, [Session v2](formats/SESSION_V2.md)).
+The session (in VS Code, the view state) is restored when `persistence.ts` loads, before the
+subscribers start, so restoring writes nothing (except the one-time legacy migrations,
+[Session v2](formats/SESSION_V2.md), [VS Code view state](formats/VSCODE_VIEW.md)).
+
+**VS Code.** The document is the text document. `src-app/services/vscode/host.ts` (started by
+`main.tsx`) applies every `loadDocument` with `openDocument(…, { keepViewState: true, unsaved:
+false })`, a load, so it is not sent back and it drops an edit still waiting for its 300 ms: the
+text changed underneath it, and the newer text wins ([Hosts](HOST.md#keeping-editors-in-step-extension)).
 
 **Loads.** `runAsLoad(load)` marks a load (`openDocument`, `closeDocument`): its document changes
 are not edits, so they don't set the unsaved flag and aren't sent to VS Code, and a pending VS Code

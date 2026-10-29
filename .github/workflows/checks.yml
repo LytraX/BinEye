@@ -1,8 +1,9 @@
 name: Checks
 
-# Type-check, lint and test (`npm run check`) on every pull request into master. A PR run tests the
-# merge of the PR into master, so there's no second run on the push to master after merging (it
-# would cost minutes and test the same tree). Builds and deploys live in the deploy_*.yml workflows.
+# Type-check, lint and test (`npm run check`: the app, src-shared and the VS Code extension) on every
+# pull request into master. A PR run tests the merge of the PR into master, so there's no second run
+# on the push to master after merging (it would cost minutes and test the same tree). Builds and
+# deploys live in the deploy_*.yml workflows.
 
 on:
   pull_request:
@@ -36,6 +37,10 @@ jobs:
 
       - name: Install packages
         run: npm ci
+
+      # The extension's own packages (@types/vscode) for its type-check and lint
+      - name: Install extension packages
+        run: npm ci --prefix src-vscode
 
       - name: Type-check, lint and test
         run: npm run check

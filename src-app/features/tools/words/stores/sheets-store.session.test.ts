@@ -1,12 +1,12 @@
 /**
- * Golden tests: the session in localStorage and in VS Code's webview state
- * (docs/en/architecture/formats/SESSION_V2.md). 2.0 reads and writes session v2 under
+ * Golden tests: the session in localStorage, and the view state in VS Code's webview state
+ * (docs/en/architecture/formats/SESSION_V2.md, VSCODE_VIEW.md). 2.0 reads and writes session v2 under
  * `bineye.session`, and reads the legacy `bits-sheets-storage` (1.5.4 and feature/calculator) once,
  * without ever writing it. Each test rehydrates fresh stores from an isolated module registry, the
  * way the app does at startup. Fixtures: src-shared/typescript/format/__fixtures__/README.md.
  */
-import { readFixture, readFixtureJson } from '@shared/format/test-utils';
-import { toDocumentJson } from '@shared/format/document';
+import { expectedVscodeView154, readFixture, readFixtureJson } from '@shared/format/test-utils';
+import { defaultSheetView } from '@shared/format/session';
 import {
   calculatorState,
   documentSheet,
@@ -22,7 +22,7 @@ const UNREADABLE = /^bineye\.session\.unreadable\.\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d
 interface Modules {
   stores: typeof import('./index');
   sessionStorage: typeof import('./session-storage');
-  loadVscodeDocument: typeof import('@features/index-controller/load-vscode-document').loadVscodeDocument;
+  host: typeof import('@services/vscode/host');
 }
 
 /** New store modules; the session is restored from storage when they load */
@@ -32,8 +32,7 @@ async function freshStores(): Promise<Modules> {
     modules = {
       stores: await import('./index'),
       sessionStorage: await import('./session-storage'),
-      loadVscodeDocument: (await import('@features/index-controller/load-vscode-document'))
-        .loadVscodeDocument,
+      host: await import('@services/vscode/host'),
     };
   });
   if (!modules) throw new Error('stores did not load');
@@ -70,7 +69,12 @@ const LEGACY_154 = () => readFixture('1.5.4/localStorage.bits-sheets-storage.txt
 const LEGACY_CALCULATOR = () =>
   readFixture('feature-calculator/localStorage.bits-sheets-storage.txt');
 const V2_154 = 'session-v2/1.5.4/localStorage.session.json';
-const V2_154_VSCODE = 'session-v2/1.5.4/vscode-state.session.json';
+const VIEW_KEY = 'bineye.vscode.view';
+
+/** A loadDocument from the extension */
+function load(text: string, fileName = 'Example.words.bineye') {
+  return { type: 'loadDocument' as const, text, fileName, isUntitled: false, revision: 1 };
+}
 const V2_CALCULATOR = 'session-v2/feature-calculator/localStorage.session.json';
 
 const DEFS_32 = [
@@ -279,76 +283,42 @@ describe('session: bineye.session', () => {
   });
 });
 
-describe('session: 1.5.4 VS Code webview state', () => {
-  it('rehydrates from getState() the same as from localStorage, without touching localStorage', async () => {
-    jest.useFakeTimers();
-    const vscode = installVsCode(readFixtureJson<VsCodeState>('1.5.4/vscode-state.json'));
+describe('VS Code: the webview state keeps the view state only', () => {
+  const VIEW_GOLDEN = expectedVscodeView154;
+  const state154 = () => readFixtureJson<VsCodeState>('1.5.4/vscode-state.json');
+
+  it('the 1.5.4 webview state gives its view part, once; the document is not taken from it', async () => {
+    const vscode = installVsCode(state154());
     const { stores } = await freshStores();
 
-    // The same session, except that edits in VS Code never set isUnsaved
-    expect(sheetsState(stores, sessionSheet)).toEqual({
-      ...SESSION_154,
-      isUnsaved: false,
-    });
-    expect(localStorage.length).toBe(0);
+    expect(stores.useDocumentStore.getState().sheetOrder).toEqual([]);
+    expect(stores.useViewStateStore.getState().activeSheetId).toBe('sheetA0000000000000001');
 
-    // bineye.session is written into the state right away; the legacy property is unchanged
-    const legacy = readFixtureJson<VsCodeState>('1.5.4/vscode-state.json')[LEGACY_KEY];
-    expect(vscode.state()[LEGACY_KEY]).toBe(legacy);
-    expect(storedSession(vscode.state()[KEY])).toEqual(readFixtureJson(V2_154_VSCODE));
+    // bineye.vscode.view is written right away; the legacy property is unchanged; no session
+    expect(storedSession(vscode.state()[VIEW_KEY])).toEqual(VIEW_GOLDEN());
+    expect(vscode.state()[LEGACY_KEY]).toBe(state154()[LEGACY_KEY]);
+    expect(vscode.state()).not.toHaveProperty(KEY);
+    expect(localStorage.length).toBe(0);
   });
 
-  it('writes the session to setState() and sends the document after 300 ms', async () => {
-    jest.useFakeTimers();
-    const vscode = installVsCode(readFixtureJson<VsCodeState>('1.5.4/vscode-state.json'));
-    const legacy = vscode.state()[LEGACY_KEY];
-    const { stores } = await freshStores();
+  it('the document the extension sends gets the restored view state of the sheets it has', async () => {
+    installVsCode(state154());
+    const { stores, host } = await freshStores();
 
-    stores.renameSheet('sheetA0000000000000001', 'Renamed');
-    jest.advanceTimersByTime(250);
-
-    const saved = storedSession(vscode.state()[KEY]) as {
-      document: { sheets: { displayName: string }[] };
-    };
-    expect(saved.document.sheets[0].displayName).toBe('Renamed');
-    expect(vscode.state()[LEGACY_KEY]).toBe(legacy);
-    expect(localStorage.length).toBe(0);
-
-    expect(vscode.postMessage).not.toHaveBeenCalled();
-    jest.advanceTimersByTime(50);
-    expect(vscode.postMessage).toHaveBeenCalledTimes(1);
-    expect(vscode.postMessage).toHaveBeenCalledWith({
-      type: 'updateDocument',
-      data: toDocumentJson(stores.useDocumentStore.getState().getDocument()),
-    });
-    // In VS Code the document is the text document: edits don't set the session's unsaved flag
-    expect(stores.useViewStateStore.getState().isUnsaved).toBe(false);
-  });
-
-  it('the document the extension sends after "ready" keeps the view state of the sheets it still has', async () => {
-    jest.useFakeTimers();
-    installVsCode(readFixtureJson<VsCodeState>('1.5.4/vscode-state.json'));
-    const { stores, loadVscodeDocument } = await freshStores();
-
-    // What the vscode-session-data handler does (use-index-controller-handler.ts)
-    const loaded = loadVscodeDocument({
-      data: readFixtureJson<Record<string, unknown>>('1.5.4/document.words.bineye'),
-      filePath: 'C:\\Users\\me\\Example.words.bineye',
-    });
+    host.applyLoadDocument(load(readFixture('1.5.4/document.words.bineye')));
     jest.advanceTimersByTime(500);
 
-    expect(loaded).toEqual({ success: true });
     expect(sheetsState(stores, sessionSheet)).toEqual({
       ...SESSION_154,
       documentFile: { name: 'Example.words.bineye' },
-      isUnsaved: true,
+      // The text document tracks unsaved changes in VS Code
+      isUnsaved: false,
     });
   });
 
   it('a sheet the document does not have is dropped, a new one gets the default view state', async () => {
-    jest.useFakeTimers();
-    installVsCode(readFixtureJson<VsCodeState>('1.5.4/vscode-state.json'));
-    const { stores, loadVscodeDocument } = await freshStores();
+    installVsCode(state154());
+    const { stores, host } = await freshStores();
 
     const document = readFixtureJson<{ sheets: { id: string; displayName: string }[] }>(
       '1.5.4/document.words.bineye'
@@ -357,7 +327,7 @@ describe('session: 1.5.4 VS Code webview state', () => {
       document.sheets[1],
       { ...document.sheets[0], id: 'sheetNew', displayName: 'New' },
     ];
-    loadVscodeDocument({ data: document, filePath: 'Untitled-1' });
+    host.applyLoadDocument(load(JSON.stringify(document), 'Untitled-1.words.bineye'));
     jest.advanceTimersByTime(500);
 
     const { sheets, activeSheetKey, documentFile } = sheetsState(stores, sessionSheet);
@@ -373,29 +343,62 @@ describe('session: 1.5.4 VS Code webview state', () => {
       },
     ]);
     expect(activeSheetKey).toBe('sheetB0000000000000002');
-    expect(documentFile).toEqual({ name: 'Untitled-1' });
+    expect(documentFile).toEqual({ name: 'Untitled-1.words.bineye' });
   });
 
-  it('without a file path the document is untitled', async () => {
-    jest.useFakeTimers();
-    installVsCode({});
-    const { stores, loadVscodeDocument } = await freshStores();
-    loadVscodeDocument({
-      data: readFixtureJson<Record<string, unknown>>('1.5.4/document.words.bineye'),
-      filePath: '',
-    });
-    jest.advanceTimersByTime(500);
-    expect(stores.useViewStateStore.getState().file).toEqual({
-      name: 'Untitled.words.bineye',
-    });
+  it('edits write the view state to setState(), never the document', async () => {
+    const vscode = installVsCode(state154());
+    const { stores, host } = await freshStores();
+    host.applyLoadDocument(load(readFixture('1.5.4/document.words.bineye')));
+
+    stores.renameSheet('sheetA0000000000000001', 'Renamed');
+    stores.setActiveSheet('sheetB0000000000000002');
+    stores.useViewStateStore.getState().setVerticalScroll('sheetB0000000000000002', 33);
+    jest.advanceTimersByTime(250);
+
+    const written = storedSession(vscode.state()[VIEW_KEY]) as {
+      view: { activeSheetId: string; sheets: Record<string, { scroll: { vertical: number } }> };
+    };
+    expect(written.view.activeSheetId).toBe('sheetB0000000000000002');
+    expect(written.view.sheets.sheetB0000000000000002.scroll.vertical).toBe(33);
+    expect(JSON.stringify(vscode.state())).not.toContain('Renamed');
+    expect(vscode.state()).not.toHaveProperty(KEY);
+    expect(localStorage.length).toBe(0);
   });
 
-  it('VS Code reads bineye.session first, the same as localStorage', async () => {
-    jest.useFakeTimers();
-    const value = readFixture(V2_154);
-    installVsCode({ [KEY]: value, [LEGACY_KEY]: 'not read' });
+  it('a second start reads bineye.vscode.view, not the legacy state', async () => {
+    const vscode = installVsCode(state154());
+    await freshStores();
+    const view = vscode.state()[VIEW_KEY];
+
+    installVsCode({ [VIEW_KEY]: view, [LEGACY_KEY]: 'not read' });
     const { stores } = await freshStores();
-    expect(sheetsState(stores, sessionSheet)).toEqual(SESSION_154);
+    expect(stores.useViewStateStore.getState().sheets).toEqual(VIEW_GOLDEN().view.sheets);
+  });
+
+  it('the unreleased bineye.session gives its view part once and is removed', async () => {
+    const vscode = installVsCode({ [KEY]: readFixture(V2_154), [LEGACY_KEY]: 'not read' });
+    const { stores } = await freshStores();
+
+    expect(stores.useDocumentStore.getState().sheetOrder).toEqual([]);
+    expect(storedSession(vscode.state()[VIEW_KEY])).toEqual(VIEW_GOLDEN());
+    expect(vscode.state()).not.toHaveProperty(KEY);
+    expect(vscode.state()[LEGACY_KEY]).toBe('not read');
+  });
+
+  it('an unreadable view value is kept, and the editor starts with the defaults', async () => {
+    const vscode = installVsCode({ [VIEW_KEY]: 'not json' });
+    const { stores, host } = await freshStores();
+
+    const copies = Object.keys(vscode.state()).filter(k => k.startsWith(`${VIEW_KEY}.unreadable.`));
+    expect(copies).toHaveLength(1);
+    expect(vscode.state()[copies[0]]).toBe('not json');
+
+    host.applyLoadDocument(load(readFixture('1.5.4/document.words.bineye')));
+    expect(stores.useViewStateStore.getState().activeSheetId).toBe('sheetA0000000000000001');
+    expect(stores.useViewStateStore.getState().sheets.sheetA0000000000000001).toEqual(
+      defaultSheetView()
+    );
   });
 });
 
@@ -480,17 +483,18 @@ describe('session: feature/calculator (legacy, read once)', () => {
     expect(calculator.bitsSheetReferences).toHaveProperty('sheetN0000000000000001');
   });
 
-  it('VS Code state rehydrates the same session', async () => {
+  it('VS Code: the view part of the state and the document file give the same sheets', async () => {
     const fromLocalStorage = sheetsState((await rehydrated()).stores, sessionSheet);
     localStorage.clear();
 
-    jest.useFakeTimers();
     installVsCode(readFixtureJson<VsCodeState>('feature-calculator/vscode-state.json'));
-    const { stores } = await freshStores();
-    // Edits in VS Code never set isUnsaved
-    expect(sheetsState(stores, sessionSheet)).toEqual({
-      ...fromLocalStorage,
-      isUnsaved: false,
+    const { stores, host } = await freshStores();
+    host.applyLoadDocument(load(readFixture('feature-calculator/document.words.bineye')));
+
+    const { sheets, activeSheetKey } = sheetsState(stores, sessionSheet);
+    expect({ sheets, activeSheetKey }).toEqual({
+      sheets: fromLocalStorage.sheets,
+      activeSheetKey: fromLocalStorage.activeSheetKey,
     });
   });
 });
@@ -557,22 +561,21 @@ describe('session: unreadable bineye.session', () => {
     expect(sessionStorage.takeSessionRestoreNotice()).toBe('unreadable');
   });
 
-  it('VS Code: the copy goes into the webview state', async () => {
+  it('VS Code: an unreadable bineye.session (unreleased) is left as it is', async () => {
     jest.useFakeTimers();
     const vscode = installVsCode({ [KEY]: 'not json' });
     const { stores, sessionStorage } = await freshStores();
 
     expect(stores.useDocumentStore.getState().sheetOrder.length).toBe(0);
-    const [copy] = unreadableKeys(Object.keys(vscode.state()));
-    expect(copy).toMatch(UNREADABLE);
-    expect(vscode.state()[copy]).toBe('not json');
-    expect(sessionStorage.takeSessionRestoreNotice()).toBe('unreadable');
+    expect(Object.keys(vscode.state())).toEqual([KEY]);
+    // Only view state is lost: no notice
+    expect(sessionStorage.takeSessionRestoreNotice()).toBeNull();
     expect(localStorage.length).toBe(0);
 
     stores.addSheet('number');
     void stores.flushSession();
-    expect(storedSession(vscode.state()[KEY])).toMatchObject({ format: 'bineye.session' });
-    expect(vscode.state()[copy]).toBe('not json');
+    expect(storedSession(vscode.state()[VIEW_KEY])).toMatchObject({ format: VIEW_KEY });
+    expect(vscode.state()[KEY]).toBe('not json');
   });
 });
 
@@ -599,19 +602,20 @@ describe('session: unreadable legacy value', () => {
     expect(localStorage.getItem(LEGACY_KEY)).toBe(raw);
   });
 
-  it('VS Code: the same, in the webview state', async () => {
+  it('VS Code: the same, in the webview state, without a notice', async () => {
     jest.useFakeTimers();
     const vscode = installVsCode({ [LEGACY_KEY]: 'not json' });
     const { stores, sessionStorage } = await freshStores();
 
     expect(stores.useDocumentStore.getState().sheetOrder.length).toBe(0);
     expect(Object.keys(vscode.state())).toEqual([LEGACY_KEY]);
-    expect(sessionStorage.takeSessionRestoreNotice()).toBe('unreadable');
+    expect(sessionStorage.takeSessionRestoreNotice()).toBeNull();
 
     stores.addSheet('number');
     void stores.flushSession();
     expect(vscode.state()[LEGACY_KEY]).toBe('not json');
-    expect(storedSession(vscode.state()[KEY])).toMatchObject({ format: 'bineye.session' });
+    expect(storedSession(vscode.state()[VIEW_KEY])).toMatchObject({ format: VIEW_KEY });
+    expect(vscode.state()).not.toHaveProperty(KEY);
   });
 });
 

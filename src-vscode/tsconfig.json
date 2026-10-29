@@ -1,17 +1,25 @@
 {
+  // Type-check only: esbuild.js bundles the extension. It resolves the `@shared/*` paths below
+  // for the extension's files, and src-shared/tsconfig.json's paths for the src-shared files it
+  // imports (esbuild reads the tsconfig.json nearest to each file).
   "compilerOptions": {
-    "module": "commonjs",
+    "module": "preserve",
+    "moduleResolution": "bundler",
     "target": "ES2020",
-    "outDir": "out",
-    "lib": ["ES2020"],
-    "sourceMap": true,
-    "rootDir": "../",
-    "baseUrl": "./src",
+    "lib": ["ES2022"],
+    "noEmit": true,
     "strict": true,
     "esModuleInterop": true,
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
+    "isolatedModules": true,
+    // vscode: the `vscode` module's declarations; jest: the extension's unit tests, run by the
+    // root project's Jest
+    "types": ["node", "vscode", "jest"],
+    "paths": {
+      "@shared/*": ["../src-shared/typescript/*"]
+    }
   },
   "include": ["src"],
-  "exclude": [".vscode-test", "tsconfig.json"]
+  "exclude": [".vscode-test"]
 }

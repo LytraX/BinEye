@@ -6,10 +6,9 @@
 import { match } from 'ts-pattern';
 import {
   CalculatorSheetV2,
+  createNumberSheet,
   DocumentV2,
   DOCUMENT_V2_VERSION,
-  normalizeNumberDefinitions,
-  NumberSheetV2,
   SheetV2,
 } from '@shared/format/document';
 import { SheetId, SheetType, SheetTypes } from '@shared/tools/words/domain/sheet';
@@ -45,17 +44,8 @@ export function sheetList({ sheets, sheetOrder }: DocumentData): SheetV2[] {
   return sheetOrder.map(id => sheets[id]);
 }
 
-export function createNumberSheet(id: SheetId, displayName: string): NumberSheetV2 {
-  return {
-    id,
-    displayName,
-    type: 'number',
-    int: 0n,
-    intResolution: 64,
-    signMap: {},
-    numberDefinitions: normalizeNumberDefinitions(64, []),
-  };
-}
+// The document format's new number sheet (also used by the VS Code extension's new documents)
+export { createNumberSheet };
 
 export function createCalculatorSheet(id: SheetId, displayName: string): CalculatorSheetV2 {
   return {

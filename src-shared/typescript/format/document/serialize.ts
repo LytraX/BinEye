@@ -114,7 +114,7 @@ function calculatorSheetToJson(sheet: CalculatorSheetV2): SheetV2Json {
   };
 }
 
-/** The document as JSON data (what VS Code's `updateDocument` message carries) */
+/** The document as JSON data (what a session stores) */
 export function toDocumentJson(document: DocumentV2): DocumentV2Json {
   return {
     tool: 'words',

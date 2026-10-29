@@ -528,9 +528,11 @@ spinner runs from the click, through the dialog, to the write.
 - Exists: nothing for export. `fileSystem.saveFile` throws in VS Code, so export uses
   `downloadBlob` there, and an anchor download inside a webview doesn't save a file (the webview is a
   sandboxed iframe; not verified in this task).
-  Messages today: `ready` and `updateDocument` (webview → custom editor,
-  `src-vscode/src/editors/words-editor-provider.ts`), `loadSession` back. The "Open App" panel
-  (`src-vscode/src/extension.ts`) has no message handler for the app.
+  Messages today: the typed protocol in `src-shared/typescript/host/vscode-protocol.ts`
+  ([Hosts](../../../HOST.md#protocol)): `ready` and `documentChanged` (webview → custom editor),
+  `loadDocument` and `protocolMismatch` back. Requests with a `requestId`, as below, are meant to
+  be added there. The "Open App" panel (`src-vscode/src/extension.ts`) has no message handler for
+  the app.
 - Missing, a request and its reply:
 
   ```ts

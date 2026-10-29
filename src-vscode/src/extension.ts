@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
-import { nanoid } from 'nanoid';
+import { createEmptyDocument } from '@shared/format/document/new-document';
+import { serializeDocument } from '@shared/format/document/serialize';
 import { logger } from './utils/logger';
 import { BinEyeWordsEditorProvider } from './editors/words-editor-provider';
 import { getBinEyeContent } from './view';
@@ -53,28 +54,8 @@ export function activate(context: vscode.ExtensionContext) {
 
           untitledCounter++;
 
-          // Create empty session file content
-          const emptySession = {
-            version: 1,
-            tool: 'words',
-            sheets: [
-              {
-                id: nanoid(),
-                displayName: 'Number A',
-                int: 0,
-                intResolution: 64,
-                signMap: {},
-                numberDefinitions: [
-                  { type: 'integer', bits: 32, visible: true },
-                  { type: 'integer', bits: 16, visible: true },
-                  { type: 'integer', bits: 8, visible: true },
-                  { type: 'color32', bits: 32, visible: true },
-                ],
-              },
-            ],
-          };
-
-          const initialContent = JSON.stringify(emptySession, null, 2);
+          // A new v2 document, as the app's New makes it
+          const initialContent = serializeDocument(createEmptyDocument());
 
           // Create untitled URI with proper path structure
           // Use a path-like structure so VSCode knows where to save by default

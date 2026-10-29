@@ -17,8 +17,8 @@ fixture that loads), `__fixtures__/edge-cases/v2-unknown-node-type.words.bineye`
 ## Text form
 
 `JSON.stringify(document, null, 2)`: 2-space indent, no trailing newline, keys in the order shown
-below. In VS Code the webview sends the same JSON data (`updateDocument`) and the extension writes it
-with the same call.
+below. In VS Code the webview sends the same text (`documentChanged`) and the extension writes it
+into the text document as it is.
 
 Readers must not depend on key order.
 

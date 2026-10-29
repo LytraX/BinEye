@@ -3,7 +3,7 @@
  * unsaved flag, and the VS Code sync with its load guard. VS Code is a fake `acquireVsCodeApi`
  * installed before fresh store modules load (as the session golden test does).
  */
-import { toDocumentJson } from '@shared/format/document';
+import { serializeDocument } from '@shared/format/document';
 import { parseFixture } from './format-test-utils';
 
 const KEY = 'bineye.session';
@@ -15,6 +15,17 @@ async function freshStores(): Promise<Stores> {
   let stores: Stores | undefined;
   await jest.isolateModulesAsync(async () => {
     stores = await import('./index');
+  });
+  if (!stores) throw new Error('stores did not load');
+  return stores;
+}
+
+/** Fresh stores whose document was loaded from VS Code with `revision` (as host.ts does) */
+async function freshVscodeStores(revision = 1): Promise<Stores> {
+  let stores: Stores | undefined;
+  await jest.isolateModulesAsync(async () => {
+    stores = await import('./index');
+    (await import('@services/vscode/channel')).setLoadedRevision(revision);
   });
   if (!stores) throw new Error('stores did not load');
   return stores;
@@ -149,7 +160,7 @@ describe('unsaved flag', () => {
 describe('VS Code sync', () => {
   it('sends the document 300 ms after the last document change, once', async () => {
     const vscode = installVsCode();
-    const stores = await freshStores();
+    const stores = await freshVscodeStores();
     stores.openDocument(parseFixture('1.5.4/document.words.bineye'), {
       name: 'Example.words.bineye',
     });
@@ -163,14 +174,15 @@ describe('VS Code sync', () => {
     jest.advanceTimersByTime(1);
     expect(vscode.postMessage).toHaveBeenCalledTimes(1);
     expect(vscode.postMessage).toHaveBeenCalledWith({
-      type: 'updateDocument',
-      data: toDocumentJson(stores.useDocumentStore.getState().getDocument()),
+      type: 'documentChanged',
+      text: serializeDocument(stores.useDocumentStore.getState().getDocument()),
+      revision: 1,
     });
   });
 
   it('a view change is not sent', async () => {
     const vscode = installVsCode();
-    const stores = await freshStores();
+    const stores = await freshVscodeStores();
     stores.openDocument(parseFixture('1.5.4/document.words.bineye'), {
       name: 'Example.words.bineye',
     });
@@ -179,13 +191,13 @@ describe('VS Code sync', () => {
     stores.useViewStateStore.getState().setVerticalScroll('sheetB0000000000000002', 10);
     jest.advanceTimersByTime(1000);
     expect(vscode.postMessage).not.toHaveBeenCalled();
-    // The session is still written (to the webview state)
+    // The view state is still written (to the webview state)
     expect(vscode.setState).toHaveBeenCalled();
   });
 
   it('a load is not sent back, and a pending update is dropped', async () => {
     const vscode = installVsCode();
-    const stores = await freshStores();
+    const stores = await freshVscodeStores();
     stores.openDocument(parseFixture('1.5.4/document.words.bineye'), {
       name: 'Example.words.bineye',
     });
@@ -205,7 +217,7 @@ describe('VS Code sync', () => {
 
   it('an edit right after a load is sent: there is no settle time', async () => {
     const vscode = installVsCode();
-    const stores = await freshStores();
+    const stores = await freshVscodeStores();
     stores.openDocument(parseFixture('1.5.4/document.words.bineye'), {
       name: 'Example.words.bineye',
     });
@@ -214,16 +226,26 @@ describe('VS Code sync', () => {
     jest.advanceTimersByTime(300);
     expect(vscode.postMessage).toHaveBeenCalledTimes(1);
     expect(vscode.postMessage).toHaveBeenCalledWith({
-      type: 'updateDocument',
-      data: toDocumentJson(stores.useDocumentStore.getState().getDocument()),
+      type: 'documentChanged',
+      text: serializeDocument(stores.useDocumentStore.getState().getDocument()),
+      revision: 1,
     });
   });
 
   it('the unsaved flag stays as the load set it', async () => {
     installVsCode();
-    const stores = await freshStores();
+    const stores = await freshVscodeStores();
     stores.openDocument(parseFixture('1.5.4/document.words.bineye'), FILE);
     stores.renameSheet('sheetA0000000000000001', 'Edited');
     expect(stores.useViewStateStore.getState().isUnsaved).toBe(false);
+  });
+
+  it('nothing is sent before the first load from VS Code', async () => {
+    const vscode = installVsCode();
+    const stores = await freshStores();
+    stores.openDocument(parseFixture('1.5.4/document.words.bineye'));
+    stores.renameSheet('sheetA0000000000000001', 'Edited');
+    jest.advanceTimersByTime(1000);
+    expect(vscode.postMessage).not.toHaveBeenCalled();
   });
 });

@@ -6,7 +6,7 @@
 import i18n from 'i18next';
 import { tryLoadDocumentData } from '@shared/domain/fs/document-loader';
 import { DocumentV2, parseDocument, toDocumentJson } from '@shared/format/document';
-import { extractExtensionTemplate, readFixture, readFixtureJson } from './test-utils';
+import { readFixture, readFixtureJson } from './test-utils';
 
 // Uninitialized i18next returns undefined for every key; return the key so errors are tellable
 beforeEach(() => {
@@ -133,13 +133,8 @@ describe('document reading: 1.5.4', () => {
   });
 });
 
+// What the 1.x extension's new-document command wrote (2.0 writes createEmptyDocument())
 describe('document reading: extension template', () => {
-  it('the fixture is what src-vscode/src/extension.ts writes', () => {
-    expect(readFixtureJson('extension-template/document.words.bineye')).toEqual(
-      extractExtensionTemplate('templateSheet00000001')
-    );
-  });
-
   it('reads int as a JSON number and adds the missing 64-bit definition row', () => {
     expect(loaded('extension-template/document.words.bineye').sheets).toEqual([
       {

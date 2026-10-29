@@ -6,7 +6,8 @@ the PWA add nothing to the web platform. This page describes what the other two 
 the app gives them.
 
 Types: `src-shared/typescript/host/bindings.ts` (bindings, results, error codes, `window.bineye`).
-`src-app/global.d.ts` declares them on `window`.
+`src-app/global.d.ts` declares them on `window`. VS Code's messages:
+`src-shared/typescript/host/vscode-protocol.ts` ([Protocol](#protocol)).
 
 ## Desktop (C++ host)
 
@@ -187,27 +188,100 @@ new page's read, which it does in practice but isn't guaranteed.
 
 ## VS Code
 
-> **To be replaced in R6b** (typed protocol shared with the extension, view-state-only webview
-> session). This section describes the messages as they are today.
+The extension (`src-vscode`) opens `*.words.bineye` files in a custom text editor
+(`src-vscode/src/editors/words-editor-provider.ts`, a `CustomTextEditorProvider`) whose webview
+loads the app (`src-vscode/src/view.ts`). VS Code owns the **text document**: dirty state, Save,
+Save As, Revert, undo/redo (one step per write from the app) and hot exit are VS Code's. The
+editor's job is to keep every BinEye webview of a document showing that text, and to write the
+app's edits into it without overwriting anyone else's.
 
-The extension (`src-vscode/src/editors/words-editor-provider.ts`) opens `*.words.bineye` files in a
-custom editor whose webview loads the app (`src-vscode/src/view.ts`). Messages are untyped
-`{ type, ... }` objects.
+### Protocol
+
+Types and guards: `src-shared/typescript/host/vscode-protocol.ts`, imported by the app and bundled
+into the extension (the extension's `tsconfig.json` maps `@shared/*` to `src-shared/typescript/*`;
+esbuild reads it, and `src-shared/tsconfig.json` for the src-shared files). Every message is a
+`{ type, ... }` object; a message of a type a side doesn't know is ignored.
 
 | Direction | Message | When | Content |
 | --- | --- | --- | --- |
-| webview → extension | `ready` | the app has started (`use-index-controller-handler.ts`) | – |
-| extension → webview | `loadSession` | after `ready` (and on external changes of the text document) | `data`: the document text parsed as JSON, or `{ rawContent: text }` when it isn't JSON; `filePath`: the document's path |
-| webview → extension | `updateDocument` | 300 ms after the last document change (`persistence.ts`) | `data`: the document JSON (`toDocumentJson`); the extension replaces the text document's content with it, 2-space indented |
+| webview → extension | `ready` | once, when the app has started (`src-app/services/vscode/host.ts`) | `protocol`: the app's `VSCODE_PROTOCOL_VERSION`; `role: "editor"` |
+| extension → webview | `loadDocument` | after `ready`, and after every change of the text document that this webview didn't make itself (undo, redo, revert, another editor of the same file, a text editor, a change on disk) | `text`: the document's text as it is; `fileName`: the last segment of its path (`Untitled-1.words.bineye` for a new document); `isUntitled`; `revision`: the number of this load (increasing per document) |
+| webview → extension | `documentChanged` | 300 ms after the last document change in the app (`persistence.ts`), never for a load | `text`: the document's file text (`serializeDocument`); `revision`: the `revision` of the last `loadDocument` the app applied |
+| extension → webview | `protocolMismatch` | instead of `loadDocument`, when `ready`'s `protocol` isn't the extension's | `protocol`: the extension's version. Its shape never changes |
 
-- An inline script in `view.ts` receives `loadSession` (and `reloadSession`, which nothing sends)
-  and re-dispatches it as a `vscode-session-data` DOM event, which the app listens to
-  (`load-vscode-document.ts`). The script also sets `window.sessionData` and `window.filePath`,
-  which nothing reads. (`global.d.ts` declares `vscodeSessionData`/`vscodeFilePath`, which nothing
-  sets.)
-- The app's session lives in the webview state (`vscodeApi.getState()`/`setState()`, property
-  `bineye.session`); the settings stay in the webview's localStorage. The document itself comes
-  from the text document on every `ready`.
-- The extension keeps backups of untitled documents in `workspaceState`
-  ([Other persisted data](formats/OTHER_PERSISTED_DATA.md)).
-- The file bindings don't exist in VS Code; `FileSystemAdapter` throws for Open and Save there.
+**Versions.** `VSCODE_PROTOCOL_VERSION` (1) is bumped when a message changes shape or meaning. The
+app and the extension ship together, so a mismatch means a stale webview or a development setup.
+On a mismatch the extension shows an error notification and ignores that webview (its writes are
+never applied); the app shows the error in place of the document and applies nothing the extension
+sends. A 1.x extension (it sends `loadSession`) counts as protocol 0 for the app, and a 1.x app
+(`ready` without `protocol`) counts as protocol 0 for the extension.
+
+**Requests (later).** Messages that expect an answer (task E2: picking and writing an export file)
+will carry a `requestId` that the answer repeats.
+
+### Loading a document (app)
+
+`src-app/services/vscode/host.ts` starts with the app (`main.tsx`), after the stores have restored
+the [view state](formats/VSCODE_VIEW.md), adds the one `message` listener and sends `ready`. For
+every `loadDocument` it:
+
+- reads `text` with the document codec, exactly as Open does (`tryLoadDocumentData`): every
+  document version is read and upgraded the same way; an empty text is a new document
+  (`createEmptyDocument()`);
+- replaces the document with `openDocument(…, { name: fileName }, { keepViewState: true,
+  unsaved: false })`: the active sheet stays when the document still has it, number sheets still in
+  the document keep their focus, scroll and flags, nothing is marked unsaved (the text document
+  tracks that), and nothing is sent back (a load is not an edit). A pending `documentChanged` is
+  dropped: the text changed underneath it (see the rule below);
+- remembers `revision` for the next `documentChanged`.
+
+A text the codec refuses (broken JSON from a text editor, a newer version) leaves the document as it
+was and shows the error on the index route; the app is back on the tool with the next readable
+`loadDocument`. The route follows the host's state (`vscode-navigation.tsx`); the router is a
+`MemoryRouter` in VS Code, since the webview's URL is the extension's `index.html` with a query,
+which no route matches. Nothing is sent before the first `loadDocument`.
+
+### Keeping editors in step (extension)
+
+`src-vscode/src/editors/document-sync.ts` (`DocumentSync`, one per document with a BinEye editor,
+tested without VS Code). VS Code may open several BinEye editors on one document (a split), even
+with `supportsMultipleEditorsPerDocument: false`. For each editor the sync remembers the text it
+shows and the revision of the last load it was sent.
+
+- **Echo suppression by content.** One `onDidChangeTextDocument` listener: on every change, each
+  ready editor whose shown text isn't the new text gets `loadDocument`. The editor whose write
+  caused the change already shows that text and is skipped; everything else (the other half of a
+  split, undo, redo, revert, text editors, git) is sent. No timers. Texts are compared with
+  `\r\n` read as `\n`, since VS Code writes the document's line endings.
+- **Writes.** A `documentChanged` replaces the whole text (one `WorkspaceEdit`, so one undo step)
+  only when its `revision` is the last load sent to that editor and the document still has the text
+  that editor was shown. A write that changes nothing isn't applied. Writes are applied one at a
+  time, so a second editor's write is checked against the first one's result.
+- **Edits elsewhere during the app's 300 ms debounce.** The rule: *the newer text wins; an app edit
+  based on an older text is dropped.* If the text changes (a text editor, undo, the other editor)
+  while the app has an edit waiting, the extension sends the new text; the app's load drops the
+  waiting edit. If the app's `documentChanged` was already on its way, its `revision` is older than
+  the load the extension sent, and the extension drops it. Either way the text edit is kept, the
+  view shows it, and the next app edit is based on it. (The app edit is lost; it was made on a
+  document that no longer existed. Merging edits would need an operation model the document
+  doesn't have.)
+- A write VS Code refuses (`applyEdit` false) sends that editor the text that is there.
+
+### New documents
+
+"BinEye Words Document" (`bineye.words.newDocument`, also in **File > New File…**) opens an
+untitled `Untitled-N.words.bineye` with `serializeDocument(createEmptyDocument())`: a v2 document
+with one number sheet, "Number A", the same as the app's New
+(`src-shared/typescript/format/document/new-document.ts`).
+
+### State
+
+- **Webview state** (`getState`/`setState`, per editor, kept across window reloads while the tab is
+  open): the view state only, `bineye.vscode.view` ([VS Code view state](formats/VSCODE_VIEW.md)).
+  The document always comes from the text document.
+- **Settings**: the webview's localStorage (its origin is the same for all BinEye editors).
+- **Untitled backups**: the extension copies untitled documents' text into `workspaceState`
+  ([Other persisted data](formats/OTHER_PERSISTED_DATA.md)); to be replaced by VS Code's hot exit
+  (task E5).
+- The file bindings don't exist in VS Code; `FileSystemAdapter` throws for Open and Save there, and
+  the main toolbar is hidden.
