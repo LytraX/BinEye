@@ -151,6 +151,9 @@ jobs:
           mkdir -p "$site"
           cp -a "$a/BinEye-$VERSION-web/." "$site/"
           rm -rf "$site/.vite"
+          # upload-artifact leaves hidden files out: the .htaccess is the run's commit's, which
+          # vite copies unchanged from src-app/public/
+          [ -f "$site/.htaccess" ] || cp src-app/public/.htaccess "$site/.htaccess"
           for f in index.html sw.js sw-handoff.js .htaccess manifest.webmanifest; do
             [ -f "$site/$f" ] || { echo "::error::The web build has no $f"; exit 1; }
           done
