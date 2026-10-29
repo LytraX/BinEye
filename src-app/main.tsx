@@ -3,7 +3,11 @@ import ReactDOM from 'react-dom/client';
 import { isVSCode } from '@utils/system';
 import { AppErrorBoundary } from '@ui/app-error-boundary';
 import { startEmptyAfterCrash } from '@/words/stores/persistence';
+import { startVscodeHost } from '@services/vscode/host';
 import { App } from './app';
+
+// In VS Code: listen for the extension's messages and say ready (after the stores have loaded)
+startVscodeHost();
 
 // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
 ReactDOM.createRoot(document.getElementById('root')!).render(

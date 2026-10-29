@@ -6,6 +6,7 @@ export { CURRENT_DOCUMENT_VERSION, detectDocumentVersion, parseDocument } from '
 export type { DocumentReadError, ParseDocumentResult } from './parse';
 export { serializeDocument, toDocumentJson } from './serialize';
 export { upgradeV1ToV2 } from './upgrade-v1';
+export { createEmptyDocument, createNumberSheet, FIRST_NUMBER_SHEET_NAME } from './new-document';
 export { intToHex, maskInt, readInt } from './int-value';
 export {
   BIT_RANGE_MAX_END,

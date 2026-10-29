@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { BrowserRouter } from 'react-router';
+import { BrowserRouter, MemoryRouter } from 'react-router';
 import { SnackbarProvider } from 'notistack';
 import CssBaseline from '@mui/joy/CssBaseline';
 import { CssVarsProvider } from '@mui/joy/styles';
@@ -8,9 +8,15 @@ import { useAppKeyboardShortcuts } from '@ui/use-menu-shortcuts';
 import { EditPopper } from '@ui/edit-popper';
 import { MenuTheme } from '@ui/menu';
 import { showSessionRestoreNotice } from '@/words/stores/session-storage';
+import { VscodeNavigation } from '@services/vscode/vscode-navigation';
+import { isVSCode } from '@utils/system';
 import { AppRoutes } from './app-routes';
 import '@i18n';
 import '@styles/snackbar.scss';
+
+// A VS Code webview's URL is its own index.html (with a query), which no route matches: the app
+// keeps its location in memory there
+const Router = isVSCode ? MemoryRouter : BrowserRouter;
 
 export function App() {
   useAppKeyboardShortcuts();
@@ -28,9 +34,10 @@ export function App() {
         anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
         autoHideDuration={5000}
       />
-      <BrowserRouter basename="/">
+      <Router basename="/">
         <AppRoutes />
-      </BrowserRouter>
+        {isVSCode && <VscodeNavigation />}
+      </Router>
       <EditPopper />
       <DialogSystem />
     </CssVarsProvider>

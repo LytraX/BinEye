@@ -1,5 +1,4 @@
 /* eslint-disable @typescript-eslint/restrict-template-expressions */
-/* eslint-disable @typescript-eslint/no-unsafe-argument */
 
 import * as vscode from 'vscode';
 import * as path from 'path';
@@ -61,27 +60,6 @@ function getDevServerContent(): string {
           }
         </style>
         <title>BinEye</title>
-        <script>
-          console.log('BinEye webview initializing...');
-
-          if (window.location.search || window.location.pathname.includes('index.html')) {
-            window.history.replaceState({}, '', '/');
-          }
-
-          // Just listen for messages from extension - React will handle VSCode API
-          window.addEventListener('message', event => {
-            console.log('Received message from extension:', event.data);
-            const message = event.data;
-            if (message.type === 'loadSession' || message.type === 'reloadSession') {
-              console.log('Loading session data:', message.data);
-              // Pass the session data to your React app
-              window.sessionData = message.data;
-              window.filePath = message.filePath;
-              // Dispatch custom event for React to listen to
-              window.dispatchEvent(new CustomEvent('vscode-session-data', { detail: message }));
-            }
-          });
-        </script>
         <script type="module">
           document.addEventListener('DOMContentLoaded', async () => {
             try {
@@ -182,27 +160,6 @@ function getProductionContent(webview: vscode.Webview, extensionUri: vscode.Uri)
         </style>
         ${styleUri ? `<link href="${styleUri}" rel="stylesheet">` : ''}
         <title>BinEye</title>
-        <script nonce="${nonce}">
-          // console.log('BinEye production webview initializing...');
-
-          if (window.location.search || window.location.pathname.includes('index.html')) {
-            window.history.replaceState({}, '', '/');
-          }
-
-          // Listen for messages from extension
-          window.addEventListener('message', event => {
-            // console.log('Received message from extension:', event.data);
-            const message = event.data;
-            if (message.type === 'loadSession' || message.type === 'reloadSession') {
-              // console.log('Loading session data:', message.data);
-              // Pass the session data to your React app
-              window.sessionData = message.data;
-              window.filePath = message.filePath;
-              // Dispatch custom event for React to listen to
-              window.dispatchEvent(new CustomEvent('vscode-session-data', { detail: message }));
-            }
-          });
-        </script>
     </head>
     <body>
         <div id="root"></div>

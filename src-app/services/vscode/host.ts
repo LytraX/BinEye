@@ -1,0 +1,116 @@
+/**
+ * The app in a VS Code webview: the one listener for the extension's messages, started with the
+ * app (`main.tsx`) and alive as long as the page. It says `ready`, then applies every
+ * `loadDocument` (the text document after any change the webview didn't make) and shows a
+ * protocol mismatch or an unreadable document as an error.
+ * Spec: docs/en/architecture/HOST.md#vs-code; the protocol: `@shared/host/vscode-protocol`.
+ */
+import i18n from 'i18next';
+import { create } from 'zustand';
+import { tryLoadDocumentData } from '@shared/domain/fs/document-loader';
+import { createEmptyDocument, DocumentV2 } from '@shared/format/document';
+import {
+  isLegacyExtensionMessage,
+  isLoadDocumentMessage,
+  isProtocolMismatchMessage,
+  LoadDocumentMessage,
+  VSCODE_PROTOCOL_VERSION,
+} from '@shared/host/vscode-protocol';
+import { openDocument } from '@/words/stores';
+import { vscodeApi } from '@utils/system';
+import pkg from '@root/package.json';
+import { postToExtension, setLoadedRevision } from './channel';
+
+export type VscodeHostState =
+  /** Before the first `loadDocument` */
+  | { status: 'waiting' }
+  /** The last `loadDocument` was applied */
+  | { status: 'loaded' }
+  /** A protocol mismatch, or a `loadDocument` whose text can't be read */
+  | { status: 'error'; message: string };
+
+export const useVscodeHostStore = create<VscodeHostState>()(() => ({ status: 'waiting' }));
+
+/**
+ * Apply a `loadDocument`: read the text with the document codec (as Open does; an empty text is
+ * a new document), and replace the document. The view state of sheets still in the document is
+ * kept, nothing is marked unsaved, and nothing is sent back (`openDocument` runs as a load, which
+ * also drops a pending edit: the text changed underneath it). Text that can't be read leaves the
+ * document as it was and shows the error; the app's writes stay based on the older revision, so
+ * the extension drops them.
+ */
+export function applyLoadDocument(message: LoadDocumentMessage): void {
+  let document: DocumentV2;
+
+  if (message.text.trim() === '') {
+    document = createEmptyDocument();
+  } else {
+    const loaded = tryLoadDocumentData({ showErrorSnack: false, data: message.text });
+
+    if (!loaded.success) {
+      useVscodeHostStore.setState(
+        {
+          status: 'error',
+          message: i18n.t('messages.vscode.unreadableDocument', {
+            error: loaded.error,
+            tool: pkg.displayName,
+          }),
+        },
+        true
+      );
+      return;
+    }
+
+    document = loaded.data;
+  }
+
+  openDocument(document, { name: message.fileName }, { keepViewState: true, unsaved: false });
+  setLoadedRevision(message.revision);
+  useVscodeHostStore.setState({ status: 'loaded' }, true);
+}
+
+function showProtocolMismatch(extensionProtocol: number): void {
+  // Nothing is loaded from now on, so nothing can be sent
+  setLoadedRevision(null);
+  useVscodeHostStore.setState(
+    {
+      status: 'error',
+      message: i18n.t('messages.vscode.protocolMismatch', {
+        tool: pkg.displayName,
+        app: VSCODE_PROTOCOL_VERSION,
+        extension: extensionProtocol,
+      }),
+    },
+    true
+  );
+}
+
+/** Set once the extension reported a protocol mismatch: nothing it sends is applied after that */
+let mismatch = false;
+
+/** Handle a message from the extension; anything that isn't one of its messages is ignored */
+export function handleExtensionMessage(data: unknown): void {
+  if (mismatch) return;
+
+  if (isLoadDocumentMessage(data)) {
+    applyLoadDocument(data);
+  } else if (isProtocolMismatchMessage(data)) {
+    mismatch = true;
+    showProtocolMismatch(data.protocol);
+  } else if (isLegacyExtensionMessage(data)) {
+    // An extension from before the protocol (1.x)
+    mismatch = true;
+    showProtocolMismatch(0);
+  }
+}
+
+let started = false;
+
+/** Start listening and tell the extension the app is ready. Only in VS Code; once. */
+export function startVscodeHost(): void {
+  if (!vscodeApi || started) return;
+  started = true;
+
+  window.addEventListener('message', event => handleExtensionMessage(event.data));
+  postToExtension({ type: 'ready', protocol: VSCODE_PROTOCOL_VERSION, role: 'editor' });
+}

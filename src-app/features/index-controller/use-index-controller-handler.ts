@@ -2,11 +2,11 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { BinEyeTools } from '@shared/domain/tools';
 import { tryLoadDocumentData } from '@shared/domain/fs/document-loader';
-import { vscodeApi } from '@utils/system';
+import { isVSCode } from '@utils/system';
 import { openDocument } from '@/words/stores';
 import { AlertProps } from '@mui/joy';
 import { FileSystemAdapter } from '@utils/filesystem';
-import { loadVscodeDocument } from './load-vscode-document';
+import { useVscodeHostStore } from '@services/vscode/host';
 
 export function useIndexControllerHandler() {
   const [loadingError, setLoadingError] = useState<{
@@ -16,32 +16,15 @@ export function useIndexControllerHandler() {
   } | null>(null);
   const [isReady, setIsReady] = useState(false);
   const navigate = useNavigate();
+  // VS Code: the host module (services/vscode/host.ts) loads the documents and moves to the tool;
+  // the index only shows its errors
+  const vscodeError = useVscodeHostStore(state =>
+    state.status === 'error' ? state.message : null
+  );
 
   useEffect(() => {
-    if (vscodeApi) {
-      // Send ready message to extension
-      vscodeApi.postMessage({ type: 'ready' });
-
-      // Handle session data from VSCode
-      const handleSessionData = (event: WindowEventMap['vscode-session-data']) => {
-        const loaded = loadVscodeDocument(event.detail);
-
-        if (!loaded.success) {
-          setLoadingError({
-            message: loaded.error,
-          });
-          return;
-        }
-
-        setLoadingError(null);
-        void navigate('/tools/words');
-      };
-
-      window.addEventListener('vscode-session-data', handleSessionData);
-
-      return () => {
-        window.removeEventListener('vscode-session-data', handleSessionData);
-      };
+    if (isVSCode) {
+      return;
     }
 
     const loadFromArgs = async (): Promise<boolean> => {
@@ -107,6 +90,10 @@ export function useIndexControllerHandler() {
       }
     });
   }, [navigate]);
+
+  if (isVSCode) {
+    return { isReady: false, loadingError: vscodeError ? { message: vscodeError } : null };
+  }
 
   return {
     isReady,

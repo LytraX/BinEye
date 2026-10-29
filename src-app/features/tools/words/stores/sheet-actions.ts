@@ -20,13 +20,17 @@ const UNTITLED: DocumentFile = { name: 'Untitled.words.bineye' };
 /**
  * Replace the document. The active sheet stays when the document has it, otherwise the first
  * sheet is active. With `keepViewState`, number sheets that were already open keep their focus,
- * scroll and flags (VS Code sends the document after the session has been restored); otherwise
- * they start from the defaults. A file without a path (or no file) is unsaved.
+ * scroll and flags (VS Code sends the document after the view state has been restored, and again
+ * after every change); otherwise they start from the defaults. A file without a path (or no file)
+ * is unsaved, unless `unsaved` says otherwise (VS Code: the text document tracks that).
  */
 export function openDocument(
   document: DocumentV2,
   file?: DocumentFile,
-  { keepViewState = false }: { keepViewState?: boolean } = {}
+  {
+    keepViewState = false,
+    unsaved = !file?.path,
+  }: { keepViewState?: boolean; unsaved?: boolean } = {}
 ): void {
   const previous = useViewStateStore.getState();
   const ids = document.sheets.map(sheet => sheet.id);
@@ -40,7 +44,7 @@ export function openDocument(
     useViewStateStore.getState().load({
       activeSheetId,
       file: file ?? UNTITLED,
-      isUnsaved: !file?.path,
+      isUnsaved: unsaved,
       sheets: Object.fromEntries(
         document.sheets.flatMap(sheet =>
           sheet.type === 'number'

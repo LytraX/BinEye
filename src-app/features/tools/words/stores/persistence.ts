@@ -4,24 +4,27 @@
  * - **Session:** the session (`bineye.session`) is written 250 ms after the document or the
  *   persisted view state last changed, and right away when the page is hidden or closed. On the
  *   desktop the storage file's write is flushed too, and the host waits for it before closing the
- *   window (`window.bineye.beforeClose`).
+ *   window (`window.bineye.beforeClose`). In VS Code it is the view state only
+ *   (`bineye.vscode.view`, `vscode-view-storage.ts`): the document is the text document.
  * - **VS Code sync:** after a document change (not a view change), the document is sent to the
- *   extension (`updateDocument`), 300 ms after the last change. Not for a load. (Views write
+ *   extension (`documentChanged`), 300 ms after the last change. Not for a load. (Views write
  *   nothing on their own after a load: there is no settle time.)
  * - **Unsaved flag:** set by a document change after a load or save; never in VS Code (the text
  *   document tracks unsaved changes there).
  *
- * The session is restored when this module loads, before the subscribers start. After a crash,
- * `startEmptyAfterCrash` stops all session writes until the reload.
+ * The session (in VS Code, the view state) is restored when this module loads, before the
+ * subscribers start. After a crash, `startEmptyAfterCrash` stops all session writes until the
+ * reload.
  * Spec: docs/en/architecture/STATE_MANAGEMENT.md.
  */
 import debounce from 'lodash.debounce';
-import { toDocumentJson } from '@shared/format/document';
+import { sendDocumentChanged } from '@services/vscode/channel';
 import { flushHostStorage } from '@utils/store/host-storage';
-import { isCppBackend, isVSCode, vscodeApi } from '@utils/system';
+import { isCppBackend, isVSCode } from '@utils/system';
 import { DocumentData, useDocumentStore } from './document-store';
 import { useViewStateStore } from './view-state-store';
 import { keepCrashedSession, restoreSession, writeSession } from './session-storage';
+import { restoreVscodeView, writeVscodeView } from './vscode-view-storage';
 
 export const SESSION_WRITE_DELAY = 250;
 export const VSCODE_UPDATE_DELAY = 300;
@@ -30,14 +33,16 @@ export const VSCODE_UPDATE_DELAY = 300;
 let sessionStopped = false;
 
 const sessionWrite = debounce(() => {
-  if (!sessionStopped) writeSession();
+  if (sessionStopped) return;
+  if (isVSCode) {
+    writeVscodeView();
+  } else {
+    writeSession();
+  }
 }, SESSION_WRITE_DELAY);
 
 const vscodeUpdate = debounce(() => {
-  vscodeApi?.postMessage({
-    type: 'updateDocument',
-    data: toDocumentJson(useDocumentStore.getState().getDocument()),
-  });
+  sendDocumentChanged(useDocumentStore.getState().getDocument());
 }, VSCODE_UPDATE_DELAY);
 
 /** Set while a load replaces the document */
@@ -96,7 +101,11 @@ function documentChanged(state: DocumentData, previous: DocumentData): boolean {
   return state.sheets !== previous.sheets || state.sheetOrder !== previous.sheetOrder;
 }
 
-restoreSession();
+if (isVSCode) {
+  restoreVscodeView();
+} else {
+  restoreSession();
+}
 
 useDocumentStore.subscribe((state, previous) => {
   if (!documentChanged(state, previous)) return;

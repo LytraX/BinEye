@@ -22,6 +22,12 @@ export default {
         'The previous session was saved by a newer version of {{tool}} and could not be restored. It was kept, and {{tool}} started with an empty session',
     },
   },
+  vscode: {
+    protocolMismatch:
+      'This {{tool}} editor and the {{tool}} extension do not match (editor protocol {{app}}, extension protocol {{extension}}). Reload the window; if that does not help, reinstall the extension. The document is not changed.',
+    unreadableDocument:
+      '{{error}}. Fix the text (Reopen Editor With… > Text Editor) or undo the change; {{tool}} shows the document again when it can read it.',
+  },
   crash: {
     title: 'Something went wrong',
     reload: 'Reload',

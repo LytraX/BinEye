@@ -16,7 +16,7 @@ legacy session fixture).
 | --- | --- |
 | Browser, PWA | `localStorage["bineye.session"]` (the string) |
 | Desktop | the storage file, `%APPDATA%\BinEye\storage.json` on Windows: key `bineye.session` of its JSON object (the same string). See [Hosts](../HOST.md#the-storage-file). localStorage is not used: its origin changes on every launch |
-| VS Code webview | `vscodeApi.getState()["bineye.session"]` (the same string). The state object is read, the key set and the object passed back to `setState`, as for the legacy key. localStorage is not used for the session |
+| VS Code webview | not stored: the document is the text document, and the webview state keeps the view state only ([VS Code view state](VSCODE_VIEW.md), `bineye.vscode.view`). The 2.0 development builds stored `bineye.session` there; its view part is read once |
 
 The legacy key `bits-sheets-storage` stays where it is, in the same storage (see
 [Reading](#reading)).
@@ -135,7 +135,7 @@ Nothing BinEye stored is overwritten because BinEye couldn't read it.
 - **`bineye.session` unreadable:** the raw value is copied unchanged to
   `bineye.session.unreadable.<ISO timestamp>` (for example
   `bineye.session.unreadable.2026-10-27T12:46:51.495Z`), in the same storage (localStorage, the
-  desktop's storage file, or the VS Code state object). The store starts empty and a snack says that the previous session couldn't be
+  desktop's storage file). The store starts empty and a snack says that the previous session couldn't be
   restored and was kept (or that it was saved by a newer version). Then the app continues normally:
   the next write writes `bineye.session`.
   - If the app restarts before anything is written, the same value is still under
@@ -150,7 +150,7 @@ Nothing BinEye stored is overwritten because BinEye couldn't read it.
   stored `bineye.session` unchanged to `bineye.session.crashed.<ISO timestamp>`, stores an empty
   session (no sheets) under `bineye.session`, stops writing the session and reloads. An empty
   session is stored rather than none, so the legacy key isn't migrated again. In VS Code the page
-  offers Reload only: the file is the source there.
+  offers Reload only: the file is the source there, and there is no session.
 - **Desktop: a storage file that can't be read at all** (not a JSON object of strings): the host
   keeps the whole file aside as `storage.unreadable.<UTC time>.json`, and the app starts empty with
   the same snack ([Hosts](../HOST.md#the-storage-file)).
@@ -162,17 +162,18 @@ Messages: `messages.session.restore.unreadable` and `messages.session.restore.ne
 
 ## VS Code
 
-The session is restored from the webview state when the stores load. The extension then sends the
-document after the webview reports `ready` (and again when the text document changes outside the
-webview). Loading it:
+There is no session in VS Code. The webview state holds the view state only
+([VS Code view state](VSCODE_VIEW.md)): on the first start of an editor, the view part of a legacy
+`bits-sheets-storage` (or of a `bineye.session` from a 2.0 development build) is read once. The
+document comes from the text document, after the webview reports `ready` and after every change of
+the text document that the webview didn't make ([Hosts](../HOST.md#vs-code)). Loading it:
 
 - replaces the sheets with the document's, but **keeps the restored view state** (focus, scroll,
   flags) of number sheets whose id is still in the document; new sheets get the defaults;
 - keeps the active sheet when the document still has it, otherwise the first sheet;
-- sets the file name from the `filePath` the extension sends (the last path segment, for
-  example `Example.words.bineye`, or `Untitled-1` for an untitled document). Without a `filePath`
-  it is `Untitled.words.bineye`. `isUnsaved` stays `true` there, as before (the text document tracks
-  unsaved changes in VS Code).
+- sets the file name to the `fileName` the extension sends (`Example.words.bineye`, or
+  `Untitled-1.words.bineye` for a new document); `isUnsaved` stays `false` (the text document
+  tracks unsaved changes in VS Code).
 
 ## Code
 
@@ -183,4 +184,4 @@ webview). Loading it:
 | Storage: the reading steps, migration, unreadable copies, the notice; session ↔ stores (`sessionFromStores`, `restoreSession`) | `src-app/features/tools/words/stores/session-storage.ts` |
 | When it is written (the subscriber, the flushes) | `src-app/features/tools/words/stores/persistence.ts` |
 | Host storage (localStorage, the desktop's storage file or VS Code state), `keepUnreadable` | `src-app/utils/store/host-storage.ts`; the desktop's file in `desktop-storage.ts` and `src-bin/infrastructure/HostStorage.cpp` |
-| VS Code document load | `src-app/features/index-controller/load-vscode-document.ts` |
+| VS Code document load; the view state | `src-app/services/vscode/host.ts`; `src-app/features/tools/words/stores/vscode-view-storage.ts` |

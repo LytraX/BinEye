@@ -1,0 +1,217 @@
+/**
+ * The app's VS Code listener (host.ts) with a fake `acquireVsCodeApi`, installed before fresh
+ * modules load: `ready` on start, every `loadDocument` replaces the document and keeps the view
+ * state without sending anything back, edits carry the last revision, and a protocol mismatch or
+ * an unreadable text is shown and changes nothing.
+ */
+import { readFixture } from '@shared/format/test-utils';
+import { serializeDocument } from '@shared/format/document';
+import { VSCODE_PROTOCOL_VERSION } from '@shared/host/vscode-protocol';
+
+interface Modules {
+  host: typeof import('./host');
+  stores: typeof import('@/words/stores');
+}
+
+async function freshModules(): Promise<Modules> {
+  let modules: Modules | undefined;
+  await jest.isolateModulesAsync(async () => {
+    modules = { host: await import('./host'), stores: await import('@/words/stores') };
+  });
+  if (!modules) throw new Error('modules did not load');
+  return modules;
+}
+
+function installVsCode(state: Record<string, string> = {}) {
+  const postMessage = jest.fn();
+  let current = { ...state };
+  (globalThis as Record<string, unknown>).acquireVsCodeApi = () => ({
+    postMessage,
+    getState: () => current,
+    setState: (next: Record<string, string>) => {
+      current = next;
+    },
+  });
+  return { postMessage, state: () => current };
+}
+
+const DOCUMENT_154 = () => readFixture('1.5.4/document.words.bineye');
+
+function loadMessage(text: string, revision: number, fileName = 'Example.words.bineye') {
+  return { type: 'loadDocument', text, fileName, isUntitled: false, revision };
+}
+
+/** What the extension posts arrives as a window message event */
+function fromExtension(data: unknown) {
+  window.dispatchEvent(new MessageEvent('message', { data }));
+}
+
+beforeEach(() => {
+  jest.useFakeTimers();
+  localStorage.clear();
+});
+
+afterEach(() => {
+  delete (globalThis as Record<string, unknown>).acquireVsCodeApi;
+  jest.useRealTimers();
+  jest.restoreAllMocks();
+});
+
+describe('VS Code host', () => {
+  it('says ready with the protocol on start, once', async () => {
+    const vscode = installVsCode();
+    const { host } = await freshModules();
+    host.startVscodeHost();
+    host.startVscodeHost();
+    expect(vscode.postMessage).toHaveBeenCalledTimes(1);
+    expect(vscode.postMessage).toHaveBeenCalledWith({
+      type: 'ready',
+      protocol: VSCODE_PROTOCOL_VERSION,
+      role: 'editor',
+    });
+  });
+
+  it('every loadDocument replaces the document, keeps the view state and sends nothing back', async () => {
+    const vscode = installVsCode();
+    const { host, stores } = await freshModules();
+    host.startVscodeHost();
+    vscode.postMessage.mockClear();
+
+    fromExtension(loadMessage(DOCUMENT_154(), 1));
+    expect(host.useVscodeHostStore.getState()).toEqual({ status: 'loaded' });
+    expect(stores.useDocumentStore.getState().sheetOrder).toEqual([
+      'sheetA0000000000000001',
+      'sheetB0000000000000002',
+    ]);
+
+    // View state set by the user
+    stores.setActiveSheet('sheetB0000000000000002');
+    const view = stores.useViewStateStore.getState();
+    view.setVerticalScroll('sheetB0000000000000002', 64);
+    view.setFocusedBlock('sheetB0000000000000002', { type: 'integer', bits: 8, index: 2 });
+
+    // The text changes outside the webview (undo, another editor): a sheet renamed
+    const changed = JSON.parse(DOCUMENT_154()) as { sheets: { displayName: string }[] };
+    changed.sheets[1].displayName = 'Renamed';
+    fromExtension(loadMessage(JSON.stringify(changed, null, 2), 2));
+
+    const state = stores.useViewStateStore.getState();
+    expect(stores.useDocumentStore.getState().sheets.sheetB0000000000000002.displayName).toBe(
+      'Renamed'
+    );
+    expect(state.activeSheetId).toBe('sheetB0000000000000002');
+    expect(state.sheets.sheetB0000000000000002).toEqual({
+      focusedBlock: { type: 'integer', bits: 8, index: 2 },
+      scroll: { blocks: {}, vertical: 64 },
+      flags: [],
+    });
+    expect(state.file).toEqual({ name: 'Example.words.bineye' });
+    expect(state.isUnsaved).toBe(false);
+
+    jest.advanceTimersByTime(1000);
+    expect(vscode.postMessage).not.toHaveBeenCalled();
+  });
+
+  it('an edit is sent 300 ms later with the revision of the last load', async () => {
+    const vscode = installVsCode();
+    const { host, stores } = await freshModules();
+    host.startVscodeHost();
+    vscode.postMessage.mockClear();
+
+    fromExtension(loadMessage(DOCUMENT_154(), 7));
+    stores.renameSheet('sheetA0000000000000001', 'Edited');
+    jest.advanceTimersByTime(299);
+    expect(vscode.postMessage).not.toHaveBeenCalled();
+    jest.advanceTimersByTime(1);
+
+    expect(vscode.postMessage).toHaveBeenCalledTimes(1);
+    expect(vscode.postMessage).toHaveBeenCalledWith({
+      type: 'documentChanged',
+      text: serializeDocument(stores.useDocumentStore.getState().getDocument()),
+      revision: 7,
+    });
+    expect(stores.useViewStateStore.getState().isUnsaved).toBe(false);
+  });
+
+  it('a load during the debounce drops the pending edit (the text changed underneath)', async () => {
+    const vscode = installVsCode();
+    const { host, stores } = await freshModules();
+    host.startVscodeHost();
+    vscode.postMessage.mockClear();
+
+    fromExtension(loadMessage(DOCUMENT_154(), 1));
+    stores.renameSheet('sheetA0000000000000001', 'Pending');
+    jest.advanceTimersByTime(100);
+    fromExtension(loadMessage(DOCUMENT_154(), 2));
+    jest.advanceTimersByTime(1000);
+
+    expect(vscode.postMessage).not.toHaveBeenCalled();
+    expect(stores.useDocumentStore.getState().sheets.sheetA0000000000000001.displayName).toBe(
+      'Number A'
+    );
+  });
+
+  it('an empty text is a new document', async () => {
+    installVsCode();
+    const { host, stores } = await freshModules();
+    host.applyLoadDocument(loadMessage('', 1, 'Untitled-1.words.bineye') as never);
+    const { sheets, sheetOrder } = stores.useDocumentStore.getState();
+    expect(sheetOrder).toHaveLength(1);
+    expect(sheets[sheetOrder[0]]).toMatchObject({ type: 'number', displayName: 'Number A' });
+  });
+
+  it('a text that cannot be read is shown as an error and changes nothing', async () => {
+    const vscode = installVsCode();
+    const { host, stores } = await freshModules();
+    host.startVscodeHost();
+    fromExtension(loadMessage(DOCUMENT_154(), 1));
+    const document = stores.useDocumentStore.getState().getDocument();
+    vscode.postMessage.mockClear();
+
+    fromExtension(loadMessage('{ "tool": "words", ', 2));
+    const state = host.useVscodeHostStore.getState();
+    expect(state.status).toBe('error');
+    expect(state.status === 'error' && state.message).toContain('Invalid JSON');
+    expect(stores.useDocumentStore.getState().getDocument()).toEqual(document);
+
+    // A readable text again: back to the document
+    fromExtension(loadMessage(DOCUMENT_154(), 3));
+    expect(host.useVscodeHostStore.getState()).toEqual({ status: 'loaded' });
+    jest.advanceTimersByTime(1000);
+    expect(vscode.postMessage).not.toHaveBeenCalled();
+  });
+
+  it('a protocol mismatch is shown, and nothing from the extension is applied after it', async () => {
+    const vscode = installVsCode();
+    const { host, stores } = await freshModules();
+    host.startVscodeHost();
+    vscode.postMessage.mockClear();
+
+    fromExtension({ type: 'protocolMismatch', protocol: 99 });
+    const state = host.useVscodeHostStore.getState();
+    expect(state.status).toBe('error');
+    expect(state.status === 'error' && state.message).toContain('extension protocol 99');
+
+    fromExtension(loadMessage(DOCUMENT_154(), 1));
+    expect(stores.useDocumentStore.getState().sheetOrder).toEqual([]);
+    expect(vscode.postMessage).not.toHaveBeenCalled();
+  });
+
+  it('a 1.x extension (loadSession) is a protocol mismatch', async () => {
+    installVsCode();
+    const { host } = await freshModules();
+    host.startVscodeHost();
+    fromExtension({ type: 'loadSession', data: {}, filePath: 'C:\\x.words.bineye' });
+    const state = host.useVscodeHostStore.getState();
+    expect(state.status === 'error' && state.message).toContain('extension protocol 0');
+  });
+
+  it('other messages are ignored', async () => {
+    installVsCode();
+    const { host } = await freshModules();
+    host.startVscodeHost();
+    fromExtension({ type: 'somethingElse' });
+    fromExtension('text');
+    expect(host.useVscodeHostStore.getState()).toEqual({ status: 'waiting' });
+  });
+});
