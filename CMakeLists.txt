@@ -1,11 +1,20 @@
-cmake_minimum_required(VERSION 3.16)
+# 3.19: string(JSON) for the version
+cmake_minimum_required(VERSION 3.19)
 
 # Set policy for empty CONFIGURE_COMMAND in FetchContent
 if(POLICY CMP0174)
   cmake_policy(SET CMP0174 NEW)
 endif()
 
-project(BinEye LANGUAGES CXX)
+# BINEYE_VERSION (full), BINEYE_VERSION_NUMERIC and VERSION_MAJOR/MINOR/PATCH, from package.json
+include("${CMAKE_SOURCE_DIR}/cmake/BinEyeVersion.cmake")
+bineye_read_version("${CMAKE_SOURCE_DIR}/package.json")
+# Configure again when the version changes
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/package.json")
+
+project(BinEye VERSION ${BINEYE_VERSION_NUMERIC} LANGUAGES CXX)
+
+message(STATUS "Version from package.json: ${BINEYE_VERSION} (numeric ${BINEYE_VERSION_NUMERIC})")
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -101,7 +110,16 @@ set_target_properties(icons_res PROPERTIES EXCLUDE_FROM_ALL TRUE)
 # 🔧 Define platform-specific flags
 set(EXECUTABLE_GUI_FLAG "")
 if(WIN32)
-  set(RESOURCE_FILES "${CMAKE_SOURCE_DIR}/src-bin/resources.rc")
+  # VERSIONINFO (the exe's Details in Explorer), from the version above
+  configure_file(
+    "${CMAKE_SOURCE_DIR}/src-bin/version.rc.in"
+    "${CMAKE_BINARY_DIR}/version.rc"
+    @ONLY
+  )
+  set(RESOURCE_FILES
+    "${CMAKE_SOURCE_DIR}/src-bin/resources.rc"
+    "${CMAKE_BINARY_DIR}/version.rc"
+  )
   set(EXECUTABLE_GUI_FLAG WIN32 ${RESOURCE_FILES})
 elseif(APPLE)
   set(EXECUTABLE_GUI_FLAG MACOSX_BUNDLE)
@@ -237,15 +255,6 @@ endif()
 
 # CPack configuration - only for Release builds (not portable)
 if(CMAKE_BUILD_TYPE STREQUAL "Release" AND NOT BUILD_PORTABLE)
-  # Read version from package.json
-  file(READ "${CMAKE_SOURCE_DIR}/package.json" PACKAGE_JSON)
-  string(REGEX MATCH "\"version\": \"([0-9]+)\\.([0-9]+)\\.([0-9]+)\"" _ ${PACKAGE_JSON})
-  set(VERSION_MAJOR ${CMAKE_MATCH_1})
-  set(VERSION_MINOR ${CMAKE_MATCH_2})
-  set(VERSION_PATCH ${CMAKE_MATCH_3})
-
-  message(STATUS "Version from package.json: ${VERSION_MAJOR}.${VERSION_MINOR}.${VERSION_PATCH}")
-
   # Install rules
   install(TARGETS BinEye
     RUNTIME DESTINATION bin
@@ -285,9 +294,11 @@ if(CMAKE_BUILD_TYPE STREQUAL "Release" AND NOT BUILD_PORTABLE)
   set(CPACK_PACKAGE_VERSION_MAJOR ${VERSION_MAJOR})
   set(CPACK_PACKAGE_VERSION_MINOR ${VERSION_MINOR})
   set(CPACK_PACKAGE_VERSION_PATCH ${VERSION_PATCH})
+  # A string (NSIS's DisplayVersion in Apps & features): the full version
+  set(CPACK_PACKAGE_VERSION "${BINEYE_VERSION}")
   set(CPACK_PACKAGE_INSTALL_DIRECTORY "BinEye")
   set(CPACK_RESOURCE_FILE_LICENSE "${CMAKE_SOURCE_DIR}/LICENSE.txt")
-  set(CPACK_PACKAGE_FILE_NAME "BinEye-${VERSION_MAJOR}.${VERSION_MINOR}.${VERSION_PATCH}-win64-installer")
+  set(CPACK_PACKAGE_FILE_NAME "BinEye-${BINEYE_VERSION}-win64-installer")
 
   # NSIS specific settings
   set(CPACK_GENERATOR "NSIS")
@@ -394,7 +405,7 @@ if(CMAKE_BUILD_TYPE STREQUAL "Release" AND NOT BUILD_PORTABLE)
     # To generate a PRI config xml use: COMMAND MakePri.exe createconfig /cf "${CMAKE_SOURCE_DIR}/assets/priconfig.xml" /dq en-us /o
     COMMAND MakePri.exe new /pr "${CMAKE_BINARY_DIR}/msix" /cf "${CMAKE_SOURCE_DIR}/assets/priconfig.xml" /of "${CMAKE_BINARY_DIR}/msix/resources.pri" /o
     # Package using makeappx (part of Windows SDK)
-    COMMAND makeappx.exe pack /d "${CMAKE_BINARY_DIR}/msix" /p "${CMAKE_BINARY_DIR}/BinEye-${VERSION_MAJOR}.${VERSION_MINOR}.${VERSION_PATCH}-win64.msix" /o
+    COMMAND makeappx.exe pack /d "${CMAKE_BINARY_DIR}/msix" /p "${CMAKE_BINARY_DIR}/BinEye-${BINEYE_VERSION}-win64.msix" /o
     # Cleanup staging
     COMMAND ${CMAKE_COMMAND} -E rm -rf "${CMAKE_BINARY_DIR}/msix-stage"
     COMMENT "Building MSIX package"

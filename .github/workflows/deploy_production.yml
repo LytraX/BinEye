@@ -68,19 +68,10 @@ jobs:
           name: web-dist
           path: dist/
 
-      - name: Get version from package.json (Windows)
-        if: matrix.os == 'windows'
-        run: |
-          $packageJson = Get-Content package.json | ConvertFrom-Json
-          $version = $packageJson.version
-          echo "APP_VERSION=$version" >> $env:GITHUB_ENV
-        shell: pwsh
-
-      - name: Get version from package.json (Unix)
-        if: matrix.os != 'windows'
-        run: |
-          VERSION=$(grep -o '"version": *"[^"]*"' package.json | cut -d'"' -f4)
-          echo "APP_VERSION=$VERSION" >> $GITHUB_ENV
+      # The version's single source (scripts/set-version.mjs); the same command on every OS
+      - name: Get version from package.json
+        run: echo "APP_VERSION=$(node -p "require('./package.json').version")" >> "$GITHUB_ENV"
+        shell: bash
 
       - name: Setup MSVC
         if: matrix.os == 'windows'
@@ -351,9 +342,7 @@ jobs:
           path: binaries/
 
       - name: Get version from package.json
-        run: |
-          VERSION=$(grep -o '"version": *"[^"]*"' package.json | cut -d'"' -f4)
-          echo "APP_VERSION=$VERSION" >> $GITHUB_ENV
+        run: echo "APP_VERSION=$(node -p "require('./package.json').version")" >> "$GITHUB_ENV"
 
       - name: Deploy web files to server
         uses: easingthemes/ssh-deploy@main
