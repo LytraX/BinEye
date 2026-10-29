@@ -12,6 +12,14 @@ bineye_read_version("${CMAKE_SOURCE_DIR}/package.json")
 # Configure again when the version changes
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/package.json")
 
+# The oldest macOS supported (BINEYE_MACOS_DEPLOYMENT_TARGET), shared with the vcpkg triplets and
+# Info.plist. Set here, before project(), rather than in the presets and the workflow: every build
+# gets it, and a -D can't make the app disagree with its ports or its plist (hence FORCE; a cache
+# entry also survives the platform files' own set(CACHE)). Ignored off Apple.
+include("${CMAKE_SOURCE_DIR}/cmake/BinEyeMacOS.cmake")
+set(CMAKE_OSX_DEPLOYMENT_TARGET "${BINEYE_MACOS_DEPLOYMENT_TARGET}" CACHE STRING
+  "The oldest macOS supported (cmake/BinEyeMacOS.cmake)" FORCE)
+
 project(BinEye VERSION ${BINEYE_VERSION_NUMERIC} LANGUAGES CXX)
 
 message(STATUS "Version from package.json: ${BINEYE_VERSION} (numeric ${BINEYE_VERSION_NUMERIC})")

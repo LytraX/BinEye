@@ -47,6 +47,17 @@ cmake --preset=release-portable && cmake --build build-release-portable   # port
 The installer and the MSIX carry the VC++ runtime DLLs; the portable exe links the runtime
 statically, so it needs the `x64-windows-static` triplet (CMake stops with an error on another one).
 
+The macOS builds support **macOS 12 Monterey and newer**, with Safari (its WebKit runs the app)
+updated to **16.4 or newer**. The version is set once, in `cmake/BinEyeMacOS.cmake`: the app's
+`CMAKE_OSX_DEPLOYMENT_TARGET`, the vcpkg ports (the overlay triplets in `triplets/`) and
+`LSMinimumSystemVersion` in `Info.plist` all read it.
+
+vcpkg is pinned to the commit of a vcpkg release tag (now `2026.10.16`), one commit for both the
+tool and the ports' baseline: the `baseline` in `vcpkg-configuration.json` and `VCPKG_COMMIT` in
+`.github/actions/setup-vcpkg/action.yml`. Check out the same commit in your `VCPKG_ROOT`
+(`git checkout <commit>` and `bootstrap-vcpkg`). To update the libraries, move both to a newer
+release tag's commit together.
+
 ### Release builds on GitHub (`build.yml`)
 
 `.github/workflows/build.yml` builds every artifact of a release from one commit. It runs on the
@@ -73,11 +84,13 @@ tag) and everything else waits for it. Artifacts, kept for 7 days:
 | `BinEye-<v>-linux` | `BinEye-<v>-linux-x64.AppImage` (built on Ubuntu 22.04; uses the system's GTK 3 and WebKitGTK 4.1) |
 
 Nothing is deployed or published by this workflow. vcpkg (the tool and its scripts) is checked out
-at a pinned commit in `.github/actions/setup-vcpkg`; the ports' versions come from the baseline in
-`vcpkg-configuration.json`. Its binary packages are kept in the Actions cache. The pinned
-versions (actions by commit SHA, runner images, the webview fork's commit, `appimagetool` and the
-AppImage runtime with their SHA-256) are at the top of the workflow; Dependabot proposes action
-updates once a month.
+at a pinned commit in `.github/actions/setup-vcpkg`, the same commit as the baseline in
+`vcpkg-configuration.json` (see Release). Its binary packages are kept in the Actions cache. The
+macOS job fails if the binaries' `minos` or the plist's `LSMinimumSystemVersion` isn't the target
+in `cmake/BinEyeMacOS.cmake`, or if the build log shows code or a library built for a newer macOS.
+The pinned versions (actions by commit SHA, runner images, the webview fork's commit,
+`appimagetool` and the AppImage runtime with their SHA-256) are at the top of the workflow;
+Dependabot proposes action updates once a month.
 
 Changes users see go in [CHANGELOG.md](CHANGELOG.md) (the extension's own notes:
 [src-vscode/CHANGELOG.md](src-vscode/CHANGELOG.md)).
