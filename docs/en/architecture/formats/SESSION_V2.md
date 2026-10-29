@@ -172,7 +172,7 @@ the text document that the webview didn't make ([Hosts](../HOST.md#vs-code)). Lo
   flags) of number sheets whose id is still in the document; new sheets get the defaults;
 - keeps the active sheet when the document still has it, otherwise the first sheet;
 - sets the file name to the `fileName` the extension sends (`Example.words.bineye`, or
-  `Untitled-1.words.bineye` for a new document); `isUnsaved` stays `false` (the text document
+  `Untitled-1` for a new document); `isUnsaved` stays `false` (the text document
   tracks unsaved changes in VS Code).
 
 ## Code

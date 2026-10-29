@@ -22,8 +22,8 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { createServer } from 'node:net';
-import { tmpdir } from 'node:os';
-import { basename, dirname, join, resolve } from 'node:path';
+import { homedir, tmpdir } from 'node:os';
+import { basename, dirname, join, parse, resolve } from 'node:path';
 import { ROOT, parseOptions, sleep } from './cdp.mjs';
 
 const DEFAULT_CODE = join(
@@ -47,6 +47,11 @@ const SAVE_MARKER = 'marker';
 const LEGACY_INT = 0x1122334455667788n;
 const bit = n => 1n << BigInt(n - 1);
 
+/** The tab of a new document: VS Code's own untitled name */
+const UNTITLED_TAB = /^Untitled-\d+$/;
+/** The file name Save suggests for it: the name plus the language's extension */
+const suggestedFile = label => `${label}.words.bineye`;
+
 // Keybindings of the temp profile: exact command ids on chords nobody uses
 const COMMANDS = {
   splitEditor: ['ctrl+alt+shift+f1', 'workbench.action.splitEditor'],
@@ -57,6 +62,7 @@ const COMMANDS = {
   closeWindow: ['ctrl+alt+shift+f7', 'workbench.action.closeWindow'],
   findReplace: ['ctrl+alt+shift+f8', 'editor.action.startFindReplaceAction'],
   replaceAll: ['ctrl+alt+shift+f9', 'editor.action.replaceAll'],
+  reloadWindow: ['ctrl+alt+shift+f10', 'workbench.action.reloadWindow'],
   saveAs: ['ctrl+alt+shift+f11', 'workbench.action.files.saveAs'],
 };
 
@@ -825,6 +831,28 @@ async function main() {
 
     const activeTab = async () => (await wb.tabs()).find(t => t.active);
 
+    /** New BinEye Words Document; resolves to its tab once its BinEye editor shows the sheet */
+    const newDocument = async () => {
+      const before = (await wb.tabs()).map(t => t.label);
+      await wb.focusWorkbench();
+      await wb.command('newDocument');
+      const tab = await waitFor('a new untitled tab', async () => {
+        const t = await activeTab();
+        return t && UNTITLED_TAB.test(t.label) && !before.includes(t.label) ? t : null;
+      });
+      await stableFrames();
+      return tab;
+    };
+
+    /** Make the tab `label` active and wait for its BinEye editor */
+    const showTab = async label => {
+      await wb.clickElement('.tabs-container .tab .label-name', { text: label });
+      await waitFor(`${label} active and shown`, async () => {
+        const [f] = await frames();
+        return (await activeTab())?.label === label && f && (await appState(f)).tabs.length;
+      });
+    };
+
     const steps = [
       [
         'explorer open: BinEye, not text',
@@ -964,50 +992,56 @@ async function main() {
       ['export SVG through the simple dialog', async () => exportStep(ctx, 'svg')],
       ['export PNG 1× through the simple dialog', async () => exportStep(ctx, 'png')],
       [
-        'New BinEye Words Document ×2',
+        'New ×2: Ctrl+S asks where to save, Save As',
         async () => {
-          await wb.focusWorkbench();
-          await wb.command('newDocument');
-          const first = await waitFor('the first untitled tab', async () => {
-            const t = await activeTab();
-            return t && /^Untitled-\d+\.words\.bineye$/.test(t.label) ? t : null;
-          });
-          await waitFor('its BinEye editor', async () => {
-            const [f] = await frames();
-            return f && (await appState(f)).tabs.length;
-          });
-          await wb.focusWorkbench();
-          await wb.command('newDocument');
-          const second = await waitFor('a second untitled tab', async () => {
-            const t = await activeTab();
-            return t && t.label !== first.label && /^Untitled-\d+\.words\.bineye$/.test(t.label)
-              ? t
-              : null;
-          });
+          const first = await newDocument();
+          const second = await newDocument();
           const tabs = await wb.tabs();
           for (const label of [first.label, second.label]) {
             if (tabs.filter(t => t.label === label).length !== 1) {
               throw new Error(`Tabs: ${tabs.map(t => t.label).join(', ')}`);
             }
           }
-          // Each one saved with Save As through the simple dialog: the template, as v2. (Save As,
-          // not Ctrl+S: Ctrl+S writes an untitled document that has a path without asking)
-          const texts = [];
-          for (const [i, label] of [second.label, first.label].entries()) {
-            if (i > 0) await wb.clickElement('.tabs-container .tab .label-name', { text: label });
-            await waitFor(`${label} active and shown`, async () => {
-              const [f] = await frames();
-              return (await activeTab())?.label === label && f && (await appState(f)).tabs.length;
-            });
-            const file = join(workspace, `new-${i + 1}.words.bineye`);
-            await wb.focusWorkbench();
-            await wb.command('saveAs');
-            await enterPath(wb, file, SAVE_MARKER);
-            await waitFor(`${basename(file)} on disk`, () => existsSync(file));
-            await sleep(300);
-            texts.push(readFileSync(file, 'utf8'));
-          }
-          for (const text of texts) {
+
+          // The second one with Save As
+          const saveAsFile = join(workspace, 'new-2.words.bineye');
+          await wb.focusWorkbench();
+          await wb.command('saveAs');
+          await enterPath(wb, saveAsFile, SAVE_MARKER);
+          await waitFor(`${basename(saveAsFile)} on disk`, () => existsSync(saveAsFile));
+
+          // The first one with Ctrl+S: the dialog, in the workspace folder with the untitled name
+          // and the language's extension, and nothing written before it is confirmed
+          await showTab(first.label);
+          const name = suggestedFile(first.label);
+          const absent = [workspace, homedir(), parse(workspace).root, parse(process.cwd()).root]
+            .flatMap(folder => [join(folder, name), join(folder, first.label)])
+            .filter(file => !existsSync(file));
+          await wb.focusWorkbench();
+          await wb.key('ctrl+s');
+          // The dialog shows a folder first, then fills in the name
+          const proposed = join(workspace, name);
+          let shown;
+          await waitFor(`the save dialog with ${proposed}`, async () => {
+            shown = (await wb.quickInput())?.value;
+            return shown?.toLowerCase() === proposed.toLowerCase();
+          }).catch(() => {
+            throw new Error(`The save dialog proposes ${shown ?? 'nothing'}, not ${proposed}`);
+          });
+          const written = absent.filter(file => existsSync(file));
+          if (written.length) throw new Error(`Written before the dialog: ${written.join(', ')}`);
+          if (!(await activeTab())?.dirty) throw new Error('The tab is clean before the dialog');
+          const ctrlSFile = join(workspace, 'new-1.words.bineye');
+          await enterPath(wb, ctrlSFile, SAVE_MARKER);
+          await waitFor(`${basename(ctrlSFile)} on disk`, () => existsSync(ctrlSFile));
+          await waitFor('its tab named after the file, clean', async () => {
+            const t = await activeTab();
+            return t?.label === basename(ctrlSFile) && !t.dirty;
+          });
+          await sleep(300);
+
+          for (const file of [ctrlSFile, saveAsFile]) {
+            const text = readFileSync(file, 'utf8');
             const d = JSON.parse(text);
             const [sheet] = d.sheets;
             if (
@@ -1021,7 +1055,66 @@ async function main() {
               throw new Error(`Not the v2 template: ${text.slice(0, 300)}`);
             }
           }
-          return `${first.label}, ${second.label}; both v2 with one "Number A" sheet`;
+          return `${first.label}, ${second.label}; Ctrl+S proposed ${name}; both v2 with one "Number A" sheet`;
+        },
+      ],
+      [
+        'hot exit: a reload brings a new document back in BinEye',
+        async () => {
+          // Two, each with its own edit: after the reload the first one is a tab that hasn't been
+          // shown yet
+          const docs = [];
+          for (const n of [63, 64]) {
+            const tab = await newDocument();
+            await clickBit(0, n);
+            await waitFor(`the edit in ${tab.label} and a dirty tab`, async () => {
+              const [f] = await frames();
+              return f && shows(await appState(f), bit(n)) && (await activeTab())?.dirty;
+            });
+            docs.push({ label: tab.label, edited: bit(n) });
+          }
+          const [hidden, restored] = docs;
+          const edited = restored.edited;
+          // Hot exit backs up a change after a short delay
+          await sleep(1500);
+
+          await wb.evaluate('window.smokeBeforeReload = true');
+          await wb.focusWorkbench();
+          await wb.command('reloadWindow');
+          await waitFor(
+            'the reloaded workbench',
+            () =>
+              wb.evaluate(
+                `!window.smokeBeforeReload && !!document.querySelector('.monaco-workbench .part.statusbar')`
+              ),
+            { timeout: 30000 }
+          );
+          await cdp.send('Emulation.setFocusEmulationEnabled', { enabled: true }, wb.sessionId);
+          await waitFor(`${restored.label} back, active and dirty`, async () => {
+            const t = await activeTab();
+            return t?.label === restored.label && t.dirty;
+          });
+          const [f] = await stableFrames();
+          if (await wb.activeGroupHasTextEditor()) throw new Error('It came back as text');
+          await waitFor('the edit in BinEye', async () => shows(await appState(f), edited));
+
+          // A New after the reload is a new document, never a restored one (shown or not)
+          const next = await newDocument();
+          const tabs = await wb.tabs();
+          for (const { label } of docs) {
+            if (tabs.filter(t => t.label === label).length !== 1) {
+              throw new Error(`Tabs: ${tabs.map(t => t.label).join(', ')}`);
+            }
+          }
+          for (const { label, edited: value } of [hidden, restored]) {
+            await showTab(label);
+            if (await wb.activeGroupHasTextEditor()) throw new Error(`${label} came back as text`);
+            await waitFor(`${label} with its edit`, async () => {
+              const [g] = await frames();
+              return g && shows(await appState(g), value) && (await activeTab())?.dirty;
+            });
+          }
+          return `${hidden.label} and ${restored.label} back in BinEye with their edits; the next New is ${next.label}`;
         },
       ],
     ];
@@ -1234,16 +1327,23 @@ async function exportStep(ctx, format) {
       text: 'calculator.words.bineye',
       count: 2,
     });
-    const frame = await waitFor('the calculator editor', async () => {
+    await waitFor('the calculator editor', async () => {
       const [fr] = await appFrames(cdp, wb);
-      return fr && (await evalInApp(cdp, fr.sessionId, APP_STATE)).tabs.length ? fr : null;
+      return fr && (await evalInApp(cdp, fr.sessionId, APP_STATE)).tabs.length;
     });
-    await showSheet(ctx, frame, sheet.displayName);
-    await waitFor(
+    // The editor may still move after it shows (a click can miss the sheet tab): click again
+    // until the nodes show, at the frame's current place
+    return waitFor(
       'the nodes',
-      async () => (await evalInApp(cdp, frame.sessionId, APP_STATE)).nodes
+      async () => {
+        const [fr] = await appFrames(cdp, wb);
+        if (!fr) return null;
+        if ((await evalInApp(cdp, fr.sessionId, APP_STATE)).nodes) return fr;
+        await showSheet(ctx, fr, sheet.displayName);
+        return null;
+      },
+      { interval: 500 }
     );
-    return frame;
   });
 
   await evalInApp(cdp, f.sessionId, BLOB_HOOK);

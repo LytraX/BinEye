@@ -176,11 +176,12 @@ failure doesn't hide the rest. Every editor step opens its own copy of the 1.5.4
 | text editor edit | in a split, Reopen Editor With… > Text Editor, then Replace All "Number B" → "Typed B": the BinEye editor shows the sheet "Typed B" |
 | calculator fixture | `calculator.words.bineye` (the export fixture `calculator-all-kinds`) shows its calculator sheet with every node |
 | export SVG, export PNG 1× | Export through the simple save dialog: the file exists, and its size and SHA-256 equal those of the Blob the app wrote (a hook on `Blob.prototype.arrayBuffer`, which the VS Code write path calls); the PNG is the SVG's width × height (1×). A failed export ends the step at once with the app's message |
-| New ×2 | `bineye.words.newDocument` twice: two tabs with distinct `Untitled-N.words.bineye` names; each one, saved with Save As, is a v2 document with one "Number A" number sheet with a 64-bit row |
+| New ×2 | `bineye.words.newDocument` twice: two tabs with distinct `Untitled-N` names. The second is saved with Save As. The first with **Ctrl+S**: the save dialog opens and proposes `<workspace>\Untitled-N.words.bineye`; until it is confirmed the tab stays dirty and no `Untitled-N` or `Untitled-N.words.bineye` is written in the workspace, the home folder or a drive root; then the tab is named after the file. Both files are v2 documents with one "Number A" number sheet with a 64-bit row |
+| hot exit | two new documents, bit 63 clicked in the first and bit 64 in the second, then Developer: Reload Window: both come back dirty, in BinEye (not as text), each with its edit (the first is a tab that hasn't been shown yet); a New after the reload gets a third name |
 | no CSP violations | no console message about the Content Security Policy in any webview during the whole run (the console of every webview frame is recorded from its start) |
 
-Output: one line per step with its time and what it saw, then a summary ending in `PASS: 11
-checks (34.4 s)` or `FAIL: n of 11 checks`. Exit code 0 when all pass, 1 when a check fails, 2 on a
+Output: one line per step with its time and what it saw, then a summary ending in `PASS: 12
+checks (45.0 s)` or `FAIL: n of 12 checks`. Exit code 0 when all pass, 1 when a check fails, 2 on a
 setup error (Insiders not found, the build failed, Insiders didn't start). For example, with
 `connect-src` left out of the webview's policy:
 
@@ -222,13 +223,16 @@ FAIL  no CSP violations in the webviews: Connecting to 'https://file+.vscode-res
   clipboard.
 - **Dialogs in the workbench:** `files.simpleDialog.enable` and `window.dialogStyle: custom` make
   the save dialogs and confirmations workbench DOM. The simple dialog's value is a full path, its
-  starting folder may be anywhere (Save As proposes the home folder), and it applies a typed path
+  starting folder may be anywhere (VS Code's default: the folder of the last active file), and it applies a typed path
   asynchronously. So the script types the folder, waits until the dialog lists it (it shows the
   empty `marker` folder of the workspace, whatever the file type filter), then types the name and
   checks the value before Enter. An Enter before that saves into the starting folder.
 - **Hidden webviews report a visible rect:** a webview counts only when its iframe and every
   ancestor are shown and its app document shows a sheet. Positions are read again right before
   each click, and only after two equal reads (a split moves the editors).
+- **Reload Window:** the workbench page keeps its CDP target and session; the script marks the old
+  page (a global it sets) and waits until the page without it has a status bar, then turns focus
+  emulation on again. The webview frames attach again on their own.
 - **The app's CSP refuses `eval`:** expressions run in the app frame's own execution context
   (`Runtime.evaluate` with its `contextId`); the page's policy doesn't apply to CDP.
 - **A fresh profile:** no welcome page, walkthroughs, release notes, tips, experiments, telemetry,
