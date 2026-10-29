@@ -208,6 +208,10 @@ esbuild reads it, and `src-shared/tsconfig.json` for the src-shared files). Ever
 | extension → webview | `loadDocument` | after `ready`, and after every change of the text document that this webview didn't make itself (undo, redo, revert, another editor of the same file, a text editor, a change on disk) | `text`: the document's text as it is; `fileName`: the last segment of its path (`Untitled-1.words.bineye` for a new document); `isUntitled`; `revision`: the number of this load (increasing per document) |
 | webview → extension | `documentChanged` | 300 ms after the last document change in the app (`persistence.ts`), never for a load | `text`: the document's file text (`serializeDocument`); `revision`: the `revision` of the last `loadDocument` the app applied |
 | extension → webview | `protocolMismatch` | instead of `loadDocument`, when `ready`'s `protocol` isn't the extension's | `protocol`: the extension's version. Its shape never changes |
+| webview → extension | `pickSaveFile` | an export: before it is built ([Requests](#requests)) | `requestId`; `suggestedName`, e.g. `Calculator A.png`; `filter`: `{ name, extensions }`, extensions without the dot (`{ name: "PNG Image", extensions: ["png"] }`) |
+| extension → webview | `pickSaveFileResult` | the answer | `requestId`; `status: "picked"` with `token` and `name` (the chosen file's name), `"cancelled"`, or `"failed"` with `error` |
+| webview → extension | `writeSaveFile` | after the export is built | `requestId`; `token` from `pickSaveFileResult`; `bytes`: the file, a `Uint8Array` |
+| extension → webview | `writeSaveFileResult` | the answer | `requestId`; `success: true`, or `success: false` with `error` |
 
 **Versions.** `VSCODE_PROTOCOL_VERSION` (1) is bumped when a message changes shape or meaning. The
 app and the extension ship together, so a mismatch means a stale webview or a development setup.
@@ -216,8 +220,42 @@ never applied); the app shows the error in place of the document and applies not
 sends. A 1.x extension (it sends `loadSession`) counts as protocol 0 for the app, and a 1.x app
 (`ready` without `protocol`) counts as protocol 0 for the extension.
 
-**Requests (later).** Messages that expect an answer (task E2: picking and writing an export file)
-will carry a `requestId` that the answer repeats.
+### Requests
+
+Messages that expect an answer carry a `requestId` (a string the app chooses, unique per page) that
+the answer repeats. Today these are the two steps of saving an export, the same two steps as on the
+other hosts (`FileSystemAdapter.pickSaveFile`, then `writeSaveFile`;
+[Export, file output per host](sheets/calculator/EXPORT.md#file-output-per-host)): the dialog
+first, so a cancel builds nothing.
+
+- **App** (`src-app/services/vscode/requests.ts`): posts the request and waits for the answer with
+  the same `requestId` and the expected type; the host's listener (`host.ts`) hands it every
+  message. The dialog step has no timeout (the user may leave the dialog open); the write step fails
+  after 60 s without an answer. A `protocolMismatch` rejects every pending request, and every later
+  one, with the mismatch message.
+- **Extension** (`src-vscode/src/editors/save-file.ts`, tested without VS Code; the VS Code calls
+  are in `save-file-host.ts`): only for an editor that said `ready` with the right protocol.
+  - `pickSaveFile` shows `window.showSaveDialog` with the filter as its only file type and a
+    default of the document's folder plus `suggestedName` (only its last segment); for an untitled
+    document, the first workspace folder plus the name, or, without a workspace, VS Code's default
+    folder (without the name: VS Code needs a folder to go with it). Picked: the URI is kept and the
+    webview gets a random `token` (`crypto.randomUUID()`) and the file's `name`, never the path.
+    A dialog that throws: `failed`, `file-write-failed`.
+  - `writeSaveFile` writes `bytes` with `workspace.fs.writeFile` to the URI of `token`. **The
+    extension writes only what the user picked:** a token is valid once, for the editor it was
+    given to; a token that is unknown, already used or another editor's is refused with
+    `invalid-arguments` and writes nothing. A failed write is `file-write-failed` (and the token is
+    used up). An editor's unused tokens (an export whose build failed after the pick) are dropped
+    when it closes. VS Code's dialog creates no file, so there is nothing to remove after a failed
+    build.
+  - A `pickSaveFile` or `writeSaveFile` that its guard refuses but that has a `requestId` is
+    answered as failed with `invalid-arguments`, so the app doesn't wait forever.
+  - Only `window` and `workspace.fs` are used (no Node `fs` or `path`), so this can run in
+    vscode.dev.
+- **Bytes:** webview messages carry typed arrays as they are (VS Code 1.57 and later), so
+  `bytes` is a `Uint8Array`, with no base64; the guard requires one. Checked in VS Code Insiders
+  1.145 with a 4 MB PNG (task 41).
+- Error codes are the desktop's (`HostErrorCodes`): `invalid-arguments` and `file-write-failed`.
 
 ### Loading a document (app)
 
@@ -283,5 +321,6 @@ with one number sheet, "Number A", the same as the app's New
 - **Untitled backups**: the extension copies untitled documents' text into `workspaceState`
   ([Other persisted data](formats/OTHER_PERSISTED_DATA.md)); to be replaced by VS Code's hot exit
   (task E5).
-- The file bindings don't exist in VS Code; `FileSystemAdapter` throws for Open and Save there, and
-  the main toolbar is hidden.
+- The file bindings don't exist in VS Code. `FileSystemAdapter` throws for Open and Save there (the
+  extension owns the text document; the main toolbar is hidden); `pickSaveFile` and
+  `writeSaveFile`, used by export, go through the [requests](#requests).

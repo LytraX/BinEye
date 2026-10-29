@@ -3,10 +3,7 @@
  * docs/en/architecture/sheets/calculator/EXPORT.md#file-output-per-host.
  */
 import { fileSystem, FileFilter } from '@utils/filesystem';
-import { isCppBackend, isVSCode } from '@utils/system';
-
-/** The `exportFailed` message in VS Code until task 30 adds the `saveExport` message */
-export const VSCODE_SAVE_UNSUPPORTED = 'Saving exports is not supported in VS Code yet';
+import { isCppBackend } from '@utils/system';
 
 /** A cancelled save dialog is not an error: the caller shows nothing */
 export type SaveExportStatus = 'saved' | 'cancelled';
@@ -20,18 +17,14 @@ export type SaveExportStatus = 'saved' | 'cancelled';
  *   picker, the file is built and downloaded. A failed build removes the empty file the picker
  *   created (`discardPickedFile`).
  * - Desktop: `showSaveDialog`, then `writeFile` (SVG, as text) or `writeBinaryFile` (PNG).
- * - VS Code: not supported yet (task 30).
+ * - VS Code: the extension's save dialog (`pickSaveFile`), then the Blob's bytes to the file the
+ *   user chose (`writeSaveFile`).
  */
 export async function saveExportFile(
   build: () => Promise<Blob>,
   fileName: string,
   filter: FileFilter
 ): Promise<SaveExportStatus> {
-  if (isVSCode) {
-    // Task 30: a `saveExport` request to the extension
-    throw new Error(VSCODE_SAVE_UNSUPPORTED);
-  }
-
   const pickedAt = Date.now();
   const target = await fileSystem.pickSaveFile(fileName, filter);
   if (target === 'cancelled') return 'cancelled';

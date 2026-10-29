@@ -6,8 +6,13 @@ import {
   isDocumentChangedMessage,
   isLegacyExtensionMessage,
   isLoadDocumentMessage,
+  isPickSaveFileMessage,
+  isPickSaveFileResultMessage,
   isProtocolMismatchMessage,
   isReadyMessage,
+  isWriteSaveFileMessage,
+  isWriteSaveFileResultMessage,
+  malformedRequestId,
   readyProtocol,
   ReadyMessage,
   VSCODE_PROTOCOL_VERSION,
@@ -76,5 +81,105 @@ describe('vscode protocol guards', () => {
     expect(isLegacyExtensionMessage({ type: 'reloadSession' })).toBe(true);
     expect(isLegacyExtensionMessage(load)).toBe(false);
     NOT_MESSAGES.forEach(value => expect(isLegacyExtensionMessage(value)).toBe(false));
+  });
+
+  const pick = {
+    type: 'pickSaveFile',
+    requestId: '7',
+    suggestedName: 'Calculator A.png',
+    filter: { name: 'PNG Image', extensions: ['png'] },
+  };
+  const write = { type: 'writeSaveFile', requestId: '8', token: 't', bytes: new Uint8Array([1]) };
+
+  it('pickSaveFile', () => {
+    expect(isPickSaveFileMessage(pick)).toBe(true);
+    expect(isPickSaveFileMessage({ ...pick, suggestedName: '' })).toBe(true);
+    for (const broken of [
+      { ...pick, requestId: undefined },
+      { ...pick, requestId: 7 },
+      { ...pick, requestId: '' },
+      { ...pick, suggestedName: undefined },
+      { ...pick, filter: undefined },
+      { ...pick, filter: { name: 'PNG Image', extensions: [] } },
+      { ...pick, filter: { name: 'PNG Image', extensions: [''] } },
+      { ...pick, filter: { name: 'PNG Image', extensions: 'png' } },
+      { ...pick, filter: { extensions: ['png'] } },
+      // No path, ever
+      { ...pick, type: 'saveExport' },
+    ]) {
+      expect(isPickSaveFileMessage(broken)).toBe(false);
+    }
+    NOT_MESSAGES.forEach(value => expect(isPickSaveFileMessage(value)).toBe(false));
+  });
+
+  it('writeSaveFile carries its bytes as a Uint8Array', () => {
+    expect(isWriteSaveFileMessage(write)).toBe(true);
+    expect(isWriteSaveFileMessage({ ...write, bytes: new Uint8Array() })).toBe(true);
+    for (const broken of [
+      { ...write, requestId: undefined },
+      { ...write, token: undefined },
+      { ...write, token: 1 },
+      { ...write, bytes: 'iVBORw0KGgo=' },
+      { ...write, bytes: [1, 2, 3] },
+      { ...write, bytes: new Uint8Array([1]).buffer },
+      { ...write, bytes: new Uint16Array([1]) },
+    ]) {
+      expect(isWriteSaveFileMessage(broken)).toBe(false);
+    }
+    NOT_MESSAGES.forEach(value => expect(isWriteSaveFileMessage(value)).toBe(false));
+  });
+
+  it('a malformed request gives its requestId to be answered; anything else none', () => {
+    expect(malformedRequestId({ ...pick, filter: undefined })).toBe('7');
+    expect(malformedRequestId({ ...write, bytes: 'AQ==' })).toBe('8');
+    expect(malformedRequestId(pick)).toBeNull();
+    expect(malformedRequestId(write)).toBeNull();
+    expect(malformedRequestId({ ...write, requestId: 8 })).toBeNull();
+    expect(malformedRequestId({ type: 'somethingElse', requestId: '9' })).toBeNull();
+    expect(malformedRequestId(changed)).toBeNull();
+    NOT_MESSAGES.forEach(value => expect(malformedRequestId(value)).toBeNull());
+  });
+
+  it('pickSaveFileResult', () => {
+    const base = { type: 'pickSaveFileResult', requestId: '7' };
+    for (const result of [
+      { ...base, status: 'picked', token: 't', name: 'Calculator A.png' },
+      { ...base, status: 'cancelled' },
+      { ...base, status: 'failed', error: 'invalid-arguments' },
+      { ...base, status: 'failed', error: 'file-write-failed' },
+    ]) {
+      expect(isPickSaveFileResultMessage(result)).toBe(true);
+    }
+    for (const broken of [
+      { ...base, status: 'picked', name: 'a.png' },
+      { ...base, status: 'picked', token: 't' },
+      { ...base, status: 'failed' },
+      { ...base, status: 'failed', error: 'oops' },
+      { ...base, status: 'saved' },
+      { type: 'pickSaveFileResult', status: 'cancelled' },
+    ]) {
+      expect(isPickSaveFileResultMessage(broken)).toBe(false);
+    }
+    NOT_MESSAGES.forEach(value => expect(isPickSaveFileResultMessage(value)).toBe(false));
+  });
+
+  it('writeSaveFileResult', () => {
+    const base = { type: 'writeSaveFileResult', requestId: '8' };
+    expect(isWriteSaveFileResultMessage({ ...base, success: true })).toBe(true);
+    expect(
+      isWriteSaveFileResultMessage({ ...base, success: false, error: 'file-write-failed' })
+    ).toBe(true);
+    expect(
+      isWriteSaveFileResultMessage({ ...base, success: false, error: 'invalid-arguments' })
+    ).toBe(true);
+    for (const broken of [
+      { ...base, success: false },
+      { ...base, success: false, error: 'user-cancelled' },
+      { ...base, success: 'true' },
+      { type: 'writeSaveFileResult', success: true },
+    ]) {
+      expect(isWriteSaveFileResultMessage(broken)).toBe(false);
+    }
+    NOT_MESSAGES.forEach(value => expect(isWriteSaveFileResultMessage(value)).toBe(false));
   });
 });

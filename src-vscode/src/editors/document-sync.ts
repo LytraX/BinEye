@@ -60,6 +60,11 @@ export class DocumentSync {
     this.editors.delete(id);
   }
 
+  /** The editor said `ready` with the extension's protocol */
+  isReady(id: string): boolean {
+    return this.editors.get(id)?.ready ?? false;
+  }
+
   get editorCount(): number {
     return this.editors.size;
   }

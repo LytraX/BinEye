@@ -21,7 +21,7 @@ const SVG_FILTER: FileFilter = {
   defaultExt: '.svg',
 };
 
-// jsdom's Blob has no text()
+// jsdom's Blob has no text() or arrayBuffer()
 if (!Blob.prototype.text) {
   Blob.prototype.text = function (this: Blob) {
     return new Promise<string>((resolve, reject) => {
@@ -29,6 +29,17 @@ if (!Blob.prototype.text) {
       reader.onload = () => resolve(reader.result as string);
       reader.onerror = () => reject(new Error('Failed to read the Blob'));
       reader.readAsText(this);
+    });
+  };
+}
+
+if (!Blob.prototype.arrayBuffer) {
+  Blob.prototype.arrayBuffer = function (this: Blob) {
+    return new Promise<ArrayBuffer>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result as ArrayBuffer);
+      reader.onerror = () => reject(new Error('Failed to read the Blob'));
+      reader.readAsArrayBuffer(this);
     });
   };
 }
@@ -217,18 +228,141 @@ describe('saveExportFile: web', () => {
 });
 
 describe('saveExportFile: VS Code', () => {
-  it('says saving is not supported yet, and builds and saves nothing', async () => {
-    host.acquireVsCodeApi = () => ({ postMessage: jest.fn() });
+  type Answer = (message: Record<string, unknown>) => Record<string, unknown>;
+
+  /**
+   * A fake extension: records each request and answers it with `answers[type]` (with its
+   * `requestId`), as a window message, the way the webview receives it. Loads save-export with
+   * the host listener started, in the same module instance.
+   */
+  async function vscode(answers: Record<string, Answer>) {
+    const posted: Record<string, unknown>[] = [];
+    host.acquireVsCodeApi = () => ({
+      getState: () => ({}),
+      setState: () => undefined,
+      postMessage: (message: Record<string, unknown>) => {
+        posted.push(message);
+        calls.push(String(message.type));
+        const answer = answers[String(message.type)];
+        if (!answer) return;
+        setTimeout(() =>
+          window.dispatchEvent(
+            new MessageEvent('message', {
+              data: { requestId: message.requestId, ...answer(message) },
+            })
+          )
+        );
+      },
+    });
+    let module: SaveExportModule | undefined;
+    await jest.isolateModulesAsync(async () => {
+      (await import('@services/vscode/host')).startVscodeHost();
+      module = await import('./save-export');
+    });
+    if (!module) throw new Error('save-export did not load');
+    return { saveExportFile: module.saveExportFile, posted };
+  }
+
+  const picked: Answer = () => ({
+    type: 'pickSaveFileResult',
+    status: 'picked',
+    token: 'token-1',
+    name: 'sheet.png',
+  });
+  const written: Answer = () => ({ type: 'writeSaveFileResult', success: true });
+
+  it('a PNG: the dialog, then the build, then the bytes to the picked token', async () => {
     const downloads = captureDownloads();
-    const { saveExportFile, VSCODE_SAVE_UNSUPPORTED } = await load();
+    const { saveExportFile, posted } = await vscode({
+      pickSaveFile: picked,
+      writeSaveFile: written,
+    });
+
+    await expect(saveExportFile(building(png()), 'sheet.png', PNG_FILTER)).resolves.toBe('saved');
+    expect(calls).toEqual(['ready', 'pickSaveFile', 'build', 'writeSaveFile']);
+    expect(posted[1]).toEqual({
+      type: 'pickSaveFile',
+      requestId: expect.any(String) as string,
+      suggestedName: 'sheet.png',
+      filter: { name: 'PNG Image', extensions: ['png'] },
+    });
+    const write = posted[2] as { token: string; bytes: Uint8Array; requestId: string };
+    expect(write.token).toBe('token-1');
+    expect(write.bytes).toBeInstanceOf(Uint8Array);
+    expect(Array.from(write.bytes)).toEqual(PNG_BYTES);
+    expect(write.requestId).not.toBe(posted[1].requestId);
+    expect(downloads).toEqual([]);
+  });
+
+  it('an SVG: its UTF-8 bytes, with the SVG filter', async () => {
+    const { saveExportFile, posted } = await vscode({
+      pickSaveFile: picked,
+      writeSaveFile: written,
+    });
+    const text = '<svg><text>Δοκιμή</text></svg>\n';
+
+    await expect(
+      saveExportFile(building(new Blob([text], { type: 'image/svg+xml' })), 'φύλλο.svg', SVG_FILTER)
+    ).resolves.toBe('saved');
+    expect(posted[1]).toMatchObject({
+      suggestedName: 'φύλλο.svg',
+      filter: { name: 'SVG Image', extensions: ['svg'] },
+    });
+    const { bytes } = posted[2] as { bytes: Uint8Array };
+    expect(Buffer.from(bytes).toString('utf8')).toBe(text);
+  });
+
+  it('a cancelled dialog is "cancelled", and nothing is built or written', async () => {
+    const { saveExportFile } = await vscode({
+      pickSaveFile: () => ({ type: 'pickSaveFileResult', status: 'cancelled' }),
+      writeSaveFile: written,
+    });
+    const build = building(png());
+
+    await expect(saveExportFile(build, 'sheet.png', PNG_FILTER)).resolves.toBe('cancelled');
+    expect(calls).toEqual(['ready', 'pickSaveFile']);
+    expect(build).not.toHaveBeenCalled();
+  });
+
+  it('a failed build after the pick is thrown, and nothing is written', async () => {
+    const { saveExportFile } = await vscode({ pickSaveFile: picked, writeSaveFile: written });
+
+    await expect(saveExportFile(failingBuild(), 'sheet.png', PNG_FILTER)).rejects.toThrow(
+      'Nodes are not measured yet'
+    );
+    expect(calls).toEqual(['ready', 'pickSaveFile', 'build']);
+  });
+
+  it('a failed write is thrown with its error code', async () => {
+    const { saveExportFile } = await vscode({
+      pickSaveFile: picked,
+      writeSaveFile: () => ({
+        type: 'writeSaveFileResult',
+        success: false,
+        error: 'file-write-failed',
+      }),
+    });
+
+    await expect(saveExportFile(building(png()), 'sheet.png', PNG_FILTER)).rejects.toThrow(
+      'file-write-failed'
+    );
+    expect(calls).toEqual(['ready', 'pickSaveFile', 'build', 'writeSaveFile']);
+  });
+
+  it('a failed dialog is thrown before building', async () => {
+    const { saveExportFile } = await vscode({
+      pickSaveFile: () => ({
+        type: 'pickSaveFileResult',
+        status: 'failed',
+        error: 'invalid-arguments',
+      }),
+    });
     const build = building(png());
 
     await expect(saveExportFile(build, 'sheet.png', PNG_FILTER)).rejects.toThrow(
-      VSCODE_SAVE_UNSUPPORTED
+      'invalid-arguments'
     );
-    expect(VSCODE_SAVE_UNSUPPORTED).toBe('Saving exports is not supported in VS Code yet');
     expect(build).not.toHaveBeenCalled();
-    expect(downloads).toEqual([]);
   });
 });
 
