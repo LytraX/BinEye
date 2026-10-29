@@ -23,10 +23,22 @@
       "outFiles": [
         "${workspaceFolder}/src-vscode/out/**/*.js"
       ],
+      "preLaunchTask": "extension: watch"
+    },
+    {
+      // The webview loads the Vite dev server (`npm run dev`) instead of src-vscode/dist
+      "name": "Run BinEye Extension (Vite dev server)",
+      "type": "extensionHost",
+      "request": "launch",
+      "args": [
+        "--extensionDevelopmentPath=${workspaceFolder}/src-vscode"
+      ],
+      "outFiles": [
+        "${workspaceFolder}/src-vscode/out/**/*.js"
+      ],
       "preLaunchTask": "extension: watch",
       "env": {
-        "VSCODE_DEBUG_MODE": "true",
-        "NODE_ENV": "development"
+        "BINEYE_DEV_SERVER_URL": "http://localhost:5173"
       }
     },
   ]

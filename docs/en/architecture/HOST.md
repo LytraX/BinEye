@@ -195,6 +195,62 @@ Save As, Revert, undo/redo (one step per write from the app) and hot exit are VS
 editor's job is to keep every BinEye webview of a document showing that text, and to write the
 app's edits into it without overwriting anyone else's.
 
+### Loading the app
+
+`src-vscode/src/view.ts` gives the webview its HTML (`app-html.ts` writes it; tested without VS
+Code). The extension uses no Node API (`fs`, `path`, …), so it stays possible in vscode.dev; the one
+`process` read is the dev-server switch below, and it is guarded.
+
+- **Bundled (always, unless the switch is on):** the app built for the extension in
+  `src-vscode/dist` ([Building](#building-the-extension)). The entry script and CSS come from the
+  Vite manifest (`dist/.vite/manifest.json`), read with `workspace.fs.readFile` when an editor
+  opens (the resolve is async). Read at run time rather than inlined at build time, so the
+  extension's bundle doesn't depend on the order of the two builds and can't point at another
+  build's file names. A missing or broken manifest shows an error page in the editor. The
+  webview's only `localResourceRoots` is `dist/`.
+- **Dev server (development only):** when the extension runs in development mode
+  (`context.extensionMode === ExtensionMode.Development`, an Extension Development Host) **and**
+  the environment variable `BINEYE_DEV_SERVER_URL` is an http(s) URL, e.g.
+  `http://localhost:5173`, the webview loads the app from that Vite dev server (`/@vite/client`,
+  `/main.tsx` and React Fast Refresh's preamble) and HMR works. The launch configuration
+  "Run BinEye Extension (Vite dev server)" (`.vscode/launch.json`) sets it; "Run Bineye Extension"
+  doesn't and loads `dist/`. An installed extension (production mode) ignores the variable. Vite's
+  `server.origin` is `http://localhost:5173`, so the CSS's font URLs name the dev server and not
+  the webview's own origin.
+
+**Content Security Policy** (a `<meta>` in the HTML; `contentSecurityPolicy` in `app-html.ts`).
+The nonce is 128 bits from `crypto.getRandomValues`, new for every HTML. Bundled, with
+`cspSource` the webview's resource origin:
+
+| Directive | Value | Needed by |
+| --- | --- | --- |
+| `default-src` | `'none'` | everything not listed is refused |
+| `script-src` | `'nonce-…'` | the entry module (the bundle is one file, so nothing else); no inline scripts, no `eval` |
+| `style-src` | `cspSource 'unsafe-inline'` | the app's CSS file; the styles emotion (MUI Joy) injects |
+| `font-src` | `cspSource` | Inter (`@fontsource`, from the CSS) |
+| `img-src` | `data:` | the PNG export loads its SVG from a `data:` URL (`rasterize.ts`) |
+| `connect-src` | `cspSource` | the SVG export fetches the Inter woff2 again to embed it (`fonts.ts`) |
+| `base-uri`, `form-action` | `'none'` | not used |
+
+The dev-server page has the same directives with the dev server's origin in place of `cspSource`
+(`script-src` also allows that origin, since its modules are separate files), plus the HMR socket
+(`ws://…`, or `wss://` for https) in `connect-src`. Checked in VS Code Insiders 1.145 (task 42): an
+installed `.vsix` shows no CSP message through open, edit, undo, save, SVG and PNG export, copy and
+a new document, and an inline script or an outside image injected into the page is refused.
+
+### Building the extension
+
+`npm run build:vscode` (from the repository root) builds the app with `vite build --mode vscode`
+straight into `src-vscode/dist` (not through the root `dist/`, which is the C++ build's input), then
+type-checks and bundles the extension (`npm run --prefix src-vscode package`: `esbuild.js
+--production` into `src-vscode/out/extension.js`). The `vscode` mode leaves out what only the web
+app needs: the PWA plugin (service worker, workbox, `manifest.webmanifest`) and `public/` (favicons,
+`app-icons/`); source maps are off. `vsce package` in `src-vscode` runs `vscode:prepublish`, which
+is `build:vscode`, so a package always has a fresh build. `.vscodeignore` also leaves out Vite's
+`dist/index.html` (the extension writes its own HTML), the source SVGs in `assets/` (the manifest's
+icons are the PNGs), `esbuild.js`, maps and `node_modules/`: the extension has no runtime
+dependencies, everything it imports is bundled.
+
 ### Protocol
 
 Types and guards: `src-shared/typescript/host/vscode-protocol.ts`, imported by the app and bundled

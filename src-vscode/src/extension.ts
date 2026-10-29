@@ -1,14 +1,12 @@
 import * as vscode from 'vscode';
 import { createEmptyDocument } from '@shared/format/document/new-document';
 import { serializeDocument } from '@shared/format/document/serialize';
-import { logger } from './utils/logger';
+import { enableLogging, logger } from './utils/logger';
 import { BinEyeWordsEditorProvider } from './editors/words-editor-provider';
-import { getBinEyeContent } from './view';
-
-const isDevelopment =
-  process.env.NODE_ENV === 'development' || process.env.VSCODE_DEBUG_MODE === 'true';
+import { appRoot, getBinEyeContent } from './view';
 
 export function activate(context: vscode.ExtensionContext) {
+  enableLogging(context.extensionMode !== vscode.ExtensionMode.Production);
   logger.info('Extension activating START');
 
   try {
@@ -98,16 +96,14 @@ export function activate(context: vscode.ExtensionContext) {
 
     context.subscriptions.push(vscode.window.registerWebviewViewProvider('bineyeView', provider));
 
-    const disposable = vscode.commands.registerCommand('bineye.openApp', () => {
+    const disposable = vscode.commands.registerCommand('bineye.openApp', async () => {
       const panel = vscode.window.createWebviewPanel('bineyeApp', 'BinEye', vscode.ViewColumn.One, {
         enableScripts: true,
         retainContextWhenHidden: true,
-        localResourceRoots: isDevelopment
-          ? [] // No local resources needed for dev server
-          : [vscode.Uri.joinPath(context.extensionUri, 'dist')],
+        localResourceRoots: [appRoot(context.extensionUri)],
       });
 
-      panel.webview.html = getBinEyeContent(panel.webview, context.extensionUri);
+      panel.webview.html = await getBinEyeContent(panel.webview, context);
     });
 
     context.subscriptions.push(disposable);
