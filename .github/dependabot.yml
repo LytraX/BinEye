@@ -1,0 +1,14 @@
+# Keeps the actions' commit SHAs (and their version comments) current: one grouped PR a month, for
+# GitHub Actions only (npm updates stay manual). Each PR costs one checks.yml run.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    # "/" covers .github/workflows; the local composite action is listed on its own
+    directories:
+      - /
+      - /.github/actions/setup-vcpkg
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ['*']
