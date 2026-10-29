@@ -92,6 +92,49 @@ The pinned versions (actions by commit SHA, runner images, the webview fork's co
 `appimagetool` and the AppImage runtime with their SHA-256) are at the top of the workflow;
 Dependabot proposes action updates once a month.
 
+### Deploying (`deploy.yml`)
+
+`.github/workflows/deploy.yml` puts a successful `build.yml` run's files on the server. It builds
+nothing; it takes the run's artifacts, so deploy within their 7 days. Run it by hand:
+
+```sh
+gh workflow run deploy.yml -f target=next -f run-id=<build.yml run id>         # https://bineye-next.lytrax.io
+gh workflow run deploy.yml -f target=production -f run-id=<run of tag v2.0.0>  # https://bineye.lytrax.io
+```
+
+- **next** (a test site on its own origin, so its storage and service worker never touch
+  production's): any successful `build.yml` run with the web artifact. It uploads whichever
+  download artifacts the run has, so a run without macOS is fine.
+- **production:** only a run built from a `v*` tag of a final version (`v2.0.0`, not an RC), the
+  tag still on the run's commit, with every artifact (web, Windows, macOS, Linux, `.vsix`).
+  Anything else is refused before the server is contacted.
+
+What goes where (the docroot of the target site):
+
+| Path | Contents |
+| --- | --- |
+| `/` | the web app (`BinEye-<v>-web`) with its `.htaccess`, `sw.js` and the manifest |
+| `/docs/en/app/` | `docs/en/app/` of the run's commit (privacy policy, about, links) |
+| `/downloads/<v>/` | the installer, the portable exe, the macOS zips, the AppImage, `bineye-<v>.vsix` and `SHA256SUMS`. No MSIX: it's unsigned and only for the Store (upload it from the `windows` artifact) |
+| `/downloads/latest.json` | version, date, and per file its name, URL, size and SHA-256 (final versions only) |
+| `/downloads/.htaccess` | the 302s of the stable links `win64-installer`, `win64-portable`, `macos-arm64`, `macos-x64`, `linux-x64-appimage` to this version (final versions only; the docs, the Store listing and the blog use them) |
+
+The upload order is downloads, docs, the web assets, `index.html`, `sw.js`, then `latest.json` and
+the redirects: `index.html` comes after the files it names, and `sw.js` after `index.html` (the new
+service worker precaches `index.html` when it installs, so it must find the new one). Nothing is
+ever deleted: older versions' downloads stay, and so do old hashed assets, which tabs still running
+an older version may load. Files are compared by content, so deploying the same run again sends
+nothing.
+
+The server allows each target's deploy key (`DEPLOY_KEY_NEXT`, `DEPLOY_KEY_PRODUCTION`, with
+`DEPLOY_KNOWN_HOSTS`) only to upload into that site (`rrsync -wo -no-del`): it can't read, list
+or delete. So the last step checks the result over https: the served files match the uploaded ones,
+the downloads match `SHA256SUMS`, and the redirects point at this version. One deploy per target runs
+at a time, and a running deploy is never cancelled.
+
+After a production deploy that replaces a 1.5.x site, purge `https://bineye.lytrax.io/sw.js` in
+Cloudflare: 1.5.x served it as `immutable` for a year, and Cloudflare keeps that copy.
+
 Changes users see go in [CHANGELOG.md](CHANGELOG.md) (the extension's own notes:
 [src-vscode/CHANGELOG.md](src-vscode/CHANGELOG.md)).
 
