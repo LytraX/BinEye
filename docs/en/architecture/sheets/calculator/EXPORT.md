@@ -1,7 +1,7 @@
 Status: Approved (2026-10-28). The open questions were answered as recommended. Built: task 25
 (scene, walker, renderer), task 26 (CSS features, canvas drawers, skip markers), task 27 (Export
 menu, web saving), task 28 (e2e scripts, fixtures, golden SVGs) and task 29 (desktop binary write,
-file I/O fixes, pick-first saving). Task 30 (VS Code) is not built yet.
+file I/O fixes, pick-first saving). Task 30 (VS Code) was built as task 41 (E2).
 
 # Calculator Sheet: Export
 
@@ -436,7 +436,7 @@ dialog opens right after the click, so the browser's picker always has the click
 3. the write (`FileSystemAdapter.writeSaveFile`).
 
 A failed build after a successful pick is thrown and shown with `exportFailed`. What is left on
-disk: nothing on the desktop (its dialog creates no file); on the web see below. The toolbar's
+disk: nothing on the desktop and in VS Code (their dialogs create no file); on the web see below. The toolbar's
 spinner runs from the click, through the dialog, to the write.
 
 ### Web
@@ -525,36 +525,41 @@ spinner runs from the click, through the dialog, to the write.
 
 ### VS Code
 
-- Exists: nothing for export. `fileSystem.saveFile` throws in VS Code, so export uses
-  `downloadBlob` there, and an anchor download inside a webview doesn't save a file (the webview is a
-  sandboxed iframe; not verified in this task).
-  Messages today: the typed protocol in `src-shared/typescript/host/vscode-protocol.ts`
-  ([Hosts](../../../HOST.md#protocol)): `ready` and `documentChanged` (webview → custom editor),
-  `loadDocument` and `protocolMismatch` back. Requests with a `requestId`, as below, are meant to
-  be added there. The "Open App" panel (`src-vscode/src/extension.ts`) has no message handler for
-  the app.
-- Missing, a request and its reply:
+Built in task 41 (E2; planned as task 30). The custom editor's webview can't write files; the
+extension does, through two [requests](../../HOST.md#requests) of the typed protocol
+(`src-shared/typescript/host/vscode-protocol.ts`), the same two steps as on the other hosts:
 
-  ```ts
-  // webview → extension
-  { type: 'saveExport', requestId: string, fileName: string, mimeType: 'image/svg+xml' | 'image/png', base64: string }
-  // extension → webview
-  { type: 'saveExportResult', requestId: string, status: 'saved' | 'cancelled' | 'failed', error?: string }
-  ```
+1. `FileSystemAdapter.pickSaveFile` posts `pickSaveFile { requestId, suggestedName, filter }`
+   (the filter's extensions without the dot). The extension shows `window.showSaveDialog`:
+   - default: the document's folder plus `suggestedName`; for an untitled document, the first
+     workspace folder plus the name; without a workspace, VS Code's default folder;
+   - file type: the filter only (`SVG Image` `*.svg` or `PNG Image` `*.png`).
 
-  - Extension: one handler (`src-vscode/src/export-save.ts`) used by both webviews:
-    - `vscode.window.showSaveDialog({ defaultUri, filters })`, where `defaultUri` is the document's
-      folder plus `fileName` (the workspace folder for an untitled document) and `filters` is
-      `{ 'SVG Image': ['svg'] }` or `{ 'PNG Image': ['png'] }`;
-    - then `vscode.workspace.fs.writeFile(uri, Buffer.from(base64, 'base64'))`;
-    - then the reply.
-  - App: `saveExportFile` posts through `vscodeApi` and awaits the reply with the same `requestId`
-    (a `message` listener, 60 s timeout).
-- Order: with the VS Code extension work (Phase E), after the merge, unless the user wants every
-  host before it (Q3). Until then the Export menu stays enabled in VS Code but shows the
-  `exportFailed` snack with "Saving exports is not supported in VS Code yet" instead of downloading
-  nothing (built in task 27: `saveExportFile` throws it, `VSCODE_SAVE_UNSUPPORTED`; English only,
-  not an i18n key, as task 30 removes it).
+   It answers `picked` with a **token** and the chosen file's name, or `cancelled` (the app's
+   `'cancelled'`: silent, nothing built). The app never sees the path; the handle it keeps is
+   `{ name, token }`.
+2. `build()`.
+3. `FileSystemAdapter.writeSaveFile` posts `writeSaveFile { requestId, token, bytes }`: the Blob's
+   bytes as a `Uint8Array` (webview messages carry typed arrays without base64), SVG and PNG
+   alike. The extension writes them with `workspace.fs.writeFile` to the token's file and answers
+   `success`, or `file-write-failed` / `invalid-arguments`, which `saveExportFile` throws and the
+   toolbar shows with `exportFailed`.
+
+Rules:
+- **The extension writes only what the user picked.** A token is single use and belongs to the
+  editor it was given to; an unknown, used or other editor's token writes nothing
+  (`invalid-arguments`). Unused tokens are dropped when their editor closes. `discardPickedFile`
+  has nothing to do: VS Code's dialog creates no file.
+- The dialog step has no timeout; the write step fails after 60 s without an answer. A protocol
+  mismatch rejects pending requests.
+- `saveFile` (documents) still throws in VS Code: the extension saves the text document.
+- The extension uses only `window` and `workspace.fs`, no Node `fs` or `path`.
+
+Checked in VS Code Insiders 1.145 (Extension Development Host, task 41): SVG, PNG 1× and 4× saved
+byte-identical to the exported Blob (the largest, the all-kinds sheet at 4×: 9660 × 6712 px,
+4,059,833 bytes); cancel; a saved and an untitled document's default folder; a Greek folder and
+file name; overwriting; a failed write (a read-only file) shows `exportFailed`; the simple and the
+native Windows dialog.
 
 ## Testing
 
@@ -649,7 +654,7 @@ README), normalised by the codec and part of the v2 round-trip test:
 | 27 | **Export menu and web saving** (built) | `calculator-sheet-toolbar.tsx` (menu, scale, progress), words settings `exportPngScale`, i18n keys, `save-export.ts`, `FileSystemAdapter.saveFile` with Blob | Browser: one toolbar row at 1584 px; SVG and PNG through the picker; cancel is silent; the scale is remembered after a reload | M | before merge |
 | 28 | **e2e and goldens** (built) | `scripts/e2e/export-scenes.mjs`, `scripts/e2e/export-vs-screen.mjs`, the fixtures above, committed scene fixtures and golden SVGs | The scripts pass on the fixtures; the README says how to run them | M | before merge |
 | 29 | **Desktop binary write, file I/O, pick-first** (built) | `FileSystemBindings.{h,cpp}` `writeBinaryFile`, `global.d.ts`, `save-export.ts` (pick first on the web and the desktop), `FileSystemAdapter.pickSaveFile`/`writeSaveFile`; desktop save result checked | Also fixes `readFile`/`writeFile`: binary mode (no `\n` → `\r\n` on Windows) and UTF-8 paths (`std::filesystem::u8path`), which affect document saving too. Build the desktop app; export SVG and PNG from it; a non-ASCII file name for the PNG and for a saved document; a saved document keeps LF line endings | S–M | before merge (Q2) |
-| 30 | **VS Code saving** | `src-vscode/src/export-save.ts`, both webviews' handlers, `save-export.ts` VS Code branch | Extension Development Host: SVG and PNG saved from the custom editor and the Open App panel; cancel | M | after merge, Phase E (Q3) |
+| 30 | **VS Code saving** (built as task 41, E2) | `vscode-protocol.ts` (`pickSaveFile`/`writeSaveFile` requests), `src-app/services/vscode/requests.ts`, `FileSystemAdapter` VS Code branches, `src-vscode/src/editors/save-file.ts` and `save-file-host.ts`; `save-export.ts` VS Code branch removed | Extension Development Host: SVG and PNG saved from the custom editor; cancel; default folders; non-ASCII names; overwrite; a failed write | M | after merge, Phase E (Q3) |
 
 25 → 26 → 27 → 28 → 29, then the merge; 30 with the extension work. 27 and 29 don't depend on 26
 and can swap with it if useful.

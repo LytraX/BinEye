@@ -16,8 +16,17 @@
  *   when that is still the last load it sent to the webview; otherwise the text changed underneath
  *   and the write is dropped (the newer load is on its way).
  *
- * Request/response pairs (task E2, export saving) will carry a `requestId` that the response
- * repeats. Messages of a type a side doesn't know are ignored.
+ * Requests (export saving, two steps like `FileSystemAdapter.pickSaveFile`/`writeSaveFile`) carry
+ * a `requestId` that the answer repeats:
+ * - `pickSaveFile { requestId, suggestedName, filter }`: the extension shows its save dialog and
+ *   answers `pickSaveFileResult` with `status: 'picked'` and a `token` for the chosen file (and its
+ *   `name`), or `status: 'cancelled'`, or `status: 'failed'` with an error code. The webview never
+ *   sees or sends a path: the token stands for the file the user chose, in that editor, once.
+ * - `writeSaveFile { requestId, token, bytes }`: the extension writes `bytes` to the token's file
+ *   and answers `writeSaveFileResult { success }` (with `error` when it failed).
+ *
+ * A request the extension can't read but whose `requestId` it can is answered as failed with
+ * `invalid-arguments`. Messages of a type a side doesn't know are ignored.
  */
 
 /** Bumped when a message changes shape or meaning. The webview and the extension must match. */
@@ -42,7 +51,36 @@ export interface DocumentChangedMessage {
   revision: number;
 }
 
-export type WebviewToExtensionMessage = ReadyMessage | DocumentChangedMessage;
+/** A save dialog's file type: `{ name: 'PNG Image', extensions: ['png'] }` (no dots) */
+export interface SaveFileFilter {
+  name: string;
+  extensions: string[];
+}
+
+export interface PickSaveFileMessage {
+  type: 'pickSaveFile';
+  requestId: string;
+  /** The file name the dialog suggests, e.g. `Calculator A.png` */
+  suggestedName: string;
+  filter: SaveFileFilter;
+}
+
+export interface WriteSaveFileMessage {
+  type: 'writeSaveFile';
+  requestId: string;
+  /** The `token` of a `pickSaveFileResult` of this webview, not used yet */
+  token: string;
+  /** The file's bytes (webview messages carry typed arrays as they are) */
+  bytes: Uint8Array;
+}
+
+export type WebviewRequestMessage = PickSaveFileMessage | WriteSaveFileMessage;
+
+export type WebviewToExtensionMessage =
+  | ReadyMessage
+  | DocumentChangedMessage
+  | PickSaveFileMessage
+  | WriteSaveFileMessage;
 
 // extension → webview
 
@@ -63,7 +101,33 @@ export interface ProtocolMismatchMessage {
   protocol: number;
 }
 
-export type ExtensionToWebviewMessage = LoadDocumentMessage | ProtocolMismatchMessage;
+/** The host error codes, as the desktop's file bindings use them */
+export type SaveFileError = 'invalid-arguments' | 'file-write-failed';
+
+export type PickSaveFileResultMessage = { type: 'pickSaveFileResult'; requestId: string } & (
+  | {
+      status: 'picked';
+      /** Stands for the chosen file in `writeSaveFile` */
+      token: string;
+      /** The chosen file's name (the last segment of its path) */
+      name: string;
+    }
+  | { status: 'cancelled' }
+  | { status: 'failed'; error: SaveFileError }
+);
+
+export type WriteSaveFileResultMessage = { type: 'writeSaveFileResult'; requestId: string } & (
+  | { success: true }
+  | { success: false; error: SaveFileError }
+);
+
+export type ExtensionResponseMessage = PickSaveFileResultMessage | WriteSaveFileResultMessage;
+
+export type ExtensionToWebviewMessage =
+  | LoadDocumentMessage
+  | ProtocolMismatchMessage
+  | PickSaveFileResultMessage
+  | WriteSaveFileResultMessage;
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
@@ -116,4 +180,78 @@ export function readyProtocol(message: ReadyMessage): number {
  */
 export function isLegacyExtensionMessage(value: unknown): boolean {
   return isObject(value) && (value.type === 'loadSession' || value.type === 'reloadSession');
+}
+
+function isRequestId(value: unknown): value is string {
+  return typeof value === 'string' && value.length > 0;
+}
+
+function isSaveFileFilter(value: unknown): value is SaveFileFilter {
+  return (
+    isObject(value) &&
+    typeof value.name === 'string' &&
+    Array.isArray(value.extensions) &&
+    value.extensions.length > 0 &&
+    value.extensions.every(extension => typeof extension === 'string' && extension.length > 0)
+  );
+}
+
+function isSaveFileError(value: unknown): value is SaveFileError {
+  return value === 'invalid-arguments' || value === 'file-write-failed';
+}
+
+export function isPickSaveFileMessage(value: unknown): value is PickSaveFileMessage {
+  return (
+    isObject(value) &&
+    value.type === 'pickSaveFile' &&
+    isRequestId(value.requestId) &&
+    typeof value.suggestedName === 'string' &&
+    isSaveFileFilter(value.filter)
+  );
+}
+
+export function isWriteSaveFileMessage(value: unknown): value is WriteSaveFileMessage {
+  return (
+    isObject(value) &&
+    value.type === 'writeSaveFile' &&
+    isRequestId(value.requestId) &&
+    typeof value.token === 'string' &&
+    value.bytes instanceof Uint8Array
+  );
+}
+
+/**
+ * A `pickSaveFile` or `writeSaveFile` the extension can't read (a guard refuses it), with the
+ * `requestId` to answer it with; null for anything else, which is ignored.
+ */
+export function malformedRequestId(value: unknown): string | null {
+  if (!isObject(value) || !isRequestId(value.requestId)) return null;
+  if (value.type === 'pickSaveFile') return isPickSaveFileMessage(value) ? null : value.requestId;
+  if (value.type === 'writeSaveFile') return isWriteSaveFileMessage(value) ? null : value.requestId;
+  return null;
+}
+
+export function isPickSaveFileResultMessage(value: unknown): value is PickSaveFileResultMessage {
+  if (!isObject(value) || value.type !== 'pickSaveFileResult' || !isRequestId(value.requestId)) {
+    return false;
+  }
+  switch (value.status) {
+    case 'picked':
+      return typeof value.token === 'string' && typeof value.name === 'string';
+    case 'cancelled':
+      return true;
+    case 'failed':
+      return isSaveFileError(value.error);
+    default:
+      return false;
+  }
+}
+
+export function isWriteSaveFileResultMessage(value: unknown): value is WriteSaveFileResultMessage {
+  return (
+    isObject(value) &&
+    value.type === 'writeSaveFileResult' &&
+    isRequestId(value.requestId) &&
+    (value.success === true || (value.success === false && isSaveFileError(value.error)))
+  );
 }

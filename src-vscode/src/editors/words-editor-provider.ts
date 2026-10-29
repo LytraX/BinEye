@@ -8,11 +8,14 @@ import {
 import { getBinEyeContent } from '../view';
 import { logger } from '../utils/logger';
 import { DocumentSync, fileNameOfPath } from './document-sync';
+import { SaveFileRequests } from './save-file';
+import { saveFileHost } from './save-file-host';
 
 /**
  * The BinEye editor for `*.words.bineye` text documents. The protocol with the webview is in
  * `src-shared/typescript/host/vscode-protocol.ts`; keeping the editors of a document in step with
- * it is `DocumentSync`'s job (docs/en/architecture/HOST.md#vs-code).
+ * it is `DocumentSync`'s job, and saving exports `SaveFileRequests`'s
+ * (docs/en/architecture/HOST.md#vs-code).
  */
 export class BinEyeWordsEditorProvider implements vscode.CustomTextEditorProvider {
   // Store backups for untitled documents
@@ -20,6 +23,11 @@ export class BinEyeWordsEditorProvider implements vscode.CustomTextEditorProvide
 
   /** The sync of each document with an open BinEye editor, by URI */
   private readonly syncs = new Map<string, DocumentSync>();
+
+  /** The files picked in export save dialogs, for all editors */
+  private readonly saveFiles = new SaveFileRequests<vscode.Uri>(undefined, (message, error) =>
+    logger.error(message, error)
+  );
 
   private nextEditorId = 1;
 
@@ -84,6 +92,7 @@ export class BinEyeWordsEditorProvider implements vscode.CustomTextEditorProvide
 
     const editorId = String(this.nextEditorId++);
     documentSync.addEditor(editorId, message => void webviewPanel.webview.postMessage(message));
+    const saveHost = saveFileHost(document);
 
     const messageSubscription = webviewPanel.webview.onDidReceiveMessage(
       async (message: unknown) => {
@@ -107,6 +116,9 @@ export class BinEyeWordsEditorProvider implements vscode.CustomTextEditorProvide
             .catch((error: unknown) => {
               logger.error('Writing the document failed:', error);
             });
+        } else if (documentSync.isReady(editorId)) {
+          const response = await this.saveFiles.handle(editorId, message, saveHost);
+          if (response) void webviewPanel.webview.postMessage(response);
         }
       }
     );
@@ -114,6 +126,7 @@ export class BinEyeWordsEditorProvider implements vscode.CustomTextEditorProvide
     webviewPanel.onDidDispose(() => {
       messageSubscription.dispose();
       documentSync.removeEditor(editorId);
+      this.saveFiles.dropEditor(editorId);
       if (documentSync.editorCount === 0) {
         this.syncs.delete(key);
       }

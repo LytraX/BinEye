@@ -1,8 +1,9 @@
 /**
  * The app in a VS Code webview: the one listener for the extension's messages, started with the
  * app (`main.tsx`) and alive as long as the page. It says `ready`, then applies every
- * `loadDocument` (the text document after any change the webview didn't make) and shows a
- * protocol mismatch or an unreadable document as an error.
+ * `loadDocument` (the text document after any change the webview didn't make), passes the answers
+ * to requests on (`requests.ts`), and shows a protocol mismatch or an unreadable document as an
+ * error.
  * Spec: docs/en/architecture/HOST.md#vs-code; the protocol: `@shared/host/vscode-protocol`.
  */
 import i18n from 'i18next';
@@ -20,6 +21,7 @@ import { openDocument } from '@/words/stores';
 import { vscodeApi } from '@utils/system';
 import pkg from '@root/package.json';
 import { postToExtension, setLoadedRevision } from './channel';
+import { closeRequests, handleExtensionResponse } from './requests';
 
 export type VscodeHostState =
   /** Before the first `loadDocument` */
@@ -70,19 +72,15 @@ export function applyLoadDocument(message: LoadDocumentMessage): void {
 }
 
 function showProtocolMismatch(extensionProtocol: number): void {
-  // Nothing is loaded from now on, so nothing can be sent
+  const message = i18n.t('messages.vscode.protocolMismatch', {
+    tool: pkg.displayName,
+    app: VSCODE_PROTOCOL_VERSION,
+    extension: extensionProtocol,
+  });
+  // Nothing is loaded from now on, so nothing can be sent, and no request will be answered
   setLoadedRevision(null);
-  useVscodeHostStore.setState(
-    {
-      status: 'error',
-      message: i18n.t('messages.vscode.protocolMismatch', {
-        tool: pkg.displayName,
-        app: VSCODE_PROTOCOL_VERSION,
-        extension: extensionProtocol,
-      }),
-    },
-    true
-  );
+  closeRequests(message);
+  useVscodeHostStore.setState({ status: 'error', message }, true);
 }
 
 /** Set once the extension reported a protocol mismatch: nothing it sends is applied after that */
@@ -91,6 +89,8 @@ let mismatch = false;
 /** Handle a message from the extension; anything that isn't one of its messages is ignored */
 export function handleExtensionMessage(data: unknown): void {
   if (mismatch) return;
+
+  if (handleExtensionResponse(data)) return;
 
   if (isLoadDocumentMessage(data)) {
     applyLoadDocument(data);

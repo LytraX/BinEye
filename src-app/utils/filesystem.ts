@@ -1,4 +1,5 @@
 import type { DialogResult, ReadFileResult, WriteResult } from '@shared/host/bindings';
+import { requestPickSaveFile, requestWriteSaveFile } from '@services/vscode/requests';
 import { isCppBackend, isVSCode } from './system';
 
 /**
@@ -8,6 +9,8 @@ export interface BinEyeFileHandle {
   path?: string;
   name: string;
   handle?: FileSystemFileHandle; // For File System Access API
+  /** VS Code: the extension's token for the file picked in its save dialog (single use) */
+  token?: string;
 }
 
 /**
@@ -63,6 +66,13 @@ async function writeToHandle(handle: FileSystemFileHandle, content: string | Blo
   await writable.close();
 }
 
+/** A Blob's or a text's bytes (a text as UTF-8) */
+async function contentBytes(content: string | Blob): Promise<Uint8Array> {
+  return typeof content === 'string'
+    ? new TextEncoder().encode(content)
+    : new Uint8Array(await content.arrayBuffer());
+}
+
 /** The base64 data of a `data:` URL (`FileReader.readAsDataURL`): everything after the comma */
 export function base64FromDataUrl(dataUrl: string): string {
   const comma = dataUrl.indexOf(',');
@@ -93,7 +103,8 @@ export function blobToBase64(blob: Blob): Promise<string> {
  * - Desktop (C++ backend): Uses native file dialogs and file I/O
  * - Web (modern): Uses File System Access API
  * - Web (legacy): Uses traditional file input/download
- * - VSCode extension: Uses VSCode API (if needed)
+ * - VSCode extension: the extension's save dialog and file writes, for exports
+ *   (`pickSaveFile`/`writeSaveFile`); documents are the extension's text documents
  */
 export class FileSystemAdapter {
   private readonly supportsFSA: boolean;
@@ -163,7 +174,7 @@ export class FileSystemAdapter {
       }
       return { path: result.path, name: FileSystemAdapter.getFileNameFromPath(result.path) };
     } else if (isVSCode) {
-      throw new Error('VSCode file saving should be handled by the extension');
+      return this.pickSaveFileVscode(suggestedName, filter);
     } else if (this.supportsFSA) {
       try {
         const handle = await window.showSaveFilePicker({
@@ -195,7 +206,7 @@ export class FileSystemAdapter {
       }
       return { success: true, fileHandle };
     } else if (isVSCode) {
-      throw new Error('VSCode file saving should be handled by the extension');
+      return this.writeSaveFileVscode(fileHandle, content);
     } else if (fileHandle.handle) {
       await writeToHandle(fileHandle.handle, content);
       return { success: true, fileHandle };
@@ -208,7 +219,8 @@ export class FileSystemAdapter {
    * Nothing will be written to a picked file (making the content failed): remove the empty file
    * Chromium's picker creates for a new name. Only a file that is still empty and was modified
    * since `pickedAt` (`Date.now()` before the picker) is removed, so an existing file the user
-   * chose to overwrite is kept. The desktop dialog creates no file; a download has none yet.
+   * chose to overwrite is kept. The desktop's and VS Code's dialogs create no file (in VS Code the
+   * unused token is dropped with the editor); a download has none yet.
    */
   async discardPickedFile(fileHandle: BinEyeFileHandle, pickedAt: number): Promise<void> {
     const handle = fileHandle.handle as RemovableFileHandle | undefined;
@@ -221,6 +233,39 @@ export class FileSystemAdapter {
     } catch (error) {
       console.warn('Could not remove the empty file after a failed save:', error);
     }
+  }
+
+  // ==================== VS Code Methods ====================
+
+  /** The extension's save dialog; the file is a token only the extension can resolve */
+  private async pickSaveFileVscode(
+    suggestedName?: string,
+    filter?: FileFilter
+  ): Promise<BinEyeFileHandle | 'cancelled'> {
+    const result = await requestPickSaveFile(suggestedName || 'untitled', {
+      name: filter?.name ?? 'All Files',
+      // VS Code's filters take extensions without the dot
+      extensions: filter?.extensions.map(ext => ext.replace(/^\./, '')) ?? ['*'],
+    });
+    switch (result.status) {
+      case 'picked':
+        return { name: result.name, token: result.token };
+      case 'cancelled':
+        return 'cancelled';
+      case 'failed':
+        throw new Error(result.error);
+    }
+  }
+
+  private async writeSaveFileVscode(
+    fileHandle: BinEyeFileHandle,
+    content: string | Blob
+  ): Promise<SaveFileResult> {
+    if (!fileHandle.token) {
+      return { success: false, error: 'invalid-arguments' };
+    }
+    const result = await requestWriteSaveFile(fileHandle.token, await contentBytes(content));
+    return result.success ? { success: true, fileHandle } : { success: false, error: result.error };
   }
 
   // ==================== C++ Backend Methods ====================
