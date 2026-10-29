@@ -1,21 +1,37 @@
 {
   "name": "bineye",
   "displayName": "BinEye",
-  "version": "1.0.4",
-  "description": "",
+  "version": "2.0.0",
+  "description": "Edit BinEye Words documents (.words.bineye) in VS Code: number sheets with bits and formats, calculator sheets, and SVG/PNG export.",
   "icon": "assets/appicon.png",
-  "keywords": [],
-  "author": "Christos Lytras",
-  "license": "ISC",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/clytras/BinEye.git"
+  "galleryBanner": {
+    "color": "#22262D",
+    "theme": "dark"
   },
+  "categories": [
+    "Visualization",
+    "Other"
+  ],
+  "keywords": [
+    "binary",
+    "hex",
+    "bits",
+    "bitwise",
+    "integer",
+    "float",
+    "number base",
+    "converter",
+    "calculator",
+    "bineye"
+  ],
+  "author": "Christos Lytras",
+  "publisher": "lytrax",
+  "license": "SEE LICENSE IN LICENSE.md",
+  "private": true,
   "type": "commonjs",
   "main": "./out/extension.js",
-  "publisher": "lytrax",
   "engines": {
-    "vscode": "^1.104.0"
+    "vscode": "^1.90.0"
   },
   "contributes": {
     "languages": [
@@ -25,7 +41,7 @@
           ".words.bineye"
         ],
         "aliases": [
-          "BinEye Words Session"
+          "BinEye Words Document"
         ],
         "icon": {
           "light": "assets/wordsicon.png",
@@ -48,37 +64,14 @@
     "commands": [
       {
         "command": "bineye.words.newDocument",
-        "title": "BinEye Words Document",
+        "title": "New BinEye Words Document",
         "shortTitle": "BinEye Words Document"
-      },
-      {
-        "command": "bineye.openApp",
-        "title": "BinEye: Open App"
       }
     ],
     "menus": {
       "file/newFile": [
         {
           "command": "bineye.words.newDocument"
-        }
-      ]
-    },
-    "viewsContainers": {
-      "activitybar": [
-        {
-          "id": "bineyeContainer",
-          "title": "BinEye",
-          "icon": "assets/bineye-mono.png"
-        }
-      ]
-    },
-    "views": {
-      "bineyeContainer": [
-        {
-          "type": "webview",
-          "id": "bineyeView",
-          "name": "BinEye",
-          "icon": "assets/bineye-mono.png"
         }
       ]
     }
@@ -91,11 +84,12 @@
     "watch:tsc": "tsc --noEmit --watch --project tsconfig.json",
     "vscode:prepublish": "npm run --prefix .. build:vscode",
     "package": "npm run check-types && node esbuild.js --production",
-    "publish": "node scripts/publish.mjs"
+    "vsix": "vsce package --allow-missing-repository --no-rewrite-relative-links",
+    "publish:marketplace": "node scripts/publish.mjs"
   },
   "devDependencies": {
     "@types/node": "^24.7.0",
-    "@types/vscode": "^1.104.0",
+    "@types/vscode": "~1.90.0",
     "@vscode/vsce": "^3.6.2",
     "esbuild": "^0.25.11",
     "npm-run-all": "^4.1.5",

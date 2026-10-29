@@ -1,6 +1,6 @@
 # BinEye Extension License
 
-Copyright (c) 2025 Christos Lytras. All rights reserved.
+Copyright (c) 2025–2026 Christos Lytras. All rights reserved.
 
 ## Terms of Use
 

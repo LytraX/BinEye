@@ -1,18 +1,22 @@
 # Other Persisted Data
 
-## VS Code extension: `bineye.untitledBackups`
+## VS Code extension: `bineye.untitledBackups` (1.x, read once)
 
-Stored by the extension (not the app) in `context.workspaceState` under `bineye.untitledBackups`
-(`src-vscode/src/editors/words-editor-provider.ts`).
+Stored by the 1.x extension (not the app) in `context.workspaceState` under
+`bineye.untitledBackups`. 2.0 never writes it: VS Code's hot exit keeps untitled documents.
 
-- Value: `Record<string, string>`: the untitled document's URI (`uri.toString()`) → the document text.
-  The text is a [document](DOCUMENT_V1.md) as it was in the editor (the extension template, or what the
-  webview wrote).
-- Written for untitled `*.words.bineye` documents: when the editor opens one that has content, and on
-  every change.
-- The entry is removed when the document is saved.
-- Read when the extension starts. When the editor opens an **empty** untitled document that has a
-  backup, the backup is written into the document and sent to the webview.
+- Value: `Record<string, string>`: the untitled document's URI (`uri.toString()`, e.g.
+  `untitled:Untitled-1.words.bineye`) → the document text, a [document](DOCUMENT_V1.md) as it was in
+  the editor (the 1.x template, or what the webview wrote).
+- 1.x wrote an entry for untitled `*.words.bineye` documents when the editor opened one with
+  content and on every change, and removed it when the document was saved, so entries of documents
+  closed without saving stayed.
+- **2.0** (`src-vscode/src/editors/legacy-backups.ts`): at activation the key is read once into
+  memory and cleared from the workspace state. A value that isn't an object of strings, and empty
+  texts, hold nothing. When an editor opens an **empty** untitled document that has an entry, the
+  text is written into the document (it shows as unsaved, and the codec upgrades it on the first
+  edit or save); an entry is dropped when its document opens in any other state, and the rest are
+  gone with the session ([Hosts](../HOST.md#state)).
 
 ## Words settings: `tool-words-settings` (feature/calculator only)
 
