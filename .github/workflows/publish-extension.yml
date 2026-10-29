@@ -32,11 +32,6 @@ on:
         description: Dry run (check everything, publish nothing)
         type: boolean
         default: true
-  # TEMPORARY (task 51, removed before merging): this file can only be dispatched once it's on
-  # master, so a push to ci/publish-extension whose message has `[publish dry-run <run id>]` runs a
-  # dry run of that build run, both registries
-  push:
-    branches: [ci/publish-extension]
 
 permissions:
   contents: read
@@ -54,7 +49,6 @@ env:
 jobs:
   check:
     name: check
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[publish dry-run ')
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     outputs:
@@ -73,17 +67,12 @@ jobs:
         id: run
         env:
           RUN_ID: ${{ inputs.run-id }}
-          DRY_RUN: ${{ github.event_name != 'workflow_dispatch' || inputs.dry-run }}
-          MARKETPLACE: ${{ github.event_name != 'workflow_dispatch' || inputs.marketplace }}
-          OPENVSX: ${{ github.event_name != 'workflow_dispatch' || inputs.openvsx }}
-          MESSAGE: ${{ github.event.head_commit.message }}
+          DRY_RUN: ${{ inputs.dry-run }}
+          MARKETPLACE: ${{ inputs.marketplace }}
+          OPENVSX: ${{ inputs.openvsx }}
         run: |
           set -euo pipefail
           fail() { echo "::error::$1"; exit 1; }
-          # TEMPORARY (task 51): the push trigger's run id
-          if [ "$GITHUB_EVENT_NAME" = push ]; then
-            RUN_ID=$(grep -oE '\[publish dry-run [0-9]+\]' <<< "$MESSAGE" | grep -oE '[0-9]+' | head -1)
-          fi
           [[ "$RUN_ID" =~ ^[0-9]+$ ]] || fail "run-id '$RUN_ID' is not a run id"
           [ "$MARKETPLACE" = true ] || [ "$OPENVSX" = true ] || fail "Choose the Marketplace, Open VSX or both"
 
