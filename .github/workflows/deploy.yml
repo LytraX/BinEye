@@ -10,8 +10,8 @@ name: Deploy
 #
 # The server forces each deploy key to `rrsync -wo -no-del <docroot>`: upload into that site only,
 # never delete, never read. So the deploy can't list the server, and it checks the result over https.
-# Order (docs/en/architecture/HOST.md#web-and-pwa): downloads, docs, the web assets, index.html, sw.js,
-# then latest.json and the download redirects. Nothing is ever deleted: old versions' downloads and
+# Order (docs/en/architecture/HOST.md#web-and-pwa): downloads (with the extension README's images),
+# docs, the web assets, index.html, sw.js, then latest.json and the download redirects. Nothing is ever deleted: old versions' downloads and
 # old hashed assets stay (open tabs of an old version keep loading them).
 
 on:
@@ -121,8 +121,9 @@ jobs:
           path: ${{ runner.temp }}/artifacts
 
       # site/ mirrors the docroot: the web app at the root, docs/en/app/, downloads/<version>/ (no
-      # MSIX: it's unsigned and only for the Store), and for a final version downloads/latest.json
-      # and downloads/.htaccess (the 302s that the docs, the Store listing and the blog link to)
+      # MSIX: it's unsigned and only for the Store; vscode/images/ for the extension's README), and
+      # for a final version downloads/latest.json and downloads/.htaccess (the 302s that the docs,
+      # the Store listing and the blog link to)
       - name: Assemble the site
         env:
           SITE: ${{ steps.run.outputs.site }}
@@ -188,6 +189,13 @@ jobs:
               cat "$redirects" "$site/downloads/latest.json"
             fi
           fi
+
+          # The extension README's images, which build.yml's .vsix links to (vsce --baseImagesUrl
+          # <site>/downloads/<version>/vscode/). Under downloads/, which the app's rewrite and the
+          # service worker leave alone, so a missing image is a 404 and not the app's index.html.
+          # Not in SHA256SUMS (that lists the downloads)
+          mkdir -p "$d/vscode/images"
+          cp -a src-vscode/images/. "$d/vscode/images/"
           find "$site" -type f | sort | sed "s|^$site/||"
 
       - name: Set up SSH
@@ -265,7 +273,11 @@ jobs:
           code=$(curl -s -o /dev/null -w '%{http_code}' "$SITE/downloads/no-such-file")
           [ "$code" = 404 ] && echo "ok   /downloads/no-such-file is 404" || { echo "::error::/downloads/no-such-file is $code"; bad=1; }
           d="downloads/$VERSION"
-          if [ -d "$d" ]; then
+          for f in "$d"/vscode/images/*; do same "$f"; done
+          echo "image      $(header "$(ls "$d"/vscode/images/* | head -1)" content-type)"
+          code=$(curl -s -o /dev/null -w '%{http_code}' "$SITE/$d/vscode/images/no-such-image.png")
+          [ "$code" = 404 ] && echo "ok   a missing README image is 404" || { echo "::error::$SITE/$d/vscode/images/no-such-image.png is $code"; bad=1; }
+          if [ -f "$d/SHA256SUMS" ]; then
             same "$d/SHA256SUMS"
             mkdir -p "$RUNNER_TEMP/check"
             (cd "$d" && for f in $(cut -d' ' -f3 SHA256SUMS | tr -d '*'); do

@@ -138,13 +138,19 @@ jobs:
           npm ci --prefix src-vscode
 
       # vsce package runs vscode:prepublish, which is `npm run build:vscode` (the app in vscode
-      # mode, then the extension bundle). The README's relative image links stay as they are, as
-      # in `npm run vsix`.
-      # TODO(F5): package with --baseImagesUrl <public images folder of this version> once the
-      # images are published (the Marketplace needs absolute image URLs).
+      # mode, then the extension bundle). The README's images (images/*.png, left out of the
+      # package) become absolute URLs of the copy deploy.yml puts in downloads/<version>/vscode/:
+      # on production for a v* tag (the README the Marketplace and Open VSX show), on next for any
+      # other run (only ever deployed to next). publish-extension.yml checks the URLs
       - name: Package the extension
         working-directory: src-vscode
-        run: npm run vsix -- --out "bineye-${{ needs.version.outputs.version }}.vsix"
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then site=https://bineye.lytrax.io; else site=https://bineye-next.lytrax.io; fi
+          npx --no-install vsce package --allow-missing-repository \
+            --baseImagesUrl "$site/downloads/$VERSION/vscode/" --out "bineye-$VERSION.vsix"
+          unzip -p "bineye-$VERSION.vsix" extension/readme.md | grep -oE '!\[[^]]*\]\([^)]*\)'
 
       - name: Upload the .vsix
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

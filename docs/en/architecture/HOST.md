@@ -292,14 +292,30 @@ dependencies, everything it imports is bundled.
 has no `repository` and vsce can't turn the README's relative image links (`images/*.png`) into
 URLs. VS Code doesn't show relative images in an extension's README either, even when the files are
 in the package (its sanitizer drops the `src`), so the local package shows the README without its
-images, and `images/` is left out of it. For the Marketplace the images must be at a public https
-URL: `scripts/publish.mjs` (`npm run publish:marketplace`) takes it as `--images-url` and passes it
-to vsce's `--baseImagesUrl`. It publishes the version in `package.json` as it is (no bump; the
-root `npm run set-version` writes it, the same as the app's), only with `--yes` and a clean working
-tree, and refuses a release candidate (`X.Y.Z-rc.N`: the Marketplace doesn't take semver
-pre-release versions; its `.vsix` is installed by hand). It doesn't tag: one `v<version>` tag
-covers every channel ([README, Versions](../../../README.md#versions)). `"private": true` keeps
-`npm publish` from publishing the extension to npm.
+images, and `images/` is left out of it. For the Marketplace and Open VSX the images must be at a
+public https URL, so `build.yml` packages with `vsce package --baseImagesUrl
+<site>/downloads/<version>/vscode/` (the README's `images/x.png` becomes
+`<site>/downloads/<version>/vscode/images/x.png`): `https://bineye.lytrax.io` for a `v*` tag,
+`https://bineye-next.lytrax.io` for any other run. `deploy.yml` uploads `src-vscode/images/` there
+with the downloads. `downloads/` rather than `/assets/` (the app's hashed files): the server's
+rewrite and the service worker leave `downloads/` alone, so a missing image is a 404 and not the
+app's `index.html` with a 200, and a later clean-up of old hashed assets can't touch them. The folder
+is per version, so an older Marketplace version's README keeps its images.
+
+**Publishing** (`.github/workflows/publish-extension.yml`, by hand after the production deploy;
+steps in [README, Publishing the extension](../../../README.md#publishing-the-extension-publish-extensionyml)):
+the `.vsix` of a `build.yml` run of a `v*` tag, unchanged, goes to the VS Code Marketplace with
+Trusted Publishing (`vsce publish --oidc`: GitHub's OIDC token is exchanged for a 15-minute
+Marketplace token; no stored secret) and to Open VSX (`ovsx publish`, with its trusted publisher or
+the `OVSX_PAT` secret). It checks first that the package is `lytrax.bineye` at the tag's version,
+that every README image answers 200 with the commit's bytes, and that neither registry has the
+version yet. The version is the app's, as `package.json` has it (no bump). The Marketplace refuses
+semver pre-release versions, so an `X.Y.Z-rc.N` `.vsix` is installed by hand. Nothing tags: one
+`v<version>` tag covers every channel ([README, Versions](../../../README.md#versions)).
+`"private": true` keeps `npm publish` from publishing the extension to npm. Without CI (or once
+Azure DevOps' global PATs end on 2026-12-01, without Trusted Publishing), the fallback is uploading
+the tag run's `.vsix` by hand on the publisher's page at
+`https://marketplace.visualstudio.com/manage/publishers/lytrax`.
 
 ### Protocol
 

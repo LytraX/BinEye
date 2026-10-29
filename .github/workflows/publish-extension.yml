@@ -1,0 +1,336 @@
+name: Publish extension
+
+# Publishes the .vsix of a build.yml run of a v* tag, the same file, to the VS Code Marketplace and
+# to Open VSX. Nothing is built here. Run it by hand after the production deploy of that run: the
+# package's README shows its images from https://bineye.lytrax.io/downloads/<version>/vscode/.
+# - Marketplace: Trusted Publishing (`vsce publish --oidc`, no stored token). The publisher lytrax
+#   needs a policy naming this repository and this file; for a private repository the policy must
+#   be used within 48 hours of its creation.
+# - Open VSX: its trusted publisher (`ovsx publish --trusted-publishing`) once the extension is on
+#   Open VSX; with the OVSX_PAT secret when that is set (the first version always needs a token,
+#   and Open VSX can't register a trusted publisher for a private repository yet). With neither,
+#   it's skipped with a notice.
+# dry-run (the default) runs every check and prints the publish commands instead of running them.
+# A dry run also takes a branch run of build.yml (its README points at bineye-next).
+
+on:
+  workflow_dispatch:
+    inputs:
+      run-id:
+        description: The id of a successful build.yml run of a v* tag (the number in its URL)
+        type: string
+        required: true
+      marketplace:
+        description: VS Code Marketplace
+        type: boolean
+        default: true
+      openvsx:
+        description: Open VSX
+        type: boolean
+        default: true
+      dry-run:
+        description: Dry run (check everything, publish nothing)
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  actions: read
+
+# One publish at a time; a publish is never cancelled halfway
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+env:
+  PUBLISHER: lytrax
+  NAME: bineye
+
+jobs:
+  check:
+    name: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      version: ${{ steps.run.outputs.version }}
+      sha256: ${{ steps.package.outputs.sha256 }}
+      run-id: ${{ steps.run.outputs.run-id }}
+      dry-run: ${{ steps.run.outputs.dry-run }}
+      marketplace: ${{ steps.run.outputs.marketplace }}
+      openvsx: ${{ steps.run.outputs.openvsx }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      # A completed, successful build.yml run of this repository, built from the tag v<version> of a
+      # final version that still points at the run's commit. A dry run also takes a branch run
+      - name: Check the build run
+        id: run
+        env:
+          RUN_ID: ${{ inputs.run-id }}
+          DRY_RUN: ${{ inputs.dry-run }}
+          MARKETPLACE: ${{ inputs.marketplace }}
+          OPENVSX: ${{ inputs.openvsx }}
+        run: |
+          set -euo pipefail
+          fail() { echo "::error::$1"; exit 1; }
+          [[ "$RUN_ID" =~ ^[0-9]+$ ]] || fail "run-id '$RUN_ID' is not a run id"
+          [ "$MARKETPLACE" = true ] || [ "$OPENVSX" = true ] || fail "Choose the Marketplace, Open VSX or both"
+
+          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID") || fail "No run $RUN_ID in $GITHUB_REPOSITORY"
+          path=$(jq -r .path <<< "$run")
+          status=$(jq -r .status <<< "$run")
+          conclusion=$(jq -r .conclusion <<< "$run")
+          event=$(jq -r .event <<< "$run")
+          ref=$(jq -r .head_branch <<< "$run")
+          sha=$(jq -r .head_sha <<< "$run")
+          repo=$(jq -r .head_repository.full_name <<< "$run")
+          echo "Run $RUN_ID: $path, $event on $ref ($sha), $status/$conclusion"
+          [ "$path" = .github/workflows/build.yml ] || fail "Run $RUN_ID is $path, not build.yml"
+          [ "$repo" = "$GITHUB_REPOSITORY" ] || fail "Run $RUN_ID was built from $repo"
+          [ "$status" = completed ] && [ "$conclusion" = success ] || fail "Run $RUN_ID is $status/$conclusion, not a successful run"
+
+          artifacts=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/artifacts" --jq '.artifacts[] | select(.expired | not) | .name')
+          version=$(sed -nE "s/^$NAME-(.+)-vsix\$/\\1/p" <<< "$artifacts")
+          [ -n "$version" ] || fail "Run $RUN_ID has no .vsix artifact (expired after 7 days?)"
+          # vsce refuses semver pre-release versions anyway
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail "$version isn't a final version"
+
+          if [ "$event" = push ] && [ "$ref" = "v$version" ]; then
+            tagged=$(gh api "repos/$GITHUB_REPOSITORY/commits/v$version" --jq .sha) || fail "No tag v$version"
+            [ "$tagged" = "$sha" ] || fail "Tag v$version is $tagged now, not the run's $sha"
+            site=https://bineye.lytrax.io
+          elif [ "$DRY_RUN" = true ]; then
+            echo "::warning::Run $RUN_ID is a $event on $ref, not the tag v$version: taken only because this is a dry run"
+            site=https://bineye-next.lytrax.io
+          else
+            fail "Publishing takes a run built from the tag v$version; run $RUN_ID is a $event on $ref"
+          fi
+
+          {
+            echo "run-id=$RUN_ID"
+            echo "sha=$sha"
+            echo "version=$version"
+            echo "site=$site"
+            echo "dry-run=$DRY_RUN"
+            echo "marketplace=$MARKETPLACE"
+            echo "openvsx=$OPENVSX"
+          } >> "$GITHUB_OUTPUT"
+          mode=publish; [ "$DRY_RUN" = true ] && mode="dry run"
+          echo "Publish $PUBLISHER.$NAME $version (run $RUN_ID, $ref), $mode: Marketplace $MARKETPLACE, Open VSX $OPENVSX" >> "$GITHUB_STEP_SUMMARY"
+
+      # The README images are compared with the run's commit
+      - name: Checkout the run's commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ steps.run.outputs.sha }}
+          persist-credentials: false
+          sparse-checkout: src-vscode/images
+
+      - name: Download the .vsix
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ env.NAME }}-${{ steps.run.outputs.version }}-vsix
+          run-id: ${{ steps.run.outputs.run-id }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/vsix
+
+      # The package is this extension at the tag's version, and every image in its README is
+      # served from <site>/downloads/<version>/vscode/ (deployed first) with the commit's bytes
+      - name: Check the package
+        id: package
+        env:
+          VERSION: ${{ steps.run.outputs.version }}
+          SITE: ${{ steps.run.outputs.site }}
+        run: |
+          set -euo pipefail
+          fail() { echo "::error::$1"; exit 1; }
+          vsix="$RUNNER_TEMP/vsix/$NAME-$VERSION.vsix"
+          [ -f "$vsix" ] || fail "The artifact has no $NAME-$VERSION.vsix"
+          manifest=$(unzip -p "$vsix" extension/package.json)
+          id=$(jq -r '.publisher + "." + .name' <<< "$manifest")
+          [ "$id" = "$PUBLISHER.$NAME" ] || fail "The package is $id, not $PUBLISHER.$NAME"
+          [ "$(jq -r .version <<< "$manifest")" = "$VERSION" ] || fail "The package's version isn't $VERSION"
+
+          readme=$(unzip -p "$vsix" extension/readme.md)
+          images=$( (grep -oE '!\[[^]]*\]\([^) ]+' <<< "$readme" | sed -E 's/^.*\]\(//'; \
+            grep -oiE '<img[^>]+src="[^"]+"' <<< "$readme" | sed -E 's/^.*src="//; s/"$//') || true)
+          [ -n "$images" ] || fail "The README has no images: packaged without --baseImagesUrl?"
+          base="$SITE/downloads/$VERSION/vscode/"
+          bad=0
+          for url in $images; do
+            case "$url" in
+              "$base"*) ;;
+              *) echo "::error::README image $url isn't under $base"; bad=1; continue ;;
+            esac
+            file="src-vscode/${url#"$base"}"
+            got=$(curl -sS -o "$RUNNER_TEMP/image" -w '%{http_code} %{content_type}' "$url") || got=error
+            if [[ "$got" != "200 image/"* ]]; then echo "::error::$url answers '$got'"; bad=1
+            elif ! cmp -s "$RUNNER_TEMP/image" "$file"; then echo "::error::$url differs from $file of the run's commit"; bad=1
+            else echo "ok   $url ($got)"; fi
+          done
+          [ $bad = 0 ] || exit 1
+
+          sha256=$(sha256sum "$vsix" | cut -d' ' -f1)
+          echo "sha256=$sha256" >> "$GITHUB_OUTPUT"
+          echo "$NAME-$VERSION.vsix $sha256" | tee -a "$GITHUB_STEP_SUMMARY"
+
+  marketplace:
+    name: marketplace
+    needs: check
+    if: needs.check.outputs.marketplace == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # id-token: the GitHub OIDC token that vsce exchanges for a Marketplace token (15 minutes)
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    env:
+      VERSION: ${{ needs.check.outputs.version }}
+      SHA256: ${{ needs.check.outputs.sha256 }}
+      DRY_RUN: ${{ needs.check.outputs.dry-run }}
+    steps:
+      # vsce from this workflow's commit (src-vscode/package-lock.json), not the release's
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: src-vscode
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: src-vscode/package-lock.json
+
+      - name: Install vsce
+        run: npm ci --prefix src-vscode --ignore-scripts
+
+      - name: Download the .vsix
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ env.NAME }}-${{ env.VERSION }}-vsix
+          run-id: ${{ needs.check.outputs.run-id }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/vsix
+
+      - name: Check the Marketplace
+        working-directory: src-vscode
+        run: |
+          set -euo pipefail
+          echo "$SHA256  $RUNNER_TEMP/vsix/$NAME-$VERSION.vsix" | sha256sum -c -
+          npx --no-install vsce --version
+          versions=$(npx --no-install vsce show "$PUBLISHER.$NAME" --json | jq -r '.versions[].version')
+          echo "On the Marketplace now: $(head -1 <<< "$versions")"
+          if grep -qxF "$VERSION" <<< "$versions"; then echo "::error::$VERSION is already on the Marketplace"; exit 1; fi
+
+      - name: Publish
+        working-directory: src-vscode
+        run: |
+          set -euo pipefail
+          cmd=(npx --no-install vsce publish --oidc --packagePath "$RUNNER_TEMP/vsix/$NAME-$VERSION.vsix")
+          if [ "$DRY_RUN" = true ]; then
+            echo "Dry run: would run ${cmd[*]}"
+            echo "Marketplace: dry run, would publish $VERSION with Trusted Publishing" >> "$GITHUB_STEP_SUMMARY"
+          else
+            "${cmd[@]}"
+            echo "Marketplace: published $VERSION" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  openvsx:
+    name: openvsx
+    needs: check
+    if: needs.check.outputs.openvsx == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # id-token: the GitHub OIDC token that ovsx exchanges for an Open VSX token (5 minutes)
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    env:
+      VERSION: ${{ needs.check.outputs.version }}
+      SHA256: ${{ needs.check.outputs.sha256 }}
+      DRY_RUN: ${{ needs.check.outputs.dry-run }}
+    steps:
+      # ovsx from this workflow's commit (src-vscode/package-lock.json), not the release's
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: src-vscode
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: src-vscode/package-lock.json
+
+      - name: Install ovsx
+        run: npm ci --prefix src-vscode --ignore-scripts
+
+      - name: Download the .vsix
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ env.NAME }}-${{ env.VERSION }}-vsix
+          run-id: ${{ needs.check.outputs.run-id }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/vsix
+
+      # Trusted publishing needs the extension on Open VSX already (a trusted publisher is
+      # registered per extension), so the first version goes with OVSX_PAT. When OVSX_PAT is set it
+      # is used (as ovsx itself does); delete the secret once the trusted publisher works
+      - name: Check Open VSX
+        id: how
+        working-directory: src-vscode
+        env:
+          HAS_PAT: ${{ secrets.OVSX_PAT != '' }}
+        run: |
+          set -euo pipefail
+          fail() { echo "::error::$1"; exit 1; }
+          echo "$SHA256  $RUNNER_TEMP/vsix/$NAME-$VERSION.vsix" | sha256sum -c -
+          npx --no-install ovsx --version
+          api="https://open-vsx.org/api/$PUBLISHER/$NAME"
+          code=$(curl -sS -o "$RUNNER_TEMP/extension.json" -w '%{http_code}' "$api") || fail "Open VSX doesn't answer"
+          case "$code" in
+            200) exists=true; echo "On Open VSX now: $(jq -r '.namespace + "." + .name + " " + .version' "$RUNNER_TEMP/extension.json")" ;;
+            404) exists=false; echo "$PUBLISHER.$NAME isn't on Open VSX yet" ;;
+            *) fail "$api answers $code" ;;
+          esac
+          if [ $exists = true ]; then
+            code=$(curl -sS -o /dev/null -w '%{http_code}' "$api/$VERSION")
+            [ "$code" = 404 ] || fail "$VERSION is already on Open VSX ($api/$VERSION answers $code)"
+          fi
+          if [ "$HAS_PAT" = true ]; then
+            how=pat
+            echo "::notice title=Open VSX::Publishing with the OVSX_PAT secret"
+          elif [ $exists = true ]; then
+            how=trusted
+          else
+            how=skip
+            echo "::notice title=Open VSX skipped::$PUBLISHER.$NAME isn't on Open VSX yet and there's no OVSX_PAT secret: its first version needs a token (README, Release)"
+          fi
+          echo "how=$how" >> "$GITHUB_OUTPUT"
+          echo "Open VSX: $how" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publish
+        if: steps.how.outputs.how != 'skip'
+        working-directory: src-vscode
+        env:
+          HOW: ${{ steps.how.outputs.how }}
+          OVSX_PAT: ${{ steps.how.outputs.how == 'pat' && secrets.OVSX_PAT || '' }}
+        run: |
+          set -euo pipefail
+          cmd=(npx --no-install ovsx publish "$RUNNER_TEMP/vsix/$NAME-$VERSION.vsix")
+          [ "$HOW" = trusted ] && cmd+=(--trusted-publishing)
+          if [ "$DRY_RUN" = true ]; then
+            # The token can be checked without publishing; a trusted publisher can't
+            if [ "$HOW" = pat ]; then npx --no-install ovsx verify-pat "$PUBLISHER"; fi
+            echo "Dry run: would run ${cmd[*]}"
+            echo "Open VSX: dry run, would publish $VERSION ($HOW)" >> "$GITHUB_STEP_SUMMARY"
+          else
+            "${cmd[@]}"
+            echo "Open VSX: published $VERSION ($HOW)" >> "$GITHUB_STEP_SUMMARY"
+          fi

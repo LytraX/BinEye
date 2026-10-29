@@ -78,7 +78,7 @@ tag) and everything else waits for it. Artifacts, kept for 7 days:
 | Artifact | Contents |
 | --- | --- |
 | `BinEye-<v>-web` | the web app (`dist/`), also embedded by the desktop builds |
-| `bineye-<v>-vsix` | `bineye-<v>.vsix` (README images not rewritten yet: the public images URL comes with the publishing workflow) |
+| `bineye-<v>-vsix` | `bineye-<v>.vsix`; its README's images point at `https://bineye.lytrax.io/downloads/<v>/vscode/images/` for a tag, at bineye-next for any other run |
 | `BinEye-<v>-windows` | `BinEye-<v>-win64-installer.exe` (NSIS), `BinEye-<v>-win64-portable.exe`, `BinEye-<v>-win64.msix` (unsigned, for the Store) |
 | `BinEye-<v>-macos` | `BinEye-<v>-macos-arm64.zip`, `BinEye-<v>-macos-x64.zip` (ad-hoc signed, not notarized) |
 | `BinEye-<v>-linux` | `BinEye-<v>-linux-x64.AppImage` (built on Ubuntu 22.04; uses the system's GTK 3 and WebKitGTK 4.1) |
@@ -116,10 +116,11 @@ What goes where (the docroot of the target site):
 | `/` | the web app (`BinEye-<v>-web`) with its `.htaccess`, `sw.js` and the manifest |
 | `/docs/en/app/` | `docs/en/app/` of the run's commit (privacy policy, about, links) |
 | `/downloads/<v>/` | the installer, the portable exe, the macOS zips, the AppImage, `bineye-<v>.vsix` and `SHA256SUMS`. No MSIX: it's unsigned and only for the Store (upload it from the `windows` artifact) |
+| `/downloads/<v>/vscode/images/` | the extension README's images (`src-vscode/images/` of the run's commit), which the `.vsix` links to |
 | `/downloads/latest.json` | version, date, and per file its name, URL, size and SHA-256 (final versions only) |
 | `/downloads/.htaccess` | the 302s of the stable links `win64-installer`, `win64-portable`, `macos-arm64`, `macos-x64`, `linux-x64-appimage` to this version (final versions only; the docs, the Store listing and the blog use them) |
 
-The upload order is downloads, docs, the web assets, `index.html`, `sw.js`, then `latest.json` and
+The upload order is downloads (with the README images), docs, the web assets, `index.html`, `sw.js`, then `latest.json` and
 the redirects: `index.html` comes after the files it names, and `sw.js` after `index.html` (the new
 service worker precaches `index.html` when it installs, so it must find the new one). Nothing is
 ever deleted: older versions' downloads stay, and so do old hashed assets, which tabs still running
@@ -134,6 +135,74 @@ at a time, and a running deploy is never cancelled.
 
 After a production deploy that replaces a 1.5.x site, purge `https://bineye.lytrax.io/sw.js` in
 Cloudflare: 1.5.x served it as `immutable` for a year, and Cloudflare keeps that copy.
+
+### Publishing the extension (`publish-extension.yml`)
+
+`.github/workflows/publish-extension.yml` publishes the `.vsix` of a `build.yml` run of a `v*` tag
+(the tag still on the run's commit, a final version) to the VS Code Marketplace and to Open VSX: the
+same file to both, nothing rebuilt. Run it by hand after the production deploy of that run, which
+puts the README's images on bineye.lytrax.io. `dry-run` is on by default: every check runs and the
+publish commands are only printed.
+
+```sh
+gh workflow run publish-extension.yml -f run-id=<run of tag v2.0.0>                    # dry run
+gh workflow run publish-extension.yml -f run-id=<run of tag v2.0.0> -f dry-run=false   # publish
+gh workflow run publish-extension.yml -f run-id=<run id> -f openvsx=false -f dry-run=false   # Marketplace only
+```
+
+It checks that the package is `lytrax.bineye` at the tag's version, that every image in its README
+answers 200 from `https://bineye.lytrax.io/downloads/<v>/vscode/images/` with the bytes of the
+tag's commit, and that neither registry has that version yet. A dry run also takes a branch run
+(with a warning; its README points at bineye-next).
+
+- **Marketplace:** Trusted Publishing (`vsce publish --oidc`): the job's GitHub OIDC token is
+  exchanged for a 15-minute Marketplace token; there's no secret. It needs a policy on the
+  `lytrax` publisher (below). Azure DevOps' global PATs, which 1.x was published with, end on
+  2026-12-01.
+- **Open VSX:** with its trusted publisher (`ovsx publish --trusted-publishing`) once the extension
+  is on Open VSX and no `OVSX_PAT` secret is set; with the `OVSX_PAT` token when that secret is set.
+  With neither, the job is skipped with a notice. A trusted publisher can only be registered for an
+  extension that already has a version, so the **first version goes with `OVSX_PAT`**. And Open VSX
+  can't register a private repository yet (it looks the repository up on GitHub's API without a
+  login, which answers 404 for a private one; eclipse-openvsx/openvsx#2350): while this repository
+  is private, keep `OVSX_PAT`.
+- **By hand** (no CI): upload the tag run's `.vsix` on the Marketplace's publisher page
+  (`https://marketplace.visualstudio.com/manage/publishers/lytrax`, "New extension" / "Update").
+
+**A release, in order:**
+
+1. Tag `v<version>` (annotated) and push it: `build.yml` builds every artifact; its `.vsix` points at
+   production's images.
+2. Deploy that run to production (`deploy.yml -f target=production`): the downloads, the README
+   images, the web app.
+3. The first time only (the 1.5.x site): purge `https://bineye.lytrax.io/sw.js` in Cloudflare.
+4. Marketplace, the first time only: create the Trusted Publishing policy (below). For this private
+   repository the policy must be used **within 48 hours** of its creation (the first successful
+   token exchange activates it for good), so create it just before step 5.
+5. Run `publish-extension.yml` with the tag's run id: a dry run, then `-f dry-run=false`.
+6. The Microsoft Store: upload the MSIX from the run's `windows` artifact in Partner Center.
+
+**Marketplace, the Trusted Publishing policy** (once): on
+`https://marketplace.visualstudio.com/manage/publishers/lytrax`, Trusted Publishing, Create: a
+name, repository owner `clytras`, repository `BinEyeApp`, workflow `publish-extension.yml`,
+environment empty.
+
+**Open VSX checklist** (account, Publisher Agreement and the namespace `LytraX` are done; Open VSX
+matches namespace names without case, so the package's `"publisher": "lytrax"` lands there):
+
+1. Wait for the ownership claim of the namespace (the issue in `EclipseFdn/open-vsx.org`). Creating
+   a namespace makes you its *contributor*; the claim makes you its *owner* (and the namespace
+   "verified"). A contributor can publish with a token, but only an owner can add a trusted
+   publisher.
+2. Create an access token on `https://open-vsx.org/user-settings/tokens` and save it as the
+   repository secret `OVSX_PAT` (Settings, Secrets and variables, Actions). The first version needs
+   it.
+3. Publish the first version (steps above): the job uses `OVSX_PAT`.
+4. When this repository can be registered (it's public, or Open VSX takes private repositories):
+   on `https://open-vsx.org/user-settings/trusted-publishers`, add one for `lytrax.bineye`:
+   provider GitHub, owner `clytras`, repository `BinEyeApp`, workflow `publish-extension.yml`, no
+   environment. Then delete the `OVSX_PAT` secret (and the token on Open VSX): later publishes use
+   the trusted publisher. Open VSX documents no time limit for using it.
 
 Changes users see go in [CHANGELOG.md](CHANGELOG.md) (the extension's own notes:
 [src-vscode/CHANGELOG.md](src-vscode/CHANGELOG.md)).
@@ -166,6 +235,6 @@ npm run set-version -- --check --tag v2.0.0   # ... or if the tag isn't v<versio
 - **Release candidates** share the numeric version of their release, so an RC's MSIX is
   `2.0.0.0` too: it builds, but it's never submitted to the Store. The Marketplace and Open VSX
   refuse semver pre-release versions: an RC's `.vsix` (`bineye-2.0.0-rc.1.vsix`) is installed by
-  hand ("Install from VSIX..."), and `src-vscode/scripts/publish.mjs` refuses to publish it.
+  hand ("Install from VSIX..."), and `publish-extension.yml` refuses to publish it.
 - **Tags:** one annotated tag `v<version>` (`v2.0.0`, `v2.0.0-rc.1`) for every channel, made by the
   release flow. The old `ext-v*` tags stay; no new ones.
