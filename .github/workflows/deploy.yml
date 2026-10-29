@@ -254,6 +254,7 @@ jobs:
         run: |
           set -euo pipefail
           site="$RUNNER_TEMP/site"
+          cd "$site"
           bad=0
           same() {
             local got
@@ -271,6 +272,10 @@ jobs:
           echo "index.html $(header index.html cache-control)"
           echo "sw.js      $(header sw.js cache-control)"
           echo "asset      $(header "$(ls assets/*.js | head -1)" cache-control)"
+          # An app route gets index.html; a missing file under /downloads is a 404, not the app
+          [ "$(curl -fsSL "$SITE/tools/words" | sha256sum)" = "$(sha256sum < index.html)" ] && echo "ok   /tools/words is the app" || { echo "::error::/tools/words isn't index.html"; bad=1; }
+          code=$(curl -s -o /dev/null -w '%{http_code}' "$SITE/downloads/no-such-file")
+          [ "$code" = 404 ] && echo "ok   /downloads/no-such-file is 404" || { echo "::error::/downloads/no-such-file is $code"; bad=1; }
           d="downloads/$VERSION"
           if [ -d "$d" ]; then
             same "$d/SHA256SUMS"
