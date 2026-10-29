@@ -1,0 +1,52 @@
+name: Set up vcpkg
+description: >
+  vcpkg at the baseline commit of vcpkg-configuration.json (one commit for the tool and the ports),
+  with its binary cache (the files provider) kept in the Actions cache.
+
+inputs:
+  cache-key:
+    description: What this job builds (for example windows, macos, linux); part of the cache key
+    required: true
+
+runs:
+  using: composite
+  steps:
+    # The tool comes from the same commit as the ports (the manifest's baseline), so a vcpkg bump is
+    # one change in vcpkg-configuration.json. bootstrap-vcpkg downloads the vcpkg executable named
+    # in that commit's scripts/vcpkg-tool-metadata.txt and checks its SHA-512.
+    - name: Clone and bootstrap vcpkg
+      shell: bash
+      run: |
+        commit=$(node -p "require('./vcpkg-configuration.json')['default-registry'].baseline")
+        root="$RUNNER_TEMP/vcpkg"
+        git init --quiet "$root"
+        git -C "$root" fetch --quiet --depth 1 https://github.com/microsoft/vcpkg "$commit"
+        git -C "$root" checkout --quiet FETCH_HEAD
+        if [ "$RUNNER_OS" = Windows ]; then
+          "$root/bootstrap-vcpkg.bat" -disableMetrics
+        else
+          "$root/bootstrap-vcpkg.sh" -disableMetrics
+        fi
+        cache="$RUNNER_TEMP/vcpkg-binary-cache"
+        mkdir -p "$cache"
+        {
+          echo "VCPKG_ROOT=$root"
+          echo "VCPKG_BINARY_SOURCES=clear;files,$cache,readwrite"
+          echo "VCPKG_DISABLE_METRICS=1"
+        } >> "$GITHUB_ENV"
+        echo "commit=$commit" >> "$GITHUB_OUTPUT"
+        echo "cache=$cache" >> "$GITHUB_OUTPUT"
+        # A new runner image can bring a new compiler, which changes every package's ABI hash
+        echo "image=${ImageOS:-unknown}-${ImageVersion:-unknown}" >> "$GITHUB_OUTPUT"
+      id: vcpkg
+
+    # An exact hit isn't saved again; on a miss the closest older cache is restored, vcpkg rebuilds
+    # only the packages whose ABI changed, and the result is saved under the new key
+    - name: Cache vcpkg binary packages
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ steps.vcpkg.outputs.cache }}
+        key: vcpkg-${{ inputs.cache-key }}-${{ steps.vcpkg.outputs.image }}-${{ steps.vcpkg.outputs.commit }}-${{ hashFiles('vcpkg.json') }}
+        restore-keys: |
+          vcpkg-${{ inputs.cache-key }}-${{ steps.vcpkg.outputs.image }}-
+          vcpkg-${{ inputs.cache-key }}-
