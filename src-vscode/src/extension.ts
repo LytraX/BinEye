@@ -2,201 +2,115 @@ import * as vscode from 'vscode';
 import { createEmptyDocument } from '@shared/format/document/new-document';
 import { serializeDocument } from '@shared/format/document/serialize';
 import { enableLogging, logger } from './utils/logger';
+import { fileNameOfPath } from './editors/document-sync';
+import { LEGACY_BACKUPS_KEY, LegacyBackups } from './editors/legacy-backups';
+import { nextUntitledName } from './editors/untitled-name';
 import { BinEyeWordsEditorProvider } from './editors/words-editor-provider';
-import { appRoot, getBinEyeContent } from './view';
+
+const EDITOR_VIEW_TYPE = 'bineye.words.editor';
 
 export function activate(context: vscode.ExtensionContext) {
   enableLogging(context.extensionMode !== vscode.ExtensionMode.Production);
   logger.info('Extension activating START');
 
   try {
-    // Register custom editor for .bineye files
-    logger.info('Registering custom editor provider for bineye.words.editor');
-    const editorProvider = new BinEyeWordsEditorProvider(context);
+    // 1.x's untitled backups: read once, then cleared, so leftovers of documents that are never
+    // opened again don't stay in the workspace state (docs/en/architecture/HOST.md#state)
+    const storedBackups = context.workspaceState.get<unknown>(LEGACY_BACKUPS_KEY);
+    const legacyBackups = new LegacyBackups(storedBackups);
+    if (storedBackups !== undefined) {
+      logger.info('Read 1.x backups for', legacyBackups.size, 'untitled documents');
+      void context.workspaceState.update(LEGACY_BACKUPS_KEY, undefined);
+    }
+
+    const editorProvider = new BinEyeWordsEditorProvider(context, legacyBackups);
     context.subscriptions.push(
-      vscode.window.registerCustomEditorProvider('bineye.words.editor', editorProvider, {
+      vscode.window.registerCustomEditorProvider(EDITOR_VIEW_TYPE, editorProvider, {
         webviewOptions: {
           retainContextWhenHidden: true,
         },
         supportsMultipleEditorsPerDocument: false,
       })
     );
-    logger.info('Custom editor provider registered successfully');
 
-    // Command to create new BinEye session
-    logger.info('Registering bineye.words.newDocument command');
-    let untitledCounter = 1;
     context.subscriptions.push(
       vscode.commands.registerCommand('bineye.words.newDocument', async () => {
-        logger.info('bineye.words.newDocument command triggered');
         try {
-          // Generate a unique untitled filename
-          let documentFileName = `Untitled-${untitledCounter}.words.bineye`;
-          const workspaceFolders = vscode.workspace.workspaceFolders;
-
-          // If workspace folder exists, check for existing files to avoid conflicts
-          if (workspaceFolders) {
-            while (true) {
-              const testUri = vscode.Uri.joinPath(workspaceFolders[0].uri, documentFileName);
-              try {
-                await vscode.workspace.fs.stat(testUri);
-                // File exists, increment counter
-                untitledCounter++;
-                documentFileName = `Untitled-${untitledCounter}.words.bineye`;
-              } catch {
-                // File doesn't exist, we can use this name
-                break;
-              }
-            }
-          }
-
-          untitledCounter++;
-
-          // A new v2 document, as the app's New makes it
-          const initialContent = serializeDocument(createEmptyDocument());
-
-          // Create untitled URI with proper path structure
-          // Use a path-like structure so VSCode knows where to save by default
-          const workspaceFolder = workspaceFolders?.[0];
-          const untitledPath = workspaceFolder
-            ? vscode.Uri.joinPath(workspaceFolder.uri, documentFileName).path
-            : `/${documentFileName}`;
-          const untitledUri = vscode.Uri.parse(`untitled:${untitledPath}`);
-
-          // Open the text document to get a reference to it
-          const textDocument = await vscode.workspace.openTextDocument(untitledUri);
-
-          // Now write the content to the document
-          const edit = new vscode.WorkspaceEdit();
-          edit.insert(textDocument.uri, new vscode.Position(0, 0), initialContent);
-          const success = await vscode.workspace.applyEdit(edit);
-
-          logger.info('Content written:', success);
-
-          // Open it with our custom editor
-          await vscode.commands.executeCommand(
-            'vscode.openWith',
-            textDocument.uri,
-            'bineye.words.editor'
-          );
-
-          logger.info('Untitled document opened');
+          await newDocument();
         } catch (error) {
-          console.error('Error in words.newDocument command:', error);
-          vscode.window.showErrorMessage(
-            `Failed to create new session: ${error instanceof Error ? error.message : String(error)}`
+          logger.error('New BinEye Words Document failed:', error);
+          void vscode.window.showErrorMessage(
+            `Failed to create a new BinEye Words Document: ${error instanceof Error ? error.message : String(error)}`
           );
         }
       })
     );
 
-    logger.info('bineye.words.newDocument command registered successfully');
-
-    const provider = new BinEyeSidebarProvider(context.extensionUri);
-
-    context.subscriptions.push(vscode.window.registerWebviewViewProvider('bineyeView', provider));
-
-    const disposable = vscode.commands.registerCommand('bineye.openApp', async () => {
-      const panel = vscode.window.createWebviewPanel('bineyeApp', 'BinEye', vscode.ViewColumn.One, {
-        enableScripts: true,
-        retainContextWhenHidden: true,
-        localResourceRoots: [appRoot(context.extensionUri)],
-      });
-
-      panel.webview.html = await getBinEyeContent(panel.webview, context);
-    });
-
-    context.subscriptions.push(disposable);
     logger.info('BinEye extension activation completed successfully');
   } catch (error) {
     console.error('BinEye extension activation failed:', error);
-    vscode.window.showErrorMessage(
+    void vscode.window.showErrorMessage(
       `BinEye extension failed to activate: ${error instanceof Error ? error.message : String(error)}`
     );
   }
 }
 
-class BinEyeSidebarProvider implements vscode.WebviewViewProvider {
-  constructor(private readonly _extensionUri: vscode.Uri) {}
+/**
+ * A new untitled `Untitled-N.words.bineye` with a new document, as the app's New makes it, in its
+ * own BinEye editor. The name is one that no open untitled document or tab has and that isn't a
+ * file in the first workspace folder (the default folder of Save), so a New never reuses an open
+ * document, also one that hot exit restored.
+ */
+async function newDocument(): Promise<void> {
+  const folder = vscode.workspace.workspaceFolders?.[0]?.uri;
+  const taken = openUntitledNames();
+  const isFile = async (name: string) => {
+    if (!folder) return false;
+    try {
+      await vscode.workspace.fs.stat(vscode.Uri.joinPath(folder, name));
+      return true;
+    } catch {
+      return false;
+    }
+  };
 
-  public resolveWebviewView(
-    webviewView: vscode.WebviewView,
-    _context: vscode.WebviewViewResolveContext,
-    _token: vscode.CancellationToken
-  ) {
-    webviewView.webview.options = {
-      enableScripts: true,
-      localResourceRoots: [this._extensionUri],
-    };
-
-    webviewView.webview.html = this.getSidebarContent(webviewView.webview);
-
-    webviewView.webview.onDidReceiveMessage(data => {
-      switch (data.type) {
-        // case 'openApp':
-        //   vscode.commands.executeCommand('bineye.openApp');
-        //   break;
-        case 'words.newDocument':
-          vscode.commands.executeCommand('bineye.words.newDocument');
-          break;
-      }
-    });
-  }
-
-  private getSidebarContent(webview: vscode.Webview): string {
-    // Get the logo URI for the webview
-    const logoUri = webview.asWebviewUri(
-      vscode.Uri.joinPath(this._extensionUri, 'assets', 'bineye-text-logo.png')
+  // A document VS Code already has but that isn't in a tab or `textDocuments` would have text:
+  // never write into it, take the next name
+  for (let attempt = 0; attempt < 10; attempt++) {
+    const name = await nextUntitledName(taken, isFile);
+    // A path-like name, so that Save proposes the workspace folder
+    const path = folder ? vscode.Uri.joinPath(folder, name).path : `/${name}`;
+    const document = await vscode.workspace.openTextDocument(
+      vscode.Uri.from({ scheme: 'untitled', path })
     );
 
-    return `<!DOCTYPE html>
-        <html lang="en">
-        <head>
-            <meta charset="UTF-8">
-            <meta name="viewport" content="width=device-width, initial-scale=1.0">
-            <title>BinEye</title>
-            <style>
-                body {
-                    padding: 20px;
-                    font-family: var(--vscode-font-family);
-                }
-                .logo {
-                    text-align: center;
-                }
-                .logo img {
-                    max-width: 200px;
-                    margin-bottom: 20px;
-                }
-                button {
-                    width: 100%;
-                    padding: 10px;
-                    background: var(--vscode-button-background);
-                    color: var(--vscode-button-foreground);
-                    border: none;
-                    border-radius: 4px;
-                    cursor: pointer;
-                    font-size: 14px;
-                }
-                button:hover {
-                    background: var(--vscode-button-hoverBackground);
-                }
-            </style>
-        </head>
-        <body>
-            <div class="logo">
-                <img src="${logoUri.toString()}" alt="BinEye Logo">
-            </div>
-            <button onclick="newWordsDocument()">Create new Words Document</button>
+    if (document.getText().length > 0) {
+      logger.warn('The untitled document has text already, taking another name:', name);
+      taken.push(name);
+      continue;
+    }
 
-            <script>
-                const vscode = acquireVsCodeApi();
-                function newWordsDocument() {
-                    vscode.postMessage({ type: 'words.newDocument' });
-                }
-            </script>
-        </body>
-        </html>`;
+    const edit = new vscode.WorkspaceEdit();
+    edit.insert(document.uri, new vscode.Position(0, 0), serializeDocument(createEmptyDocument()));
+    await vscode.workspace.applyEdit(edit);
+    await vscode.commands.executeCommand('vscode.openWith', document.uri, EDITOR_VIEW_TYPE);
+    return;
   }
+
+  throw new Error('no free untitled name');
+}
+
+/** The names of the open untitled documents and of the tabs that show untitled documents */
+function openUntitledNames(): string[] {
+  const uris = vscode.workspace.textDocuments.map(document => document.uri);
+  for (const group of vscode.window.tabGroups.all) {
+    for (const tab of group.tabs) {
+      if (tab.input instanceof vscode.TabInputCustom || tab.input instanceof vscode.TabInputText) {
+        uris.push(tab.input.uri);
+      }
+    }
+  }
+  return uris.filter(uri => uri.scheme === 'untitled').map(uri => fileNameOfPath(uri.path));
 }
 
 export function deactivate() {

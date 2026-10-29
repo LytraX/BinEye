@@ -195,6 +195,9 @@ Save As, Revert, undo/redo (one step per write from the app) and hot exit are VS
 editor's job is to keep every BinEye webview of a document showing that text, and to write the
 app's edits into it without overwriting anyone else's.
 
+The editor, the [New command](#new-documents) and the language are all the extension contributes. 1.x
+also had an "Open App" panel and a BinEye side bar in the Activity Bar; 2.0 removed both.
+
 ### Loading the app
 
 `src-vscode/src/view.ts` gives the webview its HTML (`app-html.ts` writes it; tested without VS
@@ -250,6 +253,17 @@ is `build:vscode`, so a package always has a fresh build. `.vscodeignore` also l
 `dist/index.html` (the extension writes its own HTML), the source SVGs in `assets/` (the manifest's
 icons are the PNGs), `esbuild.js`, maps and `node_modules/`: the extension has no runtime
 dependencies, everything it imports is bundled.
+
+**Packaging** (in `src-vscode`): `npm run vsix -- --out <file>` runs `vsce package
+--allow-missing-repository --no-rewrite-relative-links`. The repository is private, so the manifest
+has no `repository` and vsce can't turn the README's relative image links (`images/*.png`) into
+URLs. VS Code doesn't show relative images in an extension's README either, even when the files are
+in the package (its sanitizer drops the `src`), so the local package shows the README without its
+images, and `images/` is left out of it. For the Marketplace the images must be at a public https
+URL: `scripts/publish.mjs` (`npm run publish:marketplace`) takes it as `--images-url` and passes it
+to vsce's `--baseImagesUrl`. It publishes the version in `package.json` as it is (no bump), only
+with `--yes` and a clean working tree, then tags `ext-v<version>`. `"private": true` keeps `npm
+publish` from publishing the extension to npm.
 
 ### Protocol
 
@@ -363,10 +377,33 @@ shows and the revision of the last load it was sent.
 
 ### New documents
 
-"BinEye Words Document" (`bineye.words.newDocument`, also in **File > New File…**) opens an
-untitled `Untitled-N.words.bineye` with `serializeDocument(createEmptyDocument())`: a v2 document
-with one number sheet, "Number A", the same as the app's New
-(`src-shared/typescript/format/document/new-document.ts`).
+"New BinEye Words Document" (`bineye.words.newDocument`, category "BinEye"; in **File > New
+File…** it shows its `shortTitle`, "BinEye Words Document") opens an untitled
+`Untitled-N.words.bineye` with `serializeDocument(createEmptyDocument())`: a v2 document with one
+number sheet, "Number A", the same as the app's New
+(`src-shared/typescript/format/document/new-document.ts`), in its own BinEye editor.
+
+- **The name** (`nextUntitledName`, `src-vscode/src/editors/untitled-name.ts`, tested without VS
+  Code): the first `Untitled-N.words.bineye`, N from 1, that no open untitled document
+  (`workspace.textDocuments`) and no tab (`window.tabGroups`, for the editors hot exit restored but
+  that haven't been shown yet) has, compared without case, and that isn't a file in the first
+  workspace folder. There is no counter: a second New in a session and a New after a restart both
+  get a new name. The untitled URI has the workspace folder's path (`untitled:/<folder>/<name>`),
+  so Save proposes that folder.
+- **Never into an existing document:** if the untitled document the name opens has text anyway, the
+  command takes the next name instead of writing the template into it.
+
+The extension contributes the language `bineye-words-session` (alias "BinEye Words Document", the
+file icon), so a `.words.bineye` file opened as text ("Reopen Editor With… > Text Editor") shows
+that language mode. The id stays as 1.x had it: users' `files.associations` and `[language]`
+settings may name it, and it isn't shown anywhere.
+
+**Default editor.** The custom editor has `priority: "default"`, so a `.words.bineye` file opens in
+BinEye from the explorer, Quick Open and the command line, with no `workbench.editorAssociations`
+(checked with an installed `.vsix` in a fresh profile, task 43). In an Extension Development Host,
+a file opened while the window starts (on the command line, or a tab restored from the last
+session) opens as text: VS Code resolves it before the development extension's contributions are
+registered, and a tab restored as text stays text. Reopen it with BinEye, or open it after start.
 
 ### State
 
@@ -374,9 +411,14 @@ with one number sheet, "Number A", the same as the app's New
   open): the view state only, `bineye.vscode.view` ([VS Code view state](formats/VSCODE_VIEW.md)).
   The document always comes from the text document.
 - **Settings**: the webview's localStorage (its origin is the same for all BinEye editors).
-- **Untitled backups**: the extension copies untitled documents' text into `workspaceState`
-  ([Other persisted data](formats/OTHER_PERSISTED_DATA.md)); to be replaced by VS Code's hot exit
-  (task E5).
+- **Untitled documents** are kept by VS Code's hot exit, like any untitled text. The 1.x extension
+  also copied them into `workspaceState` (`bineye.untitledBackups`,
+  [Other persisted data](formats/OTHER_PERSISTED_DATA.md)); 2.0 writes none. At activation it reads
+  that key once into memory and clears it (`legacy-backups.ts`). When an editor opens an untitled
+  document that is **empty** and has a backup there, the backup is written into it (before the
+  webview loads, so the first `loadDocument` has it); any other backup is dropped when its document
+  opens, and the rest with the session. So a leftover is restored at most once and nothing stays
+  in the workspace state.
 - The file bindings don't exist in VS Code. `FileSystemAdapter` throws for Open and Save there (the
   extension owns the text document; the main toolbar is hidden); `pickSaveFile` and
   `writeSaveFile`, used by export, go through the [requests](#requests).

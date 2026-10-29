@@ -8,6 +8,7 @@ import {
 import { appRoot, getBinEyeContent } from '../view';
 import { logger } from '../utils/logger';
 import { DocumentSync, fileNameOfPath } from './document-sync';
+import { LegacyBackups } from './legacy-backups';
 import { SaveFileRequests } from './save-file';
 import { saveFileHost } from './save-file-host';
 
@@ -18,9 +19,6 @@ import { saveFileHost } from './save-file-host';
  * (docs/en/architecture/HOST.md#vs-code).
  */
 export class BinEyeWordsEditorProvider implements vscode.CustomTextEditorProvider {
-  // Store backups for untitled documents
-  private backups = new Map<string, string>();
-
   /** The sync of each document with an open BinEye editor, by URI */
   private readonly syncs = new Map<string, DocumentSync>();
 
@@ -31,37 +29,16 @@ export class BinEyeWordsEditorProvider implements vscode.CustomTextEditorProvide
 
   private nextEditorId = 1;
 
-  constructor(private readonly context: vscode.ExtensionContext) {
-    // Load backups from workspace state on startup
-    const savedBackups = this.context.workspaceState.get<Record<string, string>>(
-      'bineye.untitledBackups',
-      {}
-    );
-    this.backups = new Map(Object.entries(savedBackups));
-    logger.info('Loaded backups for', this.backups.size, 'untitled documents');
-
+  /** `legacyBackups`: what 1.x left in `workspaceState`, read at activation */
+  constructor(
+    private readonly context: vscode.ExtensionContext,
+    private readonly legacyBackups: LegacyBackups
+  ) {
     // One listener for all documents: every change goes to the editors that don't show it yet
     context.subscriptions.push(
       vscode.workspace.onDidChangeTextDocument(e => {
-        const key = e.document.uri.toString();
-
-        if (e.document.isUntitled && this.syncs.has(key)) {
-          this.saveBackup(key, e.document.getText());
-        }
-
         if (e.contentChanges.length > 0) {
-          this.syncs.get(key)?.textChanged(e.document.getText());
-        }
-      }),
-      // Remove the backup when an untitled document is saved
-      vscode.workspace.onDidSaveTextDocument(savedDoc => {
-        const key = savedDoc.uri.toString();
-        if (this.backups.delete(key)) {
-          void this.context.workspaceState.update(
-            'bineye.untitledBackups',
-            Object.fromEntries(this.backups)
-          );
-          logger.info('Removed backup for saved document');
+          this.syncs.get(e.document.uri.toString())?.textChanged(e.document.getText());
         }
       })
     );
@@ -80,6 +57,7 @@ export class BinEyeWordsEditorProvider implements vscode.CustomTextEditorProvide
     };
 
     const key = document.uri.toString();
+
     let sync = this.syncs.get(key);
     if (!sync) {
       sync = new DocumentSync(fileNameOfPath(document.uri.path), document.isUntitled);
@@ -94,7 +72,6 @@ export class BinEyeWordsEditorProvider implements vscode.CustomTextEditorProvide
     const messageSubscription = webviewPanel.webview.onDidReceiveMessage(
       async (message: unknown) => {
         if (isReadyMessage(message)) {
-          await this.restoreBackup(document);
           if (!documentSync.ready(editorId, message, document.getText())) {
             void vscode.window.showErrorMessage(
               `BinEye: the editor (protocol ${readyProtocol(message)}) doesn't match the extension ` +
@@ -131,36 +108,17 @@ export class BinEyeWordsEditorProvider implements vscode.CustomTextEditorProvide
       }
     });
 
+    // An empty untitled document gets its 1.x backup back once (before the HTML, so before `ready`
+    // and the first `loadDocument`)
+    const backup = this.legacyBackups.take(key, document.isUntitled, document.getText());
+    if (backup !== undefined) {
+      logger.info('Restoring an untitled document from its 1.x backup, length:', backup.length);
+      await vscode.workspace.applyEdit(replaceAll(document, backup));
+    }
+
     const html = await getBinEyeContent(webviewPanel.webview, this.context);
     // Closed while the manifest was read
     if (!disposed) webviewPanel.webview.html = html;
-  }
-
-  /** An empty untitled document gets its backup back (before the editor is sent the text) */
-  private async restoreBackup(document: vscode.TextDocument): Promise<void> {
-    if (!document.isUntitled) return;
-
-    const key = document.uri.toString();
-    const text = document.getText();
-
-    if (text.length > 0) {
-      this.saveBackup(key, text);
-      return;
-    }
-
-    const backup = this.backups.get(key);
-    if (backup) {
-      logger.info('Restoring untitled document from backup, length:', backup.length);
-      await vscode.workspace.applyEdit(replaceAll(document, backup));
-    }
-  }
-
-  private saveBackup(key: string, text: string): void {
-    this.backups.set(key, text);
-    void this.context.workspaceState.update(
-      'bineye.untitledBackups',
-      Object.fromEntries(this.backups)
-    );
   }
 }
 

@@ -1,47 +1,45 @@
 # BinEye
 
-A suite of utilities to manipulate, view, and analyze binary data. BinEye is designed for developers, reverse engineers, and anyone who works with binary formats. With BinEye, users can easily inspect data structures, edit binary content, and perform various analyses to understand the underlying data.
+BinEye shows and edits integers bit by bit. This extension opens BinEye Words documents
+(`*.words.bineye`) in VS Code, in the same editor as the BinEye app.
 
-## Features
+![A number sheet in VS Code](images/number-sheet.png)
 
-### Words Tool
+## What the editor does
 
-A powerful utility to view and manipulate variable integer resolutions and many basic and advanced binary representations and formats.
+- **Number sheets.** One integer of 8 to 1024 bits. Click a bit to flip it, type a value in any
+  block, and see the value split into rows of 8, 16, 32 and 64-bit words, signed or unsigned.
+- **Formats.** Show every word in any base from 2 to 64 and as a float (IEEE 754; E4M3 for 8
+  bits). Color rows show 32-bit words as RGBA colors, with hex, rgb, hsl and lab values.
+- **Calculator sheets.** Connect numbers, operations (AND, OR, shifts, …), selectors, composers,
+  converters and monitors in a graph; the results update as you edit.
+- **Export.** Save a calculator sheet as an SVG or PNG file, through VS Code's save dialog.
+- **Sheets.** A document holds several number and calculator sheets, each in its own tab.
 
-- **Multiple Integer Resolutions**: Support for integers from 32-bit up to 1024-bit resolution
-- **Word Splitting**: View each base integer resolution split into words
-- **Base Conversion**: Convert integers to various bases from 2 to 64, plus float values
-- **Color Manipulation**: View and manipulate integer RGBA colors
-- **Document Management**: Create and save `.words.bineye` documents with your work
+![A calculator sheet in VS Code](images/calculator-sheet.png)
 
-## Getting Started
+## Create and open documents
 
-### Creating a New Words Document
+- **New:** run **New BinEye Words Document** from the Command Palette, or choose
+  **File > New File… > BinEye Words Document**. The new document is untitled until you save it.
+- **Open:** open any `*.words.bineye` file, for example by double-clicking it in the Explorer. It
+  opens in BinEye.
+- **As text:** the file is JSON. Use **Reopen Editor With… > Text Editor** to see or edit the text.
+- Documents made with BinEye 1.x open as well; they are saved in the 2.0 format.
 
-1. Click the BinEye icon in the Activity Bar
-2. Click "Create new Words Document" in the sidebar, or
-3. Create a new BinEye Words Document using the `File > New...` menu
+## Editing
 
-### Working with Documents
+- **Save, Save As, Revert** and **hot exit** work as for any other file.
+- **Undo and redo** (Ctrl+Z, Ctrl+Y) work on the document's text: one step for each burst of edits.
+  The view follows.
+- **Split editors**, a text editor beside BinEye, and changes on disk (for example from git) all
+  show in the BinEye view.
 
-BinEye Words uses custom `.words.bineye` files to store your documents. These files are automatically opened with the BinEye custom editor, providing a rich interactive interface for manipulating binary data.
+## Limits
 
-## Release Notes
+- The editor is dark only. It doesn't follow VS Code's light themes yet.
+- Desktop VS Code only for now. VS Code for the Web (vscode.dev) is not supported yet.
 
-### 1.0.0
+## License
 
-Initial release of BinEye extension
-
-- Words tool with custom editor for `.words.bineye` files
-- Support for integer resolutions from 32 to 1024 bits
-- Base conversion and color manipulation
-- Untitled document support with automatic backup/restore
-
----
-
-## About
-
-**Author**: Christos Lytras
-**License**: See [LICENSE.md](LICENSE.md)
-
-For more information, visit [https://lytrax.io](https://lytrax.io)
+The terms are in the extension's `LICENSE.md`. More about BinEye: [lytrax.io](https://lytrax.io).
