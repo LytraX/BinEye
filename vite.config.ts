@@ -9,7 +9,7 @@ import rawPlaugin from 'vite-raw-plugin';
 import svgr from 'vite-plugin-svgr';
 import path from 'path';
 import pkg from './package.json';
-import { uniquePrefix } from './scripts/utils/string';
+import { svgIdPrefix } from './scripts/utils/string';
 import { appCfg } from './scripts/utils/app-config';
 
 // `vite build --mode vscode` (`npm run build:vscode`): the app for the VS Code extension, built into
@@ -37,7 +37,7 @@ export default defineConfig(({ mode }) => {
               'inlineStyles', // SVGO v3 plugin
               'convertStyleToAttrs', // still available in v3; harmless if no styles
               // 2) Now prefix IDs and fix all url(#...) references in attributes
-              { name: 'prefixIds', params: { prefix: uniquePrefix } },
+              { name: 'prefixIds', params: { prefix: svgIdPrefix } },
             ],
           },
         },
