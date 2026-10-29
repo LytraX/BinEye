@@ -1,7 +1,8 @@
 # Browser e2e scripts
 
-Scripts that drive the app in Chrome over the DevTools protocol (CDP). They aren't part of
-`npm run check`: run them by hand. The calculator export's checks are described in
+Scripts that drive the app in Chrome, or the VS Code extension in VS Code Insiders, over the
+DevTools protocol (CDP). They aren't part of `npm run check` or CI: run them by hand. The
+calculator export's checks are described in
 [`EXPORT.md`, Testing](../../docs/en/architecture/sheets/calculator/EXPORT.md#testing).
 
 | File | What it does |
@@ -9,6 +10,7 @@ Scripts that drive the app in Chrome over the DevTools protocol (CDP). They aren
 | `cdp.mjs` | Shared helpers: launch or attach to Chrome, the CDP page client, the helpers installed in the app page (`window.__e2e`), the fixture list, the tile comparison |
 | `export-scenes.mjs` | Captures the export scene of each fixture sheet and writes the scene fixtures of the golden SVG tests |
 | `export-vs-screen.mjs` | Compares the exported PNG with the screen, node by node, and runs the other export checks |
+| `vscode-smoke.mjs` | Installs a `.vsix` in VS Code Insiders with a temp profile and checks the extension end to end ([below](#vscode-smokemjs-the-extension-in-vs-code-insiders)) |
 
 ## Prerequisites
 
@@ -132,3 +134,107 @@ FAIL: all-kinds, bits-1024
 (`<fixture>-node-<id>[-<tile>]-screen.png`) and `export-vs-screen.json`.
 
 A full run (both fixtures and `empty`) takes about 35 s.
+
+## `vscode-smoke.mjs`: the extension in VS Code Insiders
+
+Checks an installed `.vsix` end to end in a real VS Code Insiders window, in about 35 s (plus the
+build with `--build`). Run it before a release and after any change to the extension, the app's
+VS Code host code or VS Code itself.
+
+```powershell
+& $n scripts/e2e/vscode-smoke.mjs --vsix <path>\bineye-2.0.0.vsix
+& $n scripts/e2e/vscode-smoke.mjs --build          # npm run vsix in src-vscode first
+npm run smoke:vscode -- --build                     # the same, where npm is on PATH
+```
+
+It needs **VS Code Insiders** (the user install, `%LOCALAPPDATA%\Programs\Microsoft VS Code
+Insiders`) and Node 22 or later. The dev server isn't needed: the webview loads the `.vsix`'s own
+build. `--build` runs `npm run vsix` in `src-vscode` (`build:vscode`, then `vsce package`) into the
+temp folder, so it rewrites `src-vscode/dist` and `src-vscode/out` like any build.
+
+**It never touches the stable VS Code or your own Insiders profile.** It refuses to run with
+anything that isn't Insiders (`product.json` must say `quality: insider`). Everything happens in a
+new temp folder (`%TEMP%\bineye-vscode-smoke-*`): its own `--user-data-dir` and `--extensions-dir`,
+where the `.vsix` is installed, and a workspace with copies of the fixtures. Your Insiders can stay
+open: the test window is a separate instance (another user data folder). At the end the script
+closes its own window (with its own keybinding; if it hasn't closed in 20 s, it ends that one
+process tree) and deletes the temp folder.
+
+### What it checks
+
+Each check is a named step with `PASS` or `FAIL`. A failed step saves a screenshot of the test
+window (a CDP capture of that page only), and the next step starts by closing every editor, so one
+failure doesn't hide the rest. Every editor step opens its own copy of the 1.5.4 document.
+
+| Step | Passes when |
+| --- | --- |
+| installed | `--list-extensions --show-versions` lists `lytrax.bineye@<version in src-vscode/package.json>` |
+| explorer open | a double click in the explorer opens `legacy-open.words.bineye` (1.5.4) in BinEye, not as text, with its two sheets and its value |
+| edit, Ctrl+Z, Ctrl+Y | a real click on bit 64 shows the new value and the tab is dirty; Ctrl+Z: the view is back and the tab clean; Ctrl+Y: the edit again, dirty |
+| split | after Split Editor, bit 63 clicked in the right editor shows in both, then bit 62 clicked in the left one shows in both |
+| Ctrl+S | after a bit click (shown, tab dirty) and Ctrl+S, the file on disk is `version: 2`, with the edited value and both sheets |
+| text editor edit | in a split, Reopen Editor With… > Text Editor, then Replace All "Number B" → "Typed B": the BinEye editor shows the sheet "Typed B" |
+| calculator fixture | `calculator.words.bineye` (the export fixture `calculator-all-kinds`) shows its calculator sheet with every node |
+| export SVG, export PNG 1× | Export through the simple save dialog: the file exists, and its size and SHA-256 equal those of the Blob the app wrote (a hook on `Blob.prototype.arrayBuffer`, which the VS Code write path calls); the PNG is the SVG's width × height (1×). A failed export ends the step at once with the app's message |
+| New ×2 | `bineye.words.newDocument` twice: two tabs with distinct `Untitled-N.words.bineye` names; each one, saved with Save As, is a v2 document with one "Number A" number sheet with a 64-bit row |
+| no CSP violations | no console message about the Content Security Policy in any webview during the whole run (the console of every webview frame is recorded from its start) |
+
+Output: one line per step with its time and what it saw, then a summary ending in `PASS: 11
+checks (34.4 s)` or `FAIL: n of 11 checks`. Exit code 0 when all pass, 1 when a check fails, 2 on a
+setup error (Insiders not found, the build failed, Insiders didn't start). For example, with
+`connect-src` left out of the webview's policy:
+
+```
+FAIL  export SVG through the simple dialog: Calculator sheet export failed: TypeError: Failed to fetch
+      screenshot: C:\Users\…\Temp\bineye-vscode-smoke-YEvljw-failures\07-export-SVG-through-the-simple-dialog.png
+...
+FAIL  no CSP violations in the webviews: Connecting to 'https://file+.vscode-resource.vscode-cdn.net/…/inter-latin-400-normal-C38fXH4l.woff2' violates the following Content Security Policy directive: "default-src 'none'". …
+```
+
+### Options
+
+| Option | Meaning |
+| --- | --- |
+| `--vsix <file>` | The `.vsix` to install |
+| `--build` | Build one first (`npm run vsix` in `src-vscode`, with the node that runs the script) |
+| `--code <path>` | Insiders: `bin\code-insiders.cmd`, its `bin` folder or the install folder (default: the user install) |
+| `--out <dir>` | Where failure screenshots go (default: `<temp folder>-failures`, created only on a failure, and kept) |
+| `--keep` | Keep the temp folder (profile, extensions, and the workspace with the saved files and exports) |
+| `--timeout <s>` | Per-step timeout (default 45) |
+
+### What it handles
+
+- **`ELECTRON_RUN_AS_NODE`:** a shell inside VS Code has it set, and Insiders then runs as Node and
+  rejects its options. The script starts Insiders without it and without any `VSCODE_*` variable.
+  (The CLI calls that install and list the extension set it on purpose, as `code-insiders.cmd`
+  does.)
+- **A pending Insiders update:** while another Insiders' update holds the `vscodeinsiders-updating`
+  mutex, Insiders waits 30 s and quits. The script checks the mutex first and stops with a message.
+  If Insiders quits at start anyway, it looks for the mutex message in the profile's logs.
+- **Focus:** the test window is usually not the foreground window, so the workbench gets CDP focus
+  emulation; without it VS Code stops seeing keys. Workbench keybindings are sent after a click on
+  the status bar, since a focused webview doesn't pass every key on.
+- **Exact commands, no palette text:** the temp profile's `keybindings.json` binds the commands the
+  script needs by id (`workbench.action.splitEditor`, `workbench.action.reopenWithEditor`,
+  `bineye.words.newDocument`, `workbench.action.files.saveAs`, …) to Ctrl+Alt+Shift+F-keys. Picker
+  items and explorer rows are clicked by their exact label. A fuzzy palette match once ran a
+  compare-with-clipboard command; the script never types into the palette and never reads the
+  clipboard.
+- **Dialogs in the workbench:** `files.simpleDialog.enable` and `window.dialogStyle: custom` make
+  the save dialogs and confirmations workbench DOM. The simple dialog's value is a full path, its
+  starting folder may be anywhere (Save As proposes the home folder), and it applies a typed path
+  asynchronously. So the script types the folder, waits until the dialog lists it (it shows the
+  empty `marker` folder of the workspace, whatever the file type filter), then types the name and
+  checks the value before Enter. An Enter before that saves into the starting folder.
+- **Hidden webviews report a visible rect:** a webview counts only when its iframe and every
+  ancestor are shown and its app document shows a sheet. Positions are read again right before
+  each click, and only after two equal reads (a split moves the editors).
+- **The app's CSP refuses `eval`:** expressions run in the app frame's own execution context
+  (`Runtime.evaluate` with its `contextId`); the page's policy doesn't apply to CDP.
+- **A fresh profile:** no welcome page, walkthroughs, release notes, tips, experiments, telemetry,
+  AI features, workspace trust or update checks (`SETTINGS` in the script). First-run dialogs are
+  closed with their own buttons if they show. `files.hotExit: onExitAndWindowClose`, so closing the
+  window never asks about the dirty untitled documents.
+- **The Extension Development Host's opens-as-text quirk**
+  ([HOST.md, New documents](../../docs/en/architecture/HOST.md#new-documents)) doesn't apply: the
+  script installs the `.vsix`, as users do.
