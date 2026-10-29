@@ -47,7 +47,7 @@ env:
 
 jobs:
   deploy:
-    name: deploy (${{ inputs.target || 'next' }})
+    name: deploy
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[deploy next ')
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -254,7 +254,8 @@ jobs:
           bad=0
           same() {
             local got
-            got=$(curl -fsSL --retry 3 -H 'Cache-Control: no-cache' "$SITE/$1?deploy=$GITHUB_RUN_ID" | sha256sum | cut -d' ' -f1) || got=missing
+            # The URL browsers load (no query): what Cloudflare serves them
+            got=$(curl -fsSL --retry 3 "$SITE/$1" | sha256sum | cut -d' ' -f1) || got=missing
             if [ "$got" = "$(sha256sum "$site/$1" | cut -d' ' -f1)" ]; then echo "ok   $1"; else echo "::error::$SITE/$1 differs from the upload"; bad=1; fi
           }
           header() { curl -fsSI "$SITE/$1" | tr -d '\r' | grep -i "^$2:" || echo "(no $2)"; }
