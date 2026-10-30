@@ -76,9 +76,10 @@ To teach the system that `*.bineye` files are **BinEye documents**, also create 
 </mime-info>
 ```
 
-and refresh the mime database:
+and refresh the two databases:
 
 ```bash
+update-desktop-database ~/.local/share/applications
 update-mime-database ~/.local/share/mime
 ```
 
@@ -106,4 +107,4 @@ The printed hash must equal the line of that file in `SHA256SUMS`.
 
 ## Uninstalling
 
-Delete the AppImage file, and the `bineye.desktop` and `io.lytrax.bineye.xml` files if you created them (run `update-mime-database ~/.local/share/mime` again afterwards). BinEye leaves nothing else behind.
+Delete the AppImage file, and the `bineye.desktop` and `io.lytrax.bineye.xml` files if you created them (run the two `update-*-database` commands again afterwards). BinEye leaves nothing else behind.
