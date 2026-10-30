@@ -190,71 +190,109 @@ inline void startDeliveryLocked(const std::string& path) {
 
 } // namespace impl
 
-// AppKit answers the 'odoc' event by calling the application delegate's open methods while
-// finishing the launch (inside w.run()); its own NSAppleEventManager handler always wins over
-// ones registered later, and with a delegate that implements none of them the event is dropped
-// silently - all measured on macOS 26. The webview's delegate implements none of them, so add
-// them to its class; on macOS 26 application:openURLs: is what AppKit then calls, and the other
-// two cover the older routes. They all funnel into the same pathsReceived. Idempotent.
+// The open methods AppKit calls to hand documents over. application:openURLs: is the modern
+// route (macOS 26 calls it for 'odoc'), the other two are the older ones AppKit prefers when
+// they exist; all three funnel into the same pathsReceived. Added only where missing, so a
+// delegate that implements one of them itself keeps its own behavior.
+inline void addMissingOpenMethods(Class cls) {
+    if (!class_getInstanceMethod(cls, @selector(application:openURLs:))) {
+        IMP impURLs = imp_implementationWithBlock(^(id self_, NSApplication* app, NSArray<NSURL*>* urls) {
+            (void)self_;
+            (void)app;
+            std::vector<std::string> paths;
+            for (NSURL* url in urls) {
+                NSString* path = url.path;
+                if (path.length > 0) {
+                    paths.push_back(path.UTF8String);
+                }
+            }
+            MacOpenDocuments::pathsReceived(paths);
+        });
+        class_addMethod(cls, @selector(application:openURLs:), impURLs, "v@:@@");
+    }
+    if (!class_getInstanceMethod(cls, @selector(application:openFiles:))) {
+        IMP impFiles = imp_implementationWithBlock(^(id self_, NSApplication* app, NSArray<NSString*>* files) {
+            (void)self_;
+            (void)app;
+            std::vector<std::string> paths;
+            for (NSString* file in files) {
+                if (file.length > 0) {
+                    paths.push_back(file.UTF8String);
+                }
+            }
+            MacOpenDocuments::pathsReceived(paths);
+        });
+        class_addMethod(cls, @selector(application:openFiles:), impFiles, "v@:@@");
+    }
+    if (!class_getInstanceMethod(cls, @selector(application:openFile:))) {
+        IMP impFile = imp_implementationWithBlock(^BOOL(id self_, NSApplication* app, NSString* file) {
+            (void)self_;
+            (void)app;
+            std::vector<std::string> paths;
+            if (file.length > 0) {
+                paths.push_back(file.UTF8String);
+            }
+            MacOpenDocuments::pathsReceived(paths);
+            return YES;
+        });
+        class_addMethod(cls, @selector(application:openFile:), impFile, "B@:@@");
+    }
+}
+
+// AppKit answers 'odoc' by calling the application delegate's open methods; a handler
+// registered with NSAppleEventManager is never consulted, its own always wins - measured on
+// macOS 26. And the cold start's event is dispatched already inside the webview constructor
+// (creating the first WKWebView pumps the event queue), earlier than a delegate that exists
+// could be hooked. The webview fork builds its delegate as a runtime class named
+// "WebviewAppDelegate" and reuses that class when it is registered already, so register it
+// first, with the open methods on it: the constructor instantiates this class and both the
+// launch document and later events reach pathsReceived. Mirrors the pinned fork's class
+// (NSResponder, no termination after the last window, did-finish-launching); for a bundled
+// app that last method has nothing else to do (the fork stops the not-yet-started loop and
+// activates only non-bundled apps). Proven with a minimal fork-based app on macOS 26.
+inline void ensureDelegateClass() {
+    constexpr const char* name = "WebviewAppDelegate";
+    if (objc_lookUpClass(name)) {
+        return; // the fork's class, or ours from an earlier call
+    }
+    Class cls = objc_allocateClassPair(objc_getClass("NSResponder"), name, 0);
+    if (!cls) {
+        return;
+    }
+    if (Protocol* touchBarProvider = objc_getProtocol("NSTouchBarProvider")) {
+        class_addProtocol(cls, touchBarProvider); // the fork's class has it
+    }
+    class_addMethod(cls, sel_registerName("applicationShouldTerminateAfterLastWindowClosed:"),
+                    (IMP)(+[](id, SEL, id) -> BOOL { return NO; }), "c@:@");
+    class_addMethod(cls, sel_registerName("applicationDidFinishLaunching:"),
+                    (IMP)(+[](id, SEL, id) {}), "v@:@");
+    addMissingOpenMethods(cls);
+    objc_registerClassPair(cls);
+    fmtprint("[Mac] Pre-registered the delegate class with the open methods\n");
+}
+
+// If the delegate's class was not ours to create (registered before install() ran), add the
+// open methods to whatever class it has; for a class made by ensureDelegateClass() this does
+// nothing. Safe to call more than once.
 inline void attachDelegateHandler() {
     id appDelegate = [NSApp delegate];
     if (!appDelegate) {
         return;
     }
-    fmtprint("[Mac] Delegate {} responds: openFile={} openFiles={} openURLs={}\n",
-             NSStringFromClass([appDelegate class]).UTF8String,
-             [appDelegate respondsToSelector:@selector(application:openFile:)],
-             [appDelegate respondsToSelector:@selector(application:openFiles:)],
-             [appDelegate respondsToSelector:@selector(application:openURLs:)]);
-    if ([appDelegate respondsToSelector:@selector(application:openURLs:)]) {
-        return; // a future delegate that handles these itself wins over us
+    BOOL hadOpenURLs = [appDelegate respondsToSelector:@selector(application:openURLs:)];
+    addMissingOpenMethods([appDelegate class]);
+    if (!hadOpenURLs) {
+        fmtprint("[Mac] Added the open methods to the delegate class {}\n",
+                 NSStringFromClass([appDelegate class]).UTF8String);
     }
-    Class cls = [appDelegate class];
-    IMP impURLs = imp_implementationWithBlock(^(id self_, NSApplication* app, NSArray<NSURL*>* urls) {
-        (void)self_;
-        (void)app;
-        std::vector<std::string> paths;
-        for (NSURL* url in urls) {
-            NSString* path = url.path;
-            if (path.length > 0) {
-                paths.push_back(path.UTF8String);
-            }
-        }
-        MacOpenDocuments::pathsReceived(paths);
-    });
-    IMP impFiles = imp_implementationWithBlock(^(id self_, NSApplication* app, NSArray<NSString*>* files) {
-        (void)self_;
-        (void)app;
-        std::vector<std::string> paths;
-        for (NSString* file in files) {
-            if (file.length > 0) {
-                paths.push_back(file.UTF8String);
-            }
-        }
-        MacOpenDocuments::pathsReceived(paths);
-    });
-    IMP impFile = imp_implementationWithBlock(^BOOL(id self_, NSApplication* app, NSString* file) {
-        (void)self_;
-        (void)app;
-        std::vector<std::string> paths;
-        if (file.length > 0) {
-            paths.push_back(file.UTF8String);
-        }
-        MacOpenDocuments::pathsReceived(paths);
-        return YES;
-    });
-    // 'v@:@@'/'B@:@@': added only where missing, mirroring AppKit's own preference order
-    BOOL a = class_addMethod(cls, @selector(application:openURLs:), impURLs, "v@:@@");
-    BOOL b = class_addMethod(cls, @selector(application:openFiles:), impFiles, "v@:@@");
-    BOOL c = class_addMethod(cls, @selector(application:openFile:), impFile, "B@:@@");
-    fmtprint("[Mac] Added delegate methods openURLs=%d openFiles=%d openFile=%d\n", a, b, c);
 }
 
-// Creates NSApplication (the delegate routing needs it) and tries the delegate hook already;
-// the delegate itself exists only once the webview has been created, which is why
-// enableDelivery() calls attachDelegateHandler() again. Safe to call more than once.
+// Creates NSApplication (the delegate routing needs it), pre-registers the delegate class
+// (must happen before the webview constructor pumps the launch event) and tries the delegate
+// hook already - enableDelivery() calls it again for the class that exists by then.
 inline void install() {
     [NSApplication sharedApplication];
+    ensureDelegateClass();
     attachDelegateHandler();
 }
 
