@@ -55,13 +55,35 @@ Then create the file `~/.local/share/applications/bineye.desktop`:
 Type=Application
 Name=BinEye
 Comment=Manipulate, view and analyze binary data
-Exec=/home/YOU/.local/bin/bineye %U
+Exec=/home/YOU/.local/bin/bineye %f
 Icon=bineye
 Terminal=false
 Categories=Development;
+MimeType=application/x-bineye;
 ```
 
-Replace `YOU` with your user name. BinEye appears in the menu (after a logout/login at the latest) and opens `*.bineye` documents.
+Replace `YOU` with your user name. BinEye appears in the menu (after a logout/login at the latest).
+
+To teach the system that `*.bineye` files are **BinEye documents**, also create the file `~/.local/share/mime/packages/io.lytrax.bineye.xml`:
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-bineye">
+    <comment>BinEye document</comment>
+    <glob pattern="*.bineye"/>
+  </mime-type>
+</mime-info>
+```
+
+and refresh the two databases:
+
+```bash
+update-desktop-database ~/.local/share/applications
+update-mime-database ~/.local/share/mime
+```
+
+Double-clicking a `.bineye` document now opens it in BinEye (or right-click it → **Open With** → BinEye).
 
 To start it from a terminal, add `~/.local/bin` to your `PATH`:
 
@@ -85,4 +107,4 @@ The printed hash must equal the line of that file in `SHA256SUMS`.
 
 ## Uninstalling
 
-Delete the AppImage file, and the `bineye.desktop` file if you created one. BinEye leaves nothing else behind.
+Delete the AppImage file, and the `bineye.desktop` and `io.lytrax.bineye.xml` files if you created them (run the two `update-*-database` commands again afterwards). BinEye leaves nothing else behind.

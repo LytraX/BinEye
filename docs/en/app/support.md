@@ -10,6 +10,6 @@ If you encounter bugs or have feature requests, please share them on the Reddit 
 
 ### Source Code
 
-BinEye is **not open source**. While the code itself is not proprietary, the repository is private because I don't want to deal with the hassle of managing issues, reviewing pull requests, and coordinating with external contributors.
+BinEye is **closed source**: it is developed in a private repository and outside pull requests are not accepted. This is a maintenance choice - I don't want the hassle of managing issues and reviewing PRs - not a business secret.
 
-Feedback and bug reports are welcome through the Reddit discussion.
+Feedback, bug reports and feature requests are welcome through the Reddit discussion.
