@@ -1,8 +1,8 @@
-import { ReactNode } from 'react';
 import { Link as RouterLink } from 'react-router';
-import { Button, Divider, Link } from '@mui/joy';
+import { Button, Divider } from '@mui/joy';
 import Markdown from 'marked-react';
-import { supportsExternalUrlOpening, isMsStorePackage } from '@utils/system';
+import { isMsStorePackage } from '@utils/system';
+import { markdownLinkRenderer } from '@ui/markdown-links';
 import toolWordsAbout from '@root/docs/en/app/tools/words/about.md?raw';
 import appAbout from '@root/docs/en/app/about.md?raw';
 import appLinksAll from '@root/docs/en/app/links-all.md?raw';
@@ -12,39 +12,6 @@ import pkg from '@root/package.json';
 import styles from './welcome.module.scss';
 
 export function Welcome() {
-  const handleInternalLinkClick = (href: string) => () => {
-    if (supportsExternalUrlOpening) {
-      void window.openExternalUrl?.(href);
-    }
-  };
-
-  const rendererAppRoutes = () => ({
-    link: (href: string, text: ReactNode) => (
-      <Link
-        key={`welcome-link-${href}`}
-        component={RouterLink}
-        to={href}
-        sx={{ fontSize: 'inherit' }}
-      >
-        {text}
-      </Link>
-    ),
-  });
-
-  const rendererAppLinks = () => ({
-    link: (href: string, text: ReactNode) => (
-      <Link
-        key={`app-link-${href}`}
-        href={supportsExternalUrlOpening ? undefined : href}
-        target={supportsExternalUrlOpening ? undefined : '_blank'}
-        onClick={supportsExternalUrlOpening ? handleInternalLinkClick(href) : undefined}
-        sx={{ fontSize: 'inherit' }}
-      >
-        {text}
-      </Link>
-    ),
-  });
-
   return (
     <div className={styles.container}>
       <article>
@@ -52,18 +19,18 @@ export function Welcome() {
         <p className={styles.version}>{pkg.version}</p>
         <div className={styles.content}>
           <Markdown>{appAbout}</Markdown>
-          <Markdown openLinksInNewTab={false} renderer={rendererAppRoutes()}>
+          <Markdown openLinksInNewTab={false} renderer={markdownLinkRenderer}>
             {toolWordsAbout}
           </Markdown>
           <Button component={RouterLink} to="/tools/words" variant="solid" color="primary">
             Open Words Tool
           </Button>
           <Divider sx={{ mt: 3 }} />
-          <Markdown openLinksInNewTab={false} renderer={rendererAppLinks()}>
+          <Markdown openLinksInNewTab={false} renderer={markdownLinkRenderer}>
             {isMsStorePackage ? appLinksMsPkg : appLinksAll}
           </Markdown>
           <Divider sx={{ mt: 3 }} />
-          <Markdown openLinksInNewTab={false} renderer={rendererAppLinks()}>
+          <Markdown openLinksInNewTab={false} renderer={markdownLinkRenderer}>
             {appSupport}
           </Markdown>
         </div>

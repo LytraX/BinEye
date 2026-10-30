@@ -1,6 +1,7 @@
 import { Routes, Route } from 'react-router';
 import { AnimationLayout } from '@ui/animation-layout';
 import { AppLayout } from '@ui/app-layout';
+import { Help } from '@features/help';
 import { IndexController } from '@features/index-controller';
 import { Settings } from '@features/settings';
 import { Words } from '@features/tools';
@@ -30,6 +31,16 @@ export function AppRoutes() {
           element={
             <AnimationLayout>
               <Settings />
+            </AnimationLayout>
+          }
+        />
+        {/* The install notes (docs/en/setup/*-install.md) rendered in the app; `:page?` so a bare
+            /help shows the same page with its not-found, not a blank screen */}
+        <Route
+          path="/help/:page?"
+          element={
+            <AnimationLayout>
+              <Help />
             </AnimationLayout>
           }
         />

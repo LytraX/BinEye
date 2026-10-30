@@ -4,21 +4,21 @@
 - [Microsoft Store](https://apps.microsoft.com/detail/9n9n3k1xxc7k) - recommended: signed by Microsoft, auto-updates
 - [Windows Installer (x64)](https://bineye.lytrax.io/downloads/win64-installer)
 - [Windows Portable (x64)](https://bineye.lytrax.io/downloads/win64-portable)
-- [Install notes & SmartScreen](https://bineye.lytrax.io/docs/en/setup/windows-install.html)
+- [Install notes & SmartScreen](/help/windows-install)
 
 ### macOS
 - [macOS Apple Silicon (arm64)](https://bineye.lytrax.io/downloads/macos-arm64)
 - [macOS Intel (x64)](https://bineye.lytrax.io/downloads/macos-x64)
-- [Install notes & first launch](https://bineye.lytrax.io/docs/en/setup/macos-install.html)
+- [Install notes & first launch](/help/macos-install)
 
 ### Linux
 - [Linux AppImage (x64)](https://bineye.lytrax.io/downloads/linux-x64-appimage)
-- [Install notes](https://bineye.lytrax.io/docs/en/setup/linux-install.html)
+- [Install notes](/help/linux-install)
 
 ## Web & Extensions
 
-- [BinEye Online](https://bineye.lytrax.io) - use it in your browser or install it as an app ([how](https://bineye.lytrax.io/docs/en/setup/pwa-install.html))
-- [VSCode Extension](https://marketplace.visualstudio.com/items?itemName=lytrax.bineye) ([other ways](https://bineye.lytrax.io/docs/en/setup/vscode-install.html))
+- [BinEye Online](https://bineye.lytrax.io) - use it in your browser or install it as an app ([how](/help/pwa-install))
+- [VSCode Extension](https://marketplace.visualstudio.com/items?itemName=lytrax.bineye) ([other ways](/help/vscode-install))
 
 ## Resources
 
