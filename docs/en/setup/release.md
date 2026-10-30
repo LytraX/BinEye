@@ -3,7 +3,7 @@
 For developers: the whole order from "master is ready" to "every channel has 2.0.0", and the
 hotfix variant. The per-workflow details and the one-time account setup (Marketplace Trusted
 Publishing policy, Open VSX token) are in the README (**Release** section). This is a developer
-doc: it is never uploaded to the site (`deploy.yml` takes only the rendered `docs/en/setup/*.html`).
+doc: it is never uploaded to the site (`deploy.yml` uploads only `docs/en/app/`).
 
 The conventions (Phase F decisions): one version for the app, the desktop builds, the web and the
 extension (`npm run set-version`), one annotated tag `v<version>` for every channel, a
@@ -34,7 +34,8 @@ Worked with `2.0.0`; substitute the version.
 3. [ ] Version references in the user docs: grep `docs/en/setup/*-install.md` for the old version
    (the file names in the checksum examples) and bump them. The links need nothing: they use the
    stable `/downloads/<name>` redirects (`SHA256SUMS` and `vsix` too), which `deploy.yml` points at
-   the new version. If any install page changed: `npm run compose:docs`, open the changed `.html`, commit it.
+   the new version. The install notes are in-app pages (`/help/...`): they ship inside the app and
+   need no extra step - no `compose:docs`, nothing uploaded on their own.
 4. [ ] Commit "Release 2.0.0" as a PR into `release/2.0` (Checks run on `release/**`); merge.
 5. [ ] Tag from the branch and push - the tag's push starts `build.yml` with every platform:
 
@@ -66,8 +67,9 @@ Worked with `2.0.0`; substitute the version.
    ```
 
 8. [ ] Deploy the run to `next` and test the web there - the app, a download, `SHA256SUMS`, the
-   `/downloads/` redirects (on `next` they point at `next`), and the pages under
-   `https://bineye-next.lytrax.io/docs/en/setup/`:
+   `/downloads/` redirects (on `next` they point at `next`), and the in-app help pages: the
+   welcome screen's install-notes links and a deep link such as
+   `https://bineye-next.lytrax.io/help/windows-install`:
 
    ```sh
    gh workflow run deploy.yml -f target=next -f run-id=<run id>
@@ -93,7 +95,7 @@ Worked with `2.0.0`; substitute the version.
     browsers keep the old service worker.
 12. [ ] Smoke the live site: the app opens, every download matches `SHA256SUMS`, the five stable
     links (`win64-installer`, `win64-portable`, `macos-arm64`, `macos-x64`, `linux-x64-appimage`)
-    redirect to 2.0.0, `latest.json` says 2.0.0, the docs under `/docs/en/` are the new ones.
+    redirect to 2.0.0, `latest.json` says 2.0.0, the files under `/docs/en/app/` are the new ones.
 13. [ ] **Microsoft Store** (manual, decision Q11):
     - Get `BinEye-2.0.0-win64.msix` from the run's `BinEye-2.0.0-windows` artifact:
       `gh run download <run id> --name BinEye-2.0.0-windows --dir <folder>`.

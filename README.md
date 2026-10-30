@@ -116,9 +116,8 @@ What goes where (the docroot of the target site):
 
 | Path | Contents |
 | --- | --- |
-| `/` | the web app (`BinEye-<v>-web`) with its `.htaccess`, `sw.js` and the manifest |
+| `/` | the web app (`BinEye-<v>-web`) with its `.htaccess`, `sw.js` and the manifest - this includes the install notes: they are in-app pages (`/help/...`, `src-app/features/help`), not files on the server |
 | `/docs/en/app/` | `docs/en/app/` of the run's commit (privacy policy, about, links) |
-| `/docs/en/setup/` | the user install docs (`docs/en/setup/*.html`, rendered by `npm run compose:docs`): Windows, macOS, Linux, web/PWA, VS Code. Only the HTML: the developer docs in that folder (`ci.md`, `release.md`) and the `.md` sources never go to the server |
 | `/downloads/<v>/` | the installer, the portable exe, the macOS zips, the AppImage, `bineye-<v>.vsix` and `SHA256SUMS`. No MSIX: it's unsigned and only for the Store (upload it from the `windows` artifact) |
 | `/downloads/<v>/vscode/images/` | the extension README's images (`src-vscode/images/` of the run's commit), which the `.vsix` links to |
 | `/downloads/latest.json` | version, date, and per file its name, URL, size and SHA-256 (final versions only) |

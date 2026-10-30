@@ -9,12 +9,13 @@
  * Supports Handlebars templates for HTML and custom formatting for TXT
  *
  * - docs/en/app/privacy-policy.md -> .html + .txt (linked from the app and the Store listings)
- * - the user install docs in docs/en/setup/ -> .html (deploy.yml uploads docs/en/setup/*.html
- *   to the site; only the rendered HTML: the same folder holds developer docs - ci.md,
- *   release.md - and the .md sources, which never go to the server; a raw .md would be served
- *   as plain text by Apache, so the pages users open must be rendered here)
  *
- * The generated HTML is committed; run `npm run compose:docs` after editing a page.
+ * The privacy policy is the only page composed to HTML: it must stay a page on the server at a
+ * stable absolute URL (the Marketplace listing links it), and a raw .md would be served as plain
+ * text by Apache. The user install docs (docs/en/setup/*-install.md) are *not* composed - the
+ * app imports the .md files and renders them on the /help/:page route (src-app/features/help).
+ *
+ * The generated HTML is committed; run `npm run compose:docs` after editing the privacy policy.
  */
 
 import { marked } from 'marked';
@@ -173,7 +174,7 @@ function parseMarkdown(content) {
 /**
  * Compose HTML file from markdown using Handlebars template
  */
-async function composeHTML(markdownPath, templatePath, outputPath, title) {
+async function composeHTML(markdownPath, templatePath, outputPath) {
   console.log(`📄 Composing HTML: ${path.basename(outputPath)}`);
 
   // Read files
@@ -197,7 +198,6 @@ async function composeHTML(markdownPath, templatePath, outputPath, title) {
   const result = template({
     content: htmlContent,
     summary: htmlSummary,
-    title: title || 'BinEye',
   });
 
   // Write output
@@ -242,7 +242,6 @@ async function main() {
   console.log('🚀 Starting documentation composition...\n');
 
   const docsDir = path.join(rootDir, 'docs', 'en', 'app');
-  const setupDir = path.join(rootDir, 'docs', 'en', 'setup');
   const templatesDir = path.join(rootDir, 'templates');
 
   // Privacy Policy
@@ -251,29 +250,9 @@ async function main() {
   const privacyPolicyHtml = path.join(docsDir, 'privacy-policy.html');
   const privacyPolicyTxt = path.join(docsDir, 'privacy-policy.txt');
 
-  // The user install docs; the .html of these go to the site (deploy.yml), under
-  // /docs/en/setup/. A new page here is also a new file on the server
-  const setupTemplate = path.join(templatesDir, 'doc.hbs');
-  const setupPages = [
-    ['windows-install', 'Install BinEye on Windows'],
-    ['macos-install', 'Install BinEye on macOS'],
-    ['linux-install', 'Install BinEye on Linux'],
-    ['pwa-install', 'BinEye in the Browser'],
-    ['vscode-install', 'BinEye for VS Code'],
-  ];
-
   try {
     await composeHTML(privacyPolicyMd, privacyPolicyTemplate, privacyPolicyHtml);
     await composeTXT(privacyPolicyMd, privacyPolicyTxt);
-
-    for (const [name, title] of setupPages) {
-      await composeHTML(
-        path.join(setupDir, `${name}.md`),
-        setupTemplate,
-        path.join(setupDir, `${name}.html`),
-        title
-      );
-    }
 
     console.log('\n✨ Documentation composition completed successfully!');
   } catch (error) {
