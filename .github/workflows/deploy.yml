@@ -188,11 +188,13 @@ jobs:
               for entry in "${files[@]}"; do
                 key=${entry%% *}; file=${entry#* }
                 [ -f "$d/$file" ] || continue
-                [ "$key" = vsix ] || echo "Redirect 302 /downloads/$key /downloads/$VERSION/$file" >> "$redirects"
+                echo "Redirect 302 /downloads/$key /downloads/$VERSION/$file" >> "$redirects"
                 json=$(jq --arg k "$key" --arg u "$SITE/downloads/$VERSION/$file" --arg n "$file" \
                   --arg s "$(sha256sum "$d/$file" | cut -d' ' -f1)" --argjson b "$(stat -c %s "$d/$file")" \
                   '.[$k] = {name: $n, url: $u, size: $b, sha256: $s}' <<< "$json")
               done
+              # the stable link of the user docs and the welcome screen: no version to bump
+              echo "Redirect 302 /downloads/SHA256SUMS /downloads/$VERSION/SHA256SUMS" >> "$redirects"
               jq -n --arg v "$VERSION" --arg d "$DATE" --arg s "$SITE/downloads/$VERSION/SHA256SUMS" \
                 --argjson f "$json" '{version: $v, date: $d, sha256sums: $s, files: $f}' > "$site/downloads/latest.json"
               cat "$redirects" "$site/downloads/latest.json"

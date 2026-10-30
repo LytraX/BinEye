@@ -73,7 +73,7 @@ bineye
 
 ## Check your download
 
-Every version's download folder has a `SHA256SUMS` file with the SHA-256 of each file, e.g. https://bineye.lytrax.io/downloads/2.0.0/SHA256SUMS (the version number is the folder your browser downloads from).
+The latest release's `SHA256SUMS` lists the SHA-256 of each file: https://bineye.lytrax.io/downloads/SHA256SUMS (an older version's is in its folder, `downloads/<version>/SHA256SUMS`).
 
 In a terminal, in the folder you downloaded to:
 

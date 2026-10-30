@@ -31,9 +31,10 @@ Worked with `2.0.0`; substitute the version.
 2. [ ] Changelogs (user-facing wording only, no AI attribution - repo rule):
    - `CHANGELOG.md`: date the heading: `## 2.0.0 - 2026-MM-DD`.
    - `src-vscode/CHANGELOG.md`: heading `## 2.0.0` (the Marketplace shows it).
-3. [ ] Version references in the user docs: grep `docs/en/` for the old version (download-file
-   examples and the `downloads/<version>/SHA256SUMS` link in `docs/en/app/links-all.md`) and bump
-   them. If any install page changed: `npm run compose:docs`, open the changed `.html`, commit it.
+3. [ ] Version references in the user docs: grep `docs/en/setup/*-install.md` for the old version
+   (the file names in the checksum examples) and bump them. The links need nothing: they use the
+   stable `/downloads/<name>` redirects (`SHA256SUMS` and `vsix` too), which `deploy.yml` points at
+   the new version. If any install page changed: `npm run compose:docs`, open the changed `.html`, commit it.
 4. [ ] Commit "Release 2.0.0" as a PR into `release/2.0` (Checks run on `release/**`); merge.
 5. [ ] Tag from the branch and push - the tag's push starts `build.yml` with every platform:
 

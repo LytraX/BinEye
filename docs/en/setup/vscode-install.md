@@ -12,12 +12,12 @@ Editors that use the open extension registry - VSCodium, Cursor, Windsurf - inst
 
 ## Install from the `.vsix` file (offline)
 
-Every release's download folder has the extension package, e.g. https://bineye.lytrax.io/downloads/2.0.0/bineye-2.0.0.vsix (the version number is the folder your browser downloads from). Then in VS Code:
+Download the latest extension package: https://bineye.lytrax.io/downloads/vsix (an older version's is in its folder, `downloads/<version>/bineye-<version>.vsix`). Then in VS Code:
 
 1. Open the Extensions view, click the **⋯** menu at the top.
 2. Choose **Install from VSIX…** and pick the downloaded file.
 
-Check the download against the `SHA256SUMS` file in the same folder: `Get-FileHash` in PowerShell, `shasum -a 256` on macOS, `sha256sum` on Linux.
+Check the download against https://bineye.lytrax.io/downloads/SHA256SUMS: `Get-FileHash` in PowerShell, `shasum -a 256` on macOS, `sha256sum` on Linux.
 
 ## After installing
 

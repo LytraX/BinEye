@@ -122,7 +122,7 @@ What goes where (the docroot of the target site):
 | `/downloads/<v>/` | the installer, the portable exe, the macOS zips, the AppImage, `bineye-<v>.vsix` and `SHA256SUMS`. No MSIX: it's unsigned and only for the Store (upload it from the `windows` artifact) |
 | `/downloads/<v>/vscode/images/` | the extension README's images (`src-vscode/images/` of the run's commit), which the `.vsix` links to |
 | `/downloads/latest.json` | version, date, and per file its name, URL, size and SHA-256 (final versions only) |
-| `/downloads/.htaccess` | the 302s of the stable links `win64-installer`, `win64-portable`, `macos-arm64`, `macos-x64`, `linux-x64-appimage` to this version (final versions only; the docs, the Store listing and the blog use them) |
+| `/downloads/.htaccess` | the 302s of the stable links `win64-installer`, `win64-portable`, `macos-arm64`, `macos-x64`, `linux-x64-appimage`, `vsix` and `SHA256SUMS` to this version (final versions only; the docs, the welcome screen, the Store listing and the blog use them) |
 
 The upload order is downloads (with the README images), docs, the web assets, `index.html`, `sw.js`, then `latest.json` and
 the redirects: `index.html` comes after the files it names, and `sw.js` after `index.html` (the new
