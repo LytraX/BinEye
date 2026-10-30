@@ -107,4 +107,4 @@ The printed hash must equal the line of that file in `SHA256SUMS`.
 
 ## Uninstalling
 
-Delete the AppImage file, and the `bineye.desktop` and `io.lytrax.bineye.xml` files if you created them (run the two `update-*-database` commands again afterwards). BinEye leaves nothing else behind.
+Delete the AppImage file, and the `bineye.desktop` and `io.lytrax.bineye.xml` files if you created them (run the two `update-*-database` commands again afterwards). BinEye keeps no settings of its own, but the browser engine caches its app data in `~/.cache/BinEye` and `~/.local/share/BinEye` — delete those two folders too to leave nothing behind.
