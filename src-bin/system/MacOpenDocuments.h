@@ -201,8 +201,8 @@ inline void attachDelegateHandler() {
     if (!appDelegate) {
         return;
     }
-    fmtprint("[Mac] Delegate %@ responds: openFile=%d openFiles=%d openURLs=%d\n",
-             NSStringFromClass([appDelegate class]),
+    fmtprint("[Mac] Delegate {} responds: openFile={} openFiles={} openURLs={}\n",
+             NSStringFromClass([appDelegate class]).UTF8String,
              [appDelegate respondsToSelector:@selector(application:openFile:)],
              [appDelegate respondsToSelector:@selector(application:openFiles:)],
              [appDelegate respondsToSelector:@selector(application:openURLs:)]);
