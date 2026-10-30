@@ -34,6 +34,7 @@
 #import <AppKit/AppKit.h>
 #import <CoreServices/CoreServices.h>
 #import <WebKit/WebKit.h>
+#import <objc/runtime.h>
 
 #include <dispatch/dispatch.h>
 
@@ -213,6 +214,39 @@ inline void startDeliveryLocked(const std::string& path) {
 
 } // namespace impl
 
+// AppKit routes the 'odoc' event through the application delegate while finishing the launch
+// (inside w.run()), whatever was registered with NSAppleEventManager: with a delegate that
+// implements none of the open methods the event is acknowledged and dropped - measured on
+// macOS 26. The webview's delegate implements none of them, so add the modern one to its class
+// here; AppKit then funnels the documents into the same pathsReceived. Idempotent.
+inline void attachDelegateHandler() {
+    id appDelegate = [NSApp delegate];
+    if (!appDelegate) {
+        return;
+    }
+    SEL selector = @selector(application:openURLs:);
+    if ([appDelegate respondsToSelector:selector]) {
+        return; // a future delegate that handles this itself wins over us
+    }
+    IMP imp = imp_implementationWithBlock(^(id self_, NSApplication* app, NSArray<NSURL*>* urls) {
+        (void)self_;
+        (void)app;
+        std::vector<std::string> paths;
+        for (NSURL* url in urls) {
+            NSString* path = url.path;
+            if (path.length > 0) {
+                paths.push_back(path.UTF8String);
+            }
+        }
+        MacOpenDocuments::pathsReceived(paths);
+    });
+    if (class_addMethod([appDelegate class], selector, imp, "v@:@@")) {
+        fmtprint("[Mac] Added the open-URLs delegate method to the app delegate\n");
+    } else {
+        fmtprint("[Mac] Could not add the open-URLs delegate method\n");
+    }
+}
+
 // Registers the 'odoc' handler. Creates NSApplication first: AppKit installs its own core-event
 // handlers (the ones that route to the app delegate) while creating NSApplication, so registering
 // after it - and before the run loop starts - replaces them. Safe to call more than once.
@@ -224,6 +258,7 @@ inline void install() {
         andSelector:@selector(bineyeHandleOpenDocuments:reply:)
         forEventClass:kCoreEventClass
         andEventID:kAEOpenDocuments];
+    attachDelegateHandler();
     fmtprint("[Mac] Registered the open-document Apple Event handler\n");
 }
 
@@ -277,6 +312,7 @@ inline void mergeStartupFile(CliArgs::ParseResult& cliResult) {
 inline void enableDelivery(webview::webview& w) {
     impl::State& s = impl::state();
     install(); // AppKit may have re-registered its own handler while finishing the launch
+    attachDelegateHandler(); // the delegate exists only since the webview was created
     std::lock_guard<std::mutex> lock(s.mutex);
     s.view = &w;
     s.live = true;
