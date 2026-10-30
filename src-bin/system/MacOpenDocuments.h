@@ -1,15 +1,17 @@
 #pragma once
 
 // macOS open-document bridge: Finder double-click, "Open With" and a drop on the Dock icon
-// deliver a document as an Apple Event ('odoc', kCoreEventClass), not in argv. The webview fork
-// sets an app delegate that implements none of application:openURLs:/openFiles:, so without this
-// the event is refused and Finder shows "BinEye cannot open files in the 'BinEye File' format".
+// deliver a document as an Apple Event ('odoc', kCoreEventClass), not in argv. AppKit answers
+// that event by calling the application delegate's application:openURLs:/openFiles: - and the
+// webview fork's delegate implements none of them, so the event is dropped silently. A handler
+// registered with NSAppleEventManager does not help: AppKit's own 'odoc' handler (installed
+// while finishing the launch) wins over it - measured on macOS 26.
 //
-// The handler is installed with NSAppleEventManager (which AppKit's delegate routing is itself
-// built on) after NSApp exists, so it replaces the default 'odoc' handler before the run loop
-// starts. Two cases:
-//  - Cold start: the launch event arrives in the webview constructor's first run loop pass, so it
-//    is queued and merged into `window.bineye.args` exactly like an argv file.
+// So the bridge adds the open methods to the delegate's class while the app is being set up,
+// before the run loop starts. Two cases:
+//  - Cold start: the launch event arrives right after finishLaunching, while the page is still
+//    loading; delivery retries a few times until the eval lands (or the staged init script
+//    catches the reload).
 //  - Already running: the event goes to the live app (macOS does not start a second process, as
 //    Windows and Linux do). The path is handed to the same code that opens an argv file:
 //    stage it as `window.bineye.args` and move the app to the index route (a router pop for the
@@ -32,42 +34,16 @@
 #ifdef __APPLE__
 
 #import <AppKit/AppKit.h>
-#import <CoreServices/CoreServices.h>
 #import <WebKit/WebKit.h>
 #import <objc/runtime.h>
 
 #include <dispatch/dispatch.h>
 
-// The Objective-C class must live outside the namespace; this header is included by bineye.cpp
-// alone (Objective-C++ on macOS).
+// The open methods are added to the delegate's class at runtime, so the bridge needs only a
+// forward declaration of the funnel; it is included by bineye.cpp alone (Objective-C++ on macOS).
 namespace MacOpenDocuments {
     void pathsReceived(const std::vector<std::string>& paths);
 }
-
-@interface BineyeOpenDocumentEventHandler : NSObject
-- (void)bineyeHandleOpenDocuments:(NSAppleEventDescriptor*)event
-                            reply:(NSAppleEventDescriptor*)reply;
-@end
-
-@implementation BineyeOpenDocumentEventHandler
-// NSAppleEventManager replies to the sender with noErr once the handler returns.
-- (void)bineyeHandleOpenDocuments:(NSAppleEventDescriptor*)event
-                            reply:(NSAppleEventDescriptor*)reply {
-    (void)reply;
-    // keyDirectObject: a list of file URLs / aliases, in the order the Finder passed them
-    std::vector<std::string> paths;
-    NSAppleEventDescriptor* documents = [event descriptorForKeyword:keyDirectObject];
-    for (NSInteger i = 1; i <= [documents numberOfItems]; ++i) {
-        NSAppleEventDescriptor* document = [documents descriptorAtIndex:i];
-        NSURL* url = [document URLValue];
-        NSString* path = url.path ?: document.stringValue;  // some senders use a plain path
-        if (path.length > 0) {
-            paths.push_back(path.UTF8String);
-        }
-    }
-    MacOpenDocuments::pathsReceived(paths);
-}
-@end
 
 namespace MacOpenDocuments {
 
@@ -214,21 +190,27 @@ inline void startDeliveryLocked(const std::string& path) {
 
 } // namespace impl
 
-// AppKit routes the 'odoc' event through the application delegate while finishing the launch
-// (inside w.run()), whatever was registered with NSAppleEventManager: with a delegate that
-// implements none of the open methods the event is acknowledged and dropped - measured on
-// macOS 26. The webview's delegate implements none of them, so add the modern one to its class
-// here; AppKit then funnels the documents into the same pathsReceived. Idempotent.
+// AppKit answers the 'odoc' event by calling the application delegate's open methods while
+// finishing the launch (inside w.run()); its own NSAppleEventManager handler always wins over
+// ones registered later, and with a delegate that implements none of them the event is dropped
+// silently - all measured on macOS 26. The webview's delegate implements none of them, so add
+// them to its class; on macOS 26 application:openURLs: is what AppKit then calls, and the other
+// two cover the older routes. They all funnel into the same pathsReceived. Idempotent.
 inline void attachDelegateHandler() {
     id appDelegate = [NSApp delegate];
     if (!appDelegate) {
         return;
     }
-    SEL selector = @selector(application:openURLs:);
-    if ([appDelegate respondsToSelector:selector]) {
-        return; // a future delegate that handles this itself wins over us
+    fmtprint("[Mac] Delegate %@ responds: openFile=%d openFiles=%d openURLs=%d\n",
+             NSStringFromClass([appDelegate class]),
+             [appDelegate respondsToSelector:@selector(application:openFile:)],
+             [appDelegate respondsToSelector:@selector(application:openFiles:)],
+             [appDelegate respondsToSelector:@selector(application:openURLs:)]);
+    if ([appDelegate respondsToSelector:@selector(application:openURLs:)]) {
+        return; // a future delegate that handles these itself wins over us
     }
-    IMP imp = imp_implementationWithBlock(^(id self_, NSApplication* app, NSArray<NSURL*>* urls) {
+    Class cls = [appDelegate class];
+    IMP impURLs = imp_implementationWithBlock(^(id self_, NSApplication* app, NSArray<NSURL*>* urls) {
         (void)self_;
         (void)app;
         std::vector<std::string> paths;
@@ -240,26 +222,40 @@ inline void attachDelegateHandler() {
         }
         MacOpenDocuments::pathsReceived(paths);
     });
-    if (class_addMethod([appDelegate class], selector, imp, "v@:@@")) {
-        fmtprint("[Mac] Added the open-URLs delegate method to the app delegate\n");
-    } else {
-        fmtprint("[Mac] Could not add the open-URLs delegate method\n");
-    }
+    IMP impFiles = imp_implementationWithBlock(^(id self_, NSApplication* app, NSArray<NSString*>* files) {
+        (void)self_;
+        (void)app;
+        std::vector<std::string> paths;
+        for (NSString* file in files) {
+            if (file.length > 0) {
+                paths.push_back(file.UTF8String);
+            }
+        }
+        MacOpenDocuments::pathsReceived(paths);
+    });
+    IMP impFile = imp_implementationWithBlock(^BOOL(id self_, NSApplication* app, NSString* file) {
+        (void)self_;
+        (void)app;
+        std::vector<std::string> paths;
+        if (file.length > 0) {
+            paths.push_back(file.UTF8String);
+        }
+        MacOpenDocuments::pathsReceived(paths);
+        return YES;
+    });
+    // 'v@:@@'/'B@:@@': added only where missing, mirroring AppKit's own preference order
+    BOOL a = class_addMethod(cls, @selector(application:openURLs:), impURLs, "v@:@@");
+    BOOL b = class_addMethod(cls, @selector(application:openFiles:), impFiles, "v@:@@");
+    BOOL c = class_addMethod(cls, @selector(application:openFile:), impFile, "B@:@@");
+    fmtprint("[Mac] Added delegate methods openURLs=%d openFiles=%d openFile=%d\n", a, b, c);
 }
 
-// Registers the 'odoc' handler. Creates NSApplication first: AppKit installs its own core-event
-// handlers (the ones that route to the app delegate) while creating NSApplication, so registering
-// after it - and before the run loop starts - replaces them. Safe to call more than once.
+// Creates NSApplication (the delegate routing needs it) and tries the delegate hook already;
+// the delegate itself exists only once the webview has been created, which is why
+// enableDelivery() calls attachDelegateHandler() again. Safe to call more than once.
 inline void install() {
     [NSApplication sharedApplication];
-    static BineyeOpenDocumentEventHandler* handler = [BineyeOpenDocumentEventHandler new];
-    [[NSAppleEventManager sharedAppleEventManager]
-        setEventHandler:handler
-        andSelector:@selector(bineyeHandleOpenDocuments:reply:)
-        forEventClass:kCoreEventClass
-        andEventID:kAEOpenDocuments];
     attachDelegateHandler();
-    fmtprint("[Mac] Registered the open-document Apple Event handler\n");
 }
 
 // The Apple Event handler's answer, on the main thread.
@@ -311,8 +307,8 @@ inline void mergeStartupFile(CliArgs::ParseResult& cliResult) {
 // (whose init script must be the one this overrides) and before w.run().
 inline void enableDelivery(webview::webview& w) {
     impl::State& s = impl::state();
-    install(); // AppKit may have re-registered its own handler while finishing the launch
-    attachDelegateHandler(); // the delegate exists only since the webview was created
+    install();               // NSApplication, and the delegate hook where it can already exist
+    attachDelegateHandler(); // the delegate itself exists only since the webview was created
     std::lock_guard<std::mutex> lock(s.mutex);
     s.view = &w;
     s.live = true;
