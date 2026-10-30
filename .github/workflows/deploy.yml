@@ -1,7 +1,8 @@
 name: Deploy
 
-# Puts a successful build.yml run's files on the server: the downloads, the user docs and the web
-# app. Nothing is built here. Targets:
+# Puts a successful build.yml run's files on the server: the downloads, the app's static docs
+# (the privacy policy) and the web app - the user install docs are in-app pages now (/help/...),
+# not files on the server. Nothing is built here. Targets:
 # - next: https://bineye-next.lytrax.io (a test site on its own origin). Any successful build.yml
 #   run; it needs the web artifact, and uploads whichever download artifacts the run has.
 # - production: https://bineye.lytrax.io. Only a run built from a v* tag of a final version, with
@@ -120,10 +121,11 @@ jobs:
           github-token: ${{ github.token }}
           path: ${{ runner.temp }}/artifacts
 
-      # site/ mirrors the docroot: the web app at the root, docs/en/app/, downloads/<version>/ (no
-      # MSIX: it's unsigned and only for the Store; vscode/images/ for the extension's README), and
-      # for a final version downloads/latest.json and downloads/.htaccess (the 302s that the docs,
-      # the Store listing and the blog link to)
+      # site/ mirrors the docroot: the web app at the root, docs/en/app/ (the privacy policy and
+      # the other files the app and the listings link), downloads/<version>/
+      # (no MSIX: it's unsigned and only for the Store; vscode/images/ for the extension's README),
+      # and for a final version downloads/latest.json and downloads/.htaccess (the 302s that the
+      # docs, the Store listing and the blog link to)
       - name: Assemble the site
         env:
           SITE: ${{ steps.run.outputs.site }}
@@ -179,11 +181,13 @@ jobs:
               for entry in "${files[@]}"; do
                 key=${entry%% *}; file=${entry#* }
                 [ -f "$d/$file" ] || continue
-                [ "$key" = vsix ] || echo "Redirect 302 /downloads/$key /downloads/$VERSION/$file" >> "$redirects"
+                echo "Redirect 302 /downloads/$key /downloads/$VERSION/$file" >> "$redirects"
                 json=$(jq --arg k "$key" --arg u "$SITE/downloads/$VERSION/$file" --arg n "$file" \
                   --arg s "$(sha256sum "$d/$file" | cut -d' ' -f1)" --argjson b "$(stat -c %s "$d/$file")" \
                   '.[$k] = {name: $n, url: $u, size: $b, sha256: $s}' <<< "$json")
               done
+              # the stable link of the user docs and the welcome screen: no version to bump
+              echo "Redirect 302 /downloads/SHA256SUMS /downloads/$VERSION/SHA256SUMS" >> "$redirects"
               jq -n --arg v "$VERSION" --arg d "$DATE" --arg s "$SITE/downloads/$VERSION/SHA256SUMS" \
                 --argjson f "$json" '{version: $v, date: $d, sha256sums: $s, files: $f}' > "$site/downloads/latest.json"
               cat "$redirects" "$site/downloads/latest.json"

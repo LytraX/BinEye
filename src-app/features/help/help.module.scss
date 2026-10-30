@@ -1,0 +1,82 @@
+// The page matches the welcome screen (welcome.module.scss): same width, paddings and text color.
+// The help pages add headings, lists and code blocks, so `.content` styles the code readably in
+// both light and dark themes (Joy's palette variables follow the active color scheme).
+
+$breakpoint-mobile: 480px;
+$breakpoint-tablet: 768px;
+$breakpoint-desktop: 1024px;
+$breakpoint-large: 1200px;
+
+@mixin mobile {
+  @media (max-width: #{$breakpoint-mobile}) {
+    @content;
+  }
+}
+
+@mixin tablet {
+  @media (max-width: #{$breakpoint-tablet}) {
+    @content;
+  }
+}
+
+@mixin desktop {
+  @media (min-width: #{$breakpoint-desktop}) {
+    @content;
+  }
+}
+
+.container {
+  --bottom-spacer: 3rem;
+  width: 100%;
+  height: 100%;
+  overflow-y: auto;
+
+  article {
+    max-width: 600px;
+    margin: 0 auto;
+    padding: 20px;
+    padding-bottom: var(--bottom-spacer);
+
+    // Nest media query right inside the selector!
+    @include tablet {
+      max-width: 100%;
+      padding: 15px;
+      padding-bottom: var(--bottom-spacer);
+    }
+
+    @include mobile {
+      padding: 10px;
+      padding-bottom: var(--bottom-spacer);
+    }
+  }
+}
+
+.content {
+  color: var(--joy-palette-text-tertiary);
+
+  code {
+    color: var(--joy-palette-text-primary);
+    font-family: var(--joy-fontFamily-code, monospace);
+    font-size: 0.875em;
+    background: var(--joy-palette-background-level1);
+    border: 1px solid var(--joy-palette-neutral-outlinedBorder, var(--joy-palette-neutral-500));
+    border-radius: 4px;
+    padding: 0.1em 0.4em;
+  }
+
+  pre {
+    color: var(--joy-palette-text-primary);
+    background: var(--joy-palette-background-level1);
+    border: 1px solid var(--joy-palette-neutral-outlinedBorder, var(--joy-palette-neutral-500));
+    border-radius: 6px;
+    padding: 10px 14px;
+    overflow-x: auto;
+
+    code {
+      background: none;
+      border: none;
+      padding: 0;
+      white-space: pre;
+    }
+  }
+}

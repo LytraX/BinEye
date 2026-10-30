@@ -14,11 +14,38 @@ own; their changes are listed under the release they lead to. Versions follow
 
 ### Added
 
+- **Calculator sheet**: a new sheet that computes values from other values. Connect nodes on the
+  canvas: Number, Integer Words Selector, Color RGBA Selector, Color32 Mapper, Monitors, Integer
+  Words Composer, Color RGBA Composer, Endianness Converter and the Bit Range Selector. Nodes are
+  dragged from the toolbar; a minimap keeps big graphs navigable.
+- **Export**: a calculator sheet exports as SVG or PNG, saved through the system's save dialog
+  (desktop) or the browser (web).
+- **The web app installs as an app** (PWA): from Chrome/Edge, Safari's Add to Dock, or the iPhone
+  home screen. Once loaded it **works offline**, and a new version announces itself with a Reload
+  button.
+- **Desktop: BinEye reopens where you left it** - the document and sheets you had open, and your
+  settings, come back on the next start.
+- Desktop: copy and paste of values use the system clipboard.
+
 ### Changed
+
+- New document and session formats: files from 1.x open as before and are upgraded when saved.
+- The Bits sheet renders only the blocks in view: big files open and scroll smoothly.
+- Windows: the installer now carries the Visual C++ runtime and the portable exe links it
+  statically - both run on a clean Windows 10 or 11 machine without installing anything else.
+- macOS: **native Apple Silicon builds** (the 1.5.x ones never launched); the minimum is now
+  macOS 12 Monterey with Safari 16.4 or newer.
+- Linux: the AppImage runs on Ubuntu 22.04 / Debian 12 and newer (it needed 24.04-class systems
+  before); GTK 3 and WebKitGTK 4.1 come from the system.
 
 ### Fixed
 
-### Removed
+- Opening a document could lose number sheet settings and break calculator sheets.
+- Calculator: losing data when a document was reopened, selector inputs losing typed text,
+  Color32 edits, new nodes landing on top of existing ones, and a stuck pan after a fast drag.
+- Bits: converter bases, all-ones at 1024 bits, scroll positions not restored, and inaccurate
+  minimaps.
+- Sheet canvases went blurry when zoomed.
 
 ## 1.5.4 and earlier
 

@@ -99,8 +99,16 @@ const config: Config = {
   // ],
 
   // A map from regular expressions to module names or to arrays of module names that allow to stub out resources with a single module
-  // Generated from the tsconfig `paths`, so the aliases are defined in one place
-  moduleNameMapper: pathsToModuleNameMapper(compilerOptions.paths, { prefix: '<rootDir>/' }),
+  // Generated from the tsconfig `paths`, so the aliases are defined in one place; the two
+  // stubs first, because the alias patterns would otherwise map the `?raw` docs imports
+  moduleNameMapper: {
+    // Vite's `?raw` Markdown imports map to the .md file itself (loaded by md-raw-transform.cjs);
+    // first, because the alias patterns would otherwise eat the `?raw` suffix. CSS modules get a
+    // stub: a test doesn't need classes
+    '^@root/(.*)\\.md\\?raw$': '<rootDir>/$1.md',
+    '\\.module\\.scss$': '<rootDir>/scripts/jest/style-stub.cjs',
+    ...pathsToModuleNameMapper(compilerOptions.paths, { prefix: '<rootDir>/' }),
+  },
 
   // An array of regexp pattern strings, matched against all module paths before considered 'visible' to the module loader
   // modulePathIgnorePatterns: [],
@@ -143,8 +151,9 @@ const config: Config = {
   // Allows you to use a custom runner instead of Jest's default test runner
   // runner: "jest-runner",
 
-  // The paths to modules that run some code to configure or set up the testing environment before each test
-  // setupFiles: [],
+  // The paths to modules that run some code to configure or set up the testing environment before
+  // each test: jsdom globals react-router needs (TextEncoder)
+  setupFiles: ['<rootDir>/scripts/jest/setup-globals.cjs'],
 
   // A list of paths to modules that run some code to configure or set up the testing framework before each test
   setupFilesAfterEnv: ['@testing-library/jest-dom'],
@@ -171,9 +180,10 @@ const config: Config = {
   // ],
 
   // An array of regexp pattern strings that are matched against all test paths, matched tests are skipped
-  // docs/local holds evidence for task reports (may include copies of old test files)
+  // docs/local holds evidence for task reports (may include copies of old test files); the raw
+  // Markdown the app imports lives in docs/en, which must stay resolvable
   testPathIgnorePatterns: ['/node_modules/', '<rootDir>/docs/'],
-  modulePathIgnorePatterns: ['<rootDir>/docs/'],
+  modulePathIgnorePatterns: ['<rootDir>/docs/local/'],
 
   // The regexp pattern or array of patterns that Jest uses to detect test files
   // testRegex: [],
@@ -190,14 +200,17 @@ const config: Config = {
     // tests, so ts-jest doesn't again
     '^.+\\.(ts|tsx)$': 'ts-jest',
     '^.+\\.(js|jsx)$': 'babel-jest',
+    // the Markdown the app imports `?raw` loads as its text
+    '^.+\\.md$': '<rootDir>/scripts/jest/md-raw-transform.cjs',
   },
 
   // An array of regexp pattern strings that are matched against all source file paths, matched files will skip transformation
   transformIgnorePatterns: [
     // "\\\\node_modules\\\\",
     //  "\\.pnp\\.[^\\\\]+$"
-    // ESM-only packages (superjson and its dependencies) are transformed by babel-jest
-    'node_modules/(?!(nanoid|superjson|copy-anything|is-what)/)',
+    // ESM-only packages (superjson and its dependencies, and the `marked` marked-react pulls in
+    // as an ESM-only nested copy) are transformed by babel-jest
+    'node_modules/(?!(nanoid|superjson|copy-anything|is-what|marked|marked-react)/)',
   ],
 
   // An array of regexp pattern strings that are matched against all modules before the module loader will automatically return a mock for them

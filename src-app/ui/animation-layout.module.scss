@@ -1,0 +1,20 @@
+// A route's fade-in, as a CSS animation: the browser holds the end state itself. framer-motion's
+// fade (12.23) left the inline `opacity: 0` in place one frame after its animation ended, so every
+// page blinked out at the end of the fade.
+.layout {
+  overflow: hidden;
+  background-color: #282c34;
+  animation: fade-in 0.3s ease-out;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .layout {
+    animation: none;
+  }
+}

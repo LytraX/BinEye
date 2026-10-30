@@ -36,6 +36,9 @@ Packaging without a repository link, README images and publishing:
 
 ## Release
 
+The full checklist - from a ready `master` to every channel having the version, and the hotfix
+variant: [docs/en/setup/release.md](docs/en/setup/release.md). Building a release by hand:
+
 ```sh
 cmake --preset=release                    # user preset (see Development); Release, into build-release
 cmake --build build-release
@@ -113,12 +116,12 @@ What goes where (the docroot of the target site):
 
 | Path | Contents |
 | --- | --- |
-| `/` | the web app (`BinEye-<v>-web`) with its `.htaccess`, `sw.js` and the manifest |
+| `/` | the web app (`BinEye-<v>-web`) with its `.htaccess`, `sw.js` and the manifest - this includes the install notes: they are in-app pages (`/help/...`, `src-app/features/help`), not files on the server |
 | `/docs/en/app/` | `docs/en/app/` of the run's commit (privacy policy, about, links) |
 | `/downloads/<v>/` | the installer, the portable exe, the macOS zips, the AppImage, `bineye-<v>.vsix` and `SHA256SUMS`. No MSIX: it's unsigned and only for the Store (upload it from the `windows` artifact) |
 | `/downloads/<v>/vscode/images/` | the extension README's images (`src-vscode/images/` of the run's commit), which the `.vsix` links to |
 | `/downloads/latest.json` | version, date, and per file its name, URL, size and SHA-256 (final versions only) |
-| `/downloads/.htaccess` | the 302s of the stable links `win64-installer`, `win64-portable`, `macos-arm64`, `macos-x64`, `linux-x64-appimage` to this version (final versions only; the docs, the Store listing and the blog use them) |
+| `/downloads/.htaccess` | the 302s of the stable links `win64-installer`, `win64-portable`, `macos-arm64`, `macos-x64`, `linux-x64-appimage`, `vsix` and `SHA256SUMS` to this version (final versions only; the docs, the welcome screen, the Store listing and the blog use them) |
 
 The upload order is downloads (with the README images), docs, the web assets, `index.html`, `sw.js`, then `latest.json` and
 the redirects: `index.html` comes after the files it names, and `sw.js` after `index.html` (the new
@@ -169,18 +172,10 @@ tag's commit, and that neither registry has that version yet. A dry run also tak
 - **By hand** (no CI): upload the tag run's `.vsix` on the Marketplace's publisher page
   (`https://marketplace.visualstudio.com/manage/publishers/lytrax`, "New extension" / "Update").
 
-**A release, in order:**
-
-1. Tag `v<version>` (annotated) and push it: `build.yml` builds every artifact; its `.vsix` points at
-   production's images.
-2. Deploy that run to production (`deploy.yml -f target=production`): the downloads, the README
-   images, the web app.
-3. The first time only (the 1.5.x site): purge `https://bineye.lytrax.io/sw.js` in Cloudflare.
-4. Marketplace, the first time only: create the Trusted Publishing policy (below). For this private
-   repository the policy must be used **within 48 hours** of its creation (the first successful
-   token exchange activates it for good), so create it just before step 5.
-5. Run `publish-extension.yml` with the tag's run id: a dry run, then `-f dry-run=false`.
-6. The Microsoft Store: upload the MSIX from the run's `windows` artifact in Partner Center.
+**The whole order** - tag, build, test on the machines, deploy to `next` then production, the
+Cloudflare purge, the Store, this workflow, post-release, and the hotfix variant - is the checklist
+in [docs/en/setup/release.md](docs/en/setup/release.md). The two first-time steps it names (the
+Trusted Publishing policy below, the Open VSX setup after it) are one-time account setup.
 
 **Marketplace, the Trusted Publishing policy** (once): on
 `https://marketplace.visualstudio.com/manage/publishers/lytrax`, Trusted Publishing, Create: a

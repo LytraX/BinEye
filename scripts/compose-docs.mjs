@@ -7,6 +7,15 @@
  *
  * Composes static HTML and TXT files from markdown partials
  * Supports Handlebars templates for HTML and custom formatting for TXT
+ *
+ * - docs/en/app/privacy-policy.md -> .html + .txt (linked from the app and the Store listings)
+ *
+ * The privacy policy is the only page composed to HTML: it must stay a page on the server at a
+ * stable absolute URL (the Marketplace listing links it), and a raw .md would be served as plain
+ * text by Apache. The user install docs (docs/en/setup/*-install.md) are *not* composed - the
+ * app imports the .md files and renders them on the /help/:page route (src-app/features/help).
+ *
+ * The generated HTML is committed; run `npm run compose:docs` after editing the privacy policy.
  */
 
 import { marked } from 'marked';

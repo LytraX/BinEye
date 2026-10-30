@@ -1,0 +1,137 @@
+# Release checklist
+
+For developers: the whole order from "master is ready" to "every channel has 2.0.0", and the
+hotfix variant. The per-workflow details and the one-time account setup (Marketplace Trusted
+Publishing policy, Open VSX token) are in the README (**Release** section). This is a developer
+doc: it is never uploaded to the site (`deploy.yml` uploads only `docs/en/app/`).
+
+The conventions (Phase F decisions): one version for the app, the desktop builds, the web and the
+extension (`npm run set-version`), one annotated tag `v<version>` for every channel, a
+`release/<major.minor>` branch that lives for that version. **No release candidates**: the release
+branch is built and tested on `bineye-next` before anything goes to production.
+
+Worked with `2.0.0`; substitute the version.
+
+## Before cutting
+
+- [ ] `master` is ready: every PR merged, its Checks run green.
+- [ ] `npm run check` is green locally.
+
+## Cut the release
+
+1. [ ] Branch off `master` and set the version:
+
+   ```sh
+   git checkout -b release/2.0 master
+   git push -u origin release/2.0
+   npm run set-version -- 2.0.0 --dry-run
+   npm run set-version -- 2.0.0
+   ```
+
+2. [ ] Changelogs (user-facing wording only, no AI attribution - repo rule):
+   - `CHANGELOG.md`: date the heading: `## 2.0.0 - 2026-MM-DD`.
+   - `src-vscode/CHANGELOG.md`: heading `## 2.0.0` (the Marketplace shows it).
+3. [ ] Version references in the user docs: grep `docs/en/setup/*-install.md` for the old version
+   (the file names in the checksum examples) and bump them. The links need nothing: they use the
+   stable `/downloads/<name>` redirects (`SHA256SUMS` and `vsix` too), which `deploy.yml` points at
+   the new version. The install notes are in-app pages (`/help/...`): they ship inside the app and
+   need no extra step - no `compose:docs`, nothing uploaded on their own.
+4. [ ] Commit "Release 2.0.0" as a PR into `release/2.0` (Checks run on `release/**`); merge.
+5. [ ] Tag from the branch and push - the tag's push starts `build.yml` with every platform:
+
+   ```sh
+   git checkout release/2.0 && git pull
+   git tag -a v2.0.0 -m 2.0.0
+   git push origin v2.0.0
+   ```
+
+## Build and test
+
+6. [ ] Watch the build (~4 min warm, ~7 cold; cancel it if it hangs):
+
+   ```sh
+   gh run list --workflow build.yml --limit 3
+   gh run watch <run id>
+   ```
+
+   All five artifacts must exist: `BinEye-2.0.0-{web,windows,macos,linux}`, `bineye-2.0.0-vsix`.
+7. [ ] Test the artifacts on the machines - this PC (portable exe) and the clean Hyper-V VM
+   **"Windows 10 MSIX packaging environment"** (no VC++ runtime: installer, portable exe and the
+   MSIX, signed with `scripts/sign-msix.ps1` for sideloading), `ssh LtrxMM` (Apple Silicon: the
+   arm64 zip natively, the x64 zip under Rosetta), the Hyper-V VM **Ubuntu 24.04**
+   (`ssh LtrxUbuntuVM`, the AppImage). Each one opens the 1.5.4 fixture document:
+
+   ```sh
+   gh run download <run id> --dir <folder>
+   npm run smoke:vscode -- --vsix <folder>/bineye-2.0.0.vsix    # the extension: 12 checks
+   ```
+
+8. [ ] Deploy the run to `next` and test the web there - the app, a download, `SHA256SUMS`, the
+   `/downloads/` redirects (on `next` they point at `next`), and the in-app help pages: the
+   welcome screen's install-notes links and a deep link such as
+   `https://bineye-next.lytrax.io/help/windows-install`:
+
+   ```sh
+   gh workflow run deploy.yml -f target=next -f run-id=<run id>
+   ```
+
+9. [ ] Fixes go as PRs into `release/2.0`, then build the branch and deploy it to `next` again:
+
+   ```sh
+   gh workflow run build.yml --ref release/2.0        # add -f macos=true to include macOS
+   ```
+
+## Release
+
+10. [ ] Deploy the **tag's** run to production (it refuses anything else):
+
+    ```sh
+    gh workflow run deploy.yml -f target=production -f run-id=<run of tag v2.0.0>
+    ```
+
+    Its `Check the site` step must end green.
+11. [ ] **The first 2.x deploy only**: purge `https://bineye.lytrax.io/sw.js` in Cloudflare. The
+    1.5.x site served it `immutable` and Cloudflare keeps that copy; until it is purged, 1.5.x
+    browsers keep the old service worker.
+12. [ ] Smoke the live site: the app opens, every download matches `SHA256SUMS`, the five stable
+    links (`win64-installer`, `win64-portable`, `macos-arm64`, `macos-x64`, `linux-x64-appimage`)
+    redirect to 2.0.0, `latest.json` says 2.0.0, the files under `/docs/en/app/` are the new ones.
+13. [ ] **Microsoft Store** (manual, decision Q11):
+    - Get `BinEye-2.0.0-win64.msix` from the run's `BinEye-2.0.0-windows` artifact:
+      `gh run download <run id> --name BinEye-2.0.0-windows --dir <folder>`.
+    - Partner Center → BinEye → **Packages** → add a package, upload the MSIX.
+    - Release notes: the `2.0.0` entry of `CHANGELOG.md`; check the listing text and screenshots.
+    - Submit and wait for certification (~1-3 days); then confirm the listing shows 2.0.0 and the
+      app updates.
+    - The MSIX in the artifact is unsigned on purpose - the Store signs it. It is never offered
+      as a download.
+14. [ ] **VS Code extension.** First time only: create the Marketplace **Trusted Publishing
+    policy** (fields: README → *Publishing the extension*). For this private repository the policy
+    must be used **within 48 hours** of its creation, so create it just before this step:
+
+    ```sh
+    gh workflow run publish-extension.yml -f run-id=<run of tag v2.0.0>                    # dry run: all checks
+    gh workflow run publish-extension.yml -f run-id=<run of tag v2.0.0> -f dry-run=false   # publish
+    ```
+
+    Open VSX publishes in the same run; it needs the `OVSX_PAT` secret while the repository is
+    private (README → Open VSX checklist). Skip it with `-f openvsx=false`.
+15. [ ] Merge `release/2.0` back into `master` (PR).
+16. [ ] After the release: the blog post (lytrax.io) and the BinEye Reddit thread. `SHA256SUMS`,
+    `latest.json` and the download redirects were written by `deploy.yml` - nothing manual there.
+
+## Hotfix (2.0.1)
+
+Same order, but only the channels that changed - a version number is never reused, a channel may
+skip one (2.0.1 can be extension-only while the Store stays at 2.0.0; its certification takes
+days):
+
+1. [ ] Fix as a PR into `release/2.0`, with `npm run set-version -- 2.0.1` and a
+   `## 2.0.1 - 2026-MM-DD` section in `CHANGELOG.md` and/or `src-vscode/CHANGELOG.md`
+   (whichever the fix touches).
+2. [ ] Tag `v2.0.1` from `release/2.0` and push; watch `build.yml`; test what changed.
+3. [ ] `gh workflow run deploy.yml -f target=production -f run-id=<run of tag v2.0.1>` - it
+   updates the redirects and `latest.json`. No Cloudflare purge (already done in 2.0).
+4. [ ] The extension changed: run `publish-extension.yml`. The app changed: upload the new MSIX
+   in Partner Center.
+5. [ ] Merge `release/2.0` back into `master`.
