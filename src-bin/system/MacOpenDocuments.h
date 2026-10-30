@@ -132,7 +132,8 @@ inline std::string deliveryJs(const std::string& path, bool guarded) {
     } catch (e) {
         return 'err:' + (e && e.message ? e.message : e);
     }
-})JS)";
+})
+)JS";
     js += "(" + JsUtils::formatJsValue(path) + ", " + (guarded ? "true" : "false") + ")";
     return js;
 }
