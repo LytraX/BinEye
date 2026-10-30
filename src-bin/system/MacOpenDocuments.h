@@ -239,41 +239,7 @@ inline void addMissingOpenMethods(Class cls) {
     }
 }
 
-// AppKit answers 'odoc' by calling the application delegate's open methods; a handler
-// registered with NSAppleEventManager is never consulted, its own always wins - measured on
-// macOS 26. And the cold start's event is dispatched already inside the webview constructor
-// (creating the first WKWebView pumps the event queue), earlier than a delegate that exists
-// could be hooked. The webview fork builds its delegate as a runtime class named
-// "WebviewAppDelegate" and reuses that class when it is registered already, so register it
-// first, with the open methods on it: the constructor instantiates this class and both the
-// launch document and later events reach pathsReceived. Mirrors the pinned fork's class
-// (NSResponder, no termination after the last window, did-finish-launching); for a bundled
-// app that last method has nothing else to do (the fork stops the not-yet-started loop and
-// activates only non-bundled apps). Proven with a minimal fork-based app on macOS 26.
-inline void ensureDelegateClass() {
-    constexpr const char* name = "WebviewAppDelegate";
-    if (objc_lookUpClass(name)) {
-        return; // the fork's class, or ours from an earlier call
-    }
-    Class cls = objc_allocateClassPair(objc_getClass("NSResponder"), name, 0);
-    if (!cls) {
-        return;
-    }
-    if (Protocol* touchBarProvider = objc_getProtocol("NSTouchBarProvider")) {
-        class_addProtocol(cls, touchBarProvider); // the fork's class has it
-    }
-    class_addMethod(cls, sel_registerName("applicationShouldTerminateAfterLastWindowClosed:"),
-                    (IMP)(+[](id, SEL, id) -> BOOL { return NO; }), "c@:@");
-    class_addMethod(cls, sel_registerName("applicationDidFinishLaunching:"),
-                    (IMP)(+[](id, SEL, id) {}), "v@:@");
-    addMissingOpenMethods(cls);
-    objc_registerClassPair(cls);
-    fmtprint("[Mac] Pre-registered the delegate class with the open methods\n");
-}
-
-// If the delegate's class was not ours to create (registered before install() ran), add the
-// open methods to whatever class it has; for a class made by ensureDelegateClass() this does
-// nothing. Safe to call more than once.
+// Add the open methods to the current delegate's class, wherever it came from. Idempotent.
 inline void attachDelegateHandler() {
     id appDelegate = [NSApp delegate];
     if (!appDelegate) {
@@ -287,13 +253,33 @@ inline void attachDelegateHandler() {
     }
 }
 
-// Creates NSApplication (the delegate routing needs it), pre-registers the delegate class
-// (must happen before the webview constructor pumps the launch event) and tries the delegate
-// hook already - enableDelivery() calls it again for the class that exists by then.
+// AppKit answers 'odoc' by calling the application delegate's open methods; a handler
+// registered with NSAppleEventManager is never consulted, its own always wins - all measured
+// on macOS 26. The cold start's event is dispatched inside the webview constructor: it runs a
+// temporary run loop (so the delegate gets did-finish-launching) and the launch event is
+// dispatched in it, before enableDelivery() could hook a delegate that exists. The fork's own
+// delegate class cannot be replaced (its did-finish-launching performs the fork's lifecycle).
+// So observe the will/did-finish-launching notifications (registered before the constructor):
+// at either point the fork's delegate is set, and adding the open methods then is in time for
+// the launch event; enableDelivery() still attaches them as well, in case the loop ever
+// finishes before the observer runs.
 inline void install() {
     [NSApplication sharedApplication];
-    ensureDelegateClass();
-    attachDelegateHandler();
+    static BOOL observing = NO;
+    if (!observing) {
+        observing = YES;
+        for (NSNotificationName name in @[NSApplicationWillFinishLaunchingNotification,
+                                          NSApplicationDidFinishLaunchingNotification]) {
+            [[NSNotificationCenter defaultCenter]
+                addObserverForName:name
+                            object:nil
+                             queue:[NSOperationQueue mainQueue]
+                        usingBlock:^(NSNotification*) {
+                            MacOpenDocuments::attachDelegateHandler();
+                        }];
+        }
+    }
+    attachDelegateHandler(); // for a delegate that exists already
 }
 
 // The Apple Event handler's answer, on the main thread.
