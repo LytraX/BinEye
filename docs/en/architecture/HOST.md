@@ -74,6 +74,7 @@ Set by the init scripts, in this order, on every document:
 | `storage` | `HostStorage.cpp` | the storage file's content, `Record<string, string>`, read when the document is created; `null` when the host couldn't read it |
 | `storageUnreadable` | `HostStorage.cpp` | the name of the unreadable storage file the host kept aside for this load, or `null` |
 | `beforeClose` | the app (`persistence.ts`) | called by the host when the window is asked to close; see [Closing](#closing) |
+| `openFile` | the app (`services/host-open-file.tsx`) | called by the host to open a document the OS handed over on macOS; see [Opening a document](#opening-a-document) |
 
 `storage` and `storageUnreadable` are only set in the app's own top-level document (not in frames or
 the initial blank page).
@@ -192,6 +193,27 @@ object through `writeStorage` after a change (`src-app/utils/store/desktop-stora
 last write wins, for the whole file (not per key, unlike browser tabs sharing localStorage). The
 file is never corrupted: writes are atomic, and the temp files are per process. Two windows writing
 as fast as they can, while the file was read in a loop, gave no unreadable read (task 38).
+
+### Opening a document
+
+**The command line.** A file argument (it must exist, one file) arrives as `args.filePath`; the
+index screen opens it (`use-index-controller-handler.ts` → `openFileFromPath` in
+`src-app/services/host-open-file.tsx`): `readFile` → parse → `openDocument` → navigate to the
+tool. A refused start or an unreadable file is shown on the index screen.
+
+**macOS documents.** Finder's double-click, "Open With" and a drop on the Dock icon deliver the
+document as an 'odoc' Apple Event instead of argv. `MacOpenDocuments.h` catches it on the
+application delegate (the webview fork's delegate implements none of AppKit's open methods):
+
+- During launch the path is queued and merged into the CLI result, so the cold start opens it
+  exactly like an argv file.
+- In the running app the host calls `window.bineye.openFile(path)`; the app asks about unsaved
+  changes first, exactly like the toolbar's Open, and shows errors as snacks. The host repeats
+  the call a few bounded times only while the entry is not defined yet (the page is still
+  loading); once the app takes the request, nothing is retried.
+
+Windows and Linux start a second process with the file in argv; macOS delivers the event to the
+live one. The shared opening code lives in `src-app/services/host-open-file.tsx`.
 
 ### Closing
 
