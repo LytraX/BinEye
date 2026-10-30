@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BinEye for VS Code</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            line-height: 1.6;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            color: #333;
+        }
+        h1 {
+            color: #2c3e50;
+            border-bottom: 2px solid #3498db;
+            padding-bottom: 10px;
+        }
+        h2 {
+            color: #34495e;
+            margin-top: 30px;
+        }
+        a {
+            color: #2980b9;
+        }
+        code {
+            background-color: #f4f6f7;
+            padding: 1px 5px;
+            border-radius: 3px;
+        }
+        pre {
+            background-color: #f4f6f7;
+            border-left: 4px solid #3498db;
+            padding: 10px 15px;
+            overflow-x: auto;
+        }
+        pre code {
+            padding: 0;
+            background: none;
+        }
+        .summary {
+            background-color: #ecf0f1;
+            padding: 15px;
+            border-left: 4px solid #3498db;
+            margin-top: 30px;
+        }
+        footer {
+            margin-top: 50px;
+            padding-top: 15px;
+            border-top: 1px solid #ddd;
+            color: #7f8c8d;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <h1>BinEye for VS Code</h1>
+<p>The BinEye extension opens <strong>BinEye Words documents</strong> (<code>*.words.bineye</code>) in VS Code, with number and calculator sheets inside the editor.</p>
+<h2>VS Code (Marketplace)</h2>
+<p><strong><a href="https://marketplace.visualstudio.com/items?itemName=lytrax.bineye">BinEye in the Visual Studio Marketplace</a></strong> - or search for <em>BinEye</em> in the Extensions view (<code>Ctrl+Shift+X</code>). VS Code keeps the extension up to date automatically.</p>
+<h2>Other editors (Open VSX)</h2>
+<p>Editors that use the open extension registry - VSCodium, Cursor, Windsurf - install from <strong>Open VSX</strong>: <a href="https://open-vsx.org/extension/lytrax/bineye">open-vsx.org/extension/lytrax/bineye</a>, once BinEye is listed there. While it isn&#39;t, use the file below.</p>
+<h2>Install from the <code>.vsix</code> file (offline)</h2>
+<p>Every release&#39;s download folder has the extension package, e.g. <a href="https://bineye.lytrax.io/downloads/2.0.0/bineye-2.0.0.vsix">https://bineye.lytrax.io/downloads/2.0.0/bineye-2.0.0.vsix</a> (the version number is the folder your browser downloads from). Then in VS Code:</p>
+<ol>
+<li>Open the Extensions view, click the <strong>⋯</strong> menu at the top.</li>
+<li>Choose <strong>Install from VSIX…</strong> and pick the downloaded file.</li>
+</ol>
+<p>Check the download against the <code>SHA256SUMS</code> file in the same folder: <code>Get-FileHash</code> in PowerShell, <code>shasum -a 256</code> on macOS, <code>sha256sum</code> on Linux.</p>
+<h2>After installing</h2>
+<p>Open or create a <code>*.bineye</code> file and it opens in BinEye. The extension works offline.</p>
+
+    <footer>
+        <a href="https://bineye.lytrax.io">BinEye</a> - binary data, in the browser, on the desktop, in VS Code
+    </footer>
+</body>
+</html>

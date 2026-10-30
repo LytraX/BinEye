@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Install BinEye on Windows</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            line-height: 1.6;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            color: #333;
+        }
+        h1 {
+            color: #2c3e50;
+            border-bottom: 2px solid #3498db;
+            padding-bottom: 10px;
+        }
+        h2 {
+            color: #34495e;
+            margin-top: 30px;
+        }
+        a {
+            color: #2980b9;
+        }
+        code {
+            background-color: #f4f6f7;
+            padding: 1px 5px;
+            border-radius: 3px;
+        }
+        pre {
+            background-color: #f4f6f7;
+            border-left: 4px solid #3498db;
+            padding: 10px 15px;
+            overflow-x: auto;
+        }
+        pre code {
+            padding: 0;
+            background: none;
+        }
+        .summary {
+            background-color: #ecf0f1;
+            padding: 15px;
+            border-left: 4px solid #3498db;
+            margin-top: 30px;
+        }
+        footer {
+            margin-top: 50px;
+            padding-top: 15px;
+            border-top: 1px solid #ddd;
+            color: #7f8c8d;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <h1>BinEye for Windows - Install Guide</h1>
+<p>BinEye runs on <strong>Windows 10 or newer, 64-bit (x64)</strong>. There are three ways to get it.</p>
+<h2>Microsoft Store (recommended)</h2>
+<p><strong><a href="https://apps.microsoft.com/detail/9n9n3k1xxc7k">Get BinEye from the Microsoft Store</a></strong></p>
+<p>The Store version is signed by Microsoft and <strong>updates itself</strong>; nothing warns you when you install or run it. Use the Store unless you specifically want the plain files below.</p>
+<h2>Installer (from bineye.lytrax.io)</h2>
+<p><a href="https://bineye.lytrax.io/downloads/win64-installer">Download the installer</a></p>
+<p><code>BinEye-&lt;version&gt;-win64-installer.exe</code> installs BinEye for your user (no admin needed) and links <code>.bineye</code> documents to it. It carries the Visual C++ runtime, so nothing else has to be installed.</p>
+<h2>Portable (from bineye.lytrax.io)</h2>
+<p><a href="https://bineye.lytrax.io/downloads/win64-portable">Download the portable exe</a></p>
+<p><code>BinEye-&lt;version&gt;-win64-portable.exe</code> is one self-contained file: keep it anywhere and double-click it. No install.</p>
+<h2>&quot;Windows protected your PC&quot;</h2>
+<p>The installer and the portable exe are <strong>not signed</strong> with a code-signing certificate (a certificate is a paid yearly product; the Store signs BinEye for free, which is why the Store is the recommended way). SmartScreen therefore warns the first time you run either file:</p>
+<ol>
+<li>On the blue <strong>&quot;Windows protected your PC&quot;</strong> window click <strong>More info</strong>.</li>
+<li>Click <strong>Run anyway</strong>.</li>
+</ol>
+<p>Your browser may also call the download &quot;harmful&quot; - choose <strong>Keep</strong> to keep it. The warning is about the missing signature, not about the file. If you want certainty before running anything, check the download against its published checksum, below.</p>
+<h2>Check your download</h2>
+<p>Every version&#39;s download folder has a <code>SHA256SUMS</code> file listing the SHA-256 of each file, e.g. <a href="https://bineye.lytrax.io/downloads/2.0.0/SHA256SUMS">https://bineye.lytrax.io/downloads/2.0.0/SHA256SUMS</a> (the version number is the folder your browser downloads from).</p>
+<p>In PowerShell, in the folder you downloaded to:</p>
+<pre><code class="language-powershell">Get-FileHash .\BinEye-2.0.0-win64-installer.exe
+</code></pre>
+<p>The printed hash must equal the line of that file in <code>SHA256SUMS</code>.</p>
+<h2>After installing</h2>
+<p>BinEye opens <code>*.bineye</code> documents and works fully offline; nothing is sent anywhere: <a href="https://bineye.lytrax.io/docs/en/app/privacy-policy.html">Privacy Policy</a>.</p>
+
+    <footer>
+        <a href="https://bineye.lytrax.io">BinEye</a> - binary data, in the browser, on the desktop, in VS Code
+    </footer>
+</body>
+</html>
