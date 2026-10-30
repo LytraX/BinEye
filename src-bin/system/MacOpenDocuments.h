@@ -220,10 +220,10 @@ inline void install() {
     [NSApplication sharedApplication];
     static BineyeOpenDocumentEventHandler* handler = [BineyeOpenDocumentEventHandler new];
     [[NSAppleEventManager sharedAppleEventManager]
-        setAppleEventHandler:handler
-        action:@selector(bineyeHandleOpenDocuments:reply:)
+        setEventHandler:handler
+        andSelector:@selector(bineyeHandleOpenDocuments:reply:)
         forEventClass:kCoreEventClass
-        forEventID:kAEOpenDocuments];
+        andEventID:kAEOpenDocuments];
     fmtprint("[Mac] Registered the open-document Apple Event handler\n");
 }
 
