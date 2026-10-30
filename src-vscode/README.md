@@ -9,8 +9,8 @@ BinEye shows and edits integers bit by bit. This extension opens BinEye Words do
 
 - **Number sheets.** One integer of 8 to 1024 bits. Click a bit to flip it, type a value in any
   block, and see the value split into rows of 8, 16, 32 and 64-bit words, signed or unsigned.
-- **Formats.** Show every word in any base from 2 to 64 and as a float (IEEE 754; E4M3 for 8
-  bits). Color rows show 32-bit words as RGBA colors, with hex, rgb, hsl and lab values.
+- **Formats.** Show every word in any base from 2 to 64 and as a float (IEEE 754; E5M2 or E4M3
+  for 8 bits). Color rows show 32-bit words as RGBA colors, with hex, rgb, hsl and lab values.
 - **Calculator sheets.** Connect numbers, operations (AND, OR, shifts, …), selectors, composers,
   converters and monitors in a graph; the results update as you edit.
 - **Export.** Save a calculator sheet as an SVG or PNG file, through VS Code's save dialog.
@@ -35,10 +35,10 @@ BinEye shows and edits integers bit by bit. This extension opens BinEye Words do
 - **Split editors**, a text editor beside BinEye, and changes on disk (for example from git) all
   show in the BinEye view.
 
-## Limits
+## Requirements and limits
 
+- Desktop VS Code 1.90 or newer. VS Code for the Web (vscode.dev) is not supported yet.
 - The editor is dark only. It doesn't follow VS Code's light themes yet.
-- Desktop VS Code only for now. VS Code for the Web (vscode.dev) is not supported yet.
 
 ## License
 
