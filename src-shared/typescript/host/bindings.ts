@@ -97,6 +97,11 @@ export interface BinEyeHostGlobals {
    * the returned promise settles (or after a timeout).
    */
   beforeClose?: () => Promise<void> | void;
+  /**
+   * Set by the app: called by the host to open a document the OS handed to the running app
+   * (macOS); the app asks about unsaved changes first, like the toolbar's Open does.
+   */
+  openFile?: (path: string) => void;
 }
 
 /** The desktop bindings: functions on `window`, only in the desktop app */

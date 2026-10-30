@@ -9,21 +9,21 @@
 //
 // So the bridge adds the open methods to the delegate's class while the app is being set up,
 // before the run loop starts. Two cases:
-//  - Cold start: the launch event arrives right after finishLaunching, while the page is still
-//    loading; delivery retries a few times until the eval lands (or the staged init script
-//    catches the reload).
+//  - Cold start: the launch event arrives right after finishLaunching, before the page exists;
+//    the path is queued and merged into the CLI result (mergeStartupFile), so it opens exactly
+//    like an argv file.
 //  - Already running: the event goes to the live app (macOS does not start a second process, as
-//    Windows and Linux do). The path is handed to the same code that opens an argv file:
-//    stage it as `window.bineye.args` and move the app to the index route (a router pop for the
-//    SPA, a reload for a cold page); the index controller then reads and opens the file.
+//    Windows and Linux do). The bridge calls the web app's own entry for it,
+//    `window.bineye.openFile(path)` (src-app/services/host-open-file.tsx), which asks about
+//    unsaved changes like the toolbar's Open does; delivery retries only while that entry is
+//    not defined yet (the page is still loading).
 //
-// No changes in the webview fork or the web app; the other platforms get empty inline versions.
+// No changes in the webview fork; the other platforms get empty inline versions.
 
 #include <webview.h>
 
 #include <filesystem>
 #include <mutex>
-#include <optional>
 #include <string>
 #include <vector>
 
@@ -58,8 +58,6 @@ struct State {
     // The live-delivery state machine below runs on the main thread only
     std::string pendingPath;
     unsigned long generation = 0;
-    // The path of the init script last added, so repeats of the same file add it once
-    std::optional<std::string> stagedInitPath;
 };
 
 inline State& state() {
@@ -67,51 +65,28 @@ inline State& state() {
     return s;
 }
 
-// The event can arrive while the page is still loading and the eval can be lost when its document
-// is replaced; a few bounded, guarded retries cover both.
+// The entry can be missing while the page is still loading and an eval can be lost when its
+// document is replaced; a few bounded, guarded retries cover both.
 inline constexpr int AttemptDelaysMs[] = {0, 600, 1800, 3600};
 inline constexpr int AttemptCount = sizeof(AttemptDelaysMs) / sizeof(AttemptDelaysMs[0]);
 
-// Stages `window.bineye.args` for every later page load (init scripts run at document start, in
-// the order added, so this one wins over the one InitializeFrontend registered).
-inline void stageInitScript(webview::webview& w, const std::string& path) {
-    State& s = state();
-    if (s.stagedInitPath && *s.stagedInitPath == path) {
-        return;
-    }
-    std::string js = "window.bineye.args = { error: null, filePath: " +
-        JsUtils::formatJsValue(path) + " };";
-    w.init(js);
-    s.stagedInitPath = path;
-}
-
-// The delivery script: idempotent per attempt. The first attempt always stages the file and
-// moves the app to the index route; later attempts stop when it is already staged there, so a
-// retry can never interrupt a load the previous attempt started.
-inline std::string deliveryJs(const std::string& path, bool guarded) {
-    std::string js = R"JS((function (p, guarded) {
+// Ask the web app to open the file: `window.bineye.openFile` is registered when the app mounts
+// (src-app/services/host-open-file.tsx). The answer tells the loop below whether the entry took
+// the request; only while it has not is the script repeated, so the app is asked once.
+inline std::string openFileJs(const std::string& path) {
+    std::string js = R"JS((function (p) {
     try {
-        if (guarded && window.bineye && window.bineye.args && window.bineye.args.filePath === p) {
-            return 'staged';
+        if (!(window.bineye && typeof window.bineye.openFile === 'function')) {
+            return 'pending';
         }
-        window.bineye = window.bineye || {};
-        window.bineye.args = { error: null, filePath: p };
-        if (window.location.pathname !== '/') {
-            // The app is an SPA: move it to the index route the way the Back button does, and
-            // the index controller opens window.bineye.args.filePath as it does on a cold start
-            window.history.pushState(window.history.state, '', '/');
-            window.dispatchEvent(new PopStateEvent('popstate', { state: window.history.state }));
-        } else {
-            // Already on the index route: a reload re-runs the app start with the staged file
-            window.location.reload();
-        }
-        return 'nav';
+        window.bineye.openFile(p);
+        return 'called';
     } catch (e) {
         return 'err:' + (e && e.message ? e.message : e);
     }
 })
 )JS";
-    js += "(" + JsUtils::formatJsValue(path) + ", " + (guarded ? "true" : "false") + ")";
+    js += "(" + JsUtils::formatJsValue(path) + ")";
     return js;
 }
 
@@ -153,27 +128,30 @@ inline void attemptDelivery(unsigned long generation, int attempt) {
         return;
     }
 
-    NSString* js = [NSString stringWithUTF8String:deliveryJs(path, attempt > 0).c_str()];
+    NSString* js = [NSString stringWithUTF8String:openFileJs(path).c_str()];
     [webView evaluateJavaScript:js
               completionHandler:^(id result, NSError* error) {
                   NSString* answer = [result isKindOfClass:NSString.class] ? result : nil;
-                  if ([answer isEqualToString:@"staged"]) {
-                      fmtprint("[Mac] The document is already staged for the web app\n");
+                  if (!error && [answer isEqualToString:@"called"]) {
+                      fmtprint("[Mac] The web app took the document to open\n");
                       return;
                   }
                   if (error) {
                       fmtprint("[Mac] The open-document script failed: {}\n",
                                error.localizedDescription.UTF8String);
                   } else if ([answer hasPrefix:@"err"]) {
-                      fmtprint("[Mac] The open-document script reported: {}\n",
+                      // The web entry itself threw: calling it again would only raise it again
+                      fmtprint("[Mac] The web app refused the open-document request: {}\n",
                                answer.UTF8String);
+                      return;
                   }
-                  // 'nav' with no further result usually means the reload destroyed the document;
-                  // the staged init script covers that. Retry on anything else.
+                  // 'pending': the app has not mounted its entry yet. A lost eval or a failed
+                  // eval usually means the page was replaced. Retry while attempts remain.
                   if (attempt + 1 < AttemptCount) {
                       scheduleAttempt(generation, attempt + 1);
                   } else {
-                      fmtprint("[Mac] Gave up delivering the open-document request\n");
+                      fmtprint("[Mac] Gave up delivering the open-document request; the web app "
+                               "never took it\n");
                   }
               }];
 }
@@ -181,7 +159,6 @@ inline void attemptDelivery(unsigned long generation, int attempt) {
 // Runs on the main thread, with the lock held.
 inline void startDeliveryLocked(const std::string& path) {
     State& s = state();
-    stageInitScript(*s.view, path);
     s.pendingPath = path;
     unsigned long generation = ++s.generation;
     fmtprint("[Mac] The running app was asked to open: {}\n", path);
@@ -327,8 +304,7 @@ inline void mergeStartupFile(CliArgs::ParseResult& cliResult) {
     s.startupQueue.clear(); // one startup document, as with argv
 }
 
-// From here on an 'odoc' event goes to the live app. Call after InitializeFrontend::initialize
-// (whose init script must be the one this overrides) and before w.run().
+// From here on an 'odoc' event goes to the live app. Call before w.run().
 inline void enableDelivery(webview::webview& w) {
     impl::State& s = impl::state();
     install();               // NSApplication, and the delegate hook where it can already exist

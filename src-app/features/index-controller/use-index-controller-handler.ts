@@ -1,12 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { BinEyeTools } from '@shared/domain/tools';
-import { tryLoadDocumentData } from '@shared/domain/fs/document-loader';
 import { isVSCode } from '@utils/system';
-import { openDocument } from '@/words/stores';
 import { AlertProps } from '@mui/joy';
-import { FileSystemAdapter } from '@utils/filesystem';
 import { useVscodeHostStore } from '@services/vscode/host';
+import { openFileFromPath } from '@services/host-open-file';
 
 export function useIndexControllerHandler() {
   const [loadingError, setLoadingError] = useState<{
@@ -42,38 +39,20 @@ export function useIndexControllerHandler() {
         return false;
       }
 
-      if (filePath && window.readFile) {
-        try {
-          const fileData = await window.readFile(filePath);
+      if (filePath) {
+        // Read → parse → open → navigate, the same code the running app uses when the host
+        // asks it to open a document (`services/host-open-file`)
+        const failure = await openFileFromPath(filePath, navigate);
 
-          if (!fileData.success || !fileData.data) {
-            setLoadingError({
-              message: `Failed to read file: ${fileData.error || 'Unknown error'}`,
-            });
-            return false;
-          }
-
-          const loaded = tryLoadDocumentData({ showErrorSnack: false, data: fileData.data });
-
-          if (!loaded.success) {
-            setLoadingError({
-              message: loaded.error,
-            });
-            return false;
-          }
-
-          if (loaded.tool === BinEyeTools.Words) {
-            setLoadingError(null);
-            const fileName = FileSystemAdapter.getFileNameFromPath(filePath);
-            openDocument(loaded.data, { path: filePath, name: fileName });
-            await navigate('/tools/words');
-            return true;
-          }
-        } catch (e) {
+        if (failure) {
           setLoadingError({
-            message: `Failed to read file: ${e instanceof Error ? e.message : String(e)}`,
+            message:
+              failure.kind === 'read' ? `Failed to read file: ${failure.reason}` : failure.message,
           });
+          return false;
         }
+
+        return true;
       }
 
       return false;
