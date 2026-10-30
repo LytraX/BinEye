@@ -120,10 +120,11 @@ jobs:
           github-token: ${{ github.token }}
           path: ${{ runner.temp }}/artifacts
 
-      # site/ mirrors the docroot: the web app at the root, docs/en/app/, downloads/<version>/ (no
-      # MSIX: it's unsigned and only for the Store; vscode/images/ for the extension's README), and
-      # for a final version downloads/latest.json and downloads/.htaccess (the 302s that the docs,
-      # the Store listing and the blog link to)
+      # site/ mirrors the docroot: the web app at the root, docs/en/app/, docs/en/setup/ (only the
+      # rendered .html user pages; the developer docs there stay in the repo), downloads/<version>/
+      # (no MSIX: it's unsigned and only for the Store; vscode/images/ for the extension's README),
+      # and for a final version downloads/latest.json and downloads/.htaccess (the 302s that the
+      # docs, the Store listing and the blog link to)
       - name: Assemble the site
         env:
           SITE: ${{ steps.run.outputs.site }}
@@ -149,6 +150,14 @@ jobs:
 
           mkdir -p "$site/docs/en"
           cp -a docs/en/app "$site/docs/en/app"
+          # the user install docs, rendered to HTML by npm run compose:docs (committed). Only the
+          # .html: docs/en/setup also holds developer docs (ci.md, release.md) and the .md sources,
+          # which never go to the server (Apache serves a .md as plain text)
+          mkdir -p "$site/docs/en/setup"
+          for f in docs/en/setup/*.html; do
+            [ -e "$f" ] || { echo "::error::docs/en/setup has no rendered HTML (npm run compose:docs)"; exit 1; }
+            cp "$f" "$site/docs/en/setup/"
+          done
 
           d="$site/downloads/$VERSION"
           mkdir -p "$d"
@@ -230,7 +239,7 @@ jobs:
           cd "$site"
           # --relative (-R) creates the parent folders (downloads/, docs/en/) on a new site
           if [ -d "downloads/$VERSION" ]; then up "downloads/$VERSION" -R "./downloads/$VERSION" "$dest"; fi
-          up "docs" -R ./docs/en/app "$dest"
+          up "docs" -R ./docs/en/app ./docs/en/setup "$dest"
           up "web assets" --exclude=/index.html --exclude=/sw.js --exclude=/downloads/ --exclude=/docs/ ./ "$dest"
           up "index.html" ./index.html "$dest"
           up "sw.js" ./sw.js "$dest"
@@ -264,6 +273,7 @@ jobs:
           same sw-handoff.js
           same manifest.webmanifest
           same docs/en/app/privacy-policy.html
+          for f in docs/en/setup/*; do same "$f"; done
           for f in assets/*; do same "$f"; done
           echo "index.html $(header index.html cache-control)"
           echo "sw.js      $(header sw.js cache-control)"
