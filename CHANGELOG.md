@@ -10,7 +10,7 @@ sections (only the ones a release needs). Release candidates (`X.Y.Z-rc.N`) get 
 own; their changes are listed under the release they lead to. Versions follow
 [semantic versioning](https://semver.org/).
 
-## 2.0.0 – 2026-10-30
+## 2.0.0 – 2026-10-31
 
 ### Added
 
@@ -26,6 +26,10 @@ own; their changes are listed under the release they lead to. Versions follow
 - **Desktop: BinEye reopens where you left it** - the document and sheets you had open, and your
   settings, come back on the next start.
 - Desktop: copy and paste of values use the system clipboard.
+- macOS: a menu bar (BinEye, Edit, Window), so Cmd+C, Cmd+V, Cmd+X and Cmd+A work in text fields
+  and Cmd+Q quits.
+- VS Code: the BinEye view in the Activity Bar is back, now listing the workspace's documents, with
+  New and Open buttons.
 
 ### Changed
 
@@ -46,6 +50,9 @@ own; their changes are listed under the release they lead to. Versions follow
 - Bits: converter bases, all-ones at 1024 bits, scroll positions not restored, and inaccurate
   minimaps.
 - Sheet canvases went blurry when zoomed.
+- macOS: documents open from Finder (double-click, Open With, a drop on the Dock icon). If BinEye
+  is running with unsaved changes, it asks first.
+- macOS: quitting BinEye no longer ends in a crash report.
 
 ## 1.5.4 and earlier
 

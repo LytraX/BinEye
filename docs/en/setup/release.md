@@ -63,7 +63,7 @@ Worked with `2.0.0`; substitute the version.
 
    ```sh
    gh run download <run id> --dir <folder>
-   npm run smoke:vscode -- --vsix <folder>/bineye-2.0.0.vsix    # the extension: 12 checks
+   npm run smoke:vscode -- --vsix <folder>/bineye-2.0.0.vsix    # the extension: 18 checks
    ```
 
 8. [ ] Deploy the run to `next` and test the web there - the app, a download, `SHA256SUMS`, the
