@@ -19,6 +19,7 @@
 #include "infrastructure/WindowClose.h"
 #include "infrastructure/InitializeFrontend.h"
 #include "system/CliArgs.h"
+#include "system/MacMenu.h"
 #include "system/MacOpenDocuments.h"
 #include "utils/PathUtils.h"
 #include "bineye.h"
@@ -42,6 +43,10 @@ int main(int argc, char* argv[]) {
     fmtprint("Application: {} v{}\n", pkg.name(), pkg.version());
     fmtprint("Executable path: {}\n", exe.u8string());
     fmtprint("Server URL: {}\n", url);
+
+    // macOS: the standard main menu, so the Cmd editing keys and Cmd+Q reach the web view. The
+    // other platforms keep the menu-less window; these calls do nothing there.
+    MacMenu::install(pkg.displayName());
 
     // macOS: capture the 'odoc' Apple Event a double-clicked document sends, from here on. The
     // other platforms have no such event; these calls do nothing there.

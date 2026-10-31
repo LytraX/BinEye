@@ -1,0 +1,108 @@
+#pragma once
+
+// macOS main menu: the webview fork never installs one (its cocoa backend only creates NSApp,
+// its delegate and the window - measured on macOS 26 with the pinned fork), so the app shows no
+// menu bar and AppKit never routes the standard key equivalents: in the web view's text fields
+// Cmd+C/V/X/A do nothing and Cmd+Q does not quit (only the Dock's Quit / the quit Apple Event
+// does). This bridge builds the standard menu once, before the webview is constructed:
+//  - BinEye: About, Hide (Cmd+H), Hide Others (Opt+Cmd+H), Show All, Quit (Cmd+Q);
+//  - Edit: Undo/Redo/Cut/Copy/Paste/Select All, all with the standard responder-chain actions,
+//    so they reach the focused text field - WKWebView implements these actions for the web
+//    content and enables the items from the page's editor state;
+//  - Window: Minimize, Zoom and the standard window list (NSApp.windowsMenu).
+// No app commands (New/Open/Save): the web app has its own menus, and AppKit matches a menu key
+// equivalent before the key reaches the web page, so an item here would steal the app's own
+// shortcuts. An item whose action no responder validates (Undo over the canvas, say) stays
+// disabled and does not consume its key, so the key still arrives at the page as a plain keydown.
+// The other platforms get empty inline versions.
+
+#include <string>
+
+#ifdef __APPLE__
+
+#import <AppKit/AppKit.h>
+
+#include "../infrastructure/Console.h"
+
+namespace MacMenu {
+
+namespace impl {
+
+// A menu item with the standard action and key. Items are autoreleased and kept by the menu.
+inline NSMenuItem* addItem(NSMenu* menu, NSString* title, SEL action, NSString* key,
+                           NSEventModifierFlags mods) {
+    NSMenuItem* item = [menu addItemWithTitle:title action:action keyEquivalent:key];
+    item.keyEquivalentModifierMask = mods;
+    return item;
+}
+
+} // namespace impl
+
+// Build the menu and set it as NSApp's. The objects live as long as the app: they are kept on
+// purpose (no release), which is what a lifetime object like the main menu is.
+inline void install(const std::string& appName) {
+    [NSApplication sharedApplication];
+    if ([NSApp mainMenu]) {
+        return; // set up once
+    }
+
+    @autoreleasepool {
+        NSString* name = [NSString stringWithUTF8String:appName.c_str()];
+        NSMenu* mainMenu = [[NSMenu alloc] init];
+
+        // The app menu: AppKit shows the app name for it regardless of these titles.
+        NSMenuItem* appItem = [mainMenu addItemWithTitle:name action:nullptr keyEquivalent:@""];
+        NSMenu* appMenu = [[NSMenu alloc] init];
+        [appItem setSubmenu:appMenu]; // the menu retains it
+        impl::addItem(appMenu, [@"About " stringByAppendingString:name],
+                      @selector(orderFrontStandardAboutPanel:), @"", 0);
+        [appMenu addItemSeparator];
+        impl::addItem(appMenu, [@"Hide " stringByAppendingString:name], @selector(hide:), @"h",
+                      NSEventModifierFlagCommand);
+        impl::addItem(appMenu, @"Hide Others", @selector(hideOtherApplications:), @"h",
+                      NSEventModifierFlagCommand | NSEventModifierFlagOption);
+        impl::addItem(appMenu, @"Show All", @selector(unhideAllApplications:), @"", 0);
+        [appMenu addItemSeparator];
+        impl::addItem(appMenu, [@"Quit " stringByAppendingString:name], @selector(terminate:), @"q",
+                      NSEventModifierFlagCommand);
+
+        // Edit: the standard actions, target nil so they travel the responder chain to the
+        // focused element in the web view; autoenablesItems (the default) validates them there.
+        NSMenuItem* editItem = [mainMenu addItemWithTitle:@"Edit" action:nullptr keyEquivalent:@""];
+        NSMenu* editMenu = [[NSMenu alloc] init];
+        [editItem setSubmenu:editMenu];
+        impl::addItem(editMenu, @"Undo", @selector(undo:), @"z", NSEventModifierFlagCommand);
+        impl::addItem(editMenu, @"Redo", @selector(redo:), @"z",
+                      NSEventModifierFlagCommand | NSEventModifierFlagShift);
+        [editMenu addItemSeparator];
+        impl::addItem(editMenu, @"Cut", @selector(cut:), @"x", NSEventModifierFlagCommand);
+        impl::addItem(editMenu, @"Copy", @selector(copy:), @"c", NSEventModifierFlagCommand);
+        impl::addItem(editMenu, @"Paste", @selector(paste:), @"v", NSEventModifierFlagCommand);
+        impl::addItem(editMenu, @"Select All", @selector(selectAll:), @"a",
+                      NSEventModifierFlagCommand);
+
+        // Window: Minimize, Zoom and the window list AppKit maintains in windowsMenu.
+        NSMenuItem* windowItem =
+            [mainMenu addItemWithTitle:@"Window" action:nullptr keyEquivalent:@""];
+        NSMenu* windowMenu = [[NSMenu alloc] init];
+        [windowItem setSubmenu:windowMenu];
+        impl::addItem(windowMenu, @"Minimize", @selector(performMiniaturize:), @"m",
+                      NSEventModifierFlagCommand);
+        impl::addItem(windowMenu, @"Zoom", @selector(performZoom:), @"", 0);
+        [NSApp setWindowsMenu:windowMenu];
+
+        [NSApp setMainMenu:mainMenu];
+    }
+    fmtprint("[Mac] Installed the main menu: {}, Edit, Window\n", appName);
+}
+
+} // namespace MacMenu
+
+#else // !__APPLE__
+
+namespace MacMenu {
+    // Windows and Linux keep the menu-less window; the app's own menus are the only menus.
+    inline void install(const std::string&) {}
+} // namespace MacMenu
+
+#endif
