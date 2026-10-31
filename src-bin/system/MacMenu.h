@@ -36,6 +36,8 @@ inline NSMenuItem* addItem(NSMenu* menu, NSString* title, SEL action, NSString* 
     return item;
 }
 
+inline void addSeparator(NSMenu* menu) { [menu addItem:[NSMenuItem separatorItem]]; }
+
 } // namespace impl
 
 // Build the menu and set it as NSApp's. The objects live as long as the app: they are kept on
@@ -56,13 +58,13 @@ inline void install(const std::string& appName) {
         [appItem setSubmenu:appMenu]; // the menu retains it
         impl::addItem(appMenu, [@"About " stringByAppendingString:name],
                       @selector(orderFrontStandardAboutPanel:), @"", 0);
-        [appMenu addItemSeparator];
+        impl::addSeparator(appMenu);
         impl::addItem(appMenu, [@"Hide " stringByAppendingString:name], @selector(hide:), @"h",
                       NSEventModifierFlagCommand);
         impl::addItem(appMenu, @"Hide Others", @selector(hideOtherApplications:), @"h",
                       NSEventModifierFlagCommand | NSEventModifierFlagOption);
         impl::addItem(appMenu, @"Show All", @selector(unhideAllApplications:), @"", 0);
-        [appMenu addItemSeparator];
+        impl::addSeparator(appMenu);
         impl::addItem(appMenu, [@"Quit " stringByAppendingString:name], @selector(terminate:), @"q",
                       NSEventModifierFlagCommand);
 
@@ -74,7 +76,7 @@ inline void install(const std::string& appName) {
         impl::addItem(editMenu, @"Undo", @selector(undo:), @"z", NSEventModifierFlagCommand);
         impl::addItem(editMenu, @"Redo", @selector(redo:), @"z",
                       NSEventModifierFlagCommand | NSEventModifierFlagShift);
-        [editMenu addItemSeparator];
+        impl::addSeparator(editMenu);
         impl::addItem(editMenu, @"Cut", @selector(cut:), @"x", NSEventModifierFlagCommand);
         impl::addItem(editMenu, @"Copy", @selector(copy:), @"c", NSEventModifierFlagCommand);
         impl::addItem(editMenu, @"Paste", @selector(paste:), @"v", NSEventModifierFlagCommand);
