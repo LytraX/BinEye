@@ -8,6 +8,7 @@ tsconfig.json
 esbuild.js
 *.vsix
 **/*.map
-assets/*.svg
+assets/appicon.svg
+assets/wordsicon.svg
 dist/index.html
 images/**

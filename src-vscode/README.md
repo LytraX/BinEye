@@ -18,12 +18,22 @@ BinEye shows and edits integers bit by bit. This extension opens BinEye Words do
 
 ![A calculator sheet in VS Code](images/calculator-sheet.png)
 
+## The BinEye view
+
+The BinEye icon in the Activity Bar opens the **Documents** view: every `*.bineye` document of the
+workspace in one list, each labeled with its folder. **New** and **Refresh** sit in the view's
+title; in an open document, the editor title has a New button too. When the workspace has no
+documents yet, the view offers New, Open and Help instead.
+
+![The BinEye view with the document list and an open document](images/documents-view.png)
+
 ## Create and open documents
 
-- **New:** run **New BinEye Words Document** from the Command Palette, or choose
-  **File > New File… > BinEye Words Document**. The new document is untitled until you save it.
-- **Open:** open any `*.words.bineye` file, for example by double-clicking it in the Explorer. It
-  opens in BinEye.
+- **New:** run **BinEye: New Words Document** from the Command Palette, press **New** in the BinEye
+  view or in an open document's title, or choose **File > New File… > BinEye Words Document**. The
+  new document is untitled until you save it.
+- **Open:** open any `*.words.bineye` file, for example by double-clicking it in the Explorer or in
+  the BinEye view, or run **BinEye: Open Document…** to pick any file. It opens in BinEye.
 - **As text:** the file is JSON. Use **Reopen Editor With… > Text Editor** to see or edit the text.
 - Documents made with BinEye 1.x open as well; they are saved in the 2.0 format.
 

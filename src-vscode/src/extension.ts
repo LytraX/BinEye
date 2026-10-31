@@ -4,8 +4,9 @@ import { serializeDocument } from '@shared/format/document/serialize';
 import { enableLogging, logger } from './utils/logger';
 import { LEGACY_BACKUPS_KEY, LegacyBackups } from './editors/legacy-backups';
 import { BinEyeWordsEditorProvider } from './editors/words-editor-provider';
+import { EDITOR_VIEW_TYPE } from './view/documents';
+import { registerBinEyeView } from './view/documents-view';
 
-const EDITOR_VIEW_TYPE = 'bineye.words.editor';
 /** The language of `*.words.bineye` (package.json); its extension names the file Save suggests */
 const WORDS_LANGUAGE_ID = 'bineye-words-session';
 
@@ -32,6 +33,9 @@ export function activate(context: vscode.ExtensionContext) {
         supportsMultipleEditorsPerDocument: false,
       })
     );
+
+    // The BinEye view: the workspace's documents, the New/Open commands (docs/en/architecture/HOST.md)
+    registerBinEyeView(context);
 
     context.subscriptions.push(
       vscode.commands.registerCommand('bineye.words.newDocument', async () => {

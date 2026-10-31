@@ -178,10 +178,16 @@ failure doesn't hide the rest. Every editor step opens its own copy of the 1.5.4
 | export SVG, export PNG 1× | Export through the simple save dialog: the file exists, and its size and SHA-256 equal those of the Blob the app wrote (a hook on `Blob.prototype.arrayBuffer`, which the VS Code write path calls); the PNG is the SVG's width × height (1×). A failed export ends the step at once with the app's message |
 | New ×2 | `bineye.words.newDocument` twice: two tabs with distinct `Untitled-N` names. The second is saved with Save As. The first with **Ctrl+S**: the save dialog opens and proposes `<workspace>\Untitled-N.words.bineye`; until it is confirmed the tab stays dirty and no `Untitled-N` or `Untitled-N.words.bineye` is written in the workspace, the home folder or a drive root; then the tab is named after the file. Both files are v2 documents with one "Number A" number sheet with a 64-bit row |
 | hot exit | two new documents, bit 63 clicked in the first and bit 64 in the second, then Developer: Reload Window: both come back dirty, in BinEye (not as text), each with its edit (the first is a tab that hasn't been shown yet); a New after the reload gets a third name |
+| documents view: lists | the BinEye view shows exactly the workspace's `*.bineye` files — the workspace also holds `node_modules\hidden.words.bineye`, `old-index.code-search` and `README.md`, none of which may be listed |
+| documents view: a row | double-clicking `calculator.words.bineye` in the view opens it in BinEye (not text), with its sheets |
+| documents view: New, watcher, Refresh | the view header's New button opens an untitled BinEye document; a file written into the workspace appears in the view and its deletion removes the row, without a refresh; the Refresh button leaves the full list |
+| BinEye commands in the palette | the palette lists `BinEye: New Words Document` and `BinEye: Open Document…` and no Refresh command (that one is view-only) |
+| BinEye: Open Document… | the open dialog (simple, so in the workbench DOM) lists the documents and neither `README.md`, `old-index.code-search` nor `hidden.words.bineye` |
+| editor title button | the New Words Document editor-title button shows while a BinEye editor is active and is gone for a text file (`README.md`) |
 | no CSP violations | no console message about the Content Security Policy in any webview during the whole run (the console of every webview frame is recorded from its start) |
 
-Output: one line per step with its time and what it saw, then a summary ending in `PASS: 12
-checks (45.0 s)` or `FAIL: n of 12 checks`. Exit code 0 when all pass, 1 when a check fails, 2 on a
+Output: one line per step with its time and what it saw, then a summary ending in `PASS: 18
+checks (45.0 s)` or `FAIL: n of 18 checks`. Exit code 0 when all pass, 1 when a check fails, 2 on a
 setup error (Insiders not found, the build failed, Insiders didn't start). For example, with
 `connect-src` left out of the webview's policy:
 
@@ -217,10 +223,11 @@ FAIL  no CSP violations in the webviews: Connecting to 'https://file+.vscode-res
   the status bar, since a focused webview doesn't pass every key on.
 - **Exact commands, no palette text:** the temp profile's `keybindings.json` binds the commands the
   script needs by id (`workbench.action.splitEditor`, `workbench.action.reopenWithEditor`,
-  `bineye.words.newDocument`, `workbench.action.files.saveAs`, …) to Ctrl+Alt+Shift+F-keys. Picker
-  items and explorer rows are clicked by their exact label. A fuzzy palette match once ran a
-  compare-with-clipboard command; the script never types into the palette and never reads the
-  clipboard.
+  `bineye.words.newDocument`, `workbench.action.files.saveAs`, `workbench.view.extension.bineye`,
+  …) to Ctrl+Alt+Shift+F-keys. Picker items and explorer rows are clicked by their exact label. A
+  fuzzy palette match once ran a compare-with-clipboard command, so the script never runs a fuzzy
+  palette entry and never reads the clipboard: it opens the palette only to check the BinEye command
+  titles there, and gets every command through a keybinding or an exact-label row click.
 - **Dialogs in the workbench:** `files.simpleDialog.enable` and `window.dialogStyle: custom` make
   the save dialogs and confirmations workbench DOM. The simple dialog's value is a full path, its
   starting folder may be anywhere (VS Code's default: the folder of the last active file), and it applies a typed path
