@@ -58,12 +58,14 @@ const COMMANDS = {
   reopenWith: ['ctrl+alt+shift+f2', 'workbench.action.reopenWithEditor'],
   closeAllEditors: ['ctrl+alt+shift+f3', 'workbench.action.closeAllEditors'],
   newDocument: ['ctrl+alt+shift+f4', 'bineye.words.newDocument'],
+  showBinEye: ['ctrl+alt+shift+f5', 'workbench.view.extension.bineye'],
   showExplorer: ['ctrl+alt+shift+f6', 'workbench.view.explorer'],
   closeWindow: ['ctrl+alt+shift+f7', 'workbench.action.closeWindow'],
   findReplace: ['ctrl+alt+shift+f8', 'editor.action.startFindReplaceAction'],
   replaceAll: ['ctrl+alt+shift+f9', 'editor.action.replaceAll'],
   reloadWindow: ['ctrl+alt+shift+f10', 'workbench.action.reloadWindow'],
   saveAs: ['ctrl+alt+shift+f11', 'workbench.action.files.saveAs'],
+  showPalette: ['ctrl+alt+shift+f12', 'workbench.action.showCommands'],
 };
 
 const SETTINGS = {
@@ -348,6 +350,21 @@ class Workbench {
       await send('mousePressed', { button: 'left', clickCount: c });
       await send('mouseReleased', { button: 'left', clickCount: c });
     }
+  }
+
+  /** Click the centre of the first visible workbench element whose name starts with `name`
+   *  (aria-label or title; VS Code appends the keybinding, e.g. "New Words Document (Ctrl+…)") */
+  async clickNamed(selector, name) {
+    const r = await this.evaluate(`(() => {
+      const named = e => (e.getAttribute('aria-label') || e.title || '').startsWith(${JSON.stringify(name)});
+      const e = [...document.querySelectorAll(${JSON.stringify(selector)})].find(
+        e => named(e) && e.getBoundingClientRect().width > 0);
+      if (!e) return null;
+      const r = e.getBoundingClientRect();
+      return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+    })()`);
+    if (!r) throw new Error(`No ${selector} "${name}" in the workbench`);
+    await this.click(r.x, r.y);
   }
 
   /** Click the centre of the first workbench element matching `selector` (and `text`, exactly) */
@@ -665,6 +682,12 @@ async function main() {
     }
     copyFileSync(join(ROOT, CALCULATOR_FIXTURE), join(workspace, 'calculator.words.bineye'));
     const calculator = JSON.parse(readFileSync(join(ROOT, CALCULATOR_FIXTURE), 'utf8'));
+    // What the documents view must not list: a document inside node_modules and files that aren't
+    // documents
+    mkdirSync(join(workspace, 'node_modules'), { recursive: true });
+    writeFileSync(join(workspace, 'node_modules', 'hidden.words.bineye'), legacyText);
+    writeFileSync(join(workspace, 'old-index.code-search'), '{}');
+    writeFileSync(join(workspace, 'README.md'), '# Smoke workspace\n');
 
     // Profile
     mkdirSync(join(userData, 'User'), { recursive: true });
@@ -830,6 +853,13 @@ async function main() {
     };
 
     const activeTab = async () => (await wb.tabs()).find(t => t.active);
+
+    /** The documents view's rows: file names of the visible rows whose path ends in `.bineye` */
+    const viewRows = () =>
+      wb.evaluate(`[...document.querySelectorAll('.part.sidebar .monaco-list-row')]
+        .filter(r => r.getBoundingClientRect().width > 0 &&
+          (r.getAttribute('aria-label') || '').toLowerCase().endsWith('.bineye'))
+        .map(r => r.querySelector('.label-name')?.textContent)`);
 
     /** New BinEye Words Document; resolves to its tab once its BinEye editor shows the sheet */
     const newDocument = async () => {
@@ -1115,6 +1145,173 @@ async function main() {
             });
           }
           return `${hidden.label} and ${restored.label} back in BinEye with their edits; the next New is ${next.label}`;
+        },
+      ],
+      [
+        'documents view: lists the workspace documents',
+        async () => {
+          await wb.focusWorkbench();
+          await wb.command('showBinEye');
+          const expected = readdirSync(workspace)
+            .filter(f => f.endsWith('.bineye'))
+            .sort();
+          const rows = await waitFor('the view to list the documents', async () => {
+            const r = await viewRows();
+            return r?.length === expected.length ? r : null;
+          });
+          const listed = [...rows].sort();
+          if (listed.join() !== expected.join()) {
+            throw new Error(`listed ${listed.join(', ')}; expected ${expected.join(', ')}`);
+          }
+          return `${listed.length} documents; not node_modules/hidden.words.bineye`;
+        },
+      ],
+      [
+        'documents view: a row opens the BinEye editor',
+        async () => {
+          await wb.focusWorkbench();
+          await wb.command('showBinEye');
+          await waitFor('calculator.words.bineye in the view', async () =>
+            (await viewRows())?.includes('calculator.words.bineye')
+          );
+          await wb.clickElement('.part.sidebar .monaco-list-row .label-name', {
+            text: 'calculator.words.bineye',
+            count: 2,
+          });
+          await waitFor('the calculator tab', async () => (await activeTab())?.label === 'calculator.words.bineye');
+          if (await wb.activeGroupHasTextEditor()) throw new Error('A text editor opened');
+          const s = await appState((await stableFrames())[0]);
+          if (!s.tabs.length) throw new Error('No sheets shown');
+          return `tab ${s.tabs.join(', ')}`;
+        },
+      ],
+      [
+        'documents view: New button, watcher and Refresh',
+        async () => {
+          await wb.focusWorkbench();
+          await wb.command('showBinEye');
+          const namedVisible = (part, name) =>
+            wb.evaluate(`(() => {
+              const named = e => (e.getAttribute('aria-label') || e.title || '').startsWith(${JSON.stringify(name)});
+              const shown = e => { for (let x = e; x; x = x.parentElement) { const s = getComputedStyle(x); if (s.display === 'none' || Number(s.opacity) === 0) return false; } return e.getBoundingClientRect().width > 0; };
+              return [...document.querySelectorAll(${JSON.stringify(part)} + ' .action-label')].some(e => named(e) && shown(e));
+            })()`);
+          await waitFor('the view’s New button', () => namedVisible('.part.sidebar', 'New Words Document')).catch(async e => {
+            const dump = await wb.evaluate(`[...document.querySelectorAll('.part.sidebar .action-label')].map(e => ({
+              name: e.getAttribute('aria-label') || e.title,
+              w: Math.round(e.getBoundingClientRect().width),
+              op: getComputedStyle(e).opacity,
+              disp: getComputedStyle(e).display,
+            }))`);
+            throw new Error(`${e.message}: ${JSON.stringify(dump)}`);
+          });
+          const before = (await wb.tabs()).map(t => t.label);
+          await wb.clickNamed('.part.sidebar .action-label', 'New Words Document');
+          const tab = await waitFor('a new untitled tab from the button', async () => {
+            const t = await activeTab();
+            return t && UNTITLED_TAB.test(t.label) && !before.includes(t.label) ? t : null;
+          });
+          await stableFrames();
+
+          // The file watcher adds and removes rows without a refresh
+          const watched = join(workspace, 'watched.words.bineye');
+          writeFileSync(watched, '{"tool":"words","version":2,"sheets":[]}');
+          await waitFor('watched.words.bineye in the view', async () =>
+            (await viewRows())?.includes('watched.words.bineye')
+          );
+          rmSync(watched);
+          await waitFor('the row gone after the delete', async () => !(await viewRows())?.includes('watched.words.bineye'));
+
+          await wb.focusWorkbench();
+          await wb.command('showBinEye');
+          await wb.clickNamed('.part.sidebar .action-label', 'Refresh Documents');
+          const after = await waitFor('the list after Refresh', async () => {
+            const r = await viewRows();
+            return r?.length ? r : null;
+          });
+          return `${tab.label} from the button; watcher add and delete; ${after.length} rows after Refresh`;
+        },
+      ],
+      [
+        'BinEye commands in the Command Palette',
+        async () => {
+          await wb.focusWorkbench();
+          await wb.command('showPalette');
+          await waitFor('the palette', async () => (await wb.quickInput())?.value !== undefined);
+          await wb.type('BinEye:');
+          const items = await waitFor('the BinEye commands', async () => {
+            const q = await wb.quickInput();
+            return q?.items.some(i => i.startsWith('BinEye:')) ? q.items : null;
+          });
+          const bineye = items.filter(i => i.startsWith('BinEye:'));
+          if (!bineye.includes('BinEye: New Words Document') || !bineye.includes('BinEye: Open Document…')) {
+            throw new Error(`palette: ${bineye.join(' | ')}`);
+          }
+          if (bineye.some(i => i.includes('Refresh'))) {
+            throw new Error(`Refresh is in the palette: ${bineye.join(' | ')}`);
+          }
+          await wb.key('escape');
+          return bineye.join(', ');
+        },
+      ],
+      [
+        'BinEye: Open Document… lists only documents',
+        async () => {
+          await wb.focusWorkbench();
+          await wb.command('showPalette');
+          await waitFor('the palette', async () => (await wb.quickInput())?.value !== undefined);
+          await wb.type('BinEye: Open Document');
+          await wb.clickElement('.quick-input-widget .monaco-list-row .label-name', {
+            text: 'BinEye: Open Document…',
+          });
+          let shown;
+          await waitFor('the open dialog listing only documents', async () => {
+            shown = await wb.quickInput();
+            return (
+              shown &&
+              /[\\/]/.test(shown.value) &&
+              shown.items.includes('calculator.words.bineye') &&
+              !['README.md', 'old-index.code-search', 'hidden.words.bineye'].some(n =>
+                shown.items.includes(n)
+              )
+            );
+          });
+          await wb.key('escape');
+          return `${shown.items.filter(i => i.endsWith('.bineye')).length} documents in ${shown.value}`;
+        },
+      ],
+      [
+        'editor title: New Words Document only for BinEye editors',
+        async () => {
+          const hasButton = () =>
+            wb.evaluate(`(() => {
+              const named = e => (e.getAttribute('aria-label') || e.title || '').startsWith('New Words Document');
+              return [...document.querySelectorAll('.part.editor .action-label')].some(
+                e => named(e) && e.getBoundingClientRect().width > 0);
+            })()`);
+          await openFromExplorer('legacy-open.words.bineye');
+          await waitFor('the New button on the BinEye editor', hasButton).catch(async e => {
+            const dump = await wb.evaluate(`[...document.querySelectorAll('.part.editor .action-label')].map(e => ({
+              name: e.getAttribute('aria-label') || e.title,
+              w: Math.round(e.getBoundingClientRect().width),
+            }))`);
+            throw new Error(`${e.message}: ${JSON.stringify(dump)}`);
+          });
+          // The same file as text: open README.md from the explorer (no BinEye editor to wait for)
+          await wb.focusWorkbench();
+          await wb.command('showExplorer');
+          await waitFor('README.md in the explorer', () =>
+            wb.evaluate(
+              `[...document.querySelectorAll('.explorer-folders-view .monaco-list-row .label-name')].some(e => e.textContent === 'README.md')`
+            )
+          );
+          await wb.clickElement('.explorer-folders-view .monaco-list-row .label-name', {
+            text: 'README.md',
+            count: 2,
+          });
+          await waitFor('the README.md tab', async () => (await activeTab())?.label === 'README.md');
+          await waitFor('no New button for a text file', async () => !(await hasButton()));
+          return 'shown for BinEye, hidden for README.md';
         },
       ],
     ];
