@@ -123,7 +123,8 @@ class DocumentsProvider implements vscode.TreeDataProvider<DocumentItem> {
           .getConfiguration('search')
           .get<Record<string, boolean | null>>('exclude', {})
       );
-      const found = await vscode.workspace.findFiles(DOCUMENT_GLOB, exclude, MAX_DOCUMENTS);
+      // one more than the cap, so listDocuments can tell the list was cut
+      const found = await vscode.workspace.findFiles(DOCUMENT_GLOB, exclude, MAX_DOCUMENTS + 1);
       list = listDocuments(found.map(uri => this.asDocumentFile(uri)));
       this.items = list.items;
     } catch (error) {
