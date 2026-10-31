@@ -250,8 +250,10 @@ Save As, Revert, undo/redo (one step per write from the app) and hot exit are VS
 editor's job is to keep every BinEye webview of a document showing that text, and to write the
 app's edits into it without overwriting anyone else's.
 
-The editor, the [New command](#new-documents) and the language are all the extension contributes. 1.x
-also had an "Open App" panel and a BinEye side bar in the Activity Bar; 2.0 removed both.
+The editor, the [New command](#new-documents), the [Documents view](#the-documents-view) and the
+language are all the extension contributes. 1.x also had an "Open App" panel and a BinEye side bar
+in the Activity Bar; 2.0 removed the panel, and the side bar's place is a plain document list —
+easy access to the editor, not a second copy of the app.
 
 ### Loading the app
 
@@ -296,6 +298,38 @@ The dev-server page has the same directives with the dev server's origin in plac
 installed `.vsix` shows no CSP message through open, edit, undo, save, SVG and PNG export, copy and
 a new document, and an inline script or an outside image injected into the page is refused.
 
+### The Documents view
+
+The Activity Bar holds a BinEye container (`bineye`) with one view, **Documents** (`bineye.documents`):
+every `*.bineye` file of the open workspaces, flat, sorted case-insensitively by full path (root
+files first), each row labeled with its folder — the relative folder, prefixed with the workspace
+folder's name when several are open. Clicking a row opens the document in the BinEye editor. The
+New command appears twice more: in the view title (with Refresh) and in the editor title while a
+BinEye editor is active (`activeCustomEditorId == bineye.words.editor`). **BinEye: Open Document…**
+covers files outside the workspace (open dialog filtered to `*.bineye`); it and New are the
+welcome buttons when a workspace has no documents yet, next to Help, which opens the extension's
+Details page (its README) with VS Code's own `extension.open` command — no network needed.
+
+- **Listing** (`src-vscode/src/view/documents.ts`, pure and unit-tested; `documents-view.ts` is the
+  provider): one `workspace.findFiles('**/*.bineye')` per folder, results capped at 1000 (the view
+  then says so in its message). `findFiles` applies `files.exclude` but **not** `search.exclude`
+  (API docs), so the exclude pattern adds `**/node_modules/**` and the enabled `search.exclude`
+  entries itself. While the first scan runs the view shows a message ("Looking for BinEye
+  documents…") instead of an empty list: VS Code shows the welcome content only when the tree has
+  no children *and* no message, so a transient empty list must not flash the welcome.
+- **Refresh:** a file-system watcher for `**/*.bineye` (create and delete; renames come from
+  `WorkspaceWillRenameFiles`-era `onDidRenameFiles`, moves in are creates), plus workspace-folder
+  and exclude-settings changes; rescans are debounced 250 ms. The view title's Refresh button
+  rescans now; the command is hidden from the Command Palette (a palette entry duplicating a
+  visible button only adds noise).
+- **Icon:** `assets/bineye-activitybar.svg`, a monochrome knockout badge (the 1.x glyph with the
+  window cut out) using `currentColor`, as the Activity Bar guidelines ask; VS Code renders
+  container icons as a mask image, so only its silhouette matters.
+
+Checked in VS Code Insiders 1.145 (task 57): listing and exclusions in a single- and a multi-root
+workspace, welcome in both base themes, row click, watcher add/delete, Refresh, both New buttons
+and the palette titles by hand, and all of it in [the smoke test](../../../scripts/e2e/README.md#vscode-smokemjs-the-extension-in-vs-code-insiders).
+
 ### Building the extension
 
 `npm run build:vscode` (from the repository root) builds the app with `vite build --mode vscode`
@@ -305,9 +339,10 @@ type-checks and bundles the extension (`npm run --prefix src-vscode package`: `e
 app needs: the PWA plugin (service worker, workbox, `manifest.webmanifest`) and `public/` (favicons,
 `app-icons/`); source maps are off. `vsce package` in `src-vscode` runs `vscode:prepublish`, which
 is `build:vscode`, so a package always has a fresh build. `.vscodeignore` also leaves out Vite's
-`dist/index.html` (the extension writes its own HTML), the source SVGs in `assets/` (the manifest's
-icons are the PNGs), `esbuild.js`, maps and `node_modules/`: the extension has no runtime
-dependencies, everything it imports is bundled.
+`dist/index.html` (the extension writes its own HTML), the two unused source SVGs in `assets/`
+(`appicon.svg`, `wordsicon.svg` — the manifest's icons are the PNGs; `bineye-activitybar.svg`
+**is** packaged, it is the Activity Bar's icon), `esbuild.js`, maps and `node_modules/`: the
+extension has no runtime dependencies, everything it imports is bundled.
 
 **Packaging** (in `src-vscode`): `npm run vsix -- --out <file>` runs `vsce package
 --allow-missing-repository --no-rewrite-relative-links`. The repository is private, so the manifest
