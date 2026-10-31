@@ -9,6 +9,7 @@ import { EditPopper } from '@ui/edit-popper';
 import { MenuTheme } from '@ui/menu';
 import { showSessionRestoreNotice } from '@/words/stores/session-storage';
 import { VscodeNavigation } from '@services/vscode/vscode-navigation';
+import { HostOpenFile } from '@services/host-open-file';
 import { isVSCode } from '@utils/system';
 import { AppRoutes } from './app-routes';
 import '@i18n';
@@ -36,7 +37,7 @@ export function App() {
       />
       <Router basename="/">
         <AppRoutes />
-        {isVSCode && <VscodeNavigation />}
+        {isVSCode ? <VscodeNavigation /> : <HostOpenFile />}
       </Router>
       <EditPopper />
       <DialogSystem />

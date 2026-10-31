@@ -1,0 +1,113 @@
+/**
+ * Opening a file the desktop host hands over by path. Two entries share `openFileFromPath`:
+ * - the startup one (`features/index-controller`): a file from the command line, shown with the
+ *   index screen's alert when it can't be opened;
+ * - `HostOpenFile` below, the running-app one: on macOS an 'odoc' Apple Event reaches the live
+ *   app (`src-bin/system/MacOpenDocuments.h`) and the host calls `window.bineye.openFile` with
+ *   the path. That entry asks about unsaved changes first, exactly like the toolbar's Open, and
+ *   shows errors as snacks.
+ * Spec: docs/en/architecture/HOST.md.
+ */
+import i18n from 'i18next';
+import { useEffect, useRef } from 'react';
+import { NavigateFunction, useNavigate } from 'react-router';
+import { tryLoadDocumentData } from '@shared/domain/fs/document-loader';
+import { showSnack } from '@shared/ui/snack';
+import { openDocument, useViewStateStore } from '@/words/stores';
+import { FileSystemAdapter } from '@utils/filesystem';
+import { usePrompts } from '@/words/ui/use-prompts';
+
+/** Why `openFileFromPath` did not open the file */
+export type OpenFileFailure =
+  /** the host could not read the file; `reason` is what the binding reported */
+  | { kind: 'read'; reason: string }
+  /** the file is not a readable BinEye document; `message` is the loader's explanation */
+  | { kind: 'parse'; message: string };
+
+/**
+ * Open the file at `path`: `readFile` → `tryLoadDocumentData` → `openDocument` → navigate to
+ * its tool. On a failure nothing is opened and the current document stays; the caller shows the
+ * reason its own way (the startup path an alert, the running-app path a snack).
+ */
+export async function openFileFromPath(
+  path: string,
+  navigate: NavigateFunction
+): Promise<OpenFileFailure | null> {
+  if (!window.readFile) {
+    return { kind: 'read', reason: 'the readFile binding is missing' };
+  }
+
+  let data: string;
+
+  try {
+    const fileData = await window.readFile(path);
+
+    if (!fileData.success || !fileData.data) {
+      return { kind: 'read', reason: fileData.error || 'Unknown error' };
+    }
+
+    data = fileData.data;
+  } catch (e) {
+    return { kind: 'read', reason: e instanceof Error ? e.message : String(e) };
+  }
+
+  const loaded = tryLoadDocumentData({ showErrorSnack: false, data });
+
+  if (!loaded.success) {
+    return { kind: 'parse', message: loaded.error };
+  }
+
+  openDocument(loaded.data, { path, name: FileSystemAdapter.getFileNameFromPath(path) });
+  void navigate(loaded.navigationRoute);
+  return null;
+}
+
+/**
+ * Registers `window.bineye.openFile` while the app is mounted (the desktop host sets
+ * `window.bineye`; the web and VS Code have no host to call it). Mounted inside the router at
+ * any route, it can show the unsaved-changes prompt and the error snacks, and navigate to the
+ * tool from wherever the app is. The handlers go through a ref: `useNavigate()` returns a new
+ * function with every location change, and the entry must not be re-registered on each of them.
+ */
+export function HostOpenFile() {
+  const navigate = useNavigate();
+  const { askForUnsavedFile } = usePrompts();
+
+  const handlers = useRef({ navigate, askForUnsavedFile });
+
+  useEffect(() => {
+    handlers.current = { navigate, askForUnsavedFile };
+  });
+
+  useEffect(() => {
+    if (!window.bineye) {
+      return;
+    }
+
+    window.bineye.openFile = path =>
+      void (async () => {
+        // Read at call time: the last render can be older than the store
+        if (useViewStateStore.getState().isUnsaved) {
+          const discard = await handlers.current.askForUnsavedFile();
+          if (!discard) {
+            return;
+          }
+        }
+
+        const failure = await openFileFromPath(path, handlers.current.navigate);
+
+        if (failure) {
+          showSnack(
+            failure.kind === 'parse' ? failure.message : i18n.t('messages.file.open.error'),
+            { variant: 'error' }
+          );
+        }
+      })();
+
+    return () => {
+      delete window.bineye.openFile;
+    };
+  }, []);
+
+  return null;
+}

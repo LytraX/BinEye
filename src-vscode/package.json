@@ -1,7 +1,7 @@
 {
   "name": "bineye",
   "displayName": "BinEye",
-  "version": "1.5.4",
+  "version": "2.0.0",
   "description": "Edit BinEye Words documents (.words.bineye) in VS Code: number sheets with bits and formats, calculator sheets, and SVG/PNG export.",
   "icon": "assets/appicon.png",
   "galleryBanner": {
@@ -64,8 +64,21 @@
     "commands": [
       {
         "command": "bineye.words.newDocument",
-        "title": "New BinEye Words Document",
-        "shortTitle": "BinEye Words Document"
+        "title": "New Words Document",
+        "shortTitle": "BinEye Words Document",
+        "category": "BinEye",
+        "icon": "$(add)"
+      },
+      {
+        "command": "bineye.openDocument",
+        "title": "Open Document…",
+        "category": "BinEye"
+      },
+      {
+        "command": "bineye.refreshDocuments",
+        "title": "Refresh Documents",
+        "category": "BinEye",
+        "icon": "$(refresh)"
       }
     ],
     "menus": {
@@ -73,8 +86,58 @@
         {
           "command": "bineye.words.newDocument"
         }
+      ],
+      "view/title": [
+        {
+          "command": "bineye.words.newDocument",
+          "when": "view == bineye.documents",
+          "group": "navigation@1"
+        },
+        {
+          "command": "bineye.refreshDocuments",
+          "when": "view == bineye.documents",
+          "group": "navigation@2"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "bineye.words.newDocument",
+          "when": "activeCustomEditorId == bineye.words.editor",
+          "group": "navigation"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "bineye.refreshDocuments",
+          "when": "false"
+        }
       ]
-    }
+    },
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "bineye",
+          "title": "BinEye",
+          "icon": "assets/bineye-activitybar.svg"
+        }
+      ]
+    },
+    "views": {
+      "bineye": [
+        {
+          "id": "bineye.documents",
+          "name": "Documents",
+          "icon": "assets/bineye-activitybar.svg",
+          "contextualTitle": "BinEye Documents"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "bineye.documents",
+        "contents": "BinEye shows and edits integers bit by bit.\n[New Words Document](command:bineye.words.newDocument)\n[Open Document…](command:bineye.openDocument)\n[Help & install notes](command:extension.open?%5B%22lytrax.bineye%22%5D)"
+      }
+    ]
   },
   "scripts": {
     "compile": "npm run check-types && node esbuild.js",

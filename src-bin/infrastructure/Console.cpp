@@ -1,5 +1,6 @@
 #include "Console.h"
 #include <chrono>
+#include <cstdlib>
 #include <thread>
 
 #ifdef _WIN32
@@ -82,6 +83,13 @@ void log_message(const std::string& msg) {
 // Initialize console for development mode
 bool initialize(const std::string& logFile) {
     logFilePath = logFile;
+    // The exit() paths that never return from w.run() (macOS Cmd+Q: [NSApp terminate:] calls
+    // exit(), task 58) must still undo the stream-buffer swap below: flushing/closing the tee
+    // inside the libc++ iostream teardown itself crashes (DoIOSInit's destructor flushes cout
+    // through our buffer after the library has begun its own cleanup). This atexit handler runs
+    // before the static destructors; where main does return, shutdown() ran already and is a
+    // no-op the second time.
+    std::atexit(shutdown);
 
 #ifdef BINEYE_DEBUG
     // In debug mode, ensure console is visible
@@ -138,11 +146,13 @@ bool initialize(const std::string& logFile) {
 #endif
 }
 
-// Clean up resources
+// Clean up resources. Idempotent: called after w.run() and again from atexit.
 void shutdown() {
     // Restore original stream buffers
     if (oldOutBuf) std::cout.rdbuf(oldOutBuf);
     if (oldErrBuf) std::cerr.rdbuf(oldErrBuf);
+    oldOutBuf = nullptr;
+    oldErrBuf = nullptr;
 
     outBuf.reset();
     errBuf.reset();
@@ -150,10 +160,13 @@ void shutdown() {
 #ifdef _WIN32
     if (consoleWindow) {
         FreeConsole();
+        consoleWindow = nullptr;
     }
 #else
     // For Unix systems, try to terminate the terminal process
     if (terminalPid > 0) {
+        pid_t pid = terminalPid;
+        terminalPid = -1;
         // Add a termination message to the log file
         std::ofstream logEnd(logFilePath, std::ios::app);
         if (logEnd.is_open()) {
@@ -171,11 +184,11 @@ void shutdown() {
 #else
         // On Linux, we need to kill the process
         // This is the process we created in initialize()
-        kill(terminalPid, SIGTERM);
+        kill(pid, SIGTERM);
 
         // If that doesn't work, force kill after a small delay
         std::this_thread::sleep_for(std::chrono::milliseconds(100));
-        kill(terminalPid, SIGKILL);
+        kill(pid, SIGKILL);
 #endif
     }
 #endif

@@ -19,6 +19,8 @@
 #include "infrastructure/WindowClose.h"
 #include "infrastructure/InitializeFrontend.h"
 #include "system/CliArgs.h"
+#include "system/MacMenu.h"
+#include "system/MacOpenDocuments.h"
 #include "utils/PathUtils.h"
 #include "bineye.h"
 
@@ -42,6 +44,14 @@ int main(int argc, char* argv[]) {
     fmtprint("Executable path: {}\n", exe.u8string());
     fmtprint("Server URL: {}\n", url);
 
+    // macOS: the standard main menu, so the Cmd editing keys and Cmd+Q reach the web view. The
+    // other platforms keep the menu-less window; these calls do nothing there.
+    MacMenu::install(pkg.displayName());
+
+    // macOS: capture the 'odoc' Apple Event a double-clicked document sends, from here on. The
+    // other platforms have no such event; these calls do nothing there.
+    MacOpenDocuments::install();
+
     webview::webview w(true, nullptr);
     w.set_title(pkg.displayName());
 
@@ -54,12 +64,18 @@ int main(int argc, char* argv[]) {
     // Register external URL bindings
     ExternalUrlBindings::registerBindings(w);
 
+    // A document the Finder handed over during launch opens like one from argv (macOS only)
+    MacOpenDocuments::mergeStartupFile(cliResult);
+
     // Initialize frontend with CLI data
     InitializeFrontend::initialize(w, cliResult);
 
     // The storage file (after window.bineye exists), and closing without losing its last write
     HostStorage::registerBindings(w, Server::serverPort);
     WindowClose::install(w);
+
+    // From here an 'odoc' event opens the document in this running app (macOS only)
+    MacOpenDocuments::enableDelivery(w);
 
     // w.bind("startLongTask", [&](const std::string &raw) -> std::string {
     //     // parse with json-c

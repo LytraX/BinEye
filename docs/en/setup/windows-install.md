@@ -44,3 +44,10 @@ The printed hash must equal the line of that file in `SHA256SUMS`.
 ## After installing
 
 BinEye opens `*.bineye` documents and works fully offline; nothing is sent anywhere: [Privacy Policy](https://bineye.lytrax.io/docs/en/app/privacy-policy.html).
+
+## Uninstalling
+
+Open **Settings → Apps → Installed apps**, find **BinEye** and click **Uninstall** (the Store version uninstalls the same way, or right-click its Start Menu tile → **Uninstall**). The uninstaller removes BinEye itself, the desktop shortcut and the `.bineye` file association, and two things stay behind - the **Start Menu shortcut** (`%APPDATA%\Microsoft\Windows\Start Menu\Programs\BinEye`) and the folder **`%APPDATA%\BinEye`**, which holds your session; delete them to leave nothing.
+
+The **portable exe** is not installed anywhere: delete the file. Its session lives in the same `%APPDATA%\BinEye` folder as the other versions.
+
