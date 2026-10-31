@@ -215,6 +215,28 @@ application delegate (the webview fork's delegate implements none of AppKit's op
 Windows and Linux start a second process with the file in argv; macOS delivers the event to the
 live one. The shared opening code lives in `src-app/services/host-open-file.tsx`.
 
+### The macOS menu
+
+`MacMenu.h` installs a minimal main menu at startup (called from `bineye.cpp`, before
+`MacOpenDocuments`). Without one AppKit routes no key equivalents: ⌘C/⌘V/⌘X/⌘A, ⌘Z/⇧⌘Z and ⌘Q do
+nothing in the window. The menu is the standard shape:
+
+- **BinEye**: About, Hide ⌘H, Hide Others ⌥⌘H, Show All, Quit ⌘Q (AppKit adds "Quit and Keep
+  Windows" and its service items itself).
+- **Edit**: Undo/Redo/Cut/Copy/Paste/Select All bound to the standard selectors. With a web text
+  field focused, WKWebView's responder validates them and the action acts on the field; with none
+  (canvas focus) they disable themselves and their ⌘ key goes to the page — so ⌘Z in a number
+  editor undoes the typing while ⌘Z over the canvas stays the app's own shortcut.
+- **Window**: Minimize ⌘M and Zoom, plus AppKit's windows menu items.
+
+No ⌘N/⌘O/⌘S items on purpose: opening goes through the index page or the document mechanism above
+and saving is automatic, so those keys have no native item and reach the page. The app's own
+shortcuts keep working: ⌘S/⌘O/⌘N are not claimed, and Undo/Redo are responder-validated so they
+are disabled outside a text editor and let ⌘Z/⇧⌘Z through to the page. Measured with a test-build
+key logger on macOS 26 (task 59): the page receives ⌘S/⌘O/⌘N and, over the canvas, ⌘Z/⇧⌘Z; inside a
+text field the Edit keys act as standard field editing (⌘Z there undoes the typing, not the
+app's calculator undo).
+
 ### Closing
 
 **Windows.** A session change is written 250 ms after the change, and flushed when the page is
