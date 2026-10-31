@@ -1,6 +1,7 @@
 #include "Server.h"
 #include <iostream>
 #include <fstream>
+#include <cstdlib>
 #include <cmrc/cmrc.hpp>
 #include "utils/PathUtils.h"
 #include "infrastructure/Console.h"
@@ -143,9 +144,18 @@ void start() {
         // Start listening on the bound port
         svr.listen_after_bind();
     });
+
+    // The thread must be stopped and joined before the process ends: destroying a joinable
+    // std::thread calls std::terminate, and at exit() that aborts the quit (task 58: on macOS
+    // Cmd+Q ends the app inside exit() - the webview fork calls [NSApp terminate:] and main
+    // never returns from w.run(), so the stop() there does not run). atexit handlers registered
+    // here run before the static destructors (later registration, reverse run order), so the
+    // joinable thread is always gone before its destructor. Windows/Linux take the explicit
+    // stop() after w.run(); this handler then does nothing.
+    std::atexit(stop);
 }
 
-/// Stop the HTTP server and join thread.
+/// Stop the HTTP server and join thread. Idempotent: called after w.run() and again at exit.
 void stop() {
     svr.stop();
     if (svrThread.joinable()) svrThread.join();

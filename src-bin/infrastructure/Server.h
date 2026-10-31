@@ -31,7 +31,7 @@ namespace Server {
     /// Start the HTTP server on localhost:8080.
     void start();
 
-    /// Stop the HTTP server and join thread.
+    /// Stop the HTTP server and join the thread. Idempotent; also runs at exit.
     void stop();
 
     /// Get the URL for WebView to navigate.
