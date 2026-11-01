@@ -165,6 +165,7 @@ if(APPLE)
     src-bin/infrastructure/ClipboardBindings.cpp
     src-bin/infrastructure/ExternalUrlBindings.cpp
     src-bin/infrastructure/IconManager.cpp
+    src-bin/infrastructure/WindowClose.cpp
     PROPERTIES
     COMPILE_FLAGS "-x objective-c++"
   )

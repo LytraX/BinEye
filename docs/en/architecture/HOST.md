@@ -239,25 +239,33 @@ app's calculator undo).
 
 ### Closing
 
-**Windows.** A session change is written 250 ms after the change, and flushed when the page is
-hidden. A binding call made then (`pagehide`) doesn't complete before the window goes away:
+**The handshake.** A session change is written 250 ms after the change, and flushed when the page
+is hidden. A binding call made then (`pagehide`) doesn't complete before the window goes away:
 a change closed 2 ms later was lost every time (task 38). So the host asks first
-(`WindowClose.cpp`):
+(`WindowClose.cpp`), on every platform:
 
-1. The window's first `WM_CLOSE` (the X button, Alt+F4, the taskbar) doesn't destroy it. The host
-   calls `window.bineye.beforeClose()` in the page.
+1. The window's first close request doesn't close. The host calls `window.bineye.beforeClose()` in
+   the page.
 2. The app's `beforeClose` is `flushSession`: it writes a pending session and settings and resolves
    when `writeStorage` has written the file.
 3. When the promise settles, the page calls `readyToClose`, and the host closes the window.
 4. If the page doesn't answer within 2 s (it hangs, or it is still loading), the window closes
    anyway. A second close request while waiting doesn't close it sooner.
 
-A change closed 2–3 ms after it was made was kept every time; the window closes ~120 ms after the
-request.
-
-**macOS and Linux.** Not implemented: the window closes at once, as before, so a change made in the
-last 250 ms before closing can be lost. The page's `beforeClose` is set there too; only the host side
-is missing.
+**The entry points.** **Windows:** the first `WM_CLOSE` (the X button, Alt+F4, the taskbar) - a
+change closed 2–3 ms after it was made was kept every time; the window closes ~120 ms after the
+request (task 38). **macOS:** the window's close button (`windowShouldClose:` on the window's
+delegate) and ⌘Q / any `terminate:` (`applicationShouldTerminate:` on the application delegate).
+The webview's delegates implement neither, so AppKit used to close at once; both are added to the
+delegate classes at runtime where missing - the pattern of [opening a
+document](#opening-a-document). When the page answers (or on the timeout) the app goes away
+through the same door the request came in: with a quit request through
+`replyToApplicationShouldTerminate:`, with a close request by closing the window, which ends
+the run loop. **Linux:** the window's `delete-event`
+(the X button, Alt+F4); returning `TRUE` holds the close, and `gtk_window_close` follows when the
+page answers (or on the timeout). Measured on macOS and Linux with task 38's change-and-close
+a few ms later runs (task 61): the change is kept every time with the handshake, and lost without
+it.
 
 **Reloads.** The error page's "Start with an empty session" waits for the file write before it
 reloads. A reload the user starts (F5) relies on the `pagehide` flush reaching the host before the
