@@ -19,6 +19,10 @@ own; their changes are listed under the release they lead to. Versions follow
 
 ### Fixed
 
+- The web app opens the current version on the first visit for people who used it in 2025 - a
+  leftover 2025 service worker no longer keeps them on the old app until they close every tab.
+- A session from an early 1.x version opens with its sheet tabs and toolbar again - it could get
+  stuck on one sheet, with no way to add another.
 - macOS and Linux: a change made just before closing the window is no longer lost - the window
   waits for it to be written before closing, as it already did on Windows.
 - Windows: the uninstaller now removes the Start Menu folder and the debug log too. Your session
