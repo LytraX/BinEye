@@ -27,3 +27,6 @@ src-vscode/*.vsix
 .claude/
 
 docs/local
+
+# TypeScript incremental build info
+*.tsbuildinfo
