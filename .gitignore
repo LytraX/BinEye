@@ -4,7 +4,15 @@ build-release-portable/
 node_modules/
 dist/
 experiments/
-design/
+# design sources stay out of git, except the committed horizontal logo and its generator
+design/**
+!design/logo/
+!design/logo/SVG/
+!design/logo/README.md
+!design/logo/make-horizontal-logo.py
+!design/logo/SVG/bineye-logo-horizontal.svg
+!design/logo/SVG/bineye-logo-horizontal-dark.svg
+!design/logo/SVG/bineye-logo-horizontal-light.svg
 src-tmp/
 
 # vcpkg local install folder

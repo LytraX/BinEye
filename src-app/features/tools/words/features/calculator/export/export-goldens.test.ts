@@ -1,7 +1,8 @@
 /**
  * Golden SVGs: each committed scene fixture (`__fixtures__/<name>.scene.json`, captured from the
- * fixture sheets by `scripts/e2e/export-scenes.mjs`) rendered with the placeholder fonts equals its
- * committed SVG (`__fixtures__/<name>.svg`) exactly. Regenerate the SVGs with
+ * fixture sheets by `scripts/e2e/export-scenes.mjs`) rendered with the placeholder fonts and the
+ * internal `watermark: false` equals its committed SVG (`__fixtures__/<name>.svg`) exactly.
+ * Regenerate the SVGs with
  * `UPDATE_EXPORT_GOLDENS=1` (scripts/e2e/README.md); a normal run never writes them. See
  * docs/en/architecture/sheets/calculator/EXPORT.md#golden-svgs-jest.
  */
@@ -68,7 +69,8 @@ describe('export golden SVGs', () => {
   });
 
   it.each(SCENES)('%s: renders its golden SVG', name => {
-    const svg = renderSvg(readScene(name), { fonts: TEST_FONTS });
+    // the goldens are the exports without the watermark: the internal parameter (watermark.ts)
+    const svg = renderSvg(readScene(name), { fonts: TEST_FONTS, watermark: false });
     if (UPDATE) {
       fs.writeFileSync(path.join(FIXTURES_DIR, `${name}.svg`), svg);
       return;
@@ -81,8 +83,8 @@ describe('export golden SVGs', () => {
   });
 
   it.each(SCENES)('%s: is stable (same output twice, export ids, no foreignObject)', name => {
-    const svg = renderSvg(readScene(name), { fonts: TEST_FONTS });
-    expect(renderSvg(readScene(name), { fonts: TEST_FONTS })).toBe(svg);
+    const svg = renderSvg(readScene(name), { fonts: TEST_FONTS, watermark: false });
+    expect(renderSvg(readScene(name), { fonts: TEST_FONTS, watermark: false })).toBe(svg);
     expect(svg).not.toContain('foreignObject');
     // Ids are numbered per export (g1…) or per canvas drawer (c1-1…)
     const ids = [...svg.matchAll(/\sid="([^"]*)"/g)].map(m => m[1]);

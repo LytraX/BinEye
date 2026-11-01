@@ -96,11 +96,11 @@ const GOLDEN = [
   '',
 ].join('\n');
 
-/** The SVG of one node holding `primitives`, without fonts */
+/** The SVG of one node holding `primitives`, without fonts and without the watermark */
 function renderPrimitives(primitives: ScenePrimitive[]): string[] {
   const svg = renderSvg(
     { ...SCENE, lines: [], nodes: [{ id: 'x', rect: SCENE.nodes[0].rect, primitives }] },
-    { fonts: '' }
+    { fonts: '', watermark: false }
   );
   const lines = svg.split('\n');
   return lines.slice(lines.indexOf('<g data-node="x">') + 1, lines.lastIndexOf('</g>'));
@@ -246,15 +246,17 @@ const text = (anchor: 'start' | 'middle' | 'end'): ScenePrimitive => ({
 
 describe('renderSvg', () => {
   it('writes the golden SVG of a hand-made scene', () => {
-    expect(renderSvg(SCENE, { fonts: FONTS })).toBe(GOLDEN);
+    expect(renderSvg(SCENE, { fonts: FONTS, watermark: false })).toBe(GOLDEN);
   });
 
   it('is deterministic', () => {
-    expect(renderSvg(SCENE, { fonts: FONTS })).toBe(renderSvg(SCENE, { fonts: FONTS }));
+    expect(renderSvg(SCENE, { fonts: FONTS, watermark: false })).toBe(
+      renderSvg(SCENE, { fonts: FONTS, watermark: false })
+    );
   });
 
   it('writes no defs without fonts', () => {
-    expect(renderSvg(SCENE, { fonts: '' })).not.toContain('<defs>');
+    expect(renderSvg(SCENE, { fonts: '', watermark: false })).not.toContain('<defs>');
   });
 
   it('keeps the primitives in scene order and the nodes in scene order', () => {
@@ -266,7 +268,7 @@ describe('renderSvg', () => {
           { id: 'a', rect: SCENE.nodes[0].rect, primitives: [] },
         ],
       },
-      { fonts: '' }
+      { fonts: '', watermark: false }
     );
     expect(svg.indexOf('data-node="b"')).toBeLessThan(svg.indexOf('data-node="a"'));
     // Lines are drawn under the nodes
@@ -361,11 +363,11 @@ const GOLDEN_26 = [
 
 describe('renderSvg: task 26 primitives', () => {
   it('writes the golden SVG of gradients, checkerboards, shadows, sides, rotation, canvases', () => {
-    expect(renderSvg(SCENE_26, { fonts: FONTS })).toBe(GOLDEN_26);
+    expect(renderSvg(SCENE_26, { fonts: FONTS, watermark: false })).toBe(GOLDEN_26);
   });
 
   it('writes defs without fonts when a primitive needs one', () => {
-    const svg = renderSvg(SCENE_26, { fonts: '' });
+    const svg = renderSvg(SCENE_26, { fonts: '', watermark: false });
     expect(svg).toContain('<defs><filter id="g1"');
     expect(svg).not.toContain('<style>');
   });
@@ -374,7 +376,7 @@ describe('renderSvg: task 26 primitives', () => {
     const [shadow, , , gradient] = SCENE_26.nodes[0].primitives;
     const svg = renderSvg(
       { ...SCENE_26, nodes: [{ ...SCENE_26.nodes[0], primitives: [gradient, shadow, gradient] }] },
-      { fonts: '' }
+      { fonts: '', watermark: false }
     );
     expect(svg.match(/ id="g\d+"/g)).toEqual([' id="g1"', ' id="g2"', ' id="g3"']);
     expect(svg).toContain('<linearGradient id="g1"');

@@ -17,10 +17,16 @@ import type {
   SideBorders,
   TextPrimitive,
 } from './scene';
+import { exportBounds, watermarkMarkup, watermarkPlacement } from './watermark';
 
 export interface RenderSvgOptions {
   /** `@font-face` rules for `<defs><style>` (`fonts.ts`); empty for none */
   fonts: string;
+  /**
+   * The BinEye watermark in the bottom-left corner (`watermark.ts`), on by default: no caller
+   * in the app turns it off, `false` exists only for the golden SVG tests.
+   */
+  watermark?: boolean;
 }
 
 /** A number rounded to 2 decimals, without `-0` */
@@ -393,8 +399,11 @@ function renderLine({ d, stroke, width }: SceneLine): string {
 }
 
 /** The scene as an SVG document */
-export function renderSvg(scene: ExportScene, { fonts }: RenderSvgOptions): string {
-  const { bounds } = scene;
+export function renderSvg(
+  scene: ExportScene,
+  { fonts, watermark = true }: RenderSvgOptions
+): string {
+  const bounds = exportBounds(scene, watermark);
   const defs = new Defs();
   const body: string[] = [
     `<rect x="${num(bounds.x)}" y="${num(bounds.y)}" width="${num(bounds.width)}" height="${num(bounds.height)}"` +
@@ -412,6 +421,10 @@ export function renderSvg(scene: ExportScene, { fonts }: RenderSvgOptions): stri
       if (svg) body.push(svg);
     }
     body.push('</g>');
+  }
+
+  if (watermark) {
+    body.push(watermarkMarkup(watermarkPlacement(scene)));
   }
 
   const out: string[] = [
