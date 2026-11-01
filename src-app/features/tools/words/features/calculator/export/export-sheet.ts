@@ -20,6 +20,7 @@ import {
 import { rasterizeSvg } from './rasterize';
 import { renderSvg } from './render-svg';
 import { saveExportFile, SaveExportStatus } from './save-export';
+import { exportBounds } from './watermark';
 
 /** How long an export waits for the nodes' first measurement after a load */
 const MEASURE_TIMEOUT = 500;
@@ -83,7 +84,8 @@ export async function exportCalculatorSheet(
     return { blob: new Blob([svg], { type: 'image/svg+xml' }), scale: null };
   }
 
-  const { width, height } = scene.bounds;
+  // The PNG canvas is the SVG's own size: the scene's bounds plus the watermark's band
+  const { width, height } = exportBounds(scene);
   return rasterizeSvg(svg, width, height, options.scale ?? DEFAULT_PNG_SCALE);
 }
 
