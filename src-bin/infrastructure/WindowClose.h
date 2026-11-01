@@ -1,10 +1,12 @@
 #pragma once
 
 // Closing the window without losing a pending storage write (docs/en/architecture/HOST.md).
-// On Windows, the first WM_CLOSE doesn't destroy the window: the page's `window.bineye.beforeClose()`
-// is called, and the window closes when the promise it returns settles (the page calls the
-// `readyToClose` binding) or after CLOSE_TIMEOUT_MS, whichever comes first. Other platforms close
-// at once, as before.
+// The first close request doesn't close: the page's `window.bineye.beforeClose()` is called, and
+// the window closes when the promise it returns settles (the page calls the `readyToClose`
+// binding) or after CLOSE_TIMEOUT_MS, whichever comes first. Every entry point for closing asks
+// first: Windows the first WM_CLOSE; macOS the window's close button and ⌘Q (the app quits then,
+// not before); Linux the window's delete-event. A second request while waiting doesn't close
+// sooner.
 
 #include <webview.h>
 

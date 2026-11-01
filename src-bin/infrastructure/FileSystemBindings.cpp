@@ -11,6 +11,7 @@
 #include <commdlg.h>
 #elif defined(__APPLE__)
 #include <AppKit/AppKit.h>
+#import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>  // UTType for the dialogs' allowedContentTypes (macOS 11+)
 #elif defined(__linux__)
 #include <gtk/gtk.h>
 #endif
@@ -191,6 +192,32 @@ std::string showSaveDialog(const std::string& suggestedName, const std::string& 
 
 #elif defined(__APPLE__)
 
+// The panels' `allowedContentTypes` for "*.words.bineye;*.bineye": every extension is converted
+// with UTType, which resolves it to its registered type (bineye is io.lytrax.bineye) or to a
+// dynamic one derived from the same extension - what a file with that extension gets too, so the
+// dialogs keep filtering exactly those files. It replaces `setAllowedFileTypes:`, deprecated in
+// macOS 12, our minimum. A pattern (an extension with '*') has no type: it is dropped, and with
+// no type at all the panel filters nothing - the open/save calls all pass real extension lists.
+static NSArray<UTType*>* allowedTypesFromExtensions(const std::string& filterExtensions) {
+    NSMutableArray<UTType*>* types = [NSMutableArray array];
+    auto extensions = split(filterExtensions, ';');
+    for (const auto& ext : extensions) {
+        std::string cleanExt = ext;
+        if (cleanExt.find("*.") == 0) {
+            cleanExt = cleanExt.substr(2);
+        }
+        if (cleanExt.empty() || cleanExt.find('*') != std::string::npos) {
+            continue;
+        }
+        UTType* type =
+            [UTType typeWithFilenameExtension:[NSString stringWithUTF8String:cleanExt.c_str()]];
+        if (type) {
+            [types addObject:type];
+        }
+    }
+    return types;
+}
+
 std::string showOpenDialog(const std::string& filterName, const std::string& filterExtensions) {
     @autoreleasepool {
         NSOpenPanel* panel = [NSOpenPanel openPanel];
@@ -198,20 +225,12 @@ std::string showOpenDialog(const std::string& filterName, const std::string& fil
         [panel setCanChooseDirectories:NO];
         [panel setAllowsMultipleSelection:NO];
 
-        // Parse extensions: "*.words.bineye;*.bineye" -> ["words.bineye", "bineye"]
+        // Parse extensions: "*.words.bineye;*.bineye" -> the allowed content types
         if (!filterExtensions.empty()) {
-            NSMutableArray* types = [NSMutableArray array];
-            auto extensions = split(filterExtensions, ';');
-            for (const auto& ext : extensions) {
-                // Remove "*." prefix if present
-                std::string cleanExt = ext;
-                if (cleanExt.find("*.") == 0) {
-                    cleanExt = cleanExt.substr(2);
-                }
-                NSString* nsExt = [NSString stringWithUTF8String:cleanExt.c_str()];
-                [types addObject:nsExt];
+            NSArray<UTType*>* types = allowedTypesFromExtensions(filterExtensions);
+            if (types.count > 0) {
+                panel.allowedContentTypes = types;
             }
-            [panel setAllowedFileTypes:types];
         }
 
         NSModalResponse response = [panel runModal];
@@ -232,20 +251,14 @@ std::string showSaveDialog(const std::string& suggestedName, const std::string& 
     @autoreleasepool {
         NSSavePanel* panel = [NSSavePanel savePanel];
 
-        // Parse extensions
+        // Parse extensions -> the allowed content types; a chosen name keeps one of their
+        // extensions, and no other can be typed in
         if (!filterExtensions.empty()) {
-            NSMutableArray* types = [NSMutableArray array];
-            auto extensions = split(filterExtensions, ';');
-            for (const auto& ext : extensions) {
-                std::string cleanExt = ext;
-                if (cleanExt.find("*.") == 0) {
-                    cleanExt = cleanExt.substr(2);
-                }
-                NSString* nsExt = [NSString stringWithUTF8String:cleanExt.c_str()];
-                [types addObject:nsExt];
+            NSArray<UTType*>* types = allowedTypesFromExtensions(filterExtensions);
+            if (types.count > 0) {
+                panel.allowedContentTypes = types;
+                [panel setAllowsOtherFileTypes:NO];
             }
-            [panel setAllowedFileTypes:types];
-            [panel setAllowsOtherFileTypes:NO];
         }
 
         if (!suggestedName.empty()) {

@@ -165,6 +165,7 @@ if(APPLE)
     src-bin/infrastructure/ClipboardBindings.cpp
     src-bin/infrastructure/ExternalUrlBindings.cpp
     src-bin/infrastructure/IconManager.cpp
+    src-bin/infrastructure/WindowClose.cpp
     PROPERTIES
     COMPILE_FLAGS "-x objective-c++"
   )
@@ -248,7 +249,10 @@ elseif(APPLE)
   find_library(WEBKIT_LIBRARY WebKit REQUIRED)
   find_library(FOUNDATION_LIBRARY Foundation REQUIRED)
   find_library(APPKIT_LIBRARY AppKit REQUIRED)
-  target_link_libraries(BinEye PRIVATE ${WEBKIT_LIBRARY} ${FOUNDATION_LIBRARY} ${APPKIT_LIBRARY})
+  # UTType (the dialogs' allowedContentTypes, macOS 11+)
+  find_library(UNIFORMTYPEIDENTIFIERS_LIBRARY UniformTypeIdentifiers REQUIRED)
+  target_link_libraries(BinEye PRIVATE
+    ${WEBKIT_LIBRARY} ${FOUNDATION_LIBRARY} ${APPKIT_LIBRARY} ${UNIFORMTYPEIDENTIFIERS_LIBRARY})
 elseif(UNIX)
   find_package(PkgConfig REQUIRED)
   pkg_check_modules(GTK REQUIRED gtk+-3.0 webkit2gtk-4.1)
@@ -352,10 +356,18 @@ if(CMAKE_BUILD_TYPE STREQUAL "Release" AND NOT BUILD_PORTABLE)
     "CreateShortCut '$DESKTOP\\\\BinEye.lnk' '$INSTDIR\\\\bin\\\\BinEye.exe'
      CreateShortCut '$SMPROGRAMS\\\\$STARTMENU_FOLDER\\\\BinEye.lnk' '$INSTDIR\\\\bin\\\\BinEye.exe'"
   )
+  # Delete the shortcuts. $STARTMENU_FOLDER is set only by the install wizard - in the
+  # uninstaller it is empty, so the shortcuts and the folder are deleted under the folder name
+  # recorded in the uninstall registry entry ($START_MENU, read at the top of the uninstall
+  # section), and under "BinEye" again (the default it holds for a normal install): tasks 49/55/60
+  # found BinEye.lnk or the empty "Start Menu\Programs\BinEye" left behind. RMDir removes the
+  # folder only when it is empty; CPack's own loop over the folder follows this.
   set(CPACK_NSIS_DELETE_ICONS_EXTRA
     "Delete '$DESKTOP\\\\BinEye.lnk'
-     Delete '$SMPROGRAMS\\\\$STARTMENU_FOLDER\\\\BinEye.lnk'"
-  )
+     Delete '$SMPROGRAMS\\\\$START_MENU\\\\BinEye.lnk'
+     Delete '$SMPROGRAMS\\\\BinEye\\\\BinEye.lnk'
+     RMDir '$SMPROGRAMS\\\\$START_MENU'
+     RMDir '$SMPROGRAMS\\\\BinEye'")
 
   # Install file type icon
   install(FILES "${CMAKE_SOURCE_DIR}/assets/native-icons/appicon.ico"
@@ -377,10 +389,15 @@ if(CMAKE_BUILD_TYPE STREQUAL "Release" AND NOT BUILD_PORTABLE)
     System::Call 'shell32.dll::SHChangeNotify(i, i, i, i) v (0x08000000, 0, 0, 0)'
   ")
 
-  # Unregister .bineye file association
+  # Unregister .bineye file association, and delete the debug.log the app writes next to the exe
+  # after the install: it is not in the uninstaller's file list, and the empty install folder
+  # stayed behind for it (tasks 55/60). With it gone, CPack's own RMDir of bin and $INSTDIR
+  # (which follow) remove the folders. %APPDATA%\BinEye\storage.json - the session and the
+  # settings - stays, as the docs say (docs/en/setup/windows-install.md).
   set(CPACK_NSIS_EXTRA_UNINSTALL_COMMANDS "
     DeleteRegKey HKCU 'Software\\\\Classes\\\\.bineye'
     DeleteRegKey HKCU 'Software\\\\Classes\\\\BinEye.File'
+    Delete '$INSTDIR\\\\bin\\\\debug.log'
     System::Call 'shell32.dll::SHChangeNotify(i, i, i, i) v (0x08000000, 0, 0, 0)'
   ")
 

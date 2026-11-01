@@ -10,14 +10,30 @@ sections (only the ones a release needs). Release candidates (`X.Y.Z-rc.N`) get 
 own; their changes are listed under the release they lead to. Versions follow
 [semantic versioning](https://semver.org/).
 
+## Unreleased
+
+### Changed
+
+- Desktop and the installed web app: starting BinEye without a file now opens straight into the
+  document you had open - it really does reopen where you left it.
+
+### Fixed
+
+- macOS and Linux: a change made just before closing the window is no longer lost - the window
+  waits for it to be written before closing, as it already did on Windows.
+- Windows: the uninstaller now removes the Start Menu folder and the debug log too. Your session
+  and settings (`%APPDATA%\BinEye`) stay, like after any uninstall; the install guide says how
+  to remove them.
+
 ## 2.0.0 – 2026-10-31
 
 ### Added
 
 - **Calculator sheet**: a new sheet that computes values from other values. Connect nodes on the
   canvas: Number, Integer Words Selector, Color RGBA Selector, Color32 Mapper, Monitors, Integer
-  Words Composer, Color RGBA Composer, Endianness Converter and the Bit Range Selector. Nodes are
-  dragged from the toolbar; a minimap keeps big graphs navigable.
+  Words Composer, Color RGBA Composer, Endianness Converter and the Bit Range Selector, with the
+  operations AND, OR, XOR, NOT and the shifts (`<<`, `>>`, `>>>`). Nodes are dragged from the
+  toolbar; a minimap keeps big graphs navigable.
 - **Export**: a calculator sheet exports as SVG or PNG, saved through the system's save dialog
   (desktop) or the browser (web).
 - **The web app installs as an app** (PWA): from Chrome/Edge, Safari's Add to Dock, or the iPhone

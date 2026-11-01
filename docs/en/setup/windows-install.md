@@ -47,7 +47,6 @@ BinEye opens `*.bineye` documents and works fully offline; nothing is sent anywh
 
 ## Uninstalling
 
-Open **Settings → Apps → Installed apps**, find **BinEye** and click **Uninstall** (the Store version uninstalls the same way, or right-click its Start Menu tile → **Uninstall**). The uninstaller removes BinEye itself, the desktop shortcut and the `.bineye` file association, and two things stay behind - the **Start Menu shortcut** (`%APPDATA%\Microsoft\Windows\Start Menu\Programs\BinEye`) and the folder **`%APPDATA%\BinEye`**, which holds your session; delete them to leave nothing.
+Open **Settings → Apps → Installed apps**, find **BinEye** and click **Uninstall** (the Store version uninstalls the same way, or right-click its Start Menu tile → **Uninstall**). The uninstaller removes BinEye with its shortcuts and Start Menu folder, the `.bineye` file association and the debug log it wrote. One thing stays on purpose: the folder **`%APPDATA%\BinEye`** with your session and settings (`storage.json`) - like most apps, an uninstall keeps them in case you install BinEye again. Delete the folder to leave nothing behind.
 
-The **portable exe** is not installed anywhere: delete the file. Its session lives in the same `%APPDATA%\BinEye` folder as the other versions.
-
+The **portable exe** is not installed anywhere: delete the file; its debug log is written next to it. Its session lives in the same `%APPDATA%\BinEye` folder as the other versions.

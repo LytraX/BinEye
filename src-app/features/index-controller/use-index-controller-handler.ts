@@ -4,6 +4,7 @@ import { isVSCode } from '@utils/system';
 import { AlertProps } from '@mui/joy';
 import { useVscodeHostStore } from '@services/vscode/host';
 import { openFileFromPath } from '@services/host-open-file';
+import { launchState, reopenRouteOnLaunch } from './start-route';
 
 export function useIndexControllerHandler() {
   const [loadingError, setLoadingError] = useState<{
@@ -64,9 +65,20 @@ export function useIndexControllerHandler() {
         setTimeout(() => {
           setIsReady(true);
         }, 1000);
-      } else {
-        setIsReady(true);
+        return;
       }
+
+      // A launch that brought no file: the desktop and the installed web app go straight back to
+      // the document of the restored session (the index is reachable from the sidebar as before);
+      // the plain web, VS Code and an empty or unrestorable session stay on the index.
+      const reopen = reopenRouteOnLaunch(launchState());
+
+      if (reopen) {
+        void navigate(reopen, { replace: true });
+        return;
+      }
+
+      setIsReady(true);
     });
   }, [navigate]);
 
