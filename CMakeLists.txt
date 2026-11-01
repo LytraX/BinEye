@@ -374,7 +374,8 @@ if(CMAKE_BUILD_TYPE STREQUAL "Release" AND NOT BUILD_PORTABLE)
   # PC's own architecture comes from the registry (HKLM\SYSTEM is not redirected), with
   # IsWow64Process2's native machine as a fallback - and its out-parameters must be *i buffers:
   # a *w one reads back empty under the emulation and an *h one faults it. IMAGE_FILE_MACHINE
-  # ARM64 is 0xAA64. The x64 installer stays as is: its exe runs on ARM64 Windows under
+  # ARM64 is 0xAA64. A silent run (/S) skips the message box (/SD) and quits all the same. The
+  # x64 installer stays as is: its exe runs on ARM64 Windows under
   # emulation, as it has since the beginning.
   if(BINEYE_ARCH STREQUAL "arm64")
     set(CPACK_NSIS_EXTRA_PREINSTALL_COMMANDS [[
@@ -383,7 +384,7 @@ if(CMAKE_BUILD_TYPE STREQUAL "Release" AND NOT BUILD_PORTABLE)
       System::Call 'kernel32::IsWow64Process2(p -1, *i.r1, *i.r2)i.r3'
       IntOp $2 $2 & 0xFFFF
       StrCmp $2 43620 bineye_arm64_ok
-        MessageBox MB_OK|MB_ICONSTOP 'BinEye for Windows on ARM (ARM64) cannot run on this PC - this PC does not run Windows on ARM. Get the version for it at https://bineye.lytrax.io/downloads/win64-installer'
+        MessageBox MB_OK|MB_ICONSTOP 'BinEye for Windows on ARM (ARM64) cannot run on this PC - this PC does not run Windows on ARM. Get the version for it at https://bineye.lytrax.io/downloads/win64-installer' /SD IDOK
         Quit
       bineye_arm64_ok:
     ]])

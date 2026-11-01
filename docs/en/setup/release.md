@@ -106,7 +106,7 @@ Worked with `2.0.0`; substitute the version.
     - Partner Center → BinEye → **Packages** → add **both** packages to the same submission: the
       Store gives every device the package of its architecture (arm64 PCs get the arm64 one,
       x64 PCs the x64 one; devices on the published neutral 2.0.0 package update to their
-      architecture's 2.1.0 - packages with a ProcessorArchitecture outrank neutral ones).
+      architecture's package, since its version is higher).
     - Release notes: the `2.0.0` entry of `CHANGELOG.md`; check the listing text and screenshots.
     - Submit and wait for certification (~1-3 days); then confirm the listing shows 2.0.0 and the
       app updates.
