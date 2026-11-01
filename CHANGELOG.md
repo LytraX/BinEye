@@ -12,6 +12,12 @@ own; their changes are listed under the release they lead to. Versions follow
 
 ## Unreleased
 
+### Added
+
+- Windows on ARM: native arm64 installer, portable exe and Store package. On an ARM
+  Windows PC BinEye now runs native instead of emulated; the Store picks the package
+  for your PC, and the install guide tells which download fits which machine.
+
 ### Changed
 
 - Desktop and the installed web app: starting BinEye without a file now opens straight into the

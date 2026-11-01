@@ -54,12 +54,14 @@ Worked with `2.0.0`; substitute the version.
    gh run watch <run id>
    ```
 
-   All five artifacts must exist: `BinEye-2.0.0-{web,windows,macos,linux}`, `bineye-2.0.0-vsix`.
+   All six artifacts must exist: `BinEye-2.0.0-{web,windows,windows-arm64,macos,linux}`,
+   `bineye-2.0.0-vsix`.
 7. [ ] Test the artifacts on the machines - this PC (portable exe) and the clean Hyper-V VM
    **"Windows 10 MSIX packaging environment"** (no VC++ runtime: installer, portable exe and the
-   MSIX, signed with `scripts/sign-msix.ps1` for sideloading), `ssh LtrxMM` (Apple Silicon: the
-   arm64 zip natively, the x64 zip under Rosetta), the Hyper-V VM **Ubuntu 24.04**
-   (`ssh LtrxUbuntuVM`, the AppImage). Each one opens the 1.5.4 fixture document:
+   MSIX, signed with `scripts/sign-msix.ps1` for sideloading), the **Win11 ARM64** VM (loopbus
+   guest `win11arm`: the arm64 portable, installer and MSIX natively, the x64 installer emulated),
+   `ssh LtrxMM` (Apple Silicon: the arm64 zip natively, the x64 zip under Rosetta), the Hyper-V VM
+   **Ubuntu 24.04** (`ssh LtrxUbuntuVM`, the AppImage). Each one opens the 1.5.4 fixture document:
 
    ```sh
    gh run download <run id> --dir <folder>
@@ -93,18 +95,23 @@ Worked with `2.0.0`; substitute the version.
 11. [ ] **The first 2.x deploy only**: purge `https://bineye.lytrax.io/sw.js` in Cloudflare. The
     1.5.x site served it `immutable` and Cloudflare keeps that copy; until it is purged, 1.5.x
     browsers keep the old service worker.
-12. [ ] Smoke the live site: the app opens, every download matches `SHA256SUMS`, the five stable
-    links (`win64-installer`, `win64-portable`, `macos-arm64`, `macos-x64`, `linux-x64-appimage`)
-    redirect to 2.0.0, `latest.json` says 2.0.0, the files under `/docs/en/app/` are the new ones.
+12. [ ] Smoke the live site: the app opens, every download matches `SHA256SUMS`, the seven stable
+    Windows/macOS/Linux links (`win64-installer`, `win64-portable`, `win-arm64-installer`,
+    `win-arm64-portable`, `macos-arm64`, `macos-x64`, `linux-x64-appimage`) redirect to 2.0.0,
+    `latest.json` says 2.0.0, the files under `/docs/en/app/` are the new ones.
 13. [ ] **Microsoft Store** (manual, decision Q11):
-    - Get `BinEye-2.0.0-win64.msix` from the run's `BinEye-2.0.0-windows` artifact:
-      `gh run download <run id> --name BinEye-2.0.0-windows --dir <folder>`.
-    - Partner Center → BinEye → **Packages** → add a package, upload the MSIX.
+    - Get the two MSIX from the run's artifacts (`gh run download <run id> --name <artifact>
+      --dir <folder>`): `BinEye-2.0.0-win64.msix` from `BinEye-2.0.0-windows` and
+      `BinEye-2.0.0-win-arm64.msix` from `BinEye-2.0.0-windows-arm64`.
+    - Partner Center → BinEye → **Packages** → add **both** packages to the same submission: the
+      Store gives every device the package of its architecture (arm64 PCs get the arm64 one,
+      x64 PCs the x64 one; devices on the published neutral 2.0.0 package update to their
+      architecture's 2.1.0 - packages with a ProcessorArchitecture outrank neutral ones).
     - Release notes: the `2.0.0` entry of `CHANGELOG.md`; check the listing text and screenshots.
     - Submit and wait for certification (~1-3 days); then confirm the listing shows 2.0.0 and the
       app updates.
-    - The MSIX in the artifact is unsigned on purpose - the Store signs it. It is never offered
-      as a download.
+    - The MSIX in the artifacts are unsigned on purpose - the Store signs them. They are never
+      offered as a download.
 14. [ ] **VS Code extension.** First time only: create the Marketplace **Trusted Publishing
     policy** (fields: README → *Publishing the extension*). For this private repository the policy
     must be used **within 48 hours** of its creation, so create it just before this step:

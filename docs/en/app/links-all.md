@@ -1,9 +1,11 @@
 ## Download Desktop App
 
 ### Windows
-- [Microsoft Store](https://apps.microsoft.com/detail/9n9n3k1xxc7k) - recommended: signed by Microsoft, auto-updates
+- [Microsoft Store](https://apps.microsoft.com/detail/9n9n3k1xxc7k) - recommended: signed by Microsoft, auto-updates, right architecture for your PC
 - [Windows Installer (x64)](https://bineye.lytrax.io/downloads/win64-installer)
 - [Windows Portable (x64)](https://bineye.lytrax.io/downloads/win64-portable)
+- [Windows Installer (ARM64)](https://bineye.lytrax.io/downloads/win-arm64-installer)
+- [Windows Portable (ARM64)](https://bineye.lytrax.io/downloads/win-arm64-portable)
 - [Install notes & SmartScreen](/help/windows-install)
 
 ### macOS
