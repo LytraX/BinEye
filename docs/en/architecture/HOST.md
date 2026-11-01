@@ -34,8 +34,11 @@ the app start and work offline. It is the only host with one.
 - **The 1.5.x worker** (Oct 2025) precached its own app and showed no notice, so the new worker
   replaces it at once instead of waiting (`src-app/public/sw-handoff.js`, imported by `sw.js`): an
   active worker without the `bineye-worker-2` marker cache, which every new worker creates, is a
-  1.5.x one. Its open tab gets the new app on its next load. Activation deletes 1.5.x's `pages`
-  cache; the precache drops the old entries itself.
+  1.5.x one. Its pages come from its own precache, so that is not enough: on this handoff the new
+  worker, once active, claims the open pages and reloads them, and the tab shows the new app on
+  the first visit (a 1.5.x page writes its state synchronously to localStorage, so the reload
+  loses nothing). Activation deletes 1.5.x's `pages` cache; the precache drops the old entries
+  itself.
 - **Headers** (`src-app/public/.htaccess`): `index.html` `no-store`; `sw.js`, `sw-handoff.js` and
   `manifest.webmanifest` `no-cache`; hashed assets `immutable`. Cloudflare gives `.js` files a 4 hour
   browser max-age whatever the server says, hence `updateViaCache: 'none'`.
