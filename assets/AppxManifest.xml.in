@@ -7,6 +7,7 @@
          IgnorableNamespaces="uap3 desktop">
   <Identity Name="LytraX.BinEye"
             Publisher="CN=86D884EA-CC00-4428-BFF2-8F24FB58F871"
+            ProcessorArchitecture="@BINEYE_ARCH@"
             Version="@VERSION_MAJOR@.@VERSION_MINOR@.@VERSION_PATCH@.0" />
   <Properties>
     <DisplayName>BinEye</DisplayName>
