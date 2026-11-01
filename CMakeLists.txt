@@ -370,18 +370,19 @@ if(CMAKE_BUILD_TYPE STREQUAL "Release" AND NOT BUILD_PORTABLE)
 
   # The arm64 installer refuses on a PC that cannot run the arm64 exe (x64, x86): the stub is
   # 32-bit and starts everywhere, so without this the install succeeds and the app then fails to
-  # start. GetNativeSystemInfo reports the PC's own architecture even to an emulated process;
-  # PROCESSOR_ARCHITECTURE_ARM64 is 12. The x64 installer stays as is: its exe runs on ARM64
-  # Windows under emulation, as it has since the beginning.
+  # start. GetNativeSystemInfo says AMD64 to the emulated x86 stub on Windows on ARM, so the
+  # PC's own architecture comes from the registry (HKLM\SYSTEM is not redirected), with
+  # IsWow64Process2's native machine as a fallback - and its out-parameters must be *i buffers:
+  # a *w one reads back empty under the emulation and an *h one faults it. IMAGE_FILE_MACHINE
+  # ARM64 is 0xAA64. The x64 installer stays as is: its exe runs on ARM64 Windows under
+  # emulation, as it has since the beginning.
   if(BINEYE_ARCH STREQUAL "arm64")
     set(CPACK_NSIS_EXTRA_PREINSTALL_COMMANDS [[
-      System::Alloc 36
-      Pop $0
-      System::Call 'kernel32::GetNativeSystemInfo(p r0)'
-      System::Call '*$0(i .r1)'
-      System::Free $0
-      IntOp $1 $1 & 0xFFFF
-      StrCmp $1 12 bineye_arm64_ok
+      ReadRegStr $0 HKLM 'SYSTEM\CurrentControlSet\Control\Session Manager\Environment' 'PROCESSOR_ARCHITECTURE'
+      StrCmp $0 'ARM64' bineye_arm64_ok
+      System::Call 'kernel32::IsWow64Process2(p -1, *i.r1, *i.r2)i.r3'
+      IntOp $2 $2 & 0xFFFF
+      StrCmp $2 43620 bineye_arm64_ok
         MessageBox MB_OK|MB_ICONSTOP 'BinEye for Windows on ARM (ARM64) cannot run on this PC - this PC does not run Windows on ARM. Get the version for it at https://bineye.lytrax.io/downloads/win64-installer'
         Quit
       bineye_arm64_ok:
