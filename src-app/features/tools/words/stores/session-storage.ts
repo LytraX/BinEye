@@ -33,6 +33,26 @@ import { useViewStateStore } from './view-state-store';
 /** Why the previous session wasn't restored */
 export type SessionRestoreNotice = 'unreadable' | 'newerVersion';
 
+/** The name a file-less document gets, the same a new untitled document has (`UNTITLED` in
+ * `sheet-actions.ts`, 1.5.4's fallback for a sheet added to a file-less store) */
+const UNTITLED_FILE_NAME = 'Untitled.words.bineye';
+
+/**
+ * A document with sheets always has a file. 1.1.x and 1.2.0 stored their sheets without a
+ * `documentFile` (it came in 1.5.0), and 2.0.0 wrote such a session back as a v2 session with
+ * `file: null`; the Words surface shows the toolbar and the sheet tabs only with a file, so those
+ * users were stuck on one sheet. A restored session with sheets and no file gets the untitled
+ * name, marked unsaved like a new untitled document (1.5.4's own fallback did the same): the
+ * toolbar and Save can use it, and the next write stores it. Sessions without sheets keep the
+ * welcome. Repairs v2 sessions too, so it lives here and not in the frozen legacy reader.
+ */
+function repairMissingFile(session: SessionV2): void {
+  if (session.view.file === null && session.document.sheets.length > 0) {
+    session.view.file = { name: UNTITLED_FILE_NAME };
+    session.view.isUnsaved = true;
+  }
+}
+
 // Set while the store rehydrates (module load, before the snackbar exists); shown by the app. On
 // the desktop, a storage file the host couldn't read (and kept aside) gets the same notice.
 let pendingNotice: SessionRestoreNotice | null = hostStorageUnreadable ? 'unreadable' : null;
@@ -43,6 +63,7 @@ let pendingNotice: SessionRestoreNotice | null = hostStorageUnreadable ? 'unread
  *   key and the store starts empty.
  * - Only when it doesn't exist, the legacy key is read and converted, and the result is written
  *   to `bineye.session` right away. The legacy value is never written, changed or removed.
+ * - A session with sheets and no file gets the untitled name (`repairMissingFile`).
  */
 export function readSession(storage: KeyValueStorage = hostStorage): SessionV2 | null {
   const raw = storage.getItem(SESSION_KEY);
@@ -51,6 +72,7 @@ export function readSession(storage: KeyValueStorage = hostStorage): SessionV2 |
     const result = parseSession(raw);
 
     if (result.success) {
+      repairMissingFile(result.session);
       return result.session;
     }
 
@@ -73,6 +95,8 @@ export function readSession(storage: KeyValueStorage = hostStorage): SessionV2 |
     return null;
   }
 
+  // Repaired before the migration is written, so `bineye.session` holds the session with its file
+  repairMissingFile(legacy.session);
   storage.setItem(SESSION_KEY, serializeSession(legacy.session));
   return legacy.session;
 }

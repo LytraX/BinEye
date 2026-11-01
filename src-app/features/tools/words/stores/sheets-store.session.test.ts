@@ -66,6 +66,7 @@ function unreadableKeys(keys: string[]): string[] {
 }
 
 const LEGACY_154 = () => readFixture('1.5.4/localStorage.bits-sheets-storage.txt');
+const LEGACY_120 = () => readFixture('1.2.0/localStorage.bits-sheets-storage.txt');
 const LEGACY_CALCULATOR = () =>
   readFixture('feature-calculator/localStorage.bits-sheets-storage.txt');
 const V2_154 = 'session-v2/1.5.4/localStorage.session.json';
@@ -232,6 +233,110 @@ describe('session: 1.5.4 localStorage (legacy, read once)', () => {
   });
 });
 
+// 1.1.x and 1.2.0 (before 2025-10-21) stored their sheets without a documentFile, and 2.0.0 wrote
+// such a session back with `file: null`; a document with sheets always has a file, so a restored
+// one gets the untitled name, unsaved (the repair is in readSession, not the frozen reader).
+describe('session: 1.2.0 localStorage (legacy, no documentFile)', () => {
+  const UNTITLED = { name: 'Untitled.words.bineye' };
+  const DEFS_64 = [
+    { type: 'integer', bits: 64, visible: true },
+    { type: 'integer', bits: 32, visible: true },
+    { type: 'integer', bits: 16, visible: true },
+    { type: 'integer', bits: 8, visible: true },
+    { type: 'color32', bits: 32, visible: true },
+  ];
+  /** The two sheets as the 1.2.0 store wrote them, rows rebuilt by the document upgrade; only
+   * `file` and `isUnsaved` are repaired */
+  const SHEETS_120 = [
+    {
+      type: 'number',
+      id: 'QUgtDPAMGVBnHUIOkxCl3',
+      displayName: 'Number A',
+      int: 0n,
+      intResolution: 64,
+      signMap: {},
+      numberDefinitions: DEFS_64,
+      converters: ['A2', 'A8', 'A16'],
+      focusedBlock: ['integer', 64, 0],
+      scrollMap: { blocks: {}, vertical: null },
+      flagOptions: [],
+    },
+    {
+      type: 'number',
+      id: 'lo2fkzHET04R98FH_JUTw',
+      displayName: 'Number B',
+      int: 0n,
+      intResolution: 64,
+      signMap: {},
+      numberDefinitions: DEFS_64,
+      converters: ['A2', 'A8', 'A16'],
+      focusedBlock: ['integer', 64, 0],
+      scrollMap: {
+        blocks: {
+          'integer:64': null,
+          'integer:32': null,
+          'integer:16': null,
+          'integer:8': null,
+          'color32:32': null,
+        },
+        vertical: 0,
+      },
+      flagOptions: [],
+    },
+  ];
+
+  it('rehydrates both sheets and repairs the file: untitled, unsaved', async () => {
+    localStorage.setItem(LEGACY_KEY, LEGACY_120());
+    const { stores } = await freshStores();
+
+    const state = sheetsState(stores, sessionSheet);
+    expect(state.sheets).toEqual(SHEETS_120);
+    expect(state.activeSheetKey).toBe('lo2fkzHET04R98FH_JUTw');
+    expect(state.documentFile).toEqual(UNTITLED);
+    expect(state.isUnsaved).toBe(true);
+  });
+
+  it('the session migrated to bineye.session holds the repaired file; the legacy value stays', async () => {
+    const raw = LEGACY_120();
+    localStorage.setItem(LEGACY_KEY, raw);
+    await freshStores();
+
+    expect(localStorage.getItem(LEGACY_KEY)).toBe(raw);
+    expect(storedSession(localStorage.getItem(KEY))).toMatchObject({
+      view: { file: UNTITLED, isUnsaved: true },
+    });
+
+    // And a re-save keeps it
+    const { stores } = await freshStores();
+    expect(sheetsState(stores, sessionSheet).documentFile).toEqual(UNTITLED);
+  });
+
+  it('the repaired session keeps working: add a sheet, save, rehydrate', async () => {
+    localStorage.setItem(LEGACY_KEY, LEGACY_120());
+    const { stores } = await freshStores();
+
+    stores.addSheet('number');
+    void stores.flushSession();
+    const stored = storedSession(localStorage.getItem(KEY)) as {
+      view: { file: { name: string } | null };
+    };
+    expect(stored.view.file).toEqual(UNTITLED);
+    expect(localStorage.getItem(LEGACY_KEY)).toBe(LEGACY_120());
+
+    const second = await freshStores();
+    expect(second.stores.useDocumentStore.getState().sheetOrder).toHaveLength(3);
+    expect(sheetsState(second.stores, sessionSheet).documentFile).toEqual(UNTITLED);
+  });
+
+  it('VS Code: the repair does not run (its view state has no session file)', async () => {
+    installVsCode({ [LEGACY_KEY]: LEGACY_120() });
+    const { stores } = await freshStores();
+
+    expect(stores.useViewStateStore.getState().file).toBeNull();
+    expect(stores.useViewStateStore.getState().isUnsaved).toBe(false);
+  });
+});
+
 describe('session: bineye.session', () => {
   it('when both keys are present, bineye.session is read and the legacy key ignored', async () => {
     const raw = LEGACY_154();
@@ -280,6 +385,37 @@ describe('session: bineye.session', () => {
     expect(stores.useDocumentStore.getState().sheetOrder.length).toBe(0);
     expect(localStorage.length).toBe(0);
     expect(sessionStorage.takeSessionRestoreNotice()).toBeNull();
+  });
+
+  it('sheets without a file (written by 2.0.0): restored with the untitled name; not written back', async () => {
+    const v2 = readFixtureJson<{ view: { file: unknown; isUnsaved: boolean } }>(V2_154);
+    v2.view.file = null;
+    v2.view.isUnsaved = false;
+    const value = JSON.stringify(v2);
+    localStorage.setItem(KEY, value);
+
+    const { stores } = await freshStores();
+    const state = sheetsState(stores, sessionSheet);
+    expect(state.sheets.length).toBe(2);
+    expect(state.documentFile).toEqual({ name: 'Untitled.words.bineye' });
+    expect(state.isUnsaved).toBe(true);
+    // Restoring writes nothing; the next write stores the name
+    expect(localStorage.getItem(KEY)).toBe(value);
+  });
+
+  it('an empty session without a file stays empty: no name, still the welcome', async () => {
+    const v2 = readFixtureJson<{ document: { sheets: unknown[] }; view: unknown }>(V2_154);
+    v2.document.sheets = [];
+    v2.view = { activeSheetId: null, file: null, isUnsaved: false, sheets: {} };
+    const value = JSON.stringify(v2);
+    localStorage.setItem(KEY, value);
+
+    const { stores } = await freshStores();
+    const state = sheetsState(stores, sessionSheet);
+    expect(state.sheets).toEqual([]);
+    expect(state.documentFile).toBeUndefined();
+    expect(state.isUnsaved).toBe(false);
+    expect(localStorage.getItem(KEY)).toBe(value);
   });
 });
 
