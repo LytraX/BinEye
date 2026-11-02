@@ -25,5 +25,5 @@
 ## Resources
 
 - [Checksums of the latest release (SHA256SUMS)](https://bineye.lytrax.io/downloads/SHA256SUMS)
-- [Blog post](https://lytrax.io/blog/projects/bineye-next)
+- [Blog post](https://lytrax.io/blog/projects/bineye-v2)
 - [Privacy Policy](https://bineye.lytrax.io/docs/en/app/privacy-policy.html)
