@@ -99,9 +99,15 @@ void initialize() {
     });
 }
 
-/// Start the HTTP server on a random free port on localhost.
-void start() {
+/// Start the HTTP server on a random free port on localhost. False when the bind failed.
+bool start() {
     serverPort = svr.bind_to_any_port("localhost");
+    if (serverPort == 0) {
+        // bind_to_any_port returns 0 on failure (task 68, M6): until now the app opened a window
+        // on port 0 with nothing behind it, and closed it with a confusing error page.
+        fmtprint("[Server] Could not bind to a free port on localhost\n");
+        return false;
+    }
     fmtprint("[Server] Bound to port {}\n", serverPort);
     svrThread = std::thread([]() {
         // Start listening on the bound port
@@ -116,6 +122,7 @@ void start() {
     // joinable thread is always gone before its destructor. Windows/Linux take the explicit
     // stop() after w.run(); this handler then does nothing.
     std::atexit(stop);
+    return true;
 }
 
 /// Stop the HTTP server and join thread. Idempotent: called after w.run() and again at exit.

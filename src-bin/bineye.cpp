@@ -24,6 +24,13 @@
 #ifdef _WIN32
 #include <shellapi.h>  // CommandLineToArgvW
 #include <vector>
+#elif defined(__APPLE__)
+#import <AppKit/AppKit.h>  // the bind-failure NSAlert
+#elif defined(__linux__)
+#include <gtk/gtk.h>  // the bind-failure message dialog (httplib.h above already parsed first)
+#endif
+
+#ifdef _WIN32
 
 namespace {
 
@@ -74,6 +81,37 @@ std::filesystem::path modulePath() {
 } // namespace
 #endif
 
+namespace {
+
+// The error box for a server that could not bind (task 68, M6): a window over a page nothing can
+// serve is worse than no window, so the app says so and quits. Best effort: when no dialog can
+// be shown (no display for the Linux one), the log line and the non-zero exit still stand.
+void showStartupError(const std::string& message) {
+#ifdef _WIN32
+    MessageBoxW(nullptr, StringUtils::utf8ToWide(message).c_str(), L"BinEye", MB_OK | MB_ICONERROR);
+#elif defined(__APPLE__)
+    // bineye.cpp compiles as Objective-C++ (CMakeLists); no ARC here, and the alert lives until
+    // the quit that follows this function, like the menu of system/MacMenu.h
+    @autoreleasepool {
+        [NSApplication sharedApplication];
+        NSAlert* alert = [[NSAlert alloc] init];
+        alert.messageText = @"BinEye";
+        alert.informativeText = [NSString stringWithUTF8String:message.c_str()];
+        [alert runModal];
+    }
+#elif defined(__linux__)
+    // gtk_init_check: TRUE when a display could be opened; at the greeter it cannot
+    if (gtk_init_check()) {
+        GtkWidget* dialog = gtk_message_dialog_new(nullptr, GTK_DIALOG_MODAL, GTK_MESSAGE_ERROR,
+                                                   GTK_BUTTONS_OK, "%s", message.c_str());
+        gtk_dialog_run(GTK_DIALOG(dialog));
+        gtk_widget_destroy(dialog);
+    }
+#endif
+}
+
+} // namespace
+
 int main(int argc, char* argv[]) {
     // Parse CLI arguments first
 #ifdef _WIN32
@@ -94,7 +132,14 @@ int main(int argc, char* argv[]) {
     auto& pkg = FrontPackageInfo::instance();
 
     Server::initialize();
-    Server::start();
+    if (!Server::start()) {
+        // Nothing can serve the page (task 68, M6): say it plainly and leave, instead of opening
+        // a window on a URL with nothing behind it.
+        showStartupError("BinEye could not start its local web server: no free port on "
+                         "localhost.\n\nClose other programs and start BinEye again.");
+        Console::shutdown();
+        return 1;
+    }
 
     std::string url = Server::getUrl();
 
