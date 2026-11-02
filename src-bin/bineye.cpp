@@ -25,10 +25,10 @@ int main(int argc, char* argv[]) {
     std::filesystem::path exe = std::filesystem::canonical(argv[0]);
     auto rootDir = PathUtils::locateDevRootDir(exe);
     std::string logFile = (rootDir / "debug.log").string();
-    bool devMode = Console::initialize(logFile);
+    Console::initialize(logFile);
     auto& pkg = FrontPackageInfo::instance();
 
-    Server::initialize(exe);
+    Server::initialize();
     Server::start();
 
     std::string url = Server::getUrl();

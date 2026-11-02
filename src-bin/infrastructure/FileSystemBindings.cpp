@@ -542,7 +542,7 @@ void registerBindings(webview::webview& w) {
         if (!args.empty() && args != "[]") {
             json_object* jarr = json_tokener_parse(args.c_str());
             if (jarr && json_object_get_type(jarr) == json_type_array) {
-                int len = json_object_array_length(jarr);
+                size_t len = json_object_array_length(jarr);
 
                 if (len > 0) {
                     json_object* jname = json_object_array_get_idx(jarr, 0);
@@ -578,7 +578,7 @@ void registerBindings(webview::webview& w) {
         if (!args.empty() && args != "[]") {
             json_object* jarr = json_tokener_parse(args.c_str());
             if (jarr && json_object_get_type(jarr) == json_type_array) {
-                int len = json_object_array_length(jarr);
+                size_t len = json_object_array_length(jarr);
 
                 if (len > 0) {
                     json_object* jname = json_object_array_get_idx(jarr, 0);

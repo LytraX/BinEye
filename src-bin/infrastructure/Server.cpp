@@ -36,7 +36,7 @@ std::unordered_map<std::string, std::string> mimeTypes = {
 };
 
 /// Initialize the server (routes). Must be called before start().
-void initialize(const std::filesystem::path& exePath) {
+void initialize() {
     // Before the release catch-all route
     HostStorage::registerRoutes(svr);
 
@@ -76,7 +76,7 @@ void initialize(const std::filesystem::path& exePath) {
             const auto& mtype = (it != mimeTypes.end() ? it->second : "application/octet-stream");
             res.set_content(body, mtype);
         }
-        catch (const std::exception& e) {
+        catch (const std::exception&) {
             res.status = 404;
             res.set_content("Not Found", "text/plain");
         }

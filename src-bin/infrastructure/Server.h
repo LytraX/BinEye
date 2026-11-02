@@ -8,7 +8,6 @@
 
 #include <string>
 #include <thread>
-#include <filesystem>
 #include <unordered_map>
 #include <httplib.h>
 
@@ -26,7 +25,7 @@ namespace Server {
     extern std::unordered_map<std::string, std::string> mimeTypes;
 
     /// Initialize the server (routes). Must be called before start().
-    void initialize(const std::filesystem::path& exePath);
+    void initialize();
 
     /// Start the HTTP server on a random free port on localhost.
     void start();
