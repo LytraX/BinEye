@@ -14,9 +14,12 @@ namespace CliArgs {
     };
 
     /**
-     * Parse command-line arguments
+     * Parse command-line arguments. The arguments are UTF-8 on every platform (Windows converts
+     * the wide command line in bineye.cpp, task 68 M3), so paths are built with u8path and
+     * handed back as UTF-8 too - the ANSI interpretations of std::filesystem::path(std::string)
+     * would mangle characters outside the machine's code page.
      * @param argc Argument count
-     * @param argv Argument values
+     * @param argv Argument values (UTF-8)
      * @return ParseResult with parsed data or error
      */
     inline ParseResult parse(int argc, char* argv[]) {
@@ -39,17 +42,17 @@ namespace CliArgs {
 
         // Check if file argument was provided
         if (auto file = program.present("file")) {
-            std::filesystem::path path(*file);
+            std::filesystem::path path = std::filesystem::u8path(*file);
 
             // Check if file exists
             if (!std::filesystem::exists(path)) {
                 result.success = false;
-                result.errorMessage = "File not found: " + path.string();
+                result.errorMessage = "File not found: " + path.u8string();
                 return result;
             }
 
-            // Pass absolute path to app
-            result.filePath = std::filesystem::absolute(path).string();
+            // Pass absolute path to app (UTF-8: the frontend gets this string)
+            result.filePath = std::filesystem::absolute(path).u8string();
         }
 
         return result;

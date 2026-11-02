@@ -1,4 +1,5 @@
 #include "FileSystemBindings.h"
+#include "../utils/BindingGuard.h"
 #include <array>
 #include <filesystem>
 #include <fstream>
@@ -217,7 +218,8 @@ static NSArray<UTType*>* allowedTypesFromExtensions(const std::string& filterExt
     return types;
 }
 
-std::string showOpenDialog(const std::string& filterName, const std::string& filterExtensions) {
+std::string showOpenDialog([[maybe_unused]] const std::string& filterName,
+                           const std::string& filterExtensions) {
     @autoreleasepool {
         NSOpenPanel* panel = [NSOpenPanel openPanel];
         [panel setCanChooseFiles:YES];
@@ -245,8 +247,10 @@ std::string showOpenDialog(const std::string& filterName, const std::string& fil
     }
 }
 
-std::string showSaveDialog(const std::string& suggestedName, const std::string& filterName,
-                           const std::string& filterExtensions, const std::string& defaultExt) {
+std::string showSaveDialog(const std::string& suggestedName,
+                           [[maybe_unused]] const std::string& filterName,
+                           const std::string& filterExtensions,
+                           [[maybe_unused]] const std::string& defaultExt) {
     @autoreleasepool {
         NSSavePanel* panel = [NSSavePanel savePanel];
 
@@ -531,10 +535,14 @@ std::string writeBinaryFile(const std::string& path, const std::string& base64) 
 }
 
 void registerBindings(webview::webview& w) {
+    // Every binding goes through BindingGuard: an unexpected throw rejects the promise
+    // { error } instead of killing the app (HOST.md#bindings). Expected failures stay
+    // { success: false, error: code } results.
+
     // Show open file dialog
     // Args: [filterName, filterExtensions]
     // Example: ["BinEye Files", "*.words.bineye;*.bineye"]
-    w.bind("showOpenDialog", [](const std::string& args) -> std::string {
+    BindingGuard::bindGuarded(w, "showOpenDialog", [](const std::string& args) -> std::string {
         std::string filterName = "All Files";
         std::string filterExtensions = "*.*";
 
@@ -568,7 +576,7 @@ void registerBindings(webview::webview& w) {
     // Show save file dialog
     // Args: [suggestedName, filterName, filterExtensions, defaultExt]
     // Example: ["untitled.words.bineye", "BinEye Files", "*.words.bineye;*.bineye", "words.bineye"]
-    w.bind("showSaveDialog", [](const std::string& args) -> std::string {
+    BindingGuard::bindGuarded(w, "showSaveDialog", [](const std::string& args) -> std::string {
         std::string suggestedName;
         std::string filterName = "All Files";
         std::string filterExtensions = "*.*";
@@ -616,7 +624,7 @@ void registerBindings(webview::webview& w) {
     });
 
     // Read file
-    w.bind("readFile", [](const std::string& args) -> std::string {
+    BindingGuard::bindGuarded(w, "readFile", [](const std::string& args) -> std::string {
         // Parse JSON args to get path
         json_object* jarr = json_tokener_parse(args.c_str());
         if (!jarr || json_object_get_type(jarr) != json_type_array) {
@@ -642,7 +650,7 @@ void registerBindings(webview::webview& w) {
     });
 
     // Write file
-    w.bind("writeFile", [](const std::string& args) -> std::string {
+    BindingGuard::bindGuarded(w, "writeFile", [](const std::string& args) -> std::string {
         // Parse JSON args to get path and data
         json_object* jarr = json_tokener_parse(args.c_str());
         if (!jarr || json_object_get_type(jarr) != json_type_array) {
@@ -673,7 +681,7 @@ void registerBindings(webview::webview& w) {
 
     // Write a binary file
     // Args: [path, base64]
-    w.bind("writeBinaryFile", [](const std::string& args) -> std::string {
+    BindingGuard::bindGuarded(w, "writeBinaryFile", [](const std::string& args) -> std::string {
         json_object* jarr = json_tokener_parse(args.c_str());
         if (!jarr || json_object_get_type(jarr) != json_type_array) {
             if (jarr) json_object_put(jarr);

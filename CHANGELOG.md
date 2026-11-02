@@ -20,11 +20,25 @@ own; their changes are listed under the release they lead to. Versions follow
 
 ### Changed
 
+- The developer console (F12, right-click Inspect) is open only in development builds of BinEye;
+  the released app no longer opens it.
 - Desktop and the installed web app: starting BinEye without a file now opens straight into the
   document you had open - it really does reopen where you left it.
 
 ### Fixed
 
+- Desktop: clicking a link whose kind BinEye cannot open (an ftp:// address, a system-settings
+  link, anything but a web or mail address) no longer closes the app. The link simply doesn't open
+  and a short message is shown.
+- Linux: clicking a link that contains shell characters ($, backticks, semicolons) no longer runs
+  hidden commands in the background; the address is handed to the browser exactly as written.
+- Windows: BinEye opens from a folder whose name uses letters your PC's language settings can't
+  spell - a Chinese-named install folder on a Greek PC, for example - and a document with such a
+  name opens from the command line too.
+- Windows: a link with letters outside your PC's language settings (an accent, a non-Latin name)
+  opens the right address instead of a garbled one.
+- Desktop: if BinEye can't start its small built-in web server, it now says so and closes, instead
+  of opening an empty window that only shows an error.
 - Windows: moving the window between monitors with different scaling resizes the page to the
   right scale at once - it could stay stuck at the old scale (tiny text on the sharper screen, or
   a page spilling out of the window), and dragging along the edge between the monitors made the

@@ -46,4 +46,9 @@ export default {
       error: 'An error occurred while saving the file',
     },
   },
+  link: {
+    open: {
+      error: 'An error occurred while opening the link',
+    },
+  },
 };

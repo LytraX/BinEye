@@ -19,20 +19,133 @@
 #include "system/MacMenu.h"
 #include "system/MacOpenDocuments.h"
 #include "utils/PathUtils.h"
+#include "utils/StringUtils.h"
+
+#ifdef _WIN32
+#include <shellapi.h>  // CommandLineToArgvW
+#include <vector>
+#elif defined(__APPLE__)
+#import <AppKit/AppKit.h>  // the bind-failure NSAlert
+#elif defined(__linux__)
+#include <gtk/gtk.h>  // the bind-failure message dialog (httplib.h above already parsed first)
+#endif
+
+#ifdef _WIN32
+
+namespace {
+
+// The command line and the exe path, read as UTF-16 and converted once to the app's UTF-8. The
+// CRT's ANSI argv replaces every character outside the machine's ANSI code page with '?': an
+// install folder or a document name with such characters (a Chinese folder on a Greek machine)
+// mangled the path, and fs::canonical on the mangled argv[0] threw and aborted the app before
+// any window appeared (task 68, M3). macOS and Linux keep their native UTF-8 argv; there this
+// code does not exist.
+
+// The arguments of GetCommandLineW(), as UTF-8 with the argv shape parse() wants.
+struct Utf8CommandLine {
+    std::vector<std::string> storage; // the argument strings
+    std::vector<char*> argv;          // pointers into storage
+};
+
+Utf8CommandLine readCommandLine() {
+    Utf8CommandLine result;
+    int count = 0;
+    LPWSTR* wide = CommandLineToArgvW(GetCommandLineW(), &count);
+    if (wide) {
+        for (int i = 0; i < count; ++i) {
+            result.storage.push_back(StringUtils::wideToUtf8(wide[i]));
+        }
+        LocalFree(wide);
+        for (auto& arg : result.storage) {
+            result.argv.push_back(arg.data());
+        }
+    }
+    return result;
+}
+
+// The exe path from the module itself, never from argv[0]. canonical() still resolves it (dev
+// layouts depend on it); when it fails the raw path is used - a start must not die over a log
+// file location.
+std::filesystem::path modulePath() {
+    std::vector<wchar_t> buffer(32 * 1024);
+    const DWORD length =
+        GetModuleFileNameW(nullptr, buffer.data(), static_cast<DWORD>(buffer.size()));
+    const std::filesystem::path path =
+        (length > 0 && length < buffer.size()) ? std::filesystem::path(buffer.data())
+                                               : std::filesystem::path(L"BinEye.exe");
+    std::error_code ec;
+    const std::filesystem::path canonical = std::filesystem::canonical(path, ec);
+    return ec ? path : canonical;
+}
+
+} // namespace
+#endif
+
+namespace {
+
+// The error box for a server that could not bind (task 68, M6): a window over a page nothing can
+// serve is worse than no window, so the app says so and quits. Best effort: when no dialog can
+// be shown (no display for the Linux one), the log line and the non-zero exit still stand.
+void showStartupError(const std::string& message) {
+#ifdef _WIN32
+    MessageBoxW(nullptr, StringUtils::utf8ToWide(message).c_str(), L"BinEye", MB_OK | MB_ICONERROR);
+#elif defined(__APPLE__)
+    // bineye.cpp compiles as Objective-C++ (CMakeLists); no ARC here, and the alert lives until
+    // the quit that follows this function, like the menu of system/MacMenu.h
+    @autoreleasepool {
+        [NSApplication sharedApplication];
+        NSAlert* alert = [[NSAlert alloc] init];
+        alert.messageText = @"BinEye";
+        alert.informativeText = [NSString stringWithUTF8String:message.c_str()];
+        [alert runModal];
+    }
+#elif defined(__linux__)
+    // gtk_init_check: TRUE when a display could be opened; at the greeter it cannot. GTK3 takes
+    // the nullable (argc, argv) pair; the argument-less form is GTK4 only (task 70: the VM's
+    // GTK3 build caught this).
+#if GTK_CHECK_VERSION(4, 0, 0)
+    if (gtk_init_check()) {
+#else
+    if (gtk_init_check(nullptr, nullptr)) {
+#endif
+        GtkWidget* dialog = gtk_message_dialog_new(nullptr, GTK_DIALOG_MODAL, GTK_MESSAGE_ERROR,
+                                                   GTK_BUTTONS_OK, "%s", message.c_str());
+        gtk_dialog_run(GTK_DIALOG(dialog));
+        gtk_widget_destroy(dialog);
+    }
+#endif
+}
+
+} // namespace
 
 int main(int argc, char* argv[]) {
     // Parse CLI arguments first
+#ifdef _WIN32
+    Utf8CommandLine nativeArgs = readCommandLine();
+    // The ANSI argv only as the fallback, when CommandLineToArgvW itself fails
+    auto cliResult = nativeArgs.argv.empty()
+        ? CliArgs::parse(argc, argv)
+        : CliArgs::parse(static_cast<int>(nativeArgs.argv.size()), nativeArgs.argv.data());
+    std::filesystem::path exe = modulePath();
+#else
     auto cliResult = CliArgs::parse(argc, argv);
-
-    // Compute the "baseDir" where index.html actually lives in dev.
     std::filesystem::path exe = std::filesystem::canonical(argv[0]);
+#endif
+    // Compute the "baseDir" where index.html actually lives in dev.
     auto rootDir = PathUtils::locateDevRootDir(exe);
-    std::string logFile = (rootDir / "debug.log").string();
+    std::filesystem::path logFile = rootDir / "debug.log";
     Console::initialize(logFile);
     auto& pkg = FrontPackageInfo::instance();
 
     Server::initialize();
-    Server::start();
+    if (!Server::start()) {
+        // Nothing can serve the page (task 68, M6): say it plainly and leave, instead of opening
+        // a window on a URL with nothing behind it.
+        showStartupError("BinEye could not start its local web server: no free port on "
+                         "localhost.\n\nClose other programs and start BinEye again.");
+        Console::shutdown();
+        return 1;
+    }
 
     std::string url = Server::getUrl();
 
@@ -48,7 +161,14 @@ int main(int argc, char* argv[]) {
     // other platforms have no such event; these calls do nothing there.
     MacOpenDocuments::install();
 
+    // The debug flag reaches the web engine: on Windows it is put_AreDevToolsEnabled (fork
+    // win32_edge.hh). A release window that opens a console on F12 is an entry point for anyone
+    // with the app open - DevTools is for debug builds only (task 68, M2).
+#ifdef BINEYE_DEBUG
     webview::webview w(true, nullptr);
+#else
+    webview::webview w(false, nullptr);
+#endif
     w.set_title(pkg.displayName());
 
     IconManager::setIcon(w);

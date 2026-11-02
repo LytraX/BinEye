@@ -1,4 +1,5 @@
 #include "WindowClose.h"
+#include "../utils/BindingGuard.h"
 #include "Console.h"
 
 #include <chrono>
@@ -90,7 +91,7 @@ void install(webview::webview& w) {
 
     // Called by the page when its writes are done. Posted, so the window isn't destroyed inside
     // the webview's message handler.
-    w.bind("readyToClose", [](const std::string&) -> std::string {
+    BindingGuard::bindGuarded(w, "readyToClose", [](const std::string&) -> std::string {
         if (state == State::Waiting) {
             closeNow();
         }
@@ -199,7 +200,7 @@ void install(webview::webview& w) {
         class_addMethod([appDelegate class], @selector(applicationShouldTerminate:), imp, "q@:@");
     }
 
-    w.bind("readyToClose", [](const std::string&) -> std::string {
+    BindingGuard::bindGuarded(w, "readyToClose", [](const std::string&) -> std::string {
         if (state == State::Waiting) {
             closeNow();
         }
@@ -271,7 +272,7 @@ void install(webview::webview& w) {
     window = static_cast<GtkWidget*>(handle.value());
     g_signal_connect(window, "delete-event", G_CALLBACK(onDeleteEvent), nullptr);
 
-    w.bind("readyToClose", [](const std::string&) -> std::string {
+    BindingGuard::bindGuarded(w, "readyToClose", [](const std::string&) -> std::string {
         if (state == State::Waiting) {
             closeNow();
         }

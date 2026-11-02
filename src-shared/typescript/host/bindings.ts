@@ -121,7 +121,11 @@ export interface DesktopBindings {
   writeFile(path: string, content: string): Promise<WriteResult>;
   /** Standard base64 (padding required, no line breaks); invalid input is `invalid-arguments` */
   writeBinaryFile(path: string, base64: string): Promise<WriteResult>;
-  /** http(s) and mailto URLs only; rejects (throws) on any failure */
+  /**
+   * http(s) and mailto URLs only. Rejects with `{ error: string }` on a refused URL or a failed
+   * open (the host never throws across the binding boundary, HOST.md#bindings); the app catches
+   * it in `src-app/ui/markdown-links.tsx`.
+   */
   openExternalUrl(url: string): Promise<null>;
   /**
    * Implemented in `ClipboardBindings.cpp` but not registered by `bineye.cpp`: absent today (the

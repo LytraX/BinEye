@@ -1,7 +1,21 @@
 import { ReactNode } from 'react';
 import { Link as RouterLink } from 'react-router';
 import { Link } from '@mui/joy';
+import i18n from 'i18next';
+import { showSnack } from '@shared/ui/snack';
 import { supportsExternalUrlOpening } from '@utils/system';
+
+/**
+ * Opens an external link on the desktop. The binding rejects (never throws: the host answers with
+ * `{ error }`, HOST.md#bindings) for a URL it refuses and for a launcher that fails; without this
+ * catch the rejection would go unhandled and the user would see nothing at all. One short snack,
+ * the app stays as it is.
+ */
+export const openExternalLink = (href: string) => {
+  window.openExternalUrl?.(href).catch(() => {
+    showSnack(i18n.t('messages.link.open.error'), { variant: 'error' });
+  });
+};
 
 /**
  * The link renderer for the Markdown embedded in the app (the welcome screen, the help pages).
@@ -22,7 +36,7 @@ export const markdownLinkRenderer = {
         key={`md-link-${href}`}
         href={supportsExternalUrlOpening ? undefined : href}
         target={supportsExternalUrlOpening ? undefined : '_blank'}
-        onClick={supportsExternalUrlOpening ? () => void window.openExternalUrl?.(href) : undefined}
+        onClick={supportsExternalUrlOpening ? () => openExternalLink(href) : undefined}
         sx={{ fontSize: 'inherit' }}
       >
         {text}

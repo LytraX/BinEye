@@ -1,4 +1,5 @@
 #include "Server.h"
+#include <cctype>
 #include <cstdlib>
 #include <cmrc/cmrc.hpp>
 #include "infrastructure/Console.h"
@@ -35,8 +36,39 @@ std::unordered_map<std::string, std::string> mimeTypes = {
     // add more as needed
 };
 
+// The Host values the embedded server answers (task 70, L1): the app's own origins only. The
+// port is always the random one this process bound, so a request whose Host names any other
+// host:port - a DNS-rebinding page that pointed a hostname at loopback, an unrelated Host a
+// local program put there - gets 403 instead of the app. Host is matched case-insensitively
+// (httplib stores headers case-insensitively; we lowercase the value too).
+static bool isAllowedHost(const std::string& host, int port) {
+    std::string lower = host;
+    for (char& c : lower) {
+        c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    }
+    const std::string suffix = ":" + std::to_string(port);
+    return (lower == "localhost" + suffix || lower == "127.0.0.1" + suffix ||
+            lower == "[::1]" + suffix);
+}
+
 /// Initialize the server (routes). Must be called before start().
 void initialize() {
+    // L1: reject a foreign Host before any route (the storage route included) sees it. serverPort
+    // is set by start() before the server thread serves, so it is known by the first request.
+    svr.set_pre_routing_handler([](const httplib::Request& req, httplib::Response& res) {
+        if (isAllowedHost(req.get_header_value("Host"), serverPort)) {
+            return httplib::Server::HandlerResponse::Unhandled;
+        }
+        res.status = 403;
+        res.set_content("Forbidden", "text/plain");
+        return httplib::Server::HandlerResponse::Handled;
+    });
+
+    // L7: cap the request body. The routes answer with tiny bodies and never need a request one,
+    // so a few MB is generous headroom (the storage file the app keeps is far smaller) and stops
+    // a local process from making the host read an unbounded body into memory.
+    svr.set_payload_max_length(4u * 1024u * 1024u);
+
     // Before the release catch-all route
     HostStorage::registerRoutes(svr);
 
@@ -99,9 +131,15 @@ void initialize() {
     });
 }
 
-/// Start the HTTP server on a random free port on localhost.
-void start() {
+/// Start the HTTP server on a random free port on localhost. False when the bind failed.
+bool start() {
     serverPort = svr.bind_to_any_port("localhost");
+    if (serverPort == 0) {
+        // bind_to_any_port returns 0 on failure (task 68, M6): until now the app opened a window
+        // on port 0 with nothing behind it, and closed it with a confusing error page.
+        fmtprint("[Server] Could not bind to a free port on localhost\n");
+        return false;
+    }
     fmtprint("[Server] Bound to port {}\n", serverPort);
     svrThread = std::thread([]() {
         // Start listening on the bound port
@@ -116,6 +154,7 @@ void start() {
     // joinable thread is always gone before its destructor. Windows/Linux take the explicit
     // stop() after w.run(); this handler then does nothing.
     std::atexit(stop);
+    return true;
 }
 
 /// Stop the HTTP server and join thread. Idempotent: called after w.run() and again at exit.

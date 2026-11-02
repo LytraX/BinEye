@@ -27,8 +27,9 @@ namespace Server {
     /// Initialize the server (routes). Must be called before start().
     void initialize();
 
-    /// Start the HTTP server on a random free port on localhost.
-    void start();
+    /// Start the HTTP server on a random free port on localhost. False when the bind failed
+    /// (no free port): the caller must not open a window on a page nothing can serve.
+    bool start();
 
     /// Stop the HTTP server and join the thread. Idempotent; also runs at exit.
     void stop();

@@ -1,6 +1,7 @@
 build/
 build-release/
 build-release-portable/
+build-arm64/
 node_modules/
 dist/
 experiments/
