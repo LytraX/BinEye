@@ -445,10 +445,18 @@ if(CMAKE_BUILD_TYPE STREQUAL "Release" AND NOT BUILD_PORTABLE)
   # stayed behind for it (tasks 55/60). With it gone, CPack's own RMDir of bin and $INSTDIR
   # (which follow) remove the folders. %APPDATA%\BinEye\storage.json - the session and the
   # settings - stays, as the docs say (docs/en/setup/windows-install.md).
+  #
+  # The registry keys CPack itself does not clean (found in task 64): its NSIS template writes
+  # the install dir to HKCU\Software\Lytrax\BinEye (Software\@VENDOR@\@REGISTRY_KEY@), deletes
+  # that key on uninstall but leaves the empty "Lytrax" parent - /ifempty removes the parent
+  # only when nothing else lives under it, so other Lytrax software is untouched. These run
+  # before CPack's own DeleteRegKey of the same subkey, which then does nothing.
   set(CPACK_NSIS_EXTRA_UNINSTALL_COMMANDS "
     DeleteRegKey HKCU 'Software\\\\Classes\\\\.bineye'
     DeleteRegKey HKCU 'Software\\\\Classes\\\\BinEye.File'
     Delete '$INSTDIR\\\\bin\\\\debug.log'
+    DeleteRegKey HKCU 'Software\\\\Lytrax\\\\BinEye'
+    DeleteRegKey /ifempty HKCU 'Software\\\\Lytrax'
     System::Call 'shell32.dll::SHChangeNotify(i, i, i, i) v (0x08000000, 0, 0, 0)'
   ")
 
