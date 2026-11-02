@@ -226,7 +226,7 @@ jobs:
         run: >
           cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
           -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake"
-          -DVCPKG_TARGET_TRIPLET=$env:TRIPLET
+          -DVCPKG_TARGET_TRIPLET="$env:TRIPLET"
           -DWEBVIEW_SOURCE_DIR="$env:GITHUB_WORKSPACE/webview"
 
       - name: Build
@@ -254,7 +254,7 @@ jobs:
         run: >
           cmake -B build-portable -G Ninja -DCMAKE_BUILD_TYPE=Release
           -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake"
-          -DVCPKG_TARGET_TRIPLET=$env:STATIC_TRIPLET
+          -DVCPKG_TARGET_TRIPLET="$env:STATIC_TRIPLET"
           -DWEBVIEW_SOURCE_DIR="$env:GITHUB_WORKSPACE/webview"
           -DBUILD_PORTABLE=ON
 
