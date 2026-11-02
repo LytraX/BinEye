@@ -25,6 +25,10 @@ own; their changes are listed under the release they lead to. Versions follow
 
 ### Fixed
 
+- Windows: moving the window between monitors with different scaling resizes the page to the
+  right scale at once - it could stay stuck at the old scale (tiny text on the sharper screen, or
+  a page spilling out of the window), and dragging along the edge between the monitors made the
+  window flicker between the two sizes.
 - The web app opens the current version on the first visit for people who used it in 2025 - a
   leftover 2025 service worker no longer keeps them on the old app until they close every tab.
 - A session from an early 1.x version opens with its sheet tabs and toolbar again - it could get
