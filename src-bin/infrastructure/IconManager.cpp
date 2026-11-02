@@ -5,8 +5,6 @@
 #ifdef _WIN32
 #include <windows.h>
 #include "resource.h"
-// #elif defined(__APPLE__)
-// #include <Cocoa/Cocoa.h>
 #elif defined(__linux__)
 #include <gtk/gtk.h>
 #endif
@@ -36,21 +34,6 @@ void IconManager::setMacOSIcon(webview::webview& w) {
     // macOS uses the app bundle icon automatically
     // The icon.icns file is handled by the bundle system
     // No programmatic setting needed for basic app icon
-
-    // If you need to set it programmatically:
-    /*
-    auto window_result = w.window();
-    if (!window_result.has_error()) {
-        id window = static_cast<id>(window_result.value());
-        NSString* imagePath = [[NSBundle mainBundle] pathForResource:@"icon" ofType:@"icns"];
-        if (imagePath) {
-            NSImage* icon = [[NSImage alloc] initWithContentsOfFile:imagePath];
-            if (icon) {
-                [NSApp setApplicationIconImage:icon];
-            }
-        }
-    }
-    */
 }
 #endif
 
@@ -96,4 +79,3 @@ void IconManager::setLinuxIcon(webview::webview& w) {
     }
 }
 #endif
-// Test comment

@@ -9,17 +9,6 @@
 
 CMRC_DECLARE(assets); // Declare the resource namespace for "dist/"
 
-#ifdef BINEYE_DEBUG
-// Debug logging for development only
-std::filesystem::path logPath = std::filesystem::current_path() / "debug.log";
-static std::ofstream logFile(logPath, std::ios::trunc);
-// helper macro
-#define LOG(...) do { logFile << __VA_ARGS__ << std::endl; } while(0)
-#else
-// No-op in release builds
-#define LOG(...)
-#endif
-
 namespace Server {
 
 // Initialize global variables
@@ -62,28 +51,6 @@ void initialize(const std::filesystem::path& exePath) {
     isDev = false;
     auto fs = cmrc::assets::get_filesystem();
     fmtprint("[Server] Release mode: serving embedded static files\n");
-
-    // LOG("[CMRC Debug] Listing all embedded files:");
-    // try {
-    //     for (auto const& entry : fs.iterate_directory("")) {
-    //         LOG(" - " + entry.filename() +
-    //                (entry.is_directory() ? " (dir)" : " (file)"));
-    //
-    //         // If it's a directory, also list its contents
-    //         if (entry.is_directory()) {
-    //             try {
-    //                 for (auto const& subentry : fs.iterate_directory(entry.filename())) {
-    //                     LOG("   - " + entry.filename() + "/" + subentry.filename() +
-    //                            (subentry.is_directory() ? " (dir)" : " (file)"));
-    //                 }
-    //             } catch (const std::exception& e) {
-    //                 LOG("   Error listing directory: " + std::string(e.what()));
-    //             }
-    //         }
-    //     }
-    // } catch (const std::exception& e) {
-    //     LOG("[CMRC Debug] Error listing files: " + std::string(e.what()));
-    // }
 
     svr.Get(R"(.*)", [fs](const httplib::Request& req, httplib::Response& res) {
         std::string path = req.path;

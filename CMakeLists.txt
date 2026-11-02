@@ -235,7 +235,6 @@ endif()
 # Platform-specific dependencies
 if(WIN32)
   # Note: WEBVIEW_STATIC removed to allow inline C API functions when using separate .cpp files
-  # target_compile_definitions(BinEye PRIVATE WEBVIEW_STATIC)
 
   if(NOT BUILD_PORTABLE)
     set_target_properties(DevInfo PROPERTIES
@@ -286,21 +285,6 @@ elseif(UNIX)
   target_include_directories(BinEye PRIVATE ${GTK_INCLUDE_DIRS})
   target_link_libraries(BinEye PRIVATE ${GTK_LIBRARIES})
 endif()
-
-# set(APP_BUNDLE_DIR   "${CMAKE_SOURCE_DIR}/dist")
-# # this evaluates to the folder containing your BinEye(.exe/.app) at build time
-# set(OUT_DIR           "$<TARGET_FILE_DIR:BinEye>")
-
-# if(CMAKE_BUILD_TYPE STREQUAL "Release")
-#   add_custom_command(
-#     TARGET  BinEye
-#     POST_BUILD
-#       COMMAND ${CMAKE_COMMAND} -E copy_directory
-#         "${APP_BUNDLE_DIR}"
-#         "${OUT_DIR}/dist"
-#     COMMENT "Copy dist/ to output directory"
-#   )
-# endif()
 
 # CPack configuration - only for Release builds (not portable)
 if(CMAKE_BUILD_TYPE STREQUAL "Release" AND NOT BUILD_PORTABLE)
