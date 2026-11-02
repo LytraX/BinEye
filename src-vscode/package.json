@@ -27,6 +27,10 @@
   "author": "Christos Lytras",
   "publisher": "lytrax",
   "license": "SEE LICENSE IN LICENSE.md",
+  "homepage": "https://bineye.lytrax.io",
+  "bugs": {
+    "url": "https://www.reddit.com/r/LytraX/comments/1ogxnpn/bineye/"
+  },
   "private": true,
   "type": "commonjs",
   "main": "./out/extension.js",

@@ -445,10 +445,18 @@ if(CMAKE_BUILD_TYPE STREQUAL "Release" AND NOT BUILD_PORTABLE)
   # stayed behind for it (tasks 55/60). With it gone, CPack's own RMDir of bin and $INSTDIR
   # (which follow) remove the folders. %APPDATA%\BinEye\storage.json - the session and the
   # settings - stays, as the docs say (docs/en/setup/windows-install.md).
+  #
+  # The registry keys CPack itself does not clean (found in task 64): its NSIS template writes
+  # the install dir to HKCU\Software\Lytrax\BinEye (Software\@VENDOR@\@REGISTRY_KEY@), deletes
+  # that key on uninstall but leaves the empty "Lytrax" parent - /ifempty removes the parent
+  # only when nothing else lives under it, so other Lytrax software is untouched. These run
+  # before CPack's own DeleteRegKey of the same subkey, which then does nothing.
   set(CPACK_NSIS_EXTRA_UNINSTALL_COMMANDS "
     DeleteRegKey HKCU 'Software\\\\Classes\\\\.bineye'
     DeleteRegKey HKCU 'Software\\\\Classes\\\\BinEye.File'
     Delete '$INSTDIR\\\\bin\\\\debug.log'
+    DeleteRegKey HKCU 'Software\\\\Lytrax\\\\BinEye'
+    DeleteRegKey /ifempty HKCU 'Software\\\\Lytrax'
     System::Call 'shell32.dll::SHChangeNotify(i, i, i, i) v (0x08000000, 0, 0, 0)'
   ")
 
@@ -485,30 +493,11 @@ if(CMAKE_BUILD_TYPE STREQUAL "Release" AND NOT BUILD_PORTABLE)
     COMMAND ${CMAKE_COMMAND} -E copy_if_different "${BINEYE_VC_CRT_DIR}/msvcp140.dll" "${CMAKE_BINARY_DIR}/msix/"
     COMMAND ${CMAKE_COMMAND} -E copy_if_different "${BINEYE_VC_CRT_DIR}/vcruntime140.dll" "${CMAKE_BINARY_DIR}/msix/"
     COMMAND ${CMAKE_COMMAND} -E copy_if_different "${BINEYE_VC_CRT_DIR}/vcruntime140_1.dll" "${CMAKE_BINARY_DIR}/msix/"
-    # Copy MSIX required icons
-    COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_BINARY_DIR}/msix/Assets"
-    # Generate resources.pri using MakePri.exe
-    # Generate resources.pri using MakePri.exe and priconfig.xml
-    COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_SOURCE_DIR}/assets/app-icons/app-150.png" "${CMAKE_BINARY_DIR}/msix/Assets/Square150x150Logo.png"
-    COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_SOURCE_DIR}/assets/app-icons/app-100.png" "${CMAKE_BINARY_DIR}/msix/Assets/Square150x150Logo.scale-100.png"
-    COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_SOURCE_DIR}/assets/app-icons/app-200.png" "${CMAKE_BINARY_DIR}/msix/Assets/Square150x150Logo.scale-200.png"
-    COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_SOURCE_DIR}/assets/app-icons/app-44.png" "${CMAKE_BINARY_DIR}/msix/Assets/Square44x44Logo.png"
-    COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_SOURCE_DIR}/assets/bineye-banner-350x150.png" "${CMAKE_BINARY_DIR}/msix/Assets/Wide310x150Logo.png"
-    COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_SOURCE_DIR}/assets/app-icons/app-50.png" "${CMAKE_BINARY_DIR}/msix/Assets/StoreLogo.png"
-    COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_SOURCE_DIR}/assets/app-icons/app-256.png" "${CMAKE_BINARY_DIR}/msix/Assets/appicon.png"
-    # Copy scaled variants (for different DPI) - proper sizes for each scale
-    COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_SOURCE_DIR}/assets/app-icons/app-100.png" "${CMAKE_BINARY_DIR}/msix/Assets/Square44x44Logo.scale-100.png"
-    COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_SOURCE_DIR}/assets/app-icons/app-125.png" "${CMAKE_BINARY_DIR}/msix/Assets/Square44x44Logo.scale-125.png"
-    COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_SOURCE_DIR}/assets/app-icons/app-150.png" "${CMAKE_BINARY_DIR}/msix/Assets/Square44x44Logo.scale-150.png"
-    COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_SOURCE_DIR}/assets/app-icons/app-200.png" "${CMAKE_BINARY_DIR}/msix/Assets/Square44x44Logo.scale-200.png"
-    COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_SOURCE_DIR}/assets/app-icons/app-400.png" "${CMAKE_BINARY_DIR}/msix/Assets/Square44x44Logo.scale-400.png"
-    # Copy unplated icons for taskbar (these prevent the background color plate)
-    COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_SOURCE_DIR}/assets/app-icons/app-16.png" "${CMAKE_BINARY_DIR}/msix/Assets/Square44x44Logo.targetsize-16_altform-unplated.png"
-    COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_SOURCE_DIR}/assets/app-icons/app-24.png" "${CMAKE_BINARY_DIR}/msix/Assets/Square44x44Logo.targetsize-24_altform-unplated.png"
-    COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_SOURCE_DIR}/assets/app-icons/app-32.png" "${CMAKE_BINARY_DIR}/msix/Assets/Square44x44Logo.targetsize-32_altform-unplated.png"
-    COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_SOURCE_DIR}/assets/app-icons/app-44.png" "${CMAKE_BINARY_DIR}/msix/Assets/Square44x44Logo.targetsize-44_altform-unplated.png"
-    COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_SOURCE_DIR}/assets/app-icons/app-48.png" "${CMAKE_BINARY_DIR}/msix/Assets/Square44x44Logo.targetsize-48_altform-unplated.png"
-    COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_SOURCE_DIR}/assets/app-icons/app-256.png" "${CMAKE_BINARY_DIR}/msix/Assets/Square44x44Logo.targetsize-256_altform-unplated.png"
+    # Copy the MSIX assets: every name and pixel size lives in the generated folder, produced
+    # by scripts/generate-msix-assets.mjs from src-app/assets/appicon.svg (committed, so the
+    # CMake build needs no Node). The file names carry the scale-/targetsize-qualifiers and
+    # MakePri indexes them from here.
+    COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_SOURCE_DIR}/assets/msix" "${CMAKE_BINARY_DIR}/msix/Assets"
     # Generate resources.pri using the config from assets folder
     # To generate a PRI config xml use: COMMAND MakePri.exe createconfig /cf "${CMAKE_SOURCE_DIR}/assets/priconfig.xml" /dq en-us /o
     COMMAND MakePri.exe new /pr "${CMAKE_BINARY_DIR}/msix" /cf "${CMAKE_SOURCE_DIR}/assets/priconfig.xml" /of "${CMAKE_BINARY_DIR}/msix/resources.pri" /o
