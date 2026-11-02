@@ -129,9 +129,9 @@ void registerBindings(webview::webview& w) {
         std::string url = json_object_get_string(jurl);
         json_object_put(jarr);
 
-        // Basic URL validation
-        if (url.empty() ||
-            (url.find("http://") != 0 && url.find("https://") != 0 && url.find("mailto:") != 0)) {
+        // Basic URL validation: the allowlist is the boundary between "link" and "anything the
+        // OS would happily run for us" (isAllowedProtocol).
+        if (!isAllowedProtocol(url)) {
             throw std::runtime_error("Invalid URL protocol. Only http://, https://, and mailto: are allowed");
         }
 
