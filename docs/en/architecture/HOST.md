@@ -92,6 +92,16 @@ binding returns a promise. All of them except `openExternalUrl` and `readyToClos
 object `{ success: boolean, ... }`, and never reject for an expected failure. `error` is one of the
 [error codes](#error-codes). Paths are UTF-8 strings.
 
+**Nothing throws across the boundary.** Every binding is registered through `BindingGuard.h`,
+which uses the webview's async bind form: the C++ body's result resolves the promise, and any
+exception the body lets out - a failure nobody expected - is caught there and becomes a promise
+**rejection** with `{ error: string }` (free text, for the console and the page's own handling).
+Without the guard an escaping exception would leave the webview library uncaught and abort the
+process (a markdown link with a refused scheme used to kill the whole app, task 68's H1). So a
+binding can fail a page in exactly two ways: a `{ success: false, error: code }` result for an
+expected failure, or a rejection for everything else. The app catches the rejections that matter:
+a failed `openExternalUrl` shows one snack (`src-app/ui/markdown-links.tsx`).
+
 | Binding | Arguments | Result | Errors |
 | --- | --- | --- | --- |
 | `showOpenDialog` | `filterName?`, `filterExtensions?` (`'*.words.bineye;*.bineye'`) | `{ success, path? }` | `user-cancelled`, `unsupported-platform` |
@@ -99,7 +109,7 @@ object `{ success: boolean, ... }`, and never reject for an expected failure. `e
 | `readFile` | `path` | `{ success, data? }`: the bytes as a string, no newline translation | `invalid-arguments`, `file-not-found` (also any file that can't be opened), `file-read-failed` |
 | `writeFile` | `path`, `content` | `{ success }`: the string's bytes, binary mode (no newline translation) | `invalid-arguments`, `file-write-failed` |
 | `writeBinaryFile` | `path`, `base64` (standard, padding required, no line breaks) | `{ success }` | `invalid-arguments` (also invalid base64), `file-write-failed` |
-| `openExternalUrl` | `url` (`http://`, `https://` or `mailto:` only) | `null`; **rejects** on an invalid URL or a failure to open it | – (the rejection's message is free text) |
+| `openExternalUrl` | `url` (`http://`, `https://` or `mailto:` only) | `null` | **rejects** `{ error }` on an invalid URL or a failure to open it; see [Opening an external URL](#opening-an-external-url) |
 | `writeStorage` | `json`: the whole storage object as a string | `{ success }`; see [The storage file](#the-storage-file) | `invalid-arguments` (not a JSON object of string values), `file-write-failed` |
 | `readyToClose` | – | `null`. Internal: the page's answer to the close request | – |
 
@@ -108,6 +118,39 @@ Defined in `FileSystemBindings.cpp` (dialogs and files), `ExternalUrlBindings.cp
 
 The app uses the file bindings through `FileSystemAdapter` (`src-app/utils/filesystem.ts`) and
 the storage through `hostStorage` (`src-app/utils/store/host-storage.ts`).
+
+### The trust model
+
+The page is **trusted**. Everything that runs in the webview is our own `src-app` build, served by
+the embedded server at the [UI's origin](#the-ui-s-origin); there are no third-party scripts, no
+user-installed extensions, and no content scripts. That is a deliberate decision, not an
+oversight, and it is what lets `readFile` and `writeFile` take any path: they are used by the app's
+own document open/save/export code (the native-dialog-backed paths go through `showOpenDialog` /
+`showSaveDialog`, but the app also reads and writes by path directly, e.g. autosave sidecars and
+the export write), and gating those to dialog-returned paths would only complicate our own code.
+
+The consequence, stated plainly: if untrusted code ever did run in the page, these bindings would
+give it the app's whole file access. Keeping that impossible is a property of what we ship into
+the webview (our bundle, our CSP on the other hosts), not something the host re-checks per call.
+`openExternalUrl` is the one binding that validates its input (scheme allowlist) because it hands
+the URL to an outside program; the file bindings trust their caller because that caller is us.
+
+### Opening an external URL
+
+`openExternalUrl` takes an `http(s)://` or `mailto:` URL (anything else rejects), and hands it to
+the OS. The launch is done so that nothing in the URL is ever interpreted by a shell:
+
+- **Windows**: `ShellExecuteW` with the URL converted from UTF-8 to UTF-16. The wide call keeps
+  characters outside the machine's ANSI code page intact (a narrow `ShellExecuteA` mangled non-ASCII
+  links); there is no shell parsing.
+- **macOS**: `LSOpenCFURLRef` with the URL read as UTF-8.
+- **Linux**: `xdg-open` started from an argv with a `fork` + `execvp` (no `/bin/sh`). Building a
+  shell command line would let `$(...)` or backticks in the URL run code before `xdg-open` started;
+  with an argv the URL is one literal argument. The launcher is double-forked so it never becomes a
+  zombie, and the call reports whether the launch succeeded.
+
+A failure to open, or a refused scheme, rejects the promise (never a crash, see
+[Bindings](#bindings)); the app shows a short snack (`src-app/ui/markdown-links.tsx`).
 
 ### Error codes
 
