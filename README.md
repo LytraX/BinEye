@@ -52,7 +52,7 @@ statically, so it needs a static-runtime triplet (`x64-windows-static` or
 `arm64-windows-static`; CMake stops with an error on another one).
 
 Windows builds for **arm64** too: configure from an amd64_arm64 developer environment
-(`vcvarsall.bat amd64_arm64`, in CI `ilammy/msvc-dev-cmd`) with the `arm64-windows` /
+(`vcvarsall.bat amd64_arm64`, in CI `.github/actions/setup-msvc`) with the `arm64-windows` /
 `arm64-windows-static` triplets. CMake detects the architecture (triplet, or the compiler
 without one) and the file names (`BinEye-<v>-win-arm64-*`), the MSIX manifest, the VC runtime
 folder and the installer's architecture check all follow it. The x64 names are unchanged.
