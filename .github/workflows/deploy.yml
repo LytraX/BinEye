@@ -93,7 +93,7 @@ jobs:
             tagged=$(gh api "repos/$GITHUB_REPOSITORY/commits/v$version" --jq .sha) || fail "No tag v$version"
             [ "$tagged" = "$sha" ] || fail "Tag v$version is $tagged now, not the run's $sha"
             [ "$final" = true ] || fail "Production deploys a final version, not $version"
-            for name in "BinEye-$version-windows" "BinEye-$version-macos" "BinEye-$version-linux" "bineye-$version-vsix"; do
+            for name in "BinEye-$version-windows" "BinEye-$version-windows-arm64" "BinEye-$version-macos" "BinEye-$version-linux" "bineye-$version-vsix"; do
               grep -qxF "$name" <<< "$artifacts" || fail "Run $RUN_ID has no $name artifact"
             done
           fi
@@ -158,6 +158,8 @@ jobs:
           files=(
             "win64-installer BinEye-$VERSION-win64-installer.exe"
             "win64-portable BinEye-$VERSION-win64-portable.exe"
+            "win-arm64-installer BinEye-$VERSION-win-arm64-installer.exe"
+            "win-arm64-portable BinEye-$VERSION-win-arm64-portable.exe"
             "macos-arm64 BinEye-$VERSION-macos-arm64.zip"
             "macos-x64 BinEye-$VERSION-macos-x64.zip"
             "linux-x64-appimage BinEye-$VERSION-linux-x64.AppImage"

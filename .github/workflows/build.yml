@@ -1,10 +1,10 @@
 name: Build
 
 # Every artifact of a release, built from one commit: the web app, the VS Code extension (.vsix),
-# Windows (NSIS installer, portable exe, MSIX for the Store), macOS (arm64 and x64 zips, ad-hoc
-# signed) and the Linux AppImage. Runs on a v* tag (the release), or by hand on any branch with
-# platform toggles (the web app and the .vsix are always built). Nothing is deployed or published
-# here: deploy and publishing are separate manual workflows. Artifacts are kept 7 days.
+# Windows (x64 and arm64: NSIS installer, portable exe, MSIX for the Store), macOS (arm64 and x64
+# zips, ad-hoc signed) and the Linux AppImage. Runs on a v* tag (the release), or by hand on any
+# branch with platform toggles (the web app and the .vsix are always built). Nothing is deployed or
+# published here: deploy and publishing are separate manual workflows. Artifacts are kept 7 days.
 
 on:
   push:
@@ -161,15 +161,28 @@ jobs:
           retention-days: 7
 
   windows:
-    name: windows
+    name: windows (${{ matrix.arch }})
     needs: [version, web]
     if: github.ref_type == 'tag' || inputs.windows
     # windows-2022: VS 2022 (the v143 toolset the MSIX's VC runtime path names) and NSIS 3.10 are
-    # on the image; windows-2025 has no NSIS
+    # on the image; windows-2025 has no NSIS. Both architectures build here: the arm64 one is a
+    # cross build (ilammy/msvc-dev-cmd's amd64_arm64, arm64-windows triplets) with the same VS and
+    # NSIS as x64. The windows-11-arm runner (works in private repos since 2026-01) gets no use:
+    # its image moved to VS 2026 in 2026-09, which the VC143 MSIX path disagrees with.
     runs-on: windows-2022
     timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x64, arm64]
     env:
       VERSION: ${{ needs.version.outputs.version }}
+      ARCH: ${{ matrix.arch }}
+      TRIPLET: ${{ matrix.arch == 'x64' && 'x64-windows' || 'arm64-windows' }}
+      STATIC_TRIPLET: ${{ matrix.arch == 'x64' && 'x64-windows-static' || 'arm64-windows-static' }}
+      FILE_ARCH: ${{ matrix.arch == 'x64' && 'win64' || 'win-arm64' }}
+      # the x64 artifact keeps its name (deploy.yml and the release docs expect it); arm64 gets its own
+      ARTIFACT: ${{ matrix.arch == 'x64' && format('BinEye-{0}-windows', needs.version.outputs.version) || format('BinEye-{0}-windows-arm64', needs.version.outputs.version) }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -190,16 +203,18 @@ jobs:
           name: BinEye-${{ env.VERSION }}-web
           path: dist/
 
-      # The VS developer environment (cl, makeappx, MakePri, VCToolsRedistDir)
+      # The VS developer environment (cl, makeappx, MakePri, VCToolsRedistDir); amd64_arm64 builds
+      # arm64 with the x64 host's compiler (the arm64 CRT comes from VCToolsRedistDir/arm64)
       - name: Setup MSVC
         uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1.13.0
         with:
-          arch: x64
+          arch: ${{ matrix.arch == 'x64' && 'x64' || 'amd64_arm64' }}
 
       - name: Setup vcpkg
         uses: ./.github/actions/setup-vcpkg
         with:
-          cache-key: windows
+          # its own cache per architecture: the arm64 packages share nothing with the x64 ones
+          cache-key: ${{ matrix.arch == 'x64' && 'windows' || 'windows-arm64' }}
 
       - name: Tools
         run: |
@@ -211,13 +226,14 @@ jobs:
         run: >
           cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
           -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake"
-          -DVCPKG_TARGET_TRIPLET=x64-windows
+          -DVCPKG_TARGET_TRIPLET=$env:TRIPLET
           -DWEBVIEW_SOURCE_DIR="$env:GITHUB_WORKSPACE/webview"
 
       - name: Build
         run: cmake --build build
 
-      # The exe's VERSIONINFO carries the full version
+      # The exe's VERSIONINFO carries the full version (VERSIONINFO is a resource: this reads the
+      # arm64 exe too)
       - name: Check the exe's version
         run: |
           $info = (Get-Item build/BinEye.exe).VersionInfo
@@ -238,25 +254,47 @@ jobs:
         run: >
           cmake -B build-portable -G Ninja -DCMAKE_BUILD_TYPE=Release
           -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake"
-          -DVCPKG_TARGET_TRIPLET=x64-windows-static
+          -DVCPKG_TARGET_TRIPLET=$env:STATIC_TRIPLET
           -DWEBVIEW_SOURCE_DIR="$env:GITHUB_WORKSPACE/webview"
           -DBUILD_PORTABLE=ON
 
       - name: Build portable
         run: cmake --build build-portable
 
+      # Every binary built for this architecture, not host code that crossed under the wrong name:
+      # the PE header's Machine (0xAA64 ARM64, 0x8664 x64). Not the installer - its NSIS stub is
+      # x86 on every PC; the arm64 one refuses to install where its exe cannot run. One accepted
+      # exception: the arm64 redist's vcruntime140_1.dll is Microsoft's own ARM64X hybrid with an
+      # x64 header (the folder's arm64 copy; runs native on ARM64).
+      - name: Check the binaries' architecture
+        run: |
+          function Get-PeMachine([string]$Path) {
+            $b = [IO.File]::ReadAllBytes($Path)
+            $pe = [BitConverter]::ToInt32($b, 0x3C)
+            [BitConverter]::ToUInt16($b, $pe + 4)
+          }
+          $want = if ($env:ARCH -eq 'arm64') { 0xAA64 } else { 0x8664 }
+          $files = @('build/BinEye.exe', 'build-portable/BinEye.exe') +
+            (Get-ChildItem build/msix -Include *.dll, *.exe -Recurse | ForEach-Object FullName)
+          foreach ($f in $files) {
+            $m = Get-PeMachine $f
+            Write-Output ("{0}  0x{1:X4}" -f $f, $m)
+            if ($env:ARCH -eq 'arm64' -and $m -eq 0x8664 -and (Split-Path -Leaf $f) -eq 'vcruntime140_1.dll') { continue }
+            if ($m -ne $want) { throw ("{0} is 0x{1:X4}, not 0x{2:X4} ({3})" -f $f, $m, $want, $env:ARCH) }
+          }
+
       - name: Collect
         run: |
           New-Item -ItemType Directory out | Out-Null
-          Copy-Item "build/BinEye-$env:VERSION-win64-installer.exe" out/
-          Copy-Item "build/BinEye-$env:VERSION-win64.msix" out/
-          Copy-Item build-portable/BinEye.exe "out/BinEye-$env:VERSION-win64-portable.exe"
+          Copy-Item "build/BinEye-$env:VERSION-$env:FILE_ARCH-installer.exe" out/
+          Copy-Item "build/BinEye-$env:VERSION-$env:FILE_ARCH.msix" out/
+          Copy-Item build-portable/BinEye.exe "out/BinEye-$env:VERSION-$env:FILE_ARCH-portable.exe"
           Get-ChildItem out | Format-Table Name, Length
 
       - name: Upload
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: BinEye-${{ env.VERSION }}-windows
+          name: ${{ env.ARTIFACT }}
           path: out/
           if-no-files-found: error
           retention-days: 7

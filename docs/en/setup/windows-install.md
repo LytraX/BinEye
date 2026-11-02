@@ -1,24 +1,37 @@
 # BinEye for Windows - Install Guide
 
-BinEye runs on **Windows 10 or newer, 64-bit (x64)**. There are three ways to get it.
+BinEye runs on **Windows 10 or newer, 64-bit** - on **x64** (Intel, AMD) and on **Windows on ARM (ARM64)**. Both builds are native for their architecture; on an ARM PC the x64 build also works, under emulation. There are three ways to get it.
+
+## Which one is for my PC?
+
+Open **Settings → System → About** and look at **System type**:
+
+| System type says | Your PC is | Download |
+| --- | --- | --- |
+| "64-bit operating system, **x64**-based processor" | x64 | the **x64** files below |
+| "64-bit operating system, **ARM**-based processor" | ARM64 | the **ARM64** files below |
+
+The **Microsoft Store** needs no choice: it always gives your PC the package built for it.
 
 ## Microsoft Store (recommended)
 
 **[Get BinEye from the Microsoft Store](https://apps.microsoft.com/detail/9n9n3k1xxc7k)**
 
-The Store version is signed by Microsoft and **updates itself**; nothing warns you when you install or run it. Use the Store unless you specifically want the plain files below.
+The Store version is signed by Microsoft and **updates itself**; nothing warns you when you install or run it. Use the Store unless you specifically want the plain files below. Since 2.1.0 the Store has a native ARM64 package next to the x64 one and picks the right one per device.
 
 ## Installer (from bineye.lytrax.io)
 
-[Download the installer](https://bineye.lytrax.io/downloads/win64-installer)
+- x64 PC: [Download the installer](https://bineye.lytrax.io/downloads/win64-installer) (`BinEye-<version>-win64-installer.exe`)
+- ARM64 PC: [Download the ARM64 installer](https://bineye.lytrax.io/downloads/win-arm64-installer) (`BinEye-<version>-win-arm64-installer.exe`)
 
-`BinEye-<version>-win64-installer.exe` installs BinEye for your user (no admin needed) and links `.bineye` documents to it. It carries the Visual C++ runtime, so nothing else has to be installed.
+The installer puts BinEye under your user (no admin needed) and links `.bineye` documents to it. It carries the Visual C++ runtime, so nothing else has to be installed. The ARM64 installer refuses to run on an x64 PC (the ARM64 exe cannot run there) and points at the x64 download instead.
 
 ## Portable (from bineye.lytrax.io)
 
-[Download the portable exe](https://bineye.lytrax.io/downloads/win64-portable)
+- x64 PC: [Download the portable exe](https://bineye.lytrax.io/downloads/win64-portable) (`BinEye-<version>-win64-portable.exe`)
+- ARM64 PC: [Download the ARM64 portable exe](https://bineye.lytrax.io/downloads/win-arm64-portable) (`BinEye-<version>-win-arm64-portable.exe`)
 
-`BinEye-<version>-win64-portable.exe` is one self-contained file: keep it anywhere and double-click it. No install.
+The portable exe is one self-contained file: keep it anywhere and double-click it. No install.
 
 ## "Windows protected your PC"
 

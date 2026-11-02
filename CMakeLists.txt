@@ -53,12 +53,39 @@ endif()
 
 message(STATUS "Build type: ${CMAKE_BUILD_TYPE}")
 
+# The Windows architecture: x64 or arm64. The packaging (file names, NSIS, the MSIX manifest and
+# its VC runtime) follows it. Detected from the vcpkg triplet, which every build of this project
+# passes, or - without a triplet - from the compiler: an amd64_arm64 developer environment
+# (vcvarsall, ilammy/msvc-dev-cmd) builds arm64 code on an x64 host. The x64 defaults keep today's
+# names for builds that say nothing about the architecture.
+set(BINEYE_ARCH "x64")
+set(BINEYE_WIN_ARCH "win64")
+if(VCPKG_TARGET_TRIPLET MATCHES "^arm64-")
+  set(BINEYE_ARCH "arm64")
+elseif(NOT VCPKG_TARGET_TRIPLET OR VCPKG_TARGET_TRIPLET MATCHES "^x64-")
+  # no triplet (or an x64 one): the compiler decides, so a bare amd64_arm64 environment builds
+  # arm64 too instead of silently packaging its arm64 exe as win64
+  include(CheckCXXSourceCompiles)
+  check_cxx_source_compiles(
+    "#if !defined(_M_ARM64)\n#error not an arm64 compiler\n#endif\nint main() { return 0; }"
+    BINEYE_COMPILER_IS_ARM64)
+  if(BINEYE_COMPILER_IS_ARM64)
+    set(BINEYE_ARCH "arm64")
+  endif()
+endif()
+if(BINEYE_ARCH STREQUAL "arm64")
+  set(BINEYE_WIN_ARCH "win-arm64")
+endif()
+if(WIN32)
+  message(STATUS "Windows architecture: ${BINEYE_ARCH} (file name token: ${BINEYE_WIN_ARCH})")
+endif()
+
 # The portable exe is one file: the C++ runtime is linked statically (/MT), so it starts on a
 # machine without the VC++ redistributable. The vcpkg ports must use the same runtime
 if(BUILD_PORTABLE AND MSVC)
   if(DEFINED VCPKG_TARGET_TRIPLET AND NOT VCPKG_TARGET_TRIPLET MATCHES "-static$")
-    message(FATAL_ERROR "BUILD_PORTABLE needs a static-runtime triplet (x64-windows-static), "
-      "not ${VCPKG_TARGET_TRIPLET}")
+    message(FATAL_ERROR "BUILD_PORTABLE needs a static-runtime triplet (x64-windows-static or "
+      "arm64-windows-static), not ${VCPKG_TARGET_TRIPLET}")
   endif()
   set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 endif()
@@ -326,7 +353,7 @@ if(CMAKE_BUILD_TYPE STREQUAL "Release" AND NOT BUILD_PORTABLE)
   set(CPACK_PACKAGE_VERSION "${BINEYE_VERSION}")
   set(CPACK_PACKAGE_INSTALL_DIRECTORY "BinEye")
   set(CPACK_RESOURCE_FILE_LICENSE "${CMAKE_SOURCE_DIR}/LICENSE.txt")
-  set(CPACK_PACKAGE_FILE_NAME "BinEye-${BINEYE_VERSION}-win64-installer")
+  set(CPACK_PACKAGE_FILE_NAME "BinEye-${BINEYE_VERSION}-${BINEYE_WIN_ARCH}-installer")
 
   # NSIS specific settings
   set(CPACK_GENERATOR "NSIS")
@@ -340,6 +367,28 @@ if(CMAKE_BUILD_TYPE STREQUAL "Release" AND NOT BUILD_PORTABLE)
   set(CPACK_NSIS_CONTACT "https://bineye.lytrax.io")
   set(CPACK_NSIS_ENABLE_UNINSTALL_BEFORE_INSTALL ON)
   set(CPACK_NSIS_MODIFY_PATH OFF)
+
+  # The arm64 installer refuses on a PC that cannot run the arm64 exe (x64, x86): the stub is
+  # 32-bit and starts everywhere, so without this the install succeeds and the app then fails to
+  # start. GetNativeSystemInfo says AMD64 to the emulated x86 stub on Windows on ARM, so the
+  # PC's own architecture comes from the registry (HKLM\SYSTEM is not redirected), with
+  # IsWow64Process2's native machine as a fallback - and its out-parameters must be *i buffers:
+  # a *w one reads back empty under the emulation and an *h one faults it. IMAGE_FILE_MACHINE
+  # ARM64 is 0xAA64. A silent run (/S) skips the message box (/SD) and quits all the same. The
+  # x64 installer stays as is: its exe runs on ARM64 Windows under
+  # emulation, as it has since the beginning.
+  if(BINEYE_ARCH STREQUAL "arm64")
+    set(CPACK_NSIS_EXTRA_PREINSTALL_COMMANDS [[
+      ReadRegStr $0 HKLM 'SYSTEM\CurrentControlSet\Control\Session Manager\Environment' 'PROCESSOR_ARCHITECTURE'
+      StrCmp $0 'ARM64' bineye_arm64_ok
+      System::Call 'kernel32::IsWow64Process2(p -1, *i.r1, *i.r2)i.r3'
+      IntOp $2 $2 & 0xFFFF
+      StrCmp $2 43620 bineye_arm64_ok
+        MessageBox MB_OK|MB_ICONSTOP 'BinEye for Windows on ARM (ARM64) cannot run on this PC - this PC does not run Windows on ARM. Get the version for it at https://bineye.lytrax.io/downloads/win64-installer' /SD IDOK
+        Quit
+      bineye_arm64_ok:
+    ]])
+  endif()
 
   # User-level install (no admin required)
   set(CPACK_NSIS_DEFINES "
@@ -374,10 +423,12 @@ if(CMAKE_BUILD_TYPE STREQUAL "Release" AND NOT BUILD_PORTABLE)
           DESTINATION bin)
 
   # The VC++ runtime DLLs (msvcp140, vcruntime140, ...) next to the exe: a Windows without the
-  # VC++ redistributable has none of them (the exe fails with STATUS_DLL_NOT_FOUND)
+  # VC++ redistributable has none of them (the exe fails with STATUS_DLL_NOT_FOUND). The module
+  # picks them per target architecture, so a cross build gets the arm64 ones.
   if(WIN32)
     set(CMAKE_INSTALL_SYSTEM_RUNTIME_DESTINATION bin)
     include(InstallRequiredSystemLibraries)
+    message(STATUS "VC runtime for the installer: ${CMAKE_INSTALL_SYSTEM_RUNTIME_LIBS}")
   endif()
 
   # Register .bineye file association
@@ -411,9 +462,12 @@ if(CMAKE_BUILD_TYPE STREQUAL "Release" AND NOT BUILD_PORTABLE)
   )
 
   # The VC runtime the MSIX carries: VCToolsRedistDir is set by the VS developer environment
-  # (vcvars). VC143 is the redistributable of the VS 2022 toolset (v143)
+  # (vcvars), the folder under it is named after the target architecture. VC143 is the
+  # redistributable of the VS 2022 toolset (v143). The app imports vcruntime140 and msvcp140 on
+  # both architectures, and vcruntime140_1 additionally on x64; the arm64 folder has all three
+  # (its vcruntime140_1 is Microsoft's ARM64X hybrid), so every architecture copies the same set.
   file(TO_CMAKE_PATH "$ENV{VCToolsRedistDir}" BINEYE_VC_REDIST_DIR)
-  set(BINEYE_VC_CRT_DIR "${BINEYE_VC_REDIST_DIR}/x64/Microsoft.VC143.CRT")
+  set(BINEYE_VC_CRT_DIR "${BINEYE_VC_REDIST_DIR}/${BINEYE_ARCH}/Microsoft.VC143.CRT")
 
   # Add custom target to create MSIX package
   # Note: Requires makeappx.exe from Windows SDK (comes with Visual Studio)
@@ -459,7 +513,7 @@ if(CMAKE_BUILD_TYPE STREQUAL "Release" AND NOT BUILD_PORTABLE)
     # To generate a PRI config xml use: COMMAND MakePri.exe createconfig /cf "${CMAKE_SOURCE_DIR}/assets/priconfig.xml" /dq en-us /o
     COMMAND MakePri.exe new /pr "${CMAKE_BINARY_DIR}/msix" /cf "${CMAKE_SOURCE_DIR}/assets/priconfig.xml" /of "${CMAKE_BINARY_DIR}/msix/resources.pri" /o
     # Package using makeappx (part of Windows SDK)
-    COMMAND makeappx.exe pack /d "${CMAKE_BINARY_DIR}/msix" /p "${CMAKE_BINARY_DIR}/BinEye-${BINEYE_VERSION}-win64.msix" /o
+    COMMAND makeappx.exe pack /d "${CMAKE_BINARY_DIR}/msix" /p "${CMAKE_BINARY_DIR}/BinEye-${BINEYE_VERSION}-${BINEYE_WIN_ARCH}.msix" /o
     # Cleanup staging
     COMMAND ${CMAKE_COMMAND} -E rm -rf "${CMAKE_BINARY_DIR}/msix-stage"
     COMMENT "Building MSIX package"

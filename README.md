@@ -48,7 +48,14 @@ cmake --preset=release-portable && cmake --build build-release-portable   # port
 ```
 
 The installer and the MSIX carry the VC++ runtime DLLs; the portable exe links the runtime
-statically, so it needs the `x64-windows-static` triplet (CMake stops with an error on another one).
+statically, so it needs a static-runtime triplet (`x64-windows-static` or
+`arm64-windows-static`; CMake stops with an error on another one).
+
+Windows builds for **arm64** too: configure from an amd64_arm64 developer environment
+(`vcvarsall.bat amd64_arm64`, in CI `ilammy/msvc-dev-cmd`) with the `arm64-windows` /
+`arm64-windows-static` triplets. CMake detects the architecture (triplet, or the compiler
+without one) and the file names (`BinEye-<v>-win-arm64-*`), the MSIX manifest, the VC runtime
+folder and the installer's architecture check all follow it. The x64 names are unchanged.
 
 The macOS builds support **macOS 12 Monterey and newer**, with Safari (its WebKit runs the app)
 updated to **16.4 or newer**. The version is set once, in `cmake/BinEyeMacOS.cmake`: the app's
@@ -82,7 +89,8 @@ tag) and everything else waits for it. Artifacts, kept for 7 days:
 | --- | --- |
 | `BinEye-<v>-web` | the web app (`dist/`), also embedded by the desktop builds |
 | `bineye-<v>-vsix` | `bineye-<v>.vsix`; its README's images point at `https://bineye.lytrax.io/downloads/<v>/vscode/images/` for a tag, at bineye-next for any other run |
-| `BinEye-<v>-windows` | `BinEye-<v>-win64-installer.exe` (NSIS), `BinEye-<v>-win64-portable.exe`, `BinEye-<v>-win64.msix` (unsigned, for the Store) |
+| `BinEye-<v>-windows` | x64: `BinEye-<v>-win64-installer.exe` (NSIS), `BinEye-<v>-win64-portable.exe`, `BinEye-<v>-win64.msix` (unsigned, for the Store) |
+| `BinEye-<v>-windows-arm64` | arm64 (cross-built on the same windows-2022 runner): `BinEye-<v>-win-arm64-installer.exe`, `BinEye-<v>-win-arm64-portable.exe`, `BinEye-<v>-win-arm64.msix` (unsigned, for the Store) |
 | `BinEye-<v>-macos` | `BinEye-<v>-macos-arm64.zip`, `BinEye-<v>-macos-x64.zip` (ad-hoc signed, not notarized) |
 | `BinEye-<v>-linux` | `BinEye-<v>-linux-x64.AppImage` (built on Ubuntu 22.04; uses the system's GTK 3 and WebKitGTK 4.1) |
 
@@ -118,10 +126,10 @@ What goes where (the docroot of the target site):
 | --- | --- |
 | `/` | the web app (`BinEye-<v>-web`) with its `.htaccess`, `sw.js` and the manifest - this includes the install notes: they are in-app pages (`/help/...`, `src-app/features/help`), not files on the server |
 | `/docs/en/app/` | `docs/en/app/` of the run's commit (privacy policy, about, links) |
-| `/downloads/<v>/` | the installer, the portable exe, the macOS zips, the AppImage, `bineye-<v>.vsix` and `SHA256SUMS`. No MSIX: it's unsigned and only for the Store (upload it from the `windows` artifact) |
+| `/downloads/<v>/` | the installers, the portable exes (x64 and arm64), the macOS zips, the AppImage, `bineye-<v>.vsix` and `SHA256SUMS`. No MSIX: it's unsigned and only for the Store (upload it from the `windows` and `windows-arm64` artifacts) |
 | `/downloads/<v>/vscode/images/` | the extension README's images (`src-vscode/images/` of the run's commit), which the `.vsix` links to |
 | `/downloads/latest.json` | version, date, and per file its name, URL, size and SHA-256 (final versions only) |
-| `/downloads/.htaccess` | the 302s of the stable links `win64-installer`, `win64-portable`, `macos-arm64`, `macos-x64`, `linux-x64-appimage`, `vsix` and `SHA256SUMS` to this version (final versions only; the docs, the welcome screen, the Store listing and the blog use them) |
+| `/downloads/.htaccess` | the 302s of the stable links `win64-installer`, `win64-portable`, `win-arm64-installer`, `win-arm64-portable`, `macos-arm64`, `macos-x64`, `linux-x64-appimage`, `vsix` and `SHA256SUMS` to this version (final versions only; the docs, the welcome screen, the Store listing and the blog use them) |
 
 The upload order is downloads (with the README images), docs, the web assets, `index.html`, `sw.js`, then `latest.json` and
 the redirects: `index.html` comes after the files it names, and `sw.js` after `index.html` (the new
