@@ -14,7 +14,7 @@ constexpr const char* FSB_ERROR_FILE_READ_FAILED = "file-read-failed";
 constexpr const char* FSB_ERROR_FILE_WRITE_FAILED = "file-write-failed";
 constexpr const char* FSB_ERROR_UNSUPPORTED_PLATFORM = "unsupported-platform";
 
-// Helper functions (kept inline for simplicity)
+// Helper functions
 std::vector<std::string> split(const std::string& str, char delimiter);
 std::string createJsonResponse(bool success, const std::string& data = "", const std::string& error = "");
 std::string createPathResponse(bool success, const std::string& path = "", const std::string& error = "");

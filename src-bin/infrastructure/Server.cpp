@@ -35,8 +35,7 @@ std::unordered_map<std::string, std::string> mimeTypes = {
     // add more as needed
 };
 
-/// Initialize the server. Must be called before start().
-/// exePath: argv[0] path to determine dist location in release.
+/// Initialize the server (routes). Must be called before start().
 void initialize(const std::filesystem::path& exePath) {
     // Before the release catch-all route
     HostStorage::registerRoutes(svr);
@@ -100,7 +99,7 @@ void initialize(const std::filesystem::path& exePath) {
     });
 }
 
-/// Start the HTTP server on localhost:8080.
+/// Start the HTTP server on a random free port on localhost.
 void start() {
     serverPort = svr.bind_to_any_port("localhost");
     fmtprint("[Server] Bound to port {}\n", serverPort);

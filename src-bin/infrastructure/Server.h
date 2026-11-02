@@ -1,9 +1,10 @@
 #pragma once
 
 // Server.h
-// Embedded HTTP server for development and release.
-// In dev (_DEBUG): exposes custom routes and can proxy to Vite.
-// In release: serves static files embedded via CMakeRC.
+// Embedded HTTP server, bound to a random free port on localhost.
+// In debug builds (BINEYE_DEBUG) it serves only the storage route: the UI comes from the Vite
+// dev server (http://localhost:5173).
+// In release: it also serves the static files embedded via CMakeRC.
 
 #include <string>
 #include <thread>
@@ -24,11 +25,10 @@ namespace Server {
     // A simple MIME-type lookup table for common asset extensions
     extern std::unordered_map<std::string, std::string> mimeTypes;
 
-    /// Initialize the server. Must be called before start().
-    /// exePath: argv[0] path to determine dist location in release.
+    /// Initialize the server (routes). Must be called before start().
     void initialize(const std::filesystem::path& exePath);
 
-    /// Start the HTTP server on localhost:8080.
+    /// Start the HTTP server on a random free port on localhost.
     void start();
 
     /// Stop the HTTP server and join the thread. Idempotent; also runs at exit.
