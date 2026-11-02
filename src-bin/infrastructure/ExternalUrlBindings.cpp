@@ -1,4 +1,5 @@
 #include "ExternalUrlBindings.h"
+#include "../utils/BindingGuard.h"
 #include <json-c/json.h>
 #include <string>
 #include <stdexcept>
@@ -47,9 +48,10 @@ bool openUrlInBrowser(const std::string& url) {
 }
 
 void registerBindings(webview::webview& w) {
-    // Bind: openExternalUrl(url: string) => Promise<void>
-    // Throws on error, which webview converts to promise rejection
-    w.bind("openExternalUrl", [](const std::string& raw) -> std::string {
+    // Bind: openExternalUrl(url: string) => Promise<null>
+    // A throw becomes a rejected promise { error } through the guard (never a crash):
+    // HOST.md#bindings. The app catches it in src-app/ui/markdown-links.tsx.
+    BindingGuard::bindGuarded(w, "openExternalUrl", [](const std::string& raw) -> std::string {
         // Parse JSON array: ["url"]
         json_object* jarr = json_tokener_parse(raw.c_str());
         if (!jarr || json_object_get_type(jarr) != json_type_array || json_object_array_length(jarr) < 1) {

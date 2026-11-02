@@ -1,4 +1,5 @@
 #include "HostStorage.h"
+#include "../utils/BindingGuard.h"
 #include <chrono>
 #include <cstdlib>
 #include <ctime>
@@ -347,7 +348,7 @@ void registerBindings(webview::webview& w, int serverPort) {
 
     // Write the storage file
     // Args: [json]: the whole object, as a string
-    w.bind("writeStorage", [](const std::string& args) -> std::string {
+    BindingGuard::bindGuarded(w, "writeStorage", [](const std::string& args) -> std::string {
         json_object* jarr = json_tokener_parse(args.c_str());
         if (!jarr || json_object_get_type(jarr) != json_type_array ||
             json_object_array_length(jarr) < 1) {
