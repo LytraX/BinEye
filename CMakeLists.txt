@@ -56,7 +56,7 @@ message(STATUS "Build type: ${CMAKE_BUILD_TYPE}")
 # The Windows architecture: x64 or arm64. The packaging (file names, NSIS, the MSIX manifest and
 # its VC runtime) follows it. Detected from the vcpkg triplet, which every build of this project
 # passes, or - without a triplet - from the compiler: an amd64_arm64 developer environment
-# (vcvarsall, ilammy/msvc-dev-cmd) builds arm64 code on an x64 host. The x64 defaults keep today's
+# (vcvarsall, CI's setup-msvc action) builds arm64 code on an x64 host. The x64 defaults keep today's
 # names for builds that say nothing about the architecture.
 set(BINEYE_ARCH "x64")
 set(BINEYE_WIN_ARCH "win64")

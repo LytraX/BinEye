@@ -166,7 +166,7 @@ jobs:
     if: github.ref_type == 'tag' || inputs.windows
     # windows-2022: VS 2022 (the v143 toolset the MSIX's VC runtime path names) and NSIS 3.10 are
     # on the image; windows-2025 has no NSIS. Both architectures build here: the arm64 one is a
-    # cross build (ilammy/msvc-dev-cmd's amd64_arm64, arm64-windows triplets) with the same VS and
+    # cross build (setup-msvc's amd64_arm64, arm64-windows triplets) with the same VS and
     # NSIS as x64. The windows-11-arm runner (works in private repos since 2026-01) gets no use:
     # its image moved to VS 2026 in 2026-09, which the VC143 MSIX path disagrees with.
     runs-on: windows-2022
@@ -206,7 +206,7 @@ jobs:
       # The VS developer environment (cl, makeappx, MakePri, VCToolsRedistDir); amd64_arm64 builds
       # arm64 with the x64 host's compiler (the arm64 CRT comes from VCToolsRedistDir/arm64)
       - name: Setup MSVC
-        uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1.13.0
+        uses: ./.github/actions/setup-msvc
         with:
           arch: ${{ matrix.arch == 'x64' && 'x64' || 'amd64_arm64' }}
 

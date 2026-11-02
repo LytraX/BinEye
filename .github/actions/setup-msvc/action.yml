@@ -1,0 +1,53 @@
+name: Set up MSVC
+description: >
+  The Visual Studio developer environment (cl, link, makeappx, MakePri, VCToolsRedistDir, ...) for
+  the rest of the job: runs vcvarsall.bat of the runner's Visual Studio and exports every variable
+  it adds or changes. Our own step instead of a marketplace action, so it never goes stale.
+
+inputs:
+  arch:
+    description: >
+      vcvarsall's architecture argument: x64, or host_target for a cross build (amd64_arm64 builds
+      arm64 with the x64 host's compiler)
+    required: true
+  vs-version:
+    description: >
+      The Visual Studio version range (vswhere -version). VS 2022 by default: its v143 toolset is
+      the Microsoft.VC143.CRT folder the MSIX target copies the VC runtime from
+    default: '[17.0,18.0)'
+
+runs:
+  using: composite
+  steps:
+    - name: Run vcvarsall and export its environment
+      shell: pwsh
+      env:
+        ARCH: ${{ inputs.arch }}
+        VS_VERSION: ${{ inputs.vs-version }}
+      run: |
+        $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+        $vs = & $vswhere -latest -products * -version $env:VS_VERSION -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+        if (-not $vs) { throw "No Visual Studio $env:VS_VERSION with the C++ tools on this runner" }
+        $vcvars = Join-Path $vs 'VC\Auxiliary\Build\vcvarsall.bat'
+        Write-Output "Visual Studio: $vs ($env:ARCH)"
+
+        $before = @{}
+        Get-ChildItem env: | ForEach-Object { $before[$_.Name] = $_.Value }
+        # vcvarsall reports a bad argument on stdout and still exits 0: the target check below
+        # catches it
+        $after = cmd /c "`"$vcvars`" $env:ARCH >nul && set"
+        if ($LASTEXITCODE -ne 0) { throw "vcvarsall $env:ARCH failed ($LASTEXITCODE)" }
+
+        $vars = @{}
+        foreach ($line in $after) {
+          $i = $line.IndexOf('=')
+          if ($i -gt 0) { $vars[$line.Substring(0, $i)] = $line.Substring($i + 1) }
+        }
+        $target = ($env:ARCH -split '_')[-1] -replace '^amd64$', 'x64'
+        if ($vars['VSCMD_ARG_TGT_ARCH'] -ne $target) {
+          throw "vcvarsall $env:ARCH set the target '$($vars['VSCMD_ARG_TGT_ARCH'])', not '$target'"
+        }
+
+        $changed = $vars.Keys | Where-Object { $before[$_] -ne $vars[$_] } | Sort-Object
+        $changed | ForEach-Object { "$_=$($vars[$_])" } | Add-Content -Path $env:GITHUB_ENV -Encoding utf8
+        Write-Output "Exported $(@($changed).Count) variables; VCToolsRedistDir=$($vars['VCToolsRedistDir'])"
