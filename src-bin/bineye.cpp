@@ -48,7 +48,14 @@ int main(int argc, char* argv[]) {
     // other platforms have no such event; these calls do nothing there.
     MacOpenDocuments::install();
 
+    // The debug flag reaches the web engine: on Windows it is put_AreDevToolsEnabled (fork
+    // win32_edge.hh). A release window that opens a console on F12 is an entry point for anyone
+    // with the app open - DevTools is for debug builds only (task 68, M2).
+#ifdef BINEYE_DEBUG
     webview::webview w(true, nullptr);
+#else
+    webview::webview w(false, nullptr);
+#endif
     w.set_title(pkg.displayName());
 
     IconManager::setIcon(w);
