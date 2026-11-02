@@ -33,8 +33,9 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # The fork of webview/webview the desktop app builds against (its master as of 2025-09-11)
-  WEBVIEW_REF: 55b438dc11d0e46bc68526822380963ae9d362af
+  # The fork of webview/webview the desktop app builds against: upstream master as of 2026-10-22
+  # plus our Windows fix for moving the window between monitors with different scaling
+  WEBVIEW_REF: 3fc4cd13e24ed033bc2f19320bb890d45a24a398
   # AppImage tooling, pinned with checksums: appimagetool and the runtime it embeds (without
   # --runtime-file, appimagetool downloads the latest runtime at build time)
   APPIMAGETOOL_URL: https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage
