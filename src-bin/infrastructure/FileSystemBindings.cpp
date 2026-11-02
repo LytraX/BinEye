@@ -218,7 +218,8 @@ static NSArray<UTType*>* allowedTypesFromExtensions(const std::string& filterExt
     return types;
 }
 
-std::string showOpenDialog(const std::string& filterName, const std::string& filterExtensions) {
+std::string showOpenDialog([[maybe_unused]] const std::string& filterName,
+                           const std::string& filterExtensions) {
     @autoreleasepool {
         NSOpenPanel* panel = [NSOpenPanel openPanel];
         [panel setCanChooseFiles:YES];
@@ -246,8 +247,10 @@ std::string showOpenDialog(const std::string& filterName, const std::string& fil
     }
 }
 
-std::string showSaveDialog(const std::string& suggestedName, const std::string& filterName,
-                           const std::string& filterExtensions, const std::string& defaultExt) {
+std::string showSaveDialog(const std::string& suggestedName,
+                           [[maybe_unused]] const std::string& filterName,
+                           const std::string& filterExtensions,
+                           [[maybe_unused]] const std::string& defaultExt) {
     @autoreleasepool {
         NSSavePanel* panel = [NSSavePanel savePanel];
 

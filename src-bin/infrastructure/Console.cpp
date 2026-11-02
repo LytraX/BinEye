@@ -165,7 +165,11 @@ void shutdown() {
 #else
     // For Unix systems, try to terminate the terminal process
     if (terminalPid > 0) {
+        // The child's pid is only used on Linux (kill by pid); macOS quits the Terminal
+        // window it opened, so it does not need the pid and warns about an unused one
+#ifndef __APPLE__
         pid_t pid = terminalPid;
+#endif
         terminalPid = -1;
         // Add a termination message to the log file
         std::ofstream logEnd(logFilePath, std::ios::app);

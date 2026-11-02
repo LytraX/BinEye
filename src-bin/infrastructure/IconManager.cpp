@@ -72,8 +72,10 @@ void IconManager::setLinuxIcon(webview::webview& w) {
 
     if (icon_list) {
         gtk_window_set_icon_list(GTK_WINDOW(window), icon_list);
-        g_list_foreach(icon_list, (GFunc)g_object_unref, NULL);
-        g_list_free(icon_list);
+        // g_object_unref is void(gpointer); g_list_free_full's GDestroyNotify is
+        // void(gpointer) too, so it takes it directly - no cast between incompatible
+        // function types (the old (GFunc) cast tripped -Wcast-function-type on gcc)
+        g_list_free_full(icon_list, g_object_unref);
     }
 }
 #endif
