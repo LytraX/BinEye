@@ -2,6 +2,10 @@
 
 #include <string>
 
+#ifdef _WIN32
+#include <windows.h>
+#endif
+
 namespace StringUtils {
     /**
      * Escapes a string for injection into a single-quoted JavaScript string literal.
@@ -63,4 +67,33 @@ namespace StringUtils {
 
         return result;
     }
+
+#ifdef _WIN32
+    // Windows-only conversions between the app's UTF-8 strings and the wide Win32 APIs. The
+    // narrow APIs read strings in the machine's ANSI code page: characters outside it (CJK on a
+    // Greek machine) come out as '?', which mangles paths and URLs (task 68, M3/M4). Keep the
+    // strings UTF-8 in the app and cross to UTF-16 here, at the API boundary.
+    inline std::wstring utf8ToWide(const std::string& text) {
+        if (text.empty()) {
+            return std::wstring();
+        }
+        const int size = MultiByteToWideChar(CP_UTF8, 0, text.c_str(), static_cast<int>(text.size()),
+                                             nullptr, 0);
+        std::wstring result(static_cast<size_t>(size), L'\0');
+        MultiByteToWideChar(CP_UTF8, 0, text.c_str(), static_cast<int>(text.size()), &result[0], size);
+        return result;
+    }
+
+    inline std::string wideToUtf8(const std::wstring& text) {
+        if (text.empty()) {
+            return std::string();
+        }
+        const int size = WideCharToMultiByte(CP_UTF8, 0, text.c_str(), static_cast<int>(text.size()),
+                                             nullptr, 0, nullptr, nullptr);
+        std::string result(static_cast<size_t>(size), '\0');
+        WideCharToMultiByte(CP_UTF8, 0, text.c_str(), static_cast<int>(text.size()), &result[0], size,
+                            nullptr, nullptr);
+        return result;
+    }
+#endif
 }

@@ -4,6 +4,7 @@
 
 #include <iostream>
 #include <fstream>
+#include <filesystem>
 #include <string>
 #include <memory>
 #include <fmt/format.h>
@@ -25,7 +26,7 @@ namespace Console {
         char buffer[1024];
 
     public:
-        TeeStreamBuf(std::streambuf* consoleBuf, const std::string& filename);
+        TeeStreamBuf(std::streambuf* consoleBuf, const std::filesystem::path& filename);
         ~TeeStreamBuf();
 
     protected:
@@ -38,7 +39,7 @@ namespace Console {
     extern std::unique_ptr<TeeStreamBuf> errBuf;
     extern std::streambuf* oldOutBuf;
     extern std::streambuf* oldErrBuf;
-    extern std::string logFilePath;
+    extern std::filesystem::path logFilePath;
 
 #ifdef _WIN32
     extern HWND consoleWindow;
@@ -50,8 +51,10 @@ namespace Console {
     // Helper function for fmt support
     void log_message(const std::string& msg);
 
-    // Initialize console for development mode
-    bool initialize(const std::string& logFile);
+    // Initialize console for development mode. The path stays std::filesystem::path to here and
+    // to the file streams: on Windows a UTF-8 std::string would be read as ANSI by the streams
+    // (task 68, M3) while the wide path always opens.
+    bool initialize(const std::filesystem::path& logFile);
 
     // Clean up resources
     void shutdown();

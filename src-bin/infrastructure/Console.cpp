@@ -22,7 +22,7 @@ std::unique_ptr<TeeStreamBuf> outBuf = nullptr;
 std::unique_ptr<TeeStreamBuf> errBuf = nullptr;
 std::streambuf* oldOutBuf = nullptr;
 std::streambuf* oldErrBuf = nullptr;
-std::string logFilePath;
+std::filesystem::path logFilePath;
 
 #ifdef _WIN32
 HWND consoleWindow = nullptr;
@@ -31,7 +31,7 @@ pid_t terminalPid = -1;
 #endif
 
 // TeeStreamBuf implementation
-TeeStreamBuf::TeeStreamBuf(std::streambuf* consoleBuf, const std::string& filename)
+TeeStreamBuf::TeeStreamBuf(std::streambuf* consoleBuf, const std::filesystem::path& filename)
     : consoleBuf(consoleBuf) {
     fileStream.open(filename, std::ios::out | std::ios::app);
     setp(buffer, buffer + sizeof(buffer) - 1);
@@ -81,7 +81,7 @@ void log_message(const std::string& msg) {
 }
 
 // Initialize console for development mode
-bool initialize(const std::string& logFile) {
+bool initialize(const std::filesystem::path& logFile) {
     logFilePath = logFile;
     // The exit() paths that never return from w.run() (macOS Cmd+Q: [NSApp terminate:] calls
     // exit(), task 58) must still undo the stream-buffer swap below: flushing/closing the tee
@@ -109,7 +109,7 @@ bool initialize(const std::string& logFile) {
     terminalPid = fork();
     if (terminalPid == 0) {
         // Child process
-        std::string command = "osascript -e 'tell application \"Terminal\" to do script \"echo \\\"Debug Console\\\" && tail -f \\\"" + logFile + "\\\"\"'";
+        std::string command = "osascript -e 'tell application \"Terminal\" to do script \"echo \\\"Debug Console\\\" && tail -f \\\"" + logFile.string() + "\\\"\"'";
         system(command.c_str());
         exit(0);
     }
@@ -118,7 +118,7 @@ bool initialize(const std::string& logFile) {
     terminalPid = fork();
     if (terminalPid == 0) {
         // Child process
-        std::string command = "x-terminal-emulator -e 'bash -c \"echo Debug Console; tail -f " + logFile + "; read\"'";
+        std::string command = "x-terminal-emulator -e 'bash -c \"echo Debug Console; tail -f " + logFile.string() + "; read\"'";
         system(command.c_str());
         exit(0);
     }

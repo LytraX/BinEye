@@ -19,15 +19,77 @@
 #include "system/MacMenu.h"
 #include "system/MacOpenDocuments.h"
 #include "utils/PathUtils.h"
+#include "utils/StringUtils.h"
+
+#ifdef _WIN32
+#include <shellapi.h>  // CommandLineToArgvW
+#include <vector>
+
+namespace {
+
+// The command line and the exe path, read as UTF-16 and converted once to the app's UTF-8. The
+// CRT's ANSI argv replaces every character outside the machine's ANSI code page with '?': an
+// install folder or a document name with such characters (a Chinese folder on a Greek machine)
+// mangled the path, and fs::canonical on the mangled argv[0] threw and aborted the app before
+// any window appeared (task 68, M3). macOS and Linux keep their native UTF-8 argv; there this
+// code does not exist.
+
+// The arguments of GetCommandLineW(), as UTF-8 with the argv shape parse() wants.
+struct Utf8CommandLine {
+    std::vector<std::string> storage; // the argument strings
+    std::vector<char*> argv;          // pointers into storage
+};
+
+Utf8CommandLine readCommandLine() {
+    Utf8CommandLine result;
+    int count = 0;
+    LPWSTR* wide = CommandLineToArgvW(GetCommandLineW(), &count);
+    if (wide) {
+        for (int i = 0; i < count; ++i) {
+            result.storage.push_back(StringUtils::wideToUtf8(wide[i]));
+        }
+        LocalFree(wide);
+        for (auto& arg : result.storage) {
+            result.argv.push_back(arg.data());
+        }
+    }
+    return result;
+}
+
+// The exe path from the module itself, never from argv[0]. canonical() still resolves it (dev
+// layouts depend on it); when it fails the raw path is used - a start must not die over a log
+// file location.
+std::filesystem::path modulePath() {
+    std::vector<wchar_t> buffer(32 * 1024);
+    const DWORD length =
+        GetModuleFileNameW(nullptr, buffer.data(), static_cast<DWORD>(buffer.size()));
+    const std::filesystem::path path =
+        (length > 0 && length < buffer.size()) ? std::filesystem::path(buffer.data())
+                                               : std::filesystem::path(L"BinEye.exe");
+    std::error_code ec;
+    const std::filesystem::path canonical = std::filesystem::canonical(path, ec);
+    return ec ? path : canonical;
+}
+
+} // namespace
+#endif
 
 int main(int argc, char* argv[]) {
     // Parse CLI arguments first
+#ifdef _WIN32
+    Utf8CommandLine nativeArgs = readCommandLine();
+    // The ANSI argv only as the fallback, when CommandLineToArgvW itself fails
+    auto cliResult = nativeArgs.argv.empty()
+        ? CliArgs::parse(argc, argv)
+        : CliArgs::parse(static_cast<int>(nativeArgs.argv.size()), nativeArgs.argv.data());
+    std::filesystem::path exe = modulePath();
+#else
     auto cliResult = CliArgs::parse(argc, argv);
-
-    // Compute the "baseDir" where index.html actually lives in dev.
     std::filesystem::path exe = std::filesystem::canonical(argv[0]);
+#endif
+    // Compute the "baseDir" where index.html actually lives in dev.
     auto rootDir = PathUtils::locateDevRootDir(exe);
-    std::string logFile = (rootDir / "debug.log").string();
+    std::filesystem::path logFile = rootDir / "debug.log";
     Console::initialize(logFile);
     auto& pkg = FrontPackageInfo::instance();
 
