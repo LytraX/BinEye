@@ -100,8 +100,14 @@ void showStartupError(const std::string& message) {
         [alert runModal];
     }
 #elif defined(__linux__)
-    // gtk_init_check: TRUE when a display could be opened; at the greeter it cannot
+    // gtk_init_check: TRUE when a display could be opened; at the greeter it cannot. GTK3 takes
+    // the nullable (argc, argv) pair; the argument-less form is GTK4 only (task 70: the VM's
+    // GTK3 build caught this).
+#if GTK_CHECK_VERSION(4, 0, 0)
     if (gtk_init_check()) {
+#else
+    if (gtk_init_check(nullptr, nullptr)) {
+#endif
         GtkWidget* dialog = gtk_message_dialog_new(nullptr, GTK_DIALOG_MODAL, GTK_MESSAGE_ERROR,
                                                    GTK_BUTTONS_OK, "%s", message.c_str());
         gtk_dialog_run(GTK_DIALOG(dialog));
