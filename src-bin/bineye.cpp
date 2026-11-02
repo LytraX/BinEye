@@ -1,12 +1,6 @@
-#include <iostream>
 #include <filesystem>
-#include <thread>
 #include <string>
-#include <unordered_map>
-#include <httplib.h>
 #include <webview.h>
-#include <fmt/core.h>
-#include <json-c/json.h>
 
 #include "infrastructure/IconManager.h"
 #include "infrastructure/Server.h"
@@ -22,7 +16,6 @@
 #include "system/MacMenu.h"
 #include "system/MacOpenDocuments.h"
 #include "utils/PathUtils.h"
-#include "bineye.h"
 
 int main(int argc, char* argv[]) {
     // Parse CLI arguments first

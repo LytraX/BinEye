@@ -175,7 +175,6 @@ add_executable(BinEye
     src-bin/bineye.cpp
     src-bin/infrastructure/Console.cpp
     src-bin/infrastructure/FileSystemBindings.cpp
-    src-bin/infrastructure/ClipboardBindings.cpp
     src-bin/infrastructure/ExternalUrlBindings.cpp
     src-bin/infrastructure/FrontPackageInfo.cpp
     src-bin/infrastructure/HostStorage.cpp
@@ -189,7 +188,6 @@ if(APPLE)
   set_source_files_properties(
     src-bin/bineye.cpp
     src-bin/infrastructure/FileSystemBindings.cpp
-    src-bin/infrastructure/ClipboardBindings.cpp
     src-bin/infrastructure/ExternalUrlBindings.cpp
     src-bin/infrastructure/IconManager.cpp
     src-bin/infrastructure/WindowClose.cpp

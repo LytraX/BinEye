@@ -11,7 +11,6 @@ public:
     std::string name() const;
     std::string displayName() const;
     std::string version() const;
-    std::string description() const;
 
     // Generic accessor for any property
     std::optional<std::string> get_string(const char* key) const;

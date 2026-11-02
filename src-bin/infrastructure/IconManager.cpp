@@ -2,10 +2,8 @@
 #include <webview.h>
 #include <cmrc/cmrc.hpp>
 
-#ifdef _WIN32
-#include <windows.h>
-#include "resource.h"
-#elif defined(__linux__)
+// Windows needs no include: the window icon comes from the .rc resource.
+#ifdef __linux__
 #include <gtk/gtk.h>
 #endif
 

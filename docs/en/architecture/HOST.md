@@ -104,9 +104,7 @@ object `{ success: boolean, ... }`, and never reject for an expected failure. `e
 | `readyToClose` | – | `null`. Internal: the page's answer to the close request | – |
 
 Defined in `FileSystemBindings.cpp` (dialogs and files), `ExternalUrlBindings.cpp`,
-`HostStorage.cpp` and `WindowClose.cpp`. `ClipboardBindings.cpp` implements `clipboardWriteText(text)`
-(`{ success, error? }`, with a free-text error), but `bineye.cpp` doesn't register it, so it is absent
-and the app uses the web clipboard.
+`HostStorage.cpp` and `WindowClose.cpp`.
 
 The app uses the file bindings through `FileSystemAdapter` (`src-app/utils/filesystem.ts`) and
 the storage through `hostStorage` (`src-app/utils/store/host-storage.ts`).

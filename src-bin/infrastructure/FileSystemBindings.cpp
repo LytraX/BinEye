@@ -1,5 +1,4 @@
 #include "FileSystemBindings.h"
-#include <webview.h>
 #include <array>
 #include <filesystem>
 #include <fstream>

@@ -1,9 +1,6 @@
 #include "Server.h"
-#include <iostream>
-#include <fstream>
 #include <cstdlib>
 #include <cmrc/cmrc.hpp>
-#include "utils/PathUtils.h"
 #include "infrastructure/Console.h"
 #include "infrastructure/HostStorage.h"
 

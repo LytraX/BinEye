@@ -23,11 +23,6 @@ std::string FrontPackageInfo::version() const {
     return result.has_value() ? result.value() : "";
 }
 
-std::string FrontPackageInfo::description() const {
-    auto result = get_string("description");
-    return result.has_value() ? result.value() : "";
-}
-
 // Generic accessor for any property
 std::optional<std::string> FrontPackageInfo::get_string(const char* key) const {
     if (!pkg_) return std::nullopt;

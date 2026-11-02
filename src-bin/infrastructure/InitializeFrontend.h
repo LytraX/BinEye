@@ -3,15 +3,12 @@
 #include <webview.h>
 #include <fmt/format.h>
 #include <string>
-#include <vector>
 #include <optional>
 #include "../system/CliArgs.h"
 #include "../utils/JsUtils.h"
 
 namespace InitializeFrontend {
     inline void initialize(webview::webview& w, const CliArgs::ParseResult& cliResult) {
-        std::vector<std::string> properties;
-
         // Add error property
         std::optional<std::string> error = cliResult.success
             ? std::nullopt
