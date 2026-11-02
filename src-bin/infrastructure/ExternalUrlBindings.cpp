@@ -1,5 +1,6 @@
 #include "ExternalUrlBindings.h"
 #include "../utils/BindingGuard.h"
+#include "../utils/StringUtils.h"
 #include <json-c/json.h>
 #include <string>
 #include <stdexcept>
@@ -71,8 +72,12 @@ static bool spawnWithoutShell(const char* const argv[]) {
 
 bool openUrlInBrowser(const std::string& url) {
 #ifdef _WIN32
-    // Windows: Use ShellExecuteA
-    INT_PTR result = (INT_PTR)ShellExecuteA(nullptr, "open", url.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+    // Windows: ShellExecuteW with the URL converted from UTF-8. The old ShellExecuteA squeezed
+    // the UTF-8 bytes through the ANSI code page: a link with characters outside it (é, CJK)
+    // opened the wrong address or none (task 68, M4).
+    const std::wstring wideUrl = StringUtils::utf8ToWide(url);
+    INT_PTR result = (INT_PTR)ShellExecuteW(nullptr, L"open", wideUrl.c_str(), nullptr, nullptr,
+                                            SW_SHOWNORMAL);
     return result > 32; // ShellExecute returns > 32 on success
 #elif __APPLE__
     // macOS: Use LSOpenCFURLRef
