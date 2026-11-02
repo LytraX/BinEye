@@ -493,30 +493,11 @@ if(CMAKE_BUILD_TYPE STREQUAL "Release" AND NOT BUILD_PORTABLE)
     COMMAND ${CMAKE_COMMAND} -E copy_if_different "${BINEYE_VC_CRT_DIR}/msvcp140.dll" "${CMAKE_BINARY_DIR}/msix/"
     COMMAND ${CMAKE_COMMAND} -E copy_if_different "${BINEYE_VC_CRT_DIR}/vcruntime140.dll" "${CMAKE_BINARY_DIR}/msix/"
     COMMAND ${CMAKE_COMMAND} -E copy_if_different "${BINEYE_VC_CRT_DIR}/vcruntime140_1.dll" "${CMAKE_BINARY_DIR}/msix/"
-    # Copy MSIX required icons
-    COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_BINARY_DIR}/msix/Assets"
-    # Generate resources.pri using MakePri.exe
-    # Generate resources.pri using MakePri.exe and priconfig.xml
-    COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_SOURCE_DIR}/assets/app-icons/app-150.png" "${CMAKE_BINARY_DIR}/msix/Assets/Square150x150Logo.png"
-    COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_SOURCE_DIR}/assets/app-icons/app-100.png" "${CMAKE_BINARY_DIR}/msix/Assets/Square150x150Logo.scale-100.png"
-    COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_SOURCE_DIR}/assets/app-icons/app-200.png" "${CMAKE_BINARY_DIR}/msix/Assets/Square150x150Logo.scale-200.png"
-    COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_SOURCE_DIR}/assets/app-icons/app-44.png" "${CMAKE_BINARY_DIR}/msix/Assets/Square44x44Logo.png"
-    COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_SOURCE_DIR}/assets/bineye-banner-350x150.png" "${CMAKE_BINARY_DIR}/msix/Assets/Wide310x150Logo.png"
-    COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_SOURCE_DIR}/assets/app-icons/app-50.png" "${CMAKE_BINARY_DIR}/msix/Assets/StoreLogo.png"
-    COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_SOURCE_DIR}/assets/app-icons/app-256.png" "${CMAKE_BINARY_DIR}/msix/Assets/appicon.png"
-    # Copy scaled variants (for different DPI) - proper sizes for each scale
-    COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_SOURCE_DIR}/assets/app-icons/app-100.png" "${CMAKE_BINARY_DIR}/msix/Assets/Square44x44Logo.scale-100.png"
-    COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_SOURCE_DIR}/assets/app-icons/app-125.png" "${CMAKE_BINARY_DIR}/msix/Assets/Square44x44Logo.scale-125.png"
-    COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_SOURCE_DIR}/assets/app-icons/app-150.png" "${CMAKE_BINARY_DIR}/msix/Assets/Square44x44Logo.scale-150.png"
-    COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_SOURCE_DIR}/assets/app-icons/app-200.png" "${CMAKE_BINARY_DIR}/msix/Assets/Square44x44Logo.scale-200.png"
-    COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_SOURCE_DIR}/assets/app-icons/app-400.png" "${CMAKE_BINARY_DIR}/msix/Assets/Square44x44Logo.scale-400.png"
-    # Copy unplated icons for taskbar (these prevent the background color plate)
-    COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_SOURCE_DIR}/assets/app-icons/app-16.png" "${CMAKE_BINARY_DIR}/msix/Assets/Square44x44Logo.targetsize-16_altform-unplated.png"
-    COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_SOURCE_DIR}/assets/app-icons/app-24.png" "${CMAKE_BINARY_DIR}/msix/Assets/Square44x44Logo.targetsize-24_altform-unplated.png"
-    COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_SOURCE_DIR}/assets/app-icons/app-32.png" "${CMAKE_BINARY_DIR}/msix/Assets/Square44x44Logo.targetsize-32_altform-unplated.png"
-    COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_SOURCE_DIR}/assets/app-icons/app-44.png" "${CMAKE_BINARY_DIR}/msix/Assets/Square44x44Logo.targetsize-44_altform-unplated.png"
-    COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_SOURCE_DIR}/assets/app-icons/app-48.png" "${CMAKE_BINARY_DIR}/msix/Assets/Square44x44Logo.targetsize-48_altform-unplated.png"
-    COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_SOURCE_DIR}/assets/app-icons/app-256.png" "${CMAKE_BINARY_DIR}/msix/Assets/Square44x44Logo.targetsize-256_altform-unplated.png"
+    # Copy the MSIX assets: every name and pixel size lives in the generated folder, produced
+    # by scripts/generate-msix-assets.mjs from src-app/assets/appicon.svg (committed, so the
+    # CMake build needs no Node). The file names carry the scale-/targetsize-qualifiers and
+    # MakePri indexes them from here.
+    COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_SOURCE_DIR}/assets/msix" "${CMAKE_BINARY_DIR}/msix/Assets"
     # Generate resources.pri using the config from assets folder
     # To generate a PRI config xml use: COMMAND MakePri.exe createconfig /cf "${CMAKE_SOURCE_DIR}/assets/priconfig.xml" /dq en-us /o
     COMMAND MakePri.exe new /pr "${CMAKE_BINARY_DIR}/msix" /cf "${CMAKE_SOURCE_DIR}/assets/priconfig.xml" /of "${CMAKE_BINARY_DIR}/msix/resources.pri" /o
