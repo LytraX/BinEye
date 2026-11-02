@@ -34,6 +34,13 @@ own; their changes are listed under the release they lead to. Versions follow
 - Windows: the uninstaller now removes the Start Menu folder and the debug log too. Your session
   and settings (`%APPDATA%\BinEye`) stay, like after any uninstall; the install guide says how
   to remove them.
+- Windows: the uninstaller now removes BinEye's `Software\Lytrax` registry entry too - the key
+  survives only if other Lytrax software uses it.
+- The Store app's icons (Start menu, taskbar, app list, Settings) are now the right pixel size
+  at every display scaling - the package carried icons that were scaled to the wrong sizes.
+- An error at start-up (a bad command-line argument, a file that is gone) is shown again even
+  when its message runs over several lines - such an error could get lost and BinEye opened
+  as if nothing happened.
 
 ## 2.0.0 – 2026-10-31
 
