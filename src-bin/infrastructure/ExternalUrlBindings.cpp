@@ -11,10 +11,63 @@
 #include <CoreFoundation/CoreFoundation.h>
 #include <ApplicationServices/ApplicationServices.h>
 #elif __linux__
-#include <cstdlib>
+#include <cerrno>
+#include <fcntl.h>
+#include <sys/wait.h>
+#include <unistd.h>
 #endif
 
 namespace ExternalUrlBindings {
+
+#if defined(__linux__)
+// Starts a program from an argv without a shell and without waiting for it: the classic double
+// fork. The grandchild is reparented to init when the middle process exits, so nothing becomes a
+// zombie even though we never wait for the launcher itself; waitpid() below only reaps the middle
+// process, which exits at once. The pipe write end carries the close-on-exec flag: a successful
+// execvp closes it and the read gets 0 bytes, a failed one reports exec's errno. So the result
+// says what is knowable here - xdg-open was started (its own exit, long after this returns, says
+// whether a browser handled the URL).
+static bool spawnWithoutShell(const char* const argv[]) {
+    int statusPipe[2];
+    if (pipe(statusPipe) != 0) {
+        return false;
+    }
+    if (fcntl(statusPipe[1], F_SETFD, FD_CLOEXEC) == -1) {
+        close(statusPipe[0]);
+        close(statusPipe[1]);
+        return false;
+    }
+
+    const pid_t middle = fork();
+    if (middle == -1) {
+        close(statusPipe[0]);
+        close(statusPipe[1]);
+        return false;
+    }
+    if (middle == 0) {
+        close(statusPipe[0]);
+        const pid_t child = fork();
+        if (child == 0) {
+            execvp(argv[0], const_cast<char* const*>(argv));
+            const int execErrno = errno;
+            // write() and _exit() are async-signal-safe: nothing between fork and exec runs
+            // anything else in this forked child of the GUI process.
+            (void)!write(statusPipe[1], &execErrno, sizeof(execErrno));
+            _exit(127);
+        }
+        _exit(child == -1 ? 1 : 0);
+    }
+
+    close(statusPipe[1]);
+    int execErrno = 0;
+    const ssize_t got = read(statusPipe[0], &execErrno, sizeof(execErrno));
+    close(statusPipe[0]);
+    int waitStatus = 0;
+    while (waitpid(middle, &waitStatus, 0) == -1 && errno == EINTR) {
+    }
+    return got == 0 && WIFEXITED(waitStatus) && WEXITSTATUS(waitStatus) == 0;
+}
+#endif
 
 bool openUrlInBrowser(const std::string& url) {
 #ifdef _WIN32
@@ -39,9 +92,12 @@ bool openUrlInBrowser(const std::string& url) {
     CFRelease(cfUrl);
     return status == noErr;
 #elif __linux__
-    // Linux: Try xdg-open
-    std::string command = "xdg-open \"" + url + "\" &";
-    return system(command.c_str()) == 0;
+    // Linux: xdg-open started with an argv, never through a shell. The old code built
+    // `system("xdg-open \"<url>\" &")`, and /bin/sh expanded what the URL contained before
+    // xdg-open saw it: a markdown link like https://x/$(touch /tmp/pwned) ran code as the user
+    // (task 68, H2). With execvp the URL is one literal argument, whatever it holds.
+    const char* const argv[] = {"xdg-open", url.c_str(), nullptr};
+    return spawnWithoutShell(argv);
 #else
     return false;
 #endif
