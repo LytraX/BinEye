@@ -1,5 +1,8 @@
 #include <filesystem>
 #include <string>
+// httplib.h before webview.h: on Linux, webview pulls in gtk/X11 headers that define macros
+// (e.g. Success, None) which break httplib.h if it gets parsed first.
+#include <httplib.h>
 #include <webview.h>
 
 #include "infrastructure/IconManager.h"
