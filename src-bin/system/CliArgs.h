@@ -2,7 +2,6 @@
 
 #include <string>
 #include <optional>
-#include <vector>
 #include <filesystem>
 #include <argparse/argparse.hpp>
 #include "../infrastructure/FrontPackageInfo.h"
@@ -12,8 +11,6 @@ namespace CliArgs {
         bool success = true;
         std::string errorMessage;
         std::optional<std::string> filePath;
-        bool showHelp = false;
-        bool showVersion = false;
     };
 
     /**
@@ -56,17 +53,5 @@ namespace CliArgs {
         }
 
         return result;
-    }
-
-    /**
-     * Get help text
-     */
-    inline std::string getHelpText() {
-        auto& pkg = FrontPackageInfo::instance();
-        argparse::ArgumentParser program(pkg.name(), pkg.version());
-        program.add_argument("file")
-            .help("Path to file to open")
-            .nargs(argparse::nargs_pattern::optional);
-        return program.help().str();
     }
 }

@@ -1,24 +1,10 @@
 #include "Server.h"
-#include <iostream>
-#include <fstream>
 #include <cstdlib>
 #include <cmrc/cmrc.hpp>
-#include "utils/PathUtils.h"
 #include "infrastructure/Console.h"
 #include "infrastructure/HostStorage.h"
 
 CMRC_DECLARE(assets); // Declare the resource namespace for "dist/"
-
-#ifdef BINEYE_DEBUG
-// Debug logging for development only
-std::filesystem::path logPath = std::filesystem::current_path() / "debug.log";
-static std::ofstream logFile(logPath, std::ios::trunc);
-// helper macro
-#define LOG(...) do { logFile << __VA_ARGS__ << std::endl; } while(0)
-#else
-// No-op in release builds
-#define LOG(...)
-#endif
 
 namespace Server {
 
@@ -49,9 +35,8 @@ std::unordered_map<std::string, std::string> mimeTypes = {
     // add more as needed
 };
 
-/// Initialize the server. Must be called before start().
-/// exePath: argv[0] path to determine dist location in release.
-void initialize(const std::filesystem::path& exePath) {
+/// Initialize the server (routes). Must be called before start().
+void initialize() {
     // Before the release catch-all route
     HostStorage::registerRoutes(svr);
 
@@ -62,28 +47,6 @@ void initialize(const std::filesystem::path& exePath) {
     isDev = false;
     auto fs = cmrc::assets::get_filesystem();
     fmtprint("[Server] Release mode: serving embedded static files\n");
-
-    // LOG("[CMRC Debug] Listing all embedded files:");
-    // try {
-    //     for (auto const& entry : fs.iterate_directory("")) {
-    //         LOG(" - " + entry.filename() +
-    //                (entry.is_directory() ? " (dir)" : " (file)"));
-    //
-    //         // If it's a directory, also list its contents
-    //         if (entry.is_directory()) {
-    //             try {
-    //                 for (auto const& subentry : fs.iterate_directory(entry.filename())) {
-    //                     LOG("   - " + entry.filename() + "/" + subentry.filename() +
-    //                            (subentry.is_directory() ? " (dir)" : " (file)"));
-    //                 }
-    //             } catch (const std::exception& e) {
-    //                 LOG("   Error listing directory: " + std::string(e.what()));
-    //             }
-    //         }
-    //     }
-    // } catch (const std::exception& e) {
-    //     LOG("[CMRC Debug] Error listing files: " + std::string(e.what()));
-    // }
 
     svr.Get(R"(.*)", [fs](const httplib::Request& req, httplib::Response& res) {
         std::string path = req.path;
@@ -113,7 +76,7 @@ void initialize(const std::filesystem::path& exePath) {
             const auto& mtype = (it != mimeTypes.end() ? it->second : "application/octet-stream");
             res.set_content(body, mtype);
         }
-        catch (const std::exception& e) {
+        catch (const std::exception&) {
             res.status = 404;
             res.set_content("Not Found", "text/plain");
         }
@@ -136,7 +99,7 @@ void initialize(const std::filesystem::path& exePath) {
     });
 }
 
-/// Start the HTTP server on localhost:8080.
+/// Start the HTTP server on a random free port on localhost.
 void start() {
     serverPort = svr.bind_to_any_port("localhost");
     fmtprint("[Server] Bound to port {}\n", serverPort);

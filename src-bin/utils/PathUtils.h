@@ -20,21 +20,4 @@ inline std::filesystem::path locateDevRootDir(const std::filesystem::path& argv0
     return dir;
 }
 
-inline std::filesystem::path locateProdRootDir(const std::filesystem::path& argv0) {
-    namespace fs = std::filesystem;
-    fs::path exe = fs::canonical(argv0);
-    fs::path dir = exe.parent_path();
-
-    return dir;
-}
-
-/// Returns the full path to index.html next to your executable.
-inline std::filesystem::path locateIndexHtml(const std::filesystem::path& argv0) {
-#ifdef BINEYE_DEBUG
-    return locateDevRootDir(argv0) / "../index.html";
-#else
-    return locateProdRootDir(argv0) / "index.html";
-#endif
-}
-
 } // namespace PathUtils

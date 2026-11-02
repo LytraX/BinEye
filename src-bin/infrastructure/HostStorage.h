@@ -25,8 +25,8 @@ constexpr const char* FILE_NAME = "storage.json";
 constexpr const char* ROUTE = "/__bineye/storage";
 
 /// The folder of the storage file: `%APPDATA%\BinEye` on Windows,
-/// `~/Library/Application Support/BinEye` on macOS, `$XDG_CONFIG_HOME/BinEye` (`~/.config/BinEye`)
-/// on Linux.
+/// `~/Library/Application Support/BinEye` on macOS, `$XDG_DATA_HOME/BinEye`
+/// (`~/.local/share/BinEye`) on Linux.
 std::filesystem::path directory();
 
 /// Registers the route that serves the file. Before any catch-all route.

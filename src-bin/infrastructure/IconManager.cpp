@@ -2,12 +2,8 @@
 #include <webview.h>
 #include <cmrc/cmrc.hpp>
 
-#ifdef _WIN32
-#include <windows.h>
-#include "resource.h"
-// #elif defined(__APPLE__)
-// #include <Cocoa/Cocoa.h>
-#elif defined(__linux__)
+// Windows needs no include: the window icon comes from the .rc resource.
+#ifdef __linux__
 #include <gtk/gtk.h>
 #endif
 
@@ -24,7 +20,7 @@ void IconManager::setIcon(webview::webview& w) {
 }
 
 #ifdef _WIN32
-void IconManager::setWindowsIcon(webview::webview& w) {
+void IconManager::setWindowsIcon(webview::webview&) {
     // Webview uses the icon from the .rc resource file
     // No programmatic setting needed - the icon is already embedded
     // and Windows will use it for the window, taskbar, etc.
@@ -32,25 +28,10 @@ void IconManager::setWindowsIcon(webview::webview& w) {
 #endif
 
 #ifdef __APPLE__
-void IconManager::setMacOSIcon(webview::webview& w) {
+void IconManager::setMacOSIcon(webview::webview&) {
     // macOS uses the app bundle icon automatically
     // The icon.icns file is handled by the bundle system
     // No programmatic setting needed for basic app icon
-
-    // If you need to set it programmatically:
-    /*
-    auto window_result = w.window();
-    if (!window_result.has_error()) {
-        id window = static_cast<id>(window_result.value());
-        NSString* imagePath = [[NSBundle mainBundle] pathForResource:@"icon" ofType:@"icns"];
-        if (imagePath) {
-            NSImage* icon = [[NSImage alloc] initWithContentsOfFile:imagePath];
-            if (icon) {
-                [NSApp setApplicationIconImage:icon];
-            }
-        }
-    }
-    */
 }
 #endif
 
@@ -84,7 +65,7 @@ void IconManager::setLinuxIcon(webview::webview& w) {
             if (pixbuf) {
                 icon_list = g_list_append(icon_list, pixbuf);
             }
-        } catch (const std::exception& e) {
+        } catch (const std::exception&) {
             // Icon file not found, continue with next size
         }
     }
@@ -96,4 +77,3 @@ void IconManager::setLinuxIcon(webview::webview& w) {
     }
 }
 #endif
-// Test comment

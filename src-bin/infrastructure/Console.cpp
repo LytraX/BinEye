@@ -44,7 +44,7 @@ TeeStreamBuf::~TeeStreamBuf() {
 
 int TeeStreamBuf::overflow(int c) {
     if (c != EOF) {
-        *pptr() = c;
+        *pptr() = static_cast<char>(c);
         pbump(1);
     }
 
