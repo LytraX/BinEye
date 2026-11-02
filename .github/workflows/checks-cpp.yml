@@ -1,0 +1,82 @@
+name: Checks (C++)
+
+# Compile-only check of the desktop host (src-bin) on Linux, for pull requests that touch the host
+# sources, CMake, the vcpkg manifest or the overlay triplets. The Linux build is the one place the
+# gtk/X11 headers and httplib.h meet (task 68 watched an include-order break survive four
+# Windows-green commits, and the full build.yml linux job runs only on tags/manual dispatch, so it
+# never saw it). This runs only the compile - no AppImage, no artifacts, no run - on a fresh PR
+# that could regress it. It reuses build.yml's linux recipe: the pinned webview fork at WEBVIEW_REF
+# and the vcpkg binary cache. macOS minutes cost x10, so there is no macOS job here; a mac build
+# stays a build.yml concern.
+
+on:
+  pull_request:
+    branches: [master, 'release/**']
+    paths:
+      - 'src-bin/**'
+      - 'CMakeLists.txt'
+      - 'cmake/**'
+      - 'vcpkg.json'
+      - 'vcpkg-configuration.json'
+      - 'triplets/**'
+      - '.github/workflows/checks-cpp.yml'
+      - '.github/actions/setup-vcpkg/**'
+
+permissions:
+  contents: read
+
+# One run per branch or PR: a new push cancels the run it supersedes
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Same fork commit as build.yml (the desktop app's webview). Keep the two in step.
+  WEBVIEW_REF: 3fc4cd13e24ed033bc2f19320bb890d45a24a398
+
+jobs:
+  linux-compile:
+    name: linux-compile
+    # ubuntu-22.04 to match build.yml's linux job (same glibc, same apt packages, same ABI)
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Checkout webview
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: clytras/webview
+          ref: ${{ env.WEBVIEW_REF }}
+          path: webview
+          persist-credentials: false
+
+      # The GTK 3 / WebKitGTK 4.1 dev packages the CMake find (gtk+-3.0, webkit2gtk-4.1)
+      - name: Install packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ninja-build pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev
+
+      - name: Setup vcpkg
+        uses: ./.github/actions/setup-vcpkg
+        with:
+          cache-key: linux
+
+      # The C++ build embeds dist/ (CMakeRC). A compile check needs no real app - one index.html
+      # gives the asset library a file to embed, so this stays fast and needs no Node.
+      - name: Give the asset library a file
+        run: |
+          mkdir -p dist
+          printf '<!doctype html><title>compile check</title>\n' > dist/index.html
+
+      - name: Configure and build (compile-only)
+        run: |
+          cmake --version
+          cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_TOOLCHAIN_FILE="$VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" \
+            -DVCPKG_TARGET_TRIPLET=x64-linux \
+            -DWEBVIEW_SOURCE_DIR="$GITHUB_WORKSPACE/webview"
+          cmake --build build
