@@ -18,7 +18,11 @@ function inputs(values: Record<string, ComputedValue>): NodeInputs {
   };
 }
 
-const v = (value: bigint, bits: 8 | 16 | 32 | 64): ComputedValue => ({ value, bits });
+const v = (value: bigint, bits: 8 | 16 | 32 | 64): ComputedValue => ({
+  value,
+  bits,
+  signed: false,
+});
 
 describe('composeParts', () => {
   it('places each part at its index, the first one the least significant', () => {
@@ -27,7 +31,7 @@ describe('composeParts', () => {
       PORTS.slice(0, 2),
       32
     );
-    expect(value).toEqual({ value: 0x123456789abcdef0n, bits: 64 });
+    expect(value).toEqual({ value: 0x123456789abcdef0n, bits: 64, signed: false });
   });
 
   it('takes an unconnected input as 0', () => {
@@ -36,7 +40,7 @@ describe('composeParts', () => {
       PORTS,
       16
     );
-    expect(value).toEqual({ value: 0xabcd000012345678n, bits: 64 });
+    expect(value).toEqual({ value: 0xabcd000012345678n, bits: 64, signed: false });
   });
 
   it('zero-extends an input narrower than its part', () => {
@@ -45,7 +49,7 @@ describe('composeParts', () => {
       PORTS.slice(0, 2),
       16
     );
-    expect(value).toEqual({ value: 0x00340012n, bits: 32 });
+    expect(value).toEqual({ value: 0x00340012n, bits: 32, signed: false });
   });
 
   it('has no value when a connected input has none', () => {
@@ -68,6 +72,7 @@ describe('composeParts', () => {
     expect(composeParts(inputs({ 'input-2': v(0xffn, 8) }), PORTS, 8)).toEqual({
       value: 0xff0000n,
       bits: 32,
+      signed: false,
     });
   });
 });

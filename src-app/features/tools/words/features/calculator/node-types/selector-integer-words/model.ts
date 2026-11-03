@@ -43,8 +43,11 @@ function extractWord(
   const wordMask = (1n << BigInt(bits)) - 1n;
   return {
     value: (input.value >> BigInt(startBit)) & wordMask,
-    // Selector word sizes are valid resolutions, except 4-bit words (of an 8-bit input): 8
+    // Selector word sizes are valid resolutions, except 4-bit words (of an 8-bit input): 8.
+    // The floor is deliberate - the same rule keeps a 1-bit value (a value width, OPERATION.md
+    // "1-bit values") out of a stored word size: this is the one floor that must stay load-bearing
     bits: bits >= 8 ? (bits as BitIntResolution) : 8,
+    signed: false,
   };
 }
 

@@ -102,5 +102,30 @@ export default {
       'shift-right': '>>',
       'shift-right-unsigned': '>>>',
     },
+    // The names behind the symbols: palette entries only, never a node header or an export
+    operationNames: {
+      'bitwise-and': 'And',
+      'bitwise-or': 'Or',
+      'bitwise-xor': 'Xor',
+      'bitwise-not': 'Not',
+      'shift-left': 'Shift left',
+      'shift-right': 'Shift right',
+      'shift-right-unsigned': 'Shift right, zeros',
+    },
+    // The five operation menu buttons on toolbar bar 1
+    operationsMenu: {
+      logic: 'Logic',
+      math: 'Math',
+      bits: 'Bits',
+      compare: 'Compare',
+      width: 'Width',
+    },
+    // The operations' port tooltips (the translatable half of a port)
+    operationPort: {
+      value: 'Value',
+      valueToShift: 'Value to shift',
+      shiftBy: 'Bits to shift by',
+      result: 'Result',
+    },
   },
 };

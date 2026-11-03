@@ -61,7 +61,11 @@ export class BitInt {
     return bits;
   }
 
-  /** Pick smallest supported resolution that can hold bitLength bits */
+  /**
+   * Pick smallest supported resolution that can hold bitLength bits. The floor at 8 is deliberate:
+   * 1 is a value width (OPERATION.md, "1-bit values"), and a value that passes through here comes
+   * back 8 bits with its pattern unchanged - the same rule as the compact number view's copy.
+   */
   private static pickResolution(bits: number): BitIntResolution {
     if (bits <= 8) return 8;
     if (bits <= 16) return 16;

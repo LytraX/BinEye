@@ -29,7 +29,7 @@ export function swapBytes(input: ComputedValue): ComputedValue {
   for (let i = 0; i < count; i++) {
     value |= ((input.value >> BigInt(8 * i)) & 0xffn) << BigInt(8 * (count - 1 - i));
   }
-  return { value, bits: input.bits };
+  return { value, bits: input.bits, signed: false };
 }
 
 /** The bytes of a value in upper-case hex, most significant first (`12`, `34`, `56`, `78`) */

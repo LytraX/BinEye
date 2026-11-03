@@ -242,7 +242,9 @@ export const useCalculatorStore = create<CalculatorStore>((set, get) => {
       } else if (isValueNumberNode(node)) {
         documentStore().setNumberNodeValue(get().sheetId, nodeId, {
           int,
-          intResolution: resolution ?? node.intResolution,
+          // A Number's stored width is always a width a file can hold (1-bit values exist, but
+          // never as a Number's `intResolution`)
+          intResolution: (resolution ?? node.intResolution) as Resolution,
         });
       }
     },

@@ -171,9 +171,9 @@ describe('Integer Words outputs vs input width', () => {
   it('makes the same connections valid again with a 64-bit input', () => {
     const { values, invalidPorts } = evaluate(setup(64, 0x1122334455667788n));
     expect(invalidPorts.size).toBe(0);
-    expect(values.get('m32')).toEqual({ value: 0x11223344n, bits: 32 });
-    expect(values.get('m16')).toEqual({ value: 0x1122n, bits: 16 });
-    expect(values.get('m8')).toEqual({ value: 0x11n, bits: 8 });
+    expect(values.get('m32')).toEqual({ value: 0x11223344n, bits: 32, signed: false });
+    expect(values.get('m16')).toEqual({ value: 0x1122n, bits: 16, signed: false });
+    expect(values.get('m8')).toEqual({ value: 0x11n, bits: 8, signed: false });
   });
 
   it('does not mark outputs when the selector has no input', () => {
@@ -209,7 +209,7 @@ describe('Color RGBA selector input width', () => {
   it('accepts a 32-bit input', () => {
     const { values, invalidPorts } = evaluate(setup(32, 0xaabbccddn));
     expect(invalidPorts.size).toBe(0);
-    expect(values.get('m')).toEqual({ value: 0xccn, bits: 8 });
+    expect(values.get('m')).toEqual({ value: 0xccn, bits: 8, signed: false });
   });
 });
 
@@ -285,7 +285,7 @@ describe('loops', () => {
     expect(values.get('not1')).toBeNull();
     expect(values.get('not2')).toBeNull();
     expect(values.get('m')).toBeNull();
-    expect(values.get('n')).toEqual({ value: 1n, bits: 8 });
+    expect(values.get('n')).toEqual({ value: 1n, bits: 8, signed: false });
   });
 
   it('finds a node connected to itself', () => {
@@ -340,6 +340,6 @@ describe('Number Link with a missing sheet', () => {
     ]);
     const { values, invalidPorts } = evaluate(setup(), sheets);
     expect(invalidPorts.size).toBe(0);
-    expect(values.get('m')).toEqual({ value: 0xff0000ffn, bits: 32 });
+    expect(values.get('m')).toEqual({ value: 0xff0000ffn, bits: 32, signed: false });
   });
 });

@@ -42,7 +42,9 @@ export function composeParts(
     value |= part.value << BigInt(index * partBits);
   }
 
-  return connected ? { value, bits: (partBits * ports.length) as BitIntResolution } : null;
+  return connected
+    ? { value, bits: (partBits * ports.length) as BitIntResolution, signed: false }
+    : null;
 }
 
 /** The inputs among `ports` whose value is wider than their part (red; the composer has no value) */

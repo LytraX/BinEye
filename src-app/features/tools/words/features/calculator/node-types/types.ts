@@ -124,7 +124,11 @@ export type PaletteGroup =
   | 'composer'
   | 'converter'
   | 'monitor'
-  | 'operation';
+  | 'operation-logic'
+  | 'operation-math'
+  | 'operation-bits'
+  | 'operation-compare'
+  | 'operation-width';
 
 /** A toolbar entry that creates a node of the kind */
 export interface PaletteItem<O> {
@@ -133,6 +137,8 @@ export interface PaletteItem<O> {
   order: number;
   /** Button or menu item label */
   labelKey: TranslationKey;
+  /** Menu entries show `symbol  name`: the name beside the label (operations only) */
+  nameKey?: TranslationKey;
   /** Button colour when it isn't the kind's */
   colorToken?: NodeColorToken;
   /** The node links a number sheet: the entry opens a menu of number sheets first */

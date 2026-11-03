@@ -41,10 +41,20 @@ export function getNumberNodeValue(
 ): ComputedValue {
   if (isReferencedNumberNode(node)) {
     const sheet = references.get(node.refId);
-    return sheet ? { value: sheet.int, bits: sheet.intResolution } : null;
+    return sheet
+      ? {
+          value: sheet.int,
+          bits: sheet.intResolution,
+          signed: isTopSigned(sheet.signMap, sheet.intResolution),
+        }
+      : null;
   }
   if (isValueNumberNode(node)) {
-    return { value: node.int, bits: node.intResolution };
+    return {
+      value: node.int,
+      bits: node.intResolution,
+      signed: isTopSigned(node.signMap, node.intResolution),
+    };
   }
   return null;
 }

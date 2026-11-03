@@ -62,7 +62,11 @@ function PaletteButtonMenu({ button }: { button: PaletteButton }) {
   let content: ReactElement[] = [];
   if (button.type === 'menu') {
     content = button.entries.map(entry => (
-      <ContextMenu.Item key={entry.id} label={t(entry.labelKey)} onAction={handleNewNode(entry)} />
+      <ContextMenu.Item
+        key={entry.id}
+        label={entry.nameKey ? `${t(entry.labelKey)}  ${t(entry.nameKey)}` : t(entry.labelKey)}
+        onAction={handleNewNode(entry)}
+      />
     ));
   } else {
     const { entry } = button;

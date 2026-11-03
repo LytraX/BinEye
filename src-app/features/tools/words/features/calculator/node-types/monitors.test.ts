@@ -13,7 +13,11 @@ import {
   NumberMonitorNode,
 } from './monitor-number/model';
 
-const value = (v: bigint, bits: 8 | 16 | 32 | 64 | 1024): ComputedValue => ({ value: v, bits });
+const value = (v: bigint, bits: 8 | 16 | 32 | 64 | 1024): ComputedValue => ({
+  value: v,
+  bits,
+  signed: false,
+});
 
 const numberMonitor = (fields: Partial<NumberMonitorNode> = {}): NumberMonitorNode => ({
   id: 'mon',

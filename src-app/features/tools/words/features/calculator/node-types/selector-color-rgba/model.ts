@@ -78,7 +78,7 @@ export const colorRGBASelectorModel: NodeKindModel<
     const valid = input !== null && isColorRGBAInputWidthValid(input.bits);
     return RGBA_OUTPUTS.map(([port, startBit]) => [
       port,
-      valid ? { value: (input.value >> BigInt(startBit)) & 0xffn, bits: 8 } : null,
+      valid ? { value: (input.value >> BigInt(startBit)) & 0xffn, bits: 8, signed: false } : null,
     ]);
   },
 

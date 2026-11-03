@@ -1,4 +1,5 @@
 import { useCallback } from 'react';
+import { Resolution } from '@shared/format/document';
 import { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import { getCalculatorNodes, useCalculatorStore } from '@/words/stores/calculator-store';
 import { Edge, sourceOf } from '../../graph/edges';
@@ -31,7 +32,9 @@ export function useBitsMapperHandler({
       if (sourceNode.refId !== null) {
         setNumberNodeValue(sourceNode.id, newValue);
       } else if (value) {
-        setNumberNodeValue(sourceNode.id, newValue, value.bits);
+        // The mapper's width is its source Number's stored width, which is always a width a file
+        // can hold (1-bit values exist, but never as a Number's `intResolution`)
+        setNumberNodeValue(sourceNode.id, newValue, value.bits as Resolution);
       }
     },
     [node, edges, value, setNumberNodeValue]

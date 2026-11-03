@@ -77,7 +77,7 @@ describe('Color RGBA Composer: value', () => {
       b: [0x34n, 8],
       a: [0x12n, 8],
     });
-    expect(output).toEqual({ value: 0x12345678n, bits: 32 });
+    expect(output).toEqual({ value: 0x12345678n, bits: 32, signed: false });
     expect(invalid).toEqual([]);
     // #RRGGBBAA
     expect(colorMonitorColor(output)).toMatchObject({ r: 0x78, g: 0x56, b: 0x34, a: 0x12 });
@@ -87,6 +87,7 @@ describe('Color RGBA Composer: value', () => {
     expect(evaluate({ r: [0x78n, 8], g: [0x56n, 8], b: [0x34n, 8] }).output).toEqual({
       value: 0x00345678n,
       bits: 32,
+      signed: false,
     });
   });
 
@@ -100,7 +101,7 @@ describe('Color RGBA Composer: value', () => {
     expect(wide.invalid).toEqual([portKey({ node: 'comp', port: 'input-g' })]);
 
     expect(evaluate({ r: [0x78n, 8], g: [0x56n, 8] })).toEqual({
-      output: { value: 0x5678n, bits: 32 },
+      output: { value: 0x5678n, bits: 32, signed: false },
       invalid: [],
     });
   });
