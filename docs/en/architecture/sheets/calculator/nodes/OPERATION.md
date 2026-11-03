@@ -1,6 +1,6 @@
 # Operation Nodes
 
-Status: Proposed (awaiting approval)
+Status: Approved (the user, 2026-11-03). Implementation in 4.1.0
 
 An operation takes one or more values and sends one value of the same kind of data, calculated: bits
 combined, numbers added, a value shifted, a comparison made. Operations are the calculator's
