@@ -2,6 +2,7 @@ import React, { useMemo, useRef, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, Typography } from '@mui/joy';
 import cc from 'classcat';
+import { Resolution } from '@shared/format/document';
 import { BitIntResolution } from '@shared/tools/words/domain/blocks';
 import { CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
 import { useCalculatorStore } from '@/words/stores/calculator-store';
@@ -55,8 +56,9 @@ const NumberNodeComponent: React.FC<KindNodeProps> = ({
   // Memoize handlers to avoid recreating on every render
   const handleValueChange = useCallback(
     (value: bigint, metadata?: { signed: boolean; bits: BitIntResolution }) => {
-      // A Number keeps the resolution the input chose; a Number Link writes its sheet
-      setNumberNodeValue(node.id, value, metadata?.bits);
+      // A Number keeps the resolution the input chose; a Number Link writes its sheet. The
+      // chosen width is a stored width: the input only offers widths a file can hold
+      setNumberNodeValue(node.id, value, metadata?.bits as Resolution | undefined);
 
       // Update the sign if metadata is provided (auto-adapt mode)
       if (metadata) {

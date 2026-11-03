@@ -182,24 +182,32 @@ describe('Bit Range: values', () => {
 
   it('each range is (input >> start) & mask(length), as wide as the smallest resolution', () => {
     const { value } = evaluate(node, [0x12345678n, 32]);
-    expect(value('low')).toEqual({ value: 0x78n, bits: 8 });
-    expect(value('nibbles')).toEqual({ value: 0x67n, bits: 8 });
-    expect(value('bit31')).toEqual({ value: 0n, bits: 8 });
-    expect(value('top')).toEqual({ value: 0x12n, bits: 8 });
+    expect(value('low')).toEqual({ value: 0x78n, bits: 8, signed: false });
+    expect(value('nibbles')).toEqual({ value: 0x67n, bits: 8, signed: false });
+    expect(value('bit31')).toEqual({ value: 0n, bits: 8, signed: false });
+    expect(value('top')).toEqual({ value: 0x12n, bits: 8, signed: false });
     // Bits 6–9 of 0x678 (0b0110_0111_1000) cross the byte boundary: 0b1001
-    expect(value('cross')).toEqual({ value: 0b1001n, bits: 8 });
-    expect(value('all')).toEqual({ value: 0x12345678n, bits: 32 });
-    expect(value('bit0')).toEqual({ value: 0n, bits: 8 });
-    expect(evaluate(node, [0x80000001n, 32]).value('bit31')).toEqual({ value: 1n, bits: 8 });
-    expect(evaluate(node, [0x80000001n, 32]).value('bit0')).toEqual({ value: 1n, bits: 8 });
+    expect(value('cross')).toEqual({ value: 0b1001n, bits: 8, signed: false });
+    expect(value('all')).toEqual({ value: 0x12345678n, bits: 32, signed: false });
+    expect(value('bit0')).toEqual({ value: 0n, bits: 8, signed: false });
+    expect(evaluate(node, [0x80000001n, 32]).value('bit31')).toEqual({
+      value: 1n,
+      bits: 8,
+      signed: false,
+    });
+    expect(evaluate(node, [0x80000001n, 32]).value('bit0')).toEqual({
+      value: 1n,
+      bits: 8,
+      signed: false,
+    });
   });
 
   it('a range of a 1024-bit input', () => {
     const wide = selector([range('high', 1016, 8), range('full', 0, 1024)]);
     const input = (0xabn << 1016n) | 1n;
     const { value } = evaluate(wide, [input, 1024]);
-    expect(value('high')).toEqual({ value: 0xabn, bits: 8 });
-    expect(value('full')).toEqual({ value: input, bits: 1024 });
+    expect(value('high')).toEqual({ value: 0xabn, bits: 8, signed: false });
+    expect(value('full')).toEqual({ value: input, bits: 1024, signed: false });
   });
 
   it('without an input, the ranges carry no value and nothing is invalid', () => {
@@ -214,7 +222,7 @@ describe('Bit Range: validity', () => {
     const node = selector([range('low', 0, 8), range('high', 8, 8), range('top', 24, 8)]);
 
     const narrow = evaluate(node, [0x1234n, 16]);
-    expect(narrow.value('high')).toEqual({ value: 0x12n, bits: 8 });
+    expect(narrow.value('high')).toEqual({ value: 0x12n, bits: 8, signed: false });
     expect(narrow.value('top')).toBeNull();
     expect([...narrow.invalidKeys]).toEqual([portKey({ node: 'sel', port: 'top' })]);
 
@@ -223,10 +231,10 @@ describe('Bit Range: validity', () => {
       portKey({ node: 'sel', port: 'high' }),
       portKey({ node: 'sel', port: 'top' }),
     ]);
-    expect(tooNarrow.value('low')).toEqual({ value: 0x12n, bits: 8 });
+    expect(tooNarrow.value('low')).toEqual({ value: 0x12n, bits: 8, signed: false });
 
     const wide = evaluate(node, [0x12345678n, 32]);
     expect(wide.invalidKeys.size).toBe(0);
-    expect(wide.value('top')).toEqual({ value: 0x12n, bits: 8 });
+    expect(wide.value('top')).toEqual({ value: 0x12n, bits: 8, signed: false });
   });
 });

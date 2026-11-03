@@ -1,4 +1,9 @@
-import { maskInt, normalizeNumberDefinitions, NumberSheetV2 } from '@shared/format/document';
+import {
+  maskInt,
+  normalizeNumberDefinitions,
+  NumberSheetV2,
+  Resolution,
+} from '@shared/format/document';
 import { BitIntResolution, BitOperations } from '@shared/tools/words/domain/blocks';
 import {
   CalculatorNode,
@@ -8,7 +13,7 @@ import {
   CalculatorNodeTypes,
 } from '@shared/tools/words/domain/nodes';
 import { computeNodeValues, getNodeValue } from './use-node-values';
-import { shiftValue } from '../node-types/operation/model';
+import { shiftValue } from '../node-types/operation/operations';
 import { connect as graphConnect, Edge, PortRef } from '../graph/edges';
 import { parseIntegerWordsPortId, sameSelection } from '../node-types/selector-integer-words/ports';
 
@@ -25,7 +30,8 @@ function number(id: string, value: bigint, bits: BitIntResolution, signed = fals
     type: CalculatorNodeTypes.Number,
     refId: null,
     int: maskInt(value, bits),
-    intResolution: bits,
+    // these tests store file widths (8..1024), never the 1-bit value width
+    intResolution: bits as Resolution,
     signMap: signMapOf(bits, signed),
   };
 }
@@ -45,9 +51,10 @@ function reference(
     displayName: id,
     type: 'number',
     int: maskInt(value, bits),
-    intResolution: bits,
+    // sheets store file widths (8..1024), never the 1-bit value width
+    intResolution: bits as Resolution,
     signMap: signMapOf(bits, signed),
-    numberDefinitions: normalizeNumberDefinitions(bits, []),
+    numberDefinitions: normalizeNumberDefinitions(bits as Resolution, []),
   };
 }
 
@@ -129,14 +136,34 @@ const mask = (bits: number) => (1n << BigInt(bits)) - 1n;
 describe('Number nodes', () => {
   it('atomic: its value and resolution', () => {
     const result = evaluate([number('n', 0x1234n, 16)], new Map());
-    expect(result.valueCache.get('n')).toEqual({ value: 0x1234n, bits: 16 });
+    expect(result.valueCache.get('n')).toEqual({ value: 0x1234n, bits: 16, signed: false });
     expect(result.bitResolutionMap.get('n')).toBe(16);
+  });
+
+  it('signed: the value carries the sign of the top word, its own or the sheet’s', () => {
+    expect(values([number('n', 0x80n, 8, true)]).get('n')).toEqual({
+      value: 0x80n,
+      bits: 8,
+      signed: true,
+    });
+    expect(values([number('n', 0x80n, 8)]).get('n')).toEqual({
+      value: 0x80n,
+      bits: 8,
+      signed: false,
+    });
+
+    const sheets = new Map([['s', reference('s', 0x8000n, 16, true)]]);
+    expect(values([numberLink('l', 's')], sheets).get('l')).toEqual({
+      value: 0x8000n,
+      bits: 16,
+      signed: true,
+    });
   });
 
   it('linked: the referenced sheet value and resolution', () => {
     const sheets = new Map([['sheet-1', reference('sheet-1', 0xdeadbeefn, 32)]]);
     const result = evaluate([numberLink('l', 'sheet-1')], sheets);
-    expect(result.valueCache.get('l')).toEqual({ value: 0xdeadbeefn, bits: 32 });
+    expect(result.valueCache.get('l')).toEqual({ value: 0xdeadbeefn, bits: 32, signed: false });
     expect(result.bitResolutionMap.get('l')).toBe(32);
   });
 
@@ -159,7 +186,7 @@ describe('Number nodes', () => {
   it('a monitor shows its source value', () => {
     const nodes = [number('n', 0x2an, 8), monitor('m')];
     connect(nodes, 'n:output', 'm:input');
-    expect(values(nodes).get('m')).toEqual({ value: 0x2an, bits: 8 });
+    expect(values(nodes).get('m')).toEqual({ value: 0x2an, bits: 8, signed: false });
   });
 });
 
@@ -193,7 +220,7 @@ describe('AND / OR / XOR', () => {
     const bits = Math.max(...used.map(([, b]) => b));
     const expected = used.map(([v]) => v).reduce(fold[op as keyof typeof fold]) & mask(bits);
 
-    expect(values(nodes).get('op')).toEqual({ value: expected, bits });
+    expect(values(nodes).get('op')).toEqual({ value: expected, bits, signed: false });
   });
 
   it.each([
@@ -204,7 +231,7 @@ describe('AND / OR / XOR', () => {
     const nodes = [operation('op', op, 2), number('a', 0xffn, 8), number('b', 0x0f0fn, 16)];
     connect(nodes, 'a:output', 'op:input-a');
     connect(nodes, 'b:output', 'op:input-b');
-    expect(values(nodes).get('op')).toEqual({ value: expected, bits: 16 });
+    expect(values(nodes).get('op')).toEqual({ value: expected, bits: 16, signed: false });
   });
 
   it('results are unsigned: signed operands are not sign-extended', () => {
@@ -215,7 +242,7 @@ describe('AND / OR / XOR', () => {
     ];
     connect(nodes, 'a:output', 'op:input-a');
     connect(nodes, 'b:output', 'op:input-b');
-    expect(values(nodes).get('op')).toEqual({ value: 0xf1n, bits: 16 });
+    expect(values(nodes).get('op')).toEqual({ value: 0xf1n, bits: 16, signed: false });
   });
 
   it('computes with the connected inputs only; fewer than two gives no value', () => {
@@ -225,7 +252,7 @@ describe('AND / OR / XOR', () => {
 
     nodes.push(number('c', 0xffn, 8));
     connect(nodes, 'c:output', 'op:input-c');
-    expect(values(nodes).get('op')).toEqual({ value: 0xf0n, bits: 8 });
+    expect(values(nodes).get('op')).toEqual({ value: 0xf0n, bits: 8, signed: false });
   });
 });
 
@@ -237,7 +264,7 @@ describe('NOT', () => {
   ] as const)('NOT %s (%i-bit)', (value, bits, expected) => {
     const nodes = [operation('not', BitOperations.BitwiseNot), number('a', value, bits)];
     connect(nodes, 'a:output', 'not:input-a');
-    expect(values(nodes).get('not')).toEqual({ value: expected, bits });
+    expect(values(nodes).get('not')).toEqual({ value: expected, bits, signed: false });
   });
 
   it('without an input gives no value', () => {
@@ -293,6 +320,7 @@ describe('shifts', () => {
     expect(shift(op, w, amount, signed)).toEqual({
       value: expected(op, w, amount, signed),
       bits: w,
+      signed: false,
     });
   });
 
@@ -303,8 +331,8 @@ describe('shifts', () => {
       connect(nodes, 'b:output', 'op:input-b');
       return values(nodes).get('op');
     };
-    expect(run(BitOperations.ShiftRight)).toEqual({ value: 0xfcn, bits: 8 });
-    expect(run(BitOperations.ShiftRightUnsigned)).toEqual({ value: 60n, bits: 8 });
+    expect(run(BitOperations.ShiftRight)).toEqual({ value: 0xfcn, bits: 8, signed: false });
+    expect(run(BitOperations.ShiftRightUnsigned)).toEqual({ value: 60n, bits: 8, signed: false });
   });
 
   it('a signed but positive A shifts in zeros with >>', () => {
@@ -321,10 +349,10 @@ describe('shifts', () => {
     ];
     connect(nodes, 'a:output', 'op:input-a');
     connect(nodes, 'b:output', 'op:input-b');
-    expect(values(nodes, sheets).get('op')).toEqual({ value: 0xf800n, bits: 16 });
+    expect(values(nodes, sheets).get('op')).toEqual({ value: 0xf800n, bits: 16, signed: false });
 
     sheets.set('s', reference('s', 0x8000n, 16, false));
-    expect(values(nodes, sheets).get('op')).toEqual({ value: 0x0800n, bits: 16 });
+    expect(values(nodes, sheets).get('op')).toEqual({ value: 0x0800n, bits: 16, signed: false });
   });
 
   it('an A from another node type is unsigned', () => {
@@ -338,7 +366,7 @@ describe('shifts', () => {
     connect(nodes, 'n:output', 'not:input-a');
     connect(nodes, 'not:output', 'op:input-a');
     connect(nodes, 'b:output', 'op:input-b');
-    expect(values(nodes).get('op')).toEqual({ value: 0x3cn, bits: 8 });
+    expect(values(nodes).get('op')).toEqual({ value: 0x3cn, bits: 8, signed: false });
   });
 
   it('a huge amount on a wide A does not throw', () => {
@@ -360,7 +388,7 @@ describe('Bits mapper', () => {
   it('shows its source value', () => {
     const nodes = [number('n', 0xabcdn, 16), mapper('m', CalculatorNodeMapperTypes.Bits)];
     connect(nodes, 'n:mapper-a', 'm:input-mapper');
-    expect(values(nodes).get('m')).toEqual({ value: 0xabcdn, bits: 16 });
+    expect(values(nodes).get('m')).toEqual({ value: 0xabcdn, bits: 16, signed: false });
   });
 
   it('without a source has no value', () => {
@@ -374,14 +402,14 @@ describe('Color32 mapper', () => {
   it('valid C32 source: its 32-bit value', () => {
     const nodes = [color32(), number('c', 0xaabbccddn, 32)];
     connect(nodes, 'c:mapper-a', 'm:input-color32');
-    expect(values(nodes).get('m')).toEqual({ value: 0xaabbccddn, bits: 32 });
+    expect(values(nodes).get('m')).toEqual({ value: 0xaabbccddn, bits: 32, signed: false });
   });
 
   it('linked C32 source: the reference value', () => {
     const sheets = new Map([['s', reference('s', 0xff0000ffn, 32)]]);
     const nodes = [color32(), numberLink('c', 's')];
     connect(nodes, 'c:mapper-a', 'm:input-color32');
-    expect(values(nodes, sheets).get('m')).toEqual({ value: 0xff0000ffn, bits: 32 });
+    expect(values(nodes, sheets).get('m')).toEqual({ value: 0xff0000ffn, bits: 32, signed: false });
   });
 
   it.each([
@@ -398,7 +426,7 @@ describe('Color32 mapper', () => {
     const nodes = [color32(), number('c', 0x11223344n, 32), number('r', 0xffn, 8)];
     connect(nodes, 'c:mapper-a', 'm:input-color32');
     connect(nodes, 'r:mapper-a', 'm:input-r');
-    expect(values(nodes).get('m')).toEqual({ value: 0x11223344n, bits: 32 });
+    expect(values(nodes).get('m')).toEqual({ value: 0x11223344n, bits: 32, signed: false });
   });
 
   it('composes R = bits 0-7, G = 8-15, B = 16-23, A = 24-31', () => {
@@ -410,14 +438,14 @@ describe('Color32 mapper', () => {
       number('a', 0x44n, 8),
     ];
     for (const ch of ['r', 'g', 'b', 'a']) connect(nodes, `${ch}:mapper-a`, `m:input-${ch}`);
-    expect(values(nodes).get('m')).toEqual({ value: 0x44332211n, bits: 32 });
+    expect(values(nodes).get('m')).toEqual({ value: 0x44332211n, bits: 32, signed: false });
   });
 
   it('missing and invalid channels are 0', () => {
     const nodes = [color32(), number('g', 0x22n, 8), number('a', 0x4444n, 16)];
     connect(nodes, 'g:mapper-a', 'm:input-g');
     connect(nodes, 'a:mapper-a', 'm:input-a');
-    expect(values(nodes).get('m')).toEqual({ value: 0x00002200n, bits: 32 });
+    expect(values(nodes).get('m')).toEqual({ value: 0x00002200n, bits: 32, signed: false });
   });
 
   it('no valid source at all: null', () => {
@@ -444,7 +472,7 @@ describe('Integer Words selector', () => {
     ];
     connect(nodes, 'n:output', 's:input');
     connect(nodes, `s:${pointId}`, 'm:input');
-    expect(values(nodes).get('m')).toEqual({ value, bits });
+    expect(values(nodes).get('m')).toEqual({ value, bits, signed: false });
   });
 
   it('4-bit words of an 8-bit input come out as 8-bit values', () => {
@@ -458,8 +486,8 @@ describe('Integer Words selector', () => {
     connect(nodes, 's:output-4-0', 'lo:input');
     connect(nodes, 's:output-4-1', 'hi:input');
     const result = values(nodes);
-    expect(result.get('lo')).toEqual({ value: 0xbn, bits: 8 });
-    expect(result.get('hi')).toEqual({ value: 0xan, bits: 8 });
+    expect(result.get('lo')).toEqual({ value: 0xbn, bits: 8, signed: false });
+    expect(result.get('hi')).toEqual({ value: 0xan, bits: 8, signed: false });
   });
 });
 
@@ -477,6 +505,6 @@ describe('Color RGBA selector', () => {
     ];
     connect(nodes, 'n:output', 's:input');
     connect(nodes, `s:${pointId}`, 'm:input');
-    expect(values(nodes).get('m')).toEqual({ value, bits: 8 });
+    expect(values(nodes).get('m')).toEqual({ value, bits: 8, signed: false });
   });
 });

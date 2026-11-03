@@ -38,7 +38,7 @@ export const COLOR32_MAPPER_CHANNEL_INPUTS: Record<ColorRGBAKey, string> = {
 export function computeColor32MapperValue(inputs: PortValues): ComputedValue {
   if (inputs.has('input-color32')) {
     const source = inputs.get('input-color32');
-    return source && source.bits === 32 ? { value: source.value, bits: 32 } : null;
+    return source && source.bits === 32 ? { value: source.value, bits: 32, signed: false } : null;
   }
 
   const color = { r: 0, g: 0, b: 0, a: 0 };
@@ -52,7 +52,9 @@ export function computeColor32MapperValue(inputs: PortValues): ComputedValue {
     }
   }
 
-  return hasSource ? { value: BitInt.fromRBGAColor(color).getValue(), bits: 32 } : null;
+  return hasSource
+    ? { value: BitInt.fromRBGAColor(color).getValue(), bits: 32, signed: false }
+    : null;
 }
 
 /**

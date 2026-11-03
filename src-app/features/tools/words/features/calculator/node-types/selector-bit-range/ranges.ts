@@ -55,7 +55,11 @@ export function bitRangeDescription(range: BitRangeBits): PortDescription {
       };
 }
 
-/** The smallest resolution that holds `length` bits: a range's output width */
+/**
+ * The smallest resolution that holds `length` bits: a range's output width. The floor at 8 is
+ * deliberate: 1 is a value width (OPERATION.md, "1-bit values"), but a selector never emits one -
+ * this rounds a 1-bit range up to 8 bits on purpose.
+ */
 export function bitRangeResolution(length: number): BitIntResolution {
   let bits = 8;
   while (bits < length) bits *= 2;
@@ -79,5 +83,6 @@ export function bitRangeValue(
   return {
     value: (input.value >> BigInt(range.start)) & mask,
     bits: bitRangeResolution(range.length),
+    signed: false,
   };
 }

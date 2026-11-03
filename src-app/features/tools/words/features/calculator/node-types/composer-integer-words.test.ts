@@ -171,7 +171,7 @@ describe('Integer Words Composer: value', () => {
         0: [0x9abcdef0n, 32],
         1: [0x12345678n, 32],
       })
-    ).toEqual({ output: { value: 0x123456789abcdef0n, bits: 64 }, invalid: [] });
+    ).toEqual({ output: { value: 0x123456789abcdef0n, bits: 64, signed: false }, invalid: [] });
   });
 
   it('4 × 16 with input-2 unconnected: 0xABCD000012345678', () => {
@@ -181,13 +181,14 @@ describe('Integer Words Composer: value', () => {
         1: [0x1234n, 16],
         3: [0xabcdn, 16],
       }).output
-    ).toEqual({ value: 0xabcd000012345678n, bits: 64 });
+    ).toEqual({ value: 0xabcd000012345678n, bits: 64, signed: false });
   });
 
   it('2 × 16 fed two 8-bit values zero-extends them: 0x00340012, 32 bits', () => {
     expect(evaluate(composer({ wordBits: 16 }), { 0: [0x12n, 8], 1: [0x34n, 8] }).output).toEqual({
       value: 0x00340012n,
       bits: 32,
+      signed: false,
     });
   });
 
@@ -201,6 +202,7 @@ describe('Integer Words Composer: value', () => {
     expect(integerWordsComposerModel.value(node, ports.get('comp'))).toEqual({
       value: 0xffn,
       bits: 16,
+      signed: false,
     });
   });
 
@@ -234,6 +236,7 @@ describe('Integer Words Composer: value', () => {
     expect(evaluate(composer({ wordBits: 32 }), inputs).output).toEqual({
       value: 0x123456789abcdef0n,
       bits: 64,
+      signed: false,
     });
   });
 
@@ -245,6 +248,10 @@ describe('Integer Words Composer: value', () => {
       y: 0,
       composerType: 'integer-words',
     } as IntegerWordsComposerNode;
-    expect(evaluate(stored, { 1: [0x1n, 32] }).output).toEqual({ value: 0x100000000n, bits: 64 });
+    expect(evaluate(stored, { 1: [0x1n, 32] }).output).toEqual({
+      value: 0x100000000n,
+      bits: 64,
+      signed: false,
+    });
   });
 });

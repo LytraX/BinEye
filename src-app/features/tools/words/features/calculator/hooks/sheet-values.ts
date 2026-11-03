@@ -95,7 +95,9 @@ export function selectReferences(
 }
 
 function sameValue(a: ComputedValue | undefined, b: ComputedValue | undefined): boolean {
-  return a === b || (!!a && !!b && a.value === b.value && a.bits === b.bits);
+  return (
+    a === b || (!!a && !!b && a.value === b.value && a.bits === b.bits && a.signed === b.signed)
+  );
 }
 
 function sameSet(a: ReadonlySet<string> | undefined, b: ReadonlySet<string>): boolean {

@@ -16,7 +16,11 @@ export function getBitLength(value: bigint): number {
   return bits;
 }
 
-/** Pick smallest supported resolution that can hold bitLength bits */
+/**
+ * Pick smallest supported resolution that can hold bitLength bits. The floor at 8 is deliberate:
+ * 1 is a value width (OPERATION.md, "1-bit values"), but a value that passes through here comes
+ * back 8 bits with its pattern unchanged, which keeps 1-bit widths out of stored widths.
+ */
 export function pickResolution(bits: number): BitIntResolution {
   if (bits <= 8) return 8;
   if (bits <= 16) return 16;

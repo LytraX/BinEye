@@ -15,6 +15,8 @@ export interface PaletteEntry {
   group: PaletteGroup;
   order: number;
   labelKey: TranslationKey;
+  /** Menu entries show `symbol  name`: the name beside the label (operations only) */
+  nameKey?: TranslationKey;
   colorToken: NodeColorToken;
   /** Pick a number sheet first (a Number Link) */
   numberSheet: boolean;
@@ -73,7 +75,33 @@ const PALETTE_GROUPS: {
     bar: 0,
     menu: { labelKey: 'tools.words.nodes.monitor', colorToken: 'monitor' },
   },
-  { group: 'operation', bar: 1 },
+  // Bar 1: the five operation menus (OPERATION.md, "The palette"). A group with no entries shows
+  // no button, so the bar shows two menus until the later tasks fill the rest
+  {
+    group: 'operation-logic',
+    bar: 1,
+    menu: { labelKey: 'tools.words.nodes.operationsMenu.logic', colorToken: 'operationBitwise' },
+  },
+  {
+    group: 'operation-math',
+    bar: 1,
+    menu: { labelKey: 'tools.words.nodes.operationsMenu.math', colorToken: 'operationBitwise' },
+  },
+  {
+    group: 'operation-bits',
+    bar: 1,
+    menu: { labelKey: 'tools.words.nodes.operationsMenu.bits', colorToken: 'operationBitwise' },
+  },
+  {
+    group: 'operation-compare',
+    bar: 1,
+    menu: { labelKey: 'tools.words.nodes.operationsMenu.compare', colorToken: 'operationBitwise' },
+  },
+  {
+    group: 'operation-width',
+    bar: 1,
+    menu: { labelKey: 'tools.words.nodes.operationsMenu.width', colorToken: 'operationBitwise' },
+  },
 ];
 
 function entriesOf(definition: NodeKindDefinition): PaletteEntry[] {
@@ -82,6 +110,7 @@ function entriesOf(definition: NodeKindDefinition): PaletteEntry[] {
     group: item.group,
     order: item.order,
     labelKey: item.labelKey,
+    nameKey: item.nameKey,
     colorToken: item.colorToken ?? definition.view.colorToken,
     numberSheet: item.numberSheet ?? false,
     minSize: definition.view.minSize,

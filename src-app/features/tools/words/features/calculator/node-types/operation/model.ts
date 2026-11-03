@@ -1,12 +1,13 @@
 import { nanoid } from 'nanoid';
 import type { TranslationKey } from '@i18n';
 import { numberToAZBase } from '@utils/string';
-import { BitIntResolution, BitOperation, BitOperations } from '@shared/tools/words/domain/blocks';
+import { BitOperation, BitOperations } from '@shared/tools/words/domain/blocks';
 import { CalculatorNode, CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
 import type { ConnectionPointDefinition } from '../../helpers/connection-helpers';
 import type { ComputedValue } from '../../hooks/use-node-values';
 import type { NodeInputs, NodeKindModel, NumberReferences } from '../types';
 import { isNumberNodeSigned } from '../number/model';
+import { isShiftOperation, OperationOperands, operationFunctions } from './operations';
 
 /** One kind for every operation; `operation` is the node's data */
 export type OperationNode = Extract<CalculatorNode, { type: typeof CalculatorNodeTypes.Operation }>;
@@ -18,6 +19,11 @@ export interface OperationCreateOptions {
 /** The operation's label (AND, <<, ...): toolbar, node header and export */
 export function operationLabelKey(operation: BitOperation): TranslationKey {
   return `tools.words.nodes.operations.${operation}`;
+}
+
+/** The operation's name (And, Shift left, ...): the palette entry only, beside the symbol */
+export function operationNameKey(operation: BitOperation): TranslationKey {
+  return `tools.words.nodes.operationNames.${operation}`;
 }
 
 export interface DynamicInputCountDefinition {
@@ -53,50 +59,17 @@ export function getNodeDynamicInputCountDefinitions(
   };
 }
 
-type ShiftOperation =
-  | typeof BitOperations.ShiftLeft
-  | typeof BitOperations.ShiftRight
-  | typeof BitOperations.ShiftRightUnsigned;
-
-/**
- * Shift `value` (A, `bits` wide) by `amount` (B's value). The result has A's width.
- *
- * - `<<` and `>>>` are logical shifts within A's width.
- * - `>>` is arithmetic: it fills with A's top bit when A is signed, otherwise it is `>>>`.
- *
- * Amounts >= the width shift everything out (0, or all ones for a negative A with `>>`), so no
- * BigInt wider than A is ever built.
- */
-export function shiftValue(
-  operation: ShiftOperation,
-  value: bigint,
-  bits: BitIntResolution,
-  amount: bigint,
-  signed: boolean
-): bigint {
-  const width = BigInt(bits);
-  const mask = (1n << width) - 1n;
-  const a = value & mask;
-  const negative =
-    operation === BitOperations.ShiftRight && signed && ((a >> (width - 1n)) & 1n) === 1n;
-
-  if (amount >= width) {
-    return negative ? mask : 0n;
-  }
-
-  switch (operation) {
-    case BitOperations.ShiftLeft:
-      return (a << amount) & mask;
-    case BitOperations.ShiftRightUnsigned:
-      return a >> amount;
-    case BitOperations.ShiftRight:
-      // A negative A fills the vacated top `amount` bits with ones
-      return negative ? (a >> amount) | (mask ^ (mask >> amount)) : a >> amount;
-  }
-}
-
 /** Receivers of AND / OR / XOR, in order; the node uses the first `inputCount` */
 const AND_OR_XOR_INPUTS = ['a', 'b', 'c', 'd', 'e', 'f'].map(label => `input-${label}`);
+
+/** The operation's receiver port ids, in order (what `compute` reads) */
+function receiverPorts(node: OperationNode): string[] {
+  if (node.operation === BitOperations.BitwiseNot) return ['input-a'];
+  if (hasDynamicInputs(node.operation)) {
+    return AND_OR_XOR_INPUTS.slice(0, node.inputCount ?? 2);
+  }
+  return ['input-a', 'input-b'];
+}
 
 export const operationModel: NodeKindModel<'operation', OperationNode, OperationCreateOptions> = {
   kind: 'operation',
@@ -114,6 +87,9 @@ export const operationModel: NodeKindModel<'operation', OperationNode, Operation
 
   ports(node) {
     const definitions: ConnectionPointDefinition[] = [];
+    const result: ConnectionPointDefinition['description'] = {
+      key: 'tools.words.nodes.operationPort.result',
+    };
 
     definitions.push({
       id: 'output',
@@ -121,6 +97,7 @@ export const operationModel: NodeKindModel<'operation', OperationNode, Operation
       x: 1,
       y: 0.5,
       dataType: 'number',
+      description: result,
     });
 
     const operation = node.operation;
@@ -134,6 +111,7 @@ export const operationModel: NodeKindModel<'operation', OperationNode, Operation
         y: 0.5,
         dataType: 'number',
         label: 'A',
+        description: { key: 'tools.words.nodes.operationPort.value' },
       });
     }
     // Operations that support dynamic input count (AND, OR, XOR)
@@ -151,18 +129,28 @@ export const operationModel: NodeKindModel<'operation', OperationNode, Operation
           y: yPosition,
           dataType: 'number',
           label: letterId.toUpperCase(),
+          description: { key: 'tools.words.nodes.operationPort.value' },
         });
       }
     }
     // Binary operations have two inputs
     else {
+      // A shift names its ports by what they are: the words stay English (OPERATION.md,
+      // "Labels are not translated"); the tooltip is the translatable half
+      const isShift = isShiftOperation(operation);
+
       definitions.push({
         id: 'input-a',
         type: 'receiver',
         x: 0,
         y: 0.35,
         dataType: 'number',
-        label: 'A',
+        label: isShift ? 'VALUE' : 'A',
+        description: {
+          key: isShift
+            ? 'tools.words.nodes.operationPort.valueToShift'
+            : 'tools.words.nodes.operationPort.value',
+        },
       });
       definitions.push({
         id: 'input-b',
@@ -170,7 +158,12 @@ export const operationModel: NodeKindModel<'operation', OperationNode, Operation
         x: 0,
         y: 0.65,
         dataType: 'number',
-        label: 'B',
+        label: isShift ? 'SHIFT' : 'B',
+        description: {
+          key: isShift
+            ? 'tools.words.nodes.operationPort.shiftBy'
+            : 'tools.words.nodes.operationPort.value',
+        },
       });
     }
 
@@ -186,68 +179,22 @@ export const operationModel: NodeKindModel<'operation', OperationNode, Operation
   },
 };
 
+/** Hand the node's ports to its operation's pure function (the math is in `operations.ts`) */
 function computeOperation(
   node: OperationNode,
   inputs: NodeInputs,
   sheets: NumberReferences
 ): ComputedValue {
-  switch (node.operation) {
-    case BitOperations.BitwiseNot: {
-      const inputA = inputs.value('input-a');
-      if (inputA === null) return null;
-      // Mask to the input's width to keep its resolution
-      const mask = (1n << BigInt(inputA.bits)) - 1n;
-      return { value: ~inputA.value & mask, bits: inputA.bits };
-    }
-
-    case BitOperations.BitwiseAnd:
-    case BitOperations.BitwiseOr:
-    case BitOperations.BitwiseXor: {
-      // The connected inputs that have a value; fewer than two give no value
-      const values = AND_OR_XOR_INPUTS.slice(0, node.inputCount ?? 2)
-        .map(port => inputs.value(port))
-        .filter(value => value !== null);
-      if (values.length < 2) return null;
-
-      // The result takes the widest input's width
-      const maxBits = Math.max(...values.map(value => value.bits)) as BitIntResolution;
-      let result = values[0].value;
-      for (let i = 1; i < values.length; i++) {
-        switch (node.operation) {
-          case BitOperations.BitwiseAnd:
-            result = result & values[i].value;
-            break;
-          case BitOperations.BitwiseOr:
-            result = result | values[i].value;
-            break;
-          case BitOperations.BitwiseXor:
-            result = result ^ values[i].value;
-            break;
-        }
-      }
-      return { value: result & ((1n << BigInt(maxBits)) - 1n), bits: maxBits };
-    }
-
-    case BitOperations.ShiftLeft:
-    case BitOperations.ShiftRight:
-    case BitOperations.ShiftRightUnsigned: {
-      const inputA = inputs.value('input-a');
-      const inputB = inputs.value('input-b');
-      if (inputA === null || inputB === null) return null;
-      // The result has the width of the value being shifted (A); B is the shift amount
-      return {
-        value: shiftValue(
-          node.operation,
-          inputA.value,
-          inputA.bits,
-          inputB.value,
-          isNumberNodeSigned(inputs.source('input-a'), sheets)
-        ),
-        bits: inputA.bits,
-      };
-    }
-
-    default:
-      return null;
-  }
+  // A node of an unknown operation (which the schema refuses) computes nothing, as in 2.0
+  const compute = operationFunctions[node.operation];
+  if (!compute) return null;
+  const operands: OperationOperands = {
+    a: inputs.value('input-a'),
+    b: inputs.value('input-b'),
+    inputs: receiverPorts(node)
+      .map(port => inputs.value(port))
+      .filter((value): value is NonNullable<ComputedValue> => value !== null),
+    aSigned: isNumberNodeSigned(inputs.source('input-a'), sheets),
+  };
+  return compute(operands);
 }
