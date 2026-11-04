@@ -29,8 +29,10 @@ import { isKind } from '../../features/calculator/node-types/models';
 import {
   amountFamilyOf,
   flagsFor,
+  isTargetWidthOperation,
   isWrappingOperation,
   raisableFlags,
+  targetWidthOf,
 } from '../../features/calculator/node-types/operation/operations';
 import { bitRanges } from '../../features/calculator/node-types/selector-bit-range/model';
 import {
@@ -214,6 +216,25 @@ export function setOperationAmount(
     return sheet;
   }
   return updateNode(sheet, nodeId, () => ({ ...node, amount }));
+}
+
+/**
+ * The body's target-width control (OPERATION.md, "Width and sign"). Only the four width
+ * operations carry `targetBits`, and only a stored width (8 to 1024) is ever written.
+ */
+export function setOperationTargetBits(
+  sheet: CalculatorSheetV2,
+  nodeId: string,
+  targetBits: Resolution
+): CalculatorSheetV2 {
+  const node = sheet.nodes.find(n => n.id === nodeId) as CalculatorNode | undefined;
+  if (!isKind(node, 'operation') || !isTargetWidthOperation(node.operation)) {
+    return sheet;
+  }
+  if (node.targetBits === targetBits || targetWidthOf(targetBits) === null) {
+    return sheet;
+  }
+  return updateNode(sheet, nodeId, () => ({ ...node, targetBits }));
 }
 
 /** Select an Integer Words word, or deselect it and remove the edges of its output port */

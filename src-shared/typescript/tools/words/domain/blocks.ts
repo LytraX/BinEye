@@ -83,6 +83,18 @@ export const BitOperations = {
   HighestBit: 'highest-bit',
   Parity: 'parity',
   BitTest: 'bit-test',
+  // Compare (4.1, OPERATION.md "Compare")
+  Equals: 'equals',
+  NotEquals: 'not-equals',
+  LessThan: 'less-than',
+  LessOrEqual: 'less-or-equal',
+  // Width and sign (4.1, OPERATION.md "Width and sign")
+  SignExtend: 'sign-extend',
+  ZeroExtend: 'zero-extend',
+  Truncate: 'truncate',
+  Resize: 'resize',
+  AsSigned: 'as-signed',
+  AsUnsigned: 'as-unsigned',
 } as const;
 
 export type BitOperationName = keyof typeof BitOperations;

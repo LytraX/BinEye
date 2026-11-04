@@ -208,6 +208,18 @@ export const NODE_SUBTYPES = {
       'highest-bit',
       'parity',
       'bit-test',
+      // compare (4.1, OPERATION.md "Compare")
+      'equals',
+      'not-equals',
+      'less-than',
+      'less-or-equal',
+      // width and sign (4.1, OPERATION.md "Width and sign")
+      'sign-extend',
+      'zero-extend',
+      'truncate',
+      'resize',
+      'as-signed',
+      'as-unsigned',
     ],
     inKindName: false,
   },
@@ -259,6 +271,9 @@ const OperationNodeV2Schema = pipe(
     wrap: optional(boolean()),
     // A shift, rotate or bit-test amount; absent means the amount port decides ("Amounts")
     amount: optional(int()),
+    // The width a width-changing operation writes to: a stored width, 8 to 1024, never 1; absent
+    // means no value, and a reader never defaults it ("Width and sign")
+    targetBits: optional(ResolutionSchema),
   }),
   transform(node => {
     if (node.wrap === undefined || WRAPPING_OPERATIONS.includes(node.operation)) return node;

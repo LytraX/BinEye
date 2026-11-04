@@ -4,7 +4,7 @@
  * keeps the ports and the dispatch. See docs/en/architecture/sheets/calculator/nodes/OPERATION.md,
  * "Where the work goes".
  */
-import { OPERATION_FLAGS, type OperationFlag } from '@shared/format/document';
+import { OPERATION_FLAGS, type OperationFlag, type Resolution } from '@shared/format/document';
 import { BitIntResolution, BitOperation, BitOperations } from '@shared/tools/words/domain/blocks';
 import type { ComputedValue } from '../../hooks/use-node-values';
 
@@ -29,6 +29,8 @@ export interface OperationOperands {
   amount?: number | undefined;
   /** Whether `input-b` has a wire: a connected port always wins over the control ("Amounts") */
   bConnected: boolean;
+  /** The node's stored `targetBits`; absent or not a stored width means no value ("Width and sign") */
+  targetBits?: number | undefined;
 }
 
 /** The flags an operation raised with its result; only flags it can raise appear */
@@ -531,6 +533,112 @@ export function bitTest(
   };
 }
 
+// ---------------------------------------------------------------------------
+// Compare (task T4, OPERATION.md "Compare")
+// ---------------------------------------------------------------------------
+
+export type CompareOperation =
+  | typeof BitOperations.Equals
+  | typeof BitOperations.NotEquals
+  | typeof BitOperations.LessThan
+  | typeof BitOperations.LessOrEqual;
+
+/** Each comparison as a test on the two integers the operands stand for */
+const COMPARISONS: Record<CompareOperation, (va: bigint, vb: bigint) => boolean> = {
+  [BitOperations.Equals]: (va, vb) => va === vb,
+  [BitOperations.NotEquals]: (va, vb) => va !== vb,
+  [BitOperations.LessThan]: (va, vb) => va < vb,
+  [BitOperations.LessOrEqual]: (va, vb) => va <= vb,
+};
+
+/**
+ * A comparison by value: each operand stands for one integer by its own sign, the two integers
+ * are compared, and the answer is a 1-bit unsigned 1 or 0. Nothing is widened, so a signed `0xFF`
+ * (-1) is below an unsigned `1` and not equal to it.
+ */
+export function compare(
+  operation: CompareOperation,
+  a: ComputedValue,
+  b: ComputedValue
+): ComputedValue {
+  if (a === null || b === null) return null;
+  const holds = COMPARISONS[operation](operandValue(a), operandValue(b));
+  return { value: holds ? 1n : 0n, bits: 1, signed: false };
+}
+
+// ---------------------------------------------------------------------------
+// Width and sign (task T4, OPERATION.md "Width and sign")
+// ---------------------------------------------------------------------------
+
+export type TargetWidthOperation =
+  | typeof BitOperations.SignExtend
+  | typeof BitOperations.ZeroExtend
+  | typeof BitOperations.Truncate
+  | typeof BitOperations.Resize;
+
+/** The four operations that write to a stored `targetBits` */
+export const TARGET_WIDTH_OPERATIONS: readonly BitOperation[] = [
+  BitOperations.SignExtend,
+  BitOperations.ZeroExtend,
+  BitOperations.Truncate,
+  BitOperations.Resize,
+];
+
+/** Whether `operation` takes a target width (the body's target-width control) */
+export function isTargetWidthOperation(operation: BitOperation): operation is TargetWidthOperation {
+  return TARGET_WIDTH_OPERATIONS.includes(operation);
+}
+
+/** The widths a target can be: the stored widths, 8 to 1024. There is no 1-bit target */
+export const TARGET_WIDTHS: readonly Resolution[] = [8, 16, 32, 64, 128, 256, 512, 1024];
+
+/** The stored target as a width, or `null` when it is missing or not a stored width */
+export function targetWidthOf(targetBits: number | null | undefined): Resolution | null {
+  return TARGET_WIDTHS.find(width => width === targetBits) ?? null;
+}
+
+/**
+ * The `targetBits` a newly created node gets: 16 for `sign-extend`, `zero-extend` and `resize`,
+ * the first width above a byte, and 8 for `truncate`; `null` means the field is not written. A
+ * reader never defaults it.
+ */
+export function createTargetBits(operation: BitOperation): Resolution | null {
+  if (!isTargetWidthOperation(operation)) return null;
+  return operation === BitOperations.Truncate ? 8 : 16;
+}
+
+/**
+ * `sign-extend`, `zero-extend`, `truncate`, `resize`: A at the target width. Growing extends by
+ * copies of the top bit (`sign-extend`), by zeros (`zero-extend`, `truncate`) or by A's own sign
+ * (`resize`); shrinking keeps the low bits, where all four agree bit for bit. A missing or invalid
+ * target gives no value, never a default.
+ */
+export function changeWidth(
+  operation: TargetWidthOperation,
+  a: ComputedValue,
+  targetBits: number | null | undefined
+): ComputedValue {
+  const target = targetWidthOf(targetBits);
+  if (a === null || target === null) return null;
+  switch (operation) {
+    case BitOperations.SignExtend:
+      // The top bit is the sign whatever A's own reading, so read A signed for the widening
+      return { value: widen({ ...a, signed: true }, target, 'sign'), bits: target, signed: true };
+    case BitOperations.ZeroExtend:
+      return { value: widen(a, target, 'zeros'), bits: target, signed: false };
+    case BitOperations.Truncate:
+      return { value: widen(a, target, 'zeros'), bits: target, signed: a.signed };
+    case BitOperations.Resize:
+      return { value: widen(a, target, 'sign'), bits: target, signed: a.signed };
+  }
+}
+
+/** `as-signed` / `as-unsigned`: the same bits at A's width, read the other way */
+export function reinterpret(a: ComputedValue, signed: boolean): ComputedValue {
+  if (a === null) return null;
+  return { value: patternOf(a), bits: a.bits, signed };
+}
+
 /** The widths Grow may land on, smallest first (OPERATION.md, "Width") */
 const GROW_WIDTHS: readonly BitIntResolution[] = [8, 16, 32, 64, 128, 256, 512, 1024];
 
@@ -769,4 +877,22 @@ export const operationFunctions: Record<BitOperation, OperationFunction> = {
   [BitOperations.HighestBit]: ({ a }) => ({ value: highestBit(a) }),
   [BitOperations.Parity]: ({ a }) => ({ value: parity(a) }),
   [BitOperations.BitTest]: ({ a, b, bConnected, amount }) => bitTest(a, b, { bConnected, amount }),
+  [BitOperations.Equals]: ({ a, b }) => ({ value: compare(BitOperations.Equals, a, b) }),
+  [BitOperations.NotEquals]: ({ a, b }) => ({ value: compare(BitOperations.NotEquals, a, b) }),
+  [BitOperations.LessThan]: ({ a, b }) => ({ value: compare(BitOperations.LessThan, a, b) }),
+  [BitOperations.LessOrEqual]: ({ a, b }) => ({ value: compare(BitOperations.LessOrEqual, a, b) }),
+  [BitOperations.SignExtend]: ({ a, targetBits }) => ({
+    value: changeWidth(BitOperations.SignExtend, a, targetBits),
+  }),
+  [BitOperations.ZeroExtend]: ({ a, targetBits }) => ({
+    value: changeWidth(BitOperations.ZeroExtend, a, targetBits),
+  }),
+  [BitOperations.Truncate]: ({ a, targetBits }) => ({
+    value: changeWidth(BitOperations.Truncate, a, targetBits),
+  }),
+  [BitOperations.Resize]: ({ a, targetBits }) => ({
+    value: changeWidth(BitOperations.Resize, a, targetBits),
+  }),
+  [BitOperations.AsSigned]: ({ a }) => ({ value: reinterpret(a, true) }),
+  [BitOperations.AsUnsigned]: ({ a }) => ({ value: reinterpret(a, false) }),
 };

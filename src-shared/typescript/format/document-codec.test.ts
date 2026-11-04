@@ -385,6 +385,58 @@ describe('document codec: v2', () => {
     });
   });
 
+  describe('operation targetBits (task T4)', () => {
+    const sext = { id: 'o', type: 'operation', x: 0, y: 0, operation: 'sign-extend' };
+    const firstNode = (doc: DocumentV2) => (doc.sheets[0] as { nodes: NodeV2[] }).nodes[0];
+    const written = (doc: DocumentV2) =>
+      (JSON.parse(serializeDocument(doc)).sheets[0] as { nodes: object[] }).nodes[0];
+
+    it('reads every stored width and writes it back', () => {
+      for (const targetBits of [8, 16, 32, 64, 128, 256, 512, 1024]) {
+        const doc = read(v2Calculator([{ ...sext, targetBits }]));
+        expect(firstNode(doc)).toEqual({ ...sext, targetBits });
+        expect(written(doc)).toEqual({ ...sext, targetBits });
+      }
+    });
+
+    it('absent stays absent: a reader never supplies a default', () => {
+      for (const operation of ['sign-extend', 'zero-extend', 'truncate', 'resize']) {
+        const doc = read(v2Calculator([{ ...sext, operation }]));
+        expect(firstNode(doc)).toEqual({ ...sext, operation });
+        expect(written(doc)).toEqual({ ...sext, operation });
+      }
+    });
+
+    it('refuses a width that is not a stored width, as an invalid intResolution or amount is', () => {
+      // 1 is a value width only; 12 and 2048 are no width; a string is not a number
+      for (const targetBits of [1, 12, 2048, 0, -8, 16.5, '16', null, {}]) {
+        expect(parseDocument(v2Calculator([{ ...sext, targetBits }]))).toEqual({
+          success: false,
+          error: { code: 'notToolDocument' },
+        });
+      }
+    });
+
+    it('knows the ten compare, width and sign ids', () => {
+      for (const operation of [
+        'equals',
+        'not-equals',
+        'less-than',
+        'less-or-equal',
+        'sign-extend',
+        'zero-extend',
+        'truncate',
+        'resize',
+        'as-signed',
+        'as-unsigned',
+      ]) {
+        const doc = read(v2Calculator([{ ...sext, operation }]));
+        expect(isOpaqueNode(firstNode(doc))).toBe(false);
+        expect(written(doc)).toEqual({ ...sext, operation });
+      }
+    });
+  });
+
   it('a known node type with an unknown subtype round-trips unchanged, edges included (D7)', () => {
     const input = readFixture('edge-cases/v2-unknown-node-subtype.words.bineye');
     const doc = read(input);
@@ -442,6 +494,12 @@ describe('document codec: v2', () => {
     // T3: the bits ids are known; `rol` above stays unknown, it is a label, never an id
     [{ type: 'operation', operation: 'rotate-left' }, false],
     [{ type: 'operation', operation: 'bit-test' }, false],
+    // T4: compare, width and sign are known; their labels (`LT`, `SEXT`) are never ids, and there
+    // is no greater-than
+    [{ type: 'operation', operation: 'less-or-equal' }, false],
+    [{ type: 'operation', operation: 'as-unsigned' }, false],
+    [{ type: 'operation', operation: 'SEXT' }, true],
+    [{ type: 'operation', operation: 'greater-than' }, true],
     [{ type: 'operation', operation: 42 }, false],
     [{ type: 'operation' }, false],
     [{ type: 'monitor', monitorType: 42 }, false],

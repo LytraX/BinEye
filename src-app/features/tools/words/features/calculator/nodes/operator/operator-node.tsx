@@ -1,18 +1,20 @@
 import React, { useMemo } from 'react';
 import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
+import { Option, Select } from '@mui/joy';
 import ButtonGroup from '@mui/joy/ButtonGroup';
 import Checkbox from '@mui/joy/Checkbox';
 import IconButton from '@mui/joy/IconButton';
 import Tooltip from '@mui/joy/Tooltip';
 import { CgMathMinus, CgMathPlus } from 'react-icons/cg';
-import type { OperationFlag } from '@shared/format/document';
+import type { OperationFlag, Resolution } from '@shared/format/document';
 import { CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
 import { useCalculatorStore } from '@/words/stores/calculator-store';
 import { CompactNumberView } from '@/words/ui/compact-number/compact-number-view';
 import {
   flagAnchorId,
   getNodeDynamicInputCountDefinitions,
+  TargetWidthControlState,
   operationFlagLabelKey,
   operationFlagMark,
   operationLabelKey,
@@ -22,6 +24,7 @@ import {
   AmountControlState,
   isWrappingOperation,
   raisableFlags,
+  TARGET_WIDTHS,
 } from '../../node-types/operation/operations';
 import { DynamicConnectionSpinner } from '../../ui/dynamic-connection-spinner';
 import { BaseNode } from '../base/base-node';
@@ -29,7 +32,9 @@ import { useNodeColors } from '../use-node-colors';
 import { NodeHeader } from '../base/node-header';
 import { NodeShell } from '../base/node-shell';
 import nodesStyles from '../nodes.module.scss';
+import composerStyles from '../composer/composer-node.module.scss';
 import { useAmountControl } from './use-amount-control';
+import { useTargetWidthControl } from './use-target-width-control';
 import styles from './operator-node.module.scss';
 import type { KindNodeProps } from '../../node-types/types';
 
@@ -116,6 +121,47 @@ const AmountStepper: React.FC<{
   );
 };
 
+/** The chevron is an action control: not exported, as on the composer's selects */
+const SELECT_SLOT_PROPS = { indicator: { 'data-export': 'skip' } };
+
+/**
+ * The target-width picker (OPERATION.md, "Width and sign"): the Joy `Select` the Integer Words
+ * composer uses, at its size and in its borderless look, offering the stored widths 8 to 1024
+ * with A's own width marked. A missing or invalid target shows unset, and nothing is guessed.
+ */
+const TargetWidthSelect: React.FC<{
+  control: TargetWidthControlState;
+  onTargetBits: (targetBits: Resolution) => void;
+}> = ({ control, onTargetBits }) => {
+  const { t } = useTranslation();
+  const bitsText = (bits: number) => t('tools.words.nodes.operationTargetBitsOption', { bits });
+
+  return (
+    <Select<Resolution>
+      size="sm"
+      className={composerStyles.select}
+      slotProps={SELECT_SLOT_PROPS}
+      value={control.target}
+      placeholder={t('tools.words.nodes.operationTargetBitsUnset')}
+      aria-label={t('tools.words.nodes.operationTargetBits')}
+      // The chosen width alone; the list marks A's own width
+      renderValue={option => (option === null ? null : bitsText(option.value))}
+      onChange={(_event, targetBits) => targetBits !== null && onTargetBits(targetBits)}
+    >
+      {TARGET_WIDTHS.map(bits => (
+        <Option key={bits} value={bits}>
+          {bitsText(bits)}
+          {bits === control.aBits && (
+            <span className={styles.targetOfA}>
+              {t('tools.words.nodes.operationTargetBitsOfA')}
+            </span>
+          )}
+        </Option>
+      ))}
+    </Select>
+  );
+};
+
 const OperatorNodeComponent: React.FC<KindNodeProps> = ({
   node,
   colorToken,
@@ -150,6 +196,7 @@ const OperatorNodeComponent: React.FC<KindNodeProps> = ({
   const storedFlags = node.flags ?? [];
   const flagRows = canWrap ? wrapOn : flags.length > 0;
   const { control: amountControl, setAmount } = useAmountControl(node);
+  const { control: targetControl, setTargetBits } = useTargetWidthControl(node);
 
   // Each flag row anchors its dot on the right edge at the row's height (F7), like the Number
   // node's Mapper label and the selector rows
@@ -246,8 +293,18 @@ const OperatorNodeComponent: React.FC<KindNodeProps> = ({
           </div>
           {/* Option rows under the value, normal node-control size; action controls, not
               exported (EXPORT.md, open question 1) */}
-          {(canWrap || flagRows || amountControl !== null) && (
+          {(canWrap || flagRows || amountControl !== null || targetControl !== null) && (
             <div className={styles.optionRows} data-export="skip">
+              {targetControl !== null && (
+                // The target width joins the option column like the amount: the word, then the
+                // picker, right-aligned
+                <div className={styles.amountRow}>
+                  <span className={styles.amountLabel}>
+                    {t('tools.words.nodes.operationTargetBits')}
+                  </span>
+                  <TargetWidthSelect control={targetControl} onTargetBits={setTargetBits} />
+                </div>
+              )}
               {amountControl !== null && (
                 // The amount row joins the option column (the T2 rule): right-aligned like the
                 // flag rows, the word first and the stepper last

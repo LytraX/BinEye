@@ -19,6 +19,7 @@ import {
   setNumberNodeValue,
   setOperationAmount,
   setOperationFlags,
+  setOperationTargetBits,
   setOperationWrap,
   setViewport,
   toggleSelection,
@@ -654,5 +655,50 @@ describe('calculator sheet: the amount control (task T3)', () => {
     expect(setOperationAmount(sheet, 'pop', 3)).toBe(sheet);
     expect(setOperationAmount(sheet, 'fm', 3)).toBe(sheet);
     expect(setOperationAmount(sheet, 'missing', 3)).toBe(sheet);
+  });
+});
+
+describe('calculator sheet: the target-width control (task T4)', () => {
+  const sext: NodeV2 = { id: 'sext', type: 'operation', x: 0, y: 0, operation: 'sign-extend' };
+  const trunc: NodeV2 = {
+    id: 'trunc',
+    type: 'operation',
+    x: 0,
+    y: 100,
+    operation: 'truncate',
+    targetBits: 8,
+  };
+  const signed: NodeV2 = { id: 'sgn', type: 'operation', x: 0, y: 200, operation: 'as-signed' };
+
+  function targetSheet(): CalculatorSheetV2 {
+    return [sext, trunc, signed].reduce(addNode, createCalculatorSheet('c', 'Calculator A'));
+  }
+
+  const nodeOf = (sheet: CalculatorSheetV2, id: string) => {
+    const node = sheet.nodes.find(n => n.id === id);
+    if (node === undefined) throw new Error(`no node ${id} in the sheet`);
+    return node;
+  };
+
+  it('sets a target on an unset node and replaces a set one', () => {
+    const sheet = setOperationTargetBits(targetSheet(), 'sext', 64);
+    expect(nodeOf(sheet, 'sext')).toEqual({ ...sext, targetBits: 64 });
+    expect(nodeOf(setOperationTargetBits(sheet, 'trunc', 1024), 'trunc')).toEqual({
+      ...trunc,
+      targetBits: 1024,
+    });
+  });
+
+  it('the same width again returns the very sheet', () => {
+    const sheet = targetSheet();
+    expect(setOperationTargetBits(sheet, 'trunc', 8)).toBe(sheet);
+  });
+
+  it('other operations, missing nodes and a width that is not stored are ignored', () => {
+    const sheet = targetSheet();
+    expect(setOperationTargetBits(sheet, 'sgn', 16)).toBe(sheet);
+    expect(setOperationTargetBits(sheet, 'missing', 16)).toBe(sheet);
+    // the type allows only stored widths; a cast value is still refused at run time
+    expect(setOperationTargetBits(sheet, 'sext', 12 as 16)).toBe(sheet);
   });
 });

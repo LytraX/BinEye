@@ -91,3 +91,11 @@
   color: var(--joy-palette-text-tertiary);
   font-size: 0.75rem;
 }
+
+/* The target-width list marks A's own width beside it, in the same quiet tone as the range */
+.targetOfA {
+  margin-inline-start: auto;
+  padding-inline-start: 12px;
+  color: var(--joy-palette-text-tertiary);
+  font-size: 0.75rem;
+}

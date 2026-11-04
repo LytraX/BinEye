@@ -1466,8 +1466,8 @@ describe('compute emits the result and the flag ports', () => {
     expect([...on.keys()]).toEqual(['output', 'carry']);
   });
 
-  it('the table still has one function per stored id, twenty-four now', () => {
-    expect(Object.keys(operationFunctions)).toHaveLength(24);
+  it('the table still has one function per stored id, all thirty-four of the spec now (T4)', () => {
+    expect(Object.keys(operationFunctions)).toHaveLength(34);
   });
 });
 
