@@ -1,24 +1,26 @@
 import { nanoid } from 'nanoid';
 import type { TranslationKey } from '@i18n';
-import type { OperationFlag } from '@shared/format/document';
+import type { OperationFlag, Resolution } from '@shared/format/document';
 import { numberToAZBase } from '@utils/string';
-import { BitOperation, BitOperations } from '@shared/tools/words/domain/blocks';
+import { BitIntResolution, BitOperation, BitOperations } from '@shared/tools/words/domain/blocks';
 import { CalculatorNode, CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
 import type { ConnectionPointDefinition } from '../../helpers/connection-helpers';
 import type { ComputedValue, PortValues } from '../../hooks/use-node-values';
-import type { NodeInputs, NodeKindModel, NumberReferences } from '../types';
-import { isNumberNodeSigned } from '../number/model';
+import type { NodeInputs, NodeKindModel } from '../types';
 import {
   amountControlState,
   AmountControlState,
   amountFamilyOf,
   createAmount,
+  createTargetBits,
   flagPortValue,
   flagsFor,
+  isTargetWidthOperation,
   mod,
   OperationOperands,
   OperationOutcome,
   operationFunctions,
+  targetWidthOf,
 } from './operations';
 
 /** One kind for every operation; `operation` is the node's data */
@@ -71,19 +73,27 @@ export function getNodeDynamicInputCountDefinitions(
   };
 }
 
-/** Operations with one receiver: NOT, the two arithmetic operations that read only A, and the
- * five counting operations (OPERATION.md, "Bits") */
+/** Operations with one receiver: NOT, the two arithmetic operations that read only A, the
+ * five counting operations (OPERATION.md, "Bits") and the six width and sign operations */
+const UNARY_OPERATIONS: readonly BitOperation[] = [
+  BitOperations.BitwiseNot,
+  BitOperations.Negate,
+  BitOperations.Absolute,
+  BitOperations.Popcount,
+  BitOperations.LeadingZeros,
+  BitOperations.TrailingZeros,
+  BitOperations.HighestBit,
+  BitOperations.Parity,
+  BitOperations.SignExtend,
+  BitOperations.ZeroExtend,
+  BitOperations.Truncate,
+  BitOperations.Resize,
+  BitOperations.AsSigned,
+  BitOperations.AsUnsigned,
+];
+
 function isUnaryOperation(operation: BitOperation): boolean {
-  return (
-    operation === BitOperations.BitwiseNot ||
-    operation === BitOperations.Negate ||
-    operation === BitOperations.Absolute ||
-    operation === BitOperations.Popcount ||
-    operation === BitOperations.LeadingZeros ||
-    operation === BitOperations.TrailingZeros ||
-    operation === BitOperations.HighestBit ||
-    operation === BitOperations.Parity
-  );
+  return UNARY_OPERATIONS.includes(operation);
 }
 
 /** Receivers of AND / OR / XOR, in order; the node uses the first `inputCount` */
@@ -200,6 +210,40 @@ const BITS_PORT_TOOLTIPS: Partial<
   },
 };
 
+/** The compare tooltips: the ports read as `A < B` (OPERATION.md, "Tooltips, per operation") */
+const COMPARE_PORT_TOOLTIPS = {
+  a: 'tools.words.nodes.operationPort.leftValue',
+  b: 'tools.words.nodes.operationPort.rightValue',
+  output: 'tools.words.nodes.operationPort.oneOrZero',
+} as const satisfies { a: TranslationKey; b: TranslationKey; output: TranslationKey };
+
+/** The four width operations share theirs, and so do the two sign readings */
+const WIDTH_PORT_TOOLTIPS = {
+  a: 'tools.words.nodes.operationPort.valueToResize',
+  output: 'tools.words.nodes.operationPort.atTargetWidth',
+} as const satisfies { a: TranslationKey; output: TranslationKey };
+
+const SIGN_PORT_TOOLTIPS = {
+  a: 'tools.words.nodes.operationPort.value',
+  output: 'tools.words.nodes.operationPort.otherReading',
+} as const satisfies { a: TranslationKey; output: TranslationKey };
+
+/** The compare, width and sign tooltips (task T4) */
+const COMPARE_WIDTH_PORT_TOOLTIPS: Partial<
+  Record<BitOperation, { a: TranslationKey; b?: TranslationKey; output: TranslationKey }>
+> = {
+  [BitOperations.Equals]: COMPARE_PORT_TOOLTIPS,
+  [BitOperations.NotEquals]: COMPARE_PORT_TOOLTIPS,
+  [BitOperations.LessThan]: COMPARE_PORT_TOOLTIPS,
+  [BitOperations.LessOrEqual]: COMPARE_PORT_TOOLTIPS,
+  [BitOperations.SignExtend]: WIDTH_PORT_TOOLTIPS,
+  [BitOperations.ZeroExtend]: WIDTH_PORT_TOOLTIPS,
+  [BitOperations.Truncate]: WIDTH_PORT_TOOLTIPS,
+  [BitOperations.Resize]: WIDTH_PORT_TOOLTIPS,
+  [BitOperations.AsSigned]: SIGN_PORT_TOOLTIPS,
+  [BitOperations.AsUnsigned]: SIGN_PORT_TOOLTIPS,
+};
+
 /**
  * Port labels that are words, not letters (OPERATION.md, "Ports"): an amount operation names its
  * amount, and the three arithmetic operations whose order matters name their roles, so crossed
@@ -279,8 +323,10 @@ export const operationModel: NodeKindModel<'operation', OperationNode, Operation
 
   create({ x, y }, { operation }) {
     // A new shift or rotate starts at amount 1 and a new bit-test at 0, so a new shift is a
-    // shift and not a no-op; a 2.0 node has no `amount` and the reader never adds one
+    // shift and not a no-op; a 2.0 node has no `amount` and the reader never adds one. A new
+    // width operation starts at a target width (16, or 8 for truncate) for the same reason
     const amount = createAmount(operation);
+    const targetBits = createTargetBits(operation);
     return {
       id: nanoid(),
       type: CalculatorNodeTypes.Operation,
@@ -289,6 +335,7 @@ export const operationModel: NodeKindModel<'operation', OperationNode, Operation
       operation,
       ...(hasDynamicInputs(operation) && { inputCount: 2 }),
       ...(amount !== null && { amount }),
+      ...(targetBits !== null && { targetBits }),
     };
   },
 
@@ -296,7 +343,10 @@ export const operationModel: NodeKindModel<'operation', OperationNode, Operation
     const definitions: ConnectionPointDefinition[] = [];
     const operation = node.operation;
     // The per-operation tooltips (spec "Tooltips, per operation"); everything unlisted says Result
-    const tooltips = ARITHMETIC_PORT_TOOLTIPS[operation] ?? BITS_PORT_TOOLTIPS[operation];
+    const tooltips =
+      ARITHMETIC_PORT_TOOLTIPS[operation] ??
+      BITS_PORT_TOOLTIPS[operation] ??
+      COMPARE_WIDTH_PORT_TOOLTIPS[operation];
     const result: ConnectionPointDefinition['description'] = {
       key: tooltips?.output ?? 'tools.words.nodes.operationPort.result',
     };
@@ -311,7 +361,7 @@ export const operationModel: NodeKindModel<'operation', OperationNode, Operation
     });
     definitions.push(...flagPortDefinitions(node));
 
-    // Unary operations (NOT, negate, absolute, the counting operations) have one input
+    // Unary operations (NOT, negate, absolute, counting, width and sign) have one input
     if (isUnaryOperation(operation)) {
       definitions.push({
         id: 'input-a',
@@ -385,8 +435,8 @@ export const operationModel: NodeKindModel<'operation', OperationNode, Operation
     return definitions;
   },
 
-  compute(node, inputs, { references }) {
-    const { value, flags } = computeOperation(node, inputs, references);
+  compute(node, inputs) {
+    const { value, flags } = computeOperation(node, inputs);
     const entries: [string, ComputedValue][] = [['output', value]];
     for (const flag of flagsFor(node)) {
       // A flag is a 1-bit unsigned value; with no result the flag ports carry nothing
@@ -463,12 +513,28 @@ export function amountControlFor(
   );
 }
 
-/** Hand the node's ports to its operation's pure function (the math is in `operations.ts`) */
-function computeOperation(
+/** What the body's target-width control shows (OPERATION.md, "The node body") */
+export interface TargetWidthControlState {
+  /** The stored target; `null` is the unset state (missing, or not a stored width) */
+  target: Resolution | null;
+  /** A's own width, marked in the list; `null` with no value on A */
+  aBits: BitIntResolution | null;
+}
+
+/** The target-width control's state for a width operation; `null` for every other operation */
+export function targetWidthControlFor(
   node: OperationNode,
-  inputs: NodeInputs,
-  sheets: NumberReferences
-): OperationOutcome {
+  ports: PortValues | undefined
+): TargetWidthControlState | null {
+  if (!isTargetWidthOperation(node.operation)) return null;
+  return {
+    target: targetWidthOf(node.targetBits),
+    aBits: ports?.get('input-a')?.bits ?? null,
+  };
+}
+
+/** Hand the node's ports to its operation's pure function (the math is in `operations.ts`) */
+function computeOperation(node: OperationNode, inputs: NodeInputs): OperationOutcome {
   // A node of an unknown operation (which the schema refuses) computes nothing, as in 2.0
   const compute = operationFunctions[node.operation];
   if (!compute) return { value: null };
@@ -478,9 +544,9 @@ function computeOperation(
     inputs: receiverPorts(node)
       .map(port => inputs.value(port))
       .filter((value): value is NonNullable<ComputedValue> => value !== null),
-    aSigned: isNumberNodeSigned(inputs.source('input-a'), sheets),
     wrap: node.wrap === true,
     amount: node.amount,
+    targetBits: node.targetBits,
     // A value can only arrive over a wire, so either mark means `input-b` is connected
     bConnected: inputs.source('input-b') !== undefined || inputs.value('input-b') !== null,
   };

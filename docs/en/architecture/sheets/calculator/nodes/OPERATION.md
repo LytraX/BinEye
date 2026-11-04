@@ -22,6 +22,12 @@ arithmetic ones (F6) - `ROL`, `ROR`, `POPCNT`, `CLZ`, `CTZ`, `MSB`, `PARITY`, `B
 lower-case symbols (`rol`, `pop`, `lz`, ...); the shifts keep `<<` `>>` `>>>`, and menu entries keep
 "label + name" (`ROL  Rotate left`). See "Bits", "The palette" and "i18n".
 
+Changed after approval (the user, 2026-11-04): the compare, width and sign headers carry upper-case
+mnemonics too - `EQ`, `NE`, `LT`, `LE` instead of `=`, `!=`, `<`, `<=`, and `SEXT`, `ZEXT`,
+`TRUNC`, `RESIZE` instead of `sext`, `zext`, `trunc`, `rsz` (`SIGNED` and `UNSIGNED` were already
+mnemonics); menu entries keep "label + name" (`LT  Less than`). See "Ports", "Compare", "Width and
+sign", "The palette" and "i18n".
+
 An operation takes one or more values and sends one value of the same kind of data, calculated: bits
 combined, numbers added, a value shifted, a comparison made. Operations are the calculator's
 arithmetic layer. Every one of them is the same node kind, `operation`; the operation itself is the
@@ -297,8 +303,8 @@ values matters, letters where it does not.**
 | `bit-test` | `VALUE` | `BIT` |
 | `sub` | `VALUE` | `MINUS` |
 | `div`, `mod` | `DIVIDEND` | `DIVISOR` |
-| AND, OR, XOR, `add`, `mul`, `min`, `max`, `=`, `!=`, `<`, `<=` | `A` | `B` |
-| `NOT`, `negate`, `absolute`, `POPCNT`, `CLZ`, `CTZ`, `MSB`, `PARITY`, `sext`, `zext`, `trunc`, `rsz`, `SIGNED`, `UNSIGNED` | `A` | there is no second input |
+| AND, OR, XOR, `add`, `mul`, `min`, `max`, `EQ`, `NE`, `LT`, `LE` | `A` | `B` |
+| `NOT`, `negate`, `absolute`, `POPCNT`, `CLZ`, `CTZ`, `MSB`, `PARITY`, `SEXT`, `ZEXT`, `TRUNC`, `RESIZE`, `SIGNED`, `UNSIGNED` | `A` | there is no second input |
 
 `B` on a shift is not a second value, it is a count, and `VALUE` / `SHIFT` says so on the node rather
 than only in the tooltip. `sub`, `div` and `mod` take two values whose **order** decides the answer,
@@ -334,8 +340,8 @@ what the port means for this operation. These are the English strings; the label
 | `ROL`, `ROR` | Value to rotate | Bits to rotate by | Result | `Bit that wrapped around` |
 | counting, `parity` | Value | | Count | |
 | `bit-test` | Value | Bit to read, 0 is the lowest | That bit, 0 or 1 | |
-| `=`, `!=`, `<`, `<=` | Left value | Right value | 1 or 0 | |
-| `sext`, `zext`, `trunc`, `rsz` | Value to resize | | Result at the target width | |
+| `EQ`, `NE`, `LT`, `LE` | Left value | Right value | 1 or 0 | |
+| `SEXT`, `ZEXT`, `TRUNC`, `RESIZE` | Value to resize | | Result at the target width | |
 | `SIGNED`, `UNSIGNED` | Value | | The same bits, the other reading | |
 
 Every string above is a key under `tools.words.nodes.operationPort`, listed in [i18n](#8-i18n).
@@ -563,7 +569,8 @@ assert.
 | `div` or `mod` with zero at B | **invalid**: B's dot is red, no result |
 | `bit-test` with an amount at or above the width | **invalid**: the control shows the limit, and the `BIT` dot is red when the port decides the amount |
 | `highest-bit` of zero | **invalid**: A's dot is red, no result, tooltip `No bit is set` |
-| `targetBits` missing or not a stored width | no result and no red dot: the target-width control shows the field unset, and nothing is guessed |
+| `targetBits` missing | no result and no red dot: the target-width control shows the field unset, and nothing is guessed |
+| `targetBits` stored but not a stored width (e.g. `12`) | the document is refused, as for any invalid field (`ResolutionSchema`, like `intResolution`) |
 | An operation with a stored id the build does not know | the node is unknown (D7), kept whole, wired but computing nothing |
 
 Two rules decide every case:
@@ -712,10 +719,10 @@ comparison ever builds a number bigger than its operands.
 
 | Id | Label | Ports | Result | Priority |
 | --- | --- | --- | --- | --- |
-| `equals` | `=` | A, B, out | 1 when the two values are equal | plan |
-| `not-equals` | `!=` | A, B, out | 1 when they differ | plan |
-| `less-than` | `<` | A, B, out | 1 when A is below B | plan |
-| `less-or-equal` | `<=` | A, B, out | 1 when A is not above B | plan |
+| `equals` | `EQ` | A, B, out | 1 when the two values are equal | plan |
+| `not-equals` | `NE` | A, B, out | 1 when they differ | plan |
+| `less-than` | `LT` | A, B, out | 1 when A is below B | plan |
+| `less-or-equal` | `LE` | A, B, out | 1 when A is not above B | plan |
 
 `min` and `max` follow the same rule, which is the only way they can work at all: `min` of an unsigned
 `200` and a signed `0xFF` is **-1**, because the two operands stand for 200 and -1. A pattern
@@ -750,10 +757,10 @@ of their own: a **target width**, chosen on the node body from the widths a valu
 
 | Id | Label | Ports | Result | Result width | Sign | Priority |
 | --- | --- | --- | --- | --- | --- | --- |
-| `sign-extend` | `sext` | A, out | the bits, extended by copies of the sign bit | `targetBits` | signed | plan |
-| `zero-extend` | `zext` | A, out | the bits, extended by zeros | `targetBits` | unsigned | plan |
-| `truncate` | `trunc` | A, out | the low `targetBits` bits | `targetBits` | follows A | plan |
-| `resize` | `rsz` | A, out | grow by the value's own sign, shrink to the low bits | `targetBits` | follows A | recommended |
+| `sign-extend` | `SEXT` | A, out | the bits, extended by copies of the sign bit | `targetBits` | signed | plan |
+| `zero-extend` | `ZEXT` | A, out | the bits, extended by zeros | `targetBits` | unsigned | plan |
+| `truncate` | `TRUNC` | A, out | the low `targetBits` bits | `targetBits` | follows A | plan |
+| `resize` | `RESIZE` | A, out | grow by the value's own sign, shrink to the low bits | `targetBits` | follows A | recommended |
 | `as-signed` | `SIGNED` | A, out | the same bits, read signed | A | signed | recommended |
 | `as-unsigned` | `UNSIGNED` | A, out | the same bits, read unsigned | A | unsigned | recommended |
 
@@ -766,10 +773,11 @@ of their own: a **target width**, chosen on the node body from the widths a valu
   and `parity`, do it without a stored width at all, which is the way to get one bit. (The codebase
   already keeps 1 and 4 out of stored widths the same way: `bitRangeResolution` starts at 8 and
   doubles, and `extractWord` writes `bits >= 8 ? bits : 8` for a 4-bit word.)
-- **A missing or invalid `targetBits` gives no value**, never a default. There is nothing safe to fall
+- **A missing `targetBits` gives no value**, never a default (an invalid one refuses the document,
+  as every invalid field does). There is nothing safe to fall
   back on: 8 turns `resize` of a 32-bit value into a silent truncate to a byte, 1024 turns it into a
   silent extend, and A's own width turns all four operations into a no-op that still changes the sign
-  (`sext` of `0x80` at 8 bits is -128, `zext` of the same is 128). `create()` writes a starting value
+  (`SEXT` of `0x80` at 8 bits is -128, `ZEXT` of the same is 128). `create()` writes a starting value
   so that a freshly dropped node is set: **16** for `sign-extend`, `zero-extend` and `resize`, the
   first width above a byte, and **8** for `truncate`, since a dropped truncate almost always wants a
   byte.
@@ -777,7 +785,7 @@ of their own: a **target width**, chosen on the node body from the widths a valu
   through. `resize` picks by the value's sign, so it is the one operation that round-trips a signed
   number through a wider width and back.
 - Only growing keeps the value. With a target below A's width all four keep the low `targetBits` bits
-  and agree bit for bit, so `sext` at a smaller target is `truncate`: checked at widths 1, 2, 3, 8,
+  and agree bit for bit, so `SEXT` at a smaller target is `TRUNC`: checked at widths 1, 2, 3, 8,
   16, 64 and 1024 against every target.
 - `as-signed` and `as-unsigned` change nothing but the sign, and are the reason no other operation
   needs a signed variant. `as-signed` on a value that is already signed is legal, and is exactly where
@@ -811,10 +819,10 @@ proposed, bar 1:   ( Logic v )( Math v )( Bits v )( Compare v )( Width v )
 
   ( Logic ) opens, 4   ( Compare ) opens, 4   ( Width ) opens, 6
   +==============================+   +==============================+   +==============================+
-  | AND      And                 |   | =        Equals              |   | sext     Sign extend         |
-  | OR       Or                  |   | !=       Not equals          |   | zext     Zero extend         |
-  | XOR      Xor                 |   | <        Less than           |   | trunc    Truncate            |
-  | NOT      Not                 |   | <=       At most             |   | rsz      Resize  new         |
+  | AND      And                 |   | EQ       Equals              |   | SEXT     Sign extend         |
+  | OR       Or                  |   | NE       Not equals          |   | ZEXT     Zero extend         |
+  | XOR      Xor                 |   | LT       Less than           |   | TRUNC    Truncate            |
+  | NOT      Not                 |   | LE       At most             |   | RESIZE   Resize  new         |
   +==============================+   +==============================+   | SIGNED   Read signed  new    |
                                                                         | UNSIGNED Read unsigned  new  |
                                                                         +==============================+
@@ -956,9 +964,9 @@ mark: their row's text is the port's label.
                                        +==============================+
                                        the row text is the port's label
 
-  AND: 2.0 as it is, letters and all   rsz, a target width
+  AND: 2.0 as it is, letters and all   RESIZE, a target width
   +==============================+     +==============================+
-  |AND                           |     |rsz                           |
+  |AND                           |     |RESIZE                        |
   |                              |     |                              |
   | o  A  ----.                  |     | o  A  ----.     ( 16 )o      |
   | o  B  ----'.     ( 1024 )o   |     |   to [ 16 ]   A is 8 bits    |
@@ -967,9 +975,9 @@ mark: their row's text is the port's label.
   +==============================+     +==============================+
   the spinner 2.0 already draws       the widths a value can be saved at
 
-  <, a 1-bit result                    BIT, the third word pair
+  LT, a 1-bit result                   BIT, the third word pair
   +==============================+     +==============================+
-  |<                             |     |BIT                           |
+  |LT                            |     |BIT                           |
   |                              |     |                              |
   | o  A  ----.                  |     | o  VALUE       ( 1 )o        |
   | o  B  ----'    ( 1 )o        |     | o  BIT                       |
@@ -1056,10 +1064,10 @@ operations: {
   'rotate-left': 'ROL', 'rotate-right': 'ROR', popcount: 'POPCNT',
   'leading-zeros': 'CLZ', 'trailing-zeros': 'CTZ', 'highest-bit': 'MSB',
   parity: 'PARITY', 'bit-test': 'BIT',
-  // compare
-  equals: '=', 'not-equals': '!=', 'less-than': '<', 'less-or-equal': '<=',
+  // compare: mnemonics like the rest (the user, 2026-11-04)
+  equals: 'EQ', 'not-equals': 'NE', 'less-than': 'LT', 'less-or-equal': 'LE',
   // width and sign
-  'sign-extend': 'sext', 'zero-extend': 'zext', truncate: 'trunc', resize: 'rsz',
+  'sign-extend': 'SEXT', 'zero-extend': 'ZEXT', truncate: 'TRUNC', resize: 'RESIZE',
   'as-signed': 'SIGNED', 'as-unsigned': 'UNSIGNED',
 },
 ```
@@ -1094,7 +1102,7 @@ operationNames: {
 ```
 
 A name is never drawn in a node header or an export, so a locale can shorten these without changing what
-a stored node shows. `<=` is `At most` rather than `Less or equal` because the menu column is narrow and
+a stored node shows. `LE` is `At most` rather than `Less or equal` because the menu column is narrow and
 the reading is the same. Only the operation entries carry a `nameKey`, so no other group's menu changes.
 
 New keys alongside, for the parts the labels do not cover:
@@ -1104,7 +1112,10 @@ New keys alongside, for the parts the labels do not cover:
 | `tools.words.nodes.operationsMenu.logic` / `.math` / `.bits` / `.compare` / `.width` | `Logic` / `Math` / `Bits` / `Compare` / `Width` - the five bar 1 buttons |
 | `tools.words.nodes.operationAmount` | `Amount` |
 | `tools.words.nodes.operationAmountClamped` | `Clamped from {{amount}}` |
-| `tools.words.nodes.operationTargetBits` | `To` |
+| `tools.words.nodes.operationTargetBits` | `To` - the word before the target-width picker, and its accessible name |
+| `tools.words.nodes.operationTargetBitsOption` | `{{bits}} bits` - one entry of the picker |
+| `tools.words.nodes.operationTargetBitsUnset` | `Unset` - the picker with no stored target |
+| `tools.words.nodes.operationTargetBitsOfA` | `A's width` - the mark beside A's own width in the list |
 | `tools.words.nodes.operationFlag.carry` / `.borrow` / `.overflow` | `Carry` / `Borrow` / `Overflow` - the word part of a flag row; the node appends the untranslated mark, `Carry (CY)` (F7) |
 | `tools.words.nodes.operationWrap` | `Wrap at input width` - the body's width switch, the six wrapping operations (F8) |
 | `tools.words.nodes.operationInvalid.divideByZero` | `Division by zero` |
@@ -1121,7 +1132,9 @@ The Switch keys are the whole of that kind's text; see [The Switch node](#10-the
 The port tooltips of [Tooltips, per operation](#tooltips-per-operation) are one key each under
 `tools.words.nodes.operationPort`: `value`, `firstValue`, `secondValue`, `subtrahend`, `minuend`,
 `dividend`, `divisor`, `shiftBy`, `rotateBy`, `bitToRead`, `leftValue`, `rightValue`, `result`, `sum`,
-`difference`, `lowHalf`, `quotient`, `remainder`, `count`, `bit01`, `atTargetWidth`, `otherReading`.
+`difference`, `lowHalf`, `quotient`, `remainder`, `count`, `bit01`, `oneOrZero`, `valueToResize`,
+`atTargetWidth`, `otherReading`. `bit01` is the `bit-test` result ("That bit, 0 or 1"), `oneOrZero`
+the comparisons' ("1 or 0").
 They are separate keys rather than one string with a placeholder because German and Russian differ per
 operation, not per position.
 

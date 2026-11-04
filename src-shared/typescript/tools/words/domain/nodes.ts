@@ -3,6 +3,7 @@ import type {
   COMPOSER_WORD_BITS,
   COMPOSER_WORD_COUNTS,
   OperationFlag,
+  Resolution,
   Selection,
 } from '@shared/format/document';
 import { BitIntResolution, BitOperation } from './blocks';
@@ -116,6 +117,11 @@ export type CalculatorNode = {
        * `input-b` port, and a reader never supplies a default (OPERATION.md, "Amounts")
        */
       amount?: number;
+      /**
+       * The width a width-changing operation writes to, 8 to 1024; a node without it has no value,
+       * and a reader never supplies a default (OPERATION.md, "Width and sign")
+       */
+      targetBits?: Resolution;
     }
   | {
       type: typeof CalculatorNodeTypes.Mapper;

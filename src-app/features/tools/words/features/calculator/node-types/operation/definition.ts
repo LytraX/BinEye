@@ -55,6 +55,28 @@ const OPERATION_MENUS: [group: PaletteGroup, operations: BitOperation[]][] = [
       BitOperations.BitTest,
     ],
   ],
+  // Compare: EQ NE LT LE; no greater-than, swap A and B (OPERATION.md, "The palette")
+  [
+    'operation-compare',
+    [
+      BitOperations.Equals,
+      BitOperations.NotEquals,
+      BitOperations.LessThan,
+      BitOperations.LessOrEqual,
+    ],
+  ],
+  // Width: SEXT ZEXT TRUNC RESIZE SIGNED UNSIGNED; the target width is set on the node
+  [
+    'operation-width',
+    [
+      BitOperations.SignExtend,
+      BitOperations.ZeroExtend,
+      BitOperations.Truncate,
+      BitOperations.Resize,
+      BitOperations.AsSigned,
+      BitOperations.AsUnsigned,
+    ],
+  ],
 ];
 
 export const operationDefinition: NodeKindDefinition<

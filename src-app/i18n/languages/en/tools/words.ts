@@ -120,6 +120,18 @@ export default {
       'highest-bit': 'MSB',
       parity: 'PARITY',
       'bit-test': 'BIT',
+      // compare: mnemonics like the rest (the user, 2026-11-04)
+      equals: 'EQ',
+      'not-equals': 'NE',
+      'less-than': 'LT',
+      'less-or-equal': 'LE',
+      // width and sign
+      'sign-extend': 'SEXT',
+      'zero-extend': 'ZEXT',
+      truncate: 'TRUNC',
+      resize: 'RESIZE',
+      'as-signed': 'SIGNED',
+      'as-unsigned': 'UNSIGNED',
     },
     // The names behind the symbols: palette entries only, never a node header or an export
     operationNames: {
@@ -149,6 +161,18 @@ export default {
       'highest-bit': 'Highest bit',
       parity: 'Parity',
       'bit-test': 'Bit test',
+      // compare
+      equals: 'Equals',
+      'not-equals': 'Not equals',
+      'less-than': 'Less than',
+      'less-or-equal': 'At most',
+      // width and sign
+      'sign-extend': 'Sign extend',
+      'zero-extend': 'Zero extend',
+      truncate: 'Truncate',
+      resize: 'Resize',
+      'as-signed': 'Read signed',
+      'as-unsigned': 'Read unsigned',
     },
     // The five operation menu buttons on toolbar bar 1
     operationsMenu: {
@@ -184,6 +208,13 @@ export default {
       remainder: 'Remainder',
       theSmaller: 'The smaller',
       theLarger: 'The larger',
+      // compare, width and sign
+      leftValue: 'Left value',
+      rightValue: 'Right value',
+      oneOrZero: '1 or 0',
+      valueToResize: 'Value to resize',
+      atTargetWidth: 'Result at the target width',
+      otherReading: 'The same bits, the other reading',
       // flag ports
       carryOut: 'Carry out',
       borrowOut: 'Borrow out',
@@ -197,6 +228,12 @@ export default {
     operationAmountClamped: 'Clamped from {{amount}}',
     operationAmountDecrease: 'Decrease the amount',
     operationAmountIncrease: 'Increase the amount',
+    // The body's target-width control (OPERATION.md, "Width and sign")
+    operationTargetBits: 'To',
+    operationTargetBitsOption: '{{bits}} bits',
+    operationTargetBitsUnset: 'Unset',
+    /** Marks A's own width in the list */
+    operationTargetBitsOfA: "A's width",
     // The body's flag rows: the word, the node adds the untranslated mark (CY / BW / OV)
     operationFlag: {
       carry: 'Carry',

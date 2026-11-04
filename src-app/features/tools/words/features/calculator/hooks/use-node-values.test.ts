@@ -316,22 +316,23 @@ describe('shifts', () => {
       widths.flatMap(w => amounts(w).map(amount => [op, signed, w, amount] as const))
     );
 
+  // 4.1 (T4): `<<` and `>>` carry A's sign, `>>>` is unsigned
   it.each(cases)('%s signed=%s, %i-bit A, amount %s', (op, signed, w, amount) => {
     expect(shift(op, w, amount, signed)).toEqual({
       value: expected(op, w, amount, signed),
       bits: w,
-      signed: false,
+      signed: op !== BitOperations.ShiftRightUnsigned && signed,
     });
   });
 
-  it('signed 8-bit -16 >> 2 is -4 (0xFC); >>> 2 is 60', () => {
+  it('signed 8-bit -16 >> 2 is -4 (0xFC), signed; >>> 2 is 60, unsigned', () => {
     const run = (op: string) => {
       const nodes = [operation('op', op), number('a', 0xf0n, 8, true), number('b', 2n, 8)];
       connect(nodes, 'a:output', 'op:input-a');
       connect(nodes, 'b:output', 'op:input-b');
       return values(nodes).get('op');
     };
-    expect(run(BitOperations.ShiftRight)).toEqual({ value: 0xfcn, bits: 8, signed: false });
+    expect(run(BitOperations.ShiftRight)).toEqual({ value: 0xfcn, bits: 8, signed: true });
     expect(run(BitOperations.ShiftRightUnsigned)).toEqual({ value: 60n, bits: 8, signed: false });
   });
 
@@ -349,13 +350,13 @@ describe('shifts', () => {
     ];
     connect(nodes, 'a:output', 'op:input-a');
     connect(nodes, 'b:output', 'op:input-b');
-    expect(values(nodes, sheets).get('op')).toEqual({ value: 0xf800n, bits: 16, signed: false });
+    expect(values(nodes, sheets).get('op')).toEqual({ value: 0xf800n, bits: 16, signed: true });
 
     sheets.set('s', reference('s', 0x8000n, 16, false));
     expect(values(nodes, sheets).get('op')).toEqual({ value: 0x0800n, bits: 16, signed: false });
   });
 
-  it('an A from another node type is unsigned', () => {
+  it('an A from NOT is unsigned (logic is forced unsigned), so >> fills zeros', () => {
     // NOT 0x0F = 0xF0 (top bit set), then >> 2
     const nodes = [
       number('n', 0x0fn, 8, true),
@@ -367,6 +368,38 @@ describe('shifts', () => {
     connect(nodes, 'not:output', 'op:input-a');
     connect(nodes, 'b:output', 'op:input-b');
     expect(values(nodes).get('op')).toEqual({ value: 0x3cn, bits: 8, signed: false });
+  });
+
+  it('the sign travels along a chain: the two graphs of the spec whose number changes (T4)', () => {
+    // signed -128 >> 1 >> 1: 0xC0 then 0xE0, -32 (2.0: 0x60, 96)
+    const twice = [
+      number('n', 0x80n, 8, true),
+      operation('r1', BitOperations.ShiftRight),
+      operation('r2', BitOperations.ShiftRight),
+      number('one', 1n, 8),
+    ];
+    connect(twice, 'n:output', 'r1:input-a');
+    connect(twice, 'one:output', 'r1:input-b');
+    connect(twice, 'r1:output', 'r2:input-a');
+    connect(twice, 'one:output', 'r2:input-b');
+    const v1 = values(twice);
+    expect(v1.get('r1')).toEqual({ value: 0xc0n, bits: 8, signed: true });
+    expect(v1.get('r2')).toEqual({ value: 0xe0n, bits: 8, signed: true });
+
+    // signed -64 << 1 >> 1: 0x80 then 0xC0, -64 (2.0: 0x40, 64)
+    const there = [
+      number('n', 0xc0n, 8, true),
+      operation('l', BitOperations.ShiftLeft),
+      operation('r', BitOperations.ShiftRight),
+      number('one', 1n, 8),
+    ];
+    connect(there, 'n:output', 'l:input-a');
+    connect(there, 'one:output', 'l:input-b');
+    connect(there, 'l:output', 'r:input-a');
+    connect(there, 'one:output', 'r:input-b');
+    const v2 = values(there);
+    expect(v2.get('l')).toEqual({ value: 0x80n, bits: 8, signed: true });
+    expect(v2.get('r')).toEqual({ value: 0xc0n, bits: 8, signed: true });
   });
 
   it('a huge amount on a wide A does not throw', () => {

@@ -5,7 +5,7 @@
  * operations of 4.1 tested against 64-bit typed arrays and exact BigInt properties at every width.
  * Spec: docs/en/architecture/sheets/calculator/nodes/OPERATION.md, tasks T1 and T2.
  */
-import { OPERATION_FLAGS, OperationFlag, Resolution } from '@shared/format/document';
+import { OPERATION_FLAGS, OperationFlag } from '@shared/format/document';
 import { BitIntResolution, BitOperation, BitOperations } from '@shared/tools/words/domain/blocks';
 import { CalculatorNode, CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
 import type { ComputedValue, PortValues } from '../../hooks/use-node-values';
@@ -108,21 +108,6 @@ function compute(
   options: Parameters<typeof computeEntries>[2] = {}
 ): ComputedValue {
   return computeEntries(operation, values, options)[0][1];
-}
-
-/** A signed Number node feeding `input-a` (the only signed source in this task) */
-function signedNumber(value: bigint, bits: BitIntResolution): CalculatorNode {
-  return {
-    id: 'src',
-    type: CalculatorNodeTypes.Number,
-    x: 0,
-    y: 0,
-    refId: null,
-    int: value,
-    // 1-bit widths are value-only, but the sign lookup here only reads `signMap`
-    intResolution: bits as Resolution,
-    signMap: { [`0:${bits}`]: true },
-  };
 }
 
 /**
@@ -301,7 +286,11 @@ describe('shifts', () => {
   ];
   const WIDTHS: BitIntResolution[] = [1, 8, 16, 64, 1024];
 
-  /** A: the top bit and bit 0 set; for >> the source is a signed Number when `signed` */
+  /**
+   * A: the top bit and bit 0 set, read signed when `signed`. 4.1 (T4): `>>` fills by A's own sign
+   * and `<<` / `>>` carry it on, so the pattern is the frozen 2.0 shift of a signed A and the sign
+   * is A's, except on `>>>` (OPERATION.md, "Where a 2.0 file changes")
+   */
   const cases = SHIFTS.flatMap(op =>
     [false, true].flatMap(signed =>
       WIDTHS.flatMap(w =>
@@ -318,63 +307,81 @@ describe('shifts', () => {
       op,
       // amounts above 8 bits ride a 64-bit port: a pattern is masked to its own width, so an
       // 8-bit SHIFT port could never carry 1023 or 2^40
-      { 'input-a': v(a, w), 'input-b': v(amount, 64) },
-      signed ? { source: signedNumber(a, w) } : {}
+      { 'input-a': v(a, w, signed), 'input-b': v(amount, 64) }
     );
     expect(value).toEqual({
       value: shiftValue20(op, a, w, amount, signed),
       bits: w,
-      signed: false,
+      signed: op !== BitOperations.ShiftRightUnsigned && signed,
     });
   });
 
-  it('fills ones only for >> from a signed Number, and zeros for >>>', () => {
-    // hand-computed 2.0 pins, independent of the oracle
-    const from = signedNumber(0x80n, 8);
+  it('fills ones for >> when A is signed, zeros for >>>, and << and >> keep A sign', () => {
+    // hand-computed 4.1 pins, independent of the oracle
+    const a = v(0x80n, 8, true); // -128
+    expect(compute(BitOperations.ShiftRight, { 'input-a': a, 'input-b': v(1n, 8) })).toEqual({
+      value: 0xc0n,
+      bits: 8,
+      signed: true,
+    });
     expect(
-      compute(
-        BitOperations.ShiftRight,
-        { 'input-a': v(0x80n, 8), 'input-b': v(1n, 8) },
-        { source: from }
-      )
-    ).toEqual({ value: 0xc0n, bits: 8, signed: false });
-    expect(
-      compute(
-        BitOperations.ShiftRightUnsigned,
-        { 'input-a': v(0x80n, 8), 'input-b': v(1n, 8) },
-        { source: from }
-      )
+      compute(BitOperations.ShiftRightUnsigned, { 'input-a': a, 'input-b': v(1n, 8) })
     ).toEqual({ value: 0x40n, bits: 8, signed: false });
-    expect(
-      compute(
-        BitOperations.ShiftLeft,
-        { 'input-a': v(0x80n, 8), 'input-b': v(1n, 8) },
-        { source: from }
-      )
-    ).toEqual({
+    expect(compute(BitOperations.ShiftLeft, { 'input-a': a, 'input-b': v(1n, 8) })).toEqual({
       value: 0n,
       bits: 8,
-      signed: false,
+      signed: true,
     });
-    // a positive signed A shifts into zeros
+    // a positive signed A shifts into zeros, and stays signed
+    expect(
+      compute(BitOperations.ShiftRight, { 'input-a': v(0x71n, 8, true), 'input-b': v(1n, 8) })
+    ).toEqual({ value: 0x38n, bits: 8, signed: true });
+    // an unsigned A: >> is logical and the results are unsigned
+    expect(
+      compute(BitOperations.ShiftRight, { 'input-a': v(0x80n, 8), 'input-b': v(1n, 8) })
+    ).toEqual({ value: 0x40n, bits: 8, signed: false });
+  });
+
+  it("reads the sign from A's value, not from the node feeding it (4.1, T4)", () => {
+    // A signed 0x80 that comes from another operation, not a Number: >> fills ones now. 2.0
+    // looked at the source node and filled zeros here
+    const fromOperation = {
+      id: 'and',
+      type: CalculatorNodeTypes.Operation,
+      x: 0,
+      y: 0,
+      operation: BitOperations.ShiftLeft,
+    } as CalculatorNode;
     expect(
       compute(
         BitOperations.ShiftRight,
-        { 'input-a': v(0x71n, 8), 'input-b': v(1n, 8) },
-        { source: signedNumber(0x71n, 8) }
+        { 'input-a': v(0x80n, 8, true), 'input-b': v(1n, 8) },
+        { source: fromOperation }
       )
-    ).toEqual({ value: 0x38n, bits: 8, signed: false });
+    ).toEqual({ value: 0xc0n, bits: 8, signed: true });
   });
 
-  it('only reads the sign from a Number source: an operation feeding A is unsigned', () => {
-    // A = 0x80 from an AND, not from a Number node: >> fills zeros
-    expect(
-      compute(BitOperations.ShiftRight, { 'input-a': v(0x80n, 8), 'input-b': v(1n, 8) })
-    ).toEqual({
-      value: 0x40n,
-      bits: 8,
-      signed: false,
-    });
+  /** One shift by 1, as the evaluator runs it */
+  const by1 = (op: BitOperation, a: ComputedValue) =>
+    the(compute(op, { 'input-a': a, 'input-b': v(1n, 8) }));
+  const read8 = (x: Value) => (x.signed ? BigInt.asIntN(8, x.value) : x.value);
+
+  it('the four graphs of the spec table "Where a 2.0 file changes", at 8 bits', () => {
+    // signed -128 >> 1 >> 1: 0xC0 then 0xE0 (2.0: 0x60) - the number changes, 96 becomes -32
+    const first = by1(BitOperations.ShiftRight, v(0x80n, 8, true));
+    expect(first).toEqual({ value: 0xc0n, bits: 8, signed: true });
+    const second = by1(BitOperations.ShiftRight, first);
+    expect(second).toEqual({ value: 0xe0n, bits: 8, signed: true });
+    expect(read8(second)).toBe(-32n);
+    // signed -64 << 1 >> 1: 0x80 then 0xC0 (2.0: 0x40) - the number changes, 64 becomes -64
+    const left = by1(BitOperations.ShiftLeft, v(0xc0n, 8, true));
+    expect(left).toEqual({ value: 0x80n, bits: 8, signed: true });
+    const back = by1(BitOperations.ShiftRight, left);
+    expect(back).toEqual({ value: 0xc0n, bits: 8, signed: true });
+    expect(read8(back)).toBe(-64n);
+    // the two text-only rows: the bits are 2.0's, read signed
+    expect(read8(left)).toBe(-128n); // 2.0 showed 128
+    expect(read8(first)).toBe(-64n); // 2.0 showed 192
   });
 
   it('shifts everything out at amounts >= the width, and does not build huge BigInts', () => {
@@ -387,12 +394,11 @@ describe('shifts', () => {
       signed: false,
     });
     expect(
-      compute(
-        BitOperations.ShiftRight,
-        { 'input-a': v(mask(1024), 1024), 'input-b': v(huge, 64) },
-        { source: signedNumber(mask(1024), 1024) }
-      )
-    ).toEqual({ value: mask(1024), bits: 1024, signed: false });
+      compute(BitOperations.ShiftRight, {
+        'input-a': v(mask(1024), 1024, true),
+        'input-b': v(huge, 64),
+      })
+    ).toEqual({ value: mask(1024), bits: 1024, signed: true });
   });
 
   it('needs both operands', () => {
@@ -647,13 +653,9 @@ describe('rotates (T3)', () => {
     }
   });
 
-  it('unsigned even from a signed Number: a rotate reads bits, not numbers', () => {
+  it('unsigned even from a signed A: a rotate reads bits, not numbers', () => {
     expect(
-      compute(
-        BitOperations.RotateRight,
-        { 'input-a': v(0x80n, 8), 'input-b': v(1n, 8) },
-        { source: signedNumber(0x80n, 8) }
-      )
+      compute(BitOperations.RotateRight, { 'input-a': v(0x80n, 8, true), 'input-b': v(1n, 8) })
     ).toEqual({ value: 0x40n, bits: 8, signed: false });
   });
 });
@@ -1466,8 +1468,8 @@ describe('compute emits the result and the flag ports', () => {
     expect([...on.keys()]).toEqual(['output', 'carry']);
   });
 
-  it('the table still has one function per stored id, twenty-four now', () => {
-    expect(Object.keys(operationFunctions)).toHaveLength(24);
+  it('the table still has one function per stored id, all thirty-four of the spec now (T4)', () => {
+    expect(Object.keys(operationFunctions)).toHaveLength(34);
   });
 });
 
