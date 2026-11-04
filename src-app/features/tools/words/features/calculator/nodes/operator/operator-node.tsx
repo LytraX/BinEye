@@ -52,6 +52,13 @@ const SX_BUTTON = {
   padding: 0,
 } as const;
 
+/** The stepper as one control: a single outline around the buttons and the number */
+const SX_STEPPER = {
+  '--ButtonGroup-separatorColor': 'transparent',
+  border: '1px solid var(--joy-palette-divider)',
+  borderRadius: 'sm',
+} as const;
+
 /**
  * The amount stepper (OPERATION.md, "Amounts"): always there on the six amount operations,
  * disabled while the amount port decides. It shows the amount actually used, clamped, with the
@@ -91,7 +98,7 @@ const AmountStepper: React.FC<{
   );
 
   return (
-    <ButtonGroup variant="plain" size="sm" sx={{ '--ButtonGroup-separatorColor': 'transparent' }}>
+    <ButtonGroup variant="plain" size="sm" sx={SX_STEPPER}>
       <IconButton
         size="sm"
         disabled={control.disabled}
@@ -121,9 +128,6 @@ const AmountStepper: React.FC<{
   );
 };
 
-/** The chevron is an action control: not exported, as on the composer's selects */
-const SELECT_SLOT_PROPS = { indicator: { 'data-export': 'skip' } };
-
 /**
  * The target-width picker (OPERATION.md, "Width and sign"): the Joy `Select` the Integer Words
  * composer uses, at its size and in its borderless look, offering the stored widths 8 to 1024
@@ -140,7 +144,6 @@ const TargetWidthSelect: React.FC<{
     <Select<Resolution>
       size="sm"
       className={composerStyles.select}
-      slotProps={SELECT_SLOT_PROPS}
       value={control.target}
       placeholder={t('tools.words.nodes.operationTargetBitsUnset')}
       aria-label={t('tools.words.nodes.operationTargetBits')}
@@ -291,10 +294,11 @@ const OperatorNodeComponent: React.FC<KindNodeProps> = ({
               </div>
             )}
           </div>
-          {/* Option rows under the value, normal node-control size; action controls, not
-              exported (EXPORT.md, open question 1) */}
+          {/* Option rows under the value, normal node-control size. They are settings that
+              decide the value, so they export as drawn, controls included (EXPORT.md, open
+              question 1) */}
           {(canWrap || flagRows || amountControl !== null || targetControl !== null) && (
-            <div className={styles.optionRows} data-export="skip">
+            <div className={styles.optionRows}>
               {targetControl !== null && (
                 // The target width joins the option column like the amount: the word, then the
                 // picker, right-aligned

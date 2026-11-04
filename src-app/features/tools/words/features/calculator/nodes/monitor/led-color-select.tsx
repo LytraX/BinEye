@@ -7,9 +7,6 @@ import { LED_COLOR_CHOICES } from '../../node-types/monitor-led/model';
 import composerStyles from '../composer/composer-node.module.scss';
 import styles from './monitor-node.module.scss';
 
-/** The chevron is an action control: not exported, as on the composer's selects */
-const SELECT_SLOT_PROPS = { indicator: { 'data-export': 'skip' } };
-
 /** A colour's swatch and name, in the list and as the picked value */
 const ColorChoice: React.FC<{ color: LedColor }> = ({ color }) => {
   const { t } = useTranslation();
@@ -35,7 +32,6 @@ export const LedColorSelect: React.FC<{
     <Select<LedColor>
       size="sm"
       className={composerStyles.select}
-      slotProps={SELECT_SLOT_PROPS}
       value={color}
       aria-label={t('tools.words.nodes.ledColor')}
       renderValue={option => (option === null ? null : <ColorChoice color={option.value} />)}
