@@ -109,8 +109,9 @@ const MonitorNodeComponent: React.FC<KindNodeProps> = ({
                     lit={isLedLit(value)}
                     chip={ledChip(value)}
                   />
-                  {/* The option column under the light; an action control, not exported */}
-                  <div className={styles.ledOptions} data-export="skip">
+                  {/* The option column under the light; a setting, exported as read-only state
+                      with the chevron skipped (EXPORT.md, open question 1) */}
+                  <div className={styles.ledOptions}>
                     <span className={styles.ledOptionLabel}>{t('tools.words.nodes.ledColor')}</span>
                     <LedColorSelect
                       color={ledColorOf(node)}

@@ -284,8 +284,10 @@ mask (`destination-in`, a clip path) were already handled.
     spinner (`DynamicConnectionSpinner`), Bit Range's "Add range" and each row's ×, the Integer
     Words Composer's select chevrons (the Joy `indicator` slot; the value stays as text), the
     compact number colour view's copy button, the Integer Words selector's hovered-word value
-    (hover state), the operations' option rows (task 73 on; the amount stepper, the target-width
-    picker, Wrap and the flag check boxes), and the LED monitor's colour row (task 76).
+    (hover state). The option rows themselves (Wrap, the flags, Amount, the target width) and the
+    LED's colour row export whole, as on screen, controls included (task 78, revised by the user
+    the same day): their texts, the stepper's `−` / `+`, the chevrons, the selected value, and each check box checked or unchecked as Joy draws
+    it.
   - `data-export="checkerboard"`: `ColorCircle`'s container, the colour view's alpha swatch, the
     alpha slider's track, and the compact number's alpha channel bar.
 
@@ -299,7 +301,7 @@ red dots and lines, labels and the title come from the DOM.
 | --- | --- | --- | --- | --- | --- |
 | `number` | value, chip, compact bits ([Node Kinds](NODE_KINDS.md)) | none (always a value) | none of its own | stored width and sign (`displayBits`, signMap): −16 exports `8 BIT \| SIGNED` | "Mapper" (case as on screen) with its diamond; title "Number" |
 | `number` (Number Link) | the linked sheet's value, chip, compact bits | a link to a missing sheet shows what the screen shows (B9) | — | the linked sheet's width/sign | title `"<sheet name>"`, lime accent |
-| `operation` | value, chip, compact bits, for every operation ([Operation Nodes](nodes/OPERATION.md)); DIV's `REMAINDER` row under the quotient | unconnected: `?` | invalid inputs red (DIV/MOD by zero, `MSB` of zero, `BIT` past the width) | the result's own sign, as on screen: `SUB` of 84 and 200 exports `-116`, `8 BIT \| SIGNED` | title the mnemonic (`AND`, `ADD`, `ROL`, `POPCNT`, `EQ`, `SEXT`, `SIGNED`…), the shifts keep `<<`/`>>`/`>>>`; port labels as on screen, words where the spec has them (`VALUE`/`SHIFT`, `VALUE`/`ROTATE`, `VALUE`/`BIT`, `VALUE`/`MINUS`, `DIVIDEND`/`DIVISOR`), letters elsewhere (A, B, C…); flag dots (carry, borrow, overflow) export as ports at their rows' height, with their edges; the option rows (Wrap, the flags, Amount, the target width) and the −/+ input spinner are action controls and skipped (Q1), so a flag dot exports without its row's `Carry (CY)` text |
+| `operation` | value, chip, compact bits, for every operation ([Operation Nodes](nodes/OPERATION.md)); DIV's `REMAINDER` row under the quotient | unconnected: `?` | invalid inputs red (DIV/MOD by zero, `MSB` of zero, `BIT` past the width) | the result's own sign, as on screen: `SUB` of 84 and 200 exports `-116`, `8 BIT \| SIGNED` | title the mnemonic (`AND`, `ADD`, `ROL`, `POPCNT`, `EQ`, `SEXT`, `SIGNED`…), the shifts keep `<<`/`>>`/`>>>`; port labels as on screen, words where the spec has them (`VALUE`/`SHIFT`, `VALUE`/`ROTATE`, `VALUE`/`BIT`, `VALUE`/`MINUS`, `DIVIDEND`/`DIVISOR`), letters elsewhere (A, B, C…); flag dots (carry, borrow, overflow) export as ports at their rows' height, with their edges, beside their rows' `Carry (CY)` / `Borrow (BW)` / `Overflow (OV)` text; the option rows are settings that decide the value and export as read-only state (task 78): `Wrap at input width` and each flag with its check box checked or unchecked, `Amount 0 .. 7` with its outlined `−` / amount / `+` stepper, `To 16 bits` with its chevron, all as on screen; the −/+ input spinner is an action control and skipped (Q1) |
 | `mapper.bits` | the bit grid, 16 per row, numbered, set bits highlighted ([Mapper](nodes/MAPPER.md)) | as on screen | — | — | "Bits Mapper" |
 | `mapper.color32` | colour circle, swatches without/with alpha, R/G/B/A values with channel bars, four sliders (gradient tracks; the range inputs' thumbs are not exported, see [Measure](#2-measure-the-walker)) | as on screen | — | — | port labels C32, R, G, B, A; "Color32 Mapper" |
 | `selector.integer-words` | section titles (`64-bit` …), word blocks numbered from 1, every selected word highlighted, connected or not ([Selector](nodes/SELECTOR.md#1-integer-words-selector)) | "No input connected" | a word the input can't hold: red dot and lines, its dot below the blocks | — | bit-range labels (`0–31`); dots at their measured blocks |
@@ -311,7 +313,7 @@ red dots and lines, labels and the title come from the DOM.
 | `monitor.number` | value with chip, compact bits, one row per format with its base label ([Monitor](nodes/MONITOR.md#number-monitor-monitornumber)) | "No input value" | input red when its source is | the stored `signed` (the chip's sign label) | `BASE 16`… |
 | `monitor.color` | colour circle, swatches, R/G/B/A values | "No input value", "No color data" | as on screen | — | — |
 | `monitor.bits` | the Bits Mapper's grid, read-only, wrapped at 16 per row | "No input value" | as on screen | — | — |
-| `monitor.led` | the lens, lit or unlit, its glow, and the chip (`1 BIT \| 1`) ([Monitor](nodes/MONITOR.md#led-monitor-monitorled)) | an unlit lens and `?` | input red when its source is | — | "LED Monitor"; the colour row is skipped (Q1) and its band stays empty, as the operations' option rows do |
+| `monitor.led` | the lens, lit or unlit, its glow, and the chip (`1 BIT \| 1`) ([Monitor](nodes/MONITOR.md#led-monitor-monitorled)) | an unlit lens and `?` | input red when its source is | — | "LED Monitor"; the colour row is a setting and exports as read-only state (`Color ● Green` with its chevron, as on screen, task 78) |
 | `switch` | the track, the knob and `Off` / `On`, the current one in bold ([The Switch node](nodes/OPERATION.md#10-the-switch-node)) | none (always a value) | — | — | "Switch" |
 | unknown kind | the frame as on screen: header with the stored kind name (`monitor.graph`, `operation.mul-wide` for an operation no build defines, see [Document v2, D7](../../formats/DOCUMENT_V2.md#unknown-node-kinds-d7)), "Unknown node type" | — | its edges aren't drawn on screen, so not exported | — | — |
 
@@ -335,8 +337,9 @@ red dots and lines, labels and the title come from the DOM.
 | Unknown-kind frames | Exported as shown: the header's type name and "Unknown node type" (today: "Node" in the default colour), outline and shadow included (task 26) |
 | E-G6 (measured rects) | This spec |
 | E-G7 (Bits Monitor, Bit Range, composers, converter) | By construction; nothing per kind |
-| 4.1 operations (tasks 72-75): mnemonic titles, word port labels, the result's sign, DIV's remainder, flag ports, option rows | DOM content: drawn as on screen; the option rows are `data-export="skip"` (Q1). Checked by export in task 77 (every family on one sheet) |
-| 4.1 Switch and LED monitor (task 76) | DOM content: the Switch as on screen; the LED's lens, glow and chip, its colour row skipped (Q1). Checked by export in tasks 76 and 77 |
+| 4.1 operations (tasks 72-75): mnemonic titles, word port labels, the result's sign, DIV's remainder, flag ports, option rows | DOM content: drawn as on screen. Checked by export in task 77 (every family on one sheet). The option rows were skipped until task 78; they now export as read-only state (next row) |
+| 4.1 Switch and LED monitor (task 76) | DOM content: the Switch as on screen; the LED's lens, glow and chip, and its colour row since task 78 (as on screen). Checked by export in tasks 76, 77 and 78 |
+| Task 77: the option rows export as an empty band, and the flag dots without a label | **Decided by the user, 2026-11-04**: the option rows (Wrap, the flags, Amount, the target width) and the LED's colour row export as read-only state, because they decide the value and an export without them doesn't say how its numbers were computed. First built with the stepper's `−` / `+` and the Select chevrons skipped; the gaps they left looked awkward, so **the user revised it the same day**: the rows export whole, controls included, as on screen. The stepper also gained one outline around the whole group (canvas and export) |
 
 ## Shared rules
 
@@ -671,11 +674,12 @@ and can swap with it if useful.
    only act; keep everything that shows state, select values included as text. **Recommended: b**: an
    export is a picture of the computation, not of the editor. E8's spinner closes as "skipped by
    design". **Decided: b** (built in task 26, see [Kinds' part](#kinds-part)).
-   A skipped element keeps its space, so a node whose controls sit in their own rows exports with an
-   empty band where they were: the operations' option rows (the amount, the target width, Wrap, the
-   flags) and the LED monitor's colour row look the same way, checked by export in task 77. A flag
-   dot is a port and is exported, at its row's height, but its label is the skipped row's text, so
-   it exports unlabelled.
+   A setting is state, not an action, even when it is edited with a control (user, 2026-11-04,
+   task 78): the operations' option rows (the amount and its range, the target width, Wrap, the
+   flags) and the LED monitor's colour row export as read-only state, as the Integer Words
+   composer's settings do (`2 words × 32 bits`). Each check box is drawn checked or unchecked, since
+   that is the setting. The rows export whole, as on screen, controls included (the stepper's
+   `−` / `+`, the chevrons): skipping them left gaps that looked awkward (user, same day). A flag dot is a port and sits beside its row's `Carry (CY)` text, at the row's height.
 2. **Desktop PNG before the merge?** a) Task 29 before the merge. b) After, keeping `downloadBlob`
    in the desktop app meanwhile (unverified there). **Recommended: a** (small, and release goal 2
    covers every host).
