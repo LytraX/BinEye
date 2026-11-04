@@ -193,6 +193,25 @@ describe('connection actions', () => {
     expect(documentStore().sheets).toBe(before);
   });
 
+  it('updateSwitchNodeOn and updateLedMonitorColor write the shown sheet; edges stay', () => {
+    documentStore().addNode('calc', { id: 'sw', type: 'switch', x: 0, y: 0, on: false });
+    documentStore().addNode('calc', { id: 'led', type: 'monitor', x: 0, y: 0, monitorType: 'led' });
+    store().connectNodes('sw', 'output', 'led', 'input');
+
+    store().updateSwitchNodeOn('sw', true);
+    expect(nodes().find(n => n.id === 'sw')).toMatchObject({ on: true });
+    store().updateLedMonitorColor('led', 'blue');
+    expect(nodes().find(n => n.id === 'led')).toMatchObject({ ledColor: 'blue' });
+    store().updateLedMonitorColor('led', 'green');
+    expect(nodes().find(n => n.id === 'led')).not.toHaveProperty('ledColor');
+    expect(edges()).toEqual([edge('sw:output', 'led:input')]);
+
+    const before = documentStore().sheets;
+    store().updateSwitchNodeOn('sw', true);
+    store().updateLedMonitorColor('led', 'green');
+    expect(documentStore().sheets).toBe(before);
+  });
+
   it('toggling an Integer Words word selects it; deselecting removes its edges', () => {
     store().toggleIntegerWordsSelection('w', { bits: 32, index: 1 });
     store().toggleIntegerWordsSelection('w', { bits: 8, index: 0 });

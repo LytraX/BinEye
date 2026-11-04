@@ -14,6 +14,7 @@ import {
   setBitRange,
   setComposerWords,
   setInputCount,
+  setLedMonitorColor,
   setMonitorFormats,
   setMonitorSigned,
   setNumberNodeValue,
@@ -21,6 +22,7 @@ import {
   setOperationFlags,
   setOperationTargetBits,
   setOperationWrap,
+  setSwitchNodeOn,
   setViewport,
   toggleSelection,
   unlinkNumberNode,
@@ -700,5 +702,61 @@ describe('calculator sheet: the target-width control (task T4)', () => {
     expect(setOperationTargetBits(sheet, 'missing', 16)).toBe(sheet);
     // the type allows only stored widths; a cast value is still refused at run time
     expect(setOperationTargetBits(sheet, 'sext', 12 as 16)).toBe(sheet);
+  });
+});
+
+describe('calculator sheet: the Switch and the LED colour (task T5)', () => {
+  const toggle: NodeV2 = { id: 'sw', type: 'switch', x: 0, y: 0, on: false };
+  const led: NodeV2 = { id: 'led', type: 'monitor', x: 300, y: 0, monitorType: 'led' };
+  const red: NodeV2 = { ...led, id: 'red', ledColor: 'red' };
+
+  function ledSheet(): CalculatorSheetV2 {
+    const sheet = [toggle, led, red, mon].reduce(
+      addNode,
+      createCalculatorSheet('c', 'Calculator A')
+    );
+    return connect(sheet, { node: 'sw', port: 'output' }, { node: 'led', port: 'input' });
+  }
+
+  const nodeOf = (sheet: CalculatorSheetV2, id: string) => {
+    const node = sheet.nodes.find(n => n.id === id);
+    if (node === undefined) throw new Error(`no node ${id} in the sheet`);
+    return node;
+  };
+
+  it('turns a Switch on and off; its edges stay', () => {
+    const on = setSwitchNodeOn(ledSheet(), 'sw', true);
+    expect(nodeOf(on, 'sw')).toEqual({ ...toggle, on: true });
+    expect(on.edges).toHaveLength(1);
+    expect(nodeOf(setSwitchNodeOn(on, 'sw', false), 'sw')).toEqual(toggle);
+  });
+
+  it('the same state again, another kind or a missing node returns the very sheet', () => {
+    const sheet = ledSheet();
+    expect(setSwitchNodeOn(sheet, 'sw', false)).toBe(sheet);
+    expect(setSwitchNodeOn(sheet, 'led', true)).toBe(sheet);
+    expect(setSwitchNodeOn(sheet, 'missing', true)).toBe(sheet);
+  });
+
+  it('sets an LED colour, and green drops the field', () => {
+    const sheet = setLedMonitorColor(ledSheet(), 'led', 'amber');
+    expect(nodeOf(sheet, 'led')).toEqual({ ...led, ledColor: 'amber' });
+    expect(nodeOf(setLedMonitorColor(sheet, 'led', 'green'), 'led')).toEqual(led);
+    // a stored colour back to green: the field goes, as on a new LED
+    expect(nodeOf(setLedMonitorColor(ledSheet(), 'red', 'green'), 'red')).toEqual({
+      ...led,
+      id: 'red',
+    });
+    expect(setLedMonitorColor(sheet, 'led', 'blue').edges).toHaveLength(1);
+  });
+
+  it('the same colour, green on a new LED, other monitors and missing nodes return the very sheet', () => {
+    const sheet = ledSheet();
+    expect(setLedMonitorColor(sheet, 'led', 'green')).toBe(sheet);
+    expect(setLedMonitorColor(sheet, 'red', 'red')).toBe(sheet);
+    expect(setLedMonitorColor(sheet, 'm', 'red')).toBe(sheet);
+    expect(setLedMonitorColor(sheet, 'missing', 'red')).toBe(sheet);
+    // the type allows only known colours; a cast value is still refused at run time
+    expect(setLedMonitorColor(sheet, 'led', 'white' as 'red')).toBe(sheet);
   });
 });

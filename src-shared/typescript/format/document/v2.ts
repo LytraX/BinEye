@@ -9,6 +9,7 @@
  * - Bit Range `ranges` (kept on Bit Range selectors when stored, absent on others);
  * - Integer Words composer `wordBits`/`wordCount` (kept on Integer Words composers when stored,
  *   absent on others);
+ * - LED monitor `ledColor` (kept on LED monitors when it is a known colour, absent otherwise);
  * - `edges`: edges to missing nodes are dropped, and a receiver port keeps its first edge only.
  *
  * Nodes of a type the reader doesn't know, or of a known type with a subtype it doesn't know (an
@@ -231,7 +232,7 @@ export const NODE_SUBTYPES = {
     missingIsOpaque: true,
   },
   converter: { field: 'converterType', known: ['endianness'], missingIsOpaque: true },
-  monitor: { field: 'monitorType', known: ['number', 'color', 'bits'] },
+  monitor: { field: 'monitorType', known: ['number', 'color', 'bits', 'led'] },
 } as const;
 
 /**
@@ -373,12 +374,44 @@ const ConverterNodeV2Schema = object({
   converterType: zEnum(NODE_SUBTYPES.converter.known),
 });
 
-const MonitorNodeV2Schema = object({
+/**
+ * An LED monitor's light colours (MONITOR.md, "LED Monitor"); absent means green. The colour is
+ * cosmetic, so an entry this reader doesn't know (a later build's) is dropped and reads as green,
+ * as unknown `flags` entries are: a newer file still opens.
+ */
+export const LED_COLORS = ['green', 'red', 'amber', 'blue'] as const;
+
+export type LedColor = (typeof LED_COLORS)[number];
+
+function isLedColor(value: string): value is LedColor {
+  return (LED_COLORS as readonly string[]).includes(value);
+}
+
+/** `ledColor` only on LED monitors, and only a colour this reader knows */
+const MonitorNodeV2Schema = pipe(
+  object({
+    ...NodeCommon,
+    type: literal('monitor'),
+    monitorType: zEnum(NODE_SUBTYPES.monitor.known),
+    converters: optional(array(string())),
+    signed: optional(boolean()),
+    ledColor: optional(string()),
+  }),
+  transform(({ ledColor, ...node }) =>
+    node.monitorType === 'led' && ledColor !== undefined && isLedColor(ledColor)
+      ? { ...node, ledColor }
+      : node
+  )
+);
+
+/**
+ * A Switch (OPERATION.md, "The Switch node"): a Boolean input. `on` is required and never
+ * defaulted: a node without it fails the document, as a Number without `int` does.
+ */
+const SwitchNodeV2Schema = object({
   ...NodeCommon,
-  type: literal('monitor'),
-  monitorType: zEnum(NODE_SUBTYPES.monitor.known),
-  converters: optional(array(string())),
-  signed: optional(boolean()),
+  type: literal('switch'),
+  on: boolean(),
 });
 
 export const KNOWN_NODE_TYPES: readonly string[] = [
@@ -389,6 +422,7 @@ export const KNOWN_NODE_TYPES: readonly string[] = [
   'composer',
   'converter',
   'monitor',
+  'switch',
 ];
 
 const KnownNodeV2Schema = discriminatedUnion('type', [
@@ -399,6 +433,7 @@ const KnownNodeV2Schema = discriminatedUnion('type', [
   ComposerNodeV2Schema,
   ConverterNodeV2Schema,
   MonitorNodeV2Schema,
+  SwitchNodeV2Schema,
 ]);
 
 /**
@@ -489,6 +524,7 @@ export type SelectorNodeV2 = zInfer<typeof SelectorNodeV2Schema>;
 export type ComposerNodeV2 = zInfer<typeof ComposerNodeV2Schema>;
 export type ConverterNodeV2 = zInfer<typeof ConverterNodeV2Schema>;
 export type MonitorNodeV2 = zInfer<typeof MonitorNodeV2Schema>;
+export type SwitchNodeV2 = zInfer<typeof SwitchNodeV2Schema>;
 
 /** A v2 document as JSON (what v2 reading accepts; `serializeDocument` writes a subset of it) */
 export type DocumentV2Json = zInput<typeof DocumentV2Schema>;

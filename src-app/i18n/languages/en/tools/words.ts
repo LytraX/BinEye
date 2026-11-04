@@ -89,6 +89,21 @@ export default {
     monitorNumber: 'Number Monitor',
     monitorColor: 'Color Monitor',
     monitorBits: 'Bits Monitor',
+    monitorLed: 'LED Monitor',
+    // The LED's color picker: its accessible name and the colors' names
+    ledColor: 'Color',
+    ledColors: {
+      green: 'Green',
+      red: 'Red',
+      amber: 'Amber',
+      blue: 'Blue',
+    },
+    ledLit: 'Lit',
+    ledUnlit: 'Unlit',
+    switch: 'Switch',
+    switchOn: 'On',
+    switchOff: 'Off',
+    switchToggle: 'Switch state',
     monitorEmpty: {
       noValue: 'No input value',
       noColorData: 'No color data',

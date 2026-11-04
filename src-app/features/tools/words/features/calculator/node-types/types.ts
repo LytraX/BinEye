@@ -25,7 +25,8 @@ export type NodeColorToken =
   | 'selector'
   | 'composer'
   | 'converter'
-  | 'monitor';
+  | 'monitor'
+  | 'switch';
 
 /** What `compute` reads at a node's receivers */
 export interface NodeInputs {

@@ -22,6 +22,8 @@ import { endiannessConverterDefinition } from './converter-endianness/definition
 import { numberMonitorDefinition } from './monitor-number/definition';
 import { colorMonitorDefinition } from './monitor-color/definition';
 import { bitsMonitorDefinition } from './monitor-bits/definition';
+import { ledMonitorDefinition } from './monitor-led/definition';
+import { switchDefinition } from './switch/definition';
 
 /** One definition per kind; a kind in models.ts without a definition here doesn't compile */
 export const NODE_DEFINITIONS: {
@@ -40,6 +42,8 @@ export const NODE_DEFINITIONS: {
   'monitor.number': numberMonitorDefinition,
   'monitor.color': colorMonitorDefinition,
   'monitor.bits': bitsMonitorDefinition,
+  'monitor.led': ledMonitorDefinition,
+  switch: switchDefinition,
 };
 
 /** The definition of a node's kind; `null` for an unknown kind (kept opaque, D7) */

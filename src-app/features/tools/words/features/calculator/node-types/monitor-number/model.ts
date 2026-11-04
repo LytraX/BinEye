@@ -52,7 +52,7 @@ export function monitorPorts(): ConnectionPointDefinition[] {
 }
 
 /** The monitor kinds (they share the input, the component and the menu) */
-export type MonitorKind = 'monitor.number' | 'monitor.color' | 'monitor.bits';
+export type MonitorKind = 'monitor.number' | 'monitor.color' | 'monitor.bits' | 'monitor.led';
 
 /** Why a monitor shows its empty state instead of a value: no value, or a value it can't show */
 export type MonitorEmptyState = 'noValue' | 'noColorData';

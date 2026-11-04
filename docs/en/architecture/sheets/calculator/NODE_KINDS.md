@@ -17,7 +17,8 @@ A kind is a node's `type`, plus its subtype for the types that have one:
 | `selector.integer-words`, `selector.color-rgba`, `selector.bit-range` | `type: "selector"`, `selectorType` | Bit Range: user-defined `ranges` ([Selector](nodes/SELECTOR.md#3-bit-range-selector)) |
 | `composer.integer-words`, `composer.color-rgba` | `type: "composer"`, `composerType` | one component (`ComposerNode`) for the composers ([Composer](nodes/COMPOSER.md)); Integer Words: `wordBits`, `wordCount` |
 | `converter.endianness` | `type: "converter"`, `converterType` | `ConverterNode` ([Converter](nodes/CONVERTER.md)); its more menu is the monitors' (`MonitorNodeMoreMenu`) |
-| `monitor.number`, `monitor.color`, `monitor.bits` | `type: "monitor"`, `monitorType` | one component (`MonitorNode`) and more menu for the three ([Monitor](nodes/MONITOR.md)) |
+| `monitor.number`, `monitor.color`, `monitor.bits`, `monitor.led` | `type: "monitor"`, `monitorType` | one component (`MonitorNode`) and more menu for the four ([Monitor](nodes/MONITOR.md)); LED: `ledColor` |
+| `switch` | `type: "switch"` | `SwitchNode` ([The Switch node](nodes/OPERATION.md#10-the-switch-node)); `on`; its more menu is the monitors' (`MonitorNodeMoreMenu`) |
 
 `kindOf(node)` (`node-types/models.ts`) maps a node to its kind, or to `null` for a kind this version
 doesn't know: an unknown type (`future`), an unknown subtype (`monitor.graph`), a `composer` or

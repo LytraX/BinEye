@@ -1,9 +1,10 @@
 # Monitor Nodes
 
 Monitors are the calculator graph's read-only sinks: each shows the value at its one input and sends
-nothing. There are three: the Number, Color and Bits monitors. They are kinds `monitor.number`,
-`monitor.color` and `monitor.bits` ([Node Kinds](../NODE_KINDS.md)), stored as `type: "monitor"`
-with `monitorType` `number`, `color` or `bits` ([Document v2](../../../formats/DOCUMENT_V2.md)).
+nothing. There are four: the Number, Color, Bits and LED monitors. They are kinds `monitor.number`,
+`monitor.color`, `monitor.bits` and `monitor.led` ([Node Kinds](../NODE_KINDS.md)), stored as
+`type: "monitor"` with `monitorType` `number`, `color`, `bits` or `led`
+([Document v2](../../../formats/DOCUMENT_V2.md)).
 
 ## Common to all monitors
 
@@ -13,16 +14,18 @@ with `monitorType` `number`, `color` or `bits` ([Document v2](../../../formats/D
 - **Created from:** the toolbar's Monitor menu (a click, or the button dropped on the canvas).
 - **Stored fields:** `converters` (format ids) and `signed`. A new monitor of any kind gets the
   defaults (`A2`, `A8`, `A16`, signed), as the menu always created them. Only the Number monitor uses
-  them; the Color and Bits monitors keep whatever they carry and save it back unchanged.
-- **Component:** `MonitorNode` (`features/calculator/nodes/monitor/`) for all three, through each
+  them; the Color, Bits and LED monitors keep whatever they carry and save it back unchanged.
+- **Component:** `MonitorNode` (`features/calculator/nodes/monitor/`) for all four, through each
   kind's `view.component`. It reads the value from the props the sheet passes.
 - **More menu** (`MonitorNodeMoreMenu`): "Copy All Values", the formats picker (titled
   "Formats", as on the bits sheet toolbar; Number monitor only), "Remove". The Endianness Converter uses the same menu (Copy All Values and Remove,
-  [Converter](CONVERTER.md#endianness-converter-converterendianness)).
+  [Converter](CONVERTER.md#endianness-converter-converterendianness)), and so does the
+  [Switch](OPERATION.md#10-the-switch-node).
 
 ### Empty state
 
-A monitor without a value shows an empty state instead of a value: a short italic line in the
+A monitor without a value shows an empty state instead of a value (the LED shows an unlit lens and
+`?` instead, see [LED Monitor](#led-monitor-monitorled)): a short italic line in the
 tertiary text colour, the look of the Integer Words Selector's empty state. The decision is
 `monitorEmptyState(kind, value)` (`node-types/monitor-number/model.ts`):
 
@@ -114,18 +117,40 @@ ignored, as the Number node's "Copy Value" does.
 - **Export:** the SVG export still draws the Number monitor's single-row bit strip
   (`bitsGridExportContent`), not the grid; Phase C reworks export.
 
----
+## LED Monitor (`monitor.led`)
 
-## Proposed
+A light for a Boolean state: a single-bit flag, a comparison's result, a
+[Switch](OPERATION.md#10-the-switch-node), or any value. New in 4.1 (decided with the user,
+2026-11-04); a 2.0 build keeps it as an unknown subtype (an opaque frame named `monitor.led`, its
+wires kept).
 
-### Boolean Indicator (LED) Monitor
+- **Input:** the common one, a value of any width (1 to 1024 bits).
+- **Display:** a round lens, and under it a chip in the compact number views' style (`8 BIT`, as
+  a Number monitor's value shows it) with what arrived: the width and the decimal value, read by
+  the value's own sign (`1 BIT | 1`, `8 BIT | 42`, `8 BIT | -1`). The widget is `LedMonitor`
+  (`ui/monitors/led-monitor/`); the rules are pure helpers in its model
+  (`node-types/monitor-led/model.ts`): `isLedLit`, `ledChip`, `ledColorOf`.
+  - **Lit** when the value is non-zero at its width: the lens takes the light's colour and glows
+    (an outer shadow).
+  - **Unlit** when it is zero: a dark lens, the same in every colour.
+  - **No value** (unconnected, or the input sends none): an unlit lens and `?` in the chip, so "no
+    value" never reads as "off". The LED has no empty-state text; `monitorEmptyState` still says
+    `noValue` for it.
+- **Colour:** per node, `green` (the default), `red`, `amber` or `blue`, stored as `ledColor`
+  ([Document v2](../../../formats/DOCUMENT_V2.md#nodes)); a new LED stores none and is green, and
+  picking green drops the field. A colour this build does not know reads as green. The colours are
+  theme tokens (`tools.words.sheets.calculator.nodes.led.<colour>`, with `led.off` for the dark lens
+  and `led.rim` for its edge).
+- **Colour picker:** a row under the light in the operations' option-column style: the word
+  "Color", then the Joy `Select` the Integer Words Composer uses, borderless, a swatch beside each
+  name. It is an action control, marked `data-export="skip"`. The store action is
+  `setLedMonitorColor` (`updateLedMonitorColor` in the calculator store).
+- **More menu:** Copy All Values, Remove.
+- **Copy text:** the chip's value, `null` (the item disabled) without a value:
 
-A simple, compact node for visualizing a boolean state (true/false, on/off).
+  ```text
+  Value: 1
+  ```
 
-- **Input:** a single integer of any bit-width.
-- **Display:** a small visual indicator, styled like an LED light.
-- **Behavior:**
-  - **On (e.g., green light):** the input value is non-zero.
-  - **Off (e.g., grey or red light):** the input value is zero.
-- **Use case:** monitoring single-bit flags, the result of a comparison, or any binary state within
-  the graph.
+- **Export:** drawn as on screen: the lens and the highlight are fills, borders and opacity, and the
+  glow is an outer `box-shadow`, all of which the export walker draws ([Export](../EXPORT.md)).

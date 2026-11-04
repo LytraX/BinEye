@@ -18,6 +18,34 @@
   font-style: italic;
 }
 
+// The LED's option column under the light (OPERATION.md's option rows): the word, then the
+// picker, right-aligned; texts in the Joy palette's primary text, as the operation's options
+.ledOptions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  align-self: stretch;
+  gap: 4px;
+}
+
+.ledOptionLabel {
+  color: var(--joy-palette-text-primary);
+  font-size: 0.875rem;
+}
+
+// A colour in the picker: its swatch, then its name
+.ledChoice {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ledSwatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
 // The Bits Mapper's body: the same margins and height, so the node has the same size
 .bitsGrid {
   margin: 16px;

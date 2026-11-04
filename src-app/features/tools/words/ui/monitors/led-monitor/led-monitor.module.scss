@@ -1,0 +1,48 @@
+.container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+// The lens: a dark, unlit disc in a rim, the same in every colour. Its own `position: relative`
+// holds the highlight; nothing else in the body is positioned
+.lens {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 2px solid var(--led-rim);
+  background-color: var(--led-off);
+  box-sizing: border-box;
+}
+
+// Lit: the lens takes the light's colour and glows with it (an outer shadow, which the export
+// draws as a blurred shape)
+.lensLit {
+  border-color: var(--led-color);
+  background-color: var(--led-color);
+  box-shadow: 0 0 14px 2px var(--led-color);
+}
+
+// The lens's reflection: a small white oval, faint when unlit, so the dark lens still reads as
+// glass and not as a hole
+.highlight {
+  position: absolute;
+  top: 6px;
+  left: 9px;
+  width: 11px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: var(--joy-palette-common-white);
+  opacity: 0.12;
+}
+
+.highlightLit {
+  opacity: 0.6;
+}
+
+// The compact number views' chip, without their pull-up under a value
+.chip {
+  top: 0;
+}

@@ -6,7 +6,10 @@ import { BitInt } from '@shared/data-access/bitint';
 import { NumberMonitor } from '@/words/ui/monitors/number-monitor/number-monitor';
 import { ColorMonitor } from '@/words/ui/monitors/color-monitor/color-monitor';
 import { BitsMapper } from '@/words/ui/mappers/bits-mapper';
+import { LedMonitor } from '@/words/ui/monitors/led-monitor/led-monitor';
+import { useCalculatorStore } from '@/words/stores/calculator-store';
 import { useNumberMonitorHandler } from './use-number-monitor-handler';
+import { LedColorSelect } from './led-color-select';
 import { isKind, kindOf } from '../../node-types/models';
 import {
   MonitorEmptyState,
@@ -16,6 +19,7 @@ import {
   NUMBER_MONITOR_DEFAULT_CONVERTERS,
 } from '../../node-types/monitor-number/model';
 import { colorMonitorColor } from '../../node-types/monitor-color/model';
+import { isLedLit, ledChip, ledColorOf } from '../../node-types/monitor-led/model';
 import type { KindNodeProps } from '../../node-types/types';
 import { useNodeColors } from '../use-node-colors';
 import { NodeHeader } from '../base/node-header';
@@ -53,6 +57,7 @@ const MonitorNodeComponent: React.FC<KindNodeProps> = ({
   // Every monitor kind has the same input
   const connectionDefinitions = useMemo(() => monitorPorts(), []);
   const { handleSignChange } = useNumberMonitorHandler(node);
+  const updateLedMonitorColor = useCalculatorStore(state => state.updateLedMonitorColor);
   const emptyState = monitorEmptyState(kindOf(node) as MonitorKind, value);
 
   const bitIntValue = useMemo(() => {
@@ -96,7 +101,27 @@ const MonitorNodeComponent: React.FC<KindNodeProps> = ({
             </div>
           ) : (
             <div className={styles.container}>
-              {emptyState && <div className={styles.empty}>{t(EMPTY_STATE_TEXT[emptyState])}</div>}
+              {isKind(node, 'monitor.led') && (
+                // No value is an unlit lens and `?`, so it never reads as off
+                <>
+                  <LedMonitor
+                    color={ledColorOf(node)}
+                    lit={isLedLit(value)}
+                    chip={ledChip(value)}
+                  />
+                  {/* The option column under the light; an action control, not exported */}
+                  <div className={styles.ledOptions} data-export="skip">
+                    <span className={styles.ledOptionLabel}>{t('tools.words.nodes.ledColor')}</span>
+                    <LedColorSelect
+                      color={ledColorOf(node)}
+                      onColor={color => updateLedMonitorColor(node.id, color)}
+                    />
+                  </div>
+                </>
+              )}
+              {emptyState && !isKind(node, 'monitor.led') && (
+                <div className={styles.empty}>{t(EMPTY_STATE_TEXT[emptyState])}</div>
+              )}
               {isKind(node, 'monitor.number') && bitIntValue && (
                 <NumberMonitor
                   value={bitIntValue}

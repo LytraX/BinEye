@@ -140,7 +140,8 @@ There is no `connections` field: connections are [`edges`](#edges).
 | `selector` | `selectorType`: `integer-words` \| `color-rgba` \| `bit-range`; `selections` on Integer Words; `ranges?` on Bit Range | see below |
 | `composer` | `composerType`: `integer-words` \| `color-rgba`; `wordBits?`, `wordCount?` on Integer Words | see below |
 | `converter` | `converterType`: `endianness` | no fields of its own |
-| `monitor` | `monitorType`: `number` \| `color` \| `bits`; `converters?: string[]`, `signed?: boolean` | `converters` and `signed` are kept on every monitor type when present (the UI writes them on all) |
+| `monitor` | `monitorType`: `number` \| `color` \| `bits` \| `led`; `converters?: string[]`, `signed?: boolean`; `ledColor?: string` (`led` only) | `converters` and `signed` are kept on every monitor type when present (the UI writes them on all). `ledColor` is an LED's light: `green`, `red`, `amber` or `blue`; absent means green, and the app writes it only for another colour. A colour the reader does not know (a later build's) is dropped and reads as green, since it is cosmetic; a `ledColor` that is not a string refuses the document. A reader drops it on other monitor types |
+| `switch` | `on: boolean` | A **Switch**: a Boolean input with no width of its own. `on` is required and never defaulted; a node without it is refused (`notToolDocument`), as a Number without `int` is. Its value is one bit, unsigned: 1 when `on`, 0 when not. No other field in this format holds a 1-bit width |
 
 **Integer Words selections.** `selections: {bits: number, index: number}[]` lists the selected words
 (`index` is 0-based from the least significant end, as in `signMap`), connected or not, in the order
@@ -205,7 +206,11 @@ Known types and their subtypes:
 | `selector` | `selectorType` | `integer-words`, `color-rgba`, `bit-range` |
 | `composer` | `composerType` | `integer-words`, `color-rgba` |
 | `converter` | `converterType` | `endianness` |
-| `monitor` | `monitorType` | `number`, `color`, `bits` |
+| `monitor` | `monitorType` | `number`, `color`, `bits`, `led` |
+| `switch` | – | |
+
+`switch` is new in 4.1: a build that does not know the type keeps the node opaque (D7). So is the
+`led` monitor subtype.
 
 An unknown subtype is a **string** that isn't in the list. A missing subtype field, or one that
 isn't a string, is an invalid field and fails the document, except on `composer` and `converter`

@@ -1,0 +1,84 @@
+{
+  "tool": "words",
+  "version": 2,
+  "sheets": [
+    {
+      "id": "calculatorA",
+      "displayName": "Calculator A",
+      "type": "calculator",
+      "zoom": 1,
+      "pan": { "x": 0, "y": 0 },
+      "nodes": [
+        { "id": "on", "type": "switch", "x": 0, "y": 0, "on": true },
+        { "id": "off", "type": "switch", "x": 0, "y": 150, "on": false },
+        {
+          "id": "a",
+          "type": "number",
+          "x": 0,
+          "y": 300,
+          "refId": null,
+          "int": "0x3",
+          "intResolution": 8,
+          "signMap": {}
+        },
+        {
+          "id": "b",
+          "type": "number",
+          "x": 0,
+          "y": 500,
+          "refId": null,
+          "int": "0x2a",
+          "intResolution": 8,
+          "signMap": {}
+        },
+        { "id": "lt", "type": "operation", "x": 400, "y": 300, "operation": "less-than" },
+        { "id": "and", "type": "operation", "x": 400, "y": 0, "operation": "bitwise-and", "inputCount": 2 },
+        {
+          "id": "ledGreen",
+          "type": "monitor",
+          "x": 800,
+          "y": 0,
+          "monitorType": "led",
+          "converters": ["A2", "A8", "A16"],
+          "signed": true
+        },
+        {
+          "id": "ledRed",
+          "type": "monitor",
+          "x": 800,
+          "y": 200,
+          "monitorType": "led",
+          "converters": ["A2", "A8", "A16"],
+          "signed": true,
+          "ledColor": "red"
+        },
+        {
+          "id": "ledAmber",
+          "type": "monitor",
+          "x": 800,
+          "y": 400,
+          "monitorType": "led",
+          "ledColor": "amber"
+        },
+        {
+          "id": "ledBlue",
+          "type": "monitor",
+          "x": 800,
+          "y": 600,
+          "monitorType": "led",
+          "ledColor": "blue"
+        }
+      ],
+      "edges": [
+        { "from": { "node": "on", "port": "output" }, "to": { "node": "and", "port": "input-a" } },
+        { "from": { "node": "off", "port": "output" }, "to": { "node": "and", "port": "input-b" } },
+        { "from": { "node": "and", "port": "output" }, "to": { "node": "ledGreen", "port": "input" } },
+        { "from": { "node": "a", "port": "output" }, "to": { "node": "lt", "port": "input-a" } },
+        { "from": { "node": "b", "port": "output" }, "to": { "node": "lt", "port": "input-b" } },
+        { "from": { "node": "lt", "port": "output" }, "to": { "node": "ledRed", "port": "input" } },
+        { "from": { "node": "b", "port": "output" }, "to": { "node": "ledAmber", "port": "input" } },
+        { "from": { "node": "on", "port": "output" }, "to": { "node": "ledBlue", "port": "input" } }
+      ]
+    }
+  ]
+}
