@@ -95,6 +95,10 @@ export const BitOperations = {
   Resize: 'resize',
   AsSigned: 'as-signed',
   AsUnsigned: 'as-unsigned',
+  // Gates (4.1, GATES.md "The new gates")
+  BitwiseNand: 'bitwise-nand',
+  BitwiseNor: 'bitwise-nor',
+  BitwiseXnor: 'bitwise-xnor',
 } as const;
 
 export type BitOperationName = keyof typeof BitOperations;

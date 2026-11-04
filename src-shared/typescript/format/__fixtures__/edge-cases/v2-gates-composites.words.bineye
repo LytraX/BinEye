@@ -1,0 +1,34 @@
+{
+  "tool": "words",
+  "version": 2,
+  "sheets": [
+    {
+      "id": "calculatorA",
+      "displayName": "Calculator A",
+      "type": "calculator",
+      "zoom": 1,
+      "pan": { "x": 0, "y": 0 },
+      "nodes": [
+        { "id": "on", "type": "switch", "x": 0, "y": 0, "on": true },
+        { "id": "off", "type": "switch", "x": 0, "y": 150, "on": false },
+        { "id": "g1", "type": "operation", "x": 400, "y": 0, "operation": "bitwise-nand", "inputCount": 3 },
+        { "id": "g2", "type": "operation", "x": 400, "y": 200, "operation": "bitwise-nor", "inputCount": 2 },
+        { "id": "g3", "type": "operation", "x": 400, "y": 400, "operation": "bitwise-xnor", "inputCount": 2 },
+        { "id": "ledNand", "type": "monitor", "x": 800, "y": 0, "monitorType": "led" },
+        { "id": "ledNor", "type": "monitor", "x": 800, "y": 200, "monitorType": "led", "ledColor": "red" },
+        { "id": "ledXnor", "type": "monitor", "x": 800, "y": 400, "monitorType": "led", "ledColor": "blue" }
+      ],
+      "edges": [
+        { "from": { "node": "on", "port": "output" }, "to": { "node": "g1", "port": "input-a" } },
+        { "from": { "node": "off", "port": "output" }, "to": { "node": "g1", "port": "input-c" } },
+        { "from": { "node": "on", "port": "output" }, "to": { "node": "g2", "port": "input-a" } },
+        { "from": { "node": "off", "port": "output" }, "to": { "node": "g2", "port": "input-b" } },
+        { "from": { "node": "on", "port": "output" }, "to": { "node": "g3", "port": "input-a" } },
+        { "from": { "node": "off", "port": "output" }, "to": { "node": "g3", "port": "input-b" } },
+        { "from": { "node": "g1", "port": "output" }, "to": { "node": "ledNand", "port": "input" } },
+        { "from": { "node": "g2", "port": "output" }, "to": { "node": "ledNor", "port": "input" } },
+        { "from": { "node": "g3", "port": "output" }, "to": { "node": "ledXnor", "port": "input" } }
+      ]
+    }
+  ]
+}

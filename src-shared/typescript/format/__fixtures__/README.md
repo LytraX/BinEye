@@ -39,6 +39,7 @@ explain why in the commit.
 | `v2-bit-range` | a v2 document with Bit Range selectors: one with ranges (one of them past its 32-bit input) and edges from them, one stored without `ranges`, one with `ranges: []` |
 | `v2-composer-converter` | a v2 document with an Integer Words composer (2 × 32, edges into both inputs and out), one stored without `wordBits`/`wordCount`, a Color RGBA composer with R and A connected, and an Endianness converter between a Number and a monitor |
 | `v2-switch-led` | a v2 document (4.1) with two Switches (on and off) into an AND, and four LED monitors: green (no `ledColor`) fed by the AND, red by an `LT` of two 8-bit Numbers, amber by an 8-bit Number (stored without `converters`/`signed`), blue by the on Switch |
+| `v2-gates-composites` | a v2 document (4.1) with the gates of `GATES.md`: two Switches (on and off) into a NAND (`inputCount: 3`, the Switches on A and C, B left open), a NOR and an XNOR, each into an LED (green with no `ledColor`, red, blue). The composites part comes with GATES.md task 4 |
 | `version-2` | `version: 2` with v1-shaped sheets (no `type`): not a v2 document |
 | `version-99` | a version newer than 2.0 reads: refused |
 | `tool-other` | `tool: "colors"` |
