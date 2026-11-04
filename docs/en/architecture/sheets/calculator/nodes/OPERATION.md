@@ -1,6 +1,7 @@
 # Operation Nodes
 
-Status: Approved (the user, 2026-11-03). Implementation in 4.1.0
+Status: Approved (the user, 2026-11-03). Implemented in 4.1.0: tasks 72-76, PRs #39-#43, and the docs
+in task 77. See [Implementation](#implementation).
 
 Changed after approval (the user, 2026-11-03): the arithmetic headers carry upper-case mnemonics
 (`ADD`, `SUB`, `MUL`, `DIV`, `MOD`, `NEG`, `ABS`, `MIN`, `MAX`) instead of symbols (F6); the flag
@@ -240,9 +241,10 @@ operations about patterns, which is what they are for.
 Without that, a node that flips only its sign (an `as-signed` on a value that was already signed)
 does not re-render.
 
-**Number nodes are the only sources of a sign.** `isNumberNodeSigned` already answers the question
-for them; it is reused, and every other node's result sign comes from the rule above instead of from
-a lookup.
+**Number nodes are the only sources of a sign.** A Number's `compute` reads it from its sign map
+(`isTopSigned`, `node-types/number/model.ts`), the check 2.0's `isNumberNodeSigned` made, and every
+other node's result sign comes from the rule above instead of from a lookup. (`isNumberNodeSigned`
+lost its last caller in task 75 and was removed in task 77.)
 
 ### Where a 2.0 file changes
 
@@ -281,8 +283,8 @@ which build wrote it. That is the whole cost of option C here, and the report as
 
 | Port id | Kind | Label | Used by |
 | --- | --- | --- | --- |
-| `input-a` | receiver | `A`, or `VALUE` on the six amount operations | every operation |
-| `input-b` | receiver | `B`, or `SHIFT`, `ROTATE`, `BIT` on the amount operations | every operation with a second value |
+| `input-a` | receiver | `A`, or `VALUE` on the six amount operations and `sub`, `DIVIDEND` on `div` and `mod` | every operation |
+| `input-b` | receiver | `B`, or `SHIFT`, `ROTATE`, `BIT` on the amount operations, `MINUS` on `sub`, `DIVISOR` on `div` and `mod` | every operation with a second value |
 | `input-c` ... `input-f` | receiver | `C` ... `F` | the six input gates |
 | `output` | transmitter | none | every operation |
 | `carry` | transmitter | none - its option row reads `Carry (CY)` | the operations that raise it, in Wrap mode |
@@ -333,7 +335,8 @@ what the port means for this operation. These are the English strings; the label
 | `add` | First value | Second value | Sum | `Carry out`, `Result does not fit` |
 | `sub` | Value to subtract from | Value to subtract | Difference | `Borrow out`, `Result does not fit` |
 | `mul` | First value | Second value | Low half of the product | `Carry out`, `Result does not fit` |
-| `div`, `mod` | Dividend | Divisor | Quotient, remainder | `Result does not fit` |
+| `div` | Dividend | Divisor | Quotient, a whole number: the fraction is dropped (see the remainder) | `Result does not fit` |
+| `mod` | Dividend | Divisor | Remainder | |
 | `negate`, `absolute` | Value | | Result | `Result does not fit` |
 | `min`, `max` | First value | Second value | The smaller, the larger | |
 | `<<`, `>>`, `>>>` | Value to shift | Bits to shift by | Result | `Last bit shifted out` |
@@ -832,15 +835,15 @@ proposed, bar 1:   ( Logic v )( Math v )( Bits v )( Compare v )( Width v )
 
   ( Math ) opens, 9   ( Bits ) opens, 11
   +==============================+   +==============================+
-  | +        Add                 |   | <<       Shift left          |
-  | -        Subtract            |   | >>       Shift right         |
-  | *        Multiply            |   | >>>      Shift right, zeros  |
-  | /        Divide              |   | ROL      Rotate left  new    |
-  | %        Remainder           |   | ROR      Rotate right  new   |
-  | neg      Negate              |   | POPCNT   Pop count  new      |
-  | abs      Absolute            |   | CLZ      Leading zeros  new  |
-  | min      Minimum             |   | CTZ      Trailing zeros  new |
-  | max      Maximum             |   | MSB      Highest bit  new    |
+  | ADD      Add                 |   | <<       Shift left          |
+  | SUB      Subtract            |   | >>       Shift right         |
+  | MUL      Multiply            |   | >>>      Shift right, zeros  |
+  | DIV      Divide              |   | ROL      Rotate left  new    |
+  | MOD      Remainder           |   | ROR      Rotate right  new   |
+  | NEG      Negate              |   | POPCNT   Pop count  new      |
+  | ABS      Absolute            |   | CLZ      Leading zeros  new  |
+  | MIN      Minimum             |   | CTZ      Trailing zeros  new |
+  | MAX      Maximum             |   | MSB      Highest bit  new    |
   +==============================+   | PARITY   Parity  new         |
                                      | BIT      Bit test  new       |
                                      +==============================+
@@ -882,7 +885,7 @@ An operation has one key today, `tools.words.nodes.operations.<id>` (`operationL
 `node-types/operation/model.ts:18-21`), and its value is the **symbol** - `AND`, `<<`, `ROL`
 (`i18n/languages/en/tools/words.ts:96-104`). It is drawn in three places: the toolbar button, the node
 header, the export. A menu of symbols alone is a puzzle (`BIT`? `PARITY`?), so an entry says both:
-`+  Add`, `ROL  Rotate left`.
+`ADD  Add`, `ROL  Rotate left`.
 
 | Part | Where it comes from |
 | --- | --- |
@@ -1362,7 +1365,7 @@ in `v2.ts`" (`NODE_KINDS.md:193`), and a component and a more menu of its own (`
 | 2e. the colour (`NODE_KINDS.md:194-195`) | `switch` in `NodeColorToken` (`node-types/types.ts:20-28`) and `nodes.switch.accent` in `src-shared/config/theme/colors.json`, dark `#2ec5ff`; `view.colorToken: 'switch'` and the palette button use it |
 | 3. the lists (`NODE_KINDS.md:181-182`) | `NODE_MODELS.switch` in `node-types/models.ts`, `NODE_DEFINITIONS.switch` in `node-types/registry.ts`, one line and one import each |
 | 4. text (`NODE_KINDS.md:183-186`) | `switch`, `switchOn`, `switchOff`, `switchToggle`, in [i18n](#8-i18n). That is the kind's whole vocabulary |
-| 5. spec | this section, because the Switch exists for the LED monitor and the plan's "Boolean input (switch)" line is answered next to what it drives. The kind list in `nodes/NODES.md` gets a line and a link; the report carries the wording |
+| 5. spec | this section, because the Switch exists for the LED monitor and the plan's "Boolean input (switch)" line is answered next to what it drives. The kinds table in [NODE_KINDS.md](../NODE_KINDS.md#kinds) gets a line and a link; the report carries the wording |
 | 6. tests (`NODE_KINDS.md:188-191`) | `node-types/models.test.ts` (`kindOf` and `create` for the new kind), `node-types/switch.test.ts` for `compute` and `copyText` both ways, the store tests for the edit action, and the codec test and fixture for the type |
 
 `NODE_KINDS.md:172-173` says a new type gets a more menu of its own, and step 2d is the deliberate
@@ -1423,28 +1426,32 @@ taking that task last, so that a phase which tightens can drop it without touchi
 
 ## Implementation
 
-Five tasks and a docs task, sized in the report's split:
+Five tasks and a docs task, sized in the report's split. All six are done, in 4.1.0:
 
-1. **Foundation.** `signed` on `ComputedValue` and in `sameValue`; `1` in the two value lists; the
-   consumer tests of the 1-bit table in [1-bit values](#1-bit-values); the shared helpers (`widthOf`,
-   `widen`, `amountFor`, `targetFor`, `flagsFor`); `operations.ts` with the seven existing operations
-   moved in unchanged; the five palette menus, their `operationNames` keys and the `nameKey` field; the
-   port tooltips and the `CY` / `BW` / `OV` labels. Small and wide rather than large: no display guard
-   turned out to be needed, but every later task reads `ComputedValue`.
-2. **Arithmetic.** `add`, `sub`, `mul`, `div`, `mod`, `negate`, `absolute`, `min`, `max`; Grow by
-   default with the per-node "Wrap at input width" switch and the `wrap?` field (F6-F8); flags with
-   their row-anchored ports, option rows and copy text, Wrap mode only; invalid division by zero.
-3. **Bits.** `rotate-left`, `rotate-right`, the counting operations including `highest-bit`,
-   `parity`, `bit-test`, the amount control (including its disabled, clamped state), and the amount
-   path for the three existing shifts.
-4. **Compare, width and sign.** the four comparisons by value, `sign-extend`, `zero-extend`,
-   `truncate`, `resize`, `as-signed`, `as-unsigned`, the target-width control and `targetBits`, and the
-   `>>` sign change in a commit of its own.
-5. **Switch and LED monitor.** the Switch kind end to end as [The Switch node](#10-the-switch-node)
-   lists it, its schema and `KNOWN_NODE_TYPES` line and its own fixture, the Boolean monitor node, in
-   and out, and the monitor's line in MONITOR.md. The two together, because one is the other's test.
-6. **Help and export docs.** the words help page, `EXPORT.md`, the VS Code README line, and the kind
-   line in `nodes/NODES.md` for the Switch. Rides along with 4.
+1. **Foundation.** Done: task 72, PR #39. `signed` on `ComputedValue` and in `sameValue`; `1` in the
+   two value lists; the consumer tests of the 1-bit table in [1-bit values](#1-bit-values); the
+   shared helpers (`widthOf`, `widen`, `amountFor`, `targetFor`, `flagsFor`); `operations.ts` with
+   the seven existing operations moved in unchanged; the five palette menus, their `operationNames`
+   keys and the `nameKey` field; the port tooltips and the `CY` / `BW` / `OV` labels. Small and wide
+   rather than large: no display guard turned out to be needed, but every later task reads
+   `ComputedValue`.
+2. **Arithmetic.** Done: task 73, PR #40. `add`, `sub`, `mul`, `div`, `mod`, `negate`, `absolute`,
+   `min`, `max`; Grow by default with the per-node "Wrap at input width" switch and the `wrap?`
+   field (F6-F8); flags with their row-anchored ports, option rows and copy text, Wrap mode only;
+   invalid division by zero.
+3. **Bits.** Done: task 74, PR #41. `rotate-left`, `rotate-right`, the counting operations including
+   `highest-bit`, `parity`, `bit-test`, the amount control (including its disabled, clamped state),
+   and the amount path for the three existing shifts.
+4. **Compare, width and sign.** Done: task 75, PR #42. The four comparisons by value, `sign-extend`,
+   `zero-extend`, `truncate`, `resize`, `as-signed`, `as-unsigned`, the target-width control and
+   `targetBits`, and the `>>` sign change in a commit of its own.
+5. **Switch and LED monitor.** Done: task 76, PR #43. The Switch kind end to end as [The Switch
+   node](#10-the-switch-node) lists it, its schema and `KNOWN_NODE_TYPES` line and its own fixture,
+   the Boolean monitor node, in and out, and the monitor's line in MONITOR.md. The two together,
+   because one is the other's test.
+6. **Help and export docs.** Done: task 77. The words help page, `EXPORT.md`, the VS Code README
+   line, and the kind line in [NODE_KINDS.md](../NODE_KINDS.md#kinds) for the Switch (task 76 added
+   it). Rides along with 4.
 
 Each task carries its own tests. The test strategy, the reference for each formula, and the browser
 checks are in the report.

@@ -59,24 +59,6 @@ export function getNumberNodeValue(
   return null;
 }
 
-/**
- * Whether a Number node's value is signed: its sign map (its own, or its linked sheet's) marks its
- * top resolution as signed. Values of other node types are unsigned.
- */
-export function isNumberNodeSigned(
-  node: CalculatorNode | undefined,
-  references: NumberReferences
-): boolean {
-  if (isReferencedNumberNode(node)) {
-    const sheet = references.get(node.refId);
-    return sheet ? isTopSigned(sheet.signMap, sheet.intResolution) : false;
-  }
-  if (isValueNumberNode(node)) {
-    return isTopSigned(node.signMap, node.intResolution);
-  }
-  return false;
-}
-
 export const numberModel: NodeKindModel<'number', NumberNode, NumberCreateOptions> = {
   kind: 'number',
 
