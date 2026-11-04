@@ -19,7 +19,7 @@ export interface OperationOperands {
   a: ComputedValue;
   /** `input-b`; for a shift or rotate, the amount from the amount port */
   b: ComputedValue;
-  /** AND / OR / XOR: the connected inputs in port order, gaps dropped */
+  /** The input gates (AND .. XNOR): the connected inputs in port order, gaps dropped */
   inputs: readonly Value[];
   /** The node's "Wrap at input width" switch; absent or false means Grow (F8) */
   wrap?: boolean;
@@ -188,6 +188,19 @@ export function logicGate(
     result = combine(result, values[i].value);
   }
   return { value: result & maskOf(maxBits), bits: maxBits, signed: false };
+}
+
+/**
+ * NAND / NOR / XNOR: the complement of the AND / OR / XOR, masked to the widest input's width
+ * (GATES.md, "The new gates"); `null` when the gate has no value. A multi-input XNOR is 1 where an
+ * even number of the inputs are 1
+ */
+export function invertedLogicGate(
+  combine: (result: bigint, operand: bigint) => bigint,
+  values: readonly Value[]
+): ComputedValue {
+  const gate = logicGate(combine, values);
+  return gate === null ? null : bitwiseNot(gate);
 }
 
 /**
@@ -853,6 +866,15 @@ export const operationFunctions: Record<BitOperation, OperationFunction> = {
   }),
   [BitOperations.BitwiseXor]: ({ inputs }) => ({
     value: logicGate((result, operand) => result ^ operand, inputs),
+  }),
+  [BitOperations.BitwiseNand]: ({ inputs }) => ({
+    value: invertedLogicGate((result, operand) => result & operand, inputs),
+  }),
+  [BitOperations.BitwiseNor]: ({ inputs }) => ({
+    value: invertedLogicGate((result, operand) => result | operand, inputs),
+  }),
+  [BitOperations.BitwiseXnor]: ({ inputs }) => ({
+    value: invertedLogicGate((result, operand) => result ^ operand, inputs),
   }),
   [BitOperations.ShiftLeft]: ({ a, b, bConnected, amount }) =>
     shiftOutcome(BitOperations.ShiftLeft, a, b, { bConnected, amount }),

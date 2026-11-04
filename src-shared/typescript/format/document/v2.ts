@@ -221,6 +221,10 @@ export const NODE_SUBTYPES = {
       'resize',
       'as-signed',
       'as-unsigned',
+      // gates (4.1, GATES.md "The new gates")
+      'bitwise-nand',
+      'bitwise-nor',
+      'bitwise-xnor',
     ],
     inKindName: false,
   },

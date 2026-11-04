@@ -10,7 +10,12 @@ import { BitIntResolution, BitOperation, BitOperations } from '@shared/tools/wor
 import { CalculatorNode, CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
 import type { ComputedValue, PortValues } from '../../hooks/use-node-values';
 import type { ComputeContext, NodeInputs, ValidityContext } from '../types';
-import { operationCopyText, OperationNode, operationModel } from './model';
+import {
+  getNodeDynamicInputCountDefinitions,
+  operationCopyText,
+  OperationNode,
+  operationModel,
+} from './model';
 import {
   absolute as absoluteBase,
   add as addBase,
@@ -24,6 +29,7 @@ import {
   divide as divideBase,
   flagPortValue,
   flagsFor,
+  invertedLogicGate,
   isShiftOperation,
   isWrappingOperation,
   logicGate,
@@ -889,6 +895,164 @@ describe('logicGate', () => {
 });
 
 // ---------------------------------------------------------------------------
+// NAND / NOR / XNOR (GATES.md, "The new gates"; "Pure functions and their tests")
+// ---------------------------------------------------------------------------
+
+describe('NAND / NOR / XNOR', () => {
+  const INVERTED = [
+    BitOperations.BitwiseNand,
+    BitOperations.BitwiseNor,
+    BitOperations.BitwiseXnor,
+  ] as const;
+  const LABELS = ['a', 'b', 'c', 'd', 'e', 'f'];
+  const WIDTHS: BitIntResolution[] = [1, 8, 16, 64, 1024];
+
+  /** The independent reference: bit by bit, as booleans, no BigInt bitwise operator */
+  function reference(op: BitOperation, operands: readonly Value[]): Value | null {
+    if (operands.length < 2) return null;
+    const bits = Math.max(...operands.map(o => o.bits));
+    let result = 0n;
+    let weight = 1n;
+    for (let bit = 0; bit < bits; bit++) {
+      // an operand narrower than `bit` has a 0 there (zero widening)
+      const set = operands.map(o => bit < o.bits && (o.value / weight) % 2n === 1n);
+      const ones = set.filter(Boolean).length;
+      const out =
+        op === BitOperations.BitwiseNand
+          ? !set.every(Boolean)
+          : op === BitOperations.BitwiseNor
+            ? !set.some(Boolean)
+            : ones % 2 === 0;
+      if (out) result += weight;
+      weight *= 2n;
+    }
+    return { value: result, bits: bits as BitIntResolution, signed: false };
+  }
+
+  /** A deterministic pseudo-random pattern of `bits` bits (no Math.random: reproducible) */
+  function pattern(seed: number, bits: number): bigint {
+    let state = BigInt(seed) * 0x9e3779b97f4a7c15n + 1n;
+    let out = 0n;
+    for (let i = 0; i < bits; i += 32) {
+      state = (state * 6364136223846793005n + 1442695040888963407n) % 2n ** 64n;
+      out = out * 2n ** 32n + state / 2n ** 32n;
+    }
+    return out % 2n ** BigInt(bits);
+  }
+
+  const connect = (operands: readonly Value[]) =>
+    Object.fromEntries(operands.map((o, i) => [`input-${LABELS[i]}`, o]));
+
+  const cases = INVERTED.flatMap(op =>
+    WIDTHS.flatMap(bits => [2, 3, 4, 5, 6].map(count => [op, bits, count] as const))
+  );
+
+  it.each(cases)(
+    '%s at %i bits with %i inputs matches the per-bit reference',
+    (op, bits, count) => {
+      const sets: Value[][] = [
+        // random patterns
+        Array.from({ length: count }, (_, i) => v(pattern(bits * 7 + count * 13 + i, bits), bits)),
+        // all zeros, all ones, and alternating
+        Array.from({ length: count }, () => v(0n, bits)),
+        Array.from({ length: count }, () => v(mask(bits), bits)),
+        Array.from({ length: count }, (_, i) =>
+          v((i % 2 === 0 ? 0xaaaaaaaan : 0x55555555n) & mask(bits), bits)
+        ),
+      ];
+      for (const operands of sets) {
+        expect(compute(op, connect(operands), { inputCount: count })).toEqual(
+          reference(op, operands)
+        );
+      }
+    }
+  );
+
+  it.each(INVERTED)('%s at mixed widths widens by zeros, the high bits complemented', op => {
+    const operands = [v(0x0fn, 8), v(0x00ffn, 16), v(1n, 1), v(pattern(3, 64), 64)];
+    for (let count = 2; count <= operands.length; count++) {
+      const connected = operands.slice(0, count);
+      expect(compute(op, connect(connected), { inputCount: count })).toEqual(
+        reference(op, connected)
+      );
+    }
+    // and a 1024-bit operand beside an 8-bit one
+    const wide = [v(pattern(5, 1024), 1024), v(0xa5n, 8)];
+    expect(compute(op, connect(wide))).toEqual(reference(op, wide));
+  });
+
+  it('NAND of an 8-bit 0x0F and a 16-bit 0x00FF is 0xFFF0 (the spec example)', () => {
+    expect(
+      compute(BitOperations.BitwiseNand, { 'input-a': v(0x0fn, 8), 'input-b': v(0x00ffn, 16) })
+    ).toEqual({ value: 0xfff0n, bits: 16, signed: false });
+  });
+
+  it('XNOR of more than two inputs is 1 where an even number of inputs are 1', () => {
+    // per bit: 3 ones, 2 ones, 1 one, 0 ones
+    const value = compute(
+      BitOperations.BitwiseXnor,
+      { 'input-a': v(0b1110n, 8), 'input-b': v(0b1100n, 8), 'input-c': v(0b1000n, 8) },
+      { inputCount: 3 }
+    );
+    expect(value).toEqual({ value: 0b11110101n, bits: 8, signed: false });
+  });
+
+  it.each(INVERTED)('%s is unsigned even with signed operands', op => {
+    const value = compute(op, { 'input-a': v(0x80n, 8, true), 'input-b': v(0x01n, 8, true) });
+    expect(value?.signed).toBe(false);
+    expect(value).toEqual(reference(op, [v(0x80n, 8), v(0x01n, 8)]));
+  });
+
+  it.each(INVERTED)('%s of one or zero connected inputs gives no value', op => {
+    expect(compute(op, { 'input-a': v(0xffn, 8) }, { inputCount: 2 })).toBeNull();
+    expect(compute(op, {}, { inputCount: 3 })).toBeNull();
+    expect(compute(op, { 'input-a': v(0xffn, 8), 'input-b': null }, { inputCount: 2 })).toBeNull();
+    // gaps: only the connected ports count, as for AND
+    expect(compute(op, { 'input-f': v(1n, 1) }, { inputCount: 6 })).toBeNull();
+  });
+
+  it.each(INVERTED)('%s with gaps reads only the connected ports', op => {
+    const operands = [v(0b11110000n, 8), v(0b00111100n, 8)];
+    expect(
+      compute(op, { 'input-b': operands[0], 'input-f': operands[1] }, { inputCount: 6 })
+    ).toEqual(reference(op, operands));
+  });
+
+  it('each is NOT of its partner: nand = not(and), nor = not(or), xnor = not(xor)', () => {
+    const partner = {
+      [BitOperations.BitwiseNand]: BitOperations.BitwiseAnd,
+      [BitOperations.BitwiseNor]: BitOperations.BitwiseOr,
+      [BitOperations.BitwiseXnor]: BitOperations.BitwiseXor,
+    } as const;
+    for (const op of INVERTED) {
+      for (const bits of WIDTHS) {
+        for (let count = 2; count <= 6; count++) {
+          const values = connect(
+            Array.from({ length: count }, (_, i) => v(pattern(bits + i * 31 + count, bits), bits))
+          );
+          const base = the(compute(partner[op], values, { inputCount: count }));
+          expect(compute(op, values, { inputCount: count })).toEqual(bitwiseNot(base));
+        }
+      }
+      // and both have no value together
+      expect(compute(op, { 'input-a': v(1n, 8) })).toBeNull();
+      expect(compute(partner[op], { 'input-a': v(1n, 8) })).toBeNull();
+    }
+  });
+
+  it('invertedLogicGate is null exactly when logicGate is', () => {
+    const and = (x: bigint, y: bigint) => x & y;
+    expect(invertedLogicGate(and, [v(0xffn, 8)])).toBeNull();
+    expect(invertedLogicGate(and, [])).toBeNull();
+    expect(invertedLogicGate(and, [v(0x1ffn, 16), v(0xfn, 8)])).toEqual({
+      value: 0xfff0n,
+      bits: 16,
+      signed: false,
+    });
+  });
+});
+
+// ---------------------------------------------------------------------------
 // Arithmetic (task T2)
 // ---------------------------------------------------------------------------
 
@@ -1468,14 +1632,58 @@ describe('compute emits the result and the flag ports', () => {
     expect([...on.keys()]).toEqual(['output', 'carry']);
   });
 
-  it('the table still has one function per stored id, all thirty-four of the spec now (T4)', () => {
-    expect(Object.keys(operationFunctions)).toHaveLength(34);
+  it('the table still has one function per stored id, the thirty-four of spec 1 and the three gates of GATES.md', () => {
+    expect(Object.keys(operationFunctions)).toHaveLength(37);
   });
 });
 
 describe('operation ports', () => {
   const portDefs = (node: Partial<OperationNode> & { operation: BitOperation }) =>
     operationModel.ports({ id: 'op', type: CalculatorNodeTypes.Operation, x: 0, y: 0, ...node });
+
+  it('NAND, NOR and XNOR have exactly AND’s ports at every input count (GATES.md)', () => {
+    for (const operation of [
+      BitOperations.BitwiseNand,
+      BitOperations.BitwiseNor,
+      BitOperations.BitwiseXnor,
+    ]) {
+      for (const inputCount of [2, 3, 4, 5, 6]) {
+        const defs = portDefs({ operation, inputCount });
+        expect(defs).toEqual(portDefs({ operation: BitOperations.BitwiseAnd, inputCount }));
+        expect(defs.map(d => d.id)).toEqual([
+          'output',
+          ...['a', 'b', 'c', 'd', 'e', 'f'].slice(0, inputCount).map(l => `input-${l}`),
+        ]);
+        expect(defs.map(d => d.label ?? null)).toEqual([
+          null,
+          ...['A', 'B', 'C', 'D', 'E', 'F'].slice(0, inputCount),
+        ]);
+        expect(defs.map(d => d.description?.key)).toEqual([
+          'tools.words.nodes.operationPort.result',
+          ...Array<string>(inputCount).fill('tools.words.nodes.operationPort.value'),
+        ]);
+      }
+      // a node without a count is a 2-input gate, as AND
+      expect(portDefs({ operation })).toEqual(portDefs({ operation: BitOperations.BitwiseAnd }));
+      // the 2.0 corner spinner, 2 to 6
+      const node = { id: 'g', type: CalculatorNodeTypes.Operation, x: 0, y: 0, operation };
+      expect(getNodeDynamicInputCountDefinitions(node)).toEqual({
+        supportsDynamicInputs: true,
+        minInputs: 2,
+        maxInputs: 6,
+      });
+      // a new one starts with two inputs, like AND
+      const created = operationModel.create({ x: 1, y: 2 }, { operation });
+      expect(created).toEqual({
+        id: created.id,
+        type: 'operation',
+        x: 1,
+        y: 2,
+        operation,
+        inputCount: 2,
+      });
+    }
+  });
 
   it('negate and absolute are unary like NOT', () => {
     expect(portDefs({ operation: BitOperations.Negate }).map(d => d.id)).toEqual([

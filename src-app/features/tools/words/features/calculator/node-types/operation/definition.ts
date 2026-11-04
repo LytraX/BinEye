@@ -13,7 +13,7 @@ import {
 
 /** The operations by menu, in toolbar order; entries are ordered within their group */
 const OPERATION_MENUS: [group: PaletteGroup, operations: BitOperation[]][] = [
-  // Logic: AND, OR, XOR, NOT
+  // Logic: AND, OR, XOR, NOT, then NAND, NOR, XNOR (GATES.md, "The new gates")
   [
     'operation-logic',
     [
@@ -21,6 +21,9 @@ const OPERATION_MENUS: [group: PaletteGroup, operations: BitOperation[]][] = [
       BitOperations.BitwiseOr,
       BitOperations.BitwiseXor,
       BitOperations.BitwiseNot,
+      BitOperations.BitwiseNand,
+      BitOperations.BitwiseNor,
+      BitOperations.BitwiseXnor,
     ],
   ],
   // Math: + - * / % neg abs min max (OPERATION.md, "The palette")

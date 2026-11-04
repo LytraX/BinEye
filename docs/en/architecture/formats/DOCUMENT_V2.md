@@ -135,7 +135,7 @@ There is no `connections` field: connections are [`edges`](#edges).
 | `type` | Own fields | Notes |
 | --- | --- | --- |
 | `number` | `refId: string \| null`; with `refId: null` also `int`, `intResolution`, `signMap` | A **Number** has `refId: null` and its value, with the same names and encodings as a number sheet (D8). A **Number Link** has `refId` (a number sheet id) and no value fields; value fields on a link are dropped when read. A Number without `int`/`intResolution` is refused (`notToolDocument`) |
-| `operation` | `operation`, `inputCount?`, `amount?`, `targetBits?`, `flags?`, `wrap?` | `operation` names the calculation, one of the ids in [known subtypes](#unknown-node-kinds-d7); it is treated as the node's subtype. AND/OR/XOR carry `inputCount` (2–6). `amount` is a shift, rotate or bit-test amount; a node without it takes the amount from its `input-b` port, and a reader never supplies a default. `targetBits` is the width a width-changing operation writes to, one of the stored widths (8 to 1024, as `intResolution`); a node without it has no value, and a reader never supplies a default. A `targetBits` that is not a stored width (`12`, `1`, `"16"`) refuses the document, as an invalid `intResolution` or `amount` does. `flags` is any of `carry`, `borrow`, `overflow`: the extra result ports the node exposes. The app writes them in that order, each once; a reader accepts any order and drops an entry it does not know, applying the rest. A flag an operation cannot raise is ignored. Absent means no flag ports. `wrap` marks an arithmetic node that wraps its result to the widest operand's width; absent or false means the node grows to the smallest width that holds the exact result, written only when true, and a reader drops it on operations other than `add`, `sub`, `mul`, `div`, `negate`, `absolute` |
+| `operation` | `operation`, `inputCount?`, `amount?`, `targetBits?`, `flags?`, `wrap?` | `operation` names the calculation, one of the ids in [known subtypes](#unknown-node-kinds-d7); it is treated as the node's subtype. AND, OR, XOR, NAND, NOR and XNOR carry `inputCount` (2–6): an input gate's number of inputs. `amount` is a shift, rotate or bit-test amount; a node without it takes the amount from its `input-b` port, and a reader never supplies a default. `targetBits` is the width a width-changing operation writes to, one of the stored widths (8 to 1024, as `intResolution`); a node without it has no value, and a reader never supplies a default. A `targetBits` that is not a stored width (`12`, `1`, `"16"`) refuses the document, as an invalid `intResolution` or `amount` does. `flags` is any of `carry`, `borrow`, `overflow`: the extra result ports the node exposes. The app writes them in that order, each once; a reader accepts any order and drops an entry it does not know, applying the rest. A flag an operation cannot raise is ignored. Absent means no flag ports. `wrap` marks an arithmetic node that wraps its result to the widest operand's width; absent or false means the node grows to the smallest width that holds the exact result, written only when true, and a reader drops it on operations other than `add`, `sub`, `mul`, `div`, `negate`, `absolute` |
 | `mapper` | `mapType`: `bits` \| `color32` | |
 | `selector` | `selectorType`: `integer-words` \| `color-rgba` \| `bit-range`; `selections` on Integer Words; `ranges?` on Bit Range | see below |
 | `composer` | `composerType`: `integer-words` \| `color-rgba`; `wordBits?`, `wordCount?` on Integer Words | see below |
@@ -201,7 +201,7 @@ Known types and their subtypes:
 | `type` | Subtype field | Known subtypes |
 | --- | --- | --- |
 | `number` | – | |
-| `operation` | `operation` | `bitwise-not`, `bitwise-and`, `bitwise-or`, `bitwise-xor`, `shift-left`, `shift-right`, `shift-right-unsigned`, `add`, `sub`, `mul`, `div`, `mod`, `negate`, `absolute`, `min`, `max`, `rotate-left`, `rotate-right`, `popcount`, `leading-zeros`, `trailing-zeros`, `highest-bit`, `parity`, `bit-test`, `equals`, `not-equals`, `less-than`, `less-or-equal`, `sign-extend`, `zero-extend`, `truncate`, `resize`, `as-signed`, `as-unsigned` |
+| `operation` | `operation` | `bitwise-not`, `bitwise-and`, `bitwise-or`, `bitwise-xor`, `shift-left`, `shift-right`, `shift-right-unsigned`, `add`, `sub`, `mul`, `div`, `mod`, `negate`, `absolute`, `min`, `max`, `rotate-left`, `rotate-right`, `popcount`, `leading-zeros`, `trailing-zeros`, `highest-bit`, `parity`, `bit-test`, `equals`, `not-equals`, `less-than`, `less-or-equal`, `sign-extend`, `zero-extend`, `truncate`, `resize`, `as-signed`, `as-unsigned`, `bitwise-nand`, `bitwise-nor`, `bitwise-xnor` |
 | `mapper` | `mapType` | `bits`, `color32` |
 | `selector` | `selectorType` | `integer-words`, `color-rgba`, `bit-range` |
 | `composer` | `composerType` | `integer-words`, `color-rgba` |
@@ -211,6 +211,9 @@ Known types and their subtypes:
 
 `switch` is new in 4.1: a build that does not know the type keeps the node opaque (D7). So is the
 `led` monitor subtype.
+
+The gates `bitwise-nand`, `bitwise-nor` and `bitwise-xnor` are new in 4.1: a build that does not know
+them keeps the node opaque (D7).
 
 An unknown subtype is a **string** that isn't in the list. A missing subtype field, or one that
 isn't a string, is an invalid field and fails the document, except on `composer` and `converter`

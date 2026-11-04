@@ -46,12 +46,15 @@ export interface DynamicInputCountDefinition {
   maxInputs: number;
 }
 
-/** Whether the operation takes a variable number of inputs (AND, OR, XOR: 2 to 6) */
+/** Whether the operation takes a variable number of inputs (AND, OR, XOR, NAND, NOR, XNOR: 2 to 6) */
 function hasDynamicInputs(operation: BitOperation): boolean {
   return (
     operation === BitOperations.BitwiseAnd ||
     operation === BitOperations.BitwiseOr ||
-    operation === BitOperations.BitwiseXor
+    operation === BitOperations.BitwiseXor ||
+    operation === BitOperations.BitwiseNand ||
+    operation === BitOperations.BitwiseNor ||
+    operation === BitOperations.BitwiseXnor
   );
 }
 
@@ -96,7 +99,7 @@ function isUnaryOperation(operation: BitOperation): boolean {
   return UNARY_OPERATIONS.includes(operation);
 }
 
-/** Receivers of AND / OR / XOR, in order; the node uses the first `inputCount` */
+/** Receivers of the input gates (AND .. XNOR), in order; the node uses the first `inputCount` */
 const AND_OR_XOR_INPUTS = ['a', 'b', 'c', 'd', 'e', 'f'].map(label => `input-${label}`);
 
 /** The operation's receiver port ids, in order (what `compute` reads) */
@@ -378,7 +381,7 @@ export const operationModel: NodeKindModel<'operation', OperationNode, Operation
             : undefined,
       });
     }
-    // Operations that support dynamic input count (AND, OR, XOR)
+    // Operations that support dynamic input count (AND, OR, XOR, NAND, NOR, XNOR)
     else if (hasDynamicInputs(operation)) {
       const inputCount = node.inputCount ?? 2; // Default to 2 inputs
 

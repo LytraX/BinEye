@@ -147,6 +147,10 @@ export default {
       resize: 'RESIZE',
       'as-signed': 'SIGNED',
       'as-unsigned': 'UNSIGNED',
+      // gates (GATES.md, "The new gates")
+      'bitwise-nand': 'NAND',
+      'bitwise-nor': 'NOR',
+      'bitwise-xnor': 'XNOR',
     },
     // The names behind the symbols: palette entries only, never a node header or an export
     operationNames: {
@@ -188,6 +192,10 @@ export default {
       resize: 'Resize',
       'as-signed': 'Read signed',
       'as-unsigned': 'Read unsigned',
+      // gates
+      'bitwise-nand': 'Nand',
+      'bitwise-nor': 'Nor',
+      'bitwise-xnor': 'Xnor',
     },
     // The five operation menu buttons on toolbar bar 1
     operationsMenu: {

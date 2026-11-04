@@ -37,6 +37,7 @@ const V2_FIXTURES = [
   'edge-cases/v2-composer-converter.words.bineye',
   'edge-cases/v2-unknown-operation.words.bineye',
   'edge-cases/v2-switch-led.words.bineye',
+  'edge-cases/v2-gates-composites.words.bineye',
   ...listFixtures('export').map(name => `export/${name}`),
 ];
 
@@ -434,6 +435,45 @@ describe('document codec: v2', () => {
         const doc = read(v2Calculator([{ ...sext, operation }]));
         expect(isOpaqueNode(firstNode(doc))).toBe(false);
         expect(written(doc)).toEqual({ ...sext, operation });
+      }
+    });
+  });
+
+  describe('the gates NAND, NOR and XNOR (GATES.md, "Fixtures")', () => {
+    const name = 'edge-cases/v2-gates-composites.words.bineye';
+    const nodesOf = (doc: DocumentV2) => (doc.sheets[0] as { nodes: NodeV2[] }).nodes;
+
+    it('reads every id, `inputCount` and edge, all of them known, and writes them back', () => {
+      const input = readFixture(name);
+      const doc = read(input);
+      const nodes = nodesOf(doc);
+      expect(nodes.filter(isOpaqueNode)).toEqual([]);
+      for (const node of nodes) expect(hasUnknownKind(node)).toBe(false);
+      expect(nodes.filter(n => n.type === 'operation')).toEqual([
+        { id: 'g1', type: 'operation', x: 400, y: 0, operation: 'bitwise-nand', inputCount: 3 },
+        { id: 'g2', type: 'operation', x: 400, y: 200, operation: 'bitwise-nor', inputCount: 2 },
+        { id: 'g3', type: 'operation', x: 400, y: 400, operation: 'bitwise-xnor', inputCount: 2 },
+      ]);
+      const edges = (doc.sheets[0] as { edges: object[] }).edges;
+      expect(edges).toEqual(
+        (JSON.parse(input) as { sheets: [{ edges: object[] }] }).sheets[0].edges
+      );
+      expect(edges).toHaveLength(9);
+      // the writer round-trips them, byte for byte
+      expect(serializeDocument(doc)).toBe(JSON.stringify(JSON.parse(input), null, 2));
+    });
+
+    it('each gate is known, with or without `inputCount`', () => {
+      for (const operation of ['bitwise-nand', 'bitwise-nor', 'bitwise-xnor']) {
+        for (const node of [
+          { id: 'g', type: 'operation', x: 0, y: 0, operation },
+          { id: 'g', type: 'operation', x: 0, y: 0, operation, inputCount: 6 },
+        ]) {
+          expect(hasUnknownKind(node)).toBe(false);
+          const doc = read(v2Calculator([node]));
+          expect(isOpaqueNode(nodesOf(doc)[0])).toBe(false);
+          expect(nodesOf(doc)[0]).toEqual(node);
+        }
       }
     });
   });
