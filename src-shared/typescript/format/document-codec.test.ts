@@ -350,6 +350,41 @@ describe('document codec: v2', () => {
     });
   });
 
+  describe('operation amount (task T3)', () => {
+    const shift = { id: 'o', type: 'operation', x: 0, y: 0, operation: 'shift-left' };
+    const firstNode = (doc: DocumentV2) => (doc.sheets[0] as { nodes: NodeV2[] }).nodes[0];
+    const written = (doc: DocumentV2) =>
+      (JSON.parse(serializeDocument(doc)).sheets[0] as { nodes: object[] }).nodes[0];
+
+    it('reads an amount and writes it back; absent means the amount port decides', () => {
+      const withAmount = read(v2Calculator([{ ...shift, amount: 3 }]));
+      expect(firstNode(withAmount)).toEqual({ ...shift, amount: 3 });
+      expect(written(withAmount)).toEqual({ ...shift, amount: 3 });
+
+      const bare = read(v2Calculator([{ ...shift }]));
+      expect(firstNode(bare)).toEqual(shift);
+      expect(written(bare)).toEqual(shift);
+    });
+
+    it('keeps the stored amount as written — a clamp is the compute reading it, not the reader', () => {
+      // negative included: `amount: -4` reads non-negative when used, the field itself stays
+      for (const amount of [0, 8, 500, -4]) {
+        const doc = read(v2Calculator([{ ...shift, amount }]));
+        expect(firstNode(doc)).toEqual({ ...shift, amount });
+        expect(written(doc)).toEqual({ ...shift, amount });
+      }
+    });
+
+    it('refuses a fraction and an unsafe integer', () => {
+      for (const amount of [1.5, '3', 2 ** 53, {}]) {
+        expect(parseDocument(v2Calculator([{ ...shift, amount }]))).toEqual({
+          success: false,
+          error: { code: 'notToolDocument' },
+        });
+      }
+    });
+  });
+
   it('a known node type with an unknown subtype round-trips unchanged, edges included (D7)', () => {
     const input = readFixture('edge-cases/v2-unknown-node-subtype.words.bineye');
     const doc = read(input);
@@ -404,6 +439,9 @@ describe('document codec: v2', () => {
     // T2: the arithmetic ids are known; the fixture's `mul-wide` is nobody's operation
     [{ type: 'operation', operation: 'add' }, false],
     [{ type: 'operation', operation: 'mul-wide' }, true],
+    // T3: the bits ids are known; `rol` above stays unknown, it is a label, never an id
+    [{ type: 'operation', operation: 'rotate-left' }, false],
+    [{ type: 'operation', operation: 'bit-test' }, false],
     [{ type: 'operation', operation: 42 }, false],
     [{ type: 'operation' }, false],
     [{ type: 'monitor', monitorType: 42 }, false],

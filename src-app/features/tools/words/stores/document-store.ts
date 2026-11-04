@@ -91,6 +91,8 @@ interface DocumentActions {
   setOperationFlags: (sheetId: SheetId, nodeId: string, flags: readonly OperationFlag[]) => void;
   /** Set an operation's "Wrap at input width" switch; turning it off drops its flags and edges */
   setOperationWrap: (sheetId: SheetId, nodeId: string, wrap: boolean) => void;
+  /** Set an operation's shift / rotate / bit-test amount (the body's amount control) */
+  setOperationAmount: (sheetId: SheetId, nodeId: string, amount: number) => void;
   toggleSelection: (sheetId: SheetId, nodeId: string, selection: Selection) => void;
   /** Add a range (with a new id) to a Bit Range selector, after its last range */
   addBitRange: (sheetId: SheetId, nodeId: string) => void;
@@ -235,6 +237,8 @@ export const useDocumentStore = create<DocumentStore>()(
         calculator(sheetId, sheet => calculatorModel.setOperationFlags(sheet, nodeId, flags)),
       setOperationWrap: (sheetId, nodeId, wrap) =>
         calculator(sheetId, sheet => calculatorModel.setOperationWrap(sheet, nodeId, wrap)),
+      setOperationAmount: (sheetId, nodeId, amount) =>
+        calculator(sheetId, sheet => calculatorModel.setOperationAmount(sheet, nodeId, amount)),
       toggleSelection: (sheetId, nodeId, selection) =>
         calculator(sheetId, sheet => calculatorModel.toggleSelection(sheet, nodeId, selection)),
       addBitRange: (sheetId, nodeId) =>

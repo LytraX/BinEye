@@ -15,9 +15,9 @@ type Value = NonNullable<ComputedValue>;
  * never looks at a node, a port or a sheet.
  */
 export interface OperationOperands {
-  /** `input-a`; for a shift, the value being shifted */
+  /** `input-a`; for a shift or rotate, the value being shifted */
   a: ComputedValue;
-  /** `input-b`; for a shift, the amount */
+  /** `input-b`; for a shift or rotate, the amount from the amount port */
   b: ComputedValue;
   /** AND / OR / XOR: the connected inputs in port order, gaps dropped */
   inputs: readonly Value[];
@@ -25,6 +25,10 @@ export interface OperationOperands {
   aSigned: boolean;
   /** The node's "Wrap at input width" switch; absent or false means Grow (F8) */
   wrap?: boolean;
+  /** The node's stored `amount`; absent means the amount port decides (OPERATION.md, "Amounts") */
+  amount?: number | undefined;
+  /** Whether `input-b` has a wire: a connected port always wins over the control ("Amounts") */
+  bConnected: boolean;
 }
 
 /** The flags an operation raised with its result; only flags it can raise appear */
@@ -222,19 +226,308 @@ export function shiftValue(
   }
 }
 
-/** A shift: both operands required; the result has A's width and is unsigned */
-export function shift(
+/**
+ * The last bit pushed out of the value — the shift and rotate `carry` (OPERATION.md, "Flags").
+ * Zero when the amount is 0 or past the width. For a rotate it is the bit that wrapped around
+ * to the other end: the same index, because a rotate pushes out and re-enters the same bit.
+ */
+export function outCarry(
+  towards: 'left' | 'right',
+  value: bigint,
+  bits: BitIntResolution,
+  amount: bigint
+): boolean {
+  if (amount === 0n || amount >= BigInt(bits)) return false;
+  const index = towards === 'left' ? BigInt(bits) - amount : amount - 1n;
+  return (((value & maskOf(bits)) >> index) & 1n) === 1n;
+}
+
+// ---------------------------------------------------------------------------
+// Amounts (OPERATION.md, "Amounts") — the six amount operations
+// ---------------------------------------------------------------------------
+
+/** The three amount families: they clamp differently ("One range per operation") */
+export type AmountFamily = 'shift' | 'rotate' | 'bit';
+
+/** The amount family of the six amount operations, `null` for every other operation */
+export function amountFamilyOf(operation: BitOperation): AmountFamily | null {
+  if (isShiftOperation(operation)) return 'shift';
+  if (operation === BitOperations.RotateLeft || operation === BitOperations.RotateRight) {
+    return 'rotate';
+  }
+  return operation === BitOperations.BitTest ? 'bit' : null;
+}
+
+/** The amount the control offers and the operation clamps to: shifts `0 .. width`, rotates and
+ * `bit-test` `0 .. width - 1`. With no value on `VALUE` there is no width to count to, and the
+ * control offers `0 .. 1024`, the widest amount any width could use.
+ */
+export function amountMax(family: AmountFamily, width: BitIntResolution | null): number {
+  if (width === null) return 1024;
+  return family === 'shift' ? width : width - 1;
+}
+
+/**
+ * The `amount` a newly created node gets: 1 for the shifts and the rotates (a new shift is a
+ * shift, not a no-op) and 0 for `bit-test` (it reads the lowest bit); `null` means the field
+ * is not written (OPERATION.md, "Amounts").
+ */
+export function createAmount(operation: BitOperation): number | null {
+  const family = amountFamilyOf(operation);
+  if (family === null) return null;
+  return family === 'bit' ? 0 : 1;
+}
+
+/** Where an amount came from, already read as a non-negative integer */
+export type AmountSource = { from: 'port'; raw: bigint } | { from: 'stored'; raw: bigint };
+
+/**
+ * The amount source: a connected amount port always wins over the control — even when it
+ * carries no value, where the node has no amount (2.0's behaviour). The reader never
+ * defaults a missing `amount`; a stored one reads non-negative, a port's as the unsigned
+ * value of its pattern at its own width.
+ */
+export function amountSourceOf(
+  b: ComputedValue,
+  bConnected: boolean,
+  stored: number | null | undefined
+): AmountSource | null {
+  if (bConnected) return b === null ? null : { from: 'port', raw: b.value & maskOf(b.bits) };
+  if (stored === undefined || stored === null) return null;
+  return { from: 'stored', raw: BigInt(Math.max(stored, 0)) };
+}
+
+export interface AmountUsed {
+  /** The amount the operation shifts, rotates or reads by — clamped, and small */
+  used: bigint;
+  /** A `bit-test` amount at or above the width: no bit to read, the node is invalid */
+  invalid: boolean;
+}
+
+/**
+ * The family's clamp. Every path goes through here before any BigInt shift: an unguarded
+ * `1n << (2n ** 40n)` throws `RangeError: Maximum BigInt size exceeded` and would kill the
+ * value pass for the whole sheet. The stored `amount` is never rewritten by a clamp.
+ */
+export function amountFor(
+  family: AmountFamily,
+  width: BitIntResolution,
+  source: AmountSource
+): AmountUsed {
+  const w = BigInt(width);
+  switch (family) {
+    case 'shift':
+      return { used: source.raw > w ? w : source.raw, invalid: false };
+    case 'rotate':
+      // A rotate by the width would be a rotate by 0
+      return { used: source.raw % w, invalid: false };
+    case 'bit':
+      return { used: source.raw, invalid: source.raw >= w };
+  }
+}
+
+/** What the body's amount control shows (OPERATION.md, "The node body", "Amounts") */
+export interface AmountControlState {
+  /** The range's top: the control offers `0 .. max` */
+  max: number;
+  /** The amount port is connected: the control stays visible and is disabled */
+  disabled: boolean;
+  /** The amount actually used; `null` is the unset state (2.0 node, or a port with no value) */
+  shown: number | null;
+  /** The amount a clamp or the width limit reduced to `shown`; the tooltip's `{{amount}}` */
+  clampedFrom: string | null;
+}
+
+/** The amount control's state for one amount operation, read from the node's ports */
+export function amountControlState(
+  family: AmountFamily,
+  width: BitIntResolution | null,
+  b: ComputedValue,
+  bConnected: boolean,
+  stored: number | null | undefined
+): AmountControlState {
+  const max = amountMax(family, width);
+  const source = amountSourceOf(b, bConnected, stored);
+  if (source === null) return { max, disabled: bConnected, shown: null, clampedFrom: null };
+  // Without A there is no real clamp yet; the control still keeps its shown number inside 0 .. 1024
+  const { used, invalid } =
+    width === null
+      ? { used: source.raw > 1024n ? 1024n : source.raw, invalid: false }
+      : amountFor(family, width, source);
+  // A past-the-width `bit-test` is invalid: the control shows the limit, not the amount
+  const shown = invalid ? max : Number(used);
+  const clamped = invalid || used !== source.raw;
+  return { max, disabled: bConnected, shown, clampedFrom: clamped ? source.raw.toString() : null };
+}
+
+/** A shift: the result has A's width and is unsigned; both operands are needed for one */
+export function shiftOutcome(
   operation: ShiftOperation,
   a: ComputedValue,
-  amount: ComputedValue,
-  signed: boolean
-): ComputedValue {
-  if (a === null || amount === null) return null;
-  // The result has the width of the value being shifted (A); B is the shift amount
+  b: ComputedValue,
+  options: { signed: boolean; bConnected: boolean; amount?: number | undefined }
+): OperationOutcome {
+  if (a === null) return { value: null };
+  const source = amountSourceOf(b, options.bConnected, options.amount);
+  if (source === null) return { value: null };
+  const { used } = amountFor('shift', a.bits, source);
   return {
-    value: shiftValue(operation, a.value, a.bits, amount.value, signed),
+    value: {
+      value: shiftValue(operation, a.value, a.bits, used, options.signed),
+      bits: a.bits,
+      signed: false,
+    },
+    flags: {
+      carry: outCarry(
+        operation === BitOperations.ShiftLeft ? 'left' : 'right',
+        a.value,
+        a.bits,
+        used
+      ),
+    },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Bits (task T3, OPERATION.md "Bits"): the rotates and the counting operations
+// ---------------------------------------------------------------------------
+
+export type RotateOperation = typeof BitOperations.RotateLeft | typeof BitOperations.RotateRight;
+
+/**
+ * Rotate `value` (A, `bits` wide) by `amount` (already modded to the width). A rotate is a
+ * permutation of bits: A's width, unsigned, no sign carried across it.
+ */
+export function rotateValue(
+  operation: RotateOperation,
+  value: bigint,
+  bits: BitIntResolution,
+  amount: bigint
+): bigint {
+  const width = BigInt(bits);
+  const mask = maskOf(bits);
+  const a = value & mask;
+  const k = amount % width;
+  if (k === 0n) return a;
+  return operation === BitOperations.RotateLeft
+    ? ((a << k) | (a >> (width - k))) & mask
+    : ((a >> k) | (a << (width - k))) & mask;
+}
+
+/** A rotate: amount from the amount path, carry from the bit that wrapped around */
+export function rotateOutcome(
+  operation: RotateOperation,
+  a: ComputedValue,
+  b: ComputedValue,
+  options: { bConnected: boolean; amount?: number | undefined }
+): OperationOutcome {
+  if (a === null) return { value: null };
+  const source = amountSourceOf(b, options.bConnected, options.amount);
+  if (source === null) return { value: null };
+  const { used } = amountFor('rotate', a.bits, source);
+  return {
+    value: {
+      value: rotateValue(operation, a.value, a.bits, used),
+      bits: a.bits,
+      signed: false,
+    },
+    flags: {
+      carry: outCarry(
+        operation === BitOperations.RotateLeft ? 'left' : 'right',
+        a.value,
+        a.bits,
+        used
+      ),
+    },
+  };
+}
+
+/** The number of set bits of a pattern, by plain loop — at most 1024 steps */
+function countSetBits(pattern: bigint): bigint {
+  let rest = pattern;
+  let count = 0n;
+  while (rest > 0n) {
+    count += rest & 1n;
+    rest >>= 1n;
+  }
+  return count;
+}
+
+/** The number of bits below the top set bit (0 for the zero pattern) */
+function bitLength(pattern: bigint): bigint {
+  let rest = pattern;
+  let length = 0n;
+  while (rest > 0n) {
+    length += 1n;
+    rest >>= 1n;
+  }
+  return length;
+}
+
+/** `popcount`: the number of set bits, at A's width, unsigned */
+export function popcount(a: ComputedValue): ComputedValue {
+  if (a === null) return null;
+  return { value: countSetBits(a.value & maskOf(a.bits)), bits: a.bits, signed: false };
+}
+
+/** `leading-zeros`: zeros above the top set bit; of zero the width, not an error and not zero */
+export function leadingZeros(a: ComputedValue): ComputedValue {
+  if (a === null) return null;
+  return {
+    value: BigInt(a.bits) - bitLength(a.value & maskOf(a.bits)),
     bits: a.bits,
     signed: false,
+  };
+}
+
+/** `trailing-zeros`: zeros below the bottom set bit; of zero the width ("Bits") */
+export function trailingZeros(a: ComputedValue): ComputedValue {
+  if (a === null) return null;
+  const pattern = a.value & maskOf(a.bits);
+  if (pattern === 0n) return { value: BigInt(a.bits), bits: a.bits, signed: false };
+  let rest = pattern;
+  let zeros = 0n;
+  while ((rest & 1n) === 0n) {
+    zeros += 1n;
+    rest >>= 1n;
+  }
+  return { value: zeros, bits: a.bits, signed: false };
+}
+
+/**
+ * `highest-bit`: the index of the top set bit, bottom bit is 0. Zero has **no answer** —
+ * the node is invalid (A's dot red, "No bit is set", `invalidPorts` in `model.ts`).
+ */
+export function highestBit(a: ComputedValue): ComputedValue {
+  if (a === null) return null;
+  const pattern = a.value & maskOf(a.bits);
+  if (pattern === 0n) return null;
+  return { value: bitLength(pattern) - 1n, bits: a.bits, signed: false };
+}
+
+/** `parity`: popcount mod 2, 1 bit unsigned; of zero it is 0 */
+export function parity(a: ComputedValue): ComputedValue {
+  if (a === null) return null;
+  return { value: countSetBits(a.value & maskOf(a.bits)) & 1n, bits: 1, signed: false };
+}
+
+/**
+ * `bit-test`: the bit at the amount, bottom bit is 0, 1 bit unsigned. An amount at or above
+ * the width has no bit to read: invalid, no result ("Invalid and empty"). The amount is
+ * clamped checked before the shift, so no huge BigInt is ever built.
+ */
+export function bitTest(
+  a: ComputedValue,
+  b: ComputedValue,
+  options: { bConnected: boolean; amount?: number | undefined }
+): OperationOutcome {
+  if (a === null) return { value: null };
+  const source = amountSourceOf(b, options.bConnected, options.amount);
+  if (source === null) return { value: null };
+  const { used, invalid } = amountFor('bit', a.bits, source);
+  if (invalid) return { value: null };
+  return {
+    value: { value: ((a.value & maskOf(a.bits)) >> used) & 1n, bits: 1, signed: false },
   };
 }
 
@@ -398,7 +691,7 @@ export function max(a: ComputedValue, b: ComputedValue): OperationOutcome {
 // Flags (OPERATION.md, "Flags")
 // ---------------------------------------------------------------------------
 
-/** Which flags each operation can raise; the shifts' carry is T3, everything else has none */
+/** Which flags each operation can raise (OPERATION.md, "Flags") */
 const RAISABLE_FLAGS: Partial<Record<BitOperation, readonly OperationFlag[]>> = {
   [BitOperations.Add]: ['carry', 'overflow'],
   [BitOperations.Sub]: ['borrow', 'overflow'],
@@ -406,6 +699,12 @@ const RAISABLE_FLAGS: Partial<Record<BitOperation, readonly OperationFlag[]>> = 
   [BitOperations.Div]: ['overflow'],
   [BitOperations.Negate]: ['overflow'],
   [BitOperations.Absolute]: ['overflow'],
+  // Shifts and rotates always work at A's width, so their carry is always offered (T3)
+  [BitOperations.ShiftLeft]: ['carry'],
+  [BitOperations.ShiftRight]: ['carry'],
+  [BitOperations.ShiftRightUnsigned]: ['carry'],
+  [BitOperations.RotateLeft]: ['carry'],
+  [BitOperations.RotateRight]: ['carry'],
 };
 
 /** The flags `operation` can raise, in `OPERATION_FLAGS` order */
@@ -415,8 +714,10 @@ export function raisableFlags(operation: BitOperation): readonly OperationFlag[]
 
 /**
  * The flag ports a node exposes: its stored `flags` ∩ what its operation can raise, deduped,
- * in `OPERATION_FLAGS` order. Flags belong to Wrap — a node in Grow mode (no `wrap`) exposes
- * none, since only wrapping can raise them (OPERATION.md, "Flags").
+ * in `OPERATION_FLAGS` order. For the six wrapping operations flags belong to Wrap — a node
+ * in Grow mode (no `wrap`) exposes none, since only wrapping can raise them. Shifts and
+ * rotates always work at A's width and always expose their stored carry (OPERATION.md,
+ * "Flags", T3).
  */
 export function flagsFor(node: {
   operation: BitOperation;
@@ -424,9 +725,10 @@ export function flagsFor(node: {
   wrap?: boolean | undefined;
 }): OperationFlag[] {
   const stored = node.flags;
-  if (node.wrap !== true || !stored || stored.length === 0) return [];
+  if (!stored || stored.length === 0) return [];
   const raisable = RAISABLE_FLAGS[node.operation];
   if (!raisable) return [];
+  if (node.wrap !== true && amountFamilyOf(node.operation) === null) return [];
   return OPERATION_FLAGS.filter(flag => stored.includes(flag) && raisable.includes(flag));
 }
 
@@ -442,15 +744,12 @@ export const operationFunctions: Record<BitOperation, OperationFunction> = {
   [BitOperations.BitwiseXor]: ({ inputs }) => ({
     value: logicGate((result, operand) => result ^ operand, inputs),
   }),
-  [BitOperations.ShiftLeft]: ({ a, b }) => ({
-    value: shift(BitOperations.ShiftLeft, a, b, false),
-  }),
-  [BitOperations.ShiftRight]: ({ a, b, aSigned }) => ({
-    value: shift(BitOperations.ShiftRight, a, b, aSigned),
-  }),
-  [BitOperations.ShiftRightUnsigned]: ({ a, b }) => ({
-    value: shift(BitOperations.ShiftRightUnsigned, a, b, false),
-  }),
+  [BitOperations.ShiftLeft]: ({ a, b, bConnected, amount }) =>
+    shiftOutcome(BitOperations.ShiftLeft, a, b, { signed: false, bConnected, amount }),
+  [BitOperations.ShiftRight]: ({ a, b, bConnected, amount, aSigned }) =>
+    shiftOutcome(BitOperations.ShiftRight, a, b, { signed: aSigned, bConnected, amount }),
+  [BitOperations.ShiftRightUnsigned]: ({ a, b, bConnected, amount }) =>
+    shiftOutcome(BitOperations.ShiftRightUnsigned, a, b, { signed: false, bConnected, amount }),
   [BitOperations.Add]: ({ a, b, wrap }) => add(a, b, wrap),
   [BitOperations.Sub]: ({ a, b, wrap }) => sub(a, b, wrap),
   [BitOperations.Mul]: ({ a, b, wrap }) => mul(a, b, wrap),
@@ -460,4 +759,14 @@ export const operationFunctions: Record<BitOperation, OperationFunction> = {
   [BitOperations.Absolute]: ({ a, wrap }) => absolute(a, wrap),
   [BitOperations.Min]: ({ a, b }) => min(a, b),
   [BitOperations.Max]: ({ a, b }) => max(a, b),
+  [BitOperations.RotateLeft]: ({ a, b, bConnected, amount }) =>
+    rotateOutcome(BitOperations.RotateLeft, a, b, { bConnected, amount }),
+  [BitOperations.RotateRight]: ({ a, b, bConnected, amount }) =>
+    rotateOutcome(BitOperations.RotateRight, a, b, { bConnected, amount }),
+  [BitOperations.Popcount]: ({ a }) => ({ value: popcount(a) }),
+  [BitOperations.LeadingZeros]: ({ a }) => ({ value: leadingZeros(a) }),
+  [BitOperations.TrailingZeros]: ({ a }) => ({ value: trailingZeros(a) }),
+  [BitOperations.HighestBit]: ({ a }) => ({ value: highestBit(a) }),
+  [BitOperations.Parity]: ({ a }) => ({ value: parity(a) }),
+  [BitOperations.BitTest]: ({ a, b, bConnected, amount }) => bitTest(a, b, { bConnected, amount }),
 };

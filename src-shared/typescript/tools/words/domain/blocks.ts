@@ -74,6 +74,15 @@ export const BitOperations = {
   Absolute: 'absolute',
   Min: 'min',
   Max: 'max',
+  // Bits (4.1, OPERATION.md "Bits")
+  RotateLeft: 'rotate-left',
+  RotateRight: 'rotate-right',
+  Popcount: 'popcount',
+  LeadingZeros: 'leading-zeros',
+  TrailingZeros: 'trailing-zeros',
+  HighestBit: 'highest-bit',
+  Parity: 'parity',
+  BitTest: 'bit-test',
 } as const;
 
 export type BitOperationName = keyof typeof BitOperations;

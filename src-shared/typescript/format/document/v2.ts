@@ -199,6 +199,15 @@ export const NODE_SUBTYPES = {
       'absolute',
       'min',
       'max',
+      // bits (4.1, OPERATION.md "Bits")
+      'rotate-left',
+      'rotate-right',
+      'popcount',
+      'leading-zeros',
+      'trailing-zeros',
+      'highest-bit',
+      'parity',
+      'bit-test',
     ],
     inKindName: false,
   },
@@ -248,6 +257,8 @@ const OperationNodeV2Schema = pipe(
     // The flag ports the node exposes; absent means no flags (OPERATION.md, "Format")
     flags: optional(OperationFlagsSchema),
     wrap: optional(boolean()),
+    // A shift, rotate or bit-test amount; absent means the amount port decides ("Amounts")
+    amount: optional(int()),
   }),
   transform(node => {
     if (node.wrap === undefined || WRAPPING_OPERATIONS.includes(node.operation)) return node;

@@ -111,6 +111,11 @@ export type CalculatorNode = {
       flags?: OperationFlag[];
       /** Wrap the arithmetic result to the widest operand's width; absent or false means Grow */
       wrap?: boolean;
+      /**
+       * A shift, rotate or bit-test amount; a node without it takes the amount from its
+       * `input-b` port, and a reader never supplies a default (OPERATION.md, "Amounts")
+       */
+      amount?: number;
     }
   | {
       type: typeof CalculatorNodeTypes.Mapper;

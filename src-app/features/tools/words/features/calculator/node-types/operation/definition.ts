@@ -38,10 +38,22 @@ const OPERATION_MENUS: [group: PaletteGroup, operations: BitOperation[]][] = [
       BitOperations.Max,
     ],
   ],
-  // Bits: <<, >>, >>>
+  // Bits: << >> >>> ROL ROR POPCNT CLZ CTZ MSB PARITY BIT (OPERATION.md, "The palette")
   [
     'operation-bits',
-    [BitOperations.ShiftLeft, BitOperations.ShiftRight, BitOperations.ShiftRightUnsigned],
+    [
+      BitOperations.ShiftLeft,
+      BitOperations.ShiftRight,
+      BitOperations.ShiftRightUnsigned,
+      BitOperations.RotateLeft,
+      BitOperations.RotateRight,
+      BitOperations.Popcount,
+      BitOperations.LeadingZeros,
+      BitOperations.TrailingZeros,
+      BitOperations.HighestBit,
+      BitOperations.Parity,
+      BitOperations.BitTest,
+    ],
   ],
 ];
 
