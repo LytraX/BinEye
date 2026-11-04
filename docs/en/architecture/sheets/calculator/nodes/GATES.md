@@ -1,6 +1,6 @@
 # Gates, Gate Icons and Composites
 
-Status: Proposed (awaiting approval). Spec 2 of Phase H (`calculator-math-and-logic.md`, "Order" step 2),
+Status: Approved (the user, 2026-11-05). Implementation in 4.1.0. Spec 2 of Phase H (`calculator-math-and-logic.md`, "Order" step 2),
 for 4.1.0. It builds on [Operation Nodes](OPERATION.md) (spec 1, approved 2026-11-03) and changes none of
 its decisions.
 
@@ -18,8 +18,12 @@ See "Gate icons".
 
 Decided (the user, 2026-11-05): Math, Compare and Width keep their mnemonics, set in a **bordered chip** in
 the app's chip style. The chips share a fixed-width column with the icons, so the names line up. The Bits
-menu's counting entries use the same chips. The toolbar's `Logic` and `Bits` buttons get an icon before
-their text. See "Menus and toolbar".
+menu's counting entries use the same chips. See "Menus and toolbar".
+
+Decided at approval (the user, 2026-11-05): the toolbar buttons stay **text only**. Icons on `Logic` and
+`Bits` would widen bar 1 by 52 px and move the toolbar's third row from about 1504 px to 1556 px; the icons
+live in the menus. The 6-input multiplexer grows about 25 px to keep the 14.6 px dot pitch (open question
+14, a).
 
 This spec adds three things to the `operation` kind:
 
@@ -28,7 +32,7 @@ This spec adds three things to the `operation` kind:
 | Gates | AND, OR, XOR (2 to 6 inputs), NOT | + NAND, NOR, XNOR (2 to 6 inputs) |
 | Gate and shift nodes | header label, the body | the same body, plus a small symbol icon in its top-right corner |
 | Palette menus | `AND  And`, `<<  Shift left`, `POPCNT  Pop count`: one string, nothing lines up | a fixed symbol column (an icon, or the mnemonic in a chip), then the name |
-| Toolbar | `Logic`, `Bits` | an icon before each |
+| Toolbar | `Logic`, `Bits` | unchanged: text only |
 | Composites | none | half adder `HA`, full adder `FA`, multiplexer `MUX` |
 | Format | 34 operation ids | 40 operation ids; no new field, no new type |
 
@@ -352,25 +356,9 @@ once the node is placed.
 
 ### The toolbar buttons
 
-`Logic` and `Bits` get an icon before their text (decided 2026-11-05):
-
-| Button | Icon |
-| --- | --- |
-| `Logic` | the AND shape, 16 px tall (`GateIcon` at `size="toolbar"`) |
-| `Bits` | three bit cells, filled / hollow / filled, 23 x 10: the motif of the shift and rotate icons, without an arrow |
-
-- **How it sits:** the icon is an inline-flex `span` before the label, with `margin-inline-end: 6px`,
-  vertically centred by the button's flex. Its strokes are `currentColor` (the button's text colour,
-  `#cccccc`), and the AND body is tinted with the operations' accent. It is `aria-hidden`, so the button's
-  accessible name stays its text. The button keeps its 32 px height (`79f1-toolbar.png`,
-  `79f1-toolbar-2x.png`).
-- **Width:** bar 1 grows from 336 px to 388 px (+52 px, measured). The toolbar wraps
-  (`calculator-sheet-toolbar.tsx`, `flexWrap: 'wrap'`), so the viewport at which a third row appears moves
-  about 52 px wider than spec 1 measured ("Why the five menus stay on bar 1": 1504 px becomes about
-  1556 px).
-- **The drag overlay** keeps showing the button's label, as today.
-- **In code:** `PALETTE_GROUPS`' `menu` (`node-types/palette.ts:51-104`) gains `icon?: ComponentType`, and
-  the toolbar draws it before `t(labelKey)`.
+Unchanged: `Logic` and `Bits` stay text only, like the other buttons (decided at approval, 2026-11-05).
+An icon before each was proposed. It widened bar 1 from 336 px to 388 px, so the toolbar's third row
+would appear at about 1556 px instead of 1504 px. The icons live in the menus instead.
 
 ### Accessible names
 
@@ -387,7 +375,6 @@ spec's work.
 | `menu.module.scss` | the column (73 px, centred) and the chip class |
 | `PaletteItem` / `PaletteEntry` (`node-types/types.ts`, `node-types/palette.ts:12-25`) | `icon?: ComponentType` beside `nameKey`, carried by `entriesOf` |
 | `palette-menu.tsx:63-69` | an entry with a `nameKey` renders `symbol` = its icon or a chip of `t(labelKey)`, and `label` = `t(nameKey)` |
-| `PALETTE_GROUPS` and the toolbar | the group icon |
 | operation `definition.ts` | `icon` on the gates, the composites, the shifts and the rotates |
 
 ---
@@ -523,7 +510,7 @@ rule). It is three letters, inside the 40 px every short label gets (OPERATION.m
   146-px-tall node, six dots are 14.6 px apart (measured, the 6-input OR); seven would be 12.2 px, closer
   than anything 2.0 draws. The MUX body therefore grows to keep 14.6 px: its value container's minimum
   height grows with the dot count (the first node kind whose body height depends on its input count;
-  open question 14). At 2 to 5 data inputs (3 to 6 dots) the pitch is already 14.5 px or more, and the MUX is
+  decided at approval, 2026-11-05). At 2 to 5 data inputs (3 to 6 dots) the pitch is already 14.5 px or more, and the MUX is
   360 x 146; only the 6-input MUX grows, by about 25 px.
 - **The data labels are digits** because SEL picks by number: a Switch On picks the input labelled `1`
   (decided 2026-11-05).
@@ -738,7 +725,7 @@ Reused keys: `operationPort.value`, `result`, `firstValue`, `secondValue`, and t
 | model | `node-types/operation/operations.ts` (the six functions); `model.ts` (`hasDynamicInputs`, `receiverPorts`, ports, tooltips, `detail` for the carry row, `invalidPorts` for `mux`, the `inputCount` clamp, copy text); `definition.ts` (the Logic menu entries and icons) |
 | body | `nodes/operator/gate-icon.tsx` (new); `operator-node.tsx` (the corner `span`, the carry row and its anchor ref, MUX's minimum height); `operator-node.module.scss` (the corner class). Nothing else in the body changes |
 | export | no code ([Implementation form](#implementation-form-and-the-export)) |
-| menus, toolbar | `src-app/ui/menu/types.ts`, `menu-item.tsx`, `menu.module.scss` (the symbol column and the chip); `node-types/types.ts`, `palette.ts` (`icon` on entries and groups); `sheets/calculator-sheet/palette-menu.tsx`; `calculator-sheet-toolbar.tsx` |
+| menus | `src-app/ui/menu/types.ts`, `menu-item.tsx`, `menu.module.scss` (the symbol column and the chip); `node-types/types.ts`, `palette.ts` (`icon` on entries); `sheets/calculator-sheet/palette-menu.tsx` |
 | lists | none: it is one kind |
 | text | `i18n/languages/en/tools/words.ts` ([i18n](#8-i18n)) |
 | spec | this file, and the links in OPERATION.md |
@@ -779,7 +766,7 @@ stays untouched).
 5. **Menus and toolbar.**
    - All five menus open; every chip fits the 73 px column; the names line up.
    - A click adds the node, and dragging a button opens its menu at the drop point.
-   - The `Logic` and `Bits` buttons with their icons are still 32 px tall; bar 1 is 388 px.
+   - The toolbar is unchanged: `Logic` and `Bits` are text only, bar 1 is 336 px.
 6. **A 2.0 build reading a 4.1 file.** Build `v2.0.0` from `git archive` in the scratchpad (task 76's
    method) and open the fixture. Expect six frames named `operation.<id>`, the LEDs fed by them at `?`,
    nothing refused, and, after a 2.0 save, every node and edge back unchanged.
@@ -794,7 +781,7 @@ stays untouched).
 - DOCUMENT_V2.md: the wording in [Format](#7-format).
 - EXPORT.md: the "inline `<svg>` (icons)" row reads "(icons, the gate icons)".
 - NODE_KINDS.md: its palette table still says `operation` is "one button per entry" (stale since task 72);
-  update it with the menus, the symbol column and the group icons.
+  update it with the menus and the symbol column.
 
 ### Tasks
 
@@ -802,7 +789,7 @@ stays untouched).
 | --- | --- | --- | --- |
 | 1 | **NAND, NOR, XNOR** | S | the ids, functions and tests, ports, i18n, the Logic menu entries (text for now), the gate part of the fixture, DOCUMENT_V2.md; browser checks 3 (gates) and 6 |
 | 2 | **Corner icons** | S | `gate-icon.tsx` for the gates, shifts and rotates; the corner `span` on those nodes; browser checks 1, 2 and 4 |
-| 3 | **Menus and toolbar** | M | the menu's symbol column and chip, `icon` on palette entries and groups, the toolbar icons; browser check 5 |
+| 3 | **Menus and toolbar** | M | the menu's symbol column and chip, `icon` on palette entries; browser check 5 |
 | 4 | **Composites** | M | `half-adder`, `full-adder`, `mux`: functions with the identity tests, ports, the anchored carry row, MUX's height, their icons, copy text, the composite part of the fixture; browser checks 3 (composites), 4 and 6 again; the help and docs lines |
 
 Order: 1, 2, 3, 4. Task 3 uses task 2's icons, and task 4 uses both. Task 1 is useful on its own, and a
