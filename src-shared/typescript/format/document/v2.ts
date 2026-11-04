@@ -189,6 +189,16 @@ export const NODE_SUBTYPES = {
       'shift-left',
       'shift-right',
       'shift-right-unsigned',
+      // arithmetic (4.1, OPERATION.md "Arithmetic")
+      'add',
+      'sub',
+      'mul',
+      'div',
+      'mod',
+      'negate',
+      'absolute',
+      'min',
+      'max',
     ],
     inKindName: false,
   },
@@ -203,12 +213,47 @@ export const NODE_SUBTYPES = {
   monitor: { field: 'monitorType', known: ['number', 'color', 'bits'] },
 } as const;
 
-const OperationNodeV2Schema = object({
-  ...NodeCommon,
-  type: literal('operation'),
-  operation: zEnum(NODE_SUBTYPES.operation.known),
-  inputCount: optional(number()),
-});
+/**
+ * The extra result ports an `operation` node can expose (OPERATION.md, "Flags"). An unknown entry
+ * in a stored `flags` array is dropped and the rest apply, so the read list is `string()` filtered,
+ * not an enum.
+ */
+export const OPERATION_FLAGS = ['carry', 'borrow', 'overflow'] as const;
+
+export type OperationFlag = (typeof OPERATION_FLAGS)[number];
+
+function isOperationFlag(value: string): value is OperationFlag {
+  return (OPERATION_FLAGS as readonly string[]).includes(value);
+}
+
+const OperationFlagsSchema = pipe(
+  array(string()),
+  transform((flags): OperationFlag[] => flags.filter(isOperationFlag))
+);
+
+/**
+ * The operations the width switch applies to (OPERATION.md, "Width"). `mod`, `min` and `max` never
+ * exceed the widest operand, and logic and shifts never change width, so a reader drops `wrap` on
+ * every other operation.
+ */
+const WRAPPING_OPERATIONS: readonly string[] = ['add', 'sub', 'mul', 'div', 'negate', 'absolute'];
+
+/** `wrap` absent or false means Grow; it is dropped on operations that cannot wrap */
+const OperationNodeV2Schema = pipe(
+  object({
+    ...NodeCommon,
+    type: literal('operation'),
+    operation: zEnum(NODE_SUBTYPES.operation.known),
+    inputCount: optional(number()),
+    // The flag ports the node exposes; absent means no flags (OPERATION.md, "Format")
+    flags: optional(OperationFlagsSchema),
+    wrap: optional(boolean()),
+  }),
+  transform(node => {
+    if (node.wrap === undefined || WRAPPING_OPERATIONS.includes(node.operation)) return node;
+    return { ...node, wrap: undefined };
+  })
+);
 
 const MapperNodeV2Schema = object({
   ...NodeCommon,

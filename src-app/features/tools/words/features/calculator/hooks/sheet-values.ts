@@ -20,7 +20,13 @@ import { Edge, nodeEdges, portKey } from '../graph/edges';
 import { getInvalidPorts, getNodeConnectionDefinitions } from '../helpers/connection-helpers';
 import { isReferencedNumberNode } from '../node-types/number/model';
 import type { NumberReferences } from '../node-types/types';
-import { ComputedValue, computeNodeValues, getNodeValue, PortValues } from './use-node-values';
+import {
+  ComputedValue,
+  computeNodeValues,
+  getNodeDetail,
+  getNodeValue,
+  PortValues,
+} from './use-node-values';
 
 const NO_NODES: CalculatorNode[] = [];
 const NO_EDGES: Edge[] = [];
@@ -46,6 +52,8 @@ export interface SheetValues {
   bitResolutions: Map<string, BitIntResolution>;
   /** The value each node shows; equal values keep their identity across changes */
   nodeValues: ReadonlyMap<string, ComputedValue>;
+  /** The second value of the nodes whose body shows one (DIV's remainder); identity as above */
+  nodeDetails: ReadonlyMap<string, ComputedValue>;
   /** Keys (`portKey`) of the ports whose connection is invalid */
   invalidPorts: ReadonlySet<string>;
   /** The invalid ports of each node that has some; equal sets keep their identity */
@@ -59,6 +67,7 @@ const EMPTY_VALUES: SheetValues = {
   ports: new Map(),
   bitResolutions: new Map(),
   nodeValues: new Map(),
+  nodeDetails: new Map(),
   invalidPorts: NO_PORTS,
   invalidPortsByNode: new Map(),
 };
@@ -118,12 +127,21 @@ function computeSheetValues(
   });
 
   const nodeValues = new Map<string, ComputedValue>();
+  const nodeDetails = new Map<string, ComputedValue>();
   const invalidPortsByNode = new Map<string, ReadonlySet<string>>();
 
   for (const node of nodes) {
     const value = getNodeValue(node, ports.get(node.id));
     const previousValue = previous?.nodeValues.get(node.id);
     nodeValues.set(node.id, sameValue(previousValue, value) ? (previousValue ?? null) : value);
+    const detail = getNodeDetail(node, ports.get(node.id));
+    if (detail !== null) {
+      const previousDetail = previous?.nodeDetails.get(node.id);
+      nodeDetails.set(
+        node.id,
+        sameValue(previousDetail, detail) ? (previousDetail ?? null) : detail
+      );
+    }
 
     // The node's ports: its own, and the ends of its edges
     const own = new Set<string>();
@@ -151,6 +169,7 @@ function computeSheetValues(
     ports,
     bitResolutions,
     nodeValues,
+    nodeDetails,
     invalidPorts,
     invalidPortsByNode,
   };

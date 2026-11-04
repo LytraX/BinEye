@@ -1,8 +1,10 @@
 import { BitOperation, BitOperations } from '@shared/tools/words/domain/blocks';
 import { OperatorNode } from '../../nodes/operator/operator-node';
+import { MonitorNodeMoreMenu } from '../../nodes/monitor/monitor-node-more-menu';
 import type { NodeKindDefinition, PaletteGroup, PaletteItem } from '../types';
 import {
   OperationCreateOptions,
+  operationCopyText,
   operationLabelKey,
   operationModel,
   operationNameKey,
@@ -21,6 +23,21 @@ const OPERATION_MENUS: [group: PaletteGroup, operations: BitOperation[]][] = [
       BitOperations.BitwiseNot,
     ],
   ],
+  // Math: + - * / % neg abs min max (OPERATION.md, "The palette")
+  [
+    'operation-math',
+    [
+      BitOperations.Add,
+      BitOperations.Sub,
+      BitOperations.Mul,
+      BitOperations.Div,
+      BitOperations.Mod,
+      BitOperations.Negate,
+      BitOperations.Absolute,
+      BitOperations.Min,
+      BitOperations.Max,
+    ],
+  ],
   // Bits: <<, >>, >>>
   [
     'operation-bits',
@@ -34,10 +51,13 @@ export const operationDefinition: NodeKindDefinition<
   OperationCreateOptions
 > = {
   ...operationModel,
+  copyText: operationCopyText,
   view: {
     component: OperatorNode,
     titleKey: 'tools.words.nodes.operation',
     colorToken: 'operationBitwise',
+    // the monitors' menu: Copy All Values (we have `copyText`), Remove; no formats section here
+    moreMenu: MonitorNodeMoreMenu,
     minSize: { width: 360, height: 146 },
   },
   palette: OPERATION_MENUS.flatMap(([group, operations]) =>

@@ -135,7 +135,7 @@ There is no `connections` field: connections are [`edges`](#edges).
 | `type` | Own fields | Notes |
 | --- | --- | --- |
 | `number` | `refId: string \| null`; with `refId: null` also `int`, `intResolution`, `signMap` | A **Number** has `refId: null` and its value, with the same names and encodings as a number sheet (D8). A **Number Link** has `refId` (a number sheet id) and no value fields; value fields on a link are dropped when read. A Number without `int`/`intResolution` is refused (`notToolDocument`) |
-| `operation` | `operation`, `inputCount?` | `operation`: `bitwise-not`, `bitwise-and`, `bitwise-or`, `bitwise-xor`, `shift-left`, `shift-right`, `shift-right-unsigned`. AND/OR/XOR carry `inputCount` (2–6) |
+| `operation` | `operation`, `inputCount?`, `flags?`, `wrap?` | `operation` names the calculation, one of the ids in [known subtypes](#unknown-node-kinds-d7); it is treated as the node's subtype. AND/OR/XOR carry `inputCount` (2–6). `flags` is any of `carry`, `borrow`, `overflow`: the extra result ports the node exposes. The app writes them in that order, each once; a reader accepts any order and drops an entry it does not know, applying the rest. A flag an operation cannot raise is ignored. Absent means no flag ports. `wrap` marks an arithmetic node that wraps its result to the widest operand's width; absent or false means the node grows to the smallest width that holds the exact result, written only when true, and a reader drops it on operations other than `add`, `sub`, `mul`, `div`, `negate`, `absolute` |
 | `mapper` | `mapType`: `bits` \| `color32` | |
 | `selector` | `selectorType`: `integer-words` \| `color-rgba` \| `bit-range`; `selections` on Integer Words; `ranges?` on Bit Range | see below |
 | `composer` | `composerType`: `integer-words` \| `color-rgba`; `wordBits?`, `wordCount?` on Integer Words | see below |
@@ -187,7 +187,7 @@ so edges name it: `{ "from": { "node": "range", "port": "<id>" }, ... }`.
 
 A node of a kind the reader doesn't know is kept as an opaque object. That is a node whose `type`
 it doesn't know, or a node of a known type whose subtype it doesn't know (for example
-`"monitorType": "graph"` or `"operation": "add"`, written by a later 2.x):
+`"monitorType": "graph"`, or an `"operation"` like `"mul-wide"` that no build has defined yet):
 
 - only `id`, `type`, `x` and `y` are required (a node without them fails the document);
 - every other field is kept, and the node is written back unchanged, fields in their order (an
@@ -200,7 +200,7 @@ Known types and their subtypes:
 | `type` | Subtype field | Known subtypes |
 | --- | --- | --- |
 | `number` | – | |
-| `operation` | `operation` | `bitwise-not`, `bitwise-and`, `bitwise-or`, `bitwise-xor`, `shift-left`, `shift-right`, `shift-right-unsigned` |
+| `operation` | `operation` | `bitwise-not`, `bitwise-and`, `bitwise-or`, `bitwise-xor`, `shift-left`, `shift-right`, `shift-right-unsigned`, `add`, `sub`, `mul`, `div`, `mod`, `negate`, `absolute`, `min`, `max` |
 | `mapper` | `mapType` | `bits`, `color32` |
 | `selector` | `selectorType` | `integer-words`, `color-rgba`, `bit-range` |
 | `composer` | `composerType` | `integer-words`, `color-rgba` |
@@ -221,7 +221,8 @@ data: there is one `operation` kind (`kindOf` gives `operation` for every known 
 document; no released build wrote one.)
 
 The calculator shows such a node as a plain frame named after its kind (`converter`,
-`monitor.graph`, `operation.add`; the bare type when the subtype field is missing). It can be moved and deleted; it has no ports, so its edges are kept but not
+`monitor.graph`, `operation.mul-wide`; the bare type when the subtype field is missing). It can be
+moved and deleted; it has no ports, so its edges are kept but not
 drawn. In code, `hasUnknownKind(node)` (`document/v2.ts`) decides, for the reader and for the
 app (`kindOf` returns `null` for such a node).
 
@@ -268,6 +269,9 @@ user data.
 ## Unknown fields
 
 Unknown fields on known objects (document, sheets, known nodes, edges) are dropped, as before.
+Optional fields that only add behaviour (`flags`) are dropped by a build that does not know them,
+and the node keeps working without it. A build that does not know the `operation` value treats the
+node as unknown and keeps it whole, so a new operation can never be read as an old one.
 
 ## Errors
 

@@ -101,6 +101,16 @@ export default {
       'shift-left': '<<',
       'shift-right': '>>',
       'shift-right-unsigned': '>>>',
+      // arithmetic: mnemonics, so the header reads like the palette entries (F6)
+      add: 'ADD',
+      sub: 'SUB',
+      mul: 'MUL',
+      div: 'DIV',
+      mod: 'MOD',
+      negate: 'NEG',
+      absolute: 'ABS',
+      min: 'MIN',
+      max: 'MAX',
     },
     // The names behind the symbols: palette entries only, never a node header or an export
     operationNames: {
@@ -111,6 +121,16 @@ export default {
       'shift-left': 'Shift left',
       'shift-right': 'Shift right',
       'shift-right-unsigned': 'Shift right, zeros',
+      // arithmetic
+      add: 'Add',
+      sub: 'Subtract',
+      mul: 'Multiply',
+      div: 'Divide',
+      mod: 'Remainder',
+      negate: 'Negate',
+      absolute: 'Absolute',
+      min: 'Minimum',
+      max: 'Maximum',
     },
     // The five operation menu buttons on toolbar bar 1
     operationsMenu: {
@@ -126,6 +146,38 @@ export default {
       valueToShift: 'Value to shift',
       shiftBy: 'Bits to shift by',
       result: 'Result',
+      // arithmetic
+      firstValue: 'First value',
+      secondValue: 'Second value',
+      minuend: 'Value to subtract from',
+      subtrahend: 'Value to subtract',
+      dividend: 'Dividend',
+      divisor: 'Divisor',
+      sum: 'Sum',
+      difference: 'Difference',
+      lowHalf: 'Low half of the product',
+      quotient: 'Quotient, a whole number: the fraction is dropped (see the remainder)',
+      remainder: 'Remainder',
+      theSmaller: 'The smaller',
+      theLarger: 'The larger',
+      // flag ports
+      carryOut: 'Carry out',
+      borrowOut: 'Borrow out',
+      resultDoesNotFit: 'Result does not fit',
+    },
+    // The body's flag rows: the word, the node adds the untranslated mark (CY / BW / OV)
+    operationFlag: {
+      carry: 'Carry',
+      borrow: 'Borrow',
+      overflow: 'Overflow',
+    },
+    // The body's width switch (OPERATION.md, "Width")
+    operationWrap: 'Wrap at input width',
+    /** The chip under DIV's remainder row: what integer division dropped */
+    operationRemainder: 'Remainder',
+    // A port's tooltip while the port is invalid
+    operationInvalid: {
+      divideByZero: 'Division by zero',
     },
   },
 };

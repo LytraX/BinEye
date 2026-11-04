@@ -28,6 +28,8 @@ export interface CompactNumberViewProps {
   showSign?: boolean;
   showBitHover?: boolean;
   showAnalysis?: boolean;
+  /** One chip in place of the width / base / sign chips (DIV's `REMAINDER` row) */
+  caption?: string;
   showColor?: boolean;
   colorLabel?: string;
   colorPart?: ColorRGBAKey;
@@ -48,6 +50,7 @@ function CompactNumberViewComponent({
   showSign = true,
   showBitHover = true,
   showAnalysis = true,
+  caption,
   showColor = false,
   colorLabel,
   colorPart,
@@ -131,6 +134,8 @@ function CompactNumberViewComponent({
             <div className={styles.info}>
               {showBitHover && hoveredBit !== null ? (
                 <span>BIT {hoveredBit + 1}</span>
+              ) : caption !== undefined ? (
+                <span>{caption}</span>
               ) : (
                 <>
                   {labels.bits && <span>{labels.bits}</span>}

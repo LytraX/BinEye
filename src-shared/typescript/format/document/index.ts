@@ -22,6 +22,7 @@ export {
   KNOWN_NODE_TYPES,
   NODE_SUBTYPES,
   normalizeNumberDefinitions,
+  OPERATION_FLAGS,
 } from './v2';
 export type {
   BitRange,
@@ -38,6 +39,7 @@ export type {
   NumberNodeV2,
   NumberSheetV2,
   OpaqueNodeV2,
+  OperationFlag,
   PortRef,
   Resolution,
   Selection,

@@ -2,6 +2,7 @@ import type {
   BitRange,
   COMPOSER_WORD_BITS,
   COMPOSER_WORD_COUNTS,
+  OperationFlag,
   Selection,
 } from '@shared/format/document';
 import { BitIntResolution, BitOperation } from './blocks';
@@ -106,6 +107,10 @@ export type CalculatorNode = {
       type: typeof CalculatorNodeTypes.Operation;
       operation: BitOperation;
       inputCount?: number; // Dynamic input count for operations like AND, OR (min: 2, max: 6)
+      /** The flag ports the node exposes; absent or empty means none (OPERATION.md, "Flags") */
+      flags?: OperationFlag[];
+      /** Wrap the arithmetic result to the widest operand's width; absent or false means Grow */
+      wrap?: boolean;
     }
   | {
       type: typeof CalculatorNodeTypes.Mapper;

@@ -16,6 +16,7 @@ import {
   NodeV2,
   NumberDefinition,
   NumberSheetV2,
+  OperationFlag,
   PortRef,
   Resolution,
   Selection,
@@ -86,6 +87,10 @@ interface DocumentActions {
   disconnectReceiver: (sheetId: SheetId, to: PortRef) => void;
   disconnectPort: (sheetId: SheetId, port: PortRef) => void;
   setInputCount: (sheetId: SheetId, nodeId: string, inputCount: number) => void;
+  /** Set an operation's displayed flags; dropped flags lose their edges */
+  setOperationFlags: (sheetId: SheetId, nodeId: string, flags: readonly OperationFlag[]) => void;
+  /** Set an operation's "Wrap at input width" switch; turning it off drops its flags and edges */
+  setOperationWrap: (sheetId: SheetId, nodeId: string, wrap: boolean) => void;
   toggleSelection: (sheetId: SheetId, nodeId: string, selection: Selection) => void;
   /** Add a range (with a new id) to a Bit Range selector, after its last range */
   addBitRange: (sheetId: SheetId, nodeId: string) => void;
@@ -226,6 +231,10 @@ export const useDocumentStore = create<DocumentStore>()(
         calculator(sheetId, sheet => calculatorModel.disconnectPort(sheet, port)),
       setInputCount: (sheetId, nodeId, inputCount) =>
         calculator(sheetId, sheet => calculatorModel.setInputCount(sheet, nodeId, inputCount)),
+      setOperationFlags: (sheetId, nodeId, flags) =>
+        calculator(sheetId, sheet => calculatorModel.setOperationFlags(sheet, nodeId, flags)),
+      setOperationWrap: (sheetId, nodeId, wrap) =>
+        calculator(sheetId, sheet => calculatorModel.setOperationWrap(sheet, nodeId, wrap)),
       toggleSelection: (sheetId, nodeId, selection) =>
         calculator(sheetId, sheet => calculatorModel.toggleSelection(sheet, nodeId, selection)),
       addBitRange: (sheetId, nodeId) =>

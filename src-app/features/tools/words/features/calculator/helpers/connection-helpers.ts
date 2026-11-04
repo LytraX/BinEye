@@ -23,6 +23,8 @@ export interface ConnectionPointDefinition extends AnchorPositioning {
   label?: string; // 'a', 'b', 'c', etc. for inputs/outputs
   /** The port's long name, shown as the dot's tooltip */
   description?: PortDescription;
+  /** The dot's tooltip while the port is invalid (a divisor of zero); `description` otherwise */
+  invalidDescription?: PortDescription;
 }
 
 /** A port's long name: an i18n key and its interpolation values (models don't translate) */

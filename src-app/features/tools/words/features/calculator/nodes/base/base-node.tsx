@@ -83,6 +83,7 @@ export function BaseNode({
                 nodeId={nodeId}
                 label={def.label}
                 description={def.description}
+                invalidDescription={def.invalidDescription}
                 onMouseDown={onConnectionMouseDown}
               />
             );

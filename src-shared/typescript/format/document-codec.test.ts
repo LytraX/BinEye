@@ -255,7 +255,7 @@ describe('document codec: v2', () => {
       type: 'operation',
       x: 300,
       y: 0,
-      operation: 'add',
+      operation: 'mul-wide',
       inputCount: 2,
       wrap: true,
     });
@@ -265,6 +265,89 @@ describe('document codec: v2', () => {
       { from: { node: 'b', port: 'output' }, to: { node: 'sum', port: 'input-b' } },
       { from: { node: 'sum', port: 'output' }, to: { node: 'mon', port: 'input' } },
     ]);
+  });
+
+  describe('operation flags', () => {
+    const add = { id: 'o', type: 'operation', x: 0, y: 0, operation: 'add' };
+    const firstNode = (doc: DocumentV2) => (doc.sheets[0] as { nodes: NodeV2[] }).nodes[0];
+
+    it('round-trips a stored list, as written', () => {
+      const doc = read(v2Calculator([{ ...add, flags: ['overflow', 'carry'] }]));
+      expect(firstNode(doc)).toEqual({ ...add, flags: ['overflow', 'carry'] });
+      expect(JSON.parse(serializeDocument(doc))).toMatchObject({
+        sheets: [{ nodes: [{ ...add, flags: ['overflow', 'carry'] }] }],
+      });
+    });
+
+    it('drops entries it does not know and keeps the rest', () => {
+      expect(firstNode(read(v2Calculator([{ ...add, flags: ['carry', 'mood'] }])))).toEqual({
+        ...add,
+        flags: ['carry'],
+      });
+      // An entry can be dropped to nothing; the empty list stays as it was read
+      expect(firstNode(read(v2Calculator([{ ...add, flags: ['mood'] }])))).toEqual({
+        ...add,
+        flags: [],
+      });
+    });
+
+    it('refuses a list that is not a list of strings', () => {
+      for (const flags of [['carry', 3], 'carry', { carry: true }]) {
+        expect(parseDocument(v2Calculator([{ ...add, flags }]))).toEqual({
+          success: false,
+          error: { code: 'notToolDocument' },
+        });
+      }
+    });
+  });
+
+  describe('operation wrap (fix round 2, F8)', () => {
+    const add = { id: 'o', type: 'operation', x: 0, y: 0, operation: 'add' };
+    const firstNode = (doc: DocumentV2) => (doc.sheets[0] as { nodes: NodeV2[] }).nodes[0];
+    const written = (doc: DocumentV2) =>
+      (JSON.parse(serializeDocument(doc)).sheets[0] as { nodes: object[] }).nodes[0];
+
+    it('reads true and writes it back; absent means Grow and writes nothing', () => {
+      const wrapped = read(v2Calculator([{ ...add, wrap: true }]));
+      expect(firstNode(wrapped)).toEqual({ ...add, wrap: true });
+      expect(written(wrapped)).toEqual({ ...add, wrap: true });
+
+      const grow = read(v2Calculator([{ ...add }]));
+      expect(firstNode(grow)).toEqual(add);
+      expect(written(grow)).toEqual(add);
+    });
+
+    it('a stored false reads as Grow and is not written back', () => {
+      const storedFalse = read(v2Calculator([{ ...add, wrap: false }]));
+      expect(firstNode(storedFalse)).toEqual({ ...add, wrap: false });
+      expect(written(storedFalse)).toEqual(add);
+    });
+
+    it('a reader drops it on operations other than the six', () => {
+      for (const operation of ['mod', 'min', 'max', 'bitwise-and', 'shift-left']) {
+        expect(firstNode(read(v2Calculator([{ ...add, operation, wrap: true }])))).toEqual({
+          ...add,
+          operation,
+        });
+      }
+      // the six keep it
+      for (const operation of ['add', 'sub', 'mul', 'div', 'negate', 'absolute']) {
+        expect(firstNode(read(v2Calculator([{ ...add, operation, wrap: true }])))).toEqual({
+          ...add,
+          operation,
+          wrap: true,
+        });
+      }
+    });
+
+    it('refuses a wrap that is not a boolean', () => {
+      for (const wrap of ['true', 1, {}]) {
+        expect(parseDocument(v2Calculator([{ ...add, wrap }]))).toEqual({
+          success: false,
+          error: { code: 'notToolDocument' },
+        });
+      }
+    });
   });
 
   it('a known node type with an unknown subtype round-trips unchanged, edges included (D7)', () => {
@@ -318,6 +401,9 @@ describe('document codec: v2', () => {
     [{ type: 'selector', selectorType: 'bit-range' }, false],
     [{ type: 'operation', operation: 'rol' }, true],
     [{ type: 'operation', operation: 'shift-right-unsigned' }, false],
+    // T2: the arithmetic ids are known; the fixture's `mul-wide` is nobody's operation
+    [{ type: 'operation', operation: 'add' }, false],
+    [{ type: 'operation', operation: 'mul-wide' }, true],
     [{ type: 'operation', operation: 42 }, false],
     [{ type: 'operation' }, false],
     [{ type: 'monitor', monitorType: 42 }, false],

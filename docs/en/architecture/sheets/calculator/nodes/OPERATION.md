@@ -2,6 +2,21 @@
 
 Status: Approved (the user, 2026-11-03). Implementation in 4.1.0
 
+Changed after approval (the user, 2026-11-03): the arithmetic headers carry upper-case mnemonics
+(`ADD`, `SUB`, `MUL`, `DIV`, `MOD`, `NEG`, `ABS`, `MIN`, `MAX`) instead of symbols (F6); the flag
+options sit under the value, one row per option, and each flag port is anchored to its row - the
+row's right-aligned text is the port's label (`Carry (CY)`) and the dot carries no mark of its own
+(F7); `add`, `sub`, `mul`, `div`, `negate` and `absolute` **grow** to the smallest width that holds
+the exact result by default, with a per-node "Wrap at input width" switch and a `wrap?` stored
+field, and the flag rows and ports exist only in Wrap mode (F8). See "Width", "Flags", "The node
+body", "i18n" and "Format".
+
+Changed after approval (the user, 2026-11-04): `sub`, `div` and `mod` label their ports by role
+(`VALUE` / `MINUS`, `DIVIDEND` / `DIVISOR`), because crossed wires on two look-alike `A` / `B` dots
+went unnoticed; `div` shows its remainder under the quotient (a `REMAINDER` row), because integer
+division otherwise hides what it drops (`2 / 84` reads `0`, remainder `2`). Floating-point
+operations are a separate family after 4.1. See "Ports" and "Arithmetic".
+
 An operation takes one or more values and sends one value of the same kind of data, calculated: bits
 combined, numbers added, a value shifted, a comparison made. Operations are the calculator's
 arithmetic layer. Every one of them is the same node kind, `operation`; the operation itself is the
@@ -259,35 +274,40 @@ which build wrote it. That is the whole cost of option C here, and the report as
 | `input-b` | receiver | `B`, or `SHIFT`, `ROTATE`, `BIT` on the amount operations | every operation with a second value |
 | `input-c` ... `input-f` | receiver | `C` ... `F` | the six input gates |
 | `output` | transmitter | none | every operation |
-| `carry` | transmitter | `CY` | the operations that raise it |
-| `borrow` | transmitter | `BW` | `sub` |
-| `overflow` | transmitter | `OV` | the operations that raise it |
+| `carry` | transmitter | none - its option row reads `Carry (CY)` | the operations that raise it, in Wrap mode |
+| `borrow` | transmitter | none - its row reads `Borrow (BW)` | `sub`, in Wrap mode |
+| `overflow` | transmitter | none - its row reads `Overflow (OV)` | the operations that raise it, in Wrap mode |
 
 **Port ids never change.** A port that exists in 2.0 keeps its id, its position on the edge and its
 kind, so a graph drawn in 2.0 is wired the same way in 4.1 and an edge cannot be broken by a rename.
 `input-a` and `input-b` are the ids of today's two receivers and they stay.
 
-**The label rule, in one line: a word where the second port is an amount, letters where the operands are
-values.**
+**The label rule, in one line: a word where the second port is an amount or where the order of two
+values matters, letters where it does not.**
 
 | The operation | `input-a` | `input-b` |
 | --- | --- | --- |
 | `<<`, `>>`, `>>>` | `VALUE` | `SHIFT` |
 | `rol`, `ror` | `VALUE` | `ROTATE` |
 | `bit-test` | `VALUE` | `BIT` |
-| AND, OR, XOR, `add`, `sub`, `mul`, `div`, `mod`, `min`, `max`, `=`, `!=`, `<`, `<=` | `A` | `B` |
+| `sub` | `VALUE` | `MINUS` |
+| `div`, `mod` | `DIVIDEND` | `DIVISOR` |
+| AND, OR, XOR, `add`, `mul`, `min`, `max`, `=`, `!=`, `<`, `<=` | `A` | `B` |
 | `NOT`, `negate`, `absolute`, `pop`, `lz`, `tz`, `msb`, `par`, `sext`, `zext`, `trunc`, `rsz`, `SIGNED`, `UNSIGNED` | `A` | there is no second input |
 
 `B` on a shift is not a second value, it is a count, and `VALUE` / `SHIFT` says so on the node rather
-than only in the tooltip. Everything else takes two values, and there letters are the honest mark: `sub`
-and `div` are asymmetric in their **order**, which the tooltip states ("Value to subtract from",
-"Dividend"), not in what kind of thing the port holds.
+than only in the tooltip. `sub`, `div` and `mod` take two values whose **order** decides the answer,
+so their ports say which is which: `VALUE` / `MINUS` reads top to bottom as "value minus", and
+`DIVIDEND` (about 62 px) fits the 68 px the word labels already claim. Everything else is symmetric
+(or, for the comparisons, reads as `A < B`), and there letters are the honest mark.
 
-**A flag is never labelled `C` or `B`.** `sub` has a `borrow` dot and gates have an input `C`; `add`
-has a `carry` dot and an input `B`. So the flags are `CY`, `BW` and `OV`, and their ids stay
-`carry`, `borrow` and `overflow`.
+**A flag never reads like an input.** `sub` has a `borrow` dot and gates have an input `C`; `add`
+has a `carry` dot and an input `B`. The flag marks are `CY`, `BW` and `OV`, and their ids stay
+`carry`, `borrow` and `overflow`. The dot itself draws no mark: since the 2026-11-03 change (F7)
+the option row under the value is the port's label - the translated word plus the untranslated
+mark, `Carry (CY)` - so the mark appears once, and only the tooltip stays on the dot.
 
-Flag ports exist only when the user asks for them, see [Flags](#flags).
+Flag ports exist only when the user asks for them **and** the node wraps, see [Flags](#flags).
 
 ### Tooltips, per operation
 
@@ -365,12 +385,15 @@ and the value text in the widest case are what T3 measures in the browser.
 
 ### Width
 
-The result width is the width of the **widest data operand**. Amount ports do not count.
+The result width is the width of the **widest data operand** - except on the six operations that
+can overflow it, which grow first, see [Grow and Wrap](#grow-and-wrap) below. Amount ports do not
+count.
 
 | Operation group | Result width |
 | --- | --- |
-| logic, arithmetic, min/max | widest data operand |
-| shifts, rotate, negate, absolute | A |
+| logic, `min`, `max`, `mod` | widest data operand |
+| `add`, `sub`, `mul`, `div`, `negate`, `absolute` | Grow: the smallest width that holds the exact result; Wrap: widest data operand (`negate`, `absolute`: A) |
+| shifts, rotate | A |
 | counting (`popcount`, `leading-zeros`, `trailing-zeros`, `highest-bit`) | A |
 | `parity`, `bit-test` | 1 |
 | `equals`, `not-equals`, `less-than`, `less-or-equal` | 1 |
@@ -398,6 +421,28 @@ widening at all, because it compares the value each operand stands for, see [Com
 
 Counting results keep A's width, so a `popcount` on a 1024-bit value is a 1024-bit value holding a
 number from 0 to 1024.
+
+**Grow and Wrap.** Changed after approval (the user, 2026-11-03, F8). Typed Numbers shrink to
+their smallest width, so a fixed result width throws answers away: `20 × 64` at 8 bits is `0` and
+`200 + 100` is `44`. The six operations whose exact result can exceed the widest operand's range -
+`add`, `sub`, `mul`, `div`, `negate`, `absolute` - choose their width first:
+
+- **Grow (the default).** The node shows the exact result.
+  - its width is the smallest width in `8, 16, 32, ..., 1024` that is at least the widest
+    operand's width and holds the exact result;
+  - it is labelled signed when any operand is signed **or** the exact result is negative (so
+    `5 - 8` on two unsigned Numbers reads `-3`, still at 8 bits);
+  - beyond 1024 bits it wraps at 1024 and `overflow` is what tells you;
+  - `20 × 64` is `1280` at 16 bits, `200 + 100` is `300` at 16 bits, `-128 / -1` is `128` at
+    16 bits.
+- **Wrap.** The node stores `wrap: true` - the body's "Wrap at input width" switch, see [The
+  node body](#6-the-node-body) - and keeps the rule above: compute at the widest data operand's
+  width (`negate`, `absolute`: A), with the same sign rule as now, and `overflow` says when the
+  exact result is not the stored one.
+- `mod`, `min` and `max` never exceed the widest operand, so there is nothing to grow into and
+  they carry no switch.
+
+Grow mode has no flag ports: see [Flags](#flags).
 
 ### Amounts
 
@@ -459,7 +504,10 @@ which means the amount port decides, and an unconnected amount port means no val
 flags?: string[]   // any of "carry", "borrow", "overflow"
 ```
 
-The body grows a row of small toggles for the flags the operation can raise. A flag that is off is
+The body lists the flags its operation can raise as option rows under the value, with a checkbox
+each. The rows show only while the node wraps (`wrap: true`, see [Width](#width)) - since
+2026-11-03 (F8), because only wrapping can raise a flag; in Grow mode they could only fire at the
+1024-bit cap. Turning Wrap off removes the stored flags and their edges. A flag that is off is
 not a port at all: no dot on the edge, nothing to wire, no cost.
 
 | | This design | Ports always present | No flags at all |
@@ -469,7 +517,9 @@ not a port at all: no dot on the edge, nothing to wire, no cost.
 | Can a value go wrong silently | no: a missing value is visible | no | n/a |
 | Cost | one stored field, one toggle row | wider default nodes | users cannot use a carry out |
 
-A flag is a 1-bit unsigned value, and its dot is labelled `CY`, `BW` or `OV`, see [Ports](#ports).
+A flag is a 1-bit unsigned value. Its dot carries no mark: it rides its option row on the right
+edge (F7), and the row's text - the translated word and the untranslated mark, `Carry (CY)` - is
+the port's label, see [Ports](#ports).
 
 | Operation | `carry` | `borrow` | `overflow` |
 | --- | --- | --- | --- |
@@ -514,9 +564,11 @@ assert.
 Two rules decide every case:
 
 - A node is **invalid** when the operation has no answer at all. Division by zero is one.
-- A node whose answer does not fit is **valid**: it wraps to the width and raises `overflow` when it
-  has that flag. `-128 / -1` at 8 bits is `-128` with `overflow` set, not an error. A 2.0 build
-  computes the same `-128` and simply has no flag to raise.
+- A node whose answer does not fit is **valid**. In Grow mode (the default, F8) the node widens
+  until the exact answer fits: `-128 / -1` at 8 bits is `128` at 16 bits, and nothing is raised.
+  In Wrap mode the answer wraps to the width and raises `overflow` when it has that flag: the same
+  `-128 / -1` is `-128` with `overflow` set, not an error. A 2.0 build computes the same `-128`
+  and simply has no flag to raise.
 
 `div` by zero is a rule 2.0 never needed, since it has no division, so nothing changes underneath
 it. The alternative, returning a wrapped `0`, gives a confident wrong answer that a monitor then
@@ -561,19 +613,23 @@ settles for them, so that spec 2 does not have to reopen them:
 
 ### Arithmetic
 
-All of them are signed when either operand is signed, and take the widest operand's width.
+All of them are signed when either operand is signed. `add`, `sub`, `mul`, `div`, `negate` and
+`absolute` choose their width by [Grow and Wrap](#width) - Grow by default, Wrap on the node's
+switch - and `mod`, `min` and `max` take the widest operand's width. The labels are upper-case
+mnemonics like `AND` / `OR` / `XOR` (F6), so the header tells them apart; the palette entry pairs
+each with its name (`ADD Add`).
 
 | Id | Label | Ports | Result | Width | Priority |
 | --- | --- | --- | --- | --- | --- |
-| `add` | `+` | A, B, out, flags | A + B | widest | plan |
-| `sub` | `-` | A, B, out, flags | A - B | widest | plan |
-| `mul` | `*` | A, B, out, flags | A × B, low half | widest | plan |
-| `div` | `/` | A, B, out, flags | A ÷ B, truncated toward zero | widest | plan |
-| `mod` | `%` | A, B, out | remainder, sign follows A | widest | plan |
-| `negate` | `neg` | A, out, flags | `-A` | A | plan |
-| `absolute` | `abs` | A, out, flags | `\|A\|` | A | plan |
-| `min` | `min` | A, B, out | the smaller operand | widest | plan |
-| `max` | `max` | A, B, out | the larger operand | widest | plan |
+| `add` | `ADD` | A, B, out, flags | A + B | grow; widest with Wrap | plan |
+| `sub` | `SUB` | A, B, out, flags | A - B | grow; widest with Wrap | plan |
+| `mul` | `MUL` | A, B, out, flags | A × B (Wrap: low half) | grow; widest with Wrap | plan |
+| `div` | `DIV` | A, B, out, flags | A ÷ B, truncated toward zero | grow; widest with Wrap | plan |
+| `mod` | `MOD` | A, B, out | remainder, sign follows A | widest | plan |
+| `negate` | `NEG` | A, out, flags | `-A` | grow; A with Wrap | plan |
+| `absolute` | `ABS` | A, out, flags | `\|A\|` | grow; A with Wrap | plan |
+| `min` | `MIN` | A, B, out | the smaller operand | widest | plan |
+| `max` | `MAX` | A, B, out | the larger operand | widest | plan |
 
 `mod` is Euclidean-free and follows the dividend, the way BigInt and C both do: `-7 % 2` is `-1`.
 That falls out of `q = trunc(A / B); r = A - q * B`, which is how both are computed here.
@@ -581,19 +637,26 @@ That falls out of `q = trunc(A / B); r = A - q * B`, which is how both are compu
 `min` and `max` need no signed variants because the operands' own signs decide the comparison, which
 is what the sign rule buys. The plan names both, next to the comparisons.
 
-**Division.** Zero at B is invalid. Truncation is toward zero, so `-7 / 2` is `-3` and the remainder
-is `-1`. Most-negative divided by `-1` cannot fit: the result is the wrapped value and `overflow` is
-set, at every width including 1.
+**Division.** DIV is integer division, as `int / int` is in C. Zero at B is invalid. Truncation is
+toward zero, so `-7 / 2` is `-3` and the remainder is `-1`. The body shows the remainder under the
+quotient, as a `REMAINDER` row in the Number Monitor's row style (`NodeKindModel.detail`, not a
+port), so `2 / 84` reads `0` with `2` beside the word `REMAINDER` and nothing the division dropped
+is hidden. The quotient's tooltip says the fraction is dropped. Fractions need floats, which are a
+separate family of operations after 4.1, not a mode of DIV. In Wrap mode, most-negative divided by `-1` cannot fit: the result is the wrapped value
+and `overflow` is set, at every width including 1. In Grow mode the quotient is the exact one, so
+`-128 / -1` at 8 bits is `128` at 16.
 
-**Multiplication.** The result is the low `width` bits of the exact product, which is at most twice
-the width: a 1024-bit `mul` builds a 2048-bit BigInt and throws the top half away. That is the
-largest intermediate in the whole spec and it is not a problem. `overflow` is set when the exact
-product does not equal the sign-extended low half, so `-2 × -2` at 2 bits overflows and `-1 × -1`
-does not.
+**Multiplication.** In Wrap mode the result is the low `width` bits of the exact product, which is
+at most twice the width: a 1024-bit `mul` builds a 2048-bit BigInt and throws the top half away.
+That is the largest intermediate in the whole spec and it is not a problem. `overflow` is set when
+the exact product does not equal the sign-extended low half, so `-2 × -2` at 2 bits overflows and
+`-1 × -1` does not. In Grow mode the node shows the exact product, so `20 × 64` at 8 bits reads
+`1280` at 16.
 
-**Negate and absolute.** Most-negative negated or made absolute stays most-negative and raises
-`overflow`. At 1 bit, `-(-1) = 1` does not fit the range, so `negate` of `1` is `1` with `overflow`
-set. That is the rule working, not an edge case to special-case.
+**Negate and absolute.** In Wrap mode most-negative negated or made absolute stays most-negative
+and raises `overflow`. At 1 bit, `-(-1) = 1` does not fit the range, so `negate` of `1` is `1` with
+`overflow` set. That is the rule working, not an edge case to special-case. In Grow mode the node
+widens instead: `negate` of `-128` at 8 signed is `128` at 16, and raises nothing.
 
 ### Bits
 
@@ -851,35 +914,42 @@ goes beside the two buttons that create a value, and the five menus stay where t
 
 ## 6. The node body
 
-The body keeps 2.0's shape, which is exactly three things (`nodes/operator/operator-node.tsx:74-97`): a
-header carrying the operation's label, the result in a `CompactNumberView`, and on the gates a `- n +`
-stepper for the input count. No result, no value: `?`. Three controls are new, an amount stepper, a
-target-width picker, and the flag toggles. In the sketches below the letter or word after an `o` is that
-dot's label, and `ConnectionDot` draws a label **inside** the node beside its dot, so on an amount
-operation the words own the left column and the result display starts to the right of them.
+The body keeps 2.0's shape: a header carrying the operation's label, the result in a
+`CompactNumberView`, and on the gates a `- n +` stepper for the input count. No result, no value:
+`?`. Three controls are new, an amount stepper, a target-width picker, and the option rows under
+the value (F7). In the sketches below the letter or word after an `o` is that dot's label, and
+`ConnectionDot` draws a label **inside** the node beside its dot, so on an amount operation the
+words own the left column and the result display starts to the right of them. Flag dots draw no
+mark: their row's text is the port's label.
 
 ```
-  <<, amount from the control          rol, the widest word label
-  +==============================+     +==============================+
-  |<<                            |     |rol                           |
-  |                              |     |                              |
-  | o  VALUE       ( 64 )o       |     | o  VALUE       ( 32 )o       |
-  | o  SHIFT                     |     | o  ROTATE     ( CY )o        |
-  |    amount  - 3 +   0..8      |     |    amount  - 2 +   0..7      |
-  |                              |     |                              |
-  +==============================+     +==============================+
-  words on the left edge              ROTATE is 45.5 px, the widest
+  <<, amount from the control          rol, the widest word label; from
+  +==============================+     F7 on a flag is an option row
+  |<<                            |     here too, and its dot a bare one
+  |                              |     +==============================+
+  | o  VALUE       ( 64 )o       |     |rol                           |
+  | o  SHIFT                     |     |                              |
+  |    amount  - 3 +   0..8      |     | o  VALUE       ( 32 )o       |
+  |                              |     | o  ROTATE                    |
+  +==============================+     |    amount  - 2 +   0..7      |
+                                       |  [x] Carry (CY) ----------o  |
+                                       +==============================+
+  words on the left edge               ROTATE is 45.5 px, the widest
 
-  <<, amount from SHIFT (holds 200)    add: two values, so letters
-  +==============================+     +==============================+
-  |<<                            |     |+                             |
-  |                              |     |                              |
-  | o  VALUE        ( 8 )o       |     | o  A       [ ] carry         |
-  | o  SHIFT       ( CY )o       |     | o  B       [ ] borrow        |
-  |    amount  - 8 +  greyed     |     |    [x] overflow ( 4096 )o    |
-  |    tooltip: clamped from 200 |     |                ( OV )o       |
-  +==============================+     +==============================+
-  the control shows the clamped 8     letters, and flags CY / BW / OV
+  <<, amount from SHIFT (holds 200)    ADD, Wrap on (F7, F8): the value
+  +==============================+     centered, the options under it,
+  |<<                            |     each flag dot anchored to its
+  |                              |     row
+  | o  VALUE        ( 8 )o       |     +==============================+
+  | o  SHIFT                     |     |ADD                           |
+  |    amount  - 8 +  greyed     |     |                              |
+  |    tooltip: clamped from 200 |     | o  A  ----.                  |
+  +==============================+     | o  B  ----'.    ( 0 )o       |
+   the control shows the clamped 8     |  [x] Wrap at input width     |
+   (from F7 on its carry, too, is      |  [x] Carry (CY) ---------o   |
+   a row with a bare dot)              |  [ ] Overflow (OV) ------o   |
+                                       +==============================+
+                                       the row text is the port's label
 
   AND: 2.0 as it is, letters and all   rsz, a target width
   +==============================+     +==============================+
@@ -906,9 +976,10 @@ operation the words own the left column and the result display starts to the rig
 
 - **Header:** the operation's label, as today, from
   `tools.words.nodes.operations.<stored id>`.
-- **Result:** `CompactNumberView` at the result width. 2.0 passes it `bits` and never a sign
-  (`nodes/operator/operator-node.tsx:86-91`), so it always reads the pattern unsigned; 4.1 passes the
-  value's own sign, which is the display change listed in [Where a 2.0 file
+- **Result:** `CompactNumberView` at the result width, centered exactly as on every other node -
+  the options never sit beside it (F7). 2.0 passes it `bits` and never a sign
+  (`nodes/operator/operator-node.tsx:86-91`), so it always reads the pattern unsigned; 4.1 passes
+  the value's own sign, which is the display change listed in [Where a 2.0 file
   changes](#where-a-20-file-changes).
 - **Input count stepper:** unchanged, on the six input gates only.
 - **Amount control:** on the six amount operations, the stepper of [Amounts](#amounts). It is always
@@ -922,8 +993,14 @@ operation the words own the left column and the result display starts to the rig
 - **Target width:** on `sign-extend`, `zero-extend`, `truncate` and `resize`, the widths a value can
   be saved at, `8 .. 1024`, with A's own width marked. There is no 1, see
   [Width and sign](#width-and-sign).
-- **Flag toggles:** a column of checkboxes on the right of the body, for the flags that operation can
-  raise. Ticking one adds its dot to the right edge, labelled `CY`, `BW` or `OV`.
+- **Option rows:** under the value, one row per option, at the normal size of the app's node
+  controls (F7). The six wrapping operations show the "Wrap at input width" switch as their first
+  row; the flag rows follow, and they show only while Wrap is on (F8). Each flag row's
+  right-aligned text is that port's label - the translatable word and the untranslated mark,
+  `Carry (CY)` - exactly as the Number node's `Mapper` label is, and the port's dot rides the
+  right edge at the row's height: `positionMode: 'anchor'`, the row as `anchorId`, the same
+  mechanism as the Number node's `mapper-a` port and the selector rows. Ticking a box adds the
+  dot, unticking removes it, and the node grows in height to hold the rows.
 - **No value:** `?`, as today.
 
 The minimum size stays `360 x 146` (`node-types/operation/definition.ts:24`) and the word labels are what
@@ -967,9 +1044,9 @@ operations: {
   // 2.0, unchanged
   'bitwise-and': 'AND', 'bitwise-or': 'OR', 'bitwise-xor': 'XOR', 'bitwise-not': 'NOT',
   'shift-left': '<<', 'shift-right': '>>', 'shift-right-unsigned': '>>>',
-  // arithmetic
-  add: '+', sub: '-', mul: '*', div: '/', mod: '%',
-  negate: 'neg', absolute: 'abs', min: 'min', max: 'max',
+  // arithmetic: mnemonics, not symbols (F6); the names below still spell them out
+  add: 'ADD', sub: 'SUB', mul: 'MUL', div: 'DIV', mod: 'MOD',
+  negate: 'NEG', absolute: 'ABS', min: 'MIN', max: 'MAX',
   // bits
   'rotate-left': 'rol', 'rotate-right': 'ror', popcount: 'pop',
   'leading-zeros': 'lz', 'trailing-zeros': 'tz', 'highest-bit': 'msb',
@@ -1023,7 +1100,8 @@ New keys alongside, for the parts the labels do not cover:
 | `tools.words.nodes.operationAmount` | `Amount` |
 | `tools.words.nodes.operationAmountClamped` | `Clamped from {{amount}}` |
 | `tools.words.nodes.operationTargetBits` | `To` |
-| `tools.words.nodes.operationFlag.carry` / `.borrow` / `.overflow` | `Carry` / `Borrow` / `Overflow` |
+| `tools.words.nodes.operationFlag.carry` / `.borrow` / `.overflow` | `Carry` / `Borrow` / `Overflow` - the word part of a flag row; the node appends the untranslated mark, `Carry (CY)` (F7) |
+| `tools.words.nodes.operationWrap` | `Wrap at input width` - the body's width switch, the six wrapping operations (F8) |
 | `tools.words.nodes.operationInvalid.divideByZero` | `Division by zero` |
 | `tools.words.nodes.operationInvalid.bitOutOfRange` | `Bit is past the value's width` |
 | `tools.words.nodes.operationInvalid.noSetBit` | `No bit is set` |
@@ -1042,42 +1120,50 @@ The port tooltips of [Tooltips, per operation](#tooltips-per-operation) are one 
 They are separate keys rather than one string with a placeholder because German and Russian differ per
 operation, not per position.
 
-Port `label` strings stay raw strings (`A`, `B`, `SHIFT`, `ROTATE`, `BIT`, `CY`), as they are today, for
-the reason in [Labels are not translated](#labels-are-not-translated). The `description`, which is the
-tooltip, is the i18n key.
+Port `label` strings stay raw strings (`A`, `B`, `SHIFT`, `ROTATE`, `BIT`), as they are today, for
+the reason in [Labels are not translated](#labels-are-not-translated). The `description`, which is
+the tooltip, is the i18n key. The flag marks (`CY`, `BW`, `OV`) are untranslated for the same
+reason; since F7 they appear inside the row text rather than on the dot.
 
 ## 9. Format
 
-For the operations: one node kind, one stored field with more values, three optional fields. The
+For the operations: one node kind, one stored field with more values, four optional fields. The
 [Switch node](#10-the-switch-node) adds a second stored type and is specified there, format rows
 included.
 
 ```jsonc
 { "id": "n7", "type": "operation", "operation": "add", "x": 12, "y": 8 },
 { "id": "n8", "type": "operation", "operation": "shift-left", "amount": 3, "flags": ["carry"] },
-{ "id": "n9", "type": "operation", "operation": "sign-extend", "targetBits": 64 }
+{ "id": "n9", "type": "operation", "operation": "sign-extend", "targetBits": 64 },
+{ "id": "n10", "type": "operation", "operation": "add", "wrap": true, "flags": ["carry", "overflow"] }
 ```
 
-`OperationNodeV2Schema` gains `amount: optional(int())`, `targetBits: optional(ResolutionSchema)` and
-`flags: optional(array(flagEnum))`, and `NODE_SUBTYPES.operation.known` gains the 27 new ids.
+`OperationNodeV2Schema` gains `amount: optional(int())`, `targetBits: optional(ResolutionSchema)`,
+`flags: optional(array(flagEnum))` and `wrap: optional(boolean())`, and
+`NODE_SUBTYPES.operation.known` gains the 27 new ids. `wrap` absent or false means Grow, true means
+Wrap (F8); `create()` writes nothing and the writer writes it only when true, and a reader drops it
+on operations other than the six it applies to.
 
 ### Ready to paste into `DOCUMENT_V2.md`
 
 In the node table, replace the `operation` row's fields with:
 
-> | `operation` | `operation` | `inputCount`, `amount`, `targetBits`, `flags` | `operation` is one of
+> | `operation` | `operation` | `inputCount`, `amount`, `targetBits`, `flags`, `wrap` | `operation` is one of
 > the ids in `NODE_SUBTYPES.operation`; it names the calculation. `inputCount` (2 to 6) is how many
 > receivers an input gate has. `amount` is a shift, rotate or bit-test amount; a node without it takes
 > the amount from its `input-b` port, and a reader never supplies a default. `targetBits` is the width
 > a width-changing operation writes to. `flags` lists the extra result ports the node exposes, from
-> `carry`, `borrow`, `overflow`; an unknown entry is dropped and the rest apply.
+> `carry`, `borrow`, `overflow`; an unknown entry is dropped and the rest apply. `wrap` marks an
+> arithmetic node that wraps its result to the widest operand's width; absent or false means the node
+> grows to the smallest width that holds the exact result, and a reader drops the field on operations
+> other than `add`, `sub`, `mul`, `div`, `negate`, `absolute`.
 
 Under "Unknown fields", after the existing sentence:
 
-> Optional fields that only add behaviour (`amount`, `targetBits`, `flags`) are dropped by a build
-> that does not know them, and the node keeps working without it. A build that does not know the
-> `operation` value treats the node as unknown and keeps it whole, so a new operation can never be
-> read as an old one.
+> Optional fields that only add behaviour (`amount`, `targetBits`, `flags`, `wrap`) are dropped by a
+> build that does not know them, and the node keeps working without it. A build that does not know
+> the `operation` value treats the node as unknown and keeps it whole, so a new operation can never
+> be read as an old one.
 
 ### What each field costs in an older build
 
@@ -1087,6 +1173,7 @@ Under "Unknown fields", after the existing sentence:
 | `inputCount` | understood | unchanged |
 | `targetBits` | dropped | rides only on the four width operations, all unknown ids to 2.0, so the node is already opaque. No drift possible |
 | `flags` | dropped | the flag dots are gone and anything wired to one has no value. Only the three shifts can lose a flag this way, because every other flag operation is a new id. See below |
+| `wrap` | dropped | it rides only on the six arithmetic ids, all unknown to 2.0, so the node is already opaque. No drift possible |
 | `amount` | dropped | **no value, not a shift by 0.** With the field gone the amount can only come from `input-b`, and a node whose amount port is unconnected has no value: `computeOperation` returns early when an operand is missing (`node-types/operation/model.ts:197, 210, 236`), so `shiftValue` is never reached |
 | `ComputedValue.signed` | not in the file | no effect |
 
@@ -1326,8 +1413,9 @@ Five tasks and a docs task, sized in the report's split:
    moved in unchanged; the five palette menus, their `operationNames` keys and the `nameKey` field; the
    port tooltips and the `CY` / `BW` / `OV` labels. Small and wide rather than large: no display guard
    turned out to be needed, but every later task reads `ComputedValue`.
-2. **Arithmetic.** `add`, `sub`, `mul`, `div`, `mod`, `negate`, `absolute`, `min`, `max`; flags with
-   their ports, toggles and copy text; invalid division by zero.
+2. **Arithmetic.** `add`, `sub`, `mul`, `div`, `mod`, `negate`, `absolute`, `min`, `max`; Grow by
+   default with the per-node "Wrap at input width" switch and the `wrap?` field (F6-F8); flags with
+   their row-anchored ports, option rows and copy text, Wrap mode only; invalid division by zero.
 3. **Bits.** `rotate-left`, `rotate-right`, the counting operations including `highest-bit`,
    `parity`, `bit-test`, the amount control (including its disabled, clamped state), and the amount
    path for the three existing shifts.
