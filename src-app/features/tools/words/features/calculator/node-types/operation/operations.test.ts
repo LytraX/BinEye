@@ -14,7 +14,13 @@ import { operationCopyText, OperationNode, operationModel } from './model';
 import {
   absolute as absoluteBase,
   add as addBase,
+  amountControlState,
+  amountFamilyOf,
+  amountFor,
+  amountMax,
+  amountSourceOf,
   bitwiseNot,
+  createAmount,
   divide as divideBase,
   flagPortValue,
   flagsFor,
@@ -28,6 +34,7 @@ import {
   negate as negateBase,
   operationFunctions,
   raisableFlags,
+  rotateValue,
   shiftValue,
   sub as subBase,
   widthOf,
@@ -69,6 +76,10 @@ function computeEntries(
     flags?: OperationFlag[];
     wrap?: boolean;
     source?: CalculatorNode;
+    /** The stored `amount` (T3): absent means the amount port decides */
+    amount?: number;
+    /** A source for `input-b` with no value on it: a connected, silent amount port */
+    bSource?: CalculatorNode;
   } = {}
 ): [string, ComputedValue][] {
   const node: OperationNode = {
@@ -81,10 +92,11 @@ function computeEntries(
     // stored flags mean Wrap mode (F8): Grow mode exposes no flag ports
     ...(options.flags !== undefined && { flags: options.flags, wrap: options.wrap ?? true }),
     ...(options.wrap !== undefined && options.flags === undefined && { wrap: options.wrap }),
+    ...(options.amount !== undefined && { amount: options.amount }),
   };
   const inputs: NodeInputs = {
     value: port => values[port] ?? null,
-    source: () => options.source,
+    source: port => (port === 'input-b' ? options.bSource : options.source),
   };
   return operationModel.compute(node, inputs, NO_SHEETS);
 }
@@ -93,12 +105,7 @@ function computeEntries(
 function compute(
   operation: BitOperation,
   values: Record<string, ComputedValue>,
-  options: {
-    inputCount?: number;
-    flags?: OperationFlag[];
-    wrap?: boolean;
-    source?: CalculatorNode;
-  } = {}
+  options: Parameters<typeof computeEntries>[2] = {}
 ): ComputedValue {
   return computeEntries(operation, values, options)[0][1];
 }
@@ -309,7 +316,9 @@ describe('shifts', () => {
     const a = (1n << BigInt(w - 1)) | 1n;
     const value = compute(
       op,
-      { 'input-a': v(a, w), 'input-b': v(amount, 8) },
+      // amounts above 8 bits ride a 64-bit port: a pattern is masked to its own width, so an
+      // 8-bit SHIFT port could never carry 1023 or 2^40
+      { 'input-a': v(a, w), 'input-b': v(amount, 64) },
       signed ? { source: signedNumber(a, w) } : {}
     );
     expect(value).toEqual({
@@ -371,7 +380,7 @@ describe('shifts', () => {
   it('shifts everything out at amounts >= the width, and does not build huge BigInts', () => {
     const huge = 2n ** 40n;
     expect(
-      compute(BitOperations.ShiftLeft, { 'input-a': v(1n, 1024), 'input-b': v(huge, 8) })
+      compute(BitOperations.ShiftLeft, { 'input-a': v(1n, 1024), 'input-b': v(huge, 64) })
     ).toEqual({
       value: 0n,
       bits: 1024,
@@ -380,7 +389,7 @@ describe('shifts', () => {
     expect(
       compute(
         BitOperations.ShiftRight,
-        { 'input-a': v(mask(1024), 1024), 'input-b': v(huge, 8) },
+        { 'input-a': v(mask(1024), 1024), 'input-b': v(huge, 64) },
         { source: signedNumber(mask(1024), 1024) }
       )
     ).toEqual({ value: mask(1024), bits: 1024, signed: false });
@@ -408,6 +417,459 @@ describe('widthOf', () => {
     expect(widthOf([v(0n, 64), v(0n, 8), v(0n, 32)])).toBe(64);
     expect(widthOf([v(1n, 1), v(0n, 8)])).toBe(8);
     expect(widthOf([v(1n, 1), v(0n, 1)])).toBe(1);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Task T3: amounts, the rotates, the counting operations, and the shift CY
+// ---------------------------------------------------------------------------
+
+describe('the amount pipeline', () => {
+  const source = (raw: bigint) => ({ from: 'port' as const, raw });
+
+  it('families and their ranges (one range per operation)', () => {
+    expect(amountFamilyOf(BitOperations.ShiftLeft)).toBe('shift');
+    expect(amountFamilyOf(BitOperations.ShiftRightUnsigned)).toBe('shift');
+    expect(amountFamilyOf(BitOperations.RotateLeft)).toBe('rotate');
+    expect(amountFamilyOf(BitOperations.RotateRight)).toBe('rotate');
+    expect(amountFamilyOf(BitOperations.BitTest)).toBe('bit');
+    for (const op of [BitOperations.Add, BitOperations.Popcount, BitOperations.BitwiseAnd]) {
+      expect(amountFamilyOf(op)).toBeNull();
+    }
+    expect(amountMax('shift', 8)).toBe(8); // a shift by the width is a defined answer
+    expect(amountMax('rotate', 8)).toBe(7);
+    expect(amountMax('bit', 8)).toBe(7);
+    expect(amountMax('shift', null)).toBe(1024); // no value on A: the widest amount any width uses
+  });
+
+  it('create() amounts: 1 for shifts and rotates, 0 for bit-test, nothing for the rest', () => {
+    expect(createAmount(BitOperations.ShiftLeft)).toBe(1);
+    expect(createAmount(BitOperations.RotateRight)).toBe(1);
+    expect(createAmount(BitOperations.BitTest)).toBe(0);
+    expect(createAmount(BitOperations.Popcount)).toBeNull();
+    expect(createAmount(BitOperations.Add)).toBeNull();
+  });
+
+  it('a connected port always wins over the control — even a silent one', () => {
+    expect(amountSourceOf(v(3n, 8), true, 7)).toEqual(source(3n));
+    // the port decides and carries nothing: no amount, exactly like 2.0; the control does not speak
+    expect(amountSourceOf(null, true, 7)).toBeNull();
+    // a value with no wire is not a connected port: the control decides
+    expect(amountSourceOf(v(3n, 8), false, 7)).toEqual({ from: 'stored', raw: 7n });
+    expect(amountSourceOf(null, false, undefined)).toBeNull(); // a 2.0 node: the reader guessed nothing
+  });
+
+  it('an amount reads non-negative, a port as the pattern at its own width', () => {
+    expect(amountSourceOf(null, false, -4)).toEqual({ from: 'stored', raw: 0n });
+    // 0x1FF cannot sit on an 8-bit port: the port's pattern is 0xFF, an amount of 255, never -1
+    expect(amountSourceOf(v(0x1ffn, 8), true, undefined)).toEqual(source(0xffn));
+  });
+
+  it('the clamps: shifts cap at the width, rotates go mod, bit-test flags the past', () => {
+    expect(amountFor('shift', 8, source(5n))).toEqual({ used: 5n, invalid: false });
+    expect(amountFor('shift', 8, source(9n))).toEqual({ used: 8n, invalid: false });
+    expect(amountFor('rotate', 8, source(9n))).toEqual({ used: 1n, invalid: false });
+    expect(amountFor('rotate', 8, source(8n))).toEqual({ used: 0n, invalid: false });
+    expect(amountFor('bit', 8, source(7n))).toEqual({ used: 7n, invalid: false });
+    // past the width there is no bit to read; and clamping keeps every BigInt small
+    expect(amountFor('bit', 8, source(2n ** 40n))).toEqual({ used: 2n ** 40n, invalid: true });
+    expect(amountFor('shift', 1024, source(10n ** 20n))).toEqual({ used: 1024n, invalid: false });
+  });
+
+  it('the control shows the amount that was used, not the one it was given', () => {
+    // the port holding 200 at 8 bits: `8`, greyed, tooltip "Clamped from 200"
+    expect(amountControlState('shift', 8, v(200n, 8), true, 5)).toEqual({
+      max: 8,
+      disabled: true,
+      shown: 8,
+      clampedFrom: '200',
+    });
+    // a file stored 500: `8`, still editable
+    expect(amountControlState('shift', 8, null, false, 500)).toEqual({
+      max: 8,
+      disabled: false,
+      shown: 8,
+      clampedFrom: '500',
+    });
+    expect(amountControlState('shift', 8, null, false, 3)).toEqual({
+      max: 8,
+      disabled: false,
+      shown: 3,
+      clampedFrom: null,
+    });
+    // unset: a 2.0 node, or a connected port with no value — the control shows nothing
+    expect(amountControlState('shift', 8, null, false, undefined)).toEqual({
+      max: 8,
+      disabled: false,
+      shown: null,
+      clampedFrom: null,
+    });
+    expect(amountControlState('rotate', 8, null, true, 2)).toEqual({
+      max: 7,
+      disabled: true,
+      shown: null,
+      clampedFrom: null,
+    });
+    // no value on A yet: the range is 0 .. 1024, and even a huge port amount stays inside it
+    expect(amountControlState('shift', null, v(5000n, 16), true, undefined)).toEqual({
+      max: 1024,
+      disabled: true,
+      shown: 1024,
+      clampedFrom: '5000',
+    });
+    // a bit-test past the width shows the limit, not the amount
+    expect(amountControlState('bit', 8, null, false, 9)).toEqual({
+      max: 7,
+      disabled: false,
+      shown: 7,
+      clampedFrom: '9',
+    });
+  });
+});
+
+describe('rotates (T3)', () => {
+  const ROTATES = [BitOperations.RotateLeft, BitOperations.RotateRight];
+
+  it('rolls the bits round: hand-computed pins', () => {
+    // 0x81 = 1000_0001
+    expect(
+      compute(BitOperations.RotateLeft, { 'input-a': v(0x81n, 8), 'input-b': v(1n, 8) })
+    ).toEqual({ value: 0x03n, bits: 8, signed: false });
+    expect(
+      compute(BitOperations.RotateRight, { 'input-a': v(0x81n, 8), 'input-b': v(1n, 8) })
+    ).toEqual({ value: 0xc0n, bits: 8, signed: false });
+    // a rotate left by w-1 is a rotate right by 1
+    expect(
+      compute(BitOperations.RotateLeft, { 'input-a': v(0x81n, 8), 'input-b': v(7n, 8) })
+    ).toEqual({ value: 0xc0n, bits: 8, signed: false });
+    // 1-bit rotates are the identity, and so is amount 0
+    expect(compute(BitOperations.RotateLeft, { 'input-a': v(1n, 1), 'input-b': v(1n, 8) })).toEqual(
+      {
+        value: 1n,
+        bits: 1,
+        signed: false,
+      }
+    );
+    expect(
+      compute(BitOperations.RotateRight, { 'input-a': v(0x5an, 8), 'input-b': v(0n, 8) })
+    ).toEqual({ value: 0x5an, bits: 8, signed: false });
+  });
+
+  it('a rotate is a permutation: every value, every amount, both directions', () => {
+    for (const bits of [1, 3, 8, 16] as BitIntResolution[]) {
+      for (let k = 0; k < bits; k++) {
+        for (let sample = 0; sample < 64; sample++) {
+          const a = (BigInt(sample) * 0x9en) & mask(bits);
+          const left = rotateValue(BitOperations.RotateLeft, a, bits, BigInt(k));
+          const back = rotateValue(BitOperations.RotateRight, left, bits, BigInt(k));
+          expect(back).toBe(a & mask(bits)); // a rotate moves bits and loses none
+          expect(left & ~mask(bits)).toBe(0n); // and never leaves the width
+        }
+      }
+    }
+  });
+
+  it('the amount comes from the control too, and the port always wins', () => {
+    const a = v(0x81n, 8);
+    // control holds 1, port unconnected
+    expect(compute(BitOperations.RotateLeft, { 'input-a': a }, { amount: 1 })).toEqual({
+      value: 0x03n,
+      bits: 8,
+      signed: false,
+    });
+    // control 5, port holds 1: the port decides
+    expect(
+      compute(BitOperations.RotateLeft, { 'input-a': a, 'input-b': v(1n, 8) }, { amount: 5 })
+    ).toEqual({ value: 0x03n, bits: 8, signed: false });
+    // control only, past the range: amount mod width (the stored number is kept as written)
+    expect(compute(BitOperations.RotateLeft, { 'input-a': a }, { amount: 9 })).toEqual({
+      value: 0x03n,
+      bits: 8,
+      signed: false,
+    });
+    // neither: no amount, no value (a 2.0 rotate node reads exactly this way)
+    expect(compute(BitOperations.RotateLeft, { 'input-a': a })).toBeNull();
+  });
+
+  it('the carry is the bit that wrapped around; zero when nothing moved', () => {
+    const carryOf = (op: BitOperation, a: bigint, amount: number) => {
+      const entries = computeEntries(op, { 'input-a': v(a, 8) }, { amount, flags: ['carry'] });
+      const flags = new Map(entries);
+      return flags.get('carry');
+    };
+    // 0x81 rotated left by 1 pushes bit 7 around: 1
+    expect(carryOf(BitOperations.RotateLeft, 0x81n, 1)).toEqual({
+      value: 1n,
+      bits: 1,
+      signed: false,
+    });
+    // rotated right by 1 pushes bit 0 around: 1
+    expect(carryOf(BitOperations.RotateRight, 0x81n, 1)).toEqual({
+      value: 1n,
+      bits: 1,
+      signed: false,
+    });
+    expect(carryOf(BitOperations.RotateLeft, 0x7fn, 1)).toEqual({
+      value: 0n,
+      bits: 1,
+      signed: false,
+    });
+    // amount 0 and amount mod width 0 push nothing out
+    expect(carryOf(BitOperations.RotateLeft, 0xffn, 0)).toEqual({
+      value: 0n,
+      bits: 1,
+      signed: false,
+    });
+    expect(carryOf(BitOperations.RotateLeft, 0xffn, 8)).toEqual({
+      value: 0n,
+      bits: 1,
+      signed: false,
+    });
+    // a 1024-bit rotate left by 1, top bit set: the carry crosses the whole width
+    const wide = computeEntries(
+      BitOperations.RotateLeft,
+      { 'input-a': v(1n << 1023n, 1024) },
+      { amount: 1, flags: ['carry'] }
+    );
+    expect(new Map(wide).get('carry')).toEqual({ value: 1n, bits: 1, signed: false });
+  });
+
+  it('rotates expose the carry without Wrap, and never grow', () => {
+    for (const op of ROTATES) {
+      const entries = new Map(computeEntries(op, { 'input-a': v(0x81n, 8) }, { amount: 1 }));
+      expect([...entries.keys()]).toEqual(['output']); // no flags stored, nothing exposed
+      const withFlag = computeEntries(
+        op,
+        { 'input-a': v(0x81n, 8) },
+        { amount: 1, flags: ['carry'], wrap: false } // no Wrap mode for rotates (T3)
+      );
+      expect([...new Map(withFlag).keys()]).toEqual(['output', 'carry']);
+    }
+  });
+
+  it('unsigned even from a signed Number: a rotate reads bits, not numbers', () => {
+    expect(
+      compute(
+        BitOperations.RotateRight,
+        { 'input-a': v(0x80n, 8), 'input-b': v(1n, 8) },
+        { source: signedNumber(0x80n, 8) }
+      )
+    ).toEqual({ value: 0x40n, bits: 8, signed: false });
+  });
+});
+
+describe('the shifts carry (T3)', () => {
+  const carryOf = (op: BitOperation, a: ComputedValue, b: ComputedValue, options = {}) => {
+    const entries = computeEntries(
+      op,
+      { 'input-a': a, 'input-b': b },
+      { ...options, flags: ['carry'] }
+    );
+    return new Map(entries);
+  };
+
+  it('is the last bit pushed out — left edge for <<, right edge for >>', () => {
+    // 0x81 = 1000_0001: bit 7 leaves left, bit 0 leaves right
+    expect(carryOf(BitOperations.ShiftLeft, v(0x81n, 8), v(1n, 8)).get('carry')).toEqual({
+      value: 1n,
+      bits: 1,
+      signed: false,
+    });
+    expect(carryOf(BitOperations.ShiftLeft, v(0x7fn, 8), v(1n, 8)).get('carry')).toEqual({
+      value: 0n,
+      bits: 1,
+      signed: false,
+    });
+    expect(carryOf(BitOperations.ShiftRight, v(0x81n, 8), v(1n, 8)).get('carry')).toEqual({
+      value: 1n,
+      bits: 1,
+      signed: false,
+    });
+    expect(carryOf(BitOperations.ShiftRight, v(0x80n, 8), v(1n, 8)).get('carry')).toEqual({
+      value: 0n,
+      bits: 1,
+      signed: false,
+    });
+    expect(carryOf(BitOperations.ShiftRightUnsigned, v(0x81n, 8), v(1n, 8)).get('carry')).toEqual({
+      value: 1n,
+      bits: 1,
+      signed: false,
+    });
+    // by 3 out of 8: the last bit pushed out is bit 5 (width - amount); bit 4 stays inside
+    expect(carryOf(BitOperations.ShiftLeft, v(0x20n, 8), v(3n, 8)).get('carry')).toEqual({
+      value: 1n,
+      bits: 1,
+      signed: false,
+    });
+    expect(carryOf(BitOperations.ShiftLeft, v(0x10n, 8), v(3n, 8)).get('carry')).toEqual({
+      value: 0n,
+      bits: 1,
+      signed: false,
+    });
+  });
+
+  it('zero when the amount is 0 or at least the width', () => {
+    for (const op of [
+      BitOperations.ShiftLeft,
+      BitOperations.ShiftRight,
+      BitOperations.ShiftRightUnsigned,
+    ]) {
+      expect(carryOf(op, v(0xffn, 8), v(0n, 8)).get('carry')).toEqual({
+        value: 0n,
+        bits: 1,
+        signed: false,
+      });
+      expect(carryOf(op, v(0xffn, 8), v(8n, 8)).get('carry')).toEqual({
+        value: 0n,
+        bits: 1,
+        signed: false,
+      });
+      expect(carryOf(op, v(0xffn, 8), v(9n, 8)).get('carry')).toEqual({
+        value: 0n,
+        bits: 1,
+        signed: false,
+      });
+    }
+  });
+
+  it('carries from the control as well, and needs no Wrap', () => {
+    const entries = computeEntries(
+      BitOperations.ShiftLeft,
+      { 'input-a': v(0x81n, 8) },
+      { amount: 1, flags: ['carry'], wrap: false }
+    );
+    expect([...new Map(entries).keys()]).toEqual(['output', 'carry']);
+    // no value: the exposed flag port stays a port, and carries nothing (as in T2)
+    const nothing = new Map(computeEntries(BitOperations.ShiftLeft, {}, { flags: ['carry'] }));
+    expect([...nothing.keys()]).toEqual(['output', 'carry']);
+    expect(nothing.get('carry')).toBeNull();
+  });
+});
+
+describe('the counting operations and bit-test (T3)', () => {
+  it('popcount counts the set bits, at A width', () => {
+    expect(compute(BitOperations.Popcount, { 'input-a': v(0n, 8) })).toEqual({
+      value: 0n,
+      bits: 8,
+      signed: false,
+    });
+    expect(compute(BitOperations.Popcount, { 'input-a': v(0x81n, 8) })).toEqual({
+      value: 2n,
+      bits: 8,
+      signed: false,
+    });
+    // a 1024-bit value holds a count up to 1024: A width keeps it representable
+    expect(compute(BitOperations.Popcount, { 'input-a': v(mask(1024), 1024) })).toEqual({
+      value: 1024n,
+      bits: 1024,
+      signed: false,
+    });
+  });
+
+  it('CLZ and CTZ of zero are the width — a total domain, and not an error', () => {
+    expect(compute(BitOperations.LeadingZeros, { 'input-a': v(0n, 8) })).toEqual({
+      value: 8n,
+      bits: 8,
+      signed: false,
+    });
+    expect(compute(BitOperations.TrailingZeros, { 'input-a': v(0n, 8) })).toEqual({
+      value: 8n,
+      bits: 8,
+      signed: false,
+    });
+    expect(compute(BitOperations.LeadingZeros, { 'input-a': v(0x81n, 8) })).toEqual({
+      value: 0n,
+      bits: 8,
+      signed: false,
+    });
+    expect(compute(BitOperations.TrailingZeros, { 'input-a': v(0x80n, 8) })).toEqual({
+      value: 7n,
+      bits: 8,
+      signed: false,
+    });
+    // MSB = width - 1 - CLZ, for every value of an 8-bit sample
+    for (let x = 1; x < 256; x++) {
+      const a = { 'input-a': v(BigInt(x), 8) };
+      const clz = the(compute(BitOperations.LeadingZeros, a)).value;
+      const msb = the(compute(BitOperations.HighestBit, a)).value;
+      expect(msb).toBe(7n - clz);
+    }
+  });
+
+  it('highest-bit of zero has no answer', () => {
+    expect(compute(BitOperations.HighestBit, { 'input-a': v(0n, 8) })).toBeNull();
+    expect(compute(BitOperations.HighestBit, { 'input-a': v(0x81n, 8) })).toEqual({
+      value: 7n,
+      bits: 8,
+      signed: false,
+    });
+    expect(compute(BitOperations.HighestBit, { 'input-a': v(1n << 512n, 1024) })).toEqual({
+      value: 512n,
+      bits: 1024,
+      signed: false,
+    });
+  });
+
+  it('parity and bit-test are 1-bit unsigned readings', () => {
+    expect(compute(BitOperations.Parity, { 'input-a': v(0x03n, 8) })).toEqual({
+      value: 0n,
+      bits: 1,
+      signed: false,
+    });
+    expect(compute(BitOperations.Parity, { 'input-a': v(0x07n, 8) })).toEqual({
+      value: 1n,
+      bits: 1,
+      signed: false,
+    });
+    expect(compute(BitOperations.Parity, { 'input-a': v(0n, 8) })).toEqual({
+      value: 0n,
+      bits: 1,
+      signed: false,
+    });
+    // bit-test, bottom bit is 0: from the port and from the control alike
+    const port = { 'input-a': v(0x80n, 8), 'input-b': v(7n, 8) };
+    expect(compute(BitOperations.BitTest, port)).toEqual({ value: 1n, bits: 1, signed: false });
+    expect(compute(BitOperations.BitTest, { ...port, 'input-b': v(6n, 8) })).toEqual({
+      value: 0n,
+      bits: 1,
+      signed: false,
+    });
+    expect(compute(BitOperations.BitTest, { 'input-a': v(0x01n, 8) }, { amount: 0 })).toEqual({
+      value: 1n,
+      bits: 1,
+      signed: false,
+    });
+  });
+
+  it('a bit-test past the width is invalid — no result, and no huge BigInt', () => {
+    // the port decides: no bit to read
+    expect(
+      compute(BitOperations.BitTest, { 'input-a': v(0xffn, 8), 'input-b': v(8n, 8) })
+    ).toBeNull();
+    expect(
+      compute(BitOperations.BitTest, { 'input-a': v(0xffn, 8), 'input-b': v(255n, 8) })
+    ).toBeNull();
+    // the control decides: invalid too, and a stored amount of 2^50 must not shift a BigInt
+    expect(
+      compute(BitOperations.BitTest, { 'input-a': v(0xffn, 8) }, { amount: 2 ** 50 })
+    ).toBeNull();
+    // at 1024 bits the top bit is the last readable one
+    expect(
+      compute(BitOperations.BitTest, { 'input-a': v(1n << 1023n, 1024), 'input-b': v(1023n, 16) })
+    ).toEqual({ value: 1n, bits: 1, signed: false });
+  });
+
+  it('the counting operations need their one input, nothing more', () => {
+    for (const op of [
+      BitOperations.Popcount,
+      BitOperations.LeadingZeros,
+      BitOperations.TrailingZeros,
+      BitOperations.HighestBit,
+      BitOperations.Parity,
+    ]) {
+      expect(compute(op, {})).toBeNull();
+      expect(compute(op, { 'input-a': v(0x0fn, 8) })).not.toBeNull();
+    }
   });
 });
 
@@ -910,7 +1372,15 @@ describe('the raisable-flag table and flagsFor', () => {
     expect(raisableFlags(BitOperations.Min)).toEqual([]);
     expect(raisableFlags(BitOperations.Max)).toEqual([]);
     expect(raisableFlags(BitOperations.BitwiseAnd)).toEqual([]);
-    expect(raisableFlags(BitOperations.ShiftLeft)).toEqual([]); // T3 adds the shifts' carry
+    // T3: the shifts and the rotates work at A's width and raise a carry
+    expect(raisableFlags(BitOperations.ShiftLeft)).toEqual(['carry']);
+    expect(raisableFlags(BitOperations.ShiftRight)).toEqual(['carry']);
+    expect(raisableFlags(BitOperations.ShiftRightUnsigned)).toEqual(['carry']);
+    expect(raisableFlags(BitOperations.RotateLeft)).toEqual(['carry']);
+    expect(raisableFlags(BitOperations.RotateRight)).toEqual(['carry']);
+    expect(raisableFlags(BitOperations.Popcount)).toEqual([]);
+    expect(raisableFlags(BitOperations.HighestBit)).toEqual([]);
+    expect(raisableFlags(BitOperations.BitTest)).toEqual([]);
   });
 
   it('flagsFor is stored ∩ raisable, deduped, in canonical order — Wrap mode only', () => {
@@ -935,6 +1405,15 @@ describe('the raisable-flag table and flagsFor', () => {
     expect(
       flagsFor({ operation: BitOperations.Add, flags: ['carry', 'overflow'], wrap: false })
     ).toEqual([]);
+    // Shifts and rotates always work at A's width: no Wrap needed (T3)
+    expect(flagsFor({ operation: BitOperations.ShiftLeft, flags: ['carry'] })).toEqual(['carry']);
+    expect(
+      flagsFor({ operation: BitOperations.RotateRight, flags: ['carry'], wrap: false })
+    ).toEqual(['carry']);
+    // but `wrap` cannot give a flag to an operation that raises none
+    expect(flagsFor({ operation: BitOperations.BitTest, flags: ['carry'], wrap: true })).toEqual(
+      []
+    );
   });
 
   it('a flag port value is a 1-bit unsigned 1 or 0', () => {
@@ -987,8 +1466,8 @@ describe('compute emits the result and the flag ports', () => {
     expect([...on.keys()]).toEqual(['output', 'carry']);
   });
 
-  it('the table still has one function per stored id, sixteen now', () => {
-    expect(Object.keys(operationFunctions)).toHaveLength(16);
+  it('the table still has one function per stored id, twenty-four now', () => {
+    expect(Object.keys(operationFunctions)).toHaveLength(24);
   });
 });
 

@@ -94,16 +94,31 @@ describe('create: the defaults the toolbar, menus and drag-drop used', () => {
     expect(link).toEqual({ id: link.id, type: 'number', ...AT, refId: 'sheetA' });
   });
 
-  it('Operation: AND, OR and XOR start with 2 inputs; the others have no input count or flags', () => {
+  it('Operation: AND/OR/XOR start with 2 inputs, shifts and rotates with amount 1, bit-test 0', () => {
     for (const operation of ['bitwise-and', 'bitwise-or', 'bitwise-xor'] as const) {
       const node = NODE_MODELS.operation.create(AT, { operation });
       expect(node).toEqual({ id: node.id, type: 'operation', ...AT, operation, inputCount: 2 });
     }
+    // A new shift or rotate is a shift, not a no-op; a new bit-test reads the lowest bit
     for (const operation of [
-      'bitwise-not',
       'shift-left',
       'shift-right',
       'shift-right-unsigned',
+      'rotate-left',
+      'rotate-right',
+    ] as const) {
+      const node = NODE_MODELS.operation.create(AT, { operation });
+      expect(node).toEqual({ id: node.id, type: 'operation', ...AT, operation, amount: 1 });
+    }
+    {
+      const operation = 'bit-test' as const;
+      const node = NODE_MODELS.operation.create(AT, { operation });
+      expect(node).toEqual({ id: node.id, type: 'operation', ...AT, operation, amount: 0 });
+    }
+    // the rest carry neither an input count, flags, nor an amount; a created node is never
+    // given an `amount` the reader would have to guess (2.0 nodes keep none)
+    for (const operation of [
+      'bitwise-not',
       'add',
       'sub',
       'mul',
@@ -113,6 +128,11 @@ describe('create: the defaults the toolbar, menus and drag-drop used', () => {
       'absolute',
       'min',
       'max',
+      'popcount',
+      'leading-zeros',
+      'trailing-zeros',
+      'highest-bit',
+      'parity',
     ] as const) {
       const node = NODE_MODELS.operation.create(AT, { operation });
       expect(node).toEqual({ id: node.id, type: 'operation', ...AT, operation });

@@ -57,6 +57,7 @@ function knownNodeToJson(node: KnownNodeV2): NodeV2Json {
         ...(node.inputCount !== undefined ? { inputCount: node.inputCount } : {}),
         ...(node.flags !== undefined ? { flags: [...node.flags] } : {}),
         ...(node.wrap === true ? { wrap: true } : {}),
+        ...(node.amount !== undefined ? { amount: node.amount } : {}),
       };
     case 'mapper':
       return { id, type: node.type, x, y, mapType: node.mapType };

@@ -17,6 +17,7 @@ import {
   setMonitorFormats,
   setMonitorSigned,
   setNumberNodeValue,
+  setOperationAmount,
   setOperationFlags,
   setOperationWrap,
   setViewport,
@@ -599,5 +600,59 @@ describe('calculator sheet: the Wrap switch (fix round 2, F8)', () => {
     expect(nodeOf(stale, 'and')).toMatchObject({ flags: ['carry'] });
     // and the gate still refuses the switch
     expect(setOperationWrap(stale, 'and', true)).toBe(stale);
+  });
+});
+
+describe('calculator sheet: the amount control (task T3)', () => {
+  const shift: NodeV2 = { id: 'shl', type: 'operation', x: 0, y: 0, operation: 'shift-left' };
+  const rotate: NodeV2 = {
+    id: 'rol',
+    type: 'operation',
+    x: 0,
+    y: 100,
+    operation: 'rotate-left',
+    amount: 1,
+  };
+  const pop: NodeV2 = { id: 'pop', type: 'operation', x: 0, y: 200, operation: 'popcount' };
+  const mon: NodeV2 = {
+    id: 'fm',
+    type: 'monitor',
+    x: 0,
+    y: 300,
+    monitorType: 'bits',
+    converters: ['A16'],
+    signed: false,
+  };
+
+  function amountSheet(): CalculatorSheetV2 {
+    return [shift, rotate, pop, mon].reduce(addNode, createCalculatorSheet('c', 'Calculator A'));
+  }
+
+  const nodeOf = (sheet: CalculatorSheetV2, id: string) => {
+    const node = sheet.nodes.find(n => n.id === id);
+    if (node === undefined) throw new Error(`no node ${id} in the sheet`);
+    return node;
+  };
+
+  it('writes the number as given — the clamp is the compute reading it, not the store', () => {
+    const sheet = setOperationAmount(amountSheet(), 'shl', 500);
+    expect(nodeOf(sheet, 'shl')).toEqual({ ...shift, amount: 500 });
+    // 0 and a negative number are storable; a negative amount reads as 0 at compute time
+    expect(nodeOf(setOperationAmount(sheet, 'shl', 0), 'shl')).toMatchObject({ amount: 0 });
+  });
+
+  it('the same number again returns the very sheet, and a new one replaces the old', () => {
+    const sheet = amountSheet();
+    expect(setOperationAmount(sheet, 'rol', 1)).toBe(sheet); // already 1
+    const next = setOperationAmount(sheet, 'rol', 3);
+    expect(nodeOf(next, 'rol')).toMatchObject({ amount: 3 });
+    expect(setOperationAmount(next, 'rol', 5)).not.toBe(next);
+  });
+
+  it('operations without an amount, other kinds, and missing nodes ignore it', () => {
+    const sheet = amountSheet();
+    expect(setOperationAmount(sheet, 'pop', 3)).toBe(sheet);
+    expect(setOperationAmount(sheet, 'fm', 3)).toBe(sheet);
+    expect(setOperationAmount(sheet, 'missing', 3)).toBe(sheet);
   });
 });

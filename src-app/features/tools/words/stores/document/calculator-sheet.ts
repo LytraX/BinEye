@@ -27,6 +27,7 @@ import {
 } from '../../features/calculator/node-types/composer-integer-words/words';
 import { isKind } from '../../features/calculator/node-types/models';
 import {
+  amountFamilyOf,
   flagsFor,
   isWrappingOperation,
   raisableFlags,
@@ -193,6 +194,26 @@ export function setOperationWrap(
     return updateNode(cleared, nodeId, () => rest);
   }
   return updateNode(sheet, nodeId, () => ({ ...node, wrap: true }));
+}
+
+/**
+ * The body's amount control (OPERATION.md, "Amounts"). Only the six amount operations carry
+ * `amount`. The store keeps the number as written: a clamp is the compute's reading of it, never
+ * a rewrite of the stored field.
+ */
+export function setOperationAmount(
+  sheet: CalculatorSheetV2,
+  nodeId: string,
+  amount: number
+): CalculatorSheetV2 {
+  const node = sheet.nodes.find(n => n.id === nodeId) as CalculatorNode | undefined;
+  if (!isKind(node, 'operation') || amountFamilyOf(node.operation) === null) {
+    return sheet;
+  }
+  if (node.amount === amount) {
+    return sheet;
+  }
+  return updateNode(sheet, nodeId, () => ({ ...node, amount }));
 }
 
 /** Select an Integer Words word, or deselect it and remove the edges of its output port */

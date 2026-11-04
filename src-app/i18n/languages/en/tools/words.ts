@@ -111,6 +111,15 @@ export default {
       absolute: 'ABS',
       min: 'MIN',
       max: 'MAX',
+      // bits: mnemonics, not symbols (the user, 2026-11-04); the names below still spell them out
+      'rotate-left': 'ROL',
+      'rotate-right': 'ROR',
+      popcount: 'POPCNT',
+      'leading-zeros': 'CLZ',
+      'trailing-zeros': 'CTZ',
+      'highest-bit': 'MSB',
+      parity: 'PARITY',
+      'bit-test': 'BIT',
     },
     // The names behind the symbols: palette entries only, never a node header or an export
     operationNames: {
@@ -131,6 +140,15 @@ export default {
       absolute: 'Absolute',
       min: 'Minimum',
       max: 'Maximum',
+      // bits
+      'rotate-left': 'Rotate left',
+      'rotate-right': 'Rotate right',
+      popcount: 'Pop count',
+      'leading-zeros': 'Leading zeros',
+      'trailing-zeros': 'Trailing zeros',
+      'highest-bit': 'Highest bit',
+      parity: 'Parity',
+      'bit-test': 'Bit test',
     },
     // The five operation menu buttons on toolbar bar 1
     operationsMenu: {
@@ -145,6 +163,12 @@ export default {
       value: 'Value',
       valueToShift: 'Value to shift',
       shiftBy: 'Bits to shift by',
+      // bits (OPERATION.md, "Tooltips, per operation")
+      valueToRotate: 'Value to rotate',
+      rotateBy: 'Bits to rotate by',
+      count: 'Count',
+      bitToRead: 'Bit to read, 0 is the lowest',
+      bit01: 'That bit, 0 or 1',
       result: 'Result',
       // arithmetic
       firstValue: 'First value',
@@ -164,7 +188,15 @@ export default {
       carryOut: 'Carry out',
       borrowOut: 'Borrow out',
       resultDoesNotFit: 'Result does not fit',
+      // the shift and rotate carry says which bit it is (spec tooltip table)
+      lastBitShiftedOut: 'Last bit shifted out',
+      wrappedBit: 'Bit that wrapped around',
     },
+    // The body's amount control (OPERATION.md, "Amounts")
+    operationAmount: 'Amount',
+    operationAmountClamped: 'Clamped from {{amount}}',
+    operationAmountDecrease: 'Decrease the amount',
+    operationAmountIncrease: 'Increase the amount',
     // The body's flag rows: the word, the node adds the untranslated mark (CY / BW / OV)
     operationFlag: {
       carry: 'Carry',
@@ -178,6 +210,8 @@ export default {
     // A port's tooltip while the port is invalid
     operationInvalid: {
       divideByZero: 'Division by zero',
+      bitOutOfRange: "Bit is past the value's width",
+      noSetBit: 'No bit is set',
     },
   },
 };

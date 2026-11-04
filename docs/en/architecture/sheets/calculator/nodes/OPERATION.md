@@ -17,6 +17,11 @@ went unnoticed; `div` shows its remainder under the quotient (a `REMAINDER` row)
 division otherwise hides what it drops (`2 / 84` reads `0`, remainder `2`). Floating-point
 operations are a separate family after 4.1. See "Ports" and "Arithmetic".
 
+Changed after approval (the user, 2026-11-04): the bits headers carry upper-case mnemonics like the
+arithmetic ones (F6) - `ROL`, `ROR`, `POPCNT`, `CLZ`, `CTZ`, `MSB`, `PARITY`, `BIT` instead of the
+lower-case symbols (`rol`, `pop`, `lz`, ...); the shifts keep `<<` `>>` `>>>`, and menu entries keep
+"label + name" (`ROL  Rotate left`). See "Bits", "The palette" and "i18n".
+
 An operation takes one or more values and sends one value of the same kind of data, calculated: bits
 combined, numbers added, a value shifted, a comparison made. Operations are the calculator's
 arithmetic layer. Every one of them is the same node kind, `operation`; the operation itself is the
@@ -288,12 +293,12 @@ values matters, letters where it does not.**
 | The operation | `input-a` | `input-b` |
 | --- | --- | --- |
 | `<<`, `>>`, `>>>` | `VALUE` | `SHIFT` |
-| `rol`, `ror` | `VALUE` | `ROTATE` |
+| `ROL`, `ROR` | `VALUE` | `ROTATE` |
 | `bit-test` | `VALUE` | `BIT` |
 | `sub` | `VALUE` | `MINUS` |
 | `div`, `mod` | `DIVIDEND` | `DIVISOR` |
 | AND, OR, XOR, `add`, `mul`, `min`, `max`, `=`, `!=`, `<`, `<=` | `A` | `B` |
-| `NOT`, `negate`, `absolute`, `pop`, `lz`, `tz`, `msb`, `par`, `sext`, `zext`, `trunc`, `rsz`, `SIGNED`, `UNSIGNED` | `A` | there is no second input |
+| `NOT`, `negate`, `absolute`, `POPCNT`, `CLZ`, `CTZ`, `MSB`, `PARITY`, `sext`, `zext`, `trunc`, `rsz`, `SIGNED`, `UNSIGNED` | `A` | there is no second input |
 
 `B` on a shift is not a second value, it is a count, and `VALUE` / `SHIFT` says so on the node rather
 than only in the tooltip. `sub`, `div` and `mod` take two values whose **order** decides the answer,
@@ -326,7 +331,7 @@ what the port means for this operation. These are the English strings; the label
 | `negate`, `absolute` | Value | | Result | `Result does not fit` |
 | `min`, `max` | First value | Second value | The smaller, the larger | |
 | `<<`, `>>`, `>>>` | Value to shift | Bits to shift by | Result | `Last bit shifted out` |
-| `rol`, `ror` | Value to rotate | Bits to rotate by | Result | `Bit that wrapped around` |
+| `ROL`, `ROR` | Value to rotate | Bits to rotate by | Result | `Bit that wrapped around` |
 | counting, `parity` | Value | | Count | |
 | `bit-test` | Value | Bit to read, 0 is the lowest | That bit, 0 or 1 | |
 | `=`, `!=`, `<`, `<=` | Left value | Right value | 1 or 0 | |
@@ -665,14 +670,14 @@ widens instead: `negate` of `-128` at 8 signed is `128` at 16, and raises nothin
 | `shift-left` | `<<` | VALUE, SHIFT, out, CY | A shifted left | A | follows A | 2.0 |
 | `shift-right` | `>>` | VALUE, SHIFT, out, CY | A shifted right, filling with A's sign bit when A is signed, with zeros otherwise | A | follows A | 2.0, changed |
 | `shift-right-unsigned` | `>>>` | VALUE, SHIFT, out, CY | A shifted right, filling with zeros | A | unsigned | 2.0 |
-| `rotate-left` | `rol` | VALUE, ROTATE, out, CY | A rotated left | A | unsigned | plan |
-| `rotate-right` | `ror` | VALUE, ROTATE, out, CY | A rotated right | A | unsigned | plan |
-| `popcount` | `pop` | A, out | number of set bits | A | unsigned | plan |
-| `leading-zeros` | `lz` | A, out | zeros above the top set bit | A | unsigned | plan |
-| `trailing-zeros` | `tz` | A, out | zeros below the bottom set bit | A | unsigned | plan |
-| `highest-bit` | `msb` | A, out | index of the top set bit, bottom bit is 0 | A | unsigned | plan |
-| `parity` | `par` | A, out | popcount mod 2 | **1** | unsigned | plan |
-| `bit-test` | `bit` | VALUE, BIT, out | the bit at the amount, bottom bit is 0 | **1** | unsigned | recommended |
+| `rotate-left` | `ROL` | VALUE, ROTATE, out, CY | A rotated left | A | unsigned | plan |
+| `rotate-right` | `ROR` | VALUE, ROTATE, out, CY | A rotated right | A | unsigned | plan |
+| `popcount` | `POPCNT` | A, out | number of set bits | A | unsigned | plan |
+| `leading-zeros` | `CLZ` | A, out | zeros above the top set bit | A | unsigned | plan |
+| `trailing-zeros` | `CTZ` | A, out | zeros below the bottom set bit | A | unsigned | plan |
+| `highest-bit` | `MSB` | A, out | index of the top set bit, bottom bit is 0 | A | unsigned | plan |
+| `parity` | `PARITY` | A, out | popcount mod 2 | **1** | unsigned | plan |
+| `bit-test` | `BIT` | VALUE, BIT, out | the bit at the amount, bottom bit is 0 | **1** | unsigned | recommended |
 
 The three word labels on these six rows are the amount port `input-b`, decided in [Ports](#ports); the
 ids are unchanged. Each of the six also has the amount **control** of [Amounts](#amounts), and a control
@@ -691,9 +696,9 @@ what makes them usable without a compare-first dance, and it matches the way the
 pair a zero count with a flag. `parity` of zero is `0`.
 
 `highest-bit` of zero has **no answer**: the A dot is red and there is no result. The other three
-counting operations have a total domain because their answer for zero fits in the width (`lz` is `w`,
-`tz` is `w`, `popcount` is `0`); `msb` would need `-1`. If a graph needs the total form, `lz` and
-`highest-bit` trade as `msb = width - 1 - lz`.
+counting operations have a total domain because their answer for zero fits in the width (`CLZ` is `w`,
+`CTZ` is `w`, `POPCNT` is `0`); `MSB` would need `-1`. If a graph needs the total form, `CLZ` and
+`highest-bit` trade as `MSB = width - 1 - CLZ`.
 
 `>>` is the only 2.0 operation whose formula changes here; see
 [the `>>` case](#where-a-20-file-changes).
@@ -822,14 +827,14 @@ proposed, bar 1:   ( Logic v )( Math v )( Bits v )( Compare v )( Width v )
   | +        Add                 |   | <<       Shift left          |
   | -        Subtract            |   | >>       Shift right         |
   | *        Multiply            |   | >>>      Shift right, zeros  |
-  | /        Divide              |   | rol      Rotate left  new    |
-  | %        Remainder           |   | ror      Rotate right  new   |
-  | neg      Negate              |   | pop      Pop count  new      |
-  | abs      Absolute            |   | lz       Leading zeros  new  |
-  | min      Minimum             |   | tz       Trailing zeros  new |
-  | max      Maximum             |   | msb      Highest bit  new    |
-  +==============================+   | par      Parity  new         |
-                                     | bit      Bit test  new       |
+  | /        Divide              |   | ROL      Rotate left  new    |
+  | %        Remainder           |   | ROR      Rotate right  new   |
+  | neg      Negate              |   | POPCNT   Pop count  new      |
+  | abs      Absolute            |   | CLZ      Leading zeros  new  |
+  | min      Minimum             |   | CTZ      Trailing zeros  new |
+  | max      Maximum             |   | MSB      Highest bit  new    |
+  +==============================+   | PARITY   Parity  new         |
+                                     | BIT      Bit test  new       |
                                      +==============================+
   the plan's nine, each a new         the three shifts 2.0 has, then
   stored id: 2.0 keeps it whole       eight new; amounts on the node
@@ -866,10 +871,10 @@ does, never what a menu or a button does (`calculator-sheet.tsx:536`).
 ### An entry shows its symbol and its name
 
 An operation has one key today, `tools.words.nodes.operations.<id>` (`operationLabelKey`,
-`node-types/operation/model.ts:18-21`), and its value is the **symbol** - `AND`, `<<`, `rol`
+`node-types/operation/model.ts:18-21`), and its value is the **symbol** - `AND`, `<<`, `ROL`
 (`i18n/languages/en/tools/words.ts:96-104`). It is drawn in three places: the toolbar button, the node
-header, the export. A menu of symbols alone is a puzzle (`bit`? `par`?), so an entry says both:
-`+  Add`, `rol  Rotate left`.
+header, the export. A menu of symbols alone is a puzzle (`BIT`? `PARITY`?), so an entry says both:
+`+  Add`, `ROL  Rotate left`.
 
 | Part | Where it comes from |
 | --- | --- |
@@ -923,11 +928,11 @@ words own the left column and the result display starts to the right of them. Fl
 mark: their row's text is the port's label.
 
 ```
-  <<, amount from the control          rol, the widest word label; from
+  <<, amount from the control          ROL, the widest word label; from
   +==============================+     F7 on a flag is an option row
   |<<                            |     here too, and its dot a bare one
   |                              |     +==============================+
-  | o  VALUE       ( 64 )o       |     |rol                           |
+  | o  VALUE       ( 64 )o       |     |ROL                           |
   | o  SHIFT                     |     |                              |
   |    amount  - 3 +   0..8      |     | o  VALUE       ( 32 )o       |
   |                              |     | o  ROTATE                    |
@@ -962,9 +967,9 @@ mark: their row's text is the port's label.
   +==============================+     +==============================+
   the spinner 2.0 already draws       the widths a value can be saved at
 
-  <, a 1-bit result                    bit, the third word pair
+  <, a 1-bit result                    BIT, the third word pair
   +==============================+     +==============================+
-  |<                             |     |bit                           |
+  |<                             |     |BIT                           |
   |                              |     |                              |
   | o  A  ----.                  |     | o  VALUE       ( 1 )o        |
   | o  B  ----'    ( 1 )o        |     | o  BIT                       |
@@ -1047,10 +1052,10 @@ operations: {
   // arithmetic: mnemonics, not symbols (F6); the names below still spell them out
   add: 'ADD', sub: 'SUB', mul: 'MUL', div: 'DIV', mod: 'MOD',
   negate: 'NEG', absolute: 'ABS', min: 'MIN', max: 'MAX',
-  // bits
-  'rotate-left': 'rol', 'rotate-right': 'ror', popcount: 'pop',
-  'leading-zeros': 'lz', 'trailing-zeros': 'tz', 'highest-bit': 'msb',
-  parity: 'par', 'bit-test': 'bit',
+  // bits: mnemonics, not symbols (the user, 2026-11-04); the names below still spell them out
+  'rotate-left': 'ROL', 'rotate-right': 'ROR', popcount: 'POPCNT',
+  'leading-zeros': 'CLZ', 'trailing-zeros': 'CTZ', 'highest-bit': 'MSB',
+  parity: 'PARITY', 'bit-test': 'BIT',
   // compare
   equals: '=', 'not-equals': '!=', 'less-than': '<', 'less-or-equal': '<=',
   // width and sign
@@ -1063,7 +1068,7 @@ Every key above is a stored id and nothing else: `operationLabelKey` builds the 
 `tools.words.nodes.operations.${operation}`, so an id and its label key cannot drift apart. Adding
 an operation means adding both in the same place.
 
-Labels stay ASCII, as the 2.0 ones are. A menu of symbols alone is a puzzle (`bit`? `par`?), so every
+Labels stay ASCII, as the 2.0 ones are. A menu of symbols alone is a puzzle (`BIT`? `PARITY`?), so every
 operation gets a **name** too, for the palette entry only - see
 [An entry shows its symbol and its name](#an-entry-shows-its-symbol-and-its-name). One map beside
 `operations`, the same 34 keys, reached through `PaletteItem.nameKey`:

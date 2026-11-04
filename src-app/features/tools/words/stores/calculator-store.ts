@@ -91,6 +91,8 @@ interface CalculatorStore extends CalculatorState {
   updateOperationFlags: (nodeId: CalculatorNodeId, flags: readonly OperationFlag[]) => void;
   /** Turn an operation's "Wrap at input width" switch; off drops its flags and their edges */
   updateOperationWrap: (nodeId: CalculatorNodeId, wrap: boolean) => void;
+  /** Set an operation's shift / rotate / bit-test amount (the body's amount control) */
+  updateOperationAmount: (nodeId: CalculatorNodeId, amount: number) => void;
   updateMonitorNodeConverters: (nodeId: CalculatorNodeId, converters: string[]) => void;
   updateMonitorNodeSigned: (nodeId: CalculatorNodeId, signed: boolean) => void;
   /**
@@ -237,6 +239,10 @@ export const useCalculatorStore = create<CalculatorStore>((set, get) => {
 
     updateOperationWrap(nodeId, wrap) {
       documentStore().setOperationWrap(get().sheetId, nodeId, wrap);
+    },
+
+    updateOperationAmount(nodeId, amount) {
+      documentStore().setOperationAmount(get().sheetId, nodeId, amount);
     },
 
     updateMonitorNodeConverters(nodeId, converters) {

@@ -9,9 +9,12 @@ import type { ComputedValue, PortValues } from '../../hooks/use-node-values';
 import type { NodeInputs, NodeKindModel, NumberReferences } from '../types';
 import { isNumberNodeSigned } from '../number/model';
 import {
+  amountControlState,
+  AmountControlState,
+  amountFamilyOf,
+  createAmount,
   flagPortValue,
   flagsFor,
-  isShiftOperation,
   mod,
   OperationOperands,
   OperationOutcome,
@@ -68,12 +71,18 @@ export function getNodeDynamicInputCountDefinitions(
   };
 }
 
-/** Operations with one receiver: NOT and the two arithmetic operations that read only A */
+/** Operations with one receiver: NOT, the two arithmetic operations that read only A, and the
+ * five counting operations (OPERATION.md, "Bits") */
 function isUnaryOperation(operation: BitOperation): boolean {
   return (
     operation === BitOperations.BitwiseNot ||
     operation === BitOperations.Negate ||
-    operation === BitOperations.Absolute
+    operation === BitOperations.Absolute ||
+    operation === BitOperations.Popcount ||
+    operation === BitOperations.LeadingZeros ||
+    operation === BitOperations.TrailingZeros ||
+    operation === BitOperations.HighestBit ||
+    operation === BitOperations.Parity
   );
 }
 
@@ -135,6 +144,62 @@ const ARITHMETIC_PORT_TOOLTIPS: Partial<
   },
 };
 
+/** The bits operations' A / B / output tooltips (OPERATION.md, "Tooltips, per operation") */
+const BITS_PORT_TOOLTIPS: Partial<
+  Record<BitOperation, { a: TranslationKey; b?: TranslationKey; output: TranslationKey }>
+> = {
+  [BitOperations.ShiftLeft]: {
+    a: 'tools.words.nodes.operationPort.valueToShift',
+    b: 'tools.words.nodes.operationPort.shiftBy',
+    output: 'tools.words.nodes.operationPort.result',
+  },
+  [BitOperations.ShiftRight]: {
+    a: 'tools.words.nodes.operationPort.valueToShift',
+    b: 'tools.words.nodes.operationPort.shiftBy',
+    output: 'tools.words.nodes.operationPort.result',
+  },
+  [BitOperations.ShiftRightUnsigned]: {
+    a: 'tools.words.nodes.operationPort.valueToShift',
+    b: 'tools.words.nodes.operationPort.shiftBy',
+    output: 'tools.words.nodes.operationPort.result',
+  },
+  [BitOperations.RotateLeft]: {
+    a: 'tools.words.nodes.operationPort.valueToRotate',
+    b: 'tools.words.nodes.operationPort.rotateBy',
+    output: 'tools.words.nodes.operationPort.result',
+  },
+  [BitOperations.RotateRight]: {
+    a: 'tools.words.nodes.operationPort.valueToRotate',
+    b: 'tools.words.nodes.operationPort.rotateBy',
+    output: 'tools.words.nodes.operationPort.result',
+  },
+  [BitOperations.Popcount]: {
+    a: 'tools.words.nodes.operationPort.value',
+    output: 'tools.words.nodes.operationPort.count',
+  },
+  [BitOperations.LeadingZeros]: {
+    a: 'tools.words.nodes.operationPort.value',
+    output: 'tools.words.nodes.operationPort.count',
+  },
+  [BitOperations.TrailingZeros]: {
+    a: 'tools.words.nodes.operationPort.value',
+    output: 'tools.words.nodes.operationPort.count',
+  },
+  [BitOperations.HighestBit]: {
+    a: 'tools.words.nodes.operationPort.value',
+    output: 'tools.words.nodes.operationPort.count',
+  },
+  [BitOperations.Parity]: {
+    a: 'tools.words.nodes.operationPort.value',
+    output: 'tools.words.nodes.operationPort.count',
+  },
+  [BitOperations.BitTest]: {
+    a: 'tools.words.nodes.operationPort.value',
+    b: 'tools.words.nodes.operationPort.bitToRead',
+    output: 'tools.words.nodes.operationPort.bit01',
+  },
+};
+
 /**
  * Port labels that are words, not letters (OPERATION.md, "Ports"): an amount operation names its
  * amount, and the three arithmetic operations whose order matters name their roles, so crossed
@@ -144,6 +209,9 @@ const WORD_LABELS: Partial<Record<BitOperation, { a: string; b: string }>> = {
   [BitOperations.ShiftLeft]: { a: 'VALUE', b: 'SHIFT' },
   [BitOperations.ShiftRight]: { a: 'VALUE', b: 'SHIFT' },
   [BitOperations.ShiftRightUnsigned]: { a: 'VALUE', b: 'SHIFT' },
+  [BitOperations.RotateLeft]: { a: 'VALUE', b: 'ROTATE' },
+  [BitOperations.RotateRight]: { a: 'VALUE', b: 'ROTATE' },
+  [BitOperations.BitTest]: { a: 'VALUE', b: 'BIT' },
   [BitOperations.Sub]: { a: 'VALUE', b: 'MINUS' },
   [BitOperations.Div]: { a: 'DIVIDEND', b: 'DIVISOR' },
   [BitOperations.Mod]: { a: 'DIVIDEND', b: 'DIVISOR' },
@@ -154,6 +222,19 @@ const FLAG_PORTS: Record<OperationFlag, { mark: string; tooltip: TranslationKey 
   carry: { mark: 'CY', tooltip: 'tools.words.nodes.operationPort.carryOut' },
   borrow: { mark: 'BW', tooltip: 'tools.words.nodes.operationPort.borrowOut' },
   overflow: { mark: 'OV', tooltip: 'tools.words.nodes.operationPort.resultDoesNotFit' },
+};
+
+/** The shift and rotate `carry` says what bit it is, not just "Carry out" (spec tooltip table) */
+const FLAG_TOOLTIP_OVERRIDES: Partial<
+  Record<BitOperation, Partial<Record<OperationFlag, TranslationKey>>>
+> = {
+  [BitOperations.ShiftLeft]: { carry: 'tools.words.nodes.operationPort.lastBitShiftedOut' },
+  [BitOperations.ShiftRight]: { carry: 'tools.words.nodes.operationPort.lastBitShiftedOut' },
+  [BitOperations.ShiftRightUnsigned]: {
+    carry: 'tools.words.nodes.operationPort.lastBitShiftedOut',
+  },
+  [BitOperations.RotateLeft]: { carry: 'tools.words.nodes.operationPort.wrappedBit' },
+  [BitOperations.RotateRight]: { carry: 'tools.words.nodes.operationPort.wrappedBit' },
 };
 
 /** The flag's word in the body; the row reads e.g. `Carry (CY)` (OPERATION.md, "Flags") */
@@ -187,7 +268,9 @@ function flagPortDefinitions(node: OperationNode): ConnectionPointDefinition[] {
     anchorAlign: null,
     anchorVerticalAlign: 'center',
     dataType: 'number',
-    description: { key: FLAG_PORTS[flag].tooltip },
+    description: {
+      key: FLAG_TOOLTIP_OVERRIDES[node.operation]?.[flag] ?? FLAG_PORTS[flag].tooltip,
+    },
   }));
 }
 
@@ -195,6 +278,9 @@ export const operationModel: NodeKindModel<'operation', OperationNode, Operation
   kind: 'operation',
 
   create({ x, y }, { operation }) {
+    // A new shift or rotate starts at amount 1 and a new bit-test at 0, so a new shift is a
+    // shift and not a no-op; a 2.0 node has no `amount` and the reader never adds one
+    const amount = createAmount(operation);
     return {
       id: nanoid(),
       type: CalculatorNodeTypes.Operation,
@@ -202,16 +288,17 @@ export const operationModel: NodeKindModel<'operation', OperationNode, Operation
       y,
       operation,
       ...(hasDynamicInputs(operation) && { inputCount: 2 }),
+      ...(amount !== null && { amount }),
     };
   },
 
   ports(node) {
     const definitions: ConnectionPointDefinition[] = [];
     const operation = node.operation;
-    const arithmetic = ARITHMETIC_PORT_TOOLTIPS[operation];
-    // arithmetic names its output (Sum, Quotient, The smaller, ...); everything else says Result
+    // The per-operation tooltips (spec "Tooltips, per operation"); everything unlisted says Result
+    const tooltips = ARITHMETIC_PORT_TOOLTIPS[operation] ?? BITS_PORT_TOOLTIPS[operation];
     const result: ConnectionPointDefinition['description'] = {
-      key: arithmetic?.output ?? 'tools.words.nodes.operationPort.result',
+      key: tooltips?.output ?? 'tools.words.nodes.operationPort.result',
     };
 
     definitions.push({
@@ -224,7 +311,7 @@ export const operationModel: NodeKindModel<'operation', OperationNode, Operation
     });
     definitions.push(...flagPortDefinitions(node));
 
-    // Unary operations (NOT, negate, absolute) have one input
+    // Unary operations (NOT, negate, absolute, the counting operations) have one input
     if (isUnaryOperation(operation)) {
       definitions.push({
         id: 'input-a',
@@ -233,7 +320,12 @@ export const operationModel: NodeKindModel<'operation', OperationNode, Operation
         y: 0.5,
         dataType: 'number',
         label: 'A',
-        description: { key: 'tools.words.nodes.operationPort.value' },
+        description: { key: tooltips?.a ?? 'tools.words.nodes.operationPort.value' },
+        // `highest-bit` of zero turns A's dot red with its own tooltip ("Invalid and empty")
+        invalidDescription:
+          operation === BitOperations.HighestBit
+            ? { key: 'tools.words.nodes.operationInvalid.noSetBit' }
+            : undefined,
       });
     }
     // Operations that support dynamic input count (AND, OR, XOR)
@@ -257,12 +349,17 @@ export const operationModel: NodeKindModel<'operation', OperationNode, Operation
     }
     // Binary operations have two inputs
     else {
-      // A shift names its ports by what they are: the words stay English (OPERATION.md,
-      // "Labels are not translated"); the tooltip is the translatable half
-      const isShift = isShiftOperation(operation);
+      // The amount and order-sensitive operations name their ports by what they are; the words
+      // stay English (OPERATION.md, "Labels are not translated"), the tooltip is the translatable half
       const words = WORD_LABELS[operation];
-      // `div` and `mod` turn B red with their own tooltip when it holds zero ("Invalid and empty")
-      const divideByZero = operation === BitOperations.Div || operation === BitOperations.Mod;
+      // `div` and `mod` turn B red with their own tooltip when it holds zero; `bit-test` turns it
+      // red when the port decides an amount at or above the width ("Invalid and empty")
+      const invalidDescription =
+        operation === BitOperations.Div || operation === BitOperations.Mod
+          ? { key: 'tools.words.nodes.operationInvalid.divideByZero' as TranslationKey }
+          : operation === BitOperations.BitTest
+            ? { key: 'tools.words.nodes.operationInvalid.bitOutOfRange' as TranslationKey }
+            : undefined;
 
       definitions.push({
         id: 'input-a',
@@ -271,11 +368,7 @@ export const operationModel: NodeKindModel<'operation', OperationNode, Operation
         y: 0.35,
         dataType: 'number',
         label: words?.a ?? 'A',
-        description: {
-          key: isShift
-            ? 'tools.words.nodes.operationPort.valueToShift'
-            : (arithmetic?.a ?? 'tools.words.nodes.operationPort.value'),
-        },
+        description: { key: tooltips?.a ?? 'tools.words.nodes.operationPort.value' },
       });
       definitions.push({
         id: 'input-b',
@@ -284,14 +377,8 @@ export const operationModel: NodeKindModel<'operation', OperationNode, Operation
         y: 0.65,
         dataType: 'number',
         label: words?.b ?? 'B',
-        description: {
-          key: isShift
-            ? 'tools.words.nodes.operationPort.shiftBy'
-            : (arithmetic?.b ?? 'tools.words.nodes.operationPort.value'),
-        },
-        invalidDescription: divideByZero
-          ? { key: 'tools.words.nodes.operationInvalid.divideByZero' }
-          : undefined,
+        description: { key: tooltips?.b ?? 'tools.words.nodes.operationPort.value' },
+        invalidDescription,
       });
     }
 
@@ -321,16 +408,60 @@ export const operationModel: NodeKindModel<'operation', OperationNode, Operation
   },
 
   invalidPorts(node, { portValues }) {
-    // `div` or `mod` with zero at B: invalid, B's dot red, no result (OPERATION.md)
-    if (node.operation !== BitOperations.Div && node.operation !== BitOperations.Mod) {
-      return [];
+    const ports = portValues.get(node.id);
+    const at = (port: string): ComputedValue => {
+      const value = ports?.get(port);
+      return value === undefined ? null : value;
+    };
+    switch (node.operation) {
+      // `div` or `mod` with zero at B: invalid, B's dot red, no result (OPERATION.md)
+      case BitOperations.Div:
+      case BitOperations.Mod: {
+        const b = at('input-b');
+        return b !== null && (b.value & ((1n << BigInt(b.bits)) - 1n)) === 0n ? ['input-b'] : [];
+      }
+      // `highest-bit` of zero: A's dot red, tooltip "No bit is set", no result
+      case BitOperations.HighestBit: {
+        const a = at('input-a');
+        return a !== null && (a.value & ((1n << BigInt(a.bits)) - 1n)) === 0n ? ['input-a'] : [];
+      }
+      // `bit-test` with an amount at or above the width: invalid; the BIT dot is red only when
+      // the port decides the amount ("Invalid and empty") — from the control the dot stays calm
+      case BitOperations.BitTest: {
+        const b = ports?.get('input-b');
+        const a = ports?.get('input-a');
+        if (ports?.has('input-b') !== true || b === null || b === undefined) return [];
+        if (a === null || a === undefined) return [];
+        const raw = b.value & ((1n << BigInt(b.bits)) - 1n);
+        return raw >= BigInt(a.bits) ? ['input-b'] : [];
+      }
+      default:
+        return [];
     }
-    const b = portValues.get(node.id)?.get('input-b');
-    return b !== null && b !== undefined && (b.value & ((1n << BigInt(b.bits)) - 1n)) === 0n
-      ? ['input-b']
-      : [];
   },
 };
+
+/**
+ * The body's amount control state for an amount node, read from its port values: an
+ * unconnected receiver is absent from the map, a connected one carries its value or `null`
+ * (`use-node-values.ts`). `null` for an operation without an amount.
+ */
+export function amountControlFor(
+  node: OperationNode,
+  ports: PortValues | undefined
+): AmountControlState | null {
+  const family = amountFamilyOf(node.operation);
+  if (family === null) return null;
+  const a = ports?.get('input-a') ?? null;
+  const b = ports?.get('input-b') ?? null;
+  return amountControlState(
+    family,
+    a?.bits ?? null,
+    b,
+    ports?.has('input-b') ?? false,
+    node.amount
+  );
+}
 
 /** Hand the node's ports to its operation's pure function (the math is in `operations.ts`) */
 function computeOperation(
@@ -349,6 +480,9 @@ function computeOperation(
       .filter((value): value is NonNullable<ComputedValue> => value !== null),
     aSigned: isNumberNodeSigned(inputs.source('input-a'), sheets),
     wrap: node.wrap === true,
+    amount: node.amount,
+    // A value can only arrive over a wire, so either mark means `input-b` is connected
+    bConnected: inputs.source('input-b') !== undefined || inputs.value('input-b') !== null,
   };
   return compute(operands);
 }

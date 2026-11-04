@@ -1,7 +1,11 @@
 import React, { useMemo } from 'react';
 import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
+import ButtonGroup from '@mui/joy/ButtonGroup';
 import Checkbox from '@mui/joy/Checkbox';
+import IconButton from '@mui/joy/IconButton';
+import Tooltip from '@mui/joy/Tooltip';
+import { CgMathMinus, CgMathPlus } from 'react-icons/cg';
 import type { OperationFlag } from '@shared/format/document';
 import { CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
 import { useCalculatorStore } from '@/words/stores/calculator-store';
@@ -14,13 +18,18 @@ import {
   operationLabelKey,
   operationModel,
 } from '../../node-types/operation/model';
-import { isWrappingOperation, raisableFlags } from '../../node-types/operation/operations';
+import {
+  AmountControlState,
+  isWrappingOperation,
+  raisableFlags,
+} from '../../node-types/operation/operations';
 import { DynamicConnectionSpinner } from '../../ui/dynamic-connection-spinner';
 import { BaseNode } from '../base/base-node';
 import { useNodeColors } from '../use-node-colors';
 import { NodeHeader } from '../base/node-header';
 import { NodeShell } from '../base/node-shell';
 import nodesStyles from '../nodes.module.scss';
+import { useAmountControl } from './use-amount-control';
 import styles from './operator-node.module.scss';
 import type { KindNodeProps } from '../../node-types/types';
 
@@ -29,6 +38,83 @@ import type { KindNodeProps } from '../../node-types/types';
  * one right-aligned column beside the flag dots, clear of the A / B labels on the left
  */
 const OPTION_SX = { flexDirection: 'row-reverse' } as const;
+
+/** The stepper's buttons: the app's own control colors, sized to the option row beside them */
+const SX_BUTTON = {
+  // Height matches the option-row checkbox (measured on the live canvas: control 16, row 18-20)
+  '--IconButton-size': '20px',
+  minWidth: '20px',
+  padding: 0,
+} as const;
+
+/**
+ * The amount stepper (OPERATION.md, "Amounts"): always there on the six amount operations,
+ * disabled while the amount port decides. It shows the amount actually used, clamped, with the
+ * given one in its tooltip; only the buttons fade when disabled - the number is the value in
+ * service and keeps full contrast. From the unset state either button writes 0, the smallest
+ * amount, rather than guessing 1.
+ */
+const AmountStepper: React.FC<{
+  control: AmountControlState;
+  onAmount: (amount: number) => void;
+}> = ({ control, onAmount }) => {
+  const { t } = useTranslation();
+
+  const adjust = (delta: 1 | -1) => () => {
+    if (control.shown === null) {
+      onAmount(0);
+      return;
+    }
+    const next = Math.min(Math.max(control.shown + delta, 0), control.max);
+    if (next !== control.shown) onAmount(next);
+  };
+
+  const clampedTip =
+    control.clampedFrom === null
+      ? undefined
+      : t('tools.words.nodes.operationAmountClamped', { amount: control.clampedFrom });
+
+  // The number is the amount in use: announced when the port takes over. The Clamped from N
+  // tooltip hangs on it, not on the group, so it stays readable while the buttons are disabled
+  const number = (
+    <span
+      className={cc([styles.amountNumber, control.shown === null && styles.amountUnset])}
+      aria-live="polite"
+    >
+      {control.shown ?? '\u2013'}
+    </span>
+  );
+
+  return (
+    <ButtonGroup variant="plain" size="sm" sx={{ '--ButtonGroup-separatorColor': 'transparent' }}>
+      <IconButton
+        size="sm"
+        disabled={control.disabled}
+        onClick={adjust(-1)}
+        sx={SX_BUTTON}
+        aria-label={t('tools.words.nodes.operationAmountDecrease')}
+      >
+        <CgMathMinus />
+      </IconButton>
+      {clampedTip === undefined ? (
+        number
+      ) : (
+        <Tooltip title={clampedTip} placement="top">
+          {number}
+        </Tooltip>
+      )}
+      <IconButton
+        size="sm"
+        disabled={control.disabled}
+        onClick={adjust(1)}
+        sx={SX_BUTTON}
+        aria-label={t('tools.words.nodes.operationAmountIncrease')}
+      >
+        <CgMathPlus />
+      </IconButton>
+    </ButtonGroup>
+  );
+};
 
 const OperatorNodeComponent: React.FC<KindNodeProps> = ({
   node,
@@ -54,22 +140,26 @@ const OperatorNodeComponent: React.FC<KindNodeProps> = ({
   const inputDefinitions = useMemo(() => getNodeDynamicInputCountDefinitions(node), [node]);
 
   const operatorLabel = t(operationLabelKey(node.operation));
-  // The options under the value (OPERATION.md, "The node body"): the Wrap switch on the six
-  // wrapping operations, and one flag row per flag it can raise while Wrap is on
+  // The options under the value (OPERATION.md, "The node body"): the amount stepper on the six
+  // amount operations, the Wrap switch on the six wrapping ones, and one flag row per flag.
+  // Arithmetic and negate flags belong to Wrap and show only while it is on (F8); shifts and
+  // rotates always work at A's width, so their Carry row is always offered (T3)
   const canWrap = isWrappingOperation(node.operation);
   const wrapOn = node.wrap === true;
   const flags = raisableFlags(node.operation);
   const storedFlags = node.flags ?? [];
+  const flagRows = canWrap ? wrapOn : flags.length > 0;
+  const { control: amountControl, setAmount } = useAmountControl(node);
 
   // Each flag row anchors its dot on the right edge at the row's height (F7), like the Number
   // node's Mapper label and the selector rows
   const anchorRefs = useMemo(() => {
     const refs = new Map<string, React.RefObject<HTMLElement | null>>();
-    if (canWrap && wrapOn) {
+    if (flagRows) {
       for (const flag of flags) refs.set(flagAnchorId(flag), React.createRef<HTMLSpanElement>());
     }
     return refs;
-  }, [canWrap, wrapOn, flags]);
+  }, [flagRows, flags]);
 
   const handleFlagToggle = (flag: OperationFlag, on: boolean) => {
     updateOperationFlags(
@@ -156,18 +246,31 @@ const OperatorNodeComponent: React.FC<KindNodeProps> = ({
           </div>
           {/* Option rows under the value, normal node-control size; action controls, not
               exported (EXPORT.md, open question 1) */}
-          {canWrap && (
+          {(canWrap || flagRows || amountControl !== null) && (
             <div className={styles.optionRows} data-export="skip">
-              <div className={styles.optionRow}>
-                <Checkbox
-                  checked={wrapOn}
-                  onChange={e => updateOperationWrap(node.id, e.target.checked)}
-                  label={t('tools.words.nodes.operationWrap')}
-                  sx={OPTION_SX}
-                  size="sm"
-                />
-              </div>
-              {wrapOn &&
+              {amountControl !== null && (
+                // The amount row joins the option column (the T2 rule): right-aligned like the
+                // flag rows, the word first and the stepper last
+                <div className={styles.amountRow}>
+                  <span className={styles.amountLabel}>
+                    {t('tools.words.nodes.operationAmount')}
+                  </span>
+                  <span className={styles.amountRange}>0 .. {amountControl.max}</span>
+                  <AmountStepper control={amountControl} onAmount={setAmount} />
+                </div>
+              )}
+              {canWrap && (
+                <div className={styles.optionRow}>
+                  <Checkbox
+                    checked={wrapOn}
+                    onChange={e => updateOperationWrap(node.id, e.target.checked)}
+                    label={t('tools.words.nodes.operationWrap')}
+                    sx={OPTION_SX}
+                    size="sm"
+                  />
+                </div>
+              )}
+              {flagRows &&
                 flags.map(flag => (
                   // The row's text is the port's label, as Mapper is (F7): the dot rides the
                   // right edge at the row's height and carries only its tooltip
