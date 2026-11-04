@@ -21,8 +21,6 @@ export interface OperationOperands {
   b: ComputedValue;
   /** AND / OR / XOR: the connected inputs in port order, gaps dropped */
   inputs: readonly Value[];
-  /** Whether A arrives from a signed Number node — 2.0's rule for `>>` (T4 replaces it with `a.signed`) */
-  aSigned: boolean;
   /** The node's "Wrap at input width" switch; absent or false means Grow (F8) */
   wrap?: boolean;
   /** The node's stored `amount`; absent means the amount port decides (OPERATION.md, "Amounts") */
@@ -362,12 +360,16 @@ export function amountControlState(
   return { max, disabled: bConnected, shown, clampedFrom: clamped ? source.raw.toString() : null };
 }
 
-/** A shift: the result has A's width and is unsigned; both operands are needed for one */
+/**
+ * A shift: the result has A's width; both operands are needed for one. `>>` fills with A's sign
+ * bit when A's value is signed, wherever it comes from, and `<<` and `>>` carry A's sign on;
+ * `>>>` is unsigned (OPERATION.md, "Where a 2.0 file changes")
+ */
 export function shiftOutcome(
   operation: ShiftOperation,
   a: ComputedValue,
   b: ComputedValue,
-  options: { signed: boolean; bConnected: boolean; amount?: number | undefined }
+  options: { bConnected: boolean; amount?: number | undefined }
 ): OperationOutcome {
   if (a === null) return { value: null };
   const source = amountSourceOf(b, options.bConnected, options.amount);
@@ -375,9 +377,9 @@ export function shiftOutcome(
   const { used } = amountFor('shift', a.bits, source);
   return {
     value: {
-      value: shiftValue(operation, a.value, a.bits, used, options.signed),
+      value: shiftValue(operation, a.value, a.bits, used, a.signed),
       bits: a.bits,
-      signed: false,
+      signed: operation !== BitOperations.ShiftRightUnsigned && a.signed,
     },
     flags: {
       carry: outCarry(
@@ -853,11 +855,11 @@ export const operationFunctions: Record<BitOperation, OperationFunction> = {
     value: logicGate((result, operand) => result ^ operand, inputs),
   }),
   [BitOperations.ShiftLeft]: ({ a, b, bConnected, amount }) =>
-    shiftOutcome(BitOperations.ShiftLeft, a, b, { signed: false, bConnected, amount }),
-  [BitOperations.ShiftRight]: ({ a, b, bConnected, amount, aSigned }) =>
-    shiftOutcome(BitOperations.ShiftRight, a, b, { signed: aSigned, bConnected, amount }),
+    shiftOutcome(BitOperations.ShiftLeft, a, b, { bConnected, amount }),
+  [BitOperations.ShiftRight]: ({ a, b, bConnected, amount }) =>
+    shiftOutcome(BitOperations.ShiftRight, a, b, { bConnected, amount }),
   [BitOperations.ShiftRightUnsigned]: ({ a, b, bConnected, amount }) =>
-    shiftOutcome(BitOperations.ShiftRightUnsigned, a, b, { signed: false, bConnected, amount }),
+    shiftOutcome(BitOperations.ShiftRightUnsigned, a, b, { bConnected, amount }),
   [BitOperations.Add]: ({ a, b, wrap }) => add(a, b, wrap),
   [BitOperations.Sub]: ({ a, b, wrap }) => sub(a, b, wrap),
   [BitOperations.Mul]: ({ a, b, wrap }) => mul(a, b, wrap),

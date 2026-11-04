@@ -6,8 +6,7 @@ import { BitIntResolution, BitOperation, BitOperations } from '@shared/tools/wor
 import { CalculatorNode, CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
 import type { ConnectionPointDefinition } from '../../helpers/connection-helpers';
 import type { ComputedValue, PortValues } from '../../hooks/use-node-values';
-import type { NodeInputs, NodeKindModel, NumberReferences } from '../types';
-import { isNumberNodeSigned } from '../number/model';
+import type { NodeInputs, NodeKindModel } from '../types';
 import {
   amountControlState,
   AmountControlState,
@@ -436,8 +435,8 @@ export const operationModel: NodeKindModel<'operation', OperationNode, Operation
     return definitions;
   },
 
-  compute(node, inputs, { references }) {
-    const { value, flags } = computeOperation(node, inputs, references);
+  compute(node, inputs) {
+    const { value, flags } = computeOperation(node, inputs);
     const entries: [string, ComputedValue][] = [['output', value]];
     for (const flag of flagsFor(node)) {
       // A flag is a 1-bit unsigned value; with no result the flag ports carry nothing
@@ -535,11 +534,7 @@ export function targetWidthControlFor(
 }
 
 /** Hand the node's ports to its operation's pure function (the math is in `operations.ts`) */
-function computeOperation(
-  node: OperationNode,
-  inputs: NodeInputs,
-  sheets: NumberReferences
-): OperationOutcome {
+function computeOperation(node: OperationNode, inputs: NodeInputs): OperationOutcome {
   // A node of an unknown operation (which the schema refuses) computes nothing, as in 2.0
   const compute = operationFunctions[node.operation];
   if (!compute) return { value: null };
@@ -549,7 +544,6 @@ function computeOperation(
     inputs: receiverPorts(node)
       .map(port => inputs.value(port))
       .filter((value): value is NonNullable<ComputedValue> => value !== null),
-    aSigned: isNumberNodeSigned(inputs.source('input-a'), sheets),
     wrap: node.wrap === true,
     amount: node.amount,
     targetBits: node.targetBits,
