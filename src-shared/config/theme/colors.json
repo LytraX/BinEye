@@ -119,6 +119,38 @@
                 "dark": "#ffffff",
                 "light": "#fff"
               }
+            },
+            "switch": {
+              "accent": {
+                "dark": "#2ec5ff",
+                "light": "#fff"
+              }
+            },
+            "led": {
+              "off": {
+                "dark": "#0b1220",
+                "light": "#fff"
+              },
+              "rim": {
+                "dark": "#475569",
+                "light": "#fff"
+              },
+              "green": {
+                "dark": "#4ade80",
+                "light": "#fff"
+              },
+              "red": {
+                "dark": "#f87171",
+                "light": "#fff"
+              },
+              "amber": {
+                "dark": "#fbbf24",
+                "light": "#fff"
+              },
+              "blue": {
+                "dark": "#60a5fa",
+                "light": "#fff"
+              }
             }
           }
         }

@@ -7,6 +7,8 @@
 import {
   CalculatorSheetV2,
   isKnownNode,
+  LED_COLORS,
+  LedColor,
   maskInt,
   NodeV2,
   OPERATION_FLAGS,
@@ -26,6 +28,7 @@ import {
   isComposerWordsValid,
 } from '../../features/calculator/node-types/composer-integer-words/words';
 import { isKind } from '../../features/calculator/node-types/models';
+import { LED_DEFAULT_COLOR } from '../../features/calculator/node-types/monitor-led/model';
 import {
   amountFamilyOf,
   flagsFor,
@@ -457,6 +460,40 @@ export function setMonitorSigned(
   return updateNode(sheet, nodeId, node =>
     node.type !== 'monitor' || node.signed === signed ? node : { ...node, signed }
   );
+}
+
+/**
+ * Set an LED monitor's colour (MONITOR.md, "LED Monitor"). Green is the colour of a node without
+ * one, so picking green drops the field: a new LED and a green one are stored alike.
+ */
+export function setLedMonitorColor(
+  sheet: CalculatorSheetV2,
+  nodeId: string,
+  color: LedColor
+): CalculatorSheetV2 {
+  const node = sheet.nodes.find(n => n.id === nodeId) as CalculatorNode | undefined;
+  if (!isKind(node, 'monitor.led') || !LED_COLORS.includes(color)) {
+    return sheet;
+  }
+  const ledColor = color === LED_DEFAULT_COLOR ? undefined : color;
+  if (node.ledColor === ledColor) {
+    return sheet;
+  }
+  const { ledColor: _dropped, ...rest } = node;
+  return updateNode(sheet, nodeId, () => (ledColor ? { ...rest, ledColor } : rest));
+}
+
+/** Turn a Switch on or off (OPERATION.md, "The Switch node") */
+export function setSwitchNodeOn(
+  sheet: CalculatorSheetV2,
+  nodeId: string,
+  on: boolean
+): CalculatorSheetV2 {
+  const node = sheet.nodes.find(n => n.id === nodeId) as CalculatorNode | undefined;
+  if (!isKind(node, 'switch') || node.on === on) {
+    return sheet;
+  }
+  return updateNode(sheet, nodeId, () => ({ ...node, on }));
 }
 
 /** Set the persisted viewport */

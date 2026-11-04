@@ -199,6 +199,30 @@ describe('document store', () => {
     expect(node('join')).toMatchObject({ wordBits: 16, wordCount: 2 });
   });
 
+  it('Switch and LED: load -> save byte for byte; the edit actions write `on` and `ledColor`', () => {
+    const name = 'edge-cases/v2-switch-led.words.bineye';
+    store().load(parseFixture(name));
+    expect(serializeDocument(store().getDocument())).toBe(
+      JSON.stringify(readFixtureJson(name), null, 2)
+    );
+    const node = (id: string) =>
+      sheet<CalculatorSheetV2>('calculatorA').nodes.find(n => n.id === id);
+    const before = store().sheets;
+    store().setSwitchNodeOn('calculatorA', 'on', true);
+    store().setLedMonitorColor('calculatorA', 'ledGreen', 'green');
+    expect(store().sheets).toBe(before);
+
+    store().setSwitchNodeOn('calculatorA', 'off', true);
+    expect(node('off')).toEqual({ id: 'off', type: 'switch', x: 0, y: 150, on: true });
+    store().setLedMonitorColor('calculatorA', 'ledGreen', 'blue');
+    store().setLedMonitorColor('calculatorA', 'ledRed', 'green');
+    expect(node('ledGreen')).toMatchObject({ ledColor: 'blue' });
+    expect(node('ledRed')).not.toHaveProperty('ledColor');
+    const written = JSON.parse(serializeDocument(store().getDocument())).sheets[0];
+    expect(written.nodes.find((n: { id: string }) => n.id === 'ledGreen').ledColor).toBe('blue');
+    expect(written.edges).toHaveLength(8);
+  });
+
   it('a load -> save round trip through the store writes the expected v2 fixture', () => {
     store().load(parseFixture('feature-calculator/document.words.bineye'));
     expect(JSON.parse(serializeDocument(store().getDocument()))).toEqual(

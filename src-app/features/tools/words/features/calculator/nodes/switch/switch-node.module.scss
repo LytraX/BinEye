@@ -1,0 +1,28 @@
+.container {
+  align-items: center;
+  justify-content: center;
+  padding: 16px 20px;
+}
+
+// The switch with its two words; only these toggle, the rest of the body does nothing
+.control {
+  display: flex;
+  align-items: center;
+}
+
+// The words beside the track, in the Joy palette's text colours (as the operation's option rows):
+// the current state's word primary and bold, the other tertiary
+.word {
+  font-size: 0.875rem;
+  cursor: pointer;
+  user-select: none;
+}
+
+.wordCurrent {
+  color: var(--joy-palette-text-primary);
+  font-weight: 600;
+}
+
+.wordOther {
+  color: var(--joy-palette-text-tertiary);
+}

@@ -15,6 +15,7 @@ import {
   DocumentV2,
   NodeV2,
   NumberDefinition,
+  LedColor,
   NumberSheetV2,
   OperationFlag,
   PortRef,
@@ -113,6 +114,10 @@ interface DocumentActions {
   unlinkNumberNode: (sheetId: SheetId, nodeId: string, value: NumberValue) => void;
   setMonitorFormats: (sheetId: SheetId, nodeId: string, converters: readonly string[]) => void;
   setMonitorSigned: (sheetId: SheetId, nodeId: string, signed: boolean) => void;
+  /** Set an LED monitor's colour; green drops the field */
+  setLedMonitorColor: (sheetId: SheetId, nodeId: string, color: LedColor) => void;
+  /** Turn a Switch on or off */
+  setSwitchNodeOn: (sheetId: SheetId, nodeId: string, on: boolean) => void;
   setViewport: (sheetId: SheetId, zoom: number, pan: Point) => void;
 }
 
@@ -265,6 +270,10 @@ export const useDocumentStore = create<DocumentStore>()(
         calculator(sheetId, sheet => calculatorModel.setMonitorFormats(sheet, nodeId, converters)),
       setMonitorSigned: (sheetId, nodeId, signed) =>
         calculator(sheetId, sheet => calculatorModel.setMonitorSigned(sheet, nodeId, signed)),
+      setLedMonitorColor: (sheetId, nodeId, color) =>
+        calculator(sheetId, sheet => calculatorModel.setLedMonitorColor(sheet, nodeId, color)),
+      setSwitchNodeOn: (sheetId, nodeId, on) =>
+        calculator(sheetId, sheet => calculatorModel.setSwitchNodeOn(sheet, nodeId, on)),
       setViewport: (sheetId, zoom, pan) =>
         calculator(sheetId, sheet => calculatorModel.setViewport(sheet, zoom, pan)),
     };

@@ -1412,9 +1412,9 @@ sixth button to the row that has no room, which is what
 | per-input invert on the gates | a stored invert flag on a gate 2.0 knows changes that build's result silently |
 | a Boolean flag on every operation | only the operations listed in [Flags](#flags) can raise one |
 
-The LED monitor is in 4.1 and is not this spec's subject. It is already proposed in
-[MONITOR.md](MONITOR.md) under "Proposed" as "Boolean Indicator (LED) Monitor", where its input is "a
-single integer of any bit-width" and it lights when that value is non-zero. That proposal does not
+The LED monitor is in 4.1 and is not this spec's subject. It is specified, as built, in
+[MONITOR.md](MONITOR.md#led-monitor-monitorled) (it was proposed there as "Boolean Indicator (LED)
+Monitor"), where its input is a value of any width and it lights when that value is non-zero. That proposal does not
 depend on the 1-bit decision either way, so nothing in it goes stale; what 4.1 adds is that the value
 arriving at it is now usually 1 bit, from a comparison, `bit-test`, `parity`, a flag or the
 [Switch](#10-the-switch-node). The report carries one paste-ready sentence for MONITOR.md, and the two

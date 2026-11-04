@@ -36,6 +36,7 @@ const V2_FIXTURES = [
   'edge-cases/v2-bit-range.words.bineye',
   'edge-cases/v2-composer-converter.words.bineye',
   'edge-cases/v2-unknown-operation.words.bineye',
+  'edge-cases/v2-switch-led.words.bineye',
   ...listFixtures('export').map(name => `export/${name}`),
 ];
 
@@ -434,6 +435,79 @@ describe('document codec: v2', () => {
         expect(isOpaqueNode(firstNode(doc))).toBe(false);
         expect(written(doc)).toEqual({ ...sext, operation });
       }
+    });
+  });
+
+  describe('the Switch and the LED monitor (task T5)', () => {
+    const firstNode = (doc: DocumentV2) => (doc.sheets[0] as { nodes: NodeV2[] }).nodes[0];
+    const written = (doc: DocumentV2) =>
+      (JSON.parse(serializeDocument(doc)).sheets[0] as { nodes: object[] }).nodes[0];
+    const toggle = { id: 's', type: 'switch', x: 0, y: 0 };
+    const led = { id: 'l', type: 'monitor', x: 0, y: 0, monitorType: 'led' };
+
+    it('round-trips byte for byte: both Switch states, every colour, edges included', () => {
+      const input = readFixture('edge-cases/v2-switch-led.words.bineye');
+      const doc = read(input);
+      expect(serializeDocument(doc)).toBe(JSON.stringify(JSON.parse(input), null, 2));
+      const nodes = (doc.sheets[0] as { nodes: NodeV2[] }).nodes;
+      expect(nodes.filter(isOpaqueNode)).toEqual([]);
+      expect(nodes.find(n => n.id === 'on')).toEqual({ ...toggle, id: 'on', on: true });
+      expect(nodes.find(n => n.id === 'ledGreen')).not.toHaveProperty('ledColor');
+      expect((doc.sheets[0] as { edges: object[] }).edges).toHaveLength(8);
+    });
+
+    it('a Switch keeps `on` both ways', () => {
+      for (const on of [true, false]) {
+        const doc = read(v2Calculator([{ ...toggle, on }]));
+        expect(firstNode(doc)).toEqual({ ...toggle, on });
+        expect(written(doc)).toEqual({ ...toggle, on });
+      }
+    });
+
+    it('refuses a Switch without `on`, or with an `on` that is not a boolean', () => {
+      for (const node of [
+        toggle,
+        { ...toggle, on: 'yes' },
+        { ...toggle, on: 1 },
+        { ...toggle, on: null },
+      ]) {
+        expect(parseDocument(v2Calculator([node]))).toEqual({
+          success: false,
+          error: { code: 'notToolDocument' },
+        });
+      }
+    });
+
+    it('an LED reads and writes each colour; absent stays absent', () => {
+      for (const ledColor of ['green', 'red', 'amber', 'blue']) {
+        const doc = read(v2Calculator([{ ...led, ledColor }]));
+        expect(firstNode(doc)).toEqual({ ...led, ledColor });
+        expect(written(doc)).toEqual({ ...led, ledColor });
+      }
+      const bare = read(v2Calculator([led]));
+      expect(firstNode(bare)).toEqual(led);
+      expect(written(bare)).toEqual(led);
+    });
+
+    it('drops a colour it does not know: the LED opens, green, and the file is not refused', () => {
+      const doc = read(v2Calculator([{ ...led, ledColor: 'white' }]));
+      expect(isOpaqueNode(firstNode(doc))).toBe(false);
+      expect(firstNode(doc)).toEqual(led);
+      expect(written(doc)).toEqual(led);
+    });
+
+    it('refuses a colour that is not a string, as a non-boolean `signed` is', () => {
+      for (const ledColor of [1, true, null, {}]) {
+        expect(parseDocument(v2Calculator([{ ...led, ledColor }]))).toEqual({
+          success: false,
+          error: { code: 'notToolDocument' },
+        });
+      }
+    });
+
+    it('keeps `ledColor` only on LED monitors', () => {
+      const number = { ...led, monitorType: 'number' };
+      expect(firstNode(read(v2Calculator([{ ...number, ledColor: 'red' }])))).toEqual(number);
     });
   });
 

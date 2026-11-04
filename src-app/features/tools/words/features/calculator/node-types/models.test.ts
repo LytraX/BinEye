@@ -31,6 +31,8 @@ describe('kindOf', () => {
     [{ type: 'monitor', monitorType: 'number' }, 'monitor.number'],
     [{ type: 'monitor', monitorType: 'color' }, 'monitor.color'],
     [{ type: 'monitor', monitorType: 'bits' }, 'monitor.bits'],
+    [{ type: 'monitor', monitorType: 'led' }, 'monitor.led'],
+    [{ type: 'switch', on: false }, 'switch'],
   ])('%p is %s', (node, kind) => {
     expect(kindOf(node)).toBe(kind);
   });
@@ -200,8 +202,18 @@ describe('create: the defaults the toolbar, menus and drag-drop used', () => {
     });
   });
 
-  it('Monitors: every monitor kind gets the default formats and signed', () => {
-    for (const kind of ['monitor.number', 'monitor.color', 'monitor.bits'] as const) {
+  it('Switch: off, and nothing else', () => {
+    const node = NODE_MODELS.switch.create(AT);
+    expect(node).toEqual({ id: node.id, type: 'switch', ...AT, on: false });
+  });
+
+  it('Monitors: every monitor kind gets the default formats and signed; an LED no colour', () => {
+    for (const kind of [
+      'monitor.number',
+      'monitor.color',
+      'monitor.bits',
+      'monitor.led',
+    ] as const) {
       const node = NODE_MODELS[kind].create(AT);
       expect(node).toEqual({
         id: node.id,

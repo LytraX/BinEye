@@ -95,7 +95,10 @@ function knownNodeToJson(node: KnownNodeV2): NodeV2Json {
         monitorType: node.monitorType,
         ...(node.converters !== undefined ? { converters: [...node.converters] } : {}),
         ...(node.signed !== undefined ? { signed: node.signed } : {}),
+        ...('ledColor' in node && node.ledColor !== undefined ? { ledColor: node.ledColor } : {}),
       };
+    case 'switch':
+      return { id, type: node.type, x, y, on: node.on };
   }
 }
 

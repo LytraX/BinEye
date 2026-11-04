@@ -2,6 +2,7 @@ import type {
   BitRange,
   COMPOSER_WORD_BITS,
   COMPOSER_WORD_COUNTS,
+  LedColor,
   OperationFlag,
   Resolution,
   Selection,
@@ -17,6 +18,7 @@ export const CalculatorNodeTypes = {
   Mapper: 'mapper',
   Converter: 'converter',
   Monitor: 'monitor',
+  Switch: 'switch',
 } as const;
 export type CalculatorNodeType = (typeof CalculatorNodeTypes)[keyof typeof CalculatorNodeTypes];
 
@@ -52,6 +54,7 @@ export const CalculatorNodeMonitorTypes = {
   Number: 'number',
   Color: 'color',
   Bits: 'bits',
+  Led: 'led',
 } as const;
 export type CalculatorNodeMonitorType =
   (typeof CalculatorNodeMonitorTypes)[keyof typeof CalculatorNodeMonitorTypes];
@@ -162,6 +165,15 @@ export type CalculatorNode = {
   | MonitorNode<typeof CalculatorNodeMonitorTypes.Number>
   | MonitorNode<typeof CalculatorNodeMonitorTypes.Color>
   | MonitorNode<typeof CalculatorNodeMonitorTypes.Bits>
+  | (MonitorNode<typeof CalculatorNodeMonitorTypes.Led> & {
+      /** The light's colour; green when absent */
+      ledColor?: LedColor;
+    })
+  | {
+      /** A Switch: a Boolean input, one unsigned bit (OPERATION.md, "The Switch node") */
+      type: typeof CalculatorNodeTypes.Switch;
+      on: boolean;
+    }
 );
 
 /** Every monitor type may carry `converters`/`signed` (the menu writes them on all) */

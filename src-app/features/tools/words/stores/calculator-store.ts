@@ -8,7 +8,7 @@
  * Spec: docs/en/architecture/STATE_MANAGEMENT.md.
  */
 import { create } from 'zustand';
-import { OperationFlag, Resolution } from '@shared/format/document';
+import { LedColor, OperationFlag, Resolution } from '@shared/format/document';
 import { CalculatorNode, CalculatorNodeId } from '@shared/tools/words/domain/nodes';
 import { Point, SheetId } from '@shared/tools/words/domain/sheet';
 import { getNumberNodeIntValue } from '../features/calculator/helpers/node-value-helpers';
@@ -97,6 +97,10 @@ interface CalculatorStore extends CalculatorState {
   updateOperationTargetBits: (nodeId: CalculatorNodeId, targetBits: Resolution) => void;
   updateMonitorNodeConverters: (nodeId: CalculatorNodeId, converters: string[]) => void;
   updateMonitorNodeSigned: (nodeId: CalculatorNodeId, signed: boolean) => void;
+  /** Set an LED monitor's colour (the body's color picker) */
+  updateLedMonitorColor: (nodeId: CalculatorNodeId, color: LedColor) => void;
+  /** Turn a Switch on or off (the body's toggle) */
+  updateSwitchNodeOn: (nodeId: CalculatorNodeId, on: boolean) => void;
   /**
    * Set a Number node's whole value: a Number's own (at `resolution`, or its current one), or the
    * linked sheet's (at the sheet's resolution)
@@ -257,6 +261,14 @@ export const useCalculatorStore = create<CalculatorStore>((set, get) => {
 
     updateMonitorNodeSigned(nodeId, signed) {
       documentStore().setMonitorSigned(get().sheetId, nodeId, signed);
+    },
+
+    updateLedMonitorColor(nodeId, color) {
+      documentStore().setLedMonitorColor(get().sheetId, nodeId, color);
+    },
+
+    updateSwitchNodeOn(nodeId, on) {
+      documentStore().setSwitchNodeOn(get().sheetId, nodeId, on);
     },
 
     setNumberNodeValue(nodeId, int, resolution) {
