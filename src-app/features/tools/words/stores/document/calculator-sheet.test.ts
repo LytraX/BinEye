@@ -1,4 +1,4 @@
-import { CalculatorSheetV2, NodeV2 } from '@shared/format/document';
+import { CalculatorSheetV2, NodeV2, OperationFlag } from '@shared/format/document';
 import { createCalculatorSheet } from './sheets';
 import {
   addBitRange,
@@ -17,6 +17,8 @@ import {
   setMonitorFormats,
   setMonitorSigned,
   setNumberNodeValue,
+  setOperationFlags,
+  setOperationWrap,
   setViewport,
   toggleSelection,
   unlinkNumberNode,
@@ -405,5 +407,197 @@ describe('calculator sheet: node data', () => {
     const sheet = graph();
     expect(setViewport(sheet, 2, { x: 3, y: 4 })).toMatchObject({ zoom: 2, pan: { x: 3, y: 4 } });
     expect(setViewport(sheet, 1, { x: 0, y: 0 })).toBe(sheet);
+  });
+});
+
+describe('calculator sheet: operation flags', () => {
+  // Flags are Wrap mode (fix round 2, F8): the fixture nodes start wrapped
+  const sum: NodeV2 = { id: 'sum', type: 'operation', x: 0, y: 0, operation: 'add', wrap: true };
+  const flagged: NodeV2 = {
+    id: 'flg',
+    type: 'operation',
+    x: 0,
+    y: 0,
+    operation: 'add',
+    wrap: true,
+  };
+  const mon: NodeV2 = {
+    id: 'fm',
+    type: 'monitor',
+    x: 0,
+    y: 0,
+    monitorType: 'bits',
+    converters: ['A16'],
+    signed: false,
+  };
+
+  function flagSheet(): CalculatorSheetV2 {
+    let sheet = [sum, flagged, mon].reduce(addNode, createCalculatorSheet('c', 'Calculator A'));
+    // a carry edge that is there before the flag is switched back off
+    sheet = setOperationFlags(sheet, 'flg', ['carry'] as const);
+    sheet = connect(sheet, { node: 'flg', port: 'carry' }, { node: 'fm', port: 'input' });
+    return sheet;
+  }
+
+  const nodeOf = (sheet: CalculatorSheetV2, id: string) => {
+    const node = sheet.nodes.find(n => n.id === id);
+    if (node === undefined) throw new Error(`no node ${id} in the sheet`);
+    return node;
+  };
+  const carryEdge = (sheet: CalculatorSheetV2) =>
+    sheet.edges.filter(e => e.from.node === 'flg' && e.from.port === 'carry');
+
+  it('stores what the operation can raise, in canonical order, deduped', () => {
+    const sheet = flagSheet();
+    expect(
+      nodeOf(setOperationFlags(sheet, 'sum', ['overflow', 'carry', 'carry'] as const), 'sum')
+    ).toEqual({ ...sum, flags: ['carry', 'overflow'] });
+    // turning a flag on touches no edges
+    expect(setOperationFlags(sheet, 'sum', ['carry'] as const).edges).toBe(sheet.edges);
+  });
+
+  it('ignores flags the operation cannot raise, and other nodes entirely', () => {
+    const sheet = graph();
+    // gates raise no flags (T3 gives the shifts theirs)
+    expect(setOperationFlags(sheet, 'and', ['carry'] as const)).toBe(sheet);
+    // not an operation at all
+    expect(setOperationFlags(sheet, 'n', ['carry'] as const)).toBe(sheet);
+    // an unknown (opaque) node
+    expect(setOperationFlags(sheet, 'x', ['carry'] as const)).toBe(sheet);
+    // add cannot borrow, so the request holds nothing raisable
+    const fs = flagSheet();
+    expect(setOperationFlags(fs, 'sum', ['borrow'] as const)).toBe(fs);
+  });
+
+  it('the same list changes nothing; re-ordering normalizes', () => {
+    const sheet = setOperationFlags(flagSheet(), 'sum', ['carry', 'overflow'] as const);
+    expect(setOperationFlags(sheet, 'sum', ['carry', 'overflow'] as const)).toBe(sheet);
+    // a list stored out of order by an older build is rewritten canonically
+    const messySheet = setOperationFlags(flagSheet(), 'sum', ['overflow'] as const);
+    const messy = {
+      ...messySheet,
+      nodes: messySheet.nodes.map(n =>
+        n.id === 'sum' ? { ...n, flags: ['overflow', 'carry'] as OperationFlag[] } : n
+      ),
+    };
+    expect(nodeOf(setOperationFlags(messy, 'sum', ['overflow', 'carry'] as const), 'sum')).toEqual({
+      ...sum,
+      flags: ['carry', 'overflow'],
+    });
+  });
+
+  it('the last flag off drops the field', () => {
+    const sheet = setOperationFlags(flagSheet(), 'sum', ['overflow'] as const);
+    const cleared = setOperationFlags(sheet, 'sum', []);
+    expect('flags' in nodeOf(cleared, 'sum')).toBe(false);
+    expect(nodeOf(cleared, 'sum')).toEqual(sum);
+  });
+
+  it('a flag that goes off loses its edges, and only its own', () => {
+    const sheet = setOperationFlags(flagSheet(), 'flg', ['carry', 'overflow'] as const);
+    expect(carryEdge(sheet)).toHaveLength(1);
+    const off = setOperationFlags(sheet, 'flg', ['overflow'] as const);
+    expect(nodeOf(off, 'flg')).toEqual({ ...flagged, flags: ['overflow'] });
+    expect(carryEdge(off)).toHaveLength(0);
+    // and the other edges of the sheet survive
+    expect(off.edges.filter(e => e.to.node === 'fm')).toHaveLength(0);
+  });
+
+  it('clearing a flag that was never a port keeps every edge', () => {
+    const base = flagSheet();
+    // add cannot borrow, so a stale stored `borrow` on `sum` was never a port
+    expect(setOperationFlags(base, 'sum', ['borrow'] as const)).toBe(base);
+    const stale = {
+      ...base,
+      nodes: base.nodes.map(n =>
+        n.id === 'sum' ? { ...n, flags: ['borrow'] as OperationFlag[] } : n
+      ),
+    };
+    const cleared = setOperationFlags(stale, 'sum', []);
+    expect(nodeOf(cleared, 'sum')).toEqual(sum);
+    expect(cleared.edges).toBe(stale.edges);
+  });
+});
+
+describe('calculator sheet: the Wrap switch (fix round 2, F8)', () => {
+  const sum: NodeV2 = { id: 'sum', type: 'operation', x: 0, y: 0, operation: 'add' };
+  const mod: NodeV2 = { id: 'rem', type: 'operation', x: 0, y: 100, operation: 'mod' };
+  const and: NodeV2 = {
+    id: 'and',
+    type: 'operation',
+    x: 0,
+    y: 200,
+    operation: 'bitwise-and',
+    inputCount: 2,
+  };
+  const mon: NodeV2 = {
+    id: 'fm',
+    type: 'monitor',
+    x: 0,
+    y: 300,
+    monitorType: 'bits',
+    converters: ['A16'],
+    signed: false,
+  };
+
+  function wrapSheet(): CalculatorSheetV2 {
+    let sheet = [sum, mod, and, mon].reduce(addNode, createCalculatorSheet('c', 'Calculator A'));
+    // Wrap on, Carry on, and a wire riding the carry port
+    sheet = setOperationWrap(sheet, 'sum', true);
+    sheet = setOperationFlags(sheet, 'sum', ['carry'] as const);
+    sheet = connect(sheet, { node: 'sum', port: 'carry' }, { node: 'fm', port: 'input' });
+    return sheet;
+  }
+
+  const nodeOf = (sheet: CalculatorSheetV2, id: string) => {
+    const node = sheet.nodes.find(n => n.id === id);
+    if (node === undefined) throw new Error(`no node ${id} in the sheet`);
+    return node;
+  };
+  const carryEdge = (sheet: CalculatorSheetV2) =>
+    sheet.edges.filter(e => e.from.node === 'sum' && e.from.port === 'carry');
+
+  it('turning Wrap on stores it, and touching nothing else', () => {
+    const sheet = wrapSheet();
+    expect(nodeOf(sheet, 'sum')).toEqual({ ...sum, wrap: true, flags: ['carry'] });
+    expect(carryEdge(sheet)).toHaveLength(1);
+    // already on: the very sheet comes back
+    expect(setOperationWrap(sheet, 'sum', true)).toBe(sheet);
+  });
+
+  it('turning Wrap off drops wrap, the stored flags, and the flag edges', () => {
+    const on = wrapSheet();
+    const off = setOperationWrap(on, 'sum', false);
+    expect(nodeOf(off, 'sum')).toEqual(sum);
+    expect('wrap' in nodeOf(off, 'sum')).toBe(false);
+    expect('flags' in nodeOf(off, 'sum')).toBe(false);
+    expect(carryEdge(off)).toHaveLength(0);
+  });
+
+  it('turning Wrap off when it was never on changes nothing', () => {
+    const sheet = [sum, mon].reduce(addNode, createCalculatorSheet('c', 'Calculator A'));
+    expect(setOperationWrap(sheet, 'sum', false)).toBe(sheet);
+  });
+
+  it('operations without the switch, other kinds, and missing nodes ignore it', () => {
+    const sheet = wrapSheet();
+    // mod never exceeds the widest operand: no switch (fix2, F8)
+    expect(setOperationWrap(sheet, 'rem', true)).toBe(sheet);
+    expect(setOperationWrap(sheet, 'and', true)).toBe(sheet);
+    expect(setOperationWrap(sheet, 'fm', true)).toBe(sheet);
+    expect(setOperationWrap(sheet, 'missing', true)).toBe(sheet);
+  });
+
+  it('Wrap on a Grow node with stale stored flags keeps the sheet coherent', () => {
+    // a hand-written file may store flags without wrap; switching Wrap on simply activates them
+    const stale = {
+      ...wrapSheet(),
+      nodes: wrapSheet().nodes.map(n =>
+        n.id === 'and' ? { ...n, flags: ['carry'] as OperationFlag[] } : n
+      ),
+    };
+    expect(nodeOf(stale, 'and')).toMatchObject({ flags: ['carry'] });
+    // and the gate still refuses the switch
+    expect(setOperationWrap(stale, 'and', true)).toBe(stale);
   });
 });

@@ -90,6 +90,11 @@ export function getNodeValue(node: CalculatorNode, ports: PortValues | undefined
   return modelOf(node)?.value(node, ports) ?? null;
 }
 
+/** The second value a node's body shows (`NodeKindModel.detail`), `null` for most kinds */
+export function getNodeDetail(node: CalculatorNode, ports: PortValues | undefined): ComputedValue {
+  return modelOf(node)?.detail?.(node, ports) ?? null;
+}
+
 export function useNodeValues(
   nodes: CalculatorNode[],
   edges: readonly Edge[],

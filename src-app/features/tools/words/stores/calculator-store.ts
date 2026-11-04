@@ -8,7 +8,7 @@
  * Spec: docs/en/architecture/STATE_MANAGEMENT.md.
  */
 import { create } from 'zustand';
-import { Resolution } from '@shared/format/document';
+import { OperationFlag, Resolution } from '@shared/format/document';
 import { CalculatorNode, CalculatorNodeId } from '@shared/tools/words/domain/nodes';
 import { Point, SheetId } from '@shared/tools/words/domain/sheet';
 import { getNumberNodeIntValue } from '../features/calculator/helpers/node-value-helpers';
@@ -87,6 +87,10 @@ interface CalculatorStore extends CalculatorState {
   /** Set an Integer Words Composer's word size and/or count; dropped inputs lose their edges */
   updateComposerWords: (nodeId: CalculatorNodeId, change: Partial<ComposerWords>) => void;
   updateNodeInputCount: (nodeId: CalculatorNodeId, inputCount: number) => void;
+  /** Turn an operation's flag ports on or off */
+  updateOperationFlags: (nodeId: CalculatorNodeId, flags: readonly OperationFlag[]) => void;
+  /** Turn an operation's "Wrap at input width" switch; off drops its flags and their edges */
+  updateOperationWrap: (nodeId: CalculatorNodeId, wrap: boolean) => void;
   updateMonitorNodeConverters: (nodeId: CalculatorNodeId, converters: string[]) => void;
   updateMonitorNodeSigned: (nodeId: CalculatorNodeId, signed: boolean) => void;
   /**
@@ -225,6 +229,14 @@ export const useCalculatorStore = create<CalculatorStore>((set, get) => {
 
     updateNodeInputCount(nodeId, inputCount) {
       documentStore().setInputCount(get().sheetId, nodeId, inputCount);
+    },
+
+    updateOperationFlags(nodeId, flags) {
+      documentStore().setOperationFlags(get().sheetId, nodeId, flags);
+    },
+
+    updateOperationWrap(nodeId, wrap) {
+      documentStore().setOperationWrap(get().sheetId, nodeId, wrap);
     },
 
     updateMonitorNodeConverters(nodeId, converters) {

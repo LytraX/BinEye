@@ -79,7 +79,11 @@ function NodeMoreMenus({ values }: { values: SheetValues }) {
   let copyText: string | null | undefined;
   if (definition?.copyText && menuNode) {
     const node = values.nodes.find(n => n.id === menuNode.id) ?? menuNode;
-    copyText = definition.copyText(node, values.nodeValues.get(node.id) ?? null);
+    copyText = definition.copyText(
+      node,
+      values.nodeValues.get(node.id) ?? null,
+      values.ports.get(node.id)
+    );
   }
 
   return MORE_MENUS.map((MoreMenu, index) => {
@@ -570,6 +574,7 @@ function CalculatorSheetInner({ ref }: SheetProps) {
     const commonProps = {
       nodeId: node.id,
       value: nodeValues.get(node.id) ?? null,
+      detail: values.nodeDetails.get(node.id) ?? null,
       spacePressed,
       hoveredPointId,
       activePortKey,

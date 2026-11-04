@@ -29,6 +29,8 @@ export interface ConnectionDotProps {
   label?: string;
   /** The port's long name, shown as the dot's tooltip */
   description?: PortDescription;
+  /** The tooltip shown instead while the port is invalid */
+  invalidDescription?: PortDescription;
   onMouseDown: (
     e: React.MouseEvent,
     nodeId: string,
@@ -57,12 +59,15 @@ function ConnectionDotComponent({
   nodeId,
   label,
   description,
+  invalidDescription,
   onMouseDown,
 }: ConnectionDotProps) {
   const { t } = useTranslation();
   const radius = isHovered ? dotRadius * 1.5 : dotRadius;
   const maxRadius = dotRadius * 1.5; // Maximum radius for consistent positioning
   const relY = y < 0 ? 1 + y : y;
+  // An invalid port shows its own tooltip ("Division by zero"), not the port's usual name
+  const tooltip = (isInvalid ? invalidDescription : undefined) ?? description;
 
   const getColor = () => {
     if (isInvalid) return themeColor('tools.words.sheets.calculator.connections.invalid');
@@ -110,7 +115,7 @@ function ConnectionDotComponent({
       className={styles.root}
       data-node-id={nodeId}
       data-point-id={id}
-      title={description && t(description.key, description.values ?? {})}
+      title={tooltip ? t(tooltip.key, tooltip.values ?? {}) : undefined}
       style={{
         left: `${left}px`,
         top: `${top}px`,

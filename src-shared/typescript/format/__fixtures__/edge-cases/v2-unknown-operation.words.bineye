@@ -34,7 +34,7 @@
           "type": "operation",
           "x": 300,
           "y": 0,
-          "operation": "add",
+          "operation": "mul-wide",
           "inputCount": 2,
           "wrap": true
         },

@@ -9,6 +9,8 @@ import {
   isKnownNode,
   maskInt,
   NodeV2,
+  OPERATION_FLAGS,
+  OperationFlag,
   PortRef,
   Resolution,
   Selection,
@@ -24,6 +26,11 @@ import {
   isComposerWordsValid,
 } from '../../features/calculator/node-types/composer-integer-words/words';
 import { isKind } from '../../features/calculator/node-types/models';
+import {
+  flagsFor,
+  isWrappingOperation,
+  raisableFlags,
+} from '../../features/calculator/node-types/operation/operations';
 import { bitRanges } from '../../features/calculator/node-types/selector-bit-range/model';
 import {
   BitRangeBits,
@@ -129,6 +136,63 @@ export function setInputCount(
     next,
     graph.removePorts(next.edges, nodeId, port => !removed.includes(port))
   );
+}
+
+/**
+ * Set an operation's displayed flags: what the operation can raise, in canonical order; the field
+ * is dropped when none remain. A flag whose dot disappears loses its edges.
+ */
+export function setOperationFlags(
+  sheet: CalculatorSheetV2,
+  nodeId: string,
+  flags: readonly OperationFlag[]
+): CalculatorSheetV2 {
+  const node = sheet.nodes.find(n => n.id === nodeId) as CalculatorNode | undefined;
+  if (!isKind(node, 'operation')) {
+    return sheet;
+  }
+  const raisable = raisableFlags(node.operation);
+  const nextFlags = OPERATION_FLAGS.filter(f => flags.includes(f) && raisable.includes(f));
+  const stored = node.flags ?? [];
+  if (nextFlags.length === stored.length && nextFlags.every((f, i) => f === stored[i])) {
+    return sheet;
+  }
+  const { flags: _dropped, ...rest } = node;
+  const updated: CalculatorNode = nextFlags.length > 0 ? { ...rest, flags: nextFlags } : rest;
+  const removed: string[] = flagsFor(node).filter(f => !nextFlags.includes(f));
+  const next = updateNode(sheet, nodeId, () => updated);
+  return withEdges(
+    next,
+    graph.removePorts(next.edges, nodeId, port => !removed.includes(port))
+  );
+}
+
+/**
+ * The "Wrap at input width" switch (OPERATION.md, "Width"). Only the six wrapping operations
+ * carry it. Turning Wrap off also removes the stored flags and their edges — Grow mode has no
+ * flag ports — through the same path as unticking a flag (`setOperationFlags`).
+ */
+export function setOperationWrap(
+  sheet: CalculatorSheetV2,
+  nodeId: string,
+  wrap: boolean
+): CalculatorSheetV2 {
+  const node = sheet.nodes.find(n => n.id === nodeId) as CalculatorNode | undefined;
+  if (!isKind(node, 'operation') || !isWrappingOperation(node.operation)) {
+    return sheet;
+  }
+  if ((node.wrap === true) === wrap) {
+    return sheet;
+  }
+  if (!wrap) {
+    // Untick every flag first, so its edges leave through the untick path, then drop `wrap`
+    const cleared = setOperationFlags(sheet, nodeId, []);
+    const current = cleared.nodes.find(n => n.id === nodeId) as CalculatorNode | undefined;
+    if (!isKind(current, 'operation')) return cleared;
+    const { wrap: _dropped, ...rest } = current;
+    return updateNode(cleared, nodeId, () => rest);
+  }
+  return updateNode(sheet, nodeId, () => ({ ...node, wrap: true }));
 }
 
 /** Select an Integer Words word, or deselect it and remove the edges of its output port */

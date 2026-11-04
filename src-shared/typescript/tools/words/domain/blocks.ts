@@ -64,6 +64,16 @@ export const BitOperations = {
   ShiftLeft: 'shift-left',
   ShiftRight: 'shift-right',
   ShiftRightUnsigned: 'shift-right-unsigned',
+  // Arithmetic (4.1, OPERATION.md "Arithmetic")
+  Add: 'add',
+  Sub: 'sub',
+  Mul: 'mul',
+  Div: 'div',
+  Mod: 'mod',
+  Negate: 'negate',
+  Absolute: 'absolute',
+  Min: 'min',
+  Max: 'max',
 } as const;
 
 export type BitOperationName = keyof typeof BitOperations;

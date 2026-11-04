@@ -77,6 +77,11 @@ export interface NodeKindModel<
   compute(node: N, inputs: NodeInputs, ctx: ComputeContext): [string, ComputedValue][];
   /** The value the node shows, from its port values */
   value(node: N, ports: PortValues | undefined): ComputedValue;
+  /**
+   * A second value the body shows under the main one, not a port: DIV's remainder, so an
+   * integer quotient never hides what it dropped (OPERATION.md, "Arithmetic")
+   */
+  detail?(node: N, ports: PortValues | undefined): ComputedValue;
   /** Ports the kind's own rules mark invalid; the generic rules (loops, invalid sources) follow */
   invalidPorts?(node: N, ctx: ValidityContext): string[];
 }
@@ -85,6 +90,8 @@ export interface NodeKindModel<
 export interface KindNodeProps extends NodeProps {
   /** The value the node shows (`NodeKindModel.value`) */
   value: ComputedValue;
+  /** The body's second value (`NodeKindModel.detail`), `null` for kinds without one */
+  detail: ComputedValue;
   /** The kind's title (`view.titleKey`) */
   titleKey: TranslationKey;
   /** The node's colour (`view.colorToken`, or `view.nodeColorToken` for this node) */
@@ -158,7 +165,8 @@ export interface NodeKindDefinition<
   palette?: PaletteItem<O>[];
   /**
    * "Copy all values": what the node shows, as plain text, one line per row; `null` when it has
-   * no value. The more menu shows the item only for kinds that define it
+   * no value. The more menu shows the item only for kinds that define it. `ports` is the node's
+   * own port values (for a kind that shows more than its result, like an operation's flags)
    */
-  copyText?(node: N, value: ComputedValue): string | null;
+  copyText?(node: N, value: ComputedValue, ports?: PortValues): string | null;
 }

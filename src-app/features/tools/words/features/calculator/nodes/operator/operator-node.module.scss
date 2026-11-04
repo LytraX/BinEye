@@ -1,4 +1,5 @@
-
+/* Same block layout as master (fix round 2, F5): on a node without options the body is
+   pixel-identical, the value centered as on every other node */
 .valueContainer {
   margin-inline: 20px;
   margin-block: 10px;
@@ -13,10 +14,36 @@
   min-height: 100px;
 }
 
+/* DIV's remainder row under the quotient, centered like the value above it */
+.detail {
+  display: flex;
+  justify-content: center;
+  margin-top: -6px;
+  margin-bottom: 6px;
+}
+
 .valueDisplayEmpty {
   font-size: 24px;
   font-weight: bold;
   color: #f8fafc;
   font-family: monospace;
   pointer-events: none;
+}
+
+/* The options under the value (OPERATION.md, "The node body", fix round 2 F7): one row per
+   option, normal node-control size, in one right-aligned column (text, then box) so a flag's box
+   sits beside its dot and nothing reaches the A / B labels on the left */
+.optionRows {
+  margin-inline: 20px;
+  margin-block-end: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.optionRow {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  color: var(--calculator-node-text-color);
 }

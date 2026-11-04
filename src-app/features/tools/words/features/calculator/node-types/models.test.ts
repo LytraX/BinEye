@@ -42,8 +42,9 @@ describe('kindOf', () => {
     [{ type: 'selector', selectorType: 'nibbles' }, 'selector.nibbles'],
     [{ type: 'composer', composerType: 'nibbles' }, 'composer.nibbles'],
     [{ type: 'converter', converterType: 'byte-order' }, 'converter.byte-order'],
-    // The operation is data; only an unknown one shows in the name
-    [{ type: 'operation', operation: 'add' }, 'operation.add'],
+    // The operation is data; only an unknown one shows in the name (`mul-wide` is nobody's
+    // operation: it is not in the 34 ids the spec lists)
+    [{ type: 'operation', operation: 'mul-wide' }, 'operation.mul-wide'],
     // Without a subtype field: the bare type, not `mapper.undefined`
     [{ type: 'mapper' }, 'mapper'],
   ])('%p is unknown (named %s)', (node, name) => {
@@ -93,7 +94,7 @@ describe('create: the defaults the toolbar, menus and drag-drop used', () => {
     expect(link).toEqual({ id: link.id, type: 'number', ...AT, refId: 'sheetA' });
   });
 
-  it('Operation: AND, OR and XOR start with 2 inputs; the others have no input count', () => {
+  it('Operation: AND, OR and XOR start with 2 inputs; the others have no input count or flags', () => {
     for (const operation of ['bitwise-and', 'bitwise-or', 'bitwise-xor'] as const) {
       const node = NODE_MODELS.operation.create(AT, { operation });
       expect(node).toEqual({ id: node.id, type: 'operation', ...AT, operation, inputCount: 2 });
@@ -103,6 +104,15 @@ describe('create: the defaults the toolbar, menus and drag-drop used', () => {
       'shift-left',
       'shift-right',
       'shift-right-unsigned',
+      'add',
+      'sub',
+      'mul',
+      'div',
+      'mod',
+      'negate',
+      'absolute',
+      'min',
+      'max',
     ] as const) {
       const node = NODE_MODELS.operation.create(AT, { operation });
       expect(node).toEqual({ id: node.id, type: 'operation', ...AT, operation });
