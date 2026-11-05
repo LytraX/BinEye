@@ -77,13 +77,14 @@ on `master` for the Actions tab and `gh` to offer it):
 ```sh
 gh workflow run build.yml --ref <branch>                                   # web, .vsix, Windows, Linux
 gh workflow run build.yml --ref <branch> -f macos=true                     # ... and macOS
+gh workflow run build.yml --ref <branch> -f snap=true                      # ... and the snap (needs Linux)
 gh workflow run build.yml --ref <branch> -f windows=false -f linux=false   # web and .vsix only
 gh run download <run id> --dir <folder>                                    # the artifacts
 ```
 
-The web app and the `.vsix` are always built; Windows and Linux are on by default and macOS is off
-(its minutes cost ten times Linux's). The first job runs `set-version --check` (with `--tag` on a
-tag) and everything else waits for it. Artifacts, kept for 7 days:
+The web app and the `.vsix` are always built; Windows and Linux are on by default and macOS and
+the snap are off (macOS's minutes cost ten times Linux's). The first job runs `set-version --check`
+(with `--tag` on a tag) and everything else waits for it. Artifacts, kept for 7 days:
 
 | Artifact | Contents |
 | --- | --- |
@@ -93,6 +94,8 @@ tag) and everything else waits for it. Artifacts, kept for 7 days:
 | `BinEye-<v>-windows-arm64` | arm64 (cross-built on the same windows-2022 runner): `BinEye-<v>-win-arm64-installer.exe`, `BinEye-<v>-win-arm64-portable.exe`, `BinEye-<v>-win-arm64.msix` (unsigned, for the Store) |
 | `BinEye-<v>-macos` | `BinEye-<v>-macos-arm64.zip`, `BinEye-<v>-macos-x64.zip` (ad-hoc signed, not notarized) |
 | `BinEye-<v>-linux` | `BinEye-<v>-linux-x64.AppImage` (built on Ubuntu 22.04; uses the system's GTK 3 and WebKitGTK 4.1) |
+| `BinEye-<v>-snap-app` | the snap's staging dir (`usr/` and the `VERSION` file) - the input of the snap job, not for download |
+| `BinEye-<v>-snap` | `bineye_<v>_amd64.snap` (strict, core24 with the GNOME extension; packed in an LXD container with the pinned snapcraft, from the AppImage's binary; starts-checked on the runner) |
 
 Nothing is deployed or published by this workflow. vcpkg (the tool and its scripts) is checked out
 at a pinned commit in `.github/actions/setup-vcpkg`, the same commit as the baseline in
@@ -100,7 +103,8 @@ at a pinned commit in `.github/actions/setup-vcpkg`, the same commit as the base
 macOS job fails if the binaries' `minos` or the plist's `LSMinimumSystemVersion` isn't the target
 in `cmake/BinEyeMacOS.cmake`, or if the build log shows code or a library built for a newer macOS.
 The pinned versions (actions by commit SHA, runner images, the webview fork's commit,
-`appimagetool` and the AppImage runtime with their SHA-256) are at the top of the workflow;
+`appimagetool` and the AppImage runtime with their SHA-256, `snapcraft` with its store revision URL
+and the store's SHA3-384) are at the top of the workflow;
 Dependabot proposes action updates once a month.
 
 ### Deploying (`deploy.yml`)
@@ -180,10 +184,42 @@ tag's commit, and that neither registry has that version yet. A dry run also tak
 - **By hand** (no CI): upload the tag run's `.vsix` on the Marketplace's publisher page
   (`https://marketplace.visualstudio.com/manage/publishers/lytrax`, "New extension" / "Update").
 
+### Publishing the snap (`publish-snap.yml`)
+
+`.github/workflows/publish-snap.yml` puts the `BinEye-<v>-snap` of a `build.yml` run of a `v*` tag
+(the tag still on the run's commit, a final version) on the Snap Store's `stable` channel: the
+same file, nothing rebuilt, uploaded with the pinned snapcraft. `dry-run` is on by default: every
+check runs and the upload command is only printed; a dry run also takes a branch run.
+
+```sh
+gh workflow run publish-snap.yml -f run-id=<run of tag v2.0.0>                    # dry run
+gh workflow run publish-snap.yml -f run-id=<run of tag v2.0.0> -f dry-run=false   # publish to stable
+```
+
+It checks the run, then the snap's own metadata: `meta/snap.yaml` must say `bineye`, the tag's
+version, `confinement: strict`, with the `bineye` desktop entry inside; the Store (public API, no
+login) is asked what `stable` serves now, and an already-released version is refused.
+
+- **One-time Store setup** (by the store account that will own the name): register the name
+  `bineye` once on `https://snapcraft.io/register-snap`, then export a macaroon limited to what
+  this workflow does and store it as the repository secret `SNAPCRAFT_STORE_CREDENTIALS`:
+
+  ```sh
+  snapcraft login           # the store account
+  snapcraft export-login --snaps bineye --channels stable \
+    --acls package_access,package_upload,package_publish ~/snapcraft-bineye.macaroon
+  gh secret set SNAPCRAFT_STORE_CREDENTIALS < ~/snapcraft-bineye.macaroon
+  ```
+
+- **By hand** (no CI): the same environment variable, then
+  `snapcraft upload --release=stable bineye_<v>_amd64.snap`.
+- The Store can hold the first upload of a new name for its review; later ones release directly.
+
 **The whole order** - tag, build, test on the machines, deploy to `next` then production, the
 Cloudflare purge, the Store, this workflow, post-release, and the hotfix variant - is the checklist
-in [docs/en/setup/release.md](docs/en/setup/release.md). The two first-time steps it names (the
-Trusted Publishing policy below, the Open VSX setup after it) are one-time account setup.
+in [docs/en/setup/release.md](docs/en/setup/release.md). The first-time steps it names (the
+Trusted Publishing policy below, the Open VSX setup after it, the Snap Store name and its
+`SNAPCRAFT_STORE_CREDENTIALS` secret) are one-time account setup.
 
 **Marketplace, the Trusted Publishing policy** (once): on
 `https://marketplace.visualstudio.com/manage/publishers/lytrax`, Trusted Publishing, Create: a
