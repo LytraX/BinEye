@@ -572,9 +572,12 @@ jobs:
       # installing snap 'gtk-common-themes'"). mksquashfs (squashfs-tools) packs the snap. Pack
       # from the repo root: that is where the dump part's source snap/app and snap/app/VERSION
       # (adopt-info) resolve from.
+      # artifacts carry no unix permission bits (upload-artifact hands the binary over 644) -
+      # snap pack demands a world-readable executable inside the snap
       - name: Pack
         run: |
           set -euo pipefail
+          chmod 755 snap/app/usr/bin/bineye
           command -v mksquashfs > /dev/null 2>&1 || { sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends squashfs-tools; }
           sudo env SNAPCRAFT_BUILD_ENVIRONMENT=host snapcraft pack
           sudo chown -R "$(id -u):$(id -g)" parts stage prime "bineye_${VERSION}_amd64.snap"
