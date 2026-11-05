@@ -2,6 +2,7 @@
  * The toolbar's node buttons, built from the kinds' `palette` entries. See
  * docs/en/architecture/sheets/calculator/NODE_KINDS.md.
  */
+import type { ComponentType } from 'react';
 import type { TranslationKey } from '@i18n';
 import { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import { Point } from '@shared/tools/words/domain/sheet';
@@ -17,6 +18,8 @@ export interface PaletteEntry {
   labelKey: TranslationKey;
   /** Menu entries show `symbol  name`: the name beside the label (operations only) */
   nameKey?: TranslationKey;
+  /** The entry's icon for the menu's symbol column (`PaletteItem.icon`) */
+  icon?: ComponentType;
   colorToken: NodeColorToken;
   /** Pick a number sheet first (a Number Link) */
   numberSheet: boolean;
@@ -111,6 +114,7 @@ function entriesOf(definition: NodeKindDefinition): PaletteEntry[] {
     order: item.order,
     labelKey: item.labelKey,
     nameKey: item.nameKey,
+    icon: item.icon,
     colorToken: item.colorToken ?? definition.view.colorToken,
     numberSheet: item.numberSheet ?? false,
     minSize: definition.view.minSize,

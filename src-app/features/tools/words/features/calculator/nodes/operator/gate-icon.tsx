@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { ComponentType } from 'react';
 import { BitOperation, BitOperations } from '@shared/tools/words/domain/blocks';
 
 /**
@@ -178,3 +178,13 @@ export const GateIcon: React.FC<{ kind: GateIconKind; size: GateIconSize }> = ({
     </svg>
   );
 };
+
+/**
+ * The icon at menu size as a component with no props, for a palette entry's `icon`
+ * (`PaletteItem.icon`). The corner's 60% opacity belongs to the node body only; in the menu the
+ * icon draws at full opacity (GATES.md, "The icons")
+ */
+export function gateMenuIcon(kind: GateIconKind): ComponentType {
+  const GateMenuIcon: React.FC = () => <GateIcon kind={kind} size="menu" />;
+  return GateMenuIcon;
+}

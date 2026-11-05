@@ -8,6 +8,7 @@ import styles from './menu.module.scss';
 
 export function MenuItem({
   label,
+  symbol,
   onAction,
   shortcut,
   disabled,
@@ -116,11 +117,14 @@ export function MenuItem({
 
   return (
     <div
-      className={`${styles.menuItem} ${disabled ? styles.disabled : ''}`}
+      className={`${styles.menuItem} ${symbol !== undefined ? styles.withSymbol : ''} ${
+        disabled ? styles.disabled : ''
+      }`}
       onClick={handleClick}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
     >
+      {symbol !== undefined && <span className={styles.menuItemSymbol}>{symbol}</span>}
       <span>{label}</span>
       <div style={{ display: 'flex', alignItems: 'center', flexShrink: 0 }}>
         {shortcutText && <span className={styles.menuItemShortcut}>{shortcutText}</span>}

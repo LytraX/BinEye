@@ -1,5 +1,6 @@
 import { BitOperation, BitOperations } from '@shared/tools/words/domain/blocks';
 import { OperatorNode } from '../../nodes/operator/operator-node';
+import { gateIconKind, gateMenuIcon } from '../../nodes/operator/gate-icon';
 import { MonitorNodeMoreMenu } from '../../nodes/monitor/monitor-node-more-menu';
 import type { NodeKindDefinition, PaletteGroup, PaletteItem } from '../types';
 import {
@@ -98,14 +99,18 @@ export const operationDefinition: NodeKindDefinition<
     minSize: { width: 360, height: 146 },
   },
   palette: OPERATION_MENUS.flatMap(([group, operations]) =>
-    operations.map(
-      (operation, order): PaletteItem<OperationCreateOptions> => ({
+    operations.map((operation, order): PaletteItem<OperationCreateOptions> => {
+      // Icons on the seven gates, the shifts and the rotates; every other entry takes the chip
+      // of its mnemonic (GATES.md, "Menus and toolbar"). The composites join them in task 4.
+      const iconKind = gateIconKind(operation);
+      return {
         group,
         order,
         labelKey: operationLabelKey(operation),
         nameKey: operationNameKey(operation),
+        icon: iconKind ? gateMenuIcon(iconKind) : undefined,
         options: () => ({ operation }),
-      })
-    )
+      };
+    })
   ),
 };
