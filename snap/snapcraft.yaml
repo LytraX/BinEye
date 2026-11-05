@@ -1,0 +1,86 @@
+# BinEye as a strict snap (task 67). The snap carries the binary that the linux job of build.yml
+# builds: that job stages snap/app (usr/bin/bineye and the icons and MIME type under usr/share) and
+# the snap job packs it, so the snap and the AppImage run the same bytes.
+#
+# No libraries are carried: GTK 3 and WebKitGTK 4.1 come from the GNOME platform snap, through the
+# gnome extension. core24 is the newest base whose GNOME platform still includes libwebkit2gtk-4.1
+# (the core26 platform dropped it), so the core24 platform (gnome-46-2404) is the runtime.
+#
+# Pack from the repository root (`snapcraft pack`, in an LXD container - what the gnome extension
+# expects; the snap job of build.yml does exactly that). Running snapcraft inside this snap/
+# directory fails: snapd's AppArmor denies mounting a path under **/snap/** into the container.
+name: bineye
+title: BinEye
+base: core24
+grade: stable
+confinement: strict
+# LICENSE.txt is proprietary: "Proprietary" is snapd's keyword for it (the metadata check is
+# case-sensitive - the lowercase id is rejected)
+license: Proprietary
+website: https://bineye.lytrax.io
+source-code: https://github.com/clytras/BinEyeApp
+issues: https://github.com/clytras/BinEyeApp/issues
+# snapd's metadata check wants a contact on the snap itself (the website and issues links are not
+# enough) - the issues page is where BinEye's support actually happens
+contact: https://github.com/clytras/BinEyeApp/issues
+
+# The version is package.json's, never typed in this file: whoever stages snap/app writes its
+# VERSION file (the linux job of build.yml does) and the bineye part hands it to the metadata
+adopt-info: bineye
+
+# amd64 only (core24 snaps list their architectures under `platforms`, not `architectures`)
+platforms:
+  amd64:
+
+apps:
+  bineye:
+    # snapd validates that the command exists inside the snap, relative to its root - so this is
+    # the binary's real path (usr/bin/bineye), not a bare name (a bare "bineye" would look for a
+    # <snap>/bineye that is not there)
+    command: usr/bin/bineye
+    extensions: [gnome]
+    environment:
+      # WebKitGTK resolves every page load through GIO's proxy resolver, and the default backend
+      # asks xdg-desktop-portal (org.freedesktop.portal.ProxyResolver) - which the portal refuses
+      # for sandboxed callers ("This call is not available inside the sandbox"), failing the load
+      # before a socket is even opened. The libproxy resolver (shipped by the GNOME platform)
+      # reads the same system proxy settings directly and never reaches the portal.
+      GIO_USE_PROXY_RESOLVER: libproxy
+    plugs:
+      # the files: the user's home (non-hidden) and removable media; the `home` interface also
+      # covers the app's own data under $XDG_DATA_HOME, which a snap keeps in ~/snap/bineye
+      - home
+      - removable-media
+      # the embedded server listens on a random localhost port and the web view connects to it;
+      # both directions are snaps' separate plugs
+      - network
+      - network-bind
+
+summary: Utilities to manipulate, view and analyze binary data
+description: |
+  BinEye is a suite of utilities to manipulate, view and analyze binary data, designed for
+  developers, reverse engineers and anyone who works with binary formats. It shows integers bit
+  by bit, from 8 to 1024 bits: flip single bits, read the value split into words, in any base
+  from 2 to 64, as a floating-point number, or as an RGBA color. A document holds several sheets:
+  number sheets to inspect and edit values, and calculator sheets that compute new values by
+  wiring numbers through operations, selectors and composers. A calculator sheet exports as SVG
+  or PNG.
+
+  BinEye opens and saves the files in your own folders. It runs strictly confined: it reads and
+  writes under your home folder and on removable media, and nothing else.
+
+parts:
+  # The application, exactly as the linux job staged it: usr/bin/bineye, the hicolor icons and
+  # the MIME type definition. The binary links only system libraries (the vcpkg libraries are
+  # static); GTK 3 and WebKitGTK arrive from the platform through the extension's environment
+  # and layouts, so the dump is all this part does. Its VERSION file (package.json's, staged by
+  # the linux job) is adopted as the snap version.
+  bineye:
+    plugin: dump
+    source: snap/app
+    override-pull: |
+      craftctl default
+      test -f "$CRAFT_PART_SRC/VERSION" || { echo "snap/app has no VERSION file: stage the app dir as the linux job does" >&2; exit 1; }
+      craftctl set version="$(cat "$CRAFT_PART_SRC/VERSION")"
+    stage:
+      - -VERSION   # the version marker is for the metadata, not for the installed files

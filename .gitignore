@@ -27,6 +27,20 @@ debug.log
 CMakeUserPresets.json
 .vscode/c_cpp_properties.json
 
+# Snap building (snap/snapcraft.yaml): snapcraft's working dirs and output, and the app dir
+# packed by the linux job (or staged by hand, docs/en/setup/linux-install.md). snapcraft is run
+# from the repo root, where it puts parts/, stage/, prime/ and the packed .snap
+snap/app/
+snap/parts/
+snap/stage/
+snap/prime/
+snap/*.snap
+parts/
+stage/
+prime/
+*.snap
+.snapcraft/
+
 # VS Code Extension
 src-vscode/out/
 src-vscode/node_modules/
