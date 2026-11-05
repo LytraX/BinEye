@@ -33,6 +33,7 @@ import { NodeHeader } from '../base/node-header';
 import { NodeShell } from '../base/node-shell';
 import nodesStyles from '../nodes.module.scss';
 import composerStyles from '../composer/composer-node.module.scss';
+import { GateIcon, gateIconKind } from './gate-icon';
 import { useAmountControl } from './use-amount-control';
 import { useTargetWidthControl } from './use-target-width-control';
 import styles from './operator-node.module.scss';
@@ -189,6 +190,7 @@ const OperatorNodeComponent: React.FC<KindNodeProps> = ({
   const inputDefinitions = useMemo(() => getNodeDynamicInputCountDefinitions(node), [node]);
 
   const operatorLabel = t(operationLabelKey(node.operation));
+  const iconKind = gateIconKind(node.operation);
   // The options under the value (OPERATION.md, "The node body"): the amount stepper on the six
   // amount operations, the Wrap switch on the six wrapping ones, and one flag row per flag.
   // Arithmetic and negate flags belong to Wrap and show only while it is on (F8); shifts and
@@ -347,6 +349,14 @@ const OperatorNodeComponent: React.FC<KindNodeProps> = ({
                   </div>
                 ))}
             </div>
+          )}
+          {/* The gate or shift symbol (GATES.md, "Gate icons"): the container's last child,
+              absolutely positioned against BaseNode's container like the spinner, so it takes no
+              space and nothing moves */}
+          {iconKind !== null && (
+            <span className={styles.cornerIcon} aria-hidden="true">
+              <GateIcon kind={iconKind} size="corner" />
+            </span>
           )}
         </div>
       </BaseNode>
