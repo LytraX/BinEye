@@ -2,9 +2,10 @@ name: Build
 
 # Every artifact of a release, built from one commit: the web app, the VS Code extension (.vsix),
 # Windows (x64 and arm64: NSIS installer, portable exe, MSIX for the Store), macOS (arm64 and x64
-# zips, ad-hoc signed) and the Linux AppImage. Runs on a v* tag (the release), or by hand on any
-# branch with platform toggles (the web app and the .vsix are always built). Nothing is deployed or
-# published here: deploy and publishing are separate manual workflows. Artifacts are kept 7 days.
+# zips, ad-hoc signed), the Linux AppImage and the Linux snap (packed from the AppImage's binary).
+# Runs on a v* tag (the release), or by hand on any branch with platform toggles (the web app and
+# the .vsix are always built). Nothing is deployed or published here: deploy and publishing are
+# separate manual workflows. Artifacts are kept 7 days.
 
 on:
   push:
@@ -23,6 +24,10 @@ on:
         description: Linux (AppImage)
         type: boolean
         default: true
+      snap:
+        description: Linux snap (packed from the AppImage's binary; needs Linux)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -42,6 +47,11 @@ env:
   APPIMAGETOOL_SHA256: ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0
   APPIMAGE_RUNTIME_URL: https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-x86_64
   APPIMAGE_RUNTIME_SHA256: 2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d
+  # snapcraft for the snap job, pinned like appimagetool: a store revision has no release checksum,
+  # so the pin is the store's download URL and the store's own SHA3-384 of that file (the store
+  # keeps every revision at its URL: a retired revision of the track stays downloadable forever)
+  SNAPCRAFT_URL: https://api.snapcraft.io/api/v1/snaps/download/vMTKRaLjnOJQetI78HjntT37VuoyssFE_19387.snap
+  SNAPCRAFT_SHA3_384: 1048ca6da1ec3e51092889763491c8605af050a4c9a5e86c0e3a9277caf13f89052fe7ad004e740853339dd1c4ac37fd
 
 jobs:
   version:
@@ -486,10 +496,137 @@ jobs:
           # The newest glibc symbol the binary needs
           objdump -T build/BinEye | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -1
 
+      # The same binary, staged for the snap job: the dump source of snap/snapcraft.yaml is this
+      # usr/ tree plus the VERSION file the snap's metadata adopts (the desktop entry is not part
+      # of it - the snap carries its own in snap/gui)
+      - name: Stage the snap app dir
+        run: |
+          mkdir -p snap/app
+          cp -a AppDir/usr snap/app/
+          rm -rf snap/app/usr/share/applications
+          echo "$VERSION" > snap/app/VERSION
+          find snap/app -type f | sort
+
       - name: Upload
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: BinEye-${{ env.VERSION }}-linux
           path: out/
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload the snap app dir
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: BinEye-${{ env.VERSION }}-snap-app
+          path: snap/app/
+          if-no-files-found: error
+          retention-days: 7
+
+  snap:
+    name: snap
+    # needs linux: the snap carries the binary that job built. A run with linux off skips linux,
+    # and a skipped need skips this job - the dispatch input says it needs Linux
+    needs: [version, linux]
+    if: github.ref_type == 'tag' || inputs.snap
+    # ubuntu-24.04: the snap's base is core24 (the newest base whose GNOME platform ships
+    # libwebkit2gtk-4.1, which the web view needs); snapd is on the runner image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Download the app dir
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: BinEye-${{ env.VERSION }}-snap-app
+          path: snap/app
+
+      # The pinned snapcraft (env): the store's file for that revision, checked against the
+      # store's own SHA3-384 before it installs
+      - name: Install snapcraft
+        run: |
+          set -euo pipefail
+          snap="$RUNNER_TEMP/snapcraft.snap"
+          curl -fsSL -o "$snap" "$SNAPCRAFT_URL"
+          actual=$(openssl dgst -sha3-384 -r "$snap" | cut -d' ' -f1)
+          [ "$actual" = "$SNAPCRAFT_SHA3_384" ] || { echo "::error::snapcraft is $actual, not $SNAPCRAFT_SHA3_384"; exit 1; }
+          sudo snap install --dangerous --classic "$snap"
+          snapcraft --version
+
+      # snapcraft builds in an LXD container, what the gnome extension expects (its command-chain
+      # part installs into the container's /snap/command-chain - as root, in the container). The
+      # LXD setup is the one snapcore/action-build does: snap, init --auto, FORWARD ACCEPT for
+      # the bridge next to Docker's, and snapcraft run with the fresh lxd group membership.
+      # Pack from the repo root (snap/snapcraft.yaml): running it inside snap/ would mount that
+      # directory into the container under a path snapd's AppArmor denies (**/snap/**).
+      # The version travels through snap/app/VERSION (adopt-info), which the container sees.
+      - name: Pack
+        run: |
+          set -euo pipefail
+          command -v lxd > /dev/null 2>&1 || sudo snap install lxd
+          sudo lxd init --auto
+          sudo iptables -P FORWARD ACCEPT
+          sudo usermod -aG lxd "$USER"
+          sudo -u "$USER" -E env SNAPCRAFT_BUILD_ENVIRONMENT=lxd snapcraft pack
+          ls -l "bineye_${VERSION}_amd64.snap"
+
+      - name: Check the snap's contents
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends squashfs-tools
+          sq="$RUNNER_TEMP/sq"
+          unsquashfs -q -d "$sq" "bineye_${VERSION}_amd64.snap" meta/snap.yaml meta/gui/bineye.desktop meta/gui/bineye.png usr/bin/bineye
+          grep -qE "^version: \"?$VERSION\"?\$" "$sq/meta/snap.yaml"
+          grep -q '^confinement: strict$' "$sq/meta/snap.yaml"
+          grep -q '^base: core24$' "$sq/meta/snap.yaml"
+          grep -q '^Exec=bineye' "$sq/meta/gui/bineye.desktop"
+
+      # The start check (the app's own console goes to a debug.log next to its binary, which is
+      # read-only inside the snap): the embedded server's LISTEN socket is found with ss, asked
+      # for the page with curl, and the window is waited for with xdotool - on Xvfb, with the
+      # software rendering the runner's only renderer
+      - name: Start check
+        run: |
+          set -euo pipefail
+          fail() { echo "::error::$1"; exit 1; }
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xvfb xdotool curl iproute2
+          sudo snap install --dangerous "bineye_${VERSION}_amd64.snap"
+          snap list bineye
+          echo "connections:" && snap connections bineye
+          Xvfb :99 -screen 0 1280x800x24 >/dev/null 2>&1 &
+          export DISPLAY=:99
+          # no DRM on the runner (WebKitGTK's DMABUF renderer wants one); software GL otherwise
+          export WEBKIT_DISABLE_DMABUF_RENDERER=1
+          export LIBGL_ALWAYS_SOFTWARE=1
+          snap run bineye > "$RUNNER_TEMP/bineye.log" 2>&1 & app=$!
+          port=""
+          for _ in $(seq 1 60); do
+            kill -0 "$app" 2>/dev/null || { echo "snap run log:"; cat "$RUNNER_TEMP/bineye.log"; fail "the app exited before it served anything"; }
+            port=$(sudo ss -tlnp | awk '$1 == "LISTEN" && $0 ~ /\("bineye"/ { sub(/.*:/, "", $5); print $5; exit }')
+            [ -n "$port" ] && break
+            sleep 1
+          done
+          [ -n "$port" ] || fail "no listening socket within 60s"
+          echo "the embedded server listens on $port"
+          curl -fsS --max-time 15 "http://127.0.0.1:$port/" -o "$RUNNER_TEMP/index.html" || fail "the server refused the request for its page"
+          grep -qi html "$RUNNER_TEMP/index.html" || fail "the server did not answer with the app's page"
+          timeout 90 xdotool search --sync --name BinEye > /dev/null || fail "no BinEye window within 90s"
+          echo "the app served its page and opened its window"
+          kill "$app" 2>/dev/null || true
+          wait "$app" 2>/dev/null || true
+
+      - name: Upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: BinEye-${{ env.VERSION }}-snap
+          path: bineye_${{ env.VERSION }}_amd64.snap
           if-no-files-found: error
           retention-days: 7
