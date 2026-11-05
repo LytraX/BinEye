@@ -2,8 +2,9 @@ import React, { ComponentType } from 'react';
 import { BitOperation, BitOperations } from '@shared/tools/words/domain/blocks';
 
 /**
- * The gate and shift icons (GATES.md, "Gate icons"): ANSI/IEEE 91 distinctive shapes for the
- * gates, three bit cells under an arrow for the shifts and rotates.
+ * The gate, shift and composite icons (GATES.md, "Gate icons" and "Built-in composites"):
+ * ANSI/IEEE 91 distinctive shapes for the gates, three bit cells under an arrow for the shifts
+ * and rotates, a Σ box for the adders and a trapezoid for the multiplexer.
  *
  * They keep the export walker's rules (GATES.md, "Implementation form, and the export"): strokes
  * are `currentColor`, the body fill is the root's CSS `fill` with per-shape attributes, the stroke
@@ -29,9 +30,21 @@ const SHIFTS = {
   [BitOperations.RotateRight]: { arrow: 'rotate-right', cells: ['on', 'off', 'on'] },
 } as const;
 
+/**
+ * The composites' icons (GATES.md, "Built-in composites"): `HA` and `FA` the box with a Σ drawn
+ * as a path, `MUX` the trapezoid. The pins sit at the node's dot positions; the dots on the body
+ * already show the input count, as for the gates
+ */
+const COMPOSITES = {
+  [BitOperations.HalfAdder]: { shape: 'adder', left: [-8, 8], right: [-8, 8] },
+  [BitOperations.FullAdder]: { shape: 'adder', left: [-12, 0, 12], right: [-8, 8] },
+  [BitOperations.Mux]: { shape: 'mux', left: [-8, 8], right: [0] },
+} as const;
+
 type GateKind = keyof typeof GATES;
 type ShiftKind = keyof typeof SHIFTS;
-export type GateIconKind = GateKind | ShiftKind;
+type CompositeKind = keyof typeof COMPOSITES;
+export type GateIconKind = GateKind | ShiftKind | CompositeKind;
 
 /** Where the icon is drawn: the node body's corner, or a palette menu entry (task 3) */
 export type GateIconSize = 'corner' | 'menu';
@@ -41,10 +54,14 @@ export const GATE_ICON_STROKE_OPACITY = 0.75;
 
 /** The operations with an icon; every other operation has none */
 export function gateIconKind(operation: BitOperation): GateIconKind | null {
-  return operation in GATES || operation in SHIFTS ? (operation as GateIconKind) : null;
+  return operation in GATES || operation in SHIFTS || operation in COMPOSITES
+    ? (operation as GateIconKind)
+    : null;
 }
 
 const isGate = (kind: GateIconKind): kind is GateKind => kind in GATES;
+
+const isComposite = (kind: GateIconKind): kind is CompositeKind => kind in COMPOSITES;
 
 // Gate drawings in base units: a body 40 tall, its back at x = 0 and its centre at y = 0, two
 // inputs 16 apart (one on NOT). The dots on the node already show the input count
@@ -72,6 +89,10 @@ const GATE_SCALES: Record<GateIconSize, { scale: number; strokeWidth: number }> 
 const SHIFT_BOX = { width: 28, height: 20 };
 const SHIFT_STROKE = 1.6;
 
+// The composites are centred on the origin like the gates, in one 44 x 44 base-unit square: a
+// body or trapezoid 40 tall with pins 6 long, the same margin as a gate's viewBox
+const COMPOSITE_VIEW = 44;
+
 const round = (n: number) => +n.toFixed(2);
 
 /** The input pins' y, and where each meets the back of the shape (the OR back is a curve) */
@@ -94,6 +115,15 @@ function outputX(kind: GateKind) {
 /** The icon's viewBox, and its size on screen in CSS px at 100% zoom */
 export function gateIconGeometry(kind: GateIconKind, size: GateIconSize) {
   if (!isGate(kind)) {
+    if (isComposite(kind)) {
+      const { scale, strokeWidth } = GATE_SCALES[size];
+      return {
+        viewBox: [-COMPOSITE_VIEW / 2, -COMPOSITE_VIEW / 2, COMPOSITE_VIEW, COMPOSITE_VIEW],
+        width: round(COMPOSITE_VIEW * scale),
+        height: round(COMPOSITE_VIEW * scale),
+        strokeWidth,
+      };
+    }
     return {
       viewBox: [0, 0, SHIFT_BOX.width, SHIFT_BOX.height],
       width: SHIFT_BOX.width,
@@ -158,6 +188,33 @@ const ShiftDrawing: React.FC<{ kind: ShiftKind }> = ({ kind }) => {
   );
 };
 
+// The adders' box, tinted like the gate bodies, with the Σ inside drawn as a path — rule 5 of
+// "Implementation form" forbids `<text>`, and the export copies only strokes and fills
+const SIGMA = 'M5,-9 H-5 L0,0 L-5,9 H5';
+// The MUX trapezoid: the tall left edge carries the data pins, the short right one the output;
+// the stub below the bottom edge is SEL (GATES.md, "Multiplexer")
+const TRAPEZOID = 'M-16,-20 L16,-10 L16,10 L-16,20 Z';
+
+const CompositeDrawing: React.FC<{ kind: CompositeKind }> = ({ kind }) => {
+  const { shape, left, right } = COMPOSITES[kind];
+  const pins = [
+    ...left.map(y => `M${-COMPOSITE_VIEW / 2},${y} H-16`),
+    ...right.map(y => `M16,${y} H21`),
+    ...(shape === 'mux' ? ['M0,15 V21'] : []),
+  ].join(' ');
+  return (
+    <>
+      {shape === 'adder' ? (
+        <rect x={-16} y={-20} width={32} height={40} fillOpacity={0.35} />
+      ) : (
+        <path d={TRAPEZOID} fillOpacity={0.35} />
+      )}
+      {shape === 'adder' && <path d={SIGMA} fill="none" />}
+      <path d={pins} fill="none" />
+    </>
+  );
+};
+
 /**
  * One gate or shift icon as an inline `<svg>`. Its colours come from the element it sits in:
  * `color` for the outline and the CSS `fill` for the body tint
@@ -173,7 +230,13 @@ export const GateIcon: React.FC<{ kind: GateIconKind; size: GateIconSize }> = ({
         strokeLinecap="round"
         strokeLinejoin="round"
       >
-        {isGate(kind) ? <GateDrawing kind={kind} /> : <ShiftDrawing kind={kind} />}
+        {isGate(kind) ? (
+          <GateDrawing kind={kind} />
+        ) : isComposite(kind) ? (
+          <CompositeDrawing kind={kind} />
+        ) : (
+          <ShiftDrawing kind={kind} />
+        )}
       </g>
     </svg>
   );

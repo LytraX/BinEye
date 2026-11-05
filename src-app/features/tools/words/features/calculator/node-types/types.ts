@@ -150,6 +150,9 @@ export interface PaletteItem<O> {
   /** The menu's symbol column shows this icon (GATES.md, "Menus and toolbar"); without one and
    * with a `nameKey`, the chip of the mnemonic takes its place */
   icon?: ComponentType;
+  /** The group's menu draws a divider before this entry (GATES.md, "Menus and toolbar": the
+   * Logic menu sets the composites apart from the gates) */
+  dividerBefore?: boolean;
   /** Button colour when it isn't the kind's */
   colorToken?: NodeColorToken;
   /** The node links a number sheet: the entry opens a menu of number sheets first */

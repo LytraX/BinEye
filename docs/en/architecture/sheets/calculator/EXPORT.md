@@ -170,7 +170,7 @@ the node's world position from `engine.getNodeRect`:
 | `transform: rotate(...)` (mapper diamonds) | `rotate` on the `box` (degrees about its centre); the rect is the element's unrotated layout box, scaled by the transform's uniform scale (borders and radii too). A translation alone is in the measured rect already |
 | text node | `text` per line box: runs from `Range.getClientRects`, baseline = line top + font ascent, family/size/weight/style/colour/letter-spacing from computed style, `text-transform` applied, anchored by the block's `text-align` |
 | `input` (not `range`, not hidden or zero-size) | `text` with the input's value, placed by its padding and `text-align` |
-| inline `<svg>` (icons) | copied, scaled into its rect, `currentColor` resolved |
+| inline `<svg>` (icons, the gate icons) | copied, scaled into its rect, `currentColor` resolved |
 | `<canvas>` | its registered drawer run on an `SvgContext2D` in the canvas's CSS px (`offsetWidth` × `offsetHeight`; those of its `box` when it registered one), a `canvas` primitive placed at its rect (the box's); its clip-path ids are prefixed `c<n>-` (the n-th drawn canvas of the export). Without a drawer (or when the drawer throws), an `<image>` of the bitmap, and a development warning gives the count. Its own background is a `box` before it |
 | `data-export="skip"` | skipped with its subtree |
 | `display: none`, `opacity: 0` | skipped with the subtree |

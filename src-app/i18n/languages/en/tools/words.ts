@@ -151,6 +151,10 @@ export default {
       'bitwise-nand': 'NAND',
       'bitwise-nor': 'NOR',
       'bitwise-xnor': 'XNOR',
+      // composites (GATES.md, "Built-in composites")
+      'half-adder': 'HA',
+      'full-adder': 'FA',
+      mux: 'MUX',
     },
     // The names behind the symbols: palette entries only, never a node header or an export
     operationNames: {
@@ -196,6 +200,10 @@ export default {
       'bitwise-nand': 'Nand',
       'bitwise-nor': 'Nor',
       'bitwise-xnor': 'Xnor',
+      // composites
+      'half-adder': 'Half adder',
+      'full-adder': 'Full adder',
+      mux: 'Multiplexer',
     },
     // The five operation menu buttons on toolbar bar 1
     operationsMenu: {
@@ -245,6 +253,13 @@ export default {
       // the shift and rotate carry says which bit it is (spec tooltip table)
       lastBitShiftedOut: 'Last bit shifted out',
       wrappedBit: 'Bit that wrapped around',
+      // the composites (GATES.md, section 8 "i18n")
+      sumBits: 'Sum of each bit, carries left out',
+      carryOutBits: 'Carry of each bit, into the bit above',
+      carryInBits: 'Carry into each bit',
+      muxInput: 'Sent on when SEL picks this input',
+      muxSelect: 'Which input to send on, 0 is the top one',
+      selectedValue: 'The selected value',
     },
     // The body's amount control (OPERATION.md, "Amounts")
     operationAmount: 'Amount',
@@ -267,11 +282,14 @@ export default {
     operationWrap: 'Wrap at input width',
     /** The chip under DIV's remainder row: what integer division dropped */
     operationRemainder: 'Remainder',
+    /** The chip under the `HA` / `FA` carry row (GATES.md), as `operationRemainder` is DIV's */
+    operationCarry: 'Carry',
     // A port's tooltip while the port is invalid
     operationInvalid: {
       divideByZero: 'Division by zero',
       bitOutOfRange: "Bit is past the value's width",
       noSetBit: 'No bit is set',
+      noSuchInput: 'No input with this number',
     },
   },
 };

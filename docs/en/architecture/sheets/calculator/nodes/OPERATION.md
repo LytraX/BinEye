@@ -616,7 +616,8 @@ unconnected inputs ignored.
 | `bitwise-xor` | `XOR` | A, B, C..F, out | A ^ B ^ C... |
 | `bitwise-not` | `NOT` | A, out | `~A` masked to A's width |
 
-NAND, NOR, XNOR and buffer, the gate drawings and the composites are spec 2's. Two things this spec
+NAND, NOR, XNOR and buffer, the gate drawings and the composites are
+[spec 2's](GATES.md), "The new gates" and "Built-in composites". Two things this spec
 settles for them, so that spec 2 does not have to reopen them:
 
 - Gates are **unsigned** even when their operands are signed (see
@@ -853,7 +854,8 @@ proposed, bar 1:   ( Logic v )( Math v )( Bits v )( Compare v )( Width v )
 
 `operation` becomes five `PaletteGroup`s (`operation-logic`, `operation-math`, `operation-bits`,
 `operation-compare`, `operation-width`), each with a menu label, all on bar 1, in the order above. The
-kind stays one kind, and spec 2 adds the gates to `operation-logic` without adding a button. The counts,
+kind stays one kind, and spec 2 adds the gates to `operation-logic` without adding a button
+([Gates, Gate Icons and Composites](GATES.md), "Menus and toolbar"). The counts,
 from `node-types/palette.ts:54-77`: bar 0 is 2 direct buttons (`number`, and Number Link from the same
 group) plus the 5 group menus, and gains the [Switch](#10-the-switch-node) as its third direct button;
 bar 1 is 7 direct operation buttons, because the `operation` group has no `menu`, and becomes 5 menu

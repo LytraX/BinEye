@@ -8,12 +8,17 @@ import IconButton from '@mui/joy/IconButton';
 import Tooltip from '@mui/joy/Tooltip';
 import { CgMathMinus, CgMathPlus } from 'react-icons/cg';
 import type { OperationFlag, Resolution } from '@shared/format/document';
+import { BitOperations } from '@shared/tools/words/domain/blocks';
 import { CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
 import { useCalculatorStore } from '@/words/stores/calculator-store';
 import { CompactNumberView } from '@/words/ui/compact-number/compact-number-view';
 import {
+  carryAnchorId,
+  clampedInputCount,
+  detailRowMode,
   flagAnchorId,
   getNodeDynamicInputCountDefinitions,
+  hasCarryRow,
   TargetWidthControlState,
   operationFlagLabelKey,
   operationFlagMark,
@@ -59,6 +64,17 @@ const SX_STEPPER = {
   border: '1px solid var(--joy-palette-divider)',
   borderRadius: 'sm',
 } as const;
+
+/** The `MUX` starts growing at this many dots: 6 data inputs plus SEL (GATES.md, "Multiplexer") */
+const MUX_TALL_DOTS = 7;
+
+/**
+ * The value container's min-height while the growing MUX is shown: the usual 100 px value
+ * display plus the growth that keeps its 7 dots at the 14.6 px pitch a 6-input gate has on the
+ * 146 px body. The body of that node is 121.7 px tall and 7 dots need 146 px of it: the
+ * container grows 24.4 px, about 25 px on the node (measured in the browser)
+ */
+const MUX_TALL_VALUE_MIN_HEIGHT = 124.4;
 
 /**
  * The amount stepper (OPERATION.md, "Amounts"): always there on the six amount operations,
@@ -204,14 +220,21 @@ const OperatorNodeComponent: React.FC<KindNodeProps> = ({
   const { control: targetControl, setTargetBits } = useTargetWidthControl(node);
 
   // Each flag row anchors its dot on the right edge at the row's height (F7), like the Number
-  // node's Mapper label and the selector rows
+  // node's Mapper label and the selector rows. The composites' Carry row uses the same mechanism
+  // for its `carry-out` dot (GATES.md, "What a composite is in the model")
+  const carryRow = hasCarryRow(node.operation);
+  // The row to show, and what it shows (model.ts, `detailRowMode`): HA / FA keep the Carry row
+  // always, reading `?` with no value so the carry dot never moves; DIV's REMAINDER row only
+  // appears with a value (GATES.md, "Half adder", decided 2026-11-05)
+  const detailMode = detailRowMode(node.operation, detail);
   const anchorRefs = useMemo(() => {
     const refs = new Map<string, React.RefObject<HTMLElement | null>>();
     if (flagRows) {
       for (const flag of flags) refs.set(flagAnchorId(flag), React.createRef<HTMLSpanElement>());
     }
+    if (carryRow) refs.set(carryAnchorId(), React.createRef<HTMLDivElement>());
     return refs;
-  }, [flagRows, flags]);
+  }, [flagRows, flags, carryRow]);
 
   const handleFlagToggle = (flag: OperationFlag, on: boolean) => {
     updateOperationFlags(
@@ -231,6 +254,14 @@ const OperatorNodeComponent: React.FC<KindNodeProps> = ({
       updateNodeInputCount(node.id, newCount);
     }
   };
+
+  // The value container's minimum height grows with the dot count on one node only: the MUX at
+  // 6 data inputs (7 dots). Seven dots over the usual body would sit 12.2 px apart; the taller
+  // container keeps the 14.6 px pitch a 6-input gate has on the 146 px body, so the node grows
+  // about 25 px (GATES.md, "Multiplexer"). At 2 to 5 data inputs the pitch is already 14.5 px
+  // or more and the MUX is 360 x 146 like every other operation.
+  const muxTall =
+    node.operation === BitOperations.Mux && clampedInputCount(node) + 1 >= MUX_TALL_DOTS;
 
   return (
     <NodeShell
@@ -265,7 +296,10 @@ const OperatorNodeComponent: React.FC<KindNodeProps> = ({
               onIncrease={handleInputCountAdjust(1)}
             />
           )}
-          <div className={styles.valueContainer}>
+          <div
+            className={styles.valueContainer}
+            style={muxTall ? { minHeight: MUX_TALL_VALUE_MIN_HEIGHT } : undefined}
+          >
             {/* Value Display */}
             {value !== null ? (
               <div className={styles.valueDisplay}>
@@ -281,17 +315,35 @@ const OperatorNodeComponent: React.FC<KindNodeProps> = ({
               <div className={cc([styles.valueDisplay, styles.valueDisplayEmpty])}>?</div>
             )}
             {/* DIV: the remainder integer division dropped, so `2 / 84` reads `0` over a `2`
-                REMAINDER row, in the Number Monitor's row style */}
-            {value !== null && detail !== null && (
-              <div className={styles.detail}>
+                REMAINDER row, in the Number Monitor's row style. HA / FA: the same row reads the
+                per-bit Carry, and its `carry-out` dot is anchored to it as a flag dot rides its
+                option row (GATES.md, "What a composite is in the model"). On HA / FA the row is
+                always drawn - with no value it reads `?` (decided 2026-11-05), so the carry dot
+                never moves and the node never grows */}
+            {detailMode !== 'none' && (
+              <div
+                className={styles.detail}
+                ref={
+                  carryRow
+                    ? (anchorRefs.get(carryAnchorId()) as React.Ref<HTMLDivElement>)
+                    : undefined
+                }
+              >
+                {/* With no value the same view reads `?`, so the row's height and the dot on
+                    it are stable across the three states */}
                 <CompactNumberView
                   type="integer"
                   base={10}
-                  intValue={detail.value}
-                  bits={detail.bits}
-                  signed={detail.signed}
+                  intValue={detail?.value ?? 0n}
+                  bits={detail?.bits}
+                  signed={detail?.signed}
                   showBits={false}
-                  caption={t('tools.words.nodes.operationRemainder')}
+                  placeholder={detail === null ? '?' : undefined}
+                  caption={t(
+                    carryRow
+                      ? 'tools.words.nodes.operationCarry'
+                      : 'tools.words.nodes.operationRemainder'
+                  )}
                 />
               </div>
             )}

@@ -225,6 +225,10 @@ export const NODE_SUBTYPES = {
       'bitwise-nand',
       'bitwise-nor',
       'bitwise-xnor',
+      // composites (4.1, GATES.md "Built-in composites")
+      'half-adder',
+      'full-adder',
+      'mux',
     ],
     inKindName: false,
   },

@@ -11,6 +11,7 @@ import {
   amountControlState,
   AmountControlState,
   amountFamilyOf,
+  CARRY_OUT_PORT,
   createAmount,
   createTargetBits,
   flagPortValue,
@@ -46,7 +47,10 @@ export interface DynamicInputCountDefinition {
   maxInputs: number;
 }
 
-/** Whether the operation takes a variable number of inputs (AND, OR, XOR, NAND, NOR, XNOR: 2 to 6) */
+/**
+ * Whether the operation takes a variable number of inputs: AND, OR, XOR, NAND, NOR, XNOR (2 to 6)
+ * and the `mux`, whose count covers its data inputs only — `select` is always there
+ */
 function hasDynamicInputs(operation: BitOperation): boolean {
   return (
     operation === BitOperations.BitwiseAnd ||
@@ -54,8 +58,39 @@ function hasDynamicInputs(operation: BitOperation): boolean {
     operation === BitOperations.BitwiseXor ||
     operation === BitOperations.BitwiseNand ||
     operation === BitOperations.BitwiseNor ||
-    operation === BitOperations.BitwiseXnor
+    operation === BitOperations.BitwiseXnor ||
+    operation === BitOperations.Mux
   );
+}
+
+/** Whether the operation is the multiplexer */
+const isMuxOperation = (operation: BitOperation): boolean => operation === BitOperations.Mux;
+
+/** Whether the node shows the Carry row and exposes `carry-out`: `HA` and `FA` (GATES.md) */
+export function hasCarryRow(operation: BitOperation): boolean {
+  return operation === BitOperations.HalfAdder || operation === BitOperations.FullAdder;
+}
+
+/**
+ * What the operation's detail row shows (GATES.md, "Half adder", decided 2026-11-05): `HA` and
+ * `FA` keep their Carry row even with no value, reading `?`, so the anchored `carry-out` dot
+ * never moves; `DIV`'s REMAINDER row appears only with a value; the operations that show no
+ * row at all - everything else - are `'none'`. (`detail()` only ever returns a value for
+ * these three, so this is the full table, not a defense against other combinations.)
+ */
+export function detailRowMode(
+  operation: BitOperation,
+  detail: ComputedValue
+): 'value' | 'empty' | 'none' {
+  if (hasCarryRow(operation)) {
+    return detail !== null ? 'value' : 'empty';
+  }
+  return operation === BitOperations.Div && detail !== null ? 'value' : 'none';
+}
+
+/** The id of the body row the carry dot is anchored to (the anchorRefs key, like `flagAnchorId`) */
+export function carryAnchorId(): string {
+  return 'carry-row';
 }
 
 export function getNodeDynamicInputCountDefinitions(
@@ -102,11 +137,24 @@ function isUnaryOperation(operation: BitOperation): boolean {
 /** Receivers of the input gates (AND .. XNOR), in order; the node uses the first `inputCount` */
 const AND_OR_XOR_INPUTS = ['a', 'b', 'c', 'd', 'e', 'f'].map(label => `input-${label}`);
 
+/**
+ * The node's input count, clamped to 2..6 by the model (GATES.md, "What the 4.1 build does"):
+ * the dots drawn always match the range `mux` accepts, even on a hand-edited file. A stored
+ * count is never rewritten; only the ports the model builds are clamped.
+ */
+export function clampedInputCount(node: OperationNode): number {
+  const count = node.inputCount ?? 2;
+  return Math.min(6, Math.max(2, Math.floor(count)));
+}
+
 /** The operation's receiver port ids, in order (what `compute` reads) */
 function receiverPorts(node: OperationNode): string[] {
   if (isUnaryOperation(node.operation)) return ['input-a'];
   if (hasDynamicInputs(node.operation)) {
-    return AND_OR_XOR_INPUTS.slice(0, node.inputCount ?? 2);
+    const ports = AND_OR_XOR_INPUTS.slice(0, clampedInputCount(node));
+    // the MUX keeps its `select` behind the data ports; `setInputCount` compares port sets and
+    // so never drops it (GATES.md, "Multiplexer")
+    return isMuxOperation(node.operation) ? [...ports, 'select'] : ports;
   }
   return ['input-a', 'input-b'];
 }
@@ -247,6 +295,26 @@ const COMPARE_WIDTH_PORT_TOOLTIPS: Partial<
   [BitOperations.AsUnsigned]: SIGN_PORT_TOOLTIPS,
 };
 
+/** The composites' tooltips (GATES.md, section 8 "i18n"); SEL and the carry row read below */
+const COMPOSITE_PORT_TOOLTIPS: Partial<
+  Record<BitOperation, { a: TranslationKey; b?: TranslationKey; output: TranslationKey }>
+> = {
+  [BitOperations.HalfAdder]: {
+    a: 'tools.words.nodes.operationPort.firstValue',
+    b: 'tools.words.nodes.operationPort.secondValue',
+    output: 'tools.words.nodes.operationPort.sumBits',
+  },
+  [BitOperations.FullAdder]: {
+    a: 'tools.words.nodes.operationPort.firstValue',
+    b: 'tools.words.nodes.operationPort.secondValue',
+    output: 'tools.words.nodes.operationPort.sumBits',
+  },
+  [BitOperations.Mux]: {
+    a: 'tools.words.nodes.operationPort.value',
+    output: 'tools.words.nodes.operationPort.selectedValue',
+  },
+};
+
 /**
  * Port labels that are words, not letters (OPERATION.md, "Ports"): an amount operation names its
  * amount, and the three arithmetic operations whose order matters name their roles, so crossed
@@ -349,7 +417,8 @@ export const operationModel: NodeKindModel<'operation', OperationNode, Operation
     const tooltips =
       ARITHMETIC_PORT_TOOLTIPS[operation] ??
       BITS_PORT_TOOLTIPS[operation] ??
-      COMPARE_WIDTH_PORT_TOOLTIPS[operation];
+      COMPARE_WIDTH_PORT_TOOLTIPS[operation] ??
+      COMPOSITE_PORT_TOOLTIPS[operation];
     const result: ConnectionPointDefinition['description'] = {
       key: tooltips?.output ?? 'tools.words.nodes.operationPort.result',
     };
@@ -363,6 +432,22 @@ export const operationModel: NodeKindModel<'operation', OperationNode, Operation
       description: result,
     });
     definitions.push(...flagPortDefinitions(node));
+    // The composites' second output rides the Carry row exactly as a flag port rides its option
+    // row (GATES.md, "What a composite is in the model"): anchored, no label of its own
+    if (hasCarryRow(operation)) {
+      definitions.push({
+        id: CARRY_OUT_PORT,
+        type: 'transmitter',
+        x: 1,
+        y: 0.5, // until the row is measured, and in the export: beside the sum dot
+        positionMode: 'anchor',
+        anchorId: carryAnchorId(),
+        anchorAlign: null,
+        anchorVerticalAlign: 'center',
+        dataType: 'number',
+        description: { key: 'tools.words.nodes.operationPort.carryOutBits' },
+      });
+    }
 
     // Unary operations (NOT, negate, absolute, counting, width and sign) have one input
     if (isUnaryOperation(operation)) {
@@ -381,24 +466,72 @@ export const operationModel: NodeKindModel<'operation', OperationNode, Operation
             : undefined,
       });
     }
-    // Operations that support dynamic input count (AND, OR, XOR, NAND, NOR, XNOR)
+    // Operations with dynamic input count: the input gates, and the `mux` with its data ports
+    // and `select` (GATES.md, "Multiplexer")
     else if (hasDynamicInputs(operation)) {
-      const inputCount = node.inputCount ?? 2; // Default to 2 inputs
+      const inputCount = clampedInputCount(node);
+      const mux = isMuxOperation(operation);
+      // all the MUX's dots, SEL included, spread by AND's formula for `inputCount + 1` inputs
+      const spread = mux ? inputCount + 1 : inputCount;
+      const spreadY = (i: number) => 0.25 + (i / (spread - 1)) * 0.6; // Distribute evenly from 0.2 to 0.8
 
       for (let i = 0; i < inputCount; i++) {
-        const yPosition = inputCount === 1 ? 0.5 : 0.25 + (i / (inputCount - 1)) * 0.6; // Distribute evenly from 0.2 to 0.8
         const letterId = numberToAZBase(i + 1, { letterCase: 'lower' });
 
         definitions.push({
           id: `input-${letterId}`,
           type: 'receiver',
           x: 0,
-          y: yPosition,
+          y: spreadY(i),
           dataType: 'number',
-          label: letterId.toUpperCase(),
-          description: { key: 'tools.words.nodes.operationPort.value' },
+          // a mux picks by number, so its data inputs are labelled `0` .. `5` (decided 2026-11-05)
+          label: mux ? String(i) : letterId.toUpperCase(),
+          description: {
+            key: mux
+              ? 'tools.words.nodes.operationPort.muxInput'
+              : 'tools.words.nodes.operationPort.value',
+          },
         });
       }
+      if (mux) {
+        definitions.push({
+          id: 'select',
+          type: 'receiver',
+          x: 0,
+          y: spreadY(inputCount), // the lowest dot
+          dataType: 'number',
+          label: 'SEL',
+          description: { key: 'tools.words.nodes.operationPort.muxSelect' },
+          invalidDescription: { key: 'tools.words.nodes.operationInvalid.noSuchInput' },
+        });
+      }
+    }
+    // The half and full adder (GATES.md): A and B at the two-input positions, FA spreading
+    // A / B / CIN by AND's formula for three inputs; `CIN` names a role, so it is a word label
+    else if (hasCarryRow(operation)) {
+      const three = operation === BitOperations.FullAdder;
+      const spreadY = (i: number) => 0.25 + (i / 2) * 0.6;
+      const cin: [string, string, TranslationKey] = [
+        'carry-in',
+        'CIN',
+        'tools.words.nodes.operationPort.carryInBits',
+      ];
+      const receivers: [string, string, TranslationKey][] = [
+        ['input-a', 'A', 'tools.words.nodes.operationPort.firstValue'],
+        ['input-b', 'B', 'tools.words.nodes.operationPort.secondValue'],
+        ...(three ? [cin] : []),
+      ];
+      receivers.forEach(([id, label, key], i) =>
+        definitions.push({
+          id,
+          type: 'receiver',
+          x: 0,
+          y: three ? spreadY(i) : 0.35 + i * 0.3,
+          dataType: 'number',
+          label,
+          description: { key },
+        })
+      );
     }
     // Binary operations have two inputs
     else {
@@ -439,11 +572,15 @@ export const operationModel: NodeKindModel<'operation', OperationNode, Operation
   },
 
   compute(node, inputs) {
-    const { value, flags } = computeOperation(node, inputs);
+    const { value, flags, extra } = computeOperation(node, inputs);
     const entries: [string, ComputedValue][] = [['output', value]];
     for (const flag of flagsFor(node)) {
       // A flag is a 1-bit unsigned value; with no result the flag ports carry nothing
       entries.push([flag, value === null ? null : flagPortValue(flags?.[flag])]);
+    }
+    if (extra) {
+      // The composites' `carry-out` (GATES.md); like a flag, it carries nothing without a result
+      entries.push(...Object.entries(extra));
     }
     return entries;
   },
@@ -455,9 +592,16 @@ export const operationModel: NodeKindModel<'operation', OperationNode, Operation
   detail(node, ports) {
     // DIV shows its remainder under the quotient: integer division drops the fraction, and the
     // body says what was dropped (`2 / 84` reads `0`, remainder `2`)
-    if (node.operation !== BitOperations.Div) return null;
-    if (!ports?.get('output')) return null;
-    return mod(ports.get('input-a') ?? null, ports.get('input-b') ?? null).value;
+    if (node.operation === BitOperations.Div) {
+      if (!ports?.get('output')) return null;
+      return mod(ports.get('input-a') ?? null, ports.get('input-b') ?? null).value;
+    }
+    // `HA` and `FA` show their carry under the sum, in the same row style (GATES.md, "Half
+    // adder"): the value of the anchored `carry-out` port
+    if (hasCarryRow(node.operation)) {
+      return ports?.get(CARRY_OUT_PORT) ?? null;
+    }
+    return null;
   },
 
   invalidPorts(node, { portValues }) {
@@ -487,6 +631,14 @@ export const operationModel: NodeKindModel<'operation', OperationNode, Operation
         if (a === null || a === undefined) return [];
         const raw = b.value & ((1n << BigInt(b.bits)) - 1n);
         return raw >= BigInt(a.bits) ? ['input-b'] : [];
+      }
+      // `mux` with SEL at or past the number of data inputs: invalid, SEL's dot red, no result
+      // (GATES.md, "Multiplexer"); the unselected inputs play no part
+      case BitOperations.Mux: {
+        const sel = at('select');
+        if (sel === null) return [];
+        const index = sel.value & ((1n << BigInt(sel.bits)) - 1n);
+        return index >= BigInt(clampedInputCount(node)) ? ['select'] : [];
       }
       default:
         return [];
@@ -552,6 +704,13 @@ function computeOperation(node: OperationNode, inputs: NodeInputs): OperationOut
     targetBits: node.targetBits,
     // A value can only arrive over a wire, so either mark means `input-b` is connected
     bConnected: inputs.source('input-b') !== undefined || inputs.value('input-b') !== null,
+    // The composites' operands (GATES.md): the full adder's carry-in, the mux's SEL and its data
+    // inputs by position, gaps kept — the picked slot being empty is what decides the value
+    cin: inputs.value('carry-in'),
+    select: inputs.value('select'),
+    data: isMuxOperation(node.operation)
+      ? AND_OR_XOR_INPUTS.slice(0, clampedInputCount(node)).map(port => inputs.value(port))
+      : [],
   };
   return compute(operands);
 }
@@ -564,9 +723,9 @@ const FLAG_COPY_WORDS: Record<OperationFlag, string> = {
 };
 
 /**
- * "Copy all values" of an operation: `Value: <v>` the body shows, plus one line per flag that is
- * switched on, with the 1 or 0 on its dot; `null` without a result (OPERATION.md, "More menu,
- * copy text, export").
+ * "Copy all values" of an operation: `Value: <v>` the body shows, plus the `HA` / `FA` carry line
+ * and one line per flag that is switched on, with its value on the dot; `null` without a result
+ * (OPERATION.md, "More menu, copy text, export"; GATES.md, "Half adder").
  */
 export function operationCopyText(
   node: OperationNode,
@@ -579,6 +738,14 @@ export function operationCopyText(
   const top = 1n << BigInt(value.bits - 1);
   const shown = value.signed && (pattern & top) !== 0n ? pattern - (mask + 1n) : pattern;
   const lines = [`Value: ${shown}`];
+  // `HA` and `FA` copy the Carry row under the sum, as the flag lines below do (GATES.md,
+  // "Half adder"); the carry is unsigned, so its pattern is the number
+  if (hasCarryRow(node.operation)) {
+    const carry = ports?.get(CARRY_OUT_PORT);
+    if (carry !== null && carry !== undefined) {
+      lines.push(`${FLAG_COPY_WORDS.carry}: ${carry.value & ((1n << BigInt(carry.bits)) - 1n)}`);
+    }
+  }
   for (const flag of flagsFor(node)) {
     lines.push(`${FLAG_COPY_WORDS[flag]}: ${ports?.get(flag)?.value === 1n ? 1 : 0}`);
   }

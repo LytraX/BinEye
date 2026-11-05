@@ -439,7 +439,7 @@ describe('document codec: v2', () => {
     });
   });
 
-  describe('the gates NAND, NOR and XNOR (GATES.md, "Fixtures")', () => {
+  describe('the gates and the composites (GATES.md, "Fixtures")', () => {
     const name = 'edge-cases/v2-gates-composites.words.bineye';
     const nodesOf = (doc: DocumentV2) => (doc.sheets[0] as { nodes: NodeV2[] }).nodes;
 
@@ -453,12 +453,24 @@ describe('document codec: v2', () => {
         { id: 'g1', type: 'operation', x: 400, y: 0, operation: 'bitwise-nand', inputCount: 3 },
         { id: 'g2', type: 'operation', x: 400, y: 200, operation: 'bitwise-nor', inputCount: 2 },
         { id: 'g3', type: 'operation', x: 400, y: 400, operation: 'bitwise-xnor', inputCount: 2 },
+        { id: 'ha', type: 'operation', x: 400, y: 600, operation: 'half-adder' },
+        { id: 'fa', type: 'operation', x: 800, y: 600, operation: 'full-adder' },
+        { id: 'mux1', type: 'operation', x: 400, y: 900, operation: 'mux', inputCount: 2 },
       ]);
       const edges = (doc.sheets[0] as { edges: object[] }).edges;
       expect(edges).toEqual(
         (JSON.parse(input) as { sheets: [{ edges: object[] }] }).sheets[0].edges
       );
-      expect(edges).toHaveLength(9);
+      expect(edges).toHaveLength(21);
+      // the composites' edges are ordinary edges naming new port ids (DOCUMENT_V2.md, "Edges")
+      expect(edges).toContainEqual({
+        from: { node: 'ha', port: 'carry-out' },
+        to: { node: 'fa', port: 'carry-in' },
+      });
+      expect(edges).toContainEqual({
+        from: { node: 'on', port: 'output' },
+        to: { node: 'mux1', port: 'select' },
+      });
       // the writer round-trips them, byte for byte
       expect(serializeDocument(doc)).toBe(JSON.stringify(JSON.parse(input), null, 2));
     });
@@ -468,6 +480,21 @@ describe('document codec: v2', () => {
         for (const node of [
           { id: 'g', type: 'operation', x: 0, y: 0, operation },
           { id: 'g', type: 'operation', x: 0, y: 0, operation, inputCount: 6 },
+        ]) {
+          expect(hasUnknownKind(node)).toBe(false);
+          const doc = read(v2Calculator([node]));
+          expect(isOpaqueNode(nodesOf(doc)[0])).toBe(false);
+          expect(nodesOf(doc)[0]).toEqual(node);
+        }
+      }
+    });
+
+    // GATES.md task 4: the composites are known ids too, and `mux` carries `inputCount`
+    it('each composite is known, with and without `inputCount`', () => {
+      for (const operation of ['half-adder', 'full-adder', 'mux']) {
+        for (const node of [
+          { id: 'c', type: 'operation', x: 0, y: 0, operation },
+          { id: 'c', type: 'operation', x: 0, y: 0, operation, inputCount: 2 },
         ]) {
           expect(hasUnknownKind(node)).toBe(false);
           const doc = read(v2Calculator([node]));
