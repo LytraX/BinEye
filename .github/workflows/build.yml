@@ -532,7 +532,9 @@ jobs:
     # ubuntu-24.04: the snap's base is core24 (the newest base whose GNOME platform ships
     # libwebkit2gtk-4.1, which the web view needs); snapd is on the runner image
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    # a cold LXD container: ubuntu base image + the gnome extension's gnome-46-2404-sdk
+    # build-snap (~700 MB) + the command-chain builds, before packing and the start check
+    timeout-minutes: 45
     env:
       VERSION: ${{ needs.version.outputs.version }}
     steps:
