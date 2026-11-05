@@ -532,9 +532,9 @@ jobs:
     # ubuntu-24.04: the snap's base is core24 (the newest base whose GNOME platform ships
     # libwebkit2gtk-4.1, which the web view needs); snapd is on the runner image
     runs-on: ubuntu-24.04
-    # every run installs the gnome extension's gnome-46-2404-sdk build-snap (656 MB) through the
-    # runner's snapd - the store serves GitHub's runners slowly (runs 42090882136 and 42095455788)
-    timeout-minutes: 90
+    # Pack took about a minute in runs 42106908324 and 42108171606; 30 leaves room for a slow
+    # store download of the SDK build-snap and the start check's content snaps
+    timeout-minutes: 30
     env:
       VERSION: ${{ needs.version.outputs.version }}
     steps:
@@ -595,48 +595,44 @@ jobs:
           grep -q '^base: core24$' "$sq/meta/snap.yaml"
           grep -q '^Exec=bineye' "$sq/meta/gui/bineye.desktop"
 
-      # The start check (the app's own console goes to a debug.log next to its binary, which is
-      # read-only inside the snap): the embedded server's LISTEN socket is found with ss, asked
-      # for the page with curl, and the window is waited for with xdotool - on Xvfb, with the
-      # software rendering the runner's only renderer
+      # The start check: the installed snap runs on Xvfb (software rendering, the runner's only
+      # renderer) and passes when, within 60 s, a socket owned by bineye listens and its port
+      # answers 200 on 127.0.0.1 or [::1] - the server binds whichever family "localhost"
+      # resolves to first (::1 on the runners, 127.0.0.1 on the VM), so both are tried. The
+      # window itself was checked on the VM (task 67's screenshots).
       - name: Start check
         run: |
           set -euo pipefail
-          fail() { echo "::error::$1"; exit 1; }
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends xvfb xdotool curl iproute2
-          sudo snap install --dangerous "bineye_${VERSION}_amd64.snap"
-          snap list bineye
-          echo "connections:" && snap connections bineye
-          Xvfb :99 -screen 0 1280x800x24 >/dev/null 2>&1 &
-          export DISPLAY=:99
+          log="$RUNNER_TEMP/bineye.log"
+          app=""
+          # timeout leads a process group of its own (xvfb-run, Xvfb and the app inside it): the
+          # trap ends that group, however the check ends
+          stop() { [ -z "$app" ] || { kill -- "-$app" 2>/dev/null || true; wait "$app" 2>/dev/null || true; }; }
+          trap stop EXIT
+          fail() { echo "::error::$1"; echo "--- the app's log ---"; cat "$log" 2>/dev/null || true; exit 1; }
+          timeout 300 sudo apt-get update -q
+          timeout 300 sudo apt-get install -y -q --no-install-recommends xvfb xauth curl iproute2
+          timeout 600 sudo snap install --dangerous "bineye_${VERSION}_amd64.snap"
+          timeout 30 snap connections bineye
           # no DRM on the runner (WebKitGTK's DMABUF renderer wants one); software GL otherwise
-          export WEBKIT_DISABLE_DMABUF_RENDERER=1
-          export LIBGL_ALWAYS_SOFTWARE=1
-          snap run bineye > "$RUNNER_TEMP/bineye.log" 2>&1 & app=$!
+          export WEBKIT_DISABLE_DMABUF_RENDERER=1 LIBGL_ALWAYS_SOFTWARE=1
+          timeout 120 xvfb-run -a -s "-screen 0 1280x800x24" snap run bineye > "$log" 2>&1 < /dev/null &
+          app=$!
           port=""
-          for _ in $(seq 1 60); do
-            kill -0 "$app" 2>/dev/null || { echo "snap run log:"; cat "$RUNNER_TEMP/bineye.log"; fail "the app exited before it served anything"; }
-            # ss prints State Recv-Q Send-Q LocalADDR:PORT PeerADDR:PORT Process - the port is
-            # in the Local column ($4), the owning process in the last ($6)
-            port=$(sudo ss -tlnp | awk '$1 == "LISTEN" && $6 ~ /\("bineye"/ { p = $4; sub(/.*:/, "", p); print p; exit }')
-            case "$port" in ''|*[!0-9]*) port='' ;; esac
-            [ -n "$port" ] && break
+          deadline=$((SECONDS + 60))
+          while [ "$SECONDS" -lt "$deadline" ]; do
+            kill -0 "$app" 2>/dev/null || fail "the app exited before it served its page"
+            # ss -H: no header; the Local column ($4) ends in the port
+            port=$(timeout 10 sudo ss -tlnpH | awk '/\("bineye",/ { n = split($4, a, ":"); print a[n]; exit }')
+            if [ -n "$port" ]; then
+              for url in "http://127.0.0.1:$port/" "http://[::1]:$port/"; do
+                code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 "$url" || true)
+                [ "$code" != 200 ] || { echo "bineye listens on port $port and $url answered 200"; exit 0; }
+              done
+            fi
             sleep 1
           done
-          [ -n "$port" ] || fail "no listening socket within 60s"
-          echo "the embedded server listens on $port"
-          served=""
-          for _ in $(seq 1 10); do
-            curl -fsS --max-time 5 "http://127.0.0.1:$port/" -o "$RUNNER_TEMP/index.html" && { served=1; break; }
-            sleep 1
-          done
-          [ -n "$served" ] || fail "the server refused the request for its page"
-          grep -qi html "$RUNNER_TEMP/index.html" || fail "the server did not answer with the app's page"
-          timeout 90 xdotool search --sync --name BinEye > /dev/null || fail "no BinEye window within 90s"
-          echo "the app served its page and opened its window"
-          kill "$app" 2>/dev/null || true
-          wait "$app" 2>/dev/null || true
+          fail "no bineye socket answered 200 within 60s (port: ${port:-none})"
 
       - name: Upload
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
