@@ -617,13 +617,21 @@ jobs:
           port=""
           for _ in $(seq 1 60); do
             kill -0 "$app" 2>/dev/null || { echo "snap run log:"; cat "$RUNNER_TEMP/bineye.log"; fail "the app exited before it served anything"; }
-            port=$(sudo ss -tlnp | awk '$1 == "LISTEN" && $0 ~ /\("bineye"/ { sub(/.*:/, "", $5); print $5; exit }')
+            # ss prints State Recv-Q Send-Q LocalADDR:PORT PeerADDR:PORT Process - the port is
+            # in the Local column ($4), the owning process in the last ($6)
+            port=$(sudo ss -tlnp | awk '$1 == "LISTEN" && $6 ~ /\("bineye"/ { p = $4; sub(/.*:/, "", p); print p; exit }')
+            case "$port" in ''|*[!0-9]*) port='' ;; esac
             [ -n "$port" ] && break
             sleep 1
           done
           [ -n "$port" ] || fail "no listening socket within 60s"
           echo "the embedded server listens on $port"
-          curl -fsS --max-time 15 "http://127.0.0.1:$port/" -o "$RUNNER_TEMP/index.html" || fail "the server refused the request for its page"
+          served=""
+          for _ in $(seq 1 10); do
+            curl -fsS --max-time 5 "http://127.0.0.1:$port/" -o "$RUNNER_TEMP/index.html" && { served=1; break; }
+            sleep 1
+          done
+          [ -n "$served" ] || fail "the server refused the request for its page"
           grep -qi html "$RUNNER_TEMP/index.html" || fail "the server did not answer with the app's page"
           timeout 90 xdotool search --sync --name BinEye > /dev/null || fail "no BinEye window within 90s"
           echo "the app served its page and opened its window"
