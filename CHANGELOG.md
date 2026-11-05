@@ -12,14 +12,39 @@ own; their changes are listed under the release they lead to. Versions follow
 
 ## Unreleased
 
+**Why 4.1 after 2.0.** BinEye's version numbers now continue its whole history: BinEye 1 (Visual
+Basic, 1999) and BinEye 2 (C++, 2007) came before this rewrite, whose 1.x and 2.0.0 releases count
+as versions 3 and 4. So the release after 2.0.0 is 4.1.0. Nothing is skipped or missing, and the
+document format is unchanged: 4.1 opens and saves the same files as 2.0.
+
 ### Added
 
+- Calculator sheets get many new operations:
+  - arithmetic: add, subtract, multiply, divide (with its remainder), modulo, negate, absolute
+    value, minimum and maximum, with optional carry, borrow and overflow outputs;
+  - bits: rotate left and right, count the set bits, leading and trailing zeros, the highest set
+    bit, parity, and read a single bit;
+  - compare: equal, not equal, less than, less than or equal;
+  - width and sign: sign-extend, zero-extend, truncate, resize, and mark a value signed or
+    unsigned.
+- The NAND, NOR and XNOR gates, and three ready-made circuits: the half adder, the full adder
+  (each with its carry) and the multiplexer.
+- The Switch, an input you flip between 0 and 1, and the LED monitor, which lights up when its value
+  isn't zero (green, red, amber or blue).
+- The operation nodes and the add menus show gate and shift symbols, and the operations are
+  grouped in five menus: Logic, Math, Bits, Compare and Width.
+- Linux: BinEye in the Snap Store (`snap install bineye`), beside the AppImage.
 - Windows on ARM: native arm64 installer, portable exe and Store package. On an ARM
   Windows PC BinEye now runs native instead of emulated; the Store picks the package
   for your PC, and the install guide tells which download fits which machine.
 
 ### Changed
 
+- A right shift (`>>`) now keeps the sign of a signed value all the way along a chain of
+  operations. In 2.0 only the first operation after a signed Number knew the sign, so a second
+  shift filled with zeros: two `>>` by 1 on -128 gave 96, and now give -32 (an 8-bit example).
+- An exported calculator sheet now draws the option rows of its nodes (amounts, widths, LED colors)
+  as they look on screen.
 - The developer console (F12, right-click Inspect) is open only in development builds of BinEye;
   the released app no longer opens it.
 - Desktop and the installed web app: starting BinEye without a file now opens straight into the

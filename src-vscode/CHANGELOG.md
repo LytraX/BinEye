@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased
+
+The version after 2.0.0 is 4.1.0: BinEye's version numbers now continue its whole history (BinEye 1
+in 1999 and BinEye 2 in 2007 came first, so this rewrite's 1.x and 2.0 count as 3 and 4). The
+document format is unchanged.
+
+- **New calculator operations:** arithmetic (with optional carry, borrow and overflow outputs),
+  bit counting and rotates, compares, and width and sign changes.
+- **NAND, NOR and XNOR gates**, and ready-made half adders, full adders and multiplexers.
+- **The Switch** (an input you flip between 0 and 1) and **the LED monitor**.
+- Gate and shift symbols on the nodes, and the operations grouped in five menus: Logic, Math, Bits,
+  Compare and Width.
+- A right shift (`>>`) keeps the sign of a signed value along a chain of operations; in 2.0 a second
+  shift filled with zeros.
+- Exports draw the nodes' option rows as they look on screen.
+
 ## 2.0.0
 
 The extension and the BinEye app now share their version.
