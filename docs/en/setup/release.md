@@ -54,14 +54,16 @@ Worked with `2.0.0`; substitute the version.
    gh run watch <run id>
    ```
 
-   All six artifacts must exist: `BinEye-2.0.0-{web,windows,windows-arm64,macos,linux}`,
-   `bineye-2.0.0-vsix`.
+   All seven artifacts must exist: `BinEye-2.0.0-{web,windows,windows-arm64,macos,linux,snap}`,
+   `bineye-2.0.0-vsix` (and `BinEye-2.0.0-snap-app`, the intermediate app dir the snap packs).
 7. [ ] Test the artifacts on the machines - this PC (portable exe) and the clean Hyper-V VM
    **"Windows 10 MSIX packaging environment"** (no VC++ runtime: installer, portable exe and the
    MSIX, signed with `scripts/sign-msix.ps1` for sideloading), the **Win11 ARM64** VM (loopbus
    guest `win11arm`: the arm64 portable, installer and MSIX natively, the x64 installer emulated),
    `ssh LtrxMM` (Apple Silicon: the arm64 zip natively, the x64 zip under Rosetta), the Hyper-V VM
-   **Ubuntu 24.04** (`ssh LtrxUbuntuVM`, the AppImage). Each one opens the 1.5.4 fixture document:
+   **Ubuntu 24.04** (`ssh LtrxUbuntuVM`, the AppImage; and the snap, installed straight from the
+   artifact with `sudo snap install --dangerous bineye_2.0.0_amd64.snap`). Each one opens the
+   1.5.4 fixture document:
 
    ```sh
    gh run download <run id> --dir <folder>
@@ -80,7 +82,7 @@ Worked with `2.0.0`; substitute the version.
 9. [ ] Fixes go as PRs into `release/2.0`, then build the branch and deploy it to `next` again:
 
    ```sh
-   gh workflow run build.yml --ref release/2.0        # add -f macos=true to include macOS
+   gh workflow run build.yml --ref release/2.0        # add -f macos=true -f snap=true to include them
    ```
 
 ## Release
@@ -123,8 +125,21 @@ Worked with `2.0.0`; substitute the version.
 
     Open VSX publishes in the same run; it needs the `OVSX_PAT` secret while the repository is
     private (README → Open VSX checklist). Skip it with `-f openvsx=false`.
-15. [ ] Merge `release/2.0` back into `master` (PR).
-16. [ ] After the release: the blog post (lytrax.io) and the BinEye Reddit thread. `SHA256SUMS`,
+15. [ ] **Snap Store.** Dry run first (it checks the run, the tag and the snap's own metadata and
+    prints the upload command); then publish. `publish-snap.yml` uploads the run's
+    `BinEye-2.0.0-snap` file, unchanged, to the `stable` channel. First time only: the `bineye`
+    name must be registered in the Store and the store account's login stored in the
+    `SNAPCRAFT_STORE_CREDENTIALS` secret (README → *Publishing the snap*):
+
+    ```sh
+    gh workflow run publish-snap.yml -f run-id=<run of tag v2.0.0>                    # dry run: all checks
+    gh workflow run publish-snap.yml -f run-id=<run of tag v2.0.0> -f dry-run=false   # publish
+    ```
+
+    The Store can hold the first release of a new name for review. Afterwards:
+    `https://snapcraft.io/bineye` shows 2.0.0 on `stable` and `sudo snap install bineye` gets it.
+16. [ ] Merge `release/2.0` back into `master` (PR).
+17. [ ] After the release: the blog post (lytrax.io) and the BinEye Reddit thread. `SHA256SUMS`,
     `latest.json` and the download redirects were written by `deploy.yml` - nothing manual there.
 
 ## Hotfix (2.0.1)
@@ -140,5 +155,6 @@ days):
 3. [ ] `gh workflow run deploy.yml -f target=production -f run-id=<run of tag v2.0.1>` - it
    updates the redirects and `latest.json`. No Cloudflare purge (already done in 2.0).
 4. [ ] The extension changed: run `publish-extension.yml`. The app changed: upload the new MSIX
-   in Partner Center.
+   in Partner Center, and publish the new snap with `publish-snap.yml` (Linux users on `stable`
+   get it with their next snapd refresh).
 5. [ ] Merge `release/2.0` back into `master`.

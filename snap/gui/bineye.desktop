@@ -1,0 +1,12 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=BinEye
+Comment=Utilities to manipulate, view and analyze binary data
+Exec=bineye %f
+Icon=${SNAP}/meta/gui/bineye.png
+Terminal=false
+Categories=Development;
+Keywords=binary;hex;editor;viewer;utility;
+StartupWMClass=BinEye
+MimeType=application/x-bineye;

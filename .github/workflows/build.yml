@@ -2,9 +2,10 @@ name: Build
 
 # Every artifact of a release, built from one commit: the web app, the VS Code extension (.vsix),
 # Windows (x64 and arm64: NSIS installer, portable exe, MSIX for the Store), macOS (arm64 and x64
-# zips, ad-hoc signed) and the Linux AppImage. Runs on a v* tag (the release), or by hand on any
-# branch with platform toggles (the web app and the .vsix are always built). Nothing is deployed or
-# published here: deploy and publishing are separate manual workflows. Artifacts are kept 7 days.
+# zips, ad-hoc signed), the Linux AppImage and the Linux snap (packed from the AppImage's binary).
+# Runs on a v* tag (the release), or by hand on any branch with platform toggles (the web app and
+# the .vsix are always built). Nothing is deployed or published here: deploy and publishing are
+# separate manual workflows. Artifacts are kept 7 days.
 
 on:
   push:
@@ -23,6 +24,10 @@ on:
         description: Linux (AppImage)
         type: boolean
         default: true
+      snap:
+        description: Linux snap (packed from the AppImage's binary; needs Linux)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -42,6 +47,11 @@ env:
   APPIMAGETOOL_SHA256: ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0
   APPIMAGE_RUNTIME_URL: https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-x86_64
   APPIMAGE_RUNTIME_SHA256: 2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d
+  # snapcraft for the snap job, pinned like appimagetool: a store revision has no release checksum,
+  # so the pin is the store's download URL and the store's own SHA3-384 of that file (the store
+  # keeps every revision at its URL: a retired revision of the track stays downloadable forever)
+  SNAPCRAFT_URL: https://api.snapcraft.io/api/v1/snaps/download/vMTKRaLjnOJQetI78HjntT37VuoyssFE_19387.snap
+  SNAPCRAFT_SHA3_384: 1048ca6da1ec3e51092889763491c8605af050a4c9a5e86c0e3a9277caf13f89052fe7ad004e740853339dd1c4ac37fd
 
 jobs:
   version:
@@ -486,10 +496,148 @@ jobs:
           # The newest glibc symbol the binary needs
           objdump -T build/BinEye | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -1
 
+      # The same binary, staged for the snap job: the dump source of snap/snapcraft.yaml is this
+      # usr/ tree plus the VERSION file the snap's metadata adopts (the desktop entry is not part
+      # of it - the snap carries its own in snap/gui)
+      - name: Stage the snap app dir
+        run: |
+          mkdir -p snap/app
+          cp -a AppDir/usr snap/app/
+          rm -rf snap/app/usr/share/applications
+          echo "$VERSION" > snap/app/VERSION
+          find snap/app -type f | sort
+
       - name: Upload
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: BinEye-${{ env.VERSION }}-linux
           path: out/
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload the snap app dir
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: BinEye-${{ env.VERSION }}-snap-app
+          path: snap/app/
+          if-no-files-found: error
+          retention-days: 7
+
+  snap:
+    name: snap
+    # needs linux: the snap carries the binary that job built. A run with linux off skips linux,
+    # and a skipped need skips this job - the dispatch input says it needs Linux
+    needs: [version, linux]
+    if: github.ref_type == 'tag' || inputs.snap
+    # ubuntu-24.04: the snap's base is core24 (the newest base whose GNOME platform ships
+    # libwebkit2gtk-4.1, which the web view needs); snapd is on the runner image
+    runs-on: ubuntu-24.04
+    # Pack took about a minute in runs 42106908324 and 42108171606; 30 leaves room for a slow
+    # store download of the SDK build-snap and the start check's content snaps
+    timeout-minutes: 30
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Download the app dir
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: BinEye-${{ env.VERSION }}-snap-app
+          path: snap/app
+
+      # The pinned snapcraft (env): the store's file for that revision, checked against the
+      # store's own SHA3-384 before it installs
+      - name: Install snapcraft
+        run: |
+          set -euo pipefail
+          snap="$RUNNER_TEMP/snapcraft.snap"
+          curl -fsSL -o "$snap" "$SNAPCRAFT_URL"
+          actual=$(openssl dgst -sha3-384 -r "$snap" | cut -d' ' -f1)
+          [ "$actual" = "$SNAPCRAFT_SHA3_384" ] || { echo "::error::snapcraft is $actual, not $SNAPCRAFT_SHA3_384"; exit 1; }
+          sudo snap install --dangerous --classic "$snap"
+          snapcraft --version
+
+      # snapcraft builds on the runner itself (SNAPCRAFT_BUILD_ENVIRONMENT=host, its
+      # --destructive-mode): the pinned snapcraft, the same parts - the gnome extension's
+      # command-chain part and its build-snap and content snaps install into the runner's own
+      # snapd, which does reach the store. Building in an LXD container instead (the usual way)
+      # hangs on GitHub's runners: the container's snapd never finished those installs (runs
+      # 42090882136 and 42095455788 died in "Installing build-snaps" after 15 and 34 min).
+      # In host mode snapcraft drives snapd and apt directly and does not elevate itself, so it
+      # runs as root - unprivileged it fails on the first snap install (run 42104421183: "Error
+      # installing snap 'gtk-common-themes'"). mksquashfs (squashfs-tools) packs the snap. Pack
+      # from the repo root: that is where the dump part's source snap/app and snap/app/VERSION
+      # (adopt-info) resolve from.
+      # artifacts carry no unix permission bits (upload-artifact hands the binary over 644) -
+      # snap pack demands a world-readable executable inside the snap
+      - name: Pack
+        run: |
+          set -euo pipefail
+          chmod 755 snap/app/usr/bin/bineye
+          command -v mksquashfs > /dev/null 2>&1 || { sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends squashfs-tools; }
+          sudo env SNAPCRAFT_BUILD_ENVIRONMENT=host snapcraft pack
+          sudo chown -R "$(id -u):$(id -g)" parts stage prime "bineye_${VERSION}_amd64.snap"
+          ls -l "bineye_${VERSION}_amd64.snap"
+
+      - name: Check the snap's contents
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends squashfs-tools
+          sq="$RUNNER_TEMP/sq"
+          unsquashfs -q -d "$sq" "bineye_${VERSION}_amd64.snap" meta/snap.yaml meta/gui/bineye.desktop meta/gui/bineye.png usr/bin/bineye
+          grep -qE "^version: \"?$VERSION\"?\$" "$sq/meta/snap.yaml"
+          grep -q '^confinement: strict$' "$sq/meta/snap.yaml"
+          grep -q '^base: core24$' "$sq/meta/snap.yaml"
+          grep -q '^Exec=bineye' "$sq/meta/gui/bineye.desktop"
+
+      # The start check: the installed snap runs on Xvfb (software rendering, the runner's only
+      # renderer) and passes when, within 60 s, a socket owned by bineye listens and its port
+      # answers 200 on 127.0.0.1 or [::1] - the server binds whichever family "localhost"
+      # resolves to first (::1 on the runners, 127.0.0.1 on the VM), so both are tried. The
+      # window itself was checked on the VM (task 67's screenshots).
+      - name: Start check
+        run: |
+          set -euo pipefail
+          log="$RUNNER_TEMP/bineye.log"
+          app=""
+          # timeout leads a process group of its own (xvfb-run, Xvfb and the app inside it): the
+          # trap ends that group, however the check ends
+          stop() { [ -z "$app" ] || { kill -- "-$app" 2>/dev/null || true; wait "$app" 2>/dev/null || true; }; }
+          trap stop EXIT
+          fail() { echo "::error::$1"; echo "--- the app's log ---"; cat "$log" 2>/dev/null || true; exit 1; }
+          timeout 300 sudo apt-get update -q
+          timeout 300 sudo apt-get install -y -q --no-install-recommends xvfb xauth curl iproute2
+          timeout 600 sudo snap install --dangerous "bineye_${VERSION}_amd64.snap"
+          timeout 30 snap connections bineye
+          # no DRM on the runner (WebKitGTK's DMABUF renderer wants one); software GL otherwise
+          export WEBKIT_DISABLE_DMABUF_RENDERER=1 LIBGL_ALWAYS_SOFTWARE=1
+          timeout 120 xvfb-run -a -s "-screen 0 1280x800x24" snap run bineye > "$log" 2>&1 < /dev/null &
+          app=$!
+          port=""
+          deadline=$((SECONDS + 60))
+          while [ "$SECONDS" -lt "$deadline" ]; do
+            kill -0 "$app" 2>/dev/null || fail "the app exited before it served its page"
+            # ss -H: no header; the Local column ($4) ends in the port
+            port=$(timeout 10 sudo ss -tlnpH | awk '/\("bineye",/ { n = split($4, a, ":"); print a[n]; exit }')
+            if [ -n "$port" ]; then
+              for url in "http://127.0.0.1:$port/" "http://[::1]:$port/"; do
+                code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 "$url" || true)
+                [ "$code" != 200 ] || { echo "bineye listens on port $port and $url answered 200"; exit 0; }
+              done
+            fi
+            sleep 1
+          done
+          fail "no bineye socket answered 200 within 60s (port: ${port:-none})"
+
+      - name: Upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: BinEye-${{ env.VERSION }}-snap
+          path: bineye_${{ env.VERSION }}_amd64.snap
           if-no-files-found: error
           retention-days: 7

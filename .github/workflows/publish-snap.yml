@@ -1,0 +1,177 @@
+name: Publish snap
+
+# Publishes BinEye's snap to the Snap Store's stable channel. Nothing is built here: it takes the
+# BinEye-<version>-snap artifact of a successful build.yml run (within its 7 days) and uploads
+# exactly that file with the pinned snapcraft (the same pin as in build.yml).
+# - A publish takes a build.yml run built from the tag v<version>, the name bineye registered in
+#   the Store once (snapcraft register, by the store account), and that account's credentials in
+#   the SNAPCRAFT_STORE_CREDENTIALS secret (a `snapcraft export-login` macaroon; upload-only with
+#   --snaps bineye --channels stable is enough).
+# - dry-run (the default) runs every check - the run, the tag, the snap's own metadata, the
+#   Store's current state - and prints the upload command instead of running it. A dry run also
+#   takes a branch run of build.yml.
+
+on:
+  workflow_dispatch:
+    inputs:
+      run-id:
+        description: The id of a successful build.yml run (the number in its URL)
+        type: string
+        required: true
+      dry-run:
+        description: Dry run (check everything, upload nothing)
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  actions: read
+
+# One upload at a time; an upload is never cancelled halfway
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+env:
+  NAME: bineye
+  # snapcraft, pinned exactly as in build.yml (the store's revision URL, the store's own SHA3-384)
+  SNAPCRAFT_URL: https://api.snapcraft.io/api/v1/snaps/download/vMTKRaLjnOJQetI78HjntT37VuoyssFE_19387.snap
+  SNAPCRAFT_SHA3_384: 1048ca6da1ec3e51092889763491c8605af050a4c9a5e86c0e3a9277caf13f89052fe7ad004e740853339dd1c4ac37fd
+
+jobs:
+  publish:
+    name: publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      # A completed, successful build.yml run of this repository, of the tag v<version> whose tag
+      # still points at the run's commit. A dry run also takes a branch run
+      - name: Check the build run
+        id: run
+        env:
+          RUN_ID: ${{ inputs.run-id }}
+          DRY_RUN: ${{ inputs.dry-run }}
+        run: |
+          set -euo pipefail
+          fail() { echo "::error::$1"; exit 1; }
+          [[ "$RUN_ID" =~ ^[0-9]+$ ]] || fail "run-id '$RUN_ID' is not a run id"
+
+          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID") || fail "No run $RUN_ID in $GITHUB_REPOSITORY"
+          path=$(jq -r .path <<< "$run")
+          status=$(jq -r .status <<< "$run")
+          conclusion=$(jq -r .conclusion <<< "$run")
+          event=$(jq -r .event <<< "$run")
+          ref=$(jq -r .head_branch <<< "$run")
+          sha=$(jq -r .head_sha <<< "$run")
+          repo=$(jq -r .head_repository.full_name <<< "$run")
+          echo "Run $RUN_ID: $path, $event on $ref ($sha), $status/$conclusion"
+          [ "$path" = .github/workflows/build.yml ] || fail "Run $RUN_ID is $path, not build.yml"
+          [ "$repo" = "$GITHUB_REPOSITORY" ] || fail "Run $RUN_ID was built from $repo"
+          [ "$status" = completed ] && [ "$conclusion" = success ] || fail "Run $RUN_ID is $status/$conclusion, not a successful run"
+
+          artifacts=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/artifacts" --jq '.artifacts[] | select(.expired | not) | .name')
+          version=$(sed -nE "s/^BinEye-(.+)-snap\$/\1/p" <<< "$artifacts")
+          [ -n "$version" ] || fail "Run $RUN_ID has no BinEye-<version>-snap artifact (built with the snap toggle off, or expired after 7 days?)"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail "$version isn't a final version"
+
+          if [ "$event" = push ] && [ "$ref" = "v$version" ]; then
+            tagged=$(gh api "repos/$GITHUB_REPOSITORY/commits/v$version" --jq .sha) || fail "No tag v$version"
+            [ "$tagged" = "$sha" ] || fail "Tag v$version is $tagged now, not the run's $sha"
+          elif [ "$DRY_RUN" = true ]; then
+            echo "::warning::Run $RUN_ID is a $event on $ref, not the tag v$version: taken only because this is a dry run"
+          else
+            fail "Publishing takes a run built from the tag v$version; run $RUN_ID is a $event on $ref"
+          fi
+
+          {
+            echo "run-id=$RUN_ID"
+            echo "version=$version"
+            echo "dry-run=$DRY_RUN"
+          } >> "$GITHUB_OUTPUT"
+          mode=publish; [ "$DRY_RUN" = true ] && mode="dry run"
+          echo "Publish the $NAME snap $version (run $RUN_ID, $ref), $mode" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Download the snap
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: BinEye-${{ steps.run.outputs.version }}-snap
+          run-id: ${{ steps.run.outputs.run-id }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/snap
+
+      # The pinned snapcraft, installed the same way the snap job of build.yml installs it
+      - name: Install snapcraft
+        run: |
+          set -euo pipefail
+          snap="$RUNNER_TEMP/snapcraft.snap"
+          curl -fsSL -o "$snap" "$SNAPCRAFT_URL"
+          actual=$(openssl dgst -sha3-384 -r "$snap" | cut -d' ' -f1)
+          [ "$actual" = "$SNAPCRAFT_SHA3_384" ] || { echo "::error::snapcraft is $actual, not $SNAPCRAFT_SHA3_384"; exit 1; }
+          sudo snap install --dangerous --classic "$snap"
+          snapcraft --version
+
+      # The file is the snap that the start check of the build run started: its own metadata says
+      # which app and version it is, so the upload cannot ship a different version than the tag
+      - name: Check the snap
+        env:
+          VERSION: ${{ steps.run.outputs.version }}
+        run: |
+          set -euo pipefail
+          fail() { echo "::error::$1"; exit 1; }
+          snap="$RUNNER_TEMP/snap/${NAME}_${VERSION}_amd64.snap"
+          [ -f "$snap" ] || fail "The artifact has no ${NAME}_${VERSION}_amd64.snap"
+          ls -l "$snap"
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends squashfs-tools
+          sq="$RUNNER_TEMP/sq"
+          unsquashfs -q -d "$sq" "$snap" meta/snap.yaml meta/gui/bineye.desktop meta/gui/bineye.png usr/bin/bineye
+          grep -q "^name: $NAME\$" "$sq/meta/snap.yaml" || fail "The snap is not $NAME"
+          grep -qE "^version: \"?$VERSION\"?\$" "$sq/meta/snap.yaml" || fail "The snap's version isn't $VERSION"
+          grep -q '^confinement: strict$' "$sq/meta/snap.yaml" || fail "The snap is not strictly confined"
+          grep -q '^Exec=bineye' "$sq/meta/gui/bineye.desktop" || fail "The snap has no desktop entry for bineye"
+
+      # The Store's public state: what stable serves now (the store answers without credentials;
+      # 404 means the name is not registered yet - a publish needs that first, a dry run does not)
+      - name: Check the Store
+        env:
+          VERSION: ${{ steps.run.outputs.version }}
+        run: |
+          set -euo pipefail
+          fail() { echo "::error::$1"; exit 1; }
+          code=$(curl -sS -o "$RUNNER_TEMP/info.json" -w '%{http_code}' \
+            "https://api.snapcraft.io/v2/snaps/info/$NAME" -H 'Snap-Device-Series: 16') || fail "The Store doesn't answer"
+          case "$code" in
+            200)
+              current=$(jq -r '[."channel-map"[] | select(.channel.risk == "stable" and .channel.architecture == "amd64") | .version][0] // "none"' "$RUNNER_TEMP/info.json")
+              echo "On stable now: $current"
+              [ "$current" != "$VERSION" ] || fail "$VERSION is already released to stable"
+              ;;
+            404) echo "::notice::$NAME is not in the Store yet: the name must be registered (snapcraft register) before a real publish" ;;
+            *) fail "the Store answers $code for /v2/snaps/info/$NAME" ;;
+          esac
+
+      # The credentials (a snapcraft export-login macaroon) live in SNAPCRAFT_STORE_CREDENTIALS;
+      # snapcraft reads that variable by itself. `--release=stable` pushes the uploaded revision
+      # to stable in the same step, which is what a release of BinEye means
+      - name: Upload
+        env:
+          VERSION: ${{ steps.run.outputs.version }}
+          DRY_RUN: ${{ steps.run.outputs.dry-run }}
+          SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
+          HAS_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS != '' }}
+        run: |
+          set -euo pipefail
+          fail() { echo "::error::$1"; exit 1; }
+          snap="$RUNNER_TEMP/snap/${NAME}_${VERSION}_amd64.snap"
+          cmd=(snapcraft upload --release=stable "$snap")
+          if [ "$DRY_RUN" = true ]; then
+            [ "$HAS_CREDENTIALS" = true ] && echo "credentials: the secret is set" || echo "credentials: SNAPCRAFT_STORE_CREDENTIALS is not set (a real publish needs it)"
+            echo "Dry run: would run ${cmd[*]}"
+            echo "Snap Store: dry run, would upload $VERSION to stable" >> "$GITHUB_STEP_SUMMARY"
+          else
+            [ "$HAS_CREDENTIALS" = true ] || fail "The SNAPCRAFT_STORE_CREDENTIALS secret is not set (a snapcraft login for the account that owns $NAME)"
+            "${cmd[@]}"
+            echo "Snap Store: released $VERSION to stable (https://snapcraft.io/$NAME)" >> "$GITHUB_STEP_SUMMARY"
+          fi
