@@ -1,6 +1,8 @@
-import type { ReactElement } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { TranslationKey } from '@i18n';
 import { ContextMenu } from '@ui/menu';
+import menuStyles from '@ui/menu/menu.module.scss';
 import { SheetSelectionChip } from '@/words/ui/sheet-selection-chip';
 import {
   getCalculatorNodes,
@@ -9,12 +11,44 @@ import {
   useNumberSheetList,
 } from '@/words/stores';
 import { useCalculatorEngine } from '@/words/features/calculator/engine/engine-context';
+import { nodeAccentColor } from '@/words/features/calculator/node-types/registry';
 import {
   PaletteButton,
   paletteButtonBars,
   PaletteEntry,
 } from '@/words/features/calculator/node-types/palette';
 import { getOptimalNodePosition } from './utils';
+
+/**
+ * A menu entry's menu item props (GATES.md, "Menus and toolbar"): an entry with a `nameKey` shows
+ * the symbol column — its icon, or its mnemonic in a chip — and the name; the entries without one
+ * stay the plain text items they have always been.
+ */
+export function entryItemProps(
+  entry: PaletteEntry,
+  t: (key: TranslationKey) => string
+): { label: string; symbol?: ReactNode } {
+  if (!entry.nameKey) return { label: t(entry.labelKey) };
+  const Icon = entry.icon;
+  return {
+    label: t(entry.nameKey),
+    symbol: Icon ? (
+      // The icon reads as the node body's corner (GATES.md, "The icons"): the secondary text
+      // colour for the outline, the entry's accent for the body tint, at full opacity
+      <span
+        style={{
+          color: 'var(--joy-palette-text-secondary)',
+          fill: nodeAccentColor(entry.colorToken),
+        }}
+      >
+        <Icon />
+      </span>
+    ) : (
+      // A chip is real text: the accessible name of the entry reads e.g. `ADD Add`
+      <span className={menuStyles.menuItemChip}>{t(entry.labelKey)}</span>
+    ),
+  };
+}
 
 /**
  * The menu of one toolbar button (opened by a click, or by dropping the button on the canvas):
@@ -64,7 +98,7 @@ function PaletteButtonMenu({ button }: { button: PaletteButton }) {
     content = button.entries.map(entry => (
       <ContextMenu.Item
         key={entry.id}
-        label={entry.nameKey ? `${t(entry.labelKey)}  ${t(entry.nameKey)}` : t(entry.labelKey)}
+        {...entryItemProps(entry, t)}
         onAction={handleNewNode(entry)}
       />
     ));

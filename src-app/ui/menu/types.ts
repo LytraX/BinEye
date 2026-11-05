@@ -18,6 +18,11 @@ export interface MenuContextType {
 
 export interface MenuItemProps {
   label: string;
+  /**
+   * A fixed-width column before the label (GATES.md, "Menus and toolbar"), centring an icon or a
+   * mnemonic chip; without one the item is the plain text entry it has always been
+   */
+  symbol?: ReactNode;
   onAction?: () => void;
   shortcut?: string[];
   disabled?: boolean;

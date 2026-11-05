@@ -147,6 +147,9 @@ export interface PaletteItem<O> {
   labelKey: TranslationKey;
   /** Menu entries show `symbol  name`: the name beside the label (operations only) */
   nameKey?: TranslationKey;
+  /** The menu's symbol column shows this icon (GATES.md, "Menus and toolbar"); without one and
+   * with a `nameKey`, the chip of the mnemonic takes its place */
+  icon?: ComponentType;
   /** Button colour when it isn't the kind's */
   colorToken?: NodeColorToken;
   /** The node links a number sheet: the entry opens a menu of number sheets first */
