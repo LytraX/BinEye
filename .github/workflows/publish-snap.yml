@@ -164,7 +164,7 @@ jobs:
         run: |
           set -euo pipefail
           fail() { echo "::error::$1"; exit 1; }
-          snap="$RUNNER_TEMP/snap/$NAME-${VERSION}_amd64.snap"
+          snap="$RUNNER_TEMP/snap/${NAME}_${VERSION}_amd64.snap"
           cmd=(snapcraft upload --release=stable "$snap")
           if [ "$DRY_RUN" = true ]; then
             [ "$HAS_CREDENTIALS" = true ] && echo "credentials: the secret is set" || echo "credentials: SNAPCRAFT_STORE_CREDENTIALS is not set (a real publish needs it)"
