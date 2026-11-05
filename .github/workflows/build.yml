@@ -532,9 +532,9 @@ jobs:
     # ubuntu-24.04: the snap's base is core24 (the newest base whose GNOME platform ships
     # libwebkit2gtk-4.1, which the web view needs); snapd is on the runner image
     runs-on: ubuntu-24.04
-    # a cold LXD container: ubuntu base image + the gnome extension's gnome-46-2404-sdk
-    # build-snap (~700 MB) + the command-chain builds, before packing and the start check
-    timeout-minutes: 45
+    # every run installs the gnome extension's gnome-46-2404-sdk build-snap (656 MB) through the
+    # runner's snapd - the store serves GitHub's runners slowly (runs 42090882136 and 42095455788)
+    timeout-minutes: 90
     env:
       VERSION: ${{ needs.version.outputs.version }}
     steps:
@@ -561,21 +561,19 @@ jobs:
           sudo snap install --dangerous --classic "$snap"
           snapcraft --version
 
-      # snapcraft builds in an LXD container, what the gnome extension expects (its command-chain
-      # part installs into the container's /snap/command-chain - as root, in the container). The
-      # LXD setup is the one snapcore/action-build does: snap, init --auto, FORWARD ACCEPT for
-      # the bridge next to Docker's, and snapcraft run with the fresh lxd group membership.
-      # Pack from the repo root (snap/snapcraft.yaml): running it inside snap/ would mount that
-      # directory into the container under a path snapd's AppArmor denies (**/snap/**).
-      # The version travels through snap/app/VERSION (adopt-info), which the container sees.
+      # snapcraft builds on the runner itself (SNAPCRAFT_BUILD_ENVIRONMENT=host, its
+      # --destructive-mode): the pinned snapcraft, the same parts - the gnome extension's
+      # command-chain part and its gnome-46-2404-sdk build-snap install into the runner's own
+      # snapd, which does reach the store. Building in an LXD container instead (the usual way)
+      # hangs on GitHub's runners: the container's snapd never finished that build-snap install
+      # (runs 42090882136 and 42095455788 died in "Installing build-snaps" after 15 and 34 min).
+      # mksquashfs (squashfs-tools) packs the snap. Pack from the repo root: that is where the
+      # dump part's source snap/app and snap/app/VERSION (adopt-info) resolve from.
       - name: Pack
         run: |
           set -euo pipefail
-          command -v lxd > /dev/null 2>&1 || sudo snap install lxd
-          sudo lxd init --auto
-          sudo iptables -P FORWARD ACCEPT
-          sudo usermod -aG lxd "$USER"
-          sudo -u "$USER" -E env SNAPCRAFT_BUILD_ENVIRONMENT=lxd snapcraft pack
+          command -v mksquashfs > /dev/null 2>&1 || { sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends squashfs-tools; }
+          env SNAPCRAFT_BUILD_ENVIRONMENT=host snapcraft pack
           ls -l "bineye_${VERSION}_amd64.snap"
 
       - name: Check the snap's contents

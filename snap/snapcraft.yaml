@@ -6,9 +6,10 @@
 # gnome extension. core24 is the newest base whose GNOME platform still includes libwebkit2gtk-4.1
 # (the core26 platform dropped it), so the core24 platform (gnome-46-2404) is the runtime.
 #
-# Pack from the repository root (`snapcraft pack`, in an LXD container - what the gnome extension
-# expects; the snap job of build.yml does exactly that). Running snapcraft inside this snap/
-# directory fails: snapd's AppArmor denies mounting a path under **/snap/** into the container.
+# Pack from the repository root (`snapcraft pack`): that is where the app part's source snap/app
+# resolves from (inside this snap/ directory it would resolve to snap/snap/app). The snap job of
+# build.yml packs on its runner with snapcraft's host build environment - LXD build containers
+# hang on GitHub's runners (their snapd never finishes the gnome SDK build-snap install).
 name: bineye
 title: BinEye
 base: core24

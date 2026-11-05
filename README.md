@@ -95,7 +95,7 @@ the snap are off (macOS's minutes cost ten times Linux's). The first job runs `s
 | `BinEye-<v>-macos` | `BinEye-<v>-macos-arm64.zip`, `BinEye-<v>-macos-x64.zip` (ad-hoc signed, not notarized) |
 | `BinEye-<v>-linux` | `BinEye-<v>-linux-x64.AppImage` (built on Ubuntu 22.04; uses the system's GTK 3 and WebKitGTK 4.1) |
 | `BinEye-<v>-snap-app` | the snap's staging dir (`usr/` and the `VERSION` file) - the input of the snap job, not for download |
-| `BinEye-<v>-snap` | `bineye_<v>_amd64.snap` (strict, core24 with the GNOME extension; packed in an LXD container with the pinned snapcraft, from the AppImage's binary; starts-checked on the runner) |
+| `BinEye-<v>-snap` | `bineye_<v>_amd64.snap` (strict, core24 with the GNOME extension; packed on the runner with the pinned snapcraft, from the AppImage's binary; starts-checked on the runner) |
 
 Nothing is deployed or published by this workflow. vcpkg (the tool and its scripts) is checked out
 at a pinned commit in `.github/actions/setup-vcpkg`, the same commit as the baseline in
