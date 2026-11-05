@@ -248,22 +248,21 @@ No hex value is written in the component: the colours come from the two tokens t
 
 ### Sizes
 
-One drawing set in base units (a gate body 40 tall, pins 16 apart), drawn at three scales:
+One drawing set in base units (a gate body 40 tall, pins 16 apart), drawn at two scales:
 
 | Where | Scale | On screen | Stroke on screen |
 | --- | --- | --- | --- |
 | node corner | 0.45 | AND 22.9 x 19.8, OR 24.8 x 19.8, NOT 21.1 x 19.8; the shift and rotate icons 28 x 20 | about 1.45 px |
 | menu | 0.5 | about 22 tall | 1.5 px |
-| toolbar | 0.36 | 16 tall | about 1.3 px |
 
 The corner icon scales with the world, like every border and wire, so at 25% it is about 5 px tall. It is a
 mark, not a reading aid, and at that zoom the header text is not readable either.
 
 ### Implementation form, and the export
 
-One component, `nodes/operator/gate-icon.tsx`: `GateIcon({ kind, size })`, where `size` is `'corner'`,
-`'menu'` or `'toolbar'`. It returns an inline `<svg>`. The shift and rotate icons and the composites' block
-and trapezoid are in the same file. The corner wrapper is a `span` in `operator-node.tsx`, styled in
+One component, `nodes/operator/gate-icon.tsx`: `GateIcon({ kind, size })`, where `size` is `'corner'` or
+`'menu'`. It returns an inline `<svg>`. The shift and rotate icons and the composites' block and trapezoid
+are in the same file. The corner wrapper is a `span` in `operator-node.tsx`, styled in
 `operator-node.module.scss`.
 
 **The export draws it with no export code.** Traced through the walker:
@@ -437,7 +436,7 @@ computed at the widest connected input's width, with zero widening, unsigned.
 | Transmitters | `output` (the sum) at `x: 1, y: 0.5`, tooltip `Sum of each bit, carries left out`; `carry-out`, anchored to the Carry row (`positionMode: 'anchor'`, `anchorAlign: null`, `anchorVerticalAlign: 'center'`, fallback `y: 0.5`, as the flag ports, `model.ts:304-319`), tooltip `Carry of each bit, into the bit above` |
 | Formula | `S = A ^ B`, `C = A & B`, masked to the width |
 | Width, sign | widest of A and B, zero widening; both outputs unsigned |
-| Empty | if either input is unconnected, neither output has a value, and the body shows `?` |
+| Empty | if either input is unconnected, neither output has a value, and the body shows `?`; the Carry row stays, reading `?`, so the carry dot never moves (decided 2026-11-05) |
 | Invalid | none |
 | Corner icon | a box with a Σ drawn as a path |
 | Copy text | `Value: <S>`, then `Carry: <C>` |
@@ -766,7 +765,7 @@ stays untouched).
 5. **Menus and toolbar.**
    - All five menus open; every chip fits the 73 px column; the names line up.
    - A click adds the node, and dragging a button opens its menu at the drop point.
-   - The toolbar is unchanged: `Logic` and `Bits` are text only, bar 1 is 336 px.
+   - The toolbar is unchanged: `Logic` and `Bits` are text only, bar 1 unchanged (334.5 px measured).
 6. **A 2.0 build reading a 4.1 file.** Build `v2.0.0` from `git archive` in the scratchpad (task 76's
    method) and open the fixture. Expect six frames named `operation.<id>`, the LEDs fed by them at `?`,
    nothing refused, and, after a 2.0 save, every node and edge back unchanged.

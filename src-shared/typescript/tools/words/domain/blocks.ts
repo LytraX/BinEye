@@ -99,6 +99,10 @@ export const BitOperations = {
   BitwiseNand: 'bitwise-nand',
   BitwiseNor: 'bitwise-nor',
   BitwiseXnor: 'bitwise-xnor',
+  // Composites (4.1, GATES.md "Built-in composites")
+  HalfAdder: 'half-adder',
+  FullAdder: 'full-adder',
+  Mux: 'mux',
 } as const;
 
 export type BitOperationName = keyof typeof BitOperations;

@@ -1,10 +1,11 @@
+import type { ReactElement } from 'react';
 import { render } from '@testing-library/react';
 import type { TranslationKey } from '@i18n';
 import { BitOperation, BitOperations } from '@shared/tools/words/domain/blocks';
 import { ContextMenu } from '@ui/menu';
 import { nodeAccentColor } from '@/words/features/calculator/node-types/registry';
 import { PaletteEntry, paletteButtonBars } from '@/words/features/calculator/node-types/palette';
-import { entryItemProps } from './palette-menu';
+import { entryItemProps, menuItemChildren } from './palette-menu';
 
 // The palette menus' symbol column (GATES.md, "Menus and toolbar")
 
@@ -30,6 +31,13 @@ const EN: Record<string, string> = {
   'tools.words.nodes.operationNames.shift-left': 'Shift left',
   'tools.words.nodes.operations.popcount': 'POPCNT',
   'tools.words.nodes.operationNames.popcount': 'Pop count',
+  'tools.words.nodes.operationNames.bitwise-xnor': 'Xnor',
+  'tools.words.nodes.operations.half-adder': 'HA',
+  'tools.words.nodes.operationNames.half-adder': 'Half adder',
+  'tools.words.nodes.operations.full-adder': 'FA',
+  'tools.words.nodes.operationNames.full-adder': 'Full adder',
+  'tools.words.nodes.operations.mux': 'MUX',
+  'tools.words.nodes.operationNames.mux': 'Multiplexer',
 };
 const t = (key: TranslationKey) => EN[key] ?? key;
 
@@ -46,6 +54,10 @@ const ICONED: BitOperation[] = [
   BitOperations.ShiftRightUnsigned,
   BitOperations.RotateLeft,
   BitOperations.RotateRight,
+  // the composites read as the gates do, with an icon rather than a chip (GATES.md)
+  BitOperations.HalfAdder,
+  BitOperations.FullAdder,
+  BitOperations.Mux,
 ];
 
 const MENU_IDS = [
@@ -57,7 +69,7 @@ const MENU_IDS = [
 ];
 
 describe('entriesOf', () => {
-  it('carries the icon of the seven gates, the shifts and the rotates', () => {
+  it('carries the icon of the seven gates, the shifts, the rotates and the three composites', () => {
     const iconed = MENU_IDS.flatMap(menuEntries)
       .filter(entry => entry.icon !== undefined)
       .map(operationOf);
@@ -143,6 +155,82 @@ describe('entryItemProps', () => {
       expect(item.children[1]?.textContent).toBe(name); // the name span, after the column
       if (symbolText) expect(item.children[0].textContent).toBe(symbolText);
       else expect(item.children[0].querySelector('svg')).not.toBeNull();
+    }
+  });
+});
+
+// The Logic menu as GATES.md, "Menus and toolbar" asks for it: the seven gates, a divider, the
+// three composites, each with its icon; the other four menus as they were (task 82)
+describe('the Logic menu', () => {
+  const LOGIC: BitOperation[] = [
+    BitOperations.BitwiseAnd,
+    BitOperations.BitwiseOr,
+    BitOperations.BitwiseXor,
+    BitOperations.BitwiseNot,
+    BitOperations.BitwiseNand,
+    BitOperations.BitwiseNor,
+    BitOperations.BitwiseXnor,
+    BitOperations.HalfAdder,
+    BitOperations.FullAdder,
+    BitOperations.Mux,
+  ];
+  const items = (id: string) => menuItemChildren(menuEntries(id), t, () => () => undefined);
+  const isDivider = (item: ReactElement) => item.type === ContextMenu.Divider;
+  const labelOf = (item: ReactElement) => (item.props as { label?: string }).label;
+
+  it('lists the seven gates, then the half adder, the full adder and the multiplexer', () => {
+    expect(menuEntries('menu:operation-logic').map(operationOf)).toEqual(LOGIC);
+  });
+
+  it('asks for one divider, before the first composite', () => {
+    const divided = menuEntries('menu:operation-logic').filter(e => e.dividerBefore === true);
+    expect(divided.map(operationOf)).toEqual([BitOperations.HalfAdder]);
+    // and no other entry anywhere in the palette asks for one
+    const all = paletteButtonBars()
+      .flat()
+      .flatMap(b => (b.type === 'menu' ? b.entries : [b.entry]));
+    expect(all.filter(e => e.dividerBefore === true)).toHaveLength(1);
+  });
+
+  it('renders exactly one divider, between the last gate and the half adder', () => {
+    const content = items('menu:operation-logic');
+    expect(content.filter(isDivider)).toHaveLength(1);
+    // ten entries plus the divider
+    expect(content).toHaveLength(LOGIC.length + 1);
+    const at = content.findIndex(isDivider);
+    expect(at).toBe(LOGIC.indexOf(BitOperations.HalfAdder));
+    const after = content[at + 1];
+    const before = content[at - 1];
+    if (after === undefined || before === undefined) throw new Error('the menu is too short');
+    expect(labelOf(after)).toBe('Half adder');
+    expect(labelOf(before)).toBe('Xnor');
+  });
+
+  it('leaves the other four operation menus alone: no divider, one item per entry', () => {
+    for (const id of MENU_IDS.filter(id => id !== 'menu:operation-logic')) {
+      const content = items(id);
+      expect(content.some(isDivider)).toBe(false);
+      expect(content).toHaveLength(menuEntries(id).length);
+      expect(content.map(labelOf)).toEqual(
+        menuEntries(id).map(entry => t(entry.nameKey ?? entry.labelKey))
+      );
+    }
+  });
+
+  it('draws the composite entries with their icon and their name', () => {
+    for (const [operation, name] of [
+      [BitOperations.HalfAdder, 'Half adder'],
+      [BitOperations.FullAdder, 'Full adder'],
+      [BitOperations.Mux, 'Multiplexer'],
+    ] as [BitOperation, string][]) {
+      const props = entryItemProps(entryFor('menu:operation-logic', operation), t);
+      expect(props.label).toBe(name);
+      const { container } = render(<div>{props.symbol}</div>);
+      const svg = container.querySelector('svg');
+      expect(svg?.getAttribute('aria-hidden')).toBe('true');
+      // the gates' accent tints the composite's body, as it does a gate's
+      const wrapper = svg?.closest('span') as HTMLElement;
+      expect(wrapper.style.fill).toBe(nodeAccentColor('operationBitwise'));
     }
   });
 });

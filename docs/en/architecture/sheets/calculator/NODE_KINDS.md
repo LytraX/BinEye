@@ -133,7 +133,7 @@ The groups and their toolbar order are in `palette.ts`:
 | --- | --- |
 | `number` | one button per entry: Number, Number Link |
 | `mapper`, `selector`, `composer`, `converter`, `monitor` | one button (the group's label and colour) opening a menu of the entries; no button while the group has no entry (the Converter group had none until task 23) |
-| `operation` | one button per entry, in a second button group |
+| `operation` | five menus — Logic, Math, Bits, Compare, Width — in a second button group; each entry shows its symbol (a gate, shift, rotate or composite icon, or its mnemonic in a chip) before its name (GATES.md, "Menus and toolbar") |
 
 The toolbar (`calculator-sheet-toolbar.tsx`), the menus (`palette-menu.tsx`, one menu per button,
 opened by a click or by dropping the button on the canvas) and the drag overlay

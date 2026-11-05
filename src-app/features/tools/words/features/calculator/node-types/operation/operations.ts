@@ -29,6 +29,12 @@ export interface OperationOperands {
   bConnected: boolean;
   /** The node's stored `targetBits`; absent or not a stored width means no value ("Width and sign") */
   targetBits?: number | undefined;
+  /** `carry-in` of a full adder (GATES.md, "Built-in composites"); `null` for every other operation */
+  cin: ComputedValue;
+  /** `select` of a multiplexer (SEL); `null` for every other operation */
+  select: ComputedValue;
+  /** A multiplexer's data inputs in port order, gaps kept: slot `i` is data input `i` ("Multiplexer") */
+  data: readonly ComputedValue[];
 }
 
 /** The flags an operation raised with its result; only flags it can raise appear */
@@ -38,6 +44,11 @@ export type RaisedFlags = Partial<Record<OperationFlag, boolean>>;
 export interface OperationOutcome {
   value: ComputedValue;
   flags?: RaisedFlags;
+  /**
+   * Values of the operation's further transmitter ports beside `output` and the flags, by port
+   * id: the composites' `carry-out` (GATES.md, "What a composite is in the model")
+   */
+  extra?: Readonly<Record<string, ComputedValue>>;
 }
 
 type OperationFunction = (operands: OperationOperands) => OperationOutcome;
@@ -811,6 +822,69 @@ export function max(a: ComputedValue, b: ComputedValue): OperationOutcome {
 }
 
 // ---------------------------------------------------------------------------
+// Composites (GATES.md, "Built-in composites"): the half adder, the full adder,
+// the multiplexer
+// ---------------------------------------------------------------------------
+
+/** The id of the composites' second output, anchored to the body's Carry row */
+export const CARRY_OUT_PORT = 'carry-out';
+
+/** What an adder emits: the sum on `output` and the per-bit carry on `carry-out` */
+export interface AdderOutcome {
+  sum: ComputedValue;
+  carry: ComputedValue;
+}
+
+/**
+ * `half-adder`: `S = A ^ B`, `C = A & B` per bit, masked to the width (GATES.md, "Half adder").
+ * Unsigned at the widest connected operand's width with zero widening, like the gates; with
+ * either input unconnected neither output has a value. `C` holds each bit's carry into the bit
+ * above, so `A + B = S + 2C` as exact integers at every width.
+ */
+export function halfAdder(a: ComputedValue, b: ComputedValue): AdderOutcome {
+  if (a === null || b === null) return { sum: null, carry: null };
+  const bits = widthOf([a, b]);
+  const va = widen(a, bits, 'zeros');
+  const vb = widen(b, bits, 'zeros');
+  return {
+    sum: { value: (va ^ vb) & maskOf(bits), bits, signed: false },
+    carry: { value: va & vb & maskOf(bits), bits, signed: false },
+  };
+}
+
+/**
+ * `full-adder`: `S = A ^ B ^ CIN`, `C = (A & B) | (A & CIN) | (B & CIN)` per bit (the majority
+ * carry), same width and sign rules as `halfAdder`; a 1-bit `CIN` on wider operands carries into
+ * bit 0 only. With any of the three unconnected there is no value (decided 2026-11-05), and
+ * then `A + B + CIN = S + 2C` holds as exact integers.
+ */
+export function fullAdder(a: ComputedValue, b: ComputedValue, cin: ComputedValue): AdderOutcome {
+  if (a === null || b === null || cin === null) return { sum: null, carry: null };
+  const bits = widthOf([a, b, cin]);
+  const va = widen(a, bits, 'zeros');
+  const vb = widen(b, bits, 'zeros');
+  const vc = widen(cin, bits, 'zeros');
+  return {
+    sum: { value: (va ^ vb ^ vc) & maskOf(bits), bits, signed: false },
+    carry: { value: ((va & vb) | (va & vc) | (vb & vc)) & maskOf(bits), bits, signed: false },
+  };
+}
+
+/**
+ * `mux`: SEL read as an unsigned integer at its own width picks data input `i`, sent unchanged —
+ * its own width and sign, because a multiplexer routes a value rather than computing one. `null`
+ * with no SEL, with an index at or past the number of data inputs (SEL's dot is red,
+ * `invalidPorts`), and when the picked input is unconnected; inputs SEL does not pick may be
+ * unconnected (GATES.md, "Multiplexer")
+ */
+export function mux(data: readonly ComputedValue[], select: ComputedValue): ComputedValue {
+  if (select === null) return null;
+  const index = patternOf(select);
+  if (index >= BigInt(data.length)) return null;
+  return data[Number(index)] ?? null;
+}
+
+// ---------------------------------------------------------------------------
 // Flags (OPERATION.md, "Flags")
 // ---------------------------------------------------------------------------
 
@@ -876,6 +950,15 @@ export const operationFunctions: Record<BitOperation, OperationFunction> = {
   [BitOperations.BitwiseXnor]: ({ inputs }) => ({
     value: invertedLogicGate((result, operand) => result ^ operand, inputs),
   }),
+  [BitOperations.HalfAdder]: ({ a, b }) => {
+    const { sum, carry } = halfAdder(a, b);
+    return { value: sum, extra: { [CARRY_OUT_PORT]: carry } };
+  },
+  [BitOperations.FullAdder]: ({ a, b, cin }) => {
+    const { sum, carry } = fullAdder(a, b, cin);
+    return { value: sum, extra: { [CARRY_OUT_PORT]: carry } };
+  },
+  [BitOperations.Mux]: ({ data, select }) => ({ value: mux(data, select) }),
   [BitOperations.ShiftLeft]: ({ a, b, bConnected, amount }) =>
     shiftOutcome(BitOperations.ShiftLeft, a, b, { bConnected, amount }),
   [BitOperations.ShiftRight]: ({ a, b, bConnected, amount }) =>

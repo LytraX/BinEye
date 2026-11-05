@@ -20,6 +20,8 @@ export interface PaletteEntry {
   nameKey?: TranslationKey;
   /** The entry's icon for the menu's symbol column (`PaletteItem.icon`) */
   icon?: ComponentType;
+  /** The menu draws a `ContextMenu.Divider` before this entry (`PaletteItem.dividerBefore`) */
+  dividerBefore?: boolean;
   colorToken: NodeColorToken;
   /** Pick a number sheet first (a Number Link) */
   numberSheet: boolean;
@@ -115,6 +117,7 @@ function entriesOf(definition: NodeKindDefinition): PaletteEntry[] {
     labelKey: item.labelKey,
     nameKey: item.nameKey,
     icon: item.icon,
+    dividerBefore: item.dividerBefore,
     colorToken: item.colorToken ?? definition.view.colorToken,
     numberSheet: item.numberSheet ?? false,
     minSize: definition.view.minSize,

@@ -30,6 +30,8 @@ export interface CompactNumberViewProps {
   showAnalysis?: boolean;
   /** One chip in place of the width / base / sign chips (DIV's `REMAINDER` row) */
   caption?: string;
+  /** Shown in place of the value, with nothing to copy (the `HA` / `FA` Carry row with no value) */
+  placeholder?: string;
   showColor?: boolean;
   colorLabel?: string;
   colorPart?: ColorRGBAKey;
@@ -51,6 +53,7 @@ function CompactNumberViewComponent({
   showBitHover = true,
   showAnalysis = true,
   caption,
+  placeholder,
   showColor = false,
   colorLabel,
   colorPart,
@@ -90,7 +93,7 @@ function CompactNumberViewComponent({
   const styleWidth = showAnalysis ? `${width}px` : (maxNonAutoWidth ?? 'auto');
 
   // Calculate optimal font size
-  const fontSize = getFontSize(displayValue, width);
+  const fontSize = getFontSize(placeholder ?? displayValue, width);
 
   const colorCssValue = useMemo(() => {
     if (!showColor || !colorPart) {
@@ -126,7 +129,7 @@ function CompactNumberViewComponent({
         className={cc([styles.view, styles.viewLocked, { [styles.viewNoWrap]: noWrap }])}
         style={{ fontSize: `${fontSize}rem`, cursor: 'default' }}
       >
-        {displayValue}
+        {placeholder ?? displayValue}
       </div>
       {showAnalysis && (
         <div className={styles.analysis} style={{ opacity: 0.8 }}>
@@ -144,9 +147,11 @@ function CompactNumberViewComponent({
                 </>
               )}
             </div>
-            <div className={styles.copyButton} onClick={handleClipboardCopy}>
-              <ClipboardIcon />
-            </div>
+            {placeholder === undefined && (
+              <div className={styles.copyButton} onClick={handleClipboardCopy}>
+                <ClipboardIcon />
+              </div>
+            )}
           </div>
           {showBits && type === 'integer' && (
             <CompactBits

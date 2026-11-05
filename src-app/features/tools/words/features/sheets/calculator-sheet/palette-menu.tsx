@@ -51,6 +51,23 @@ export function entryItemProps(
 }
 
 /**
+ * The menu items for a menu button's entries: an entry that asks for `dividerBefore` gets the
+ * menu's own divider above it (the Logic menu sets the composites apart from the gates, GATES.md
+ * "Menus and toolbar"); entries without the flag render exactly as they did.
+ * `ContextMenu` clones each child, so the list carries no `false` children.
+ */
+export function menuItemChildren(
+  entries: readonly PaletteEntry[],
+  t: (key: TranslationKey) => string,
+  onPick: (entry: PaletteEntry) => () => void
+): ReactElement[] {
+  return entries.flatMap(entry => [
+    ...(entry.dividerBefore ? [<ContextMenu.Divider key={`divider-${entry.id}`} />] : []),
+    <ContextMenu.Item key={entry.id} {...entryItemProps(entry, t)} onAction={onPick(entry)} />,
+  ]);
+}
+
+/**
  * The menu of one toolbar button (opened by a click, or by dropping the button on the canvas):
  * a group's entries (mappers, selectors, monitors), or the number sheets a Number Link can read.
  * Each button has its own menu instance: a click on another button closes this one (click away)
@@ -95,13 +112,7 @@ function PaletteButtonMenu({ button }: { button: PaletteButton }) {
   // ContextMenu clones each child: no `false` children
   let content: ReactElement[] = [];
   if (button.type === 'menu') {
-    content = button.entries.map(entry => (
-      <ContextMenu.Item
-        key={entry.id}
-        {...entryItemProps(entry, t)}
-        onAction={handleNewNode(entry)}
-      />
-    ));
+    content = menuItemChildren(button.entries, t, handleNewNode);
   } else {
     const { entry } = button;
     content = [

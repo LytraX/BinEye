@@ -16,7 +16,14 @@
         { "id": "g3", "type": "operation", "x": 400, "y": 400, "operation": "bitwise-xnor", "inputCount": 2 },
         { "id": "ledNand", "type": "monitor", "x": 800, "y": 0, "monitorType": "led" },
         { "id": "ledNor", "type": "monitor", "x": 800, "y": 200, "monitorType": "led", "ledColor": "red" },
-        { "id": "ledXnor", "type": "monitor", "x": 800, "y": 400, "monitorType": "led", "ledColor": "blue" }
+        { "id": "ledXnor", "type": "monitor", "x": 800, "y": 400, "monitorType": "led", "ledColor": "blue" },
+        { "id": "ha", "type": "operation", "x": 400, "y": 600, "operation": "half-adder" },
+        { "id": "fa", "type": "operation", "x": 800, "y": 600, "operation": "full-adder" },
+        { "id": "ledHaSum", "type": "monitor", "x": 400, "y": 800, "monitorType": "led", "ledColor": "amber" },
+        { "id": "ledFaSum", "type": "monitor", "x": 1200, "y": 600, "monitorType": "led" },
+        { "id": "ledFaCarry", "type": "monitor", "x": 1200, "y": 720, "monitorType": "led", "ledColor": "red" },
+        { "id": "mux1", "type": "operation", "x": 400, "y": 900, "operation": "mux", "inputCount": 2 },
+        { "id": "ledMux", "type": "monitor", "x": 800, "y": 900, "monitorType": "led", "ledColor": "blue" }
       ],
       "edges": [
         { "from": { "node": "on", "port": "output" }, "to": { "node": "g1", "port": "input-a" } },
@@ -27,7 +34,19 @@
         { "from": { "node": "off", "port": "output" }, "to": { "node": "g3", "port": "input-b" } },
         { "from": { "node": "g1", "port": "output" }, "to": { "node": "ledNand", "port": "input" } },
         { "from": { "node": "g2", "port": "output" }, "to": { "node": "ledNor", "port": "input" } },
-        { "from": { "node": "g3", "port": "output" }, "to": { "node": "ledXnor", "port": "input" } }
+        { "from": { "node": "g3", "port": "output" }, "to": { "node": "ledXnor", "port": "input" } },
+        { "from": { "node": "on", "port": "output" }, "to": { "node": "ha", "port": "input-a" } },
+        { "from": { "node": "off", "port": "output" }, "to": { "node": "ha", "port": "input-b" } },
+        { "from": { "node": "on", "port": "output" }, "to": { "node": "fa", "port": "input-a" } },
+        { "from": { "node": "off", "port": "output" }, "to": { "node": "fa", "port": "input-b" } },
+        { "from": { "node": "ha", "port": "carry-out" }, "to": { "node": "fa", "port": "carry-in" } },
+        { "from": { "node": "ha", "port": "output" }, "to": { "node": "ledHaSum", "port": "input" } },
+        { "from": { "node": "fa", "port": "output" }, "to": { "node": "ledFaSum", "port": "input" } },
+        { "from": { "node": "fa", "port": "carry-out" }, "to": { "node": "ledFaCarry", "port": "input" } },
+        { "from": { "node": "on", "port": "output" }, "to": { "node": "mux1", "port": "input-a" } },
+        { "from": { "node": "off", "port": "output" }, "to": { "node": "mux1", "port": "input-b" } },
+        { "from": { "node": "on", "port": "output" }, "to": { "node": "mux1", "port": "select" } },
+        { "from": { "node": "mux1", "port": "output" }, "to": { "node": "ledMux", "port": "input" } }
       ]
     }
   ]

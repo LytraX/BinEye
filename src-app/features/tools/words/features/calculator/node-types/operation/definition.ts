@@ -14,7 +14,8 @@ import {
 
 /** The operations by menu, in toolbar order; entries are ordered within their group */
 const OPERATION_MENUS: [group: PaletteGroup, operations: BitOperation[]][] = [
-  // Logic: AND, OR, XOR, NOT, then NAND, NOR, XNOR (GATES.md, "The new gates")
+  // Logic: AND, OR, XOR, NOT, then NAND, NOR, XNOR (GATES.md, "The new gates"), then a divider
+  // and the three composites (GATES.md, "Menus and toolbar", the approved `79f1-menus-100.png`)
   [
     'operation-logic',
     [
@@ -25,6 +26,9 @@ const OPERATION_MENUS: [group: PaletteGroup, operations: BitOperation[]][] = [
       BitOperations.BitwiseNand,
       BitOperations.BitwiseNor,
       BitOperations.BitwiseXnor,
+      BitOperations.HalfAdder,
+      BitOperations.FullAdder,
+      BitOperations.Mux,
     ],
   ],
   // Math: + - * / % neg abs min max (OPERATION.md, "The palette")
@@ -100,8 +104,8 @@ export const operationDefinition: NodeKindDefinition<
   },
   palette: OPERATION_MENUS.flatMap(([group, operations]) =>
     operations.map((operation, order): PaletteItem<OperationCreateOptions> => {
-      // Icons on the seven gates, the shifts and the rotates; every other entry takes the chip
-      // of its mnemonic (GATES.md, "Menus and toolbar"). The composites join them in task 4.
+      // Icons on the seven gates, the shifts, the rotates and the three composites; every other
+      // entry takes the chip of its mnemonic (GATES.md, "Menus and toolbar")
       const iconKind = gateIconKind(operation);
       return {
         group,
@@ -109,6 +113,9 @@ export const operationDefinition: NodeKindDefinition<
         labelKey: operationLabelKey(operation),
         nameKey: operationNameKey(operation),
         icon: iconKind ? gateMenuIcon(iconKind) : undefined,
+        // the Logic menu's divider sits before the first composite, as in 79f1-menus-100.png
+        ...(group === 'operation-logic' &&
+          operation === BitOperations.HalfAdder && { dividerBefore: true }),
         options: () => ({ operation }),
       };
     })

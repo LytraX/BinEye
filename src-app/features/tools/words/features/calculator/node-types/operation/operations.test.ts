@@ -11,7 +11,11 @@ import { CalculatorNode, CalculatorNodeTypes } from '@shared/tools/words/domain/
 import type { ComputedValue, PortValues } from '../../hooks/use-node-values';
 import type { ComputeContext, NodeInputs, ValidityContext } from '../types';
 import {
+  carryAnchorId,
+  clampedInputCount,
+  detailRowMode,
   getNodeDynamicInputCountDefinitions,
+  hasCarryRow,
   operationCopyText,
   OperationNode,
   operationModel,
@@ -25,10 +29,13 @@ import {
   amountMax,
   amountSourceOf,
   bitwiseNot,
+  CARRY_OUT_PORT,
   createAmount,
   divide as divideBase,
   flagPortValue,
   flagsFor,
+  fullAdder,
+  halfAdder,
   invertedLogicGate,
   isShiftOperation,
   isWrappingOperation,
@@ -37,6 +44,7 @@ import {
   min,
   mod,
   mul as mulBase,
+  mux,
   negate as negateBase,
   operationFunctions,
   raisableFlags,
@@ -1632,8 +1640,8 @@ describe('compute emits the result and the flag ports', () => {
     expect([...on.keys()]).toEqual(['output', 'carry']);
   });
 
-  it('the table still has one function per stored id, the thirty-four of spec 1 and the three gates of GATES.md', () => {
-    expect(Object.keys(operationFunctions)).toHaveLength(37);
+  it('the table still has one function per stored id: the thirty-four of spec 1, the three gates of GATES.md and the three composites', () => {
+    expect(Object.keys(operationFunctions)).toHaveLength(40);
   });
 });
 
@@ -1936,5 +1944,419 @@ describe('detail: DIV shows its remainder', () => {
     expect(detail(node(BitOperations.Div), ports(v(2n, 8), null, null))).toBeNull();
     expect(detail(node(BitOperations.Mod), ports(v(2n, 8), v(84n, 8), v(2n, 8)))).toBeNull();
     expect(detail(node(BitOperations.Add), ports(v(2n, 8), v(84n, 8), v(86n, 8)))).toBeNull();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// The composites (GATES.md, "Built-in composites"): the two adders and the mux
+// ---------------------------------------------------------------------------
+
+/** A deterministic generator, so a width that fails can be reproduced */
+function lcg(seed: bigint): () => bigint {
+  let state = seed;
+  return () => {
+    state = (state * 6364136223846793005n + 1442695040888963407n) & mask(64);
+    return state;
+  };
+}
+
+/** The pattern `0101…` at `bits` wide */
+function stripes(bits: BitIntResolution): bigint {
+  let pattern = 0n;
+  for (let i = 0; i < bits; i += 2) pattern |= 1n << BigInt(i);
+  return pattern;
+}
+
+/** The operands an adder test walks at one width: the corners, the stripes, some random ones */
+function operands(bits: BitIntResolution): bigint[] {
+  const rnd = lcg(BigInt(bits) * 7919n + 13n);
+  return [
+    0n,
+    mask(bits),
+    stripes(bits),
+    mask(bits) ^ stripes(bits),
+    1n,
+    1n << BigInt(bits - 1),
+    ...Array.from({ length: 10 }, () => rnd() & mask(bits)),
+  ];
+}
+
+describe('half-adder (GATES.md, "Half adder")', () => {
+  const WIDTHS: BitIntResolution[] = [1, 8, 16, 64, 1024];
+
+  it('is the one-bit truth table', () => {
+    const row = (a: bigint, b: bigint) => {
+      const { sum, carry } = halfAdder(v(a, 1), v(b, 1));
+      return [the(sum).value, the(carry).value];
+    };
+    expect(row(0n, 0n)).toEqual([0n, 0n]);
+    expect(row(1n, 0n)).toEqual([1n, 0n]);
+    expect(row(0n, 1n)).toEqual([1n, 0n]);
+    expect(row(1n, 1n)).toEqual([0n, 1n]);
+  });
+
+  it('holds A + B = S + 2C as exact integers at every width and pattern', () => {
+    for (const bits of WIDTHS) {
+      for (const a of operands(bits)) {
+        for (const b of operands(bits)) {
+          const { sum, carry } = halfAdder(v(a, bits), v(b, bits));
+          expect(the(sum).value + 2n * the(carry).value).toBe(a + b);
+        }
+      }
+    }
+  });
+
+  it('is unsigned at the widest connected operand and widens by zeros', () => {
+    // a signed operand is not sign-extended: 0xff at 8 bits stays 0x00ff at 16
+    expect(halfAdder(v(0xffn, 8, true), v(0x1n, 16, true))).toEqual({
+      sum: v(0xfen, 16),
+      carry: v(1n, 16),
+    });
+    expect(halfAdder(v(0xfn, 8), v(0xf0n, 16))).toEqual({ sum: v(0xffn, 16), carry: v(0n, 16) });
+  });
+
+  it('computes nothing with an input missing, on either port', () => {
+    expect(halfAdder(v(1n, 8), null)).toEqual({ sum: null, carry: null });
+    expect(halfAdder(null, v(1n, 8))).toEqual({ sum: null, carry: null });
+    const out = new Map(computeEntries(BitOperations.HalfAdder, { 'input-a': v(1n, 8) }));
+    expect(out.get('output')).toBeNull();
+    expect(out.get(CARRY_OUT_PORT)).toBeNull();
+  });
+
+  it('emits the sum on output and the carry on carry-out, output first', () => {
+    const out = new Map(
+      computeEntries(BitOperations.HalfAdder, { 'input-a': v(1n, 8), 'input-b': v(1n, 8) })
+    );
+    expect([...out.keys()]).toEqual(['output', CARRY_OUT_PORT]);
+    expect(out.get('output')).toEqual(v(0n, 8));
+    expect(out.get(CARRY_OUT_PORT)).toEqual(v(1n, 8));
+  });
+});
+
+describe('full-adder (GATES.md, "Full adder")', () => {
+  const WIDTHS: BitIntResolution[] = [1, 8, 16, 64, 1024];
+
+  it('is the three-input truth table, carry the majority of the three', () => {
+    const table: [bigint, bigint, bigint, bigint, bigint][] = [
+      [0n, 0n, 0n, 0n, 0n],
+      [0n, 0n, 1n, 1n, 0n],
+      [0n, 1n, 0n, 1n, 0n],
+      [0n, 1n, 1n, 0n, 1n],
+      [1n, 0n, 0n, 1n, 0n],
+      [1n, 0n, 1n, 0n, 1n],
+      [1n, 1n, 0n, 0n, 1n],
+      [1n, 1n, 1n, 1n, 1n],
+    ];
+    for (const [a, b, cin, sum, carry] of table) {
+      const result = fullAdder(v(a, 1), v(b, 1), v(cin, 1));
+      expect([the(result.sum).value, the(result.carry).value]).toEqual([sum, carry]);
+    }
+  });
+
+  it('holds A + B + CIN = S + 2C as exact integers at every width and pattern', () => {
+    for (const bits of WIDTHS) {
+      for (const a of operands(bits)) {
+        for (const b of operands(bits)) {
+          for (const cin of operands(bits)) {
+            const { sum, carry } = fullAdder(v(a, bits), v(b, bits), v(cin, bits));
+            expect(the(sum).value + 2n * the(carry).value).toBe(a + b + cin);
+          }
+        }
+      }
+    }
+  });
+
+  it('carries a 1-bit CIN into bit 0 only', () => {
+    expect(fullAdder(v(0n, 8), v(0n, 8), v(1n, 1))).toEqual({ sum: v(1n, 8), carry: v(0n, 8) });
+    expect(fullAdder(v(1n, 8), v(1n, 8), v(1n, 1))).toEqual({ sum: v(1n, 8), carry: v(1n, 8) });
+    // and it is the widest operand that sets the width, CIN included
+    expect(the(fullAdder(v(1n, 8), v(1n, 8), v(1n, 16)).sum).bits).toBe(16);
+  });
+
+  it('needs all three inputs; without one, neither port has a value', () => {
+    const values = { 'input-a': v(1n, 8), 'input-b': v(1n, 8) };
+    expect(fullAdder(v(1n, 8), v(1n, 8), null)).toEqual({ sum: null, carry: null });
+    const missing = new Map(computeEntries(BitOperations.FullAdder, values));
+    expect(missing.get('output')).toBeNull();
+    expect(missing.get(CARRY_OUT_PORT)).toBeNull();
+    // 1 + 1 + 1: sum 1, carry 1
+    const wired = new Map(
+      computeEntries(BitOperations.FullAdder, { ...values, 'carry-in': v(1n, 8) })
+    );
+    expect([...wired.keys()]).toEqual(['output', CARRY_OUT_PORT]);
+    expect(wired.get('output')).toEqual(v(1n, 8));
+    expect(wired.get(CARRY_OUT_PORT)).toEqual(v(1n, 8));
+  });
+
+  it('the carry row shows the carry the carry-out port carries', () => {
+    const node: OperationNode = {
+      id: 'op',
+      type: CalculatorNodeTypes.Operation,
+      x: 0,
+      y: 0,
+      operation: BitOperations.FullAdder,
+    };
+    const ports: PortValues = new Map([
+      ['output', v(3n, 8)],
+      [CARRY_OUT_PORT, v(1n, 8)],
+    ]);
+    expect(operationModel.detail?.(node, ports)).toEqual(v(1n, 8));
+    // the copy text says both, the sum and the carry
+    expect(operationCopyText(node, v(3n, 8), ports)).toBe('Value: 3\nCarry: 1');
+  });
+});
+
+describe('mux (GATES.md, "Multiplexer")', () => {
+  const dataAt = (count: number): Value[] =>
+    Array.from({ length: count }, (_, i) => v(BigInt(i + 10), 8));
+
+  it('picks data input i at every index below the input count, at every count', () => {
+    for (let count = 2; count <= 6; count++) {
+      const data = dataAt(count);
+      for (let i = 0; i < count; i++) {
+        expect(mux(data, v(BigInt(i), 8))).toEqual(v(BigInt(i + 10), 8));
+      }
+    }
+  });
+
+  it('sends the picked input unchanged: its own width, its own sign', () => {
+    const wide = v(0xfffn, 1024, true);
+    const picked = mux([v(1n, 1), wide], v(1n, 1));
+    expect(picked).toBe(wide);
+    expect(mux([wide, v(2n, 8)], v(0n, 1))).toEqual({ value: 0xfffn, bits: 1024, signed: true });
+  });
+
+  it('reads SEL unsigned at its own width, so no selection is ever negative', () => {
+    const data = [v(10n, 8), v(20n, 8)];
+    // 0xff at 8 bits reads 255, not -1: past the data inputs, so nothing is picked
+    expect(mux(data, v(0xffn, 8, true))).toBeNull();
+    expect(mux(data, v(-1n, 8, true))).toBeNull();
+    // a wide SEL is still masked to its own width: 3 at 1024 bits picks input 3
+    expect(mux(dataAt(4), v(3n, 1024, true))).toEqual(v(13n, 8));
+    expect(mux(data, v(1n, 1, true))).toEqual(v(20n, 8));
+  });
+
+  it('outputs nothing when the index is at or past the data inputs, or with no selection', () => {
+    const data = [v(1n, 8), v(2n, 8), v(3n, 8)];
+    expect(mux(data, v(3n, 8))).toBeNull();
+    expect(mux(data, v(9n, 8))).toBeNull();
+    expect(mux(data, v(0xffn, 8))).toBeNull();
+    // a missing selection picks nothing, and it is no one's error (`invalidPorts` stays empty)
+    expect(mux(data, null)).toBeNull();
+  });
+
+  it('outputs nothing when the picked input is unconnected; the others play no part', () => {
+    expect(mux([null, v(2n, 8)], v(0n, 1))).toBeNull();
+    expect(mux([v(1n, 8), null], v(1n, 1))).toBeNull();
+    expect(mux([v(1n, 8), null], v(0n, 1))).toEqual(v(1n, 8));
+    expect(mux([null, null, v(3n, 8)], v(2n, 8))).toEqual(v(3n, 8));
+  });
+
+  it('the model reads the data ports by position and `select` as SEL', () => {
+    const out = new Map(
+      computeEntries(
+        BitOperations.Mux,
+        { 'input-a': v(10n, 8), 'input-b': v(20n, 8), 'input-c': v(30n, 8), select: v(2n, 8) },
+        { inputCount: 3 }
+      )
+    );
+    expect([...out.keys()]).toEqual(['output']);
+    expect(out.get('output')).toEqual(v(30n, 8));
+    // a data input above the node's count plays no part, however it is wired
+    const clamped = new Map(
+      computeEntries(
+        BitOperations.Mux,
+        { 'input-a': v(10n, 8), 'input-b': v(20n, 8), 'input-c': v(30n, 8), select: v(2n, 8) },
+        { inputCount: 2 }
+      )
+    );
+    expect(clamped.get('output')).toBeNull();
+  });
+});
+
+describe('composite ports and validity', () => {
+  const portDefs = (operation: BitOperation, inputCount?: number) =>
+    operationModel.ports({
+      id: 'op',
+      type: CalculatorNodeTypes.Operation,
+      x: 0,
+      y: 0,
+      operation,
+      ...(inputCount !== undefined && { inputCount }),
+    });
+  const validity = (
+    operation: BitOperation,
+    values: Record<string, ComputedValue>,
+    inputCount?: number
+  ): string[] => {
+    const node: OperationNode = {
+      id: 'op',
+      type: CalculatorNodeTypes.Operation,
+      x: 0,
+      y: 0,
+      operation,
+      ...(inputCount !== undefined && { inputCount }),
+    };
+    if (!operationModel.invalidPorts) throw new Error('the operation must check validity');
+    const portValues = new Map([['op', new Map(Object.entries(values))]]);
+    return operationModel.invalidPorts(node, {
+      nodes: [],
+      edges: [],
+      portValues,
+      nodeBitResolutions: new Map(),
+      references: { has: () => false },
+    });
+  };
+
+  it('half-adder: output, the anchored carry-out, then A and B at the two-input positions', () => {
+    const defs = portDefs(BitOperations.HalfAdder);
+    expect(defs.map(d => d.id)).toEqual(['output', CARRY_OUT_PORT, 'input-a', 'input-b']);
+    const carry = the(defs.find(d => d.id === CARRY_OUT_PORT));
+    expect(carry.type).toBe('transmitter');
+    // the carry dot rides the body's Carry row, as a flag port rides its option row
+    expect(carry.positionMode).toBe('anchor');
+    expect(carry.anchorId).toBe(carryAnchorId());
+    expect(carry.anchorVerticalAlign).toBe('center');
+    expect(carry.label ?? null).toBeNull();
+    expect(carry.description?.key).toBe('tools.words.nodes.operationPort.carryOutBits');
+    expect(defs.filter(d => d.type === 'receiver').map(d => d.label)).toEqual(['A', 'B']);
+    const ys = defs.filter(d => d.type === 'receiver').map(d => d.y);
+    [0.35, 0.65].forEach((y, i) => expect(ys[i]).toBeCloseTo(y, 10));
+    // both outputs say Sum and Carry, the inputs their roles
+    expect(the(defs.find(d => d.id === 'output')).description?.key).toBe(
+      'tools.words.nodes.operationPort.sumBits'
+    );
+    expect(the(defs.find(d => d.id === 'input-a')).description?.key).toBe(
+      'tools.words.nodes.operationPort.firstValue'
+    );
+  });
+
+  it('full-adder: CIN last, at the three-input positions, with its own tooltip', () => {
+    const defs = portDefs(BitOperations.FullAdder);
+    expect(defs.map(d => d.id)).toEqual([
+      'output',
+      CARRY_OUT_PORT,
+      'input-a',
+      'input-b',
+      'carry-in',
+    ]);
+    const receivers = defs.filter(d => d.type === 'receiver');
+    expect(receivers.map(d => d.label)).toEqual(['A', 'B', 'CIN']);
+    expect(receivers.map(d => d.description?.key)).toEqual([
+      'tools.words.nodes.operationPort.firstValue',
+      'tools.words.nodes.operationPort.secondValue',
+      'tools.words.nodes.operationPort.carryInBits',
+    ]);
+    [0.25, 0.55, 0.85].forEach((y, i) => expect(the(receivers[i]).y).toBeCloseTo(y, 10));
+    // and the carry-in dot is a plain receiver on the left edge
+    const cin = the(receivers[2]);
+    expect(cin.x).toBe(0);
+    expect(cin.positionMode ?? 'fixed').toBe('fixed');
+  });
+
+  it('mux: data inputs labelled 0 up to the count, SEL below them, select after data', () => {
+    for (let inputCount = 2; inputCount <= 6; inputCount++) {
+      const defs = portDefs(BitOperations.Mux, inputCount);
+      expect(defs.map(d => d.id)).toEqual([
+        'output',
+        ...['a', 'b', 'c', 'd', 'e', 'f'].slice(0, inputCount).map(l => `input-${l}`),
+        'select',
+      ]);
+      const receivers = defs.filter(d => d.type === 'receiver');
+      expect(receivers.map(d => d.label)).toEqual([
+        ...Array.from({ length: inputCount }, (_, i) => String(i)),
+        'SEL',
+      ]);
+      // every dot, SEL included, spreads by AND's formula for `inputCount + 1` inputs
+      receivers.forEach((d, i) => expect(d.y).toBeCloseTo(0.25 + (i / inputCount) * 0.6, 10));
+      expect(the(receivers[receivers.length - 1]).id).toBe('select');
+      expect(the(receivers[0]).y).toBeLessThan(the(receivers[receivers.length - 1]).y);
+      expect(the(receivers[0]).description?.key).toBe('tools.words.nodes.operationPort.muxInput');
+      const sel = the(receivers[receivers.length - 1]);
+      expect(sel.description?.key).toBe('tools.words.nodes.operationPort.muxSelect');
+      expect(sel.invalidDescription?.key).toBe('tools.words.nodes.operationInvalid.noSuchInput');
+      expect(the(defs.find(d => d.id === 'output')).description?.key).toBe(
+        'tools.words.nodes.operationPort.selectedValue'
+      );
+    }
+    // a new mux starts with two data inputs, like an input gate
+    const created = operationModel.create({ x: 1, y: 2 }, { operation: BitOperations.Mux });
+    expect(created).toEqual({
+      id: created.id,
+      type: 'operation',
+      x: 1,
+      y: 2,
+      operation: BitOperations.Mux,
+      inputCount: 2,
+    });
+  });
+
+  it('no other operation gains a select port or a carry row', () => {
+    expect(portDefs(BitOperations.BitwiseAnd).map(d => d.id)).not.toContain('select');
+    expect(portDefs(BitOperations.BitwiseAnd).map(d => d.id)).not.toContain(CARRY_OUT_PORT);
+    expect(portDefs(BitOperations.Add).map(d => d.id)).not.toContain(CARRY_OUT_PORT);
+    expect(portDefs(BitOperations.Mux).map(d => d.id)).not.toContain(CARRY_OUT_PORT);
+    expect(hasCarryRow(BitOperations.HalfAdder)).toBe(true);
+    expect(hasCarryRow(BitOperations.FullAdder)).toBe(true);
+    expect(hasCarryRow(BitOperations.Add)).toBe(false);
+    expect(hasCarryRow(BitOperations.Mux)).toBe(false);
+  });
+
+  it('SEL out of range is the only invalid port, and only when it is out of range', () => {
+    const wired = { 'input-a': v(1n, 8), 'input-b': v(2n, 8) };
+    expect(validity(BitOperations.Mux, { ...wired, select: v(2n, 8) }, 2)).toEqual(['select']);
+    expect(validity(BitOperations.Mux, { ...wired, select: v(1n, 8) }, 2)).toEqual([]);
+    expect(validity(BitOperations.Mux, { ...wired, select: v(0n, 8) }, 2)).toEqual([]);
+    // an unconnected SEL picks nothing and is no error
+    expect(validity(BitOperations.Mux, wired)).toEqual([]);
+    // the accepted range follows the clamped count, so a hand-edited count cannot strand a dot
+    expect(
+      clampedInputCount({
+        id: 'op',
+        type: CalculatorNodeTypes.Operation,
+        x: 0,
+        y: 0,
+        operation: BitOperations.Mux,
+      })
+    ).toBe(2);
+    expect(validity(BitOperations.Mux, { ...wired, select: v(5n, 8) }, 9)).toEqual([]);
+    expect(validity(BitOperations.Mux, { ...wired, select: v(6n, 8) }, 9)).toEqual(['select']);
+    expect(validity(BitOperations.Mux, { ...wired, select: v(2n, 8) }, 1)).toEqual(['select']);
+    // the adders never flag anything: a bad value is handled as it is everywhere else
+    expect(validity(BitOperations.HalfAdder, { 'input-a': v(0n, 8), 'input-b': v(0n, 8) })).toEqual(
+      []
+    );
+    expect(validity(BitOperations.FullAdder, { 'carry-in': v(0n, 8) })).toEqual([]);
+  });
+});
+
+describe('detailRowMode: what the detail row shows (fix round 1, F1)', () => {
+  // GATES.md, "Half adder", decided 2026-11-05: the Carry row is there in every state on the
+  // adders, so the anchored carry-out dot never moves; `operator-node.tsx` renders this.
+  it('HA and FA always show the Carry row: the carry with a value, `?` without', () => {
+    expect(detailRowMode(BitOperations.HalfAdder, v(1n, 8))).toBe('value');
+    expect(detailRowMode(BitOperations.FullAdder, v(1n, 8))).toBe('value');
+    expect(detailRowMode(BitOperations.HalfAdder, null)).toBe('empty');
+    expect(detailRowMode(BitOperations.FullAdder, null)).toBe('empty');
+  });
+  it('DIV shows the REMAINDER row with a value and nothing without, as before', () => {
+    expect(detailRowMode(BitOperations.Div, v(2n, 8))).toBe('value');
+    expect(detailRowMode(BitOperations.Div, null)).toBe('none');
+  });
+  it('no other operation gets a row, with a value or without one', () => {
+    for (const op of [
+      BitOperations.BitwiseAnd,
+      BitOperations.BitwiseNand,
+      BitOperations.BitwiseNot,
+      BitOperations.ShiftLeft,
+      BitOperations.RotateRight,
+      BitOperations.Popcount,
+      BitOperations.Add,
+      BitOperations.Mod,
+      BitOperations.Mux,
+    ]) {
+      expect(detailRowMode(op, v(7n, 8))).toBe('none');
+      expect(detailRowMode(op, null)).toBe('none');
+    }
   });
 });
