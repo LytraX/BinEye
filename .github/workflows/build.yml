@@ -398,7 +398,10 @@ jobs:
               if [ $key = LSMinimumSystemVersion ]; then expected=$target; else expected=$NUMERIC; fi
               [ "$value" = "$expected" ] || { echo "::error::$key is '$value', not $expected"; exit 1; }
             done
-            ditto -c -k --keepParent "$app" "out/BinEye-$VERSION-macos-$arch.zip"
+            # no extended attributes or resource forks: on a self-hosted Mac every built file carries
+            # com.apple.provenance, which ditto would add as ._* entries (the signature is in
+            # _CodeSignature, not in attributes)
+            ditto -c -k --keepParent --norsrc --noextattr "$app" "out/BinEye-$VERSION-macos-$arch.zip"
           done
           ls -l out
 
