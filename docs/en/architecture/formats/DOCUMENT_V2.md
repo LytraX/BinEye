@@ -134,7 +134,7 @@ There is no `connections` field: connections are [`edges`](#edges).
 
 | `type` | Own fields | Notes |
 | --- | --- | --- |
-| `number` | `refId: string \| null`; with `refId: null` also `int`, `intResolution`, `signMap` | A **Number** has `refId: null` and its value, with the same names and encodings as a number sheet (D8). A **Number Link** has `refId` (a number sheet id) and no value fields; value fields on a link are dropped when read. A Number without `int`/`intResolution` is refused (`notToolDocument`) |
+| `number` | `refId: string \| null`; with `refId: null` also `int`, `intResolution`, `signMap`; on both `converters?: string[]` | A **Number** has `refId: null` and its value, with the same names and encodings as a number sheet (D8). A **Number Link** has `refId` (a number sheet id) and no value fields; value fields on a link are dropped when read. A Number without `int`/`intResolution` is refused (`notToolDocument`). `converters` (new in 4.1) are the node's formats, a Number's or a Number Link's: the rows it shows under its decimal value, in their order, with the names a monitor stores (`A16`, `FLOAT`, ...). Absent means none (a new node has none), `[]` is the list cleared. A Link's `converters` are its own, not the linked sheet's `converters` (two Links to one sheet may show different formats), and linking or unlinking keeps them. No format text is stored: every row is printed from the value (a Link's: its sheet's) and read back into it. Entries are kept as written; one the app can't show (an unknown name) is skipped by the rows, not dropped. A `converters` that is not a list of strings refuses the document, as on a monitor |
 | `operation` | `operation`, `inputCount?`, `amount?`, `targetBits?`, `flags?`, `wrap?` | `operation` names the calculation, one of the ids in [known subtypes](#unknown-node-kinds-d7); it is treated as the node's subtype. AND, OR, XOR, NAND, NOR, XNOR and `mux` carry `inputCount` (2–6): an input gate's number of inputs, a multiplexer's number of data inputs. `amount` is a shift, rotate or bit-test amount; a node without it takes the amount from its `input-b` port, and a reader never supplies a default. `targetBits` is the width a width-changing operation writes to, one of the stored widths (8 to 1024, as `intResolution`); a node without it has no value, and a reader never supplies a default. A `targetBits` that is not a stored width (`12`, `1`, `"16"`) refuses the document, as an invalid `intResolution` or `amount` does. `flags` is any of `carry`, `borrow`, `overflow`: the extra result ports the node exposes. The app writes them in that order, each once; a reader accepts any order and drops an entry it does not know, applying the rest. A flag an operation cannot raise is ignored. Absent means no flag ports. `wrap` marks an arithmetic node that wraps its result to the widest operand's width; absent or false means the node grows to the smallest width that holds the exact result, written only when true, and a reader drops it on operations other than `add`, `sub`, `mul`, `div`, `negate`, `absolute` |
 | `mapper` | `mapType`: `bits` \| `color32` | |
 | `selector` | `selectorType`: `integer-words` \| `color-rgba` \| `bit-range`; `selections` on Integer Words; `ranges?` on Bit Range | see below |
@@ -283,10 +283,12 @@ user data.
 ## Unknown fields
 
 Unknown fields on known objects (document, sheets, known nodes, edges) are dropped, as before.
-Optional fields that only add behaviour (`amount`, `targetBits`, `flags`, `wrap`) are dropped by a
-build that does not know them, and the node keeps working without it. A build that does not know
-the `operation` value treats the node as unknown and keeps it whole, so a new operation can never
-be read as an old one.
+Optional fields that only add behaviour (`amount`, `targetBits`, `flags`, `wrap`, a Number node's
+`converters`) are dropped by a build that does not know them, and the node keeps working without
+it. A 2.0 build reads a Number or a Number Link with `converters` as the same node without formats
+(its reader keeps only `int`, `intResolution` and `signMap` on a Number, and only `refId` on a
+Link), and a save there writes it without them. A build that does not know the `operation` value
+treats the node as unknown and keeps it whole, so a new operation can never be read as an old one.
 
 ## Errors
 

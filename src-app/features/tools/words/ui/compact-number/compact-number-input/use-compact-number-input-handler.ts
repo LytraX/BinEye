@@ -24,6 +24,7 @@ export function useCompactNumberInputHandler({
   base,
   intValue,
   signed: propSigned,
+  displaySigned: propDisplaySigned,
   locked = false,
   showAnalysis = true,
   showColor = false,
@@ -41,13 +42,17 @@ export function useCompactNumberInputHandler({
         signed: true,
       };
     } else {
-      const optimal = determineOptimalSignAndResolution(intValue, propSigned, propBits);
+      const optimal = determineOptimalSignAndResolution(
+        intValue,
+        propSigned ?? propDisplaySigned,
+        propBits
+      );
       return {
         bits: propBits ?? compactNumberDisplayBits(optimal.resolution, propDisplayBits),
-        signed: propSigned ?? optimal.signed,
+        signed: optimal.signed,
       };
     }
-  }, [propBits, propDisplayBits, propSigned, type, intValue]);
+  }, [propBits, propDisplayBits, propSigned, propDisplaySigned, type, intValue]);
 
   // Internal state only for temporary changes during editing
   const [editingBits, setEditingBits] = useState<BitIntResolution | null>(null);
@@ -379,7 +384,11 @@ export function useCompactNumberInputHandler({
         setIsValid(true);
         setIsEditing(false);
         // Pass metadata so parent knows the sign and resolution
-        onChangeRef.current?.(unsignedValue, { signed: finalSigned, bits: finalBits });
+        onChangeRef.current?.(unsignedValue, {
+          signed: finalSigned,
+          bits: finalBits,
+          source: 'text',
+        });
         return;
       }
 
@@ -471,7 +480,7 @@ export function useCompactNumberInputHandler({
       const maskedValue = newValue & mask;
 
       // Pass metadata so parent knows the sign and resolution
-      onChangeRef.current?.(maskedValue, { signed, bits });
+      onChangeRef.current?.(maskedValue, { signed, bits, source: 'bit' });
     },
     [locked, type, intValue, bits, signed]
   );

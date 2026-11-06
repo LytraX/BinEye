@@ -16,6 +16,7 @@ import {
   setInputCount,
   setLedMonitorColor,
   setMonitorFormats,
+  setNumberNodeFormats,
   setMonitorSigned,
   setNumberNodeValue,
   setOperationAmount,
@@ -397,6 +398,50 @@ describe('calculator sheet: node data', () => {
       signMap: { '0:8': true },
     });
     expect(unlinkNumberNode(sheet, 'n', { int: 0n, intResolution: 8, signMap: {} })).toBe(sheet);
+  });
+
+  it("setNumberNodeFormats sets a Number's and a Link's formats; the value edits keep them", () => {
+    const sheet = graph();
+    const formatted = setNumberNodeFormats(sheet, 'n', ['A16', 'FLOAT']);
+    expect(formatted.nodes[0]).toMatchObject({ converters: ['A16', 'FLOAT'] });
+    expect(setNumberNodeFormats(formatted, 'n', []).nodes[0]).toMatchObject({ converters: [] });
+    // A Link's own formats (fix 1)
+    expect(setNumberNodeFormats(sheet, 'link', ['A16']).nodes[1]).toEqual({
+      ...sheet.nodes[1],
+      converters: ['A16'],
+    });
+    // Not on other kinds
+    expect(setNumberNodeFormats(sheet, 'm', ['A16']).nodes[4]).toBe(sheet.nodes[4]);
+    // A value edit keeps the formats
+    expect(setNumberNodeValue(formatted, 'n', { int: 0x80n }).nodes[0]).toMatchObject({
+      int: 0x80n,
+      converters: ['A16', 'FLOAT'],
+    });
+  });
+
+  it('linking and unlinking keep the formats (fix 1); without them none appear', () => {
+    const formatted = setNumberNodeFormats(graph(), 'n', ['A16', 'FLOAT']);
+    const linked = linkNumberNode(formatted, 'n', 'sheetB');
+    expect(linked.nodes[0]).toEqual({
+      id: 'n',
+      type: 'number',
+      x: 0,
+      y: 0,
+      refId: 'sheetB',
+      converters: ['A16', 'FLOAT'],
+    });
+    const unlinked = unlinkNumberNode(linked, 'n', { int: 0x80n, intResolution: 8, signMap: {} });
+    expect(unlinked.nodes[0]).toMatchObject({
+      refId: null,
+      int: 0x80n,
+      converters: ['A16', 'FLOAT'],
+    });
+    // Without formats: none after linking or unlinking
+    const bare = graph();
+    expect(linkNumberNode(bare, 'n', 'sheetB').nodes[0]).not.toHaveProperty('converters');
+    expect(
+      unlinkNumberNode(bare, 'link', { int: 0n, intResolution: 8, signMap: {} }).nodes[1]
+    ).not.toHaveProperty('converters');
   });
 
   it('setMonitorFormats and setMonitorSigned', () => {

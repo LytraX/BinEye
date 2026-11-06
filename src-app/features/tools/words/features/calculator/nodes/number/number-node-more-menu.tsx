@@ -1,8 +1,17 @@
 import { useTranslation } from 'react-i18next';
 import { ContextMenu } from '@ui/menu';
 import { SheetSelectionChip } from '@/words/ui/sheet-selection-chip';
-import { useCalculatorNodeMoreMenu, useCalculatorStore, useNumberSheetList } from '@/words/stores';
-import { isReferencedNumberNode } from '../../node-types/number/model';
+import { ConverterPicker } from '@/words/ui/num-converter-picker';
+import {
+  selectCalculatorSheet,
+  useCalculatorNodeMoreMenu,
+  useCalculatorStore,
+  useDocumentStore,
+  useNumberSheetList,
+} from '@/words/stores';
+import { DefaultIntConverters } from '@shared/tools/words/domain/blocks';
+import { CalculatorNode } from '@shared/tools/words/domain/nodes';
+import { isReferencedNumberNode, isValueNumberNode } from '../../node-types/number/model';
 import type { MoreMenuProps } from '../../node-types/types';
 
 export function NumberNodeMoreMenu({ active }: MoreMenuProps) {
@@ -12,8 +21,21 @@ export function NumberNodeMoreMenu({ active }: MoreMenuProps) {
   const linkNumberNodeToBitsSheet = useCalculatorStore(state => state.linkNumberNodeToBitsSheet);
   const unlinkNumberNode = useCalculatorStore(state => state.unlinkNumberNode);
   const removeNode = useCalculatorStore(state => state.removeNode);
-  const { anchorEl, node, hideMoreMenu } = useCalculatorNodeMoreMenu();
+  const updateNumberNodeConverters = useCalculatorStore(state => state.updateNumberNodeConverters);
+  const { anchorEl, node: menuNode, hideMoreMenu } = useCalculatorNodeMoreMenu();
+
+  // The live node from the store, so the formats picker follows each change (as the monitor's)
+  const calculatorSheetId = useCalculatorStore(state => state.sheetId);
+  const node = useDocumentStore(state =>
+    menuNode
+      ? ((selectCalculatorSheet(state, calculatorSheetId)?.nodes.find(n => n.id === menuNode.id) as
+          | CalculatorNode
+          | undefined) ?? menuNode)
+      : null
+  );
   const isReference = isReferencedNumberNode(node);
+  // The node's formats, a Number's or a Number Link's own
+  const numberNode = isValueNumberNode(node) || isReference ? node : null;
   const refId = isReference && node ? node.refId : null;
   const isOpened = Boolean(anchorEl) && active;
 
@@ -38,9 +60,45 @@ export function NumberNodeMoreMenu({ active }: MoreMenuProps) {
     unlinkNumberNode(node.id);
   };
 
+  const handleChangeConverters = (converters: string[]) => {
+    if (!numberNode) return;
+    updateNumberNodeConverters(numberNode.id, converters);
+  };
+
+  const handleResetConverters = () => {
+    if (!numberNode) return;
+    updateNumberNodeConverters(numberNode.id, DefaultIntConverters);
+  };
+
+  const handleClearConverters = () => {
+    if (!numberNode) return;
+    updateNumberNodeConverters(numberNode.id, []);
+  };
+
   return (
     <ContextMenu anchorEl={anchorEl} open={isOpened} onClose={hideMoreMenu}>
       <ContextMenu.Item label={t('ui.copyValue')} onAction={handleCopyValue} />
+      <ContextMenu.Group show={numberNode !== null}>
+        <ContextMenu.Divider />
+        <ContextMenu.Surface
+          title={t('tools.words.converters.many')}
+          display="flex"
+          flexWrap="wrap"
+          gap={0.5}
+        >
+          <ConverterPicker
+            inline
+            itemsPerRow={8}
+            maxWidth={300}
+            value={numberNode?.converters ?? []}
+            onChange={handleChangeConverters}
+            onReset={handleResetConverters}
+            onClear={handleClearConverters}
+          />
+        </ContextMenu.Surface>
+        {/* The link group, when shown, opens with its own divider */}
+        <ContextMenu.Divider show={sheets.length === 0} />
+      </ContextMenu.Group>
       <ContextMenu.Group show={sheets.length > 0}>
         <ContextMenu.Divider />
         <ContextMenu.Surface

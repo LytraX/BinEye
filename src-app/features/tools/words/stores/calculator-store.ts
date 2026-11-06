@@ -20,6 +20,7 @@ import {
 import { Selection } from '../features/calculator/node-types/selector-integer-words/ports';
 import type { BitRangeBits } from '../features/calculator/node-types/selector-bit-range/ranges';
 import type { ComposerWords } from '../features/calculator/node-types/composer-integer-words/words';
+import type { NumberNodeEntryState } from '../features/calculator/node-types/number/entry';
 import { selectCalculatorSheet, selectNumberSheet, useDocumentStore } from './document-store';
 import { mergeLowBits } from './document/number-sheet';
 
@@ -96,6 +97,8 @@ interface CalculatorStore extends CalculatorState {
   /** Set a width operation's target width (the body's target-width control) */
   updateOperationTargetBits: (nodeId: CalculatorNodeId, targetBits: Resolution) => void;
   updateMonitorNodeConverters: (nodeId: CalculatorNodeId, converters: string[]) => void;
+  /** Set a Number node's formats (a Number's or a Number Link's own) */
+  updateNumberNodeConverters: (nodeId: CalculatorNodeId, converters: string[]) => void;
   updateMonitorNodeSigned: (nodeId: CalculatorNodeId, signed: boolean) => void;
   /** Set an LED monitor's colour (the body's color picker) */
   updateLedMonitorColor: (nodeId: CalculatorNodeId, color: LedColor) => void;
@@ -106,6 +109,11 @@ interface CalculatorStore extends CalculatorState {
    * linked sheet's (at the sheet's resolution)
    */
   setNumberNodeValue: (nodeId: CalculatorNodeId, int: bigint, resolution?: Resolution) => void;
+  /**
+   * Set a Number's own value, width and sign in one edit (`numberNodeEntry`'s result); a Number
+   * Link is left as it is
+   */
+  setNumberNodeEntry: (nodeId: CalculatorNodeId, entry: NumberNodeEntryState) => void;
   /** Write only the low `width` bits of a Number node's value (its own, or the linked sheet's) */
   setNumberNodeLowBits: (nodeId: CalculatorNodeId, int: bigint, width: number) => void;
   /**
@@ -259,6 +267,10 @@ export const useCalculatorStore = create<CalculatorStore>((set, get) => {
       documentStore().setMonitorFormats(get().sheetId, nodeId, converters);
     },
 
+    updateNumberNodeConverters(nodeId, converters) {
+      documentStore().setNumberNodeFormats(get().sheetId, nodeId, converters);
+    },
+
     updateMonitorNodeSigned(nodeId, signed) {
       documentStore().setMonitorSigned(get().sheetId, nodeId, signed);
     },
@@ -283,6 +295,14 @@ export const useCalculatorStore = create<CalculatorStore>((set, get) => {
           intResolution: (resolution ?? node.intResolution) as Resolution,
         });
       }
+    },
+
+    setNumberNodeEntry(nodeId, { int, intResolution, signed }) {
+      documentStore().setNumberNodeValue(get().sheetId, nodeId, {
+        int,
+        intResolution,
+        signMap: { [`0:${intResolution}`]: signed },
+      });
     },
 
     setNumberNodeLowBits(nodeId, int, width) {

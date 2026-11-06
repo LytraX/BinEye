@@ -711,6 +711,63 @@ describe('document codec: v2', () => {
     ).not.toHaveProperty('int');
   });
 
+  describe('Number formats (task 84)', () => {
+    const firstNode = (doc: DocumentV2) => (doc.sheets[0] as { nodes: NodeV2[] }).nodes[0];
+    const written = (doc: DocumentV2) =>
+      (JSON.parse(serializeDocument(doc)).sheets[0] as { nodes: object[] }).nodes[0];
+    const number = { ...NUM, int: '0x1', signMap: {} };
+
+    it('a Number with `converters` round-trips, in their order, an empty list included', () => {
+      for (const converters of [['A16', 'A8', 'A2', 'FLOAT'], ['FLOAT', 'A2'], []]) {
+        const doc = read(v2Calculator([{ ...number, converters }]));
+        expect(firstNode(doc)).toEqual({ ...number, int: 1n, converters });
+        expect(written(doc)).toEqual({ ...number, converters });
+      }
+    });
+
+    it('a Number without them reads with none and writes none', () => {
+      const doc = read(v2Calculator([number]));
+      expect(firstNode(doc)).not.toHaveProperty('converters');
+      expect(written(doc)).toEqual(number);
+    });
+
+    it('a Number Link with `converters` round-trips (fix 1); value fields are still dropped', () => {
+      const link = { id: 'num', type: 'number', x: 0, y: 0, refId: 'sheetA' };
+      for (const converters of [['A16', 'A2', 'FLOAT'], []]) {
+        const doc = read(v2Calculator([{ ...link, converters }]));
+        expect(firstNode(doc)).toEqual({ ...link, converters });
+        expect(written(doc)).toEqual({ ...link, converters });
+      }
+      const withValue = read(
+        v2Calculator([{ ...link, int: '0x1', intResolution: 8, converters: ['A8'] }])
+      );
+      expect(firstNode(withValue)).toEqual({ ...link, converters: ['A8'] });
+    });
+
+    it('a Number Link without them reads with none and writes none', () => {
+      const link = { id: 'num', type: 'number', x: 0, y: 0, refId: 'sheetA' };
+      const doc = read(v2Calculator([link]));
+      expect(firstNode(doc)).toEqual(link);
+      expect(written(doc)).toEqual(link);
+    });
+
+    it('keeps a converter it does not know, as written', () => {
+      const converters = ['A16', 'B99', 'ascii65', 'custom'];
+      const doc = read(v2Calculator([{ ...number, converters }]));
+      expect(firstNode(doc)).toMatchObject({ converters });
+      expect(written(doc)).toEqual({ ...number, converters });
+    });
+
+    it('refuses `converters` that are not a list of strings, as on a monitor', () => {
+      for (const converters of ['A16', [16], null, {}]) {
+        expect(parseDocument(v2Calculator([{ ...number, converters }]))).toEqual({
+          success: false,
+          error: { code: 'notToolDocument' },
+        });
+      }
+    });
+  });
+
   it('selections only exist on Integer Words selectors', () => {
     const selector = { id: 's', type: 'selector', x: 0, y: 0 };
     const doc = read(

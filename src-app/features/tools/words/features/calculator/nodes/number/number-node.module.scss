@@ -10,6 +10,8 @@
   align-items: center;
   justify-content: center;
   flex-direction: column;
+  // Between the decimal row and the format rows, as on the Number monitor
+  gap: 8px;
 }
 
 .missingReference {

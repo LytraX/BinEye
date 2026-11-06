@@ -402,32 +402,32 @@ export function setNumberNodeValue(
   });
 }
 
-/** Make a Number node a Number Link to a number sheet (its own value is dropped) */
+/** Make a Number node a Number Link to a number sheet (its own value is dropped, its formats kept) */
 export function linkNumberNode(
   sheet: CalculatorSheetV2,
   nodeId: string,
   refId: string
 ): CalculatorSheetV2 {
   return updateNode(sheet, nodeId, node => {
-    if (node.type !== 'number' || node.refId === refId) {
+    if (!isKnownNode(node) || node.type !== 'number' || node.refId === refId) {
       return node;
     }
-    const { id, type, x, y } = node;
-    return { id, type, x, y, refId };
+    const { id, type, x, y, converters } = node;
+    return { id, type, x, y, refId, ...(converters ? { converters } : {}) };
   });
 }
 
-/** Make a Number Link a Number with its own value */
+/** Make a Number Link a Number with its own value (its formats kept) */
 export function unlinkNumberNode(
   sheet: CalculatorSheetV2,
   nodeId: string,
   value: NumberValue
 ): CalculatorSheetV2 {
   return updateNode(sheet, nodeId, node => {
-    if (node.type !== 'number' || node.refId === null) {
+    if (!isKnownNode(node) || node.type !== 'number' || node.refId === null) {
       return node;
     }
-    const { id, type, x, y } = node;
+    const { id, type, x, y, converters } = node;
     return {
       id,
       type,
@@ -437,8 +437,20 @@ export function unlinkNumberNode(
       int: maskInt(value.int, value.intResolution),
       intResolution: value.intResolution,
       signMap: { ...value.signMap },
+      ...(converters ? { converters } : {}),
     };
   });
+}
+
+/** Set a Number node's formats (`converters`; a Number or a Number Link) */
+export function setNumberNodeFormats(
+  sheet: CalculatorSheetV2,
+  nodeId: string,
+  converters: readonly string[]
+): CalculatorSheetV2 {
+  return updateNode(sheet, nodeId, node =>
+    !isKnownNode(node) || node.type !== 'number' ? node : { ...node, converters: [...converters] }
+  );
 }
 
 /** Set a monitor's formats (`converters`) */

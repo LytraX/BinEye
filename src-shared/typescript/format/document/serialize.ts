@@ -33,9 +33,10 @@ function knownNodeToJson(node: KnownNodeV2): NodeV2Json {
   const { id, x, y } = node;
 
   switch (node.type) {
-    case 'number':
+    case 'number': {
+      const formats = node.converters ? { converters: [...node.converters] } : {};
       if (node.refId !== null) {
-        return { id, type: node.type, x, y, refId: node.refId };
+        return { id, type: node.type, x, y, refId: node.refId, ...formats };
       }
       return {
         id,
@@ -46,7 +47,9 @@ function knownNodeToJson(node: KnownNodeV2): NodeV2Json {
         int: intToHex(node.int, node.intResolution),
         intResolution: node.intResolution,
         signMap: { ...node.signMap },
+        ...formats,
       };
+    }
     case 'operation':
       return {
         id,
