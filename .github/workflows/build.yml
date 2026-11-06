@@ -6,6 +6,8 @@ name: Build
 # Runs on a v* tag (the release), or by hand on any branch with platform toggles (the web app and
 # the .vsix are always built). Nothing is deployed or published here: deploy and publishing are
 # separate manual workflows. Artifacts are kept 7 days.
+# Where the jobs run: GitHub's images, or the self-hosted runners (docs/en/setup/runners.md) - the
+# runners input of a manual run, else the repository variable RUNNERS (a tag push), else github.
 
 on:
   push:
@@ -28,6 +30,12 @@ on:
         description: Linux snap (packed from the AppImage's binary; needs Linux)
         type: boolean
         default: false
+      # No default: a run from the CLI without -f runners follows the RUNNERS variable; the web
+      # form preselects the first option
+      runners:
+        description: Runners (self = the self-hosted ones, docs/en/setup/runners.md)
+        type: choice
+        options: [github, self]
 
 permissions:
   contents: read
@@ -56,7 +64,7 @@ env:
 jobs:
   version:
     name: version
-    runs-on: ubuntu-24.04
+    runs-on: ${{ (inputs.runners || vars.RUNNERS || 'github') == 'self' && 'bineye-linux' || 'ubuntu-24.04' }}
     timeout-minutes: 5
     outputs:
       version: ${{ steps.version.outputs.version }}
@@ -92,7 +100,7 @@ jobs:
   web:
     name: web
     needs: version
-    runs-on: ubuntu-24.04
+    runs-on: ${{ (inputs.runners || vars.RUNNERS || 'github') == 'self' && 'bineye-linux' || 'ubuntu-24.04' }}
     timeout-minutes: 10
     steps:
       - name: Checkout
@@ -126,7 +134,7 @@ jobs:
   vsix:
     name: vsix
     needs: version
-    runs-on: ubuntu-24.04
+    runs-on: ${{ (inputs.runners || vars.RUNNERS || 'github') == 'self' && 'bineye-linux' || 'ubuntu-24.04' }}
     timeout-minutes: 10
     steps:
       - name: Checkout
@@ -180,7 +188,8 @@ jobs:
     # cross build (setup-msvc's amd64_arm64, arm64-windows triplets) with the same VS and
     # NSIS as x64. The windows-11-arm runner (works in private repos since 2026-01) gets no use:
     # its image moved to VS 2026 in 2026-09, which the VC143 MSIX path disagrees with.
-    runs-on: windows-2022
+    # Self-hosted: both architectures queue on the one bineye-windows runner, one after the other
+    runs-on: ${{ (inputs.runners || vars.RUNNERS || 'github') == 'self' && 'bineye-windows' || 'windows-2022' }}
     timeout-minutes: 40
     strategy:
       fail-fast: false
@@ -315,7 +324,7 @@ jobs:
     needs: [version, web]
     if: github.ref_type == 'tag' || inputs.macos
     # macos-15: Apple Silicon; the x64 build is a cross build (CMAKE_OSX_ARCHITECTURES, x64-osx)
-    runs-on: macos-15
+    runs-on: ${{ (inputs.runners || vars.RUNNERS || 'github') == 'self' && 'bineye-macos' || 'macos-15' }}
     timeout-minutes: 30
     env:
       VERSION: ${{ needs.version.outputs.version }}
@@ -405,8 +414,9 @@ jobs:
     name: linux
     needs: [version, web]
     if: github.ref_type == 'tag' || inputs.linux
-    # ubuntu-22.04: the oldest glibc (2.35) GitHub still offers; the AppImage runs on that and newer
-    runs-on: ubuntu-22.04
+    # ubuntu-22.04: the oldest glibc (2.35) GitHub still offers; the AppImage runs on that and newer.
+    # bineye-linux is Ubuntu 22.04 too
+    runs-on: ${{ (inputs.runners || vars.RUNNERS || 'github') == 'self' && 'bineye-linux' || 'ubuntu-22.04' }}
     timeout-minutes: 30
     env:
       VERSION: ${{ needs.version.outputs.version }}
@@ -530,14 +540,21 @@ jobs:
     needs: [version, linux]
     if: github.ref_type == 'tag' || inputs.snap
     # ubuntu-24.04: the snap's base is core24 (the newest base whose GNOME platform ships
-    # libwebkit2gtk-4.1, which the web view needs); snapd is on the runner image
-    runs-on: ubuntu-24.04
+    # libwebkit2gtk-4.1, which the web view needs); snapd is on the runner image. bineye-snap is
+    # Ubuntu 24.04 with systemd and snapd, in WSL
+    runs-on: ${{ (inputs.runners || vars.RUNNERS || 'github') == 'self' && 'bineye-snap' || 'ubuntu-24.04' }}
     # Pack took about a minute in runs 42106908324 and 42108171606; 30 leaves room for a slow
     # store download of the SDK build-snap and the start check's content snaps
     timeout-minutes: 30
     env:
       VERSION: ${{ needs.version.outputs.version }}
     steps:
+      # A reused runner (self-hosted) keeps the last run's workspace: Pack runs as root, and when it
+      # fails before its chown, parts/stage/prime stay root's and the checkout's clean can't delete
+      # them. Give the workspace back to the job's user first (a fresh runner has nothing here)
+      - name: Own the workspace
+        run: sudo chown -R "$(id -u):$(id -g)" "$GITHUB_WORKSPACE"
+
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -612,6 +629,8 @@ jobs:
           fail() { echo "::error::$1"; echo "--- the app's log ---"; cat "$log" 2>/dev/null || true; exit 1; }
           timeout 300 sudo apt-get update -q
           timeout 300 sudo apt-get install -y -q --no-install-recommends xvfb xauth curl iproute2
+          # a reused runner may still have the last run's bineye: start from none
+          if snap list bineye > /dev/null 2>&1; then timeout 300 sudo snap remove --purge bineye; fi
           timeout 600 sudo snap install --dangerous "bineye_${VERSION}_amd64.snap"
           timeout 30 snap connections bineye
           # no DRM on the runner (WebKitGTK's DMABUF renderer wants one); software GL otherwise
@@ -633,6 +652,11 @@ jobs:
             sleep 1
           done
           fail "no bineye socket answered 200 within 60s (port: ${port:-none})"
+
+      # Leaves a reused runner without the test install, however the job ended
+      - name: Remove the snap
+        if: always()
+        run: if snap list bineye > /dev/null 2>&1; then timeout 300 sudo snap remove --purge bineye; fi
 
       - name: Upload
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
