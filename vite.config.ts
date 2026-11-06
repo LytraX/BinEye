@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
@@ -18,6 +18,15 @@ import { appCfg } from './scripts/utils/app-config';
 // (docs/en/architecture/HOST.md#loading-the-app)
 export default defineConfig(({ mode }) => {
   const vscode = mode === 'vscode';
+  // The dev server's port: BINEYE_DEV_PORT from the environment, else from .env / .env.local at the
+  // repo root (the environment wins), else 5173. strictPort: the dev HTML and the desktop app's
+  // debug build name this port, so Vite must fail rather than move to the next free one
+  const env = loadEnv(mode, __dirname, 'BINEYE_');
+  const devPort = Number(env.BINEYE_DEV_PORT || 5173);
+  if (!Number.isInteger(devPort) || devPort < 1 || devPort > 65535) {
+    throw new Error(`BINEYE_DEV_PORT must be a port number, not "${env.BINEYE_DEV_PORT}"`);
+  }
+  const devOrigin = `http://localhost:${devPort}`;
 
   return {
     root: 'src-app',
@@ -54,6 +63,7 @@ export default defineConfig(({ mode }) => {
           description: pkg.description,
           version: pkg.version,
           app_bgcolor: appCfg.styles.app.bgcolor,
+          devOrigin,
         },
       }),
       {
@@ -106,10 +116,12 @@ export default defineConfig(({ mode }) => {
       manifest: true,
     },
     server: {
+      port: devPort,
+      strictPort: true,
       cors: true,
       // Asset URLs (the fonts in the CSS) with the origin: a page that isn't served from the dev
       // server (the VS Code webview with BINEYE_DEV_SERVER_URL) loads them from here too
-      origin: 'http://localhost:5173',
+      origin: devOrigin,
     },
     css: {
       preprocessorOptions: {

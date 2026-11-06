@@ -27,14 +27,14 @@
     <script type="module" src="main.tsx"></script>
     {{else}}
     <script type="module">
-      import RefreshRuntime from 'http://localhost:5173/@react-refresh';
+      import RefreshRuntime from '{{devOrigin}}/@react-refresh';
       RefreshRuntime.injectIntoGlobalHook(window);
       window.$RefreshReg$ = () => {};
       window.$RefreshSig$ = () => (type) => type;
       window.__vite_plugin_react_preamble_installed__ = true;
     </script>
-    <script type="module" src="http://localhost:5173/@vite/client"></script>
-    <script type="module" src="http://localhost:5173/main.tsx"></script>
+    <script type="module" src="{{devOrigin}}/@vite/client"></script>
+    <script type="module" src="{{devOrigin}}/main.tsx"></script>
     {{/if}}
   </body>
 </html>

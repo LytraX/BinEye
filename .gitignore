@@ -53,3 +53,7 @@ docs/local
 
 # TypeScript incremental build info
 *.tsbuildinfo
+
+# Local overrides of .env (the dev server port)
+.env.local
+.env.*.local
