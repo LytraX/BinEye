@@ -7,7 +7,8 @@ name: Checks (C++)
 # never saw it). This runs only the compile - no AppImage, no artifacts, no run - on a fresh PR
 # that could regress it. It reuses build.yml's linux recipe: the pinned webview fork at WEBVIEW_REF
 # and the vcpkg binary cache. macOS minutes cost x10, so there is no macOS job here; a mac build
-# stays a build.yml concern.
+# stays a build.yml concern. Where it runs: the runners input of a manual run, else the repository
+# variable RUNNERS, else github (docs/en/setup/runners.md).
 
 on:
   pull_request:
@@ -21,6 +22,13 @@ on:
       - 'triplets/**'
       - '.github/workflows/checks-cpp.yml'
       - '.github/actions/setup-vcpkg/**'
+  workflow_dispatch:
+    inputs:
+      # No default: a run from the CLI without -f runners follows the RUNNERS variable
+      runners:
+        description: Runners (self = the self-hosted ones, docs/en/setup/runners.md)
+        type: choice
+        options: [github, self]
 
 permissions:
   contents: read
@@ -38,7 +46,7 @@ jobs:
   linux-compile:
     name: linux-compile
     # ubuntu-22.04 to match build.yml's linux job (same glibc, same apt packages, same ABI)
-    runs-on: ubuntu-22.04
+    runs-on: ${{ (inputs.runners || vars.RUNNERS || 'github') == 'self' && 'bineye-linux' || 'ubuntu-22.04' }}
     timeout-minutes: 30
     steps:
       - name: Checkout
