@@ -10,7 +10,7 @@ sections (only the ones a release needs). Release candidates (`X.Y.Z-rc.N`) get 
 own; their changes are listed under the release they lead to. Versions follow
 [semantic versioning](https://semver.org/).
 
-## Unreleased
+## 4.1.0 – 2026-11-06
 
 **Why 4.1 after 2.0.** BinEye's version numbers now continue its whole history: BinEye 1 (Visual
 Basic, 1999) and BinEye 2 (C++, 2007) came before this rewrite, whose 1.x and 2.0.0 releases count

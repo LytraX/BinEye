@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 4.1.0
 
 The version after 2.0.0 is 4.1.0: BinEye's version numbers now continue its whole history (BinEye 1
 in 1999 and BinEye 2 in 2007 came first, so this rewrite's 1.x and 2.0 count as 3 and 4). The

@@ -33,7 +33,7 @@ The latest release's `SHA256SUMS` lists the SHA-256 of each file: https://bineye
 In Terminal, in the folder you downloaded to:
 
 ```bash
-shasum -a 256 BinEye-2.0.0-macos-arm64.zip
+shasum -a 256 BinEye-4.1.0-macos-arm64.zip
 ```
 
 The printed hash must equal the line of that file in `SHA256SUMS`.
