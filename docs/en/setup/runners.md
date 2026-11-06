@@ -58,13 +58,16 @@ stops the three runners on the PC, along with any job running on them.
   registration (`.runner`, `.credentials`, `.credentials_rsaparams`: keep these private), its logs
   (`_diag\`) and its work folder (`_work\`: the checkouts, `_temp\` (`RUNNER_TEMP`, emptied for
   every job) and `_tool\` (the Node versions `setup-node` downloads)).
-  - `.env`: `BINEYE_VCPKG_CACHE=D:/Runners/cache/vcpkg`.
-  - `.path`: the runner's whole `PATH`, fixed when it was written. It is the machine and user
-    `PATH` with `C:\Program Files\Git\bin` first, followed by `C:\Program Files (x86)\NSIS`
-    (`makensis` for CPack) and `C:\Program Files (x86)\Microsoft Visual Studio\Installer`
-    (`vswhere`, which `vcvarsall` calls). Git's `bin` must come first: `shell: bash` steps (such
-    as `setup-vcpkg`) otherwise find `C:\Windows\System32\bash.exe`, which starts the default WSL
-    distribution. After installing a tool, rewrite `.path` and restart the runner.
+  - `.env`: `BINEYE_VCPKG_CACHE=D:/Runners/cache/vcpkg` and `PATH=...`, the runner's whole
+    `PATH`, fixed when it was written. The runner loads every line of `.env` into its
+    environment when it starts, and its jobs inherit it. A runner started by `run.cmd` or
+    `run.sh` does not read `.path`; only the service script `runsvc.sh` (the Mac's launchd
+    service) does. The `PATH` is the machine and user `PATH` with `C:\Program Files\Git\bin`
+    first, followed by `C:\Program Files (x86)\NSIS` (`makensis` for CPack) and
+    `C:\Program Files (x86)\Microsoft Visual Studio\Installer` (`vswhere`, which `vcvarsall`
+    calls). Git's `bin` must come first: `shell: bash` steps (such as `setup-vcpkg`) otherwise
+    find `C:\Windows\System32\bash.exe`, which starts the default WSL distribution. After
+    installing a tool, rewrite the `PATH` line and restart the runner.
 - `D:\Runners\cache\vcpkg\`: the vcpkg binary cache of the Windows jobs, x64 and arm64 (vcpkg's
   ABI hashes keep them apart). It persists, so it takes the place of the Actions cache. Delete
   its contents to force a rebuild of every port.
@@ -89,7 +92,11 @@ jobs' `sudo apt-get` and `sudo snapcraft` need, and runs nothing else.
   themselves (`ninja-build`, `pkg-config`, the GTK and WebKitGTK dev packages).
 - `BinEyeSnap`: the runner in `/home/runner/actions-runner/`, with no vcpkg cache (the snap job
   builds nothing). snapd keeps snapcraft and the gnome build and content snaps between runs, so a
-  warm pack takes seconds. The runner's `.path` includes `/snap/bin`.
+  warm pack takes seconds.
+
+In both, the runner's `.env` sets
+`PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/snap/bin`. `/snap/bin`
+holds `snapcraft` and the installed snaps, and a non-login `wsl.exe` shell doesn't add it.
 
 WSL stops a distribution about 15 seconds after the last `wsl.exe` process on Windows ends,
 even with systemd services running inside. The runner therefore runs in the foreground of a
@@ -154,7 +161,7 @@ the update, and on the Mac launchd does. To update the machines' tools: on the M
 `runner`, from `wsl -d <distro> -u runner`), and on Windows the Visual Studio Installer. A tool
 update can change the binaries vcpkg builds (a new compiler changes every port's ABI hash, and
 vcpkg then rebuilds the ports into the same cache). After installing a new tool on Windows,
-rewrite `.path`.
+rewrite the `PATH` line in `.env`.
 
 ## Removing a runner
 
@@ -190,9 +197,9 @@ gh api -X POST repos/clytras/BinEyeApp/actions/runners/registration-token --jq .
       --token "$t" --name bineye-linux --labels bineye-linux --work _work; }
 ```
 
-On Linux and the Mac, `config.sh` writes `.path` from the `PATH` it runs with and `.env` from a
-few variables (`LANG`). Run it with the `PATH` above, then add `BINEYE_VCPKG_CACHE` to `.env`
-again.
+On Linux and the Mac, `config.sh` writes `.path` from the `PATH` it runs with (only the Mac's
+service reads it) and `.env` from a few variables (`LANG`). Run it with the `PATH` above, then
+add `BINEYE_VCPKG_CACHE` (and in WSL, the `PATH` line) to `.env` again.
 
 ## What the jobs do for a reused runner
 
