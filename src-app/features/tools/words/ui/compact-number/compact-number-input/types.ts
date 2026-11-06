@@ -13,14 +13,34 @@ export interface CompactNumberInputProps {
   base: number;
   intValue: bigint;
   signed?: boolean;
+  /**
+   * Integer auto-adapt mode (no `signed`): the sign the value is shown with when not editing (a
+   * Number node's stored sign). Typing still adapts the sign, as `displayBits` does the width.
+   */
+  displaySigned?: boolean;
   locked?: boolean;
   showAnalysis?: boolean;
   showColor?: boolean;
   colorLabel?: string;
   colorPart?: ColorRGBAKey;
   colorValue?: Partial<RGBA>;
+  /** The width chip and the bit strip (default: shown) */
+  showBits?: boolean;
+  /** The base chip (`BASE 16`, `FLOAT 32`; default: hidden) */
+  showBase?: boolean;
+  /** The sign chip, for integers (default: shown) */
+  showSign?: boolean;
   noWrap?: boolean;
   maxNonAutoWidth?: number | string;
-  onChange?: (value: bigint, metadata?: { signed: boolean; bits: BitIntResolution }) => void;
+  /**
+   * An edit: the value, and for integers its sign and width and where it came from (`text`: typed;
+   * `bit`: a bit of the strip toggled at the shown width)
+   */
+  onChange?: (
+    value: bigint,
+    metadata?: { signed: boolean; bits: BitIntResolution; source: 'text' | 'bit' }
+  ) => void;
+  /** Makes the sign chip a toggle (as `CompactNumberView`'s): called with the other sign */
+  onSignChange?: (signed: boolean) => void;
   onWidthWillChange?: (widthDelta: number) => void;
 }

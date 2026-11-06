@@ -10,6 +10,7 @@
  * - Integer Words composer `wordBits`/`wordCount` (kept on Integer Words composers when stored,
  *   absent on others);
  * - LED monitor `ledColor` (kept on LED monitors when it is a known colour, absent otherwise);
+ * - Number `converters` (kept on a Number and on a Number Link when stored);
  * - `edges`: edges to missing nodes are dropped, and a receiver port keeps its first edge only.
  *
  * Nodes of a type the reader doesn't know, or of a known type with a subtype it doesn't know (an
@@ -135,7 +136,10 @@ const NodeCommon = {
   y: number(),
 };
 
-/** A Number (`refId: null`, with a value) or a Number Link (`refId`: a number sheet id) */
+/**
+ * A Number (`refId: null`, with a value) or a Number Link (`refId`: a number sheet id; value fields
+ * are dropped). Both keep their formats, `converters`, when stored
+ */
 const NumberNodeV2Schema = pipe(
   object({
     ...NodeCommon,
@@ -144,11 +148,13 @@ const NumberNodeV2Schema = pipe(
     int: optional(IntSchema),
     intResolution: optional(ResolutionSchema),
     signMap: optional(SignMapSchema),
+    converters: optional(array(string())),
   }),
-  transform(({ int, intResolution, signMap, ...node }, ctx) => {
+  transform(({ int, intResolution, signMap, converters, ...node }, ctx) => {
     const { id, type, x, y } = node;
+    const formats = converters ? { converters } : {};
     if (node.refId !== null) {
-      return { id, type, x, y, refId: node.refId };
+      return { id, type, x, y, refId: node.refId, ...formats };
     }
     if (int === undefined || intResolution === undefined) {
       ctx.issues.push({
@@ -167,6 +173,7 @@ const NumberNodeV2Schema = pipe(
       int: maskInt(int, intResolution),
       intResolution,
       signMap: signMap ?? {},
+      ...formats,
     };
   })
 );

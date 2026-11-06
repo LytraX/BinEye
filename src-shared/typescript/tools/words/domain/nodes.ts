@@ -101,11 +101,15 @@ export type CalculatorNode = {
       int: bigint;
       intResolution: BitIntResolution;
       signMap: Record<string, boolean>;
+      /** Formats, each shown as a row under the value; absent means none */
+      converters?: string[];
     }
   | {
       /** A Number Link: reads the number sheet `refId` */
       type: typeof CalculatorNodeTypes.Number;
       refId: string;
+      /** The node's own formats (not the sheet's `converters`); absent means none */
+      converters?: string[];
     }
   | {
       type: typeof CalculatorNodeTypes.Operation;

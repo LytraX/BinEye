@@ -1,10 +1,10 @@
-import { memo } from 'react';
+import { memo, useCallback } from 'react';
 import cc from 'classcat';
 import { TbClipboard as ClipboardIcon } from 'react-icons/tb';
 import styles from '../shared/compact-number-input.module.scss';
 import { CompactBits } from '../shared/compact-bits';
 import { CompactNumberColorView } from '../shared/compact-number-color-view';
-import { getSignLabel } from '../shared/utils';
+import { compactNumberLabels } from '../shared/utils';
 import { useCompactNumberInputHandler } from './use-compact-number-input-handler';
 import { type CompactNumberInputProps } from './types';
 
@@ -12,6 +12,10 @@ function CompactNumberInputComponent({
   containerRef,
   noWrap = false,
   colorLabel,
+  showBits = true,
+  showBase = false,
+  showSign = true,
+  onSignChange,
   ...props
 }: CompactNumberInputProps) {
   const {
@@ -42,6 +46,20 @@ function CompactNumberInputComponent({
     handleBitToggle,
     handleClipboardCopy,
   } = useCompactNumberInputHandler(props);
+
+  const labels = compactNumberLabels({
+    type,
+    base: props.base,
+    bits,
+    signed,
+    showBits,
+    showBase,
+    showSign,
+  });
+
+  const handleSignClick = useCallback(() => {
+    onSignChange?.(!signed);
+  }, [onSignChange, signed]);
 
   return (
     <div
@@ -90,8 +108,11 @@ function CompactNumberInputComponent({
                 <span>BIT {hoveredBit + 1}</span>
               ) : (
                 <>
-                  <span>{bits} BIT</span>
-                  {type !== 'float' && <span>{getSignLabel(signed)}</span>}
+                  {/* `{bits} BIT`, not `labels.bits`: two text nodes, as an export scene has
+                      always measured this chip */}
+                  {showBits && <span>{bits} BIT</span>}
+                  {labels.base && <span>{labels.base}</span>}
+                  {labels.sign && <span onClick={handleSignClick}>{labels.sign}</span>}
                 </>
               )}
             </div>
@@ -99,7 +120,7 @@ function CompactNumberInputComponent({
               <ClipboardIcon />
             </div>
           </div>
-          {type === 'integer' && (
+          {showBits && type === 'integer' && (
             <CompactBits
               bits={displayBits}
               intValue={maskedIntValue}
