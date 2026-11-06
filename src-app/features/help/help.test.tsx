@@ -45,9 +45,10 @@ describe('Help', () => {
 
   it('renders the code blocks and links of a page', () => {
     renderHelp(['/help/windows-install']);
-    // a command from the checksum section, and an external link kept as a link
+    // a command from the checksum section (any version: the release bumps it), and an external
+    // link kept as a link
     expect(
-      screen.getByText('Get-FileHash .\\BinEye-2.0.0-win64-installer.exe')
+      screen.getByText(/^Get-FileHash \.\\BinEye-\d+\.\d+\.\d+-win64-installer\.exe$/)
     ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Microsoft Store/ })).toHaveAttribute(
       'href',
