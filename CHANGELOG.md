@@ -29,6 +29,11 @@ document format is unchanged: 4.1 opens and saves the same files as 2.0.
     unsigned.
 - The NAND, NOR and XNOR gates, and three ready-made circuits: the half adder, the full adder
   (each with its carry) and the multiplexer.
+- The Number node takes its value in other formats, as a number in a number sheet does: pick
+  formats (hexadecimal, octal, binary, the other bases, float) from its menu, and each one gets a
+  row you can type in. Its SIGNED / UNSIGNED label is now a toggle, so `0x80` typed in hex reads
+  -128 or 128 at a click. A Number linked to a number sheet gets the same rows and toggle, and
+  they change the sheet.
 - The Switch, an input you flip between 0 and 1, and the LED monitor, which lights up when its value
   isn't zero (green, red, amber or blue).
 - The operation nodes and the add menus show gate and shift symbols, and the operations are

@@ -9,6 +9,8 @@ document format is unchanged.
 - **New calculator operations:** arithmetic (with optional carry, borrow and overflow outputs),
   bit counting and rotates, compares, and width and sign changes.
 - **NAND, NOR and XNOR gates**, and ready-made half adders, full adders and multiplexers.
+- **The Number node takes other formats** (hexadecimal, octal, binary, float...), each in a row you
+  can type in, and its sign is a toggle; a Number linked to a number sheet too.
 - **The Switch** (an input you flip between 0 and 1) and **the LED monitor**.
 - Gate and shift symbols on the nodes, and the operations grouped in five menus: Logic, Math, Bits,
   Compare and Width.
