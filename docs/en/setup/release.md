@@ -56,6 +56,8 @@ Worked with `2.0.0`; substitute the version.
 
    All seven artifacts must exist: `BinEye-2.0.0-{web,windows,windows-arm64,macos,linux,snap}`,
    `bineye-2.0.0-vsix` (and `BinEye-2.0.0-snap-app`, the intermediate app dir the snap packs).
+   The tag's run uses the self-hosted runners when the repository variable `RUNNERS` is `self`
+   (the machines must be on, or its jobs wait in the queue): see [runners.md](runners.md).
 7. [ ] Test the artifacts on the machines - this PC (portable exe) and the clean Hyper-V VM
    **"Windows 10 MSIX packaging environment"** (no VC++ runtime: installer, portable exe and the
    MSIX, signed with `scripts/sign-msix.ps1` for sideloading), the **Win11 ARM64** VM (loopbus
