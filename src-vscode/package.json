@@ -1,7 +1,7 @@
 {
   "name": "bineye",
   "displayName": "BinEye",
-  "version": "2.0.0",
+  "version": "4.1.0",
   "description": "Edit BinEye Words documents (.words.bineye) in VS Code: number sheets with bits and formats, calculator sheets, and SVG/PNG export.",
   "icon": "assets/appicon.png",
   "galleryBanner": {
