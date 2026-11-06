@@ -10,7 +10,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-export const DEFAULT_URL = 'http://localhost:5173';
+export const DEFAULT_URL = `http://localhost:${process.env.BINEYE_DEV_PORT || 5173}`;
 export const DEFAULT_CHROME = 'C:\\Program Files\\Google\\Chrome Beta\\Application\\chrome.exe';
 /** The page's viewport: a 1584 × 1000 window, at device scale 1 so screenshots are CSS px */
 export const VIEWPORT = { width: 1568, height: 900 };

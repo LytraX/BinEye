@@ -3,7 +3,7 @@
 // Server.h
 // Embedded HTTP server, bound to a random free port on localhost.
 // In debug builds (BINEYE_DEBUG) it serves only the storage route: the UI comes from the Vite
-// dev server (http://localhost:5173).
+// dev server (http://localhost:5173, or the port in BINEYE_DEV_PORT).
 // In release: it also serves the static files embedded via CMakeRC.
 
 #include <string>

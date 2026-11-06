@@ -166,8 +166,15 @@ void stop() {
 /// Get the URL for WebView to navigate.
 /// In dev: Vite dev server, in release: embedded server
 std::string getUrl() {
-    auto port = isDev ? 5173 : serverPort;
-    return "http://localhost:" + std::to_string(port);
+    if (!isDev) return "http://localhost:" + std::to_string(serverPort);
+    // The Vite dev server's port: BINEYE_DEV_PORT, as vite.config.ts reads it, else 5173. Only
+    // the environment variable: the app doesn't read the repo's .env files
+    int devPort = 5173;
+    if (const char* value = std::getenv("BINEYE_DEV_PORT")) {
+        const int port = std::atoi(value);
+        if (port > 0 && port <= 65535) devPort = port;
+    }
+    return "http://localhost:" + std::to_string(devPort);
 }
 
 } // namespace Server

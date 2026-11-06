@@ -14,8 +14,9 @@ calculator export's checks are described in
 
 ## Prerequisites
 
-- **The Vite dev server** at `http://localhost:5173/` (`npm run dev`). The scripts import the app's
-  modules from it (`/@fs/…` for `src-shared`), so it must serve this checkout.
+- **The Vite dev server** at `http://localhost:5173/` (`npm run dev`), or at the port in the
+  `BINEYE_DEV_PORT` environment variable. The scripts import the app's modules from it (`/@fs/…`
+  for `src-shared`), so it must serve this checkout.
 - **Chrome Beta** at `C:\Program Files\Google\Chrome Beta\Application\chrome.exe`, or another
   Chrome with `--chrome <path>`. The scripts start it with a new scratch profile in the system temp
   folder and delete the profile when they finish. With `--port <n>` they use a Chrome already
@@ -55,7 +56,7 @@ Lock on.
 | `--fixture a,b` | Only these fixtures (default: `all-kinds,bits-1024`; `export-vs-screen.mjs` then also checks `empty`) |
 | `--port <n>` | Use the Chrome listening on this debugging port instead of launching one |
 | `--chrome <path>` | The Chrome to launch |
-| `--url <url>` | The dev server (default `http://localhost:5173`) |
+| `--url <url>` | The dev server (default `http://localhost:<BINEYE_DEV_PORT or 5173>`) |
 | `--headless` | Launch Chrome headless (the results were measured headed) |
 | `--out <dir>` | Where to write files (see each script) |
 

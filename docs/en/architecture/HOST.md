@@ -56,7 +56,8 @@ The host (`src-bin/bineye.cpp`) starts an embedded HTTP server, opens a webview 
 
 The embedded server binds to a **random free port** on `localhost` (`Server.cpp`,
 `bind_to_any_port`), and the release app is served from `http://localhost:<port>`. A debug build
-(`BINEYE_DEBUG`) loads the Vite dev server instead (`http://localhost:5173`); the embedded server
+(`BINEYE_DEBUG`) loads the Vite dev server instead (`http://localhost:5173`, or the port in the
+environment variable `BINEYE_DEV_PORT`; see "Dev server port" under "Loading the app"); the embedded server
 still runs, for the storage route below.
 
 Because the port changes on every launch, the origin changes too, and anything the web platform keys
@@ -349,8 +350,16 @@ Code). The extension uses no Node API (`fs`, `path`, …), so it stays possible 
   `/main.tsx` and React Fast Refresh's preamble) and HMR works. The launch configuration
   "Run BinEye Extension (Vite dev server)" (`.vscode/launch.json`) sets it; "Run Bineye Extension"
   doesn't and loads `dist/`. An installed extension (production mode) ignores the variable. Vite's
-  `server.origin` is `http://localhost:5173`, so the CSS's font URLs name the dev server and not
-  the webview's own origin.
+  `server.origin` is the dev server's own origin (`http://localhost:5173` by default), so the CSS's
+  font URLs name the dev server and not the webview's own origin. With another dev port, set
+  `BINEYE_DEV_SERVER_URL` in the launch configuration to match.
+
+**Dev server port.** The Vite dev server listens on `BINEYE_DEV_PORT`: the environment variable,
+else the value in `.env` (committed, `5173`) or `.env.local` (not committed) at the repo root.
+`vite.config.ts` uses it for `server.port` (with `strictPort`, so Vite fails instead of moving to
+the next free port), `server.origin` and the dev scripts in `src-app/index.html`. The desktop app's
+debug build (`Server::getUrl`) and the e2e scripts (`scripts/e2e/cdp.mjs`) read the environment
+variable only, not the `.env` files.
 
 **Content Security Policy** (a `<meta>` in the HTML; `contentSecurityPolicy` in `app-html.ts`).
 The nonce is 128 bits from `crypto.getRandomValues`, new for every HTML. Bundled, with
