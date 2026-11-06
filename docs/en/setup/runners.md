@@ -134,6 +134,10 @@ foreach ($name in $tasks.Keys) {
   If `Runner.Listener.exe` from `D:\Runners\bineye-windows\bin\` still runs after the task stops,
   stop that process.
 - Status: `gh api repos/clytras/BinEyeApp/actions/runners --jq '.runners[] | [.name, .status, .busy] | @tsv'`.
+- After a stop that kills the runner (a stopped task, `wsl --terminate`), its session stays on
+  GitHub for a few minutes. The restarted runner logs "A session for this runner already
+  exists" and retries every 30 s until it can connect, about 2–3 minutes. Jobs wait in the
+  queue meanwhile. Wait for `online` before dispatching (2026-11-06: about 2.5 minutes).
 
 ## The Mac mini
 
