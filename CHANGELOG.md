@@ -14,7 +14,7 @@ own; their changes are listed under the release they lead to. Versions follow
 
 ### Fixed
 
-- On Linux, a calculator Number's long rows no longer break before their last digit: the binary
+- On Linux and macOS, a calculator Number's long rows no longer break before their last digit: the binary
   row of a 16-bit or 32-bit Number and a long float row now fit on one line, in the app and in
   SVG and PNG exports. The text is sized for the monospace font your system actually uses.
 
