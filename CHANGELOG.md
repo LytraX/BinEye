@@ -17,6 +17,10 @@ own; their changes are listed under the release they lead to. Versions follow
 - On Linux and macOS, a calculator Number's long rows no longer break before their last digit:
   the binary row of a 16-bit or 32-bit Number and a long float row now fit on one line, in the app
   and in SVG and PNG exports. The text is sized for the monospace font your system actually uses.
+- In the desktop app and the installed web app, the sidebar's home button shows the welcome screen
+  again while a document is open, instead of going straight back to the document. In a desktop app
+  started with a file, going home no longer opens that file again, which replaced the open
+  document and its unsaved changes without asking.
 
 ### Changed
 

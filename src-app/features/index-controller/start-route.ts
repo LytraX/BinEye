@@ -2,7 +2,8 @@
  * Where a launch at `/` lands: the index (null), or straight to the document of the restored
  * session (`docs/en/architecture/STATE_MANAGEMENT.md`, CHANGELOG "BinEye reopens where you left
  * it"): the session is restored into the stores when `persistence.ts` loads, and a desktop or
- * installed-web launch without a file goes directly to the Words tool showing it. The plain web
+ * installed-web launch without a file goes directly to the Words tool showing it, once per launch
+ * (later visits to `/` show the index: `use-index-controller-handler.ts`). The plain web
  * keeps its index, VS Code opens one document per editor (`services/vscode/host.ts` moves there
  * itself), and a launch that brings a file belongs to `loadFromArgs` in
  * `use-index-controller-handler.ts`, which opens that file and shows its errors on the index.
