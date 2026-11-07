@@ -1,5 +1,12 @@
 # Changelog
 
+## 4.1.1
+
+- On Linux and macOS, a calculator Number's long rows no longer break before their last digit:
+  the binary row of a 16-bit or 32-bit Number and a long float row now fit on one line.
+- The extension's description names the Number node's formats and its sign toggle, and says that
+  documents from BinEye 1.x are saved in the current format.
+
 ## 4.1.0
 
 The version after 2.0.0 is 4.1.0: BinEye's version numbers now continue its whole history (BinEye 1

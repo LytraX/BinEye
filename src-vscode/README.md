@@ -14,6 +14,8 @@ BinEye shows and edits integers bit by bit. This extension opens BinEye Words do
 - **Calculator sheets.** Connect numbers, operations (logic gates from AND to XNOR, arithmetic,
   bits, compare, width and sign), half adders, full adders, multiplexers, switches, selectors,
   composers, converters and monitors (LED included) in a graph; the results update as you edit.
+  A Number shows its value in the formats you pick (hexadecimal, binary, float...), each in a row
+  you can type in, and its sign is a toggle.
 - **Export.** Save a calculator sheet as an SVG or PNG file, through VS Code's save dialog.
 - **Sheets.** A document holds several number and calculator sheets, each in its own tab.
 
@@ -36,7 +38,7 @@ documents yet, the view offers New, Open and Help instead.
 - **Open:** open any `*.words.bineye` file, for example by double-clicking it in the Explorer or in
   the BinEye view, or run **BinEye: Open Document…** to pick any file. It opens in BinEye.
 - **As text:** the file is JSON. Use **Reopen Editor With… > Text Editor** to see or edit the text.
-- Documents made with BinEye 1.x open as well; they are saved in the 2.0 format.
+- Documents made with BinEye 1.x open as well; they are saved in the current format.
 
 ## Editing
 

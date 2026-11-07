@@ -10,6 +10,24 @@ sections (only the ones a release needs). Release candidates (`X.Y.Z-rc.N`) get 
 own; their changes are listed under the release they lead to. Versions follow
 [semantic versioning](https://semver.org/).
 
+## 4.1.1 – 2026-11-07
+
+### Fixed
+
+- On Linux and macOS, a calculator Number's long rows no longer break before their last digit:
+  the binary row of a 16-bit or 32-bit Number and a long float row now fit on one line, in the app
+  and in SVG and PNG exports. The text is sized for the monospace font your system actually uses.
+- In the desktop app and the installed web app, the sidebar's home button shows the welcome screen
+  again while a document is open, instead of going straight back to the document. In a desktop app
+  started with a file, going home no longer opens that file again, which replaced the open
+  document and its unsaved changes without asking.
+
+### Changed
+
+- The welcome screen lists the Snap Store first under Linux; it installs BinEye and keeps it up
+  to date.
+- The welcome screen's "Blog post" link now always opens the latest BinEye post.
+
 ## 4.1.0 – 2026-11-06
 
 **Why 4.1 after 2.0.** BinEye's version numbers now continue its whole history: BinEye 1 (Visual
