@@ -11,6 +11,7 @@
 .input,
 .view {
   display: block;
+  // The font, padding and border getFontSize (utils.ts) sizes the text for: change them together
   font-family: monospace;
   font-weight: bold;
   text-align: center;
