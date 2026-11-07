@@ -1,5 +1,10 @@
 # Changelog
 
+## 4.1.1
+
+- The extension's description names the Number node's formats and its sign toggle, and says that
+  documents from BinEye 1.x are saved in the current format.
+
 ## 4.1.0
 
 The version after 2.0.0 is 4.1.0: BinEye's version numbers now continue its whole history (BinEye 1
