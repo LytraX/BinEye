@@ -147,7 +147,7 @@ The latest release's `SHA256SUMS` lists the SHA-256 of each file: https://bineye
 In a terminal, in the folder you downloaded to:
 
 ```bash
-sha256sum BinEye-2.0.0-linux-x64.AppImage
+sha256sum BinEye-4.1.0-linux-x64.AppImage
 ```
 
 The printed hash must equal the line of that file in `SHA256SUMS`.

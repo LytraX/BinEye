@@ -16,6 +16,12 @@ Worked with `2.0.0`; substitute the version.
 
 - [ ] `master` is ready: every PR merged, its Checks run green.
 - [ ] `npm run check` is green locally.
+- [ ] The listings and announcements are drafted, from the release's changelog: the Microsoft
+  Store fields (What's new, description, short description, product features, 1920x1080
+  screenshots with captions), the Snap Store page (edited on snapcraft.io: the page no longer
+  reads `snapcraft.yaml`, keep its `description` the same), the extension's README and images
+  (the README loads them from `downloads/<version>/vscode/images/`), the blog post and the Reddit
+  comment.
 
 ## Cut the release
 
@@ -111,7 +117,9 @@ Worked with `2.0.0`; substitute the version.
       Store gives every device the package of its architecture (arm64 PCs get the arm64 one,
       x64 PCs the x64 one; devices on the published neutral 2.0.0 package update to their
       architecture's package, since its version is higher).
-    - Release notes: the `2.0.0` entry of `CHANGELOG.md`; check the listing text and screenshots.
+    - Remove any older package whose architecture differs from both (2.0.0 was Neutral): Partner
+      Center replaces a package by itself only for the same architecture.
+    - Release notes: the version's entry of `CHANGELOG.md`; check the listing text and screenshots.
     - Submit and wait for certification (~1-3 days); then confirm the listing shows 2.0.0 and the
       app updates.
     - The MSIX in the artifacts are unsigned on purpose - the Store signs them. They are never
