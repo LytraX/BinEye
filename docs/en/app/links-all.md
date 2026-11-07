@@ -14,6 +14,7 @@
 - [Install notes & first launch](/help/macos-install)
 
 ### Linux
+- [Snap Store](https://snapcraft.io/bineye) - recommended: installs and updates itself
 - [Linux AppImage (x64)](https://bineye.lytrax.io/downloads/linux-x64-appimage)
 - [Install notes](/help/linux-install)
 
@@ -25,5 +26,5 @@
 ## Resources
 
 - [Checksums of the latest release (SHA256SUMS)](https://bineye.lytrax.io/downloads/SHA256SUMS)
-- [Blog post](https://lytrax.io/blog/projects/bineye-v2)
+- [Blog post](https://lytrax.io/go/bineye-blog)
 - [Privacy Policy](https://bineye.lytrax.io/docs/en/app/privacy-policy.html)
