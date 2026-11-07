@@ -22,6 +22,11 @@ Worked with `2.0.0`; substitute the version.
   reads `snapcraft.yaml`, keep its `description` the same), the extension's README and images
   (the README loads them from `downloads/<version>/vscode/images/`), the blog post and the Reddit
   comment.
+- [ ] The app's own pages under `docs/en/app/` (the welcome screen's links and what it claims,
+  the About text, Support, the privacy policy): every link answers, and nothing names an old
+  version, date or post. They ship inside every package (and the site serves the copy of the
+  last deploy), so whatever the release carries stays until the next release. Point a link that
+  goes stale at a stable address instead (the blog: `https://lytrax.io/go/bineye-blog`, step 17).
 
 ## Cut the release
 
@@ -151,6 +156,12 @@ Worked with `2.0.0`; substitute the version.
 16. [ ] Merge `release/2.0` back into `master` (PR).
 17. [ ] After the release: the blog post (lytrax.io) and the BinEye Reddit thread. `SHA256SUMS`,
     `latest.json` and the download redirects were written by `deploy.yml` - nothing manual there.
+    Then point `https://lytrax.io/go/bineye-blog` (the welcome screen's "Blog post") at the new
+    post: a Cloudflare redirect rule in the zone `lytrax.io`, **Rules → Redirect Rules** (the
+    dynamic redirect rule whose source is `/go/bineye-blog`); edit its target URL, or with the
+    API `cf rulesets rules edit` (the zone's `http_request_dynamic_redirect` ruleset lists the
+    rule and its id). Check it: `curl -sI https://lytrax.io/go/bineye-blog` answers 302 with the
+    new post as `Location`.
 
 ## Hotfix (2.0.1)
 
@@ -167,4 +178,7 @@ days):
 4. [ ] The extension changed: run `publish-extension.yml`. The app changed: upload the new MSIX
    in Partner Center, and publish the new snap with `publish-snap.yml` (Linux users on `stable`
    get it with their next snapd refresh).
+   If the earlier version's Store submission is still in certification, don't cancel it: Partner
+   Center allows one submission at a time, and cancelling starts the wait over. Release the other
+   channels, then submit the new version once the earlier one is published.
 5. [ ] Merge `release/2.0` back into `master`.
