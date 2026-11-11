@@ -1,4 +1,5 @@
 import { BitIntResolution, BlockType } from '@shared/tools/words/domain/blocks';
+import type { FloatFormatName } from '@utils/float/formats';
 import { expandConverterOption } from '@utils/integer/convert';
 import {
   compactNumberLabels,
@@ -57,16 +58,21 @@ export function numberMonitorRows(
   return rows;
 }
 
-/** A row's label and value text, as its compact number view shows them */
+/**
+ * A row's label and value text, as its compact number view shows them; a FLOAT row reads the
+ * value's float format tag when it has one
+ */
 export function numberMonitorRowText(
   row: NumberMonitorRow,
   intValue: bigint,
-  bits: BitIntResolution
+  bits: BitIntResolution,
+  floatFormat?: FloatFormatName
 ): { label: string; value: string } {
   const state = compactNumberState({ ...row, intValue, bits });
-  const labels = compactNumberLabels({ ...row, ...state });
+  const tag = row.type === 'float' ? floatFormat : undefined;
+  const labels = compactNumberLabels({ ...row, ...state, floatFormat: tag });
   return {
     label: [labels.bits, labels.base, labels.sign].filter(Boolean).join(' '),
-    value: compactNumberText({ ...row, intValue, ...state }),
+    value: compactNumberText({ ...row, intValue, ...state, floatFormat: tag }),
   };
 }

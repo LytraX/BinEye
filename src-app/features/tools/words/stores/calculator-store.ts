@@ -8,7 +8,13 @@
  * Spec: docs/en/architecture/STATE_MANAGEMENT.md.
  */
 import { create } from 'zustand';
-import { LedColor, OperationFlag, Resolution } from '@shared/format/document';
+import {
+  LedColor,
+  OperationFlag,
+  Resolution,
+  StoredFloatFormat,
+  StoredFloatRounding,
+} from '@shared/format/document';
 import { CalculatorNode, CalculatorNodeId } from '@shared/tools/words/domain/nodes';
 import { Point, SheetId } from '@shared/tools/words/domain/sheet';
 import { getNumberNodeIntValue } from '../features/calculator/helpers/node-value-helpers';
@@ -96,6 +102,10 @@ interface CalculatorStore extends CalculatorState {
   updateOperationAmount: (nodeId: CalculatorNodeId, amount: number) => void;
   /** Set a width operation's target width (the body's target-width control) */
   updateOperationTargetBits: (nodeId: CalculatorNodeId, targetBits: Resolution) => void;
+  /** Set a float operation's format; `null` is Auto (the body's format control) */
+  updateOperationFormat: (nodeId: CalculatorNodeId, format: StoredFloatFormat | null) => void;
+  /** Set a rounding float operation's mode (the body's rounding row) */
+  updateOperationRounding: (nodeId: CalculatorNodeId, rounding: StoredFloatRounding) => void;
   updateMonitorNodeConverters: (nodeId: CalculatorNodeId, converters: string[]) => void;
   /** Set a Number node's formats (a Number's or a Number Link's own) */
   updateNumberNodeConverters: (nodeId: CalculatorNodeId, converters: string[]) => void;
@@ -261,6 +271,14 @@ export const useCalculatorStore = create<CalculatorStore>((set, get) => {
 
     updateOperationTargetBits(nodeId, targetBits) {
       documentStore().setOperationTargetBits(get().sheetId, nodeId, targetBits);
+    },
+
+    updateOperationFormat(nodeId, format) {
+      documentStore().setOperationFormat(get().sheetId, nodeId, format);
+    },
+
+    updateOperationRounding(nodeId, rounding) {
+      documentStore().setOperationRounding(get().sheetId, nodeId, rounding);
     },
 
     updateMonitorNodeConverters(nodeId, converters) {

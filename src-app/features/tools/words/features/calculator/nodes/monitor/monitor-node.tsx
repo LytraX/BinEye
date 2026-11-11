@@ -128,6 +128,7 @@ const MonitorNodeComponent: React.FC<KindNodeProps> = ({
                   value={bitIntValue}
                   converters={node.converters ?? NUMBER_MONITOR_DEFAULT_CONVERTERS}
                   signed={node.signed ?? true}
+                  floatFormat={value?.float}
                   onSignChange={handleSignChange}
                 />
               )}

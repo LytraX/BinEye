@@ -91,7 +91,12 @@ export function numberMonitorCopyText(
   );
   return rows
     .map(row => {
-      const { label, value: text } = numberMonitorRowText(row, value.value, value.bits);
+      const { label, value: text } = numberMonitorRowText(
+        row,
+        value.value,
+        value.bits,
+        value.float
+      );
       // Upper-cased like the labels on screen (CSS `text-transform`)
       return `${label.toUpperCase()}: ${text}`;
     })

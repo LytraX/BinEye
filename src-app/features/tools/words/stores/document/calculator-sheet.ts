@@ -16,6 +16,8 @@ import {
   PortRef,
   Resolution,
   Selection,
+  StoredFloatFormat,
+  StoredFloatRounding,
 } from '@shared/format/document';
 import { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import { Point } from '@shared/tools/words/domain/sheet';
@@ -37,6 +39,10 @@ import {
   raisableFlags,
   targetWidthOf,
 } from '../../features/calculator/node-types/operation/operations';
+import {
+  hasRoundingRow,
+  isFloatOperation,
+} from '../../features/calculator/node-types/operation/float-operations';
 import { bitRanges } from '../../features/calculator/node-types/selector-bit-range/model';
 import {
   BitRangeBits,
@@ -238,6 +244,49 @@ export function setOperationTargetBits(
     return sheet;
   }
   return updateNode(sheet, nodeId, () => ({ ...node, targetBits }));
+}
+
+/**
+ * The body's format control of a float operation (FLOAT_OPERATION.md, "Format and width"): a
+ * stored format, or `null` for Auto, which drops the field. A stored format stays as stored when
+ * A's width changes; it never converts.
+ */
+export function setOperationFormat(
+  sheet: CalculatorSheetV2,
+  nodeId: string,
+  format: StoredFloatFormat | null
+): CalculatorSheetV2 {
+  const node = sheet.nodes.find(n => n.id === nodeId) as CalculatorNode | undefined;
+  if (!isKind(node, 'operation') || !isFloatOperation(node.operation)) {
+    return sheet;
+  }
+  if ((node.format ?? null) === format) {
+    return sheet;
+  }
+  const { format: _dropped, ...rest } = node;
+  return updateNode(sheet, nodeId, () => (format === null ? rest : { ...rest, format }));
+}
+
+/**
+ * The body's rounding row (FLOAT_OPERATION.md, "Rounding"): only the rounding operations carry
+ * `rounding`, and `nearest-even` - the meaning when absent - drops the field
+ */
+export function setOperationRounding(
+  sheet: CalculatorSheetV2,
+  nodeId: string,
+  rounding: StoredFloatRounding
+): CalculatorSheetV2 {
+  const node = sheet.nodes.find(n => n.id === nodeId) as CalculatorNode | undefined;
+  if (!isKind(node, 'operation') || !hasRoundingRow(node.operation)) {
+    return sheet;
+  }
+  if ((node.rounding ?? 'nearest-even') === rounding) {
+    return sheet;
+  }
+  const { rounding: _dropped, ...rest } = node;
+  return updateNode(sheet, nodeId, () =>
+    rounding === 'nearest-even' ? rest : { ...rest, rounding }
+  );
 }
 
 /** Select an Integer Words word, or deselect it and remove the edges of its output port */

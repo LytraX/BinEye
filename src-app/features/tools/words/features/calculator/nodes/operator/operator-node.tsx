@@ -7,7 +7,15 @@ import Checkbox from '@mui/joy/Checkbox';
 import IconButton from '@mui/joy/IconButton';
 import Tooltip from '@mui/joy/Tooltip';
 import { CgMathMinus, CgMathPlus } from 'react-icons/cg';
-import type { OperationFlag, Resolution } from '@shared/format/document';
+import {
+  FLOAT_ROUNDINGS,
+  type OperationFlag,
+  type Resolution,
+  type StoredFloatFormat,
+  type StoredFloatRounding,
+} from '@shared/format/document';
+import type { TranslationKey } from '@i18n';
+import { FLOAT_FORMATS } from '@utils/float/formats';
 import { BitOperations } from '@shared/tools/words/domain/blocks';
 import { CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
 import { useCalculatorStore } from '@/words/stores/calculator-store';
@@ -17,6 +25,7 @@ import {
   clampedInputCount,
   detailRowMode,
   flagAnchorId,
+  FloatFormatControlState,
   getNodeDynamicInputCountDefinitions,
   hasCarryRow,
   TargetWidthControlState,
@@ -31,6 +40,8 @@ import {
   raisableFlags,
   TARGET_WIDTHS,
 } from '../../node-types/operation/operations';
+import { hasRoundingRow, isFloatOperation } from '../../node-types/operation/float-operations';
+import { FLOAT_FORMAT_ORDER } from '../../node-types/operation/float-format';
 import { DynamicConnectionSpinner } from '../../ui/dynamic-connection-spinner';
 import { BaseNode } from '../base/base-node';
 import { useNodeColors } from '../use-node-colors';
@@ -41,6 +52,7 @@ import composerStyles from '../composer/composer-node.module.scss';
 import { GateIcon, gateIconKind } from './gate-icon';
 import { useAmountControl } from './use-amount-control';
 import { useTargetWidthControl } from './use-target-width-control';
+import { useFloatControls } from './use-float-controls';
 import styles from './operator-node.module.scss';
 import type { KindNodeProps } from '../../node-types/types';
 
@@ -182,6 +194,97 @@ const TargetWidthSelect: React.FC<{
   );
 };
 
+/** The format control's Auto entry; a stored format is one of the core's names */
+const AUTO_FORMAT = 'auto';
+
+type FormatChoice = StoredFloatFormat | typeof AUTO_FORMAT;
+
+/**
+ * A float operation's format picker (FLOAT_OPERATION.md, "Format and width"): the target-width
+ * picker's Joy `Select`, at its size and in its borderless look. `Auto` first, reading
+ * `Auto · binary32` once A resolves it, then the eight formats with their widths in the quiet
+ * column; a format that doesn't fit A's width is muted but stays selectable (the user may be
+ * about to rewire A), and picking it makes the node invalid, never a conversion.
+ */
+const FloatFormatSelect: React.FC<{
+  control: FloatFormatControlState;
+  onFormat: (format: StoredFloatFormat | null) => void;
+}> = ({ control, onFormat }) => {
+  const { t } = useTranslation();
+  const autoText =
+    control.auto === null
+      ? t('tools.words.nodes.floatFormatAuto')
+      : t('tools.words.nodes.floatFormatAutoResolved', {
+          format: FLOAT_FORMATS[control.auto].label,
+        });
+
+  return (
+    <Select<FormatChoice>
+      size="sm"
+      className={composerStyles.select}
+      value={control.stored ?? AUTO_FORMAT}
+      aria-label={t('tools.words.nodes.floatFormat')}
+      renderValue={option =>
+        option === null
+          ? null
+          : option.value === AUTO_FORMAT
+            ? autoText
+            : FLOAT_FORMATS[option.value].label
+      }
+      onChange={(_event, choice) =>
+        choice !== null && onFormat(choice === AUTO_FORMAT ? null : choice)
+      }
+    >
+      <Option value={AUTO_FORMAT}>{autoText}</Option>
+      {FLOAT_FORMAT_ORDER.map(name => {
+        const format = FLOAT_FORMATS[name];
+        const fits = control.aBits === null || control.aBits === format.bits;
+        return (
+          <Option key={name} value={name}>
+            <span className={cc([!fits && styles.formatMuted])}>{format.label}</span>
+            <span className={styles.optionNote}>
+              {t('tools.words.nodes.floatFormatOption', { bits: format.bits })}
+            </span>
+          </Option>
+        );
+      })}
+    </Select>
+  );
+};
+
+/** The rounding modes' row texts (FLOAT_OPERATION.md, "Rounding") */
+const ROUNDING_KEYS: Record<StoredFloatRounding, TranslationKey> = {
+  'nearest-even': 'tools.words.nodes.floatRoundingMode.nearestEven',
+  'toward-zero': 'tools.words.nodes.floatRoundingMode.towardZero',
+  up: 'tools.words.nodes.floatRoundingMode.up',
+  down: 'tools.words.nodes.floatRoundingMode.down',
+};
+
+/** A rounding float operation's rounding picker: the format picker's `Select`, four modes */
+const RoundingSelect: React.FC<{
+  rounding: StoredFloatRounding;
+  onRounding: (rounding: StoredFloatRounding) => void;
+}> = ({ rounding, onRounding }) => {
+  const { t } = useTranslation();
+
+  return (
+    <Select<StoredFloatRounding>
+      size="sm"
+      className={composerStyles.select}
+      value={rounding}
+      aria-label={t('tools.words.nodes.floatRounding')}
+      renderValue={option => (option === null ? null : t(ROUNDING_KEYS[option.value]))}
+      onChange={(_event, mode) => mode !== null && onRounding(mode)}
+    >
+      {FLOAT_ROUNDINGS.map(mode => (
+        <Option key={mode} value={mode}>
+          {t(ROUNDING_KEYS[mode])}
+        </Option>
+      ))}
+    </Select>
+  );
+};
+
 const OperatorNodeComponent: React.FC<KindNodeProps> = ({
   node,
   colorToken,
@@ -202,7 +305,23 @@ const OperatorNodeComponent: React.FC<KindNodeProps> = ({
   const updateOperationFlags = useCalculatorStore(state => state.updateOperationFlags);
   const updateOperationWrap = useCalculatorStore(state => state.updateOperationWrap);
 
-  const connectionDefinitions = useMemo(() => operationModel.ports(node), [node]);
+  // A float node's red dots say why from the values that arrive ("A 16-bit value; binary32 is
+  // 32 bits"), so their tooltips join the model's ports here
+  const float = isFloatOperation(node.operation);
+  const {
+    formatControl,
+    invalidDescriptions: floatInvalid,
+    setFormat,
+    setRounding,
+  } = useFloatControls(node);
+  const connectionDefinitions = useMemo(() => {
+    const definitions = operationModel.ports(node);
+    if (floatInvalid.size === 0) return definitions;
+    return definitions.map(definition => {
+      const invalidDescription = floatInvalid.get(definition.id);
+      return invalidDescription ? { ...definition, invalidDescription } : definition;
+    });
+  }, [node, floatInvalid]);
   const inputDefinitions = useMemo(() => getNodeDynamicInputCountDefinitions(node), [node]);
 
   const operatorLabel = t(operationLabelKey(node.operation));
@@ -218,6 +337,9 @@ const OperatorNodeComponent: React.FC<KindNodeProps> = ({
   const flagRows = canWrap ? wrapOn : flags.length > 0;
   const { control: amountControl, setAmount } = useAmountControl(node);
   const { control: targetControl, setTargetBits } = useTargetWidthControl(node);
+  // A float operation's rows (FLOAT_OPERATION.md, "The node body"): Format on every one, Rounding
+  // on the eight that round; their flag rows are always offered, as a shift's Carry row is
+  const roundingRow = hasRoundingRow(node.operation);
 
   // Each flag row anchors its dot on the right edge at the row's height (F7), like the Number
   // node's Mapper label and the selector rows. The composites' Carry row uses the same mechanism
@@ -301,7 +423,23 @@ const OperatorNodeComponent: React.FC<KindNodeProps> = ({
             style={muxTall ? { minHeight: MUX_TALL_VALUE_MIN_HEIGHT } : undefined}
           >
             {/* Value Display */}
-            {value !== null ? (
+            {value !== null && value.float !== undefined ? (
+              // A float result: the bits sheet's text rule, its muted `≈` and hover, and the
+              // format's chip (`FLOAT 32`, `BF16`) with no sign chip, as the FLOAT rows have
+              <div className={styles.valueDisplay}>
+                <CompactNumberView
+                  type="float"
+                  base={10}
+                  intValue={value.value}
+                  bits={value.bits}
+                  floatFormat={value.float}
+                  floatHints
+                  showBits={false}
+                  showBase
+                  showSign={false}
+                />
+              </div>
+            ) : value !== null ? (
               <div className={styles.valueDisplay}>
                 <CompactNumberView
                   type="integer"
@@ -351,8 +489,29 @@ const OperatorNodeComponent: React.FC<KindNodeProps> = ({
           {/* Option rows under the value, normal node-control size. They are settings that
               decide the value, so they export as drawn, controls included (EXPORT.md, open
               question 1) */}
-          {(canWrap || flagRows || amountControl !== null || targetControl !== null) && (
+          {(canWrap ||
+            flagRows ||
+            amountControl !== null ||
+            targetControl !== null ||
+            formatControl !== null) && (
             <div className={styles.optionRows}>
+              {formatControl !== null && (
+                // The format joins the option column as the target width does: the word, then
+                // the picker, right-aligned
+                <div className={styles.amountRow}>
+                  <span className={styles.amountLabel}>{t('tools.words.nodes.floatFormat')}</span>
+                  <FloatFormatSelect control={formatControl} onFormat={setFormat} />
+                </div>
+              )}
+              {float && roundingRow && (
+                <div className={styles.amountRow}>
+                  <span className={styles.amountLabel}>{t('tools.words.nodes.floatRounding')}</span>
+                  <RoundingSelect
+                    rounding={node.rounding ?? 'nearest-even'}
+                    onRounding={setRounding}
+                  />
+                </div>
+              )}
               {targetControl !== null && (
                 // The target width joins the option column like the amount: the word, then the
                 // picker, right-aligned
@@ -394,7 +553,7 @@ const OperatorNodeComponent: React.FC<KindNodeProps> = ({
                       ref={anchorRefs.get(flagAnchorId(flag)) as React.Ref<HTMLSpanElement>}
                       checked={storedFlags.includes(flag)}
                       onChange={e => handleFlagToggle(flag, e.target.checked)}
-                      label={`${t(operationFlagLabelKey(flag))} (${operationFlagMark(flag)})`}
+                      label={`${t(operationFlagLabelKey(flag))} (${operationFlagMark(flag, node.operation)})`}
                       sx={OPTION_SX}
                       size="sm"
                     />

@@ -62,6 +62,14 @@ function knownNodeToJson(node: KnownNodeV2): NodeV2Json {
         ...(node.wrap === true ? { wrap: true } : {}),
         ...(node.amount !== undefined ? { amount: node.amount } : {}),
         ...(node.targetBits !== undefined ? { targetBits: node.targetBits } : {}),
+        // The float fields (FLOAT_OPERATION.md, "Format"): `format` only when not on Auto,
+        // `rounding` only when not `nearest-even`, `unsigned` only when true
+        ...(node.format !== undefined ? { format: node.format } : {}),
+        ...(node.targetFormat !== undefined ? { targetFormat: node.targetFormat } : {}),
+        ...(node.rounding !== undefined && node.rounding !== 'nearest-even'
+          ? { rounding: node.rounding }
+          : {}),
+        ...(node.unsigned === true ? { unsigned: true } : {}),
       };
     case 'mapper':
       return { id, type: node.type, x, y, mapType: node.mapType };

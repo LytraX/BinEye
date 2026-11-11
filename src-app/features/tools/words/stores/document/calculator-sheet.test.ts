@@ -21,6 +21,8 @@ import {
   setNumberNodeValue,
   setOperationAmount,
   setOperationFlags,
+  setOperationFormat,
+  setOperationRounding,
   setOperationTargetBits,
   setOperationWrap,
   setSwitchNodeOn,
@@ -747,6 +749,64 @@ describe('calculator sheet: the target-width control (task T4)', () => {
     expect(setOperationTargetBits(sheet, 'missing', 16)).toBe(sheet);
     // the type allows only stored widths; a cast value is still refused at run time
     expect(setOperationTargetBits(sheet, 'sext', 12 as 16)).toBe(sheet);
+  });
+});
+
+describe('calculator sheet: the float format and rounding controls (FLOAT_OPERATION.md, T2)', () => {
+  const fdiv: NodeV2 = { id: 'fdiv', type: 'operation', x: 0, y: 0, operation: 'float-div' };
+  const fneg: NodeV2 = { id: 'fneg', type: 'operation', x: 0, y: 100, operation: 'float-negate' };
+  const add: NodeV2 = { id: 'add', type: 'operation', x: 0, y: 200, operation: 'add' };
+
+  function floatSheet(): CalculatorSheetV2 {
+    return [fdiv, fneg, add].reduce(addNode, createCalculatorSheet('c', 'Calculator A'));
+  }
+
+  const nodeOf = (sheet: CalculatorSheetV2, id: string) => {
+    const node = sheet.nodes.find(n => n.id === id);
+    if (node === undefined) throw new Error(`no node ${id} in the sheet`);
+    return node;
+  };
+
+  it('stores a format, and Auto drops the field', () => {
+    const sheet = setOperationFormat(floatSheet(), 'fdiv', 'bfloat16');
+    expect(nodeOf(sheet, 'fdiv')).toEqual({ ...fdiv, format: 'bfloat16' });
+    expect(nodeOf(setOperationFormat(sheet, 'fdiv', null), 'fdiv')).toEqual(fdiv);
+    expect(setOperationFormat(sheet, 'fdiv', 'bfloat16')).toBe(sheet);
+    // every float operation has the format control, FNEG included
+    expect(nodeOf(setOperationFormat(sheet, 'fneg', 'e4m3'), 'fneg')).toEqual({
+      ...fneg,
+      format: 'e4m3',
+    });
+  });
+
+  it('stores a rounding mode, and nearest-even drops the field', () => {
+    const sheet = setOperationRounding(floatSheet(), 'fdiv', 'toward-zero');
+    expect(nodeOf(sheet, 'fdiv')).toEqual({ ...fdiv, rounding: 'toward-zero' });
+    expect(nodeOf(setOperationRounding(sheet, 'fdiv', 'nearest-even'), 'fdiv')).toEqual(fdiv);
+    expect(setOperationRounding(sheet, 'fdiv', 'toward-zero')).toBe(sheet);
+  });
+
+  it('operations without the control, other kinds and missing nodes ignore it', () => {
+    const sheet = floatSheet();
+    expect(setOperationFormat(sheet, 'add', 'binary32')).toBe(sheet);
+    expect(setOperationRounding(sheet, 'add', 'up')).toBe(sheet);
+    // FNEG is exact: no rounding row
+    expect(setOperationRounding(sheet, 'fneg', 'up')).toBe(sheet);
+    expect(setOperationFormat(sheet, 'missing', 'binary32')).toBe(sheet);
+  });
+
+  it('ticks the float flags in OPERATION_FLAGS order, only those the operation can raise', () => {
+    const sheet = setOperationFlags(floatSheet(), 'fdiv', [
+      'inexact',
+      'carry',
+      'invalid',
+      'divide-by-zero',
+    ]);
+    expect(nodeOf(sheet, 'fdiv')).toEqual({
+      ...fdiv,
+      flags: ['invalid', 'divide-by-zero', 'inexact'],
+    });
+    expect(setOperationFlags(floatSheet(), 'fneg', ['invalid'])).toEqual(floatSheet());
   });
 });
 

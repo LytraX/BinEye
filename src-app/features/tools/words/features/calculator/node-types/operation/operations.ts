@@ -7,6 +7,15 @@
 import { OPERATION_FLAGS, type OperationFlag, type Resolution } from '@shared/format/document';
 import { BitIntResolution, BitOperation, BitOperations } from '@shared/tools/words/domain/blocks';
 import type { ComputedValue } from '../../hooks/use-node-values';
+import {
+  FLOAT_ARITHMETIC_OPERATIONS,
+  FLOAT_RAISABLE_FLAGS,
+  FloatOperation,
+  floatOperandPorts,
+  floatOutcome,
+  FloatSetting,
+  isFloatOperation,
+} from './float-operations';
 
 type Value = NonNullable<ComputedValue>;
 
@@ -35,6 +44,13 @@ export interface OperationOperands {
   select: ComputedValue;
   /** A multiplexer's data inputs in port order, gaps kept: slot `i` is data input `i` ("Multiplexer") */
   data: readonly ComputedValue[];
+  /** `input-c`: `FMA`'s ADDEND (FLOAT_OPERATION.md, "Ports"); `null` for every other operation */
+  c?: ComputedValue;
+  /**
+   * A float operation's resolved format and rounding (`float-format.ts`); `null` when it has none
+   * - Auto unresolved, or an operand of the wrong width or format - and for integer operations
+   */
+  float?: FloatSetting | null;
 }
 
 /** The flags an operation raised with its result; only flags it can raise appear */
@@ -881,7 +897,12 @@ export function mux(data: readonly ComputedValue[], select: ComputedValue): Comp
   if (select === null) return null;
   const index = patternOf(select);
   if (index >= BigInt(data.length)) return null;
-  return data[Number(index)] ?? null;
+  const picked = data[Number(index)] ?? null;
+  if (picked === null || picked.float === undefined) return picked;
+  // An integer operation's result carries no float format tag (FLOAT_OPERATION.md, "The format
+  // tag"): the MUX routes the bits and their sign, and a float reads as plain bits after it
+  const { float: _tag, ...bits } = picked;
+  return bits;
 }
 
 // ---------------------------------------------------------------------------
@@ -902,6 +923,8 @@ const RAISABLE_FLAGS: Partial<Record<BitOperation, readonly OperationFlag[]>> = 
   [BitOperations.ShiftRightUnsigned]: ['carry'],
   [BitOperations.RotateLeft]: ['carry'],
   [BitOperations.RotateRight]: ['carry'],
+  // The float operations (FLOAT_OPERATION.md, "Flags"), in the order their rows show them
+  ...FLOAT_RAISABLE_FLAGS,
 };
 
 /** The flags `operation` can raise, in `OPERATION_FLAGS` order */
@@ -925,12 +948,32 @@ export function flagsFor(node: {
   if (!stored || stored.length === 0) return [];
   const raisable = RAISABLE_FLAGS[node.operation];
   if (!raisable) return [];
-  if (node.wrap !== true && amountFamilyOf(node.operation) === null) return [];
+  // Float operations have no Wrap switch: their flag rows are always offered, as a shift's Carry
+  if (
+    node.wrap !== true &&
+    amountFamilyOf(node.operation) === null &&
+    !isFloatOperation(node.operation)
+  ) {
+    return [];
+  }
   return OPERATION_FLAGS.filter(flag => stored.includes(flag) && raisable.includes(flag));
 }
 
+/** A float operation's function: its operands in port order, read in the resolved format */
+function floatFunction(operation: FloatOperation): OperationFunction {
+  const count = floatOperandPorts(operation).length;
+  return ({ a, b, c, float }) =>
+    floatOutcome(operation, [a, b, c ?? null].slice(0, count), float ?? null);
+}
+
+/** The float operations' entries of the table below */
+const FLOAT_FUNCTIONS = Object.fromEntries(
+  FLOAT_ARITHMETIC_OPERATIONS.map(operation => [operation, floatFunction(operation)])
+) as Record<FloatOperation, OperationFunction>;
+
 /** One pure function per operation, keyed by stored id */
 export const operationFunctions: Record<BitOperation, OperationFunction> = {
+  ...FLOAT_FUNCTIONS,
   [BitOperations.BitwiseNot]: ({ a }) => ({ value: a === null ? null : bitwiseNot(a) }),
   [BitOperations.BitwiseAnd]: ({ inputs }) => ({
     value: logicGate((result, operand) => result & operand, inputs),

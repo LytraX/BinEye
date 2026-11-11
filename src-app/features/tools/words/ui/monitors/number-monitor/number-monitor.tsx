@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
 import { BitInt } from '@shared/data-access/bitint';
+import type { FloatFormatName } from '@utils/float/formats';
 import { CompactNumberView } from '@/words/ui/compact-number/compact-number-view';
 import { numberMonitorRows } from './number-monitor-rows';
 
@@ -7,6 +8,11 @@ export interface NumberMonitorProps {
   value: BitInt;
   converters: readonly string[];
   signed: boolean;
+  /**
+   * The value's float format tag (a float result's, FLOAT_OPERATION.md "The format tag"): the
+   * FLOAT row reads in it, so a bfloat16 sum reads as bfloat16 and its chip says `BF16`
+   */
+  floatFormat?: FloatFormatName;
   onSignChange?: (signed: boolean) => void;
 }
 
@@ -14,6 +20,7 @@ export const NumberMonitor: React.FC<NumberMonitorProps> = ({
   value,
   converters,
   signed,
+  floatFormat,
   onSignChange,
 }) => {
   // The decimal row, then the formats
@@ -32,6 +39,7 @@ export const NumberMonitor: React.FC<NumberMonitorProps> = ({
           showBase={row.showBase}
           showSign={row.showSign}
           signed={row.signed}
+          floatFormat={row.type === 'float' ? floatFormat : undefined}
           onSignChange={row.decimal ? onSignChange : undefined}
         />
       ))}

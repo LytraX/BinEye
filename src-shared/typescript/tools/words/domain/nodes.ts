@@ -6,6 +6,8 @@ import type {
   OperationFlag,
   Resolution,
   Selection,
+  StoredFloatFormat,
+  StoredFloatRounding,
 } from '@shared/format/document';
 import { BitIntResolution, BitOperation } from './blocks';
 
@@ -129,6 +131,17 @@ export type CalculatorNode = {
        * and a reader never supplies a default (OPERATION.md, "Width and sign")
        */
       targetBits?: Resolution;
+      /**
+       * The float format a float operation reads its operands in; absent is Auto, the format of
+       * the value at `input-a` (FLOAT_OPERATION.md, "Format and width")
+       */
+      format?: StoredFloatFormat;
+      /** The format `float-convert` writes; a node without it has no value (T3) */
+      targetFormat?: StoredFloatFormat;
+      /** A rounding float operation's mode; absent means `nearest-even` ("Rounding") */
+      rounding?: StoredFloatRounding;
+      /** `float-to-int`'s integer is unsigned; absent or false means signed (T3) */
+      unsigned?: boolean;
     }
   | {
       type: typeof CalculatorNodeTypes.Mapper;

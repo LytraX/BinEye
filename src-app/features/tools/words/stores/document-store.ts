@@ -20,6 +20,8 @@ import {
   OperationFlag,
   PortRef,
   Resolution,
+  StoredFloatFormat,
+  StoredFloatRounding,
   Selection,
   SheetV2,
 } from '@shared/format/document';
@@ -96,6 +98,10 @@ interface DocumentActions {
   setOperationAmount: (sheetId: SheetId, nodeId: string, amount: number) => void;
   /** Set a width operation's target width (the body's target-width control) */
   setOperationTargetBits: (sheetId: SheetId, nodeId: string, targetBits: Resolution) => void;
+  /** Set a float operation's format; `null` is Auto (the body's format control) */
+  setOperationFormat: (sheetId: SheetId, nodeId: string, format: StoredFloatFormat | null) => void;
+  /** Set a rounding float operation's mode (the body's rounding row) */
+  setOperationRounding: (sheetId: SheetId, nodeId: string, rounding: StoredFloatRounding) => void;
   toggleSelection: (sheetId: SheetId, nodeId: string, selection: Selection) => void;
   /** Add a range (with a new id) to a Bit Range selector, after its last range */
   addBitRange: (sheetId: SheetId, nodeId: string) => void;
@@ -251,6 +257,10 @@ export const useDocumentStore = create<DocumentStore>()(
         calculator(sheetId, sheet =>
           calculatorModel.setOperationTargetBits(sheet, nodeId, targetBits)
         ),
+      setOperationFormat: (sheetId, nodeId, format) =>
+        calculator(sheetId, sheet => calculatorModel.setOperationFormat(sheet, nodeId, format)),
+      setOperationRounding: (sheetId, nodeId, rounding) =>
+        calculator(sheetId, sheet => calculatorModel.setOperationRounding(sheet, nodeId, rounding)),
       toggleSelection: (sheetId, nodeId, selection) =>
         calculator(sheetId, sheet => calculatorModel.toggleSelection(sheet, nodeId, selection)),
       addBitRange: (sheetId, nodeId) =>

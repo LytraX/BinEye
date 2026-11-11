@@ -136,7 +136,8 @@ export type PaletteGroup =
   | 'operation-math'
   | 'operation-bits'
   | 'operation-compare'
-  | 'operation-width';
+  | 'operation-width'
+  | 'operation-float';
 
 /** A toolbar entry that creates a node of the kind */
 export interface PaletteItem<O> {

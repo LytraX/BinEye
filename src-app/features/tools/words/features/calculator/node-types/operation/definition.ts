@@ -12,6 +12,31 @@ import {
   OperationNode,
 } from './model';
 
+/**
+ * The Float menu's groups, in order: a divider stands before the first entry of every group but
+ * the first (`dividerBefore`, as the Logic menu sets its composites apart). T3 adds the compares
+ * (`FEQ` `FLT` `FLE` `FUNORD`) and the conversions (`ITOF` `FTOI` `FCVT`) as the next two groups
+ */
+const FLOAT_MENU_GROUPS: BitOperation[][] = [
+  [
+    BitOperations.FloatAdd,
+    BitOperations.FloatSub,
+    BitOperations.FloatMul,
+    BitOperations.FloatDiv,
+    BitOperations.FloatSqrt,
+    BitOperations.FloatFma,
+    BitOperations.FloatNegate,
+    BitOperations.FloatAbsolute,
+    BitOperations.FloatMin,
+    BitOperations.FloatMax,
+  ],
+];
+
+/** The Float menu entries a divider stands before: each group's first but the menu's first */
+const FLOAT_MENU_DIVIDERS: readonly BitOperation[] = FLOAT_MENU_GROUPS.slice(1).map(
+  group => group[0]
+);
+
 /** The operations by menu, in toolbar order; entries are ordered within their group */
 const OPERATION_MENUS: [group: PaletteGroup, operations: BitOperation[]][] = [
   // Logic: AND, OR, XOR, NOT, then NAND, NOR, XNOR (GATES.md, "The new gates"), then a divider
@@ -85,6 +110,9 @@ const OPERATION_MENUS: [group: PaletteGroup, operations: BitOperation[]][] = [
       BitOperations.AsUnsigned,
     ],
   ],
+  // Float: the arithmetic, then (T3) the compares and the conversions, each group after a divider
+  // (FLOAT_OPERATION.md, "The palette")
+  ['operation-float', FLOAT_MENU_GROUPS.flat()],
 ];
 
 export const operationDefinition: NodeKindDefinition<
@@ -116,6 +144,9 @@ export const operationDefinition: NodeKindDefinition<
         // the Logic menu's divider sits before the first composite, as in 79f1-menus-100.png
         ...(group === 'operation-logic' &&
           operation === BitOperations.HalfAdder && { dividerBefore: true }),
+        // the Float menu's dividers sit before the compares and the conversions
+        ...(group === 'operation-float' &&
+          FLOAT_MENU_DIVIDERS.includes(operation) && { dividerBefore: true }),
         options: () => ({ operation }),
       };
     })
