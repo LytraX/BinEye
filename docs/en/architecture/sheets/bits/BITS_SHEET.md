@@ -222,17 +222,22 @@ has none, as for unknown names:
 | `BF16` | `BF16:` | 16 bits | bfloat16 |
 | `E5M2` | `E5M2:` | 8 bits | OCP E5M2 (IEEE-like: ±∞, NaNs; no quiet bit) |
 
-- **The text** is the shortest decimal that reads back to the same bits (rounded to nearest, ties
-  to even), in JavaScript's form (positional from 1e-7 to 1e21, else `1.5e+38`), with `.0` on
-  integers as 4.1.1 printed them: `0.1`, `1.0`, `-0.0`, `Infinity`, `-Infinity`, `NaN`. In
-  formats with few mantissa bits the shortest text can be a rounder number than the value: E4M3's
-  448 reads `450.0`, binary16's 65504 `65500.0` (as NumPy prints it).
+- **The text** is the exact decimal when it is short: when it has no more significant digits
+  than the format's count (E4M3 4, E5M2 3, binary16 5, bfloat16 4, binary32 9, binary64 17,
+  binary128 36, binary256 73), or when it is a whole number under 1e21. Otherwise it is the
+  shortest decimal that reads back to the same bits (rounded to nearest, ties to even). Either is
+  in JavaScript's form (positional from 1e-7 to 1e21, else `1.5e+38`), with `.0` on whole numbers
+  as 4.1.1 printed them: `0.1`, `1.0`, `-0.0`, `Infinity`, `-Infinity`, `NaN`. So E4M3's 448,
+  E5M2's 57344 and binary16's 65504 read `448.0`, `57344.0` and `65504.0`, not the rounder
+  shortest texts `450.0`, `60000.0` and `65500.0`; binary32's 2^30 reads `1073741824.0`. The
+  Number monitor's float rows and the label strip's mantissa follow the same rule.
 - **`≈`**: when that text isn't the exact value, a muted `≈` follows the label (`F:≈0.1`). The
   line's hover gives the exact decimal, complete up to 800 significant digits (every binary64
   is); a longer one (binary128 and binary256 far from 1) is cut, with its digit count.
-- **The class**, at the end of the line in the label's style: `subnormal`, `−0`, `+∞`/`−∞`,
-  `qNaN`/`sNaN` (`NaN` in E4M3 and E5M2). Normal numbers and +0 show nothing. In a block too
-  narrow for it, it is cut with an ellipsis; the value keeps the width of its text.
+- **The class**, at the end of the line in the label's style, where the value doesn't say it:
+  `subnormal`, `qNaN`, `sNaN`. Normal numbers, ±0 and ±∞ show nothing (the value reads `-0.0`,
+  `Infinity`), nor does the NaN of E4M3 and E5M2 (one kind only). In a block too narrow for it, it
+  is cut with an ellipsis; the value keeps the width of its text.
 - While the line is edited, neither `≈` nor the class shows.
 - A block with a `BF16:` or `E5M2:` line gives all its lines' labels that width, so the values
   stay in one column.
@@ -240,7 +245,7 @@ has none, as for unknown names:
   it fits the field's width, else its name as before (`S`, `Exponent (8)`, `Mantissa (23)`;
   without the widths on 8-bit words): `S +`/`S −`; `Exponent −4` or `Exp −4` (the unbiased
   exponent; a subnormal's is the smallest normal exponent); `Mantissa 1.6` (the significand,
-  1.f or 0.f, in the same format's shortest text). Zeros, infinities and NaNs keep the names
+  1.f or 0.f, in the same format's text: `Mantissa 1.75` in E4M3). Zeros, infinities and NaNs keep the names
   of the exponent and mantissa. A hover on a field gives its bits: the sign; the exponent field,
   biased and unbiased (`01111011 = 123 − 127 = −4`); the mantissa field and the significand in
   binary and as an exact decimal (a NaN: quiet or signaling and its payload).
