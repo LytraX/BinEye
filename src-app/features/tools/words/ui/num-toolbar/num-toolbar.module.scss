@@ -1,4 +1,4 @@
-@use 'sass:color';
+@use "sass:color";
 
 $operation-color: #77c4c5;
 $tool-color: #b4b4b4;
@@ -38,7 +38,7 @@ $tool-color: #b4b4b4;
 }
 
 .operationalButtons {
-  button {
+  button  {
     color: $operation-color;
 
     &.checked {
@@ -57,7 +57,7 @@ $tool-color: #b4b4b4;
 }
 
 .toolButtons {
-  button {
+  button  {
     color: $tool-color;
   }
 }
