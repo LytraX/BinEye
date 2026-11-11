@@ -39,7 +39,8 @@ export function numberMonitorRows(
 
   for (const converter of converters) {
     const opts = expandConverterOption(converter);
-    if (!opts || opts.alphabet.name === 'custom') continue;
+    // The bits sheet's other float formats (BF16, E5M2) aren't shown here
+    if (!opts || opts.alphabet.name === 'custom' || opts.float) continue;
 
     rows.push({
       key: converter,

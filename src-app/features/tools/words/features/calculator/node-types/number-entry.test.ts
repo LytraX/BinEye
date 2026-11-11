@@ -192,7 +192,7 @@ describe('numberNodeEntry: a word at the current width', () => {
 
 describe("a Number's rows", () => {
   it('the decimal row, then each format it can show, in the stored order; unknown ones skipped', () => {
-    const rows = numberMonitorRows(['A16', 'B99', 'FLOAT', 'ascii65', 'A2'], true);
+    const rows = numberMonitorRows(['A16', 'B99', 'FLOAT', 'ascii65', 'BF16', 'E5M2', 'A2'], true);
     expect(rows.map(row => row.key)).toEqual(['decimal', 'A16', 'FLOAT', 'A2']);
     expect(rows[0]).toMatchObject({ decimal: true, signed: true, showSign: true });
     expect(rows.slice(1).every(row => !row.showSign && row.showBase && !row.showBits)).toBe(true);
