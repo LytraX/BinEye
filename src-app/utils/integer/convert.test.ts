@@ -39,6 +39,17 @@ describe('expandConverterOption', () => {
     expect(expandConverterOption('float')?.type).toBe('float');
   });
 
+  it('expands the other float formats, BF16 and E5M2, case-insensitive', () => {
+    expect(expandConverterOption('BF16')).toEqual({
+      type: 'float',
+      alphabet: { name: 'standard', base: 10 },
+      float: 'BF16',
+    });
+    expect(expandConverterOption('e5m2')?.float).toBe('E5M2');
+    expect(expandConverterOption('BF8')).toBeNull();
+    expect(expandConverterOption('E4M3')).toBeNull();
+  });
+
   it('ignores unknown names', () => {
     expect(expandConverterOption('X')).toBeNull();
     expect(expandConverterOption('')).toBeNull();
@@ -53,6 +64,11 @@ describe('expandConverterOptions', () => {
       { type: 'integer', alphabet: { name: 'ascii', base: 16 } },
       { type: 'float', alphabet: { name: 'standard', base: 10 } },
       { type: 'integer', alphabet: { name: 'ascii', base: 2 } },
+    ]);
+    expect(expandConverterOptions(['FLOAT', 'BF16', 'bf16', 'E5M2']).map(c => c.float)).toEqual([
+      undefined,
+      'BF16',
+      'E5M2',
     ]);
   });
 

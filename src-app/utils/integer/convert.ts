@@ -1,3 +1,5 @@
+import type { FloatVariant } from '@utils/float/formats';
+
 export type ConverterType = 'integer' | 'float';
 export type ConverterAlphabet =
   | {
@@ -16,6 +18,13 @@ export type ConverterAlphabet =
 export interface Converter {
   type: ConverterType;
   alphabet: ConverterAlphabet;
+  /** A float converter's format other than `FLOAT`'s: `BF16` or `E5M2` (absent for `FLOAT`) */
+  float?: Exclude<FloatVariant, 'FLOAT'>;
+}
+
+/** A float converter's format: `FLOAT` unless it names another */
+export function converterFloatVariant(converter: Converter): FloatVariant {
+  return converter.float ?? 'FLOAT';
 }
 
 /** Digits of bases up to 64: base 64 uses all of them */
@@ -34,6 +43,12 @@ export function isSupportedBase(base: number): boolean {
  * name, or an `A`/`ASCII` base outside 2–64. The stored entries aren't changed either way.
  */
 export function expandConverterOption(option: string): Converter | null {
+  const upper = option.toUpperCase();
+
+  if (upper === 'BF16' || upper === 'E5M2') {
+    return { type: 'float', alphabet: { name: 'standard', base: 10 }, float: upper };
+  }
+
   const expanded = option.match(/(.*?)(\d*)$/);
   if (!expanded) return null;
 
@@ -68,7 +83,7 @@ export function expandConverterOption(option: string): Converter | null {
 
 /**
  * The converters `options` name, in order, each once: entries naming the same converter (`A16`
- * and `a16`, `F` and `FLOAT`) give one, and entries that aren't shown none
+ * and `a16`, `F` and `FLOAT`, `bf16` and `BF16`) give one, and entries that aren't shown none
  */
 export function expandConverterOptions(options: readonly string[]): Converter[] {
   const seen = new Set<string>();

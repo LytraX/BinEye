@@ -1,110 +1,40 @@
-import { BitIntResolution } from '@shared/tools/words/domain/blocks';
+import { FloatFormat, floatFormatFor } from './formats';
 
 export type FloatValidationResult =
   | {
       isValid: true;
+      /** The text of the float stored (as `floatText` shows it) */
       value: string;
       encoded: bigint;
+      /** Whether the float stored is exactly the number typed */
+      exact: boolean;
     }
   | {
       isValid: false;
       error: string;
     };
 
-export type FloatStandard = 'IEEE754' | 'E5M2' | 'E4M3';
+/**
+ * How a word is read as a float: `IEEE754` (E4M3 on 8-bit words, as the `FLOAT` format), `E4M3`,
+ * `E5M2` (8 bits) and `BF16` (bfloat16, 16 bits)
+ */
+export type FloatStandard = 'IEEE754' | 'E5M2' | 'E4M3' | 'BF16';
 
 export interface FloatValidationOptions {
-  bits: BitIntResolution;
+  bits: number;
   standard: FloatStandard;
 }
 
-export interface FloatFormat {
-  signBits: number;
-  exponentBits: number;
-  mantissaBits: number;
-  bias: number;
-  maxExponent: number;
-  minExponent: number;
-  maxValue: number;
-  minPositive: number;
-}
-
-export const FloatFormats: Record<string, FloatFormat> = {
-  E5M2: {
-    signBits: 1,
-    exponentBits: 5,
-    mantissaBits: 2,
-    bias: 15,
-    maxExponent: 15,
-    minExponent: -14,
-    maxValue: 57344,
-    minPositive: 0.00006103515625,
-  },
-  E4M3: {
-    signBits: 1,
-    exponentBits: 4,
-    mantissaBits: 3,
-    bias: 7,
-    maxExponent: 8,
-    minExponent: -6,
-    maxValue: 448,
-    minPositive: 0.001953125,
-  },
-  'IEEE754-16': {
-    signBits: 1,
-    exponentBits: 5,
-    mantissaBits: 10,
-    bias: 15,
-    maxExponent: 15,
-    minExponent: -14,
-    maxValue: 65504,
-    minPositive: 0.00006103515625,
-  },
-  'IEEE754-32': {
-    signBits: 1,
-    exponentBits: 8,
-    mantissaBits: 23,
-    bias: 127,
-    maxExponent: 127,
-    minExponent: -126,
-    maxValue: 3.4028234663852886e38,
-    minPositive: 1.1754943508222875e-38,
-  },
-  'IEEE754-64': {
-    signBits: 1,
-    exponentBits: 11,
-    mantissaBits: 52,
-    bias: 1023,
-    maxExponent: 1023,
-    minExponent: -1022,
-    maxValue: 1.7976931348623157e308,
-    minPositive: 2.2250738585072014e-308,
-  },
-  'IEEE754-128': {
-    signBits: 1,
-    exponentBits: 15,
-    mantissaBits: 112,
-    bias: 16383,
-    maxExponent: 16383,
-    minExponent: -16382,
-    maxValue: Number.MAX_VALUE,
-    minPositive: Number.MIN_VALUE,
-  },
-  'IEEE754-256': {
-    signBits: 1,
-    exponentBits: 19,
-    mantissaBits: 236,
-    bias: 262143,
-    maxExponent: 262143,
-    minExponent: -262142,
-    maxValue: Number.MAX_VALUE,
-    minPositive: Number.MIN_VALUE,
-  },
-};
-
-export function getFloatFormatKey(bits: BitIntResolution, standard?: FloatStandard): string {
-  if (bits === 8) {
-    return standard === 'E5M2' ? 'E5M2' : 'E4M3';
+/** The format a word of `bits` bits is read in by `standard`, or null where there is none */
+export function floatFormatOf(bits: number, standard: FloatStandard): FloatFormat | null {
+  switch (standard) {
+    case 'E5M2':
+      return floatFormatFor('E5M2', bits);
+    case 'BF16':
+      return floatFormatFor('BF16', bits);
+    case 'E4M3':
+      return bits === 8 ? floatFormatFor('FLOAT', 8) : null;
+    case 'IEEE754':
+      return floatFormatFor('FLOAT', bits);
   }
-  return `IEEE754-${bits}`;
 }

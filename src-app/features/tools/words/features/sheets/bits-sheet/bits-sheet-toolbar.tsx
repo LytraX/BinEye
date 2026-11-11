@@ -26,6 +26,7 @@ import { selectSheetView, useViewStateStore } from '@/words/stores/view-state-st
 import { useConverters } from '@/words/stores/number-sheet-hooks';
 import { setNumberResolution } from '@/words/stores/sheet-actions';
 import { NumConverterPicker } from '@/words/ui/num-converter-picker';
+import { FLOAT_VARIANTS } from '@utils/float/formats';
 import { blockTypeCaption } from '@utils/string';
 
 const FLAGS: readonly string[] = Object.values(FlagOptions);
@@ -154,6 +155,7 @@ export function BitsSheetToolbar({ sheetId, sx }: SheetToolbarProps) {
           <ToolLabel>{t('tools.words.converters.many')}</ToolLabel>
           <NumConverterPicker
             value={converters}
+            floatOptions={FLOAT_VARIANTS}
             onChange={setConverters}
             onClear={handleConvertersClear}
             onReset={handleConvertersReset}

@@ -1,5 +1,6 @@
-import { memo, useCallback, useContext, useLayoutEffect, useRef, useState } from 'react';
+import { memo, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import cc from 'classcat';
+import { HintOverlay } from '@/words/ui/hint-tooltip';
 import { drawRoundedRect } from '@utils/graphics/canvas';
 import type { DrawingContext } from '@utils/graphics/draw-context';
 import { prepareCanvas, useCanvasScale } from '@ui/canvas/canvas-scale';
@@ -10,12 +11,83 @@ import { cellEdges, estimatedTileCount, gridTiles, gridTotalWidth } from './bit-
 import { observeGridSize } from './grid-size-observer';
 import styles from './bits.module.scss';
 
+/** A part of a label's text: a muted one is drawn fainter (the `≈` of a rounded value) */
+export interface BitsLabelPart {
+  text: string;
+  muted?: boolean;
+}
+
+/** A label's text: a string, or parts drawn one after the other */
+export type BitsLabelText = string | readonly BitsLabelPart[];
+
 export interface BitsLabel {
   from: number; // starting bit index (0 = least significant)
   bits: number; // number of bits in label
   label: string; // text label
+  /** Longer texts, longest first: the first that fits the label is drawn, else `label` */
+  texts?: readonly BitsLabelText[];
+  /** The hover text over the label, made when it shows */
+  hint?: () => string;
   bgcolor: string; // background color (CSS color string)
   fgcolor: string; // foreground color (CSS color string)
+}
+
+/** The space a label's text keeps from its edges (CSS px, both sides together) */
+const LABEL_TEXT_PADDING = 6;
+
+/** A muted part's opacity, relative to the label's text */
+const MUTED_LABEL_ALPHA = 0.6;
+
+/** A label text as one string */
+function plainLabelText(text: BitsLabelText): string {
+  return typeof text === 'string' ? text : text.map(part => part.text).join('');
+}
+
+/** The text a label draws in `width`: the first of its `texts` that fits, else its `label` */
+function fittingLabelText(ctx: DrawingContext, lbl: BitsLabel, width: number): BitsLabelText {
+  for (const text of lbl.texts ?? []) {
+    if (ctx.measureText(plainLabelText(text)).width <= width - LABEL_TEXT_PADDING) {
+      return text;
+    }
+  }
+
+  return lbl.label;
+}
+
+/** Draws a label text centred on `x` (the context's font, colour and alpha; middle baseline) */
+function drawLabelText(ctx: DrawingContext, text: BitsLabelText, x: number, y: number): void {
+  if (typeof text === 'string') {
+    ctx.textAlign = 'center';
+    ctx.fillText(text, x, y);
+    return;
+  }
+
+  // The parts one after the other, from the left edge of the whole text
+  const alpha = ctx.globalAlpha;
+  let left = x - ctx.measureText(plainLabelText(text)).width / 2;
+  ctx.textAlign = 'left';
+
+  for (const part of text) {
+    ctx.globalAlpha = part.muted ? alpha * MUTED_LABEL_ALPHA : alpha;
+    ctx.fillText(part.text, left, y);
+    left += ctx.measureText(part.text).width;
+  }
+
+  ctx.globalAlpha = alpha;
+}
+
+/** The label under `x` (CSS px of the grid), if any */
+function labelAt(
+  labels: readonly BitsLabel[],
+  bits: number,
+  xPositions: number[],
+  x: number
+): BitsLabel | undefined {
+  return labels.find(lbl => {
+    const x0 = xPositions[bits - (lbl.from + lbl.bits)];
+    const x1 = xPositions[bits - lbl.from];
+    return x0 !== undefined && x1 !== undefined && x >= x0 && x < x1;
+  });
 }
 
 export interface BitsColors {
@@ -149,9 +221,13 @@ export function drawBits(
     ctx.save();
     ctx.globalAlpha = labelAlpha;
     ctx.fillStyle = lbl.fgcolor;
-    ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(lbl.label, x + width / 2, (baseLabelsHeight + 1) / 2);
+    drawLabelText(
+      ctx,
+      fittingLabelText(ctx, lbl, width),
+      x + width / 2,
+      (baseLabelsHeight + 1) / 2
+    );
     ctx.restore();
   }
 }
@@ -347,6 +423,8 @@ function BitsComponent({
     [bits, onBitPress]
   );
 
+  const hasHints = Boolean(labels?.some(l => l.hint));
+
   return (
     <div
       ref={containerRef}
@@ -356,6 +434,7 @@ function BitsComponent({
       <span
         ref={tilesRef}
         className={styles.tiles}
+        style={hasHints ? { position: 'relative' } : undefined}
         onPointerDown={handlePointerDown}
         aria-label={`Bit field (${bits} bits)`}
         role="application"
@@ -369,8 +448,78 @@ function BitsComponent({
             data-export={t > 0 ? 'skip' : undefined}
           />
         ))}
+        {hasHints && labels && (
+          <StripHint
+            labels={labels}
+            bits={bits}
+            stripHeight={BaseLabelsHeight}
+            xPositions={xPositionsRef}
+          />
+        )}
       </span>
     </div>
+  );
+}
+
+interface StripHintProps {
+  labels: readonly BitsLabel[];
+  bits: number;
+  stripHeight: number;
+  /** The grid's cell edges (CSS px), as last drawn */
+  xPositions: React.RefObject<number[] | null>;
+}
+
+/**
+ * The label strip's hover text: the hovered label's, over that label (the strip is drawn, so the
+ * tooltip's anchor is laid over the label's place). It listens to the grid it is rendered in;
+ * a grid without a strip renders none.
+ */
+function StripHint({ labels, bits, stripHeight, xPositions }: StripHintProps) {
+  const [hovered, setHovered] = useState<number | null>(null);
+  const marker = useRef<HTMLSpanElement | null>(null);
+
+  useEffect(() => {
+    const element = marker.current?.parentElement;
+
+    if (!element) {
+      return;
+    }
+
+    const move = (e: PointerEvent) => {
+      const xs = xPositions.current;
+      const rect = element.getBoundingClientRect();
+      const inStrip = e.clientY - rect.top < stripHeight;
+      const lbl = xs && inStrip ? labelAt(labels, bits, xs, e.clientX - rect.left) : undefined;
+      const i = lbl?.hint ? labels.indexOf(lbl) : null;
+
+      setHovered(prev => (prev === i ? prev : i));
+    };
+    const leave = () => setHovered(null);
+
+    element.addEventListener('pointermove', move);
+    element.addEventListener('pointerleave', leave);
+
+    return () => {
+      element.removeEventListener('pointermove', move);
+      element.removeEventListener('pointerleave', leave);
+    };
+  }, [labels, bits, stripHeight, xPositions]);
+
+  const lbl = hovered !== null ? labels[hovered] : undefined;
+  const xs = xPositions.current;
+  const left = lbl && xs ? xs[bits - (lbl.from + lbl.bits)] : undefined;
+  const right = lbl && xs ? xs[bits - lbl.from] : undefined;
+
+  return (
+    <>
+      <span ref={marker} hidden />
+      {lbl?.hint && left !== undefined && right !== undefined && (
+        <HintOverlay
+          text={lbl.hint()}
+          style={{ left, width: right - left, right: 'auto', height: stripHeight }}
+        />
+      )}
+    </>
   );
 }
 

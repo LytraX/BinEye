@@ -10,6 +10,26 @@ sections (only the ones a release needs). Release candidates (`X.Y.Z-rc.N`) get 
 own; their changes are listed under the release they lead to. Versions follow
 [semantic versioning](https://semver.org/).
 
+## 4.2.0 – unreleased
+
+### Added
+
+- The bits sheet reads 16-bit words as bfloat16 (`BF16`) and 8-bit words as E5M2 (`E5M2`), next
+  to `FLOAT`. A float shows its exact value when that is short or a whole number, and otherwise
+  the shortest text that reads back to it; a muted `≈` marks a text that isn't exact, and its
+  hover gives the exact value. Subnormals and quiet or signaling NaNs are named at the end of the
+  line, and the bit grid's labels show the sign, the exponent and the mantissa, with their bits on
+  hover.
+- Two toolbar items step a float to the next one down or up; their hover gives the step.
+
+### Fixed
+
+- Typing a float rounds it to the nearest one (0.1 is accepted), and a snackbar gives the value
+  stored. `inf`, `nan` and `-0` can be typed, and 128 and 256-bit words are editable.
+- -0 shows as `-0.0`, E4M3 shows 256 to 448 as numbers (not Infinity or NaN), and floats show
+  their exact or shortest text instead of 20 fraction digits, in the bits sheet and the Number
+  monitor.
+
 ## 4.1.1 – 2026-11-07
 
 ### Fixed

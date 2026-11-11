@@ -4,6 +4,7 @@ import { Box, Button, Divider } from '@mui/joy';
 import { ListHeader } from './list-header';
 import { OptionItem } from './option-item';
 import { NumConverterPickerProps } from './types';
+import { sortConverterNames } from './sort-converter-names';
 
 interface ConverterPickerProps extends NumConverterPickerProps {
   inline?: boolean;
@@ -12,8 +13,7 @@ interface ConverterPickerProps extends NumConverterPickerProps {
 }
 
 const ASCII_OPTIONS = Array.from({ length: 63 }, (_, i) => `A${i + 2}`);
-const ARITHMETIC_OPTIONS = ['FLOAT'];
-
+const ARITHMETIC_OPTIONS: readonly string[] = ['FLOAT'];
 const OPTION_SX = { width: '100%' };
 
 export function ConverterPicker({
@@ -21,6 +21,7 @@ export function ConverterPicker({
   itemsPerRow = 6,
   maxWidth = 240,
   value = [],
+  floatOptions = ARITHMETIC_OPTIONS,
   onChange,
   onReset,
   onClear,
@@ -32,17 +33,7 @@ export function ConverterPicker({
   const handleOptionToggle = useCallback(
     (option: string) => {
       const opts = valueSet.has(option) ? value.filter(o => o !== option) : [...value, option];
-      const newOptions = opts.sort((a, b) => {
-        if (b.charAt(0) !== 'A') {
-          return -1;
-        }
-        if (a.charAt(0) !== 'A') {
-          return 1;
-        }
-        const na = a.charCodeAt(0) + parseInt(a.replace(/\D+/g, '') || '0', 10);
-        const nb = b.charCodeAt(0) + parseInt(b.replace(/\D+/g, '') || '0', 10);
-        return na - nb;
-      });
+      const newOptions = sortConverterNames(opts);
 
       if (onChange) {
         onChange(newOptions);
@@ -97,7 +88,7 @@ export function ConverterPicker({
           mb: 1,
         }}
       >
-        {ARITHMETIC_OPTIONS.map(option => (
+        {floatOptions.map(option => (
           <OptionItem
             key={option}
             option={option}

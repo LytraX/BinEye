@@ -8,6 +8,7 @@ import { NumConverterPickerProps } from './types';
 
 export function NumConverterPicker({
   value = [],
+  floatOptions,
   onChange,
   onReset,
   onClear,
@@ -81,6 +82,7 @@ export function NumConverterPicker({
           <Box>
             <ConverterPicker
               value={value}
+              floatOptions={floatOptions}
               onChange={onChange}
               onReset={onReset}
               onClear={onClear}
