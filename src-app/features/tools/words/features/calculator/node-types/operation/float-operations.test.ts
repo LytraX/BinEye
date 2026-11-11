@@ -94,7 +94,7 @@ const QUIET_NAN = 0x7fc00000n;
 
 /** The core's answer for one node operation: the oracle the node must match */
 function core(
-  operation: FloatOperation,
+  operation: (typeof FLOAT_ARITHMETIC_OPERATIONS)[number],
   [a, b, c]: bigint[],
   format: FloatFormat,
   mode: RoundingMode
@@ -376,6 +376,7 @@ describe('format and width (FLOAT_OPERATION.md, "Format and width", "Invalid and
     expect(floatFormatControlFor(node(BitOperations.FloatAdd), ports(v(0n, 32)))).toEqual({
       stored: null,
       auto: 'binary32',
+      autoNoneBits: null,
       aBits: 32,
     });
     expect(
@@ -383,15 +384,18 @@ describe('format and width (FLOAT_OPERATION.md, "Format and width", "Invalid and
         node(BitOperations.FloatAdd, { format: 'e5m2' }),
         ports(v(0n, 16, 'bfloat16'))
       )
-    ).toEqual({ stored: 'e5m2', auto: 'bfloat16', aBits: 16 });
+    ).toEqual({ stored: 'e5m2', auto: 'bfloat16', autoNoneBits: null, aBits: 16 });
     expect(floatFormatControlFor(node(BitOperations.FloatAdd), undefined)).toEqual({
       stored: null,
       auto: null,
+      autoNoneBits: null,
       aBits: null,
     });
-    expect(
-      floatFormatControlFor(node(BitOperations.FloatAdd), ports(v(0n, 1024)))?.auto
-    ).toBeNull();
+    // an operation reading floats turns A red instead of naming the width in the control
+    expect(floatFormatControlFor(node(BitOperations.FloatAdd), ports(v(0n, 1024)))).toMatchObject({
+      auto: null,
+      autoNoneBits: null,
+    });
     expect(floatFormatControlFor(node(BitOperations.Add), undefined)).toBeNull();
   });
 });

@@ -1,6 +1,7 @@
 /**
  * A float operation's body controls (FLOAT_OPERATION.md, "The node body"): the format control's
- * state, the red dots' tooltips, and the two setters. Read through the sheet's memoized values like
+ * state, the red dots' tooltips, and the setters (format, rounding, and the conversions' `FCVT`
+ * target format and `FTOI` "Unsigned result"). Read through the sheet's memoized values like
  * the target-width control; `useShallow` over primitives keeps the body from re-rendering when a
  * value elsewhere in the sheet changes.
  */
@@ -21,6 +22,10 @@ export function useFloatControls(node: OperationNode) {
   const sheetId = useCalculatorStore(state => state.sheetId);
   const updateOperationFormat = useCalculatorStore(state => state.updateOperationFormat);
   const updateOperationRounding = useCalculatorStore(state => state.updateOperationRounding);
+  const updateOperationTargetFormat = useCalculatorStore(
+    state => state.updateOperationTargetFormat
+  );
+  const updateOperationUnsigned = useCalculatorStore(state => state.updateOperationUnsigned);
 
   const formatControl = useDocumentStore(
     useShallow(state =>
@@ -48,5 +53,21 @@ export function useFloatControls(node: OperationNode) {
     [node.id, updateOperationRounding]
   );
 
-  return { formatControl, invalidDescriptions, setFormat, setRounding };
+  const setTargetFormat = useCallback(
+    (targetFormat: StoredFloatFormat) => updateOperationTargetFormat(node.id, targetFormat),
+    [node.id, updateOperationTargetFormat]
+  );
+  const setUnsigned = useCallback(
+    (unsigned: boolean) => updateOperationUnsigned(node.id, unsigned),
+    [node.id, updateOperationUnsigned]
+  );
+
+  return {
+    formatControl,
+    invalidDescriptions,
+    setFormat,
+    setRounding,
+    setTargetFormat,
+    setUnsigned,
+  };
 }

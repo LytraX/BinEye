@@ -4,11 +4,17 @@
  * keeps the ports and the dispatch. See docs/en/architecture/sheets/calculator/nodes/OPERATION.md,
  * "Where the work goes".
  */
-import { OPERATION_FLAGS, type OperationFlag, type Resolution } from '@shared/format/document';
+import {
+  OPERATION_FLAGS,
+  type OperationFlag,
+  type Resolution,
+  type StoredFloatFormat,
+} from '@shared/format/document';
 import { BitIntResolution, BitOperation, BitOperations } from '@shared/tools/words/domain/blocks';
+import { FLOAT_FORMATS } from '@utils/float/formats';
 import type { ComputedValue } from '../../hooks/use-node-values';
 import {
-  FLOAT_ARITHMETIC_OPERATIONS,
+  FLOAT_OPERATIONS,
   FLOAT_RAISABLE_FLAGS,
   FloatOperation,
   floatOperandPorts,
@@ -51,6 +57,10 @@ export interface OperationOperands {
    * - Auto unresolved, or an operand of the wrong width or format - and for integer operations
    */
   float?: FloatSetting | null;
+  /** `FCVT`'s stored `targetFormat`; absent means no value (FLOAT_OPERATION.md, "Conversions") */
+  targetFormat?: StoredFloatFormat | undefined;
+  /** `FTOI`'s "Unsigned result"; absent or false means a signed integer ("Conversions") */
+  unsigned?: boolean | undefined;
 }
 
 /** The flags an operation raised with its result; only flags it can raise appear */
@@ -640,11 +650,20 @@ export function targetWidthOf(targetBits: number | null | undefined): Resolution
 }
 
 /**
+ * Whether the node shows the target-width picker ("To") and stores `targetBits`: the four width
+ * operations, and `FTOI`, whose integer width it sets (FLOAT_OPERATION.md, "Conversions")
+ */
+export function hasTargetWidthPicker(operation: BitOperation): boolean {
+  return isTargetWidthOperation(operation) || operation === BitOperations.FloatToInt;
+}
+
+/**
  * The `targetBits` a newly created node gets: 16 for `sign-extend`, `zero-extend` and `resize`,
- * the first width above a byte, and 8 for `truncate`; `null` means the field is not written. A
- * reader never defaults it.
+ * the first width above a byte, 8 for `truncate`, and 32 for `FTOI` (C's `int`); `null` means the
+ * field is not written. A reader never defaults it.
  */
 export function createTargetBits(operation: BitOperation): Resolution | null {
+  if (operation === BitOperations.FloatToInt) return 32;
   if (!isTargetWidthOperation(operation)) return null;
   return operation === BitOperations.Truncate ? 8 : 16;
 }
@@ -959,16 +978,23 @@ export function flagsFor(node: {
   return OPERATION_FLAGS.filter(flag => stored.includes(flag) && raisable.includes(flag));
 }
 
-/** A float operation's function: its operands in port order, read in the resolved format */
+/**
+ * A float operation's function: its operands in port order, read in the resolved format, and a
+ * conversion's stored target (`FTOI`'s width and sign, `FCVT`'s format)
+ */
 function floatFunction(operation: FloatOperation): OperationFunction {
   const count = floatOperandPorts(operation).length;
-  return ({ a, b, c, float }) =>
-    floatOutcome(operation, [a, b, c ?? null].slice(0, count), float ?? null);
+  return ({ a, b, c, float, targetBits, targetFormat, unsigned }) =>
+    floatOutcome(operation, [a, b, c ?? null].slice(0, count), float ?? null, {
+      bits: targetWidthOf(targetBits),
+      unsigned: unsigned === true,
+      format: targetFormat === undefined ? null : FLOAT_FORMATS[targetFormat],
+    });
 }
 
 /** The float operations' entries of the table below */
 const FLOAT_FUNCTIONS = Object.fromEntries(
-  FLOAT_ARITHMETIC_OPERATIONS.map(operation => [operation, floatFunction(operation)])
+  FLOAT_OPERATIONS.map(operation => [operation, floatFunction(operation)])
 ) as Record<FloatOperation, OperationFunction>;
 
 /** One pure function per operation, keyed by stored id */

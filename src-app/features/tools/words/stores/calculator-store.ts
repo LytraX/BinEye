@@ -106,6 +106,10 @@ interface CalculatorStore extends CalculatorState {
   updateOperationFormat: (nodeId: CalculatorNodeId, format: StoredFloatFormat | null) => void;
   /** Set a rounding float operation's mode (the body's rounding row) */
   updateOperationRounding: (nodeId: CalculatorNodeId, rounding: StoredFloatRounding) => void;
+  /** Set `FCVT`'s target format (the body's "To" picker) */
+  updateOperationTargetFormat: (nodeId: CalculatorNodeId, targetFormat: StoredFloatFormat) => void;
+  /** Set `FTOI`'s "Unsigned result" */
+  updateOperationUnsigned: (nodeId: CalculatorNodeId, unsigned: boolean) => void;
   updateMonitorNodeConverters: (nodeId: CalculatorNodeId, converters: string[]) => void;
   /** Set a Number node's formats (a Number's or a Number Link's own) */
   updateNumberNodeConverters: (nodeId: CalculatorNodeId, converters: string[]) => void;
@@ -279,6 +283,14 @@ export const useCalculatorStore = create<CalculatorStore>((set, get) => {
 
     updateOperationRounding(nodeId, rounding) {
       documentStore().setOperationRounding(get().sheetId, nodeId, rounding);
+    },
+
+    updateOperationTargetFormat(nodeId, targetFormat) {
+      documentStore().setOperationTargetFormat(get().sheetId, nodeId, targetFormat);
+    },
+
+    updateOperationUnsigned(nodeId, unsigned) {
+      documentStore().setOperationUnsigned(get().sheetId, nodeId, unsigned);
     },
 
     updateMonitorNodeConverters(nodeId, converters) {

@@ -194,6 +194,13 @@ export default {
       'float-absolute': 'FABS',
       'float-min': 'FMIN',
       'float-max': 'FMAX',
+      'float-equals': 'FEQ',
+      'float-less-than': 'FLT',
+      'float-less-or-equal': 'FLE',
+      'float-unordered': 'FUNORD',
+      'int-to-float': 'ITOF',
+      'float-to-int': 'FTOI',
+      'float-convert': 'FCVT',
     },
     // The names behind the symbols: palette entries only, never a node header or an export
     operationNames: {
@@ -254,6 +261,13 @@ export default {
       'float-absolute': 'Absolute',
       'float-min': 'Minimum',
       'float-max': 'Maximum',
+      'float-equals': 'Equals',
+      'float-less-than': 'Less than',
+      'float-less-or-equal': 'At most',
+      'float-unordered': 'Unordered',
+      'int-to-float': 'From integer',
+      'float-to-int': 'To integer',
+      'float-convert': 'Convert format',
     },
     // The six operation menu buttons on toolbar bar 1
     operationsMenu: {
@@ -321,6 +335,12 @@ export default {
       secondFactor: 'Second factor',
       addend: 'Value added to the product',
       fusedResult: 'A × B + ADDEND, rounded once',
+      // the float conversions
+      integerToConvert: 'Integer, read by its own sign',
+      floatOfInteger: 'The integer as a float, rounded',
+      valueToConvert: 'Value to convert',
+      truncatedInteger: 'The integer, truncated toward zero and clamped to the width',
+      inTargetFormat: 'The value in the target format, rounded',
       // the float flag ports
       floatInvalid:
         'No meaningful result: 0/0, ∞ − ∞, 0 × ∞, the root of a negative number, a signaling NaN, or an integer out of range',
@@ -356,8 +376,15 @@ export default {
     floatFormat: 'Format',
     floatFormatAuto: 'Auto',
     floatFormatAutoResolved: 'Auto · {{format}}',
+    /** `ITOF` on Auto with an integer whose width has no float format */
+    floatFormatAutoNone: 'Auto (none for {{bits}} bits)',
     /** The muted width beside each format in the list */
     floatFormatOption: '{{bits}} bits',
+    // `FCVT`'s target format picker: the same word as the target width's (FLOAT_OPERATION.md)
+    floatTargetFormat: 'To',
+    floatTargetFormatUnset: 'Unset',
+    // `FTOI`'s option row (FLOAT_OPERATION.md, "Conversions")
+    floatUnsigned: 'Unsigned result',
     // A rounding float operation's rounding row (FLOAT_OPERATION.md, "Rounding")
     floatRounding: 'Rounding',
     floatRoundingMode: {

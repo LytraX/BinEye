@@ -185,11 +185,15 @@ describe('the Logic menu', () => {
   it('asks for one divider, before the first composite', () => {
     const divided = menuEntries('menu:operation-logic').filter(e => e.dividerBefore === true);
     expect(divided.map(operationOf)).toEqual([BitOperations.HalfAdder]);
-    // and no other entry anywhere in the palette asks for one
+    // and no other entry in the palette asks for one, but the Float menu's two (below)
     const all = paletteButtonBars()
       .flat()
       .flatMap(b => (b.type === 'menu' ? b.entries : [b.entry]));
-    expect(all.filter(e => e.dividerBefore === true)).toHaveLength(1);
+    expect(all.filter(e => e.dividerBefore === true).map(operationOf)).toEqual([
+      BitOperations.HalfAdder,
+      BitOperations.FloatEquals,
+      BitOperations.IntToFloat,
+    ]);
   });
 
   it('renders exactly one divider, between the last gate and the half adder', () => {
@@ -231,6 +235,58 @@ describe('the Logic menu', () => {
       // the gates' accent tints the composite's body, as it does a gate's
       const wrapper = svg?.closest('span') as HTMLElement;
       expect(wrapper.style.fill).toBe(nodeAccentColor('operationBitwise'));
+    }
+  });
+});
+
+// The Float menu as FLOAT_OPERATION.md, "The palette" lays it out: 17 entries in three groups, the
+// arithmetic, the compares and the conversions, a divider before each group but the first
+describe('the Float menu', () => {
+  const ARITHMETIC: BitOperation[] = [
+    BitOperations.FloatAdd,
+    BitOperations.FloatSub,
+    BitOperations.FloatMul,
+    BitOperations.FloatDiv,
+    BitOperations.FloatSqrt,
+    BitOperations.FloatFma,
+    BitOperations.FloatNegate,
+    BitOperations.FloatAbsolute,
+    BitOperations.FloatMin,
+    BitOperations.FloatMax,
+  ];
+  const COMPARES: BitOperation[] = [
+    BitOperations.FloatEquals,
+    BitOperations.FloatLessThan,
+    BitOperations.FloatLessOrEqual,
+    BitOperations.FloatUnordered,
+  ];
+  const CONVERSIONS: BitOperation[] = [
+    BitOperations.IntToFloat,
+    BitOperations.FloatToInt,
+    BitOperations.FloatConvert,
+  ];
+  const FLOAT = [...ARITHMETIC, ...COMPARES, ...CONVERSIONS];
+  const items = () =>
+    menuItemChildren(menuEntries('menu:operation-float'), t, () => () => undefined);
+
+  it('lists the 17 entries on bar 1, after Width', () => {
+    expect(menuEntries('menu:operation-float').map(operationOf)).toEqual(FLOAT);
+    const bar1 = paletteButtonBars()[1].map(b => b.id);
+    expect(bar1.slice(-2)).toEqual(['menu:operation-width', 'menu:operation-float']);
+  });
+
+  it('renders a divider before the compares and one before the conversions', () => {
+    const content = items();
+    expect(content).toHaveLength(FLOAT.length + 2);
+    const at = content.flatMap((item, i) => (item.type === ContextMenu.Divider ? [i] : []));
+    expect(at).toEqual([ARITHMETIC.length, ARITHMETIC.length + COMPARES.length + 1]);
+  });
+
+  it('shows each entry with its mnemonic chip and its name, no icon', () => {
+    for (const entry of menuEntries('menu:operation-float')) {
+      expect(entry.icon).toBeUndefined();
+      const props = entryItemProps(entry, t);
+      expect(props.label).toBe(t(entry.nameKey ?? entry.labelKey));
     }
   });
 });

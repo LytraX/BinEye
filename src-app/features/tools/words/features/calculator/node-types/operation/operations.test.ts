@@ -1648,8 +1648,8 @@ describe('compute emits the result and the flag ports', () => {
     expect([...on.keys()]).toEqual(['output', 'carry']);
   });
 
-  it('the table still has one function per stored id: the thirty-four of spec 1, the three gates of GATES.md, the three composites and the ten float arithmetic operations', () => {
-    expect(Object.keys(operationFunctions)).toHaveLength(50);
+  it('the table still has one function per stored id: the thirty-four of spec 1, the three gates of GATES.md, the three composites and the seventeen float operations', () => {
+    expect(Object.keys(operationFunctions)).toHaveLength(57);
   });
 });
 

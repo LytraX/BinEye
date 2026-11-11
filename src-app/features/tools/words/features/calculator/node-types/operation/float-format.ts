@@ -4,6 +4,7 @@
  * the compute, the red dots and the body's format control.
  */
 import type { StoredFloatFormat } from '@shared/format/document';
+import { BitOperations } from '@shared/tools/words/domain/blocks';
 import { FLOAT_FORMATS, FloatFormat, FloatFormatName } from '@utils/float/formats';
 import type { RoundingMode } from '@utils/float/round';
 import type { PortDescription } from '../../helpers/connection-helpers';
@@ -81,6 +82,11 @@ function operandIssue(
  * - Auto follows A: its tag, else its width's format (E4M3 at 8 bits, binary16 at 16); A at 1, 512
  *   or 1024 bits has none, so A is red; no value at A leaves Auto unresolved, with nothing red.
  * Every operand whose width isn't the format's, or whose tag names another format, is an issue.
+ *
+ * `ITOF` reads an integer, not a float: Auto is its width's format (int32 gives binary32, as C
+ * pairs them), and an integer of any width is a valid input, so A is never red. At 1, 512 or 1024
+ * bits there is no same-width format: no result, and the control says so ("Auto (none for 1024
+ * bits)") rather than the dot.
  */
 export function resolveFloatFormat(
   operation: FloatOperation,
@@ -89,6 +95,12 @@ export function resolveFloatFormat(
 ): FloatResolution {
   const issues = new Map<string, FloatOperandIssue>();
   let format: FloatFormat | null;
+
+  if (operation === BitOperations.IntToFloat) {
+    if (stored !== undefined) return { auto: false, format: FLOAT_FORMATS[stored], issues };
+    const a = operands.get('input-a') ?? null;
+    return { auto: true, format: a === null ? null : autoFloatFormatForBits(a.bits), issues };
+  }
 
   if (stored !== undefined) {
     format = FLOAT_FORMATS[stored];

@@ -114,6 +114,14 @@ export const BitOperations = {
   FloatAbsolute: 'float-absolute',
   FloatMin: 'float-min',
   FloatMax: 'float-max',
+  // Float compares and conversions (4.2, FLOAT_OPERATION.md "Compare", "Conversions")
+  FloatEquals: 'float-equals',
+  FloatLessThan: 'float-less-than',
+  FloatLessOrEqual: 'float-less-or-equal',
+  FloatUnordered: 'float-unordered',
+  IntToFloat: 'int-to-float',
+  FloatToInt: 'float-to-int',
+  FloatConvert: 'float-convert',
 } as const;
 
 export type BitOperationName = keyof typeof BitOperations;

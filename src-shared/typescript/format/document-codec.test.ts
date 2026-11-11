@@ -621,6 +621,148 @@ describe('document codec: v2', () => {
     });
   });
 
+  describe('the float compares and conversions (FLOAT_OPERATION.md, "Format", T3)', () => {
+    const op = { id: 'o', type: 'operation', x: 0, y: 0 };
+    const firstNode = (doc: DocumentV2) => (doc.sheets[0] as { nodes: NodeV2[] }).nodes[0];
+    const written = (doc: DocumentV2) =>
+      (JSON.parse(serializeDocument(doc)).sheets[0] as { nodes: object[] }).nodes[0];
+    const T3_IDS = [
+      'float-equals',
+      'float-less-than',
+      'float-less-or-equal',
+      'float-unordered',
+      'int-to-float',
+      'float-to-int',
+      'float-convert',
+    ];
+    const FORMATS = [
+      'e4m3',
+      'e5m2',
+      'binary16',
+      'bfloat16',
+      'binary32',
+      'binary64',
+      'binary128',
+      'binary256',
+    ];
+    const roundTrip = (node: object) => {
+      const doc = read(v2Calculator([node]));
+      return { node: firstNode(doc), written: written(doc), opaque: isOpaqueNode(firstNode(doc)) };
+    };
+
+    it('knows the seven ids, and reads `format` on each of them', () => {
+      for (const operation of T3_IDS) {
+        expect(roundTrip({ ...op, operation })).toEqual({
+          node: { ...op, operation },
+          written: { ...op, operation },
+          opaque: false,
+        });
+        for (const format of FORMATS) {
+          const node = { ...op, operation, format };
+          expect(roundTrip(node)).toEqual({ node, written: node, opaque: false });
+        }
+      }
+    });
+
+    it('reads `targetFormat` on float-convert only, every format, and drops it elsewhere', () => {
+      for (const targetFormat of FORMATS) {
+        const fcvt = { ...op, operation: 'float-convert', targetFormat };
+        expect(roundTrip(fcvt)).toEqual({ node: fcvt, written: fcvt, opaque: false });
+      }
+      for (const operation of [
+        ...T3_IDS.filter(id => id !== 'float-convert'),
+        'float-add',
+        'add',
+      ]) {
+        const dropped = roundTrip({ ...op, operation, targetFormat: 'binary64' });
+        expect(dropped.node).toEqual({ ...op, operation });
+        expect(dropped.written).toEqual({ ...op, operation });
+      }
+    });
+
+    it('reads `unsigned` on float-to-int only, writes it only when true, and drops it elsewhere', () => {
+      const ftoi = { ...op, operation: 'float-to-int', targetBits: 64, unsigned: true };
+      expect(roundTrip(ftoi)).toEqual({ node: ftoi, written: ftoi, opaque: false });
+      // false is the meaning when absent: read, never written
+      const signed = roundTrip({ ...ftoi, unsigned: false });
+      expect(signed.node).toEqual({ ...ftoi, unsigned: false });
+      expect(signed.written).toEqual({ ...op, operation: 'float-to-int', targetBits: 64 });
+      for (const operation of [...T3_IDS.filter(id => id !== 'float-to-int'), 'float-add', 'add']) {
+        const dropped = roundTrip({ ...op, operation, unsigned: true });
+        expect(dropped.node).toEqual({ ...op, operation });
+        expect(dropped.written).toEqual({ ...op, operation });
+      }
+    });
+
+    it('`targetBits` keeps its rules on float-to-int: a stored width is read, any other refused', () => {
+      for (const targetBits of [8, 16, 32, 64, 128, 256, 512, 1024]) {
+        const ftoi = { ...op, operation: 'float-to-int', targetBits };
+        expect(roundTrip(ftoi)).toEqual({ node: ftoi, written: ftoi, opaque: false });
+      }
+      for (const targetBits of [1, 12, '32']) {
+        expect(
+          parseDocument(v2Calculator([{ ...op, operation: 'float-to-int', targetBits }]))
+        ).toEqual({ success: false, error: { code: 'notToolDocument' } });
+      }
+    });
+
+    it('reads `rounding` on int-to-float and float-convert, and drops it on the compares and float-to-int', () => {
+      for (const operation of T3_IDS) {
+        const rounds = operation === 'int-to-float' || operation === 'float-convert';
+        for (const rounding of ['toward-zero', 'up', 'down']) {
+          const node = { ...op, operation, rounding };
+          const expected = rounds ? node : { ...op, operation };
+          expect(roundTrip(node)).toEqual({ node: expected, written: expected, opaque: false });
+        }
+      }
+    });
+
+    it('an unknown `targetFormat` string on float-convert: opaque, written back byte-equal with its edges', () => {
+      for (const targetFormat of ['binary80', 'fp4', 'Binary64']) {
+        const text = JSON.stringify(
+          v2Calculator(
+            [
+              {
+                id: 'n',
+                type: 'number',
+                x: 0,
+                y: 0,
+                refId: null,
+                int: '0x3dcccccd',
+                intResolution: 32,
+                signMap: {},
+              },
+              { ...op, operation: 'float-convert', targetFormat, flags: ['inexact', 'mystery'] },
+              MON,
+            ],
+            [
+              { from: { node: 'n', port: 'output' }, to: { node: 'o', port: 'input-a' } },
+              { from: { node: 'o', port: 'output' }, to: { node: 'mon', port: 'input' } },
+            ]
+          ),
+          null,
+          2
+        );
+        const doc = read(text);
+        const nodes = (doc.sheets[0] as { nodes: NodeV2[] }).nodes;
+        expect(nodes.map(isOpaqueNode)).toEqual([false, true, false]);
+        expect(hasUnknownKind(nodes[1])).toBe(true);
+        expect((doc.sheets[0] as { edges: object[] }).edges).toHaveLength(2);
+        expect(serializeDocument(doc)).toBe(text);
+      }
+    });
+
+    it('an unknown `format` or `rounding` string on the seven ids: opaque, as on the arithmetic', () => {
+      for (const operation of T3_IDS) {
+        for (const fields of [{ format: 'fp6' }, { rounding: 'ties-away' }]) {
+          const doc = read(v2Calculator([{ ...op, operation, ...fields }]));
+          expect(isOpaqueNode(firstNode(doc))).toBe(true);
+          expect(written(doc)).toEqual({ ...op, operation, ...fields });
+        }
+      }
+    });
+  });
+
   describe('the gates and the composites (GATES.md, "Fixtures")', () => {
     const name = 'edge-cases/v2-gates-composites.words.bineye';
     const nodesOf = (doc: DocumentV2) => (doc.sheets[0] as { nodes: NodeV2[] }).nodes;
