@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useRef } from 'react';
 import { BitIntResolution, BitnumOperations } from '@shared/tools/words/domain/blocks';
 import { SheetId } from '@shared/tools/words/domain/sheet';
-import { FloatFormats, getFloatFormatKey } from '@utils/float/types';
+import { floatFormatFor } from '@utils/float/formats';
 import { expandConverterOptions } from '@utils/integer/convert';
 import { useDocumentStore } from '@/words/stores/document-store';
 import { useViewStateStore } from '@/words/stores/view-state-store';
@@ -44,8 +44,7 @@ export function useBitnumHandler({
       return undefined;
     }
 
-    const formatKey = getFloatFormatKey(bits);
-    const format = FloatFormats[formatKey] || null;
+    const format = floatFormatFor('FLOAT', bits);
 
     if (!format) {
       return undefined;
