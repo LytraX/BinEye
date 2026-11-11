@@ -106,16 +106,33 @@ even with systemd services running inside. The runner therefore runs in the fore
 
 Three Scheduled Tasks start the runners at the user's logon, each under
 `conhost.exe --headless` (no window). They have no time limit and restart after a failure:
-`BinEye runner (windows)` runs `D:\Runners\bineye-windows\run.cmd`; `BinEye runner (linux)` runs
-`wsl.exe -d BinEyeLinux -u runner -- /home/runner/actions-runner/run.sh`; `BinEye runner (snap)`
-runs the same for `BinEyeSnap`. To create them (as the user, in PowerShell):
+`BinEye runner (windows)` runs `D:\Runners\bineye-windows\run.cmd`; `BinEye runner (linux)` and
+`BinEye runner (snap)` run `D:\Runners\wsl\run-runner.ps1` for `BinEyeLinux` and `BinEyeSnap`.
+
+The WSL runners need that script because WSL can stop under them: a WSL or Docker Desktop update,
+or a `wsl --shutdown`. The runner then ends with code 0, which the task doesn't count as a
+failure, so it stayed offline and jobs sat in the queue (2026-11-11). The script runs the runner
+in the foreground of `wsl.exe` and starts it again 30 s after it ends, however it ends:
+
+```powershell
+# D:\Runners\wsl\run-runner.ps1
+param([Parameter(Mandatory)][ValidateSet('BinEyeLinux', 'BinEyeSnap')][string]$Distro)
+
+while ($true) {
+  & wsl.exe -d $Distro -u runner -- /home/runner/actions-runner/run.sh
+  Start-Sleep -Seconds 30
+}
+```
+
+To create the tasks (as the user, in PowerShell):
 
 ```powershell
 $user = "$env:USERDOMAIN\$env:USERNAME"
+$loop = '--headless powershell.exe -NoProfile -ExecutionPolicy Bypass -File D:\Runners\wsl\run-runner.ps1 -Distro'
 $tasks = @{
   'BinEye runner (windows)' = '--headless D:\Runners\bineye-windows\run.cmd'
-  'BinEye runner (linux)'   = '--headless wsl.exe -d BinEyeLinux -u runner -- /home/runner/actions-runner/run.sh'
-  'BinEye runner (snap)'    = '--headless wsl.exe -d BinEyeSnap -u runner -- /home/runner/actions-runner/run.sh'
+  'BinEye runner (linux)'   = "$loop BinEyeLinux"
+  'BinEye runner (snap)'    = "$loop BinEyeSnap"
 }
 foreach ($name in $tasks.Keys) {
   $action = New-ScheduledTaskAction -Execute "$env:SystemRoot\System32\conhost.exe" -Argument $tasks[$name] -WorkingDirectory D:\Runners
@@ -129,8 +146,12 @@ foreach ($name in $tasks.Keys) {
 ```
 
 - Start now: `Start-ScheduledTask 'BinEye runner (windows)'` (and so on).
-- Stop: `Stop-ScheduledTask '<name>'`. For a WSL runner, `wsl --terminate BinEyeLinux` (or
-  `BinEyeSnap`) also stops it. Never `wsl --shutdown`: it stops every distribution on the PC.
+- Stop: `Stop-ScheduledTask '<name>'`. For a WSL runner, follow it with
+  `wsl --terminate BinEyeLinux` (or `BinEyeSnap`) to end the `wsl.exe` the task leaves behind.
+  `wsl --terminate` alone no longer stops a WSL runner: the loop starts it again after 30 s.
+  Never `wsl --shutdown`: it stops every distribution on the PC.
+- Check them at the start of a working session and before pushing anything to CI: the status
+  command below, and `Get-ScheduledTask 'BinEye runner*'` (all three `Running`).
   If `Runner.Listener.exe` from `D:\Runners\bineye-windows\bin\` still runs after the task stops,
   stop that process.
 - Status: `gh api repos/clytras/BinEyeApp/actions/runners --jq '.runners[] | [.name, .status, .busy] | @tsv'`.
