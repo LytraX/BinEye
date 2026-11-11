@@ -1,0 +1,88 @@
+import { decodeFloat } from '@utils/float/decode';
+import { FLOAT_FORMATS } from '@utils/float/formats';
+import { expandConverterOptions } from '@utils/integer/convert';
+import { floatBitsLabels, floatClassTag, floatLines } from './float-view';
+
+const { binary32, e4m3, e5m2, bfloat16 } = FLOAT_FORMATS;
+
+describe('floatLines', () => {
+  const converters = expandConverterOptions(['FLOAT', 'BF16', 'E5M2', 'A16']);
+
+  it('gives each float format that applies to the word, in the converters’ order', () => {
+    const lines = (bits: number) => floatLines(converters, bits).map(l => [l.label, l.format.name]);
+    expect(lines(8)).toEqual([
+      ['F', 'e4m3'],
+      ['E5M2', 'e5m2'],
+    ]);
+    expect(lines(16)).toEqual([
+      ['F', 'binary16'],
+      ['BF16', 'bfloat16'],
+    ]);
+    expect(lines(32)).toEqual([['F', 'binary32']]);
+    expect(lines(256)).toEqual([['F', 'binary256']]);
+    expect(lines(512)).toEqual([]);
+  });
+
+  it('has no lines without a float converter', () => {
+    expect(floatLines(expandConverterOptions(['A2', 'A16']), 32)).toEqual([]);
+  });
+
+  it('follows the stored order: the label strip uses the first line', () => {
+    const lines = floatLines(expandConverterOptions(['BF16', 'FLOAT']), 16);
+    expect(lines[0].format).toBe(bfloat16);
+  });
+});
+
+describe('floatClassTag', () => {
+  const tag = (pattern: number) => floatClassTag(decodeFloat(BigInt(pattern), binary32));
+
+  it('marks subnormals, -0, infinities and NaNs; normal numbers and +0 have none', () => {
+    expect(tag(0x3f800000)).toBe('');
+    expect(tag(0)).toBe('');
+    expect(tag(0x80000000)).toBe('−0');
+    expect(tag(1)).toBe('subnormal');
+    expect(tag(0x7f800000)).toBe('+∞');
+    expect(tag(0xff800000)).toBe('−∞');
+    expect(tag(0x7fc00000)).toBe('qNaN');
+    expect(tag(0x7f800001)).toBe('sNaN');
+  });
+
+  it('has a plain NaN in the 8-bit formats (no quiet bit)', () => {
+    expect(floatClassTag(decodeFloat(0x7fn, e4m3))).toBe('NaN');
+    expect(floatClassTag(decodeFloat(0x7dn, e5m2))).toBe('NaN');
+  });
+});
+
+describe('floatBitsLabels', () => {
+  it('decodes 0.1f: S +, exponent −4, mantissa 1.6, over the same fields as before', () => {
+    const [s, e, m] = floatBitsLabels(binary32, 0x3dcccccdn);
+    expect([s.from, s.bits, e.from, e.bits, m.from, m.bits]).toEqual([31, 1, 23, 8, 0, 23]);
+    expect(s.texts).toEqual(['S +']);
+    expect(e.texts).toEqual(['Exponent −4', 'Exp −4']);
+    expect(m.texts).toEqual(['Mantissa 1.6']);
+    // Where no text fits: the names they had
+    expect([s.label, e.label, m.label]).toEqual(['S', 'Exponent (8)', 'Mantissa (23)']);
+  });
+
+  it('gives a subnormal its 0.f significand and the smallest exponent', () => {
+    const [, e, m] = floatBitsLabels(binary32, 0x00400000n); // 0.5 × 2^-126
+    expect(e.texts?.[0]).toBe('Exponent −126');
+    expect(m.texts).toEqual(['Mantissa 0.5']);
+  });
+
+  it('keeps the names for zeros, infinities and NaNs (the class tag says what they are)', () => {
+    for (const p of [0n, 0x7f800000n, 0x7fc00000n]) {
+      const [s, e, m] = floatBitsLabels(binary32, p);
+      expect(s.texts).toEqual(['S +']);
+      expect(e.texts).toBeUndefined();
+      expect(m.texts).toBeUndefined();
+    }
+  });
+
+  it('names 8-bit fields without their widths, as before', () => {
+    const [, e, m] = floatBitsLabels(e4m3, 0x7en); // 448 = 1.75 × 2^8
+    expect([e.label, m.label]).toEqual(['Exponent', 'Mantissa']);
+    expect(e.texts?.[0]).toBe('Exponent 8');
+    expect(m.texts).toEqual(['Mantissa 1.8']);
+  });
+});

@@ -1,5 +1,7 @@
 import { memo, useCallback, useContext, useLayoutEffect, useRef, useState } from 'react';
+import { Tooltip } from '@mui/joy';
 import cc from 'classcat';
+import { HINT_TOOLTIP_SX } from '@/words/ui/hint-tooltip';
 import { drawRoundedRect } from '@utils/graphics/canvas';
 import type { DrawingContext } from '@utils/graphics/draw-context';
 import { prepareCanvas, useCanvasScale } from '@ui/canvas/canvas-scale';
@@ -14,8 +16,40 @@ export interface BitsLabel {
   from: number; // starting bit index (0 = least significant)
   bits: number; // number of bits in label
   label: string; // text label
+  /** Longer texts, longest first: the first that fits the label is drawn, else `label` */
+  texts?: readonly string[];
+  /** The hover text over the label */
+  title?: string;
   bgcolor: string; // background color (CSS color string)
   fgcolor: string; // foreground color (CSS color string)
+}
+
+/** The space a label's text keeps from its edges (CSS px, both sides together) */
+const LABEL_TEXT_PADDING = 6;
+
+/** The text a label draws in `width`: the first of its `texts` that fits, else its `label` */
+function fittingLabelText(ctx: DrawingContext, lbl: BitsLabel, width: number): string {
+  for (const text of lbl.texts ?? []) {
+    if (ctx.measureText(text).width <= width - LABEL_TEXT_PADDING) {
+      return text;
+    }
+  }
+
+  return lbl.label;
+}
+
+/** The label under `x` (CSS px of the grid), if any */
+function labelAt(
+  labels: readonly BitsLabel[],
+  bits: number,
+  xPositions: number[],
+  x: number
+): BitsLabel | undefined {
+  return labels.find(lbl => {
+    const x0 = xPositions[bits - (lbl.from + lbl.bits)];
+    const x1 = xPositions[bits - lbl.from];
+    return x0 !== undefined && x1 !== undefined && x >= x0 && x < x1;
+  });
 }
 
 export interface BitsColors {
@@ -151,7 +185,7 @@ export function drawBits(
     ctx.fillStyle = lbl.fgcolor;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(lbl.label, x + width / 2, (baseLabelsHeight + 1) / 2);
+    ctx.fillText(fittingLabelText(ctx, lbl, width), x + width / 2, (baseLabelsHeight + 1) / 2);
     ctx.restore();
   }
 }
@@ -347,29 +381,74 @@ function BitsComponent({
     [bits, onBitPress]
   );
 
+  // A hover over the label strip shows that label's text: the strip is drawn, so the tooltip
+  // follows the pointer and its text is the label under it
+  const [hoveredLabel, setHoveredLabel] = useState<number | null>(null);
+  const hasHints = Boolean(labels?.some(l => l.title));
+
+  const handlePointerMove = useCallback(
+    (e: React.PointerEvent<HTMLSpanElement>) => {
+      const xs = xPositionsRef.current;
+      const rect = e.currentTarget.getBoundingClientRect();
+      const inStrip = e.clientY - rect.top < BaseLabelsHeight;
+      const lbl =
+        labels && xs && inStrip ? labelAt(labels, bits, xs, e.clientX - rect.left) : undefined;
+      const i = lbl?.title && labels ? labels.indexOf(lbl) : null;
+
+      setHoveredLabel(prev => (prev === i ? prev : i));
+    },
+    [labels, bits, BaseLabelsHeight]
+  );
+
+  const handlePointerLeave = useCallback(() => setHoveredLabel(null), []);
+  const hint = hoveredLabel !== null ? labels?.[hoveredLabel]?.title : undefined;
+
+  const tiles = (
+    <span
+      ref={tilesRef}
+      className={styles.tiles}
+      onPointerDown={handlePointerDown}
+      onPointerMove={hasHints ? handlePointerMove : undefined}
+      onPointerLeave={hasHints ? handlePointerLeave : undefined}
+      aria-label={`Bit field (${bits} bits)`}
+      role="application"
+    >
+      {Array.from({ length: tileCount }, (_, t) => (
+        <canvas
+          key={t}
+          ref={canvas => {
+            canvasRefs.current[t] = canvas;
+          }}
+          data-export={t > 0 ? 'skip' : undefined}
+        />
+      ))}
+    </span>
+  );
+
   return (
     <div
       ref={containerRef}
       style={{ '--base-height': `${BaseCellHeight + BaseLabelsHeight}px` } as React.CSSProperties}
       className={cc([styles.container, { [styles.vertical]: bits >= 100 }])}
     >
-      <span
-        ref={tilesRef}
-        className={styles.tiles}
-        onPointerDown={handlePointerDown}
-        aria-label={`Bit field (${bits} bits)`}
-        role="application"
-      >
-        {Array.from({ length: tileCount }, (_, t) => (
-          <canvas
-            key={t}
-            ref={canvas => {
-              canvasRefs.current[t] = canvas;
-            }}
-            data-export={t > 0 ? 'skip' : undefined}
-          />
-        ))}
-      </span>
+      {hasHints ? (
+        <Tooltip
+          size="sm"
+          variant="outlined"
+          placement="top"
+          followCursor
+          sx={HINT_TOOLTIP_SX}
+          open={Boolean(hint)}
+          title={hint ?? ''}
+          disableHoverListener
+          disableFocusListener
+          disableTouchListener
+        >
+          {tiles}
+        </Tooltip>
+      ) : (
+        tiles
+      )}
     </div>
   );
 }

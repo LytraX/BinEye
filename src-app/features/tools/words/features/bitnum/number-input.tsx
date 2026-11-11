@@ -1,15 +1,19 @@
-import { memo, useEffect, useImperativeHandle, useState } from 'react';
+import { memo, useEffect, useImperativeHandle, useMemo, useState } from 'react';
 import { enqueueSnackbar } from 'notistack';
+import i18n from 'i18next';
 import cc from 'classcat';
 import { BitIntResolution, BlockType } from '@shared/tools/words/domain/blocks';
 import { SheetId } from '@shared/tools/words/domain/sheet';
 import { validateMultibaseNumber } from '@utils/integer/validate';
-import { validateFloatNumber } from '@utils/float/validate';
+import { validateFloatText } from '@utils/float/validate';
 import { printToBase } from '@utils/integer/convert';
-import { printToFloat } from '@utils/float/convert';
-import { FloatStandard } from '@utils/float/types';
+import { FloatFormat } from '@utils/float/formats';
+import { decodeFloat } from '@utils/float/decode';
+import { exactText, floatTextOf } from '@utils/float/text';
 import { ColorRGBAByteIndexBE } from '@shared/domain/colors';
 import { useDocumentStore } from '@/words/stores/document-store';
+import { HintTooltip } from '@/words/ui/hint-tooltip';
+import { exactHoverText, floatClassTag } from './float-view';
 import stylesMain from './number-input-main.module.scss';
 import stylesBase from './number-input-base.module.scss';
 
@@ -20,22 +24,33 @@ const styleCases = {
   converter: stylesBase,
 };
 
-/** The float encoding of a word: E4M3 for 8 bits, IEEE 754 otherwise */
-function floatStandard(bits: BitIntResolution): FloatStandard {
-  return bits === 8 ? 'E4M3' : 'IEEE754';
-}
+/** The exact value a rounding snackbar shows is cut after this many digits */
+const ROUNDED_SNACK_DIGITS = 60;
 
-/** The text an input of `type` shows for `intValue`: float text for `float`, else `base` digits */
+/**
+ * The text an input of `type` shows for `intValue`: a float line's shortest text (`floatShown`),
+ * else `base` digits
+ */
 function displayText(
   type: BlockType,
   intValue: bigint,
   bits: BitIntResolution,
   base: number,
-  signed: boolean | undefined
+  signed: boolean | undefined,
+  floatShown: string | undefined
 ): string {
-  return type === 'float'
-    ? printToFloat(intValue, bits, floatStandard(bits))
-    : printToBase({ value: intValue, base, signed, bits });
+  if (type === 'float') {
+    return floatShown ?? '';
+  }
+
+  return printToBase({ value: intValue, base, signed, bits });
+}
+
+/** A float line's value: decoded, its shortest text, whether that's exact, and its class tag */
+function floatLineValue(intValue: bigint, format: FloatFormat) {
+  const decoded = decodeFloat(intValue, format);
+  const text = floatTextOf(decoded);
+  return { decoded, shown: text.shortest, exact: text.exact, tag: floatClassTag(decoded) };
 }
 
 export interface NumberMethods {
@@ -56,6 +71,9 @@ interface NumberInputProps {
   signed?: boolean;
   useCase: NumberUseCase;
   locked?: boolean;
+  /** A float line's format, and its label (`F`, `BF16`, `E5M2`) */
+  floatFormat?: FloatFormat;
+  floatLabel?: string;
 }
 
 function NumberInputComponent({
@@ -72,12 +90,23 @@ function NumberInputComponent({
   signed,
   useCase,
   locked = false,
+  floatFormat,
+  floatLabel,
 }: NumberInputProps) {
   const styles = styleCases[useCase];
-  const floatMode = floatStandard(bits);
-  const [value, setValue] = useState(() => displayText(type, intValue, bits, base, signed));
+  // A float line's value (its text is made once per value: a 256-bit one can take milliseconds)
+  const float = useMemo(
+    () => (type === 'float' && floatFormat ? floatLineValue(intValue, floatFormat) : null),
+    [type, floatFormat, intValue]
+  );
+  const floatShown = float?.shown;
+  const [value, setValue] = useState(() =>
+    displayText(type, intValue, bits, base, signed, floatShown)
+  );
   const [isEditing, setIsEditing] = useState(false);
-  const id = `${sheetId}-${type}-${index}-b${block}-${bits}-${base}`;
+  // The BF16 and E5M2 lines' ids name their format (the FLOAT line's id is as before)
+  const formatSuffix = floatLabel && floatLabel !== 'F' ? `-${floatLabel}` : '';
+  const id = `${sheetId}-${type}-${index}-b${block}-${bits}-${base}${formatSuffix}`;
   const isConverter = useCase === 'converter';
   const isEditable = focused && !locked;
 
@@ -93,8 +122,8 @@ function NumberInputComponent({
   }));
 
   useEffect(() => {
-    setValue(displayText(type, intValue, bits, base, signed));
-  }, [base, bits, intValue, signed, type]);
+    setValue(displayText(type, intValue, bits, base, signed, floatShown));
+  }, [base, bits, intValue, signed, type, floatShown]);
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     // Allow navigation keys always
@@ -134,8 +163,8 @@ function NumberInputComponent({
           }
 
           useDocumentStore.getState().setNumberWord(sheetId, bits, index, validation.value);
-        } else if (type === 'float') {
-          const validation = validateFloatNumber(value, { bits, standard: floatMode });
+        } else if (type === 'float' && floatFormat) {
+          const validation = validateFloatText(value, floatFormat);
 
           if (!validation.isValid) {
             enqueueSnackbar(validation.error, {
@@ -143,6 +172,18 @@ function NumberInputComponent({
             });
 
             return;
+          }
+
+          // Rounded to the nearest float: say which one was stored
+          if (!validation.exact) {
+            const stored = exactText(validation.encoded, floatFormat, ROUNDED_SNACK_DIGITS);
+            enqueueSnackbar(
+              i18n.t('tools.words.float.rounded', {
+                format: floatFormat.label,
+                value: stored.text,
+              }),
+              { variant: 'info' }
+            );
           }
 
           setValue(validation.value);
@@ -172,7 +213,7 @@ function NumberInputComponent({
       case 'Escape':
         if (isEditing) {
           setIsEditing(false);
-          setValue(displayText(type, intValue, bits, base, signed));
+          setValue(displayText(type, intValue, bits, base, signed, floatShown));
         }
 
         break;
@@ -192,37 +233,60 @@ function NumberInputComponent({
       return;
     }
     setIsEditing(false);
-    setValue(displayText(type, intValue, bits, base, signed));
+    setValue(displayText(type, intValue, bits, base, signed, floatShown));
   };
+
+  // While the text is edited, the marks of the stored value aren't shown
+  const showApprox = float !== null && !float.exact && !isEditing;
+  const classTag = float !== null && !isEditing ? float.tag : '';
+
+  // The exact value of a float shown rounded is the line's hover
+  const exactHint = () => (float ? exactHoverText(float.decoded) : null);
+
+  const line = (
+    <label className={styles.label} htmlFor={`number-${id}`}>
+      {isConverter && type === 'integer' && <span>{base}:</span>}
+      {isConverter && type === 'float' && (
+        <span>
+          {floatLabel ?? 'F'}:{showApprox && <span className={styles.approx}>≈</span>}
+        </span>
+      )}
+
+      <input
+        ref={inputRef}
+        id={`number-${id}`}
+        className={cc([
+          styles.input,
+          // An integer word's main input keeps in view in a row of blocks wider than the window
+          !isConverter && type === 'integer' && styles.keepInView,
+          {
+            [styles.inputFocused]: focused,
+            [styles.inputAltered]: isEditing,
+          },
+        ])}
+        // The main input is as wide as its text (see number-input-main.module.scss)
+        style={{ '--chars': value.length } as React.CSSProperties}
+        type="text"
+        value={value}
+        readOnly={!isEditable}
+        onChange={handleChange}
+        onKeyDown={handleKeyDown}
+        onBlur={handleBlur}
+      />
+      {classTag && <span className={styles.floatClass}>{classTag}</span>}
+    </label>
+  );
 
   return (
     <div className={cc([styles.container, { [styles.containerFocused]: focused }])}>
-      <label className={styles.label} htmlFor={`number-${id}`}>
-        {isConverter && type === 'integer' && <span>{base}:</span>}
-        {isConverter && type === 'float' && <span>F:</span>}
-
-        <input
-          ref={inputRef}
-          id={`number-${id}`}
-          className={cc([
-            styles.input,
-            // An integer word's main input keeps in view in a row of blocks wider than the window
-            !isConverter && type === 'integer' && styles.keepInView,
-            {
-              [styles.inputFocused]: focused,
-              [styles.inputAltered]: isEditing,
-            },
-          ])}
-          // The main input is as wide as its text (see number-input-main.module.scss)
-          style={{ '--chars': value.length } as React.CSSProperties}
-          type="text"
-          value={value}
-          readOnly={!isEditable}
-          onChange={handleChange}
-          onKeyDown={handleKeyDown}
-          onBlur={handleBlur}
-        />
-      </label>
+      {/* A float line keeps its tooltip (unused while the text is exact), so it never remounts */}
+      {type === 'float' ? (
+        <HintTooltip hint={exactHint} disabled={!showApprox} placement="top-start">
+          {line}
+        </HintTooltip>
+      ) : (
+        line
+      )}
     </div>
   );
 }

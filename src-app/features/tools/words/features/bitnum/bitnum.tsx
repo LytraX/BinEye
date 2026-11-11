@@ -6,6 +6,9 @@ import { DataAttributes } from '@utils/types';
 import { useSign, useWord } from '@/words/stores/number-sheet-hooks';
 import { BitnumOperationIcon } from '@/words/ui/bitnum-operation-icon';
 import { NumToolbar } from '@/words/ui/num-toolbar';
+import { TbArrowNarrowDown, TbArrowNarrowUp } from 'react-icons/tb';
+import { converterFloatVariant } from '@utils/integer/convert';
+import { floatStepLabel, floatStepTitle } from './float-view';
 import { useBitnumHandler } from './use-bitnum-handler';
 import { NumContainer, SET_BIT_COLOR } from './num-container';
 import { NumberInput } from './number-input';
@@ -38,21 +41,28 @@ function BitNumComponent({
   showBases,
   ...dataAttrs
 }: BitNumProps) {
+  const intValue = useWord(sheetId, bits, index);
+  const signed = useSign(sheetId, bits, index);
   const {
     numberRef,
     numberInputRef,
     converters,
+    floatLines,
+    floatFormat,
     bitLabels,
     isFocused,
     handleMouseDown,
     handleFocus,
     handlerHeaderMouseDown,
     handleOperationButtonPress,
+    handleFloatStep,
     handleToggleSignPress,
     handleBitTogglePress,
-  } = useBitnumHandler({ sheetId, bits, index });
-  const intValue = useWord(sheetId, bits, index);
-  const signed = useSign(sheetId, bits, index);
+  } = useBitnumHandler({ sheetId, bits, index, intValue });
+  // A BF16 or E5M2 line has a longer label: every line's label gets its width
+  const inputsStyle = floatLines.some(line => line.label.length > 1)
+    ? ({ '--converter-label-width': '6ch' } as React.CSSProperties)
+    : undefined;
 
   return (
     <NumContainer
@@ -72,7 +82,7 @@ function BitNumComponent({
           onSignPress={handleToggleSignPress}
           onMouseDown={handlerHeaderMouseDown}
         />
-        <div>
+        <div style={inputsStyle}>
           <NumberInput
             ref={numberRef}
             inputRef={numberInputRef}
@@ -108,6 +118,25 @@ function BitNumComponent({
             <NumToolbar.Item onClick={handleOperationButtonPress('shift-right-unsigned')}>
               <BitnumOperationIcon op="shift-right-unsigned" />
             </NumToolbar.Item>
+            {/* One float down and up, in the first float format that applies to the word */}
+            {floatFormat && (
+              <NumToolbar.Item
+                onClick={handleFloatStep('down')}
+                hint={() => floatStepTitle(floatFormat, intValue, 'down')}
+                label={floatStepLabel('down')}
+              >
+                <TbArrowNarrowDown />
+              </NumToolbar.Item>
+            )}
+            {floatFormat && (
+              <NumToolbar.Item
+                onClick={handleFloatStep('up')}
+                hint={() => floatStepTitle(floatFormat, intValue, 'up')}
+                label={floatStepLabel('up')}
+              >
+                <TbArrowNarrowUp />
+              </NumToolbar.Item>
+            )}
           </NumToolbar>
           {showBases &&
             converters.length > 0 &&
@@ -133,13 +162,17 @@ function BitNumComponent({
                   );
                 }
                 case 'float': {
-                  if (bits > 256) {
+                  // Only the float formats that apply to the word's size
+                  const variant = converterFloatVariant(converter);
+                  const line = floatLines.find(l => l.variant === variant);
+
+                  if (!line) {
                     break;
                   }
 
                   return (
                     <NumberInput
-                      key={`${bits}-${index}-converter-${converter.type}-${converter.alphabet.name}`}
+                      key={`${bits}-${index}-converter-${converter.type}-${variant}`}
                       sheetId={sheetId}
                       type="float"
                       useCase="converter"
@@ -148,7 +181,8 @@ function BitNumComponent({
                       base={10}
                       focused={isFocused}
                       intValue={intValue}
-                      locked={bits > 128} // Lock float input for >128 bits
+                      floatFormat={line.format}
+                      floatLabel={line.label}
                     />
                   );
                 }

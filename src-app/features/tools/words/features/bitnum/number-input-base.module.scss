@@ -20,10 +20,23 @@
 
   > span {
     line-height: 0;
-    min-width: 1.7rem;
+    // Wider in a block with a BF16 or E5M2 line, so the values stay in one column
+    min-width: var(--converter-label-width, 1.7rem);
     text-align: right;
     margin-top: 1px;
   }
+
+  // A float line's class (subnormal, −0, ±∞, NaN) at its end, in the label's style
+  > .floatClass {
+    flex: none;
+    min-width: 0;
+    padding-right: 0.2rem;
+  }
+}
+
+// Marks a float shown rounded (its exact value is the line's hover)
+.approx {
+  cursor: help;
 }
 
 .input {
