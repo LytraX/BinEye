@@ -1,5 +1,23 @@
 # Changelog
 
+## Unreleased
+
+- **Float operations in the calculator:** a new Float menu with seventeen operations. The arithmetic
+  `FADD`, `FSUB`, `FMUL`, `FDIV`, `FSQRT`, `FMA` (multiply-add, rounded once), `FNEG`, `FABS`,
+  `FMIN` and `FMAX`; the compares `FEQ`, `FLT`, `FLE` and `FUNORD`, each giving 1 or 0; and the
+  conversions `ITOF`, `FTOI` and `FCVT`. Each node computes in one of eight formats, from E4M3 to
+  binary256, follows its input's format on Auto, and turns an input of another width or format
+  red. A rounding row picks the mode, and the IEEE flags (invalid, divide by zero, overflow,
+  underflow, inexact) can be ticked to become outputs.
+- **bfloat16 and E5M2 in the bits sheet** (`BF16` and `E5M2`, next to `FLOAT`). A float shows its
+  exact value or the shortest text that reads back to it, with a muted `≈` when the text isn't
+  exact and the exact value on hover; subnormals and NaNs are named, and the bit grid's labels
+  show the sign, exponent and mantissa. Two toolbar items step a float to the next one down or up.
+- Typing a float rounds it to the nearest one (0.1 is accepted), and a snackbar gives the value
+  stored. `inf`, `nan` and `-0` can be typed, and 128 and 256-bit words are editable.
+- -0 shows as `-0.0`, E4M3 shows 256 to 448 as numbers (not Infinity or NaN), and floats show
+  their exact or shortest text instead of 20 fraction digits.
+
 ## 4.1.1
 
 - On Linux and macOS, a calculator Number's long rows no longer break before their last digit:
