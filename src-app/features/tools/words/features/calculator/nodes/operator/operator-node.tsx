@@ -211,12 +211,15 @@ const FloatFormatSelect: React.FC<{
   onFormat: (format: StoredFloatFormat | null) => void;
 }> = ({ control, onFormat }) => {
   const { t } = useTranslation();
+  // `ITOF` on an integer whose width has no format says so here; its A stays calm
   const autoText =
-    control.auto === null
-      ? t('tools.words.nodes.floatFormatAuto')
-      : t('tools.words.nodes.floatFormatAutoResolved', {
+    control.auto !== null
+      ? t('tools.words.nodes.floatFormatAutoResolved', {
           format: FLOAT_FORMATS[control.auto].label,
-        });
+        })
+      : control.autoNoneBits !== null
+        ? t('tools.words.nodes.floatFormatAutoNone', { bits: control.autoNoneBits })
+        : t('tools.words.nodes.floatFormatAuto');
 
   return (
     <Select<FormatChoice>
@@ -242,6 +245,42 @@ const FloatFormatSelect: React.FC<{
         return (
           <Option key={name} value={name}>
             <span className={cc([!fits && styles.formatMuted])}>{format.label}</span>
+            <span className={styles.optionNote}>
+              {t('tools.words.nodes.floatFormatOption', { bits: format.bits })}
+            </span>
+          </Option>
+        );
+      })}
+    </Select>
+  );
+};
+
+/**
+ * `FCVT`'s target format picker, "To" (FLOAT_OPERATION.md, "Conversions"): the format picker's
+ * `Select` without Auto, the eight formats with their widths in the quiet column. A node without
+ * `targetFormat` shows unset, as the target-width picker does, and nothing is guessed
+ */
+const TargetFormatSelect: React.FC<{
+  target: StoredFloatFormat | null;
+  onTargetFormat: (targetFormat: StoredFloatFormat) => void;
+}> = ({ target, onTargetFormat }) => {
+  const { t } = useTranslation();
+
+  return (
+    <Select<StoredFloatFormat>
+      size="sm"
+      className={composerStyles.select}
+      value={target}
+      placeholder={t('tools.words.nodes.floatTargetFormatUnset')}
+      aria-label={t('tools.words.nodes.floatTargetFormat')}
+      renderValue={option => (option === null ? null : FLOAT_FORMATS[option.value].label)}
+      onChange={(_event, format) => format !== null && onTargetFormat(format)}
+    >
+      {FLOAT_FORMAT_ORDER.map(name => {
+        const format = FLOAT_FORMATS[name];
+        return (
+          <Option key={name} value={name}>
+            {format.label}
             <span className={styles.optionNote}>
               {t('tools.words.nodes.floatFormatOption', { bits: format.bits })}
             </span>
@@ -313,6 +352,8 @@ const OperatorNodeComponent: React.FC<KindNodeProps> = ({
     invalidDescriptions: floatInvalid,
     setFormat,
     setRounding,
+    setTargetFormat,
+    setUnsigned,
   } = useFloatControls(node);
   const connectionDefinitions = useMemo(() => {
     const definitions = operationModel.ports(node);
@@ -337,9 +378,12 @@ const OperatorNodeComponent: React.FC<KindNodeProps> = ({
   const flagRows = canWrap ? wrapOn : flags.length > 0;
   const { control: amountControl, setAmount } = useAmountControl(node);
   const { control: targetControl, setTargetBits } = useTargetWidthControl(node);
-  // A float operation's rows (FLOAT_OPERATION.md, "The node body"): Format on every one, Rounding
-  // on the eight that round; their flag rows are always offered, as a shift's Carry row is
+  // A float operation's rows (FLOAT_OPERATION.md, "The node body"): Format on every one, `To` on
+  // the conversions with a target (FCVT's format, FTOI's width), `Unsigned result` on FTOI,
+  // Rounding on the eight that round; their flag rows are always offered, as a shift's Carry is
   const roundingRow = hasRoundingRow(node.operation);
+  const targetFormatRow = node.operation === BitOperations.FloatConvert;
+  const unsignedRow = node.operation === BitOperations.FloatToInt;
 
   // Each flag row anchors its dot on the right edge at the row's height (F7), like the Number
   // node's Mapper label and the selector rows. The composites' Carry row uses the same mechanism
@@ -503,6 +547,40 @@ const OperatorNodeComponent: React.FC<KindNodeProps> = ({
                   <FloatFormatSelect control={formatControl} onFormat={setFormat} />
                 </div>
               )}
+              {targetFormatRow && (
+                // FCVT's target format, the same row as the target width's, under Format
+                <div className={styles.amountRow}>
+                  <span className={styles.amountLabel}>
+                    {t('tools.words.nodes.floatTargetFormat')}
+                  </span>
+                  <TargetFormatSelect
+                    target={node.targetFormat ?? null}
+                    onTargetFormat={setTargetFormat}
+                  />
+                </div>
+              )}
+              {targetControl !== null && (
+                // The target width joins the option column like the amount: the word, then the
+                // picker, right-aligned. FTOI's integer width is the same row, under Format
+                <div className={styles.amountRow}>
+                  <span className={styles.amountLabel}>
+                    {t('tools.words.nodes.operationTargetBits')}
+                  </span>
+                  <TargetWidthSelect control={targetControl} onTargetBits={setTargetBits} />
+                </div>
+              )}
+              {unsignedRow && (
+                // FTOI's sign: a check box row, as the Wrap switch is (question 3)
+                <div className={styles.optionRow}>
+                  <Checkbox
+                    checked={node.unsigned === true}
+                    onChange={e => setUnsigned(e.target.checked)}
+                    label={t('tools.words.nodes.floatUnsigned')}
+                    sx={OPTION_SX}
+                    size="sm"
+                  />
+                </div>
+              )}
               {float && roundingRow && (
                 <div className={styles.amountRow}>
                   <span className={styles.amountLabel}>{t('tools.words.nodes.floatRounding')}</span>
@@ -510,16 +588,6 @@ const OperatorNodeComponent: React.FC<KindNodeProps> = ({
                     rounding={node.rounding ?? 'nearest-even'}
                     onRounding={setRounding}
                   />
-                </div>
-              )}
-              {targetControl !== null && (
-                // The target width joins the option column like the amount: the word, then the
-                // picker, right-aligned
-                <div className={styles.amountRow}>
-                  <span className={styles.amountLabel}>
-                    {t('tools.words.nodes.operationTargetBits')}
-                  </span>
-                  <TargetWidthSelect control={targetControl} onTargetBits={setTargetBits} />
                 </div>
               )}
               {amountControl !== null && (

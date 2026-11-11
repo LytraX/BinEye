@@ -19,6 +19,7 @@ import {
   StoredFloatFormat,
   StoredFloatRounding,
 } from '@shared/format/document';
+import { BitOperations } from '@shared/tools/words/domain/blocks';
 import { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import { Point } from '@shared/tools/words/domain/sheet';
 import * as graph from '../../features/calculator/graph/edges';
@@ -34,7 +35,7 @@ import { LED_DEFAULT_COLOR } from '../../features/calculator/node-types/monitor-
 import {
   amountFamilyOf,
   flagsFor,
-  isTargetWidthOperation,
+  hasTargetWidthPicker,
   isWrappingOperation,
   raisableFlags,
   targetWidthOf,
@@ -237,7 +238,7 @@ export function setOperationTargetBits(
   targetBits: Resolution
 ): CalculatorSheetV2 {
   const node = sheet.nodes.find(n => n.id === nodeId) as CalculatorNode | undefined;
-  if (!isKind(node, 'operation') || !isTargetWidthOperation(node.operation)) {
+  if (!isKind(node, 'operation') || !hasTargetWidthPicker(node.operation)) {
     return sheet;
   }
   if (node.targetBits === targetBits || targetWidthOf(targetBits) === null) {
@@ -287,6 +288,45 @@ export function setOperationRounding(
   return updateNode(sheet, nodeId, () =>
     rounding === 'nearest-even' ? rest : { ...rest, rounding }
   );
+}
+
+/**
+ * `FCVT`'s "To" picker (FLOAT_OPERATION.md, "Conversions"): the format it writes. There is no
+ * unset choice; a node without the field (a hand-edited file) shows unset until one is picked
+ */
+export function setOperationTargetFormat(
+  sheet: CalculatorSheetV2,
+  nodeId: string,
+  targetFormat: StoredFloatFormat
+): CalculatorSheetV2 {
+  const node = sheet.nodes.find(n => n.id === nodeId) as CalculatorNode | undefined;
+  if (!isKind(node, 'operation') || node.operation !== BitOperations.FloatConvert) {
+    return sheet;
+  }
+  if (node.targetFormat === targetFormat) {
+    return sheet;
+  }
+  return updateNode(sheet, nodeId, () => ({ ...node, targetFormat }));
+}
+
+/**
+ * `FTOI`'s "Unsigned result" row (FLOAT_OPERATION.md, "Conversions", question 3): stored only
+ * when true, so clearing it drops the field and the integer is signed again
+ */
+export function setOperationUnsigned(
+  sheet: CalculatorSheetV2,
+  nodeId: string,
+  unsigned: boolean
+): CalculatorSheetV2 {
+  const node = sheet.nodes.find(n => n.id === nodeId) as CalculatorNode | undefined;
+  if (!isKind(node, 'operation') || node.operation !== BitOperations.FloatToInt) {
+    return sheet;
+  }
+  if ((node.unsigned === true) === unsigned) {
+    return sheet;
+  }
+  const { unsigned: _dropped, ...rest } = node;
+  return updateNode(sheet, nodeId, () => (unsigned ? { ...rest, unsigned: true } : rest));
 }
 
 /** Select an Integer Words word, or deselect it and remove the edges of its output port */

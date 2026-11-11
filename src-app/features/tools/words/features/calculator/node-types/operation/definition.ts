@@ -13,9 +13,9 @@ import {
 } from './model';
 
 /**
- * The Float menu's groups, in order: a divider stands before the first entry of every group but
- * the first (`dividerBefore`, as the Logic menu sets its composites apart). T3 adds the compares
- * (`FEQ` `FLT` `FLE` `FUNORD`) and the conversions (`ITOF` `FTOI` `FCVT`) as the next two groups
+ * The Float menu's groups, in order (FLOAT_OPERATION.md, "The palette"): the arithmetic, the
+ * compares and the conversions. A divider stands before the first entry of every group but the
+ * first (`dividerBefore`, as the Logic menu sets its composites apart)
  */
 const FLOAT_MENU_GROUPS: BitOperation[][] = [
   [
@@ -30,6 +30,13 @@ const FLOAT_MENU_GROUPS: BitOperation[][] = [
     BitOperations.FloatMin,
     BitOperations.FloatMax,
   ],
+  [
+    BitOperations.FloatEquals,
+    BitOperations.FloatLessThan,
+    BitOperations.FloatLessOrEqual,
+    BitOperations.FloatUnordered,
+  ],
+  [BitOperations.IntToFloat, BitOperations.FloatToInt, BitOperations.FloatConvert],
 ];
 
 /** The Float menu entries a divider stands before: each group's first but the menu's first */
@@ -110,7 +117,7 @@ const OPERATION_MENUS: [group: PaletteGroup, operations: BitOperation[]][] = [
       BitOperations.AsUnsigned,
     ],
   ],
-  // Float: the arithmetic, then (T3) the compares and the conversions, each group after a divider
+  // Float: the arithmetic, then the compares and the conversions, each group after a divider
   // (FLOAT_OPERATION.md, "The palette")
   ['operation-float', FLOAT_MENU_GROUPS.flat()],
 ];

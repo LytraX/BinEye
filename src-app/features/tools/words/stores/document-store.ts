@@ -102,6 +102,14 @@ interface DocumentActions {
   setOperationFormat: (sheetId: SheetId, nodeId: string, format: StoredFloatFormat | null) => void;
   /** Set a rounding float operation's mode (the body's rounding row) */
   setOperationRounding: (sheetId: SheetId, nodeId: string, rounding: StoredFloatRounding) => void;
+  /** Set `FCVT`'s target format (the body's "To" picker) */
+  setOperationTargetFormat: (
+    sheetId: SheetId,
+    nodeId: string,
+    targetFormat: StoredFloatFormat
+  ) => void;
+  /** Set `FTOI`'s "Unsigned result" */
+  setOperationUnsigned: (sheetId: SheetId, nodeId: string, unsigned: boolean) => void;
   toggleSelection: (sheetId: SheetId, nodeId: string, selection: Selection) => void;
   /** Add a range (with a new id) to a Bit Range selector, after its last range */
   addBitRange: (sheetId: SheetId, nodeId: string) => void;
@@ -261,6 +269,12 @@ export const useDocumentStore = create<DocumentStore>()(
         calculator(sheetId, sheet => calculatorModel.setOperationFormat(sheet, nodeId, format)),
       setOperationRounding: (sheetId, nodeId, rounding) =>
         calculator(sheetId, sheet => calculatorModel.setOperationRounding(sheet, nodeId, rounding)),
+      setOperationTargetFormat: (sheetId, nodeId, targetFormat) =>
+        calculator(sheetId, sheet =>
+          calculatorModel.setOperationTargetFormat(sheet, nodeId, targetFormat)
+        ),
+      setOperationUnsigned: (sheetId, nodeId, unsigned) =>
+        calculator(sheetId, sheet => calculatorModel.setOperationUnsigned(sheet, nodeId, unsigned)),
       toggleSelection: (sheetId, nodeId, selection) =>
         calculator(sheetId, sheet => calculatorModel.toggleSelection(sheet, nodeId, selection)),
       addBitRange: (sheetId, nodeId) =>

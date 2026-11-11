@@ -127,8 +127,9 @@ export type CalculatorNode = {
        */
       amount?: number;
       /**
-       * The width a width-changing operation writes to, 8 to 1024; a node without it has no value,
-       * and a reader never supplies a default (OPERATION.md, "Width and sign")
+       * The width a width-changing operation (and `float-to-int`) writes to, 8 to 1024; a node
+       * without it has no value, and a reader never supplies a default (OPERATION.md, "Width and
+       * sign"; FLOAT_OPERATION.md, "Conversions")
        */
       targetBits?: Resolution;
       /**
@@ -136,11 +137,11 @@ export type CalculatorNode = {
        * the value at `input-a` (FLOAT_OPERATION.md, "Format and width")
        */
       format?: StoredFloatFormat;
-      /** The format `float-convert` writes; a node without it has no value (T3) */
+      /** The format `float-convert` writes; a node without it has no value ("Conversions") */
       targetFormat?: StoredFloatFormat;
       /** A rounding float operation's mode; absent means `nearest-even` ("Rounding") */
       rounding?: StoredFloatRounding;
-      /** `float-to-int`'s integer is unsigned; absent or false means signed (T3) */
+      /** `float-to-int`'s integer is unsigned; absent or false means signed ("Conversions") */
       unsigned?: boolean;
     }
   | {

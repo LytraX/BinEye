@@ -21,15 +21,19 @@ own; their changes are listed under the release they lead to. Versions follow
   line, and the bit grid's labels show the sign, the exponent and the mantissa, with their bits on
   hover.
 - Two toolbar items step a float to the next one down or up; their hover gives the step.
-- The calculator does float arithmetic. A new Float menu holds ten operations: `FADD`, `FSUB`,
-  `FMUL`, `FDIV`, `FSQRT`, `FMA` (multiply-add, rounded once), `FNEG`, `FABS`, `FMIN` and `FMAX`.
-  Each node computes in one of eight formats, from E4M3 and E5M2 through binary16, bfloat16,
-  binary32 and binary64 to binary128 and binary256; on Auto it follows its first input, and an
-  input of another width or format turns its dot red. A rounding row picks nearest (ties to even),
-  toward zero, up or down. The IEEE flags (invalid, divide by zero, overflow, underflow, inexact)
-  can be ticked to become outputs. The result shows as the bits sheet shows floats, with a muted
-  `≈` when the text isn't exact and the exact value on hover, under a chip naming the format; a
-  Number monitor reads a bfloat16 or E5M2 result in its own format.
+- The calculator does float arithmetic. A new Float menu holds seventeen operations: `FADD`,
+  `FSUB`, `FMUL`, `FDIV`, `FSQRT`, `FMA` (multiply-add, rounded once), `FNEG`, `FABS`, `FMIN` and
+  `FMAX`; the compares `FEQ`, `FLT`, `FLE` and `FUNORD` (unordered), each giving 1 or 0; and the
+  conversions `ITOF` (integer to float), `FTOI` (float to integer, truncated toward zero and
+  clamped to its width, signed or with an unsigned result) and `FCVT` (one float format to
+  another). Each node computes in one of eight formats, from E4M3 and E5M2 through binary16,
+  bfloat16, binary32 and binary64 to binary128 and binary256; on Auto it follows its first input
+  (`ITOF` its integer's width), and an input of another width or format turns its dot red. A
+  rounding row picks nearest (ties to even), toward zero, up or down. The IEEE flags (invalid,
+  divide by zero, overflow, underflow, inexact) can be ticked to become outputs. The result shows
+  as the bits sheet shows floats, with a muted `≈` when the text isn't exact and the exact value on
+  hover, under a chip naming the format; a Number monitor reads a bfloat16 or E5M2 result in its
+  own format.
 
 ### Fixed
 

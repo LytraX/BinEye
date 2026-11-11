@@ -24,6 +24,8 @@ import {
   setOperationFormat,
   setOperationRounding,
   setOperationTargetBits,
+  setOperationTargetFormat,
+  setOperationUnsigned,
   setOperationWrap,
   setSwitchNodeOn,
   setViewport,
@@ -807,6 +809,88 @@ describe('calculator sheet: the float format and rounding controls (FLOAT_OPERAT
       flags: ['invalid', 'divide-by-zero', 'inexact'],
     });
     expect(setOperationFlags(floatSheet(), 'fneg', ['invalid'])).toEqual(floatSheet());
+  });
+});
+
+describe('calculator sheet: the float conversions’ controls (FLOAT_OPERATION.md, T3)', () => {
+  const ftoi: NodeV2 = {
+    id: 'ftoi',
+    type: 'operation',
+    x: 0,
+    y: 0,
+    operation: 'float-to-int',
+    targetBits: 32,
+  };
+  const fcvt: NodeV2 = {
+    id: 'fcvt',
+    type: 'operation',
+    x: 0,
+    y: 100,
+    operation: 'float-convert',
+    targetFormat: 'binary64',
+  };
+  const itof: NodeV2 = { id: 'itof', type: 'operation', x: 0, y: 200, operation: 'int-to-float' };
+  const feq: NodeV2 = { id: 'feq', type: 'operation', x: 0, y: 300, operation: 'float-equals' };
+
+  function floatSheet(): CalculatorSheetV2 {
+    return [ftoi, fcvt, itof, feq].reduce(addNode, createCalculatorSheet('c', 'Calculator A'));
+  }
+
+  const nodeOf = (sheet: CalculatorSheetV2, id: string) => {
+    const node = sheet.nodes.find(n => n.id === id);
+    if (node === undefined) throw new Error(`no node ${id} in the sheet`);
+    return node;
+  };
+
+  it('FTOI takes its integer width from the target-width picker, as TRUNC does', () => {
+    const sheet = setOperationTargetBits(floatSheet(), 'ftoi', 64);
+    expect(nodeOf(sheet, 'ftoi')).toEqual({ ...ftoi, targetBits: 64 });
+    expect(setOperationTargetBits(sheet, 'ftoi', 64)).toBe(sheet);
+    // the other float operations have no target width
+    expect(setOperationTargetBits(sheet, 'fcvt', 64)).toBe(sheet);
+  });
+
+  it('FTOI’s "Unsigned result" is stored only when ticked', () => {
+    const sheet = setOperationUnsigned(floatSheet(), 'ftoi', true);
+    expect(nodeOf(sheet, 'ftoi')).toEqual({ ...ftoi, unsigned: true });
+    expect(setOperationUnsigned(sheet, 'ftoi', true)).toBe(sheet);
+    expect(nodeOf(setOperationUnsigned(sheet, 'ftoi', false), 'ftoi')).toEqual(ftoi);
+    expect(setOperationUnsigned(floatSheet(), 'ftoi', false)).toEqual(floatSheet());
+    expect(setOperationUnsigned(floatSheet(), 'fcvt', true)).toEqual(floatSheet());
+  });
+
+  it('FCVT’s "To" picker stores the target format; nothing else takes one', () => {
+    const sheet = setOperationTargetFormat(floatSheet(), 'fcvt', 'bfloat16');
+    expect(nodeOf(sheet, 'fcvt')).toEqual({ ...fcvt, targetFormat: 'bfloat16' });
+    expect(setOperationTargetFormat(sheet, 'fcvt', 'bfloat16')).toBe(sheet);
+    expect(setOperationTargetFormat(sheet, 'itof', 'binary16')).toBe(sheet);
+    expect(setOperationTargetFormat(sheet, 'missing', 'binary16')).toBe(sheet);
+  });
+
+  it('ITOF and FCVT round, the compares and FTOI do not; each keeps only the flags it raises', () => {
+    const sheet = floatSheet();
+    expect(nodeOf(setOperationRounding(sheet, 'itof', 'up'), 'itof')).toEqual({
+      ...itof,
+      rounding: 'up',
+    });
+    expect(nodeOf(setOperationRounding(sheet, 'fcvt', 'down'), 'fcvt')).toEqual({
+      ...fcvt,
+      rounding: 'down',
+    });
+    expect(setOperationRounding(sheet, 'feq', 'up')).toBe(sheet);
+    expect(setOperationRounding(sheet, 'ftoi', 'up')).toBe(sheet);
+    expect(
+      nodeOf(setOperationFlags(sheet, 'ftoi', ['inexact', 'overflow', 'invalid']), 'ftoi')
+    ).toEqual({ ...ftoi, flags: ['invalid', 'inexact'] });
+    expect(nodeOf(setOperationFlags(sheet, 'feq', ['inexact', 'invalid']), 'feq')).toEqual({
+      ...feq,
+      flags: ['invalid'],
+    });
+    // every float operation has the format control, ITOF's included
+    expect(nodeOf(setOperationFormat(sheet, 'itof', 'e5m2'), 'itof')).toEqual({
+      ...itof,
+      format: 'e5m2',
+    });
   });
 });
 

@@ -18,7 +18,7 @@ import {
   createTargetBits,
   flagPortValue,
   flagsFor,
-  isTargetWidthOperation,
+  hasTargetWidthPicker,
   mod,
   OperationOperands,
   OperationOutcome,
@@ -424,6 +424,18 @@ function flagPortDefinitions(node: OperationNode): ConnectionPointDefinition[] {
   }));
 }
 
+/** The float compares' ports: the integer compares' tooltips (FLOAT_OPERATION.md, "Tooltips") */
+const FLOAT_COMPARE_PORTS: {
+  receivers: [label: string, tooltip: TranslationKey][];
+  output: TranslationKey;
+} = {
+  receivers: [
+    ['A', COMPARE_PORT_TOOLTIPS.a],
+    ['B', COMPARE_PORT_TOOLTIPS.b],
+  ],
+  output: COMPARE_PORT_TOOLTIPS.output,
+};
+
 /**
  * The float operations' receivers (FLOAT_OPERATION.md, "Ports"): a word where the order matters
  * (`VALUE`/`MINUS`, `DIVIDEND`/`DIVISOR`, `ADDEND`), letters where it doesn't, and the tooltips
@@ -495,6 +507,23 @@ const FLOAT_PORTS: Record<
     ],
     output: 'tools.words.nodes.operationPort.theLarger',
   },
+  // the compares read as `A < B`, so they keep letters as `LT` does
+  [BitOperations.FloatEquals]: FLOAT_COMPARE_PORTS,
+  [BitOperations.FloatLessThan]: FLOAT_COMPARE_PORTS,
+  [BitOperations.FloatLessOrEqual]: FLOAT_COMPARE_PORTS,
+  [BitOperations.FloatUnordered]: FLOAT_COMPARE_PORTS,
+  [BitOperations.IntToFloat]: {
+    receivers: [['A', 'tools.words.nodes.operationPort.integerToConvert']],
+    output: 'tools.words.nodes.operationPort.floatOfInteger',
+  },
+  [BitOperations.FloatToInt]: {
+    receivers: [['A', 'tools.words.nodes.operationPort.valueToConvert']],
+    output: 'tools.words.nodes.operationPort.truncatedInteger',
+  },
+  [BitOperations.FloatConvert]: {
+    receivers: [['A', 'tools.words.nodes.operationPort.valueToConvert']],
+    output: 'tools.words.nodes.operationPort.inTargetFormat',
+  },
 };
 
 /**
@@ -538,6 +567,9 @@ export const operationModel: NodeKindModel<'operation', OperationNode, Operation
     // width operation starts at a target width (16, or 8 for truncate) for the same reason
     const amount = createAmount(operation);
     const targetBits = createTargetBits(operation);
+    // A new FCVT converts to binary64: C's float-to-double promotion, and a conversion that shows
+    // something (FLOAT_OPERATION.md, "Conversions"); a new FTOI writes 32 bits (`createTargetBits`)
+    const targetFormat = operation === BitOperations.FloatConvert ? 'binary64' : null;
     return {
       id: nanoid(),
       type: CalculatorNodeTypes.Operation,
@@ -547,6 +579,7 @@ export const operationModel: NodeKindModel<'operation', OperationNode, Operation
       ...(hasDynamicInputs(operation) && { inputCount: 2 }),
       ...(amount !== null && { amount }),
       ...(targetBits !== null && { targetBits }),
+      ...(targetFormat !== null && { targetFormat }),
     };
   },
 
@@ -827,12 +860,15 @@ export interface TargetWidthControlState {
   aBits: BitIntResolution | null;
 }
 
-/** The target-width control's state for a width operation; `null` for every other operation */
+/**
+ * The target-width control's state for a width operation and for `FTOI` (its integer width);
+ * `null` for every other operation
+ */
 export function targetWidthControlFor(
   node: OperationNode,
   ports: PortValues | undefined
 ): TargetWidthControlState | null {
-  if (!isTargetWidthOperation(node.operation)) return null;
+  if (!hasTargetWidthPicker(node.operation)) return null;
   return {
     target: targetWidthOf(node.targetBits),
     aBits: ports?.get('input-a')?.bits ?? null,
@@ -870,6 +906,9 @@ function computeOperation(node: OperationNode, inputs: NodeInputs): OperationOut
           node.rounding
         )
       : null,
+    // the conversions' targets: FCVT's format, FTOI's sign (its width is `targetBits`)
+    targetFormat: node.targetFormat,
+    unsigned: node.unsigned,
   };
   return compute(operands);
 }
@@ -880,7 +919,12 @@ export interface FloatFormatControlState {
   stored: FloatFormatName | null;
   /** The format Auto resolves to (`Auto · binary32`); `null` while unresolved or with none */
   auto: FloatFormatName | null;
-  /** A's width, to mute the formats that don't fit it; `null` with no value on A */
+  /**
+   * `ITOF` on Auto with an integer whose width has no format (1, 512, 1024 bits): that width, for
+   * "Auto (none for 1024 bits)"; `null` otherwise. The other operations turn A's dot red instead
+   */
+  autoNoneBits: number | null;
+  /** A's width, to mute the formats that don't fit it; `null` with no value on A, and on `ITOF` */
   aBits: number | null;
 }
 
@@ -891,9 +935,21 @@ export function floatFormatControlFor(
 ): FloatFormatControlState | null {
   if (!isFloatOperation(node.operation)) return null;
   const a = ports?.get('input-a') ?? null;
+  // ITOF reads an integer: Auto is its width's format, whatever tag it carries
+  const byWidth = node.operation === BitOperations.IntToFloat;
   const auto =
-    a === null ? null : a.float ? FLOAT_FORMATS[a.float] : autoFloatFormatForBits(a.bits);
-  return { stored: node.format ?? null, auto: auto?.name ?? null, aBits: a?.bits ?? null };
+    a === null
+      ? null
+      : a.float && !byWidth
+        ? FLOAT_FORMATS[a.float]
+        : autoFloatFormatForBits(a.bits);
+  return {
+    stored: node.format ?? null,
+    auto: auto?.name ?? null,
+    autoNoneBits: byWidth && a !== null && auto === null ? a.bits : null,
+    // an integer of any width fits ITOF, so it mutes no format
+    aBits: byWidth ? null : (a?.bits ?? null),
+  };
 }
 
 /**
