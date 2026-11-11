@@ -1,6 +1,6 @@
 import { PropsWithChildren } from 'react';
 import { IconButton } from '@mui/joy';
-import { HintTooltip } from '@/words/ui/hint-tooltip';
+import { HintOverlay, useHoverHint } from '@/words/ui/hint-tooltip';
 import cc from 'classcat';
 import styles from './num-toolbar.module.scss';
 
@@ -22,7 +22,9 @@ export function NumToolbarItem({
   hint,
   label,
 }: PropsWithChildren<NumToolbarItemProps>) {
-  const button = (
+  const hover = useHoverHint(() => hint?.() ?? null, !hint);
+
+  return (
     <IconButton
       data-prevent-focus
       size="sm"
@@ -32,6 +34,7 @@ export function NumToolbarItem({
         '--IconButton-size': '1.5rem',
         '--joy-fontSize-sm': enhanceIconSize ? '0.9rem' : '0.7rem',
         '--block-padding': enhanceIconSize ? 0 : '3px',
+        ...(hint && { position: 'relative' }),
         ...(enhanceIconSize && {
           '&& button': {
             paddingBlock: 0,
@@ -39,10 +42,11 @@ export function NumToolbarItem({
         }),
       }}
       onClick={onClick}
+      onMouseEnter={hint ? hover.onMouseEnter : undefined}
+      onMouseLeave={hint ? hover.onMouseLeave : undefined}
     >
       {children}
+      {hover.text && <HintOverlay text={hover.text} />}
     </IconButton>
   );
-
-  return hint ? <HintTooltip hint={hint}>{button}</HintTooltip> : button;
 }

@@ -44,18 +44,10 @@ function fieldBits(value: bigint, count: number): string {
   return count === 0 ? '' : value.toString(2).padStart(count, '0');
 }
 
-/** The significand (1.f or 0.f) as a float of the same format: its shortest and exact texts */
-function significandTexts(d: DecodedFloat): { shortest: string; exact: string } {
+/** The significand (1.f or 0.f) as a float of the same format (exponent 0 is in every format) */
+function significandPattern(d: DecodedFloat): bigint | null {
   const r = roundToFormat(false, d.significand, 1n << BigInt(d.format.mantissaBits), d.format);
-
-  if (!r.ok) {
-    return { shortest: '', exact: '' };
-  }
-
-  return {
-    shortest: floatText(r.pattern, d.format).shortest,
-    exact: exactTextOf(decodeFloat(r.pattern, d.format), EXACT_HOVER_DIGITS).text,
-  };
+  return r.ok ? r.pattern : null;
 }
 
 /** The significand in binary: `1.0110…` or `0.0110…` */
@@ -64,55 +56,47 @@ function significandBits(d: DecodedFloat): string {
   return `${d.class === 'normal' ? 1 : 0}.${fieldBits(d.fraction, p)}`;
 }
 
-/**
- * The label strip of a word read in `format`: sign, exponent and mantissa, each with its value
- * where it fits (`texts`, longest first) and today's name where it doesn't (`label`), and a hover
- * text with the field's bits
- */
-export function floatBitsLabels(format: FloatFormat, pattern: bigint): BitsLabel[] {
-  const { bits, exponentBits: E, mantissaBits: p } = format;
-  const d = decodeFloat(pattern, format);
-  const name = format.label;
+/** The hover text of the exponent field */
+function exponentHint(d: DecodedFloat): string {
   const t = i18n.t.bind(i18n);
-  const finite = d.class === 'normal' || d.class === 'subnormal';
-  const expBits = fieldBits(BigInt(d.biasedExponent), E);
-  const manBits = fieldBits(d.fraction, p);
-  const significand = finite ? significandTexts(d) : null;
+  const format = d.format.label;
+  const bits = fieldBits(BigInt(d.biasedExponent), d.format.exponentBits);
 
-  let exponentTitle: string;
   switch (d.class) {
     case 'zero':
-      exponentTitle = t('tools.words.float.exponentZero', { format: name, bits: expBits });
-      break;
+      return t('tools.words.float.exponentZero', { format, bits });
     case 'subnormal':
-      exponentTitle = t('tools.words.float.exponentSubnormal', {
-        format: name,
-        bits: expBits,
+      return t('tools.words.float.exponentSubnormal', {
+        format,
+        bits,
         exponent: signed(d.exponent),
       });
-      break;
     case 'normal':
-      exponentTitle = t('tools.words.float.exponent', {
-        format: name,
-        bits: expBits,
+      return t('tools.words.float.exponent', {
+        format,
+        bits,
         biased: d.biasedExponent,
-        bias: format.bias,
+        bias: d.format.bias,
         exponent: signed(d.exponent),
       });
-      break;
     default:
-      exponentTitle = t('tools.words.float.exponentSpecial', { format: name, bits: expBits });
+      return t('tools.words.float.exponentSpecial', { format, bits });
   }
+}
 
-  let mantissaTitle: string;
+/** The hover text of the mantissa field */
+function mantissaHint(d: DecodedFloat): string {
+  const t = i18n.t.bind(i18n);
+  const format = d.format.label;
+  const bits = fieldBits(d.fraction, d.format.mantissaBits);
+
   switch (d.class) {
     case 'infinity':
-      mantissaTitle = t('tools.words.float.mantissaInfinity', { format: name, bits: manBits });
-      break;
+      return t('tools.words.float.mantissaInfinity', { format, bits });
     case 'nan':
-      mantissaTitle = t('tools.words.float.mantissaNaN', {
-        format: name,
-        bits: manBits,
+      return t('tools.words.float.mantissaNaN', {
+        format,
+        bits,
         kind: t(
           d.nanKind === 'quiet'
             ? 'tools.words.float.quietNaN'
@@ -122,16 +106,31 @@ export function floatBitsLabels(format: FloatFormat, pattern: bigint): BitsLabel
         ),
         payload: nanPayload(d).toString(16).toUpperCase(),
       });
-      break;
-    default:
-      mantissaTitle = t('tools.words.float.mantissa', {
-        format: name,
-        bits: manBits,
+    default: {
+      const pattern = d.class === 'zero' ? null : significandPattern(d);
+      return t('tools.words.float.mantissa', {
+        format,
+        bits,
         significand: significandBits(d),
-        value: significand?.exact ?? '0.0',
+        value:
+          pattern === null
+            ? '0.0'
+            : exactTextOf(decodeFloat(pattern, d.format), EXACT_HOVER_DIGITS).text,
       });
+    }
   }
+}
 
+/**
+ * The label strip of a word read in `format`: sign, exponent and mantissa, each with its value
+ * where it fits (`texts`, longest first) and today's name where it doesn't (`label`), and a hover
+ * text with the field's bits (made when it shows)
+ */
+export function floatBitsLabels(format: FloatFormat, pattern: bigint): BitsLabel[] {
+  const { bits, exponentBits: E, mantissaBits: p } = format;
+  const d = decodeFloat(pattern, format);
+  const finite = d.class === 'normal' || d.class === 'subnormal';
+  const significand = finite ? significandPattern(d) : null;
   const exponentName = 'Exponent' + (bits > 8 ? ` (${E})` : '');
   const mantissaName = 'Mantissa' + (bits > 8 ? ` (${p})` : '');
 
@@ -141,11 +140,12 @@ export function floatBitsLabels(format: FloatFormat, pattern: bigint): BitsLabel
       bits: 1,
       label: 'S',
       texts: [`S ${d.negative ? '−' : '+'}`],
-      title: t('tools.words.float.sign', {
-        format: name,
-        bit: d.negative ? 1 : 0,
-        sign: t(d.negative ? 'tools.words.float.negative' : 'tools.words.float.positive'),
-      }),
+      hint: () =>
+        i18n.t('tools.words.float.sign', {
+          format: format.label,
+          bit: d.negative ? 1 : 0,
+          sign: i18n.t(d.negative ? 'tools.words.float.negative' : 'tools.words.float.positive'),
+        }),
       bgcolor: '#d32f2f',
       fgcolor: '#ffffff',
     },
@@ -154,7 +154,7 @@ export function floatBitsLabels(format: FloatFormat, pattern: bigint): BitsLabel
       bits: E,
       label: exponentName,
       texts: finite ? [`Exponent ${signed(d.exponent)}`, `Exp ${signed(d.exponent)}`] : undefined,
-      title: exponentTitle,
+      hint: () => exponentHint(d),
       bgcolor: '#1976d2',
       fgcolor: '#ffffff',
     },
@@ -162,8 +162,9 @@ export function floatBitsLabels(format: FloatFormat, pattern: bigint): BitsLabel
       from: 0,
       bits: p,
       label: mantissaName,
-      texts: significand ? [`Mantissa ${significand.shortest}`] : undefined,
-      title: mantissaTitle,
+      texts:
+        significand !== null ? [`Mantissa ${floatText(significand, format).shortest}`] : undefined,
+      hint: () => mantissaHint(d),
       bgcolor: '#be5693ff',
       fgcolor: '#ffffff',
     },

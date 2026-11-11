@@ -37,24 +37,14 @@
             "width": 354,
             "height": 24
           },
-          "radius": [
-            8,
-            8,
-            0,
-            0
-          ],
+          "radius": [8, 8, 0, 0],
           "fill": {
             "color": "#88f50b",
             "opacity": 1
           },
           "border": null,
           "sides": {
-            "widths": [
-              1,
-              1,
-              0,
-              1
-            ],
+            "widths": [1, 1, 0, 1],
             "paints": [
               {
                 "color": "#88f50b",
@@ -98,12 +88,7 @@
             "width": 354,
             "height": 620
           },
-          "radius": [
-            0,
-            0,
-            8,
-            8
-          ],
+          "radius": [0, 0, 8, 8],
           "offsetX": 0,
           "offsetY": 4,
           "blur": 6,
@@ -121,24 +106,14 @@
             "width": 354,
             "height": 620
           },
-          "radius": [
-            0,
-            0,
-            8,
-            8
-          ],
+          "radius": [0, 0, 8, 8],
           "fill": {
             "color": "#1e293b",
             "opacity": 1
           },
           "border": null,
           "sides": {
-            "widths": [
-              0,
-              1,
-              1,
-              1
-            ],
+            "widths": [0, 1, 1, 1],
             "paints": [
               null,
               {
@@ -326,12 +301,7 @@
             "width": 118,
             "height": 15
           },
-          "radius": [
-            6,
-            6,
-            6,
-            6
-          ],
+          "radius": [6, 6, 6, 6],
           "fill": {
             "color": "#171a1c",
             "opacity": 1
@@ -347,21 +317,11 @@
             "width": 56,
             "height": 14
           },
-          "radius": [
-            0,
-            0,
-            0,
-            0
-          ],
+          "radius": [0, 0, 0, 0],
           "fill": null,
           "border": null,
           "sides": {
-            "widths": [
-              0,
-              1,
-              0,
-              0
-            ],
+            "widths": [0, 1, 0, 0],
             "paints": [
               null,
               {
@@ -470,12 +430,7 @@
             "width": 12,
             "height": 12
           },
-          "radius": [
-            6,
-            6,
-            6,
-            6
-          ],
+          "radius": [6, 6, 6, 6],
           "fill": {
             "color": "#3192ec",
             "opacity": 1
@@ -496,12 +451,7 @@
             "width": 10.799998250879858,
             "height": 10.799998250879858
           },
-          "radius": [
-            0,
-            0,
-            0,
-            0
-          ],
+          "radius": [0, 0, 0, 0],
           "fill": {
             "color": "#3192ec",
             "opacity": 1
@@ -534,24 +484,14 @@
             "width": 511,
             "height": 24
           },
-          "radius": [
-            8,
-            8,
-            0,
-            0
-          ],
+          "radius": [8, 8, 0, 0],
           "fill": {
             "color": "#ffffff",
             "opacity": 1
           },
           "border": null,
           "sides": {
-            "widths": [
-              1,
-              1,
-              0,
-              1
-            ],
+            "widths": [1, 1, 0, 1],
             "paints": [
               {
                 "color": "#ffffff",
@@ -595,12 +535,7 @@
             "width": 511,
             "height": 2091
           },
-          "radius": [
-            0,
-            0,
-            8,
-            8
-          ],
+          "radius": [0, 0, 8, 8],
           "offsetX": 0,
           "offsetY": 4,
           "blur": 6,
@@ -618,24 +553,14 @@
             "width": 511,
             "height": 2091
           },
-          "radius": [
-            0,
-            0,
-            8,
-            8
-          ],
+          "radius": [0, 0, 8, 8],
           "fill": {
             "color": "#1e293b",
             "opacity": 1
           },
           "border": null,
           "sides": {
-            "widths": [
-              0,
-              1,
-              1,
-              1
-            ],
+            "widths": [0, 1, 1, 1],
             "paints": [
               null,
               {
@@ -673,12 +598,7 @@
             "width": 12,
             "height": 12
           },
-          "radius": [
-            6,
-            6,
-            6,
-            6
-          ],
+          "radius": [6, 6, 6, 6],
           "fill": {
             "color": "#e977c3",
             "opacity": 1

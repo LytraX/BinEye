@@ -39,6 +39,11 @@
   }
 }
 
+// A float line: its hover text's anchor is laid over it
+.hintAnchor {
+  position: relative;
+}
+
 // Marks a float shown rounded (its exact value is the line's hover)
 .approx {
   cursor: help;

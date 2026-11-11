@@ -1,7 +1,6 @@
 import { memo, useCallback, useContext, useLayoutEffect, useRef, useState } from 'react';
-import { Tooltip } from '@mui/joy';
 import cc from 'classcat';
-import { HINT_TOOLTIP_SX } from '@/words/ui/hint-tooltip';
+import { HintOverlay } from '@/words/ui/hint-tooltip';
 import { drawRoundedRect } from '@utils/graphics/canvas';
 import type { DrawingContext } from '@utils/graphics/draw-context';
 import { prepareCanvas, useCanvasScale } from '@ui/canvas/canvas-scale';
@@ -18,8 +17,8 @@ export interface BitsLabel {
   label: string; // text label
   /** Longer texts, longest first: the first that fits the label is drawn, else `label` */
   texts?: readonly string[];
-  /** The hover text over the label */
-  title?: string;
+  /** The hover text over the label, made when it shows */
+  hint?: () => string;
   bgcolor: string; // background color (CSS color string)
   fgcolor: string; // foreground color (CSS color string)
 }
@@ -381,10 +380,10 @@ function BitsComponent({
     [bits, onBitPress]
   );
 
-  // A hover over the label strip shows that label's text: the strip is drawn, so the tooltip
-  // follows the pointer and its text is the label under it
+  // A hover over the label strip shows the hovered label's text, over that label (the strip is
+  // drawn: the tooltip's anchor is laid over the label's place)
   const [hoveredLabel, setHoveredLabel] = useState<number | null>(null);
-  const hasHints = Boolean(labels?.some(l => l.title));
+  const hasHints = Boolean(labels?.some(l => l.hint));
 
   const handlePointerMove = useCallback(
     (e: React.PointerEvent<HTMLSpanElement>) => {
@@ -393,7 +392,7 @@ function BitsComponent({
       const inStrip = e.clientY - rect.top < BaseLabelsHeight;
       const lbl =
         labels && xs && inStrip ? labelAt(labels, bits, xs, e.clientX - rect.left) : undefined;
-      const i = lbl?.title && labels ? labels.indexOf(lbl) : null;
+      const i = lbl?.hint && labels ? labels.indexOf(lbl) : null;
 
       setHoveredLabel(prev => (prev === i ? prev : i));
     },
@@ -401,29 +400,16 @@ function BitsComponent({
   );
 
   const handlePointerLeave = useCallback(() => setHoveredLabel(null), []);
-  const hint = hoveredLabel !== null ? labels?.[hoveredLabel]?.title : undefined;
-
-  const tiles = (
-    <span
-      ref={tilesRef}
-      className={styles.tiles}
-      onPointerDown={handlePointerDown}
-      onPointerMove={hasHints ? handlePointerMove : undefined}
-      onPointerLeave={hasHints ? handlePointerLeave : undefined}
-      aria-label={`Bit field (${bits} bits)`}
-      role="application"
-    >
-      {Array.from({ length: tileCount }, (_, t) => (
-        <canvas
-          key={t}
-          ref={canvas => {
-            canvasRefs.current[t] = canvas;
-          }}
-          data-export={t > 0 ? 'skip' : undefined}
-        />
-      ))}
-    </span>
-  );
+  const hovered = hoveredLabel !== null ? labels?.[hoveredLabel] : undefined;
+  const xs = xPositionsRef.current;
+  const hint =
+    hovered?.hint && xs
+      ? {
+          text: hovered.hint(),
+          left: xs[bits - (hovered.from + hovered.bits)],
+          width: xs[bits - hovered.from] - xs[bits - (hovered.from + hovered.bits)],
+        }
+      : null;
 
   return (
     <div
@@ -431,24 +417,32 @@ function BitsComponent({
       style={{ '--base-height': `${BaseCellHeight + BaseLabelsHeight}px` } as React.CSSProperties}
       className={cc([styles.container, { [styles.vertical]: bits >= 100 }])}
     >
-      {hasHints ? (
-        <Tooltip
-          size="sm"
-          variant="outlined"
-          placement="top"
-          followCursor
-          sx={HINT_TOOLTIP_SX}
-          open={Boolean(hint)}
-          title={hint ?? ''}
-          disableHoverListener
-          disableFocusListener
-          disableTouchListener
-        >
-          {tiles}
-        </Tooltip>
-      ) : (
-        tiles
-      )}
+      <span
+        ref={tilesRef}
+        className={styles.tiles}
+        style={hasHints ? { position: 'relative' } : undefined}
+        onPointerDown={handlePointerDown}
+        onPointerMove={hasHints ? handlePointerMove : undefined}
+        onPointerLeave={hasHints ? handlePointerLeave : undefined}
+        aria-label={`Bit field (${bits} bits)`}
+        role="application"
+      >
+        {Array.from({ length: tileCount }, (_, t) => (
+          <canvas
+            key={t}
+            ref={canvas => {
+              canvasRefs.current[t] = canvas;
+            }}
+            data-export={t > 0 ? 'skip' : undefined}
+          />
+        ))}
+        {hint && (
+          <HintOverlay
+            text={hint.text}
+            style={{ left: hint.left, width: hint.width, right: 'auto', height: BaseLabelsHeight }}
+          />
+        )}
+      </span>
     </div>
   );
 }

@@ -12,7 +12,7 @@ import { decodeFloat } from '@utils/float/decode';
 import { exactText, floatTextOf } from '@utils/float/text';
 import { ColorRGBAByteIndexBE } from '@shared/domain/colors';
 import { useDocumentStore } from '@/words/stores/document-store';
-import { HintTooltip } from '@/words/ui/hint-tooltip';
+import { HintOverlay, useHoverHint } from '@/words/ui/hint-tooltip';
 import { exactHoverText, floatClassTag } from './float-view';
 import stylesMain from './number-input-main.module.scss';
 import stylesBase from './number-input-base.module.scss';
@@ -241,57 +241,52 @@ function NumberInputComponent({
   const classTag = float !== null && !isEditing ? float.tag : '';
 
   // The exact value of a float shown rounded is the line's hover
-  const exactHint = () => (float ? exactHoverText(float.decoded) : null);
-
-  const line = (
-    <label className={styles.label} htmlFor={`number-${id}`}>
-      {isConverter && type === 'integer' && <span>{base}:</span>}
-      {isConverter && type === 'float' && (
-        <span>
-          {floatLabel ?? 'F'}:{showApprox && <span className={styles.approx}>≈</span>}
-        </span>
-      )}
-
-      <input
-        ref={inputRef}
-        id={`number-${id}`}
-        className={cc([
-          styles.input,
-          // An integer word's main input keeps in view in a row of blocks wider than the window
-          !isConverter && type === 'integer' && styles.keepInView,
-          type === 'float' && styles.floatInput,
-          {
-            [styles.inputFocused]: focused,
-            [styles.inputAltered]: isEditing,
-          },
-        ])}
-        // The main input is as wide as its text (see number-input-main.module.scss)
-        style={{ '--chars': value.length } as React.CSSProperties}
-        type="text"
-        value={value}
-        readOnly={!isEditable}
-        onChange={handleChange}
-        onKeyDown={handleKeyDown}
-        onBlur={handleBlur}
-      />
-      {classTag && (
-        <span className={styles.floatClass} title={classTag}>
-          {classTag}
-        </span>
-      )}
-    </label>
-  );
+  const exactHint = useHoverHint(() => (float ? exactHoverText(float.decoded) : null), !showApprox);
 
   return (
     <div className={cc([styles.container, { [styles.containerFocused]: focused }])}>
-      {/* A float line keeps its tooltip (unused while the text is exact), so it never remounts */}
-      {type === 'float' ? (
-        <HintTooltip hint={exactHint} disabled={!showApprox} placement="top-start">
-          {line}
-        </HintTooltip>
-      ) : (
-        line
-      )}
+      <label
+        className={cc([styles.label, type === 'float' && styles.hintAnchor])}
+        htmlFor={`number-${id}`}
+        onMouseEnter={type === 'float' ? exactHint.onMouseEnter : undefined}
+        onMouseLeave={type === 'float' ? exactHint.onMouseLeave : undefined}
+      >
+        {isConverter && type === 'integer' && <span>{base}:</span>}
+        {isConverter && type === 'float' && (
+          <span>
+            {floatLabel ?? 'F'}:{showApprox && <span className={styles.approx}>≈</span>}
+          </span>
+        )}
+
+        <input
+          ref={inputRef}
+          id={`number-${id}`}
+          className={cc([
+            styles.input,
+            // An integer word's main input keeps in view in a row of blocks wider than the window
+            !isConverter && type === 'integer' && styles.keepInView,
+            type === 'float' && styles.floatInput,
+            {
+              [styles.inputFocused]: focused,
+              [styles.inputAltered]: isEditing,
+            },
+          ])}
+          // The main input is as wide as its text (see number-input-main.module.scss)
+          style={{ '--chars': value.length } as React.CSSProperties}
+          type="text"
+          value={value}
+          readOnly={!isEditable}
+          onChange={handleChange}
+          onKeyDown={handleKeyDown}
+          onBlur={handleBlur}
+        />
+        {classTag && (
+          <span className={styles.floatClass} title={classTag}>
+            {classTag}
+          </span>
+        )}
+        {exactHint.text && <HintOverlay text={exactHint.text} placement="top-start" />}
+      </label>
     </div>
   );
 }
