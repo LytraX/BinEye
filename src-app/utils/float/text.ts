@@ -110,10 +110,23 @@ export function shortestDigits(
   // Ties round to the even significand
   const inclusive = (significand & 1n) === 0n;
 
+  // The powers of ten of one call are all within maxDigits + 2 of each other: one large power
+  // is made, the others are it times a small one (a far exponent's power has ~80,000 digits)
+  const powers = new Map<number, bigint>();
+  const power = (n: number): bigint => {
+    let p = powers.get(n);
+    if (p === undefined) {
+      const near = [...powers.keys()].find(m => m < n && n - m <= 4 * maxDigits);
+      p = near === undefined ? pow10(n) : (powers.get(near) as bigint) * pow10(n - near);
+      powers.set(n, p);
+    }
+    return p;
+  };
+
   // x × 10^j compared with y × 2^f is x × B compared with y × A
   const scale = (j: number) => {
-    const A = pow2(Math.max(f, 0)) * (j < 0 ? pow10(-j) : 1n);
-    const B = pow2(Math.max(-f, 0)) * (j > 0 ? pow10(j) : 1n);
+    const A = pow2(Math.max(f, 0)) * (j < 0 ? power(-j) : 1n);
+    const B = pow2(Math.max(-f, 0)) * (j > 0 ? power(j) : 1n);
     return { A, B };
   };
 
