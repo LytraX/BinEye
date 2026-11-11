@@ -18,7 +18,9 @@ Paths under `src-app/features/tools/words/` unless they start with `src-`.
 | `features/sheets/bits-sheet/bits-sheet-toolbar.tsx` | Resolution, ScrLock, Formats, Rows |
 | `features/num-group/num-group.tsx` | One group: its horizontal minimap, the single-block portal, the row's scroller |
 | `features/num-group/row-blocks.tsx`, `use-row-window.ts`, `row-window.ts` | The row's blocks: which of them are rendered (the row window) and the spacers for the others. See [What is rendered](#what-is-rendered) |
-| `features/bitnum/` | An integer block: `bitnum.tsx`, `use-bitnum-handler.ts`, `header.tsx`, `number-input.tsx`, `bits.tsx` (the canvas bit grid), `bit-grid-tiles.ts` (its cell edges and tiles), `grid-size-observer.ts` (the grids' shared `ResizeObserver`), `bit-grid-colors.ts` (the grids' theme colours), `block-widths.ts` (minimum widths), `num-container.tsx` |
+| `features/bitnum/` | An integer block: `bitnum.tsx`, `use-bitnum-handler.ts`, `header.tsx`, `number-input.tsx`, `bits.tsx` (the canvas bit grid), `bit-grid-tiles.ts` (its cell edges and tiles), `grid-size-observer.ts` (the grids' shared `ResizeObserver`), `bit-grid-colors.ts` (the grids' theme colours), `block-widths.ts` (minimum widths), `num-container.tsx`, `float-view.ts` (a block's float lines, label strip, class tags and hover texts) |
+| `src-app/utils/float/` | The float core: the formats (`formats.ts`), decode and classify (`decode.ts`), the shortest and exact texts (`text.ts`), parsing rounded to nearest, ties to even (`parse.ts`), `nextUp`/`nextDown` and the step (`neighbours.ts`); `printToFloat` and `validateFloatNumber` for the callers |
+| `ui/hint-tooltip/` | The hover texts of the float lines and step items (a Joy `Tooltip` whose text is made when it opens) |
 | `features/colornum/` | A Color32 block: `colornum.tsx`, `color-input.tsx`, `color-info.tsx`, `header.tsx` |
 | `ui/blocks-minimap/` | The minimaps (vertical for groups, horizontal for blocks); `geometry.ts`: boxes, thumb, ratio ↔ px |
 | `ui/num-toolbar/` | A block's operation buttons and its "more" menu |
@@ -70,7 +72,7 @@ between number sheets shows the other sheet in the same view.
 | --- | --- |
 | **Resolution** (select) | 8 … 1024. See [Resolution changes](#resolution-changes) |
 | **ScrLock** (toggle) | Only shown while the rows scroll horizontally. Sets the `scroll-lock-horizontal` flag. See [Scroll](#scroll) |
-| **Formats** (chips; click opens the picker) | The formats shown under each block's main input. Picker: `A2` … `A64` (an integer in that base) and `FLOAT`; a click toggles one; the list is kept sorted (`A` entries by base, `FLOAT` first). **Reset** removes the setting (the defaults `A2`, `A8`, `A16` apply); **Clear** sets none (the chip area shows "None"). Saved as `converters` |
+| **Formats** (chips; click opens the picker) | The formats shown under each block's main input. Picker: `A2` … `A64` (an integer in that base) and the float formats `FLOAT`, `BF16` and `E5M2` (see [Float lines](#float-lines)); a click toggles one; the list is kept sorted (the float formats first, in that order, then other names, then the `A` entries by base). **Reset** removes the setting (the defaults `A2`, `A8`, `A16` apply); **Clear** sets none (the chip area shows "None"). Saved as `converters`. The calculator's pickers (Number node, Number monitor) offer `FLOAT` alone |
 | **Rows** (multi-select chips) | Row visibility: one entry per integer size below the resolution (`Int <bits>`) and `Color 32`. Removing a chip hides that row, adding it shows it. The resolution's own row is not listed and is always shown. Saved as `numberDefinitions` |
 
 The names follow D13 **(task 37, Q4)**: the formats are stored as `converters` and the rows as
@@ -156,11 +158,18 @@ From top to bottom:
    | shift-right | `>> 1`: a signed word fills with its top bit (arithmetic), an unsigned word with 0 (logical) **(R5b, Q3)** |
    | shift-right-unsigned | `>>> 1`, filling with 0 |
 
+   A word with a float line (see [Float lines](#float-lines)) has two more items at the end,
+   **one float down** (↓) and **one float up** (↑), in the format of its first float line: IEEE
+   754's `nextDown`/`nextUp` on the bit pattern. Zeros step to the smallest subnormal, the largest
+   finite value up to +∞ (−∞ up to the lowest finite value), and a NaN stays. E4M3 has no
+   infinity: at ±448 the outward step does nothing. Their hover gives the step (one ULP, a power
+   of two, in the same format's shortest text): "Next binary32 up: +7.450581e-9". On 8-bit
+   blocks they are in the "more" menu, as the operations after the fifth.
+
 4. **Converter inputs**, one per converter, when the block shows bases (all integer blocks):
    - `A<base>`: the word in that base (2–64), unsigned, uppercase for bases ≤ 36; bases 37–64 use
      `0-9A-Za-z+/` and are case sensitive. Label `"<base>:"`.
-   - `FLOAT` (label `"F:"`): the word as a float: 8-bit E4M3, 16/32/64/128/256-bit IEEE 754. Not
-     shown for words over 256 bits; read-only (locked) for words over 128 bits.
+   - `FLOAT`, `BF16`, `E5M2`: the word as a float; see [Float lines](#float-lines).
    - Other converter names, and `A` bases outside 2–64 (`A0`, `A1`, `A65`), are not shown, like
      unknown names; they stay in `converters` and are saved. The Number Monitor does the same.
    - Entries naming the same format (`A16` and `a16`, `F` and `FLOAT`; only a hand-edited file
@@ -171,9 +180,9 @@ From top to bottom:
    bits and more get taller cells. Set bits are filled with the block's set-bit colour
    (`--bitnum-selected-bit-color`, set on every block by `num-container.module.scss`, `#f9e65c`
    for every block). The grid is drawn at alpha 1 when the
-   block is focused, 0.7 otherwise. With a `FLOAT` converter and a word ≤ 256 bits, a label strip
-   above the cells marks sign, exponent and mantissa. **Clicking a cell toggles that bit**,
-   focused block or not.
+   block is focused, 0.7 otherwise. A word with a float line gets a label strip above the cells
+   that marks sign, exponent and mantissa in the format of its first float line (see
+   [Float lines](#float-lines)). **Clicking a cell toggles that bit**, focused block or not.
    - The grid renders at the device's resolution at every size. A canvas's backing store is at
      most 4,096 device px wide, so a wider grid is split at cell edges into several canvases side
      by side (tiles), each drawing only its own cells: at DPR 1 the 256-bit grid has 2, the
@@ -201,16 +210,56 @@ From top to bottom:
        scale (`estimatedTileCount`), so a tiled grid renders once on mount. A grid wider than its
        minimum (a window wider than the row's minimum) that needs more tiles adds them then.
 
+### Float lines
+
+A float format in `converters` adds a line to each word it applies to; a word it doesn't apply to
+has none, as for unknown names:
+
+| Name | Label | Words | Format |
+| --- | --- | --- | --- |
+| `FLOAT` (also `F`) | `F:` | 8 bits | OCP E4M3 ("FN": no infinity, only `S.1111.111` is NaN, ±448 the largest) |
+| | | 16, 32, 64, 128, 256 bits | IEEE 754 binary16 … binary256 |
+| `BF16` | `BF16:` | 16 bits | bfloat16 |
+| `E5M2` | `E5M2:` | 8 bits | OCP E5M2 (IEEE-like: ±∞, NaNs; no quiet bit) |
+
+- **The text** is the shortest decimal that reads back to the same bits (rounded to nearest, ties
+  to even), in JavaScript's form (positional from 1e-7 to 1e21, else `1.5e+38`), with `.0` on
+  integers as 4.1.1 printed them: `0.1`, `1.0`, `-0.0`, `Infinity`, `-Infinity`, `NaN`. In
+  formats with few mantissa bits the shortest text can be a rounder number than the value: E4M3's
+  448 reads `450.0`, binary16's 65504 `65500.0` (as NumPy prints it).
+- **`≈`**: when that text isn't the exact value, a muted `≈` follows the label (`F:≈0.1`). The
+  line's hover gives the exact decimal, complete up to 800 significant digits (every binary64
+  is); a longer one (binary128 and binary256 far from 1) is cut, with its digit count.
+- **The class**, at the end of the line in the label's style: `subnormal`, `−0`, `+∞`/`−∞`,
+  `qNaN`/`sNaN` (`NaN` in E4M3 and E5M2). Normal numbers and +0 show nothing. In a block too
+  narrow for it, it is cut with an ellipsis; the value keeps the width of its text.
+- While the line is edited, neither `≈` nor the class shows.
+- A block with a `BF16:` or `E5M2:` line gives all its lines' labels that width, so the values
+  stay in one column.
+- **The label strip** follows the first float line of the word. Each field shows its value where
+  it fits the field's width, else its name as before (`S`, `Exponent (8)`, `Mantissa (23)`;
+  without the widths on 8-bit words): `S +`/`S −`; `Exponent −4` or `Exp −4` (the unbiased
+  exponent; a subnormal's is the smallest normal exponent); `Mantissa 1.6` (the significand,
+  1.f or 0.f, in the same format's shortest text). Zeros, infinities and NaNs keep the names
+  of the exponent and mantissa. A hover on a field gives its bits: the sign; the exponent field,
+  biased and unbiased (`01111011 = 123 − 127 = −4`); the mantissa field and the significand in
+  binary and as an exact decimal (a NaN: quiet or signaling and its payload).
+
 ### Editing a value
 
-- Inputs are editable only in the focused block (and the locked float input never). In other
-  blocks they are read-only and swallow keys other than arrows, Tab, Home and End.
+- Inputs are editable only in the focused block. In other blocks they are read-only and swallow
+  keys other than arrows, Tab, Home and End.
 - Typing marks the input as edited (styled); nothing is written yet.
 - **Enter** validates and writes: integer inputs accept the base's digits (with an optional `0b`,
   `0o` or `0x` prefix in bases 2, 8 and 16), a leading `-` only in decimal, and the range of the
   word (signed range when the word is signed; converters are always unsigned). An invalid entry
-  shows a warning snackbar and stays in the input. The float input accepts a float and writes its
-  encoding.
+  shows a warning snackbar and stays in the input. A float line accepts a decimal (`0.1`,
+  `-12.5e-3`, `.5`), a hex float (`0x1.8p3`), `inf`/`infinity` and `nan` with an optional sign,
+  and `-0`, in any case. It writes the nearest float (ties to even, exact at every width); when
+  that isn't the number typed, an info snackbar gives the value stored ("Stored as the nearest
+  binary32: 0.100000001490116119384765625", cut after 60 digits). A number beyond the largest
+  finite value after rounding is refused (warning), as is `inf` in E4M3; a number too small
+  rounds to ±0. Float lines are editable at every width (128 and 256 bits too).
 - **Escape** and leaving the input (blur) restore the shown value: the float text in the float
   input, the digits of its base in the others.
 - There is no clipboard feature of its own: copy and paste are the native ones of the text
@@ -423,8 +472,13 @@ Choosing a resolution:
 | No sheets | The welcome text with "Create Document" and "Open Document" |
 | No converters (Clear) | Blocks show only the main input; the chip area shows "None" |
 | Unknown converter names, `A` bases outside 2–64 | Kept and saved; not shown |
-| `FLOAT` and words over 256 bits | No float input; no float labels on the grid |
-| `FLOAT` and words of 256 bits | Shown, read-only |
+| `FLOAT` and words over 256 bits | No float line; no float labels on the grid; no step items |
+| `FLOAT` and words of 128 and 256 bits | Shown and editable |
+| `BF16` on words other than 16 bits, `E5M2` on words other than 8 bits | No line (like an unknown name); the other float lines show |
+| `FLOAT` and `BF16` (or `E5M2`) on the same word | Both lines, in the stored order; the label strip and the step items follow the first |
+| `BF16`, `E5M2` in a document opened in 4.1.1 | Kept and saved, not shown (unknown names); the chip area lists them |
+| No float format | The block, its toolbar and its grid as without this feature |
+| E4M3 at ±448 | The outward step item does nothing (no infinity) |
 | All smaller rows hidden | Only the resolution's own row (and nothing else) |
 | 8-bit sheet | One block, no colour row; the 8-bit block toolbar shows 5 operations |
 | 1024-bit sheet | 287 blocks, of which 37–51 are rendered (see [What is rendered](#what-is-rendered)), rows 17,920 px wide; bit grid labels rotated; the 256-, 512- and 1024-bit grids tiled; the 128-, 256- and 512-bit main inputs keep to the visible part of their rows; the 512- and 1024-bit decimal values are longer than the visible width and show their start |
