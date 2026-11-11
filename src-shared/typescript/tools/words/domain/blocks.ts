@@ -103,6 +103,17 @@ export const BitOperations = {
   HalfAdder: 'half-adder',
   FullAdder: 'full-adder',
   Mux: 'mux',
+  // Float arithmetic (4.2, FLOAT_OPERATION.md "Arithmetic")
+  FloatAdd: 'float-add',
+  FloatSub: 'float-sub',
+  FloatMul: 'float-mul',
+  FloatDiv: 'float-div',
+  FloatSqrt: 'float-sqrt',
+  FloatFma: 'float-fma',
+  FloatNegate: 'float-negate',
+  FloatAbsolute: 'float-absolute',
+  FloatMin: 'float-min',
+  FloatMax: 'float-max',
 } as const;
 
 export type BitOperationName = keyof typeof BitOperations;

@@ -8,6 +8,7 @@ import {
   hasUnknownKind,
   isOpaqueNode,
   NodeV2,
+  OPERATION_FLAGS,
   parseDocument,
   serializeDocument,
   toDocumentJson,
@@ -436,6 +437,187 @@ describe('document codec: v2', () => {
         expect(isOpaqueNode(firstNode(doc))).toBe(false);
         expect(written(doc)).toEqual({ ...sext, operation });
       }
+    });
+  });
+
+  describe('the float operations (FLOAT_OPERATION.md, "Format", T2)', () => {
+    const fadd = { id: 'o', type: 'operation', x: 0, y: 0, operation: 'float-add' };
+    const firstNode = (doc: DocumentV2) => (doc.sheets[0] as { nodes: NodeV2[] }).nodes[0];
+    const written = (doc: DocumentV2) =>
+      (JSON.parse(serializeDocument(doc)).sheets[0] as { nodes: object[] }).nodes[0];
+    const refused = { success: false, error: { code: 'notToolDocument' } };
+    const FLOAT_IDS = [
+      'float-add',
+      'float-sub',
+      'float-mul',
+      'float-div',
+      'float-sqrt',
+      'float-fma',
+      'float-negate',
+      'float-absolute',
+      'float-min',
+      'float-max',
+    ];
+    const FORMATS = [
+      'e4m3',
+      'e5m2',
+      'binary16',
+      'bfloat16',
+      'binary32',
+      'binary64',
+      'binary128',
+      'binary256',
+    ];
+
+    it('knows the ten arithmetic ids, on Auto with no field', () => {
+      for (const operation of FLOAT_IDS) {
+        const doc = read(v2Calculator([{ ...fadd, operation }]));
+        expect(isOpaqueNode(firstNode(doc))).toBe(false);
+        expect(written(doc)).toEqual({ ...fadd, operation });
+      }
+    });
+
+    it('reads every format on every float id and writes it back', () => {
+      for (const operation of FLOAT_IDS) {
+        for (const format of FORMATS) {
+          const doc = read(v2Calculator([{ ...fadd, operation, format }]));
+          expect(firstNode(doc)).toEqual({ ...fadd, operation, format });
+          expect(written(doc)).toEqual({ ...fadd, operation, format });
+        }
+      }
+    });
+
+    it('reads rounding on the six rounding ids and drops it on the four exact ones', () => {
+      for (const operation of FLOAT_IDS) {
+        const rounds = !['float-negate', 'float-absolute', 'float-min', 'float-max'].includes(
+          operation
+        );
+        for (const rounding of ['toward-zero', 'up', 'down']) {
+          const doc = read(v2Calculator([{ ...fadd, operation, rounding }]));
+          const expected = rounds ? { ...fadd, operation, rounding } : { ...fadd, operation };
+          expect(firstNode(doc)).toEqual(expected);
+          expect(written(doc)).toEqual(expected);
+        }
+      }
+    });
+
+    it('nearest-even is the meaning when absent: read, never written', () => {
+      const doc = read(v2Calculator([{ ...fadd, rounding: 'nearest-even' }]));
+      expect(firstNode(doc)).toEqual({ ...fadd, rounding: 'nearest-even' });
+      expect(written(doc)).toEqual(fadd);
+    });
+
+    it('drops each float field on the operations it does not apply to', () => {
+      // `targetFormat` is FCVT's and `unsigned` FTOI's (T3): dropped on the arithmetic
+      const doc = read(v2Calculator([{ ...fadd, targetFormat: 'binary64', unsigned: true }]));
+      expect(firstNode(doc)).toEqual(fadd);
+      expect(written(doc)).toEqual(fadd);
+      // every float field is dropped on an integer operation, an unknown string included
+      const add = { ...fadd, operation: 'add' };
+      for (const fields of [
+        { format: 'binary32' },
+        { format: 'fp6' },
+        { rounding: 'up' },
+        { rounding: 'ties-away' },
+        { targetFormat: 'binary80' },
+        { unsigned: true },
+      ]) {
+        const integer = read(v2Calculator([{ ...add, ...fields }]));
+        expect(isOpaqueNode(firstNode(integer))).toBe(false);
+        expect(firstNode(integer)).toEqual(add);
+        expect(written(integer)).toEqual(add);
+      }
+    });
+
+    it('a format, targetFormat or rounding string this build does not know: opaque, written back byte-equal', () => {
+      for (const fields of [
+        { format: 'fp6' },
+        { format: 'binary80' },
+        { format: 'Binary32' },
+        { rounding: 'ties-away' },
+        { targetFormat: 'fp4' },
+        { format: 'binary32', rounding: 'stochastic' },
+      ]) {
+        const text = JSON.stringify(
+          v2Calculator(
+            [
+              {
+                id: 'n',
+                type: 'number',
+                x: 0,
+                y: 0,
+                refId: null,
+                int: '0x0',
+                intResolution: 32,
+                signMap: {},
+              },
+              { ...fadd, ...fields, flags: ['inexact', 'carry', 'mystery'] },
+              MON,
+            ],
+            [
+              { from: { node: 'n', port: 'output' }, to: { node: 'o', port: 'input-a' } },
+              { from: { node: 'o', port: 'inexact' }, to: { node: 'mon', port: 'input' } },
+            ]
+          ),
+          null,
+          2
+        );
+        const doc = read(text);
+        const nodes = (doc.sheets[0] as { nodes: NodeV2[] }).nodes;
+        expect(nodes.map(isOpaqueNode)).toEqual([false, true, false]);
+        expect(hasUnknownKind(nodes[1])).toBe(true);
+        expect((doc.sheets[0] as { edges: object[] }).edges).toHaveLength(2);
+        expect(serializeDocument(doc)).toBe(text);
+      }
+    });
+
+    it('a format, targetFormat, rounding or unsigned that is not of its type refuses the document', () => {
+      for (const fields of [
+        { format: 32 },
+        { format: null },
+        { format: ['binary32'] },
+        { targetFormat: 64 },
+        { rounding: 0 },
+        { rounding: {} },
+        { unsigned: 'yes' },
+      ]) {
+        expect(parseDocument(v2Calculator([{ ...fadd, ...fields }]))).toEqual(refused);
+        // on an integer operation too, as any invalid field (`wrap: 'true'`) is
+        expect(parseDocument(v2Calculator([{ ...fadd, operation: 'add', ...fields }]))).toEqual(
+          refused
+        );
+      }
+    });
+
+    it('reads the four IEEE flags, writes them in OPERATION_FLAGS order after carry, borrow, overflow', () => {
+      const doc = read(
+        v2Calculator([
+          {
+            ...fadd,
+            operation: 'float-div',
+            flags: ['inexact', 'mystery', 'divide-by-zero', 'overflow', 'underflow', 'invalid'],
+          },
+        ])
+      );
+      expect(firstNode(doc)).toMatchObject({
+        flags: ['inexact', 'divide-by-zero', 'overflow', 'underflow', 'invalid'],
+      });
+      // the reader keeps the stored order; the app writes `OPERATION_FLAGS` order (setOperationFlags)
+      expect([...OPERATION_FLAGS].slice(3)).toEqual([
+        'invalid',
+        'divide-by-zero',
+        'underflow',
+        'inexact',
+      ]);
+    });
+
+    it('the existing documents read as before: no float field appears on an integer node', () => {
+      const doc = read(
+        v2Calculator([{ ...fadd, operation: 'add', wrap: true, flags: ['carry', 'overflow'] }])
+      );
+      expect(Object.keys(firstNode(doc)).sort()).toEqual(
+        ['flags', 'id', 'operation', 'type', 'wrap', 'x', 'y'].sort()
+      );
     });
   });
 

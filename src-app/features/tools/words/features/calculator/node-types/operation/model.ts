@@ -4,7 +4,9 @@ import type { OperationFlag, Resolution } from '@shared/format/document';
 import { numberToAZBase } from '@utils/string';
 import { BitIntResolution, BitOperation, BitOperations } from '@shared/tools/words/domain/blocks';
 import { CalculatorNode, CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
-import type { ConnectionPointDefinition } from '../../helpers/connection-helpers';
+import { FLOAT_FORMATS, type FloatFormatName } from '@utils/float/formats';
+import { floatText } from '@utils/float/text';
+import type { ConnectionPointDefinition, PortDescription } from '../../helpers/connection-helpers';
 import type { ComputedValue, PortValues } from '../../hooks/use-node-values';
 import type { NodeInputs, NodeKindModel } from '../types';
 import {
@@ -23,6 +25,14 @@ import {
   operationFunctions,
   targetWidthOf,
 } from './operations';
+import { FloatOperation, floatOperandPorts, isFloatOperation } from './float-operations';
+import {
+  autoFloatFormatForBits,
+  floatIssueDescription,
+  FloatResolution,
+  floatSettingOf,
+  resolveFloatFormat,
+} from './float-format';
 
 /** One kind for every operation; `operation` is the node's data */
 export type OperationNode = Extract<CalculatorNode, { type: typeof CalculatorNodeTypes.Operation }>;
@@ -337,7 +347,26 @@ const FLAG_PORTS: Record<OperationFlag, { mark: string; tooltip: TranslationKey 
   carry: { mark: 'CY', tooltip: 'tools.words.nodes.operationPort.carryOut' },
   borrow: { mark: 'BW', tooltip: 'tools.words.nodes.operationPort.borrowOut' },
   overflow: { mark: 'OV', tooltip: 'tools.words.nodes.operationPort.resultDoesNotFit' },
+  // the IEEE flags (FLOAT_OPERATION.md, "Flags"): RISC-V's `fflags` marks
+  invalid: { mark: 'NV', tooltip: 'tools.words.nodes.operationPort.floatInvalid' },
+  'divide-by-zero': { mark: 'DZ', tooltip: 'tools.words.nodes.operationPort.floatDivideByZero' },
+  underflow: { mark: 'UF', tooltip: 'tools.words.nodes.operationPort.floatUnderflow' },
+  inexact: { mark: 'NX', tooltip: 'tools.words.nodes.operationPort.floatInexact' },
 };
+
+/**
+ * A float node's `overflow` keeps the integer flag's id and meaning - the result does not fit -
+ * with IEEE's mark and tooltip: the mark comes from the operation's family, not from the id
+ */
+const FLOAT_OVERFLOW = {
+  mark: 'OF',
+  tooltip: 'tools.words.nodes.operationPort.floatOverflow',
+} as const satisfies { mark: string; tooltip: TranslationKey };
+
+/** A flag port's mark and tooltip on `operation` */
+function flagPortOf(flag: OperationFlag, operation: BitOperation) {
+  return flag === 'overflow' && isFloatOperation(operation) ? FLOAT_OVERFLOW : FLAG_PORTS[flag];
+}
 
 /** The shift and rotate `carry` says what bit it is, not just "Carry out" (spec tooltip table) */
 const FLAG_TOOLTIP_OVERRIDES: Partial<
@@ -354,12 +383,17 @@ const FLAG_TOOLTIP_OVERRIDES: Partial<
 
 /** The flag's word in the body; the row reads e.g. `Carry (CY)` (OPERATION.md, "Flags") */
 export function operationFlagLabelKey(flag: OperationFlag): TranslationKey {
-  return `tools.words.nodes.operationFlag.${flag}`;
+  return flag === 'divide-by-zero'
+    ? 'tools.words.nodes.operationFlag.divideByZero'
+    : `tools.words.nodes.operationFlag.${flag}`;
 }
 
-/** The flag's mark in the row text; marks stay English like every port label */
-export function operationFlagMark(flag: OperationFlag): string {
-  return FLAG_PORTS[flag].mark;
+/**
+ * The flag's mark in the row text; marks stay English like every port label. A float node's
+ * `overflow` reads `OF` (FLOAT_OPERATION.md, "Ports")
+ */
+export function operationFlagMark(flag: OperationFlag, operation: BitOperation): string {
+  return flagPortOf(flag, operation).mark;
 }
 
 /** The id of the body row a flag's dot is anchored to (the anchorRefs key) */
@@ -384,9 +418,115 @@ function flagPortDefinitions(node: OperationNode): ConnectionPointDefinition[] {
     anchorVerticalAlign: 'center',
     dataType: 'number',
     description: {
-      key: FLAG_TOOLTIP_OVERRIDES[node.operation]?.[flag] ?? FLAG_PORTS[flag].tooltip,
+      key:
+        FLAG_TOOLTIP_OVERRIDES[node.operation]?.[flag] ?? flagPortOf(flag, node.operation).tooltip,
     },
   }));
+}
+
+/**
+ * The float operations' receivers (FLOAT_OPERATION.md, "Ports"): a word where the order matters
+ * (`VALUE`/`MINUS`, `DIVIDEND`/`DIVISOR`, `ADDEND`), letters where it doesn't, and the tooltips
+ * of "Tooltips, per operation"
+ */
+const FLOAT_PORTS: Record<
+  FloatOperation,
+  { receivers: [label: string, tooltip: TranslationKey][]; output: TranslationKey }
+> = {
+  [BitOperations.FloatAdd]: {
+    receivers: [
+      ['A', 'tools.words.nodes.operationPort.firstValue'],
+      ['B', 'tools.words.nodes.operationPort.secondValue'],
+    ],
+    output: 'tools.words.nodes.operationPort.floatSum',
+  },
+  [BitOperations.FloatSub]: {
+    receivers: [
+      ['VALUE', 'tools.words.nodes.operationPort.minuend'],
+      ['MINUS', 'tools.words.nodes.operationPort.subtrahend'],
+    ],
+    output: 'tools.words.nodes.operationPort.floatDifference',
+  },
+  [BitOperations.FloatMul]: {
+    receivers: [
+      ['A', 'tools.words.nodes.operationPort.firstValue'],
+      ['B', 'tools.words.nodes.operationPort.secondValue'],
+    ],
+    output: 'tools.words.nodes.operationPort.floatProduct',
+  },
+  [BitOperations.FloatDiv]: {
+    receivers: [
+      ['DIVIDEND', 'tools.words.nodes.operationPort.dividend'],
+      ['DIVISOR', 'tools.words.nodes.operationPort.divisor'],
+    ],
+    output: 'tools.words.nodes.operationPort.floatQuotient',
+  },
+  [BitOperations.FloatSqrt]: {
+    receivers: [['A', 'tools.words.nodes.operationPort.value']],
+    output: 'tools.words.nodes.operationPort.squareRoot',
+  },
+  [BitOperations.FloatFma]: {
+    receivers: [
+      ['A', 'tools.words.nodes.operationPort.firstFactor'],
+      ['B', 'tools.words.nodes.operationPort.secondFactor'],
+      ['ADDEND', 'tools.words.nodes.operationPort.addend'],
+    ],
+    output: 'tools.words.nodes.operationPort.fusedResult',
+  },
+  [BitOperations.FloatNegate]: {
+    receivers: [['A', 'tools.words.nodes.operationPort.value']],
+    output: 'tools.words.nodes.operationPort.result',
+  },
+  [BitOperations.FloatAbsolute]: {
+    receivers: [['A', 'tools.words.nodes.operationPort.value']],
+    output: 'tools.words.nodes.operationPort.result',
+  },
+  [BitOperations.FloatMin]: {
+    receivers: [
+      ['A', 'tools.words.nodes.operationPort.firstValue'],
+      ['B', 'tools.words.nodes.operationPort.secondValue'],
+    ],
+    output: 'tools.words.nodes.operationPort.theSmaller',
+  },
+  [BitOperations.FloatMax]: {
+    receivers: [
+      ['A', 'tools.words.nodes.operationPort.firstValue'],
+      ['B', 'tools.words.nodes.operationPort.secondValue'],
+    ],
+    output: 'tools.words.nodes.operationPort.theLarger',
+  },
+};
+
+/**
+ * A float operation's receivers at the integer positions: one input in the middle, two at 0.35 and
+ * 0.65, and `FMA`'s three spread as the full adder's (0.25, 0.55, 0.85). The dot of an operand of
+ * the wrong width or format turns red; its tooltip says why, from the values
+ * (`floatInvalidDescriptions`)
+ */
+function floatReceiverDefinitions(operation: FloatOperation): ConnectionPointDefinition[] {
+  const ports = floatOperandPorts(operation);
+  // the integer operations' own numbers: unary 0.5, binary 0.35 / 0.65, the full adder's formula
+  const y = (i: number) =>
+    ports.length === 1 ? 0.5 : ports.length === 2 ? [0.35, 0.65][i] : 0.25 + (i / 2) * 0.6;
+  return FLOAT_PORTS[operation].receivers.map(([label, key], i) => ({
+    id: ports[i],
+    type: 'receiver' as const,
+    x: 0,
+    y: y(i),
+    dataType: 'number',
+    label,
+    description: { key },
+  }));
+}
+
+/** A float node's format, read from its operands (FLOAT_OPERATION.md, "Format and width") */
+function floatResolutionOf(
+  node: OperationNode,
+  operation: FloatOperation,
+  read: (port: string) => ComputedValue
+): FloatResolution {
+  const operands = new Map(floatOperandPorts(operation).map(port => [port, read(port)]));
+  return resolveFloatFormat(operation, node.format, operands);
 }
 
 export const operationModel: NodeKindModel<'operation', OperationNode, OperationCreateOptions> = {
@@ -420,7 +560,9 @@ export const operationModel: NodeKindModel<'operation', OperationNode, Operation
       COMPARE_WIDTH_PORT_TOOLTIPS[operation] ??
       COMPOSITE_PORT_TOOLTIPS[operation];
     const result: ConnectionPointDefinition['description'] = {
-      key: tooltips?.output ?? 'tools.words.nodes.operationPort.result',
+      key: isFloatOperation(operation)
+        ? FLOAT_PORTS[operation].output
+        : (tooltips?.output ?? 'tools.words.nodes.operationPort.result'),
     };
 
     definitions.push({
@@ -449,8 +591,12 @@ export const operationModel: NodeKindModel<'operation', OperationNode, Operation
       });
     }
 
+    // The float operations' receivers (FLOAT_OPERATION.md, "Ports")
+    if (isFloatOperation(operation)) {
+      definitions.push(...floatReceiverDefinitions(operation));
+    }
     // Unary operations (NOT, negate, absolute, counting, width and sign) have one input
-    if (isUnaryOperation(operation)) {
+    else if (isUnaryOperation(operation)) {
       definitions.push({
         id: 'input-a',
         type: 'receiver',
@@ -610,6 +756,11 @@ export const operationModel: NodeKindModel<'operation', OperationNode, Operation
       const value = ports?.get(port);
       return value === undefined ? null : value;
     };
+    // A float operand of the wrong width or format, or A with no format on Auto: its dot is red
+    // and there is no result (FLOAT_OPERATION.md, "Invalid and empty")
+    if (isFloatOperation(node.operation)) {
+      return [...floatResolutionOf(node, node.operation, at).issues.keys()];
+    }
     switch (node.operation) {
       // `div` or `mod` with zero at B: invalid, B's dot red, no result (OPERATION.md)
       case BitOperations.Div:
@@ -711,8 +862,56 @@ function computeOperation(node: OperationNode, inputs: NodeInputs): OperationOut
     data: isMuxOperation(node.operation)
       ? AND_OR_XOR_INPUTS.slice(0, clampedInputCount(node)).map(port => inputs.value(port))
       : [],
+    // FMA's ADDEND, and the format and rounding a float operation computes in
+    c: inputs.value('input-c'),
+    float: isFloatOperation(node.operation)
+      ? floatSettingOf(
+          floatResolutionOf(node, node.operation, port => inputs.value(port)),
+          node.rounding
+        )
+      : null,
   };
   return compute(operands);
+}
+
+/** What the body's format control shows (FLOAT_OPERATION.md, "Format and width") */
+export interface FloatFormatControlState {
+  /** The stored format; `null` is Auto */
+  stored: FloatFormatName | null;
+  /** The format Auto resolves to (`Auto · binary32`); `null` while unresolved or with none */
+  auto: FloatFormatName | null;
+  /** A's width, to mute the formats that don't fit it; `null` with no value on A */
+  aBits: number | null;
+}
+
+/** The format control's state of a float operation; `null` for every other operation */
+export function floatFormatControlFor(
+  node: OperationNode,
+  ports: PortValues | undefined
+): FloatFormatControlState | null {
+  if (!isFloatOperation(node.operation)) return null;
+  const a = ports?.get('input-a') ?? null;
+  const auto =
+    a === null ? null : a.float ? FLOAT_FORMATS[a.float] : autoFloatFormatForBits(a.bits);
+  return { stored: node.format ?? null, auto: auto?.name ?? null, aBits: a?.bits ?? null };
+}
+
+/**
+ * The red dots' tooltips of a float node, by port id: why each operand can't be read in the
+ * node's format ("A 16-bit value; binary32 is 32 bits"). The model's ports carry no
+ * `invalidDescription` for them, since the text depends on the values that arrive.
+ */
+export function floatInvalidDescriptions(
+  node: OperationNode,
+  ports: PortValues | undefined
+): Map<string, PortDescription> {
+  const descriptions = new Map<string, PortDescription>();
+  if (!isFloatOperation(node.operation)) return descriptions;
+  const resolution = floatResolutionOf(node, node.operation, port => ports?.get(port) ?? null);
+  for (const [port, issue] of resolution.issues) {
+    descriptions.set(port, floatIssueDescription(issue));
+  }
+  return descriptions;
 }
 
 /** The flag's plain-English word in the copy text (models do not translate) */
@@ -720,6 +919,10 @@ const FLAG_COPY_WORDS: Record<OperationFlag, string> = {
   carry: 'Carry',
   borrow: 'Borrow',
   overflow: 'Overflow',
+  invalid: 'Invalid',
+  'divide-by-zero': 'Divide by zero',
+  underflow: 'Underflow',
+  inexact: 'Inexact',
 };
 
 /**
@@ -736,7 +939,14 @@ export function operationCopyText(
   const mask = (1n << BigInt(value.bits)) - 1n;
   const pattern = value.value & mask;
   const top = 1n << BigInt(value.bits - 1);
-  const shown = value.signed && (pattern & top) !== 0n ? pattern - (mask + 1n) : pattern;
+  // A float result copies the text the body shows, without the `≈`: the shortest text reads back
+  // to the same bits, so the line names the value exactly (FLOAT_OPERATION.md, "More menu")
+  const shown =
+    value.float !== undefined
+      ? floatText(pattern, FLOAT_FORMATS[value.float]).text
+      : value.signed && (pattern & top) !== 0n
+        ? pattern - (mask + 1n)
+        : pattern;
   const lines = [`Value: ${shown}`];
   // `HA` and `FA` copy the Carry row under the sum, as the flag lines below do (GATES.md,
   // "Half adder"); the carry is unsigned, so its pattern is the number

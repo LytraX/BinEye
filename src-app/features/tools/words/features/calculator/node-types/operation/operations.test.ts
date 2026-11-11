@@ -1596,8 +1596,16 @@ describe('the raisable-flag table and flagsFor', () => {
     expect(flagPortValue(undefined)).toEqual({ value: 0n, bits: 1, signed: false });
   });
 
-  it('OPERATION_FLAGS is carry, borrow, overflow', () => {
-    expect([...OPERATION_FLAGS]).toEqual(['carry', 'borrow', 'overflow']);
+  it('OPERATION_FLAGS is carry, borrow, overflow, then the four IEEE flags (FLOAT_OPERATION.md)', () => {
+    expect([...OPERATION_FLAGS]).toEqual([
+      'carry',
+      'borrow',
+      'overflow',
+      'invalid',
+      'divide-by-zero',
+      'underflow',
+      'inexact',
+    ]);
   });
 });
 
@@ -1640,8 +1648,8 @@ describe('compute emits the result and the flag ports', () => {
     expect([...on.keys()]).toEqual(['output', 'carry']);
   });
 
-  it('the table still has one function per stored id: the thirty-four of spec 1, the three gates of GATES.md and the three composites', () => {
-    expect(Object.keys(operationFunctions)).toHaveLength(40);
+  it('the table still has one function per stored id: the thirty-four of spec 1, the three gates of GATES.md, the three composites and the ten float arithmetic operations', () => {
+    expect(Object.keys(operationFunctions)).toHaveLength(50);
   });
 });
 

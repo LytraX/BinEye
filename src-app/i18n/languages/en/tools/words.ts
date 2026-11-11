@@ -183,6 +183,17 @@ export default {
       'half-adder': 'HA',
       'full-adder': 'FA',
       mux: 'MUX',
+      // float (FLOAT_OPERATION.md)
+      'float-add': 'FADD',
+      'float-sub': 'FSUB',
+      'float-mul': 'FMUL',
+      'float-div': 'FDIV',
+      'float-sqrt': 'FSQRT',
+      'float-fma': 'FMA',
+      'float-negate': 'FNEG',
+      'float-absolute': 'FABS',
+      'float-min': 'FMIN',
+      'float-max': 'FMAX',
     },
     // The names behind the symbols: palette entries only, never a node header or an export
     operationNames: {
@@ -232,14 +243,26 @@ export default {
       'half-adder': 'Half adder',
       'full-adder': 'Full adder',
       mux: 'Multiplexer',
+      // float
+      'float-add': 'Add',
+      'float-sub': 'Subtract',
+      'float-mul': 'Multiply',
+      'float-div': 'Divide',
+      'float-sqrt': 'Square root',
+      'float-fma': 'Fused multiply-add',
+      'float-negate': 'Negate',
+      'float-absolute': 'Absolute',
+      'float-min': 'Minimum',
+      'float-max': 'Maximum',
     },
-    // The five operation menu buttons on toolbar bar 1
+    // The six operation menu buttons on toolbar bar 1
     operationsMenu: {
       logic: 'Logic',
       math: 'Math',
       bits: 'Bits',
       compare: 'Compare',
       width: 'Width',
+      float: 'Float',
     },
     // The operations' port tooltips (the translatable half of a port)
     operationPort: {
@@ -288,6 +311,23 @@ export default {
       muxInput: 'Sent on when SEL picks this input',
       muxSelect: 'Which input to send on, 0 is the top one',
       selectedValue: 'The selected value',
+      // float (FLOAT_OPERATION.md, "Tooltips, per operation")
+      floatSum: 'Sum, rounded',
+      floatDifference: 'Difference, rounded',
+      floatProduct: 'Product, rounded',
+      floatQuotient: 'Quotient, rounded',
+      squareRoot: 'Square root, rounded',
+      firstFactor: 'First factor',
+      secondFactor: 'Second factor',
+      addend: 'Value added to the product',
+      fusedResult: 'A × B + ADDEND, rounded once',
+      // the float flag ports
+      floatInvalid:
+        'No meaningful result: 0/0, ∞ − ∞, 0 × ∞, the root of a negative number, a signaling NaN, or an integer out of range',
+      floatDivideByZero: 'A nonzero number divided by zero',
+      floatOverflow: 'The rounded result is beyond the largest finite value',
+      floatUnderflow: 'The result is tiny (below the smallest normal, after rounding) and inexact',
+      floatInexact: 'The result was rounded: it differs from the exact one',
     },
     // The body's amount control (OPERATION.md, "Amounts")
     operationAmount: 'Amount',
@@ -305,6 +345,26 @@ export default {
       carry: 'Carry',
       borrow: 'Borrow',
       overflow: 'Overflow',
+      // the IEEE flags (FLOAT_OPERATION.md, "Flags"); a float node reads `Overflow (OF)`
+      invalid: 'Invalid',
+      divideByZero: 'Divide by zero',
+      underflow: 'Underflow',
+      inexact: 'Inexact',
+    },
+    // A float operation's format control (FLOAT_OPERATION.md, "Format and width"); the format
+    // names (binary32, bfloat16, E4M3) are names, not words, and are not translated
+    floatFormat: 'Format',
+    floatFormatAuto: 'Auto',
+    floatFormatAutoResolved: 'Auto · {{format}}',
+    /** The muted width beside each format in the list */
+    floatFormatOption: '{{bits}} bits',
+    // A rounding float operation's rounding row (FLOAT_OPERATION.md, "Rounding")
+    floatRounding: 'Rounding',
+    floatRoundingMode: {
+      nearestEven: 'Nearest, ties to even',
+      towardZero: 'Toward zero',
+      up: 'Up (toward +∞)',
+      down: 'Down (toward −∞)',
     },
     // The body's width switch (OPERATION.md, "Width")
     operationWrap: 'Wrap at input width',
@@ -318,6 +378,10 @@ export default {
       bitOutOfRange: "Bit is past the value's width",
       noSetBit: 'No bit is set',
       noSuchInput: 'No input with this number',
+      // a float operand that can't be read in the node's format (FLOAT_OPERATION.md)
+      formatWidth: 'A {{bits}}-bit value; {{format}} is {{formatBits}} bits',
+      formatTag: 'This value is {{tag}}; the node reads {{format}}',
+      noFormat: 'No float format has {{bits}} bits',
     },
   },
 };

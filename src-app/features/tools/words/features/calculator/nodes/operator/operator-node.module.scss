@@ -93,12 +93,19 @@
   font-size: 0.75rem;
 }
 
-/* The target-width list marks A's own width beside it, in the same quiet tone as the range */
-.targetOfA {
+/* The target-width list marks A's own width beside it, in the same quiet tone as the range; the
+   float format list gives each format's width in the same column (FLOAT_OPERATION.md) */
+.targetOfA,
+.optionNote {
   margin-inline-start: auto;
   padding-inline-start: 12px;
   color: var(--joy-palette-text-tertiary);
   font-size: 0.75rem;
+}
+
+/* A float format that doesn't fit A's width: muted in the list, still selectable */
+.formatMuted {
+  color: var(--joy-palette-text-tertiary);
 }
 
 /* The gate or shift icon in the body's top-right corner (GATES.md, "Gate icons"). The kind's

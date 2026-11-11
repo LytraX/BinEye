@@ -2,6 +2,8 @@ import { i18n } from '@i18n';
 import { BitIntResolution, BlockType } from '@shared/tools/words/domain/blocks';
 import { printToBase } from '@utils/integer/convert';
 import { printToFloat } from '@utils/float/convert';
+import { FLOAT_FORMATS, FloatFormat, FloatFormatName } from '@utils/float/formats';
+import { floatText } from '@utils/float/text';
 import { FloatStandard } from '@utils/float/types';
 
 /** Get number of bits required to represent the value */
@@ -263,6 +265,29 @@ export interface CompactNumberDisplayOptions {
   intValue: bigint;
   bits?: BitIntResolution;
   signed?: boolean;
+  /**
+   * A float view's format, when the value says which (a float result's tag, FLOAT_OPERATION.md
+   * "The format tag"); without it a float reads in its width's default, E4M3 at 8 bits
+   */
+  floatFormat?: FloatFormatName;
+}
+
+/**
+ * The chip naming a float format (FLOAT_OPERATION.md, "The node body"): `FLOAT 32` for the IEEE
+ * binary formats (the FLOAT chip), and `BF16`, `E4M3`, `E5M2` for the others, as the bits sheet's
+ * line labels name them
+ */
+export function floatFormatChip(format: FloatFormat): string {
+  switch (format.name) {
+    case 'bfloat16':
+      return 'BF16';
+    case 'e4m3':
+      return 'E4M3';
+    case 'e5m2':
+      return 'E5M2';
+    default:
+      return `FLOAT ${format.bits}`;
+  }
 }
 
 /** The bits and sign a compact number view shows: the given ones, or picked for the value */
@@ -284,11 +309,15 @@ export function compactNumberText({
   intValue,
   bits,
   signed,
+  floatFormat,
 }: Omit<CompactNumberDisplayOptions, 'bits' | 'signed'> & {
   bits: BitIntResolution;
   signed: boolean;
 }): string {
   if (type === 'float') {
+    if (floatFormat !== undefined && FLOAT_FORMATS[floatFormat].bits === bits) {
+      return floatText(intValue & ((1n << BigInt(bits)) - 1n), FLOAT_FORMATS[floatFormat]).text;
+    }
     const floatMode: FloatStandard = bits === 8 ? 'E4M3' : 'IEEE754';
     return printToFloat(intValue, bits, floatMode);
   }
@@ -305,6 +334,7 @@ export function compactNumberLabels({
   showBits,
   showBase,
   showSign,
+  floatFormat,
 }: {
   type: BlockType;
   base: number;
@@ -313,10 +343,15 @@ export function compactNumberLabels({
   showBits: boolean;
   showBase: boolean;
   showSign: boolean;
+  floatFormat?: FloatFormatName;
 }): { bits?: string; base?: string; sign?: string } {
+  const floatChip =
+    floatFormat !== undefined && FLOAT_FORMATS[floatFormat].bits === bits
+      ? floatFormatChip(FLOAT_FORMATS[floatFormat])
+      : `FLOAT ${bits}`;
   return {
     bits: showBits ? `${bits} BIT` : undefined,
-    base: showBase ? (type === 'integer' ? `BASE ${base}` : `FLOAT ${bits}`) : undefined,
+    base: showBase ? (type === 'integer' ? `BASE ${base}` : floatChip) : undefined,
     sign: showSign && type !== 'float' ? getSignLabel(signed) : undefined,
   };
 }

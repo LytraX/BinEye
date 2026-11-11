@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { BitIntResolution } from '@shared/tools/words/domain/blocks';
+import type { FloatFormatName } from '@utils/float/formats';
 import { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import { Edge, getNodeLoops, nodeEdges, topologicalOrder } from '../graph/edges';
 import { isKind, modelOf } from '../node-types/models';
@@ -9,8 +10,17 @@ import type { NodeInputs, NumberReferences } from '../node-types/types';
  * A computed value: a bit pattern, its width, and the sign it is read with. `signed` is set by the
  * producer (a Number node by its sign setting, other kinds by the rule in OPERATION.md
  * "Signedness"); it is never stored. See OPERATION.md.
+ *
+ * `float` is the format of a float result (FLOAT_OPERATION.md, "The format tag"): set by the float
+ * operations on every float result, never stored, and absent on every other value. At 16 and 8
+ * bits the width doesn't say which format a pattern is in; the tag does.
  */
-export type ComputedValue = { value: bigint; bits: BitIntResolution; signed: boolean } | null;
+export type ComputedValue = {
+  value: bigint;
+  bits: BitIntResolution;
+  signed: boolean;
+  float?: FloatFormatName;
+} | null;
 
 /**
  * Values of one node's ports, by port id. A connected receiver holds the value that arrives

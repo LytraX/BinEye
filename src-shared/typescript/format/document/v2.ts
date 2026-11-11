@@ -236,6 +236,17 @@ export const NODE_SUBTYPES = {
       'half-adder',
       'full-adder',
       'mux',
+      // float arithmetic (4.2, FLOAT_OPERATION.md "Arithmetic")
+      'float-add',
+      'float-sub',
+      'float-mul',
+      'float-div',
+      'float-sqrt',
+      'float-fma',
+      'float-negate',
+      'float-absolute',
+      'float-min',
+      'float-max',
     ],
     inKindName: false,
   },
@@ -251,11 +262,19 @@ export const NODE_SUBTYPES = {
 } as const;
 
 /**
- * The extra result ports an `operation` node can expose (OPERATION.md, "Flags"). An unknown entry
- * in a stored `flags` array is dropped and the rest apply, so the read list is `string()` filtered,
- * not an enum.
+ * The extra result ports an `operation` node can expose (OPERATION.md, "Flags"; the float flags
+ * from FLOAT_OPERATION.md, "Flags"). An unknown entry in a stored `flags` array is dropped and the
+ * rest apply, so the read list is `string()` filtered, not an enum.
  */
-export const OPERATION_FLAGS = ['carry', 'borrow', 'overflow'] as const;
+export const OPERATION_FLAGS = [
+  'carry',
+  'borrow',
+  'overflow',
+  'invalid',
+  'divide-by-zero',
+  'underflow',
+  'inexact',
+] as const;
 
 export type OperationFlag = (typeof OPERATION_FLAGS)[number];
 
@@ -275,7 +294,78 @@ const OperationFlagsSchema = pipe(
  */
 const WRAPPING_OPERATIONS: readonly string[] = ['add', 'sub', 'mul', 'div', 'negate', 'absolute'];
 
-/** `wrap` absent or false means Grow; it is dropped on operations that cannot wrap */
+/**
+ * The float formats a float operation stores in `format` and `targetFormat` (FLOAT_OPERATION.md,
+ * "Format and width"): the core's names (`src-app/utils/float/formats.ts`)
+ */
+export const FLOAT_FORMAT_NAMES = [
+  'e4m3',
+  'e5m2',
+  'binary16',
+  'bfloat16',
+  'binary32',
+  'binary64',
+  'binary128',
+  'binary256',
+] as const;
+
+export type StoredFloatFormat = (typeof FLOAT_FORMAT_NAMES)[number];
+
+/** The rounding modes a float operation stores in `rounding`; absent means `nearest-even` */
+export const FLOAT_ROUNDINGS = ['nearest-even', 'toward-zero', 'up', 'down'] as const;
+
+export type StoredFloatRounding = (typeof FLOAT_ROUNDINGS)[number];
+
+/**
+ * The float operations (FLOAT_OPERATION.md, "Format"): `format` is read on these and dropped on
+ * every other operation, and their `format`, `targetFormat` and `rounding` decide whether the
+ * node is known (`hasUnknownKind`)
+ */
+const FLOAT_OPERATIONS: readonly string[] = NODE_SUBTYPES.operation.known.filter(
+  (operation: string) => operation.startsWith('float-') || operation === 'int-to-float'
+);
+
+/** The float operations that round, so `rounding` is read on them only ("Rounding") */
+const ROUNDING_OPERATIONS: readonly string[] = [
+  'float-add',
+  'float-sub',
+  'float-mul',
+  'float-div',
+  'float-sqrt',
+  'float-fma',
+  'int-to-float',
+  'float-convert',
+];
+
+/** The operations `targetFormat` and `unsigned` are read on (FLOAT_OPERATION.md, "Conversions") */
+const TARGET_FORMAT_OPERATIONS: readonly string[] = ['float-convert'];
+const UNSIGNED_OPERATIONS: readonly string[] = ['float-to-int'];
+
+/** Whether `value`, when it is a string, names something this reader doesn't know */
+function isUnknownString(value: unknown, known: readonly string[]): boolean {
+  return typeof value === 'string' && !known.includes(value);
+}
+
+/**
+ * A known float operation whose `format`, `targetFormat` or `rounding` is a string this reader
+ * doesn't know (a later build's format or mode): the node is opaque (D7), because dropping the
+ * field would change the number it computes. A value that isn't a string refuses the document.
+ */
+function hasUnknownFloatValue(node: Record<string, unknown>): boolean {
+  if (typeof node.operation !== 'string' || !FLOAT_OPERATIONS.includes(node.operation)) {
+    return false;
+  }
+  return (
+    isUnknownString(node.format, FLOAT_FORMAT_NAMES) ||
+    isUnknownString(node.targetFormat, FLOAT_FORMAT_NAMES) ||
+    isUnknownString(node.rounding, FLOAT_ROUNDINGS)
+  );
+}
+
+/**
+ * `wrap` absent or false means Grow; it is dropped on operations that cannot wrap. The float
+ * fields are each dropped on the operations they don't apply to (FLOAT_OPERATION.md, "Format")
+ */
 const OperationNodeV2Schema = pipe(
   object({
     ...NodeCommon,
@@ -290,10 +380,33 @@ const OperationNodeV2Schema = pipe(
     // The width a width-changing operation writes to: a stored width, 8 to 1024, never 1; absent
     // means no value, and a reader never defaults it ("Width and sign")
     targetBits: optional(ResolutionSchema),
-  }),
-  transform(node => {
-    if (node.wrap === undefined || WRAPPING_OPERATIONS.includes(node.operation)) return node;
-    return { ...node, wrap: undefined };
+    // The float operations' fields (FLOAT_OPERATION.md, "Format"): a string this reader doesn't
+    // know makes the node opaque (the check below), anything but a string refuses the document
+    format: optional(string()),
+    targetFormat: optional(string()),
+    rounding: optional(string()),
+    unsigned: optional(boolean()),
+  }).check(refine(node => !hasUnknownFloatValue(node))),
+  transform(({ format, targetFormat, rounding, unsigned, ...rest }) => {
+    const node =
+      rest.wrap === undefined || WRAPPING_OPERATIONS.includes(rest.operation)
+        ? rest
+        : { ...rest, wrap: undefined };
+    const float = FLOAT_OPERATIONS.includes(node.operation);
+    return {
+      ...node,
+      // The refine above leaves only known names on the float operations
+      ...(float && format !== undefined ? { format: format as StoredFloatFormat } : {}),
+      ...(TARGET_FORMAT_OPERATIONS.includes(node.operation) && targetFormat !== undefined
+        ? { targetFormat: targetFormat as StoredFloatFormat }
+        : {}),
+      ...(ROUNDING_OPERATIONS.includes(node.operation) && rounding !== undefined
+        ? { rounding: rounding as StoredFloatRounding }
+        : {}),
+      ...(UNSIGNED_OPERATIONS.includes(node.operation) && unsigned !== undefined
+        ? { unsigned }
+        : {}),
+    };
   })
 );
 
@@ -454,7 +567,8 @@ const KnownNodeV2Schema = discriminatedUnion('type', [
 /**
  * Whether a node (as read, or as the app holds it) is of a kind this reader doesn't know: an
  * unknown `type`, a known type whose subtype field holds an unknown string (an unknown
- * `operation` included), or a `composer` or `converter` without its subtype field (D7)
+ * `operation` included), a `composer` or `converter` without its subtype field, or a known float
+ * operation whose `format`, `targetFormat` or `rounding` is a string this reader doesn't know (D7)
  */
 export function hasUnknownKind(node: { type: string }): boolean {
   if (!KNOWN_NODE_TYPES.includes(node.type)) {
@@ -470,7 +584,11 @@ export function hasUnknownKind(node: { type: string }): boolean {
   if (subtype === undefined) {
     return subtypes.missingIsOpaque === true;
   }
-  return typeof subtype === 'string' && !subtypes.known.includes(subtype);
+  if (typeof subtype === 'string' && !subtypes.known.includes(subtype)) {
+    return true;
+  }
+  // A known float operation with a later build's format or rounding (FLOAT_OPERATION.md, "Format")
+  return node.type === 'operation' && hasUnknownFloatValue(node as Record<string, unknown>);
 }
 
 const OpaqueNodeShape = looseObject({ ...NodeCommon, type: string() }).check(

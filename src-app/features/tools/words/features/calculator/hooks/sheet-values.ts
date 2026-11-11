@@ -103,9 +103,20 @@ export function selectReferences(
   return next;
 }
 
-function sameValue(a: ComputedValue | undefined, b: ComputedValue | undefined): boolean {
+/**
+ * Whether two values are the same: pattern, width, sign and float format tag. The tag counts, or a
+ * node whose result only changes format (an `FCVT` of 0 from binary16 to bfloat16) wouldn't
+ * re-render (FLOAT_OPERATION.md, "The format tag")
+ */
+export function sameValue(a: ComputedValue | undefined, b: ComputedValue | undefined): boolean {
   return (
-    a === b || (!!a && !!b && a.value === b.value && a.bits === b.bits && a.signed === b.signed)
+    a === b ||
+    (!!a &&
+      !!b &&
+      a.value === b.value &&
+      a.bits === b.bits &&
+      a.signed === b.signed &&
+      a.float === b.float)
   );
 }
 

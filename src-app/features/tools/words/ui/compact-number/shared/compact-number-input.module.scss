@@ -75,6 +75,12 @@
     white-space: nowrap;
   }
 
+  // A float view with the bits sheet's marks: its hover text's anchor is laid over the value
+  // (HintOverlay is absolutely positioned against it). Only float results get this class
+  &.viewHint {
+    position: relative;
+  }
+
   &.viewLocked {
     cursor: default;
 
@@ -83,6 +89,20 @@
       border-color: transparent;
     }
   }
+}
+
+// The bits sheet's `≈` after a float shown rounded (its exact value is the hover): muted, in the
+// chips' quiet tone, and lighter than the bold value so it reads as a mark, not a digit
+.approx {
+  color: var(--joy-palette-neutral-400);
+  font-weight: normal;
+  padding-inline-start: 0.25ch;
+  cursor: help;
+}
+
+// The last digit and the `≈`, kept on one line when the value wraps
+.approxTail {
+  white-space: nowrap;
 }
 
 .analysis,

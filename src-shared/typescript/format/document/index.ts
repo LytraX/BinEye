@@ -16,6 +16,8 @@ export {
   COMPOSER_WORD_BITS,
   COMPOSER_WORD_COUNTS,
   DOCUMENT_V2_VERSION,
+  FLOAT_FORMAT_NAMES,
+  FLOAT_ROUNDINGS,
   hasUnknownKind,
   isKnownNode,
   isOpaqueNode,
@@ -47,4 +49,6 @@ export type {
   Selection,
   SelectorNodeV2,
   SheetV2,
+  StoredFloatFormat,
+  StoredFloatRounding,
 } from './v2';

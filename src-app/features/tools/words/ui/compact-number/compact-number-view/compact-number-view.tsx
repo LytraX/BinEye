@@ -6,6 +6,11 @@ import { ColorRGBAKey, RGBA } from '@shared/domain/colors';
 import { clipboardManager } from '@shared/services/clipboard-manager';
 import { extractRGBAColorPartFromKey } from '@utils/color/extract';
 import { composePartialRGBAColor } from '@utils/color/compose';
+import { decodeFloat } from '@utils/float/decode';
+import { FLOAT_FORMATS, FloatFormatName } from '@utils/float/formats';
+import { floatTextOf } from '@utils/float/text';
+import { exactHoverText, floatClassTag } from '@/words/features/bitnum/float-view';
+import { HoverHint } from '@/words/ui/hint-tooltip';
 import { CompactBits } from '../shared/compact-bits';
 import { CompactNumberColorView } from '../shared/compact-number-color-view';
 import {
@@ -32,6 +37,17 @@ export interface CompactNumberViewProps {
   caption?: string;
   /** Shown in place of the value, with nothing to copy (the `HA` / `FA` Carry row with no value) */
   placeholder?: string;
+  /**
+   * A float view's format (a float result's tag): the value reads in it and the chip names it
+   * (`BF16`, `FLOAT 32`); without it a float reads in its width's default
+   */
+  floatFormat?: FloatFormatName;
+  /**
+   * The bits sheet's float marks on a float view in `floatFormat` (FLOAT_OPERATION.md, "The node
+   * body"): the muted `≈` after a text that isn't exact, and the hover with the exact value and,
+   * for a subnormal or a NaN, its class tag
+   */
+  floatHints?: boolean;
   showColor?: boolean;
   colorLabel?: string;
   colorPart?: ColorRGBAKey;
@@ -54,6 +70,8 @@ function CompactNumberViewComponent({
   showAnalysis = true,
   caption,
   placeholder,
+  floatFormat,
+  floatHints = false,
   showColor = false,
   colorLabel,
   colorPart,
@@ -79,21 +97,52 @@ function CompactNumberViewComponent({
     return intValue & mask;
   }, [intValue, bits]);
 
+  // The float a view with the bits sheet's marks reads: decoded once per pattern and format, so a
+  // re-render with the same value costs nothing (binary256's extremes take milliseconds to print)
+  const hintFloat = useMemo(() => {
+    const format = floatFormat === undefined ? undefined : FLOAT_FORMATS[floatFormat];
+    if (!floatHints || type !== 'float' || format === undefined || format.bits !== bits)
+      return null;
+    const decoded = decodeFloat(maskedIntValue, format);
+    const text = floatTextOf(decoded);
+    return { decoded, text: text.text, exact: text.exact, tag: floatClassTag(decoded) };
+  }, [floatHints, type, floatFormat, bits, maskedIntValue]);
+
   // Calculate display value
   const displayValue = useMemo(
-    () => compactNumberText({ type, base, intValue, bits, signed }),
-    [type, base, intValue, bits, signed]
+    () => hintFloat?.text ?? compactNumberText({ type, base, intValue, bits, signed, floatFormat }),
+    [hintFloat, type, base, intValue, bits, signed, floatFormat]
   );
 
-  const labels = compactNumberLabels({ type, base, bits, signed, showBits, showBase, showSign });
+  const labels = compactNumberLabels({
+    type,
+    base,
+    bits,
+    signed,
+    showBits,
+    showBase,
+    showSign,
+    floatFormat,
+  });
+
+  // The muted `≈` after a float shown rounded; the hover gives the exact value and the class tag
+  const approx = hintFloat !== null && !hintFloat.exact;
+  const hint = useCallback((): string | null => {
+    if (hintFloat === null) return null;
+    const { decoded, tag } = hintFloat;
+    // A NaN's exact text is `NaN`: its hover is the tag alone
+    if (decoded.class === 'nan') return tag || null;
+    const exact = exactHoverText(decoded);
+    return tag ? `${exact}\n${tag}` : exact;
+  }, [hintFloat]);
 
   // Calculate width based on bits
   const width = useMemo(() => getWidthFromBits(bits), [bits]);
 
   const styleWidth = showAnalysis ? `${width}px` : (maxNonAutoWidth ?? 'auto');
 
-  // Calculate optimal font size
-  const fontSize = getFontSize(placeholder ?? displayValue, width);
+  // Calculate optimal font size; the `≈` takes one more character
+  const fontSize = getFontSize(placeholder ?? (approx ? `${displayValue}≈` : displayValue), width);
 
   const colorCssValue = useMemo(() => {
     if (!showColor || !colorPart) {
@@ -126,10 +175,28 @@ function CompactNumberViewComponent({
       }}
     >
       <div
-        className={cc([styles.view, styles.viewLocked, { [styles.viewNoWrap]: noWrap }])}
+        className={cc([
+          styles.view,
+          styles.viewLocked,
+          { [styles.viewNoWrap]: noWrap, [styles.viewHint]: hintFloat !== null },
+        ])}
         style={{ fontSize: `${fontSize}rem`, cursor: 'default' }}
       >
-        {placeholder ?? displayValue}
+        {approx && placeholder === undefined ? (
+          // The `≈` stays on the last digit's line when a long value (binary256) wraps
+          <>
+            {displayValue.slice(0, -1)}
+            <span className={styles.approxTail}>
+              {displayValue.slice(-1)}
+              <span className={styles.approx}>≈</span>
+            </span>
+          </>
+        ) : (
+          (placeholder ?? displayValue)
+        )}
+        {hintFloat !== null && placeholder === undefined && (
+          <HoverHint hint={hint} disabled={!approx && !hintFloat.tag} />
+        )}
       </div>
       {showAnalysis && (
         <div className={styles.analysis} style={{ opacity: 0.8 }}>

@@ -80,8 +80,8 @@ const PALETTE_GROUPS: {
     bar: 0,
     menu: { labelKey: 'tools.words.nodes.monitor', colorToken: 'monitor' },
   },
-  // Bar 1: the five operation menus (OPERATION.md, "The palette"). A group with no entries shows
-  // no button, so the bar shows two menus until the later tasks fill the rest
+  // Bar 1: the five operation menus (OPERATION.md, "The palette") and the Float menu after Width
+  // (FLOAT_OPERATION.md, "The palette"). A group with no entries shows no button
   {
     group: 'operation-logic',
     bar: 1,
@@ -106,6 +106,12 @@ const PALETTE_GROUPS: {
     group: 'operation-width',
     bar: 1,
     menu: { labelKey: 'tools.words.nodes.operationsMenu.width', colorToken: 'operationBitwise' },
+  },
+  {
+    group: 'operation-float',
+    bar: 1,
+    // the operations' colour: the float operations are the same kind
+    menu: { labelKey: 'tools.words.nodes.operationsMenu.float', colorToken: 'operationBitwise' },
   },
 ];
 
