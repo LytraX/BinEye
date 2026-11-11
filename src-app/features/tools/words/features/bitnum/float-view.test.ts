@@ -36,20 +36,19 @@ describe('floatLines', () => {
 describe('floatClassTag', () => {
   const tag = (pattern: number) => floatClassTag(decodeFloat(BigInt(pattern), binary32));
 
-  it('marks subnormals, -0, infinities and NaNs; normal numbers and +0 have none', () => {
-    expect(tag(0x3f800000)).toBe('');
-    expect(tag(0)).toBe('');
-    expect(tag(0x80000000)).toBe('−0');
+  it('marks subnormals and quiet or signaling NaNs only: what the value text doesn’t say', () => {
     expect(tag(1)).toBe('subnormal');
-    expect(tag(0x7f800000)).toBe('+∞');
-    expect(tag(0xff800000)).toBe('−∞');
     expect(tag(0x7fc00000)).toBe('qNaN');
     expect(tag(0x7f800001)).toBe('sNaN');
+    // Normal numbers, ±0 and ±infinity: the text says it (1.0, -0.0, Infinity)
+    for (const p of [0x3f800000, 0, 0x80000000, 0x7f800000, 0xff800000]) {
+      expect(tag(p)).toBe('');
+    }
   });
 
-  it('has a plain NaN in the 8-bit formats (no quiet bit)', () => {
-    expect(floatClassTag(decodeFloat(0x7fn, e4m3))).toBe('NaN');
-    expect(floatClassTag(decodeFloat(0x7dn, e5m2))).toBe('NaN');
+  it('has none for the 8-bit formats’ NaN (one kind, and the text says NaN)', () => {
+    expect(floatClassTag(decodeFloat(0x7fn, e4m3))).toBe('');
+    expect(floatClassTag(decodeFloat(0x7dn, e5m2))).toBe('');
   });
 });
 
@@ -83,6 +82,7 @@ describe('floatBitsLabels', () => {
     const [, e, m] = floatBitsLabels(e4m3, 0x7en); // 448 = 1.75 × 2^8
     expect([e.label, m.label]).toEqual(['Exponent', 'Mantissa']);
     expect(e.texts?.[0]).toBe('Exponent 8');
-    expect(m.texts).toEqual(['Mantissa 1.8']);
+    // 1.75 has 3 significant digits, within E4M3's 4: exact, not the shortest 1.8
+    expect(m.texts).toEqual(['Mantissa 1.75']);
   });
 });

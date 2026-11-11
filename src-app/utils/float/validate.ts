@@ -41,7 +41,7 @@ export function validateFloatText(input: string, format: FloatFormat): FloatVali
 
   return {
     isValid: true,
-    value: floatText(parsed.pattern, format).shortest,
+    value: floatText(parsed.pattern, format).text,
     encoded: parsed.pattern,
     exact: parsed.exact,
   };

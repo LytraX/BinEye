@@ -3,7 +3,7 @@ import { FloatFormat, floatFormatFor } from './formats';
 export type FloatValidationResult =
   | {
       isValid: true;
-      /** The shortest text of the float stored */
+      /** The text of the float stored (as `floatText` shows it) */
       value: string;
       encoded: bigint;
       /** Whether the float stored is exactly the number typed */

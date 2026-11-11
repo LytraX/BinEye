@@ -5,7 +5,7 @@ import { decodeFloat } from './decode';
 import { FLOAT_FORMATS, FloatFormat, floatFormatFor, maxFiniteMagnitude, signBit } from './formats';
 import { nextDown, nextUp, stepTo } from './neighbours';
 import { parseFloatText } from './parse';
-import { exactText, floatText, powerOfTwoText } from './text';
+import { exactText, floatText, powerOfTwoText, shortestText } from './text';
 import { printToFloat } from './convert';
 import { validateFloatNumber } from './validate';
 
@@ -70,7 +70,8 @@ function parse(text: string, format: FloatFormat): bigint {
   return r.pattern;
 }
 
-const shortest = (pattern: bigint, format: FloatFormat) => floatText(pattern, format).shortest;
+const shown = (pattern: bigint, format: FloatFormat) => floatText(pattern, format).text;
+const shortest = (pattern: bigint, format: FloatFormat) => shortestText(pattern, format).text;
 
 /** The exact decimal of 2^e (e < 0), built with BigInt alone */
 function exactPow2(e: number): string {
@@ -182,36 +183,42 @@ describe('decodeFloat', () => {
 
 describe('format limits', () => {
   it('binary32: FLT_MAX, FLT_MIN, the smallest subnormal and the neighbours of 1', () => {
-    expect(shortest(0x7f7fffffn, binary32)).toBe('3.4028235e+38');
-    expect(shortest(0x00800000n, binary32)).toBe('1.1754944e-38');
-    expect(shortest(0x00000001n, binary32)).toBe('1e-45');
-    expect(shortest(0x3f800000n, binary32)).toBe('1.0');
-    expect(shortest(0x3f800001n, binary32)).toBe('1.0000001');
-    expect(shortest(0x3f7fffffn, binary32)).toBe('0.99999994');
+    expect(shown(0x7f7fffffn, binary32)).toBe('3.4028235e+38');
+    expect(shown(0x00800000n, binary32)).toBe('1.1754944e-38');
+    expect(shown(0x00000001n, binary32)).toBe('1e-45');
+    expect(shown(0x3f800000n, binary32)).toBe('1.0');
+    expect(shown(0x3f800001n, binary32)).toBe('1.0000001');
+    expect(shown(0x3f7fffffn, binary32)).toBe('0.99999994');
+    // 2^30 shows as the whole number it is (its shortest text is 1073741800)
+    expect(shortest(0x4e800000n, binary32)).toBe('1073741800.0');
+    expect(floatText(0x4e800000n, binary32)).toEqual({ text: '1073741824.0', exact: true });
+    // A whole number from 1e21 on shows its shortest text: FLT_MAX above
     // Each is the binary32 value JavaScript gets for that text
     for (const p of [0x7f7fffffn, 0x00800000n, 0x00000001n, 0x3f800001n, 0x3f7fffffn]) {
-      expect(bits32(Math.fround(Number(shortest(p, binary32))))).toBe(p);
+      expect(bits32(Math.fround(Number(shown(p, binary32))))).toBe(p);
     }
   });
 
   it('binary64: Number.MAX_VALUE, the smallest normal, Number.MIN_VALUE, Number.EPSILON', () => {
-    expect(shortest(bits64(Number.MAX_VALUE), binary64)).toBe(String(Number.MAX_VALUE));
-    expect(shortest(bits64(2.2250738585072014e-308), binary64)).toBe('2.2250738585072014e-308');
-    expect(shortest(bits64(Number.MIN_VALUE), binary64)).toBe('5e-324');
-    expect(shortest(bits64(1 + Number.EPSILON), binary64)).toBe('1.0000000000000002');
-    expect(shortest(bits64(1 - Number.EPSILON / 2), binary64)).toBe('0.9999999999999999');
+    expect(shown(bits64(Number.MAX_VALUE), binary64)).toBe(String(Number.MAX_VALUE));
+    expect(shown(bits64(2.2250738585072014e-308), binary64)).toBe('2.2250738585072014e-308');
+    expect(shown(bits64(Number.MIN_VALUE), binary64)).toBe('5e-324');
+    expect(shown(bits64(1 + Number.EPSILON), binary64)).toBe('1.0000000000000002');
+    expect(shown(bits64(1 - Number.EPSILON / 2), binary64)).toBe('0.9999999999999999');
   });
 
   it('binary16: 65504, the smallest normal 2^-14 and subnormal 2^-24, 1 and its next', () => {
-    // NumPy prints np.finfo(np.float16).max the same way: (65488, 65520) holds 65500
+    // The shortest text is 65500 (NumPy prints np.finfo(np.float16).max so: (65488, 65520) holds
+    // it), but a whole number under 1e21 shows exactly
     expect(shortest(0x7bffn, binary16)).toBe('65500.0');
     expect(exactText(0x7bffn, binary16).text).toBe('65504.0');
+    expect(floatText(0x7bffn, binary16)).toEqual({ text: '65504.0', exact: true });
     expect(parse('65504', binary16)).toBe(0x7bffn);
     expect(parse(String(2 ** -14), binary16)).toBe(0x0400n);
     expect(parse(String(2 ** -24), binary16)).toBe(0x0001n);
-    expect(shortest(0x3c00n, binary16)).toBe('1.0');
+    expect(shown(0x3c00n, binary16)).toBe('1.0');
     expect(parse('1.0009765625', binary16)).toBe(0x3c01n);
-    expect(shortest(0x3c01n, binary16)).toBe('1.001');
+    expect(shown(0x3c01n, binary16)).toBe('1.001');
   });
 
   it('bfloat16: the top half of a binary32, so its values are binary32 values', () => {
@@ -224,8 +231,11 @@ describe('format limits', () => {
       else if (!Number.isFinite(x)) expect(d.class).toBe('infinity');
       else expect(exactText(p, bfloat16).text).toBe(exactText(p << 16n, binary32).text);
     }
-    expect(shortest(0x3f80n, bfloat16)).toBe('1.0');
+    expect(shown(0x3f80n, bfloat16)).toBe('1.0');
     expect(parse(String(f32(0x7f7f0000n)), bfloat16)).toBe(0x7f7fn); // the largest finite
+    // 65536 = 2^16: a whole number, exact (its shortest text is 65500)
+    expect(shortest(0x4780n, bfloat16)).toBe('65500.0');
+    expect(floatText(0x4780n, bfloat16)).toEqual({ text: '65536.0', exact: true });
   });
 
   it('E4M3: 448 is the largest value, 2^-6 the smallest normal, 2^-9 the smallest subnormal', () => {
@@ -236,28 +246,39 @@ describe('format limits', () => {
     expect(exactText(0x01n, e4m3).text).toBe('0.001953125');
     // With 3 mantissa bits, few digits read back. 448's neighbours are 416 and (past the largest)
     // 480: [432, 464] rounds to it, and 450 is the nearest 2-digit number there
-    expect(floatText(0x7en, e4m3)).toEqual({ shortest: '450.0', exact: false });
+    expect(shortest(0x7en, e4m3)).toBe('450.0');
     // 256 = 2^8: 240 below, 288 above, so [248, 272]: 250 and 260, and 260 is nearer
     expect(shortest(0x78n, e4m3)).toBe('260.0');
+    // Shown: whole numbers (and up to 4 significant digits) are exact
+    expect(floatText(0x7en, e4m3)).toEqual({ text: '448.0', exact: true });
+    expect(shown(0x78n, e4m3)).toBe('256.0');
+    expect(shown(0x7bn, e4m3)).toBe('352.0');
+    expect(shown(0xfcn, e4m3)).toBe('-384.0');
+    expect(shown(0x3en, e4m3)).toBe('1.75');
     // 240 = 1.111 × 2^7 (odd): (232, 248) holds 240 itself
-    expect(floatText(0x77n, e4m3)).toEqual({ shortest: '240.0', exact: true });
+    expect(floatText(0x77n, e4m3)).toEqual({ text: '240.0', exact: true });
+    // 2^-6 = 0.015625 and 2^-9 = 0.001953125 have more than 4 digits: the shortest, not exact.
     // 2^-6 ± 2^-10: 0.015 and 0.016 read back, 0.016 is nearer; 2^-9 ± 2^-10 holds 0.002
-    expect(shortest(0x08n, e4m3)).toBe('0.016');
-    expect(shortest(0x01n, e4m3)).toBe('0.002');
-    expect(shortest(0x38n, e4m3)).toBe('1.0');
-    expect(shortest(0x7fn, e4m3)).toBe('NaN');
+    expect(floatText(0x08n, e4m3)).toEqual({ text: '0.016', exact: false });
+    expect(floatText(0x01n, e4m3)).toEqual({ text: '0.002', exact: false });
+    expect(shown(0x38n, e4m3)).toBe('1.0');
+    expect(shown(0x7fn, e4m3)).toBe('NaN');
     expect(maxFiniteMagnitude(e4m3)).toBe(0x7en);
   });
 
   it('E5M2: 57344 is the largest value, 2^-14 the smallest normal, 2^-16 the smallest subnormal', () => {
     expect(exactText(0x7bn, e5m2).text).toBe('57344.0');
-    // Its neighbours are 49152 and (past it) 65536: (53248, 61440) holds 6e4, one digit
+    // Its neighbours are 49152 and (past it) 65536: (53248, 61440) holds 6e4, one digit. Shown:
+    // a whole number, exact
     expect(shortest(0x7bn, e5m2)).toBe('60000.0');
+    expect(floatText(0x7bn, e5m2)).toEqual({ text: '57344.0', exact: true });
+    // 2^-16 = 0.0000152587890625 has more than 3 digits: the shortest
+    expect(floatText(0x01n, e5m2)).toEqual({ text: '0.00002', exact: false });
     expect(parse('57344', e5m2)).toBe(0x7bn);
     expect(parse(String(2 ** -14), e5m2)).toBe(0x04n);
     expect(parse(String(2 ** -16), e5m2)).toBe(0x01n);
-    expect(shortest(0x3cn, e5m2)).toBe('1.0');
-    expect(shortest(0x7cn, e5m2)).toBe('Infinity');
+    expect(shown(0x3cn, e5m2)).toBe('1.0');
+    expect(shown(0x7cn, e5m2)).toBe('Infinity');
   });
 
   // GCC quadmath.h: FLT128_MAX, FLT128_MIN, FLT128_DENORM_MIN, FLT128_EPSILON
@@ -285,8 +306,8 @@ describe('format limits', () => {
     expect(nextUp(one, binary256)).toBe(one + 1n);
     expect(decodeFloat(maxFiniteMagnitude(binary256), binary256).exponent).toBe(262143);
     expect(decodeFloat(1n << 236n, binary256).exponent).toBe(-262142);
-    expect(shortest(one, binary256)).toBe('1.0');
-    expect(parse(shortest(0x3fffbn << 236n, binary256), binary256)).toBe(0x3fffbn << 236n);
+    expect(shown(one, binary256)).toBe('1.0');
+    expect(parse(shown(0x3fffbn << 236n, binary256), binary256)).toBe(0x3fffbn << 236n);
   });
 });
 
@@ -300,7 +321,7 @@ describe('special values', () => {
     expect(printToFloat(0xff800000n, 32, 'IEEE754')).toBe('-Infinity');
     expect(printToFloat(0x7fc00000n, 32, 'IEEE754')).toBe('NaN');
     expect(printToFloat(0x80n, 8, 'E4M3')).toBe('-0.0');
-    expect(printToFloat(0x7en, 8, 'IEEE754')).toBe('450.0'); // E4M3's 448: see format limits
+    expect(printToFloat(0x7en, 8, 'IEEE754')).toBe('448.0'); // E4M3's 448: see format limits
   });
 
   it('reads inf, -inf, nan, -0 (any case), except infinity in E4M3', () => {
@@ -430,25 +451,39 @@ describe('parseFloatText rounding', () => {
 // --- text out ---
 
 describe('shortest and exact text', () => {
-  it('prints binary64 as JavaScript does (String), for random patterns', () => {
+  it('prints binary64 as JavaScript does (String), except where the exact value is short', () => {
     const rnd = randomBits(0xdeadbeefn);
     for (let i = 0; i < 3000; i++) {
       const p = rnd(64);
       const x = f64(p);
       // With `.0` on integers
-      const text = (Object.is(x, -0) ? '-0' : String(x)).replace(/^(-?\d+)$/, '$1.0');
-      expect(shortest(p, binary64)).toBe(text);
+      const js = (Object.is(x, -0) ? '-0' : String(x)).replace(/^(-?\d+)$/, '$1.0');
+      expect(shortest(p, binary64)).toBe(js);
+      // Shown: a whole number under 1e21 exactly, else the exact value of up to 17 digits, else
+      // what JavaScript prints
+      const exact = exactText(p, binary64);
+      const expected =
+        Number.isInteger(x) && Math.abs(x) < 1e21 && !Object.is(x, -0)
+          ? `${BigInt(x)}.0`
+          : Number.isFinite(x) && exact.digits <= 17
+            ? exact.text
+            : js;
+      expect(shown(p, binary64)).toBe(expected);
     }
+    // 2^60: JavaScript prints 1152921504606847000
+    expect(shown(bits64(2 ** 60), binary64)).toBe('1152921504606846976.0');
   });
 
-  it('prints binary32 as the shortest text that Math.fround reads back', () => {
+  it('prints binary32 as a text Math.fround reads back, the shortest where it isn’t exact', () => {
     const rnd = randomBits(0x1234n);
     for (let i = 0; i < 3000; i++) {
       const p = rnd(32);
       const x = f32(p);
       if (!Number.isFinite(x) || x === 0) continue;
-      const s = shortest(p, binary32);
+      const t = floatText(p, binary32);
+      const s = t.text;
       expect(Math.fround(Number(s))).toBe(x);
+      if (t.exact) continue;
       // No text with fewer significant digits reads back
       const n = s
         .replace(/^-|e.*$/g, '')
@@ -467,24 +502,25 @@ describe('shortest and exact text', () => {
         const d = decodeFloat(p, f);
         if (d.class === 'nan') continue;
         const t = floatText(p, f);
-        expect(parse(t.shortest, f)).toBe(p);
+        expect(parse(t.text, f)).toBe(p);
         const exact = exactText(p, f);
         expect(parseFloatText(exact.text, f)).toEqual({ ok: true, pattern: p, exact: true });
-        // `exact` says whether the shortest text is the value
-        expect(t.exact).toBe(t.shortest === exact.text);
+        // `exact` says whether the text shown is the value
+        expect(t.exact).toBe(t.text === exact.text);
       }
     }
   });
 
-  it('reads back every 8-bit value and every 7th 16-bit one, with no shorter text that does', () => {
+  it('reads back every 8-bit and every 7th 16-bit value; no shorter text does, where not exact', () => {
     for (const f of [e4m3, e5m2, binary16, bfloat16]) {
       const stride = f.bits === 8 ? 1n : 7n;
       for (let p = 0n; p < 1n << BigInt(f.bits); p += stride) {
         const d = decodeFloat(p, f);
         if (d.class === 'nan') continue;
-        const s = shortest(p, f);
+        const t = floatText(p, f);
+        const s = t.text;
         expect(parse(s, f)).toBe(p);
-        if (d.class !== 'normal' && d.class !== 'subnormal') continue;
+        if ((d.class !== 'normal' && d.class !== 'subnormal') || t.exact) continue;
         // Every text one digit shorter, rounded down and up, reads back to another float
         const exact = exactText(p, f).text.replace(/^-/, '');
         const sig = s
@@ -507,8 +543,8 @@ describe('shortest and exact text', () => {
       '0.1000000000000000055511151231257827021181583404541015625'
     );
     expect(exactText(1n, binary32).text).toBe(`1.${exactPow2(-149).replace(/^0\.0+1/, '')}e-45`);
-    expect(floatText(0x3dcccccdn, binary32)).toEqual({ shortest: '0.1', exact: false });
-    expect(floatText(0x3f000000n, binary32)).toEqual({ shortest: '0.5', exact: true });
+    expect(floatText(0x3dcccccdn, binary32)).toEqual({ text: '0.1', exact: false });
+    expect(floatText(0x3f000000n, binary32)).toEqual({ text: '0.5', exact: true });
   });
 
   it('cuts a long exact text at the digits asked for, and says so', () => {

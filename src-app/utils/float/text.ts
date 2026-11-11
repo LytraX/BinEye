@@ -208,10 +208,45 @@ export function maxShortestDigits(format: FloatFormat): number {
 }
 
 export interface FloatText {
-  /** The shortest text that reads back to the same bits (JavaScript's form, with `.0`) */
-  shortest: string;
-  /** Whether the shortest text is the exact value (infinities and NaNs are) */
+  /**
+   * The text shown (JavaScript's form, with `.0` on whole numbers): the exact decimal when it is
+   * short (see `shortExactDigits`), else the shortest text that reads back to the same bits
+   */
+  text: string;
+  /** Whether that text is the exact value (infinities and NaNs are) */
   exact: boolean;
+}
+
+/** The exact decimals worked out to decide whether one is short: bounded, so they stay cheap */
+const SHORT_EXACT_MAX_BITS = 600;
+
+/**
+ * The exact decimal of `significand × 2^exponent2` when it shows as is: a whole number under 1e21
+ * (never longer than its shortest form, which only pads with zeros), or one with at most
+ * `maxDigits` significant digits. Null otherwise.
+ */
+function shortExactDigits(
+  significand: bigint,
+  exponent2: number,
+  maxDigits: number
+): DecimalDigits | null {
+  let m = significand;
+  let e = exponent2;
+
+  while ((m & 1n) === 0n) {
+    m >>= 1n;
+    e++;
+  }
+
+  // A long exact decimal: an integer of many bits, or many fraction digits (m × 2^-k has k)
+  if (e >= 0 ? bitLength(m) + e > SHORT_EXACT_MAX_BITS : -e > SHORT_EXACT_MAX_BITS) {
+    return null;
+  }
+
+  const exact = exactDigits(m, e);
+  const whole = e >= 0 && exact.exponent10 < 21;
+
+  return whole || exact.digits.length <= maxDigits ? exact : null;
 }
 
 /**
@@ -240,15 +275,26 @@ function lowerGapHalved(d: DecodedFloat): boolean {
   return d.class === 'normal' && d.fraction === 0n && d.biasedExponent > 1;
 }
 
-/** The shortest text of a decoded float, and whether it's exact */
+/** The text a decoded float shows, and whether it's exact */
 export function floatTextOf(d: DecodedFloat): FloatText {
   const special = specialText(d);
   const v = finiteValue(d);
 
   if (special !== null || !v) {
-    return { shortest: special ?? 'NaN', exact: true };
+    return { text: special ?? 'NaN', exact: true };
   }
 
+  const short = shortExactDigits(v.significand, v.exponent2, d.format.exactDigits);
+
+  if (short) {
+    return { text: pointZero(formatDecimal(short, d.negative)), exact: true };
+  }
+
+  return shortestOf(d, v);
+}
+
+/** The shortest text that reads back to a finite decoded float, and whether it's exact */
+function shortestOf(d: DecodedFloat, v: { significand: bigint; exponent2: number }): FloatText {
   const s = shortestDigits(
     v.significand,
     v.exponent2,
@@ -256,10 +302,22 @@ export function floatTextOf(d: DecodedFloat): FloatText {
     maxShortestDigits(d.format)
   );
 
-  return { shortest: pointZero(formatDecimal(s, d.negative)), exact: s.exact };
+  return { text: pointZero(formatDecimal(s, d.negative)), exact: s.exact };
 }
 
-/** The shortest text of the float `pattern` in `format`, and whether it's exact */
+/**
+ * The shortest text that reads back to the float `pattern` in `format`, even where the exact
+ * decimal is short (what `floatText` shows then)
+ */
+export function shortestText(pattern: bigint, format: FloatFormat): FloatText {
+  const d = decodeFloat(pattern, format);
+  const special = specialText(d);
+  const v = finiteValue(d);
+
+  return special !== null || !v ? { text: special ?? 'NaN', exact: true } : shortestOf(d, v);
+}
+
+/** The text the float `pattern` in `format` shows, and whether it's exact */
 export function floatText(pattern: bigint, format: FloatFormat): FloatText {
   return floatTextOf(decodeFloat(pattern, format));
 }

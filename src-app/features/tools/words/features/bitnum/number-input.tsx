@@ -28,7 +28,7 @@ const styleCases = {
 const ROUNDED_SNACK_DIGITS = 60;
 
 /**
- * The text an input of `type` shows for `intValue`: a float line's shortest text (`floatShown`),
+ * The text an input of `type` shows for `intValue`: a float line's text (`floatShown`),
  * else `base` digits
  */
 function displayText(
@@ -46,11 +46,11 @@ function displayText(
   return printToBase({ value: intValue, base, signed, bits });
 }
 
-/** A float line's value: decoded, its shortest text, whether that's exact, and its class tag */
+/** A float line's value: decoded, its text, whether that's exact, and its class tag */
 function floatLineValue(intValue: bigint, format: FloatFormat) {
   const decoded = decodeFloat(intValue, format);
   const text = floatTextOf(decoded);
-  return { decoded, shown: text.shortest, exact: text.exact, tag: floatClassTag(decoded) };
+  return { decoded, shown: text.text, exact: text.exact, tag: floatClassTag(decoded) };
 }
 
 export interface NumberMethods {

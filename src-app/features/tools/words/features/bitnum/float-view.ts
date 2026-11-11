@@ -162,8 +162,7 @@ export function floatBitsLabels(format: FloatFormat, pattern: bigint): BitsLabel
       from: 0,
       bits: p,
       label: mantissaName,
-      texts:
-        significand !== null ? [`Mantissa ${floatText(significand, format).shortest}`] : undefined,
+      texts: significand !== null ? [`Mantissa ${floatText(significand, format).text}`] : undefined,
       hint: () => mantissaHint(d),
       bgcolor: '#be5693ff',
       fgcolor: '#ffffff',
@@ -171,17 +170,17 @@ export function floatBitsLabels(format: FloatFormat, pattern: bigint): BitsLabel
   ];
 }
 
-/** The class tag at the end of a float line; normal numbers have none */
+/**
+ * The class tag at the end of a float line, where it says what the value doesn't: `subnormal`,
+ * `qNaN` and `sNaN`. Normal numbers, zeros, infinities and the 8-bit formats' one kind of NaN have
+ * none (the value already says `-0.0`, `Infinity`, `NaN`)
+ */
 export function floatClassTag(d: DecodedFloat): string {
   switch (d.class) {
     case 'subnormal':
       return 'subnormal';
-    case 'zero':
-      return d.negative ? '−0' : '';
-    case 'infinity':
-      return d.negative ? '−∞' : '+∞';
     case 'nan':
-      return d.nanKind === 'quiet' ? 'qNaN' : d.nanKind === 'signaling' ? 'sNaN' : 'NaN';
+      return d.nanKind === 'quiet' ? 'qNaN' : d.nanKind === 'signaling' ? 'sNaN' : '';
     default:
       return '';
   }
@@ -228,7 +227,7 @@ export function floatStepTitle(
     return t('tools.words.float.stepToInfinity', {
       format: name,
       direction: t(`tools.words.float.${direction}`),
-      value: next === null ? '' : floatText(next, format).shortest,
+      value: next === null ? '' : floatText(next, format).text,
     });
   }
 

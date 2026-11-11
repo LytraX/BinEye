@@ -31,6 +31,11 @@ export interface FloatFormat {
   specials: 'ieee' | 'fn';
   /** Whether a NaN's top fraction bit tells quiet (1) from signaling (0) */
   quietBit: boolean;
+  /**
+   * The significant digits up to which a value shows its exact decimal rather than its shortest
+   * text (the user's table, 2026-11-11): the digits a round trip needs, 4 and 3 for FP8
+   */
+  exactDigits: number;
 }
 
 function format(
@@ -38,6 +43,7 @@ function format(
   label: string,
   exponentBits: number,
   mantissaBits: number,
+  exactDigits: number,
   specials: 'ieee' | 'fn' = 'ieee',
   quietBit = true
 ): FloatFormat {
@@ -50,20 +56,22 @@ function format(
     bias: 2 ** (exponentBits - 1) - 1,
     specials,
     quietBit,
+    exactDigits,
   };
 }
 
 export const FLOAT_FORMATS: Readonly<Record<FloatFormatName, FloatFormat>> = {
   // OCP 8-bit floating point (OFP8): E4M3 has no infinity and one NaN mantissa, and neither
   // 8-bit format tells quiet NaNs from signaling ones
-  e4m3: format('e4m3', 'E4M3', 4, 3, 'fn', false),
-  e5m2: format('e5m2', 'E5M2', 5, 2, 'ieee', false),
-  binary16: format('binary16', 'binary16', 5, 10),
-  bfloat16: format('bfloat16', 'bfloat16', 8, 7),
-  binary32: format('binary32', 'binary32', 8, 23),
-  binary64: format('binary64', 'binary64', 11, 52),
-  binary128: format('binary128', 'binary128', 15, 112),
-  binary256: format('binary256', 'binary256', 19, 236),
+  e4m3: format('e4m3', 'E4M3', 4, 3, 4, 'fn', false),
+  e5m2: format('e5m2', 'E5M2', 5, 2, 3, 'ieee', false),
+  binary16: format('binary16', 'binary16', 5, 10, 5),
+  bfloat16: format('bfloat16', 'bfloat16', 8, 7, 4),
+  binary32: format('binary32', 'binary32', 8, 23, 9),
+  binary64: format('binary64', 'binary64', 11, 52, 17),
+  // 1 + ceil(p × log10 2) for p = 113 and 237 significand bits
+  binary128: format('binary128', 'binary128', 15, 112, 36),
+  binary256: format('binary256', 'binary256', 19, 236, 73),
 };
 
 /**
