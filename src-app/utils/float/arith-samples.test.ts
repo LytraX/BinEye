@@ -6,6 +6,11 @@
 // the reference rounding of exact rationals (`arith-test-utils.ts`) for every mode and every flag,
 // every pair of E4M3 and E5M2 patterns, and 100,000 random pairs of binary16 and bfloat16. The
 // seed is written here; nothing is stored.
+//
+// By default every loop checks a seeded stride of its cases (every STRIDE-th one), so `npm test`
+// stays fast and every run on every machine checks the same cases: each loop still generates all
+// of them, so the default cases are a subset of the full plan's. `FLOAT_SAMPLES=full` checks them
+// all (`npm run test:float-full`, and the Float full workflow on float changes).
 import {
   fadd,
   fcompare,
@@ -57,6 +62,18 @@ import {
 import { FloatResult, ROUNDING_MODES, RoundingMode } from './round';
 
 const SEED = 0x93_f1_0a_7e_5an;
+
+/** The full plan, or the default stride (prime, so `256a + b` of the FP8 pairs walks every b) */
+const FULL = process.env.FLOAT_SAMPLES === 'full';
+const STRIDE = 29;
+
+/** Whether case `i` of a sample loop is checked in this run */
+function sampled(i: number): boolean {
+  return FULL || i % STRIDE === 0;
+}
+
+/** Said in every test title, so the output tells which plan ran */
+const PLAN = FULL ? 'full plan' : `every ${STRIDE}th case`;
 
 const { e4m3, e5m2, binary16, bfloat16, binary32, binary64, binary128, binary256 } = FLOAT_FORMATS;
 const ALL: FloatFormat[] = [
@@ -227,7 +244,7 @@ function checkRoot(bad: Mismatches, a: bigint, f: FloatFormat) {
   }
 }
 
-describe('binary64 and binary32 against JavaScript, and every mode against the reference', () => {
+describe(`binary64 and binary32 against JavaScript, and every mode against the reference (${PLAN})`, () => {
   const random = randomBits(SEED);
   const N = 20_000;
 
@@ -237,6 +254,9 @@ describe('binary64 and binary32 against JavaScript, and every mode against the r
 
       for (let i = 0; i < N; i++) {
         const [a, b] = mixedPair(i, op, binary64, random);
+        const [x, y] = mixedPair(i, op, binary32, random);
+        if (!sampled(i)) continue;
+
         const r = OPERATIONS[op](a, b, binary64, 'nearest-even').pattern;
         const js = bits64(JS[op](f64(a), f64(b)));
         if (r !== js && !(isNaNPattern(r, binary64) && isNaNPattern(js, binary64))) {
@@ -246,7 +266,6 @@ describe('binary64 and binary32 against JavaScript, and every mode against the r
           OPERATIONS[op](a, b, binary64, mode)
         );
 
-        const [x, y] = mixedPair(i, op, binary32, random);
         const r32 = OPERATIONS[op](x, y, binary32, 'nearest-even').pattern;
         const js32 = bits32(Math.fround(JS[op](f32(x), f32(y))));
         if (r32 !== js32 && !(isNaNPattern(r32, binary32) && isNaNPattern(js32, binary32))) {
@@ -266,6 +285,9 @@ describe('binary64 and binary32 against JavaScript, and every mode against the r
 
     for (let i = 0; i < N; i++) {
       const a = rootSample(i, binary64, random);
+      const x = rootSample(i, binary32, random);
+      if (!sampled(i)) continue;
+
       const r = fsqrt(a, binary64).pattern;
       const js = bits64(Math.sqrt(f64(a)));
       if (r !== js && !(isNaNPattern(r, binary64) && isNaNPattern(js, binary64))) {
@@ -273,7 +295,6 @@ describe('binary64 and binary32 against JavaScript, and every mode against the r
       }
       checkRoot(bad, a, binary64);
 
-      const x = rootSample(i, binary32, random);
       const r32 = fsqrt(x, binary32).pattern;
       const js32 = bits32(Math.fround(Math.sqrt(f32(x))));
       if (r32 !== js32 && !(isNaNPattern(r32, binary32) && isNaNPattern(js32, binary32))) {
@@ -290,6 +311,7 @@ describe('binary64 and binary32 against JavaScript, and every mode against the r
 
     for (let i = 0; i < N; i++) {
       const [a, b] = i % 2 ? [random(64), random(64)] : mixedPair(i, 'add', binary64, random);
+      if (!sampled(i)) continue;
       const x = f64(a);
       const y = f64(b);
 
@@ -351,13 +373,14 @@ function checkOrder(bad: Mismatches, a: bigint, b: bigint, f: FloatFormat) {
   }
 }
 
-describe('every pair of E4M3 and E5M2 patterns, every binary operation, every mode', () => {
+describe(`every pair of E4M3 and E5M2 patterns, every binary operation, every mode (${PLAN})`, () => {
   for (const f of [e4m3, e5m2]) {
     it(`${f.label}: add, sub, mul and div against the reference`, () => {
       const bad = new Mismatches();
 
       for (let a = 0n; a < 256n; a++) {
         for (let b = 0n; b < 256n; b++) {
+          if (!sampled(Number(a) * 256 + Number(b))) continue;
           for (const op of BINARY_OPS) {
             bad.modes(`${f.name} ${op} ${hex(a)} ${hex(b)}`, referenceBinary(op, a, b, f), mode =>
               OPERATIONS[op](a, b, f, mode)
@@ -374,6 +397,7 @@ describe('every pair of E4M3 and E5M2 patterns, every binary operation, every mo
 
       for (let a = 0n; a < 256n; a++) {
         for (let b = 0n; b < 256n; b++) {
+          if (!sampled(Number(a) * 256 + Number(b))) continue;
           checkOrder(bad, a, b, f);
         }
       }
@@ -389,7 +413,7 @@ describe('every pair of E4M3 and E5M2 patterns, every binary operation, every mo
   }
 });
 
-describe('binary16 and bfloat16: 100,000 random pairs each', () => {
+describe(`binary16 and bfloat16: 100,000 random pairs each (${PLAN})`, () => {
   const random = randomBits(SEED + 16n);
   const N = 100_000;
 
@@ -400,6 +424,7 @@ describe('binary16 and bfloat16: 100,000 random pairs each', () => {
       for (let i = 0; i < N; i++) {
         const a = random(16);
         const b = random(16);
+        if (!sampled(i)) continue;
 
         for (const op of BINARY_OPS) {
           bad.modes(`${f.name} ${op} ${hex(a)} ${hex(b)}`, referenceBinary(op, a, b, f), mode =>
@@ -415,7 +440,7 @@ describe('binary16 and bfloat16: 100,000 random pairs each', () => {
   }
 });
 
-describe('binary128 and binary256: 2,000 cases per operation, every mode', () => {
+describe(`binary128 and binary256: 2,000 cases per operation, every mode (${PLAN})`, () => {
   const random = randomBits(SEED + 128n);
   const N = 2_000;
 
@@ -435,6 +460,7 @@ describe('binary128 and binary256: 2,000 cases per operation, every mode', () =>
                 : hardPair(op, f === binary256 ? binary128 : f, random).map(x =>
                     f === binary256 ? fcvt(x, binary128, binary256).pattern : x
                   );
+          if (!sampled(i)) continue;
           bad.modes(`${f.name} ${op} ${hex(a)} ${hex(b)}`, referenceBinary(op, a, b, f), mode =>
             OPERATIONS[op](a, b, f, mode)
           );
@@ -449,6 +475,7 @@ describe('binary128 and binary256: 2,000 cases per operation, every mode', () =>
       for (let i = 0; i < N; i++) {
         const a =
           i % 2 ? randomNormal(f, 2000, random) & magnitudeMask(f) : rootSample(i, f, random);
+        if (!sampled(i)) continue;
         checkRoot(bad, a, f);
       }
       bad.expectNone();
@@ -456,7 +483,7 @@ describe('binary128 and binary256: 2,000 cases per operation, every mode', () =>
   }
 });
 
-describe('FMA in every format, every mode, against the exact rational', () => {
+describe(`FMA in every format, every mode, against the exact rational (${PLAN})`, () => {
   const random = randomBits(SEED + 3n);
 
   for (const f of ALL) {
@@ -503,6 +530,7 @@ describe('FMA in every format, every mode, against the exact rational', () => {
             c += d.class === 'normal' ? BigInt(below(random, 3) - 1) : 0n;
           }
         }
+        if (!sampled(i)) continue;
 
         bad.modes(`${f.name} fma ${hex(a)} ${hex(b)} ${hex(c)}`, referenceFma(a, b, c, f), mode =>
           ffma(a, b, c, f, mode)
@@ -514,7 +542,7 @@ describe('FMA in every format, every mode, against the exact rational', () => {
   }
 });
 
-describe('the compare trichotomy, over every format', () => {
+describe(`the compare trichotomy, over every format (${PLAN})`, () => {
   const random = randomBits(SEED + 7n);
 
   it('exactly one of FLT(A,B), FEQ(A,B), FLT(B,A), FUNORD(A,B) is 1, and FLE is FLT or FEQ', () => {
@@ -528,6 +556,7 @@ describe('the compare trichotomy, over every format', () => {
             : i % 4 === 1
               ? [random(f.bits), random(f.bits) ^ signBit(f)]
               : [random(f.bits), random(f.bits)];
+        if (!sampled(i)) continue;
         const bit = (x: bigint, y: bigint, p: 'equal' | 'less' | 'less-or-equal' | 'unordered') =>
           fcompare(x, y, f, p).pattern;
         const lt = bit(a, b, 'less');
@@ -545,7 +574,7 @@ describe('the compare trichotomy, over every format', () => {
   });
 });
 
-describe('conversions in every mode, against the reference', () => {
+describe(`conversions in every mode, against the reference (${PLAN})`, () => {
   const random = randomBits(SEED + 99n);
 
   it('FCVT between every pair of formats: 1,000 patterns each', () => {
@@ -556,6 +585,7 @@ describe('conversions in every mode, against the reference', () => {
         for (let i = 0; i < 1_000; i++) {
           // every class (up to binary64), and normals within ±2000 for the wide formats
           const a = from.bits <= 64 || i % 2 ? random(from.bits) : randomNormal(from, 2000, random);
+          if (!sampled(i)) continue;
           const d = decodeFloat(a, from);
 
           if (d.class === 'normal' || d.class === 'subnormal') {
@@ -611,6 +641,7 @@ describe('conversions in every mode, against the reference', () => {
         const width = 1 + below(random, 1024);
         const magnitude = random(width) >> BigInt(below(random, width));
         const negative = random(1) === 1n;
+        if (!sampled(i)) continue;
         const value = negative ? -magnitude : magnitude;
 
         if (value === 0n) {
@@ -638,6 +669,7 @@ describe('conversions in every mode, against the reference', () => {
         const a = f.bits <= 64 || i % 2 ? random(f.bits) : randomNormal(f, 1100, random);
         const bits = widths[below(random, widths.length)];
         const signed = random(1) === 1n;
+        if (!sampled(i)) continue;
         const d = decodeFloat(a, f);
         const max = signed ? 2n ** BigInt(bits - 1) - 1n : 2n ** BigInt(bits) - 1n;
         const min = signed ? -(2n ** BigInt(bits - 1)) : 0n;

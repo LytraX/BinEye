@@ -1,0 +1,58 @@
+name: Float full
+
+# The float core's full sample plan (`npm run test:float-full`: every E4M3 and E5M2 pair, 100,000
+# binary16 and bfloat16 pairs, 20,000 cases per operation; FLOAT_OPERATION.md, "The test plan") on
+# pull requests into master or a release branch that change src-app/utils/float, and by hand.
+# `npm test` (checks.yml) runs a seeded stride of the same samples; this runs every case, about
+# 2.5 minutes of jest. It runs only on the self-hosted bineye-linux runner: when the runners choice
+# (the runners input of a manual run, else the repository variable RUNNERS, else github) isn't
+# self, the job is skipped, so it never uses Actions minutes (docs/en/setup/runners.md).
+
+on:
+  pull_request:
+    branches: [master, 'release/**']
+    paths:
+      - 'src-app/utils/float/**'
+  workflow_dispatch:
+    inputs:
+      # No default: a run from the CLI without -f runners follows the RUNNERS variable
+      runners:
+        description: Runners (self = the self-hosted ones; github skips the job)
+        type: choice
+        options: [github, self]
+
+permissions:
+  contents: read
+
+# One run per branch or PR: a new push cancels the run it supersedes
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  float-full:
+    name: float-full
+    # Self-hosted only: on github the job is skipped (a skipped job counts as passed on the PR)
+    if: (inputs.runners || vars.RUNNERS || 'github') == 'self'
+    # bineye-linux is Ubuntu 22.04: the tests need Node only, which setup-node brings
+    runs-on: bineye-linux
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install packages
+        run: |
+          npm --version
+          npm ci
+
+      - name: Float tests, full sample plan
+        run: npm run test:float-full

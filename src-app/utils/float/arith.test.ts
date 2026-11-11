@@ -238,9 +238,15 @@ describe('FDIV special cases', () => {
     expectResult(fdiv(ZERO, v('3'), binary32), ZERO);
   });
 
-  it('E4M3 has no ∞: a nonzero number over zero is the NaN of that sign, with DZ', () => {
-    expectResult(fdiv(v('1', e4m3), 0n, e4m3), 0x7fn, 'DZ');
-    expectResult(fdiv(v('-1', e4m3), 0n, e4m3), 0xffn, 'DZ');
+  // E4M3's rule (FLOAT_OPERATION.md, "NaN, zeros and infinities"): its NaN stands in where IEEE
+  // would give ±∞, with the flags IEEE would raise
+  it('E4M3 has no ∞: a nonzero number over zero is the NaN of that sign, with DZ, in every mode', () => {
+    for (const mode of ROUNDING_MODES) {
+      expectResult(fdiv(v('1', e4m3), 0n, e4m3, mode), 0x7fn, 'DZ');
+      expectResult(fdiv(v('-1', e4m3), 0n, e4m3, mode), 0xffn, 'DZ');
+      expectResult(fdiv(v('3', e4m3), NEG_E4M3, e4m3, mode), 0xffn, 'DZ');
+      expectResult(fdiv(1n, NEG_E4M3, e4m3, mode), 0xffn, 'DZ');
+    }
     // E5M2 has one
     expectResult(fdiv(v('1', e5m2), 0n, e5m2), infinity(e5m2), 'DZ');
   });
@@ -552,10 +558,16 @@ describe('FCVT', () => {
     expectResult(fcvt(0x7fn, e4m3, e5m2), 0x7en);
   });
 
-  it('±∞ converts exactly; into E4M3 it is the NaN of that sign', () => {
-    expectResult(fcvt(NEG | INF, binary32, binary64), 0xfff0000000000000n);
-    expectResult(fcvt(INF, binary32, e4m3), 0x7fn);
-    expectResult(fcvt(NEG | INF, binary32, e4m3, 'toward-zero'), 0xffn);
+  // E4M3's rule (FLOAT_OPERATION.md, "NaN, zeros and infinities"): its NaN stands in where IEEE
+  // would give ±∞, with the flags IEEE would raise (none: an infinity converts exactly)
+  it('±∞ converts exactly; into E4M3 it is the NaN of that sign, in every mode, with no flag', () => {
+    for (const mode of ROUNDING_MODES) {
+      expectResult(fcvt(NEG | INF, binary32, binary64, mode), 0xfff0000000000000n);
+      expectResult(fcvt(INF, binary32, e4m3, mode), 0x7fn);
+      expectResult(fcvt(NEG | INF, binary32, e4m3, mode), 0xffn);
+      expectResult(fcvt(infinity(e5m2), e5m2, e4m3, mode), 0x7fn);
+      expectResult(fcvt(infinity(binary256) | signBit(binary256), binary256, e4m3, mode), 0xffn);
+    }
   });
 
   it('E4M3 overflow is its NaN; E5M2 overflow is ∞, both under nearest', () => {

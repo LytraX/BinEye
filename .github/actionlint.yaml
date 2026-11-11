@@ -1,0 +1,8 @@
+# actionlint's configuration: the labels of the self-hosted runners (docs/en/setup/runners.md), so
+# a job that targets one by name (float-full.yml) passes the runner-label check
+self-hosted-runner:
+  labels:
+    - bineye-windows
+    - bineye-linux
+    - bineye-snap
+    - bineye-macos

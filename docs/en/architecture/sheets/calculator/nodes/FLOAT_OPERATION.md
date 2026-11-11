@@ -5,6 +5,15 @@ of the floating-point plan. It ships in 4.2.0, together with the bits sheet's fl
 decisions the user made on 2026-11-11 are taken as given; this spec works them out and settles
 what they leave open.
 
+Changed after approval (2026-11-11, task 93): E4M3 takes one rule where it has no infinity - its
+NaN of that sign stands in wherever IEEE would give ±∞, with the flags IEEE would raise - which
+settles two cases the spec left open: `FDIV` of a nonzero E4M3 number by zero gives that NaN with
+`DZ`, and `FCVT` of ±∞ into E4M3 gives it in every mode with no flag. Two corrections from T1's
+measurements: wide integers also overflow binary32, bfloat16 and binary64 in `ITOF` (2^1024 − 1
+into binary64, from 2^128 − 2^119 into bfloat16), and a shift by a binary256 exponent in `FTOI`
+costs needless memory and time rather than stopping the value pass. See "NaN, zeros and
+infinities", "Flags" and "Conversions".
+
 The integer operations' spec, [Operation Nodes](OPERATION.md), is the model: the same structure,
 the same conventions, and its "Changed after approval" corrections apply here from the start
 (upper-case mnemonics, role labels on ordered ports, flags as option rows that anchor their dots).
@@ -332,14 +341,14 @@ row is. A flag is a 1-bit unsigned value. With no result, the flag ports carry n
 | --- | --- | --- | --- | --- | --- |
 | `FADD`, `FSUB` | ∞ − ∞, a signaling NaN | | yes | yes | yes |
 | `FMUL` | 0 × ∞, a signaling NaN | | yes | yes | yes |
-| `FDIV` | 0 / 0, ∞ / ∞, a signaling NaN | finite nonzero / 0 | yes | yes | yes |
+| `FDIV` | 0 / 0, ∞ / ∞, a signaling NaN | finite nonzero / 0 (E4M3 too: its NaN) | yes | yes | yes |
 | `FSQRT` | a negative nonzero number (−∞ included), a signaling NaN | | | | yes |
 | `FMA` | 0 × ∞ (even when ADDEND is a quiet NaN), ∞ − ∞ in the sum, a signaling NaN | | yes | yes | yes |
 | `FNEG`, `FABS` | | | | | |
 | `FMIN`, `FMAX` | a signaling NaN | | | | |
 | `FEQ`, `FUNORD` | a signaling NaN (quiet compares) | | | | |
 | `FLT`, `FLE` | any NaN (signaling compares) | | | | |
-| `ITOF` | | | yes (FP8, binary16, and wide integers into binary32) | | yes |
+| `ITOF` | | | yes (FP8, binary16, and wide integers into binary32, bfloat16 and binary64) | | yes |
 | `FTOI` | NaN, ±∞, out of range | | | | yes, in range |
 | `FCVT` | a signaling NaN | | yes, narrowing | yes, narrowing | yes, narrowing |
 
@@ -402,7 +411,7 @@ Notes on the table:
   - ∞ ± finite = ∞;
   - ∞ × nonzero = ∞;
   - finite / ∞ = ±0;
-  - nonzero / 0 = ±∞, with `DZ`;
+  - nonzero / 0 = ±∞, with `DZ` (E4M3: its NaN of that sign, with `DZ`; see below);
   - √+∞ = +∞.
 - **−0:**
   - `FMUL` and `FDIV` take the exclusive-or of the signs, zeros included;
@@ -433,6 +442,16 @@ Notes on the table:
   - **This spec takes the non-saturating mode, as decided,** because it is the IEEE behaviour with
     NaN standing in for E4M3's missing infinity. The `max` cells of the directed modes are where it
     "saturates". A per-node saturate option is in [Not in this spec](#not-in-this-spec).
+- **E4M3 has no infinity: its NaN stands in wherever IEEE would give ±∞, with the flags IEEE would
+  raise** (the user, 2026-11-11, task 93). The NaN has the sign the infinity would have
+  (`0x7F` or `0xFF`). Besides overflow above, this decides:
+  - `FDIV` of a nonzero E4M3 number by zero: the NaN of the quotient's sign, with `DZ` (IEEE: ±∞
+    with `DZ`);
+  - `FCVT` of ±∞ into E4M3, from any format that has one: the NaN of that sign, in every rounding
+    mode, with no flag (IEEE converts an infinity exactly, in every mode).
+
+  The other E4M3 operations can't produce an infinity: their inputs have none, and overflow is
+  covered above.
 - **The 8-bit formats have no signaling NaN,** so a NaN input to an E4M3 or E5M2 operation never
   raises `NV`. Only an invalid operation does, giving `0x7F` or `0x7E`.
 
@@ -531,12 +550,16 @@ operands are in the node's format (the width rule), so nothing is converted.
 - Zero gives +0.
 - `format` is the result's format, on Auto by A's width ([Format and width](#format-and-width)).
 - `ITOF` can't underflow (the smallest nonzero integer is 1), so it has no `UF` row.
-- It overflows only into a narrow format, when the integer rounds beyond the format's largest value.
-  Under nearest, the thresholds are the halfway points above it:
+- It overflows when the integer rounds beyond the format's largest value: FP8 and binary16 from
+  small integers, and binary32, bfloat16 and binary64 from wide ones. Under nearest, the
+  thresholds are the halfway points above the largest value:
   - E4M3 beyond 464 (448 is the largest value; the result is its NaN);
   - E5M2 from 61440 (57344 is the largest);
   - binary16 from 65520 (65504 is the largest);
-  - binary32 from 2^128 − 2^103, which only an integer of 128 bits or more can hold.
+  - binary32 from 2^128 − 2^103, and bfloat16 from 2^128 − 2^119, which only an integer of 128
+    bits or more can hold;
+  - binary64 from 2^1024 − 2^970, which only a 1024-bit unsigned integer can hold (2^1024 − 1
+    overflows).
 
 **`FTOI`** (decision 7) reads A in `format` and writes an integer of `targetBits` bits: the stored
 field and the picker of `TRUNC`, 8 to 1024, created at 32.
@@ -558,8 +581,10 @@ field and the picker of `TRUNC`, 8 to 1024, created at 32.
   - x86 gives `0x80000000` ("integer indefinite") for every invalid case;
   - RISC-V gives the largest integer for NaN.
 - **Out of range is decided before shifting.** A binary256 value near 2^262143 is clamped from its
-  exponent before any shift, the way [Amounts](OPERATION.md#amounts) clamps a shift. A 2^262143
-  BigInt would kill the value pass.
+  exponent before any shift, the way [Amounts](OPERATION.md#amounts) clamps a shift. Building
+  a 2^262143 BigInt first would cost needless memory and time (32 KiB and a few microseconds per
+  value in Node 26, more once anything prints or measures it) for a result the exponent already
+  decides.
 
 **`FCVT`** reads A in `format` (Auto by default) and writes in `targetFormat`. That is a stored
 field, required for a value, and never defaulted by a reader, as `targetBits` is. `create()` writes
@@ -576,6 +601,8 @@ binary32 reads `0.10000000149011612 ≈` in binary64, and its hover reads the ex
   The quiet bit is set, so the result is a NaN even when the kept payload is zero.
 - **A NaN to or from E4M3 or E5M2** gives the target's canonical NaN (`canonicalNaN`) with the sign
   kept. FP8 NaNs carry no payload worth keeping, and E4M3 has only one per sign.
+- **±∞** converts exactly, with no flag, in every mode. Into E4M3, which has no infinity, it gives
+  the NaN of that sign, still with no flag ([NaN, zeros and infinities](#nan-zeros-and-infinities)).
 - **`format` equal to `targetFormat`** passes the value through unchanged, except that it quiets
   (and flags) a signaling NaN.
 
@@ -1033,16 +1060,16 @@ nodes (T2, T3).
 | --- | --- |
 | `FADD`, `FSUB` | ∞ − ∞ → qNaN + NV; ∞ + ∞; x + (−x) → +0, and −0 under `down`; (−0) + (−0) → −0; (+0) + (−0) in all four modes; the largest + the largest in every mode (∞ or max); ties to even; tiny − tiny into the subnormals (UF only when inexact) |
 | `FMUL` | 0 × ∞ → qNaN + NV; −0 × +5 → −0; the underflow example (NX, no UF); overflow per mode; E4M3 overflow → NaN, and → 448 under `toward-zero` |
-| `FDIV` | 0/0, ∞/∞ → qNaN + NV; 1/0 → +∞ + DZ; −1/+0 and 1/−0 → −∞; 1/∞ → +0; ties |
+| `FDIV` | 0/0, ∞/∞ → qNaN + NV; 1/0 → +∞ + DZ; −1/+0 and 1/−0 → −∞; 1/∞ → +0; ties; E4M3 ±1/0 → its NaN of that sign + DZ |
 | `FSQRT` | √−1 → qNaN + NV; √−0 → −0; √+∞ → +∞; √−∞ → qNaN + NV; √2 inexact; √4 exact |
 | `FMA` | 0 × ∞ + qNaN → that qNaN + NV; ∞ × 1 + (−∞) → qNaN + NV; a case where `FMUL` then `FADD` differs from `FMA`; the sign of an exact zero (`1 × 1 + (−1)` → +0, −0 under `down`) |
 | `FNEG`, `FABS` | sNaN keeps signaling, no flag; −0 ↔ +0 |
 | `FMIN`, `FMAX` | (−0, +0) both orders; qNaN and sNaN inputs (NV only for sNaN); equal operands |
 | compares | NaN in each port, quiet and signaling (NV per compare); −0 = +0; ±∞ |
 | NaN propagation | both inputs NaN in each order and kind: the first sNaN, else the first qNaN, quieted with its payload |
-| `ITOF` | 2^24 + 1 → 2^24 in binary32 (a tie); int8 −128 → E4M3 −128; int16 1000 → E4M3 NaN + OF; 0 → +0 |
+| `ITOF` | 2^24 + 1 → 2^24 in binary32 (a tie); int8 −128 → E4M3 −128; int16 1000 → E4M3 NaN + OF; 0 → +0; the overflow thresholds, including 2^1024 − 1 → binary64 ∞ and 2^128 − 2^119 → bfloat16 ∞ |
 | `FTOI` | NaN → 0 + NV; ±∞ → the limits + NV; 2^31 → int32 max + NV; −0.5 → 0 + NX (signed and unsigned); −1.0 unsigned → 0 + NV; a binary256 near 2^262143 into 1024 bits, with the timing asserted under a bound |
-| `FCVT` | binary32 0.1 → binary64 (exact); binary64 0.1 → binary32 (NX); 70000 → binary16 (+∞, OF); 1e-8 → binary16 (UF, NX); sNaN → quiet with its payload's top bits + NV; NaN → E4M3 `0x7F` with the sign |
+| `FCVT` | binary32 0.1 → binary64 (exact); binary64 0.1 → binary32 (NX); 70000 → binary16 (+∞, OF); 1e-8 → binary16 (UF, NX); sNaN → quiet with its payload's top bits + NV; NaN → E4M3 `0x7F` with the sign; ±∞ → E4M3 `0x7F` / `0xFF` in every mode, no flag |
 
 **Fixtures:** frozen inputs only, no output goldens (the user, 2026-10-29).
 - No released build wrote a float node, so there is no released file to freeze.
