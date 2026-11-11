@@ -10,7 +10,7 @@ sections (only the ones a release needs). Release candidates (`X.Y.Z-rc.N`) get 
 own; their changes are listed under the release they lead to. Versions follow
 [semantic versioning](https://semver.org/).
 
-## 4.2.0 – unreleased
+## 4.2.0 – 2026-11-11
 
 ### Added
 

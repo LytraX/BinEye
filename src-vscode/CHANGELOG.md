@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 4.2.0
 
 - **Float operations in the calculator:** a new Float menu with seventeen operations. The arithmetic
   `FADD`, `FSUB`, `FMUL`, `FDIV`, `FSQRT`, `FMA` (multiply-add, rounded once), `FNEG`, `FABS`,
