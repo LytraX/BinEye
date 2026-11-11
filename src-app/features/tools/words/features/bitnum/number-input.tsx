@@ -12,7 +12,7 @@ import { decodeFloat } from '@utils/float/decode';
 import { exactText, floatTextOf } from '@utils/float/text';
 import { ColorRGBAByteIndexBE } from '@shared/domain/colors';
 import { useDocumentStore } from '@/words/stores/document-store';
-import { HintOverlay, useHoverHint } from '@/words/ui/hint-tooltip';
+import { HoverHint } from '@/words/ui/hint-tooltip';
 import { exactHoverText, floatClassTag } from './float-view';
 import stylesMain from './number-input-main.module.scss';
 import stylesBase from './number-input-base.module.scss';
@@ -241,15 +241,12 @@ function NumberInputComponent({
   const classTag = float !== null && !isEditing ? float.tag : '';
 
   // The exact value of a float shown rounded is the line's hover
-  const exactHint = useHoverHint(() => (float ? exactHoverText(float.decoded) : null), !showApprox);
 
   return (
     <div className={cc([styles.container, { [styles.containerFocused]: focused }])}>
       <label
         className={cc([styles.label, type === 'float' && styles.hintAnchor])}
         htmlFor={`number-${id}`}
-        onMouseEnter={type === 'float' ? exactHint.onMouseEnter : undefined}
-        onMouseLeave={type === 'float' ? exactHint.onMouseLeave : undefined}
       >
         {isConverter && type === 'integer' && <span>{base}:</span>}
         {isConverter && type === 'float' && (
@@ -285,7 +282,13 @@ function NumberInputComponent({
             {classTag}
           </span>
         )}
-        {exactHint.text && <HintOverlay text={exactHint.text} placement="top-start" />}
+        {float && (
+          <HoverHint
+            hint={() => exactHoverText(float.decoded)}
+            disabled={!showApprox}
+            placement="top-start"
+          />
+        )}
       </label>
     </div>
   );

@@ -1,4 +1,4 @@
-import { memo, useCallback, useContext, useLayoutEffect, useRef, useState } from 'react';
+import { memo, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import cc from 'classcat';
 import { HintOverlay } from '@/words/ui/hint-tooltip';
 import { drawRoundedRect } from '@utils/graphics/canvas';
@@ -380,36 +380,7 @@ function BitsComponent({
     [bits, onBitPress]
   );
 
-  // A hover over the label strip shows the hovered label's text, over that label (the strip is
-  // drawn: the tooltip's anchor is laid over the label's place)
-  const [hoveredLabel, setHoveredLabel] = useState<number | null>(null);
   const hasHints = Boolean(labels?.some(l => l.hint));
-
-  const handlePointerMove = useCallback(
-    (e: React.PointerEvent<HTMLSpanElement>) => {
-      const xs = xPositionsRef.current;
-      const rect = e.currentTarget.getBoundingClientRect();
-      const inStrip = e.clientY - rect.top < BaseLabelsHeight;
-      const lbl =
-        labels && xs && inStrip ? labelAt(labels, bits, xs, e.clientX - rect.left) : undefined;
-      const i = lbl?.hint && labels ? labels.indexOf(lbl) : null;
-
-      setHoveredLabel(prev => (prev === i ? prev : i));
-    },
-    [labels, bits, BaseLabelsHeight]
-  );
-
-  const handlePointerLeave = useCallback(() => setHoveredLabel(null), []);
-  const hovered = hoveredLabel !== null ? labels?.[hoveredLabel] : undefined;
-  const xs = xPositionsRef.current;
-  const hint =
-    hovered?.hint && xs
-      ? {
-          text: hovered.hint(),
-          left: xs[bits - (hovered.from + hovered.bits)],
-          width: xs[bits - hovered.from] - xs[bits - (hovered.from + hovered.bits)],
-        }
-      : null;
 
   return (
     <div
@@ -422,8 +393,6 @@ function BitsComponent({
         className={styles.tiles}
         style={hasHints ? { position: 'relative' } : undefined}
         onPointerDown={handlePointerDown}
-        onPointerMove={hasHints ? handlePointerMove : undefined}
-        onPointerLeave={hasHints ? handlePointerLeave : undefined}
         aria-label={`Bit field (${bits} bits)`}
         role="application"
       >
@@ -436,14 +405,78 @@ function BitsComponent({
             data-export={t > 0 ? 'skip' : undefined}
           />
         ))}
-        {hint && (
-          <HintOverlay
-            text={hint.text}
-            style={{ left: hint.left, width: hint.width, right: 'auto', height: BaseLabelsHeight }}
+        {hasHints && labels && (
+          <StripHint
+            labels={labels}
+            bits={bits}
+            stripHeight={BaseLabelsHeight}
+            xPositions={xPositionsRef}
           />
         )}
       </span>
     </div>
+  );
+}
+
+interface StripHintProps {
+  labels: readonly BitsLabel[];
+  bits: number;
+  stripHeight: number;
+  /** The grid's cell edges (CSS px), as last drawn */
+  xPositions: React.RefObject<number[] | null>;
+}
+
+/**
+ * The label strip's hover text: the hovered label's, over that label (the strip is drawn, so the
+ * tooltip's anchor is laid over the label's place). It listens to the grid it is rendered in;
+ * a grid without a strip renders none.
+ */
+function StripHint({ labels, bits, stripHeight, xPositions }: StripHintProps) {
+  const [hovered, setHovered] = useState<number | null>(null);
+  const marker = useRef<HTMLSpanElement | null>(null);
+
+  useEffect(() => {
+    const element = marker.current?.parentElement;
+
+    if (!element) {
+      return;
+    }
+
+    const move = (e: PointerEvent) => {
+      const xs = xPositions.current;
+      const rect = element.getBoundingClientRect();
+      const inStrip = e.clientY - rect.top < stripHeight;
+      const lbl = xs && inStrip ? labelAt(labels, bits, xs, e.clientX - rect.left) : undefined;
+      const i = lbl?.hint ? labels.indexOf(lbl) : null;
+
+      setHovered(prev => (prev === i ? prev : i));
+    };
+    const leave = () => setHovered(null);
+
+    element.addEventListener('pointermove', move);
+    element.addEventListener('pointerleave', leave);
+
+    return () => {
+      element.removeEventListener('pointermove', move);
+      element.removeEventListener('pointerleave', leave);
+    };
+  }, [labels, bits, stripHeight, xPositions]);
+
+  const lbl = hovered !== null ? labels[hovered] : undefined;
+  const xs = xPositions.current;
+  const left = lbl && xs ? xs[bits - (lbl.from + lbl.bits)] : undefined;
+  const right = lbl && xs ? xs[bits - lbl.from] : undefined;
+
+  return (
+    <>
+      <span ref={marker} hidden />
+      {lbl?.hint && left !== undefined && right !== undefined && (
+        <HintOverlay
+          text={lbl.hint()}
+          style={{ left, width: right - left, right: 'auto', height: stripHeight }}
+        />
+      )}
+    </>
   );
 }
 

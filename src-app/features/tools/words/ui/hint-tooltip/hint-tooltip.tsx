@@ -1,4 +1,4 @@
-import { CSSProperties, useCallback, useEffect, useRef, useState } from 'react';
+import { CSSProperties, useEffect, useRef, useState } from 'react';
 import { Tooltip, TooltipProps } from '@mui/joy';
 
 /**
@@ -51,33 +51,60 @@ export function HintOverlay({ text, placement = 'top', style }: HintOverlayProps
   );
 }
 
-/**
- * The hover text of an element: its mouse handlers, and the text while it shows. The text is made
- * only while it shows (a float's exact value can have hundreds of digits), at each render then,
- * so it follows the value.
- */
-export function useHoverHint(hint: () => string | null, disabled = false) {
-  const [open, setOpen] = useState(false);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+interface HoverHintProps {
+  /** The text, made only while it shows (at each render then, so it follows the value) */
+  hint: () => string | null;
+  disabled?: boolean;
+  placement?: TooltipProps['placement'];
+}
 
-  const clear = useCallback(() => {
-    if (timer.current !== null) {
-      clearTimeout(timer.current);
-      timer.current = null;
+/**
+ * The hover text of the (positioned) element it is rendered in. It listens to that element itself,
+ * so an element without a hover text (most of the bits sheet's) renders nothing more than before.
+ */
+export function HoverHint({ hint, disabled = false, placement }: HoverHintProps) {
+  const [open, setOpen] = useState(false);
+  const marker = useRef<HTMLSpanElement | null>(null);
+
+  useEffect(() => {
+    const element = marker.current?.parentElement;
+
+    if (!element) {
+      return;
     }
+
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const clear = () => {
+      if (timer !== null) {
+        clearTimeout(timer);
+        timer = null;
+      }
+    };
+    const enter = () => {
+      clear();
+      timer = setTimeout(() => setOpen(true), HINT_DELAY_MS);
+    };
+    const leave = () => {
+      clear();
+      setOpen(false);
+    };
+
+    element.addEventListener('mouseenter', enter);
+    element.addEventListener('mouseleave', leave);
+
+    return () => {
+      clear();
+      element.removeEventListener('mouseenter', enter);
+      element.removeEventListener('mouseleave', leave);
+    };
   }, []);
 
-  const onMouseEnter = useCallback(() => {
-    clear();
-    timer.current = setTimeout(() => setOpen(true), HINT_DELAY_MS);
-  }, [clear]);
+  const text = open && !disabled ? hint() : null;
 
-  const onMouseLeave = useCallback(() => {
-    clear();
-    setOpen(false);
-  }, [clear]);
-
-  useEffect(() => clear, [clear]);
-
-  return { onMouseEnter, onMouseLeave, text: open && !disabled ? hint() : null };
+  return (
+    <>
+      <span ref={marker} hidden />
+      {text && <HintOverlay text={text} placement={placement} />}
+    </>
+  );
 }
