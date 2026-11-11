@@ -33,6 +33,26 @@ stopped after 15 minutes. The workflow only reads the repository; it gets no sec
 Builds and deploys are separate workflows (`build.yml`, `deploy.yml`; see the README's Release
 section) and don't run here.
 
+## Float full
+
+`npm test` checks a seeded stride of the float core's samples (every 29th case of
+`src-app/utils/float/arith-samples.test.ts`), which keeps it fast. The **Float full** workflow
+(`.github/workflows/float-full.yml`) runs every case: `npm run test:float-full`, the float tests with
+`FLOAT_SAMPLES=full` (every E4M3 and E5M2 pair, 100,000 binary16 and bfloat16 pairs, 20,000 cases
+per operation; see [Float Operation Nodes](../architecture/sheets/calculator/nodes/FLOAT_OPERATION.md),
+"The test plan").
+
+- **When:** pull requests into `master` or a `release/**` branch that change
+  `src-app/utils/float/**`, and by hand (**Float full → Run workflow**, or
+  `gh workflow run float-full.yml --ref <branch> -f runners=self`).
+- **Where:** only on the self-hosted `bineye-linux` runner ([Self-hosted runners](runners.md)). When
+  the runners choice (the `runners` input, else the `RUNNERS` variable, else `github`) isn't
+  `self`, the job is skipped, so it costs no Actions minutes.
+- **Time:** about 2.5 minutes of jest after `npm ci`; the job stops after 15 minutes.
+
+Locally: `npm run test:float-full` (it sets the variable itself, so it works the same in cmd,
+PowerShell and sh; extra arguments go to jest, as in `npm run test:float-full -- --verbose`).
+
 ## Running the same check locally
 
 ```sh

@@ -1,7 +1,8 @@
 # Self-hosted runners
 
 For developers. `build.yml`, `checks.yml` and `checks-cpp.yml` can run on four self-hosted GitHub
-Actions runners on the developer's own machines instead of GitHub's images. Self-hosted jobs don't
+Actions runners on the developer's own machines instead of GitHub's images. `float-full.yml` runs
+only on them: with `github` chosen, its job is skipped. Self-hosted jobs don't
 use the account's Actions minutes, while GitHub's Windows minutes count x2 and macOS minutes x10.
 `deploy.yml`, `publish-extension.yml` and `publish-snap.yml` always run on GitHub.
 
@@ -12,7 +13,7 @@ label.
 | Runner (label) | Machine | Runner folder | Jobs |
 | --- | --- | --- | --- |
 | `bineye-windows` | the Windows PC | `D:\Runners\bineye-windows\` | `windows (x64)`, `windows (arm64)` |
-| `bineye-linux` | WSL distribution `BinEyeLinux` (Ubuntu 22.04) on that PC | `/home/runner/actions-runner/` | `version`, `web`, `vsix`, `linux`, `checks`, `linux-compile` |
+| `bineye-linux` | WSL distribution `BinEyeLinux` (Ubuntu 22.04) on that PC | `/home/runner/actions-runner/` | `version`, `web`, `vsix`, `linux`, `checks`, `linux-compile`, `float-full` |
 | `bineye-snap` | WSL distribution `BinEyeSnap` (Ubuntu 24.04) on that PC | `/home/runner/actions-runner/` | `snap` |
 | `bineye-macos` | the Mac mini (`ssh LtrxMM`) | `~/actions-runner/bineye-macos/` | `macos` |
 
@@ -31,6 +32,7 @@ Every job's `runs-on` picks its GitHub image (`ubuntu-24.04`, `ubuntu-22.04`, `w
    gh workflow run build.yml --ref <branch> -f runners=self -f macos=true -f snap=true
    gh workflow run checks.yml --ref <branch> -f runners=self
    gh workflow run checks-cpp.yml --ref <branch> -f runners=self
+   gh workflow run float-full.yml --ref <branch> -f runners=self
    ```
 
    A CLI run without `-f runners` leaves the input empty, so the variable below decides.
@@ -38,6 +40,9 @@ Every job's `runs-on` picks its GitHub image (`ubuntu-24.04`, `ubuntu-22.04`, `w
    `self` or `github`. It covers the runs that have no input: a tag push (the release build) and
    the pull-request checks.
 3. Neither set: `github`. Until `RUNNERS` is set, nothing changes for runs without the input.
+
+`float-full.yml` has no GitHub image: when the choice is `github`, its `float-full` job is skipped
+(it shows as skipped on the PR, which doesn't block a merge), so it never uses Actions minutes.
 
 Check where a run's jobs landed with
 `gh run view <run id> --json jobs --jq '.jobs[] | [.name, .runnerName] | @tsv'`.
