@@ -284,13 +284,70 @@ export function floatTextOf(d: DecodedFloat): FloatText {
     return { text: special ?? 'NaN', exact: true };
   }
 
+  const shown = shownDigits(d, v);
+  return { text: pointZero(formatDecimal(shown, d.negative)), exact: shown.exact };
+}
+
+/** The digits a finite decoded float shows: its exact value when short, else its shortest */
+function shownDigits(
+  d: DecodedFloat,
+  v: { significand: bigint; exponent2: number }
+): DecimalDigits & { exact: boolean } {
   const short = shortExactDigits(v.significand, v.exponent2, d.format.exactDigits);
 
-  if (short) {
-    return { text: pointZero(formatDecimal(short, d.negative)), exact: true };
+  return short
+    ? { ...short, exact: true }
+    : shortestDigits(v.significand, v.exponent2, lowerGapHalved(d), maxShortestDigits(d.format));
+}
+
+/** `d` rounded to `n` significant digits, ties to even */
+function roundDigits(d: DecimalDigits, n: number): DecimalDigits {
+  if (d.digits.length <= n) {
+    return d;
   }
 
-  return shortestOf(d, v);
+  const head = BigInt(d.digits.slice(0, n));
+  const next = d.digits[n];
+  // `digits` has no trailing zeros: a 5 that ends them is a tie
+  const up = next > '5' || (next === '5' && (d.digits.length > n + 1 || (head & 1n) === 1n));
+  const c = (up ? head + 1n : head).toString();
+  // 99…9 rounded up is one digit longer: 10…0
+  const { digits } = trimZeros(c);
+
+  return { digits, exponent10: d.exponent10 + (c.length > n ? 1 : 0) };
+}
+
+/**
+ * The text of the float `pattern` in `format` with at most `maxDigits` significant digits: its
+ * text (`floatText`) when that has no more, else its exact value rounded to `maxDigits` digits
+ * (ties to even), not exact and `rounded`. For small values such as a significand: a rounded text
+ * works out the exact decimal first.
+ */
+export function roundedFloatText(
+  pattern: bigint,
+  format: FloatFormat,
+  maxDigits: number
+): FloatText & { rounded: boolean } {
+  const d = decodeFloat(pattern, format);
+  const special = specialText(d);
+  const v = finiteValue(d);
+
+  if (special !== null || !v) {
+    return { text: special ?? 'NaN', exact: true, rounded: false };
+  }
+
+  const shown = shownDigits(d, v);
+
+  if (shown.digits.length <= maxDigits) {
+    return {
+      text: pointZero(formatDecimal(shown, d.negative)),
+      exact: shown.exact,
+      rounded: false,
+    };
+  }
+
+  const r = roundDigits(exactDigits(v.significand, v.exponent2), maxDigits);
+  return { text: pointZero(formatDecimal(r, d.negative)), exact: false, rounded: true };
 }
 
 /** The shortest text that reads back to a finite decoded float, and whether it's exact */

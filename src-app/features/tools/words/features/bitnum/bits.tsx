@@ -11,12 +11,21 @@ import { cellEdges, estimatedTileCount, gridTiles, gridTotalWidth } from './bit-
 import { observeGridSize } from './grid-size-observer';
 import styles from './bits.module.scss';
 
+/** A part of a label's text: a muted one is drawn fainter (the `≈` of a rounded value) */
+export interface BitsLabelPart {
+  text: string;
+  muted?: boolean;
+}
+
+/** A label's text: a string, or parts drawn one after the other */
+export type BitsLabelText = string | readonly BitsLabelPart[];
+
 export interface BitsLabel {
   from: number; // starting bit index (0 = least significant)
   bits: number; // number of bits in label
   label: string; // text label
   /** Longer texts, longest first: the first that fits the label is drawn, else `label` */
-  texts?: readonly string[];
+  texts?: readonly BitsLabelText[];
   /** The hover text over the label, made when it shows */
   hint?: () => string;
   bgcolor: string; // background color (CSS color string)
@@ -26,15 +35,45 @@ export interface BitsLabel {
 /** The space a label's text keeps from its edges (CSS px, both sides together) */
 const LABEL_TEXT_PADDING = 6;
 
+/** A muted part's opacity, relative to the label's text */
+const MUTED_LABEL_ALPHA = 0.6;
+
+/** A label text as one string */
+function plainLabelText(text: BitsLabelText): string {
+  return typeof text === 'string' ? text : text.map(part => part.text).join('');
+}
+
 /** The text a label draws in `width`: the first of its `texts` that fits, else its `label` */
-function fittingLabelText(ctx: DrawingContext, lbl: BitsLabel, width: number): string {
+function fittingLabelText(ctx: DrawingContext, lbl: BitsLabel, width: number): BitsLabelText {
   for (const text of lbl.texts ?? []) {
-    if (ctx.measureText(text).width <= width - LABEL_TEXT_PADDING) {
+    if (ctx.measureText(plainLabelText(text)).width <= width - LABEL_TEXT_PADDING) {
       return text;
     }
   }
 
   return lbl.label;
+}
+
+/** Draws a label text centred on `x` (the context's font, colour and alpha; middle baseline) */
+function drawLabelText(ctx: DrawingContext, text: BitsLabelText, x: number, y: number): void {
+  if (typeof text === 'string') {
+    ctx.textAlign = 'center';
+    ctx.fillText(text, x, y);
+    return;
+  }
+
+  // The parts one after the other, from the left edge of the whole text
+  const alpha = ctx.globalAlpha;
+  let left = x - ctx.measureText(plainLabelText(text)).width / 2;
+  ctx.textAlign = 'left';
+
+  for (const part of text) {
+    ctx.globalAlpha = part.muted ? alpha * MUTED_LABEL_ALPHA : alpha;
+    ctx.fillText(part.text, left, y);
+    left += ctx.measureText(part.text).width;
+  }
+
+  ctx.globalAlpha = alpha;
 }
 
 /** The label under `x` (CSS px of the grid), if any */
@@ -182,9 +221,13 @@ export function drawBits(
     ctx.save();
     ctx.globalAlpha = labelAlpha;
     ctx.fillStyle = lbl.fgcolor;
-    ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(fittingLabelText(ctx, lbl, width), x + width / 2, (baseLabelsHeight + 1) / 2);
+    drawLabelText(
+      ctx,
+      fittingLabelText(ctx, lbl, width),
+      x + width / 2,
+      (baseLabelsHeight + 1) / 2
+    );
     ctx.restore();
   }
 }

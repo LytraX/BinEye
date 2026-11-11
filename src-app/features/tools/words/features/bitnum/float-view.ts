@@ -3,9 +3,9 @@ import { Converter, converterFloatVariant } from '@utils/integer/convert';
 import { DecodedFloat, decodeFloat, nanPayload } from '@utils/float/decode';
 import { FloatFormat, FloatVariant, floatFormatFor } from '@utils/float/formats';
 import { roundToFormat } from '@utils/float/parse';
-import { exactTextOf, floatText, powerOfTwoText } from '@utils/float/text';
+import { exactTextOf, floatText, powerOfTwoText, roundedFloatText } from '@utils/float/text';
 import { nextDown, nextUp, stepTo } from '@utils/float/neighbours';
-import { BitsLabel } from './bits';
+import { BitsLabel, BitsLabelText } from './bits';
 
 /** One float line of a block: a float converter that applies to the word */
 export interface FloatLine {
@@ -122,6 +122,21 @@ function mantissaHint(d: DecodedFloat): string {
 }
 
 /**
+ * The label strip's values have at most this many significant digits (the size of binary32's
+ * `Mantissa 1.6033936`): the float line gives the whole value, the strip a glance
+ */
+export const LABEL_DIGITS = 8;
+
+/** The mantissa field's text: its significand, rounded with a muted `≈` past LABEL_DIGITS */
+function mantissaText(significand: bigint, format: FloatFormat): BitsLabelText {
+  const t = roundedFloatText(significand, format, LABEL_DIGITS);
+
+  return t.rounded
+    ? [{ text: 'Mantissa ' }, { text: '≈', muted: true }, { text: t.text }]
+    : `Mantissa ${t.text}`;
+}
+
+/**
  * The label strip of a word read in `format`: sign, exponent and mantissa, each with its value
  * where it fits (`texts`, longest first) and today's name where it doesn't (`label`), and a hover
  * text with the field's bits (made when it shows)
@@ -162,7 +177,7 @@ export function floatBitsLabels(format: FloatFormat, pattern: bigint): BitsLabel
       from: 0,
       bits: p,
       label: mantissaName,
-      texts: significand !== null ? [`Mantissa ${floatText(significand, format).text}`] : undefined,
+      texts: significand !== null ? [mantissaText(significand, format)] : undefined,
       hint: () => mantissaHint(d),
       bgcolor: '#be5693ff',
       fgcolor: '#ffffff',

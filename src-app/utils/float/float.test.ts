@@ -5,7 +5,7 @@ import { decodeFloat } from './decode';
 import { FLOAT_FORMATS, FloatFormat, floatFormatFor, maxFiniteMagnitude, signBit } from './formats';
 import { nextDown, nextUp, stepTo } from './neighbours';
 import { parseFloatText } from './parse';
-import { exactText, floatText, powerOfTwoText, shortestText } from './text';
+import { exactText, floatText, powerOfTwoText, roundedFloatText, shortestText } from './text';
 import { printToFloat } from './convert';
 import { validateFloatNumber } from './validate';
 
@@ -565,6 +565,22 @@ describe('shortest and exact text', () => {
     expect(powerOfTwoText(-1074, binary64)).toBe('5e-324');
     expect(powerOfTwoText(-149, binary32)).toBe('1e-45');
     expect(powerOfTwoText(5, e4m3)).toBe('32');
+  });
+
+  it('rounds a text to some significant digits, ties to even, only when it is longer', () => {
+    const r = (pattern: bigint, digits: number) => roundedFloatText(pattern, binary64, digits);
+    // 1 + 2^-8 = 1.00390625 shows exactly (9 digits): to 8, a tie, to the even 2
+    expect(r(0x3ff0100000000000n, 8)).toEqual({ text: '1.0039062', exact: false, rounded: true });
+    // 1 + 3 × 2^-8 = 1.01171875: a tie, to the even 8
+    expect(r(0x3ff0300000000000n, 8)).toEqual({ text: '1.0117188', exact: false, rounded: true });
+    // From the exact value, not the shortest text: 0.1 is 0.1000000000000000055…
+    expect(r(bits64(0.1), 8)).toEqual({ text: '0.1', exact: false, rounded: false });
+    expect(r(bits64(Math.PI), 3)).toEqual({ text: '3.14', exact: false, rounded: true });
+    // Rounding up to the next power of ten
+    expect(r(bits64(9.9999999999), 8)).toEqual({ text: '10.0', exact: false, rounded: true });
+    expect(r(bits64(-123456789), 8)).toEqual({ text: '-123456790.0', exact: false, rounded: true });
+    expect(r(bits64(1.75), 8)).toEqual({ text: '1.75', exact: true, rounded: false });
+    expect(r(bits64(Infinity), 8)).toEqual({ text: 'Infinity', exact: true, rounded: false });
   });
 });
 

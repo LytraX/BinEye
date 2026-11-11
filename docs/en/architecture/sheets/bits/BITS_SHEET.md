@@ -245,10 +245,16 @@ has none, as for unknown names:
   it fits the field's width, else its name as before (`S`, `Exponent (8)`, `Mantissa (23)`;
   without the widths on 8-bit words): `S +`/`S −`; `Exponent −4` or `Exp −4` (the unbiased
   exponent; a subnormal's is the smallest normal exponent); `Mantissa 1.6` (the significand,
-  1.f or 0.f, in the same format's text: `Mantissa 1.75` in E4M3). Zeros, infinities and NaNs keep the names
-  of the exponent and mantissa. A hover on a field gives its bits: the sign; the exponent field,
-  biased and unbiased (`01111011 = 123 − 127 = −4`); the mantissa field and the significand in
-  binary and as an exact decimal (a NaN: quiet or signaling and its payload).
+  1.f or 0.f, in the same format's text: `Mantissa 1.75` in E4M3).
+- **A strip value has at most 8 significant digits**, the size of binary32's
+  `Mantissa 1.6033936`. A longer one (most of binary64's, and binary128's and binary256's) is the
+  exact significand rounded to 8 digits (ties to even) after a muted `≈`: `Mantissa ≈1.5707963`.
+  The float line above gives the whole value. Exponents are integers of at most 6 digits, never
+  rounded. A value that still doesn't fit its field shows the field's name.
+- Zeros, infinities and NaNs keep the names of the exponent and mantissa. A hover on a field gives
+  its bits: the sign; the exponent field, biased and unbiased (`01111011 = 123 − 127 = −4`); the
+  mantissa field and the significand in binary and as an exact decimal, whole even where the
+  strip rounds it (a NaN: quiet or signaling and its payload).
 
 ### Editing a value
 

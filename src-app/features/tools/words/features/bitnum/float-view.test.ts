@@ -3,7 +3,7 @@ import { FLOAT_FORMATS } from '@utils/float/formats';
 import { expandConverterOptions } from '@utils/integer/convert';
 import { floatBitsLabels, floatClassTag, floatLines } from './float-view';
 
-const { binary32, e4m3, e5m2, bfloat16 } = FLOAT_FORMATS;
+const { binary32, binary64, binary256, e4m3, e5m2, bfloat16 } = FLOAT_FORMATS;
 
 describe('floatLines', () => {
   const converters = expandConverterOptions(['FLOAT', 'BF16', 'E5M2', 'A16']);
@@ -84,5 +84,40 @@ describe('floatBitsLabels', () => {
     expect(e.texts?.[0]).toBe('Exponent 8');
     // 1.75 has 3 significant digits, within E4M3's 4: exact, not the shortest 1.8
     expect(m.texts).toEqual(['Mantissa 1.75']);
+  });
+
+  describe('caps a value at 8 significant digits', () => {
+    const rounded = (value: string) => [
+      [{ text: 'Mantissa ' }, { text: '≈', muted: true }, { text: value }],
+    ];
+
+    it('rounds a binary64 mantissa, with a muted ≈', () => {
+      // π = 1.5707963267948966 × 2^1: the exact significand is 1.57079632679489655799…
+      const [, e, m] = floatBitsLabels(binary64, 0x400921fb54442d18n);
+      expect(e.texts?.[0]).toBe('Exponent 1');
+      expect(m.texts).toEqual(rounded('1.5707963'));
+      // 0.1's significand reads back as 1.6: short, as before
+      expect(floatBitsLabels(binary64, 0x3fb999999999999an)[2].texts).toEqual(['Mantissa 1.6']);
+    });
+
+    it('rounds a binary256 mantissa (about 70 digits), carrying where it rounds up', () => {
+      const bias = BigInt(binary256.bias);
+      const ones = (1n << 236n) - 1n;
+      // 1.0101… = 4/3 less a tiny bit
+      expect(floatBitsLabels(binary256, (bias << 236n) | (ones / 3n))[2].texts).toEqual(
+        rounded('1.3333333')
+      );
+      // 1.111…1 = 2 − 2^-236: 1.99999999… rounds to 2
+      expect(floatBitsLabels(binary256, (bias << 236n) | ones)[2].texts).toEqual(rounded('2.0'));
+    });
+
+    it('keeps short values and integers of 8 digits or fewer', () => {
+      // binary32's 1 + 2^-23 reads back as 1.0000001: 8 digits
+      expect(floatBitsLabels(binary32, 0x3f800001n)[2].texts).toEqual(['Mantissa 1.0000001']);
+      expect(floatBitsLabels(e4m3, 0x3en)[2].texts).toEqual(['Mantissa 1.75']);
+      // binary256's exponent 260097 (biased 522240) is an integer: unchanged
+      const [, e] = floatBitsLabels(binary256, 522240n << 236n);
+      expect(e.texts).toEqual(['Exponent 260097', 'Exp 260097']);
+    });
   });
 });
