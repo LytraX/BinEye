@@ -1,5 +1,6 @@
 import { parseFloatText } from './parse';
 import { floatText } from './text';
+import { FloatFormat } from './formats';
 import { FloatValidationOptions, FloatValidationResult, floatFormatOf } from './types';
 
 /**
@@ -17,6 +18,11 @@ export function validateFloatNumber(
     return { isValid: false, error: `No ${standard} float format has ${bits} bits` };
   }
 
+  return validateFloatText(input, format);
+}
+
+/** Reads a typed float in `format`, as `validateFloatNumber` */
+export function validateFloatText(input: string, format: FloatFormat): FloatValidationResult {
   const parsed = parseFloatText(input, format);
 
   if (!parsed.ok) {

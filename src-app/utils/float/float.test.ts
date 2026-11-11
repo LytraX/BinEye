@@ -516,6 +516,11 @@ describe('shortest and exact text', () => {
     expect(r.truncated).toBe(true);
     expect(r.digits).toBe(751);
     expect(r.text).toBe('4.9406564584124654417…e-324');
+    // 0.1 in binary128 is 0x1.999…9Ap-4: m × 2^-116 with one trailing zero bit, so 115 fraction
+    // digits (binary64's 0x1.99…9Ap-4 has 55). Cut, it stays positional
+    const tenth = exactText(parse('0.1', binary128), binary128, 20);
+    expect(tenth.text).toBe('0.10000000000000000000…');
+    expect(tenth.digits).toBe(115);
   });
 
   it('prints the steps between floats as their format does: FLT_EPSILON, DBL_EPSILON', () => {

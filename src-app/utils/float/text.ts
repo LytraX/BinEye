@@ -270,10 +270,14 @@ export function exactTextOf(
     return { text: pointZero(formatDecimal(exact, d.negative)), digits: count, truncated: false };
   }
 
-  // Cut (not rounded), in scientific form so the exponent is still there
+  // Cut (not rounded): positional where the text would be, with the cut fraction digits, else
+  // scientific so the exponent is still there
   const cut = exact.digits.slice(0, maxDigits);
   const e = exact.exponent10;
-  const text = `${d.negative ? '-' : ''}${cut[0]}.${cut.slice(1)}…e${e < 0 ? '-' : '+'}${Math.abs(e)}`;
+  const text =
+    e >= -7 && e < Math.min(21, maxDigits - 1)
+      ? `${formatDecimal({ digits: cut, exponent10: e }, d.negative)}…`
+      : `${d.negative ? '-' : ''}${cut[0]}.${cut.slice(1)}…e${e < 0 ? '-' : '+'}${Math.abs(e)}`;
 
   return { text, digits: count, truncated: true };
 }
