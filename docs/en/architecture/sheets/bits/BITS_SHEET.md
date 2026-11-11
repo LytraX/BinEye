@@ -20,7 +20,7 @@ Paths under `src-app/features/tools/words/` unless they start with `src-`.
 | `features/num-group/row-blocks.tsx`, `use-row-window.ts`, `row-window.ts` | The row's blocks: which of them are rendered (the row window) and the spacers for the others. See [What is rendered](#what-is-rendered) |
 | `features/bitnum/` | An integer block: `bitnum.tsx`, `use-bitnum-handler.ts`, `header.tsx`, `number-input.tsx`, `bits.tsx` (the canvas bit grid), `bit-grid-tiles.ts` (its cell edges and tiles), `grid-size-observer.ts` (the grids' shared `ResizeObserver`), `bit-grid-colors.ts` (the grids' theme colours), `block-widths.ts` (minimum widths), `num-container.tsx`, `float-view.ts` (a block's float lines, label strip, class tags and hover texts) |
 | `src-app/utils/float/` | The float core: the formats (`formats.ts`), decode and classify (`decode.ts`), the shortest and exact texts (`text.ts`), parsing rounded to nearest, ties to even (`parse.ts`), `nextUp`/`nextDown` and the step (`neighbours.ts`); `printToFloat` and `validateFloatNumber` for the callers |
-| `ui/hint-tooltip/` | The hover texts of the float lines and step items (a Joy `Tooltip` whose text is made when it opens) |
+| `ui/hint-tooltip/` | The hover texts of the float lines, the step items and the label strip: a Joy `Tooltip` mounted only while it shows, on an anchor laid over the hovered element; its text is made then. Elements without a hover text have nothing of it |
 | `features/colornum/` | A Color32 block: `colornum.tsx`, `color-input.tsx`, `color-info.tsx`, `header.tsx` |
 | `ui/blocks-minimap/` | The minimaps (vertical for groups, horizontal for blocks); `geometry.ts`: boxes, thumb, ratio ↔ px |
 | `ui/num-toolbar/` | A block's operation buttons and its "more" menu |
