@@ -1,8 +1,9 @@
 # Float Operation Nodes
 
-Status: **Draft, for the user's approval.** Task 92, part 2 of the floating-point plan. No code is
-written until the user approves this spec. The decisions the user made on 2026-11-11 are taken as
-given; this spec works them out and settles what they leave open.
+Status: **Approved** (the user, 2026-11-11), with the four recommendations below. Task 92, part 2
+of the floating-point plan. It ships in 4.2.0, together with the bits sheet's floats. The
+decisions the user made on 2026-11-11 are taken as given; this spec works them out and settles
+what they leave open.
 
 The integer operations' spec, [Operation Nodes](OPERATION.md), is the model: the same structure,
 the same conventions, and its "Changed after approval" corrections apply here from the start
@@ -10,8 +11,8 @@ the same conventions, and its "Changed after approval" corrections apply here fr
 
 ## Questions for the user
 
-Four questions. Each has a recommendation, and the rest of the spec is written as if the
-recommendation is taken.
+**Answered (the user, 2026-11-11): all four recommendations are taken.** The rest of the spec is
+written with them.
 
 1. **Should a float result carry its format?** This would be a new field, `float`, on the value a
    wire carries. It is never stored, the same way `signed` came in with 4.1. Without it, a bfloat16
@@ -100,9 +101,9 @@ format's width, which is what the plan decided.
 | | A. New `operation` values (recommended) | B. A new type, `type: "float-operation"` |
 | --- | --- | --- |
 | Stored | `{ "type": "operation", "operation": "float-add", "format": "binary32" }` | `{ "type": "float-operation", "operation": "add", "format": "binary32" }` |
-| 4.1 and 4.2 open the file | the operation is an unknown subtype, so the node is opaque (D7), kept whole and written back unchanged, with its edges kept | the type is unknown, so the result is the same: opaque, kept whole, edges kept |
-| What 4.1 and 4.2 show | a frame named `operation.float-add` | a frame named `float-operation` |
-| What flows out of it in 4.1 and 4.2 | nothing: anything it feeds reads `?` | the same |
+| 4.1 opens the file | the operation is an unknown subtype, so the node is opaque (D7), kept whole and written back unchanged, with its edges kept | the type is unknown, so the result is the same: opaque, kept whole, edges kept |
+| What 4.1 shows | a frame named `operation.float-add` | a frame named `float-operation` |
+| What flows out of it in 4.1 | nothing: anything it feeds reads `?` | the same |
 | Code | the ids join `NODE_SUBTYPES.operation.known`; float fields go on `OperationNodeV2Schema`; the body is `OperatorNode` with three more option rows | `KNOWN_NODE_TYPES`, a schema arm, `serialize.ts`, `nodes.ts`, a model, a definition, a component and its `.module.scss`, a colour token, a palette group ([NODE_KINDS.md](../NODE_KINDS.md#adding-a-kind): about 15 files) |
 | What it reuses | the option column, the flag rows and their anchored dots, the target-width picker (`FTOI`), the role labels, the palette menus, `copyText` | the same pieces copied, or moved out of `OperatorNode` first |
 
@@ -901,7 +902,7 @@ In the known-subtypes table, the `operation` row gains `float-add`, `float-sub`,
 `float-equals`, `float-less-than`, `float-less-or-equal`, `float-unordered`, `int-to-float`,
 `float-to-int`, `float-convert`. Under it, one paragraph:
 
-> The float operations are new in the build that adds them (after 4.2): a build that does not know
+> The float operations are new in the build that adds them (4.2.0, together with the bits sheet floats): a build that does not know
 > them keeps the node opaque (D7). A known float operation whose `format`, `targetFormat` or
 > `rounding` is a string the reader does not know is kept opaque the same way, because dropping it
 > would change the number the node computes. Their flag ports `invalid`, `divide-by-zero`,
@@ -909,7 +910,7 @@ In the known-subtypes table, the `operation` row gains `float-add`, `float-sub`,
 
 ### What each field costs in an older build
 
-| Field | 4.1, and 4.2 without this | Effect |
+| Field | 4.1 | Effect |
 | --- | --- | --- |
 | a float `operation` id | unknown subtype: opaque, kept whole, edges kept, drawn as the frame `operation.float-add` | visible, nothing computed, nothing silently wrong. Whatever it feeds reads `?` |
 | `format`, `targetFormat`, `rounding`, `unsigned` | never read: they ride only on float ids, which are opaque | no drift possible |
