@@ -9,11 +9,14 @@ BinEye shows and edits integers bit by bit. This extension opens BinEye Words do
 
 - **Number sheets.** One integer of 8 to 1024 bits. Click a bit to flip it, type a value in any
   block, and see the value split into rows of 8, 16, 32 and 64-bit words, signed or unsigned.
-- **Formats.** Show every word in any base from 2 to 64 and as a float (IEEE 754; E5M2 or E4M3
-  for 8 bits). Color rows show 32-bit words as RGBA colors, with hex, rgb, hsl and lab values.
+- **Formats.** Show every word in any base from 2 to 64 and as a float: `FLOAT` (IEEE 754, E4M3
+  for 8 bits), with `BF16` (bfloat16) for 16-bit words and `E5M2` for 8-bit words next to it. A
+  typed float rounds to the nearest one, and `inf`, `nan` and `-0` can be typed. Color rows show
+  32-bit words as RGBA colors, with hex, rgb, hsl and lab values.
 - **Calculator sheets.** Connect numbers, operations (logic gates from AND to XNOR, arithmetic,
-  bits, compare, width and sign), half adders, full adders, multiplexers, switches, selectors,
-  composers, converters and monitors (LED included) in a graph; the results update as you edit.
+  bits, compare, width and sign, and float arithmetic, compares and conversions), half adders, full
+  adders, multiplexers, switches, selectors, composers, converters and monitors (LED included) in a
+  graph; the results update as you edit.
   A Number shows its value in the formats you pick (hexadecimal, binary, float...), each in a row
   you can type in, and its sign is a toggle.
 - **Export.** Save a calculator sheet as an SVG or PNG file, through VS Code's save dialog.

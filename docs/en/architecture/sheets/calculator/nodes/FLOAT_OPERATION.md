@@ -1,9 +1,10 @@
 # Float Operation Nodes
 
-Status: **Approved** (the user, 2026-11-11), with the four recommendations below. Task 92, part 2
-of the floating-point plan. It ships in 4.2.0, together with the bits sheet's floats. The
-decisions the user made on 2026-11-11 are taken as given; this spec works them out and settles
-what they leave open.
+Status: **Approved** (the user, 2026-11-11), with the four recommendations below. Implemented in
+4.2.0: tasks 93-95, PRs #65-#67, and the docs in task 96. See [Implementation](#implementation).
+Task 92, part 2 of the floating-point plan. It ships in 4.2.0, together with the bits sheet's
+floats. The decisions the user made on 2026-11-11 are taken as given; this spec works them out and
+settles what they leave open.
 
 Changed after approval (2026-11-11, task 93): E4M3 takes one rule where it has no infinity - its
 NaN of that sign stands in wherever IEEE would give ±∞, with the flags IEEE would raise - which
@@ -13,6 +14,19 @@ measurements: wide integers also overflow binary32, bfloat16 and binary64 in `IT
 into binary64, from 2^128 − 2^119 into bfloat16), and a shift by a binary256 exponent in `FTOI`
 costs needless memory and time rather than stopping the value pass. See "NaN, zeros and
 infinities", "Flags" and "Conversions".
+
+Changed after approval (2026-11-11, tasks 93 fix 1, 94 and 95, written down in task 96): what the
+build did where the spec was silent or placed code elsewhere; no decided rule changed. The
+calculator's float code is in two new files beside `operations.ts` and `model.ts`, which call them:
+`float-operations.ts` (the 17 operations, their flags, rounding rows and operand ports) and
+`float-format.ts` (Auto, its resolution and the invalid rules). `MUX` drops the format tag, because
+it passes its input through and an integer operation's result carries no tag.
+`CompactNumberView`'s `≈` and hover are opt-in (`floatHints`): the operations' body turns them on,
+and the Number monitor's FLOAT row only reads the tag. `ITOF`'s format picker mutes no format, and
+its Auto ignores a tag on A, since an integer of any width is a valid input. `FDIV` and `FCVT` are
+the tallest nodes, as measured. `npm test` checks every 29th sample case and
+`npm run test:float-full` the whole plan. See "Where the work goes", "The result's sign, and the
+format tag", "Format and width", "The node body", "i18n" and "The test plan".
 
 The integer operations' spec, [Operation Nodes](OPERATION.md), is the model: the same structure,
 the same conventions, and its "Changed after approval" corrections apply here from the start
@@ -166,7 +180,7 @@ type ComputedValue = { value: bigint; bits: BitIntResolution; signed: boolean; f
 | the float nodes' validity | an operand tagged with another format than the node's is invalid (question 2) |
 | the Number monitor's FLOAT row | reads the tag's format instead of the width's default, so a bfloat16 result reads as bfloat16. The chip says which, as the bits sheet's line labels do: `BF16`, `E5M2` (`E4M3` too, since a tag can say so) |
 | `sameValue` (`hooks/sheet-values.ts:106`) | compares it, or a node whose result only changes format, such as `FCVT` from binary16 to bfloat16 on a constant 0, wouldn't re-render |
-| integer operations, selectors, composers, converters | ignore it. Their results carry no tag, so any integer operation reads a float as plain bits, which is what bits are |
+| integer operations, selectors, composers, converters | ignore it. Their results carry no tag, so any integer operation reads a float as plain bits, which is what bits are. `MUX` passes the picked input through, so it removes the tag (`mux` in `operations.ts`) |
 | Number nodes | send no tag; a Number is a pattern, and its FLOAT row reads the width's default |
 | the Bits and LED monitors | ignore it. An LED lights on any non-zero pattern, so −0.0 (`0x80000000`) lights; feed it `FEQ` or `FUNORD` to test a float |
 
@@ -266,7 +280,9 @@ reads in it and writes in a second one, its target.
 binary64, as C pairs them. A 1, 512 or 1024-bit integer has no same-width format, so the node has
 no result and the control reads "Auto (none for 1024 bits)". A's dot stays calm, because an
 integer of any width is a valid input, the way an unset target width is shown in the control
-rather than as an error.
+rather than as an error. A tag on A is ignored: a bfloat16 result wired into `ITOF` reads as a
+16-bit integer, and Auto gives binary16. For the same reason `ITOF`'s format picker mutes no
+format, and a stored format takes an integer of any width.
 
 **The width rule (decision 2).** Every float operand's width must equal the format's width, and
 under question 2 its tag (if any) must name the format. A mismatched operand's dot is red and there
@@ -487,7 +503,16 @@ format) is invalid.
   returns `{ pattern, flags }`. The NaN rules live here once.
 
 **The calculator** uses them through `operations.ts`, the same table of pure functions as the
-integer operations. `model.ts` keeps the ports, the format resolution and the invalid rules.
+integer operations. The float parts sit in two files of their own in `node-types/operation/`,
+because `operations.ts` and `model.ts` were already about 1,000 and 750 lines:
+- `float-operations.ts`: the 17 operations as pure functions over the core, their raisable flags,
+  which ones have a rounding row, and their operand ports; `operations.ts`'s table calls them;
+- `float-format.ts`: Auto and its resolution, and the invalid rules (width, tag, no format) with
+  their tooltips.
+
+`model.ts` keeps the ports, the tooltips and the copy text. The red dots' tooltips depend on the
+values arriving, which `ports(node)` doesn't have, so `OperatorNode` merges them in from
+`floatInvalidDescriptions`.
 
 ---
 
@@ -734,8 +759,10 @@ dot's label, and flag dots carry no mark.
   digits with its cut mark) and, for a subnormal or a NaN, the bits sheet's class tag (`subnormal`,
   `qNaN`, `sNaN`).
   - This is the bits sheet's element at its size, reused, not new text.
-  - `CompactNumberView` today reads floats in the width's default format (`utils.ts:292`). It
-    gains a `floatFormat` input so it can read bfloat16 and E5M2.
+  - `CompactNumberView` read floats in the width's default format (`utils.ts:292`). It gains a
+    `floatFormat` input so it can read bfloat16 and E5M2, and an opt-in `floatHints` that turns on
+    the `≈` and the hover. The operations' body sets both; the Number monitor's FLOAT row sets only
+    `floatFormat` from the tag, so it reads the right format and otherwise looks as before.
 - **The chip** under the value names the format: `FLOAT 16`, `FLOAT 32`, `FLOAT 64`, `FLOAT 128` or
   `FLOAT 256` for IEEE binary formats (today's FLOAT chip), and `BF16`, `E4M3`, `E5M2` for the
   others. A float shows no sign chip, as today's FLOAT rows don't.
@@ -752,10 +779,13 @@ dot's label, and flag dots carry no mark.
   does in Wrap mode.
 - **Size.** The minimum stays `360 × 146` (`node-types/operation/definition.ts`).
   - The word labels claim the first 68 px, as today.
-  - `FDIV` is the tallest: format, rounding and five flag rows. Its height, and the widest value
-    text (binary256 prints up to 73 significant digits plus an exponent), are what T2 measures in
-    the browser, with a screenshot at 100% beside an integer `ADD` in Wrap mode (the user's
-    review rules: existing nodes in every screenshot, side by side with master).
+  - `FDIV` and `FCVT` are the tallest: `FDIV` has two pickers and five flag rows, `FCVT` three
+    pickers and four flag rows. T2 and T3 measured them in the browser at 100% beside an integer
+    `ADD` in Wrap mode (215.5 px tall): `FDIV` about 342 px, `FCVT` 363.5 px. A picker row is
+    taller than a flag row, so `FCVT` is the taller one.
+  - A node with the Rounding row is about 394 px wide; the others keep 360 px.
+  - binary256's longest text wraps to three lines at the 0.9 rem floor, as a 256-bit Number's
+    does.
 - **No value:** `?`, as today.
 
 ## 7. More menu, copy text, export
@@ -818,7 +848,7 @@ operationNames: {
 | `tools.words.nodes.floatFormatAuto` | `Auto` |
 | `tools.words.nodes.floatFormatAutoResolved` | `Auto · {{format}}` |
 | `tools.words.nodes.floatFormatAutoNone` | `Auto (none for {{bits}} bits)` |
-| `tools.words.nodes.floatFormatOption` | `{{format}}`, with the muted `{{bits}} bits` beside it |
+| `tools.words.nodes.floatFormatOption` | `{{bits}} bits`: the muted column beside each format's name (the names aren't translated) |
 | `tools.words.nodes.floatTargetFormat` | `To`: the word before `FCVT`'s target picker (the same word as the target width's) |
 | `tools.words.nodes.floatTargetFormatUnset` | `Unset` |
 | `tools.words.nodes.floatRounding` | `Rounding` |
@@ -1053,6 +1083,11 @@ nodes (T2, T3).
   binary operation, in every mode. That covers the FP8 overflow, NaN and subnormal rules
   completely.
 - **binary16 and bfloat16:** 100,000 random pairs each.
+- **The split (task 93 fix 1).** The whole plan takes about 150 s under jest, so `npm test` checks
+  every 29th case of each sample loop (seeded, the same cases on every run), about 6 s.
+  `npm run test:float-full` (`FLOAT_SAMPLES=full`) checks every case, and the `float-full.yml`
+  workflow runs it on the self-hosted Linux runner for pull requests that change
+  `src-app/utils/float/` ([CI checks](../../../../setup/ci.md#float-full)).
 
 **The IEEE special cases, per operation, written out as inline cases with their standard answers:**
 
@@ -1113,16 +1148,16 @@ nodes (T2, T3).
 ## Implementation
 
 Four tasks, split the way the integer spec's were. Each carries its own tests and its changelog
-entry in its PR.
+entry in its PR. All four are done, in 4.2.0:
 
-1. **T1, the core arithmetic (M).** No UI and no format.
+1. **T1, the core arithmetic (M).** Done: task 93, PR #65. No UI and no format.
    - `round.ts` (`roundScaled`: four modes, five flags, after-rounding tininess, the overflow table,
      E4M3's NaN, sticky alignment, exponent checks before shifts).
    - `arith.ts`: all 17 operations' float math, the NaN rules and the zero-sign rules.
    - The whole core test plan: the oracles, the exhaustive FP8 pairs, the special-case table, and
      timing bounds for the far cases.
    - The prototype in the evidence folder is the starting point, not the code.
-2. **T2, the calculator foundation and the arithmetic (L).**
+2. **T2, the calculator foundation and the arithmetic (L).** Done: task 94, PR #66.
    - The value: `ComputedValue.float` and `sameValue`.
    - The format: the four fields, `OPERATION_FLAGS`, `hasUnknownKind`'s value check,
      `serialize.ts`, the `DOCUMENT_V2.md` rows above, and the inline codec tests.
@@ -1132,10 +1167,10 @@ entry in its PR.
      `floatFormat`, the `≈`, the hover, the chip, the memoized text).
    - The invalid rules, copy text, and the Number monitor's FLOAT row reading the tag; i18n.
    - Its browser checks.
-3. **T3, compares and conversions (M).** `FEQ`, `FLT`, `FLE`, `FUNORD`; `ITOF` (Auto by width),
-   `FTOI` (`targetBits`, "Unsigned result", decided before shifting) and `FCVT` (`targetFormat`
-   with its picker and unset state); their tests and browser checks.
-4. **T4, docs (S).**
+3. **T3, compares and conversions (M).** Done: task 95, PR #67. `FEQ`, `FLT`, `FLE`, `FUNORD`;
+   `ITOF` (Auto by width), `FTOI` (`targetBits`, "Unsigned result", decided before shifting) and
+   `FCVT` (`targetFormat` with its picker and unset state); their tests and browser checks.
+4. **T4, docs (S).** Done: task 96.
    - The words help page's float section.
    - `EXPORT.md`'s cell.
    - `NODE_KINDS.md`'s `operation` row: the Float menu in the palette table.
