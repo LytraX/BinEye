@@ -259,6 +259,7 @@ function NumberInputComponent({
           styles.input,
           // An integer word's main input keeps in view in a row of blocks wider than the window
           !isConverter && type === 'integer' && styles.keepInView,
+          type === 'float' && styles.floatInput,
           {
             [styles.inputFocused]: focused,
             [styles.inputAltered]: isEditing,
@@ -273,7 +274,11 @@ function NumberInputComponent({
         onKeyDown={handleKeyDown}
         onBlur={handleBlur}
       />
-      {classTag && <span className={styles.floatClass}>{classTag}</span>}
+      {classTag && (
+        <span className={styles.floatClass} title={classTag}>
+          {classTag}
+        </span>
+      )}
     </label>
   );
 

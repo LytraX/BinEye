@@ -27,9 +27,14 @@
   }
 
   // A float line's class (subnormal, −0, ±∞, NaN) at its end, in the label's style
+  // In a narrow block it gives way to the value: it shrinks, cut with an ellipsis
   > .floatClass {
-    flex: none;
+    flex: 0 1 auto;
     min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    line-height: normal;
     padding-right: 0.2rem;
   }
 }
@@ -37,6 +42,12 @@
 // Marks a float shown rounded (its exact value is the line's hover)
 .approx {
   cursor: help;
+}
+
+// A float line's value keeps the width of its text; the class tag gives way
+.floatInput {
+  flex: 1 1 0;
+  min-width: calc(var(--chars) * 1ch + 0.2rem);
 }
 
 .input {
