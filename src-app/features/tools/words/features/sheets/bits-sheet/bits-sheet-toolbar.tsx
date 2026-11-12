@@ -30,6 +30,16 @@ import { FLOAT_VARIANTS } from '@utils/float/formats';
 import { blockTypeCaption } from '@utils/string';
 
 const FLAGS: readonly string[] = Object.values(FlagOptions);
+
+/**
+ * The look of this toolbar's three controls (Resolution, Formats, Rows): no shadow, and a background
+ * near the toolbar's own instead of Joy's near-black surface. Scoped to this toolbar only.
+ */
+const CONTROL_SX = {
+  backgroundColor: 'var(--BitsToolbar-controlBg)',
+  boxShadow: 'none',
+} as const;
+const CONTROL_BG = 'rgba(var(--joy-palette-neutral-mainChannel) / 0.08)';
 const NO_DEFINITIONS: NumberDefinition[] = [];
 
 interface SheetToolbarProps {
@@ -112,6 +122,7 @@ export function BitsSheetToolbar({ sheetId, sx }: SheetToolbarProps) {
         flexWrap: 'wrap',
         justifyContent: 'space-between',
         backgroundColor: 'transparent',
+        '--BitsToolbar-controlBg': CONTROL_BG,
         gap: 1,
         p: 1,
         ...sx,
@@ -119,7 +130,12 @@ export function BitsSheetToolbar({ sheetId, sx }: SheetToolbarProps) {
     >
       <Box sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center' }}>
         <ToolLabel>Resolution</ToolLabel>
-        <Select value={intResolution.toString()} size="sm" onChange={handleResolutionChange}>
+        <Select
+          value={intResolution.toString()}
+          size="sm"
+          sx={CONTROL_SX}
+          onChange={handleResolutionChange}
+        >
           {BitIntAvailableResolutions.map(resolution => (
             <Option
               key={`sheet-${sheetId}-option-resolution-${resolution}`}
@@ -159,6 +175,7 @@ export function BitsSheetToolbar({ sheetId, sx }: SheetToolbarProps) {
             onChange={setConverters}
             onClear={handleConvertersClear}
             onReset={handleConvertersReset}
+            sx={CONTROL_SX}
           />
         </Box>
         <Box sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center' }}>
@@ -177,6 +194,7 @@ export function BitsSheetToolbar({ sheetId, sx }: SheetToolbarProps) {
               },
             }}
             size="sm"
+            sx={CONTROL_SX}
             disableListWrap
             disableClearable
             onChange={handleNumDefVisibilityChange}
