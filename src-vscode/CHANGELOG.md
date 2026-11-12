@@ -21,7 +21,7 @@
   `A…` or `BF…`; when they don't fit, a `+N` chip counts the rest. The Formats box can be reached
   with Tab and opened with Enter or Space.
 - The bits sheet's toolbar controls (Resolution, Formats and Rows) are calmer: no shadow, and a
-  background close to the toolbar's.
+  background a shade darker than the toolbar's.
 
 ## 4.1.1
 

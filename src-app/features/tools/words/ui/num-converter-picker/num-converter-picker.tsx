@@ -15,11 +15,6 @@ const MAX_WIDTH = 240;
 interface NumConverterPickerTriggerProps extends NumConverterPickerProps {
   /** Styles of the trigger box (the toolbar's own control look) */
   sx?: SxProps;
-  /**
-   * When the chips don't fit: `more` shows those that fit and a `+N` chip, `wrap` wraps them onto
-   * more lines as Joy's Autocomplete does
-   */
-  overflow?: 'more' | 'wrap';
 }
 
 /**
@@ -34,7 +29,6 @@ export function NumConverterPicker({
   onReset,
   onClear,
   sx,
-  overflow = 'more',
 }: NumConverterPickerTriggerProps) {
   const { t } = useTranslation();
   const popupId = useId();
@@ -57,8 +51,7 @@ export function NumConverterPicker({
     const measure = measureRef.current;
     const trigger = triggerRef.current;
 
-    if (overflow !== 'more' || !measure || !trigger) {
-      setShown(value.length);
+    if (!measure || !trigger) {
       return;
     }
 
@@ -93,7 +86,7 @@ export function NumConverterPicker({
     const observer = new ResizeObserver(update);
     observer.observe(measure);
     return () => observer.disconnect();
-  }, [value, overflow]);
+  }, [value]);
 
   const handleTriggerClick = () => setOpen(was => !was);
 
@@ -125,7 +118,7 @@ export function NumConverterPicker({
     close(!active || active === document.body || Boolean(popupRef.current?.contains(active)));
   };
 
-  const visible = overflow === 'more' ? value.slice(0, shown) : value;
+  const visible = value.slice(0, shown);
   const hidden = value.length - visible.length;
 
   return (
@@ -184,7 +177,6 @@ export function NumConverterPicker({
             minWidth: 0,
             display: 'flex',
             alignItems: 'center',
-            flexWrap: overflow === 'wrap' ? 'wrap' : 'nowrap',
             gap: `${CHIP_GAP}px`,
             padding: `${CHIP_GAP}px`,
           }}
@@ -230,36 +222,34 @@ export function NumConverterPicker({
             <path d="M7 10l5 5 5-5z" />
           </SvgIcon>
         </Box>
-        {overflow === 'more' && (
-          // A hidden copy of the chips to measure, in a 0 × 0 clip so it never adds overflow
+        {/* A hidden copy of the chips to measure, in a 0 × 0 clip so it never adds overflow */}
+        <Box
+          aria-hidden
+          sx={{
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            width: 0,
+            height: 0,
+            overflow: 'hidden',
+            visibility: 'hidden',
+            pointerEvents: 'none',
+          }}
+        >
           <Box
-            aria-hidden
-            sx={{
-              position: 'absolute',
-              top: 0,
-              left: 0,
-              width: 0,
-              height: 0,
-              overflow: 'hidden',
-              visibility: 'hidden',
-              pointerEvents: 'none',
-            }}
+            ref={measureRef}
+            sx={{ display: 'flex', gap: `${CHIP_GAP}px`, width: 'max-content' }}
           >
-            <Box
-              ref={measureRef}
-              sx={{ display: 'flex', gap: `${CHIP_GAP}px`, width: 'max-content' }}
-            >
-              {value.map(option => (
-                <Chip key={option} size="sm" sx={{ flexShrink: 0 }}>
-                  {option}
-                </Chip>
-              ))}
-              <Chip size="sm" sx={{ flexShrink: 0 }}>
-                +{value.length}
+            {value.map(option => (
+              <Chip key={option} size="sm" sx={{ flexShrink: 0 }}>
+                {option}
               </Chip>
-            </Box>
+            ))}
+            <Chip size="sm" sx={{ flexShrink: 0 }}>
+              +{value.length}
+            </Chip>
           </Box>
-        )}
+        </Box>
       </Box>
       <Popper
         open={open}

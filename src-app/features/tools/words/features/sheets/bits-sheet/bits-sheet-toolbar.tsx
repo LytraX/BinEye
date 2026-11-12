@@ -33,13 +33,13 @@ const FLAGS: readonly string[] = Object.values(FlagOptions);
 
 /**
  * The look of this toolbar's three controls (Resolution, Formats, Rows): no shadow, and a background
- * near the toolbar's own instead of Joy's near-black surface. Scoped to this toolbar only.
+ * a shade darker than the toolbar's own instead of Joy's near-black surface. Scoped to this toolbar.
  */
 const CONTROL_SX = {
   backgroundColor: 'var(--BitsToolbar-controlBg)',
   boxShadow: 'none',
 } as const;
-const CONTROL_BG = 'rgba(var(--joy-palette-neutral-mainChannel) / 0.08)';
+const CONTROL_BG = 'rgba(0 0 0 / 0.2)';
 const NO_DEFINITIONS: NumberDefinition[] = [];
 
 interface SheetToolbarProps {

@@ -49,7 +49,7 @@ own; their changes are listed under the release they lead to. Versions follow
 ### Changed
 
 - The bits sheet's toolbar controls (Resolution, Formats and Rows) are calmer: no shadow, and a
-  background close to the toolbar's instead of near-black.
+  background a shade darker than the toolbar's instead of near-black.
 
 ## 4.1.1 – 2026-11-07
 
