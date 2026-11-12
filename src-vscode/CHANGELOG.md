@@ -17,6 +17,11 @@
   stored. `inf`, `nan` and `-0` can be typed, and 128 and 256-bit words are editable.
 - -0 shows as `-0.0`, E4M3 shows 256 to 448 as numbers (not Infinity or NaN), and floats show
   their exact or shortest text instead of 20 fraction digits.
+- On Linux and macOS, the bits sheet's Formats chips are centred in their box and never cut to
+  `A…` or `BF…`; when they don't fit, a `+N` chip counts the rest. The Formats box can be reached
+  with Tab and opened with Enter or Space.
+- The bits sheet's toolbar controls (Resolution, Formats and Rows) are calmer: no shadow, and a
+  background a shade darker than the toolbar's.
 
 ## 4.1.1
 

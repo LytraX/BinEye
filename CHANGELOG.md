@@ -42,6 +42,14 @@ own; their changes are listed under the release they lead to. Versions follow
 - -0 shows as `-0.0`, E4M3 shows 256 to 448 as numbers (not Infinity or NaN), and floats show
   their exact or shortest text instead of 20 fraction digits, in the bits sheet and the Number
   monitor.
+- On Linux and macOS, the bits sheet's Formats chips are centred in their box and never cut to
+  `A…` or `BF…`. When they don't fit, the box shows the ones that fit and a `+N` chip. The Formats
+  box can now be reached with Tab and opened with Enter or Space; Escape closes it.
+
+### Changed
+
+- The bits sheet's toolbar controls (Resolution, Formats and Rows) are calmer: no shadow, and a
+  background a shade darker than the toolbar's instead of near-black.
 
 ## 4.1.1 – 2026-11-07
 
