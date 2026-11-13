@@ -67,12 +67,15 @@ description: |
   * flip single bits
   * read the value split into words of 8, 16, 32 and 64 bits, signed or unsigned
   * type it in any base from 2 to 64 or as a floating-point number
+  * read words as floats: binary16, binary32, binary64, bfloat16, E4M3 and E5M2
   * see 32-bit words as RGBA colors
 
   **Calculator sheets** compute new values from other values. Wire numbers and switches through:
 
   * logic gates, AND to XNOR
   * arithmetic with carry, borrow and overflow outputs
+  * float arithmetic, compares and conversions, rounded once, from 8-bit E4M3 to binary256
+  * the IEEE flags (invalid, divide by zero, overflow, underflow, inexact) as outputs
   * shifts, rotates, bit counts, compares and width changes
   * ready-made half adders, full adders and multiplexers
 
