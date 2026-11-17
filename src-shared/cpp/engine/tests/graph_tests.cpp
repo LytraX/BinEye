@@ -254,9 +254,10 @@ private:
                 // A node new in this step started from 0
                 uint64_t got = a - std::min(a, b);
                 counts[node] = got;
-                t_.check(got == want.get<uint64_t>(), label + ": " + node + " " + what + " " +
-                                                          std::to_string(got) + ", expected " +
-                                                          want.dump());
+                // `template`: GCC 11 reads this generic lambda's body as dependent
+                t_.check(got == want.template get<uint64_t>(), label + ": " + node + " " + what +
+                                                                   " " + std::to_string(got) +
+                                                                   ", expected " + want.dump());
             }
             r[what] = counts;
         };
