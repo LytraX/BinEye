@@ -35,6 +35,13 @@ endif()
 option(BM_ENGINE_FUZZ "Build the libFuzzer + AddressSanitizer targets (clang or MSVC)" OFF)
 set(BM_OPS_EXCLUDE "" CACHE STRING "Op ids left out of the table (the size report)")
 
+# Apple clang searches /usr/local/include before -isystem folders, so a Homebrew header there (an
+# Intel Homebrew's xxhash.h on the M4 Mac, task 106) would shadow vcpkg's: plain -I for imported
+# targets keeps vcpkg's first
+if(APPLE)
+  set(CMAKE_NO_SYSTEM_FROM_IMPORTED ON)
+endif()
+
 find_package(xxHash CONFIG REQUIRED)
 find_package(blake3 CONFIG REQUIRED)
 find_package(OpenSSL REQUIRED)
@@ -122,7 +129,11 @@ set(BM_CORE_SOURCES
 
 # xxh3 inline per x86 instruction set (hash_isa.cpp says why)
 set(BM_ISA_OBJECTS "")
-if(CMAKE_SYSTEM_PROCESSOR MATCHES "AMD64|x86_64|amd64" AND NOT EMSCRIPTEN)
+set(BM_TARGET_ARCH "${CMAKE_SYSTEM_PROCESSOR}")
+if(APPLE AND CMAKE_OSX_ARCHITECTURES)
+  set(BM_TARGET_ARCH "${CMAKE_OSX_ARCHITECTURES}")
+endif()
+if(BM_TARGET_ARCH MATCHES "^(AMD64|x86_64|amd64)$" AND NOT EMSCRIPTEN)
   foreach(isa sse2 avx2 avx512)
     add_library(bm_hash_${isa} OBJECT core/hash_isa.cpp)
     bm_settings(bm_hash_${isa})

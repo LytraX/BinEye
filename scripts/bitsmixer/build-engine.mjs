@@ -59,6 +59,10 @@ if (a.wasm) {
       : `${os.machine() === 'aarch64' ? 'arm64' : 'x64'}-linux`;
 }
 defines.push(`-DVCPKG_TARGET_TRIPLET=${triplet}`);
+// CMake takes the host's architecture from its own process, which Rosetta can make x86_64
+if (/-osx$/.test(triplet)) {
+  defines.push(`-DCMAKE_OSX_ARCHITECTURES=${triplet.startsWith('arm64') ? 'arm64' : 'x86_64'}`);
+}
 if (a.installed) defines.push(`-DVCPKG_INSTALLED_DIR=${path.resolve(a.installed)}`);
 if (a.fuzz) defines.push('-DBM_ENGINE_FUZZ=ON');
 if (a.exclude) defines.push(`-DBM_OPS_EXCLUDE=${a.exclude.split(',').join(';')}`);
