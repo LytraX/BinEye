@@ -1,9 +1,13 @@
 // The engine's test runner (bitsmixer-nodes.md 3.6), native and WebAssembly alike:
 //
-//   bm-engine-tests --ops <src-shared/ops> [--core] [--vectors] [--op <id>] [--report <file>]
-//                   [--spill-root <dir>]
+//   bm-engine-tests --ops <src-shared/ops> [--core] [--vectors] [--graphs] [--concurrency [n]]
+//                   [--op <id>] [--report <file>] [--spill-root <dir>]
 //
-// With neither --core nor --vectors it runs both.
+// With none of --core, --vectors, --graphs and --concurrency it runs the first three (the
+// concurrency tests are for the sanitizer builds, and take a scale: 1 by default).
+// - graphs: the graph scenarios of src-shared/ops/graphs (graph_tests.cpp), and the trimmed
+//   OpenSSL's algorithms;
+// - concurrency: the store and the evaluator from several threads (concurrency_tests.cpp).
 // - core: the store, ropes, keys, spill, the disk cap, the sink, parameters.
 // - vectors: every op's vectors/*.json, and the generic checks on each case:
 //   - vector: the output (or the error, with its values) is the expected one;
@@ -276,10 +280,8 @@ json runCase(const OpSpec& spec, const VectorCase& vc, Tally& t, const std::stri
 }
 
 void runVectors(const std::string& opsDir, const std::string& only, const std::string& spillRoot,
-                const std::string& reportFile, Tally& t) {
+                std::ofstream& report, Tally& t) {
     std::vector<OpVectors> all = loadVectors(opsDir);
-    std::ofstream report;
-    if (!reportFile.empty()) report.open(reportFile, std::ios::binary);
 
     // The texts of the engine's errors, both ways
     std::vector<std::string> texts = engineErrorTexts(opsDir);
@@ -334,7 +336,8 @@ int main(int argc, char** argv) {
 #endif
     std::setvbuf(stdout, nullptr, _IONBF, 0);
     std::string opsDir, only, report, spillRoot;
-    bool core = false, vectors = false;
+    bool core = false, vectors = false, graphs = false;
+    int concurrency = 0;
     for (int i = 1; i < argc; ++i) {
         std::string a = argv[i];
         auto next = [&]() -> std::string { return i + 1 < argc ? argv[++i] : ""; };
@@ -350,13 +353,17 @@ int main(int argc, char** argv) {
             core = true;
         else if (a == "--vectors")
             vectors = true;
+        else if (a == "--graphs")
+            graphs = true;
+        else if (a == "--concurrency")
+            concurrency = i + 1 < argc && argv[i + 1][0] != '-' ? std::atoi(argv[++i]) : 1;
         else {
             std::fprintf(stderr, "unknown argument %s\n", a.c_str());
             return 2;
         }
     }
-    if (!core && !vectors) core = vectors = true;
-    if (vectors && opsDir.empty()) {
+    if (!core && !vectors && !graphs && !concurrency) core = vectors = graphs = true;
+    if ((vectors || graphs) && opsDir.empty()) {
         std::fprintf(stderr, "--ops <src-shared/ops> is needed for the vectors\n");
         return 2;
     }
@@ -367,9 +374,21 @@ int main(int argc, char** argv) {
             std::printf("core\n");
             runCoreTests(t, spillRoot);
         }
+        std::ofstream out;
+        if (!report.empty()) out.open(report, std::ios::binary);
         if (vectors) {
             std::printf("vectors (%zu ops in the table)\n", opTable().size());
-            runVectors(opsDir, only, spillRoot, report, t);
+            runVectors(opsDir, only, spillRoot, out, t);
+        }
+        if (graphs) {
+            std::printf("graphs\n");
+            runOpenSslChecks(&out, t);
+            runEvaluatorUnitTests(t, spillRoot);
+            runGraphScenarios(opsDir, only, spillRoot, &out, t);
+        }
+        if (concurrency) {
+            std::printf("concurrency (scale %d)\n", concurrency);
+            runConcurrencyTests(t, spillRoot, concurrency);
         }
     } catch (const std::exception& e) {
         std::printf("ERROR %s\n", e.what());

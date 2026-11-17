@@ -59,6 +59,10 @@ struct ParamSpec {
     bool wirable = false; // it has a port
     ValueType portType = ValueType::Bytes;
     Constraint portConstraint;
+    // "visibleWhen": shown only while another parameter has a value; -1: always shown. A hidden
+    // parameter doesn't count in the cache key (bitsmixer-nodes.md 3.3).
+    int visibleParam = -1;
+    ParamValue visibleEquals;
 };
 
 struct OutputSize {
@@ -79,6 +83,8 @@ struct OpSpec {
     Shape shape = Shape::Whole;
     bool seekable = false;
     OutputSize outputSize;
+    // "passThrough": the input and output bypass connects (bitsmixer-nodes.md 2.10); -1: none named
+    int passFrom = -1, passTo = -1;
     int64_t maxInput = -1;             // -1: any size
     double outputBudgetRatio = 0;      // 0: none
     int64_t outputBudgetAbsolute = -1; // -1: none
@@ -90,6 +96,9 @@ struct OpSpec {
     const ParamSpec* param(const std::string& id) const;
     int inputIndex(const std::string& id) const;
     int outputIndex(const std::string& id) const;
+    // Bypass's pair: the spec's passThrough, or, without one, the only input and the only output
+    // when they have the same type. False: the op can't be bypassed.
+    bool bypassPair(int& from, int& to) const;
 };
 
 // Every op, from the generated table

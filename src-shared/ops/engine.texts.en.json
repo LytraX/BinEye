@@ -14,6 +14,18 @@
     "paramType": "{{name}} must be a {{type}}",
     "paramValue": "{{name}} can't be {{value}}",
     "paramRange": "{{name}} must be from {{min}} to {{max}}",
-    "inputMissing": "Nothing is connected to {{name}}"
+    "inputMissing": "Nothing is connected to {{name}}",
+    "limitTime": "Exceeds the limit: it ran longer than {{limit}} ms",
+    "graphCycle": "This wire would make a loop: {{node}} would depend on itself",
+    "graphTypeMismatch": "{{from}} gives {{fromType}}, and {{to}} takes {{toType}}",
+    "graphUnknownNode": "There's no node {{node}}",
+    "graphDuplicateNode": "There are two nodes {{node}}",
+    "graphUnknownPort": "{{node}} has no port {{port}}",
+    "graphPortTaken": "{{node}}'s {{port}} already has a wire",
+    "bypassNoPair": "{{node}} can't be bypassed: no input and output of the same type pass through",
+    "bypassChip": "A converter on a wire can't be bypassed: remove the wire instead",
+    "bypassNoValue": "{{port}} gives no value while the node is bypassed",
+    "opUnknown": "This version of BinEye doesn't know {{op}} (version {{version}}), so it gives no value",
+    "limitUnknown": "{{name}} isn't one of this node's limits"
   }
 }

@@ -39,6 +39,17 @@ inline constexpr size_t kDefaultChunkSize = 1u << 20; // 1 MiB (task 102)
 
 class Store;
 
+// An input's bytes, read on demand into budgeted chunks (an input file; a generated value in the
+// tests). Its chunks hold it, so it lives as long as any value that reads from it, cached or not.
+// readAt is called from any thread.
+class ChunkSource {
+public:
+    virtual ~ChunkSource() = default;
+    virtual uint64_t size() const = 0;
+    // Exactly n bytes at offset; false on an error
+    virtual bool readAt(uint64_t offset, uint8_t* dst, size_t n) const = 0;
+};
+
 class Chunk {
 public:
     ~Chunk();
@@ -71,8 +82,11 @@ private:
     std::list<Chunk*>::iterator lruIt_;
     bool loading_ = false; // another thread is bringing it back
     // Where it can be read back from
-    const plat::File* source_ = nullptr; // an input file: [sourceOffset_, + size_)
+    const plat::File* source_ = nullptr;          // an input file: [sourceOffset_, + size_)
+    std::shared_ptr<const ChunkSource> external_; // or an input kept alive by its chunks
     uint64_t sourceOffset_ = 0;
+    bool fromInput() const { return source_ || external_; }
+    bool readInput(uint8_t* dst) const;
     int64_t spillOffset_ = -1; // its copy in the spill file
     size_t spillLength_ = 0;
 };
@@ -163,6 +177,8 @@ public:
     // A chunk over [offset, offset + length) of an input file; nothing is read until it's pinned.
     // The file must outlive the chunk.
     ChunkPtr sourceChunk(const plat::File& f, uint64_t offset, size_t length);
+    // The same over a ChunkSource, which the chunk keeps alive
+    ChunkPtr sourceChunk(std::shared_ptr<const ChunkSource> src, uint64_t offset, size_t length);
 
     // Removes the spill folders under `root` whose owner is gone; returns their names
     static std::vector<std::string> sweepStaleSpill(const std::string& root);

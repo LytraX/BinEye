@@ -38,6 +38,60 @@ inline constexpr uint64_t kMaxWiredParam = 1u << 20;
 // wire wins over the parameter's value.
 using RunInputs = std::map<std::string, Rope>;
 
+// A node's own limits over its spec's defaults (bitsmixer-nodes.md 2.7, 2.10): each can be left
+// at the default, set to a value (raised, or lowered), or set to "no limit". The memory budget is
+// never one of them: it's the engine's own setting (StoreConfig).
+struct LimitOverride {
+    enum class Kind : uint8_t { Default, Value, None } kind = Kind::Default;
+    double value = 0;
+    static LimitOverride of(double v) { return {Kind::Value, v}; }
+    static LimitOverride none() { return {Kind::None, 0}; }
+    bool operator==(const LimitOverride& o) const { return kind == o.kind && value == o.value; }
+};
+
+struct NodeLimits {
+    LimitOverride outputRatio;    // the output budget as a ratio to the input
+    LimitOverride outputAbsolute; // the output budget in bytes
+    LimitOverride maxInput;       // bytes
+    LimitOverride timeMs;         // the run's time, in ms (no default in a spec: none)
+    bool operator==(const NodeLimits& o) const {
+        return outputRatio == o.outputRatio && outputAbsolute == o.outputAbsolute &&
+               maxInput == o.maxInput && timeMs == o.timeMs;
+    }
+    bool operator!=(const NodeLimits& o) const { return !(*this == o); }
+};
+
+// The spec's defaults with a node's overrides applied
+struct EffectiveLimits {
+    double outputRatio = 0;      // 0: none
+    int64_t outputAbsolute = -1; // -1: none
+    int64_t maxInput = -1;       // -1: any size
+    int64_t timeMs = -1;         // -1: none
+};
+EffectiveLimits effectiveLimits(const OpSpec& spec, const NodeLimits& node);
+
+// What a run needs before the op starts: its parameters checked (wired ones read from their
+// values), its inputs and their constraints checked, and its limits worked out
+struct PreparedRun {
+    ParamSet params;
+    std::vector<Value> inputs;
+    Limits limits;
+};
+// The output budget's limit is from the inputs' sizes; for a streaming chain, a fused run passes
+// the sizes it knows (an upstream output not finished yet is bounded by its own budget).
+// A main input that arrives as a stream while the run goes (a fused run, evaluator.h): its size
+// isn't known yet, only a bound for the output budget; its constraints and maxInput are checked by
+// the caller once it ends
+struct StreamedInput {
+    int index = -1;
+    uint64_t sizeBound = UINT64_MAX;
+};
+PreparedRun prepareRun(const OpSpec& spec, const RawParams& params, const RunInputs& inputs,
+                       const EffectiveLimits& limits, const StreamedInput& streamed = {});
+// The output budget for inputs totalling `total` bytes
+uint64_t outputBudget(const EffectiveLimits& limits, uint64_t total);
+std::vector<ChunkSink> makeSinks(Store& store, const OpSpec& spec, const Limits& limits);
+
 // Throws OpError (InputError, LimitError, Cancelled, EngineError)
 RunResult runOp(Store& store, const OpSpec& spec, const RawParams& params, const RunInputs& inputs,
                 const RunOptions& options = {});

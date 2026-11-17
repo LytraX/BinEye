@@ -203,9 +203,29 @@ for (const { rel, spec, texts } of ops) {
       table += `            p.wirable = true;\n            p.portType = ValueType::${VALUE_TYPE[p.port.type]};\n`;
       table += `            p.portConstraint = ${constraint(p.port.constraint)};\n`;
     }
+    if (p.visibleWhen) {
+      // Hidden unless another parameter has a value: the cache key drops it while hidden (3.3)
+      const on = spec.params.findIndex(q => q.id === p.visibleWhen.param);
+      if (on < 0) fail(`${rel}: "${p.id}" is visible when an unknown parameter is set`);
+      const eq = p.visibleWhen.equals;
+      const field =
+        typeof eq === 'boolean'
+          ? `.b = ${eq}`
+          : typeof eq === 'number'
+            ? `.d = ${eq}; p.visibleEquals.i = ${Math.trunc(eq)}`
+            : `.s = ${str(eq)}`;
+      table += `            p.visibleParam = ${on};\n            p.visibleEquals${field};\n`;
+    }
     table += `            s.params.push_back(std::move(p));\n        }\n`;
   }
   table += `        s.shape = Shape::${SHAPE[spec.shape]};\n        s.seekable = ${spec.seekable};\n        ${outputSize}\n`;
+  if (spec.passThrough) {
+    // Bypass's pair of ports (bitsmixer-nodes.md 2.10); without it the engine infers one
+    const from = spec.inputs.findIndex(p => p.id === spec.passThrough.from);
+    const to = spec.outputs.findIndex(p => p.id === spec.passThrough.to);
+    if (from < 0 || to < 0) fail(`${rel}: passThrough names an unknown port`);
+    table += `        s.passFrom = ${from};\n        s.passTo = ${to};\n`;
+  }
   const lim = spec.limits ?? {};
   if (lim.maxInput) table += `        s.maxInput = ${lim.maxInput};\n`;
   if (lim.outputBudget?.ratio)

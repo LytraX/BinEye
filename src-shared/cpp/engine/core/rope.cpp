@@ -92,6 +92,33 @@ Rope ropeOverFile(Store& store, const plat::File& f) {
     return r;
 }
 
+Rope ropeOverSource(Store& store, std::shared_ptr<const ChunkSource> src) {
+    Rope r;
+    size_t chunk = store.config().chunkSize;
+    uint64_t size = src->size();
+    for (uint64_t off = 0; off < size; off += chunk) {
+        auto len = static_cast<size_t>(std::min<uint64_t>(chunk, size - off));
+        r.append(store.sourceChunk(src, off, len));
+    }
+    return r;
+}
+
+std::shared_ptr<FileSource> FileSource::open(const std::string& utf8Path) {
+    plat::File f = plat::openFile(utf8Path, plat::OpenMode::Read);
+    if (!f.ok()) return nullptr;
+    std::shared_ptr<FileSource> s(new FileSource());
+    s->file_ = f;
+    return s;
+}
+
+FileSource::~FileSource() {
+    if (file_.ok()) plat::closeFile(file_);
+}
+
+bool FileSource::readAt(uint64_t offset, uint8_t* dst, size_t n) const {
+    return plat::readAt(file_, offset, dst, n);
+}
+
 Rope ropeFromBytes(Store& store, const uint8_t* p, size_t n, size_t chunkSize) {
     if (!chunkSize) chunkSize = store.config().chunkSize;
     Rope r;

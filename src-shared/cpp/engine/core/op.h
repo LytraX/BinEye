@@ -59,23 +59,32 @@ private:
     std::atomic<uint64_t> done_{0}, total_{0};
 };
 
-// Set from another thread; an op checks it per chunk (1 MiB: a cancel lands within milliseconds)
+// Set from another thread; an op checks it per chunk (1 MiB: a cancel lands within milliseconds).
+// It also carries the run's time limit: past its deadline, check() throws LimitError (limitTime).
+// The clock is read in the engine (run.cpp), never in an op's own code.
 class CancelToken {
 public:
     void cancel() { flag_.store(true, std::memory_order_relaxed); }
     bool cancelled() const { return flag_.load(std::memory_order_relaxed); }
+    // A time limit of `ms` from now (the node's "time" limit)
+    void setDeadline(int64_t ms);
     void check() const {
         if (cancelled()) throw Cancelled();
+        if (limitMs_ >= 0) checkDeadline();
     }
 
 private:
+    void checkDeadline() const;
     std::atomic<bool> flag_{false};
+    int64_t limitMs_ = -1;
+    int64_t deadlineNs_ = 0; // on the steady clock
 };
 
 // The effective limits of one run
 struct Limits {
     uint64_t outputBudget = UINT64_MAX; // per output
     int64_t maxInput = -1;
+    int64_t timeMs = -1;
 };
 
 class OpContext {

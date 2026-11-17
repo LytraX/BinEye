@@ -13,6 +13,8 @@
 #include "store.h"
 
 #include <cstdint>
+#include <memory>
+#include <string>
 #include <vector>
 
 namespace bm {
@@ -52,6 +54,23 @@ private:
 
 // A rope over a file, in chunks of the store's chunk size; nothing is read until a chunk is pinned
 Rope ropeOverFile(Store& store, const plat::File& f);
+// The same over a ChunkSource, which its chunks keep alive
+Rope ropeOverSource(Store& store, std::shared_ptr<const ChunkSource> src);
+
+// A local file as an input: plain reads into budgeted chunks, never mapped (14.5.2). Closed when
+// the last chunk that reads from it is gone.
+class FileSource : public ChunkSource {
+public:
+    // nullptr if it can't be opened
+    static std::shared_ptr<FileSource> open(const std::string& utf8Path);
+    ~FileSource() override;
+    uint64_t size() const override { return file_.size; }
+    bool readAt(uint64_t offset, uint8_t* dst, size_t n) const override;
+
+private:
+    FileSource() = default;
+    plat::File file_;
+};
 // A rope holding a copy of n bytes, in chunks of `chunkSize` (0: the store's) from its start
 Rope ropeFromBytes(Store& store, const uint8_t* p, size_t n, size_t chunkSize = 0);
 // The same, cut at the given piece lengths (the chunk-boundary checks' uneven ropes)

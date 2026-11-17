@@ -115,6 +115,19 @@ int OpSpec::outputIndex(const std::string& pid) const {
     return -1;
 }
 
+bool OpSpec::bypassPair(int& from, int& to) const {
+    if (passFrom >= 0 && passTo >= 0) {
+        from = passFrom;
+        to = passTo;
+        return inputs[static_cast<size_t>(from)].type == outputs[static_cast<size_t>(to)].type;
+    }
+    if (inputs.size() == 1 && outputs.size() == 1 && inputs[0].type == outputs[0].type) {
+        from = to = 0;
+        return true;
+    }
+    return false;
+}
+
 // ---- params.h -----------------------------------------------------------------------------------
 
 RawParam RawParam::ofBool(bool v) {

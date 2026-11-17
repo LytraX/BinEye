@@ -1,6 +1,7 @@
 #pragma once
 // A small test harness: named checks, counted, with the failures printed
 #include <cstdio>
+#include <fstream>
 #include <string>
 
 namespace bm::test {
@@ -23,5 +24,12 @@ struct Tally {
 
 // The core's own tests (core_tests.cpp)
 void runCoreTests(Tally& t, const std::string& spillRoot);
+// The graph scenarios (graph_tests.cpp), and the trimmed OpenSSL's algorithms
+void runGraphScenarios(const std::string& opsDir, const std::string& only,
+                       const std::string& spillRoot, std::ofstream* report, Tally& t);
+void runOpenSslChecks(std::ofstream* report, Tally& t);
+void runEvaluatorUnitTests(Tally& t, const std::string& spillRoot);
+// The store and the evaluator from several threads (concurrency_tests.cpp)
+void runConcurrencyTests(Tally& t, const std::string& spillRoot, int scale);
 
 } // namespace bm::test

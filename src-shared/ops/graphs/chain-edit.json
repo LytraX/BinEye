@@ -1,0 +1,119 @@
+{
+  "source": "made: Base64 -> AES-CBC -> Reverse over NIST SP 800-38A F.2.2 (CBC-AES128.Decrypt); expected values from scripts/bitsmixer/graph-oracle.mjs (chain)",
+  "graph": {
+    "nodes": {
+      "in": {
+        "type": "input",
+        "value": {
+          "text": "dkmrrIEZskbO6Y6bEukZfVCGy5tQchnuldsROpF2eLJzvta448F0O3EW5p4iIpUWP/HKoWgfrAkSDsowdYbhpw=="
+        }
+      },
+      "b64": { "type": "op", "op": "encode.base64.decode", "opVersion": 1 },
+      "aes": {
+        "type": "op",
+        "op": "cipher.aes.cbc-decrypt",
+        "opVersion": 1,
+        "params": {
+          "key": { "hex": "2b7e151628aed2a6abf7158809cf4f3c" },
+          "iv": { "hex": "000102030405060708090a0b0c0d0e0f" },
+          "padding": "none"
+        }
+      },
+      "rev": { "type": "op", "op": "bytes.order.reverse", "opVersion": 1 }
+    },
+    "wires": [
+      { "from": "in.out", "to": "b64.in" },
+      { "from": "b64.out", "to": "aes.in" },
+      { "from": "aes.out", "to": "rev.in" }
+    ]
+  },
+  "steps": [
+    {
+      "name": "a preview of AES: only its prefix runs, fused with Base64",
+      "request": { "node": "aes", "length": 16 },
+      "expect": {
+        "outcome": "value",
+        "out": { "hex": "6bc1bee22e409f96e93d7e117393172a" },
+        "status": { "b64": "partial", "aes": "partial", "rev": "idle" },
+        "runs": { "b64": 1, "aes": 1, "rev": 0 },
+        "fused": { "b64": 1, "aes": 1 }
+      }
+    },
+    {
+      "name": "the whole chain: the paused run goes on, Reverse runs",
+      "request": { "node": "rev" },
+      "expect": {
+        "outcome": "value",
+        "size": 64,
+        "out": {
+          "hex": "10376ce67b412bad179b4fdf45249ff6ef520a1a19c1fbe511e45ca3461cc830518eaf45ac6fb79e9cac031e578a2dae2a179373117e3de9969f402ee2bec16b"
+        },
+        "status": { "b64": "done", "aes": "done", "rev": "done" },
+        "runs": { "b64": 0, "aes": 0, "rev": 1 },
+        "totalRuns": 1
+      }
+    },
+    {
+      "name": "edit the middle node: PKCS #7 padding",
+      "edit": { "setParam": { "node": "aes", "param": "padding", "value": "pkcs7" } },
+      "expect": { "status": { "b64": "done", "aes": "stale", "rev": "stale" } }
+    },
+    {
+      "name": "only AES and what follows rerun; the plaintext isn't padded, so AES fails",
+      "request": { "node": "rev" },
+      "expect": {
+        "outcome": "error",
+        "error": "cipher.aes.cbc-decrypt.errors.badPadding",
+        "errorNode": "aes",
+        "status": { "b64": "done", "aes": "error", "rev": "error" },
+        "runs": { "b64": 0, "aes": 1, "rev": 0 },
+        "hits": { "b64": 1 }
+      }
+    },
+    {
+      "name": "undo",
+      "edit": { "setParam": { "node": "aes", "param": "padding", "value": "none" } },
+      "expect": { "status": { "aes": "done", "rev": "done" } }
+    },
+    {
+      "name": "an undo is a hit: nothing runs",
+      "request": { "node": "rev" },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "10376ce67b412bad179b4fdf45249ff6ef520a1a19c1fbe511e45ca3461cc830518eaf45ac6fb79e9cac031e578a2dae2a179373117e3de9969f402ee2bec16b"
+        },
+        "totalRuns": 0,
+        "hits": { "rev": 1 }
+      }
+    },
+    {
+      "name": "padding back to its default (pkcs7)",
+      "edit": { "resetParam": { "node": "aes", "param": "padding" } },
+      "expect": { "status": { "aes": "stale" } }
+    },
+    {
+      "name": "the default runs",
+      "request": { "node": "aes" },
+      "expect": {
+        "outcome": "error",
+        "error": "cipher.aes.cbc-decrypt.errors.badPadding",
+        "runs": { "b64": 0, "aes": 1 }
+      }
+    },
+    {
+      "name": "pkcs7 given is the default filled in: the same key",
+      "edit": { "setParam": { "node": "aes", "param": "padding", "value": "pkcs7" } },
+      "expect": { "status": { "aes": "error" } }
+    },
+    {
+      "name": "so nothing reruns",
+      "request": { "node": "aes" },
+      "expect": {
+        "outcome": "error",
+        "error": "cipher.aes.cbc-decrypt.errors.badPadding",
+        "totalRuns": 0
+      }
+    }
+  ]
+}

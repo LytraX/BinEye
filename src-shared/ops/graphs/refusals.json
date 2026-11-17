@@ -1,0 +1,55 @@
+{
+  "source": "made: edits the graph refuses (a cycle, a bypassed converter chip, a type mismatch, a taken port), each leaving the graph as it was",
+  "graph": {
+    "nodes": {
+      "in": { "type": "input", "value": { "text": "AAECAw==" } },
+      "txt": { "type": "input", "valueType": "text", "value": { "text": "hello" } },
+      "a": { "type": "op", "op": "bytes.order.reverse", "opVersion": 1 },
+      "b": { "type": "op", "op": "bytes.order.reverse", "opVersion": 1 }
+    },
+    "wires": [
+      { "from": "in.out", "to": "a.in", "chip": { "id": "chip", "op": "encode.base64.decode" } },
+      { "from": "a.out", "to": "b.in" }
+    ]
+  },
+  "steps": [
+    {
+      "name": "the chip on the wire runs as an op",
+      "request": { "node": "b" },
+      "expect": {
+        "outcome": "value",
+        "out": { "hex": "00010203" },
+        "runs": { "chip": 1, "a": 1, "b": 1 }
+      }
+    },
+    {
+      "name": "a cycle is refused",
+      "edit": { "connect": { "from": "b.out", "to": "chip.in" } },
+      "expect": { "refused": "engine.errors.graphPortTaken" }
+    },
+    {
+      "name": "a cycle through a free port is refused",
+      "edit": { "disconnect": { "to": "a.in" } }
+    },
+    {
+      "name": "the wire back",
+      "edit": { "connect": { "from": "b.out", "to": "a.in" } },
+      "expect": { "refused": "engine.errors.graphCycle" }
+    },
+    {
+      "name": "a converter chip can't be bypassed",
+      "edit": { "setBypass": { "node": "chip", "bypass": true } },
+      "expect": { "refused": "engine.errors.bypassChip" }
+    },
+    {
+      "name": "text into a bytes port is refused: the UI inserts a chip",
+      "edit": { "connect": { "from": "txt.out", "to": "a.in" } },
+      "expect": { "refused": "engine.errors.graphTypeMismatch" }
+    },
+    {
+      "name": "the graph is as it was: a is unwired, so b has no input",
+      "request": { "node": "b" },
+      "expect": { "outcome": "error", "error": "engine.errors.inputMissing", "errorNode": "a" }
+    }
+  ]
+}

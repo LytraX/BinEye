@@ -264,7 +264,7 @@ bool Store::evictOne(std::unique_lock<std::mutex>& l) {
             graveyard_.push_back(std::move(keep));
             continue;
         }
-        bool reloadable = c->source_ || c->spillOffset_ >= 0;
+        bool reloadable = c->fromInput() || c->spillOffset_ >= 0;
         if (!reloadable) {
             if (!config_.spill) {
                 graveyard_.push_back(std::move(keep));
@@ -298,7 +298,7 @@ bool Store::evictOne(std::unique_lock<std::mutex>& l) {
             }
         } else {
             lruRemove(c);
-            if (c->source_) stats_.sourceDrops++;
+            if (c->fromInput()) stats_.sourceDrops++;
         }
         plat::chunkFree(c->data_, c->reserved_);
         c->data_ = nullptr;
@@ -311,6 +311,24 @@ bool Store::evictOne(std::unique_lock<std::mutex>& l) {
         return true;
     }
     return false;
+}
+
+bool Chunk::readInput(uint8_t* dst) const {
+    if (external_) return external_->readAt(sourceOffset_, dst, size_);
+    return plat::readAt(*source_, sourceOffset_, dst, size_);
+}
+
+ChunkPtr Store::sourceChunk(std::shared_ptr<const ChunkSource> src, uint64_t offset,
+                            size_t length) {
+    auto* c = new Chunk(this);
+    c->size_ = length;
+    c->external_ = std::move(src);
+    c->sourceOffset_ = offset;
+    {
+        std::lock_guard<std::mutex> l(mutex_);
+        stats_.chunksLive++;
+    }
+    return adopt(c);
 }
 
 ChunkPtr Store::sourceChunk(const plat::File& f, uint64_t offset, size_t length) {
@@ -350,8 +368,8 @@ const uint8_t* Store::pin(Chunk* c) {
     uint8_t* buf = plat::chunkAlloc(need);
     bool ok = false;
     if (buf) {
-        if (c->source_)
-            ok = plat::readAt(*c->source_, c->sourceOffset_, buf, c->size_);
+        if (c->fromInput())
+            ok = c->readInput(buf);
         else
             ok = plat::readAt(spill_, static_cast<uint64_t>(c->spillOffset_), buf, c->spillLength_);
     }
@@ -365,13 +383,13 @@ const uint8_t* Store::pin(Chunk* c) {
         used_ -= need;
         if (!buf) throw LimitError(engine_errors::outOfMemory, {{"size", byteCount(need)}});
         throw EngineError(engine_errors::ioError,
-                          {{"what", c->source_ ? "reading an input" : "reading the spill"}});
+                          {{"what", c->fromInput() ? "reading an input" : "reading the spill"}});
     }
     c->data_ = buf;
     c->reserved_ = need;
     c->pins_++;
     stats_.chunksResident++;
-    if (c->source_) {
+    if (c->fromInput()) {
         stats_.sourceReloads++;
     } else {
         stats_.spillReads++;
@@ -383,7 +401,7 @@ const uint8_t* Store::pin(Chunk* c) {
 void Store::unpin(Chunk* c) {
     std::lock_guard<std::mutex> l(mutex_);
     if (--c->pins_ > 0 || !c->data_) return;
-    if (c->source_) {
+    if (c->fromInput()) {
         // An input's chunk is dropped at once: the OS's file cache keeps the file, and the budget
         // holds only what's in use (task 102)
         plat::chunkFree(c->data_, c->reserved_);

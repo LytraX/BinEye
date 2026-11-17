@@ -1,0 +1,120 @@
+#!/usr/bin/env node
+// The expected values of the graph scenarios (src-shared/ops/graphs/*.json), computed outside the
+// engine: Node's own Base64 and AES, and the lazy patterns of the test runner's GeneratedSource
+// (src-shared/cpp/engine/tests/graph_json.cpp). It prints what each scenario expects; the
+// scenarios hold the results, and this script is how they were made.
+//
+//   node scripts/bitsmixer/graph-oracle.mjs
+import crypto from 'node:crypto';
+import { generate } from './lib/generate.mjs';
+
+const MASK = (1n << 64n) - 1n;
+
+function splitmix64(x) {
+  let z = (x + 0x9e3779b97f4a7c15n) & MASK;
+  z = ((z ^ (z >> 30n)) * 0xbf58476d1ce4e5b9n) & MASK;
+  z = ((z ^ (z >> 27n)) * 0x94d049bb133111ebn) & MASK;
+  return z ^ (z >> 31n);
+}
+
+/** Bytes [offset, offset + n) of a lazy pattern: counter, mix or base64 */
+export function lazy(pattern, seed, offset, n) {
+  const out = Buffer.alloc(n);
+  const mixByte = i =>
+    Number((splitmix64(BigInt(seed) + BigInt(Math.floor(i / 8))) >> BigInt(8 * (i % 8))) & 0xffn);
+  if (pattern === 'counter') {
+    for (let k = 0; k < n; k++) out[k] = (offset + k) & 0xff;
+  } else if (pattern === 'mix') {
+    for (let k = 0; k < n; k++) out[k] = mixByte(offset + k);
+  } else if (pattern === 'base64') {
+    const a = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+    for (let k = 0; k < n; k++) {
+      const p = offset + k;
+      const g = Math.floor(p / 4);
+      const v = (mixByte(g * 3) << 16) | (mixByte(g * 3 + 1) << 8) | mixByte(g * 3 + 2);
+      out[k] = a.charCodeAt((v >> (18 - 6 * (p % 4))) & 63);
+    }
+  } else throw new Error(`unknown pattern ${pattern}`);
+  return out;
+}
+
+/** AES-CBC decryption without padding, from the block holding `offset` (the block before is the IV) */
+function aesWindow(key, iv, cipherAt, offset, n) {
+  const first = Math.floor(offset / 16) * 16;
+  const last = Math.ceil((offset + n) / 16) * 16;
+  const prev = first === 0 ? iv : cipherAt(first - 16, 16);
+  const d = crypto.createDecipheriv(`aes-${key.length * 8}-cbc`, key, prev).setAutoPadding(false);
+  const plain = Buffer.concat([d.update(cipherAt(first, last - first)), d.final()]);
+  return plain.subarray(offset - first, offset - first + n);
+}
+
+const hex = b => Buffer.from(b).toString('hex');
+const sha = b => crypto.createHash('sha256').update(b).digest('hex');
+const rev = b => Buffer.from(b).reverse();
+const out = {};
+
+// NIST SP 800-38A F.2.1/F.2.2: CBC-AES128
+const nistKey = Buffer.from('2b7e151628aed2a6abf7158809cf4f3c', 'hex');
+const nistIv = Buffer.from('000102030405060708090a0b0c0d0e0f', 'hex');
+const nistPlain = Buffer.from(
+  '6bc1bee22e409f96e93d7e117393172aae2d8a571e03ac9c9eb76fac45af8e5130c81c46a35ce411e5fbc1191a0a52eff69f2445df4f9b17ad2b417be66c3710',
+  'hex'
+);
+const nistCipher = Buffer.from(
+  '7649abac8119b246cee98e9b12e9197d5086cb9b507219ee95db113a917678b273bed6b8e3c1743b7116e69e222295163ff1caa1681fac09120eca307586e1a7',
+  'hex'
+);
+out.chain = {
+  input: nistCipher.toString('base64'),
+  preview16: hex(nistPlain.subarray(0, 16)),
+  reversed: hex(rev(nistPlain)),
+};
+
+// Bypass: two blocks of the NIST ciphertext
+const two = nistCipher.subarray(0, 32);
+out.bypass = {
+  input: two.toString('base64'),
+  decoded: hex(two),
+  reversedDecoded: hex(rev(two)),
+  reversedPlain: hex(rev(nistPlain.subarray(0, 32))),
+};
+
+// Fan-out: Base64 of 3000 random bytes (seed 3), with line breaks
+const fan = generate({ pattern: 'random', size: 3000, seed: 3 });
+const unit3 = Buffer.alloc(fan.length);
+for (let u = 0; u < fan.length / 3; u++)
+  fan.copy(unit3, u * 3, fan.length - (u + 1) * 3, fan.length - u * 3);
+out.fanout = { reversed: sha(rev(fan)), reversedUnit3: sha(unit3) };
+
+// Limits: Base64 of 30000 random bytes (seed 5)
+const lim = generate({ pattern: 'random', size: 30000, seed: 5 });
+out.limits = { first1000: sha(lim.subarray(0, 1000)), all: sha(lim), reversed: sha(rev(lim)) };
+
+// A wired key: the NIST key and another one
+const otherKey = Buffer.from('000102030405060708090a0b0c0d0e0f', 'hex');
+const d2 = crypto.createDecipheriv('aes-128-cbc', otherKey, nistIv).setAutoPadding(false);
+out.wired = {
+  plain: hex(nistPlain),
+  otherKeyPlain: hex(Buffer.concat([d2.update(nistCipher), d2.final()])),
+};
+
+// Seek: 2 GiB of "counter" reversed, and 2 GiB of "mix" decrypted, windows at 1 GiB
+const G2 = 2 ** 31;
+const G1 = 2 ** 30;
+const revCounter = Buffer.alloc(64);
+for (let k = 0; k < 64; k++) revCounter[k] = (G2 - 1 - (G1 + k)) & 0xff;
+const seekKey = Buffer.from('000102030405060708090a0b0c0d0e0f', 'hex');
+const seekIv = Buffer.alloc(16);
+const mixAt = (o, n) => lazy('mix', 9, o, n);
+out.seek = {
+  reverseAt1G: hex(revCounter),
+  aesAt1Gplus5: hex(aesWindow(seekKey, seekIv, mixAt, G1 + 5, 64)),
+  aesFirst64: hex(aesWindow(seekKey, seekIv, mixAt, 0, 64)),
+};
+
+// Cancel: 1 GiB of "mix" decrypted, the first 64 bytes after the cancel
+out.cancel = {
+  aesFirst64: hex(aesWindow(seekKey, seekIv, (o, n) => lazy('mix', 11, o, n), 0, 64)),
+};
+
+console.log(JSON.stringify(out, null, 2));

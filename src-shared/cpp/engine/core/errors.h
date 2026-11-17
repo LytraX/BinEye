@@ -36,12 +36,28 @@ inline constexpr ErrorId paramType{"paramType", true};
 inline constexpr ErrorId paramValue{"paramValue", true};
 inline constexpr ErrorId paramRange{"paramRange", true};
 inline constexpr ErrorId inputMissing{"inputMissing", true};
+inline constexpr ErrorId limitTime{"limitTime", true};
+// The graph (graph.h): refused on load or on an edit, or a node that gives no value
+inline constexpr ErrorId graphCycle{"graphCycle", true};
+inline constexpr ErrorId graphTypeMismatch{"graphTypeMismatch", true};
+inline constexpr ErrorId graphUnknownNode{"graphUnknownNode", true};
+inline constexpr ErrorId graphDuplicateNode{"graphDuplicateNode", true};
+inline constexpr ErrorId graphUnknownPort{"graphUnknownPort", true};
+inline constexpr ErrorId graphPortTaken{"graphPortTaken", true};
+inline constexpr ErrorId bypassNoPair{"bypassNoPair", true};
+inline constexpr ErrorId bypassChip{"bypassChip", true};
+inline constexpr ErrorId bypassNoValue{"bypassNoValue", true};
+inline constexpr ErrorId opUnknown{"opUnknown", true};
+inline constexpr ErrorId limitUnknown{"limitUnknown", true};
 
 // Every engine error, for the check that each has its text
-inline constexpr ErrorId all[] = {limitMemory,   limitSpill,           limitSpillOff, limitOutput,
-                                  limitInput,    outOfMemory,          ioError,       cancelled,
-                                  constraintLen, constraintMultipleOf, paramUnknown,  paramType,
-                                  paramValue,    paramRange,           inputMissing};
+inline constexpr ErrorId all[] = {
+    limitMemory,      limitSpill,     limitSpillOff,     limitOutput,      limitInput,
+    outOfMemory,      ioError,        cancelled,         constraintLen,    constraintMultipleOf,
+    paramUnknown,     paramType,      paramValue,        paramRange,       inputMissing,
+    limitTime,        graphCycle,     graphTypeMismatch, graphUnknownNode, graphDuplicateNode,
+    graphUnknownPort, graphPortTaken, bypassNoPair,      bypassChip,       bypassNoValue,
+    opUnknown,        limitUnknown};
 } // namespace engine_errors
 
 struct ErrorValue {

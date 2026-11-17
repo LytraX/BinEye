@@ -1,0 +1,95 @@
+{
+  "source": "made: a node's limits hit, raised and lowered (bitsmixer-nodes.md 2.7); expected values from scripts/bitsmixer/graph-oracle.mjs (limits)",
+  "graph": {
+    "nodes": {
+      "in": {
+        "type": "input",
+        "value": { "generate": { "pattern": "base64", "size": 30000, "seed": 5, "lineLength": 76 } }
+      },
+      "b64": {
+        "type": "op",
+        "op": "encode.base64.decode",
+        "opVersion": 1,
+        "limits": { "outputBudget": { "absolute": 1000 } }
+      },
+      "rev": {
+        "type": "op",
+        "op": "bytes.order.reverse",
+        "opVersion": 1,
+        "limits": { "maxInput": 100 }
+      }
+    },
+    "wires": [
+      { "from": "in.out", "to": "b64.in" },
+      { "from": "b64.out", "to": "rev.in" }
+    ]
+  },
+  "steps": [
+    {
+      "name": "a streaming op at its output budget: the prefix is kept, marked cut",
+      "request": { "node": "b64" },
+      "expect": {
+        "outcome": "value",
+        "size": 1000,
+        "out": { "sha256": "83da8f0667e9a305330da410a764299315d1b53cdf83c3f43d80dcbc34c46c0a" },
+        "cut": { "limit": "outputBudget", "value": "1000" },
+        "status": { "b64": "cut" },
+        "runs": { "b64": 1 }
+      }
+    },
+    {
+      "name": "a whole op over its maxInput: an error, no partial output",
+      "request": { "node": "rev" },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.limitInput",
+        "errorNode": "rev",
+        "status": { "rev": "error" }
+      }
+    },
+    {
+      "name": "raise Base64's limit to none (its spec's ratio 1 stays)",
+      "edit": { "setLimits": { "node": "b64", "limits": { "outputBudget": { "absolute": null } } } }
+    },
+    {
+      "name": "the whole output now",
+      "request": { "node": "b64" },
+      "expect": {
+        "outcome": "value",
+        "size": 30000,
+        "out": { "sha256": "1f467c389cc5ae9e1ee4d341b47abb2340eae38c25507eb0d9f91b779349e2e8" },
+        "status": { "b64": "done" },
+        "runs": { "b64": 1 }
+      }
+    },
+    {
+      "name": "raise Reverse's maxInput to no limit",
+      "edit": { "setLimits": { "node": "rev", "limits": { "maxInput": null } } }
+    },
+    {
+      "name": "Reverse runs over all of it",
+      "request": { "node": "rev" },
+      "expect": {
+        "outcome": "value",
+        "size": 30000,
+        "out": { "sha256": "e86f2fb596e2d46920431577d2c5d51a9485871b801e7bffcb3a86459857f426" },
+        "runs": { "b64": 0, "rev": 1 }
+      }
+    },
+    {
+      "name": "lower Base64's limit again",
+      "edit": { "setLimits": { "node": "b64", "limits": { "outputBudget": { "absolute": 1000 } } } }
+    },
+    {
+      "name": "the cached value is cut to the limit, with no run",
+      "request": { "node": "b64" },
+      "expect": {
+        "outcome": "value",
+        "size": 1000,
+        "out": { "sha256": "83da8f0667e9a305330da410a764299315d1b53cdf83c3f43d80dcbc34c46c0a" },
+        "cut": { "limit": "outputBudget", "value": "1000" },
+        "totalRuns": 0
+      }
+    }
+  ]
+}

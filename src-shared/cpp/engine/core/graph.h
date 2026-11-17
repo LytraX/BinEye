@@ -1,0 +1,156 @@
+#pragma once
+// The graph the evaluator runs (evaluator.h): nodes and wires, given by the host through this API.
+// The tests load it from a JSON form (tests/graph_json.cpp).
+//
+// - An op node is stored as in bitsmixer-nodes.md 2.2: an op id and version, its parameters, its
+//   bypass flag and its own limits. An id the build doesn't know, or a newer opVersion, loads as
+//   an opaque node (D7): kept and written back unchanged by the host, giving no value.
+// - An input node holds a value the host gives: bytes in memory, a local file read through the
+//   store (14.5.2), or any ChunkSource.
+// - A converter chip on a wire (1.2) is, to the engine, an ordinary op node marked `chip`: it
+//   can't be bypassed.
+// - A wire goes from an output port to an input port, or to a parameter that has a port (3.2): a
+//   wired parameter wins over its value.
+//
+// Checked on load and on every edit (OpError with an engine.errors.graph* key, the graph
+// unchanged): a cycle, port types that don't match exactly (the UI inserts the chips, so the
+// engine never converts), an unknown node or port, two wires into one port, and bypass on a node
+// that can't be bypassed. Port constraints (1.4) are checked by the evaluator: before running
+// when the size is known, at run time otherwise.
+#include "op_spec.h"
+#include "params.h"
+#include "rope.h"
+#include "run.h"
+
+#include <map>
+#include <memory>
+#include <optional>
+#include <string>
+#include <vector>
+
+namespace bm {
+
+using NodeId = std::string;
+
+// An input's value, as the host gives it. Its key is its identity in the cache: the structural
+// key of bytes in memory, or the host's identity for a source (a file's path and change stamp):
+// hashing a 2 GB file before its first preview would miss 14.5.2's targets.
+struct InputValue {
+    Rope rope;
+    ValueKey key;
+    ValueType type = ValueType::Bytes;
+
+    static std::shared_ptr<const InputValue> bytes(Store& store, const uint8_t* p, size_t n,
+                                                   ValueType type = ValueType::Bytes);
+    // A local file, read through the store; nullptr if it can't be opened. `stamp` is the host's
+    // change marker (task 104's change detection), part of the key.
+    static std::shared_ptr<const InputValue> file(Store& store, const std::string& path,
+                                                  const std::string& stamp);
+    // Any source, under an identity the caller vouches for
+    static std::shared_ptr<const InputValue> source(Store& store,
+                                                    std::shared_ptr<const ChunkSource> src,
+                                                    const std::string& identity,
+                                                    ValueType type = ValueType::Bytes);
+};
+
+struct Node {
+    enum class Kind : uint8_t { Op, Input };
+    NodeId id;
+    Kind kind = Kind::Op;
+
+    // An op node
+    std::string op;
+    int opVersion = 1;
+    RawParams params;
+    bool bypass = false;
+    NodeLimits limits;
+    bool chip = false; // a converter chip on a wire (1.2)
+
+    // An input node
+    std::shared_ptr<const InputValue> value;
+
+    // Set when the node joins a graph: the op's spec, or null for an opaque node and an input
+    const OpSpec* spec = nullptr;
+    bool opaque() const { return kind == Kind::Op && spec == nullptr; }
+};
+
+struct PortRef {
+    NodeId node;
+    std::string port; // an output port; on a wire's end, an input port or a parameter's id
+    bool operator==(const PortRef& o) const { return node == o.node && port == o.port; }
+    bool operator<(const PortRef& o) const {
+        return node < o.node || (node == o.node && port < o.port);
+    }
+};
+
+struct Wire {
+    PortRef from, to;
+};
+
+// An input node's one output port
+inline constexpr const char* kInputPort = "out";
+
+// One edit (14.3); each makes a new generation in the evaluator
+struct Edit {
+    enum class Kind : uint8_t {
+        SetParam,   // node, param, value
+        ResetParam, // node, param: back to its default
+        Connect,    // wire
+        Disconnect, // wire.to
+        AddNode,    // node (and wires, connected with it)
+        RemoveNode, // node id: its wires go with it
+        SetBypass,  // node, flag
+        SetLimits,  // node, limits
+        SetInput,   // node, value: an input's new value
+    } kind = Kind::SetParam;
+    NodeId nodeId;
+    std::string param;
+    RawParam value;
+    Wire wire;
+    Node node;
+    std::vector<Wire> wires;
+    bool flag = false;
+    NodeLimits limits;
+    std::shared_ptr<const InputValue> input;
+};
+
+class Graph {
+public:
+    // Adds a node; throws graphDuplicateNode. Resolves its spec (opaque when unknown).
+    void addNode(Node node);
+    // Adds a wire; throws graphUnknownNode, graphUnknownPort, graphPortTaken, graphTypeMismatch,
+    // graphCycle
+    void connect(const Wire& wire);
+    // Checks bypass on every node, and that the wires hold (after a whole load)
+    void validate() const;
+
+    // Applies an edit to a copy, which is checked: the result, or OpError with the graph unchanged
+    Graph applied(const Edit& edit) const;
+
+    const Node* node(const NodeId& id) const;
+    const std::map<NodeId, Node>& nodes() const { return nodes_; }
+    const std::vector<Wire>& wires() const { return wires_; }
+    // The wire into a port or a parameter, or null
+    const Wire* wireInto(const NodeId& node, const std::string& port) const;
+    // The wires out of a node's output port
+    std::vector<const Wire*> readers(const NodeId& node, const std::string& port) const;
+    size_t readerCount(const NodeId& node, const std::string& port) const;
+
+    // The type an output port gives; nullopt for an opaque node's port
+    std::optional<ValueType> outputType(const Node& n, const std::string& port) const;
+
+private:
+    void checkBypass(const Node& n) const;
+    void checkWire(const Wire& w) const;
+    bool reaches(const NodeId& from, const NodeId& to) const; // a path from -> ... -> to
+    void disconnect(const PortRef& to);
+    void removeNode(const NodeId& id);
+
+    std::map<NodeId, Node> nodes_;
+    std::vector<Wire> wires_;
+};
+
+// Throws the OpError a graph check raises
+[[noreturn]] void graphError(ErrorId id, std::vector<ErrorValue> values);
+
+} // namespace bm

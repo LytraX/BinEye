@@ -27,6 +27,15 @@ public:
     // Seals the last chunk and hands the output over; the sink is empty afterwards
     Rope finish();
 
+    // For the evaluator's fused runs (evaluator.h): the pieces sealed since the last take, handed
+    // over (the next node in the chain reads them, and the cache keeps them); and a seal of the
+    // chunk being written, short, so a preview's prefix is out before the chunk is full
+    Rope takeSealed();
+    void flush() { sealCurrent(); }
+    uint64_t sealedBytes() const { return written_ - fill_; }
+    // A new budget (a fused run learns its input's real size at its end)
+    void setBudget(uint64_t budget) { budget_ = budget; }
+
 private:
     void sealCurrent();
     void checkBudget(uint64_t more) const;

@@ -35,7 +35,10 @@ void ChunkSink::commit(size_t n) {
 }
 
 void ChunkSink::write(const uint8_t* p, size_t n) {
-    checkBudget(n);
+    // What fits goes in before the limit is reported: a cut output ends exactly at its budget
+    uint64_t left = budget_ - std::min(written_, budget_);
+    bool over = n > left;
+    if (over) n = static_cast<size_t>(left);
     while (n) {
         size_t avail;
         uint8_t* dst = space(avail);
@@ -45,6 +48,7 @@ void ChunkSink::write(const uint8_t* p, size_t n) {
         p += take;
         n -= take;
     }
+    if (over) checkBudget(1);
 }
 
 void ChunkSink::sealCurrent() {
@@ -52,6 +56,12 @@ void ChunkSink::sealCurrent() {
     if (fill_) out_.append(writer_->seal(fill_).chunk());
     writer_.reset(); // an empty chunk is released unsealed
     fill_ = 0;
+}
+
+Rope ChunkSink::takeSealed() {
+    Rope r = std::move(out_);
+    out_ = Rope();
+    return r;
 }
 
 Rope ChunkSink::finish() {

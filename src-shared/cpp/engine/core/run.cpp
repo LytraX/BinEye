@@ -1,21 +1,59 @@
 #include "run.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstring>
 #include <stdexcept>
+#include <type_traits>
 
 namespace bm {
 
-namespace {
+void CancelToken::setDeadline(int64_t ms) {
+    limitMs_ = ms;
+    if (ms < 0) return;
+    auto now = std::chrono::steady_clock::now().time_since_epoch();
+    deadlineNs_ = std::chrono::duration_cast<std::chrono::nanoseconds>(now).count() + ms * 1000000;
+}
 
-struct Prepared {
-    ParamSet params;
-    std::vector<Value> inputs;
-    Limits limits;
-};
+void CancelToken::checkDeadline() const {
+    auto now = std::chrono::steady_clock::now().time_since_epoch();
+    if (std::chrono::duration_cast<std::chrono::nanoseconds>(now).count() > deadlineNs_) {
+        throw LimitError(engine_errors::limitTime, {{"limit", std::to_string(limitMs_)}});
+    }
+}
 
-Prepared prepare(const OpSpec& spec, const RawParams& raw, const RunInputs& given) {
+EffectiveLimits effectiveLimits(const OpSpec& spec, const NodeLimits& node) {
+    EffectiveLimits e;
+    e.outputRatio = spec.outputBudgetRatio;
+    e.outputAbsolute = spec.outputBudgetAbsolute;
+    e.maxInput = spec.maxInput;
+    auto apply = [](const LimitOverride& o, auto& field, auto none) {
+        using T = std::decay_t<decltype(field)>;
+        if (o.kind == LimitOverride::Kind::None) field = none;
+        if (o.kind == LimitOverride::Kind::Value) field = static_cast<T>(o.value);
+    };
+    apply(node.outputRatio, e.outputRatio, 0.0);
+    apply(node.outputAbsolute, e.outputAbsolute, int64_t{-1});
+    apply(node.maxInput, e.maxInput, int64_t{-1});
+    apply(node.timeMs, e.timeMs, int64_t{-1});
+    return e;
+}
+
+uint64_t outputBudget(const EffectiveLimits& lim, uint64_t total) {
+    uint64_t budget = UINT64_MAX;
+    if (lim.outputRatio > 0 && total != UINT64_MAX) {
+        double b = std::ceil(static_cast<double>(total) * lim.outputRatio);
+        budget = b >= 1.8e19 ? UINT64_MAX : static_cast<uint64_t>(b);
+    }
+    if (lim.outputAbsolute >= 0) {
+        budget = std::min(budget, static_cast<uint64_t>(lim.outputAbsolute));
+    }
+    return budget;
+}
+
+PreparedRun prepareRun(const OpSpec& spec, const RawParams& raw, const RunInputs& given,
+                       const EffectiveLimits& lim, const StreamedInput& streamed) {
     RawParams merged = raw;
     for (auto& [name, rope] : given) {
         if (spec.inputIndex(name) >= 0) continue;
@@ -35,9 +73,17 @@ Prepared prepare(const OpSpec& spec, const RawParams& raw, const RunInputs& give
             merged[name] = RawParam::ofString(std::string(bytes.begin(), bytes.end()));
         }
     }
-    Prepared out{ParamSet::validate(spec, merged), {}, {}};
+    PreparedRun out{ParamSet::validate(spec, merged), {}, {}};
     uint64_t total = 0;
-    for (auto& port : spec.inputs) {
+    for (size_t k = 0; k < spec.inputs.size(); ++k) {
+        const PortSpec& port = spec.inputs[k];
+        if (static_cast<int>(k) == streamed.index) {
+            total = streamed.sizeBound == UINT64_MAX || total == UINT64_MAX
+                        ? UINT64_MAX
+                        : total + streamed.sizeBound;
+            out.inputs.emplace_back();
+            continue;
+        }
         auto it = given.find(port.id);
         if (it == given.end()) {
             if (!port.optional) throw InputError(engine_errors::inputMissing, {{"name", port.id}});
@@ -45,25 +91,27 @@ Prepared prepare(const OpSpec& spec, const RawParams& raw, const RunInputs& give
             continue;
         }
         checkLength(port.id, port.constraint, it->second.size());
-        if (spec.maxInput >= 0 && it->second.size() > static_cast<uint64_t>(spec.maxInput)) {
+        if (lim.maxInput >= 0 && it->second.size() > static_cast<uint64_t>(lim.maxInput)) {
             throw LimitError(engine_errors::limitInput, {{"size", byteCount(it->second.size())},
-                                                         {"max", byteCount(spec.maxInput)}});
+                                                         {"max", byteCount(lim.maxInput)}});
         }
-        total += it->second.size();
+        if (total != UINT64_MAX) total += it->second.size();
         out.inputs.emplace_back(it->second);
     }
-    uint64_t budget = UINT64_MAX;
-    if (spec.outputBudgetRatio > 0) {
-        double b = std::ceil(static_cast<double>(total) * spec.outputBudgetRatio);
-        budget = b >= 1.8e19 ? UINT64_MAX : static_cast<uint64_t>(b);
-    }
-    if (spec.outputBudgetAbsolute >= 0) {
-        budget = std::min(budget, static_cast<uint64_t>(spec.outputBudgetAbsolute));
-    }
-    out.limits.outputBudget = budget;
-    out.limits.maxInput = spec.maxInput;
+    out.limits.outputBudget = outputBudget(lim, total);
+    out.limits.maxInput = lim.maxInput;
+    out.limits.timeMs = lim.timeMs;
     return out;
 }
+
+std::vector<ChunkSink> makeSinks(Store& store, const OpSpec& spec, const Limits& limits) {
+    std::vector<ChunkSink> sinks;
+    sinks.reserve(spec.outputs.size());
+    for (size_t i = 0; i < spec.outputs.size(); ++i) sinks.emplace_back(store, limits.outputBudget);
+    return sinks;
+}
+
+namespace {
 
 // A small, seeded generator for the random cuts (not for anything secret)
 uint64_t nextRandom(uint64_t& s) {
@@ -109,18 +157,11 @@ void feed(OpContext& ctx, StreamingOp& op, const Rope& rope, uint64_t from, cons
     }
 }
 
-std::vector<ChunkSink> makeSinks(Store& store, const OpSpec& spec, const Limits& limits) {
-    std::vector<ChunkSink> sinks;
-    sinks.reserve(spec.outputs.size());
-    for (size_t i = 0; i < spec.outputs.size(); ++i) sinks.emplace_back(store, limits.outputBudget);
-    return sinks;
-}
-
 } // namespace
 
 RunResult runOp(Store& store, const OpSpec& spec, const RawParams& params, const RunInputs& inputs,
                 const RunOptions& options) {
-    Prepared pr = prepare(spec, params, inputs);
+    PreparedRun pr = prepareRun(spec, params, inputs, effectiveLimits(spec, {}));
     std::vector<ChunkSink> sinks = makeSinks(store, spec, pr.limits);
     CancelToken never;
     Progress progress;
@@ -151,7 +192,7 @@ RunResult runOp(Store& store, const OpSpec& spec, const RawParams& params, const
 Rope runFrom(Store& store, const OpSpec& spec, const RawParams& params, const RunInputs& inputs,
              uint64_t offset, uint64_t n) {
     if (!spec.seekable) throw std::logic_error(spec.id + " isn't seekable");
-    Prepared pr = prepare(spec, params, inputs);
+    PreparedRun pr = prepareRun(spec, params, inputs, effectiveLimits(spec, {}));
     std::vector<ChunkSink> sinks = makeSinks(store, spec, pr.limits);
     CancelToken never;
     Progress progress;

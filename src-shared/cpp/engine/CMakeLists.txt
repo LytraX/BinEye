@@ -11,8 +11,10 @@
 # Targets:
 #   bm_engine         the library: core/ + every op in src-shared/ops + the generated op table
 #   bm-engine-tests   the test runner (tests/), native or WebAssembly (run under Node)
+#   bm-engine-bench   the evaluator's benchmarks (native; scripts/bitsmixer/bench-engine.mjs)
 #   bm-engine-wasm    WebAssembly only: the engine alone, for the size report
 #   bm-fuzz-<op>      with BM_ENGINE_FUZZ: one libFuzzer + AddressSanitizer target per op
+# With BM_SANITIZE=thread (or address), the engine and its runner are built under that sanitizer.
 #
 # Generated code (the op table, from every op.json) goes to the build folder, never into git. The
 # generator is a Node script (scripts/bitsmixer/gen-op-table.mjs): building the engine needs Node.
@@ -36,6 +38,8 @@ else()
 endif()
 
 option(BM_ENGINE_FUZZ "Build the libFuzzer + AddressSanitizer targets (clang or MSVC)" OFF)
+# The test runner and the engine under a sanitizer (clang or gcc): thread or address
+set(BM_SANITIZE "" CACHE STRING "Build the engine and its tests with -fsanitize=<this>")
 set(BM_OPS_EXCLUDE "" CACHE STRING "Op ids left out of the table (the size report)")
 
 # Apple clang searches /usr/local/include before -isystem folders, so a Homebrew header there (an
@@ -111,6 +115,10 @@ elseif(EMSCRIPTEN)
 else()
   list(APPEND BM_COMPILE_OPTIONS -Wall -Wextra)
 endif()
+if(BM_SANITIZE)
+  list(APPEND BM_COMPILE_OPTIONS -fsanitize=${BM_SANITIZE} -g -O1 -fno-omit-frame-pointer)
+  list(APPEND BM_LINK_OPTIONS -fsanitize=${BM_SANITIZE})
+endif()
 if(BM_ENGINE_FUZZ)
   if(MSVC)
     list(APPEND BM_COMPILE_OPTIONS /fsanitize=address /fsanitize=fuzzer /Zi)
@@ -134,8 +142,9 @@ endfunction()
 # ---- the core ---------------------------------------------------------------------------------------
 
 set(BM_CORE_SOURCES
-  core/chunk_sink.cpp core/errors.cpp core/hash.cpp core/params.cpp core/platform_posix.cpp
-  core/platform_win.cpp core/rope.cpp core/run.cpp core/store.cpp core/value_pool.cpp)
+  core/cache.cpp core/chunk_sink.cpp core/errors.cpp core/evaluator.cpp core/executor.cpp
+  core/graph.cpp core/hash.cpp core/params.cpp core/platform_posix.cpp core/platform_win.cpp
+  core/rope.cpp core/run.cpp core/store.cpp core/value_pool.cpp)
 
 # xxh3 inline per x86 instruction set (hash_isa.cpp says why)
 set(BM_ISA_OBJECTS "")
@@ -190,11 +199,22 @@ file(GENERATE OUTPUT "${CMAKE_BINARY_DIR}/bm_engine_ops_library.txt"
 # ---- the test runner --------------------------------------------------------------------------------
 
 add_executable(bm-engine-tests
-  tests/core_tests.cpp tests/runner_main.cpp tests/vectors.cpp)
+  tests/concurrency_tests.cpp tests/core_tests.cpp tests/graph_json.cpp tests/graph_tests.cpp
+  tests/runner_main.cpp tests/vectors.cpp)
 bm_settings(bm-engine-tests)
 target_link_libraries(bm-engine-tests PRIVATE bm_engine nlohmann_json::nlohmann_json OpenSSL::Crypto)
 if(NOT BM_STANDALONE)
   set_target_properties(bm-engine-tests PROPERTIES EXCLUDE_FROM_ALL ON)
+endif()
+
+# The evaluator's benchmarks (scripts/bitsmixer/bench-engine.mjs; never in CI), native only
+if(NOT EMSCRIPTEN)
+  add_executable(bm-engine-bench tests/bench_main.cpp tests/graph_json.cpp tests/vectors.cpp)
+  bm_settings(bm-engine-bench)
+  target_link_libraries(bm-engine-bench PRIVATE bm_engine nlohmann_json::nlohmann_json OpenSSL::Crypto)
+  if(NOT BM_STANDALONE)
+    set_target_properties(bm-engine-bench PROPERTIES EXCLUDE_FROM_ALL ON)
+  endif()
 endif()
 if(EMSCRIPTEN)
   # Run under Node, with the real file system (the vectors), a large memory and no spill

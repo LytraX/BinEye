@@ -1,0 +1,1861 @@
+#include "evaluator.h"
+
+#include <algorithm>
+#include <chrono>
+#include <cstring>
+#include <set>
+#include <unordered_map>
+
+namespace bm {
+
+const char* nodeStateName(NodeState s) {
+    switch (s) {
+    case NodeState::Idle:
+        return "idle";
+    case NodeState::Running:
+        return "running";
+    case NodeState::Waiting:
+        return "waiting";
+    case NodeState::Partial:
+        return "partial";
+    case NodeState::Done:
+        return "done";
+    case NodeState::Cut:
+        return "cut";
+    case NodeState::Error:
+        return "error";
+    case NodeState::Cancelled:
+        return "cancelled";
+    case NodeState::Stale:
+        return "stale";
+    case NodeState::Bypassed:
+        return "bypassed";
+    case NodeState::Opaque:
+        return "opaque";
+    }
+    return "?";
+}
+
+namespace {
+
+constexpr uint64_t kAll = UINT64_MAX;
+using Clock = std::chrono::steady_clock;
+
+struct Failure {
+    std::string key;
+    std::vector<ErrorValue> values;
+    NodeId node; // where it came from
+};
+
+struct Job;
+
+// One value being made, or made with an error: an op's output (or an input's value)
+struct Run {
+    ValueKey key;
+    NodeId node; // the node it was planned for
+    size_t port = 0;
+    Rope produced;
+    bool complete = false;
+    bool input = false; // an input's value: its key is already its identity
+    bool cut = false;
+    std::string cutLimit, cutValue;
+    bool failed = false;
+    Failure failure;
+    uint64_t want = 0; // output bytes asked for (kAll: everything)
+    std::shared_ptr<Job> job;
+    std::vector<std::weak_ptr<Job>> waiters;
+    std::vector<uint64_t> tickets;
+};
+using RunPtr = std::shared_ptr<Run>;
+
+// One node of a job: an op, its inputs and outputs, and, once begun, the op itself
+struct Stage {
+    NodeId node;
+    const OpSpec* spec = nullptr;
+    RawParams params;
+    EffectiveLimits limits;
+    ValueKey runKey;
+    std::vector<RunPtr> outs;            // per output port
+    RunPtr main;                         // the main input's run (stage 0 only)
+    RunPtr feeder;                       // stages after the first: the stage before's output
+    uint64_t mainSize = kAll;            // the main input's size once it's finished (read under mu)
+    int mainIndex = -1;                  // the main input's port (-1: none)
+    std::map<std::string, RunPtr> sides; // other inputs and wired parameters, by id
+    uint64_t inputBound = kAll;          // the main input's size, or a bound on it
+    // Once begun
+    std::unique_ptr<Op> op;
+    std::unique_ptr<PreparedRun> pr;
+    std::vector<ChunkSink> sinks;
+    std::unique_ptr<OpContext> ctx;
+    Progress progress;
+    bool begun = false, ended = false;
+    uint64_t consumed = 0;
+};
+
+struct Job {
+    enum class Kind : uint8_t { Chain, Whole, Seek } kind = Kind::Chain;
+    enum class Phase : uint8_t {
+        Ready,
+        Running,
+        Waiting,
+        Suspended,
+        Finished
+    } phase = Phase::Ready;
+    int priority = 0;
+    uint64_t order = 0;
+    CancelToken cancel;
+    std::vector<std::unique_ptr<Stage>> stages;
+    uint64_t fed = 0; // bytes of stage 0's main input pushed in
+    RunPtr waitingOn;
+    bool waitingMain = false; // on the main input's next chunk (else on a whole input)
+    size_t keep = SIZE_MAX;   // an edit dropped the stages from here on (applied between slices)
+    // A seek: one window of stage 0's first output, for one ticket
+    uint64_t ticket = 0;
+    uint64_t offset = 0, length = 0;
+};
+using JobPtr = std::shared_ptr<Job>;
+
+// An error of stage `index` of a job
+struct StageError {
+    size_t index;
+    Failure failure;
+    bool limit;       // a LimitError
+    bool cancelled;   // Cancelled
+    std::string what; // its limit's name, for a cut
+    std::string value;
+};
+
+enum class StepResult : uint8_t { Ready, Waiting, Suspended, Finished };
+
+} // namespace
+
+struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
+    EvalCore(Store& s, Executor& e) : store(s), exec(e), cache(s) {}
+
+    Store& store;
+    Executor& exec;
+    Cache cache;
+    mutable std::mutex mu;
+    std::condition_variable cv; // tickets and idleness
+
+    Graph graph;
+    uint64_t gen = 0;
+    // This generation's keys: a node's op run key, its outputs' value keys (bypass followed)
+    std::map<NodeId, ValueKey> runKeys;
+    std::map<std::pair<NodeId, size_t>, ValueKey> outKeys;
+    std::unordered_map<ValueKey, std::vector<NodeId>, ValueKeyHash> keyNodes; // output 0's key
+    std::map<NodeId, ValueKey> lastValue; // a node's output 0 key when it last had a value
+
+    std::unordered_map<ValueKey, RunPtr, ValueKeyHash> runs; // in progress, or failed
+    std::unordered_map<ValueKey, bool, ValueKeyHash> cancelledKeys;
+    // Values cut at a limit, by key: the limit's name and value (the cache holds the bytes)
+    std::unordered_map<ValueKey, std::pair<std::string, std::string>, ValueKeyHash> cutInfo;
+    std::vector<JobPtr> jobs;
+    std::map<uint64_t, std::weak_ptr<Ticket>> tickets;
+    std::map<uint64_t, RunPtr> ticketRuns;
+    std::map<uint64_t, std::pair<NodeId, size_t>> requested; // node outputs live tickets name
+    uint64_t nextTicket = 1, nextOrder = 1;
+    size_t running = 0;
+    bool closing = false;
+
+    std::unordered_map<ValueKey, EvaluatorCounters, ValueKeyHash> counts; // by op run key
+    EvaluatorCounters total;
+
+    // ---- keys ---------------------------------------------------------------------------------
+
+    void rebuildKeys() {
+        runKeys.clear();
+        outKeys.clear();
+        keyNodes.clear();
+        for (auto& [id, n] : graph.nodes()) {
+            if (n.kind == Node::Kind::Op && n.spec) {
+                for (size_t p = 0; p < n.spec->outputs.size(); ++p) valueKey(id, p);
+            } else if (n.kind == Node::Kind::Input) {
+                valueKey(id, 0);
+            }
+        }
+        for (auto& [np, k] : outKeys) {
+            if (np.second == 0) keyNodes[k].push_back(np.first);
+        }
+    }
+
+    // Where a node's output really comes from, through bypassed nodes; false if it gives no value
+    bool resolve(NodeId& node, size_t& port, Failure* why) const {
+        for (int guard = 0; guard < 10000; ++guard) {
+            const Node* n = graph.node(node);
+            if (!n) {
+                if (why) *why = {"engine.errors.graphUnknownNode", {{"node", node}}, node};
+                return false;
+            }
+            if (n->kind == Node::Kind::Input) return true;
+            if (!n->spec) {
+                if (why) {
+                    *why = {"engine.errors.opUnknown",
+                            {{"op", n->op}, {"version", std::to_string(n->opVersion)}},
+                            node};
+                }
+                return false;
+            }
+            if (!n->bypass) return true;
+            int from, to;
+            n->spec->bypassPair(from, to);
+            if (static_cast<int>(port) != to) {
+                if (why) {
+                    *why = {
+                        "engine.errors.bypassNoValue", {{"port", n->spec->outputs[port].id}}, node};
+                }
+                return false;
+            }
+            const Wire* w = graph.wireInto(node, n->spec->inputs[static_cast<size_t>(from)].id);
+            if (!w) {
+                if (why) {
+                    *why = {"engine.errors.inputMissing",
+                            {{"name", n->spec->inputs[static_cast<size_t>(from)].id}},
+                            node};
+                }
+                return false;
+            }
+            node = w->from.node;
+            port = portIndex(*graph.node(node), w->from.port);
+        }
+        return false;
+    }
+
+    size_t portIndex(const Node& n, const std::string& port) const {
+        if (n.kind == Node::Kind::Input || !n.spec) return 0;
+        int i = n.spec->outputIndex(port);
+        return i < 0 ? 0 : static_cast<size_t>(i);
+    }
+
+    // The value key of a node's output, or nullopt when it gives none
+    std::optional<ValueKey> valueKey(const NodeId& id, size_t port) {
+        auto memo = outKeys.find({id, port});
+        if (memo != outKeys.end()) return memo->second;
+        NodeId node = id;
+        size_t p = port;
+        if (!resolve(node, p, nullptr)) return std::nullopt;
+        const Node& n = *graph.node(node);
+        std::optional<ValueKey> k;
+        if (n.kind == Node::Kind::Input) {
+            if (!n.value) return std::nullopt;
+            k = n.value->key;
+        } else {
+            auto rk = runKey(node);
+            if (!rk) return std::nullopt;
+            k = outputKey(*rk, p);
+        }
+        outKeys[{id, port}] = *k;
+        return k;
+    }
+
+    std::optional<ValueKey> runKey(const NodeId& id) {
+        auto memo = runKeys.find(id);
+        if (memo != runKeys.end()) return memo->second;
+        const Node& n = *graph.node(id);
+        std::vector<KeyInput> inputs;
+        auto add = [&](const std::string& port) {
+            KeyInput in;
+            in.id = port;
+            if (const Wire* w = graph.wireInto(id, port)) {
+                const Node* from = graph.node(w->from.node);
+                auto k = valueKey(w->from.node, portIndex(*from, w->from.port));
+                in.present = true;
+                if (k) {
+                    in.key = *k;
+                } else {
+                    // An input that gives no value: the node can't run; key it apart anyway
+                    KeyHasher h;
+                    h.add(std::string("bm.novalue")).add(w->from.node).add(w->from.port);
+                    in.key = h.finish();
+                }
+            }
+            inputs.push_back(in);
+        };
+        for (auto& port : n.spec->inputs) add(port.id);
+        for (auto& p : n.spec->params) {
+            if (p.wirable) add(p.id);
+        }
+        ValueKey k = opRunKey(*n.spec, store.hasher().algo(), n.params, inputs,
+                              effectiveLimits(*n.spec, n.limits));
+        runKeys[id] = k;
+        return k;
+    }
+
+    // ---- planning -----------------------------------------------------------------------------
+
+    RunPtr failedRun(const ValueKey& key, const NodeId& node, Failure f) {
+        auto r = std::make_shared<Run>();
+        r->key = key;
+        r->node = node;
+        r->failed = true;
+        r->failure = std::move(f);
+        return r;
+    }
+
+    RunPtr completeRun(const ValueKey& key, const NodeId& node, size_t port, Rope value) {
+        auto r = std::make_shared<Run>();
+        r->key = key;
+        r->node = node;
+        r->port = port;
+        r->produced = std::move(value);
+        r->complete = true;
+        return r;
+    }
+
+    // An op output's size before anything runs, when its spec says it up front (1.4)
+    std::optional<uint64_t> staticSize(const NodeId& id, size_t port, int depth = 0) {
+        if (depth > 64) return std::nullopt;
+        NodeId node = id;
+        size_t p = port;
+        if (!resolve(node, p, nullptr)) return std::nullopt;
+        const Node& n = *graph.node(node);
+        if (n.kind == Node::Kind::Input) {
+            if (!n.value) return std::nullopt;
+            return n.value->rope.size();
+        }
+        const OutputSize& os = n.spec->outputSize;
+        if (!os.exact) return std::nullopt;
+        if (os.kind == OutputSize::Kind::Fixed) return os.fixed;
+        if (n.spec->inputs.empty()) return std::nullopt;
+        const Wire* w = graph.wireInto(node, n.spec->inputs[0].id);
+        if (!w) return std::nullopt;
+        auto in =
+            staticSize(w->from.node, portIndex(*graph.node(w->from.node), w->from.port), depth + 1);
+        if (!in) return std::nullopt;
+        int64_t out = os.forInput(*in);
+        if (out < 0) return std::nullopt;
+        return static_cast<uint64_t>(out);
+    }
+
+    // The bytes the node's output is bounded by, for an output budget in a fused run
+    uint64_t sizeBound(const NodeId& id, size_t port, int depth = 0) {
+        if (auto s = staticSize(id, port)) return *s;
+        if (depth > 64) return kAll;
+        NodeId node = id;
+        size_t p = port;
+        if (!resolve(node, p, nullptr)) return kAll;
+        const Node& n = *graph.node(node);
+        if (n.kind == Node::Kind::Input || n.spec->inputs.empty()) return kAll;
+        const Wire* w = graph.wireInto(node, n.spec->inputs[0].id);
+        if (!w) return kAll;
+        uint64_t in =
+            sizeBound(w->from.node, portIndex(*graph.node(w->from.node), w->from.port), depth + 1);
+        if (in == kAll) return kAll;
+        uint64_t bound = kAll;
+        int64_t os = n.spec->outputSize.forInput(in);
+        if (os >= 0) bound = static_cast<uint64_t>(os);
+        uint64_t budget = outputBudget(effectiveLimits(*n.spec, n.limits), in);
+        return std::min(bound, budget);
+    }
+
+    // The number of readers of a node's output, through bypassed nodes
+    size_t effectiveReaders(const NodeId& id, const std::string& port, int depth = 0) const {
+        if (depth > 64) return 2;
+        size_t count = 0;
+        for (const Wire* w : graph.readers(id, port)) {
+            const Node* to = graph.node(w->to.node);
+            int from, out;
+            if (to && to->kind == Node::Kind::Op && to->spec && to->bypass &&
+                to->spec->bypassPair(from, out) &&
+                to->spec->inputs[static_cast<size_t>(from)].id == w->to.port) {
+                count += effectiveReaders(to->id, to->spec->outputs[static_cast<size_t>(out)].id,
+                                          depth + 1);
+            } else {
+                ++count;
+            }
+        }
+        return count;
+    }
+
+    // The run of a node's output: in progress, from the cache, a new job's, or failed
+    RunPtr plan(const NodeId& id, size_t port, bool* cacheHit = nullptr) {
+        NodeId node = id;
+        size_t p = port;
+        Failure why;
+        auto vk = valueKey(id, port);
+        if (!resolve(node, p, &why)) {
+            KeyHasher h;
+            h.add(std::string("bm.failed")).add(id).add(static_cast<uint64_t>(port));
+            return failedRun(vk ? *vk : h.finish(), id, why);
+        }
+        const Node& n = *graph.node(node);
+        if (n.kind == Node::Kind::Input) {
+            if (!n.value) {
+                KeyHasher h;
+                h.add(std::string("bm.novalue")).add(node);
+                return failedRun(h.finish(), node,
+                                 {"engine.errors.inputMissing", {{"name", node}}, node});
+            }
+            auto r = completeRun(*vk, node, 0, n.value->rope);
+            r->input = true;
+            return r;
+        }
+        if (auto it = runs.find(*vk); it != runs.end()) return it->second;
+        // From the cache (a value cut at a limit is cached under its key, which has the limits)
+        Rope value;
+        if (cache.get(*vk, value)) {
+            countHit(*runKey(node));
+            if (cacheHit) *cacheHit = true;
+            auto r = completeRun(*vk, node, p, std::move(value));
+            if (auto c = cutInfo.find(*vk); c != cutInfo.end()) {
+                r->cut = true;
+                r->cutLimit = c->second.first;
+                r->cutValue = c->second.second;
+            }
+            return r;
+        }
+        cancelledKeys.erase(*vk);
+        return newJob(node);
+        // newJob registers the node's outputs in `runs`
+    }
+
+    void countHit(const ValueKey& runKey) {
+        counts[runKey].hits++;
+        total.hits++;
+    }
+
+    // Can `up` (streaming, not run yet) be fused in front of `down`, which reads its output 0?
+    bool fusable(const NodeId& up, size_t upPort) {
+        const Node* n = graph.node(up);
+        if (!n || n->kind != Node::Kind::Op || !n->spec || n->bypass) return false;
+        if (n->spec->shape != Shape::Streaming || upPort != 0) return false;
+        // Several readers: the output is shared, so it ends its own run (the fusion policy)
+        if (effectiveReaders(up, n->spec->outputs[0].id) != 1) return false;
+        for (size_t p = 1; p < n->spec->outputs.size(); ++p) {
+            if (graph.readerCount(up, n->spec->outputs[p].id)) return false;
+        }
+        // A request names it: its value must exist on its own
+        for (auto& [tid, rq] : requested) {
+            NodeId rnode = rq.first;
+            size_t rport = rq.second;
+            if (resolve(rnode, rport, nullptr) && rnode == up) return false;
+        }
+        auto vk = valueKey(up, 0);
+        if (!vk || runs.count(*vk) || cache.contains(*vk)) return false;
+        return true;
+    }
+
+    // The main input's port of an op: the bypass pair's input, else its first input
+    static int mainInput(const OpSpec& s) {
+        int from, to;
+        if (s.bypassPair(from, to)) return from;
+        return s.inputs.empty() ? -1 : 0;
+    }
+
+    std::unique_ptr<Stage> makeStage(const NodeId& id) {
+        const Node& n = *graph.node(id);
+        auto st = std::make_unique<Stage>();
+        st->node = id;
+        st->spec = n.spec;
+        st->params = n.params;
+        st->limits = effectiveLimits(*n.spec, n.limits);
+        st->runKey = *runKey(id);
+        st->mainIndex = mainInput(*n.spec);
+        for (size_t p = 0; p < n.spec->outputs.size(); ++p) {
+            auto r = std::make_shared<Run>();
+            r->key = *valueKey(id, p);
+            r->node = id;
+            r->port = p;
+            st->outs.push_back(r);
+        }
+        return st;
+    }
+
+    // The runs a stage reads besides its main input: other inputs and wired parameters
+    void planSides(Stage& st, bool includeMain) {
+        const Node& n = *graph.node(st.node);
+        auto plug = [&](const std::string& port) {
+            const Wire* w = graph.wireInto(st.node, port);
+            if (!w) return;
+            const Node* from = graph.node(w->from.node);
+            st.sides[port] = plan(w->from.node, portIndex(*from, w->from.port));
+        };
+        for (size_t i = 0; i < n.spec->inputs.size(); ++i) {
+            if (static_cast<int>(i) == st.mainIndex && !includeMain) continue;
+            plug(n.spec->inputs[i].id);
+        }
+        for (auto& p : n.spec->params) {
+            if (p.wirable) plug(p.id);
+        }
+    }
+
+    // A port constraint broken by a size known before anything runs (1.4): the node's error
+    std::optional<Failure> staticConstraint(const NodeId& id) {
+        const Node& n = *graph.node(id);
+        auto check = [&](const std::string& port, const Constraint& c) -> std::optional<Failure> {
+            const Wire* w = graph.wireInto(id, port);
+            if (!w || !c.any()) return std::nullopt;
+            auto size =
+                staticSize(w->from.node, portIndex(*graph.node(w->from.node), w->from.port));
+            if (!size) return std::nullopt;
+            try {
+                checkLength(port, c, *size);
+            } catch (const OpError& e) {
+                return Failure{e.key(n.spec->id), e.values(), id};
+            }
+            return std::nullopt;
+        };
+        for (auto& p : n.spec->inputs) {
+            if (auto f = check(p.id, p.constraint)) return f;
+        }
+        for (auto& p : n.spec->params) {
+            if (p.wirable) {
+                if (auto f = check(p.id, p.portConstraint)) return f;
+            }
+        }
+        return std::nullopt;
+    }
+
+    // A job that makes `id`'s outputs, with the streaming nodes before it fused in
+    RunPtr newJob(const NodeId& id) {
+        const Node& n = *graph.node(id);
+        auto vk = *valueKey(id, 0);
+        if (auto f = staticConstraint(id)) {
+            auto r = failedRun(vk, id, *f);
+            runs[vk] = r;
+            return r;
+        }
+        auto job = std::make_shared<Job>();
+        job->order = nextOrder++;
+        std::vector<std::unique_ptr<Stage>> chain;
+        chain.push_back(makeStage(id));
+        if (n.spec->shape == Shape::Streaming) {
+            job->kind = Job::Kind::Chain;
+            // Walk upstream along the main inputs while the fusion policy allows
+            for (;;) {
+                Stage& head = *chain.front();
+                if (head.mainIndex < 0) break;
+                const Wire* w = graph.wireInto(head.node, head.spec->inputs[head.mainIndex].id);
+                if (!w) break;
+                NodeId up = w->from.node;
+                size_t upPort = portIndex(*graph.node(up), w->from.port);
+                if (!resolve(up, upPort, nullptr) || !fusable(up, upPort)) break;
+                if (staticConstraint(up)) break;
+                chain.insert(chain.begin(), makeStage(up));
+            }
+        } else {
+            job->kind = Job::Kind::Whole;
+        }
+        // Register the outputs first: planning upstream can't come back here (no cycles)
+        for (auto& st : chain) {
+            for (auto& r : st->outs) {
+                r->job = job;
+                runs[r->key] = r;
+            }
+        }
+        // The head's main input, and every stage's other inputs
+        for (size_t i = 0; i < chain.size(); ++i) {
+            Stage& st = *chain[i];
+            bool whole = job->kind == Job::Kind::Whole;
+            planSides(st, whole);
+            if (i == 0 && !whole && st.mainIndex >= 0) {
+                const Wire* w = graph.wireInto(st.node, st.spec->inputs[st.mainIndex].id);
+                if (w)
+                    st.main =
+                        plan(w->from.node, portIndex(*graph.node(w->from.node), w->from.port));
+            }
+            if (st.mainIndex >= 0) {
+                const Wire* w = graph.wireInto(st.node, st.spec->inputs[st.mainIndex].id);
+                if (w)
+                    st.inputBound =
+                        sizeBound(w->from.node, portIndex(*graph.node(w->from.node), w->from.port));
+            }
+        }
+        for (size_t i = 1; i < chain.size(); ++i) chain[i]->feeder = chain[i - 1]->outs[0];
+        job->stages = std::move(chain);
+        jobs.push_back(job);
+        return runs[vk];
+    }
+
+    // ---- demand -------------------------------------------------------------------------------
+
+    void raiseWant(const RunPtr& r, uint64_t want, int priority) {
+        if (!r || r->complete || r->failed) return;
+        if (want > r->want) r->want = want;
+        if (auto j = r->job) {
+            bumpPriority(j, priority);
+            if (j->phase == Job::Phase::Suspended) j->phase = Job::Phase::Ready;
+        }
+    }
+
+    void bumpPriority(const JobPtr& j, int priority, int depth = 0) {
+        if (depth > 256 || j->priority >= priority) return;
+        j->priority = priority;
+        for (auto& st : j->stages) {
+            if (st->main && st->main->job) bumpPriority(st->main->job, priority, depth + 1);
+            for (auto& [_, s] : st->sides) {
+                if (s->job) bumpPriority(s->job, priority, depth + 1);
+            }
+        }
+    }
+
+    // Jobs waiting on this run: on more of it (a main input's next chunk), or, when `ended`, on
+    // all of it (a whole input), which only its end or its failure answers
+    void wakeWaiters(Run& r, bool ended = true) {
+        std::vector<std::weak_ptr<Job>> still;
+        for (auto& w : r.waiters) {
+            auto j = w.lock();
+            if (!j || j->phase != Job::Phase::Waiting || j->waitingOn.get() != &r) continue;
+            if (!ended && !j->waitingMain) {
+                still.push_back(w);
+                continue;
+            }
+            j->phase = Job::Phase::Ready;
+            j->waitingOn.reset();
+        }
+        r.waiters.swap(still);
+    }
+
+    // The runs live tickets still need, through the jobs that make them
+    std::set<const Run*> needed() {
+        std::set<const Run*> out;
+        std::vector<RunPtr> stack;
+        for (auto& [id, r] : ticketRuns) stack.push_back(r);
+        for (auto& j : jobs) {
+            if (j->kind == Job::Kind::Seek && tickets.count(j->ticket)) {
+                for (auto& st : j->stages) {
+                    for (auto& [_, s] : st->sides) stack.push_back(s);
+                }
+            }
+        }
+        while (!stack.empty()) {
+            RunPtr r = stack.back();
+            stack.pop_back();
+            if (!r || !out.insert(r.get()).second) continue;
+            if (auto j = r->job) {
+                for (auto& st : j->stages) {
+                    if (st->main) stack.push_back(st->main);
+                    for (auto& [_, s] : st->sides) stack.push_back(s);
+                }
+            }
+        }
+        return out;
+    }
+
+    // Cancels the jobs nothing needs any more
+    void dropUnneeded() {
+        auto need = needed();
+        for (auto& j : jobs) {
+            if (j->phase == Job::Phase::Finished) continue;
+            bool wanted = false;
+            if (j->kind == Job::Kind::Seek) {
+                wanted = tickets.count(j->ticket) != 0;
+            } else {
+                for (auto& st : j->stages) {
+                    for (auto& r : st->outs) wanted = wanted || need.count(r.get());
+                }
+            }
+            if (!wanted) cancelJob(j);
+        }
+        reapJobs();
+    }
+
+    void cancelJob(const JobPtr& j) {
+        j->cancel.cancel();
+        if (j->phase == Job::Phase::Running) return; // the worker ends it at its next check
+        abandon(*j, 0, true);
+        j->phase = Job::Phase::Finished;
+    }
+
+    // The job stops making the outputs of stages [from, end): they leave the run table
+    void abandon(Job& j, size_t from, bool cancelled) {
+        for (size_t i = from; i < j.stages.size(); ++i) {
+            for (auto& r : j.stages[i]->outs) {
+                if (r->complete || r->failed) continue;
+                r->job.reset();
+                auto it = runs.find(r->key);
+                if (it != runs.end() && it->second == r) runs.erase(it);
+                if (cancelled) cancelledKeys[r->key] = true;
+                wakeWaiters(*r);
+                failTickets(*r, nullptr, cancelled);
+            }
+        }
+    }
+
+    void reapJobs() {
+        jobs.erase(std::remove_if(jobs.begin(), jobs.end(),
+                                  [](const JobPtr& j) { return j->phase == Job::Phase::Finished; }),
+                   jobs.end());
+    }
+
+    // ---- publishing ---------------------------------------------------------------------------
+
+    void publish(const RunPtr& r, const Rope& piece) {
+        if (piece.empty()) return;
+        r->produced.append(piece);
+        wakeWaiters(*r, false);
+        deliverAll(*r);
+    }
+
+    void finishRun(const RunPtr& r, const Stage* st) {
+        r->complete = true;
+        r->job.reset();
+        // A cut at the time limit depends on the machine: kept for this run only, not cached
+        bool timeCut = r->cut && r->cutLimit == "time";
+        if (!timeCut) cache.put(r->key, r->produced);
+        if (r->cut && !timeCut) cutInfo[r->key] = {r->cutLimit, r->cutValue};
+        // Early cutoff: the same value under the key of its inputs' contents
+        if (st && !r->cut) {
+            if (auto ck = contentRunKey(*st)) cache.put(outputKey(*ck, r->port), r->produced);
+        }
+        if (auto kn = keyNodes.find(r->key); kn != keyNodes.end()) {
+            for (auto& node : kn->second) lastValue[node] = r->key;
+        }
+        auto it = runs.find(r->key);
+        if (!timeCut && it != runs.end() && it->second == r) runs.erase(it);
+        wakeWaiters(*r);
+        deliverAll(*r);
+    }
+
+    void failRun(const RunPtr& r, const Failure& f) {
+        r->failed = true;
+        r->failure = f;
+        r->produced = Rope();
+        r->job.reset();
+        runs[r->key] = r;
+        wakeWaiters(*r);
+        failTickets(*r, &f, false);
+    }
+
+    // A stage's key by its inputs' contents, when all its inputs are finished
+    std::optional<ValueKey> contentRunKey(const Stage& st) {
+        std::vector<KeyInput> inputs;
+        const OpSpec& s = *st.spec;
+        auto add = [&](const std::string& port, const RunPtr& r) -> bool {
+            KeyInput in;
+            in.id = port;
+            if (r) {
+                if (!r->complete || r->cut) return false;
+                in.present = true;
+                // An input's key is already its content or identity: hashing a 2 GB file's chunks
+                // here would read all of it before the first preview
+                in.key = r->input ? r->key : contentKey(r->produced);
+            }
+            inputs.push_back(in);
+            return true;
+        };
+        for (size_t i = 0; i < s.inputs.size(); ++i) {
+            RunPtr r;
+            if (static_cast<int>(i) == st.mainIndex && (st.main || st.feeder))
+                r = st.main ? st.main : st.feeder;
+            else if (auto it = st.sides.find(s.inputs[i].id); it != st.sides.end())
+                r = it->second;
+            else if (static_cast<int>(i) == st.mainIndex)
+                return std::nullopt; // fed by a stage
+            if (!add(s.inputs[i].id, r)) return std::nullopt;
+        }
+        for (auto& p : s.params) {
+            if (!p.wirable) continue;
+            auto it = st.sides.find(p.id);
+            if (!add(p.id, it == st.sides.end() ? nullptr : it->second)) return std::nullopt;
+        }
+        KeyHasher h;
+        h.add(std::string("bm.bycontent"))
+            .add(opRunKey(s, store.hasher().algo(), st.params, inputs, st.limits));
+        return h.finish();
+    }
+
+    // ---- tickets ------------------------------------------------------------------------------
+
+    void deliverAll(Run& r) {
+        auto ids = r.tickets;
+        for (auto id : ids) deliver(id);
+    }
+
+    void failTickets(Run& r, const Failure* f, bool cancelled) {
+        auto ids = r.tickets;
+        r.tickets.clear();
+        for (auto id : ids) {
+            auto t = tickets[id].lock();
+            if (!t || t->outcome_ != Ticket::Outcome::Pending) continue;
+            if (f) {
+                t->outcome_ = Ticket::Outcome::Error;
+                t->status_.state = NodeState::Error;
+                t->status_.errorKey = f->key;
+                t->status_.errorValues = f->values;
+                t->status_.errorNode = f->node;
+            } else {
+                t->outcome_ = cancelled ? Ticket::Outcome::Cancelled : Ticket::Outcome::Stale;
+                t->status_.state = cancelled ? NodeState::Cancelled : NodeState::Stale;
+            }
+            closeTicket(id);
+        }
+        cv.notify_all();
+    }
+
+    void closeTicket(uint64_t id) {
+        auto it = ticketRuns.find(id);
+        if (it != ticketRuns.end()) {
+            auto& v = it->second->tickets;
+            v.erase(std::remove(v.begin(), v.end(), id), v.end());
+            ticketRuns.erase(it);
+        }
+        requested.erase(id);
+    }
+
+    size_t portOf(const Request& rq) const {
+        const Node* n = graph.node(rq.node);
+        if (!n || rq.port.empty()) return 0;
+        return portIndex(*n, rq.port);
+    }
+
+    void deliver(uint64_t id) {
+        auto t = tickets[id].lock();
+        auto rit = ticketRuns.find(id);
+        if (!t || rit == ticketRuns.end() || t->outcome_ != Ticket::Outcome::Pending) return;
+        Run& r = *rit->second;
+        if (r.failed) {
+            failTickets(r, &r.failure, false);
+            return;
+        }
+        uint64_t have = r.produced.size();
+        uint64_t end = t->req_.length == kAll ? kAll : t->req_.offset + t->req_.length;
+        if (!r.complete && have < end) return;
+        t->window_ = r.produced.slice(t->req_.offset, std::min(end, have));
+        t->size_ = r.complete ? static_cast<int64_t>(have) : -1;
+        t->outcome_ = Ticket::Outcome::Value;
+        t->status_.state =
+            r.cut ? NodeState::Cut : (r.complete ? NodeState::Done : NodeState::Partial);
+        t->status_.cutLimit = r.cutLimit;
+        t->status_.cutValue = r.cutValue;
+        if (t->req_.pin) {
+            for (size_t k = 0; k < t->window_.pieceCount(); ++k) {
+                t->pins_.emplace_back(t->window_.piece(k).chunk);
+            }
+            if (r.complete && !r.cut) {
+                cache.hold(r.key);
+                t->held_ = true;
+                t->heldKey_ = r.key;
+            }
+        }
+        closeTicket(id);
+        cv.notify_all();
+    }
+
+    // ---- running ------------------------------------------------------------------------------
+
+    size_t runSlice(size_t maxChunks) override {
+        JobPtr job;
+        {
+            std::lock_guard<std::mutex> l(mu);
+            if (closing) return 0;
+            for (auto& j : jobs) {
+                if (j->phase != Job::Phase::Ready) continue;
+                if (!job || j->priority > job->priority ||
+                    (j->priority == job->priority && j->order < job->order)) {
+                    job = j;
+                }
+            }
+            if (!job) return 0;
+            job->phase = Job::Phase::Running;
+            ++running;
+        }
+        size_t used = 0;
+        StepResult res = StepResult::Finished;
+        try {
+            res = step(*job, std::max<size_t>(maxChunks, 1), used);
+        } catch (...) {
+            // A bug in the engine (an op's typed errors are handled in step): end the job
+            std::lock_guard<std::mutex> l(mu);
+            Failure f{"engine.errors.ioError",
+                      {{"what", "the engine"}},
+                      job->stages.empty() ? "" : job->stages.front()->node};
+            for (auto& st : job->stages) {
+                for (auto& r : st->outs) {
+                    if (!r->complete && !r->failed) failRun(r, f);
+                }
+            }
+            res = StepResult::Finished;
+        }
+        {
+            std::lock_guard<std::mutex> l(mu);
+            --running;
+            if (job->cancel.cancelled() && res != StepResult::Finished) {
+                abandon(*job, 0, true);
+                res = StepResult::Finished;
+            }
+            if (job->keep < job->stages.size() && res != StepResult::Finished) truncate(*job);
+            switch (res) {
+            case StepResult::Ready:
+                job->phase = Job::Phase::Ready;
+                break;
+            case StepResult::Waiting:
+                // What it waits for may have come meanwhile
+                if (job->waitingOn &&
+                    (job->waitingOn->complete || job->waitingOn->failed ||
+                     (job->waitingMain && job->waitingOn->produced.size() > job->fed) ||
+                     job->waitingOn->job == nullptr)) {
+                    job->phase = Job::Phase::Ready;
+                    job->waitingOn.reset();
+                } else {
+                    job->phase = Job::Phase::Waiting;
+                }
+                break;
+            case StepResult::Suspended:
+                job->phase = wantsMet(*job) ? Job::Phase::Suspended : Job::Phase::Ready;
+                break;
+            case StepResult::Finished:
+                job->phase = Job::Phase::Finished;
+                break;
+            }
+            reapJobs();
+            cv.notify_all();
+        }
+        exec.wake();
+        return std::max<size_t>(used, 1);
+    }
+
+    void truncate(Job& j) {
+        for (size_t i = j.keep; i < j.stages.size(); ++i) {
+            for (auto& r : j.stages[i]->outs) {
+                auto it = runs.find(r->key);
+                if (it != runs.end() && it->second == r) runs.erase(it);
+                r->job.reset();
+            }
+        }
+        j.stages.resize(j.keep);
+        j.keep = SIZE_MAX;
+    }
+
+    bool wantsMet(const Job& j) const {
+        for (auto& st : j.stages) {
+            for (size_t p = 0; p < st->outs.size(); ++p) {
+                const Run& r = *st->outs[p];
+                if (r.complete || r.failed) continue;
+                uint64_t written = st->begun ? st->sinks[p].written() : r.produced.size();
+                if (r.want == kAll || written < r.want) return false;
+            }
+        }
+        return true;
+    }
+
+    // A failure of a run a stage reads, or nullopt; and the first unfinished one it needs whole
+    struct Need {
+        RunPtr wait;
+        std::optional<Failure> failure;
+    };
+    Need sidesReady(Stage& st, bool withMain) {
+        Need n;
+        auto look = [&](const RunPtr& r) {
+            if (n.failure || n.wait) return;
+            if (r->failed)
+                n.failure = r->failure;
+            else if (!r->complete)
+                n.wait = r;
+        };
+        for (auto& [_, r] : st.sides) look(r);
+        if (withMain && st.main) look(st.main);
+        return n;
+    }
+
+    StepResult step(Job& j, size_t maxChunks, size_t& used) {
+        if (j.kind == Job::Kind::Seek) return stepSeek(j, used);
+        bool whole = j.kind == Job::Kind::Whole;
+        // Inputs: the other inputs (and, for a whole op, the main one) must be finished
+        {
+            std::lock_guard<std::mutex> l(mu);
+            for (size_t i = 0; i < j.stages.size(); ++i) {
+                Stage& st = *j.stages[i];
+                if (st.begun) continue;
+                Need need = sidesReady(st, whole || (i == 0 && st.main && st.main->failed));
+                if (need.failure) {
+                    Failure f = *need.failure;
+                    failFrom(j, i, f, true);
+                    return StepResult::Finished;
+                }
+                if (need.wait) {
+                    raiseWant(need.wait, kAll, j.priority);
+                    j.waitingOn = need.wait;
+                    j.waitingMain = false;
+                    need.wait->waiters.push_back(jobOf(j));
+                    return StepResult::Waiting;
+                }
+            }
+            if (!whole && !j.stages.empty() && j.stages[0]->main && j.stages[0]->main->failed) {
+                failFrom(j, 0, j.stages[0]->main->failure, true);
+                return StepResult::Finished;
+            }
+            // Early cutoff: a head whose inputs are all finished is looked up by their contents
+            while (!j.stages.empty() && !j.stages[0]->begun) {
+                Stage& head = *j.stages[0];
+                if (!whole && head.main && !head.main->complete) break;
+                auto ck = contentRunKey(head);
+                if (!ck) break;
+                std::vector<Rope> values;
+                for (size_t p = 0; p < head.outs.size(); ++p) {
+                    Rope v;
+                    if (!cache.get(outputKey(*ck, p), v)) break;
+                    values.push_back(std::move(v));
+                }
+                if (values.size() != head.outs.size()) break;
+                countHit(head.runKey);
+                for (size_t p = 0; p < head.outs.size(); ++p) {
+                    head.outs[p]->produced = values[p];
+                    finishRun(head.outs[p], nullptr);
+                }
+                RunPtr out0 = head.outs.empty() ? nullptr : head.outs[0];
+                j.stages.erase(j.stages.begin());
+                if (j.stages.empty()) return StepResult::Finished;
+                j.stages[0]->main = out0; // the next node reads the found value
+            }
+            if (j.cancel.cancelled()) {
+                abandon(j, 0, true);
+                return StepResult::Finished;
+            }
+            // Nothing asked for yet (a job planned for a value nobody wants all of): don't run
+            if (wantsMet(j)) return StepResult::Suspended;
+            int64_t timeMs = -1;
+            for (auto& st : j.stages) {
+                if (st->main && st->main->complete) st->mainSize = st->main->produced.size();
+                if (!st->begun && st->limits.timeMs >= 0 &&
+                    (timeMs < 0 || st->limits.timeMs < timeMs)) {
+                    timeMs = st->limits.timeMs;
+                }
+            }
+            // A fused run's time limit is the smallest of its nodes' (one token for the run)
+            if (timeMs >= 0 && !j.stages[0]->begun) j.cancel.setDeadline(timeMs);
+        }
+        if (whole) return stepWhole(j, used);
+        return stepChain(j, maxChunks, used);
+    }
+
+    std::weak_ptr<Job> jobOf(Job& j) {
+        for (auto& p : jobs) {
+            if (p.get() == &j) return p;
+        }
+        return {};
+    }
+
+    // Stage i failed: its outputs get the failure, the stages after it get it from upstream
+    void failFrom(Job& j, size_t i, const Failure& f, bool upstream) {
+        (void)upstream;
+        for (size_t k = i; k < j.stages.size(); ++k) {
+            for (auto& r : j.stages[k]->outs) {
+                if (!r->complete && !r->failed) failRun(r, f);
+            }
+        }
+        abandon(j, 0, false); // the stages before it: unfinished, made again when asked for
+    }
+
+    void begin(Stage& st, bool streamedMain, const CancelToken& token) {
+        RunInputs given;
+        for (auto& [port, r] : st.sides) given[port] = r->produced;
+        StreamedInput streamed;
+        if (st.mainIndex >= 0) {
+            if (streamedMain) {
+                streamed.index = st.mainIndex;
+                streamed.sizeBound = st.mainSize != kAll ? st.mainSize : st.inputBound;
+            } else if (st.main) {
+                given[st.spec->inputs[st.mainIndex].id] = st.main->produced;
+            }
+        }
+        st.pr = std::make_unique<PreparedRun>(
+            prepareRun(*st.spec, st.params, given, st.limits, streamed));
+        // A streamed main input that's already finished is checked now, before running (1.4)
+        if (streamedMain && st.mainSize != kAll) {
+            const PortSpec& port = st.spec->inputs[st.mainIndex];
+            checkLength(port.id, port.constraint, st.mainSize);
+            checkMaxInput(st, st.mainSize);
+        }
+        st.sinks = makeSinks(store, *st.spec, st.pr->limits);
+        st.op = st.spec->make();
+        st.ctx = std::make_unique<OpContext>(*st.spec, st.pr->params, st.pr->inputs, st.sinks,
+                                             st.progress, token, st.pr->limits);
+        st.begun = true;
+    }
+
+    void checkMaxInput(const Stage& st, uint64_t n) {
+        if (st.limits.maxInput >= 0 && n > static_cast<uint64_t>(st.limits.maxInput)) {
+            throw LimitError(engine_errors::limitInput,
+                             {{"size", byteCount(n)}, {"max", byteCount(st.limits.maxInput)}});
+        }
+    }
+
+    StageError stageError(size_t i, const Stage& st, const OpError& e) {
+        StageError se;
+        se.index = i;
+        se.failure = {e.key(st.spec->id), e.values(), st.node};
+        se.limit = e.kind() == OpError::Kind::Limit;
+        se.cancelled = e.kind() == OpError::Kind::Cancelled;
+        if (e.id().name == std::string("limitOutput")) {
+            se.what = "outputBudget";
+            se.value = e.value("budget");
+        } else if (e.id().name == std::string("limitTime")) {
+            se.what = "time";
+            se.value = e.value("limit");
+        } else if (e.id().name == std::string("limitInput")) {
+            se.what = "maxInput";
+            se.value = e.value("max");
+        }
+        return se;
+    }
+
+    void countRun(const Stage& st) {
+        std::lock_guard<std::mutex> l(mu);
+        counts[st.runKey].runs++;
+        total.runs++;
+    }
+
+    StepResult stepWhole(Job& j, size_t& used) {
+        Stage& st = *j.stages[0];
+        try {
+            begin(st, false, j.cancel);
+            countRun(st);
+            auto* op = dynamic_cast<WholeOp*>(st.op.get());
+            if (!op) throw std::logic_error(st.spec->id + ": a whole op must be a WholeOp");
+            st.ctx->checkCancel();
+            op->run(*st.ctx);
+        } catch (const OpError& e) {
+            StageError se = stageError(0, st, e);
+            std::lock_guard<std::mutex> l(mu);
+            if (se.cancelled)
+                abandon(j, 0, true);
+            else
+                failFrom(j, 0, se.failure, false); // a whole op's output is no prefix: no cut
+            return StepResult::Finished;
+        }
+        std::vector<Rope> outs;
+        for (auto& s : st.sinks) outs.push_back(s.finish());
+        uint64_t in = 0;
+        for (auto& v : st.pr->inputs) in += v.size();
+        used = static_cast<size_t>(in / store.config().chunkSize) + 1;
+        std::lock_guard<std::mutex> l(mu);
+        for (size_t p = 0; p < st.outs.size(); ++p) {
+            st.outs[p]->produced = std::move(outs[p]);
+            finishRun(st.outs[p], &st);
+        }
+        return StepResult::Finished;
+    }
+
+    // The pieces each stage sealed since the last cascade: published, and fed to the next stage
+    struct Pending {
+        RunPtr run;
+        Rope piece;
+    };
+
+    void cascade(Job& j, size_t from, bool flush, std::vector<Pending>& out) {
+        for (size_t i = from; i < j.stages.size(); ++i) {
+            Stage& st = *j.stages[i];
+            if (st.ended && i != from) continue;
+            for (size_t p = 0; p < st.sinks.size(); ++p) {
+                if (flush && !st.ended) st.sinks[p].flush();
+                Rope sealed = st.sinks[p].takeSealed();
+                if (sealed.empty()) continue;
+                out.push_back({st.outs[p], sealed});
+                if (p == 0 && i + 1 < j.stages.size()) push(j, i + 1, sealed);
+            }
+        }
+    }
+
+    // Feeds a rope into stage i (its main input)
+    void push(Job& j, size_t i, const Rope& data) {
+        Stage& st = *j.stages[i];
+        if (st.ended) return;
+        auto* op = static_cast<StreamingOp*>(st.op.get());
+        try {
+            for (size_t k = 0; k < data.pieceCount(); ++k) {
+                const Piece& pc = data.piece(k);
+                ChunkPin pin(pc.chunk);
+                st.consumed += pc.length;
+                checkMaxInput(st, st.consumed);
+                op->push(*st.ctx, ByteSpan{pin.data() + pc.offset, pc.length});
+                uint64_t of = st.mainSize != kAll     ? st.mainSize
+                              : st.inputBound != kAll ? st.inputBound
+                                                      : 0;
+                st.progress.set(st.consumed, of);
+            }
+        } catch (const OpError& e) {
+            throw stageError(i, st, e);
+        }
+    }
+
+    void publishAll(std::vector<Pending>& pend) {
+        for (auto& p : pend) publish(p.run, p.piece);
+        pend.clear();
+    }
+
+    // Ends stages [from, n): each one's last output goes to the next before it ends
+    void endFrom(Job& j, size_t from, std::vector<Pending>& pend) {
+        for (size_t i = from; i < j.stages.size(); ++i) {
+            Stage& st = *j.stages[i];
+            if (!st.ended) {
+                auto* op = static_cast<StreamingOp*>(st.op.get());
+                try {
+                    st.ctx->checkCancel();
+                    op->end(*st.ctx);
+                    if (st.mainIndex >= 0) {
+                        const PortSpec& port = st.spec->inputs[st.mainIndex];
+                        checkLength(port.id, port.constraint, st.consumed);
+                    }
+                } catch (const OpError& e) {
+                    throw stageError(i, st, e);
+                }
+                st.ended = true;
+            }
+            for (size_t p = 0; p < st.sinks.size(); ++p) {
+                Rope last = st.sinks[p].finish();
+                if (last.empty()) continue;
+                pend.push_back({st.outs[p], last});
+                if (p == 0 && i + 1 < j.stages.size()) push(j, i + 1, last);
+            }
+        }
+    }
+
+    StepResult stepChain(Job& j, size_t maxChunks, size_t& used) {
+        std::vector<Pending> pend;
+        try {
+            for (size_t i = 0; i < j.stages.size(); ++i) {
+                Stage& st = *j.stages[i];
+                if (st.begun) continue;
+                try {
+                    begin(st, true, j.cancel);
+                    static_cast<StreamingOp*>(st.op.get())->begin(*st.ctx);
+                } catch (const OpError& e) {
+                    throw stageError(i, st, e);
+                }
+                countRun(st);
+                if (j.stages.size() > 1) {
+                    std::lock_guard<std::mutex> l(mu);
+                    counts[st.runKey].fused++;
+                    total.fused++;
+                }
+            }
+            size_t chunk = store.config().chunkSize;
+            while (used < maxChunks) {
+                Rope piece;
+                bool preview;
+                {
+                    std::lock_guard<std::mutex> l(mu);
+                    publishAll(pend);
+                    if (j.cancel.cancelled()) throw Cancelled();
+                    if (wantsMet(j)) {
+                        // Out with the prefix asked for, then pause
+                        std::vector<Pending> more;
+                        cascade(j, 0, true, more);
+                        publishAll(more);
+                        return StepResult::Suspended;
+                    }
+                    preview = j.stages.back()->outs[0]->want != kAll;
+                    Stage& head = *j.stages[0];
+                    RunPtr src = head.main;
+                    if (!src) {
+                        // No main input wired (an optional one): end at once
+                        piece = Rope();
+                    } else if (j.fed < src->produced.size()) {
+                        size_t k = src->produced.findPiece(j.fed);
+                        uint64_t end =
+                            std::min(src->produced.pieceStart(k) + src->produced.piece(k).length,
+                                     j.fed + chunk);
+                        piece = src->produced.slice(j.fed, end);
+                    } else if (!src->complete) {
+                        // Ask upstream for the next chunk, with what's done so far out first
+                        std::vector<Pending> more;
+                        if (preview) cascade(j, 0, true, more);
+                        publishAll(more);
+                        raiseWant(src, j.fed + chunk, j.priority);
+                        j.waitingOn = src;
+                        j.waitingMain = true;
+                        src->waiters.push_back(jobOf(j));
+                        return StepResult::Waiting;
+                    }
+                    if (piece.empty()) {
+                        // The input has ended: so does every stage, in order
+                        endFrom(j, 0, pend);
+                        for (auto& p : pend) publish(p.run, p.piece);
+                        pend.clear();
+                        for (auto& st : j.stages) {
+                            for (auto& r : st->outs) finishRun(r, st.get());
+                        }
+                        return StepResult::Finished;
+                    }
+                }
+                j.fed += piece.size();
+                push(j, 0, piece);
+                cascade(j, 0, preview, pend);
+                ++used;
+            }
+            std::lock_guard<std::mutex> l(mu);
+            publishAll(pend);
+            return StepResult::Ready;
+        } catch (const Cancelled&) {
+            std::lock_guard<std::mutex> l(mu);
+            abandon(j, 0, true);
+            return StepResult::Finished;
+        } catch (const StageError& se) {
+            std::lock_guard<std::mutex> l(mu);
+            publishAll(pend);
+            return stageFailed(j, se);
+        } catch (const OpError& e) {
+            // From the engine around the stages (the store's budget): the head's error
+            std::lock_guard<std::mutex> l(mu);
+            return stageFailed(j, stageError(0, *j.stages[0], e));
+        }
+    }
+
+    // Under mu. A stage's error: a cut at a limit where its output is a prefix, else a failure.
+    StepResult stageFailed(Job& j, const StageError& se) {
+        if (se.cancelled) {
+            abandon(j, 0, true);
+            return StepResult::Finished;
+        }
+        Stage& st = *j.stages[se.index];
+        bool cut = se.limit && (se.what == "outputBudget" || se.what == "time") &&
+                   st.spec->shape == Shape::Streaming && st.begun;
+        if (!cut) {
+            failFrom(j, se.index, se.failure, false);
+            return StepResult::Finished;
+        }
+        // The prefix stays, marked cut; the stages after it end on it
+        st.ended = true;
+        std::vector<Pending> pend;
+        for (size_t p = 0; p < st.sinks.size(); ++p) {
+            Rope last = st.sinks[p].finish();
+            if (!last.empty()) publish(st.outs[p], last);
+            if (p == 0 && se.index + 1 < j.stages.size()) {
+                try {
+                    push(j, se.index + 1, last);
+                } catch (const StageError& next) {
+                    return stageFailedAfterCut(j, se, next);
+                }
+            }
+        }
+        for (auto& r : st.outs) {
+            r->cut = true;
+            r->cutLimit = se.what;
+            r->cutValue = se.value;
+            finishRun(r, &st);
+        }
+        try {
+            endFrom(j, se.index + 1, pend);
+        } catch (const StageError& next) {
+            publishAll(pend);
+            return stageFailedAfterCut(j, se, next);
+        }
+        publishAll(pend);
+        for (size_t i = se.index + 1; i < j.stages.size(); ++i) {
+            for (auto& r : j.stages[i]->outs) finishRun(r, j.stages[i].get());
+        }
+        abandon(j, 0, false); // the stages before the cut: unfinished
+        return StepResult::Finished;
+    }
+
+    StepResult stageFailedAfterCut(Job& j, const StageError& cut, const StageError& next) {
+        Stage& st = *j.stages[cut.index];
+        for (auto& r : st.outs) {
+            if (r->complete) continue;
+            r->cut = true;
+            r->cutLimit = cut.what;
+            r->cutValue = cut.value;
+            finishRun(r, &st);
+        }
+        return stageFailed(j, next);
+    }
+
+    StepResult stepSeek(Job& j, size_t& used) {
+        Stage& st = *j.stages[0];
+        Rope window;
+        std::optional<Failure> failure;
+        bool cancelled = false;
+        try {
+            RunInputs given;
+            for (auto& [port, r] : st.sides) given[port] = r->produced;
+            PreparedRun pr = prepareRun(*st.spec, st.params, given, st.limits);
+            std::vector<ChunkSink> sinks = makeSinks(store, *st.spec, pr.limits);
+            Progress progress;
+            OpContext ctx(*st.spec, pr.params, pr.inputs, sinks, progress, j.cancel, pr.limits);
+            std::unique_ptr<Op> op = st.spec->make();
+            {
+                std::lock_guard<std::mutex> l(mu);
+                counts[st.runKey].seeks++;
+                total.seeks++;
+            }
+            if (st.spec->shape == Shape::Streaming) {
+                auto* s = static_cast<StreamingOp*>(op.get());
+                SeekPoint sp = s->seek(ctx, j.offset);
+                s->beginAt(ctx, sp.input);
+                const Rope& in = pr.inputs[static_cast<size_t>(st.mainIndex)].rope();
+                uint64_t need = sp.skip + j.length;
+                bool ended = true;
+                for (size_t k = in.findPiece(sp.input); k < in.pieceCount(); ++k) {
+                    ctx.checkCancel();
+                    if (sinks[0].written() >= need) {
+                        ended = false;
+                        break;
+                    }
+                    const Piece& pc = in.piece(k);
+                    uint64_t start = in.pieceStart(k);
+                    auto skip = static_cast<size_t>(sp.input > start ? sp.input - start : 0);
+                    ChunkPin pin(pc.chunk);
+                    s->push(ctx, ByteSpan{pin.data() + pc.offset + skip, pc.length - skip});
+                    ++used;
+                }
+                if (ended) s->end(ctx);
+                window = sinks[0].finish().slice(sp.skip, need);
+            } else {
+                auto* w = static_cast<WholeOp*>(op.get());
+                uint64_t size = static_cast<uint64_t>(
+                    std::max<int64_t>(0, st.spec->outputSize.forInput(
+                                             pr.inputs[static_cast<size_t>(st.mainIndex)].size())));
+                uint64_t off = std::min(j.offset, size);
+                uint64_t n = std::min(j.length, size - off);
+                std::vector<uint8_t> buf(static_cast<size_t>(n));
+                if (!w->readWindow(ctx, off, buf.size(), buf.data())) {
+                    throw std::logic_error(st.spec->id + ": readWindow refused a window");
+                }
+                sinks[0].write(buf.data(), buf.size());
+                window = sinks[0].finish();
+                used = static_cast<size_t>(n / store.config().chunkSize) + 1;
+            }
+        } catch (const Cancelled&) {
+            cancelled = true;
+        } catch (const OpError& e) {
+            failure = Failure{e.key(st.spec->id), e.values(), st.node};
+        }
+        std::lock_guard<std::mutex> l(mu);
+        auto t = tickets[j.ticket].lock();
+        if (t && t->outcome_ == Ticket::Outcome::Pending) {
+            if (cancelled) {
+                t->outcome_ = Ticket::Outcome::Cancelled;
+                t->status_.state = NodeState::Cancelled;
+            } else if (failure) {
+                t->outcome_ = Ticket::Outcome::Error;
+                t->status_.state = NodeState::Error;
+                t->status_.errorKey = failure->key;
+                t->status_.errorValues = failure->values;
+                t->status_.errorNode = failure->node;
+            } else {
+                t->window_ = window;
+                t->outcome_ = Ticket::Outcome::Value;
+                t->status_.state = NodeState::Done;
+                if (t->req_.pin) {
+                    for (size_t k = 0; k < window.pieceCount(); ++k) {
+                        t->pins_.emplace_back(window.piece(k).chunk);
+                    }
+                }
+            }
+            closeTicket(j.ticket);
+            cv.notify_all();
+        }
+        return StepResult::Finished;
+    }
+
+    // ---- requests -----------------------------------------------------------------------------
+
+    // A window computed alone: a seekable op whose inputs are all finished now (14.5.2)
+    bool trySeek(const TicketPtr& t, const NodeId& node, size_t port, const RunPtr& run) {
+        const Node& n = *graph.node(node);
+        const OpSpec& s = *n.spec;
+        if (!s.seekable || port != 0 || t->req_.length == kAll || mainInput(s) < 0) return false;
+        if (run && (run->complete || run->failed)) return false;
+        uint64_t have = run ? run->produced.size() : 0;
+        if (have >= t->req_.offset + t->req_.length) return false;
+        // A streaming op seeks only past what a prefix run would reach soon
+        if (s.shape == Shape::Streaming &&
+            t->req_.offset < have + 4 * static_cast<uint64_t>(store.config().chunkSize)) {
+            return false;
+        }
+        auto st = makeStage(node);
+        planSides(*st, true);
+        for (auto& [_, r] : st->sides) {
+            if (!r->complete || r->failed) return false;
+        }
+        if (staticConstraint(node)) return false;
+        auto job = std::make_shared<Job>();
+        job->kind = Job::Kind::Seek;
+        job->order = nextOrder++;
+        job->priority = t->req_.priority;
+        job->ticket = t->id_;
+        job->offset = t->req_.offset;
+        job->length = t->req_.length;
+        st->outs.clear(); // a window isn't a value: nothing is registered or cached
+        job->stages.push_back(std::move(st));
+        jobs.push_back(job);
+        return true;
+    }
+
+    TicketPtr request(const Request& rq) {
+        TicketPtr t(new Ticket());
+        std::lock_guard<std::mutex> l(mu);
+        t->core_ = weak_from_this();
+        t->id_ = nextTicket++;
+        t->req_ = rq;
+        t->cv_ = &cv;
+        tickets[t->id_] = t;
+        const Node* n = graph.node(rq.node);
+        size_t port = 0;
+        if (n && !rq.port.empty()) {
+            if (n->kind == Node::Kind::Op && n->spec && n->spec->outputIndex(rq.port) < 0)
+                n = nullptr;
+            else
+                port = portIndex(*n, rq.port);
+        }
+        if (!n) {
+            t->outcome_ = Ticket::Outcome::Error;
+            t->status_.state = NodeState::Error;
+            t->status_.errorKey = "engine.errors.graphUnknownPort";
+            t->status_.errorValues = {{"node", rq.node}, {"port", rq.port}};
+            return t;
+        }
+        requested[t->id_] = {rq.node, port};
+        // A window a seekable op computes alone, without a run of the value
+        {
+            NodeId producer = rq.node;
+            size_t pport = port;
+            if (resolve(producer, pport, nullptr) && graph.node(producer)->kind == Node::Kind::Op) {
+                auto vk = valueKey(producer, pport);
+                RunPtr existing;
+                if (vk) {
+                    if (auto it = runs.find(*vk); it != runs.end()) existing = it->second;
+                }
+                if (vk && !cache.contains(*vk) && trySeek(t, producer, pport, existing)) {
+                    requested.erase(t->id_);
+                    exec.wake();
+                    return t;
+                }
+            }
+        }
+        RunPtr run = plan(rq.node, port);
+        ticketRuns[t->id_] = run;
+        run->tickets.push_back(t->id_);
+        if (run->failed) {
+            failTickets(*run, &run->failure, false);
+            return t;
+        }
+        deliver(t->id_);
+        if (t->outcome_ != Ticket::Outcome::Pending) return t;
+        uint64_t end = rq.length == kAll ? kAll : rq.offset + rq.length;
+        raiseWant(run, end, rq.priority);
+        if (run->job && run->job->phase == Job::Phase::Suspended)
+            run->job->phase = Job::Phase::Ready;
+        exec.wake();
+        return t;
+    }
+
+    void dropTicket(uint64_t id, bool cancel) {
+        std::lock_guard<std::mutex> l(mu);
+        auto t = tickets[id].lock();
+        if (t && cancel && t->outcome_ == Ticket::Outcome::Pending) {
+            t->outcome_ = Ticket::Outcome::Cancelled;
+            t->status_.state = NodeState::Cancelled;
+        }
+        closeTicket(id);
+        tickets.erase(id);
+        for (auto& j : jobs) {
+            if (j->kind == Job::Kind::Seek && j->ticket == id) cancelJob(j);
+        }
+        dropUnneeded();
+        cv.notify_all();
+    }
+
+    // ---- generations --------------------------------------------------------------------------
+
+    uint64_t setGraph(Graph g) {
+        graph = std::move(g);
+        ++gen;
+        rebuildKeys();
+        std::unordered_map<ValueKey, bool, ValueKeyHash> live;
+        for (auto& [np, k] : outKeys) live[k] = true;
+        // Tickets on values that left the graph are stale (before their work is cancelled, which
+        // would answer them as cancelled)
+        std::vector<uint64_t> stale;
+        for (auto& [id, r] : ticketRuns) {
+            if (!live.count(r->key) && !r->complete) stale.push_back(id);
+        }
+        for (auto& j : jobs) {
+            if (j->kind != Job::Kind::Seek || j->phase == Job::Phase::Finished) continue;
+            auto t = tickets[j->ticket].lock();
+            if (!t || t->outcome_ != Ticket::Outcome::Pending) continue;
+            auto k = valueKey(t->req_.node, portOf(t->req_));
+            if (!k || !live.count(*k)) stale.push_back(j->ticket);
+        }
+        for (auto id : stale) {
+            if (auto t = tickets[id].lock()) {
+                if (t->outcome_ == Ticket::Outcome::Pending) {
+                    t->outcome_ = Ticket::Outcome::Stale;
+                    t->status_.state = NodeState::Stale;
+                }
+            }
+            closeTicket(id);
+        }
+        // Work whose key left the graph is stale: cancelled by its token. A fused run whose first
+        // nodes are still in the graph keeps them and drops the rest.
+        for (auto& j : jobs) {
+            if (j->phase == Job::Phase::Finished) continue;
+            if (j->kind == Job::Kind::Seek) {
+                auto t = tickets[j->ticket].lock();
+                if (!t || t->outcome_ != Ticket::Outcome::Pending) cancelJob(j);
+                continue;
+            }
+            size_t keep = 0;
+            while (keep < j->stages.size()) {
+                bool any = false;
+                for (auto& r : j->stages[keep]->outs) any = any || live.count(r->key);
+                if (!any) break;
+                ++keep;
+            }
+            if (keep == 0) {
+                cancelJob(j);
+            } else if (keep < j->stages.size()) {
+                j->keep = keep;
+                if (j->phase != Job::Phase::Running) truncate(*j);
+            }
+        }
+        for (auto it = runs.begin(); it != runs.end();) {
+            if (!live.count(it->first)) {
+                failTickets(*it->second, nullptr, false);
+                it = runs.erase(it);
+            } else {
+                ++it;
+            }
+        }
+        reapJobs();
+        cv.notify_all();
+        exec.wake();
+        return gen;
+    }
+
+    NodeStatus status(const NodeId& id) {
+        NodeStatus s;
+        const Node* n = graph.node(id);
+        if (!n) return s;
+        if (n->kind == Node::Kind::Op && !n->spec) {
+            s.state = NodeState::Opaque;
+            return s;
+        }
+        if (n->kind == Node::Kind::Op && n->bypass) {
+            s.state = NodeState::Bypassed;
+            return s;
+        }
+        auto k = valueKey(id, 0);
+        if (!k) return s;
+        if (n->kind == Node::Kind::Input) {
+            s.state = NodeState::Done;
+            return s;
+        }
+        if (auto it = runs.find(*k); it != runs.end()) {
+            Run& r = *it->second;
+            if (r.failed) {
+                s.state = NodeState::Error;
+                s.errorKey = r.failure.key;
+                s.errorValues = r.failure.values;
+                s.errorNode = r.failure.node;
+                return s;
+            }
+            if (r.complete) {
+                s.state = r.cut ? NodeState::Cut : NodeState::Done;
+                s.cutLimit = r.cutLimit;
+                s.cutValue = r.cutValue;
+                return s;
+            }
+            if (auto j = r.job) {
+                for (auto& st : j->stages) {
+                    if (st->node == id) {
+                        s.done = st->progress.done();
+                        s.total = st->progress.total();
+                    }
+                }
+                if (j->phase == Job::Phase::Waiting) {
+                    s.state = NodeState::Waiting;
+                    if (j->waitingOn) s.waitingOn = j->waitingOn->node;
+                } else if (j->phase == Job::Phase::Suspended) {
+                    s.state = NodeState::Partial;
+                } else {
+                    s.state = NodeState::Running;
+                }
+                return s;
+            }
+        }
+        if (cache.contains(*k)) {
+            s.state = NodeState::Done;
+            if (auto c = cutInfo.find(*k); c != cutInfo.end()) {
+                s.state = NodeState::Cut;
+                s.cutLimit = c->second.first;
+                s.cutValue = c->second.second;
+            }
+            return s;
+        }
+        if (cancelledKeys.count(*k)) {
+            s.state = NodeState::Cancelled;
+            return s;
+        }
+        auto last = lastValue.find(id);
+        if (last != lastValue.end() && last->second != *k) s.state = NodeState::Stale;
+        return s;
+    }
+
+    bool idleLocked() const {
+        if (running) return false;
+        for (auto& j : jobs) {
+            if (j->phase == Job::Phase::Ready || j->phase == Job::Phase::Running) return false;
+        }
+        return true;
+    }
+};
+
+// ---- Ticket -------------------------------------------------------------------------------------
+
+Ticket::~Ticket() {
+    pins_.clear();
+    if (auto core = core_.lock()) {
+        if (held_) core->cache.release(heldKey_);
+        core->dropTicket(id_, false);
+    }
+}
+
+Ticket::Outcome Ticket::outcome() const {
+    if (auto core = core_.lock()) {
+        std::lock_guard<std::mutex> l(core->mu);
+        return outcome_;
+    }
+    return outcome_;
+}
+
+Rope Ticket::window() const {
+    if (auto core = core_.lock()) {
+        std::lock_guard<std::mutex> l(core->mu);
+        return window_;
+    }
+    return window_;
+}
+
+int64_t Ticket::valueSize() const {
+    if (auto core = core_.lock()) {
+        std::lock_guard<std::mutex> l(core->mu);
+        return size_;
+    }
+    return size_;
+}
+
+NodeStatus Ticket::status() const {
+    if (auto core = core_.lock()) {
+        std::lock_guard<std::mutex> l(core->mu);
+        return status_;
+    }
+    return status_;
+}
+
+void Ticket::cancel() {
+    if (auto core = core_.lock()) core->dropTicket(id_, true);
+}
+
+bool Ticket::wait(uint64_t ms) {
+    auto core = core_.lock();
+    if (!core) return done();
+    auto deadline = Clock::now() + std::chrono::milliseconds(ms);
+    if (!core->exec.threaded()) {
+        auto* sliced = dynamic_cast<SlicedExecutor*>(&core->exec);
+        while (!done() && Clock::now() < deadline) {
+            if (!sliced || sliced->pump(16) == 0) break;
+        }
+        return done();
+    }
+    std::unique_lock<std::mutex> l(core->mu);
+    return core->cv.wait_until(l, deadline, [this] { return outcome_ != Outcome::Pending; });
+}
+
+// ---- Evaluator ----------------------------------------------------------------------------------
+
+Evaluator::Evaluator(Store& store, Executor& executor)
+    : core_(std::make_shared<EvalCore>(store, executor)) {
+    executor.bind(core_.get());
+}
+
+Evaluator::~Evaluator() {
+    {
+        std::lock_guard<std::mutex> l(core_->mu);
+        core_->closing = true;
+        for (auto& j : core_->jobs) j->cancel.cancel();
+    }
+    core_->exec.unbind();
+    std::lock_guard<std::mutex> l(core_->mu);
+    for (auto& j : core_->jobs) core_->abandon(*j, 0, true);
+    core_->jobs.clear();
+    core_->runs.clear();
+}
+
+uint64_t Evaluator::load(const Graph& graph) {
+    Graph g = graph;
+    g.validate();
+    std::lock_guard<std::mutex> l(core_->mu);
+    return core_->setGraph(std::move(g));
+}
+
+uint64_t Evaluator::edit(const Edit& edit) {
+    std::lock_guard<std::mutex> l(core_->mu);
+    Graph g = core_->graph.applied(edit); // throws with the graph unchanged
+    if (edit.kind == Edit::Kind::SetLimits) {
+        // maxInput isn't in the key (it never changes a value, only refuses one): forget the
+        // node's failed runs, which a limit may have decided
+        auto& c = *core_;
+        if (const Node* n = c.graph.node(edit.nodeId); n && n->spec) {
+            for (size_t p = 0; p < n->spec->outputs.size(); ++p) {
+                if (auto k = c.valueKey(edit.nodeId, p)) {
+                    auto it = c.runs.find(*k);
+                    if (it != c.runs.end() && (it->second->failed || it->second->cut))
+                        c.runs.erase(it);
+                }
+            }
+        }
+    }
+    return core_->setGraph(std::move(g));
+}
+
+uint64_t Evaluator::generation() const {
+    std::lock_guard<std::mutex> l(core_->mu);
+    return core_->gen;
+}
+
+Graph Evaluator::graph() const {
+    std::lock_guard<std::mutex> l(core_->mu);
+    return core_->graph;
+}
+
+TicketPtr Evaluator::request(const Request& request) {
+    return core_->request(request);
+}
+
+NodeStatus Evaluator::status(const NodeId& node) const {
+    std::lock_guard<std::mutex> l(core_->mu);
+    return core_->status(node);
+}
+
+EvaluatorCounters Evaluator::counters(const NodeId& node) const {
+    std::lock_guard<std::mutex> l(core_->mu);
+    auto it = core_->runKeys.find(node);
+    if (it == core_->runKeys.end()) return {};
+    auto c = core_->counts.find(it->second);
+    return c == core_->counts.end() ? EvaluatorCounters{} : c->second;
+}
+
+EvaluatorCounters Evaluator::totals() const {
+    std::lock_guard<std::mutex> l(core_->mu);
+    return core_->total;
+}
+
+bool Evaluator::idle() const {
+    std::lock_guard<std::mutex> l(core_->mu);
+    return core_->idleLocked();
+}
+
+bool Evaluator::waitIdle(uint64_t ms) {
+    auto deadline = Clock::now() + std::chrono::milliseconds(ms);
+    if (!core_->exec.threaded()) {
+        auto* sliced = dynamic_cast<SlicedExecutor*>(&core_->exec);
+        while (Clock::now() < deadline) {
+            if (!sliced || sliced->pump(64) == 0) return idle();
+        }
+        return idle();
+    }
+    std::unique_lock<std::mutex> l(core_->mu);
+    return core_->cv.wait_until(l, deadline, [this] { return core_->idleLocked(); });
+}
+
+Cache& Evaluator::cache() {
+    return core_->cache;
+}
+
+Store& Evaluator::store() {
+    return core_->store;
+}
+
+} // namespace bm
