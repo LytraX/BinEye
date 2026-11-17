@@ -274,11 +274,11 @@ The last measurement (Emscripten 7.0.0, `-Oz`, gzip 9; `wasm-size.mjs`):
 
 | | .wasm | gzipped |
 | --- | --- | --- |
-| the engine with every op | 1311.5 KB | 519.5 KB |
-| the engine with no op (the store, ropes, hashing, the graph, the evaluator, the cache) | 268.9 KB | 110.4 KB |
-| AES-CBC decrypt adds (it brings in OpenSSL) | 1024.3 KB | 402.4 KB |
+| the engine with every op | 1312.0 KB | 519.8 KB |
+| the engine with no op (the store, ropes, hashing, the graph, the evaluator, the cache) | 269.4 KB | 110.5 KB |
+| AES-CBC decrypt adds (it brings in OpenSSL) | 1024.3 KB | 402.5 KB |
 | Base64 decode adds | 7.2 KB | 2.5 KB |
-| Reverse adds | 4.4 KB | 1.4 KB |
+| Reverse adds | 4.4 KB | 1.5 KB |
 
 ## How to add an op
 
