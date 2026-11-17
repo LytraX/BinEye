@@ -38,9 +38,16 @@ for (const op of loadOps()) {
   const corpus = path.join(work, 'corpus');
   const seedCount = generateSeedFiles(op, corpus, maxLen);
   log(`${op.spec.id}: ${seedCount} seeds, ${seconds} s`);
+  // On Linux the target runs with address randomisation off for its own process. AddressSanitizer
+  // before LLVM 18 can die as it starts when the kernel randomises with 32 bits
+  // (vm.mmap_rnd_bits = 32, as WSL's and newer kernels do): CI's clang 14 on Ubuntu 22.04 did,
+  // with a signal and no output. Fuzzing doesn't need the randomisation.
+  const [cmd, pre] =
+    process.platform === 'linux' ? ['setarch', [os.machine(), '-R', exe]] : [exe, []];
   const r = run(
-    exe,
+    cmd,
     [
+      ...pre,
       corpus,
       `-max_total_time=${seconds}`,
       `-max_len=${maxLen}`,
@@ -69,7 +76,8 @@ for (const op of loadOps()) {
     failures++;
     console.log(text.split('\n').slice(-40).join('\n'));
     const crashes = fs.readdirSync(work).filter(f => /^(crash|leak|timeout|oom)-/.test(f));
-    console.log(`${op.spec.id}: FAILED (exit ${r.status}) ${crashes.join(' ')}`);
+    const how = r.signal ? `signal ${r.signal}` : `exit ${r.status}`;
+    console.log(`${op.spec.id}: FAILED (${how}) ${crashes.join(' ')}`);
   } else {
     console.log(
       `${op.spec.id}: ok, ${result.runs} runs (${result.execPerSec}/s), corpus ${result.corpus}, peak ${result.peakRssMb} MB`

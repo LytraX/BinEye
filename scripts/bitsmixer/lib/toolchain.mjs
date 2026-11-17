@@ -84,7 +84,9 @@ export function run(cmd, args, { timeoutMin = 30, env = buildEnv(), cwd, quiet =
   if (r.error?.code === 'ETIMEDOUT')
     throw new Error(`${cmd} passed its ${timeoutMin} min deadline`);
   if (r.error) throw r.error;
-  return quiet ? { status: r.status, stdout: r.stdout, stderr: r.stderr } : r.status;
+  return quiet
+    ? { status: r.status, signal: r.signal, stdout: r.stdout, stderr: r.stderr }
+    : r.status;
 }
 
 /** The first of the candidates that exists, or a name on PATH */
