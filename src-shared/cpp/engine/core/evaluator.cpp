@@ -4,6 +4,7 @@
 #include <chrono>
 #include <cstring>
 #include <set>
+#include <thread>
 #include <unordered_map>
 
 namespace bm {
@@ -51,6 +52,7 @@ struct Job;
 
 // One value being made, or made with an error: an op's output (or an input's value)
 struct Run {
+    uint64_t serial = 0; // for describe()
     ValueKey key;
     NodeId node; // the node it was planned for
     size_t port = 0;
@@ -154,7 +156,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
     std::map<uint64_t, std::weak_ptr<Ticket>> tickets;
     std::map<uint64_t, RunPtr> ticketRuns;
     std::map<uint64_t, std::pair<NodeId, size_t>> requested; // node outputs live tickets name
-    uint64_t nextTicket = 1, nextOrder = 1;
+    uint64_t nextTicket = 1, nextOrder = 1, nextRun = 1;
     size_t running = 0;
     bool closing = false;
 
@@ -285,6 +287,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
 
     RunPtr failedRun(const ValueKey& key, const NodeId& node, Failure f) {
         auto r = std::make_shared<Run>();
+        r->serial = nextRun++;
         r->key = key;
         r->node = node;
         r->failed = true;
@@ -294,6 +297,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
 
     RunPtr completeRun(const ValueKey& key, const NodeId& node, size_t port, Rope value) {
         auto r = std::make_shared<Run>();
+        r->serial = nextRun++;
         r->key = key;
         r->node = node;
         r->port = port;
@@ -453,6 +457,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         st->mainIndex = mainInput(*n.spec);
         for (size_t p = 0; p < n.spec->outputs.size(); ++p) {
             auto r = std::make_shared<Run>();
+            r->serial = nextRun++;
             r->key = *valueKey(id, p);
             r->node = id;
             r->port = p;
@@ -1698,6 +1703,130 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         }
         return true;
     }
+
+    // ---- describe -----------------------------------------------------------------------------
+
+    static const char* phaseName(Job::Phase p) {
+        switch (p) {
+        case Job::Phase::Ready:
+            return "ready";
+        case Job::Phase::Running:
+            return "running";
+        case Job::Phase::Waiting:
+            return "waiting";
+        case Job::Phase::Suspended:
+            return "suspended";
+        case Job::Phase::Finished:
+            return "finished";
+        }
+        return "?";
+    }
+
+    static std::string runName(const Run* r) {
+        if (!r) return "-";
+        return "r" + std::to_string(r->serial) + " " + r->node + ":" + std::to_string(r->port);
+    }
+
+    static std::string jobName(const Job* j) {
+        return j ? "j" + std::to_string(j->order) : std::string("-");
+    }
+
+    // Under mu: every job, every run a job, a ticket or the run table holds, and the tickets
+    std::string describeLocked() const {
+        std::string s;
+        auto line = [&](const std::string& l) { s += l + "\n"; };
+        size_t pending = 0;
+        for (auto& [id, w] : tickets) {
+            auto t = w.lock();
+            if (t && t->outcome_ == Ticket::Outcome::Pending) ++pending;
+        }
+        line("evaluator: generation " + std::to_string(gen) + "; " + std::to_string(jobs.size()) +
+             " jobs, " + std::to_string(running) + " slices running; " +
+             std::to_string(runs.size()) + " runs in the run table; " + std::to_string(pending) +
+             " tickets pending" + (closing ? "; closing" : ""));
+        // Every run reachable from the jobs, the run table and the tickets, and who reads it
+        std::map<uint64_t, RunPtr> all;
+        std::map<const Run*, std::vector<std::string>> readers;
+        auto note = [&](const RunPtr& r) {
+            if (r) all[r->serial] = r;
+        };
+        for (auto& j : jobs) {
+            std::string stages;
+            for (auto& st : j->stages) {
+                if (!stages.empty()) stages += " > ";
+                stages += st->node;
+                if (st->begun) stages += st->ended ? " (ended)" : " (begun)";
+                for (auto& r : st->outs) note(r);
+                if (st->main) {
+                    note(st->main);
+                    readers[st->main.get()].push_back(jobName(j.get()) + " main");
+                }
+                for (auto& [port, r] : st->sides) {
+                    note(r);
+                    readers[r.get()].push_back(jobName(j.get()) + " " + port);
+                }
+            }
+            const char* kind = j->kind == Job::Kind::Chain   ? "chain"
+                               : j->kind == Job::Kind::Whole ? "whole"
+                                                             : "seek";
+            std::string l =
+                "  job " + jobName(j.get()) + " " + kind + " [" + stages +
+                "]: " + phaseName(j->phase) + ", priority " + std::to_string(j->priority) +
+                (j->cancel.cancelled() ? ", cancelled" : "") + ", fed " + std::to_string(j->fed);
+            if (j->waitingOn) {
+                l += ", waiting on " + runName(j->waitingOn.get()) +
+                     (j->waitingMain ? " (its next chunk)" : " (all of it)");
+            }
+            if (j->keep != SIZE_MAX) l += ", keeps " + std::to_string(j->keep) + " stages";
+            if (j->kind == Job::Kind::Seek) l += ", for ticket " + std::to_string(j->ticket);
+            line(l);
+        }
+        for (auto& [k, r] : runs) note(r);
+        for (auto& [id, r] : ticketRuns) note(r);
+        for (auto& [serial, r] : all) {
+            const char* state = r->failed ? "failed" : r->complete ? "complete" : "in progress";
+            std::string l = "  run " + runName(r.get()) + ": " + state +
+                            (r->cut ? ", cut at " + r->cutLimit : "") + ", " +
+                            std::to_string(r->produced.size()) + " bytes, want " +
+                            (r->want == kAll ? std::string("all") : std::to_string(r->want)) +
+                            "; job " + jobName(r->job.get());
+            if (r->job) l += std::string(" (") + phaseName(r->job->phase) + ")";
+            auto it = runs.find(r->key);
+            l += it == runs.end() ? "; not in the run table"
+                 : it->second.get() != r.get()
+                     ? "; the run table has r" + std::to_string(it->second->serial)
+                     : "";
+            auto rd = readers.find(r.get());
+            if (rd != readers.end()) {
+                l += "; read by";
+                for (auto& x : rd->second) l += " " + x;
+            }
+            if (!r->waiters.empty()) {
+                l += "; waiters";
+                for (auto& w : r->waiters) {
+                    auto j = w.lock();
+                    l += " " + (j ? jobName(j.get()) + "(" + phaseName(j->phase) + ")"
+                                  : std::string("gone"));
+                }
+            }
+            if (!r->tickets.empty()) {
+                l += "; tickets";
+                for (auto id : r->tickets) l += " " + std::to_string(id);
+            }
+            line(l);
+        }
+        for (auto& [id, w] : tickets) {
+            auto t = w.lock();
+            if (!t || t->outcome_ != Ticket::Outcome::Pending) continue;
+            auto r = ticketRuns.find(id);
+            line("  ticket " + std::to_string(id) + ": " + t->req_.node + " [" +
+                 std::to_string(t->req_.offset) + ", +" +
+                 (t->req_.length == kAll ? std::string("all") : std::to_string(t->req_.length)) +
+                 "), priority " + std::to_string(t->req_.priority) + ", on " +
+                 (r == ticketRuns.end() ? std::string("a seek") : runName(r->second.get())));
+        }
+        return s;
+    }
 };
 
 // ---- Ticket -------------------------------------------------------------------------------------
@@ -1856,6 +1985,18 @@ bool Evaluator::waitIdle(uint64_t ms) {
     }
     std::unique_lock<std::mutex> l(core_->mu);
     return core_->cv.wait_until(l, deadline, [this] { return core_->idleLocked(); });
+}
+
+std::string Evaluator::describe(uint64_t ms) const {
+    // A stuck slice may hold the lock: try for a while rather than hang the report
+    auto deadline = Clock::now() + std::chrono::milliseconds(ms);
+    std::unique_lock<std::mutex> l(core_->mu, std::defer_lock);
+    while (!l.try_lock()) {
+        if (Clock::now() >= deadline)
+            return "evaluator: its lock is held (" + std::to_string(ms) + " ms): no description\n";
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
+    return core_->describeLocked();
 }
 
 Cache& Evaluator::cache() {

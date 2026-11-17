@@ -139,6 +139,11 @@ public:
     // Waits (or pumps) until idle; false after `ms`
     bool waitIdle(uint64_t ms);
 
+    // Its state, for a test that failed or a bug report: every job and its phase, every run with
+    // its node, job, readers, waiters and tickets, the pending tickets and the generation. Waits up
+    // to `ms` for the lock (a stuck slice may hold it), then says so instead.
+    std::string describe(uint64_t ms = 2000) const;
+
     Cache& cache();
     Store& store();
 

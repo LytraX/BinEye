@@ -11,7 +11,10 @@
 
 #include <atomic>
 #include <chrono>
+#include <condition_variable>
+#include <cstdlib>
 #include <cstring>
+#include <mutex>
 #include <random>
 #include <thread>
 
@@ -23,6 +26,36 @@ namespace {
 void fillPattern(uint8_t* p, size_t n, uint64_t id) {
     for (size_t i = 0; i < n; ++i) p[i] = static_cast<uint8_t>((id * 131 + i * 7) ^ (i >> 9));
 }
+
+// Ends the process if what it guards doesn't end in time: a hang in the evaluator shows as this
+// test's failure, never as the CI step's deadline
+class Watchdog {
+public:
+    ~Watchdog() {
+        {
+            std::lock_guard<std::mutex> l(m_);
+            done_ = true;
+        }
+        cv_.notify_all();
+        if (th_.joinable()) th_.join();
+    }
+    void arm(std::chrono::seconds limit, std::string what) {
+        th_ = std::thread([this, limit, what] {
+            std::unique_lock<std::mutex> l(m_);
+            if (cv_.wait_for(l, limit, [this] { return done_; })) return;
+            std::printf("  FAIL %s: not done after %lld s; the process ends here\n", what.c_str(),
+                        static_cast<long long>(limit.count()));
+            std::fflush(stdout);
+            std::_Exit(3);
+        });
+    }
+
+private:
+    std::mutex m_;
+    std::condition_variable cv_;
+    bool done_ = false;
+    std::thread th_;
+};
 
 bool checkPattern(const Rope& r, uint64_t id) {
     std::vector<uint8_t> got = readRope(r), want(got.size());
@@ -96,6 +129,10 @@ void storeStress(Tally& t, const std::string& spillRoot, int threads, int rounds
     t.check(store.stats().chunksLive == 0, "store under threads: every chunk freed");
 }
 
+// A ticket later than this is a hang: a window takes milliseconds natively, and seconds at most
+// under the sanitizers
+constexpr std::chrono::seconds kLate{30};
+
 void evaluatorStress(Tally& t, const std::string& spillRoot, int threads, int rounds) {
     StoreConfig c;
     c.memoryBudget = 12u << 20;
@@ -104,6 +141,9 @@ void evaluatorStress(Tally& t, const std::string& spillRoot, int threads, int ro
     c.spillLimit = 1u << 30;
     c.waitMs = 5000;
     Store store(c);
+    // Bounds the end, the wait for idle and the evaluator's shutdown: declared first, it outlives
+    // them
+    Watchdog teardown;
     {
         ThreadPoolExecutor exec(4, 2);
         Evaluator ev(store, exec);
@@ -166,11 +206,14 @@ void evaluatorStress(Tally& t, const std::string& spillRoot, int threads, int ro
         }
 
         std::atomic<int> bad{0}, values{0}, cancelled{0}, stale{0}, errors{0}, unpinned{0};
-        std::atomic<bool> stop{false};
+        std::atomic<bool> stop{false}, late{false};
+        std::atomic<int64_t> slowest{0}; // ms, the longest a ticket took
         auto reader = [&](int w) {
             std::mt19937_64 rng(static_cast<uint64_t>(w) * 31 + 5);
             const char* nodes[] = {"aes", "rev", "rev2"};
-            for (int i = 0; i < rounds; ++i) {
+            // A late ticket fails the test at once: the first one prints the evaluator's state,
+            // and every reader stops
+            for (int i = 0; i < rounds && !late; ++i) {
                 Request rq;
                 rq.node = nodes[rng() % 3];
                 uint64_t size = want["rev2"].size();
@@ -180,17 +223,31 @@ void evaluatorStress(Tally& t, const std::string& spillRoot, int threads, int ro
                 rq.length = 1 + rng() % (300u << 10);
                 rq.priority = static_cast<int>(rng() % 3);
                 rq.pin = rng() % 2;
+                auto asked = std::chrono::steady_clock::now();
                 TicketPtr tk = ev.request(rq);
                 if (rng() % 5 == 0) tk->cancel();
-                if (!tk->wait(60000)) {
-                    if (bad++ < 5) {
-                        NodeStatus st = ev.status(rq.node);
-                        std::printf("    LATE %s [%llu, +%llu) pin %d: %s, waiting on %s\n",
-                                    rq.node.c_str(), static_cast<unsigned long long>(rq.offset),
-                                    static_cast<unsigned long long>(rq.length), rq.pin ? 1 : 0,
-                                    nodeStateName(st.state), st.waitingOn.c_str());
-                    }
-                    continue;
+                bool came = false;
+                while (!(came = tk->wait(100)) && !late) {
+                    if (std::chrono::steady_clock::now() - asked > kLate) break;
+                }
+                if (!came) {
+                    if (late.exchange(true)) break; // another reader's late ticket: stop
+                    bad++;
+                    NodeStatus st = ev.status(rq.node);
+                    std::printf(
+                        "    LATE %s [%llu, +%llu) pin %d, after %lld s: %s, waiting on "
+                        "'%s'\n%s",
+                        rq.node.c_str(), static_cast<unsigned long long>(rq.offset),
+                        static_cast<unsigned long long>(rq.length), rq.pin ? 1 : 0,
+                        static_cast<long long>(kLate.count()), nodeStateName(st.state),
+                        st.waitingOn.c_str(), ev.describe().c_str());
+                    std::fflush(stdout);
+                    break;
+                }
+                int64_t took = std::chrono::duration_cast<std::chrono::milliseconds>(
+                                   std::chrono::steady_clock::now() - asked)
+                                   .count();
+                for (int64_t s = slowest; took > s && !slowest.compare_exchange_weak(s, took);) {
                 }
                 switch (tk->outcome()) {
                 case Ticket::Outcome::Value: {
@@ -277,19 +334,24 @@ void evaluatorStress(Tally& t, const std::string& spillRoot, int threads, int ro
         for (auto& th : ts) th.join();
         stop = true;
         ed.join();
-        t.check(ev.waitIdle(60000), "evaluator under threads: idle at the end");
+        teardown.arm(std::chrono::seconds(90), "evaluator under threads: its shutdown");
+        if (!t.check(ev.waitIdle(late ? 2000 : 60000), "evaluator under threads: idle at the end"))
+            std::printf("%s", ev.describe().c_str());
         StoreStats s = store.stats();
         std::printf(
-            "    evaluator: %d values, %d cancelled, %d stale, %d errors; %llu runs, %llu "
-            "hits, %llu seeks; %llu evictions, %llu spill reads, peak %llu of %llu\n",
+            "    evaluator: %d values, %d cancelled, %d stale, %d errors, the slowest in %lld ms; "
+            "%llu runs, %llu hits, %llu seeks; %llu evictions, %llu spill reads, peak %llu of "
+            "%llu\n",
             values.load(), cancelled.load(), stale.load(), errors.load(),
+            static_cast<long long>(slowest.load()),
             static_cast<unsigned long long>(ev.totals().runs),
             static_cast<unsigned long long>(ev.totals().hits),
             static_cast<unsigned long long>(ev.totals().seeks),
             static_cast<unsigned long long>(s.evictions),
             static_cast<unsigned long long>(s.spillReads), static_cast<unsigned long long>(s.peak),
             static_cast<unsigned long long>(s.budget));
-        t.check(bad == 0, "evaluator under threads: every window is right and came in time");
+        t.check(!late, "evaluator under threads: every ticket came in time");
+        t.check(bad == 0, "evaluator under threads: every window is right");
         t.check(unpinned == 0, "evaluator under threads: pinned windows stayed in memory");
         t.check(errors == 0, "evaluator under threads: no errors");
         t.check(values > 0, "evaluator under threads: values came");
