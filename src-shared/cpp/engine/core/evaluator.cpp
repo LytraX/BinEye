@@ -1154,6 +1154,8 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         auto* op = static_cast<StreamingOp*>(st.op.get());
         try {
             for (size_t k = 0; k < data.pieceCount(); ++k) {
+                // Per piece: a cancel, and the run's time limit
+                st.ctx->checkCancel();
                 const Piece& pc = data.piece(k);
                 ChunkPin pin(pc.chunk);
                 st.consumed += pc.length;

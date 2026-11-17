@@ -620,6 +620,61 @@ void runEvaluatorUnitTests(Tally& t, const std::string& spillRoot) {
         t.check(store.stats().chunksLive == 0, "every chunk freed after the evaluator");
     }
 
+    // The time limit: a streaming op's prefix is kept, cut at "time". It isn't cached (it depends
+    // on the machine): it's kept while its key is in the graph, so asking again gives it again
+    {
+        Store store(unitStore(512u << 20, 1u << 20, spillRoot));
+        SlicedExecutor exec(4);
+        {
+            Evaluator ev(store, exec);
+            Graph g;
+            addInput(g, "a", lazyInput(store, "mix", 1u << 30, 6));
+            Node aes;
+            aes.id = "aes";
+            aes.op = "cipher.aes.cbc-decrypt";
+            aes.params = aesParams();
+            aes.limits.timeMs = LimitOverride::of(30);
+            g.addNode(aes);
+            g.connect({{"a", "out"}, {"aes", "in"}});
+            ev.load(g);
+            Request rq;
+            rq.node = "aes";
+            TicketPtr tk = ev.request(rq);
+            tk->wait(120000);
+            NodeStatus s = tk->status();
+            t.check(tk->outcome() == Ticket::Outcome::Value && s.cutLimit == "time" &&
+                        s.cutValue == "30",
+                    std::string("a run past its time limit is cut at it: ") +
+                        nodeStateName(s.state) + " " + s.cutLimit + " " + s.cutValue);
+            t.check(tk->valueSize() > 0 && tk->valueSize() < (int64_t{1} << 30),
+                    "the prefix before the limit is kept: " + std::to_string(tk->valueSize()));
+            uint64_t runs = ev.counters("aes").runs;
+            int64_t tk2size = tk->valueSize();
+            tk.reset();
+            TicketPtr again = ev.request(rq);
+            again->wait(120000);
+            t.check(again->outcome() == Ticket::Outcome::Value && ev.counters("aes").runs == runs &&
+                        again->valueSize() == tk2size,
+                    "asked again in the same generation: the same cut value, no rerun");
+            // Nothing else in this graph is a cached value (an input isn't)
+            t.check(ev.cache().count() == 0, "a cut at the time limit isn't cached");
+            Edit e;
+            e.kind = Edit::Kind::SetLimits;
+            e.nodeId = "aes";
+            e.limits.timeMs = LimitOverride::none();
+            ev.edit(e);
+            Request window;
+            window.node = "aes";
+            window.length = 64;
+            TicketPtr w = ev.request(window);
+            w->wait(120000);
+            t.check(w->outcome() == Ticket::Outcome::Value && w->status().cutLimit.empty() &&
+                        w->window().size() == 64,
+                    "with no time limit, a preview is no cut");
+        }
+        t.check(store.stats().chunksLive == 0, "every chunk freed after the evaluator");
+    }
+
 #ifndef __EMSCRIPTEN__
     // A pinned window stays in memory while its ticket lives, through pressure that spills the rest
     // (natively: WebAssembly has no spill yet)

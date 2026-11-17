@@ -255,7 +255,8 @@ job; the engine applies what it's given.
   isn't a prefix, so there it's an error.
 - **The output limits are in the key**, because a value cut at a limit is another value than the whole
   one, and so is everything computed from it. Raising a limit reruns the node; lowering it back is a
-  hit. A cut at the time limit depends on the machine, so it isn't cached.
+  hit. A cut at the time limit depends on the machine, so it isn't cached: it's kept only while its
+  node's key is in the graph.
 - `maxInput` only refuses a value, never changes one, so it isn't in the key: a node's errors are
   forgotten when its limits change.
 - In a fused run, an output budget as a ratio uses its input's size bound (from the specs) while the
