@@ -1,11 +1,13 @@
 # BitsMixer's engine
 
-The engine is the C++ library that holds BitsMixer's data and runs its operations ("ops"). The same
-code is built natively (Windows, macOS, Linux) and to WebAssembly. This page covers what exists
-today: the layout, the op interface, how to add an op, and the checks.
+The engine is the C++ library that holds BitsMixer's data and runs its operations ("ops"), alone or
+as a graph. The same code is built natively (Windows, macOS, Linux) and to WebAssembly. This page
+covers what exists today: the layout, the op interface, how to add an op, the graph and its
+evaluator, the cache, bypass and limits, the trimmed OpenSSL, and the checks.
 
-Not built yet: the evaluator and the cache (which run graphs of ops), and the hosts (the desktop's
-engine process, the web worker, VS Code).
+Not built yet: the hosts (the desktop's engine process, the web worker, VS Code), sources beyond
+values in memory and local files, the iteration nodes (Map, Repeat, Try range), chains and
+recorders.
 
 ## The layout
 
@@ -13,13 +15,17 @@ engine process, the web worker, VS Code).
 src-shared/
   cpp/engine/
     CMakeLists.txt     the library, its test runner, the fuzz targets, the WebAssembly builds
-    core/              the store, ropes, hashing, the op interface, parameters, the runner
-    tests/             the test runner (core tests, vectors, generic checks), the fuzz target
+    core/              the store, ropes, hashing, the op interface, parameters, one op's run, the
+                       graph, the evaluator and its executors, the cache
+    tests/             the test runner (core tests, vectors, generic checks, graph scenarios,
+                       concurrency tests), the fuzz target, the benchmarks
     triplets/          the vcpkg triplet of the WebAssembly build
+    vcpkg-ports/       the trimmed OpenSSL, an overlay port (its README.md)
   ops/
     op.schema.json     the JSON Schema of op.json (generated: don't edit)
     engine.texts.en.json   the engine's own error texts
     <category>/<op>/   one folder per op: op.json, the C++ code, texts.en.json, vectors/
+    graphs/            the graph scenarios: graphs, edits, requests and what they must give
   typescript/bitsmixer/    the zod schema of op.json, the texts module's builder, their tests
 scripts/bitsmixer/     the generators and the check scripts
 ```
@@ -41,8 +47,16 @@ Generated code goes to the build folder, never into git:
 | `value_pool.h` | Whole values kept for later. Under pressure the store asks the pool to drop values whole, least recently used first, never a held one. |
 | `chunk_sink.h` | The only way an op writes output. It cuts the output into chunks from its start, seals them (the store hashes them), and enforces the output's budget. |
 | `op.h`, `op_spec.h`, `params.h`, `errors.h` | The op interface, below. |
-| `run.h` | Runs one op on values: checks the parameters, reads wired parameters, enforces the constraints and limits, and drives the op by its shape. |
+| `run.h` | Runs one op on values: checks the parameters, reads wired parameters, enforces the constraints and limits, and drives the op by its shape. Its preparation step is what the evaluator uses per node. |
+| `graph.h` | The graph: nodes, wires, edits, and the checks on load and on every edit. |
+| `evaluator.h` | Runs a graph: requests for byte windows, fused runs, generations, cancel, states and progress. |
+| `executor.h` | Who runs the evaluator's slices: a thread pool natively, a pump the host calls in WebAssembly. |
+| `cache.h` | The cache's keys, and the cache: finished values in the value pool, one budget with the store. |
 | `platform.h` | The two platform seams: files (paths natively, handles on the web later) and the chunk pool. Nothing else calls the OS. |
+
+An input's bytes can also come from any `ChunkSource` (`store.h`): a file (`FileSource`), or, in
+the tests, a generated value. Its chunks hold it, so it lives as long as any value that reads from
+it, cached ones included.
 
 The store's rules:
 
@@ -99,6 +113,172 @@ BM_OP(encode_base64_decode, Base64Decode)
 - **An op never allocates its output itself, never opens a file, never reads the clock and never
   starts a thread.** The import check refuses those.
 
+## The graph
+
+`graph.h`. A host builds a `Graph` through the C++ API; the tests load one from a JSON form
+(`tests/graph_json.h`).
+
+- **Op nodes** are stored as in `bitsmixer-nodes.md` 2.2: the op's id and `opVersion`, its
+  parameters, `bypass`, and its own limits. An id the build doesn't know, or an `opVersion` newer
+  than the build's, makes an **opaque** node (D7): kept as it is, giving no value
+  (`engine.errors.opUnknown`, naming the node).
+- **Input nodes** hold a value the host gives (`InputValue`): bytes in memory, a local file read
+  through the store, or any `ChunkSource`.
+- **Converter chips** (1.2) are op nodes marked `chip`, with a wire on each side. They can't be
+  bypassed.
+- **Wires** go from an output port to an input port or to a parameter that has a `port`. A wired
+  parameter wins over its value.
+- **Refused, on load and on every edit** (`engine.errors.graph*`, `bypass*`), with the graph left as it
+  was:
+  - a wire that closes a cycle;
+  - port types that differ (the UI inserts the chips, so the engine never converts);
+  - an unknown node or port, or a second wire into a port;
+  - bypass on a chip, or on an op whose input and output don't pair (below).
+- **Port constraints** (1.4) aren't load errors. The evaluator checks them before running when the
+  size is known: an input, or an output whose spec gives its size up front (`outputSize` exact). It
+  checks them at run time otherwise.
+- **Edits** (`Edit`): set or reset a parameter, connect or disconnect a wire, add or remove a node,
+  toggle bypass, set a node's limits, set an input's value. Each makes a new generation.
+
+## The evaluator
+
+`evaluator.h`. Pull-based and lazy (`bitsmixer.md` 14.2 to 14.4): nothing runs until a request asks
+for it, and then only what the request needs.
+
+### Requests
+
+A request names a node's output port and a byte window ("the first 64 KiB", "1 MiB at 1 GiB"),
+with a priority, and gets a `Ticket`: the window, or an error, or *cancelled* or *stale*.
+
+- **Previews are prefixes.** A request's demand reaches upstream as a number of bytes: a node asks
+  its input for one more chunk when it has used what it has. A preview of a 2 GiB chain reads its
+  first chunk or two.
+- **A seekable op computes a window alone** when its inputs are finished: a whole op (Reverse) reads
+  its window straight from its input; a streaming one (AES-CBC) starts at its seek point. A
+  streaming op seeks only when the window starts past what a prefix run would reach soon (four
+  chunks). A window computed this way isn't a value, so it isn't cached.
+- **Priorities:** the most urgent ready job runs first, and a job waiting on another lends it its
+  priority. A visible monitor's request outranks one off screen.
+- **Pins:** a request with `pin` keeps its window's chunks in memory while its ticket lives, and
+  holds the value in the cache. Everything else spills under pressure.
+
+### Fused runs, and the fusion policy
+
+Consecutive streaming nodes run as one chain, a *fused run*: each node's output goes straight into
+the next node, and is teed into the cache too, under its own key. Task 102 measured why: fused, a
+chain's intermediate values don't make a round trip through the spill (9.6 GB of re-reads became
+2 MB), and the first run was 17–25 % faster.
+
+**The policy.** A node joins the run of the node it feeds when it's a streaming op, not bypassed,
+not run or cached already, and not a value a request names. The run is cut:
+
+- **before and after a whole-buffer op:** it needs its whole input, and its output starts only when
+  it ends;
+- **at a node with several readers:** its output is shared, so it's made once, in a run of its own,
+  and each reader reads it as it grows;
+- **where a request names a value:** that value must exist on its own, to be windowed and pinned.
+
+**Early cutoff, and where it's lost.** Every node is keyed by its recipe (the cache's key, below),
+which is known before anything runs. A node whose inputs are all *finished* when its run starts is
+also looked up by its inputs' *contents*: if an edit upstream gave the same bytes as before, the
+node is a hit and doesn't run (task 102's "same bytes" case). That happens wherever a run starts on
+finished inputs: always before a whole op, and at a cut whose upstream finished first. Inside a
+fused run it can't happen, since the nodes run together; that's what fusion gives up, and why the
+run is cut where a value is shared or named. Finished values are stored under both keys.
+
+### Generations, cancel, states and progress
+
+- **Every edit makes a new generation.** The keys are worked out again; work whose key isn't in the
+  new graph is stale, and is cancelled by its token (requests on it end as *stale*). Work whose key
+  is still there goes on: an edit downstream doesn't stop the run upstream. A fused run whose last
+  nodes changed keeps its first ones.
+- **Cancel:** a ticket's `cancel()` cancels the work no other request needs. Ops check the token
+  once per chunk, so a cancel lands within a chunk (14.5.2: under 50 ms).
+- **States** (`NodeStatus`, for 4.4 and 4.5): *running*, *waiting* (on another node, named), *partial*
+  (a prefix done, paused until more is asked for), *done*, *cut* (at a limit, below), *error* (with
+  its key, its values and the node it came from), *cancelled*, *stale* (it had a value, its inputs
+  changed, and nothing asked for it again yet), *bypassed*, *opaque*, *idle*.
+- **Progress:** per node, the bytes of its input done, of the total (the input's size when it's
+  known, else a bound from the specs; 0 when there's none). A whole op reports its own `Progress`.
+
+### Executors
+
+The evaluator cuts its work into **slices**: one job, up to N chunks, then back to the scheduler, so a
+more urgent request or a cancel is taken up within a slice. Who calls the slices:
+
+- **`ThreadPoolExecutor`** (native): worker threads that run slices while there are any;
+- **`SlicedExecutor`** (WebAssembly without threads, `bitsmixer.md` 14.5.3): nothing runs until the
+  host calls `pump(chunks)` from its event loop; it runs slices up to that many chunks and returns.
+  A whole op runs as one slice there. The tests run every graph scenario on both, natively.
+
+## The cache and its key
+
+`cache.h`. Finished values, by key, in the value pool: one budget with the store. Their chunks sit
+in the store's LRU and spill under pressure; whole values are dropped, least recently used first,
+when the spill reaches its cap. A pinned window's chunks stay in memory.
+
+**The key** of an op node's output is BLAKE3 of:
+
+- the op's id and `version`;
+- its parameters, normalised: defaults filled in, enums as their value ids, parameters hidden by
+  `visibleWhen` dropped, so two nodes that do the same thing share a key;
+- its inputs' keys, by port. **A wired parameter's key is its input's key**, never its value;
+- the chunk hash's algorithm id (14.5.2);
+- the node's effective output limits: its output budget and its time (below);
+- the output port.
+
+An input's key is its own: the structural key of bytes in memory (their content), or, for a file,
+its path, size and the host's change stamp. Hashing a 2 GB file before its first preview would miss
+the targets. **A bypassed node's key is its input's**, so the cache downstream hits. Keys never leave
+the engine.
+
+What holds, and the scenarios count it (runs and hits, never timings): an edit reruns only the nodes
+whose key changed; identical work in two branches runs once (the second node shares the first's
+run, or hits its value); an undo is a hit.
+
+## Bypass and limits
+
+**Bypass** (`bitsmixer-nodes.md` 2.10): a bypassed node's output is its main input's value, with no
+copy and no run. The pair is the spec's `passThrough`, or, without one, the op's one input and one
+output when they have the same type; the node's other outputs give no value
+(`engine.errors.bypassNoValue`). Bypass where there's no pair, or on a chip, is refused.
+
+**Limits** (2.7): a node's effective limits are its spec's defaults with the node's own overrides
+applied, each raised, lowered or set to "no limit": the output budget (absolute and as a ratio to the
+input), `maxInput`, and the run's time. The memory budget isn't a node's limit: it's the engine's own
+setting (`StoreConfig`). Approving raised limits in a foreign document is the host's and the UI's
+job; the engine applies what it's given.
+
+- **A limit that's hit** ends the run with `LimitError`. Where the op's output is a prefix (a
+  streaming op, at its output budget or its time), the prefix is kept and the value is marked *cut*,
+  with the limit's name and value; the nodes after it in a fused run end on it. A whole op's output
+  isn't a prefix, so there it's an error.
+- **The output limits are in the key**, because a value cut at a limit is another value than the whole
+  one, and so is everything computed from it. Raising a limit reruns the node; lowering it back is a
+  hit. A cut at the time limit depends on the machine, so it isn't cached.
+- `maxInput` only refuses a value, never changes one, so it isn't in the key: a node's errors are
+  forgotten when its limits change.
+- In a fused run, an output budget as a ratio uses its input's size bound (from the specs) while the
+  input is still being made. A fused run has one time limit: the smallest of its nodes'.
+
+## OpenSSL, trimmed
+
+`vcpkg-configuration.json` makes `src-shared/cpp/engine/vcpkg-ports` an overlay: the engine's
+OpenSSL is vcpkg's port at the baseline with only BitsMixer's algorithms (`bitsmixer-nodes.md`
+section 6), on every triplet, so native and WebAssembly offer the same ones. The test runner lists
+them on every platform (`openssl` in its report). The folder's `README.md` gives the diff, the
+reasons, and **what to do when the baseline moves**; `check-openssl-overlay.mjs` fails until then.
+
+The last measurement (Emscripten 7.0.0, `-Oz`, gzip 9; `wasm-size.mjs`):
+
+| | .wasm | gzipped |
+| --- | --- | --- |
+| the engine with every op | 1311.5 KB | 519.5 KB |
+| the engine with no op (the store, ropes, hashing, the graph, the evaluator, the cache) | 268.9 KB | 110.4 KB |
+| AES-CBC decrypt adds (it brings in OpenSSL) | 1024.3 KB | 402.4 KB |
+| Base64 decode adds | 7.2 KB | 2.5 KB |
+| Reverse adds | 4.4 KB | 1.4 KB |
+
 ## How to add an op
 
 1. **A folder** `src-shared/ops/<category>/<name>/`, where the category is the first part of the id.
@@ -141,6 +321,10 @@ runs the same scripts on pull requests into `feature/bitsmixer`.
 | No side effects in pure ops | `node scripts/bitsmixer/check-op-imports.mjs --build <dir>` |
 | Fuzz targets (libFuzzer + AddressSanitizer) | `build-engine.mjs --build <fuzz dir> --fuzz`, then `node scripts/bitsmixer/fuzz.mjs --build <fuzz dir> --seconds 60` |
 | The WebAssembly size per op | `node scripts/bitsmixer/wasm-size.mjs --work <dir> --emsdk <emsdk>` |
+| The store and the evaluator from several threads | `test-engine.mjs --build <dir> --suites concurrency --scale 1` |
+| Under ThreadSanitizer or AddressSanitizer (clang or gcc) | `CC=clang CXX=clang++ build-engine.mjs --build <dir> --sanitize thread` (or `address`), then `test-engine.mjs --build <dir> --suites core,vectors,graphs,concurrency` |
+| The OpenSSL overlay against vcpkg's port | `node scripts/bitsmixer/check-openssl-overlay.mjs --vcpkg <vcpkg>` |
+| The benchmarks (never in CI) | `node scripts/bitsmixer/bench-engine.mjs --build <dir> --work <dir> --json <file>` |
 | Licenses | `node scripts/bitsmixer/check-licenses.mjs --vcpkg <vcpkg>` |
 | Format | `node scripts/bitsmixer/check-format.mjs` (`--fix` rewrites) |
 
@@ -156,6 +340,34 @@ What the test runner checks on every vector case:
 - **seek:** a seekable op's windows equal the same windows of the full output.
 - **budget:** a case with its own budget stays within it (natively; WebAssembly has no spill yet).
 
+The graph suite (`--graphs`, in the default run):
+
+- **the graph scenarios**, `src-shared/ops/graphs/*.json`: a graph, then steps (requests, several
+  requests at once, edits, a cancel during a run), each with what it must give: the outcome, the
+  bytes (as hex, text or a SHA-256), the size, the error and the node it came from, the cut, each
+  node's state, and the runs, hits, seeks and fused runs counted since the step before. A scenario
+  can instead expect its graph to be refused. Each runs on both executors, with the same results;
+  the report has the sliced run, compared between native and WebAssembly like the vectors. Large
+  expected values come from Node, never from the engine (`scripts/bitsmixer/graph-oracle.mjs`);
+  generated inputs (`lazy`) are read on demand, so a 2 GiB input costs nothing until it's read;
+- **the evaluator's own tests:** states while a run goes (waiting on another node, progress), a pump
+  that stops at its budget, priorities, a stale request, a pinned window under pressure;
+- **the trimmed OpenSSL's algorithms**: the same set on every platform.
+
+The concurrency suite (`--concurrency`, opt-in): eight threads on the store and the value pool, then
+six threads of requests (random windows, pins, priorities, cancels) on the evaluator while another
+thread edits the graph, both in budgets small enough that everything spills and is evicted. Every
+byte read back is checked. It's what the sanitizer builds run.
+
+### Benchmarks
+
+`bench-engine.mjs` runs `bm-engine-bench`, never in CI. It writes a 2 GiB Base64 file and, on the
+chain file → Base64 decode → AES-CBC decrypt → Reverse, measures 14.5.2's targets: a preview of
+64 KiB (under 100 ms) and a cancel (under 50 ms), five times each from a fresh evaluator; then a rerun
+after an edit (Base64 is a hit, AES-CBC and Reverse rerun) and its undo (a hit), and the chain on 1 GiB
+in a 16 MiB budget. It needs about 2.5 times the input's size free in its work folder, and removes
+what it wrote.
+
 What the builds need:
 
 - **CMake and Ninja**, and a C++20 compiler: MSVC from Visual Studio, clang or gcc.
@@ -166,6 +378,9 @@ What the builds need:
   22.18 or later.
 - **For WebAssembly:** Emscripten 7.0.0 (`EMSDK`).
 - **For the fuzz targets:** MSVC, or clang (`CC=clang CXX=clang++`).
+- **For the sanitizer builds:** clang or gcc. On Linux the runner then runs with address
+  randomisation off (`setarch -R`), as the fuzz targets do: sanitizers before LLVM 18 can die as
+  they start on kernels that randomise with 32 bits.
 
 **The desktop app:** the root `CMakeLists.txt` builds the engine when `BINEYE_ENGINE` is on, and
 adds the `engine` feature to vcpkg's install. It's off by default until the desktop host links the
