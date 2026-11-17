@@ -157,6 +157,13 @@ static RawParam readParam(const json& v) {
     throw std::runtime_error("a parameter must be a bool, a number, a string or bytes");
 }
 
+// `p` relative to `base`, by its text (Emscripten's std::filesystem doesn't know drive letters)
+static std::string relativeTo(const fs::path& base, const fs::path& p) {
+    std::string b = base.generic_string(), s = p.generic_string();
+    if (!b.empty() && b.back() != '/') b += '/';
+    return s.rfind(b, 0) == 0 ? s.substr(b.size()) : s;
+}
+
 std::vector<OpVectors> loadVectors(const std::string& opsDir) {
     std::vector<fs::path> dirs;
     for (auto& e : fs::recursive_directory_iterator(opsDir)) {
@@ -167,7 +174,7 @@ std::vector<OpVectors> loadVectors(const std::string& opsDir) {
     std::vector<OpVectors> all;
     for (auto& dir : dirs) {
         OpVectors ov;
-        ov.opDir = fs::relative(dir, opsDir).generic_string();
+        ov.opDir = relativeTo(opsDir, dir);
         ov.opId = readJson(dir / "op.json").at("id").get<std::string>();
         fs::path vdir = dir / "vectors";
         std::vector<fs::path> files;
@@ -184,7 +191,7 @@ std::vector<OpVectors> loadVectors(const std::string& opsDir) {
             }
             for (auto& c : doc.at("cases")) {
                 VectorCase vc;
-                vc.file = fs::relative(file, opsDir).generic_string();
+                vc.file = relativeTo(opsDir, file);
                 vc.name = c.value("name", std::string());
                 const json params = c.value("params", json::object());
                 for (auto& [k, v] : params.items()) vc.params[k] = readParam(v);

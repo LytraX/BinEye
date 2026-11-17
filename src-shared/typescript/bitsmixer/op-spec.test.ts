@@ -1,0 +1,134 @@
+/**
+ * @jest-environment node
+ *
+ * Every op folder under src-shared/ops (bitsmixer-nodes.md 3.6): the spec is valid, its texts are
+ * complete, its vectors are well-formed, and op.schema.json agrees with the zod schema.
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import {
+  checkOpSpecRules,
+  checkOpTexts,
+  opSchemaJson,
+  opSpecSchema,
+  opTextsSchema,
+  type OpSpec,
+  type OpTexts,
+} from './op-spec';
+import { placeholders } from './op-texts';
+
+const OPS = path.resolve(__dirname, '../../ops');
+
+function opDirs(dir = OPS): string[] {
+  const found: string[] = [];
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (!e.isDirectory()) continue;
+    const sub = path.join(dir, e.name);
+    if (fs.existsSync(path.join(sub, 'op.json'))) found.push(sub);
+    else found.push(...opDirs(sub));
+  }
+  return found.sort();
+}
+
+const readJson = (file: string): unknown => JSON.parse(fs.readFileSync(file, 'utf8'));
+
+interface Op {
+  dir: string;
+  rel: string;
+  spec: OpSpec;
+  texts: OpTexts;
+}
+
+const ops: Op[] = opDirs().map(dir => ({
+  dir,
+  rel: path.relative(OPS, dir).split(path.sep).join('/'),
+  spec: opSpecSchema.parse(readJson(path.join(dir, 'op.json'))),
+  texts: opTextsSchema.parse(readJson(path.join(dir, 'texts.en.json'))),
+}));
+const engineTexts = readJson(path.join(OPS, 'engine.texts.en.json')) as {
+  errors: Record<string, string>;
+};
+
+describe('BitsMixer ops', () => {
+  it('finds the op folders', () => {
+    expect(ops.length).toBeGreaterThanOrEqual(3);
+  });
+
+  it('op.schema.json is the zod schema', () => {
+    expect(readJson(path.join(OPS, 'op.schema.json'))).toEqual(opSchemaJson());
+  });
+
+  it('has unique ids', () => {
+    const ids = ops.map(o => o.spec.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  describe.each(ops.map(o => [o.rel, o] as const))('%s', (_rel, op) => {
+    it('is in the folder of its category', () => {
+      expect(op.rel.split('/')[0]).toBe(op.spec.category);
+    });
+
+    it("keeps the spec's rules", () => {
+      expect(checkOpSpecRules(op.spec)).toEqual([]);
+    });
+
+    it('has complete texts', () => {
+      expect(checkOpTexts(op.spec, op.texts)).toEqual([]);
+    });
+
+    it('names a source for every vectors file, and its cases fit the spec', () => {
+      const dir = path.join(op.dir, 'vectors');
+      const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter(f => f.endsWith('.json')) : [];
+      expect(files.length).toBeGreaterThan(0);
+      const params = new Set(op.spec.params.map(p => p.id));
+      const wired = new Set(op.spec.params.filter(p => p.port).map(p => p.id));
+      const inputs = new Set(op.spec.inputs.map(p => p.id));
+      const outputs = new Set(op.spec.outputs.map(p => p.id));
+      for (const f of files) {
+        const doc = readJson(path.join(dir, f)) as {
+          source?: string;
+          cases: {
+            name: string;
+            params?: Record<string, unknown>;
+            in: Record<string, unknown>;
+            out?: Record<string, unknown>;
+            error?: string | { key: string; values?: Record<string, string> };
+          }[];
+        };
+        expect(typeof doc.source).toBe('string');
+        expect(doc.source?.length).toBeGreaterThan(0);
+        for (const c of doc.cases) {
+          const where = `${f}: ${c.name}`;
+          // Unknown params are allowed only in cases that expect the engine's paramUnknown
+          const key = typeof c.error === 'string' ? c.error : c.error?.key;
+          if (key !== 'engine.errors.paramUnknown') {
+            for (const p of Object.keys(c.params ?? {}))
+              expect([where, params.has(p)]).toEqual([where, true]);
+          }
+          for (const p of Object.keys(c.in)) {
+            expect([where, inputs.has(p) || wired.has(p)]).toEqual([where, true]);
+          }
+          for (const p of Object.keys(c.out ?? {}))
+            expect([where, outputs.has(p)]).toEqual([where, true]);
+          expect([where, (c.out === undefined) !== (c.error === undefined)]).toEqual([where, true]);
+          if (key) {
+            const [scope, ...rest] = key.startsWith('engine.')
+              ? ['engine', ...key.slice('engine.'.length).split('.')]
+              : [op.spec.id, ...key.slice(op.spec.id.length + 1).split('.')];
+            expect([where, rest[0]]).toEqual([where, 'errors']);
+            const text =
+              scope === 'engine' ? engineTexts.errors[rest[1]] : op.texts.errors[rest[1]];
+            expect([where, typeof text]).toEqual([where, 'string']);
+            // The values the vector expects are the ones the text shows
+            if (typeof c.error === 'object' && c.error.values) {
+              expect([where, Object.keys(c.error.values).sort()]).toEqual([
+                where,
+                [...new Set(placeholders(text))].sort(),
+              ]);
+            }
+          }
+        }
+      }
+    });
+  });
+});

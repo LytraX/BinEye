@@ -255,6 +255,8 @@ json runCase(const OpSpec& spec, const VectorCase& vc, Tally& t, const std::stri
 
 #ifndef __EMSCRIPTEN__
     if (vc.budget) record("budget", peak <= vc.budget, "peak " + std::to_string(peak));
+#else
+    (void)peak;
 #endif
 
     json result = json::object();

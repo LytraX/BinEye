@@ -1,0 +1,101 @@
+/**
+ * @jest-environment node
+ *
+ * The generated TypeScript module of every op's texts: built from the real texts files, rendered,
+ * compiled and run, it holds every op's texts at its id's path and the engine's error texts.
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import ts from 'typescript';
+import { opSpecSchema, opTextsSchema } from './op-spec';
+import { buildOpTexts, placeholders, renderOpTextsModule, type TextTree } from './op-texts';
+
+const OPS = path.resolve(__dirname, '../../ops');
+
+function opDirs(dir = OPS): string[] {
+  const found: string[] = [];
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (!e.isDirectory()) continue;
+    const sub = path.join(dir, e.name);
+    if (fs.existsSync(path.join(sub, 'op.json'))) found.push(sub);
+    else found.push(...opDirs(sub));
+  }
+  return found;
+}
+
+const readJson = (file: string): unknown => JSON.parse(fs.readFileSync(file, 'utf8'));
+const ops = opDirs().map(dir => ({
+  id: opSpecSchema.parse(readJson(path.join(dir, 'op.json'))).id,
+  texts: opTextsSchema.parse(readJson(path.join(dir, 'texts.en.json'))),
+}));
+const engine = readJson(path.join(OPS, 'engine.texts.en.json')) as {
+  errors: Record<string, string>;
+};
+
+function at(tree: TextTree, key: string): unknown {
+  let node: unknown = tree;
+  for (const part of key.split('.')) node = (node as TextTree | undefined)?.[part];
+  return node;
+}
+
+/** The module as the app would load it: rendered, compiled to JavaScript, run */
+function load(source: string): TextTree {
+  const js = ts.transpileModule(source, {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
+  }).outputText;
+  const sandbox = { exports: {} as Record<string, unknown> };
+  vm.runInNewContext(js, sandbox);
+  // Plain objects again: the sandbox's own Object prototype would fail toEqual
+  return JSON.parse(JSON.stringify(sandbox.exports.bitsmixerTexts)) as TextTree;
+}
+
+describe('the generated texts module', () => {
+  const tree = buildOpTexts(ops, engine);
+  const loaded = load(renderOpTextsModule(tree));
+
+  it('compiles to the same tree', () => {
+    expect(loaded).toEqual(tree);
+  });
+
+  it.each(ops.map(o => [o.id, o] as const))("holds %s's texts at its id", (id, op) => {
+    expect(at(loaded, `ops.${id}.title`)).toBe(op.texts.title);
+    for (const [name, text] of Object.entries(op.texts.errors)) {
+      // The key the engine gives ("<op id>.errors.<name>") resolves under ops
+      expect(at(loaded, `ops.${id}.errors.${name}`)).toBe(text);
+    }
+  });
+
+  it("holds the engine's error texts", () => {
+    for (const [name, text] of Object.entries(engine.errors)) {
+      expect(at(loaded, `engine.errors.${name}`)).toBe(text);
+    }
+  });
+
+  it('uses i18next placeholders only', () => {
+    const texts: string[] = [];
+    const walk = (n: unknown) => {
+      if (typeof n === 'string') texts.push(n);
+      else if (n && typeof n === 'object') Object.values(n).forEach(walk);
+    };
+    walk(loaded);
+    for (const t of texts) {
+      // Single braces would show as written: every placeholder is {{name}}
+      const stripped = t.replace(/\{\{\w+\}\}/g, '');
+      expect([t, /[{}]/.test(stripped)]).toEqual([t, false]);
+    }
+    expect(placeholders('at {{offset}}, 0x{{byte}}')).toEqual(['offset', 'byte']);
+  });
+
+  it('refuses an op id that is also a group', () => {
+    expect(() =>
+      buildOpTexts(
+        [
+          { id: 'a.b.c', texts: ops[0].texts },
+          { id: 'a.b.c', texts: ops[0].texts },
+        ],
+        engine
+      )
+    ).toThrow('used twice');
+  });
+});

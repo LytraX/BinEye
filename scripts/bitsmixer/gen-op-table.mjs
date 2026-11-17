@@ -72,17 +72,19 @@ const fail = msg => {
 };
 const IDENT = /^[a-z][a-zA-Z0-9]*$/;
 
+// A Constraint aggregate: {lenSet, lenMin, lenMax, multipleOf}
 function constraint(c) {
   if (!c) return '{}';
-  const parts = [];
-  if (Array.isArray(c.len)) parts.push(`.lenSet = {${c.len.join(', ')}}`);
-  else if (typeof c.len === 'number') parts.push(`.lenSet = {${c.len}}`);
+  let set = [];
+  let min = -1;
+  let max = -1;
+  if (Array.isArray(c.len)) set = c.len;
+  else if (typeof c.len === 'number') set = [c.len];
   else if (c.len) {
-    if (c.len.min !== undefined) parts.push(`.lenMin = ${c.len.min}`);
-    if (c.len.max !== undefined) parts.push(`.lenMax = ${c.len.max}`);
+    if (c.len.min !== undefined) min = c.len.min;
+    if (c.len.max !== undefined) max = c.len.max;
   }
-  if (c.multipleOf) parts.push(`.multipleOf = ${c.multipleOf}`);
-  return `{${parts.join(', ')}}`;
+  return `{{${set.join(', ')}}, ${min}, ${max}, ${c.multipleOf ?? 0}}`;
 }
 
 function defaultValue(p) {
@@ -158,7 +160,8 @@ for (const { rel, spec, texts } of ops) {
 
   readers += `\nops::${ns}::Params ops::${ns}::readParams(const ParamSet& set) {\n    Params p;\n`;
   spec.params.forEach((p, i) => {
-    if (p.type === 'enum') readers += `    p.${p.id} = static_cast<${pascal(p.id)}>(set.enumIndex(${i}));\n`;
+    if (p.type === 'enum')
+      readers += `    p.${p.id} = static_cast<${pascal(p.id)}>(set.enumIndex(${i}));\n`;
     else if (p.type === 'bool') readers += `    p.${p.id} = set.at(${i}).b;\n`;
     else if (p.type === 'int') readers += `    p.${p.id} = set.at(${i}).i;\n`;
     else if (p.type === 'number') readers += `    p.${p.id} = set.at(${i}).d;\n`;
@@ -191,8 +194,10 @@ for (const { rel, spec, texts } of ops) {
     table += `        {\n            ParamSpec p;\n            p.id = ${str(p.id)};\n            p.type = ParamType::${PARAM_TYPE[p.type]};\n`;
     if (p.values) table += `            p.values = {${p.values.map(str).join(', ')}};\n`;
     table += `            ParamValue& v = p.defaultValue;\n            ${defaultValue(p)}\n`;
-    if (p.min !== undefined) table += `            p.hasMin = true;\n            p.min = ${p.min};\n`;
-    if (p.max !== undefined) table += `            p.hasMax = true;\n            p.max = ${p.max};\n`;
+    if (p.min !== undefined)
+      table += `            p.hasMin = true;\n            p.min = ${p.min};\n`;
+    if (p.max !== undefined)
+      table += `            p.hasMax = true;\n            p.max = ${p.max};\n`;
     if (p.constraint) table += `            p.constraint = ${constraint(p.constraint)};\n`;
     if (p.port) {
       table += `            p.wirable = true;\n            p.portType = ValueType::${VALUE_TYPE[p.port.type]};\n`;
@@ -203,7 +208,8 @@ for (const { rel, spec, texts } of ops) {
   table += `        s.shape = Shape::${SHAPE[spec.shape]};\n        s.seekable = ${spec.seekable};\n        ${outputSize}\n`;
   const lim = spec.limits ?? {};
   if (lim.maxInput) table += `        s.maxInput = ${lim.maxInput};\n`;
-  if (lim.outputBudget?.ratio) table += `        s.outputBudgetRatio = ${lim.outputBudget.ratio};\n`;
+  if (lim.outputBudget?.ratio)
+    table += `        s.outputBudgetRatio = ${lim.outputBudget.ratio};\n`;
   if (lim.outputBudget?.absolute !== undefined)
     table += `        s.outputBudgetAbsolute = ${lim.outputBudget.absolute};\n`;
   table += `        s.native = ${spec.engines.native};\n        s.wasm = ${spec.engines.wasm};\n`;

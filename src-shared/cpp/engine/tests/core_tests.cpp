@@ -296,13 +296,21 @@ void inputs(Tally& t, const std::string& root) {
 } // namespace
 
 void runCoreTests(Tally& t, const std::string& spillRoot) {
-    ropes(t, spillRoot);
-    budgetAndSpill(t, spillRoot);
-    diskCap(t, spillRoot);
-    sink(t, spillRoot);
-    params(t);
-    cancel(t, spillRoot);
-    inputs(t, spillRoot);
+    // Each group on its own: an unexpected exception fails that group, not the run
+    auto group = [&](const char* name, auto&& f) {
+        try {
+            f();
+        } catch (const std::exception& e) {
+            t.check(false, std::string(name) + " threw: " + e.what());
+        }
+    };
+    group("ropes", [&] { ropes(t, spillRoot); });
+    group("budget and spill", [&] { budgetAndSpill(t, spillRoot); });
+    group("disk cap", [&] { diskCap(t, spillRoot); });
+    group("sink", [&] { sink(t, spillRoot); });
+    group("params", [&] { params(t); });
+    group("cancel", [&] { cancel(t, spillRoot); });
+    group("inputs", [&] { inputs(t, spillRoot); });
 }
 
 } // namespace bm::test

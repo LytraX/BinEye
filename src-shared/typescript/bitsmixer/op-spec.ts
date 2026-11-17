@@ -1,0 +1,361 @@
+/**
+ * BitsMixer's operation spec (`op.json`), as a zod schema.
+ *
+ * Every op folder under `src-shared/ops/<category>/<name>/` has an `op.json` that this schema checks.
+ * The JSON Schema `src-shared/ops/op.schema.json` (for editors) is generated from it by
+ * `scripts/bitsmixer/write-op-schema.mjs`, and `op-spec.test.ts` checks that the two still agree.
+ *
+ * Kept free of imports other than zod: the generator runs it under plain Node.
+ */
+import { z } from 'zod';
+
+/** The value types of a port (bitsmixer-nodes.md 1.1) */
+export const VALUE_TYPES = ['bytes', 'text', 'number', 'bool', 'record', 'list', 'image'] as const;
+
+/** The picker's categories; an op's id starts with its category */
+export const CATEGORIES = [
+  'encode',
+  'text',
+  'bytes',
+  'bits',
+  'hash',
+  'cipher',
+  'kdf',
+  'compress',
+  'analyse',
+  'parse',
+  'bridge',
+  'generate',
+] as const;
+
+/** The parameter types (bitsmixer-nodes.md 3.2) */
+export const PARAM_TYPES = [
+  'enum',
+  'bool',
+  'int',
+  'bytes',
+  'text',
+  'number',
+  'range',
+  'regex',
+  'encoding',
+] as const;
+
+/** The fixed set of controls (bitsmixer-nodes.md 4.2), each with the parameter types it can show */
+export const CONTROL_TYPES = {
+  choice: ['enum'],
+  segmented: ['enum'],
+  toggle: ['bool'],
+  stepper: ['int'],
+  number: ['int', 'number'],
+  bytes: ['bytes'],
+  text: ['text'],
+  regex: ['regex'],
+  encoding: ['encoding'],
+  bits: ['int', 'number'],
+  range: ['range'],
+  bitRange: ['range'],
+} as const satisfies Record<string, readonly (typeof PARAM_TYPES)[number][]>;
+
+export const CONTROLS = Object.keys(CONTROL_TYPES) as (keyof typeof CONTROL_TYPES)[];
+
+/** Which port types can carry a parameter's value when the parameter is wired */
+export const PORT_TYPES_FOR_PARAM: Record<(typeof PARAM_TYPES)[number], readonly string[]> = {
+  enum: [],
+  bool: ['bool', 'number'],
+  int: ['number'],
+  bytes: ['bytes'],
+  text: ['text'],
+  number: ['number'],
+  range: [],
+  regex: ['text'],
+  encoding: [],
+};
+
+const ID = /^[a-z][a-zA-Z0-9]*$/;
+const OP_ID = /^[a-z][a-z0-9]*\.[a-z][a-z0-9-]*\.[a-z][a-z0-9-]*$/;
+
+const intLen = z.number().int().min(0);
+
+/** A port constraint (bitsmixer-nodes.md 1.4) */
+export const constraintSchema = z.strictObject({
+  len: z
+    .union([
+      intLen,
+      z.array(intLen).min(1),
+      z.strictObject({ min: intLen.optional(), max: intLen.optional() }),
+    ])
+    .optional(),
+  width: z
+    .union([
+      z.number().int().min(1).max(1024),
+      z.strictObject({
+        min: z.number().int().min(1).max(1024).optional(),
+        max: z.number().int().min(1).max(1024).optional(),
+      }),
+    ])
+    .optional(),
+  multipleOf: z.number().int().min(1).optional(),
+});
+
+export const portSchema = z.strictObject({
+  id: z.string().regex(ID),
+  type: z.enum(VALUE_TYPES),
+  optional: z.boolean().optional(),
+  variadic: z
+    .strictObject({ min: z.number().int().min(0), max: z.number().int().min(1) })
+    .optional(),
+  constraint: constraintSchema.optional(),
+});
+
+/** A literal bytes value: hex, UTF-8 text or base64 */
+export const bytesLiteralSchema = z.union([
+  z.strictObject({ hex: z.string().regex(/^([0-9a-fA-F]{2})*$/) }),
+  z.strictObject({ text: z.string() }),
+  z.strictObject({ base64: z.string() }),
+]);
+
+export const paramSchema = z.strictObject({
+  id: z.string().regex(ID),
+  type: z.enum(PARAM_TYPES),
+  default: z.union([z.boolean(), z.number(), z.string(), bytesLiteralSchema]),
+  control: z.enum(CONTROLS as [keyof typeof CONTROL_TYPES, ...(keyof typeof CONTROL_TYPES)[]]),
+  values: z.array(z.string().regex(ID)).min(1).optional(),
+  min: z.number().optional(),
+  max: z.number().optional(),
+  step: z.number().optional(),
+  advanced: z.boolean().optional(),
+  visibleWhen: z
+    .strictObject({
+      param: z.string().regex(ID),
+      equals: z.union([z.boolean(), z.number(), z.string()]),
+    })
+    .optional(),
+  constraint: constraintSchema.optional(),
+  /** The parameter can be wired: when it is, the wire wins (bitsmixer-nodes.md 3.2) */
+  port: z
+    .strictObject({ type: z.enum(VALUE_TYPES), constraint: constraintSchema.optional() })
+    .optional(),
+});
+
+const exact = { exact: z.boolean() };
+/** The output's size, when it's known up front (14.5.2): same, a ratio, fixed, or unknown */
+export const outputSizeSchema = z.union([
+  z.strictObject({ same: z.literal(true), ...exact }),
+  z.strictObject({
+    ratio: z.tuple([z.number().int().min(1), z.number().int().min(1)]),
+    ...exact,
+  }),
+  z.strictObject({ fixed: z.number().int().min(0), ...exact }),
+  z.strictObject({ unknown: z.literal(true) }),
+]);
+
+export const limitsSchema = z.strictObject({
+  /** An op that needs one contiguous buffer declares its maximum input (17.4); null: any size */
+  maxInput: z.number().int().min(1).nullable().optional(),
+  /** The output's budget, absolute and/or as a ratio to the input */
+  outputBudget: z
+    .strictObject({
+      ratio: z.number().positive().optional(),
+      absolute: z.number().int().min(0).optional(),
+    })
+    .optional(),
+  /** An estimate for progress, in ms per MB */
+  timePerMB: z.number().positive().optional(),
+});
+
+export const noteSchema = z.strictObject({
+  engine: z.enum(['native', 'wasm', 'js']),
+  kind: z.enum(['slower', 'unavailable', 'limited']),
+  factor: z.number().positive().optional(),
+});
+
+export const opSpecSchema = z.strictObject({
+  $schema: z.string().optional(),
+  /** `<category>.<family>.<name>`: never reused, never renamed */
+  id: z.string().regex(OP_ID),
+  /** The behaviour's version: bumped when an output for the same inputs and parameters changes */
+  version: z.number().int().min(1),
+  /** The stored parameters' version: a bump needs a migration */
+  paramsVersion: z.number().int().min(1),
+  category: z.enum(CATEGORIES),
+  aliases: z.array(z.string().min(1)).optional(),
+  /** The first BinEye with the op */
+  since: z.string().regex(/^\d+\.\d+\.\d+$/),
+  inputs: z.array(portSchema),
+  outputs: z.array(portSchema).min(1),
+  params: z.array(paramSchema),
+  shape: z.enum(['streaming', 'windowed', 'whole', 'iterative', 'effect']),
+  seekable: z.boolean(),
+  outputSize: outputSizeSchema,
+  limits: limitsSchema.optional(),
+  engines: z.strictObject({
+    native: z.boolean(),
+    wasm: z.boolean(),
+    js: z.boolean().optional(),
+  }),
+  purity: z.enum(['pure', 'seeded', 'effect']),
+  notes: z.array(noteSchema).optional(),
+  /** Bypass (bitsmixer-nodes.md 2.10): the input passed to the output unchanged */
+  passThrough: z.strictObject({ from: z.string().regex(ID), to: z.string().regex(ID) }).optional(),
+  /** The external library the op uses */
+  library: z
+    .strictObject({ vcpkg: z.string().min(1), version: z.string().min(1), license: z.string() })
+    .optional(),
+});
+
+export type OpSpec = z.infer<typeof opSpecSchema>;
+export type OpParam = z.infer<typeof paramSchema>;
+export type OpPort = z.infer<typeof portSchema>;
+
+/**
+ * The rules a JSON Schema can't say: unique ids, the control fits the type, the default fits the
+ * parameter, an enum has values, the id starts with the category, a wired parameter's port type
+ * can hold it, an effect op has the effect shape. Returns the problems found (empty when valid).
+ */
+export function checkOpSpecRules(spec: OpSpec): string[] {
+  const problems: string[] = [];
+  const say = (s: string) => problems.push(`${spec.id}: ${s}`);
+
+  if (spec.id.split('.')[0] !== spec.category) {
+    say(`the id must start with the category "${spec.category}"`);
+  }
+  const portIds = [...spec.inputs, ...spec.outputs].map(p => p.id);
+  const paramIds = spec.params.map(p => p.id);
+  const all = [...portIds, ...paramIds];
+  for (const id of new Set(all)) {
+    if (all.filter(x => x === id).length > 1) say(`the id "${id}" is used twice`);
+  }
+  for (const p of spec.params) {
+    const allowed: readonly string[] = CONTROL_TYPES[p.control];
+    if (!allowed.includes(p.type)) {
+      say(`param "${p.id}": the control "${p.control}" can't show a ${p.type}`);
+    }
+    if (p.type === 'enum') {
+      if (!p.values) say(`param "${p.id}": an enum needs values`);
+      else if (typeof p.default !== 'string' || !p.values.includes(p.default)) {
+        say(`param "${p.id}": the default must be one of the values`);
+      }
+    } else if (p.values) {
+      say(`param "${p.id}": only an enum has values`);
+    }
+    if (p.type === 'bool' && typeof p.default !== 'boolean') {
+      say(`param "${p.id}": the default must be a boolean`);
+    }
+    if (p.type === 'int' || p.type === 'number') {
+      if (typeof p.default !== 'number') say(`param "${p.id}": the default must be a number`);
+      else {
+        if (p.type === 'int' && !Number.isInteger(p.default)) {
+          say(`param "${p.id}": the default must be an integer`);
+        }
+        if (p.min !== undefined && p.default < p.min) say(`param "${p.id}": the default < min`);
+        if (p.max !== undefined && p.default > p.max) say(`param "${p.id}": the default > max`);
+      }
+    } else if (p.min !== undefined || p.max !== undefined || p.step !== undefined) {
+      say(`param "${p.id}": min, max and step are for numbers`);
+    }
+    if (p.type === 'bytes' && (typeof p.default !== 'object' || p.default === null)) {
+      say(`param "${p.id}": a bytes default is { hex }, { text } or { base64 }`);
+    }
+    if (p.type !== 'bytes' && typeof p.default === 'object') {
+      say(`param "${p.id}": only a bytes param has a bytes default`);
+    }
+    if (p.constraint && p.type !== 'bytes' && p.type !== 'int' && p.type !== 'number') {
+      say(`param "${p.id}": a constraint is for bytes and numbers`);
+    }
+    if (p.port && !PORT_TYPES_FOR_PARAM[p.type].includes(p.port.type)) {
+      say(`param "${p.id}": a ${p.port.type} port can't carry a ${p.type}`);
+    }
+    if (p.visibleWhen && !paramIds.includes(p.visibleWhen.param)) {
+      say(`param "${p.id}": visibleWhen names an unknown param`);
+    }
+  }
+  for (const port of [...spec.inputs, ...spec.outputs]) {
+    if (port.variadic && port.variadic.min > port.variadic.max) {
+      say(`port "${port.id}": variadic min > max`);
+    }
+  }
+  if (spec.purity === 'effect' && spec.shape !== 'effect') {
+    say('an effect op has the effect shape');
+  }
+  if (spec.shape === 'effect' && spec.purity !== 'effect') {
+    say('the effect shape is for effect ops');
+  }
+  if (spec.passThrough) {
+    const from = spec.inputs.find(p => p.id === spec.passThrough?.from);
+    const to = spec.outputs.find(p => p.id === spec.passThrough?.to);
+    if (!from || !to) say('passThrough names an unknown port');
+    else if (from.type !== to.type) say('passThrough needs ports of the same type');
+  }
+  return problems;
+}
+
+/** The texts of one op (`texts.en.json`) */
+export const opTextsSchema = z.strictObject({
+  title: z.string().min(1),
+  description: z.string().min(1),
+  ports: z.record(
+    z.string(),
+    z.strictObject({ label: z.string().min(1), tooltip: z.string().min(1) })
+  ),
+  params: z.record(
+    z.string(),
+    z.strictObject({
+      label: z.string().min(1),
+      tooltip: z.string().min(1),
+      values: z.record(z.string(), z.string().min(1)).optional(),
+    })
+  ),
+  errors: z.record(z.string().regex(ID), z.string().min(1)),
+});
+
+export type OpTexts = z.infer<typeof opTextsSchema>;
+
+/**
+ * Texts are complete (bitsmixer-nodes.md 3.6): every port, param and enum value has its text, and
+ * nothing in the texts names something the spec doesn't have. The errors the code throws are
+ * checked against `errors` by the engine's test runner.
+ */
+export function checkOpTexts(spec: OpSpec, texts: OpTexts): string[] {
+  const problems: string[] = [];
+  const say = (s: string) => problems.push(`${spec.id} texts: ${s}`);
+  const ports = [...spec.inputs, ...spec.outputs].map(p => p.id);
+  for (const id of ports) if (!texts.ports[id]) say(`port "${id}" has no text`);
+  for (const id of Object.keys(texts.ports)) {
+    if (!ports.includes(id)) say(`port "${id}" isn't in the spec`);
+  }
+  for (const p of spec.params) {
+    const t = texts.params[p.id];
+    if (!t) {
+      say(`param "${p.id}" has no text`);
+      continue;
+    }
+    for (const v of p.values ?? []) if (!t.values?.[v]) say(`param "${p.id}": "${v}" has no text`);
+    for (const v of Object.keys(t.values ?? {})) {
+      if (!p.values?.includes(v)) say(`param "${p.id}": the value "${v}" isn't in the spec`);
+    }
+  }
+  for (const id of Object.keys(texts.params)) {
+    if (!spec.params.some(p => p.id === id)) say(`param "${id}" isn't in the spec`);
+  }
+  return problems;
+}
+
+/**
+ * op.schema.json, made from the zod schema: what scripts/bitsmixer/write-op-schema.mjs writes and
+ * op-spec.test.ts compares with the committed file.
+ */
+export function opSchemaJson(): Record<string, unknown> {
+  const schema = z.toJSONSchema(opSpecSchema, { target: 'draft-2020-12' }) as Record<
+    string,
+    unknown
+  >;
+  return {
+    $schema: schema.$schema,
+    $id: 'https://bineye.lytrax.io/schemas/bitsmixer/op.schema.json',
+    title: "A BitsMixer op's spec (op.json)",
+    description:
+      'Generated from src-shared/typescript/bitsmixer/op-spec.ts by scripts/bitsmixer/write-op-schema.mjs. Edit the zod schema, not this file.',
+    ...Object.fromEntries(Object.entries(schema).filter(([k]) => k !== '$schema')),
+  };
+}

@@ -177,6 +177,7 @@ private:
 
     void reserve(size_t n, std::unique_lock<std::mutex>& l);
     bool evictOne(std::unique_lock<std::mutex>& l);
+    void flushGraveyard(std::unique_lock<std::mutex>& l);
     void lruRemove(Chunk* c);
     const uint8_t* pin(Chunk* c);
     void unpin(Chunk* c);

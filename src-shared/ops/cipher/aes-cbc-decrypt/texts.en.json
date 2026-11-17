@@ -2,7 +2,10 @@
   "title": "AES-CBC decrypt",
   "description": "Decrypts AES in CBC mode (FIPS 197, NIST SP 800-38A) with a 128-, 192- or 256-bit key, and removes the PKCS #7 padding unless Padding is None.",
   "ports": {
-    "in": { "label": "Ciphertext", "tooltip": "The encrypted bytes: a whole number of 16-byte blocks" },
+    "in": {
+      "label": "Ciphertext",
+      "tooltip": "The encrypted bytes: a whole number of 16-byte blocks"
+    },
     "out": { "label": "Plaintext", "tooltip": "The decrypted bytes" }
   },
   "params": {

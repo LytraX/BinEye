@@ -209,12 +209,25 @@ void Store::throwFull(size_t n) {
     throw LimitError(engine_errors::limitMemory, std::move(v));
 }
 
+// Under mutex_: destroys the graveyard's references with the lock released
+void Store::flushGraveyard(std::unique_lock<std::mutex>& l) {
+    if (graveyard_.empty()) return;
+    std::vector<ChunkPtr> dead;
+    dead.swap(graveyard_);
+    l.unlock();
+    dead.clear();
+    l.lock();
+}
+
 // Under mutex_. Evicts, waits for other threads, asks the pressure handler, or throws LimitError.
 void Store::reserve(size_t n, std::unique_lock<std::mutex>& l) {
     auto deadline = Clock::now() + std::chrono::milliseconds(config_.waitMs);
     bool askedPressure = false;
     while (used_ + n > config_.memoryBudget) {
         if (evictOne(l)) continue;
+        // The references evictOne() kept from being dropped under the lock may be the last ones:
+        // let them go (outside the lock) before asking for more or waiting
+        flushGraveyard(l);
         if (pressure_ && !askedPressure) {
             // Drop whole values, with the lock released: their chunks' destructors take it
             PressureHandler h = pressure_;
