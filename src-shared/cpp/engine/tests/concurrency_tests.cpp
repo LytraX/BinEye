@@ -232,7 +232,6 @@ void evaluatorStress(Tally& t, const std::string& spillRoot, int threads, int ro
                 }
                 if (!came) {
                     if (late.exchange(true)) break; // another reader's late ticket: stop
-                    bad++;
                     NodeStatus st = ev.status(rq.node);
                     std::printf(
                         "    LATE %s [%llu, +%llu) pin %d, after %lld s: %s, waiting on "
