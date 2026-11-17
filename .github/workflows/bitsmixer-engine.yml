@@ -1,0 +1,236 @@
+name: BitsMixer engine
+
+# The checks of BitsMixer's engine and ops (bitsmixer-nodes.md 3.6; docs/en/architecture/bitsmixer/
+# ENGINE.md), on pull requests into feature/bitsmixer that touch the engine, the ops or this file.
+# Every step is one of scripts/bitsmixer/*.mjs, the same scripts a contributor runs locally.
+# Where it runs: the runners input of a manual run, else the repository variable RUNNERS, else
+# github (docs/en/setup/runners.md).
+
+on:
+  pull_request:
+    branches: [feature/bitsmixer]
+    paths:
+      - 'src-shared/cpp/**'
+      - 'src-shared/ops/**'
+      - '.github/workflows/bitsmixer-engine.yml'
+  workflow_dispatch:
+    inputs:
+      # No default: a run from the CLI without -f runners follows the RUNNERS variable
+      runners:
+        description: Runners (self = the self-hosted ones, docs/en/setup/runners.md)
+        type: choice
+        options: [github, self]
+      base:
+        description: The ref the version bump is checked against
+        type: string
+        default: feature/bitsmixer
+
+permissions:
+  contents: read
+
+# One run per branch or PR: a new push cancels the run it supersedes
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  EMSDK_VERSION: 7.0.0
+
+jobs:
+  # The spec, the texts, the vectors files, the format, the version bump and the licenses
+  spec:
+    name: spec
+    runs-on: ${{ (inputs.runners || vars.RUNNERS || 'github') == 'self' && 'bineye-linux' || 'ubuntu-24.04' }}
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # the version bump compares with the base
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install packages
+        run: |
+          npm ci
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang-format
+
+      - name: Setup vcpkg
+        uses: ./.github/actions/setup-vcpkg
+        with:
+          cache-key: bitsmixer-spec
+
+      - name: The spec, the texts and the vectors files
+        run: npx jest src-shared/typescript/bitsmixer
+
+      - name: op.schema.json matches the zod schema
+        run: node scripts/bitsmixer/write-op-schema.mjs --check
+
+      - name: Format
+        run: node scripts/bitsmixer/check-format.mjs
+
+      - name: The version bump
+        env:
+          BASE: ${{ github.base_ref || inputs.base }}
+        run: node scripts/bitsmixer/check-version-bump.mjs --base "origin/$BASE"
+
+      - name: Licenses
+        run: node scripts/bitsmixer/check-licenses.mjs --vcpkg "$VCPKG_ROOT"
+
+  # The engine and its tests natively, and the ops' imports
+  native:
+    name: native (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: linux
+            self: bineye-linux
+            hosted: ubuntu-22.04
+          - os: windows
+            self: bineye-windows
+            hosted: windows-2022
+    runs-on: ${{ (inputs.runners || vars.RUNNERS || 'github') == 'self' && matrix.self || matrix.hosted }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+
+      - name: Install packages (Linux)
+        if: matrix.os == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ninja-build
+
+      - name: Setup vcpkg
+        uses: ./.github/actions/setup-vcpkg
+        with:
+          cache-key: bitsmixer-${{ matrix.os }}
+
+      - name: Build
+        run: node scripts/bitsmixer/build-engine.mjs --build "$RUNNER_TEMP/engine" --vcpkg "$VCPKG_ROOT"
+
+      - name: The vectors, chunk boundaries and determinism
+        run: |
+          node scripts/bitsmixer/test-engine.mjs --build "$RUNNER_TEMP/engine" \
+            --report "$RUNNER_TEMP/report-${{ matrix.os }}.jsonl" --timeout 20
+
+      - name: No side effects in pure ops
+        run: node scripts/bitsmixer/check-op-imports.mjs --build "$RUNNER_TEMP/engine"
+
+      - name: Keep the report
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: report-${{ matrix.os }}
+          path: ${{ runner.temp }}/report-${{ matrix.os }}.jsonl
+          retention-days: 7
+
+  # The same runner in WebAssembly under Node: the same results, byte for byte; and the sizes
+  wasm:
+    name: wasm
+    needs: native
+    runs-on: ${{ (inputs.runners || vars.RUNNERS || 'github') == 'self' && 'bineye-linux' || 'ubuntu-22.04' }}
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+
+      - name: Install packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ninja-build
+
+      - name: Setup vcpkg
+        uses: ./.github/actions/setup-vcpkg
+        with:
+          cache-key: bitsmixer-wasm
+
+      - name: Setup Emscripten
+        run: |
+          git clone --quiet --depth 1 https://github.com/emscripten-core/emsdk.git "$RUNNER_TEMP/emsdk"
+          "$RUNNER_TEMP/emsdk/emsdk" install "$EMSDK_VERSION"
+          "$RUNNER_TEMP/emsdk/emsdk" activate "$EMSDK_VERSION"
+          echo "EMSDK=$RUNNER_TEMP/emsdk" >> "$GITHUB_ENV"
+
+      - name: Build
+        run: |
+          node scripts/bitsmixer/build-engine.mjs --build "$RUNNER_TEMP/wasm" --wasm \
+            --vcpkg "$VCPKG_ROOT" --installed "$RUNNER_TEMP/vcpkg-wasm"
+
+      - name: The vectors in WebAssembly
+        run: |
+          node scripts/bitsmixer/test-engine.mjs --build "$RUNNER_TEMP/wasm" \
+            --report "$RUNNER_TEMP/report-wasm.jsonl" --timeout 20
+
+      - name: Get the native report
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: report-linux
+          path: ${{ runner.temp }}
+
+      - name: Native against WebAssembly
+        run: node scripts/bitsmixer/compare-reports.mjs "$RUNNER_TEMP/report-linux.jsonl" "$RUNNER_TEMP/report-wasm.jsonl"
+
+      - name: The size each op adds to the .wasm
+        run: |
+          node scripts/bitsmixer/wasm-size.mjs --work "$RUNNER_TEMP/size" --vcpkg "$VCPKG_ROOT" \
+            --installed "$RUNNER_TEMP/vcpkg-wasm" | tee "$RUNNER_TEMP/size.txt"
+          grep '^|' "$RUNNER_TEMP/size.txt" >> "$GITHUB_STEP_SUMMARY"
+
+  # One libFuzzer + AddressSanitizer target per op, 60 s each
+  fuzz:
+    name: fuzz
+    runs-on: ${{ (inputs.runners || vars.RUNNERS || 'github') == 'self' && 'bineye-linux' || 'ubuntu-24.04' }}
+    timeout-minutes: 45
+    env:
+      CC: clang
+      CXX: clang++
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+
+      - name: Install packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ninja-build clang
+
+      - name: Setup vcpkg
+        uses: ./.github/actions/setup-vcpkg
+        with:
+          cache-key: bitsmixer-fuzz
+
+      - name: Build the fuzz targets
+        run: node scripts/bitsmixer/build-engine.mjs --build "$RUNNER_TEMP/fuzz" --fuzz --vcpkg "$VCPKG_ROOT"
+
+      - name: Fuzz each op for 60 s
+        run: node scripts/bitsmixer/fuzz.mjs --build "$RUNNER_TEMP/fuzz" --seconds 60 --max-len 4096

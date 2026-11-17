@@ -1,0 +1,88 @@
+#!/usr/bin/env node
+// Configures and builds the engine on its own (src-shared/cpp/engine), natively or for WebAssembly.
+//
+//   node scripts/bitsmixer/build-engine.mjs --build <dir> [--wasm] [--fuzz] [--exclude id,id]
+//        [--config Release] [--triplet <t>] [--vcpkg <root>] [--installed <dir>] [--target <t>]
+//
+// - vcpkg: --vcpkg or VCPKG_ROOT; the packages come from the repo's vcpkg.json ("engine" feature).
+// - Windows: run from a VS x64 developer prompt, or this script takes vcvars64.bat's environment.
+// - WebAssembly: Emscripten from EMSDK (or --emsdk), e.g. C:\Dev\emsdk with 7.0.0 active.
+// - The op table's generator runs with the Node that runs this script.
+// - --fuzz: libFuzzer + AddressSanitizer (MSVC, or clang: CC=clang CXX=clang++).
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { REPO } from './lib/ops.mjs';
+import { buildEnv, findTool, isWindows, log, parseArgs, run } from './lib/toolchain.mjs';
+
+// The machine's, not this Node's: an x64 Node under Rosetta would build for x64
+function appleSilicon() {
+  return (
+    spawnSync('sysctl', ['-n', 'hw.optional.arm64'], { encoding: 'utf8' }).stdout?.trim() === '1'
+  );
+}
+
+const a = parseArgs();
+if (!a.build) {
+  console.error('usage: build-engine.mjs --build <dir> [--wasm] [--fuzz] [--exclude ids] ...');
+  process.exit(2);
+}
+const build = path.resolve(a.build);
+const vcpkg = a.vcpkg ?? process.env.VCPKG_ROOT;
+if (!vcpkg) throw new Error('vcpkg: pass --vcpkg or set VCPKG_ROOT');
+
+const env = { ...buildEnv(), BM_NODE: process.execPath };
+const defines = [`-DCMAKE_BUILD_TYPE=${a.config ?? 'Release'}`, `-DBM_NODE=${process.execPath}`];
+const toolchain = path.join(vcpkg, 'scripts', 'buildsystems', 'vcpkg.cmake');
+defines.push(`-DCMAKE_TOOLCHAIN_FILE=${toolchain}`);
+let triplet = a.triplet;
+if (a.wasm) {
+  const emsdk = a.emsdk ?? process.env.EMSDK;
+  if (!emsdk) throw new Error('WebAssembly: pass --emsdk or set EMSDK');
+  env.EMSDK = emsdk;
+  env.EMSCRIPTEN_ROOT = path.join(emsdk, 'upstream', 'emscripten');
+  const nodeDir = fs.existsSync(path.join(emsdk, 'node'))
+    ? fs.readdirSync(path.join(emsdk, 'node')).map(d => path.join(emsdk, 'node', d, 'bin'))
+    : [];
+  env.PATH = [emsdk, env.EMSCRIPTEN_ROOT, ...nodeDir, env.PATH ?? env.Path].join(path.delimiter);
+  delete env.Path;
+  triplet ??= 'wasm32-emscripten-bm';
+  defines.push(
+    `-DVCPKG_CHAINLOAD_TOOLCHAIN_FILE=${path.join(vcpkg, 'scripts', 'toolchains', 'emscripten.cmake')}`
+  );
+} else {
+  triplet ??= isWindows
+    ? 'x64-windows'
+    : process.platform === 'darwin'
+      ? `${appleSilicon() ? 'arm64' : 'x64'}-osx`
+      : `${os.machine() === 'aarch64' ? 'arm64' : 'x64'}-linux`;
+}
+defines.push(`-DVCPKG_TARGET_TRIPLET=${triplet}`);
+if (a.installed) defines.push(`-DVCPKG_INSTALLED_DIR=${path.resolve(a.installed)}`);
+if (a.fuzz) defines.push('-DBM_ENGINE_FUZZ=ON');
+if (a.exclude) defines.push(`-DBM_OPS_EXCLUDE=${a.exclude.split(',').join(';')}`);
+
+const ninja = findTool('ninja', [
+  env.DevEnvDir &&
+    path.join(env.DevEnvDir, 'CommonExtensions', 'Microsoft', 'CMake', 'Ninja', 'ninja.exe'),
+]);
+if (ninja) defines.push(`-DCMAKE_MAKE_PROGRAM=${ninja}`);
+
+const t0 = Date.now();
+if (!fs.existsSync(path.join(build, 'CMakeCache.txt')) || a.reconfigure) {
+  const source = path.join(REPO, 'src-shared', 'cpp', 'engine');
+  const status = run(
+    'cmake',
+    ['-S', source, '-B', build, '-G', ninja ? 'Ninja' : 'Unix Makefiles', ...defines],
+    {
+      env,
+      timeoutMin: 60, // the first configure builds the vcpkg packages
+    }
+  );
+  if (status) process.exit(status);
+}
+const targets = a.target ? ['--target', ...a.target.split(',')] : [];
+const status = run('cmake', ['--build', build, ...targets], { env, timeoutMin: 30 });
+log(`build ${status ? 'FAILED' : 'done'} in ${Math.round((Date.now() - t0) / 1000)} s`);
+process.exit(status);

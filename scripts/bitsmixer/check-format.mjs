@@ -1,0 +1,49 @@
+#!/usr/bin/env node
+// Format (bitsmixer-nodes.md 3.6): clang-format (.clang-format) for the engine's and the ops' C++,
+// prettier for their JSON and TypeScript, the scripts and the workflow. --fix rewrites in place.
+//
+//   node scripts/bitsmixer/check-format.mjs [--fix]
+//
+// clang-format: on PATH, CLANG_FORMAT, or the one Visual Studio ships (VC\Tools\Llvm).
+import { spawnSync } from 'node:child_process';
+import path from 'node:path';
+import { REPO } from './lib/ops.mjs';
+import { clangFormat, log, parseArgs, run } from './lib/toolchain.mjs';
+
+const a = parseArgs();
+const files = spawnSync(
+  'git',
+  ['ls-files', '--cached', '--others', '--exclude-standard', 'src-shared/cpp', 'src-shared/ops'],
+  { cwd: REPO, encoding: 'utf8' }
+).stdout.split('\n');
+const cpp = files.filter(f => /\.(cpp|h)$/.test(f)).map(f => path.join(REPO, f));
+
+let failed = 0;
+const cf = clangFormat();
+if (!cf) {
+  console.log('clang-format not found: put it on PATH or set CLANG_FORMAT');
+  failed++;
+} else {
+  log(`clang-format: ${cpp.length} files`);
+  const status = run(cf, a.fix ? ['-i', ...cpp] : ['--dry-run', '-Werror', ...cpp], {
+    timeoutMin: 5,
+  });
+  if (status) failed++;
+}
+
+const prettier = path.join(REPO, 'node_modules', 'prettier', 'bin', 'prettier.cjs');
+const globs = [
+  'src-shared/ops/**/*.json',
+  'src-shared/typescript/bitsmixer/**/*.ts',
+  'scripts/bitsmixer/**/*.mjs',
+  '.github/workflows/bitsmixer-engine.yml',
+];
+log('prettier');
+const status = run(process.execPath, [prettier, a.fix ? '--write' : '--check', ...globs], {
+  timeoutMin: 5,
+  cwd: REPO,
+  env: process.env,
+});
+if (status) failed++;
+console.log(failed ? 'format: FAILED' : 'format: ok');
+process.exit(failed ? 1 : 0);

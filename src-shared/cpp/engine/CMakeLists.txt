@@ -54,17 +54,20 @@ set(BM_OPS_DIR "${BM_REPO}/src-shared/ops")
 set(BM_GEN_DIR "${CMAKE_CURRENT_BINARY_DIR}/gen")
 file(GLOB_RECURSE BM_OP_JSON CONFIGURE_DEPENDS "${BM_OPS_DIR}/*/op.json")
 file(GLOB_RECURSE BM_OP_TEXTS CONFIGURE_DEPENDS "${BM_OPS_DIR}/*/texts.en.json")
-file(GLOB_RECURSE BM_OP_SOURCES CONFIGURE_DEPENDS "${BM_OPS_DIR}/*.cpp")
 file(GLOB BM_GENERATOR CONFIGURE_DEPENDS "${BM_REPO}/scripts/bitsmixer/gen-op-table.mjs"
      "${BM_REPO}/scripts/bitsmixer/lib/*.mjs")
 
-# The ops in the table, for the per-op targets
+# The ops in the table (an excluded op's sources aren't built), for the per-op targets
 set(BM_OP_IDS "")
+set(BM_OP_SOURCES "")
 foreach(f IN LISTS BM_OP_JSON)
   file(READ "${f}" _json)
   string(JSON _id GET "${_json}" id)
   if(NOT _id IN_LIST BM_OPS_EXCLUDE)
     list(APPEND BM_OP_IDS "${_id}")
+    get_filename_component(_dir "${f}" DIRECTORY)
+    file(GLOB _sources CONFIGURE_DEPENDS "${_dir}/*.cpp")
+    list(APPEND BM_OP_SOURCES ${_sources})
   endif()
 endforeach()
 list(SORT BM_OP_IDS)
@@ -149,7 +152,7 @@ endif()
 
 # A static library: an op left out of the table isn't linked (the size report relies on it). The
 # import check lists this library's objects' imports (scripts/bitsmixer/check-op-imports.mjs).
-add_library(bm_engine_ops STATIC ${BM_OP_SOURCES})
+add_library(bm_engine_ops STATIC ${BM_OP_SOURCES} "${BM_GEN_DIR}/bm_ops_gen.h")
 bm_settings(bm_engine_ops)
 add_dependencies(bm_engine_ops bm_ops_generated)
 target_include_directories(bm_engine_ops PUBLIC "${BM_GEN_DIR}")
