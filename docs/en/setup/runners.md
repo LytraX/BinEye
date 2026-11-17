@@ -95,6 +95,21 @@ jobs' `sudo apt-get` and `sudo snapcraft` need, and runs nothing else.
   image: `git curl ca-certificates zip unzip tar xz-utils jq openssl sudo build-essential cmake`
   (what GitHub's image has and the jobs or vcpkg's bootstrap assume). The jobs install the rest
   themselves (`ninja-build`, `pkg-config`, the GTK and WebKitGTK dev packages).
+  - **clang-20 beside the system's clang 14** (2026-11-17), for BitsMixer's fuzz job: Ubuntu
+    22.04's clang 14 has an AddressSanitizer that can die as it starts on WSL's kernel
+    (`vm.mmap_rnd_bits = 32`; fixed in LLVM 18). From LLVM's own repository, as root
+    (`wsl -d BinEyeLinux -u root`):
+
+    ```sh
+    install -d -m 0755 /etc/apt/keyrings
+    curl -fsSL https://apt.llvm.org/llvm-snapshot.gpg.key -o /etc/apt/keyrings/apt.llvm.org.asc
+    echo "deb [signed-by=/etc/apt/keyrings/apt.llvm.org.asc] https://apt.llvm.org/jammy/ llvm-toolchain-jammy-20 main" \
+      > /etc/apt/sources.list.d/llvm-20.list
+    apt-get update && apt-get install -y --no-install-recommends clang-20 libclang-rt-20-dev lld-20
+    ```
+
+    The key's fingerprint is `6084 F3CF 814B 57C1 CF12 EFD5 15CF 4D18 AF4F 7421`. Jobs call it by
+    name (`clang-20`); `clang` stays 14, and gcc, glibc and the AppImage build don't change.
 - `BinEyeSnap`: the runner in `/home/runner/actions-runner/`, with no vcpkg cache (the snap job
   builds nothing). snapd keeps snapcraft and the gnome build and content snaps between runs, so a
   warm pack takes seconds.
