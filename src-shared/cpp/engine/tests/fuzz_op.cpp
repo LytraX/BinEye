@@ -61,13 +61,27 @@ RawParam pickParam(const ParamSpec& s, Reader& r) {
     }
 }
 
+Store* gStore = nullptr;
+
+// At exit (libFuzzer ends a timed run with exit()), the store closes: its spill file goes and its
+// folder with it. Every input's values are gone by then; if one weren't, the folder stays for the
+// next start's sweep rather than the store aborting on a live chunk.
+void closeStore() {
+    if (gStore && gStore->stats().chunksLive == 0) {
+        delete gStore;
+        gStore = nullptr;
+    }
+}
+
 Store& store() {
     static Store* s = [] {
         StoreConfig c;
         c.memoryBudget = 4u << 20; // small: spill and the limits get exercised
         c.chunkSize = 64u << 10;
         c.spillLimit = 64u << 20;
-        return new Store(c);
+        gStore = new Store(c);
+        std::atexit(closeStore);
+        return gStore;
     }();
     return *s;
 }
