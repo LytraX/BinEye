@@ -80,11 +80,18 @@ endforeach()
 list(SORT BM_OP_IDS)
 string(REPLACE ";" "," _exclude "${BM_OPS_EXCLUDE}")
 
+# The set of ops, rewritten only when it changes: removing an op folder changes no remaining
+# op.json, so without it the table would keep the removed op
+file(CONFIGURE OUTPUT "${BM_GEN_DIR}/bm_ops_list.txt"
+     CONTENT "${BM_OP_JSON}
+${BM_OPS_EXCLUDE}
+")
+
 add_custom_command(
   OUTPUT "${BM_GEN_DIR}/bm_ops_gen.h" "${BM_GEN_DIR}/bm_ops_table.cpp"
   COMMAND "${BM_NODE}" "${BM_REPO}/scripts/bitsmixer/gen-op-table.mjs" --out "${BM_GEN_DIR}"
           --ops "${BM_OPS_DIR}" --exclude "${_exclude}"
-  DEPENDS ${BM_OP_JSON} ${BM_OP_TEXTS} ${BM_GENERATOR}
+  DEPENDS ${BM_OP_JSON} ${BM_OP_TEXTS} ${BM_GENERATOR} "${BM_GEN_DIR}/bm_ops_list.txt"
   COMMENT "Generating the BitsMixer op table"
   VERBATIM)
 add_custom_target(bm_ops_generated DEPENDS "${BM_GEN_DIR}/bm_ops_gen.h" "${BM_GEN_DIR}/bm_ops_table.cpp")

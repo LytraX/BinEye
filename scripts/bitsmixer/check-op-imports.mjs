@@ -75,8 +75,9 @@ function imports() {
   } else {
     const r = run('nm', ['-A', '-u', '-C', lib], { quiet: true });
     for (const line of r.stdout.split('\n')) {
-      // "<lib>:<object>:                 U <name>" (GNU) or "<lib>:<object>: U <name>" (macOS)
-      const hit = line.match(/^.*?:([^:]+\.o(?:bj)?):\s+U\s+(.+)$/);
+      // "<lib>:<object>:                 U <name>" (GNU) or "<lib>:<object>: <name>" (macOS,
+      // whose nm -u leaves out the U)
+      const hit = line.match(/^.*?:([^:/]+\.o(?:bj)?):\s+(?:U\s+)?(.+)$/);
       if (!hit) continue;
       if (!byObject.has(hit[1])) byObject.set(hit[1], []);
       byObject.get(hit[1]).push(hit[2].trim());
@@ -85,13 +86,17 @@ function imports() {
   return byObject;
 }
 
+// A C symbol's plain name: without Windows' DLL import prefix (__imp_) and without the leading
+// underscores of macOS and of the CRT's own names (_time64, _wfopen)
+const plain = s => s.replace(/^__imp_/, '').replace(/^_+/, '');
+
 const byObject = imports();
 let refused = 0;
 for (const [object, syms] of byObject) {
   log(`${object}: ${syms.length} imports`);
   for (const s of syms) {
     for (const [what, re] of REFUSED) {
-      if (re.test(s)) {
+      if (re.test(s) || re.test(plain(s))) {
         console.log(`  REFUSED (${what}): ${s}`);
         refused++;
       }
