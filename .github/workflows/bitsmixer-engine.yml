@@ -1,7 +1,8 @@
 name: BitsMixer engine
 
 # The checks of BitsMixer's engine and ops (bitsmixer-nodes.md 3.6; docs/en/architecture/bitsmixer/
-# ENGINE.md), on pull requests into feature/bitsmixer that touch the engine, the ops or this file.
+# ENGINE.md), on pushes to feature/bitsmixer and pull requests into it that touch the engine, the
+# ops, their scripts or this file.
 # Every step is one of scripts/bitsmixer/*.mjs, the same scripts a contributor runs locally.
 # Where it runs: the runners input of a manual run, else the repository variable RUNNERS, else
 # github (docs/en/setup/runners.md).
@@ -12,6 +13,15 @@ on:
     paths:
       - 'src-shared/cpp/**'
       - 'src-shared/ops/**'
+      - '.github/workflows/bitsmixer-engine.yml'
+  # Agents commit on the branch directly, so its pushes run the checks too. (workflow_dispatch
+  # only works once the file is on the default branch.)
+  push:
+    branches: [feature/bitsmixer]
+    paths:
+      - 'src-shared/cpp/**'
+      - 'src-shared/ops/**'
+      - 'scripts/bitsmixer/**'
       - '.github/workflows/bitsmixer-engine.yml'
   workflow_dispatch:
     inputs:
@@ -75,10 +85,22 @@ jobs:
       - name: Format
         run: node scripts/bitsmixer/check-format.mjs
 
+      # Against the PR's base, the manual run's base, or on a push the commit before it. A push
+      # that creates the branch has no commit before it (all zeros): nothing to compare.
       - name: The version bump
         env:
           BASE: ${{ github.base_ref || inputs.base }}
-        run: node scripts/bitsmixer/check-version-bump.mjs --base "origin/$BASE"
+          BEFORE: ${{ github.event_name == 'push' && github.event.before || '' }}
+        run: |
+          if [ -n "$BEFORE" ]; then
+            if [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then
+              echo "A new branch: no commit before this push to compare with"
+              exit 0
+            fi
+            node scripts/bitsmixer/check-version-bump.mjs --base "$BEFORE"
+          else
+            node scripts/bitsmixer/check-version-bump.mjs --base "origin/$BASE"
+          fi
 
       - name: Licenses
         run: node scripts/bitsmixer/check-licenses.mjs --vcpkg "$VCPKG_ROOT"
