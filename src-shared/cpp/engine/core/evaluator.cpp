@@ -159,6 +159,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
     uint64_t nextTicket = 1, nextOrder = 1, nextRun = 1;
     size_t running = 0;
     bool closing = false;
+    EvaluatorHooks hooks; // tests only
 
     std::unordered_map<ValueKey, EvaluatorCounters, ValueKeyHash> counts; // by op run key
     EvaluatorCounters total;
@@ -394,7 +395,12 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             r->input = true;
             return r;
         }
-        if (auto it = runs.find(*vk); it != runs.end()) return it->second;
+        if (auto it = runs.find(*vk); it != runs.end()) {
+            // A run whose job is cancelled, but still in its slice, ends without a value: a new
+            // job makes it instead (the cancelled one leaves the new run in the table)
+            const RunPtr& r = it->second;
+            if (!r->job || !r->job->cancel.cancelled()) return r;
+        }
         // From the cache (a value cut at a limit is cached under its key, which has the limits)
         Rope value;
         if (cache.get(*vk, value)) {
@@ -600,7 +606,14 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         std::vector<std::weak_ptr<Job>> still;
         for (auto& w : r.waiters) {
             auto j = w.lock();
-            if (!j || j->phase != Job::Phase::Waiting || j->waitingOn.get() != &r) continue;
+            if (!j || j->waitingOn.get() != &r) continue;
+            if (j->phase == Job::Phase::Running) {
+                // Still in the slice that began the wait: runSlice looks at the run again as the
+                // slice ends, and the job stays a waiter for what comes after
+                still.push_back(w);
+                continue;
+            }
+            if (j->phase != Job::Phase::Waiting) continue;
             if (!ended && !j->waitingMain) {
                 still.push_back(w);
                 continue;
@@ -609,6 +622,27 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             j->waitingOn.reset();
         }
         r.waiters.swap(still);
+    }
+
+    // A run its job gave up (a cancel, a truncation, or a fused run's failure after it), no longer
+    // in the table: nothing will finish it. A job that reads it plans it again (refresh).
+    static bool givenUp(const Run& r) { return !r.complete && !r.failed && !r.job && !r.input; }
+
+    // Under mu. Replaces a given-up input run with the run that makes its value now: in progress,
+    // from the cache, or a new job's. False if no node in the graph gives its key any more.
+    bool refresh(RunPtr& r) {
+        if (!r || !givenUp(*r)) return true;
+        RunPtr again;
+        if (graph.node(r->node)) {
+            auto k = valueKey(r->node, r->port);
+            if (k && *k == r->key) again = plan(r->node, r->port);
+        }
+        for (auto it = outKeys.begin(); !again && it != outKeys.end(); ++it) {
+            if (it->second == r->key) again = plan(it->first.first, it->first.second);
+        }
+        if (!again) return false;
+        r = again;
+        return true;
     }
 
     // The runs live tickets still need, through the jobs that make them
@@ -669,8 +703,10 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                 if (r->complete || r->failed) continue;
                 r->job.reset();
                 auto it = runs.find(r->key);
-                if (it != runs.end() && it->second == r) runs.erase(it);
-                if (cancelled) cancelledKeys[r->key] = true;
+                bool current = it != runs.end() && it->second == r;
+                if (current) runs.erase(it);
+                // A newer run of the key (planned after this job's cancel) goes on: not cancelled
+                if (cancelled && (current || it == runs.end())) cancelledKeys[r->key] = true;
                 wakeWaiters(*r);
                 failTickets(*r, nullptr, cancelled);
             }
@@ -717,7 +753,13 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         r->failure = f;
         r->produced = Rope();
         r->job.reset();
-        runs[r->key] = r;
+        // The failure stays in the table for later requests, unless a newer run of the key (planned
+        // after this job's cancel) is going on
+        auto it = runs.find(r->key);
+        if (it == runs.end())
+            runs.emplace(r->key, r);
+        else if (!it->second->job || it->second->job->cancel.cancelled())
+            it->second = r;
         wakeWaiters(*r);
         failTickets(*r, &f, false);
     }
@@ -841,6 +883,8 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
 
     size_t runSlice(size_t maxChunks) override {
         JobPtr job;
+        EvaluatorHooks hooked;
+        std::vector<NodeId> nodes;
         {
             std::lock_guard<std::mutex> l(mu);
             if (closing) return 0;
@@ -854,7 +898,12 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             if (!job) return 0;
             job->phase = Job::Phase::Running;
             ++running;
+            if (hooks.sliceStart || hooks.sliceEnd) {
+                hooked = hooks;
+                for (auto& st : job->stages) nodes.push_back(st->node);
+            }
         }
+        if (hooked.sliceStart) hooked.sliceStart(nodes);
         size_t used = 0;
         StepResult res = StepResult::Finished;
         try {
@@ -872,6 +921,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             }
             res = StepResult::Finished;
         }
+        if (hooked.sliceEnd) hooked.sliceEnd(nodes);
         {
             std::lock_guard<std::mutex> l(mu);
             --running;
@@ -959,6 +1009,20 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         // Inputs: the other inputs (and, for a whole op, the main one) must be finished
         {
             std::lock_guard<std::mutex> l(mu);
+            if (j.cancel.cancelled()) {
+                abandon(j, 0, true);
+                return StepResult::Finished;
+            }
+            // Inputs another job gave up are planned again: waiting on them would never end
+            for (size_t i = 0; i < j.stages.size(); ++i) {
+                Stage& st = *j.stages[i];
+                bool ok = i != 0 || refresh(st.main);
+                for (auto& [_, r] : st.sides) ok = ok && (st.begun || refresh(r));
+                if (!ok) {
+                    abandon(j, 0, true); // its input left the graph: so has it, by its key
+                    return StepResult::Finished;
+                }
+            }
             for (size_t i = 0; i < j.stages.size(); ++i) {
                 Stage& st = *j.stages[i];
                 if (st.begun) continue;
@@ -1802,12 +1866,26 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                 for (auto& x : rd->second) l += " " + x;
             }
             if (!r->waiters.empty()) {
+                // The same waiter many times in a row: once, with its count
                 l += "; waiters";
+                std::string last;
+                size_t times = 0;
+                auto flush = [&] {
+                    if (times) l += " " + last + (times > 1 ? " x" + std::to_string(times) : "");
+                };
                 for (auto& w : r->waiters) {
                     auto j = w.lock();
-                    l += " " + (j ? jobName(j.get()) + "(" + phaseName(j->phase) + ")"
-                                  : std::string("gone"));
+                    std::string name = j ? jobName(j.get()) + "(" + phaseName(j->phase) + ")"
+                                         : std::string("gone");
+                    if (name == last) {
+                        ++times;
+                        continue;
+                    }
+                    flush();
+                    last = name;
+                    times = 1;
                 }
+                flush();
             }
             if (!r->tickets.empty()) {
                 l += "; tickets";
@@ -1997,6 +2075,11 @@ std::string Evaluator::describe(uint64_t ms) const {
         std::this_thread::sleep_for(std::chrono::milliseconds(1));
     }
     return core_->describeLocked();
+}
+
+void Evaluator::setHooks(EvaluatorHooks hooks) {
+    std::lock_guard<std::mutex> l(core_->mu);
+    core_->hooks = std::move(hooks);
 }
 
 Cache& Evaluator::cache() {

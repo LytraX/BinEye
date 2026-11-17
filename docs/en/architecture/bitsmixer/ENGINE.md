@@ -194,6 +194,12 @@ run is cut where a value is shared or named. Finished values are stored under bo
   nodes changed keeps its first ones.
 - **Cancel:** a ticket's `cancel()` cancels the work no other request needs. Ops check the token
   once per chunk, so a cancel lands within a chunk (14.5.2: under 50 ms).
+- **Work given up is planned again.** A run its job gave up (cancelled, or before a fused run's
+  failure) is left unfinished, and nothing will finish it. A request never joins a run whose job is
+  already cancelled: a new job makes the value. A job that reads a run given up plans it again (in
+  progress, from the cache, or a new job) before it waits on it. A job waiting on all of a run stays
+  its waiter while the slice that began the wait ends (task 107 fix 1: the concurrency suite hung on
+  the first of these).
 - **States** (`NodeStatus`, for 4.4 and 4.5): *running*, *waiting* (on another node, named), *partial*
   (a prefix done, paused until more is asked for), *done*, *cut* (at a limit, below), *error* (with
   its key, its values and the node it came from), *cancelled*, *stale* (it had a value, its inputs
@@ -352,13 +358,19 @@ The graph suite (`--graphs`, in the default run):
   expected values come from Node, never from the engine (`scripts/bitsmixer/graph-oracle.mjs`);
   generated inputs (`lazy`) are read on demand, so a 2 GiB input costs nothing until it's read;
 - **the evaluator's own tests:** states while a run goes (waiting on another node, progress), a pump
-  that stops at its budget, priorities, a stale request, a pinned window under pressure;
+  that stops at its budget, priorities, a stale request, a pinned window under pressure; and the
+  orders between threads that once lost a request, forced with `EvaluatorHooks` (a test blocks a
+  slice as it starts or ends): a request while a cancelled run is in its slice, a waiter published to
+  during its slice, and an input a failed fused run gave up;
 - **the trimmed OpenSSL's algorithms**: the same set on every platform.
 
 The concurrency suite (`--concurrency`, opt-in): eight threads on the store and the value pool, then
 six threads of requests (random windows, pins, priorities, cancels) on the evaluator while another
 thread edits the graph, both in budgets small enough that everything spills and is evicted. Every
-byte read back is checked. It's what the sanitizer builds run.
+byte read back is checked. It's what the sanitizer builds run. A ticket late by 30 s fails it at once
+and prints the evaluator's state (`Evaluator::describe()`: every job and its phase, every run with
+its job, readers, waiters and tickets); a watchdog ends the process if the shutdown then takes over
+90 s, so a hang shows as this test's failure, not as CI's deadline.
 
 ### Benchmarks
 

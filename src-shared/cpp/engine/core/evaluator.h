@@ -25,6 +25,7 @@
 
 #include <condition_variable>
 #include <cstdint>
+#include <functional>
 #include <map>
 #include <memory>
 #include <mutex>
@@ -107,6 +108,13 @@ private:
 };
 using TicketPtr = std::shared_ptr<Ticket>;
 
+// For tests: called on the executor's thread as each slice of a job starts and as it ends (before
+// the slice's outcome is taken in), outside the evaluator's lock, with the nodes of the job's
+// stages. A test blocks in them to drive threads into an order it wants.
+struct EvaluatorHooks {
+    std::function<void(const std::vector<NodeId>& nodes)> sliceStart, sliceEnd;
+};
+
 struct EvaluatorCounters {
     uint64_t runs = 0;  // op runs started (a fused run counts each of its nodes)
     uint64_t hits = 0;  // values found in the cache instead of running
@@ -143,6 +151,8 @@ public:
     // its node, job, readers, waiters and tickets, the pending tickets and the generation. Waits up
     // to `ms` for the lock (a stuck slice may hold it), then says so instead.
     std::string describe(uint64_t ms = 2000) const;
+    // Tests only (EvaluatorHooks)
+    void setHooks(EvaluatorHooks hooks);
 
     Cache& cache();
     Store& store();
