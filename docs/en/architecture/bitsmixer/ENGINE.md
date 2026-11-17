@@ -167,6 +167,6 @@ What the builds need:
 - **For WebAssembly:** Emscripten 7.0.0 (`EMSDK`).
 - **For the fuzz targets:** MSVC, or clang (`CC=clang CXX=clang++`).
 
-**The desktop app:** the root `CMakeLists.txt` builds the engine when `BINEYE_ENGINE` is on (the
-default on `feature/bitsmixer`), and adds the `engine` feature to vcpkg's install. With it off, the
-desktop app builds as before.
+**The desktop app:** the root `CMakeLists.txt` builds the engine when `BINEYE_ENGINE` is on, and
+adds the `engine` feature to vcpkg's install. It's off by default until the desktop host links the
+engine; with it off, the desktop app builds as before and needs no Node.

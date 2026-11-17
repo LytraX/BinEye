@@ -23,7 +23,10 @@ set(CMAKE_OSX_DEPLOYMENT_TARGET "${BINEYE_MACOS_DEPLOYMENT_TARGET}" CACHE STRING
 # BitsMixer's engine library (src-shared/cpp/engine), with its vcpkg feature "engine". Off, the
 # desktop app builds exactly as on master. Set before project(): vcpkg installs the manifest's
 # features when the toolchain runs there.
-option(BINEYE_ENGINE "Build BitsMixer's engine library (needs Node at build time)" ON)
+# Off by default until the desktop host links the engine: building a library nothing uses would
+# only slow every desktop build and make it need Node. The engine's own checks build it on its own
+# (scripts/bitsmixer/build-engine.mjs).
+option(BINEYE_ENGINE "Build BitsMixer's engine library (needs Node at build time)" OFF)
 if(BINEYE_ENGINE)
   list(APPEND VCPKG_MANIFEST_FEATURES engine)
 endif()

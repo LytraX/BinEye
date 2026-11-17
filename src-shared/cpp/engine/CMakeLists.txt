@@ -1,7 +1,8 @@
 # BitsMixer's engine library (docs/en/architecture/bitsmixer/ENGINE.md).
 #
 # Built two ways:
-# - from the root CMakeLists.txt, behind BINEYE_ENGINE (on by default on feature/bitsmixer);
+# - from the root CMakeLists.txt, behind BINEYE_ENGINE (off by default until the desktop host
+#   links the engine);
 # - on its own, for its tests, the fuzz targets and WebAssembly:
 #     cmake -S src-shared/cpp/engine -B <dir> -G Ninja -DCMAKE_BUILD_TYPE=Release
 #           -DCMAKE_TOOLCHAIN_FILE=<vcpkg>/scripts/buildsystems/vcpkg.cmake [-DBM_NODE=<node>]
