@@ -1,0 +1,431 @@
+#include "store.h"
+
+#include <algorithm>
+#include <chrono>
+#include <cstdio>
+#include <cstdlib>
+#include <random>
+
+namespace bm {
+
+using Clock = std::chrono::steady_clock;
+
+static constexpr size_t kAlign = 4096; // chunk buffers and spill extents
+static size_t roundUp(size_t n) {
+    return (n + kAlign - 1) / kAlign * kAlign;
+}
+
+// ---- Chunk --------------------------------------------------------------------------------------
+
+Chunk::~Chunk() {
+    store_->destroyed(this);
+}
+
+ChunkHash Chunk::hash() {
+    if (hashed_.load()) return hash_;
+    // A source chunk: hashed when it's first read
+    ChunkPin pin(self_.lock());
+    return hash_;
+}
+
+bool Chunk::resident() const {
+    std::lock_guard<std::mutex> l(store_->mutex_);
+    return data_ != nullptr;
+}
+
+// ---- ChunkPin -----------------------------------------------------------------------------------
+
+ChunkPin::ChunkPin(ChunkPtr c) : chunk_(std::move(c)) {
+    if (chunk_) data_ = chunk_->store_->pin(chunk_.get());
+}
+
+ChunkPin& ChunkPin::operator=(ChunkPin&& o) noexcept {
+    if (this != &o) {
+        reset();
+        chunk_ = std::move(o.chunk_);
+        data_ = o.data_;
+        o.data_ = nullptr;
+    }
+    return *this;
+}
+
+void ChunkPin::reset() {
+    if (!chunk_) return;
+    chunk_->store_->unpin(chunk_.get());
+    chunk_.reset(); // may destroy it, outside the store's lock
+    data_ = nullptr;
+}
+
+// ---- ChunkWriter --------------------------------------------------------------------------------
+
+// Destroys the references dropped under the lock, once it's released
+struct GraveyardGuard {
+    std::vector<ChunkPtr> dead;
+    ~GraveyardGuard() { dead.clear(); }
+};
+
+ChunkWriter::ChunkWriter(Store& s, size_t capacity) {
+    size_t reserved = roundUp(std::max<size_t>(capacity, 1));
+    GraveyardGuard g;
+    {
+        std::unique_lock<std::mutex> l(s.mutex_);
+        try {
+            s.reserve(reserved, l);
+        } catch (...) {
+            g.dead.swap(s.graveyard_);
+            throw;
+        }
+        s.stats_.chunksLive++;
+        s.stats_.chunksResident++;
+        g.dead.swap(s.graveyard_);
+    }
+    uint8_t* p = plat::chunkAlloc(reserved);
+    if (!p) {
+        std::lock_guard<std::mutex> l(s.mutex_);
+        s.used_ -= reserved;
+        s.stats_.chunksLive--;
+        s.stats_.chunksResident--;
+        s.released_.notify_all();
+        throw LimitError(engine_errors::outOfMemory, {{"size", byteCount(reserved)}});
+    }
+    auto* c = new Chunk(&s);
+    c->data_ = p;
+    c->reserved_ = reserved;
+    c->pins_ = 1; // the writer's
+    chunk_ = s.adopt(c);
+    data_ = p;
+    capacity_ = capacity;
+}
+
+ChunkPin ChunkWriter::seal(size_t size) {
+    Chunk* c = chunk_.get();
+    c->size_ = std::min(size, capacity_);
+    c->store_->hashChunk(c, data_);
+    ChunkPin pin; // takes over the writer's pin
+    pin.chunk_ = std::move(chunk_);
+    pin.data_ = data_;
+    data_ = nullptr;
+    return pin;
+}
+
+// ---- Store --------------------------------------------------------------------------------------
+
+Store::Store(const StoreConfig& config) : config_(config) {
+#ifdef __EMSCRIPTEN__
+    config_.spill = false;
+#endif
+    if (config_.chunkSize == 0) config_.chunkSize = kDefaultChunkSize;
+    if (config_.spillRoot.empty()) config_.spillRoot = plat::tempDir();
+    stats_.budget = config_.memoryBudget;
+    if (config_.spill) {
+        sweepStaleSpill(config_.spillRoot);
+        openSpill();
+    }
+}
+
+Store::~Store() {
+    if (stats_.chunksLive != 0) {
+        // A chunk that outlives its store would free into a dead store: a bug, stopped here
+        std::fprintf(stderr, "bm::Store destroyed with %llu live chunks\n",
+                     static_cast<unsigned long long>(stats_.chunksLive));
+        std::abort();
+    }
+    if (spill_.ok()) plat::closeFile(spill_);
+    plat::releaseLock(spillLock_);
+    spillLock_ = nullptr;
+    if (!spillFolder_.empty()) plat::removeTree(spillFolder_);
+}
+
+ChunkPtr Store::adopt(Chunk* c) {
+    ChunkPtr p(c);
+    c->self_ = p;
+    return p;
+}
+
+void Store::openSpill() {
+    std::random_device rd;
+    char tag[16];
+    std::snprintf(tag, sizeof tag, "%08x", rd());
+    spillFolder_ = config_.spillRoot + "/bm-spill-" + std::to_string(plat::processId()) + "-" + tag;
+    plat::makeDir(spillFolder_);
+    // The lock marks the folder as alive; the OS drops it when this process ends, crashed or not
+    spillLock_ = plat::holdLock(spillFolder_ + "/lock");
+    spill_ = plat::openFile(spillFolder_ + "/spill.bin", plat::OpenMode::CreateTempDeleteOnClose);
+    if (!spill_.ok() || !spillLock_) {
+        // No spill: the store works in memory only, and says so in its limit errors
+        if (spill_.ok()) plat::closeFile(spill_);
+        plat::releaseLock(spillLock_);
+        spillLock_ = nullptr;
+        plat::removeTree(spillFolder_);
+        spillFolder_.clear();
+        config_.spill = false;
+    }
+}
+
+std::vector<std::string> Store::sweepStaleSpill(const std::string& root) {
+    std::vector<std::string> removed;
+    for (auto& name : plat::listDir(root)) {
+        if (name.rfind("bm-spill-", 0) != 0) continue;
+        std::string folder = root + "/" + name;
+        if (plat::lockIsFree(folder + "/lock") && plat::removeTree(folder)) removed.push_back(name);
+    }
+    return removed;
+}
+
+void Store::setPressureHandler(PressureHandler h) {
+    std::lock_guard<std::mutex> l(mutex_);
+    pressure_ = std::move(h);
+}
+
+StoreStats Store::stats() {
+    std::lock_guard<std::mutex> l(mutex_);
+    StoreStats s = stats_;
+    s.used = used_;
+    s.peak = peak_;
+    s.spillFileBytes = spillEnd_;
+    s.spillLiveBytes = spillLive_;
+    return s;
+}
+
+void Store::hashChunk(Chunk* c, const uint8_t* data) {
+    c->hash_ = hasher_.hash(data, c->size_);
+    c->hashed_.store(true);
+}
+
+void Store::lruRemove(Chunk* c) {
+    if (!c->inLru_) return;
+    lru_.erase(c->lruIt_);
+    c->inLru_ = false;
+}
+
+void Store::throwFull(size_t n) {
+    std::vector<ErrorValue> v = {{"needed", byteCount(n)},
+                                 {"budget", byteCount(config_.memoryBudget)}};
+    if (!config_.spill) throw LimitError(engine_errors::limitSpillOff, std::move(v));
+    if (spillEnd_ + roundUp(n) > config_.spillLimit && freeExtents_[roundUp(n)].empty()) {
+        v.push_back({"spillLimit", byteCount(config_.spillLimit)});
+        throw LimitError(engine_errors::limitSpill, std::move(v));
+    }
+    throw LimitError(engine_errors::limitMemory, std::move(v));
+}
+
+// Under mutex_. Evicts, waits for other threads, asks the pressure handler, or throws LimitError.
+void Store::reserve(size_t n, std::unique_lock<std::mutex>& l) {
+    auto deadline = Clock::now() + std::chrono::milliseconds(config_.waitMs);
+    bool askedPressure = false;
+    while (used_ + n > config_.memoryBudget) {
+        if (evictOne(l)) continue;
+        if (pressure_ && !askedPressure) {
+            // Drop whole values, with the lock released: their chunks' destructors take it
+            PressureHandler h = pressure_;
+            stats_.pressureCalls++;
+            l.unlock();
+            bool freed;
+            {
+                std::lock_guard<std::mutex> pl(pressureMutex_);
+                freed = h(n);
+            }
+            l.lock();
+            if (freed) continue;
+            askedPressure = true;
+        }
+        if (Clock::now() < deadline) {
+            released_.wait_for(l, std::chrono::milliseconds(5));
+            continue;
+        }
+        throwFull(n);
+    }
+    used_ += n;
+    if (used_ > peak_) peak_ = used_;
+}
+
+// Under mutex_ (released while a spill copy is written). Evicts the least recently used chunk that
+// can go; false if none can.
+bool Store::evictOne(std::unique_lock<std::mutex>& l) {
+    for (auto it = lru_.end(); it != lru_.begin();) {
+        --it;
+        Chunk* c = *it;
+        ChunkPtr keep = c->self_.lock();
+        if (!keep) continue; // being destroyed: its destructor releases its memory
+        if (c->pins_ || !c->data_ || c->loading_) {
+            graveyard_.push_back(std::move(keep));
+            continue;
+        }
+        bool reloadable = c->source_ || c->spillOffset_ >= 0;
+        if (!reloadable) {
+            if (!config_.spill) {
+                graveyard_.push_back(std::move(keep));
+                continue;
+            }
+            size_t len = roundUp(c->size_);
+            int64_t off = allocExtent(len);
+            if (off < 0) { // the spill is at its cap
+                graveyard_.push_back(std::move(keep));
+                continue;
+            }
+            // Written with the lock released; a temporary pin keeps the chunk in memory
+            lruRemove(c);
+            c->pins_++;
+            l.unlock();
+            bool ok = plat::writeAt(spill_, static_cast<uint64_t>(off), c->data_, len);
+            l.lock();
+            c->pins_--;
+            if (!ok) {
+                freeExtent(off, len);
+                graveyard_.push_back(std::move(keep));
+                return false;
+            }
+            c->spillOffset_ = off;
+            c->spillLength_ = len;
+            stats_.spillWrites++;
+            stats_.spillWriteBytes += len;
+            if (c->pins_) { // pinned again meanwhile: it stays, now with a copy on disk
+                graveyard_.push_back(std::move(keep));
+                return true;
+            }
+        } else {
+            lruRemove(c);
+            if (c->source_) stats_.sourceDrops++;
+        }
+        plat::chunkFree(c->data_, c->reserved_);
+        c->data_ = nullptr;
+        used_ -= c->reserved_;
+        c->reserved_ = 0;
+        stats_.evictions++;
+        stats_.chunksResident--;
+        released_.notify_all();
+        graveyard_.push_back(std::move(keep));
+        return true;
+    }
+    return false;
+}
+
+ChunkPtr Store::sourceChunk(const plat::File& f, uint64_t offset, size_t length) {
+    auto* c = new Chunk(this);
+    c->size_ = length;
+    c->source_ = &f;
+    c->sourceOffset_ = offset;
+    {
+        std::lock_guard<std::mutex> l(mutex_);
+        stats_.chunksLive++;
+    }
+    return adopt(c);
+}
+
+const uint8_t* Store::pin(Chunk* c) {
+    GraveyardGuard g; // before the lock: what it holds is destroyed after the lock is released
+    std::unique_lock<std::mutex> l(mutex_);
+    released_.wait(l, [c] { return !c->loading_; });
+    if (c->data_) {
+        lruRemove(c);
+        c->pins_++;
+        return c->data_;
+    }
+    // Bring it back, from its input file or its spill copy
+    c->loading_ = true;
+    size_t need = roundUp(c->size_);
+    try {
+        reserve(need, l);
+    } catch (...) {
+        c->loading_ = false;
+        released_.notify_all();
+        g.dead.swap(graveyard_);
+        throw;
+    }
+    g.dead.swap(graveyard_);
+    l.unlock();
+    uint8_t* buf = plat::chunkAlloc(need);
+    bool ok = false;
+    if (buf) {
+        if (c->source_)
+            ok = plat::readAt(*c->source_, c->sourceOffset_, buf, c->size_);
+        else
+            ok = plat::readAt(spill_, static_cast<uint64_t>(c->spillOffset_), buf, c->spillLength_);
+    }
+    // A source chunk read for the first time is hashed before anyone else can use it
+    if (ok && !c->hashed_.load()) hashChunk(c, buf);
+    l.lock();
+    c->loading_ = false;
+    released_.notify_all();
+    if (!ok) {
+        if (buf) plat::chunkFree(buf, need);
+        used_ -= need;
+        if (!buf) throw LimitError(engine_errors::outOfMemory, {{"size", byteCount(need)}});
+        throw EngineError(engine_errors::ioError,
+                          {{"what", c->source_ ? "reading an input" : "reading the spill"}});
+    }
+    c->data_ = buf;
+    c->reserved_ = need;
+    c->pins_++;
+    stats_.chunksResident++;
+    if (c->source_) {
+        stats_.sourceReloads++;
+    } else {
+        stats_.spillReads++;
+        stats_.spillReadBytes += c->spillLength_;
+    }
+    return buf;
+}
+
+void Store::unpin(Chunk* c) {
+    std::lock_guard<std::mutex> l(mutex_);
+    if (--c->pins_ > 0 || !c->data_) return;
+    if (c->source_) {
+        // An input's chunk is dropped at once: the OS's file cache keeps the file, and the budget
+        // holds only what's in use (task 102)
+        plat::chunkFree(c->data_, c->reserved_);
+        c->data_ = nullptr;
+        used_ -= c->reserved_;
+        c->reserved_ = 0;
+        stats_.chunksResident--;
+        stats_.sourceDrops++;
+        released_.notify_all();
+        return;
+    }
+    lru_.push_front(c);
+    c->lruIt_ = lru_.begin();
+    c->inLru_ = true;
+}
+
+void Store::destroyed(Chunk* c) {
+    std::lock_guard<std::mutex> l(mutex_);
+    lruRemove(c);
+    if (c->data_) {
+        plat::chunkFree(c->data_, c->reserved_);
+        used_ -= c->reserved_;
+        stats_.chunksResident--;
+    }
+    if (c->spillOffset_ >= 0) freeExtent(c->spillOffset_, c->spillLength_);
+    stats_.chunksLive--;
+    released_.notify_all();
+}
+
+int64_t Store::allocExtent(size_t length) {
+    auto it = freeExtents_.find(length);
+    if (it != freeExtents_.end() && !it->second.empty()) {
+        int64_t off = it->second.back();
+        it->second.pop_back();
+        spillLive_ += length;
+        return off;
+    }
+    if (spillEnd_ + length > config_.spillLimit) return -1;
+    auto off = static_cast<int64_t>(spillEnd_);
+    spillEnd_ += length;
+    spillLive_ += length;
+    return off;
+}
+
+void Store::freeExtent(int64_t offset, size_t length) {
+    freeExtents_[length].push_back(offset);
+    spillLive_ -= length;
+}
+
+void Store::evictAll() {
+    GraveyardGuard g;
+    std::unique_lock<std::mutex> l(mutex_);
+    while (evictOne(l)) {
+    }
+    g.dead.swap(graveyard_);
+}
+
+} // namespace bm

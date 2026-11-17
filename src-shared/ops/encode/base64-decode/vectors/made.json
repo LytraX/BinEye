@@ -1,0 +1,146 @@
+{
+  "source": "Made from RFC 4648 sections 3.2 (padding), 3.3 (characters outside the alphabet), 3.5 (canonical encoding) and 5 (the URL and file name safe alphabet); the large case's bytes are its own generated input",
+  "made": true,
+  "cases": [
+    { "name": "no padding", "params": {}, "in": { "in": { "text": "Zg" } }, "out": { "out": { "text": "f" } } },
+    { "name": "no padding, two bytes", "params": {}, "in": { "in": { "text": "Zm8" } }, "out": { "out": { "text": "fo" } } },
+    {
+      "name": "no padding, strict",
+      "params": { "strict": true },
+      "in": { "in": { "text": "Zg" } },
+      "error": "encode.base64.decode.errors.missingPadding"
+    },
+    {
+      "name": "the standard alphabet's + and /",
+      "params": {},
+      "in": { "in": { "text": "+/+/" } },
+      "out": { "out": { "hex": "fbffbf" } }
+    },
+    {
+      "name": "the URL alphabet's - and _",
+      "params": { "alphabet": "url" },
+      "in": { "in": { "text": "-_-_" } },
+      "out": { "out": { "hex": "fbffbf" } }
+    },
+    {
+      "name": "- in the standard alphabet",
+      "params": {},
+      "in": { "in": { "text": "-_-_" } },
+      "error": { "key": "encode.base64.decode.errors.invalidCharacter", "values": { "offset": "0", "byte": "2d" } }
+    },
+    {
+      "name": "+ in the URL alphabet",
+      "params": { "alphabet": "url" },
+      "in": { "in": { "text": "+/+/" } },
+      "error": { "key": "encode.base64.decode.errors.invalidCharacter", "values": { "offset": "0", "byte": "2b" } }
+    },
+    {
+      "name": "line breaks are skipped",
+      "params": {},
+      "in": { "in": { "text": "Zm9v\r\nYmFy\n" } },
+      "out": { "out": { "text": "foobar" } }
+    },
+    {
+      "name": "line breaks with Skip: nothing",
+      "params": { "ignore": "nothing" },
+      "in": { "in": { "text": "Zm9v\r\nYmFy" } },
+      "error": { "key": "encode.base64.decode.errors.invalidCharacter", "values": { "offset": "4", "byte": "0d" } }
+    },
+    {
+      "name": "a space between the padding",
+      "params": {},
+      "in": { "in": { "text": "Zg= =" } },
+      "out": { "out": { "text": "f" } }
+    },
+    {
+      "name": "anything outside the alphabet, skipped",
+      "params": { "ignore": "nonAlphabet" },
+      "in": { "in": { "text": "Zm9v*Ym.Fy!" } },
+      "out": { "out": { "text": "foobar" } }
+    },
+    {
+      "name": "outside the alphabet, by default",
+      "params": {},
+      "in": { "in": { "text": "Zm9v*YmFy" } },
+      "error": { "key": "encode.base64.decode.errors.invalidCharacter", "values": { "offset": "4", "byte": "2a" } }
+    },
+    {
+      "name": "= after one character",
+      "params": {},
+      "in": { "in": { "text": "Z===" } },
+      "error": { "key": "encode.base64.decode.errors.badPadding", "values": { "offset": "1" } }
+    },
+    {
+      "name": "= first",
+      "params": {},
+      "in": { "in": { "text": "=Zg=" } },
+      "error": { "key": "encode.base64.decode.errors.badPadding", "values": { "offset": "0" } }
+    },
+    {
+      "name": "the padding cut short",
+      "params": {},
+      "in": { "in": { "text": "Zg=" } },
+      "error": { "key": "encode.base64.decode.errors.badPadding", "values": { "offset": "3" } }
+    },
+    {
+      "name": "a third =",
+      "params": {},
+      "in": { "in": { "text": "Zg===" } },
+      "error": { "key": "encode.base64.decode.errors.badPadding", "values": { "offset": "4" } }
+    },
+    {
+      "name": "one character left",
+      "params": {},
+      "in": { "in": { "text": "Zm9vY" } },
+      "error": { "key": "encode.base64.decode.errors.truncated", "values": { "offset": "4" } }
+    },
+    {
+      "name": "a group after the padding",
+      "params": {},
+      "in": { "in": { "text": "Zg==Zg==" } },
+      "error": { "key": "encode.base64.decode.errors.dataAfterPadding", "values": { "offset": "4" } }
+    },
+    {
+      "name": "a character inside the padding",
+      "params": {},
+      "in": { "in": { "text": "Zg=a" } },
+      "error": { "key": "encode.base64.decode.errors.dataAfterPadding", "values": { "offset": "3" } }
+    },
+    {
+      "name": "unused bits that aren't zero",
+      "params": {},
+      "in": { "in": { "text": "Zh==" } },
+      "out": { "out": { "text": "f" } }
+    },
+    {
+      "name": "unused bits that aren't zero, strict",
+      "params": { "strict": true },
+      "in": { "in": { "text": "Zh==" } },
+      "error": { "key": "encode.base64.decode.errors.nonZeroBits", "values": { "offset": "1" } }
+    },
+    {
+      "name": "an unknown alphabet",
+      "params": { "alphabet": "imap" },
+      "in": { "in": { "text": "Zg==" } },
+      "error": { "key": "engine.errors.paramValue", "values": { "name": "alphabet", "value": "imap" } }
+    },
+    {
+      "name": "a parameter of the wrong type",
+      "params": { "strict": "yes" },
+      "in": { "in": { "text": "Zg==" } },
+      "error": { "key": "engine.errors.paramType", "values": { "name": "strict", "type": "bool" } }
+    },
+    {
+      "name": "an unknown parameter",
+      "params": { "lenient": true },
+      "in": { "in": { "text": "Zg==" } },
+      "error": { "key": "engine.errors.paramUnknown", "values": { "name": "lenient" } }
+    },
+    {
+      "name": "3 MiB in 76-character lines, across chunks",
+      "params": {},
+      "in": { "in": { "generate": { "pattern": "base64", "size": 3145731, "seed": 7, "lineLength": 76 } } },
+      "out": { "out": { "sha256": "d026815b9e9d7328cdb9a9c0f06fb2c6bd4d7e772391b8cad092acb7586624a7" } }
+    }
+  ]
+}

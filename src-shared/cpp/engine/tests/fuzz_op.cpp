@@ -1,0 +1,108 @@
+// One libFuzzer target per op (bitsmixer-nodes.md 3.6), compiled once per op with BM_FUZZ_OP
+// naming it. The fuzzer's bytes choose the parameters from the op's spec, how the input is cut,
+// and the input itself; the op runs under a small memory budget with spill.
+//
+// The rules it holds an op to: no crash, no leak, no error that isn't an OpError (a typed node
+// error), and no output past its budget (the sink would throw LimitError first).
+#include "core/run.h"
+#include "core/store.h"
+
+#include <cstdio>
+#include <cstdlib>
+#include <memory>
+
+#ifndef BM_FUZZ_OP
+#error "BM_FUZZ_OP names the op"
+#endif
+
+using namespace bm;
+
+namespace {
+
+struct Reader {
+    const uint8_t* p;
+    size_t n;
+    uint8_t byte() {
+        if (!n) return 0;
+        --n;
+        return *p++;
+    }
+};
+
+RawParam pickParam(const ParamSpec& s, Reader& r) {
+    uint8_t b = r.byte();
+    switch (s.type) {
+    case ParamType::Enum:
+        // Mostly a real value; sometimes an unknown one
+        return RawParam::ofString(b == 255 ? std::string("unknown")
+                                           : s.values[b % s.values.size()]);
+    case ParamType::Bool:
+        return RawParam::ofBool(b & 1);
+    case ParamType::Int:
+    case ParamType::Number: {
+        int64_t lo = s.hasMin ? static_cast<int64_t>(s.min) - 1 : -2;
+        int64_t hi = s.hasMax ? static_cast<int64_t>(s.max) + 1 : 300;
+        return RawParam::ofInt(lo + static_cast<int64_t>(b) % (hi - lo + 1));
+    }
+    case ParamType::Bytes: {
+        // A length the constraint allows (mostly), filled from the fuzzer's bytes
+        size_t len = b;
+        if (!s.constraint.lenSet.empty() && b < 240)
+            len = s.constraint.lenSet[b % s.constraint.lenSet.size()];
+        std::vector<uint8_t> v(len);
+        for (auto& x : v) x = r.byte();
+        return RawParam::ofBytes(std::move(v));
+    }
+    default: {
+        std::string v(b % 16, 'a');
+        for (auto& c : v) c = static_cast<char>(r.byte());
+        return RawParam::ofString(std::move(v));
+    }
+    }
+}
+
+Store& store() {
+    static Store* s = [] {
+        StoreConfig c;
+        c.memoryBudget = 4u << 20; // small: spill and the limits get exercised
+        c.chunkSize = 64u << 10;
+        c.spillLimit = 64u << 20;
+        return new Store(c);
+    }();
+    return *s;
+}
+
+} // namespace
+
+extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
+    static const OpSpec* spec = findOp(BM_FUZZ_OP);
+    if (!spec) {
+        std::fprintf(stderr, "no op %s\n", BM_FUZZ_OP);
+        std::abort();
+    }
+    Reader r{data, size};
+    RawParams params;
+    for (auto& p : spec->params) {
+        if (r.byte() & 1) params[p.id] = pickParam(p, r); // else the default
+    }
+    RunOptions opt;
+    uint8_t cut = r.byte();
+    if (spec->shape == Shape::Streaming && cut % 3) {
+        opt.feed = FeedPlan{cut % 3 == 1 ? FeedPlan::Kind::Fixed : FeedPlan::Kind::Random,
+                            size_t{1} + cut / 3, cut};
+    }
+    try {
+        RunInputs inputs;
+        if (!spec->inputs.empty()) inputs[spec->inputs[0].id] = ropeFromBytes(store(), r.p, r.n);
+        RunResult out = runOp(store(), *spec, params, inputs, opt);
+        for (auto& o : out.outputs) {
+            // Read every output byte back, so a bad piece would show
+            std::vector<uint8_t> buf(static_cast<size_t>(o.size()));
+            o.read(0, buf.size(), buf.data());
+        }
+    } catch (const OpError&) {
+        // A typed node error: fine
+    }
+    // Anything else escapes and the fuzzer reports it
+    return 0;
+}

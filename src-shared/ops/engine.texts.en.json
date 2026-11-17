@@ -1,0 +1,19 @@
+{
+  "errors": {
+    "limitMemory": "Exceeds the limit: {{needed}} more is needed and the {{budget}} memory budget is full",
+    "limitSpill": "Exceeds the limit: the {{budget}} memory budget is full and the spill on disk has reached its {{spillLimit}} limit",
+    "limitSpillOff": "Exceeds the limit: the {{budget}} memory budget is full and spilling to disk is off",
+    "limitOutput": "Exceeds the limit: the output would pass its budget of {{budget}}",
+    "limitInput": "Exceeds the limit: the input is {{size}}, and this operation takes at most {{max}}",
+    "outOfMemory": "Exceeds the limit: the system refused {{size}} of memory",
+    "ioError": "A read or write failed ({{what}})",
+    "cancelled": "Cancelled",
+    "constraintLen": "{{name}} is {{actual}} bytes; it must be {{expected}}",
+    "constraintMultipleOf": "{{name}} is {{actual}} bytes; it must be a multiple of {{multiple}}",
+    "paramUnknown": "Unknown parameter {{name}}",
+    "paramType": "{{name}} must be a {{type}}",
+    "paramValue": "{{name}} can't be {{value}}",
+    "paramRange": "{{name}} must be from {{min}} to {{max}}",
+    "inputMissing": "Nothing is connected to {{name}}"
+  }
+}

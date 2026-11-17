@@ -1,0 +1,155 @@
+{
+  "source": "Made: the padding cases reuse NIST SP 800-38A F.2's first ciphertext block, whose decryption is known (D(C1) = P1 xor IV), with an IV chosen so the block decrypts to the wanted padding; the large case's hash is from Node's crypto (scripts/bitsmixer/vector-oracle.mjs)",
+  "made": true,
+  "cases": [
+    {
+      "name": "PKCS #7: 6 bytes and 10 bytes of padding (AES-128)",
+      "params": {
+        "key": { "hex": "2b7e151628aed2a6abf7158809cf4f3c" },
+        "iv": { "hex": "29a9d2a45320939beb3e7e107594132f" }
+      },
+      "in": { "in": { "hex": "7649abac8119b246cee98e9b12e9197d" } },
+      "out": { "out": { "text": "BinEye" } }
+    },
+    {
+      "name": "PKCS #7: the same with AES-192",
+      "params": {
+        "key": { "hex": "8e73b0f7da0e6452c810f32b809079e562f8ead2522c6b7b" },
+        "iv": { "hex": "29a9d2a45320939beb3e7e107594132f" }
+      },
+      "in": { "in": { "hex": "4f021db243bc633d7178183a9fa071e8" } },
+      "out": { "out": { "text": "BinEye" } }
+    },
+    {
+      "name": "PKCS #7: the same with AES-256",
+      "params": {
+        "key": { "hex": "603deb1015ca71be2b73aef0857d77811f352c073b6108d72d9810a30914dff4" },
+        "iv": { "hex": "29a9d2a45320939beb3e7e107594132f" }
+      },
+      "in": { "in": { "hex": "f58c4c04d6e5f1ba779eabfb5f7bfbd6" } },
+      "out": { "out": { "text": "BinEye" } }
+    },
+    {
+      "name": "PKCS #7: a whole block of padding gives nothing",
+      "params": {
+        "key": { "hex": "2b7e151628aed2a6abf7158809cf4f3c" },
+        "iv": { "hex": "7bd0acf13a558981f124640a6f8e0935" }
+      },
+      "in": { "in": { "hex": "7649abac8119b246cee98e9b12e9197d" } },
+      "out": { "out": { "hex": "" } }
+    },
+    {
+      "name": "PKCS #7: one byte of padding",
+      "params": {
+        "key": { "hex": "2b7e151628aed2a6abf7158809cf4f3c" },
+        "iv": { "hex": "0da9da954f20f7b1834d007f0cbf3824" }
+      },
+      "in": { "in": { "hex": "7649abac8119b246cee98e9b12e9197d" } },
+      "out": { "out": { "text": "fifteen bytes!!" } }
+    },
+    {
+      "name": "PKCS #7: the padding bytes disagree",
+      "params": {
+        "key": { "hex": "2b7e151628aed2a6abf7158809cf4f3c" },
+        "iv": { "hex": "29a9d2a45320939beb3e7e107594132e" }
+      },
+      "in": { "in": { "hex": "7649abac8119b246cee98e9b12e9197d" } },
+      "error": "cipher.aes.cbc-decrypt.errors.badPadding"
+    },
+    {
+      "name": "PKCS #7: a padding byte of 0",
+      "params": {
+        "key": { "hex": "2b7e151628aed2a6abf7158809cf4f3c" },
+        "iv": { "hex": "0da9da954f20f7b1834d007f0cbf3825" }
+      },
+      "in": { "in": { "hex": "7649abac8119b246cee98e9b12e9197d" } },
+      "error": "cipher.aes.cbc-decrypt.errors.badPadding"
+    },
+    {
+      "name": "PKCS #7: a padding byte over 16",
+      "params": {
+        "key": { "hex": "2b7e151628aed2a6abf7158809cf4f3c" },
+        "iv": { "hex": "0da9da954f20f7b1834d007f0cbf3834" }
+      },
+      "in": { "in": { "hex": "7649abac8119b246cee98e9b12e9197d" } },
+      "error": "cipher.aes.cbc-decrypt.errors.badPadding"
+    },
+    {
+      "name": "PKCS #7 on F.2.2, which has no padding",
+      "params": {
+        "key": { "hex": "2b7e151628aed2a6abf7158809cf4f3c" },
+        "iv": { "hex": "000102030405060708090a0b0c0d0e0f" }
+      },
+      "in": {
+        "in": {
+          "hex": "7649abac8119b246cee98e9b12e9197d5086cb9b507219ee95db113a917678b273bed6b8e3c1743b7116e69e222295163ff1caa1681fac09120eca307586e1a7"
+        }
+      },
+      "error": "cipher.aes.cbc-decrypt.errors.badPadding"
+    },
+    {
+      "name": "PKCS #7 on nothing",
+      "params": { "key": { "hex": "2b7e151628aed2a6abf7158809cf4f3c" } },
+      "in": { "in": { "hex": "" } },
+      "error": "cipher.aes.cbc-decrypt.errors.badPadding"
+    },
+    {
+      "name": "No padding on nothing",
+      "params": { "key": { "hex": "2b7e151628aed2a6abf7158809cf4f3c" }, "padding": "none" },
+      "in": { "in": { "hex": "" } },
+      "out": { "out": { "hex": "" } }
+    },
+    {
+      "name": "Not a whole number of blocks",
+      "params": { "key": { "hex": "2b7e151628aed2a6abf7158809cf4f3c" }, "padding": "none" },
+      "in": { "in": { "hex": "7649abac8119b246cee98e9b12e919" } },
+      "error": {
+        "key": "engine.errors.constraintMultipleOf",
+        "values": { "name": "in", "actual": "15", "multiple": "16" }
+      }
+    },
+    {
+      "name": "A 15-byte key",
+      "params": { "key": { "hex": "2b7e151628aed2a6abf7158809cf4f" } },
+      "in": { "in": { "hex": "7649abac8119b246cee98e9b12e9197d" } },
+      "error": {
+        "key": "engine.errors.constraintLen",
+        "values": { "name": "key", "actual": "15", "expected": "16, 24 or 32" }
+      }
+    },
+    {
+      "name": "No key: the default is empty",
+      "params": {},
+      "in": { "in": { "hex": "7649abac8119b246cee98e9b12e9197d" } },
+      "error": {
+        "key": "engine.errors.constraintLen",
+        "values": { "name": "key", "actual": "0", "expected": "16, 24 or 32" }
+      }
+    },
+    {
+      "name": "A wired 8-byte IV",
+      "params": { "key": { "hex": "2b7e151628aed2a6abf7158809cf4f3c" } },
+      "in": { "in": { "hex": "7649abac8119b246cee98e9b12e9197d" }, "iv": { "hex": "0001020304050607" } },
+      "error": {
+        "key": "engine.errors.constraintLen",
+        "values": { "name": "iv", "actual": "8", "expected": "16" }
+      }
+    },
+    {
+      "name": "An unknown padding",
+      "params": { "key": { "hex": "2b7e151628aed2a6abf7158809cf4f3c" }, "padding": "zeros" },
+      "in": { "in": { "hex": "7649abac8119b246cee98e9b12e9197d" } },
+      "error": { "key": "engine.errors.paramValue", "values": { "name": "padding", "value": "zeros" } }
+    },
+    {
+      "name": "3 MiB of random ciphertext, no padding, across chunks",
+      "params": {
+        "key": { "hex": "2b7e151628aed2a6abf7158809cf4f3c" },
+        "iv": { "hex": "000102030405060708090a0b0c0d0e0f" },
+        "padding": "none"
+      },
+      "in": { "in": { "generate": { "pattern": "random", "size": 3145760, "seed": 11 } } },
+      "out": { "out": { "sha256": "12f97fbc1fb628978727be7e8a120eadf9ccf44256467d641effacffe11b4908" } }
+    }
+  ]
+}

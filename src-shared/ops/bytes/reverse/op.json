@@ -1,0 +1,17 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "bytes.order.reverse",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "bytes",
+  "aliases": ["flip", "mirror"],
+  "since": "4.3.0",
+  "inputs": [{ "id": "in", "type": "bytes" }],
+  "outputs": [{ "id": "out", "type": "bytes" }],
+  "params": [{ "id": "unit", "type": "int", "default": 1, "min": 1, "max": 64, "control": "stepper" }],
+  "shape": "whole",
+  "seekable": true,
+  "outputSize": { "same": true, "exact": true },
+  "engines": { "native": true, "wasm": true },
+  "purity": "pure"
+}

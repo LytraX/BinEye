@@ -1,0 +1,38 @@
+// The generated inputs of the test vectors ({ "generate": { pattern, size, seed } }), the same
+// bytes as the engine's test runner makes (src-shared/cpp/engine/tests/vectors.cpp, generate()).
+//
+// Patterns:
+//   random   xorshift64* bytes from the seed
+//   counter  byte i is i mod 256
+//   base64   the standard, padded Base64 of `random` (size and seed are the random bytes'), with a
+//            line break every `lineLength` characters (0: none)
+const MASK = (1n << 64n) - 1n;
+
+export function random(size, seed) {
+  const out = Buffer.alloc(size);
+  let x = (BigInt(seed) * 0x9e3779b97f4a7c15n + 1n) & MASK;
+  for (let i = 0; i < size; i += 8) {
+    x ^= x >> 12n;
+    x ^= (x << 25n) & MASK;
+    x ^= x >> 27n;
+    let v = (x * 0x2545f4914f6cdd1dn) & MASK;
+    for (let k = 0; k < 8 && i + k < size; k++) {
+      out[i + k] = Number(v & 0xffn);
+      v >>= 8n;
+    }
+  }
+  return out;
+}
+
+export function generate({ pattern, size, seed = 0, lineLength = 0 }) {
+  if (pattern === 'random') return random(size, seed);
+  if (pattern === 'counter') return Buffer.from(Array.from({ length: size }, (_, i) => i & 0xff));
+  if (pattern === 'base64') {
+    const text = random(size, seed).toString('base64');
+    if (!lineLength) return Buffer.from(text, 'latin1');
+    const lines = [];
+    for (let i = 0; i < text.length; i += lineLength) lines.push(text.slice(i, i + lineLength));
+    return Buffer.from(lines.join('\n'), 'latin1');
+  }
+  throw new Error(`unknown pattern ${pattern}`);
+}

@@ -1,0 +1,64 @@
+#include "chunk_sink.h"
+
+#include <algorithm>
+#include <cstring>
+
+namespace bm {
+
+ChunkSink::ChunkSink(Store& store, uint64_t budget) : store_(store), budget_(budget) {}
+
+void ChunkSink::checkBudget(uint64_t more) const {
+    if (more > budget_ - std::min(written_, budget_)) {
+        throw LimitError(engine_errors::limitOutput, {{"budget", byteCount(budget_)}});
+    }
+}
+
+uint8_t* ChunkSink::space(size_t& avail) {
+    checkBudget(1);
+    size_t chunk = store_.config().chunkSize;
+    if (writer_ && fill_ == chunk) sealCurrent();
+    if (!writer_) {
+        writer_ = std::make_unique<ChunkWriter>(store_, chunk);
+        fill_ = 0;
+    }
+    avail = chunk - fill_;
+    // Never offer more room than the budget allows
+    uint64_t left = budget_ - written_;
+    if (avail > left) avail = static_cast<size_t>(left);
+    return writer_->data() + fill_;
+}
+
+void ChunkSink::commit(size_t n) {
+    checkBudget(n);
+    fill_ += n;
+    written_ += n;
+}
+
+void ChunkSink::write(const uint8_t* p, size_t n) {
+    checkBudget(n);
+    while (n) {
+        size_t avail;
+        uint8_t* dst = space(avail);
+        size_t take = std::min(avail, n);
+        std::memcpy(dst, p, take);
+        commit(take);
+        p += take;
+        n -= take;
+    }
+}
+
+void ChunkSink::sealCurrent() {
+    if (!writer_) return;
+    if (fill_) out_.append(writer_->seal(fill_).chunk());
+    writer_.reset(); // an empty chunk is released unsealed
+    fill_ = 0;
+}
+
+Rope ChunkSink::finish() {
+    sealCurrent();
+    Rope r = std::move(out_);
+    out_ = Rope();
+    return r;
+}
+
+} // namespace bm

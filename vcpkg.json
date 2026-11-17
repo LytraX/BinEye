@@ -5,5 +5,16 @@
     "cpp-httplib",
     "cmakerc",
     "argparse"
-  ]
+  ],
+  "features": {
+    "engine": {
+      "description": "BitsMixer's engine (src-shared/cpp/engine): the chunk hash, key hashing, the ops' crypto, and the test runner's JSON",
+      "dependencies": [
+        { "name": "xxhash", "default-features": false },
+        { "name": "blake3", "default-features": false },
+        { "name": "openssl", "default-features": false },
+        { "name": "nlohmann-json", "default-features": false }
+      ]
+    }
+  }
 }

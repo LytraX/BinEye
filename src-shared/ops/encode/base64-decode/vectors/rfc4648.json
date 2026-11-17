@@ -1,0 +1,24 @@
+{
+  "source": "RFC 4648, section 10 (test vectors)",
+  "cases": [
+    { "name": "empty", "params": {}, "in": { "in": { "text": "" } }, "out": { "out": { "text": "" } } },
+    { "name": "f", "params": {}, "in": { "in": { "text": "Zg==" } }, "out": { "out": { "text": "f" } } },
+    { "name": "fo", "params": {}, "in": { "in": { "text": "Zm8=" } }, "out": { "out": { "text": "fo" } } },
+    { "name": "foo", "params": {}, "in": { "in": { "text": "Zm9v" } }, "out": { "out": { "text": "foo" } } },
+    { "name": "foob", "params": {}, "in": { "in": { "text": "Zm9vYg==" } }, "out": { "out": { "text": "foob" } } },
+    { "name": "fooba", "params": {}, "in": { "in": { "text": "Zm9vYmE=" } }, "out": { "out": { "text": "fooba" } } },
+    { "name": "foobar", "params": {}, "in": { "in": { "text": "Zm9vYmFy" } }, "out": { "out": { "text": "foobar" } } },
+    {
+      "name": "foobar, strict",
+      "params": { "strict": true },
+      "in": { "in": { "text": "Zm9vYmFy" } },
+      "out": { "out": { "text": "foobar" } }
+    },
+    {
+      "name": "fooba, strict",
+      "params": { "strict": true },
+      "in": { "in": { "text": "Zm9vYmE=" } },
+      "out": { "out": { "text": "fooba" } }
+    }
+  ]
+}

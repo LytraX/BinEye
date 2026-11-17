@@ -1,0 +1,57 @@
+#pragma once
+// The engine's two platform seams, kept small on purpose:
+//
+// - files: positional reads and writes, temporary files, folders and the lock that marks a spill
+//   folder as alive. Natively these are paths (UTF-8); a web host replaces them with handles.
+// - the chunk pool: where chunk memory comes from and goes back to.
+//
+// Nothing else in the engine calls the OS.
+#include <cstddef>
+#include <cstdint>
+#include <string>
+#include <vector>
+
+namespace bm::plat {
+
+// ---- files -------------------------------------------------------------------------------------
+
+struct File {
+    intptr_t handle = -1; // a HANDLE on Windows, a file descriptor elsewhere
+    uint64_t size = 0;    // at open
+    bool ok() const { return handle != -1; }
+};
+
+enum class OpenMode {
+    Read,                    // an input: plain reads, never mapped
+    CreateTemp,              // a named temporary file (removed by its folder)
+    CreateTempDeleteOnClose, // gone when closed: delete-on-close (Windows) or unlinked (POSIX)
+};
+
+File openFile(const std::string& utf8Path, OpenMode mode);
+void closeFile(File& f);
+// Positional I/O; false on a short read or write
+bool readAt(const File& f, uint64_t offset, void* dst, size_t n);
+bool writeAt(const File& f, uint64_t offset, const void* src, size_t n);
+
+std::string tempDir();
+bool makeDir(const std::string& path);
+std::vector<std::string> listDir(const std::string& path); // names, without . and ..
+bool removeTree(const std::string& path);
+bool exists(const std::string& path);
+
+// An exclusive lock on `path` (created), held while the process lives: the OS drops it when the
+// process ends, crashed or not. nullptr if it can't be taken.
+void* holdLock(const std::string& path);
+void releaseLock(void* lock);
+// True if nobody holds the lock at `path`: its owner is gone
+bool lockIsFree(const std::string& path);
+uint32_t processId();
+
+// ---- the chunk pool -----------------------------------------------------------------------------
+
+// Memory for one chunk, aligned to 4096; nullptr when the system refuses. The store reserves the
+// bytes from its budget before it asks.
+uint8_t* chunkAlloc(size_t n);
+void chunkFree(uint8_t* p, size_t n);
+
+} // namespace bm::plat

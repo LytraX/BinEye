@@ -1,0 +1,95 @@
+// Loads BitsMixer's op folders (src-shared/ops/<category>/<name>/), for the generators and the
+// checks. Dependency-free on purpose: CMake runs the generators with plain Node, before any
+// npm install. The full spec check (zod) is src-shared/typescript/bitsmixer/op-spec.ts.
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+export const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
+export const OPS_DIR = path.join(REPO, 'src-shared', 'ops');
+
+function readJson(file) {
+  try {
+    return JSON.parse(fs.readFileSync(file, 'utf8'));
+  } catch (e) {
+    throw new Error(`${path.relative(REPO, file)}: ${e.message}`);
+  }
+}
+
+/** Every folder under `opsDir` that holds an op.json, sorted by path */
+export function findOpDirs(opsDir = OPS_DIR) {
+  const found = [];
+  const walk = dir => {
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (!e.isDirectory()) continue;
+      const sub = path.join(dir, e.name);
+      if (fs.existsSync(path.join(sub, 'op.json'))) found.push(sub);
+      else walk(sub);
+    }
+  };
+  walk(opsDir);
+  return found.sort();
+}
+
+/**
+ * The ops: { dir, rel, spec, texts, sources, vectors }. Throws on what would break the generated
+ * code: a missing texts file, a duplicate id, an id whose category isn't its folder's.
+ */
+export function loadOps(opsDir = OPS_DIR, { exclude = [] } = {}) {
+  const ops = [];
+  const ids = new Map();
+  for (const dir of findOpDirs(opsDir)) {
+    const rel = path.relative(opsDir, dir).split(path.sep).join('/');
+    const spec = readJson(path.join(dir, 'op.json'));
+    if (exclude.includes(spec.id)) continue;
+    const textsFile = path.join(dir, 'texts.en.json');
+    if (!fs.existsSync(textsFile)) throw new Error(`${rel}: texts.en.json is missing`);
+    const texts = readJson(textsFile);
+    if (typeof spec.id !== 'string') throw new Error(`${rel}: op.json has no id`);
+    if (ids.has(spec.id)) throw new Error(`${rel}: the id ${spec.id} is also ${ids.get(spec.id)}'s`);
+    ids.set(spec.id, rel);
+    const category = rel.split('/')[0];
+    if (spec.id.split('.')[0] !== category || spec.category !== category) {
+      throw new Error(`${rel}: the id and the category must start with the folder ${category}`);
+    }
+    const sources = fs
+      .readdirSync(dir)
+      .filter(f => /\.(cpp|h)$/.test(f))
+      .map(f => path.join(dir, f));
+    const vectorsDir = path.join(dir, 'vectors');
+    const vectors = fs.existsSync(vectorsDir)
+      ? fs
+          .readdirSync(vectorsDir)
+          .filter(f => f.endsWith('.json'))
+          .sort()
+          .map(f => path.join(vectorsDir, f))
+      : [];
+    ops.push({ dir, rel, spec, texts, sources, vectors });
+  }
+  return ops;
+}
+
+export function loadEngineTexts(opsDir = OPS_DIR) {
+  return readJson(path.join(opsDir, 'engine.texts.en.json'));
+}
+
+/** The C++ namespace of an op: its id with dots and dashes as underscores */
+export function cppName(id) {
+  return id.replace(/[.-]/g, '_');
+}
+
+/** A bytes literal ({ hex }, { text }, { base64 }) as bytes */
+export function literalBytes(v) {
+  if ('hex' in v) return Buffer.from(v.hex, 'hex');
+  if ('text' in v) return Buffer.from(v.text, 'utf8');
+  if ('base64' in v) return Buffer.from(v.base64, 'base64');
+  throw new Error(`not a bytes literal: ${JSON.stringify(v)}`);
+}
+
+/** Writes a file only when its content changed, so the build doesn't redo what depends on it */
+export function writeIfChanged(file, content) {
+  if (fs.existsSync(file) && fs.readFileSync(file, 'utf8') === content) return false;
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, content);
+  return true;
+}

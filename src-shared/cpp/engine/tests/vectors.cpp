@@ -1,0 +1,270 @@
+#include "vectors.h"
+
+#include <nlohmann/json.hpp>
+#include <openssl/evp.h>
+
+#include <algorithm>
+#include <filesystem>
+#include <fstream>
+#include <sstream>
+#include <stdexcept>
+
+namespace bm::test {
+
+namespace fs = std::filesystem;
+using json = nlohmann::json;
+
+static json readJson(const fs::path& p) {
+    std::ifstream f(p, std::ios::binary);
+    if (!f) throw std::runtime_error("cannot read " + p.string());
+    try {
+        return json::parse(f);
+    } catch (const std::exception& e) {
+        throw std::runtime_error(p.string() + ": " + e.what());
+    }
+}
+
+static std::vector<uint8_t> fromHex(const std::string& s) {
+    if (s.size() % 2) throw std::runtime_error("odd hex: " + s);
+    auto nibble = [](char c) -> int {
+        if (c >= '0' && c <= '9') return c - '0';
+        if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+        if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+        throw std::runtime_error(std::string("not hex: ") + c);
+    };
+    std::vector<uint8_t> out(s.size() / 2);
+    for (size_t i = 0; i < out.size(); ++i) {
+        out[i] = static_cast<uint8_t>(nibble(s[2 * i]) << 4 | nibble(s[2 * i + 1]));
+    }
+    return out;
+}
+
+// The vectors' own base64 literals (a test helper, not the op under test)
+static std::vector<uint8_t> fromBase64(const std::string& s) {
+    static const std::string a = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    std::vector<uint8_t> out;
+    uint32_t acc = 0;
+    int bits = 0;
+    for (char c : s) {
+        if (c == '=') break;
+        auto i = a.find(c);
+        if (i == std::string::npos) throw std::runtime_error("not base64: " + s);
+        acc = (acc << 6) | static_cast<uint32_t>(i);
+        bits += 6;
+        if (bits >= 8) {
+            bits -= 8;
+            out.push_back(static_cast<uint8_t>(acc >> bits));
+        }
+    }
+    return out;
+}
+
+static std::string base64Of(const std::vector<uint8_t>& b) {
+    static const char* a = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    std::string out;
+    out.reserve((b.size() + 2) / 3 * 4);
+    size_t i = 0;
+    for (; i + 3 <= b.size(); i += 3) {
+        uint32_t v = (b[i] << 16) | (b[i + 1] << 8) | b[i + 2];
+        out += a[v >> 18];
+        out += a[(v >> 12) & 63];
+        out += a[(v >> 6) & 63];
+        out += a[v & 63];
+    }
+    if (b.size() - i == 1) {
+        uint32_t v = b[i] << 16;
+        out += a[v >> 18];
+        out += a[(v >> 12) & 63];
+        out += "==";
+    } else if (b.size() - i == 2) {
+        uint32_t v = (b[i] << 16) | (b[i + 1] << 8);
+        out += a[v >> 18];
+        out += a[(v >> 12) & 63];
+        out += a[(v >> 6) & 63];
+        out += '=';
+    }
+    return out;
+}
+
+std::vector<uint8_t> generate(const std::string& pattern, uint64_t size, uint64_t seed,
+                              uint64_t lineLength) {
+    if (pattern == "random") {
+        std::vector<uint8_t> out(static_cast<size_t>(size));
+        uint64_t x = seed * 0x9E3779B97F4A7C15ull + 1;
+        for (size_t i = 0; i < out.size(); i += 8) {
+            x ^= x >> 12;
+            x ^= x << 25;
+            x ^= x >> 27;
+            uint64_t v = x * 0x2545F4914F6CDD1Dull;
+            for (size_t k = 0; k < 8 && i + k < out.size(); ++k, v >>= 8) {
+                out[i + k] = static_cast<uint8_t>(v);
+            }
+        }
+        return out;
+    }
+    if (pattern == "counter") {
+        std::vector<uint8_t> out(static_cast<size_t>(size));
+        for (size_t i = 0; i < out.size(); ++i) out[i] = static_cast<uint8_t>(i);
+        return out;
+    }
+    if (pattern == "base64") {
+        std::string text = base64Of(generate("random", size, seed, 0));
+        std::string lined;
+        if (lineLength) {
+            for (size_t i = 0; i < text.size(); i += lineLength) {
+                if (i) lined += '\n';
+                lined += text.substr(i, lineLength);
+            }
+        } else {
+            lined = text;
+        }
+        return std::vector<uint8_t>(lined.begin(), lined.end());
+    }
+    throw std::runtime_error("unknown pattern " + pattern);
+}
+
+static VectorValue readValue(const json& v, const fs::path& dir) {
+    VectorValue out;
+    if (v.contains("text")) {
+        auto s = v["text"].get<std::string>();
+        out.bytes.assign(s.begin(), s.end());
+    } else if (v.contains("hex")) {
+        out.bytes = fromHex(v["hex"].get<std::string>());
+    } else if (v.contains("base64")) {
+        out.bytes = fromBase64(v["base64"].get<std::string>());
+    } else if (v.contains("file")) {
+        std::ifstream f(dir / v["file"].get<std::string>(), std::ios::binary);
+        if (!f) throw std::runtime_error("cannot read " + v["file"].get<std::string>());
+        out.bytes.assign(std::istreambuf_iterator<char>(f), std::istreambuf_iterator<char>());
+    } else if (v.contains("generate")) {
+        const json& g = v["generate"];
+        out.bytes = generate(g.at("pattern").get<std::string>(), g.at("size").get<uint64_t>(),
+                             g.value("seed", uint64_t{0}), g.value("lineLength", uint64_t{0}));
+    } else if (v.contains("sha256")) {
+        out.sha256 = v["sha256"].get<std::string>();
+    } else {
+        throw std::runtime_error("a value needs text, hex, base64, file, generate or sha256");
+    }
+    return out;
+}
+
+static RawParam readParam(const json& v) {
+    if (v.is_boolean()) return RawParam::ofBool(v.get<bool>());
+    if (v.is_number_integer()) return RawParam::ofInt(v.get<int64_t>());
+    if (v.is_number()) return RawParam::ofNumber(v.get<double>());
+    if (v.is_string()) return RawParam::ofString(v.get<std::string>());
+    if (v.is_object()) return RawParam::ofBytes(readValue(v, {}).bytes);
+    throw std::runtime_error("a parameter must be a bool, a number, a string or bytes");
+}
+
+std::vector<OpVectors> loadVectors(const std::string& opsDir) {
+    std::vector<fs::path> dirs;
+    for (auto& e : fs::recursive_directory_iterator(opsDir)) {
+        if (e.is_regular_file() && e.path().filename() == "op.json")
+            dirs.push_back(e.path().parent_path());
+    }
+    std::sort(dirs.begin(), dirs.end());
+    std::vector<OpVectors> all;
+    for (auto& dir : dirs) {
+        OpVectors ov;
+        ov.opDir = fs::relative(dir, opsDir).generic_string();
+        ov.opId = readJson(dir / "op.json").at("id").get<std::string>();
+        fs::path vdir = dir / "vectors";
+        std::vector<fs::path> files;
+        if (fs::exists(vdir)) {
+            for (auto& e : fs::directory_iterator(vdir)) {
+                if (e.path().extension() == ".json") files.push_back(e.path());
+            }
+        }
+        std::sort(files.begin(), files.end());
+        for (auto& file : files) {
+            json doc = readJson(file);
+            if (!doc.contains("source") || doc["source"].get<std::string>().empty()) {
+                throw std::runtime_error(file.string() + ": every vectors file names its source");
+            }
+            for (auto& c : doc.at("cases")) {
+                VectorCase vc;
+                vc.file = fs::relative(file, opsDir).generic_string();
+                vc.name = c.value("name", std::string());
+                const json params = c.value("params", json::object());
+                for (auto& [k, v] : params.items()) vc.params[k] = readParam(v);
+                for (auto& [k, v] : c.at("in").items()) vc.inputs[k] = readValue(v, vdir);
+                if (c.contains("out")) {
+                    for (auto& [k, v] : c["out"].items()) vc.outputs[k] = readValue(v, vdir);
+                }
+                if (c.contains("error")) {
+                    const json& e = c["error"];
+                    if (e.is_string()) {
+                        vc.errorKey = e.get<std::string>();
+                    } else {
+                        vc.errorKey = e.at("key").get<std::string>();
+                        std::map<std::string, std::string> values;
+                        const json given = e.value("values", json::object());
+                        for (auto& [k, v] : given.items()) {
+                            values[k] = v.get<std::string>();
+                        }
+                        vc.errorValues = values;
+                    }
+                }
+                if (vc.errorKey.empty() == vc.outputs.empty()) {
+                    throw std::runtime_error(vc.file + ": \"" + vc.name +
+                                             "\" needs out or error, not both");
+                }
+                vc.budget = c.value("budget", uint64_t{0});
+                ov.cases.push_back(std::move(vc));
+            }
+        }
+        all.push_back(std::move(ov));
+    }
+    return all;
+}
+
+std::string hexOf(const uint8_t* p, size_t n) {
+    static const char* d = "0123456789abcdef";
+    std::string s(n * 2, '0');
+    for (size_t i = 0; i < n; ++i) {
+        s[2 * i] = d[p[i] >> 4];
+        s[2 * i + 1] = d[p[i] & 15];
+    }
+    return s;
+}
+
+std::string sha256Hex(const uint8_t* p, size_t n) {
+    unsigned char md[32];
+    unsigned int len = 0;
+    EVP_Digest(p, n, md, &len, EVP_sha256(), nullptr);
+    return hexOf(md, len);
+}
+
+std::string sha256Hex(const Rope& r) {
+    EVP_MD_CTX* ctx = EVP_MD_CTX_new();
+    EVP_DigestInit_ex(ctx, EVP_sha256(), nullptr);
+    for (size_t k = 0; k < r.pieceCount(); ++k) {
+        const Piece& p = r.piece(k);
+        ChunkPin pin(p.chunk);
+        EVP_DigestUpdate(ctx, pin.data() + p.offset, p.length);
+    }
+    unsigned char md[32];
+    unsigned int len = 0;
+    EVP_DigestFinal_ex(ctx, md, &len);
+    EVP_MD_CTX_free(ctx);
+    return hexOf(md, len);
+}
+
+std::vector<uint8_t> readRope(const Rope& r) {
+    std::vector<uint8_t> out(static_cast<size_t>(r.size()));
+    r.read(0, out.size(), out.data());
+    return out;
+}
+
+std::vector<std::string> engineErrorTexts(const std::string& opsDir) {
+    json t = readJson(fs::path(opsDir) / "engine.texts.en.json");
+    std::vector<std::string> names;
+    for (auto& [k, v] : t.at("errors").items()) {
+        (void)v;
+        names.push_back(k);
+    }
+    return names;
+}
+
+} // namespace bm::test

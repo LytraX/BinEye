@@ -1,0 +1,378 @@
+// The engine's test runner (bitsmixer-nodes.md 3.6), native and WebAssembly alike:
+//
+//   bm-engine-tests --ops <src-shared/ops> [--core] [--vectors] [--op <id>] [--report <file>]
+//                   [--spill-root <dir>]
+//
+// With neither --core nor --vectors it runs both.
+// - core: the store, ropes, keys, spill, the disk cap, the sink, parameters.
+// - vectors: every op's vectors/*.json, and the generic checks on each case:
+//   - vector: the output (or the error, with its values) is the expected one;
+//   - determinism: a second run gives the same bytes and the same structural key;
+//   - chunks: the input fed in 1-byte, 7-byte, 4 KiB and random pieces (streaming ops), as a rope
+//     of uneven chunks, and through a store of 4 KiB chunks: the same result as the whole-buffer
+//     run;
+//   - size: the output's size agrees with "outputSize";
+//   - seek: a seekable op's windows equal the same windows of the full output;
+//   - budget: a case with its own memory budget stays within it.
+// --report writes one JSON line per case (its result as hashes, and each check), which
+// scripts/bitsmixer/compare-reports.mjs compares between the native and the WebAssembly runs.
+#include "check.h"
+#include "core/run.h"
+#include "core/store.h"
+#include "vectors.h"
+
+#include <nlohmann/json.hpp>
+
+#ifdef _WIN32
+#include <crtdbg.h>
+#include <stdlib.h>
+#include <windows.h>
+#endif
+
+#include <algorithm>
+#include <chrono>
+#include <cstdio>
+#include <fstream>
+#include <map>
+#include <set>
+#include <string>
+
+using namespace bm;
+using namespace bm::test;
+using json = nlohmann::json;
+
+namespace {
+
+struct Outcome {
+    bool crashed = false; // anything but an OpError: a bug
+    std::string crash;
+    std::string errorKey;
+    std::map<std::string, std::string> errorValues;
+    std::vector<Rope> outputs;
+    std::vector<std::string> sha; // per output
+
+    bool same(const Outcome& o) const {
+        return crashed == o.crashed && errorKey == o.errorKey && errorValues == o.errorValues &&
+               sha == o.sha;
+    }
+    std::string describe() const {
+        if (crashed) return "crash: " + crash;
+        if (!errorKey.empty()) {
+            std::string s = errorKey;
+            for (auto& [k, v] : errorValues) s += " " + k + "=" + v;
+            return s;
+        }
+        std::string s;
+        for (auto& h : sha) s += h.substr(0, 16) + " ";
+        return s;
+    }
+};
+
+uint64_t fnv(const std::string& s) {
+    uint64_t h = 1469598103934665603ull;
+    for (unsigned char c : s) h = (h ^ c) * 1099511628211ull;
+    return h;
+}
+
+const std::set<std::string>& engineErrorNames() {
+    static std::set<std::string> names = [] {
+        std::set<std::string> s;
+        for (auto& e : engine_errors::all) s.insert(e.name);
+        return s;
+    }();
+    return names;
+}
+
+struct CaseRun {
+    const OpSpec& spec;
+    const VectorCase& vc;
+    Tally& t;
+    std::string label;
+};
+
+Outcome runWith(const CaseRun& cr, Store& store, const FeedPlan& feed,
+                const std::vector<size_t>& cuts) {
+    Outcome o;
+    try {
+        RunInputs inputs;
+        for (auto& [port, value] : cr.vc.inputs) {
+            inputs[port] =
+                cuts.empty()
+                    ? ropeFromBytes(store, value.bytes.data(), value.bytes.size())
+                    : ropeFromBytesCut(store, value.bytes.data(), value.bytes.size(), cuts);
+        }
+        RunOptions opt;
+        opt.feed = feed;
+        RunResult r = runOp(store, cr.spec, cr.vc.params, inputs, opt);
+        for (auto& out : r.outputs) o.sha.push_back(sha256Hex(out));
+        o.outputs = std::move(r.outputs);
+    } catch (const OpError& e) {
+        o.errorKey = e.key(cr.spec.id);
+        for (auto& v : e.values()) o.errorValues[v.name] = v.value;
+        // An op throws only the errors its texts declare; the engine only its own
+        bool declared = e.id().engine ? engineErrorNames().count(e.id().name) != 0
+                                      : std::find(cr.spec.errors.begin(), cr.spec.errors.end(),
+                                                  e.id().name) != cr.spec.errors.end();
+        cr.t.check(declared, cr.label + ": an undeclared error " + o.errorKey);
+    } catch (const std::exception& e) {
+        o.crashed = true;
+        o.crash = e.what();
+    }
+    return o;
+}
+
+StoreConfig storeConfig(uint64_t budget, size_t chunk, const std::string& spillRoot) {
+    StoreConfig c;
+    c.memoryBudget = budget;
+    c.chunkSize = chunk;
+    c.spillRoot = spillRoot;
+    c.spillLimit = 4ull << 30;
+    return c;
+}
+
+json runCase(const OpSpec& spec, const VectorCase& vc, Tally& t, const std::string& spillRoot) {
+    std::string label = spec.id + " / " + vc.file + " / " + vc.name;
+    CaseRun cr{spec, vc, t, label};
+    json checks = json::object();
+    auto record = [&](const char* name, bool ok, const std::string& detail) {
+        t.check(ok, label + ": " + name + (detail.empty() ? "" : " (" + detail + ")"));
+        checks[name] = ok;
+    };
+
+#ifdef __EMSCRIPTEN__
+    // No spill in WebAssembly yet: a case's small budget can't be met there (said in the report)
+    uint64_t budget = 512ull << 20;
+#else
+    uint64_t budget = vc.budget ? vc.budget : (256ull << 20);
+#endif
+    Outcome first;
+    uint64_t peak = 0;
+    {
+        Store store(storeConfig(budget, kDefaultChunkSize, spillRoot));
+        first = runWith(cr, store, FeedPlan{}, {});
+        peak = store.stats().peak;
+        // vector: the expected result
+        bool ok = !first.crashed;
+        std::string detail = first.describe();
+        if (ok && !vc.errorKey.empty()) {
+            ok = first.errorKey == vc.errorKey &&
+                 (!vc.errorValues || *vc.errorValues == first.errorValues);
+        } else if (ok) {
+            ok = first.errorKey.empty();
+            for (auto& [port, want] : vc.outputs) {
+                int i = spec.outputIndex(port);
+                if (!ok || i < 0) {
+                    ok = false;
+                    break;
+                }
+                const Rope& got = first.outputs[static_cast<size_t>(i)];
+                if (!want.sha256.empty())
+                    ok = first.sha[static_cast<size_t>(i)] == want.sha256;
+                else
+                    ok = readRope(got) == want.bytes;
+            }
+        }
+        record("vector", ok, ok ? "" : "got " + detail);
+
+        // determinism: the same bytes, and the same structural key
+        Outcome again = runWith(cr, store, FeedPlan{}, {});
+        bool det = again.same(first);
+        for (size_t i = 0; det && i < first.outputs.size(); ++i) {
+            det = first.outputs[i].key() == again.outputs[i].key();
+        }
+        record("determinism", det, det ? "" : again.describe());
+
+        // size: the output against "outputSize"
+        if (first.errorKey.empty() && !first.crashed && !vc.inputs.empty()) {
+            auto main = vc.inputs.find(spec.inputs.empty() ? "" : spec.inputs[0].id);
+            int64_t want =
+                main == vc.inputs.end() ? -1 : spec.outputSize.forInput(main->second.bytes.size());
+            if (want >= 0) {
+                uint64_t got = first.outputs[0].size();
+                bool sizeOk = spec.outputSize.exact ? got == static_cast<uint64_t>(want)
+                                                    : got <= static_cast<uint64_t>(want);
+                record("size", sizeOk, std::to_string(got) + " against " + std::to_string(want));
+            }
+        }
+
+        // seek: windows of a seekable op, without the prefix
+        if (spec.seekable && first.errorKey.empty() && !first.crashed) {
+            const Rope& full = first.outputs[0];
+            uint64_t n = full.size();
+            bool seekOk = true;
+            std::string where;
+            for (uint64_t off : {uint64_t{0}, uint64_t{1}, uint64_t{15}, uint64_t{16}, uint64_t{17},
+                                 n / 2, n ? n - 1 : 0}) {
+                if (off >= n) continue;
+                uint64_t len = std::min<uint64_t>(4096, n - off);
+                try {
+                    RunInputs inputs;
+                    for (auto& [port, value] : vc.inputs) {
+                        inputs[port] = ropeFromBytes(store, value.bytes.data(), value.bytes.size());
+                    }
+                    Rope w = runFrom(store, spec, vc.params, inputs, off, len);
+                    std::vector<uint8_t> a = readRope(w), b(static_cast<size_t>(len));
+                    full.read(off, b.size(), b.data());
+                    if (a != b) {
+                        seekOk = false;
+                        where = "offset " + std::to_string(off);
+                    }
+                } catch (const std::exception& e) {
+                    seekOk = false;
+                    where = "offset " + std::to_string(off) + ": " + e.what();
+                }
+            }
+            record("seek", seekOk, where);
+        }
+        first.outputs.clear(); // the chunks die with their store
+    }
+
+    // chunks: other cuts of the input, other chunkings of the store
+    {
+        bool chunksOk = true;
+        std::string detail;
+        auto compare = [&](const Outcome& o, const std::string& how) {
+            if (!o.same(first)) {
+                chunksOk = false;
+                detail += how + ": " + o.describe() + "; ";
+            }
+        };
+        Store store(storeConfig(budget, kDefaultChunkSize, spillRoot));
+        if (spec.shape == Shape::Streaming) {
+            for (size_t size : {size_t{1}, size_t{7}, size_t{4096}}) {
+                compare(runWith(cr, store, FeedPlan{FeedPlan::Kind::Fixed, size, 0}, {}),
+                        std::to_string(size) + "-byte pieces");
+            }
+            compare(runWith(cr, store, FeedPlan{FeedPlan::Kind::Random, 65536, fnv(label)}, {}),
+                    "random pieces");
+        }
+        compare(runWith(cr, store, FeedPlan{}, {1, 7, 4096, 65537, 3, size_t{1} << 20}),
+                "uneven rope");
+        Store small(storeConfig(budget, 4096, spillRoot));
+        compare(runWith(cr, small, FeedPlan{}, {}), "4 KiB chunks");
+        record("chunks", chunksOk, detail);
+    }
+
+#ifndef __EMSCRIPTEN__
+    if (vc.budget) record("budget", peak <= vc.budget, "peak " + std::to_string(peak));
+#endif
+
+    json result = json::object();
+    if (first.crashed)
+        result["crash"] = first.crash;
+    else if (!first.errorKey.empty())
+        result["error"] = {{"key", first.errorKey}, {"values", first.errorValues}};
+    else {
+        for (size_t i = 0; i < first.sha.size(); ++i)
+            result["out"][spec.outputs[i].id] = first.sha[i];
+    }
+    return {{"op", spec.id},
+            {"file", vc.file},
+            {"case", vc.name},
+            {"result", result},
+            {"checks", checks}};
+}
+
+void runVectors(const std::string& opsDir, const std::string& only, const std::string& spillRoot,
+                const std::string& reportFile, Tally& t) {
+    std::vector<OpVectors> all = loadVectors(opsDir);
+    std::ofstream report;
+    if (!reportFile.empty()) report.open(reportFile, std::ios::binary);
+
+    // The texts of the engine's errors, both ways
+    std::vector<std::string> texts = engineErrorTexts(opsDir);
+    for (auto& name : engineErrorNames()) {
+        t.check(std::find(texts.begin(), texts.end(), name) != texts.end(),
+                "engine error " + name + " has a text in engine.texts.en.json");
+    }
+    for (auto& name : texts) {
+        t.check(engineErrorNames().count(name) != 0,
+                "engine.texts.en.json's " + name + " is an engine error");
+    }
+
+    std::set<std::string> folders;
+    for (auto& ov : all) {
+        folders.insert(ov.opId);
+        if (!only.empty() && ov.opId != only) continue;
+        const OpSpec* spec = findOp(ov.opId);
+        if (!t.check(spec != nullptr, ov.opDir + ": " + ov.opId + " is in the generated table"))
+            continue;
+        t.check(!ov.cases.empty(), ov.opId + " has vectors");
+        // The class matches the shape
+        std::unique_ptr<Op> op = spec->make();
+        bool shapeOk = spec->shape == Shape::Streaming
+                           ? dynamic_cast<StreamingOp*>(op.get()) != nullptr
+                           : dynamic_cast<WholeOp*>(op.get()) != nullptr;
+        t.check(shapeOk, ov.opId + ": its class has its shape");
+        auto t0 = std::chrono::steady_clock::now();
+        int before = t.failed;
+        for (auto& vc : ov.cases) {
+            json line = runCase(*spec, vc, t, spillRoot);
+            if (report) report << line.dump() << "\n";
+        }
+        double sec = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+        std::printf("%-28s %3zu cases  %s  %.2f s\n", ov.opId.c_str(), ov.cases.size(),
+                    t.failed == before ? "ok" : "FAILED", sec);
+        std::fflush(stdout);
+    }
+    for (auto& s : opTable()) t.check(folders.count(s.id) != 0, s.id + " has an op folder");
+}
+
+} // namespace
+
+int main(int argc, char** argv) {
+#ifdef _WIN32
+    // Never a dialog (CI has no one to click it): CRT reports and crashes go to stderr
+    SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX);
+    _set_abort_behavior(0, _WRITE_ABORT_MSG | _CALL_REPORTFAULT);
+    _CrtSetReportMode(_CRT_ASSERT, _CRTDBG_MODE_FILE);
+    _CrtSetReportFile(_CRT_ASSERT, _CRTDBG_FILE_STDERR);
+    _CrtSetReportMode(_CRT_ERROR, _CRTDBG_MODE_FILE);
+    _CrtSetReportFile(_CRT_ERROR, _CRTDBG_FILE_STDERR);
+#endif
+    std::setvbuf(stdout, nullptr, _IONBF, 0);
+    std::string opsDir, only, report, spillRoot;
+    bool core = false, vectors = false;
+    for (int i = 1; i < argc; ++i) {
+        std::string a = argv[i];
+        auto next = [&]() -> std::string { return i + 1 < argc ? argv[++i] : ""; };
+        if (a == "--ops")
+            opsDir = next();
+        else if (a == "--op")
+            only = next();
+        else if (a == "--report")
+            report = next();
+        else if (a == "--spill-root")
+            spillRoot = next();
+        else if (a == "--core")
+            core = true;
+        else if (a == "--vectors")
+            vectors = true;
+        else {
+            std::fprintf(stderr, "unknown argument %s\n", a.c_str());
+            return 2;
+        }
+    }
+    if (!core && !vectors) core = vectors = true;
+    if (vectors && opsDir.empty()) {
+        std::fprintf(stderr, "--ops <src-shared/ops> is needed for the vectors\n");
+        return 2;
+    }
+    if (spillRoot.empty()) spillRoot = plat::tempDir();
+    Tally t;
+    try {
+        if (core) {
+            std::printf("core\n");
+            runCoreTests(t, spillRoot);
+        }
+        if (vectors) {
+            std::printf("vectors (%zu ops in the table)\n", opTable().size());
+            runVectors(opsDir, only, spillRoot, report, t);
+        }
+    } catch (const std::exception& e) {
+        std::printf("ERROR %s\n", e.what());
+        return 1;
+    }
+    std::printf("%d passed, %d failed\n", t.passed, t.failed);
+    return t.failed ? 1 : 0;
+}

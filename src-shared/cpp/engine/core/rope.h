@@ -1,0 +1,77 @@
+#pragma once
+// A value's bytes: a rope of pieces, each a range of an immutable chunk (bitsmixer.md 14.1).
+// Slicing and concatenating copy piece references, never bytes.
+//
+// The rope is a flat vector of pieces with their cumulative ends (a binary search finds an offset):
+// slices of a 2 GB rope cost microseconds at 1 MiB chunks (task 102). A tree would only pay at a
+// million pieces or more.
+//
+// Its identity is structural (scheme A, 14.5.2): a key over each piece's chunk hash, offset and
+// length, with the chunk hash's algorithm id. Every op output is chunked from its start at the
+// store's chunk size, so the same bytes from the same op have the same key. The same bytes cut
+// differently have another key: a cache miss, never a wrong hit.
+#include "store.h"
+
+#include <cstdint>
+#include <vector>
+
+namespace bm {
+
+struct Piece {
+    ChunkPtr chunk;
+    uint32_t offset = 0; // inside the chunk
+    uint32_t length = 0;
+};
+
+class Rope {
+public:
+    uint64_t size() const { return ends_.empty() ? 0 : ends_.back(); }
+    bool empty() const { return pieces_.empty(); }
+    size_t pieceCount() const { return pieces_.size(); }
+    const Piece& piece(size_t i) const { return pieces_[i]; }
+    uint64_t pieceStart(size_t i) const { return i ? ends_[i - 1] : 0; }
+    // The piece that holds byte `offset` (pieceCount() if offset >= size())
+    size_t findPiece(uint64_t offset) const;
+
+    void append(ChunkPtr chunk, uint32_t offset, uint32_t length);
+    void append(ChunkPtr chunk);
+    void append(const Rope& other);
+    Rope slice(uint64_t begin, uint64_t end) const; // [begin, end)
+    static Rope concat(const Rope& a, const Rope& b);
+
+    // Copies [offset, offset + n) into dst, pinning each chunk it touches; returns the bytes copied
+    size_t read(uint64_t offset, size_t n, uint8_t* dst) const;
+
+    // The structural key (scheme A)
+    ValueKey key() const;
+
+private:
+    std::vector<Piece> pieces_;
+    std::vector<uint64_t> ends_;
+};
+
+// A rope over a file, in chunks of the store's chunk size; nothing is read until a chunk is pinned
+Rope ropeOverFile(Store& store, const plat::File& f);
+// A rope holding a copy of n bytes, in chunks of `chunkSize` (0: the store's) from its start
+Rope ropeFromBytes(Store& store, const uint8_t* p, size_t n, size_t chunkSize = 0);
+// The same, cut at the given piece lengths (the chunk-boundary checks' uneven ropes)
+Rope ropeFromBytesCut(Store& store, const uint8_t* p, size_t n, const std::vector<size_t>& cuts);
+
+// A pinned run of a rope's bytes: the piece holding an offset
+class SpanPin {
+public:
+    SpanPin() = default;
+    // Pins the piece of `rope` that holds `offset`
+    SpanPin(const Rope& rope, uint64_t offset);
+    const uint8_t* data() const { return data_; }
+    size_t size() const { return size_; }
+    uint64_t start() const { return start_; } // the rope offset of data()[0]
+
+private:
+    ChunkPin pin_;
+    const uint8_t* data_ = nullptr;
+    size_t size_ = 0;
+    uint64_t start_ = 0;
+};
+
+} // namespace bm

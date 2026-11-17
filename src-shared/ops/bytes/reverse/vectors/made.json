@@ -1,0 +1,62 @@
+{
+  "source": "Made (no standard); the large cases' hashes are from Node's Buffer (scripts/bitsmixer/vector-oracle.mjs)",
+  "made": true,
+  "cases": [
+    { "name": "empty", "params": {}, "in": { "in": { "hex": "" } }, "out": { "out": { "hex": "" } } },
+    { "name": "one byte", "params": {}, "in": { "in": { "hex": "5a" } }, "out": { "out": { "hex": "5a" } } },
+    { "name": "bytes", "params": {}, "in": { "in": { "text": "abcdef" } }, "out": { "out": { "text": "fedcba" } } },
+    {
+      "name": "units of 2",
+      "params": { "unit": 2 },
+      "in": { "in": { "text": "abcdef" } },
+      "out": { "out": { "text": "efcdab" } }
+    },
+    {
+      "name": "units of 4",
+      "params": { "unit": 4 },
+      "in": { "in": { "hex": "0102030405060708" } },
+      "out": { "out": { "hex": "0506070801020304" } }
+    },
+    {
+      "name": "units of 64",
+      "params": { "unit": 64 },
+      "in": { "in": { "generate": { "pattern": "counter", "size": 128 } } },
+      "out": {
+        "out": {
+          "hex": "404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f"
+        }
+      }
+    },
+    {
+      "name": "an odd length in units of 2: an error, never a remainder",
+      "params": { "unit": 2 },
+      "in": { "in": { "text": "abcde" } },
+      "error": { "key": "bytes.order.reverse.errors.notWholeUnits", "values": { "size": "5", "unit": "2" } }
+    },
+    {
+      "name": "a unit of 0",
+      "params": { "unit": 0 },
+      "in": { "in": { "text": "ab" } },
+      "error": { "key": "engine.errors.paramRange", "values": { "name": "unit", "min": "1", "max": "64" } }
+    },
+    {
+      "name": "a unit of 65",
+      "params": { "unit": 65 },
+      "in": { "in": { "text": "ab" } },
+      "error": { "key": "engine.errors.paramRange", "values": { "name": "unit", "min": "1", "max": "64" } }
+    },
+    {
+      "name": "24 MiB in a 4 MiB budget: the rope is bigger than the budget",
+      "budget": 4194304,
+      "params": {},
+      "in": { "in": { "generate": { "pattern": "random", "size": 25165829, "seed": 3 } } },
+      "out": { "out": { "sha256": "e5a4576481e6170369f5dd7e4a4e1b4e0cd4624bac13c52eb7a9d42feec7a357" } }
+    },
+    {
+      "name": "8 MiB in units of 4",
+      "params": { "unit": 4 },
+      "in": { "in": { "generate": { "pattern": "random", "size": 8388612, "seed": 5 } } },
+      "out": { "out": { "sha256": "cc4f8817c6336d3670b9e318614182fdb3cd78602a732eb0aa583e4d0b3325c2" } }
+    }
+  ]
+}

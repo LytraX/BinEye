@@ -1,0 +1,308 @@
+// The core's own tests: what the vectors can't reach
+#include "check.h"
+#include "core/chunk_sink.h"
+#include "core/op.h"
+#include "core/params.h"
+#include "core/rope.h"
+#include "core/run.h"
+#include "core/store.h"
+#include "core/value_pool.h"
+
+#include <cstring>
+#include <fstream>
+#include <numeric>
+#include <thread>
+#include <vector>
+
+namespace bm::test {
+
+namespace {
+
+std::vector<uint8_t> bytes(size_t n, uint8_t seed) {
+    std::vector<uint8_t> v(n);
+    uint32_t x = seed * 2654435761u + 1;
+    for (auto& b : v) {
+        x = x * 1664525u + 1013904223u;
+        b = static_cast<uint8_t>(x >> 24);
+    }
+    return v;
+}
+
+std::vector<uint8_t> all(const Rope& r) {
+    std::vector<uint8_t> v(static_cast<size_t>(r.size()));
+    r.read(0, v.size(), v.data());
+    return v;
+}
+
+template <class F>
+std::string errorOf(F&& f) {
+    try {
+        f();
+    } catch (const OpError& e) {
+        return e.id().name;
+    } catch (const std::exception& e) {
+        return std::string("other: ") + e.what();
+    }
+    return "";
+}
+
+StoreConfig config(uint64_t budget, size_t chunk, const std::string& root) {
+    StoreConfig c;
+    c.memoryBudget = budget;
+    c.chunkSize = chunk;
+    c.spillRoot = root;
+    c.waitMs = 20;
+    return c;
+}
+
+void ropes(Tally& t, const std::string& root) {
+    Store s(config(64 << 20, 1000, root));
+    auto data = bytes(10'000, 1);
+    Rope r = ropeFromBytes(s, data.data(), data.size());
+    t.check(r.size() == 10'000 && r.pieceCount() == 10, "a rope of 10 chunks");
+    t.check(all(r) == data, "a rope reads back its bytes");
+    Rope sl = r.slice(995, 3010);
+    std::vector<uint8_t> want(data.begin() + 995, data.begin() + 3010);
+    t.check(all(sl) == want && sl.pieceCount() == 4, "a slice across chunks, zero copy");
+    Rope cat = Rope::concat(r.slice(0, 5000), r.slice(5000, 10'000));
+    t.check(all(cat) == data, "concat of two slices");
+    uint8_t buf[20];
+    t.check(r.read(9990, 20, buf) == 10 && std::memcmp(buf, data.data() + 9990, 10) == 0,
+            "a read past the end stops at the end");
+
+    // Scheme A: the same op output twice has the same key; the same bytes cut differently don't
+    Rope again = ropeFromBytes(s, data.data(), data.size());
+    t.check(r.key() == again.key(), "the same bytes, the same chunking: the same key");
+    Rope other = ropeFromBytes(s, data.data(), data.size(), 999);
+    t.check(r.key() != other.key(), "the same bytes, chunked differently: another key (a miss)");
+    t.check(cat.key() == r.key(),
+            "slices on chunk boundaries, concatenated: the same pieces, the same key");
+    Rope cut = Rope::concat(r.slice(0, 4500), r.slice(4500, 10'000));
+    t.check(all(cut) == data && cut.key() != r.key(),
+            "cut inside a chunk: other pieces, another key");
+    t.check(r.slice(0, 1000).key() == again.slice(0, 1000).key(), "equal slices, equal keys");
+    auto changed = data;
+    changed[5] ^= 1;
+    t.check(ropeFromBytes(s, changed.data(), changed.size()).key() != r.key(),
+            "one bit changed: another key");
+
+    // Each store has its own secret: the same chunk hashes differently
+    Store s2(config(64 << 20, 1000, root));
+    Rope r2 = ropeFromBytes(s2, data.data(), data.size());
+    t.check(r.piece(0).chunk->hash() != r2.piece(0).chunk->hash(),
+            "another launch, another chunk hash");
+    t.check(r.key() != r2.key(), "another launch, another key");
+}
+
+void budgetAndSpill(Tally& t, const std::string& root) {
+#ifndef __EMSCRIPTEN__
+    {
+        // 32 chunks of 64 KiB through a budget of 4: they spill and come back
+        Store s(config(4 * 65536, 65536, root));
+        t.check(!s.spillFolder().empty() && plat::exists(s.spillFolder() + "/lock"),
+                "the spill folder and its lock exist");
+        auto data = bytes(32 * 65536, 2);
+        Rope r = ropeFromBytes(s, data.data(), data.size());
+        auto st = s.stats();
+        t.check(st.peak <= 4 * 65536, "the peak stays within the budget");
+        t.check(st.spillWrites >= 28, "what doesn't fit is spilled");
+        t.check(all(r) == data, "spilled chunks read back the same");
+        t.check(s.stats().spillReads > 0, "and were read back from the spill");
+        std::string folder = s.spillFolder();
+        t.check(Store::sweepStaleSpill(root).empty() && plat::exists(folder),
+                "a live store's folder isn't swept");
+    }
+    {
+        // A crashed engine's folder: a lock nobody holds
+        std::string stale = root + "/bm-spill-1-deadbeef";
+        plat::makeDir(stale);
+        std::ofstream(stale + "/lock") << "";
+        std::ofstream(stale + "/spill.bin") << "left behind";
+        Store s(config(1 << 20, 65536, root)); // opening sweeps
+        t.check(!plat::exists(stale), "a stale spill folder is swept when a store opens");
+    }
+    {
+        // A closed store removes its folder
+        std::string folder;
+        {
+            Store s(config(2 * 65536, 65536, root));
+            folder = s.spillFolder();
+        }
+        t.check(!folder.empty() && !plat::exists(folder),
+                "a closed store removes its spill folder");
+    }
+    {
+        // Spill off: a node error, never a crash, and the next request works
+        StoreConfig c = config(2 * 65536, 65536, root);
+        c.spill = false;
+        Store s(c);
+        auto d = bytes(4 * 65536, 4);
+        std::string e = errorOf([&] { Rope r = ropeFromBytes(s, d.data(), d.size()); });
+        t.check(e == "limitSpillOff", "spill off: LimitError limitSpillOff (" + e + ")");
+        Rope small = ropeFromBytes(s, d.data(), 65536);
+        t.check(small.size() == 65536, "the next request works");
+    }
+    {
+        // The disk cap without a pool: the spill limit's error
+        StoreConfig c = config(2 * 65536, 65536, root);
+        c.spillLimit = 4 * 65536;
+        Store s(c);
+        auto d = bytes(8 * 65536, 5);
+        std::string e = errorOf([&] { Rope r = ropeFromBytes(s, d.data(), d.size()); });
+        t.check(e == "limitSpill", "the disk cap reached: LimitError limitSpill (" + e + ")");
+        t.check(s.stats().spillFileBytes <= 4 * 65536, "the spill file stays within its cap");
+    }
+#endif
+    {
+        // Memory only (WebAssembly's store; natively with spill off): values over the budget fail
+        StoreConfig c = config(4 * 65536, 65536, root);
+        c.spill = false;
+        Store s(c);
+        auto d = bytes(3 * 65536, 6);
+        Rope r = ropeFromBytes(s, d.data(), d.size());
+        t.check(all(r) == d, "memory only: what fits works");
+        std::string e = errorOf([&] { Rope more = ropeFromBytes(s, d.data(), d.size()); });
+        t.check(e == "limitSpillOff", "memory only: over the budget is a LimitError (" + e + ")");
+    }
+}
+
+void diskCap(Tally& t, const std::string& root) {
+    // The cache's values under a disk cap: whole values go, least recently used first, never a
+    // held one; their chunks free their memory and their spill space
+    StoreConfig c = config(4 * 65536, 65536, root);
+    c.spillLimit = 8 * 65536;
+    Store s(c);
+    ValuePool pool(s);
+    std::vector<ValueKey> keys;
+    std::vector<std::vector<uint8_t>> values;
+    for (int i = 0; i < 12; ++i) {
+        values.push_back(bytes(2 * 65536, static_cast<uint8_t>(10 + i)));
+        Rope r = ropeFromBytes(s, values.back().data(), values.back().size());
+        keys.push_back(r.key());
+        pool.put(keys.back(), std::move(r));
+        if (i == 0) pool.hold(keys[0]); // a monitor shows the first value
+    }
+    auto st = s.stats();
+    t.check(pool.dropped() > 0, "values were dropped to stay under the caps");
+    t.check(st.spillFileBytes <= 8 * 65536 && st.peak <= 4 * 65536,
+            "memory and spill stay within their caps (spill " + std::to_string(st.spillFileBytes) +
+                ")");
+    Rope first;
+    t.check(pool.get(keys[0], first) && all(first) == values[0], "a held value is never dropped");
+    Rope last;
+    t.check(pool.get(keys[11], last) && all(last) == values[11], "the newest value is there");
+    t.check(!pool.contains(keys[1]), "the least recently used unheld value went first");
+#ifndef __EMSCRIPTEN__
+    // Everything held, and no room: the store's error, not a dropped held value
+    for (auto& k : keys) pool.hold(k);
+    auto big = bytes(16 * 65536, 30);
+    std::string e = errorOf([&] { Rope r = ropeFromBytes(s, big.data(), big.size()); });
+    t.check(e == "limitSpill" || e == "limitMemory", "everything held: a LimitError (" + e + ")");
+    t.check(pool.get(keys[0], first) && all(first) == values[0], "and the held values are intact");
+#endif
+}
+
+void sink(Tally& t, const std::string& root) {
+    Store s(config(64 << 20, 1000, root));
+    ChunkSink out(s, 2500);
+    auto d = bytes(2500, 7);
+    out.write(d.data(), 1200);
+    size_t room;
+    uint8_t* p = out.space(room);
+    t.check(room == 800, "space() offers the rest of the chunk");
+    std::memcpy(p, d.data() + 1200, 800);
+    out.commit(800);
+    out.write(d.data() + 2000, 500);
+    std::string e = errorOf([&] { out.put(1); });
+    t.check(e == "limitOutput", "the output budget is a LimitError (" + e + ")");
+    Rope r = out.finish();
+    t.check(r.size() == 2500 && r.pieceCount() == 3 && all(r) == d, "chunks cut from the start");
+}
+
+void params(Tally& t) {
+    const OpSpec* spec = findOp("bytes.order.reverse");
+    if (!t.check(spec != nullptr, "the table has bytes.order.reverse")) return;
+    ParamSet p = ParamSet::validate(*spec, {});
+    t.check(p.get("unit").i == 1, "a missing parameter takes its default");
+    t.check(errorOf([&] { ParamSet::validate(*spec, {{"unit", RawParam::ofNumber(1.5)}}); }) ==
+                "paramType",
+            "an int parameter refuses 1.5");
+    t.check(ParamSet::validate(*spec, {{"unit", RawParam::ofNumber(4)}}).get("unit").i == 4,
+            "an int parameter takes 4.0");
+    const OpSpec* aes = findOp("cipher.aes.cbc-decrypt");
+    if (!t.check(aes != nullptr, "the table has cipher.aes.cbc-decrypt")) return;
+    t.check(aes->param("key")->wirable && aes->param("key")->portConstraint.lenSet.size() == 3,
+            "the key is a parameter and a port, with its constraint");
+    t.check(aes->inputs[0].constraint.multipleOf == 16, "the input's multipleOf constraint");
+}
+
+void cancel(Tally& t, const std::string& root) {
+    Store s(config(64 << 20, 65536, root));
+    const OpSpec* spec = findOp("bytes.order.reverse");
+    auto d = bytes(1 << 20, 8);
+    RunInputs in{{"in", ropeFromBytes(s, d.data(), d.size())}};
+    CancelToken token;
+    token.cancel();
+    RunOptions opt;
+    opt.cancel = &token;
+    std::string e = errorOf([&] { runOp(s, *spec, {}, in, opt); });
+    t.check(e == "cancelled", "a cancelled run ends with Cancelled (" + e + ")");
+    const OpSpec* b64 = findOp("encode.base64.decode");
+    std::string text(1 << 20, 'A');
+    RunInputs in2{
+        {"in", ropeFromBytes(s, reinterpret_cast<const uint8_t*>(text.data()), text.size())}};
+    e = errorOf([&] { runOp(s, *b64, {}, in2, opt); });
+    t.check(e == "cancelled", "a cancelled streaming run too (" + e + ")");
+    Progress progress;
+    RunOptions withProgress;
+    withProgress.progress = &progress;
+    runOp(s, *b64, {}, in2, withProgress);
+    t.check(progress.done() == text.size() && progress.total() == text.size(),
+            "progress reaches the total");
+}
+
+void inputs(Tally& t, const std::string& root) {
+#ifndef __EMSCRIPTEN__
+    // An input file: plain reads into budgeted chunks, dropped as soon as nothing pins them
+    std::string folder = root + "/bm-test-input-" + std::to_string(plat::processId());
+    plat::makeDir(folder);
+    auto d = bytes(5 * 65536 + 17, 9);
+    {
+        std::ofstream f(folder + "/in.bin", std::ios::binary);
+        f.write(reinterpret_cast<const char*>(d.data()), static_cast<std::streamsize>(d.size()));
+    }
+    {
+        Store s(config(2 * 65536, 65536, root));
+        plat::File f = plat::openFile(folder + "/in.bin", plat::OpenMode::Read);
+        t.check(f.ok() && f.size == d.size(), "an input file opens");
+        {
+            Rope r = ropeOverFile(s, f);
+            t.check(r.pieceCount() == 6, "a rope over the file, in chunks");
+            t.check(all(r) == d, "reads the file's bytes within a 2-chunk budget");
+            auto st = s.stats();
+            t.check(st.sourceDrops >= 6 && st.spillWrites == 0,
+                    "input chunks are dropped, never spilled");
+            Rope again = ropeOverFile(s, f);
+            t.check(r.key() == again.key(), "the same file, the same key");
+        }
+        plat::closeFile(f);
+    }
+    plat::removeTree(folder);
+#else
+    (void)t, (void)root;
+#endif
+}
+
+} // namespace
+
+void runCoreTests(Tally& t, const std::string& spillRoot) {
+    ropes(t, spillRoot);
+    budgetAndSpill(t, spillRoot);
+    diskCap(t, spillRoot);
+    sink(t, spillRoot);
+    params(t);
+    cancel(t, spillRoot);
+    inputs(t, spillRoot);
+}
+
+} // namespace bm::test

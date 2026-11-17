@@ -1,0 +1,213 @@
+#pragma once
+// The chunk store: immutable chunks under one memory budget, with an LRU and spill to disk
+// (bitsmixer.md 14.1, 14.4, 14.5.2).
+//
+// - Every byte of chunk memory is reserved from the budget before it's allocated. Going over is a
+//   LimitError (a node error, "exceeds the limit"), never bad_alloc.
+// - A chunk is written once (ChunkWriter), then sealed: its bytes never change again, and the
+//   store hashes it with the launch's chunk hash. Ops never seal chunks themselves: they write
+//   through a ChunkSink (chunk_sink.h).
+// - Using a chunk's bytes needs a pin (ChunkPin): a pinned chunk stays in memory. An unpinned chunk
+//   that something still references sits in the LRU and can be evicted:
+//   - a chunk read from an input file is dropped, and read again from the file when needed;
+//   - any other chunk is written to the spill file once, dropped, and read back from there.
+// - Spill: one file per store (per launch), delete-on-close (Windows) or unlinked (POSIX), in a
+//   folder of its own with a lock file. A crash leaves at most the folder (a power cut on Windows
+//   can leave the file too), so opening a store sweeps the folders whose lock is free.
+// - The spill has a disk cap. When neither memory nor the spill has room, the store calls its
+//   pressure handler (value_pool.h): it drops whole cached values, least recently used first, and
+//   their chunks free their memory and their spill space.
+// - WebAssembly: memory only, behind the same interface (OPFS spill comes with the web host).
+#include "errors.h"
+#include "hash.h"
+#include "platform.h"
+
+#include <atomic>
+#include <condition_variable>
+#include <cstdint>
+#include <functional>
+#include <list>
+#include <map>
+#include <memory>
+#include <mutex>
+#include <string>
+#include <vector>
+
+namespace bm {
+
+inline constexpr size_t kDefaultChunkSize = 1u << 20; // 1 MiB (task 102)
+
+class Store;
+
+class Chunk {
+public:
+    ~Chunk();
+    Chunk(const Chunk&) = delete;
+    Chunk& operator=(const Chunk&) = delete;
+
+    size_t size() const { return size_; }
+    Store& store() const { return *store_; }
+    // The content hash; a chunk from an input file is hashed when it's first read
+    ChunkHash hash();
+    bool resident() const; // for tests and stats
+
+private:
+    friend class Store;
+    friend class ChunkPin;
+    friend class ChunkWriter;
+    explicit Chunk(Store* s) : store_(s) {}
+
+    Store* store_;
+    size_t size_ = 0;
+    size_t reserved_ = 0; // budget bytes held while resident
+    ChunkHash hash_;
+    std::atomic<bool> hashed_{false};
+    std::weak_ptr<Chunk> self_;
+
+    // Under Store::mutex_
+    uint8_t* data_ = nullptr;
+    int pins_ = 0;
+    bool inLru_ = false;
+    std::list<Chunk*>::iterator lruIt_;
+    bool loading_ = false; // another thread is bringing it back
+    // Where it can be read back from
+    const plat::File* source_ = nullptr; // an input file: [sourceOffset_, + size_)
+    uint64_t sourceOffset_ = 0;
+    int64_t spillOffset_ = -1; // its copy in the spill file
+    size_t spillLength_ = 0;
+};
+using ChunkPtr = std::shared_ptr<Chunk>;
+
+// Keeps a chunk in memory while it lives; data() is valid until then
+class ChunkPin {
+public:
+    ChunkPin() = default;
+    explicit ChunkPin(ChunkPtr c);
+    ChunkPin(ChunkPin&& o) noexcept : chunk_(std::move(o.chunk_)), data_(o.data_) {
+        o.data_ = nullptr;
+    }
+    ChunkPin& operator=(ChunkPin&& o) noexcept;
+    ChunkPin(const ChunkPin&) = delete;
+    ChunkPin& operator=(const ChunkPin&) = delete;
+    ~ChunkPin() { reset(); }
+
+    void reset();
+    const uint8_t* data() const { return data_; }
+    size_t size() const { return chunk_ ? chunk_->size() : 0; }
+    const ChunkPtr& chunk() const { return chunk_; }
+    explicit operator bool() const { return chunk_ != nullptr; }
+
+private:
+    friend class ChunkWriter;
+    ChunkPtr chunk_;
+    const uint8_t* data_ = nullptr;
+};
+
+// A chunk being written: reserves `capacity` bytes; seal(size) makes it immutable and hashes it
+class ChunkWriter {
+public:
+    ChunkWriter(Store& store, size_t capacity);
+    ChunkWriter(ChunkWriter&&) = default;
+    ChunkWriter& operator=(ChunkWriter&&) = default;
+    uint8_t* data() { return data_; }
+    size_t capacity() const { return capacity_; }
+    ChunkPin seal(size_t size);
+
+private:
+    ChunkPtr chunk_;
+    uint8_t* data_ = nullptr;
+    size_t capacity_ = 0;
+};
+
+struct StoreConfig {
+    uint64_t memoryBudget = 256ull << 20;
+    size_t chunkSize = kDefaultChunkSize;
+    bool spill = true;                 // always off in WebAssembly, for now
+    uint64_t spillLimit = 16ull << 30; // the disk cap
+    std::string spillRoot;             // default: the OS's temp folder
+    // How long a reservation waits for other threads to release memory before it fails
+    uint64_t waitMs = 200;
+};
+
+struct StoreStats {
+    uint64_t used = 0, peak = 0, budget = 0;
+    uint64_t chunksLive = 0, chunksResident = 0;
+    uint64_t evictions = 0, sourceDrops = 0, sourceReloads = 0;
+    uint64_t spillWrites = 0, spillWriteBytes = 0, spillReads = 0, spillReadBytes = 0;
+    uint64_t spillFileBytes = 0; // the spill file's length
+    uint64_t spillLiveBytes = 0; // of which still used
+    uint64_t pressureCalls = 0;
+};
+
+// Asked to free memory or spill space when the store can't evict anything more: drops whole
+// values and returns true if it released anything (value_pool.h)
+using PressureHandler = std::function<bool(uint64_t bytesNeeded)>;
+
+class Store {
+public:
+    // Opens a store; it first sweeps the stale spill folders under the spill root
+    explicit Store(const StoreConfig& config);
+    // Closes the spill file and removes this store's folder. Every chunk must be gone by then.
+    ~Store();
+    Store(const Store&) = delete;
+    Store& operator=(const Store&) = delete;
+
+    const StoreConfig& config() const { return config_; }
+    StoreStats stats();
+    uint64_t used() const { return used_.load(); }
+    const ChunkHasher& hasher() const { return hasher_; }
+    std::string spillFolder() const { return spillFolder_; }
+
+    void setPressureHandler(PressureHandler h);
+
+    // A chunk over [offset, offset + length) of an input file; nothing is read until it's pinned.
+    // The file must outlive the chunk.
+    ChunkPtr sourceChunk(const plat::File& f, uint64_t offset, size_t length);
+
+    // Removes the spill folders under `root` whose owner is gone; returns their names
+    static std::vector<std::string> sweepStaleSpill(const std::string& root);
+
+    // Evicts every chunk it can (tests)
+    void evictAll();
+
+private:
+    friend class Chunk;
+    friend class ChunkPin;
+    friend class ChunkWriter;
+
+    void reserve(size_t n, std::unique_lock<std::mutex>& l);
+    bool evictOne(std::unique_lock<std::mutex>& l);
+    void lruRemove(Chunk* c);
+    const uint8_t* pin(Chunk* c);
+    void unpin(Chunk* c);
+    void destroyed(Chunk* c);
+    void openSpill();
+    int64_t allocExtent(size_t length);
+    void freeExtent(int64_t offset, size_t length);
+    void hashChunk(Chunk* c, const uint8_t* data);
+    [[noreturn]] void throwFull(size_t n);
+    ChunkPtr adopt(Chunk* c);
+
+    StoreConfig config_;
+    ChunkHasher hasher_;
+    std::mutex mutex_;
+    std::condition_variable released_;
+    std::atomic<uint64_t> used_{0};
+    uint64_t peak_ = 0;
+    std::list<Chunk*> lru_; // front: the most recently used
+    StoreStats stats_;
+    PressureHandler pressure_;
+    std::mutex pressureMutex_; // one pressure call at a time
+    // Spill
+    std::string spillFolder_;
+    void* spillLock_ = nullptr;
+    plat::File spill_;
+    uint64_t spillEnd_ = 0;
+    uint64_t spillLive_ = 0;
+    std::map<size_t, std::vector<int64_t>> freeExtents_;
+    // References dropped under mutex_, destroyed once it's released
+    std::vector<ChunkPtr> graveyard_;
+    friend struct GraveyardGuard;
+};
+
+} // namespace bm

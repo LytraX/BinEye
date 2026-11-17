@@ -20,6 +20,14 @@ include("${CMAKE_SOURCE_DIR}/cmake/BinEyeMacOS.cmake")
 set(CMAKE_OSX_DEPLOYMENT_TARGET "${BINEYE_MACOS_DEPLOYMENT_TARGET}" CACHE STRING
   "The oldest macOS supported (cmake/BinEyeMacOS.cmake)" FORCE)
 
+# BitsMixer's engine library (src-shared/cpp/engine), with its vcpkg feature "engine". Off, the
+# desktop app builds exactly as on master. Set before project(): vcpkg installs the manifest's
+# features when the toolchain runs there.
+option(BINEYE_ENGINE "Build BitsMixer's engine library (needs Node at build time)" ON)
+if(BINEYE_ENGINE)
+  list(APPEND VCPKG_MANIFEST_FEATURES engine)
+endif()
+
 project(BinEye VERSION ${BINEYE_VERSION_NUMERIC} LANGUAGES CXX)
 
 message(STATUS "Version from package.json: ${BINEYE_VERSION} (numeric ${BINEYE_VERSION_NUMERIC})")
@@ -95,6 +103,10 @@ find_package(json-c CONFIG REQUIRED)
 find_package(httplib CONFIG REQUIRED)
 find_package(CMakeRC CONFIG REQUIRED)
 find_package(argparse CONFIG REQUIRED)
+
+if(BINEYE_ENGINE)
+  add_subdirectory(src-shared/cpp/engine)
+endif()
 
 include(FetchContent)
 option(
