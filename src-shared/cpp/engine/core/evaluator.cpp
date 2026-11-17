@@ -1485,17 +1485,23 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         tickets[t->id_] = t;
         const Node* n = graph.node(rq.node);
         size_t port = 0;
+        bool badPort = false;
         if (n && !rq.port.empty()) {
-            if (n->kind == Node::Kind::Op && n->spec && n->spec->outputIndex(rq.port) < 0)
-                n = nullptr;
-            else
-                port = portIndex(*n, rq.port);
+            badPort = (n->kind == Node::Kind::Op && n->spec && n->spec->outputIndex(rq.port) < 0) ||
+                      (n->kind == Node::Kind::Input && rq.port != kInputPort);
+            if (!badPort) port = portIndex(*n, rq.port);
         }
-        if (!n) {
+        if (!n || badPort) {
             t->outcome_ = Ticket::Outcome::Error;
             t->status_.state = NodeState::Error;
-            t->status_.errorKey = "engine.errors.graphUnknownPort";
-            t->status_.errorValues = {{"node", rq.node}, {"port", rq.port}};
+            t->status_.errorNode = rq.node;
+            if (!n) {
+                t->status_.errorKey = "engine.errors.graphUnknownNode";
+                t->status_.errorValues = {{"node", rq.node}};
+            } else {
+                t->status_.errorKey = "engine.errors.graphUnknownPort";
+                t->status_.errorValues = {{"node", rq.node}, {"port", rq.port}};
+            }
             return t;
         }
         requested[t->id_] = {rq.node, port};

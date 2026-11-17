@@ -55,6 +55,34 @@
       "expect": { "outcome": "value", "hits": { "revB": 1 }, "totalRuns": 0 }
     },
     {
+      "name": "remove one of the two identical nodes",
+      "edit": { "removeNode": "revA" },
+      "expect": { "status": { "revA": "idle", "revB": "done" } }
+    },
+    {
+      "name": "the removed node is gone",
+      "request": { "node": "revA" },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.graphUnknownNode",
+        "errorNode": "revA"
+      }
+    },
+    {
+      "name": "the other keeps the value they shared",
+      "request": { "node": "revB" },
+      "expect": { "outcome": "value", "hits": { "revB": 1 }, "totalRuns": 0 }
+    },
+    {
+      "name": "an output a node doesn't have",
+      "request": { "node": "revB", "port": "nope" },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.graphUnknownPort",
+        "errorNode": "revB"
+      }
+    },
+    {
       "name": "a new reader of Base64 later: a hit, Base64 doesn't run again",
       "edit": {
         "addNode": {
