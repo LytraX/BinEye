@@ -69,7 +69,17 @@ jobs:
         run: |
           npm ci
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends clang-format
+          sudo apt-get install -y --no-install-recommends python3-venv
+
+      # The clang-format the engine is formatted with locally (VS 18's, 20.1.8): versions format
+      # differently, and Ubuntu 22.04's apt has 14, which can't read .clang-format. LLVM's build
+      # from PyPI, in a venv under the run's temp folder, so the self-hosted runner keeps nothing.
+      - name: clang-format 20.1.8
+        run: |
+          python3 -m venv "$RUNNER_TEMP/clang-format"
+          "$RUNNER_TEMP/clang-format/bin/pip" install --quiet clang-format==20.1.8
+          echo "CLANG_FORMAT=$RUNNER_TEMP/clang-format/bin/clang-format" >> "$GITHUB_ENV"
+          "$RUNNER_TEMP/clang-format/bin/clang-format" --version
 
       - name: Setup vcpkg
         uses: ./.github/actions/setup-vcpkg
