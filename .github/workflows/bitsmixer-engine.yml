@@ -120,14 +120,13 @@ jobs:
     name: native (${{ matrix.os }})
     strategy:
       fail-fast: false
+      # macOS only on the self-hosted runners (bineye-macos, the Mac mini): GitHub's macOS minutes
+      # cost 10x, so a run on GitHub's runners leaves it out
       matrix:
-        include:
-          - os: linux
-            self: bineye-linux
-            hosted: ubuntu-22.04
-          - os: windows
-            self: bineye-windows
-            hosted: windows-2022
+        include: >-
+          ${{ fromJSON((inputs.runners || vars.RUNNERS || 'github') == 'self'
+          && '[{"os":"linux","self":"bineye-linux","hosted":"ubuntu-22.04"},{"os":"windows","self":"bineye-windows","hosted":"windows-2022"},{"os":"macos","self":"bineye-macos","hosted":"macos-15"}]'
+          || '[{"os":"linux","self":"bineye-linux","hosted":"ubuntu-22.04"},{"os":"windows","self":"bineye-windows","hosted":"windows-2022"}]') }}
     runs-on: ${{ (inputs.runners || vars.RUNNERS || 'github') == 'self' && matrix.self || matrix.hosted }}
     timeout-minutes: 60
     defaults:
@@ -217,14 +216,20 @@ jobs:
           node scripts/bitsmixer/test-engine.mjs --build "$RUNNER_TEMP/wasm" \
             --report "$RUNNER_TEMP/report-wasm.jsonl" --timeout 20
 
-      - name: Get the native report
+      - name: Get the native reports
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: report-linux
-          path: ${{ runner.temp }}
+          pattern: report-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/native
 
+      # Every native platform against WebAssembly: the same results, byte for byte
       - name: Native against WebAssembly
-        run: node scripts/bitsmixer/compare-reports.mjs "$RUNNER_TEMP/report-linux.jsonl" "$RUNNER_TEMP/report-wasm.jsonl"
+        run: |
+          for r in "$RUNNER_TEMP"/native/report-*.jsonl; do
+            echo "== $(basename "$r") against WebAssembly"
+            node scripts/bitsmixer/compare-reports.mjs "$r" "$RUNNER_TEMP/report-wasm.jsonl"
+          done
 
       - name: The size each op adds to the .wasm
         run: |
