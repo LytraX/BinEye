@@ -30,6 +30,8 @@ if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
   set(BM_STANDALONE ON)
 else()
   set(BM_STANDALONE OFF)
+  # The root project is C++ only; vcpkg's C packages (blake3) ask for C compile features
+  enable_language(C)
 endif()
 
 option(BM_ENGINE_FUZZ "Build the libFuzzer + AddressSanitizer targets (clang or MSVC)" OFF)
