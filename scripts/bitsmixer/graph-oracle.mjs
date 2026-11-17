@@ -64,6 +64,10 @@ const nistCipher = Buffer.from(
   '7649abac8119b246cee98e9b12e9197d5086cb9b507219ee95db113a917678b273bed6b8e3c1743b7116e69e222295163ff1caa1681fac09120eca307586e1a7',
   'hex'
 );
+// Node's AES gives the published plaintext, padding off
+const nistDecrypt = crypto.createDecipheriv('aes-128-cbc', nistKey, nistIv).setAutoPadding(false);
+const decrypted = Buffer.concat([nistDecrypt.update(nistCipher), nistDecrypt.final()]);
+if (!decrypted.equals(nistPlain)) throw new Error("Node's AES-CBC disagrees with SP 800-38A F.2.2");
 out.chain = {
   input: nistCipher.toString('base64'),
   preview16: hex(nistPlain.subarray(0, 16)),

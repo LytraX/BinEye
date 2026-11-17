@@ -3,7 +3,11 @@
 // vectors and the generic checks (chunk boundaries, determinism, sizes, seeks, budgets).
 //
 //   node scripts/bitsmixer/test-engine.mjs --build <dir> [--report <file.jsonl>] [--op <id>]
-//        [--timeout <min>]
+//        [--timeout <min>] [--suites core,vectors,graphs,concurrency] [--scale <n>]
+//
+// The suites: by default core, vectors and graphs (the graph scenarios and the evaluator's own
+// tests). concurrency (the store and the evaluator from several threads, --scale times the
+// rounds) is for the sanitizer builds (build-engine.mjs --sanitize).
 //
 // A WebAssembly build (bm-engine-tests.js) runs under the Node that runs this script.
 // Compare a native and a WebAssembly report with compare-reports.mjs.
@@ -32,6 +36,12 @@ const spill = fs.mkdtempSync(path.join(os.tmpdir(), 'bm-tests-'));
 const args = ['--ops', ops];
 if (a.report) args.push('--report', path.resolve(a.report));
 if (a.op) args.push('--op', a.op);
+for (const s of (a.suites ?? '').split(',').filter(Boolean)) {
+  if (!['core', 'vectors', 'graphs', 'concurrency'].includes(s))
+    throw new Error(`unknown suite ${s}`);
+  args.push(`--${s}`);
+  if (s === 'concurrency') args.push(String(a.scale ?? 1));
+}
 try {
   let status;
   if (fs.existsSync(js)) {
@@ -41,12 +51,23 @@ try {
       env: process.env,
     });
   } else {
-    status = run(exe, [...args, '--spill-root', spill], {
+    // A sanitizer build (build-engine.mjs --sanitize) runs with address randomisation off on
+    // Linux: ThreadSanitizer and AddressSanitizer before LLVM 18 can die as they start when the
+    // kernel randomises with 32 bits (fuzz.mjs says more)
+    const cache = path.join(build, 'CMakeCache.txt');
+    const sanitized =
+      fs.existsSync(cache) && /^BM_SANITIZE:STRING=\w+/m.test(fs.readFileSync(cache, 'utf8'));
+    const [cmd, pre] =
+      sanitized && process.platform === 'linux'
+        ? ['setarch', [os.machine(), '-R', exe]]
+        : [exe, []];
+    status = run(cmd, [...pre, ...args, '--spill-root', spill], {
       timeoutMin: Number(a.timeout ?? 20),
       env: process.env,
     });
   }
-  process.exitCode = status;
+  // A runner killed by a signal (an abort, a sanitizer) has no status: a failure
+  process.exitCode = status ?? 1;
 } finally {
   fs.rmSync(spill, { recursive: true, force: true });
 }

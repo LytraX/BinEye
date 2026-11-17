@@ -3,12 +3,15 @@
 //
 //   node scripts/bitsmixer/build-engine.mjs --build <dir> [--wasm] [--fuzz] [--exclude id,id]
 //        [--config Release] [--triplet <t>] [--vcpkg <root>] [--installed <dir>] [--target <t>]
+//        [--sanitize thread|address]
 //
 // - vcpkg: --vcpkg or VCPKG_ROOT; the packages come from the repo's vcpkg.json ("engine" feature).
 // - Windows: run from a VS x64 developer prompt, or this script takes vcvars64.bat's environment.
 // - WebAssembly: Emscripten from EMSDK (or --emsdk), e.g. C:\Dev\emsdk with 7.0.0 active.
 // - The op table's generator runs with the Node that runs this script.
 // - --fuzz: libFuzzer + AddressSanitizer (MSVC, or clang: CC=clang CXX=clang++).
+// - --sanitize: the engine and its test runner under ThreadSanitizer or AddressSanitizer (clang or
+//   gcc; the vcpkg packages aren't instrumented).
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -65,6 +68,7 @@ if (/-osx$/.test(triplet)) {
 }
 if (a.installed) defines.push(`-DVCPKG_INSTALLED_DIR=${path.resolve(a.installed)}`);
 if (a.fuzz) defines.push('-DBM_ENGINE_FUZZ=ON');
+if (a.sanitize) defines.push(`-DBM_SANITIZE=${a.sanitize}`);
 if (a.exclude) defines.push(`-DBM_OPS_EXCLUDE=${a.exclude.split(',').join(';')}`);
 
 const ninja = findTool('ninja', [
@@ -84,9 +88,9 @@ if (!fs.existsSync(path.join(build, 'CMakeCache.txt')) || a.reconfigure) {
       timeoutMin: 60, // the first configure builds the vcpkg packages
     }
   );
-  if (status) process.exit(status);
+  if (status !== 0) process.exit(status ?? 1); // killed by a signal: no status, a failure
 }
 const targets = a.target ? ['--target', ...a.target.split(',')] : [];
 const status = run('cmake', ['--build', build, ...targets], { env, timeoutMin: 30 });
 log(`build ${status ? 'FAILED' : 'done'} in ${Math.round((Date.now() - t0) / 1000)} s`);
-process.exit(status);
+process.exit(status ?? 1);

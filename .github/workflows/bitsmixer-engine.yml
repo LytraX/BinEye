@@ -13,6 +13,8 @@ on:
     paths:
       - 'src-shared/cpp/**'
       - 'src-shared/ops/**'
+      - 'vcpkg.json'
+      - 'vcpkg-configuration.json'
       - '.github/workflows/bitsmixer-engine.yml'
   # Agents commit on the branch directly, so its pushes run the checks too. (workflow_dispatch
   # only works once the file is on the default branch.)
@@ -22,6 +24,8 @@ on:
       - 'src-shared/cpp/**'
       - 'src-shared/ops/**'
       - 'scripts/bitsmixer/**'
+      - 'vcpkg.json'
+      - 'vcpkg-configuration.json'
       - '.github/workflows/bitsmixer-engine.yml'
   workflow_dispatch:
     inputs:
@@ -47,7 +51,8 @@ env:
   EMSDK_VERSION: 7.0.0
 
 jobs:
-  # The spec, the texts, the vectors files, the format, the version bump and the licenses
+  # The spec, the texts, the vectors files, the format, the version bump, the licenses and the
+  # OpenSSL overlay
   spec:
     name: spec
     runs-on: ${{ (inputs.runners || vars.RUNNERS || 'github') == 'self' && 'bineye-linux' || 'ubuntu-24.04' }}
@@ -115,6 +120,11 @@ jobs:
       - name: Licenses
         run: node scripts/bitsmixer/check-licenses.mjs --vcpkg "$VCPKG_ROOT"
 
+      # The trimmed OpenSSL (src-shared/cpp/engine/vcpkg-ports): vcpkg's port at the baseline but
+      # for its one block. A baseline bump fails here until the overlay follows (its README).
+      - name: The OpenSSL overlay matches the baseline
+        run: node scripts/bitsmixer/check-openssl-overlay.mjs --vcpkg "$VCPKG_ROOT"
+
   # The engine and its tests natively, and the ops' imports
   native:
     name: native (${{ matrix.os }})
@@ -157,10 +167,17 @@ jobs:
       - name: Build
         run: node scripts/bitsmixer/build-engine.mjs --build "$RUNNER_TEMP/engine" --vcpkg "$VCPKG_ROOT"
 
-      - name: The vectors, chunk boundaries and determinism
+      # The core, the vectors (chunk boundaries, determinism), the graph scenarios and the
+      # evaluator's own tests, and the trimmed OpenSSL's algorithms
+      - name: The vectors and the graph scenarios
         run: |
           node scripts/bitsmixer/test-engine.mjs --build "$RUNNER_TEMP/engine" \
             --report "$RUNNER_TEMP/report-${{ matrix.os }}.jsonl" --timeout 20
+
+      - name: The store and the evaluator from several threads
+        run: |
+          node scripts/bitsmixer/test-engine.mjs --build "$RUNNER_TEMP/engine" \
+            --suites concurrency --scale 1 --timeout 10
 
       - name: No side effects in pure ops
         run: node scripts/bitsmixer/check-op-imports.mjs --build "$RUNNER_TEMP/engine"
@@ -172,7 +189,8 @@ jobs:
           path: ${{ runner.temp }}/report-${{ matrix.os }}.jsonl
           retention-days: 7
 
-  # The same runner in WebAssembly under Node: the same results, byte for byte; and the sizes
+  # The same runner in WebAssembly under Node (the graph scenarios on the sliced executor): the
+  # same results, byte for byte; and the sizes
   wasm:
     name: wasm
     needs: native
@@ -236,6 +254,55 @@ jobs:
           node scripts/bitsmixer/wasm-size.mjs --work "$RUNNER_TEMP/size" --vcpkg "$VCPKG_ROOT" \
             --installed "$RUNNER_TEMP/vcpkg-wasm" | tee "$RUNNER_TEMP/size.txt"
           grep '^|' "$RUNNER_TEMP/size.txt" >> "$GITHUB_STEP_SUMMARY"
+
+  # The engine and every suite under ThreadSanitizer and AddressSanitizer, the concurrency tests
+  # included (pins, evictions and edits from several threads)
+  sanitizers:
+    name: sanitizers (${{ matrix.sanitize }})
+    strategy:
+      fail-fast: false
+      matrix:
+        sanitize: [thread, address]
+    runs-on: ${{ (inputs.runners || vars.RUNNERS || 'github') == 'self' && 'bineye-linux' || 'ubuntu-24.04' }}
+    timeout-minutes: 60
+    # clang 18 or newer, as for the fuzz job below
+    env:
+      CC: ${{ (inputs.runners || vars.RUNNERS || 'github') == 'self' && 'clang-20' || 'clang-18' }}
+      CXX: ${{ (inputs.runners || vars.RUNNERS || 'github') == 'self' && 'clang++-20' || 'clang++-18' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+
+      - name: Install packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ninja-build
+          "$CXX" --version
+
+      - name: Setup vcpkg
+        uses: ./.github/actions/setup-vcpkg
+        with:
+          cache-key: bitsmixer-sanitizers
+
+      - name: Build
+        run: |
+          node scripts/bitsmixer/build-engine.mjs --build "$RUNNER_TEMP/engine" \
+            --sanitize ${{ matrix.sanitize }} --config RelWithDebInfo --vcpkg "$VCPKG_ROOT"
+
+      - name: Every suite
+        env:
+          TSAN_OPTIONS: halt_on_error=1 second_deadlock_stack=1
+          ASAN_OPTIONS: detect_leaks=1 halt_on_error=1
+        run: |
+          node scripts/bitsmixer/test-engine.mjs --build "$RUNNER_TEMP/engine" \
+            --suites core,vectors,graphs,concurrency --scale 1 --timeout 40
 
   # One libFuzzer + AddressSanitizer target per op, 60 s each
   fuzz:

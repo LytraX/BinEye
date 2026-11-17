@@ -39,5 +39,5 @@ try {
     fs.rmSync(path.join(work, f), { recursive: true, force: true });
   }
 }
-log(`benchmarks ${status ? 'FAILED' : 'done'}`);
-process.exit(status);
+log(`benchmarks ${status === 0 ? 'done' : 'FAILED'}`);
+process.exit(status ?? 1); // killed by a signal: no status, a failure
