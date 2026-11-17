@@ -1866,12 +1866,13 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                 for (auto& x : rd->second) l += " " + x;
             }
             if (!r->waiters.empty()) {
-                // The same waiter many times in a row: once, with its count
-                l += "; waiters";
+                // The same waiter many times in a row: once, with its count; the first 8 of them
+                l += "; " + std::to_string(r->waiters.size()) + " waiters";
                 std::string last;
-                size_t times = 0;
+                size_t times = 0, groups = 0;
                 auto flush = [&] {
-                    if (times) l += " " + last + (times > 1 ? " x" + std::to_string(times) : "");
+                    if (times && ++groups <= 8)
+                        l += " " + last + (times > 1 ? " x" + std::to_string(times) : "");
                 };
                 for (auto& w : r->waiters) {
                     auto j = w.lock();
@@ -1886,6 +1887,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                     times = 1;
                 }
                 flush();
+                if (groups > 8) l += " ...";
             }
             if (!r->tickets.empty()) {
                 l += "; tickets";

@@ -39,7 +39,11 @@ public:
         cv_.notify_all();
         if (th_.joinable()) th_.join();
     }
+    // From any thread; only the first call counts
     void arm(std::chrono::seconds limit, std::string what) {
+        std::lock_guard<std::mutex> l(m_);
+        if (armed_) return;
+        armed_ = true;
         th_ = std::thread([this, limit, what] {
             std::unique_lock<std::mutex> l(m_);
             if (cv_.wait_for(l, limit, [this] { return done_; })) return;
@@ -53,7 +57,7 @@ public:
 private:
     std::mutex m_;
     std::condition_variable cv_;
-    bool done_ = false;
+    bool done_ = false, armed_ = false;
     std::thread th_;
 };
 
@@ -232,6 +236,9 @@ void evaluatorStress(Tally& t, const std::string& spillRoot, int threads, int ro
                 }
                 if (!came) {
                     if (late.exchange(true)) break; // another reader's late ticket: stop
+                    // From here, the dump, the readers' end, idle and the shutdown are bounded
+                    teardown.arm(std::chrono::seconds(120),
+                                 "evaluator under threads: its end after a late ticket");
                     NodeStatus st = ev.status(rq.node);
                     std::printf(
                         "    LATE %s [%llu, +%llu) pin %d, after %lld s: %s, waiting on "
@@ -333,7 +340,8 @@ void evaluatorStress(Tally& t, const std::string& spillRoot, int threads, int ro
         for (auto& th : ts) th.join();
         stop = true;
         ed.join();
-        teardown.arm(std::chrono::seconds(90), "evaluator under threads: its shutdown");
+        teardown.arm(std::chrono::seconds(90),
+                     "evaluator under threads: its shutdown"); // if not yet
         if (!t.check(ev.waitIdle(late ? 2000 : 60000), "evaluator under threads: idle at the end"))
             std::printf("%s", ev.describe().c_str());
         StoreStats s = store.stats();
