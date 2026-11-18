@@ -157,7 +157,7 @@ own route (task 101's decision, 14.5.1):
 | Webview | Route | How a window gets to the page |
 | --- | --- | --- |
 | WebView2 | **E: the SharedBuffer** | the host creates one 64 MiB `ICoreWebView2SharedBuffer`, posts it to the page, and gives its file mapping to every engine. The page cuts it into 16 slots of 4 MiB; a read (`__bmRead`) names its slot, the engine writes the window there, and the reply says how many bytes. The host copies nothing. Needs WebView2 SDK 1.0.1661 or later (the app pins 1.0.2903.40) and as new a runtime |
-| WKWebView | **D: the custom scheme** `bineye-bm:` | a `WKURLSchemeHandler` set on the `WKWebViewConfiguration` before the view exists, through the webview fork's `configure_hook`. It checks the origin on the main thread and queues the request; the reply is fed from the host's reader thread with `didReceiveData:` (in 4 MB pieces at most; WebKit takes these calls off the main thread) |
+| WKWebView | **D: the custom scheme** `bineye-bm:` | a `WKURLSchemeHandler` set on the `WKWebViewConfiguration` before the view exists, through the webview fork's `configure_hook`. It checks the origin on the main thread and queues the request; the reply is copied on the host's reader thread and fed on the main thread (`didReceiveResponse:`, `didReceiveData:` in 4 MB pieces at most, `didFinish`). Not from the reader thread: WebKit accepts those calls there, but each waits for the main thread, and with the handler's lock held across them that was a deadlock (task 108 fix 1) |
 | WebKitGTK | **D: the custom scheme** | registered on the default web context before the view exists, CORS-enabled. It checks the view and the origin and queues the request; the reply is one `GBytes`, finished back on the main loop |
 
 **The rules (14.5.1):**
@@ -166,7 +166,8 @@ own route (task 101's decision, 14.5.1):
   slots of 1 MiB, and a request asks for one slot at most; bulk is a series of requests (the
   client's pieces). A request that finds no free slot waits for one.
 - **The host's main thread is held only briefly:** each handler checks and queues; the engine's
-  answer arrives on the host's reader thread.
+  answer arrives on the host's reader thread, which never waits for the main thread. What must
+  run on the main thread (WebKitGTK's and WKWebView's replies) is posted there.
 - **Only the app's page reaches the scheme:** the handler refuses any origin but the app's (the
   embedded server's, or Vite's in a debug build) and, on WebKitGTK, any other view. The reply's
   `Access-Control-Allow-Origin` is that exact origin, never `*`.
@@ -231,15 +232,26 @@ this mode (`/__bineye/bm-selftest/`), and never goes into `dist/`.
    512 MiB budget: task 107's chain (Base64 → AES-CBC → Reverse) on the file; previews, a seek,
    edits and their undo, kept and cold 64 KB windows, a full run, cancels; the engine killed
    mid-run, a crash, a limit breach, the next request after each; hostile frames; a host of another
-   protocol version; and, last, the frame gaps at 4 windows per frame against an idle control. It
+   protocol version; and, last, the frame gaps at 4 windows per frame, against an idle control and
+   the same allocations with no engine. It
    checks bytes against the generator, Base64 against the input, Reverse against AES-CBC.
 4. It writes `out.json` (every check, every measure, the engine's events), removes its folder and
    exits: 0 when every check passed, 1 when one failed, 2 when the script didn't finish.
 
 A deadline bounds it: 15 minutes, and 2 minutes after the page saved its results before the frame
 gaps. A locked screen draws no frames, and WebKit's timers stop with them, so on a locked Mac or
-GNOME session the run ends there, with every check but the frame gaps.
+GNOME session the run ends there, with every check but the frame gaps. At the deadline the main
+thread ends the run as usual; if it hasn't written the results 30 s later (it's stuck), the
+deadline's thread ends the run without it: it kills the engine by its pid, and on Windows the
+WebView2 browser it started; writes `out.json` with what the page saved (`"forced"`), removes the
+folder, and exits with 2.
+
+`BINEYE_BM_SELFTEST_STALL` (test only) proves that: `frames`, the page's frame step never ends;
+`main`, the host's main thread blocks for good once the page has saved its results.
 
 The targets it checks: previews and cancels under 100 ms and 50 ms (14.5.2), kept windows under
-5 ms at the median (S1), seeks and cold windows under 100 ms, frame gaps no worse than the idle
-control's at *k* = 4.
+5 ms at the median (S1), seeks and cold windows under 100 ms, frame gaps at *k* = 4 no worse than
+the worse of the two controls (the longest gap at most 4 ms longer, no more gaps over 34 ms). The
+allocation control is there for WKWebView: about 180 frames after the warm-up's 64 MiB of windows,
+the page's heap takes one pause of 25–35 ms on the M4, wherever those frames fall (task 108
+fix 1).
