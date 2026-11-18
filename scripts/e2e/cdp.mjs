@@ -303,6 +303,11 @@ function pageHelpers() {
     return measureScene(engine(), await nodeIds());
   }
 
+  /** An export's image bounds: the scene's, plus the watermark's band every export draws */
+  async function exportBounds(s) {
+    return (await mod(CANVAS_EXPORT + 'watermark.ts')).exportBounds(s);
+  }
+
   /** The node roots' world rects, in DOM order */
   function nodeRects() {
     const e = engine();
@@ -386,6 +391,7 @@ function pageHelpers() {
     setViewport,
     exportAs,
     scene,
+    exportBounds,
     nodeRects,
     containerRect,
     exportButton,

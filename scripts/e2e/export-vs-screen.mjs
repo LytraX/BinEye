@@ -204,9 +204,11 @@ async function runFixture(page, fixture, inkscape) {
 
   const images = ['chrome'];
   const size = await page.evaluate(`__e2e.putImage('chrome', ${JSON.stringify(png.png)})`);
-  const expected = [Math.round(scene.bounds.width), Math.round(scene.bounds.height)];
+  // The PNG is the scene plus the watermark's band below it
+  const bounds = await page.evaluate(`__e2e.exportBounds(${JSON.stringify(scene)})`);
+  const expected = [Math.round(bounds.width), Math.round(bounds.height)];
   if (size[0] !== expected[0] || size[1] !== expected[1]) {
-    failures.push(`PNG is ${size.join('×')} px, the scene ${expected.join('×')}`);
+    failures.push(`PNG is ${size.join('×')} px, the scene with the watermark ${expected.join('×')}`);
   }
   let inkscapePng = null;
   if (inkscape) {
