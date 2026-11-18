@@ -153,26 +153,18 @@ void hideWindow(webview::webview& w) {
     SetWindowPos(hwnd, nullptr, -32000, -32000, 800, 600,
                  SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
 #elif defined(__APPLE__)
-    // Nearly transparent and click-through: at alpha 0 macOS counts the window as occluded and
-    // WebKit stops its frames; at 0.02 it draws them and nobody sees it
+    // Transparent and click-through, so it's on screen for WebKit (its frames run) and invisible
     NSWindow* nw = (__bridge NSWindow*)win.value();
-    [nw setAlphaValue:0.02];
+    [nw setAlphaValue:0.0];
     [nw setIgnoresMouseEvents:YES];
     [nw setLevel:NSNormalWindowLevel];
     [nw setFrame:NSMakeRect(0, 0, 400, 300) display:YES];
-    // A background app's timers and its web content are throttled by App Nap, and the script's
-    // timings would be App Nap's: the self-test says it's latency-critical work while it runs
-    static id activity = [[[NSProcessInfo processInfo]
-        beginActivityWithOptions:NSActivityUserInitiated | NSActivityLatencyCritical
-                          reason:@"BinEye self-test"] retain];
-    (void)activity;
 #elif defined(__linux__)
     GtkWidget* gw = static_cast<GtkWidget*>(win.value());
     gtk_window_set_skip_taskbar_hint(GTK_WINDOW(gw), TRUE);
     gtk_window_set_skip_pager_hint(GTK_WINDOW(gw), TRUE);
     gtk_window_set_keep_below(GTK_WINDOW(gw), TRUE);
-    // As on macOS: nearly transparent, not fully, so the compositor keeps sending frames
-    gtk_widget_set_opacity(gw, 0.02);
+    gtk_widget_set_opacity(gw, 0.0);
 #endif
 }
 

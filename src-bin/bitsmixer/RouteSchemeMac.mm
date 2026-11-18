@@ -5,8 +5,7 @@
 // didReceiveData: in pieces of at most 4 MB (WebKit takes these calls off the main thread, task
 // 101 fix 1). A task WebKit stopped is never called again.
 //
-// Manual reference counting, like the rest of the app's Objective-C++: the webview fork's
-// headers don't build under ARC.
+// Compiled with ARC (CMakeLists.txt).
 #ifdef __APPLE__
 
 #include "Routes.h"
@@ -53,22 +52,16 @@ BitsMixerBindings::Options g_options;
         std::lock_guard<std::mutex> l(_mu);
         _live.insert(key);
     }
-    // Kept until the reply is fed (released in finish:)
-    id<WKURLSchemeTask> strongTask = [(id)task retain];
+    id<WKURLSchemeTask> strongTask = task;
     BmSchemeHandler* handler = self;
-    NSString* allowOrigin = [[NSString alloc] initWithUTF8String:origin.c_str()];
-    NSURL* url = [rq.URL retain];
+    NSString* allowOrigin = [NSString stringWithUTF8String:origin.c_str()];
+    NSURL* url = rq.URL;
     bmhost::EngineHost::instance().requestScheme(
         BitsMixerScheme::requestFromQuery(query),
         [strongTask, handler, key, allowOrigin, url](const std::string& json, const uint8_t* bytes,
                                                      size_t n) {
             std::vector<uint8_t> body = BitsMixerScheme::frameBody(json, bytes, n);
-            @autoreleasepool {
-                [handler finish:strongTask key:key body:body origin:allowOrigin url:url];
-            }
-            [(id)strongTask release];
-            [allowOrigin release];
-            [url release];
+            [handler finish:strongTask key:key body:body origin:allowOrigin url:url];
         });
 }
 
@@ -80,7 +73,7 @@ BitsMixerBindings::Options g_options;
     // Under the lock, so a stop on the main thread waits for these calls (they take microseconds)
     std::lock_guard<std::mutex> l(_mu);
     if (!_live.erase(key)) return; // stopped meanwhile
-    NSHTTPURLResponse* resp = [[[NSHTTPURLResponse alloc]
+    NSHTTPURLResponse* resp = [[NSHTTPURLResponse alloc]
          initWithURL:url
           statusCode:200
          HTTPVersion:@"HTTP/1.1"
@@ -89,7 +82,7 @@ BitsMixerBindings::Options g_options;
             @"Content-Length" : [NSString stringWithFormat:@"%zu", body.size()],
             @"Access-Control-Allow-Origin" : origin,
             @"Cache-Control" : @"no-store"
-        }] autorelease];
+        }];
     @try {
         [task didReceiveResponse:resp];
         const size_t piece = 4u << 20;
