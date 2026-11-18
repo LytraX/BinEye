@@ -15,7 +15,7 @@ import { FLOAT_FORMATS } from '@utils/float/formats';
 import { BitOperations } from '@shared/tools/words/domain/blocks';
 import { CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
 import { useCalculatorStore } from '@/words/stores/calculator-store';
-import { CompactNumberView } from '@/words/ui/compact-number/compact-number-view';
+import { CompactNumberView } from '@ui/controls/compact-number/compact-number-view';
 import { AmountStepper } from '@ui/controls/amount-stepper/amount-stepper';
 import {
   carryAnchorId,
@@ -38,11 +38,11 @@ import {
 } from '../../node-types/operation/operations';
 import { hasRoundingRow, isFloatOperation } from '../../node-types/operation/float-operations';
 import { FLOAT_FORMAT_ORDER } from '../../node-types/operation/float-format';
-import { DynamicConnectionSpinner } from '../../ui/dynamic-connection-spinner';
-import { BaseNode } from '../base/base-node';
+import { DynamicConnectionSpinner } from '@features/node-canvas/ui/dynamic-connection-spinner';
+import { BaseNode } from '@features/node-canvas/nodes/base-node';
 import { useNodeColors } from '../use-node-colors';
 import { NodeHeader } from '../base/node-header';
-import { NodeShell } from '../base/node-shell';
+import { NodeShell } from '@features/node-canvas/nodes/node-shell';
 import nodesStyles from '@features/node-canvas/nodes/nodes.module.scss';
 import selectStyles from '@ui/controls/borderless-select/borderless-select.module.scss';
 import { GateIcon, gateIconKind } from './gate-icon';

@@ -5,7 +5,7 @@
 import { maskInt } from '@shared/format/document';
 import { BitIntResolution } from '@shared/tools/words/domain/blocks';
 import { CalculatorNode } from '@shared/tools/words/domain/nodes';
-import { Edge, portKey } from '../graph/edges';
+import { Edge, portKey } from '@features/node-canvas/graph/edges';
 import { getInvalidPorts } from '../helpers/connection-helpers';
 import { computeNodeValues } from '../hooks/use-node-values';
 import { integerWordsComposerModel } from './composer-integer-words/model';

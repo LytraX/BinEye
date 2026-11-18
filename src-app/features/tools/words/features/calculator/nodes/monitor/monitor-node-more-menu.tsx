@@ -10,7 +10,7 @@ import { ConverterPicker } from '@/words/ui/num-converter-picker';
 import { DefaultIntConverters } from '@shared/tools/words/domain/blocks';
 import { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import { isKind } from '../../node-types/models';
-import type { MoreMenuProps } from '../../node-types/types';
+import type { MoreMenuProps } from '@features/node-canvas/kinds/types';
 
 /** Write a node's "Copy all values" text; a clipboard error is logged, not shown */
 async function clipboardCopyText(text: string) {

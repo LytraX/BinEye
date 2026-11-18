@@ -12,8 +12,8 @@ import { decodeFloat } from '@utils/float/decode';
 import { exactText, floatTextOf } from '@utils/float/text';
 import { ColorRGBAByteIndexBE } from '@shared/domain/colors';
 import { useDocumentStore } from '@/words/stores/document-store';
-import { HoverHint } from '@/words/ui/hint-tooltip';
-import { exactHoverText, floatClassTag } from './float-view';
+import { HoverHint } from '@ui/controls/hint-tooltip';
+import { exactHoverText, floatClassTag } from '@ui/controls/compact-number/shared/float-text';
 import stylesMain from './number-input-main.module.scss';
 import stylesBase from './number-input-base.module.scss';
 

@@ -8,19 +8,19 @@ import { useCalculatorStore } from '@/words/stores/calculator-store';
 import { selectCalculatorSheet, useDocumentStore } from '@/words/stores/document-store';
 import { DEFAULT_PNG_SCALE } from '@/words/stores/words-settings';
 import { sheetNodes } from '../hooks/sheet-values';
-import { CalculatorEngine } from '../engine/calculator-engine';
-import { embeddedFontCss } from './fonts';
+import { NodeCanvasEngine } from '@features/node-canvas/engine/node-canvas-engine';
+import { embeddedFontCss } from '@features/node-canvas/export/fonts';
 import {
   blurSheetFocus,
   findFontFaces,
   measureScene,
   NotMeasuredError,
   sheetAnimationsSettled,
-} from './measure-scene';
-import { rasterizeSvg } from './rasterize';
-import { renderSvg } from './render-svg';
-import { saveExportFile, SaveExportStatus } from './save-export';
-import { exportBounds } from './watermark';
+} from '@features/node-canvas/export/measure-scene';
+import { rasterizeSvg } from '@features/node-canvas/export/rasterize';
+import { renderSvg } from '@features/node-canvas/export/render-svg';
+import { saveExportFile, SaveExportStatus } from '@features/node-canvas/export/save-export';
+import { exportBounds } from '@features/node-canvas/export/watermark';
 
 /** The error an export started before every node is measured fails with */
 export function notMeasuredError(): Error {
@@ -28,7 +28,7 @@ export function notMeasuredError(): Error {
 }
 
 /** The shown sheet's scene; a node not measured yet fails with Words' message */
-function measureSheet(engine: CalculatorEngine, nodeIds: readonly string[]) {
+function measureSheet(engine: NodeCanvasEngine, nodeIds: readonly string[]) {
   try {
     return measureScene(engine, nodeIds);
   } catch (error) {
@@ -47,7 +47,7 @@ const nextFrame = () => new Promise<void>(resolve => requestAnimationFrame(() =>
  * (React re-renders the cleared state) and for the transitions that starts (a hovered dot
  * shrinking back), then for the layouts, each at most `MEASURE_TIMEOUT` ms.
  */
-async function prepare(engine: CalculatorEngine, nodeIds: readonly string[]): Promise<void> {
+async function prepare(engine: NodeCanvasEngine, nodeIds: readonly string[]): Promise<void> {
   blurSheetFocus(engine);
   const store = useCalculatorStore.getState();
   store.setHoveredPointId(null);
@@ -78,7 +78,7 @@ export interface SheetExport {
 
 /** Export the shown calculator sheet, measured from its DOM */
 export async function exportCalculatorSheet(
-  engine: CalculatorEngine,
+  engine: NodeCanvasEngine,
   options: ExportSheetOptions
 ): Promise<SheetExport> {
   const sheet = selectCalculatorSheet(
@@ -134,7 +134,7 @@ export interface SavedSheetExport {
  * export the shown calculator sheet into it (`saveExportFile`)
  */
 export async function saveCalculatorSheetExport(
-  engine: CalculatorEngine,
+  engine: NodeCanvasEngine,
   format: 'svg' | 'png',
   scale = DEFAULT_PNG_SCALE
 ): Promise<SavedSheetExport> {

@@ -2,7 +2,7 @@ import { useCallback } from 'react';
 import { Resolution } from '@shared/format/document';
 import { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import { getCalculatorNodes, useCalculatorStore } from '@/words/stores/calculator-store';
-import { Edge, sourceOf } from '../../graph/edges';
+import { Edge, sourceOf } from '@features/node-canvas/graph/edges';
 import { isKind } from '../../node-types/models';
 import { MapperNodeValue } from './types';
 

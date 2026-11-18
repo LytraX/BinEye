@@ -19,16 +19,16 @@ import {
 import { getCalculatorNodes, useCalculatorStore } from '@/words/stores/calculator-store';
 import { selectCalculatorSheet, useDocumentStore } from '@/words/stores/document-store';
 import {
-  ConnectionPoint,
   isConnectionValid,
   getNodeConnectionDefinitions,
 } from '@/words/features/calculator/helpers/connection-helpers';
-import { Edge, edgesByReceiver, portKey } from '@/words/features/calculator/graph/edges';
+import { ConnectionPoint } from '@features/node-canvas/geometry/ports';
+import { Edge, edgesByReceiver, portKey } from '@features/node-canvas/graph/edges';
 import {
-  CalculatorEngineProvider,
-  useCalculatorEngine,
-} from '@/words/features/calculator/engine/engine-context';
-import { ConnectionState } from '@/words/features/calculator/types/connections';
+  NodeCanvasEngineProvider,
+  useNodeCanvasEngine,
+} from '@features/node-canvas/engine/engine-context';
+import { ConnectionState } from '@features/node-canvas/canvas/connection-state';
 import { UnknownNode } from '@/words/features/calculator/nodes/unknown/unknown-node';
 import {
   nodeInvalidPorts,
@@ -43,7 +43,7 @@ import {
   nodeColorToken,
   nodeDefinitions,
 } from '@/words/features/calculator/node-types/registry';
-import type { MoreMenuProps } from '@/words/features/calculator/node-types/types';
+import type { MoreMenuProps } from '@features/node-canvas/kinds/types';
 import { useToolbarDragDrop } from '@/words/features/calculator/hooks/use-toolbar-drag-drop';
 import { useWordsSettings } from '@/words/stores/words-settings';
 import { SheetProps } from '../types';
@@ -155,7 +155,7 @@ function handleConnectionDrop({ from, to, pickedUp }: ConnectionDrop) {
 }
 
 function CalculatorSheetInner({ ref }: SheetProps) {
-  const engine = useCalculatorEngine();
+  const engine = useNodeCanvasEngine();
   const containerRef = useRef<HTMLDivElement | null>(null);
 
   const dragLock = useWordsSettings().sheets.calculator.dragLock;
@@ -360,8 +360,8 @@ function CalculatorSheetInner({ ref }: SheetProps) {
 
 export function CalculatorSheet(props: SheetProps) {
   return (
-    <CalculatorEngineProvider>
+    <NodeCanvasEngineProvider>
       <CalculatorSheetInner {...props} />
-    </CalculatorEngineProvider>
+    </NodeCanvasEngineProvider>
   );
 }

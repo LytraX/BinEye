@@ -6,7 +6,10 @@ import { BitIntResolution, BitOperation, BitOperations } from '@shared/tools/wor
 import { CalculatorNode, CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
 import { FLOAT_FORMATS, type FloatFormatName } from '@utils/float/formats';
 import { floatText } from '@utils/float/text';
-import type { ConnectionPointDefinition, PortDescription } from '../../helpers/connection-helpers';
+import type {
+  ConnectionPointDefinition,
+  PortDescription,
+} from '@features/node-canvas/geometry/ports';
 import type { ComputedValue, PortValues } from '../../hooks/use-node-values';
 import type { NodeInputs, NodeKindModel } from '../types';
 import {

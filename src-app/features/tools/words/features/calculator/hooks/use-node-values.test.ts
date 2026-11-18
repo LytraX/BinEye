@@ -14,7 +14,7 @@ import {
 } from '@shared/tools/words/domain/nodes';
 import { computeNodeValues, getNodeValue } from './use-node-values';
 import { shiftValue } from '../node-types/operation/operations';
-import { connect as graphConnect, Edge, PortRef } from '../graph/edges';
+import { connect as graphConnect, Edge, PortRef } from '@features/node-canvas/graph/edges';
 import { parseIntegerWordsPortId, sameSelection } from '../node-types/selector-integer-words/ports';
 
 const base = { x: 0, y: 0 };

@@ -4,7 +4,7 @@ import {
   CalculatorNodeSelectorTypes,
   CalculatorNodeTypes,
 } from '@shared/tools/words/domain/nodes';
-import type { ConnectionPointDefinition } from '../../helpers/connection-helpers';
+import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
 import type { NodeKindModel } from '../types';
 import { SELECTOR_INPUT_PORT } from '../selector-integer-words/model';
 

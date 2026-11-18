@@ -28,9 +28,9 @@ import {
 } from '@/words/stores/words-settings';
 import { getCalculatorNodes, useCalculatorStore } from '@/words/stores/calculator-store';
 import { selectCalculatorSheet, useDocumentStore } from '@/words/stores/document-store';
-import { useCalculatorEngine } from '@/words/features/calculator/engine/engine-context';
+import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context';
 import { saveCalculatorSheetExport } from '@/words/features/calculator/export/export-sheet';
-import { reducedPngScale } from '@/words/features/calculator/export/rasterize';
+import { reducedPngScale } from '@features/node-canvas/export/rasterize';
 import { nodeAccentColor } from '@/words/features/calculator/node-types/registry';
 import { PaletteButton, paletteButtonBars } from '@/words/features/calculator/node-types/palette';
 import type { NodeColorToken } from '@/words/features/calculator/node-types/types';
@@ -102,7 +102,7 @@ function DraggableButton({
 
 export function CalculatorSheetToolbar() {
   const { t } = useTranslation();
-  const engine = useCalculatorEngine();
+  const engine = useNodeCanvasEngine();
   // Persisted zoom (updates once a pan/zoom gesture settles)
   const sheetId = useCalculatorStore(state => state.sheetId);
   const zoom = useDocumentStore(state => selectCalculatorSheet(state, sheetId)?.zoom ?? 1);

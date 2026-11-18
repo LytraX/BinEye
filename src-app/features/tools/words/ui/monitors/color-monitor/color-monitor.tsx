@@ -1,7 +1,7 @@
 import { memo } from 'react';
 import { ColorRGBAKeys, RGBAColor } from '@shared/domain/colors';
-import { CompactNumberView } from '../../compact-number/compact-number-view';
-import { ColorCircle, ColorView } from '../../color-controls';
+import { CompactNumberView } from '@ui/controls/compact-number/compact-number-view';
+import { ColorCircle, ColorView } from '@ui/controls/color-controls';
 import styles from './color-monitor.module.scss';
 
 interface ColorMonitorProps {

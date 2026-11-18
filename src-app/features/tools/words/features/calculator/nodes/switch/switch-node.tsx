@@ -8,9 +8,9 @@ import { switchModel } from '../../node-types/switch/model';
 import type { KindNodeProps } from '../../node-types/types';
 import { useNodeColors } from '../use-node-colors';
 import { NodeHeader } from '../base/node-header';
-import { NodeShell } from '../base/node-shell';
+import { NodeShell } from '@features/node-canvas/nodes/node-shell';
 import nodesStyles from '@features/node-canvas/nodes/nodes.module.scss';
-import { BaseNode } from '../base/base-node';
+import { BaseNode } from '@features/node-canvas/nodes/base-node';
 import styles from './switch-node.module.scss';
 
 /**

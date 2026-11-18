@@ -5,7 +5,7 @@ import { CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
 import { ColorRGBASelector } from '@/words/ui/selectors/color-rgba-selector/color-rgba-selector';
 import { useCalculatorStore } from '@/words/stores/calculator-store';
 import { selectCalculatorSheet, useDocumentStore } from '@/words/stores/document-store';
-import { nodeEdges } from '../../graph/edges';
+import { nodeEdges } from '@features/node-canvas/graph/edges';
 import { sheetEdges } from '../../hooks/sheet-values';
 import {
   ComposerWords,
@@ -14,9 +14,9 @@ import {
 } from '../../node-types/composer-integer-words/words';
 import { isKind, modelOf } from '../../node-types/models';
 import { NodeHeader } from '../base/node-header';
-import { NodeShell } from '../base/node-shell';
+import { NodeShell } from '@features/node-canvas/nodes/node-shell';
 import nodesStyles from '@features/node-canvas/nodes/nodes.module.scss';
-import { BaseNode } from '../base/base-node';
+import { BaseNode } from '@features/node-canvas/nodes/base-node';
 import { useNodeColors } from '../use-node-colors';
 import type { KindNodeProps } from '../../node-types/types';
 import styles from './composer-node.module.scss';

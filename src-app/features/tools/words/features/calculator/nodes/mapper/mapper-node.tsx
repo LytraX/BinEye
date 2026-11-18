@@ -1,14 +1,14 @@
 import React, { useMemo } from 'react';
 import { ColorRGBAByteIndexesBE } from '@shared/domain/colors';
 import { CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
-import { BitsMapper } from '@/words/ui/mappers/bits-mapper';
+import { BitsMapper } from '@ui/controls/bits-mapper';
 import { Color32Mapper } from '@/words/ui/mappers/color32-mapper';
 import { isKind } from '../../node-types/models';
 import { getColor32MapperEditableChannels } from '../../node-types/mapper-color32/model';
 import { NodeHeader } from '../base/node-header';
-import { NodeShell } from '../base/node-shell';
+import { NodeShell } from '@features/node-canvas/nodes/node-shell';
 import nodesStyles from '@features/node-canvas/nodes/nodes.module.scss';
-import { BaseNode } from '../base/base-node';
+import { BaseNode } from '@features/node-canvas/nodes/base-node';
 import { useColor32MapperHandler } from './use-color32-mapper-handler';
 import { useMapperNodeHandler } from './use-mapper-node-handler';
 import { useBitsMapperHandler } from './use-bits-mapper-handler';

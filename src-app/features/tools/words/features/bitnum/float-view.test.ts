@@ -1,7 +1,8 @@
 import { decodeFloat } from '@utils/float/decode';
 import { FLOAT_FORMATS } from '@utils/float/formats';
 import { expandConverterOptions } from '@utils/integer/convert';
-import { floatBitsLabels, floatClassTag, floatLines } from './float-view';
+import { floatBitsLabels, floatLines } from './float-view';
+import { floatClassTag } from '@ui/controls/compact-number/shared/float-text';
 
 const { binary32, binary64, binary256, e4m3, e5m2, bfloat16 } = FLOAT_FORMATS;
 

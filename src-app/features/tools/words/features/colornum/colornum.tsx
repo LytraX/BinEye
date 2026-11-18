@@ -5,7 +5,7 @@ import { ColorRGBAByteIndexBE, ColorRGBAByteIndexesBE } from '@shared/domain/col
 import { rgbaOf } from '@shared/data-access/words';
 import { SheetId } from '@shared/tools/words/domain/sheet';
 import { DataAttributes } from '@utils/types';
-import { ColorCircle, ColorSlider, ColorView } from '@/words/ui/color-controls';
+import { ColorCircle, ColorSlider, ColorView } from '@ui/controls/color-controls';
 import { useColorWord } from '@/words/stores/number-sheet-hooks';
 import { BYTE_MIN_WIDTH } from '../bitnum/block-widths';
 import { NumContainer } from '../bitnum/num-container';

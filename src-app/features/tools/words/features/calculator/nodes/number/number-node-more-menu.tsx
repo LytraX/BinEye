@@ -12,7 +12,7 @@ import {
 import { DefaultIntConverters } from '@shared/tools/words/domain/blocks';
 import { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import { isReferencedNumberNode, isValueNumberNode } from '../../node-types/number/model';
-import type { MoreMenuProps } from '../../node-types/types';
+import type { MoreMenuProps } from '@features/node-canvas/kinds/types';
 
 export function NumberNodeMoreMenu({ active }: MoreMenuProps) {
   const { t } = useTranslation();

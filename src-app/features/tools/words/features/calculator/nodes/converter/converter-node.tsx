@@ -5,9 +5,9 @@ import { endiannessRows, swapBytes } from '../../node-types/converter-endianness
 import { modelOf } from '../../node-types/models';
 import type { KindNodeProps } from '../../node-types/types';
 import { NodeHeader } from '../base/node-header';
-import { NodeShell } from '../base/node-shell';
+import { NodeShell } from '@features/node-canvas/nodes/node-shell';
 import nodesStyles from '@features/node-canvas/nodes/nodes.module.scss';
-import { BaseNode } from '../base/base-node';
+import { BaseNode } from '@features/node-canvas/nodes/base-node';
 import { useNodeColors } from '../use-node-colors';
 import styles from './converter-node.module.scss';
 

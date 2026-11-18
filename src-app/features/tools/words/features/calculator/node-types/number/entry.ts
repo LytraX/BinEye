@@ -3,7 +3,7 @@ import {
   getBitLength,
   getRequiredBitsForSigned,
   pickResolution,
-} from '@/words/ui/compact-number/shared/utils';
+} from '@ui/controls/compact-number/shared/utils';
 
 /** A Number's value as its rows read it: the stored bits, their width and the sign flag */
 export interface NumberNodeEntryState {

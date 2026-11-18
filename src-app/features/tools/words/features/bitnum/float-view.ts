@@ -8,14 +8,6 @@ import { nextDown, nextUp, stepTo } from '@utils/float/neighbours';
 import { EXACT_HOVER_DIGITS } from '@ui/controls/compact-number/shared/float-text';
 import { BitsLabel, BitsLabelText } from './bits';
 
-// Moved to ui/controls with the compact number view (task 110, step 11); these re-exports go in
-// step 12
-export {
-  EXACT_HOVER_DIGITS,
-  exactHoverText,
-  floatClassTag,
-} from '@ui/controls/compact-number/shared/float-text';
-
 /** One float line of a block: a float converter that applies to the word */
 export interface FloatLine {
   variant: FloatVariant;

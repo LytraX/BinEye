@@ -4,19 +4,16 @@ import type {
   ConnectionPoint,
   ConnectionPointDefinition,
 } from '@features/node-canvas/geometry/ports';
-import { Edge, edgeTo, getNodeLoops, portKey, samePort, wouldCreateLoop } from '../graph/edges';
+import {
+  Edge,
+  edgeTo,
+  getNodeLoops,
+  portKey,
+  samePort,
+  wouldCreateLoop,
+} from '@features/node-canvas/graph/edges';
 import type { PortValues } from '../hooks/use-node-values';
 import { isKind, modelOf } from '../node-types/models';
-
-// The geometric half moved to the node canvas library (task 110, step 2); these re-exports go in
-// step 12. The validity half (Words' data types) stays here.
-export {
-  getCurvedPath,
-  getDistance,
-  type ConnectionPoint,
-  type ConnectionPointDefinition,
-  type PortDescription,
-} from '@features/node-canvas/geometry/ports';
 
 /**
  * The ports of a node, from its kind (`ports` in node-types/). Port ids are strings like

@@ -8,11 +8,12 @@ import {
   CalculatorNodeTypes,
 } from '@shared/tools/words/domain/nodes';
 import { computeNodeValues, getNodeValue } from '../hooks/use-node-values';
-import { canReach, disconnectReceiver, getNodeLoops } from '../graph/edges';
+import { canReach, disconnectReceiver, getNodeLoops } from '@features/node-canvas/graph/edges';
 import { isIntegerWordsOutputValid } from '../node-types/selector-integer-words/ports';
-import { ConnectionPoint, getInvalidPorts, isConnectionValid } from './connection-helpers';
+import { getInvalidPorts, isConnectionValid } from './connection-helpers';
+import { ConnectionPoint } from '@features/node-canvas/geometry/ports';
 import { getColor32MapperEditableChannels } from '../node-types/mapper-color32/model';
-import { connect as graphConnect, Edge, PortRef } from '../graph/edges';
+import { connect as graphConnect, Edge, PortRef } from '@features/node-canvas/graph/edges';
 import {
   parseIntegerWordsPortId,
   sameSelection,

@@ -3,10 +3,7 @@ import { BitInt } from '@shared/data-access/bitint';
 import { CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
 import { IntegerWordsSelector } from '@/words/ui/selectors/integer-words-selector/integer-words-selector';
 import { ColorRGBASelector } from '@/words/ui/selectors/color-rgba-selector/color-rgba-selector';
-import {
-  BitRangeEdit,
-  BitRangeSelector,
-} from '@/words/ui/selectors/bit-range-selector/bit-range-selector';
+import { BitRangeEdit, BitRangeSelector } from '@ui/controls/bit-range-selector/bit-range-selector';
 import { useCalculatorStore } from '@/words/stores/calculator-store';
 import { isKind } from '../../node-types/models';
 import { isColorRGBAInputWidthValid } from '../../node-types/selector-color-rgba/model';
@@ -17,9 +14,9 @@ import {
   wordKey,
 } from '../../node-types/selector-integer-words/ports';
 import { NodeHeader } from '../base/node-header';
-import { NodeShell } from '../base/node-shell';
+import { NodeShell } from '@features/node-canvas/nodes/node-shell';
 import nodesStyles from '@features/node-canvas/nodes/nodes.module.scss';
-import { BaseNode } from '../base/base-node';
+import { BaseNode } from '@features/node-canvas/nodes/base-node';
 import { useIntegerWordsSelectorHandler } from './use-integer-words-selector-handler';
 import { useSelectorNodeHandler } from './use-selector-node-handler';
 import type { KindNodeProps } from '../../node-types/types';

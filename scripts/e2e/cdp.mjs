@@ -229,6 +229,8 @@ function pageHelpers() {
 
   const STORES = '/features/tools/words/stores/';
   const EXPORT = '/features/tools/words/features/calculator/export/';
+  // The export's walker is the node canvas library's (task 110)
+  const CANVAS_EXPORT = '/features/node-canvas/export/';
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const nextFrame = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
 
@@ -297,7 +299,7 @@ function pageHelpers() {
 
   /** The scene as measured now (call after an export, which prepares the sheet) */
   async function scene() {
-    const { measureScene } = await mod(EXPORT + 'measure-scene.ts');
+    const { measureScene } = await mod(CANVAS_EXPORT + 'measure-scene.ts');
     return measureScene(engine(), await nodeIds());
   }
 

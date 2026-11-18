@@ -5,7 +5,7 @@
 import { maskInt } from '@shared/format/document';
 import { BitIntResolution } from '@shared/tools/words/domain/blocks';
 import { CalculatorNode } from '@shared/tools/words/domain/nodes';
-import { Edge } from '../graph/edges';
+import { Edge } from '@features/node-canvas/graph/edges';
 import { computeNodeValues } from '../hooks/use-node-values';
 import {
   endiannessConverterModel,

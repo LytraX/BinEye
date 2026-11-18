@@ -18,7 +18,7 @@ import {
 import { CalculatorNode, CalculatorNodeId } from '@shared/tools/words/domain/nodes';
 import { Point, SheetId } from '@shared/tools/words/domain/sheet';
 import { getNumberNodeIntValue } from '../features/calculator/helpers/node-value-helpers';
-import { ConnectionState } from '../features/calculator/types/connections';
+import { ConnectionState } from '@features/node-canvas/canvas/connection-state';
 import {
   isReferencedNumberNode,
   isValueNumberNode,

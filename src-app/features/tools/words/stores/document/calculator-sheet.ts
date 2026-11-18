@@ -22,7 +22,7 @@ import {
 import { BitOperations } from '@shared/tools/words/domain/blocks';
 import { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import { Point } from '@shared/tools/words/domain/sheet';
-import * as graph from '../../features/calculator/graph/edges';
+import * as graph from '@features/node-canvas/graph/edges';
 import { getNodeConnectionDefinitions } from '../../features/calculator/helpers/connection-helpers';
 import {
   ComposerWords,

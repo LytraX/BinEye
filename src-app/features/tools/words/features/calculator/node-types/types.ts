@@ -7,10 +7,8 @@ import type { BitIntResolution } from '@shared/tools/words/domain/blocks';
 import type { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import type { NumberSheetV2 } from '@shared/format/document';
 import type * as Kinds from '@features/node-canvas/kinds/types';
-import type { Edge } from '../graph/edges';
+import type { Edge } from '@features/node-canvas/graph/edges';
 import type { ComputedValue, PortValues } from '../hooks/use-node-values';
-
-export type { MoreMenuProps } from '@features/node-canvas/kinds/types';
 
 /** A node colour in the theme: `tools.words.sheets.calculator.nodes.<token>.accent` */
 export type NodeColorToken =
