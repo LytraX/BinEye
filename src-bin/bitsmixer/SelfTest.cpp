@@ -321,7 +321,10 @@ int run(const std::string& outPath) {
     // 15 minutes in all, and 2 minutes once the page has saved all but the frame gaps (a locked
     // screen draws no frames, and the page's timers stop with them)
     std::thread deadline([&finished, &partialAt, wp] {
-        for (int k = 0; k < 900 && !finished; ++k) {
+        // By the clock, not by counting sleeps: a sleep can last much longer than asked (macOS
+        // coalesces timers)
+        const auto end = std::chrono::steady_clock::now() + std::chrono::seconds(900);
+        while (!finished && std::chrono::steady_clock::now() < end) {
             std::this_thread::sleep_for(std::chrono::milliseconds(1000));
             if (partialAt.load() &&
                 std::chrono::steady_clock::now().time_since_epoch().count() - partialAt.load() >
