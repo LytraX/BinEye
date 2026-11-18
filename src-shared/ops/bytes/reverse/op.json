@@ -1,7 +1,7 @@
 {
   "$schema": "../../op.schema.json",
   "id": "bytes.order.reverse",
-  "version": 1,
+  "version": 2,
   "paramsVersion": 1,
   "category": "bytes",
   "aliases": ["flip", "mirror"],
