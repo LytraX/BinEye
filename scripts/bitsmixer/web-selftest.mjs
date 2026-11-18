@@ -3,8 +3,8 @@
 // browser of its own, and writes its results.
 //
 //   node scripts/bitsmixer/web-selftest.mjs --page <dir> --out <out.json> --work <dir>
-//        [--browser chrome|firefox|none] [--input file|opfs] [--port <n>] [--run <name>]
-//        [--keep-input]
+//        [--browser chrome|firefox|vscode|none] [--input file|opfs] [--port <n>] [--run <name>]
+//        [--keep-input] [--profile <file.cpuprofile>]
 //
 // - --page: the folder build-web-selftest.mjs made.
 // - The server (127.0.0.1) serves the page and takes its results: POST /log (printed with a
@@ -13,7 +13,11 @@
 //   time), "quota" lowers the origin's quota and resets it (CDP).
 // - Browsers, each with a profile of its own in --work, removed afterwards (its OPFS with it):
 //   chrome is Chrome Beta through CDP (never the stable Chrome); firefox gets --input opfs; none
-//   only serves (Safari on the Mac, the VS Code webview: something else opens the page).
+//   only serves (Safari on the Mac: something else opens the page). vscode is VS Code Insiders
+//   (never the stable VS Code) with a user-data and an extensions folder of its own, the
+//   extension under development (src-vscode), and BINEYE_BM_SELFTEST set: the extension opens the
+//   page in a webview, streams the 2 GiB input from disk into OPFS, writes the results, and quits.
+// - --profile (a diagnostic, Chrome): the first engine worker's CPU profile during the full run.
 // - The deadline (HOST.md's rules): 15 minutes in all, and 2 minutes after the page saved its
 //   partial results. A run that passes it is written as it stands, marked "forced", with exit 2.
 //   Exit 0 when every check passed, 1 when one failed.
@@ -21,6 +25,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { log, parseArgs } from './lib/toolchain.mjs';
 
 const a = parseArgs();
@@ -34,7 +39,8 @@ const page = path.resolve(a.page);
 const outFile = path.resolve(a.out);
 const work = path.resolve(a.work);
 const browser = a.browser ?? 'chrome';
-const input = a.input ?? (browser === 'chrome' ? 'file' : 'opfs');
+const input =
+  a.input ?? (browser === 'chrome' ? 'file' : browser === 'vscode' ? 'extension' : 'opfs');
 const runName = a.run ?? new Date().toISOString().replace(/[:.]/g, '-');
 const DEADLINE_MS = 15 * 60_000;
 const AFTER_PARTIAL_MS = 120_000;
@@ -268,20 +274,143 @@ async function startFirefox(url) {
       // Only this run's Firefox: the processes whose command line names its profile (the
       // launcher may have handed over to another process), and their children. Never another
       // Firefox of the user's.
-      const ps = spawnSync(
-        'powershell',
-        [
-          '-NoProfile',
-          '-Command',
-          `Get-CimInstance Win32_Process -Filter "Name = 'firefox.exe'" | Where-Object { $_.CommandLine -like '*${profile.replace(/'/g, "''")}*' } | ForEach-Object { $_.ProcessId }`,
-        ],
-        { encoding: 'utf8' }
-      );
-      const pids = new Set([proc.pid, ...ps.stdout.split(/\s+/).filter(Boolean).map(Number)]);
+      const pids = new Set([proc.pid, ...processesOf('firefox.exe', profile)]);
       for (const pid of pids) spawnSync('taskkill', ['/PID', String(pid), '/T', '/F']);
       await new Promise(r => setTimeout(r, 1500));
       fs.rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 });
       return !fs.existsSync(profile);
+    },
+  };
+}
+
+const CODE_INSIDERS =
+  process.env.LOCALAPPDATA &&
+  path.join(
+    process.env.LOCALAPPDATA,
+    'Programs',
+    'Microsoft VS Code Insiders',
+    'Code - Insiders.exe'
+  );
+
+/** The processes of this executable whose command line names `marker` (this run's own) */
+function processesOf(image, marker) {
+  const ps = spawnSync(
+    'powershell',
+    [
+      '-NoProfile',
+      '-Command',
+      `Get-CimInstance Win32_Process -Filter "Name = '${image}'" | Where-Object { $_.CommandLine -like '*${marker.replace(/'/g, "''")}*' } | ForEach-Object { $_.ProcessId }`,
+    ],
+    { encoding: 'utf8' }
+  );
+  return ps.stdout.split(/\s+/).filter(Boolean).map(Number);
+}
+
+/** VS Code Insiders on its own profile; the extension writes <outBase>.partial/.done.json, .log */
+async function startVsCode(outBase) {
+  const ud = path.join(work, `vscode-user-${runName}`);
+  const ed = path.join(work, `vscode-ext-${runName}`);
+  for (const d of [ud, ed]) fs.rmSync(d, { recursive: true, force: true });
+  fs.mkdirSync(path.join(ud, 'User'), { recursive: true });
+  fs.mkdirSync(ed, { recursive: true });
+  // No update while the run goes (task 103: Insiders updated itself on its first start), no
+  // welcome page, no telemetry
+  fs.writeFileSync(
+    path.join(ud, 'User', 'settings.json'),
+    JSON.stringify({
+      'update.mode': 'none',
+      'telemetry.telemetryLevel': 'off',
+      'workbench.startupEditor': 'none',
+      'security.workspace.trust.enabled': false,
+      'extensions.autoUpdate': false,
+      'extensions.autoCheckUpdates': false,
+      // A document opened from the command line goes to a text editor before the extension
+      // under development registers its own: this makes VS Code wait for it (and activate it)
+      'workbench.editorAssociations': { '*.words.bineye': 'bineye.words.editor' },
+    })
+  );
+  const file = path.join(work, 'input-2g.b64');
+  const ms = generateInput(file);
+  if (ms) log(`generated the 2 GiB input in ${ms} ms`);
+  for (const f of ['.partial.json', '.done.json', '.log']) fs.rmSync(outBase + f, { force: true });
+  const env = { ...process.env };
+  // This shell may run inside another VS Code: nothing of its own may reach Insiders
+  for (const k of Object.keys(env)) if (/^(ELECTRON_RUN_AS_NODE|VSCODE_)/.test(k)) delete env[k];
+  Object.assign(env, {
+    BINEYE_BM_SELFTEST: page,
+    BINEYE_BM_SELFTEST_OUT: outBase,
+    BINEYE_BM_SELFTEST_FILE: file,
+    BINEYE_BM_SELFTEST_QUIT: '1',
+    BINEYE_BM_SELFTEST_RUN: runName,
+  });
+  const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+  // A Words document activates the extension (its activation events are its editor, its view
+  // and its commands): a copy of the 1.5.4 fixture, in this run's folder
+  const doc = path.join(ud, 'activate.words.bineye');
+  fs.copyFileSync(
+    path.join(
+      repo,
+      'src-shared',
+      'typescript',
+      'format',
+      '__fixtures__',
+      '1.5.4',
+      'document.words.bineye'
+    ),
+    doc
+  );
+  const proc = spawn(
+    CODE_INSIDERS,
+    [
+      `--user-data-dir=${ud}`,
+      `--extensions-dir=${ed}`,
+      `--extensionDevelopmentPath=${path.join(repo, 'src-vscode')}`,
+      '--new-window',
+      '--skip-release-notes',
+      '--skip-welcome',
+      '--disable-workspace-trust',
+      doc,
+    ],
+    { stdio: 'ignore', env }
+  );
+  let version = 'VS Code Insiders';
+  for (const d of fs.readdirSync(path.dirname(CODE_INSIDERS))) {
+    const p = path.join(path.dirname(CODE_INSIDERS), d, 'resources', 'app', 'package.json');
+    if (fs.existsSync(p))
+      version = `VS Code Insiders ${JSON.parse(fs.readFileSync(p, 'utf8')).version}`;
+  }
+  let logAt = 0;
+  return {
+    name: version,
+    vscode: { outBase },
+    /** The extension's log lines, printed as they come */
+    poll() {
+      if (!fs.existsSync(outBase + '.log')) return;
+      const text = fs.readFileSync(outBase + '.log', 'utf8');
+      for (const line of text.slice(logAt).split('\n').filter(Boolean)) {
+        logLines.push(line);
+        log(`page: ${line.slice(13)}`);
+      }
+      logAt = text.length;
+    },
+    async control() {
+      return null;
+    },
+    async close() {
+      const t1 = Date.now();
+      while (proc.exitCode === null && Date.now() - t1 < 20_000)
+        await new Promise(r => setTimeout(r, 200));
+      // Only this run's VS Code: the processes whose command line names its user-data folder
+      const pids = processesOf('Code - Insiders.exe', ud);
+      if (pids.length) log(`VS Code left ${pids.length} processes: ending them`);
+      for (const pid of pids) spawnSync('taskkill', ['/PID', String(pid), '/T', '/F']);
+      await new Promise(r => setTimeout(r, 1000));
+      for (const d of [ud, ed])
+        fs.rmSync(d, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 });
+      // Its lines are in out.json's log
+      for (const f of ['.partial.json', '.done.json', '.log'])
+        fs.rmSync(outBase + f, { force: true });
+      return !fs.existsSync(ud) && !fs.existsSync(ed);
     },
   };
 }
@@ -379,6 +508,7 @@ let browserName = browser;
 try {
   if (browser === 'chrome') session = await startChrome(url);
   else if (browser === 'firefox') session = await startFirefox(url);
+  else if (browser === 'vscode') session = await startVsCode(path.join(work, `vscode-${runName}`));
   else log('no browser started: open the URL above');
   if (session) browserName = session.name;
   log(`browser: ${browserName}`);
@@ -386,6 +516,20 @@ try {
   let why = null;
   while (!done) {
     await new Promise(r => setTimeout(r, 250));
+    if (session?.vscode) {
+      // The extension's files stand for the server's posts
+      session.poll();
+      const ob = session.vscode.outBase;
+      if (!partial && fs.existsSync(ob + '.partial.json')) {
+        partial = JSON.parse(fs.readFileSync(ob + '.partial.json', 'utf8'));
+        partialAt = Date.now();
+        log('page: partial results saved');
+      }
+      if (fs.existsSync(ob + '.done.json')) {
+        done = JSON.parse(fs.readFileSync(ob + '.done.json', 'utf8'));
+        log('page: done');
+      }
+    }
     if (Date.now() - t0 > DEADLINE_MS) {
       why = 'the 15-minute deadline';
       break;
@@ -395,6 +539,7 @@ try {
       break;
     }
   }
+  session?.vscode && session.poll(); // the extension's last lines
   const results = done ?? partial ?? { passed: false, checks: [], error: 'no results' };
   const out = {
     run: runName,

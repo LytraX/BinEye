@@ -37,6 +37,16 @@ export function activate(context: vscode.ExtensionContext) {
     // The BinEye view: the workspace's documents, the New/Open commands (docs/en/architecture/HOST.md)
     registerBinEyeView(context);
 
+    // BitsMixer's web self-test (docs/en/architecture/bitsmixer/WEB.md): test only, in an
+    // extension development host, when BINEYE_BM_SELFTEST names its page's folder. Its module is
+    // a file of its own that the .vsix leaves out.
+    const bmSelftest = process.env.BINEYE_BM_SELFTEST;
+    if (context.extensionMode === vscode.ExtensionMode.Development && bmSelftest) {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const m = require('./bm-selftest.js') as typeof import('./bm-selftest');
+      m.openBmSelftest(bmSelftest);
+    }
+
     context.subscriptions.push(
       vscode.commands.registerCommand('bineye.words.newDocument', async () => {
         try {

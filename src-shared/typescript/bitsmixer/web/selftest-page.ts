@@ -43,7 +43,9 @@ import { WorkerTransport, type WorkerTransportOptions } from './transport';
 interface PageConfig {
   /** Where engine-worker.js, bm-engine.mjs and bm-engine.wasm are */
   base?: string;
-  input?: 'file' | 'opfs';
+  /** file: a File on the page's input; opfs: generated into OPFS by the worker; extension: the
+   * VS Code extension reads the file, and the page copies it into OPFS */
+  input?: 'file' | 'opfs' | 'extension';
   /** VS Code: the worker's code, the glue and the .wasm come as blob: URLs and bytes */
   vscode?: boolean;
   run?: string;
@@ -145,10 +147,89 @@ async function waitForFileInput(ms: number): Promise<File | null> {
   return null;
 }
 
+/**
+ * VS Code's route (WEB.md, "VS Code's files"): the extension reads the file, 4 MiB a message, 4 in
+ * flight, and the page writes each piece into OPFS in order. Neither holds the whole file; the
+ * worker then reads the OPFS copy through a sync access handle.
+ */
+async function copyFromExtension(): Promise<{ handle: FileSystemFileHandle; info: Json }> {
+  const vs = vscode as VsCodeApi;
+  const waiting = new Map<number, (m: Json) => void>();
+  let nextId = 1;
+  globalThis.addEventListener('message', (ev: MessageEvent) => {
+    const m = ev.data as Json | null;
+    const id = Number(m?.id);
+    if (m && typeof m.bmFile === 'string' && waiting.has(id)) {
+      const resolve = waiting.get(id) as (m: Json) => void;
+      waiting.delete(id);
+      resolve(m);
+    }
+  });
+  const ask = (msg: Json): Promise<Json> =>
+    new Promise(resolve => {
+      const id = nextId++;
+      waiting.set(id, resolve);
+      vs.postMessage({ ...msg, id });
+    });
+  const t0 = performance.now();
+  const open = await ask({ bmSelftest: 'file-open' });
+  if (open.bmFile !== 'open')
+    throw new Error(`the extension could not open the file: ${JSON.stringify(open)}`);
+  const size = Number(open.size);
+  const dir = await navigator.storage.getDirectory();
+  const handle = await dir.getFileHandle(INPUT_NAME, { create: true });
+  const writable = await (
+    handle as unknown as {
+      createWritable(): Promise<{
+        write(o: { type: 'write'; position: number; data: Uint8Array }): Promise<void>;
+        close(): Promise<void>;
+      }>;
+    }
+  ).createWritable();
+  const PIECE = 4 << 20;
+  const IN_FLIGHT = 4;
+  const inFlight = new Map<number, Promise<Json>>();
+  let asked = 0;
+  const fill = (): void => {
+    while (inFlight.size < IN_FLIGHT && asked < size) {
+      inFlight.set(asked, ask({ bmSelftest: 'file-read', offset: asked, length: PIECE }));
+      asked += PIECE;
+    }
+  };
+  fill();
+  let writeMs = 0;
+  for (let at = 0; at < size; at += PIECE) {
+    const m = await (inFlight.get(at) as Promise<Json>);
+    inFlight.delete(at);
+    fill();
+    if (m.bmFile !== 'data') throw new Error(`a piece did not come: ${JSON.stringify(m)}`);
+    const w0 = performance.now();
+    await writable.write({ type: 'write', position: at, data: m.bytes as Uint8Array });
+    writeMs += performance.now() - w0;
+  }
+  await writable.close();
+  const ms = performance.now() - t0;
+  return {
+    handle,
+    info: {
+      how: 'VS Code: the extension reads the file, the page copies it into OPFS (sync access handle)',
+      size,
+      copyMs: round(ms),
+      mbPerS: round(size / 1e6 / (ms / 1000)),
+      writeMs: round(writeMs),
+    },
+  };
+}
+
 async function openInput(t: Selftest): Promise<BmFileRef> {
   const client = t.client;
   let ref: BmFileRef;
-  if (cfg.input === 'opfs') {
+  if (cfg.input === 'extension') {
+    const copy = await copyFromExtension();
+    t.measures.input = copy.info;
+    t.measures.generateMs = copy.info.copyMs;
+    ref = await client.openFile(copy.handle);
+  } else if (cfg.input === 'opfs') {
     // Written into OPFS by the engine's own generator, then given as an OPFS file handle
     const g = await timed(() => transport.test('generate', { name: INPUT_NAME, size: INPUT_SIZE }));
     t.measures.generateMs = round(g.ms);
@@ -182,7 +263,7 @@ async function openInput(t: Selftest): Promise<BmFileRef> {
  * worker holds its sync access handle, and those are exclusive.
  */
 async function inputSource(): Promise<File> {
-  if (cfg.input === 'opfs')
+  if (cfg.input !== 'file')
     return (await (await navigator.storage.getDirectory()).getFileHandle(INPUT_NAME)).getFile();
   const input = document.getElementById('input') as HTMLInputElement;
   return (input.files as FileList)[0];

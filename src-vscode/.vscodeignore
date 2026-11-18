@@ -11,4 +11,5 @@ esbuild.js
 assets/appicon.svg
 assets/wordsicon.svg
 dist/index.html
+out/bm-selftest.js
 images/**

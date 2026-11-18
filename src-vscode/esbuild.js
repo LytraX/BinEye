@@ -4,27 +4,42 @@ const production = process.argv.includes('--production');
 const watch = process.argv.includes('--watch');
 
 async function main() {
-  const ctx = await esbuild.context({
-    entryPoints: ['src/extension.ts'],
+  const options = {
     bundle: true,
     format: 'cjs',
     minify: production,
     sourcemap: !production,
     sourcesContent: false,
     platform: 'node',
-    outfile: 'out/extension.js',
-    external: ['vscode'],
     logLevel: 'warning',
     plugins: [
       /* add to the end of plugins array */
       esbuildProblemMatcherPlugin
     ]
-  });
-  if (watch) {
-    await ctx.watch();
-  } else {
-    await ctx.rebuild();
-    await ctx.dispose();
+  };
+  const contexts = [
+    // './bm-selftest.js' stays a require of its own file, loaded only by BitsMixer's self-test
+    await esbuild.context({
+      ...options,
+      entryPoints: ['src/extension.ts'],
+      outfile: 'out/extension.js',
+      external: ['vscode', './bm-selftest.js']
+    }),
+    // BitsMixer's self-test (test only; .vscodeignore leaves it out of the .vsix)
+    await esbuild.context({
+      ...options,
+      entryPoints: ['src/bm-selftest.ts'],
+      outfile: 'out/bm-selftest.js',
+      external: ['vscode']
+    })
+  ];
+  for (const ctx of contexts) {
+    if (watch) {
+      await ctx.watch();
+    } else {
+      await ctx.rebuild();
+      await ctx.dispose();
+    }
   }
 }
 
