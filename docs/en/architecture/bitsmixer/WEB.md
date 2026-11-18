@@ -52,12 +52,14 @@ a sliced executor (ENGINE.md, "Executors"), pumped from the worker's event loop:
 - **Status and progress** go to the page 10 times a second at most while work goes on, and once
   when it stops, as on the desktop.
 
-Measured on this PC (the self-test, 2 GiB through Base64 decode → AES-CBC decrypt → Reverse, 23,300
-slices): with an OPFS input the longest slice is 8.6 ms (Chrome Beta), 5–6 ms (Firefox) and
-8.4–8.6 ms (VS Code), 99.9 % within 3–4.5 ms. In one VS Code run of six, four slices took 58–506 ms,
-14–20 s into the run; the cause wasn't found (the other five runs had none over 9 ms). With a disk `File`, 0.2 % of the slices pass 10 ms (at most 15–20 ms): each 1 MiB
-read of a `File` (`FileReaderSync`) takes about 3.6 ms and makes a new buffer, and the worker's
-garbage collection lands in a slice about every half second. Before task 109 a whole op ran as one
+Measured (the self-test, 2 GiB through Base64 decode → AES-CBC decrypt → Reverse, about 23,300
+slices): with an OPFS input the longest slice is 8.5–8.6 ms (Chrome Beta), 5–6 ms (Firefox),
+8.4–8.6 ms (VS Code) and 4–5 ms (Safari 26.5 on the M4), 99.9 % within 2.5–4.5 ms. In one VS Code
+run of six, four slices took 58–506 ms, 14–20 s into the run; the cause wasn't found (the other
+five runs had none over 16 ms). With a disk `File` in Chrome, 0.2 % of the slices pass 10 ms: each
+1 MiB read of a `File` (`FileReaderSync`) takes about 3.6 ms and makes a new buffer, and the
+worker's garbage collection lands in a slice about every half second. The longest is 15–20 ms in
+most runs, and one slice of 31–45 ms in 3 runs of 9, early in Base64's reads. Before task 109 a whole op ran as one
 slice: Reverse of 1.5 GiB was one slice of 1.5 s.
 
 ## The protocol (version 1)
@@ -72,7 +74,7 @@ frames, no shared memory, no OS handles.
 | `command` | `cmd`: `{ cmd: load \| edit \| status \| stats \| closeFile, ... }` (HOST.md), or `slices` (the worker's slice numbers) | the engine's reply |
 | `request` | `id` is the request's own; `node`, `port?`, `offset`, `length` (≤ 4 MiB), `priority?`, `pin?` | `{ ok, outcome, state, length, size, cut?, error? }` and the window's bytes as a transferred `ArrayBuffer` |
 | `cancel` | `rid`: the request's id | `{ found }`; the request then ends as `cancelled` |
-| `file` | `file` (its id in the graph), `source`: a `File` or an OPFS `FileSystemFileHandle` | `{ ok, size, stamp }` |
+| `file` | `file` (its id in the graph), and `source`: a `File` or an OPFS `FileSystemFileHandle`, or `opfsPath`: the file's path in the origin's OPFS, for a browser that can't post the handle (Safari) | `{ ok, size, stamp }` |
 | `test` | `test`: `trap`, `abort`, `fill`, `release`, `stall`, `generate`, `opfs`; only for a worker whose hello said `test` | per test |
 | `bye` | | `{ ok }`; the worker removes its OPFS folder, releases its lock and closes |
 
@@ -110,11 +112,18 @@ runs over it as over the desktop's routes. `maxPiece` is 4 MiB.
   cancelled request isn't answered in `cancelDeadlineMs` (1 s), the transport terminates the
   worker: the last resort, for a slice that never ends. Chrome keeps a terminated busy worker's
   OPFS handles locked for about 2 s (task 103), and the next worker's start waits for an input's
-  handle (it retries for up to 10 s). The self-test measures it with a slice stalled for 5 s:
-  1.0 s to `engine-gone`, and the next request 10–14 ms later.
+  handle: it retries for up to 10 s, whatever the error's name (Chrome says
+  `NoModificationAllowedError`, Safari another). The self-test measures it with a slice stalled
+  for 5 s: 1.0 s to `engine-gone`, and the next request 10–14 ms later.
+- **A file a new worker can't take** (its handle stays locked past the 10 s) fails the worker's
+  start, with the reason; the next call tries again. Without it, the graph names a file the worker
+  doesn't have.
 - **Files:** `openFile(source)` takes a `File` the user picked (an input, a drop) or an OPFS file
   handle; a path is refused (`unavailable`): the web has no paths, so a sheet can't name a file the
-  user didn't give.
+  user didn't give. Safari can't post a `FileSystemHandle` to a worker (`DataCloneError`), so where
+  `structuredClone` refuses the handle, the transport sends its path in the origin's OPFS
+  (`resolve()`), and the worker opens it. A handle outside the origin's OPFS can't reach the worker
+  there.
 
 What changed in the client for the web (task 109):
 
@@ -236,16 +245,16 @@ The web's own steps:
 | OPFS after | no `bm-spill-*` folder and no input left in the origin's OPFS |
 
 **The input.** In Chrome, a disk `File`: the runner writes the 2 GiB input and sets the page's
-file input through CDP (`DOM.setFileInputFiles`). Firefox can't be given a file without a person,
-so the worker writes the input into OPFS with the engine's own generator (`?input=opfs`). In VS
-Code, the extension streams it from disk (above).
+file input through CDP (`DOM.setFileInputFiles`). Firefox and Safari can't be given a file
+without a person, so the worker writes the input into OPFS with the engine's own generator
+(`?input=opfs`). In VS Code, the extension streams it from disk (above).
 
 **How it runs:**
 
 ```
 node scripts/bitsmixer/build-engine.mjs --build <wasm dir> --wasm --emsdk <emsdk> --vcpkg <vcpkg>
 node scripts/bitsmixer/build-web-selftest.mjs --out <page dir> --build <wasm dir>
-node scripts/bitsmixer/web-selftest.mjs --page <page dir> --out out.json --work <dir> --browser chrome|firefox|vscode
+node scripts/bitsmixer/web-selftest.mjs --page <page dir> --out out.json --work <dir> --browser chrome|firefox|safari|vscode
 ```
 
 - `build-web-selftest.mjs` bundles the worker and the page with Vite's build API into the folder,
@@ -255,7 +264,9 @@ node scripts/bitsmixer/web-selftest.mjs --page <page dir> --out out.json --work 
   with a profile of its own in the work folder, removed afterwards with its OPFS: Chrome Beta
   through CDP (never the stable Chrome), Firefox with frames and timers kept running when covered,
   VS Code Insiders (never the stable VS Code) with its own user-data and extensions folders. A
-  browser is closed by its own profile's processes, never another's.
+  browser is closed by its own profile's processes, never another's. Safari (macOS) runs as a
+  `safaridriver` session, which keeps its own website data and window and needs Safari's "Allow
+  remote automation"; the session's end closes its window, and the user's Safari stays.
 - **VS Code:** the extension opens the self-test only in an extension development host, and only
   when `BINEYE_BM_SELFTEST` names the page's folder. Its module (`out/bm-selftest.js`) is a file of
   its own that `.vscodeignore` keeps out of the `.vsix`; nothing in `package.json` contributes it.

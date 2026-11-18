@@ -261,10 +261,10 @@ thread does everything, so a window request or a cancel gets in only between sli
   it out before it pauses.
 
 Measured in the web worker (2 GiB through Base64 decode → AES-CBC decrypt → Reverse, about 23,300
-slices): the longest slice 5–9 ms with an OPFS input (but one VS Code run of six had four of
-58–506 ms, WEB.md), and with a disk `File` 99 % within 5.5 ms and the longest 15–20 ms (`File`
-reads and the worker's garbage collection). Natively the
-slices are as before: 4 chunks, now counted at every stage.
+slices): the longest slice 4–9 ms with an OPFS input in Chrome, Firefox, Safari and VS Code (but
+one VS Code run of six had four of 58–506 ms, WEB.md), and with a disk `File` in Chrome 99 %
+within 6 ms and the longest 15–20 ms, or 31–45 ms in 3 runs of 9 (`File` reads and the worker's
+garbage collection). Natively the slices are as before: 4 chunks, now counted at every stage.
 
 ## The cache and its key
 
