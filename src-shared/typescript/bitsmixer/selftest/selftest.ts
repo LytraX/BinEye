@@ -86,8 +86,15 @@ function sleep(ms: number): Promise<void> {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
 
+/** The next frame's time, or -1 when none came in a second (the webview stopped drawing) */
 function nextFrame(): Promise<number> {
-  return new Promise(resolve => requestAnimationFrame(resolve));
+  return new Promise(resolve => {
+    const timer = setTimeout(() => resolve(-1), 1000);
+    requestAnimationFrame(t => {
+      clearTimeout(timer);
+      resolve(t);
+    });
+  });
 }
 
 // ---- the generated input (SelfTest.cpp writes the same) -----------------------------------------
@@ -164,7 +171,28 @@ async function window(
   length = KB64,
   priority = 10
 ): Promise<BmWindow> {
-  return client.request(node, undefined, offset, length, { priority }).result;
+  const r = client.request(node, undefined, offset, length, { priority });
+  // A request that never ends fails the script here, instead of at the host's deadline
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      r.cancel();
+      reject(
+        new Error(`${node} [${offset}, +${length}) had no answer in 60 s (step: ${currentStep})`)
+      );
+    }, 60000);
+  });
+  try {
+    return await Promise.race([r.result, late]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+let currentStep = '';
+function step(name: string): void {
+  currentStep = name;
+  log(`step: ${name}`);
 }
 
 /** Waits until none of these nodes is running (a cancel's "last slice") */
@@ -190,6 +218,7 @@ interface FrameStats {
   over34: number;
   over50: number;
   busy: number;
+  stalled: boolean;
   batch?: ReturnType<typeof stats>;
 }
 
@@ -201,11 +230,17 @@ async function frameProbe(
   const gaps: number[] = [];
   const batches: number[] = [];
   let busy = 0;
+  let stalled = false;
   let inFlight = false;
   let last = await nextFrame();
   const end = last + seconds * 1000;
   for (;;) {
     const t = await nextFrame();
+    if (t < 0 || last < 0) {
+      // No frames: the window is hidden from the webview's own point of view
+      stalled = true;
+      break;
+    }
     gaps.push(t - last);
     last = t;
     if (t >= end) break;
@@ -232,6 +267,7 @@ async function frameProbe(
     over34: gaps.filter(g => g > 34).length,
     over50: gaps.filter(g => g > 50).length,
     busy,
+    stalled,
     batch: read ? stats(batches) : undefined,
   };
 }
@@ -272,6 +308,7 @@ async function run(): Promise<void> {
   m.firstLoadMs = round(load.ms);
   check('the graph loads', load.value === 1);
 
+  step('input windows');
   // Windows of the input, against the generator: the route's bytes are the file's bytes
   let inputOk = true;
   for (let k = 0; k < 16; k++) {
@@ -281,6 +318,7 @@ async function run(): Promise<void> {
   }
   check('16 windows of the input equal the generated file', inputOk);
 
+  step('previews');
   // Previews: AES-CBC's first 64 KB, cold (the first one starts from nothing; the others after an
   // edit of the IV, Base64 already cached)
   const previews: number[] = [];
@@ -307,6 +345,7 @@ async function run(): Promise<void> {
     equal(b.bytes, decodedWindow(3000, 3000))
   );
 
+  step('prefix windows');
   // The same window of AES-CBC's computed prefix, asked again (the value is a prefix so far)
   const prefix: number[] = [];
   for (let k = 0; k < 100; k++) {
@@ -316,6 +355,7 @@ async function run(): Promise<void> {
   }
   m.prefixWindowMs = stats(prefix);
 
+  step('full run');
   // The full run: Reverse needs all of AES-CBC, which needs all of Base64 (2 GiB of input)
   const full = await timed(() => window(client, 'rev', 0, KB64, 5));
   m.fullRunMs = round(full.ms);
@@ -332,6 +372,7 @@ async function run(): Promise<void> {
   }
   check('Reverse mirrors AES-CBC at 4 random offsets', mirrorOk);
 
+  step('kept windows');
   // Kept windows: AES-CBC's whole value is in the cache now; its first 64 MiB are read once
   // (from the spill where they went), then 64 KB windows at random in them, one after another
   for (let o = 0; o < 64 * 1024 * 1024; o += 1024 * 1024)
@@ -346,6 +387,7 @@ async function run(): Promise<void> {
   m.keptWindowMs = stats(kept);
   check('kept 64 KB windows under 5 ms at the median (S1)', stats(kept).median < 5, m.keptWindowMs);
 
+  step('seek and cold windows');
   // Cold windows and the seek: a new IV, so AES-CBC's value is new; its input is complete, so a
   // window anywhere is computed alone (seekable, 14.5.2)
   await client.edit({ setParam: { node: 'aes', param: 'iv', value: { hex: iv(9) } } });
@@ -366,6 +408,7 @@ async function run(): Promise<void> {
   m.coldWindowMs = stats(cold);
   check('cold 64 KB windows (computed alone) under 100 ms', stats(cold).max < 100, m.coldWindowMs);
 
+  step('cancels');
   // A cancel: Reverse again (a new AES-CBC to run), cancelled after 300 ms
   const cancels: number[] = [];
   const lastSlices: number[] = [];
@@ -389,20 +432,7 @@ async function run(): Promise<void> {
   m.cancelMs = { ...stats(cancels), toLastSlice: stats(lastSlices) };
   check('cancels under 50 ms (14.5.2)', stats(cancels).max < 50, m.cancelMs);
 
-  // The frame gaps: idle, then 4 kept windows per frame (Base64's first 64 MiB, warmed first)
-  for (let o = 0; o < 64 * 1024 * 1024; o += 1024 * 1024)
-    await window(client, 'b64', o, 1024 * 1024);
-  const idle = await frameProbe(5, 0, null);
-  const k4 = await frameProbe(5, 4, () =>
-    window(client, 'b64', randomOffset(64 * 1024 * 1024 - KB64))
-  );
-  m.frames = { idle, k4 };
-  check(
-    'no frame gaps worse than the idle control at k = 4',
-    k4.max <= idle.max + 4 && k4.over34 <= idle.over34,
-    m.frames
-  );
-
+  step('kill');
   // The engine killed mid-run: the pending request ends, the next one starts a new engine
   {
     await client.edit({ setParam: { node: 'aes', param: 'iv', value: { hex: iv(30) } } });
@@ -434,6 +464,7 @@ async function run(): Promise<void> {
     m.kill = { pendingEndedMs: round(endMs), killMs: killed.ms, nextRequestMs: round(next.ms) };
   }
 
+  step('crash');
   // A crash
   {
     const t0 = performance.now();
@@ -455,6 +486,7 @@ async function run(): Promise<void> {
     m.crash = { totalMs: round(performance.now() - t0), nextRequestMs: round(after.ms) };
   }
 
+  step('limit');
   // A limit breach: memory outside the budget, past the OS limit (the host's watchdog on macOS)
   {
     const info = await win.__bmInfo();
@@ -480,6 +512,7 @@ async function run(): Promise<void> {
     };
   }
 
+  step('hostile frames');
   // Hostile frames: each gets an error, and the engine stays
   {
     const before = await win.__bmInfo();
@@ -538,6 +571,7 @@ async function run(): Promise<void> {
     );
   }
 
+  step('protocol');
   // A host of another protocol version: the engine refuses it and exits
   {
     const r = await win.__bmTest({ op: 'mismatch' });
@@ -549,6 +583,25 @@ async function run(): Promise<void> {
       r
     );
   }
+
+  // Last, and saved first: a webview that draws no frames (a locked screen) stops this step's
+  // timers too, and the host's deadline then ends the run with what was saved
+  results.passed = results.checks.every(x => x.ok);
+  await win.__bmTest({ op: 'partial', results });
+  step('frame gaps');
+  // The frame gaps: idle, then 4 kept windows per frame (Base64's first 64 MiB, warmed first)
+  for (let o = 0; o < 64 * 1024 * 1024; o += 1024 * 1024)
+    await window(client, 'b64', o, 1024 * 1024);
+  const idle = await frameProbe(5, 0, null);
+  const k4 = await frameProbe(5, 4, () =>
+    window(client, 'b64', randomOffset(64 * 1024 * 1024 - KB64))
+  );
+  m.frames = { idle, k4 };
+  check(
+    'no frame gaps worse than the idle control at k = 4',
+    !idle.stalled && !k4.stalled && k4.max <= idle.max + 4 && k4.over34 <= idle.over34,
+    m.frames
+  );
 
   m.engineStarts = results.events.engine
     .filter(x => x.type === 'engine-started')

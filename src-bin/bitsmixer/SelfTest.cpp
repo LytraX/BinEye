@@ -153,18 +153,29 @@ void hideWindow(webview::webview& w) {
     SetWindowPos(hwnd, nullptr, -32000, -32000, 800, 600,
                  SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
 #elif defined(__APPLE__)
-    // Transparent and click-through, so it's on screen for WebKit (its frames run) and invisible
+    // Nearly transparent and click-through: at alpha 0 macOS counts the window as occluded and
+    // WebKit stops its frames; at 0.02 it draws them and nobody sees it
     NSWindow* nw = (__bridge NSWindow*)win.value();
-    [nw setAlphaValue:0.0];
+    [nw setAlphaValue:0.02];
     [nw setIgnoresMouseEvents:YES];
-    [nw setLevel:NSNormalWindowLevel];
+    // Above the other windows: a covered window counts as occluded, and WebKit then throttles its
+    // page and in the end suspends its process (the frames stop, then the timers)
+    [nw setLevel:NSFloatingWindowLevel];
     [nw setFrame:NSMakeRect(0, 0, 400, 300) display:YES];
+    [nw orderFrontRegardless];
+    // A background app's timers and its web content are throttled by App Nap, and the script's
+    // timings would be App Nap's: the self-test says it's latency-critical work while it runs
+    static id activity = [[[NSProcessInfo processInfo]
+        beginActivityWithOptions:NSActivityUserInitiated | NSActivityLatencyCritical
+                          reason:@"BinEye self-test"] retain];
+    (void)activity;
 #elif defined(__linux__)
     GtkWidget* gw = static_cast<GtkWidget*>(win.value());
     gtk_window_set_skip_taskbar_hint(GTK_WINDOW(gw), TRUE);
     gtk_window_set_skip_pager_hint(GTK_WINDOW(gw), TRUE);
-    gtk_window_set_keep_below(GTK_WINDOW(gw), TRUE);
-    gtk_widget_set_opacity(gw, 0.0);
+    gtk_window_set_keep_above(GTK_WINDOW(gw), TRUE); // never covered, so never throttled
+    // As on macOS: nearly transparent, not fully, so the compositor keeps sending frames
+    gtk_widget_set_opacity(gw, 0.02);
 #endif
 }
 
@@ -190,8 +201,8 @@ int run(const std::string& outPath) {
     const fs::path input = scratch / "input.b64";
 
     std::mutex resultMu;
-    std::string results;   // the page's results, when it said done
-    std::string hostNotes; // what the host adds
+    std::string results; // the page's results, when it said done
+    std::string partial; // the page's results so far
 
 #ifdef _WIN32
     // The WebView2 profile goes in the scratch folder, never %APPDATA% (README rule 9); frames
@@ -279,6 +290,11 @@ int run(const std::string& outPath) {
             std::fprintf(stderr, "bm-selftest: %s\n", field(args, "line").c_str());
             std::fflush(stderr);
             resolve(0, "{\"ok\":true}");
+        } else if (op == "partial") {
+            // What the page has so far: written if it never says done (the deadline)
+            std::lock_guard<std::mutex> l(resultMu);
+            partial = field(args, "results");
+            resolve(0, "{\"ok\":true}");
         } else if (op == "done") {
             {
                 std::lock_guard<std::mutex> l(resultMu);
@@ -326,6 +342,10 @@ int run(const std::string& outPath) {
         page = results;
     }
     bool completed = !page.empty() && page != "null";
+    if (!completed) {
+        std::lock_guard<std::mutex> l(resultMu);
+        page = partial;
+    }
     bool passed = completed && field(page, "passed") == "true";
     bool removed = false;
     {
@@ -334,7 +354,7 @@ int run(const std::string& outPath) {
                            ",\"inputGenerated\":" + std::string(generated ? "true" : "false") +
                            ",\"generateMs\":" + std::to_string(generateMs) +
                            ",\"totalS\":" + std::to_string(totalS) +
-                           ",\"page\":" + (completed ? page : "null");
+                           ",\"page\":" + (page.empty() ? std::string("null") : page);
         std::ofstream o(out, std::ios::binary | std::ios::trunc);
         o << json << ",\"scratchRemoved\":";
         o.flush();
