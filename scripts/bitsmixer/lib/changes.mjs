@@ -1,0 +1,72 @@
+// What changed against a base ref, for the checks that test only what changed: the version bump
+// (check-version-bump.mjs) and the fuzz job (fuzz.mjs). Both compare the base with the working
+// tree (on CI, the checkout), untracked files included.
+import { spawnSync } from 'node:child_process';
+import path from 'node:path';
+import { REPO } from './ops.mjs';
+
+export function git(args) {
+  const r = spawnSync('git', args, { cwd: REPO, encoding: 'utf8', maxBuffer: 64 << 20 });
+  return { ok: r.status === 0, out: r.stdout ?? '' };
+}
+
+/** True if `ref` names a commit here */
+export function isCommit(ref) {
+  return git(['rev-parse', '--verify', `${ref}^{commit}`]).ok;
+}
+
+/** The files under `paths` (repo-relative, forward slashes) changed since `base`, untracked ones too */
+export function changedFiles(base, paths = []) {
+  const changed = git(['diff', '--name-only', base, '--', ...paths]).out.split('\n');
+  const untracked = git(['ls-files', '--others', '--exclude-standard', '--', ...paths]).out.split(
+    '\n'
+  );
+  return [...new Set([...changed, ...untracked].filter(Boolean))];
+}
+
+/** An op's folder, repo-relative with forward slashes */
+export function opFolder(op) {
+  return path.relative(REPO, op.dir).split(path.sep).join('/');
+}
+
+/**
+ * What a change to these files means for the fuzz targets:
+ * - the engine's core, the fuzz harness, the build or the vcpkg ports: every op (`all`);
+ * - an op's folder: that op;
+ * - anything else: nothing.
+ */
+export const FUZZ_CORE = [
+  'src-shared/cpp/engine/core/',
+  'src-shared/cpp/engine/vcpkg-ports/',
+  'src-shared/cpp/engine/triplets/',
+  'src-shared/cpp/engine/CMakeLists.txt',
+  'src-shared/cpp/engine/tests/fuzz_op.cpp',
+  'src-shared/ops/op.schema.json',
+  'src-shared/ops/engine.texts.en.json',
+  'scripts/bitsmixer/fuzz.mjs',
+  'scripts/bitsmixer/build-engine.mjs',
+  'scripts/bitsmixer/gen-op-table.mjs',
+  'scripts/bitsmixer/lib/',
+  'vcpkg.json',
+  'vcpkg-configuration.json',
+  '.github/workflows/bitsmixer-engine.yml',
+];
+
+export function fuzzPlan(base, ops) {
+  const files = changedFiles(base);
+  const core = files.filter(f =>
+    FUZZ_CORE.some(c => (c.endsWith('/') ? f.startsWith(c) : f === c))
+  );
+  if (core.length) return { mode: 'all', ops: ops.map(o => o.spec.id), reasons: core };
+  const picked = [];
+  const reasons = [];
+  for (const op of ops) {
+    const dir = `${opFolder(op)}/`;
+    const mine = files.filter(f => f.startsWith(dir));
+    if (mine.length) {
+      picked.push(op.spec.id);
+      reasons.push(...mine);
+    }
+  }
+  return { mode: picked.length ? 'ops' : 'none', ops: picked, reasons };
+}

@@ -1,90 +1,274 @@
 #!/usr/bin/env node
-// Runs the per-op fuzz targets (libFuzzer + AddressSanitizer) of a --fuzz build, each for a set
-// time, with small seeds made from the op's own vectors (task 105 saw libFuzzer crawl at 2 inputs/s
-// on large seeds, so seeds and inputs stay small: -max_len).
+// Runs the per-op fuzz targets (libFuzzer + AddressSanitizer) of a --fuzz build, with small seeds
+// made from the op's own vectors (task 105 saw libFuzzer crawl at 2 inputs/s on large seeds, so
+// seeds and inputs stay small: -max_len). ENGINE.md, "The fuzz job".
 //
-//   node scripts/bitsmixer/fuzz.mjs --build <dir> [--seconds 60] [--max-len 4096] [--op <id>]
-//        [--json <file>]
+//   node scripts/bitsmixer/fuzz.mjs --build <dir> [--base <ref> | --all | --op <id>]
+//        [--ops a,b] [--seconds 60] [--core-seconds 10] [--max-len 4096] [--jobs n] [--fork n]
+//        [--corpus <dir>] [--corpus-cap-mb 16] [--artifacts <dir>] [--json <file>]
+//   node scripts/bitsmixer/fuzz.mjs --plan --base <ref> [--github-output]
 //
-// A target fails on a crash, a leak, an AddressSanitizer report, an exception that isn't a typed
-// op error, or a run past -timeout. Each target also gets a deadline of its time plus 2 minutes.
+// Which ops:
+// - --base <ref>: only what changed since it (lib/changes.mjs, as the version bump compares):
+//   an op whose folder changed runs for --seconds; a change to the engine's core, the fuzz
+//   harness, the build or the vcpkg ports runs every op for --core-seconds; nothing changed,
+//   nothing runs;
+// - --all: every op for --seconds (the weekly long run, with --fork);
+// - --op <id>: that op; --ops a,b: these (a plan made before, the workflow's).
+// --plan prints the choice without running anything (and with --github-output writes mode=,
+// ops= and seconds= for the workflow, which then skips the build when the mode is none).
+//
+// Up to --jobs targets run at once (default: 8, or half the cores if that's fewer), each with
+// -rss_limit_mb=2048 and a deadline of its time plus 2 minutes. --corpus keeps each op's corpus
+// between runs (<dir>/<op>): each run reads it, and its new inputs are merged in with -merge=1,
+// then the oldest files go until the op's corpus is under --corpus-cap-mb. A target fails on a
+// crash, a leak, an AddressSanitizer report, an exception that isn't a typed op error, or a run
+// past -timeout; its inputs go to --artifacts.
+import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { fuzzPlan, isCommit } from './lib/changes.mjs';
 import { generateSeedFiles } from './lib/seeds.mjs';
 import { cppName, loadOps } from './lib/ops.mjs';
-import { buildEnv, isWindows, log, parseArgs, run } from './lib/toolchain.mjs';
+import { buildEnv, isWindows, log, parseArgs } from './lib/toolchain.mjs';
 
 const a = parseArgs();
+const ops = loadOps();
+const seconds = Number(a.seconds ?? 60);
+const coreSeconds = Number(a['core-seconds'] ?? 10);
+const maxLen = Number(a['max-len'] ?? 4096);
+
+// ---- the plan -----------------------------------------------------------------------------------
+
+function plan() {
+  if (a.op) {
+    const op = ops.find(o => o.spec.id === a.op);
+    if (!op) throw new Error(`no op ${a.op}`);
+    return { mode: 'ops', ops: [a.op], seconds, reasons: ['--op'] };
+  }
+  if (a.ops) {
+    // A plan made earlier (the workflow's): its ops, by id
+    const ids = String(a.ops).split(',').filter(Boolean);
+    for (const id of ids) if (!ops.some(o => o.spec.id === id)) throw new Error(`no op ${id}`);
+    return { mode: ids.length ? 'ops' : 'none', ops: ids, seconds, reasons: ['--ops'] };
+  }
+  if (a.all) return { mode: 'all', ops: ops.map(o => o.spec.id), seconds, reasons: ['--all'] };
+  if (!a.base) throw new Error('say which ops: --base <ref>, --all or --op <id>');
+  if (!isCommit(a.base)) throw new Error(`the base ${a.base} isn't a commit here (fetch it first)`);
+  const p = fuzzPlan(a.base, ops);
+  return { ...p, seconds: p.mode === 'all' ? coreSeconds : seconds };
+}
+
+const chosen = plan();
+log(
+  `fuzz plan: ${chosen.mode}` +
+    (chosen.ops.length ? `, ${chosen.ops.length} op(s) for ${chosen.seconds} s each` : '') +
+    (chosen.reasons.length
+      ? ` (${chosen.reasons.slice(0, 6).join(', ')}${chosen.reasons.length > 6 ? ', ...' : ''})`
+      : '')
+);
+if (a.plan) {
+  console.log(JSON.stringify(chosen, null, 2));
+  if (a['github-output'] && process.env.GITHUB_OUTPUT) {
+    fs.appendFileSync(
+      process.env.GITHUB_OUTPUT,
+      `mode=${chosen.mode}\nops=${chosen.ops.join(',')}\nseconds=${chosen.seconds}\n`
+    );
+  }
+  process.exit(0);
+}
+if (chosen.mode === 'none') {
+  log('nothing to fuzz');
+  process.exit(0);
+}
 if (!a.build) {
-  console.error('usage: fuzz.mjs --build <dir> [--seconds 60] [--max-len 4096] [--op <id>]');
+  console.error('fuzz.mjs: --build <dir> is needed to run');
   process.exit(2);
 }
-const build = path.resolve(a.build);
-const seconds = Number(a.seconds ?? 60);
-const maxLen = Number(a['max-len'] ?? 4096);
-const results = [];
-let failures = 0;
 
-for (const op of loadOps()) {
-  if (a.op && op.spec.id !== a.op) continue;
-  const exe = path.join(build, `bm-fuzz-${cppName(op.spec.id)}${isWindows ? '.exe' : ''}`);
-  if (!fs.existsSync(exe)) {
-    console.log(`${op.spec.id}: no target ${exe}`);
-    failures++;
-    continue;
+// ---- the runs -----------------------------------------------------------------------------------
+
+const build = path.resolve(a.build);
+const fork = Number(a.fork ?? 0);
+const cores = os.availableParallelism ? os.availableParallelism() : os.cpus().length;
+// The runner is the user's workstation: 8 at most, and never more than half its cores
+const jobs = Math.max(
+  1,
+  Number(a.jobs ?? Math.min(8, Math.floor(cores / 2 / Math.max(1, fork)) || 1))
+);
+const corpusRoot = a.corpus ? path.resolve(a.corpus) : null;
+const capBytes = Number(a['corpus-cap-mb'] ?? 16) * 1024 * 1024;
+const artifacts = a.artifacts ? path.resolve(a.artifacts) : null;
+const env = buildEnv();
+log(`fuzz: ${jobs} at once (${cores} cores${fork ? `, -fork=${fork}` : ''})`);
+
+function exeOf(id) {
+  return path.join(build, `bm-fuzz-${cppName(id)}${isWindows ? '.exe' : ''}`);
+}
+
+// On Linux the target runs with address randomisation off for its own process. AddressSanitizer
+// before LLVM 18 can die as it starts when the kernel randomises with 32 bits (vm.mmap_rnd_bits =
+// 32, as WSL's and newer kernels do): CI's clang 14 on Ubuntu 22.04 did, with a signal and no
+// output. Fuzzing doesn't need the randomisation.
+function command(exe, args) {
+  return process.platform === 'linux'
+    ? ['setarch', [os.machine(), '-R', exe, ...args]]
+    : [exe, args];
+}
+
+function runAsync(exe, args, { cwd, timeoutMs }) {
+  const [cmd, all] = command(exe, args);
+  return new Promise(resolve => {
+    const child = spawn(cmd, all, { cwd, env, stdio: ['ignore', 'pipe', 'pipe'] });
+    let text = '';
+    const keep = d => {
+      text += d.toString();
+      if (text.length > 4 << 20) text = text.slice(-(1 << 20)); // the tail is what matters
+    };
+    child.stdout.on('data', keep);
+    child.stderr.on('data', keep);
+    let timedOut = false;
+    const timer = setTimeout(() => {
+      timedOut = true;
+      child.kill('SIGKILL');
+    }, timeoutMs);
+    child.on('close', (status, signal) => {
+      clearTimeout(timer);
+      resolve({ status: timedOut ? -1 : status, signal, text, timedOut });
+    });
+    child.on('error', error => {
+      clearTimeout(timer);
+      resolve({ status: -1, signal: null, text: String(error), timedOut: false });
+    });
+  });
+}
+
+function dirBytes(dir) {
+  let n = 0;
+  for (const f of fs.existsSync(dir) ? fs.readdirSync(dir) : [])
+    n += fs.statSync(path.join(dir, f)).size;
+  return n;
+}
+
+// The oldest files go until the corpus is under the cap
+function capCorpus(dir) {
+  const files = fs
+    .readdirSync(dir)
+    .map(f => {
+      const st = fs.statSync(path.join(dir, f));
+      return { f, size: st.size, t: st.mtimeMs };
+    })
+    .sort((x, y) => x.t - y.t);
+  let total = files.reduce((s, x) => s + x.size, 0);
+  let removed = 0;
+  for (const x of files) {
+    if (total <= capBytes) break;
+    fs.rmSync(path.join(dir, x.f));
+    total -= x.size;
+    removed++;
   }
+  return { bytes: total, removed };
+}
+
+async function fuzzOne(id) {
+  const op = ops.find(o => o.spec.id === id);
+  const exe = exeOf(id);
+  const t0 = Date.now();
+  if (!fs.existsSync(exe)) return { op: id, status: 'missing', ms: 0 };
   const work = fs.mkdtempSync(path.join(os.tmpdir(), 'bm-fuzz-'));
-  const corpus = path.join(work, 'corpus');
-  const seedCount = generateSeedFiles(op, corpus, maxLen);
-  log(`${op.spec.id}: ${seedCount} seeds, ${seconds} s`);
-  // On Linux the target runs with address randomisation off for its own process. AddressSanitizer
-  // before LLVM 18 can die as it starts when the kernel randomises with 32 bits
-  // (vm.mmap_rnd_bits = 32, as WSL's and newer kernels do): CI's clang 14 on Ubuntu 22.04 did,
-  // with a signal and no output. Fuzzing doesn't need the randomisation.
-  const [cmd, pre] =
-    process.platform === 'linux' ? ['setarch', [os.machine(), '-R', exe]] : [exe, []];
-  const r = run(
-    cmd,
-    [
-      ...pre,
-      corpus,
-      `-max_total_time=${seconds}`,
-      `-max_len=${maxLen}`,
-      '-timeout=10',
-      '-rss_limit_mb=2048',
-      '-print_final_stats=1',
-      `-artifact_prefix=${work}${path.sep}`,
-    ],
-    { timeoutMin: seconds / 60 + 2, cwd: work, env: buildEnv(), quiet: true }
-  );
-  const text = `${r.stdout}\n${r.stderr}`;
-  const stat = name => Number(text.match(new RegExp(`stat::${name}:\\s+(\\d+)`))?.[1] ?? NaN);
+  const fresh = path.join(work, 'corpus');
+  const seeds = generateSeedFiles(op, fresh, maxLen);
+  const kept = corpusRoot ? path.join(corpusRoot, cppName(id)) : null;
+  if (kept) fs.mkdirSync(kept, { recursive: true });
+  const keptBefore = kept ? fs.readdirSync(kept).length : 0;
+  const args = [
+    fresh,
+    ...(kept ? [kept] : []),
+    `-max_total_time=${chosen.seconds}`,
+    `-max_len=${maxLen}`,
+    '-timeout=10',
+    '-rss_limit_mb=2048',
+    '-print_final_stats=1',
+    `-artifact_prefix=${work}${path.sep}`,
+    ...(fork ? [`-fork=${fork}`, '-ignore_crashes=0'] : []),
+  ];
+  const r = await runAsync(exe, args, { cwd: work, timeoutMs: (chosen.seconds + 120) * 1000 });
+  const stat = name => Number(r.text.match(new RegExp(`stat::${name}:\\s+(\\d+)`))?.[1] ?? NaN);
   const result = {
-    op: op.spec.id,
-    seconds,
-    maxLen,
-    seeds: seedCount,
+    op: id,
+    seconds: chosen.seconds,
+    seeds,
     status: r.status,
+    timedOut: r.timedOut,
     runs: stat('number_of_executed_units'),
     execPerSec: stat('average_exec_per_sec'),
     peakRssMb: stat('peak_rss_mb'),
-    corpus: fs.existsSync(corpus) ? fs.readdirSync(corpus).length : 0,
+    keptBefore,
   };
-  results.push(result);
+  const crashes = fs.readdirSync(work).filter(f => /^(crash|leak|timeout|oom|slow-unit)-/.test(f));
   if (r.status !== 0) {
-    failures++;
-    console.log(text.split('\n').slice(-40).join('\n'));
-    const crashes = fs.readdirSync(work).filter(f => /^(crash|leak|timeout|oom)-/.test(f));
-    const how = r.signal ? `signal ${r.signal}` : `exit ${r.status}`;
-    console.log(`${op.spec.id}: FAILED (${how}) ${crashes.join(' ')}`);
+    result.output = r.text.split('\n').slice(-40).join('\n');
+    result.crashes = crashes;
+    if (artifacts && crashes.length) {
+      const dst = path.join(artifacts, cppName(id));
+      fs.mkdirSync(dst, { recursive: true });
+      for (const c of crashes) fs.copyFileSync(path.join(work, c), path.join(dst, c));
+    }
+  }
+  // The new inputs join the kept corpus (after a failure too: they're the ones that matter)
+  if (kept) {
+    const m = await runAsync(exe, ['-merge=1', `-max_len=${maxLen}`, kept, fresh], {
+      cwd: work,
+      timeoutMs: 300_000,
+    });
+    const cap = capCorpus(kept);
+    result.corpus = {
+      files: fs.readdirSync(kept).length,
+      bytes: cap.bytes,
+      removed: cap.removed,
+      mergeStatus: m.status,
+    };
   } else {
-    console.log(
-      `${op.spec.id}: ok, ${result.runs} runs (${result.execPerSec}/s), corpus ${result.corpus}, peak ${result.peakRssMb} MB`
-    );
+    result.corpus = { files: fs.readdirSync(fresh).length, bytes: dirBytes(fresh) };
   }
   if (r.status === 0) fs.rmSync(work, { recursive: true, force: true });
-  else console.log(`  kept for inspection: ${work}`);
+  else result.kept = work;
+  result.ms = Date.now() - t0;
+  return result;
 }
-if (a.json) fs.writeFileSync(a.json, `${JSON.stringify(results, null, 2)}\n`);
+
+const t0 = Date.now();
+const queue = [...chosen.ops];
+const results = [];
+async function worker() {
+  for (let id = queue.shift(); id; id = queue.shift()) {
+    log(`${id}: ${chosen.seconds} s`);
+    const r = await fuzzOne(id);
+    results.push(r);
+    if (r.status === 'missing') console.log(`${id}: no target ${exeOf(id)}`);
+    else if (r.status === 0)
+      console.log(
+        `${id}: ok, ${r.runs} runs (${r.execPerSec}/s), corpus ${r.corpus.files} files, peak ${r.peakRssMb} MB, ${(r.ms / 1000).toFixed(1)} s`
+      );
+    else {
+      console.log(r.output);
+      console.log(
+        `${id}: FAILED (${r.timedOut ? 'past its deadline' : r.signal ? `signal ${r.signal}` : `exit ${r.status}`}) ${r.crashes.join(' ')}`
+      );
+      console.log(`  kept for inspection: ${r.kept}`);
+    }
+  }
+}
+await Promise.all(Array.from({ length: Math.min(jobs, queue.length) }, worker));
+const failures = results.filter(r => r.status !== 0).length;
+log(
+  `fuzz: ${results.length} op(s) in ${((Date.now() - t0) / 1000).toFixed(1)} s, ${failures} failed`
+);
+if (a.json) {
+  fs.writeFileSync(
+    a.json,
+    `${JSON.stringify({ plan: chosen, jobs, cores, wallMs: Date.now() - t0, results }, null, 2)}\n`
+  );
+}
 process.exit(failures ? 1 : 0);

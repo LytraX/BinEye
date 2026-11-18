@@ -38,6 +38,14 @@ on:
         description: The ref the version bump is checked against
         type: string
         default: feature/bitsmixer
+      minutes:
+        description: The fuzz job's long run, minutes per op (every op, with -fork); empty fuzzes what changed against base
+        type: string
+        default: ''
+  # The weekly long fuzz run (the fuzz job). GitHub runs schedules only from the default branch, so
+  # this starts once the file is on master; the other jobs don't run on it.
+  schedule:
+    - cron: '17 3 * * 0'
 
 permissions:
   contents: read
@@ -55,6 +63,8 @@ jobs:
   # OpenSSL overlay
   spec:
     name: spec
+    # Not on the weekly schedule: that one is the fuzz job's long run
+    if: github.event_name != 'schedule'
     runs-on: ${{ (inputs.runners || vars.RUNNERS || 'github') == 'self' && 'bineye-linux' || 'ubuntu-24.04' }}
     timeout-minutes: 20
     steps:
@@ -128,6 +138,8 @@ jobs:
   # The engine and its tests natively, and the ops' imports
   native:
     name: native (${{ matrix.os }})
+    # Not on the weekly schedule: that one is the fuzz job's long run
+    if: github.event_name != 'schedule'
     strategy:
       fail-fast: false
       # macOS only on the self-hosted runners (bineye-macos, the Mac mini): GitHub's macOS minutes
@@ -193,6 +205,8 @@ jobs:
   # same results, byte for byte; and the sizes
   wasm:
     name: wasm
+    # Not on the weekly schedule: that one is the fuzz job's long run
+    if: github.event_name != 'schedule'
     needs: native
     runs-on: ${{ (inputs.runners || vars.RUNNERS || 'github') == 'self' && 'bineye-linux' || 'ubuntu-22.04' }}
     timeout-minutes: 90
@@ -259,6 +273,8 @@ jobs:
   # included (pins, evictions and edits from several threads)
   sanitizers:
     name: sanitizers (${{ matrix.sanitize }})
+    # Not on the weekly schedule: that one is the fuzz job's long run
+    if: github.event_name != 'schedule'
     strategy:
       fail-fast: false
       matrix:
@@ -304,11 +320,24 @@ jobs:
           node scripts/bitsmixer/test-engine.mjs --build "$RUNNER_TEMP/engine" \
             --suites core,vectors,graphs,concurrency --scale 1 --timeout 40
 
-  # One libFuzzer + AddressSanitizer target per op, 60 s each
+  # One libFuzzer + AddressSanitizer target per op (ENGINE.md, "The fuzz job"):
+  # - a push or a PR fuzzes only what changed against the push's `before` or the PR's base (the
+  #   version bump's comparison): an op whose folder changed for 60 s; a change to the engine's
+  #   core, the fuzz harness, the build or the vcpkg ports every op for 10 s; nothing changed, the
+  #   job ends before it builds anything;
+  # - the weekly schedule and a manual run fuzz every op for longer (`minutes`), with -fork.
+  #   GitHub runs schedules, and offers workflow_dispatch, only from the default branch: both
+  #   start once this file is on master. A manual run without `minutes` fuzzes what changed
+  #   against its `base`, as before;
+  # - up to 8 targets at once, or half the runner's cores if that's fewer (bineye-linux is the
+  #   user's workstation: 8 at most), each with -rss_limit_mb=2048;
+  # - each op's corpus is kept between runs: on the self-hosted runner beside its vcpkg cache
+  #   (/home/runner/cache/bitsmixer-fuzz-corpus), on GitHub's runners in the Actions cache;
+  # - a crash's input is uploaded as an artifact.
   fuzz:
     name: fuzz
     runs-on: ${{ (inputs.runners || vars.RUNNERS || 'github') == 'self' && 'bineye-linux' || 'ubuntu-24.04' }}
-    timeout-minutes: 45
+    timeout-minutes: ${{ (github.event_name == 'schedule' || inputs.minutes != '') && 300 || 45 }}
     # clang 18 or newer: AddressSanitizer before LLVM 18 can die as it starts on kernels that
     # randomise with 32 bits (Ubuntu 22.04's clang 14 did, on bineye-linux). bineye-linux has
     # clang-20 from apt.llvm.org beside the system's 14 (docs/en/setup/runners.md); GitHub's
@@ -321,25 +350,106 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0 # what changed is compared with the base
 
       - name: Setup Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
 
+      # Which ops, and how long: before anything is built
+      - name: The plan
+        id: plan
+        env:
+          LONG: ${{ (github.event_name == 'schedule' || inputs.minutes != '') && 'true' || '' }}
+          BASE: ${{ github.base_ref || inputs.base }}
+          BEFORE: ${{ github.event_name == 'push' && github.event.before || '' }}
+        run: |
+          if [ -n "$LONG" ]; then
+            node scripts/bitsmixer/fuzz.mjs --plan --all --github-output
+          elif [ -n "$BEFORE" ] && [ "$BEFORE" != "0000000000000000000000000000000000000000" ]; then
+            node scripts/bitsmixer/fuzz.mjs --plan --base "$BEFORE" --github-output
+          elif [ -n "$BEFORE" ]; then
+            # A push that creates the branch: nothing to compare with, so every op briefly
+            node scripts/bitsmixer/fuzz.mjs --plan --all --seconds 10 --github-output
+          else
+            node scripts/bitsmixer/fuzz.mjs --plan --base "origin/$BASE" --github-output
+          fi
+
       - name: Install packages
+        if: steps.plan.outputs.mode != 'none'
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends ninja-build
           "$CXX" --version
 
       - name: Setup vcpkg
+        if: steps.plan.outputs.mode != 'none'
+        id: vcpkg
         uses: ./.github/actions/setup-vcpkg
         with:
           cache-key: bitsmixer-fuzz
 
+      # The kept corpus: beside the self-hosted runner's vcpkg cache, or the Actions cache
+      - name: Where the corpus is kept
+        if: steps.plan.outputs.mode != 'none'
+        id: corpus
+        run: |
+          if [ -n "${BINEYE_VCPKG_CACHE:-}" ]; then
+            dir="$(dirname "$BINEYE_VCPKG_CACHE")/bitsmixer-fuzz-corpus"
+            echo "persistent=true" >> "$GITHUB_OUTPUT"
+          else
+            dir="$RUNNER_TEMP/bitsmixer-fuzz-corpus"
+            echo "persistent=false" >> "$GITHUB_OUTPUT"
+          fi
+          mkdir -p "$dir"
+          echo "dir=$dir" >> "$GITHUB_OUTPUT"
+          echo "corpus: $dir ($(find "$dir" -type f | wc -l) files)"
+
+      - name: Restore the corpus
+        if: steps.plan.outputs.mode != 'none' && steps.corpus.outputs.persistent == 'false'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.corpus.outputs.dir }}
+          key: bitsmixer-fuzz-corpus-${{ github.run_id }}
+          restore-keys: bitsmixer-fuzz-corpus-
+
       - name: Build the fuzz targets
+        if: steps.plan.outputs.mode != 'none'
         run: node scripts/bitsmixer/build-engine.mjs --build "$RUNNER_TEMP/fuzz" --fuzz --vcpkg "$VCPKG_ROOT"
 
-      - name: Fuzz each op for 60 s
-        run: node scripts/bitsmixer/fuzz.mjs --build "$RUNNER_TEMP/fuzz" --seconds 60 --max-len 4096
+      - name: Fuzz
+        if: steps.plan.outputs.mode != 'none'
+        env:
+          LONG: ${{ (github.event_name == 'schedule' || inputs.minutes != '') && 'true' || '' }}
+          MINUTES: ${{ inputs.minutes || '10' }}
+          OPS: ${{ steps.plan.outputs.ops }}
+          SECONDS_EACH: ${{ steps.plan.outputs.seconds }}
+          CORPUS: ${{ steps.corpus.outputs.dir }}
+        run: |
+          common=(--build "$RUNNER_TEMP/fuzz" --max-len 4096 --corpus "$CORPUS" --corpus-cap-mb 16
+                  --artifacts "$RUNNER_TEMP/fuzz-artifacts" --json "$RUNNER_TEMP/fuzz.json")
+          if [ -n "$LONG" ]; then
+            node scripts/bitsmixer/fuzz.mjs --all --seconds $((MINUTES * 60)) --fork 2 "${common[@]}"
+          else
+            # The plan's own choice
+            node scripts/bitsmixer/fuzz.mjs --ops "$OPS" --seconds "$SECONDS_EACH" "${common[@]}"
+          fi
+
+      - name: Save the corpus
+        if: always() && steps.plan.outputs.mode != 'none' && steps.corpus.outputs.persistent == 'false'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.corpus.outputs.dir }}
+          key: bitsmixer-fuzz-corpus-${{ github.run_id }}
+
+      - name: Upload the crashes' inputs
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bitsmixer-fuzz-crashes
+          path: |
+            ${{ runner.temp }}/fuzz-artifacts/
+            ${{ runner.temp }}/fuzz.json
+          if-no-files-found: ignore
+          retention-days: 14

@@ -8,9 +8,9 @@
 //
 // Compares the base ref with the working tree (on CI, the checkout). An op that's new since the
 // base needs nothing. A changed "paramsVersion" isn't checked here: it needs a migration.
-import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { changedFiles, git, isCommit, opFolder } from './lib/changes.mjs';
 import { loadOps, REPO } from './lib/ops.mjs';
 import { parseArgs } from './lib/toolchain.mjs';
 
@@ -20,12 +20,7 @@ if (!a.base) {
   process.exit(2);
 }
 
-function git(args) {
-  const r = spawnSync('git', args, { cwd: REPO, encoding: 'utf8', maxBuffer: 64 << 20 });
-  return { ok: r.status === 0, out: r.stdout ?? '' };
-}
-
-if (!git(['rev-parse', '--verify', `${a.base}^{commit}`]).ok) {
+if (!isCommit(a.base)) {
   console.error(`the base ${a.base} isn't a commit here (fetch it first)`);
   process.exit(2);
 }
@@ -40,19 +35,15 @@ function expectations(text) {
 
 let failures = 0;
 for (const op of loadOps()) {
-  const rel = path.relative(REPO, op.dir).split(path.sep).join('/');
+  const rel = opFolder(op);
   const base = git(['show', `${a.base}:${rel}/op.json`]);
   if (!base.ok) {
     console.log(`${op.spec.id}: new since ${a.base}`);
     continue;
   }
   const baseVersion = JSON.parse(base.out).version;
-  const changed = git(['diff', '--name-only', a.base, '--', rel]).out.split('\n').filter(Boolean);
-  const untracked = git(['ls-files', '--others', '--exclude-standard', '--', rel])
-    .out.split('\n')
-    .filter(Boolean);
   const reasons = [];
-  for (const f of [...changed, ...untracked]) {
+  for (const f of changedFiles(a.base, [rel])) {
     if (/\.(cpp|h)$/.test(f)) reasons.push(`${path.basename(f)} changed`);
     if (/\/vectors\/.+\.json$/.test(f)) {
       const was = git(['show', `${a.base}:${f}`]);
