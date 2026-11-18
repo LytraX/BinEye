@@ -192,7 +192,7 @@ NodeShell root  (position: absolute, placed by the engine)
   element with `overflow: hidden`). It is `position: absolute; top: 6px; right: 8px; opacity: 0.6;
   pointer-events: none`, with `aria-hidden="true"`.
 - **No element gets `position` that it does not have today.** The kind's container stays static, so the
-  icon's containing block is BaseNode's `.container` (`nodes/base/base-node.module.scss`, already
+  icon's containing block is BaseNode's `.container` (`nodes/base/base-node.module.scss`, the node canvas library's `features/node-canvas/nodes/base-node.module.scss` since task 110, already
   `position: relative`). The spinner positions against that same element, and that element does not
   clip. Measured: the icon's `offsetParent` is BaseNode's `.container` on every node checked.
 - **This is the opposite of task 73's F4.** There, `position: relative` on the kind's container made the
@@ -319,7 +319,7 @@ Compare and Width are chips only. All five were built in the real menus (`79f1-m
 `79f1-menus-100.png`).
 
 **The chip** is the app's own chip: the `8 BIT | UNSIGNED` label of `CompactNumberView`
-(`ui/compact-number/shared/compact-number-input.module.scss:104-121`), with a border added:
+(`src-app/ui/controls/compact-number/shared/compact-number-input.module.scss:104-121`), with a border added:
 
 | Property | Value |
 | --- | --- |
@@ -372,7 +372,7 @@ spec's work.
 | --- | --- |
 | `MenuItemProps` (`src-app/ui/menu/types.ts:19-29`) | `symbol?: ReactNode`; `menu-item.tsx` draws a fixed-width column before the label when an item has one. `label` stays a string, because it is the submenu path key (`menu-item.tsx:20`) |
 | `menu.module.scss` | the column (73 px, centred) and the chip class |
-| `PaletteItem` / `PaletteEntry` (`node-types/types.ts`, `node-types/palette.ts:12-25`) | `icon?: ComponentType` beside `nameKey`, carried by `entriesOf` |
+| `PaletteItem` / `PaletteEntry` (`node-types/types.ts`, `node-types/palette.ts`; since task 110 their fields are the node canvas library's, `features/node-canvas/kinds/`) | `icon?: ComponentType` beside `nameKey`, carried by `entriesOf` |
 | `palette-menu.tsx:63-69` | an entry with a `nameKey` renders `symbol` = its icon or a chip of `t(labelKey)`, and `label` = `t(nameKey)` |
 | operation `definition.ts` | `icon` on the gates, the composites, the shifts and the rotates |
 

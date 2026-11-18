@@ -32,7 +32,7 @@ export function NodeCanvasMinimap<N extends CanvasNode>({
     minimapHeight: MINIMAP_HEIGHT,
   });
 
-  // Prevent mousedown from bubbling to the calculator container (would trigger panning)
+  // Prevent mousedown from bubbling to the canvas's container (would trigger panning)
   const handleMouseDown = useCallback((e: React.MouseEvent) => {
     e.stopPropagation();
   }, []);

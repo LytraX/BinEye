@@ -32,31 +32,23 @@ interface Edge { from: PortRef; to: PortRef } // transmitter port -> receiver po
 
 ## Graph module
 
-`features/calculator/graph/edges.ts` is plain TypeScript (no React, no store). Every operation
-returns a new array, or the same array when nothing changes, and never mutates:
+The edge list's operations, indexes and `portKey` are the node canvas library's
+(`src-app/features/node-canvas/graph/edges.ts`, [The graph](../../node-canvas/README.md#the-graph)):
+plain TypeScript; every operation returns a new array, or the same array when nothing changes,
+and never mutates (`connect`, `disconnectReceiver`, `disconnectTransmitter`, `removeNode`,
+`removePorts`, `wouldCreateLoop`, `getNodeLoops`, `topologicalOrder`, and the indexes behind
+`edgesByReceiver`, `edgeTo`, `sourceOf`, `nodeEdges`).
 
-| Function | Does |
-| --- | --- |
-| `connect(edges, from, to)` | adds the edge, replacing the receiver's existing edge |
-| `disconnectReceiver(edges, to)` | removes the edge of a receiver |
-| `disconnectTransmitter(edges, from)` | removes every edge from a transmitter port |
-| `removeNode(edges, nodeId)` | removes every edge of a node, on both ends |
-| `removePorts(edges, nodeId, keepPort)` | removes the edges of the node's ports that `keepPort` rejects (a lower input count, a deselected word, a removed range) |
-| `wouldCreateLoop(edges, from, to)` | whether the connection would close a loop (including a node feeding itself) |
-| `getNodeLoops(edges)` | the loops of a graph (only older documents can have one) |
-| `topologicalOrder(nodeIds, edges)` | an evaluation order; edges inside a loop are ignored |
-
-Indexes: `indexEdges(edges)` gives `byReceiver` (by `portKey(to)`), `byNode` (every edge of a node)
-and `downstream`. They are built once per edge list (cached by identity); `edgesByReceiver`,
-`edgesByNode`, `edgeTo`, `sourceOf` and `nodeEdges` read them.
+`removePorts` is how a node's ports go away with their edges: a lower input count, a deselected
+word, a removed range. `getNodeLoops` finds the loops only older documents can have.
 
 The invariants hold because the calculator's pure sheet functions
 (`stores/document/calculator-sheet.ts`: `connect`, `disconnectReceiver`, `disconnectPort`,
 `removeNode`, `setInputCount`, `toggleSelection`, `removeBitRange`), which the document store's actions wrap, only
 call these functions; none does its own edge bookkeeping. The calculator store's actions
 (`connectNodes`, `disconnectPoint`, ...) forward to them for the shown sheet.
-`graph/edges.test.ts` and `stores/document/calculator-sheet.test.ts` cover each operation and
-invariant.
+`graph/edges.test.ts` (the library's) and `stores/document/calculator-sheet.test.ts` cover each
+operation and invariant.
 
 ### Keys
 

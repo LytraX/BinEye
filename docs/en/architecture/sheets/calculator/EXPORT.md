@@ -8,8 +8,12 @@ file I/O fixes, pick-first saving). Task 30 (VS Code) was built as task 41 (E2).
 How a calculator sheet becomes an SVG or PNG file: where node content comes from, what each kind
 exports, the export menu, file output per host, and how export is tested. It replaces the per-kind
 export (`exportContent`, removed in task 25). Read
-[Rendering and Performance](RENDERING_AND_PERFORMANCE.md) first: export relies on its coordinate
-spaces and measurement.
+[Rendering and Performance](RENDERING_AND_PERFORMANCE.md) and the
+[node canvas library](../../node-canvas/README.md) first: export relies on its coordinate spaces and
+measurement. Since task 110 the pipeline (steps 0 and 2 to 5) is the library's
+(`src-app/features/node-canvas/export/`, [Export](../../node-canvas/README.md#export)), for any tool
+on a node canvas; the calculator sheet's part is the prepare step, the Export menu and its file
+names (`export-sheet.ts`), and its kinds' bodies.
 
 ## Summary of decisions
 
@@ -130,7 +134,8 @@ toolbar Export menu
        5. write       to the picked file, per host                          save-export.ts
 ```
 
-Files (all in `features/calculator/export/` unless noted):
+Files (all in the node canvas library's `src-app/features/node-canvas/export/`, except
+`export-sheet.ts`, which is Words' `src-app/features/tools/words/features/calculator/export/`):
 
 | File | Role |
 | --- | --- |
@@ -141,7 +146,7 @@ Files (all in `features/calculator/export/` unless noted):
 | `fonts.ts` | The `@font-face` rules of the faces `findFontFaces` returns, as data URLs: the loaded `@fontsource` files, fetched again (from the cache) and base64-encoded once per URL |
 | `rasterize.ts` | Replaces `svgBlobToPng`: `data:` URL, scale, size limits (`fitPngScale`); `reducedPngScale` decides the reduced-scale message |
 | `save-export.ts` | `saveExportFile(build, fileName, filter)`: the save dialog per host, then `build()` (steps 1–4), then the write; `'saved'` or `'cancelled'`; throws when the file can't be built or saved |
-| `export-sheet.ts` | `saveCalculatorSheetExport`: names the file after the sheet, passes the format's file filter and the steps as `build`; returns `{ status, scale }` (`scale`: the PNG scale used, `null` when cancelled or SVG); `export-node-frame.ts` and `export-content.ts` are deleted |
+| `export-sheet.ts` (Words) | `exportCalculatorSheet` (prepare, measure, render, rasterise; a node not measured yet, the walker's `NotMeasuredError`, becomes "Nodes are not measured yet") and `saveCalculatorSheetExport`: names the file after the sheet, passes the format's file filter and the steps as `build`; returns `{ status, scale }` (`scale`: the PNG scale used, `null` when cancelled or SVG); `export-node-frame.ts` and `export-content.ts` are deleted |
 
 ### 1. Prepare
 
@@ -601,7 +606,7 @@ against the screen.
   an export id (`g<n>`, or `c<n>-<n>` from a canvas drawer) and that there is no `foreignObject`.
 - A scene fixture changes only when the screen changes. The capture script regenerates them, and
   the diff of the scene JSON shows what moved (review it like a snapshot).
-- Unit tests next to it: text anchoring, `rgba` → opacity, gradient and checkerboard defs, line
+- Unit tests next to the pipeline (the library's `features/node-canvas/export/`): text anchoring, `rgba` → opacity, gradient and checkerboard defs, line
   splitting input (scene-level), rasterise limits (scale reduction maths). Task 25 added
   `render-svg.test.ts` (a hand-made scene with every primitive against a golden string, anchoring,
   opacity, rounding, corner radii) and `scene.test.ts` (`toPaint`, anchoring, bounds,

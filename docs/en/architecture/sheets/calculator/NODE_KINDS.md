@@ -1,7 +1,9 @@
 # Calculator Sheet: Node Kinds
 
 How the calculator knows its kinds of nodes, and how to add one. Everything the app knows about a
-kind lives in one folder under `features/calculator/node-types/`. Connections and values are in
+kind lives in one folder under `features/calculator/node-types/`. The shapes of a kind are the
+[node canvas library's](../../node-canvas/README.md#kinds), generic over a tool's kinds; Words fills
+them in. Connections and values are in
 [Graph and Values](GRAPH.md), rendering in [Rendering and Performance](RENDERING_AND_PERFORMANCE.md),
 the stored form in [Document v2](../../formats/DOCUMENT_V2.md#calculator-sheet).
 
@@ -41,7 +43,8 @@ Which field holds a type's subtype (`mapType`, `selectorType`, `composerType`, `
 
 A node of an unknown kind is kept from the document unchanged, edges included, and saved back as it
 was (D7, [Document v2](../../formats/DOCUMENT_V2.md#unknown-node-kinds-d7)). The sheet renders it with
-`nodes/unknown/unknown-node.tsx`: a frame named after the kind that can be moved and deleted. It has
+`nodes/unknown/unknown-node.tsx`: the node canvas library's frame (`UnknownNode`), named after the
+kind (`kindName`), that can be moved and deleted. It has
 no ports and no value; its edges are kept but not drawn.
 
 The same frame shows a node whose kind the format knows but the app hasn't registered yet: the
@@ -55,12 +58,12 @@ store all along, and its ports now draw them.
 
 | File | What | Imported by |
 | --- | --- | --- |
-| `node-types/types.ts` | The shapes: `NodeKindModel`, `NodeKindDefinition`, `PaletteItem`, `KindNodeProps`, `NodeColorToken` | (types only) |
+| `node-types/types.ts` | The shapes: the library's generic ones (`features/node-canvas/kinds/types.ts`) filled in with Words' kinds (`WordsNodeKinds`: `ComputedValue`, the compute and validity contexts, `NodeColorToken`, `PaletteGroup`, the `numberSheet` palette item), under Words' names: `NodeKindModel`, `NodeKindDefinition`, `PaletteItem`, `KindNodeProps`, `NodeInputs` | (types only) |
 | `node-types/<kind>/model.ts` | The kind's **model**: plain TypeScript, no React | `models.ts`, the kind's component, the stores |
 | `node-types/models.ts` | `NODE_MODELS` (every model, by kind), `kindOf`, `isKind`, `modelOf`, `kindName` | evaluator, validity, store, components, tests |
 | `node-types/<kind>/definition.ts` | The kind's **definition**: the model plus view and palette | `registry.ts` |
 | `node-types/registry.ts` | `NODE_DEFINITIONS` (every definition, by kind), `definitionOf`, colours (`nodeColorToken`, `nodeAccentColor`), `nodeMinSize` | sheet, toolbar, minimap, palette |
-| `node-types/palette.ts` | Toolbar buttons and menus built from the definitions' `palette` | toolbar, palette menus, drag-drop |
+| `node-types/palette.ts` | Toolbar buttons and menus built from the definitions' `palette` and `PALETTE_GROUPS` (with the library's `paletteEntriesOf` and `paletteBars`, `features/node-canvas/kinds/palette.ts`) | toolbar, palette menus, drag-drop |
 
 Two lists, because the models must load without React (jest runs the evaluator and validity tests
 without a DOM stylesheet loader) and the definitions import components.
@@ -82,7 +85,7 @@ definition missing a required field doesn't compile.
 | --- | --- | --- |
 | `kind` | everything | the kind id (the key in both lists) |
 | `create(at, options)` | toolbar, palette menus, drag-drop (through `palette`) | a new node with its top-left corner at `at`, a `nanoid()` id and the kind's defaults. `options` is the kind's own (`{ refId }` for Number, `{ operation }` for Operation, `void` for the others) |
-| `ports(node)` | `getNodeConnectionDefinitions`, the node's `BaseNode`, validity, the document store (input count) | the node's `ConnectionPointDefinition`s, relative or anchored ([Connection points](RENDERING_AND_PERFORMANCE.md#connection-points)). Port ids that encode data are built and parsed only in the kind's folder (`selector-integer-words/ports.ts`); a Bit Range's output ids are its ranges' ids. A port's optional `description` is its tooltip: an i18n key and its values (`PortDescription`), translated by the dot, since models don't translate |
+| `ports(node)` | `getNodeConnectionDefinitions`, the node's `BaseNode`, validity, the document store (input count) | the node's `ConnectionPointDefinition`s, relative or anchored ([Connection points](../../node-canvas/README.md#connection-points)). Port ids that encode data are built and parsed only in the kind's folder (`selector-integer-words/ports.ts`); a Bit Range's output ids are its ranges' ids. A port's optional `description` is its tooltip: an i18n key and its values (`PortDescription`), translated by the dot, since models don't translate |
 | `compute(node, inputs, ctx)` | `computeNodeValues` | the values the node sends, per transmitter port. `inputs.value(port)` is the value at a receiver, `inputs.source(port)` the node feeding it; `ctx.references` are the number sheets Number Links read (document v2 data) |
 | `value(node, ports)` | `getNodeValue` | the value the node shows, from its port values |
 | `invalidPorts?(node, ctx)` | `getInvalidPorts` | ports the kind's own rules mark invalid (red); the generic rules (loops, invalid sources) follow |
@@ -103,7 +106,7 @@ monitor), and each monitor's copy text.
 | `colorToken` | node, toolbar button, drag overlay, minimap | `tools.words.sheets.calculator.nodes.<token>.accent` |
 | `nodeColorToken?(node)` | same | a node's colour when it isn't the kind's (a Number Link) |
 | `moreMenu?` | the sheet | the menu of the header's "more" button; the sheet mounts each menu once and passes `active` when the open menu's node uses it, and, to the active one, `copyText` ([Copy text](#copy-text-copytext)). No `moreMenu`, no button |
-| `minSize` | placement of new nodes (`sheets/calculator-sheet/placement.ts`), minimap and placement before a node is measured (`nodeMinSize`) | the rendered size of a **new** node of the kind, header included, as measured in the browser (a Number Monitor without input: 202 × 108). Not a CSS minimum: nodes grow with their content. Re-measure it when the kind's default look changes |
+| `minSize` | placement of new nodes (the library's `findFreePosition`, through `sheets/calculator-sheet/utils.ts`), minimap and placement before a node is measured (`nodeMinSize`) | the rendered size of a **new** node of the kind, header included, as measured in the browser (a Number Monitor without input: 202 × 108). Not a CSS minimum: nodes grow with their content. Re-measure it when the kind's default look changes |
 
 ### Copy text (`copyText?`)
 
@@ -208,7 +211,8 @@ existing files and 4 new ones, plus tests:
 - predicted: its `model.ts` and `definition.ts` (and a new `ranges.ts` for its pure helpers), `v2.ts`,
   `serialize.ts`, `nodes.ts`, the edit functions (`calculator-sheet.ts`) and actions
   (`document-store.ts`), the type's component (`selector-node.tsx`; its rows are a new widget in
-  `words/ui/selectors/bit-range-selector/`, `.tsx` and `.module.scss`), the i18n file,
+  `words/ui/selectors/bit-range-selector/`, now `ui/controls/bit-range-selector/`, `.tsx` and
+  `.module.scss`), the i18n file,
   `SELECTOR.md`, `DOCUMENT_V2.md`, and a fixture;
 - not predicted before: `format/document/index.ts` (exporting `BitRange`), `calculator-store.ts`
   (the forwarding actions the component calls) and the fixtures' `README.md` (now in the steps
@@ -219,7 +223,8 @@ existing files and 4 new ones, plus tests:
   minimap or `export-sheet.ts`: the palette entry is one item in `definition.ts`.
 
 Port tooltips (`description`, the same task) were shared work: `connection-helpers.ts`,
-`connection-dot.tsx`, `base-node.tsx`, and the Integer Words `ports.ts`, `model.ts` and
+`connection-dot.tsx`, `base-node.tsx` (the port type and the last two are the node canvas
+library's since task 110), and the Integer Words `ports.ts`, `model.ts` and
 `use-selector-node-handler.ts`.
 
 Giving a declared kind its body (the Bits Monitor, task 17) touched its `model.ts` and

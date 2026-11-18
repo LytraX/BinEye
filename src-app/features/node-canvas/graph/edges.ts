@@ -1,5 +1,5 @@
 /**
- * The calculator graph: nodes are connected by edges, each stored once as `{ from, to }`
+ * A node canvas's graph: nodes are connected by edges, each stored once as `{ from, to }`
  * (transmitter port → receiver port), exactly as document v2 stores them. Pure functions: every
  * operation returns a new array (or the same array when nothing changes) and never mutates.
  *
@@ -8,7 +8,7 @@
  *   receiver;
  * - removing a node or some of its ports removes their edges, on both ends.
  *
- * Spec: docs/en/architecture/sheets/calculator/GRAPH.md.
+ * Spec: docs/en/architecture/node-canvas/README.md#the-graph (Words: sheets/calculator/GRAPH.md).
  */
 import type { Edge, PortRef } from '@shared/format/document';
 

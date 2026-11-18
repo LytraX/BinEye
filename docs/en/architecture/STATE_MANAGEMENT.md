@@ -46,7 +46,8 @@ The pure functions take and return plain data and sit next to their tests in `st
 | `number-sheet.ts` | `setNumberValue` (masked), `setNumberResolution` (masks the value, rebuilds the definition rows, drops the signs of words that no longer exist), `setNumberSigns`, `setNumberDefinitions`, `setNumberDefinitionVisible`, `setNumberFormats` (`converters`; `undefined` removes them), `mergeLowBits`; words and colours: `wordOf`, `setWord`, `toggleBit`, `applyWordOperation` (none, all, random, not, `<<`, `>>` with sign fill only for a signed word, `>>>`), `colorOf`, `setColorPart`, `setColor`, `toggleSign`, `isSigned` |
 | `calculator-sheet.ts` | `addNode`, `moveNode`, `removeNode`, `connect`, `disconnectReceiver`, `disconnectPort`, `setInputCount`, `toggleSelection`, `addBitRange`, `setBitRange`, `removeBitRange`, `setNumberNodeValue`, `linkNumberNode`, `unlinkNumberNode`, `setMonitorFormats`, `setMonitorSigned`, `setViewport`, `nodesById` |
 
-Edge bookkeeping stays in the calculator's graph module (`features/calculator/graph/edges.ts`); the
+Edge bookkeeping stays in the graph module, the node canvas library's
+(`src-app/features/node-canvas/graph/edges.ts`, [The graph](node-canvas/README.md#the-graph)); the
 calculator functions only call it. Bigint helpers that aren't about a sheet (word and colour
 extraction, shifts, masks that work at 1024 bits) are in `src-shared/typescript/data-access/words.ts`;
 `BitInt` (`bitint.ts`) is used only by the calculator.
@@ -137,7 +138,7 @@ text changed underneath it, and the newer text wins ([Hosts](HOST.md#keeping-edi
 are not edits, so they don't set the unsaved flag and aren't sent to VS Code, and a pending VS Code
 update is dropped. The first document change after a load is sent like any other: views never
 write the document on their own (a change of a node's size, for example, isn't a document edit, see
-[Rendering and Performance](sheets/calculator/RENDERING_AND_PERFORMANCE.md#who-writes-what)), so
+[Node Canvas: Who writes what](node-canvas/README.md#who-writes-what)), so
 there is no settle time after a load. A view that wrote the document in reaction to a load would
 send it back to VS Code and mark it changed there.
 

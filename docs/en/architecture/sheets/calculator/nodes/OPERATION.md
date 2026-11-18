@@ -156,7 +156,7 @@ so that the size of this is a table rather than a worry:
 
 | Consumer | With `bits: 1` | Result |
 | --- | --- | --- |
-| `compactNumberText`, `compactNumberLabels` (`ui/compact-number/shared/utils.ts:214-230`, `233-255`) | masks with `(1n << 1n) - 1n`, prints the value, labels it `1 BIT` | works, no guard |
+| `compactNumberText`, `compactNumberLabels` (`src-app/ui/controls/compact-number/shared/utils.ts:214-230`, `233-255`) | masks with `(1n << 1n) - 1n`, prints the value, labels it `1 BIT` | works, no guard |
 | `printToBase`, `integerSignAdjust` (`src-app/utils/integer/convert.ts:126-146`) | the sign bit is `1n << 0n` | works: signed 1 bit reads `0` and `-1` |
 | the Number monitor's float rows: `compactNumberText`'s float branch (`utils.ts:224-226`) → `printToFloat` (`src-app/utils/float/convert.ts:5-10`) | `FloatFormats` holds 8, 16, 32, 64, 128 and 256 (`src-app/utils/float/types.ts:32-103`); an unknown width returns `NaN` and never throws | shows `NaN`, exactly as the 512 and 1024 rows already do |
 | the Bits monitor (`node-types/monitor-bits/model.ts:19-26`) | `1 bits: 1` | works |
@@ -164,7 +164,7 @@ so that the size of this is a table rather than a worry:
 | Integer Words Selector (`selector-integer-words/model.ts:34-49`) | every word starts past the end of a 1-bit input, so `extractWord` returns `null`; the same line already writes `bits >= 8 ? bits : 8` for a 4-bit word | no outputs, no wrong value |
 | Endianness converter (`node-types/converter-endianness/model.ts:26`) | `input.bits % 8 !== 0` returns `null` | refuses, visibly |
 | Color32 mapper, Color RGBA selector and composer (`mapper-color32/model.ts:162-182`, `selector-color-rgba/model.ts:64`, `composer-color-rgba/model.ts:57`) | they declare 8 or 32 on their ports, and a pair of declared widths must match (`helpers/connection-helpers.ts:136-145`) | refuses |
-| `pickResolution`, both copies (`ui/compact-number/shared/utils.ts:20-28`, `src-shared/typescript/data-access/bitint.ts:65-73`) | both floor at 8 | a value that passes through one comes back 8 bits with its pattern unchanged |
+| `pickResolution`, both copies (`src-app/ui/controls/compact-number/shared/utils.ts:20-28`, `src-shared/typescript/data-access/bitint.ts:65-73`) | both floor at 8 | a value that passes through one comes back 8 bits with its pattern unchanged |
 | `BitInt`'s byte and word helpers (`src-shared/typescript/data-access/bitint.ts:160-264`, `503-593`) | throw when an index is past the word | not on a calculator path: a `ComputedValue` is a plain `{ value, bits }` and never becomes a `BitInt` |
 | the export | draws the text the node already shows | follows the node |
 
@@ -351,7 +351,7 @@ Every string above is a key under `tools.words.nodes.operationPort`, listed in [
 
 ### Labels are not translated
 
-`ConnectionPointDefinition.label` is a plain string (`helpers/connection-helpers.ts`), passed to
+`ConnectionPointDefinition.label` is a plain string (`src-app/features/node-canvas/geometry/ports.ts`), passed to
 `BaseNode`, on to `ConnectionDot` and to its pointer-down handler, and drawn as it arrives
 (`ui/connection-dot.tsx`). Its `description` is the part that carries a translation key.
 
@@ -894,7 +894,7 @@ header, the export. A menu of symbols alone is a puzzle (`BIT`? `PARITY`?), so a
 | the symbol | `tools.words.nodes.operations.<id>`, unchanged, so no existing node's header or export text moves |
 | the name | `tools.words.nodes.operationNames.<id>`, new, in [i18n](#8-i18n) |
 | the entry's text | one string: `t(entry.labelKey) + '  ' + t(entry.nameKey)`, one expression at `palette-menu.tsx:65` |
-| the fields | `nameKey?: TranslationKey` on `PaletteItem` (`node-types/types.ts:130-142`), carried onto `PaletteEntry` (`node-types/palette.ts:12-25`) by `entriesOf` (`node-types/palette.ts:79-90`) |
+| the fields | `nameKey?: TranslationKey` on `PaletteItem` (since task 110 the node canvas library's `features/node-canvas/kinds/types.ts`), carried onto `PaletteEntry` (`PaletteEntryBase`, `features/node-canvas/kinds/palette.ts`) by `entriesOf` (the library's `paletteEntriesOf`) |
 
 Two keys rather than one key holding `+  Add`: the symbol is already the header of every stored node,
 and a word in it would change what those nodes show. An entry without a `nameKey` renders as it does
@@ -1214,14 +1214,14 @@ A dropped `flags` field can leave a wire behind, so this was traced through 2.0'
   string (`src-shared/typescript/format/document/v2.ts:368-374`), so the reader has nothing to reject,
   and no load path prunes edges. `helpers/connection-helpers.ts` says the same for unknown kinds: a
   node's "edges are kept, not drawn"
-- **nothing draws it.** Dots come from the port definitions (`nodes/base/base-node.tsx:60-64`, fed by
+- **nothing draws it.** Dots come from the port definitions (`src-app/features/node-canvas/nodes/base-node.tsx:59-63`, fed by
   `modelOf(node).ports(node)`), so a dropped flag has no dot, and the line's path is written from the
   two measured ports: `getPortWorld` returns `null` for a port the node does not have
-  (`engine/calculator-engine.ts:325-328`) and `updateEdge` then writes an empty path (`:562-569`)
+  (`src-app/features/node-canvas/engine/node-canvas-engine.ts:324-327`) and `updateEdge` then writes an empty path (`:561-568`)
 - **it carries no value.** A node's `compute` returns one entry per port it knows, so a `carry` nobody
   declares has no entry and the receiver reads `null`
 - **it is not red.** Invalidity comes from a node's own rules, a loop, or an invalid transmitter
-  (`helpers/connection-helpers.ts:174-207`); a missing source port is none of those. The receiver looks
+  (`helpers/connection-helpers.ts:90-126`); a missing source port is none of those. The receiver looks
   like an input with nothing wired to it, which is 2.0's ordinary no-value state
 - **and it survives the save.** `calculatorSheetToJson` writes the sheet's edges as they stand
   (`src-shared/typescript/format/document/serialize.ts:105-114`)
@@ -1288,7 +1288,7 @@ A click on the switch or on either word flips the node; the rest of the body doe
 | The worry | Why it is not one |
 | --- | --- |
 | a click fighting a drag | a node is dragged **by its header** and nowhere else: the header's own `onMouseDown` calls `onDragStart` (`nodes/base/node-header.tsx:45-51`), and the sheet's handler says so in its comment, "Drag a node by its header" (`features/sheets/calculator-sheet/calculator-sheet.tsx:364-367`). A mousedown in the body never starts a move, which is what leaves the body free to be a button |
-| a click also doing something else | it brings the node to the front, which is what a click on any node does (`calculator-sheet.tsx:360-362`, reached through `nodes/base/node-shell.tsx:10`) |
+| a click also doing something else | it brings the node to the front, which is what a click on any node does (`calculator-sheet.tsx:277-279`, `handleNodeClick`, reached through the node canvas library's `NodeShell`, `features/node-canvas/nodes/node-shell.tsx`) |
 | space held to pan | the toggle ignores the click while `spacePressed`, the prop the sheet already hands every node (`calculator-sheet.tsx:573`) and the header honours for the same reason (`node-header.tsx:48`) |
 | the drag lock setting | it never reaches this: a mousedown inside a node does not pan the canvas in either setting (`calculator-sheet.tsx:536`, `isInsideNode`), and locked is the default (`stores/words-settings.ts:25`) |
 | the toggle's mousedown bubbling out | it stops propagation on mouse down, the pattern the Number node uses for the one action in its body (`nodes/number/number-node.tsx:79-85`) |
@@ -1339,7 +1339,7 @@ Traced through 2.0's code. A `type` this build has never seen is unknown by type
 - it draws nothing and computes nothing: an unregistered kind has no model, so `modelOf(node)` is `null`
   and `modelOf(node)?.compute(node, inputs, …) ?? []` yields no port values
   (`node-types/hooks/use-node-values.ts:30`) while `modelOf(node)?.ports(node) ?? []` yields no dots
-  (`helpers/connection-helpers.ts:46`). Whatever is wired to the Switch's output reads `null` and shows
+  (`helpers/connection-helpers.ts:22-25`). Whatever is wired to the Switch's output reads `null` and shows
   `?`
 - on screen it is the plain frame named after its kind (`nodes/unknown/unknown-node.tsx`,
   `DOCUMENT_V2.md:223-226`), which is the honest answer: a kind this build cannot draw, not a switch
@@ -1364,7 +1364,7 @@ in `v2.ts`" (`NODE_KINDS.md:193`), and a component and a more menu of its own (`
 | 2b. the body (`NODE_KINDS.md:168-173`) | `nodes/switch/switch-node.tsx` with its `.module.scss`, built on `NodeShell`, `NodeHeader` and `BaseNode`; `minSize: { width: 200, height: 92 }`, a guess until measured in the browser as every `minSize` is (the Number's is 200x149, `node-types/number/definition.ts:15`) |
 | 2c. export (`NODE_KINDS.md:175-180`) | no code: the export draws what is mounted. The track, the knob and the word are the node's content, so they are drawn; the only skips are the header's hover-only buttons, which `NodeHeader` already marks (`nodes/base/node-header.tsx:68,82`) |
 | 2d. the more menu | `view.moreMenu` names `MonitorNodeMoreMenu` (`nodes/monitor/monitor-node-more-menu.tsx:29`), which shows Copy All Values for **any** kind with `copyText` and formats only for a Number monitor - the reuse the Endianness Converter makes (`NODE_KINDS.md:258-266`). A Switch has no formats to hide, so it costs nothing |
-| 2e. the colour (`NODE_KINDS.md:194-195`) | `switch` in `NodeColorToken` (`node-types/types.ts:20-28`) and `nodes.switch.accent` in `src-shared/config/theme/colors.json`, dark `#2ec5ff`; `view.colorToken: 'switch'` and the palette button use it |
+| 2e. the colour (`NODE_KINDS.md:194-195`) | `switch` in `NodeColorToken` (`node-types/types.ts:14-23`) and `nodes.switch.accent` in `src-shared/config/theme/colors.json`, dark `#2ec5ff`; `view.colorToken: 'switch'` and the palette button use it |
 | 3. the lists (`NODE_KINDS.md:181-182`) | `NODE_MODELS.switch` in `node-types/models.ts`, `NODE_DEFINITIONS.switch` in `node-types/registry.ts`, one line and one import each |
 | 4. text (`NODE_KINDS.md:183-186`) | `switch`, `switchOn`, `switchOff`, `switchToggle`, in [i18n](#8-i18n). That is the kind's whole vocabulary |
 | 5. spec | this section, because the Switch exists for the LED monitor and the plan's "Boolean input (switch)" line is answered next to what it drives. The kinds table in [NODE_KINDS.md](../NODE_KINDS.md#kinds) gets a line and a link; the report carries the wording |
