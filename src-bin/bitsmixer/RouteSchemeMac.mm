@@ -1,9 +1,16 @@
 // BitsMixer on WKWebView: the custom scheme bineye-bm: (D), task 101's route: 0.14 ms per 64 KB
 // window. The handler goes on the WKWebViewConfiguration before the view is created (the webview
 // fork's configure hook). startURLSchemeTask: runs on the main thread only long enough to check
-// the origin and queue the request; the engine's reply is fed from the host's reader thread with
-// didReceiveData: in pieces of at most 4 MB (WebKit takes these calls off the main thread, task
-// 101 fix 1). A task WebKit stopped is never called again.
+// the origin and queue the request; the engine's reply is copied on the host's reader thread and
+// fed back on the main thread (didReceiveResponse:, didReceiveData: in pieces of at most 4 MB,
+// didFinish), the way the GTK route finishes on its main loop.
+//
+// Everything that touches a task is on the main thread, so a task WebKit stopped is never called
+// again, and no lock is needed. Not from the reader thread (task 108 fix 1): WebKit accepts those
+// calls off the main thread, but each one waits there for the main thread
+// (callOnMainRunLoopAndWait). With the handler's lock held across them, a start or a stop on the
+// main thread waiting for that lock was a deadlock: the reader thread stopped, then every engine
+// reply, and the main thread with it (the self-test's frame step, 4 requests in flight at once).
 //
 // Manual reference counting, like the rest of the app's Objective-C++: the webview fork's
 // headers don't build under ARC.
@@ -17,19 +24,48 @@
 #import <Foundation/Foundation.h>
 #import <WebKit/WebKit.h>
 
-#include <mutex>
+#include <dispatch/dispatch.h>
+
 #include <set>
+#include <vector>
 
 namespace {
 BitsMixerBindings::Options g_options;
 } // namespace
 
 @interface BmSchemeHandler : NSObject <WKURLSchemeHandler>
+- (void)finish:(id<WKURLSchemeTask>)task
+           key:(void*)key
+          body:(const std::vector<uint8_t>&)body
+        origin:(NSString*)origin
+           url:(NSURL*)url;
 @end
 
+namespace {
+// A reply on its way to the main thread; the task, the origin and the URL are retained
+struct Finish {
+    BmSchemeHandler* handler;
+    id<WKURLSchemeTask> task;
+    void* key;
+    NSString* origin;
+    NSURL* url;
+    std::vector<uint8_t> body;
+};
+
+void finishOnMain(void* p) {
+    Finish* f = static_cast<Finish*>(p);
+    @autoreleasepool {
+        [f->handler finish:f->task key:f->key body:f->body origin:f->origin url:f->url];
+    }
+    [(id)f->task release];
+    [f->origin release];
+    [f->url release];
+    delete f;
+}
+} // namespace
+
 @implementation BmSchemeHandler {
-    std::mutex _mu;
-    std::set<void*> _live; // tasks started and not stopped
+    std::set<void*> _live; // tasks started and not stopped; the main thread's only
 }
 
 - (void)webView:(WKWebView*)webView startURLSchemeTask:(id<WKURLSchemeTask>)task {
@@ -49,11 +85,8 @@ BitsMixerBindings::Options g_options;
         return;
     }
     void* key = (__bridge void*)task;
-    {
-        std::lock_guard<std::mutex> l(_mu);
-        _live.insert(key);
-    }
-    // Kept until the reply is fed (released in finish:)
+    _live.insert(key);
+    // Kept until the reply is fed (released in finishOnMain)
     id<WKURLSchemeTask> strongTask = [(id)task retain];
     BmSchemeHandler* handler = self;
     NSString* allowOrigin = [[NSString alloc] initWithUTF8String:origin.c_str()];
@@ -62,13 +95,11 @@ BitsMixerBindings::Options g_options;
         BitsMixerScheme::requestFromQuery(query),
         [strongTask, handler, key, allowOrigin, url](const std::string& json, const uint8_t* bytes,
                                                      size_t n) {
-            std::vector<uint8_t> body = BitsMixerScheme::frameBody(json, bytes, n);
-            @autoreleasepool {
-                [handler finish:strongTask key:key body:body origin:allowOrigin url:url];
-            }
-            [(id)strongTask release];
-            [allowOrigin release];
-            [url release];
+            // On the reader thread: one copy, into the reply's body; WebKit is called on main
+            auto* f =
+                new Finish{handler,     strongTask, key,
+                           allowOrigin, url,        BitsMixerScheme::frameBody(json, bytes, n)};
+            dispatch_async_f(dispatch_get_main_queue(), f, finishOnMain);
         });
 }
 
@@ -77,8 +108,6 @@ BitsMixerBindings::Options g_options;
           body:(const std::vector<uint8_t>&)body
         origin:(NSString*)origin
            url:(NSURL*)url {
-    // Under the lock, so a stop on the main thread waits for these calls (they take microseconds)
-    std::lock_guard<std::mutex> l(_mu);
     if (!_live.erase(key)) return; // stopped meanwhile
     NSHTTPURLResponse* resp = [[[NSHTTPURLResponse alloc]
          initWithURL:url
@@ -99,12 +128,11 @@ BitsMixerBindings::Options g_options;
         }
         [task didFinish];
     } @catch (NSException*) {
-        // WebKit stopped the task between our check and the call: nothing to answer
+        // WebKit refused the task (its page went away): nothing to answer
     }
 }
 
 - (void)webView:(WKWebView*)webView stopURLSchemeTask:(id<WKURLSchemeTask>)task {
-    std::lock_guard<std::mutex> l(_mu);
     _live.erase((__bridge void*)task);
 }
 
