@@ -1,0 +1,45 @@
+// The hex view: its canvas and the scrollbar in the bits sheet's minimap manner (a quiet track,
+// a thumb that lightens on hover; blocks-minimap's tones)
+.root {
+  position: relative;
+  display: flex;
+  outline: none;
+  user-select: none;
+  background-color: var(--node-background-color);
+
+  &:focus-visible {
+    box-shadow: inset 0 0 0 1px rgba(245, 158, 11, 0.5);
+  }
+}
+
+.canvas {
+  display: block;
+  cursor: default;
+}
+
+.track {
+  position: relative;
+  flex: none;
+  background-color: rgba(15, 23, 42, 0.6);
+  border-left: 1px solid var(--joy-palette-neutral-800);
+  cursor: pointer;
+}
+
+.thumb {
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  border-radius: 3px;
+  background-color: var(--joy-palette-neutral-600);
+  cursor: grab;
+  transition: background-color 0.15s;
+
+  &:hover {
+    background-color: var(--joy-palette-neutral-500);
+  }
+
+  &:active {
+    cursor: grabbing;
+    background-color: var(--joy-palette-neutral-400);
+  }
+}

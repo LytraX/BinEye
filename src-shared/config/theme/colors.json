@@ -173,6 +173,122 @@
           }
         }
       }
+    },
+    "bitsmixer": {
+      "sheet": {
+        "background": {
+          "dark": "#2e333d",
+          "light": "#fff"
+        }
+      },
+      "nodes": {
+        "background": {
+          "dark": "#1e293b",
+          "light": "#fff"
+        },
+        "text": {
+          "dark": "#000000C5",
+          "light": "#fff"
+        },
+        "line": {
+          "dark": "#3b82f6",
+          "light": "#fff"
+        }
+      },
+      "categories": {
+        "encode": {
+          "dark": "#34d399",
+          "light": "#fff"
+        },
+        "text": {
+          "dark": "#a3e635",
+          "light": "#fff"
+        },
+        "bytes": {
+          "dark": "#38bdf8",
+          "light": "#fff"
+        },
+        "bits": {
+          "dark": "#818cf8",
+          "light": "#fff"
+        },
+        "hash": {
+          "dark": "#f472b6",
+          "light": "#fff"
+        },
+        "cipher": {
+          "dark": "#f59e0b",
+          "light": "#fff"
+        },
+        "kdf": {
+          "dark": "#fb923c",
+          "light": "#fff"
+        },
+        "compress": {
+          "dark": "#2dd4bf",
+          "light": "#fff"
+        },
+        "analyse": {
+          "dark": "#c084fc",
+          "light": "#fff"
+        },
+        "parse": {
+          "dark": "#facc15",
+          "light": "#fff"
+        },
+        "bridge": {
+          "dark": "#0bf5e8",
+          "light": "#fff"
+        },
+        "generate": {
+          "dark": "#94a3b8",
+          "light": "#fff"
+        },
+        "source": {
+          "dark": "#e2e8f0",
+          "light": "#fff"
+        },
+        "monitor": {
+          "dark": "#ffffff",
+          "light": "#fff"
+        }
+      },
+      "hex": {
+        "offset": {
+          "dark": "#64748b",
+          "light": "#fff"
+        },
+        "byte": {
+          "dark": "#e2e8f0",
+          "light": "#fff"
+        },
+        "zero": {
+          "dark": "#475569",
+          "light": "#fff"
+        },
+        "ascii": {
+          "dark": "#94a3b8",
+          "light": "#fff"
+        },
+        "pending": {
+          "dark": "#334155",
+          "light": "#fff"
+        },
+        "rule": {
+          "dark": "#334155",
+          "light": "#fff"
+        }
+      },
+      "status": {
+        "error": {
+          "dark": "#f87171",
+          "light": "#fff"
+        },
+        "warning": {
+          "dark": "#fbbf24",
+          "light": "#fff"
+        }
+      }
     }
   }
 }

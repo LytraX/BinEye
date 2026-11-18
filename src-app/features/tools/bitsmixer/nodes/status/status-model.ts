@@ -1,0 +1,139 @@
+/**
+ * The status icon's model (bitsmixer-nodes.md 4.4): which states hold for a node, and which one
+ * the icon shows. Pure: the view gives it the engine's status, the node's result, its op's spec
+ * and the host, and draws what it returns.
+ *
+ * The states this task reaches are marked; the others are here so their features slot in (a
+ * glyph, a priority, a line), and nothing gives them yet.
+ */
+import type { BmNodeStatus } from '@shared/bitsmixer/client/types';
+import type { OpSpec } from '@shared/bitsmixer/op-spec';
+import { errorKind } from '../../engine/ops';
+import type { StripResult } from '../../store/engine-store';
+
+export type StatusKind =
+  /** Reached: the node is working (the ring, with its progress) */
+  | 'running'
+  /** Reached: the node's own error, about its input or a parameter */
+  | 'inputError'
+  /** Reached: a memory, output, input-size or time limit stopped it */
+  | 'limitError'
+  /** Later (sources, task 104's states) */
+  | 'sourceError'
+  /** Reached: its output stops at a limit, as a prefix */
+  | 'cut'
+  /** Reached where an op has no WebAssembly build: none of the first ops */
+  | 'desktopOnly'
+  /** Reached: the engine's data spills to disk while it works */
+  | 'spilling'
+  /** Reached: the op's spec notes it runs slower in WebAssembly (AES) */
+  | 'slower'
+  /** Reached: the web's engine runs on one thread */
+  | 'singleThreaded'
+  /** Later: bypass (2.10) */
+  | 'bypassed'
+  /** Later: raised limits in a foreign document (2.7) */
+  | 'approval'
+  /** Later: lazy evaluation of off-screen nodes */
+  | 'stale'
+  /** Reached: nothing is wired into an input. No glyph: the strip says so */
+  | 'noInput';
+
+/** The icon shows the first that holds; the popover lists all of them in this order */
+export const STATUS_PRIORITY: readonly StatusKind[] = [
+  'running',
+  'inputError',
+  'limitError',
+  'sourceError',
+  'cut',
+  'desktopOnly',
+  'approval',
+  'bypassed',
+  'spilling',
+  'slower',
+  'singleThreaded',
+  'stale',
+  'noInput',
+];
+
+/** The expected degradations: a sheet can hide them ("Don't show speed notes", 4.4) */
+export const SPEED_NOTES: ReadonlySet<StatusKind> = new Set(['slower', 'singleThreaded']);
+
+export interface StatusFacts {
+  nodeId: string;
+  status?: BmNodeStatus;
+  result?: StripResult;
+  spec?: OpSpec;
+  /** Where the engine runs */
+  host: 'desktop' | 'web';
+  /** The web's engine runs several threads (never yet: WEB.md) */
+  multiThreaded: boolean;
+  /** The engine's bytes on disk now */
+  spilledBytes: number;
+  /** The sheet hides the speed notes */
+  hideSpeedNotes?: boolean;
+}
+
+/** One state that holds, with what its line needs */
+export interface StatusState {
+  kind: StatusKind;
+  /** The engine's error, for the error states and noInput */
+  error?: { key: string; values: Record<string, string> };
+  /** The limit and the value a cut output stopped at */
+  cut?: { limit: string; value: string };
+  /** Progress, for running: bytes done of the total (0: unknown) */
+  done?: number;
+  total?: number;
+  /** For slower: the speed factor in the spec's note */
+  factor?: number;
+  spilled?: number;
+}
+
+/** Every state that holds for the node, in priority order */
+export function statusStates(f: StatusFacts): StatusState[] {
+  const states: StatusState[] = [];
+  const s = f.status;
+  const running = s?.state === 'running';
+  if (running) states.push({ kind: 'running', done: s.done ?? 0, total: s.total ?? 0 });
+
+  // The node's own error: the engine's status, or the strip's request (the same error); an
+  // error that came from upstream is that node's to show
+  const error = s?.state === 'error' ? s.error : f.result?.error;
+  if (error && (error.node === undefined || error.node === f.nodeId)) {
+    const kind = errorKind(error.key);
+    if (kind === 'noInput') states.push({ kind: 'noInput', error });
+    else if (kind === 'limit') states.push({ kind: 'limitError', error });
+    else if (kind === 'input') states.push({ kind: 'inputError', error });
+  }
+
+  const cut = s?.cut ?? f.result?.cut;
+  if (cut) states.push({ kind: 'cut', cut });
+
+  if (f.spec && f.host === 'web' && f.spec.engines.wasm === false) {
+    states.push({ kind: 'desktopOnly' });
+  }
+  if (running && f.spilledBytes > 0) states.push({ kind: 'spilling', spilled: f.spilledBytes });
+  if (f.spec && f.host === 'web' && !f.hideSpeedNotes) {
+    const note = (f.spec.notes ?? []).find(n => n.engine === 'wasm' && n.kind === 'slower');
+    if (note) states.push({ kind: 'slower', factor: note.factor });
+    if (!f.multiThreaded) states.push({ kind: 'singleThreaded' });
+  }
+
+  const order = (k: StatusKind) => STATUS_PRIORITY.indexOf(k);
+  return states.sort((a, b) => order(a.kind) - order(b.kind));
+}
+
+/** The state the icon shows: the first with a glyph (noInput has none: the strip says it) */
+export function iconState(states: readonly StatusState[]): StatusState | null {
+  return states.find(s => s.kind !== 'noInput') ?? null;
+}
+
+/**
+ * The time left of a run, in seconds, from its progress and when it started (shown after 1 s,
+ * 4.5); null when it can't be told
+ */
+export function secondsLeft(done: number, total: number, elapsedMs: number): number | null {
+  if (!(total > 0) || !(done > 0) || elapsedMs < 1000 || done >= total) return null;
+  const rate = done / elapsedMs;
+  return Math.max(1, Math.round((total - done) / rate / 1000));
+}

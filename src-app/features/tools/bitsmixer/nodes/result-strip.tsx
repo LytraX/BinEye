@@ -1,0 +1,110 @@
+/**
+ * The result strip (bitsmixer-nodes.md 4.1): the size and the first 16 bytes of the node's value,
+ * from one 64 KB window. It is what tells the user a step worked; the hex monitor is for looking
+ * closer. It also says, quietly, why there's no value: no input, waiting for another node (its
+ * strip dimmed, 4.5), cancelled (with Run), an error here or upstream.
+ */
+import React, { forwardRef, memo } from 'react';
+import cc from 'classcat';
+import { useTranslation } from 'react-i18next';
+import { errorKind, errorText } from '../engine/ops';
+import { runtime } from '../engine/runtime';
+import { useEngineStore } from '../store/engine-store';
+import { useSheetStore } from '../store/sheet-store';
+import { formatSize, hexPairs } from '../ui/format';
+import { nodeTitle } from './node-look';
+import styles from './bm-node.module.scss';
+
+interface ResultStripProps {
+  nodeId: string;
+  opId?: string;
+  /** The node has nothing to give yet (a file node without its file) */
+  idleText?: string;
+}
+
+const ResultStripComponent = forwardRef<HTMLDivElement, ResultStripProps>(function ResultStrip(
+  { nodeId, opId, idleText },
+  ref
+) {
+  const { t } = useTranslation();
+  const result = useEngineStore(s => s.results[nodeId]);
+  const status = useEngineStore(s => s.status[nodeId]);
+  const cancelled = useEngineStore(s => s.cancelled[nodeId] === true);
+  const waitingOn = status?.state === 'waiting' ? status.waitingOn : undefined;
+  const waitingTitle = useSheetStore(s =>
+    waitingOn ? nodeTitle(s.nodes.find(n => n.id === waitingOn)) : ''
+  );
+  const error = status?.state === 'error' ? status.error : result?.error;
+  const errorNodeTitle = useSheetStore(s =>
+    error?.node && error.node !== nodeId ? nodeTitle(s.nodes.find(n => n.id === error.node)) : ''
+  );
+
+  let content: React.ReactNode;
+  let tone: string | undefined;
+  if (idleText !== undefined) {
+    content = <span className={styles.stripQuiet}>{idleText}</span>;
+  } else if (cancelled) {
+    content = (
+      <>
+        <span className={styles.stripQuiet}>{t('tools.bitsmixer.strip.cancelled')}</span>
+        <button
+          type="button"
+          className={styles.stripAction}
+          onMouseDown={e => e.stopPropagation()}
+          onClick={() => runtime.run(nodeId)}
+        >
+          {t('tools.bitsmixer.strip.run')}
+        </button>
+      </>
+    );
+  } else if (error && errorKind(error.key) === 'noInput') {
+    content = <span className={styles.stripQuiet}>{t('tools.bitsmixer.strip.noInput')}</span>;
+  } else if (error && error.node && error.node !== nodeId) {
+    content = (
+      <span className={styles.stripQuiet}>
+        {t('tools.bitsmixer.strip.upstream', { node: errorNodeTitle })}
+      </span>
+    );
+  } else if (error) {
+    const text = errorText({ ...error, node: nodeId }, opId);
+    content = (
+      <span className={styles.stripError} title={text}>
+        {text}
+      </span>
+    );
+  } else if (result) {
+    const size =
+      result.size !== null
+        ? formatSize(result.size)
+        : t('tools.bitsmixer.strip.atLeast', { size: formatSize(result.known) });
+    content = (
+      <>
+        <span className={styles.stripSize}>{size}</span>
+        {result.head.length > 0 ? (
+          <span className={styles.stripHex}>
+            {hexPairs(result.head)}
+            {(result.size ?? Infinity) > result.head.length && ' …'}
+          </span>
+        ) : (
+          <span className={styles.stripQuiet}>{t('tools.bitsmixer.strip.empty')}</span>
+        )}
+      </>
+    );
+  } else {
+    content = <span className={styles.stripQuiet}>{t('tools.bitsmixer.strip.working')}</span>;
+  }
+  if (waitingOn) tone = styles.stripWaiting;
+
+  return (
+    <div ref={ref} className={cc([styles.strip, tone])}>
+      {content}
+      {waitingOn && (
+        <span className={styles.stripWaitingText}>
+          {t('tools.bitsmixer.strip.waiting', { node: waitingTitle })}
+        </span>
+      )}
+    </div>
+  );
+});
+
+export const ResultStrip = memo(ResultStripComponent);

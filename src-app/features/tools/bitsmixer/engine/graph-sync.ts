@@ -1,0 +1,118 @@
+/**
+ * Keeps the engine's graph in step with the sheet (UI.md, "The glue"): `client.load` once, then
+ * every change as edits (`client.edit`), never a reload per change. One edit at a time, in order;
+ * changes made meanwhile are folded into the next diff, so a burst of typing sends the edits that
+ * still matter, not one per keystroke.
+ *
+ * What the engine has is kept as `sent`: the graph after every edit it accepted. An edit it refuses
+ * (it shouldn't: the sheet checks types and loops first) leaves `sent` as it was, is logged, and
+ * isn't sent again until the sheet changes it.
+ */
+import type { BmClient } from '@shared/bitsmixer/client/client';
+import type { BmEdit, BmGraph } from '@shared/bitsmixer/client/types';
+import { BmError } from '@shared/bitsmixer/client/errors';
+import { applyEdit, diffGraphs } from './graph-glue';
+
+export interface GraphSyncListener {
+  /** The engine has the graph of this generation (after a load or the last edit of a batch) */
+  synced(generation: number): void;
+  /** An edit was refused (a bug in the sheet's checks): logged, the sheet goes on */
+  refused?(edit: BmEdit, error: BmError): void;
+  /** No engine here (`unavailable`): nothing is sent until `update` is called again */
+  unavailable?(error: BmError): void;
+}
+
+export class GraphSync {
+  private sent: BmGraph | null = null;
+  private wanted: BmGraph = { nodes: {}, wires: [] };
+  private running = false;
+  private refusedOnce = new Set<string>();
+  private disposed = false;
+  private retryMs = 50;
+
+  constructor(
+    private readonly client: () => Promise<BmClient>,
+    private readonly listener: GraphSyncListener
+  ) {}
+
+  /** The graph the engine should have now */
+  update(graph: BmGraph): void {
+    this.wanted = graph;
+    void this.pump();
+  }
+
+  /** The graph the engine has (null before the first load) */
+  get engineGraph(): BmGraph | null {
+    return this.sent;
+  }
+
+  dispose(): void {
+    this.disposed = true;
+  }
+
+  private async pump(): Promise<void> {
+    if (this.running || this.disposed) return;
+    this.running = true;
+    try {
+      for (;;) {
+        const client = await this.client();
+        if (this.disposed) return;
+        const target = this.wanted;
+        if (!this.sent) {
+          const generation = await client.load(target);
+          this.sent = target;
+          if (this.wanted === target) {
+            this.listener.synced(generation);
+            return;
+          }
+          continue;
+        }
+        const edits = diffGraphs(this.sent, target).filter(
+          e => !this.refusedOnce.has(JSON.stringify(e))
+        );
+        if (edits.length === 0) {
+          if (this.wanted === target) return;
+          continue;
+        }
+        let generation = client.generation;
+        for (const edit of edits) {
+          try {
+            generation = await client.edit(edit);
+            this.sent = applyEdit(this.sent, edit);
+          } catch (error) {
+            if (
+              error instanceof BmError &&
+              (error.code === 'refused' || error.code === 'bad-command')
+            ) {
+              this.refusedOnce.add(JSON.stringify(edit));
+              console.warn('BitsMixer: the engine refused an edit', edit, error);
+              this.listener.refused?.(edit, error);
+              continue;
+            }
+            throw error;
+          }
+        }
+        // A new wish: forget the refusals, the sheet may have fixed what they were about
+        this.refusedOnce.clear();
+        if (this.wanted === target) {
+          this.retryMs = 50;
+          this.listener.synced(generation);
+          return;
+        }
+      }
+    } catch (error) {
+      if (error instanceof BmError && error.code === 'unavailable') {
+        this.listener.unavailable?.(error);
+        return;
+      }
+      // engine-gone in the middle of a batch: the client replays the graph it has and the edits
+      // it sent at the next call, so the next pump continues from `sent`
+      console.warn('BitsMixer: syncing the graph failed; trying again', error);
+      const wait = this.retryMs;
+      this.retryMs = Math.min(this.retryMs * 2, 2000);
+      setTimeout(() => void this.pump(), wait);
+    } finally {
+      this.running = false;
+    }
+  }
+}

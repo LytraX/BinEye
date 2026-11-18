@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { Routes, Route } from 'react-router';
 import { AnimationLayout } from '@ui/animation-layout';
 import { AppLayout } from '@ui/app-layout';
@@ -5,6 +6,9 @@ import { Help } from '@features/help';
 import { IndexController } from '@features/index-controller';
 import { Settings } from '@features/settings';
 import { Words } from '@features/tools';
+
+// BitsMixer is a chunk of its own: Words never loads it, nor its engine (task 111)
+const BitsMixer = lazy(() => import('@features/tools/bitsmixer/bitsmixer'));
 
 export function AppRoutes() {
   return (
@@ -23,6 +27,16 @@ export function AppRoutes() {
           element={
             <AnimationLayout>
               <Words />
+            </AnimationLayout>
+          }
+        />
+        <Route
+          path="/tools/bitsmixer"
+          element={
+            <AnimationLayout>
+              <Suspense fallback={null}>
+                <BitsMixer />
+              </Suspense>
             </AnimationLayout>
           }
         />

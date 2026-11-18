@@ -1,0 +1,127 @@
+/**
+ * The ops this build knows: their specs (op.json) and texts (texts.en.json), from the build's
+ * virtual module (scripts/bitsmixer/vite-plugin-bitsmixer.mjs). One `op` node kind draws every op
+ * from its spec (bitsmixer-nodes.md 2.2); nothing here is op-specific.
+ */
+import i18n from 'i18next';
+import { bitsmixerTexts, opSpecs } from 'virtual:bitsmixer-ops';
+import type { OpParam, OpSpec } from '@shared/bitsmixer/op-spec';
+import type { BmErrorInfo, BmParam } from '@shared/bitsmixer/client/types';
+import type { TranslationKey } from '@i18n';
+
+export type { OpSpec, OpParam };
+export type OpCategory = OpSpec['category'];
+
+const SPECS = new Map(opSpecs.map(spec => [spec.id, spec]));
+
+/** Every op's spec, sorted by id */
+export function allOps(): readonly OpSpec[] {
+  return opSpecs;
+}
+
+export function specOf(opId: string): OpSpec | undefined {
+  return SPECS.get(opId);
+}
+
+/** The picker's order of the categories (bitsmixer-nodes.md 2.4) */
+export const CATEGORY_ORDER: readonly OpCategory[] = [
+  'encode',
+  'text',
+  'bytes',
+  'bits',
+  'hash',
+  'cipher',
+  'kdf',
+  'compress',
+  'analyse',
+  'parse',
+  'bridge',
+  'generate',
+];
+
+let registered = false;
+
+/**
+ * Adds every op's texts and the engine's error texts to the app's i18n under `tools.bitsmixer`
+ * (beside the tool's own texts, `i18n/languages/en/tools/bitsmixer.ts`). Called once, when the
+ * tool's module loads: Words never loads them.
+ */
+export function registerOpTexts(): void {
+  if (registered) return;
+  registered = true;
+  i18n.addResourceBundle(
+    'en',
+    'translation',
+    { tools: { bitsmixer: bitsmixerTexts } },
+    true, // deep: keep the tool's own texts
+    false
+  );
+}
+
+/** An op's text: its title, description, a port's or a parameter's label, tooltip or value */
+export function opText(opId: string, path: string, values?: Record<string, unknown>): string {
+  return i18n.t(`tools.bitsmixer.ops.${opId}.${path}` as TranslationKey, values ?? {});
+}
+
+export function opTitle(opId: string): string {
+  return opText(opId, 'title');
+}
+
+/** The default value of each parameter: the spec's `default`, else the first value or zero */
+export function defaultParams(spec: OpSpec): Record<string, BmParam> {
+  const out: Record<string, BmParam> = {};
+  for (const p of spec.params) out[p.id] = defaultParam(p);
+  return out;
+}
+
+export function defaultParam(p: OpParam): BmParam {
+  if (p.default !== undefined) return p.default as BmParam;
+  switch (p.type) {
+    case 'enum':
+      return p.values?.[0] ?? '';
+    case 'bool':
+      return false;
+    case 'int':
+    case 'number':
+      return p.min ?? 0;
+    case 'bytes':
+      return { hex: '' };
+    default:
+      return '';
+  }
+}
+
+/** The i18n key of an engine error: `<op id>.errors.<name>` or `engine.errors.<name>` */
+export function errorKey(key: string): TranslationKey {
+  return (
+    key.startsWith('engine.') ? `tools.bitsmixer.${key}` : `tools.bitsmixer.ops.${key}`
+  ) as TranslationKey;
+}
+
+/**
+ * An engine error in words, from its key and values (`BmError`'s, a status's). A value that names
+ * a parameter or a port of the node's op (`{{name}}`: "key") reads as its label ("Key").
+ */
+export function errorText(error: BmErrorInfo, opId?: string): string {
+  const values: Record<string, string> = { ...error.values };
+  const spec = opId ? specOf(opId) : undefined;
+  if (spec && typeof values.name === 'string') {
+    const name = values.name;
+    if (spec.params.some(p => p.id === name)) values.name = opText(spec.id, `params.${name}.label`);
+    else if ([...spec.inputs, ...spec.outputs].some(p => p.id === name)) {
+      values.name = opText(spec.id, `ports.${name}.label`);
+    }
+  }
+  const key = errorKey(error.key);
+  return i18n.exists(key) ? i18n.t(key, values) : error.key;
+}
+
+/** What kind of error a key is, for the status icon (bitsmixer-nodes.md 4.4) */
+export type ErrorKind = 'input' | 'limit' | 'noInput' | 'cancelled';
+
+export function errorKind(key: string): ErrorKind {
+  if (key === 'engine.errors.inputMissing') return 'noInput';
+  if (key === 'engine.errors.cancelled') return 'cancelled';
+  if (/^engine\.errors\.(limit|outOfMemory)/.test(key)) return 'limit';
+  return 'input';
+}

@@ -23,6 +23,14 @@
   transform: translate(-50%, -50%) rotate(45deg) scale(0.9);
 }
 
+.square {
+  border-radius: 1px;
+}
+
+.rounded {
+  border-radius: 30%;
+}
+
 .label {
   position: absolute;
   font-size: 12px;

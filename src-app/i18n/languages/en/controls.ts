@@ -24,4 +24,16 @@ export default {
   },
   signed: 'Signed',
   unsigned: 'Unsigned',
+  // The last word of a list of choices: "16, 24 or 32"
+  or: 'or',
+  // BytesField: a value of bytes as grouped hex or text, with its form and length chips
+  bytesField: {
+    hex: 'Hex',
+    text: 'Text',
+    formHint: 'Show and type it as hex digits or as text',
+    empty: 'empty',
+    length: '{{length}} B',
+    lengths: '{{lengths}} bytes',
+    notHex: 'Whole bytes of hex digits: 0–9 and a–f, two per byte',
+  },
 };

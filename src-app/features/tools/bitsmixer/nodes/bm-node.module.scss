@@ -1,0 +1,357 @@
+// BitsMixer's node bodies (bitsmixer-nodes.md 4.1). Texts use the Joy palette's tokens as the
+// calculator's option rows do (operator-node.module.scss): --joy-palette-text-primary for labels,
+// the tertiary text for quiet parts, never --node-text-color (the header's dark text)
+
+.body {
+  display: flex;
+  flex-direction: column;
+  padding: 6px 0 4px;
+}
+
+// A row: its label left, its control right, its port (when it has one) at the node's left edge
+.row,
+.rowTall,
+.inputRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 28px;
+  padding: 2px 16px;
+  box-sizing: border-box;
+}
+
+.rowTall {
+  align-items: flex-start;
+  padding-block: 4px;
+
+  .paramLabel {
+    padding-top: 3px;
+  }
+}
+
+.inputLabel,
+.paramLabel {
+  position: relative;
+  flex: none;
+  color: var(--joy-palette-text-primary);
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+
+.paramLabel {
+  cursor: default;
+}
+
+.inputType {
+  color: var(--joy-palette-text-tertiary);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.inputSize {
+  color: var(--joy-palette-text-tertiary);
+}
+
+.control {
+  display: flex;
+  justify-content: flex-end;
+  min-width: 0;
+  flex: 1;
+}
+
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+// The range beside the stepper: as quiet as the calculator's (operator-node's .amountRange)
+.range {
+  color: var(--joy-palette-text-tertiary);
+  font-size: 0.75rem;
+}
+
+.paramValue {
+  color: var(--joy-palette-text-secondary);
+  font-family: monospace;
+  font-size: 0.8rem;
+}
+
+// "More options": the folded advanced parameters, a quiet line between the rows
+.moreOptions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  align-self: flex-start;
+  margin: 2px 12px;
+  padding: 1px 4px;
+  border: none;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--joy-palette-text-tertiary);
+  font: inherit;
+  font-size: 0.75rem;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--joy-palette-text-secondary);
+    background-color: var(--joy-palette-neutral-plainHoverBg);
+  }
+}
+
+// The result strip: the size chip and the first bytes, over a hairline
+.strip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 30px;
+  padding: 4px 16px;
+  box-sizing: border-box;
+  border-top: 1px solid var(--joy-palette-neutral-800);
+  font-size: 0.75rem;
+  min-width: 0;
+  transition: opacity 0.2s;
+}
+
+// Waiting on another node: the strip dims (4.5)
+.stripWaiting > :not(.stripWaitingText) {
+  opacity: 0.4;
+}
+
+.stripWaitingText {
+  margin-inline-start: auto;
+  color: var(--joy-palette-text-tertiary);
+  font-style: italic;
+  white-space: nowrap;
+}
+
+// The size: the compact number's chip (compact-number-input.module.scss .info)
+.stripSize {
+  flex: none;
+  background-color: var(--joy-palette-neutral-800);
+  color: var(--joy-palette-neutral-300);
+  font-size: 0.7rem;
+  padding: 0 6px;
+  border-radius: 6px;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.stripHex {
+  font-family: monospace;
+  font-size: 0.78rem;
+  color: #f8fafc;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.stripQuiet,
+.quiet {
+  color: var(--joy-palette-text-tertiary);
+  font-style: italic;
+  white-space: nowrap;
+}
+
+.stripError {
+  color: #f87171;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.stripAction {
+  appearance: none;
+  border: 1px solid var(--joy-palette-divider);
+  border-radius: var(--joy-radius-sm);
+  background: transparent;
+  color: var(--joy-palette-text-primary);
+  font: inherit;
+  font-size: 0.75rem;
+  padding: 0 8px;
+  height: 20px;
+  cursor: pointer;
+
+  &:hover {
+    background-color: var(--joy-palette-neutral-plainHoverBg);
+  }
+}
+
+// The file node
+.fileRow {
+  display: flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 2px 16px;
+}
+
+.fileName {
+  color: var(--joy-palette-text-primary);
+  font-size: 0.875rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 320px;
+}
+
+.fileButton {
+  --Button-minHeight: 24px;
+  font-size: 0.8125rem;
+}
+
+.fileFailure {
+  padding: 2px 16px 4px;
+  color: #f87171;
+  font-size: 0.75rem;
+  max-width: 300px;
+}
+
+// The hex monitor
+.monitorBody {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.monitorBar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 8px 0 16px;
+  box-sizing: border-box;
+  border-bottom: 1px solid var(--joy-palette-neutral-800);
+  flex: none;
+}
+
+.monitorSize {
+  flex: none;
+  background-color: var(--joy-palette-neutral-800);
+  color: var(--joy-palette-neutral-300);
+  font-size: 0.7rem;
+  padding: 0 6px;
+  border-radius: 6px;
+  line-height: 1.4;
+  white-space: nowrap;
+
+  &:empty {
+    display: none;
+  }
+}
+
+.monitorAt {
+  color: var(--joy-palette-text-tertiary);
+  font-family: monospace;
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.monitorTools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-inline-start: auto;
+}
+
+// Go to offset: the compact number input's look (amber outline when focused)
+.goTo {
+  width: 120px;
+  height: 20px;
+  box-sizing: border-box;
+  padding: 0 6px;
+  border-radius: 4px;
+  border: 1px solid var(--joy-palette-divider);
+  background-color: #0f172a;
+  color: #f8fafc;
+  font-family: monospace;
+  font-size: 0.75rem;
+  outline: none;
+
+  &::placeholder {
+    color: var(--joy-palette-text-tertiary);
+    font-family: inherit;
+  }
+
+  &:focus {
+    border-color: #f59e0b;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+  }
+}
+
+.goToBad,
+.goToBad:focus {
+  border-color: #ef4444;
+  color: #ef4444;
+}
+
+.monitorButton {
+  appearance: none;
+  height: 20px;
+  padding: 0 8px;
+  border: 1px solid var(--joy-palette-divider);
+  border-radius: var(--joy-radius-sm);
+  background: transparent;
+  color: var(--joy-palette-text-secondary);
+  font: inherit;
+  font-size: 0.75rem;
+  cursor: pointer;
+  white-space: nowrap;
+
+  &:hover:not(:disabled) {
+    background-color: var(--joy-palette-neutral-plainHoverBg);
+    color: var(--joy-palette-text-primary);
+  }
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.5;
+  }
+}
+
+.monitorEmpty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--joy-palette-text-tertiary);
+  font-size: 0.8125rem;
+  font-style: italic;
+  padding: 0 24px;
+  text-align: center;
+}
+
+// The corner handle: two short strokes, as a window's grip
+.resize {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 12px;
+  height: 12px;
+  z-index: 2;
+  cursor: nwse-resize;
+  background:
+    linear-gradient(
+      135deg,
+      transparent 50%,
+      var(--joy-palette-neutral-500) 50%,
+      var(--joy-palette-neutral-500) 58%,
+      transparent 58%
+    ),
+    linear-gradient(
+      135deg,
+      transparent 70%,
+      var(--joy-palette-neutral-500) 70%,
+      var(--joy-palette-neutral-500) 78%,
+      transparent 78%
+    );
+  opacity: 0.7;
+
+  &:hover {
+    opacity: 1;
+  }
+}

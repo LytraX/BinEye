@@ -1,0 +1,65 @@
+/**
+ * The ports of BitsMixer's nodes and which may connect (the tool's validity; the node canvas only
+ * draws and hit-tests). An op's ports come from its spec: its inputs, its outputs, and a receiver
+ * for each parameter that has a `port` (bitsmixer-nodes.md 3.2).
+ */
+import { PortRef, edgeTo, wouldCreateLoop } from '@features/node-canvas/graph/edges';
+import { specOf } from '../engine/ops';
+import { BmSheet, BmUiNode, FILE_OUT, MONITOR_IN } from './types';
+
+export interface BmPort {
+  id: string;
+  direction: 'in' | 'out';
+  /** The value type (`bytes`, `text`, ...); `any` for a monitor's input */
+  type: string;
+  /** A parameter's port: hollow until wired, anchored to the parameter's row */
+  param?: boolean;
+}
+
+export function portsOf(node: BmUiNode): BmPort[] {
+  switch (node.kind) {
+    case 'file':
+      return [{ id: FILE_OUT, direction: 'out', type: 'bytes' }];
+    case 'monitor.hex':
+      return [{ id: MONITOR_IN, direction: 'in', type: 'any' }];
+    case 'op': {
+      const spec = specOf(node.op);
+      if (!spec) return [];
+      return [
+        ...spec.inputs.map(p => ({ id: p.id, direction: 'in' as const, type: p.type })),
+        ...spec.params
+          .filter(p => p.port)
+          .map(p => ({
+            id: p.id,
+            direction: 'in' as const,
+            type: p.port?.type ?? 'bytes',
+            param: true,
+          })),
+        ...spec.outputs.map(p => ({ id: p.id, direction: 'out' as const, type: p.type })),
+      ];
+    }
+  }
+}
+
+export function portOf(node: BmUiNode, portId: string): BmPort | undefined {
+  return portsOf(node).find(p => p.id === portId);
+}
+
+/**
+ * Whether a wire from an output to an input may be made: the types match (a monitor takes any),
+ * and it closes no loop. An input that has a wire already is replaced (the canvas's rule).
+ */
+export function canConnect(sheet: BmSheet, from: PortRef, to: PortRef): boolean {
+  if (from.node === to.node) return false;
+  const a = sheet.nodes.find(n => n.id === from.node);
+  const b = sheet.nodes.find(n => n.id === to.node);
+  if (!a || !b) return false;
+  const out = portOf(a, from.port);
+  const inp = portOf(b, to.port);
+  if (!out || !inp || out.direction !== 'out' || inp.direction !== 'in') return false;
+  if (inp.type !== 'any' && inp.type !== out.type) return false;
+  // The edge the new one replaces doesn't count for the loop check
+  const existing = edgeTo(sheet.edges, to);
+  const edges = existing ? sheet.edges.filter(e => e !== existing) : sheet.edges;
+  return !wouldCreateLoop(edges, from, to);
+}

@@ -1,0 +1,266 @@
+/**
+ * BitsMixer's runtime (UI.md, "The runtime"): one per app, started when the tool first mounts.
+ *
+ * - The sheet's graph goes to the engine through the glue (GraphSync) after every change.
+ * - The client's status events fill the engine store (`mergeStatus`).
+ * - Each node's result strip is one 64 KB window at offset 0 (bitsmixer-nodes.md 4.1), asked
+ *   again after every sync (an unchanged node is a cache hit), and when a node whose size was
+ *   unknown finishes.
+ * - Cancel (4.5) stops a node and every node after it: their requests are cancelled, and nothing
+ *   is asked for them until Run (or an edit upstream, which is the same as Run).
+ * - The engine restarting is invisible: the client replays the graph, and the requests that ended
+ *   with `engine-gone` are asked again. Two restarts in a row with no result between show a
+ *   notice (`problem: failing`).
+ */
+import type { BmClient } from '@shared/bitsmixer/client/client';
+import { BmError } from '@shared/bitsmixer/client/errors';
+import type { BmClientEvent, BmRequest } from '@shared/bitsmixer/client/types';
+import { useSheetStore, currentSheet } from '../store/sheet-store';
+import { useEngineStore } from '../store/engine-store';
+import type { BmSheet } from '../store/types';
+import { engineClient } from './engine-client';
+import { GraphSync } from './graph-sync';
+import { projectGraph } from './graph-glue';
+
+/** The window a result strip reads (bitsmixer-nodes.md 4.1) */
+export const STRIP_WINDOW = 64 * 1024;
+/** How many bytes the strip shows */
+export const STRIP_BYTES = 16;
+/** A strip's priority: below what a monitor shows on screen */
+const STRIP_PRIORITY = 1;
+
+/** The nodes after `id` (every kind), by the sheet's wires */
+export function downstreamOf(sheet: BmSheet, id: string): string[] {
+  const out: string[] = [];
+  const seen = new Set([id]);
+  const queue = [id];
+  while (queue.length) {
+    const cur = queue.shift() as string;
+    for (const e of sheet.edges) {
+      if (e.from.node === cur && !seen.has(e.to.node)) {
+        seen.add(e.to.node);
+        out.push(e.to.node);
+        queue.push(e.to.node);
+      }
+    }
+  }
+  return out;
+}
+
+class Runtime {
+  private started = false;
+  private sync: GraphSync | null = null;
+  private client: BmClient | null = null;
+  private strips = new Map<string, BmRequest>();
+  /** Engine restarts since the last result: two in a row and the sheet says so */
+  private goneStreak = 0;
+  private statsTimer: ReturnType<typeof setInterval> | null = null;
+  private retryTimers = new Map<string, ReturnType<typeof setTimeout>>();
+  /** Strips asked again once for their size: a value that finished before its strip's reply */
+  private sizeAsked = new Set<string>();
+
+  start(): void {
+    if (this.started) return;
+    this.started = true;
+    this.sync = new GraphSync(() => this.ensureClient(), {
+      synced: () => this.refreshAll(),
+      unavailable: error =>
+        useEngineStore.getState().setProblem({ kind: 'unavailable', message: error.message }),
+    });
+    let last = currentSheet();
+    this.sync.update(projectGraph(last));
+    useSheetStore.subscribe(state => {
+      if (state.nodes === last.nodes && state.edges === last.edges) return;
+      const prevGraph = projectGraph(last);
+      last = { nodes: state.nodes, edges: state.edges };
+      useEngineStore.getState().prune(new Set(state.nodes.map(n => n.id)));
+      const graph = projectGraph(last);
+      // Moving a node changes nothing the engine has
+      if (JSON.stringify(graph) !== JSON.stringify(prevGraph)) {
+        this.clearCancelledOfChanged(last, prevGraph, graph);
+        this.sync?.update(graph);
+      }
+    });
+  }
+
+  /** The client, started at the first need; its events feed the engine store */
+  async ensureClient(): Promise<BmClient> {
+    if (this.client) return this.client;
+    const client = await engineClient();
+    if (!this.client) {
+      this.client = client;
+      client.on(e => this.onClientEvent(e));
+    }
+    return this.client;
+  }
+
+  /** A change upstream of a cancelled node is a Run (4.5: typing upstream runs again) */
+  private clearCancelledOfChanged(
+    sheet: BmSheet,
+    prev: ReturnType<typeof projectGraph>,
+    next: ReturnType<typeof projectGraph>
+  ): void {
+    const cancelled = Object.keys(useEngineStore.getState().cancelled);
+    if (cancelled.length === 0) return;
+    const changed = Object.keys(next.nodes).filter(
+      id => JSON.stringify(prev.nodes[id]) !== JSON.stringify(next.nodes[id])
+    );
+    const wiresChanged = JSON.stringify(prev.wires) !== JSON.stringify(next.wires);
+    const affected = new Set<string>();
+    for (const id of changed) {
+      affected.add(id);
+      for (const d of downstreamOf(sheet, id)) affected.add(d);
+    }
+    const clear = cancelled.filter(id => wiresChanged || affected.has(id));
+    if (clear.length) useEngineStore.getState().setCancelled(clear, false);
+  }
+
+  private onClientEvent(e: BmClientEvent): void {
+    const store = useEngineStore.getState();
+    if (e.type === 'status') {
+      const before = store.status;
+      store.mergeStatus(e.nodes, e.generation);
+      for (const [id, s] of Object.entries(e.nodes)) {
+        const result = useEngineStore.getState().results[id];
+        // A value whose size wasn't known has finished: ask its strip again for the size
+        if (s.state === 'done' && before[id]?.state !== 'done' && result && result.size === null) {
+          this.refreshStrip(id);
+        }
+      }
+      this.watchStats(
+        Object.values(useEngineStore.getState().status).some(s => s.state === 'running')
+      );
+    } else if (e.type === 'engine-gone') {
+      this.goneStreak++;
+      if (this.goneStreak >= 2) store.setProblem({ kind: 'failing', reason: e.reason });
+    }
+  }
+
+  /** While work goes on, the engine's spill (for the Spilling state) twice a second */
+  private watchStats(running: boolean): void {
+    if (running && !this.statsTimer) {
+      this.statsTimer = setInterval(() => {
+        void this.client
+          ?.stats()
+          .then(s => useEngineStore.getState().setSpilled(Number(s.spillLiveBytes ?? 0)))
+          .catch(() => undefined);
+      }, 500);
+    } else if (!running && this.statsTimer) {
+      clearInterval(this.statsTimer);
+      this.statsTimer = null;
+    }
+  }
+
+  /** Every engine node's strip, after a sync */
+  refreshAll(): void {
+    const graph = this.sync?.engineGraph;
+    if (!graph) return;
+    this.sizeAsked.clear();
+    for (const id of Object.keys(graph.nodes)) this.refreshStrip(id);
+    // Strips of nodes no longer in the engine (a file node without its file) go
+    for (const id of Object.keys(useEngineStore.getState().results)) {
+      if (!graph.nodes[id]) useEngineStore.getState().setResult(id, null);
+    }
+  }
+
+  refreshStrip(id: string): void {
+    const client = this.client;
+    if (!client || useEngineStore.getState().cancelled[id]) return;
+    if (!this.sync?.engineGraph?.nodes[id]) return;
+    this.strips.get(id)?.cancel();
+    clearTimeout(this.retryTimers.get(id));
+    const r = client.request(id, undefined, 0, STRIP_WINDOW, { priority: STRIP_PRIORITY });
+    this.strips.set(id, r);
+    r.result.then(
+      w => {
+        if (this.strips.get(id) !== r) return;
+        this.strips.delete(id);
+        this.goneStreak = 0;
+        const store = useEngineStore.getState();
+        if (store.problem?.kind === 'failing') store.setProblem(null);
+        // The value finished before this reply came (its status said done first): its size is
+        // known now, so ask once more
+        if (w.size === null && store.status[id]?.state === 'done' && !this.sizeAsked.has(id)) {
+          this.sizeAsked.add(id);
+          setTimeout(() => this.refreshStrip(id), 0);
+        }
+        store.setResult(id, {
+          head: w.bytes.slice(0, STRIP_BYTES),
+          size: w.size,
+          known: w.bytes.byteLength,
+          state: w.state,
+          cut: w.cut,
+        });
+      },
+      (error: unknown) => {
+        if (this.strips.get(id) !== r) return;
+        this.strips.delete(id);
+        this.onStripError(id, error);
+      }
+    );
+  }
+
+  private onStripError(id: string, error: unknown): void {
+    const store = useEngineStore.getState();
+    if (!(error instanceof BmError)) {
+      console.error('BitsMixer: a result failed', error);
+      return;
+    }
+    switch (error.code) {
+      case 'stale':
+        // An edit made it stale: the sync after the edit asks again
+        return;
+      case 'cancelled':
+        if (store.cancelled[id]) {
+          const prev = store.results[id];
+          store.setResult(id, {
+            head: prev?.head ?? new Uint8Array(0),
+            size: null,
+            known: 0,
+            state: 'cancelled',
+          });
+        }
+        return;
+      case 'engine-gone': {
+        // The client replays the graph at the next call: ask again shortly
+        this.retryTimers.set(
+          id,
+          setTimeout(() => this.refreshStrip(id), 100)
+        );
+        return;
+      }
+      case 'op-error':
+      case 'refused':
+        store.setResult(id, {
+          head: new Uint8Array(0),
+          size: null,
+          known: 0,
+          state: 'error',
+          error: {
+            key: error.key ?? 'engine.errors.ioError',
+            values: error.values ?? {},
+            node: error.node,
+          },
+        });
+        return;
+      default:
+        console.warn('BitsMixer: a result failed', error);
+    }
+  }
+
+  /** Cancel (4.5): this node and what waits on it */
+  cancel(id: string): void {
+    const ids = [id, ...downstreamOf(currentSheet(), id)];
+    useEngineStore.getState().setCancelled(ids, true);
+    for (const n of ids) this.strips.get(n)?.cancel();
+  }
+
+  /** Run after a cancel: this node and what waits on it */
+  run(id: string): void {
+    const ids = [id, ...downstreamOf(currentSheet(), id)];
+    useEngineStore.getState().setCancelled(ids, false);
+    for (const n of ids) this.refreshStrip(n);
+  }
+}
+
+export const runtime = new Runtime();

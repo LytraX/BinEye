@@ -2,13 +2,17 @@ import React from 'react';
 import { useTranslation } from '@i18n';
 import { themeColor } from '@shared/theme/theme';
 import cc from 'classcat';
-import type { PortDescription, PortSubtype, PortType } from '../geometry/ports';
+import type { PortDescription, PortGlyph, PortSubtype, PortType } from '../geometry/ports';
 import styles from './connection-dot.module.scss';
 
 export interface ConnectionDotProps {
   id: string;
   type: PortType;
   subType?: PortSubtype;
+  /** The dot's shape; a circle by default (a mapper's: a diamond) */
+  glyph?: PortGlyph;
+  /** An outline only (a port that may be wired and isn't) */
+  hollow?: boolean;
   /** Dot center inside the node body, in CSS px (from the engine's measured layout) */
   left: number;
   top: number;
@@ -43,6 +47,8 @@ function ConnectionDotComponent({
   id,
   type,
   subType,
+  glyph,
+  hollow = false,
   left,
   top,
   relX,
@@ -125,11 +131,19 @@ function ConnectionDotComponent({
           e.preventDefault();
           onMouseDown(e, nodeId, id, type, label);
         }}
-        className={cc([styles.dot, subType === 'mapper' && styles.diamond])}
+        className={cc([
+          styles.dot,
+          (glyph === 'diamond' || (glyph === undefined && subType === 'mapper')) && styles.diamond,
+          glyph === 'square' && styles.square,
+          glyph === 'rounded' && styles.rounded,
+        ])}
         style={{
           width: `${radius * 2}px`,
           height: `${radius * 2}px`,
-          backgroundColor: getColor(),
+          // A hollow dot is its colour's outline on the node's own background
+          ...(hollow
+            ? { backgroundColor: 'var(--node-background-color)', borderColor: getColor() }
+            : { backgroundColor: getColor() }),
           cursor: spacePressed ? 'grab' : 'crosshair',
         }}
       />

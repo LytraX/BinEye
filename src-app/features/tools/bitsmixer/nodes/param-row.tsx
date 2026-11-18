@@ -1,0 +1,174 @@
+/**
+ * One parameter's row of an op node (bitsmixer-nodes.md 4.1, 4.2): its label left, with the
+ * parameter's description as its hover text, and its control right, the one its spec names. A
+ * parameter that can be wired has a hollow dot at the row's left edge (the op node anchors it to
+ * the row); wired, the control shows the wired value, disabled.
+ */
+import React, { forwardRef, memo, useCallback } from 'react';
+import Select from '@mui/joy/Select';
+import Option from '@mui/joy/Option';
+import Checkbox from '@mui/joy/Checkbox';
+import type { BmParam } from '@shared/bitsmixer/client/types';
+import { AmountStepper } from '@ui/controls/amount-stepper/amount-stepper';
+import { BytesField } from '@ui/controls/bytes-field/bytes-field';
+import { bytesToHex } from '@ui/controls/bytes-field/bytes-value';
+import { Segmented } from '@ui/controls/segmented/segmented';
+import { HoverHint } from '@ui/controls/hint-tooltip';
+import selectStyles from '@ui/controls/borderless-select/borderless-select.module.scss';
+import { opText, type OpParam } from '../engine/ops';
+import { useEngineStore } from '../store/engine-store';
+import { useSheetStore } from '../store/sheet-store';
+import type { BytesForm } from '../store/types';
+import styles from './bm-node.module.scss';
+
+interface ParamRowProps {
+  nodeId: string;
+  opId: string;
+  param: OpParam;
+  value: BmParam;
+  form?: BytesForm;
+  /** The node wired into the parameter's port, when it is */
+  wiredFrom: string | null;
+}
+
+/** An enum value's text; a segment shows the part before its parenthesis, the rest is its hover */
+function valueTexts(opId: string, param: OpParam, value: string): { full: string; short: string } {
+  const full = opText(opId, `params.${param.id}.values.${value}`);
+  const cut = full.indexOf(' (');
+  return { full, short: cut > 0 ? full.slice(0, cut) : full };
+}
+
+function WiredBytes({
+  from,
+  label,
+  constraint,
+}: {
+  from: string;
+  label: string;
+  constraint?: OpParam['constraint'];
+}) {
+  const result = useEngineStore(s => s.results[from]);
+  return (
+    <BytesField
+      hex={result ? bytesToHex(result.head) : ''}
+      form="hex"
+      constraint={constraint?.len}
+      wired={{ size: result ? (result.size ?? result.known) : null }}
+      label={label}
+      onChange={() => undefined}
+      onFormChange={() => undefined}
+    />
+  );
+}
+
+const ParamRowComponent = forwardRef<HTMLDivElement, ParamRowProps>(function ParamRow(
+  { nodeId, opId, param, value, form = 'hex', wiredFrom },
+  ref
+) {
+  const label = opText(opId, `params.${param.id}.label`);
+  const setParam = useCallback(
+    (v: BmParam) => useSheetStore.getState().setParam(nodeId, param.id, v),
+    [nodeId, param.id]
+  );
+  const hint = useCallback(() => opText(opId, `params.${param.id}.tooltip`), [opId, param.id]);
+  const wired = wiredFrom !== null;
+  const enumValue = typeof value === 'string' ? value : '';
+
+  let control: React.ReactNode = null;
+  switch (param.control) {
+    case 'choice':
+      control = (
+        <Select<string>
+          size="sm"
+          className={selectStyles.select}
+          value={enumValue}
+          disabled={wired}
+          aria-label={label}
+          onChange={(_e, v) => v !== null && setParam(v)}
+        >
+          {(param.values ?? []).map(v => (
+            <Option key={v} value={v}>
+              {valueTexts(opId, param, v).full}
+            </Option>
+          ))}
+        </Select>
+      );
+      break;
+    case 'segmented':
+      control = (
+        <Segmented
+          options={(param.values ?? []).map(v => {
+            const texts = valueTexts(opId, param, v);
+            return {
+              value: v,
+              label: texts.short,
+              hint: texts.short !== texts.full ? texts.full : undefined,
+            };
+          })}
+          value={enumValue}
+          label={label}
+          disabled={wired}
+          onChange={setParam}
+        />
+      );
+      break;
+    case 'toggle':
+      control = (
+        <Checkbox
+          size="sm"
+          checked={value === true}
+          disabled={wired}
+          slotProps={{ input: { 'aria-label': label } }}
+          onChange={e => setParam(e.target.checked)}
+        />
+      );
+      break;
+    case 'stepper': {
+      const min = param.min ?? 0;
+      const max = param.max ?? 64;
+      control = (
+        <span className={styles.stepper}>
+          <span className={styles.range}>
+            {min} .. {max}
+          </span>
+          <AmountStepper
+            control={{ max, disabled: wired, shown: Number(value), clampedFrom: null }}
+            onAmount={n => setParam(Math.max(min, Math.min(max, n)))}
+          />
+        </span>
+      );
+      break;
+    }
+    case 'bytes': {
+      const hex = typeof value === 'object' && value && 'hex' in value ? value.hex : '';
+      control = wired ? (
+        <WiredBytes from={wiredFrom} label={label} constraint={param.constraint} />
+      ) : (
+        <BytesField
+          hex={hex}
+          form={form}
+          constraint={param.constraint?.len}
+          label={label}
+          onChange={h => setParam({ hex: h })}
+          onFormChange={f => useSheetStore.getState().setBytesForm(nodeId, param.id, f)}
+        />
+      );
+      break;
+    }
+    default:
+      // A control this build doesn't draw yet (bitsmixer-nodes.md 4.2 lists them): the value as text
+      control = <span className={styles.paramValue}>{JSON.stringify(value)}</span>;
+  }
+
+  return (
+    <div ref={ref} className={param.control === 'bytes' ? styles.rowTall : styles.row}>
+      <span className={styles.paramLabel}>
+        {label}
+        <HoverHint hint={hint} placement="left" />
+      </span>
+      <span className={styles.control}>{control}</span>
+    </div>
+  );
+});
+
+export const ParamRow = memo(ParamRowComponent);

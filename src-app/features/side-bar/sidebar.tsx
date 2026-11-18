@@ -2,6 +2,7 @@ import { Link, useLocation } from 'react-router';
 import { Box, IconButton } from '@mui/joy';
 import AppIcon from '@assets/appicon.svg?react';
 import WordsIcon from '@assets/wordsicon.svg?react';
+import BitsMixerIcon from '@assets/bitsmixericon.svg?react';
 import cc from 'classcat';
 
 export function SideBar() {
@@ -51,6 +52,13 @@ export function SideBar() {
           to="/tools/words"
         >
           <WordsIcon width={24} height={24} aria-label="Words" />
+        </IconButton>
+        <IconButton
+          className={cc({ active: location.pathname.endsWith('tools/bitsmixer') })}
+          component={Link}
+          to="/tools/bitsmixer"
+        >
+          <BitsMixerIcon width={24} height={24} aria-label="BitsMixer" />
         </IconButton>
       </Box>
     </Box>

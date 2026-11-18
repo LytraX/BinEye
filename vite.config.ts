@@ -11,6 +11,7 @@ import path from 'path';
 import pkg from './package.json';
 import { svgIdPrefix } from './scripts/utils/string';
 import { appCfg } from './scripts/utils/app-config';
+import { bitsmixer } from './scripts/bitsmixer/vite-plugin-bitsmixer.mjs';
 
 // `vite build --mode vscode` (`npm run build:vscode`): the app for the VS Code extension, built into
 // src-vscode/dist. No PWA (service worker, web manifest) and no `public/` files (favicons, app
@@ -52,6 +53,8 @@ export default defineConfig(({ mode }) => {
         },
       }),
       react(),
+      // BitsMixer's ops registry and its engine's web worker, glue and .wasm (the plugin's header)
+      bitsmixer({ vscode }),
       rawPlaugin({
         fileRegex: /\.md$/,
       }),
@@ -81,7 +84,10 @@ export default defineConfig(({ mode }) => {
           // The icons are in globPatterns already
           includeManifestIcons: false,
           workbox: {
-            globPatterns: ['**/*.{js,css,html,woff2,png,svg,ico}'],
+            // wasm and mjs: BitsMixer's engine (its .wasm is about 1.6 MB, past workbox's 2 MiB
+            // default only with room to grow, so the cap is raised)
+            globPatterns: ['**/*.{js,mjs,wasm,css,html,woff2,png,svg,ico}'],
+            maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
             // Imported by sw.js, not precached; the .vite manifest isn't part of the app
             globIgnores: ['sw-handoff.js', '.vite/**'],
             importScripts: ['sw-handoff.js'],
@@ -110,6 +116,8 @@ export default defineConfig(({ mode }) => {
           },
         }),
     ],
+    // BitsMixer's engine worker is a module worker: it imports the engine's ES module glue
+    worker: { format: 'es' },
     build: {
       outDir: path.resolve(__dirname, vscode ? 'src-vscode/dist' : 'dist'),
       emptyOutDir: true,

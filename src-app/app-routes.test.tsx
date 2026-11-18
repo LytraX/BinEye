@@ -22,6 +22,7 @@ jest.mock('@features/tools', () => ({ Words: () => <p>the Words tool</p> }));
 // The sidebar's icons are Vite's `?react` SVG components, which Jest has no transform for
 jest.mock('@assets/appicon.svg?react', () => () => null, { virtual: true });
 jest.mock('@assets/wordsicon.svg?react', () => () => null, { virtual: true });
+jest.mock('@assets/bitsmixericon.svg?react', () => () => null, { virtual: true });
 jest.mock('@features/welcome', () => ({ Welcome: () => <p>the welcome screen</p> }));
 
 beforeEach(() => {

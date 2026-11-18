@@ -70,6 +70,8 @@ export function BaseNode({
                 id={def.id}
                 type={def.type}
                 subType={def.subType}
+                glyph={def.glyph}
+                hollow={def.hollow}
                 left={port.x - layout.bodyX}
                 top={port.y - layout.bodyY}
                 relX={port.relX}

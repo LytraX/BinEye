@@ -1,0 +1,117 @@
+// BitsMixer's own texts. The ops' texts (`ops.<id>`) and the engine's errors (`engine.errors`) join
+// them under `tools.bitsmixer` when the tool loads, from src-shared/ops/ (engine/ops.ts)
+export default {
+  name: 'BitsMixer',
+  // The picker (bitsmixer-nodes.md 4.6): a sidebar of the categories with a search box on top
+  picker: {
+    search: 'Search operations',
+    clear: 'Clear the search',
+    noMatch: 'Nothing matches “{{query}}”',
+    addHint: 'Click to add, or drag onto the sheet',
+    groups: {
+      sources: 'Inputs and monitors',
+    },
+    categories: {
+      encode: 'Encode',
+      text: 'Text',
+      bytes: 'Bytes',
+      bits: 'Bits',
+      hash: 'Hash',
+      cipher: 'Cipher',
+      kdf: 'Key derivation',
+      compress: 'Compress',
+      analyse: 'Analyse',
+      parse: 'Parse',
+      bridge: 'Bridge',
+      generate: 'Generate',
+    },
+  },
+  // A port's type, beside its row and in its glyph's tooltip
+  types: {
+    bytes: 'bytes',
+    text: 'text',
+    number: 'number',
+    bool: 'bool',
+    record: 'record',
+    list: 'list',
+    image: 'image',
+    any: 'any value',
+  },
+  nodes: {
+    moreOptions: 'More options',
+    fewerOptions: 'Fewer options',
+    unknownOp: 'This version of BinEye doesn’t know {{op}}',
+    file: {
+      title: 'File',
+      description: 'A file from your computer, read where it is: its bytes on the output',
+      choose: 'Choose a file…',
+      replace: 'Choose another…',
+      none: 'No file chosen',
+      output: 'The file’s bytes',
+      failed: 'The file couldn’t be opened: {{message}}',
+    },
+    hex: {
+      title: 'Hex',
+      description: 'The bytes of the value wired into it, as offsets, hex and text',
+      input: 'The value to show',
+      goTo: 'Go to offset',
+      goToHint: 'An offset in hex (0x1f00) or decimal (7936)',
+      start: 'Start',
+      end: 'End',
+      noInput: 'Wire a value into it',
+      size: '{{size}}',
+      sizeSoFar: '{{size}} so far',
+      at: 'Offset {{offset}}',
+      resize: 'Drag to resize',
+      loading: 'Reading…',
+    },
+  },
+  // The result strip (4.1): the size and the first bytes
+  strip: {
+    noInput: 'no input',
+    noFile: 'no file',
+    waiting: 'waiting for {{node}}',
+    working: 'working…',
+    cancelled: 'Cancelled',
+    run: 'Run',
+    atLeast: '≥ {{size}}',
+    upstream: 'no value: {{node}} failed',
+    empty: 'empty',
+    cut: 'cut at {{size}}',
+  },
+  // The status icon's popover (4.4): one line per state, with its actions
+  status: {
+    label: 'Status',
+    running: '{{node}}: {{done}} of {{total}}',
+    runningLeft: '{{node}}: {{done}} of {{total}}, about {{time}} left',
+    runningUnknown: '{{node}}: working',
+    cancel: 'Cancel',
+    inputError: '{{message}}',
+    limitError: '{{message}}',
+    cut: 'Stopped at {{size}}: the limit for this node ({{limit}})',
+    desktopOnly: 'This needs the desktop app',
+    spilling: '{{size}} of the engine’s data is on disk, so it reads more slowly',
+    slower: 'Runs in WebAssembly here, at about {{factor}}× the desktop app’s speed',
+    singleThreaded: 'This browser can’t run it on several threads, so it takes longer',
+    noInput: 'Nothing is connected to {{port}}',
+    why: 'Why?',
+    hideSpeedNotes: 'Don’t show speed notes on this sheet',
+    whySlower:
+      'The web app runs BitsMixer’s engine in WebAssembly, which has no hardware AES and no SIMD for this operation. The desktop app runs it natively.',
+    whySingle:
+      'Running on several threads needs a page the browser isolates from other sites (cross-origin isolation). This site doesn’t ask for it yet, so the engine runs on one thread.',
+    seconds: '{{n}} s',
+    minutes: '{{n}} min',
+  },
+  // The engine, when it can't run
+  engineState: {
+    unavailable: 'BitsMixer’s engine isn’t in this build of the app, so nothing runs',
+    failing: 'The engine stopped twice in a row. Results come back once it runs again',
+    retry: 'Try again',
+  },
+  sheet: {
+    empty: 'Choose a file or an operation on the left to start',
+    resetZoom: 'Reset Zoom',
+    centerFit: 'Center & Fit',
+  },
+};

@@ -19,10 +19,20 @@ export type PortType = 'transmitter' | 'receiver';
 /** A port drawn as a diamond: a mapper's port */
 export type PortSubtype = 'mapper';
 
+/**
+ * The shape of a port's dot, when a tool's ports say their value's type by it (BitsMixer:
+ * bitsmixer-nodes.md 4.1, `bytes` a square, `text` a rounded square); a circle by default
+ */
+export type PortGlyph = 'circle' | 'square' | 'rounded' | 'diamond';
+
 export interface ConnectionPointDefinition extends AnchorPositioning {
   id: string;
   type: PortType;
   subType?: PortSubtype;
+  /** The dot's shape (a circle when absent; a mapper's is a diamond) */
+  glyph?: PortGlyph;
+  /** Drawn as an outline: a port that may be wired and isn't (BitsMixer's parameter ports) */
+  hollow?: boolean;
   x: number; // 0-1 relative position, negative positions from opposite edge
   y: number; // 0-1 relative position, negative positions from opposite edge
   dataType?: string;

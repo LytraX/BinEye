@@ -1,0 +1,169 @@
+// The status icon (bitsmixer-nodes.md 4.4): 12 px beside the title, in the header's text colour at
+// 60 % (the header's text is `--node-text-color`, dark on the category colour); the popover is
+// the app's menu surface
+.icon {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: -1px;
+  width: 16px;
+  height: 16px;
+  margin-inline-start: 4px;
+  border-radius: 3px;
+  cursor: pointer;
+  pointer-events: auto;
+
+  &:hover,
+  &.open {
+    background-color: #0000002d; // the header buttons' pressed tone (node-header.module.scss)
+  }
+}
+
+.quiet {
+  opacity: 0.6;
+
+  &:hover,
+  &.open {
+    opacity: 1;
+  }
+}
+
+// An error's glyph keeps its own colours at full strength
+.alert {
+  opacity: 1;
+}
+
+.ring {
+  opacity: 0.75;
+
+  &:hover {
+    opacity: 1;
+  }
+}
+
+.turning {
+  transform-origin: 6px 6px;
+  animation: turn 0.9s linear infinite;
+}
+
+@keyframes turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+// The popover: one line per state, its glyph, its text and its actions
+.popover {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px 10px 6px;
+  max-width: 340px;
+  font-size: 13px;
+  color: var(--menu-text-primary);
+}
+
+.line {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 3px 0;
+}
+
+.lineGlyph {
+  flex: none;
+  display: inline-flex;
+  margin-top: 2px;
+  color: var(--joy-palette-text-secondary);
+  opacity: 0.8;
+
+  &.top {
+    opacity: 1;
+  }
+}
+
+.noGlyph {
+  display: inline-block;
+  width: 12px;
+}
+
+.lineText {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  line-height: 1.35;
+  white-space: pre-line;
+}
+
+.why {
+  color: var(--joy-palette-text-tertiary);
+  font-size: 12px;
+}
+
+.actions {
+  flex: none;
+  display: flex;
+  gap: 4px;
+}
+
+.action {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--joy-palette-primary-300);
+  font: inherit;
+  font-size: 12px;
+  padding: 1px 4px;
+  border-radius: 3px;
+  cursor: pointer;
+
+  &:hover {
+    background-color: var(--menu-bg-hover);
+  }
+}
+
+.footer {
+  align-self: flex-start;
+  margin-top: 4px;
+  margin-inline-start: 16px;
+  color: var(--joy-palette-text-tertiary);
+}
+
+// The progress bar: 2 px along the header's bottom edge (the header is positioned)
+.bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  overflow: hidden;
+  background-color: rgba(0, 0, 0, 0.18);
+  pointer-events: none;
+}
+
+.barFill {
+  display: block;
+  height: 100%;
+  background-color: var(--node-text-color);
+  transition: width 0.2s linear;
+}
+
+.barIndeterminate {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 30%;
+  background-color: var(--node-text-color);
+  animation: slide 1.2s ease-in-out infinite;
+}
+
+@keyframes slide {
+  from {
+    left: -30%;
+  }
+  to {
+    left: 100%;
+  }
+}

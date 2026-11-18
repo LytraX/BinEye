@@ -1,0 +1,170 @@
+/**
+ * The hex monitor's reads (UI.md, "The hex monitor"): the windows `planWindows` names, asked from
+ * the engine as the view moves. The visible ones go first, pinned and at the highest priority; the
+ * ones around them after; a window no longer needed is cancelled before it's answered. At most
+ * 64 windows (4 MiB) are kept, never the whole value.
+ *
+ * A value whose size isn't known yet (a streaming prefix) grows as windows come back full; `end()`
+ * asks for the size itself (the engine makes the value to its end, with its progress on the
+ * nodes), and the view jumps there when it's known.
+ */
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { BmError } from '@shared/bitsmixer/client/errors';
+import type { BmErrorInfo, BmRequest } from '@shared/bitsmixer/client/types';
+import { runtime } from '../engine/runtime';
+import { useEngineStore } from '../store/engine-store';
+import { MAX_OFFSET, planWindows, WINDOW_BYTES, WindowLru, type HexView } from './hex-windows';
+
+/** A visible window outranks a strip (1) and what's around it (4.4: what's on screen first) */
+export const VISIBLE_PRIORITY = 10;
+export const AROUND_PRIORITY = 5;
+const KEEP_WINDOWS = 64;
+
+export interface HexWindows {
+  /** A window's bytes, when it's here */
+  window(index: number): Uint8Array | undefined;
+  /** The value's size when it's known */
+  size: number | null;
+  /** How far the value is known (its size, or what has been read of a prefix) */
+  extent: number;
+  /** The source's error, when it gave no value */
+  error: BmErrorInfo | null;
+  /** Asks for the value's end (its size): true while that's under way */
+  findingEnd: boolean;
+  end(): Promise<number | null>;
+  /** Changes whenever a window arrives: the view redraws on it */
+  version: number;
+}
+
+export function useHexWindows(sourceNode: string | null, view: HexView): HexWindows {
+  const result = useEngineStore(s => (sourceNode ? s.results[sourceNode] : undefined));
+  const cancelled = useEngineStore(s => (sourceNode ? s.cancelled[sourceNode] === true : false));
+  const lru = useRef(new WindowLru<Uint8Array>(KEEP_WINDOWS));
+  const pending = useRef(new Map<number, BmRequest>());
+  const [version, bump] = useReducer((v: number) => v + 1, 0);
+  const [found, setFound] = useState<{ size: number | null; extent: number }>({
+    size: null,
+    extent: 0,
+  });
+  const [error, setError] = useState<BmErrorInfo | null>(null);
+  const [findingEnd, setFindingEnd] = useState(false);
+  /** Bumped to ask again after the engine restarted */
+  const [retry, setRetry] = useState(0);
+  const endRequest = useRef<BmRequest | null>(null);
+
+  // A new value (another source, or the strip read again after an edit): forget what was read
+  useEffect(() => {
+    lru.current.clear();
+    for (const r of pending.current.values()) r.cancel();
+    pending.current.clear();
+    endRequest.current?.cancel();
+    endRequest.current = null;
+    setFindingEnd(false);
+    setFound({ size: result?.size ?? null, extent: result ? (result.size ?? result.known) : 0 });
+    setError(result?.error ?? null);
+    bump();
+  }, [sourceNode, result]);
+
+  const size = found.size;
+  const extent = found.size ?? found.extent;
+  const plan = useMemo(() => planWindows(view, extent), [view, extent]);
+  const planKey = `${plan.visible.join(',')}|${plan.around.join(',')}`;
+
+  useEffect(() => {
+    if (!sourceNode || cancelled || error) {
+      for (const r of pending.current.values()) r.cancel();
+      pending.current.clear();
+      return;
+    }
+    const wanted = [...plan.visible, ...plan.around];
+    const keep = new Set(wanted);
+    for (const [i, r] of pending.current) {
+      if (!keep.has(i)) {
+        r.cancel();
+        pending.current.delete(i);
+      }
+    }
+    void runtime.ensureClient().then(client => {
+      for (const i of wanted) {
+        if (lru.current.has(i) || pending.current.has(i)) continue;
+        const visible = plan.visible.includes(i);
+        const r = client.request(sourceNode, undefined, i * WINDOW_BYTES, WINDOW_BYTES, {
+          priority: visible ? VISIBLE_PRIORITY : AROUND_PRIORITY,
+          pin: visible,
+        });
+        pending.current.set(i, r);
+        r.result.then(
+          w => {
+            if (pending.current.get(i) !== r) return;
+            pending.current.delete(i);
+            lru.current.set(i, w.bytes, keep);
+            setFound(f => {
+              const s = w.size ?? f.size;
+              const e = Math.max(f.extent, i * WINDOW_BYTES + w.bytes.byteLength);
+              return s === f.size && e === f.extent ? f : { size: s, extent: e };
+            });
+            bump();
+          },
+          (e: unknown) => {
+            if (pending.current.get(i) !== r) return;
+            pending.current.delete(i);
+            if (e instanceof BmError && e.code === 'engine-gone') {
+              setTimeout(() => setRetry(n => n + 1), 100);
+            } else if (e instanceof BmError && (e.code === 'op-error' || e.code === 'refused')) {
+              setError({
+                key: e.key ?? 'engine.errors.ioError',
+                values: e.values ?? {},
+                node: e.node,
+              });
+            }
+            // stale and cancelled: the next plan asks again if it still needs it
+          }
+        );
+      }
+    });
+    // planKey stands for the plan; retry asks again after the engine restarted
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sourceNode, planKey, cancelled, error, retry]);
+
+  // Cancelled upstream: stop what's pending
+  useEffect(() => {
+    if (cancelled) endRequest.current?.cancel();
+  }, [cancelled]);
+
+  // Unmount: nothing left pending
+  useEffect(
+    () => () => {
+      for (const r of pending.current.values()) r.cancel();
+      pending.current.clear();
+      endRequest.current?.cancel();
+    },
+    []
+  );
+
+  const end = useCallback(async (): Promise<number | null> => {
+    if (!sourceNode) return null;
+    if (size !== null) return size;
+    const client = await runtime.ensureClient();
+    endRequest.current?.cancel();
+    const r = client.request(sourceNode, undefined, MAX_OFFSET, 1, { priority: VISIBLE_PRIORITY });
+    endRequest.current = r;
+    setFindingEnd(true);
+    try {
+      const w = await r.result;
+      if (w.size !== null)
+        setFound(f => ({ size: w.size, extent: Math.max(f.extent, w.size ?? 0) }));
+      return w.size;
+    } catch {
+      return null;
+    } finally {
+      if (endRequest.current === r) {
+        endRequest.current = null;
+        setFindingEnd(false);
+      }
+    }
+  }, [sourceNode, size]);
+
+  const window = useCallback((index: number) => lru.current.get(index), []);
+
+  return { window, size, extent, error, findingEnd, end, version };
+}

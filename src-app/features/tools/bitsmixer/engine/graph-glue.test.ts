@@ -1,0 +1,142 @@
+import type { BmGraph } from '@shared/bitsmixer/client/types';
+import type { BmSheet } from '../store/types';
+import { applyEdit, diffGraphs, projectGraph } from './graph-glue';
+
+const B64 = 'encode.base64.decode';
+const AES = 'cipher.aes.cbc-decrypt';
+
+function sheet(): BmSheet {
+  return {
+    nodes: [
+      { id: 'f', x: 0, y: 0, kind: 'file', file: { ref: 'f1', name: 'a.b64', size: 10 } },
+      { id: 'b', x: 0, y: 0, kind: 'op', op: B64, params: { alphabet: 'standard' } },
+      {
+        id: 'a',
+        x: 0,
+        y: 0,
+        kind: 'op',
+        op: AES,
+        params: { key: { hex: '00' }, padding: 'pkcs7' },
+      },
+      { id: 'm', x: 0, y: 0, kind: 'monitor.hex', width: 1, height: 1 },
+      { id: 'e', x: 0, y: 0, kind: 'file', file: null },
+    ],
+    edges: [
+      { from: { node: 'f', port: 'out' }, to: { node: 'b', port: 'in' } },
+      { from: { node: 'b', port: 'out' }, to: { node: 'a', port: 'in' } },
+      { from: { node: 'a', port: 'out' }, to: { node: 'm', port: 'in' } },
+      { from: { node: 'e', port: 'out' }, to: { node: 'a', port: 'key' } },
+    ],
+  };
+}
+
+describe('projectGraph', () => {
+  it('sends ops and files with a file, never monitors or empty files, and their wires', () => {
+    const g = projectGraph(sheet());
+    expect(Object.keys(g.nodes).sort()).toEqual(['a', 'b', 'f']);
+    expect(g.nodes.f).toEqual({ type: 'input', value: { file: 'f1' } });
+    expect(g.nodes.b).toEqual({
+      type: 'op',
+      op: B64,
+      opVersion: 1,
+      params: { alphabet: 'standard' },
+    });
+    expect(g.wires).toEqual([
+      { from: 'b.out', to: 'a.in' },
+      { from: 'f.out', to: 'b.in' },
+    ]);
+  });
+
+  it('a wired parameter is a wire into the parameter', () => {
+    const s = sheet();
+    s.nodes[4] = { id: 'e', x: 0, y: 0, kind: 'file', file: { ref: 'f2', name: 'key', size: 16 } };
+    expect(projectGraph(s).wires).toContainEqual({ from: 'e.out', to: 'a.key' });
+  });
+});
+
+describe('diffGraphs', () => {
+  const base = (): BmGraph => projectGraph(sheet());
+
+  it('nothing for the same graph', () => {
+    expect(diffGraphs(base(), base())).toEqual([]);
+  });
+
+  it('a parameter change is one setParam; a removed parameter a resetParam', () => {
+    const next = base();
+    next.nodes.a = { ...next.nodes.a, params: { key: { hex: '0102' } } } as never;
+    expect(diffGraphs(base(), next)).toEqual([
+      { setParam: { node: 'a', param: 'key', value: { hex: '0102' } } },
+      { resetParam: { node: 'a', param: 'padding' } },
+    ]);
+  });
+
+  it('orders wires out, nodes out, nodes in, then wires in', () => {
+    const prev = base();
+    const next: BmGraph = {
+      nodes: {
+        f: prev.nodes.f,
+        a: prev.nodes.a,
+        r: { type: 'op', op: 'bytes.order.reverse', opVersion: 2, params: { unit: 1 } },
+      },
+      wires: [
+        { from: 'a.out', to: 'r.in' },
+        { from: 'f.out', to: 'a.in' },
+      ],
+    };
+    expect(diffGraphs(prev, next)).toEqual([
+      { removeNode: 'b' },
+      {
+        addNode: {
+          id: 'r',
+          type: 'op',
+          op: 'bytes.order.reverse',
+          opVersion: 2,
+          params: { unit: 1 },
+        },
+      },
+      { connect: { from: 'a.out', to: 'r.in' } },
+      { connect: { from: 'f.out', to: 'a.in' } },
+    ]);
+  });
+
+  it('a rewired input is a disconnect then a connect; a new file is setInput', () => {
+    const prev = base();
+    const next = base();
+    next.wires = [
+      { from: 'b.out', to: 'a.in' },
+      { from: 'f.out', to: 'a.key' },
+    ];
+    next.nodes.f = { type: 'input', value: { file: 'f9' } };
+    expect(diffGraphs(prev, next)).toEqual([
+      { disconnect: { to: 'b.in' } },
+      { setInput: { node: 'f', value: { file: 'f9' } } },
+      { connect: { from: 'f.out', to: 'a.key' } },
+    ]);
+  });
+
+  it('another op in a node is a remove and an add, with its wires again', () => {
+    const prev = base();
+    const next = base();
+    next.nodes.b = { type: 'op', op: 'bytes.order.reverse', opVersion: 2, params: {} };
+    const edits = diffGraphs(prev, next);
+    expect(edits[0]).toEqual({ removeNode: 'b' });
+    expect(edits).toContainEqual({ connect: { from: 'f.out', to: 'b.in' } });
+    expect(edits).toContainEqual({ connect: { from: 'b.out', to: 'a.in' } });
+  });
+
+  it('the edits applied to the old graph give the new one', () => {
+    const prev = base();
+    const next = projectGraph({
+      nodes: [
+        ...sheet().nodes.filter(n => n.id !== 'b'),
+        { id: 'r', x: 0, y: 0, kind: 'op', op: 'bytes.order.reverse', params: { unit: 4 } },
+      ],
+      edges: [
+        { from: { node: 'f', port: 'out' }, to: { node: 'r', port: 'in' } },
+        { from: { node: 'r', port: 'out' }, to: { node: 'a', port: 'in' } },
+      ],
+    });
+    const applied = diffGraphs(prev, next).reduce(applyEdit, prev);
+    expect(applied).toEqual(next);
+  });
+});

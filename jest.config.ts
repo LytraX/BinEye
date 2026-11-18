@@ -107,6 +107,10 @@ const config: Config = {
     // stub: a test doesn't need classes
     '^@root/(.*)\\.md\\?raw$': '<rootDir>/$1.md',
     '\\.module\\.scss$': '<rootDir>/scripts/jest/style-stub.cjs',
+    // BitsMixer's virtual modules (scripts/bitsmixer/vite-plugin-bitsmixer.mjs): the ops read
+    // from src-shared/ops/, and no engine assets
+    '^virtual:bitsmixer-ops$': '<rootDir>/scripts/jest/bitsmixer-ops.ts',
+    '^virtual:bitsmixer-engine$': '<rootDir>/scripts/jest/bitsmixer-engine.ts',
     ...pathsToModuleNameMapper(compilerOptions.paths, { prefix: '<rootDir>/' }),
   },
 
