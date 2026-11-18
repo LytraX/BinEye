@@ -13,6 +13,7 @@
 #include "Protocol.h"
 
 #include "core/errors.h"
+#include "core/executor.h"
 #include "core/platform.h"
 #include "core/rope.h"
 #include "session/session.h"
@@ -89,7 +90,8 @@ void onFatalSignal(int) {
 }
 
 // The handler's own stack, so a crash with no stack left (an overflow) still reaches it; per
-// thread, for the threads this file starts (the pool's workers have none: Risks, task 108 fix 1)
+// thread: the threads this file starts, and the evaluator's pool, through the engine's
+// thread-start hook (task 109: before it, an overflow there crashed the OS's way)
 void crashStack() {
     static thread_local std::vector<char> stack(64 * 1024);
     stack_t ss{};
@@ -100,6 +102,9 @@ void crashStack() {
 
 void exitOnCrash() {
     crashStack();
+    // The pool's threads start in the engine library, which stays free of signal code: it calls
+    // this hook first on each of them
+    bm::setThreadStartHook([] { crashStack(); });
     struct sigaction sa{};
     sa.sa_handler = onFatalSignal;
     sigemptyset(&sa.sa_mask);
@@ -108,6 +113,22 @@ void exitOnCrash() {
         sigaction(sig, &sa, nullptr);
 }
 #endif
+
+// Test only (the self-test's "overflow" test frame): recursion until the stack runs out, on
+// whichever thread calls it. The volatile flag keeps compilers from proving it endless.
+volatile bool g_recurse = true;
+
+#if defined(_MSC_VER)
+__declspec(noinline)
+#else
+__attribute__((noinline))
+#endif
+int overflowStack(int depth) {
+    volatile char pad[4096];
+    pad[0] = static_cast<char>(depth);
+    if (!g_recurse) return pad[0];
+    return overflowStack(depth + 1) + pad[1];
+}
 
 void onNewFailure() {
     // The OS limit (the job object's, RLIMIT_DATA) or the system refused memory outside the
@@ -450,6 +471,16 @@ private:
             std::this_thread::sleep_for(std::chrono::milliseconds(20));
             volatile int* p = nullptr;
             *p = 1; // a real crash, as a hostile file could cause
+            return;
+        }
+        if (what == "overflow") {
+            // A stack overflow on one of the evaluator's pool threads (task 109): the next slice
+            // recurses as it starts. The engine must end by its own crash handler (exit 5 on
+            // macOS and Linux, no OS crash report), as on its other threads.
+            bm::EvaluatorHooks hooks;
+            hooks.sliceStart = [](const std::vector<bm::NodeId>&) { (void)overflowStack(0); };
+            session_->evaluator().setHooks(hooks);
+            reply(id, json{{"ok", true}});
             return;
         }
         if (what == "alloc") {

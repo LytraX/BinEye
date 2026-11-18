@@ -106,6 +106,37 @@ async function failures(t: Selftest): Promise<void> {
     m.crash = { totalMs: round(performance.now() - t0), nextRequestMs: round(after.ms) };
   }
 
+  t.step('overflow');
+  // A stack overflow on one of the engine's pool threads (task 109): the engine ends by its own
+  // crash handler (exit 5 on macOS and Linux, no OS crash report), and the next request works
+  {
+    const t0 = performance.now();
+    const gones = t.events('engine-gone').length;
+    await client.edit({ setParam: { node: 'aes', param: 'iv', value: { hex: iv(40) } } });
+    const set = await win.__bmTest({ op: 'test', frame: { test: 'overflow' } });
+    // The next slice overflows: a window that needs one
+    const e = await client
+      .request('aes', undefined, 0, KB64, { priority: 10 })
+      .result.catch((x: unknown) => x);
+    while (t.events('engine-gone').length === gones && performance.now() - t0 < 10000)
+      await sleep(5);
+    const gone = t.events('engine-gone').pop();
+    await client
+      .edit({ setParam: { node: 'aes', param: 'iv', value: { hex: iv(0) } } })
+      .catch(() => 0);
+    const after = await timed(() => t.window('aes', 0));
+    t.check(
+      'a stack overflow on a pool thread: the engine goes (crash) and the next request works',
+      set.ok === true &&
+        e instanceof BmError &&
+        e.code === 'engine-gone' &&
+        gone?.reason === 'crash' &&
+        equal(after.value.bytes, t.firstPreview),
+      { set, error: String(e), gone }
+    );
+    m.overflow = { totalMs: round(performance.now() - t0), nextRequestMs: round(after.ms) };
+  }
+
   t.step('limit');
   // A limit breach: memory outside the budget, past the OS limit (the host's watchdog on macOS)
   {
