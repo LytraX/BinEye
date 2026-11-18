@@ -89,7 +89,10 @@ export default tseslint.config(
         {
           patterns: [
             {
-              regex: '^@/words(/|$)|(^|/)tools/words(/|$)',
+              // `@/words/...`, `@features/tools/words/...`, or a relative path into it
+              // (`../tools/words/...`, `../../features/tools/words/...`)
+              regex:
+                '^@/words(/|$)|^@features/tools/words(/|$)|^(\\.\\.?/)+(features/)?tools/words(/|$)',
               message:
                 'The node canvas library and ui/controls are shared: they never import from Words (features/tools/words).',
             },
