@@ -111,6 +111,13 @@ std::shared_ptr<FileSource> FileSource::open(const std::string& utf8Path) {
     return s;
 }
 
+std::shared_ptr<FileSource> FileSource::adopt(plat::File file) {
+    if (!file.ok()) return nullptr;
+    std::shared_ptr<FileSource> s(new FileSource());
+    s->file_ = file;
+    return s;
+}
+
 FileSource::~FileSource() {
     if (file_.ok()) plat::closeFile(file_);
 }

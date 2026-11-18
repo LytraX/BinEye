@@ -153,6 +153,11 @@ public:
     std::string describe(uint64_t ms = 2000) const;
     // Tests only (EvaluatorHooks)
     void setHooks(EvaluatorHooks hooks);
+    // The host's listener: called whenever a ticket's outcome may have changed or a job changed
+    // state, so a host that answers tickets asynchronously (the desktop's engine process) needs
+    // no thread per ticket. Called under the evaluator's lock, from any thread: it must only
+    // signal (set a flag, notify its own condition variable), never call the evaluator.
+    void setListener(std::function<void()> onChange);
 
     Cache& cache();
     Store& store();

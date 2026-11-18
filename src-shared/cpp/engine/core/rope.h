@@ -63,6 +63,10 @@ class FileSource : public ChunkSource {
 public:
     // nullptr if it can't be opened
     static std::shared_ptr<FileSource> open(const std::string& utf8Path);
+    // A file the host opened and handed over (a handle or descriptor; the engine never resolves a
+    // path, bitsmixer-sources.md 1.2): owned from here, closed with the source. `size` is the size
+    // the host took at open; reads never go past it.
+    static std::shared_ptr<FileSource> adopt(plat::File file);
     ~FileSource() override;
     uint64_t size() const override { return file_.size; }
     bool readAt(uint64_t offset, uint8_t* dst, size_t n) const override;

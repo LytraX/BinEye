@@ -1,0 +1,115 @@
+#pragma once
+// A host's session with the engine: the engine's side of the commands a page sends, the same for
+// every host (the desktop's engine process today, the web worker in task 109). The host keeps
+// its own transport: the desktop frames these on a pipe with the bulk in shared memory
+// (docs/en/architecture/bitsmixer/HOST.md).
+//
+// - A session owns one store, one executor and one evaluator.
+// - Files are handed over open (a handle or descriptor, bitsmixer-sources.md 1.2): the engine
+//   never resolves a path. Each comes with the host's change stamp, which keys it (task 107).
+// - Commands are JSON (load, edit, status); requests are asynchronous: request() returns at once,
+//   and the host collects the finished ones with takeCompletions() when its listener fires.
+// - A malformed command throws FormError, a refused one OpError: the command fails, never the
+//   session (HOST.md, "Hostile input").
+//
+// Thread-safe: commands, requests and cancels come from any thread.
+#include "core/evaluator.h"
+#include "session/graph_form.h"
+
+#include <nlohmann/json.hpp>
+
+#include <cstdint>
+#include <functional>
+#include <map>
+#include <memory>
+#include <mutex>
+#include <string>
+#include <vector>
+
+namespace bm {
+
+struct SessionConfig {
+    StoreConfig store;
+    size_t threads = 0;  // the thread pool's size; 0: the session's default
+    bool sliced = false; // a SlicedExecutor the host pumps (WebAssembly without threads)
+};
+
+// A finished request, as the host answers it
+struct Completion {
+    uint64_t rid = 0;
+    uint64_t tag = 0; // the host's own (the desktop: where the bytes go)
+    Ticket::Outcome outcome = Ticket::Outcome::Pending;
+    Rope window;
+    int64_t size = -1; // the value's size once it's complete
+    NodeStatus status;
+};
+
+class Session {
+public:
+    explicit Session(const SessionConfig& config);
+    ~Session();
+    Session(const Session&) = delete;
+    Session& operator=(const Session&) = delete;
+
+    // A file the host opened: `id` names it in the graph's input values ({ "file": id }), `stamp`
+    // is the host's change stamp. Replaces a file of the same id.
+    void addFile(const std::string& id, std::shared_ptr<const ChunkSource> source,
+                 const std::string& stamp);
+    bool removeFile(const std::string& id);
+    size_t fileCount() const;
+
+    // { "cmd": "load", "graph": {...} } -> { "generation" }
+    // { "cmd": "edit", "edit": {...} } -> { "generation" }
+    // { "cmd": "status", "nodes"?: [...] } -> { "generation", "nodes": { id: status } }
+    // { "cmd": "stats" } -> the store's numbers
+    nlohmann::json command(const nlohmann::json& cmd);
+
+    // An asynchronous window request; `rid` is the host's id for it (unique while pending)
+    void request(uint64_t rid, const Request& rq, uint64_t tag);
+    // Cancels a pending request: it completes as cancelled. False if it isn't pending.
+    bool cancel(uint64_t rid);
+    // The requests finished since the last call
+    std::vector<Completion> takeCompletions();
+    size_t pendingCount() const;
+    // Called when completions may be ready, or the evaluator's state changed; under a lock, from
+    // any thread: it must only signal
+    void setListener(std::function<void()> fn);
+
+    // Every node's state and progress
+    nlohmann::json statusJson();
+    // Pumps a sliced executor (WebAssembly); 0 when there was nothing to run
+    size_t pump(size_t chunks);
+
+    Store& store() { return *store_; }
+    Evaluator& evaluator() { return *eval_; }
+
+    static nlohmann::json errorJson(const std::string& key, const std::vector<ErrorValue>& values,
+                                    const std::string& node = {});
+    static nlohmann::json statusToJson(const NodeStatus& s);
+
+private:
+    std::shared_ptr<const InputValue> resolveInput(const nlohmann::json& v);
+    void collectLocked();
+
+    std::unique_ptr<Store> store_;
+    std::unique_ptr<Executor> exec_;
+    std::unique_ptr<Evaluator> eval_;
+
+    struct FileEntry {
+        std::shared_ptr<const ChunkSource> source;
+        std::string stamp;
+    };
+    mutable std::mutex filesMu_;
+    std::map<std::string, FileEntry> files_;
+
+    struct Pending {
+        TicketPtr ticket;
+        uint64_t tag = 0;
+    };
+    mutable std::mutex mu_;
+    std::map<uint64_t, Pending> pending_;
+    std::function<void()> listener_;
+    std::mutex listenerMu_;
+};
+
+} // namespace bm

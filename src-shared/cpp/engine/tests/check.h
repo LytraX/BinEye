@@ -29,6 +29,8 @@ void runGraphScenarios(const std::string& opsDir, const std::string& only,
                        const std::string& spillRoot, std::ofstream* report, Tally& t);
 void runOpenSslChecks(std::ofstream* report, Tally& t);
 void runEvaluatorUnitTests(Tally& t, const std::string& spillRoot);
+// The hosts' session (session_tests.cpp)
+void runSessionTests(Tally& t, const std::string& spillRoot);
 // The store and the evaluator from several threads (concurrency_tests.cpp)
 void runConcurrencyTests(Tally& t, const std::string& spillRoot, int scale);
 

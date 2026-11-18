@@ -1,0 +1,261 @@
+#include "session.h"
+
+#include "core/errors.h"
+
+#include <algorithm>
+#include <thread>
+
+namespace bm {
+
+using json = nlohmann::json;
+
+namespace {
+
+// The pool's default size: the hardware's threads less one for the host's own, at least 2 and at
+// most 8. Streaming chains of 1 MiB chunks don't use more (task 107's benchmarks), and on Linux
+// every thread's stack counts against RLIMIT_DATA, which sits at the budget plus 64 MB (HOST.md).
+size_t defaultThreads() {
+    size_t hw = std::thread::hardware_concurrency();
+    if (hw < 3) return 2;
+    return std::min<size_t>(hw - 1, 8);
+}
+
+std::vector<uint8_t> hexValue(const std::string& s) {
+    if (s.size() % 2) throw FormError("hex needs an even number of digits");
+    std::vector<uint8_t> b;
+    for (size_t i = 0; i < s.size(); i += 2) {
+        auto d = [](char c) -> int {
+            if (c >= '0' && c <= '9') return c - '0';
+            if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+            if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+            throw FormError("not a hex digit");
+        };
+        b.push_back(static_cast<uint8_t>(d(s[i]) << 4 | d(s[i + 1])));
+    }
+    return b;
+}
+
+} // namespace
+
+Session::Session(const SessionConfig& config) {
+    store_ = std::make_unique<Store>(config.store);
+    if (config.sliced) {
+        exec_ = std::make_unique<SlicedExecutor>();
+    } else {
+        exec_ = std::make_unique<ThreadPoolExecutor>(config.threads ? config.threads
+                                                                    : defaultThreads());
+    }
+    eval_ = std::make_unique<Evaluator>(*store_, *exec_);
+    eval_->setListener([this] {
+        std::lock_guard<std::mutex> l(listenerMu_);
+        if (listener_) listener_();
+    });
+}
+
+Session::~Session() {
+    eval_->setListener({});
+    {
+        std::lock_guard<std::mutex> l(mu_);
+        pending_.clear();
+    }
+    eval_.reset();
+    exec_.reset();
+    {
+        std::lock_guard<std::mutex> l(filesMu_);
+        files_.clear();
+    }
+    store_.reset();
+}
+
+void Session::addFile(const std::string& id, std::shared_ptr<const ChunkSource> source,
+                      const std::string& stamp) {
+    std::lock_guard<std::mutex> l(filesMu_);
+    files_[id] = FileEntry{std::move(source), stamp};
+}
+
+bool Session::removeFile(const std::string& id) {
+    std::lock_guard<std::mutex> l(filesMu_);
+    return files_.erase(id) > 0;
+}
+
+size_t Session::fileCount() const {
+    std::lock_guard<std::mutex> l(filesMu_);
+    return files_.size();
+}
+
+std::shared_ptr<const InputValue> Session::resolveInput(const json& v) {
+    if (!v.is_object()) throw FormError("an input's value must be an object");
+    ValueType type = ValueType::Bytes;
+    if (v.contains("valueType")) {
+        if (!v["valueType"].is_string()) throw FormError("valueType must be a string");
+        auto t = v["valueType"].get<std::string>();
+        if (t == "text") {
+            type = ValueType::Text;
+        } else if (t != "bytes") {
+            throw FormError("an input's valueType is bytes or text");
+        }
+    }
+    if (v.contains("file")) {
+        if (!v["file"].is_string()) throw FormError("file must be a file id");
+        FileEntry f;
+        {
+            std::lock_guard<std::mutex> l(filesMu_);
+            auto it = files_.find(v["file"].get<std::string>());
+            if (it == files_.end()) throw FormError("unknown file id");
+            f = it->second;
+        }
+        // Keyed by the host's stamp (size, mtime, the file id where the OS has one), never by
+        // hashing the content first (task 107, bitsmixer-nodes.md 3.3)
+        return InputValue::source(*store_, f.source, "bm.file:" + f.stamp, type);
+    }
+    std::vector<uint8_t> bytes;
+    if (v.contains("text") && v["text"].is_string()) {
+        auto s = v["text"].get<std::string>();
+        bytes.assign(s.begin(), s.end());
+    } else if (v.contains("hex") && v["hex"].is_string()) {
+        bytes = hexValue(v["hex"].get<std::string>());
+    } else {
+        throw FormError("an input value is { file }, { text } or { hex }");
+    }
+    return InputValue::bytes(*store_, bytes.data(), bytes.size(), type);
+}
+
+json Session::command(const json& cmd) {
+    if (!cmd.is_object() || !cmd.contains("cmd") || !cmd["cmd"].is_string()) {
+        throw FormError("a command is { cmd: <name>, ... }");
+    }
+    auto name = cmd["cmd"].get<std::string>();
+    auto inputs = [this](const json& v) { return resolveInput(v); };
+    if (name == "load") {
+        if (!cmd.contains("graph")) throw FormError("load needs a graph");
+        Graph g = readGraph(cmd["graph"], inputs);
+        return json{{"generation", eval_->load(g)}};
+    }
+    if (name == "edit") {
+        if (!cmd.contains("edit")) throw FormError("edit needs an edit");
+        Edit e = readEdit(cmd["edit"], inputs);
+        return json{{"generation", eval_->edit(e)}};
+    }
+    if (name == "status") {
+        json out = statusJson();
+        if (cmd.contains("nodes")) {
+            if (!cmd["nodes"].is_array()) throw FormError("nodes must be an array of node ids");
+            json some = json::object();
+            for (auto& n : cmd["nodes"]) {
+                if (!n.is_string()) throw FormError("nodes must be an array of node ids");
+                auto id = n.get<std::string>();
+                some[id] = statusToJson(eval_->status(id));
+            }
+            out["nodes"] = some;
+        }
+        return out;
+    }
+    if (name == "stats") {
+        StoreStats s = store_->stats();
+        return json{{"used", s.used},
+                    {"peak", s.peak},
+                    {"budget", s.budget},
+                    {"spillFileBytes", s.spillFileBytes},
+                    {"spillLiveBytes", s.spillLiveBytes},
+                    {"evictions", s.evictions},
+                    {"files", fileCount()},
+                    {"pending", pendingCount()}};
+    }
+    throw FormError("unknown command: " + name);
+}
+
+void Session::request(uint64_t rid, const Request& rq, uint64_t tag) {
+    // The ticket may be done at once (a cached value, an unknown node): its listener call may
+    // come before it's registered, so the host collects after this returns as well
+    TicketPtr t = eval_->request(rq);
+    {
+        std::lock_guard<std::mutex> l(mu_);
+        pending_[rid] = Pending{std::move(t), tag};
+    }
+    std::lock_guard<std::mutex> l(listenerMu_);
+    if (listener_) listener_();
+}
+
+bool Session::cancel(uint64_t rid) {
+    TicketPtr t;
+    {
+        std::lock_guard<std::mutex> l(mu_);
+        auto it = pending_.find(rid);
+        if (it == pending_.end()) return false;
+        t = it->second.ticket;
+    }
+    t->cancel();
+    std::lock_guard<std::mutex> l(listenerMu_);
+    if (listener_) listener_();
+    return true;
+}
+
+std::vector<Completion> Session::takeCompletions() {
+    std::vector<Completion> out;
+    std::lock_guard<std::mutex> l(mu_);
+    for (auto it = pending_.begin(); it != pending_.end();) {
+        const TicketPtr& t = it->second.ticket;
+        auto outcome = t->outcome();
+        if (outcome == Ticket::Outcome::Pending) {
+            ++it;
+            continue;
+        }
+        Completion c;
+        c.rid = it->first;
+        c.tag = it->second.tag;
+        c.outcome = outcome;
+        if (outcome == Ticket::Outcome::Value) {
+            c.window = t->window();
+            c.size = t->valueSize();
+        }
+        c.status = t->status();
+        out.push_back(std::move(c));
+        it = pending_.erase(it);
+    }
+    return out;
+}
+
+size_t Session::pendingCount() const {
+    std::lock_guard<std::mutex> l(mu_);
+    return pending_.size();
+}
+
+void Session::setListener(std::function<void()> fn) {
+    std::lock_guard<std::mutex> l(listenerMu_);
+    listener_ = std::move(fn);
+}
+
+json Session::statusJson() {
+    json nodes = json::object();
+    Graph g = eval_->graph();
+    for (auto& [id, n] : g.nodes()) nodes[id] = statusToJson(eval_->status(id));
+    return json{{"generation", eval_->generation()}, {"nodes", nodes}};
+}
+
+size_t Session::pump(size_t chunks) {
+    auto* sliced = dynamic_cast<SlicedExecutor*>(exec_.get());
+    return sliced ? sliced->pump(chunks) : 0;
+}
+
+json Session::errorJson(const std::string& key, const std::vector<ErrorValue>& values,
+                        const std::string& node) {
+    json v = json::object();
+    for (auto& e : values) v[e.name] = e.value;
+    json out{{"key", key}, {"values", v}};
+    if (!node.empty()) out["node"] = node;
+    return out;
+}
+
+json Session::statusToJson(const NodeStatus& s) {
+    json out{{"state", nodeStateName(s.state)}};
+    if (s.total || s.done) {
+        out["done"] = s.done;
+        out["total"] = s.total;
+    }
+    if (!s.waitingOn.empty()) out["waitingOn"] = s.waitingOn;
+    if (!s.errorKey.empty()) out["error"] = errorJson(s.errorKey, s.errorValues, s.errorNode);
+    if (!s.cutLimit.empty()) out["cut"] = json{{"limit", s.cutLimit}, {"value", s.cutValue}};
+    return out;
+}
+
+} // namespace bm

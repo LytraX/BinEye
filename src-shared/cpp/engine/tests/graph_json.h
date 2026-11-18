@@ -1,5 +1,6 @@
 #pragma once
-// The graph's JSON form, for the tests (graph.h; the hosts give graphs through the C++ API):
+// The graph's JSON form, for the tests (session/graph_form.h has the form itself; the tests add
+// their own input values):
 //
 //   { "nodes": { "<id>": { "type": "input", "value": <value> },
 //                "<id>": { "type": "op", "op": "<id>", "opVersion": 1, "params": {...},
@@ -15,6 +16,7 @@
 //   left out keeps the spec's default (bitsmixer-nodes.md 2.7).
 // - A wire's chip is a converter on the wire (1.2): an op node of its own, marked chip.
 #include "core/graph.h"
+#include "session/graph_form.h"
 
 #include <nlohmann/json.hpp>
 
@@ -39,9 +41,6 @@ private:
 };
 
 std::shared_ptr<const InputValue> readInputValue(Store& store, const nlohmann::json& v);
-RawParam readRawParam(const nlohmann::json& v);
-NodeLimits readLimits(const nlohmann::json& v);
-PortRef readPortRef(const std::string& s); // "node.port"
 // Throws OpError when the graph is refused
 Graph readGraph(Store& store, const nlohmann::json& g);
 Edit readEdit(Store& store, const nlohmann::json& e);

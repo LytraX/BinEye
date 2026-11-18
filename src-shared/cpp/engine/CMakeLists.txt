@@ -10,6 +10,9 @@
 #
 # Targets:
 #   bm_engine         the library: core/ + every op in src-shared/ops + the generated op table
+#   bm_engine_session the hosts' side of the engine: the graph's JSON form and the session
+#                     (session/; the desktop's engine process links it, docs/en/architecture/
+#                     bitsmixer/HOST.md)
 #   bm-engine-tests   the test runner (tests/), native or WebAssembly (run under Node)
 #   bm-engine-bench   the evaluator's benchmarks (native; scripts/bitsmixer/bench-engine.mjs)
 #   bm-engine-wasm    WebAssembly only: the engine alone, for the size report
@@ -192,6 +195,11 @@ add_library(bm_engine STATIC "${BM_GEN_DIR}/bm_ops_table.cpp")
 bm_settings(bm_engine)
 target_link_libraries(bm_engine PUBLIC bm_engine_ops bm_engine_core)
 
+# The hosts' side: the graph's JSON form and the commands (session/)
+add_library(bm_engine_session STATIC session/graph_form.cpp session/session.cpp)
+bm_settings(bm_engine_session)
+target_link_libraries(bm_engine_session PUBLIC bm_engine nlohmann_json::nlohmann_json)
+
 # Where the import check finds the ops library
 file(GENERATE OUTPUT "${CMAKE_BINARY_DIR}/bm_engine_ops_library.txt"
      CONTENT "$<TARGET_FILE:bm_engine_ops>\n")
@@ -200,9 +208,9 @@ file(GENERATE OUTPUT "${CMAKE_BINARY_DIR}/bm_engine_ops_library.txt"
 
 add_executable(bm-engine-tests
   tests/concurrency_tests.cpp tests/core_tests.cpp tests/graph_json.cpp tests/graph_tests.cpp
-  tests/runner_main.cpp tests/vectors.cpp)
+  tests/runner_main.cpp tests/session_tests.cpp tests/vectors.cpp)
 bm_settings(bm-engine-tests)
-target_link_libraries(bm-engine-tests PRIVATE bm_engine nlohmann_json::nlohmann_json OpenSSL::Crypto)
+target_link_libraries(bm-engine-tests PRIVATE bm_engine_session nlohmann_json::nlohmann_json OpenSSL::Crypto)
 if(NOT BM_STANDALONE)
   set_target_properties(bm-engine-tests PROPERTIES EXCLUDE_FROM_ALL ON)
 endif()
@@ -211,7 +219,7 @@ endif()
 if(NOT EMSCRIPTEN)
   add_executable(bm-engine-bench tests/bench_main.cpp tests/graph_json.cpp tests/vectors.cpp)
   bm_settings(bm-engine-bench)
-  target_link_libraries(bm-engine-bench PRIVATE bm_engine nlohmann_json::nlohmann_json OpenSSL::Crypto)
+  target_link_libraries(bm-engine-bench PRIVATE bm_engine_session nlohmann_json::nlohmann_json OpenSSL::Crypto)
   if(NOT BM_STANDALONE)
     set_target_properties(bm-engine-bench PROPERTIES EXCLUDE_FROM_ALL ON)
   endif()

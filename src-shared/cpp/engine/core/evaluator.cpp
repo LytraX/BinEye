@@ -159,10 +159,17 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
     uint64_t nextTicket = 1, nextOrder = 1, nextRun = 1;
     size_t running = 0;
     bool closing = false;
-    EvaluatorHooks hooks; // tests only
+    EvaluatorHooks hooks;           // tests only
+    std::function<void()> onChange; // the host's listener (Evaluator::setListener)
 
     std::unordered_map<ValueKey, EvaluatorCounters, ValueKeyHash> counts; // by op run key
     EvaluatorCounters total;
+
+    // Tickets or the jobs changed: wakes the waiters, and tells the host's listener
+    void notifyAll() {
+        cv.notify_all();
+        if (onChange) onChange();
+    }
 
     // ---- keys ---------------------------------------------------------------------------------
 
@@ -827,7 +834,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             }
             closeTicket(id);
         }
-        cv.notify_all();
+        notifyAll();
     }
 
     void closeTicket(uint64_t id) {
@@ -876,7 +883,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             }
         }
         closeTicket(id);
-        cv.notify_all();
+        notifyAll();
     }
 
     // ---- running ------------------------------------------------------------------------------
@@ -954,7 +961,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                 break;
             }
             reapJobs();
-            cv.notify_all();
+            notifyAll();
         }
         exec.wake();
         return std::max<size_t>(used, 1);
@@ -1505,7 +1512,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                 }
             }
             closeTicket(j.ticket);
-            cv.notify_all();
+            notifyAll();
         }
         return StepResult::Finished;
     }
@@ -1621,7 +1628,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             if (j->kind == Job::Kind::Seek && j->ticket == id) cancelJob(j);
         }
         dropUnneeded();
-        cv.notify_all();
+        notifyAll();
     }
 
     // ---- generations --------------------------------------------------------------------------
@@ -1686,7 +1693,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             }
         }
         reapJobs();
-        cv.notify_all();
+        notifyAll();
         exec.wake();
         return gen;
     }
@@ -2082,6 +2089,11 @@ std::string Evaluator::describe(uint64_t ms) const {
 void Evaluator::setHooks(EvaluatorHooks hooks) {
     std::lock_guard<std::mutex> l(core_->mu);
     core_->hooks = std::move(hooks);
+}
+
+void Evaluator::setListener(std::function<void()> onChange) {
+    std::lock_guard<std::mutex> l(core_->mu);
+    core_->onChange = std::move(onChange);
 }
 
 Cache& Evaluator::cache() {

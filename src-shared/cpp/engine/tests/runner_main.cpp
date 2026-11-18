@@ -384,6 +384,7 @@ int main(int argc, char** argv) {
             std::printf("graphs\n");
             runOpenSslChecks(&out, t);
             runEvaluatorUnitTests(t, spillRoot);
+            runSessionTests(t, spillRoot);
             runGraphScenarios(opsDir, only, spillRoot, &out, t);
         }
         if (concurrency) {
