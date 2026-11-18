@@ -1,51 +1,49 @@
-import React, { useRef, useCallback } from 'react';
-import { useCalculatorEngine } from '@/words/features/calculator/engine/engine-context';
-import { useCalculatorMinimap } from '@/words/features/calculator/hooks/use-calculator-minimap';
-import styles from './calculator-sheet.module.scss';
+import React from 'react';
+import { CalculatorNode } from '@shared/tools/words/domain/nodes';
+import { NodeCanvasMinimap } from '@features/node-canvas/minimap/node-canvas-minimap';
+import type { MinimapNodes } from '@features/node-canvas/minimap/use-node-canvas-minimap';
+import { getCalculatorNodes, useCalculatorStore } from '@/words/stores/calculator-store';
+import { selectCalculatorSheet, useDocumentStore } from '@/words/stores/document-store';
+import {
+  nodeAccentColor,
+  nodeColorToken,
+  nodeMinSize,
+} from '@/words/features/calculator/node-types/registry';
 
-const MINIMAP_WIDTH = 200;
-const MINIMAP_HEIGHT = 150;
+/** The shown sheet's nodes, from the document store */
+function shownNodes() {
+  return selectCalculatorSheet(useDocumentStore.getState(), useCalculatorStore.getState().sheetId)
+    ?.nodes;
+}
+
+const CALCULATOR_MINIMAP_NODES: MinimapNodes<CalculatorNode> = {
+  getNodes: getCalculatorNodes,
+  // Redraw when the shown sheet's nodes change, or another sheet is shown
+  subscribeNodes(listener) {
+    let nodes = shownNodes();
+    const redrawOnNodes = () => {
+      const next = shownNodes();
+      if (next !== nodes) {
+        nodes = next;
+        listener();
+      }
+    };
+    const unsubscribeDocument = useDocumentStore.subscribe(redrawOnNodes);
+    const unsubscribeStore = useCalculatorStore.subscribe(redrawOnNodes);
+    return () => {
+      unsubscribeDocument();
+      unsubscribeStore();
+    };
+  },
+  nodeSize: nodeMinSize,
+  nodeColor: node => nodeAccentColor(nodeColorToken(node)),
+};
 
 interface CalculatorMinimapProps {
   containerRef: React.RefObject<HTMLDivElement | null>;
 }
 
+/** The node canvas's minimap, drawing the shown calculator sheet's nodes in their kinds' colours */
 export function CalculatorMinimap({ containerRef }: CalculatorMinimapProps) {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const viewportRef = useRef<HTMLDivElement>(null);
-  const engine = useCalculatorEngine();
-
-  const { handleViewportMouseDown, handleMinimapClick } = useCalculatorMinimap({
-    engine,
-    canvasRef,
-    viewportRef,
-    containerRef,
-    minimapWidth: MINIMAP_WIDTH,
-    minimapHeight: MINIMAP_HEIGHT,
-  });
-
-  // Prevent mousedown from bubbling to the calculator container (would trigger panning)
-  const handleMouseDown = useCallback((e: React.MouseEvent) => {
-    e.stopPropagation();
-  }, []);
-
-  return (
-    <div
-      className={styles.minimap}
-      style={{ width: MINIMAP_WIDTH, height: MINIMAP_HEIGHT }}
-      onClick={handleMinimapClick}
-      onMouseDown={handleMouseDown}
-    >
-      <canvas
-        ref={canvasRef}
-        className={styles.minimapCanvas}
-        style={{ width: MINIMAP_WIDTH, height: MINIMAP_HEIGHT }}
-      />
-      <div
-        ref={viewportRef}
-        className={styles.minimapViewport}
-        onMouseDown={handleViewportMouseDown}
-      />
-    </div>
-  );
+  return <NodeCanvasMinimap containerRef={containerRef} nodes={CALCULATOR_MINIMAP_NODES} />;
 }
