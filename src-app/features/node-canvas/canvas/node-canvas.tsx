@@ -8,7 +8,7 @@
  * (`renderNode`) and decides what a gesture changes (the callbacks). See
  * docs/en/architecture/node-canvas/README.md.
  */
-import React, { useRef, useEffect, useState, useCallback, useLayoutEffect } from 'react';
+import React, { useRef, useEffect, useMemo, useState, useCallback, useLayoutEffect } from 'react';
 import { CanvasRenderScaleContext } from '@ui/canvas/canvas-scale';
 import { useNodeCanvasEngine } from '../engine/engine-context';
 import { Edge, portKey, PortRef, sourceOf } from '../graph/edges';
@@ -374,7 +374,7 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
     [engine, startPointerSession]
   );
 
-  const handlers = React.useMemo<NodeCanvasHandlers>(
+  const handlers = useMemo<NodeCanvasHandlers>(
     () => ({
       onDragStart: handleNodeDragStart,
       onConnectionMouseDown: handleConnectionMouseDown,

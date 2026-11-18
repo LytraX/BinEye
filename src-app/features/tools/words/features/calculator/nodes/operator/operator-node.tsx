@@ -58,7 +58,6 @@ import type { KindNodeProps } from '../../node-types/types';
  */
 const OPTION_SX = { flexDirection: 'row-reverse' } as const;
 
-/** The stepper's buttons: the app's own control colors, sized to the option row beside them */
 /** The `MUX` starts growing at this many dots: 6 data inputs plus SEL (GATES.md, "Multiplexer") */
 const MUX_TALL_DOTS = 7;
 

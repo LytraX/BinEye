@@ -19,6 +19,7 @@ export interface AmountStepperState {
   clampedFrom: string | null;
 }
 
+/** The stepper's buttons: the app's own control colors, sized to the option row beside them */
 const SX_BUTTON = {
   // Height matches the option-row checkbox (measured on the live canvas: control 16, row 18-20)
   '--IconButton-size': '20px',
