@@ -205,13 +205,15 @@ async function startChrome(url) {
       }
       if (op === 'quota') {
         if (body.reset) {
-          await cdp.send('Storage.overrideQuotaForOrigin', { origin });
+          await cdp.send('Storage.overrideQuotaForOrigin', { origin }, sessionId);
           return { ok: true, reset: true };
         }
-        const u = await cdp.send('Storage.getUsageAndQuota', { origin });
-        const quotaSize = Math.round(u.usage + Number(body.extra ?? 256 << 20));
-        await cdp.send('Storage.overrideQuotaForOrigin', { origin, quotaSize });
-        return { ok: true, usage: u.usage, quotaSize };
+        // The page says its usage (navigator.storage.estimate): CDP's Storage.getUsageAndQuota
+        // gives "Internal error" for this origin in Chrome Beta 159
+        const usage = Number(body.usage ?? 0);
+        const quotaSize = Math.round(usage + Number(body.extra ?? 256 << 20));
+        await cdp.send('Storage.overrideQuotaForOrigin', { origin, quotaSize }, sessionId);
+        return { ok: true, usage, quotaSize };
       }
       return { ok: false };
     },
@@ -263,7 +265,20 @@ async function startFirefox(url) {
       return null;
     },
     async close() {
-      spawnSync('taskkill', ['/PID', String(proc.pid), '/T', '/F']);
+      // Only this run's Firefox: the processes whose command line names its profile (the
+      // launcher may have handed over to another process), and their children. Never another
+      // Firefox of the user's.
+      const ps = spawnSync(
+        'powershell',
+        [
+          '-NoProfile',
+          '-Command',
+          `Get-CimInstance Win32_Process -Filter "Name = 'firefox.exe'" | Where-Object { $_.CommandLine -like '*${profile.replace(/'/g, "''")}*' } | ForEach-Object { $_.ProcessId }`,
+        ],
+        { encoding: 'utf8' }
+      );
+      const pids = new Set([proc.pid, ...ps.stdout.split(/\s+/).filter(Boolean).map(Number)]);
+      for (const pid of pids) spawnSync('taskkill', ['/PID', String(pid), '/T', '/F']);
       await new Promise(r => setTimeout(r, 1500));
       fs.rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 });
       return !fs.existsSync(profile);

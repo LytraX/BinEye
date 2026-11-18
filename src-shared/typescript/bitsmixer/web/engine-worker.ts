@@ -172,7 +172,20 @@ const slices = {
   pumpMs: 0,
   /** The first slices over 10 ms: when, how long, and the nodes running or waiting after it */
   long: [] as { atMs: number; ms: number; nodes: string[] }[],
+  /** How many slices took [k/2, (k+1)/2) ms, k < 200; the last bucket holds the rest */
+  histogram: new Array<number>(201).fill(0),
 };
+
+/** The slice length at or under which this fraction of the slices fall */
+function percentile(q: number): number {
+  const target = q * slices.count;
+  let seen = 0;
+  for (let k = 0; k < slices.histogram.length; k++) {
+    seen += slices.histogram[k];
+    if (seen >= target) return (k + 1) / 2;
+  }
+  return slices.maxMs;
+}
 let lastStatus = 0;
 let wasBusy = false;
 let scheduled = false;
@@ -396,6 +409,7 @@ function pumpFor(ms: number): void {
       if (used) {
         slices.count++;
         slices.totalMs += d;
+        slices.histogram[Math.min(200, Math.floor(d * 2))]++;
         if (d > slices.maxMs) slices.maxMs = d;
         if (d > 5) slices.over5++;
         if (d > 10) {
@@ -591,9 +605,13 @@ async function handle(m: ToWorker): Promise<void> {
     case 'command': {
       if (m.cmd.cmd === 'slices') {
         // The worker's own numbers: the slices so far (the self-test's slice check)
+        const { histogram: _h, ...rest } = slices;
+        void _h;
         reply(m.id, {
           ok: true,
-          ...slices,
+          ...rest,
+          p99: percentile(0.99),
+          p999: percentile(0.999),
           memory: engine.HEAPU8.byteLength,
           heap: parse(engine.UTF8ToString(engine._bm_heap())),
         });

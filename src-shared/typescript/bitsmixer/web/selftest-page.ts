@@ -226,10 +226,13 @@ async function failures(t: Selftest): Promise<void> {
     Number(st.peak) <= Number(st.budget) && Number((m.slices as Json).memory) <= 512 * 2 ** 20,
     { peak: st.peak, budget: st.budget, memory: (m.slices as Json).memory }
   );
+  // The slice rule (ENGINE.md, "Slices"): about 10 ms. Over it are reads of a File
+  // (FileReaderSync) and the worker's garbage collection, not the engine's work (task 109)
+  const sl = m.slices as Json;
   t.check(
-    'no slice over 20 ms (one chunk a slice; ENGINE.md, "Slices")',
-    Number((m.slices as Json).maxMs) <= 20,
-    m.slices
+    'slices of about 10 ms: 99 % within 10 ms, none over 30 ms (ENGINE.md, "Slices")',
+    Number(sl.p99) <= 10 && Number(sl.maxMs) <= 30,
+    sl
   );
 
   t.step('terminate');
@@ -501,7 +504,8 @@ async function failures(t: Selftest): Promise<void> {
   // The browser's own quota (Chrome: the runner lowers it through CDP): a spill write that fails
   // is the node's LimitError, and the worker answers after
   {
-    const q = await control('quota', { extra: 256 << 20 });
+    const usage = (await navigator.storage.estimate()).usage ?? 0;
+    const q = await control('quota', { extra: 256 << 20, usage });
     if (!q || q.ok !== true) {
       m.quota = { skipped: 'the runner sets no quota here (only Chrome, through CDP)' };
       t.log('quota: skipped (no runner control)');
