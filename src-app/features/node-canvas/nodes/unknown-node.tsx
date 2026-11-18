@@ -33,11 +33,9 @@ const UnknownNodeComponent: React.FC<UnknownNodeProps> = ({
   const style = useMemo(
     () =>
       ({
-        '--calculator-node-text-color': themeColor('tools.words.sheets.calculator.nodes.text'),
-        '--calculator-node-background-color': themeColor(
-          'tools.words.sheets.calculator.nodes.background'
-        ),
-        '--calculator-node-accent-color': themeColor('tools.words.sheets.calculator.lines.normal'),
+        '--node-text-color': themeColor('nodeCanvas.nodes.text'),
+        '--node-background-color': themeColor('nodeCanvas.nodes.background'),
+        '--node-accent-color': themeColor('nodeCanvas.lines.normal'),
       }) as React.CSSProperties,
     []
   );
@@ -46,8 +44,8 @@ const UnknownNodeComponent: React.FC<UnknownNodeProps> = ({
     <NodeShell node={node} zIndex={zIndex} onClick={onClick} style={style}>
       <NodeHeader
         nodeId={node.id}
-        backgroundColor="var(--calculator-node-accent-color)"
-        textColor="var(--calculator-node-text-color)"
+        backgroundColor="var(--node-accent-color)"
+        textColor="var(--node-text-color)"
         spacePressed={baseProps.spacePressed}
         onDragStart={baseProps.onDragStart}
         onDeletePress={onDelete}

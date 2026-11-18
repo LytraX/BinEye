@@ -93,14 +93,14 @@ function BitRangeSelectorComponent({
   onAdd,
 }: BitRangeSelectorProps) {
   const { t } = useTranslation();
-  const removeLabel = t('tools.words.nodes.bitRange.removeRange');
+  const removeLabel = t('controls.bitRange.removeRange');
 
   return (
     <div className={styles.container} style={{ paddingRight }}>
       {ranges.length > 0 && (
         <div className={styles.columns}>
-          <span className={styles.columnTitle}>{t('tools.words.nodes.bitRange.start')}</span>
-          <span className={styles.columnTitle}>{t('tools.words.nodes.bitRange.length')}</span>
+          <span className={styles.columnTitle}>{t('controls.bitRange.start')}</span>
+          <span className={styles.columnTitle}>{t('controls.bitRange.length')}</span>
         </div>
       )}
       {ranges.map(range => (
@@ -122,12 +122,12 @@ function BitRangeSelectorComponent({
           data-export="skip"
           onClick={onAdd}
         >
-          {t('tools.words.nodes.bitRange.addRange')}
+          {t('controls.bitRange.addRange')}
         </Button>
       </div>
       {!hasInput && (
         <div className={styles.emptyState}>
-          <span className={styles.emptyText}>{t('tools.words.nodes.integerWords.noInput')}</span>
+          <span className={styles.emptyText}>{t('controls.bitRange.noInput')}</span>
         </div>
       )}
     </div>

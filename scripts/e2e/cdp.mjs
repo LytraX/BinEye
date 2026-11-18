@@ -211,7 +211,7 @@ function pageHelpers() {
 
   /** The mounted calculator sheet's engine, from the React fiber of its container */
   function engine() {
-    let el = document.querySelector('[data-calculator-container]');
+    let el = document.querySelector('[data-node-canvas-container]');
     while (el) {
       const key = Object.keys(el).find(k => k.startsWith('__reactFiber$'));
       if (key) {
@@ -249,7 +249,7 @@ function pageHelpers() {
     for (let i = 0; i < 80; i++) {
       await sleep(100);
       const shown = useCalculatorSheetId() === sheetId && engine();
-      if (shown && (document.querySelector('[data-calculator-node]') || i > 20)) return true;
+      if (shown && (document.querySelector('[data-node-canvas-node]') || i > 20)) return true;
       if (i === 10) {
         [...document.querySelectorAll('[role=tab]')]
           .find(x => x.textContent.includes(name))
@@ -311,15 +311,15 @@ function pageHelpers() {
   /** The node roots' world rects, in DOM order */
   function nodeRects() {
     const e = engine();
-    return [...document.querySelectorAll('[data-calculator-node]')].map(el => ({
-      id: el.dataset.calculatorNode,
-      ...e.getNodeRect(el.dataset.calculatorNode),
+    return [...document.querySelectorAll('[data-node-canvas-node]')].map(el => ({
+      id: el.dataset.nodeCanvasNode,
+      ...e.getNodeRect(el.dataset.nodeCanvasNode),
     }));
   }
 
   /** The sheet container's box on screen */
   function containerRect() {
-    const r = document.querySelector('[data-calculator-container]').getBoundingClientRect();
+    const r = document.querySelector('[data-node-canvas-container]').getBoundingClientRect();
     return { x: r.left, y: r.top, width: r.width, height: r.height };
   }
 

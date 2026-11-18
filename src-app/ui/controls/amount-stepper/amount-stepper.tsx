@@ -58,7 +58,7 @@ export const AmountStepper: React.FC<{
   const clampedTip =
     control.clampedFrom === null
       ? undefined
-      : t('tools.words.nodes.operationAmountClamped', { amount: control.clampedFrom });
+      : t('controls.amountStepper.clamped', { amount: control.clampedFrom });
 
   // The number is the amount in use: announced when the port takes over. The Clamped from N
   // tooltip hangs on it, not on the group, so it stays readable while the buttons are disabled
@@ -78,7 +78,7 @@ export const AmountStepper: React.FC<{
         disabled={control.disabled}
         onClick={adjust(-1)}
         sx={SX_BUTTON}
-        aria-label={t('tools.words.nodes.operationAmountDecrease')}
+        aria-label={t('controls.amountStepper.decrease')}
       >
         <CgMathMinus />
       </IconButton>
@@ -94,7 +94,7 @@ export const AmountStepper: React.FC<{
         disabled={control.disabled}
         onClick={adjust(1)}
         sx={SX_BUTTON}
-        aria-label={t('tools.words.nodes.operationAmountIncrease')}
+        aria-label={t('controls.amountStepper.increase')}
       >
         <CgMathPlus />
       </IconButton>

@@ -14,8 +14,6 @@ export default {
   },
   // A word read as a float (the bits sheet's FLOAT, BF16 and E5M2 formats)
   float: {
-    exact: 'Exact: {{value}}',
-    exactCut: 'Exact: {{value}} ({{digits}} digits)',
     rounded: 'Stored as the nearest {{format}}: {{value}}',
     sign: '{{format}} sign: {{bit}} ({{sign}})',
     positive: 'positive',
@@ -42,8 +40,6 @@ export default {
   },
   // Which rows (word sizes) a number sheet shows (stored as `numberDefinitions`)
   numberRows: 'Rows',
-  signed: 'Signed',
-  unsigned: 'Unsigned',
   calculator: {
     resetZoom: 'Reset Zoom',
     centerFit: 'Center & Fit',
@@ -59,9 +55,6 @@ export default {
     exportFailed: 'Export failed: {{message}}',
     svgFileType: 'SVG Image',
   },
-  bitsCanvasLabel: 'Bits ({{bits}} bits)',
-  bitsMapperLabel: 'Bit mapper ({{bits}} bits)',
-  compactBitsLabel: 'Compact bit field ({{bits}} bits)',
   nodes: {
     untitled: 'Node',
     unknownKind: 'Unknown node type',
@@ -74,10 +67,6 @@ export default {
       byte: 'Byte {{index}} (bits {{range}})',
     },
     bitRange: {
-      start: 'Start',
-      length: 'Length',
-      addRange: 'Add range',
-      removeRange: 'Remove range',
       rangeDescription: 'Bits {{range}} ({{length}} bits)',
       bitDescription: 'Bit {{bit}}',
     },
@@ -349,11 +338,9 @@ export default {
       floatUnderflow: 'The result is tiny (below the smallest normal, after rounding) and inexact',
       floatInexact: 'The result was rounded: it differs from the exact one',
     },
-    // The body's amount control (OPERATION.md, "Amounts")
+    // The body's amount control (OPERATION.md, "Amounts"); its buttons' texts are the stepper's
+    // (controls.amountStepper)
     operationAmount: 'Amount',
-    operationAmountClamped: 'Clamped from {{amount}}',
-    operationAmountDecrease: 'Decrease the amount',
-    operationAmountIncrease: 'Increase the amount',
     // The body's target-width control (OPERATION.md, "Width and sign")
     operationTargetBits: 'To',
     operationTargetBitsOption: '{{bits}} bits',

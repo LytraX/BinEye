@@ -140,7 +140,7 @@ function preventSelectionStart(e: React.MouseEvent) {
 }
 
 function isInsideNode(target: EventTarget | null) {
-  return target instanceof Element && target.closest('[data-calculator-node]') !== null;
+  return target instanceof Element && target.closest('[data-node-canvas-node]') !== null;
 }
 
 export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
@@ -427,7 +427,7 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
         containerRef.current = node;
         onContainerElement?.(node);
       }}
-      data-calculator-container="true"
+      data-node-canvas-container="true"
       className={styles.container}
       style={
         {
@@ -445,7 +445,7 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
     >
       {/* World layer: the engine writes its pan/zoom transform */}
       <div ref={worldRef} className={styles.world}>
-        <svg className={styles.edges} data-calculator-edges="true">
+        <svg className={styles.edges} data-node-canvas-edges="true">
           {edges.map(edge => {
             const { from, to } = edge;
             // Hide the connection being dragged off its receiver

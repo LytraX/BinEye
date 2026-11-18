@@ -1,4 +1,52 @@
 {
+  "nodeCanvas": {
+    "connections": {
+      "transmitter": {
+        "dark": "#3192EC",
+        "light": "#fff"
+      },
+      "receiver": {
+        "dark": "#E977C3",
+        "light": "#fff"
+      },
+      "mapper": {
+        "dark": "#E977C3",
+        "light": "#fff"
+      },
+      "invalid": {
+        "dark": "#ef4444",
+        "light": "#fff"
+      },
+      "active": {
+        "dark": "#F8EE5E",
+        "light": "#fff"
+      },
+      "hover": {
+        "dark": "#22c55e",
+        "light": "#fff"
+      },
+      "label": {
+        "dark": "#94a3b8",
+        "light": "#fff"
+      }
+    },
+    "lines": {
+      "normal": {
+        "dark": "#3b82f6",
+        "light": "#fff"
+      }
+    },
+    "nodes": {
+      "background": {
+        "dark": "#1e293b",
+        "light": "#fff"
+      },
+      "text": {
+        "dark": "#000000C5",
+        "light": "#fff"
+      }
+    }
+  },
   "tools": {
     "words": {
       "sheets": {
@@ -22,36 +70,6 @@
           "accent": {
             "dark": "#5d0e58",
             "light": "#fff"
-          },
-          "connections": {
-            "transmitter": {
-              "dark": "#3192EC",
-              "light": "#fff"
-            },
-            "receiver": {
-              "dark": "#E977C3",
-              "light": "#fff"
-            },
-            "mapper": {
-              "dark": "#E977C3",
-              "light": "#fff"
-            },
-            "invalid": {
-              "dark": "#ef4444",
-              "light": "#fff"
-            },
-            "active": {
-              "dark": "#F8EE5E",
-              "light": "#fff"
-            },
-            "hover": {
-              "dark": "#22c55e",
-              "light": "#fff"
-            },
-            "label": {
-              "dark": "#94a3b8",
-              "light": "#fff"
-            }
           },
           "lines": {
             "normal": {

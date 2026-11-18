@@ -19,7 +19,7 @@ export function DynamicConnectionSpinner({
         size="sm"
         color="primary"
         sx={{
-          borderColor: 'var(--calculator-node-accent-color)',
+          borderColor: 'var(--node-accent-color)',
           borderWidth: '1px',
           borderStyle: 'solid',
           borderRadius: 4,
@@ -27,7 +27,7 @@ export function DynamicConnectionSpinner({
             '--IconButton-size': '16px',
             '--ButtonGroup-separatorColor': 'transparent',
             fontSize: '0.75rem',
-            backgroundColor: 'var(--calculator-node-background-color)',
+            backgroundColor: 'var(--node-background-color)',
           },
         }}
       >

@@ -1116,7 +1116,7 @@ New keys alongside, for the parts the labels do not cover:
 | --- | --- |
 | `tools.words.nodes.operationsMenu.logic` / `.math` / `.bits` / `.compare` / `.width` | `Logic` / `Math` / `Bits` / `Compare` / `Width` - the five bar 1 buttons |
 | `tools.words.nodes.operationAmount` | `Amount` |
-| `tools.words.nodes.operationAmountClamped` | `Clamped from {{amount}}` |
+| `controls.amountStepper.clamped` | `Clamped from {{amount}}` |
 | `tools.words.nodes.operationTargetBits` | `To` - the word before the target-width picker, and its accessible name |
 | `tools.words.nodes.operationTargetBitsOption` | `{{bits}} bits` - one entry of the picker |
 | `tools.words.nodes.operationTargetBitsUnset` | `Unset` - the picker with no stored target |

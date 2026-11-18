@@ -163,7 +163,7 @@ Files (all in the node canvas library's `src-app/features/node-canvas/export/`, 
 
 ### 2. Measure (the walker)
 
-For each node root (`[data-calculator-node]`), with `scale = rootRect.width / root.offsetWidth` and
+For each node root (`[data-node-canvas-node]`), with `scale = rootRect.width / root.offsetWidth` and
 the node's world position from `engine.getNodeRect`:
 
 | DOM | Scene primitive |
@@ -200,7 +200,7 @@ sheet's top at 128.59 px in a 1700 px window) they round down. Rounding them up 
 header/body boundary and the bottom border one row off on most nodes (task 26: mean 3.4 % instead of
 2.1 %, worst node 6.3 % instead of 4.7 %). Text, icons and canvases are not snapped.
 
-Lines come from the edges layer (`[data-calculator-edges] path`; CSS module class names aren't
+Lines come from the edges layer (`[data-node-canvas-edges] path`; CSS module class names aren't
 stable in a build): the engine's own `d` (world coordinates) and the computed `stroke`, so red
 lines are red and widths match the screen (1 px today; the old export drew 2 px). The connection
 preview path is marked `data-export="skip"` and is not exported.

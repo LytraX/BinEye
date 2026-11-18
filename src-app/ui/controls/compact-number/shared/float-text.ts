@@ -30,6 +30,6 @@ export function exactHoverText(d: DecodedFloat): string {
   const exact = exactTextOf(d, EXACT_HOVER_DIGITS);
 
   return exact.truncated
-    ? i18n.t('tools.words.float.exactCut', { value: exact.text, digits: exact.digits })
-    : i18n.t('tools.words.float.exact', { value: exact.text });
+    ? i18n.t('controls.float.exactCut', { value: exact.text, digits: exact.digits })
+    : i18n.t('controls.float.exact', { value: exact.text });
 }

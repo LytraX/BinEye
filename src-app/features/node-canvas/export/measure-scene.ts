@@ -162,7 +162,7 @@ const warned = new WeakSet<Element>();
 function warnUnsupported(el: Element, what: string) {
   if (!import.meta.env.DEV || warned.has(el)) return;
   warned.add(el);
-  console.warn(`Calculator export: ${what} is not exported`, el);
+  console.warn(`Node canvas export: ${what} is not exported`, el);
 }
 
 /** Corner radius of a computed `border-*-radius` (first value; `%` of the smaller side) */
@@ -461,7 +461,7 @@ function pushCanvas(canvas: HTMLCanvasElement, ctx: WalkContext) {
       });
       return;
     } catch (error) {
-      if (import.meta.env.DEV) console.warn('Calculator export: a canvas drawer failed', error);
+      if (import.meta.env.DEV) console.warn('Node canvas export: a canvas drawer failed', error);
     }
   }
   ctx.out.push({ type: 'image', rect, href: canvas.toDataURL('image/png'), ...opacityOf(ctx) });
@@ -557,7 +557,7 @@ function measureNode(id: string, root: HTMLElement, world: SceneRect, ctx: WalkC
 function measureLines(container: HTMLElement): SceneLine[] {
   const lines: SceneLine[] = [];
   const paths = container.querySelectorAll<SVGPathElement>(
-    '[data-calculator-edges] path:not([data-export="skip"])'
+    '[data-node-canvas-edges] path:not([data-export="skip"])'
   );
   for (const path of Array.from(paths)) {
     const d = path.getAttribute('d');
@@ -581,9 +581,9 @@ export function measureScene(engine: NodeCanvasEngine, nodeIds: readonly string[
 
   const roots = new Map<string, HTMLElement>();
   for (const root of Array.from(
-    container.querySelectorAll<HTMLElement>('[data-calculator-node]')
+    container.querySelectorAll<HTMLElement>('[data-node-canvas-node]')
   )) {
-    roots.set(root.dataset.calculatorNode ?? '', root);
+    roots.set(root.dataset.nodeCanvasNode ?? '', root);
   }
 
   const measured: { id: string; root: HTMLElement; world: SceneRect; z: number }[] = [];
@@ -606,7 +606,7 @@ export function measureScene(engine: NodeCanvasEngine, nodeIds: readonly string[
 
   if (import.meta.env.DEV && ctx.bitmaps > 0) {
     console.warn(
-      `Calculator export: ${ctx.bitmaps} canvas(es) without a vector drawer exported as bitmaps`
+      `Node canvas export: ${ctx.bitmaps} canvas(es) without a vector drawer exported as bitmaps`
     );
   }
 

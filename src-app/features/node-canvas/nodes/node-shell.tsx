@@ -35,7 +35,7 @@ export function NodeShell({ node, zIndex, style, onClick, children }: NodeShellP
     <div
       ref={rootRef}
       id={`calc-node-${id}`}
-      data-calculator-node={id}
+      data-node-canvas-node={id}
       onMouseDown={e => onClick?.(e, id)}
       className={nodesStyles.root}
       style={{ ...style, zIndex: zIndex ?? 0 }}

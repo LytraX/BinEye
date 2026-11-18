@@ -250,7 +250,7 @@ function CompactBitsComponent({ bits, intValue, onBitToggle, onBitHover }: Compa
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerLeave={handlePointerLeave}
-        aria-label={t('tools.words.compactBitsLabel', { bits })}
+        aria-label={t('controls.compactBitsLabel', { bits })}
         role="application"
       />
     </div>

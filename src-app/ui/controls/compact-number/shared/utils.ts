@@ -255,7 +255,7 @@ export function getFontSize(
 
 /** Get sign label text */
 export function getSignLabel(signed: boolean): string {
-  return i18n.t(signed ? 'tools.words.signed' : 'tools.words.unsigned');
+  return i18n.t(signed ? 'controls.signed' : 'controls.unsigned');
 }
 
 /** What a compact number view shows: its type, base, value and (fixed or auto) bits and sign */

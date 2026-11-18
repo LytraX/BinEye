@@ -72,9 +72,9 @@ container (.container, overflow hidden, pointer handlers, wheel listener)   ← 
 overlays (the minimap: NodeCanvas's children, outside the world layer)
 ```
 
-Lines and nodes share one transform, so they can't drift apart. The DOM keeps the names the
-calculator sheet gave it (`data-calculator-container`, `data-calculator-edges`,
-`data-calculator-node`): the export walker and the e2e scripts find the layers by them.
+Lines and nodes share one transform, so they can't drift apart. The export walker and the e2e
+scripts find the layers by their attributes: `data-node-canvas-container`, `data-node-canvas-edges`
+and `data-node-canvas-node` (the node's id). They were `data-calculator-*` before task 111.
 
 ### Who writes what
 
@@ -300,7 +300,14 @@ A node component renders the chrome around its body:
 - `BaseNode` registers the body, its ports and anchors, and draws the dots from the measured
   layout (`ConnectionDot`).
 - `nodes.module.scss` `.container` is the node's frame: background, border, radius and shadow from
-  the `--calculator-node-*` variables the node sets.
+  the variables the node sets: `--node-background-color`, `--node-accent-color` (the border, and
+  Words' header) and `--node-text-color` (the header's text). Each tool sets its own values.
+- **The library's colours** are the theme's `nodeCanvas` section (`src-shared/config/theme/colors.json`):
+  `nodeCanvas.connections.*` (the dots: transmitter, receiver, mapper, invalid, active, hover,
+  label), and `nodeCanvas.nodes.*` and `nodeCanvas.lines.normal` (the unknown node's frame). A tool
+  keeps its own colours in its section (Words: `tools.words.sheets.calculator.*`). The library's
+  and the controls' texts are `controls.*` (`src-app/i18n/languages/en/controls.ts`); its console
+  messages start "Node canvas export:".
 - `NodeProps<N>` is what a sheet passes a node component: the node, the canvas's handlers and
   state (hovered and active port, invalid ports, Space), and the header's actions.
 - `UnknownNode` is the frame of a node whose kind the tool doesn't know: its `kindName` in the

@@ -53,7 +53,7 @@
    tokens the option rows' own texts resolve to (measured live on the canvas):
    --joy-palette-text-primary is what a Checkbox label's text resolves to, and
    --joy-palette-text-tertiary is the Number node's quiet `Mapper` label - never
-   --calculator-node-text-color, which is the node header's text */
+   --node-text-color, which is the node header's text */
 .amountRow {
   display: flex;
   align-items: center;
@@ -104,5 +104,5 @@
   opacity: 0.6;
   pointer-events: none;
   color: var(--joy-palette-text-secondary);
-  fill: var(--calculator-node-accent-color);
+  fill: var(--node-accent-color);
 }

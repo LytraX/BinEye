@@ -63,7 +63,7 @@ From spec 1 and the user's later decisions, none reopened here:
   translated half.
 - **UI** (the user's reviews of tasks 73-78):
   - options sit in one right-aligned column under the value;
-  - text uses Joy `text-primary` / `text-tertiary`, never `--calculator-node-text-color`;
+  - text uses Joy `text-primary` / `text-tertiary`, never `--node-text-color`;
   - controls stay at their normal size, and existing components are reused;
   - a port tied to a row uses the anchor system;
   - the export draws what the screen shows.
@@ -235,7 +235,7 @@ bodies with every leaf box, text line (`Range.getClientRects`) and dot checked:
 | Part | Value |
 | --- | --- |
 | outline | `currentColor` = `var(--joy-palette-text-secondary)` (`#CDD7E1`), `stroke-opacity="0.75"` |
-| body | the root's `fill: var(--calculator-node-accent-color)`, `fill-opacity="0.35"`; a bubble is `fill="none"` |
+| body | the root's `fill: var(--node-accent-color)`, `fill-opacity="0.35"`; a bubble is `fill="none"` |
 | the whole icon | `opacity: 0.6` |
 | effective | outline at 45%, body tint at 21% |
 

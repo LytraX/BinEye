@@ -1,4 +1,4 @@
-// Positioned by the calculator engine through `transform: translate(x, y)`
+// Positioned by the node canvas engine through `transform: translate(x, y)`
 .root {
   position: absolute;
   left: 0;
@@ -9,8 +9,8 @@
 .container {
   width: 100%;
   height: 100%;
-  background-color: var(--calculator-node-background-color);
-  border: 1px solid var(--calculator-node-accent-color);
+  background-color: var(--node-background-color);
+  border: 1px solid var(--node-accent-color);
   border-radius: 0 0 8px 8px;
   border-top: none;
   box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.5);

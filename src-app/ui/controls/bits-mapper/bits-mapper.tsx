@@ -315,18 +315,14 @@ function BitsMapperComponent({
   return (
     <div ref={containerRef} className={styles.container}>
       {readOnly ? (
-        <canvas
-          ref={canvasRef}
-          aria-label={t('tools.words.bitsCanvasLabel', { bits })}
-          role="img"
-        />
+        <canvas ref={canvasRef} aria-label={t('controls.bitsCanvasLabel', { bits })} role="img" />
       ) : (
         <canvas
           ref={canvasRef}
           onPointerDown={locked ? undefined : handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerLeave={handlePointerLeave}
-          aria-label={t('tools.words.bitsMapperLabel', { bits })}
+          aria-label={t('controls.bitsMapperLabel', { bits })}
           role="application"
         />
       )}

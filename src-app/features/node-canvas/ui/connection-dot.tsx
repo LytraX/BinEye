@@ -66,21 +66,21 @@ function ConnectionDotComponent({
   const tooltip = (isInvalid ? invalidDescription : undefined) ?? description;
 
   const getColor = () => {
-    if (isInvalid) return themeColor('tools.words.sheets.calculator.connections.invalid');
-    if (isActive) return themeColor('tools.words.sheets.calculator.connections.active');
-    if (isHovered) return themeColor('tools.words.sheets.calculator.connections.hover');
+    if (isInvalid) return themeColor('nodeCanvas.connections.invalid');
+    if (isActive) return themeColor('nodeCanvas.connections.active');
+    if (isHovered) return themeColor('nodeCanvas.connections.hover');
     if (type === 'transmitter') {
-      return themeColor('tools.words.sheets.calculator.connections.transmitter');
+      return themeColor('nodeCanvas.connections.transmitter');
     }
     return subType === 'mapper'
-      ? themeColor('tools.words.sheets.calculator.connections.mapper')
-      : themeColor('tools.words.sheets.calculator.connections.receiver');
+      ? themeColor('nodeCanvas.connections.mapper')
+      : themeColor('nodeCanvas.connections.receiver');
   };
 
   // Place the label beside dots on the left/right edges, otherwise above/below
   const getLabelStyle = (): React.CSSProperties => {
     const style: React.CSSProperties = {
-      color: themeColor('tools.words.sheets.calculator.connections.label'),
+      color: themeColor('nodeCanvas.connections.label'),
       opacity: 0.9,
     };
     const edgeOffset = maxRadius + LABEL_OFFSET;

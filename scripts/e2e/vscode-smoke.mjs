@@ -568,7 +568,7 @@ const APP_STATE = `(() => {
     tabs,
     inputs,
     bitFields: document.querySelectorAll('[aria-label^="Bit field"]').length,
-    nodes: document.querySelectorAll('[data-calculator-node]').length,
+    nodes: document.querySelectorAll('[data-node-canvas-node]').length,
     text: document.body.innerText.slice(0, 2000),
   };
 })()`;

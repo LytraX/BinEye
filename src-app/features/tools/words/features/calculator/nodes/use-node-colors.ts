@@ -15,14 +15,14 @@ export function useNodeColors(colorToken: NodeColorToken) {
       ...colors,
       var: {
         definitions: {
-          '--calculator-node-text-color': colors.text,
-          '--calculator-node-background-color': colors.background,
-          '--calculator-node-accent-color': colors.accent,
+          '--node-text-color': colors.text,
+          '--node-background-color': colors.background,
+          '--node-accent-color': colors.accent,
         },
         use: {
-          text: 'var(--calculator-node-text-color)',
-          background: 'var(--calculator-node-background-color)',
-          accent: 'var(--calculator-node-accent-color)',
+          text: 'var(--node-text-color)',
+          background: 'var(--node-background-color)',
+          accent: 'var(--node-accent-color)',
         },
       },
     };

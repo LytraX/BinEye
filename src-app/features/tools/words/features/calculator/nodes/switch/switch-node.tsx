@@ -22,8 +22,8 @@ const SWITCH_SX = {
   '--Switch-trackHeight': '28px',
   '--Switch-thumbSize': '22px',
   [`&.${switchClasses.checked}`]: {
-    '--Switch-trackBackground': 'var(--calculator-node-accent-color)',
-    '&:hover': { '--Switch-trackBackground': 'var(--calculator-node-accent-color)' },
+    '--Switch-trackBackground': 'var(--node-accent-color)',
+    '&:hover': { '--Switch-trackBackground': 'var(--node-accent-color)' },
   },
 } as const;
 
