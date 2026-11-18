@@ -71,8 +71,35 @@ interface Waiter {
 }
 
 interface FileEntry {
-  source: BmFileSource;
+  /** What the worker gets: the source itself, or its path in OPFS (fileForm) */
+  form: { source: BmFileSource } | { opfsPath: string[] };
   size: number;
+}
+
+/**
+ * How a file reaches the worker: the File or the handle itself, or, where the browser can't post
+ * a FileSystemHandle (Safari), the handle's path in the origin's OPFS
+ */
+async function fileForm(
+  source: BmFileSource
+): Promise<{ source: BmFileSource } | { opfsPath: string[] }> {
+  if (source instanceof Blob) return { source };
+  try {
+    structuredClone(source);
+    return { source };
+  } catch {
+    const root = (await navigator.storage.getDirectory()) as FileSystemDirectoryHandle & {
+      resolve(h: FileSystemHandle): Promise<string[] | null>;
+    };
+    const opfsPath = await root.resolve(source);
+    if (!opfsPath) {
+      throw new BmError(
+        'unavailable',
+        "this browser can't give a file handle outside its private file system to the worker"
+      );
+    }
+    return { opfsPath };
+  }
 }
 
 export class WorkerTransport implements BmTransport {
@@ -151,7 +178,8 @@ export class WorkerTransport implements BmTransport {
     if (typeof source === 'string')
       throw new BmError('unavailable', 'the web opens files the user picked, never paths');
     const file = `f${this.nextFile++}`;
-    const m = await this.call(id => ({ t: 'file', id, file, source }));
+    const form = await fileForm(source);
+    const m = await this.call(id => ({ t: 'file', id, file, ...form }));
     const r = m.reply;
     if (r.ok !== true) {
       throw new BmError(
@@ -159,7 +187,7 @@ export class WorkerTransport implements BmTransport {
         text((r.error as Json | undefined)?.message, 'the file was refused')
       );
     }
-    this.files.set(file, { source, size: Number(r.size) });
+    this.files.set(file, { form, size: Number(r.size) });
     return { file, size: Number(r.size) };
   }
 
@@ -341,10 +369,22 @@ export class WorkerTransport implements BmTransport {
       const again = new Promise<Extract<FromWorker, { t: 'reply' }>>(resolve =>
         this.waiters.set(id, { piece: false, resolve })
       );
-      worker.postMessage({ t: 'file', id, file, source: f.source });
+      worker.postMessage({ t: 'file', id, file, ...f.form });
       const fr = await again;
-      if (fr.reply.ok !== true)
-        console.warn(`bitsmixer: ${file} could not be given again`, fr.reply);
+      if (fr.reply.ok !== true) {
+        // The graph names it: without it the new worker can't take the graph. The start fails,
+        // with the reason, and the next call tries again
+        const why = text((fr.reply.error as Json | undefined)?.message, 'refused');
+        if (this.worker === worker) {
+          this.worker = null;
+          worker.terminate();
+        }
+        this.emit({ event: 'engine', state: 'failed', message: `${file}: ${why}` });
+        throw new BmError(
+          'unavailable',
+          `the file ${file} could not be given to the new worker: ${why}`
+        );
+      }
     }
     if (this.worker !== worker)
       throw new BmError('engine-gone', 'the worker ended as it started', { reason: 'crash' });

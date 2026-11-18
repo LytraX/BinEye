@@ -23,6 +23,9 @@ describe('the worker protocol: checkToWorker', () => {
     expect(checkToWorker({ t: 'command', id: 2, cmd: { cmd: 'stats' } })).toBeNull();
     expect(checkToWorker({ t: 'cancel', id: 3, rid: 7 })).toBeNull();
     expect(checkToWorker({ t: 'file', id: 4, file: 'f1', source: new Blob(['x']) })).toBeNull();
+    expect(
+      checkToWorker({ t: 'file', id: 4, file: 'f1', opfsPath: ['a', 'input.b64'] })
+    ).toBeNull();
     expect(checkToWorker({ t: 'test', id: 5, test: 'stall', ms: 100 })).toBeNull();
     expect(checkToWorker({ t: 'bye', id: 6 })).toBeNull();
   });
@@ -60,6 +63,13 @@ describe('the worker protocol: checkToWorker', () => {
       { t: 'file', id: 1, file: '../etc/passwd', source: new Blob() },
     ],
     ['a file that is a path', { t: 'file', id: 1, file: 'f1', source: 'C:\\Windows\\win.ini' }],
+    ['an OPFS path with ..', { t: 'file', id: 1, file: 'f1', opfsPath: ['..', 'x'] }],
+    ['an OPFS path with a slash', { t: 'file', id: 1, file: 'f1', opfsPath: ['a/b'] }],
+    ['an empty OPFS path', { t: 'file', id: 1, file: 'f1', opfsPath: [] }],
+    [
+      'an OPFS path and a source',
+      { t: 'file', id: 1, file: 'f1', opfsPath: ['a'], source: new Blob() },
+    ],
     ['an unknown test', { t: 'test', id: 1, test: 'nope' }],
     ['a stall past a minute', { t: 'test', id: 1, test: 'stall', ms: 120000 }],
   ])('refuses %s', (_name, m) => {

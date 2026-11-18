@@ -3,7 +3,7 @@
 // browser of its own, and writes its results.
 //
 //   node scripts/bitsmixer/web-selftest.mjs --page <dir> --out <out.json> --work <dir>
-//        [--browser chrome|firefox|vscode|none] [--input file|opfs] [--port <n>] [--run <name>]
+//        [--browser chrome|firefox|safari|vscode|none] [--input file|opfs] [--port <n>] [--run <name>]
 //        [--keep-input] [--profile <file.cpuprofile>]
 //
 // - --page: the folder build-web-selftest.mjs made.
@@ -12,8 +12,9 @@
 //   "file" sets the page's file input to the 2 GiB input on disk (generated in --work the first
 //   time), "quota" lowers the origin's quota and resets it (CDP).
 // - Browsers, each with a profile of its own in --work, removed afterwards (its OPFS with it):
-//   chrome is Chrome Beta through CDP (never the stable Chrome); firefox gets --input opfs; none
-//   only serves (Safari on the Mac: something else opens the page). vscode is VS Code Insiders
+//   chrome is Chrome Beta through CDP (never the stable Chrome); firefox gets --input opfs; safari
+//   is a safaridriver session on macOS (its own website data; --input opfs; needs Safari's "Allow
+//   remote automation"); none only serves. vscode is VS Code Insiders
 //   (never the stable VS Code) with a user-data and an extensions folder of its own, the
 //   extension under development (src-vscode), and BINEYE_BM_SELFTEST set: the extension opens the
 //   page in a webview, streams the 2 GiB input from disk into OPFS, writes the results, and quits.
@@ -241,6 +242,60 @@ async function startChrome(url) {
 }
 
 const FIREFOX = 'C:\\Program Files\\Mozilla Firefox\\firefox.exe';
+
+/**
+ * Safari through safaridriver (macOS): a WebDriver session, which keeps its own website data apart
+ * from the user's (a profile of its own), in a window of its own. Needs Safari's "Allow remote
+ * automation". The session's end closes its window; the user's Safari and its windows stay.
+ */
+async function startSafari(url) {
+  const port = 47200 + Math.floor(Math.random() * 500);
+  const driver = spawn('safaridriver', ['-p', String(port)], { stdio: 'ignore' });
+  const base = `http://127.0.0.1:${port}`;
+  const wd = async (method, p, body) => {
+    const r = await fetch(base + p, {
+      method,
+      headers: { 'content-type': 'application/json' },
+      body: body ? JSON.stringify(body) : undefined,
+      signal: AbortSignal.timeout(60_000),
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(`WebDriver ${method} ${p}: ${JSON.stringify(j.value ?? j)}`);
+    return j.value;
+  };
+  let session = null;
+  const t0 = Date.now();
+  while (!session) {
+    try {
+      session = await wd('POST', '/session', {
+        capabilities: { alwaysMatch: { browserName: 'safari' } },
+      });
+    } catch (error) {
+      if (Date.now() - t0 > 30_000) {
+        driver.kill();
+        throw error;
+      }
+      await new Promise(r => setTimeout(r, 500));
+    }
+  }
+  const id = session.sessionId;
+  const version = session.capabilities?.browserVersion ?? '?';
+  // A window of a size that fits the frames' probe, on top
+  await wd('POST', `/session/${id}/window/rect`, { width: 1200, height: 800 }).catch(() => null);
+  await wd('POST', `/session/${id}/url`, { url });
+  return {
+    name: `Safari ${version} (safaridriver)`,
+    async control() {
+      return null;
+    },
+    async close() {
+      await wd('DELETE', `/session/${id}`).catch(e => log(String(e)));
+      driver.kill();
+      await new Promise(r => setTimeout(r, 1000));
+      return driver.exitCode !== null || driver.signalCode !== null;
+    },
+  };
+}
 
 async function startFirefox(url) {
   const profile = path.join(work, `firefox-profile-${runName}`);
@@ -554,6 +609,7 @@ try {
   if (browser === 'chrome') session = await startChrome(url);
   else if (browser === 'firefox') session = await startFirefox(url);
   else if (browser === 'vscode') session = await startVsCode(path.join(work, `vscode-${runName}`));
+  else if (browser === 'safari') session = await startSafari(url);
   else log('no browser started: open the URL above');
   if (session) browserName = session.name;
   log(`browser: ${browserName}`);

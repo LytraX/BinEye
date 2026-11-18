@@ -66,8 +66,18 @@ export type ToWorker =
       pin?: boolean;
     }
   | { t: 'cancel'; id: number; rid: number }
-  /** A file the user picked: a File (read with FileReaderSync) or an OPFS file handle */
-  | { t: 'file'; id: number; file: string; source: Blob | FileSystemFileHandle }
+  /**
+   * A file the user picked: a File (read with FileReaderSync) or an OPFS file handle. Where the
+   * browser can't post a handle (Safari: a FileSystemHandle isn't cloneable there), its path in
+   * the origin's OPFS instead, which the worker opens itself.
+   */
+  | {
+      t: 'file';
+      id: number;
+      file: string;
+      source?: Blob | FileSystemFileHandle;
+      opfsPath?: string[];
+    }
   | { t: 'test'; id: number; test: WorkerTest; ms?: number; name?: string; size?: number }
   /** The worker removes its OPFS folder, releases its lock and closes */
   | { t: 'bye'; id: number };
@@ -142,6 +152,18 @@ export function checkToWorker(m: unknown): string | null {
     case 'file': {
       if (typeof o.file !== 'string' || !/^[A-Za-z0-9_.-]{1,64}$/.test(o.file))
         return 'file: an id of 1..64 letters, digits, _ . -';
+      if (o.opfsPath !== undefined) {
+        const p = o.opfsPath;
+        const ok =
+          o.source === undefined &&
+          Array.isArray(p) &&
+          p.length >= 1 &&
+          p.length <= 32 &&
+          p.every(
+            n => typeof n === 'string' && /^[^/\\\0]{1,255}$/.test(n) && n !== '.' && n !== '..'
+          );
+        return ok ? null : "file: opfsPath is 1..32 names in the origin's OPFS, without a source";
+      }
       const s = o.source;
       const isBlob = typeof Blob !== 'undefined' && s instanceof Blob;
       const isHandle =

@@ -477,15 +477,23 @@ async function openFile(m: Extract<ToWorker, { t: 'file' }>): Promise<Json> {
   let entry: Entry;
   let stamp: string;
   let size: number;
+  if (m.opfsPath) {
+    // A path in the origin's OPFS (a browser that can't post the handle): opened here
+    let dir = root ?? (await navigator.storage.getDirectory());
+    for (const name of m.opfsPath.slice(0, -1)) dir = await dir.getDirectoryHandle(name);
+    m = { ...m, source: await dir.getFileHandle(m.opfsPath[m.opfsPath.length - 1]) };
+  }
   if (m.source instanceof Blob) {
     const f = m.source as Blob & { name?: string; lastModified?: number };
     entry = { kind: 'blob', blob: f };
     size = f.size;
     stamp = fileStamp({ name: f.name ?? m.file, size, lastModified: f.lastModified ?? 0 });
   } else {
-    const handle = m.source;
+    const handle = m.source as FileSystemFileHandle;
     const meta = await handle.getFile();
     // A terminated worker's handle on the same file may stay locked a little (task 103): retry
+    // for up to 10 s. Chrome says NoModificationAllowedError, Safari InvalidStateError; only a
+    // file that isn't there ends it at once.
     let sah: FileSystemSyncAccessHandle | null = null;
     const t0 = performance.now();
     for (;;) {
@@ -493,11 +501,9 @@ async function openFile(m: Extract<ToWorker, { t: 'file' }>): Promise<Json> {
         sah = await syncHandle(handle);
         break;
       } catch (error) {
-        if (
-          (error as Error).name !== 'NoModificationAllowedError' ||
-          performance.now() - t0 > 10000
-        )
-          throw error;
+        if ((error as Error).name === 'NotFoundError' || performance.now() - t0 > 10000) {
+          throw new Error(`the file's sync access handle: ${describe(error)}`);
+        }
         await new Promise(r => setTimeout(r, 5));
       }
     }
