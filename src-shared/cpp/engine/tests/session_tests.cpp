@@ -169,6 +169,32 @@ void runSessionTests(Tally& t, const std::string& spillRoot) {
         t.check(got && text(c.window) == "hello world",
                 "session " + mode + ": requests still work after the refusals");
 
+        // A paused prefix outlives the ticket that asked for it: the session drops each ticket as
+        // it completes, and the next window goes on from the prefix instead of running it again
+        {
+            s.addFile("pre", std::make_shared<GeneratedSource>("base64", 256u << 20, 5), "pre:1");
+            s.command(json::parse(R"({"cmd":"load","graph":{
+                "nodes": { "in": { "type": "input", "value": { "file": "pre" } },
+                           "b64": { "type": "op", "op": "encode.base64.decode" } },
+                "wires": [ { "from": "in.out", "to": "b64.in" } ] } })"));
+            Request p;
+            p.node = "b64";
+            p.length = 64 * 1024;
+            s.request(20, p, 0);
+            bool a = waitFor(s, 20, c, 10000) && c.outcome == Ticket::Outcome::Value;
+            uint64_t runs1 = s.evaluator().counters("b64").runs;
+            p.offset = 512 * 1024; // inside what the first run made, or just past it
+            s.request(21, p, 0);
+            bool b = waitFor(s, 21, c, 10000) && c.outcome == Ticket::Outcome::Value;
+            uint64_t runs2 = s.evaluator().counters("b64").runs;
+            t.check(a && b && runs1 == 1 && runs2 == 1,
+                    "session " + mode + ": a second window of a prefix runs nothing again (runs " +
+                        std::to_string(runs1) + ", then " + std::to_string(runs2) + ")");
+            t.check(s.evaluator().status("b64").state == NodeState::Partial,
+                    "session " + mode + ": the prefix stays paused (partial)");
+            s.removeFile("pre");
+        }
+
         // A cancel completes the request as cancelled
         s.addFile("big", std::make_shared<GeneratedSource>("base64", 1ull << 30, 3), "big:1");
         s.command(json::parse(R"({"cmd":"load","graph":{

@@ -683,6 +683,12 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         auto need = needed();
         for (auto& j : jobs) {
             if (j->phase == Job::Phase::Finished) continue;
+            // A paused prefix run (its wants met, nothing running) stays: its key is still in the
+            // graph (setGraph cancels it otherwise), and the next window of it goes on from where
+            // it stopped. Without this a host that drops each ticket once it has answered (the
+            // desktop's engine process, task 108) lost the prefix, and every later window of the
+            // value computed it again from its start.
+            if (j->phase == Job::Phase::Suspended && j->kind != Job::Kind::Seek) continue;
             bool wanted = false;
             if (j->kind == Job::Kind::Seek) {
                 wanted = tickets.count(j->ticket) != 0;
