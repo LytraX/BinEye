@@ -17,7 +17,9 @@
 // - The spill has a disk cap. When neither memory nor the spill has room, the store calls its
 //   pressure handler (value_pool.h): it drops whole cached values, least recently used first, and
 //   their chunks free their memory and their spill space.
-// - WebAssembly: memory only, behind the same interface (OPFS spill comes with the web host).
+// - WebAssembly: the web worker makes the spill folder, its lock and its file in OPFS before the
+//   store opens (spillFolder), and the store spills there through platform_web.cpp. Without one
+//   (the test runner under Node), memory only.
 #include "errors.h"
 #include "hash.h"
 #include "platform.h"
@@ -136,9 +138,12 @@ private:
 struct StoreConfig {
     uint64_t memoryBudget = 256ull << 20;
     size_t chunkSize = kDefaultChunkSize;
-    bool spill = true;                 // always off in WebAssembly, for now
+    bool spill = true;                 // in WebAssembly, only with a spillFolder
     uint64_t spillLimit = 16ull << 30; // the disk cap
     std::string spillRoot;             // default: the OS's temp folder
+    // A folder its host made for this store, with its lock already held (the web worker, in
+    // OPFS): used as it is, and nothing under spillRoot is swept or named
+    std::string spillFolder;
     // How long a reservation waits for other threads to release memory before it fails
     uint64_t waitMs = 200;
 };

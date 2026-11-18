@@ -10,6 +10,7 @@
 #include <condition_variable>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <mutex>
 #include <thread>
 #include <vector>
@@ -37,7 +38,17 @@ public:
     virtual bool threaded() const = 0;
     // The chunks a slice may use
     virtual size_t sliceChunks() const = 0;
+    // The bytes a slice counts as one of those chunks: 0 for a whole chunk. Smaller on the web,
+    // where one thread does everything and a slice of a slow op (AES-CBC in WebAssembly) on a
+    // whole chunk would hold a window request up too long (ENGINE.md, "Slices").
+    virtual size_t pieceBytes() const { return 0; }
 };
+
+// Called first on every thread a ThreadPoolExecutor starts, before it runs anything. The host sets
+// it, so the engine library stays free of what a host does per thread: the desktop's engine
+// process gives each thread an alternate signal stack, so a stack overflow there still ends in its
+// own crash handler (HOST.md). Set it before the first executor is made; empty: nothing.
+void setThreadStartHook(std::function<void()> hook);
 
 class ThreadPoolExecutor : public Executor {
 public:
@@ -65,12 +76,14 @@ private:
 
 class SlicedExecutor : public Executor {
 public:
-    explicit SlicedExecutor(size_t sliceChunks = 4) : slice_(sliceChunks) {}
+    explicit SlicedExecutor(size_t sliceChunks = 4, size_t pieceBytes = 0)
+        : slice_(sliceChunks ? sliceChunks : 1), piece_(pieceBytes) {}
     void bind(WorkSource* source) override { source_ = source; }
     void unbind() override { source_ = nullptr; }
     void wake() override {}
     bool threaded() const override { return false; }
     size_t sliceChunks() const override { return slice_; }
+    size_t pieceBytes() const override { return piece_; }
     // Runs slices until about `chunks` chunks are used or nothing is left; returns the chunks used
     // (0: nothing to run). The host calls it, then returns to its event loop.
     size_t pump(size_t chunks);
@@ -78,6 +91,7 @@ public:
 private:
     WorkSource* source_ = nullptr;
     size_t slice_;
+    size_t piece_;
 };
 
 } // namespace bm

@@ -1,10 +1,5 @@
-// The platform seams on macOS, Linux and WebAssembly (platform.h).
-//
-// WebAssembly: files are Emscripten's POSIX layer (a host gives it real files under Node, and the
-// web host will put its handles behind the same calls); the store has no spill there yet (OPFS
-// spill comes with the web host), so the folder and lock calls aren't used. Chunk memory comes
-// from a pool, because WebAssembly memory never shrinks and malloc fragments it (task 103).
-#ifndef _WIN32
+// The platform seams on macOS and Linux (platform.h). WebAssembly has its own: platform_web.cpp.
+#if !defined(_WIN32) && !defined(__EMSCRIPTEN__)
 
 #include "platform.h"
 
@@ -13,16 +8,12 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
+#include <sys/mman.h>
+
 #include <cerrno>
 #include <cstdlib>
 #include <filesystem>
-#include <map>
-#include <mutex>
 #include <system_error>
-
-#ifndef __EMSCRIPTEN__
-#include <sys/mman.h>
-#endif
 
 namespace bm::plat {
 
@@ -151,42 +142,6 @@ uint32_t processId() {
     return static_cast<uint32_t>(::getpid());
 }
 
-#ifdef __EMSCRIPTEN__
-
-static std::mutex g_poolMutex;
-static std::map<size_t, std::vector<uint8_t*>> g_pool; // freed chunk buffers, by size
-
-uint8_t* chunkAlloc(size_t n) {
-    {
-        std::lock_guard<std::mutex> l(g_poolMutex);
-        auto& v = g_pool[n];
-        if (!v.empty()) {
-            uint8_t* p = v.back();
-            v.pop_back();
-            return p;
-        }
-    }
-    if (void* p = aligned_alloc(4096, n)) return static_cast<uint8_t*>(p);
-    // The memory is at its maximum: give back the pooled buffers of other sizes, and try again
-    {
-        std::lock_guard<std::mutex> l(g_poolMutex);
-        for (auto& [size, v] : g_pool) {
-            if (size == n) continue;
-            for (uint8_t* q : v) free(q);
-            v.clear();
-        }
-    }
-    return static_cast<uint8_t*>(aligned_alloc(4096, n));
-}
-
-void chunkFree(uint8_t* p, size_t n) {
-    if (!p) return;
-    std::lock_guard<std::mutex> l(g_poolMutex);
-    g_pool[n].push_back(p);
-}
-
-#else
-
 uint8_t* chunkAlloc(size_t n) {
     // Straight from the OS, so a freed chunk's memory is back at once (glibc keeps large freed
     // blocks once its mmap threshold has grown)
@@ -197,8 +152,6 @@ uint8_t* chunkAlloc(size_t n) {
 void chunkFree(uint8_t* p, size_t n) {
     if (p) munmap(p, n);
 }
-
-#endif
 
 } // namespace bm::plat
 

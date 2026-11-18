@@ -4,11 +4,31 @@
 
 namespace bm {
 
+namespace {
+std::mutex g_hookMu;
+std::function<void()> g_threadStart;
+} // namespace
+
+void setThreadStartHook(std::function<void()> hook) {
+    std::lock_guard<std::mutex> l(g_hookMu);
+    g_threadStart = std::move(hook);
+}
+
 ThreadPoolExecutor::ThreadPoolExecutor(size_t threads, size_t sliceChunks)
     : slice_(std::max<size_t>(sliceChunks, 1)) {
     if (threads == 0) threads = std::max<size_t>(2, std::thread::hardware_concurrency());
+    std::function<void()> start;
+    {
+        std::lock_guard<std::mutex> l(g_hookMu);
+        start = g_threadStart;
+    }
     workers_.reserve(threads);
-    for (size_t i = 0; i < threads; ++i) workers_.emplace_back([this] { loop(); });
+    for (size_t i = 0; i < threads; ++i) {
+        workers_.emplace_back([this, start] {
+            if (start) start();
+            loop();
+        });
+    }
 }
 
 ThreadPoolExecutor::~ThreadPoolExecutor() {

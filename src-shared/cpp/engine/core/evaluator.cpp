@@ -92,6 +92,9 @@ struct Stage {
     Progress progress;
     bool begun = false, ended = false;
     uint64_t consumed = 0;
+    // The stage before's output, sealed and not pushed in yet: a slice pushes only up to its
+    // budget, and the rest waits here, in order (ENGINE.md, "Slices")
+    Rope inbox;
 };
 
 struct Job {
@@ -111,6 +114,14 @@ struct Job {
     RunPtr waitingOn;
     bool waitingMain = false; // on the main input's next chunk (else on a whole input)
     size_t keep = SIZE_MAX;   // an edit dropped the stages from here on (applied between slices)
+    // A fused run's flush (a preview's prefix out) and its end go one stage a step, each once the
+    // stages before it have taken their queued input: the stage they're at, SIZE_MAX for none
+    size_t flushAt = SIZE_MAX, endAt = SIZE_MAX;
+    bool flushed = false; // nothing was fed since the last whole flush
+    // Slices of pieces smaller than a chunk: the head's input chunk, held between them while the
+    // job runs. An input's chunk is dropped once nothing pins it (the OS caches the file), and on
+    // the web every read of it is a FileReaderSync read: 4 pieces would read it 4 times.
+    ChunkPin headPin;
     // A seek: one window of stage 0's first output, for one ticket
     uint64_t ticket = 0;
     uint64_t offset = 0, length = 0;
@@ -983,9 +994,19 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         }
         j.stages.resize(j.keep);
         j.keep = SIZE_MAX;
+        if (j.flushAt >= j.stages.size()) j.flushAt = SIZE_MAX;
+        if (j.endAt != SIZE_MAX && j.endAt > j.stages.size()) j.endAt = j.stages.size();
+    }
+
+    // A chain with nothing half done: not begun, or flushed with nothing queued
+    static bool settled(const Job& j) {
+        if (j.kind != Job::Kind::Chain || j.stages.empty() || !j.stages[0]->begun) return true;
+        return j.flushed && j.flushAt == SIZE_MAX && j.endAt == SIZE_MAX && !lastQueued(j);
     }
 
     bool wantsMet(const Job& j) const {
+        // A whole op's output is published only when it ends: once begun, it runs to its end
+        if (j.kind == Job::Kind::Whole && !j.stages.empty() && j.stages[0]->begun) return false;
         for (auto& st : j.stages) {
             for (size_t p = 0; p < st->outs.size(); ++p) {
                 const Run& r = *st->outs[p];
@@ -1084,8 +1105,9 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                 abandon(j, 0, true);
                 return StepResult::Finished;
             }
-            // Nothing asked for yet (a job planned for a value nobody wants all of): don't run
-            if (wantsMet(j)) return StepResult::Suspended;
+            // Nothing asked for yet (a job planned for a value nobody wants all of): don't run. A
+            // begun run first gets its prefix out (stepChain flushes it), then pauses there.
+            if (wantsMet(j) && settled(j)) return StepResult::Suspended;
             int64_t timeMs = -1;
             for (auto& st : j.stages) {
                 if (st->main && st->main->complete) st->mainSize = st->main->produced.size();
@@ -1097,7 +1119,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             // A fused run's time limit is the smallest of its nodes' (one token for the run)
             if (timeMs >= 0 && !j.stages[0]->begun) j.cancel.setDeadline(timeMs);
         }
-        if (whole) return stepWhole(j, used);
+        if (whole) return stepWhole(j, maxChunks, used);
         return stepChain(j, maxChunks, used);
     }
 
@@ -1178,15 +1200,33 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         total.runs++;
     }
 
-    StepResult stepWhole(Job& j, size_t& used) {
+    // A whole op runs in steps of about the slice's chunks (WholeOp::step), so a slice stays short
+    // even on a large input: between them the job goes back to the scheduler, Ready, as a chain's
+    // does between its slices (ENGINE.md, "Slices")
+    StepResult stepWhole(Job& j, size_t maxChunks, size_t& used) {
         Stage& st = *j.stages[0];
+        size_t chunk = store.config().chunkSize;
+        size_t feed = exec.pieceBytes() ? std::min(exec.pieceBytes(), chunk) : chunk;
+        bool resumed = st.begun;
+        uint64_t stepped = 0;
         try {
-            begin(st, false, j.cancel);
-            countRun(st);
+            if (!st.begun) {
+                begin(st, false, j.cancel);
+                countRun(st);
+            }
             auto* op = dynamic_cast<WholeOp*>(st.op.get());
             if (!op) throw std::logic_error(st.spec->id + ": a whole op must be a WholeOp");
             st.ctx->checkCancel();
-            op->run(*st.ctx);
+            uint64_t before = 0;
+            for (auto& s : st.sinks) before += s.written();
+            bool done = op->step(*st.ctx, static_cast<uint64_t>(maxChunks) * feed);
+            uint64_t wrote = 0;
+            for (auto& s : st.sinks) wrote += s.written();
+            stepped = wrote - before;
+            if (!done) {
+                used = slicesUsed(stepped, feed);
+                return StepResult::Ready;
+            }
         } catch (const OpError& e) {
             StageError se = stageError(0, st, e);
             std::lock_guard<std::mutex> l(mu);
@@ -1198,9 +1238,13 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         }
         std::vector<Rope> outs;
         for (auto& s : st.sinks) outs.push_back(s.finish());
-        uint64_t in = 0;
-        for (auto& v : st.pr->inputs) in += v.size();
-        used = static_cast<size_t>(in / store.config().chunkSize) + 1;
+        if (resumed) {
+            used = slicesUsed(stepped, feed);
+        } else { // run in one step: it used its whole input
+            uint64_t in = 0;
+            for (auto& v : st.pr->inputs) in += v.size();
+            used = static_cast<size_t>(in / chunk) + 1;
+        }
         std::lock_guard<std::mutex> l(mu);
         for (size_t p = 0; p < st.outs.size(); ++p) {
             st.outs[p]->produced = std::move(outs[p]);
@@ -1209,24 +1253,50 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         return StepResult::Finished;
     }
 
-    // The pieces each stage sealed since the last cascade: published, and fed to the next stage
+    // The pieces each stage sealed since the last look: published, and queued for the next stage
     struct Pending {
         RunPtr run;
         Rope piece;
     };
 
-    void cascade(Job& j, size_t from, bool flush, std::vector<Pending>& out) {
-        for (size_t i = from; i < j.stages.size(); ++i) {
-            Stage& st = *j.stages[i];
-            if (st.ended && i != from) continue;
-            for (size_t p = 0; p < st.sinks.size(); ++p) {
-                if (flush && !st.ended) st.sinks[p].flush();
-                Rope sealed = st.sinks[p].takeSealed();
-                if (sealed.empty()) continue;
-                out.push_back({st.outs[p], sealed});
-                if (p == 0 && i + 1 < j.stages.size()) push(j, i + 1, sealed);
-            }
+    // Stage i's sealed output (all of it, flushed first if asked): out to be published, and its
+    // first output queued for the next stage
+    void collect(Job& j, size_t i, bool flush, std::vector<Pending>& out) {
+        Stage& st = *j.stages[i];
+        for (size_t p = 0; p < st.sinks.size(); ++p) {
+            if (flush && !st.ended) st.sinks[p].flush();
+            Rope sealed = st.sinks[p].takeSealed();
+            if (sealed.empty()) continue;
+            out.push_back({st.outs[p], sealed});
+            if (p == 0 && i + 1 < j.stages.size()) j.stages[i + 1]->inbox.append(sealed);
         }
+    }
+
+    // A slice's chunks, as the executor counts them: its bytes in pieces, at least 1
+    static size_t slicesUsed(uint64_t spent, size_t feed) {
+        return std::max<size_t>(1, static_cast<size_t>((spent + feed - 1) / feed));
+    }
+
+    // The last stage with queued input, 0 if none (the head has no inbox: it reads its input)
+    static size_t lastQueued(const Job& j) {
+        for (size_t k = j.stages.size(); k-- > 1;) {
+            if (!j.stages[k]->inbox.empty()) return k;
+        }
+        return 0;
+    }
+
+    // Pushes up to `room` bytes of the last queued stage's input into it: the bytes pushed. The
+    // last stage first, so a run's queues stay short.
+    uint64_t drainOne(Job& j, uint64_t room, std::vector<Pending>& pend) {
+        size_t k = lastQueued(j);
+        if (!k) return 0;
+        Stage& st = *j.stages[k];
+        uint64_t n = std::min<uint64_t>(std::max<uint64_t>(room, 1), st.inbox.size());
+        Rope part = st.inbox.slice(0, n);
+        st.inbox = st.inbox.slice(n, st.inbox.size());
+        push(j, k, part);
+        collect(j, k, false, pend);
+        return n;
     }
 
     // Feeds a rope into stage i (its main input)
@@ -1258,33 +1328,50 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         pend.clear();
     }
 
-    // Ends stages [from, n): each one's last output goes to the next before it ends
-    void endFrom(Job& j, size_t from, std::vector<Pending>& pend) {
-        for (size_t i = from; i < j.stages.size(); ++i) {
-            Stage& st = *j.stages[i];
-            if (!st.ended) {
-                auto* op = static_cast<StreamingOp*>(st.op.get());
-                try {
-                    st.ctx->checkCancel();
-                    op->end(*st.ctx);
-                    if (st.mainIndex >= 0) {
-                        const PortSpec& port = st.spec->inputs[st.mainIndex];
-                        checkLength(port.id, port.constraint, st.consumed);
-                    }
-                } catch (const OpError& e) {
-                    throw stageError(i, st, e);
+    // Ends stage i: its op's end, then its last output, published and queued for the next
+    void endStage(Job& j, size_t i, std::vector<Pending>& pend) {
+        Stage& st = *j.stages[i];
+        if (!st.ended) {
+            auto* op = static_cast<StreamingOp*>(st.op.get());
+            try {
+                st.ctx->checkCancel();
+                op->end(*st.ctx);
+                if (st.mainIndex >= 0) {
+                    const PortSpec& port = st.spec->inputs[st.mainIndex];
+                    checkLength(port.id, port.constraint, st.consumed);
                 }
-                st.ended = true;
+            } catch (const OpError& e) {
+                throw stageError(i, st, e);
             }
-            for (size_t p = 0; p < st.sinks.size(); ++p) {
-                Rope last = st.sinks[p].finish();
-                if (last.empty()) continue;
-                pend.push_back({st.outs[p], last});
-                if (p == 0 && i + 1 < j.stages.size()) push(j, i + 1, last);
-            }
+            st.ended = true;
+        }
+        for (size_t p = 0; p < st.sinks.size(); ++p) {
+            Rope last = st.sinks[p].finish();
+            if (last.empty()) continue;
+            pend.push_back({st.outs[p], last});
+            if (p == 0 && i + 1 < j.stages.size()) j.stages[i + 1]->inbox.append(last);
         }
     }
 
+    // Ends stages [from, n) at once, each after its queued input (a cut's stages after it)
+    void endFrom(Job& j, size_t from, std::vector<Pending>& pend) {
+        for (size_t i = from; i < j.stages.size(); ++i) {
+            Stage& st = *j.stages[i];
+            if (!st.inbox.empty()) {
+                Rope in = std::move(st.inbox);
+                st.inbox = Rope();
+                push(j, i, in);
+                collect(j, i, false, pend);
+            }
+            endStage(j, i, pend);
+        }
+    }
+
+    // A fused run, one slice. Its budget is in bytes pushed into any stage: the slice's chunks at
+    // the executor's piece size (pieceBytes: 256 KiB on the web, a chunk natively), so a slice of
+    // a slow chain stays short (ENGINE.md, "Slices"). What a stage seals waits in the next
+    // stage's inbox; queued input goes first, the last stage first, and the head takes new input
+    // only when nothing is queued. A preview's flush and the run's end go one stage at a time.
     StepResult stepChain(Job& j, size_t maxChunks, size_t& used) {
         std::vector<Pending> pend;
         try {
@@ -1305,21 +1392,63 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                 }
             }
             size_t chunk = store.config().chunkSize;
-            while (used < maxChunks) {
-                Rope piece;
-                bool preview;
+            size_t feed = exec.pieceBytes() ? std::min(exec.pieceBytes(), chunk) : chunk;
+            uint64_t budget = static_cast<uint64_t>(std::max<size_t>(maxChunks, 1)) * feed;
+            uint64_t spent = 0;
+            size_t n = j.stages.size();
+            for (;;) {
                 {
                     std::lock_guard<std::mutex> l(mu);
                     publishAll(pend);
                     if (j.cancel.cancelled()) throw Cancelled();
+                }
+                if (spent >= budget) break;
+                // Queued input first
+                if (lastQueued(j)) {
+                    spent += drainOne(j, budget - spent, pend);
+                    continue;
+                }
+                // A flush under way: the next stage's partial chunk out, once the ones before it
+                // have taken their input
+                if (j.flushAt != SIZE_MAX) {
+                    collect(j, j.flushAt, true, pend);
+                    if (++j.flushAt >= n) {
+                        j.flushAt = SIZE_MAX;
+                        j.flushed = true;
+                    }
+                    continue;
+                }
+                // The end under way: the next stage ends, after its queued input
+                if (j.endAt != SIZE_MAX) {
+                    if (j.endAt < n) {
+                        endStage(j, j.endAt++, pend);
+                        continue;
+                    }
+                    std::lock_guard<std::mutex> l(mu);
+                    publishAll(pend);
+                    for (auto& st : j.stages) {
+                        for (auto& r : st->outs) finishRun(r, st.get());
+                    }
+                    j.headPin.reset();
+                    used = slicesUsed(spent, feed);
+                    return StepResult::Finished;
+                }
+                Rope piece;
+                bool preview = false, whole = false;
+                {
+                    std::lock_guard<std::mutex> l(mu);
+                    preview = j.stages.back()->outs[0]->want != kAll;
                     if (wantsMet(j)) {
                         // Out with the prefix asked for, then pause
-                        std::vector<Pending> more;
-                        cascade(j, 0, true, more);
-                        publishAll(more);
+                        if (!j.flushed) {
+                            j.flushAt = 0;
+                            continue;
+                        }
+                        publishAll(pend);
+                        j.headPin.reset();
+                        used = slicesUsed(spent, feed);
                         return StepResult::Suspended;
                     }
-                    preview = j.stages.back()->outs[0]->want != kAll;
                     Stage& head = *j.stages[0];
                     RunPtr src = head.main;
                     if (!src) {
@@ -1330,36 +1459,46 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                         uint64_t end =
                             std::min(src->produced.pieceStart(k) + src->produced.piece(k).length,
                                      j.fed + chunk);
-                        piece = src->produced.slice(j.fed, end);
+                        // Cut at what's left of the budget; a preview's flush comes where the
+                        // whole piece ends, as it did with a chunk a slice
+                        uint64_t cut = j.fed + std::min<uint64_t>(feed, budget - spent);
+                        whole = end <= cut;
+                        piece = src->produced.slice(j.fed, std::min(end, cut));
                     } else if (!src->complete) {
                         // Ask upstream for the next chunk, with what's done so far out first
-                        std::vector<Pending> more;
-                        if (preview) cascade(j, 0, true, more);
-                        publishAll(more);
+                        if (preview && !j.flushed) {
+                            j.flushAt = 0;
+                            continue;
+                        }
+                        publishAll(pend);
                         raiseWant(src, j.fed + chunk, j.priority);
                         j.waitingOn = src;
                         j.waitingMain = true;
                         src->waiters.push_back(jobOf(j));
+                        j.headPin.reset();
+                        used = slicesUsed(spent, feed);
                         return StepResult::Waiting;
                     }
                     if (piece.empty()) {
                         // The input has ended: so does every stage, in order
-                        endFrom(j, 0, pend);
-                        for (auto& p : pend) publish(p.run, p.piece);
-                        pend.clear();
-                        for (auto& st : j.stages) {
-                            for (auto& r : st->outs) finishRun(r, st.get());
-                        }
-                        return StepResult::Finished;
+                        j.endAt = 0;
+                        continue;
                     }
                 }
+                if (feed < chunk && piece.pieceCount() &&
+                    (!j.headPin || j.headPin.chunk() != piece.piece(0).chunk)) {
+                    j.headPin = ChunkPin(piece.piece(0).chunk);
+                }
                 j.fed += piece.size();
+                j.flushed = false;
+                spent += piece.size();
                 push(j, 0, piece);
-                cascade(j, 0, preview, pend);
-                ++used;
+                collect(j, 0, false, pend);
+                if (preview && whole) j.flushAt = 0;
             }
             std::lock_guard<std::mutex> l(mu);
             publishAll(pend);
+            used = slicesUsed(spent, feed);
             return StepResult::Ready;
         } catch (const Cancelled&) {
             std::lock_guard<std::mutex> l(mu);
@@ -1395,13 +1534,9 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         for (size_t p = 0; p < st.sinks.size(); ++p) {
             Rope last = st.sinks[p].finish();
             if (!last.empty()) publish(st.outs[p], last);
-            if (p == 0 && se.index + 1 < j.stages.size()) {
-                try {
-                    push(j, se.index + 1, last);
-                } catch (const StageError& next) {
-                    return stageFailedAfterCut(j, se, next);
-                }
-            }
+            // After what it sealed before: endFrom pushes each stage's queue first
+            if (p == 0 && se.index + 1 < j.stages.size())
+                j.stages[se.index + 1]->inbox.append(last);
         }
         for (auto& r : st.outs) {
             r->cut = true;

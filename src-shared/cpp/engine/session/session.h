@@ -30,8 +30,10 @@ namespace bm {
 
 struct SessionConfig {
     StoreConfig store;
-    size_t threads = 0;  // the thread pool's size; 0: the session's default
-    bool sliced = false; // a SlicedExecutor the host pumps (WebAssembly without threads)
+    size_t threads = 0;     // the thread pool's size; 0: the session's default
+    bool sliced = false;    // a SlicedExecutor the host pumps (WebAssembly without threads)
+    size_t sliceChunks = 4; // the chunks one slice may use (the web worker: 1, ENGINE.md "Slices")
+    size_t pieceBytes = 0;  // a sliced executor's piece (0: a chunk; the web worker: 256 KiB)
 };
 
 // A finished request, as the host answers it

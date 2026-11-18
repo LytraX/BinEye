@@ -40,10 +40,10 @@ std::vector<uint8_t> hexValue(const std::string& s) {
 Session::Session(const SessionConfig& config) {
     store_ = std::make_unique<Store>(config.store);
     if (config.sliced) {
-        exec_ = std::make_unique<SlicedExecutor>();
+        exec_ = std::make_unique<SlicedExecutor>(config.sliceChunks, config.pieceBytes);
     } else {
-        exec_ = std::make_unique<ThreadPoolExecutor>(config.threads ? config.threads
-                                                                    : defaultThreads());
+        exec_ = std::make_unique<ThreadPoolExecutor>(
+            config.threads ? config.threads : defaultThreads(), config.sliceChunks);
     }
     eval_ = std::make_unique<Evaluator>(*store_, *exec_);
     eval_->setListener([this] {

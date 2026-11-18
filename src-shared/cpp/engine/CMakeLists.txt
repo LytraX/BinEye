@@ -16,6 +16,7 @@
 #   bm-engine-tests   the test runner (tests/), native or WebAssembly (run under Node)
 #   bm-engine-bench   the evaluator's benchmarks (native; scripts/bitsmixer/bench-engine.mjs)
 #   bm-engine-wasm    WebAssembly only: the engine alone, for the size report
+#   bm-engine-worker  WebAssembly only: the web worker's engine (WEB.md)
 #   bm-fuzz-<op>      with BM_ENGINE_FUZZ: one libFuzzer + AddressSanitizer target per op
 # With BM_SANITIZE=thread (or address), the engine and its runner are built under that sanitizer.
 #
@@ -146,8 +147,8 @@ endfunction()
 
 set(BM_CORE_SOURCES
   core/cache.cpp core/chunk_sink.cpp core/errors.cpp core/evaluator.cpp core/executor.cpp
-  core/graph.cpp core/hash.cpp core/params.cpp core/platform_posix.cpp core/platform_win.cpp
-  core/rope.cpp core/run.cpp core/store.cpp core/value_pool.cpp)
+  core/graph.cpp core/hash.cpp core/params.cpp core/platform_posix.cpp core/platform_web.cpp
+  core/platform_win.cpp core/rope.cpp core/run.cpp core/store.cpp core/value_pool.cpp)
 
 # xxh3 inline per x86 instruction set (hash_isa.cpp says why)
 set(BM_ISA_OBJECTS "")
@@ -234,6 +235,27 @@ if(EMSCRIPTEN)
     -sNODERAWFS=1 -sENVIRONMENT=node -sALLOW_MEMORY_GROWTH=1 -sMAXIMUM_MEMORY=4GB
     -sINITIAL_MEMORY=64MB -sSTACK_SIZE=2MB -sEXIT_RUNTIME=1)
   set_target_properties(bm-engine-tests PROPERTIES SUFFIX ".js")
+
+  # The web worker's engine (docs/en/architecture/bitsmixer/WEB.md): the session behind a C API,
+  # as an ES module for a worker. One thread, SIMD; at most 512 MB of memory (the store's budget
+  # is memory - 64 MB); a failed malloc returns null (a LimitError), never an abort. The .wasm is
+  # given as bytes through instantiateWasm (Emscripten 7 compiles wasmBinary out, and a blob:
+  # worker in VS Code can't fetch it).
+  add_executable(bm-engine-worker web/worker_main.cpp)
+  bm_settings(bm-engine-worker)
+  target_link_libraries(bm-engine-worker PRIVATE bm_engine_session)
+  set(_bm_worker_exports
+    _bm_init _bm_shutdown _bm_command _bm_request _bm_cancel _bm_take _bm_window_ptr
+    _bm_window_copy _bm_last _bm_pump _bm_busy _bm_status _bm_heap _bm_add_file _bm_test_trap
+    _bm_test_abort _bm_test_fill _bm_test_release _bm_test_stall _bm_test_generate _malloc _free)
+  string(REPLACE ";" "," _bm_worker_exports "${_bm_worker_exports}")
+  target_link_options(bm-engine-worker PRIVATE -O3 --no-entry
+    -sENVIRONMENT=worker -sMODULARIZE=1 -sEXPORT_ES6=1 -sEXPORT_NAME=createBmEngine
+    -sALLOW_MEMORY_GROWTH=1 -sINITIAL_MEMORY=32MB -sMAXIMUM_MEMORY=512MB -sABORTING_MALLOC=0
+    -sSTACK_SIZE=1MB -sFILESYSTEM=0
+    -sEXPORTED_FUNCTIONS=${_bm_worker_exports}
+    -sEXPORTED_RUNTIME_METHODS=HEAPU8,UTF8ToString,stringToNewUTF8)
+  set_target_properties(bm-engine-worker PROPERTIES SUFFIX ".mjs")
 
   # The engine alone, for the size report: a C entry that reaches every op through the table
   add_executable(bm-engine-wasm tests/wasm_size_main.cpp)

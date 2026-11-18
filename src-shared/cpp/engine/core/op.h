@@ -131,6 +131,17 @@ public:
 class WholeOp : public Op {
 public:
     virtual void run(OpContext& ctx) = 0;
+    // The run in steps (ENGINE.md, "Slices"): the evaluator calls step() until it returns true,
+    // each time with a budget of about `bytes` of work, and may run other jobs in between. On the
+    // web one thread does everything, and a window request or a cancel gets in only between
+    // steps, so a step stays short (about 10 ms at 1 MiB chunks). The op keeps its own position
+    // between calls. The default is one step: run() whole. An op that can run long on a large
+    // input (a pass over all of it) overrides this.
+    virtual bool step(OpContext& ctx, uint64_t bytes) {
+        (void)bytes;
+        run(ctx);
+        return true;
+    }
     // A seekable whole op ("seekable": true) reads a window of its first output straight from its
     // input, with no pass; false if it can't for this run
     virtual bool readWindow(OpContext& ctx, uint64_t offset, size_t n, uint8_t* dst) {

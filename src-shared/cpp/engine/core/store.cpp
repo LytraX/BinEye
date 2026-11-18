@@ -112,13 +112,15 @@ ChunkPin ChunkWriter::seal(size_t size) {
 
 Store::Store(const StoreConfig& config) : config_(config) {
 #ifdef __EMSCRIPTEN__
-    config_.spill = false;
+    // Only where the web worker made a folder in OPFS (platform_web.cpp)
+    if (config_.spillFolder.empty()) config_.spill = false;
 #endif
     if (config_.chunkSize == 0) config_.chunkSize = kDefaultChunkSize;
     if (config_.spillRoot.empty()) config_.spillRoot = plat::tempDir();
     stats_.budget = config_.memoryBudget;
     if (config_.spill) {
-        sweepStaleSpill(config_.spillRoot);
+        // A host's own folder: it sweeps and names its folders itself
+        if (config_.spillFolder.empty()) sweepStaleSpill(config_.spillRoot);
         openSpill();
     }
 }
@@ -143,10 +145,15 @@ ChunkPtr Store::adopt(Chunk* c) {
 }
 
 void Store::openSpill() {
-    std::random_device rd;
-    char tag[16];
-    std::snprintf(tag, sizeof tag, "%08x", rd());
-    spillFolder_ = config_.spillRoot + "/bm-spill-" + std::to_string(plat::processId()) + "-" + tag;
+    if (!config_.spillFolder.empty()) {
+        spillFolder_ = config_.spillFolder;
+    } else {
+        std::random_device rd;
+        char tag[16];
+        std::snprintf(tag, sizeof tag, "%08x", rd());
+        spillFolder_ =
+            config_.spillRoot + "/bm-spill-" + std::to_string(plat::processId()) + "-" + tag;
+    }
     plat::makeDir(spillFolder_);
     // The lock marks the folder as alive; the OS drops it when this process ends, crashed or not
     spillLock_ = plat::holdLock(spillFolder_ + "/lock");

@@ -109,8 +109,11 @@ struct Scenario {
 
 class ScenarioRun {
 public:
-    ScenarioRun(const Scenario& sc, Tally& t, bool threads, const std::string& spillRoot)
-        : sc_(sc), t_(t), threads_(threads) {
+    // pieceBytes: a sliced executor that cuts a slice's chunks into pieces of this size (the web
+    // worker's, ENGINE.md "Slices"); 0 for whole chunks
+    ScenarioRun(const Scenario& sc, Tally& t, bool threads, const std::string& spillRoot,
+                size_t pieceBytes = 0)
+        : sc_(sc), t_(t), threads_(threads), pieceBytes_(pieceBytes) {
         StoreConfig c;
         c.memoryBudget = sc.doc.value("budget", uint64_t{256} << 20);
         c.spillRoot = spillRoot;
@@ -123,7 +126,7 @@ public:
         if (threads)
             exec_ = std::make_unique<ThreadPoolExecutor>(4);
         else
-            exec_ = std::make_unique<SlicedExecutor>(4);
+            exec_ = std::make_unique<SlicedExecutor>(pieceBytes ? 1 : 4, pieceBytes);
         ev_ = std::make_unique<Evaluator>(*store_, *exec_);
     }
 
@@ -136,7 +139,7 @@ public:
 
     std::vector<json> run() {
         std::vector<json> lines;
-        std::string mode = threads_ ? "threads" : "sliced";
+        std::string mode = threads_ ? "threads" : pieceBytes_ ? "pieces" : "sliced";
         std::string label = sc_.file + " [" + mode + "]";
         // The load
         try {
@@ -342,6 +345,7 @@ private:
     const Scenario& sc_;
     Tally& t_;
     bool threads_;
+    size_t pieceBytes_ = 0;
     std::unique_ptr<Store> store_;
     std::unique_ptr<Executor> exec_;
     std::unique_ptr<Evaluator> ev_;
@@ -388,6 +392,23 @@ void runGraphScenarios(const std::string& opsDir, const std::string& only,
         } catch (const std::exception& e) {
             t.check(false, sc.file + ": " + e.what());
             continue;
+        }
+        // Slices of one piece of 4 KiB + 17 bytes (the web worker's slices, at a size the
+        // scenarios' small values cut too): the same results as whole chunks
+        try {
+            ScenarioRun r(sc, t, false, spillRoot, 4096 + 17);
+            std::vector<json> pieces = r.run();
+            r.release();
+            t.check(pieces.size() == sliced.size(),
+                    sc.file + ": the same steps with slices of pieces");
+            for (size_t i = 0; i < std::min(pieces.size(), sliced.size()); ++i) {
+                t.check(pieces[i]["result"] == sliced[i]["result"],
+                        sc.file + " / " + sliced[i]["case"].get<std::string>() +
+                            ": slices of pieces give what slices of chunks give\n      " +
+                            pieces[i]["result"].dump() + "\n      " + sliced[i]["result"].dump());
+            }
+        } catch (const std::exception& e) {
+            t.check(false, sc.file + " [pieces]: " + e.what());
         }
 #ifndef __EMSCRIPTEN__
         // The thread pool: the same results as the sliced run

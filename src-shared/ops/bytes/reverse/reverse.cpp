@@ -19,28 +19,40 @@ namespace spec = bm::ops::bytes_order_reverse;
 class Reverse : public WholeOp {
 public:
     void run(OpContext& ctx) override {
-        auto p = spec::readParams(ctx.params);
+        while (!step(ctx, UINT64_MAX)) {
+        }
+    }
+
+    // In steps of about `bytes` of output (op.h): pos_ is where the next step reads back from
+    bool step(OpContext& ctx, uint64_t bytes) override {
         const Value& in = ctx.input(spec::inputs::in);
         ChunkSink& out = ctx.out(spec::outputs::out);
         uint64_t size = in.size();
-        auto unit = static_cast<size_t>(p.unit);
-        check(size, unit);
-        if (unit == 1) {
-            reverseBytes(ctx, in, out);
-            return;
+        if (!started_) {
+            auto p = spec::readParams(ctx.params);
+            unit_ = static_cast<size_t>(p.unit);
+            check(size, unit_);
+            pos_ = size;
+            started_ = true;
+        }
+        uint64_t stop = bytes >= pos_ ? 0 : pos_ - bytes;
+        if (unit_ == 1) {
+            reverseBytes(ctx, in, out, stop);
+            return pos_ == 0;
         }
         // Units of 2 to 64 bytes: a unit can cross a piece boundary, so each is read whole
         uint8_t buf[64];
-        uint64_t done = 0;
-        for (uint64_t pos = size; pos > 0; pos -= unit) {
-            in.read(pos - unit, unit, buf);
-            out.write(buf, unit);
-            done += unit;
-            if ((done & ((1u << 20) - 1)) < unit) {
+        while (pos_ > 0 && pos_ > stop) {
+            in.read(pos_ - unit_, unit_, buf);
+            out.write(buf, unit_);
+            pos_ -= unit_;
+            uint64_t done = size - pos_;
+            if ((done & ((1u << 20) - 1)) < unit_) {
                 ctx.checkCancel();
                 ctx.progress.set(done, size);
             }
         }
+        return pos_ == 0;
     }
 
     bool readWindow(OpContext& ctx, uint64_t offset, size_t n, uint8_t* dst) override {
@@ -72,15 +84,17 @@ private:
         }
     }
 
-    // Unit 1: each pinned piece of the input, from the last, reversed into the sink's chunks
-    static void reverseBytes(OpContext& ctx, const Value& in, ChunkSink& out) {
-        uint64_t size = in.size(), pos = size;
-        while (pos > 0) {
+    // Unit 1: the pinned pieces of the input, from the last, reversed into the sink's chunks, until
+    // pos_ reaches `stop` (a piece is cut there, so a step never runs past its budget)
+    void reverseBytes(OpContext& ctx, const Value& in, ChunkSink& out, uint64_t stop) {
+        uint64_t size = in.size();
+        while (pos_ > stop) {
             ctx.checkCancel();
-            SpanPin span = in.span(pos - 1);
-            // The bytes [span.start(), pos) of this piece, last first
-            auto left = static_cast<size_t>(pos - span.start());
-            const uint8_t* src = span.data() + left;
+            SpanPin span = in.span(pos_ - 1);
+            // The bytes [from, pos_) of this piece, last first
+            uint64_t from = std::max(span.start(), stop);
+            auto left = static_cast<size_t>(pos_ - from);
+            const uint8_t* src = span.data() + (pos_ - span.start());
             while (left) {
                 size_t room;
                 uint8_t* dst = out.space(room);
@@ -89,10 +103,14 @@ private:
                 out.commit(take);
                 left -= take;
             }
-            pos = span.start();
-            ctx.progress.set(size - pos, size);
+            pos_ = from;
+            ctx.progress.set(size - pos_, size);
         }
     }
+
+    bool started_ = false;
+    size_t unit_ = 1;
+    uint64_t pos_ = 0; // the input's bytes [0, pos_) are still to go out
 };
 
 } // namespace
