@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Format (bitsmixer-nodes.md 3.6): clang-format (.clang-format) for the engine's and the ops' C++,
+// Format (bitsmixer-nodes.md 3.6): clang-format (.clang-format) for the engine's, the ops' and the desktop host's C++,
 // prettier for their JSON and TypeScript, the scripts and the workflow. --fix rewrites in place.
 //
 //   node scripts/bitsmixer/check-format.mjs [--fix]
@@ -13,10 +13,19 @@ import { clangFormat, log, parseArgs, run } from './lib/toolchain.mjs';
 const a = parseArgs();
 const files = spawnSync(
   'git',
-  ['ls-files', '--cached', '--others', '--exclude-standard', 'src-shared/cpp', 'src-shared/ops'],
+  [
+    'ls-files',
+    '--cached',
+    '--others',
+    '--exclude-standard',
+    'src-shared/cpp',
+    'src-shared/ops',
+    // The desktop host's BitsMixer code (task 108)
+    'src-bin/bitsmixer',
+  ],
   { cwd: REPO, encoding: 'utf8' }
 ).stdout.split('\n');
-const cpp = files.filter(f => /\.(cpp|h)$/.test(f)).map(f => path.join(REPO, f));
+const cpp = files.filter(f => /\.(cpp|h|mm)$/.test(f)).map(f => path.join(REPO, f));
 
 let failed = 0;
 const cf = clangFormat();

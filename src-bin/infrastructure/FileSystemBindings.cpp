@@ -1,4 +1,7 @@
 #include "FileSystemBindings.h"
+#ifdef BINEYE_HAS_ENGINE
+#include "bitsmixer/Bindings.h"
+#endif
 #include "../utils/BindingGuard.h"
 #include <array>
 #include <filesystem>
@@ -570,7 +573,12 @@ void registerBindings(webview::webview& w) {
             }
         }
 
-        return showOpenDialog(filterName, filterExtensions);
+        std::string result = showOpenDialog(filterName, filterExtensions);
+#ifdef BINEYE_HAS_ENGINE
+        // A file the user picked may go to BitsMixer's engine (HOST.md, "Files")
+        BitsMixerBindings::approvePickedFile(result);
+#endif
+        return result;
     });
 
     // Show save file dialog

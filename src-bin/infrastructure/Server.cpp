@@ -52,7 +52,7 @@ static bool isAllowedHost(const std::string& host, int port) {
 }
 
 /// Initialize the server (routes). Must be called before start().
-void initialize() {
+void initialize(const std::function<void(httplib::Server&)>& extraRoutes) {
     // L1: reject a foreign Host before any route (the storage route included) sees it. serverPort
     // is set by start() before the server thread serves, so it is known by the first request.
     svr.set_pre_routing_handler([](const httplib::Request& req, httplib::Response& res) {
@@ -71,6 +71,7 @@ void initialize() {
 
     // Before the release catch-all route
     HostStorage::registerRoutes(svr);
+    if (extraRoutes) extraRoutes(svr);
 
 #ifdef BINEYE_DEBUG
     isDev = true;

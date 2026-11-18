@@ -1,0 +1,605 @@
+// BitsMixer: the engine process (BinEye --engine), docs/en/architecture/bitsmixer/HOST.md.
+//
+// One reader thread takes the host's frames and answers the synchronous ones; a completer thread
+// answers window requests as they finish (the session's listener wakes it), copying each window
+// into the shared region the request named, and sends status events while work goes on.
+//
+// Everything that comes on the channel is checked: sizes, offsets, regions, types. A bad frame
+// gets an error reply and the engine goes on; only a closed channel, or a host of another
+// protocol version, ends it.
+#include "EngineMain.h"
+
+#include "Channel.h"
+#include "Protocol.h"
+
+#include "core/errors.h"
+#include "core/platform.h"
+#include "core/rope.h"
+#include "session/session.h"
+
+#include <nlohmann/json.hpp>
+
+#include <algorithm>
+#include <atomic>
+#include <chrono>
+#include <condition_variable>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <map>
+#include <memory>
+#include <mutex>
+#include <new>
+#include <string>
+#include <thread>
+#include <vector>
+
+#ifdef _WIN32
+#include <io.h>
+#else
+#include <fcntl.h>
+#include <signal.h>
+#include <sys/mman.h>
+#include <sys/stat.h>
+#include <unistd.h>
+#endif
+#ifdef __linux__
+#include <sys/prctl.h>
+#endif
+#ifdef __APPLE__
+#include <sys/event.h>
+#endif
+
+using json = nlohmann::json;
+using namespace bmproto;
+
+namespace {
+
+using Clock = std::chrono::steady_clock;
+
+struct Region {
+    uint8_t* ptr = nullptr;
+    uint64_t size = 0;
+#ifdef _WIN32
+    HANDLE mapping = nullptr;
+#endif
+};
+
+struct Dest {
+    uint32_t region = 0;
+    uint64_t offset = 0, capacity = 0;
+};
+
+[[noreturn]] void quit(int code) {
+    std::fflush(stderr);
+    std::_Exit(code);
+}
+
+void onNewFailure() {
+    // The OS limit (the job object's, RLIMIT_DATA) or the system refused memory outside the
+    // budget: the host reads this exit code as a limit breach
+    quit(kExitMemory);
+}
+
+bool getU64(const json& j, const char* name, uint64_t& out) {
+    auto it = j.find(name);
+    if (it == j.end() || !it->is_number_unsigned()) {
+        if (it != j.end() && it->is_number_integer() && it->get<int64_t>() >= 0) {
+            out = static_cast<uint64_t>(it->get<int64_t>());
+            return true;
+        }
+        return false;
+    }
+    out = it->get<uint64_t>();
+    return true;
+}
+
+json errorReply(const std::string& code, const std::string& message) {
+    return json{{"ok", false}, {"error", {{"code", code}, {"message", message}}}};
+}
+
+json opErrorReply(const bm::OpError& e) {
+    return json{{"ok", false},
+                {"error",
+                 {{"code", "refused"},
+                  {"key", e.key("")},
+                  {"values", bm::Session::errorJson("", e.values())["values"]}}}};
+}
+
+const char* outcomeName(bm::Ticket::Outcome o) {
+    switch (o) {
+    case bm::Ticket::Outcome::Value:
+        return "value";
+    case bm::Ticket::Outcome::Error:
+        return "error";
+    case bm::Ticket::Outcome::Cancelled:
+        return "cancelled";
+    case bm::Ticket::Outcome::Stale:
+        return "stale";
+    default:
+        return "pending";
+    }
+}
+
+class Engine {
+public:
+    explicit Engine(Channel& ch) : ch_(ch) {}
+
+    int run() {
+        if (!hello()) return kExitProtocol;
+        completer_ = std::thread([this] { completeLoop(); });
+        Frame f;
+        bool tooLarge = false;
+        while (ch_.read(f, tooLarge)) {
+            if (tooLarge) {
+                reply(f.header.id, errorReply("too-large", "the frame is larger than " +
+                                                               std::to_string(kMaxPayload)));
+                continue;
+            }
+            if (f.header.magic != kMagic) {
+                closeHandle(f.handle);
+                reply(f.header.id, errorReply("bad-frame", "the frame's magic is wrong"));
+                continue;
+            }
+            dispatch(f);
+            if (bye_) break;
+        }
+        // The host closed the channel or said bye: nothing more can be answered. Spill files are
+        // delete-on-close or unlinked, and the next store sweeps stale folders.
+        quit(bye_ ? kExitOk : kExitHostGone);
+    }
+
+private:
+    bool hello() {
+        Frame f;
+        bool tooLarge = false;
+        if (!ch_.read(f, tooLarge) || tooLarge || f.header.magic != kMagic ||
+            f.header.kind != static_cast<uint16_t>(Kind::Hello)) {
+            return false;
+        }
+        json h = json::parse(f.payload, nullptr, false);
+        uint64_t protocol = 0;
+        if (h.is_discarded() || !h.is_object() || !getU64(h, "protocol", protocol) ||
+            protocol != kVersion) {
+            reply(f.header.id,
+                  errorReply("protocol", "the engine speaks protocol " + std::to_string(kVersion) +
+                                             ", the host another"));
+            return false;
+        }
+        bm::SessionConfig cfg;
+        uint64_t v = 0;
+        if (getU64(h, "budget", v) && v >= (16u << 20)) cfg.store.memoryBudget = v;
+        if (getU64(h, "spillLimit", v)) cfg.store.spillLimit = v;
+        if (getU64(h, "threads", v) && v <= 256) cfg.threads = static_cast<size_t>(v);
+        if (h.contains("spillRoot") && h["spillRoot"].is_string()) {
+            cfg.store.spillRoot = h["spillRoot"].get<std::string>();
+        }
+        test_ = h.value("test", false);
+        try {
+            session_ = std::make_unique<bm::Session>(cfg);
+        } catch (const std::exception& e) {
+            reply(f.header.id, errorReply("start", e.what()));
+            return false;
+        }
+        session_->setListener([this] {
+            std::lock_guard<std::mutex> l(wakeMu_);
+            wake_ = true;
+            wakeCv_.notify_one();
+        });
+        reply(f.header.id, json{{"ok", true},
+                                {"protocol", kVersion},
+                                {"pid", bm::plat::processId()},
+                                {"budget", cfg.store.memoryBudget}});
+        return true;
+    }
+
+    void reply(uint64_t id, const json& j) { ch_.write(Kind::Reply, id, j.dump()); }
+
+    static void closeHandle(intptr_t h) {
+#ifndef _WIN32
+        if (h >= 0) ::close(static_cast<int>(h));
+#else
+        (void)h;
+#endif
+    }
+
+    void dispatch(Frame& f) {
+        const uint64_t id = f.header.id;
+        json j = json::parse(f.payload, nullptr, false);
+        if (j.is_discarded() || !j.is_object()) {
+            closeHandle(f.handle);
+            reply(id, errorReply("bad-json", "the payload isn't a JSON object"));
+            return;
+        }
+        try {
+            switch (static_cast<Kind>(f.header.kind)) {
+            case Kind::Command:
+                command(id, j);
+                return;
+            case Kind::File:
+                file(id, j, f.handle);
+                return;
+            case Kind::Region:
+                region(id, j, f.handle);
+                return;
+            case Kind::Test:
+                testCommand(id, j);
+                return;
+            case Kind::Bye:
+                bye_ = true;
+                return;
+            default:
+                closeHandle(f.handle);
+                reply(id, errorReply("bad-frame",
+                                     "unknown frame kind " + std::to_string(f.header.kind)));
+                return;
+            }
+        } catch (const bm::OpError& e) {
+            reply(id, opErrorReply(e));
+        } catch (const bm::FormError& e) {
+            reply(id, errorReply("bad-command", e.what()));
+        } catch (const json::exception& e) {
+            reply(id, errorReply("bad-command", e.what()));
+        } catch (const std::exception& e) {
+            reply(id, errorReply("failed", e.what()));
+        }
+    }
+
+    void command(uint64_t id, const json& j) {
+        auto it = j.find("cmd");
+        if (it == j.end() || !it->is_string()) {
+            reply(id, errorReply("bad-command", "a command is { cmd: <name> }"));
+            return;
+        }
+        const std::string cmd = it->get<std::string>();
+        if (cmd == "request") {
+            request(id, j);
+            return;
+        }
+        if (cmd == "cancel") {
+            uint64_t rid = 0;
+            if (!getU64(j, "rid", rid)) throw bm::FormError("cancel needs a rid");
+            reply(id, json{{"ok", true}, {"found", session_->cancel(rid)}});
+            return;
+        }
+        if (cmd == "closeFile") {
+            if (!j.contains("file") || !j["file"].is_string())
+                throw bm::FormError("closeFile needs a file id");
+            reply(id, json{{"ok", true}, {"found", session_->removeFile(j["file"])}});
+            return;
+        }
+        json out = session_->command(j);
+        out["ok"] = true;
+        reply(id, out);
+    }
+
+    // { cmd: "request", node, port?, offset, length, priority?, pin?, region, dst, cap }
+    void request(uint64_t id, const json& j) {
+        bm::Request rq;
+        if (!j.contains("node") || !j["node"].is_string()) throw bm::FormError("request: node");
+        rq.node = j["node"].get<std::string>();
+        if (j.contains("port")) {
+            if (!j["port"].is_string()) throw bm::FormError("request: port must be a string");
+            rq.port = j["port"].get<std::string>();
+        }
+        uint64_t offset = 0, length = 0, region = 0, dst = 0, cap = 0;
+        if (!getU64(j, "offset", offset) || !getU64(j, "length", length) ||
+            !getU64(j, "region", region) || !getU64(j, "dst", dst) || !getU64(j, "cap", cap)) {
+            throw bm::FormError("request: offset, length, region, dst and cap are numbers >= 0");
+        }
+        if (length == 0 || length > cap) throw bm::FormError("request: length must be 1..cap");
+        if (offset > UINT64_MAX - length) throw bm::FormError("request: offset + length overflows");
+        Dest d;
+        {
+            std::lock_guard<std::mutex> l(regionsMu_);
+            auto r = regions_.find(static_cast<uint32_t>(region));
+            if (region > UINT32_MAX || r == regions_.end()) {
+                throw bm::FormError("request: no such region");
+            }
+            if (dst > r->second.size || cap > r->second.size - dst) {
+                throw bm::FormError("request: the destination is outside the region");
+            }
+            d = Dest{static_cast<uint32_t>(region), dst, cap};
+        }
+        if (j.contains("priority")) {
+            if (!j["priority"].is_number_integer()) throw bm::FormError("request: priority");
+            rq.priority = j["priority"].get<int>();
+        }
+        if (j.contains("pin")) {
+            if (!j["pin"].is_boolean()) throw bm::FormError("request: pin must be a bool");
+            rq.pin = j["pin"].get<bool>();
+        }
+        rq.offset = offset;
+        rq.length = length;
+        {
+            std::lock_guard<std::mutex> l(destMu_);
+            if (dests_.count(id)) throw bm::FormError("request: this id is pending already");
+            dests_[id] = d;
+        }
+        session_->request(id, rq, id);
+    }
+
+    // { file: id, stamp } + the handle: Windows, its value in "handle" (duplicated into this
+    // process by the host); POSIX, the descriptor that came with the frame
+    void file(uint64_t id, const json& j, intptr_t fd) {
+        if (!j.contains("file") || !j["file"].is_string() || !j.contains("stamp") ||
+            !j["stamp"].is_string()) {
+            closeHandle(fd);
+            throw bm::FormError("file: { file, stamp }");
+        }
+        bm::plat::File pf;
+#ifdef _WIN32
+        uint64_t hv = 0;
+        if (!getU64(j, "handle", hv) || hv == 0) throw bm::FormError("file: no handle");
+        HANDLE h = reinterpret_cast<HANDLE>(static_cast<uintptr_t>(hv));
+        LARGE_INTEGER size{};
+        if (GetFileType(h) != FILE_TYPE_DISK || !GetFileSizeEx(h, &size)) {
+            throw bm::FormError("file: the handle isn't an open file");
+        }
+        pf.handle = reinterpret_cast<intptr_t>(h);
+        pf.size = static_cast<uint64_t>(size.QuadPart);
+#else
+        struct stat st{};
+        if (fd < 0 || fstat(static_cast<int>(fd), &st) != 0 || !S_ISREG(st.st_mode)) {
+            closeHandle(fd);
+            throw bm::FormError("file: no regular file came with the frame");
+        }
+        pf.handle = fd;
+        pf.size = static_cast<uint64_t>(st.st_size);
+#endif
+        // The size is the OS's for this handle, never the JSON's
+        auto src = bm::FileSource::adopt(pf);
+        session_->addFile(j["file"].get<std::string>(), src, j["stamp"].get<std::string>());
+        reply(id, json{{"ok", true}, {"size", pf.size}});
+    }
+
+    void region(uint64_t id, const json& j, intptr_t fd) {
+        uint64_t rid = 0, size = 0;
+        if (!getU64(j, "region", rid) || !getU64(j, "size", size) || rid == 0 || rid > UINT32_MAX ||
+            size == 0 || size > (1ull << 32)) {
+            closeHandle(fd);
+            throw bm::FormError("region: { region: 1.., size: 1..4 GiB }");
+        }
+        Region r;
+        r.size = size;
+#ifdef _WIN32
+        uint64_t hv = 0;
+        if (!getU64(j, "handle", hv) || hv == 0) throw bm::FormError("region: no handle");
+        HANDLE h = reinterpret_cast<HANDLE>(static_cast<uintptr_t>(hv));
+        void* p = MapViewOfFile(h, FILE_MAP_WRITE, 0, 0, static_cast<SIZE_T>(size));
+        if (!p) {
+            // Not closed: a value that isn't a mapping may be another handle of this process
+            throw bm::FormError("region: the mapping can't be mapped at that size");
+        }
+        r.ptr = static_cast<uint8_t*>(p);
+        r.mapping = h;
+#else
+        struct stat st{};
+        if (fd < 0 || fstat(static_cast<int>(fd), &st) != 0 ||
+            static_cast<uint64_t>(st.st_size) < size) {
+            closeHandle(fd);
+            throw bm::FormError("region: the descriptor is smaller than the size");
+        }
+        void* p = mmap(nullptr, static_cast<size_t>(size), PROT_READ | PROT_WRITE, MAP_SHARED,
+                       static_cast<int>(fd), 0);
+        ::close(static_cast<int>(fd));
+        if (p == MAP_FAILED) throw bm::FormError("region: mmap failed");
+        r.ptr = static_cast<uint8_t*>(p);
+#endif
+        {
+            std::lock_guard<std::mutex> l(regionsMu_);
+            auto old = regions_.find(static_cast<uint32_t>(rid));
+            if (old != regions_.end()) {
+                // A region is replaced only between requests: the host sends it before any
+                // request that names it. Its old mapping is left in place (a request may be
+                // copying into it); it's small and lives as long as the engine.
+                retired_.push_back(old->second);
+            }
+            regions_[static_cast<uint32_t>(rid)] = r;
+        }
+        reply(id, json{{"ok", true}});
+    }
+
+    void testCommand(uint64_t id, const json& j) {
+        if (!test_) {
+            reply(id, errorReply("refused", "test frames need a self-test engine"));
+            return;
+        }
+        std::string what = j.value("test", "");
+        if (what == "crash") {
+            reply(id, json{{"ok", true}});
+            std::this_thread::sleep_for(std::chrono::milliseconds(20));
+            volatile int* p = nullptr;
+            *p = 1; // a real crash, as a hostile file could cause
+            return;
+        }
+        if (what == "alloc") {
+            // Memory outside the budget, as a buggy op could take: the OS limit (or the host's
+            // watchdog on macOS) must end the engine
+            uint64_t bytes = 0;
+            if (!getU64(j, "bytes", bytes)) throw bm::FormError("alloc: bytes");
+            std::vector<std::unique_ptr<uint8_t[]>> blocks;
+            const size_t block = 64u << 20;
+            uint64_t got = 0;
+            while (got < bytes) {
+                std::unique_ptr<uint8_t[]> b(new uint8_t[block]);
+                // Touched page by page, so it's committed and resident (macOS's footprint)
+                for (size_t k = 0; k < block; k += 4096) b[k] = static_cast<uint8_t>(k);
+                blocks.push_back(std::move(b));
+                got += block;
+                std::this_thread::sleep_for(std::chrono::milliseconds(1));
+            }
+            reply(id, json{{"ok", true}, {"allocated", got}});
+            return;
+        }
+        reply(id, errorReply("bad-command", "unknown test"));
+    }
+
+    void completeLoop() {
+        Clock::time_point lastStatus{};
+        bool wasBusy = false;
+        for (;;) {
+            {
+                std::unique_lock<std::mutex> l(wakeMu_);
+                wakeCv_.wait_for(l, std::chrono::milliseconds(100), [this] { return wake_; });
+                wake_ = false;
+            }
+            for (auto& c : session_->takeCompletions()) complete(c);
+            // Status and progress while work goes on, at most 10 a second, and once more when it
+            // stops
+            bool busy = session_->pendingCount() > 0 || !session_->evaluator().idle();
+            auto now = Clock::now();
+            if ((busy && now - lastStatus >= std::chrono::milliseconds(100)) ||
+                (!busy && wasBusy)) {
+                json ev = session_->statusJson();
+                ev["event"] = "status";
+                ch_.write(Kind::Event, 0, ev.dump());
+                lastStatus = now;
+            }
+            wasBusy = busy;
+        }
+    }
+
+    void complete(bm::Completion& c) {
+        Dest d;
+        {
+            std::lock_guard<std::mutex> l(destMu_);
+            auto it = dests_.find(c.rid);
+            if (it == dests_.end()) return;
+            d = it->second;
+            dests_.erase(it);
+        }
+        json r{{"ok", true},
+               {"outcome", outcomeName(c.outcome)},
+               {"state", bm::nodeStateName(c.status.state)}};
+        if (c.outcome == bm::Ticket::Outcome::Value) {
+            uint64_t n = std::min<uint64_t>(c.window.size(), d.capacity);
+            try {
+                uint8_t* base = nullptr;
+                {
+                    std::lock_guard<std::mutex> l(regionsMu_);
+                    auto it = regions_.find(d.region);
+                    if (it != regions_.end() && d.offset + n <= it->second.size)
+                        base = it->second.ptr;
+                }
+                if (!base) throw std::runtime_error("the region is gone");
+                c.window.read(0, static_cast<size_t>(n), base + d.offset);
+                r["length"] = n;
+                r["size"] = c.size;
+                if (!c.status.cutLimit.empty()) {
+                    r["cut"] = json{{"limit", c.status.cutLimit}, {"value", c.status.cutValue}};
+                }
+            } catch (const bm::OpError& e) {
+                r = json{{"ok", true},
+                         {"outcome", "error"},
+                         {"state", "error"},
+                         {"error", bm::Session::errorJson(e.key(""), e.values())}};
+            } catch (const std::exception& e) {
+                r = json{{"ok", true},
+                         {"outcome", "error"},
+                         {"state", "error"},
+                         {"error", {{"key", "engine.errors.ioError"}, {"message", e.what()}}}};
+            }
+        } else if (c.outcome == bm::Ticket::Outcome::Error) {
+            r["error"] =
+                bm::Session::errorJson(c.status.errorKey, c.status.errorValues, c.status.errorNode);
+        }
+        reply(c.rid, r);
+    }
+
+    Channel& ch_;
+    std::unique_ptr<bm::Session> session_;
+    bool test_ = false;
+    bool bye_ = false;
+    std::thread completer_;
+
+    std::mutex wakeMu_;
+    std::condition_variable wakeCv_;
+    bool wake_ = false;
+
+    std::mutex regionsMu_;
+    std::map<uint32_t, Region> regions_;
+    std::vector<Region> retired_;
+
+    std::mutex destMu_;
+    std::map<uint64_t, Dest> dests_;
+};
+
+#ifdef __APPLE__
+// macOS has no parent-death signal: a thread waits for the host's exit
+void watchHost(pid_t host) {
+    std::thread([host] {
+        int kq = kqueue();
+        if (kq < 0) return;
+        struct kevent ev;
+        EV_SET(&ev, host, EVFILT_PROC, EV_ADD | EV_ONESHOT, NOTE_EXIT, 0, nullptr);
+        if (kevent(kq, &ev, 1, nullptr, 0, nullptr) < 0) {
+            // Already gone
+            quit(kExitHostGone);
+        }
+        struct kevent out;
+        if (kevent(kq, nullptr, 0, &out, 1, nullptr) > 0) quit(kExitHostGone);
+    }).detach();
+}
+#endif
+
+} // namespace
+
+int bmEngineMain(int argc, char** argv) {
+    std::set_new_handler(onNewFailure);
+    long hostPid = 0;
+    int channelFd = -1;
+    for (int i = 1; i + 1 < argc; ++i) {
+        std::string a = argv[i];
+        if (a == "--host-pid") hostPid = std::atol(argv[i + 1]);
+        if (a == "--channel") channelFd = std::atoi(argv[i + 1]);
+    }
+#ifdef _WIN32
+    // No error boxes for a crash: the host sees the pipe close and restarts the engine
+    SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX | SEM_NOOPENFILEERRORBOX);
+    // The channel is the pipes the host gave as stdin and stdout. They're duplicated first: the
+    // CRT owns its own stdin and stdout, and reopening those on NUL closes the originals. From
+    // then on nothing else can write into the channel.
+    HANDLE in = nullptr, out = nullptr;
+    HANDLE self = GetCurrentProcess();
+    if (!DuplicateHandle(self, GetStdHandle(STD_INPUT_HANDLE), self, &in, 0, FALSE,
+                         DUPLICATE_SAME_ACCESS) ||
+        !DuplicateHandle(self, GetStdHandle(STD_OUTPUT_HANDLE), self, &out, 0, FALSE,
+                         DUPLICATE_SAME_ACCESS)) {
+        return kExitProtocol;
+    }
+    FILE* ignored = nullptr;
+    freopen_s(&ignored, "NUL", "w", stdout);
+    freopen_s(&ignored, "NUL", "r", stdin);
+    HANDLE nul =
+        CreateFileW(L"NUL", GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE,
+                    nullptr, OPEN_EXISTING, 0, nullptr);
+    SetStdHandle(STD_OUTPUT_HANDLE, nul);
+    SetStdHandle(STD_INPUT_HANDLE, nul);
+    (void)channelFd;
+    (void)hostPid;
+    Channel ch(in, out);
+#else
+    signal(SIGPIPE, SIG_IGN);
+#ifdef __linux__
+    // apport (Ubuntu) added 1.2 s to every crash (task 101), and a core file would hold the
+    // user's data: no dumps. The parent-death signal is set by the host before exec; if the host
+    // died before that, the parent is already another process.
+    prctl(PR_SET_DUMPABLE, 0);
+    if (hostPid > 0 && getppid() != static_cast<pid_t>(hostPid)) return kExitHostGone;
+#endif
+#ifdef __APPLE__
+    if (hostPid > 0) watchHost(static_cast<pid_t>(hostPid));
+#endif
+    if (channelFd < 0) return kExitProtocol;
+    // Nothing else may write into the channel: stdout goes to /dev/null
+    int devnull = ::open("/dev/null", O_RDWR);
+    if (devnull >= 0) {
+        dup2(devnull, 1);
+        ::close(devnull);
+    }
+    Channel ch(channelFd, channelFd);
+#endif
+    Engine engine(ch);
+    return engine.run();
+}

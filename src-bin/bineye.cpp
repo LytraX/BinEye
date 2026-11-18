@@ -1,3 +1,4 @@
+#include <cctype>
 #include <filesystem>
 #include <string>
 // httplib.h before webview.h: on Linux, webview pulls in gtk/X11 headers that define macros
@@ -20,6 +21,12 @@
 #include "system/MacOpenDocuments.h"
 #include "utils/PathUtils.h"
 #include "utils/StringUtils.h"
+#ifdef BINEYE_HAS_ENGINE
+#include "bitsmixer/Bindings.h"
+#include "bitsmixer/EngineHost.h"
+#include "bitsmixer/EngineMain.h"
+#include "bitsmixer/SelfTest.h"
+#endif
 
 #ifdef _WIN32
 #include <shellapi.h>  // CommandLineToArgvW
@@ -119,15 +126,40 @@ void showStartupError(const std::string& message) {
 } // namespace
 
 int main(int argc, char* argv[]) {
+#ifdef BINEYE_HAS_ENGINE
+    // BitsMixer's engine process is BinEye itself (docs/en/architecture/bitsmixer/HOST.md): before
+    // anything of the app, so it opens no log, no server and no window
+    for (int i = 1; i < argc; ++i) {
+        if (std::string(argv[i]) == "--engine") return bmEngineMain(argc, argv);
+    }
+#endif
     // Parse CLI arguments first
 #ifdef _WIN32
     Utf8CommandLine nativeArgs = readCommandLine();
+#ifdef BINEYE_HAS_ENGINE
+    {
+        // BinEye --bm-selftest <out.json>: BitsMixer's self-test, never reached from the UI
+        std::string selfTestOut;
+        if (!nativeArgs.argv.empty() &&
+            BmSelfTest::requested(static_cast<int>(nativeArgs.argv.size()),
+                                  nativeArgs.argv.data(), selfTestOut)) {
+            return BmSelfTest::run(selfTestOut);
+        }
+    }
+#endif
     // The ANSI argv only as the fallback, when CommandLineToArgvW itself fails
     auto cliResult = nativeArgs.argv.empty()
         ? CliArgs::parse(argc, argv)
         : CliArgs::parse(static_cast<int>(nativeArgs.argv.size()), nativeArgs.argv.data());
     std::filesystem::path exe = modulePath();
 #else
+#ifdef BINEYE_HAS_ENGINE
+    {
+        // BinEye --bm-selftest <out.json>: BitsMixer's self-test, never reached from the UI
+        std::string selfTestOut;
+        if (BmSelfTest::requested(argc, argv, selfTestOut)) return BmSelfTest::run(selfTestOut);
+    }
+#endif
     auto cliResult = CliArgs::parse(argc, argv);
     std::filesystem::path exe = std::filesystem::canonical(argv[0]);
 #endif
@@ -161,6 +193,19 @@ int main(int argc, char* argv[]) {
     // other platforms have no such event; these calls do nothing there.
     MacOpenDocuments::install();
 
+#ifdef BINEYE_HAS_ENGINE
+    // BitsMixer: its custom scheme must exist before the webview does (macOS, Linux). Only the
+    // app's page may use it. Nothing starts until the page sends its first command.
+    BitsMixerBindings::Options bmOptions;
+    {
+        auto origin = url.substr(0, url.find('/', url.find("://") + 3));
+        for (auto& c : origin) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+        bmOptions.appOrigin = origin;
+        bmOptions.serverOrigin = "http://localhost:" + std::to_string(Server::serverPort);
+    }
+    BitsMixerBindings::prepareScheme(bmOptions);
+#endif
+
     // The debug flag reaches the web engine: on Windows it is put_AreDevToolsEnabled (fork
     // win32_edge.hh). A release window that opens a console on F12 is an entry point for anyone
     // with the app open - DevTools is for debug builds only (task 68, M2).
@@ -180,6 +225,11 @@ int main(int argc, char* argv[]) {
     // Register external URL bindings
     ExternalUrlBindings::registerBindings(w);
 
+#ifdef BINEYE_HAS_ENGINE
+    // BitsMixer's bindings (src-bin/bitsmixer/Bindings.h)
+    BitsMixerBindings::registerBindings(w, bmOptions);
+#endif
+
     // A document the Finder handed over during launch opens like one from argv (macOS only)
     MacOpenDocuments::mergeStartupFile(cliResult);
 
@@ -198,6 +248,11 @@ int main(int argc, char* argv[]) {
     w.set_size(800, 600, WEBVIEW_HINT_NONE); // Set actual size
     w.run();
 
+#ifdef BINEYE_HAS_ENGINE
+    // Nothing of BitsMixer's may reach the window once it starts to go; the engine ends with it
+    BitsMixerBindings::detach();
+    bmhost::EngineHost::instance().shutdown();
+#endif
     Console::shutdown();
     Server::stop();
 

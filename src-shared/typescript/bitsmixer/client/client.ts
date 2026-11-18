@@ -1,0 +1,289 @@
+/**
+ * BitsMixer's client: the one interface the UI uses, over any transport (docs/en/architecture/
+ * bitsmixer/HOST.md, "The client API").
+ *
+ * - load and edit send the graph; request asks for a window of a node's output and gives its
+ *   bytes; status, and the events, give each node's state and progress.
+ * - A window larger than the transport carries in one piece is asked as a series of pieces (bulk
+ *   never goes as one large reply, 14.5.1).
+ * - When the engine stops (a crash, a kill, a limit), every pending request ends with a BmError
+ *   of code "engine-gone", and the page stays usable. The next call starts a new engine: the
+ *   client sends it the graph and the edits again first, and says so with a "restart" event.
+ */
+import { BmError, errorOfReply } from './errors';
+import { splitWindow } from './framing';
+import type {
+  BmClientEvent,
+  BmEdit,
+  BmEngineEvent,
+  BmFileRef,
+  BmGoneReason,
+  BmGraph,
+  BmNodeState,
+  BmNodeStatus,
+  BmRequest,
+  BmRequestOptions,
+  BmTransport,
+  BmWindow,
+} from './types';
+
+interface Pending {
+  reject: (e: BmError) => void;
+}
+
+function concat(parts: Uint8Array[]): Uint8Array {
+  if (parts.length === 1) return parts[0];
+  const n = parts.reduce((s, p) => s + p.byteLength, 0);
+  const out = new Uint8Array(n);
+  let o = 0;
+  for (const p of parts) {
+    out.set(p, o);
+    o += p.byteLength;
+  }
+  return out;
+}
+
+export class BmClient {
+  private readonly transport: BmTransport;
+  private readonly listeners = new Set<(e: BmClientEvent) => void>();
+  private readonly unsubscribe: () => void;
+  private readonly pending = new Map<number, Pending>();
+  private nextId = 1;
+  private graph: BmGraph | null = null;
+  private edits: BmEdit[] = [];
+  private gen = 0;
+  private needsReplay = false;
+  private replaying: Promise<void> | null = null;
+  private enginePid = 0;
+  private restartCount = 0;
+  private disposed = false;
+
+  constructor(transport: BmTransport) {
+    this.transport = transport;
+    this.unsubscribe = transport.onEvent(e => this.onEngineEvent(e));
+  }
+
+  /** The transport's name ("shared-buffer", "scheme", ...) */
+  get route(): string {
+    return this.transport.kind;
+  }
+
+  /** The graph's generation the engine last answered with */
+  get generation(): number {
+    return this.gen;
+  }
+
+  get restarts(): number {
+    return this.restartCount;
+  }
+
+  /** The number of requests not finished yet */
+  get pendingCount(): number {
+    return this.pending.size;
+  }
+
+  on(listener: (e: BmClientEvent) => void): () => void {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+
+  /** Sends a new graph; its generation */
+  async load(graph: BmGraph): Promise<number> {
+    await this.ready();
+    const r = await this.command({ cmd: 'load', graph });
+    this.graph = JSON.parse(JSON.stringify(graph)) as BmGraph;
+    this.edits = [];
+    this.gen = Number(r.generation);
+    return this.gen;
+  }
+
+  /** One edit; the new generation. A refused edit throws, and the graph stays as it was. */
+  async edit(edit: BmEdit): Promise<number> {
+    if (!this.graph) throw new BmError('bad-command', 'no graph loaded');
+    await this.ready();
+    const r = await this.command({ cmd: 'edit', edit });
+    this.edits.push(JSON.parse(JSON.stringify(edit)) as BmEdit);
+    this.gen = Number(r.generation);
+    return this.gen;
+  }
+
+  /** Every node's state and progress, or only these nodes' */
+  async status(
+    nodes?: string[]
+  ): Promise<{ generation: number; nodes: Record<string, BmNodeStatus> }> {
+    await this.ready();
+    const r = await this.command(nodes ? { cmd: 'status', nodes } : { cmd: 'status' });
+    return { generation: Number(r.generation), nodes: r.nodes as Record<string, BmNodeStatus> };
+  }
+
+  /** The engine's memory and spill numbers */
+  async stats(): Promise<Record<string, unknown>> {
+    await this.ready();
+    return this.command({ cmd: 'stats' });
+  }
+
+  /** Opens a file the user picked, for an input node ({ file: ref.file }) */
+  async openFile(path: string): Promise<BmFileRef> {
+    if (!this.transport.openFile) throw new BmError('unavailable', 'this host opens no files');
+    return this.transport.openFile(path);
+  }
+
+  /**
+   * A window of a node's output: [offset, offset + length), shorter where the value ends. Cut
+   * into the transport's pieces when it's larger than one.
+   */
+  request(
+    node: string,
+    port: string | undefined,
+    offset: number,
+    length: number,
+    options: BmRequestOptions = {}
+  ): BmRequest {
+    const id = this.nextId++;
+    const pieces = splitWindow(offset, length, this.transport.maxPiece);
+    let cancelled = false;
+    let currentRid = 0;
+    let rejectGone: (e: BmError) => void = () => undefined;
+    const gone = new Promise<never>((_, reject) => {
+      rejectGone = reject;
+    });
+    // An unhandled rejection of `gone` alone would be reported: the race below handles it
+    gone.catch(() => undefined);
+    this.pending.set(id, { reject: e => rejectGone(e) });
+
+    const work = (async (): Promise<BmWindow> => {
+      await this.ready();
+      const parts: Uint8Array[] = [];
+      let size: number | null = null;
+      let state: BmNodeState = 'idle';
+      let cut: BmWindow['cut'];
+      for (const p of pieces) {
+        if (cancelled) throw new BmError('cancelled', 'the request was cancelled');
+        currentRid = this.nextId++;
+        const { reply, bytes } = await this.transport.piece({
+          rid: currentRid,
+          node,
+          port,
+          offset: p.offset,
+          length: p.length,
+          priority: options.priority,
+          pin: options.pin,
+        });
+        const err = errorOfReply(reply);
+        if (err) {
+          if (err.code === 'engine-gone') this.markGone();
+          throw err;
+        }
+        parts.push(bytes);
+        size = typeof reply.size === 'number' && reply.size >= 0 ? reply.size : null;
+        state = reply.state ?? 'done';
+        cut = reply.cut;
+        if (bytes.byteLength < p.length) break; // the value ends here
+      }
+      return { bytes: concat(parts), offset, size, state, cut };
+    })();
+
+    const result = Promise.race([work, gone]).finally(() => {
+      this.pending.delete(id);
+      if (options.signal) options.signal.removeEventListener('abort', cancel);
+    });
+    const cancel = (): void => {
+      if (cancelled) return;
+      cancelled = true;
+      if (currentRid) this.transport.cancel(currentRid);
+    };
+    if (options.signal) {
+      if (options.signal.aborted) cancel();
+      else options.signal.addEventListener('abort', cancel);
+    }
+    return { id, result, cancel };
+  }
+
+  dispose(): void {
+    if (this.disposed) return;
+    this.disposed = true;
+    this.unsubscribe();
+    this.failPending('exit');
+    this.transport.dispose();
+  }
+
+  // ---- internals ------------------------------------------------------------------------------
+
+  private emit(e: BmClientEvent): void {
+    for (const l of [...this.listeners]) {
+      try {
+        l(e);
+      } catch (error) {
+        // A listener's bug must not stop the others
+        console.error('bitsmixer: a listener threw', error);
+      }
+    }
+  }
+
+  private async command(cmd: Record<string, unknown>): Promise<Record<string, unknown>> {
+    const r = await this.transport.command(cmd);
+    const err = errorOfReply(r);
+    if (err) {
+      if (err.code === 'engine-gone') this.markGone();
+      throw err;
+    }
+    return r;
+  }
+
+  private markGone(): void {
+    this.needsReplay = true;
+  }
+
+  private failPending(reason: BmGoneReason): void {
+    const all = [...this.pending.values()];
+    this.pending.clear();
+    for (const p of all) {
+      p.reject(new BmError('engine-gone', `the engine stopped (${reason})`, { reason }));
+    }
+  }
+
+  private onEngineEvent(e: BmEngineEvent): void {
+    if (e.event === 'status') {
+      this.emit({ type: 'status', generation: e.generation, nodes: e.nodes });
+      return;
+    }
+    if (e.state === 'gone') {
+      this.markGone();
+      this.failPending(e.reason);
+      this.emit({ type: 'engine-gone', reason: e.reason, exitCode: e.exitCode, detail: { ...e } });
+      return;
+    }
+    if (e.state === 'started') {
+      // Another engine than the one that has our graph: it needs the graph again
+      if (this.enginePid && e.pid !== this.enginePid) this.needsReplay = true;
+      this.enginePid = e.pid;
+      this.emit({ type: 'engine-started', pid: e.pid, startMs: e.startMs, starts: e.starts });
+    }
+  }
+
+  /** Sends the graph and its edits again to a new engine, once, before anything else */
+  private ready(): Promise<void> {
+    if (!this.needsReplay) return this.replaying ?? Promise.resolve();
+    if (!this.replaying) {
+      this.needsReplay = false;
+      this.replaying = this.replay().finally(() => {
+        this.replaying = null;
+      });
+    }
+    return this.replaying;
+  }
+
+  private async replay(): Promise<void> {
+    if (!this.graph) return;
+    try {
+      let r = await this.command({ cmd: 'load', graph: this.graph });
+      for (const edit of this.edits) r = await this.command({ cmd: 'edit', edit });
+      this.gen = Number(r.generation);
+      this.restartCount++;
+      this.emit({ type: 'restart', restarts: this.restartCount, replayed: 1 + this.edits.length });
+    } catch (error) {
+      this.needsReplay = true;
+      throw error;
+    }
+  }
+}

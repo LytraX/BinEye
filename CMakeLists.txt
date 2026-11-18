@@ -20,18 +20,29 @@ include("${CMAKE_SOURCE_DIR}/cmake/BinEyeMacOS.cmake")
 set(CMAKE_OSX_DEPLOYMENT_TARGET "${BINEYE_MACOS_DEPLOYMENT_TARGET}" CACHE STRING
   "The oldest macOS supported (cmake/BinEyeMacOS.cmake)" FORCE)
 
-# BitsMixer's engine library (src-shared/cpp/engine), with its vcpkg feature "engine". Off, the
-# desktop app builds exactly as on master. Set before project(): vcpkg installs the manifest's
+# BitsMixer's engine (src-shared/cpp/engine), with its vcpkg feature "engine", and the desktop
+# host that runs it: BinEye itself started with --engine is the engine process, so the portable
+# exe stays one file and the installers, the MSIX, the snap and the AppImage need nothing new
+# (docs/en/architecture/bitsmixer/HOST.md). Set before project(): vcpkg installs the manifest's
 # features when the toolchain runs there.
-# Off by default until the desktop host links the engine: building a library nothing uses would
-# only slow every desktop build and make it need Node. The engine's own checks build it on its own
-# (scripts/bitsmixer/build-engine.mjs).
-option(BINEYE_ENGINE "Build BitsMixer's engine library (needs Node at build time)" OFF)
+# On by default since the host links it (task 108). It needs Node at build time: the op table's
+# generator and the self-test page's build are Node scripts (BM_NODE, or node on PATH). Off, the
+# app builds without BitsMixer, as before task 108.
+option(BINEYE_ENGINE "Build BitsMixer's engine and its desktop host (needs Node at build time)" ON)
 if(BINEYE_ENGINE)
   list(APPEND VCPKG_MANIFEST_FEATURES engine)
 endif()
 
 project(BinEye VERSION ${BINEYE_VERSION_NUMERIC} LANGUAGES CXX)
+if(BINEYE_ENGINE)
+  # vcpkg's C packages (blake3) ask for C compile features, and the app links them through the
+  # engine: C must be enabled here, not only in the engine's folder
+  enable_language(C)
+  if(APPLE)
+    # BitsMixer's WKURLSchemeHandler (src-bin/bitsmixer/RouteSchemeMac.mm)
+    enable_language(OBJCXX)
+  endif()
+endif()
 
 message(STATUS "Version from package.json: ${BINEYE_VERSION} (numeric ${BINEYE_VERSION_NUMERIC})")
 
@@ -126,6 +137,11 @@ if(WEBVIEW_SOURCE_DIR)
     CACHE PATH "Override webview source with a local checkout")
 endif()
 
+# BitsMixer's route on Windows is WebView2's SharedBuffer, which needs SDK 1.0.1661 or later; the
+# fork's default is 1.0.1150.38 (cmake/webview.cmake). The runtime only needs to be as new (it
+# updates itself); an older one reports "unavailable" to BitsMixer and the rest of the app works.
+set(WEBVIEW_MSWEBVIEW2_VERSION "1.0.2903.40" CACHE STRING "MS WebView2 SDK version" FORCE)
+
 FetchContent_Declare(
   webview
   SOURCE_DIR "${WEBVIEW_SOURCE_DIR}"
@@ -198,6 +214,67 @@ add_executable(BinEye
     src-bin/infrastructure/WindowClose.cpp
 )
 
+# BitsMixer's desktop host (src-bin/bitsmixer, HOST.md): the host side is C++17 like the app; the
+# engine process's entry point is a C++20 library of its own, linked privately, so the engine's
+# C++20 doesn't reach the app's sources (std::filesystem::path::u8string changes type in C++20).
+if(BINEYE_ENGINE)
+  target_sources(BinEye PRIVATE
+    src-bin/bitsmixer/Bindings.cpp
+    src-bin/bitsmixer/EngineHost.cpp
+    src-bin/bitsmixer/Process.cpp
+    src-bin/bitsmixer/SelfTest.cpp
+  )
+  if(WIN32)
+    target_sources(BinEye PRIVATE src-bin/bitsmixer/RouteWebView2.cpp)
+  elseif(APPLE)
+    target_sources(BinEye PRIVATE src-bin/bitsmixer/RouteSchemeMac.mm)
+    set_source_files_properties(src-bin/bitsmixer/RouteSchemeMac.mm PROPERTIES COMPILE_FLAGS "-fobjc-arc")
+  else()
+    target_sources(BinEye PRIVATE src-bin/bitsmixer/RouteSchemeGtk.cpp)
+  endif()
+  target_compile_definitions(BinEye PRIVATE BINEYE_HAS_ENGINE)
+
+  add_library(bineye_bm_engine STATIC src-bin/bitsmixer/EngineMain.cpp)
+  target_compile_features(bineye_bm_engine PRIVATE cxx_std_20)
+  target_include_directories(bineye_bm_engine PRIVATE ${CMAKE_SOURCE_DIR}/src-bin)
+  target_link_libraries(bineye_bm_engine PRIVATE bm_engine_session)
+  if(WIN32)
+    target_compile_definitions(bineye_bm_engine PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN _WIN32_WINNT=0x0A00)
+  endif()
+  if(MSVC)
+    target_compile_options(bineye_bm_engine PRIVATE /utf-8 /permissive-)
+  endif()
+  target_link_libraries(BinEye PRIVATE bineye_bm_engine)
+
+  # The self-test page (BinEye --bm-selftest): the client and the script as ES modules, built by
+  # Node's type stripping into the build folder and embedded; never in dist/, so never on the web
+  set(BM_PAGE_DIR "${CMAKE_BINARY_DIR}/bm-selftest")
+  set(BM_TS_DIR "${CMAKE_SOURCE_DIR}/src-shared/typescript/bitsmixer")
+  file(GLOB BM_PAGE_SOURCES CONFIGURE_DEPENDS
+    "${BM_TS_DIR}/client/*.ts" "${BM_TS_DIR}/selftest/*.ts" "${BM_TS_DIR}/selftest/*.html")
+  list(FILTER BM_PAGE_SOURCES EXCLUDE REGEX "[.]test[.]ts$")
+  set(BM_PAGE_FILES "")
+  foreach(src IN LISTS BM_PAGE_SOURCES)
+    file(RELATIVE_PATH rel "${BM_TS_DIR}" "${src}")
+    string(REGEX REPLACE "[.]ts$" ".js" rel "${rel}")
+    list(APPEND BM_PAGE_FILES "${BM_PAGE_DIR}/${rel}")
+  endforeach()
+  add_custom_command(
+    OUTPUT ${BM_PAGE_FILES}
+    COMMAND "${BM_NODE}" "${CMAKE_SOURCE_DIR}/scripts/bitsmixer/build-selftest-page.mjs" --out "${BM_PAGE_DIR}"
+    DEPENDS ${BM_PAGE_SOURCES} "${CMAKE_SOURCE_DIR}/scripts/bitsmixer/build-selftest-page.mjs"
+    COMMENT "Building BitsMixer's self-test page"
+    VERBATIM)
+  cmrc_add_resource_library(bm_selftest_res
+    ALIAS bm::selftest
+    NAMESPACE bmselftest
+    WHENCE "${BM_PAGE_DIR}"
+    ${BM_PAGE_FILES}
+  )
+  set_target_properties(bm_selftest_res PROPERTIES EXCLUDE_FROM_ALL TRUE)
+  target_link_libraries(BinEye PRIVATE bm::selftest)
+endif()
+
 # On macOS, compile as Objective-C++ to use AppKit
 if(APPLE)
   set_source_files_properties(
@@ -209,6 +286,10 @@ if(APPLE)
     PROPERTIES
     COMPILE_FLAGS "-x objective-c++"
   )
+  if(BINEYE_ENGINE)
+    # The self-test hides its window with AppKit
+    set_source_files_properties(src-bin/bitsmixer/SelfTest.cpp PROPERTIES COMPILE_FLAGS "-x objective-c++")
+  endif()
 endif()
 
 # DevInfo is not needed for portable builds

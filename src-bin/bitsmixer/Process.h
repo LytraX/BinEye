@@ -1,0 +1,79 @@
+#pragma once
+// BitsMixer: the host's side of the engine process, per OS (docs/en/architecture/bitsmixer/
+// HOST.md, "The engine process"): start BinEye --engine with the channel and its limits, kill it,
+// wait for it, and the handles the host gives it (shared regions, opened files).
+//
+// - Windows: a job object per engine, with kill-on-close (the engine dies with the host) and a
+//   ProcessMemoryLimit; its completion port says when the limit was hit. The child inherits only
+//   its two pipe ends.
+// - Linux: PR_SET_PDEATHSIG and RLIMIT_DATA, set between fork and exec; the engine makes itself
+//   non-dumpable. Every other descriptor is closed.
+// - macOS: no rlimit works (task 101): the host's watchdog reads the engine's footprint, and the
+//   engine watches the host's pid. posix_spawn closes every other descriptor.
+#include "Channel.h"
+
+#include <cstdint>
+#include <string>
+#include <vector>
+
+namespace bmhost {
+
+struct EngineProcess {
+    long pid = 0;
+#ifdef _WIN32
+    void* process = nullptr; // HANDLE
+    void* job = nullptr;
+    void* port = nullptr; // the job's completion port
+#endif
+    bmproto::Channel channel;
+};
+
+struct SpawnOptions {
+    std::string exe;          // BinEye itself
+    uint64_t memoryLimit = 0; // the OS limit (0: none)
+    std::vector<std::string> args;
+};
+
+// Starts the engine; `limitNote` says which OS limit applies
+bool spawnEngine(const SpawnOptions& o, EngineProcess& p, std::string& error,
+                 std::string& limitNote);
+void killEngine(EngineProcess& p);
+// Waits up to `ms` for the engine to end: true with its exit code (POSIX: 128 + a signal)
+bool waitEngine(EngineProcess& p, uint32_t ms, int& exitCode);
+// True when the job object reported its memory limit (Windows); false elsewhere
+bool memoryLimitHit(EngineProcess& p);
+// Closes the handles (the process must have ended, or be killed by closing its job)
+void closeEngine(EngineProcess& p);
+
+// The engine's memory as the watchdog measures it (macOS: the physical footprint); 0 elsewhere
+uint64_t footprint(long pid);
+// True where the host's watchdog is the only memory limit (macOS)
+bool watchdogIsTheLimit();
+
+std::string selfExePath();
+long selfPid();
+
+// A handle the engine gets: Windows, its value in the engine's process after DuplicateHandle;
+// POSIX, the descriptor itself, sent with the frame (returned as is)
+intptr_t handleForEngine(EngineProcess& p, intptr_t hostHandle, std::string& error);
+
+// Shared memory both map (the custom scheme's region)
+struct SharedRegion {
+    uint8_t* ptr = nullptr;
+    uint64_t size = 0;
+    intptr_t handle = -1; // a mapping HANDLE, or a descriptor
+};
+bool createRegion(uint64_t size, SharedRegion& r, std::string& error);
+void destroyRegion(SharedRegion& r);
+
+// A file the user picked, opened read-only by the host for the engine (bitsmixer-sources.md 1.2,
+// 7.2): a regular file only. The stamp is its size, its mtime and the OS's file id.
+struct OpenedFile {
+    intptr_t handle = -1;
+    uint64_t size = 0;
+    std::string stamp;
+};
+bool openForEngine(const std::string& utf8Path, OpenedFile& f, std::string& error);
+void closeOpened(OpenedFile& f);
+
+} // namespace bmhost

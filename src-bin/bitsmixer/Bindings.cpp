@@ -1,0 +1,218 @@
+#include "Bindings.h"
+
+#include "EngineHost.h"
+#include "Routes.h"
+
+#include <json-c/json.h>
+
+#include <atomic>
+#include <memory>
+#include <mutex>
+
+namespace BitsMixerBindings {
+
+namespace {
+
+// The first argument of a binding call (the page passes one JSON value), as JSON text
+std::string firstArg(const std::string& req) {
+    json_object* arr = json_tokener_parse(req.c_str());
+    std::string out = "null";
+    if (arr && json_object_get_type(arr) == json_type_array && json_object_array_length(arr) > 0) {
+        json_object* v = json_object_array_get_idx(arr, 0);
+        out = v ? json_object_to_json_string_ext(v, JSON_C_TO_STRING_PLAIN) : "null";
+    }
+    if (arr) json_object_put(arr);
+    return out;
+}
+
+std::string firstString(const std::string& req) {
+    json_object* arr = json_tokener_parse(req.c_str());
+    std::string out;
+    if (arr && json_object_get_type(arr) == json_type_array && json_object_array_length(arr) > 0) {
+        json_object* v = json_object_array_get_idx(arr, 0);
+        if (v && json_object_get_type(v) == json_type_string) out = json_object_get_string(v);
+    }
+    if (arr) json_object_put(arr);
+    return out;
+}
+
+std::string errorJson(const std::string& code, const std::string& message) {
+    json_object* e = json_object_new_object();
+    json_object_object_add(e, "code", json_object_new_string(code.c_str()));
+    json_object_object_add(e, "message", json_object_new_string(message.c_str()));
+    json_object* r = json_object_new_object();
+    json_object_object_add(r, "ok", json_object_new_boolean(false));
+    json_object_object_add(r, "error", e);
+    std::string s = json_object_to_json_string_ext(r, JSON_C_TO_STRING_PLAIN);
+    json_object_put(r);
+    return s;
+}
+
+std::mutex testMu;
+TestHandler testHandler;
+std::shared_ptr<std::atomic<bool>> g_alive;
+
+} // namespace
+
+void detach() {
+    std::shared_ptr<std::atomic<bool>> alive;
+    {
+        std::lock_guard<std::mutex> l(testMu);
+        alive = g_alive;
+        testHandler = nullptr;
+    }
+    if (alive) alive->store(false);
+    bmhost::EngineHost::instance().setEventListener({});
+}
+
+void setTestHandler(TestHandler handler) {
+    std::lock_guard<std::mutex> l(testMu);
+    testHandler = std::move(handler);
+}
+
+void approvePickedFile(const std::string& dialogResultJson) {
+    json_object* o = json_tokener_parse(dialogResultJson.c_str());
+    if (!o) return;
+    json_object *ok = nullptr, *path = nullptr;
+    if (json_object_object_get_ex(o, "success", &ok) && json_object_get_boolean(ok) &&
+        json_object_object_get_ex(o, "path", &path) &&
+        json_object_get_type(path) == json_type_string) {
+        bmhost::EngineHost::instance().approvePath(json_object_get_string(path));
+    }
+    json_object_put(o);
+}
+
+void prepareScheme(const Options& options) {
+    BitsMixerRoutes::prepareScheme(options);
+}
+
+void registerBindings(webview::webview& w, const Options& options) {
+    auto& host = bmhost::EngineHost::instance();
+    webview::webview* wp = &w;
+
+    // Events: from the host's threads to the page, on the UI thread. A dispatched call can still
+    // be queued when the window goes (the webview runs its queue in its destructor, after its
+    // browser is released): detach() makes those do nothing.
+    auto alive = std::make_shared<std::atomic<bool>>(true);
+    {
+        std::lock_guard<std::mutex> l(testMu);
+        g_alive = alive;
+    }
+    host.setEventListener([wp, alive](const std::string& json) {
+        if (!alive->load()) return;
+        wp->dispatch([wp, json, alive] {
+            if (!alive->load()) return;
+            wp->eval("window.__bineyeBm && window.__bineyeBm.onEvent(" + json + ")");
+        });
+    });
+
+    w.bind(
+        "__bmInfo",
+        [wp, options](const std::string& id, const std::string&, void*) {
+            std::string info = bmhost::EngineHost::instance().info();
+            json_object* o = json_tokener_parse(info.c_str());
+            if (!o) o = json_object_new_object();
+            json_object_object_add(o, "ok", json_object_new_boolean(true));
+            json_object_object_add(o, "route",
+                                   json_object_new_string(BitsMixerRoutes::routeName()));
+            json_object_object_add(o, "scheme", json_object_new_string(kScheme));
+            json_object_object_add(o, "selfTest", json_object_new_boolean(options.selfTest));
+            std::string s = json_object_to_json_string_ext(o, JSON_C_TO_STRING_PLAIN);
+            json_object_put(o);
+            wp->resolve(id, 0, s);
+        },
+        nullptr);
+
+    w.bind(
+        "__bmCommand",
+        [wp](const std::string& id, const std::string& req, void*) {
+            bmhost::EngineHost::instance().command(
+                firstArg(req), [wp, id](const std::string& reply) { wp->resolve(id, 0, reply); });
+        },
+        nullptr);
+
+    w.bind(
+        "__bmRead",
+        [wp](const std::string& id, const std::string& req, void*) {
+            std::string arg = firstArg(req);
+            json_object* o = json_tokener_parse(arg.c_str());
+            int64_t dst = -1, cap = -1;
+            json_object* v = nullptr;
+            if (o && json_object_object_get_ex(o, "dst", &v)) dst = json_object_get_int64(v);
+            if (o && json_object_object_get_ex(o, "cap", &v)) cap = json_object_get_int64(v);
+            if (o) json_object_put(o);
+            if (dst < 0 || cap <= 0) {
+                wp->resolve(id, 0, errorJson("bad-request", "a read needs dst and cap"));
+                return;
+            }
+            bmhost::EngineHost::instance().requestShared(
+                arg, static_cast<uint64_t>(dst), static_cast<uint64_t>(cap),
+                [wp, id](const std::string& reply) { wp->resolve(id, 0, reply); });
+        },
+        nullptr);
+
+    w.bind(
+        "__bmCancel",
+        [wp](const std::string& id, const std::string& req, void*) {
+            json_object* arr = json_tokener_parse(req.c_str());
+            int64_t rid = 0;
+            if (arr && json_object_get_type(arr) == json_type_array &&
+                json_object_array_length(arr) > 0) {
+                rid = json_object_get_int64(json_object_array_get_idx(arr, 0));
+            }
+            if (arr) json_object_put(arr);
+            if (rid > 0) bmhost::EngineHost::instance().cancel(static_cast<uint64_t>(rid));
+            wp->resolve(id, 0, "{\"ok\":true}");
+        },
+        nullptr);
+
+    w.bind(
+        "__bmOpenFile",
+        [wp](const std::string& id, const std::string& req, void*) {
+            wp->resolve(id, 0, bmhost::EngineHost::instance().openFile(firstString(req)));
+        },
+        nullptr);
+
+    w.bind(
+        "__bmSharedInit",
+        [wp](const std::string& id, const std::string&, void*) {
+            std::string error;
+            uint64_t size = 0;
+            if (BitsMixerRoutes::initSharedBuffer(*wp, size, error)) {
+                wp->resolve(id, 0, "{\"ok\":true,\"size\":" + std::to_string(size) + "}");
+            } else {
+                wp->resolve(id, 0, errorJson("unavailable", error));
+            }
+        },
+        nullptr);
+
+    if (options.selfTest) {
+        w.bind(
+            "__bmTest",
+            [wp](const std::string& id, const std::string& req, void*) {
+                std::string arg = firstArg(req);
+                json_object* o = json_tokener_parse(arg.c_str());
+                std::string op;
+                json_object* v = nullptr;
+                if (o && json_object_object_get_ex(o, "op", &v) &&
+                    json_object_get_type(v) == json_type_string) {
+                    op = json_object_get_string(v);
+                }
+                if (o) json_object_put(o);
+                TestHandler h;
+                {
+                    std::lock_guard<std::mutex> l(testMu);
+                    h = testHandler;
+                }
+                if (!h) {
+                    wp->resolve(id, 0, errorJson("refused", "no self-test"));
+                    return;
+                }
+                h(op, arg,
+                  [wp, id](int status, const std::string& json) { wp->resolve(id, status, json); });
+            },
+            nullptr);
+    }
+}
+
+} // namespace BitsMixerBindings

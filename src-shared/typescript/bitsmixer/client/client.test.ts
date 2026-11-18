@@ -1,0 +1,296 @@
+import { BmClient } from './client';
+import { BmError, errorOfReply } from './errors';
+import type {
+  BmClientEvent,
+  BmEngineEvent,
+  BmGraph,
+  BmPieceReply,
+  BmPieceRequest,
+  BmTransport,
+} from './types';
+
+type Json = Record<string, unknown>;
+
+/** A transport over a fake engine: values are node -> bytes; it records what it was sent */
+class FakeTransport implements BmTransport {
+  readonly kind = 'fake';
+  readonly maxPiece: number;
+  commands: Json[] = [];
+  pieces: BmPieceRequest[] = [];
+  cancels: number[] = [];
+  values: Record<string, Uint8Array> = {};
+  generation = 0;
+  /** A piece that waits until the test lets it go */
+  hold: ((req: BmPieceRequest) => Promise<BmPieceReply | null>) | null = null;
+  refuse: ((cmd: Json) => BmPieceReply | null) | null = null;
+  private listeners = new Set<(e: BmEngineEvent) => void>();
+
+  constructor(maxPiece = 4) {
+    this.maxPiece = maxPiece;
+  }
+
+  command(cmd: Json): Promise<Json> {
+    this.commands.push(cmd);
+    const refused = this.refuse?.(cmd);
+    if (refused) return Promise.resolve(refused as unknown as Json);
+    if (cmd.cmd === 'load' || cmd.cmd === 'edit')
+      return Promise.resolve({ ok: true, generation: ++this.generation });
+    if (cmd.cmd === 'status')
+      return Promise.resolve({ ok: true, generation: this.generation, nodes: {} });
+    return Promise.resolve({ ok: true });
+  }
+
+  async piece(req: BmPieceRequest): Promise<{ reply: BmPieceReply; bytes: Uint8Array }> {
+    this.pieces.push(req);
+    if (this.hold) {
+      const r = await this.hold(req);
+      if (r) return { reply: r, bytes: new Uint8Array(0) };
+    }
+    const v = this.values[req.node];
+    if (!v) {
+      return {
+        reply: {
+          ok: true,
+          outcome: 'error',
+          state: 'error',
+          error: {
+            key: 'engine.errors.graphUnknownNode',
+            values: { node: req.node },
+            node: req.node,
+          },
+        },
+        bytes: new Uint8Array(0),
+      };
+    }
+    const bytes = v.slice(req.offset, req.offset + req.length);
+    return {
+      reply: {
+        ok: true,
+        outcome: 'value',
+        length: bytes.byteLength,
+        size: v.byteLength,
+        state: 'done',
+      },
+      bytes,
+    };
+  }
+
+  cancel(rid: number): void {
+    this.cancels.push(rid);
+  }
+
+  onEvent(listener: (e: BmEngineEvent) => void): () => void {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+
+  emit(e: BmEngineEvent): void {
+    for (const l of this.listeners) l(e);
+  }
+
+  dispose(): void {
+    this.listeners.clear();
+  }
+}
+
+const GRAPH: BmGraph = {
+  nodes: {
+    in: { type: 'input', value: { text: 'aGVsbG8=' } },
+    b64: { type: 'op', op: 'encode.base64.decode' },
+  },
+  wires: [{ from: 'in.out', to: 'b64.in' }],
+};
+
+function bytesOf(s: string): Uint8Array {
+  return new TextEncoder().encode(s);
+}
+
+describe('BmClient', () => {
+  it('loads, edits and tracks the generation', async () => {
+    const t = new FakeTransport();
+    const c = new BmClient(t);
+    expect(await c.load(GRAPH)).toBe(1);
+    expect(await c.edit({ setBypass: { node: 'b64', bypass: true } })).toBe(2);
+    expect(c.generation).toBe(2);
+    expect(t.commands.map(x => x.cmd)).toEqual(['load', 'edit']);
+  });
+
+  it('gives a window, cut into the transport pieces and put together', async () => {
+    const t = new FakeTransport(4);
+    t.values.b64 = bytesOf('hello world');
+    const c = new BmClient(t);
+    await c.load(GRAPH);
+    const w = await c.request('b64', undefined, 1, 9, { priority: 5, pin: true }).result;
+    expect(new TextDecoder().decode(w.bytes)).toBe('ello worl');
+    expect(w.offset).toBe(1);
+    expect(w.size).toBe(11);
+    expect(t.pieces.map(p => [p.offset, p.length])).toEqual([
+      [1, 4],
+      [5, 4],
+      [9, 1],
+    ]);
+    expect(t.pieces.every(p => p.priority === 5 && p.pin === true)).toBe(true);
+  });
+
+  it('stops asking where the value ends', async () => {
+    const t = new FakeTransport(4);
+    t.values.b64 = bytesOf('hello');
+    const c = new BmClient(t);
+    await c.load(GRAPH);
+    const w = await c.request('b64', undefined, 0, 100).result;
+    expect(new TextDecoder().decode(w.bytes)).toBe('hello');
+    expect(t.pieces.length).toBe(2);
+  });
+
+  it("turns a node's error into a BmError with its key and node", async () => {
+    const t = new FakeTransport();
+    const c = new BmClient(t);
+    await c.load(GRAPH);
+    const e = (await c.request('nope', undefined, 0, 4).result.catch(x => x)) as BmError;
+    expect(e).toBeInstanceOf(BmError);
+    expect(e.code).toBe('op-error');
+    expect(e.key).toBe('engine.errors.graphUnknownNode');
+    expect(e.node).toBe('nope');
+  });
+
+  it('keeps the graph when the engine refuses a load', async () => {
+    const t = new FakeTransport();
+    const c = new BmClient(t);
+    await c.load(GRAPH);
+    t.refuse = cmd =>
+      cmd.cmd === 'load'
+        ? { ok: false, error: { code: 'refused', key: 'engine.errors.graphCycle', values: {} } }
+        : null;
+    const e = (await c.load({ nodes: {} }).catch(x => x)) as BmError;
+    expect(e.code).toBe('refused');
+    expect(e.key).toBe('engine.errors.graphCycle');
+    expect(c.generation).toBe(1);
+    // The graph sent again after a restart is the one that loaded
+    t.refuse = null;
+    t.emit({ event: 'engine', state: 'gone', reason: 'crash', exitCode: 1, pid: 10 });
+    await c.status();
+    expect(t.commands.filter(x => x.cmd === 'load').pop()?.graph).toEqual(GRAPH);
+  });
+
+  it('cancels the piece in flight, and the request ends as cancelled', async () => {
+    const t = new FakeTransport();
+    t.values.b64 = bytesOf('hello world');
+    let letGo: (r: BmPieceReply) => void = () => undefined;
+    t.hold = () => new Promise(resolve => (letGo = resolve));
+    const c = new BmClient(t);
+    await c.load(GRAPH);
+    const r = c.request('b64', undefined, 0, 4);
+    await new Promise(resolve => setTimeout(resolve, 0));
+    r.cancel();
+    expect(t.cancels).toEqual([t.pieces[0].rid]);
+    letGo({ ok: true, outcome: 'cancelled', state: 'cancelled' });
+    const e = (await r.result.catch(x => x)) as BmError;
+    expect(e.code).toBe('cancelled');
+    expect(c.pendingCount).toBe(0);
+  });
+
+  it('cancels through an AbortSignal', async () => {
+    const t = new FakeTransport();
+    let letGo: (r: BmPieceReply) => void = () => undefined;
+    t.hold = () => new Promise(resolve => (letGo = resolve));
+    const c = new BmClient(t);
+    await c.load(GRAPH);
+    const ac = new AbortController();
+    const r = c.request('b64', undefined, 0, 4, { signal: ac.signal });
+    await new Promise(resolve => setTimeout(resolve, 0));
+    ac.abort();
+    expect(t.cancels.length).toBe(1);
+    letGo({ ok: true, outcome: 'cancelled' });
+    expect(((await r.result.catch(x => x)) as BmError).code).toBe('cancelled');
+  });
+
+  it('ends pending requests when the engine goes, then sends the graph again first', async () => {
+    const t = new FakeTransport();
+    t.values.b64 = bytesOf('hello world');
+    const c = new BmClient(t);
+    const events: BmClientEvent[] = [];
+    c.on(e => events.push(e));
+    await c.load(GRAPH);
+    await c.edit({ setBypass: { node: 'b64', bypass: true } });
+    await c.edit({ setBypass: { node: 'b64', bypass: false } });
+    t.hold = () => new Promise(() => undefined); // never answers: the engine died with it
+    const r = c.request('b64', undefined, 0, 4);
+    await new Promise(resolve => setTimeout(resolve, 0));
+    t.emit({ event: 'engine', state: 'gone', reason: 'limit', exitCode: 3, pid: 10 });
+    const e = (await r.result.catch(x => x)) as BmError;
+    expect(e.code).toBe('engine-gone');
+    expect(e.reason).toBe('limit');
+    expect(events.some(x => x.type === 'engine-gone')).toBe(true);
+
+    // The next request: the load and both edits go first, in order
+    t.hold = null;
+    t.commands = [];
+    const w = await c.request('b64', undefined, 6, 5).result;
+    expect(new TextDecoder().decode(w.bytes)).toBe('world');
+    expect(t.commands.map(x => x.cmd)).toEqual(['load', 'edit', 'edit']);
+    expect((t.commands[1].edit as Json).setBypass).toEqual({ node: 'b64', bypass: true });
+    expect(events.find(x => x.type === 'restart')).toEqual({
+      type: 'restart',
+      restarts: 1,
+      replayed: 3,
+    });
+    expect(c.restarts).toBe(1);
+  });
+
+  it('sends the graph again to an engine it has not seen', async () => {
+    const t = new FakeTransport();
+    const c = new BmClient(t);
+    t.emit({ event: 'engine', state: 'started', pid: 1, startMs: 20, starts: 1 });
+    await c.load(GRAPH);
+    t.emit({ event: 'engine', state: 'started', pid: 2, startMs: 20, starts: 2 });
+    t.commands = [];
+    await c.status();
+    expect(t.commands.map(x => x.cmd)).toEqual(['load', 'status']);
+  });
+
+  it('marks a replay to do when a reply says the engine is gone', async () => {
+    const t = new FakeTransport();
+    const c = new BmClient(t);
+    await c.load(GRAPH);
+    t.hold = () =>
+      Promise.resolve<BmPieceReply>({
+        ok: false,
+        error: { code: 'engine-gone', reason: 'crash', message: 'gone' },
+      });
+    const e = (await c.request('b64', undefined, 0, 1).result.catch(x => x)) as BmError;
+    expect(e.code).toBe('engine-gone');
+    t.hold = null;
+    t.commands = [];
+    await c.status();
+    expect(t.commands.map(x => x.cmd)).toEqual(['load', 'status']);
+  });
+
+  it('forwards status events', () => {
+    const t = new FakeTransport();
+    const c = new BmClient(t);
+    const events: BmClientEvent[] = [];
+    c.on(e => events.push(e));
+    t.emit({
+      event: 'status',
+      generation: 3,
+      nodes: { b64: { state: 'running', done: 5, total: 10 } },
+    });
+    expect(events).toEqual([
+      { type: 'status', generation: 3, nodes: { b64: { state: 'running', done: 5, total: 10 } } },
+    ]);
+  });
+});
+
+describe('errorOfReply', () => {
+  it('maps the host codes and the outcomes', () => {
+    expect(errorOfReply({ ok: true, outcome: 'value' })).toBeNull();
+    expect(errorOfReply({ ok: true, generation: 1 })).toBeNull();
+    expect(errorOfReply({ ok: true, outcome: 'stale' })?.code).toBe('stale');
+    expect(errorOfReply({ ok: false, error: { code: 'bad-json' } })?.code).toBe('bad-command');
+    expect(errorOfReply({ ok: false, error: { code: 'not-approved' } })?.code).toBe('refused');
+    expect(errorOfReply({ ok: false, error: { code: 'something-new' } })?.code).toBe('transport');
+    const gone = errorOfReply({ ok: false, error: { code: 'engine-gone', reason: 'killed' } });
+    expect(gone?.code).toBe('engine-gone');
+    expect(gone?.reason).toBe('killed');
+  });
+});

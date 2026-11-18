@@ -1,0 +1,184 @@
+/**
+ * BitsMixer's desktop transports (docs/en/architecture/bitsmixer/HOST.md, "The routes"): the
+ * host's bindings carry the commands, and the bytes go by the webview's route.
+ * - WebView2: the SharedBuffer (E). The page cuts it into slots; a read names its slot, and the
+ *   engine writes the window there.
+ * - WKWebView and WebKitGTK: the custom scheme (D), one window of at most 1 MiB per request.
+ *
+ * createDesktopTransport() asks the host which one this webview has.
+ */
+import { BmError, errorOfReply } from './errors';
+import { MAX_SCHEME_PIECE, SlotPool, parseFramedBody, windowUrl } from './framing';
+import type { BmEngineEvent, BmFileRef, BmPieceReply, BmPieceRequest, BmTransport } from './types';
+
+type Json = Record<string, unknown>;
+
+/** What the desktop host puts on window (src-bin/bitsmixer/Bindings.h) */
+export interface BmHostWindow {
+  __bmInfo(): Promise<Json>;
+  __bmCommand(cmd: Json): Promise<Json>;
+  __bmRead?(req: Json): Promise<BmPieceReply>;
+  __bmCancel(rid: number): Promise<Json>;
+  __bmOpenFile(path: string): Promise<Json>;
+  __bmSharedInit?(): Promise<Json>;
+  __bineyeBm?: { onEvent(e: BmEngineEvent): void };
+  chrome?: {
+    webview?: {
+      addEventListener(
+        type: 'sharedbufferreceived',
+        fn: (e: { additionalData?: Json; getBuffer(): ArrayBuffer }) => void
+      ): void;
+    };
+  };
+}
+
+/** The shared buffer's slot: 4 MiB, so a 64 MiB buffer holds 16 windows in flight */
+export const SHARED_SLOT = 4 << 20;
+
+/** True when the page runs in the desktop host */
+export function hasDesktopHost(win: unknown = globalThis): win is BmHostWindow {
+  return typeof (win as BmHostWindow).__bmCommand === 'function';
+}
+
+/** The host's events, to every transport's listeners */
+function eventHub(win: BmHostWindow): { add(fn: (e: BmEngineEvent) => void): () => void } {
+  const listeners = new Set<(e: BmEngineEvent) => void>();
+  win.__bineyeBm = {
+    onEvent(e: BmEngineEvent) {
+      for (const l of [...listeners]) l(e);
+    },
+  };
+  return {
+    add(fn) {
+      listeners.add(fn);
+      return () => listeners.delete(fn);
+    },
+  };
+}
+
+abstract class DesktopTransport implements BmTransport {
+  abstract readonly kind: string;
+  abstract readonly maxPiece: number;
+  protected readonly win: BmHostWindow;
+  private readonly hub: { add(fn: (e: BmEngineEvent) => void): () => void };
+
+  constructor(win: BmHostWindow) {
+    this.win = win;
+    this.hub = eventHub(win);
+  }
+
+  command(cmd: Json): Promise<Json> {
+    return this.win.__bmCommand(cmd);
+  }
+
+  abstract piece(req: BmPieceRequest): Promise<{ reply: BmPieceReply; bytes: Uint8Array }>;
+
+  cancel(rid: number): void {
+    void this.win.__bmCancel(rid);
+  }
+
+  onEvent(listener: (e: BmEngineEvent) => void): () => void {
+    return this.hub.add(listener);
+  }
+
+  async openFile(path: string): Promise<BmFileRef> {
+    const r = await this.win.__bmOpenFile(path);
+    const err = errorOfReply(r);
+    if (err) throw err;
+    return { file: String(r.file), size: Number(r.size) };
+  }
+
+  dispose(): void {
+    this.win.__bineyeBm = undefined;
+  }
+}
+
+/** WebView2: the SharedBuffer (E) */
+export class SharedBufferTransport extends DesktopTransport {
+  readonly kind = 'shared-buffer';
+  readonly maxPiece: number;
+  private readonly buffer: ArrayBuffer;
+  private readonly slots: SlotPool;
+
+  private constructor(win: BmHostWindow, buffer: ArrayBuffer) {
+    super(win);
+    this.buffer = buffer;
+    this.slots = new SlotPool(buffer.byteLength, Math.min(SHARED_SLOT, buffer.byteLength));
+    this.maxPiece = this.slots.slotSize;
+  }
+
+  static async create(win: BmHostWindow, timeoutMs = 5000): Promise<SharedBufferTransport> {
+    const webview = win.chrome?.webview;
+    if (!webview || !win.__bmSharedInit || !win.__bmRead) {
+      throw new BmError('unavailable', 'no WebView2 shared buffer here');
+    }
+    const received = new Promise<ArrayBuffer>((resolve, reject) => {
+      const timer = setTimeout(
+        () => reject(new BmError('unavailable', 'the shared buffer never came')),
+        timeoutMs
+      );
+      webview.addEventListener('sharedbufferreceived', e => {
+        if (e.additionalData && e.additionalData.bineyeBm) {
+          clearTimeout(timer);
+          resolve(e.getBuffer());
+        }
+      });
+    });
+    const r = await win.__bmSharedInit();
+    const err = errorOfReply(r);
+    if (err) throw err;
+    return new SharedBufferTransport(win, await received);
+  }
+
+  async piece(req: BmPieceRequest): Promise<{ reply: BmPieceReply; bytes: Uint8Array }> {
+    const slot = await this.slots.acquire();
+    try {
+      const dst = this.slots.offsetOf(slot);
+      const read = this.win.__bmRead?.bind(this.win);
+      if (!read) throw new BmError('unavailable', 'no __bmRead binding');
+      const reply = await read({ ...req, dst, cap: this.slots.slotSize });
+      let bytes = new Uint8Array(0);
+      if (reply.ok && reply.outcome === 'value') {
+        const n = reply.length ?? 0;
+        if (n > this.slots.slotSize) throw new BmError('transport', 'a reply larger than its slot');
+        // Copied out before the slot is given back
+        bytes = new Uint8Array(this.buffer, dst, n).slice();
+      }
+      return { reply, bytes };
+    } finally {
+      this.slots.release(slot);
+    }
+  }
+}
+
+/** WKWebView and WebKitGTK: the custom scheme (D) */
+export class SchemeTransport extends DesktopTransport {
+  readonly kind = 'scheme';
+  readonly maxPiece = MAX_SCHEME_PIECE;
+
+  async piece(req: BmPieceRequest): Promise<{ reply: BmPieceReply; bytes: Uint8Array }> {
+    let body: ArrayBuffer;
+    try {
+      const res = await fetch(windowUrl(req), { cache: 'no-store' });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      body = await res.arrayBuffer();
+    } catch (error) {
+      throw new BmError('transport', `the custom scheme failed: ${String(error)}`);
+    }
+    try {
+      return parseFramedBody(body);
+    } catch (error) {
+      throw new BmError('transport', String(error));
+    }
+  }
+}
+
+/** The transport of the desktop host this page runs in */
+export async function createDesktopTransport(
+  win: unknown = globalThis
+): Promise<SharedBufferTransport | SchemeTransport> {
+  if (!hasDesktopHost(win)) throw new BmError('unavailable', 'not in the desktop host');
+  const info = await win.__bmInfo();
+  if (info.route === 'shared-buffer') return SharedBufferTransport.create(win);
+  return new SchemeTransport(win);
+}

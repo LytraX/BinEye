@@ -1,0 +1,919 @@
+#include "EngineHost.h"
+
+#include "Channel.h"
+#include "Process.h"
+#include "Protocol.h"
+
+#include <json-c/json.h>
+
+#include <atomic>
+#include <chrono>
+#include <cstdio>
+#include <condition_variable>
+#include <cstdlib>
+#include <deque>
+#include <map>
+#include <mutex>
+#include <set>
+#include <thread>
+#include <vector>
+
+namespace bmhost {
+
+using Clock = std::chrono::steady_clock;
+using bmproto::Kind;
+
+namespace {
+
+// ---- JSON (json-c, as the rest of the host) -----------------------------------------------------
+
+struct Json {
+    json_object* o = nullptr;
+    explicit Json(json_object* p = nullptr) : o(p) {}
+    Json(const Json&) = delete;
+    Json& operator=(const Json&) = delete;
+    ~Json() {
+        if (o) json_object_put(o);
+    }
+    static Json parse(const std::string& s) { return Json(json_tokener_parse(s.c_str())); }
+    static Json object() { return Json(json_object_new_object()); }
+    bool isObject() const { return o && json_object_get_type(o) == json_type_object; }
+    json_object* get(const char* k) const {
+        json_object* v = nullptr;
+        return isObject() && json_object_object_get_ex(o, k, &v) ? v : nullptr;
+    }
+    bool has(const char* k) const { return get(k) != nullptr; }
+    std::string str(const char* k, const std::string& def = {}) const {
+        json_object* v = get(k);
+        return v && json_object_get_type(v) == json_type_string ? json_object_get_string(v) : def;
+    }
+    // A non-negative integer; false if missing or of another type
+    bool u64(const char* k, uint64_t& out) const {
+        json_object* v = get(k);
+        if (!v || json_object_get_type(v) != json_type_int) return false;
+        int64_t n = json_object_get_int64(v);
+        if (n < 0) return false;
+        out = static_cast<uint64_t>(n);
+        return true;
+    }
+    Json& set(const char* k, json_object* v) {
+        json_object_object_add(o, k, v);
+        return *this;
+    }
+    Json& set(const char* k, const std::string& v) {
+        return set(k, json_object_new_string(v.c_str()));
+    }
+    Json& set(const char* k, const char* v) { return set(k, json_object_new_string(v)); }
+    Json& setU(const char* k, uint64_t v) {
+        return set(k, json_object_new_int64(static_cast<int64_t>(v)));
+    }
+    Json& setI(const char* k, int64_t v) { return set(k, json_object_new_int64(v)); }
+    Json& setB(const char* k, bool v) { return set(k, json_object_new_boolean(v)); }
+    // Copies member k of another object (a deep copy)
+    Json& copy(const Json& from, const char* k) {
+        json_object* v = from.get(k);
+        if (v) {
+            json_object* c = nullptr;
+            json_object_deep_copy(v, &c, nullptr);
+            set(k, c);
+        }
+        return *this;
+    }
+    std::string dump() const {
+        return o ? json_object_to_json_string_ext(o, JSON_C_TO_STRING_PLAIN) : "null";
+    }
+};
+
+std::string hostError(const std::string& code, const std::string& message,
+                      const std::string& reason = {}, int exitCode = 0) {
+    Json e = Json::object();
+    e.set("code", code).set("message", message);
+    if (!reason.empty()) e.set("reason", reason).setI("exitCode", exitCode);
+    Json r = Json::object();
+    r.setB("ok", false);
+    r.set("error", e.o);
+    e.o = nullptr;
+    return r.dump();
+}
+
+double msSince(Clock::time_point t) {
+    return std::chrono::duration<double, std::milli>(Clock::now() - t).count();
+}
+
+} // namespace
+
+// ---- the host ---------------------------------------------------------------------------------
+
+struct EngineHost::Impl {
+    struct Pending {
+        ReplyFn reply;
+        BytesFn bytes;
+        int slot = -1;
+        uint64_t pageRid = 0;
+    };
+
+    struct Instance {
+        EngineProcess proc;
+        std::thread reader, watchdog;
+        std::map<uint64_t, Pending> pending; // under Impl::mu
+        bool dead = false;
+        std::atomic<bool> killedByHost{false}, killedByWatchdog{false}, stopWatch{false};
+        Clock::time_point killedAt;
+        Clock::time_point spawned;
+        long pid = 0;
+        std::string limitNote;
+    };
+    using InstancePtr = std::shared_ptr<Instance>;
+
+    HostConfig cfg;
+    mutable std::mutex mu;
+    InstancePtr cur;
+    std::vector<InstancePtr> graveyard; // dead engines whose threads are joined later
+    EventFn events;
+    std::atomic<uint64_t> nextId{1};
+    int starts = 0;
+    double lastStartMs = 0;
+
+    // The worker: starts engines and writes frames, in order
+    std::thread worker;
+    std::mutex qmu;
+    std::condition_variable qcv;
+    std::deque<std::function<void()>> queue;
+    bool stopping = false;
+    bool workerStarted = false;
+
+    // Regions
+    SharedRegion scheme;
+    std::vector<int> freeSlots;
+    std::deque<std::function<void()>> slotWaiters;
+    intptr_t sharedHandle = -1;
+    uint64_t sharedSize = 0;
+
+    // Files: the approved paths, and the ones opened for the engine
+    std::set<std::string> approved;
+    struct FileRec {
+        std::string id;
+        OpenedFile f;
+    };
+    std::map<std::string, FileRec> files; // by path
+    int nextFile = 1;
+    std::map<uint64_t, uint64_t> pageRids; // the page's request id -> the frame's
+
+    void post(std::function<void()> fn) {
+        std::lock_guard<std::mutex> l(qmu);
+        if (stopping) return;
+        if (!workerStarted) {
+            workerStarted = true;
+            worker = std::thread([this] { workLoop(); });
+        }
+        queue.push_back(std::move(fn));
+        qcv.notify_one();
+    }
+
+    void workLoop() {
+        for (;;) {
+            std::function<void()> fn;
+            {
+                std::unique_lock<std::mutex> l(qmu);
+                qcv.wait(l, [this] { return stopping || !queue.empty(); });
+                if (queue.empty()) return;
+                fn = std::move(queue.front());
+                queue.pop_front();
+            }
+            fn();
+        }
+    }
+
+    void emit(const std::string& json) {
+        EventFn fn;
+        {
+            std::lock_guard<std::mutex> l(mu);
+            fn = events;
+        }
+        if (fn) fn(json);
+    }
+
+    uint64_t osLimit() const { return watchdogIsTheLimit() ? 0 : cfg.budget + cfg.osLimitExtra; }
+
+    // On the worker thread: the running engine, or a new one
+    InstancePtr ensureStarted() {
+        {
+            std::lock_guard<std::mutex> l(mu);
+            if (cur && !cur->dead) return cur;
+        }
+        joinGraveyard();
+        auto inst = std::make_shared<Instance>();
+        SpawnOptions o;
+        o.exe = selfExePath();
+        o.memoryLimit = osLimit();
+        o.args = {"--engine"};
+        std::string error;
+        inst->spawned = Clock::now();
+        if (!spawnEngine(o, inst->proc, error, inst->limitNote)) {
+            std::fprintf(stderr, "bitsmixer: the engine didn't start: %s\n", error.c_str());
+            Json ev = Json::object();
+            ev.set("event", "engine").set("state", "failed").set("message", error);
+            emit(ev.dump());
+            return nullptr;
+        }
+        inst->pid = inst->proc.pid;
+        {
+            std::lock_guard<std::mutex> l(mu);
+            cur = inst;
+            ++starts;
+        }
+        inst->reader = std::thread([this, inst] { readLoop(inst); });
+        if (watchdogIsTheLimit()) {
+            inst->watchdog = std::thread([this, inst] { watchLoop(inst); });
+        }
+        // Hello first; the engine answers it before any other frame
+        Json hello = Json::object();
+        hello.setU("protocol", bmproto::kVersion)
+            .setU("budget", cfg.budget)
+            .setU("spillLimit", cfg.spillLimit)
+            .setB("test", cfg.test);
+        if (!cfg.spillRoot.empty()) hello.set("spillRoot", cfg.spillRoot);
+        uint64_t helloId = nextId++;
+        auto spawned = inst->spawned;
+        long pid = inst->pid;
+        std::string note = inst->limitNote;
+        register_(
+            inst, helloId, Pending{[this, spawned, pid, note](const std::string& reply) {
+                Json r = Json::parse(reply);
+                json_object* ok = r.get("ok");
+                bool good = ok && json_object_get_boolean(ok);
+                double ms = msSince(spawned);
+                {
+                    std::lock_guard<std::mutex> l(mu);
+                    if (good) lastStartMs = ms;
+                }
+                Json ev = Json::object();
+                ev.set("event", "engine").set("state", good ? "started" : "refused");
+                ev.setI("pid", pid).set("startMs", json_object_new_double(ms)).set("limit", note);
+                {
+                    std::lock_guard<std::mutex> l(mu);
+                    ev.setI("starts", starts);
+                }
+                if (!good) ev.set("reply", reply);
+                emit(ev.dump());
+            }});
+        send(inst, Kind::Hello, helloId, hello.dump());
+        // The regions and the files, before any command
+        sendRegions(inst);
+        std::vector<std::pair<std::string, intptr_t>> fileList;
+        std::vector<std::string> stamps;
+        std::vector<uint64_t> sizes;
+        {
+            std::lock_guard<std::mutex> l(mu);
+            for (auto& [path, rec] : files) {
+                fileList.emplace_back(rec.id, rec.f.handle);
+                stamps.push_back(rec.f.stamp);
+                sizes.push_back(rec.f.size);
+            }
+        }
+        for (size_t k = 0; k < fileList.size(); ++k) {
+            sendFile(inst, fileList[k].first, fileList[k].second, stamps[k], sizes[k]);
+        }
+        return inst;
+    }
+
+    void sendRegions(const InstancePtr& inst) {
+        std::string error;
+        {
+            std::lock_guard<std::mutex> l(mu);
+            if (!scheme.ptr) {
+                if (createRegion(cfg.schemeRegionSize, scheme, error)) {
+                    size_t slots = static_cast<size_t>(cfg.schemeRegionSize / cfg.schemeSlotSize);
+                    for (size_t k = 0; k < slots; ++k) freeSlots.push_back(static_cast<int>(k));
+                }
+            }
+        }
+        if (scheme.ptr) sendRegion(inst, bmproto::kRegionScheme, scheme.handle, scheme.size);
+        intptr_t sh;
+        uint64_t ss;
+        {
+            std::lock_guard<std::mutex> l(mu);
+            sh = sharedHandle;
+            ss = sharedSize;
+        }
+        if (sh != -1) sendRegion(inst, bmproto::kRegionShared, sh, ss);
+    }
+
+    void sendRegion(const InstancePtr& inst, uint32_t id, intptr_t handle, uint64_t size) {
+        std::string error;
+        intptr_t h = handleForEngine(inst->proc, handle, error);
+        Json j = Json::object();
+        j.setU("region", id).setU("size", size);
+#ifdef _WIN32
+        j.setU("handle", static_cast<uint64_t>(h));
+        h = -1;
+#endif
+        uint64_t fid = nextId++;
+        register_(inst, fid, Pending{[](const std::string&) {}});
+        send(inst, Kind::Region, fid, j.dump(), h);
+    }
+
+    void sendFile(const InstancePtr& inst, const std::string& id, intptr_t handle,
+                  const std::string& stamp, uint64_t size) {
+        std::string error;
+        intptr_t h = handleForEngine(inst->proc, handle, error);
+        Json j = Json::object();
+        j.set("file", id).set("stamp", stamp).setU("size", size);
+#ifdef _WIN32
+        j.setU("handle", static_cast<uint64_t>(h));
+        h = -1;
+#endif
+        uint64_t fid = nextId++;
+        register_(inst, fid, Pending{[](const std::string&) {}});
+        send(inst, Kind::File, fid, j.dump(), h);
+    }
+
+    // Registers a pending reply on `inst`; if it's dead already, answers at once
+    void register_(const InstancePtr& inst, uint64_t id, Pending p) {
+        std::unique_lock<std::mutex> l(mu);
+        if (!inst || inst->dead) {
+            l.unlock();
+            fail(p, "engine-gone", "the engine stopped", "crash", 0);
+            return;
+        }
+        if (p.pageRid) pageRids[p.pageRid] = id;
+        inst->pending[id] = std::move(p);
+    }
+
+    void send(const InstancePtr& inst, Kind kind, uint64_t id, const std::string& payload,
+              intptr_t handle = -1) {
+        // A failed write means the engine is gone: its reader sees the channel close, and fails
+        // what's pending
+        inst->proc.channel.write(kind, id, payload, handle);
+    }
+
+    void fail(Pending& p, const std::string& code, const std::string& message,
+              const std::string& reason, int exitCode) {
+        std::string j = hostError(code, message, reason, exitCode);
+        if (p.bytes) {
+            p.bytes(j, nullptr, 0);
+            freeSlot(p.slot);
+        } else if (p.reply) {
+            p.reply(j);
+        }
+    }
+
+    void freeSlot(int slot) {
+        if (slot < 0) return;
+        std::function<void()> next;
+        {
+            std::lock_guard<std::mutex> l(mu);
+            freeSlots.push_back(slot);
+            if (!slotWaiters.empty()) {
+                next = std::move(slotWaiters.front());
+                slotWaiters.pop_front();
+            }
+        }
+        if (next) post(std::move(next));
+    }
+
+    void readLoop(InstancePtr inst) {
+        bmproto::Frame f;
+        bool tooLarge = false;
+        while (inst->proc.channel.read(f, tooLarge)) {
+            if (tooLarge) continue;
+            if (f.header.kind == static_cast<uint16_t>(Kind::Event)) {
+                emit(f.payload);
+                continue;
+            }
+            if (f.header.kind != static_cast<uint16_t>(Kind::Reply)) continue;
+            Pending p;
+            bool found = false;
+            {
+                std::lock_guard<std::mutex> l(mu);
+                auto it = inst->pending.find(f.header.id);
+                if (it != inst->pending.end()) {
+                    p = std::move(it->second);
+                    inst->pending.erase(it);
+                    found = true;
+                    if (p.pageRid) pageRids.erase(p.pageRid);
+                }
+            }
+            if (!found) continue;
+            if (p.bytes) {
+                Json r = Json::parse(f.payload);
+                uint64_t n = 0;
+                const uint8_t* bytes = nullptr;
+                if (r.str("outcome") == "value" && r.u64("length", n) && p.slot >= 0 &&
+                    n <= cfg.schemeSlotSize) {
+                    bytes = scheme.ptr + static_cast<uint64_t>(p.slot) * cfg.schemeSlotSize;
+                }
+                p.bytes(f.payload, bytes, bytes ? static_cast<size_t>(n) : 0);
+                freeSlot(p.slot);
+            } else if (p.reply) {
+                p.reply(f.payload);
+            }
+        }
+        died(inst);
+    }
+
+    void watchLoop(InstancePtr inst) {
+        // macOS: no rlimit works, so the footprint is watched every 20 ms (task 101)
+        const uint64_t limit = cfg.budget + cfg.osLimitExtra;
+        while (!inst->stopWatch.load()) {
+            uint64_t fp = footprint(inst->pid);
+            if (fp > limit) {
+                inst->killedByWatchdog = true;
+                killEngine(inst->proc);
+                return;
+            }
+            std::this_thread::sleep_for(std::chrono::milliseconds(20));
+        }
+    }
+
+    // On the reader thread, when the channel closed: why it ended, and the pending ones fail
+    void died(const InstancePtr& inst) {
+        // A kill by the host or its watchdog says why at once: the pending requests end as soon as
+        // the channel closes. Windows takes hundreds of ms more to tear a large process down, and
+        // nothing has to wait for that. Otherwise the exit code says why (a crash, the OS limit).
+        const bool known = inst->killedByHost || inst->killedByWatchdog;
+        const double eofMs = inst->killedByHost ? msSince(inst->killedAt) : 0;
+        int code = -1;
+        if (!known && !waitEngine(inst->proc, 3000, code)) {
+            killEngine(inst->proc);
+            waitEngine(inst->proc, 3000, code);
+        }
+        inst->stopWatch = true;
+        std::string reason = "crash";
+        if (inst->killedByHost) {
+            reason = "killed";
+        } else if (inst->killedByWatchdog || memoryLimitHit(inst->proc) ||
+                   code == bmproto::kExitMemory) {
+            reason = "limit";
+        } else if (code == bmproto::kExitProtocol) {
+            reason = "protocol";
+        } else if (code == bmproto::kExitOk || code == bmproto::kExitHostGone) {
+            reason = "exit";
+        }
+        std::map<uint64_t, Pending> pending;
+        {
+            std::lock_guard<std::mutex> l(mu);
+            inst->dead = true;
+            pending.swap(inst->pending);
+            for (auto& [id, p] : pending) {
+                if (p.pageRid) pageRids.erase(p.pageRid);
+            }
+            if (cur == inst) cur.reset();
+            graveyard.push_back(inst);
+        }
+        std::string message = reason == "limit"    ? "the engine went over its memory limit"
+                              : reason == "killed" ? "the engine was stopped"
+                              : reason == "exit"   ? "the engine ended"
+                                                   : "the engine crashed";
+        // The event first: the page hears that the engine is gone before any reply says so, so
+        // its next request already knows a new engine needs the graph
+        Json ev = Json::object();
+        ev.set("event", "engine").set("state", "gone").set("reason", reason);
+        ev.setI("exitCode", code).setI("pid", inst->pid);
+        if (inst->killedByHost) ev.set("channelClosedMs", json_object_new_double(eofMs));
+        emit(ev.dump());
+        for (auto& [id, p] : pending) fail(p, "engine-gone", message, reason, code);
+        if (known) {
+            // Reaped here (POSIX), so no zombie is left; its exit only goes to the log
+            if (!waitEngine(inst->proc, 10000, code)) killEngine(inst->proc);
+        }
+        std::fprintf(stderr, "bitsmixer: engine %ld ended: %s (exit code %d%s)\n", inst->pid,
+                     reason.c_str(), code,
+                     inst->killedByHost
+                         ? (", gone " + std::to_string(static_cast<int>(msSince(inst->killedAt))) +
+                            " ms after the kill")
+                               .c_str()
+                         : "");
+    }
+
+    void joinGraveyard() {
+        std::vector<InstancePtr> dead;
+        {
+            std::lock_guard<std::mutex> l(mu);
+            dead.swap(graveyard);
+        }
+        for (auto& d : dead) {
+            if (d->reader.joinable() && d->reader.get_id() != std::this_thread::get_id())
+                d->reader.join();
+            d->stopWatch = true;
+            if (d->watchdog.joinable()) d->watchdog.join();
+            closeEngine(d->proc);
+        }
+    }
+
+    // Builds the engine's request from the page's fields (only these: the page can't name a
+    // region or a destination)
+    bool buildRequest(const std::string& json, uint32_t region, uint64_t dst, uint64_t cap,
+                      std::string& out, uint64_t& pageRid, std::string& error) {
+        Json in = Json::parse(json);
+        if (!in.isObject()) {
+            error = "a request is a JSON object";
+            return false;
+        }
+        uint64_t offset = 0, length = 0;
+        if (!in.u64("rid", pageRid) || pageRid == 0) {
+            error = "a request needs its rid";
+            return false;
+        }
+        if (!in.has("node") || in.str("node").empty() || !in.u64("offset", offset) ||
+            !in.u64("length", length) || length == 0 || length > cap) {
+            error = "a request needs node, offset and length (1.." + std::to_string(cap) + ")";
+            return false;
+        }
+        Json r = Json::object();
+        r.set("cmd", "request")
+            .copy(in, "node")
+            .copy(in, "port")
+            .copy(in, "priority")
+            .copy(in, "pin");
+        r.setU("offset", offset)
+            .setU("length", length)
+            .setU("region", region)
+            .setU("dst", dst)
+            .setU("cap", cap);
+        out = r.dump();
+        return true;
+    }
+};
+
+// ---- the public side ----------------------------------------------------------------------------
+
+EngineHost& EngineHost::instance() {
+    static EngineHost* host = [] {
+        auto* h = new EngineHost();
+        std::atexit([] { EngineHost::instance().shutdown(); });
+        return h;
+    }();
+    return *host;
+}
+
+EngineHost::EngineHost() : impl_(new Impl()) {}
+EngineHost::~EngineHost() = default;
+
+void EngineHost::configure(const HostConfig& config) {
+    std::lock_guard<std::mutex> l(impl_->mu);
+    impl_->cfg = config;
+}
+
+const HostConfig& EngineHost::config() const {
+    return impl_->cfg;
+}
+
+void EngineHost::setEventListener(EventFn fn) {
+    std::lock_guard<std::mutex> l(impl_->mu);
+    impl_->events = std::move(fn);
+}
+
+void EngineHost::command(const std::string& json, ReplyFn done) {
+    Json in = Json::parse(json);
+    std::string cmd = in.str("cmd");
+    static const std::set<std::string> allowed{"load", "edit", "status", "stats", "closeFile"};
+    if (!in.isObject() || !allowed.count(cmd)) {
+        done(hostError("bad-command", "not a command the page may send: " + cmd));
+        return;
+    }
+    auto* d = impl_.get();
+    d->post([d, json, done]() mutable {
+        auto inst = d->ensureStarted();
+        if (!inst) {
+            done(hostError("engine-gone", "the engine could not start", "start", 0));
+            return;
+        }
+        uint64_t id = d->nextId++;
+        d->register_(inst, id, Impl::Pending{std::move(done)});
+        d->send(inst, Kind::Command, id, json);
+    });
+}
+
+void EngineHost::requestShared(const std::string& json, uint64_t dst, uint64_t cap, ReplyFn done) {
+    auto* d = impl_.get();
+    uint64_t size;
+    {
+        std::lock_guard<std::mutex> l(d->mu);
+        size = d->sharedSize;
+    }
+    if (!size || dst > size || cap > size - dst || cap == 0) {
+        done(hostError("bad-request", "the slot is outside the shared buffer"));
+        return;
+    }
+    std::string req, error;
+    uint64_t pageRid = 0;
+    if (!d->buildRequest(json, bmproto::kRegionShared, dst, cap, req, pageRid, error)) {
+        done(hostError("bad-request", error));
+        return;
+    }
+    d->post([d, req, pageRid, done]() mutable {
+        auto inst = d->ensureStarted();
+        if (!inst) {
+            done(hostError("engine-gone", "the engine could not start", "start", 0));
+            return;
+        }
+        uint64_t id = d->nextId++;
+        Impl::Pending p{std::move(done)};
+        p.pageRid = pageRid;
+        d->register_(inst, id, std::move(p));
+        d->send(inst, Kind::Command, id, req);
+    });
+}
+
+void EngineHost::requestScheme(const std::string& json, BytesFn done) {
+    auto* d = impl_.get();
+    // Validated before it waits for a slot
+    {
+        std::string req, error;
+        uint64_t rid = 0;
+        if (!d->buildRequest(json, bmproto::kRegionScheme, 0, d->cfg.schemeSlotSize, req, rid,
+                             error)) {
+            done(hostError("bad-request", error), nullptr, 0);
+            return;
+        }
+    }
+    d->post([d, json, done]() mutable {
+        auto inst = d->ensureStarted();
+        if (!inst) {
+            done(hostError("engine-gone", "the engine could not start", "start", 0), nullptr, 0);
+            return;
+        }
+        int slot = -1;
+        {
+            std::lock_guard<std::mutex> l(d->mu);
+            if (!d->freeSlots.empty()) {
+                slot = d->freeSlots.back();
+                d->freeSlots.pop_back();
+            } else {
+                // Every slot is in use: this request goes when one is free
+                d->slotWaiters.push_back([json, done]() mutable {
+                    EngineHost::instance().requestScheme(json, std::move(done));
+                });
+                return;
+            }
+        }
+        std::string req, error;
+        uint64_t pageRid = 0;
+        uint64_t dst = static_cast<uint64_t>(slot) * d->cfg.schemeSlotSize;
+        d->buildRequest(json, bmproto::kRegionScheme, dst, d->cfg.schemeSlotSize, req, pageRid,
+                        error);
+        uint64_t id = d->nextId++;
+        Impl::Pending p;
+        p.bytes = std::move(done);
+        p.slot = slot;
+        p.pageRid = pageRid;
+        d->register_(inst, id, std::move(p));
+        d->send(inst, Kind::Command, id, req);
+    });
+}
+
+void EngineHost::cancel(uint64_t pageRid) {
+    auto* d = impl_.get();
+    d->post([d, pageRid] {
+        Impl::InstancePtr inst;
+        uint64_t frame = 0;
+        {
+            std::lock_guard<std::mutex> l(d->mu);
+            auto it = d->pageRids.find(pageRid);
+            if (it == d->pageRids.end() || !d->cur || d->cur->dead) return;
+            frame = it->second;
+            inst = d->cur;
+        }
+        Json j = Json::object();
+        j.set("cmd", "cancel").setU("rid", frame);
+        uint64_t id = d->nextId++;
+        d->register_(inst, id, Impl::Pending{[](const std::string&) {}});
+        d->send(inst, Kind::Command, id, j.dump());
+    });
+}
+
+void EngineHost::setSharedRegion(intptr_t mappingHandle, uint64_t size) {
+    auto* d = impl_.get();
+    {
+        std::lock_guard<std::mutex> l(d->mu);
+        d->sharedHandle = mappingHandle;
+        d->sharedSize = size;
+    }
+    d->post([d, mappingHandle, size] {
+        Impl::InstancePtr inst;
+        {
+            std::lock_guard<std::mutex> l(d->mu);
+            if (!d->cur || d->cur->dead) return; // the next engine gets it at its start
+            inst = d->cur;
+        }
+        d->sendRegion(inst, bmproto::kRegionShared, mappingHandle, size);
+    });
+}
+
+void EngineHost::approvePath(const std::string& utf8Path) {
+    std::lock_guard<std::mutex> l(impl_->mu);
+    impl_->approved.insert(utf8Path);
+}
+
+std::string EngineHost::openFile(const std::string& utf8Path) {
+    auto* d = impl_.get();
+    {
+        std::lock_guard<std::mutex> l(d->mu);
+        if (!d->approved.count(utf8Path)) {
+            return hostError("not-approved", "only a file the user picked can go to the engine");
+        }
+    }
+    OpenedFile f;
+    std::string error;
+    if (!openForEngine(utf8Path, f, error)) return hostError("open-failed", error);
+    std::string id;
+    {
+        std::lock_guard<std::mutex> l(d->mu);
+        auto it = d->files.find(utf8Path);
+        if (it != d->files.end() && it->second.f.stamp == f.stamp) {
+            // The same file, unchanged: its id stays, and its open handle
+            closeOpened(f);
+            Json r = Json::object();
+            r.setB("ok", true).set("file", it->second.id).setU("size", it->second.f.size);
+            return r.dump();
+        }
+        if (it != d->files.end()) {
+            // Changed since: a new id (a new key), and the old handle goes when the engine has
+            // the new one (the old id keeps working until then)
+            id = it->second.id;
+            closeOpened(it->second.f);
+            d->files.erase(it);
+        }
+        id = "f" + std::to_string(d->nextFile++);
+        d->files[utf8Path] = Impl::FileRec{id, f};
+    }
+    intptr_t handle = f.handle;
+    std::string stamp = f.stamp;
+    uint64_t size = f.size;
+    d->post([d, id, handle, stamp, size] {
+        Impl::InstancePtr inst;
+        {
+            std::lock_guard<std::mutex> l(d->mu);
+            if (!d->cur || d->cur->dead) return; // the next engine gets it at its start
+            inst = d->cur;
+        }
+        d->sendFile(inst, id, handle, stamp, size);
+    });
+    Json r = Json::object();
+    r.setB("ok", true).set("file", id).setU("size", size);
+    return r.dump();
+}
+
+std::string EngineHost::info() {
+    auto* d = impl_.get();
+    std::lock_guard<std::mutex> l(d->mu);
+    Json r = Json::object();
+    bool running = d->cur && !d->cur->dead;
+    r.setB("running", running).setI("pid", running ? d->cur->pid : 0).setI("starts", d->starts);
+    r.setU("protocol", bmproto::kVersion).setU("budget", d->cfg.budget);
+    r.setU("osLimit", d->osLimit()).setU("slotSize", d->cfg.schemeSlotSize);
+    r.set("lastStartMs", json_object_new_double(d->lastStartMs));
+    if (running) r.set("limit", d->cur->limitNote);
+    return r.dump();
+}
+
+bool EngineHost::kill() {
+    auto* d = impl_.get();
+    if (!d->cfg.test) return false;
+    std::lock_guard<std::mutex> l(d->mu);
+    if (!d->cur || d->cur->dead) return false;
+    d->cur->killedByHost = true;
+    d->cur->killedAt = Clock::now();
+    killEngine(d->cur->proc);
+    return true;
+}
+
+void EngineHost::sendTest(const std::string& json, ReplyFn done) {
+    auto* d = impl_.get();
+    if (!d->cfg.test) {
+        done(hostError("refused", "test frames need --bm-selftest"));
+        return;
+    }
+    d->post([d, json, done]() mutable {
+        auto inst = d->ensureStarted();
+        if (!inst) {
+            done(hostError("engine-gone", "the engine could not start", "start", 0));
+            return;
+        }
+        uint64_t id = d->nextId++;
+        d->register_(inst, id, Impl::Pending{std::move(done)});
+        d->send(inst, Kind::Test, id, json);
+    });
+}
+
+void EngineHost::sendRaw(const std::string& framesJson, ReplyFn done) {
+    auto* d = impl_.get();
+    if (!d->cfg.test) {
+        done(hostError("refused", "raw frames need --bm-selftest"));
+        return;
+    }
+    d->post([d, framesJson, done]() mutable {
+        auto inst = d->ensureStarted();
+        Json frames = Json::parse(framesJson);
+        if (!inst || !frames.o || json_object_get_type(frames.o) != json_type_array) {
+            done(hostError("bad-request", "frames: an array, and a running engine"));
+            return;
+        }
+        size_t n = json_object_array_length(frames.o);
+        struct Collect {
+            std::mutex m;
+            std::vector<std::string> replies;
+            size_t left;
+            ReplyFn done;
+        };
+        auto c = std::make_shared<Collect>();
+        c->replies.resize(n);
+        c->left = n;
+        c->done = std::move(done);
+        auto finish = [c] {
+            json_object* arr = json_object_new_array();
+            for (auto& r : c->replies) {
+                json_object* p = json_tokener_parse(r.c_str());
+                json_object_array_add(arr, p ? p : json_object_new_string(r.c_str()));
+            }
+            Json out(arr);
+            c->done(out.dump());
+        };
+        for (size_t k = 0; k < n; ++k) {
+            Json spec(json_object_get(json_object_array_get_idx(frames.o, k)));
+            uint64_t kind = 2, magic = bmproto::kMagic, size = 0;
+            spec.u64("kind", kind);
+            spec.u64("magic", magic);
+            std::string payload = spec.str("payload");
+            if (spec.u64("size", size)) payload.assign(static_cast<size_t>(size), ' ');
+            uint64_t id = d->nextId++;
+            d->register_(inst, id, Impl::Pending{[c, k, finish](const std::string& r) {
+                             bool last;
+                             {
+                                 std::lock_guard<std::mutex> l(c->m);
+                                 c->replies[k] = r;
+                                 last = --c->left == 0;
+                             }
+                             if (last) finish();
+                         }});
+            std::lock_guard<std::mutex> l(inst->proc.channel.writeMutex);
+            inst->proc.channel.writeRaw(static_cast<Kind>(kind), id, payload, -1,
+                                        static_cast<uint32_t>(magic));
+        }
+        if (n == 0) finish();
+    });
+}
+
+void EngineHost::protocolMismatchProbe(ReplyFn done) {
+    auto* d = impl_.get();
+    std::thread([d, done] {
+        EngineProcess p;
+        SpawnOptions o;
+        o.exe = selfExePath();
+        o.args = {"--engine"};
+        std::string error, note;
+        auto t0 = Clock::now();
+        if (!spawnEngine(o, p, error, note)) {
+            done(hostError("start", error));
+            return;
+        }
+        Json hello = Json::object();
+        hello.setU("protocol", bmproto::kVersion + 1000).setU("budget", d->cfg.budget);
+        p.channel.write(Kind::Hello, 1, hello.dump());
+        bmproto::Frame f;
+        bool tooLarge = false;
+        std::string reply = p.channel.read(f, tooLarge) ? f.payload : std::string("null");
+        int code = -1;
+        if (!waitEngine(p, 5000, code)) {
+            killEngine(p);
+            waitEngine(p, 3000, code);
+        }
+        double ms = msSince(t0);
+        closeEngine(p);
+        Json r = Json::object();
+        json_object* parsed = json_tokener_parse(reply.c_str());
+        r.set("reply", parsed ? parsed : json_object_new_string(reply.c_str()));
+        r.setI("exitCode", code).set("ms", json_object_new_double(ms));
+        done(r.dump());
+    }).detach();
+}
+
+void EngineHost::shutdown() {
+    auto* d = impl_.get();
+    Impl::InstancePtr inst;
+    {
+        std::lock_guard<std::mutex> l(d->qmu);
+        if (d->stopping) return;
+        d->stopping = true;
+        d->qcv.notify_all();
+    }
+    if (d->worker.joinable()) d->worker.join();
+    {
+        std::lock_guard<std::mutex> l(d->mu);
+        inst = d->cur;
+    }
+    if (inst) {
+        inst->proc.channel.write(Kind::Bye, 0, "{}");
+        int code = 0;
+        if (!waitEngine(inst->proc, 1000, code)) killEngine(inst->proc);
+        if (inst->reader.joinable()) inst->reader.join();
+    }
+    d->joinGraveyard();
+    std::lock_guard<std::mutex> l(d->mu);
+    for (auto& [path, rec] : d->files) closeOpened(rec.f);
+    d->files.clear();
+    destroyRegion(d->scheme);
+}
+
+} // namespace bmhost

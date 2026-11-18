@@ -1,0 +1,93 @@
+/**
+ * BitsMixer's client errors: one class, a code the UI switches on, and the engine's i18n key and
+ * values when the engine said why (docs/en/architecture/bitsmixer/HOST.md, "Errors").
+ */
+import type { BmGoneReason, BmPieceReply } from './types';
+
+export type BmErrorCode =
+  /** The engine stopped (a crash, a kill, a limit): the next request starts it again */
+  | 'engine-gone'
+  /** The request was cancelled (by the page, or by an edit that made it stale) */
+  | 'cancelled'
+  | 'stale'
+  /** The node's own error: errorKey and values say what */
+  | 'op-error'
+  /** The engine refused a command (a graph it can't load, an edit it refuses) */
+  | 'refused'
+  /** A command the engine or the host couldn't read */
+  | 'bad-command'
+  /** The route doesn't work here (no SharedBuffer API, no host) */
+  | 'unavailable'
+  /** The route failed on its own (a fetch that failed, a reply that isn't one) */
+  | 'transport';
+
+export class BmError extends Error {
+  readonly code: BmErrorCode;
+  /** The engine's i18n key (engine.errors.*, <op id>.errors.*), when it gave one */
+  readonly key?: string;
+  readonly values?: Record<string, string>;
+  /** The node the error came from */
+  readonly node?: string;
+  /** For engine-gone: why */
+  readonly reason?: BmGoneReason;
+
+  constructor(
+    code: BmErrorCode,
+    message: string,
+    extra: {
+      key?: string;
+      values?: Record<string, string>;
+      node?: string;
+      reason?: BmGoneReason;
+    } = {}
+  ) {
+    super(message);
+    this.name = 'BmError';
+    this.code = code;
+    this.key = extra.key;
+    this.values = extra.values;
+    this.node = extra.node;
+    this.reason = extra.reason;
+  }
+}
+
+const HOST_CODES: Record<string, BmErrorCode> = {
+  'engine-gone': 'engine-gone',
+  refused: 'refused',
+  'bad-command': 'bad-command',
+  'bad-json': 'bad-command',
+  'bad-frame': 'bad-command',
+  'bad-request': 'bad-command',
+  'too-large': 'bad-command',
+  'not-approved': 'refused',
+  'open-failed': 'refused',
+  unavailable: 'unavailable',
+  protocol: 'engine-gone',
+};
+
+/** The error a reply stands for, or null when it's a value */
+export function errorOfReply(reply: BmPieceReply | Record<string, unknown>): BmError | null {
+  const r = reply as BmPieceReply;
+  if (r.ok && (r.outcome === undefined || r.outcome === 'value')) return null;
+  const e = r.error ?? {};
+  if (!r.ok) {
+    const code = HOST_CODES[e.code ?? ''] ?? 'transport';
+    return new BmError(
+      code,
+      e.message ?? e.key ?? `the engine refused it (${e.code ?? 'no code'})`,
+      {
+        key: e.key,
+        values: e.values,
+        node: e.node,
+        reason: e.reason,
+      }
+    );
+  }
+  if (r.outcome === 'cancelled') return new BmError('cancelled', 'the request was cancelled');
+  if (r.outcome === 'stale') return new BmError('stale', 'an edit made the request stale');
+  return new BmError('op-error', e.key ?? 'the node failed', {
+    key: e.key,
+    values: e.values,
+    node: e.node,
+  });
+}
