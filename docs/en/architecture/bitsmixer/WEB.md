@@ -201,8 +201,14 @@ input in the webview would give a `File`, but a sheet's linked file is a path th
 resolves (`bitsmixer-sources.md` 1.2), with no file dialog in the webview. So the extension reads
 the file and posts it to the page 4 MiB at a time, 4 pieces in flight; the page writes each piece
 into OPFS (`createWritable`), and the worker reads the copy through its sync access handle. Neither
-side holds the whole file. Measured with the 2 GiB input on this PC: 9.3 s, 232 MB/s, of which
-7.5 s are the OPFS writes. The copy costs its size in OPFS while it's open.
+side holds the whole file. Measured with the 2 GiB input on this PC: 7.7–9.3 s (232–277 MB/s),
+most of it the OPFS writes. The copy costs its size in OPFS while it's open.
+
+A file input does work in the webview: the self-test's probe (`--browser vscode --input file`)
+sets it through VS Code's remote debugging port, and the worker reads the `File` in place, with no
+copy. It's the slower route there, though: `FileReaderSync` reads are slower in VS Code's Electron
+than in Chrome, so the full run took 42.9 s against about 20 s on the OPFS copy (28–30 s with the
+copy itself), and 4 % of the slices passed 10 ms (the longest 17.6 ms).
 
 ## The self-test
 
