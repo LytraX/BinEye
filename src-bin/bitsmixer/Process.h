@@ -38,6 +38,8 @@ struct SpawnOptions {
 bool spawnEngine(const SpawnOptions& o, EngineProcess& p, std::string& error,
                  std::string& limitNote);
 void killEngine(EngineProcess& p);
+// Kills a process by its pid alone, with no handle the host keeps (EngineHost::abandon())
+void killPid(long pid);
 // Waits up to `ms` for the engine to end: true with its exit code (POSIX: 128 + a signal)
 bool waitEngine(EngineProcess& p, uint32_t ms, int& exitCode);
 // True when the job object reported its memory limit (Windows); false elsewhere

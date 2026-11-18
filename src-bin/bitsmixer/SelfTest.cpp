@@ -28,6 +28,8 @@
 #ifdef _WIN32
 #include <share.h>
 #include <windows.h>
+// After windows.h
+#include <tlhelp32.h>
 #elif defined(__APPLE__)
 #import <AppKit/AppKit.h>
 #elif defined(__linux__)
@@ -182,6 +184,99 @@ void hideWindow(webview::webview& w) {
 #endif
 }
 
+// What the window is to the OS while the frames are measured (task 108 fix 1): whether it's
+// visible, occluded, on screen
+std::string windowState(webview::webview& w) {
+    auto win = w.window();
+    if (!win.ok()) return "{}";
+#ifdef _WIN32
+    HWND hwnd = static_cast<HWND>(win.value());
+    RECT r{};
+    GetWindowRect(hwnd, &r);
+    return "{\"visible\":" + std::string(IsWindowVisible(hwnd) ? "true" : "false") +
+           ",\"iconic\":" + (IsIconic(hwnd) ? "true" : "false") +
+           ",\"left\":" + std::to_string(r.left) + ",\"top\":" + std::to_string(r.top) + "}";
+#elif defined(__APPLE__)
+    NSWindow* nw = (__bridge NSWindow*)win.value();
+    bool occlusionVisible = (nw.occlusionState & NSWindowOcclusionStateVisible) != 0;
+    return "{\"occlusionVisible\":" + std::string(occlusionVisible ? "true" : "false") +
+           ",\"visible\":" + (nw.isVisible ? "true" : "false") +
+           ",\"onActiveSpace\":" + (nw.isOnActiveSpace ? "true" : "false") +
+           ",\"onScreen\":" + (nw.screen ? "true" : "false") +
+           ",\"alpha\":" + std::to_string(nw.alphaValue) +
+           ",\"level\":" + std::to_string(static_cast<long>(nw.level)) +
+           ",\"appActive\":" + (NSApp.isActive ? "true" : "false") +
+           ",\"appHidden\":" + (NSApp.isHidden ? "true" : "false") + "}";
+#elif defined(__linux__)
+    GtkWidget* gw = static_cast<GtkWidget*>(win.value());
+    GdkWindow* gdk = gtk_widget_get_window(gw);
+    GdkWindowState st = gdk ? gdk_window_get_state(gdk) : GdkWindowState(0);
+    return "{\"visible\":" + std::string(gtk_widget_get_visible(gw) ? "true" : "false") +
+           ",\"mapped\":" + (gtk_widget_get_mapped(gw) ? "true" : "false") +
+           ",\"withdrawn\":" + ((st & GDK_WINDOW_STATE_WITHDRAWN) ? "true" : "false") +
+           ",\"iconified\":" + ((st & GDK_WINDOW_STATE_ICONIFIED) ? "true" : "false") +
+           ",\"opacity\":" + std::to_string(gtk_widget_get_opacity(gw)) + "}";
+#else
+    return "{}";
+#endif
+}
+
+#ifdef _WIN32
+// The WebView2 browser this process started: its profile is in the scratch folder, and its files
+// stay locked while it runs. Only our own children, started after us, named msedgewebview2.exe.
+void killWebViewChildren() {
+    FILETIME selfCreated{}, x1{}, x2{}, x3{};
+    GetProcessTimes(GetCurrentProcess(), &selfCreated, &x1, &x2, &x3);
+    HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+    if (snap == INVALID_HANDLE_VALUE) return;
+    PROCESSENTRY32W e{};
+    e.dwSize = sizeof(e);
+    const DWORD self = GetCurrentProcessId();
+    for (BOOL more = Process32FirstW(snap, &e); more; more = Process32NextW(snap, &e)) {
+        if (e.th32ParentProcessID != self || _wcsicmp(e.szExeFile, L"msedgewebview2.exe") != 0)
+            continue;
+        HANDLE h = OpenProcess(PROCESS_TERMINATE | PROCESS_QUERY_LIMITED_INFORMATION, FALSE,
+                               e.th32ProcessID);
+        if (!h) continue;
+        FILETIME created{};
+        if (GetProcessTimes(h, &created, &x1, &x2, &x3) &&
+            CompareFileTime(&created, &selfCreated) >= 0) {
+            TerminateProcess(h, 1);
+            WaitForSingleObject(h, 5000);
+        }
+        CloseHandle(h);
+    }
+    CloseHandle(snap);
+}
+#endif
+
+// out.json: what the page gave, and whether the scratch folder went. Returns that.
+bool writeResults(const fs::path& out, const fs::path& scratch, bool completed, bool passed,
+                  bool generated, double generateMs, double totalS, const std::string& page,
+                  const char* forced) {
+    std::string json = "{\"completed\":" + std::string(completed ? "true" : "false") +
+                       ",\"passed\":" + std::string(passed ? "true" : "false") +
+                       ",\"inputGenerated\":" + std::string(generated ? "true" : "false") +
+                       ",\"generateMs\":" + std::to_string(generateMs) +
+                       ",\"totalS\":" + std::to_string(totalS) +
+                       ",\"page\":" + (page.empty() ? std::string("null") : page);
+    if (forced) json += ",\"forced\":" + jsonString(forced);
+    std::ofstream o(out, std::ios::binary | std::ios::trunc);
+    o << json << ",\"scratchRemoved\":";
+    o.flush();
+    bool removed = removeAll(scratch);
+    o << (removed ? "true" : "false") << "}\n";
+    return removed;
+}
+
+// A test-only stall (task 108 fix 1, to prove the deadline): BINEYE_BM_SELFTEST_STALL=frames, the
+// page's frame step never ends; =main, the host's main thread blocks for good once the page has
+// saved its partial results (as the macOS deadlock did)
+std::string stallMode() {
+    const char* v = std::getenv("BINEYE_BM_SELFTEST_STALL");
+    return v ? v : "";
+}
+
 } // namespace
 
 bool requested(int argc, char** argv, std::string& outPath) {
@@ -203,10 +298,12 @@ int run(const std::string& outPath) {
     fs::create_directories(scratch / "spill", ec);
     const fs::path input = scratch / "input.b64";
 
-    std::mutex resultMu;
+    // Timed: the deadline's own end never waits for a thread that is stuck holding it
+    std::timed_mutex resultMu;
     std::string results;               // the page's results, when it said done
     std::string partial;               // the page's results so far
     std::atomic<int64_t> partialAt{0}; // when they came (steady clock ticks)
+    const std::string stall = stallMode();
 
 #ifdef _WIN32
     // The WebView2 profile goes in the scratch folder, never %APPDATA% (README rule 9); frames
@@ -294,19 +391,29 @@ int run(const std::string& outPath) {
             h.protocolMismatchProbe([resolve](const std::string& r) { resolve(0, r); });
         } else if (op == "info") {
             resolve(0, h.info());
+        } else if (op == "window") {
+            resolve(0, windowState(*wp));
         } else if (op == "log") {
             std::fprintf(stderr, "bm-selftest: %s\n", field(args, "line").c_str());
             std::fflush(stderr);
             resolve(0, "{\"ok\":true}");
         } else if (op == "partial") {
             // What the page has so far: written if it never says done (the deadline)
-            std::lock_guard<std::mutex> l(resultMu);
-            partial = field(args, "results");
+            {
+                std::lock_guard<std::timed_mutex> l(resultMu);
+                partial = field(args, "results");
+            }
             partialAt = std::chrono::steady_clock::now().time_since_epoch().count();
             resolve(0, "{\"ok\":true}");
+            if (stall == "main") {
+                std::fprintf(stderr,
+                             "bm-selftest: stall: the main thread blocks for good "
+                             "(BINEYE_BM_SELFTEST_STALL=main)\n");
+                for (;;) std::this_thread::sleep_for(std::chrono::hours(1));
+            }
         } else if (op == "done") {
             {
-                std::lock_guard<std::mutex> l(resultMu);
+                std::lock_guard<std::timed_mutex> l(resultMu);
                 results = field(args, "results");
             }
             finished = true;
@@ -319,31 +426,80 @@ int run(const std::string& outPath) {
 
     // A deadline: a script that stops is a failure, never a hang (README, "Test machines")
     // 15 minutes in all, and 2 minutes once the page has saved all but the frame gaps (a locked
-    // screen draws no frames, and the page's timers stop with them)
-    std::thread deadline([&finished, &partialAt, wp] {
+    // screen draws no frames, and the page's timers stop with them). The main thread then ends
+    // the run; if it hasn't written the results 30 s later (it's stuck: task 108 fix 1, the macOS
+    // route's deadlock), this thread ends the run itself, without it: the engine, the WebView2
+    // browser (Windows), the results, the folder, and exit code 2.
+    std::atomic<bool> claimed{false}; // the results are being written, by one thread only
+    std::atomic<bool> done{false};    // the main thread wrote them
+    auto& h = host;
+    std::thread deadline([&, wp] {
+        using SC = std::chrono::steady_clock;
         // By the clock, not by counting sleeps: a sleep can last much longer than asked (macOS
         // coalesces timers)
-        const auto end = std::chrono::steady_clock::now() + std::chrono::seconds(900);
-        while (!finished && std::chrono::steady_clock::now() < end) {
+        const auto end = SC::now() + std::chrono::seconds(900);
+        const char* why = nullptr;
+        while (!finished) {
             std::this_thread::sleep_for(std::chrono::milliseconds(1000));
-            if (partialAt.load() &&
-                std::chrono::steady_clock::now().time_since_epoch().count() - partialAt.load() >
-                    std::chrono::steady_clock::duration(std::chrono::seconds(120)).count()) {
-                std::fprintf(stderr, "bm-selftest: no end 2 minutes after the partial results\n");
+            if (SC::now() >= end) {
+                why = "the 15-minute deadline";
+                break;
+            }
+            if (partialAt.load() && SC::now().time_since_epoch().count() - partialAt.load() >
+                                        SC::duration(std::chrono::seconds(120)).count()) {
+                why = "no end 2 minutes after the partial results";
                 break;
             }
         }
-        if (!finished) wp->dispatch([wp] { wp->terminate(); });
+        if (why) {
+            std::fprintf(stderr, "bm-selftest: %s\n", why);
+            wp->dispatch([wp] { wp->terminate(); });
+        }
+        const auto grace = SC::now() + std::chrono::seconds(30);
+        while (!done && SC::now() < grace)
+            std::this_thread::sleep_for(std::chrono::milliseconds(200));
+        if (done || claimed.exchange(true)) return;
+        std::fprintf(stderr,
+                     "bm-selftest: the main thread did not end the run in 30 s: the "
+                     "deadline ends it\n");
+        std::fflush(stderr);
+        h.abandon();
+#ifdef _WIN32
+        killWebViewChildren();
+#endif
+        std::string page;
+        bool completed = false;
+        if (resultMu.try_lock_for(std::chrono::seconds(2))) {
+            completed = !results.empty() && results != "null";
+            page = completed ? results : partial;
+            resultMu.unlock();
+        } else {
+            std::fprintf(stderr, "bm-selftest: the results are locked: written without them\n");
+        }
+        bool passed = completed && field(page, "passed") == "true";
+        double totalS = std::chrono::duration<double>(Clock::now() - t0).count();
+        bool removed = writeResults(out, scratch, completed, passed, generated, generateMs, totalS,
+                                    page, "the main thread did not end the run");
+        std::fprintf(stderr, "bm-selftest: ended by the deadline, %.1f s, folder %s -> %s\n",
+                     totalS, removed ? "removed" : "NOT removed", outPath.c_str());
+        std::fflush(stderr);
+        std::fflush(stdout);
+        // No destructor runs: the main thread and the webview are stuck. On Windows not even the
+        // DLLs' detach (ExitProcess runs it, and a DLL waiting there would hang the exit too)
+#ifdef _WIN32
+        TerminateProcess(GetCurrentProcess(), 2);
+#endif
+        std::_Exit(2);
     });
 
     if (generated) {
-        w.navigate(origin + "/__bineye/bm-selftest/selftest/index.html");
+        w.navigate(origin + "/__bineye/bm-selftest/selftest/index.html" +
+                   (stall.empty() ? std::string() : "?stall=" + stall));
     } else {
         w.dispatch([wp] { wp->terminate(); });
     }
     w.run();
     finished = true;
-    deadline.join();
 
     std::fprintf(stderr, "bm-selftest: cleanup: the engine\n");
     BitsMixerBindings::detach();
@@ -356,31 +512,24 @@ int run(const std::string& outPath) {
     double totalS = std::chrono::duration<double>(Clock::now() - t0).count();
 
     std::fprintf(stderr, "bm-selftest: cleanup: the results\n");
+    // The deadline's thread may be ending the run already (it then exits the process)
+    if (claimed.exchange(true)) {
+        for (;;) std::this_thread::sleep_for(std::chrono::hours(1));
+    }
     std::string page;
     {
-        std::lock_guard<std::mutex> l(resultMu);
+        std::lock_guard<std::timed_mutex> l(resultMu);
         page = results;
     }
     bool completed = !page.empty() && page != "null";
     if (!completed) {
-        std::lock_guard<std::mutex> l(resultMu);
+        std::lock_guard<std::timed_mutex> l(resultMu);
         page = partial;
     }
     bool passed = completed && field(page, "passed") == "true";
-    bool removed = false;
-    {
-        std::string json = "{\"completed\":" + std::string(completed ? "true" : "false") +
-                           ",\"passed\":" + std::string(passed ? "true" : "false") +
-                           ",\"inputGenerated\":" + std::string(generated ? "true" : "false") +
-                           ",\"generateMs\":" + std::to_string(generateMs) +
-                           ",\"totalS\":" + std::to_string(totalS) +
-                           ",\"page\":" + (page.empty() ? std::string("null") : page);
-        std::ofstream o(out, std::ios::binary | std::ios::trunc);
-        o << json << ",\"scratchRemoved\":";
-        o.flush();
-        removed = removeAll(scratch);
-        o << (removed ? "true" : "false") << "}\n";
-    }
+    writeResults(out, scratch, completed, passed, generated, generateMs, totalS, page, nullptr);
+    done = true;
+    deadline.join();
     std::fprintf(stderr, "bm-selftest: %s, %s, %.1f s -> %s\n",
                  completed ? "completed" : "did not complete", passed ? "passed" : "FAILED", totalS,
                  outPath.c_str());

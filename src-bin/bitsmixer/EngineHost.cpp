@@ -129,6 +129,9 @@ struct EngineHost::Impl {
     HostConfig cfg;
     mutable std::mutex mu;
     InstancePtr cur;
+    // The running engine's pid, for abandon(), which takes no lock; 0 once it's seen to end
+    std::atomic<long> livePid{0};
+    std::atomic<bool> abandoned{false};
     std::vector<InstancePtr> graveyard; // dead engines whose threads are joined later
     EventFn events;
     std::atomic<uint64_t> nextId{1};
@@ -220,6 +223,7 @@ struct EngineHost::Impl {
             return nullptr;
         }
         inst->pid = inst->proc.pid;
+        livePid = inst->pid;
         {
             std::lock_guard<std::mutex> l(mu);
             cur = inst;
@@ -436,6 +440,9 @@ struct EngineHost::Impl {
         // nothing has to wait for that. Otherwise the exit code says why (a crash, the OS limit).
         const bool known = inst->killedByHost || inst->killedByWatchdog;
         const double eofMs = inst->killedByHost ? msSince(inst->killedAt) : 0;
+        // Before it's reaped, so abandon() never kills a pid the OS gave to another process
+        long expected = inst->pid;
+        livePid.compare_exchange_strong(expected, 0);
         int code = -1;
         if (!known && !waitEngine(inst->proc, 3000, code)) {
             killEngine(inst->proc);
@@ -445,7 +452,7 @@ struct EngineHost::Impl {
         std::string reason = "crash";
         if (inst->byeSent) {
             reason = "exit";
-        } else if (inst->killedByHost) {
+        } else if (inst->killedByHost || abandoned) {
             reason = "killed";
         } else if (inst->killedByWatchdog || memoryLimitHit(inst->proc) ||
                    code == bmproto::kExitMemory) {
@@ -771,6 +778,12 @@ std::string EngineHost::info() {
     r.set("lastStartMs", json_object_new_double(d->lastStartMs));
     if (running) r.set("limit", d->cur->limitNote);
     return r.dump();
+}
+
+void EngineHost::abandon() {
+    impl_->abandoned = true;
+    long pid = impl_->livePid.exchange(0);
+    if (pid > 0) killPid(pid);
 }
 
 bool EngineHost::kill() {

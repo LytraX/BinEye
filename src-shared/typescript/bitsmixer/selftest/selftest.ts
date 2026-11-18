@@ -5,7 +5,8 @@
  *
  * - task 107's chain on a generated 2 GiB file: Base64 decode -> AES-CBC decrypt -> Reverse;
  * - previews, kept and cold 64 KB windows, a seek, an edit, a full run, a cancel;
- * - the frame gaps at 4 windows per frame, against an idle control (task 101 fix 1's probe);
+ * - the frame gaps at 4 windows per frame, against an idle control (task 101 fix 1's probe) and
+ *   the same allocations with no engine (task 108 fix 1);
  * - the engine killed mid-run, a crash, a limit breach, and the next request each time;
  * - hostile frames, and a host of another protocol version.
  *
@@ -220,6 +221,8 @@ interface FrameStats {
   busy: number;
   stalled: boolean;
   batch?: ReturnType<typeof stats>;
+  /** The gaps over 20 ms: [frame index, ms] (task 108 fix 1: where a lone long gap falls) */
+  long: [number, number][];
 }
 
 async function frameProbe(
@@ -269,6 +272,7 @@ async function frameProbe(
     busy,
     stalled,
     batch: read ? stats(batches) : undefined,
+    long: gaps.flatMap((g, i): [number, number][] => (g > 20 ? [[i, round(g)]] : [])),
   };
 }
 
@@ -589,17 +593,62 @@ async function run(): Promise<void> {
   results.passed = results.checks.every(x => x.ok);
   await win.__bmTest({ op: 'partial', results });
   step('frame gaps');
-  // The frame gaps: idle, then 4 kept windows per frame (Base64's first 64 MiB, warmed first)
+  if (new URLSearchParams(location.search).get('stall') === 'frames') {
+    // Test only (task 108 fix 1): the step never ends, and the host's deadline must end the run
+    log('stall: the frame step never ends (BINEYE_BM_SELFTEST_STALL=frames)');
+    await new Promise<never>(() => undefined);
+  }
+  // What the page and the OS say of the window, before and after: a webview that is hidden or
+  // occluded to its own eyes stops its frames (task 108 fix 1)
+  const seen = async (when: string): Promise<Json> => ({
+    when,
+    visibilityState: document.visibilityState,
+    hasFocus: document.hasFocus(),
+    window: await win.__bmTest({ op: 'window' }),
+  });
+  const before = await seen('before');
+  log(`frames: ${JSON.stringify(before)}`);
+  // The frame gaps: idle, then the same allocations with no engine, then 4 kept windows per frame
+  // (Base64's first 64 MiB, warmed first). The allocation control (task 108 fix 1): on WKWebView
+  // the page's heap takes one pause of 25-35 ms about 180 frames after the warm-up's 64 MiB,
+  // wherever those frames fall; with the windows, that was the k = 4 probe's one long gap, and
+  // with this control first it falls here instead, and k = 4 then has none.
   for (let o = 0; o < 64 * 1024 * 1024; o += 1024 * 1024)
     await window(client, 'b64', o, 1024 * 1024);
   const idle = await frameProbe(5, 0, null);
+  const held: Uint8Array[] = [];
+  const alloc = await frameProbe(5, 4, () => {
+    // A window's bytes and its framing, as the route's reply allocates them
+    const bytes = new Uint8Array(KB64 + 64);
+    bytes.fill(7);
+    held.push(bytes);
+    if (held.length > 8) held.shift();
+    return Promise.resolve();
+  });
   const k4 = await frameProbe(5, 4, () =>
     window(client, 'b64', randomOffset(64 * 1024 * 1024 - KB64))
   );
-  m.frames = { idle, k4 };
+  const after = await seen('after');
+  const brief = (s: FrameStats): string =>
+    `${s.frames} (max ${s.max} ms${s.stalled ? ', stalled' : ''}, long ${JSON.stringify(s.long)})`;
+  log(
+    `frames: idle ${brief(idle)}, allocations ${brief(alloc)}, k = 4 ${brief(k4)}; ` +
+      JSON.stringify(after)
+  );
+  m.frames = { idle, alloc, k4, seen: [before, after] };
+  // Against the worse control: the windows may cost the page nothing the page's own allocations
+  // don't
+  const control = {
+    max: Math.max(idle.max, alloc.max),
+    over34: Math.max(idle.over34, alloc.over34),
+  };
   check(
-    'no frame gaps worse than the idle control at k = 4',
-    !idle.stalled && !k4.stalled && k4.max <= idle.max + 4 && k4.over34 <= idle.over34,
+    'no frame gaps worse than the idle and allocation controls at k = 4',
+    !idle.stalled &&
+      !alloc.stalled &&
+      !k4.stalled &&
+      k4.max <= control.max + 4 &&
+      k4.over34 <= control.over34,
     m.frames
   );
 

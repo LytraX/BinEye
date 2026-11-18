@@ -157,6 +157,13 @@ void killEngine(EngineProcess& p) {
     if (p.process) TerminateProcess(static_cast<HANDLE>(p.process), bmproto::kExitKilled);
 }
 
+void killPid(long pid) {
+    HANDLE h = OpenProcess(PROCESS_TERMINATE, FALSE, static_cast<DWORD>(pid));
+    if (!h) return;
+    TerminateProcess(h, bmproto::kExitKilled);
+    CloseHandle(h);
+}
+
 bool waitEngine(EngineProcess& p, uint32_t ms, int& exitCode) {
     if (!p.process) return false;
     if (WaitForSingleObject(static_cast<HANDLE>(p.process), ms) != WAIT_OBJECT_0) return false;
@@ -374,6 +381,10 @@ bool spawnEngine(const SpawnOptions& o, EngineProcess& p, std::string& error,
 
 void killEngine(EngineProcess& p) {
     if (p.pid > 0) kill(static_cast<pid_t>(p.pid), SIGKILL);
+}
+
+void killPid(long pid) {
+    if (pid > 0) kill(static_cast<pid_t>(pid), SIGKILL);
 }
 
 bool waitEngine(EngineProcess& p, uint32_t ms, int& exitCode) {

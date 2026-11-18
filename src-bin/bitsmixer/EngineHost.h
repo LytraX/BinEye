@@ -76,6 +76,10 @@ public:
 
     // Ends the engine (Bye) and the threads; at app exit
     void shutdown();
+    // Kills the engine at once, without the host's locks or threads (they may be the ones that
+    // are stuck): for an exit that can't wait for them, the self-test's deadline when the main
+    // thread doesn't answer. Nothing else of the host may be used after it; the process exits.
+    void abandon();
 
 private:
     EngineHost();
