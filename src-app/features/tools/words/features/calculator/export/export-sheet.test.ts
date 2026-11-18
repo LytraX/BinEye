@@ -31,7 +31,7 @@ jest.mock('./measure-scene', () => ({
   blurSheetFocus: jest.fn(),
   findFontFaces: jest.fn(() => []),
   measureScene: jest.fn(() => SCENE),
-  notMeasuredError: jest.fn(() => new Error('not measured')),
+  NotMeasuredError: class NotMeasuredError extends Error {},
   sheetAnimationsSettled: jest.fn(() => Promise.resolve()),
 }));
 jest.mock('./fonts', () => ({ embeddedFontCss: jest.fn(() => Promise.resolve('')) }));
@@ -82,5 +82,17 @@ describe('exportCalculatorSheet: the watermark on every export path', () => {
     expect(width).toBe(grown.width);
     expect(height).toBe(grown.height);
     expect(height).toBeGreaterThan(SCENE.bounds.height);
+  });
+});
+
+describe('exportCalculatorSheet: a sheet not measured yet', () => {
+  it("fails with Words' message when the walker finds a node not measured", async () => {
+    const measureScene = await import('./measure-scene');
+    jest.mocked(measureScene.measureScene).mockImplementationOnce(() => {
+      throw new measureScene.NotMeasuredError();
+    });
+    await expect(exportCalculatorSheet(engine, { format: 'svg' })).rejects.toThrow(
+      'tools.words.calculator.exportNotMeasured'
+    );
   });
 });

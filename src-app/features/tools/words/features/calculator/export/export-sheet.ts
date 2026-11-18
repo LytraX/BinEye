@@ -14,13 +14,28 @@ import {
   blurSheetFocus,
   findFontFaces,
   measureScene,
-  notMeasuredError,
+  NotMeasuredError,
   sheetAnimationsSettled,
 } from './measure-scene';
 import { rasterizeSvg } from './rasterize';
 import { renderSvg } from './render-svg';
 import { saveExportFile, SaveExportStatus } from './save-export';
 import { exportBounds } from './watermark';
+
+/** The error an export started before every node is measured fails with */
+export function notMeasuredError(): Error {
+  return new Error(i18n.t('tools.words.calculator.exportNotMeasured'));
+}
+
+/** The shown sheet's scene; a node not measured yet fails with Words' message */
+function measureSheet(engine: CalculatorEngine, nodeIds: readonly string[]) {
+  try {
+    return measureScene(engine, nodeIds);
+  } catch (error) {
+    if (error instanceof NotMeasuredError) throw notMeasuredError();
+    throw error;
+  }
+}
 
 /** How long an export waits for the nodes' first measurement after a load */
 const MEASURE_TIMEOUT = 500;
@@ -76,7 +91,7 @@ export async function exportCalculatorSheet(
   }
 
   await prepare(engine, nodeIds);
-  const scene = measureScene(engine, nodeIds);
+  const scene = measureSheet(engine, nodeIds);
   const fonts = await embeddedFontCss(findFontFaces(scene));
   const svg = renderSvg(scene, { fonts });
 
