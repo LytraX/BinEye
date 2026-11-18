@@ -15,6 +15,7 @@ import { clampFirstRow, parseOffset, rowCount, rowForOffset } from '../hex/hex-w
 import { useHexWindows } from '../hex/use-hex-windows';
 import { useEngineStore } from '../store/engine-store';
 import { useSheetStore } from '../store/sheet-store';
+import { missingInput } from '../store/ports';
 import {
   HEX_MONITOR_MIN_SIZE,
   MONITOR_IN,
@@ -40,6 +41,8 @@ function HexMonitorComponent(props: BmNodeProps<HexMonitorModel>) {
     source ? nodeTitle(s.nodes.find(n => n.id === source)) : ''
   );
   const sourceResult = useEngineStore(s => (source ? s.results[source] : undefined));
+  const sourceCancelled = useEngineStore(s => (source ? s.cancelled[source] === true : false));
+  const noInput = useSheetStore(s => missingInput(s, node.id) !== null);
 
   const viewHeight = node.height - BAR_HEIGHT;
   const rows = rowsFor(viewHeight);
@@ -48,7 +51,7 @@ function HexMonitorComponent(props: BmNodeProps<HexMonitorModel>) {
   const [goToBad, setGoToBad] = useState(false);
   const [hovered, setHovered] = useState<number | null>(null);
   const view = useMemo(() => ({ firstRow, rows }), [firstRow, rows]);
-  const windows = useHexWindows(source, view);
+  const windows = useHexWindows(noInput ? null : source, view);
   const bytes = windows.extent;
   const totalRows = rowCount(bytes);
   const shownFirst = clampFirstRow(firstRow, rows, totalRows);
@@ -117,13 +120,15 @@ function HexMonitorComponent(props: BmNodeProps<HexMonitorModel>) {
 
   const digits = offsetDigits(bytes);
   let sizeText = '';
-  if (source && windows.size !== null) sizeText = formatSize(windows.size);
-  else if (source && bytes > 0) {
+  if (source && !sourceCancelled && windows.size !== null) sizeText = formatSize(windows.size);
+  else if (source && !sourceCancelled && bytes > 0) {
     sizeText = t('tools.bitsmixer.nodes.hex.sizeSoFar', { size: formatSize(bytes) });
   }
 
   let empty: string | null = null;
   if (!source) empty = t('tools.bitsmixer.nodes.hex.noInput');
+  else if (noInput) empty = t('tools.bitsmixer.strip.noInput');
+  else if (sourceCancelled) empty = t('tools.bitsmixer.strip.cancelled');
   else if (windows.error) empty = errorText(windows.error);
   else if (!sourceResult && bytes === 0) empty = t('tools.bitsmixer.nodes.hex.loading');
   else if (sourceResult?.error) empty = t('tools.bitsmixer.strip.upstream', { node: sourceTitle });

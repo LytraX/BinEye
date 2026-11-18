@@ -91,7 +91,7 @@ export function StatusGlyph({
       return (
         <Svg>
           <path d="M6 2 V10" strokeWidth={2} />
-          <path d="M2.6 4.5 V10 M9.4 4.5 V10" strokeOpacity={0.3} />
+          <path d="M2.6 4.5 V10 M9.4 4.5 V10" strokeOpacity={0.45} strokeDasharray="1.2 1.4" />
         </Svg>
       );
     case 'bypassed':

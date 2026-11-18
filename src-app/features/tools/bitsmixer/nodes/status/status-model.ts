@@ -72,11 +72,15 @@ export interface StatusFacts {
   spilledBytes: number;
   /** The sheet hides the speed notes */
   hideSpeedNotes?: boolean;
+  /** The input with no value (the sheet tells it: `missingInput`) */
+  missingInput?: string | null;
 }
 
 /** One state that holds, with what its line needs */
 export interface StatusState {
   kind: StatusKind;
+  /** The input that has no value, for noInput */
+  port?: string;
   /** The engine's error, for the error states and noInput */
   error?: { key: string; values: Record<string, string> };
   /** The limit and the value a cut output stopped at */
@@ -105,6 +109,8 @@ export function statusStates(f: StatusFacts): StatusState[] {
     else if (kind === 'limit') states.push({ kind: 'limitError', error });
     else if (kind === 'input') states.push({ kind: 'inputError', error });
   }
+
+  if (f.missingInput) states.push({ kind: 'noInput', port: f.missingInput });
 
   const cut = s?.cut ?? f.result?.cut;
   if (cut) states.push({ kind: 'cut', cut });

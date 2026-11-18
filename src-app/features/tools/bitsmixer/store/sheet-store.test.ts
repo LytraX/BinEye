@@ -1,5 +1,6 @@
 import { useSheetStore } from './sheet-store';
 import { useEngineStore } from './engine-store';
+import { missingInput } from './ports';
 
 const B64 = 'encode.base64.decode';
 const AES = 'cipher.aes.cbc-decrypt';
@@ -96,6 +97,34 @@ describe('the sheet store', () => {
     expect(after.nodes.find(n => n.id === f)).toMatchObject({ file: { ref: 'f1', size: 10 } });
     // Never under the monitor's smallest size
     expect(after.nodes.find(n => n.id === m)).toMatchObject({ width: 420, height: 160 });
+  });
+});
+
+describe('missingInput: no input is told by the sheet', () => {
+  it('an unwired input, a file without its file, and what follows them', () => {
+    const f = add({ kind: 'file' });
+    const b = add({ kind: 'op', op: B64 });
+    const m = add({ kind: 'monitor.hex' });
+    const s = useSheetStore.getState();
+    expect(missingInput(useSheetStore.getState(), b)).toBe('in');
+    expect(missingInput(useSheetStore.getState(), m)).toBe('in');
+    s.connect({ node: f, port: 'out' }, { node: b, port: 'in' });
+    s.connect({ node: b, port: 'out' }, { node: m, port: 'in' });
+    // The file node has no file yet: nothing after it has a value
+    expect(missingInput(useSheetStore.getState(), b)).toBe('in');
+    expect(missingInput(useSheetStore.getState(), m)).toBe('in');
+    s.setFile(f, { ref: 'f1', name: 'a', size: 1 });
+    expect(missingInput(useSheetStore.getState(), b)).toBeNull();
+    expect(missingInput(useSheetStore.getState(), m)).toBeNull();
+  });
+
+  it("a wired parameter isn't an input: AES needs only its ciphertext", () => {
+    const f = add({ kind: 'file' });
+    const a = add({ kind: 'op', op: AES });
+    const s = useSheetStore.getState();
+    s.setFile(f, { ref: 'f1', name: 'a', size: 1 });
+    s.connect({ node: f, port: 'out' }, { node: a, port: 'in' });
+    expect(missingInput(useSheetStore.getState(), a)).toBeNull();
   });
 });
 

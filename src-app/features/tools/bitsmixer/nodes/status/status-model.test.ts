@@ -69,6 +69,12 @@ describe('the status icon', () => {
     expect(iconState(states)).toBeNull();
   });
 
+  it('no input, told by the sheet, has no glyph either', () => {
+    const states = statusStates(facts({ spec: b64, missingInput: 'in' }));
+    expect(states).toEqual([{ kind: 'noInput', port: 'in' }]);
+    expect(iconState(states)).toBeNull();
+  });
+
   it('a cut output, from the status or the strip', () => {
     const states = statusStates(
       facts({

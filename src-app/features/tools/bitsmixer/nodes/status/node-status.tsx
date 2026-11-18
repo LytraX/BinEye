@@ -16,11 +16,12 @@ import { themeColor } from '@shared/theme/theme';
 import { ContextMenu } from '@ui/menu';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import type { TranslationKey } from '@i18n';
-import { errorText, opTitle, specOf, type OpSpec } from '../../engine/ops';
+import { errorText, opText, opTitle, specOf, type OpSpec } from '../../engine/ops';
 import { engineHost, webMultiThreaded } from '../../engine/engine-client';
 import { runtime } from '../../engine/runtime';
 import { useEngineStore } from '../../store/engine-store';
 import { useSheetStore } from '../../store/sheet-store';
+import { missingInput } from '../../store/ports';
 import { formatSize } from '../../ui/format';
 import { ProgressRing, StatusGlyph } from './status-glyphs';
 import {
@@ -68,6 +69,7 @@ function useNodeStates(nodeId: string, spec: OpSpec | undefined) {
   const since = useEngineStore(s => s.runningSince[nodeId]);
   const spilledBytes = useEngineStore(s => s.spilledBytes);
   const hideSpeedNotes = useSheetStore(s => s.hideSpeedNotes);
+  const missing = useSheetStore(s => missingInput(s, nodeId));
   const now = useRunClock(status?.state === 'running' ? since : undefined);
   const states = useMemo(
     () =>
@@ -80,8 +82,9 @@ function useNodeStates(nodeId: string, spec: OpSpec | undefined) {
         multiThreaded: webMultiThreaded(),
         spilledBytes,
         hideSpeedNotes,
+        missingInput: missing,
       }),
-    [nodeId, status, result, spec, spilledBytes, hideSpeedNotes]
+    [nodeId, status, result, spec, spilledBytes, hideSpeedNotes, missing]
   );
   const runningShown = since !== undefined && now - since >= RUNNING_DELAY_MS;
   const shown = runningShown ? states : states.filter(s => s.kind !== 'running');
@@ -118,6 +121,11 @@ export function stateLine(
     case 'limitError':
       return state.error ? errorText({ ...state.error, node: nodeId }, opId) : '';
     case 'noInput':
+      if (state.port) {
+        return t('tools.bitsmixer.status.noInput', {
+          port: opId ? opText(opId, `ports.${state.port}.label`) : state.port,
+        });
+      }
       return state.error ? errorText({ ...state.error, node: nodeId }, opId) : '';
     case 'cut':
       return t('tools.bitsmixer.status.cut', {
@@ -181,7 +189,11 @@ function NodeStatusComponent({ nodeId, opId, title }: NodeStatusProps) {
         <ProgressRing fraction={fraction} hovered={hovered} />
         <HoverHint
           hint={() =>
-            [stateLine(tt, icon, nodeId, opId, title, elapsed), t('tools.bitsmixer.status.cancel')]
+            // Every state's line (the popover can't open while the ring cancels), then the action
+            [
+              ...states.map(s => stateLine(tt, s, nodeId, opId, title, elapsed)),
+              t('tools.bitsmixer.status.cancelHint'),
+            ]
               .filter(Boolean)
               .join('\n')
           }

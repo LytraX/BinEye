@@ -9,9 +9,11 @@ import { registerOpTexts } from './engine/ops';
 import { runtime } from './engine/runtime';
 import { Picker } from './picker/picker';
 import { BitsMixerSheet } from './sheet/bitsmixer-sheet';
+import { installE2eHandle } from './e2e-handle';
 import styles from './bitsmixer.module.scss';
 
 registerOpTexts();
+installE2eHandle();
 
 export function BitsMixer() {
   useEffect(() => runtime.start(), []);

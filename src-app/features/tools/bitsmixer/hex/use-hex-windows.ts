@@ -48,8 +48,10 @@ export function useHexWindows(sourceNode: string | null, view: HexView): HexWind
   });
   const [error, setError] = useState<BmErrorInfo | null>(null);
   const [findingEnd, setFindingEnd] = useState(false);
-  /** Bumped to ask again after the engine restarted */
+  /** Bumped to ask again: after the engine restarted, or a window went stale under an edit */
   const [retry, setRetry] = useState(0);
+  /** Bumped when the value changes: what was asked is gone, so the windows are asked again */
+  const [epoch, setEpoch] = useState(0);
   const endRequest = useRef<BmRequest | null>(null);
 
   // A new value (another source, or the strip read again after an edit): forget what was read
@@ -62,6 +64,7 @@ export function useHexWindows(sourceNode: string | null, view: HexView): HexWind
     setFindingEnd(false);
     setFound({ size: result?.size ?? null, extent: result ? (result.size ?? result.known) : 0 });
     setError(result?.error ?? null);
+    setEpoch(e => e + 1);
     bump();
   }, [sourceNode, result]);
 
@@ -108,8 +111,9 @@ export function useHexWindows(sourceNode: string | null, view: HexView): HexWind
           (e: unknown) => {
             if (pending.current.get(i) !== r) return;
             pending.current.delete(i);
-            if (e instanceof BmError && e.code === 'engine-gone') {
-              setTimeout(() => setRetry(n => n + 1), 100);
+            if (e instanceof BmError && (e.code === 'engine-gone' || e.code === 'stale')) {
+              // The client replays the graph after a restart; an edit made the window stale
+              setTimeout(() => setRetry(n => n + 1), e.code === 'stale' ? 20 : 100);
             } else if (e instanceof BmError && (e.code === 'op-error' || e.code === 'refused')) {
               setError({
                 key: e.key ?? 'engine.errors.ioError',
@@ -117,14 +121,15 @@ export function useHexWindows(sourceNode: string | null, view: HexView): HexWind
                 node: e.node,
               });
             }
-            // stale and cancelled: the next plan asks again if it still needs it
+            // cancelled: the plan no longer needs it, or the user cancelled the source
           }
         );
       }
     });
-    // planKey stands for the plan; retry asks again after the engine restarted
+    // planKey stands for the plan; retry and epoch ask again (a restart, a stale window, a new
+    // value)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sourceNode, planKey, cancelled, error, retry]);
+  }, [sourceNode, planKey, cancelled, error, retry, epoch]);
 
   // Cancelled upstream: stop what's pending
   useEffect(() => {
@@ -151,9 +156,20 @@ export function useHexWindows(sourceNode: string | null, view: HexView): HexWind
     setFindingEnd(true);
     try {
       const w = await r.result;
-      if (w.size !== null)
-        setFound(f => ({ size: w.size, extent: Math.max(f.extent, w.size ?? 0) }));
-      return w.size;
+      let end = w.size;
+      if (end === null) {
+        // A seekable op computes a far window alone, and such a window has no size: the value is
+        // made now, so a window at its start says it
+        const head = await client.request(sourceNode, undefined, 0, 1, {
+          priority: VISIBLE_PRIORITY,
+        }).result;
+        end = head.size;
+      }
+      if (end !== null) {
+        const known = end;
+        setFound(f => ({ size: known, extent: Math.max(f.extent, known) }));
+      }
+      return end;
     } catch {
       return null;
     } finally {

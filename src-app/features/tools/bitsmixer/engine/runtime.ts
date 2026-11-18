@@ -18,6 +18,7 @@ import type { BmClientEvent, BmRequest } from '@shared/bitsmixer/client/types';
 import { useSheetStore, currentSheet } from '../store/sheet-store';
 import { useEngineStore } from '../store/engine-store';
 import type { BmSheet } from '../store/types';
+import { missingInput } from '../store/ports';
 import { engineClient } from './engine-client';
 import { GraphSync } from './graph-sync';
 import { projectGraph } from './graph-glue';
@@ -167,6 +168,14 @@ class Runtime {
     const client = this.client;
     if (!client || useEngineStore.getState().cancelled[id]) return;
     if (!this.sync?.engineGraph?.nodes[id]) return;
+    // An input without a value: the strip says so, and nothing is asked (the engine would give
+    // an empty value)
+    if (missingInput(currentSheet(), id) !== null) {
+      this.strips.get(id)?.cancel();
+      this.strips.delete(id);
+      useEngineStore.getState().setResult(id, null);
+      return;
+    }
     this.strips.get(id)?.cancel();
     clearTimeout(this.retryTimers.get(id));
     const r = client.request(id, undefined, 0, STRIP_WINDOW, { priority: STRIP_PRIORITY });

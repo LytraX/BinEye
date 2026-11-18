@@ -11,6 +11,7 @@ import { errorKind, errorText } from '../engine/ops';
 import { runtime } from '../engine/runtime';
 import { useEngineStore } from '../store/engine-store';
 import { useSheetStore } from '../store/sheet-store';
+import { missingInput } from '../store/ports';
 import { formatSize, hexPairs } from '../ui/format';
 import { nodeTitle } from './node-look';
 import styles from './bm-node.module.scss';
@@ -30,6 +31,7 @@ const ResultStripComponent = forwardRef<HTMLDivElement, ResultStripProps>(functi
   const result = useEngineStore(s => s.results[nodeId]);
   const status = useEngineStore(s => s.status[nodeId]);
   const cancelled = useEngineStore(s => s.cancelled[nodeId] === true);
+  const noInput = useSheetStore(s => missingInput(s, nodeId) !== null);
   const waitingOn = status?.state === 'waiting' ? status.waitingOn : undefined;
   const waitingTitle = useSheetStore(s =>
     waitingOn ? nodeTitle(s.nodes.find(n => n.id === waitingOn)) : ''
@@ -43,6 +45,8 @@ const ResultStripComponent = forwardRef<HTMLDivElement, ResultStripProps>(functi
   let tone: string | undefined;
   if (idleText !== undefined) {
     content = <span className={styles.stripQuiet}>{idleText}</span>;
+  } else if (noInput) {
+    content = <span className={styles.stripQuiet}>{t('tools.bitsmixer.strip.noInput')}</span>;
   } else if (cancelled) {
     content = (
       <>

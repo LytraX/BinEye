@@ -86,6 +86,7 @@ export default {
     runningLeft: '{{node}}: {{done}} of {{total}}, about {{time}} left',
     runningUnknown: '{{node}}: working',
     cancel: 'Cancel',
+    cancelHint: 'Click to cancel',
     inputError: '{{message}}',
     limitError: '{{message}}',
     cut: 'Stopped at {{size}}: the limit for this node ({{limit}})',
@@ -97,7 +98,7 @@ export default {
     why: 'Why?',
     hideSpeedNotes: 'Don’t show speed notes on this sheet',
     whySlower:
-      'The web app runs BitsMixer’s engine in WebAssembly, which has no hardware AES and no SIMD for this operation. The desktop app runs it natively.',
+      'The web app runs BitsMixer’s engine in WebAssembly, which can’t use the processor’s own instructions for this operation; the desktop app runs it natively.',
     whySingle:
       'Running on several threads needs a page the browser isolates from other sites (cross-origin isolation). This site doesn’t ask for it yet, so the engine runs on one thread.',
     seconds: '{{n}} s',

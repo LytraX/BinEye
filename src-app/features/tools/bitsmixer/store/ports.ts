@@ -63,3 +63,31 @@ export function canConnect(sheet: BmSheet, from: PortRef, to: PortRef): boolean 
   const edges = existing ? sheet.edges.filter(e => e !== existing) : sheet.edges;
   return !wouldCreateLoop(edges, from, to);
 }
+
+/**
+ * The first input of a node that has no value: a required input with no wire, or a wire from a
+ * node that has none itself (a file node without its file, or a node missing an input). null when
+ * every input has a value. The engine gives an unwired input an empty value, so "no input"
+ * (bitsmixer-nodes.md 4.4) is the sheet's to tell.
+ */
+export function missingInput(
+  sheet: BmSheet,
+  nodeId: string,
+  seen = new Set<string>()
+): string | null {
+  if (seen.has(nodeId)) return null;
+  seen.add(nodeId);
+  const node = sheet.nodes.find(n => n.id === nodeId);
+  if (!node) return null;
+  if (node.kind === 'file') return node.file ? null : FILE_OUT;
+  const inputs =
+    node.kind === 'monitor.hex'
+      ? [MONITOR_IN]
+      : (specOf(node.op)?.inputs ?? []).filter(p => !p.optional).map(p => p.id);
+  for (const port of inputs) {
+    const edge = edgeTo(sheet.edges, { node: nodeId, port });
+    if (!edge) return port;
+    if (missingInput(sheet, edge.from.node, seen) !== null) return port;
+  }
+  return null;
+}
