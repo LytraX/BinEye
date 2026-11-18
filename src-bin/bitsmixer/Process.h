@@ -49,6 +49,11 @@ void closeEngine(EngineProcess& p);
 uint64_t footprint(long pid);
 // True where the host's watchdog is the only memory limit (macOS)
 bool watchdogIsTheLimit();
+// What the OS limit adds for the engine's thread stacks: on Linux RLIMIT_DATA counts each thread's
+// stack reservation (8 MB), resident or not, so budget + 64 MB was hit with 9 threads (task 108).
+// 12 stacks: the pool's 8 at most, the main thread, the reader, the completer, one spare. 0 where
+// the limit counts commit (Windows) or there is none (macOS).
+uint64_t stackHeadroom();
 
 std::string selfExePath();
 long selfPid();

@@ -2,10 +2,13 @@
 // (src-shared/typescript/bitsmixer/selftest/), so it measures what a page sees.
 #include "SelfTest.h"
 
+// httplib.h (through Server.h) before webview.h: on Linux, webview pulls in gtk/X11 headers that
+// define macros (Success, None) which break httplib.h if it's parsed after them (bineye.cpp)
+#include "infrastructure/Server.h"
+
 #include "Bindings.h"
 #include "EngineHost.h"
 #include "Process.h"
-#include "infrastructure/Server.h"
 
 #include <cmrc/cmrc.hpp>
 #include <json-c/json.h>
@@ -201,8 +204,9 @@ int run(const std::string& outPath) {
     const fs::path input = scratch / "input.b64";
 
     std::mutex resultMu;
-    std::string results; // the page's results, when it said done
-    std::string partial; // the page's results so far
+    std::string results;               // the page's results, when it said done
+    std::string partial;               // the page's results so far
+    std::atomic<int64_t> partialAt{0}; // when they came (steady clock ticks)
 
 #ifdef _WIN32
     // The WebView2 profile goes in the scratch folder, never %APPDATA% (README rule 9); frames
@@ -223,6 +227,10 @@ int run(const std::string& outPath) {
     cfg.spillRoot = (scratch / "spill").u8string();
     cfg.spillLimit = 8ull << 30;
     cfg.test = true;
+    // For measuring the OS limit's headroom (task 108): BINEYE_BM_OS_EXTRA_MB
+    if (const char* extra = std::getenv("BINEYE_BM_OS_EXTRA_MB")) {
+        cfg.osLimitExtra = static_cast<uint64_t>(std::atoll(extra)) << 20;
+    }
     auto& host = bmhost::EngineHost::instance();
     host.configure(cfg);
     if (generated) host.approvePath(input.u8string());
@@ -294,6 +302,7 @@ int run(const std::string& outPath) {
             // What the page has so far: written if it never says done (the deadline)
             std::lock_guard<std::mutex> l(resultMu);
             partial = field(args, "results");
+            partialAt = std::chrono::steady_clock::now().time_since_epoch().count();
             resolve(0, "{\"ok\":true}");
         } else if (op == "done") {
             {
@@ -309,9 +318,17 @@ int run(const std::string& outPath) {
     });
 
     // A deadline: a script that stops is a failure, never a hang (README, "Test machines")
-    std::thread deadline([&finished, wp] {
+    // 15 minutes in all, and 2 minutes once the page has saved all but the frame gaps (a locked
+    // screen draws no frames, and the page's timers stop with them)
+    std::thread deadline([&finished, &partialAt, wp] {
         for (int k = 0; k < 900 && !finished; ++k) {
             std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+            if (partialAt.load() &&
+                std::chrono::steady_clock::now().time_since_epoch().count() - partialAt.load() >
+                    std::chrono::steady_clock::duration(std::chrono::seconds(120)).count()) {
+                std::fprintf(stderr, "bm-selftest: no end 2 minutes after the partial results\n");
+                break;
+            }
         }
         if (!finished) wp->dispatch([wp] { wp->terminate(); });
     });

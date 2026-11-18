@@ -118,6 +118,7 @@ struct EngineHost::Impl {
         std::map<uint64_t, Pending> pending; // under Impl::mu
         bool dead = false;
         std::atomic<bool> killedByHost{false}, killedByWatchdog{false}, stopWatch{false};
+        std::atomic<bool> byeSent{false}; // the host ended it (at exit)
         Clock::time_point killedAt;
         Clock::time_point spawned;
         long pid = 0;
@@ -193,7 +194,9 @@ struct EngineHost::Impl {
         if (fn) fn(json);
     }
 
-    uint64_t osLimit() const { return watchdogIsTheLimit() ? 0 : cfg.budget + cfg.osLimitExtra; }
+    uint64_t osLimit() const {
+        return watchdogIsTheLimit() ? 0 : cfg.budget + cfg.osLimitExtra + stackHeadroom();
+    }
 
     // On the worker thread: the running engine, or a new one
     InstancePtr ensureStarted() {
@@ -440,7 +443,9 @@ struct EngineHost::Impl {
         }
         inst->stopWatch = true;
         std::string reason = "crash";
-        if (inst->killedByHost) {
+        if (inst->byeSent) {
+            reason = "exit";
+        } else if (inst->killedByHost) {
             reason = "killed";
         } else if (inst->killedByWatchdog || memoryLimitHit(inst->proc) ||
                    code == bmproto::kExitMemory) {
@@ -904,9 +909,23 @@ void EngineHost::shutdown() {
         inst = d->cur;
     }
     if (inst) {
+        // The reader sees the channel close and reaps the engine (died()); a second wait here would
+        // find it reaped already on POSIX
+        inst->byeSent = true;
         inst->proc.channel.write(Kind::Bye, 0, "{}");
-        int code = 0;
-        if (!waitEngine(inst->proc, 1000, code)) killEngine(inst->proc);
+        for (int k = 0; k < 100; ++k) {
+            {
+                std::lock_guard<std::mutex> l(d->mu);
+                if (inst->dead) break;
+            }
+            std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        }
+        bool dead;
+        {
+            std::lock_guard<std::mutex> l(d->mu);
+            dead = inst->dead;
+        }
+        if (!dead) killEngine(inst->proc);
         if (inst->reader.joinable()) inst->reader.join();
     }
     d->joinGraveyard();

@@ -196,6 +196,10 @@ bool watchdogIsTheLimit() {
     return false;
 }
 
+uint64_t stackHeadroom() {
+    return 0;
+}
+
 std::string selfExePath() {
     std::vector<wchar_t> buf(32 * 1024);
     DWORD n = GetModuleFileNameW(nullptr, buf.data(), static_cast<DWORD>(buf.size()));
@@ -414,6 +418,10 @@ bool watchdogIsTheLimit() {
     return true;
 }
 
+uint64_t stackHeadroom() {
+    return 0;
+}
+
 std::string selfExePath() {
     uint32_t n = 0;
     _NSGetExecutablePath(nullptr, &n);
@@ -430,6 +438,10 @@ uint64_t footprint(long) {
 
 bool watchdogIsTheLimit() {
     return false;
+}
+
+uint64_t stackHeadroom() {
+    return 12ull * (8ull << 20);
 }
 
 std::string selfExePath() {
