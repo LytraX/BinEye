@@ -429,6 +429,9 @@ private:
                 got += block;
                 std::this_thread::sleep_for(std::chrono::milliseconds(1));
             }
+            // Held a second, as a buggy op would hold it: macOS's limit is the host's watchdog,
+            // which looks every 20 ms, and an allocation can finish between two looks
+            std::this_thread::sleep_for(std::chrono::seconds(1));
             reply(id, json{{"ok", true}, {"allocated", got}});
             return;
         }
