@@ -5,8 +5,8 @@ as a graph. The same code is built natively (Windows, macOS, Linux) and to WebAs
 covers what exists today: the layout, the op interface, how to add an op, the graph and its
 evaluator, the cache, bypass and limits, the trimmed OpenSSL, and the checks.
 
-Not built yet: the hosts (the desktop's engine process, the web worker, VS Code), sources beyond
-values in memory and local files, the iteration nodes (Map, Repeat, Try range), chains and
+The desktop host, which runs the engine as a process of its own, is HOST.md. Not built yet: the
+web worker and VS Code, sources beyond values in memory and local files, the iteration nodes (Map, Repeat, Try range), chains and
 recorders.
 
 ## The layout
@@ -17,8 +17,10 @@ src-shared/
     CMakeLists.txt     the library, its test runner, the fuzz targets, the WebAssembly builds
     core/              the store, ropes, hashing, the op interface, parameters, one op's run, the
                        graph, the evaluator and its executors, the cache
+    session/           the hosts' side: the graph's JSON form, and the session (commands, files
+                       handed over open, asynchronous requests), HOST.md
     tests/             the test runner (core tests, vectors, generic checks, graph scenarios,
-                       concurrency tests), the fuzz target, the benchmarks
+                       session tests, concurrency tests), the fuzz target, the benchmarks
     triplets/          the vcpkg triplet of the WebAssembly build
     vcpkg-ports/       the trimmed OpenSSL, an overlay port (its README.md)
   ops/
@@ -161,6 +163,9 @@ with a priority, and gets a `Ticket`: the window, or an error, or *cancelled* or
   priority. A visible monitor's request outranks one off screen.
 - **Pins:** a request with `pin` keeps its window's chunks in memory while its ticket lives, and
   holds the value in the cache. Everything else spills under pressure.
+- **A host's listener** (`setListener`, task 108) is called whenever a ticket's outcome may have
+  changed, so a host that answers tickets asynchronously (the desktop's engine process) needs no
+  thread per ticket. It's called under the evaluator's lock and may only signal.
 
 ### Fused runs, and the fusion policy
 
@@ -326,7 +331,7 @@ runs the same scripts on pull requests into `feature/bitsmixer`.
 | The spec, the texts, the vectors files | `npx jest src-shared/typescript/bitsmixer` and `node scripts/bitsmixer/write-op-schema.mjs --check` |
 | The version bump | `node scripts/bitsmixer/check-version-bump.mjs --base <ref>` |
 | No side effects in pure ops | `node scripts/bitsmixer/check-op-imports.mjs --build <dir>` |
-| Fuzz targets (libFuzzer + AddressSanitizer) | `build-engine.mjs --build <fuzz dir> --fuzz`, then `node scripts/bitsmixer/fuzz.mjs --build <fuzz dir> --seconds 60` |
+| Fuzz targets (libFuzzer + AddressSanitizer) | `build-engine.mjs --build <fuzz dir> --fuzz`, then `node scripts/bitsmixer/fuzz.mjs --build <fuzz dir> --all --seconds 60` (or `--base <ref>`: only what changed, below) |
 | The WebAssembly size per op | `node scripts/bitsmixer/wasm-size.mjs --work <dir> --emsdk <emsdk>` |
 | The store and the evaluator from several threads | `test-engine.mjs --build <dir> --suites concurrency --scale 1` |
 | Under ThreadSanitizer or AddressSanitizer (clang or gcc) | `CC=clang CXX=clang++ build-engine.mjs --build <dir> --sanitize thread` (or `address`), then `test-engine.mjs --build <dir> --suites core,vectors,graphs,concurrency` |
@@ -372,6 +377,37 @@ and prints the evaluator's state (`Evaluator::describe()`: every job and its pha
 its job, readers, waiters and tickets); a watchdog ends the process if the shutdown then takes over
 90 s, so a hang shows as this test's failure, not as CI's deadline.
 
+### The fuzz job
+
+`bitsmixer-engine.yml`'s `fuzz` job runs `fuzz.mjs`. It fuzzes only what changed, because a
+target per op for 60 s, one after another, grows past any job's timeout as ops are added (48 ops
+would take about 50 minutes), and every other Linux job waits behind it on `bineye-linux`.
+
+- **What changed** is compared as the version bump compares (`scripts/bitsmixer/lib/changes.mjs`,
+  which both use): against the push's `before`, or the PR's base, with the working tree's files.
+  - An op whose folder changed: that op, for 60 s.
+  - The engine's core, the fuzz harness (`tests/fuzz_op.cpp`, `fuzz.mjs`, `lib/`), the build
+    (`src-shared/cpp/engine/CMakeLists.txt`, the generator), the vcpkg ports, the manifests or the
+    workflow: every op, for 10 s.
+  - Nothing of these: the job ends after its first step, `fuzz.mjs --plan`, without building.
+  - A push that creates the branch has nothing to compare with: every op for 10 s.
+- **In parallel:** up to 8 targets at once, or half the runner's cores if that's fewer
+  (`bineye-linux` sees 56 cores and 64 GB, but it's the user's workstation, so 8 is the cap), each
+  with `-rss_limit_mb=2048` and a deadline of its time plus 2 minutes.
+- **The corpus is kept** per op between runs: on the self-hosted runner beside its vcpkg cache
+  (`/home/runner/cache/bitsmixer-fuzz-corpus/<op>`), on GitHub's runners in the Actions cache. A run
+  reads it with the op's seeds, its new inputs are merged in with `-merge=1`, and the oldest files
+  go until the op's corpus is under 16 MiB.
+- **A crash's input** (and the run's JSON) is uploaded as the artifact `bitsmixer-fuzz-crashes`.
+- **The weekly long run:** a `schedule` (Sundays) fuzzes every op for 10 minutes with `-fork=2`,
+  and a manual run with `minutes` does the same for that long. GitHub runs schedules, and offers
+  `workflow_dispatch`, only from the default branch: both start once the workflow is on master.
+  The schedule runs no other job.
+
+Locally: `node scripts/bitsmixer/fuzz.mjs --plan --base <ref>` says what a push from `<ref>` would
+fuzz; `--build <fuzz dir> --base <ref>` runs it, `--all` every op, `--op <id>` one, with
+`--corpus <dir>` to keep the corpus.
+
 ### Benchmarks
 
 `bench-engine.mjs` runs `bm-engine-bench`, never in CI. It writes a 2 GiB Base64 file and, on the
@@ -395,6 +431,7 @@ What the builds need:
   randomisation off (`setarch -R`), as the fuzz targets do: sanitizers before LLVM 18 can die as
   they start on kernels that randomise with 32 bits.
 
-**The desktop app:** the root `CMakeLists.txt` builds the engine when `BINEYE_ENGINE` is on, and
-adds the `engine` feature to vcpkg's install. It's off by default until the desktop host links the
-engine; with it off, the desktop app builds as before and needs no Node.
+**The desktop app:** the root `CMakeLists.txt` builds the engine and its desktop host (HOST.md)
+when `BINEYE_ENGINE` is on, and adds the `engine` feature to vcpkg's install. It's on by default
+since task 108, so every desktop build needs Node; with it off, the desktop app builds without
+BitsMixer and needs no Node.

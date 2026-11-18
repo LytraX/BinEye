@@ -1,0 +1,245 @@
+# BitsMixer's desktop host
+
+How the desktop app runs BitsMixer's engine (ENGINE.md): the engine process, the protocol between
+it and the host, the routes from the page to it on each webview, the page's client, and the
+self-test. The decisions behind it are task 101's measurements (`bitsmixer.md` 14.5.1); task 108
+built it.
+
+Not here yet: the web worker and VS Code (the same client interface over WebAssembly), any
+BitsMixer UI, sources beyond local files.
+
+## The layout
+
+```
+src-bin/bitsmixer/
+  EngineMain.*      the engine process (BinEye --engine): C++20, linked privately into BinEye
+  Protocol.h        the frames, the version, the exit codes (both sides)
+  Channel.h         reading and writing frames, per OS (both sides)
+  Process.*         starting, limiting and ending the engine; the regions and files it gets
+  EngineHost.*      the host's engine: lazy start, replies, death and restart
+  Bindings.*        the page's bindings and events
+  Routes.h          one route per webview:
+  RouteWebView2.cpp   the SharedBuffer (E)
+  RouteSchemeMac.mm   the custom scheme on WKWebView (D)
+  RouteSchemeGtk.cpp  the custom scheme on WebKitGTK (D)
+  SchemeCommon.h    the scheme's URL and reply body
+  SelfTest.*        BinEye --bm-selftest
+src-shared/cpp/engine/session/
+  graph_form.*      the graph's JSON form (the tests use it too)
+  session.*         the engine's side of the commands, for every host
+src-shared/typescript/bitsmixer/
+  client/           the client: one interface, the desktop's transports
+  selftest/         the self-test's page and script
+scripts/bitsmixer/build-selftest-page.mjs   the page, built into the app with Node's type stripping
+```
+
+## The engine process
+
+**It's BinEye itself, started with `--engine`.** `main()` checks for it first, before the log, the
+server or a window, and runs `bmEngineMain`. So the portable exe stays one file, and the
+installers, the MSIX, the snap and the AppImage need nothing new: the engine is inside the binary
+they already carry. The engine's C++20 code is a static library linked privately, so the app's
+own sources stay C++17.
+
+**Started lazily:** nothing runs until the page sends its first command. The app's start does
+nothing for BitsMixer beyond registering its bindings (and, on macOS and Linux, its scheme).
+
+**It dies with the host:**
+
+| | How |
+| --- | --- |
+| Windows | a job object per engine with kill-on-close: the host's death closes the job's handle |
+| Linux | `PR_SET_PDEATHSIG` (`SIGKILL`), set between fork and exec; the engine checks its parent after |
+| macOS | the engine waits for the host's pid to exit (kqueue `EVFILT_PROC`) |
+| all | the channel closing ends the engine too |
+
+**Limits.** The engine's own memory budget (`StoreConfig`) is the real limit: its chunks never go
+over it, and an op that would gets `LimitError`. The OS limit is the backstop, at the budget plus a
+headroom:
+
+| | The OS limit | When it's hit |
+| --- | --- | --- |
+| Windows | the job object's `ProcessMemoryLimit` (commit) | an allocation fails; the engine's new-handler exits with code 3; the job's completion port says so too |
+| Linux | `RLIMIT_DATA` (`RLIMIT_AS` breaks a threaded engine, task 101) | as on Windows: exit code 3 |
+| macOS | none works (`RLIMIT_AS` and `RLIMIT_DATA` are refused): the host's watchdog reads the engine's physical footprint every 20 ms and kills it over the limit | the host knows it killed it |
+
+On Linux the engine is also non-dumpable (`PR_SET_DUMPABLE 0`): apport added 1.2 s to every crash
+(task 101), and a core file would hold the user's data.
+
+**Death.** When the engine crashes, is killed, or breaches a limit:
+
+1. The host sees the channel close. It works out why: its own kill (`killed`), its watchdog or the
+   OS limit (`limit`), a protocol refusal (`protocol`), an exit (`exit`), anything else (`crash`).
+   A kill by the host is known at once; otherwise the exit code says (Windows takes hundreds of ms
+   to tear a large process down, so a kill doesn't wait for that).
+2. The page gets an `engine` event `{ state: "gone", reason, exitCode }` first, then every pending
+   command and request ends with `{ ok: false, error: { code: "engine-gone", reason } }`.
+3. The next command starts a new engine. The host gives it the regions and the files again; the
+   client sends it the graph and the edits again (below). The page never breaks.
+
+**Files.** The engine never resolves a path (`bitsmixer-sources.md` 1.2):
+
+- Only files the user picked go to the engine: the open dialog's binding approves each path it
+  returns (`BitsMixerBindings::approvePickedFile`). `__bmOpenFile(path)` refuses any other path.
+- The host opens the file read-only (a regular file only: no FIFOs, devices or `/proc`), and gives
+  the engine a handle (Windows, `DuplicateHandle`) or a descriptor (POSIX, `SCM_RIGHTS`) with a
+  change stamp: its size, its mtime and the OS's file id (volume serial and file index on Windows,
+  device and inode elsewhere). The engine keys the file input by the stamp (task 107); the size it
+  reads is the handle's own.
+- The page names the file by the id the host gave it (`{ "file": "f1" }` in an input's value).
+
+## The protocol (version 1)
+
+**The channel:** two anonymous pipes on Windows (the engine's stdin and stdout, the only handles it
+inherits), a Unix stream socket pair on macOS and Linux (descriptor 3 in the engine). The engine
+duplicates them and points its stdin and stdout at the null device, so nothing else can write into
+the channel.
+
+**A frame:** a 24-byte header, little-endian, then `length` bytes of UTF-8 JSON.
+
+| Field | Bytes | |
+| --- | --- | --- |
+| `magic` | 4 | `BMH1` (`0x31484D42`) |
+| `kind` | 2 | below |
+| `flags` | 2 | bit 0: a descriptor travels with the frame (POSIX, `SCM_RIGHTS` on its first byte) |
+| `id` | 8 | the command's id; its reply carries it |
+| `length` | 4 | at most 16 MiB; a longer payload is read past and refused |
+| `reserved` | 4 | 0 |
+
+| Kind | From | Payload |
+| --- | --- | --- |
+| 1 Hello | host | `{ protocol, budget, spillLimit, spillRoot, threads, test }`: the first frame |
+| 2 Command | host | `{ cmd, ... }` (below) |
+| 3 Reply | engine | the answer to the frame of the same id: `{ ok: true, ... }` or `{ ok: false, error: { code, message, key?, values? } }` |
+| 4 Event | engine | `{ event: "status", generation, nodes: { id: status } }`: 10 a second at most while work goes on, and once when it stops |
+| 5 File | host | `{ file, stamp, size, handle? }` and the handle |
+| 6 Region | host | `{ region, size, handle? }` and the handle: shared memory the engine writes windows into |
+| 7 Test | host | `{ test: "crash" \| "alloc", bytes }`: only an engine whose Hello said `test` (the self-test) |
+| 8 Bye | host | the engine exits |
+
+**The version.** `bmproto::kVersion` in `Protocol.h`, raised on any change to the frames or their
+payloads. The engine refuses a Hello of another version: it replies `{ ok: false, error: { code:
+"protocol" } }` and exits with code 2. Each version:
+
+- **1** (task 108): the frames above.
+
+**Commands:**
+
+| `cmd` | Fields | Reply |
+| --- | --- | --- |
+| `load` | `graph` (the JSON form, ENGINE.md and `session/graph_form.h`) | `generation` |
+| `edit` | `edit` | `generation` |
+| `status` | `nodes?` | `generation`, `nodes` |
+| `stats` | | the store's numbers |
+| `request` | `node`, `port?`, `offset`, `length`, `priority?`, `pin?`, `region`, `dst`, `cap` | when it's done: `outcome` (`value`, `error`, `cancelled`, `stale`), `state`, `length`, `size`, `cut?`, `error?` |
+| `cancel` | `rid`: the request's frame id | `found` |
+| `closeFile` | `file` | `found` |
+
+A request's bytes go to `[dst, dst + length)` of the region; `length` is at most `cap`. Bulk
+never goes on the channel.
+
+**Hostile input.** The engine checks every frame: the magic, the kind, the JSON, every field's type
+and range, the region and the destination (`dst + cap` inside the region), `length` against `cap`,
+`offset + length` against overflow, a handle that isn't an open file or a mapping. A bad frame gets
+an error reply and the engine goes on; only a closed channel or another protocol version ends it.
+The self-test sends 21 hostile frames and checks the same engine answers after them.
+
+**Threads in the engine:** one reads frames and answers the synchronous ones; a completer, woken by
+the evaluator's listener (`Evaluator::setListener`), copies finished windows into their regions,
+replies, and sends the status events. The evaluator's thread pool has the hardware's threads less
+one, 2 to 8.
+
+## The routes
+
+The bindings carry the commands and the small replies everywhere; the bytes go by the webview's
+own route (task 101's decision, 14.5.1):
+
+| Webview | Route | How a window gets to the page |
+| --- | --- | --- |
+| WebView2 | **E: the SharedBuffer** | the host creates one 64 MiB `ICoreWebView2SharedBuffer`, posts it to the page, and gives its file mapping to every engine. The page cuts it into 16 slots of 4 MiB; a read (`__bmRead`) names its slot, the engine writes the window there, and the reply says how many bytes. The host copies nothing. Needs WebView2 SDK 1.0.1661 or later (the app pins 1.0.2903.40) and as new a runtime |
+| WKWebView | **D: the custom scheme** `bineye-bm:` | a `WKURLSchemeHandler` set on the `WKWebViewConfiguration` before the view exists, through the webview fork's `configure_hook`. It checks the origin on the main thread and queues the request; the reply is fed from the host's reader thread with `didReceiveData:` (in 4 MB pieces at most; WebKit takes these calls off the main thread) |
+| WebKitGTK | **D: the custom scheme** | registered on the default web context before the view exists, CORS-enabled. It checks the view and the origin and queues the request; the reply is one `GBytes`, finished back on the main loop |
+
+**The rules (14.5.1):**
+
+- **No custom-scheme reply larger than about 1 MiB.** The host's scheme region is 16 MiB in 16
+  slots of 1 MiB, and a request asks for one slot at most; bulk is a series of requests (the
+  client's pieces). A request that finds no free slot waits for one.
+- **The host's main thread is held only briefly:** each handler checks and queues; the engine's
+  answer arrives on the host's reader thread.
+- **Only the app's page reaches the scheme:** the handler refuses any origin but the app's (the
+  embedded server's, or Vite's in a debug build) and, on WebKitGTK, any other view. The reply's
+  `Access-Control-Allow-Origin` is that exact origin, never `*`.
+
+**The scheme's request and reply:**
+
+```
+bineye-bm://engine/w?rid=7&node=aes&port=out&offset=0&length=65536&priority=10&pin=1
+```
+
+The reply's body is framed, so no custom header or CORS exposure is needed: `[the JSON's length:
+u32, little-endian][the reply's JSON][the window's bytes]`.
+
+**Events** reach the page as `window.__bineyeBm.onEvent({ event: "engine" | "status", ... })`.
+When the window goes, `BitsMixerBindings::detach()` stops them first: the webview runs its
+queued calls in its destructor, after its browser is released (the fork's WebView2 backend now
+ignores a script evaluated then).
+
+## The client API
+
+`src-shared/typescript/bitsmixer/client/`: **one interface (`BmClient`), several transports
+(`BmTransport`).** The desktop's transports are in `desktop.ts`; task 109 adds the web worker's and
+VS Code's behind the same interface. Nothing WebView2-specific is in the client.
+
+```ts
+const client = new BmClient(await createDesktopTransport());
+const { file } = await client.openFile(path);          // a file the user picked
+await client.load(graph);                               // the generation
+await client.edit({ setParam: { node: 'aes', param: 'iv', value: { hex: '...' } } });
+const r = client.request('aes', undefined, 0, 65536, { priority: 10, pin: true });
+const w = await r.result;  // { bytes, offset, size (null while a prefix), state, cut? }
+r.cancel();                // or { signal } in the options
+client.on(e => { /* status, engine-started, engine-gone, restart */ });
+await client.status(['aes']);
+```
+
+- **Pieces.** A window larger than the transport carries in one call (`maxPiece`: 4 MiB on the
+  shared buffer, 1 MiB on the scheme) is asked as a series of pieces, which stop where the value
+  ends.
+- **Errors** are `BmError` with a `code`: `engine-gone` (with its `reason`), `cancelled`, `stale`,
+  `op-error` and `refused` (with the engine's i18n `key`, `values` and `node`), `bad-command`,
+  `unavailable`, `transport`.
+- **A restart.** When the engine goes, every pending request ends with `engine-gone`. The next call
+  first sends the new engine the last loaded graph and every edit since, in order, then emits
+  `restart`. A `started` event from an engine the client hasn't seen (another pid) does the same.
+
+Jest tests: `framing.test.ts` (the scheme's URL and body, pieces, the slot pool) and
+`client.test.ts` (the client's state over a fake transport: pieces, errors, cancel, the restart
+and its replay).
+
+## The self-test
+
+**`BinEye --bm-selftest <out.json>`** ships in every build, so the release task can run it on each
+package. Nothing in the app's UI reaches it: the page is served by the app's own server only in
+this mode (`/__bineye/bm-selftest/`), and never goes into `dist/`.
+
+1. It writes a 2 GiB generated Base64 file in `<temp>/bineye-bm-selftest-<pid>/` and approves it.
+2. It opens a hidden window on the page (Windows: off screen, its frames kept running with
+   WebView2's background flags; macOS: nearly transparent, above the other windows, with App Nap
+   off; Linux: nearly transparent, above the others) with its own WebView2 profile in that folder.
+3. The page runs a fixed script through the real client and route, against an engine with a
+   512 MiB budget: task 107's chain (Base64 → AES-CBC → Reverse) on the file; previews, a seek,
+   edits and their undo, kept and cold 64 KB windows, a full run, cancels; the engine killed
+   mid-run, a crash, a limit breach, the next request after each; hostile frames; a host of another
+   protocol version; and, last, the frame gaps at 4 windows per frame against an idle control. It
+   checks bytes against the generator, Base64 against the input, Reverse against AES-CBC.
+4. It writes `out.json` (every check, every measure, the engine's events), removes its folder and
+   exits: 0 when every check passed, 1 when one failed, 2 when the script didn't finish.
+
+A deadline bounds it: 15 minutes, and 2 minutes after the page saved its results before the frame
+gaps. A locked screen draws no frames, and WebKit's timers stop with them, so on a locked Mac or
+GNOME session the run ends there, with every check but the frame gaps.
+
+The targets it checks: previews and cancels under 100 ms and 50 ms (14.5.2), kept windows under
+5 ms at the median (S1), seeks and cold windows under 100 ms, frame gaps no worse than the idle
+control's at *k* = 4.
