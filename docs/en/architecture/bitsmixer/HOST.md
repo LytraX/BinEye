@@ -5,8 +5,8 @@ it and the host, the routes from the page to it on each webview, the page's clie
 self-test. The decisions behind it are task 101's measurements (`bitsmixer.md` 14.5.1); task 108
 built it.
 
-Not here yet: the web worker and VS Code (the same client interface over WebAssembly), any
-BitsMixer UI, sources beyond local files.
+The web and VS Code run the same engine in WebAssembly, in a worker, behind the same client
+interface: WEB.md (task 109). Not here yet: any BitsMixer UI, sources beyond local files.
 
 ## The layout
 
@@ -29,7 +29,7 @@ src-shared/cpp/engine/session/
   session.*         the engine's side of the commands, for every host
 src-shared/typescript/bitsmixer/
   client/           the client: one interface, the desktop's transports
-  selftest/         the self-test's page and script
+  selftest/         the self-test's page and script (the script is shared with the web, WEB.md)
 scripts/bitsmixer/build-selftest-page.mjs   the page, built into the app with Node's type stripping
 ```
 
@@ -70,7 +70,11 @@ On Linux the engine is also non-dumpable (`PR_SET_DUMPABLE 0`): apport added 1.2
 so an OS crash report would name BinEye, and on macOS it would show "BinEye quit unexpectedly"
 while the app goes on. On macOS and Linux, the engine's handler for SIGSEGV, SIGBUS, SIGILL,
 SIGFPE, SIGABRT and SIGTRAP only calls `_exit(5)` (`kExitCrash`), on its own signal stack in the
-engine's main and completer threads. On Windows, `SetErrorMode(SEM_FAILCRITICALERRORS |
+engine's main and completer threads, and in the evaluator's pool threads (task 109): the engine
+library calls a thread-start hook first on each thread its pool starts
+(`bm::setThreadStartHook`), and the engine process sets it, so the library stays free of signal
+code. Without it, a stack overflow on a pool thread couldn't run the handler, and macOS wrote a
+crash report (the self-test's `overflow` step, below). On Windows, `SetErrorMode(SEM_FAILCRITICALERRORS |
 SEM_NOGPFAULTERRORBOX | ...)` and `WerSetFlags(WER_FAULT_REPORTING_NO_UI)`.
 
 **Death.** When the engine crashes, is killed, or breaches a limit:
@@ -196,12 +200,13 @@ ignores a script evaluated then).
 ## The client API
 
 `src-shared/typescript/bitsmixer/client/`: **one interface (`BmClient`), several transports
-(`BmTransport`).** The desktop's transports are in `desktop.ts`; task 109 adds the web worker's and
-VS Code's behind the same interface. Nothing WebView2-specific is in the client.
+(`BmTransport`).** The desktop's transports are in `desktop.ts`; the web worker's, which VS Code
+uses too, is `web/transport.ts` (WEB.md, kind `"worker"`). Nothing WebView2-specific is in the
+client.
 
 ```ts
 const client = new BmClient(await createDesktopTransport());
-const { file } = await client.openFile(path);          // a file the user picked
+const { file } = await client.openFile(path);          // a file the user picked (the web: a File)
 await client.load(graph);                               // the generation
 await client.edit({ setParam: { node: 'aes', param: 'iv', value: { hex: '...' } } });
 const r = client.request('aes', undefined, 0, 65536, { priority: 10, pin: true });
@@ -219,11 +224,15 @@ await client.status(['aes']);
   `unavailable`, `transport`.
 - **A restart.** When the engine goes, every pending request ends with `engine-gone`. The next call
   first sends the new engine the last loaded graph and every edit since, in order, then emits
-  `restart`. A `started` event from an engine the client hasn't seen (another pid) does the same.
+  `restart`. A `started` event from an engine the client hasn't seen (another pid) does the same,
+  unless a replay is under way: the worker's transport starts its engine as the replay's first
+  command comes, and a second replay would follow (task 109).
+- **Files.** `openFile` takes a path on the desktop (one the user picked in the open dialog), and a
+  `File` or an OPFS file handle on the web (WEB.md); each transport refuses the other kind.
 
 Jest tests: `framing.test.ts` (the scheme's URL and body, pieces, the slot pool) and
 `client.test.ts` (the client's state over a fake transport: pieces, errors, cancel, the restart
-and its replay).
+and its replay); the web's in `web/` (WEB.md).
 
 ## The self-test
 
@@ -238,10 +247,12 @@ this mode (`/__bineye/bm-selftest/`), and never goes into `dist/`.
 3. The page runs a fixed script through the real client and route, against an engine with a
    512 MiB budget: task 107's chain (Base64 → AES-CBC → Reverse) on the file; previews, a seek,
    edits and their undo, kept and cold 64 KB windows, a full run, cancels; the engine killed
-   mid-run, a crash, a limit breach, the next request after each; hostile frames; a host of another
-   protocol version; and, last, the frame gaps at 4 windows per frame, against an idle control and
-   the same allocations with no engine. It
-   checks bytes against the generator, Base64 against the input, Reverse against AES-CBC.
+   mid-run, a crash, a stack overflow on one of the engine's pool threads (task 109), a limit
+   breach, the next request after each; hostile frames; a host of another protocol version; and,
+   last, the frame gaps at 4 windows per frame, against an idle control and the same allocations
+   with no engine. It checks bytes against the generator, Base64 against the input, Reverse
+   against AES-CBC. The script is the web's too (`selftest/script.ts`, WEB.md); `selftest.ts`
+   gives it the desktop's host: the file, and the desktop's own failures.
 4. It writes `out.json` (every check, every measure, the engine's events), removes its folder and
    exits: 0 when every check passed, 1 when one failed, 2 when the script didn't finish.
 
@@ -255,6 +266,12 @@ folder, and exits with 2.
 
 `BINEYE_BM_SELFTEST_STALL` (test only) proves that: `frames`, the page's frame step never ends;
 `main`, the host's main thread blocks for good once the page has saved its results.
+
+The overflow (test only, a test frame `{ test: "overflow" }`, which only a self-test engine
+takes): the engine sets an evaluator hook that recurses as the next slice starts, on a pool
+thread, until its stack runs out. On macOS and Linux the engine must end by its own handler (exit
+code 5, `crash`) and macOS must write no crash report: before task 109 the same run ended with
+exit code 132 and a report in `~/Library/Logs/DiagnosticReports` on the M4.
 
 The targets it checks: previews and cancels under 100 ms and 50 ms (14.5.2), kept windows under
 5 ms at the median (S1), seeks and cold windows under 100 ms, frame gaps at *k* = 4 no worse than

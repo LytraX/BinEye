@@ -5,9 +5,9 @@ as a graph. The same code is built natively (Windows, macOS, Linux) and to WebAs
 covers what exists today: the layout, the op interface, how to add an op, the graph and its
 evaluator, the cache, bypass and limits, the trimmed OpenSSL, and the checks.
 
-The desktop host, which runs the engine as a process of its own, is HOST.md. Not built yet: the
-web worker and VS Code, sources beyond values in memory and local files, the iteration nodes (Map, Repeat, Try range), chains and
-recorders.
+The desktop host, which runs the engine as a process of its own, is HOST.md; the web worker,
+which the web app and VS Code run it in, is WEB.md. Not built yet: sources beyond values in memory
+and local files, the iteration nodes (Map, Repeat, Try range), chains and recorders.
 
 ## The layout
 
@@ -19,6 +19,7 @@ src-shared/
                        graph, the evaluator and its executors, the cache
     session/           the hosts' side: the graph's JSON form, and the session (commands, files
                        handed over open, asynchronous requests), HOST.md
+    web/               the web worker's engine: the session behind a C API (WEB.md)
     tests/             the test runner (core tests, vectors, generic checks, graph scenarios,
                        session tests, concurrency tests), the fuzz target, the benchmarks
     triplets/          the vcpkg triplet of the WebAssembly build
@@ -54,7 +55,7 @@ Generated code goes to the build folder, never into git:
 | `evaluator.h` | Runs a graph: requests for byte windows, fused runs, generations, cancel, states and progress. |
 | `executor.h` | Who runs the evaluator's slices: a thread pool natively, a pump the host calls in WebAssembly. |
 | `cache.h` | The cache's keys, and the cache: finished values in the value pool, one budget with the store. |
-| `platform.h` | The two platform seams: files (paths natively, handles on the web later) and the chunk pool. Nothing else calls the OS. |
+| `platform.h` | The two platform seams: files (paths natively, the worker's handles on the web) and the chunk pool. Nothing else calls the OS. `platform_posix.cpp`, `platform_win.cpp`, `platform_web.cpp` (WEB.md). |
 
 An input's bytes can also come from any `ChunkSource` (`store.h`): a file (`FileSource`), or, in
 the tests, a generated value. Its chunks hold it, so it lives as long as any value that reads from
@@ -69,8 +70,9 @@ The store's rules:
   that are gone (a crash, a power cut).
 - **The disk cap** (`spillLimit`) bounds the spill. When neither memory nor spill has room, whole
   values are dropped through the value pool.
-- **WebAssembly** runs the store in memory only, behind the same interface. Spill to OPFS comes with
-  the web host.
+- **WebAssembly** spills to OPFS, in a folder the web worker makes and locks before the store
+  opens (`StoreConfig::spillFolder`; WEB.md). Without a worker (the test runner under Node) it runs
+  in memory only.
 
 ## The op interface
 
@@ -94,7 +96,10 @@ BM_OP(encode_base64_decode, Base64Decode)
 
 - **`WholeOp`** is the default. `run(ctx)` sees its inputs whole, through the rope (`ctx.input(i)`:
   `size()`, `read()`, `span()`), and writes through `ctx.out(i)`. This is safe for any size, because
-  the store spills what doesn't fit.
+  the store spills what doesn't fit. The evaluator calls `step(ctx, bytes)` instead, until it
+  returns true: about `bytes` of work a call, the op keeping its place between calls, so a slice
+  stays short ("Slices", below). The default `step` is `run` whole; an op that can run long on a
+  large input overrides it (Reverse does).
 - **`StreamingOp`** is an optimisation the op declares (`"shape": "streaming"`). Its main input
   arrives in pieces of any size (`push`), and its output must not depend on where the pieces are
   cut. The chunk-boundary checks hold it to that.
@@ -224,10 +229,42 @@ run is cut where a value is shared or named. Finished values are stored under bo
 The evaluator cuts its work into **slices**: one job, up to N chunks, then back to the scheduler, so a
 more urgent request or a cancel is taken up within a slice. Who calls the slices:
 
-- **`ThreadPoolExecutor`** (native): worker threads that run slices while there are any;
+- **`ThreadPoolExecutor`** (native): worker threads that run slices while there are any. Each
+  thread first calls the host's thread-start hook (`setThreadStartHook`): the desktop's engine
+  process gives each one an alternate signal stack there (HOST.md), and the library stays free of
+  signal code;
 - **`SlicedExecutor`** (WebAssembly without threads, `bitsmixer.md` 14.5.3): nothing runs until the
   host calls `pump(chunks)` from its event loop; it runs slices up to that many chunks and returns.
-  A whole op runs as one slice there. The tests run every graph scenario on both, natively.
+  The tests run every graph scenario on both, natively, and on the sliced one again with pieces of
+  4 KiB + 17 bytes (below), natively and in WebAssembly: each must give the same results.
+
+### Slices
+
+**The rule: a slice is short, about 10 ms at most at 1 MiB chunks** (task 109). On the web one
+thread does everything, so a window request or a cancel gets in only between slices (WEB.md).
+
+- **A slice's budget is in bytes:** its chunks at the executor's piece size (`pieceBytes`: a whole
+  chunk natively, 256 KiB in the web worker, with one chunk a slice). AES-CBC runs at about
+  70 MB/s in WebAssembly, so a whole chunk through it alone was 10–15 ms, and a chunk through a
+  fused chain up to 73 ms.
+- **A whole op runs in steps** (`WholeOp::step`), each of about the slice's bytes. Before task 109
+  a whole op was one slice: Reverse of 1.5 GiB took 1.5 s in one.
+- **A fused run counts every stage's bytes.** What a stage seals waits in the next stage's inbox,
+  in order; a slice pushes queued input first, the last stage first, and the head takes new input
+  only when nothing is queued. A preview's flush and the run's end go one stage at a time, each
+  after the stages before it have taken their input, so neither runs past the budget. The output's
+  chunks are cut where they were before: a flush comes where a whole piece of the head's input ends.
+- **The head's input chunk is held** between the slices of a job that runs: an input's chunk is
+  dropped once nothing pins it, and four pieces of 256 KiB would read it four times (on the web,
+  each a `FileReaderSync` read of 1 MiB).
+- **A run is paused only when it's settled:** a begun fused run whose prefix is asked for flushes
+  it out before it pauses.
+
+Measured in the web worker (2 GiB through Base64 decode → AES-CBC decrypt → Reverse, about 23,300
+slices): the longest slice 5–9 ms with an OPFS input (but one VS Code run of six had four of
+58–506 ms, WEB.md), and with a disk `File` 99 % within 5.5 ms and the longest 15–20 ms (`File`
+reads and the worker's garbage collection). Natively the
+slices are as before: 4 chunks, now counted at every stage.
 
 ## The cache and its key
 
@@ -344,6 +381,7 @@ runs the same scripts on pull requests into `feature/bitsmixer`.
 | Under ThreadSanitizer or AddressSanitizer (clang or gcc) | `CC=clang CXX=clang++ build-engine.mjs --build <dir> --sanitize thread` (or `address`), then `test-engine.mjs --build <dir> --suites core,vectors,graphs,concurrency` |
 | The OpenSSL overlay against vcpkg's port | `node scripts/bitsmixer/check-openssl-overlay.mjs --vcpkg <vcpkg>` |
 | The benchmarks (never in CI) | `node scripts/bitsmixer/bench-engine.mjs --build <dir> --work <dir> --json <file>` |
+| The web worker's self-test (WEB.md; never in CI) | `build-web-selftest.mjs --out <page dir> --build <wasm dir>`, then `web-selftest.mjs --page <page dir> --out out.json --work <dir> --browser chrome` (or `firefox`, `vscode`) |
 | Licenses | `node scripts/bitsmixer/check-licenses.mjs --vcpkg <vcpkg>` |
 | Format | `node scripts/bitsmixer/check-format.mjs` (`--fix` rewrites) |
 

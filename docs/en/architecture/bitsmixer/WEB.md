@@ -1,0 +1,271 @@
+# BitsMixer on the web and in VS Code
+
+How the web app and the VS Code webview run BitsMixer's engine (ENGINE.md): the same C++ as the
+desktop's, compiled to WebAssembly, in a worker, behind the same client interface as the desktop's
+engine process (HOST.md). The decisions behind it are task 103's measurements (`bitsmixer.md`
+14.5.3); task 109 built it.
+
+**Nothing of it ships to users yet.** The engine's `.wasm` and its worker are built into a folder
+of their own by a script, never into `dist/` (the desktop builds embed it), the service worker's
+precache or the `.vsix`. Shipping comes with the first BitsMixer UI.
+
+Not here yet: pthreads and the site's COOP/COEP headers (below), any UI, sources beyond the user's
+local files.
+
+## The layout
+
+```
+src-shared/cpp/engine/
+  web/worker_main.cpp     the session (ENGINE.md, session/) behind a small C API for the worker
+  core/platform_web.cpp   the platform seam in WebAssembly: the worker's files, OPFS spill, the
+                          chunk pool
+src-shared/typescript/bitsmixer/
+  web/protocol.ts         the messages between the page and the worker, their version and checks
+  web/engine-worker.ts    the worker: the engine, OPFS, the work loop
+  web/transport.ts        the page's side: WorkerTransport (kind "worker"), behind BmClient
+  web/selftest-page.ts    the web self-test's host (selftest.html is its page)
+  selftest/script.ts      the self-test's script, shared with the desktop
+src-vscode/src/bm-selftest.ts   the self-test in the VS Code webview (test only)
+scripts/bitsmixer/build-web-selftest.mjs   the engine's worker and the self-test, into a folder
+scripts/bitsmixer/web-selftest.mjs         runs the self-test in Chrome Beta, Firefox or VS Code
+```
+
+The engine's target is `bm-engine-worker` in `src-shared/cpp/engine/CMakeLists.txt`, built by
+`build-engine.mjs --wasm`: an ES module for a worker (`-sENVIRONMENT=worker -sEXPORT_ES6`), SIMD
+(`-msimd128`), no pthreads, at most 512 MB of memory, malloc that returns null instead of
+aborting (`-sABORTING_MALLOC=0`). Its `.wasm` is given to the module as bytes through Emscripten's
+`instantiateWasm` hook: Emscripten 7 compiles the `wasmBinary` option out, and a `blob:` worker in
+VS Code can't fetch the file (14.5.3).
+
+## One thread, in slices
+
+There are no threads: pthreads need cross-origin isolation, which the site doesn't send yet and VS
+Code gives only with `--enable-coi` (14.5.3). The worker's one thread does everything: it takes
+the page's messages, runs the engine, reads the files and writes the spill. So the engine runs as
+a sliced executor (ENGINE.md, "Executors"), pumped from the worker's event loop:
+
+- **A slice is one piece of 256 KiB of work**, whatever the op: a piece fed into a fused run, a
+  piece of a whole op's step (ENGINE.md, "Slices").
+- **The work loop** runs slices for about 8 ms, answers what finished, and posts itself a message
+  (a `MessageChannel`) to run again. Messages from the page queued meanwhile run first. So a window
+  request or a cancel waits at most for the end of that batch.
+- **Status and progress** go to the page 10 times a second at most while work goes on, and once
+  when it stops, as on the desktop.
+
+Measured on this PC (the self-test, 2 GiB through Base64 decode → AES-CBC decrypt → Reverse, 23,300
+slices): with an OPFS input the longest slice is 8.6 ms (Chrome Beta), 5–6 ms (Firefox) and
+8.4–8.6 ms (VS Code), 99.9 % within 3–4.5 ms. In one VS Code run of six, four slices took 58–506 ms,
+14–20 s into the run; the cause wasn't found (the other five runs had none over 9 ms). With a disk `File`, 0.2 % of the slices pass 10 ms (at most 15–20 ms): each 1 MiB
+read of a `File` (`FileReaderSync`) takes about 3.6 ms and makes a new buffer, and the worker's
+garbage collection lands in a slice about every half second. Before task 109 a whole op ran as one
+slice: Reverse of 1.5 GiB was one slice of 1.5 s.
+
+## The protocol (version 1)
+
+`web/protocol.ts`. One message per `postMessage`, each with an `id`; the worker's reply carries it.
+The commands and their replies are HOST.md's, as JSON; what differs is what a worker can do: no
+frames, no shared memory, no OS handles.
+
+| Message (`t`) | Fields | Reply |
+| --- | --- | --- |
+| `hello` | `protocol`, `budget`, `spillLimit`, `glue` (the Emscripten glue's URL), `wasm` (its bytes), `test?` | `{ ok, folder, sweep, estimate, ms }`; the first message |
+| `command` | `cmd`: `{ cmd: load \| edit \| status \| stats \| closeFile, ... }` (HOST.md), or `slices` (the worker's slice numbers) | the engine's reply |
+| `request` | `id` is the request's own; `node`, `port?`, `offset`, `length` (≤ 4 MiB), `priority?`, `pin?` | `{ ok, outcome, state, length, size, cut?, error? }` and the window's bytes as a transferred `ArrayBuffer` |
+| `cancel` | `rid`: the request's id | `{ found }`; the request then ends as `cancelled` |
+| `file` | `file` (its id in the graph), `source`: a `File` or an OPFS `FileSystemFileHandle` | `{ ok, size, stamp }` |
+| `test` | `test`: `trap`, `abort`, `fill`, `release`, `stall`, `generate`, `opfs`; only for a worker whose hello said `test` | per test |
+| `bye` | | `{ ok }`; the worker removes its OPFS folder, releases its lock and closes |
+
+From the worker, besides replies: `{ t: "event", event: { event: "status", ... } }`, and
+`{ t: "fatal", reason, message }` just before it closes after a trap or an abort.
+
+**The version.** `BM_WORKER_PROTOCOL`, raised on any change to the messages or their fields. A
+`hello` of another version gets `{ ok: false, error: { code: "protocol" } }` and the worker closes,
+as the desktop's engine exits with code 2.
+
+**Hostile input.** The worker checks every message before it acts (`checkToWorker`): its type, an
+id of 1..2^53, every field's type and range, offsets and lengths against 2^53 and 4 MiB, a file id
+of letters and digits, a source that is a `File` or an OPFS handle. The engine checks requests
+again (`worker_main.cpp`). A bad message gets `{ ok: false, error: { code: "bad-command" } }`, or
+nothing when it has no usable id, and the worker goes on. The self-test sends 29 such messages.
+
+**A window's bytes** are copied out of the engine's rope into one buffer in WebAssembly memory,
+then into a buffer of the worker's own, which is transferred to the page: two copies of at most
+4 MiB, about 0.2 ms for a kept 64 KB window end to end (task 103: 0.04–0.12 ms for the bare hop).
+
+## The transport
+
+`WorkerTransport` (`web/transport.ts`) is a `BmTransport` of kind `"worker"`: the same `BmClient`
+runs over it as over the desktop's routes. `maxPiece` is 4 MiB.
+
+- **The worker starts lazily,** at the first call. Its `hello` carries a copy of the `.wasm`'s
+  bytes, which the transport keeps for the next worker. Then the files the page opened are given to
+  it again under the same ids, before anything else, and the transport emits `started` with the
+  worker's number as its `pid`.
+- **The worker is gone** after a `fatal` message, an `error` event, or a `terminate()` of the
+  transport's. As on the desktop, the `gone` event comes first, then every pending call ends with
+  `engine-gone` (`crash`, or `killed` for a terminate). The next call starts a new worker, and the
+  client sends it the graph and the edits again (HOST.md, "A restart").
+- **A cancel** is a message, taken up between slices: 3–9 ms end to end in the self-test. If the
+  cancelled request isn't answered in `cancelDeadlineMs` (1 s), the transport terminates the
+  worker: the last resort, for a slice that never ends. Chrome keeps a terminated busy worker's
+  OPFS handles locked for about 2 s (task 103), and the next worker's start waits for an input's
+  handle (it retries for up to 10 s). The self-test measures it with a slice stalled for 5 s:
+  1.0 s to `engine-gone`, and the next request 10–14 ms later.
+- **Files:** `openFile(source)` takes a `File` the user picked (an input, a drop) or an OPFS file
+  handle; a path is refused (`unavailable`): the web has no paths, so a sheet can't name a file the
+  user didn't give.
+
+What changed in the client for the web (task 109):
+
+- `BmTransport.openFile` and `BmClient.openFile` take `string | BmFileSource` (`Blob` or
+  `FileSystemFileHandle`): the desktop takes a path the user picked, the web the file itself.
+- A `started` event during a replay doesn't ask for another replay: a transport that starts its
+  engine as the first command comes (the worker's) would otherwise have the client send the graph
+  twice.
+
+## The platform seam
+
+`core/platform_web.cpp` is `platform.h` for the worker; `platform_posix.cpp` and
+`platform_win.cpp` are the native ones. Without a worker (the test runner under Node) it falls back
+to Emscripten's POSIX layer, and the store has no spill there.
+
+**Files are handles the worker registers, never paths.** The worker keeps a table
+(`Module.bmIO`), and the engine calls into it:
+
+- a `File` or `Blob`: read in slices with `FileReaderSync`;
+- an OPFS file: through its `FileSystemSyncAccessHandle`, read and written straight into
+  WebAssembly memory;
+- the spill file, under the name the store asks for.
+
+A file comes to the engine open, as a handle (`FileSource::adopt`), with its **change stamp**: its
+name, size and `lastModified` (task 107 keys file inputs by it). An OPFS sync access handle is
+exclusive, so one file can be open in one worker at a time.
+
+**Spill to OPFS.** Before the engine starts, the worker:
+
+1. sweeps: every OPFS folder `bm-spill-*` whose `navigator.locks` lock nobody holds or waits for
+   (its worker or its page is gone) is removed;
+2. takes a lock named after this launch's folder, `bm-spill-<16 hex digits>`, held for the
+   worker's life (the browser drops it when the worker or its page ends, crashed or not);
+3. makes the folder and its `spill.bin`, and opens its sync access handle.
+
+The store gets the folder's name (`StoreConfig::spillFolder`) and neither sweeps nor names one
+itself. OPFS has no delete-on-close and removing an entry is asynchronous, so "closing" the spill
+file truncates it, which frees the space at once; the worker removes its folder at `bye`, and a
+dead worker's folder goes at the next start's sweep. Spill writes and reads run at 1.6–9.9 GB/s
+(task 103).
+
+**The disk cap holds.** The store's `spillLimit` (8 GiB by default in the transport) bounds the
+spill: Safari grows its quota without limit (task 103), so the browser's quota can't be the limit.
+Past the cap, the store drops whole cached values, and when nothing more can go, the node gets
+`engine.errors.limitSpill`. A spill write the browser refuses (Chrome throws `QuotaExceededError`
+at the quota, Firefox writes short) is a node error too; it reads as `engine.errors.limitMemory`
+today, without the browser's reason.
+
+## Memory
+
+- **The WebAssembly memory grows to at most 512 MB, and the store's budget is 448 MiB** (memory
+  less 64 MB, 14.5.3). In the self-test's full run the memory peaks at 495 MiB.
+- **Chunk buffers come from a pool,** because WebAssembly memory never shrinks and malloc
+  fragments it. Only buffers of the chunk size are pooled; a short chunk's buffer (a value's last
+  chunk, a preview's flush, a chunk read back from the spill at its own size) goes back to malloc,
+  and before malloc gives a short one, one pooled buffer goes back to it. Without that, pooled
+  buffers and short chunks together passed the budget and the memory sat at its maximum (task 109:
+  113 MB pooled beside 401 MB of chunks).
+- **A failed `memory.grow` is the node's error or a worker restart, never a broken page.** malloc
+  returns null at the maximum, a chunk allocation that fails is the node's
+  `engine.errors.outOfMemory` (the self-test fills the memory and checks it), and anything that
+  aborts is a trap: the worker says `fatal` and the page starts another.
+
+## VS Code
+
+The webview can't load a worker from its resource origin (`vscode-resource` is another origin than
+the webview's document), and a `blob:` worker's own fetches don't go through the webview's service
+worker (14.5.3). So:
+
+- the page fetches `engine-worker.js` and the glue, and makes a `blob:` URL of each; the worker is a
+  module worker of the first, and imports the second;
+- the `.wasm` is fetched by the page and given as bytes in `hello`;
+- the webview's CSP allows only that: `script-src 'nonce-…' <cspSource> blob: 'wasm-unsafe-eval'`,
+  `worker-src blob:`, `connect-src <cspSource>`. Only the self-test's page has it; the extension's
+  own editors keep theirs.
+
+OPFS and its sync access handles work in the webview, and the VS Code webview runs the same
+single-threaded build.
+
+**VS Code's files: the extension reads the file, and the page copies it into OPFS.** The worker's
+reads are synchronous (one thread), so the extension host can't serve windows on demand: that
+would need `Atomics.wait` on shared memory, and the webview isn't cross-origin isolated. A file
+input in the webview would give a `File`, but a sheet's linked file is a path the extension
+resolves (`bitsmixer-sources.md` 1.2), with no file dialog in the webview. So the extension reads
+the file and posts it to the page 4 MiB at a time, 4 pieces in flight; the page writes each piece
+into OPFS (`createWritable`), and the worker reads the copy through its sync access handle. Neither
+side holds the whole file. Measured with the 2 GiB input on this PC: 9.3 s, 232 MB/s, of which
+7.5 s are the OPFS writes. The copy costs its size in OPFS while it's open.
+
+## The self-test
+
+**One script for every host** (`selftest/script.ts`): the desktop's page (HOST.md) and the web's
+(`web/selftest-page.ts`) each give it a host: the client over their transport, the 2 GiB input,
+and their own failures. The shared steps: task 107's chain on the 2 GiB input; 16 windows of the
+input against the generator; previews and an undo; prefix windows; the full run and Reverse
+against AES-CBC; kept, sought and cold 64 KB windows; cancels; the frame gaps at 4 windows per
+frame against the idle and allocation controls (task 108 fix 1).
+
+The web's own steps:
+
+| Step | What it checks |
+| --- | --- |
+| a path | `openFile('/etc/passwd')` is refused |
+| memory and slices | the store's peak within its budget, the memory at most 512 MB; 99 % of the slices within 10 ms, none over 30 ms |
+| terminate | the worker terminated mid-run: the request ends with `engine-gone` (`killed`); the next one starts a new worker, with the file and the graph again, and gives the same bytes |
+| cancel by terminate | a slice stalled for 5 s: the cancel can't get in, and the transport terminates the worker after 1 s |
+| trap, abort | `unreachable` and `abort()` in the engine: the worker goes (`crash`), the next request works |
+| memory.grow fails | a worker of its own fills its memory to the maximum: a window that needs new chunks is the node's `outOfMemory`, and after the memory is given back the same worker answers |
+| hostile messages | 29 malformed messages: each refused, or dropped when it has no id; the same worker answers after |
+| protocol | a worker refuses a `hello` of another version, and ends |
+| disk cap | a worker with a 32 MiB budget and a 256 MiB cap: the full run is the node's `limitSpill`, the spill stays under the cap, the worker answers after |
+| quota | Chrome only (the runner lowers the origin's quota through CDP): the node's `LimitError`, and the worker answers after |
+| OPFS after | no `bm-spill-*` folder and no input left in the origin's OPFS |
+
+**The input.** In Chrome, a disk `File`: the runner writes the 2 GiB input and sets the page's
+file input through CDP (`DOM.setFileInputFiles`). Firefox can't be given a file without a person,
+so the worker writes the input into OPFS with the engine's own generator (`?input=opfs`). In VS
+Code, the extension streams it from disk (above).
+
+**How it runs:**
+
+```
+node scripts/bitsmixer/build-engine.mjs --build <wasm dir> --wasm --emsdk <emsdk> --vcpkg <vcpkg>
+node scripts/bitsmixer/build-web-selftest.mjs --out <page dir> --build <wasm dir>
+node scripts/bitsmixer/web-selftest.mjs --page <page dir> --out out.json --work <dir> --browser chrome|firefox|vscode
+```
+
+- `build-web-selftest.mjs` bundles the worker and the page with Vite's build API into the folder,
+  with the engine's glue and `.wasm` and their sizes (`sizes.json`); it refuses `dist/`.
+- `web-selftest.mjs` serves the folder on 127.0.0.1 and takes the results (`POST /log`,
+  `/partial`, `/done`; Chrome's `/control` for the file input and the quota). Each browser runs
+  with a profile of its own in the work folder, removed afterwards with its OPFS: Chrome Beta
+  through CDP (never the stable Chrome), Firefox with frames and timers kept running when covered,
+  VS Code Insiders (never the stable VS Code) with its own user-data and extensions folders. A
+  browser is closed by its own profile's processes, never another's.
+- **VS Code:** the extension opens the self-test only in an extension development host, and only
+  when `BINEYE_BM_SELFTEST` names the page's folder. Its module (`out/bm-selftest.js`) is a file of
+  its own that `.vscodeignore` keeps out of the `.vsix`; nothing in `package.json` contributes it.
+  The runner opens a Words document to activate the extension (an editor association in the run's
+  settings makes VS Code wait for it), the extension writes `<out>.partial.json`, `.done.json` and
+  `.log`, and quits when the page is done (`BINEYE_BM_SELFTEST_QUIT=1`).
+- **Deadlines** (HOST.md, "The self-test"): 15 minutes in all, and 2 minutes after the partial
+  results. A run past them is written as it stands, marked `forced`, with exit code 2; 0 when every
+  check passed, 1 when one failed.
+
+The sizes (Emscripten 7.0.0, `-O3`, gzip 9): the engine's `.wasm` 1,566 KB (598 KB gzipped), its
+glue 12.6 KB (4.5 KB), the worker 14.7 KB (5.1 KB).
+
+## Later
+
+- **Pthreads, where the page is cross-origin isolated** (14.5.3): the site needs COOP
+  `same-origin` and COEP `require-corp`; VS Code only with `--enable-coi`, and its pthread glue
+  then needs a patch for its `blob:` worker URL. Threads would give a cancel by a flag and free
+  OPFS handles at once on `terminate()`; the single-threaded build stays for the rest.
