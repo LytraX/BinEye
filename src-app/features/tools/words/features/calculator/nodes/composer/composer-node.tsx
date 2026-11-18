@@ -15,7 +15,7 @@ import {
 import { isKind, modelOf } from '../../node-types/models';
 import { NodeHeader } from '../base/node-header';
 import { NodeShell } from '../base/node-shell';
-import nodesStyles from '../nodes.module.scss';
+import nodesStyles from '@features/node-canvas/nodes/nodes.module.scss';
 import { BaseNode } from '../base/base-node';
 import { useNodeColors } from '../use-node-colors';
 import type { KindNodeProps } from '../../node-types/types';

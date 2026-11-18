@@ -1,14 +1,5 @@
 import { CalculatorNode } from '@shared/tools/words/domain/nodes';
-import { BaseNodeProps } from '../nodes/base/base-node';
+import type { NodeProps as CanvasNodeProps } from '@features/node-canvas/nodes/types';
 
-export interface NodeProps
-  extends Omit<
-    BaseNodeProps,
-    'x' | 'y' | 'children' | 'connectionDefinitions' | 'width' | 'height' | 'pan' | 'zoom'
-  > {
-  node: CalculatorNode;
-  zIndex?: number;
-  onMoreMenu?: (e: React.MouseEvent<HTMLElement>, nodeId: string) => void;
-  onDelete?: (e: React.MouseEvent, nodeId: string) => void;
-  onClick?: (e: React.MouseEvent, nodeId: string) => void;
-}
+/** A Words node component's props: the node canvas's, for a calculator node */
+export type NodeProps = CanvasNodeProps<CalculatorNode>;

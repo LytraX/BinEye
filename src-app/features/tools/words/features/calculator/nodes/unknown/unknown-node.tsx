@@ -4,7 +4,7 @@ import { themeColor } from '@shared/theme/theme';
 import { BaseNode } from '../base/base-node';
 import { NodeHeader } from '../base/node-header';
 import { NodeShell } from '../base/node-shell';
-import nodesStyles from '../nodes.module.scss';
+import nodesStyles from '@features/node-canvas/nodes/nodes.module.scss';
 import { kindName } from '../../node-types/models';
 import { NodeProps } from '../../types/nodes';
 import styles from './unknown-node.module.scss';

@@ -18,7 +18,7 @@ import {
 } from '../../node-types/selector-integer-words/ports';
 import { NodeHeader } from '../base/node-header';
 import { NodeShell } from '../base/node-shell';
-import nodesStyles from '../nodes.module.scss';
+import nodesStyles from '@features/node-canvas/nodes/nodes.module.scss';
 import { BaseNode } from '../base/base-node';
 import { useIntegerWordsSelectorHandler } from './use-integer-words-selector-handler';
 import { useSelectorNodeHandler } from './use-selector-node-handler';

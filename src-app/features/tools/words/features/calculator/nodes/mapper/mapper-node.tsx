@@ -7,7 +7,7 @@ import { isKind } from '../../node-types/models';
 import { getColor32MapperEditableChannels } from '../../node-types/mapper-color32/model';
 import { NodeHeader } from '../base/node-header';
 import { NodeShell } from '../base/node-shell';
-import nodesStyles from '../nodes.module.scss';
+import nodesStyles from '@features/node-canvas/nodes/nodes.module.scss';
 import { BaseNode } from '../base/base-node';
 import { useColor32MapperHandler } from './use-color32-mapper-handler';
 import { useMapperNodeHandler } from './use-mapper-node-handler';
