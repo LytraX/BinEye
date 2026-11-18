@@ -80,6 +80,25 @@ export default tseslint.config(
     },
   },
   {
+    // The shared node canvas library and the crafted controls serve every tool: they never import
+    // from Words (docs/en/architecture/node-canvas/README.md)
+    files: ['src-app/features/node-canvas/**/*.{ts,tsx}', 'src-app/ui/controls/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              regex: '^@/words(/|$)|(^|/)tools/words(/|$)',
+              message:
+                'The node canvas library and ui/controls are shared: they never import from Words (features/tools/words).',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     files: ['experiments/app/**/*.ts'],
     rules: {
       'no-console': 'off',
