@@ -63,10 +63,10 @@ and a cap of 8 MiB a file), so BitsMixer works offline as Words does. The deskto
 
 | File | Size | Gzipped |
 | --- | --- | --- |
-| `bm-engine-worker-*.wasm` | 1,566 KB | 599 KB |
+| `bm-engine-worker-*.wasm` | 1,566 KB | 592 KB |
 | `bm-engine-worker-*.mjs` (glue) | 12.6 KB | 4.5 KB |
-| `engine-worker-*.js` | 11.2 KB | see the task report |
-| `bitsmixer-*.js` and `.css` (the tool) | 80.5 KB and 14.6 KB | 27.8 KB and 3.3 KB |
+| `engine-worker-*.js` | 11.2 KB | 4.6 KB |
+| `bitsmixer-*.js` and `.css` (the tool) | 82.8 KB and 14.8 KB | 28.6 KB and 3.3 KB |
 
 ## The client's lifetime
 
@@ -173,6 +173,10 @@ op-specific. Top to bottom:
   (a bytes parameter shows the source's first bytes and its size).
 - **The result strip** (`nodes/result-strip.tsx`), the output's port anchored to its right edge.
 
+A node's width comes from its parameter rows (and its minimum, 300 px): the strip and the input
+rows take the node's width without setting it (`width: 0; min-width: 100%`, the header's rule), so
+a node never changes width while the engine works and their texts change.
+
 The controls, by the spec's `control` (4.2):
 
 | Control | For | Component |
@@ -254,8 +258,13 @@ failed" in their strips, quietly. The glyphs are 12 px SVG in the header's text 
 the errors' in their own colours. The speed notes (Slower here, Single-threaded) have *Why?* and
 *Don't show speed notes on this sheet*.
 
-**Progress and cancel** (4.5): after 300 ms of `running`, the header's 2 px bar (determinate when
-the engine reports bytes done of a total, sliding otherwise) and the ring; the ring's hover text is
+**Progress and cancel** (4.5): after 300 ms of `running`, the 2 px bar along the header's bottom
+edge (drawn just under it, on the node's dark body, near-white with a soft glow, so it shows on
+every category's colour; determinate when the engine reports bytes done of a total, sliding
+otherwise) and the ring. A run lasts from a node's first `running` status to a final state (done,
+error, cancelled, cut, idle, stale) or a second without `running`: the nodes of a fused run take
+turns at `running` from one status event to the next, and without that the ring and the bar never
+passed their 300 ms; the ring's hover text is
 the run's line ("AES-CBC decrypt: 412 MiB of 1.5 GiB, about 3 s left", the time after 1 s), and
 its click cancels (the runtime's cancel). A node waiting on another dims its strip and says which
 ("waiting for AES-CBC decrypt").
