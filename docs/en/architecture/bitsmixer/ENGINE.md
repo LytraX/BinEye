@@ -199,6 +199,13 @@ run is cut where a value is shared or named. Finished values are stored under bo
   nodes changed keeps its first ones.
 - **Cancel:** a ticket's `cancel()` cancels the work no other request needs. Ops check the token
   once per chunk, so a cancel lands within a chunk (14.5.2: under 50 ms).
+- **A paused prefix stays.** A run paused at its prefix (*partial*: what was asked for is made,
+  nothing runs) isn't cancelled when the tickets that asked for it go; only an edit that takes its
+  key out of the graph ends it. The next window of the value goes on from where it stopped. A host
+  that drops each ticket once it has answered (the desktop's engine process, HOST.md) otherwise
+  made every later window compute the prefix again from its start (task 108: 4.7 ms per 64 KiB
+  window at the start of a 2 GiB chain, 280 ms per 4 windows inside its first 64 MiB, and now
+  0.5 ms and 1.1 ms).
 - **Work given up is planned again.** A run its job gave up (cancelled, or before a fused run's
   failure) is left unfinished, and nothing will finish it. A request never joins a run whose job is
   already cancelled: a new job makes the value. A job that reads a run given up plans it again (in
