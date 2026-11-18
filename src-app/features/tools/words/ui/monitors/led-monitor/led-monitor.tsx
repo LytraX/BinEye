@@ -3,7 +3,7 @@ import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
 import type { LedColor } from '@shared/format/document';
 import { themeColor } from '@shared/theme/theme';
-import chipStyles from '../../compact-number/shared/compact-number-input.module.scss';
+import chipStyles from '@ui/controls/compact-number/shared/compact-number-input.module.scss';
 import styles from './led-monitor.module.scss';
 
 /** The theme colour of an LED's light */

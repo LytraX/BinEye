@@ -2,11 +2,7 @@ import React, { useMemo } from 'react';
 import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
 import { Option, Select } from '@mui/joy';
-import ButtonGroup from '@mui/joy/ButtonGroup';
 import Checkbox from '@mui/joy/Checkbox';
-import IconButton from '@mui/joy/IconButton';
-import Tooltip from '@mui/joy/Tooltip';
-import { CgMathMinus, CgMathPlus } from 'react-icons/cg';
 import {
   FLOAT_ROUNDINGS,
   type OperationFlag,
@@ -20,6 +16,7 @@ import { BitOperations } from '@shared/tools/words/domain/blocks';
 import { CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
 import { useCalculatorStore } from '@/words/stores/calculator-store';
 import { CompactNumberView } from '@/words/ui/compact-number/compact-number-view';
+import { AmountStepper } from '@ui/controls/amount-stepper/amount-stepper';
 import {
   carryAnchorId,
   clampedInputCount,
@@ -35,7 +32,6 @@ import {
   operationModel,
 } from '../../node-types/operation/model';
 import {
-  AmountControlState,
   isWrappingOperation,
   raisableFlags,
   TARGET_WIDTHS,
@@ -48,7 +44,7 @@ import { useNodeColors } from '../use-node-colors';
 import { NodeHeader } from '../base/node-header';
 import { NodeShell } from '../base/node-shell';
 import nodesStyles from '@features/node-canvas/nodes/nodes.module.scss';
-import composerStyles from '../composer/composer-node.module.scss';
+import selectStyles from '@ui/controls/borderless-select/borderless-select.module.scss';
 import { GateIcon, gateIconKind } from './gate-icon';
 import { useAmountControl } from './use-amount-control';
 import { useTargetWidthControl } from './use-target-width-control';
@@ -63,20 +59,6 @@ import type { KindNodeProps } from '../../node-types/types';
 const OPTION_SX = { flexDirection: 'row-reverse' } as const;
 
 /** The stepper's buttons: the app's own control colors, sized to the option row beside them */
-const SX_BUTTON = {
-  // Height matches the option-row checkbox (measured on the live canvas: control 16, row 18-20)
-  '--IconButton-size': '20px',
-  minWidth: '20px',
-  padding: 0,
-} as const;
-
-/** The stepper as one control: a single outline around the buttons and the number */
-const SX_STEPPER = {
-  '--ButtonGroup-separatorColor': 'transparent',
-  border: '1px solid var(--joy-palette-divider)',
-  borderRadius: 'sm',
-} as const;
-
 /** The `MUX` starts growing at this many dots: 6 data inputs plus SEL (GATES.md, "Multiplexer") */
 const MUX_TALL_DOTS = 7;
 
@@ -87,75 +69,6 @@ const MUX_TALL_DOTS = 7;
  * container grows 24.4 px, about 25 px on the node (measured in the browser)
  */
 const MUX_TALL_VALUE_MIN_HEIGHT = 124.4;
-
-/**
- * The amount stepper (OPERATION.md, "Amounts"): always there on the six amount operations,
- * disabled while the amount port decides. It shows the amount actually used, clamped, with the
- * given one in its tooltip; only the buttons fade when disabled - the number is the value in
- * service and keeps full contrast. From the unset state either button writes 0, the smallest
- * amount, rather than guessing 1.
- */
-const AmountStepper: React.FC<{
-  control: AmountControlState;
-  onAmount: (amount: number) => void;
-}> = ({ control, onAmount }) => {
-  const { t } = useTranslation();
-
-  const adjust = (delta: 1 | -1) => () => {
-    if (control.shown === null) {
-      onAmount(0);
-      return;
-    }
-    const next = Math.min(Math.max(control.shown + delta, 0), control.max);
-    if (next !== control.shown) onAmount(next);
-  };
-
-  const clampedTip =
-    control.clampedFrom === null
-      ? undefined
-      : t('tools.words.nodes.operationAmountClamped', { amount: control.clampedFrom });
-
-  // The number is the amount in use: announced when the port takes over. The Clamped from N
-  // tooltip hangs on it, not on the group, so it stays readable while the buttons are disabled
-  const number = (
-    <span
-      className={cc([styles.amountNumber, control.shown === null && styles.amountUnset])}
-      aria-live="polite"
-    >
-      {control.shown ?? '\u2013'}
-    </span>
-  );
-
-  return (
-    <ButtonGroup variant="plain" size="sm" sx={SX_STEPPER}>
-      <IconButton
-        size="sm"
-        disabled={control.disabled}
-        onClick={adjust(-1)}
-        sx={SX_BUTTON}
-        aria-label={t('tools.words.nodes.operationAmountDecrease')}
-      >
-        <CgMathMinus />
-      </IconButton>
-      {clampedTip === undefined ? (
-        number
-      ) : (
-        <Tooltip title={clampedTip} placement="top">
-          {number}
-        </Tooltip>
-      )}
-      <IconButton
-        size="sm"
-        disabled={control.disabled}
-        onClick={adjust(1)}
-        sx={SX_BUTTON}
-        aria-label={t('tools.words.nodes.operationAmountIncrease')}
-      >
-        <CgMathPlus />
-      </IconButton>
-    </ButtonGroup>
-  );
-};
 
 /**
  * The target-width picker (OPERATION.md, "Width and sign"): the Joy `Select` the Integer Words
@@ -172,7 +85,7 @@ const TargetWidthSelect: React.FC<{
   return (
     <Select<Resolution>
       size="sm"
-      className={composerStyles.select}
+      className={selectStyles.select}
       value={control.target}
       placeholder={t('tools.words.nodes.operationTargetBitsUnset')}
       aria-label={t('tools.words.nodes.operationTargetBits')}
@@ -224,7 +137,7 @@ const FloatFormatSelect: React.FC<{
   return (
     <Select<FormatChoice>
       size="sm"
-      className={composerStyles.select}
+      className={selectStyles.select}
       value={control.stored ?? AUTO_FORMAT}
       aria-label={t('tools.words.nodes.floatFormat')}
       renderValue={option =>
@@ -269,7 +182,7 @@ const TargetFormatSelect: React.FC<{
   return (
     <Select<StoredFloatFormat>
       size="sm"
-      className={composerStyles.select}
+      className={selectStyles.select}
       value={target}
       placeholder={t('tools.words.nodes.floatTargetFormatUnset')}
       aria-label={t('tools.words.nodes.floatTargetFormat')}
@@ -309,7 +222,7 @@ const RoundingSelect: React.FC<{
   return (
     <Select<StoredFloatRounding>
       size="sm"
-      className={composerStyles.select}
+      className={selectStyles.select}
       value={rounding}
       aria-label={t('tools.words.nodes.floatRounding')}
       renderValue={option => (option === null ? null : t(ROUNDING_KEYS[option.value]))}

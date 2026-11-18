@@ -1,7 +1,7 @@
 import { memo, useEffect, useRef } from 'react';
 import type { DrawingContext } from '@utils/graphics/draw-context';
 import { prepareCanvas, useCanvasScale } from '@ui/canvas/canvas-scale';
-import { registerCanvasExport } from '@/words/features/calculator/export/canvas-export';
+import { registerCanvasExport } from '@features/node-canvas/export/canvas-export';
 import styles from './color-circle.module.scss';
 
 /** Pure drawing function — works with both CanvasRenderingContext2D and SvgContext2D. */

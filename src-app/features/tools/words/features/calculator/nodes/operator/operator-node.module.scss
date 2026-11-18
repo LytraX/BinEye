@@ -70,22 +70,6 @@
 
 /* The number is the amount in use: full contrast on the body also while the port has the
    buttons disabled; unset renders a legible em dash in the same text */
-.amountNumber {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 2rem;
-  padding-inline: 4px;
-  color: var(--joy-palette-text-primary);
-  font-size: 0.875rem;
-}
-
-/* Unset (a 2.0 shift with no stored amount): the dash in the quiet range tone, so it reads as
-   "not set" and not as a third button beside the minus */
-.amountUnset {
-  color: var(--joy-palette-text-tertiary);
-}
-
 /* The range the control offers: as quiet as the Number node's `Mapper` label and still clearly
    readable on the body - the palette's own tertiary text, not a faked opacity */
 .amountRange {

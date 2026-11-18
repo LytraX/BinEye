@@ -8,6 +8,7 @@ import {
   composerOutputBits,
   isComposerWordsValid,
 } from '../../node-types/composer-integer-words/words';
+import selectStyles from '@ui/controls/borderless-select/borderless-select.module.scss';
 import styles from './composer-node.module.scss';
 
 /** The chevron is an action control: not exported (EXPORT.md, open question 1); the value is */
@@ -33,7 +34,7 @@ function IntegerWordsComposerControlsComponent({
       <div className={styles.wordsRow}>
         <Select<ComposerWordCount>
           size="sm"
-          className={styles.select}
+          className={selectStyles.select}
           slotProps={SELECT_SLOT_PROPS}
           value={words.wordCount}
           aria-label={t('tools.words.nodes.integerWordsComposer.wordCount')}
@@ -53,7 +54,7 @@ function IntegerWordsComposerControlsComponent({
         <span>×</span>
         <Select<ComposerWordBits>
           size="sm"
-          className={styles.select}
+          className={selectStyles.select}
           slotProps={SELECT_SLOT_PROPS}
           value={words.wordBits}
           aria-label={t('tools.words.nodes.integerWordsComposer.wordBits')}

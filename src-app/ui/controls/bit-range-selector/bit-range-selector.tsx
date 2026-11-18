@@ -3,7 +3,7 @@ import { Button, IconButton } from '@mui/joy';
 import { LuPlus as AddIcon, LuX as RemoveIcon } from 'react-icons/lu';
 import { useTranslation } from '@i18n';
 import type { BitRange } from '@shared/format/document';
-import { CompactNumberInput } from '../../compact-number/compact-number-input';
+import { CompactNumberInput } from '../compact-number/compact-number-input';
 import styles from './bit-range-selector.module.scss';
 
 /** What a row edits: its start or its length */

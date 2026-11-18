@@ -9,8 +9,8 @@ import { composePartialRGBAColor } from '@utils/color/compose';
 import { decodeFloat } from '@utils/float/decode';
 import { FLOAT_FORMATS, FloatFormatName } from '@utils/float/formats';
 import { floatTextOf } from '@utils/float/text';
-import { exactHoverText, floatClassTag } from '@/words/features/bitnum/float-view';
-import { HoverHint } from '@/words/ui/hint-tooltip';
+import { exactHoverText, floatClassTag } from '../shared/float-text';
+import { HoverHint } from '../../hint-tooltip';
 import { CompactBits } from '../shared/compact-bits';
 import { CompactNumberColorView } from '../shared/compact-number-color-view';
 import {

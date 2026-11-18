@@ -4,7 +4,7 @@ import { Option, Select } from '@mui/joy';
 import type { LedColor } from '@shared/format/document';
 import { ledLightColor } from '@/words/ui/monitors/led-monitor/led-monitor';
 import { LED_COLOR_CHOICES } from '../../node-types/monitor-led/model';
-import composerStyles from '../composer/composer-node.module.scss';
+import selectStyles from '@ui/controls/borderless-select/borderless-select.module.scss';
 import styles from './monitor-node.module.scss';
 
 /** A colour's swatch and name, in the list and as the picked value */
@@ -31,7 +31,7 @@ export const LedColorSelect: React.FC<{
   return (
     <Select<LedColor>
       size="sm"
-      className={composerStyles.select}
+      className={selectStyles.select}
       value={color}
       aria-label={t('tools.words.nodes.ledColor')}
       renderValue={option => (option === null ? null : <ColorChoice color={option.value} />)}

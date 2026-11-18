@@ -18,19 +18,6 @@
   white-space: nowrap;
 }
 
-// The selects blend into the node like its other controls: no border, background or shadow, in
-// any state (the class is doubled to win over Joy's own state rules)
-.select.select:global(.MuiSelect-root) {
-  &,
-  &:hover,
-  &:global(.Mui-focused),
-  &:global(.Mui-expanded) {
-    box-shadow: none;
-    background-color: transparent;
-    border: none;
-  }
-}
-
 .wordsOutput {
   font-size: 13px;
   font-family: monospace;

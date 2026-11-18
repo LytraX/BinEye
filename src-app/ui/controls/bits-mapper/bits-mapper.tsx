@@ -3,7 +3,7 @@ import { useTranslation } from '@i18n';
 import { BitIntResolution } from '@shared/tools/words/domain/blocks';
 import type { DrawingContext } from '@utils/graphics/draw-context';
 import { prepareCanvas, useCanvasScale } from '@ui/canvas/canvas-scale';
-import { registerCanvasExport } from '@/words/features/calculator/export/canvas-export';
+import { registerCanvasExport } from '@features/node-canvas/export/canvas-export';
 import styles from './bits-mapper.module.scss';
 
 export interface BitsMapperLayout {
