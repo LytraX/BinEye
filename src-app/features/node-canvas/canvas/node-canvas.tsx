@@ -1,0 +1,497 @@
+/**
+ * The node canvas: the layers (container, world, lines, nodes), and its interactions as pointer
+ * sessions: dragging a node, panning, wheel zoom, dragging a connection. The engine
+ * (`useNodeCanvasEngine`, from the `NodeCanvasEngineProvider` the tool mounts) writes every
+ * position straight to the DOM, so none of these re-renders React.
+ *
+ * The tool keeps its graph and the interaction state in its own store, renders its nodes
+ * (`renderNode`) and decides what a gesture changes (the callbacks). See
+ * docs/en/architecture/node-canvas/README.md.
+ */
+import React, { useRef, useEffect, useState, useCallback, useLayoutEffect } from 'react';
+import { CanvasRenderScaleContext } from '@ui/canvas/canvas-scale';
+import { useNodeCanvasEngine } from '../engine/engine-context';
+import { Edge, portKey, PortRef, sourceOf } from '../graph/edges';
+import { getDistance, PortType } from '../geometry/ports';
+import { ConnectionEdge } from '../ui/connection-edge';
+import type { CanvasNode } from '../nodes/types';
+import type { ConnectionState } from './connection-state';
+import styles from './node-canvas.module.scss';
+
+/** A connection dot's radius, in CSS px */
+export const DOT_RADIUS = 6;
+/** How near a dragged connection's end must come to a receiver's dot to hover it */
+export const DOT_HOVER_RADIUS = 15;
+// Wheel zoom: ~10% per mouse wheel notch (deltaY ≈ 100), proportional for trackpads
+const WHEEL_ZOOM_SPEED = Math.log(1.1) / 100;
+const WHEEL_ZOOM_MAX_STEP = 1.25;
+
+/** The canvas's handlers a node passes on: to its header (drag) and to `BaseNode` (its dots) */
+export interface NodeCanvasHandlers {
+  /** Starts dragging the node (its header's mouse down) */
+  onDragStart: (e: React.MouseEvent, nodeId: string) => void;
+  /** Starts dragging a connection from a port's dot */
+  onConnectionMouseDown: (
+    e: React.MouseEvent,
+    nodeId: string,
+    pointId: string,
+    type: PortType,
+    label?: string
+  ) => void;
+}
+
+/** A dragged connection, released */
+export interface ConnectionDrop {
+  /** The transmitter it is drawn from */
+  from: PortRef;
+  /** The receiver it was released on; `null` when released on empty canvas */
+  to: PortRef | null;
+  /** The receiver it was picked up from, when it was dragged off one; `null` for a new one */
+  pickedUp: PortRef | null;
+}
+
+export interface NodeCanvasProps<N extends CanvasNode> {
+  /** The shown sheet's nodes, in drawing order */
+  nodes: readonly N[];
+  /** The shown sheet's edges */
+  edges: readonly Edge[];
+  /**
+   * A node's component; `handlers` are stable, so a memoized node only re-renders when its own
+   * props change
+   */
+  renderNode: (node: N, handlers: NodeCanvasHandlers) => React.ReactNode;
+  /** A line's colour */
+  edgeColor: (edge: Edge) => string;
+  /** The canvas's background (a CSS colour) */
+  background: string;
+  /**
+   * The scale the nodes' canvases render at: the settled (persisted) zoom, so they redraw once
+   * per zoom gesture, not per frame
+   */
+  renderScale: number;
+  /** Space is held: dragging anywhere pans */
+  spacePressed: boolean;
+  /** Dragging the empty canvas pans */
+  dragLock: boolean;
+  /** The connection being dragged (its line, if it had one, is hidden meanwhile) */
+  connectionState: ConnectionState | null;
+  /** The container element, for the tool's own use (drop targets, the minimap) */
+  containerRef?: React.RefObject<HTMLDivElement | null>;
+  /** Called with the container element as it mounts and unmounts (a drop zone's ref) */
+  onContainerElement?: (element: HTMLDivElement | null) => void;
+  /** Space went down (on every key repeat) or up, outside text fields */
+  onSpacePressedChange: (pressed: boolean) => void;
+  /** A connection drag started (`state`) or ended (`null`) */
+  onConnectionStateChange: (state: ConnectionState | null) => void;
+  /** The receiver a dragged connection hovers changed (its `portKey`, or `null`) */
+  onHoveredPortChange: (portKey: string | null) => void;
+  /** A node drag started (bring it to the front) */
+  onNodeDragStart: (nodeId: string) => void;
+  /** A dragged node was dropped at a new top-left corner */
+  onNodeMove: (nodeId: string, x: number, y: number) => void;
+  /**
+   * A dragged connection was released anywhere but back on the receiver it was picked up from
+   * (that keeps it as it is): connect it if `to` accepts it, otherwise drop a picked-up one
+   */
+  onConnectionDrop: (drop: ConnectionDrop) => void;
+  /** Overlays inside the container, outside the world layer (the minimap) */
+  children?: React.ReactNode;
+}
+
+/**
+ * Track the pointer on window until the primary button is released; returns a function that
+ * cancels tracking. Also ends when the release can't be seen directly (a native drag took over, or
+ * the window lost focus), so a session can never stay stuck.
+ */
+function trackPointer(onMove: (e: MouseEvent) => void, onEnd: () => void) {
+  const end = () => {
+    cancel();
+    onEnd();
+  };
+  const handleMove = (e: MouseEvent) => {
+    if ((e.buttons & 1) === 0) {
+      end();
+      return;
+    }
+    onMove(e);
+  };
+  const cancel = () => {
+    window.removeEventListener('mousemove', handleMove);
+    window.removeEventListener('mouseup', end);
+    window.removeEventListener('dragstart', end);
+    window.removeEventListener('blur', end);
+  };
+  window.addEventListener('mousemove', handleMove);
+  window.addEventListener('mouseup', end);
+  window.addEventListener('dragstart', end);
+  window.addEventListener('blur', end);
+  return cancel;
+}
+
+/**
+ * Prevent text selection / native drag on a mouse down that starts a pan or drag (a native drag
+ * swallows the mouse up). Preventing it also stops focus moving, so blur explicitly instead.
+ */
+function preventSelectionStart(e: React.MouseEvent) {
+  e.preventDefault();
+  if (document.activeElement instanceof HTMLElement) {
+    document.activeElement.blur();
+  }
+}
+
+function isInsideNode(target: EventTarget | null) {
+  return target instanceof Element && target.closest('[data-calculator-node]') !== null;
+}
+
+export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
+  const {
+    nodes,
+    edges,
+    renderNode,
+    edgeColor,
+    background,
+    renderScale,
+    spacePressed,
+    dragLock,
+    connectionState,
+    onContainerElement,
+    children,
+  } = props;
+  const engine = useNodeCanvasEngine();
+  const ownContainerRef = useRef<HTMLDivElement | null>(null);
+  const containerRef = props.containerRef ?? ownContainerRef;
+  const worldRef = useRef<HTMLDivElement>(null);
+  const previewPathRef = useRef<SVGPathElement>(null);
+  const cancelPointerRef = useRef<(() => void) | null>(null);
+  const [isPanning, setIsPanning] = useState(false);
+  const [isOverNode, setIsOverNode] = useState(false);
+
+  // The latest props, for the stable handlers (they read them when the event happens)
+  const propsRef = useRef(props);
+  useLayoutEffect(() => {
+    propsRef.current = props;
+  });
+
+  // --- Engine wiring ---
+
+  useLayoutEffect(() => {
+    engine.attachContainer(containerRef.current);
+    engine.attachWorld(worldRef.current);
+    return () => {
+      engine.attachContainer(null);
+      engine.attachWorld(null);
+    };
+  }, [engine, containerRef]);
+
+  // Wheel zoom (native listener: React's wheel listener is passive and can't preventDefault)
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+
+    const handleWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const delta = e.deltaMode === WheelEvent.DOM_DELTA_LINE ? e.deltaY * 33 : e.deltaY;
+      const factor = Math.min(
+        WHEEL_ZOOM_MAX_STEP,
+        Math.max(1 / WHEEL_ZOOM_MAX_STEP, Math.exp(-delta * WHEEL_ZOOM_SPEED))
+      );
+      engine.zoomAt(factor, e.clientX, e.clientY);
+    };
+
+    container.addEventListener('wheel', handleWheel, { passive: false });
+    return () => container.removeEventListener('wheel', handleWheel);
+  }, [engine, containerRef]);
+
+  // Cancel any pointer session on unmount
+  useEffect(() => () => cancelPointerRef.current?.(), []);
+
+  const startPointerSession = useCallback((onMove: (e: MouseEvent) => void, onEnd: () => void) => {
+    cancelPointerRef.current?.();
+    cancelPointerRef.current = trackPointer(onMove, () => {
+      cancelPointerRef.current = null;
+      onEnd();
+    });
+  }, []);
+
+  // --- Keyboard ---
+
+  useEffect(() => {
+    const isTyping = (target: EventTarget | null) => {
+      if (!(target instanceof HTMLElement)) return false;
+      const tagName = target.tagName.toLowerCase();
+      return (
+        tagName === 'input' ||
+        tagName === 'textarea' ||
+        tagName === 'select' ||
+        target.contentEditable === 'true'
+      );
+    };
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.code !== 'Space' || isTyping(e.target)) return;
+      e.preventDefault();
+      propsRef.current.onSpacePressedChange(true);
+    };
+
+    const handleKeyUp = (e: KeyboardEvent) => {
+      if (e.code !== 'Space' || isTyping(e.target)) return;
+      e.preventDefault();
+      propsRef.current.onSpacePressedChange(false);
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('keyup', handleKeyUp);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('keyup', handleKeyUp);
+    };
+  }, []);
+
+  // --- Node handlers (stable) ---
+
+  // Drag a node by its header. The engine moves it; the tool is told once, on drop.
+  const handleNodeDragStart = useCallback(
+    (e: React.MouseEvent, nodeId: string) => {
+      if (e.button !== 0 || propsRef.current.spacePressed) return;
+      e.stopPropagation();
+      preventSelectionStart(e);
+
+      const start = engine.getNodePosition(nodeId);
+      if (!start) return;
+
+      propsRef.current.onNodeDragStart(nodeId);
+
+      const pointer = engine.screenToWorld(e.clientX, e.clientY);
+      const offsetX = pointer.x - start.x;
+      const offsetY = pointer.y - start.y;
+      let position = start;
+      let moved = false;
+
+      startPointerSession(
+        ev => {
+          const world = engine.screenToWorld(ev.clientX, ev.clientY);
+          position = { x: world.x - offsetX, y: world.y - offsetY };
+          moved = true;
+          engine.setNodePosition(nodeId, position.x, position.y);
+        },
+        () => {
+          if (moved) {
+            propsRef.current.onNodeMove(nodeId, position.x, position.y);
+          }
+        }
+      );
+    },
+    [engine, startPointerSession]
+  );
+
+  // Drag a new connection from a transmitter, or an existing one off a receiver
+  const handleConnectionMouseDown = useCallback(
+    (e: React.MouseEvent, nodeId: string, pointId: string, type: PortType) => {
+      if (propsRef.current.spacePressed) return;
+      e.stopPropagation();
+      e.preventDefault();
+
+      let state: ConnectionState;
+      if (type === 'transmitter') {
+        state = { nodeId, pointId, type };
+      } else {
+        // Receiver: pick up its existing connection from the transmitter end
+        const source = sourceOf(propsRef.current.edges, { node: nodeId, port: pointId });
+        if (!source) return;
+
+        state = {
+          nodeId: source.node,
+          pointId: source.port,
+          type: 'transmitter',
+          originalReceiverNodeId: nodeId,
+          originalReceiverPointId: pointId,
+        };
+      }
+
+      propsRef.current.onConnectionStateChange(state);
+
+      const from = { nodeId: state.nodeId, portId: state.pointId };
+      let pointer = engine.screenToWorld(e.clientX, e.clientY);
+      let hovered: PortRef | null = null;
+
+      const updatePreview = () => {
+        previewPathRef.current?.setAttribute('d', engine.getPathToPoint(from, pointer) ?? '');
+      };
+      updatePreview();
+
+      startPointerSession(
+        ev => {
+          pointer = engine.screenToWorld(ev.clientX, ev.clientY);
+          updatePreview();
+
+          let found: PortRef | null = null;
+          for (const port of engine.getWorldPorts()) {
+            if (port.type !== 'receiver' || port.nodeId === state.nodeId) continue;
+            if (
+              port.nodeId === state.originalReceiverNodeId &&
+              port.portId === state.originalReceiverPointId
+            ) {
+              continue;
+            }
+            if (getDistance(pointer, port) <= DOT_HOVER_RADIUS) {
+              found = { node: port.nodeId, port: port.portId };
+              break;
+            }
+          }
+
+          const foundKey = found && portKey(found);
+          if (foundKey !== (hovered && portKey(hovered))) {
+            hovered = found;
+            propsRef.current.onHoveredPortChange(foundKey);
+          }
+        },
+        () => {
+          previewPathRef.current?.setAttribute('d', '');
+
+          const { originalReceiverNodeId, originalReceiverPointId } = state;
+          const pickedUp =
+            originalReceiverNodeId && originalReceiverPointId
+              ? { node: originalReceiverNodeId, port: originalReceiverPointId }
+              : null;
+
+          // Released back on the receiver it was dragged from: keep the connection as is
+          const original = pickedUp && engine.getPortWorld(pickedUp.node, pickedUp.port);
+          const releasedOnOriginal =
+            !!original && getDistance(pointer, original) <= DOT_HOVER_RADIUS;
+          if (!releasedOnOriginal) {
+            propsRef.current.onConnectionDrop({
+              from: { node: state.nodeId, port: state.pointId },
+              to: hovered,
+              pickedUp,
+            });
+          }
+
+          propsRef.current.onConnectionStateChange(null);
+          propsRef.current.onHoveredPortChange(null);
+        }
+      );
+    },
+    [engine, startPointerSession]
+  );
+
+  const handlers = React.useMemo<NodeCanvasHandlers>(
+    () => ({
+      onDragStart: handleNodeDragStart,
+      onConnectionMouseDown: handleConnectionMouseDown,
+    }),
+    [handleNodeDragStart, handleConnectionMouseDown]
+  );
+
+  // --- Canvas handlers ---
+
+  const handleContainerMouseDown = (e: React.MouseEvent) => {
+    if (e.button !== 0) return;
+
+    // React bubbles events from portals (a node's select list or menu) up the component tree to
+    // here; they aren't on the canvas, so they never start a pan
+    if (!e.currentTarget.contains(e.target as Node)) return;
+
+    // Pan with space held, or by dragging the empty canvas when drag lock is enabled
+    if (!spacePressed && !(dragLock && !isInsideNode(e.target))) return;
+
+    preventSelectionStart(e);
+
+    const start = engine.getViewport();
+    const startX = e.clientX;
+    const startY = e.clientY;
+    setIsPanning(true);
+
+    startPointerSession(
+      ev =>
+        engine.setViewport({
+          x: start.x + ev.clientX - startX,
+          y: start.y + ev.clientY - startY,
+          zoom: start.zoom,
+        }),
+      () => setIsPanning(false)
+    );
+  };
+
+  // Track whether the pointer is over a node (cursor styling when drag lock is enabled)
+  const handleMouseMove = (e: React.MouseEvent) => {
+    if (!dragLock || isPanning) return;
+    const overNode = isInsideNode(e.target);
+    if (overNode !== isOverNode) {
+      setIsOverNode(overNode);
+    }
+  };
+
+  return (
+    <div
+      ref={node => {
+        containerRef.current = node;
+        onContainerElement?.(node);
+      }}
+      data-calculator-container="true"
+      className={styles.container}
+      style={
+        {
+          '--node-canvas-background': background,
+          cursor: isPanning
+            ? 'grabbing'
+            : spacePressed || (dragLock && !isOverNode)
+              ? 'grab'
+              : 'default',
+        } as React.CSSProperties
+      }
+      onMouseDown={handleContainerMouseDown}
+      onMouseMove={handleMouseMove}
+      onContextMenu={e => e.preventDefault()}
+    >
+      {/* World layer: the engine writes its pan/zoom transform */}
+      <div ref={worldRef} className={styles.world}>
+        <svg className={styles.edges} data-calculator-edges="true">
+          {edges.map(edge => {
+            const { from, to } = edge;
+            // Hide the connection being dragged off its receiver
+            if (
+              connectionState?.originalReceiverNodeId === to.node &&
+              connectionState?.originalReceiverPointId === to.port
+            ) {
+              return null;
+            }
+
+            // A receiver has one edge, so its key identifies the edge
+            const edgeKey = portKey(to);
+
+            return (
+              <ConnectionEdge
+                key={edgeKey}
+                edgeKey={edgeKey}
+                fromNodeId={from.node}
+                fromPointId={from.port}
+                toNodeId={to.node}
+                toPointId={to.port}
+                color={edgeColor(edge)}
+              />
+            );
+          })}
+
+          {/* Connection preview while dragging; `d` is written by the pointer handlers */}
+          <path
+            ref={previewPathRef}
+            data-export="skip"
+            stroke="#3b82f6"
+            strokeWidth="3"
+            fill="none"
+            strokeLinecap="round"
+            strokeDasharray="5,5"
+            opacity="0.6"
+          />
+        </svg>
+
+        {/* Canvases render at the settled zoom so they stay sharp when scaled up */}
+        <CanvasRenderScaleContext.Provider value={renderScale}>
+          {nodes.map(node => renderNode(node, handlers))}
+        </CanvasRenderScaleContext.Provider>
+      </div>
+
+      {children}
+    </div>
+  );
+}

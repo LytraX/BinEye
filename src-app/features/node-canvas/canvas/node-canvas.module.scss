@@ -1,0 +1,29 @@
+// The canvas fills the rest of its sheet (a flex column)
+.container {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+  background: var(--node-canvas-background);
+}
+
+// Pan/zoom layer holding both lines and nodes; the engine writes its transform.
+// Zero-sized: children are absolutely positioned in world coordinates.
+.world {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+
+.edges {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  overflow: visible;
+  pointer-events: none;
+}

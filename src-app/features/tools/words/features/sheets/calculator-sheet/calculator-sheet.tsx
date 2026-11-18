@@ -1,12 +1,4 @@
-import React, {
-  useRef,
-  useEffect,
-  useMemo,
-  useImperativeHandle,
-  useState,
-  useCallback,
-  useLayoutEffect,
-} from 'react';
+import React, { useRef, useMemo, useImperativeHandle, useCallback, useLayoutEffect } from 'react';
 import {
   DndContext,
   PointerSensor,
@@ -16,29 +8,27 @@ import {
   DragOverlay,
 } from '@dnd-kit/core';
 import { Point } from '@shared/tools/words/domain/sheet';
-import { CalculatorConnectionPointType, CalculatorNode } from '@shared/tools/words/domain/nodes';
+import { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import { themeColor } from '@shared/theme/theme';
-import { CanvasRenderScaleContext } from '@ui/canvas/canvas-scale';
+import {
+  ConnectionDrop,
+  DOT_RADIUS,
+  NodeCanvas,
+  NodeCanvasHandlers,
+} from '@features/node-canvas/canvas/node-canvas';
 import { getCalculatorNodes, useCalculatorStore } from '@/words/stores/calculator-store';
 import { selectCalculatorSheet, useDocumentStore } from '@/words/stores/document-store';
 import {
   ConnectionPoint,
-  getDistance,
   isConnectionValid,
   getNodeConnectionDefinitions,
 } from '@/words/features/calculator/helpers/connection-helpers';
-import {
-  edgesByReceiver,
-  portKey,
-  PortRef,
-  sourceOf,
-} from '@/words/features/calculator/graph/edges';
+import { Edge, edgesByReceiver, portKey } from '@/words/features/calculator/graph/edges';
 import {
   CalculatorEngineProvider,
   useCalculatorEngine,
 } from '@/words/features/calculator/engine/engine-context';
 import { ConnectionState } from '@/words/features/calculator/types/connections';
-import { ConnectionEdge } from '@/words/features/calculator/ui/connection-edge';
 import { UnknownNode } from '@/words/features/calculator/nodes/unknown/unknown-node';
 import {
   nodeInvalidPorts,
@@ -92,42 +82,6 @@ function NodeMoreMenus({ values }: { values: SheetValues }) {
   });
 }
 
-const DOT_RADIUS = 6;
-const DOT_HOVER_RADIUS = 15;
-// Wheel zoom: ~10% per mouse wheel notch (deltaY ≈ 100), proportional for trackpads
-const WHEEL_ZOOM_SPEED = Math.log(1.1) / 100;
-const WHEEL_ZOOM_MAX_STEP = 1.25;
-
-/**
- * Track the pointer on window until the primary button is released; returns a function that
- * cancels tracking. Also ends when the release can't be seen directly (a native drag took over, or
- * the window lost focus), so a session can never stay stuck.
- */
-function trackPointer(onMove: (e: MouseEvent) => void, onEnd: () => void) {
-  const end = () => {
-    cancel();
-    onEnd();
-  };
-  const handleMove = (e: MouseEvent) => {
-    if ((e.buttons & 1) === 0) {
-      end();
-      return;
-    }
-    onMove(e);
-  };
-  const cancel = () => {
-    window.removeEventListener('mousemove', handleMove);
-    window.removeEventListener('mouseup', end);
-    window.removeEventListener('dragstart', end);
-    window.removeEventListener('blur', end);
-  };
-  window.addEventListener('mousemove', handleMove);
-  window.addEventListener('mouseup', end);
-  window.addEventListener('dragstart', end);
-  window.addEventListener('blur', end);
-  return cancel;
-}
-
 /** The shown sheet's edges, now (for handlers) */
 function currentEdges() {
   const { sheetId } = useCalculatorStore.getState();
@@ -144,29 +98,65 @@ function getConnectionPoint(
   return def ? { ...def, nodeId, absoluteX: 0, absoluteY: 0 } : null;
 }
 
-/**
- * Prevent text selection / native drag on a mouse down that starts a pan or drag (a native drag
- * swallows the mouse up). Preventing it also stops focus moving, so blur explicitly instead.
- */
-function preventSelectionStart(e: React.MouseEvent) {
-  e.preventDefault();
-  if (document.activeElement instanceof HTMLElement) {
-    document.activeElement.blur();
+// --- Canvas callbacks: what the node canvas's gestures change in the shown sheet ---
+
+function handleSpacePressedChange(pressed: boolean) {
+  const store = useCalculatorStore.getState();
+  if (!pressed) {
+    store.setSpacePressed(false);
+  } else if (!store.spacePressed) {
+    store.setSpacePressed(true);
   }
 }
 
-function isInsideNode(target: EventTarget | null) {
-  return target instanceof Element && target.closest('[data-calculator-node]') !== null;
+function handleConnectionStateChange(state: ConnectionState | null) {
+  useCalculatorStore.getState().setConnectionState(state);
+}
+
+function handleHoveredPortChange(key: string | null) {
+  useCalculatorStore.getState().setHoveredPointId(key);
+}
+
+function handleNodeDragStart(nodeId: string) {
+  useCalculatorStore.getState().bringNodeToFront(nodeId);
+}
+
+function handleNodeMove(nodeId: string, x: number, y: number) {
+  useCalculatorStore.getState().updateNodePosition(nodeId, x, y);
+}
+
+/**
+ * Connect when the receiver accepts the line; a line dragged off a receiver and not connected
+ * elsewhere is disconnected
+ */
+function handleConnectionDrop({ from, to, pickedUp }: ConnectionDrop) {
+  const { connectNodes, disconnectTransmitterConnection } = useCalculatorStore.getState();
+  const nodes = getCalculatorNodes();
+  const edges = currentEdges();
+
+  let connectionMade = false;
+  if (to) {
+    const fromPoint = getConnectionPoint(nodes, from.node, from.port);
+    const toPoint = getConnectionPoint(nodes, to.node, to.port);
+
+    if (fromPoint && toPoint && isConnectionValid(fromPoint, toPoint, nodes, edges)) {
+      if (pickedUp) {
+        disconnectTransmitterConnection(from.node, from.port, pickedUp.node, pickedUp.port);
+      }
+      connectNodes(fromPoint.nodeId, fromPoint.id, to.node, to.port);
+      connectionMade = true;
+    }
+  }
+
+  // Dragged off a receiver and dropped elsewhere: disconnect
+  if (pickedUp && !connectionMade) {
+    disconnectTransmitterConnection(from.node, from.port, pickedUp.node, pickedUp.port);
+  }
 }
 
 function CalculatorSheetInner({ ref }: SheetProps) {
   const engine = useCalculatorEngine();
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const worldRef = useRef<HTMLDivElement>(null);
-  const previewPathRef = useRef<SVGPathElement>(null);
-  const cancelPointerRef = useRef<(() => void) | null>(null);
-  const [isPanning, setIsPanning] = useState(false);
-  const [isOverNode, setIsOverNode] = useState(false);
 
   const dragLock = useWordsSettings().sheets.calculator.dragLock;
 
@@ -224,17 +214,6 @@ function CalculatorSheetInner({ ref }: SheetProps) {
     [nodeZIndexStack]
   );
 
-  // --- Engine wiring ---
-
-  useLayoutEffect(() => {
-    engine.attachContainer(containerRef.current);
-    engine.attachWorld(worldRef.current);
-    return () => {
-      engine.attachContainer(null);
-      engine.attachWorld(null);
-    };
-  }, [engine]);
-
   // The document store holds the persisted viewport; the engine holds the live one. Adopt
   // stored changes (sheet switch, restore, load) and commit settled engine changes back.
   useLayoutEffect(() => {
@@ -278,72 +257,6 @@ function CalculatorSheetInner({ ref }: SheetProps) {
     };
   }, [engine]);
 
-  // Wheel zoom (native listener: React's wheel listener is passive and can't preventDefault)
-  useEffect(() => {
-    const container = containerRef.current;
-    if (!container) return;
-
-    const handleWheel = (e: WheelEvent) => {
-      e.preventDefault();
-      const delta = e.deltaMode === WheelEvent.DOM_DELTA_LINE ? e.deltaY * 33 : e.deltaY;
-      const factor = Math.min(
-        WHEEL_ZOOM_MAX_STEP,
-        Math.max(1 / WHEEL_ZOOM_MAX_STEP, Math.exp(-delta * WHEEL_ZOOM_SPEED))
-      );
-      engine.zoomAt(factor, e.clientX, e.clientY);
-    };
-
-    container.addEventListener('wheel', handleWheel, { passive: false });
-    return () => container.removeEventListener('wheel', handleWheel);
-  }, [engine]);
-
-  // Cancel any pointer session on unmount
-  useEffect(() => () => cancelPointerRef.current?.(), []);
-
-  const startPointerSession = useCallback((onMove: (e: MouseEvent) => void, onEnd: () => void) => {
-    cancelPointerRef.current?.();
-    cancelPointerRef.current = trackPointer(onMove, () => {
-      cancelPointerRef.current = null;
-      onEnd();
-    });
-  }, []);
-
-  // --- Keyboard ---
-
-  useEffect(() => {
-    const isTyping = (target: EventTarget | null) => {
-      if (!(target instanceof HTMLElement)) return false;
-      const tagName = target.tagName.toLowerCase();
-      return (
-        tagName === 'input' ||
-        tagName === 'textarea' ||
-        tagName === 'select' ||
-        target.contentEditable === 'true'
-      );
-    };
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.code !== 'Space' || isTyping(e.target)) return;
-      e.preventDefault();
-      if (!useCalculatorStore.getState().spacePressed) {
-        useCalculatorStore.getState().setSpacePressed(true);
-      }
-    };
-
-    const handleKeyUp = (e: KeyboardEvent) => {
-      if (e.code !== 'Space' || isTyping(e.target)) return;
-      e.preventDefault();
-      useCalculatorStore.getState().setSpacePressed(false);
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    window.addEventListener('keyup', handleKeyUp);
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-      window.removeEventListener('keyup', handleKeyUp);
-    };
-  }, []);
-
   // --- Node handlers (stable) ---
 
   const handleNodeMoreMenu = useCallback(
@@ -365,212 +278,11 @@ function CalculatorSheetInner({ ref }: SheetProps) {
     useCalculatorStore.getState().bringNodeToFront(nodeId);
   }, []);
 
-  // Drag a node by its header. The engine moves it; the store is updated once on drop.
-  const handleNodeDragStart = useCallback(
-    (e: React.MouseEvent, nodeId: string) => {
-      if (e.button !== 0 || useCalculatorStore.getState().spacePressed) return;
-      e.stopPropagation();
-      preventSelectionStart(e);
-
-      const start = engine.getNodePosition(nodeId);
-      if (!start) return;
-
-      useCalculatorStore.getState().bringNodeToFront(nodeId);
-
-      const pointer = engine.screenToWorld(e.clientX, e.clientY);
-      const offsetX = pointer.x - start.x;
-      const offsetY = pointer.y - start.y;
-      let position = start;
-      let moved = false;
-
-      startPointerSession(
-        ev => {
-          const world = engine.screenToWorld(ev.clientX, ev.clientY);
-          position = { x: world.x - offsetX, y: world.y - offsetY };
-          moved = true;
-          engine.setNodePosition(nodeId, position.x, position.y);
-        },
-        () => {
-          if (moved) {
-            useCalculatorStore.getState().updateNodePosition(nodeId, position.x, position.y);
-          }
-        }
-      );
-    },
-    [engine, startPointerSession]
-  );
-
-  const completeConnection = useCallback(
-    (state: ConnectionState, pointer: Point, hovered: PortRef | null) => {
-      const { connectNodes, disconnectTransmitterConnection } = useCalculatorStore.getState();
-      const nodes = getCalculatorNodes();
-      const edges = currentEdges();
-      const { originalReceiverNodeId, originalReceiverPointId } = state;
-      const isDraggingFromReceiver = Boolean(originalReceiverNodeId && originalReceiverPointId);
-
-      // Released back on the receiver it was dragged from: keep the connection as is
-      let releasedOnOriginal = false;
-      if (originalReceiverNodeId && originalReceiverPointId) {
-        const original = engine.getPortWorld(originalReceiverNodeId, originalReceiverPointId);
-        releasedOnOriginal = !!original && getDistance(pointer, original) <= DOT_HOVER_RADIUS;
-      }
-
-      let connectionMade = false;
-      if (hovered && !releasedOnOriginal) {
-        const { node: toNodeId, port: toPointId } = hovered;
-        const fromPoint = getConnectionPoint(nodes, state.nodeId, state.pointId);
-        const toPoint = getConnectionPoint(nodes, toNodeId, toPointId);
-
-        if (fromPoint && toPoint && isConnectionValid(fromPoint, toPoint, nodes, edges)) {
-          if (originalReceiverNodeId && originalReceiverPointId) {
-            disconnectTransmitterConnection(
-              state.nodeId,
-              state.pointId,
-              originalReceiverNodeId,
-              originalReceiverPointId
-            );
-          }
-          connectNodes(fromPoint.nodeId, fromPoint.id, toNodeId, toPointId);
-          connectionMade = true;
-        }
-      }
-
-      // Dragged off a receiver and dropped elsewhere: disconnect
-      if (
-        isDraggingFromReceiver &&
-        !connectionMade &&
-        !releasedOnOriginal &&
-        originalReceiverNodeId &&
-        originalReceiverPointId
-      ) {
-        disconnectTransmitterConnection(
-          state.nodeId,
-          state.pointId,
-          originalReceiverNodeId,
-          originalReceiverPointId
-        );
-      }
-    },
-    [engine]
-  );
-
-  // Drag a new connection from a transmitter, or an existing one off a receiver
-  const handleConnectionMouseDown = useCallback(
-    (e: React.MouseEvent, nodeId: string, pointId: string, type: CalculatorConnectionPointType) => {
-      const store = useCalculatorStore.getState();
-      if (store.spacePressed) return;
-      e.stopPropagation();
-      e.preventDefault();
-
-      let state: ConnectionState;
-      if (type === 'transmitter') {
-        state = { nodeId, pointId, type };
-      } else {
-        // Receiver: pick up its existing connection from the transmitter end
-        const source = sourceOf(currentEdges(), { node: nodeId, port: pointId });
-        if (!source) return;
-
-        state = {
-          nodeId: source.node,
-          pointId: source.port,
-          type: 'transmitter',
-          originalReceiverNodeId: nodeId,
-          originalReceiverPointId: pointId,
-        };
-      }
-
-      store.setConnectionState(state);
-
-      const from = { nodeId: state.nodeId, portId: state.pointId };
-      let pointer = engine.screenToWorld(e.clientX, e.clientY);
-      let hovered: PortRef | null = null;
-
-      const updatePreview = () => {
-        previewPathRef.current?.setAttribute('d', engine.getPathToPoint(from, pointer) ?? '');
-      };
-      updatePreview();
-
-      startPointerSession(
-        ev => {
-          pointer = engine.screenToWorld(ev.clientX, ev.clientY);
-          updatePreview();
-
-          let found: PortRef | null = null;
-          for (const port of engine.getWorldPorts()) {
-            if (port.type !== 'receiver' || port.nodeId === state.nodeId) continue;
-            if (
-              port.nodeId === state.originalReceiverNodeId &&
-              port.portId === state.originalReceiverPointId
-            ) {
-              continue;
-            }
-            if (getDistance(pointer, port) <= DOT_HOVER_RADIUS) {
-              found = { node: port.nodeId, port: port.portId };
-              break;
-            }
-          }
-
-          const foundKey = found && portKey(found);
-          if (foundKey !== (hovered && portKey(hovered))) {
-            hovered = found;
-            useCalculatorStore.getState().setHoveredPointId(foundKey);
-          }
-        },
-        () => {
-          previewPathRef.current?.setAttribute('d', '');
-          completeConnection(state, pointer, hovered);
-          useCalculatorStore.getState().setConnectionState(null);
-          useCalculatorStore.getState().setHoveredPointId(null);
-        }
-      );
-    },
-    [engine, startPointerSession, completeConnection]
-  );
-
-  // --- Canvas handlers ---
-
-  const handleContainerMouseDown = (e: React.MouseEvent) => {
-    if (e.button !== 0) return;
-
-    // React bubbles events from portals (a node's select list or menu) up the component tree to
-    // here; they aren't on the canvas, so they never start a pan
-    if (!e.currentTarget.contains(e.target as Node)) return;
-
-    // Pan with space held, or by dragging the empty canvas when drag lock is enabled
-    if (!spacePressed && !(dragLock && !isInsideNode(e.target))) return;
-
-    preventSelectionStart(e);
-
-    const start = engine.getViewport();
-    const startX = e.clientX;
-    const startY = e.clientY;
-    setIsPanning(true);
-
-    startPointerSession(
-      ev =>
-        engine.setViewport({
-          x: start.x + ev.clientX - startX,
-          y: start.y + ev.clientY - startY,
-          zoom: start.zoom,
-        }),
-      () => setIsPanning(false)
-    );
-  };
-
-  // Track whether the pointer is over a node (cursor styling when drag lock is enabled)
-  const handleMouseMove = (e: React.MouseEvent) => {
-    if (!dragLock || isPanning) return;
-    const overNode = isInsideNode(e.target);
-    if (overNode !== isOverNode) {
-      setIsOverNode(overNode);
-    }
-  };
-
   useImperativeHandle(ref, () => ({
     reset: () => engine.resetViewport(),
   }));
 
-  const renderNode = (node: CalculatorNode) => {
+  const renderNode = (node: CalculatorNode, handlers: NodeCanvasHandlers) => {
     const commonProps = {
       nodeId: node.id,
       value: nodeValues.get(node.id) ?? null,
@@ -580,8 +292,8 @@ function CalculatorSheetInner({ ref }: SheetProps) {
       activePortKey,
       dotRadius: DOT_RADIUS,
       zIndex: zIndexes.get(node.id) ?? 0,
-      onDragStart: handleNodeDragStart,
-      onConnectionMouseDown: handleConnectionMouseDown,
+      onDragStart: handlers.onDragStart,
+      onConnectionMouseDown: handlers.onConnectionMouseDown,
       onDelete: handleNodeDelete,
       onClick: handleNodeClick,
       invalidPorts: nodeInvalidPorts(values, node.id),
@@ -608,6 +320,9 @@ function CalculatorSheetInner({ ref }: SheetProps) {
 
   const normalLineColor = themeColor('tools.words.sheets.calculator.lines.normal');
   const invalidLineColor = themeColor('tools.words.sheets.calculator.lines.invalid');
+  // A line is red when its receiver is invalid
+  const edgeColor = (edge: Edge) =>
+    invalidPorts.has(portKey(edge.to)) ? invalidLineColor : normalLineColor;
 
   return (
     <DndContext sensors={sensors} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
@@ -617,79 +332,27 @@ function CalculatorSheetInner({ ref }: SheetProps) {
         <NodeMoreMenus values={values} />
         <PaletteMenus />
 
-        <div
-          ref={node => {
-            containerRef.current = node;
-            setDroppableRef(node);
-          }}
-          data-calculator-container="true"
-          className={styles.container}
-          style={
-            {
-              '--calculator-sheet-background': themeColor(
-                'tools.words.sheets.calculator.background'
-              ),
-              cursor: isPanning
-                ? 'grabbing'
-                : spacePressed || (dragLock && !isOverNode)
-                  ? 'grab'
-                  : 'default',
-            } as React.CSSProperties
-          }
-          onMouseDown={handleContainerMouseDown}
-          onMouseMove={handleMouseMove}
-          onContextMenu={e => e.preventDefault()}
+        <NodeCanvas
+          nodes={nodes}
+          edges={edges}
+          renderNode={renderNode}
+          edgeColor={edgeColor}
+          background={themeColor('tools.words.sheets.calculator.background')}
+          renderScale={settledZoom}
+          spacePressed={spacePressed}
+          dragLock={dragLock}
+          connectionState={connectionState}
+          containerRef={containerRef}
+          onContainerElement={setDroppableRef}
+          onSpacePressedChange={handleSpacePressedChange}
+          onConnectionStateChange={handleConnectionStateChange}
+          onHoveredPortChange={handleHoveredPortChange}
+          onNodeDragStart={handleNodeDragStart}
+          onNodeMove={handleNodeMove}
+          onConnectionDrop={handleConnectionDrop}
         >
-          {/* World layer: the engine writes its pan/zoom transform */}
-          <div ref={worldRef} className={styles.world}>
-            <svg className={styles.edges} data-calculator-edges="true">
-              {edges.map(({ from, to }) => {
-                // Hide the connection being dragged off its receiver
-                if (
-                  connectionState?.originalReceiverNodeId === to.node &&
-                  connectionState?.originalReceiverPointId === to.port
-                ) {
-                  return null;
-                }
-
-                // A receiver has one edge, so its key identifies the edge
-                const edgeKey = portKey(to);
-                const isInvalid = invalidPorts.has(edgeKey);
-
-                return (
-                  <ConnectionEdge
-                    key={edgeKey}
-                    edgeKey={edgeKey}
-                    fromNodeId={from.node}
-                    fromPointId={from.port}
-                    toNodeId={to.node}
-                    toPointId={to.port}
-                    color={isInvalid ? invalidLineColor : normalLineColor}
-                  />
-                );
-              })}
-
-              {/* Connection preview while dragging; `d` is written by the pointer handlers */}
-              <path
-                ref={previewPathRef}
-                data-export="skip"
-                stroke="#3b82f6"
-                strokeWidth="3"
-                fill="none"
-                strokeLinecap="round"
-                strokeDasharray="5,5"
-                opacity="0.6"
-              />
-            </svg>
-
-            {/* Canvases render at the settled zoom so they stay sharp when scaled up */}
-            <CanvasRenderScaleContext.Provider value={settledZoom}>
-              {nodes.map(renderNode)}
-            </CanvasRenderScaleContext.Provider>
-          </div>
-
           <CalculatorMinimap containerRef={containerRef} />
-        </div>
+        </NodeCanvas>
       </div>
     </DndContext>
   );

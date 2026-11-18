@@ -1,14 +1,2 @@
-import {
-  CalculatorConnectionId,
-  CalculatorConnectionPointType,
-  CalculatorNodeId,
-} from '@shared/tools/words/domain/nodes';
-
-export interface ConnectionState {
-  nodeId: CalculatorNodeId;
-  pointId: CalculatorConnectionId;
-  type: CalculatorConnectionPointType;
-  // Track original connection when dragging from a receiver
-  originalReceiverNodeId?: string;
-  originalReceiverPointId?: string;
-}
+// Moved to the node canvas library (task 110, step 7); this re-export goes in step 12
+export type { ConnectionState } from '@features/node-canvas/canvas/connection-state';
