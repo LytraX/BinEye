@@ -6,7 +6,7 @@ self-test. The decisions behind it are task 101's measurements (`bitsmixer.md` 1
 built it.
 
 The web and VS Code run the same engine in WebAssembly, in a worker, behind the same client
-interface: WEB.md (task 109). Not here yet: any BitsMixer UI, sources beyond local files.
+interface: WEB.md (task 109). The UI that drives it is UI.md (task 111). Not here yet: sources beyond local files.
 
 ## The layout
 

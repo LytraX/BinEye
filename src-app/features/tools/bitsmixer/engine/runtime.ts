@@ -156,6 +156,7 @@ class Runtime {
   refreshAll(): void {
     const graph = this.sync?.engineGraph;
     if (!graph) return;
+    if (this.client) useEngineStore.getState().setSynced(this.client.generation);
     this.sizeAsked.clear();
     for (const id of Object.keys(graph.nodes)) this.refreshStrip(id);
     // Strips of nodes no longer in the engine (a file node without its file) go

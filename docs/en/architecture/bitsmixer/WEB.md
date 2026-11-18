@@ -5,12 +5,14 @@ desktop's, compiled to WebAssembly, in a worker, behind the same client interfac
 engine process (HOST.md). The decisions behind it are task 103's measurements (`bitsmixer.md`
 14.5.3); task 109 built it.
 
-**Nothing of it ships to users yet.** The engine's `.wasm` and its worker are built into a folder
-of their own by a script, never into `dist/` (the desktop builds embed it), the service worker's
-precache or the `.vsix`. Shipping comes with the first BitsMixer UI.
+**It ships with the app's web build** since BitsMixer's first UI (task 111): the build bundles the
+worker and copies the engine's glue and `.wasm` (from the engine's WebAssembly build) into `dist/`
+as hashed assets, and the service worker precaches them (UI.md, "The build"). The `.vsix` leaves
+them out until VS Code opens BitsMixer. The self-test still builds into a folder of its own
+(below).
 
-Not here yet: pthreads and the site's COOP/COEP headers (below), any UI, sources beyond the user's
-local files.
+Not here yet: pthreads and the site's COOP/COEP headers (below), sources beyond the user's local
+files.
 
 ## The layout
 

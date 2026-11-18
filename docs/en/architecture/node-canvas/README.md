@@ -1,7 +1,7 @@
 # Node Canvas
 
 The node canvas library: one node system shared by BinEye's node tools. Words' calculator sheet
-uses it today, BitsMixer will next. It holds the canvas (zoom, pan, minimap), ports, wires and
+and BitsMixer's sheet (task 111, [BitsMixer UI](../bitsmixer/UI.md)) use it. It holds the canvas (zoom, pan, minimap), ports, wires and
 dragging, the node chrome, the edge list, the kind registry's types, placement and SVG/PNG export.
 **Each tool keeps its own evaluator, value types, validity, kinds and stores.**
 
@@ -157,7 +157,10 @@ places an invisible marker element where the dot goes and anchors to it
 ([Selector](../sheets/calculator/nodes/SELECTOR.md#1-integer-words-selector)). If an anchor element
 doesn't exist when the node is measured, the dot falls back to the relative `x`/`y`.
 
-A port's `subType: 'mapper'` draws its dot as a diamond. `dataType` and `bitResolution` are for
+A port's `subType: 'mapper'` draws its dot as a diamond. `glyph` gives the dot another shape,
+for a tool whose ports say their value's type by it (`'square'`, `'rounded'`, `'diamond'`; a
+circle when absent: BitsMixer's `bytes` is a square), and `hollow: true` draws only its outline on
+the node's background (BitsMixer's parameter ports while unwired). Words sets neither. `dataType` and `bitResolution` are for
 the tool's validity; `label` and `description` (an i18n key and its values) are the dot's label
 and tooltip.
 
@@ -419,6 +422,10 @@ rule keeps them free of Words' code.
 | `bit-range-selector/` | `BitRangeSelector`: ranges of bits as offset and length |
 | `color-controls/` | `ColorCircle`, `ColorSlider`, `ColorView` |
 | `hint-tooltip/` | `HoverHint` and `HintOverlay`: a hint shown on hover |
+| `segmented/` | `Segmented` (task 111): 2 to 4 short options in one outline, in the amount stepper's look; a radio group (the arrow keys move the choice; `stepOption` is tested) |
+| `bytes-field/` | `BytesField` (task 111): a value of bytes as hex in 4-byte groups (or text, with `\xNN` for bytes that aren't text), a form chip (HEX, TEXT) and a length chip, red when a length constraint fails; a click edits it in the edit popper. Its logic (`bytes-value.ts`: parsing, the text form, lengths) is tested |
+
+The controls' texts are under `controls.*` (`src-app/i18n/languages/en/controls.ts`).
 
 ## Verifying changes
 

@@ -40,7 +40,13 @@ export interface EngineState {
   /** The engine's bytes on disk (its store's spill), from `stats` while work goes on */
   spilledBytes: number;
   generation: number;
+  /**
+   * The generation the engine had when the sheet last synced (the runtime's refreshAll): a value
+   * can change only when this does
+   */
+  synced: number;
 
+  setSynced(generation: number): void;
   mergeStatus(nodes: Record<string, BmNodeStatus>, generation: number): void;
   setResult(id: string, result: StripResult | null): void;
   setCancelled(ids: string[], cancelled: boolean): void;
@@ -59,6 +65,7 @@ const EMPTY = {
   problem: null,
   spilledBytes: 0,
   generation: 0,
+  synced: 0,
 };
 
 function sameStatus(a: BmNodeStatus | undefined, b: BmNodeStatus): boolean {
@@ -73,6 +80,10 @@ function pick<T>(record: Record<string, T>, keep: ReadonlySet<string>): Record<s
 
 export const useEngineStore = create<EngineState>()((set, get) => ({
   ...EMPTY,
+
+  setSynced(synced) {
+    if (synced !== get().synced) set({ synced });
+  },
 
   mergeStatus(nodes, generation) {
     const { status, runningSince } = get();

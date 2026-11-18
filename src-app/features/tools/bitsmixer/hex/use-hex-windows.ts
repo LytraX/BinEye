@@ -54,7 +54,9 @@ export function useHexWindows(sourceNode: string | null, view: HexView): HexWind
   const [epoch, setEpoch] = useState(0);
   const endRequest = useRef<BmRequest | null>(null);
 
-  // A new value (another source, or the strip read again after an edit): forget what was read
+  // A new value (another source, or an edit the engine has synced): forget what was read. A strip
+  // asked again for the same value (its size) changes nothing here
+  const synced = useEngineStore(s => s.synced);
   useEffect(() => {
     lru.current.clear();
     for (const r of pending.current.values()) r.cancel();
@@ -62,15 +64,30 @@ export function useHexWindows(sourceNode: string | null, view: HexView): HexWind
     endRequest.current?.cancel();
     endRequest.current = null;
     setFindingEnd(false);
-    setFound({ size: result?.size ?? null, extent: result ? (result.size ?? result.known) : 0 });
-    setError(result?.error ?? null);
+    setFound({ size: null, extent: 0 });
+    setError(null);
     setEpoch(e => e + 1);
     bump();
-  }, [sourceNode, result]);
+  }, [sourceNode, synced]);
+
+  // What the source's strip knows: its size, or how far its prefix goes, and its error
+  useEffect(() => {
+    setFound(f => {
+      const size = f.size ?? result?.size ?? null;
+      const extent = Math.max(f.extent, result ? (result.size ?? result.known) : 0);
+      return size === f.size && extent === f.extent ? f : { size, extent };
+    });
+    setError(result?.error ?? null);
+  }, [result]);
 
   const size = found.size;
   const extent = found.size ?? found.extent;
-  const plan = useMemo(() => planWindows(view, extent), [view, extent]);
+  // While the size isn't known, the window after the known prefix is asked too, so the prefix grows
+  // as the view comes near its end
+  const plan = useMemo(
+    () => planWindows(view, size ?? (extent > 0 ? extent + WINDOW_BYTES : 0)),
+    [view, size, extent]
+  );
   const planKey = `${plan.visible.join(',')}|${plan.around.join(',')}`;
 
   useEffect(() => {

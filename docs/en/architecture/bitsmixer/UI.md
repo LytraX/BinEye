@@ -1,0 +1,298 @@
+# BitsMixer's UI
+
+The tool's parts in the app: the route and the sidebar entry, the sheet and its store, the
+client's lifetime, the glue to the engine, the node kinds, the hex monitor's windows, the status
+icon and progress, and the picker. Task 111 built the first screen: one sheet in memory, no
+document (task 112), on the desktop and the web.
+
+The canvas, its nodes' chrome, ports, wires, placement and the minimap are the node canvas
+library's: [Node Canvas](../node-canvas/README.md). The engine is [ENGINE.md](ENGINE.md); the
+desktop's process and the client API are [HOST.md](HOST.md); the web's worker is
+[WEB.md](WEB.md). The design behind it is `bitsmixer-nodes.md` section 4 (the plans folder).
+
+## The layout
+
+```
+src-app/features/tools/bitsmixer/
+  bitsmixer.tsx          the tool: the picker beside the sheet; registers the ops' texts, starts the runtime
+  engine/
+    ops.ts               the ops this build knows (specs and texts), their texts and errors in words
+    engine-client.ts     the one BmClient: started at the first need, on the desktop's or the worker's transport
+    graph-glue.ts        the sheet as the engine's graph, and the edits between two graphs (pure)
+    graph-sync.ts        sends the graph: load once, then edits, one at a time
+    runtime.ts           the glue, the client's events, the result strips, cancel and run, restarts
+  store/
+    types.ts             the sheet's nodes: op, file, monitor.hex
+    sheet-store.ts       the sheet and its canvas state (zustand)
+    engine-store.ts      what the engine says about each node: status, strip, cancelled
+    ports.ts             each kind's ports, and which may connect
+  nodes/                 the node frame, the op node and its parameter rows, the file node, the hex
+                         monitor, the result strip, the status icon (status/)
+  hex/                   the hex monitor's windows (pure), the hook that reads them, the canvas view
+  picker/                the picker and its search (pure)
+  sheet/                 the canvas, placement, the engine notice
+  ui/format.ts           sizes and hex as the tool writes them
+src-app/ui/controls/
+  segmented/             the segmented control (new)
+  bytes-field/           the bytes field (new) and its logic
+scripts/bitsmixer/vite-plugin-bitsmixer.mjs   the build's virtual modules (below)
+```
+
+The route `/tools/bitsmixer` loads `bitsmixer.tsx` with `React.lazy`, so it is a chunk of its own:
+Words never loads BitsMixer or its engine. The sidebar's entry comes after Words', with
+`src-app/assets/bitsmixericon.svg`.
+
+## The build
+
+`scripts/bitsmixer/vite-plugin-bitsmixer.mjs` gives the app two virtual modules:
+
+| Module | What | Under Jest |
+| --- | --- | --- |
+| `virtual:bitsmixer-ops` | every op's `op.json` (`opSpecs`, by id) and the texts' tree (`bitsmixerTexts`: `ops.<id>` and `engine.errors`, `op-texts.ts`), read from `src-shared/ops/` at build time. A new op needs no UI code | `scripts/jest/bitsmixer-ops.ts` reads the same folders |
+| `virtual:bitsmixer-engine` | the URLs of the engine's worker (Vite bundles `src-shared/typescript/bitsmixer/web/engine-worker.ts` as a module worker), its Emscripten glue and its `.wasm`, copied into `dist/` as hashed assets | `null` (`scripts/jest/bitsmixer-engine.ts`) |
+
+The glue and the `.wasm` come from the engine's WebAssembly build (`build-engine.mjs --wasm
+--target bm-engine-worker`, WEB.md) in `BINEYE_BM_WASM`, by default `build/bm-wasm`. A build
+without them warns and gives `null`: BitsMixer on the web then says its engine isn't in this
+build, and the desktop app, which runs its own engine process, is unaffected. The VS Code build
+leaves them out (the extension opens no BitsMixer yet).
+
+The service worker precaches them with the rest of the app (`.wasm` and `.mjs` in its patterns,
+and a cap of 8 MiB a file), so BitsMixer works offline as Words does. The desktop app embeds
+`dist/`, so it carries them too, unused. What they add (task 111, gzip 9):
+
+| File | Size | Gzipped |
+| --- | --- | --- |
+| `bm-engine-worker-*.wasm` | 1,566 KB | 599 KB |
+| `bm-engine-worker-*.mjs` (glue) | 12.6 KB | 4.5 KB |
+| `engine-worker-*.js` | 11.2 KB | see the task report |
+| `bitsmixer-*.js` and `.css` (the tool) | 80.5 KB and 14.6 KB | 27.8 KB and 3.3 KB |
+
+## The client's lifetime
+
+`engine-client.ts` holds the app's one `BmClient`. Nothing starts it until BitsMixer needs the
+engine: the runtime's first sync, or a file the user picks.
+
+- **The desktop app** (`hasDesktopHost`): `createDesktopTransport()`, the host's route (HOST.md).
+- **The web:** a `WorkerTransport` over the build's worker, glue and `.wasm` (WEB.md). The `.wasm`
+  is fetched once and kept for the next worker.
+
+**A restart is invisible.** When the engine goes (a crash, a kill, a trap), every pending request
+ends with `engine-gone`; the client replays the graph and its edits at the next call (HOST.md, "A
+restart"), and the runtime and the monitors ask again what they were waiting for, 100 ms later.
+Two `engine-gone` events in a row with no result between them show the sheet's one notice ("The
+engine stopped twice in a row…", with *Try again*); a result clears it. So does a build without
+an engine (`unavailable`), once.
+
+## The sheet and its stores
+
+**The sheet store** (`sheet-store.ts`, zustand) holds the graph and the canvas's state, as Words'
+calculator store does: the nodes (`op`, `file`, `monitor.hex`), the edges (the library's
+`graph/edges.ts`), the viewport, the z-order, the dragged connection, the hovered port, Space, and
+whether the sheet hides its speed notes. It lives as long as the page: leaving BitsMixer for Words
+and coming back keeps the sheet. Nothing is saved (task 112).
+
+- An op node keeps its op's id and every parameter's value, defaults filled in; a bytes
+  parameter's form (hex or text) and whether its advanced parameters show are the node's too.
+- A file node keeps the file the engine has open (its id, the engine's `{ file }`), its name and
+  size.
+- A monitor keeps its size.
+
+**Validity** (`ports.ts`): an op's ports come from its spec: its inputs, a receiver for each
+parameter with a `port`, its outputs. A wire goes from an output to an input of the same type (a
+monitor takes any), never closes a loop, and replaces the input's wire.
+
+**The engine store** (`engine-store.ts`) holds what the engine says about each node: its status
+(from the client's status events, merged so an unchanged node keeps its object and doesn't
+re-render), its result strip, whether the user cancelled it, when its run started, the engine's
+spill and the sheet's notice. Each node's parts (its status icon, its bar, its strip) read only
+their own entries.
+
+## The glue
+
+`graph-glue.ts` is pure and tested:
+
+- **`projectGraph(sheet)`**: the engine's graph. An op node is an engine `op` node with its
+  `opVersion` and parameters; a file node with a file is an `input` node reading it. A file node
+  without a file and the monitors aren't the engine's: a monitor only reads windows of the value
+  wired into it. A wire is the engine's when both its ends are; a wire into a parameter's port is
+  a wired parameter (`n3.key`).
+- **`diffGraphs(prev, next)`**: the edits from one graph to the next, in an order the engine
+  accepts: wires out, nodes out, nodes in (another op in the same node is a removal and an
+  addition, with its wires again), parameters (`setParam`, `resetParam`) and inputs (`setInput`),
+  wires in.
+
+`graph-sync.ts` sends them: `client.load` once (the first graph, often empty), then every change
+as edits, one at a time, in order. A change made while edits are under way is folded into the
+next diff, so a burst of typing sends the edits that still matter, not one per keystroke. It keeps
+`sent`, the graph the engine accepted. An edit the engine refuses (the sheet checks types and
+loops first, so it shouldn't) is logged, isn't sent again until the sheet changes, and leaves the
+rest going. Moving a node changes nothing the engine has, so it sends nothing.
+
+The client keeps the graph and every edit for its replay; over a long session that list grows
+(see the task report's follow-ups).
+
+## The runtime
+
+`runtime.ts`, one per app, started by the tool's first mount:
+
+- **After every sync** it asks each engine node's **result strip**: one 64 KB window at offset 0,
+  at priority 1 (below what a monitor shows), from which the strip takes the first 16 bytes and the
+  size (or "≥ 64 KiB" while the value is a prefix). An unchanged node is a cache hit. A strip whose
+  value finishes later (a streaming prefix the full run of a whole op behind it completed) is asked
+  once more, for its size.
+- **Status events** fill the engine store. While a node runs, the runtime reads the engine's
+  `stats` twice a second for its spill (the Spilling state).
+- **Errors** are the engine's: a strip's request that ends with `op-error` keeps the error's key,
+  values and node; `stale` (an edit made it so) and `cancelled` are left for the next sync.
+- **Cancel** (`runtime.cancel(node)`, the ring's ×) marks the node and every node after it
+  cancelled, and cancels their requests; the monitors after it cancel theirs. Nothing is asked for
+  them again until **Run** (the strip's button) or a change upstream of them, which is the same
+  as Run (4.5: typing upstream runs again).
+
+## The node kinds
+
+Every node is drawn in the frame `nodes/bm-node-frame.tsx`: the library's `NodeShell`,
+`NodeHeader` and `BaseNode`, the header in the node's colour, the status icon right of the title
+and the progress bar along the header's bottom edge. The colours are the theme's
+`tools.bitsmixer` section: a colour per op category (`categories.*`), the sources' and the
+monitors', the canvas, the nodes' background and lines, the hex view's tones.
+
+### The op node
+
+One kind for every op, drawn from its spec (`bitsmixer-nodes.md` 2.2 and 4.1); nothing in it is
+op-specific. Top to bottom:
+
+- **The input rows**: each input's label, its type and the size of what is wired in; its port at
+  the node's left edge, anchored to the row, with the type's glyph (`bytes` a square: the library's
+  `glyph`).
+- **The parameter rows**, in the spec's order: the label left, with the parameter's tooltip as its
+  hover text (`HoverHint`), the control right. The `advanced` ones fold under *More options*;
+  `visibleWhen` hides a row. A parameter with a `port` has a hollow dot at the row's left edge
+  (the library's `hollow`); wired, the dot fills and the control shows the wired value, disabled
+  (a bytes parameter shows the source's first bytes and its size).
+- **The result strip** (`nodes/result-strip.tsx`), the output's port anchored to its right edge.
+
+The controls, by the spec's `control` (4.2):
+
+| Control | For | Component |
+| --- | --- | --- |
+| `choice` | `enum` | Joy `Select` in the borderless style (`ui/controls/borderless-select/`), the value's text from `texts.en.json` |
+| `segmented` | `enum` of 2 to 4 short options | `Segmented` (`ui/controls/segmented/`, new): one outline in the amount stepper's look, a radio group. A segment shows the value's text before its parenthesis; the whole text is its hover |
+| `toggle` | `bool` | Joy `Checkbox`, as the calculator's option rows |
+| `stepper` | small `int` | `AmountStepper` (`ui/controls/amount-stepper/`) with the range beside it |
+| `bytes` | `bytes` | `BytesField` (`ui/controls/bytes-field/`, new): the value as hex in 4-byte groups (or text) in the compact number's look, a form chip (HEX, TEXT) and a length chip, red when the spec's `len` constraint fails; a click edits it in the edit popper, in its form |
+
+A control this build doesn't draw yet shows the value as text. An op the build doesn't know is the
+library's `UnknownNode`.
+
+**Validation** comes from the spec: a bytes parameter's length chip turns red as soon as the length
+is outside its constraint, before anything runs, and the engine's own error (`constraintLen`, with
+the parameter's label) is the node's.
+
+### The file node
+
+A file the user picks; its bytes on the output (task 111: the only source). *Choose a file…* opens
+the desktop's open dialog (its host approves the path for the engine, HOST.md "Files"), or the
+web's file input (the worker reads the `File` in place, WEB.md). The node shows the name and the
+size; choosing again replaces the file (`setInput`).
+
+### The hex monitor
+
+An input port and a hex view of the value wired into it (`nodes/hex-monitor-node.tsx`): a bar
+with the value's size, *Go to offset* (hex with `0x` or a-f, or decimal), *Start* and *End*; the
+view under it; a corner handle to resize the node (live on the element, written to the sheet on
+release).
+
+**The view** (`hex/hex-view.tsx`) is one canvas, drawn as the bits sheet's bitmaps are
+(`prepareCanvas` at the displayed resolution, the theme's colours, nothing in the DOM per byte):
+the column header, then per row the offset, 16 bytes in two groups of 8 and their text (printable
+ASCII, else a dot). Zero bytes are dimmer; a byte whose window hasn't come yet is a dim `··`; the
+byte under the pointer is lit in both columns and its offset shows in the bar. The scrollbar is the
+minimaps' thumb: a drag or a click on the track moves the view. The wheel scrolls rows, here and
+not the canvas's zoom (a native listener stops it); the arrow keys, Page Up and Down, Home and End
+move it when it has the focus. The canvas keeps the rows it drew last (`bmRows`), which the task's
+checks read.
+
+**The windows** (`hex/hex-windows.ts`, pure and tested; `hex/use-hex-windows.ts` asks them):
+
+- The value is read in **64 KB windows**, never whole. `planWindows(view, bytes)` names the
+  windows under the visible rows, and one on each side.
+- The visible ones are asked first, at priority 10 and **pinned**; the ones around them at 5, not
+  pinned. A window the view no longer needs is cancelled before it's answered.
+- At most **64 windows** (4 MiB) are kept, least recently used first out, never one the view
+  needs.
+- A new value (another source, or the source's strip asked again after an edit) forgets them.
+- **A value whose size isn't known** (a streaming prefix) grows as its windows come back full.
+  *End* asks for its size (a request at the largest offset the engine takes): the engine makes the
+  value to its end, with its progress on the nodes doing it, and the view goes there.
+
+## The status icon and progress
+
+`nodes/status/`: the model (`status-model.ts`, pure and tested), the glyphs and the component.
+
+**The states** (`bitsmixer-nodes.md` 4.4). The icon shows the first that holds; its popover (the
+app's menu surface on a popper) lists them all, one line each, with their actions.
+
+| Priority | State | When (task 111) | Glyph |
+| --- | --- | --- | --- |
+| 1 | Running | the engine's status is `running`, shown after 300 ms | the ring with the progress; × on hover |
+| 2 | Input error | the node's own error that isn't a limit (its input, a parameter, a constraint) | a red warning |
+| 3 | Limit error | `engine.errors.limit*`, `outOfMemory` | an amber warning |
+| 4 | Source error | later: task 104's source states | a red warning |
+| 5 | Output cut at the limit | the status or the strip has a `cut` | scissors |
+| 6 | Desktop only | the web, an op whose spec says `engines.wasm: false` | a monitor |
+| 7, 8 | Limits awaiting approval, Bypassed | later | a shield, a bypass arrow |
+| 9 | Spilling | running while the engine's store spills (its `spillLiveBytes`) | a disk |
+| 10 | Slower here | the web, a `notes` entry `{ engine: wasm, kind: slower }` (AES) | a gauge |
+| 11 | Single-threaded | the web (one thread in WebAssembly, WEB.md) | a single bar |
+| 12 | Stale | later: lazy evaluation | a dot |
+| — | No input | `engine.errors.inputMissing`: no glyph, the strip says "no input" | none |
+
+An error that came from upstream is that node's to show: the nodes after it say "no value: …
+failed" in their strips, quietly. The glyphs are 12 px SVG in the header's text colour at 60 %;
+the errors' in their own colours. The speed notes (Slower here, Single-threaded) have *Why?* and
+*Don't show speed notes on this sheet*.
+
+**Progress and cancel** (4.5): after 300 ms of `running`, the header's 2 px bar (determinate when
+the engine reports bytes done of a total, sliding otherwise) and the ring; the ring's hover text is
+the run's line ("AES-CBC decrypt: 412 MiB of 1.5 GiB, about 3 s left", the time after 1 s), and
+its click cancels (the runtime's cancel). A node waiting on another dims its strip and says which
+("waiting for AES-CBC decrypt").
+
+**Errors** are the engine's, translated from their keys: `<op id>.errors.<name>` under
+`tools.bitsmixer.ops`, `engine.errors.<name>` under `tools.bitsmixer` (`errorText` in
+`engine/ops.ts`; a `{{name}}` that is one of the op's parameters or ports reads as its label). An
+error never breaks the sheet: it is the node's, and the rest goes on.
+
+## The picker
+
+`picker/` (4.6, its first half): a sidebar of the op categories with a search box on top. Search
+matches every word in titles, ids and `aliases`, then in descriptions (`picker-search.ts`, tested).
+Each entry shows its title, its category's colour and its input and output glyphs. A click adds the
+node in a free spot of the visible area (`findFreePosition`); a drag places it where it's dropped
+on the sheet; Enter in the search adds the first match. The file input and the hex monitor are in
+their own group, first.
+
+## The canvas's rule
+
+The sheet is the library's `NodeCanvas` (`sheet/bitsmixer-sheet.tsx`): dragging a node, panning
+and zooming write to the DOM through the engine, and the store hears of a gesture once it ends
+(`onNodeMove`, the viewport's commit). Task 111 counted 0 React renders during each of the three.
+
+## Tests
+
+Jest: `graph-glue.test.ts` (the projection and the edits' order, and that the edits applied give
+the new graph), `sheet-store.test.ts` (nodes, validity, wired parameters, the engine store's
+merge), `hex-windows.test.ts` (windows for a scroll, a jump, a resize, the end; offsets; the
+scrollbar; the LRU), `status-model.test.ts` (the states and their priority), `picker-search.test.ts`,
+`format.test.ts`, and the controls' `bytes-value.test.ts` and `segmented.test.tsx`.
+
+The task's browser and desktop checks (the chain against known bytes, 2 GiB, the errors, the
+render counts) are scripts in its folder, not CI.
+
+## Not here yet
+
+The document (saving, opening, linked and embedded inputs, Words links: task 112), VS Code (112),
+format detection and its badge, keyboard insertion and auto layout, undo, iteration, recorders,
+side effects, bypass, the other controls of 4.2, and the monitors other than hex.
