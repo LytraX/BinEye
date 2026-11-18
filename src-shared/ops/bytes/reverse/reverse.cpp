@@ -98,3 +98,4 @@ private:
 } // namespace
 
 BM_OP(bytes_order_reverse, Reverse)
+// task 108: a scratch change to one op, reverted
