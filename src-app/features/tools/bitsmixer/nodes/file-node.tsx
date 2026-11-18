@@ -21,7 +21,7 @@ import { glyphOf } from './op-node';
 import { ResultStrip } from './result-strip';
 import styles from './bm-node.module.scss';
 
-export const FILE_NODE_MIN_WIDTH = 260;
+export const FILE_NODE_MIN_WIDTH = 300;
 
 function baseName(path: string): string {
   return path.split(/[\\/]/).pop() || path;

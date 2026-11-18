@@ -23,6 +23,9 @@
   word-spacing: 0.2ch;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+  // Room for four 4-byte groups a line: a 16-byte IV on one line, a 32-byte key on two
+  min-width: 37ch;
+  box-sizing: content-box;
   transition:
     background-color 0.2s,
     border-color 0.2s;

@@ -47,6 +47,16 @@
   color: var(--joy-palette-text-tertiary);
   font-size: 0.75rem;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+// An input row takes the node's width without setting it: the size of what's wired in grows
+// while the engine works
+.inputRow {
+  width: 0;
+  min-width: 100%;
 }
 
 .inputSize {
@@ -110,7 +120,11 @@
   box-sizing: border-box;
   border-top: 1px solid var(--joy-palette-neutral-800);
   font-size: 0.75rem;
-  min-width: 0;
+  // The node's width, never its own: what the strip says changes as the engine works (a size, the
+  // first bytes, "waiting for …"), and the node mustn't change width with it (the header's rule)
+  width: 0;
+  min-width: 100%;
+  overflow: hidden;
   transition: opacity 0.2s;
 }
 

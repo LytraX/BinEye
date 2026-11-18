@@ -19,7 +19,7 @@ import type { TranslationKey } from '@i18n';
 import { errorText, opText, opTitle, specOf, type OpSpec } from '../../engine/ops';
 import { engineHost, webMultiThreaded } from '../../engine/engine-client';
 import { runtime } from '../../engine/runtime';
-import { useEngineStore } from '../../store/engine-store';
+import { inRun, useEngineStore } from '../../store/engine-store';
 import { useSheetStore } from '../../store/sheet-store';
 import { missingInput } from '../../store/ports';
 import { formatSize } from '../../ui/format';
@@ -51,7 +51,7 @@ function useRunClock(since: number | undefined): number {
     const timeout = setTimeout(
       () => {
         setNow(performance.now());
-        interval = setInterval(() => setNow(performance.now()), 1000);
+        interval = setInterval(() => setNow(performance.now()), 500);
       },
       Math.max(0, RUNNING_DELAY_MS - elapsed)
     );
@@ -70,12 +70,21 @@ function useNodeStates(nodeId: string, spec: OpSpec | undefined) {
   const spilledBytes = useEngineStore(s => s.spilledBytes);
   const hideSpeedNotes = useSheetStore(s => s.hideSpeedNotes);
   const missing = useSheetStore(s => missingInput(s, nodeId));
-  const now = useRunClock(status?.state === 'running' ? since : undefined);
+  const now = useRunClock(since);
+  // A fused run's nodes take turns at "running": the node stays in its run between its turns
+  const running = since !== undefined && inRun(useEngineStore.getState(), nodeId, now);
+  const shownStatus = useMemo(
+    () =>
+      running && status && status.state !== 'running'
+        ? { ...status, state: 'running' as const }
+        : status,
+    [running, status]
+  );
   const states = useMemo(
     () =>
       statusStates({
         nodeId,
-        status,
+        status: shownStatus,
         result,
         spec,
         host: engineHost(),
@@ -84,11 +93,27 @@ function useNodeStates(nodeId: string, spec: OpSpec | undefined) {
         hideSpeedNotes,
         missingInput: missing,
       }),
-    [nodeId, status, result, spec, spilledBytes, hideSpeedNotes, missing]
+    [nodeId, shownStatus, result, spec, spilledBytes, hideSpeedNotes, missing]
   );
   const runningShown = since !== undefined && now - since >= RUNNING_DELAY_MS;
   const shown = runningShown ? states : states.filter(s => s.kind !== 'running');
   return { states: shown, elapsed: since === undefined ? 0 : now - since };
+}
+
+/** A cut's limit in words: the engine names it (outputBudget, time, maxInput) */
+function cutLimitKey(limit: string | undefined): TranslationKey {
+  return (
+    limit === 'outputBudget' || limit === 'time' || limit === 'maxInput'
+      ? `tools.bitsmixer.status.limits.${limit}`
+      : 'tools.bitsmixer.status.limits.other'
+  ) as TranslationKey;
+}
+
+/** Where a cut stopped: a size for a budget (the engine gives bytes), as it is otherwise */
+function cutValue(cut: { limit: string; value: string } | undefined): string {
+  if (!cut) return '';
+  const n = Number(cut.value);
+  return cut.limit !== 'time' && Number.isFinite(n) ? formatSize(n) : cut.value;
 }
 
 function timeText(t: (key: TranslationKey, v?: Record<string, unknown>) => string, s: number) {
@@ -129,8 +154,8 @@ export function stateLine(
       return state.error ? errorText({ ...state.error, node: nodeId }, opId) : '';
     case 'cut':
       return t('tools.bitsmixer.status.cut', {
-        size: state.cut?.value ?? '',
-        limit: state.cut?.limit ?? '',
+        size: cutValue(state.cut),
+        limit: t(cutLimitKey(state.cut?.limit)),
       });
     case 'desktopOnly':
       return t('tools.bitsmixer.status.desktopOnly');
@@ -294,9 +319,9 @@ export const NodeStatus = memo(NodeStatusComponent);
 function ProgressBarComponent({ nodeId }: { nodeId: string }) {
   const status = useEngineStore(s => s.status[nodeId]);
   const since = useEngineStore(s => s.runningSince[nodeId]);
-  const running = status?.state === 'running';
-  const now = useRunClock(running ? since : undefined);
-  if (!running || since === undefined || now - since < RUNNING_DELAY_MS) return null;
+  const now = useRunClock(since);
+  const running = since !== undefined && inRun(useEngineStore.getState(), nodeId, now);
+  if (!running || !status || since === undefined || now - since < RUNNING_DELAY_MS) return null;
   const total = status.total ?? 0;
   const fraction = total > 0 ? Math.min(1, (status.done ?? 0) / total) : null;
   return (

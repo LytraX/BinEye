@@ -131,22 +131,26 @@
   color: var(--joy-palette-text-tertiary);
 }
 
-// The progress bar: 2 px along the header's bottom edge (the header is positioned)
+// The progress bar: 2 px along the header's bottom edge, drawn just under it on the node's dark
+// body (the header is positioned), so it reads on every category colour: a near-white fill with
+// a soft glow over a groove lighter than the body
 .bar {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 0;
+  bottom: -2px;
   height: 2px;
+  z-index: 1;
   overflow: hidden;
-  background-color: rgba(0, 0, 0, 0.18);
+  background-color: rgba(148, 163, 184, 0.35);
   pointer-events: none;
 }
 
 .barFill {
   display: block;
   height: 100%;
-  background-color: var(--node-text-color);
+  background-color: #f8fafc;
+  box-shadow: 0 0 4px rgba(248, 250, 252, 0.7);
   transition: width 0.2s linear;
 }
 
@@ -155,7 +159,8 @@
   top: 0;
   bottom: 0;
   width: 30%;
-  background-color: var(--node-text-color);
+  background-color: #f8fafc;
+  box-shadow: 0 0 4px rgba(248, 250, 252, 0.7);
   animation: slide 1.2s ease-in-out infinite;
 }
 

@@ -36,6 +36,9 @@ export interface EngineState {
   cancelled: Record<string, true>;
   /** When each node's current run started (performance.now()), for the 300 ms rule (4.5) */
   runningSince: Record<string, number>;
+  /** When each node last said it was running: a fused run's nodes take turns, so a run lasts
+   * until a final state or a second without running (`inRun`) */
+  runningSeen: Record<string, number>;
   problem: EngineProblem | null;
   /** The engine's bytes on disk (its store's spill), from `stats` while work goes on */
   spilledBytes: number;
@@ -62,11 +65,37 @@ const EMPTY = {
   results: {},
   cancelled: {},
   runningSince: {},
+  runningSeen: {},
   problem: null,
   spilledBytes: 0,
   generation: 0,
   synced: 0,
 };
+
+/** A run ends at these states; a node waiting between its turns in a fused run is still in it */
+const FINAL_STATES: ReadonlySet<string> = new Set([
+  'done',
+  'error',
+  'cancelled',
+  'cut',
+  'idle',
+  'stale',
+  'bypassed',
+  'opaque',
+]);
+
+/** How long a node may not say "running" and still be in its run */
+export const RUN_GRACE_MS = 1000;
+
+/** Whether a node is in a run now: it started, and it said "running" within the grace */
+export function inRun(
+  s: Pick<EngineState, 'runningSince' | 'runningSeen' | 'status'>,
+  id: string,
+  now: number
+): boolean {
+  if (s.runningSince[id] === undefined) return false;
+  return s.status[id]?.state === 'running' || now - (s.runningSeen[id] ?? 0) <= RUN_GRACE_MS;
+}
 
 function sameStatus(a: BmNodeStatus | undefined, b: BmNodeStatus): boolean {
   return a !== undefined && JSON.stringify(a) === JSON.stringify(b);
@@ -86,29 +115,41 @@ export const useEngineStore = create<EngineState>()((set, get) => ({
   },
 
   mergeStatus(nodes, generation) {
-    const { status, runningSince } = get();
+    const { status, runningSince, runningSeen } = get();
     let nextStatus: Record<string, BmNodeStatus> | null = null;
     let nextSince: Record<string, number> | null = null;
+    let nextSeen: Record<string, number> | null = null;
     const now = performance.now();
     for (const [id, s] of Object.entries(nodes)) {
-      if (sameStatus(status[id], s)) continue;
-      nextStatus ??= { ...status };
-      nextStatus[id] = s;
-      const wasRunning = status[id]?.state === 'running';
-      if (s.state === 'running' && !wasRunning) {
-        nextSince ??= { ...runningSince };
-        nextSince[id] = now;
-      } else if (s.state !== 'running' && runningSince[id] !== undefined) {
+      if (!sameStatus(status[id], s)) {
+        nextStatus ??= { ...status };
+        nextStatus[id] = s;
+      }
+      if (s.state === 'running') {
+        if (runningSince[id] === undefined) {
+          nextSince ??= { ...runningSince };
+          nextSince[id] = now;
+        }
+        nextSeen ??= { ...runningSeen };
+        nextSeen[id] = now;
+      } else if (
+        runningSince[id] !== undefined &&
+        (FINAL_STATES.has(s.state) || now - (runningSeen[id] ?? 0) > RUN_GRACE_MS)
+      ) {
         nextSince ??= { ...runningSince };
         delete nextSince[id];
       }
     }
-    if (nextStatus || generation !== get().generation) {
+    if (nextStatus || nextSince || generation !== get().generation) {
       set({
         ...(nextStatus ? { status: nextStatus } : {}),
         ...(nextSince ? { runningSince: nextSince } : {}),
+        ...(nextSeen ? { runningSeen: nextSeen } : {}),
         generation,
       });
+    } else if (nextSeen) {
+      // Only the time seen moved: no subscriber reads it to render
+      useEngineStore.setState({ runningSeen: nextSeen });
     }
   },
 
@@ -143,6 +184,7 @@ export const useEngineStore = create<EngineState>()((set, get) => ({
       results: pick(s.results, ids),
       cancelled: pick(s.cancelled, ids),
       runningSince: pick(s.runningSince, ids),
+      runningSeen: pick(s.runningSeen, ids),
     });
   },
 
