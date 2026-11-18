@@ -11,6 +11,8 @@
  * - The 2 GiB input (BINEYE_BM_SELFTEST_FILE): this extension reads it and streams it to the page
  *   in pieces of 4 MiB, a few in flight, which the page writes into OPFS; the worker then reads the
  *   OPFS copy (WEB.md, "VS Code's files"). The whole file is never in memory, here or in the page.
+ * - Or, with BINEYE_BM_SELFTEST_INPUT=file, a file input on the page, which the runner sets
+ *   through VS Code's remote debugging port: the probe of a File in the webview, read in place.
  * - The results: BINEYE_BM_SELFTEST_OUT.partial.json, .done.json and .log, which the runner
  *   (scripts/bitsmixer/web-selftest.mjs --browser vscode) reads. With BINEYE_BM_SELFTEST_QUIT=1,
  *   VS Code quits once the page is done.
@@ -53,7 +55,8 @@ export function openBmSelftest(pageDir: string): void {
   const config = {
     base,
     vscode: true,
-    input: inputPath ? 'extension' : 'opfs',
+    input:
+      process.env.BINEYE_BM_SELFTEST_INPUT === 'file' ? 'file' : inputPath ? 'extension' : 'opfs',
     run: process.env.BINEYE_BM_SELFTEST_RUN ?? '',
   };
   webview.html = `<!doctype html>
@@ -65,6 +68,7 @@ export function openBmSelftest(pageDir: string): void {
   </head>
   <body>
     <p>BitsMixer's web self-test (test only). It runs by itself.</p>
+    ${config.input === 'file' ? '<input type="file" id="input" />' : ''}
     <script nonce="${nonce}">window.__bmSelftestConfig = ${JSON.stringify(config)};</script>
     <script type="module" nonce="${nonce}" src="${base}selftest.js"></script>
   </body>

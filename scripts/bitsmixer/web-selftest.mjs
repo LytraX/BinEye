@@ -308,6 +308,10 @@ function processesOf(image, marker) {
 
 /** VS Code Insiders on its own profile; the extension writes <outBase>.partial/.done.json, .log */
 async function startVsCode(outBase) {
+  // --input file: the probe of a File in the webview; the page's file input is set through VS
+  // Code's remote debugging port (CDP), in the webview's frame
+  const fileInput = input === 'file';
+  const debugPort = fileInput ? 9300 + Math.floor(Math.random() * 500) : 0;
   const ud = path.join(work, `vscode-user-${runName}`);
   const ed = path.join(work, `vscode-ext-${runName}`);
   for (const d of [ud, ed]) fs.rmSync(d, { recursive: true, force: true });
@@ -339,7 +343,8 @@ async function startVsCode(outBase) {
   Object.assign(env, {
     BINEYE_BM_SELFTEST: page,
     BINEYE_BM_SELFTEST_OUT: outBase,
-    BINEYE_BM_SELFTEST_FILE: file,
+    BINEYE_BM_SELFTEST_FILE: fileInput ? '' : file,
+    BINEYE_BM_SELFTEST_INPUT: fileInput ? 'file' : 'extension',
     BINEYE_BM_SELFTEST_QUIT: '1',
     BINEYE_BM_SELFTEST_RUN: runName,
   });
@@ -369,6 +374,7 @@ async function startVsCode(outBase) {
       '--skip-release-notes',
       '--skip-welcome',
       '--disable-workspace-trust',
+      ...(fileInput ? [`--remote-debugging-port=${debugPort}`] : []),
       doc,
     ],
     { stdio: 'ignore', env }
@@ -380,9 +386,48 @@ async function startVsCode(outBase) {
       version = `VS Code Insiders ${JSON.parse(fs.readFileSync(p, 'utf8')).version}`;
   }
   let logAt = 0;
+  let fileSet = false;
   return {
     name: version,
     vscode: { outBase },
+    /** Sets the webview's file input once the page waits for it (the file-input probe) */
+    async setFile() {
+      if (!fileInput || fileSet) return;
+      const list = await fetch(`http://127.0.0.1:${debugPort}/json/list`)
+        .then(r => r.json())
+        .catch(() => []);
+      for (const t of list) {
+        if (!/^vscode-webview:/.test(t.url ?? '') || !t.webSocketDebuggerUrl) continue;
+        const cdp = await Cdp.connect(t.webSocketDebuggerUrl);
+        try {
+          // The page is the webview's inner frame: the whole tree, through the frames
+          const { root } = await cdp.send('DOM.getDocument', { depth: -1, pierce: true });
+          const find = n => {
+            if (n.nodeName === 'INPUT' && (n.attributes ?? []).join(' ').includes('input'))
+              return n;
+            for (const c of [
+              ...(n.children ?? []),
+              ...(n.contentDocument ? [n.contentDocument] : []),
+            ]) {
+              const f = find(c);
+              if (f) return f;
+            }
+            return null;
+          };
+          const node = find(root);
+          if (!node) continue;
+          await cdp.send('DOM.setFileInputFiles', {
+            backendNodeId: node.backendNodeId,
+            files: [file],
+          });
+          fileSet = true;
+          log(`the webview's file input is set (CDP, ${t.url.slice(0, 60)}...)`);
+          return;
+        } finally {
+          cdp.ws.close();
+        }
+      }
+    },
     /** The extension's log lines, printed as they come */
     poll() {
       if (!fs.existsSync(outBase + '.log')) return;
@@ -519,6 +564,7 @@ try {
     if (session?.vscode) {
       // The extension's files stand for the server's posts
       session.poll();
+      if (logLines.some(l => l.includes('waiting for the file input'))) await session.setFile();
       const ob = session.vscode.outBase;
       if (!partial && fs.existsSync(ob + '.partial.json')) {
         partial = JSON.parse(fs.readFileSync(ob + '.partial.json', 'utf8'));
