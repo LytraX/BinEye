@@ -457,6 +457,8 @@ struct EngineHost::Impl {
         } else if (inst->killedByWatchdog || memoryLimitHit(inst->proc) ||
                    code == bmproto::kExitMemory) {
             reason = "limit";
+        } else if (code == bmproto::kExitCrash) {
+            reason = "crash"; // the engine's own handler (a fatal signal)
         } else if (code == bmproto::kExitProtocol) {
             reason = "protocol";
         } else if (code == bmproto::kExitOk || code == bmproto::kExitHostGone) {

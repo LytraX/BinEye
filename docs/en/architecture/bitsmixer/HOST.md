@@ -66,6 +66,13 @@ headroom:
 On Linux the engine is also non-dumpable (`PR_SET_DUMPABLE 0`): apport added 1.2 s to every crash
 (task 101), and a core file would hold the user's data.
 
+**A crash is the host's to report, not the OS's** (task 108 fix 1). The engine is BinEye itself,
+so an OS crash report would name BinEye, and on macOS it would show "BinEye quit unexpectedly"
+while the app goes on. On macOS and Linux, the engine's handler for SIGSEGV, SIGBUS, SIGILL,
+SIGFPE, SIGABRT and SIGTRAP only calls `_exit(5)` (`kExitCrash`), on its own signal stack in the
+engine's main and completer threads. On Windows, `SetErrorMode(SEM_FAILCRITICALERRORS |
+SEM_NOGPFAULTERRORBOX | ...)` and `WerSetFlags(WER_FAULT_REPORTING_NO_UI)`.
+
 **Death.** When the engine crashes, is killed, or breaches a limit:
 
 1. The host sees the channel close. It works out why: its own kill (`killed`), its watchdog or the

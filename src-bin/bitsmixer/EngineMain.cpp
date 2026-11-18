@@ -36,6 +36,9 @@
 
 #ifdef _WIN32
 #include <io.h>
+#include <windows.h>
+// After windows.h
+#include <werapi.h>
 #else
 #include <fcntl.h>
 #include <signal.h>
@@ -74,6 +77,37 @@ struct Dest {
     std::fflush(stderr);
     std::_Exit(code);
 }
+
+#ifndef _WIN32
+// A crash in the engine is the host's to report, not the OS's (task 108 fix 1): the engine is
+// BinEye itself, so on macOS every crash showed "BinEye quit unexpectedly" and wrote a crash
+// report while the app went on. The fatal signals exit at once with kExitCrash; the handler does
+// nothing else, as nothing else is safe there. SIGTRAP too: a trap instruction (__builtin_trap,
+// libc++'s hardening) raises it on arm64.
+void onFatalSignal(int) {
+    _exit(kExitCrash);
+}
+
+// The handler's own stack, so a crash with no stack left (an overflow) still reaches it; per
+// thread, for the threads this file starts (the pool's workers have none: Risks, task 108 fix 1)
+void crashStack() {
+    static thread_local std::vector<char> stack(64 * 1024);
+    stack_t ss{};
+    ss.ss_sp = stack.data();
+    ss.ss_size = stack.size();
+    sigaltstack(&ss, nullptr);
+}
+
+void exitOnCrash() {
+    crashStack();
+    struct sigaction sa{};
+    sa.sa_handler = onFatalSignal;
+    sigemptyset(&sa.sa_mask);
+    sa.sa_flags = SA_ONSTACK | SA_RESETHAND;
+    for (int sig : {SIGSEGV, SIGBUS, SIGILL, SIGFPE, SIGABRT, SIGTRAP})
+        sigaction(sig, &sa, nullptr);
+}
+#endif
 
 void onNewFailure() {
     // The OS limit (the job object's, RLIMIT_DATA) or the system refused memory outside the
@@ -127,7 +161,12 @@ public:
 
     int run() {
         if (!hello()) return kExitProtocol;
-        completer_ = std::thread([this] { completeLoop(); });
+        completer_ = std::thread([this] {
+#ifndef _WIN32
+            crashStack();
+#endif
+            completeLoop();
+        });
         Frame f;
         bool tooLarge = false;
         while (ch_.read(f, tooLarge)) {
@@ -560,6 +599,8 @@ int bmEngineMain(int argc, char** argv) {
 #ifdef _WIN32
     // No error boxes for a crash: the host sees the pipe close and restarts the engine
     SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX | SEM_NOOPENFILEERRORBOX);
+    // And no Windows Error Reporting UI for it (task 108 fix 1)
+    WerSetFlags(WER_FAULT_REPORTING_NO_UI);
     // The channel is the pipes the host gave as stdin and stdout. They're duplicated first: the
     // CRT owns its own stdin and stdout, and reopening those on NUL closes the originals. From
     // then on nothing else can write into the channel.
@@ -584,6 +625,7 @@ int bmEngineMain(int argc, char** argv) {
     Channel ch(in, out);
 #else
     signal(SIGPIPE, SIG_IGN);
+    exitOnCrash();
 #ifdef __linux__
     // apport (Ubuntu) added 1.2 s to every crash (task 101), and a core file would hold the
     // user's data: no dumps. The parent-death signal is set by the host before exec; if the host

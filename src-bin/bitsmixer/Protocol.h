@@ -53,7 +53,10 @@ constexpr int kExitOk = 0;
 constexpr int kExitProtocol = 2; // a host of another version, or no Hello
 constexpr int kExitMemory = 3;   // an allocation failed: the OS limit (or the system) refused it
 constexpr int kExitHostGone = 4; // the host died or closed the channel
-constexpr int kExitKilled = 9;   // Windows: the host's TerminateProcess
+// A fatal signal (POSIX): the engine's handler exits with this, so the OS writes no crash report
+// and shows no dialog (macOS's "quit unexpectedly"); the host reports a crash
+constexpr int kExitCrash = 5;
+constexpr int kExitKilled = 9; // Windows: the host's TerminateProcess
 
 // Regions the host gives the engine
 constexpr uint32_t kRegionScheme = 1; // the host's shared memory, for the custom scheme (D)
