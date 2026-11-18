@@ -104,15 +104,21 @@ public:
     }
 
 private:
-    // Decrypts whole blocks into the sink; with PKCS #7 the last block decrypted is held back,
-    // since it may be the one with the padding
+    // Decrypts whole blocks into the sink, in order (CBC chains each block to the one before); with
+    // PKCS #7 the last block decrypted is held back, since it may be the one with the padding
     void decryptBlocks(ChunkSink& out, const uint8_t* src, size_t n) {
         if (unpad_) {
             if (hasHeld_) out.write(held_, kBlock);
             n -= kBlock;
+            decryptWhole(out, src, n);
             decryptInto(held_, src + n, kBlock);
             hasHeld_ = true;
+            return;
         }
+        decryptWhole(out, src, n);
+    }
+
+    void decryptWhole(ChunkSink& out, const uint8_t* src, size_t n) {
         while (n) {
             size_t room;
             uint8_t* dst = out.space(room);
