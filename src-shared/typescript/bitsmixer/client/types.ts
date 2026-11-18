@@ -144,6 +144,13 @@ export type BmClientEvent =
   /** The engine was started again, and the graph sent to it again */
   | { type: 'restart'; restarts: number; replayed: number };
 
+/**
+ * What the web gives the engine for a file (WEB.md): a File the user picked (an input, a drop),
+ * read in place by the worker, or a file in the origin's private file system (OPFS). The desktop
+ * takes a path the user picked instead.
+ */
+export type BmFileSource = Blob | FileSystemFileHandle;
+
 /** A file the host opened for the engine (only files the user picked) */
 export interface BmFileRef {
   file: string;
@@ -193,7 +200,10 @@ export interface BmTransport {
   cancel(rid: number): void;
   /** The engine's events */
   onEvent(listener: (e: BmEngineEvent) => void): () => void;
-  /** Opens a file the user picked (desktop only) */
-  openFile?(path: string): Promise<BmFileRef>;
+  /**
+   * Opens a file the user picked: a path on the desktop (its host approved it in the open dialog),
+   * a File or an OPFS file handle on the web (task 109: the web has no paths)
+   */
+  openFile?(source: string | BmFileSource): Promise<BmFileRef>;
   dispose(): void;
 }

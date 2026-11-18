@@ -17,6 +17,7 @@ import type {
   BmEdit,
   BmEngineEvent,
   BmFileRef,
+  BmFileSource,
   BmGoneReason,
   BmGraph,
   BmNodeState,
@@ -122,10 +123,13 @@ export class BmClient {
     return this.command({ cmd: 'stats' });
   }
 
-  /** Opens a file the user picked, for an input node ({ file: ref.file }) */
-  async openFile(path: string): Promise<BmFileRef> {
+  /**
+   * Opens a file the user picked, for an input node ({ file: ref.file }): a path on the desktop, a
+   * File or an OPFS file handle on the web
+   */
+  async openFile(source: string | BmFileSource): Promise<BmFileRef> {
     if (!this.transport.openFile) throw new BmError('unavailable', 'this host opens no files');
-    return this.transport.openFile(path);
+    return this.transport.openFile(source);
   }
 
   /**
@@ -254,8 +258,10 @@ export class BmClient {
       return;
     }
     if (e.state === 'started') {
-      // Another engine than the one that has our graph: it needs the graph again
-      if (this.enginePid && e.pid !== this.enginePid) this.needsReplay = true;
+      // Another engine than the one that has our graph: it needs the graph again. Unless a
+      // replay is under way: it's the replay's own commands that started this engine (a
+      // transport that starts its engine as the first command comes, as the worker's does)
+      if (this.enginePid && e.pid !== this.enginePid && !this.replaying) this.needsReplay = true;
       this.enginePid = e.pid;
       this.emit({ type: 'engine-started', pid: e.pid, startMs: e.startMs, starts: e.starts });
     }
