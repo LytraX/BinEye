@@ -158,4 +158,3 @@ ValueKey KeyHasher::finish() {
 }
 
 } // namespace bm
-// task 108: a scratch change to the core, reverted
