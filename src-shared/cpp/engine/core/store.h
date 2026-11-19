@@ -14,6 +14,8 @@
 // - Spill: one file per store (per launch), delete-on-close (Windows) or unlinked (POSIX), in a
 //   folder of its own with a lock file. A crash leaves at most the folder (a power cut on Windows
 //   can leave the file too), so opening a store sweeps the folders whose lock is free.
+// - Spill is masked: XORed with a keystream from a key drawn per store (mask.h), so an antivirus
+//   finds no sample in it (bitsmixer-sources.md 8.2).
 // - The spill has a disk cap. When neither memory nor the spill has room, the store calls its
 //   pressure handler (value_pool.h): it drops whole cached values, least recently used first, and
 //   their chunks free their memory and their spill space.
@@ -22,6 +24,7 @@
 //   (the test runner under Node), memory only.
 #include "errors.h"
 #include "hash.h"
+#include "mask.h"
 #include "platform.h"
 
 #include <atomic>
@@ -204,6 +207,9 @@ private:
     void unpin(Chunk* c);
     void destroyed(Chunk* c);
     void openSpill();
+    // Writes a chunk's bytes masked with the launch's spill key, through a buffer of its own (the
+    // chunk itself is shared and never changes)
+    bool writeSpill(uint64_t offset, const uint8_t* p, size_t n);
     int64_t allocExtent(size_t length);
     void freeExtent(int64_t offset, size_t length);
     void hashChunk(Chunk* c, const uint8_t* data);
@@ -224,6 +230,9 @@ private:
     std::string spillFolder_;
     void* spillLock_ = nullptr;
     plat::File spill_;
+    // Spill is masked (bitsmixer-sources.md 8.2: an antivirus quarantines a spill file that holds a
+    // sample, and a run's reads fail): a key drawn per store, never leaving the engine
+    MaskKey spillKey_ = randomMaskKey();
     uint64_t spillEnd_ = 0;
     uint64_t spillLive_ = 0;
     std::map<size_t, std::vector<int64_t>> freeExtents_;

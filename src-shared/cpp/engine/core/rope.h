@@ -70,6 +70,8 @@ public:
     ~FileSource() override;
     uint64_t size() const override { return file_.size; }
     bool readAt(uint64_t offset, uint8_t* dst, size_t n) const override;
+    // The open file (a document's container reads and writes it in place)
+    const plat::File& file() const { return file_; }
 
 private:
     FileSource() = default;

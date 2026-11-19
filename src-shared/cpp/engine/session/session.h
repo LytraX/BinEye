@@ -11,8 +11,15 @@
 //   and the host collects the finished ones with takeCompletions() when its listener fires.
 // - A malformed command throws FormError, a refused one OpError: the command fails, never the
 //   session (HOST.md, "Hostile input").
+// - Documents (task 112, DOCUMENT.md): a file the host handed over writable can be opened or
+//   created as a container (docOpen, docCreate) under a document id; docSave appends a save,
+//   docCompact writes the live entries into another container. An embedded source is an input
+//   value { entry: { doc, name, mask? } }, read from the container in place and unmasked as it's
+//   read. Embedded bytes go from the engine's own files into the container; they never cross to
+//   the page.
 //
 // Thread-safe: commands, requests and cancels come from any thread.
+#include "core/container.h"
 #include "core/evaluator.h"
 #include "session/graph_form.h"
 
@@ -57,6 +64,11 @@ public:
     // is the host's change stamp. Replaces a file of the same id.
     void addFile(const std::string& id, std::shared_ptr<const ChunkSource> source,
                  const std::string& stamp);
+    // A file handed over open as a FileSource (the hosts' files): `writable` when the host opened
+    // it for writing too, so it can hold a document's container
+    void addFile(const std::string& id, std::shared_ptr<const FileSource> file,
+                 const std::string& stamp, bool writable);
+    size_t docCount() const;
     bool removeFile(const std::string& id);
     size_t fileCount() const;
 
@@ -92,6 +104,24 @@ public:
 private:
     std::shared_ptr<const InputValue> resolveInput(const nlohmann::json& v);
     void collectLocked();
+    nlohmann::json docCommand(const std::string& name, const nlohmann::json& cmd);
+    std::shared_ptr<const InputValue> resolveEntry(const nlohmann::json& e, ValueType type);
+
+    // A document's container, by id; an embedded source reads through it, so a container opened
+    // again under the same id (after a rename by the host) serves the same sources
+    struct DocRef {
+        std::mutex mu;
+        std::shared_ptr<doc::Container> container;
+        std::shared_ptr<doc::Container> get() {
+            std::lock_guard<std::mutex> l(mu);
+            return container;
+        }
+    };
+    std::shared_ptr<DocRef> docRef(const std::string& id, bool create);
+    std::shared_ptr<doc::Container> containerOf(const std::string& id);
+    // An embedded entry's identity for the cache: the same bytes under another document id (a
+    // save copies an entry from the working copy into the user's file) keep it
+    std::string entryToken(const std::string& doc, const std::string& name);
 
     std::unique_ptr<Store> store_;
     std::unique_ptr<Executor> exec_;
@@ -100,9 +130,15 @@ private:
     struct FileEntry {
         std::shared_ptr<const ChunkSource> source;
         std::string stamp;
+        std::shared_ptr<const FileSource> file; // when it came as a host's file
+        bool writable = false;
     };
     mutable std::mutex filesMu_;
     std::map<std::string, FileEntry> files_;
+    mutable std::mutex docsMu_;
+    std::map<std::string, std::shared_ptr<DocRef>> docs_;
+    std::map<std::string, std::string> tokens_; // (doc, name) -> an entry's identity
+    uint64_t nextToken_ = 1;
 
     struct Pending {
         TicketPtr ticket;

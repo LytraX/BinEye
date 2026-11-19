@@ -15,6 +15,8 @@
 //   nothing runs;
 // - --all: every op for --seconds (the weekly long run, with --fork);
 // - --op <id>: that op; --ops a,b: these (a plan made before, the workflow's).
+// The document container's reader is a target beside the ops, named `container`
+// (tests/fuzz_container.cpp): it runs with every op, and alone when its own harness changed.
 // --plan prints the choice without running anything (and with --github-output writes mode=,
 // ops= and seconds= for the workflow, which then skips the build when the mode is none).
 //
@@ -28,7 +30,7 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { fuzzPlan, isCommit } from './lib/changes.mjs';
+import { CONTAINER_TARGET, fuzzPlan, isCommit } from './lib/changes.mjs';
 import { generateSeedFiles } from './lib/seeds.mjs';
 import { cppName, loadOps } from './lib/ops.mjs';
 import { buildEnv, isWindows, log, parseArgs } from './lib/toolchain.mjs';
@@ -42,18 +44,21 @@ const maxLen = Number(a['max-len'] ?? 4096);
 // ---- the plan -----------------------------------------------------------------------------------
 
 function plan() {
+  const known = id => id === CONTAINER_TARGET || ops.some(o => o.spec.id === id);
   if (a.op) {
-    const op = ops.find(o => o.spec.id === a.op);
-    if (!op) throw new Error(`no op ${a.op}`);
+    if (!known(a.op)) throw new Error(`no op ${a.op}`);
     return { mode: 'ops', ops: [a.op], seconds, reasons: ['--op'] };
   }
   if (a.ops) {
     // A plan made earlier (the workflow's): its ops, by id
     const ids = String(a.ops).split(',').filter(Boolean);
-    for (const id of ids) if (!ops.some(o => o.spec.id === id)) throw new Error(`no op ${id}`);
+    for (const id of ids) if (!known(id)) throw new Error(`no op ${id}`);
     return { mode: ids.length ? 'ops' : 'none', ops: ids, seconds, reasons: ['--ops'] };
   }
-  if (a.all) return { mode: 'all', ops: ops.map(o => o.spec.id), seconds, reasons: ['--all'] };
+  if (a.all) {
+    const all = [...ops.map(o => o.spec.id), CONTAINER_TARGET];
+    return { mode: 'all', ops: all, seconds, reasons: ['--all'] };
+  }
   if (!a.base) throw new Error('say which ops: --base <ref>, --all or --op <id>');
   if (!isCommit(a.base)) throw new Error(`the base ${a.base} isn't a commit here (fetch it first)`);
   const p = fuzzPlan(a.base, ops);
@@ -178,7 +183,17 @@ async function fuzzOne(id) {
   if (!fs.existsSync(exe)) return { op: id, status: 'missing', ms: 0 };
   const work = fs.mkdtempSync(path.join(os.tmpdir(), 'bm-fuzz-'));
   const fresh = path.join(work, 'corpus');
-  const seeds = generateSeedFiles(op, fresh, maxLen);
+  // The container's target builds its valid container itself: its seeds pick the modes
+  let seeds;
+  if (id === CONTAINER_TARGET) {
+    fs.mkdirSync(fresh, { recursive: true });
+    [[0], [1, 80, 75, 3, 4], [2, 1, 2, 3]].forEach((b, k) =>
+      fs.writeFileSync(path.join(fresh, `seed-${k}`), Buffer.from(b))
+    );
+    seeds = 3;
+  } else {
+    seeds = generateSeedFiles(op, fresh, maxLen);
+  }
   const kept = corpusRoot ? path.join(corpusRoot, cppName(id)) : null;
   if (kept) fs.mkdirSync(kept, { recursive: true });
   const keptBefore = kept ? fs.readdirSync(kept).length : 0;

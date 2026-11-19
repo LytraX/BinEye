@@ -25,6 +25,9 @@ enum class OpenMode {
     Read,                    // an input: plain reads, never mapped
     CreateTemp,              // a named temporary file (removed by its folder)
     CreateTempDeleteOnClose, // gone when closed: delete-on-close (Windows) or unlinked (POSIX)
+    ReadWrite,               // an existing file, read and written in place (the tests' containers;
+                             // the hosts open documents themselves and hand them over)
+    Create,                  // a new file, read and written (created or emptied; never removed)
 };
 
 File openFile(const std::string& utf8Path, OpenMode mode);
@@ -32,6 +35,12 @@ void closeFile(File& f);
 // Positional I/O; false on a short read or write
 bool readAt(const File& f, uint64_t offset, void* dst, size_t n);
 bool writeAt(const File& f, uint64_t offset, const void* src, size_t n);
+// The file's length now (it grows as it's written; File::size is the size at open)
+uint64_t fileLength(const File& f);
+// Cuts or extends the file to `size`; false on an error
+bool truncateFile(const File& f, uint64_t size);
+// Its writes reach the disk (FlushFileBuffers, fsync; the web: the sync access handle's flush)
+bool flushFile(const File& f);
 
 std::string tempDir();
 bool makeDir(const std::string& path);

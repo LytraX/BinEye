@@ -115,6 +115,11 @@ const char* guarded(F&& f) {
         return out(f().dump());
     } catch (const bm::OpError& e) {
         return out(opErrorReply(e).dump());
+    } catch (const bm::doc::ContainerError& e) {
+        // A document's container refused (DOCUMENT.md, "Errors"): its code is the reason
+        json r = errorReply("document", e.detail());
+        r["error"]["reason"] = e.code();
+        return out(r.dump());
     } catch (const bm::FormError& e) {
         return out(errorReply("bad-command", e.what()).dump());
     } catch (const json::exception& e) {
@@ -361,7 +366,7 @@ EMSCRIPTEN_KEEPALIVE const char* bm_status() {
 // A file the worker opened and registered as `handle` (platform_web.cpp): its id in the graph
 // ({ file: id }), its size and its change stamp
 EMSCRIPTEN_KEEPALIVE const char* bm_add_file(const char* id, int handle, double size,
-                                             const char* stamp) {
+                                             const char* stamp, int writable) {
     return guarded([&]() -> json {
         if (!g_session) return errorReply("bad-command", "the engine isn't started");
         if (handle < 0 || handle >= (1 << 30) || !std::isfinite(size) || size < 0 ||
@@ -371,7 +376,8 @@ EMSCRIPTEN_KEEPALIVE const char* bm_add_file(const char* id, int handle, double 
         bm::plat::File f;
         f.handle = (intptr_t(1) << 30) | handle;
         f.size = static_cast<uint64_t>(size);
-        g_session->addFile(id, bm::FileSource::adopt(f), stamp);
+        // Writable: an OPFS file the worker opened for a document's container (task 112)
+        g_session->addFile(id, bm::FileSource::adopt(f), stamp, writable != 0);
         return json{{"ok", true}, {"size", f.size}};
     });
 }

@@ -62,6 +62,11 @@ EM_JS(int, bm_web_write, (int h, double off, const uint8_t* src, double n), {
   return Module['bmIO'].write(h, off, HEAPU8, src, n);
 });
 
+// The handle's length now; truncate; flush (a Blob is read-only: 0)
+EM_JS(double, bm_web_length, (int h), { return Module['bmIO'].length(h); });
+EM_JS(int, bm_web_truncate, (int h, double size), { return Module['bmIO'].truncate(h, size); });
+EM_JS(int, bm_web_flush, (int h), { return Module['bmIO'].flush(h); });
+
 // Closes a handle: the spill file is truncated and stays registered for its folder's removal; an
 // input's handle is closed and forgotten
 EM_JS(void, bm_web_close, (int h), { Module['bmIO'].close(h); });
@@ -105,7 +110,10 @@ File openFile(const std::string& utf8Path, OpenMode mode) {
         return f;
     }
     int flags = O_RDONLY;
-    if (mode != OpenMode::Read) flags = O_RDWR | O_CREAT | O_TRUNC;
+    if (mode == OpenMode::ReadWrite)
+        flags = O_RDWR;
+    else if (mode != OpenMode::Read)
+        flags = O_RDWR | O_CREAT | O_TRUNC;
     int d = ::open(utf8Path.c_str(), flags, 0600);
     if (d < 0) return f;
     if (mode == OpenMode::CreateTempDeleteOnClose) ::unlink(utf8Path.c_str());
@@ -157,6 +165,23 @@ bool writeAt(const File& f, uint64_t offset, const void* src, size_t n) {
         n -= static_cast<size_t>(put);
     }
     return true;
+}
+
+uint64_t fileLength(const File& f) {
+    if (isWeb(f)) return static_cast<uint64_t>(bm_web_length(webHandle(f)));
+    struct stat st{};
+    if (!f.ok() || fstat(static_cast<int>(f.handle), &st) != 0) return 0;
+    return static_cast<uint64_t>(st.st_size);
+}
+
+bool truncateFile(const File& f, uint64_t size) {
+    if (isWeb(f)) return bm_web_truncate(webHandle(f), static_cast<double>(size)) == 1;
+    return f.ok() && ::ftruncate(static_cast<int>(f.handle), static_cast<off_t>(size)) == 0;
+}
+
+bool flushFile(const File& f) {
+    if (isWeb(f)) return bm_web_flush(webHandle(f)) == 1;
+    return f.ok() && ::fsync(static_cast<int>(f.handle)) == 0;
 }
 
 std::string tempDir() {

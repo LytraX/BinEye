@@ -3,11 +3,12 @@
 // vectors and the generic checks (chunk boundaries, determinism, sizes, seeks, budgets).
 //
 //   node scripts/bitsmixer/test-engine.mjs --build <dir> [--report <file.jsonl>] [--op <id>]
-//        [--timeout <min>] [--suites core,vectors,graphs,concurrency] [--scale <n>]
+//        [--timeout <min>] [--suites core,vectors,graphs,container,concurrency] [--scale <n>]
 //
-// The suites: by default core, vectors and graphs (the graph scenarios and the evaluator's own
-// tests). concurrency (the store and the evaluator from several threads, --scale times the
-// rounds) is for the sanitizer builds (build-engine.mjs --sanitize).
+// The suites: by default core, vectors, graphs (the graph scenarios and the evaluator's own
+// tests) and container (the document container). concurrency (the store and the evaluator from
+// several threads, --scale times the rounds) is for the sanitizer builds (build-engine.mjs
+// --sanitize).
 //
 // A WebAssembly build (bm-engine-tests.js) runs under the Node that runs this script.
 // Compare a native and a WebAssembly report with compare-reports.mjs.
@@ -37,7 +38,7 @@ const args = ['--ops', ops];
 if (a.report) args.push('--report', path.resolve(a.report));
 if (a.op) args.push('--op', a.op);
 for (const s of (a.suites ?? '').split(',').filter(Boolean)) {
-  if (!['core', 'vectors', 'graphs', 'concurrency'].includes(s))
+  if (!['core', 'vectors', 'graphs', 'container', 'concurrency'].includes(s))
     throw new Error(`unknown suite ${s}`);
   args.push(`--${s}`);
   if (s === 'concurrency') args.push(String(a.scale ?? 1));
@@ -46,7 +47,9 @@ try {
   let status;
   if (fs.existsSync(js)) {
     log('WebAssembly runner, under Node');
-    status = run(process.execPath, [js, ...args], {
+    // Its file system is Node's (NODERAWFS): forward slashes, as for the ops
+    const spillJs = spill.split(path.sep).join('/');
+    status = run(process.execPath, [js, ...args, '--spill-root', spillJs], {
       timeoutMin: Number(a.timeout ?? 20),
       env: process.env,
     });

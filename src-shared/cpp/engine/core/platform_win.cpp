@@ -54,6 +54,13 @@ File openFile(const std::string& utf8Path, OpenMode mode) {
         disposition = CREATE_ALWAYS;
         flags = FILE_ATTRIBUTE_TEMPORARY | FILE_FLAG_DELETE_ON_CLOSE;
         break;
+    case OpenMode::ReadWrite:
+        access |= GENERIC_WRITE;
+        break;
+    case OpenMode::Create:
+        access |= GENERIC_WRITE;
+        disposition = CREATE_ALWAYS;
+        break;
     }
     File f;
     HANDLE fh =
@@ -99,6 +106,23 @@ bool writeAt(const File& f, uint64_t offset, const void* src, size_t n) {
         n -= put;
     }
     return true;
+}
+
+uint64_t fileLength(const File& f) {
+    LARGE_INTEGER size{};
+    if (!f.ok() || !GetFileSizeEx(h(f), &size)) return 0;
+    return static_cast<uint64_t>(size.QuadPart);
+}
+
+bool truncateFile(const File& f, uint64_t size) {
+    FILE_END_OF_FILE_INFO info{};
+    info.EndOfFile.QuadPart = static_cast<LONGLONG>(size);
+    return f.ok() &&
+           SetFileInformationByHandle(h(f), FileEndOfFileInfo, &info, sizeof info) != FALSE;
+}
+
+bool flushFile(const File& f) {
+    return f.ok() && FlushFileBuffers(h(f)) != FALSE;
 }
 
 std::string tempDir() {

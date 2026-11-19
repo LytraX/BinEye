@@ -64,13 +64,17 @@ Session::~Session() {
         std::lock_guard<std::mutex> l(filesMu_);
         files_.clear();
     }
+    {
+        std::lock_guard<std::mutex> l(docsMu_);
+        docs_.clear();
+    }
     store_.reset();
 }
 
 void Session::addFile(const std::string& id, std::shared_ptr<const ChunkSource> source,
                       const std::string& stamp) {
     std::lock_guard<std::mutex> l(filesMu_);
-    files_[id] = FileEntry{std::move(source), stamp};
+    files_[id] = FileEntry{std::move(source), stamp, nullptr, false};
 }
 
 bool Session::removeFile(const std::string& id) {
@@ -108,6 +112,7 @@ std::shared_ptr<const InputValue> Session::resolveInput(const json& v) {
         // hashing the content first (task 107, bitsmixer-nodes.md 3.3)
         return InputValue::source(*store_, f.source, "bm.file:" + f.stamp, type);
     }
+    if (v.contains("entry")) return resolveEntry(v["entry"], type);
     std::vector<uint8_t> bytes;
     if (v.contains("text") && v["text"].is_string()) {
         auto s = v["text"].get<std::string>();
@@ -161,6 +166,7 @@ json Session::command(const json& cmd) {
                     {"files", fileCount()},
                     {"pending", pendingCount()}};
     }
+    if (name.rfind("doc", 0) == 0 || name == "fileQuick") return docCommand(name, cmd);
     throw FormError("unknown command: " + name);
 }
 

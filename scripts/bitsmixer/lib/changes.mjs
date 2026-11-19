@@ -29,10 +29,17 @@ export function opFolder(op) {
   return path.relative(REPO, op.dir).split(path.sep).join('/');
 }
 
+/** The document container's reader (tests/fuzz_container.cpp), fuzzed beside the ops (task 112) */
+export const CONTAINER_TARGET = 'container';
+
+/** Files only the container's target depends on (the core's changes run it with every op) */
+export const FUZZ_CONTAINER = ['src-shared/cpp/engine/tests/fuzz_container.cpp'];
+
 /**
  * What a change to these files means for the fuzz targets:
- * - the engine's core, the fuzz harness, the build or the vcpkg ports: every op (`all`);
- * - an op's folder: that op;
+ * - the engine's core, the fuzz harness, the build or the vcpkg ports: every op and the
+ *   container's reader (`all`);
+ * - an op's folder: that op; the container's own target: it;
  * - anything else: nothing.
  */
 export const FUZZ_CORE = [
@@ -57,9 +64,15 @@ export function fuzzPlan(base, ops) {
   const core = files.filter(f =>
     FUZZ_CORE.some(c => (c.endsWith('/') ? f.startsWith(c) : f === c))
   );
-  if (core.length) return { mode: 'all', ops: ops.map(o => o.spec.id), reasons: core };
+  if (core.length)
+    return { mode: 'all', ops: [...ops.map(o => o.spec.id), CONTAINER_TARGET], reasons: core };
   const picked = [];
   const reasons = [];
+  const container = files.filter(f => FUZZ_CONTAINER.includes(f));
+  if (container.length) {
+    picked.push(CONTAINER_TARGET);
+    reasons.push(...container);
+  }
   for (const op of ops) {
     const dir = `${opFolder(op)}/`;
     const mine = files.filter(f => f.startsWith(dir));

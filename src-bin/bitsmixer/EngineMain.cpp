@@ -296,6 +296,11 @@ private:
             }
         } catch (const bm::OpError& e) {
             reply(id, opErrorReply(e));
+        } catch (const bm::doc::ContainerError& e) {
+            // A document's container refused (DOCUMENT.md, "Errors"): its code is the reason
+            json r = errorReply("document", e.detail());
+            r["error"]["reason"] = e.code();
+            reply(id, r);
         } catch (const bm::FormError& e) {
             reply(id, errorReply("bad-command", e.what()));
         } catch (const json::exception& e) {
@@ -407,9 +412,19 @@ private:
         pf.handle = fd;
         pf.size = static_cast<uint64_t>(st.st_size);
 #endif
+        // Writable: the host opened it for a document's container (task 112). POSIX checks the
+        // descriptor's own mode; on Windows a write through a read-only handle fails as an I/O
+        // error, so the host's word is enough there.
+        bool writable = j.value("writable", false);
+#ifndef _WIN32
+        if (writable && (fcntl(static_cast<int>(fd), F_GETFL) & O_ACCMODE) != O_RDWR) {
+            writable = false;
+        }
+#endif
         // The size is the OS's for this handle, never the JSON's
         auto src = bm::FileSource::adopt(pf);
-        session_->addFile(j["file"].get<std::string>(), src, j["stamp"].get<std::string>());
+        session_->addFile(j["file"].get<std::string>(), src, j["stamp"].get<std::string>(),
+                          writable);
         reply(id, json{{"ok", true}, {"size", pf.size}});
     }
 

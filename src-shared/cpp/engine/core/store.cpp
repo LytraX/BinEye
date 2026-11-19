@@ -1,5 +1,7 @@
 #include "store.h"
 
+#include <cstring>
+
 #include <algorithm>
 #include <chrono>
 #include <cstdio>
@@ -287,7 +289,7 @@ bool Store::evictOne(std::unique_lock<std::mutex>& l) {
             lruRemove(c);
             c->pins_++;
             l.unlock();
-            bool ok = plat::writeAt(spill_, static_cast<uint64_t>(off), c->data_, len);
+            bool ok = writeSpill(static_cast<uint64_t>(off), c->data_, len);
             l.lock();
             c->pins_--;
             if (!ok) {
@@ -377,8 +379,12 @@ const uint8_t* Store::pin(Chunk* c) {
     if (buf) {
         if (c->fromInput())
             ok = c->readInput(buf);
-        else
+        else {
             ok = plat::readAt(spill_, static_cast<uint64_t>(c->spillOffset_), buf, c->spillLength_);
+            // Spill is masked (bitsmixer-sources.md 8.2): unmasked as it comes back
+            if (ok)
+                maskXor(spillKey_, static_cast<uint64_t>(c->spillOffset_), buf, c->spillLength_);
+        }
     }
     // A source chunk read for the first time is hashed before anyone else can use it
     if (ok && !c->hashed_.load()) hashChunk(c, buf);
@@ -436,6 +442,21 @@ void Store::destroyed(Chunk* c) {
     if (c->spillOffset_ >= 0) freeExtent(c->spillOffset_, c->spillLength_);
     stats_.chunksLive--;
     released_.notify_all();
+}
+
+bool Store::writeSpill(uint64_t offset, const uint8_t* p, size_t n) {
+    // 64 KiB at a time, so the buffer stays small and outside the budget
+    constexpr size_t kPiece = 64u << 10;
+    thread_local std::vector<uint8_t> buf;
+    if (buf.size() < kPiece) buf.resize(kPiece);
+    for (size_t done = 0; done < n;) {
+        size_t m = std::min(kPiece, n - done);
+        std::memcpy(buf.data(), p + done, m);
+        maskXor(spillKey_, offset + done, buf.data(), m);
+        if (!plat::writeAt(spill_, offset + done, buf.data(), m)) return false;
+        done += m;
+    }
+    return true;
 }
 
 int64_t Store::allocExtent(size_t length) {

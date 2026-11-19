@@ -25,7 +25,10 @@ static int fd(const File& f) {
 
 File openFile(const std::string& utf8Path, OpenMode mode) {
     int flags = O_RDONLY;
-    if (mode != OpenMode::Read) flags = O_RDWR | O_CREAT | O_TRUNC;
+    if (mode == OpenMode::ReadWrite)
+        flags = O_RDWR;
+    else if (mode != OpenMode::Read)
+        flags = O_RDWR | O_CREAT | O_TRUNC;
 #ifdef O_CLOEXEC
     flags |= O_CLOEXEC;
 #endif
@@ -73,6 +76,25 @@ bool writeAt(const File& f, uint64_t offset, const void* src, size_t n) {
         n -= static_cast<size_t>(put);
     }
     return true;
+}
+
+uint64_t fileLength(const File& f) {
+    struct stat st{};
+    if (!f.ok() || fstat(fd(f), &st) != 0) return 0;
+    return static_cast<uint64_t>(st.st_size);
+}
+
+bool truncateFile(const File& f, uint64_t size) {
+    return f.ok() && ::ftruncate(fd(f), static_cast<off_t>(size)) == 0;
+}
+
+bool flushFile(const File& f) {
+    if (!f.ok()) return false;
+#ifdef __APPLE__
+    // fsync on macOS only reaches the drive's cache; F_FULLFSYNC flushes it
+    if (fcntl(fd(f), F_FULLFSYNC) == 0) return true;
+#endif
+    return ::fsync(fd(f)) == 0;
 }
 
 std::string tempDir() {

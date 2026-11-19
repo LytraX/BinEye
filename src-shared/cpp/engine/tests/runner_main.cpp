@@ -1,14 +1,16 @@
 // The engine's test runner (bitsmixer-nodes.md 3.6), native and WebAssembly alike:
 //
-//   bm-engine-tests --ops <src-shared/ops> [--core] [--vectors] [--graphs] [--concurrency [n]]
+//   bm-engine-tests --ops <src-shared/ops> [--core] [--vectors] [--graphs] [--container]
+//                   [--concurrency [n]]
 //                   [--op <id>] [--report <file>] [--spill-root <dir>]
 //
-// With none of --core, --vectors, --graphs and --concurrency it runs the first three (the
-// concurrency tests are for the sanitizer builds, and take a scale: 1 by default).
+// With none of --core, --vectors, --graphs, --container and --concurrency it runs the first four
+// (the concurrency tests are for the sanitizer builds, and take a scale: 1 by default).
 // - graphs: the graph scenarios of src-shared/ops/graphs (graph_tests.cpp), and the trimmed
 //   OpenSSL's algorithms;
 // - concurrency: the store and the evaluator from several threads (concurrency_tests.cpp).
 // - core: the store, ropes, keys, spill, the disk cap, the sink, parameters.
+// - container: the document container (container_tests.cpp, DOCUMENT.md).
 // - vectors: every op's vectors/*.json, and the generic checks on each case:
 //   - vector: the output (or the error, with its values) is the expected one;
 //   - determinism: a second run gives the same bytes and the same structural key;
@@ -336,7 +338,7 @@ int main(int argc, char** argv) {
 #endif
     std::setvbuf(stdout, nullptr, _IONBF, 0);
     std::string opsDir, only, report, spillRoot;
-    bool core = false, vectors = false, graphs = false;
+    bool core = false, vectors = false, graphs = false, container = false;
     int concurrency = 0;
     for (int i = 1; i < argc; ++i) {
         std::string a = argv[i];
@@ -353,6 +355,8 @@ int main(int argc, char** argv) {
             core = true;
         else if (a == "--vectors")
             vectors = true;
+        else if (a == "--container")
+            container = true;
         else if (a == "--graphs")
             graphs = true;
         else if (a == "--concurrency")
@@ -362,7 +366,8 @@ int main(int argc, char** argv) {
             return 2;
         }
     }
-    if (!core && !vectors && !graphs && !concurrency) core = vectors = graphs = true;
+    if (!core && !vectors && !graphs && !concurrency && !container)
+        core = vectors = graphs = container = true;
     if ((vectors || graphs) && opsDir.empty()) {
         std::fprintf(stderr, "--ops <src-shared/ops> is needed for the vectors\n");
         return 2;
@@ -379,6 +384,10 @@ int main(int argc, char** argv) {
         if (vectors) {
             std::printf("vectors (%zu ops in the table)\n", opTable().size());
             runVectors(opsDir, only, spillRoot, out, t);
+        }
+        if (container) {
+            std::printf("container\n");
+            runContainerTests(t, spillRoot, &out);
         }
         if (graphs) {
             std::printf("graphs\n");

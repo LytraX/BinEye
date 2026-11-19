@@ -1,0 +1,375 @@
+// The session's documents (session.h; docs/en/architecture/bitsmixer/DOCUMENT.md): containers
+// by document id, embedded entries as inputs, and the commands docOpen, docCreate, docSave,
+// docCompact, docInfo, docClose and fileQuick.
+#include "session.h"
+
+#include "core/errors.h"
+
+#include <blake3.h>
+
+#include <chrono>
+#include <cstring>
+
+namespace bm {
+
+using json = nlohmann::json;
+
+namespace {
+
+// An embedded source: an entry of a document's container, unmasked as it's read. It reads
+// through the document's id, so a container opened again under it serves the same source.
+class EntrySource : public ChunkSource {
+public:
+    EntrySource(std::function<std::shared_ptr<doc::Container>()> container, std::string name,
+                uint64_t size, std::optional<MaskKey> mask)
+        : container_(std::move(container)), name_(std::move(name)), size_(size), mask_(mask) {}
+    uint64_t size() const override { return size_; }
+    bool readAt(uint64_t offset, uint8_t* dst, size_t n) const override {
+        auto c = container_();
+        if (!c || !c->readEntry(name_, offset, dst, n)) return false;
+        if (mask_) maskXor(*mask_, offset, dst, n);
+        return true;
+    }
+
+private:
+    std::function<std::shared_ptr<doc::Container>()> container_;
+    std::string name_;
+    uint64_t size_;
+    std::optional<MaskKey> mask_;
+};
+
+std::string idString(const json& cmd, const char* field) {
+    if (!cmd.contains(field) || !cmd[field].is_string()) {
+        throw FormError(std::string(field) + " must be an id");
+    }
+    auto v = cmd[field].get<std::string>();
+    if (v.empty() || v.size() > 64) throw FormError(std::string(field) + ": 1..64 characters");
+    for (char c : v) {
+        bool ok = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') ||
+                  c == '-' || c == '_' || c == '.';
+        if (!ok) throw FormError(std::string(field) + ": letters, digits, - _ .");
+    }
+    return v;
+}
+
+std::optional<MaskKey> maskOf(const json& j) {
+    if (!j.contains("mask") || j["mask"].is_null()) return std::nullopt;
+    MaskKey k;
+    if (!j["mask"].is_string() || !parseMaskKey(j["mask"].get<std::string>(), k)) {
+        throw FormError("mask is 32 hex digits");
+    }
+    return k;
+}
+
+std::vector<uint8_t> hexBytes(const std::string& s) {
+    if (s.size() % 2) throw FormError("hex needs an even number of digits");
+    std::vector<uint8_t> b;
+    b.reserve(s.size() / 2);
+    auto d = [](char c) -> int {
+        if (c >= '0' && c <= '9') return c - '0';
+        if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+        if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+        throw FormError("not a hex digit");
+    };
+    for (size_t i = 0; i < s.size(); i += 2) {
+        b.push_back(static_cast<uint8_t>(d(s[i]) << 4 | d(s[i + 1])));
+    }
+    return b;
+}
+
+std::string hexOf(const uint8_t* p, size_t n) {
+    static const char* hx = "0123456789abcdef";
+    std::string s;
+    s.reserve(n * 2);
+    for (size_t i = 0; i < n; ++i) {
+        s.push_back(hx[p[i] >> 4]);
+        s.push_back(hx[p[i] & 15]);
+    }
+    return s;
+}
+
+json entriesJson(const std::vector<doc::Entry>& es) {
+    json out = json::array();
+    for (auto& e : es) {
+        out.push_back(
+            json{{"name", e.name}, {"size", e.size}, {"crc", e.crc}, {"plain", e.plain()}});
+    }
+    return out;
+}
+
+json infoJson(const doc::Container& c) {
+    return json{
+        {"entries", entriesJson(c.entries())}, {"fileSize", c.fileSize()}, {"dead", c.deadBytes()}};
+}
+
+json writtenJson(const doc::SaveResult& r) {
+    json es = json::array();
+    for (auto& e : r.entries) {
+        json j{{"name", e.name}, {"size", e.size}, {"crc", e.crc}};
+        if (!e.blake3.empty()) j["blake3"] = e.blake3;
+        es.push_back(j);
+    }
+    return json{
+        {"written", r.written}, {"fileSize", r.fileSize}, {"dead", r.dead}, {"entries", es}};
+}
+
+std::string tokenKey(const std::string& docId, const std::string& name) {
+    return docId + '\n' + name;
+}
+
+} // namespace
+
+void Session::addFile(const std::string& id, std::shared_ptr<const FileSource> file,
+                      const std::string& stamp, bool writable) {
+    std::lock_guard<std::mutex> l(filesMu_);
+    files_[id] = FileEntry{file, stamp, file, writable};
+}
+
+size_t Session::docCount() const {
+    std::lock_guard<std::mutex> l(docsMu_);
+    return docs_.size();
+}
+
+std::shared_ptr<Session::DocRef> Session::docRef(const std::string& id, bool create) {
+    std::lock_guard<std::mutex> l(docsMu_);
+    auto it = docs_.find(id);
+    if (it != docs_.end()) return it->second;
+    if (!create) return nullptr;
+    auto r = std::make_shared<DocRef>();
+    docs_[id] = r;
+    return r;
+}
+
+std::shared_ptr<doc::Container> Session::containerOf(const std::string& id) {
+    auto r = docRef(id, false);
+    auto c = r ? r->get() : nullptr;
+    if (!c) throw FormError("no open document " + id);
+    return c;
+}
+
+std::string Session::entryToken(const std::string& docId, const std::string& name) {
+    std::lock_guard<std::mutex> l(docsMu_);
+    auto& t = tokens_[tokenKey(docId, name)];
+    if (t.empty()) t = "t" + std::to_string(nextToken_++);
+    return t;
+}
+
+std::shared_ptr<const InputValue> Session::resolveEntry(const json& e, ValueType type) {
+    if (!e.is_object()) throw FormError("entry is { doc, name, mask? }");
+    std::string docId = idString(e, "doc");
+    if (!e.contains("name") || !e["name"].is_string()) throw FormError("entry: name");
+    std::string name = e["name"].get<std::string>();
+    auto mask = maskOf(e);
+    auto c = containerOf(docId);
+    auto found = c->find(name);
+    if (!found) throw doc::ContainerError("entryMissing", name);
+    if (!found->plain()) throw doc::ContainerError("entryUnreadable", name);
+    auto ref = docRef(docId, false);
+    auto src = std::make_shared<EntrySource>([ref] { return ref->get(); }, name, found->size, mask);
+    // Keyed by the entry's identity in this session, never by its document: a save that copies
+    // it into another container keeps the cache's values (task 112)
+    std::string identity = "bm.embed:" + entryToken(docId, name) + ":" +
+                           (mask ? maskKeyHex(*mask) : std::string("plain"));
+    return InputValue::source(*store_, src, identity, type);
+}
+
+json Session::docCommand(const std::string& name, const json& cmd) {
+    using namespace std::chrono;
+    auto t0 = steady_clock::now();
+    auto ms = [&] { return duration<double, std::milli>(steady_clock::now() - t0).count(); };
+    auto fileOf = [this](const std::string& id) {
+        std::lock_guard<std::mutex> l(filesMu_);
+        auto it = files_.find(id);
+        if (it == files_.end()) throw FormError("unknown file id " + id);
+        return it->second;
+    };
+    auto needFile = [](const FileEntry& f, bool write) {
+        if (!f.file) throw FormError("this file can't hold a document");
+        if (write && !f.writable) throw FormError("this file was handed over read-only");
+    };
+    using Inherit = std::vector<std::pair<std::string, std::string>>; // (token, entry name)
+    // A save's or a compaction's spec. The bytes come from the engine's own files and
+    // containers, or inline for small typed values: embedded data never crosses to the page.
+    auto specOf = [&](const json& c, Inherit& inherit) {
+        doc::SaveSpec spec;
+        if (!c.contains("manifest") || !c["manifest"].is_string())
+            throw FormError("a save needs its manifest as text");
+        spec.manifest = c["manifest"].get<std::string>();
+        if (c.contains("dosStamp")) {
+            if (!c["dosStamp"].is_number_unsigned()) throw FormError("dosStamp: a number");
+            spec.dosStamp = c["dosStamp"].get<uint32_t>();
+        }
+        if (c.contains("drop")) {
+            if (!c["drop"].is_array()) throw FormError("drop: an array of entry names");
+            for (auto& d : c["drop"]) {
+                if (!d.is_string()) throw FormError("drop: an array of entry names");
+                spec.drop.insert(d.get<std::string>());
+            }
+        }
+        if (!c.contains("add")) return spec;
+        if (!c["add"].is_array()) throw FormError("add: an array");
+        for (auto& a : c["add"]) {
+            if (!a.is_object() || !a.contains("name") || !a["name"].is_string() ||
+                !a.contains("from") || !a["from"].is_object())
+                throw FormError("add: [{ name, from, mask? }]");
+            doc::NewEntry ne;
+            ne.name = a["name"].get<std::string>();
+            ne.mask = maskOf(a);
+            const json& from = a["from"];
+            if (from.contains("file")) {
+                auto src = fileOf(idString(from, "file")).source;
+                ne.size = src->size();
+                ne.read = [src](uint64_t off, uint8_t* p, size_t n) {
+                    return src->readAt(off, p, n);
+                };
+            } else if (from.contains("doc")) {
+                std::string sd = idString(from, "doc");
+                if (!from.contains("entry") || !from["entry"].is_string())
+                    throw FormError("add: from { doc, entry }");
+                std::string en = from["entry"].get<std::string>();
+                auto sc = containerOf(sd);
+                auto e = sc->find(en);
+                if (!e) throw doc::ContainerError("entryMissing", en);
+                // Copied as stored: masked bytes stay masked, under their own seed
+                ne.size = e->size;
+                ne.stored = true;
+                ne.storedCrc = e->crc;
+                ne.method = e->method;
+                ne.flags = e->flags;
+                ne.usize = e->usize;
+                ne.mask.reset();
+                ne.read = [sc, en](uint64_t off, uint8_t* p, size_t n) {
+                    return sc->readEntry(en, off, p, n);
+                };
+                inherit.emplace_back(entryToken(sd, en), ne.name);
+            } else if (from.contains("hex") || from.contains("text")) {
+                std::vector<uint8_t> bytes;
+                if (from.contains("text") && from["text"].is_string()) {
+                    auto t = from["text"].get<std::string>();
+                    bytes.assign(t.begin(), t.end());
+                } else if (from.contains("hex") && from["hex"].is_string()) {
+                    bytes = hexBytes(from["hex"].get<std::string>());
+                } else {
+                    throw FormError("add: from { hex } or { text }");
+                }
+                auto held = std::make_shared<std::vector<uint8_t>>(std::move(bytes));
+                ne.size = held->size();
+                ne.read = [held](uint64_t off, uint8_t* p, size_t n) {
+                    std::memcpy(p, held->data() + off, n);
+                    return true;
+                };
+            } else {
+                throw FormError("add: from { file } | { doc, entry } | { hex } | { text }");
+            }
+            spec.add.push_back(std::move(ne));
+        }
+        return spec;
+    };
+    auto inheritTokens = [&](const std::string& target, const Inherit& inherit) {
+        std::lock_guard<std::mutex> l(docsMu_);
+        for (auto& [token, entry] : inherit) tokens_[tokenKey(target, entry)] = token;
+    };
+    auto setContainer = [&](const std::string& id, std::shared_ptr<doc::Container> c) {
+        auto ref = docRef(id, true);
+        std::lock_guard<std::mutex> l(ref->mu);
+        ref->container = std::move(c);
+    };
+
+    // A container's refusal (doc::ContainerError) is the command's error, with its code: the hosts
+    // answer it as { ok: false, error: { code: "document", reason, message } } (DOCUMENT.md)
+    {
+        if (name == "docOpen") {
+            std::string d = idString(cmd, "doc");
+            auto f = fileOf(idString(cmd, "file"));
+            bool writable = false;
+            if (cmd.contains("writable")) {
+                if (!cmd["writable"].is_boolean()) throw FormError("writable: a bool");
+                writable = cmd["writable"].get<bool>();
+            }
+            needFile(f, writable);
+            doc::OpenInfo oi;
+            auto c = doc::Container::open(f.file->file(), f.file, writable, {}, &oi);
+            std::string manifest = c->readManifest();
+            setContainer(d, c);
+            json r = infoJson(*c);
+            r["manifest"] = manifest;
+            r["torn"] = oi.torn;
+            r["truncated"] = oi.truncated;
+            r["scanned"] = oi.candidates;
+            r["ms"] = ms();
+            return r;
+        }
+        if (name == "docCreate") {
+            std::string d = idString(cmd, "doc");
+            auto f = fileOf(idString(cmd, "file"));
+            needFile(f, true);
+            setContainer(d, doc::Container::create(f.file->file(), f.file));
+            return json{{"created", d}};
+        }
+        if (name == "docSave") {
+            std::string d = idString(cmd, "doc");
+            auto c = containerOf(d);
+            Inherit inherit;
+            auto spec = specOf(cmd, inherit);
+            auto r = c->save(spec);
+            inheritTokens(d, inherit);
+            json out = writtenJson(r);
+            out["ms"] = ms();
+            return out;
+        }
+        if (name == "docCompact") {
+            std::string d = idString(cmd, "doc");
+            std::string into = idString(cmd, "into");
+            auto f = fileOf(idString(cmd, "file"));
+            needFile(f, true);
+            auto c = containerOf(d);
+            Inherit inherit;
+            auto spec = specOf(cmd, inherit);
+            std::set<std::string> added;
+            for (auto& ne : spec.add) added.insert(ne.name);
+            doc::SaveResult r;
+            auto out = c->compactInto(f.file->file(), f.file, spec, &r);
+            // Every entry copied keeps its identity
+            for (auto& e : out->entries()) {
+                if (!added.count(e.name)) inherit.emplace_back(entryToken(d, e.name), e.name);
+            }
+            inheritTokens(into, inherit);
+            setContainer(into, out);
+            json res = writtenJson(r);
+            res["ms"] = ms();
+            return res;
+        }
+        if (name == "docInfo") return infoJson(*containerOf(idString(cmd, "doc")));
+        if (name == "docClose") {
+            std::string d = idString(cmd, "doc");
+            std::lock_guard<std::mutex> l(docsMu_);
+            return json{{"found", docs_.erase(d) > 0}};
+        }
+        if (name == "fileQuick") {
+            // The quick fingerprint (bitsmixer-sources.md 2.2): BLAKE3 of the size (8 bytes,
+            // little-endian) and the first, middle and last 64 KiB
+            auto src = fileOf(idString(cmd, "file")).source;
+            uint64_t size = src->size();
+            blake3_hasher h;
+            blake3_hasher_init(&h);
+            uint8_t sz[8];
+            for (int k = 0; k < 8; ++k) sz[k] = static_cast<uint8_t>(size >> (8 * k));
+            blake3_hasher_update(&h, sz, 8);
+            constexpr uint64_t kSample = 64u << 10;
+            std::vector<uint8_t> buf(static_cast<size_t>(kSample));
+            uint64_t far = size > kSample ? size - kSample : 0;
+            for (uint64_t at : {uint64_t(0), far / 2, far}) {
+                auto n = static_cast<size_t>(std::min(kSample, size - at));
+                if (n && !src->readAt(at, buf.data(), n))
+                    throw doc::ContainerError("ioError", "reading the file");
+                blake3_hasher_update(&h, buf.data(), n);
+            }
+            uint8_t out[32];
+            blake3_hasher_finalize(&h, out, 32);
+            return json{{"size", size}, {"quick", "blake3:" + hexOf(out, 32)}, {"ms", ms()}};
+        }
+    }
+    throw FormError("unknown command: " + name);
+}
+
+} // namespace bm

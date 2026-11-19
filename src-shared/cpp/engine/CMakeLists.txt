@@ -17,7 +17,8 @@
 #   bm-engine-bench   the evaluator's benchmarks (native; scripts/bitsmixer/bench-engine.mjs)
 #   bm-engine-wasm    WebAssembly only: the engine alone, for the size report
 #   bm-engine-worker  WebAssembly only: the web worker's engine (WEB.md)
-#   bm-fuzz-<op>      with BM_ENGINE_FUZZ: one libFuzzer + AddressSanitizer target per op
+#   bm-fuzz-<op>      with BM_ENGINE_FUZZ: one libFuzzer + AddressSanitizer target per op, and
+#                     bm-fuzz-container for the document container's reader
 # With BM_SANITIZE=thread (or address), the engine and its runner are built under that sanitizer.
 #
 # Generated code (the op table, from every op.json) goes to the build folder, never into git. The
@@ -146,7 +147,7 @@ endfunction()
 # ---- the core ---------------------------------------------------------------------------------------
 
 set(BM_CORE_SOURCES
-  core/cache.cpp core/chunk_sink.cpp core/errors.cpp core/evaluator.cpp core/executor.cpp
+  core/cache.cpp core/chunk_sink.cpp core/container.cpp core/crc32.cpp core/errors.cpp core/evaluator.cpp core/executor.cpp
   core/graph.cpp core/hash.cpp core/params.cpp core/platform_posix.cpp core/platform_web.cpp
   core/platform_win.cpp core/rope.cpp core/run.cpp core/store.cpp core/value_pool.cpp)
 
@@ -201,7 +202,8 @@ bm_settings(bm_engine)
 target_link_libraries(bm_engine PUBLIC bm_engine_ops bm_engine_core)
 
 # The hosts' side: the graph's JSON form and the commands (session/)
-add_library(bm_engine_session STATIC session/graph_form.cpp session/session.cpp)
+add_library(bm_engine_session STATIC session/graph_form.cpp session/session.cpp
+  session/session_docs.cpp)
 bm_settings(bm_engine_session)
 target_link_libraries(bm_engine_session PUBLIC bm_engine nlohmann_json::nlohmann_json)
 
@@ -212,7 +214,7 @@ file(GENERATE OUTPUT "${CMAKE_BINARY_DIR}/bm_engine_ops_library.txt"
 # ---- the test runner --------------------------------------------------------------------------------
 
 add_executable(bm-engine-tests
-  tests/concurrency_tests.cpp tests/core_tests.cpp tests/graph_json.cpp tests/graph_tests.cpp
+  tests/concurrency_tests.cpp tests/container_tests.cpp tests/core_tests.cpp tests/graph_json.cpp tests/graph_tests.cpp
   tests/runner_main.cpp tests/session_tests.cpp tests/vectors.cpp)
 bm_settings(bm-engine-tests)
 target_link_libraries(bm-engine-tests PRIVATE bm_engine_session nlohmann_json::nlohmann_json OpenSSL::Crypto)
@@ -270,6 +272,13 @@ endif()
 # ---- fuzz targets -----------------------------------------------------------------------------------
 
 if(BM_ENGINE_FUZZ)
+  # The document container's reader (tests/fuzz_container.cpp): bounded against hostile files
+  add_executable(bm-fuzz-container tests/fuzz_container.cpp)
+  bm_settings(bm-fuzz-container)
+  target_link_libraries(bm-fuzz-container PRIVATE bm_engine_core)
+  if(NOT MSVC)
+    target_link_options(bm-fuzz-container PRIVATE -fsanitize=fuzzer)
+  endif()
   foreach(id IN LISTS BM_OP_IDS)
     string(REGEX REPLACE "[.-]" "_" name "${id}")
     add_executable(bm-fuzz-${name} tests/fuzz_op.cpp)
