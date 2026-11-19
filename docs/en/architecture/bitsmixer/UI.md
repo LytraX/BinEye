@@ -374,7 +374,8 @@ this host can't edit.
   web, VS Code): the unchanged stretches from the engine a MiB at a time, the edits between them.
   That file becomes the source's new entry, as *Load file…* does, and the edits start again from
   it. A start sweeps the last session's files (`web-storage.ts` `sweepEdits`). Measured (Chrome
-  Beta, 10 MiB): loaded in 0.7 s; an edit committed 2.1 s after Escape; Save 117 ms.
+  Beta, 10 MiB): shown 0.66 s after the load began, an edit in the middle committed 2.78 s
+  after it (the scroll, the click and the typing included); Save 114 ms.
 - **The desktop** can't write such a file: its host gives the page no file of its own, and the
   engine has no input that is a patch over an entry. There a value over 1 MiB is shown and
   scrolled, read-only, and the line under it says so (see the task 114 report).
