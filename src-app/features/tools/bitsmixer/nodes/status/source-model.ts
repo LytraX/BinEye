@@ -187,7 +187,7 @@ export function sourceView(s: SourceRuntime, f: SourceFacts): SourceView | null 
         alert: true,
         lines: [
           {
-            key: `blocked.${s.detail === 'virus' || s.detail === 'locked' ? s.detail : 'denied'}`,
+            key: `blocked.${s.detail === 'virus' || s.detail === 'locked' || s.detail === 'uncHost' ? s.detail : 'denied'}`,
             values: { name },
           },
         ],

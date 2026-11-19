@@ -134,7 +134,9 @@ export type BmAnswerMessage =
 
 export type BmEventMessage =
   | { type: 'bmEvent'; event: 'trust'; trusted: boolean }
-  | { type: 'bmEvent'; event: 'focus' };
+  | { type: 'bmEvent'; event: 'focus' }
+  /** Another BitsMixer editor closed: its private files are a leftover now (VSCODE.md, "OPFS") */
+  | { type: 'bmEvent'; event: 'sweep' };
 
 // ---- guards ------------------------------------------------------------------------------------
 
@@ -284,5 +286,5 @@ export function isBmAnswer(v: unknown): v is BmAnswerMessage {
 export function isBmEvent(v: unknown): v is BmEventMessage {
   if (!isObject(v) || v.type !== 'bmEvent') return false;
   if (v.event === 'trust') return typeof v.trusted === 'boolean';
-  return v.event === 'focus';
+  return v.event === 'focus' || v.event === 'sweep';
 }

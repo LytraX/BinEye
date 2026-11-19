@@ -560,6 +560,9 @@ export async function locate(id: string): Promise<void> {
     const client = await runtime.ensureClient();
     const opened = await client.openFile(picked.source as FileSystemFileHandle);
     const next = await linkPicked(id, opened, { ...picked, name: s.ref.name });
+    // The link's earlier copy goes; the picked file's copy is the link's now
+    await dropCopy(id);
+    if (picked.copy) copies.set(id, picked.copy);
     const different =
       next.ref.mode === 'linked' &&
       (next.ref as LinkedFileDoc).fingerprint.quick !== s.ref.fingerprint.quick;

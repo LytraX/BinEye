@@ -59,9 +59,29 @@ function networkDrives(): Promise<Set<string>> {
   });
 }
 
+/**
+ * VS Code refuses a UNC host its setting `security.allowedUNCHosts` doesn't list: Node's fs throws
+ * at once, before anything reaches the network
+ */
+export class UncHostRefused extends Error {}
+
+function uncRefusal(e: unknown): boolean {
+  const code = (e as NodeJS.ErrnoException)?.code;
+  return code === 'ERR_UNC_HOST_NOT_ALLOWED' || /UNC host .* not allowed/i.test(String(e));
+}
+
 /** The real path (GetFinalPathNameByHandle on Windows, realpath(3) elsewhere); null when absent */
 function realPath(p: string): Promise<string | null> {
-  return new Promise(resolve => fs.realpath.native(p, (e, r) => resolve(e ? null : r)));
+  return new Promise((resolve, reject) => {
+    try {
+      fs.realpath.native(p, (e, r) =>
+        e && uncRefusal(e) ? reject(new UncHostRefused(e.message)) : resolve(e ? null : r)
+      );
+    } catch (e) {
+      if (uncRefusal(e)) reject(new UncHostRefused((e as Error).message));
+      else resolve(null);
+    }
+  });
 }
 
 export class LinksHost {
@@ -108,36 +128,43 @@ export class LinksHost {
     files: OpenFiles
   ): Promise<Record<string, unknown>> {
     const letters = await networkDrives();
-    const r = await resolveLink(
-      ref,
-      docPath,
-      {
-        platform,
-        owner,
-        approvals: await this.load(),
-        networkAllowed: this.networkAllowed,
-        trusted,
-        remoteDrive: l => letters.has(l),
-      },
-      {
-        realPath,
-        open: async real => {
-          try {
-            return { ok: true, file: await files.open(real) };
-          } catch (e) {
-            const code = e instanceof BmHostError ? e.code : openFailure(e);
-            return {
-              ok: false,
-              why:
-                code === 'notRegular'
-                  ? 'notRegular'
-                  : (code as 'locked' | 'denied' | 'missing' | 'virus'),
-              reason: e instanceof Error ? e.message : String(e),
-            };
-          }
+    let r;
+    try {
+      r = await resolveLink(
+        ref,
+        docPath,
+        {
+          platform,
+          owner,
+          approvals: await this.load(),
+          networkAllowed: this.networkAllowed,
+          trusted,
+          remoteDrive: l => letters.has(l),
         },
-      }
-    );
+        {
+          realPath,
+          open: async real => {
+            try {
+              return { ok: true, file: await files.open(real) };
+            } catch (e) {
+              const code = e instanceof BmHostError ? e.code : openFailure(e);
+              return {
+                ok: false,
+                why:
+                  code === 'notRegular'
+                    ? 'notRegular'
+                    : (code as 'locked' | 'denied' | 'missing' | 'virus'),
+                reason: e instanceof Error ? e.message : String(e),
+              };
+            }
+          },
+        }
+      );
+    } catch (e) {
+      if (!(e instanceof UncHostRefused)) throw e;
+      // VS Code's own guard, on top of section 7's (the user allowed the link)
+      return { state: 'blocked', why: 'uncHost', path: ref.path.absolute ?? '', reason: e.message };
+    }
     if (r.state === 'ready') {
       const { file, ...rest } = r;
       return { ...rest, token: file.token, size: file.size, mtime: file.mtime };

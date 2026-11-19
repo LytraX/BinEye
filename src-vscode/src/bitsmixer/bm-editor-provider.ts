@@ -108,7 +108,9 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
     );
   }
 
-  private broadcast(e: { event: 'trust'; trusted: boolean } | { event: 'focus' }): void {
+  private broadcast(
+    e: { event: 'trust'; trusted: boolean } | { event: 'focus' } | { event: 'sweep' }
+  ): void {
     for (const d of this.documents) d.editor?.channel.event(e);
   }
 
@@ -154,6 +156,9 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
       channel.dispose();
       void files.closeAll();
       if (document.editor?.channel === channel) document.editor = null;
+      // The closed page can't remove its private files: another BitsMixer page sweeps them, once
+      // the closed one's locks are gone (VSCODE.md, "OPFS")
+      this.broadcast({ event: 'sweep' });
     });
     const html = await getBinEyeContent(panel.webview, this.context, 'bitsmixer');
     if (!disposed) panel.webview.html = html;

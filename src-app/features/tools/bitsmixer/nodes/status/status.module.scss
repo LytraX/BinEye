@@ -95,6 +95,9 @@
   gap: 4px;
   line-height: 1.35;
   white-space: pre-line;
+  // A long path breaks anywhere rather than run past the popover's edge
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .why {

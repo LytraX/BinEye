@@ -17,9 +17,10 @@ export interface PickedFile {
   /** A path (the desktop), a File (the web), or (VS Code) the copy of the picked file in the
    * editor's private file system, made from the extension's dialog (document/vscode-pick.ts) */
   source: string | File | FileSystemFileHandle;
-  /** VS Code: the picked file's path and time (the copy has neither) */
+  /** VS Code: the picked file's path and time (the copy has neither), and the copy's name */
   path?: string;
   mtime?: string;
+  copy?: string;
   name: string;
   /** The web, Chromium: the picked file's handle, kept for the link */
   handle?: FileSystemFileHandle | null;

@@ -63,6 +63,8 @@ import {
 const SESSION_KEY = 'bineye.bitsmixer.session';
 /** Changes are written to the working copy this long after the last one */
 const PERSIST_DELAY_MS = 300;
+/** VS Code: a closed editor's folder is swept this long after it closed (its worker's locks go) */
+const SWEEP_DELAY_MS = 3000;
 /** Above this, the web's Save says it takes a while and shows its progress (5.4) */
 const LONG_SAVE_BYTES = 256 * 1024 * 1024;
 /** A container whose dead space passes either is compacted (5.2) */
@@ -1317,6 +1319,10 @@ class Documents {
           setTrusted(e.trusted);
           void resolveAll({ again: true });
         } else if (e.event === 'focus') void focusCheck();
+        else if (e.event === 'sweep') {
+          // Another editor closed: its folder once its page and worker are gone
+          setTimeout(() => void web.sweepEditors().catch(() => undefined), SWEEP_DELAY_MS);
+        }
       });
       // Leftovers of editors that closed or crashed (VSCODE.md, "OPFS")
       await web.sweepEditors().catch(error => console.warn('bitsmixer: the sweep', error));

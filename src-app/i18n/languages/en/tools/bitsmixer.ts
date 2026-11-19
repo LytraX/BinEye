@@ -175,6 +175,9 @@ export default {
       virus: 'Windows’ antivirus blocked {{name}} (error 225)',
       locked: 'Another program has {{name}} locked',
       denied: '{{name}} can’t be read: access was refused',
+      // VS Code reads network paths only from the hosts its setting lists (VSCODE.md, "Links")
+      uncHost:
+        'VS Code reads network paths only from hosts listed in its setting “security.allowedUNCHosts”: add the host there to read {{name}}',
     },
     entryMissing: 'This embedded input is missing from the file; an antivirus may have removed it',
     different: 'A different file than the one linked: it’s used now',
