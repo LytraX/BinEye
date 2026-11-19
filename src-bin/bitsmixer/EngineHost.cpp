@@ -794,6 +794,19 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
     };
     // Opens a document's file for the engine and registers it: the reply's JSON
     auto open = [&](const std::string& path, bool create) {
+        if (!create) {
+            // Open already (the page asked again after a reload): the same id, one handle. Checked
+            // before opening: a second open of a file this host holds for writing is a sharing
+            // violation on Windows (the handle shares reading and deleting only)
+            std::lock_guard<std::mutex> l(d->mu);
+            auto it = d->files.find(path);
+            if (it != d->files.end()) {
+                Json r = Json::object();
+                r.setB("ok", true).set("file", it->second.id).setU("size", it->second.f.size);
+                r.setB("writable", it->second.writable).set("path", path);
+                return r.dump();
+            }
+        }
         OpenedFile f;
         bool writable = false;
         std::string error;
@@ -803,14 +816,6 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
         {
             std::lock_guard<std::mutex> l(d->mu);
             auto it = d->files.find(path);
-            if (it != d->files.end() && !create) {
-                // Open already (the page asked again after a reload): the same id, one handle
-                closeOpened(f);
-                Json r = Json::object();
-                r.setB("ok", true).set("file", it->second.id).setU("size", it->second.f.size);
-                r.setB("writable", it->second.writable).set("path", path);
-                return r.dump();
-            }
             if (it != d->files.end()) {
                 closeOpened(it->second.f);
                 d->files.erase(it);
