@@ -1,8 +1,11 @@
+// HostStorage.h (and with it httplib.h) before Bindings.h: on Linux, Bindings.h's webview.h pulls
+// in gdkx.h and Xlib.h, whose macros None and Success break httplib.h when it's parsed after them
+#include "../infrastructure/HostStorage.h"
+
 #include "Bindings.h"
 
 #include "EngineHost.h"
 #include "Routes.h"
-#include "../infrastructure/HostStorage.h"
 
 #include <json-c/json.h>
 
