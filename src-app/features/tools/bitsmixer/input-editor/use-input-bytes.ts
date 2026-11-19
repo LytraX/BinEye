@@ -98,8 +98,17 @@ interface Held {
   base?: string;
   /** The patch last committed (or the one it started from) */
   sent?: PatchPiece[];
-  /** Where the base's stretches are in the value the windows are of, and since which epoch */
-  shown?: { epoch: number; stretches: BaseStretch[] };
+  /**
+   * Where the base's stretches are in the value the windows are of, since which epoch, and the
+   * patch they come from (JSON)
+   */
+  shown?: { epoch: number; stretches: BaseStretch[]; patch: string };
+  /**
+   * Whether the engine still has that patch: only then is a window's byte known to be the base's
+   * at its place, and kept. A commit the engine took since (its windows may come before they're
+   * read again) is read but not kept
+   */
+  settled?: boolean;
   /** The base bytes read so far, by 4 KiB block: they never change for one base */
   cache?: Map<number, { bytes: Uint8Array; known: Uint8Array }>;
 }
@@ -129,12 +138,16 @@ function sameBytes(own: SourceDoc | null, next: SourceDoc, size: number | null, 
   return false;
 }
 
-/** Where the windows' value has the base's bytes: the engine's patch, when it reads this base */
-function placesOf(h: Held, nodeId: string): BaseStretch[] {
+/** The engine's patch over this base, or null when the engine reads another base */
+function enginePatch(h: Held, nodeId: string): PatchPiece[] | null {
   const ev = runtime.engineInput(nodeId);
-  const patch =
-    ev && baseKey(ev) === h.base ? ((ev as { patch?: PatchPiece[] }).patch ?? []) : (h.sent ?? []);
-  return baseStretches(h.baseSize ?? 0, patch);
+  return ev && baseKey(ev) === h.base ? ((ev as { patch?: PatchPiece[] }).patch ?? []) : null;
+}
+
+/** Where the windows' value has the base's bytes: the engine's patch, when it reads this base */
+function placesOf(h: Held, nodeId: string, epoch: number): NonNullable<Held['shown']> {
+  const patch = enginePatch(h, nodeId) ?? h.sent ?? [];
+  return { epoch, stretches: baseStretches(h.baseSize ?? 0, patch), patch: JSON.stringify(patch) };
 }
 
 export function useInputBytes(nodeId: string, sourceId: string, look: InputLook): InputBytes {
@@ -203,7 +216,7 @@ export function useInputBytes(nodeId: string, sourceId: string, look: InputLook)
         sent: patch,
         cache: new Map(),
       };
-      hh.shown = { epoch: windows.epoch, stretches: placesOf(hh, nodeId) };
+      hh.shown = placesOf(hh, nodeId, windows.epoch);
       hh.bytes = new PatchedBytes(baseSize, i => readBase(hh, i), patch);
       held.current = hh;
     }
@@ -211,7 +224,12 @@ export function useInputBytes(nodeId: string, sourceId: string, look: InputLook)
   // The windows were read again (the engine took a new value): the base's places in it now
   const hw = held.current;
   if (hw?.windowed && hw.shown && hw.shown.epoch !== windows.epoch) {
-    hw.shown = { epoch: windows.epoch, stretches: placesOf(hw, nodeId) };
+    hw.shown = placesOf(hw, nodeId, windows.epoch);
+  }
+  if (hw?.windowed && hw.shown) {
+    // Each window that arrives renders again, after the engine took whatever it's of
+    const now = enginePatch(hw, nodeId);
+    hw.settled = now !== null && JSON.stringify(now) === hw.shown.patch;
   }
 
   /** A base byte: kept from before, or read from the windows at its place in the value */
@@ -227,6 +245,7 @@ export function useInputBytes(nodeId: string, sourceId: string, look: InputLook)
     const j = v % WINDOW_BYTES;
     if (!w || j >= w.byteLength) return undefined;
     const b = w[j];
+    if (!hh.settled) return b;
     let e = c;
     if (!e) {
       e = { bytes: new Uint8Array(CACHE_BLOCK), known: new Uint8Array(CACHE_BLOCK) };
