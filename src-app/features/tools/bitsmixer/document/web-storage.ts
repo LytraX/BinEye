@@ -46,6 +46,19 @@ export async function removeEntry(name: string): Promise<void> {
   }
 }
 
+/**
+ * The files a large Input node's edits were written to (`edit-<doc>-<source>-<n>.bin`, task 114),
+ * removed: at a start, before the engine opens any of them. One still open in another tab's
+ * engine is locked, and stays
+ */
+export async function sweepEdits(): Promise<number> {
+  const dir = (await docsDir()) as FileSystemDirectoryHandle & { keys(): AsyncIterable<string> };
+  const names: string[] = [];
+  for await (const name of dir.keys()) if (/^edit-.*\.bin$/.test(name)) names.push(name);
+  for (const name of names) await removeEntry(name);
+  return names.length;
+}
+
 /** The working copies here: document ids */
 export async function listWork(): Promise<string[]> {
   const dir = (await docsDir()) as FileSystemDirectoryHandle & {

@@ -478,6 +478,9 @@ function HexEditorComponent({
       ref={rootRef}
       className={styles.hexEditor}
       style={{ width, height }}
+      // The caret and the first row shown, for the e2e checks
+      data-bm-caret={edit.caret}
+      data-bm-first-row={shownFirst}
       onMouseDown={e => e.stopPropagation()}
     >
       <canvas

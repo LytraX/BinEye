@@ -619,6 +619,9 @@ class Documents {
   private async restore(): Promise<void> {
     this.reopenSession = null;
     useDocStore.getState().set({ reopen: null });
+    // The files a large Input's edits were written to (task 114) stay open for their session (the
+    // client's replay may name them); a new start removes the last session's
+    if (this.host === 'web') await web.sweepEdits().catch(() => undefined);
     const session = this.readSession();
     if (!session) {
       await this.reset(createManifest());
