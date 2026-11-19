@@ -86,12 +86,18 @@ the hosts answer as `{ code: "document", reason }`. The format is DOCUMENT.md.
 
 - **`add`** in `docSave` and `docCompact` names new entries: `{ name, mask?, from: { file } }` copies
   an engine file's bytes (masked with `mask` on the way), `{ name, mask?, from: { doc, entry } }`
-  another document's entry. The page never sends embedded bytes; only the manifest (a string) is
-  sent. `drop` names entries a save leaves out.
+  another document's entry (as stored), `{ hex }` or `{ text }` typed bytes, and (task 115) `{ file,
+  patch }` or `{ doc, entry, mask?, patch }` a patched value, written applied: the base read
+  through its mask, the new entry under its own. The page never sends embedded bytes; only the
+  manifest (a string) is sent. `drop` names entries a save leaves out.
 - **An embedded input** is `{ entry: { doc, name, mask } }` in an input's value: read in place from
   the container, unmasked on the way. Its cache key is the entry's identity token, which a copy
   (`add` from another document, a compaction) inherits: saving a sheet or saving it elsewhere
   doesn't rerun anything.
+- **A patched input** (task 115) is `{ entry, patch }` or `{ file, patch }`: the base read in place
+  through `core/patch.h`'s `PatchedSource`, with the patch's pieces between its stretches. Its key
+  is the base's identity and the patch's hash. The rules, the limits and the fold are DOCUMENT.md's
+  "The patch"; `tests/patch_tests.cpp` runs `tests/patch-vectors.json`, which the page runs too.
 - **`docExport`** writes one entry, unmasked, into a file the user chose (*Save the data as a file*).
 - **`fileQuick`** is a linked file's quick fingerprint (DOCUMENT.md, "The linked reference").
 

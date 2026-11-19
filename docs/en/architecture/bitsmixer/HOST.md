@@ -164,6 +164,11 @@ documents" in red under the toolbar). A release embeds its own page, so the two 
     them. A host without the field is from before task 114, so older.
   - 2 (task 114 fix 1): `__bmReveal`, and `__bmDocFile`'s `known`. A host of version 1 under this
     page says "This BinEye app is older than this page. Rebuild the app."
+  - 3 (task 115): no binding changed, but the engine the host runs takes a patched input (`{ entry
+    | file, patch }`, DOCUMENT.md "The patch") and `add` from one, which the page sends for a large
+    Input value's edits. An app built before it would refuse them, so it is "older" and is told to
+    rebuild. The web and VS Code carry their engine with the page (the engine's stamp keeps it
+    current), so only the desktop needs this.
 
 Proven (task 114): the page of this change under a debug build of the commit before it (which has
 `__bmDocFile` but no version) said "older", turned the four buttons off, put nothing in the
@@ -209,7 +214,7 @@ payloads. The engine refuses a Hello of another version: it replies `{ ok: false
 
 | `cmd` | Fields | Reply |
 | --- | --- | --- |
-| `load` | `graph` (the JSON form, ENGINE.md and `session/graph_form.h`) | `generation` |
+| `load` | `graph` (the JSON form, ENGINE.md and `session/graph_form.h`; an input's value is `{ file }`, `{ entry }`, either with a `patch` (task 115), `{ hex }` or `{ text }`) | `generation` |
 | `edit` | `edit` | `generation` |
 | `status` | `nodes?` | `generation`, `nodes` |
 | `stats` | | the store's numbers |
@@ -218,7 +223,7 @@ payloads. The engine refuses a Hello of another version: it replies `{ ok: false
 | `closeFile` | `file` | `found` |
 | `docOpen` | `doc` (the page's name for it), `file`, `writable?` | `entries`, `fileSize`, `dead`, `manifest`, `torn`, `truncated`, `scanned`, `ms` |
 | `docCreate` | `doc`, `file` (a new, empty file) | `created` |
-| `docSave` | `doc`, `manifest`, `add?`, `drop?` | `written`, `fileSize`, `dead`, `entries`, `ms` |
+| `docSave` | `doc`, `manifest`, `add?` (`{ name, mask?, from }`: `from` is `{ file }`, `{ doc, entry }`, `{ hex }`, `{ text }`, or `{ file, patch }` / `{ doc, entry, mask?, patch }`, task 115), `drop?` | `written`, `fileSize`, `dead`, `entries`, `ms` |
 | `docCompact` | `doc`, `into`, `file` (an empty file), `manifest`, `add?`, `drop?` | as `docSave`; `into` is then open |
 | `docExport` | `doc`, `entry`, `mask?`, `file` | `written`, `ms`: the entry unmasked into the file |
 | `docInfo`, `docClose` | `doc` | as `docOpen`'s entries; `found` |

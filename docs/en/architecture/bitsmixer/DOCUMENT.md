@@ -196,7 +196,21 @@ Schema and codec: `src-shared/typescript/format/bitsmixer/` (zod/mini, no app im
     BinEye instead. Everything else is written as version 1, so a sheet whose Input nodes are hex
     or UTF-8 text opens in task 112's and 113's builds as before.
   - `embedded`: `form` is the editor's mode and `encoding` its encoding; the bytes are in the
-    entry, so these never change them (no version 2).
+    entry, so these never change them.
+  - **`patch`** (task 115, on `embedded` only): a large value's edits since its entry was written,
+    as a patch over the entry ("The patch", below). Such a source is **`kindVersion` 2**: a reader
+    without patches (task 114's) shows it as needing a newer BinEye rather than read the entry
+    without its edits; a patch on version 1 fails the document (`invalidValue`). `size` is the
+    patched value's. Without a patch the source is written as version 1. A saved file never has
+    one (the fold, below); a working copy may.
+
+    ```jsonc
+    { "id": "src-6", "kind": "data", "kindVersion": 2, "mode": "embedded", "form": "hex",
+      "size": 10485761, "entry": "sources/src-6/1.bin", "masking": { "seed": "…" },
+      "patch": [ { "at": 10, "delete": 2, "hex": "" },
+                 { "at": 5218501, "delete": 1, "hex": "a5" },
+                 { "at": 10485664, "delete": 0, "hex": "c0ffee" } ] }
+    ```
   - An encoding this build doesn't have (a newer BinEye's code page) leaves the source
     `unsupported-here` ("needs a newer BinEye"), written back as it was.
 - **Ids** (the document's, sheets', nodes', sources') are 1..64 letters, digits, `.`, `_`, `-`.
@@ -224,7 +238,9 @@ Schema and codec: `src-shared/typescript/format/bitsmixer/` (zod/mini, no app im
 Jest: `format/bitsmixer/manifest.test.ts` (every kind, the opaque ones, a round trip with unknown
 fields, the newer version, the refusals, ids, edges, the detection; task 114: an Input's text in
 UTF-16 LE as version 2, `view`, an embedded value's encoding, the node's size; fix 1: an Input's
-`origin`, with and without a path, an old sheet without one, one that isn't an object) and the app's
+`origin`, with and without a path, an old sheet without one, one that isn't an object; task 115: a
+patch as version 2, kept as written, refused on version 1 or in the wrong shape, a version 3 opaque)
+and the app's
 `document/manifest-glue.test.ts` (the sheet to the manifest and back, unknown parts kept) and
 `input-editor/input-value.test.ts` (an Input's bytes to the manifest's forms and back).
 
@@ -248,8 +264,9 @@ a link to it). An Input node's *Load file…* always copies the file in, up to 1
 
 **Embedded bytes never cross to the page:** the engine copies them from the file the host opened
 (or another container's entry) into the container (`docSave`'s `add`), and reads them back in place
-(an input `{ entry: { doc, name, mask } }`). Only typed bytes come from the page (they were typed
-there). Until its entry is written, a new embedded source reads from the picked file.
+(an input `{ entry: { doc, name, mask } }`, with a `patch` over it when a large Input value has
+edits: "The patch"). Only typed bytes come from the page (they were typed there). Until its entry
+is written, a new embedded source reads from the picked file.
 
 ### The linked reference (2.2)
 
@@ -295,6 +312,67 @@ permission is `prompt` (`needs-permission`). Firefox and Safari have no handles:
 the picked `File` for the session, and is `unsupported-here` ("Pick the file again") after a
 reload. Firefox copies a picked linked file into the origin's private file system at once (its
 `File` reads changed bytes under stale metadata); Safari doesn't need to.
+
+## The patch (task 115)
+
+A large Input value is edited as a **patch over its entry** (UI.md, "The value the editor holds"):
+an edit sends a few bytes to the engine, never the value again. The engine reads the patched value
+in place (`core/patch.h`: `PatchedSource` over the base, no copy). The same patch is the manifest's
+`patch` (above), the engine's input value and a document write's source. **These rules are the one
+text both languages follow:** the engine's `session.cpp` `patchOf` and `core/patch.cpp`
+`patchProblem`, and the page's `input-editor/patched-bytes.ts` `patchProblem`, refuse with the same
+words, and both run `src-shared/cpp/engine/tests/patch-vectors.json` (32 cases: results and
+refusals, word for word).
+
+- **The form:** an array of pieces `{ "at", "delete", "hex" }`, in the base's offsets:
+  - `at`: where, in the base (a whole number, at most the base's size);
+  - `delete`: how many base bytes are removed there (a whole number; 0 for an insert);
+  - `hex`: the bytes put there, as hex digits, either case (empty for a pure delete).
+
+  The patched value is the base with each piece applied: the base's bytes up to `at`, the piece's
+  bytes, then the base again from `at + delete`.
+- **The rules,** checked in this order, the first broken one naming the piece (`patch: piece 3:
+  …`):
+  1. the form, piece by piece: an object with all three fields (`not { at, delete, hex }`), `at`
+     and `delete` whole numbers, `hex` a string; the bytes so far at most 1 MiB (`the patch's
+     bytes pass 1 MiB`), counted before they're decoded; `hex` an even number of hex digits;
+  2. then each piece against the base and the one before it: `at` within the base (`at is past the
+     base's end`), `at + delete` too (`delete goes past the base's end`), something changed
+     (`delete` > 0 or bytes; else `changes nothing`), and after the piece before it: not at the
+     same `at` (`at the same offset as the one before`: two pieces at one place are merged by the
+     page), not before it (`unsorted`), not inside what it deletes (`overlaps the one before`).
+     Back to back (`at` = the one before's `at + delete`) is fine.
+  3. An empty patch is the base itself (the same cache key).
+- **Limits:** at most 1 MiB of bytes in all (`kPatchMaxBytes`), so the commands stay well under
+  the protocol's 16 MiB frame. The page folds long before (4 KiB), and folds a larger patch (a
+  paste of MiBs) in steps.
+- **As an input:** `{ entry: { doc, name, mask? }, patch }` or `{ file, patch }`. A patch over
+  anything else (`{ hex }`, `{ text }`) is refused. Its cache key is the base's (the entry's token,
+  the file's stamp) and BLAKE3 of the patch's canonical form (per piece: `at`, `delete` and the byte
+  count as 8-byte little-endian numbers, then the bytes): the same base and patch, however the JSON
+  wrote them, hit the cache; another patch misses it.
+- **As a document write** (`docSave` and `docCompact`'s `add`): `from: { doc, entry, mask?, patch }`
+  or `from: { file, patch }`. The engine copies the base's unchanged stretches and the patch's bytes
+  into the new entry; the page never reads the value. A masked base entry is read through its
+  `mask`, and the new entry is written under its own (`add`'s `mask`), as `{ file }` is.
+- **The fold** (`document.ts` `fold`): the patched value written into a new entry by the engine
+  (`from: { doc, entry, mask, patch }`, or `{ file, patch }` while the loaded file isn't copied
+  yet), and the source then names it with no patch (version 1). It happens:
+  - at the document's write (300 ms after a change) when the patch passes **4 KiB of bytes** (the
+    line of inline typed bytes) **or 1024 pieces** (deletes add no bytes, but each piece is manifest
+    text);
+  - at every **Save** and **Save As**, and before *Save the data as a file*: a saved file never has
+    a patch. The Input editors commit what waits on their delay first;
+  - **in steps** for a patch past 1 MiB: its first MiB (`splitPatch`, a piece cut where the MiB
+    ends), the rest kept as a patch over the new entry, folded at the next write.
+
+  An edit made while a fold is written keeps the source as the edit left it: the new entry isn't
+  used, and the next write folds again.
+- **Proven** (task 115): the engine's tests, native and WebAssembly (the vectors as inputs over a
+  file and a masked entry and as document writes, with sizes and CRCs; every window size from 1 to
+  72 bytes and more across the pieces' edges; the refusals; the cache; a run through Reverse and
+  Base64 decode), Python's `zipfile` `testzip` on the containers written, and the app on the web,
+  the desktop and VS Code (the task 115 report).
 
 ## Saving per host (5.4)
 

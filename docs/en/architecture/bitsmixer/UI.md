@@ -334,8 +334,9 @@ didn't change by a pixel (screenshots before and after, 100 % and 200 %, view, h
 | One line, the font sized to fit | Many rows in the hex view's font (12 px monospace), the field as tall as the value up to the node's height | |
 
 A quiet line under the field says what needs saying: the paste hint, bytes not valid in the
-encoding, characters it can't hold (in red, the frame too), a large value being written, a value
-this host can't edit, and insert mode while typing in Hex (the caret is a bar then, not a box).
+encoding, characters it can't hold (in red, the frame too), a large edit past the engine's 1 MiB
+waiting for its fold (task 115), and insert mode while typing in Hex (the caret is a bar then, not a
+box).
 
 **The encoding menu** opens the way the app's other menus do (Joy's `Dropdown`, the trigger from
 Base's `useMenuButton`): it closes on a pick, on Escape (the focus back on its chip) and on a
@@ -406,20 +407,40 @@ own close on blur isn't enough: a press outside closes it too (`encoding-chip.ts
 #### The value the editor holds (`use-input-bytes.ts`, `patched-bytes.ts`)
 
 - **Up to 1 MiB, in memory:** typed bytes from the manifest, or an entry (a loaded file, typed bytes
-  past 4 KiB) read once from the engine. When the document moves typed bytes past 4 KiB into an
-  entry, the editor keeps what it holds (the bytes are the same).
-- **Past 1 MiB, in windows:** the editor draws the engine's 64 KB windows of the node's own value
-  (`useHexWindows`, as the hex view), and its edits are a piece table over them: the base stays in
-  the engine, the edits are a few bytes here, and the editor never holds the value as text. 300 ms
-  after the last edit, the value is written into a file of the origin's private file system (the
-  web, VS Code): the unchanged stretches from the engine a MiB at a time, the edits between them.
-  That file becomes the source's new entry, as *Load file…* does, and the edits start again from
-  it. A start sweeps the last session's files (`web-storage.ts` `sweepEdits`). Measured (Chrome
-  Beta, 10 MiB): shown 0.66 s after the load began, an edit in the middle committed 2.78 s
-  after it (the scroll, the click and the typing included); Save 114 ms.
-- **The desktop** can't write such a file: its host gives the page no file of its own, and the
-  engine has no input that is a patch over an entry. There a value over 1 MiB is shown and
-  scrolled, read-only, and the line under it says so (see the task 114 report).
+  past 4 KiB) read once from the engine. Each edit is committed as `{ hex }` (at once up to 4 KiB,
+  else 300 ms after the last edit); past 4 KiB the document moves it into an entry. When it does,
+  the editor keeps what it holds (the bytes are the same).
+- **Past 1 MiB, in windows, as a patch** (task 115), the same on every host:
+  - The editor draws the engine's 64 KB windows of the node's own value (`useHexWindows`, as the
+    hex view). Its edits are a piece table over the value's **entry** (`PatchedBytes`). The base
+    stays in the engine; the edits are a few bytes here. The editor never holds the value as text.
+  - **300 ms after the last edit** the piece table's `toPatch()` goes to the source: the manifest
+    keeps it as the source's `patch` (`kindVersion` 2), and the engine gets `{ entry, patch }`
+    (DOCUMENT.md, "The patch"). An edit is a few bytes sent, never the value written again. The
+    document's own write (300 ms later) puts the manifest in the working copy, so a crash loses
+    at most those 300 ms, as for any change.
+  - **The windows are of the value the engine has:** the patch it last accepted, applied. So the
+    editor reads a base byte at its place in that value (`baseStretches`, `valueOffsetOf`, from
+    the engine's own copy of the node's value, `runtime.engineInput`). It takes a new patch's
+    places only once the windows were read again after the engine took it (the windows' `epoch`).
+    Meanwhile it keeps the base bytes it has read, 4 KiB blocks up to 1 MiB: an entry never
+    changes, so a commit shows no stale or missing bytes. A paste past 1 MiB, which the engine
+    refuses, keeps the engine on the value it had, and the editor's places with it, until the
+    fold.
+  - **The fold** (DOCUMENT.md): past 4 KiB of edits (or 1024 pieces), and at every Save, the
+    document has the engine write the patched value into a new entry, and the source names it
+    with no patch. The editor's commit waiting on its delay goes first (`onInputFlush`); the
+    editor then starts again over the new entry, with the same bytes.
+  - Measured (task 115, 10 MiB, a byte typed over in the middle, a hex monitor on the Input gone to
+    it): **from the second digit's key to the monitor showing the byte, 361 ms** in Chrome Beta and
+    349 ms in the desktop app: the 300 ms delay and about 50–60 ms more. The monitor went from the
+    old byte to the new in one frame, with no frame of missing bytes. Task 114's way took 2.78 s from
+    the load's start to the commit, with the scroll, the click and the typing in between: each
+    commit read the whole value and wrote it into a private file.
+  - Before task 115 the web and VS Code wrote each commit's whole value into a file of the
+    origin's private file system (`edit-*.bin`), and the desktop showed such a value read-only. Those
+    files are gone; a start still sweeps the ones task 114's builds left (`web-storage.ts`
+    `sweepEdits`, until BitsMixer's first release).
 
 #### What the hex view would need for editing
 
@@ -430,9 +451,10 @@ The hex monitor shows any node's value; editing it is editing the source it come
   they are, and offer to edit them at their source.
 - The editor's parts are ready for it: the renderer draws the caret and the selection, the model
   and the piece table are the view's windows plus a patch.
-- The engine needs an input that is a patch over an entry or a file (`{ entry, patch: [...] }`), so
-  an edit is a few bytes sent, not the value written again: the same input the desktop needs for
-  large Input values. Saving it would then copy the entry with its patch applied.
+- **The engine part is done** (task 115): an input that is a patch over an entry or a file
+  (`{ entry | file, patch }`), so an edit is a few bytes sent, and its fold into a new entry
+  (`add` from `{ doc, entry, patch }` or `{ file, patch }`), which Save does. The Input node's
+  large values use both. What's left is the monitor's side.
 - The monitor's own state (its scroll, its selection, the selection's *Selection* port, 2.5) would
   be the caret's, and its Go to would move the caret.
 
@@ -587,7 +609,9 @@ the new graph), `sheet-store.test.ts` (nodes, validity, wired parameters, the en
 merge), `hex-windows.test.ts` (windows for a scroll, a jump, a resize, the end; offsets; the
 scrollbar; the LRU), `status-model.test.ts` (the states and their priority), `picker-search.test.ts`,
 `format.test.ts`, the controls' `bytes-value.test.ts` and `segmented.test.tsx`; task 114's
-`input-editor/` tests (`patched-bytes.test.ts`: overwrite, insert, delete, a windowed base;
+`input-editor/` tests (`patched-bytes.test.ts`: overwrite, insert, delete, a windowed base; task
+115: the engine's `patch-vectors.json` word for word, random edits to a patch and back, the fold
+in steps, a base offset's place in the value;
 `hex-edit-model.test.ts`: nibbles, insert, Backspace and Delete, the selection, moves, paste;
 `paste.test.ts`: the hex forms and plain text; `input-value.test.ts`: the manifest's forms;
 `encoding-chip.test.tsx`: the menu closes on a press outside it, on Escape and on a pick) and
