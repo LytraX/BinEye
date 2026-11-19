@@ -1,21 +1,18 @@
 /**
- * The document's toolbar, in Words' toolbar's look (New, Open, Save, Save as, and the name at the
- * right with a star while the file lacks changes): the same row in both tools. The web adds a
+ * The document's toolbar: the app's file row (`ui/file-toolbar`, Words' too: New, Open, Save,
+ * Save as, and the name at the right with a star while the file has changes). The web adds a
  * quiet mark, "Saved in the browser, not in the file", until the sheet is saved to a file
  * (bitsmixer-sources.md 5.4); a long save shows its progress; a refusal (an Open of a damaged or
  * newer sheet) is one line under the row, dismissed with its ×.
  */
-import {
-  Box,
-  Button,
-  ButtonGroup,
-  IconButton,
-  LinearProgress,
-  Tooltip,
-  Typography,
-} from '@mui/joy';
+import { Box, Tooltip, Typography } from '@mui/joy';
 import { useTranslation } from 'react-i18next';
 import { useDialogSystem } from '@shared/ui/dialog-system';
+import {
+  FileToolbar,
+  FileToolbarMessage,
+  FileToolbarProgress,
+} from '@ui/file-toolbar/file-toolbar';
 import { docErrorText, documents } from './document';
 import { useDocStore } from './doc-store';
 import { openDocumentDialog } from './open';
@@ -68,6 +65,20 @@ export function DocBar() {
     });
   };
 
+  const below = (
+    <>
+      {progress && <FileToolbarProgress done={progress.done} total={progress.total} />}
+      {message && (
+        <FileToolbarMessage
+          kind={message.kind === 'error' ? 'error' : 'info'}
+          text={message.text}
+          onClose={() => useDocStore.getState().set({ message: null })}
+          data={{ 'data-bm-doc-message': '' }}
+        />
+      )}
+    </>
+  );
+
   // VS Code owns the file (its tab, Save, Save As, Revert): only a long copy or save's progress and
   // a message show, and the bar takes no room otherwise (VSCODE.md)
   if (documents.host === 'vscode') {
@@ -86,139 +97,82 @@ export function DocBar() {
             </Typography>
           </Box>
         )}
-        {progress && (
-          <LinearProgress
-            determinate
-            size="sm"
-            value={(progress.done / Math.max(1, progress.total)) * 100}
-            sx={{ '--LinearProgress-radius': 0 }}
-          />
-        )}
-        {message && (
-          <div
-            className={message.kind === 'error' ? styles.error : styles.info}
-            data-bm-doc-message
-          >
-            <span>{message.text}</span>
-            <IconButton
-              size="sm"
-              variant="plain"
-              color="neutral"
-              aria-label={t('ui.close')}
-              onClick={() => useDocStore.getState().set({ message: null })}
-            >
-              ×
-            </IconButton>
-          </div>
-        )}
+        {below}
       </div>
     );
   }
 
+  const marks = (
+    <>
+      {busy && (
+        <Typography level="body-xs" sx={{ color: 'text.tertiary' }} data-bm-doc-busy={busy}>
+          {progress
+            ? t('tools.bitsmixer.document.progress', {
+                done: formatSize(progress.done),
+                total: formatSize(progress.total),
+              })
+            : t(`tools.bitsmixer.document.${busy}`)}
+        </Typography>
+      )}
+      {web && dirty && !busy && (
+        <Tooltip variant="plain" title={t('tools.bitsmixer.document.savedInBrowserHint')}>
+          <span className={styles.browserMark} data-bm-saved-in-browser>
+            <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden>
+              <rect x="1" y="2" width="10" height="8" rx="1.5" fill="none" stroke="currentColor" />
+              <path d="M1 4.5h10" stroke="currentColor" />
+            </svg>
+            {t('tools.bitsmixer.document.savedInBrowser')}
+          </span>
+        </Tooltip>
+      )}
+    </>
+  );
+
   return (
-    <div className={styles.root} data-bm-docbar>
-      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <ButtonGroup
-          variant="plain"
-          size="sm"
-          sx={{ m: '1px', '--joy-fontWeight-lg': 'normal', '--ButtonGroup-radius': 0 }}
-        >
-          <Button
-            data-bm-doc="new"
-            disabled={hostOff}
-            onClick={run(async () => {
-              if (await confirmLeave()) await documents.newDocument();
-            })}
-          >
-            {t('ui.new')}
-          </Button>
-          <Button
-            data-bm-doc="open"
-            disabled={hostOff}
-            onClick={run(async () => {
-              if (await confirmLeave()) await openDocumentDialog();
-            })}
-          >
-            {t('ui.open')}
-          </Button>
-          <Button
-            data-bm-doc="save"
-            disabled={!dirty || busy !== null || reopen || hostOff}
-            onClick={run(() => documents.save())}
-          >
-            {t('ui.save')}
-          </Button>
-          <Button
-            data-bm-doc="saveAs"
-            disabled={busy !== null || reopen || hostOff}
-            onClick={run(() => documents.saveAs())}
-          >
-            {t('ui.saveAs')}
-          </Button>
-        </ButtonGroup>
-        <Box sx={{ mr: 1, display: 'flex', alignItems: 'center', gap: 1.5, minWidth: 0 }}>
-          {busy && (
-            <Typography level="body-xs" sx={{ color: 'text.tertiary' }} data-bm-doc-busy={busy}>
-              {progress
-                ? t('tools.bitsmixer.document.progress', {
-                    done: formatSize(progress.done),
-                    total: formatSize(progress.total),
-                  })
-                : t(`tools.bitsmixer.document.${busy}`)}
-            </Typography>
-          )}
-          {web && dirty && !busy && (
-            <Tooltip variant="plain" title={t('tools.bitsmixer.document.savedInBrowserHint')}>
-              <span className={styles.browserMark} data-bm-saved-in-browser>
-                <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden>
-                  <rect
-                    x="1"
-                    y="2"
-                    width="10"
-                    height="8"
-                    rx="1.5"
-                    fill="none"
-                    stroke="currentColor"
-                  />
-                  <path d="M1 4.5h10" stroke="currentColor" />
-                </svg>
-                {t('tools.bitsmixer.document.savedInBrowser')}
-              </span>
-            </Tooltip>
-          )}
-          <Tooltip
-            variant="plain"
-            title={path ?? (dirty && !web ? t('tools.bitsmixer.document.unsaved') : name)}
-          >
-            <Typography level="title-sm" sx={{ color: 'text.tertiary' }} noWrap data-bm-doc-name>
-              {name}
-              {dirty ? '*' : ''}
-            </Typography>
-          </Tooltip>
-        </Box>
-      </Box>
-      {progress && (
-        <LinearProgress
-          determinate
-          size="sm"
-          value={(progress.done / Math.max(1, progress.total)) * 100}
-          sx={{ '--LinearProgress-radius': 0 }}
-        />
-      )}
-      {message && (
-        <div className={message.kind === 'error' ? styles.error : styles.info} data-bm-doc-message>
-          <span>{message.text}</span>
-          <IconButton
-            size="sm"
-            variant="plain"
-            color="neutral"
-            aria-label={t('ui.close')}
-            onClick={() => useDocStore.getState().set({ message: null })}
-          >
-            ×
-          </IconButton>
-        </div>
-      )}
-    </div>
+    <FileToolbar
+      className={styles.root}
+      data={{ 'data-bm-docbar': '' }}
+      buttons={[
+        {
+          key: 'new',
+          label: t('ui.new'),
+          disabled: hostOff,
+          data: { 'data-bm-doc': 'new' },
+          onClick: run(async () => {
+            if (await confirmLeave()) await documents.newDocument();
+          }),
+        },
+        {
+          key: 'open',
+          label: t('ui.open'),
+          disabled: hostOff,
+          data: { 'data-bm-doc': 'open' },
+          onClick: run(async () => {
+            if (await confirmLeave()) await openDocumentDialog();
+          }),
+        },
+        {
+          key: 'save',
+          label: t('ui.save'),
+          disabled: !dirty || busy !== null || reopen || hostOff,
+          data: { 'data-bm-doc': 'save' },
+          onClick: run(() => documents.save()),
+        },
+        {
+          key: 'saveAs',
+          label: t('ui.saveAs'),
+          disabled: busy !== null || reopen || hostOff,
+          data: { 'data-bm-doc': 'saveAs' },
+          onClick: run(() => documents.saveAs()),
+        },
+      ]}
+      name={name}
+      dirty={dirty}
+      nameHint={path ?? (dirty && !web ? t('tools.bitsmixer.document.unsaved') : name)}
+      nameData={{ 'data-bm-doc-name': '' }}
+      marks={marks}
+    >
+      {below}
+    </FileToolbar>
   );
 }

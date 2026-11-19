@@ -1,0 +1,18 @@
+// The file row's message line (file-toolbar.tsx): an error in red, a note in the secondary text
+.error,
+.info {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 4px 2px 12px;
+  font-size: 0.8125rem;
+}
+
+.error {
+  color: #f87171;
+}
+
+.info {
+  color: var(--joy-palette-text-secondary);
+}

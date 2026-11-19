@@ -29,7 +29,7 @@ src-app/features/tools/bitsmixer/
     vscode-host.ts       VS Code: the page's side of the extension's messages (VSCODE.md)
     vscode-pick.ts       VS Code: a file from the extension's dialog, a link's copy
     open.ts              the open dialog and the host's open requests
-    doc-bar.tsx          the toolbar
+    doc-bar.tsx          the toolbar (the app's file row, ui/file-toolbar/)
   engine/
     ops.ts               the ops this build knows (specs and texts), their texts and errors in words
     engine-client.ts     the one BmClient: started at the first need, on the desktop's or the worker's transport
@@ -514,10 +514,15 @@ engine opens only what the host opened, so there the open dialog stays the way i
 
 ## The document's toolbar
 
-`document/doc-bar.tsx`, over the picker and the sheet, in Words' row: *New*, *Open*, *Save*, *Save
-As*, the document's name with a star while the file lacks changes, a save's progress, and its
-message, always in words (`docErrorText`): a container's refusal by its code, a host's or the
-engine's by theirs (`engine-gone`, `not-approved`, `not-found`, `open-failed`, ...), anything else
+`document/doc-bar.tsx`, over the picker and the sheet: the app's file row (`ui/file-toolbar/`, task
+114 fix 1), the one Words' main toolbar is too. *New*, *Open*, *Save*, *Save As*, the document's
+name with a star while the file has changes and its path on hover; BitsMixer puts its marks before
+the name (a save's progress in words, "Saved in the browser") and its lines under the row (the
+progress bar, the message). The separators between the buttons are the theme's dark outline
+(`neutral-outlinedDisabledBorder`) in every state: Joy drew that one only between two disabled
+buttons (a save running, a host that doesn't match) and the lighter outline elsewhere, so the two
+tools' rows looked different. The message is always in words (`docErrorText`): a container's
+refusal by its code, a host's or the engine's by theirs (`engine-gone`, `not-approved`, `not-found`, `open-failed`, ...), anything else
 as "That didn't work. The details are in the log." The error's own text goes to the log (task 114:
 "this desktop host opens no documents" reached the toolbar as it was).
 

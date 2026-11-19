@@ -1,4 +1,4 @@
-// The document's toolbar: Words' toolbar row, with BitsMixer's marks
+// The document's toolbar: the app's file row (ui/file-toolbar), with BitsMixer's marks
 .root {
   flex: none;
   border-bottom: 1px solid var(--joy-palette-divider);
@@ -16,22 +16,4 @@
   font-size: 0.75rem;
   white-space: nowrap;
   cursor: default;
-}
-
-.error,
-.info {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 2px 4px 2px 12px;
-  font-size: 0.8125rem;
-}
-
-.error {
-  color: #f87171;
-}
-
-.info {
-  color: var(--joy-palette-text-secondary);
 }
