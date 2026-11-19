@@ -147,6 +147,15 @@ DOCUMENT.md); what isn't the manifest's (a drag under way, a hovered port) isn't
 - A monitor keeps its size. An opaque node keeps what the file had, unchanged (`extra`).
 - Fields the app doesn't know, on any node, are kept in `extra` and written back.
 
+**The view controls** (task 114 fix 1): a slim row over the sheet, at the right of the picker, as
+Words' calculator toolbar has them under its file row: *Reset Zoom*, *Center & Fit*, *Drag Lock*
+and the zoom in % (the sheet's settled zoom, `viewport.zoom`). They're the node canvas's
+(`features/node-canvas/ui/view-controls.tsx`), shared with Words. Drag Lock (dragging the sheet's
+empty ground pans it; off, only with Space held) is BitsMixer's setting, on by default
+(`store/bm-settings.ts`, `tool-bitsmixer-settings`, formats/OTHER_PERSISTED_DATA.md). Words'
+Export doesn't come along: BitsMixer has no sheet export yet. The sheet's notices (top left) and
+the minimap (bottom right) are inside the canvas, under the row.
+
 **The source store** (`source-store.ts`, task 112) holds each source: its reference (the
 manifest's, written back as it was read), its state (DOCUMENT.md, "The states"), what the engine
 reads for it (`{ file }` or `{ entry }`, or nothing while it isn't ready), its resolved path, and

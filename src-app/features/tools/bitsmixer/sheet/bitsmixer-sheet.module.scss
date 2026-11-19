@@ -8,6 +8,17 @@
   flex-direction: column;
 }
 
+// The view controls' row over the sheet (Words' calculator toolbar's ground and rule, slimmer)
+.viewBar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 8px;
+  background-color: var(--joy-palette-background-level1);
+  border-bottom: 1px solid var(--joy-palette-divider);
+}
+
 // The engine notice: a quiet line at the canvas's bottom-left, clear of the minimap
 .notice {
   position: absolute;

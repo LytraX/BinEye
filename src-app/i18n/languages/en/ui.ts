@@ -21,4 +21,10 @@ export default {
   reset: 'Reset',
   clear: 'Clear',
   none: 'None',
+  // A node sheet's view controls (features/node-canvas/ui/view-controls.tsx)
+  viewControls: {
+    resetZoom: 'Reset Zoom',
+    centerFit: 'Center & Fit',
+    dragLock: 'Drag Lock',
+  },
 };

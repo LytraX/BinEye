@@ -1,0 +1,65 @@
+/**
+ * `tool-bitsmixer-settings` (formats/OTHER_PERSISTED_DATA.md; task 114 fix 1): Drag Lock on by
+ * default, read once when the module loads, written 100 ms after a change; an unreadable value is
+ * kept under an unreadable key and the defaults are used.
+ */
+const KEY = 'tool-bitsmixer-settings';
+
+type SettingsModule = typeof import('./bm-settings');
+
+async function load(): Promise<SettingsModule> {
+  let settings: SettingsModule | undefined;
+  await jest.isolateModulesAsync(async () => {
+    settings = await import('./bm-settings');
+  });
+  if (!settings) throw new Error('settings did not load');
+  return settings;
+}
+
+const unreadableKeys = () =>
+  Object.keys(localStorage).filter(key => key.startsWith(`${KEY}.unreadable.`));
+
+// A module, so its names are its own (the module is imported fresh in each test, by `load`)
+export {};
+
+beforeEach(() => localStorage.clear());
+afterEach(() => jest.useRealTimers());
+
+describe('BitsMixer settings', () => {
+  it('has Drag Lock on when nothing is stored, and writes nothing until a change', async () => {
+    const { useBmSettings } = await load();
+    expect(useBmSettings.getState().sheet).toEqual({ dragLock: true });
+    expect(localStorage.length).toBe(0);
+  });
+
+  it('reads a stored value; a missing setting has its default', async () => {
+    localStorage.setItem(KEY, JSON.stringify({ sheet: { dragLock: false } }));
+    expect((await load()).useBmSettings.getState().sheet.dragLock).toBe(false);
+    localStorage.setItem(KEY, JSON.stringify({ sheet: {} }));
+    expect((await load()).useBmSettings.getState().sheet.dragLock).toBe(true);
+    localStorage.setItem(KEY, JSON.stringify({ sheet: { dragLock: 'no' } }));
+    expect((await load()).useBmSettings.getState().sheet.dragLock).toBe(true);
+  });
+
+  it.each([
+    ['not JSON', 'not json'],
+    ['not an object', '42'],
+    ['an array', '[]'],
+    ['a sheet that is not an object', '{"sheet":5}'],
+  ])('%s: kept under the unreadable key, the defaults are used', async (_name, raw) => {
+    localStorage.setItem(KEY, raw);
+    expect((await load()).useBmSettings.getState().sheet).toEqual({ dragLock: true });
+    expect(unreadableKeys()).toHaveLength(1);
+    expect(localStorage.getItem(unreadableKeys()[0])).toBe(raw);
+    expect(localStorage.getItem(KEY)).toBe(raw);
+  });
+
+  it('writes a change 100 ms after it', async () => {
+    jest.useFakeTimers();
+    const { useBmSettings } = await load();
+    useBmSettings.getState().setSheetSetting('dragLock', false);
+    expect(localStorage.getItem(KEY)).toBeNull();
+    jest.advanceTimersByTime(100);
+    expect(JSON.parse(localStorage.getItem(KEY) ?? 'null')).toEqual({ sheet: { dragLock: false } });
+  });
+});

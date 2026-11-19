@@ -53,6 +53,23 @@ valtio with `valtio-persist`; the stored data and the timing are the same).
 Before 2.0, an unreadable value made valtio-persist's `persist()` reject, so the module's
 top-level `await` threw and the app didn't start.
 
+## BitsMixer settings: `tool-bitsmixer-settings` (task 114 fix 1)
+
+`src-app/features/tools/bitsmixer/store/bm-settings.ts`: a small zustand store, kept and written as
+Words' settings are (above: the same storage per host, 100 ms after a change, nothing until the
+first change, read once when the module loads).
+
+```json
+{ "sheet": { "dragLock": true } }
+```
+
+- `sheet.dragLock`: the sheet's Drag Lock (dragging the empty ground pans it), `true` by default.
+- Read per setting, not by a spread: a stored `sheet` without a setting, or with one of the wrong
+  type, reads that setting's default.
+- **Unreadable values:** not JSON, not an object, or a `sheet` that isn't an object: the raw value
+  is copied to `tool-bitsmixer-settings.unreadable.<ISO timestamp>` (`keepUnreadable`, as Words'),
+  and the defaults are used.
+
 ## Theme
 
 MUI Joy's `CssVarsProvider` (`src-app/app.tsx`, `defaultMode="dark"`) keeps its own keys in

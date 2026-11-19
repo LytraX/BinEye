@@ -19,8 +19,10 @@ import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context
 import { edgesByReceiver } from '@features/node-canvas/graph/edges';
 import type { ConnectionState } from '@features/node-canvas/canvas/connection-state';
 import { NodeCanvasMinimap } from '@features/node-canvas/minimap/node-canvas-minimap';
+import { ViewControls, ZoomChip } from '@features/node-canvas/ui/view-controls';
 import type { MinimapNodes } from '@features/node-canvas/minimap/use-node-canvas-minimap';
 import { useSheetStore } from '../store/sheet-store';
+import { useBmSettings } from '../store/bm-settings';
 import type { BmUiNode } from '../store/types';
 import { OpNode } from '../nodes/op-node';
 import { FileNode } from '../nodes/file-node';
@@ -117,6 +119,7 @@ export function BitsMixerSheet() {
   const hoveredPortKey = useSheetStore(s => s.hoveredPortKey);
   const spacePressed = useSheetStore(s => s.spacePressed);
   const settledZoom = useSheetStore(s => s.viewport.zoom);
+  const dragLock = useBmSettings(s => s.sheet.dragLock);
 
   const zIndexes = useMemo(() => new Map(zStack.map((id, i) => [id, i])), [zStack]);
   const activePortKey =
@@ -205,6 +208,14 @@ export function BitsMixerSheet() {
       onDragLeave={onDragLeave}
       onDrop={onDrop}
     >
+      {/* The view controls, as Words' calculator toolbar has them (no Export: no sheet export yet) */}
+      <div className={styles.viewBar} data-bm-view-bar>
+        <ViewControls
+          dragLock={dragLock}
+          onDragLockChange={on => useBmSettings.getState().setSheetSetting('dragLock', on)}
+        />
+        <ZoomChip zoom={settledZoom} />
+      </div>
       <NodeCanvas
         nodes={nodes}
         edges={edges}
@@ -213,7 +224,7 @@ export function BitsMixerSheet() {
         background={BACKGROUND}
         renderScale={settledZoom}
         spacePressed={spacePressed}
-        dragLock
+        dragLock={dragLock}
         connectionState={connectionState}
         containerRef={containerRef}
         onSpacePressedChange={handleSpacePressedChange}

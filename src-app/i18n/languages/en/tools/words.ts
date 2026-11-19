@@ -41,9 +41,6 @@ export default {
   // Which rows (word sizes) a number sheet shows (stored as `numberDefinitions`)
   numberRows: 'Rows',
   calculator: {
-    resetZoom: 'Reset Zoom',
-    centerFit: 'Center & Fit',
-    dragLock: 'Drag Lock',
     export: 'Export',
     exportAsSvg: 'Export as SVG…',
     exportAsPng: 'Export as PNG…',
