@@ -24,7 +24,10 @@ src-app/features/tools/bitsmixer/
     doc-store.ts         the toolbar's state: the name, changes, a save under way, its message
     manifest-glue.ts     the sheet and the sources as the manifest, and back
     links.ts             linked sources: resolving, focus checks, the states' actions
-    web-storage.ts       the web's OPFS working copies and its kept file handles (IndexedDB)
+    web-storage.ts       the web's OPFS working copies and its kept file handles (IndexedDB);
+                         VS Code's per-editor folders and their sweep
+    vscode-host.ts       VS Code: the page's side of the extension's messages (VSCODE.md)
+    vscode-pick.ts       VS Code: a file from the extension's dialog, a link's copy
     open.ts              the open dialog and the host's open requests
     doc-bar.tsx          the toolbar
   engine/
@@ -70,7 +73,8 @@ The glue and the `.wasm` come from the engine's WebAssembly build (`build-engine
 --target bm-engine-worker`, WEB.md) in `BINEYE_BM_WASM`, by default `build/bm-wasm`. A build
 without them warns and gives `null`: BitsMixer on the web then says its engine isn't in this
 build, and the desktop app, which runs its own engine process, is unaffected. The VS Code build
-leaves them out (the extension opens no BitsMixer yet).
+carries them too since task 113: BitsMixer's editor runs the same worker in its webview
+([VSCODE.md](VSCODE.md)).
 
 The service worker precaches them with the rest of the app (`.wasm` and `.mjs` in its patterns,
 and a cap of 8 MiB a file), so BitsMixer works offline as Words does. The desktop app embeds
@@ -358,9 +362,17 @@ The app's Open (Words' toolbar, the desktop's command line and Finder) reads a f
 and hands a BitsMixer file here (`open-request.ts`): the route changes to BitsMixer, which takes
 the request once mounted.
 
-**Undo** (not built) belongs to the sheet store: the manifest's projection (`manifest-glue.ts`) is
-what changes, so an undo step is a manifest diff, and the working copy's write already follows
-the same changes. Its two buttons go in the toolbar's row after *Save As*.
+**In VS Code** (task 113, [VSCODE.md](VSCODE.md)) VS Code owns the file: its tab and dirty dot,
+Save, Save As, Revert. The toolbar shows only a long copy's or save's progress and its messages,
+and takes no room otherwise; the app's Open, New and the sheet's drop hint aren't there (files come
+from the extension's dialogs).
+
+**Undo** (not built, on any host) belongs to the sheet store: the manifest's projection
+(`manifest-glue.ts`) is what changes, so an undo step is a manifest diff, and the working copy's
+write already follows the same changes. Its two buttons go in the toolbar's row after *Save As*.
+Until then Ctrl+Z does nothing in a sheet, in VS Code too: VS Code's undo needs an edit with its
+own undo, and BitsMixer's edits there are content changes (`CustomDocumentContentChangeEvent`), which
+only mark the document dirty.
 
 ## The canvas's rule
 
@@ -384,6 +396,6 @@ render counts) are scripts in its folder, not CI.
 
 ## Not here yet
 
-Words links, VS Code's custom editor (task 113), the `url` and `clipboard` sources, *Freeze
+Words links, the `url` and `clipboard` sources, *Freeze
 output*, file watchers, format detection and its badge, keyboard insertion and auto layout, undo, iteration, recorders,
 side effects, bypass, the other controls of 4.2, and the monitors other than hex.

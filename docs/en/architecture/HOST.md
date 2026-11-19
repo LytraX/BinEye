@@ -326,15 +326,28 @@ editor's job is to keep every BinEye webview of a document showing that text, an
 app's edits into it without overwriting anyone else's.
 
 The editor, the [New command](#new-documents), the [Documents view](#the-documents-view) and the
-language are all the extension contributes. 1.x also had an "Open App" panel and a BinEye side bar
+language are what the extension contributes for Words. Since task 113 it also opens BitsMixer's
+sheets (`*.bitsmixer.bineye`) in a **binary** custom editor of their own,
+`bineye.bitsmixer.editor`, whose webview runs the app's BitsMixer page and its engine: VS Code
+owns the file's lifecycle, the extension reads and writes it with Node `fs`, and its messages are
+their own ([bitsmixer/VSCODE.md](bitsmixer/VSCODE.md)). Words' editor, its protocol and its
+messages are unchanged. 1.x also had an "Open App" panel and a BinEye side bar
 in the Activity Bar; 2.0 removed the panel, and the side bar's place is a plain document list —
 easy access to the editor, not a second copy of the app.
 
 ### Loading the app
 
 `src-vscode/src/view.ts` gives the webview its HTML (`app-html.ts` writes it; tested without VS
-Code). The extension uses no Node API (`fs`, `path`, …), so it stays possible in vscode.dev; the one
-`process` read is the dev-server switch below, and it is guarded.
+Code). BitsMixer's editor gets the same page with a tag naming its tool and its own CSP
+(bitsmixer/VSCODE.md).
+
+**Node in the extension.** Words' code uses no Node API (`fs`, `path`, …), and keeps it that way;
+the one `process` read on its side is the dev-server switch below, and it is guarded. BitsMixer's
+editor (`src-vscode/src/bitsmixer/`) uses Node `fs`, `path`, `crypto` and `child_process`
+(decision 9 of `bitsmixer-sources.md`): `workspace.fs` reads and writes whole files only and fails
+past 2 GiB, while a sheet's file, its backups and its links are read in pieces and written through a
+flushed temp file. The extension has no `browser` entry, so it doesn't run in vscode.dev today
+either; a web build would need BitsMixer's file side behind `workspace.fs` (files under 2 GiB).
 
 - **Bundled (always, unless the switch is on):** the app built for the extension in
   `src-vscode/dist` ([Building](#building-the-extension)). The entry script and CSS come from the
@@ -408,6 +421,10 @@ Details page (its README) with VS Code's own `extension.open` command — no net
 - **Icon:** `assets/bineye-activitybar.svg`, a monochrome knockout badge (the 1.x glyph with the
   window cut out) using `currentColor`, as the Activity Bar guidelines ask; VS Code renders
   container icons as a mask image, so only its silhouette matters.
+- **BitsMixer's sheets** (task 113): the same glob lists them; a sheet's row has BitsMixer's icon
+  and opens in BitsMixer's editor, any other file Words' (`editorFor` in `documents.ts`, by the
+  file's name). *Open Document…* chooses the editor the same way. "New BitsMixer Sheet" is in the
+  view's menu and its welcome content (bitsmixer/VSCODE.md, "New sheets").
 
 Checked in VS Code Insiders 1.145 (task 57): listing and exclusions in a single- and a multi-root
 workspace, welcome in both base themes, row click, watcher add/delete, Refresh, both New buttons
@@ -592,6 +609,11 @@ editor (`vscode.openWith` with the editor's view type).
   `untitled:<name>` into the root of the current drive (`C:\<name>`). Only
   `openTextDocument({ language, content })` makes an untitled document without one. 1.x and the
   first 2.0 builds used such URIs; the documents hot exit keeps from them keep their URIs.
+
+**"New BitsMixer Sheet"** (`bineye.bitsmixer.newSheet`, task 113) is the other way round: a binary
+custom editor's untitled document comes only from an `untitled:` URI, so it opens one with
+`vscode.openWith`; its first Save is a Save As with VS Code's dialog (bitsmixer/VSCODE.md, "New
+sheets").
 
 The extension contributes the language `bineye-words-session` (alias "BinEye Words Document", the
 file icon), so a `.words.bineye` file opened as text ("Reopen Editor With… > Text Editor") shows

@@ -7,9 +7,9 @@ Task 112 built it, from the design of task 104 (`bitsmixer-sources.md` in the pl
 twelve decisions as recommended).
 
 The engine is [ENGINE.md](ENGINE.md), the desktop host [HOST.md](HOST.md), the web worker
-[WEB.md](WEB.md), the UI [UI.md](UI.md). Not here yet: VS Code's custom editor (task 113), Words
-links, the `url` and `clipboard` kinds, *Freeze output*, `auto-reload` and file watchers, the
-commit slots (decision 1b), undo.
+[WEB.md](WEB.md), VS Code's editor [VSCODE.md](VSCODE.md) (task 113), the UI [UI.md](UI.md). Not
+here yet: Words links, the `url` and `clipboard` kinds, *Freeze output*, `auto-reload` and file
+watchers, the commit slots (decision 1b), undo.
 
 ## The layout
 
@@ -267,6 +267,7 @@ the app's own, appended like any other (a few KB a change). So a crash loses at 
 | --- | --- | --- |
 | the desktop | `<app data>/BinEye/bitsmixer/work/<doc id>.bitsmixer.bineye`, with a note beside it (`<doc id>.json`: the name and the file) | **opened in place** (read and written): its embedded entries are read from it; the working copy holds only the manifest and what was embedded since. **Save** appends to the file (the new entries copied in by the engine, the manifest); **Save As** compacts everything into the new file. The working copy goes once the file has it all |
 | the web | the origin's private file system, `bitsmixer/docs/<doc id>.bitsmixer.bineye`, **always complete** (a picked `File` can't be read again after a reload) | **Open** reads the picked `File` and compacts it into the working copy. **Save** compacts the working copy into a scratch file and writes it into the user's file (Chromium: the File System Access handle, with progress above 256 MiB) or **downloads** it (Firefox, Safari) |
+| VS Code | the webview's private file system, in the editor's own folder (`bitsmixer/vscode/<key>/work-<generation>`): the manifest and what was embedded since the save, as the desktop's; it is also VS Code's backup (its record and side file, VSCODE.md) | **the extension reads** the file with Node `fs`, and the page **copies** it into its folder as the **base**, read in place. **Save** and **Save As**: the page **compacts** the base and the working copy into a file the extension **writes** to a temp file in the target's folder, flushes and renames over the target (no appended save: the container's code runs in the webview's worker). **Revert** copies the file in again. VS Code owns dirty state, the dialogs and hot exit |
 
 - The toolbar is Words' row: *New*, *Open*, *Save*, *Save As*, the name with a star while the file
   lacks changes. The web adds **"Saved in the browser, not in the file"** until Save.
@@ -328,5 +329,12 @@ user's file, an edit and Save appended 7,319 bytes in 6.7 ms (probe D: 5.9 KB, 3
   user's NTLM credentials on a mere open). Network mounts on macOS and Linux aren't told apart.
 - **Hostile containers** are bounded (above); a manifest is parsed only after its size and depth
   are checked, and with its schema.
+- **VS Code** (task 113, VSCODE.md "Links"): the same rules in the extension host, in TypeScript
+  (`src-shared/typescript/bitsmixer/links/rules.ts`, Links.cpp ported, its tests mirroring
+  `bm-links-tests`); approvals in the extension's global storage, keyed by the document's id and its
+  file's real path (an untitled sheet's: its URI), copied by Save As, never by an Open. **Restricted
+  Mode** (7.1 layer 2's other case): every link is `awaiting-approval` whatever the approvals say,
+  nothing is touched, *Allow* is disabled with the reason; trusting the workspace lifts it at once.
+  VS Code itself refuses UNC hosts its setting `security.allowedUNCHosts` doesn't list (`blocked`).
 - Not built: the Mark of the Web (layer 2: a downloaded sheet asks for every link), *Embed all*'s
-  list of paths outside the folder, VS Code's Restricted Mode (113).
+  list of paths outside the folder.

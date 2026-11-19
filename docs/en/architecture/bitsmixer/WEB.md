@@ -7,9 +7,9 @@ engine process (HOST.md). The decisions behind it are task 103's measurements (`
 
 **It ships with the app's web build** since BitsMixer's first UI (task 111): the build bundles the
 worker and copies the engine's glue and `.wasm` (from the engine's WebAssembly build) into `dist/`
-as hashed assets, and the service worker precaches them (UI.md, "The build"). The `.vsix` leaves
-them out until VS Code opens BitsMixer. The self-test still builds into a folder of its own
-(below).
+as hashed assets, and the service worker precaches them (UI.md, "The build"). The `.vsix` carries
+them too since task 113, for BitsMixer's editor in VS Code ([VSCODE.md](VSCODE.md)). The self-test
+still builds into a folder of its own (below).
 
 Not here yet: pthreads and the site's COOP/COEP headers (below), sources beyond the user's local
 files. The document (its working copy in OPFS, Save per browser, the links' handles) is
@@ -111,6 +111,10 @@ runs over it as over the desktop's routes. `maxPiece` is 4 MiB.
   bytes, which the transport keeps for the next worker. Then the files the page opened are given to
   it again under the same ids, before anything else, and the transport emits `started` with the
   worker's number as its `pid`.
+- **Its own messages' ids** (commands, files, cancels, `hello`, `bye`) count from 2^40, apart
+  from the client's request ids (`rid`, from 1): before task 113 a command and a window request
+  could share an id, and so a waiter, and one of them was never answered (a sheet's edits stopped
+  behind a strip's request in VS Code). A second call under an id that's under way is refused.
 - **The worker is gone** after a `fatal` message, an `error` event, or a `terminate()` of the
   transport's. As on the desktop, the `gone` event comes first, then every pending call ends with
   `engine-gone` (`crash`, or `killed` for a terminate). The next call starts a new worker, and the
@@ -208,11 +212,14 @@ worker (14.5.3). So:
   module worker of the first, and imports the second;
 - the `.wasm` is fetched by the page and given as bytes in `hello`;
 - the webview's CSP allows only that: `script-src 'nonce-…' <cspSource> blob: 'wasm-unsafe-eval'`,
-  `worker-src blob:`, `connect-src <cspSource>`. Only the self-test's page has it; the extension's
-  own editors keep theirs.
+  `worker-src blob:`, `connect-src <cspSource>`. The self-test's page and BitsMixer's editor have
+  it (VSCODE.md); Words' editor keeps its own.
 
 OPFS and its sync access handles work in the webview, and the VS Code webview runs the same
 single-threaded build.
+
+BitsMixer's editor in VS Code (its document, saving, backups, links and trust) is
+[VSCODE.md](VSCODE.md).
 
 **VS Code's files: the extension reads the file, and the page copies it into OPFS.** The worker's
 reads are synchronous (one thread), so the extension host can't serve windows on demand: that
