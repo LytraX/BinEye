@@ -195,8 +195,13 @@
 }
 
 // The input node: its field, then its file row (the rows inside take the body's padding)
+// The Input node: the body and the strip, the corner handle over them (task 114: resizable)
+.inputWrap {
+  position: relative;
+}
+
 .inputBody {
-  padding: 8px 16px 6px;
+  padding: 8px 16px 2px;
   min-width: 0;
 
   .fileRow {

@@ -65,6 +65,32 @@ export default {
       loaded: 'from {{name}}',
       tooLarge:
         'An Input takes files up to {{max}}; {{name}} is {{size}}. Use a File node to link it',
+      emptyHex: 'Type hex, or paste',
+      emptyText: 'Type text, or paste',
+      hexLabel: 'The bytes, as hex: type hex digits, or text in the text column',
+      textLabel: 'The bytes, as {{encoding}} text',
+      mode: 'Show and type the bytes as',
+      hex: 'Hex',
+      text: 'Text',
+      textTooLarge: 'Text takes values up to {{max}}; this one is edited in Hex',
+      encoding: 'The text’s encoding',
+      insertHint: 'Insert: typing adds bytes (the Insert key types over them again)',
+      copy: 'Copy',
+      copyHex: 'Copy the bytes as hex',
+      copyText: 'Copy the text ({{encoding}})',
+      copyTooLarge: 'Too large to copy whole: select a range, and copy it (Ctrl+C)',
+      pastedText: 'Not hex, so it was pasted as UTF-8 text',
+      badText_one:
+        'One byte isn’t valid {{encoding}}: marked. Typing replaces the bytes with the text',
+      badText_other:
+        '{{count}} bytes aren’t valid {{encoding}}: marked. Typing replaces the bytes with the text',
+      cantHold: '{{encoding}} can’t hold {{chars}}: the value keeps its last bytes until it can',
+      writing: 'Writing the edit…',
+      largeReadOnly:
+        'Values over 1 MiB can’t be edited in the desktop app yet: shown here, edited on the web or in VS Code',
+      loading: 'Reading…',
+      noValue: 'No value: the node’s status says why',
+      resize: 'Drag to resize',
     },
     opaque: {
       hint: 'This version of BinEye doesn’t know this node ({{type}}): it’s kept as it is',

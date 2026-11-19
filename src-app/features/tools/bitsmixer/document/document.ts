@@ -46,6 +46,7 @@ import { isVSCode } from '@utils/system';
 import { runtime } from '../engine/runtime';
 import { useSheetStore } from '../store/sheet-store';
 import { useSourceStore, type SourceRuntime } from '../store/source-store';
+import { bytesToHex, inlineBytes, lookOf } from '../input-editor/input-value';
 import { fromManifest, toManifest } from './manifest-glue';
 import { UNTITLED, useDocStore } from './doc-store';
 import { OtherDocument, reopenReason } from './reopen-reason';
@@ -306,11 +307,13 @@ class Documents {
     if (!isKnownSourceDoc(ref)) {
       return { ref, state: 'unsupported-here', value: null, size: null, detail: 'newer' };
     }
-    if (ref.mode === 'inline') {
-      const value: BmInputValue = ref.form === 'text' ? { text: ref.value } : { hex: ref.value };
-      const size =
-        ref.form === 'text' ? new TextEncoder().encode(ref.value).length : ref.value.length / 2;
-      return { ref, state: 'ready', value, size };
+    if (ref.kind === 'data' && ref.mode === 'inline') {
+      // Typed bytes go to the engine as hex, whatever the text's encoding
+      const bytes = inlineBytes(ref);
+      if (!bytes) {
+        return { ref, state: 'unsupported-here', value: null, size: null, detail: 'newer' };
+      }
+      return { ref, state: 'ready', value: { hex: bytesToHex(bytes) }, size: bytes.length };
     }
     if (ref.mode === 'embedded') {
       const value = this.embeddedValue(ref);
@@ -443,9 +446,10 @@ class Documents {
       ) {
         const entry = this.nextEntry(id);
         const seed = this.maskEmbedded() ? randomSeed() : null;
+        const look = lookOf(ref);
         this.pending.set(id, {
           entry,
-          from: ref.form === 'text' ? { text: ref.value } : { hex: ref.value },
+          from: { hex: bytesToHex(inlineBytes(ref) ?? new Uint8Array(0)) },
           mask: seed,
         });
         ref = {
@@ -453,7 +457,8 @@ class Documents {
           kind: 'data',
           kindVersion: 1,
           mode: 'embedded',
-          form: ref.form,
+          form: look.mode,
+          ...(look.encoding !== 'utf-8' ? { encoding: look.encoding } : {}),
           size: s.size ?? 0,
           entry,
           masking: seed ? { seed } : null,

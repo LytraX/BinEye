@@ -78,13 +78,18 @@ export const SourceNodeSchema = looseObject({
   source: optional(nullable(Id)),
 });
 
-/** An Input node: typed, pasted or loaded bytes, held by a `data` source */
+/**
+ * An Input node: typed, pasted or loaded bytes, held by a `data` source. `width` and `height`
+ * (task 114): the node's width and its field's greatest height, absent for the defaults
+ */
 export const InputNodeSchema = looseObject({
   id: Id,
   type: literal('input'),
   x: number(),
   y: number(),
   source: Id,
+  width: optional(number()),
+  height: optional(number()),
 });
 
 export const HexMonitorNodeSchema = looseObject({
@@ -211,24 +216,37 @@ export const EmbeddedFileSchema = looseObject({
   origin: optional(looseObject({})),
 });
 
+/**
+ * An Input node's bytes in the manifest (up to INLINE_MAX_BYTES). `form` says how `value` is
+ * written: hex digits, or the text. The text is in `encoding` (UTF-8 when absent); text in another
+ * encoding is `kindVersion` 2, so a BinEye that reads text as UTF-8 only (1) shows the source as
+ * needing a newer one rather than reading other bytes (task 114). `view: "text"`: the editor is in
+ * Text mode while the bytes, not valid text in the encoding, are kept as hex.
+ */
 export const InlineDataSchema = looseObject({
   id: Id,
   kind: literal('data'),
-  kindVersion: literal(1),
+  kindVersion: union([literal(1), literal(2)]),
   mode: literal('inline'),
   form: Form,
   /** Hex digits (form hex) or the text (form text) */
   value: string(),
+  /** The text's encoding and the editor's (an id of the encodings' table: utf-8, utf-16le, ...) */
+  encoding: optional(string()),
+  /** The editor's mode when it isn't `form` */
+  view: optional(Form),
   /** The file it was loaded from, when it was (no link is kept) */
   name: optional(nullable(string())),
 });
 
+/** An Input node's bytes in an entry; `form` and `encoding` are its editor's mode and encoding */
 export const EmbeddedDataSchema = looseObject({
   id: Id,
   kind: literal('data'),
   kindVersion: literal(1),
   mode: literal('embedded'),
   form: optional(Form),
+  encoding: optional(string()),
   size: number(),
   entry: string(),
   masking: MaskingRefSchema,
@@ -249,6 +267,10 @@ export type EmbeddedSourceDoc = EmbeddedFileDoc | EmbeddedDataDoc;
 
 /** The source kinds and modes this build knows (an unknown one is opaque) */
 export function sourceSchemaOf(src: Record<string, unknown>) {
+  // Inline data has a version 2 (text in another encoding than UTF-8); the rest only 1
+  if (src.kind === 'data' && src.mode === 'inline' && src.kindVersion === 2) {
+    return InlineDataSchema;
+  }
   if (src.kindVersion !== 1) return null;
   if (src.kind === 'file') {
     if (src.mode === 'linked') return LinkedFileSchema;

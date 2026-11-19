@@ -1,76 +1,55 @@
 /**
- * The input node (bitsmixer-nodes.md 2.3): bytes or text the user types or pastes, or a small file
+ * The input node (bitsmixer-nodes.md 2.3): bytes or text the user types or pastes, or a file
  * copied in (*Load file…*, up to 16 MiB, no link kept): a `data` source, kept in the sheet. Up to
  * 4 KiB it's written in the manifest itself (hex or text, readable there); above, in an entry of
  * the container, masked.
  *
- * Typed bytes are a visible field (the bytes field's well), so an input reads as a thing to type
- * into, where a monitor (a view) has none. A file loaded in shows its name and size; *Clear* makes
- * it an empty field again.
+ * Its body is an editor in place (task 114, `input-editor/`): a small hex editor, or a text area
+ * in an encoding, switched on the field's bottom edge. A loaded file is edited there too. The node
+ * resizes from its corner: its width, and the field's greatest height.
  */
 import React, { memo, useMemo, useRef, useState } from 'react';
 import Button from '@mui/joy/Button';
 import { useTranslation } from 'react-i18next';
 import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
 import type { TranslationKey } from '@i18n';
-import { BytesField } from '@ui/controls/bytes-field/bytes-field';
 import { hasDesktopHost } from '@shared/bitsmixer/client/desktop';
 import { isVSCode } from '@utils/system';
 import { pickVscodeFile } from '../document/vscode-pick';
 import type { DesktopBindings } from '@shared/host/bindings';
 import { openFileInto, type PickedFile } from '../engine/files';
 import { documents } from '../document/document';
+import { InputField } from '../input-editor/input-field';
+import { hexToBytes, inlineRef, lookOf } from '../input-editor/input-value';
 import { useSheetStore } from '../store/sheet-store';
 import { useSourceStore } from '../store/source-store';
-import { FILE_OUT, type BytesForm, type InputNode as InputNodeModel } from '../store/types';
-import { formatSize } from '../ui/format';
+import {
+  FILE_OUT,
+  INPUT_DEFAULT_SIZE,
+  INPUT_MIN_SIZE,
+  type BytesForm,
+  type InputNode as InputNodeModel,
+} from '../store/types';
 import { BmNodeFrame, type BmNodeProps } from './bm-node-frame';
 import { categoryColor } from './node-look';
 import { glyphOf } from './op-node';
 import { ResultStrip } from './result-strip';
 import styles from './bm-node.module.scss';
 
-export const INPUT_NODE_MIN_WIDTH = 300;
+export const INPUT_NODE_MIN_WIDTH = INPUT_MIN_SIZE.width;
+/** The body's padding left and right, in CSS px (bm-node.module.scss `.inputBody`) */
+const BODY_PAD_X = 16;
 
-function hexToText(hex: string): string | null {
-  const b = new Uint8Array(hex.length / 2);
-  for (let i = 0; i < b.length; i++) b[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
-  try {
-    return new TextDecoder('utf-8', { fatal: true }).decode(b);
-  } catch {
-    return null;
-  }
-}
-
-function textToHex(text: string): string {
-  return Array.from(new TextEncoder().encode(text), x => x.toString(16).padStart(2, '0')).join('');
-}
-
-/** The typed bytes as the source's reference (inline) and the engine's value */
+/**
+ * Typed bytes as the source's reference (inline) and the engine's value; `form` is the editor's
+ * mode (the e2e checks' way in)
+ */
 export function setTyped(sourceId: string, hex: string, form: BytesForm): void {
   const store = useSourceStore.getState();
   const s = store.sources[sourceId];
   if (!s) return;
-  // Text stays text in the manifest when it is UTF-8; anything else is kept as hex
-  const text = form === 'text' ? hexToText(hex) : null;
-  const ref =
-    text !== null
-      ? {
-          id: sourceId,
-          kind: 'data' as const,
-          kindVersion: 1 as const,
-          mode: 'inline' as const,
-          form: 'text' as const,
-          value: text,
-        }
-      : {
-          id: sourceId,
-          kind: 'data' as const,
-          kindVersion: 1 as const,
-          mode: 'inline' as const,
-          form: 'hex' as const,
-          value: hex,
-        };
+  const look = { ...lookOf(s.ref), mode: form };
+  const ref = inlineRef(sourceId, hexToBytes(hex), look);
   documents.forget(sourceId);
   store.put(sourceId, { ref, state: 'ready', value: { hex }, size: hex.length / 2 });
 }
@@ -88,14 +67,17 @@ function InputNodeComponent(props: BmNodeProps<InputNodeModel>) {
   const { t } = useTranslation();
   const outRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const src = useSourceStore(s => s.sources[node.source]);
-  const ref = src?.ref as
-    | { mode?: string; form?: BytesForm; value?: string; name?: string | null }
-    | undefined;
-  const inline = ref?.mode === 'inline';
-  const form: BytesForm = ref?.form === 'text' ? 'text' : 'hex';
-  const hex = inline ? (form === 'text' ? textToHex(ref?.value ?? '') : (ref?.value ?? '')) : '';
+  const name = (src?.ref as { name?: string | null } | undefined)?.name ?? null;
+  const loaded = (src?.ref as { mode?: string } | undefined)?.mode === 'embedded' || name !== null;
+  const width = node.width ?? INPUT_DEFAULT_SIZE.width;
+  const maxHeight = node.height ?? INPUT_DEFAULT_SIZE.height;
+  // A resize under way: the size follows the pointer here, the sheet hears of it on release
+  const [live, setLive] = useState<{ w: number; h: number } | null>(null);
+  const shownWidth = live?.w ?? width;
+  const shownHeight = live?.h ?? maxHeight;
 
   const anchorRefs = useMemo(
     () => new Map<string, React.RefObject<HTMLElement | null>>([[FILE_OUT, outRef]]),
@@ -141,8 +123,9 @@ function InputNodeComponent(props: BmNodeProps<InputNodeModel>) {
   const clear = () => {
     const sources = useSourceStore.getState();
     const id = sources.newId();
+    const look = lookOf(src?.ref);
     sources.put(id, {
-      ref: { id, kind: 'data', kindVersion: 1, mode: 'inline', form: 'hex', value: '' },
+      ref: inlineRef(id, new Uint8Array(0), look),
       state: 'ready',
       value: { hex: '' },
       size: 0,
@@ -150,75 +133,100 @@ function InputNodeComponent(props: BmNodeProps<InputNodeModel>) {
     useSheetStore.getState().setSource(node.id, id);
   };
 
+  // The corner handle: the node's width and the field's greatest height
+  const onResizeDown = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const shell = bodyRef.current?.closest<HTMLElement>('[data-node-canvas-node]');
+    if (!shell) return;
+    const zoom = shell.getBoundingClientRect().width / shell.offsetWidth || 1;
+    const start = { x: e.clientX, y: e.clientY, w: width, h: maxHeight };
+    let size = { w: width, h: maxHeight };
+    const move = (ev: MouseEvent) => {
+      if ((ev.buttons & 1) === 0) return end();
+      size = {
+        w: Math.max(INPUT_MIN_SIZE.width, start.w + (ev.clientX - start.x) / zoom),
+        h: Math.max(INPUT_MIN_SIZE.height, start.h + (ev.clientY - start.y) / zoom),
+      };
+      setLive(size);
+    };
+    const end = () => {
+      window.removeEventListener('mousemove', move);
+      window.removeEventListener('mouseup', end);
+      window.removeEventListener('blur', end);
+      setLive(null);
+      useSheetStore.getState().resizeNode(node.id, size.w, size.h);
+    };
+    window.addEventListener('mousemove', move);
+    window.addEventListener('mouseup', end);
+    window.addEventListener('blur', end);
+  };
+
   return (
     <BmNodeFrame
       {...props}
       title={t('tools.bitsmixer.nodes.input.title')}
       accent={categoryColor('input')}
-      minWidth={INPUT_NODE_MIN_WIDTH}
+      width={shownWidth}
       sourceId={node.source}
       connectionDefinitions={connectionDefinitions}
       anchorRefs={anchorRefs}
     >
-      <div className={styles.inputBody} onMouseDown={e => e.stopPropagation()}>
-        {inline || !src ? (
-          <BytesField
-            hex={hex}
-            form={form}
-            variant="well"
-            emptyText={t('tools.bitsmixer.nodes.input.empty')}
-            label={t('tools.bitsmixer.nodes.input.value')}
-            onChange={h => setTyped(node.source, h, form)}
-            onFormChange={f => setTyped(node.source, hex, f)}
+      <div className={styles.inputWrap}>
+        <div ref={bodyRef} className={styles.inputBody} onMouseDown={e => e.stopPropagation()}>
+          <InputField
+            nodeId={node.id}
+            sourceId={node.source}
+            width={shownWidth - BODY_PAD_X * 2}
+            maxHeight={shownHeight}
           />
-        ) : (
           <div className={styles.fileRow}>
-            <span className={styles.fileName} title={ref?.name ?? ''}>
-              {ref?.name
-                ? t('tools.bitsmixer.nodes.input.loaded', { name: ref.name })
-                : t('tools.bitsmixer.nodes.input.value')}
-              {src.size !== null && (
-                <span className={styles.inputSize}> · {formatSize(src.size)}</span>
-              )}
-            </span>
-          </div>
-        )}
-        <div className={styles.fileRow}>
-          <Button
-            size="sm"
-            variant="plain"
-            color="neutral"
-            className={styles.fileButton}
-            onClick={() => void chooseFile()}
-          >
-            {t('tools.bitsmixer.nodes.input.load')}
-          </Button>
-          {!inline && src && (
             <Button
               size="sm"
               variant="plain"
               color="neutral"
               className={styles.fileButton}
-              onClick={clear}
+              onClick={() => void chooseFile()}
             >
-              {t('tools.bitsmixer.nodes.input.clear')}
+              {t('tools.bitsmixer.nodes.input.load')}
             </Button>
-          )}
-          <input
-            ref={fileRef}
-            type="file"
-            hidden
-            data-bm-input-file={node.id}
-            onChange={e => {
-              const file = e.target.files?.[0];
-              e.target.value = '';
-              if (file) void load({ source: file, name: file.name });
-            }}
-          />
+            {loaded && name && (
+              <span className={styles.fileName} title={name}>
+                {t('tools.bitsmixer.nodes.input.loaded', { name })}
+              </span>
+            )}
+            {loaded && (
+              <Button
+                size="sm"
+                variant="plain"
+                color="neutral"
+                className={styles.fileButton}
+                onClick={clear}
+              >
+                {t('tools.bitsmixer.nodes.input.clear')}
+              </Button>
+            )}
+            <input
+              ref={fileRef}
+              type="file"
+              hidden
+              data-bm-input-file={node.id}
+              onChange={e => {
+                const file = e.target.files?.[0];
+                e.target.value = '';
+                if (file) void load({ source: file, name: file.name });
+              }}
+            />
+          </div>
+          {failure && <div className={styles.fileFailure}>{failure}</div>}
         </div>
-        {failure && <div className={styles.fileFailure}>{failure}</div>}
+        <ResultStrip ref={outRef} nodeId={node.id} />
+        <span
+          className={styles.resize}
+          title={t('tools.bitsmixer.nodes.input.resize')}
+          onMouseDown={onResizeDown}
+        />
       </div>
-      <ResultStrip ref={outRef} nodeId={node.id} />
     </BmNodeFrame>
   );
 }

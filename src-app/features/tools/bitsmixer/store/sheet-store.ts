@@ -26,6 +26,7 @@ import {
   BytesForm,
   HEX_MONITOR_DEFAULT_SIZE,
   HEX_MONITOR_MIN_SIZE,
+  INPUT_MIN_SIZE,
 } from './types';
 
 export interface Viewport {
@@ -57,6 +58,11 @@ export interface SheetState extends BmSheet {
   /** The sheet hides the speed notes (Slower here, Single-threaded: 4.4) */
   hideSpeedNotes: boolean;
   nextId: number;
+  /**
+   * Counts the documents' sheets loaded (`load`): an editor holding a node's value (the Input
+   * node's) takes it again from the sources after one, as its node and source ids may be reused
+   */
+  loads: number;
 
   addNode(node: NewNode, at: { x: number; y: number }): string;
   removeNode(id: string): void;
@@ -100,6 +106,7 @@ function mapNode(nodes: BmUiNode[], id: string, f: (n: BmUiNode) => BmUiNode): B
 
 export const useSheetStore = create<SheetState>()((set, get) => ({
   ...EMPTY,
+  loads: 0,
 
   addNode(node, at) {
     const id = `n${get().nextId}`;
@@ -161,7 +168,13 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
               width: Math.max(HEX_MONITOR_MIN_SIZE.width, Math.round(width)),
               height: Math.max(HEX_MONITOR_MIN_SIZE.height, Math.round(height)),
             }
-          : n
+          : n.kind === 'input'
+            ? {
+                ...n,
+                width: Math.max(INPUT_MIN_SIZE.width, Math.round(width)),
+                height: Math.max(INPUT_MIN_SIZE.height, Math.round(height)),
+              }
+            : n
       ),
     }));
   },
@@ -219,6 +232,7 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
       hideSpeedNotes: sheet.hideSpeedNotes,
       zStack: sheet.nodes.map(n => n.id),
       nextId: next,
+      loads: get().loads + 1,
     });
   },
 

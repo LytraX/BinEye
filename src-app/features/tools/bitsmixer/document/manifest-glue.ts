@@ -23,7 +23,7 @@ import { specOf } from '../engine/ops';
 const KNOWN: Record<string, string[]> = {
   op: ['id', 'type', 'x', 'y', 'op', 'opVersion', 'params', 'forms', 'advanced'],
   source: ['id', 'type', 'x', 'y', 'source'],
-  input: ['id', 'type', 'x', 'y', 'source'],
+  input: ['id', 'type', 'x', 'y', 'source', 'width', 'height'],
   monitor: ['id', 'type', 'monitorType', 'x', 'y', 'width', 'height'],
 };
 
@@ -78,6 +78,8 @@ export function nodeFromDoc(n: NodeDoc): BmUiNode {
         y: s.y,
         kind: 'input',
         source: s.source,
+        ...(s.width !== undefined ? { width: s.width } : {}),
+        ...(s.height !== undefined ? { height: s.height } : {}),
         ...(extra ? { extra } : {}),
       };
     }
@@ -130,7 +132,16 @@ export function nodeToDoc(n: BmUiNode): NodeDoc {
         ...n.extra,
       } as SourceNodeDoc;
     case 'input':
-      return { id: n.id, type: 'input', x: n.x, y: n.y, source: n.source, ...n.extra };
+      return {
+        id: n.id,
+        type: 'input',
+        x: n.x,
+        y: n.y,
+        source: n.source,
+        ...(n.width !== undefined ? { width: n.width } : {}),
+        ...(n.height !== undefined ? { height: n.height } : {}),
+        ...n.extra,
+      };
     case 'monitor.hex':
       return {
         id: n.id,

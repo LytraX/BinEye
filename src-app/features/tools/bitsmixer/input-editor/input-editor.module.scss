@@ -1,0 +1,305 @@
+// The Input node's field (task 114), in Words' number input's states
+// (compact-number-input.module.scss): no box in view, the amber tint and frame on hover, the dark
+// ground and the amber frame while editing; the chips and the switch straddle the bottom edge, and
+// copy its bottom-right corner
+
+.field {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  outline: none;
+
+  // Escape gave the focus back to the field: a quiet frame, never an input's amber
+  &:focus-visible .frame {
+    box-shadow: 0 0 0 1px rgba(148, 163, 184, 0.35);
+  }
+}
+
+// The frame and what sits on its edge (the chips, copy); room under it for the chips
+.frameWrap {
+  position: relative;
+  padding-bottom: 10px;
+}
+
+.frame {
+  position: relative;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background-color: transparent;
+  transition:
+    background-color 0.2s,
+    border-color 0.2s;
+
+  &:hover {
+    background-color: rgba(245, 158, 11, 0.1);
+    border-color: rgba(245, 158, 11, 0.3);
+  }
+
+  &.editing,
+  &.editing:hover {
+    background-color: #0f172a;
+    border-color: #f59e0b;
+  }
+
+  // A value this host can't edit: it reads as a view
+  &.readOnly:hover {
+    background-color: transparent;
+    border-color: rgba(148, 163, 184, 0.25);
+  }
+
+  &.frameProblem,
+  &.frameProblem:hover {
+    border-color: #ef4444;
+  }
+}
+
+.hexEditor {
+  position: relative;
+  display: flex;
+  cursor: text;
+  user-select: none;
+}
+
+.hexCanvas {
+  display: block;
+}
+
+.placeholder {
+  position: absolute;
+  left: 10px;
+  top: 4px;
+  line-height: 17px;
+  font-size: 0.75rem;
+  color: var(--joy-palette-text-tertiary);
+  pointer-events: none;
+}
+
+// The keys' textarea: under the caret (an IME opens its window there), never seen
+.keys {
+  position: absolute;
+  width: 4px;
+  height: 17px;
+  padding: 0;
+  margin: 0;
+  border: none;
+  outline: none;
+  resize: none;
+  overflow: hidden;
+  opacity: 0;
+  background: transparent;
+  color: transparent;
+  caret-color: transparent;
+  font-size: 12px;
+  pointer-events: none;
+}
+
+// The scrollbar: the hex view's (hex-view.module.scss)
+.track {
+  position: relative;
+  flex: none;
+  margin-left: auto;
+  cursor: pointer;
+}
+
+.thumb {
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  border-radius: 3px;
+  background-color: var(--joy-palette-neutral-600);
+  cursor: grab;
+  transition: background-color 0.15s;
+
+  &:hover {
+    background-color: var(--joy-palette-neutral-500);
+  }
+}
+
+// Text mode: the hex editor's font, row height and padding, in a real textarea for typing
+.textEditor {
+  position: relative;
+}
+
+.textArea,
+.marked {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  // Under the text, room for the chips that straddle the field's bottom edge
+  padding: 4px 10px 11px;
+  border: none;
+  outline: none;
+  resize: none;
+  background: transparent;
+  color: var(--bm-hex-byte, #e2e8f0);
+  font:
+    12px ui-monospace,
+    'Cascadia Mono',
+    Consolas,
+    'SF Mono',
+    Menlo,
+    monospace;
+  line-height: 17px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--joy-palette-neutral-600) transparent;
+
+  &::placeholder {
+    color: var(--joy-palette-text-tertiary);
+    font-family: inherit;
+  }
+}
+
+.textArea {
+  top: 0;
+  left: 0;
+}
+
+.marked {
+  cursor: text;
+}
+
+// A stretch of bytes that isn't valid in the encoding: its bytes, in the error red, quietly framed
+.bad {
+  color: #f87171;
+  background-color: rgba(239, 68, 68, 0.12);
+  border-radius: 2px;
+  padding: 0 1px;
+}
+
+.quiet {
+  padding: 4px 10px 11px;
+  line-height: 17px;
+  font-size: 0.75rem;
+  color: var(--joy-palette-text-tertiary);
+}
+
+// The bottom edge: the chips and the switch, in the middle, straddling the frame's edge
+.edge {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 2px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  pointer-events: none;
+}
+
+// The chips and the switch as one quiet pill, as the number input's chips are: the frame's edge
+// runs behind it, never between them
+.chips {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 2px;
+  border-radius: 7px;
+  background-color: var(--joy-palette-neutral-800);
+  pointer-events: auto;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 17px;
+  box-sizing: border-box;
+  padding: 0 7px;
+  border-radius: 6px;
+  background-color: var(--joy-palette-neutral-800);
+  border: 1px solid var(--joy-palette-neutral-800);
+  font-size: 0.7rem;
+  line-height: 1;
+  color: var(--joy-palette-neutral-400);
+  text-transform: uppercase;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.pillButton {
+  font-family: inherit;
+  cursor: pointer;
+  border-color: var(--joy-palette-neutral-700);
+
+  &:hover {
+    color: var(--joy-palette-neutral-100);
+    background-color: var(--joy-palette-neutral-700);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--joy-palette-focusVisible);
+    outline-offset: -2px;
+  }
+}
+
+.caretDown {
+  font-size: 0.6rem;
+  opacity: 0.8;
+}
+
+// Insert mode, while editing: a quiet amber mark in the size chip
+.ins {
+  color: #fbbf24;
+  border-left: 1px solid var(--joy-palette-neutral-700);
+  padding-left: 6px;
+}
+
+.menu {
+  z-index: 1300;
+}
+
+// Copy: the number input's button, on the bottom-right corner, shown on hover and while editing
+.copy {
+  position: absolute;
+  right: 0;
+  bottom: 2px;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  height: 17px;
+  width: 19px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  background: var(--joy-palette-neutral-800);
+  color: var(--joy-palette-neutral-400);
+  cursor: pointer;
+  transition:
+    background-color 0.2s,
+    color 0.2s;
+
+  &:hover:not(:disabled) {
+    background: var(--joy-palette-neutral-700);
+    color: var(--joy-palette-neutral-100);
+  }
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.5;
+  }
+
+  &.copied {
+    color: #4ade80;
+  }
+}
+
+.frameWrap:hover .copy,
+.field:focus-within .copy {
+  display: flex;
+}
+
+// One quiet line under the field: a hint, the state of a large value, a problem in red
+.line {
+  padding: 4px 2px 0;
+  font-size: 0.72rem;
+  line-height: 1.3;
+  color: var(--joy-palette-text-tertiary);
+}
+
+.lineProblem {
+  color: #f87171;
+}

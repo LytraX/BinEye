@@ -203,6 +203,70 @@ describe('the BitsMixer manifest', () => {
     expect(m.id).toMatch(/^doc-[0-9a-f]{32}$/);
     expect(parseManifest(serializeManifest(m)).success).toBe(true);
   });
+
+  test("an Input's text in another encoding (kindVersion 2), its view and its node's size", () => {
+    const m = sample();
+    const sheet = (m.sheets as { nodes: Record<string, unknown>[] }[])[0];
+    sheet.nodes = sheet.nodes.map(n => (n.id === 'n3' ? { ...n, width: 480, height: 200 } : n));
+    m.sources = [
+      ...(m.sources as unknown[]),
+      {
+        id: 'src-7',
+        kind: 'data',
+        kindVersion: 2,
+        mode: 'inline',
+        form: 'text',
+        encoding: 'utf-16le',
+        value: 'Καλημέρα',
+      },
+      {
+        id: 'src-8',
+        kind: 'data',
+        kindVersion: 1,
+        mode: 'inline',
+        form: 'hex',
+        view: 'text',
+        value: 'ff00',
+      },
+      {
+        id: 'src-9',
+        kind: 'data',
+        kindVersion: 1,
+        mode: 'embedded',
+        form: 'text',
+        encoding: 'iso-8859-1',
+        size: 5000,
+        entry: 'sources/src-9/1.bin',
+        masking: null,
+      },
+      // An embedded value has no version 2: a newer one stays opaque
+      { id: 'src-10', kind: 'data', kindVersion: 2, mode: 'embedded', size: 1, entry: 'x' },
+    ];
+    const r = parseManifest(JSON.stringify(m));
+    if (!r.success) throw new Error(JSON.stringify(r.error));
+    const known = r.manifest.sources.filter(isKnownSourceDoc).map(s => s.id);
+    expect(known).toEqual(expect.arrayContaining(['src-7', 'src-8', 'src-9']));
+    expect(known).not.toContain('src-10');
+    expect(r.manifest.sheets[0].nodes.find(n => n.id === 'n3')).toMatchObject({
+      width: 480,
+      height: 200,
+    });
+    expect(JSON.parse(serializeManifest(r.manifest))).toEqual(m);
+    // A view that isn't hex or text fails the document, as any invalid field of a known kind
+    const bad = sample();
+    bad.sources = [
+      {
+        id: 'src-2',
+        kind: 'data',
+        kindVersion: 1,
+        mode: 'inline',
+        form: 'hex',
+        value: '',
+        view: 'b64',
+      },
+    ];
+    expect(parseManifest(JSON.stringify(bad)).success).toBe(false);
+  });
 });
 
 describe('detecting the tool on Open', () => {

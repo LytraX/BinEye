@@ -46,6 +46,12 @@ export interface InputNode {
   y: number;
   kind: 'input';
   source: string;
+  /**
+   * The node's width and its field's greatest height, in CSS px (task 114: resizable). The field
+   * grows with its value up to that height, then scrolls. Absent: the defaults
+   */
+  width?: number;
+  height?: number;
   extra?: Record<string, unknown>;
 }
 
@@ -83,3 +89,9 @@ export const MONITOR_IN = 'in';
 
 export const HEX_MONITOR_DEFAULT_SIZE = { width: 560, height: 320 };
 export const HEX_MONITOR_MIN_SIZE = { width: 420, height: 160 };
+/**
+ * The Input node: its width, and its field's greatest height (task 114). 600 px holds a row of
+ * 16 bytes; under it a row holds 8. The field's height is a maximum: a short value takes less
+ */
+export const INPUT_DEFAULT_SIZE = { width: 600, height: 240 };
+export const INPUT_MIN_SIZE = { width: 360, height: 60 };

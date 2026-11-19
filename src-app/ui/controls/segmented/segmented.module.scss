@@ -54,3 +54,40 @@
   cursor: default;
   opacity: 0.6;
 }
+
+// The small size: the compact number's chips (compact-number-input.module.scss `.info`): a quiet
+// pill on the field's edge, small caps; the chosen option lit, not filled
+.small {
+  border-color: var(--joy-palette-neutral-700);
+  border-radius: 6px;
+  background-color: var(--joy-palette-neutral-800);
+
+  .segment {
+    height: 15px;
+    padding: 0 7px;
+    font-size: 0.7rem;
+    line-height: 1;
+    text-transform: uppercase;
+    color: var(--joy-palette-neutral-400);
+
+    & + .segment {
+      border-left-color: var(--joy-palette-neutral-700);
+    }
+
+    &:hover:not(:disabled) {
+      background-color: var(--joy-palette-neutral-700);
+      color: var(--joy-palette-neutral-100);
+    }
+
+    &:disabled {
+      cursor: default;
+      opacity: 0.5;
+    }
+  }
+
+  .selected,
+  .selected:hover:not(:disabled) {
+    background-color: var(--joy-palette-neutral-600);
+    color: var(--joy-palette-neutral-50);
+  }
+}
