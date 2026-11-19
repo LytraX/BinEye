@@ -284,11 +284,22 @@ user's file, an edit and Save appended 7,319 bytes in 6.7 ms (probe D: 5.9 KB, 3
 ## Security (7.1, layer 1; 7.2)
 
 - **Approvals are the app's own**, never the sheet's: `<app data>/BinEye/bitsmixer/approvals.json`,
-  `{ "<doc id>": [<path>, "rel:<relative>", …] }`, paths compared case-insensitively on Windows.
-  A link the user makes (a pick, *Locate…*, *Link to a file instead*) is approved as it's made, its
-  real path too; so the user's own sheets never ask. A relative link approved for a document is
-  approved again where the sheet moved with its folder, while its real path stays inside the
-  sheet's folder.
+  `{ "<owner>": [<link's path>, …] }`, paths compared case-insensitively on Windows.
+  - **The owner is the document's id and the real path of its file** (`"<doc id> <path>"`; task 112
+    fix 1). A document with no file yet owns them through its working copy's path. The id alone
+    is in the file, so keying by it let any copy of a sheet reuse the original's approvals.
+  - The host takes the document's file from the page (`docPath`) only when the user chose it: an
+    open or save dialog, the command line, the Finder, or the session's note. It finds the real
+    path itself.
+  - A link the user makes (a pick, *Locate…*, *Link to a file instead*) is approved as it's made,
+    its real path too; so the user's own sheets never ask.
+  - **The user's own Save As** (and the first Save of an Untitled document) copies the document's
+    approvals to the new file (`approvalsCopy`, whose target must be the save dialog's). An Open
+    never does. So a sheet moved, copied or renamed asks again, once, for each link, a sheet moved
+    with its data folder too.
+  - Entries keyed by the id alone (task 112's first round) are ignored.
+  - The key rule's tests: `bm-links-tests` (`src-bin/bitsmixer/tests/links_tests.cpp`, built with
+    `--target bm-links-tests`, never shipped).
 - **A sheet from elsewhere** (hand-edited, another machine's): its links aren't approved, so each is
   `awaiting-approval` and **nothing is read or stat'ed**; one line on the sheet, not a modal.
   Proven (task 112): a link to a nonexistent path stayed `awaiting-approval` (a stat would have

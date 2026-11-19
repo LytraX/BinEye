@@ -1001,7 +1001,8 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
         done(r.dump());
         return;
     }
-    if (op == "resolve" || op == "allow" || op == "linkCreated" || op == "stat") {
+    if (op == "resolve" || op == "allow" || op == "linkCreated" || op == "stat" ||
+        op == "approvalsCopy") {
         // Linked sources (Links.h; bitsmixer-sources.md 2.2, 7)
         std::string doc = in.str("doc");
         if (!docIdOk(doc)) {
@@ -1010,9 +1011,47 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
         }
         auto& approvals = d->approvals;
         auto key = [](const std::string& p) { return bmlinks::normcase(p); };
+        // The approvals' owner (task 112 fix 1): the document's id and its file's real path, a
+        // file the user chose (opened, saved, or the session's, which the note approved); a
+        // document with no file yet owns them through its working copy
+        auto ownerOf = [&](const std::string& docPath, std::string& owner) {
+            if (docPath.empty()) {
+                owner = bmlinks::ownerKey(doc, u8string(workPath(doc)));
+                return true;
+            }
+            {
+                std::lock_guard<std::mutex> l(d->mu);
+                if (!d->approved.count(docPath) && !d->saveApproved.count(docPath)) return false;
+            }
+            std::string real;
+            owner = bmlinks::ownerKey(doc, bmlinks::realPath(docPath, real) ? real : docPath);
+            return true;
+        };
+        std::string owner;
+        if (!ownerOf(in.str("docPath"), owner)) {
+            done(hostError("not-approved", "a document's file is one the user chose"));
+            return;
+        }
+        if (op == "approvalsCopy") {
+            // The user's own Save As (or first Save): the approvals go with the document to the
+            // file they chose in the save dialog. Never an Open: `to` must be a save target.
+            std::string to = in.str("to");
+            {
+                std::lock_guard<std::mutex> l(d->mu);
+                if (to.empty() || !d->saveApproved.count(to)) {
+                    done(hostError("not-approved",
+                                   "approvals follow a document only to a file "
+                                   "the user saved it to"));
+                    return;
+                }
+            }
+            std::string real;
+            approvals.copy(owner, bmlinks::ownerKey(doc, bmlinks::realPath(to, real) ? real : to));
+            done(kOk);
+            return;
+        }
         if (op == "allow" || op == "linkCreated") {
             std::string path = in.str("path");
-            std::string rel = in.str("relative");
             bmlinks::Classified c = bmlinks::classify(path);
             if (c.kind == bmlinks::PathKind::Refused) {
                 done(hostError("refused", "this path is never read: " + c.reason));
@@ -1037,8 +1076,7 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
                 if (op == "linkCreated" && bmlinks::realPath(c.path, real))
                     keys.push_back(key(real));
                 if (in.has("real")) keys.push_back(key(in.str("real")));
-                if (!rel.empty()) keys.push_back("rel:" + rel);
-                approvals.add(doc, keys);
+                approvals.add(owner, keys);
             }
             done(kOk);
             return;
@@ -1055,7 +1093,7 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
                               : c.kind == bmlinks::PathKind::Local;
             }
             if (!allowed ||
-                (c.kind == bmlinks::PathKind::Local && !approvals.has(doc, key(c.path)))) {
+                (c.kind == bmlinks::PathKind::Local && !approvals.has(owner, key(c.path)))) {
                 done(hostError("not-approved", "not an approved link"));
                 return;
             }
@@ -1128,8 +1166,7 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
                 std::lock_guard<std::mutex> l(d->mu);
                 approvedHere = d->networkAllowed.count(key(c.path)) > 0;
             } else {
-                approvedHere = approvals.has(doc, key(c.path)) ||
-                               (cand.tag == "relative" && approvals.has(doc, "rel:" + relative));
+                approvedHere = approvals.has(owner, key(c.path));
             }
             if (!approvedHere) {
                 // The same-name fallback is a convenience: it's tried only when approved, and never
@@ -1145,12 +1182,8 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
             json_object_array_add(tried.o, json_object_new_string(c.path.c_str()));
             std::string real;
             if (!bmlinks::realPath(c.path, real)) continue; // not there: the next candidate
-            bool realOk =
-                bmlinks::normcase(real) == bmlinks::normcase(c.path) ||
-                approvals.has(doc, key(real)) || (cand.tag == "relative" && !dir.empty() && [&] {
-                    std::string realDir;
-                    return bmlinks::realPath(dir, realDir) && bmlinks::inside(realDir, real);
-                }());
+            bool realOk = bmlinks::normcase(real) == bmlinks::normcase(c.path) ||
+                          approvals.has(owner, key(real));
             if (!realOk) {
                 // A link that points elsewhere (a symlink, a junction): asked again, naming it
                 if (firstAsk.empty()) {

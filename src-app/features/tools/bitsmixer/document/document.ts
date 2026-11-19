@@ -866,9 +866,19 @@ class Documents {
       BITSMIXER_EXTENSION.slice(1)
     );
     if (!r.success || !r.path) return;
+    // The file the approvals belong to until now (none: the working copy's)
+    const fromPath = d.path ?? '';
     useDocStore.getState().set({ busy: 'saving', message: null });
     try {
       await this.compactDesktop(r.path);
+      // The user's own save: the document's link approvals follow it to the new file (task 112
+      // fix 1; an Open never does this, so a copy of a sheet asks again)
+      await docFile(globalThis, {
+        op: 'approvalsCopy',
+        doc: this.docId,
+        docPath: fromPath,
+        to: r.path,
+      }).catch(error => console.warn('bitsmixer: the approvals did not follow the file', error));
       await this.removeWork(true);
       await this.noteWork();
       this.writeSession();
@@ -882,7 +892,7 @@ class Documents {
     // Links relative to the new folder, before the manifest is written (2.2)
     this.loading++;
     try {
-      await relink(path);
+      relink(path);
     } finally {
       this.loading--;
     }

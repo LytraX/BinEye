@@ -244,6 +244,15 @@ std::string stampTime(const std::string& stamp) {
 // ---- approvals
 // -----------------------------------------------------------------------------------
 
+std::string ownerKey(const std::string& docId, const std::string& docFile) {
+    return docId + " " + normcase(docFile);
+}
+
+bool isOwnerKey(const std::string& key) {
+    auto sp = key.find(' ');
+    return sp != std::string::npos && sp > 0 && sp + 1 < key.size();
+}
+
 void Approvals::setFile(const std::string& f) {
     std::lock_guard<std::mutex> l(mu_);
     file_ = f;
@@ -260,7 +269,7 @@ void Approvals::load() {
     if (!o) return;
     if (json_object_get_type(o) == json_type_object) {
         json_object_object_foreach(o, doc, list) {
-            if (json_object_get_type(list) != json_type_array) continue;
+            if (json_object_get_type(list) != json_type_array || !isOwnerKey(doc)) continue;
             for (size_t k = 0; k < json_object_array_length(list); ++k) {
                 json_object* v = json_object_array_get_idx(list, k);
                 if (json_object_get_type(v) == json_type_string)
@@ -301,6 +310,16 @@ void Approvals::add(const std::string& doc, const std::vector<std::string>& keys
     std::lock_guard<std::mutex> l(mu_);
     load();
     for (auto& k : keys) byDoc_[doc].insert(k);
+    if (!file_.empty()) save();
+}
+
+void Approvals::copy(const std::string& fromOwner, const std::string& toOwner) {
+    std::lock_guard<std::mutex> l(mu_);
+    load();
+    auto it = byDoc_.find(fromOwner);
+    if (it == byDoc_.end() || fromOwner == toOwner) return;
+    std::set<std::string> keys = it->second; // byDoc_[toOwner] may rehash the map
+    byDoc_[toOwner].insert(keys.begin(), keys.end());
     if (!file_.empty()) save();
 }
 

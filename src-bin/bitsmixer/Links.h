@@ -6,11 +6,13 @@
 //   paths (but \\?\C:\ and \\?\UNC\), alternate data streams, /proc, /sys and /dev are refused;
 //   UNC paths and mapped network drives are network paths, which always ask, and nothing touches
 //   them before the user agrees (Windows sends the user's NTLM credentials on a mere open).
-// - Approvals are the app's own, never the sheet's (7.1, layer 1): a file of (document id, path)
-//   pairs in the app data folder. A link the user makes is approved when made; another sheet's
-//   links aren't, and stay unread (not even a stat) until the user allows them. A relative link
-//   approved for a document is approved again where the sheet moved with its folder, while its
-//   real path stays inside the sheet's folder.
+// - Approvals are the app's own, never the sheet's (7.1, layer 1): a file in the app data folder
+//   of links approved per owner, the owner being (the document's id, the real path of its file),
+//   or the working copy's path for a document with no file yet (task 112 fix 1: the id alone is
+//   in the file, so a copy of a sheet would have carried its approvals). A link the user makes is
+//   approved when made; another sheet's links aren't, and stay unread (not even a stat) until the
+//   user allows them. A sheet moved, copied or renamed asks again; the user's own Save As copies
+//   the approvals to the new file.
 // - After approval the real path (symlinks, junctions) is what counts: a link whose real path
 //   differs and isn't approved asks again, naming it.
 #include <map>
@@ -50,12 +52,22 @@ std::string join(const std::string& dir, const std::string& relative);
 // p:size:mtimeNs:...); "" when the stamp has none
 std::string stampTime(const std::string& stamp);
 
-// The approvals, kept in a JSON file: { "<doc id>": ["<normcase path>" | "rel:<relative>", ...] }
+// An approval's owner: the document's id and its file's path (real, as the caller found it),
+// "<doc id> <normcase path>". A document id has no spaces, so the first space splits it.
+std::string ownerKey(const std::string& docId, const std::string& docFile);
+
+// Whether a key read from the approvals file is an owner (entries of task 112's first round were
+// keyed by the id alone: they have no file and are ignored)
+bool isOwnerKey(const std::string& key);
+
+// The approvals, kept in a JSON file: { "<owner>": ["<normcase path>", ...] }
 class Approvals {
 public:
     void setFile(const std::string& utf8File);
-    bool has(const std::string& doc, const std::string& key);
-    void add(const std::string& doc, const std::vector<std::string>& keys);
+    bool has(const std::string& owner, const std::string& key);
+    void add(const std::string& owner, const std::vector<std::string>& keys);
+    // The user's own Save As: the document's approvals under its new file too
+    void copy(const std::string& fromOwner, const std::string& toOwner);
 
 private:
     void load();

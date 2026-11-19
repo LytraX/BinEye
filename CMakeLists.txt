@@ -315,6 +315,14 @@ target_include_directories(BinEye PRIVATE
   ${CMAKE_SOURCE_DIR}/src-bin
 )
 
+# BitsMixer's link approvals and their key rule (task 112 fix 1): built only when asked for
+# (`--target bm-links-tests`), never shipped
+add_executable(bm-links-tests EXCLUDE_FROM_ALL
+  src-bin/bitsmixer/tests/links_tests.cpp
+  src-bin/bitsmixer/Links.cpp
+)
+target_link_libraries(bm-links-tests PRIVATE json-c::json-c)
+
 if(NOT BUILD_PORTABLE)
   target_link_libraries(DevInfo
     PRIVATE

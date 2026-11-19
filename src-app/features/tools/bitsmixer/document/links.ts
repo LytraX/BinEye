@@ -103,10 +103,15 @@ export async function linkPicked(
     await docFile(globalThis, {
       op: 'linkCreated',
       doc: d.docId,
+      docPath: docPath ?? '',
       path: abs,
-      ...(relative ? { relative } : {}),
     });
-    const st = await docFile(globalThis, { op: 'stat', doc: d.docId, path: abs }).catch(() => null);
+    const st = await docFile(globalThis, {
+      op: 'stat',
+      doc: d.docId,
+      docPath: docPath ?? '',
+      path: abs,
+    }).catch(() => null);
     mtime = st && typeof st.mtime === 'string' ? st.mtime : null;
   } else {
     mtime = new Date(picked.source.lastModified).toISOString();
@@ -138,10 +143,10 @@ export async function linkPicked(
 
 /**
  * At a Save As on the desktop: each link's path relative to the sheet's new folder (so the sheet
- * moved with its data still finds it), approved for the document as the user's own
+ * moved with its data still finds it). Approving is the host's: the document's approvals follow it
+ * to the new file (`approvalsCopy`, after the save), and nothing is approved here.
  */
-export async function relink(docPath: string): Promise<void> {
-  const d = await docs();
+export function relink(docPath: string): void {
   const windows = platformName() === 'windows';
   for (const [id, s] of Object.entries(useSourceStore.getState().sources)) {
     if (!isLinked(s.ref)) continue;
@@ -149,9 +154,6 @@ export async function relink(docPath: string): Promise<void> {
     if (!abs) continue;
     const relative = relativePath(parentDir(docPath), abs, windows);
     if (!relative || relative === s.ref.path?.relative) continue;
-    await docFile(globalThis, { op: 'allow', doc: d.docId, path: abs, relative }).catch(
-      () => undefined
-    );
     useSourceStore.getState().patch(id, {
       ref: { ...s.ref, path: { ...s.ref.path, relative, absolute: abs, platform: platformName() } },
     });
@@ -313,6 +315,7 @@ export async function focusCheck(): Promise<void> {
         const st = await docFile(globalThis, {
           op: 'stat',
           doc: d.docId,
+          docPath: useDocStore.getState().path ?? '',
           path: s.resolvedPath,
         }).catch(() => null);
         if (!st) continue;
@@ -448,9 +451,9 @@ export async function allow(id: string): Promise<void> {
   await docFile(globalThis, {
     op: 'allow',
     doc: d.docId,
+    docPath: useDocStore.getState().path ?? '',
     path: s.resolvedPath,
     ...(real ? { real } : {}),
-    ...(s.ref.path?.relative ? { relative: s.ref.path.relative } : {}),
   });
   useSourceStore.getState().patch(id, { state: 'resolving', detail: undefined });
   await resolveOne(id).catch(error => fail(id, error));
