@@ -1,6 +1,6 @@
 // The session's documents (session.h; docs/en/architecture/bitsmixer/DOCUMENT.md): containers
 // by document id, embedded entries as inputs, and the commands docOpen, docCreate, docSave,
-// docCompact, docInfo, docClose and fileQuick.
+// docCompact, docExport, docInfo, docClose and fileQuick.
 #include "session.h"
 
 #include "core/errors.h"
@@ -338,6 +338,36 @@ json Session::docCommand(const std::string& name, const json& cmd) {
             json res = writtenJson(r);
             res["ms"] = ms();
             return res;
+        }
+        if (name == "docExport") {
+            // Save the data as a file (bitsmixer-sources.md 3.2): an entry's bytes, unmasked, into
+            // a writable file the host opened (the user chose it in a save dialog)
+            std::string d = idString(cmd, "doc");
+            if (!cmd.contains("entry") || !cmd["entry"].is_string())
+                throw FormError("docExport: entry");
+            std::string en = cmd["entry"].get<std::string>();
+            auto mask = maskOf(cmd);
+            auto f = fileOf(idString(cmd, "file"));
+            needFile(f, true);
+            auto c = containerOf(d);
+            auto e = c->find(en);
+            if (!e) throw doc::ContainerError("entryMissing", en);
+            if (!e->plain()) throw doc::ContainerError("entryUnreadable", en);
+            const plat::File& out = f.file->file();
+            if (!plat::truncateFile(out, 0))
+                throw doc::ContainerError("ioError", "emptying the file");
+            std::vector<uint8_t> buf(1u << 20);
+            for (uint64_t off = 0; off < e->size;) {
+                auto n = static_cast<size_t>(std::min<uint64_t>(buf.size(), e->size - off));
+                if (!c->readEntry(en, off, buf.data(), n))
+                    throw doc::ContainerError("ioError", "reading " + en);
+                if (mask) maskXor(*mask, off, buf.data(), n);
+                if (!plat::writeAt(out, off, buf.data(), n))
+                    throw doc::ContainerError("ioError", "writing the file");
+                off += n;
+            }
+            if (!plat::flushFile(out)) throw doc::ContainerError("ioError", "flushing the file");
+            return json{{"written", e->size}, {"ms", ms()}};
         }
         if (name == "docInfo") return infoJson(*containerOf(idString(cmd, "doc")));
         if (name == "docClose") {

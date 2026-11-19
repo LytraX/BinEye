@@ -221,6 +221,7 @@ if(BINEYE_ENGINE)
   target_sources(BinEye PRIVATE
     src-bin/bitsmixer/Bindings.cpp
     src-bin/bitsmixer/EngineHost.cpp
+    src-bin/bitsmixer/Links.cpp
     src-bin/bitsmixer/Process.cpp
     src-bin/bitsmixer/SelfTest.cpp
   )

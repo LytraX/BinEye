@@ -1,0 +1,104 @@
+/**
+ * The sheet's one line about its sources (bitsmixer-sources.md 3.2, 7.1), at the canvas's top-left,
+ * not a modal: the sheet stays usable meanwhile.
+ * - "This sheet links to N files. Review…": a list of each link not read yet (its path), with
+ *   Allow, Don't read, and Allow all;
+ * - "N linked files need your permission" (the web), with Grant: one prompt each;
+ * - "N linked files need attention": the nodes say which (missing, changed, blocked).
+ */
+import { useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { ContextMenu } from '@ui/menu';
+import * as links from '../document/links';
+import { useSourceStore } from '../store/source-store';
+import { sheetLine } from '../nodes/status/source-model';
+import styles from './bitsmixer-sheet.module.scss';
+
+export function SourceNotice() {
+  const { t } = useTranslation();
+  const sources = useSourceStore(s => s.sources);
+  const [open, setOpen] = useState(false);
+  const anchor = useRef<HTMLButtonElement>(null);
+  const line = sheetLine(Object.values(sources), links.isNotRead);
+  if (!line) return null;
+  const awaiting = Object.entries(sources).filter(
+    ([id, s]) => s.state === 'awaiting-approval' && !links.isNotRead(id)
+  );
+  const text =
+    line.kind === 'review'
+      ? line.count === 1
+        ? t('tools.bitsmixer.sources.reviewOne')
+        : t('tools.bitsmixer.sources.review', { count: line.count })
+      : line.kind === 'permission'
+        ? t('tools.bitsmixer.sources.permissionLine', { count: line.count })
+        : line.count === 1
+          ? t('tools.bitsmixer.sources.attentionOne')
+          : t('tools.bitsmixer.sources.attention', { count: line.count });
+  return (
+    <div className={styles.sourceNotice} role="status" data-bm-source-notice={line.kind}>
+      {line.kind === 'review' ? (
+        <button
+          ref={anchor}
+          type="button"
+          className={styles.noticeAction}
+          data-bm-review
+          onClick={() => setOpen(o => !o)}
+        >
+          {text}
+        </button>
+      ) : (
+        <span>{text}</span>
+      )}
+      {line.kind === 'permission' && (
+        <button type="button" className={styles.noticeAction} onClick={() => void links.grantAll()}>
+          {t('tools.bitsmixer.sources.actions.grant')}
+        </button>
+      )}
+      <ContextMenu
+        open={open}
+        anchorEl={anchor.current}
+        placement="bottom-start"
+        onClose={() => setOpen(false)}
+      >
+        <ContextMenu.Surface>
+          <div className={styles.review} data-bm-review-list>
+            <div className={styles.reviewTitle}>{t('tools.bitsmixer.sources.reviewTitle')}</div>
+            {awaiting.map(([id, s]) => (
+              <div key={id} className={styles.reviewRow}>
+                <span className={styles.reviewPath} title={s.resolvedPath}>
+                  {s.detail?.startsWith('real:') ? s.detail.slice(5) : (s.resolvedPath ?? id)}
+                </span>
+                <button
+                  type="button"
+                  className={styles.noticeAction}
+                  onClick={() => void links.allow(id)}
+                >
+                  {t('tools.bitsmixer.sources.actions.allow')}
+                </button>
+                <button
+                  type="button"
+                  className={styles.noticeAction}
+                  onClick={() => links.dontRead(id)}
+                >
+                  {t('tools.bitsmixer.sources.actions.dontRead')}
+                </button>
+              </div>
+            ))}
+            {awaiting.length > 1 && (
+              <button
+                type="button"
+                className={styles.noticeAction}
+                onClick={() => {
+                  setOpen(false);
+                  void links.allowAll();
+                }}
+              >
+                {t('tools.bitsmixer.sources.actions.allowAll')}
+              </button>
+            )}
+          </div>
+        </ContextMenu.Surface>
+      </ContextMenu>
+    </div>
+  );
+}

@@ -147,6 +147,7 @@ function InputNodeComponent(props: BmNodeProps<InputNodeModel>) {
       title={t('tools.bitsmixer.nodes.input.title')}
       accent={categoryColor('input')}
       minWidth={INPUT_NODE_MIN_WIDTH}
+      sourceId={node.source}
       connectionDefinitions={connectionDefinitions}
       anchorRefs={anchorRefs}
     >

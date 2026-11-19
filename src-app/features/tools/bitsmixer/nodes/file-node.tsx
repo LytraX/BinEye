@@ -14,6 +14,7 @@ import { hasDesktopHost } from '@shared/bitsmixer/client/desktop';
 import type { DesktopBindings } from '@shared/host/bindings';
 import { openFileInto, type PickedFile } from '../engine/files';
 import { useSourceStore } from '../store/source-store';
+import { SourceStatus } from './status/source-status';
 import { FILE_OUT, type FileNode as FileNodeModel } from '../store/types';
 import { formatSize } from '../ui/format';
 import { BmNodeFrame, type BmNodeProps } from './bm-node-frame';
@@ -105,6 +106,7 @@ function FileNodeComponent(props: BmNodeProps<FileNodeModel>) {
       title={t('tools.bitsmixer.nodes.file.title')}
       accent={categoryColor('input')}
       minWidth={FILE_NODE_MIN_WIDTH}
+      sourceId={node.source}
       connectionDefinitions={connectionDefinitions}
       anchorRefs={anchorRefs}
     >
@@ -119,7 +121,9 @@ function FileNodeComponent(props: BmNodeProps<FileNodeModel>) {
               {(mode === 'embedded' || mode === 'linked') && (
                 <span className={styles.inputSize} data-bm-source-mode={mode}>
                   {' · '}
-                  {t(`tools.bitsmixer.nodes.file.${mode}`)}
+                  <SourceStatus sourceId={node.source} variant="mode">
+                    {t(`tools.bitsmixer.nodes.file.${mode}`)}
+                  </SourceStatus>
                 </span>
               )}
             </span>

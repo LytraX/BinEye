@@ -666,9 +666,13 @@ void runContainerTests(Tally& t, const std::string& spillRoot, std::ofstream* re
     // BM_KEEP_CONTAINERS=<dir> keeps three of them there, for the outside tools (7-Zip, tar,
     // Python's zipfile: DOCUMENT.md, "Outside tools")
 #ifdef _MSC_VER
-#pragma warning(suppress : 4996) // getenv: only read here, on the test's own thread
+#pragma warning(push)
+#pragma warning(disable : 4996) // getenv: only read here, on the test's own thread
 #endif
     const char* keepDir = std::getenv("BM_KEEP_CONTAINERS");
+#ifdef _MSC_VER
+#pragma warning(pop)
+#endif
     if (keepDir) {
         std::error_code ec;
         for (auto& [from, to] : std::vector<std::pair<std::string, std::string>>{

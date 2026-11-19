@@ -13,6 +13,7 @@ import type { NodeProps } from '@features/node-canvas/nodes/types';
 import nodesStyles from '@features/node-canvas/nodes/nodes.module.scss';
 import type { BmUiNode } from '../store/types';
 import { NodeStatus, ProgressBar } from './status/node-status';
+import { SourceStatus } from './status/source-status';
 
 const NODE_BACKGROUND = themeColor('tools.bitsmixer.nodes.background');
 const NODE_TEXT = themeColor('tools.bitsmixer.nodes.text');
@@ -30,6 +31,8 @@ interface BmNodeFrameProps extends Omit<BmNodeProps, 'node'> {
   icon?: ReactNode;
   /** The node's op, for its status (an op node) */
   opId?: string;
+  /** The node's source, for its state's glyph (a file or input node) */
+  sourceId?: string | null;
   /** A fixed width (the hex monitor, resizable); otherwise the content's */
   width?: number;
   /** The width it doesn't go under */
@@ -46,6 +49,7 @@ export function BmNodeFrame({
   textColor = NODE_TEXT,
   icon,
   opId,
+  sourceId,
   width,
   minWidth,
   zIndex,
@@ -87,6 +91,7 @@ export function BmNodeFrame({
       >
         {icon}
         {title}
+        {sourceId !== undefined && <SourceStatus sourceId={sourceId} variant="header" />}
         <NodeStatus nodeId={node.id} opId={opId} title={title} />
         <ProgressBar nodeId={node.id} />
       </NodeHeader>

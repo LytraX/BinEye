@@ -1,0 +1,214 @@
+/**
+ * A source's state as the File node shows it (bitsmixer-sources.md 3.2): its glyph, its line and
+ * its actions. Pure: the view gives it the source and the host, and draws what it returns.
+ *
+ * - Discreet (17.1): nothing in the header while a source is ready; its mode in the node's body
+ *   ("in the sheet", "linked") opens the same popover, with the switch between them.
+ * - The other states show a glyph in the header: changed a dot, missing a broken link, needs
+ *   permission a lock, awaiting approval a shield, unsupported a dimmed link, blocked and error a
+ *   warning.
+ */
+import type { SourceRuntime } from '../../store/source-store';
+
+export type SourceGlyph = 'dot' | 'brokenLink' | 'lock' | 'shield' | 'dimLink' | 'warning';
+
+export type SourceAction =
+  | 'reload'
+  | 'locate'
+  | 'grant'
+  | 'allow'
+  | 'allowAll'
+  | 'dontRead'
+  | 'embed'
+  | 'linkInstead'
+  | 'saveDataAs'
+  | 'removeLink'
+  | 'retry'
+  | 'pickAgain';
+
+export interface SourceLine {
+  /** The text's key under tools.bitsmixer.sources */
+  key: string;
+  values: Record<string, string | number>;
+}
+
+export interface SourceView {
+  glyph: SourceGlyph | null;
+  alert: boolean;
+  lines: SourceLine[];
+  actions: SourceAction[];
+}
+
+export interface SourceFacts {
+  host: 'desktop' | 'web';
+  /** Sources awaiting approval in the sheet (Allow all shows when there's more than one) */
+  awaiting: number;
+  /** A size in words */
+  size: (n: number) => string;
+  /** A time in words, from an ISO string */
+  time?: (iso: string) => string;
+}
+
+function nameOf(s: SourceRuntime): string {
+  const r = s.ref as { name?: unknown; id: string };
+  return typeof r.name === 'string' ? r.name : r.id;
+}
+
+/** The popover's view of a source; null for a source that shows nothing (inline typed bytes) */
+export function sourceView(s: SourceRuntime, f: SourceFacts): SourceView | null {
+  const ref = s.ref as {
+    kind?: string;
+    mode?: string;
+    path?: { relative?: string | null; absolute?: string | null };
+  };
+  const name = nameOf(s);
+  const size = f.size(s.size ?? 0);
+  const linked = ref.kind === 'file' && ref.mode === 'linked';
+  const where = s.resolvedPath ?? ref.path?.absolute ?? ref.path?.relative ?? name;
+  const different: SourceLine[] =
+    s.detail === 'different' ? [{ key: 'different', values: {} }] : [];
+  switch (s.state) {
+    case 'ready':
+    case 'resolving':
+      if (linked) {
+        return {
+          glyph: null,
+          alert: false,
+          lines: [{ key: 'readyLinked', values: { path: where, size } }, ...different],
+          actions: s.value && 'file' in s.value ? ['embed', 'removeLink'] : ['removeLink'],
+        };
+      }
+      if (ref.mode === 'embedded') {
+        return {
+          glyph: null,
+          alert: false,
+          lines: [{ key: ref.kind === 'data' ? 'readyData' : 'readyEmbedded', values: { size } }],
+          actions:
+            ref.kind === 'file'
+              ? f.host === 'desktop'
+                ? ['saveDataAs', 'linkInstead']
+                : ['saveDataAs']
+              : ['saveDataAs'],
+        };
+      }
+      return null;
+    case 'changed': {
+      const was = f.size(s.size ?? 0);
+      const now = f.size(s.now?.size ?? 0);
+      const at = s.now?.mtime && f.time ? f.time(s.now.mtime) : null;
+      return {
+        glyph: 'dot',
+        alert: false,
+        lines: [
+          at
+            ? { key: 'changedAt', values: { name, time: at, was, now } }
+            : { key: 'changed', values: { name, was, now } },
+        ],
+        actions: ['reload', 'removeLink'],
+      };
+    }
+    case 'missing': {
+      const tried = [ref.path?.relative, ref.path?.absolute].filter(Boolean).join(' or ');
+      return {
+        glyph: 'brokenLink',
+        alert: true,
+        lines: [
+          tried
+            ? { key: 'missing', values: { name, tried } }
+            : { key: 'missingNowhere', values: { name } },
+        ],
+        actions: [f.host === 'desktop' ? 'locate' : 'pickAgain', 'removeLink'],
+      };
+    }
+    case 'needs-permission':
+      return {
+        glyph: 'lock',
+        alert: false,
+        lines: [
+          { key: 'needsPermission', values: { name } },
+          { key: 'needsPermissionHint', values: {} },
+        ],
+        actions: ['grant'],
+      };
+    case 'awaiting-approval': {
+      if (s.detail === 'dontRead') {
+        return {
+          glyph: 'shield',
+          alert: false,
+          lines: [{ key: 'dontRead', values: {} }],
+          actions: ['allow'],
+        };
+      }
+      const line: SourceLine = s.detail?.startsWith('real:')
+        ? { key: 'awaitingReal', values: { real: s.detail.slice(5) } }
+        : s.network
+          ? { key: 'awaitingNetwork', values: { path: where } }
+          : { key: 'awaiting', values: { path: where } };
+      return {
+        glyph: 'shield',
+        alert: false,
+        lines: [line],
+        actions: f.awaiting > 1 ? ['allow', 'allowAll', 'dontRead'] : ['allow', 'dontRead'],
+      };
+    }
+    case 'unsupported-here': {
+      const why = s.detail ?? (ref.kind === 'file' ? 'noPath' : 'newer');
+      return {
+        glyph: 'dimLink',
+        alert: false,
+        lines: [{ key: `unsupported.${why}`, values: { name, path: where } }],
+        actions:
+          why === 'pickAgain' || why === 'noPath' || why === 'otherPlatform'
+            ? ['pickAgain', 'removeLink']
+            : why === 'newer'
+              ? []
+              : ['removeLink'],
+      };
+    }
+    case 'blocked':
+      return {
+        glyph: 'warning',
+        alert: true,
+        lines: [
+          {
+            key: `blocked.${s.detail === 'virus' || s.detail === 'locked' ? s.detail : 'denied'}`,
+            values: { name },
+          },
+        ],
+        actions: ['retry'],
+      };
+    case 'error':
+      return {
+        glyph: 'warning',
+        alert: true,
+        lines: [
+          s.detail === 'entryMissing'
+            ? { key: 'entryMissing', values: {} }
+            : { key: 'raw', values: { text: s.detail ?? '' } },
+        ],
+        actions: linked ? ['retry', 'removeLink'] : ['removeLink'],
+      };
+  }
+}
+
+/** The sheet's one line (3.2): links to review first, then permissions, then anything else */
+export function sheetLine(
+  sources: SourceRuntime[],
+  notRead: (id: string) => boolean
+): { kind: 'review' | 'permission' | 'attention'; count: number } | null {
+  const awaiting = sources.filter(
+    s => s.state === 'awaiting-approval' && !notRead(s.ref.id)
+  ).length;
+  if (awaiting) return { kind: 'review', count: awaiting };
+  const permission = sources.filter(s => s.state === 'needs-permission').length;
+  if (permission) return { kind: 'permission', count: permission };
+  const attention = sources.filter(
+    s =>
+      s.state === 'missing' ||
+      s.state === 'changed' ||
+      s.state === 'blocked' ||
+      s.state === 'error' ||
+      (s.state === 'unsupported-here' && s.detail !== undefined)
+  ).length;
+  return attention ? { kind: 'attention', count: attention } : null;
+}

@@ -172,3 +172,25 @@
     left: 100%;
   }
 }
+
+// A source's mode in the File node's body ("in the sheet", "linked"): it opens the source's
+// popover, quietly underlined on hover
+.modeLabel {
+  cursor: pointer;
+  border-radius: 3px;
+  padding: 0 2px;
+
+  &:hover,
+  &.open {
+    text-decoration: underline dotted;
+    color: var(--joy-palette-text-primary);
+  }
+}
+
+// A source's actions, under its lines
+.sourceActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 6px;
+  padding: 4px 6px 2px 26px;
+}

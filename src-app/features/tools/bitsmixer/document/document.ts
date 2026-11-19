@@ -47,7 +47,7 @@ import { useSourceStore, type SourceRuntime } from '../store/source-store';
 import { fromManifest, toManifest } from './manifest-glue';
 import { UNTITLED, useDocStore } from './doc-store';
 import * as web from './web-storage';
-import { linkedRuntime, resolveAll } from './links';
+import { installFocusChecks, linkedRuntime, relink, resolveAll } from './links';
 
 const SESSION_KEY = 'bineye.bitsmixer.session';
 /** Changes are written to the working copy this long after the last one */
@@ -212,6 +212,7 @@ class Documents {
         }
       }
     });
+    installFocusChecks();
     void this.run(() => this.restore());
   }
 
@@ -286,7 +287,7 @@ class Documents {
     } finally {
       this.loading--;
     }
-    void resolveAll(this);
+    void resolveAll();
   }
 
   /** The embedded sources read from the containers they are in now */
@@ -872,6 +873,13 @@ class Documents {
 
   private async compactDesktop(path: string): Promise<void> {
     const client = await this.client();
+    // Links relative to the new folder, before the manifest is written (2.2)
+    this.loading++;
+    try {
+      await relink(path);
+    } finally {
+      this.loading--;
+    }
     const { manifest, add: waiting } = this.current();
     const from = this.base ?? this.work;
     if (!from) {

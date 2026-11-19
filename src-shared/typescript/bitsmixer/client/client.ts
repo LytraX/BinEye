@@ -185,6 +185,13 @@ export class BmClient {
     return r as unknown as BmDocSaved;
   }
 
+  /** An entry's bytes, unmasked, into a writable file (Save the data as a file) */
+  async docExport(doc: string, entry: string, mask: string | null, file: string): Promise<number> {
+    await this.ready();
+    const r = await this.command({ cmd: 'docExport', doc, entry, mask, file });
+    return Number(r.written);
+  }
+
   async docInfo(doc: string): Promise<BmDocInfo> {
     await this.ready();
     return (await this.command({ cmd: 'docInfo', doc })) as unknown as BmDocInfo;

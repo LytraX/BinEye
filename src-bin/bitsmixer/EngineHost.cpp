@@ -1,5 +1,7 @@
 #include "EngineHost.h"
 
+#include "Links.h"
+
 #include "Channel.h"
 #include "Process.h"
 #include "Protocol.h"
@@ -165,6 +167,8 @@ struct EngineHost::Impl {
     };
     std::set<std::string> saveApproved; // paths from the save dialog
     std::string workDir;
+    bmlinks::Approvals approvals;         // links the user allowed or made (Links.h)
+    std::set<std::string> networkAllowed; // network links allowed this session (never kept)
     std::map<std::string, FileRec> files; // by path
     int nextFile = 1;
     std::map<uint64_t, uint64_t> pageRids; // the page's request id -> the frame's
@@ -592,8 +596,8 @@ void EngineHost::command(const std::string& json, ReplyFn done) {
     Json in = Json::parse(json);
     std::string cmd = in.str("cmd");
     static const std::set<std::string> allowed{
-        "load",      "edit",    "status",  "stats",    "closeFile",  "docOpen",
-        "docCreate", "docSave", "docInfo", "docClose", "docCompact", "fileQuick"};
+        "load",    "edit",    "status",   "stats",      "closeFile", "docOpen",  "docCreate",
+        "docSave", "docInfo", "docClose", "docCompact", "fileQuick", "docExport"};
     if (!in.isObject() || !allowed.count(cmd)) {
         done(hostError("bad-command", "not a command the page may send: " + cmd));
         return;
@@ -740,6 +744,9 @@ void EngineHost::approveSavePath(const std::string& utf8Path) {
 void EngineHost::setWorkDir(const std::string& utf8Dir) {
     std::lock_guard<std::mutex> l(impl_->mu);
     impl_->workDir = utf8Dir;
+    // The approvals beside the working copies: <app data>/bitsmixer/approvals.json
+    impl_->approvals.setFile(
+        (std::filesystem::u8path(utf8Dir).parent_path() / "approvals.json").u8string());
 }
 
 namespace {
@@ -894,7 +901,8 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
         fs::path meta = u8path(workDir) / u8path(doc + ".json");
         auto readMeta = [&]() {
             std::ifstream mf(meta, std::ios::binary);
-            std::string text((std::istreambuf_iterator<char>(mf)), std::istreambuf_iterator<char>());
+            std::string text((std::istreambuf_iterator<char>(mf)),
+                             std::istreambuf_iterator<char>());
             return Json::parse(text);
         };
         if (op == "base") {
@@ -974,7 +982,8 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
             json_object_object_add(e, "doc", json_object_new_string(doc.c_str()));
             json_object_object_add(e, "size", json_object_new_int64(static_cast<int64_t>(size)));
             std::ifstream mf(u8path(workDir) / u8path(doc + ".json"), std::ios::binary);
-            std::string text((std::istreambuf_iterator<char>(mf)), std::istreambuf_iterator<char>());
+            std::string text((std::istreambuf_iterator<char>(mf)),
+                             std::istreambuf_iterator<char>());
             json_object* meta = text.empty() ? nullptr : json_tokener_parse(text.c_str());
             if (meta && json_object_get_type(meta) == json_type_object) {
                 json_object_object_add(e, "meta", meta);
@@ -984,6 +993,230 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
             json_object_array_add(list, e);
         }
         r.setB("ok", true).set("work", list);
+        done(r.dump());
+        return;
+    }
+    if (op == "resolve" || op == "allow" || op == "linkCreated" || op == "stat") {
+        // Linked sources (Links.h; bitsmixer-sources.md 2.2, 7)
+        std::string doc = in.str("doc");
+        if (!docIdOk(doc)) {
+            done(hostError("bad-command", "a link needs its document's id"));
+            return;
+        }
+        auto& approvals = d->approvals;
+        auto key = [](const std::string& p) { return bmlinks::normcase(p); };
+        if (op == "allow" || op == "linkCreated") {
+            std::string path = in.str("path");
+            std::string rel = in.str("relative");
+            bmlinks::Classified c = bmlinks::classify(path);
+            if (c.kind == bmlinks::PathKind::Refused) {
+                done(hostError("refused", "this path is never read: " + c.reason));
+                return;
+            }
+            if (op == "linkCreated") {
+                std::lock_guard<std::mutex> l(d->mu);
+                if (!d->approved.count(path) && !d->saveApproved.count(path)) {
+                    done(hostError("not-approved", "a link is made from a file the user chose"));
+                    return;
+                }
+            }
+            if (c.kind == bmlinks::PathKind::Network) {
+                // A network path always asks: allowed for this session only, never kept (7.2)
+                std::lock_guard<std::mutex> l(d->mu);
+                d->networkAllowed.insert(key(c.path));
+            } else {
+                std::vector<std::string> keys{key(c.path)};
+                std::string real;
+                // The user's own link: its real path too (they picked it). An allowed link's real
+                // path is checked at its resolve, and asked about when it differs.
+                if (op == "linkCreated" && bmlinks::realPath(c.path, real))
+                    keys.push_back(key(real));
+                if (in.has("real")) keys.push_back(key(in.str("real")));
+                if (!rel.empty()) keys.push_back("rel:" + rel);
+                approvals.add(doc, keys);
+            }
+            done(kOk);
+            return;
+        }
+        if (op == "stat") {
+            // A focus check (3.1 (b)): only an approved path, never a network one not allowed
+            std::string path = in.str("path");
+            bmlinks::Classified c = bmlinks::classify(path);
+            bool allowed;
+            {
+                std::lock_guard<std::mutex> l(d->mu);
+                allowed = c.kind == bmlinks::PathKind::Network
+                              ? d->networkAllowed.count(key(c.path)) > 0
+                              : c.kind == bmlinks::PathKind::Local;
+            }
+            if (!allowed ||
+                (c.kind == bmlinks::PathKind::Local && !approvals.has(doc, key(c.path)))) {
+                done(hostError("not-approved", "not an approved link"));
+                return;
+            }
+            OpenedFile f;
+            std::string error;
+            Json r = Json::object();
+            r.setB("ok", true);
+            if (openForEngine(c.path, f, error)) {
+                r.setB("exists", true)
+                    .setU("size", f.size)
+                    .set("mtime", bmlinks::stampTime(f.stamp));
+                closeOpened(f);
+            } else {
+                r.setB("exists", false).set("error", error);
+            }
+            done(r.dump());
+            return;
+        }
+        // resolve: { doc, docPath?, ref: { name, path?: { relative?, absolute?, platform? } } }
+        std::string docPath = in.str("docPath");
+        json_object* ref = in.get("ref");
+        auto refStr = [&](json_object* o, const char* k) {
+            json_object* v = nullptr;
+            return o && json_object_object_get_ex(o, k, &v) &&
+                           json_object_get_type(v) == json_type_string
+                       ? std::string(json_object_get_string(v))
+                       : std::string();
+        };
+        json_object* pathObj = nullptr;
+        if (ref) json_object_object_get_ex(ref, "path", &pathObj);
+        std::string name = refStr(ref, "name"), relative = refStr(pathObj, "relative"),
+                    absolute = refStr(pathObj, "absolute"), platform = refStr(pathObj, "platform");
+#ifdef _WIN32
+        const bool samePlatform = platform.empty() || platform == "windows";
+#else
+        const bool samePlatform = platform.empty() || platform == "posix";
+#endif
+        std::string dir = docPath.empty() ? std::string() : bmlinks::parentOf(docPath);
+        struct Cand {
+            std::string path, tag;
+        };
+        std::vector<Cand> cands;
+        // The order of 2.2: relative (the sheet moved with its folder), absolute, then a file of
+        // the same name in the sheet's folder
+        if (!relative.empty() && !dir.empty())
+            cands.push_back({bmlinks::join(dir, relative), "relative"});
+        if (!absolute.empty() && samePlatform) cands.push_back({absolute, "absolute"});
+        if (!name.empty() && !dir.empty() && name.find_first_of("/\\") == std::string::npos)
+            cands.push_back({bmlinks::join(dir, name), "name"});
+        std::string firstAsk, askReal, refusedReason;
+        bool askNetwork = false;
+        Json tried = Json(json_object_new_array());
+        for (auto& cand : cands) {
+            bmlinks::Classified c = bmlinks::classify(cand.path);
+            if (c.kind == bmlinks::PathKind::Refused) {
+                if (cand.tag != "name") {
+                    // The link itself names a path that's never read (a device, a stream): it's
+                    // refused, not offered for approval through the same-name fallback
+                    Json r = Json::object();
+                    r.setB("ok", true).set("state", "unsupported-here").set("why", c.reason);
+                    r.set("path", cand.path);
+                    done(r.dump());
+                    return;
+                }
+                if (refusedReason.empty()) refusedReason = c.reason;
+                continue;
+            }
+            bool approvedHere;
+            if (c.kind == bmlinks::PathKind::Network) {
+                std::lock_guard<std::mutex> l(d->mu);
+                approvedHere = d->networkAllowed.count(key(c.path)) > 0;
+            } else {
+                approvedHere = approvals.has(doc, key(c.path)) ||
+                               (cand.tag == "relative" && approvals.has(doc, "rel:" + relative));
+            }
+            if (!approvedHere) {
+                // The same-name fallback is a convenience: it's tried only when approved, and never
+                // asked about on its own
+                if (cand.tag == "name") continue;
+                // Not read, not even stat'ed (7.1): only named, for the user to allow
+                if (firstAsk.empty()) {
+                    firstAsk = c.path;
+                    askNetwork = c.kind == bmlinks::PathKind::Network;
+                }
+                continue;
+            }
+            json_object_array_add(tried.o, json_object_new_string(c.path.c_str()));
+            std::string real;
+            if (!bmlinks::realPath(c.path, real)) continue; // not there: the next candidate
+            bool realOk =
+                bmlinks::normcase(real) == bmlinks::normcase(c.path) ||
+                approvals.has(doc, key(real)) || (cand.tag == "relative" && !dir.empty() && [&] {
+                    std::string realDir;
+                    return bmlinks::realPath(dir, realDir) && bmlinks::inside(realDir, real);
+                }());
+            if (!realOk) {
+                // A link that points elsewhere (a symlink, a junction): asked again, naming it
+                if (firstAsk.empty()) {
+                    firstAsk = c.path;
+                    askReal = real;
+                }
+                continue;
+            }
+            OpenedFile f;
+            std::string error;
+            if (!openForEngine(real, f, error)) {
+                Json r = Json::object();
+                r.setB("ok", true).set("state", "blocked").set("path", c.path).set("reason", error);
+                if (error.find("(225)") != std::string::npos)
+                    r.set("why", "virus");
+                else if (error.find("(32)") != std::string::npos ||
+                         error.find("(33)") != std::string::npos)
+                    r.set("why", "locked");
+                else if (error == "not a regular file")
+                    r.set("state", "unsupported-here").set("why", "notRegular");
+                else
+                    r.set("why", "denied");
+                done(r.dump());
+                return;
+            }
+            std::string id;
+            {
+                std::lock_guard<std::mutex> l(d->mu);
+                auto it = d->files.find(real);
+                if (it != d->files.end()) {
+                    closeOpened(it->second.f);
+                    d->files.erase(it);
+                }
+                id = "f" + std::to_string(d->nextFile++);
+                d->files[real] = Impl::FileRec{id, f, false};
+            }
+            intptr_t handle = f.handle;
+            std::string stamp = f.stamp;
+            uint64_t size = f.size;
+            d->post([d, id, handle, stamp, size] {
+                Impl::InstancePtr inst;
+                {
+                    std::lock_guard<std::mutex> l(d->mu);
+                    if (!d->cur || d->cur->dead) return;
+                    inst = d->cur;
+                }
+                d->sendFile(inst, id, handle, stamp, size);
+            });
+            Json r = Json::object();
+            r.setB("ok", true).set("state", "ready").set("file", id).setU("size", size);
+            r.set("mtime", bmlinks::stampTime(stamp)).set("path", c.path).set("real", real);
+            r.set("via", cand.tag);
+            if (c.kind == bmlinks::PathKind::Network) r.setB("network", true);
+            done(r.dump());
+            return;
+        }
+        Json r = Json::object();
+        r.setB("ok", true);
+        if (!firstAsk.empty()) {
+            r.set("state", "awaiting-approval").set("path", firstAsk).setB("network", askNetwork);
+            if (!askReal.empty()) r.set("real", askReal);
+        } else if (!refusedReason.empty() && json_object_array_length(tried.o) == 0) {
+            r.set("state", "unsupported-here").set("why", refusedReason);
+        } else if (cands.empty()) {
+            r.set("state", "unsupported-here")
+                .set("why", samePlatform ? "noPath" : "otherPlatform");
+        } else {
+            r.set("state", "missing");
+        }
+        r.set("tried", tried.o);
+        tried.o = nullptr;
         done(r.dump());
         return;
     }

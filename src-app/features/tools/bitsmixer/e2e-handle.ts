@@ -13,6 +13,7 @@ import { useDocStore } from './document/doc-store';
 import { openRequest } from './document/open';
 import { openFileInto } from './engine/files';
 import { setTyped } from './nodes/input-node';
+import * as links from './document/links';
 
 function wanted(): boolean {
   if (import.meta.env.DEV) return true;
@@ -37,5 +38,6 @@ export function installE2eHandle(): void {
     openRequest,
     openFileInto,
     setTyped,
+    links,
   };
 }
