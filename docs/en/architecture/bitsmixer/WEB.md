@@ -12,7 +12,8 @@ them out until VS Code opens BitsMixer. The self-test still builds into a folder
 (below).
 
 Not here yet: pthreads and the site's COOP/COEP headers (below), sources beyond the user's local
-files.
+files. The document (its working copy in OPFS, Save per browser, the links' handles) is
+DOCUMENT.md (task 112).
 
 ## The layout
 
@@ -64,7 +65,7 @@ worker's garbage collection lands in a slice about every half second. The longes
 most runs, and one slice of 31–45 ms in 3 runs of 9, early in Base64's reads. Before task 109 a whole op ran as one
 slice: Reverse of 1.5 GiB was one slice of 1.5 s.
 
-## The protocol (version 1)
+## The protocol (version 2)
 
 `web/protocol.ts`. One message per `postMessage`, each with an `id`; the worker's reply carries it.
 The commands and their replies are HOST.md's, as JSON; what differs is what a worker can do: no
@@ -73,10 +74,10 @@ frames, no shared memory, no OS handles.
 | Message (`t`) | Fields | Reply |
 | --- | --- | --- |
 | `hello` | `protocol`, `budget`, `spillLimit`, `glue` (the Emscripten glue's URL), `wasm` (its bytes), `test?` | `{ ok, folder, sweep, estimate, ms }`; the first message |
-| `command` | `cmd`: `{ cmd: load \| edit \| status \| stats \| closeFile, ... }` (HOST.md), or `slices` (the worker's slice numbers) | the engine's reply |
+| `command` | `cmd`: `{ cmd: load \| edit \| status \| stats \| closeFile \| doc… \| fileQuick, ... }` (HOST.md), or `slices` (the worker's slice numbers) | the engine's reply |
 | `request` | `id` is the request's own; `node`, `port?`, `offset`, `length` (≤ 4 MiB), `priority?`, `pin?` | `{ ok, outcome, state, length, size, cut?, error? }` and the window's bytes as a transferred `ArrayBuffer` |
 | `cancel` | `rid`: the request's id | `{ found }`; the request then ends as `cancelled` |
-| `file` | `file` (its id in the graph), and `source`: a `File` or an OPFS `FileSystemFileHandle`, or `opfsPath`: the file's path in the origin's OPFS, for a browser that can't post the handle (Safari) | `{ ok, size, stamp }` |
+| `file` | `file` (its id in the graph), and `source`: a `File` or an OPFS `FileSystemFileHandle`, or `opfsPath`: the file's path in the origin's OPFS, for a browser that can't post the handle (Safari); `writable?` (an OPFS file only: a document the engine writes) | `{ ok, size, stamp }` |
 | `test` | `test`: `trap`, `abort`, `fill`, `release`, `stall`, `generate`, `opfs`; only for a worker whose hello said `test` | per test |
 | `bye` | | `{ ok }`; the worker removes its OPFS folder, releases its lock and closes |
 
@@ -85,7 +86,11 @@ From the worker, besides replies: `{ t: "event", event: { event: "status", ... }
 
 **The version.** `BM_WORKER_PROTOCOL`, raised on any change to the messages or their fields. A
 `hello` of another version gets `{ ok: false, error: { code: "protocol" } }` and the worker closes,
-as the desktop's engine exits with code 2.
+as the desktop's engine exits with code 2. Each version:
+
+- **1** (task 109): the messages above.
+- **2** (task 112): `file`'s `writable`; the document commands. A container's refusal is
+  `{ ok: false, error: { code: "document", reason } }`, as on the desktop.
 
 **Hostile input.** The worker checks every message before it acts (`checkToWorker`): its type, an
 id of 1..2^53, every field's type and range, offsets and lengths against 2^53 and 4 MiB, a file id
@@ -129,6 +134,8 @@ runs over it as over the desktop's routes. `maxPiece` is 4 MiB.
 
 What changed in the client for the web (task 109):
 
+- (task 112) `openFile(source, { writable })` for a document's working copy or scratch file in
+  OPFS; `closeFile(id)` gives its handle back, so the page can remove or move the file.
 - `BmTransport.openFile` and `BmClient.openFile` take `string | BmFileSource` (`Blob` or
   `FileSystemFileHandle`): the desktop takes a path the user picked, the web the file itself.
 - A `started` event during a replay doesn't ask for another replay: a transport that starts its
@@ -146,7 +153,9 @@ to Emscripten's POSIX layer, and the store has no spill there.
 
 - a `File` or `Blob`: read in slices with `FileReaderSync`;
 - an OPFS file: through its `FileSystemSyncAccessHandle`, read and written straight into
-  WebAssembly memory;
+  WebAssembly memory; a writable one (a document, task 112) also takes `length`, `truncate` and
+  `flush` (the container's save flushes before its directory, and a writable open cuts a torn
+  tail off);
 - the spill file, under the name the store asks for.
 
 A file comes to the engine open, as a handle (`FileSource::adopt`), with its **change stamp**: its

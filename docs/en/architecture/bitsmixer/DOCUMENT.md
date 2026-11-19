@@ -1,0 +1,310 @@
+# BitsMixer's document (`*.bitsmixer.bineye`)
+
+A BitsMixer sheet is a document: saved, opened, and never lost, with its inputs linked to files or
+embedded in it. This page is the format and how each host saves it: the container, the manifest
+and its versioning, the sources and their states, saving per host, the working copy, and security.
+Task 112 built it, from the design of task 104 (`bitsmixer-sources.md` in the plans folder, all
+twelve decisions as recommended).
+
+The engine is [ENGINE.md](ENGINE.md), the desktop host [HOST.md](HOST.md), the web worker
+[WEB.md](WEB.md), the UI [UI.md](UI.md). Not here yet: VS Code's custom editor (task 113), Words
+links, the `url` and `clipboard` kinds, *Freeze output*, `auto-reload` and file watchers, the
+commit slots (decision 1b), undo.
+
+## The layout
+
+```
+src-shared/cpp/engine/core/container.*      the container: reader, appended saves, recovery, compaction
+src-shared/cpp/engine/core/mask.h, crc32.*  the mask's keystream, CRC-32
+src-shared/cpp/engine/session/session_docs.cpp   the session's document commands, embedded inputs
+src-shared/cpp/engine/tests/container_tests.cpp  the container suite; fuzz_container.cpp its fuzz target
+src-shared/typescript/format/bitsmixer/     the manifest's schema and codec, the type detection
+src-bin/bitsmixer/EngineHost.*, Links.*     the desktop's document files, working copies, links, approvals
+src-app/features/tools/bitsmixer/document/  the document: the working copy, Open, Save, links, the toolbar
+src-app/features/tools/bitsmixer/open-request.ts   the app's Open, for BitsMixer
+```
+
+## The container
+
+A ZIP file of **stored** entries (method 0: random access is offset arithmetic), **saved by
+appending**. Every entry but `mimetype` is ZIP64, whatever its size.
+
+| Entry | Content |
+| --- | --- |
+| `mimetype` | first, stored, no extra field: `application/x-bineye-bitsmixer`, at byte 38, so the first bytes name the type (as EPUB and ODF do) |
+| `manifest.json` | the document (below); the directory at the file's end names the latest copy |
+| `sources/<source id>/<n>.bin` | an embedded source's bytes, masked; written once (a re-embed is a new `<n>`) |
+| anything else | kept: a save lists it again, a compaction copies it as it is (its method, CRC and bytes) |
+
+**A save** writes, after the last commit:
+
+1. the new entries (their local header with a placeholder CRC, the bytes, then the CRC into the
+   header), and the new manifest;
+2. a flush;
+3. a new central directory naming every live entry (the kept ones at their old offsets), the ZIP64
+   end record, its locator and the end record;
+4. a flush. The save counts once its end record is complete.
+
+The old manifest and directory stay behind as dead space. An outside tool reads the file as a ZIP:
+it finds the last end record at the end.
+
+**Recovery.** A save killed half way leaves bytes past the last complete end record. Opening scans
+backwards from the end for the end-record signature, and takes the first candidate whose records
+hold together: the locator just before it, the ZIP64 record where it points, the directory ending
+where they begin, every entry inside the file and not overlapping, `mimetype` first, a
+`manifest.json`. A writable open cuts the torn tail off. At most 16 candidates are checked in full.
+Measured (task 112): a save killed 2.5 s into embedding 2 GiB (the working copy at 556,800,812
+bytes) came back at its last commit, 6,887 bytes, at the next start.
+
+**Compaction** writes the live entries, less the embedded ones no source refers to, into another,
+empty file: on every Save As, and when the web saves into the user's file. The dead space's rule
+(compact when it passes 25 % of the file or 256 MiB) needs the user's file written into a temp file
+renamed over it, which isn't built: the desktop's Save appends, and Save As compacts.
+
+**Bounded against a hostile file** (7.3). Each refusal is a code (the engine's `ContainerError`; the
+hosts answer `{ ok: false, error: { code: "document", reason: <code> } }`):
+
+| Code | When |
+| --- | --- |
+| `notContainer` | no ZIP local header at 0, or too short |
+| `notBitsMixer` | the first entry isn't `mimetype` with BitsMixer's type, or the directory doesn't start with it |
+| `noDirectory` | no end record anywhere |
+| `badDirectory` | an end record whose directory doesn't end where its records start; a multi-disk archive; a comment past the end |
+| `badZip64` | the locator or the ZIP64 record outside the file or inconsistent; an entry's ZIP64 field missing or short |
+| `directoryTooLarge` | a directory over 64 MiB |
+| `tooManyEntries` | over 100,000 entries |
+| `badName` | an empty name or part, an absolute name, `.` or `..`, a backslash, a colon, a control byte, not UTF-8, over 1,024 bytes |
+| `duplicateName` | two entries of one name |
+| `badEntry` | no local header at an entry's offset, or one naming another entry |
+| `entryOutside` | an entry's header or bytes past the directory (ZIP64 sizes are checked against the file) |
+| `entriesOverlap` | two entries' bytes overlapping |
+| `manifestMissing`, `manifestUnreadable`, `manifestTooLarge`, `manifestDamaged`, `manifestTooDeep` | no manifest; a compressed one; over 16 MiB; failing its CRC; nested past 64 (counted before any parsing) |
+| `entryMissing`, `entryUnreadable` | an input names an entry that isn't there, or isn't stored |
+| `readOnly`, `ioError` | a save into a read-only container; a read or write that failed |
+
+Entries are byte ranges, never extracted by name: there is no zip-slip.
+
+**Tests.** The engine's container suite (`--container`, in the default run): the mask and the CRC;
+a round trip; appended saves (a manifest edit writes under 1 KB, the entries stay where they
+were); a torn save at eight points (1, 4, 30 and 1,000 bytes in, half way, before and inside the
+end record, one byte short), each back to its last commit and saved again; junk with end-record
+signatures after the end; compaction (no dead space, every entry as stored, a dropped source
+gone, an unknown one kept); an unknown compressed entry kept by a save and a compaction; 23 hostile
+files, each refused with its code; and the session's commands. 66 checks, the same natively and in
+WebAssembly (`compare-reports.mjs`: 0 differences, the bytes written included). The reader's fuzz
+target is `bm-fuzz-container` (`fuzz.mjs --op container`).
+
+**Outside tools** (task 112, `results.txt` in its evidence): 7-Zip, Windows `tar` and Python's
+`zipfile` list, test and extract a saved file and an appended one (Python's `testzip`: every CRC
+fine). An embedded entry comes out masked; unmasked with the keystream below, written from this
+page's definition alone, it is the original. A torn file: Python refuses it ("File is not a zip
+file"), 7-Zip warns ("Tail Size = 70000") and lists the last commit, `tar` lists the first save's
+entries (it reads the local headers from the start), until BinEye opens it once.
+
+### Masking
+
+Embedded entries are masked by default, so an antivirus doesn't take a sheet for the sample it
+holds (8.1: Defender removed a ZIP entry and kept the file's time). **This is masking, not
+encryption:** the seed sits in the manifest next to the entry.
+
+The keystream, `splitmix64-xor-v1`: a 128-bit seed `(s0, s1)`, written as 32 hex digits (`s0` then
+`s1`, each big-endian). The 8 bytes at offset `8 × i` of the entry are XORed with, little-endian,
+
+```
+mix(s0 + (i + 1) × 0x9E3779B97F4A7C15) XOR s1
+mix(z) = z ← (z XOR z >> 30) × 0xBF58476D1CE4E5B9; z ← (z XOR z >> 27) × 0x94D049BB133111EB; z XOR z >> 31
+```
+
+(64-bit wrapping arithmetic). A byte's key depends only on its offset: any window unmasks alone.
+The entry's CRC is of the stored (masked) bytes, as outside tools check it; the manifest's
+`content` hash is of the original bytes. The manifest's `masking.embedded: false` stores new
+entries as they are (each source's own `masking` says which it is).
+
+**Spill is masked too** (task 112): the store draws a key per launch and XORs every spill write;
+the key never leaves the engine (ENGINE.md, "The core").
+
+## The manifest
+
+`manifest.json`, JSON with a 2-space indent (readable and diffable: `unzip -p sheet manifest.json`).
+Schema and codec: `src-shared/typescript/format/bitsmixer/` (zod/mini, no app imports).
+
+```jsonc
+{
+  "tool": "bitsmixer",
+  "version": 1,
+  "id": "doc-7f2c…",                    // "doc-" and 32 random hex digits: keys the working copy, web handles, approvals
+  "sheets": [{
+    "id": "sheet-1", "displayName": "Sheet 1", "zoom": 1, "pan": { "x": 0, "y": 0 },
+    "hideSpeedNotes": false,
+    "nodes": [
+      { "id": "n1", "type": "source", "x": 40, "y": 80, "source": "src-1" },          // a File node
+      { "id": "n2", "type": "op", "x": 420, "y": 60, "op": "encode.base64.decode", "opVersion": 1,
+        "params": { "alphabet": "standard" }, "forms": {}, "advanced": false },
+      { "id": "n3", "type": "input", "x": 420, "y": 330, "source": "src-2" },         // an Input node
+      { "id": "n4", "type": "monitor", "monitorType": "hex", "x": 800, "y": 60, "width": 560, "height": 320 }
+    ],
+    "edges": [{ "from": { "node": "n1", "port": "out" }, "to": { "node": "n2", "port": "in" } }]
+  }],
+  "sources": [
+    { "id": "src-1", "kind": "file", "kindVersion": 1, "mode": "linked", "name": "capture.pcap",
+      "path": { "relative": "data/capture.pcap", "absolute": "D:\\cases\\x\\data\\capture.pcap", "platform": "windows" },
+      "fingerprint": { "size": 2147483648, "mtime": "2026-11-16T17:02:11.000Z", "quick": "blake3:…", "content": null },
+      "follow": "snapshot" },
+    { "id": "src-2", "kind": "data", "kindVersion": 1, "mode": "inline", "form": "hex", "value": "603deb10…" },
+    { "id": "src-3", "kind": "file", "kindVersion": 1, "mode": "embedded", "name": "key.bin", "size": 32,
+      "entry": "sources/src-3/1.bin", "masking": { "seed": "…32 hex…" }, "content": "blake3:…",
+      "origin": { "name": "key.bin", "path": { … }, "fingerprint": { … } } }
+  ],
+  "masking": { "algorithm": "splitmix64-xor-v1", "embedded": true }
+}
+```
+
+- **Node kinds:** `op` (any op), `source` (a File node; no `source` yet when no file is chosen),
+  `input` (an Input node), `monitor` with `monitorType: "hex"`.
+- **Source kinds:** `file` (`linked` or `embedded`) and `data` (an Input node's bytes: `inline`
+  up to 4 KiB, hex or UTF-8 text, else `embedded`; a file loaded into it keeps only its `name`).
+- **Ids** (the document's, sheets', nodes', sources') are 1..64 letters, digits, `.`, `_`, `-`.
+- **Edges** are normalized as Words reads them: an edge to a missing node is dropped, a receiver
+  keeps its first edge.
+
+### Versioning (as `DOCUMENT_V2.md`)
+
+- `version` is an integer; above 1 the document is refused (`newerVersion`: "made with a newer
+  version of BinEye"); missing, not an integer or ≤ 0: `invalidStructure`. `tool` other than
+  `bitsmixer`: `invalidStructure`.
+- **Unknown node kinds** (a `type` this build doesn't know, or a monitor's `monitorType`) are opaque
+  frames (D7): only `id`, `type`, `x`, `y` are required; drawn as the library's unknown node; moved
+  and deleted, written back unchanged. An op node of an op the build doesn't know stays an op node
+  (the engine keeps it opaque).
+- **Unknown source kinds**, a newer `kindVersion`, or an unknown `mode` are opaque sources
+  (bitsmixer-sources.md 1.4): only `id` and `kind` are required; shown `unsupported-here` ("This
+  needs a newer BinEye"); written back unchanged.
+- **Unknown fields are kept everywhere** (unlike Words): every object is read loose and written
+  back with its fields; the sheets after the first, which the app doesn't show yet, too.
+- A node or source of a known kind with invalid fields fails the document (`invalidValue`, naming
+  it).
+- The manifest's nesting is counted before parsing (`tooDeep` past 64), as the engine does.
+
+Jest: `format/bitsmixer/manifest.test.ts` (every kind, the opaque ones, a round trip with unknown
+fields, the newer version, the refusals, ids, edges, the detection) and the app's
+`document/manifest-glue.test.ts` (the sheet to the manifest and back, unknown parts kept).
+
+### Detecting the type on Open
+
+`detectFileKind(firstBytes)` (`format/bitsmixer/detect.ts`): `PK\x03\x04` with an 8-byte name
+`mimetype`, no extra field, and BitsMixer's type at byte 38 is BitsMixer; `{` after whitespace or
+a UTF-8 BOM is Words; anything else is neither (Words' reader then answers as before). The app's
+Open (Words' toolbar, the desktop's command line and the macOS Finder's open-file event) reads the
+first bytes first (the desktop's host `head`, the web's `File.slice`) and hands a BitsMixer file to
+BitsMixer, which reads it in place; nothing reads it whole as text.
+
+## Sources
+
+### Linked or embedded (2.1)
+
+A file added to a File node is **embedded up to 16 MiB, linked above**. The node's popover switches
+it: *Embed in the sheet* (the line names the path, the action the size it adds: 7.1 layer 3; the
+link is kept as `origin`), *Link to a file instead* (the desktop: *Save the data as a file…*, then
+a link to it). An Input node's *Load file…* always copies the file in, up to 16 MiB, with no link.
+
+**Embedded bytes never cross to the page:** the engine copies them from the file the host opened
+(or another container's entry) into the container (`docSave`'s `add`), and reads them back in place
+(an input `{ entry: { doc, name, mask } }`). Only typed bytes come from the page (they were typed
+there). Until its entry is written, a new embedded source reads from the picked file.
+
+### The linked reference (2.2)
+
+`name`, `path` (`relative` to the sheet's folder with `/`, `absolute`, `platform`), and the
+fingerprint: `size`, `mtime`, `quick` (BLAKE3 of the size as 8 little-endian bytes and the first,
+middle and last 64 KiB; the engine's `fileQuick`), `content` (`null`: not computed lazily yet; an
+embedded entry's is written with it). **Resolution order:** the relative path, the absolute path,
+then a file of the same name in the sheet's folder (only when approved: it never asks on its own).
+A reference is written back as it was read; it changes only when the user accepts new data
+(*Reload*, *Locate…*, *Embed*, a pick), and at Save As, where `relative` follows the new folder.
+
+### The states (1.3, 3.2)
+
+| State | When | Glyph | Actions |
+| --- | --- | --- | --- |
+| `ready`, linked | resolved; its fingerprint matches | none (the node says "linked") | *Embed in the sheet*, *Remove the link* |
+| `ready`, embedded | its entry is in a container | none ("in the sheet") | *Save the data as a file…*, *Link to a file instead* (desktop) |
+| `changed` | resolved, but its size, time or quick hash differ; a read failed in a run (the web) | a dot | *Reload*, *Remove the link* |
+| `missing` | not at any candidate | a broken link | *Locate…* (desktop), *Pick again…* (web), *Remove the link* |
+| `needs-permission` | Chromium: a kept handle whose permission is `prompt` | a lock | *Grant* (the click is the gesture) |
+| `awaiting-approval` | a link not approved here; nothing read, not even stat'ed | a shield | *Allow*, *Allow all links of this sheet*, *Don't read* |
+| `unsupported-here` | a refused path (device, stream, system); the web without a handle; another platform's path; a newer kind | a dimmed link | *Pick again…* (web), *Remove the link* |
+| `blocked` | the OS refused the read: antivirus (error 225), locked, access denied | a warning | *Retry* |
+| `error` | anything else; an embedded entry missing from the file ("an antivirus may have removed it") | a warning | *Retry*, *Remove the link* |
+
+The glyph sits in the File node's header; its popover has the state's line and actions. A ready
+source's popover opens from the node's mode label. **A broken link never stops a sheet from
+opening** (3.3): the nodes after it say "no input", quietly. The sheet shows one line at its top
+left while sources need the user: "This sheet links to N files. Review…" (a list of their paths
+with *Allow*, *Don't read*, *Allow all*), else "N linked files need your permission" with *Grant*,
+else "N linked files need attention".
+
+**Change detection** (3.1 (b)): on the window's focus and visibility, a `stat` of each ready link
+(the desktop's host) or its handle's `getFile()` (Chromium): a different size or time is `changed`;
+gone is `missing`, and a missing link that's back is ready again. On the web a read that fails in a
+run (Chrome's `NotReadableError`, Safari's `NotFoundError`, task 104's probe A and B) makes the link
+`changed`. `snapshot` is the only `follow`; `auto-reload` and watchers wait.
+
+**The web's files** (2.4, 6): Chromium keeps each link's `FileSystemFileHandle` in IndexedDB
+(`bineye-bitsmixer`, keyed by document id and source id), never in the file. After a reload the
+permission is `prompt` (`needs-permission`). Firefox and Safari have no handles: a link there reads
+the picked `File` for the session, and is `unsupported-here` ("Pick the file again") after a
+reload. Firefox copies a picked linked file into the origin's private file system at once (its
+`File` reads changed bytes under stale metadata); Safari doesn't need to.
+
+## Saving per host (5.4)
+
+### The working copy
+
+Every change is written, 300 ms after the last, to the document's **working copy**: a container of
+the app's own, appended like any other (a few KB a change). So a crash loses at most those 300 ms.
+
+| | The working copy | The user's file |
+| --- | --- | --- |
+| the desktop | `<app data>/BinEye/bitsmixer/work/<doc id>.bitsmixer.bineye`, with a note beside it (`<doc id>.json`: the name and the file) | **opened in place** (read and written): its embedded entries are read from it; the working copy holds only the manifest and what was embedded since. **Save** appends to the file (the new entries copied in by the engine, the manifest); **Save As** compacts everything into the new file. The working copy goes once the file has it all |
+| the web | the origin's private file system, `bitsmixer/docs/<doc id>.bitsmixer.bineye`, **always complete** (a picked `File` can't be read again after a reload) | **Open** reads the picked `File` and compacts it into the working copy. **Save** compacts the working copy into a scratch file and writes it into the user's file (Chromium: the File System Access handle, with progress above 256 MiB) or **downloads** it (Firefox, Safari) |
+
+- The toolbar is Words' row: *New*, *Open*, *Save*, *Save As*, the name with a star while the file
+  lacks changes. The web adds **"Saved in the browser, not in the file"** until Save.
+- **The session** keeps only the document's id, name and file (the desktop's storage file, the
+  browser's `localStorage`). Reopening the app opens the working copy when there is one (a torn
+  save cut back, and the toolbar says so), else (the desktop) the file the note names.
+- Leaving a document (New, Open) asks first when it has changes; its working copy then goes.
+- **Not saved:** cached results (never), monitors' scroll and selection, file ids and handles.
+
+Measured (task 112, a Debug build of the desktop app): a one-node edit on a sheet with a 2 GiB
+embedded input wrote 7,226 bytes to the working copy in about 7 ms; once the 2 GiB was in the
+user's file, an edit and Save appended 7,319 bytes in 6.7 ms (probe D: 5.9 KB, 3.2 ms). The web
+(Chrome Beta) saved a 409 KB sheet into a File System Access file in 40 ms.
+
+## Security (7.1, layer 1; 7.2)
+
+- **Approvals are the app's own**, never the sheet's: `<app data>/BinEye/bitsmixer/approvals.json`,
+  `{ "<doc id>": [<path>, "rel:<relative>", …] }`, paths compared case-insensitively on Windows.
+  A link the user makes (a pick, *Locate…*, *Link to a file instead*) is approved as it's made, its
+  real path too; so the user's own sheets never ask. A relative link approved for a document is
+  approved again where the sheet moved with its folder, while its real path stays inside the
+  sheet's folder.
+- **A sheet from elsewhere** (hand-edited, another machine's): its links aren't approved, so each is
+  `awaiting-approval` and **nothing is read or stat'ed**; one line on the sheet, not a modal.
+  Proven (task 112): a link to a nonexistent path stayed `awaiting-approval` (a stat would have
+  said `missing`); a file held open exclusively by another process stayed `awaiting-approval`, and
+  became `blocked` (locked) at once after *Allow*.
+- **Paths** (`Links.cpp`): normalized lexically, then checked before anything touches them: device
+  names (`CON`, `NUL`, `COM1`…), `\\.\` and `\\?\GLOBALROOT` (any `\\?\` but `\\?\X:\` and
+  `\\?\UNC\`), alternate data streams, and `/proc`, `/sys`, `/dev` are refused (`unsupported-here`,
+  no *Allow*); a link whose own path is refused is never offered through the same-name fallback.
+  After approval the real path counts (`GetFinalPathNameByHandle`, `realpath`): a link whose real
+  path differs (a symlink or junction pointing out) asks again, naming it. The host opens the file
+  read-only, a regular file only, and gives the engine a handle.
+- **Network paths always ask:** UNC paths and drives `GetDriveType` calls remote are approved for the
+  session only, never kept; nothing touches them before the user agrees (Windows would send the
+  user's NTLM credentials on a mere open). Network mounts on macOS and Linux aren't told apart.
+- **Hostile containers** are bounded (above); a manifest is parsed only after its size and depth
+  are checked, and with its schema.
+- Not built: the Mark of the Web (layer 2: a downloaded sheet asks for every link), *Embed all*'s
+  list of paths outside the folder, VS Code's Restricted Mode (113).

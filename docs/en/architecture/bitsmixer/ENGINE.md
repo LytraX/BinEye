@@ -55,6 +55,7 @@ Generated code goes to the build folder, never into git:
 | `evaluator.h` | Runs a graph: requests for byte windows, fused runs, generations, cancel, states and progress. |
 | `executor.h` | Who runs the evaluator's slices: a thread pool natively, a pump the host calls in WebAssembly. |
 | `cache.h` | The cache's keys, and the cache: finished values in the value pool, one budget with the store. |
+| `container.h`, `mask.h`, `crc32.h` | The document's container (task 112, below and DOCUMENT.md): the ZIP reader, appended saves, recovery, compaction; the masking keystream; CRC-32. |
 | `platform.h` | The two platform seams: files (paths natively, the worker's handles on the web) and the chunk pool. Nothing else calls the OS. `platform_posix.cpp`, `platform_win.cpp`, `platform_web.cpp` (WEB.md). |
 
 An input's bytes can also come from any `ChunkSource` (`store.h`): a file (`FileSource`), or, in
@@ -67,12 +68,32 @@ The store's rules:
   dropped as soon as nothing pins it, because the OS keeps the file in its cache.
 - **Spill** goes to one file per store, which is deleted on close (Windows) or unlinked (POSIX). The
   file sits in a folder of its own with a lock file. Opening a store removes the folders of stores
-  that are gone (a crash, a power cut).
+  that are gone (a crash, a power cut). **Spill is masked** (task 112): the store draws a key per
+  launch and XORs every write with the documents' keystream (`mask.h`), so the user's bytes never
+  sit on disk as they are; the key never leaves the engine.
 - **The disk cap** (`spillLimit`) bounds the spill. When neither memory nor spill has room, whole
   values are dropped through the value pool.
 - **WebAssembly** spills to OPFS, in a folder the web worker makes and locks before the store
   opens (`StoreConfig::spillFolder`; WEB.md). Without a worker (the test runner under Node) it runs
   in memory only.
+
+## Documents
+
+The session (`session/session_docs.cpp`, task 112) holds documents: containers open on files the
+host gave it (a File frame with `writable` to write), each under a name the page chose (`doc`).
+The commands are HOST.md's table; a container's refusal is a `ContainerError` with its code, which
+the hosts answer as `{ code: "document", reason }`. The format is DOCUMENT.md.
+
+- **`add`** in `docSave` and `docCompact` names new entries: `{ name, mask?, from: { file } }` copies
+  an engine file's bytes (masked with `mask` on the way), `{ name, mask?, from: { doc, entry } }`
+  another document's entry. The page never sends embedded bytes; only the manifest (a string) is
+  sent. `drop` names entries a save leaves out.
+- **An embedded input** is `{ entry: { doc, name, mask } }` in an input's value: read in place from
+  the container, unmasked on the way. Its cache key is the entry's identity token, which a copy
+  (`add` from another document, a compaction) inherits: saving a sheet or saving it elsewhere
+  doesn't rerun anything.
+- **`docExport`** writes one entry, unmasked, into a file the user chose (*Save the data as a file*).
+- **`fileQuick`** is a linked file's quick fingerprint (DOCUMENT.md, "The linked reference").
 
 ## The op interface
 
@@ -414,6 +435,11 @@ The graph suite (`--graphs`, in the default run):
   during its slice, and an input a failed fused run gave up;
 - **the trimmed OpenSSL's algorithms**: the same set on every platform.
 
+The container suite (`--container`, in the default run, task 112): 66 checks of the container and
+the session's document commands (DOCUMENT.md, "Tests"), the same natively and in WebAssembly; each
+check is a report line (`op: "container"`), compared between the two. `BM_KEEP_CONTAINERS=<dir>`
+keeps the files it writes (the outside tools' samples).
+
 The concurrency suite (`--concurrency`, opt-in): eight threads on the store and the value pool, then
 six threads of requests (random windows, pins, priorities, cancels) on the evaluator while another
 thread edits the graph, both in budgets small enough that everything spills and is evicted. Every
@@ -448,6 +474,13 @@ would take about 50 minutes), and every other Linux job waits behind it on `bine
   and a manual run with `minutes` does the same for that long. GitHub runs schedules, and offers
   `workflow_dispatch`, only from the default branch: both start once the workflow is on master.
   The schedule runs no other job.
+
+**The container's reader** is a target beside the ops, `container` (`tests/fuzz_container.cpp`,
+`bm-fuzz-container`, task 112): its first byte picks the file: patches to a valid container it
+builds once, the bytes themselves, or the valid container with the bytes appended (a torn tail).
+It opens the file read-only (the manifest, every entry's head), then writable, and saves once: no
+crash, no leak, no hang, no exception but a `ContainerError`. It runs with every op when the core
+changes, and alone when its harness changes; `--op container` runs it.
 
 Locally: `node scripts/bitsmixer/fuzz.mjs --plan --base <ref>` says what a push from `<ref>` would
 fuzz; `--build <fuzz dir> --base <ref>` runs it, `--all` every op, `--op <id>` one, with

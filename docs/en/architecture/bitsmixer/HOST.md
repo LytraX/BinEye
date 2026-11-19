@@ -6,7 +6,8 @@ self-test. The decisions behind it are task 101's measurements (`bitsmixer.md` 1
 built it.
 
 The web and VS Code run the same engine in WebAssembly, in a worker, behind the same client
-interface: WEB.md (task 109). The UI that drives it is UI.md (task 111). Not here yet: sources beyond local files.
+interface: WEB.md (task 109). The UI that drives it is UI.md (task 111). The document, its links and their approvals are DOCUMENT.md (task 112). Not here yet:
+sources beyond local files.
 
 ## The layout
 
@@ -16,7 +17,8 @@ src-bin/bitsmixer/
   Protocol.h        the frames, the version, the exit codes (both sides)
   Channel.h         reading and writing frames, per OS (both sides)
   Process.*         starting, limiting and ending the engine; the regions and files it gets
-  EngineHost.*      the host's engine: lazy start, replies, death and restart
+  EngineHost.*      the host's engine: lazy start, replies, death and restart; documents and links
+  Links.*           paths: refused kinds, network paths, real paths; the approvals file
   Bindings.*        the page's bindings and events
   Routes.h          one route per webview:
   RouteWebView2.cpp   the SharedBuffer (E)
@@ -98,8 +100,24 @@ SEM_NOGPFAULTERRORBOX | ...)` and `WerSetFlags(WER_FAULT_REPORTING_NO_UI)`.
   device and inode elsewhere). The engine keys the file input by the stamp (task 107); the size it
   reads is the handle's own.
 - The page names the file by the id the host gave it (`{ "file": "f1" }` in an input's value).
+- **Documents** (task 112) are opened read and write (`FILE_SHARE_READ | FILE_SHARE_DELETE` on
+  Windows, read-only when that fails) and given to the engine as a File frame with `writable`.
 
-## The protocol (version 1)
+**`__bmDocFile(op, args)`**: the page's way to the document's files and links. The page names a
+path only for what the user chose; the host checks every one.
+
+| `op` | What |
+| --- | --- |
+| `open` | the user's document file (approved by the open or save dialog, the command line or the Finder's open event): its handle to the engine |
+| `work`, `workList`, `workMeta`, `workRemove` | the working copies in `<app data>/BinEye/bitsmixer/work/` (by document id only) and their notes; a note may name only an approved path |
+| `base`, `head`, `close`, `stat` | a file's folder; its first bytes (the app's Open); closing an engine file; a link's size and time |
+| `resolve` | a link's candidates (relative, absolute, same name), DOCUMENT.md's order and rules; answers its state, and its file id when ready. A link not approved is never touched |
+| `allow`, `linkCreated` | an approval (a network path for the session only); a link the user just made, approved with its real path |
+
+`Links.cpp` classifies paths (refused, network, plain), normalizes them, finds the real path and
+keeps the approvals (`approvals.json`, by document id); DOCUMENT.md, "Security".
+
+## The protocol (version 2)
 
 **The channel:** two anonymous pipes on Windows (the engine's stdin and stdout, the only handles it
 inherits), a Unix stream socket pair on macOS and Linux (descriptor 3 in the engine). The engine
@@ -123,7 +141,7 @@ the channel.
 | 2 Command | host | `{ cmd, ... }` (below) |
 | 3 Reply | engine | the answer to the frame of the same id: `{ ok: true, ... }` or `{ ok: false, error: { code, message, key?, values? } }` |
 | 4 Event | engine | `{ event: "status", generation, nodes: { id: status } }`: 10 a second at most while work goes on, and once when it stops |
-| 5 File | host | `{ file, stamp, size, handle? }` and the handle |
+| 5 File | host | `{ file, stamp, size, writable?, handle? }` and the handle; `writable`: a document the engine may append to |
 | 6 Region | host | `{ region, size, handle? }` and the handle: shared memory the engine writes windows into |
 | 7 Test | host | `{ test: "crash" \| "alloc", bytes }`: only an engine whose Hello said `test` (the self-test) |
 | 8 Bye | host | the engine exits |
@@ -133,6 +151,7 @@ payloads. The engine refuses a Hello of another version: it replies `{ ok: false
 "protocol" } }` and exits with code 2. Each version:
 
 - **1** (task 108): the frames above.
+- **2** (task 112): the File frame's `writable`; the document commands.
 
 **Commands:**
 
@@ -145,6 +164,15 @@ payloads. The engine refuses a Hello of another version: it replies `{ ok: false
 | `request` | `node`, `port?`, `offset`, `length`, `priority?`, `pin?`, `region`, `dst`, `cap` | when it's done: `outcome` (`value`, `error`, `cancelled`, `stale`), `state`, `length`, `size`, `cut?`, `error?` |
 | `cancel` | `rid`: the request's frame id | `found` |
 | `closeFile` | `file` | `found` |
+| `docOpen` | `doc` (the page's name for it), `file`, `writable?` | `entries`, `fileSize`, `dead`, `manifest`, `torn`, `truncated`, `scanned`, `ms` |
+| `docCreate` | `doc`, `file` (a new, empty file) | `created` |
+| `docSave` | `doc`, `manifest`, `add?`, `drop?` | `written`, `fileSize`, `dead`, `entries`, `ms` |
+| `docCompact` | `doc`, `into`, `file` (an empty file), `manifest`, `add?`, `drop?` | as `docSave`; `into` is then open |
+| `docExport` | `doc`, `entry`, `mask?`, `file` | `written`, `ms`: the entry unmasked into the file |
+| `docInfo`, `docClose` | `doc` | as `docOpen`'s entries; `found` |
+| `fileQuick` | `file` | `size`, `quick`, `ms` |
+
+ENGINE.md, "Documents", has the fields of `add` (copied from a file or another document's entry).
 
 A request's bytes go to `[dst, dst + length)` of the region; `length` is at most `cap`. Bulk
 never goes on the channel.

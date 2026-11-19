@@ -2,8 +2,10 @@
 
 The tool's parts in the app: the route and the sidebar entry, the sheet and its store, the
 client's lifetime, the glue to the engine, the node kinds, the hex monitor's windows, the status
-icon and progress, and the picker. Task 111 built the first screen: one sheet in memory, no
-document (task 112), on the desktop and the web.
+icon and progress, the picker, and the document's parts: the toolbar, the sources and their states,
+the Input node. Task 111 built the first screen; task 112 made the sheet a document, saved and
+opened, its inputs linked or embedded ([DOCUMENT.md](DOCUMENT.md): the format, saving per host,
+security).
 
 The canvas, its nodes' chrome, ports, wires, placement and the minimap are the node canvas
 library's: [Node Canvas](../node-canvas/README.md). The engine is [ENGINE.md](ENGINE.md); the
@@ -14,7 +16,17 @@ desktop's process and the client API are [HOST.md](HOST.md); the web's worker is
 
 ```
 src-app/features/tools/bitsmixer/
-  bitsmixer.tsx          the tool: the picker beside the sheet; registers the ops' texts, starts the runtime
+  bitsmixer.tsx          the tool: the toolbar over the picker and the sheet; registers the ops' texts,
+                         starts the runtime and the document
+  open-request.ts        the app's Open, for a BitsMixer file (its type from its first bytes)
+  document/
+    document.ts          the document: the working copy, Open, Save, Save As, New, the session
+    doc-store.ts         the toolbar's state: the name, changes, a save under way, its message
+    manifest-glue.ts     the sheet and the sources as the manifest, and back
+    links.ts             linked sources: resolving, focus checks, the states' actions
+    web-storage.ts       the web's OPFS working copies and its kept file handles (IndexedDB)
+    open.ts              the open dialog and the host's open requests
+    doc-bar.tsx          the toolbar
   engine/
     ops.ts               the ops this build knows (specs and texts), their texts and errors in words
     engine-client.ts     the one BmClient: started at the first need, on the desktop's or the worker's transport
@@ -22,15 +34,17 @@ src-app/features/tools/bitsmixer/
     graph-sync.ts        sends the graph: load once, then edits, one at a time
     runtime.ts           the glue, the client's events, the result strips, cancel and run, restarts
   store/
-    types.ts             the sheet's nodes: op, file, monitor.hex
+    types.ts             the sheet's nodes: op, file, input, monitor.hex, and opaque (unknown kinds)
     sheet-store.ts       the sheet and its canvas state (zustand)
+    source-store.ts      the sources: each one's reference, state and the engine's value for it
     engine-store.ts      what the engine says about each node: status, strip, cancelled
     ports.ts             each kind's ports, and which may connect
-  nodes/                 the node frame, the op node and its parameter rows, the file node, the hex
-                         monitor, the result strip, the status icon (status/)
+  nodes/                 the node frame, the op node and its parameter rows, the file node, the input
+                         node, the opaque node, the hex monitor, the result strip, the status icon
+                         and the source status (status/)
   hex/                   the hex monitor's windows (pure), the hook that reads them, the canvas view
   picker/                the picker and its search (pure)
-  sheet/                 the canvas, placement, the engine notice
+  sheet/                 the canvas, placement, the engine notice, the sources' review line
   ui/format.ts           sizes and hex as the tool writes them
 src-app/ui/controls/
   segmented/             the segmented control (new)
@@ -90,13 +104,20 @@ an engine (`unavailable`), once.
 calculator store does: the nodes (`op`, `file`, `monitor.hex`), the edges (the library's
 `graph/edges.ts`), the viewport, the z-order, the dragged connection, the hovered port, Space, and
 whether the sheet hides its speed notes. It lives as long as the page: leaving BitsMixer for Words
-and coming back keeps the sheet. Nothing is saved (task 112).
+and coming back keeps the sheet. Every change is written to the document's working copy (task 112,
+DOCUMENT.md); what isn't the manifest's (a drag under way, a hovered port) isn't.
 
 - An op node keeps its op's id and every parameter's value, defaults filled in; a bytes
   parameter's form (hex or text) and whether its advanced parameters show are the node's too.
-- A file node keeps the file the engine has open (its id, the engine's `{ file }`), its name and
-  size.
-- A monitor keeps its size.
+- A file node and an input node name their **source** (`source`: its id); the source store holds
+  it (below).
+- A monitor keeps its size. An opaque node keeps what the file had, unchanged (`extra`).
+- Fields the app doesn't know, on any node, are kept in `extra` and written back.
+
+**The source store** (`source-store.ts`, task 112) holds each source: its reference (the
+manifest's, written back as it was read), its state (DOCUMENT.md, "The states"), what the engine
+reads for it (`{ file }` or `{ entry }`, or nothing while it isn't ready), its resolved path, and
+the state's detail. The glue asks it each source's value (`sourceValue`).
 
 **Validity** (`ports.ts`): an op's ports come from its spec: its inputs, a receiver for each
 parameter with a `port`, its outputs. A wire goes from an output to an input of the same type (a
@@ -112,9 +133,10 @@ their own entries.
 
 `graph-glue.ts` is pure and tested:
 
-- **`projectGraph(sheet)`**: the engine's graph. An op node is an engine `op` node with its
-  `opVersion` and parameters; a file node with a file is an `input` node reading it. A file node
-  without a file and the monitors aren't the engine's: a monitor only reads windows of the value
+- **`projectGraph(sheet, valueOf)`**: the engine's graph. An op node is an engine `op` node with
+  its `opVersion` and parameters; a file or input node whose source is ready is an `input` node
+  reading its value (`valueOf`: the source store's; typed bytes as `{ hex }`). Any other source
+  node, an opaque node and the monitors aren't the engine's: a monitor only reads windows of the value
   wired into it. A wire is the engine's when both its ends are; a wire into a parameter's port is
   a wired parameter (`n3.key`).
 - **`diffGraphs(prev, next)`**: the edits from one graph to the next, in an order the engine
@@ -196,10 +218,33 @@ the parameter's label) is the node's.
 
 ### The file node
 
-A file the user picks; its bytes on the output (task 111: the only source). *Choose a file…* opens
-the desktop's open dialog (its host approves the path for the engine, HOST.md "Files"), or the
-web's file input (the worker reads the `File` in place, WEB.md). The node shows the name and the
-size; choosing again replaces the file (`setInput`).
+A file the user picks; its bytes on the output. *Choose a file…* opens the desktop's open dialog
+(its host approves the path for the engine, HOST.md "Files"), or the web's picker (Chromium's
+`showOpenFilePicker`, for a handle to keep; elsewhere the file input). The node shows the name,
+the size and its mode ("in the sheet" or "linked"), which opens its popover; choosing again
+replaces the source. Up to 16 MiB the file is embedded, above it is linked (`engine/files.ts`;
+DOCUMENT.md, "Sources").
+
+**The source's status** (`nodes/status/source-status.tsx`, `source-model.ts`, pure and tested): a
+glyph in the header for every state but `ready` (a dot, a broken link, a lock, a shield, a dimmed
+link, a warning), and the popover: the state's line, the path where it helps, and its actions
+(DOCUMENT.md's table). The nodes after it say "no input".
+
+**The review line** (`sheet/source-notice.tsx`): one line at the sheet's top left while sources
+need the user ("This sheet links to N files. Review…", its list with *Allow*, *Don't read* and
+*Allow all*; or *Grant*). Never a modal: the sheet stays usable.
+
+### The input node
+
+Bytes the user types (task 112): a `BytesField` in its well variant, hex or text, and *Load
+file…*, which copies a file in (up to 16 MiB; the file isn't linked). Up to 4 KiB the bytes are
+the manifest's (`inline`), above they're an embedded entry. The engine gets them as a `{ hex }`
+input.
+
+### Opaque nodes
+
+A node of a kind this build doesn't know (a newer BinEye's) is drawn as the library's
+`UnknownNode` at its place: moved and deleted, never run, written back unchanged.
 
 ### The hex monitor
 
@@ -248,7 +293,7 @@ app's menu surface on a popper) lists them all, one line each, with their action
 | 1 | Running | the engine's status is `running`, shown after 300 ms | the ring with the progress; × on hover |
 | 2 | Input error | the node's own error that isn't a limit (its input, a parameter, a constraint) | a red warning |
 | 3 | Limit error | `engine.errors.limit*`, `outOfMemory` | an amber warning |
-| 4 | Source error | later: task 104's source states | a red warning |
+| 4 | Source error | a source not `ready` (task 112): its own glyph and popover, above | the source's glyph |
 | 5 | Output cut at the limit | the status or the strip has a `cut` | scissors |
 | 6 | Desktop only | the web, an op whose spec says `engines.wasm: false` | a monitor |
 | 7, 8 | Limits awaiting approval, Bypassed | later | a shield, a bypass arrow |
@@ -295,6 +340,21 @@ web) becomes a File node where it was dropped, opened for the engine (`engine/fi
 with the File node). The desktop's webview gives the page no path for a dropped file, and its
 engine opens only what the host opened, so there the open dialog stays the way in.
 
+## The document's toolbar
+
+`document/doc-bar.tsx`, over the picker and the sheet, in Words' row: *New*, *Open*, *Save*, *Save
+As*, the document's name with a star while the file lacks changes, a save's progress, and its
+message (a container's refusal in words: `docErrorText`). The web shows "Saved in the browser, not
+in the file" until a Save writes the file (DOCUMENT.md, "Saving per host").
+
+The app's Open (Words' toolbar, the desktop's command line and Finder) reads a file's first bytes
+and hands a BitsMixer file here (`open-request.ts`): the route changes to BitsMixer, which takes
+the request once mounted.
+
+**Undo** (not built) belongs to the sheet store: the manifest's projection (`manifest-glue.ts`) is
+what changes, so an undo step is a manifest diff, and the working copy's write already follows
+the same changes. Its two buttons go in the toolbar's row after *Save As*.
+
 ## The canvas's rule
 
 The sheet is the library's `NodeCanvas` (`sheet/bitsmixer-sheet.tsx`): dragging a node, panning
@@ -307,13 +367,16 @@ Jest: `graph-glue.test.ts` (the projection and the edits' order, and that the ed
 the new graph), `sheet-store.test.ts` (nodes, validity, wired parameters, the engine store's
 merge), `hex-windows.test.ts` (windows for a scroll, a jump, a resize, the end; offsets; the
 scrollbar; the LRU), `status-model.test.ts` (the states and their priority), `picker-search.test.ts`,
-`format.test.ts`, and the controls' `bytes-value.test.ts` and `segmented.test.tsx`.
+`format.test.ts`, the controls' `bytes-value.test.ts` and `segmented.test.tsx`; task 112's
+`manifest-glue.test.ts` (the sheet to the manifest and back, unknown parts kept) and
+`source-model.test.ts` (each state's glyph, line and actions; the review line), with the format's
+`manifest.test.ts` (DOCUMENT.md).
 
 The task's browser and desktop checks (the chain against known bytes, 2 GiB, the errors, the
 render counts) are scripts in its folder, not CI.
 
 ## Not here yet
 
-The document (saving, opening, linked and embedded inputs, Words links: task 112), VS Code (112),
-format detection and its badge, keyboard insertion and auto layout, undo, iteration, recorders,
+Words links, VS Code's custom editor (task 113), the `url` and `clipboard` sources, *Freeze
+output*, file watchers, format detection and its badge, keyboard insertion and auto layout, undo, iteration, recorders,
 side effects, bypass, the other controls of 4.2, and the monitors other than hex.
