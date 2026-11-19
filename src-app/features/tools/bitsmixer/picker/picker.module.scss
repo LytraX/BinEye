@@ -124,6 +124,12 @@
   background-color: var(--entry-color);
 }
 
+// A monitor's bar is its dark header colour with a light outline: a view's frame, as the monitor's
+// header is dark with light text on the sheet
+.monitorEntry .swatch {
+  box-shadow: inset 0 0 0 1px #94a3b8;
+}
+
 .title {
   flex: 1;
   min-width: 0;

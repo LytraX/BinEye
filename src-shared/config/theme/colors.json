@@ -193,6 +193,10 @@
         "line": {
           "dark": "#3b82f6",
           "light": "#fff"
+        },
+        "monitorText": {
+          "dark": "#e2e8f0",
+          "light": "#fff"
         }
       },
       "categories": {
@@ -244,12 +248,12 @@
           "dark": "#94a3b8",
           "light": "#fff"
         },
-        "source": {
+        "input": {
           "dark": "#e2e8f0",
           "light": "#fff"
         },
         "monitor": {
-          "dark": "#ffffff",
+          "dark": "#3f4a5c",
           "light": "#fff"
         }
       },
@@ -276,6 +280,10 @@
         },
         "rule": {
           "dark": "#334155",
+          "light": "#fff"
+        },
+        "view": {
+          "dark": "#172033",
           "light": "#fff"
         }
       },

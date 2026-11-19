@@ -1,12 +1,18 @@
 /**
  * The hex monitor (bitsmixer-nodes.md 2.5; UI.md, "The hex monitor"): an input port and a hex view
  * of the value wired into it, scrolled through the whole value with 64 KB windows asked as the
- * view moves. A bar over the view: the value's size, Go to offset, Start and End. Its size is the
- * node's: the corner handle resizes it (live on the element, written to the sheet on release).
+ * view moves. A bar over the view: the value's size, and icon buttons for Go to offset (the edit
+ * popper), Start and End. Its size is the node's: the corner handle resizes it (live on the
+ * element, written to the sheet on release).
+ *
+ * A view, not a field (the user's first use, 2026-11-19: a hex monitor was taken for an input):
+ * a dark header with light text and an eye, no text field anywhere, the bytes on a darker ground.
  */
 import React, { memo, useCallback, useMemo, useRef, useState } from 'react';
-import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
+import { LuArrowDownToLine, LuArrowUpToLine, LuEye, LuLocateFixed } from 'react-icons/lu';
+import { useEditPopper } from '@ui/edit-popper';
+import { HoverHint } from '@ui/controls/hint-tooltip';
 import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
 import type { TranslationKey } from '@i18n';
 import { errorText } from '../engine/ops';
@@ -23,7 +29,7 @@ import {
 } from '../store/types';
 import { formatSize, hexOffset, offsetDigits } from '../ui/format';
 import { BmNodeFrame, type BmNodeProps } from './bm-node-frame';
-import { categoryColor, nodeTitle } from './node-look';
+import { categoryColor, headerTextColor, nodeTitle } from './node-look';
 import styles from './bm-node.module.scss';
 
 /** The bar over the view, in CSS px */
@@ -47,8 +53,8 @@ function HexMonitorComponent(props: BmNodeProps<HexMonitorModel>) {
   const viewHeight = node.height - BAR_HEIGHT;
   const rows = rowsFor(viewHeight);
   const [firstRow, setFirstRow] = useState(0);
-  const [goTo, setGoTo] = useState('');
-  const [goToBad, setGoToBad] = useState(false);
+  const goToRef = useRef<HTMLButtonElement>(null);
+  const { openEditPopper, closeEditPopper } = useEditPopper();
   const [hovered, setHovered] = useState<number | null>(null);
   const view = useMemo(() => ({ firstRow, rows }), [firstRow, rows]);
   const windows = useHexWindows(noInput ? null : source, view);
@@ -82,6 +88,23 @@ function HexMonitorComponent(props: BmNodeProps<HexMonitorModel>) {
     (offset: number) => setFirstRow(rowForOffset(offset, rows, rowCount(windows.extent))),
     [rows, windows.extent]
   );
+
+  // Go to offset: the edit popper, opened from its icon button, so the bar has no field in it
+  const openGoTo = () => {
+    if (!goToRef.current) return;
+    openEditPopper({
+      anchorEl: goToRef.current,
+      defaultValue: '',
+      onConfirm: value => {
+        const offset = parseOffset(value);
+        if (offset === null) return { valid: false, error: t('tools.bitsmixer.nodes.hex.goToBad') };
+        jump(offset);
+        closeEditPopper();
+        return { valid: true };
+      },
+      onClose: () => undefined,
+    });
+  };
 
   const toEnd = async () => {
     const size = await windows.end();
@@ -138,6 +161,12 @@ function HexMonitorComponent(props: BmNodeProps<HexMonitorModel>) {
       {...props}
       title={t('tools.bitsmixer.nodes.hex.title')}
       accent={categoryColor('monitor')}
+      textColor={headerTextColor(node)}
+      icon={
+        <span className={styles.viewGlyph} title={t('tools.bitsmixer.nodes.hex.viewOnly')}>
+          <LuEye aria-hidden />
+        </span>
+      }
       width={node.width}
       connectionDefinitions={connectionDefinitions}
       anchorRefs={anchorRefs}
@@ -151,45 +180,49 @@ function HexMonitorComponent(props: BmNodeProps<HexMonitorModel>) {
             </span>
           )}
           <span className={styles.monitorTools}>
-            <input
-              className={cc([styles.goTo, goToBad && styles.goToBad])}
-              value={goTo}
-              placeholder={t('tools.bitsmixer.nodes.hex.goTo')}
-              title={t('tools.bitsmixer.nodes.hex.goToHint')}
-              aria-label={t('tools.bitsmixer.nodes.hex.goTo')}
-              spellCheck={false}
-              disabled={!source}
-              onMouseDown={e => e.stopPropagation()}
-              onChange={e => {
-                setGoTo(e.target.value);
-                setGoToBad(false);
-              }}
-              onKeyDown={e => {
-                if (e.key !== 'Enter') return;
-                const offset = parseOffset(goTo);
-                if (offset === null) setGoToBad(true);
-                else jump(offset);
-              }}
-            />
             <button
+              ref={goToRef}
               type="button"
-              className={styles.monitorButton}
+              className={styles.monitorIcon}
               disabled={!source}
+              aria-label={t('tools.bitsmixer.nodes.hex.goTo')}
               onMouseDown={e => e.stopPropagation()}
-              onClick={() => setFirstRow(0)}
+              onClick={openGoTo}
             >
-              {t('tools.bitsmixer.nodes.hex.start')}
+              <LuLocateFixed />
+              <HoverHint
+                hint={() =>
+                  `${t('tools.bitsmixer.nodes.hex.goTo')} ${t('tools.bitsmixer.nodes.hex.goToHint')}`
+                }
+              />
             </button>
             <button
               type="button"
-              className={styles.monitorButton}
+              className={styles.monitorIcon}
+              disabled={!source}
+              aria-label={t('tools.bitsmixer.nodes.hex.start')}
+              onMouseDown={e => e.stopPropagation()}
+              onClick={() => setFirstRow(0)}
+            >
+              <LuArrowUpToLine />
+              <HoverHint hint={() => t('tools.bitsmixer.nodes.hex.start')} />
+            </button>
+            <button
+              type="button"
+              className={styles.monitorIcon}
               disabled={!source || windows.findingEnd}
+              aria-label={t('tools.bitsmixer.nodes.hex.end')}
               onMouseDown={e => e.stopPropagation()}
               onClick={() => void toEnd()}
             >
-              {windows.findingEnd
-                ? t('tools.bitsmixer.nodes.hex.loading')
-                : t('tools.bitsmixer.nodes.hex.end')}
+              <LuArrowDownToLine className={windows.findingEnd ? styles.busyIcon : undefined} />
+              <HoverHint
+                hint={() =>
+                  windows.findingEnd
+                    ? t('tools.bitsmixer.nodes.hex.loading')
+                    : t('tools.bitsmixer.nodes.hex.end')
+                }
+              />
             </button>
           </span>
         </div>

@@ -9,7 +9,8 @@ export default {
     noMatch: 'Nothing matches “{{query}}”',
     addHint: 'Click to add, or drag onto the sheet',
     groups: {
-      sources: 'Inputs and monitors',
+      inputs: 'Inputs',
+      monitors: 'Monitors',
     },
     categories: {
       encode: 'Encode',
@@ -51,11 +52,13 @@ export default {
       failed: 'The file couldn’t be opened: {{message}}',
     },
     hex: {
-      title: 'Hex',
-      description: 'The bytes of the value wired into it, as offsets, hex and text',
+      title: 'Hex view',
+      description: 'Shows the bytes of the value wired into it, as offsets, hex and text',
       input: 'The value to show',
-      goTo: 'Go to offset',
+      goTo: 'Go to offset…',
       goToHint: 'An offset in hex (0x1f00) or decimal (7936)',
+      goToBad: 'Not an offset: hex (0x1f00) or decimal (7936)',
+      viewOnly: 'A view of the value wired into it: it shows bytes, it doesn’t take them',
       start: 'Start',
       end: 'End',
       noInput: 'Wire a value into it',
@@ -117,7 +120,9 @@ export default {
     retry: 'Try again',
   },
   sheet: {
-    empty: 'Choose a file or an operation on the left to start',
+    emptyPicker: 'Start with an input or an operation from the list',
+    emptyDrop: 'or drop a file here',
+    dropHere: 'Drop to add the file',
     resetZoom: 'Reset Zoom',
     centerFit: 'Center & Fit',
   },

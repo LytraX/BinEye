@@ -223,7 +223,8 @@
   max-width: 300px;
 }
 
-// The hex monitor
+// The hex monitor: a view, not a field. Nothing in it looks typed into: a dark header with light
+// text and an eye, a quiet tool bar of icon buttons, the bytes on the view's own darker ground
 .monitorBody {
   position: relative;
   display: flex;
@@ -233,6 +234,7 @@
 
 .monitorBar {
   display: flex;
+  cursor: default;
   align-items: center;
   gap: 10px;
   padding: 0 8px 0 16px;
@@ -270,52 +272,23 @@
   margin-inline-start: auto;
 }
 
-// Go to offset: the compact number input's look (amber outline when focused)
-.goTo {
-  width: 120px;
-  height: 20px;
-  box-sizing: border-box;
-  padding: 0 6px;
-  border-radius: 4px;
-  border: 1px solid var(--joy-palette-divider);
-  background-color: #0f172a;
-  color: #f8fafc;
-  font-family: monospace;
-  font-size: 0.75rem;
-  outline: none;
-
-  &::placeholder {
-    color: var(--joy-palette-text-tertiary);
-    font-family: inherit;
-  }
-
-  &:focus {
-    border-color: #f59e0b;
-  }
-
-  &:disabled {
-    opacity: 0.5;
-  }
-}
-
-.goToBad,
-.goToBad:focus {
-  border-color: #ef4444;
-  color: #ef4444;
-}
-
-.monitorButton {
+// The bar's icon buttons (Go to, Start, End): glyphs with no frame until hovered, so the bar reads
+// as a view's tools, not a form
+.monitorIcon {
+  position: relative;
   appearance: none;
-  height: 20px;
-  padding: 0 8px;
-  border: 1px solid var(--joy-palette-divider);
-  border-radius: var(--joy-radius-sm);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
   background: transparent;
-  color: var(--joy-palette-text-secondary);
-  font: inherit;
-  font-size: 0.75rem;
+  color: var(--joy-palette-neutral-400);
+  font-size: 14px;
   cursor: pointer;
-  white-space: nowrap;
 
   &:hover:not(:disabled) {
     background-color: var(--joy-palette-neutral-plainHoverBg);
@@ -324,8 +297,31 @@
 
   &:disabled {
     cursor: default;
-    opacity: 0.5;
+    opacity: 0.4;
   }
+}
+
+// End while the engine makes the value to its end
+.busyIcon {
+  animation: bm-busy 1s ease-in-out infinite alternate;
+}
+
+@keyframes bm-busy {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.3;
+  }
+}
+
+// The monitors' eye, before the title in the header
+.viewGlyph {
+  display: inline-flex;
+  margin-right: 6px;
+  font-size: 13px;
+  opacity: 0.8;
+  vertical-align: -2px;
 }
 
 .monitorEmpty {

@@ -24,6 +24,10 @@ interface BmNodeFrameProps extends Omit<BmNodeProps, 'node'> {
   title: string;
   /** The header's colour: the op's category, or the kind's */
   accent: string;
+  /** The header's text colour (the monitors' dark header has light text); the nodes' by default */
+  textColor?: string;
+  /** A glyph before the title (the monitors' eye: a view, not an input) */
+  icon?: ReactNode;
   /** The node's op, for its status (an op node) */
   opId?: string;
   /** A fixed width (the hex monitor, resizable); otherwise the content's */
@@ -39,6 +43,8 @@ export function BmNodeFrame({
   node,
   title,
   accent,
+  textColor = NODE_TEXT,
+  icon,
   opId,
   width,
   minWidth,
@@ -65,7 +71,7 @@ export function BmNodeFrame({
         {
           '--node-background-color': NODE_BACKGROUND,
           '--node-accent-color': accent,
-          '--node-text-color': NODE_TEXT,
+          '--node-text-color': textColor,
           ...(width !== undefined ? { width: `${width}px` } : {}),
           ...(minWidth !== undefined ? { minWidth: `${minWidth}px` } : {}),
         } as React.CSSProperties
@@ -79,6 +85,7 @@ export function BmNodeFrame({
         onDragStart={onDragStart}
         onDeletePress={onDelete}
       >
+        {icon}
         {title}
         <NodeStatus nodeId={node.id} opId={opId} title={title} />
         <ProgressBar nodeId={node.id} />

@@ -11,8 +11,7 @@ import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/p
 import type { TranslationKey } from '@i18n';
 import { hasDesktopHost } from '@shared/bitsmixer/client/desktop';
 import type { DesktopBindings } from '@shared/host/bindings';
-import { runtime } from '../engine/runtime';
-import { useSheetStore } from '../store/sheet-store';
+import { openFileInto } from '../engine/files';
 import { FILE_OUT, type FileNode as FileNodeModel } from '../store/types';
 import { formatSize } from '../ui/format';
 import { BmNodeFrame, type BmNodeProps } from './bm-node-frame';
@@ -66,13 +65,7 @@ function FileNodeComponent(props: BmNodeProps<FileNodeModel>) {
 
   const open = async (source: string | File, name: string) => {
     setFailure(null);
-    try {
-      const client = await runtime.ensureClient();
-      const ref = await client.openFile(source);
-      useSheetStore.getState().setFile(node.id, { ref: ref.file, name, size: ref.size });
-    } catch (error) {
-      setFailure(error instanceof Error ? error.message : String(error));
-    }
+    setFailure(await openFileInto(node.id, source, name));
   };
 
   const choose = async () => {
@@ -88,7 +81,7 @@ function FileNodeComponent(props: BmNodeProps<FileNodeModel>) {
     <BmNodeFrame
       {...props}
       title={t('tools.bitsmixer.nodes.file.title')}
-      accent={categoryColor('source')}
+      accent={categoryColor('input')}
       minWidth={FILE_NODE_MIN_WIDTH}
       connectionDefinitions={connectionDefinitions}
       anchorRefs={anchorRefs}

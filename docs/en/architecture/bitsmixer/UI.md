@@ -204,9 +204,14 @@ size; choosing again replaces the file (`setInput`).
 ### The hex monitor
 
 An input port and a hex view of the value wired into it (`nodes/hex-monitor-node.tsx`): a bar
-with the value's size, *Go to offset* (hex with `0x` or a-f, or decimal), *Start* and *End*; the
-view under it; a corner handle to resize the node (live on the element, written to the sheet on
-release).
+with the value's size and three icon buttons, *Go to offset* (it opens the edit popper; hex with
+`0x` or a-f, or decimal), *Start* and *End*; the view under it; a corner handle to resize the node
+(live on the element, written to the sheet on release).
+
+**It looks like a view, never a field** (fix 1, after the user took a monitor for an input): its
+header is dark slate with light text and an eye before the title ("Hex view"), its bar has no text
+field (Go to is a popper), its keyboard focus is a quiet frame rather than an input's amber, and
+the bytes sit on the view's own darker ground (`tools.bitsmixer.hex.view`).
 
 **The view** (`hex/hex-view.tsx`) is one canvas, drawn as the bits sheet's bitmaps are
 (`prepareCanvas` at the displayed resolution, the theme's colours, nothing in the DOM per byte):
@@ -280,8 +285,15 @@ error never breaks the sheet: it is the node's, and the rest goes on.
 matches every word in titles, ids and `aliases`, then in descriptions (`picker-search.ts`, tested).
 Each entry shows its title, its category's colour and its input and output glyphs. A click adds the
 node in a free spot of the visible area (`findFreePosition`); a drag places it where it's dropped
-on the sheet; Enter in the search adds the first match. The file input and the hex monitor are in
-their own group, first.
+on the sheet; Enter in the search adds the first match. The inputs (the File node) and the
+monitors come first, each in a group of its own with its own colour: the inputs light
+(`categories.input`), the monitors the dark slate of their headers with a light outline.
+
+**The empty sheet** says where to start, quietly (`sheet/empty-hint.tsx`): the picker on the left,
+and, on the web, dropping a file. It goes with the first node. **A file dropped on the sheet** (the
+web) becomes a File node where it was dropped, opened for the engine (`engine/files.ts`, shared
+with the File node). The desktop's webview gives the page no path for a dropped file, and its
+engine opens only what the host opened, so there the open dialog stays the way in.
 
 ## The canvas's rule
 

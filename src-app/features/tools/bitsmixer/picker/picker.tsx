@@ -2,7 +2,8 @@
  * The picker (bitsmixer-nodes.md 4.6, first half): a sidebar of the op categories with a search box
  * on top. Each entry shows its title, its category's colour, and its input and output glyphs. A
  * click adds the node in a free spot of the visible area; a drag places it where it's dropped on
- * the sheet. The file input and the hex monitor are in it too, in a group of their own.
+ * the sheet. The inputs (a file) and the monitors are in it too, first, each in a group
+ * of its own with its own colour: a monitor is a view, never an input.
  */
 import React, { useMemo, useRef, useState } from 'react';
 import cc from 'classcat';
@@ -19,11 +20,13 @@ import styles from './picker.module.scss';
 
 interface Entry extends PickerEntry {
   node: NewNode;
-  group: OpCategory | 'sources';
+  group: Group;
   color: string;
   inputs: string[];
   outputs: string[];
 }
+
+type Group = OpCategory | 'inputs' | 'monitors';
 
 /** A drag must move this far before it's a drag, not a click */
 const DRAG_THRESHOLD = 4;
@@ -35,11 +38,11 @@ function useEntries(): Entry[] {
       {
         key: 'file',
         title: t('tools.bitsmixer.nodes.file.title'),
-        aliases: ['input', 'open', 'load'],
+        aliases: ['input', 'open', 'load', 'source'],
         description: t('tools.bitsmixer.nodes.file.description'),
         node: { kind: 'file' },
-        group: 'sources',
-        color: categoryColor('source'),
+        group: 'inputs',
+        color: categoryColor('input'),
         inputs: [],
         outputs: ['bytes'],
       },
@@ -49,7 +52,7 @@ function useEntries(): Entry[] {
         aliases: ['monitor', 'view', 'dump', 'hexdump'],
         description: t('tools.bitsmixer.nodes.hex.description'),
         node: { kind: 'monitor.hex' },
-        group: 'sources',
+        group: 'monitors',
         color: categoryColor('monitor'),
         inputs: ['bytes'],
         outputs: [],
@@ -85,7 +88,7 @@ export function Picker() {
 
   const found = useMemo(() => searchEntries(entries, query), [entries, query]);
   const groups = useMemo(() => {
-    const order: (OpCategory | 'sources')[] = ['sources', ...CATEGORY_ORDER];
+    const order: Group[] = ['inputs', 'monitors', ...CATEGORY_ORDER];
     // While searching, the list keeps the search's order inside each group
     return order
       .map(group => ({ group, entries: found.filter(e => e.group === group) }))
@@ -170,15 +173,15 @@ export function Picker() {
         {groups.map(({ group, entries: list }) => (
           <section key={group} className={styles.group}>
             <h3 className={styles.groupTitle}>
-              {group === 'sources'
-                ? t('tools.bitsmixer.picker.groups.sources')
+              {group === 'inputs' || group === 'monitors'
+                ? t(`tools.bitsmixer.picker.groups.${group}`)
                 : t(`tools.bitsmixer.picker.categories.${group}`)}
             </h3>
             {list.map(entry => (
               <div
                 key={entry.key}
                 role="listitem"
-                className={styles.entry}
+                className={cc([styles.entry, group === 'monitors' && styles.monitorEntry])}
                 title={`${entry.description}\n${t('tools.bitsmixer.picker.addHint')}`}
                 style={{ '--entry-color': entry.color } as React.CSSProperties}
                 data-picker-entry={entry.key}

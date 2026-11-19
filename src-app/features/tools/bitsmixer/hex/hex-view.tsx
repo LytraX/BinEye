@@ -35,6 +35,8 @@ const COLORS = {
   ascii: themeColor('tools.bitsmixer.hex.ascii'),
   pending: themeColor('tools.bitsmixer.hex.pending'),
   rule: themeColor('tools.bitsmixer.hex.rule'),
+  // The view's own ground, darker than the node's: a screen the bytes are shown on
+  view: themeColor('tools.bitsmixer.hex.view'),
   hover: 'rgba(245, 158, 11, 0.22)',
   hoverText: '#fbbf24',
 };
@@ -278,7 +280,7 @@ function HexViewComponent({
     <div
       ref={rootRef}
       className={styles.root}
-      style={{ width, height }}
+      style={{ width, height, backgroundColor: COLORS.view }}
       tabIndex={0}
       onKeyDown={onKeyDown}
       // A press in the view is the view's: it doesn't start a pan of the canvas

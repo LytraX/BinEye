@@ -4,7 +4,9 @@
  * dragging, panning and zooming never re-render React (the engine writes positions to the DOM, and
  * the store hears of a gesture only once it ends).
  */
-import React, { useCallback, useLayoutEffect, useMemo, useRef } from 'react';
+import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { hasDesktopHost } from '@shared/bitsmixer/client/desktop';
 import { themeColor } from '@shared/theme/theme';
 import {
   ConnectionDrop,
@@ -25,6 +27,8 @@ import { HexMonitorNode } from '../nodes/hex-monitor-node';
 import { nodeAccent } from '../nodes/node-look';
 import { estimatedSize } from './placement';
 import { EngineNotice } from './engine-notice';
+import { EmptyHint } from './empty-hint';
+import { openFileInto } from '../engine/files';
 import styles from './bitsmixer-sheet.module.scss';
 
 const NO_INVALID: ReadonlySet<string> = new Set();
@@ -82,8 +86,22 @@ const MINIMAP_NODES: MinimapNodes<BmUiNode> = {
   nodeColor: nodeAccent,
 };
 
+/** Whether a drag carries files */
+function draggingFiles(e: React.DragEvent): boolean {
+  return Array.from(e.dataTransfer.types).includes('Files');
+}
+
+/**
+ * The web takes a dropped file (the worker reads the `File`). The desktop's webview gives the page
+ * no path for a dropped file, and its engine only opens what the host opened, so there the open
+ * dialog is the way in (UI.md).
+ */
+const DROP_FILES = !hasDesktopHost(globalThis);
+
 export function BitsMixerSheet() {
+  const { t } = useTranslation();
   const engine = useNodeCanvasEngine();
+  const [dropping, setDropping] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const nodes = useSheetStore(s => s.nodes);
   const edges = useSheetStore(s => s.edges);
@@ -140,8 +158,42 @@ export function BitsMixerSheet() {
     }
   };
 
+  const onDragOver = (e: React.DragEvent) => {
+    if (!DROP_FILES || !draggingFiles(e)) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'copy';
+    if (!dropping) setDropping(true);
+  };
+  const onDragLeave = (e: React.DragEvent) => {
+    if (e.currentTarget.contains(e.relatedTarget as Node | null)) return;
+    setDropping(false);
+  };
+  // A dropped file makes a File node where it was dropped
+  const onDrop = (e: React.DragEvent) => {
+    setDropping(false);
+    if (!DROP_FILES || !draggingFiles(e)) return;
+    e.preventDefault();
+    const files = Array.from(e.dataTransfer.files);
+    const at = engine.screenToWorld(e.clientX, e.clientY);
+    files.forEach((file, i) => {
+      const id = useSheetStore
+        .getState()
+        .addNode(
+          { kind: 'file' },
+          { x: Math.round(at.x - 40), y: Math.round(at.y - 12 + i * 150) }
+        );
+      void openFileInto(id, file, file.name);
+    });
+  };
+
   return (
-    <div className={styles.root} data-bitsmixer-sheet>
+    <div
+      className={styles.root}
+      data-bitsmixer-sheet
+      onDragOver={onDragOver}
+      onDragLeave={onDragLeave}
+      onDrop={onDrop}
+    >
       <NodeCanvas
         nodes={nodes}
         edges={edges}
@@ -162,6 +214,8 @@ export function BitsMixerSheet() {
       >
         <NodeCanvasMinimap containerRef={containerRef} nodes={MINIMAP_NODES} />
         <EngineNotice />
+        <EmptyHint dropFiles={DROP_FILES} />
+        {dropping && <div className={styles.dropping}>{t('tools.bitsmixer.sheet.dropHere')}</div>}
       </NodeCanvas>
     </div>
   );
