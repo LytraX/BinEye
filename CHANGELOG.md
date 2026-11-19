@@ -10,6 +10,13 @@ sections (only the ones a release needs). Release candidates (`X.Y.Z-rc.N`) get 
 own; their changes are listed under the release they lead to. Versions follow
 [semantic versioning](https://semver.org/).
 
+## Unreleased
+
+### Fixed
+
+- The desktop app shows the tool again when its page is reloaded on a tool's address (Words, for
+  one): it answered "Not Found" before.
+
 ## 4.2.0 – 2026-11-12
 
 ### Added

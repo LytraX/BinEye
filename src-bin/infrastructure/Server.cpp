@@ -110,6 +110,19 @@ void initialize(const std::function<void(httplib::Server&)>& extraRoutes) {
             res.set_content(body, mtype);
         }
         catch (const std::exception&) {
+            // A path with no file extension is one of the app's routes (/tools/words,
+            // /tools/bitsmixer, /help/...): the app's page, so a reload or a deep link shows the
+            // route (index.html's <base href="/"> resolves its assets from the root). A missing
+            // file with an extension stays a 404.
+            if (std::filesystem::path(path).extension().empty()) {
+                try {
+                    cmrc::file index = fs.open("dist/index.html");
+                    res.status = 200;
+                    res.set_content(std::string(index.begin(), index.end()), "text/html");
+                    return;
+                } catch (const std::exception&) {
+                }
+            }
             res.status = 404;
             res.set_content("Not Found", "text/plain");
         }
