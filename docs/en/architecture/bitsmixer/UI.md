@@ -45,14 +45,20 @@ src-app/features/tools/bitsmixer/
   nodes/                 the node frame, the op node and its parameter rows, the file node, the input
                          node, the opaque node, the hex monitor, the result strip, the status icon
                          and the source status (status/)
-  hex/                   the hex monitor's windows (pure), the hook that reads them, the canvas view
+  input-editor/          the Input node's editor (task 114): the field, the hex editor, the text
+                         area; the bytes it holds (a piece table), its editing model, paste and
+                         copy, the value's manifest form (all four pure and tested)
+  hex/                   the hex monitor's windows (pure), the hook that reads them, the canvas view,
+                         and the rows' renderer the view and the Input's hex editor share
   picker/                the picker and its search (pure)
   sheet/                 the canvas, placement, the engine notice, the sources' review line, the
                          notice of a file that didn't reopen
   ui/format.ts           sizes and hex as the tool writes them
 src-app/ui/controls/
-  segmented/             the segmented control (new)
+  segmented/             the segmented control (new); a small size for a field's edge (task 114)
   bytes-field/           the bytes field (new) and its logic
+src-shared/typescript/bitsmixer/encodings/   text encodings at the edges (task 114: the Input's
+                         Text mode; later the text monitor and the Decode and Encode text ops)
 scripts/bitsmixer/vite-plugin-bitsmixer.mjs   the build's virtual modules (below)
 ```
 
@@ -228,7 +234,7 @@ The controls, by the spec's `control` (4.2):
 | Control | For | Component |
 | --- | --- | --- |
 | `choice` | `enum` | Joy `Select` in the borderless style (`ui/controls/borderless-select/`), the value's text from `texts.en.json` |
-| `segmented` | `enum` of 2 to 4 short options | `Segmented` (`ui/controls/segmented/`, new): one outline in the amount stepper's look, a radio group. A segment shows the value's text before its parenthesis; the whole text is its hover |
+| `segmented` | `enum` of 2 to 4 short options | `Segmented` (`ui/controls/segmented/`, new): one outline in the amount stepper's look, a radio group. A segment shows the value's text before its parenthesis; the whole text is its hover. Its small size (task 114) is the compact number's chips' look, for a switch on a field's edge; an option can be disabled, its hover saying why |
 | `toggle` | `bool` | Joy `Checkbox`, as the calculator's option rows |
 | `stepper` | small `int` | `AmountStepper` (`ui/controls/amount-stepper/`) with the range beside it |
 | `bytes` | `bytes` | `BytesField` (`ui/controls/bytes-field/`, new): the value as hex in 4-byte groups (or text) in the compact number's look, a form chip (HEX, TEXT) and a length chip, red when the spec's `len` constraint fails; a click edits it in the edit popper, in its form |
@@ -266,10 +272,127 @@ wait, because nothing done there could be kept. The reason comes from the host's
 
 ### The input node
 
-Bytes the user types (task 112): a `BytesField` in its well variant, hex or text, and *Load
-file…*, which copies a file in (up to 16 MiB; the file isn't linked). Up to 4 KiB the bytes are
-the manifest's (`inline`), above they're an embedded entry. The engine gets them as a `{ hex }`
-input.
+Bytes the user types, pastes or loads (task 112), edited in place (task 114): a small hex editor
+or a text area, and *Load file…*, which copies a file in (up to 16 MiB; the file isn't linked; its
+name shows beside the button, with *Clear*). Up to 4 KiB the bytes are the manifest's (`inline`),
+above they're an embedded entry (DOCUMENT.md, "Sources"). The engine gets typed bytes as a
+`{ hex }` input, an entry as `{ entry }`.
+
+**The node resizes** from its bottom-right corner: its width, and its field's greatest height
+(`width`, `height` on the node; 600 × 240 by default, at least 360 × 60). The field grows with
+the value up to that height, then scrolls (the wheel, the scrollbar); typing never makes the node
+taller than that. At 600 px a row holds 16 bytes, under it 8.
+
+#### The field, after Words' number input
+
+The model is the calculator's number input (`CompactNumberInput`); what it took and what changed:
+
+| Words' number input | The Input node's field | Why |
+| --- | --- | --- |
+| The value sits in the node, no box | The same: the rows of bytes (or the text) with no frame | |
+| Hover: an amber tint and frame | The same tint and frame | |
+| Editing: a dark ground, an amber frame | The same ground and frame | |
+| A click edits in place and selects all | A click edits in place, **the caret where it was clicked**, nothing selected; Ctrl+A selects all | Data is edited at a place in it; selecting a whole 4 KiB value on each click would make the next key replace it |
+| Enter commits, Escape cancels | Every edit is committed as it's typed (at once up to 4 KiB, else 300 ms after the last edit); **Escape leaves** editing and keeps the focus on the field, so Tab goes on to the next control | Several lines: Enter is a byte (the text column) or a new line (Text) |
+| The chips (64 BIT \| SIGNED) on the middle of the bottom edge | The size chip and the **Hex \| Text switch** (the segmented control, small) in one pill on the bottom edge; in Text the encoding chip beside them; INS in the size chip while insert is on | The form was a chip nothing said was a switch (the user, 2026-11-19) |
+| Copy on the bottom-right corner, on hover | The same: hex in Hex (`de ad be ef`), the text in Text; values up to 1 MiB (a larger one: select a range and Ctrl+C) | |
+| One line, the font sized to fit | Many rows in the hex view's font (12 px monospace), the field as tall as the value up to the node's height | |
+
+A quiet line under the field says what needs saying: the paste hint, bytes not valid in the
+encoding, characters it can't hold (in red, the frame too), a large value being written, a value
+this host can't edit.
+
+#### Hex: a small hex editor (`hex-editor.tsx`, `hex-edit-model.ts`)
+
+- **Its rows** are the hex view's (offset, 16 or 8 bytes in groups of 8, their text), drawn by the
+  same renderer (`hex/hex-render.ts`), with the caret and the selection on top. The offsets have
+  4 digits at least (`0000`), not the hex view's 8. No column header.
+- **The caret** stands on a digit (the hex column) or a character (the text column): a box in
+  overwrite, a bar in insert; the other column underlines the same byte. At the end of a full row
+  it stands after the last byte rather than on a row of its own.
+- **Typing:** a hex digit sets the digit at the caret, a nibble at a time; at the end it appends.
+  In the text column a character types its bytes in the field's encoding (UTF-8 unless Text chose
+  another), an IME's text too.
+- **The keys:**
+
+  | Key | |
+  | --- | --- |
+  | 0–9, a–f | the digit at the caret (hex column) |
+  | any character | its bytes (text column); Enter is a new line's |
+  | Insert | overwrite (the default) or insert |
+  | Backspace | the selection; else, after a high digit, back to it; else the byte before |
+  | Delete | the selection, else the byte at the caret |
+  | ← → | a digit (hex), a byte (text); with a selection and no Shift, to its edge |
+  | ↑ ↓, Page Up, Page Down | a row, a page |
+  | Home, End; Ctrl+Home, Ctrl+End | the row's ends; the value's |
+  | Shift with any move | extends the selection, a byte at a time |
+  | Ctrl+A | selects all |
+  | Ctrl+C, Ctrl+X | the selection as hex pairs (hex column) or text (text column) |
+  | Ctrl+V | pastes: replaces the selection, else inserts (insert) or types over (overwrite) |
+  | Ctrl+Z, Ctrl+Y | nothing (no undo yet, on any host) |
+  | Escape | leaves editing |
+  | Tab | leaves the field |
+
+- **The mouse:** a press puts the caret on the digit or character under it (Shift extends the
+  selection); a drag selects whole bytes. The selection is the same range in both columns, lit in
+  the column typed in and quieter in the other.
+- **Paste** (`paste.ts`): in the hex column, hex text gives its bytes: spaces, newlines, commas,
+  colons, `0x` or `\x` before a byte, brackets round a C or JSON array. Anything else is pasted as
+  its UTF-8 bytes, and the line under the field says so the first time in a session. The text
+  column pastes text in the field's encoding.
+- **How it works:** the keys go to a hidden textarea under the caret, which takes the clipboard's
+  events and an IME's text (and puts the IME's window at the caret); the canvas draws.
+
+#### Text (`text-editor.tsx`)
+
+- A real textarea (for typing, an IME, the clipboard and the browser's undo of the text area), drawn
+  as the hex editor is: its font, its 17 px rows, its padding, the field's frame; no browser look.
+  Every change is the bytes of the text in the encoding.
+- **The encoding** is the chip beside the switch: UTF-8 (the default), UTF-16 LE, UTF-16 BE,
+  Latin-1 (ISO-8859-1). The table (`src-shared/typescript/bitsmixer/encodings/`) takes the code
+  pages of `bitsmixer-nodes.md` 1.1 as they come: a single-byte one is its 128 upper code points
+  (`singleByte`), and nothing else changes.
+- **Switching:** Text → Hex shows the same bytes. Hex → Text, when the bytes aren't valid in the
+  encoding: the field shows the text it can read with each bad stretch as its bytes (`\xff`, in
+  red), the line under it says how many, and the value doesn't change until the user types (a
+  click puts the caret where it was, in the text with each bad stretch as U+FFFD).
+- **A character the encoding can't hold** (Greek in Latin-1): the line names it, in red, and the
+  value keeps its last good bytes until the text is one the encoding holds.
+- **Ctrl+Z** is the browser's own undo of the text area: it undoes the typing, and each step it
+  takes back is committed as an edit (the value follows the text). There is no undo in Hex.
+- Text takes values up to 1 MiB (in memory); a larger one is edited in Hex, and the switch says so.
+
+#### The value the editor holds (`use-input-bytes.ts`, `patched-bytes.ts`)
+
+- **Up to 1 MiB, in memory:** typed bytes from the manifest, or an entry (a loaded file, typed bytes
+  past 4 KiB) read once from the engine. When the document moves typed bytes past 4 KiB into an
+  entry, the editor keeps what it holds (the bytes are the same).
+- **Past 1 MiB, in windows:** the editor draws the engine's 64 KB windows of the node's own value
+  (`useHexWindows`, as the hex view), and its edits are a piece table over them: the base stays in
+  the engine, the edits are a few bytes here, and the editor never holds the value as text. 300 ms
+  after the last edit, the value is written into a file of the origin's private file system (the
+  web, VS Code): the unchanged stretches from the engine a MiB at a time, the edits between them.
+  That file becomes the source's new entry, as *Load file…* does, and the edits start again from
+  it. A start sweeps the last session's files (`web-storage.ts` `sweepEdits`). Measured (Chrome
+  Beta, 10 MiB): loaded in 0.7 s; an edit committed 2.1 s after Escape; Save 117 ms.
+- **The desktop** can't write such a file: its host gives the page no file of its own, and the
+  engine has no input that is a patch over an entry. There a value over 1 MiB is shown and
+  scrolled, read-only, and the line under it says so (see the task 114 report).
+
+#### What the hex view would need for editing
+
+The hex monitor shows any node's value; editing it is editing the source it comes from:
+
+- Only a value that is a source's own bytes could be edited there: an Input node's, or an embedded
+  file's. A computed value (an op's output) can't be: the monitor would need to say whose bytes
+  they are, and offer to edit them at their source.
+- The editor's parts are ready for it: the renderer draws the caret and the selection, the model
+  and the piece table are the view's windows plus a patch.
+- The engine needs an input that is a patch over an entry or a file (`{ entry, patch: [...] }`), so
+  an edit is a few bytes sent, not the value written again: the same input the desktop needs for
+  large Input values. Saving it would then copy the entry with its patch applied.
+- The monitor's own state (its scroll, its selection, the selection's *Selection* port, 2.5) would
+  be the caret's, and its Go to would move the caret.
 
 ### Opaque nodes
 
@@ -288,7 +411,9 @@ header is dark slate with light text and an eye before the title ("Hex view"), i
 field (Go to is a popper), its keyboard focus is a quiet frame rather than an input's amber, and
 the bytes sit on the view's own darker ground (`tools.bitsmixer.hex.view`).
 
-**The view** (`hex/hex-view.tsx`) is one canvas, drawn as the bits sheet's bitmaps are
+**The view** (`hex/hex-view.tsx`) is one canvas, its rows drawn by `hex/hex-render.ts` (shared
+with the Input node's hex editor since task 114, which draws them the same pixel for pixel), as
+the bits sheet's bitmaps are
 (`prepareCanvas` at the displayed resolution, the theme's colours, nothing in the DOM per byte):
 the column header, then per row the offset, 16 bytes in two groups of 8 and their text (printable
 ASCII, else a dot). Zero bytes are dimmer; a byte whose window hasn't come yet is a dim `··`; the
@@ -374,7 +499,16 @@ engine opens only what the host opened, so there the open dialog stays the way i
 
 `document/doc-bar.tsx`, over the picker and the sheet, in Words' row: *New*, *Open*, *Save*, *Save
 As*, the document's name with a star while the file lacks changes, a save's progress, and its
-message (a container's refusal in words: `docErrorText`). The web shows "Saved in the browser, not
+message, always in words (`docErrorText`): a container's refusal by its code, a host's or the
+engine's by theirs (`engine-gone`, `not-approved`, `not-found`, `open-failed`, ...), anything else
+as "That didn't work. The details are in the log." The error's own text goes to the log (task 114:
+"this desktop host opens no documents" reached the toolbar as it was).
+
+**A desktop host that doesn't match the page** (task 114; HOST.md, "The page and the host"): New,
+Open, Save and Save As are off, nothing about documents runs, and one quiet line at the sheet's
+top left (`sheet/host-notice.tsx`) says "This BinEye app is older than this page. Rebuild the
+app." (or newer: "Rebuild the page."), "Open and Save are off until they match; the sheet itself
+works.", with a × that dismisses it for the session. The web shows "Saved in the browser, not
 in the file" until a Save writes the file (DOCUMENT.md, "Saving per host").
 
 The app's Open (Words' toolbar, the desktop's command line and Finder) reads a file's first bytes
@@ -405,7 +539,11 @@ Jest: `graph-glue.test.ts` (the projection and the edits' order, and that the ed
 the new graph), `sheet-store.test.ts` (nodes, validity, wired parameters, the engine store's
 merge), `hex-windows.test.ts` (windows for a scroll, a jump, a resize, the end; offsets; the
 scrollbar; the LRU), `status-model.test.ts` (the states and their priority), `picker-search.test.ts`,
-`format.test.ts`, the controls' `bytes-value.test.ts` and `segmented.test.tsx`; task 112's
+`format.test.ts`, the controls' `bytes-value.test.ts` and `segmented.test.tsx`; task 114's
+`input-editor/` tests (`patched-bytes.test.ts`: overwrite, insert, delete, a windowed base;
+`hex-edit-model.test.ts`: nibbles, insert, Backspace and Delete, the selection, moves, paste;
+`paste.test.ts`: the hex forms and plain text; `input-value.test.ts`: the manifest's forms) and
+the encodings' `encodings.test.ts`; task 112's
 `manifest-glue.test.ts` (the sheet to the manifest and back, unknown parts kept) and
 `source-model.test.ts` (each state's glyph, line and actions; the review line), with the format's
 `manifest.test.ts` (DOCUMENT.md).

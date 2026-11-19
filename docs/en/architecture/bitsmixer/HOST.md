@@ -122,6 +122,33 @@ and its file (`docPath`, empty for a document with no file): approvals belong to
 `Links.cpp` classifies paths (refused, network, plain), normalizes them, finds the real path and
 keeps the approvals (`approvals.json`, by document id); DOCUMENT.md, "Security".
 
+## The page and the host (task 114)
+
+The page and the host it runs in are built apart in development: a debug build of BinEye loads
+the dev server's page, which may be newer or older than the build (the user's first use of task
+112's documents: a host from before them, under today's page, put "this desktop host opens no
+documents" in red under the toolbar). A release embeds its own page, so the two always match.
+
+- **The host's bindings have a version:** `kBindingsVersion` (`Bindings.h`), which `__bmInfo` gives
+  as `bindings`. It's raised whenever a binding, its arguments or its replies change. The engine's
+  protocol version (`bmproto::kVersion`, below) is the host's and the engine's, not the page's.
+- **The page checks it** (`hostMatch` in `client/desktop.ts`, against its `BM_HOST_BINDINGS`)
+  before it uses any document file: at the document's start (`document.ts`). Not the presence of
+  one binding: a host may have `__bmDocFile` and still differ from the page.
+- **A host without the version, or of another one,** is one the page doesn't match:
+  - nothing about documents runs: no working copy, no restore, New, Open, Save and Save As off;
+  - the sheet says it once, at its top left, quietly: "This BinEye app is older than this page.
+    Rebuild the app." or "This BinEye app is newer than this page. Rebuild the page.", then "Open and
+    Save are off until they match; the sheet itself works." Dismissed, it stays away for the
+    session;
+  - the sheet itself works (the engine's commands are the same).
+- **Versions:** 1 (task 114): the bindings of the table above, `__bmDocFile`'s ops as task 113
+  fix 1 left them. A host without the field is from before task 114, so older.
+
+Proven (task 114): the page of this change under a debug build of the commit before it (which has
+`__bmDocFile` but no version) said "older", turned the four buttons off, put nothing in the
+toolbar, and ran the AES chain; this change's own Release build matched (`bindings: 1`).
+
 ## The protocol (version 2)
 
 **The channel:** two anonymous pipes on Windows (the engine's stdin and stdout, the only handles it

@@ -140,7 +140,8 @@ Schema and codec: `src-shared/typescript/format/bitsmixer/` (zod/mini, no app im
       { "id": "n1", "type": "source", "x": 40, "y": 80, "source": "src-1" },          // a File node
       { "id": "n2", "type": "op", "x": 420, "y": 60, "op": "encode.base64.decode", "opVersion": 1,
         "params": { "alphabet": "standard" }, "forms": {}, "advanced": false },
-      { "id": "n3", "type": "input", "x": 420, "y": 330, "source": "src-2" },         // an Input node
+      { "id": "n3", "type": "input", "x": 420, "y": 330, "source": "src-2",           // an Input node
+        "width": 600, "height": 240 },                                                 // (task 114; optional)
       { "id": "n4", "type": "monitor", "monitorType": "hex", "x": 800, "y": 60, "width": 560, "height": 320 }
     ],
     "edges": [{ "from": { "node": "n1", "port": "out" }, "to": { "node": "n2", "port": "in" } }]
@@ -151,6 +152,8 @@ Schema and codec: `src-shared/typescript/format/bitsmixer/` (zod/mini, no app im
       "fingerprint": { "size": 2147483648, "mtime": "2026-11-16T17:02:11.000Z", "quick": "blake3:…", "content": null },
       "follow": "snapshot" },
     { "id": "src-2", "kind": "data", "kindVersion": 1, "mode": "inline", "form": "hex", "value": "603deb10…" },
+    { "id": "src-4", "kind": "data", "kindVersion": 2, "mode": "inline", "form": "text",
+      "encoding": "utf-16le", "value": "Καλημέρα" },                                     // text in UTF-16 LE
     { "id": "src-3", "kind": "file", "kindVersion": 1, "mode": "embedded", "name": "key.bin", "size": 32,
       "entry": "sources/src-3/1.bin", "masking": { "seed": "…32 hex…" }, "content": "blake3:…",
       "origin": { "name": "key.bin", "path": { … }, "fingerprint": { … } } }
@@ -160,9 +163,26 @@ Schema and codec: `src-shared/typescript/format/bitsmixer/` (zod/mini, no app im
 ```
 
 - **Node kinds:** `op` (any op), `source` (a File node; no `source` yet when no file is chosen),
-  `input` (an Input node), `monitor` with `monitorType: "hex"`.
+  `input` (an Input node; `width` and `height`, task 114: the node's width and its field's greatest
+  height in CSS px, absent for the defaults), `monitor` with `monitorType: "hex"`.
 - **Source kinds:** `file` (`linked` or `embedded`) and `data` (an Input node's bytes: `inline`
-  up to 4 KiB, hex or UTF-8 text, else `embedded`; a file loaded into it keeps only its `name`).
+  up to 4 KiB, else `embedded`; a file loaded into it keeps only its `name`).
+- **An Input node's value** (`data`, task 114). Its editor's mode (Hex or Text) and its text's
+  encoding are the source's:
+  - `inline`: `form` says how `value` is written: `"hex"` (hex digits) or `"text"` (the text).
+    `encoding` is the text's encoding, an id of the encodings' table (`utf-8`, `utf-16le`,
+    `utf-16be`, `iso-8859-1`); absent, UTF-8. In Text mode the bytes are written as the text when
+    they are exactly a text in the encoding (it gives the same bytes back), else as hex with
+    `"view": "text"` (the editor still in Text). In Hex mode they're hex, with `encoding` kept
+    when it isn't UTF-8.
+  - **`kindVersion` 2:** an inline text in another encoding than UTF-8. A version 1 reader takes a
+    text as UTF-8 and would get other bytes; it shows a version 2 source as needing a newer
+    BinEye instead. Everything else is written as version 1, so a sheet whose Input nodes are hex
+    or UTF-8 text opens in task 112's and 113's builds as before.
+  - `embedded`: `form` is the editor's mode and `encoding` its encoding; the bytes are in the
+    entry, so these never change them (no version 2).
+  - An encoding this build doesn't have (a newer BinEye's code page) leaves the source
+    `unsupported-here` ("needs a newer BinEye"), written back as it was.
 - **Ids** (the document's, sheets', nodes', sources') are 1..64 letters, digits, `.`, `_`, `-`.
 - **Edges** are normalized as Words reads them: an edge to a missing node is dropped, a receiver
   keeps its first edge.
@@ -186,8 +206,10 @@ Schema and codec: `src-shared/typescript/format/bitsmixer/` (zod/mini, no app im
 - The manifest's nesting is counted before parsing (`tooDeep` past 64), as the engine does.
 
 Jest: `format/bitsmixer/manifest.test.ts` (every kind, the opaque ones, a round trip with unknown
-fields, the newer version, the refusals, ids, edges, the detection) and the app's
-`document/manifest-glue.test.ts` (the sheet to the manifest and back, unknown parts kept).
+fields, the newer version, the refusals, ids, edges, the detection; task 114: an Input's text in
+UTF-16 LE as version 2, `view`, an embedded value's encoding, the node's size) and the app's
+`document/manifest-glue.test.ts` (the sheet to the manifest and back, unknown parts kept) and
+`input-editor/input-value.test.ts` (an Input's bytes to the manifest's forms and back).
 
 ### Detecting the type on Open
 
