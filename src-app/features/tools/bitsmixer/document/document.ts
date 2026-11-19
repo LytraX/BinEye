@@ -131,6 +131,8 @@ class Documents {
   private pending = new Map<string, PendingEmbed>();
   /** The web: the user's file's handle (Chromium) */
   private fileHandle: FileSystemFileHandle | null = null;
+  /** The user's file's dead space after the last Save, and whether the rule (5.2) is due */
+  private deadSpace: { dead: number; size: number; due: boolean } | null = null;
 
   readonly host = hasDesktopHost(globalThis) ? ('desktop' as const) : ('web' as const);
 
@@ -824,7 +826,8 @@ class Documents {
         drop: this.unreferenced([...inBase], manifest),
       });
       this.manifest = manifest;
-      for (const a of add) this.homes.set(a.name, base.doc);
+      // Every entry the file has is read from it from now on (the working copy goes below)
+      for (const e of (await client.docInfo(base.doc)).entries) this.homes.set(e.name, base.doc);
       this.applyWritten(add, r.entries);
       this.revalue();
       useDocStore.getState().set({
@@ -835,10 +838,13 @@ class Documents {
           ms: Math.round((performance.now() - t0) * 10) / 10,
         },
       });
-      // Past the dead space's rule: written again, compacted (5.2)
-      if (r.dead > DEAD_MAX || r.dead > r.fileSize * DEAD_RATIO) {
-        await this.compactDesktop(useDocStore.getState().path as string);
-      }
+      // The dead space's rule (5.2) needs the file compacted into a temp file renamed over it: not
+      // built yet (DOCUMENT.md, "Compaction"). Save As compacts. Noted for the toolbar's checks.
+      this.deadSpace = {
+        dead: r.dead,
+        size: r.fileSize,
+        due: r.dead > DEAD_MAX || r.dead > r.fileSize * DEAD_RATIO,
+      };
       await this.removeWork(true);
       await this.noteWork();
       this.writeSession();
@@ -1053,6 +1059,7 @@ class Documents {
       work: this.work,
       homes: Object.fromEntries(this.homes),
       pending: Object.fromEntries(this.pending),
+      deadSpace: this.deadSpace,
     };
   }
 }
