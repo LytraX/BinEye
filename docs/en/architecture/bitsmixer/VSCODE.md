@@ -157,7 +157,7 @@ and, at the first backup in a folder each session, side files no record names (a
 Measured (task 113): on a sheet with 16 MiB embedded and saved, an edit's backup was 1,588 bytes,
 the next 1,763 bytes appended; a 400 KB file embedded without saving was appended once (407,622
 bytes), and the edit after it appended 2,599 bytes; the first backup after a restore wrote 0 bytes.
-Each backup took 28–42 ms. A window reload and a quit with hot exit each brought the edits back.
+Most backups took 23–42 ms (120 ms for an untitled sheet's first with 16 MiB embedded). A window reload and a quit with hot exit each brought the edits back.
 
 ## Private files (OPFS)
 
