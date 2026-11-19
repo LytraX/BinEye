@@ -100,9 +100,11 @@ export function sourceView(s: SourceRuntime, f: SourceFacts): SourceView | null 
         glyph: 'dot',
         alert: false,
         lines: [
-          at
-            ? { key: 'changedAt', values: { name, time: at, was, now } }
-            : { key: 'changed', values: { name, was, now } },
+          !s.now
+            ? { key: 'changedRead', values: { name } }
+            : at
+              ? { key: 'changedAt', values: { name, time: at, was, now } }
+              : { key: 'changed', values: { name, was, now } },
         ],
         actions: ['reload', 'removeLink'],
       };

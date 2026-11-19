@@ -16,7 +16,7 @@ import {
 } from '@mui/joy';
 import { useTranslation } from 'react-i18next';
 import { useDialogSystem } from '@shared/ui/dialog-system';
-import { documents } from './document';
+import { docErrorText, documents } from './document';
 import { useDocStore } from './doc-store';
 import { openDocumentDialog } from './open';
 import { formatSize } from '../ui/format';
@@ -59,7 +59,7 @@ export function DocBar() {
       useDocStore.getState().set({
         busy: null,
         progress: null,
-        message: { kind: 'error', text: error instanceof Error ? error.message : String(error) },
+        message: { kind: 'error', text: docErrorText(error) },
       });
     });
   };

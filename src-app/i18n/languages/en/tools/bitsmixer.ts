@@ -145,6 +145,7 @@ export default {
     readyData: 'Typed in the sheet: {{size}}',
     changed: '{{name}} changed on disk ({{was}} → {{now}}). Reload to use it',
     changedAt: '{{name}} changed on disk at {{time}} ({{was}} → {{now}}). Reload to use it',
+    changedRead: '{{name}} changed on disk while it was read. Reload to use it',
     missing: '{{name}} isn’t at {{tried}}',
     missingNowhere: '{{name}} isn’t where the sheet says',
     needsPermission: 'The browser needs your permission to read {{name}} again',

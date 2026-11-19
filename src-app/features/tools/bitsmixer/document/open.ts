@@ -7,7 +7,7 @@ import i18n from 'i18next';
 import { BITSMIXER_EXTENSION, BITSMIXER_MIMETYPE } from '@shared/format/bitsmixer/manifest';
 import type { DesktopBindings } from '@shared/host/bindings';
 import { kindOfFile, kindOfPath, takeOpenRequests, type OpenRequest } from '../open-request';
-import { documents } from './document';
+import { docErrorText, documents } from './document';
 import { useDocStore } from './doc-store';
 import { hasFilePickers } from './web-storage';
 
@@ -74,7 +74,7 @@ export function listenForOpenRequests(): () => void {
     void openRequest(r).catch(error =>
       useDocStore.getState().set({
         busy: null,
-        message: { kind: 'error', text: error instanceof Error ? error.message : String(error) },
+        message: { kind: 'error', text: docErrorText(error) },
       })
     );
   });

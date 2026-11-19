@@ -17,6 +17,17 @@ import { BmError } from '@shared/bitsmixer/client/errors';
 import type { BmClientEvent, BmRequest } from '@shared/bitsmixer/client/types';
 import { useSheetStore, currentSheet } from '../store/sheet-store';
 import { useSourceStore } from '../store/source-store';
+
+/** A linked source whose file failed a read: changed (the web's files throw once they change) */
+function linkReadFailed(nodeId: string): void {
+  const node = useSheetStore.getState().nodes.find(n => n.id === nodeId);
+  if (!node || node.kind !== 'file' || !node.source) return;
+  const sources = useSourceStore.getState();
+  const s = sources.sources[node.source];
+  const ref = s?.ref as { kind?: string; mode?: string } | undefined;
+  if (!s || ref?.kind !== 'file' || ref.mode !== 'linked' || s.state !== 'ready') return;
+  sources.patch(node.source, { state: 'changed', value: null, now: undefined });
+}
 import { useEngineStore } from '../store/engine-store';
 import type { BmSheet } from '../store/types';
 import { missingInput } from '../store/ports';
@@ -254,6 +265,11 @@ class Runtime {
       }
       case 'op-error':
       case 'refused':
+        // A linked file that can't be read in a run has changed under it (bitsmixer-sources.md
+        // 2.4: Chrome's NotReadableError, Safari's NotFoundError): its source says so, with Reload
+        if ((error.key ?? 'engine.errors.ioError') === 'engine.errors.ioError') {
+          linkReadFailed(error.node ?? id);
+        }
         store.setResult(id, {
           head: new Uint8Array(0),
           size: null,
