@@ -15,6 +15,7 @@ import { tryLoadDocumentData } from '@shared/domain/fs/document-loader';
 import { showSnack } from '@shared/ui/snack';
 import { openDocument, useViewStateStore } from '@/words/stores';
 import { FileSystemAdapter } from '@utils/filesystem';
+import { kindOfPath, requestBitsMixerOpen } from '@features/tools/bitsmixer/open-request';
 import { usePrompts } from '@/words/ui/use-prompts';
 
 /** Why `openFileFromPath` did not open the file */
@@ -33,6 +34,14 @@ export async function openFileFromPath(
   path: string,
   navigate: NavigateFunction
 ): Promise<OpenFileFailure | null> {
+  // A BitsMixer document goes to BitsMixer, which reads it in place (task 112): its first bytes
+  // say so, and nothing reads it whole as text
+  if ((await kindOfPath(path)) === 'bitsmixer') {
+    requestBitsMixerOpen({ path });
+    void navigate('/tools/bitsmixer');
+    return null;
+  }
+
   if (!window.readFile) {
     return { kind: 'read', reason: 'the readFile binding is missing' };
   }

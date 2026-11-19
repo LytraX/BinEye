@@ -166,7 +166,7 @@ describe('WorkerTransport', () => {
   it('the next call starts a new worker, and gives it the files again before anything else', async () => {
     const t = makeTransport();
     const file = await t.openFile(new Blob(['abcd']));
-    expect(file).toEqual({ file: 'f1', size: 4 });
+    expect(file).toEqual({ file: 'f1', size: 4, writable: false });
     FakeWorker.all[0].onerror?.({
       message: 'boom',
       preventDefault: () => undefined,

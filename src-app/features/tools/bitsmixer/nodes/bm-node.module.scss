@@ -194,6 +194,21 @@
   }
 }
 
+// The input node: its field, then its file row (the rows inside take the body's padding)
+.inputBody {
+  padding: 8px 16px 6px;
+  min-width: 0;
+
+  .fileRow {
+    padding: 2px 0;
+    gap: 4px;
+  }
+
+  .fileFailure {
+    padding: 2px 0 4px;
+  }
+}
+
 // The file node
 .fileRow {
   display: flex;

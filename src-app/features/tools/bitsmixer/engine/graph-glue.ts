@@ -2,20 +2,25 @@
  * The glue between the sheet and the engine (docs/en/architecture/bitsmixer/UI.md, "The glue"):
  * what part of the sheet is the engine's graph, and the edits that turn one graph into the next.
  *
- * - An op node is an engine `op` node with its parameters; a file node with a file is an `input`
- *   node reading that file. A file node without a file and the monitors aren't in the engine's
- *   graph (a monitor only reads windows of the value wired into it).
+ * - An op node is an engine `op` node with its parameters; a file or input node whose source has
+ *   data is an `input` node with the source's value (a file the host opened, an entry of the
+ *   document's container, typed bytes). One without data, the monitors and the opaque nodes
+ *   aren't in the engine's graph (a monitor only reads windows of the value wired into it).
  * - A wire is the engine's when both its ends are; a wire into a parameter's port is a wired
  *   parameter (`aes.key`).
  * - `diffGraphs` gives the edits in an order the engine accepts: wires out first, then nodes out,
  *   nodes in, parameters and inputs, wires in. Pure, so the order is tested.
  */
-import type { BmEdit, BmGraph, BmNode, BmWire } from '@shared/bitsmixer/client/types';
+import type { BmEdit, BmGraph, BmInputValue, BmNode, BmWire } from '@shared/bitsmixer/client/types';
 import { specOf } from './ops';
 import type { BmSheet } from '../store/types';
+import { sourceValue } from '../store/source-store';
 
-/** The engine's graph of a sheet */
-export function projectGraph(sheet: BmSheet): BmGraph {
+/** The engine's graph of a sheet; `valueOf` gives a source's engine value (the source store's) */
+export function projectGraph(
+  sheet: BmSheet,
+  valueOf: (source: string | null) => BmInputValue | null = sourceValue
+): BmGraph {
   const nodes: Record<string, BmNode> = {};
   for (const n of sheet.nodes) {
     if (n.kind === 'op') {
@@ -26,8 +31,9 @@ export function projectGraph(sheet: BmSheet): BmGraph {
         ...(spec ? { opVersion: spec.version } : {}),
         params: { ...n.params },
       };
-    } else if (n.kind === 'file' && n.file) {
-      nodes[n.id] = { type: 'input', value: { file: n.file.ref } };
+    } else if (n.kind === 'file' || n.kind === 'input') {
+      const value = valueOf(n.source);
+      if (value) nodes[n.id] = { type: 'input', value };
     }
   }
   const wires: BmWire[] = [];

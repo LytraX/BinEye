@@ -47,6 +47,17 @@ function useEntries(): Entry[] {
         outputs: ['bytes'],
       },
       {
+        key: 'input',
+        title: t('tools.bitsmixer.nodes.input.title'),
+        aliases: ['bytes', 'text', 'type', 'paste', 'value', 'key', 'iv'],
+        description: t('tools.bitsmixer.nodes.input.description'),
+        node: { kind: 'input' },
+        group: 'inputs',
+        color: categoryColor('input'),
+        inputs: [],
+        outputs: ['bytes'],
+      },
+      {
         key: 'monitor.hex',
         title: t('tools.bitsmixer.nodes.hex.title'),
         aliases: ['monitor', 'view', 'dump', 'hexdump'],

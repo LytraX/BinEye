@@ -16,6 +16,7 @@ import type { BmClient } from '@shared/bitsmixer/client/client';
 import { BmError } from '@shared/bitsmixer/client/errors';
 import type { BmClientEvent, BmRequest } from '@shared/bitsmixer/client/types';
 import { useSheetStore, currentSheet } from '../store/sheet-store';
+import { useSourceStore } from '../store/source-store';
 import { useEngineStore } from '../store/engine-store';
 import type { BmSheet } from '../store/types';
 import { missingInput } from '../store/ports';
@@ -69,18 +70,30 @@ class Runtime {
         useEngineStore.getState().setProblem({ kind: 'unavailable', message: error.message }),
     });
     let last = currentSheet();
-    this.sync.update(projectGraph(last));
-    useSheetStore.subscribe(state => {
-      if (state.nodes === last.nodes && state.edges === last.edges) return;
-      const prevGraph = projectGraph(last);
-      last = { nodes: state.nodes, edges: state.edges };
-      useEngineStore.getState().prune(new Set(state.nodes.map(n => n.id)));
+    let lastGraph = projectGraph(last);
+    this.sync.update(lastGraph);
+    // The graph follows the sheet and its sources' values (a file embedded, a link resolved)
+    const changed = () => {
       const graph = projectGraph(last);
       // Moving a node changes nothing the engine has
-      if (JSON.stringify(graph) !== JSON.stringify(prevGraph)) {
+      if (JSON.stringify(graph) !== JSON.stringify(lastGraph)) {
+        const prevGraph = lastGraph;
+        lastGraph = graph;
         this.clearCancelledOfChanged(last, prevGraph, graph);
         this.sync?.update(graph);
       }
+    };
+    useSheetStore.subscribe(state => {
+      if (state.nodes === last.nodes && state.edges === last.edges) return;
+      last = { nodes: state.nodes, edges: state.edges };
+      useEngineStore.getState().prune(new Set(state.nodes.map(n => n.id)));
+      changed();
+    });
+    let sources = useSourceStore.getState().sources;
+    useSourceStore.subscribe(state => {
+      if (state.sources === sources) return;
+      sources = state.sources;
+      changed();
     });
   }
 

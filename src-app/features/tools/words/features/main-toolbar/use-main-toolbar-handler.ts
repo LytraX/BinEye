@@ -1,4 +1,9 @@
 import { useTranslation } from 'react-i18next';
+import {
+  kindOfFile,
+  kindOfPath,
+  requestBitsMixerOpen,
+} from '@features/tools/bitsmixer/open-request';
 import { useNavigate } from 'react-router';
 import { fileSystem, FileSystemAdapter, type FileFilter } from '@utils/filesystem';
 import { tryLoadDocumentData } from '@shared/domain/fs/document-loader';
@@ -52,7 +57,24 @@ export function useMainToolbarHandler() {
     }
 
     try {
-      const file = await fileSystem.openFile(BINEYE_FILE_FILTER);
+      const picked = await fileSystem.pickFile(BINEYE_FILE_FILTER);
+      // A BitsMixer document goes to BitsMixer (its first bytes say so); anything else is read
+      // here as before (task 112)
+      const kind = picked.path
+        ? await kindOfPath(picked.path)
+        : picked.file
+          ? await kindOfFile(picked.file)
+          : 'unknown';
+      if (kind === 'bitsmixer') {
+        requestBitsMixerOpen(
+          picked.path
+            ? { path: picked.path }
+            : { file: picked.file as File, handle: picked.handle ?? null }
+        );
+        void navigate('/tools/bitsmixer');
+        return;
+      }
+      const file = await fileSystem.readPicked(picked);
 
       const loaded = tryLoadDocumentData({ showErrorSnack: true, data: file.content });
 

@@ -1,9 +1,12 @@
 /**
- * BitsMixer's sheet, in memory (task 111: no document yet). Three kinds of node: an op (any op,
- * drawn from its spec), a file the user picked, and the hex monitor. Positions are top-left
- * corners in world coordinates (the node canvas's rule).
+ * BitsMixer's sheet (task 112: a document's first sheet, saved in its manifest). The kinds of
+ * node: an op (any op, drawn from its spec), a file (a `file` source: linked or embedded), an input
+ * (a `data` source: typed, pasted or loaded bytes), the hex monitor, and an opaque frame (a node
+ * of a kind this build doesn't know, kept whole). Positions are top-left corners in world
+ * coordinates (the node canvas's rule). The sources themselves are in `source-store.ts`.
  */
 import type { BmParam } from '@shared/bitsmixer/client/types';
+import type { OpaqueNodeDoc } from '@shared/format/bitsmixer/manifest';
 import type { Edge } from '@features/node-canvas/graph/edges';
 
 /** How a bytes parameter is typed in its field: as hex digits or as UTF-8 text */
@@ -22,13 +25,8 @@ export interface OpNode {
   forms?: Record<string, BytesForm>;
   /** The advanced parameters are shown */
   advanced?: boolean;
-}
-
-/** A file the engine has open (its id in the engine's graph), its name and size */
-export interface PickedFile {
-  ref: string;
-  name: string;
-  size: number;
+  /** Fields this build doesn't know, written back as they were */
+  extra?: Record<string, unknown>;
 }
 
 export interface FileNode {
@@ -36,7 +34,19 @@ export interface FileNode {
   x: number;
   y: number;
   kind: 'file';
-  file: PickedFile | null;
+  /** Its source's id (source-store.ts); null until a file is chosen */
+  source: string | null;
+  extra?: Record<string, unknown>;
+}
+
+/** An Input node (bitsmixer-nodes.md 2.3): its bytes are a `data` source */
+export interface InputNode {
+  id: string;
+  x: number;
+  y: number;
+  kind: 'input';
+  source: string;
+  extra?: Record<string, unknown>;
 }
 
 export interface HexMonitorNode {
@@ -47,9 +57,19 @@ export interface HexMonitorNode {
   /** The node's size in CSS px; resizable */
   width: number;
   height: number;
+  extra?: Record<string, unknown>;
 }
 
-export type BmUiNode = OpNode | FileNode | HexMonitorNode;
+/** A node of a kind this build doesn't know (DOCUMENT_V2's D7): moved and deleted, never changed */
+export interface OpaqueNode {
+  id: string;
+  x: number;
+  y: number;
+  kind: 'opaque';
+  raw: OpaqueNodeDoc;
+}
+
+export type BmUiNode = OpNode | FileNode | InputNode | HexMonitorNode | OpaqueNode;
 export type BmNodeKind = BmUiNode['kind'];
 
 export interface BmSheet {

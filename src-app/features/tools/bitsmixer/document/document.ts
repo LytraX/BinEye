@@ -1,0 +1,1053 @@
+/**
+ * BitsMixer's document (DOCUMENT.md; bitsmixer-sources.md 5): the sheet and its sources saved in
+ * a `*.bitsmixer.bineye` container, never lost.
+ *
+ * - The working copy: every change is appended to a container of the app's own (the desktop:
+ *   <app data>/bitsmixer/work/<doc id>.bitsmixer.bineye; the web: the origin's private file
+ *   system), so a crash loses nothing. A save there writes a few KB: the manifest, a directory,
+ *   and the entries embedded since.
+ * - The user's file is written only by Save and Save As:
+ *   - the desktop appends a save to it (the entries the working copy has, copied by the engine,
+ *     and the manifest), or compacts everything into the new file on Save As; the working copy
+ *     goes once the file has it all. On the desktop an opened document's embedded entries are
+ *     read from the user's file in place; the working copy holds only what's new.
+ *   - the web compacts the working copy into a scratch file and writes that to the user's file
+ *     (Chromium's File System Access API) or downloads it (Firefox, Safari). Its working copy
+ *     always holds everything: a picked File can't be read again after a reload.
+ * - Embedded bytes go from the engine's files into the containers: they never cross to the page.
+ * - Reopening the app opens the session's document again: its working copy when it has changes,
+ *   else (the desktop) its file.
+ *
+ * Everything that touches the containers runs in one queue, in order.
+ */
+import i18n from 'i18next';
+import type { BmClient } from '@shared/bitsmixer/client/client';
+import { BmError } from '@shared/bitsmixer/client/errors';
+import { docFile, hasDesktopHost } from '@shared/bitsmixer/client/desktop';
+import type { BmDocAdd, BmInputValue } from '@shared/bitsmixer/client/types';
+import type { DesktopBindings } from '@shared/host/bindings';
+import {
+  BITSMIXER_EXTENSION,
+  BITSMIXER_MIMETYPE,
+  INLINE_MAX_BYTES,
+  createManifest,
+  isEmbedded,
+  isKnownSourceDoc,
+  parseManifest,
+  serializeManifest,
+  type EmbeddedSourceDoc,
+  type ManifestDoc,
+  type ManifestReadError,
+  type SourceDoc,
+} from '@shared/format/bitsmixer';
+import { hostStorage } from '@utils/store/host-storage';
+import { runtime } from '../engine/runtime';
+import { useSheetStore } from '../store/sheet-store';
+import { useSourceStore, type SourceRuntime } from '../store/source-store';
+import { fromManifest, toManifest } from './manifest-glue';
+import { UNTITLED, useDocStore } from './doc-store';
+import * as web from './web-storage';
+import { linkedRuntime, resolveAll } from './links';
+
+const SESSION_KEY = 'bineye.bitsmixer.session';
+/** Changes are written to the working copy this long after the last one */
+const PERSIST_DELAY_MS = 300;
+/** Above this, the web's Save says it takes a while and shows its progress (5.4) */
+const LONG_SAVE_BYTES = 256 * 1024 * 1024;
+/** A container whose dead space passes either is compacted (5.2) */
+const DEAD_RATIO = 0.25;
+const DEAD_MAX = 256 * 1024 * 1024;
+
+interface Session {
+  docId: string;
+  name: string;
+  /** The desktop's file */
+  path?: string | null;
+  /** The web: the working copy has changes the user's file doesn't */
+  dirty?: boolean;
+}
+
+interface Container {
+  /** The engine's id for it */
+  doc: string;
+  /** The engine's file id */
+  file: string;
+  writable: boolean;
+}
+
+/** A source's bytes waiting to go into the working copy, and where */
+interface PendingEmbed {
+  entry: string;
+  from: BmDocAdd['from'];
+  mask: string | null;
+}
+
+export function randomSeed(): string {
+  const b = new Uint8Array(16);
+  crypto.getRandomValues(b);
+  return Array.from(b, x => x.toString(16).padStart(2, '0')).join('');
+}
+
+function baseName(path: string): string {
+  return path.split(/[\\/]/).pop() || path;
+}
+
+function readError(e: ManifestReadError): string {
+  switch (e.code) {
+    case 'newerVersion':
+      return i18n.t('tools.bitsmixer.document.errors.newerVersion', { version: e.version });
+    case 'invalidValue':
+      return i18n.t('tools.bitsmixer.document.errors.invalidValue', { where: e.where });
+    default:
+      return i18n.t(`tools.bitsmixer.document.errors.${e.code}`);
+  }
+}
+
+/** A container's refusal or a host's, in words (DOCUMENT.md, "Errors") */
+export function docErrorText(error: unknown): string {
+  if (error instanceof BmError && error.code === 'document') {
+    const key = `tools.bitsmixer.document.container.${String(error.reason)}`;
+    return i18n.exists(key)
+      ? i18n.t(key)
+      : i18n.t('tools.bitsmixer.document.container.other', { code: String(error.reason) });
+  }
+  return error instanceof Error ? error.message : String(error);
+}
+
+class Documents {
+  private started = false;
+  private queue: Promise<unknown> = Promise.resolve();
+  private timer: ReturnType<typeof setTimeout> | null = null;
+  private loading = 0;
+  private gen = 1;
+  /** The desktop: the user's file, open as a container */
+  private base: Container | null = null;
+  /** The working copy */
+  private work: Container | null = null;
+  /** Which container holds each entry (engine doc id) */
+  private homes = new Map<string, string>();
+  /** The manifest read or last written: what the app doesn't show is kept from it */
+  private manifest: ManifestDoc = createManifest();
+  private pending = new Map<string, PendingEmbed>();
+  /** The web: the user's file's handle (Chromium) */
+  private fileHandle: FileSystemFileHandle | null = null;
+
+  readonly host = hasDesktopHost(globalThis) ? ('desktop' as const) : ('web' as const);
+
+  get docId(): string {
+    return this.manifest.id;
+  }
+
+  /** Engine document ids are per generation, so an old one is never confused with a new one */
+  private nextId(kind: string): string {
+    return `${kind}-${this.gen++}`;
+  }
+
+  private client(): Promise<BmClient> {
+    return runtime.ensureClient();
+  }
+
+  private run<T>(fn: () => Promise<T>): Promise<T> {
+    const p = this.queue.then(fn, fn);
+    this.queue = p.catch(() => undefined);
+    return p;
+  }
+
+  // ---- the session ---------------------------------------------------------------------------
+
+  private readSession(): Session | null {
+    try {
+      const s = JSON.parse(hostStorage.getItem(SESSION_KEY) ?? 'null') as Session | null;
+      return s && typeof s.docId === 'string' ? s : null;
+    } catch {
+      return null;
+    }
+  }
+
+  private writeSession(): void {
+    const d = useDocStore.getState();
+    const s: Session = { docId: this.docId, name: d.name, path: d.path, dirty: d.dirty };
+    try {
+      hostStorage.setItem(SESSION_KEY, JSON.stringify(s));
+    } catch (error) {
+      console.error('bitsmixer: the session was not kept', error);
+    }
+  }
+
+  // ---- start, and changes ----------------------------------------------------------------------
+
+  /** At the tool's first mount: the session's document again, or a new one */
+  start(): void {
+    if (this.started) return;
+    this.started = true;
+    let nodes = useSheetStore.getState().nodes;
+    let edges = useSheetStore.getState().edges;
+    let viewport = useSheetStore.getState().viewport;
+    let hide = useSheetStore.getState().hideSpeedNotes;
+    useSheetStore.subscribe(s => {
+      if (
+        s.nodes === nodes &&
+        s.edges === edges &&
+        s.viewport === viewport &&
+        s.hideSpeedNotes === hide
+      )
+        return;
+      nodes = s.nodes;
+      edges = s.edges;
+      viewport = s.viewport;
+      hide = s.hideSpeedNotes;
+      this.changed();
+    });
+    let refs = useSourceStore.getState().sources;
+    useSourceStore.subscribe(s => {
+      if (s.sources === refs) return;
+      const before = refs;
+      refs = s.sources;
+      // Only a reference's change is the document's; a state change isn't
+      const ids = new Set([...Object.keys(before), ...Object.keys(refs)]);
+      for (const id of ids) {
+        if (before[id]?.ref !== refs[id]?.ref) {
+          this.changed();
+          return;
+        }
+      }
+    });
+    void this.run(() => this.restore());
+  }
+
+  /** The sheet or a source changed: written to the working copy shortly */
+  changed(): void {
+    if (this.loading) return;
+    if (this.timer) clearTimeout(this.timer);
+    this.timer = setTimeout(() => {
+      this.timer = null;
+      void this.run(() => this.persist()).catch(error => this.fail(error));
+    }, PERSIST_DELAY_MS);
+  }
+
+  /** Writes what's waiting now (the tests, and before a Save) */
+  flush(): Promise<void> {
+    if (this.timer) {
+      clearTimeout(this.timer);
+      this.timer = null;
+      return this.run(() => this.persist());
+    }
+    return this.run(() => Promise.resolve());
+  }
+
+  private fail(error: unknown): void {
+    console.error('bitsmixer: the document', error);
+    useDocStore
+      .getState()
+      .set({ busy: null, progress: null, message: { kind: 'error', text: docErrorText(error) } });
+  }
+
+  // ---- loading a document into the sheet --------------------------------------------------------
+
+  private embeddedValue(src: EmbeddedSourceDoc): BmInputValue | null {
+    const doc = this.homes.get(src.entry);
+    if (!doc) return null;
+    return { entry: { doc, name: src.entry, mask: src.masking?.seed ?? null } };
+  }
+
+  /** A source's runtime from its reference: embedded and inline ones are ready (or damaged) */
+  private runtimeOf(ref: SourceDoc): SourceRuntime {
+    if (!isKnownSourceDoc(ref)) {
+      return { ref, state: 'unsupported-here', value: null, size: null, detail: 'newer' };
+    }
+    if (ref.mode === 'inline') {
+      const value: BmInputValue = ref.form === 'text' ? { text: ref.value } : { hex: ref.value };
+      const size =
+        ref.form === 'text' ? new TextEncoder().encode(ref.value).length : ref.value.length / 2;
+      return { ref, state: 'ready', value, size };
+    }
+    if (ref.mode === 'embedded') {
+      const value = this.embeddedValue(ref);
+      if (!value) {
+        // The entry isn't in the file: damaged, or an antivirus took it (8.2)
+        return { ref, state: 'error', value: null, size: ref.size, detail: 'entryMissing' };
+      }
+      return { ref, state: 'ready', value, size: ref.size };
+    }
+    return linkedRuntime(ref);
+  }
+
+  /** Shows a manifest: the sheet, the sources (links resolved after, in the background) */
+  private show(m: ManifestDoc): void {
+    this.loading++;
+    try {
+      this.manifest = m;
+      const read = fromManifest(m);
+      const sources: Record<string, SourceRuntime> = {};
+      for (const ref of read.sources) sources[ref.id] = this.runtimeOf(ref);
+      useSourceStore.getState().replaceAll(sources);
+      useSheetStore.getState().load(read.sheet);
+      this.pending.clear();
+    } finally {
+      this.loading--;
+    }
+    void resolveAll(this);
+  }
+
+  /** The embedded sources read from the containers they are in now */
+  private revalue(): void {
+    const store = useSourceStore.getState();
+    for (const [id, s] of Object.entries(store.sources)) {
+      if (!isEmbedded(s.ref) || this.pending.has(id)) continue;
+      const value = this.embeddedValue(s.ref);
+      if (JSON.stringify(value) !== JSON.stringify(s.value)) {
+        store.patch(
+          id,
+          value
+            ? { value, state: 'ready' }
+            : { value: null, state: 'error', detail: 'entryMissing' }
+        );
+      }
+    }
+  }
+
+  private async closeContainer(c: Container | null): Promise<void> {
+    if (!c) return;
+    const client = await this.client();
+    try {
+      await client.docClose(c.doc);
+      await client.closeFile(c.file);
+    } catch (error) {
+      console.warn('bitsmixer: closing a container', error);
+    }
+    for (const [entry, doc] of [...this.homes]) if (doc === c.doc) this.homes.delete(entry);
+  }
+
+  // ---- the working copy ------------------------------------------------------------------------
+
+  /** Opens a writable file for a container: the desktop's host, or an OPFS handle on the web */
+  private async workFile(create: boolean): Promise<string | null> {
+    const client = await this.client();
+    if (this.host === 'desktop') {
+      try {
+        const r = await docFile(globalThis, { op: 'work', doc: this.docId, create });
+        return String(r.file);
+      } catch (error) {
+        if (!create && error instanceof BmError && error.reason === 'not-found') return null;
+        throw error;
+      }
+    }
+    const h = await web.workHandle(this.docId, create);
+    if (!h) return null;
+    return (await client.openFile(h, { writable: true })).file;
+  }
+
+  private async noteWork(): Promise<void> {
+    if (this.host !== 'desktop') return;
+    const d = useDocStore.getState();
+    await docFile(globalThis, {
+      op: 'workMeta',
+      doc: this.docId,
+      meta: { name: d.name, ...(d.path ? { path: d.path } : {}) },
+    });
+  }
+
+  private async removeWork(keepNote: boolean): Promise<void> {
+    const w = this.work;
+    this.work = null;
+    await this.closeContainer(w);
+    if (this.host === 'desktop') {
+      await docFile(globalThis, { op: 'workRemove', doc: this.docId, keepMeta: keepNote });
+    } else {
+      await web.removeEntry(web.workName(this.docId));
+    }
+  }
+
+  /** The manifest of what's on screen now, and the entries it still needs written */
+  private current(): { manifest: ManifestDoc; add: BmDocAdd[] } {
+    const sources = useSourceStore.getState().sources;
+    const add: BmDocAdd[] = [];
+    const refs: SourceDoc[] = [];
+    for (const [id, s] of Object.entries(sources)) {
+      let ref = s.ref;
+      // Typed bytes past 4 KiB go into an entry (bitsmixer-nodes.md 2.3)
+      if (
+        isKnownSourceDoc(ref) &&
+        ref.kind === 'data' &&
+        ref.mode === 'inline' &&
+        (s.size ?? 0) > INLINE_MAX_BYTES
+      ) {
+        const entry = this.nextEntry(id);
+        const seed = this.maskEmbedded() ? randomSeed() : null;
+        this.pending.set(id, {
+          entry,
+          from: ref.form === 'text' ? { text: ref.value } : { hex: ref.value },
+          mask: seed,
+        });
+        ref = {
+          id,
+          kind: 'data',
+          kindVersion: 1,
+          mode: 'embedded',
+          form: ref.form,
+          size: s.size ?? 0,
+          entry,
+          masking: seed ? { seed } : null,
+          ...(ref.name ? { name: ref.name } : {}),
+        };
+      }
+      refs.push(ref);
+      const p = this.pending.get(id);
+      if (p) add.push({ name: p.entry, from: p.from, mask: p.mask });
+    }
+    const { nodes, edges, viewport, hideSpeedNotes } = useSheetStore.getState();
+    return {
+      manifest: toManifest(this.manifest, { nodes, edges, viewport, hideSpeedNotes }, refs),
+      add,
+    };
+  }
+
+  /**
+   * A new entry's name for a source: `sources/<id>/<n>.bin`, n past every entry of it the
+   * containers or the pending writes have. An entry is written once: a re-embed is a new one.
+   */
+  private nextEntry(sourceId: string): string {
+    const re = new RegExp(`^sources/${sourceId.replace(/[.]/g, '\\.')}/(\\d+)\\.bin$`);
+    let n = 0;
+    const names = [...this.homes.keys(), ...[...this.pending.values()].map(p => p.entry)];
+    for (const s of this.manifest.sources) if (isEmbedded(s)) names.push(s.entry);
+    for (const name of names) {
+      const m = re.exec(name);
+      if (m) n = Math.max(n, Number(m[1]));
+    }
+    return `sources/${sourceId}/${n + 1}.bin`;
+  }
+
+  maskEmbedded(): boolean {
+    return this.manifest.masking?.embedded !== false;
+  }
+
+  /** Writes the sheet and new entries into the working copy (made at the first change) */
+  private async persist(): Promise<void> {
+    const client = await this.client();
+    if (!this.work) {
+      const file = await this.workFile(true);
+      if (!file) return;
+      const doc = this.nextId('work');
+      await client.docCreate(doc, file);
+      this.work = { doc, file, writable: true };
+      await this.noteWork();
+    }
+    const { manifest, add } = this.current();
+    const t0 = performance.now();
+    const r = await client.docSave(this.work.doc, { manifest: serializeManifest(manifest), add });
+    this.manifest = manifest;
+    for (const a of add) this.homes.set(a.name, this.work.doc);
+    this.applyWritten(add, r.entries);
+    useDocStore.getState().set({
+      dirty: true,
+      lastWrite: {
+        to: 'work',
+        bytes: r.written,
+        ms: Math.round((performance.now() - t0) * 10) / 10,
+      },
+    });
+    this.writeSession();
+  }
+
+  /** Sources whose bytes just went into an entry: they read from it now, with their hash */
+  private applyWritten(add: BmDocAdd[], written: { name: string; blake3?: string }[]): void {
+    const store = useSourceStore.getState();
+    for (const [id, p] of [...this.pending]) {
+      if (!add.some(a => a.name === p.entry)) continue;
+      this.pending.delete(id);
+      const s = store.sources[id];
+      if (!s) continue;
+      const w = written.find(e => e.name === p.entry);
+      const ref = this.manifest.sources.find(x => x.id === id) ?? s.ref;
+      const withHash = w?.blake3 && isEmbedded(ref) ? { ...ref, content: w.blake3 } : ref;
+      if (withHash !== ref) {
+        this.manifest = {
+          ...this.manifest,
+          sources: this.manifest.sources.map(x => (x.id === id ? withHash : x)),
+        };
+      }
+      const value = isEmbedded(withHash) ? this.embeddedValue(withHash) : s.value;
+      this.loading++;
+      try {
+        store.patch(id, { ref: withHash, value, state: value ? 'ready' : s.state });
+      } finally {
+        this.loading--;
+      }
+      // The picked file it was copied from stays open for the session: the client's replay
+      // after an engine restart sends the edits since the graph's load, and the first of them
+      // still name it (UI.md, "The client's lifetime")
+    }
+  }
+
+  // ---- embedding a picked file -------------------------------------------------------------------
+
+  /**
+   * A file the engine has open (`file`) becomes an embedded source of the document: its bytes go
+   * into the working copy at the next write, by the engine. Until then it reads from the file.
+   */
+  embedFile(
+    sourceId: string,
+    file: string,
+    name: string,
+    size: number,
+    kind: 'file' | 'data'
+  ): SourceRuntime {
+    const seed = this.maskEmbedded() ? randomSeed() : null;
+    const entry = this.nextEntry(sourceId);
+    this.pending.set(sourceId, { entry, from: { file }, mask: seed });
+    const ref: SourceDoc =
+      kind === 'file'
+        ? {
+            id: sourceId,
+            kind: 'file',
+            kindVersion: 1,
+            mode: 'embedded',
+            name,
+            size,
+            entry,
+            masking: seed ? { seed } : null,
+          }
+        : {
+            id: sourceId,
+            kind: 'data',
+            kindVersion: 1,
+            mode: 'embedded',
+            name,
+            size,
+            entry,
+            masking: seed ? { seed } : null,
+          };
+    return { ref, state: 'ready', value: { file }, size, file };
+  }
+
+  /** Drops a waiting embed (the source was replaced before it was written) */
+  forget(sourceId: string): void {
+    this.pending.delete(sourceId);
+  }
+
+  // ---- restore, new, open ------------------------------------------------------------------------
+
+  private async restore(): Promise<void> {
+    const session = this.readSession();
+    if (!session) {
+      await this.reset(createManifest());
+      return;
+    }
+    useDocStore.getState().set({ busy: 'opening' });
+    try {
+      this.manifest = { ...createManifest(session.docId) };
+      const client = await this.client();
+      const workFile = await this.workFile(false);
+      let shown = false;
+      if (workFile) {
+        const doc = this.nextId('work');
+        try {
+          const r = await client.docOpen(doc, workFile, true);
+          const parsed = parseManifest(r.manifest);
+          if (parsed.success) {
+            this.work = { doc, file: workFile, writable: true };
+            for (const e of r.entries) this.homes.set(e.name, doc);
+            if (this.host === 'desktop' && session.path) await this.openBase(true);
+            if (this.host === 'web')
+              this.fileHandle = await web.getHandle(session.docId, web.DOC_HANDLE);
+            useDocStore.getState().set({
+              docId: session.docId,
+              name: session.name,
+              path: session.path ?? null,
+              hasFile: this.host === 'desktop' ? !!this.base?.writable : !!this.fileHandle,
+              // The desktop keeps a working copy only while there are changes; the web always
+              // has one, and the session says whether the file has them all
+              dirty: this.host === 'desktop' ? true : session.dirty !== false,
+              message: r.truncated
+                ? { kind: 'info', text: i18n.t('tools.bitsmixer.document.recovered') }
+                : null,
+            });
+            this.show(parsed.manifest);
+            shown = true;
+          }
+        } catch (error) {
+          // An empty working copy (a crash before its first save) or a damaged one: the file
+          console.warn('bitsmixer: the working copy', error);
+          await client.closeFile(workFile).catch(() => undefined);
+        }
+      }
+      if (!shown && this.host === 'desktop' && session.path) {
+        if (await this.openBase(false)) shown = true;
+      }
+      if (!shown && this.host === 'web') {
+        this.fileHandle = await web.getHandle(session.docId, web.DOC_HANDLE);
+      }
+      if (!shown) await this.reset(createManifest());
+    } finally {
+      useDocStore.getState().set({ busy: null });
+    }
+    this.writeSession();
+  }
+
+  /** The desktop: the session's file again, through the host's note beside the working copy */
+  private async openBase(withWork: boolean): Promise<boolean> {
+    const client = await this.client();
+    let r;
+    try {
+      r = await docFile(globalThis, { op: 'base', doc: this.docId });
+    } catch {
+      return false;
+    }
+    const doc = this.nextId('base');
+    try {
+      const opened = await client.docOpen(doc, String(r.file), r.writable === true);
+      this.base = { doc, file: String(r.file), writable: r.writable === true };
+      for (const e of opened.entries) if (!this.homes.has(e.name)) this.homes.set(e.name, doc);
+      if (!withWork) {
+        const parsed = parseManifest(opened.manifest);
+        if (!parsed.success) return false;
+        const path = typeof r.path === 'string' ? r.path : '';
+        useDocStore.getState().set({
+          docId: parsed.manifest.id,
+          name: baseName(path),
+          path,
+          hasFile: this.base.writable,
+          dirty: false,
+        });
+        this.show(parsed.manifest);
+      }
+      return true;
+    } catch (error) {
+      console.warn('bitsmixer: the document file', error);
+      await client.closeFile(String(r.file)).catch(() => undefined);
+      return false;
+    }
+  }
+
+  /** An empty document in place of the open one (its file and working copy closed, kept) */
+  private async reset(m: ManifestDoc): Promise<void> {
+    await this.closeContainer(this.work);
+    await this.closeContainer(this.base);
+    this.work = null;
+    this.base = null;
+    this.fileHandle = null;
+    this.homes.clear();
+    useDocStore.getState().set({
+      docId: m.id,
+      name: UNTITLED,
+      path: null,
+      hasFile: false,
+      dirty: false,
+      message: null,
+    });
+    this.show(m);
+    this.writeSession();
+  }
+
+  /** New: an empty, untitled document */
+  newDocument(): Promise<void> {
+    return this.run(async () => {
+      if (this.timer) await this.persistNow();
+      await this.leaveWork();
+      await this.reset(createManifest());
+    });
+  }
+
+  private async persistNow(): Promise<void> {
+    if (this.timer) {
+      clearTimeout(this.timer);
+      this.timer = null;
+      await this.persist();
+    }
+  }
+
+  /**
+   * The document the user leaves: its working copy goes (the toolbar asked first when it had
+   * changes: they are discarded). The desktop keeps the note of a document that has a file.
+   */
+  private async leaveWork(): Promise<void> {
+    if (this.work) await this.removeWork(!!useDocStore.getState().path);
+  }
+
+  /** The desktop: opens the document at a path the user picked (its host approved it) */
+  openPath(path: string): Promise<void> {
+    return this.run(async () => {
+      const client = await this.client();
+      useDocStore.getState().set({ busy: 'opening', message: null });
+      try {
+        const r = await docFile(globalThis, { op: 'open', path });
+        const doc = this.nextId('base');
+        let opened;
+        try {
+          opened = await client.docOpen(doc, String(r.file), r.writable === true);
+        } catch (error) {
+          await docFile(globalThis, { op: 'close', file: String(r.file) }).catch(() => undefined);
+          throw error;
+        }
+        const parsed = parseManifest(opened.manifest);
+        if (!parsed.success) {
+          await client.docClose(doc);
+          await docFile(globalThis, { op: 'close', file: String(r.file) });
+          throw new Error(readError(parsed.error));
+        }
+        await this.persistNow();
+        await this.leaveWork();
+        await this.closeContainer(this.work);
+        await this.closeContainer(this.base);
+        this.work = null;
+        this.homes.clear();
+        this.base = { doc, file: String(r.file), writable: r.writable === true };
+        for (const e of opened.entries) this.homes.set(e.name, doc);
+        this.manifest = parsed.manifest;
+        // A working copy left from another session of this document goes: the file is what's open
+        await docFile(globalThis, { op: 'workRemove', doc: parsed.manifest.id }).catch(
+          () => undefined
+        );
+        useDocStore.getState().set({
+          docId: parsed.manifest.id,
+          name: baseName(path),
+          path,
+          hasFile: this.base.writable,
+          dirty: false,
+          message: opened.truncated
+            ? { kind: 'info', text: i18n.t('tools.bitsmixer.document.recovered') }
+            : null,
+        });
+        this.show(parsed.manifest);
+        await this.noteWork().catch(() => undefined);
+        this.writeSession();
+      } finally {
+        useDocStore.getState().set({ busy: null });
+      }
+    });
+  }
+
+  /** The web: opens a document from a File (and its handle, where the browser gives one) */
+  openFile(file: File, handle: FileSystemFileHandle | null): Promise<void> {
+    return this.run(async () => {
+      const client = await this.client();
+      useDocStore.getState().set({ busy: 'opening', message: null });
+      try {
+        const ref = await client.openFile(file);
+        const imp = this.nextId('import');
+        let opened;
+        try {
+          opened = await client.docOpen(imp, ref.file, false);
+        } catch (error) {
+          await client.closeFile(ref.file).catch(() => undefined);
+          throw error;
+        }
+        const parsed = parseManifest(opened.manifest);
+        if (!parsed.success) {
+          await client.docClose(imp);
+          await client.closeFile(ref.file);
+          throw new Error(readError(parsed.error));
+        }
+        await this.persistNow();
+        await this.leaveWork();
+        await this.closeContainer(this.work);
+        this.work = null;
+        this.homes.clear();
+        this.manifest = parsed.manifest;
+        // The working copy: everything, compacted from the File (it can't be read after a reload)
+        const h = await web.workHandle(parsed.manifest.id, true);
+        if (!h) throw new Error('the working copy');
+        const wf = (await client.openFile(h, { writable: true })).file;
+        const doc = this.nextId('work');
+        const t0 = performance.now();
+        await client.docCompact(imp, doc, wf, { manifest: opened.manifest });
+        this.work = { doc, file: wf, writable: true };
+        for (const e of opened.entries) this.homes.set(e.name, doc);
+        await client.docClose(imp);
+        await client.closeFile(ref.file);
+        this.fileHandle = handle;
+        if (handle) await web.putHandle(parsed.manifest.id, web.DOC_HANDLE, handle);
+        useDocStore.getState().set({
+          docId: parsed.manifest.id,
+          name: file.name,
+          path: null,
+          hasFile: !!handle,
+          dirty: false,
+          lastWrite: { to: 'work', bytes: opened.fileSize, ms: Math.round(performance.now() - t0) },
+        });
+        this.show(parsed.manifest);
+        this.writeSession();
+      } finally {
+        useDocStore.getState().set({ busy: null });
+      }
+    });
+  }
+
+  // ---- save ---------------------------------------------------------------------------------------
+
+  /** Entries no source of the manifest refers to (left out of the next directory) */
+  private unreferenced(names: string[], m: ManifestDoc): string[] {
+    const live = new Set(m.sources.filter(isEmbedded).map(s => s.entry));
+    return names.filter(n => n.startsWith('sources/') && !live.has(n));
+  }
+
+  save(): Promise<void> {
+    return this.run(async () => {
+      await this.persistNow();
+      if (this.host === 'desktop') {
+        if (!this.base?.writable) return this.saveAsDesktop();
+        return this.saveDesktop();
+      }
+      if (!this.fileHandle || !web.hasFilePickers()) return this.saveAsWeb();
+      return this.saveWeb(this.fileHandle);
+    });
+  }
+
+  saveAs(): Promise<void> {
+    return this.run(async () => {
+      await this.persistNow();
+      return this.host === 'desktop' ? this.saveAsDesktop() : this.saveAsWeb();
+    });
+  }
+
+  /** The desktop's Save: appended to the user's file, the working copy's entries copied in */
+  private async saveDesktop(): Promise<void> {
+    const base = this.base as Container;
+    const client = await this.client();
+    useDocStore.getState().set({ busy: 'saving', message: null });
+    try {
+      const { manifest, add: waiting } = this.current();
+      const info = await client.docInfo(base.doc);
+      const inBase = new Set(info.entries.map(e => e.name));
+      const add: BmDocAdd[] = [...waiting];
+      for (const s of manifest.sources.filter(isEmbedded)) {
+        if (inBase.has(s.entry) || waiting.some(a => a.name === s.entry)) continue;
+        const home = this.homes.get(s.entry);
+        if (home) add.push({ name: s.entry, from: { doc: home, entry: s.entry } });
+      }
+      const t0 = performance.now();
+      const r = await client.docSave(base.doc, {
+        manifest: serializeManifest(manifest),
+        add,
+        drop: this.unreferenced([...inBase], manifest),
+      });
+      this.manifest = manifest;
+      for (const a of add) this.homes.set(a.name, base.doc);
+      this.applyWritten(add, r.entries);
+      this.revalue();
+      useDocStore.getState().set({
+        dirty: false,
+        lastWrite: {
+          to: 'file',
+          bytes: r.written,
+          ms: Math.round((performance.now() - t0) * 10) / 10,
+        },
+      });
+      // Past the dead space's rule: written again, compacted (5.2)
+      if (r.dead > DEAD_MAX || r.dead > r.fileSize * DEAD_RATIO) {
+        await this.compactDesktop(useDocStore.getState().path as string);
+      }
+      await this.removeWork(true);
+      await this.noteWork();
+      this.writeSession();
+    } finally {
+      useDocStore.getState().set({ busy: null });
+    }
+  }
+
+  /** The desktop's Save As (and compaction): every live entry into a new file, the old ones closed */
+  private async saveAsDesktop(): Promise<void> {
+    const w = globalThis as unknown as Partial<DesktopBindings>;
+    if (!w.showSaveDialog) return;
+    const d = useDocStore.getState();
+    const name = d.name.endsWith(BITSMIXER_EXTENSION) ? d.name : `${d.name}${BITSMIXER_EXTENSION}`;
+    const r = await w.showSaveDialog(
+      name,
+      i18n.t('tools.bitsmixer.document.fileType'),
+      `*${BITSMIXER_EXTENSION}`,
+      BITSMIXER_EXTENSION.slice(1)
+    );
+    if (!r.success || !r.path) return;
+    useDocStore.getState().set({ busy: 'saving', message: null });
+    try {
+      await this.compactDesktop(r.path);
+      await this.removeWork(true);
+      await this.noteWork();
+      this.writeSession();
+    } finally {
+      useDocStore.getState().set({ busy: null });
+    }
+  }
+
+  private async compactDesktop(path: string): Promise<void> {
+    const client = await this.client();
+    const { manifest, add: waiting } = this.current();
+    const from = this.base ?? this.work;
+    if (!from) {
+      // Nothing written yet: a working copy first, then compacted from it
+      await this.persist();
+      return this.compactDesktop(path);
+    }
+    const opened = await docFile(globalThis, { op: 'open', path, create: true });
+    const into = this.nextId('base');
+    const fromInfo = await client.docInfo(from.doc);
+    const inFrom = new Set(fromInfo.entries.map(e => e.name));
+    const add: BmDocAdd[] = [...waiting];
+    for (const s of manifest.sources.filter(isEmbedded)) {
+      if (inFrom.has(s.entry) || waiting.some(a => a.name === s.entry)) continue;
+      const home = this.homes.get(s.entry);
+      if (home) add.push({ name: s.entry, from: { doc: home, entry: s.entry } });
+    }
+    const t0 = performance.now();
+    const res = await client.docCompact(from.doc, into, String(opened.file), {
+      manifest: serializeManifest(manifest),
+      add,
+      drop: this.unreferenced([...inFrom], manifest),
+    });
+    this.manifest = manifest;
+    const oldBase = this.base;
+    this.base = { doc: into, file: String(opened.file), writable: true };
+    const info = await client.docInfo(into);
+    for (const e of info.entries) this.homes.set(e.name, into);
+    this.applyWritten(add, res.entries);
+    this.revalue();
+    if (oldBase && oldBase.doc !== into) await this.closeContainer(oldBase);
+    useDocStore.getState().set({
+      name: baseName(path),
+      path,
+      hasFile: true,
+      dirty: false,
+      lastWrite: {
+        to: 'file',
+        bytes: res.written,
+        ms: Math.round((performance.now() - t0) * 10) / 10,
+      },
+    });
+  }
+
+  /** The web: the working copy compacted into a scratch file in OPFS, as a File */
+  private async compactedFile(): Promise<{ file: File; scratch: string }> {
+    const client = await this.client();
+    if (!this.work) await this.persist();
+    const work = this.work as Container;
+    const scratch = `${this.docId}.save.${Date.now()}.bitsmixer.bineye`;
+    const h = await web.scratchHandle(scratch);
+    const f = await client.openFile(h, { writable: true });
+    const out = this.nextId('out');
+    const { manifest } = this.current();
+    const info = await client.docInfo(work.doc);
+    await client.docCompact(work.doc, out, f.file, {
+      manifest: serializeManifest(manifest),
+      drop: this.unreferenced(
+        info.entries.map(e => e.name),
+        manifest
+      ),
+    });
+    await client.docClose(out);
+    await client.closeFile(f.file);
+    return { file: await h.getFile(), scratch };
+  }
+
+  /** Chromium: written into the user's file through its handle, with progress */
+  private async saveWeb(handle: FileSystemFileHandle): Promise<void> {
+    useDocStore.getState().set({ busy: 'saving', message: null });
+    const t0 = performance.now();
+    try {
+      const perm = handle as FileSystemFileHandle & {
+        queryPermission?(o: { mode: string }): Promise<PermissionState>;
+        requestPermission?(o: { mode: string }): Promise<PermissionState>;
+      };
+      if (
+        perm.queryPermission &&
+        (await perm.queryPermission({ mode: 'readwrite' })) !== 'granted'
+      ) {
+        if ((await perm.requestPermission?.({ mode: 'readwrite' })) !== 'granted') return;
+      }
+      const { file, scratch } = await this.compactedFile();
+      try {
+        const total = file.size;
+        const long = total > LONG_SAVE_BYTES;
+        if (long) useDocStore.getState().set({ progress: { done: 0, total } });
+        let done = 0;
+        const count = new TransformStream<Uint8Array, Uint8Array>({
+          transform(chunk, ctl) {
+            done += chunk.byteLength;
+            if (long) useDocStore.getState().set({ progress: { done, total } });
+            ctl.enqueue(chunk);
+          },
+        });
+        const writable = await handle.createWritable();
+        await file.stream().pipeThrough(count).pipeTo(writable);
+        useDocStore.getState().set({
+          dirty: false,
+          hasFile: true,
+          name: (await handle.getFile()).name,
+          lastWrite: { to: 'file', bytes: total, ms: Math.round(performance.now() - t0) },
+        });
+        this.writeSession();
+      } finally {
+        await web.removeEntry(scratch);
+      }
+    } finally {
+      useDocStore.getState().set({ busy: null, progress: null });
+    }
+  }
+
+  private async saveAsWeb(): Promise<void> {
+    const d = useDocStore.getState();
+    const name = d.name.endsWith(BITSMIXER_EXTENSION) ? d.name : `${d.name}${BITSMIXER_EXTENSION}`;
+    if (web.hasFilePickers()) {
+      let handle: FileSystemFileHandle;
+      try {
+        handle = await window.showSaveFilePicker({
+          suggestedName: name,
+          types: [
+            {
+              description: i18n.t('tools.bitsmixer.document.fileType'),
+              accept: { [BITSMIXER_MIMETYPE]: ['.bineye'] },
+            },
+          ],
+        });
+      } catch {
+        return; // cancelled
+      }
+      this.fileHandle = handle;
+      await web.putHandle(this.docId, web.DOC_HANDLE, handle);
+      return this.saveWeb(handle);
+    }
+    // Firefox and Safari: a download of the compacted copy, streamed from OPFS
+    useDocStore.getState().set({ busy: 'saving', message: null });
+    try {
+      const t0 = performance.now();
+      const { file, scratch } = await this.compactedFile();
+      const url = URL.createObjectURL(file);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = name;
+      a.click();
+      setTimeout(() => {
+        URL.revokeObjectURL(url);
+        void web.removeEntry(scratch);
+      }, 60_000);
+      useDocStore.getState().set({
+        dirty: false,
+        lastWrite: { to: 'file', bytes: file.size, ms: Math.round(performance.now() - t0) },
+      });
+      this.writeSession();
+    } finally {
+      useDocStore.getState().set({ busy: null });
+    }
+  }
+
+  // ---- for the links (links.ts) and the task's checks ---------------------------------------------
+
+  /** The document's folder, for relative links (the desktop) */
+  get path(): string | null {
+    return useDocStore.getState().path;
+  }
+
+  /** The containers now (the task's checks) */
+  describe(): Record<string, unknown> {
+    return {
+      docId: this.docId,
+      base: this.base,
+      work: this.work,
+      homes: Object.fromEntries(this.homes),
+      pending: Object.fromEntries(this.pending),
+    };
+  }
+}
+
+export const documents = new Documents();
+export type { Documents };

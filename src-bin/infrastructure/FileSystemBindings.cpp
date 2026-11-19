@@ -628,7 +628,12 @@ void registerBindings(webview::webview& w) {
             }
         }
 
-        return showSaveDialog(suggestedName, filterName, filterExtensions, defaultExt);
+        std::string result = showSaveDialog(suggestedName, filterName, filterExtensions, defaultExt);
+#ifdef BINEYE_HAS_ENGINE
+        // A path the user chose to save to may hold a BitsMixer document (task 112)
+        BitsMixerBindings::approveSaveTarget(result);
+#endif
+        return result;
     });
 
     // Read file

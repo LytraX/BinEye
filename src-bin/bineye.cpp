@@ -232,6 +232,11 @@ int main(int argc, char* argv[]) {
 
     // A document the Finder handed over during launch opens like one from argv (macOS only)
     MacOpenDocuments::mergeStartupFile(cliResult);
+#ifdef BINEYE_HAS_ENGINE
+    // The file the user handed over (a double-click, the command line) may be a BitsMixer
+    // document: the app's Open reads its first bytes, and BitsMixer opens it (task 112)
+    if (cliResult.filePath) BitsMixerBindings::approveHandedFile(*cliResult.filePath);
+#endif
 
     // Initialize frontend with CLI data
     InitializeFrontend::initialize(w, cliResult);

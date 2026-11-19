@@ -11,7 +11,7 @@
  */
 
 /** Raised on any change to the messages or their fields; the worker refuses a page of another */
-export const BM_WORKER_PROTOCOL = 1;
+export const BM_WORKER_PROTOCOL = 2;
 
 /** The largest window one reply carries: the client cuts larger ones into pieces */
 export const WORKER_MAX_PIECE = 4 << 20;
@@ -77,6 +77,8 @@ export type ToWorker =
       file: string;
       source?: Blob | FileSystemFileHandle;
       opfsPath?: string[];
+      /** An OPFS file opened for writing too: a document's working copy (task 112) */
+      writable?: boolean;
     }
   | { t: 'test'; id: number; test: WorkerTest; ms?: number; name?: string; size?: number }
   /** The worker removes its OPFS folder, releases its lock and closes */
@@ -152,6 +154,9 @@ export function checkToWorker(m: unknown): string | null {
     case 'file': {
       if (typeof o.file !== 'string' || !/^[A-Za-z0-9_.-]{1,64}$/.test(o.file))
         return 'file: an id of 1..64 letters, digits, _ . -';
+      if (o.writable !== undefined && typeof o.writable !== 'boolean') return 'file: writable';
+      if (o.writable === true && typeof Blob !== 'undefined' && o.source instanceof Blob)
+        return 'file: a File is read-only';
       if (o.opfsPath !== undefined) {
         const p = o.opfsPath;
         const ok =

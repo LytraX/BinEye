@@ -1,0 +1,100 @@
+/**
+ * The document's sources (bitsmixer-sources.md 1, 2; DOCUMENT.md "Sources"): each source's saved
+ * reference, as the manifest holds it and as it's written back, and what this session knows about
+ * it: its state (1.3), the value the engine reads it as, its size, the popover's detail.
+ *
+ * - `ref` changes only when the user accepted new data (a pick, a Reload, a Locate, an embed, an
+ *   edit of an Input), never because a link broke (3.3): saving writes every reference back as
+ *   it was read.
+ * - `value` is the engine's input value: `{ file }` for a linked file the host opened,
+ *   `{ entry }` for an embedded one (read in place from the document's container), `{ hex }` or
+ *   `{ text }` for typed bytes. null while there's no data (missing, awaiting approval, ...): the
+ *   nodes after it say "no input", quietly.
+ */
+import { create } from 'zustand';
+import type { BmInputValue } from '@shared/bitsmixer/client/types';
+import type { SourceDoc } from '@shared/format/bitsmixer/manifest';
+
+/** A source's state (bitsmixer-sources.md 1.3) */
+export type SourceState =
+  | 'resolving'
+  | 'ready'
+  | 'changed'
+  | 'missing'
+  | 'needs-permission'
+  | 'awaiting-approval'
+  | 'unsupported-here'
+  | 'blocked'
+  | 'error';
+
+export interface SourceRuntime {
+  /** The saved reference (the manifest's), written back as it is */
+  ref: SourceDoc;
+  state: SourceState;
+  /** What the engine reads; null when there's no data */
+  value: BmInputValue | null;
+  /** The bytes' size, when known */
+  size: number | null;
+  /** The engine's file id of a linked file or a file just picked */
+  file?: string;
+  /** Why (an error, the path that's missing, the real path a link points to) */
+  detail?: string;
+  /** For a linked file: the path the host resolved it to, and whether it's a network path */
+  resolvedPath?: string;
+  network?: boolean;
+  /** For `changed`: what the file is now */
+  now?: { size: number; mtime?: string | null };
+}
+
+export interface SourceStoreState {
+  sources: Record<string, SourceRuntime>;
+  nextId: number;
+  /** A new source id ("src-<n>"), unique in the document */
+  newId(): string;
+  put(id: string, s: SourceRuntime): void;
+  patch(id: string, p: Partial<SourceRuntime>): void;
+  remove(id: string): void;
+  replaceAll(sources: Record<string, SourceRuntime>): void;
+  reset(): void;
+}
+
+export const useSourceStore = create<SourceStoreState>()((set, get) => ({
+  sources: {},
+  nextId: 1,
+  newId() {
+    let n = get().nextId;
+    while (get().sources[`src-${n}`]) n++;
+    set({ nextId: n + 1 });
+    return `src-${n}`;
+  },
+  put(id, s) {
+    set(st => ({ sources: { ...st.sources, [id]: s } }));
+  },
+  patch(id, p) {
+    const cur = get().sources[id];
+    if (!cur) return;
+    set(st => ({ sources: { ...st.sources, [id]: { ...cur, ...p } } }));
+  },
+  remove(id) {
+    const { [id]: _gone, ...rest } = get().sources;
+    void _gone;
+    set({ sources: rest });
+  },
+  replaceAll(sources) {
+    let n = 1;
+    for (const id of Object.keys(sources)) {
+      const m = /^src-(\d+)$/.exec(id);
+      if (m) n = Math.max(n, Number(m[1]) + 1);
+    }
+    set({ sources, nextId: n });
+  },
+  reset() {
+    set({ sources: {}, nextId: 1 });
+  },
+}));
+
+/** The engine value of a source, or null (no source, or no data) */
+export function sourceValue(id: string | null | undefined): BmInputValue | null {
+  if (!id) return null;
+  return useSourceStore.getState().sources[id]?.value ?? null;
+}

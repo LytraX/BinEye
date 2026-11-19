@@ -5,6 +5,7 @@
  */
 import { PortRef, edgeTo, wouldCreateLoop } from '@features/node-canvas/graph/edges';
 import { specOf } from '../engine/ops';
+import { sourceValue } from './source-store';
 import { BmSheet, BmUiNode, FILE_OUT, MONITOR_IN } from './types';
 
 export interface BmPort {
@@ -19,7 +20,10 @@ export interface BmPort {
 export function portsOf(node: BmUiNode): BmPort[] {
   switch (node.kind) {
     case 'file':
+    case 'input':
       return [{ id: FILE_OUT, direction: 'out', type: 'bytes' }];
+    case 'opaque':
+      return [];
     case 'monitor.hex':
       return [{ id: MONITOR_IN, direction: 'in', type: 'any' }];
     case 'op': {
@@ -66,20 +70,23 @@ export function canConnect(sheet: BmSheet, from: PortRef, to: PortRef): boolean 
 
 /**
  * The first input of a node that has no value: a required input with no wire, or a wire from a
- * node that has none itself (a file node without its file, or a node missing an input). null when
- * every input has a value. The engine gives an unwired input an empty value, so "no input"
- * (bitsmixer-nodes.md 4.4) is the sheet's to tell.
+ * node that has none itself (a source without data: no file chosen, a link that's missing or
+ * waits for approval; or a node missing an input). null when every input has a value. The engine
+ * gives an unwired input an empty value, so "no input" (bitsmixer-nodes.md 4.4) is the sheet's
+ * to tell.
  */
 export function missingInput(
   sheet: BmSheet,
   nodeId: string,
-  seen = new Set<string>()
+  seen = new Set<string>(),
+  hasValue: (source: string | null) => boolean = s => sourceValue(s) !== null
 ): string | null {
   if (seen.has(nodeId)) return null;
   seen.add(nodeId);
   const node = sheet.nodes.find(n => n.id === nodeId);
   if (!node) return null;
-  if (node.kind === 'file') return node.file ? null : FILE_OUT;
+  if (node.kind === 'file' || node.kind === 'input') return hasValue(node.source) ? null : FILE_OUT;
+  if (node.kind === 'opaque') return FILE_OUT;
   const inputs =
     node.kind === 'monitor.hex'
       ? [MONITOR_IN]
@@ -87,7 +94,7 @@ export function missingInput(
   for (const port of inputs) {
     const edge = edgeTo(sheet.edges, { node: nodeId, port });
     if (!edge) return port;
-    if (missingInput(sheet, edge.from.node, seen) !== null) return port;
+    if (missingInput(sheet, edge.from.node, seen, hasValue) !== null) return port;
   }
   return null;
 }

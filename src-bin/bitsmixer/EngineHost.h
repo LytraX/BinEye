@@ -59,6 +59,18 @@ public:
 
     // The user picked this file (the open dialog): it may go to the engine
     void approvePath(const std::string& utf8Path);
+    // The user chose this path in the save dialog: a document may be written there (task 112)
+    void approveSavePath(const std::string& utf8Path);
+    // Where the working copies of documents live: <app data>/bitsmixer/work (task 112)
+    void setWorkDir(const std::string& utf8Dir);
+    // A document file operation from the page (__bmDocFile, HOST.md "Documents"):
+    //   { op: "open", path, create? }   an approved path, for a container
+    //   { op: "work", doc, create? }    the working copy of document `doc`
+    //   { op: "workList" }              the working copies left, with their notes
+    //   { op: "workMeta", doc, meta }   the host's note beside a working copy
+    //   { op: "workRemove", doc }       a working copy and its note, gone
+    //   { op: "close", file }           the host's handle and the engine's, closed
+    void docFile(const std::string& json, ReplyFn done);
     // Opens an approved file for the engine: { ok, file, size } or an error
     std::string openFile(const std::string& utf8Path);
 

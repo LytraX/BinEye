@@ -280,6 +280,39 @@ bool openForEngine(const std::string& utf8Path, OpenedFile& f, std::string& erro
     return true;
 }
 
+bool openDocForEngine(const std::string& utf8Path, bool create, OpenedFile& f, bool& writable,
+                      std::string& error) {
+    writable = true;
+    HANDLE h = CreateFileW(wide(utf8Path).c_str(), GENERIC_READ | GENERIC_WRITE,
+                           FILE_SHARE_READ | FILE_SHARE_DELETE, nullptr,
+                           create ? CREATE_ALWAYS : OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (h == INVALID_HANDLE_VALUE && !create && GetLastError() == ERROR_ACCESS_DENIED) {
+        // A read-only file (or folder): the document opens, and Save becomes Save As
+        writable = false;
+        h = CreateFileW(wide(utf8Path).c_str(), GENERIC_READ,
+                        FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
+                        OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+    }
+    if (h == INVALID_HANDLE_VALUE) {
+        error = lastError("CreateFile");
+        return false;
+    }
+    BY_HANDLE_FILE_INFORMATION info{};
+    if (GetFileType(h) != FILE_TYPE_DISK || !GetFileInformationByHandle(h, &info) ||
+        (info.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)) {
+        error = "not a regular file";
+        CloseHandle(h);
+        return false;
+    }
+    uint64_t size = (static_cast<uint64_t>(info.nFileSizeHigh) << 32) | info.nFileSizeLow;
+    uint64_t index = (static_cast<uint64_t>(info.nFileIndexHigh) << 32) | info.nFileIndexLow;
+    f.handle = reinterpret_cast<intptr_t>(h);
+    f.size = size;
+    // A document's file changes as it's saved: its stamp is its identity only
+    f.stamp = "d:" + std::to_string(info.dwVolumeSerialNumber) + ":" + std::to_string(index);
+    return true;
+}
+
 void closeOpened(OpenedFile& f) {
     if (f.handle != -1) CloseHandle(reinterpret_cast<HANDLE>(f.handle));
     f.handle = -1;
@@ -541,6 +574,33 @@ bool openForEngine(const std::string& utf8Path, OpenedFile& f, std::string& erro
     f.size = static_cast<uint64_t>(st.st_size);
     f.stamp = "p:" + std::to_string(f.size) + ":" + std::to_string(mtimeNs) + ":" +
               std::to_string(static_cast<unsigned long long>(st.st_dev)) + ":" +
+              std::to_string(static_cast<unsigned long long>(st.st_ino));
+    return true;
+}
+
+bool openDocForEngine(const std::string& utf8Path, bool create, OpenedFile& f, bool& writable,
+                      std::string& error) {
+    writable = true;
+    int flags = O_RDWR | O_CLOEXEC | O_NONBLOCK | (create ? O_CREAT | O_TRUNC : 0);
+    int fd = ::open(utf8Path.c_str(), flags, 0644);
+    if (fd < 0 && !create && (errno == EACCES || errno == EROFS || errno == EPERM)) {
+        writable = false;
+        fd = ::open(utf8Path.c_str(), O_RDONLY | O_CLOEXEC | O_NONBLOCK);
+    }
+    if (fd < 0) {
+        error = errnoText("open");
+        return false;
+    }
+    struct stat st{};
+    if (fstat(fd, &st) != 0 || !S_ISREG(st.st_mode)) {
+        error = "not a regular file";
+        ::close(fd);
+        return false;
+    }
+    fcntl(fd, F_SETFL, fcntl(fd, F_GETFL) & ~O_NONBLOCK);
+    f.handle = fd;
+    f.size = static_cast<uint64_t>(st.st_size);
+    f.stamp = "d:" + std::to_string(static_cast<unsigned long long>(st.st_dev)) + ":" +
               std::to_string(static_cast<unsigned long long>(st.st_ino));
     return true;
 }

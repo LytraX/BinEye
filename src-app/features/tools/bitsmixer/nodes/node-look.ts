@@ -3,6 +3,7 @@ import i18n from 'i18next';
 import { themeColor } from '@shared/theme/theme';
 import { opTitle, specOf, type OpCategory } from '../engine/ops';
 import type { BmUiNode } from '../store/types';
+import { useSourceStore } from '../store/source-store';
 
 /**
  * The header colours: each op category's, the inputs' (a file: where data comes in) and
@@ -20,7 +21,8 @@ export function headerTextColor(node: BmUiNode): string {
 }
 
 export function nodeAccent(node: BmUiNode): string {
-  if (node.kind === 'file') return categoryColor('input');
+  if (node.kind === 'file' || node.kind === 'input') return categoryColor('input');
+  if (node.kind === 'opaque') return themeColor('tools.bitsmixer.nodes.line');
   if (node.kind === 'monitor.hex') return categoryColor('monitor');
   const spec = specOf(node.op);
   return spec ? categoryColor(spec.category) : themeColor('tools.bitsmixer.nodes.line');
@@ -28,7 +30,13 @@ export function nodeAccent(node: BmUiNode): string {
 
 export function nodeTitle(node: BmUiNode | undefined): string {
   if (!node) return '';
-  if (node.kind === 'file') return node.file?.name ?? i18n.t('tools.bitsmixer.nodes.file.title');
+  if (node.kind === 'file') {
+    const ref = node.source ? useSourceStore.getState().sources[node.source]?.ref : undefined;
+    const name = ref && 'name' in ref && typeof ref.name === 'string' ? ref.name : null;
+    return name ?? i18n.t('tools.bitsmixer.nodes.file.title');
+  }
+  if (node.kind === 'input') return i18n.t('tools.bitsmixer.nodes.input.title');
+  if (node.kind === 'opaque') return node.raw.type;
   if (node.kind === 'monitor.hex') return i18n.t('tools.bitsmixer.nodes.hex.title');
   return specOf(node.op) ? opTitle(node.op) : node.op;
 }

@@ -1,0 +1,296 @@
+/**
+ * BitsMixer's document: the manifest (`manifest.json` in a `*.bitsmixer.bineye` container), its
+ * reading schema and its types. Spec: docs/en/architecture/bitsmixer/DOCUMENT.md.
+ *
+ * Versioning follows DOCUMENT_V2.md:
+ * - `version` is an integer; above MANIFEST_VERSION the document is refused (`newerVersion`).
+ * - A node of a kind this build doesn't know (its `type`, or a monitor's `monitorType`) is an
+ *   opaque frame: only `id`, `type`, `x` and `y` are required, and it's written back unchanged
+ *   (D7). An op node of an op the build doesn't know stays an op node (the app draws it as the
+ *   library's unknown node, and the engine keeps it opaque).
+ * - A source of a kind this build doesn't know, of a newer `kindVersion`, or in a `mode` it doesn't
+ *   know is an opaque source (bitsmixer-sources.md 1.4): only `id` and `kind` are required, and it
+ *   stays as it was.
+ * - Unknown fields are kept everywhere (unlike Words, which drops them): every object is read
+ *   loose, and written back with its fields.
+ * - A node or source of a known kind with invalid fields fails the document (`invalidValue`,
+ *   naming it), as in Words.
+ *
+ * Plain TypeScript and zod/mini: no app imports, so the hosts and the tests share it.
+ */
+import {
+  array,
+  boolean,
+  enum as zEnum,
+  infer as zInfer,
+  int,
+  literal,
+  looseObject,
+  nullable,
+  number,
+  optional,
+  record,
+  refine,
+  string,
+  union,
+} from 'zod/mini';
+
+export const MANIFEST_VERSION = 1;
+/** The container's `mimetype` entry: the first bytes of the file name the type */
+export const BITSMIXER_MIMETYPE = 'application/x-bineye-bitsmixer';
+export const BITSMIXER_EXTENSION = '.bitsmixer.bineye';
+/** Typed or pasted bytes up to this size live in the manifest; larger ones in an entry (nodes 2.3) */
+export const INLINE_MAX_BYTES = 4096;
+/** A file added up to this size is embedded, above it linked (sources 2.1); a setting later */
+export const EMBED_DEFAULT_MAX_BYTES = 16 * 1024 * 1024;
+export const MASKING_ALGORITHM = 'splitmix64-xor-v1';
+
+/** Ids of documents, sheets, nodes and sources: the engine takes them as they are */
+export const ID_PATTERN = /^[A-Za-z0-9._-]{1,64}$/;
+
+const Id = string().check(refine(v => ID_PATTERN.test(v), 'an id is 1..64 letters, digits, . _ -'));
+
+const Xy = looseObject({ x: number(), y: number() });
+
+export const ParamSchema = union([boolean(), number(), string(), looseObject({ hex: string() })]);
+const Form = zEnum(['hex', 'text']);
+
+// ---- nodes ---------------------------------------------------------------------------------
+
+export const OpNodeSchema = looseObject({
+  id: Id,
+  type: literal('op'),
+  x: number(),
+  y: number(),
+  op: string(),
+  opVersion: optional(int()),
+  params: record(string(), ParamSchema),
+  forms: optional(record(string(), Form)),
+  advanced: optional(boolean()),
+});
+
+/** A File node: its bytes come from a `file` source (none yet: a File node with no file chosen) */
+export const SourceNodeSchema = looseObject({
+  id: Id,
+  type: literal('source'),
+  x: number(),
+  y: number(),
+  source: optional(nullable(Id)),
+});
+
+/** An Input node: typed, pasted or loaded bytes, held by a `data` source */
+export const InputNodeSchema = looseObject({
+  id: Id,
+  type: literal('input'),
+  x: number(),
+  y: number(),
+  source: Id,
+});
+
+export const HexMonitorNodeSchema = looseObject({
+  id: Id,
+  type: literal('monitor'),
+  monitorType: literal('hex'),
+  x: number(),
+  y: number(),
+  width: number(),
+  height: number(),
+});
+
+export const OpaqueNodeSchema = looseObject({
+  id: string(),
+  type: string(),
+  x: number(),
+  y: number(),
+});
+
+export type OpNodeDoc = zInfer<typeof OpNodeSchema>;
+export type SourceNodeDoc = zInfer<typeof SourceNodeSchema>;
+export type InputNodeDoc = zInfer<typeof InputNodeSchema>;
+export type HexMonitorNodeDoc = zInfer<typeof HexMonitorNodeSchema>;
+export type OpaqueNodeDoc = zInfer<typeof OpaqueNodeSchema> & { opaque?: never };
+export type KnownNodeDoc = OpNodeDoc | SourceNodeDoc | InputNodeDoc | HexMonitorNodeDoc;
+export type NodeDoc = KnownNodeDoc | OpaqueNodeDoc;
+
+/** The node kinds this build knows: a type, and for monitors their monitorType */
+export function nodeSchemaOf(node: Record<string, unknown>) {
+  switch (node.type) {
+    case 'op':
+      return OpNodeSchema;
+    case 'source':
+      return SourceNodeSchema;
+    case 'input':
+      return InputNodeSchema;
+    case 'monitor':
+      return node.monitorType === 'hex' ? HexMonitorNodeSchema : null;
+    default:
+      return null;
+  }
+}
+
+export function isKnownNodeDoc(node: NodeDoc): node is KnownNodeDoc {
+  return nodeSchemaOf(node as Record<string, unknown>) !== null;
+}
+
+export const EdgeSchema = looseObject({
+  from: looseObject({ node: string(), port: string() }),
+  to: looseObject({ node: string(), port: string() }),
+});
+export type EdgeDoc = zInfer<typeof EdgeSchema>;
+
+export const SheetSchema = looseObject({
+  id: Id,
+  displayName: string(),
+  zoom: number(),
+  pan: Xy,
+  nodes: array(looseObject({})),
+  edges: array(EdgeSchema),
+  hideSpeedNotes: optional(boolean()),
+});
+/** Unknown fields, kept and written back */
+type Loose = Record<string, unknown>;
+
+export type SheetDoc = {
+  id: string;
+  displayName: string;
+  zoom: number;
+  pan: { x: number; y: number } & Loose;
+  nodes: NodeDoc[];
+  edges: EdgeDoc[];
+  hideSpeedNotes?: boolean;
+} & Loose;
+
+// ---- sources (bitsmixer-sources.md 2.2, 2.5) ------------------------------------------------
+
+export const FingerprintSchema = looseObject({
+  size: number(),
+  mtime: optional(nullable(string())),
+  /** BLAKE3 of the size and the first, middle and last 64 KiB: "blake3:<hex>" */
+  quick: optional(nullable(string())),
+  /** BLAKE3 of all the bytes, or null until known */
+  content: optional(nullable(string())),
+});
+export type Fingerprint = zInfer<typeof FingerprintSchema>;
+
+export const LinkPathSchema = looseObject({
+  /** From the sheet's folder, with '/' separators */
+  relative: optional(nullable(string())),
+  absolute: optional(nullable(string())),
+  /** How to read `absolute`: "windows" or "posix" */
+  platform: optional(nullable(string())),
+});
+export type LinkPath = zInfer<typeof LinkPathSchema>;
+
+export const MaskingRefSchema = nullable(looseObject({ seed: string() }));
+
+export const LinkedFileSchema = looseObject({
+  id: Id,
+  kind: literal('file'),
+  kindVersion: literal(1),
+  mode: literal('linked'),
+  name: string(),
+  path: optional(LinkPathSchema),
+  fingerprint: FingerprintSchema,
+  /** "snapshot" (the default) or "auto-reload"; another value reads as snapshot and is kept */
+  follow: optional(string()),
+  lastSeen: optional(nullable(string())),
+});
+
+export const EmbeddedFileSchema = looseObject({
+  id: Id,
+  kind: literal('file'),
+  kindVersion: literal(1),
+  mode: literal('embedded'),
+  name: string(),
+  size: number(),
+  /** The container's entry: sources/<id>/<n>.bin */
+  entry: string(),
+  masking: MaskingRefSchema,
+  content: optional(nullable(string())),
+  /** The link it was embedded from, kept for "Link again" (sources 2.1) */
+  origin: optional(looseObject({})),
+});
+
+export const InlineDataSchema = looseObject({
+  id: Id,
+  kind: literal('data'),
+  kindVersion: literal(1),
+  mode: literal('inline'),
+  form: Form,
+  /** Hex digits (form hex) or the text (form text) */
+  value: string(),
+  /** The file it was loaded from, when it was (no link is kept) */
+  name: optional(nullable(string())),
+});
+
+export const EmbeddedDataSchema = looseObject({
+  id: Id,
+  kind: literal('data'),
+  kindVersion: literal(1),
+  mode: literal('embedded'),
+  form: optional(Form),
+  size: number(),
+  entry: string(),
+  masking: MaskingRefSchema,
+  content: optional(nullable(string())),
+  name: optional(nullable(string())),
+});
+
+export const OpaqueSourceSchema = looseObject({ id: string(), kind: string() });
+
+export type LinkedFileDoc = zInfer<typeof LinkedFileSchema>;
+export type EmbeddedFileDoc = zInfer<typeof EmbeddedFileSchema>;
+export type InlineDataDoc = zInfer<typeof InlineDataSchema>;
+export type EmbeddedDataDoc = zInfer<typeof EmbeddedDataSchema>;
+export type OpaqueSourceDoc = zInfer<typeof OpaqueSourceSchema>;
+export type KnownSourceDoc = LinkedFileDoc | EmbeddedFileDoc | InlineDataDoc | EmbeddedDataDoc;
+export type SourceDoc = KnownSourceDoc | OpaqueSourceDoc;
+export type EmbeddedSourceDoc = EmbeddedFileDoc | EmbeddedDataDoc;
+
+/** The source kinds and modes this build knows (an unknown one is opaque) */
+export function sourceSchemaOf(src: Record<string, unknown>) {
+  if (src.kindVersion !== 1) return null;
+  if (src.kind === 'file') {
+    if (src.mode === 'linked') return LinkedFileSchema;
+    if (src.mode === 'embedded') return EmbeddedFileSchema;
+  }
+  if (src.kind === 'data') {
+    if (src.mode === 'inline') return InlineDataSchema;
+    if (src.mode === 'embedded') return EmbeddedDataSchema;
+  }
+  return null;
+}
+
+export function isKnownSourceDoc(src: SourceDoc): src is KnownSourceDoc {
+  return sourceSchemaOf(src as Record<string, unknown>) !== null;
+}
+
+export function isEmbedded(src: SourceDoc): src is EmbeddedSourceDoc {
+  return isKnownSourceDoc(src) && src.mode === 'embedded';
+}
+
+// ---- the document ----------------------------------------------------------------------------
+
+export const MaskingSchema = looseObject({
+  algorithm: string(),
+  /** Embedded entries are masked (the default); false stores them readable by other tools */
+  embedded: optional(boolean()),
+});
+
+export const ManifestSchema = looseObject({
+  tool: literal('bitsmixer'),
+  version: int(),
+  id: Id,
+  sheets: array(SheetSchema),
+  sources: array(looseObject({})),
+  masking: optional(MaskingSchema),
+});
+
+export type ManifestDoc = {
+  tool: 'bitsmixer';
+  version: number;
+  id: string;
+  sheets: SheetDoc[];
+  sources: SourceDoc[];
+  masking?: { algorithm: string; embedded?: boolean } & Loose;
+} & Loose;

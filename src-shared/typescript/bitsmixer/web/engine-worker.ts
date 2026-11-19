@@ -47,7 +47,7 @@ interface EngineModule {
   _bm_busy(): number;
   _bm_status(): number;
   _bm_heap(): number;
-  _bm_add_file(id: number, handle: number, size: number, stamp: number): number;
+  _bm_add_file(id: number, handle: number, size: number, stamp: number, writable: number): number;
   _bm_test_trap(): void;
   _bm_test_abort(): void;
   _bm_test_fill(): number;
@@ -125,6 +125,42 @@ const io = {
     }
     this.writeFailures++;
     return 0;
+  },
+
+  /** The handle's length now (a document's container grows as it's saved) */
+  length(h: number): number {
+    const e = this.handles.get(h);
+    if (!e) return 0;
+    try {
+      return e.kind === 'blob' ? e.blob.size : e.sah.getSize();
+    } catch (error) {
+      this.lastError = describe(error);
+      return 0;
+    }
+  },
+
+  truncate(h: number, size: number): number {
+    const e = this.handles.get(h);
+    if (!e || e.kind !== 'sah') return 0;
+    try {
+      e.sah.truncate(size);
+      return 1;
+    } catch (error) {
+      this.lastError = describe(error);
+      return 0;
+    }
+  },
+
+  flush(h: number): number {
+    const e = this.handles.get(h);
+    if (!e || e.kind !== 'sah') return 0;
+    try {
+      e.sah.flush();
+      return 1;
+    } catch (error) {
+      this.lastError = describe(error);
+      return 0;
+    }
   },
 
   close(h: number): void {
@@ -483,6 +519,8 @@ async function openFile(m: Extract<ToWorker, { t: 'file' }>): Promise<Json> {
     for (const name of m.opfsPath.slice(0, -1)) dir = await dir.getDirectoryHandle(name);
     m = { ...m, source: await dir.getFileHandle(m.opfsPath[m.opfsPath.length - 1]) };
   }
+  const writable = m.writable === true;
+  if (writable && m.source instanceof Blob) return errorReply('refused', 'a File is read-only');
   if (m.source instanceof Blob) {
     const f = m.source as Blob & { name?: string; lastModified?: number };
     entry = { kind: 'blob', blob: f };
@@ -515,7 +553,7 @@ async function openFile(m: Extract<ToWorker, { t: 'file' }>): Promise<Json> {
   const id = engine.stringToNewUTF8(m.file);
   const st = engine.stringToNewUTF8(stamp);
   try {
-    const r = parse(engine.UTF8ToString(engine._bm_add_file(id, h, size, st)));
+    const r = parse(engine.UTF8ToString(engine._bm_add_file(id, h, size, st, writable ? 1 : 0)));
     if (r.ok !== true) io.close(h);
     return { ...r, stamp };
   } finally {

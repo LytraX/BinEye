@@ -9,11 +9,19 @@
  * - When the engine stops (a crash, a kill, a limit), every pending request ends with a BmError
  *   of code "engine-gone", and the page stays usable. The next call starts a new engine: the
  *   client sends it the graph and the edits again first, and says so with a "restart" event.
+ * - Documents (task 112, DOCUMENT.md): docOpen, docCreate, docSave, docCompact over files the
+ *   transport opened writable. The documents open are opened again in a new engine before the
+ *   graph (whose embedded sources read from them), a created one as opened: its first save made
+ *   it a container.
  */
 import { BmError, errorOfReply } from './errors';
 import { splitWindow } from './framing';
 import type {
   BmClientEvent,
+  BmDocInfo,
+  BmDocOpened,
+  BmDocSaveSpec,
+  BmDocSaved,
   BmEdit,
   BmEngineEvent,
   BmFileRef,
@@ -22,6 +30,7 @@ import type {
   BmGraph,
   BmNodeState,
   BmNodeStatus,
+  BmOpenOptions,
   BmRequest,
   BmRequestOptions,
   BmTransport,
@@ -58,6 +67,8 @@ export class BmClient {
   private enginePid = 0;
   private restartCount = 0;
   private disposed = false;
+  /** The documents open in the engine: opened again, in order, before a replayed graph */
+  private readonly docs = new Map<string, { file: string; writable: boolean }>();
 
   constructor(transport: BmTransport) {
     this.transport = transport;
@@ -127,9 +138,69 @@ export class BmClient {
    * Opens a file the user picked, for an input node ({ file: ref.file }): a path on the desktop, a
    * File or an OPFS file handle on the web
    */
-  async openFile(source: string | BmFileSource): Promise<BmFileRef> {
+  async openFile(source: string | BmFileSource, options?: BmOpenOptions): Promise<BmFileRef> {
     if (!this.transport.openFile) throw new BmError('unavailable', 'this host opens no files');
-    return this.transport.openFile(source);
+    return this.transport.openFile(source, options);
+  }
+
+  /** Forgets a file: the engine closes it (a document using it must be closed first) */
+  async closeFile(file: string): Promise<void> {
+    if (this.transport.closeFile) await this.transport.closeFile(file);
+    else await this.command({ cmd: 'closeFile', file });
+  }
+
+  // ---- documents ----------------------------------------------------------------------------
+
+  /** Opens the container in a file the transport opened: its manifest's text and its entries */
+  async docOpen(doc: string, file: string, writable: boolean): Promise<BmDocOpened> {
+    await this.ready();
+    const r = await this.command({ cmd: 'docOpen', doc, file, writable });
+    this.docs.set(doc, { file, writable });
+    return r as unknown as BmDocOpened;
+  }
+
+  /** A new, empty container in a writable file; nothing is in it until its first save */
+  async docCreate(doc: string, file: string): Promise<void> {
+    await this.ready();
+    await this.command({ cmd: 'docCreate', doc, file });
+    this.docs.set(doc, { file, writable: true });
+  }
+
+  /** Appends a save to a document and commits it */
+  async docSave(doc: string, spec: BmDocSaveSpec): Promise<BmDocSaved> {
+    await this.ready();
+    return (await this.command({ cmd: 'docSave', doc, ...spec })) as unknown as BmDocSaved;
+  }
+
+  /** Writes a document's live entries and `spec` into an empty writable file, open as `into` */
+  async docCompact(
+    doc: string,
+    into: string,
+    file: string,
+    spec: BmDocSaveSpec
+  ): Promise<BmDocSaved> {
+    await this.ready();
+    const r = await this.command({ cmd: 'docCompact', doc, into, file, ...spec });
+    this.docs.set(into, { file, writable: true });
+    return r as unknown as BmDocSaved;
+  }
+
+  async docInfo(doc: string): Promise<BmDocInfo> {
+    await this.ready();
+    return (await this.command({ cmd: 'docInfo', doc })) as unknown as BmDocInfo;
+  }
+
+  async docClose(doc: string): Promise<void> {
+    this.docs.delete(doc);
+    await this.ready();
+    await this.command({ cmd: 'docClose', doc });
+  }
+
+  /** A file's quick fingerprint (bitsmixer-sources.md 2.2): "blake3:<hex>" and its size */
+  async fileQuick(file: string): Promise<{ size: number; quick: string }> {
+    await this.ready();
+    const r = await this.command({ cmd: 'fileQuick', file });
+    return { size: Number(r.size), quick: String(r.quick) };
   }
 
   /**
@@ -280,8 +351,13 @@ export class BmClient {
   }
 
   private async replay(): Promise<void> {
-    if (!this.graph) return;
+    if (!this.graph && !this.docs.size) return;
     try {
+      // The documents first: the graph's embedded sources read from them
+      for (const [doc, d] of this.docs) {
+        await this.command({ cmd: 'docOpen', doc, file: d.file, writable: d.writable });
+      }
+      if (!this.graph) return;
       let r = await this.command({ cmd: 'load', graph: this.graph });
       for (const edit of this.edits) r = await this.command({ cmd: 'edit', edit });
       this.gen = Number(r.generation);

@@ -2,6 +2,7 @@
 
 #include "EngineHost.h"
 #include "Routes.h"
+#include "../infrastructure/HostStorage.h"
 
 #include <json-c/json.h>
 
@@ -82,6 +83,22 @@ void approvePickedFile(const std::string& dialogResultJson) {
     json_object_put(o);
 }
 
+void approveSaveTarget(const std::string& dialogResultJson) {
+    json_object* o = json_tokener_parse(dialogResultJson.c_str());
+    if (!o) return;
+    json_object *ok = nullptr, *path = nullptr;
+    if (json_object_object_get_ex(o, "success", &ok) && json_object_get_boolean(ok) &&
+        json_object_object_get_ex(o, "path", &path) &&
+        json_object_get_type(path) == json_type_string) {
+        bmhost::EngineHost::instance().approveSavePath(json_object_get_string(path));
+    }
+    json_object_put(o);
+}
+
+void approveHandedFile(const std::string& path) {
+    if (!path.empty()) bmhost::EngineHost::instance().approvePath(path);
+}
+
 void prepareScheme(const Options& options) {
     BitsMixerRoutes::prepareScheme(options);
 }
@@ -89,6 +106,12 @@ void prepareScheme(const Options& options) {
 void registerBindings(webview::webview& w, const Options& options) {
     auto& host = bmhost::EngineHost::instance();
     webview::webview* wp = &w;
+    {
+        // The working copies of documents: beside the storage file, so a test profile's
+        // APPDATA (HOME, XDG_DATA_HOME) holds them too
+        auto u = (HostStorage::directory() / "bitsmixer" / "work").u8string();
+        host.setWorkDir(std::string(u.begin(), u.end()));
+    }
 
     // Events: from the host's threads to the page, on the UI thread. A dispatched call can still
     // be queued when the window goes (the webview runs its queue in its destructor, after its
@@ -170,6 +193,14 @@ void registerBindings(webview::webview& w, const Options& options) {
         "__bmOpenFile",
         [wp](const std::string& id, const std::string& req, void*) {
             wp->resolve(id, 0, bmhost::EngineHost::instance().openFile(firstString(req)));
+        },
+        nullptr);
+
+    w.bind(
+        "__bmDocFile",
+        [wp](const std::string& id, const std::string& req, void*) {
+            bmhost::EngineHost::instance().docFile(
+                firstArg(req), [wp, id](const std::string& reply) { wp->resolve(id, 0, reply); });
         },
         nullptr);
 

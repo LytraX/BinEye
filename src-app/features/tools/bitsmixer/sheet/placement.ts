@@ -14,7 +14,11 @@ export function estimatedSize(node: BmUiNode | NewNode): { width: number; height
     case 'op':
       return { width: 300, height: 170 };
     case 'file':
-      return { width: 260, height: 130 };
+      return { width: 300, height: 130 };
+    case 'input':
+      return { width: 300, height: 150 };
+    case 'opaque':
+      return { width: 220, height: 80 };
     case 'monitor.hex':
       return 'width' in node
         ? { width: node.width, height: node.height + 24 }

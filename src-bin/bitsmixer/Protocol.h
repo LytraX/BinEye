@@ -17,7 +17,7 @@ namespace bmproto {
 
 // The protocol's version: raised on any change to the frames or their payloads (HOST.md lists
 // each version)
-constexpr uint32_t kVersion = 1;
+constexpr uint32_t kVersion = 2;
 
 constexpr uint32_t kMagic = 0x31484D42; // "BMH1"
 // The largest payload either side accepts; a larger one is read past and refused
@@ -28,7 +28,7 @@ enum class Kind : uint16_t {
     Command = 2, // host -> engine: { cmd, ... } (HOST.md, "Commands")
     Reply = 3,   // engine -> host: the answer to the frame of the same id
     Event = 4,   // engine -> host: { event: "status", generation, nodes }
-    File = 5,    // host -> engine: { file: id, stamp, size } + a handle / descriptor
+    File = 5,    // host -> engine: { file: id, stamp, size, writable? } + a handle / descriptor
     Region = 6,  // host -> engine: { region: id, size } + a handle / descriptor
     Test = 7,    // host -> engine, self-test only: { test: "crash" | "alloc", bytes }
     Bye = 8,     // host -> engine: exit now

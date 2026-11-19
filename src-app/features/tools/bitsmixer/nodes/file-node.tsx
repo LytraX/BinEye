@@ -1,8 +1,9 @@
 /**
- * The file node: a file the user picks, its bytes on the output (task 111: a picked local file is
- * the only source; links and saving are task 112). The desktop app's open dialog gives a path its
- * host approves for the engine (HOST.md, "Files"); the web's file input gives a `File`, which the
- * worker reads in place (WEB.md). It shows the name and the size; choosing again replaces it.
+ * The file node: a `file` source, its bytes on the output (bitsmixer-sources.md 2.1). A file up to
+ * 16 MiB is kept in the sheet (embedded), a larger one linked where it is. The desktop app's open
+ * dialog gives a path its host approves for the engine (HOST.md, "Files"); the web gives a `File`
+ * (and, in Chromium, its handle, kept for the link). It shows the name, the size and whether it's
+ * in the sheet or linked; its source's state is the status icon's (UI.md, "Sources").
  */
 import React, { memo, useMemo, useRef, useState } from 'react';
 import Button from '@mui/joy/Button';
@@ -11,7 +12,8 @@ import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/p
 import type { TranslationKey } from '@i18n';
 import { hasDesktopHost } from '@shared/bitsmixer/client/desktop';
 import type { DesktopBindings } from '@shared/host/bindings';
-import { openFileInto } from '../engine/files';
+import { openFileInto, type PickedFile } from '../engine/files';
+import { useSourceStore } from '../store/source-store';
 import { FILE_OUT, type FileNode as FileNodeModel } from '../store/types';
 import { formatSize } from '../ui/format';
 import { BmNodeFrame, type BmNodeProps } from './bm-node-frame';
@@ -34,9 +36,27 @@ async function pickDesktopFile(): Promise<string | null> {
   return r.success && r.path ? r.path : null;
 }
 
+/** The web: the File System Access picker where there is one (a handle for the link), else null */
+async function pickWebFile(): Promise<PickedFile | null | undefined> {
+  const w = window as unknown as {
+    showOpenFilePicker?: (o?: unknown) => Promise<FileSystemFileHandle[]>;
+  };
+  if (!w.showOpenFilePicker) return undefined;
+  try {
+    const [handle] = await w.showOpenFilePicker({ multiple: false });
+    const file = await handle.getFile();
+    return { source: file, name: file.name, handle };
+  } catch {
+    return null; // cancelled
+  }
+}
+
 function FileNodeComponent(props: BmNodeProps<FileNodeModel>) {
   const { node } = props;
   const { t } = useTranslation();
+  const src = useSourceStore(s => (node.source ? s.sources[node.source] : undefined));
+  const name = src && 'name' in src.ref && typeof src.ref.name === 'string' ? src.ref.name : null;
+  const mode = src && 'mode' in src.ref ? src.ref.mode : null;
   const inputRef = useRef<HTMLInputElement>(null);
   const outRef = useRef<HTMLDivElement>(null);
   const [failure, setFailure] = useState<string | null>(null);
@@ -63,18 +83,20 @@ function FileNodeComponent(props: BmNodeProps<FileNodeModel>) {
     []
   );
 
-  const open = async (source: string | File, name: string) => {
+  const open = async (picked: PickedFile) => {
     setFailure(null);
-    setFailure(await openFileInto(node.id, source, name));
+    setFailure(await openFileInto(node.id, picked));
   };
 
   const choose = async () => {
     if (hasDesktopHost(globalThis)) {
       const path = await pickDesktopFile();
-      if (path) await open(path, baseName(path));
-    } else {
-      inputRef.current?.click();
+      if (path) await open({ source: path, name: baseName(path) });
+      return;
     }
+    const picked = await pickWebFile();
+    if (picked === undefined) inputRef.current?.click();
+    else if (picked) await open(picked);
   };
 
   return (
@@ -88,10 +110,18 @@ function FileNodeComponent(props: BmNodeProps<FileNodeModel>) {
     >
       <div className={styles.body}>
         <div className={styles.fileRow}>
-          {node.file ? (
-            <span className={styles.fileName} title={node.file.name}>
-              {node.file.name}
-              <span className={styles.inputSize}> · {formatSize(node.file.size)}</span>
+          {src && name ? (
+            <span className={styles.fileName} title={name}>
+              {name}
+              {src.size !== null && (
+                <span className={styles.inputSize}> · {formatSize(src.size)}</span>
+              )}
+              {(mode === 'embedded' || mode === 'linked') && (
+                <span className={styles.inputSize} data-bm-source-mode={mode}>
+                  {' · '}
+                  {t(`tools.bitsmixer.nodes.file.${mode}`)}
+                </span>
+              )}
             </span>
           ) : (
             <span className={styles.quiet}>{t('tools.bitsmixer.nodes.file.none')}</span>
@@ -106,7 +136,7 @@ function FileNodeComponent(props: BmNodeProps<FileNodeModel>) {
             onMouseDown={e => e.stopPropagation()}
             onClick={() => void choose()}
           >
-            {node.file
+            {node.source
               ? t('tools.bitsmixer.nodes.file.replace')
               : t('tools.bitsmixer.nodes.file.choose')}
           </Button>
@@ -118,7 +148,7 @@ function FileNodeComponent(props: BmNodeProps<FileNodeModel>) {
             onChange={e => {
               const file = e.target.files?.[0];
               e.target.value = '';
-              if (file) void open(file, file.name);
+              if (file) void open({ source: file, name: file.name });
             }}
           />
         </div>
@@ -131,7 +161,7 @@ function FileNodeComponent(props: BmNodeProps<FileNodeModel>) {
       <ResultStrip
         ref={outRef}
         nodeId={node.id}
-        idleText={node.file ? undefined : t('tools.bitsmixer.strip.noFile')}
+        idleText={node.source ? undefined : t('tools.bitsmixer.strip.noFile')}
       />
     </BmNodeFrame>
   );

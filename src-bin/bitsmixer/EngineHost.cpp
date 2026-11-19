@@ -8,6 +8,9 @@
 
 #include <atomic>
 #include <chrono>
+#include <filesystem>
+#include <fstream>
+#include <regex>
 #include <cstdio>
 #include <condition_variable>
 #include <cstdlib>
@@ -158,7 +161,10 @@ struct EngineHost::Impl {
     struct FileRec {
         std::string id;
         OpenedFile f;
+        bool writable = false; // a document's file (task 112)
     };
+    std::set<std::string> saveApproved; // paths from the save dialog
+    std::string workDir;
     std::map<std::string, FileRec> files; // by path
     int nextFile = 1;
     std::map<uint64_t, uint64_t> pageRids; // the page's request id -> the frame's
@@ -270,16 +276,19 @@ struct EngineHost::Impl {
         std::vector<std::pair<std::string, intptr_t>> fileList;
         std::vector<std::string> stamps;
         std::vector<uint64_t> sizes;
+        std::vector<bool> writables;
         {
             std::lock_guard<std::mutex> l(mu);
             for (auto& [path, rec] : files) {
                 fileList.emplace_back(rec.id, rec.f.handle);
                 stamps.push_back(rec.f.stamp);
                 sizes.push_back(rec.f.size);
+                writables.push_back(rec.writable);
             }
         }
         for (size_t k = 0; k < fileList.size(); ++k) {
-            sendFile(inst, fileList[k].first, fileList[k].second, stamps[k], sizes[k]);
+            sendFile(inst, fileList[k].first, fileList[k].second, stamps[k], sizes[k],
+                     writables[k]);
         }
         return inst;
     }
@@ -321,11 +330,12 @@ struct EngineHost::Impl {
     }
 
     void sendFile(const InstancePtr& inst, const std::string& id, intptr_t handle,
-                  const std::string& stamp, uint64_t size) {
+                  const std::string& stamp, uint64_t size, bool writable = false) {
         std::string error;
         intptr_t h = handleForEngine(inst->proc, handle, error);
         Json j = Json::object();
         j.set("file", id).set("stamp", stamp).setU("size", size);
+        if (writable) j.setB("writable", true);
 #ifdef _WIN32
         j.setU("handle", static_cast<uint64_t>(h));
         h = -1;
@@ -581,7 +591,9 @@ void EngineHost::setEventListener(EventFn fn) {
 void EngineHost::command(const std::string& json, ReplyFn done) {
     Json in = Json::parse(json);
     std::string cmd = in.str("cmd");
-    static const std::set<std::string> allowed{"load", "edit", "status", "stats", "closeFile"};
+    static const std::set<std::string> allowed{
+        "load",      "edit",    "status",  "stats",    "closeFile",  "docOpen",
+        "docCreate", "docSave", "docInfo", "docClose", "docCompact", "fileQuick"};
     if (!in.isObject() || !allowed.count(cmd)) {
         done(hostError("bad-command", "not a command the page may send: " + cmd));
         return;
@@ -718,6 +730,288 @@ void EngineHost::setSharedRegion(intptr_t mappingHandle, uint64_t size) {
 void EngineHost::approvePath(const std::string& utf8Path) {
     std::lock_guard<std::mutex> l(impl_->mu);
     impl_->approved.insert(utf8Path);
+}
+
+void EngineHost::approveSavePath(const std::string& utf8Path) {
+    std::lock_guard<std::mutex> l(impl_->mu);
+    impl_->saveApproved.insert(utf8Path);
+}
+
+void EngineHost::setWorkDir(const std::string& utf8Dir) {
+    std::lock_guard<std::mutex> l(impl_->mu);
+    impl_->workDir = utf8Dir;
+}
+
+namespace {
+
+namespace fs = std::filesystem;
+
+// The app's sources are C++17: paths from and to UTF-8 the C++17 way
+fs::path u8path(const std::string& s) {
+    return fs::u8path(s);
+}
+
+std::string u8string(const fs::path& p) {
+    return p.u8string();
+}
+
+// A document id names its working copy: the manifest's rule, so it is a plain file name
+bool docIdOk(const std::string& id) {
+    static const std::regex re("^[A-Za-z0-9._-]{1,64}$");
+    return std::regex_match(id, re) && id != "." && id != "..";
+}
+
+const char* kOk = "{\"ok\":true}";
+
+} // namespace
+
+void EngineHost::docFile(const std::string& json, ReplyFn done) {
+    auto* d = impl_.get();
+    Json in = Json::parse(json);
+    if (!in.isObject()) {
+        done(hostError("bad-command", "a document file operation is { op, ... }"));
+        return;
+    }
+    const std::string op = in.str("op");
+    auto flag = [&](const char* k) {
+        json_object* v = in.get(k);
+        return v && json_object_get_type(v) == json_type_boolean && json_object_get_boolean(v);
+    };
+    std::string workDir;
+    {
+        std::lock_guard<std::mutex> l(d->mu);
+        workDir = d->workDir;
+    }
+    auto workPath = [&](const std::string& doc) {
+        return u8path(workDir) / u8path(doc + ".bitsmixer.bineye");
+    };
+    // Opens a document's file for the engine and registers it: the reply's JSON
+    auto open = [&](const std::string& path, bool create) {
+        OpenedFile f;
+        bool writable = false;
+        std::string error;
+        if (!openDocForEngine(path, create, f, writable, error))
+            return hostError("open-failed", error);
+        std::string id;
+        {
+            std::lock_guard<std::mutex> l(d->mu);
+            auto it = d->files.find(path);
+            if (it != d->files.end() && !create) {
+                // Open already (the page asked again after a reload): the same id, one handle
+                closeOpened(f);
+                Json r = Json::object();
+                r.setB("ok", true).set("file", it->second.id).setU("size", it->second.f.size);
+                r.setB("writable", it->second.writable).set("path", path);
+                return r.dump();
+            }
+            if (it != d->files.end()) {
+                closeOpened(it->second.f);
+                d->files.erase(it);
+            }
+            id = "d" + std::to_string(d->nextFile++);
+            d->files[path] = Impl::FileRec{id, f, writable};
+        }
+        intptr_t handle = f.handle;
+        std::string stamp = f.stamp;
+        uint64_t size = f.size;
+        d->post([d, id, handle, stamp, size, writable] {
+            Impl::InstancePtr inst;
+            {
+                std::lock_guard<std::mutex> l(d->mu);
+                if (!d->cur || d->cur->dead) return; // the next engine gets it at its start
+                inst = d->cur;
+            }
+            d->sendFile(inst, id, handle, stamp, size, writable);
+        });
+        Json r = Json::object();
+        r.setB("ok", true).set("file", id).setU("size", size).setB("writable", writable);
+        r.set("path", path);
+        return r.dump();
+    };
+
+    if (op == "open") {
+        std::string path = in.str("path");
+        bool create = flag("create");
+        bool approved;
+        {
+            std::lock_guard<std::mutex> l(d->mu);
+            // Written where the user chose to save, read (and written) where they picked a file
+            approved = d->saveApproved.count(path) || (!create && d->approved.count(path));
+        }
+        if (path.empty() || !approved) {
+            done(hostError("not-approved", "only a path the user chose can hold a document"));
+            return;
+        }
+        done(open(path, create));
+        return;
+    }
+    if (op == "head") {
+        // The first bytes of a file the user picked: the app's Open tells the tool from them
+        // (bitsmixer-sources.md 5.3) without reading the whole file as text
+        std::string path = in.str("path");
+        bool approved;
+        {
+            std::lock_guard<std::mutex> l(d->mu);
+            approved = d->approved.count(path) > 0;
+        }
+        if (!approved) {
+            done(hostError("not-approved", "only a file the user picked"));
+            return;
+        }
+        std::ifstream f(u8path(path), std::ios::binary);
+        char buf[512];
+        f.read(buf, sizeof buf);
+        auto n = static_cast<size_t>(f.gcount());
+        static const char* hx = "0123456789abcdef";
+        std::string hex;
+        for (size_t k = 0; k < n; ++k) {
+            hex.push_back(hx[static_cast<uint8_t>(buf[k]) >> 4]);
+            hex.push_back(hx[static_cast<uint8_t>(buf[k]) & 15]);
+        }
+        Json r = Json::object();
+        r.setB("ok", true).set("hex", hex);
+        done(r.dump());
+        return;
+    }
+    if (op == "work" || op == "workMeta" || op == "workRemove" || op == "base") {
+        std::string doc = in.str("doc");
+        if (workDir.empty() || !docIdOk(doc)) {
+            done(hostError("bad-command", "a working copy needs a document id"));
+            return;
+        }
+        std::error_code ec;
+        fs::create_directories(u8path(workDir), ec);
+        fs::path p = workPath(doc);
+        if (op == "work") {
+            bool create = flag("create");
+            if (!create && !fs::exists(p, ec)) {
+                done(hostError("not-found", "no working copy of this document"));
+                return;
+            }
+            done(open(u8string(p), create));
+            return;
+        }
+        fs::path meta = u8path(workDir) / u8path(doc + ".json");
+        auto readMeta = [&]() {
+            std::ifstream mf(meta, std::ios::binary);
+            std::string text((std::istreambuf_iterator<char>(mf)), std::istreambuf_iterator<char>());
+            return Json::parse(text);
+        };
+        if (op == "base") {
+            // The user's file of a document, as its note names it: approved when it was written
+            // (workMeta takes only an approved path), so it opens again after a restart
+            Json m = readMeta();
+            std::string path = m.str("path");
+            if (path.empty()) {
+                done(hostError("not-found", "this document has no file"));
+                return;
+            }
+            {
+                std::lock_guard<std::mutex> l(d->mu);
+                d->approved.insert(path);
+            }
+            done(open(path, false));
+            return;
+        }
+        if (op == "workMeta") {
+            json_object* m = in.get("meta");
+            if (!m || json_object_get_type(m) != json_type_object) {
+                done(hostError("bad-command", "workMeta needs { meta: {...} }"));
+                return;
+            }
+            json_object* mp = nullptr;
+            if (json_object_object_get_ex(m, "path", &mp) &&
+                json_object_get_type(mp) == json_type_string) {
+                std::string path = json_object_get_string(mp);
+                std::lock_guard<std::mutex> l(d->mu);
+                if (!d->approved.count(path) && !d->saveApproved.count(path)) {
+                    done(hostError("not-approved", "a note names only a file the user chose"));
+                    return;
+                }
+            }
+            // Atomically: a temp file, then a replace
+            fs::path tmp = meta;
+            tmp += ".tmp";
+            {
+                std::ofstream f(tmp, std::ios::binary | std::ios::trunc);
+                f << json_object_to_json_string_ext(m, JSON_C_TO_STRING_PLAIN);
+            }
+            fs::rename(tmp, meta, ec);
+            done(ec ? hostError("failed", ec.message()) : std::string(kOk));
+            return;
+        }
+        // workRemove: the host's handle closes; the engine closed its own before (closeFile), and
+        // the files are shared for deleting
+        {
+            std::lock_guard<std::mutex> l(d->mu);
+            auto it = d->files.find(u8string(p));
+            if (it != d->files.end()) {
+                closeOpened(it->second.f);
+                d->files.erase(it);
+            }
+        }
+        fs::remove(p, ec);
+        if (!flag("keepMeta")) fs::remove(meta, ec);
+        done(kOk);
+        return;
+    }
+    if (op == "workList") {
+        Json r = Json::object();
+        json_object* list = json_object_new_array();
+        std::error_code ec;
+        const std::string ext = ".bitsmixer.bineye";
+        for (fs::directory_iterator it(u8path(workDir), ec), end; !ec && it != end;
+             it.increment(ec)) {
+            std::string name = u8string(it->path().filename());
+            if (name.size() <= ext.size() ||
+                name.compare(name.size() - ext.size(), ext.size(), ext) != 0)
+                continue;
+            std::string doc = name.substr(0, name.size() - ext.size());
+            if (!docIdOk(doc)) continue;
+            std::error_code se;
+            auto size = it->file_size(se);
+            json_object* e = json_object_new_object();
+            json_object_object_add(e, "doc", json_object_new_string(doc.c_str()));
+            json_object_object_add(e, "size", json_object_new_int64(static_cast<int64_t>(size)));
+            std::ifstream mf(u8path(workDir) / u8path(doc + ".json"), std::ios::binary);
+            std::string text((std::istreambuf_iterator<char>(mf)), std::istreambuf_iterator<char>());
+            json_object* meta = text.empty() ? nullptr : json_tokener_parse(text.c_str());
+            if (meta && json_object_get_type(meta) == json_type_object) {
+                json_object_object_add(e, "meta", meta);
+            } else if (meta) {
+                json_object_put(meta);
+            }
+            json_object_array_add(list, e);
+        }
+        r.setB("ok", true).set("work", list);
+        done(r.dump());
+        return;
+    }
+    if (op == "close") {
+        std::string id = in.str("file");
+        bool found = false;
+        {
+            std::lock_guard<std::mutex> l(d->mu);
+            for (auto it = d->files.begin(); it != d->files.end(); ++it) {
+                if (it->second.id == id) {
+                    closeOpened(it->second.f);
+                    d->files.erase(it);
+                    found = true;
+                    break;
+                }
+            }
+        }
+        if (!found) {
+            done("{\"ok\":true,\"found\":false}");
+            return;
+        }
+        // The engine's handle (a duplicate) goes with its closeFile
+        Json c = Json::object();
+        c.set("cmd", "closeFile").set("file", id);
+        command(c.dump(), [done](const std::string&) { done("{\"ok\":true,\"found\":true}"); });
+        return;
+    }
+    done(hostError("bad-command", "unknown document file operation: " + op));
 }
 
 std::string EngineHost::openFile(const std::string& utf8Path) {

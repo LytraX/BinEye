@@ -1,0 +1,242 @@
+import {
+  BITSMIXER_MIMETYPE,
+  DETECT_BYTES,
+  MANIFEST_VERSION,
+  createManifest,
+  detectFileKind,
+  isEmbedded,
+  isKnownNodeDoc,
+  isKnownSourceDoc,
+  jsonDepth,
+  parseManifest,
+  serializeManifest,
+} from './index';
+
+/** A manifest with every known kind, unknown fields on each, an opaque node and source */
+function sample(): Record<string, unknown> {
+  return {
+    tool: 'bitsmixer',
+    version: 1,
+    id: 'doc-0123456789abcdef0123456789abcdef',
+    futureTopField: { keep: [1, 2] },
+    sheets: [
+      {
+        id: 'sheet-1',
+        displayName: 'Sheet 1',
+        zoom: 1.5,
+        pan: { x: -10, y: 20 },
+        sheetFuture: true,
+        nodes: [
+          {
+            id: 'n1',
+            type: 'source',
+            x: 0,
+            y: 0,
+            source: 'src-1',
+            nodeFuture: 'x',
+          },
+          {
+            id: 'n2',
+            type: 'op',
+            x: 300,
+            y: 0,
+            op: 'cipher.aes.cbc-decrypt',
+            opVersion: 2,
+            params: { key: { hex: '00112233' }, padding: 'pkcs7', strict: true, n: 3 },
+            forms: { key: 'hex' },
+          },
+          { id: 'n3', type: 'input', x: 0, y: 200, source: 'src-2' },
+          { id: 'n4', type: 'monitor', monitorType: 'hex', x: 600, y: 0, width: 560, height: 320 },
+          { id: 'n5', type: 'monitor', monitorType: 'graph', x: 900, y: 0, series: [1, 2, 3] },
+          { id: 'n6', type: 'recorder', x: 900, y: 300, anything: { deep: true } },
+        ],
+        edges: [
+          { from: { node: 'n1', port: 'out' }, to: { node: 'n2', port: 'in' }, edgeFuture: 1 },
+          { from: { node: 'n3', port: 'out' }, to: { node: 'n2', port: 'key' } },
+          { from: { node: 'n2', port: 'out' }, to: { node: 'n4', port: 'in' } },
+        ],
+      },
+    ],
+    sources: [
+      {
+        id: 'src-1',
+        kind: 'file',
+        kindVersion: 1,
+        mode: 'linked',
+        name: 'capture.pcap',
+        path: {
+          relative: 'data/capture.pcap',
+          absolute: 'D:\\cases\\capture.pcap',
+          platform: 'windows',
+        },
+        fingerprint: {
+          size: 2147483648,
+          mtime: '2026-11-16T17:02:11.000Z',
+          quick: 'blake3:9f',
+          content: null,
+        },
+        follow: 'snapshot',
+        lastSeen: '2026-11-16T17:05:00Z',
+        sourceFuture: 7,
+      },
+      {
+        id: 'src-2',
+        kind: 'data',
+        kindVersion: 1,
+        mode: 'inline',
+        form: 'hex',
+        value: '000102',
+      },
+      {
+        id: 'src-3',
+        kind: 'file',
+        kindVersion: 1,
+        mode: 'embedded',
+        name: 'key.bin',
+        size: 32,
+        entry: 'sources/src-3/1.bin',
+        masking: { seed: '0123456789abcdef0123456789abcdef' },
+        content: 'blake3:aa',
+      },
+      { id: 'src-4', kind: 'url', kindVersion: 1, url: 'https://example.com/x' },
+      { id: 'src-5', kind: 'file', kindVersion: 2, mode: 'linked', name: 'newer' },
+      { id: 'src-6', kind: 'file', kindVersion: 1, mode: 'live', name: 'unknown mode' },
+    ],
+    masking: { algorithm: 'splitmix64-xor-v1', embedded: true },
+  };
+}
+
+describe('the BitsMixer manifest', () => {
+  test('reads every known kind and keeps the unknown ones opaque', () => {
+    const r = parseManifest(JSON.stringify(sample()));
+    if (!r.success) throw new Error(JSON.stringify(r.error));
+    expect(r.opaque).toEqual({ nodes: 2, sources: 3 });
+    const nodes = r.manifest.sheets[0].nodes;
+    expect(nodes.filter(isKnownNodeDoc).map(n => n.id)).toEqual(['n1', 'n2', 'n3', 'n4']);
+    expect(r.manifest.sources.filter(isKnownSourceDoc).map(s => s.id)).toEqual([
+      'src-1',
+      'src-2',
+      'src-3',
+    ]);
+    expect(r.manifest.sources.filter(isEmbedded).map(s => s.id)).toEqual(['src-3']);
+  });
+
+  test('writes back what it read, unknown fields, nodes and sources included', () => {
+    const r = parseManifest(JSON.stringify(sample()));
+    if (!r.success) throw new Error('refused');
+    const again = JSON.parse(serializeManifest(r.manifest)) as unknown;
+    expect(again).toEqual(sample());
+  });
+
+  test('a round trip through the text is stable', () => {
+    const r1 = parseManifest(serializeManifest(createManifest('doc-a')));
+    if (!r1.success) throw new Error('refused');
+    const text = serializeManifest(r1.manifest);
+    const r2 = parseManifest(text);
+    if (!r2.success) throw new Error('refused');
+    expect(serializeManifest(r2.manifest)).toBe(text);
+    expect(text).toContain('\n  "tool": "bitsmixer"');
+  });
+
+  test('a newer version is refused with its number', () => {
+    const r = parseManifest({ ...sample(), version: MANIFEST_VERSION + 1 });
+    expect(r).toEqual({ success: false, error: { code: 'newerVersion', version: 2 } });
+  });
+
+  test.each([
+    ['not JSON', '{', 'invalidJson'],
+    ['a Words document', '{"tool":"words","version":2,"sheets":[]}', 'invalidStructure'],
+    ['no version', '{"tool":"bitsmixer"}', 'invalidStructure'],
+    ['a version of 0', '{"tool":"bitsmixer","version":0}', 'invalidStructure'],
+    ['a fractional version', '{"tool":"bitsmixer","version":1.5}', 'invalidStructure'],
+    ['no sheets', '{"tool":"bitsmixer","version":1,"id":"d","sources":[]}', 'invalidStructure'],
+    ['nested past 64', '['.repeat(65) + ']'.repeat(65), 'tooDeep'],
+  ])('%s is refused (%s)', (_name, text, code) => {
+    const r = parseManifest(text);
+    expect(r.success).toBe(false);
+    if (!r.success) expect(r.error.code).toBe(code);
+  });
+
+  test('a known node or source with invalid fields fails the document, naming it', () => {
+    const bad = sample();
+    (bad.sheets as { nodes: Record<string, unknown>[] }[])[0].nodes[1].params = 'nope';
+    const r = parseManifest(bad);
+    expect(r.success).toBe(false);
+    if (!r.success && r.error.code === 'invalidValue') expect(r.error.where).toContain('node n2');
+
+    const bad2 = sample();
+    (bad2.sources as Record<string, unknown>[])[0].fingerprint = { size: 'big' };
+    const r2 = parseManifest(bad2);
+    expect(r2.success).toBe(false);
+    if (!r2.success && r2.error.code === 'invalidValue')
+      expect(r2.error.where).toBe('source src-1');
+  });
+
+  test('ids follow the engine rule, and are unique', () => {
+    const bad = sample();
+    (bad.sheets as { nodes: Record<string, unknown>[] }[])[0].nodes[0].id = 'has space';
+    expect(parseManifest(bad).success).toBe(false);
+    const dup = sample();
+    (dup.sources as Record<string, unknown>[])[1].id = 'src-1';
+    expect(parseManifest(dup).success).toBe(false);
+  });
+
+  test('edges to missing nodes are dropped, and a receiver keeps its first edge', () => {
+    const s = sample();
+    const sheet = (s.sheets as { edges: unknown[] }[])[0];
+    sheet.edges.push(
+      { from: { node: 'gone', port: 'out' }, to: { node: 'n2', port: 'iv' } },
+      { from: { node: 'n3', port: 'out' }, to: { node: 'n2', port: 'in' } }
+    );
+    const r = parseManifest(s);
+    if (!r.success) throw new Error('refused');
+    expect(r.manifest.sheets[0].edges).toHaveLength(3);
+  });
+
+  test('jsonDepth skips strings', () => {
+    expect(jsonDepth('{"a":"[[[[{{{{","b":[1,[2]]}')).toBe(3);
+    expect(jsonDepth('"\\"[[["')).toBe(0);
+  });
+
+  test('a new document is valid and has an id of the engine rule', () => {
+    const m = createManifest();
+    expect(m.id).toMatch(/^doc-[0-9a-f]{32}$/);
+    expect(parseManifest(serializeManifest(m)).success).toBe(true);
+  });
+});
+
+describe('detecting the tool on Open', () => {
+  const zipHead = (name: string, body: string, extra = 0): Uint8Array => {
+    const b = new Uint8Array(30 + name.length + extra + body.length);
+    b.set([0x50, 0x4b, 3, 4]);
+    b[26] = name.length;
+    b[28] = extra;
+    b.set(
+      [...name].map(c => c.charCodeAt(0)),
+      30
+    );
+    b.set(
+      [...body].map(c => c.charCodeAt(0)),
+      30 + name.length + extra
+    );
+    return b;
+  };
+  test('a BitsMixer container', () => {
+    const head = zipHead('mimetype', BITSMIXER_MIMETYPE);
+    expect(head.length).toBe(DETECT_BYTES);
+    expect(detectFileKind(head)).toBe('bitsmixer');
+  });
+  test('another ZIP is neither', () => {
+    expect(detectFileKind(zipHead('mimetype', 'application/epub+zip...........'))).toBe('unknown');
+    expect(detectFileKind(zipHead('word/doc', BITSMIXER_MIMETYPE))).toBe('unknown');
+    expect(detectFileKind(zipHead('mimetype', BITSMIXER_MIMETYPE, 4))).toBe('unknown');
+  });
+  test('a Words document: { after whitespace or a BOM', () => {
+    const enc = (s: string) => new TextEncoder().encode(s);
+    expect(detectFileKind(enc('{"tool":"words"'))).toBe('words');
+    expect(detectFileKind(enc('\r\n  {'))).toBe('words');
+    expect(detectFileKind(new Uint8Array([0xef, 0xbb, 0xbf, 0x7b]))).toBe('words');
+    expect(detectFileKind(enc('hello'))).toBe('unknown');
+    expect(detectFileKind(new Uint8Array())).toBe('unknown');
+  });
+});

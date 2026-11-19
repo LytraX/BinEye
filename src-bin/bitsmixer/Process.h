@@ -81,6 +81,11 @@ struct OpenedFile {
     std::string stamp;
 };
 bool openForEngine(const std::string& utf8Path, OpenedFile& f, std::string& error);
+// A document's file (task 112): read and written by the engine's container. `create` makes it (or
+// empties it); otherwise an existing regular file, opened read-only when it can't be written
+// (`writable` says which). Windows shares it for reading and deleting only: no other writer.
+bool openDocForEngine(const std::string& utf8Path, bool create, OpenedFile& f, bool& writable,
+                      std::string& error);
 void closeOpened(OpenedFile& f);
 
 } // namespace bmhost

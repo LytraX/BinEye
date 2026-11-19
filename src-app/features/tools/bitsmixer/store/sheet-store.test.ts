@@ -1,6 +1,21 @@
 import { useSheetStore } from './sheet-store';
 import { useEngineStore } from './engine-store';
 import { missingInput } from './ports';
+import { useSourceStore } from './source-store';
+
+/** A source with a picked file's value, set on a file node */
+function setFile(node: string, file: string, size: number) {
+  const sources = useSourceStore.getState();
+  const id = sources.newId();
+  sources.put(id, {
+    ref: { id, kind: 'file', kindVersion: 1, mode: 'linked', name: file, fingerprint: { size } },
+    state: 'ready',
+    value: { file },
+    size,
+  });
+  useSheetStore.getState().setSource(node, id);
+  return id;
+}
 
 const B64 = 'encode.base64.decode';
 const AES = 'cipher.aes.cbc-decrypt';
@@ -8,6 +23,7 @@ const AES = 'cipher.aes.cbc-decrypt';
 beforeEach(() => {
   useSheetStore.getState().reset();
   useEngineStore.getState().reset();
+  useSourceStore.getState().reset();
 });
 
 function add(node: Parameters<ReturnType<typeof useSheetStore.getState>['addNode']>[0]) {
@@ -29,7 +45,7 @@ describe('the sheet store', () => {
         padding: 'pkcs7',
       },
     });
-    expect(s.nodes.find(n => n.id === f)).toMatchObject({ kind: 'file', file: null });
+    expect(s.nodes.find(n => n.id === f)).toMatchObject({ kind: 'file', source: null });
     expect(s.nodes.find(n => n.id === m)).toMatchObject({ width: 560, height: 320 });
     expect(s.zStack).toEqual([a, f, m]);
     s.bringToFront(a);
@@ -86,7 +102,7 @@ describe('the sheet store', () => {
     s.setParam(a, 'padding', 'none');
     s.setBytesForm(a, 'key', 'text');
     s.setAdvanced(a, true);
-    s.setFile(f, { ref: 'f1', name: 'x.bin', size: 10 });
+    const src = setFile(f, 'f1', 10);
     s.resizeNode(m, 100, 50);
     const after = useSheetStore.getState();
     expect(after.nodes.find(n => n.id === a)).toMatchObject({
@@ -94,9 +110,35 @@ describe('the sheet store', () => {
       forms: { key: 'text' },
       advanced: true,
     });
-    expect(after.nodes.find(n => n.id === f)).toMatchObject({ file: { ref: 'f1', size: 10 } });
+    expect(after.nodes.find(n => n.id === f)).toMatchObject({ source: src });
     // Never under the monitor's smallest size
     expect(after.nodes.find(n => n.id === m)).toMatchObject({ width: 420, height: 160 });
+  });
+});
+
+describe('sources of file and input nodes', () => {
+  it('an input node gets an empty inline data source; removing the node removes it', () => {
+    const i = add({ kind: 'input' });
+    const node = useSheetStore.getState().nodes.find(n => n.id === i);
+    expect(node).toMatchObject({ kind: 'input' });
+    const id = node && node.kind === 'input' ? node.source : '';
+    expect(useSourceStore.getState().sources[id]).toMatchObject({
+      ref: { kind: 'data', mode: 'inline', value: '' },
+      value: { hex: '' },
+    });
+    useSheetStore.getState().removeNode(i);
+    expect(useSourceStore.getState().sources[id]).toBeUndefined();
+  });
+
+  it('a source another node still reads stays', () => {
+    const f = add({ kind: 'file' });
+    const g = add({ kind: 'file' });
+    const id = setFile(f, 'f1', 1);
+    useSheetStore.getState().setSource(g, id);
+    useSheetStore.getState().removeNode(f);
+    expect(useSourceStore.getState().sources[id]).toBeDefined();
+    useSheetStore.getState().setSource(g, null);
+    expect(useSourceStore.getState().sources[id]).toBeUndefined();
   });
 });
 
@@ -113,7 +155,7 @@ describe('missingInput: no input is told by the sheet', () => {
     // The file node has no file yet: nothing after it has a value
     expect(missingInput(useSheetStore.getState(), b)).toBe('in');
     expect(missingInput(useSheetStore.getState(), m)).toBe('in');
-    s.setFile(f, { ref: 'f1', name: 'a', size: 1 });
+    setFile(f, 'f1', 1);
     expect(missingInput(useSheetStore.getState(), b)).toBeNull();
     expect(missingInput(useSheetStore.getState(), m)).toBeNull();
   });
@@ -122,7 +164,7 @@ describe('missingInput: no input is told by the sheet', () => {
     const f = add({ kind: 'file' });
     const a = add({ kind: 'op', op: AES });
     const s = useSheetStore.getState();
-    s.setFile(f, { ref: 'f1', name: 'a', size: 1 });
+    setFile(f, 'f1', 1);
     s.connect({ node: f, port: 'out' }, { node: a, port: 'in' });
     expect(missingInput(useSheetStore.getState(), a)).toBeNull();
   });

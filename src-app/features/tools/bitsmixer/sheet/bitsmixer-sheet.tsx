@@ -23,6 +23,8 @@ import { useSheetStore } from '../store/sheet-store';
 import type { BmUiNode } from '../store/types';
 import { OpNode } from '../nodes/op-node';
 import { FileNode } from '../nodes/file-node';
+import { InputNode } from '../nodes/input-node';
+import { OpaqueFrame } from '../nodes/opaque-node';
 import { HexMonitorNode } from '../nodes/hex-monitor-node';
 import { nodeAccent } from '../nodes/node-look';
 import { estimatedSize } from './placement';
@@ -153,6 +155,10 @@ export function BitsMixerSheet() {
         return <OpNode key={node.id} {...common} node={node} />;
       case 'file':
         return <FileNode key={node.id} {...common} node={node} />;
+      case 'input':
+        return <InputNode key={node.id} {...common} node={node} />;
+      case 'opaque':
+        return <OpaqueFrame key={node.id} {...common} node={node} />;
       case 'monitor.hex':
         return <HexMonitorNode key={node.id} {...common} node={node} />;
     }
@@ -182,7 +188,7 @@ export function BitsMixerSheet() {
           { kind: 'file' },
           { x: Math.round(at.x - 40), y: Math.round(at.y - 12 + i * 150) }
         );
-      void openFileInto(id, file, file.name);
+      void openFileInto(id, { source: file, name: file.name });
     });
   };
 

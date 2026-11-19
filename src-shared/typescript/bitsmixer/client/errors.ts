@@ -19,7 +19,9 @@ export type BmErrorCode =
   /** The route doesn't work here (no SharedBuffer API, no host) */
   | 'unavailable'
   /** The route failed on its own (a fetch that failed, a reply that isn't one) */
-  | 'transport';
+  | 'transport'
+  /** A document's container refused (DOCUMENT.md, "Errors"): `reason` is its code */
+  | 'document';
 
 export class BmError extends Error {
   readonly code: BmErrorCode;
@@ -28,8 +30,8 @@ export class BmError extends Error {
   readonly values?: Record<string, string>;
   /** The node the error came from */
   readonly node?: string;
-  /** For engine-gone: why */
-  readonly reason?: BmGoneReason;
+  /** For engine-gone: why; for a document: the container's code (notBitsMixer, badName, ...) */
+  readonly reason?: BmGoneReason | string;
 
   constructor(
     code: BmErrorCode,
@@ -38,7 +40,7 @@ export class BmError extends Error {
       key?: string;
       values?: Record<string, string>;
       node?: string;
-      reason?: BmGoneReason;
+      reason?: BmGoneReason | string;
     } = {}
   ) {
     super(message);
@@ -61,8 +63,11 @@ const HOST_CODES: Record<string, BmErrorCode> = {
   'too-large': 'bad-command',
   'not-approved': 'refused',
   'open-failed': 'refused',
+  'not-found': 'refused',
+  failed: 'refused',
   unavailable: 'unavailable',
   protocol: 'engine-gone',
+  document: 'document',
 };
 
 /** The error a reply stands for, or null when it's a value */
@@ -79,7 +84,8 @@ export function errorOfReply(reply: BmPieceReply | Record<string, unknown>): BmE
         key: e.key,
         values: e.values,
         node: e.node,
-        reason: e.reason,
+        // A host's refusal keeps its own code (not-approved, not-found, ...) as the reason
+        reason: e.reason ?? (code === 'engine-gone' ? undefined : e.code),
       }
     );
   }

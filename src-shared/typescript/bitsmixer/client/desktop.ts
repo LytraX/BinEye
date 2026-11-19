@@ -9,7 +9,14 @@
  */
 import { BmError, errorOfReply } from './errors';
 import { MAX_SCHEME_PIECE, SlotPool, parseFramedBody, windowUrl } from './framing';
-import type { BmEngineEvent, BmFileRef, BmPieceReply, BmPieceRequest, BmTransport } from './types';
+import type {
+  BmEngineEvent,
+  BmFileRef,
+  BmOpenOptions,
+  BmPieceReply,
+  BmPieceRequest,
+  BmTransport,
+} from './types';
 
 type Json = Record<string, unknown>;
 
@@ -20,6 +27,12 @@ export interface BmHostWindow {
   __bmRead?(req: Json): Promise<BmPieceReply>;
   __bmCancel(rid: number): Promise<Json>;
   __bmOpenFile(path: string): Promise<Json>;
+  /**
+   * Documents' files (task 112, HOST.md "Documents"): { op: "open", path, writable, create },
+   * { op: "work", doc, create }, { op: "workList" }, { op: "workMeta", doc, meta },
+   * { op: "workRemove", doc }, { op: "close", file }
+   */
+  __bmDocFile?(req: Json): Promise<Json>;
   __bmSharedInit?(): Promise<Json>;
   __bineyeBm?: { onEvent(e: BmEngineEvent): void };
   chrome?: {
@@ -81,11 +94,17 @@ abstract class DesktopTransport implements BmTransport {
     return this.hub.add(listener);
   }
 
-  async openFile(path: string): Promise<BmFileRef> {
-    const r = await this.win.__bmOpenFile(path);
+  async openFile(path: string, options: BmOpenOptions = {}): Promise<BmFileRef> {
+    const r = options.writable
+      ? await docFile(this.win, { op: 'open', path, writable: true })
+      : await this.win.__bmOpenFile(path);
     const err = errorOfReply(r);
     if (err) throw err;
-    return { file: String(r.file), size: Number(r.size) };
+    return { file: String(r.file), size: Number(r.size), writable: r.writable === true };
+  }
+
+  async closeFile(file: string): Promise<void> {
+    await docFile(this.win, { op: 'close', file });
   }
 
   dispose(): void {
@@ -171,6 +190,16 @@ export class SchemeTransport extends DesktopTransport {
       throw new BmError('transport', String(error));
     }
   }
+}
+
+/** A document file operation of the desktop host (`__bmDocFile`); its error thrown as BmError */
+export async function docFile(win: unknown, req: Json): Promise<Json> {
+  const w = win as BmHostWindow;
+  if (!w.__bmDocFile) throw new BmError('unavailable', 'this desktop host opens no documents');
+  const r = await w.__bmDocFile(req);
+  const err = errorOfReply(r);
+  if (err) throw err;
+  return r;
 }
 
 /** The transport of the desktop host this page runs in */

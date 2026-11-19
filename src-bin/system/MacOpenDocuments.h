@@ -30,6 +30,9 @@
 #include "CliArgs.h"
 #include "../infrastructure/Console.h"
 #include "../utils/JsUtils.h"
+#ifdef BINEYE_HAS_ENGINE
+#include "../bitsmixer/Bindings.h"
+#endif
 
 #ifdef __APPLE__
 
@@ -128,6 +131,10 @@ inline void attemptDelivery(unsigned long generation, int attempt) {
         return;
     }
 
+#ifdef BINEYE_HAS_ENGINE
+    // The user handed this file over (the Finder): a BitsMixer document may be opened from it
+    BitsMixerBindings::approveHandedFile(path);
+#endif
     NSString* js = [NSString stringWithUTF8String:openFileJs(path).c_str()];
     [webView evaluateJavaScript:js
               completionHandler:^(id result, NSError* error) {

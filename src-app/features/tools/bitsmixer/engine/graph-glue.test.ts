@@ -1,6 +1,14 @@
-import type { BmGraph } from '@shared/bitsmixer/client/types';
+import type { BmGraph, BmInputValue } from '@shared/bitsmixer/client/types';
 import type { BmSheet } from '../store/types';
-import { applyEdit, diffGraphs, projectGraph } from './graph-glue';
+import { applyEdit, diffGraphs, projectGraph as project } from './graph-glue';
+
+/** The sources' values, as the source store would give them */
+const VALUES: Record<string, BmInputValue> = {
+  s1: { file: 'f1' },
+  s2: { file: 'f2' },
+  s3: { entry: { doc: 'work-1', name: 'sources/s3/1.bin', mask: '00'.repeat(16) } },
+};
+const projectGraph = (s: BmSheet) => project(s, id => (id ? (VALUES[id] ?? null) : null));
 
 const B64 = 'encode.base64.decode';
 const AES = 'cipher.aes.cbc-decrypt';
@@ -8,7 +16,7 @@ const AES = 'cipher.aes.cbc-decrypt';
 function sheet(): BmSheet {
   return {
     nodes: [
-      { id: 'f', x: 0, y: 0, kind: 'file', file: { ref: 'f1', name: 'a.b64', size: 10 } },
+      { id: 'f', x: 0, y: 0, kind: 'file', source: 's1' },
       { id: 'b', x: 0, y: 0, kind: 'op', op: B64, params: { alphabet: 'standard' } },
       {
         id: 'a',
@@ -19,7 +27,7 @@ function sheet(): BmSheet {
         params: { key: { hex: '00' }, padding: 'pkcs7' },
       },
       { id: 'm', x: 0, y: 0, kind: 'monitor.hex', width: 1, height: 1 },
-      { id: 'e', x: 0, y: 0, kind: 'file', file: null },
+      { id: 'e', x: 0, y: 0, kind: 'file', source: null },
     ],
     edges: [
       { from: { node: 'f', port: 'out' }, to: { node: 'b', port: 'in' } },
@@ -47,9 +55,17 @@ describe('projectGraph', () => {
     ]);
   });
 
+  it('an embedded source is an input reading its entry; one without a value is left out', () => {
+    const s = sheet();
+    s.nodes[4] = { id: 'e', x: 0, y: 0, kind: 'input', source: 's3' };
+    expect(projectGraph(s).nodes.e).toEqual({ type: 'input', value: VALUES.s3 });
+    s.nodes[4] = { id: 'e', x: 0, y: 0, kind: 'input', source: 'nothing' };
+    expect(projectGraph(s).nodes.e).toBeUndefined();
+  });
+
   it('a wired parameter is a wire into the parameter', () => {
     const s = sheet();
-    s.nodes[4] = { id: 'e', x: 0, y: 0, kind: 'file', file: { ref: 'f2', name: 'key', size: 16 } };
+    s.nodes[4] = { id: 'e', x: 0, y: 0, kind: 'file', source: 's2' };
     expect(projectGraph(s).wires).toContainEqual({ from: 'e.out', to: 'a.key' });
   });
 });

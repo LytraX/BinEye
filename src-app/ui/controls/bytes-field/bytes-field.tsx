@@ -31,6 +31,13 @@ export interface BytesFieldProps {
   wired?: { size: number | null } | null;
   /** The field's name, for its accessible label and the editor */
   label: string;
+  /**
+   * `inline` (a parameter's value, right-aligned, a frame only on hover) or `well` (a value that is
+   * the node itself, an input's: a visible field, left-aligned, several lines)
+   */
+  variant?: 'inline' | 'well';
+  /** The text an empty value shows (the controls' own by default) */
+  emptyText?: string;
   onChange: (hex: string) => void;
   onFormChange: (form: BytesFieldForm) => void;
 }
@@ -50,6 +57,8 @@ export const BytesField: React.FC<BytesFieldProps> = ({
   constraint,
   wired = null,
   label,
+  variant = 'inline',
+  emptyText,
   onChange,
   onFormChange,
 }) => {
@@ -96,7 +105,12 @@ export const BytesField: React.FC<BytesFieldProps> = ({
         tabIndex={disabled ? -1 : 0}
         aria-label={label}
         aria-disabled={disabled}
-        className={cc([styles.view, disabled && styles.disabled, form === 'text' && styles.text])}
+        className={cc([
+          styles.view,
+          variant === 'well' && styles.well,
+          disabled && styles.disabled,
+          form === 'text' && styles.text,
+        ])}
         onClick={edit}
         onKeyDown={e => {
           if (e.key === 'Enter' || e.key === ' ') {
@@ -106,7 +120,7 @@ export const BytesField: React.FC<BytesFieldProps> = ({
         }}
       >
         {hex.length === 0 && !wired ? (
-          <span className={styles.empty}>{t('controls.bytesField.empty')}</span>
+          <span className={styles.empty}>{emptyText ?? t('controls.bytesField.empty')}</span>
         ) : (
           <>
             {text}

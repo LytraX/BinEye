@@ -13,6 +13,8 @@
 //   __bmRead(req)         E only: { rid, node, port, offset, length, priority, pin, dst, cap }
 //   __bmCancel(rid)       the page's request id
 //   __bmOpenFile(path)    a file the user picked (the open dialog), opened for the engine
+//   __bmDocFile(req)      documents' files (task 112): an approved path read and written by the
+//                         engine's container, the working copies in the app data folder
 //   __bmSharedInit()      E only: posts the SharedBuffer to the page
 //   __bmTest(op)          the self-test only (BinEye --bm-selftest)
 // Events come as window.__bineyeBm.onEvent({ event: "engine" | "status", ... }).
@@ -51,5 +53,9 @@ void setTestHandler(TestHandler handler);
 
 // A path the open dialog returned, from the dialog's JSON result ({ success, path })
 void approvePickedFile(const std::string& dialogResultJson);
+// A path the save dialog returned (a document may be written there)
+void approveSaveTarget(const std::string& dialogResultJson);
+// A file the user handed over another way (the command line, a double-click, the Finder)
+void approveHandedFile(const std::string& path);
 
 } // namespace BitsMixerBindings

@@ -14,9 +14,13 @@ export interface BmLimits {
   time?: number | null;
 }
 
-/** An input's value: a file the host opened ({ file: id }), or a small value inline */
+/**
+ * An input's value: a file the host opened ({ file: id }), an entry of an open document's
+ * container ({ entry }: an embedded source, unmasked as it's read), or a small value inline
+ */
 export type BmInputValue =
   | { file: string; valueType?: 'bytes' | 'text' }
+  | { entry: { doc: string; name: string; mask?: string | null }; valueType?: 'bytes' | 'text' }
   | { text: string; valueType?: 'bytes' | 'text' }
   | { hex: string; valueType?: 'bytes' | 'text' };
 
@@ -155,6 +159,61 @@ export type BmFileSource = Blob | FileSystemFileHandle;
 export interface BmFileRef {
   file: string;
   size: number;
+  /** Opened for writing too: it can hold a document's container */
+  writable?: boolean;
+}
+
+/** Opening a file: `writable` for a document's container (a working copy, the user's sheet) */
+export interface BmOpenOptions {
+  writable?: boolean;
+}
+
+// ---- documents (task 112, DOCUMENT.md) -------------------------------------------------------
+
+export interface BmDocEntry {
+  name: string;
+  size: number;
+  crc: number;
+  /** Stored and not encrypted: readable as data */
+  plain: boolean;
+}
+
+export interface BmDocInfo {
+  entries: BmDocEntry[];
+  fileSize: number;
+  /** Bytes no live entry or the directory uses */
+  dead: number;
+}
+
+export interface BmDocOpened extends BmDocInfo {
+  manifest: string;
+  /** Bytes past the last commit (a torn save) */
+  torn: number;
+  /** A writable open cut them off */
+  truncated: boolean;
+  ms: number;
+}
+
+/** A new entry: its bytes from a file the engine has, another container's entry, or inline */
+export interface BmDocAdd {
+  name: string;
+  from: { file: string } | { doc: string; entry: string } | { hex: string } | { text: string };
+  /** The mask's seed (32 hex digits); none: stored as it is */
+  mask?: string | null;
+}
+
+export interface BmDocSaveSpec {
+  manifest: string;
+  add?: BmDocAdd[];
+  drop?: string[];
+}
+
+export interface BmDocSaved {
+  written: number;
+  fileSize: number;
+  dead: number;
+  entries: { name: string; size: number; crc: number; blake3?: string }[];
+  ms: number;
 }
 
 /** One window as a transport carries it: at most transport.maxPiece bytes */
@@ -182,7 +241,7 @@ export interface BmPieceReply {
     values?: Record<string, string>;
     node?: string;
     message?: string;
-    reason?: BmGoneReason;
+    reason?: BmGoneReason | string;
   };
 }
 
@@ -204,6 +263,8 @@ export interface BmTransport {
    * Opens a file the user picked: a path on the desktop (its host approved it in the open dialog),
    * a File or an OPFS file handle on the web (task 109: the web has no paths)
    */
-  openFile?(source: string | BmFileSource): Promise<BmFileRef>;
+  openFile?(source: string | BmFileSource, options?: BmOpenOptions): Promise<BmFileRef>;
+  /** Forgets a file the transport opened: the engine closes it */
+  closeFile?(file: string): Promise<void>;
   dispose(): void;
 }
