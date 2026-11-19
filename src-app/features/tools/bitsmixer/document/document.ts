@@ -15,6 +15,10 @@
  *     (Chromium's File System Access API) or downloads it (Firefox, Safari). Its working copy
  *     always holds everything: a picked File can't be read again after a reload.
  * - Embedded bytes go from the engine's files into the containers: they never cross to the page.
+ * - A large Input value's edits are a patch over its entry (task 115), kept in the manifest and
+ *   read in place by the engine. The fold writes the patched value into a new entry, in the
+ *   engine: when the patch passes 4 KiB of bytes (or 1024 pieces), and at every Save and Save As,
+ *   so a saved file never has a patch.
  * - Reopening the app opens the session's document again: its working copy when it has changes,
  *   else (the desktop) its file.
  *
@@ -46,7 +50,19 @@ import { isVSCode } from '@utils/system';
 import { runtime } from '../engine/runtime';
 import { useSheetStore } from '../store/sheet-store';
 import { useSourceStore, type SourceRuntime } from '../store/source-store';
-import { bytesToHex, inlineBytes, lookOf } from '../input-editor/input-value';
+import {
+  bytesToHex,
+  inlineBytes,
+  lookOf,
+  patchOfRef,
+  refWithPatch,
+} from '../input-editor/input-value';
+import {
+  PATCH_MAX_BYTES,
+  patchByteCount,
+  splitPatch,
+  type PatchPiece,
+} from '../input-editor/patched-bytes';
 import { fromManifest, toManifest } from './manifest-glue';
 import { UNTITLED, useDocStore } from './doc-store';
 import { OtherDocument, reopenReason } from './reopen-reason';
@@ -94,6 +110,39 @@ interface PendingEmbed {
   entry: string;
   from: BmDocAdd['from'];
   mask: string | null;
+  /**
+   * A source moved into the entry by the write (typed bytes past 4 KiB, a fold): its reference
+   * when the write began. Changed since (an edit meanwhile), the source keeps its own and the
+   * entry isn't used
+   */
+  before?: SourceDoc;
+}
+
+/** A patch is folded into a new entry past this many bytes (the line of inline typed bytes) */
+export const FOLD_BYTES = INLINE_MAX_BYTES;
+/** ... or past this many pieces (deletes alone add no bytes, but each piece is manifest text) */
+export const FOLD_PIECES = 1024;
+
+/** Whether a patch is due to be folded at the document's next write */
+export function foldDue(patch: readonly PatchPiece[]): boolean {
+  return patchByteCount(patch) > FOLD_BYTES || patch.length > FOLD_PIECES;
+}
+
+/**
+ * The Input editors' commits that wait on their delay: made before the document reads the
+ * sources, so a fold or a save never leaves an edit behind (use-input-bytes registers them)
+ */
+const inputFlushers = new Set<() => void>();
+
+export function onInputFlush(fn: () => void): () => void {
+  inputFlushers.add(fn);
+  return () => {
+    inputFlushers.delete(fn);
+  };
+}
+
+function flushInputs(): void {
+  for (const fn of [...inputFlushers]) fn();
 }
 
 export function randomSeed(): string {
@@ -330,7 +379,10 @@ class Documents {
   private embeddedValue(src: EmbeddedSourceDoc): BmInputValue | null {
     const doc = this.homes.get(src.entry);
     if (!doc) return null;
-    return { entry: { doc, name: src.entry, mask: src.masking?.seed ?? null } };
+    const value = { entry: { doc, name: src.entry, mask: src.masking?.seed ?? null } };
+    // An Input's edits since the entry was written: read in place by the engine (task 115)
+    const patch = patchOfRef(src);
+    return patch.length ? { ...value, patch } : value;
   }
 
   /** A source's runtime from its reference: embedded and inline ones are ready (or damaged) */
@@ -461,8 +513,11 @@ class Documents {
     }
   }
 
-  /** The manifest of what's on screen now, and the entries it still needs written */
-  private current(): { manifest: ManifestDoc; add: BmDocAdd[] } {
+  /**
+   * The manifest of what's on screen now, and the entries it still needs written. `fold`: which
+   * patches are written applied into a new entry, those due (`foldDue`) or all (a save)
+   */
+  private current(fold: 'due' | 'all' = 'due'): { manifest: ManifestDoc; add: BmDocAdd[] } {
     const sources = useSourceStore.getState().sources;
     const add: BmDocAdd[] = [];
     const refs: SourceDoc[] = [];
@@ -482,6 +537,7 @@ class Documents {
           entry,
           from: { hex: bytesToHex(inlineBytes(ref) ?? new Uint8Array(0)) },
           mask: seed,
+          before: s.ref,
         });
         ref = {
           id,
@@ -497,6 +553,11 @@ class Documents {
           ...(ref.origin ? { origin: ref.origin } : {}),
         };
       }
+      // A patch over an entry, written applied into a new one (the fold, task 115)
+      const patch = patchOfRef(ref);
+      if (patch.length && (fold === 'all' || foldDue(patch))) {
+        ref = this.fold(id, s, ref, patch) ?? ref;
+      }
       refs.push(ref);
       const p = this.pending.get(id);
       if (p) add.push({ name: p.entry, from: p.from, mask: p.mask });
@@ -506,6 +567,65 @@ class Documents {
       manifest: toManifest(this.manifest, { nodes, edges, viewport, hideSpeedNotes }, refs),
       add,
     };
+  }
+
+  /**
+   * The fold of a source's patch (DOCUMENT.md, "The patch"): the engine writes the base with the
+   * patch applied into a new entry, which the source then names with no patch. The engine takes at
+   * most 1 MiB of a patch's bytes at once, so a larger patch is folded in steps: its first MiB now,
+   * the rest kept as a patch over the new entry for the next write. The base is what the engine
+   * reads now: the entry, or the picked file it isn't copied from yet.
+   */
+  private fold(
+    id: string,
+    s: SourceRuntime,
+    ref: SourceDoc,
+    patch: PatchPiece[]
+  ): SourceDoc | null {
+    const v = s.value;
+    let base: { doc: string; entry: string; mask: string | null } | { file: string } | null = null;
+    if (v && 'entry' in v)
+      base = { doc: v.entry.doc, entry: v.entry.name, mask: v.entry.mask ?? null };
+    else if (v && 'file' in v) base = { file: v.file };
+    if (!base || !isEmbedded(ref)) return null;
+    const { first, rest } = splitPatch(patch, PATCH_MAX_BYTES);
+    const entry = this.nextEntry(id);
+    const seed = this.maskEmbedded() ? randomSeed() : null;
+    const { content: _content, ...kept } = ref as EmbeddedSourceDoc & { content?: unknown };
+    void _content;
+    const next = refWithPatch(
+      { ...kept, entry, masking: seed ? { seed } : null } as SourceDoc,
+      rest,
+      ref.size
+    );
+    this.pending.set(id, { entry, from: { ...base, patch: first }, mask: seed, before: s.ref });
+    return next;
+  }
+
+  /** Whether any source still has a patch (a save folds them all first) */
+  private hasPatches(): boolean {
+    return Object.values(useSourceStore.getState().sources).some(s => patchOfRef(s.ref).length > 0);
+  }
+
+  /**
+   * Before a save: the editors' waiting edits committed, and every patch folded into an entry of
+   * the working copy (in steps for one past 1 MiB), so the saved file has none
+   */
+  private async foldAll(): Promise<void> {
+    flushInputs();
+    const patches = () =>
+      JSON.stringify(Object.values(useSourceStore.getState().sources).map(s => patchOfRef(s.ref)));
+    for (let k = 0; k < 64 && this.hasPatches(); k++) {
+      const before = patches();
+      await this.persist('all');
+      // Nothing written (no working copy here, the session waiting on the user): no use again
+      if (patches() === before) break;
+    }
+  }
+
+  /** Every patch folded now: Save the data as a file reads an entry whole */
+  foldPatches(): Promise<void> {
+    return this.run(() => this.foldAll());
   }
 
   /**
@@ -529,8 +649,10 @@ class Documents {
   }
 
   /** Writes the sheet and new entries into the working copy (made at the first change) */
-  private async persist(): Promise<void> {
+  private async persist(fold: 'due' | 'all' = 'due'): Promise<void> {
     if (this.reopenSession) return;
+    // An Input's edit waiting on its delay goes in first: a fold reads the patch it makes
+    flushInputs();
     const client = await this.client();
     if (!this.work) {
       const file = await this.workFile(true);
@@ -540,7 +662,7 @@ class Documents {
       this.work = { doc, file, writable: true };
       await this.noteWork();
     }
-    const { manifest, add } = this.current();
+    const { manifest, add } = this.current(fold);
     const t0 = performance.now();
     // VS Code: the working copy is the backup, so it names the file its other entries are in
     // (VSCODE.md, "Backups"); the field never reaches the user's file (`current()` drops it)
@@ -568,6 +690,14 @@ class Documents {
       },
     });
     this.writeSession();
+    // A patch past 1 MiB is folded in steps: what's left of it, still due, goes at the next write
+    const folded = add.some(a => 'patch' in a.from);
+    if (
+      folded &&
+      Object.values(useSourceStore.getState().sources).some(s => foldDue(patchOfRef(s.ref)))
+    ) {
+      this.changed();
+    }
   }
 
   /** Sources whose bytes just went into an entry: they read from it now, with their hash */
@@ -579,7 +709,18 @@ class Documents {
       const s = store.sources[id];
       if (!s) continue;
       const w = written.find(e => e.name === p.entry);
-      const ref = this.manifest.sources.find(x => x.id === id) ?? s.ref;
+      let ref: SourceDoc;
+      if (isEmbedded(s.ref) && s.ref.entry === p.entry) {
+        // The source names the entry already (a file embedded): its own reference, with the edits
+        // made since (task 115)
+        ref = s.ref;
+      } else if (p.before === undefined || s.ref === p.before) {
+        // Moved into the entry by this write (typed bytes past 4 KiB, a fold)
+        ref = this.manifest.sources.find(x => x.id === id) ?? s.ref;
+      } else {
+        // Changed while it was written (an edit): it keeps its own, the next write sees to it
+        continue;
+      }
       const withHash = w?.blake3 && isEmbedded(ref) ? { ...ref, content: w.blake3 } : ref;
       if (withHash !== ref) {
         this.manifest = {
@@ -651,8 +792,9 @@ class Documents {
   private async restore(): Promise<void> {
     this.reopenSession = null;
     useDocStore.getState().set({ reopen: null });
-    // The files a large Input's edits were written to (task 114) stay open for their session (the
-    // client's replay may name them); a new start removes the last session's
+    // Task 114 wrote a large Input's edits into files of the origin's (`edit-*.bin`); task 115's
+    // patch replaced them. This sweep removes what 114's builds left in a user's origin, and goes
+    // with BitsMixer's first release (no released build ever wrote them)
     if (this.host === 'web') await web.sweepEdits().catch(() => undefined);
     const session = this.readSession();
     if (!session) {
@@ -1057,6 +1199,7 @@ class Documents {
       // VS Code saves through its own commands (answerVscode)
       if (this.reopenSession || this.host === 'vscode') return;
       await this.persistNow();
+      await this.foldAll();
       if (this.host === 'desktop') {
         if (!this.base?.writable) return this.saveAsDesktop();
         return this.saveDesktop();
@@ -1070,6 +1213,7 @@ class Documents {
     return this.run(async () => {
       if (this.reopenSession || this.host === 'vscode') return;
       await this.persistNow();
+      await this.foldAll();
       return this.host === 'desktop' ? this.saveAsDesktop() : this.saveAsWeb();
     });
   }
@@ -1080,7 +1224,7 @@ class Documents {
     const client = await this.client();
     useDocStore.getState().set({ busy: 'saving', message: null });
     try {
-      const { manifest, add: waiting } = this.current();
+      const { manifest, add: waiting } = this.current('all');
       const info = await client.docInfo(base.doc);
       const inBase = new Set(info.entries.map(e => e.name));
       const add: BmDocAdd[] = [...waiting];
@@ -1166,7 +1310,7 @@ class Documents {
     } finally {
       this.loading--;
     }
-    const { manifest, add: waiting } = this.current();
+    const { manifest, add: waiting } = this.current('all');
     const from = this.base ?? this.work;
     if (!from) {
       // Nothing written yet: a working copy first, then compacted from it
@@ -1219,10 +1363,15 @@ class Documents {
     const h = await web.scratchHandle(scratch);
     const f = await client.openFile(h, { writable: true });
     const out = this.nextId('out');
-    const { manifest } = this.current();
+    // A patch made since the folds before the save is folded into the saved copy only: the
+    // working copy keeps it (its pending writes are this copy's, not the working copy's)
+    const waiting = new Map(this.pending);
+    const { manifest, add } = this.current('all');
+    this.pending = waiting;
     const info = await client.docInfo(work.doc);
     await client.docCompact(work.doc, out, f.file, {
       manifest: serializeManifest(manifest),
+      add,
       drop: this.unreferenced(
         info.entries.map(e => e.name),
         manifest
@@ -1595,9 +1744,10 @@ class Documents {
   }> {
     const t0 = performance.now();
     await this.persistNow();
+    await this.foldAll();
     const client = await this.client();
     if (!this.base && !this.work) await this.persist();
-    const { manifest, add: waiting } = this.current();
+    const { manifest, add: waiting } = this.current('all');
     const from = (this.base ?? this.work) as Container;
     const fromInfo = await client.docInfo(from.doc);
     const inFrom = new Set(fromInfo.entries.map(e => e.name));

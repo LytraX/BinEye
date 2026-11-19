@@ -75,6 +75,12 @@ export function isLinked(ref: SourceDoc): ref is LinkedFileDoc {
   return isKnownSourceDoc(ref) && ref.kind === 'file' && ref.mode === 'linked';
 }
 
+/** An Input's value with edits over its entry, not yet written into one (task 115) */
+function hasPatch(id: string): boolean {
+  const v = useSourceStore.getState().sources[id]?.value as { patch?: unknown[] } | null;
+  return !!v?.patch?.length;
+}
+
 function docs(): Promise<Documents> {
   return import('./document').then(m => m.documents);
 }
@@ -727,6 +733,8 @@ export async function embed(id: string): Promise<void> {
  * (the desktop's save dialog; the web's picker, or a download). Its path on the desktop.
  */
 export async function saveDataAs(id: string): Promise<string | null> {
+  // An Input's edits over its entry are written into a new one first (task 115)
+  if (hasPatch(id)) await (await docs()).foldPatches();
   const s = useSourceStore.getState().sources[id];
   if (!s || !isKnownSourceDoc(s.ref) || s.ref.mode !== 'embedded') return null;
   if (!s.value || !('entry' in s.value)) return null;
@@ -812,6 +820,7 @@ async function saveDataVscode(
 export async function linkInstead(id: string): Promise<void> {
   const d = await docs();
   if (d.host === 'vscode') {
+    if (hasPatch(id)) await d.foldPatches();
     const s = useSourceStore.getState().sources[id];
     if (!s || !s.value || !('entry' in s.value)) return;
     const { doc, name: entry, mask } = s.value.entry;

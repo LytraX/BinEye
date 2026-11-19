@@ -145,7 +145,7 @@ function TextEditorComponent({
     const next = e.target.value;
     setDraft(next);
     setTakeOver(true);
-    if (!bytes || value.readOnly || value.committing) return;
+    if (!bytes) return;
     const r = enc.encode(next);
     if (!r.ok) {
       const chars = [...new Set(r.unencodable.map(u => u.char))].slice(0, 5).join(' ');
@@ -172,7 +172,7 @@ function TextEditorComponent({
     e.stopPropagation();
   };
 
-  const readOnly = value.readOnly !== null || value.committing || !bytes;
+  const readOnly = !bytes;
 
   return (
     <div className={styles.textEditor} style={{ width }} onMouseDown={e => e.stopPropagation()}>

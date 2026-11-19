@@ -131,7 +131,7 @@ function HexEditorComponent({
   const scrollable = totalRows > rows;
   const canvasWidth = Math.max(1, width - SCROLLBAR_WIDTH);
   const shownFirst = clampFirstRow(firstRow, rows, totalRows);
-  const canEdit = value.readOnly === null && !value.committing && bytes !== null;
+  const canEdit = bytes !== null;
 
   useEffect(() => {
     value.setView(shownFirst, rows, rowBytes);

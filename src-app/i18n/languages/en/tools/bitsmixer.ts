@@ -84,9 +84,7 @@ export default {
       badText_other:
         '{{count}} bytes aren’t valid {{encoding}}: marked. Typing replaces the bytes with the text',
       cantHold: '{{encoding}} can’t hold {{chars}}: the value keeps its last bytes until it can',
-      writing: 'Writing the edit…',
-      largeReadOnly:
-        'Values over 1 MiB can’t be edited in the desktop app yet: shown here, edited on the web or in VS Code',
+      largeEdit: 'A large edit: the nodes after it follow once it’s written into the sheet',
       loading: 'Reading…',
       noValue: 'No value: the node’s status says why',
       resize: 'Drag to resize',

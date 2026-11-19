@@ -38,7 +38,10 @@ constexpr const char* kScheme = "bineye-bm";
 // - 1 (task 114): the bindings above, __bmDocFile's ops as task 113 fix 1 left them. A host
 //   without the field (before task 114) is older.
 // - 2 (task 114 fix 1): __bmReveal, and __bmDocFile's `known`.
-constexpr int kBindingsVersion = 2;
+// - 3 (task 115): no binding changed, but the engine the host runs takes a patched input
+//   ({ entry | file, patch }) and docSave's `add` from it; a page that sends one needs it, and an
+//   older app refuses it, so the page's check tells that app to rebuild.
+constexpr int kBindingsVersion = 3;
 
 struct Options {
     // The page origins allowed to use the scheme: the app's (the embedded server, or Vite's in a

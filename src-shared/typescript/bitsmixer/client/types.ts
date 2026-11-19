@@ -15,12 +15,27 @@ export interface BmLimits {
 }
 
 /**
+ * A piece of a patch (task 115; DOCUMENT.md, "The patch"): at `at` in the base, `delete` bytes
+ * removed and `hex`'s bytes put there. Sorted by `at`, not overlapping; at most 1 MiB of bytes.
+ */
+export interface BmPatchPiece {
+  at: number;
+  delete: number;
+  hex: string;
+}
+
+/**
  * An input's value: a file the host opened ({ file: id }), an entry of an open document's
- * container ({ entry }: an embedded source, unmasked as it's read), or a small value inline
+ * container ({ entry }: an embedded source, unmasked as it's read), either with a `patch` over it
+ * (read in place: an edit is the patch, not the value written again), or a small value inline
  */
 export type BmInputValue =
-  | { file: string; valueType?: 'bytes' | 'text' }
-  | { entry: { doc: string; name: string; mask?: string | null }; valueType?: 'bytes' | 'text' }
+  | { file: string; patch?: BmPatchPiece[]; valueType?: 'bytes' | 'text' }
+  | {
+      entry: { doc: string; name: string; mask?: string | null };
+      patch?: BmPatchPiece[];
+      valueType?: 'bytes' | 'text';
+    }
   | { text: string; valueType?: 'bytes' | 'text' }
   | { hex: string; valueType?: 'bytes' | 'text' };
 
@@ -197,7 +212,18 @@ export interface BmDocOpened extends BmDocInfo {
 /** A new entry: its bytes from a file the engine has, another container's entry, or inline */
 export interface BmDocAdd {
   name: string;
-  from: { file: string } | { doc: string; entry: string } | { hex: string } | { text: string };
+  /**
+   * Where the bytes come from: a file the host opened, another entry (copied as stored), typed
+   * bytes, or (task 115) a file or an entry with a patch over it, written applied (an entry read
+   * through its `mask`)
+   */
+  from:
+    | { file: string }
+    | { doc: string; entry: string }
+    | { hex: string }
+    | { text: string }
+    | { file: string; patch: BmPatchPiece[] }
+    | { doc: string; entry: string; mask?: string | null; patch: BmPatchPiece[] };
   /** The mask's seed (32 hex digits); none: stored as it is */
   mask?: string | null;
 }

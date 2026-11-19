@@ -1,4 +1,5 @@
 import {
+  embeddedDataVersion,
   BITSMIXER_MIMETYPE,
   DETECT_BYTES,
   MANIFEST_VERSION,
@@ -239,8 +240,8 @@ describe('the BitsMixer manifest', () => {
         entry: 'sources/src-9/1.bin',
         masking: null,
       },
-      // An embedded value has no version 2: a newer one stays opaque
-      { id: 'src-10', kind: 'data', kindVersion: 2, mode: 'embedded', size: 1, entry: 'x' },
+      // A version past 2 (an embedded value's 2 is a patch, task 115) stays opaque
+      { id: 'src-10', kind: 'data', kindVersion: 3, mode: 'embedded', size: 1, entry: 'x' },
     ];
     const r = parseManifest(JSON.stringify(m));
     if (!r.success) throw new Error(JSON.stringify(r.error));
@@ -324,6 +325,53 @@ describe('the BitsMixer manifest', () => {
       },
     ];
     expect(parseManifest(JSON.stringify(bad)).success).toBe(false);
+  });
+  test("an Input's patch over its entry (task 115): version 2, kept, and refused without it", () => {
+    const patched = {
+      id: 'src-11',
+      kind: 'data',
+      kindVersion: 2,
+      mode: 'embedded',
+      form: 'hex',
+      size: 10485761,
+      entry: 'sources/src-11/1.bin',
+      masking: { seed: '0123456789abcdef0123456789abcdef' },
+      patch: [
+        { at: 2, delete: 2, hex: '' },
+        { at: 5242880, delete: 1, hex: 'aa' },
+        { at: 10485758, delete: 0, hex: '010203' },
+      ],
+    };
+    const m = sample();
+    m.sources = [...(m.sources as unknown[]), patched];
+    const r = parseManifest(JSON.stringify(m));
+    if (!r.success) throw new Error(JSON.stringify(r.error));
+    const s = r.manifest.sources.find(x => x.id === 'src-11');
+    expect(s && isKnownSourceDoc(s)).toBe(true);
+    expect((s as { patch?: unknown[] }).patch).toHaveLength(3);
+    expect(JSON.parse(serializeManifest(r.manifest))).toEqual(m);
+    expect(embeddedDataVersion(patched.patch)).toBe(2);
+    expect(embeddedDataVersion([])).toBe(1);
+    expect(embeddedDataVersion(undefined)).toBe(1);
+    // A patch on version 1 (a reader without patches would read the entry without its edits), and
+    // a piece of the wrong shape, fail the document
+    for (const bad of [
+      { ...patched, kindVersion: 1 },
+      { ...patched, patch: [{ at: 1.5, delete: 0, hex: 'aa' }] },
+      { ...patched, patch: [{ at: 1, hex: 'aa' }] },
+    ]) {
+      const b = sample();
+      b.sources = [...(b.sources as unknown[]), bad];
+      expect(parseManifest(JSON.stringify(b)).success).toBe(false);
+    }
+    // A newer version of it (3) stays opaque: "needs a newer BinEye", written back as it was
+    const newer = sample();
+    newer.sources = [...(newer.sources as unknown[]), { ...patched, kindVersion: 3 }];
+    const rn = parseManifest(JSON.stringify(newer));
+    if (!rn.success) throw new Error(JSON.stringify(rn.error));
+    const o = rn.manifest.sources.find(x => x.id === 'src-11');
+    expect(o && isKnownSourceDoc(o)).toBe(false);
+    expect(JSON.parse(serializeManifest(rn.manifest))).toEqual(newer);
   });
 });
 

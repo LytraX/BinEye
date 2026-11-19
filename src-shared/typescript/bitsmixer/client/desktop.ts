@@ -56,9 +56,10 @@ export const SHARED_SLOT = 4 << 20;
 
 /**
  * The version of the host's bindings this page uses (HOST.md, "The page and the host"): the
- * host's `kBindingsVersion` (src-bin/bitsmixer/Bindings.h), raised with it
+ * host's `kBindingsVersion` (src-bin/bitsmixer/Bindings.h), raised with it. 3 (task 115): the
+ * host's engine takes a patched input, which this page sends for a large Input value's edits
  */
-export const BM_HOST_BINDINGS = 2;
+export const BM_HOST_BINDINGS = 3;
 
 /** How the host's bindings compare with this page's: the same, older (or without a version), newer */
 export type HostMatch = 'same' | 'older' | 'newer';

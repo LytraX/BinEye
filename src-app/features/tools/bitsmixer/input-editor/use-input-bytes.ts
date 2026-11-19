@@ -1,26 +1,30 @@
 /**
- * The Input node's bytes as its editor holds them (UI.md, "The Input node's editor"):
+ * The Input node's bytes as its editor holds them (UI.md, "The value the editor holds"):
  *
  * - **In memory**, up to 1 MiB: typed bytes from the manifest, or an entry (a loaded file, typed
  *   bytes past 4 KiB) read once from the engine. Each edit is committed to the source: at once up
  *   to 4 KiB, else 300 ms after the last one (the document's own delay), as hex the engine takes
  *   (`{ hex }`; past 4 KiB the document puts it in an entry).
  * - **In windows**, past 1 MiB (a loaded file, up to 16 MiB): the editor draws the engine's 64 KB
- *   windows of the node's value, as the hex view does, and edits are a patch over them
- *   (PatchedBytes). The patch is committed 300 ms after the last edit by writing the value into
- *   a file of the origin's private file system (the web, VS Code) that becomes the source's new
- *   entry, as *Load file…* does. The desktop host gives the page no such file, and its engine has
- *   no patched input: there a value this large is read-only (see the task's report).
+ *   windows of the node's value, as the hex view does, and its edits are a piece table over the
+ *   value's entry (PatchedBytes). 300 ms after the last edit they go to the engine as a **patch**
+ *   over the entry (`{ entry, patch }`, task 115): a few bytes sent, on every host the same. The
+ *   source keeps the patch in the manifest, and the document folds it into a new entry past 4 KiB
+ *   of edits and at every Save.
+ *
+ *   The windows are of the value the engine has, the patch it last accepted applied, so the editor
+ *   reads a base byte at its place in that value. It switches to a new patch's places only when
+ *   the windows are read again after the engine took it (their `epoch`), and keeps the base bytes
+ *   it has read meanwhile, so a commit never shows wrong or missing bytes.
  *
  * The editor never holds the value as text: hex is made only for the engine's `{ hex }` of a value
  * held in memory.
  */
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
-import { hasDesktopHost } from '@shared/bitsmixer/client/desktop';
+import i18n from 'i18next';
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
+import type { BmInputValue } from '@shared/bitsmixer/client/types';
 import { INLINE_MAX_BYTES, type SourceDoc } from '@shared/format/bitsmixer/manifest';
-import { isVSCode } from '@utils/system';
-import { documents } from '../document/document';
-import * as web from '../document/web-storage';
+import { documents, onInputFlush } from '../document/document';
 import { runtime } from '../engine/runtime';
 import { useHexWindows } from '../hex/use-hex-windows';
 import { ROW_BYTES, WINDOW_BYTES } from '../hex/hex-windows';
@@ -31,10 +35,22 @@ import {
   inlineBytes,
   inlineRef,
   loadedFrom,
+  patchOfRef,
+  refWithPatch,
+  valueWithPatch,
   withLook,
   type InputLook,
 } from './input-value';
-import { PatchedBytes } from './patched-bytes';
+import {
+  baseSizeOf,
+  baseStretches,
+  PATCH_MAX_BYTES,
+  patchByteCount,
+  PatchedBytes,
+  valueOffsetOf,
+  type BaseStretch,
+  type PatchPiece,
+} from './patched-bytes';
 
 /** Values up to this are edited in memory; larger ones in windows */
 export const MEMORY_EDIT_MAX = 1024 * 1024;
@@ -56,10 +72,6 @@ export interface InputBytes {
   version: number;
   /** Read in windows (a large value) */
   windowed: boolean;
-  /** Editing is off here: why (an i18n key), or null */
-  readOnly: string | null;
-  /** A large value's edit being written: edits wait */
-  committing: boolean;
   /** A commit failed: why, in words */
   failure: string | null;
   /** Call after editing `bytes`: commits now or soon */
@@ -79,6 +91,29 @@ interface Held {
   windowed: boolean;
   /** The reference this editor last wrote: a change to it from elsewhere takes the bytes again */
   own: SourceDoc | null;
+  // A large value's (windowed):
+  /** Its base's size (the entry's) */
+  baseSize?: number;
+  /** The engine value of its base, without a patch (JSON): which base the engine reads */
+  base?: string;
+  /** The patch last committed (or the one it started from) */
+  sent?: PatchPiece[];
+  /** Where the base's stretches are in the value the windows are of, and since which epoch */
+  shown?: { epoch: number; stretches: BaseStretch[] };
+  /** The base bytes read so far, by 4 KiB block: they never change for one base */
+  cache?: Map<number, { bytes: Uint8Array; known: Uint8Array }>;
+}
+
+/** The base's blocks the editor keeps (1 MiB): what's on screen, and around it */
+const CACHE_BLOCK = 4096;
+const CACHE_BLOCKS = 256;
+
+/** An engine value without its patch, as text: two values of one base compare equal */
+function baseKey(v: BmInputValue | null | undefined): string {
+  if (!v) return '';
+  const { patch: _patch, ...rest } = v as { patch?: unknown } & BmInputValue;
+  void _patch;
+  return JSON.stringify(rest);
 }
 
 /** A change the document makes to a reference without changing its bytes */
@@ -89,8 +124,17 @@ function sameBytes(own: SourceDoc | null, next: SourceDoc, size: number | null, 
   if (o.kind !== 'data' || n.kind !== 'data') return false;
   // Typed bytes past 4 KiB moved into an entry; an entry given its hash once written
   if (o.mode === 'inline' && n.mode === 'embedded') return size === held;
+  // The same entry: its hash once written, the patch this editor committed (task 115)
   if (o.mode === 'embedded' && n.mode === 'embedded') return o.entry === n.entry;
   return false;
+}
+
+/** Where the windows' value has the base's bytes: the engine's patch, when it reads this base */
+function placesOf(h: Held, nodeId: string): BaseStretch[] {
+  const ev = runtime.engineInput(nodeId);
+  const patch =
+    ev && baseKey(ev) === h.base ? ((ev as { patch?: PatchPiece[] }).patch ?? []) : (h.sent ?? []);
+  return baseStretches(h.baseSize ?? 0, patch);
 }
 
 export function useInputBytes(nodeId: string, sourceId: string, look: InputLook): InputBytes {
@@ -99,7 +143,6 @@ export function useInputBytes(nodeId: string, sourceId: string, look: InputLook)
   const [version, bump] = useReducer((v: number) => v + 1, 0);
   const held = useRef<Held | null>(null);
   const [loading, setLoading] = useState(false);
-  const [committing, setCommitting] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lookRef = useRef(look);
@@ -127,7 +170,11 @@ export function useInputBytes(nodeId: string, sourceId: string, look: InputLook)
     ref !== undefined &&
     h.windowed === windowed &&
     (ref === h.own || sameBytes(h.own, ref, src?.size ?? null, h.bytes.length));
-  if (h && keep && ref !== h.own) h.own = ref ?? null;
+  if (h && keep && ref !== h.own) {
+    h.own = ref ?? null;
+    // The same bytes from another base form (the picked file, then its entry once written)
+    if (h.windowed) h.base = baseKey(src?.value);
+  }
   if (!keep) {
     held.current = null;
     if (ready && ref && inline) {
@@ -142,18 +189,53 @@ export function useInputBytes(nodeId: string, sourceId: string, look: InputLook)
         };
       }
     } else if (ready && ref && windowed) {
-      held.current = {
+      // Over the entry, with the edits the source keeps (its patch) as the piece table's start
+      const patch = patchOfRef(ref);
+      const baseSize = baseSizeOf(size, patch);
+      const hh: Held = {
         sourceId,
         loads,
-        bytes: new PatchedBytes(size, i => {
-          const w = windowsRef.current.window(Math.floor(i / WINDOW_BYTES));
-          const k = i % WINDOW_BYTES;
-          return w && k < w.byteLength ? w[k] : undefined;
-        }),
+        bytes: PatchedBytes.of(new Uint8Array(0)),
         windowed: true,
         own: ref,
+        baseSize,
+        base: baseKey(src?.value),
+        sent: patch,
+        cache: new Map(),
       };
+      hh.shown = { epoch: windows.epoch, stretches: placesOf(hh, nodeId) };
+      hh.bytes = new PatchedBytes(baseSize, i => readBase(hh, i), patch);
+      held.current = hh;
     }
+  }
+  // The windows were read again (the engine took a new value): the base's places in it now
+  const hw = held.current;
+  if (hw?.windowed && hw.shown && hw.shown.epoch !== windows.epoch) {
+    hw.shown = { epoch: windows.epoch, stretches: placesOf(hw, nodeId) };
+  }
+
+  /** A base byte: kept from before, or read from the windows at its place in the value */
+  function readBase(hh: Held, i: number): number | undefined {
+    const block = Math.floor(i / CACHE_BLOCK);
+    const k = i % CACHE_BLOCK;
+    const cache = hh.cache as Map<number, { bytes: Uint8Array; known: Uint8Array }>;
+    const c = cache.get(block);
+    if (c && c.known[k]) return c.bytes[k];
+    const v = valueOffsetOf(hh.shown?.stretches ?? [], i);
+    if (v === undefined) return undefined;
+    const w = windowsRef.current.window(Math.floor(v / WINDOW_BYTES));
+    const j = v % WINDOW_BYTES;
+    if (!w || j >= w.byteLength) return undefined;
+    const b = w[j];
+    let e = c;
+    if (!e) {
+      e = { bytes: new Uint8Array(CACHE_BLOCK), known: new Uint8Array(CACHE_BLOCK) };
+      cache.set(block, e);
+      if (cache.size > CACHE_BLOCKS) cache.delete(cache.keys().next().value as number);
+    }
+    e.bytes[k] = b;
+    e.known[k] = 1;
+    return b;
   }
 
   // An entry up to 1 MiB: read whole, once, into memory
@@ -213,67 +295,41 @@ export function useInputBytes(nodeId: string, sourceId: string, look: InputLook)
     });
   }, [sourceId]);
 
-  const commitWindowed = useCallback(async () => {
+  /**
+   * A large value's edits to the engine: the piece table as a patch over the entry, in the
+   * source's reference (the manifest keeps it) and in its value (`{ entry, patch }`)
+   */
+  const commitWindowed = useCallback(() => {
     const hh = held.current;
-    if (!hh || !hh.windowed || !hh.bytes.modified) return;
-    setCommitting(true);
-    setFailure(null);
-    try {
-      const client = await runtime.ensureClient();
-      const name = `edit-${documents.docId}-${sourceId}-${Date.now().toString(36)}.bin`;
-      const handle = isVSCode ? await web.editorHandle(name, true) : await web.scratchHandle(name);
-      if (!handle) throw new Error('no file for the edit');
-      const out = await (
-        handle as FileSystemFileHandle & {
-          createWritable(): Promise<FileSystemWritableFileStream>;
-        }
-      ).createWritable();
-      try {
-        for (const seg of hh.bytes.segments()) {
-          if (seg.from === 'add') {
-            await out.write(seg.bytes as Uint8Array<ArrayBuffer>);
-            continue;
-          }
-          // The unchanged stretches come from the engine, a MiB at a time, never all at once
-          for (let off = seg.start; off < seg.start + seg.length; off += MEMORY_EDIT_MAX) {
-            const len = Math.min(MEMORY_EDIT_MAX, seg.start + seg.length - off);
-            const w = await client.request(nodeId, undefined, off, len, { priority: 5 }).result;
-            if (w.bytes.byteLength < len) throw new Error('the value ended early');
-            await out.write(w.bytes.subarray(0, len) as Uint8Array<ArrayBuffer>);
-          }
-        }
-      } finally {
-        await out.close();
-      }
-      const opened = await client.openFile(handle);
-      const store = useSourceStore.getState();
-      const cur = store.sources[sourceId];
-      const shown = (cur?.ref as { name?: string | null } | undefined)?.name ?? 'edited';
-      const runtimeOf = documents.embedFile(sourceId, opened.file, shown, opened.size, 'data');
-      // Still the loaded file's value, edited: its origin stays
-      const from = loadedFrom(cur?.ref);
-      const next = withLook(
-        from.origin
-          ? ({ ...runtimeOf.ref, origin: from.origin } as typeof runtimeOf.ref)
-          : runtimeOf.ref,
-        lookRef.current
-      );
-      // The new value is the base now: its windows are read again, with no patch over them
-      held.current = null;
-      store.put(sourceId, { ...runtimeOf, ref: next });
-    } catch (error) {
-      setFailure(error instanceof Error ? error.message : String(error));
-    } finally {
-      setCommitting(false);
-      bump();
-    }
-  }, [nodeId, sourceId]);
+    if (!hh || !hh.windowed) return;
+    const store = useSourceStore.getState();
+    const cur = store.sources[sourceId];
+    if (!cur || !cur.value) return;
+    const patch = hh.bytes.toPatch();
+    if (JSON.stringify(patch) === JSON.stringify(patchOfRef(cur.ref))) return;
+    // Past the engine's limit (a paste of MiBs) the engine keeps the value it has until the
+    // document folds the patch, at its next write, in steps
+    setFailure(
+      patchByteCount(patch) > PATCH_MAX_BYTES
+        ? i18n.t('tools.bitsmixer.nodes.input.largeEdit')
+        : null
+    );
+    const next = refWithPatch(cur.ref, patch, hh.bytes.length);
+    hh.own = next;
+    hh.sent = patch;
+    store.put(sourceId, {
+      ...cur,
+      ref: next,
+      value: valueWithPatch(cur.value, patch),
+      size: hh.bytes.length,
+    });
+  }, [sourceId]);
 
   const flush = useCallback(() => {
     if (timer.current) {
       clearTimeout(timer.current);
       timer.current = null;
-      if (held.current?.windowed) void commitWindowed();
+      if (held.current?.windowed) commitWindowed();
       else commitMemory();
     }
   }, [commitMemory, commitWindowed]);
@@ -291,13 +347,20 @@ export function useInputBytes(nodeId: string, sourceId: string, look: InputLook)
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => {
       timer.current = null;
-      if (held.current?.windowed) void commitWindowed();
+      if (held.current?.windowed) commitWindowed();
       else commitMemory();
     }, COMMIT_DELAY_MS);
   }, [commitMemory, commitWindowed]);
 
-  // Leaving (the node deleted, the tool left): what's waiting is committed
-  useEffect(() => () => flush(), [flush]);
+  // Leaving (the node deleted, the tool left): what's waiting is committed. The document commits
+  // it too before it writes (a fold, a save)
+  useEffect(() => {
+    const off = onInputFlush(flush);
+    return () => {
+      off();
+      flush();
+    };
+  }, [flush]);
 
   const setView = useCallback((firstRow: number, rows: number, rowBytes: number) => {
     // The windows are planned in the hex view's 16-byte rows
@@ -322,12 +385,6 @@ export function useInputBytes(nodeId: string, sourceId: string, look: InputLook)
     [flush, sourceId]
   );
 
-  const readOnly = useMemo(() => {
-    if (!windowed) return null;
-    // The desktop: no private file to write the edited value into (see the header)
-    return hasDesktopHost(globalThis) ? 'tools.bitsmixer.nodes.input.largeReadOnly' : null;
-  }, [windowed]);
-
   const state: InputBytesState = !ready
     ? 'none'
     : held.current
@@ -342,8 +399,6 @@ export function useInputBytes(nodeId: string, sourceId: string, look: InputLook)
     // Both only grow, so their sum changes whenever either does
     version: version + windows.version,
     windowed,
-    readOnly,
-    committing,
     failure,
     edited,
     flush,

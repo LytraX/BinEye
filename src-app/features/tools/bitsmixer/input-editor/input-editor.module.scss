@@ -14,13 +14,6 @@
   }
 }
 
-// A value this host can't edit: no amber on hover, a quiet frame that says it reads as a view
-.frame {
-  &.readOnly:hover {
-    border-color: rgba(148, 163, 184, 0.25);
-  }
-}
-
 .hexEditor {
   position: relative;
   display: flex;

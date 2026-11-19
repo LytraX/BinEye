@@ -9,14 +9,21 @@
  *   read the text as UTF-8 and get other bytes; with 2 it shows the source as needing a newer
  *   BinEye instead). Bytes in Text mode that aren't valid text stay hex, with `view: "text"`.
  * - **Embedded** (an entry), `form` is the editor's mode and `encoding` its encoding: the bytes
- *   are in the entry.
+ *   are in the entry, with the edits made since as a `patch` over it (`kindVersion` 2, task 115).
  */
 import {
   DEFAULT_ENCODING,
   encodingOf,
   type EncodingId,
 } from '@shared/bitsmixer/encodings/encodings';
-import type { InlineDataDoc, SourceDoc } from '@shared/format/bitsmixer/manifest';
+import type { BmInputValue } from '@shared/bitsmixer/client/types';
+import {
+  embeddedDataVersion,
+  type EmbeddedDataDoc,
+  type InlineDataDoc,
+  type SourceDoc,
+} from '@shared/format/bitsmixer/manifest';
+import type { PatchPiece } from './patched-bytes';
 
 export type InputMode = 'hex' | 'text';
 
@@ -166,4 +173,38 @@ export function withLook(ref: SourceDoc, look: InputLook): SourceDoc {
     form: look.mode,
     ...(look.encoding === DEFAULT_ENCODING ? {} : { encoding: look.encoding }),
   } as SourceDoc;
+}
+
+// ---- a patch over an entry (task 115; DOCUMENT.md, "The patch") -----------------------------
+
+/** An embedded value's patch (none: empty) */
+export function patchOfRef(ref: SourceDoc | undefined): PatchPiece[] {
+  const r = ref as { kind?: unknown; mode?: unknown; patch?: unknown } | undefined;
+  if (!r || r.kind !== 'data' || r.mode !== 'embedded' || !Array.isArray(r.patch)) return [];
+  return r.patch as PatchPiece[];
+}
+
+/**
+ * An embedded value's reference with this patch (`kindVersion` 2), or without one (1); `size` is
+ * the patched value's
+ */
+export function refWithPatch(ref: SourceDoc, patch: PatchPiece[], size: number): SourceDoc {
+  const r = ref as SourceDoc & { kind?: unknown; mode?: unknown };
+  if (r.kind !== 'data' || r.mode !== 'embedded') return ref;
+  const { patch: _old, ...rest } = r as EmbeddedDataDoc;
+  void _old;
+  return {
+    ...rest,
+    kindVersion: embeddedDataVersion(patch),
+    size,
+    ...(patch.length ? { patch } : {}),
+  } as SourceDoc;
+}
+
+/** An engine value ({ entry } or { file }) with this patch, or without one when it's empty */
+export function valueWithPatch(value: BmInputValue, patch: PatchPiece[]): BmInputValue {
+  if (!('entry' in value) && !('file' in value)) return value;
+  const { patch: _old, ...rest } = value as { patch?: unknown } & BmInputValue;
+  void _old;
+  return (patch.length ? { ...rest, patch } : rest) as BmInputValue;
 }

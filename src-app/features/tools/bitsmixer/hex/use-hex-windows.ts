@@ -34,6 +34,11 @@ export interface HexWindows {
   end(): Promise<number | null>;
   /** Changes whenever a window arrives: the view redraws on it */
   version: number;
+  /**
+   * Changes when the windows are forgotten (a new value synced): those after it are of the value
+   * the engine has now (an Input's editor maps its edits onto them by it, task 115)
+   */
+  epoch: number;
 }
 
 export function useHexWindows(sourceNode: string | null, view: HexView): HexWindows {
@@ -199,5 +204,5 @@ export function useHexWindows(sourceNode: string | null, view: HexView): HexWind
 
   const window = useCallback((index: number) => lru.current.get(index), []);
 
-  return { window, size, extent, error, findingEnd, end, version };
+  return { window, size, extent, error, findingEnd, end, version, epoch };
 }

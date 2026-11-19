@@ -166,12 +166,7 @@ function InputFieldComponent({ nodeId, sourceId, width, maxHeight }: InputFieldP
       data-bm-input-state={editing ? 'editing' : 'view'}
     >
       <div className={cc([edgeClasses.host, edgeClasses.cornerOnHover])}>
-        <EdgeFrame
-          className={cc([styles.frame, value.readOnly && styles.readOnly])}
-          editing={editing}
-          hoverable={!value.readOnly}
-          error={problem?.error}
-        >
+        <EdgeFrame className={styles.frame} editing={editing} hoverable error={problem?.error}>
           {body}
         </EdgeFrame>
         <EdgeStrip editing={editing} onMouseDown={stop}>
@@ -237,17 +232,12 @@ function InputFieldComponent({ nodeId, sourceId, width, maxHeight }: InputFieldP
           </EdgePill>
         </EdgeStrip>
       </div>
-      {(line || value.readOnly || value.committing) && (
+      {line && (
         <div
           className={cc([styles.line, (value.failure || problem?.error) && styles.lineProblem])}
           data-bm-input-line
         >
-          {value.committing
-            ? t('tools.bitsmixer.nodes.input.writing')
-            : (line ??
-              (value.readOnly
-                ? t(value.readOnly as 'tools.bitsmixer.nodes.input.largeReadOnly')
-                : ''))}
+          {line}
         </div>
       )}
     </div>

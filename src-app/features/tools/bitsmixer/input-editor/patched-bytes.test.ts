@@ -1,4 +1,16 @@
-import { PatchedBytes } from './patched-bytes';
+import vectors from '@root/src-shared/cpp/engine/tests/patch-vectors.json';
+import {
+  applyPatch,
+  baseSizeOf,
+  baseStretches,
+  PATCH_MAX_BYTES,
+  PatchedBytes,
+  patchedSize,
+  patchProblem,
+  splitPatch,
+  valueOffsetOf,
+  type PatchPiece,
+} from './patched-bytes';
 
 const hex = (b: PatchedBytes) =>
   Array.from(b.toBytes() ?? [], x => x.toString(16).padStart(2, '0')).join('');
@@ -87,5 +99,160 @@ describe('PatchedBytes', () => {
     expect(b.version).toBe(v + 1);
     b.replace(0, 0);
     expect(b.version).toBe(v + 1);
+  });
+});
+
+/** A small deterministic random source, so a failure can be run again */
+function rng(seed: number) {
+  let x = seed >>> 0 || 1;
+  return (n: number) => {
+    x ^= x << 13;
+    x >>>= 0;
+    x ^= x >>> 17;
+    x ^= x << 5;
+    x >>>= 0;
+    return x % n;
+  };
+}
+
+const bytesOf = (h: string) => Uint8Array.from(Buffer.from(h, 'hex'));
+const hexOf = (b: Uint8Array) => Buffer.from(b).toString('hex');
+
+describe("the patch (DOCUMENT.md, 'The patch'): the engine's vectors", () => {
+  interface Case {
+    name: string;
+    base: string;
+    patch: unknown;
+    result?: string;
+    error?: string;
+  }
+  const cases = (vectors as { cases: Case[] }).cases;
+
+  it('has the cases the engine runs', () => {
+    expect(cases.length).toBeGreaterThanOrEqual(30);
+  });
+
+  it.each(cases.map(c => [c.name, c] as const))('%s', (_name, c) => {
+    const base = bytesOf(c.base);
+    const problem = patchProblem(c.patch, base.length);
+    if (c.error !== undefined) {
+      // The engine's words, exactly
+      expect(problem).toBe(c.error);
+      return;
+    }
+    expect(problem).toBeNull();
+    const patch = c.patch as PatchPiece[];
+    expect(hexOf(applyPatch(base, patch))).toBe(c.result);
+    expect(patchedSize(base.length, patch)).toBe((c.result as string).length / 2);
+    expect(baseSizeOf(patchedSize(base.length, patch), patch)).toBe(base.length);
+    // A piece table that starts from the patch reads the result, and gives back a patch that the
+    // rules take and that makes the same bytes
+    const b = new PatchedBytes(base.length, i => base[i], patch);
+    expect(b.length).toBe((c.result as string).length / 2);
+    expect(hexOf(b.toBytes() as Uint8Array)).toBe(c.result);
+    const again = b.toPatch();
+    expect(patchProblem(again, base.length)).toBeNull();
+    expect(hexOf(applyPatch(base, again))).toBe(c.result);
+  });
+
+  it('refuses a patch past 1 MiB of bytes, and takes one of exactly 1 MiB', () => {
+    const big = 'a'.repeat(2 * PATCH_MAX_BYTES);
+    expect(patchProblem([{ at: 0, delete: 0, hex: big }], 16)).toBeNull();
+    expect(patchProblem([{ at: 0, delete: 0, hex: big + 'aa' }], 16)).toBe(
+      "patch: piece 0: the patch's bytes pass 1 MiB"
+    );
+  });
+});
+
+describe('the patch from edits', () => {
+  it('is empty for the base, and one piece per place, sorted', () => {
+    const base = new Uint8Array(32).map((_, i) => i);
+    const b = new PatchedBytes(base.length, i => base[i]);
+    expect(b.toPatch()).toEqual([]);
+    b.replace(4, 1, Uint8Array.of(0xaa)); // overwrite
+    b.replace(10, 0, Uint8Array.of(0xbb, 0xcc)); // insert
+    b.replace(20, 3); // delete
+    b.replace(0, 0, Uint8Array.of(0xdd)); // insert at 0
+    b.replace(b.length, 0, Uint8Array.of(0xee)); // append
+    expect(b.toPatch()).toEqual([
+      { at: 0, delete: 0, hex: 'dd' },
+      { at: 4, delete: 1, hex: 'aa' },
+      { at: 10, delete: 0, hex: 'bbcc' },
+      { at: 18, delete: 3, hex: '' },
+      { at: 32, delete: 0, hex: 'ee' },
+    ]);
+  });
+
+  it('gives what the edits made, for random edits over a windowed base', () => {
+    for (let seed = 1; seed <= 40; seed++) {
+      const r = rng(seed);
+      const base = new Uint8Array(300 + r(200)).map(() => r(256));
+      // The base read through its windows: an initial patch, then more edits
+      const b = new PatchedBytes(base.length, i => base[i]);
+      const copy = Array.from(base);
+      for (let k = 0; k < 30; k++) {
+        const at = r(b.length + 1);
+        const count = r(4) === 0 ? 0 : Math.min(r(6), b.length - at);
+        const add = new Uint8Array(r(3) === 0 ? 0 : 1 + r(5)).map(() => r(256));
+        b.replace(at, count, add);
+        copy.splice(at, count, ...add);
+      }
+      const patch = b.toPatch();
+      expect(patchProblem(patch, base.length)).toBeNull();
+      expect(Array.from(applyPatch(base, patch))).toEqual(copy);
+      // A piece table started from that patch is the same value, with the same patch
+      const again = new PatchedBytes(base.length, i => base[i], patch);
+      expect(Array.from(again.toBytes() as Uint8Array)).toEqual(copy);
+      expect(again.toPatch()).toEqual(patch);
+    }
+  });
+});
+
+describe('the fold in steps (splitPatch)', () => {
+  it('applies the first part, then the rest over it, as the whole patch', () => {
+    for (let seed = 1; seed <= 60; seed++) {
+      const r = rng(seed * 7);
+      const base = new Uint8Array(200 + r(100)).map(() => r(256));
+      const b = new PatchedBytes(base.length, i => base[i]);
+      for (let k = 0; k < 12; k++) {
+        const at = r(b.length + 1);
+        const add = new Uint8Array(1 + r(20)).map(() => r(256));
+        b.replace(at, Math.min(r(5), b.length - at), add);
+      }
+      const patch = b.toPatch();
+      const whole = applyPatch(base, patch);
+      for (const max of [0, 1, 7, 20, 50, 1000]) {
+        const { first, rest } = splitPatch(patch, max);
+        expect(patchProblem(first, base.length)).toBeNull();
+        expect(first.reduce((n, c) => n + c.hex.length / 2, 0)).toBeLessThanOrEqual(max);
+        const mid = applyPatch(base, first);
+        expect(patchProblem(rest, mid.length)).toBeNull();
+        expect(hexOf(applyPatch(mid, rest))).toBe(hexOf(whole));
+      }
+    }
+  });
+});
+
+describe("the base's place in the value", () => {
+  it('maps a base offset into the patched value, and a removed one to nothing', () => {
+    const patch: PatchPiece[] = [
+      { at: 0, delete: 0, hex: 'aabb' },
+      { at: 4, delete: 2, hex: '' },
+      { at: 8, delete: 1, hex: 'cc' },
+    ];
+    const s = baseStretches(12, patch);
+    expect(s).toEqual([
+      { base: 0, length: 4, value: 2 },
+      { base: 6, length: 2, value: 6 },
+      { base: 9, length: 3, value: 9 },
+    ]);
+    const base = new Uint8Array(12).map((_, i) => 0x10 + i);
+    const value = applyPatch(base, patch);
+    for (let i = 0; i < 12; i++) {
+      const v = valueOffsetOf(s, i);
+      if (i === 4 || i === 5 || i === 8) expect(v).toBeUndefined();
+      else expect(value[v as number]).toBe(base[i]);
+    }
+    expect(baseStretches(5, [])).toEqual([{ base: 0, length: 5, value: 0 }]);
   });
 });

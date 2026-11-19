@@ -251,11 +251,29 @@ export const InlineDataSchema = looseObject({
   origin: optional(OriginSchema),
 });
 
-/** An Input node's bytes in an entry; `form` and `encoding` are its editor's mode and encoding */
+/**
+ * A patch over an entry (task 115; DOCUMENT.md, "The patch"): pieces `{ at, delete, hex }` in the
+ * base's offsets. Only its shape is read here; the rules (sorted, not overlapping, in range) are
+ * checked against the entry by the engine, and by the page's `patched-bytes.ts`.
+ */
+export const PatchPieceSchema = looseObject({
+  at: number().check(int()),
+  delete: number().check(int()),
+  hex: string(),
+});
+export type PatchPieceDoc = zInfer<typeof PatchPieceSchema>;
+
+/**
+ * An Input node's bytes in an entry; `form` and `encoding` are its editor's mode and encoding.
+ * `patch` (task 115): the edits made since the entry was written, applied as it's read; such a
+ * source is `kindVersion` 2, so a BinEye without patches (1) shows it as needing a newer one
+ * rather than reading the entry without its edits. `size` is the patched value's. A saved file
+ * never has one: Save writes the patched value into a new entry (the fold).
+ */
 export const EmbeddedDataSchema = looseObject({
   id: Id,
   kind: literal('data'),
-  kindVersion: literal(1),
+  kindVersion: union([literal(1), literal(2)]),
   mode: literal('embedded'),
   form: optional(Form),
   encoding: optional(string()),
@@ -266,7 +284,19 @@ export const EmbeddedDataSchema = looseObject({
   name: optional(nullable(string())),
   /** The file it was loaded from: its place, size and time (task 114 fix 1) */
   origin: optional(OriginSchema),
-});
+  /** The edits over the entry (version 2 only) */
+  patch: optional(array(PatchPieceSchema)),
+}).check(
+  refine(
+    v => (v.patch === undefined || v.patch.length === 0 ? true : v.kindVersion === 2),
+    'a patch is kindVersion 2'
+  )
+);
+
+/** The `kindVersion` an embedded data source is written with: 2 with a patch, else 1 */
+export function embeddedDataVersion(patch: readonly unknown[] | undefined): 1 | 2 {
+  return patch && patch.length > 0 ? 2 : 1;
+}
 
 export const OpaqueSourceSchema = looseObject({ id: string(), kind: string() });
 
@@ -281,9 +311,12 @@ export type EmbeddedSourceDoc = EmbeddedFileDoc | EmbeddedDataDoc;
 
 /** The source kinds and modes this build knows (an unknown one is opaque) */
 export function sourceSchemaOf(src: Record<string, unknown>) {
-  // Inline data has a version 2 (text in another encoding than UTF-8); the rest only 1
-  if (src.kind === 'data' && src.mode === 'inline' && src.kindVersion === 2) {
-    return InlineDataSchema;
+  // Data has a version 2: inline, text in another encoding than UTF-8 (task 114); embedded, a
+  // patch over its entry (task 115). Files only 1.
+  if (src.kind === 'data' && src.kindVersion === 2) {
+    if (src.mode === 'inline') return InlineDataSchema;
+    if (src.mode === 'embedded') return EmbeddedDataSchema;
+    return null;
   }
   if (src.kindVersion !== 1) return null;
   if (src.kind === 'file') {

@@ -14,7 +14,7 @@
  */
 import type { BmClient } from '@shared/bitsmixer/client/client';
 import { BmError } from '@shared/bitsmixer/client/errors';
-import type { BmClientEvent, BmRequest } from '@shared/bitsmixer/client/types';
+import type { BmClientEvent, BmInputValue, BmRequest } from '@shared/bitsmixer/client/types';
 import { useSheetStore, currentSheet } from '../store/sheet-store';
 import { useSourceStore } from '../store/source-store';
 
@@ -177,6 +177,15 @@ class Runtime {
   }
 
   /** Every engine node's strip, after a sync */
+  /**
+   * An input node's value as the engine has it (the last edit it accepted), or null: an Input's
+   * editor reads the engine's windows of it through its patch (task 115)
+   */
+  engineInput(id: string): BmInputValue | null {
+    const n = this.sync?.engineGraph?.nodes[id];
+    return n && n.type === 'input' ? n.value : null;
+  }
+
   refreshAll(): void {
     const graph = this.sync?.engineGraph;
     if (!graph) return;
