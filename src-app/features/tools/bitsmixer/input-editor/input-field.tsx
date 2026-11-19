@@ -4,8 +4,9 @@
  * - **View:** the bytes sit in the node with no box around them.
  * - **Hover:** the number input's edit frame and tint. **Editing:** its dark ground and amber
  *   frame; a click edits in place, the caret where it was clicked.
- * - **On the bottom edge, in the middle:** the size chip, and the Hex | Text switch (the
- *   segmented control), with the encoding in Text mode and INS while insert is on.
+ * - **On the bottom edge, in the middle:** the number input's chip pill (the edge,
+ *   `ui/controls/edge-frame`): the size, HEX and TEXT (the chosen one lit), and the encoding in
+ *   Text mode, a menu. Insert mode shows in the caret (a bar, not a box) and the line under it.
  * - **On the bottom-right corner:** copy, as the number input has it.
  *
  * Unlike a number, data is many lines: the field grows with the value up to the node's height,
@@ -15,18 +16,24 @@ import React, { memo, useCallback, useRef, useState } from 'react';
 import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
 import { TbClipboard as ClipboardIcon } from 'react-icons/tb';
-import Menu from '@mui/joy/Menu';
-import MenuItem from '@mui/joy/MenuItem';
-import { ENCODINGS, encodingOrDefault } from '@shared/bitsmixer/encodings/encodings';
+import { encodingOrDefault } from '@shared/bitsmixer/encodings/encodings';
 import { clipboardManager } from '@shared/services/clipboard-manager';
+import {
+  EdgeChip,
+  EdgeCorner,
+  EdgeFrame,
+  EdgePill,
+  EdgeStrip,
+  edgeClasses,
+} from '@ui/controls/edge-frame/edge-frame';
 import { HoverHint } from '@ui/controls/hint-tooltip';
-import { Segmented } from '@ui/controls/segmented/segmented';
 import { useSourceStore } from '../store/source-store';
 import { formatSize } from '../ui/format';
 import type { EditState } from './hex-edit-model';
 import { HexEditor } from './hex-editor';
 import { lookOf, type InputMode } from './input-value';
 import { hexCopyText } from './paste';
+import { EncodingChip } from './encoding-chip';
 import { TextEditor } from './text-editor';
 import { MEMORY_EDIT_MAX, useInputBytes } from './use-input-bytes';
 import styles from './input-editor.module.scss';
@@ -53,8 +60,6 @@ function InputFieldComponent({ nodeId, sourceId, width, maxHeight }: InputFieldP
   // A note about the text (bad bytes: a note; characters the encoding can't hold: an error)
   const [problem, setProblem] = useState<{ text: string; error: boolean } | null>(null);
   const [copied, setCopied] = useState(false);
-  const [encodingOpen, setEncodingOpen] = useState(false);
-  const encodingRef = useRef<HTMLButtonElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const hintTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -82,6 +87,7 @@ function InputFieldComponent({ nodeId, sourceId, width, maxHeight }: InputFieldP
   const onCaret = useCallback((s: EditState) => setInsert(s.insert), []);
 
   const setMode = (m: InputMode) => {
+    if (m === mode) return;
     setProblem(null);
     value.setLook({ mode: m, encoding: look.encoding });
   };
@@ -102,7 +108,10 @@ function InputFieldComponent({ nodeId, sourceId, width, maxHeight }: InputFieldP
     mode === 'hex'
       ? t('tools.bitsmixer.nodes.input.emptyHex')
       : t('tools.bitsmixer.nodes.input.emptyText');
-  const line = value.failure ?? problem?.text ?? hint;
+  // Insert mode, while typing in hex: the caret is a bar, and this line says so quietly
+  const insertLine =
+    editing && insert && mode === 'hex' ? t('tools.bitsmixer.nodes.input.insertOn') : null;
+  const line = value.failure ?? problem?.text ?? hint ?? insertLine;
 
   let body: React.ReactNode;
   if (value.state === 'loading' || (value.state === 'ready' && !value.bytes)) {
@@ -142,10 +151,12 @@ function InputFieldComponent({ nodeId, sourceId, width, maxHeight }: InputFieldP
     );
   }
 
+  const stop = (e: React.MouseEvent) => e.stopPropagation();
+
   return (
     <div
       ref={rootRef}
-      className={styles.field}
+      className={cc([styles.field, edgeClasses.cornerOnFocus])}
       tabIndex={-1}
       onFocus={e => {
         if (e.target !== e.currentTarget) setEscaped(false);
@@ -154,109 +165,77 @@ function InputFieldComponent({ nodeId, sourceId, width, maxHeight }: InputFieldP
       data-bm-input-field={nodeId}
       data-bm-input-state={editing ? 'editing' : 'view'}
     >
-      <div className={styles.frameWrap}>
-        <div
-          className={cc([
-            styles.frame,
-            editing && styles.editing,
-            value.readOnly && styles.readOnly,
-            problem?.error && styles.frameProblem,
-          ])}
+      <div className={cc([edgeClasses.host, edgeClasses.cornerOnHover])}>
+        <EdgeFrame
+          className={cc([styles.frame, value.readOnly && styles.readOnly])}
+          editing={editing}
+          hoverable={!value.readOnly}
+          error={problem?.error}
         >
           {body}
-        </div>
-        <div className={styles.edge}>
-          <div className={styles.chips} onMouseDown={e => e.stopPropagation()}>
-            <span className={styles.pill} data-bm-input-size>
-              {formatSize(length)}
-              {editing && insert && mode === 'hex' && (
-                <span className={styles.ins} title={t('tools.bitsmixer.nodes.input.insertHint')}>
-                  INS
-                </span>
-              )}
-            </span>
-            <Segmented<InputMode>
-              size="sm"
-              label={t('tools.bitsmixer.nodes.input.mode')}
-              value={mode}
-              onChange={setMode}
-              options={[
-                { value: 'hex', label: t('tools.bitsmixer.nodes.input.hex') },
-                {
-                  value: 'text',
-                  label: t('tools.bitsmixer.nodes.input.text'),
-                  hint: textOff
-                    ? t('tools.bitsmixer.nodes.input.textTooLarge', {
-                        max: formatSize(MEMORY_EDIT_MAX),
-                      })
-                    : undefined,
-                  disabled: textOff,
-                },
-              ]}
-            />
-            {mode === 'text' && (
-              <>
-                <button
-                  ref={encodingRef}
-                  type="button"
-                  className={cc([styles.pill, styles.pillButton])}
-                  aria-label={t('tools.bitsmixer.nodes.input.encoding')}
-                  aria-haspopup="menu"
-                  aria-expanded={encodingOpen}
-                  data-bm-input-encoding
-                  onMouseDown={e => e.stopPropagation()}
-                  onClick={() => setEncodingOpen(o => !o)}
-                >
-                  {encoding.short}
-                  <span className={styles.caretDown} aria-hidden>
-                    ▾
-                  </span>
-                </button>
-                <Menu
-                  size="sm"
-                  placement="bottom"
-                  open={encodingOpen}
-                  anchorEl={encodingRef.current}
-                  onClose={() => setEncodingOpen(false)}
-                  className={styles.menu}
-                >
-                  {ENCODINGS.map(e => (
-                    <MenuItem
-                      key={e.id}
-                      selected={e.id === encoding.id}
-                      onClick={() => {
-                        setEncodingOpen(false);
-                        setProblem(null);
-                        value.setLook({ mode, encoding: e.id });
-                      }}
-                    >
-                      {e.name}
-                    </MenuItem>
-                  ))}
-                </Menu>
-              </>
-            )}
-          </div>
-        </div>
-        <button
-          type="button"
-          className={cc([styles.copy, copied && styles.copied])}
-          aria-label={t('tools.bitsmixer.nodes.input.copy')}
-          disabled={!value.bytes || length > COPY_MAX}
-          onMouseDown={e => e.stopPropagation()}
-          onClick={() => void copy()}
-        >
-          <ClipboardIcon />
-          <HoverHint
-            hint={() =>
-              length > COPY_MAX
-                ? t('tools.bitsmixer.nodes.input.copyTooLarge')
-                : mode === 'hex'
-                  ? t('tools.bitsmixer.nodes.input.copyHex')
-                  : t('tools.bitsmixer.nodes.input.copyText', { encoding: encoding.name })
+        </EdgeFrame>
+        <EdgeStrip editing={editing} onMouseDown={stop}>
+          <EdgePill
+            corner={
+              <EdgeCorner
+                as="button"
+                className={cc([styles.copy, copied && styles.copied])}
+                aria-label={t('tools.bitsmixer.nodes.input.copy')}
+                disabled={!value.bytes || length > COPY_MAX}
+                onMouseDown={stop}
+                onClick={() => void copy()}
+              >
+                <ClipboardIcon />
+                <HoverHint
+                  hint={() =>
+                    length > COPY_MAX
+                      ? t('tools.bitsmixer.nodes.input.copyTooLarge')
+                      : mode === 'hex'
+                        ? t('tools.bitsmixer.nodes.input.copyHex')
+                        : t('tools.bitsmixer.nodes.input.copyText', { encoding: encoding.name })
+                  }
+                />
+              </EdgeCorner>
             }
-          />
-        </button>
+          >
+            <span data-bm-input-size>{formatSize(length)}</span>
+            <EdgeChip
+              active={mode === 'hex'}
+              aria-pressed={mode === 'hex'}
+              data-bm-input-mode="hex"
+              onClick={() => setMode('hex')}
+            >
+              {t('tools.bitsmixer.nodes.input.hex')}
+            </EdgeChip>
+            <EdgeChip
+              active={mode === 'text'}
+              aria-pressed={mode === 'text'}
+              unavailable={textOff}
+              data-bm-input-mode="text"
+              onClick={() => setMode('text')}
+            >
+              {t('tools.bitsmixer.nodes.input.text')}
+              {textOff && (
+                <HoverHint
+                  hint={() =>
+                    t('tools.bitsmixer.nodes.input.textTooLarge', {
+                      max: formatSize(MEMORY_EDIT_MAX),
+                    })
+                  }
+                />
+              )}
+            </EdgeChip>
+            {mode === 'text' && (
+              <EncodingChip
+                encoding={encoding.id}
+                onPick={id => {
+                  setProblem(null);
+                  value.setLook({ mode, encoding: id });
+                }}
+              />
+            )}
+          </EdgePill>
+        </EdgeStrip>
       </div>
       {(line || value.readOnly || value.committing) && (
         <div

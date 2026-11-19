@@ -20,6 +20,7 @@ import {
   getWidthFromBits,
   getFontSize,
 } from '../shared/utils';
+import { EdgeCorner, EdgePill, EdgeStrip, edgeClasses } from '../../edge-frame/edge-frame';
 import styles from '../shared/compact-number-input.module.scss';
 
 export interface CompactNumberViewProps {
@@ -167,7 +168,7 @@ function CompactNumberViewComponent({
 
   return (
     <div
-      className={styles.container}
+      className={cc([styles.container, edgeClasses.cornerOnHover])}
       style={{
         width: styleWidth,
         maxWidth: styleWidth,
@@ -199,27 +200,28 @@ function CompactNumberViewComponent({
         )}
       </div>
       {showAnalysis && (
-        <div className={styles.analysis} style={{ opacity: 0.8 }}>
-          <div className={styles.infoContainer}>
-            <div className={styles.info}>
-              {showBitHover && hoveredBit !== null ? (
-                <span>BIT {hoveredBit + 1}</span>
-              ) : caption !== undefined ? (
-                <span>{caption}</span>
-              ) : (
-                <>
-                  {labels.bits && <span>{labels.bits}</span>}
-                  {labels.base && <span>{labels.base}</span>}
-                  {labels.sign && <span onClick={handleSignClick}>{labels.sign}</span>}
-                </>
-              )}
-            </div>
-            {placeholder === undefined && (
-              <div className={styles.copyButton} onClick={handleClipboardCopy}>
-                <ClipboardIcon />
-              </div>
+        <EdgeStrip>
+          <EdgePill
+            corner={
+              placeholder === undefined && (
+                <EdgeCorner onClick={handleClipboardCopy}>
+                  <ClipboardIcon />
+                </EdgeCorner>
+              )
+            }
+          >
+            {showBitHover && hoveredBit !== null ? (
+              <span>BIT {hoveredBit + 1}</span>
+            ) : caption !== undefined ? (
+              <span>{caption}</span>
+            ) : (
+              <>
+                {labels.bits && <span>{labels.bits}</span>}
+                {labels.base && <span>{labels.base}</span>}
+                {labels.sign && <span onClick={handleSignClick}>{labels.sign}</span>}
+              </>
             )}
-          </div>
+          </EdgePill>
           {showBits && type === 'integer' && (
             <CompactBits
               bits={bits}
@@ -227,7 +229,7 @@ function CompactNumberViewComponent({
               onBitHover={showBitHover ? setHoveredBit : undefined}
             />
           )}
-        </div>
+        </EdgeStrip>
       )}
       {showColor && (
         <CompactNumberColorView

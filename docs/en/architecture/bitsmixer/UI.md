@@ -46,8 +46,9 @@ src-app/features/tools/bitsmixer/
                          node, the opaque node, the hex monitor, the result strip, the status icon
                          and the source status (status/)
   input-editor/          the Input node's editor (task 114): the field, the hex editor, the text
-                         area; the bytes it holds (a piece table), its editing model, paste and
-                         copy, the value's manifest form (all four pure and tested)
+                         area, the encoding chip and its menu; the bytes it holds (a piece table),
+                         its editing model, paste and copy, the value's manifest form (all four
+                         pure and tested)
   hex/                   the hex monitor's windows (pure), the hook that reads them, the canvas view,
                          and the rows' renderer the view and the Input's hex editor share
   picker/                the picker and its search (pure)
@@ -55,8 +56,10 @@ src-app/features/tools/bitsmixer/
                          notice of a file that didn't reopen
   ui/format.ts           sizes and hex as the tool writes them
 src-app/ui/controls/
-  segmented/             the segmented control (new); a small size for a field's edge (task 114)
+  segmented/             the segmented control (new)
   bytes-field/           the bytes field (new) and its logic
+  edge-frame/            the edge (task 114 fix 1): Words' number input's frame, its chip pill and
+                         its corner button, shared by the number input and the Input field
 src-shared/typescript/bitsmixer/encodings/   text encodings at the edges (task 114: the Input's
                          Text mode; later the text monitor and the Decode and Encode text ops)
 scripts/bitsmixer/vite-plugin-bitsmixer.mjs   the build's virtual modules (below)
@@ -234,7 +237,7 @@ The controls, by the spec's `control` (4.2):
 | Control | For | Component |
 | --- | --- | --- |
 | `choice` | `enum` | Joy `Select` in the borderless style (`ui/controls/borderless-select/`), the value's text from `texts.en.json` |
-| `segmented` | `enum` of 2 to 4 short options | `Segmented` (`ui/controls/segmented/`, new): one outline in the amount stepper's look, a radio group. A segment shows the value's text before its parenthesis; the whole text is its hover. Its small size (task 114) is the compact number's chips' look, for a switch on a field's edge; an option can be disabled, its hover saying why |
+| `segmented` | `enum` of 2 to 4 short options | `Segmented` (`ui/controls/segmented/`, new): one outline in the amount stepper's look, a radio group. A segment shows the value's text before its parenthesis; the whole text is its hover |
 | `toggle` | `bool` | Joy `Checkbox`, as the calculator's option rows |
 | `stepper` | small `int` | `AmountStepper` (`ui/controls/amount-stepper/`) with the range beside it |
 | `bytes` | `bytes` | `BytesField` (`ui/controls/bytes-field/`, new): the value as hex in 4-byte groups (or text) in the compact number's look, a form chip (HEX, TEXT) and a length chip, red when the spec's `len` constraint fails; a click edits it in the edit popper, in its form |
@@ -285,7 +288,14 @@ taller than that. At 600 px a row holds 16 bytes, under it 8.
 
 #### The field, after Words' number input
 
-The model is the calculator's number input (`CompactNumberInput`); what it took and what changed:
+The model is the calculator's number input (`CompactNumberInput`); what it took and what changed.
+The frame, the pill and the corner aren't copied: both are drawn by **the edge**
+(`ui/controls/edge-frame/`, task 114 fix 1), taken out of the number input. Its mixins
+(`_edge-frame.scss`) hold the values (the frame's 4 px radius and colours in each state, the pill's
+6 px radius and 0.7 rem chips, the 7 px the strip is lifted by, the corner button), and its
+components (`EdgeFrame`, `EdgeStrip`, `EdgePill`, `EdgeChip`, `EdgeCorner`) draw them. The number
+input draws its own frame from the mixins and its pill and corner with the components; Words
+didn't change by a pixel (screenshots before and after, 100 % and 200 %, view, hover and editing).
 
 | Words' number input | The Input node's field | Why |
 | --- | --- | --- |
@@ -294,13 +304,18 @@ The model is the calculator's number input (`CompactNumberInput`); what it took 
 | Editing: a dark ground, an amber frame | The same ground and frame | |
 | A click edits in place and selects all | A click edits in place, **the caret where it was clicked**, nothing selected; Ctrl+A selects all | Data is edited at a place in it; selecting a whole 4 KiB value on each click would make the next key replace it |
 | Enter commits, Escape cancels | Every edit is committed as it's typed (at once up to 4 KiB, else 300 ms after the last edit); **Escape leaves** editing and keeps the focus on the field, so Tab goes on to the next control | Several lines: Enter is a byte (the text column) or a new line (Text) |
-| The chips (64 BIT \| SIGNED) on the middle of the bottom edge | The size chip and the **Hex \| Text switch** (the segmented control, small) in one pill on the bottom edge; in Text the encoding chip beside them; INS in the size chip while insert is on | The form was a chip nothing said was a switch (the user, 2026-11-19) |
+| The chips (64 BIT \| SIGNED) on the middle of the bottom edge, quieter while editing | The same pill: the size, then **HEX \| TEXT**, two chips that are a switch (the chosen one lit in the bits' yellow, `aria-pressed`), and in Text the encoding, a chip that opens a menu | The form was a chip nothing said was a switch (the user, 2026-11-19); a switch inside the pill (task 114's small segmented control) was a rounded track in a rounded pill (fix 1) |
 | Copy on the bottom-right corner, on hover | The same: hex in Hex (`de ad be ef`), the text in Text; values up to 1 MiB (a larger one: select a range and Ctrl+C) | |
 | One line, the font sized to fit | Many rows in the hex view's font (12 px monospace), the field as tall as the value up to the node's height | |
 
 A quiet line under the field says what needs saying: the paste hint, bytes not valid in the
 encoding, characters it can't hold (in red, the frame too), a large value being written, a value
-this host can't edit.
+this host can't edit, and insert mode while typing in Hex (the caret is a bar then, not a box).
+
+**The encoding menu** opens the way the app's other menus do (Joy's `Dropdown`, the trigger from
+Base's `useMenuButton`): it closes on a pick, on Escape (the focus back on its chip) and on a
+press anywhere outside it. The sheet keeps the focus where it was when it's pressed, so the menu's
+own close on blur isn't enough: a press outside closes it too (`encoding-chip.tsx`, tested).
 
 #### Hex: a small hex editor (`hex-editor.tsx`, `hex-edit-model.ts`)
 
@@ -348,7 +363,7 @@ this host can't edit.
 - A real textarea (for typing, an IME, the clipboard and the browser's undo of the text area), drawn
   as the hex editor is: its font, its 17 px rows, its padding, the field's frame; no browser look.
   Every change is the bytes of the text in the encoding.
-- **The encoding** is the chip beside the switch: UTF-8 (the default), UTF-16 LE, UTF-16 BE,
+- **The encoding** is the chip after TEXT: UTF-8 (the default), UTF-16 LE, UTF-16 BE,
   Latin-1 (ISO-8859-1). The table (`src-shared/typescript/bitsmixer/encodings/`) takes the code
   pages of `bitsmixer-nodes.md` 1.1 as they come: a single-byte one is its 128 upper code points
   (`singleByte`), and nothing else changes.
@@ -360,7 +375,8 @@ this host can't edit.
   value keeps its last good bytes until the text is one the encoding holds.
 - **Ctrl+Z** is the browser's own undo of the text area: it undoes the typing, and each step it
   takes back is committed as an edit (the value follows the text). There is no undo in Hex.
-- Text takes values up to 1 MiB (in memory); a larger one is edited in Hex, and the switch says so.
+- Text takes values up to 1 MiB (in memory); a larger one is edited in Hex, and the TEXT chip,
+  dimmed, says so on hover.
 
 #### The value the editor holds (`use-input-bytes.ts`, `patched-bytes.ts`)
 
@@ -543,7 +559,8 @@ scrollbar; the LRU), `status-model.test.ts` (the states and their priority), `pi
 `format.test.ts`, the controls' `bytes-value.test.ts` and `segmented.test.tsx`; task 114's
 `input-editor/` tests (`patched-bytes.test.ts`: overwrite, insert, delete, a windowed base;
 `hex-edit-model.test.ts`: nibbles, insert, Backspace and Delete, the selection, moves, paste;
-`paste.test.ts`: the hex forms and plain text; `input-value.test.ts`: the manifest's forms) and
+`paste.test.ts`: the hex forms and plain text; `input-value.test.ts`: the manifest's forms;
+`encoding-chip.test.tsx`: the menu closes on a press outside it, on Escape and on a pick) and
 the encodings' `encodings.test.ts`; task 112's
 `manifest-glue.test.ts` (the sheet to the manifest and back, unknown parts kept) and
 `source-model.test.ts` (each state's glyph, line and actions; the review line), with the format's

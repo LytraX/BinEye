@@ -9,8 +9,6 @@ export interface SegmentedOption<V extends string> {
   label: string;
   /** A longer text, shown on hover (the option's full name when the label is short) */
   hint?: string;
-  /** This option can't be chosen here (its hint says why) */
-  disabled?: boolean;
 }
 
 export interface SegmentedProps<V extends string> {
@@ -19,11 +17,6 @@ export interface SegmentedProps<V extends string> {
   /** The control's name, for its accessible label */
   label: string;
   disabled?: boolean;
-  /**
-   * `md` (the default): the amount stepper's look, for a parameter row. `sm`: the chips' look of
-   * the compact number (a quiet pill, small caps), for a switch on a field's edge (the Input node)
-   */
-  size?: 'md' | 'sm';
   onChange: (value: V) => void;
 }
 
@@ -44,7 +37,6 @@ export function Segmented<V extends string>({
   value,
   label,
   disabled = false,
-  size = 'md',
   onChange,
 }: SegmentedProps<V>) {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -59,8 +51,7 @@ export function Segmented<V extends string>({
           : 0;
     if (!delta || disabled) return;
     e.preventDefault();
-    const enabled = options.filter(o => !o.disabled).map(o => o.value);
-    const next = stepOption(enabled, value, delta);
+    const next = stepOption(values, value, delta);
     if (next !== value) onChange(next);
     refs.current[values.indexOf(next)]?.focus();
   };
@@ -70,7 +61,7 @@ export function Segmented<V extends string>({
       role="radiogroup"
       aria-label={label}
       aria-disabled={disabled}
-      className={cc([styles.root, size === 'sm' && styles.small, disabled && styles.disabled])}
+      className={cc([styles.root, disabled && styles.disabled])}
       onKeyDown={onKeyDown}
     >
       {options.map((o, i) => {
@@ -85,7 +76,7 @@ export function Segmented<V extends string>({
             role="radio"
             aria-checked={selected}
             tabIndex={selected ? 0 : -1}
-            disabled={disabled || o.disabled}
+            disabled={disabled}
             className={cc([styles.segment, selected && styles.selected])}
             onClick={() => !selected && onChange(o.value)}
           >

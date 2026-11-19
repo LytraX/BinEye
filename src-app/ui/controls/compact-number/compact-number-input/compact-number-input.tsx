@@ -1,6 +1,7 @@
 import { memo, useCallback } from 'react';
 import cc from 'classcat';
 import { TbClipboard as ClipboardIcon } from 'react-icons/tb';
+import { EdgeCorner, EdgePill, EdgeStrip, edgeClasses } from '../../edge-frame/edge-frame';
 import styles from '../shared/compact-number-input.module.scss';
 import { CompactBits } from '../shared/compact-bits';
 import { CompactNumberColorView } from '../shared/compact-number-color-view';
@@ -64,7 +65,7 @@ function CompactNumberInputComponent({
   return (
     <div
       ref={containerRef}
-      className={styles.container}
+      className={cc([styles.container, edgeClasses.cornerOnHover])}
       style={{
         width: styleWidth,
         maxWidth: styleWidth,
@@ -101,25 +102,26 @@ function CompactNumberInputComponent({
         </div>
       )}
       {showAnalysis && (
-        <div className={styles.analysis} style={{ opacity: isEditing ? 0.6 : 0.8 }}>
-          <div className={styles.infoContainer}>
-            <div className={styles.info}>
-              {hoveredBit !== null ? (
-                <span>BIT {hoveredBit + 1}</span>
-              ) : (
-                <>
-                  {/* `{bits} BIT`, not `labels.bits`: two text nodes, as an export scene has
+        <EdgeStrip editing={isEditing}>
+          <EdgePill
+            corner={
+              <EdgeCorner onClick={handleClipboardCopy}>
+                <ClipboardIcon />
+              </EdgeCorner>
+            }
+          >
+            {hoveredBit !== null ? (
+              <span>BIT {hoveredBit + 1}</span>
+            ) : (
+              <>
+                {/* `{bits} BIT`, not `labels.bits`: two text nodes, as an export scene has
                       always measured this chip */}
-                  {showBits && <span>{bits} BIT</span>}
-                  {labels.base && <span>{labels.base}</span>}
-                  {labels.sign && <span onClick={handleSignClick}>{labels.sign}</span>}
-                </>
-              )}
-            </div>
-            <div className={styles.copyButton} onClick={handleClipboardCopy}>
-              <ClipboardIcon />
-            </div>
-          </div>
+                {showBits && <span>{bits} BIT</span>}
+                {labels.base && <span>{labels.base}</span>}
+                {labels.sign && <span onClick={handleSignClick}>{labels.sign}</span>}
+              </>
+            )}
+          </EdgePill>
           {showBits && type === 'integer' && (
             <CompactBits
               bits={displayBits}
@@ -128,7 +130,7 @@ function CompactNumberInputComponent({
               onBitHover={setHoveredBit}
             />
           )}
-        </div>
+        </EdgeStrip>
       )}
       {showColor && (
         <CompactNumberColorView

@@ -1,7 +1,6 @@
-// The Input node's field (task 114), in Words' number input's states
-// (compact-number-input.module.scss): no box in view, the amber tint and frame on hover, the dark
-// ground and the amber frame while editing; the chips and the switch straddle the bottom edge, and
-// copy its bottom-right corner
+// The Input node's field (task 114). Its frame, the chip pill on its bottom edge and copy on its
+// corner are the edge's (ui/controls/edge-frame, Words' number input's look); this file holds
+// what is the field's own: the editors inside the frame, a read-only value's frame, the line under it
 
 .field {
   position: relative;
@@ -15,41 +14,10 @@
   }
 }
 
-// The frame and what sits on its edge (the chips, copy); room under it for the chips
-.frameWrap {
-  position: relative;
-  padding-bottom: 10px;
-}
-
+// A value this host can't edit: no amber on hover, a quiet frame that says it reads as a view
 .frame {
-  position: relative;
-  border: 1px solid transparent;
-  border-radius: 4px;
-  background-color: transparent;
-  transition:
-    background-color 0.2s,
-    border-color 0.2s;
-
-  &:hover {
-    background-color: rgba(245, 158, 11, 0.1);
-    border-color: rgba(245, 158, 11, 0.3);
-  }
-
-  &.editing,
-  &.editing:hover {
-    background-color: #0f172a;
-    border-color: #f59e0b;
-  }
-
-  // A value this host can't edit: it reads as a view
   &.readOnly:hover {
-    background-color: transparent;
     border-color: rgba(148, 163, 184, 0.25);
-  }
-
-  &.frameProblem,
-  &.frameProblem:hover {
-    border-color: #ef4444;
   }
 }
 
@@ -177,120 +145,19 @@
   color: var(--joy-palette-text-tertiary);
 }
 
-// The bottom edge: the chips and the switch, in the middle, straddling the frame's edge
-.edge {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 2px;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  pointer-events: none;
-}
-
-// The chips and the switch as one quiet pill, as the number input's chips are: the frame's edge
-// runs behind it, never between them
-.chips {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 0 2px;
-  border-radius: 7px;
-  background-color: var(--joy-palette-neutral-800);
-  pointer-events: auto;
-}
-
-.pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  // The number input's chips' height (0.7rem at 1.3)
-  height: 15px;
-  box-sizing: border-box;
-  padding: 0 7px;
-  border-radius: 6px;
-  background-color: var(--joy-palette-neutral-800);
-  border: 1px solid var(--joy-palette-neutral-800);
-  font-size: 0.7rem;
-  line-height: 1;
-  color: var(--joy-palette-neutral-400);
-  text-transform: uppercase;
-  white-space: nowrap;
-  user-select: none;
-}
-
-.pillButton {
-  font-family: inherit;
-  cursor: pointer;
-  border-color: var(--joy-palette-neutral-700);
-
-  &:hover {
-    color: var(--joy-palette-neutral-100);
-    background-color: var(--joy-palette-neutral-700);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--joy-palette-focusVisible);
-    outline-offset: -2px;
-  }
-}
-
 .caretDown {
+  margin-left: 3px;
   font-size: 0.6rem;
   opacity: 0.8;
-}
-
-// Insert mode, while editing: a quiet amber mark in the size chip
-.ins {
-  color: #fbbf24;
-  border-left: 1px solid var(--joy-palette-neutral-700);
-  padding-left: 6px;
 }
 
 .menu {
   z-index: 1300;
 }
 
-// Copy: the number input's button, on the bottom-right corner, shown on hover and while editing
-.copy {
-  position: absolute;
-  right: 0;
-  bottom: 2px;
-  display: none;
-  align-items: center;
-  justify-content: center;
-  height: 15px;
-  width: 17px;
-  padding: 0;
-  border: none;
-  border-radius: 4px;
-  font-size: 0.75rem;
-  background: var(--joy-palette-neutral-800);
-  color: var(--joy-palette-neutral-400);
-  cursor: pointer;
-  transition:
-    background-color 0.2s,
-    color 0.2s;
-
-  &:hover:not(:disabled) {
-    background: var(--joy-palette-neutral-700);
-    color: var(--joy-palette-neutral-100);
-  }
-
-  &:disabled {
-    cursor: default;
-    opacity: 0.5;
-  }
-
-  &.copied {
-    color: #4ade80;
-  }
-}
-
-.frameWrap:hover .copy,
-.field:focus-within .copy {
-  display: flex;
+// Copy: the edge's corner button; green a moment after a copy
+.copy.copied {
+  color: #4ade80;
 }
 
 // One quiet line under the field: a hint, the state of a large value, a problem in red

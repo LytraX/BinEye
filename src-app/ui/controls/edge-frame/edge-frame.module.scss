@@ -1,0 +1,117 @@
+// The edge's classes (edge-frame.tsx), from the number input's mixins (_edge-frame.scss)
+@use 'edge-frame' as edge;
+
+.frame {
+  @include edge.frame;
+  @include edge.frame-rest;
+  position: relative;
+  background-color: transparent;
+}
+
+.hoverable:hover {
+  @include edge.frame-hover;
+}
+
+.editing,
+.editing:hover {
+  @include edge.frame-editing;
+}
+
+.editing:focus-within {
+  @include edge.frame-editing-focus;
+}
+
+.error,
+.error:hover,
+.error:focus-within {
+  @include edge.frame-error;
+}
+
+// The field takes the strip's lift off its bottom margin, as the number input's container does
+.host {
+  position: relative;
+  margin-bottom: -(edge.$strip-lift);
+}
+
+.strip {
+  @include edge.strip;
+}
+
+.row {
+  @include edge.pill-row;
+}
+
+.pill {
+  @include edge.pill;
+  @include edge.pill-chips;
+}
+
+// A chip that is a control (a switch's side, a menu): the chip's text, no button look
+.chipButton {
+  appearance: none;
+  margin: 0;
+  border-top: none;
+  border-bottom: none;
+  border-left: none;
+  background: none;
+  font: inherit;
+  line-height: inherit;
+  color: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 0.15s;
+
+  &:hover:not([aria-disabled='true']) {
+    color: var(--joy-palette-neutral-200);
+  }
+
+  &:focus-visible {
+    outline: 1px solid var(--joy-palette-focusVisible);
+    outline-offset: 0;
+    border-radius: 3px;
+  }
+
+  &[aria-disabled='true'] {
+    cursor: default;
+    opacity: 0.45;
+  }
+}
+
+// The chosen one: lit as the number input lights a set bit
+.chipActive,
+.chipActive:hover:not([aria-disabled='true']) {
+  color: var(--bitnum-selected-bit-color, #f9e65c);
+}
+
+.corner {
+  @include edge.corner;
+}
+
+// A corner that is a button element: the corner's own look, and a disabled state
+button.corner {
+  font-family: inherit;
+  line-height: 1;
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.5;
+
+    &:hover,
+    &:active {
+      background: var(--joy-palette-neutral-800);
+      color: var(--joy-palette-neutral-400);
+    }
+  }
+
+  &:focus-visible {
+    @include edge.corner-shown;
+    outline: 1px solid var(--joy-palette-focusVisible);
+  }
+}
+
+// The corner shows while the pointer is over the host (the number input), or also while it has
+// the focus (a field typed into at length)
+.cornerOnHover:hover .corner,
+.cornerOnFocus:focus-within .corner {
+  @include edge.corner-shown;
+}
