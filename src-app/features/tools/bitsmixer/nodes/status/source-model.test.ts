@@ -119,7 +119,41 @@ describe("the sheet's line", () => {
     const m = linked({ state: 'missing' });
     expect(sheetLine([a, p, m], () => false)).toEqual({ kind: 'review', count: 1 });
     expect(sheetLine([a, p, m], () => true)).toEqual({ kind: 'permission', count: 1 });
-    expect(sheetLine([m, linked()], () => false)).toEqual({ kind: 'attention', count: 1 });
+    expect(sheetLine([m, linked()], () => false)).toEqual({
+      kind: 'attention',
+      count: 1,
+      linkedOnly: true,
+    });
     expect(sheetLine([linked()], () => false)).toBeNull();
+  });
+
+  it('counts embedded inputs apart from linked files in its attention line', () => {
+    const missing = linked({ state: 'missing' });
+    const embedded = linked({
+      ref: { id: 's2', kind: 'file', kindVersion: 1, mode: 'embedded', name: 'k.bin' },
+      state: 'error',
+      detail: 'entryMissing',
+    });
+    const data = linked({
+      ref: { id: 's3', kind: 'data', kindVersion: 1, mode: 'embedded' },
+      state: 'error',
+      detail: 'entryMissing',
+    });
+    // An embedded input's error alone: not a linked file
+    expect(sheetLine([embedded], () => false)).toEqual({
+      kind: 'attention',
+      count: 1,
+      linkedOnly: false,
+    });
+    expect(sheetLine([missing, embedded, data], () => false)).toEqual({
+      kind: 'attention',
+      count: 3,
+      linkedOnly: false,
+    });
+    expect(sheetLine([missing, linked({ state: 'changed' })], () => false)).toEqual({
+      kind: 'attention',
+      count: 2,
+      linkedOnly: true,
+    });
   });
 });

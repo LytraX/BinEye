@@ -4,7 +4,8 @@
  * - "This sheet links to N files. Review…": a list of each link not read yet (its path), with
  *   Allow, Don't read, and Allow all;
  * - "N linked files need your permission" (the web), with Grant: one prompt each;
- * - "N linked files need attention": the nodes say which (missing, changed, blocked).
+ * - "N linked files need attention": the nodes say which (missing, changed, blocked); "N inputs
+ *   need attention" when some of them are embedded (an embedded file, an Input node's data).
  * - VS Code's Restricted Mode: "Restricted Mode: N linked files are read once you trust this
  *   folder", with nothing to allow (VSCODE.md, "Trust").
  */
@@ -38,9 +39,13 @@ export function SourceNotice() {
           : t('tools.bitsmixer.sources.restrictedLine', { count: line.count })
         : line.kind === 'permission'
           ? t('tools.bitsmixer.sources.permissionLine', { count: line.count })
-          : line.count === 1
-            ? t('tools.bitsmixer.sources.attentionOne')
-            : t('tools.bitsmixer.sources.attention', { count: line.count });
+          : line.linkedOnly
+            ? line.count === 1
+              ? t('tools.bitsmixer.sources.attentionOne')
+              : t('tools.bitsmixer.sources.attention', { count: line.count })
+            : line.count === 1
+              ? t('tools.bitsmixer.sources.attentionInputOne')
+              : t('tools.bitsmixer.sources.attentionInputs', { count: line.count });
   return (
     <div className={styles.sourceNotice} role="status" data-bm-source-notice={line.kind}>
       {line.kind === 'review' ? (

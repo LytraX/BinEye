@@ -207,11 +207,19 @@ export function sourceView(s: SourceRuntime, f: SourceFacts): SourceView | null 
   }
 }
 
-/** The sheet's one line (3.2): links to review first, then permissions, then anything else */
+/**
+ * The sheet's one line (3.2): links to review first, then permissions, then anything else. For
+ * anything else, `linkedOnly` says whether every source in it is a linked file (the line says
+ * "linked files"), or some are embedded (an embedded file, an Input node's data: "inputs")
+ */
 export function sheetLine(
   sources: SourceRuntime[],
   notRead: (id: string) => boolean
-): { kind: 'review' | 'restricted' | 'permission' | 'attention'; count: number } | null {
+): {
+  kind: 'review' | 'restricted' | 'permission' | 'attention';
+  count: number;
+  linkedOnly?: boolean;
+} | null {
   const waiting = sources.filter(s => s.state === 'awaiting-approval' && !notRead(s.ref.id));
   const restricted = waiting.filter(s => s.detail === 'restricted').length;
   const awaiting = waiting.length - restricted;
@@ -226,6 +234,11 @@ export function sheetLine(
       s.state === 'blocked' ||
       s.state === 'error' ||
       (s.state === 'unsupported-here' && s.detail !== undefined)
-  ).length;
-  return attention ? { kind: 'attention', count: attention } : null;
+  );
+  if (!attention.length) return null;
+  const linkedOnly = attention.every(s => {
+    const ref = s.ref as { kind?: string; mode?: string };
+    return ref.kind === 'file' && ref.mode === 'linked';
+  });
+  return { kind: 'attention', count: attention.length, linkedOnly };
 }

@@ -241,7 +241,8 @@ source's popover opens from the node's mode label. **A broken link never stops a
 opening** (3.3): the nodes after it say "no input", quietly. The sheet shows one line at its top
 left while sources need the user: "This sheet links to N files. Review…" (a list of their paths
 with *Allow*, *Don't read*, *Allow all*), else "N linked files need your permission" with *Grant*,
-else "N linked files need attention".
+else "N linked files need attention", or "N inputs need attention" when some of them are embedded
+(an embedded file, an Input node's data).
 
 **Change detection** (3.1 (b)): on the window's focus and visibility, a `stat` of each ready link
 (the desktop's host) or its handle's `getFile()` (Chromium): a different size or time is `changed`;

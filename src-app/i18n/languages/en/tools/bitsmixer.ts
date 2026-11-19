@@ -202,6 +202,9 @@ export default {
     permissionLine: '{{count}} linked files need your permission',
     attention: '{{count}} linked files need attention',
     attentionOne: 'A linked file needs attention',
+    // Some of them embedded (an embedded file, an Input node's data)
+    attentionInputs: '{{count}} inputs need attention',
+    attentionInputOne: 'An input needs attention',
     restrictedLine: 'Restricted Mode: {{count}} linked files are read once you trust this folder',
     restrictedLineOne: 'Restricted Mode: a linked file is read once you trust this folder',
   },
