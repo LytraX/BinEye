@@ -89,6 +89,12 @@ engine. A source saved during the engine's build leaves the stamp stale, never w
 dev server only warns, as the engine is rebuilt while its C++ changes. An engine that isn't there
 still only warns, as above.
 
+The dev server follows the engine (`scripts/bitsmixer/lib/engine-watch.ts`). It watches the stamp,
+which `build-engine.mjs` writes last: when it changes, the engine module is dropped (so an engine
+built after the server started is found), the stamp is checked again, and the page reloads. It
+also watches the engine's sources: the first change that makes the engine stale says so once,
+with the rebuild command, until the engine changes. It never rebuilds the engine itself.
+
 The service worker precaches them with the rest of the app (`.wasm` and `.mjs` in its patterns,
 and a cap of 8 MiB a file), so BitsMixer works offline as Words does. The desktop app embeds
 `dist/`, so it carries them too, unused. What they add (task 111, gzip 9):

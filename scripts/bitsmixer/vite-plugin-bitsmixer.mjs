@@ -12,10 +12,13 @@
 //   null and BitsMixer on the web says the engine isn't in this build; the desktop app runs its
 //   own engine process and never uses them. The VS Code build carries them too (task 113): its
 //   BitsMixer editor runs the same worker in the webview. A build stops when the engine there
-//   isn't built from the current engine sources (its stamp, lib/engine-stamp.ts).
+//   isn't built from the current engine sources (its stamp, lib/engine-stamp.ts). The dev server
+//   reloads the page when the engine is rebuilt, and says when its sources change
+//   (lib/engine-watch.ts).
 import fs from 'node:fs';
 import path from 'node:path';
 import { staleReason } from './lib/engine-stamp.ts';
+import { watchEngine } from './lib/engine-watch.ts';
 import { loadEngineTexts, loadOps, REPO } from './lib/ops.mjs';
 import { buildOpTexts } from '../../src-shared/typescript/bitsmixer/op-texts.ts';
 
@@ -75,6 +78,38 @@ export function bitsmixer({ vscode }) {
     name: 'bineye-bitsmixer',
     configResolved(config) {
       building = config.command === 'build';
+    },
+    // The dev server follows the engine: a rebuild reloads the page with it, a change to its
+    // sources says it's stale (lib/engine-watch.ts)
+    configureServer(server) {
+      const dir = path.resolve(REPO, process.env.BINEYE_BM_WASM || 'build/bm-wasm');
+      const built = engineBuild();
+      watchEngine(
+        {
+          watcher: server.watcher,
+          reload: () => server.ws.send({ type: 'full-reload' }),
+          info: m => server.config.logger.info(m, { timestamp: true }),
+          warn: m => server.config.logger.warn(m, { timestamp: true }),
+        },
+        {
+          dir,
+          repo: REPO,
+          staleAtStart: built !== null && staleEngineMessage(built) !== null,
+          check: () => {
+            const now = engineBuild();
+            return now
+              ? staleEngineMessage(now)
+              : `BitsMixer: no WebAssembly engine in ${slash(path.relative(REPO, dir))}`;
+          },
+          invalidate: () => {
+            warned = false;
+            for (const graph of [server.moduleGraph, server.environments?.client?.moduleGraph]) {
+              const mod = graph?.getModuleById('\0' + ENGINE_ID);
+              if (mod) graph.invalidateModule(mod);
+            }
+          },
+        }
+      );
     },
     // A build stops before it bundles anything when its engine is stale; the dev server only warns
     // (the engine is rebuilt while the C++ changes)
