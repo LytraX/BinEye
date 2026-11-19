@@ -17,7 +17,7 @@ import {
   DocumentFile,
   DocumentItem,
   DocumentList,
-  EDITOR_VIEW_TYPE,
+  editorFor,
   findFilesExclude,
   listDocuments,
   MAX_DOCUMENTS,
@@ -44,7 +44,7 @@ class DocumentsProvider implements vscode.TreeDataProvider<DocumentItem> {
   private firstScanDone = false;
   private treeView: vscode.TreeView<DocumentItem> | undefined;
 
-  constructor(private readonly fileIcon: vscode.Uri) {}
+  constructor(private readonly icons: { words: vscode.Uri; bitsmixer: vscode.Uri }) {}
 
   /**
    * The message keeps the view "not empty" while the first scan runs (VS Code shows the welcome
@@ -66,12 +66,14 @@ class DocumentsProvider implements vscode.TreeDataProvider<DocumentItem> {
     treeItem.description = item.description;
     treeItem.tooltip = item.path;
     treeItem.resourceUri = uri;
-    treeItem.iconPath = this.fileIcon;
+    // Each tool's file its own icon and editor (a BitsMixer sheet isn't Words' text)
+    const editor = editorFor(item.path);
+    treeItem.iconPath = this.icons[editor.tool];
     // clicking a row opens it in the BinEye editor, like a double click in the Explorer
     treeItem.command = {
       command: 'vscode.openWith',
       title: 'Open in BinEye',
-      arguments: [uri, EDITOR_VIEW_TYPE],
+      arguments: [uri, editor.viewType],
     };
     // keeps the selection across refreshes
     treeItem.id = item.path;
@@ -154,9 +156,10 @@ class DocumentsProvider implements vscode.TreeDataProvider<DocumentItem> {
 
 /** Register the view, its commands and its refreshes; everything goes to `context.subscriptions` */
 export function registerBinEyeView(context: vscode.ExtensionContext): void {
-  const provider = new DocumentsProvider(
-    vscode.Uri.joinPath(context.extensionUri, 'assets', 'wordsicon.png')
-  );
+  const provider = new DocumentsProvider({
+    words: vscode.Uri.joinPath(context.extensionUri, 'assets', 'wordsicon.png'),
+    bitsmixer: vscode.Uri.joinPath(context.extensionUri, 'assets', 'bitsmixericon.png'),
+  });
   const treeView = vscode.window.createTreeView(VIEW_ID, {
     treeDataProvider: provider,
   });
@@ -202,7 +205,11 @@ export function registerBinEyeView(context: vscode.ExtensionContext): void {
             return picked?.[0];
           },
           openInBinEye: file =>
-            vscode.commands.executeCommand('vscode.openWith', file, EDITOR_VIEW_TYPE),
+            vscode.commands.executeCommand(
+              'vscode.openWith',
+              file,
+              editorFor(file.fsPath).viewType
+            ),
         });
       } catch (error) {
         logger.error('Open BinEye Document failed:', error);

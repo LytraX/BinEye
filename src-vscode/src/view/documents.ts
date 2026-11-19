@@ -11,6 +11,20 @@
 /** The view type of the BinEye editor (`package.json` `customEditors`) */
 export const EDITOR_VIEW_TYPE = 'bineye.words.editor';
 
+/** BitsMixer's editor (src/bitsmixer/bm-editor-provider.ts; `package.json` `customEditors`) */
+export const BITSMIXER_VIEW_TYPE = 'bineye.bitsmixer.editor';
+
+/**
+ * The editor and the icon a BinEye file opens with: a BitsMixer sheet (`*.bitsmixer.bineye`, a
+ * container) in BitsMixer's, anything else Words' (as before BitsMixer: `*.words.bineye`, and a
+ * plain `*.bineye`). By the name only: the view doesn't read the files it lists.
+ */
+export function editorFor(path: string): { viewType: string; tool: 'words' | 'bitsmixer' } {
+  return /\.bitsmixer\.bineye$/i.test(path)
+    ? { viewType: BITSMIXER_VIEW_TYPE, tool: 'bitsmixer' }
+    : { viewType: EDITOR_VIEW_TYPE, tool: 'words' };
+}
+
 /** Upper bound of the `findFiles` call: a hint in the view says the list was cut at it */
 export const MAX_DOCUMENTS = 1000;
 

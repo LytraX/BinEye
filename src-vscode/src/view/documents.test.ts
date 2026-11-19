@@ -1,6 +1,7 @@
 import {
   baseName,
   DocumentFile,
+  editorFor,
   findFilesExclude,
   listDocuments,
   relativeFolder,
@@ -12,6 +13,22 @@ const file = (rootName: string, rootPath: string, ...inside: string[]): Document
   path: [rootPath, ...inside].join('\\'),
   rootPath,
   rootName,
+});
+
+describe('editorFor', () => {
+  it("opens a BitsMixer sheet in BitsMixer's editor, with its icon; anything else in Words'", () => {
+    expect(editorFor('C:\\ws\\a.bitsmixer.bineye')).toEqual({
+      viewType: 'bineye.bitsmixer.editor',
+      tool: 'bitsmixer',
+    });
+    expect(editorFor('/ws/A.BitsMixer.BinEye').tool).toBe('bitsmixer');
+    expect(editorFor('/ws/a.words.bineye')).toEqual({
+      viewType: 'bineye.words.editor',
+      tool: 'words',
+    });
+    expect(editorFor('/ws/old.bineye').tool).toBe('words');
+    expect(editorFor('/ws/bitsmixer.bineye').tool).toBe('words');
+  });
 });
 
 describe('listDocuments', () => {
