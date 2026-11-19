@@ -11,9 +11,11 @@
 //   bm-engine-worker), in BINEYE_BM_WASM (default build/bm-wasm). Without them the module gives
 //   null and BitsMixer on the web says the engine isn't in this build; the desktop app runs its
 //   own engine process and never uses them. The VS Code build carries them too (task 113): its
-//   BitsMixer editor runs the same worker in the webview.
+//   BitsMixer editor runs the same worker in the webview. A build stops when the engine there
+//   isn't built from the current engine sources (its stamp, lib/engine-stamp.ts).
 import fs from 'node:fs';
 import path from 'node:path';
+import { staleReason } from './lib/engine-stamp.ts';
 import { loadEngineTexts, loadOps, REPO } from './lib/ops.mjs';
 import { buildOpTexts } from '../../src-shared/typescript/bitsmixer/op-texts.ts';
 
@@ -47,11 +49,42 @@ export function opsModuleSource() {
   ].join('\n');
 }
 
+/**
+ * Why the engine in `built` can't ship (it isn't built from the current engine sources: its stamp,
+ * lib/engine-stamp.ts), with how to rebuild it; null when it can
+ */
+export function staleEngineMessage(built, repo = REPO) {
+  const reason = staleReason(built.dir, repo);
+  if (!reason) return null;
+  const dir = slash(path.relative(repo, built.dir)) || '.';
+  return [
+    `BitsMixer: the WebAssembly engine in ${dir} isn't built from the current engine sources ` +
+      `(src-shared/cpp/, src-shared/ops/, the op table's generator): ${reason}.`,
+    'A build that shipped it would fail in BitsMixer (an unknown command, a missing op). Rebuild it:',
+    `  node scripts/bitsmixer/build-engine.mjs --build ${dir} --wasm --target bm-engine-worker`,
+    '  (Emscripten in EMSDK, vcpkg in VCPKG_ROOT), or point BINEYE_BM_WASM at an engine built from',
+    '  these sources.',
+  ].join('\n');
+}
+
 /** @param {{ vscode: boolean }} options */
 export function bitsmixer({ vscode }) {
   let warned = false;
+  let building = false;
   return {
     name: 'bineye-bitsmixer',
+    configResolved(config) {
+      building = config.command === 'build';
+    },
+    // A build stops before it bundles anything when its engine is stale; the dev server only warns
+    // (the engine is rebuilt while the C++ changes)
+    buildStart() {
+      const built = engineBuild();
+      if (!built) return;
+      const stale = staleEngineMessage(built);
+      if (stale && building) this.error(stale);
+      if (stale) this.warn(stale);
+    },
     resolveId(id) {
       if (id === OPS_ID || id === ENGINE_ID) return '\0' + id;
       return null;

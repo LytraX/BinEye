@@ -76,6 +76,19 @@ build, and the desktop app, which runs its own engine process, is unaffected. Th
 carries them too since task 113: BitsMixer's editor runs the same worker in its webview
 ([VSCODE.md](VSCODE.md)).
 
+A build never ships a stale engine (task 113 fix 1). `build-engine.mjs` hashes the engine's sources
+before a WebAssembly build of `bm-engine-worker` starts and, when the build succeeds, writes
+`bm-engine-worker.stamp.json` beside the glue and the `.wasm`: that hash and the two files' own
+SHA-256 (`scripts/bitsmixer/lib/engine-stamp.ts`). The sources are every file under
+`src-shared/cpp/` and `src-shared/ops/`, and the op table's generator (`gen-op-table.mjs` and
+`scripts/bitsmixer/lib/*.mjs`, the files the engine's CMake globs for it); CRLF hashes as LF. At
+its start, `vite build` (the web build and the VS Code build alike) checks the engine it would
+ship and stops when the stamp is missing, the sources changed since, or the glue or the `.wasm`
+isn't the file the build made; its message names the reason and the command that rebuilds the
+engine. A source saved during the engine's build leaves the stamp stale, never wrongly fresh. The
+dev server only warns, as the engine is rebuilt while its C++ changes. An engine that isn't there
+still only warns, as above.
+
 The service worker precaches them with the rest of the app (`.wasm` and `.mjs` in its patterns,
 and a cap of 8 MiB a file), so BitsMixer works offline as Words does. The desktop app embeds
 `dist/`, so it carries them too, unused. What they add (task 111, gzip 9):

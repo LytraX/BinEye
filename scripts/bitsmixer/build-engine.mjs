@@ -17,6 +17,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { REPO } from './lib/ops.mjs';
+import { GLUE_FILE, sourcesHash, WASM_FILE, writeStamp } from './lib/engine-stamp.ts';
 import { buildEnv, findTool, isWindows, log, parseArgs, run } from './lib/toolchain.mjs';
 
 // The machine's, not this Node's: an x64 Node under Rosetta would build for x64
@@ -91,6 +92,17 @@ if (!fs.existsSync(path.join(build, 'CMakeCache.txt')) || a.reconfigure) {
   if (status !== 0) process.exit(status ?? 1); // killed by a signal: no status, a failure
 }
 const targets = a.target ? ['--target', ...a.target.split(',')] : [];
+// The web worker's engine gets a stamp of the sources it's built from, hashed before the build
+// starts (a source changed during the build makes the stamp stale, never wrongly fresh); the Vite
+// plugin won't ship an engine whose stamp doesn't match the sources (lib/engine-stamp.ts)
+const worker = a.wasm && (!a.target || a.target.split(',').includes('bm-engine-worker'));
+const sources = worker ? sourcesHash(REPO) : null;
 const status = run('cmake', ['--build', build, ...targets], { env, timeoutMin: 30 });
+if (status === 0 && sources) {
+  if (fs.existsSync(path.join(build, GLUE_FILE)) && fs.existsSync(path.join(build, WASM_FILE))) {
+    writeStamp(build, sources);
+    log(`stamp: ${sources.slice(0, 12)} (the engine's sources)`);
+  }
+}
 log(`build ${status ? 'FAILED' : 'done'} in ${Math.round((Date.now() - t0) / 1000)} s`);
 process.exit(status ?? 1);
