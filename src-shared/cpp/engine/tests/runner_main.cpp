@@ -394,6 +394,7 @@ int main(int argc, char** argv) {
             runOpenSslChecks(&out, t);
             runEvaluatorUnitTests(t, spillRoot);
             runSessionTests(t, spillRoot);
+            runPatchTests(t, spillRoot, opsDir);
             runGraphScenarios(opsDir, only, spillRoot, &out, t);
         }
         if (concurrency) {

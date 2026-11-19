@@ -17,10 +17,14 @@
 //   value { entry: { doc, name, mask? } }, read from the container in place and unmasked as it's
 //   read. Embedded bytes go from the engine's own files into the container; they never cross to
 //   the page.
+// - A patched input (task 115, DOCUMENT.md "The patch"): { file } or { entry } with a `patch`,
+//   read in place through a PatchedSource; a document's `add` takes the same forms in `from`, so
+//   an edited value is written into a new entry by the engine, never by the page.
 //
 // Thread-safe: commands, requests and cancels come from any thread.
 #include "core/container.h"
 #include "core/evaluator.h"
+#include "core/patch.h"
 #include "session/graph_form.h"
 
 #include <nlohmann/json.hpp>
@@ -105,7 +109,12 @@ private:
     std::shared_ptr<const InputValue> resolveInput(const nlohmann::json& v);
     void collectLocked();
     nlohmann::json docCommand(const std::string& name, const nlohmann::json& cmd);
-    std::shared_ptr<const InputValue> resolveEntry(const nlohmann::json& e, ValueType type);
+    // An entry's bytes, unmasked as they're read, and its identity for the cache
+    std::shared_ptr<const ChunkSource> entrySource(const nlohmann::json& e, std::string& identity);
+    // A file's or an entry's bytes ({ file } or { entry }), and its identity for the cache
+    std::shared_ptr<const ChunkSource> baseSource(const nlohmann::json& v, std::string& identity);
+    // `v`'s `patch` over a base of `baseSize` bytes, checked (FormError naming the piece)
+    static Patch patchOf(const nlohmann::json& v, uint64_t baseSize);
 
     // A document's container, by id; an embedded source reads through it, so a container opened
     // again under the same id (after a rename by the host) serves the same sources

@@ -154,7 +154,7 @@ std::string Session::entryToken(const std::string& docId, const std::string& nam
     return t;
 }
 
-std::shared_ptr<const InputValue> Session::resolveEntry(const json& e, ValueType type) {
+std::shared_ptr<const ChunkSource> Session::entrySource(const json& e, std::string& identity) {
     if (!e.is_object()) throw FormError("entry is { doc, name, mask? }");
     std::string docId = idString(e, "doc");
     if (!e.contains("name") || !e["name"].is_string()) throw FormError("entry: name");
@@ -165,12 +165,11 @@ std::shared_ptr<const InputValue> Session::resolveEntry(const json& e, ValueType
     if (!found) throw doc::ContainerError("entryMissing", name);
     if (!found->plain()) throw doc::ContainerError("entryUnreadable", name);
     auto ref = docRef(docId, false);
-    auto src = std::make_shared<EntrySource>([ref] { return ref->get(); }, name, found->size, mask);
     // Keyed by the entry's identity in this session, never by its document: a save that copies
     // it into another container keeps the cache's values (task 112)
-    std::string identity = "bm.embed:" + entryToken(docId, name) + ":" +
-                           (mask ? maskKeyHex(*mask) : std::string("plain"));
-    return InputValue::source(*store_, src, identity, type);
+    identity = "bm.embed:" + entryToken(docId, name) + ":" +
+               (mask ? maskKeyHex(*mask) : std::string("plain"));
+    return std::make_shared<EntrySource>([ref] { return ref->get(); }, name, found->size, mask);
 }
 
 json Session::docCommand(const std::string& name, const json& cmd) {
@@ -216,7 +215,29 @@ json Session::docCommand(const std::string& name, const json& cmd) {
             ne.name = a["name"].get<std::string>();
             ne.mask = maskOf(a);
             const json& from = a["from"];
-            if (from.contains("file")) {
+            if (from.contains("patch")) {
+                // A patched value (task 115): { doc, entry, mask?, patch } or { file, patch }. The
+                // base's unchanged stretches and the patch's bytes go into the new entry: read
+                // through the base's mask, written under the new entry's own
+                std::shared_ptr<const ChunkSource> base;
+                if (from.contains("file")) {
+                    base = fileOf(idString(from, "file")).source;
+                } else if (from.contains("doc")) {
+                    if (!from.contains("entry") || !from["entry"].is_string())
+                        throw FormError("add: from { doc, entry, mask?, patch }");
+                    json e{{"doc", from["doc"]}, {"name", from["entry"]}};
+                    if (from.contains("mask")) e["mask"] = from["mask"];
+                    std::string identity;
+                    base = entrySource(e, identity);
+                } else {
+                    throw FormError("add: a patch goes over { file } or { doc, entry }");
+                }
+                auto src = std::make_shared<PatchedSource>(base, patchOf(from, base->size()));
+                ne.size = src->size();
+                ne.read = [src](uint64_t off, uint8_t* p, size_t n) {
+                    return src->readAt(off, p, n);
+                };
+            } else if (from.contains("file")) {
                 auto src = fileOf(idString(from, "file")).source;
                 ne.size = src->size();
                 ne.read = [src](uint64_t off, uint8_t* p, size_t n) {
@@ -259,7 +280,9 @@ json Session::docCommand(const std::string& name, const json& cmd) {
                     return true;
                 };
             } else {
-                throw FormError("add: from { file } | { doc, entry } | { hex } | { text }");
+                throw FormError(
+                    "add: from { file } | { doc, entry } | { hex } | { text }, "
+                    "or the first two with a patch");
             }
             spec.add.push_back(std::move(ne));
         }

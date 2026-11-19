@@ -33,6 +33,9 @@ void runEvaluatorUnitTests(Tally& t, const std::string& spillRoot);
 void runContainerTests(Tally& t, const std::string& spillRoot, std::ofstream* report);
 // The hosts' session (session_tests.cpp)
 void runSessionTests(Tally& t, const std::string& spillRoot);
+// The patched input (patch_tests.cpp): the vectors in tests/patch-vectors.json, found from the ops
+// folder
+void runPatchTests(Tally& t, const std::string& spillRoot, const std::string& opsDir);
 // The store and the evaluator from several threads (concurrency_tests.cpp)
 void runConcurrencyTests(Tally& t, const std::string& spillRoot, int scale);
 

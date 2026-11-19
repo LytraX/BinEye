@@ -1,0 +1,434 @@
+{
+  "about": "Task 115: a patched input (DOCUMENT.md, \"The patch\"). Each case is a base, a patch over it, and the result or the refusal. Run by the engine's tests (tests/session_tests.cpp, as an input and as a document's add) and by the page's (input-editor/patched-bytes.test.ts), so the two follow one set of rules.",
+  "cases": [
+    {
+      "name": "an empty patch is the base",
+      "base": "000102030405060708090a0b0c0d0e0f",
+      "patch": [],
+      "result": "000102030405060708090a0b0c0d0e0f"
+    },
+    {
+      "name": "overwrite in the middle",
+      "base": "000102030405060708090a0b0c0d0e0f",
+      "patch": [
+        {
+          "at": 6,
+          "delete": 2,
+          "hex": "aabb"
+        }
+      ],
+      "result": "000102030405aabb08090a0b0c0d0e0f"
+    },
+    {
+      "name": "insert in the middle",
+      "base": "000102030405060708090a0b0c0d0e0f",
+      "patch": [
+        {
+          "at": 3,
+          "delete": 0,
+          "hex": "ccdd"
+        }
+      ],
+      "result": "000102ccdd030405060708090a0b0c0d0e0f"
+    },
+    {
+      "name": "delete in the middle",
+      "base": "000102030405060708090a0b0c0d0e0f",
+      "patch": [
+        {
+          "at": 5,
+          "delete": 3,
+          "hex": ""
+        }
+      ],
+      "result": "000102030408090a0b0c0d0e0f"
+    },
+    {
+      "name": "insert at 0",
+      "base": "000102030405060708090a0b0c0d0e0f",
+      "patch": [
+        {
+          "at": 0,
+          "delete": 0,
+          "hex": "ee"
+        }
+      ],
+      "result": "ee000102030405060708090a0b0c0d0e0f"
+    },
+    {
+      "name": "overwrite at 0",
+      "base": "000102030405060708090a0b0c0d0e0f",
+      "patch": [
+        {
+          "at": 0,
+          "delete": 1,
+          "hex": "ff"
+        }
+      ],
+      "result": "ff0102030405060708090a0b0c0d0e0f"
+    },
+    {
+      "name": "delete at 0",
+      "base": "000102030405060708090a0b0c0d0e0f",
+      "patch": [
+        {
+          "at": 0,
+          "delete": 4,
+          "hex": ""
+        }
+      ],
+      "result": "0405060708090a0b0c0d0e0f"
+    },
+    {
+      "name": "insert at the end",
+      "base": "000102030405060708090a0b0c0d0e0f",
+      "patch": [
+        {
+          "at": 16,
+          "delete": 0,
+          "hex": "1122"
+        }
+      ],
+      "result": "000102030405060708090a0b0c0d0e0f1122"
+    },
+    {
+      "name": "delete to the end",
+      "base": "000102030405060708090a0b0c0d0e0f",
+      "patch": [
+        {
+          "at": 10,
+          "delete": 6,
+          "hex": ""
+        }
+      ],
+      "result": "00010203040506070809"
+    },
+    {
+      "name": "replace to the end with more",
+      "base": "000102030405060708090a0b0c0d0e0f",
+      "patch": [
+        {
+          "at": 14,
+          "delete": 2,
+          "hex": "414243"
+        }
+      ],
+      "result": "000102030405060708090a0b0c0d414243"
+    },
+    {
+      "name": "pieces back to back",
+      "base": "000102030405060708090a0b0c0d0e0f",
+      "patch": [
+        {
+          "at": 2,
+          "delete": 2,
+          "hex": "ee"
+        },
+        {
+          "at": 4,
+          "delete": 1,
+          "hex": "ff11"
+        },
+        {
+          "at": 5,
+          "delete": 0,
+          "hex": "22"
+        }
+      ],
+      "result": "0001eeff112205060708090a0b0c0d0e0f"
+    },
+    {
+      "name": "an insert, then a delete right after it",
+      "base": "000102030405060708090a0b0c0d0e0f",
+      "patch": [
+        {
+          "at": 4,
+          "delete": 0,
+          "hex": "99"
+        },
+        {
+          "at": 5,
+          "delete": 2,
+          "hex": ""
+        }
+      ],
+      "result": "0001020399040708090a0b0c0d0e0f"
+    },
+    {
+      "name": "several kinds",
+      "base": "000102030405060708090a0b0c0d0e0f",
+      "patch": [
+        {
+          "at": 0,
+          "delete": 0,
+          "hex": "de"
+        },
+        {
+          "at": 3,
+          "delete": 1,
+          "hex": "ad"
+        },
+        {
+          "at": 8,
+          "delete": 4,
+          "hex": ""
+        },
+        {
+          "at": 12,
+          "delete": 0,
+          "hex": "beef"
+        },
+        {
+          "at": 16,
+          "delete": 0,
+          "hex": "00"
+        }
+      ],
+      "result": "de000102ad04050607beef0c0d0e0f00"
+    },
+    {
+      "name": "the whole base deleted",
+      "base": "000102030405060708090a0b0c0d0e0f",
+      "patch": [
+        {
+          "at": 0,
+          "delete": 16,
+          "hex": ""
+        }
+      ],
+      "result": ""
+    },
+    {
+      "name": "the whole base replaced",
+      "base": "000102030405060708090a0b0c0d0e0f",
+      "patch": [
+        {
+          "at": 0,
+          "delete": 16,
+          "hex": "cafe"
+        }
+      ],
+      "result": "cafe"
+    },
+    {
+      "name": "an empty base, an insert",
+      "base": "",
+      "patch": [
+        {
+          "at": 0,
+          "delete": 0,
+          "hex": "0102"
+        }
+      ],
+      "result": "0102"
+    },
+    {
+      "name": "upper case hex",
+      "base": "000102030405060708090a0b0c0d0e0f",
+      "patch": [
+        {
+          "at": 1,
+          "delete": 1,
+          "hex": "ABcd"
+        }
+      ],
+      "result": "00abcd02030405060708090a0b0c0d0e0f"
+    },
+    {
+      "name": "at past the end",
+      "base": "000102030405060708090a0b0c0d0e0f",
+      "patch": [
+        {
+          "at": 17,
+          "delete": 0,
+          "hex": "aa"
+        }
+      ],
+      "error": "patch: piece 0: at is past the base's end"
+    },
+    {
+      "name": "delete past the end",
+      "base": "000102030405060708090a0b0c0d0e0f",
+      "patch": [
+        {
+          "at": 15,
+          "delete": 2,
+          "hex": ""
+        }
+      ],
+      "error": "patch: piece 0: delete goes past the base's end"
+    },
+    {
+      "name": "a piece that changes nothing",
+      "base": "000102030405060708090a0b0c0d0e0f",
+      "patch": [
+        {
+          "at": 3,
+          "delete": 0,
+          "hex": ""
+        }
+      ],
+      "error": "patch: piece 0: changes nothing"
+    },
+    {
+      "name": "two pieces at the same offset",
+      "base": "000102030405060708090a0b0c0d0e0f",
+      "patch": [
+        {
+          "at": 3,
+          "delete": 0,
+          "hex": "aa"
+        },
+        {
+          "at": 3,
+          "delete": 1,
+          "hex": ""
+        }
+      ],
+      "error": "patch: piece 1: at the same offset as the one before"
+    },
+    {
+      "name": "unsorted",
+      "base": "000102030405060708090a0b0c0d0e0f",
+      "patch": [
+        {
+          "at": 5,
+          "delete": 1,
+          "hex": "aa"
+        },
+        {
+          "at": 2,
+          "delete": 1,
+          "hex": "bb"
+        }
+      ],
+      "error": "patch: piece 1: before the one before (unsorted)"
+    },
+    {
+      "name": "overlapping",
+      "base": "000102030405060708090a0b0c0d0e0f",
+      "patch": [
+        {
+          "at": 2,
+          "delete": 4,
+          "hex": ""
+        },
+        {
+          "at": 4,
+          "delete": 1,
+          "hex": "aa"
+        }
+      ],
+      "error": "patch: piece 1: overlaps the one before"
+    },
+    {
+      "name": "odd hex",
+      "base": "000102030405060708090a0b0c0d0e0f",
+      "patch": [
+        {
+          "at": 1,
+          "delete": 0,
+          "hex": "abc"
+        }
+      ],
+      "error": "patch: piece 0: hex needs an even number of digits"
+    },
+    {
+      "name": "not hex",
+      "base": "000102030405060708090a0b0c0d0e0f",
+      "patch": [
+        {
+          "at": 1,
+          "delete": 0,
+          "hex": "zz"
+        }
+      ],
+      "error": "patch: piece 0: not a hex digit"
+    },
+    {
+      "name": "not an array",
+      "base": "000102030405060708090a0b0c0d0e0f",
+      "patch": {
+        "at": 1
+      },
+      "error": "patch: an array of { at, delete, hex }"
+    },
+    {
+      "name": "a piece without delete",
+      "base": "000102030405060708090a0b0c0d0e0f",
+      "patch": [
+        {
+          "at": 1,
+          "hex": "aa"
+        }
+      ],
+      "error": "patch: piece 0: not { at, delete, hex }"
+    },
+    {
+      "name": "a piece that is not an object",
+      "base": "000102030405060708090a0b0c0d0e0f",
+      "patch": [
+        {
+          "at": 1,
+          "delete": 0,
+          "hex": "aa"
+        },
+        5
+      ],
+      "error": "patch: piece 1: not { at, delete, hex }"
+    },
+    {
+      "name": "a negative at",
+      "base": "000102030405060708090a0b0c0d0e0f",
+      "patch": [
+        {
+          "at": -1,
+          "delete": 0,
+          "hex": "aa"
+        }
+      ],
+      "error": "patch: piece 0: at is a whole number"
+    },
+    {
+      "name": "a fractional delete",
+      "base": "000102030405060708090a0b0c0d0e0f",
+      "patch": [
+        {
+          "at": 1,
+          "delete": 1.5,
+          "hex": "aa"
+        }
+      ],
+      "error": "patch: piece 0: delete is a whole number"
+    },
+    {
+      "name": "hex not a string",
+      "base": "000102030405060708090a0b0c0d0e0f",
+      "patch": [
+        {
+          "at": 1,
+          "delete": 0,
+          "hex": 170
+        }
+      ],
+      "error": "patch: piece 0: hex is a string"
+    },
+    {
+      "name": "the second piece past the end",
+      "base": "000102030405060708090a0b0c0d0e0f",
+      "patch": [
+        {
+          "at": 2,
+          "delete": 1,
+          "hex": "aa"
+        },
+        {
+          "at": 20,
+          "delete": 0,
+          "hex": "bb"
+        }
+      ],
+      "error": "patch: piece 1: at is past the base's end"
+    }
+  ]
+}

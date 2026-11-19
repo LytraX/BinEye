@@ -148,8 +148,9 @@ endfunction()
 
 set(BM_CORE_SOURCES
   core/cache.cpp core/chunk_sink.cpp core/container.cpp core/crc32.cpp core/errors.cpp core/evaluator.cpp core/executor.cpp
-  core/graph.cpp core/hash.cpp core/params.cpp core/platform_posix.cpp core/platform_web.cpp
-  core/platform_win.cpp core/rope.cpp core/run.cpp core/store.cpp core/value_pool.cpp)
+  core/graph.cpp core/hash.cpp core/params.cpp core/patch.cpp core/platform_posix.cpp
+  core/platform_web.cpp core/platform_win.cpp core/rope.cpp core/run.cpp core/store.cpp
+  core/value_pool.cpp)
 
 # xxh3 inline per x86 instruction set (hash_isa.cpp says why)
 set(BM_ISA_OBJECTS "")
@@ -215,7 +216,7 @@ file(GENERATE OUTPUT "${CMAKE_BINARY_DIR}/bm_engine_ops_library.txt"
 
 add_executable(bm-engine-tests
   tests/concurrency_tests.cpp tests/container_tests.cpp tests/core_tests.cpp tests/graph_json.cpp tests/graph_tests.cpp
-  tests/runner_main.cpp tests/session_tests.cpp tests/vectors.cpp)
+  tests/patch_tests.cpp tests/runner_main.cpp tests/session_tests.cpp tests/vectors.cpp)
 bm_settings(bm-engine-tests)
 target_link_libraries(bm-engine-tests PRIVATE bm_engine_session nlohmann_json::nlohmann_json OpenSSL::Crypto)
 if(NOT BM_STANDALONE)

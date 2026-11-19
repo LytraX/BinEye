@@ -99,20 +99,19 @@ std::shared_ptr<const InputValue> Session::resolveInput(const json& v) {
             throw FormError("an input's valueType is bytes or text");
         }
     }
-    if (v.contains("file")) {
-        if (!v["file"].is_string()) throw FormError("file must be a file id");
-        FileEntry f;
-        {
-            std::lock_guard<std::mutex> l(filesMu_);
-            auto it = files_.find(v["file"].get<std::string>());
-            if (it == files_.end()) throw FormError("unknown file id");
-            f = it->second;
-        }
-        // Keyed by the host's stamp (size, mtime, the file id where the OS has one), never by
-        // hashing the content first (task 107, bitsmixer-nodes.md 3.3)
-        return InputValue::source(*store_, f.source, "bm.file:" + f.stamp, type);
+    if (v.contains("file") || v.contains("entry")) {
+        std::string identity;
+        auto base = baseSource(v, identity);
+        if (!v.contains("patch")) return InputValue::source(*store_, base, identity, type);
+        // A patch over it (task 115): keyed by the base's identity and the patch's hash, so the
+        // same base and patch hit the cache and another patch misses it
+        Patch p = patchOf(v, base->size());
+        if (p.empty()) return InputValue::source(*store_, base, identity, type);
+        identity += ":patch:" + patchHash(p);
+        auto src = std::make_shared<PatchedSource>(std::move(base), std::move(p));
+        return InputValue::source(*store_, src, identity, type);
     }
-    if (v.contains("entry")) return resolveEntry(v["entry"], type);
+    if (v.contains("patch")) throw FormError("a patch goes over { file } or { entry }");
     std::vector<uint8_t> bytes;
     if (v.contains("text") && v["text"].is_string()) {
         auto s = v["text"].get<std::string>();
@@ -123,6 +122,58 @@ std::shared_ptr<const InputValue> Session::resolveInput(const json& v) {
         throw FormError("an input value is { file }, { text } or { hex }");
     }
     return InputValue::bytes(*store_, bytes.data(), bytes.size(), type);
+}
+
+std::shared_ptr<const ChunkSource> Session::baseSource(const json& v, std::string& identity) {
+    if (v.contains("entry")) return entrySource(v["entry"], identity);
+    if (!v["file"].is_string()) throw FormError("file must be a file id");
+    FileEntry f;
+    {
+        std::lock_guard<std::mutex> l(filesMu_);
+        auto it = files_.find(v["file"].get<std::string>());
+        if (it == files_.end()) throw FormError("unknown file id");
+        f = it->second;
+    }
+    // Keyed by the host's stamp (size, mtime, the file id where the OS has one), never by hashing
+    // the content first (task 107, bitsmixer-nodes.md 3.3)
+    identity = "bm.file:" + f.stamp;
+    return f.source;
+}
+
+Patch Session::patchOf(const json& v, uint64_t baseSize) {
+    const json& p = v["patch"];
+    if (!p.is_array()) throw FormError("patch: an array of { at, delete, hex }");
+    Patch out;
+    out.reserve(p.size());
+    uint64_t bytes = 0;
+    auto whole = [](const json& n) {
+        return n.is_number_unsigned() || (n.is_number_integer() && n.get<int64_t>() >= 0);
+    };
+    for (size_t i = 0; i < p.size(); ++i) {
+        const json& c = p[i];
+        std::string name = "patch: piece " + std::to_string(i);
+        if (!c.is_object() || !c.contains("at") || !c.contains("delete") || !c.contains("hex"))
+            throw FormError(name + ": not { at, delete, hex }");
+        if (!whole(c["at"])) throw FormError(name + ": at is a whole number");
+        if (!whole(c["delete"])) throw FormError(name + ": delete is a whole number");
+        if (!c["hex"].is_string()) throw FormError(name + ": hex is a string");
+        const auto& h = c["hex"].get_ref<const std::string&>();
+        // Counted before it's decoded: a patch past the limit is refused without the work
+        bytes += h.size() / 2;
+        if (bytes > kPatchMaxBytes) throw FormError(name + ": the patch's bytes pass 1 MiB");
+        PatchPiece piece;
+        piece.at = c["at"].get<uint64_t>();
+        piece.del = c["delete"].get<uint64_t>();
+        try {
+            piece.bytes = hexValue(h);
+        } catch (const FormError& e) {
+            throw FormError(name + ": " + e.what());
+        }
+        out.push_back(std::move(piece));
+    }
+    std::string why = patchProblem(out, baseSize);
+    if (!why.empty()) throw FormError("patch: " + why);
+    return out;
 }
 
 json Session::command(const json& cmd) {
