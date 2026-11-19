@@ -1412,7 +1412,8 @@ class Documents {
    */
   private async vsRestore(init: BmInit): Promise<void> {
     const client = await this.client();
-    this.vsWorkGen = randomSeed().slice(0, 16);
+    // The same working copy, continued: the next backup appends to the side file it came from
+    this.vsWorkGen = init.backup?.gen ?? randomSeed().slice(0, 16);
     this.vsWorkName = `work-${this.vsWorkGen}${BITSMIXER_EXTENSION}`;
     const copy = await this.vsCopy('backup', this.vsWorkName);
     if (!copy) {
@@ -1463,13 +1464,14 @@ class Documents {
       path: init.path,
       hasFile: !init.untitled,
       dirty: true,
-      message:
-        refused && lost.length
-          ? {
-              kind: 'error',
-              text: i18n.t('tools.bitsmixer.document.backupLost', { names: lost.join(', ') }),
-            }
-          : null,
+      // Embedded inputs whose entries aren't here: the file changed since the backup, now or at
+      // an earlier restore
+      message: lost.length
+        ? {
+            kind: 'error',
+            text: i18n.t('tools.bitsmixer.document.backupLost', { names: lost.join(', ') }),
+          }
+        : null,
     });
     this.show(manifest);
     vs.serve(this.vsWorkName, async () => {

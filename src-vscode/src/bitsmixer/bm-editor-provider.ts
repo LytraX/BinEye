@@ -18,6 +18,7 @@
  * Node's `fs` is used here (decision 9); Words' editor uses none of it.
  */
 import * as crypto from 'node:crypto';
+import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
@@ -26,6 +27,7 @@ import { getBinEyeContent, appRoot } from '../view';
 import { bmLog } from './bm-log';
 import { BmChannel, BmHostError } from './channel';
 import { OpenFiles, statFile, writeAtomically, writeBackup } from './files';
+import { newSideName, readRecord, RECORD_KIND, sweepSides, writeRecord } from './backups';
 import { LinksHost, platform } from './links-host';
 
 /** The editor's view type (package.json `customEditors`) */
@@ -35,8 +37,16 @@ export const BM_EXTENSION = '.bitsmixer.bineye';
 export class BmDocument implements vscode.CustomDocument {
   /** The editor's page (one editor per document) */
   editor: { channel: BmChannel; files: OpenFiles } | null = null;
-  /** The last backup written: its file, and the working copy it mirrors (VSCODE.md, "Backups") */
-  mirror: { file: string; gen: string; size: number } | null = null;
+  /**
+   * The side file the backups of the current working copy mirror it into (VSCODE.md, "Backups"):
+   * its path, the working copy's generation, its size
+   */
+  mirror: { side: string; gen: string; size: number } | null = null;
+  /** The backups VS Code holds now (their files) and the side file each names */
+  readonly live = new Map<string, string>();
+  /** A restore: the side file the page copies in, and the record that named it */
+  restoreFrom: string | null = null;
+  restoredRecord: string | null = null;
   /** One thing at a time on the file side: a save, a backup, a revert */
   private queue: Promise<unknown> = Promise.resolve();
   /** The document's id, as the page last said it (approvals follow it at Save As) */
@@ -79,6 +89,9 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
   readonly onDidChangeCustomDocument = this.changes.event;
   private readonly documents = new Set<BmDocument>();
   private readonly links: LinksHost;
+
+  /** Folders whose side files were swept this session */
+  private readonly swept = new Set<string>();
 
   constructor(private readonly context: vscode.ExtensionContext) {
     this.links = new LinksHost(context.globalStorageUri.fsPath);
@@ -157,7 +170,7 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
       case 'ready':
         return this.init(doc) as unknown as Record<string, unknown>;
       case 'open': {
-        const p = req.what === 'document' ? doc.file : this.backupFile(doc);
+        const p = req.what === 'document' ? doc.file : doc.restoreFrom;
         if (!p) throw new BmHostError('missing', `no ${req.what} file`);
         const { token, size, mtime } = await files.open(p);
         return { token, size, mtime };
@@ -280,8 +293,23 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
 
   private async init(doc: BmDocument): Promise<BmInit> {
     const file = doc.file ? await statFile(doc.file) : null;
-    const backup = this.backupFile(doc);
-    const backupStat = backup ? await statFile(backup) : null;
+    let backup: BmInit['backup'] = null;
+    const record = this.backupFile(doc);
+    if (record) {
+      const r = await readRecord(record);
+      const st = r ? await statFile(r.side) : null;
+      if (r && st && st.size >= r.record.size) {
+        // The side file as the record has it; the page continues the same working copy, so the
+        // next backup appends to it
+        doc.restoreFrom = r.side;
+        doc.restoredRecord = record;
+        doc.mirror = { side: r.side, gen: r.record.gen, size: r.record.size };
+        backup = { size: r.record.size, gen: r.record.gen };
+        bmLog().info(`restore from ${r.side} (${r.record.size} bytes)`);
+      } else if (r) {
+        bmLog().error(`the backup ${record} names ${r.side}, which is gone or short`);
+      }
+    }
     return {
       name: baseName(doc.uri),
       path: doc.file,
@@ -289,7 +317,7 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
       trusted: vscode.workspace.isTrusted,
       platform,
       file,
-      backup: backupStat ? { size: backupStat.size } : null,
+      backup,
     };
   }
 
@@ -357,6 +385,9 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
           size: w.size,
           mtime: w.mtime,
         });
+        // The document is clean: none of its backups is needed (VS Code doesn't always delete
+        // them: an untitled sheet's after its Save As stayed)
+        await this.discardBackups(doc);
         bmLog().info(
           `saved ${w.size} bytes to ${target}: compact ${(t1 - t0).toFixed(1)} ms, ` +
             `copy ${w.ms.write.toFixed(1)} ms, flush ${w.ms.flush.toFixed(1)} ms, rename ` +
@@ -377,12 +408,56 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
     });
   }
 
+  /** A clean document's backups (records and side files), removed */
+  private async discardBackups(document: BmDocument): Promise<void> {
+    const files = [
+      ...document.live.keys(),
+      ...(document.restoredRecord ? [document.restoredRecord] : []),
+    ];
+    const sides = new Set([
+      ...document.live.values(),
+      ...(document.mirror ? [document.mirror.side] : []),
+    ]);
+    if (document.restoreFrom) sides.add(document.restoreFrom);
+    document.live.clear();
+    document.mirror = null;
+    document.restoredRecord = null;
+    document.restoreFrom = null;
+    for (const f of [...files, ...sides])
+      await fs.promises.rm(f, { force: true }).catch(() => undefined);
+    if (files.length || sides.size) {
+      bmLog().info(
+        `removed ${files.length} backup record(s) and ${sides.size} side file(s): the sheet is clean`
+      );
+    }
+  }
+
+  /** A side file no backup of the document names any more, removed */
+  private dropSide(document: BmDocument, side: string): void {
+    if ([...document.live.values()].includes(side) || document.mirror?.side === side) return;
+    void fs.promises.rm(side, { force: true }).catch(() => undefined);
+  }
+
+  /** Side files no backup record names (a crash's, an old session's), once per folder */
+  private async sweep(folder: string): Promise<void> {
+    if (this.swept.has(folder)) return;
+    this.swept.add(folder);
+    const inUse = new Set<string>();
+    for (const d of this.documents) {
+      if (d.mirror) inUse.add(d.mirror.side);
+      if (d.restoreFrom) inUse.add(d.restoreFrom);
+    }
+    const removed = await sweepSides(folder, inUse);
+    if (removed.length) bmLog().info(`removed ${removed.length} side file(s) no backup names`);
+  }
+
   revertCustomDocument(
     document: BmDocument,
     _cancellation: vscode.CancellationToken
   ): Thenable<void> {
     return document.run(async () => {
       await this.channelOf(document).ask({ op: 'revert' });
+      await this.discardBackups(document);
     });
   }
 
@@ -395,13 +470,15 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
       const dest = context.destination;
       if (dest.scheme !== 'file') throw new Error(`a backup to ${dest.scheme} isn't supported`);
       const file = dest.fsPath;
+      const folder = path.dirname(file);
+      await this.sweep(folder);
       const channel = this.channelOf(document);
-      // What the backup file already holds of the same working copy (VSCODE.md, "Backups")
+      // What the side file already holds of the same working copy (VSCODE.md, "Backups")
       let have: { gen: string; size: number } | null = null;
       const m = document.mirror;
-      if (m && m.file === file) {
-        const st = await statFile(file);
-        if (st && st.size === m.size) have = { gen: m.gen, size: m.size };
+      if (m && path.dirname(m.side) === folder) {
+        const st = await statFile(m.side);
+        if (st && st.size >= m.size) have = { gen: m.gen, size: m.size };
       }
       const t0 = performance.now();
       const a = await channel.ask({ op: 'backup', have });
@@ -409,20 +486,43 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
       const size = Number(a.size);
       const from = Number(a.from);
       const gen = String(a.gen);
-      document.mirror = null;
-      await writeBackup(file, from, size, write =>
+      // Appended to the same side file, or a new one for a new working copy
+      const side =
+        have && m && from > 0 && gen === have.gen ? m.side : path.join(folder, newSideName());
+      if (side !== m?.side && from > 0) throw new Error('a backup from the middle of a new file');
+      await writeBackup(side, from, size, write =>
         channel.pull(src, from, size, write, () => cancellation.isCancellationRequested)
       );
-      document.mirror = { file, gen, size };
+      await writeRecord(file, {
+        kind: RECORD_KIND,
+        version: 1,
+        side: path.basename(side),
+        size,
+        gen,
+      });
+      const previous = document.mirror?.side;
+      document.mirror = { side, gen, size };
+      document.live.set(file, side);
+      if (previous && previous !== side) this.dropSide(document, previous);
+      // The record a restore came from is superseded: VS Code holds this one now
+      if (document.restoredRecord && document.restoredRecord !== file) {
+        void fs.promises.rm(document.restoredRecord, { force: true }).catch(() => undefined);
+        document.restoredRecord = null;
+      }
       bmLog().info(
-        `backup ${file}: ${size - from} of ${size} bytes written in ` +
+        `backup ${file}: ${size - from} of ${size} bytes written to ${path.basename(side)} in ` +
           `${(performance.now() - t0).toFixed(1)} ms`
       );
       return {
         id: dest.toString(),
         delete: () => {
-          if (document.mirror?.file === file) document.mirror = null;
-          void vscode.workspace.fs.delete(dest).then(undefined, () => undefined);
+          document.live.delete(file);
+          void fs.promises.rm(file, { force: true }).catch(() => undefined);
+          // The side file goes with the last backup that names it (a save, a revert, a close)
+          if (![...document.live.values()].includes(side)) {
+            if (document.mirror?.side === side) document.mirror = null;
+            this.dropSide(document, side);
+          }
         },
       };
     });

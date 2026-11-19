@@ -53,8 +53,11 @@ export interface BmInit {
   platform: BmPlatform;
   /** The document's file now: null when there is none (untitled, or gone) */
   file: { size: number; mtime: string } | null;
-  /** VS Code restores the document from a backup (a window reload, hot exit) */
-  backup: { size: number } | null;
+  /**
+   * VS Code restores the document from a backup (a window reload, hot exit): the working copy's
+   * size and generation, which the page keeps, so the next backup only appends
+   */
+  backup: { size: number; gen: string } | null;
 }
 
 /** The requests the page sends (`op` and its fields) */

@@ -23,7 +23,8 @@ export async function copyOpened(
   const long = o.size > LONG_COPY_BYTES;
   const d = useDocStore.getState();
   try {
-    if (long) d.set({ progress: { done: 0, total: o.size }, message: null });
+    // The progress only: a message the sheet shows (a restore's lost inputs) stays
+    if (long) d.set({ progress: { done: 0, total: o.size } });
     await vs.copyIn(o.token, o.size, h, done => {
       if (long) useDocStore.getState().set({ progress: { done, total: o.size } });
     });
