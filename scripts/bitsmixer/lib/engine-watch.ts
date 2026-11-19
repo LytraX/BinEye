@@ -11,7 +11,6 @@
  * Plain TypeScript with erasable syntax only, so Node runs it directly (as engine-stamp.ts).
  */
 import path from 'node:path';
-import { GENERATOR_DIR, GENERATOR_FILE, SOURCE_DIRS, STAMP_FILE } from './engine-stamp.ts';
 
 /** What the watch needs of the dev server */
 export interface EngineWatchServer {
@@ -26,9 +25,12 @@ export interface EngineWatchServer {
 }
 
 export interface EngineWatchOptions {
-  /** The engine's build folder (BINEYE_BM_WASM, default build/bm-wasm), built or not */
-  dir: string;
-  repo: string;
+  /** The engine's stamp file (engine-stamp.ts's STAMP_FILE in its build folder), built or not */
+  stamp: string;
+  /** The folders of the engine's sources (engine-stamp.ts's SOURCE_DIRS and GENERATOR_DIR) */
+  sourceDirs: readonly string[];
+  /** Single source files (engine-stamp.ts's GENERATOR_FILE) */
+  sourceFiles: readonly string[];
   /** Why the engine can't be used as it is, with how to rebuild it; null when it's current */
   check: () => string | null;
   /** Drops the engine module, so the next load reads the build folder again */
@@ -44,14 +46,12 @@ const norm = (p: string) =>
 
 /** Starts the watch; returns a function that stops its pending timers (for tests) */
 export function watchEngine(server: EngineWatchServer, options: EngineWatchOptions): () => void {
-  const { dir, repo, check, invalidate, staleAtStart = false, delayMs = 300 } = options;
-  const stamp = path.join(dir, STAMP_FILE);
-  const sourceDirs = [...SOURCE_DIRS, GENERATOR_DIR].map(d => path.join(repo, d));
-  const generator = path.join(repo, GENERATOR_FILE);
-  server.watcher.add([stamp, ...sourceDirs, generator]);
+  const { stamp, sourceDirs, sourceFiles, check, invalidate } = options;
+  const { staleAtStart = false, delayMs = 300 } = options;
+  server.watcher.add([stamp, ...sourceDirs, ...sourceFiles]);
 
   const stampKey = norm(stamp);
-  const generatorKey = norm(generator);
+  const fileKeys = sourceFiles.map(norm);
   const dirKeys = sourceDirs.map(d => norm(d) + path.sep);
   // A stale engine is said once, until the engine changes
   let staleSaid = staleAtStart;
@@ -82,7 +82,7 @@ export function watchEngine(server: EngineWatchServer, options: EngineWatchOptio
     if (key === stampKey) {
       if (engineTimer) clearTimeout(engineTimer);
       engineTimer = setTimeout(engineChanged, delayMs);
-    } else if (key === generatorKey || dirKeys.some(d => key.startsWith(d))) {
+    } else if (fileKeys.includes(key) || dirKeys.some(d => key.startsWith(d))) {
       if (sourcesTimer) clearTimeout(sourcesTimer);
       sourcesTimer = setTimeout(sourcesChanged, delayMs);
     }

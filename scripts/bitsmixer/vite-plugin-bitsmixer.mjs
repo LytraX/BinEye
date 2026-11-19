@@ -17,7 +17,13 @@
 //   (lib/engine-watch.ts).
 import fs from 'node:fs';
 import path from 'node:path';
-import { staleReason } from './lib/engine-stamp.ts';
+import {
+  GENERATOR_DIR,
+  GENERATOR_FILE,
+  SOURCE_DIRS,
+  STAMP_FILE,
+  staleReason,
+} from './lib/engine-stamp.ts';
 import { watchEngine } from './lib/engine-watch.ts';
 import { loadEngineTexts, loadOps, REPO } from './lib/ops.mjs';
 import { buildOpTexts } from '../../src-shared/typescript/bitsmixer/op-texts.ts';
@@ -92,8 +98,9 @@ export function bitsmixer({ vscode }) {
           warn: m => server.config.logger.warn(m, { timestamp: true }),
         },
         {
-          dir,
-          repo: REPO,
+          stamp: path.join(dir, STAMP_FILE),
+          sourceDirs: [...SOURCE_DIRS, GENERATOR_DIR].map(d => path.join(REPO, d)),
+          sourceFiles: [path.join(REPO, GENERATOR_FILE)],
           staleAtStart: built !== null && staleEngineMessage(built) !== null,
           check: () => {
             const now = engineBuild();

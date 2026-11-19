@@ -1,7 +1,7 @@
 /** @jest-environment node */
 import { EventEmitter } from 'node:events';
 import path from 'node:path';
-import { STAMP_FILE } from './engine-stamp';
+import { GENERATOR_DIR, GENERATOR_FILE, SOURCE_DIRS, STAMP_FILE } from './engine-stamp';
 import { watchEngine } from './engine-watch';
 
 const repo = path.resolve('/repo');
@@ -22,8 +22,9 @@ function setup(staleAtStart = false) {
     warn: (m: string) => log.push(`warn: ${m}`),
   };
   const stop = watchEngine(server, {
-    dir,
-    repo,
+    stamp: path.join(dir, STAMP_FILE),
+    sourceDirs: [...SOURCE_DIRS, GENERATOR_DIR].map(d => path.join(repo, d)),
+    sourceFiles: [path.join(repo, GENERATOR_FILE)],
     staleAtStart,
     check: () => stale,
     invalidate: () => log.push('invalidate'),
