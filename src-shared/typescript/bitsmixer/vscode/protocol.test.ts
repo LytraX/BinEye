@@ -1,0 +1,98 @@
+/** BitsMixer's VS Code messages (protocol.ts): what each side accepts, and what it refuses */
+import {
+  BM_PIECE,
+  isBmAnswer,
+  isBmEvent,
+  isBmReply,
+  isBmToken,
+  malformedBmAskId,
+  malformedBmId,
+  parseBmAsk,
+  parseBmRequest,
+} from './protocol';
+
+describe("the page's requests", () => {
+  it('accepts each op with its fields', () => {
+    const ok = [
+      { op: 'ready', protocol: 1 },
+      { op: 'open', what: 'document' },
+      { op: 'open', what: 'backup' },
+      { op: 'read', token: 'a1b2', offset: 0, length: BM_PIECE },
+      { op: 'close', token: 'a1b2' },
+      { op: 'edit' },
+      { op: 'pick', title: 'Choose a file' },
+      { op: 'pickSave', suggestedName: 'key.bin' },
+      { op: 'writeFile', token: 'a1b2', src: 'export-1', size: 32 },
+      { op: 'resolve', doc: 'doc-1', ref: { name: 'a.bin', path: { absolute: 'C:\\a.bin' } } },
+      { op: 'allow', doc: 'doc-1', path: 'C:\\a.bin', real: 'D:\\a.bin' },
+      { op: 'linkCreated', doc: 'doc-1', path: '/a.bin' },
+      { op: 'stat', doc: 'doc-1', path: '/a.bin' },
+    ];
+    for (const r of ok) expect(parseBmRequest({ type: 'bm', id: 7, ...r })).not.toBeNull();
+  });
+
+  it('refuses bad fields, answering by id when there is one', () => {
+    const bad = [
+      { op: 'read', token: 'a1b2', offset: 0, length: BM_PIECE + 1 },
+      { op: 'read', token: '../x', offset: 0, length: 1 },
+      { op: 'read', token: 'a', offset: -1, length: 1 },
+      { op: 'open', what: 'C:\\Windows\\win.ini' },
+      { op: 'resolve', doc: 'doc 1', ref: { name: 'a', path: {} } },
+      { op: 'resolve', doc: 'doc-1', ref: { name: 'a', path: { absolute: 7 } } },
+      { op: 'allow', doc: 'doc-1', path: 'C:\\a\0b' },
+      { op: 'nope' },
+    ];
+    for (const r of bad) {
+      expect(parseBmRequest({ type: 'bm', id: 9, ...r })).toBeNull();
+      expect(malformedBmId({ type: 'bm', id: 9, ...r })).toBe(9);
+    }
+    expect(malformedBmId({ type: 'bm', id: 0, op: 'edit' })).toBeNull();
+    expect(malformedBmId({ type: 'bmReply', id: 3 })).toBeNull();
+  });
+});
+
+describe("the extension's asks", () => {
+  it("names a served file by the page's own name, dots included (the working copy, a save)", () => {
+    expect(isBmToken('work-5af55f83a07ba98d.bitsmixer.bineye')).toBe(true);
+    expect(isBmToken('save-1.bitsmixer.bineye')).toBe(true);
+    expect(isBmToken('..')).toBe(false);
+    expect(isBmToken('a/b')).toBe(false);
+    expect(
+      parseBmAsk({
+        type: 'bmAsk',
+        id: 1,
+        op: 'pull',
+        src: 'save-1.bitsmixer.bineye',
+        offset: 0,
+        length: 4,
+      })
+    ).not.toBeNull();
+  });
+
+  it('accepts each ask, and refuses a malformed one by its id (so nothing waits for it)', () => {
+    for (const a of [
+      { op: 'save', saveAs: false },
+      { op: 'saved', src: 'save-1.x', ok: true, saveAs: true },
+      { op: 'backup', have: null },
+      { op: 'backup', have: { gen: 'g', size: 10 } },
+      { op: 'revert' },
+      { op: 'release', src: 'export-1' },
+    ]) {
+      expect(parseBmAsk({ type: 'bmAsk', id: 2, ...a })).not.toBeNull();
+    }
+    const bad = { type: 'bmAsk', id: 5, op: 'pull', src: 'a', offset: 0, length: BM_PIECE + 1 };
+    expect(parseBmAsk(bad)).toBeNull();
+    expect(malformedBmAskId(bad)).toBe(5);
+    expect(malformedBmAskId({ type: 'bmAsk', id: 5, op: 'revert' })).toBeNull();
+  });
+
+  it('replies, answers and events', () => {
+    expect(isBmReply({ type: 'bmReply', id: 1, ok: true, size: 3 })).toBe(true);
+    expect(isBmReply({ type: 'bmReply', id: 1, ok: false, error: { code: 'missing' } })).toBe(true);
+    expect(isBmReply({ type: 'bmReply', id: 1, ok: false })).toBe(false);
+    expect(isBmAnswer({ type: 'bmAnswer', id: 1, ok: true })).toBe(true);
+    expect(isBmEvent({ type: 'bmEvent', event: 'trust', trusted: true })).toBe(true);
+    expect(isBmEvent({ type: 'bmEvent', event: 'trust' })).toBe(false);
+    expect(isBmEvent({ type: 'bmEvent', event: 'focus' })).toBe(true);
+  });
+});

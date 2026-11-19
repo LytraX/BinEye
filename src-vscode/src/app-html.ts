@@ -10,6 +10,12 @@ export interface AppEntry {
   css: string[];
 }
 
+/**
+ * The tool a webview shows: Words' editor (the default), or BitsMixer's, whose page also runs the
+ * engine's worker (docs/en/architecture/bitsmixer/VSCODE.md)
+ */
+export type WebviewTool = 'words' | 'bitsmixer';
+
 /** The Vite dev server the webview loads in development (`BINEYE_DEV_SERVER_URL`) */
 export interface DevServer {
   /** e.g. `http://localhost:5173` */
@@ -57,16 +63,25 @@ export function newNonce(): string {
  * - images: `data:` only, for the PNG export's SVG (`rasterize.ts`);
  * - connect: the export's font fetch (`fonts.ts`), the same woff2 the CSS loaded.
  * The dev server gets the same, from its origin instead, plus its HMR socket.
+ *
+ * BitsMixer's editor adds what its engine needs (WEB.md, "VS Code"), and only there: its tool's
+ * chunk from the resource origin, `blob:` for the engine's worker and its glue (a webview's worker
+ * can't come from the resource origin), and `'wasm-unsafe-eval'` to compile the `.wasm`.
  */
 export function contentSecurityPolicy(
   nonce: string,
-  source: { cspSource: string } | { devServer: DevServer }
+  source: { cspSource: string } | { devServer: DevServer },
+  tool: WebviewTool = 'words'
 ): string {
+  const bm = tool === 'bitsmixer';
   if ('cspSource' in source) {
     const { cspSource } = source;
     return [
       "default-src 'none'",
-      `script-src 'nonce-${nonce}'`,
+      bm
+        ? `script-src 'nonce-${nonce}' ${cspSource} blob: 'wasm-unsafe-eval'`
+        : `script-src 'nonce-${nonce}'`,
+      ...(bm ? ['worker-src blob:'] : []),
       `style-src ${cspSource} 'unsafe-inline'`,
       `font-src ${cspSource}`,
       'img-src data:',
@@ -80,7 +95,10 @@ export function contentSecurityPolicy(
   const { origin, socketOrigin } = source.devServer;
   return [
     "default-src 'none'",
-    `script-src 'nonce-${nonce}' ${origin}`,
+    bm
+      ? `script-src 'nonce-${nonce}' ${origin} blob: 'wasm-unsafe-eval'`
+      : `script-src 'nonce-${nonce}' ${origin}`,
+    ...(bm ? ['worker-src blob:'] : []),
     `style-src ${origin} 'unsafe-inline'`,
     `font-src ${origin}`,
     `img-src ${origin} data:`,
@@ -104,12 +122,15 @@ const pageStyle = `
         overflow: hidden;
       }`;
 
-function page(csp: string, head: string, body = ''): string {
+function page(csp: string, head: string, body = '', tool: WebviewTool = 'words'): string {
+  // The app reads the tool from this tag at its start (`vscodeTool` in src-app/utils/system.ts)
+  const toolTag =
+    tool === 'words' ? '' : `\n    <meta name="bineye-tool" content="${escapeHtml(tool)}">`;
   return `<!DOCTYPE html>
 <html lang="en">
   <head>
     <meta charset="UTF-8">
-    <meta http-equiv="Content-Security-Policy" content="${escapeHtml(csp)}">
+    <meta http-equiv="Content-Security-Policy" content="${escapeHtml(csp)}">${toolTag}
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <style>${pageStyle}
     </style>
@@ -128,19 +149,24 @@ export function bundledAppHtml(
   cspSource: string,
   nonce: string,
   scriptUri: string,
-  styleUris: readonly string[]
+  styleUris: readonly string[],
+  tool: WebviewTool = 'words'
 ): string {
-  const csp = contentSecurityPolicy(nonce, { cspSource });
+  const csp = contentSecurityPolicy(nonce, { cspSource }, tool);
   const styles = styleUris
     .map(uri => `    <link rel="stylesheet" href="${escapeHtml(uri)}">`)
     .join('\n');
   const script = `    <script type="module" nonce="${nonce}" src="${escapeHtml(scriptUri)}"></script>`;
-  return page(csp, styles, script);
+  return page(csp, styles, script, tool);
 }
 
 /** The app from the Vite dev server, with React Fast Refresh's preamble and the HMR client */
-export function devServerAppHtml(devServer: DevServer, nonce: string): string {
-  const csp = contentSecurityPolicy(nonce, { devServer });
+export function devServerAppHtml(
+  devServer: DevServer,
+  nonce: string,
+  tool: WebviewTool = 'words'
+): string {
+  const csp = contentSecurityPolicy(nonce, { devServer }, tool);
   const { origin } = devServer;
   const scripts = `    <script type="module" nonce="${nonce}">
       import RefreshRuntime from '${origin}/@react-refresh';
@@ -151,7 +177,7 @@ export function devServerAppHtml(devServer: DevServer, nonce: string): string {
     </script>
     <script type="module" nonce="${nonce}" src="${origin}/@vite/client"></script>
     <script type="module" nonce="${nonce}" src="${origin}/main.tsx"></script>`;
-  return page(csp, scripts);
+  return page(csp, scripts, '', tool);
 }
 
 /** A page that shows why the app can't load (no scripts) */

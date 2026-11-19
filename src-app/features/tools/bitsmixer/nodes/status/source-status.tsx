@@ -12,6 +12,7 @@ import { themeColor } from '@shared/theme/theme';
 import { ContextMenu } from '@ui/menu';
 import type { TranslationKey } from '@i18n';
 import { engineHost } from '../../engine/engine-client';
+import { isVSCode } from '@utils/system';
 import * as links from '../../document/links';
 import { useSourceStore } from '../../store/source-store';
 import { formatSize } from '../../ui/format';
@@ -128,7 +129,7 @@ function SourceStatusComponent({ sourceId, variant, children }: SourceStatusProp
   const anchor = useRef<HTMLSpanElement>(null);
   if (!s || !sourceId) return null;
   const view = sourceView(s, {
-    host: engineHost(),
+    host: isVSCode ? 'vscode' : engineHost(),
     awaiting,
     size: formatSize,
     time: iso => new Date(iso).toLocaleString(),
@@ -197,6 +198,7 @@ function SourceStatusComponent({ sourceId, variant, children }: SourceStatusProp
                     type="button"
                     className={styles.action}
                     data-bm-source-action={a}
+                    disabled={view.disabled?.includes(a)}
                     onClick={() => {
                       setOpen(false);
                       act(sourceId, a);

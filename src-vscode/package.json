@@ -37,6 +37,12 @@
   "engines": {
     "vscode": "^1.90.0"
   },
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "In Restricted Mode BitsMixer sheets open and their embedded data works, but no linked file is read until you trust the folder."
+    }
+  },
   "contributes": {
     "languages": [
       {
@@ -51,6 +57,19 @@
           "light": "assets/wordsicon.png",
           "dark": "assets/wordsicon.png"
         }
+      },
+      {
+        "id": "bineye-bitsmixer-sheet",
+        "extensions": [
+          ".bitsmixer.bineye"
+        ],
+        "aliases": [
+          "BinEye BitsMixer Sheet"
+        ],
+        "icon": {
+          "light": "assets/bitsmixericon.png",
+          "dark": "assets/bitsmixericon.png"
+        }
       }
     ],
     "customEditors": [
@@ -63,6 +82,16 @@
           }
         ],
         "priority": "default"
+      },
+      {
+        "viewType": "bineye.bitsmixer.editor",
+        "displayName": "BinEye BitsMixer",
+        "selector": [
+          {
+            "filenamePattern": "*.bitsmixer.bineye"
+          }
+        ],
+        "priority": "default"
       }
     ],
     "commands": [
@@ -70,6 +99,13 @@
         "command": "bineye.words.newDocument",
         "title": "New Words Document",
         "shortTitle": "BinEye Words Document",
+        "category": "BinEye",
+        "icon": "$(add)"
+      },
+      {
+        "command": "bineye.bitsmixer.newSheet",
+        "title": "New BitsMixer Sheet",
+        "shortTitle": "BinEye BitsMixer Sheet",
         "category": "BinEye",
         "icon": "$(add)"
       },
@@ -89,6 +125,9 @@
       "file/newFile": [
         {
           "command": "bineye.words.newDocument"
+        },
+        {
+          "command": "bineye.bitsmixer.newSheet"
         }
       ],
       "view/title": [
@@ -96,6 +135,11 @@
           "command": "bineye.words.newDocument",
           "when": "view == bineye.documents",
           "group": "navigation@1"
+        },
+        {
+          "command": "bineye.bitsmixer.newSheet",
+          "when": "view == bineye.documents",
+          "group": "1_new@1"
         },
         {
           "command": "bineye.refreshDocuments",
@@ -107,6 +151,11 @@
         {
           "command": "bineye.words.newDocument",
           "when": "activeCustomEditorId == bineye.words.editor",
+          "group": "navigation"
+        },
+        {
+          "command": "bineye.bitsmixer.newSheet",
+          "when": "activeCustomEditorId == bineye.bitsmixer.editor",
           "group": "navigation"
         }
       ],
@@ -139,7 +188,7 @@
     "viewsWelcome": [
       {
         "view": "bineye.documents",
-        "contents": "BinEye shows and edits integers bit by bit.\n[New Words Document](command:bineye.words.newDocument)\n[Open Document…](command:bineye.openDocument)\n[Help & install notes](command:extension.open?%5B%22lytrax.bineye%22%5D)"
+        "contents": "BinEye shows and edits integers bit by bit.\n[New Words Document](command:bineye.words.newDocument)\n[New BitsMixer Sheet](command:bineye.bitsmixer.newSheet)\n[Open Document…](command:bineye.openDocument)\n[Help & install notes](command:extension.open?%5B%22lytrax.bineye%22%5D)"
       }
     ]
   },

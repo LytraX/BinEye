@@ -1,0 +1,285 @@
+/**
+ * BitsMixer's messages between its VS Code editor (the extension host, `src-vscode`) and the page
+ * in its webview (docs/en/architecture/bitsmixer/VSCODE.md). Words' messages are
+ * `host/vscode-protocol.ts` and don't change: a BitsMixer webview never sends them, and a Words
+ * webview never sends these. Plain TypeScript, no imports, so both sides bundle it.
+ *
+ * Three kinds of message, each a `{ type, ... }` object:
+ * - **requests** from the page, `{ type: 'bm', id, op, ... }`, each answered once by the extension
+ *   with `{ type: 'bmReply', id, ok: true, ... }` or `{ type: 'bmReply', id, ok: false, error }`;
+ * - **asks** from the extension, `{ type: 'bmAsk', id, op, ... }` (Save, a backup, Revert, a piece
+ *   of a file the page serves), answered by the page with `{ type: 'bmAnswer', id, ok, ... }`;
+ * - **events** from the extension, `{ type: 'bmEvent', event, ... }` (the workspace's trust, the
+ *   window's focus), never answered.
+ *
+ * The page's first request is `ready` with `BM_VSCODE_PROTOCOL`; an extension of another version
+ * answers `{ ok: false, error: { code: 'protocol' } }`, and the page shows it in place of the
+ * sheet. Bytes travel as `Uint8Array`s (webview messages carry typed arrays as they are), at most
+ * `BM_PIECE` a message.
+ *
+ * The page never names a file the extension then reads, except a document's own file (by its
+ * editor) and a link the host's rules allow (`resolve`); every other file comes from a dialog the
+ * extension showed, and the page gets a token for it, not a path to use.
+ */
+
+/** Raised on any change to these messages or their fields */
+export const BM_VSCODE_PROTOCOL = 1;
+
+/** The largest piece of a file one message carries (as task 109's copy into OPFS) */
+export const BM_PIECE = 4 << 20;
+
+/** Pieces asked for ahead, each way */
+export const BM_PIECES_IN_FLIGHT = 4;
+
+export type BmPlatform = 'windows' | 'posix';
+
+/** A file the extension opened for the page to read: a token, never a path to use */
+export interface BmOpened {
+  token: string;
+  size: number;
+  /** ISO 8601, UTC */
+  mtime: string;
+}
+
+/** What the page needs to start: the `ready` request's reply */
+export interface BmInit {
+  /** The document's file name (`Untitled-1.bitsmixer.bineye` for a new one) */
+  name: string;
+  /** The document's file path (for relative links and their approvals); null when untitled */
+  path: string | null;
+  untitled: boolean;
+  /** The workspace is trusted (Restricted Mode reads no link: VSCODE.md, "Trust") */
+  trusted: boolean;
+  platform: BmPlatform;
+  /** The document's file now: null when there is none (untitled, or gone) */
+  file: { size: number; mtime: string } | null;
+  /** VS Code restores the document from a backup (a window reload, hot exit) */
+  backup: { size: number } | null;
+}
+
+/** The requests the page sends (`op` and its fields) */
+export type BmRequest =
+  | { op: 'ready'; protocol: number }
+  /** The document's file or its backup, opened read-only for `read` */
+  | { op: 'open'; what: 'document' | 'backup' }
+  | { op: 'read'; token: string; offset: number; length: number }
+  | { op: 'close'; token: string }
+  /** The sheet changed: VS Code marks the document dirty */
+  | { op: 'edit' }
+  /** The open dialog: a file for a File node, an Input node, or a link's Locate… */
+  | { op: 'pick'; title: string }
+  /** The save dialog, for *Save the data as a file…* */
+  | { op: 'pickSave'; suggestedName: string }
+  /** Writes a file the page serves (`src`, `size` bytes) to a save dialog's token */
+  | { op: 'writeFile'; token: string; src: string; size: number }
+  /**
+   * A link (bitsmixer-sources.md 2.2, 7): its state, and a token when it's ready. `doc` is the
+   * document's id; the approvals' owner is it and the editor's own file, never a path the page
+   * names.
+   */
+  | {
+      op: 'resolve';
+      doc: string;
+      ref: { name: string; path: { relative?: string; absolute?: string; platform?: string } };
+    }
+  | { op: 'allow'; doc: string; path: string; real?: string }
+  | { op: 'linkCreated'; doc: string; path: string }
+  | { op: 'stat'; doc: string; path: string };
+
+export type BmRequestMessage = { type: 'bm'; id: number } & BmRequest;
+
+export interface BmErrorBody {
+  code: string;
+  message?: string;
+}
+
+export type BmReplyMessage =
+  | ({ type: 'bmReply'; id: number; ok: true } & Record<string, unknown>)
+  | { type: 'bmReply'; id: number; ok: false; error: BmErrorBody };
+
+/** The asks the extension sends */
+export type BmAsk =
+  /** Save (and Save As): the page compacts the sheet into a file it serves; the answer is its `src`
+   * and `size` */
+  | { op: 'save'; saveAs: boolean }
+  /** After a save's bytes are written (or failed): the page keeps the file as its new base */
+  | {
+      op: 'saved';
+      src: string;
+      ok: boolean;
+      saveAs: boolean;
+      name?: string;
+      path?: string;
+      size?: number;
+      mtime?: string;
+      error?: string;
+    }
+  /** A backup: the page's working copy, from `have` bytes on when it's still the same one */
+  | { op: 'backup'; have: { gen: string; size: number } | null }
+  /** Revert: the document from its file again */
+  | { op: 'revert' }
+  /** A piece of a file the page serves */
+  | { op: 'pull'; src: string; offset: number; length: number }
+  /** A file the page served is written: it may go */
+  | { op: 'release'; src: string };
+
+export type BmAskMessage = { type: 'bmAsk'; id: number } & BmAsk;
+
+export type BmAnswerMessage =
+  | ({ type: 'bmAnswer'; id: number; ok: true } & Record<string, unknown>)
+  | { type: 'bmAnswer'; id: number; ok: false; error: BmErrorBody };
+
+export type BmEventMessage =
+  | { type: 'bmEvent'; event: 'trust'; trusted: boolean }
+  | { type: 'bmEvent'; event: 'focus' };
+
+// ---- guards ------------------------------------------------------------------------------------
+
+function isObject(v: unknown): v is Record<string, unknown> {
+  return typeof v === 'object' && v !== null && !Array.isArray(v);
+}
+
+/** A message id: an integer 1..2^53 */
+export function isBmId(v: unknown): v is number {
+  return typeof v === 'number' && Number.isSafeInteger(v) && v >= 1;
+}
+
+/** An offset or a size: an integer 0..2^53 */
+export function isBmOffset(v: unknown): v is number {
+  return typeof v === 'number' && Number.isSafeInteger(v) && v >= 0;
+}
+
+function isLength(v: unknown): v is number {
+  return isBmOffset(v) && v <= BM_PIECE;
+}
+
+/** A token or a served file's name: letters, digits, '.', '-' and '_', 1..128, not '.' or '..' */
+export function isBmToken(v: unknown): v is string {
+  return typeof v === 'string' && /^[A-Za-z0-9._-]{1,128}$/.test(v) && v !== '.' && v !== '..';
+}
+
+/** A document's id, as the manifest's: 1..64 letters, digits, '.', '_', '-' */
+export function isBmDocId(v: unknown): v is string {
+  return typeof v === 'string' && /^[A-Za-z0-9._-]{1,64}$/.test(v);
+}
+
+function isPathString(v: unknown): v is string {
+  return typeof v === 'string' && v.length <= 32767 && !v.includes('\0');
+}
+
+function isRefPath(v: unknown): boolean {
+  if (!isObject(v)) return false;
+  for (const k of ['relative', 'absolute', 'platform'] as const) {
+    if (v[k] !== undefined && !isPathString(v[k])) return false;
+  }
+  return true;
+}
+
+/**
+ * A request from the page whose fields all check out; null for anything else (the extension
+ * answers a malformed request that has an id with `bad-request`, and ignores the rest)
+ */
+export function parseBmRequest(v: unknown): BmRequestMessage | null {
+  if (!isObject(v) || v.type !== 'bm' || !isBmId(v.id) || typeof v.op !== 'string') return null;
+  const ok = ((): boolean => {
+    switch (v.op) {
+      case 'ready':
+        return typeof v.protocol === 'number';
+      case 'open':
+        return v.what === 'document' || v.what === 'backup';
+      case 'read':
+        return isBmToken(v.token) && isBmOffset(v.offset) && isLength(v.length);
+      case 'close':
+        return isBmToken(v.token);
+      case 'edit':
+        return true;
+      case 'pick':
+        return typeof v.title === 'string' && v.title.length <= 200;
+      case 'pickSave':
+        return typeof v.suggestedName === 'string' && v.suggestedName.length <= 260;
+      case 'writeFile':
+        return isBmToken(v.token) && isBmToken(v.src) && isBmOffset(v.size);
+      case 'resolve':
+        return (
+          isBmDocId(v.doc) &&
+          isObject(v.ref) &&
+          typeof v.ref.name === 'string' &&
+          v.ref.name.length <= 1024 &&
+          isRefPath(v.ref.path)
+        );
+      case 'allow':
+        return (
+          isBmDocId(v.doc) && isPathString(v.path) && (v.real === undefined || isPathString(v.real))
+        );
+      case 'linkCreated':
+      case 'stat':
+        return isBmDocId(v.doc) && isPathString(v.path);
+      default:
+        return false;
+    }
+  })();
+  return ok ? (v as unknown as BmRequestMessage) : null;
+}
+
+/** An id to answer a malformed request with, or null */
+export function malformedBmId(v: unknown): number | null {
+  if (!isObject(v) || v.type !== 'bm' || !isBmId(v.id)) return null;
+  return parseBmRequest(v) ? null : v.id;
+}
+
+export function isBmReply(v: unknown): v is BmReplyMessage {
+  return (
+    isObject(v) &&
+    v.type === 'bmReply' &&
+    isBmId(v.id) &&
+    (v.ok === true || (v.ok === false && isObject(v.error) && typeof v.error.code === 'string'))
+  );
+}
+
+/** An ask from the extension whose fields check out; null for anything else */
+export function parseBmAsk(v: unknown): BmAskMessage | null {
+  if (!isObject(v) || v.type !== 'bmAsk' || !isBmId(v.id) || typeof v.op !== 'string') return null;
+  const ok = ((): boolean => {
+    switch (v.op) {
+      case 'save':
+        return typeof v.saveAs === 'boolean';
+      case 'saved':
+        return isBmToken(v.src) && typeof v.ok === 'boolean' && typeof v.saveAs === 'boolean';
+      case 'backup':
+        return (
+          v.have === null ||
+          (isObject(v.have) && typeof v.have.gen === 'string' && isBmOffset(v.have.size))
+        );
+      case 'revert':
+        return true;
+      case 'pull':
+        return isBmToken(v.src) && isBmOffset(v.offset) && isLength(v.length);
+      case 'release':
+        return isBmToken(v.src);
+      default:
+        return false;
+    }
+  })();
+  return ok ? (v as unknown as BmAskMessage) : null;
+}
+
+/** An id to answer a malformed ask with (the page refuses it rather than leave it waiting), or null */
+export function malformedBmAskId(v: unknown): number | null {
+  if (!isObject(v) || v.type !== 'bmAsk' || !isBmId(v.id)) return null;
+  return parseBmAsk(v) ? null : v.id;
+}
+
+export function isBmAnswer(v: unknown): v is BmAnswerMessage {
+  return (
+    isObject(v) &&
+    v.type === 'bmAnswer' &&
+    isBmId(v.id) &&
+    (v.ok === true || (v.ok === false && isObject(v.error) && typeof v.error.code === 'string'))
+  );
+}
+
+export function isBmEvent(v: unknown): v is BmEventMessage {
+  if (!isObject(v) || v.type !== 'bmEvent') return false;
+  if (v.event === 'trust') return typeof v.trusted === 'boolean';
+  return v.event === 'focus';
+}

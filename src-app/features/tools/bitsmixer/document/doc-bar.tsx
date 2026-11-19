@@ -66,6 +66,53 @@ export function DocBar() {
     });
   };
 
+  // VS Code owns the file (its tab, Save, Save As, Revert): only a long copy or save's progress and
+  // a message show, and the bar takes no room otherwise (VSCODE.md)
+  if (documents.host === 'vscode') {
+    if (!progress && !message) return null;
+    return (
+      <div className={styles.root} data-bm-docbar>
+        {progress && (
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, px: 1, py: 0.25 }}>
+            <Typography level="body-xs" sx={{ color: 'text.tertiary' }} data-bm-doc-busy={busy}>
+              {t(
+                busy === 'saving'
+                  ? 'tools.bitsmixer.document.progress'
+                  : 'tools.bitsmixer.document.reading',
+                { done: formatSize(progress.done), total: formatSize(progress.total) }
+              )}
+            </Typography>
+          </Box>
+        )}
+        {progress && (
+          <LinearProgress
+            determinate
+            size="sm"
+            value={(progress.done / Math.max(1, progress.total)) * 100}
+            sx={{ '--LinearProgress-radius': 0 }}
+          />
+        )}
+        {message && (
+          <div
+            className={message.kind === 'error' ? styles.error : styles.info}
+            data-bm-doc-message
+          >
+            <span>{message.text}</span>
+            <IconButton
+              size="sm"
+              variant="plain"
+              color="neutral"
+              aria-label={t('ui.close')}
+              onClick={() => useDocStore.getState().set({ message: null })}
+            >
+              ×
+            </IconButton>
+          </div>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className={styles.root} data-bm-docbar>
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>

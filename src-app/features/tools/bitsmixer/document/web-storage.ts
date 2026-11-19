@@ -59,6 +59,112 @@ export async function listWork(): Promise<string[]> {
   return out;
 }
 
+// ---- VS Code: each editor's folder (VSCODE.md, "OPFS") -----------------------------------------
+
+/**
+ * In VS Code every BitsMixer editor shares one origin, so each has a folder of its own,
+ * `bitsmixer/vscode/<key>/`: the copy of its document's file, the working copy, the copies of its
+ * links, its saves on their way out. A lock named after the folder is held for the page's life;
+ * the browser drops it when the page goes, closed or crashed. A folder nobody holds is a
+ * leftover: `sweepEditors` removes it, at each editor's start and when another editor closes.
+ */
+const EDITORS = 'vscode';
+const LOCK_PREFIX = 'bm-vscode-';
+let editorKey: string | null = null;
+
+function newKey(): string {
+  const b = new Uint8Array(8);
+  crypto.getRandomValues(b);
+  return Array.from(b, x => x.toString(16).padStart(2, '0')).join('');
+}
+
+async function editorsDir(): Promise<FileSystemDirectoryHandle> {
+  const root = await navigator.storage.getDirectory();
+  const bm = await root.getDirectoryHandle('bitsmixer', { create: true });
+  return bm.getDirectoryHandle(EDITORS, { create: true });
+}
+
+/** This editor's folder (made, and its lock taken, at the first call) */
+export async function editorDir(): Promise<FileSystemDirectoryHandle> {
+  if (!editorKey) {
+    const key = newKey();
+    await new Promise<void>((resolve, reject) => {
+      navigator.locks
+        .request(`${LOCK_PREFIX}${key}`, () => {
+          resolve();
+          return new Promise<never>(() => undefined); // held until the page goes
+        })
+        .catch(reject);
+    });
+    editorKey = key;
+  }
+  return (await editorsDir()).getDirectoryHandle(editorKey, { create: true });
+}
+
+/** A file in this editor's folder; null when there's none and `create` is false */
+export async function editorHandle(
+  name: string,
+  create: boolean
+): Promise<FileSystemFileHandle | null> {
+  try {
+    return await (await editorDir()).getFileHandle(name, { create });
+  } catch (error) {
+    if ((error as Error).name === 'NotFoundError') return null;
+    throw error;
+  }
+}
+
+export async function removeEditorEntry(name: string): Promise<void> {
+  try {
+    await (await editorDir()).removeEntry(name);
+  } catch {
+    // gone already, or still held by the worker: the folder goes with the editor
+  }
+}
+
+/** The folders of editors that are gone (no page holds their lock), removed; their names */
+export async function sweepEditors(): Promise<string[]> {
+  const held = new Set<string>();
+  const q = await navigator.locks.query();
+  for (const l of [...(q.held ?? []), ...(q.pending ?? [])]) {
+    if (l.name?.startsWith(LOCK_PREFIX)) held.add(l.name.slice(LOCK_PREFIX.length));
+  }
+  const dir = (await editorsDir()) as FileSystemDirectoryHandle & {
+    keys(): AsyncIterable<string>;
+  };
+  const gone: string[] = [];
+  for await (const name of dir.keys()) {
+    if (name === editorKey || held.has(name)) continue;
+    try {
+      await dir.removeEntry(name, { recursive: true });
+      gone.push(name);
+    } catch {
+      // a worker of a page that's closing still holds a file: the next sweep has it
+    }
+  }
+  return gone;
+}
+
+/** What the origin's private file system holds now, in bytes, by top folder (the task's checks) */
+export async function opfsUsage(): Promise<Record<string, number>> {
+  const out: Record<string, number> = {};
+  const walk = async (d: FileSystemDirectoryHandle, top: string): Promise<void> => {
+    for await (const [name, h] of (
+      d as unknown as { entries(): AsyncIterable<[string, FileSystemHandle]> }
+    ).entries()) {
+      if (h.kind === 'file') {
+        try {
+          out[top] = (out[top] ?? 0) + (await (h as FileSystemFileHandle).getFile()).size;
+        } catch {
+          out[top] = out[top] ?? 0;
+        }
+      } else await walk(h as FileSystemDirectoryHandle, top || name);
+    }
+  };
+  await walk(await navigator.storage.getDirectory(), '');
+  return out;
+}
+
 // ---- IndexedDB: the handles ------------------------------------------------------------------
 
 function db(): Promise<IDBDatabase> {

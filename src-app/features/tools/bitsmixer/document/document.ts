@@ -40,7 +40,9 @@ import {
   type ManifestReadError,
   type SourceDoc,
 } from '@shared/format/bitsmixer';
+import type { BmAsk, BmInit } from '@shared/bitsmixer/vscode/protocol';
 import { hostStorage } from '@utils/store/host-storage';
+import { isVSCode } from '@utils/system';
 import { runtime } from '../engine/runtime';
 import { useSheetStore } from '../store/sheet-store';
 import { useSourceStore, type SourceRuntime } from '../store/source-store';
@@ -48,7 +50,15 @@ import { fromManifest, toManifest } from './manifest-glue';
 import { UNTITLED, useDocStore } from './doc-store';
 import { OtherDocument, reopenReason } from './reopen-reason';
 import * as web from './web-storage';
-import { installFocusChecks, linkedRuntime, relink, resolveAll } from './links';
+import * as vs from './vscode-host';
+import {
+  focusCheck,
+  installFocusChecks,
+  linkedRuntime,
+  relink,
+  resolveAll,
+  setTrusted,
+} from './links';
 
 const SESSION_KEY = 'bineye.bitsmixer.session';
 /** Changes are written to the working copy this long after the last one */
@@ -137,7 +147,28 @@ class Documents {
   /** The user's file's dead space after the last Save, and whether the rule (5.2) is due */
   private deadSpace: { dead: number; size: number; due: boolean } | null = null;
 
-  readonly host = hasDesktopHost(globalThis) ? ('desktop' as const) : ('web' as const);
+  /** VS Code (VSCODE.md): what the extension said at the start */
+  private vsInit: BmInit | null = null;
+  /** VS Code: the document's file the base copy is of (a backup names it, to be restored) */
+  private vsBase: { size: number; mtime: string } | null = null;
+  /** VS Code: the base copy's and the working copy's files in the editor's folder */
+  private vsBaseName = '';
+  private vsWorkName = '';
+  /** VS Code: the working copy's generation (one per working copy) and size: what a backup mirrors */
+  private vsWorkGen = '';
+  private vsWorkSize = 0;
+  /** VS Code: a save is between its two asks (`save`, then `saved`) */
+  private vsSaving = false;
+  private vsEditedWhileSaving = false;
+  private vsSavedWait: ((a: Extract<BmAsk, { op: 'saved' }>) => void) | null = null;
+  /** VS Code: names of files in the editor's folder are numbered */
+  private vsN = 0;
+
+  readonly host: 'desktop' | 'web' | 'vscode' = hasDesktopHost(globalThis)
+    ? 'desktop'
+    : isVSCode
+      ? 'vscode'
+      : 'web';
 
   get docId(): string {
     return this.manifest.id;
@@ -170,7 +201,8 @@ class Documents {
   }
 
   private writeSession(): void {
-    if (this.reopenSession) return;
+    // In VS Code the document is VS Code's (its file, its backups): no session of the app's
+    if (this.reopenSession || this.host === 'vscode') return;
     const d = useDocStore.getState();
     const s: Session = { docId: this.docId, name: d.name, path: d.path, dirty: d.dirty };
     try {
@@ -219,6 +251,10 @@ class Documents {
       }
     });
     installFocusChecks();
+    if (this.host === 'vscode') {
+      void this.run(() => this.startVscode());
+      return;
+    }
     void this.run(() => this.restore());
   }
 
@@ -226,6 +262,11 @@ class Documents {
   changed(): void {
     // Nothing is written while the session's file waits for the user (its working copy is theirs)
     if (this.loading || this.reopenSession) return;
+    if (this.host === 'vscode') {
+      // VS Code marks the document dirty now; the working copy is written shortly
+      if (this.vsSaving) this.vsEditedWhileSaving = true;
+      void vs.request({ op: 'edit' }).catch(() => undefined);
+    }
     if (this.timer) clearTimeout(this.timer);
     this.timer = setTimeout(() => {
       this.timer = null;
@@ -331,6 +372,17 @@ class Documents {
   /** Opens a writable file for a container: the desktop's host, or an OPFS handle on the web */
   private async workFile(create: boolean): Promise<string | null> {
     const client = await this.client();
+    if (this.host === 'vscode') {
+      // A working copy of its own per generation: a backup in flight reads the old one's bytes
+      if (create) {
+        this.vsWorkGen = randomSeed().slice(0, 16);
+        this.vsWorkName = `work-${this.vsWorkGen}${BITSMIXER_EXTENSION}`;
+      }
+      if (!this.vsWorkName) return null;
+      const h = await web.editorHandle(this.vsWorkName, create);
+      if (!h) return null;
+      return (await client.openFile(h, { writable: true })).file;
+    }
     if (this.host === 'desktop') {
       try {
         const r = await docFile(globalThis, { op: 'work', doc: this.docId, create });
@@ -361,6 +413,13 @@ class Documents {
     await this.closeContainer(w);
     if (this.host === 'desktop') {
       await docFile(globalThis, { op: 'workRemove', doc: this.docId, keepMeta: keepNote });
+    } else if (this.host === 'vscode') {
+      if (this.vsWorkName) {
+        vs.unserve(this.vsWorkName);
+        await web.removeEditorEntry(this.vsWorkName);
+      }
+      this.vsWorkName = '';
+      this.vsWorkSize = 0;
     } else {
       await web.removeEntry(web.workName(this.docId));
     }
@@ -444,9 +503,22 @@ class Documents {
     }
     const { manifest, add } = this.current();
     const t0 = performance.now();
-    const r = await client.docSave(this.work.doc, { manifest: serializeManifest(manifest), add });
+    // VS Code: the working copy is the backup, so it names the file its other entries are in
+    // (VSCODE.md, "Backups"); the field never reaches the user's file (`current()` drops it)
+    const written =
+      this.host === 'vscode' ? ({ ...manifest, vscodeBase: this.vsBase } as ManifestDoc) : manifest;
+    const r = await client.docSave(this.work.doc, { manifest: serializeManifest(written), add });
     this.manifest = manifest;
     for (const a of add) this.homes.set(a.name, this.work.doc);
+    if (this.host === 'vscode') {
+      this.vsWorkSize = r.fileSize;
+      const name = this.vsWorkName;
+      vs.serve(name, async () => {
+        const h = await web.editorHandle(name, false);
+        if (!h) throw new Error(`${name} is gone`);
+        return h.getFile();
+      });
+    }
     this.applyWritten(add, r.entries);
     useDocStore.getState().set({
       dirty: true,
@@ -940,7 +1012,8 @@ class Documents {
 
   save(): Promise<void> {
     return this.run(async () => {
-      if (this.reopenSession) return;
+      // VS Code saves through its own commands (answerVscode)
+      if (this.reopenSession || this.host === 'vscode') return;
       await this.persistNow();
       if (this.host === 'desktop') {
         if (!this.base?.writable) return this.saveAsDesktop();
@@ -953,7 +1026,7 @@ class Documents {
 
   saveAs(): Promise<void> {
     return this.run(async () => {
-      if (this.reopenSession) return;
+      if (this.reopenSession || this.host === 'vscode') return;
       await this.persistNow();
       return this.host === 'desktop' ? this.saveAsDesktop() : this.saveAsWeb();
     });
@@ -1207,6 +1280,384 @@ class Documents {
     } finally {
       useDocStore.getState().set({ busy: null });
     }
+  }
+
+  // ---- VS Code (VSCODE.md) -----------------------------------------------------------------------
+  //
+  // The extension owns the document: its file, dirty state, Save, Revert and backups. The page
+  // keeps, in its editor's folder of the private file system:
+  // - the base: a copy of the document's file, read in place by the engine (its embedded inputs);
+  // - the working copy: the manifest and what was embedded since the last save, appended to on
+  //   every change, which is also the backup VS Code asks for;
+  // - a save on its way out: everything compacted, pulled by the extension, then the new base.
+
+  private vsName(kind: string): string {
+    return `${kind}-${++this.vsN}${BITSMIXER_EXTENSION}`;
+  }
+
+  private async startVscode(): Promise<void> {
+    useDocStore.getState().set({ busy: 'opening' });
+    try {
+      let init: BmInit;
+      try {
+        init = await vs.connect();
+      } catch (error) {
+        const detail = error instanceof Error ? error.message : String(error);
+        useDocStore.getState().set({
+          message: { kind: 'error', text: i18n.t('tools.bitsmixer.document.protocol', { detail }) },
+        });
+        return;
+      }
+      this.vsInit = init;
+      setTrusted(init.trusted);
+      vs.onAsk(a => this.answerVscode(a));
+      vs.onEvent(e => {
+        if (e.event === 'trust') {
+          // Trusting the folder lifts Restricted Mode at once: the links are resolved again
+          setTrusted(e.trusted);
+          void resolveAll({ again: true });
+        } else if (e.event === 'focus') void focusCheck();
+      });
+      // Leftovers of editors that closed or crashed (VSCODE.md, "OPFS")
+      await web.sweepEditors().catch(error => console.warn('bitsmixer: the sweep', error));
+      if (init.backup) await this.vsRestore(init);
+      else await this.vsOpen(init);
+    } finally {
+      useDocStore.getState().set({ busy: null, progress: null });
+    }
+  }
+
+  /** A copy of a file the extension opened, in this editor's folder, with the copy's progress */
+  private async vsCopy(
+    what: 'document' | 'backup',
+    name: string
+  ): Promise<{ handle: FileSystemFileHandle; size: number; mtime: string } | null> {
+    let o: { token: string; size: number; mtime: string };
+    try {
+      o = (await vs.request({ op: 'open', what })) as unknown as typeof o;
+    } catch (error) {
+      if (error instanceof vs.VscodeHostError && error.code === 'missing') return null;
+      throw error;
+    }
+    try {
+      const h = (await web.editorHandle(name, true)) as FileSystemFileHandle;
+      const long = o.size > LONG_SAVE_BYTES;
+      if (long) useDocStore.getState().set({ progress: { done: 0, total: o.size } });
+      await vs.copyIn(o.token, o.size, h, done => {
+        if (long) useDocStore.getState().set({ progress: { done, total: o.size } });
+      });
+      return { handle: h, size: o.size, mtime: o.mtime };
+    } finally {
+      useDocStore.getState().set({ progress: null });
+      void vs.request({ op: 'close', token: o.token }).catch(() => undefined);
+    }
+  }
+
+  /** Opens the copy of the document's file as the base; its manifest, or null */
+  private async vsOpenBase(
+    copy: { handle: FileSystemFileHandle; size: number; mtime: string },
+    name: string
+  ): Promise<ManifestDoc> {
+    const client = await this.client();
+    const f = await client.openFile(copy.handle);
+    const doc = this.nextId('base');
+    let opened;
+    try {
+      opened = await client.docOpen(doc, f.file, false);
+    } catch (error) {
+      await client.closeFile(f.file).catch(() => undefined);
+      await web.removeEditorEntry(name);
+      throw error;
+    }
+    const parsed = parseManifest(opened.manifest);
+    if (!parsed.success) {
+      await client.docClose(doc).catch(() => undefined);
+      await client.closeFile(f.file).catch(() => undefined);
+      await web.removeEditorEntry(name);
+      throw new Error(readError(parsed.error));
+    }
+    this.base = { doc, file: f.file, writable: false };
+    this.vsBaseName = name;
+    this.vsBase = { size: copy.size, mtime: copy.mtime };
+    for (const e of opened.entries) if (!this.homes.has(e.name)) this.homes.set(e.name, doc);
+    return parsed.manifest;
+  }
+
+  /** Opening: the document's file copied in as the base (an empty or untitled one is new) */
+  private async vsOpen(init: BmInit): Promise<void> {
+    const name = this.vsName('base');
+    const copy = init.untitled ? null : await this.vsCopy('document', name);
+    if (!copy || copy.size === 0) {
+      if (copy) await web.removeEditorEntry(name);
+      await this.reset(createManifest());
+      useDocStore.getState().set({ name: init.name, path: init.path });
+      return;
+    }
+    const manifest = await this.vsOpenBase(copy, name);
+    useDocStore.getState().set({
+      docId: manifest.id,
+      name: init.name,
+      path: init.path,
+      hasFile: true,
+      dirty: false,
+      message: null,
+    });
+    this.show(manifest);
+  }
+
+  /**
+   * A restore (a window reload, hot exit): the backup is the working copy as it was; the document's
+   * file is its base again only when it's still the file the backup was made from (its size and
+   * time). Otherwise its entries are refused, and the sheet names the embedded inputs that are lost.
+   */
+  private async vsRestore(init: BmInit): Promise<void> {
+    const client = await this.client();
+    this.vsWorkGen = randomSeed().slice(0, 16);
+    this.vsWorkName = `work-${this.vsWorkGen}${BITSMIXER_EXTENSION}`;
+    const copy = await this.vsCopy('backup', this.vsWorkName);
+    if (!copy) {
+      // The backup is gone: the document as its file has it
+      this.vsWorkName = '';
+      return this.vsOpen(init);
+    }
+    const f = await client.openFile(copy.handle, { writable: true });
+    const doc = this.nextId('work');
+    const opened = await client.docOpen(doc, f.file, true);
+    const parsed = parseManifest(opened.manifest);
+    if (!parsed.success) {
+      await client.docClose(doc).catch(() => undefined);
+      await client.closeFile(f.file).catch(() => undefined);
+      throw new Error(readError(parsed.error));
+    }
+    const { vscodeBase, ...rest } = parsed.manifest as ManifestDoc & {
+      vscodeBase?: { size: number; mtime: string } | null;
+    };
+    const manifest = rest as ManifestDoc;
+    this.work = { doc, file: f.file, writable: true };
+    this.vsWorkSize = opened.fileSize;
+    for (const e of opened.entries) this.homes.set(e.name, doc);
+    let refused = false;
+    if (vscodeBase && !init.untitled) {
+      const same =
+        !!init.file && init.file.size === vscodeBase.size && init.file.mtime === vscodeBase.mtime;
+      if (same) {
+        const name = this.vsName('base');
+        const baseCopy = await this.vsCopy('document', name);
+        if (baseCopy && baseCopy.size === vscodeBase.size && baseCopy.mtime === vscodeBase.mtime) {
+          await this.vsOpenBase(baseCopy, name);
+        } else {
+          if (baseCopy) await web.removeEditorEntry(name);
+          refused = true;
+        }
+      } else refused = true;
+    }
+    // The working copy names the base it was made against: kept, so the next backup says it too
+    if (!refused) this.vsBase = vscodeBase ?? null;
+    const lost = manifest.sources
+      .filter(isEmbedded)
+      .filter(s => !this.homes.has(s.entry))
+      .map(s => (s as { name?: string | null }).name ?? s.id);
+    useDocStore.getState().set({
+      docId: manifest.id,
+      name: init.name,
+      path: init.path,
+      hasFile: !init.untitled,
+      dirty: true,
+      message:
+        refused && lost.length
+          ? {
+              kind: 'error',
+              text: i18n.t('tools.bitsmixer.document.backupLost', { names: lost.join(', ') }),
+            }
+          : null,
+    });
+    this.show(manifest);
+    vs.serve(this.vsWorkName, async () => {
+      const h = await web.editorHandle(this.vsWorkName, false);
+      if (!h) throw new Error('the working copy is gone');
+      return h.getFile();
+    });
+  }
+
+  private answerVscode(a: BmAsk): Promise<Record<string, unknown>> {
+    switch (a.op) {
+      case 'save':
+        return this.vsSave(a.saveAs);
+      case 'saved':
+        this.vsSavedWait?.(a);
+        this.vsSavedWait = null;
+        return Promise.resolve({});
+      case 'backup':
+        return this.run(() => this.vsBackup(a.have));
+      case 'revert':
+        return this.run(async () => {
+          await this.vsRevert();
+          return {};
+        });
+      case 'release':
+        // A file saved as data (links.ts) or a save that went out: gone from the folder
+        if (a.src.startsWith('export-')) void web.removeEditorEntry(`${a.src}.bin`);
+        return Promise.resolve({});
+      default:
+        return Promise.reject(new vs.VscodeHostError('bad-ask', a.op));
+    }
+  }
+
+  /**
+   * Save and Save As: the sheet compacted into a file the extension pulls. The queue is held until
+   * the extension says `saved`, so no change lands in a working copy the save is about to drop.
+   */
+  private vsSave(saveAs: boolean): Promise<Record<string, unknown>> {
+    return new Promise((resolve, reject) => {
+      void this.run(async () => {
+        let prepared: Awaited<ReturnType<Documents['vsPrepareSave']>>;
+        try {
+          this.vsSaving = true;
+          this.vsEditedWhileSaving = false;
+          useDocStore.getState().set({ busy: 'saving', message: null });
+          prepared = await this.vsPrepareSave();
+        } catch (error) {
+          this.vsSaving = false;
+          useDocStore.getState().set({ busy: null });
+          reject(error instanceof Error ? error : new Error(String(error)));
+          return;
+        }
+        const saved = new Promise<Extract<BmAsk, { op: 'saved' }>>(r => (this.vsSavedWait = r));
+        resolve({ src: prepared.src, size: prepared.size, docId: this.docId, saveAs });
+        try {
+          await this.vsFinishSave(prepared, await saved);
+        } finally {
+          this.vsSaving = false;
+          useDocStore.getState().set({ busy: null });
+          if (this.vsEditedWhileSaving) void vs.request({ op: 'edit' }).catch(() => undefined);
+        }
+      });
+    });
+  }
+
+  private async vsPrepareSave(): Promise<{
+    src: string;
+    size: number;
+    into: Container;
+    handle: FileSystemFileHandle;
+    manifest: ManifestDoc;
+    add: BmDocAdd[];
+    entries: { name: string; blake3?: string }[];
+    t0: number;
+  }> {
+    const t0 = performance.now();
+    await this.persistNow();
+    const client = await this.client();
+    if (!this.base && !this.work) await this.persist();
+    const { manifest, add: waiting } = this.current();
+    const from = (this.base ?? this.work) as Container;
+    const fromInfo = await client.docInfo(from.doc);
+    const inFrom = new Set(fromInfo.entries.map(e => e.name));
+    const add: BmDocAdd[] = [...waiting];
+    for (const s of manifest.sources.filter(isEmbedded)) {
+      if (inFrom.has(s.entry) || waiting.some(x => x.name === s.entry)) continue;
+      const home = this.homes.get(s.entry);
+      if (home) add.push({ name: s.entry, from: { doc: home, entry: s.entry } });
+    }
+    const name = this.vsName('save');
+    const handle = (await web.editorHandle(name, true)) as FileSystemFileHandle;
+    const f = await client.openFile(handle, { writable: true });
+    const into = this.nextId('base');
+    const res = await client.docCompact(from.doc, into, f.file, {
+      manifest: serializeManifest(manifest),
+      add,
+      drop: this.unreferenced([...inFrom], manifest),
+    });
+    vs.serve(name, () => handle.getFile());
+    return {
+      src: name,
+      size: res.fileSize,
+      into: { doc: into, file: f.file, writable: true },
+      handle,
+      manifest,
+      add,
+      entries: res.entries,
+      t0,
+    };
+  }
+
+  /** The bytes are in the file (or failed): the saved copy is the new base, the working copy goes */
+  private async vsFinishSave(
+    p: Awaited<ReturnType<Documents['vsPrepareSave']>>,
+    a: Extract<BmAsk, { op: 'saved' }>
+  ): Promise<void> {
+    const client = await this.client();
+    vs.unserve(p.src);
+    if (!a.ok) {
+      await client.docClose(p.into.doc).catch(() => undefined);
+      await client.closeFile(p.into.file).catch(() => undefined);
+      await web.removeEditorEntry(p.src);
+      useDocStore.getState().set({
+        message: {
+          kind: 'error',
+          text: a.error ?? i18n.t('tools.bitsmixer.document.container.ioError'),
+        },
+      });
+      return;
+    }
+    this.manifest = p.manifest;
+    const oldBase = this.base;
+    const oldBaseName = this.vsBaseName;
+    this.base = p.into;
+    this.vsBaseName = p.src;
+    for (const e of (await client.docInfo(p.into.doc)).entries) this.homes.set(e.name, p.into.doc);
+    this.applyWritten(p.add, p.entries);
+    this.revalue();
+    if (oldBase) {
+      await this.closeContainer(oldBase);
+      await web.removeEditorEntry(oldBaseName);
+    }
+    await this.removeWork(false);
+    this.vsBase = { size: Number(a.size ?? 0), mtime: String(a.mtime ?? '') };
+    useDocStore.getState().set({
+      ...(a.name ? { name: a.name } : {}),
+      ...(a.path ? { path: a.path } : {}),
+      hasFile: true,
+      dirty: false,
+      lastWrite: {
+        to: 'file',
+        bytes: Number(a.size ?? 0),
+        ms: Math.round((performance.now() - p.t0) * 10) / 10,
+      },
+    });
+  }
+
+  /**
+   * A backup: the working copy's bytes from where the last backup of the same working copy ended
+   * (`have`); a working copy is appended to and never rewritten, so its first bytes stay as they
+   * were (DOCUMENT.md, "The container")
+   */
+  private async vsBackup(
+    have: { gen: string; size: number } | null
+  ): Promise<Record<string, unknown>> {
+    await this.persistNow();
+    if (!this.work) await this.persist();
+    const size = this.vsWorkSize;
+    const from = have && have.gen === this.vsWorkGen && have.size <= size ? have.size : 0;
+    return { src: this.vsWorkName, gen: this.vsWorkGen, size, from };
+  }
+
+  /** Revert: the document from its file again; the working copy and the base go */
+  private async vsRevert(): Promise<void> {
+    if (this.timer) {
+      clearTimeout(this.timer);
+      this.timer = null;
+    }
+    await this.removeWork(false);
+    const base = this.base;
+    this.base = null;
+    if (base) {
+      await this.closeContainer(base);
+      await web.removeEditorEntry(this.vsBaseName);
+    }
+    this.homes.clear();
+    this.vsBase = null;
+    await this.vsOpen(this.vsInit as BmInit);
   }
 
   // ---- for the links (links.ts) and the task's checks ---------------------------------------------

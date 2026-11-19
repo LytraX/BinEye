@@ -7,6 +7,7 @@
 import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { hasDesktopHost } from '@shared/bitsmixer/client/desktop';
+import { isVSCode } from '@utils/system';
 import { themeColor } from '@shared/theme/theme';
 import {
   ConnectionDrop,
@@ -100,7 +101,8 @@ function draggingFiles(e: React.DragEvent): boolean {
  * no path for a dropped file, and its engine only opens what the host opened, so there the open
  * dialog is the way in (UI.md).
  */
-const DROP_FILES = !hasDesktopHost(globalThis);
+// The desktop gives no path for a drop, and VS Code's webview takes files from its own dialog
+const DROP_FILES = !hasDesktopHost(globalThis) && !isVSCode;
 
 export function BitsMixerSheet() {
   const { t } = useTranslation();

@@ -7,6 +7,8 @@
  * - The other states show a glyph in the header: changed a dot, missing a broken link, needs
  *   permission a lock, awaiting approval a shield, unsupported a dimmed link, blocked and error a
  *   warning.
+ * - VS Code's Restricted Mode (VSCODE.md, "Trust"): a link waits whatever its approval, its line
+ *   says why, and Allow shows disabled.
  */
 import type { SourceRuntime } from '../../store/source-store';
 
@@ -37,10 +39,13 @@ export interface SourceView {
   alert: boolean;
   lines: SourceLine[];
   actions: SourceAction[];
+  /** Actions shown but not offered now (Allow in Restricted Mode) */
+  disabled?: SourceAction[];
 }
 
 export interface SourceFacts {
-  host: 'desktop' | 'web';
+  /** VS Code links by path, as the desktop does, through its extension's dialogs */
+  host: 'desktop' | 'web' | 'vscode';
   /** Sources awaiting approval in the sheet (Allow all shows when there's more than one) */
   awaiting: number;
   /** A size in words */
@@ -85,9 +90,9 @@ export function sourceView(s: SourceRuntime, f: SourceFacts): SourceView | null 
           lines: [{ key: ref.kind === 'data' ? 'readyData' : 'readyEmbedded', values: { size } }],
           actions:
             ref.kind === 'file'
-              ? f.host === 'desktop'
-                ? ['saveDataAs', 'linkInstead']
-                : ['saveDataAs']
+              ? f.host === 'web'
+                ? ['saveDataAs']
+                : ['saveDataAs', 'linkInstead']
               : ['saveDataAs'],
         };
       }
@@ -119,7 +124,7 @@ export function sourceView(s: SourceRuntime, f: SourceFacts): SourceView | null 
             ? { key: 'missing', values: { name, tried } }
             : { key: 'missingNowhere', values: { name } },
         ],
-        actions: [f.host === 'desktop' ? 'locate' : 'pickAgain', 'removeLink'],
+        actions: [f.host === 'web' ? 'pickAgain' : 'locate', 'removeLink'],
       };
     }
     case 'needs-permission':
@@ -133,6 +138,15 @@ export function sourceView(s: SourceRuntime, f: SourceFacts): SourceView | null 
         actions: ['grant'],
       };
     case 'awaiting-approval': {
+      if (s.detail === 'restricted') {
+        return {
+          glyph: 'shield',
+          alert: false,
+          lines: [{ key: 'restricted', values: { path: where } }],
+          actions: ['allow'],
+          disabled: ['allow'],
+        };
+      }
       if (s.detail === 'dontRead') {
         return {
           glyph: 'shield',
@@ -161,7 +175,7 @@ export function sourceView(s: SourceRuntime, f: SourceFacts): SourceView | null 
         lines: [{ key: `unsupported.${why}`, values: { name, path: where } }],
         actions:
           why === 'pickAgain' || why === 'noPath' || why === 'otherPlatform'
-            ? ['pickAgain', 'removeLink']
+            ? [f.host === 'vscode' ? 'locate' : 'pickAgain', 'removeLink']
             : why === 'newer'
               ? []
               : ['removeLink'],
@@ -197,11 +211,12 @@ export function sourceView(s: SourceRuntime, f: SourceFacts): SourceView | null 
 export function sheetLine(
   sources: SourceRuntime[],
   notRead: (id: string) => boolean
-): { kind: 'review' | 'permission' | 'attention'; count: number } | null {
-  const awaiting = sources.filter(
-    s => s.state === 'awaiting-approval' && !notRead(s.ref.id)
-  ).length;
+): { kind: 'review' | 'restricted' | 'permission' | 'attention'; count: number } | null {
+  const waiting = sources.filter(s => s.state === 'awaiting-approval' && !notRead(s.ref.id));
+  const restricted = waiting.filter(s => s.detail === 'restricted').length;
+  const awaiting = waiting.length - restricted;
   if (awaiting) return { kind: 'review', count: awaiting };
+  if (restricted) return { kind: 'restricted', count: restricted };
   const permission = sources.filter(s => s.state === 'needs-permission').length;
   if (permission) return { kind: 'permission', count: permission };
   const attention = sources.filter(

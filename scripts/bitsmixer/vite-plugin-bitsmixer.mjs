@@ -10,7 +10,8 @@
 //   the .wasm come from the WebAssembly build of the engine (build-engine.mjs --wasm --target
 //   bm-engine-worker), in BINEYE_BM_WASM (default build/bm-wasm). Without them the module gives
 //   null and BitsMixer on the web says the engine isn't in this build; the desktop app runs its
-//   own engine process and never uses them. The VS Code build leaves them out (task 111).
+//   own engine process and never uses them. The VS Code build carries them too (task 113): its
+//   BitsMixer editor runs the same worker in the webview.
 import fs from 'node:fs';
 import path from 'node:path';
 import { loadEngineTexts, loadOps, REPO } from './lib/ops.mjs';
@@ -65,14 +66,14 @@ export function bitsmixer({ vscode }) {
         return opsModuleSource();
       }
       if (id === '\0' + ENGINE_ID) {
-        const built = vscode ? null : engineBuild();
+        const built = engineBuild();
         if (!built) {
-          if (!vscode && !warned) {
+          if (!warned) {
             warned = true;
             this.warn(
-              'BitsMixer: no WebAssembly engine in BINEYE_BM_WASM (default build/bm-wasm): the web ' +
-                "build won't run BitsMixer. Build it with scripts/bitsmixer/build-engine.mjs --wasm " +
-                '--target bm-engine-worker'
+              'BitsMixer: no WebAssembly engine in BINEYE_BM_WASM (default build/bm-wasm): the ' +
+                `${vscode ? 'VS Code' : 'web'} build won't run BitsMixer. Build it with ` +
+                'scripts/bitsmixer/build-engine.mjs --wasm --target bm-engine-worker'
             );
           }
           return 'export const engineAssets = null;\n';

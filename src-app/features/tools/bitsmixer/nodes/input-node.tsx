@@ -15,6 +15,8 @@ import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/p
 import type { TranslationKey } from '@i18n';
 import { BytesField } from '@ui/controls/bytes-field/bytes-field';
 import { hasDesktopHost } from '@shared/bitsmixer/client/desktop';
+import { isVSCode } from '@utils/system';
+import { pickVscodeFile } from '../document/vscode-pick';
 import type { DesktopBindings } from '@shared/host/bindings';
 import { openFileInto, type PickedFile } from '../engine/files';
 import { documents } from '../document/document';
@@ -125,6 +127,13 @@ function InputNodeComponent(props: BmNodeProps<InputNodeModel>) {
     if (hasDesktopHost(globalThis)) {
       const picked = await pickDesktopFile();
       if (picked) await load(picked);
+    } else if (isVSCode) {
+      try {
+        const picked = await pickVscodeFile(t('tools.bitsmixer.nodes.input.load'));
+        if (picked) await load(picked);
+      } catch (error) {
+        setFailure(error instanceof Error ? error.message : String(error));
+      }
     } else {
       fileRef.current?.click();
     }

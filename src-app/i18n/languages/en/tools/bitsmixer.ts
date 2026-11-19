@@ -155,6 +155,9 @@ export default {
       'This sheet links to {{path}}, on another computer. Opening it there sends your sign-in to it. Read it?',
     awaitingReal: 'This link points to {{real}}, somewhere else. Read it?',
     dontRead: 'Not read: you chose not to, for this session',
+    // VS Code's Restricted Mode (VSCODE.md, "Trust"): no link is read until the folder is trusted
+    restricted:
+      'This window is in Restricted Mode: {{path}} is read once you trust this folder (Manage Workspace Trust)',
     unsupported: {
       pickAgain:
         'This browser can’t open {{name}} again after a reload. Pick the file again, or open the sheet in the desktop app',
@@ -196,6 +199,8 @@ export default {
     permissionLine: '{{count}} linked files need your permission',
     attention: '{{count}} linked files need attention',
     attentionOne: 'A linked file needs attention',
+    restrictedLine: 'Restricted Mode: {{count}} linked files are read once you trust this folder',
+    restrictedLineOne: 'Restricted Mode: a linked file is read once you trust this folder',
   },
   // The document (DOCUMENT.md): the toolbar, Open, Save, the working copy
   document: {
@@ -214,6 +219,11 @@ export default {
     savedInBrowserHint:
       'Every change is kept in this browser. Save writes the sheet to a file you can keep or share.',
     recovered: 'The last save was cut short; the sheet is as it was before it',
+    reading: 'Reading the file in: {{done}} of {{total}}',
+    // VS Code (VSCODE.md): a restored backup whose file changed underneath
+    backupLost:
+      'The file changed since this backup was made, so its embedded inputs couldn’t come back: {{names}}',
+    protocol: 'This editor doesn’t match the BinEye extension ({{detail}}). Reload the window.',
     discardTitle: 'Unsaved changes',
     discard: 'Discard the changes to {{name}}?',
     // The session's file didn't reopen at start (task 112 fix 1)

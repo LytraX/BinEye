@@ -2,7 +2,7 @@ import { BmClient } from '../client/client';
 import { BmError } from '../client/errors';
 import type { BmClientEvent, BmEngineEvent, BmGraph } from '../client/types';
 import { BM_WORKER_PROTOCOL, checkToWorker, type Json } from './protocol';
-import { WorkerTransport } from './transport';
+import { OWN_IDS, WorkerTransport } from './transport';
 
 /** A worker that answers like the engine's, scripted by the test; never a real thread */
 class FakeWorker {
@@ -15,6 +15,9 @@ class FakeWorker {
   /** Holds the replies to requests until the test lets them go */
   holdRequests = false;
   held: Json[] = [];
+  /** Holds the replies to commands too (an edit waiting behind a long slice) */
+  holdCommands = false;
+  heldCommands: Json[] = [];
   /** The hello's answer */
   helloReply: Json = { ok: true, protocol: BM_WORKER_PROTOCOL };
   generation = 0;
@@ -50,10 +53,11 @@ class FakeWorker {
         this.reply(id, this.helloReply);
         return;
       case 'command': {
-        const cmd = (m.cmd as Json).cmd;
-        if (cmd === 'load' || cmd === 'edit')
-          this.reply(id, { ok: true, generation: ++this.generation });
-        else this.reply(id, { ok: true });
+        if (this.holdCommands) {
+          this.heldCommands.push(m);
+          return;
+        }
+        this.answerCommand(m);
         return;
       }
       case 'file':
@@ -72,6 +76,13 @@ class FakeWorker {
       default:
         this.reply(id, { ok: true });
     }
+  }
+
+  answerCommand(m: Json): void {
+    const cmd = (m.cmd as Json).cmd;
+    if (cmd === 'load' || cmd === 'edit')
+      this.reply(m.id as number, { ok: true, generation: ++this.generation });
+    else this.reply(m.id as number, { ok: true });
   }
 
   answerRequest(m: Json): void {
@@ -126,6 +137,27 @@ describe('WorkerTransport', () => {
     ]);
     expect(t.kind).toBe('worker');
     expect(t.pid).toBe(1);
+  });
+
+  it("numbers its own messages apart from the client's request ids, so neither takes the other's reply", async () => {
+    const t = makeTransport();
+    await t.command({ cmd: 'stats' });
+    const w = FakeWorker.all[0];
+    // An edit waits behind a long slice, and the client asks a window meanwhile, under its own
+    // request ids (1, 2, 3...): before task 113 the second could take the first's id and waiter
+    w.holdCommands = true;
+    w.holdRequests = true;
+    const edit = t.command({ cmd: 'edit', edit: { setParam: {} } });
+    await flush();
+    const pieces = [1, 2, 3, 4].map(rid => t.piece({ rid, node: 'rev', offset: 0, length: 3 }));
+    await flush();
+    for (const m of w.held.splice(0)) w.answerRequest(m);
+    for (const p of pieces) expect(Array.from((await p).bytes)).toEqual([7, 7, 7]);
+    for (const m of w.heldCommands.splice(0)) w.answerCommand(m);
+    expect(await edit).toEqual({ ok: true, generation: 1 });
+    const own = w.received.filter(m => m.t !== 'request');
+    expect(own.every(m => (m.id as number) >= OWN_IDS)).toBe(true);
+    expect(w.received.filter(m => m.t === 'request').map(m => m.id)).toEqual([1, 2, 3, 4]);
   });
 
   it("gives a window's bytes from the transferred buffer", async () => {

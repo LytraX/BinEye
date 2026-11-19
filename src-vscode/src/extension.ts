@@ -6,6 +6,8 @@ import { LEGACY_BACKUPS_KEY, LegacyBackups } from './editors/legacy-backups';
 import { BinEyeWordsEditorProvider } from './editors/words-editor-provider';
 import { EDITOR_VIEW_TYPE } from './view/documents';
 import { registerBinEyeView } from './view/documents-view';
+import { BM_VIEW_TYPE, BmEditorProvider } from './bitsmixer/bm-editor-provider';
+import { newBitsMixerSheet } from './bitsmixer/new-sheet';
 
 /** The language of `*.words.bineye` (package.json); its extension names the file Save suggests */
 const WORDS_LANGUAGE_ID = 'bineye-words-session';
@@ -31,6 +33,25 @@ export function activate(context: vscode.ExtensionContext) {
           retainContextWhenHidden: true,
         },
         supportsMultipleEditorsPerDocument: false,
+      })
+    );
+
+    // BitsMixer's editor for *.bitsmixer.bineye (docs/en/architecture/bitsmixer/VSCODE.md): a
+    // binary custom editor; the only part of the extension that uses Node's fs
+    context.subscriptions.push(
+      vscode.window.registerCustomEditorProvider(BM_VIEW_TYPE, new BmEditorProvider(context), {
+        webviewOptions: { retainContextWhenHidden: true },
+        supportsMultipleEditorsPerDocument: false,
+      }),
+      vscode.commands.registerCommand('bineye.bitsmixer.newSheet', async () => {
+        try {
+          await newBitsMixerSheet();
+        } catch (error) {
+          logger.error('New BitsMixer Sheet failed:', error);
+          void vscode.window.showErrorMessage(
+            `Failed to create a new BitsMixer sheet: ${error instanceof Error ? error.message : String(error)}`
+          );
+        }
       })
     );
 

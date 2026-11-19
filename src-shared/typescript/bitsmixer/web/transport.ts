@@ -33,6 +33,9 @@ import {
   type WorkerTest,
 } from './protocol';
 
+/** Where the transport's own message ids start: far above any request id the client gives */
+export const OWN_IDS = 2 ** 40;
+
 export interface WorkerTransportOptions {
   /**
    * Makes a worker running engine-worker.js: `new Worker(url, { type: 'module' })` on the web; in
@@ -115,7 +118,13 @@ export class WorkerTransport implements BmTransport {
   private readonly listeners = new Set<(e: BmEngineEvent) => void>();
   private readonly files = new Map<string, FileEntry>();
   private readonly cancelTimers = new Map<number, ReturnType<typeof setTimeout>>();
-  private nextId = 1;
+  /**
+   * The ids of the transport's own messages (commands, files, cancels, hello, bye), apart from the
+   * client's request ids (`rid`, counted from 1 by the client): a command and a request of the same
+   * id would share a waiter, and one of them would never be answered (task 113 found a sheet's
+   * edits stuck that way, behind a strip's request)
+   */
+  private nextId = OWN_IDS;
   private nextFile = 1;
   private starts = 0;
   private disposed = false;
@@ -284,7 +293,10 @@ export class WorkerTransport implements BmTransport {
       throw new BmError('engine-gone', 'the transport was disposed', { reason: 'exit' });
     const w = await this.ensure();
     const id = rid ?? this.nextId++;
-    if (rid !== undefined && rid >= this.nextId) this.nextId = rid + 1;
+    if (this.waiters.has(id)) {
+      // Never two calls under one id: the second would take the first's reply
+      throw new BmError('bad-command', `a call with the id ${id} is under way`);
+    }
     return new Promise(resolve => {
       this.waiters.set(id, { resolve, piece: rid !== undefined });
       w.postMessage(make(id));

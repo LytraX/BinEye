@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 import {
+  WebviewTool,
   bundledAppHtml,
   devServerAppHtml,
   devServerOf,
@@ -23,18 +24,19 @@ export function appRoot(extensionUri: vscode.Uri): vscode.Uri {
  */
 export async function getBinEyeContent(
   webview: vscode.Webview,
-  context: vscode.ExtensionContext
+  context: vscode.ExtensionContext,
+  tool: WebviewTool = 'words'
 ): Promise<string> {
   const devServerUrl = devServerSetting(context);
   if (devServerUrl !== undefined) {
     const devServer = devServerOf(devServerUrl);
     if (devServer) {
       logger.info('Loading the app from the dev server', devServer.origin);
-      return devServerAppHtml(devServer, newNonce());
+      return devServerAppHtml(devServer, newNonce(), tool);
     }
     logger.warn(`${DEV_SERVER_ENV} isn't an http(s) URL, loading dist/:`, devServerUrl);
   }
-  return bundledContent(webview, appRoot(context.extensionUri));
+  return bundledContent(webview, appRoot(context.extensionUri), tool);
 }
 
 /** `BINEYE_DEV_SERVER_URL`, only in development mode */
@@ -47,7 +49,11 @@ function devServerSetting(context: vscode.ExtensionContext): string | undefined 
 }
 
 /** The bundled app, from the Vite manifest (read with `workspace.fs`, so vscode.dev can too) */
-async function bundledContent(webview: vscode.Webview, root: vscode.Uri): Promise<string> {
+async function bundledContent(
+  webview: vscode.Webview,
+  root: vscode.Uri,
+  tool: WebviewTool
+): Promise<string> {
   const manifestUri = vscode.Uri.joinPath(root, '.vite', 'manifest.json');
 
   let manifest: unknown;
@@ -66,5 +72,5 @@ async function bundledContent(webview: vscode.Webview, root: vscode.Uri): Promis
   }
 
   const uri = (file: string) => webview.asWebviewUri(vscode.Uri.joinPath(root, file)).toString();
-  return bundledAppHtml(webview.cspSource, newNonce(), uri(entry.file), entry.css.map(uri));
+  return bundledAppHtml(webview.cspSource, newNonce(), uri(entry.file), entry.css.map(uri), tool);
 }

@@ -18,7 +18,7 @@ import {
   VSCODE_PROTOCOL_VERSION,
 } from '@shared/host/vscode-protocol';
 import { openDocument } from '@/words/stores';
-import { vscodeApi } from '@utils/system';
+import { vscodeApi, vscodeTool } from '@utils/system';
 import pkg from '@root/package.json';
 import { postToExtension, setLoadedRevision } from './channel';
 import { closeRequests, handleExtensionResponse } from './requests';
@@ -29,7 +29,12 @@ export type VscodeHostState =
   /** The last `loadDocument` was applied */
   | { status: 'loaded' }
   /** A protocol mismatch, or a `loadDocument` whose text can't be read */
-  | { status: 'error'; message: string };
+  | { status: 'error'; message: string }
+  /**
+   * BitsMixer's editor (docs/en/architecture/bitsmixer/VSCODE.md): the tool talks to the
+   * extension itself, with messages of its own; nothing of Words' protocol is sent
+   */
+  | { status: 'bitsmixer' };
 
 export const useVscodeHostStore = create<VscodeHostState>()(() => ({ status: 'waiting' }));
 
@@ -110,6 +115,12 @@ let started = false;
 export function startVscodeHost(): void {
   if (!vscodeApi || started) return;
   started = true;
+
+  if (vscodeTool === 'bitsmixer') {
+    // BitsMixer's page says its own `ready` when it starts (document/vscode-host.ts)
+    useVscodeHostStore.setState({ status: 'bitsmixer' }, true);
+    return;
+  }
 
   window.addEventListener('message', event => handleExtensionMessage(event.data));
   postToExtension({ type: 'ready', protocol: VSCODE_PROTOCOL_VERSION, role: 'editor' });

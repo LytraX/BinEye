@@ -5,6 +5,8 @@
  *   Allow, Don't read, and Allow all;
  * - "N linked files need your permission" (the web), with Grant: one prompt each;
  * - "N linked files need attention": the nodes say which (missing, changed, blocked).
+ * - VS Code's Restricted Mode: "Restricted Mode: N linked files are read once you trust this
+ *   folder", with nothing to allow (VSCODE.md, "Trust").
  */
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -22,18 +24,23 @@ export function SourceNotice() {
   const line = sheetLine(Object.values(sources), links.isNotRead);
   if (!line) return null;
   const awaiting = Object.entries(sources).filter(
-    ([id, s]) => s.state === 'awaiting-approval' && !links.isNotRead(id)
+    ([id, s]) =>
+      s.state === 'awaiting-approval' && !links.isNotRead(id) && s.detail !== 'restricted'
   );
   const text =
     line.kind === 'review'
       ? line.count === 1
         ? t('tools.bitsmixer.sources.reviewOne')
         : t('tools.bitsmixer.sources.review', { count: line.count })
-      : line.kind === 'permission'
-        ? t('tools.bitsmixer.sources.permissionLine', { count: line.count })
-        : line.count === 1
-          ? t('tools.bitsmixer.sources.attentionOne')
-          : t('tools.bitsmixer.sources.attention', { count: line.count });
+      : line.kind === 'restricted'
+        ? line.count === 1
+          ? t('tools.bitsmixer.sources.restrictedLineOne')
+          : t('tools.bitsmixer.sources.restrictedLine', { count: line.count })
+        : line.kind === 'permission'
+          ? t('tools.bitsmixer.sources.permissionLine', { count: line.count })
+          : line.count === 1
+            ? t('tools.bitsmixer.sources.attentionOne')
+            : t('tools.bitsmixer.sources.attention', { count: line.count });
   return (
     <div className={styles.sourceNotice} role="status" data-bm-source-notice={line.kind}>
       {line.kind === 'review' ? (

@@ -8,6 +8,16 @@ if (typeof globalThis !== 'undefined' && typeof window === 'undefined') {
 
 export const vscodeApi = typeof acquireVsCodeApi !== 'undefined' ? acquireVsCodeApi() : null;
 export const isVSCode = vscodeApi !== null;
+/**
+ * In VS Code, the tool the webview is for: the extension's HTML names BitsMixer's in a meta tag
+ * (src-vscode/src/app-html.ts); Words' editor names none. Null outside VS Code.
+ */
+export const vscodeTool: 'words' | 'bitsmixer' | null = !isVSCode
+  ? null
+  : typeof document !== 'undefined' &&
+      document.querySelector?.('meta[name="bineye-tool"]')?.getAttribute('content') === 'bitsmixer'
+    ? 'bitsmixer'
+    : 'words';
 export const isWindows = window.bineye?.os?.platform === 'windows';
 export const isMacOS = window.bineye?.os?.platform === 'macos';
 export const isLinux = window.bineye?.os?.platform === 'linux';

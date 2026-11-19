@@ -122,6 +122,16 @@
   &:hover {
     background-color: var(--menu-bg-hover);
   }
+
+  // Shown but not offered now (Allow in VS Code's Restricted Mode): the line above says why
+  &:disabled {
+    color: var(--joy-palette-text-tertiary);
+    cursor: default;
+
+    &:hover {
+      background-color: transparent;
+    }
+  }
 }
 
 .footer {

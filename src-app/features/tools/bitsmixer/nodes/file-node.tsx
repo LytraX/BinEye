@@ -11,6 +11,8 @@ import { useTranslation } from 'react-i18next';
 import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
 import type { TranslationKey } from '@i18n';
 import { hasDesktopHost } from '@shared/bitsmixer/client/desktop';
+import { isVSCode } from '@utils/system';
+import { pickVscodeFile } from '../document/vscode-pick';
 import type { DesktopBindings } from '@shared/host/bindings';
 import { openFileInto, type PickedFile } from '../engine/files';
 import { useSourceStore } from '../store/source-store';
@@ -93,6 +95,16 @@ function FileNodeComponent(props: BmNodeProps<FileNodeModel>) {
     if (hasDesktopHost(globalThis)) {
       const path = await pickDesktopFile();
       if (path) await open({ source: path, name: baseName(path) });
+      return;
+    }
+    if (isVSCode) {
+      // The extension's dialog: the file is copied in for the engine, and its path kept for a link
+      try {
+        const picked = await pickVscodeFile(t('tools.bitsmixer.nodes.file.choose'));
+        if (picked) await open(picked);
+      } catch (error) {
+        setFailure(error instanceof Error ? error.message : String(error));
+      }
       return;
     }
     const picked = await pickWebFile();
