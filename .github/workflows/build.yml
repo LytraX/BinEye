@@ -487,8 +487,9 @@ jobs:
 
       - name: AppImage
         run: |
-          # The AppDir: the binary, icons, the MIME type and the desktop entry. No libraries are
-          # bundled: GTK 3 and WebKitGTK 4.1 come from the system
+          # The AppDir: the binary, icons, the MIME types and the desktop entry. No libraries are
+          # bundled: GTK 3 and WebKitGTK 4.1 come from the system. Each tool's documents have a MIME
+          # type and an icon of their own (bineye-words, bineye-bitsmixer), beside the app's
           share=AppDir/usr/share
           mkdir -p AppDir/usr/bin $share/applications $share/mime/packages
           install -m 755 build/BinEye AppDir/usr/bin/bineye
@@ -501,6 +502,8 @@ jobs:
             words=assets/native-icons/linux/wordsicon-$size.png
             [ -f $words ] || words=assets/native-icons/linux/wordsicon-16.png
             cp $words $dir/bineye-words.png
+            # BitsMixer's sheets (application/x-bineye-bitsmixer in io.lytrax.bineye.xml)
+            cp assets/native-icons/linux/bitsmixericon-$size.png $dir/bineye-bitsmixer.png
           done
           cp assets/app-icons/app-256.png AppDir/bineye.png
           cp assets/io.lytrax.bineye.xml $share/mime/packages/
