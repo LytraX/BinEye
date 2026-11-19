@@ -230,6 +230,21 @@ export class LinksHost {
     }
   }
 
+  /**
+   * Show in folder (task 114 fix 1): whether the extension knows the path: a file its open dialog
+   * gave or a save went to (this session), an allowed network link (this session), or a link this
+   * document's approvals hold. Nothing else is shown.
+   */
+  async known(owner: string, p: string): Promise<boolean> {
+    const letters = await networkDrives();
+    const c = classify(p, platform, l => letters.has(l));
+    if (c.kind === 'refused') return false;
+    const key = normcase(c.path, platform);
+    if (this.picked.has(normcase(p, platform)) || this.picked.has(key)) return true;
+    if (c.kind === 'network') return this.networkAllowed.has(key);
+    return (await this.load()).has(owner, key);
+  }
+
   /** The user's own Save As: the document's approvals follow it to the new file */
   async copy(fromOwner: string, toOwner: string): Promise<void> {
     const a = await this.load();

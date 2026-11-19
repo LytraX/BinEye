@@ -37,7 +37,7 @@ describe("an Input node's value in the manifest", () => {
 
   it('writes UTF-8 text as version 1, readable by older builds', () => {
     const b = new TextEncoder().encode(GREEK);
-    const r = inlineRef('s', b, { mode: 'text', encoding: 'utf-8' }, 'notes.txt');
+    const r = inlineRef('s', b, { mode: 'text', encoding: 'utf-8' }, { name: 'notes.txt' });
     expect(r).toEqual({
       id: 's',
       kind: 'data',

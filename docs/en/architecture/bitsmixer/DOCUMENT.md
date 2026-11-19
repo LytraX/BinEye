@@ -166,7 +166,23 @@ Schema and codec: `src-shared/typescript/format/bitsmixer/` (zod/mini, no app im
   `input` (an Input node; `width` and `height`, task 114: the node's width and its field's greatest
   height in CSS px, absent for the defaults), `monitor` with `monitorType: "hex"`.
 - **Source kinds:** `file` (`linked` or `embedded`) and `data` (an Input node's bytes: `inline`
-  up to 4 KiB, else `embedded`; a file loaded into it keeps only its `name`).
+  up to 4 KiB, else `embedded`; a file loaded into it is copied, never linked: its `name`, and
+  since task 114 fix 1 its `origin`).
+- **`origin`** (optional on an embedded `file`, and on `data` since task 114 fix 1): where the
+  bytes were loaded from. An embedded file keeps the link it was embedded from (`name`, `path`,
+  `fingerprint`, `follow`: *Link again*). A file copied in (an Input's *Load file…*, a File node's
+  file up to 16 MiB) keeps `{ "name", "path"?, "size", "loadedAt" }`: `path` is `{ "absolute",
+  "platform" }` when the host gave one (the desktop's dialog, VS Code's), and absent on the web,
+  which never gives the page a path. Edits keep it (the value still came from that file), *Clear*
+  drops it. A sheet without it is as valid as before; a reader that doesn't know it keeps it
+  (unknown fields are kept). The source's popover shows it (UI.md, "The file node").
+
+  ```jsonc
+  { "id": "src-5", "kind": "data", "kindVersion": 1, "mode": "inline", "form": "hex", "value": "603deb10…",
+    "name": "key.bin",
+    "origin": { "name": "key.bin", "path": { "absolute": "D:\\cases\\key.bin", "platform": "windows" },
+                "size": 32, "loadedAt": "2026-11-19T20:00:00.000Z" } }
+  ```
 - **An Input node's value** (`data`, task 114). Its editor's mode (Hex or Text) and its text's
   encoding are the source's:
   - `inline`: `form` says how `value` is written: `"hex"` (hex digits) or `"text"` (the text).
@@ -207,7 +223,8 @@ Schema and codec: `src-shared/typescript/format/bitsmixer/` (zod/mini, no app im
 
 Jest: `format/bitsmixer/manifest.test.ts` (every kind, the opaque ones, a round trip with unknown
 fields, the newer version, the refusals, ids, edges, the detection; task 114: an Input's text in
-UTF-16 LE as version 2, `view`, an embedded value's encoding, the node's size) and the app's
+UTF-16 LE as version 2, `view`, an embedded value's encoding, the node's size; fix 1: an Input's
+`origin`, with and without a path, an old sheet without one, one that isn't an object) and the app's
 `document/manifest-glue.test.ts` (the sheet to the manifest and back, unknown parts kept) and
 `input-editor/input-value.test.ts` (an Input's bytes to the manifest's forms and back).
 

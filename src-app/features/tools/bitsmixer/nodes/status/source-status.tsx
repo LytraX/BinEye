@@ -4,6 +4,12 @@
  * as the status icon's) with one line and its actions. The node's mode label ("in the sheet",
  * "linked") opens the same popover while the source is ready, so the switch between embedded and
  * linked is one click away without a glyph on every node.
+ *
+ * Where the file lives (task 114 fix 1): a link's path, or the file an embedded source or an Input
+ * node's value was loaded from, selectable, with its size and when it was loaded; Copy path, and
+ * Show in folder where the host has a file manager to open (the desktop, VS Code). The web gives
+ * the page no path: the popover says so and shows the name. The Input node opens this popover from
+ * its quiet "from <name>" mark.
  */
 import React, { memo, useRef, useState } from 'react';
 import cc from 'classcat';
@@ -14,9 +20,16 @@ import type { TranslationKey } from '@i18n';
 import { engineHost } from '../../engine/engine-client';
 import { isVSCode } from '@utils/system';
 import * as links from '../../document/links';
+import { clipboardManager } from '@shared/services/clipboard-manager';
+import { revealPath, type RevealFailure } from '../../document/reveal';
 import { useSourceStore } from '../../store/source-store';
 import { formatSize } from '../../ui/format';
-import { sourceView, type SourceAction, type SourceGlyph } from './source-model';
+import {
+  sourceView,
+  type SourceAction,
+  type SourceGlyph,
+  type SourceLocation,
+} from './source-model';
 import styles from './status.module.scss';
 
 const ERROR = themeColor('tools.bitsmixer.status.error');
@@ -111,6 +124,89 @@ function act(id: string, a: SourceAction): void {
   );
 }
 
+/** Where the file lives: its path (selectable) or name, its size and time, Copy path, Show in folder */
+function LocationBlock({ location }: { location: SourceLocation }) {
+  const { t } = useTranslation();
+  const [copied, setCopied] = useState(false);
+  const [failure, setFailure] = useState<RevealFailure | null>(null);
+  const [revealing, setRevealing] = useState(false);
+  const { path } = location;
+  const facts = [
+    location.size !== null ? formatSize(location.size) : null,
+    location.linked
+      ? t('tools.bitsmixer.sources.location.linked')
+      : location.loadedAt
+        ? t('tools.bitsmixer.sources.location.loadedAt', {
+            time: new Date(location.loadedAt).toLocaleString(),
+          })
+        : null,
+  ].filter(Boolean);
+  return (
+    <div className={styles.location} data-bm-source-location>
+      {path ? (
+        <div className={styles.locationPath} data-bm-source-path>
+          {path}
+        </div>
+      ) : (
+        <div className={styles.locationName}>{location.name}</div>
+      )}
+      {facts.length > 0 && <div className={styles.locationFacts}>{facts.join(' · ')}</div>}
+      {location.browser && (
+        <div className={styles.locationFacts} data-bm-source-browser>
+          {t('tools.bitsmixer.sources.location.browser')}
+        </div>
+      )}
+      {(path || location.canReveal) && (
+        <div className={styles.locationActions}>
+          {path && (
+            <button
+              type="button"
+              className={styles.action}
+              data-bm-source-action="copyPath"
+              onClick={() => {
+                void clipboardManager.writeText(path).then(ok => {
+                  if (!ok) return;
+                  setCopied(true);
+                  setTimeout(() => setCopied(false), 1200);
+                });
+              }}
+            >
+              {copied
+                ? t('tools.bitsmixer.sources.location.copied')
+                : t('tools.bitsmixer.sources.location.copyPath')}
+            </button>
+          )}
+          {location.canReveal && path && (
+            <button
+              type="button"
+              className={styles.action}
+              data-bm-source-action="showInFolder"
+              disabled={revealing}
+              onClick={() => {
+                setRevealing(true);
+                setFailure(null);
+                void revealPath(path).then(f => {
+                  setRevealing(false);
+                  setFailure(f);
+                });
+              }}
+            >
+              {t('tools.bitsmixer.sources.location.showInFolder')}
+            </button>
+          )}
+        </div>
+      )}
+      {failure && (
+        <div className={styles.locationFailure} data-bm-source-reveal-failure={failure.kind}>
+          {failure.kind === 'refused'
+            ? t('tools.bitsmixer.sources.location.refused')
+            : t('tools.bitsmixer.sources.location.failed', { message: failure.message })}
+        </div>
+      )}
+    </div>
+  );
+}
+
 interface SourceStatusProps {
   sourceId: string | null;
   /** In the header (a glyph when the source needs the user), or the body's mode label */
@@ -190,6 +286,7 @@ function SourceStatusComponent({ sourceId, variant, children }: SourceStatusProp
                 </span>
               </div>
             ))}
+            {view.location && <LocationBlock location={view.location} />}
             {view.actions.length > 0 && (
               <div className={styles.sourceActions}>
                 {view.actions.map(a => (

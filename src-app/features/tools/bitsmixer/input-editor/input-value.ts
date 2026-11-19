@@ -78,15 +78,38 @@ export function exactText(bytes: Uint8Array, encoding: EncodingId): string | nul
   return d.text;
 }
 
+/**
+ * The file an Input's bytes were loaded from (*Load file…*): its name, and its `origin` (where it
+ * was, its size, when; task 114 fix 1). Edits keep both: the value still came from that file.
+ */
+export interface LoadedFrom {
+  name?: string | null;
+  origin?: Record<string, unknown>;
+}
+
+/** The loaded file a reference names, to keep in the next one */
+export function loadedFrom(ref: SourceDoc | undefined): LoadedFrom {
+  const r = (ref ?? {}) as { name?: unknown; origin?: unknown };
+  return {
+    ...(typeof r.name === 'string' && r.name ? { name: r.name } : {}),
+    ...(r.origin && typeof r.origin === 'object' && !Array.isArray(r.origin)
+      ? { origin: r.origin as Record<string, unknown> }
+      : {}),
+  };
+}
+
 /** The inline reference for bytes the user typed, in the editor's look */
 export function inlineRef(
   id: string,
   bytes: Uint8Array,
   look: InputLook,
-  name?: string | null
+  from: LoadedFrom = {}
 ): InlineDataDoc {
   const utf8 = look.encoding === DEFAULT_ENCODING;
-  const named = name ? { name } : {};
+  const named = {
+    ...(from.name ? { name: from.name } : {}),
+    ...(from.origin ? { origin: from.origin } : {}),
+  };
   if (look.mode === 'text') {
     const text = exactText(bytes, look.encoding);
     if (text !== null) {
@@ -133,7 +156,7 @@ export function withLook(ref: SourceDoc, look: InputLook): SourceDoc {
   if (r.mode === 'inline') {
     const bytes = inlineBytes(ref as InlineDataDoc);
     if (!bytes) return ref;
-    return inlineRef(r.id, bytes, look, (r as { name?: string | null }).name);
+    return inlineRef(r.id, bytes, look, loadedFrom(ref));
   }
   const { view: _view, encoding: _encoding, ...rest } = r as DataRef & Record<string, unknown>;
   void _view;

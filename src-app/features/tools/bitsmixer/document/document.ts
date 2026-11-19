@@ -494,6 +494,7 @@ class Documents {
           entry,
           masking: seed ? { seed } : null,
           ...(ref.name ? { name: ref.name } : {}),
+          ...(ref.origin ? { origin: ref.origin } : {}),
         };
       }
       refs.push(ref);

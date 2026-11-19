@@ -26,7 +26,14 @@ import { useHexWindows } from '../hex/use-hex-windows';
 import { ROW_BYTES, WINDOW_BYTES } from '../hex/hex-windows';
 import { useSheetStore } from '../store/sheet-store';
 import { useSourceStore } from '../store/source-store';
-import { bytesToHex, inlineBytes, inlineRef, withLook, type InputLook } from './input-value';
+import {
+  bytesToHex,
+  inlineBytes,
+  inlineRef,
+  loadedFrom,
+  withLook,
+  type InputLook,
+} from './input-value';
 import { PatchedBytes } from './patched-bytes';
 
 /** Values up to this are edited in memory; larger ones in windows */
@@ -195,8 +202,7 @@ export function useInputBytes(nodeId: string, sourceId: string, look: InputLook)
     const store = useSourceStore.getState();
     const cur = store.sources[sourceId];
     if (!cur) return;
-    const name = (cur.ref as { name?: string | null }).name ?? null;
-    const next = inlineRef(sourceId, bytes, lookRef.current, name);
+    const next = inlineRef(sourceId, bytes, lookRef.current, loadedFrom(cur.ref));
     documents.forget(sourceId);
     hh.own = next;
     store.put(sourceId, {
@@ -244,7 +250,14 @@ export function useInputBytes(nodeId: string, sourceId: string, look: InputLook)
       const cur = store.sources[sourceId];
       const shown = (cur?.ref as { name?: string | null } | undefined)?.name ?? 'edited';
       const runtimeOf = documents.embedFile(sourceId, opened.file, shown, opened.size, 'data');
-      const next = withLook(runtimeOf.ref, lookRef.current);
+      // Still the loaded file's value, edited: its origin stays
+      const from = loadedFrom(cur?.ref);
+      const next = withLook(
+        from.origin
+          ? ({ ...runtimeOf.ref, origin: from.origin } as typeof runtimeOf.ref)
+          : runtimeOf.ref,
+        lookRef.current
+      );
       // The new value is the base now: its windows are read again, with no patch over them
       held.current = null;
       store.put(sourceId, { ...runtimeOf, ref: next });

@@ -267,6 +267,64 @@ describe('the BitsMixer manifest', () => {
     ];
     expect(parseManifest(JSON.stringify(bad)).success).toBe(false);
   });
+
+  test("an Input's loaded file: its origin is optional, kept as written, and an old sheet stays valid", () => {
+    const origin = {
+      name: 'key.bin',
+      path: { absolute: 'D:\\cases\\key.bin', platform: 'windows' },
+      size: 32,
+      loadedAt: '2026-11-19T20:00:00.000Z',
+      originFuture: true,
+    };
+    const m = sample();
+    m.sources = [
+      ...(m.sources as unknown[]),
+      {
+        id: 'src-7',
+        kind: 'data',
+        kindVersion: 1,
+        mode: 'inline',
+        form: 'hex',
+        value: '00',
+        name: 'key.bin',
+        origin,
+      },
+      {
+        id: 'src-8',
+        kind: 'data',
+        kindVersion: 1,
+        mode: 'embedded',
+        size: 5000,
+        entry: 'sources/src-8/1.bin',
+        masking: null,
+        name: 'big.bin',
+        // The web gives no path: the name, the size and the time only
+        origin: { name: 'big.bin', size: 5000, loadedAt: '2026-11-19T20:01:00.000Z' },
+      },
+    ];
+    const r = parseManifest(JSON.stringify(m));
+    if (!r.success) throw new Error(JSON.stringify(r.error));
+    const known = r.manifest.sources.filter(isKnownSourceDoc);
+    expect(known.find(s => s.id === 'src-7')).toMatchObject({ origin });
+    expect(known.find(s => s.id === 'src-8')).toMatchObject({ origin: { name: 'big.bin' } });
+    expect(JSON.parse(serializeManifest(r.manifest))).toEqual(m);
+    // Before fix 1 an Input's source had no origin: the sample's src-2 has none, and reads
+    expect(known.find(s => s.id === 'src-2')).not.toHaveProperty('origin');
+    // An origin that isn't an object fails its source, as any invalid field of a known kind
+    const bad = sample();
+    bad.sources = [
+      {
+        id: 'src-2',
+        kind: 'data',
+        kindVersion: 1,
+        mode: 'inline',
+        form: 'hex',
+        value: '',
+        origin: 'D:\\key.bin',
+      },
+    ];
+    expect(parseManifest(JSON.stringify(bad)).success).toBe(false);
+  });
 });
 
 describe('detecting the tool on Open', () => {

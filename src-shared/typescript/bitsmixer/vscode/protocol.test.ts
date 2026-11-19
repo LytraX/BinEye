@@ -27,6 +27,7 @@ describe("the page's requests", () => {
       { op: 'allow', doc: 'doc-1', path: 'C:\\a.bin', real: 'D:\\a.bin' },
       { op: 'linkCreated', doc: 'doc-1', path: '/a.bin' },
       { op: 'stat', doc: 'doc-1', path: '/a.bin' },
+      { op: 'reveal', doc: 'doc-1', path: '/a.bin' },
     ];
     for (const r of ok) expect(parseBmRequest({ type: 'bm', id: 7, ...r })).not.toBeNull();
   });

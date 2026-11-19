@@ -1001,6 +1001,57 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
         done(r.dump());
         return;
     }
+    if (op == "known") {
+        // Whether the host knows a path (task 114 fix 1, Show in folder): a file the user picked,
+        // handed over or saved to in this session, or a link the document's approvals hold (an
+        // allowed network link, this session). Anything else: not-approved.
+        //   { op: "known", path, doc?, docPath? }
+        std::string path = in.str("path");
+        if (path.empty()) {
+            done(hostError("bad-command", "known needs a path"));
+            return;
+        }
+        bmlinks::Classified c = bmlinks::classify(path);
+        if (c.kind == bmlinks::PathKind::Refused) {
+            done(hostError("refused", "this path is never read: " + c.reason));
+            return;
+        }
+        auto key = [](const std::string& p) { return bmlinks::normcase(p); };
+        {
+            std::lock_guard<std::mutex> l(d->mu);
+            if (d->approved.count(path) || d->saveApproved.count(path) ||
+                d->networkAllowed.count(key(c.path))) {
+                done(kOk);
+                return;
+            }
+        }
+        std::string doc = in.str("doc");
+        std::string docPath = in.str("docPath");
+        if (c.kind == bmlinks::PathKind::Local && docIdOk(doc)) {
+            // The approvals' owner, as for a link (below): the working copy's, or the document
+            // file's when it's one the user chose
+            std::string owner;
+            bool chosen = docPath.empty();
+            if (!chosen) {
+                std::lock_guard<std::mutex> l(d->mu);
+                chosen = d->approved.count(docPath) || d->saveApproved.count(docPath);
+            }
+            if (chosen) {
+                std::string real;
+                owner =
+                    docPath.empty()
+                        ? bmlinks::ownerKey(doc, u8string(workPath(doc)))
+                        : bmlinks::ownerKey(doc, bmlinks::realPath(docPath, real) ? real : docPath);
+                if (d->approvals.has(owner, key(c.path))) {
+                    done(kOk);
+                    return;
+                }
+            }
+        }
+        done(hostError("not-approved",
+                       "only a file picked in this session or an approved link is shown"));
+        return;
+    }
     if (op == "resolve" || op == "allow" || op == "linkCreated" || op == "stat" ||
         op == "approvalsCopy") {
         // Linked sources (Links.h; bitsmixer-sources.md 2.2, 7)

@@ -41,6 +41,28 @@ export interface SourceView {
   actions: SourceAction[];
   /** Actions shown but not offered now (Allow in Restricted Mode) */
   disabled?: SourceAction[];
+  /** Where the file lives, for a source that is (or came from) a file */
+  location?: SourceLocation | null;
+}
+
+/**
+ * Where a source's file lives (task 114 fix 1): a link's path, or the file an embedded source or
+ * an Input's value was loaded from (its `origin`). The popover shows the path (selectable), the
+ * size and when it was loaded, with Copy path and Show in folder.
+ */
+export interface SourceLocation {
+  name: string;
+  /** The full path; null when the host gave none (the web) or the sheet doesn't say */
+  path: string | null;
+  size: number | null;
+  /** When it was loaded (ISO), when the sheet says */
+  loadedAt: string | null;
+  /** A link: the file is read where it is, not copied */
+  linked: boolean;
+  /** Picked in the browser: its folder isn't known to the page */
+  browser: boolean;
+  /** Show in folder: the host can open its file manager there (the desktop, VS Code) */
+  canReveal: boolean;
 }
 
 export interface SourceFacts {
@@ -59,8 +81,71 @@ function nameOf(s: SourceRuntime): string {
   return typeof r.name === 'string' ? r.name : r.id;
 }
 
+function str(v: unknown): string | null {
+  return typeof v === 'string' && v !== '' ? v : null;
+}
+
+function num(v: unknown): number | null {
+  return typeof v === 'number' && Number.isFinite(v) ? v : null;
+}
+
+/**
+ * Where a source's file lives: a linked file's path; an embedded file's or an Input's loaded file
+ * from its `origin` (the link it was embedded from, or the file *Load file…* copied in); null for
+ * bytes that never were a file (typed)
+ */
+export function sourceLocation(s: SourceRuntime, host: SourceFacts['host']): SourceLocation | null {
+  const ref = s.ref as {
+    kind?: string;
+    mode?: string;
+    name?: unknown;
+    size?: unknown;
+    path?: { relative?: unknown; absolute?: unknown };
+    fingerprint?: { size?: unknown };
+    origin?: {
+      name?: unknown;
+      path?: { absolute?: unknown; relative?: unknown };
+      size?: unknown;
+      loadedAt?: unknown;
+      fingerprint?: { size?: unknown };
+    };
+  };
+  const reveal = (path: string | null) => path !== null && host !== 'web';
+  if (ref.kind === 'file' && ref.mode === 'linked') {
+    const path = str(s.resolvedPath) ?? str(ref.path?.absolute);
+    return {
+      name: str(ref.name) ?? path ?? s.ref.id,
+      path,
+      size: num(ref.fingerprint?.size) ?? num(s.size),
+      loadedAt: null,
+      linked: true,
+      browser: path === null && host === 'web',
+      canReveal: reveal(path),
+    };
+  }
+  const o = ref.origin && typeof ref.origin === 'object' ? ref.origin : null;
+  const name = str(o?.name) ?? str(ref.name);
+  if (!name || (ref.kind !== 'file' && ref.kind !== 'data')) return null;
+  const path = str(o?.path?.absolute);
+  return {
+    name,
+    path,
+    size: num(o?.size) ?? num(o?.fingerprint?.size) ?? num(ref.size) ?? num(s.size),
+    loadedAt: str(o?.loadedAt),
+    linked: false,
+    browser: path === null && host === 'web',
+    canReveal: reveal(path),
+  };
+}
+
 /** The popover's view of a source; null for a source that shows nothing (inline typed bytes) */
 export function sourceView(s: SourceRuntime, f: SourceFacts): SourceView | null {
+  const v = sourceViewOf(s, f);
+  if (!v) return null;
+  return { ...v, location: v.location === undefined ? sourceLocation(s, f.host) : v.location };
+}
+
+function sourceViewOf(s: SourceRuntime, f: SourceFacts): SourceView | null {
   const ref = s.ref as {
     kind?: string;
     mode?: string;
@@ -87,7 +172,14 @@ export function sourceView(s: SourceRuntime, f: SourceFacts): SourceView | null 
         return {
           glyph: null,
           alert: false,
-          lines: [{ key: ref.kind === 'data' ? 'readyData' : 'readyEmbedded', values: { size } }],
+          // An Input's value from a file is "in the sheet" as a File node's is, not "typed"
+          lines: [
+            {
+              key:
+                ref.kind === 'data' && !sourceLocation(s, f.host) ? 'readyData' : 'readyEmbedded',
+              values: { size },
+            },
+          ],
           actions:
             ref.kind === 'file'
               ? f.host === 'web'
@@ -96,6 +188,8 @@ export function sourceView(s: SourceRuntime, f: SourceFacts): SourceView | null 
               : ['saveDataAs'],
         };
       }
+      // Typed bytes from a loaded file (an Input's, up to 4 KiB): where the file was, nothing else
+      if (sourceLocation(s, f.host)) return { glyph: null, alert: false, lines: [], actions: [] };
       return null;
     case 'changed': {
       const was = f.size(s.size ?? 0);

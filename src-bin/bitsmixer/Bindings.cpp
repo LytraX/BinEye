@@ -208,6 +208,50 @@ void registerBindings(webview::webview& w, const Options& options) {
         },
         nullptr);
 
+    // Show in folder: the host checks it knows the path (EngineHost, `known`), then the platform's
+    // file manager opens on the UI thread (Routes.h)
+    w.bind(
+        "__bmReveal",
+        [wp](const std::string& id, const std::string& req, void*) {
+            std::string arg = firstArg(req);
+            json_object* o = json_tokener_parse(arg.c_str());
+            if (!o || json_object_get_type(o) != json_type_object) {
+                if (o) json_object_put(o);
+                wp->resolve(id, 0,
+                            errorJson("bad-request", "a reveal is { path, doc?, docPath? }"));
+                return;
+            }
+            json_object* path = nullptr;
+            std::string p;
+            if (json_object_object_get_ex(o, "path", &path) &&
+                json_object_get_type(path) == json_type_string) {
+                p = json_object_get_string(path);
+            }
+            json_object_object_add(o, "op", json_object_new_string("known"));
+            std::string known = json_object_to_json_string_ext(o, JSON_C_TO_STRING_PLAIN);
+            json_object_put(o);
+            bmhost::EngineHost::instance().docFile(known, [wp, id, p](const std::string& reply) {
+                json_object* r = json_tokener_parse(reply.c_str());
+                json_object* ok = nullptr;
+                bool known =
+                    r && json_object_object_get_ex(r, "ok", &ok) && json_object_get_boolean(ok);
+                if (r) json_object_put(r);
+                if (!known) {
+                    wp->resolve(id, 0, reply);
+                    return;
+                }
+                wp->dispatch([wp, id, p] {
+                    std::string error;
+                    if (BitsMixerRoutes::revealInFileManager(p, error)) {
+                        wp->resolve(id, 0, "{\"ok\":true}");
+                    } else {
+                        wp->resolve(id, 0, errorJson("unavailable", error));
+                    }
+                });
+            });
+        },
+        nullptr);
+
     w.bind(
         "__bmSharedInit",
         [wp](const std::string& id, const std::string&, void*) {

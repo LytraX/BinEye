@@ -26,6 +26,32 @@ export interface PickedFile {
   handle?: FileSystemFileHandle | null;
 }
 
+/**
+ * Where a copied-in file came from (the manifest's `origin`; task 114 fix 1): its name, its path
+ * when the host gave one (the desktop's dialog, VS Code's), its size and when it was loaded. The
+ * web has no path: a browser never gives the page one.
+ */
+export function originOf(
+  picked: PickedFile,
+  size: number,
+  now = new Date()
+): Record<string, unknown> {
+  const path = typeof picked.source === 'string' ? picked.source : (picked.path ?? null);
+  return {
+    name: picked.name,
+    ...(path
+      ? {
+          path: {
+            absolute: path,
+            platform: /^[a-zA-Z]:[\\/]|^\\\\/.test(path) ? 'windows' : 'posix',
+          },
+        }
+      : {}),
+    size,
+    loadedAt: now.toISOString(),
+  };
+}
+
 /** Opens the file for the engine and makes it the node's source; the failure's message, or null */
 export async function openFileInto(nodeId: string, picked: PickedFile): Promise<string | null> {
   try {
@@ -44,9 +70,15 @@ export async function openFileInto(nodeId: string, picked: PickedFile): Promise<
           size: formatSize(ref.size),
         });
       }
-      sources.put(id, documents.embedFile(id, ref.file, picked.name, ref.size, 'data'));
+      sources.put(
+        id,
+        withOrigin(documents.embedFile(id, ref.file, picked.name, ref.size, 'data'), picked)
+      );
     } else if (ref.size <= EMBED_DEFAULT_MAX_BYTES) {
-      sources.put(id, documents.embedFile(id, ref.file, picked.name, ref.size, 'file'));
+      sources.put(
+        id,
+        withOrigin(documents.embedFile(id, ref.file, picked.name, ref.size, 'file'), picked)
+      );
     } else {
       sources.put(id, await linkPicked(id, ref, picked));
     }
@@ -55,4 +87,9 @@ export async function openFileInto(nodeId: string, picked: PickedFile): Promise<
   } catch (error) {
     return error instanceof Error ? error.message : String(error);
   }
+}
+
+/** A copied-in source with its file's origin */
+function withOrigin<T extends { ref: object; size?: number | null }>(s: T, picked: PickedFile): T {
+  return { ...s, ref: { ...s.ref, origin: originOf(picked, s.size ?? 0) } };
 }

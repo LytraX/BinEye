@@ -188,6 +188,15 @@ export type LinkPath = zInfer<typeof LinkPathSchema>;
 
 export const MaskingRefSchema = nullable(looseObject({ seed: string() }));
 
+/**
+ * Where a source's bytes were loaded from (task 114 fix 1; sources 2.1): an embedded file's link
+ * kept for "Link again" (`name`, `path`, `fingerprint`, `follow`), or the file an Input node's
+ * *Load file…* or a File node's embed copied in: its `name`, its `path` when the host gave one (the
+ * desktop, VS Code; the web gives none), its `size` and when it was loaded (`loadedAt`, ISO). Every
+ * field is optional, and a sheet without it is as valid as before.
+ */
+export const OriginSchema = looseObject({});
+
 export const LinkedFileSchema = looseObject({
   id: Id,
   kind: literal('file'),
@@ -212,8 +221,9 @@ export const EmbeddedFileSchema = looseObject({
   entry: string(),
   masking: MaskingRefSchema,
   content: optional(nullable(string())),
-  /** The link it was embedded from, kept for "Link again" (sources 2.1) */
-  origin: optional(looseObject({})),
+  /** The link it was embedded from, kept for "Link again" (sources 2.1), or the file it was
+   * loaded from */
+  origin: optional(OriginSchema),
 });
 
 /**
@@ -237,6 +247,8 @@ export const InlineDataSchema = looseObject({
   view: optional(Form),
   /** The file it was loaded from, when it was (no link is kept) */
   name: optional(nullable(string())),
+  /** That file's place, size and time (task 114 fix 1) */
+  origin: optional(OriginSchema),
 });
 
 /** An Input node's bytes in an entry; `form` and `encoding` are its editor's mode and encoding */
@@ -252,6 +264,8 @@ export const EmbeddedDataSchema = looseObject({
   masking: MaskingRefSchema,
   content: optional(nullable(string())),
   name: optional(nullable(string())),
+  /** The file it was loaded from: its place, size and time (task 114 fix 1) */
+  origin: optional(OriginSchema),
 });
 
 export const OpaqueSourceSchema = looseObject({ id: string(), kind: string() });

@@ -272,6 +272,20 @@ glyph in the header for every state but `ready` (a dot, a broken link, a lock, a
 link, a warning), and the popover: the state's line, the path where it helps, and its actions
 (DOCUMENT.md's table). The nodes after it say "no input".
 
+**Where the file lives** (task 114 fix 1; `sourceLocation`): the popover's block under its lines,
+for a linked file, an embedded one, and an Input node's loaded file:
+
+- **The full path**, selectable (a link's resolved path; an embedded source's `origin`, the file it
+  was loaded or embedded from), its size, and when it was loaded (a link: "read where it is").
+- **Copy path**, and **Show in folder** where the host has a file manager to open: the desktop
+  (`__bmReveal`, HOST.md "Files") and VS Code (`revealFileInOS`, VSCODE.md "Links"), through
+  `document/reveal.ts`. The host shows only a path it knows, a file picked or loaded this session
+  or an approved link; a refusal is a red line in the popover.
+- **The web:** a browser gives the page no path. The block shows the name and one quiet line,
+  "Picked in the browser: its folder isn't known to the page", and neither action.
+- *Locate…* (a missing link) is as it was.
+- A sheet from before fix 1 has a name and no `origin`: the name only.
+
 **The review line** (`sheet/source-notice.tsx`): one line at the sheet's top left while sources
 need the user ("This sheet links to N files. Review…", its list with *Allow*, *Don't read* and
 *Allow all*; or *Grant*). Never a modal: the sheet stays usable.
@@ -285,8 +299,10 @@ wait, because nothing done there could be kept. The reason comes from the host's
 ### The input node
 
 Bytes the user types, pastes or loads (task 112), edited in place (task 114): a small hex editor
-or a text area, and *Load file…*, which copies a file in (up to 16 MiB; the file isn't linked; its
-name shows beside the button, with *Clear*). Up to 4 KiB the bytes are the manifest's (`inline`),
+or a text area, and *Load file…*, which copies a file in (up to 16 MiB; the file isn't linked; a
+quiet "from <name>" mark shows beside the button, with *Clear*). The mark opens the source's
+popover (task 114 fix 1): where the file was, Copy path, Show in folder (above). The source keeps
+the file's `origin` (DOCUMENT.md), through edits too. Up to 4 KiB the bytes are the manifest's (`inline`),
 above they're an embedded entry (DOCUMENT.md, "Sources"). The engine gets typed bytes as a
 `{ hex }` input, an entry as `{ entry }`.
 
@@ -577,8 +593,12 @@ scrollbar; the LRU), `status-model.test.ts` (the states and their priority), `pi
 `encoding-chip.test.tsx`: the menu closes on a press outside it, on Escape and on a pick) and
 the encodings' `encodings.test.ts`; task 112's
 `manifest-glue.test.ts` (the sheet to the manifest and back, unknown parts kept) and
-`source-model.test.ts` (each state's glyph, line and actions; the review line), with the format's
-`manifest.test.ts` (DOCUMENT.md).
+`source-model.test.ts` (each state's glyph, line and actions; the review line; fix 1: where the
+file lives, a link, a loaded file with and without a path, an old sheet), with the format's
+`manifest.test.ts` (DOCUMENT.md). Task 114 fix 1 adds `bm-settings.test.ts` (Drag Lock, read,
+written, an unreadable value), the client's `desktop.test.ts` (`revealFile`: a path the host
+refuses is an error) and the extension's `links-host.test.ts` (`known`: a picked file, an approved
+link, nothing else).
 
 The task's browser and desktop checks (the chain against known bytes, 2 GiB, the errors, the
 render counts) are scripts in its folder, not CI.

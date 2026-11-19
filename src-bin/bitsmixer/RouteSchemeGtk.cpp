@@ -125,6 +125,49 @@ bool initSharedBuffer(webview::webview&, uint64_t&, std::string& error) {
     return false;
 }
 
+bool revealInFileManager(const std::string& utf8Path, std::string& error) {
+    if (!g_file_test(utf8Path.c_str(), G_FILE_TEST_EXISTS)) {
+        error = "the file isn't there";
+        return false;
+    }
+    // The file manager's own interface (Nautilus, Nemo, Dolphin, Thunar...): the file selected
+    gchar* uri = g_filename_to_uri(utf8Path.c_str(), nullptr, nullptr);
+    if (uri) {
+        GError* e = nullptr;
+        GDBusConnection* bus = g_bus_get_sync(G_BUS_TYPE_SESSION, nullptr, &e);
+        if (bus) {
+            GVariantBuilder items;
+            g_variant_builder_init(&items, G_VARIANT_TYPE("as"));
+            g_variant_builder_add(&items, "s", uri);
+            GVariant* r = g_dbus_connection_call_sync(
+                bus, "org.freedesktop.FileManager1", "/org/freedesktop/FileManager1",
+                "org.freedesktop.FileManager1", "ShowItems", g_variant_new("(ass)", &items, ""),
+                nullptr, G_DBUS_CALL_FLAGS_NONE, 3000, nullptr, &e);
+            g_object_unref(bus);
+            if (r) {
+                g_variant_unref(r);
+                g_free(uri);
+                return true;
+            }
+        }
+        if (e) g_error_free(e);
+        g_free(uri);
+    }
+    // No file manager on the bus: its folder, by xdg-open (nothing selected)
+    gchar* dir = g_path_get_dirname(utf8Path.c_str());
+    gchar* argv[] = {const_cast<gchar*>("xdg-open"), dir, nullptr};
+    GError* e = nullptr;
+    gboolean ok =
+        g_spawn_async(nullptr, argv, nullptr, G_SPAWN_SEARCH_PATH, nullptr, nullptr, nullptr, &e);
+    g_free(dir);
+    if (!ok) {
+        error = e ? e->message : "xdg-open didn't start";
+        if (e) g_error_free(e);
+        return false;
+    }
+    return true;
+}
+
 } // namespace BitsMixerRoutes
 
 #endif

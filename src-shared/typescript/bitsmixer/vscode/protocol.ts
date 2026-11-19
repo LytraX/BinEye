@@ -87,7 +87,12 @@ export type BmRequest =
     }
   | { op: 'allow'; doc: string; path: string; real?: string }
   | { op: 'linkCreated'; doc: string; path: string }
-  | { op: 'stat'; doc: string; path: string };
+  | { op: 'stat'; doc: string; path: string }
+  /**
+   * Show in folder (task 114 fix 1): VS Code's revealFileInOS, for a path the extension knows (a
+   * file its dialog gave, an approved link); any other is refused (`not-approved`)
+   */
+  | { op: 'reveal'; doc: string; path: string };
 
 export type BmRequestMessage = { type: 'bm'; id: number } & BmRequest;
 
@@ -218,6 +223,7 @@ export function parseBmRequest(v: unknown): BmRequestMessage | null {
         );
       case 'linkCreated':
       case 'stat':
+      case 'reveal':
         return isBmDocId(v.doc) && isPathString(v.path);
       default:
         return false;

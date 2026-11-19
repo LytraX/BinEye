@@ -57,7 +57,7 @@ which doesn't change. Every message is a `{ type, ... }` object:
 
 | Kind | Shape | |
 | --- | --- | --- |
-| request (page → extension) | `{ type: 'bm', id, op, ... }`, answered by `{ type: 'bmReply', id, ok, ... }` | `ready` (with `BM_VSCODE_PROTOCOL`), `open` (the document or the backup), `read`, `close`, `edit`, `pick`, `pickSave`, `writeFile`, `resolve`, `allow`, `linkCreated`, `stat` |
+| request (page → extension) | `{ type: 'bm', id, op, ... }`, answered by `{ type: 'bmReply', id, ok, ... }` | `ready` (with `BM_VSCODE_PROTOCOL`), `open` (the document or the backup), `read`, `close`, `edit`, `pick`, `pickSave`, `writeFile`, `resolve`, `allow`, `linkCreated`, `stat`, `reveal` (task 114 fix 1) |
 | ask (extension → page) | `{ type: 'bmAsk', id, op, ... }`, answered by `{ type: 'bmAnswer', id, ok, ... }` | `save`, `saved`, `backup`, `revert`, `pull` (a piece of a file the page serves), `release` |
 | event (extension → page) | `{ type: 'bmEvent', event, ... }` | `trust`, `focus`, `sweep` |
 
@@ -207,6 +207,12 @@ for the user's Insiders), one file per OPFS file.
 - **VS Code's own guard:** the extension host refuses a UNC host its setting
   `security.allowedUNCHosts` doesn't list, before any network access; such a link is `blocked` with
   that reason once the user allows it.
+- **Show in folder** (task 114 fix 1, the `reveal` request): VS Code's `revealFileInOS` on a path
+  the extension knows (`LinksHost.known`): a file its open dialog gave or a save went to this
+  session, an allowed network link, or a link this document's approvals hold. Any other path is
+  refused (`not-approved`), whatever the page names (`links-host.test.ts`). Proven in Insiders: a
+  file loaded into an Input node, then *Show in folder* by a real click: Explorer opened on its
+  folder with the file selected.
 - **States reached in VS Code** (task 113): `changed` (and *Reload*), `missing` (and *Locate…*
   through the extension's dialog), `awaiting-approval` (a foreign sheet, a copied sheet, Restricted
   Mode), `unsupported-here` (`C:\CON`), `blocked` (a file another process held exclusively; the

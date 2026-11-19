@@ -9,6 +9,9 @@
 #include "EngineHost.h"
 
 #include <WebView2.h>
+#include <shlobj.h>
+
+#pragma comment(lib, "shell32.lib")
 
 namespace BitsMixerRoutes {
 
@@ -80,6 +83,34 @@ bool initSharedBuffer(webview::webview& w, uint64_t& size, std::string& error) {
         return false;
     }
     size = kSharedSize;
+    return true;
+}
+
+bool revealInFileManager(const std::string& utf8Path, std::string& error) {
+    int n = MultiByteToWideChar(CP_UTF8, 0, utf8Path.c_str(), -1, nullptr, 0);
+    if (n <= 0) {
+        error = "not a path";
+        return false;
+    }
+    std::wstring wide(static_cast<size_t>(n), L'\0');
+    MultiByteToWideChar(CP_UTF8, 0, utf8Path.c_str(), -1, wide.data(), n);
+    // On the UI thread, whose apartment the webview initialized; a thread without one gets its own
+    HRESULT co = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+    PIDLIST_ABSOLUTE item = ILCreateFromPathW(wide.c_str());
+    HRESULT hr = E_FAIL;
+    if (item) {
+        hr = SHOpenFolderAndSelectItems(item, 0, nullptr, 0);
+        ILFree(item);
+    }
+    if (SUCCEEDED(co)) CoUninitialize();
+    if (!item) {
+        error = "the file isn't there";
+        return false;
+    }
+    if (FAILED(hr)) {
+        error = "Explorer didn't open (" + std::to_string(static_cast<long>(hr)) + ")";
+        return false;
+    }
     return true;
 }
 

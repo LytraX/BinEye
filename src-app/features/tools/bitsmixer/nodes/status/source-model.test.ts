@@ -112,6 +112,108 @@ describe('a source in the File node', () => {
   });
 });
 
+// Where a loaded file lives (task 114 fix 1): the popover's path, size, time, and its two actions
+describe('where the file lives', () => {
+  const origin = {
+    name: 'key.bin',
+    path: { absolute: 'D:\\cases\\key.bin', platform: 'windows' },
+    size: 32,
+    loadedAt: '2026-11-19T20:00:00.000Z',
+  };
+  const input = (ref: Record<string, unknown>): SourceRuntime => ({
+    ref: { id: 's4', kind: 'data', kindVersion: 1, ...ref } as SourceRuntime['ref'],
+    state: 'ready',
+    value: { hex: '00' },
+    size: 1,
+  });
+
+  it('a link: its resolved path, its size; Show in folder on the desktop and VS Code, not the web', () => {
+    const l = sourceView(linked({ resolvedPath: 'D:\\x\\data\\cap.pcap' }), facts)?.location;
+    expect(l).toEqual({
+      name: 'cap.pcap',
+      path: 'D:\\x\\data\\cap.pcap',
+      size: 10,
+      loadedAt: null,
+      linked: true,
+      browser: false,
+      canReveal: true,
+    });
+    expect(sourceView(linked(), { ...facts, host: 'vscode' })?.location?.canReveal).toBe(true);
+  });
+
+  it("an Input's loaded file, inline or in an entry: the path it was loaded from, its size and time", () => {
+    const inline = input({ mode: 'inline', form: 'hex', value: '00', name: 'key.bin', origin });
+    const v = sourceView(inline, facts);
+    expect(v).toMatchObject({ glyph: null, lines: [], actions: [] });
+    expect(v?.location).toMatchObject({
+      name: 'key.bin',
+      path: 'D:\\cases\\key.bin',
+      size: 32,
+      loadedAt: origin.loadedAt,
+      canReveal: true,
+      browser: false,
+    });
+    const entry = input({
+      mode: 'embedded',
+      size: 5000,
+      entry: 'e',
+      masking: null,
+      name: 'key.bin',
+      origin,
+    });
+    expect(sourceView(entry, facts)?.location?.path).toBe('D:\\cases\\key.bin');
+    expect(sourceView(entry, facts)?.actions).toEqual(['saveDataAs']);
+  });
+
+  it('picked in the browser: no path, no folder; the name and the line that says why', () => {
+    const web = input({
+      mode: 'inline',
+      form: 'hex',
+      value: '00',
+      name: 'key.bin',
+      origin: { name: 'key.bin', size: 32, loadedAt: origin.loadedAt },
+    });
+    expect(sourceView(web, { ...facts, host: 'web' })?.location).toMatchObject({
+      name: 'key.bin',
+      path: null,
+      browser: true,
+      canReveal: false,
+    });
+  });
+
+  it("an embedded file keeps its link's path as origin (Embed in the sheet)", () => {
+    const s: SourceRuntime = {
+      ref: {
+        id: 's5',
+        kind: 'file',
+        kindVersion: 1,
+        mode: 'embedded',
+        name: 'cap.pcap',
+        size: 10,
+        entry: 'sources/s5/1.bin',
+        masking: null,
+        origin: {
+          name: 'cap.pcap',
+          path: { absolute: 'D:\\x\\cap.pcap' },
+          fingerprint: { size: 10 },
+        },
+      },
+      state: 'ready',
+      value: { entry: { doc: 'w', name: 'sources/s5/1.bin' } },
+      size: 10,
+    };
+    expect(sourceView(s, facts)?.location).toMatchObject({ path: 'D:\\x\\cap.pcap', size: 10 });
+  });
+
+  it('a sheet from before fix 1 (a name, no origin): the name only; typed bytes: nothing', () => {
+    expect(
+      sourceView(input({ mode: 'inline', form: 'hex', value: '00', name: 'old.bin' }), facts)
+        ?.location
+    ).toMatchObject({ name: 'old.bin', path: null, canReveal: false, browser: false });
+    expect(sourceView(input({ mode: 'inline', form: 'hex', value: '00' }), facts)).toBeNull();
+  });
+});
+
 describe("the sheet's line", () => {
   it('review first, then permission, then attention; links not read are left out', () => {
     const a = linked({ state: 'awaiting-approval' });

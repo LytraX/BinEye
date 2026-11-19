@@ -16,6 +16,9 @@
 //   __bmOpenFile(path)    a file the user picked (the open dialog), opened for the engine
 //   __bmDocFile(req)      documents' files (task 112): an approved path read and written by the
 //                         engine's container, the working copies in the app data folder
+//   __bmReveal(req)       Show in folder (task 114 fix 1): { path, doc?, docPath? }; the file
+//                         manager opens with the file selected, for a path the host knows (a
+//                         file picked, handed over or saved to this session, an approved link)
 //   __bmSharedInit()      E only: posts the SharedBuffer to the page
 //   __bmTest(op)          the self-test only (BinEye --bm-selftest)
 // Events come as window.__bineyeBm.onEvent({ event: "engine" | "status", ... }).
@@ -34,7 +37,8 @@ constexpr const char* kScheme = "bineye-bm";
 // page's BM_HOST_BINDINGS (src-shared/typescript/bitsmixer/client/desktop.ts). Each version:
 // - 1 (task 114): the bindings above, __bmDocFile's ops as task 113 fix 1 left them. A host
 //   without the field (before task 114) is older.
-constexpr int kBindingsVersion = 1;
+// - 2 (task 114 fix 1): __bmReveal, and __bmDocFile's `known`.
+constexpr int kBindingsVersion = 2;
 
 struct Options {
     // The page origins allowed to use the scheme: the app's (the embedded server, or Vite's in a

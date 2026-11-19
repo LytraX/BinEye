@@ -33,6 +33,12 @@ export interface BmHostWindow {
    * { op: "workRemove", doc }, { op: "close", file }
    */
   __bmDocFile?(req: Json): Promise<Json>;
+  /**
+   * Show in folder (task 114 fix 1, bindings 2): { path, doc?, docPath? }. The host opens its file
+   * manager with the file selected, only for a path it knows (a file picked, handed over or saved
+   * to this session, an approved link); any other is refused (`not-approved`)
+   */
+  __bmReveal?(req: Json): Promise<Json>;
   __bmSharedInit?(): Promise<Json>;
   __bineyeBm?: { onEvent(e: BmEngineEvent): void };
   chrome?: {
@@ -52,7 +58,7 @@ export const SHARED_SLOT = 4 << 20;
  * The version of the host's bindings this page uses (HOST.md, "The page and the host"): the
  * host's `kBindingsVersion` (src-bin/bitsmixer/Bindings.h), raised with it
  */
-export const BM_HOST_BINDINGS = 1;
+export const BM_HOST_BINDINGS = 2;
 
 /** How the host's bindings compare with this page's: the same, older (or without a version), newer */
 export type HostMatch = 'same' | 'older' | 'newer';
@@ -226,6 +232,21 @@ export async function docFile(win: unknown, req: Json): Promise<Json> {
   const err = errorOfReply(r);
   if (err) throw err;
   return r;
+}
+
+/**
+ * Show in folder on the desktop (`__bmReveal`): the file manager opens with the file selected. A
+ * path the host doesn't know is refused there, and thrown here as BmError (`not-approved`)
+ */
+export async function revealFile(
+  win: unknown,
+  req: { path: string; doc?: string; docPath?: string | null }
+): Promise<void> {
+  const w = win as BmHostWindow;
+  if (!w.__bmReveal) throw new BmError('unavailable', 'this desktop host shows no folders');
+  const r = await w.__bmReveal({ ...req, docPath: req.docPath ?? '' });
+  const err = errorOfReply(r);
+  if (err) throw err;
 }
 
 /** The transport of the desktop host this page runs in */

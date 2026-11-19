@@ -236,6 +236,13 @@
   font-size: 0.8125rem;
 }
 
+// The Input's "from <name>" mark (task 114 fix 1): quiet beside Load file…; it opens the source's
+// popover (where the file was, Copy path, Show in folder), underlined on hover
+.fileFrom {
+  color: var(--joy-palette-text-tertiary);
+  font-size: 0.75rem;
+}
+
 .fileFailure {
   padding: 2px 16px 4px;
   color: #f87171;

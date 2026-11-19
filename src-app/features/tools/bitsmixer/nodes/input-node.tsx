@@ -34,6 +34,7 @@ import { BmNodeFrame, type BmNodeProps } from './bm-node-frame';
 import { categoryColor } from './node-look';
 import { glyphOf } from './op-node';
 import { ResultStrip } from './result-strip';
+import { SourceStatus } from './status/source-status';
 import styles from './bm-node.module.scss';
 
 export const INPUT_NODE_MIN_WIDTH = INPUT_MIN_SIZE.width;
@@ -195,8 +196,16 @@ function InputNodeComponent(props: BmNodeProps<InputNodeModel>) {
               {t('tools.bitsmixer.nodes.input.load')}
             </Button>
             {loaded && name && (
-              <span className={styles.fileName} title={name}>
-                {t('tools.bitsmixer.nodes.input.loaded', { name })}
+              // A quiet mark that opens the source's popover: where the file was, Copy path,
+              // Show in folder (task 114 fix 1)
+              <span
+                className={`${styles.fileName} ${styles.fileFrom}`}
+                title={name}
+                data-bm-input-from
+              >
+                <SourceStatus sourceId={node.source} variant="mode">
+                  {t('tools.bitsmixer.nodes.input.loaded', { name })}
+                </SourceStatus>
               </span>
             )}
             {loaded && (

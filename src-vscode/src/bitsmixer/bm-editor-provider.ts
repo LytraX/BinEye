@@ -258,6 +258,17 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
           req.path,
           vscode.workspace.isTrusted
         );
+      case 'reveal': {
+        // Show in folder: only a path the extension knows (links-host.ts, `known`)
+        if (!(await this.links.known(await this.owner(doc, req.doc), req.path))) {
+          throw new BmHostError(
+            'not-approved',
+            'only a file picked in this session or an approved link is shown'
+          );
+        }
+        await vscode.commands.executeCommand('revealFileInOS', vscode.Uri.file(req.path));
+        return {};
+      }
     }
   }
 

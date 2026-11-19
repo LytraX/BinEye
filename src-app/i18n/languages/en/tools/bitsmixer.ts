@@ -167,6 +167,17 @@ export default {
     label: 'Source',
     readyLinked: 'Linked: {{path}}, {{size}}',
     readyEmbedded: 'In the sheet: {{size}}',
+    // Where the file lives (task 114 fix 1)
+    location: {
+      loadedAt: 'loaded {{time}}',
+      linked: 'read where it is',
+      browser: 'Picked in the browser: its folder isn’t known to the page',
+      copyPath: 'Copy path',
+      copied: 'Copied',
+      showInFolder: 'Show in folder',
+      refused: 'BinEye shows the folder of a file picked in this session or of an approved link',
+      failed: 'The folder didn’t open: {{message}}',
+    },
     readyData: 'Typed in the sheet: {{size}}',
     changed: '{{name}} changed on disk ({{was}} → {{now}}). Reload to use it',
     changedAt: '{{name}} changed on disk at {{time}} ({{was}} → {{now}}). Reload to use it',

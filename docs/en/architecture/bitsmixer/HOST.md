@@ -114,6 +114,7 @@ path only for what the user chose; the host checks every one.
 | `resolve` | a link's candidates (relative, absolute, same name), DOCUMENT.md's order and rules; answers its state, and its file id when ready. A link not approved is never touched |
 | `allow`, `linkCreated` | an approval (a network path for the session only); a link the user just made, approved with its real path |
 | `approvalsCopy` | the user's own Save As: the document's approvals to the file they saved it to (task 112 fix 1) |
+| `known` | whether the host knows a path (task 114 fix 1, for `__bmReveal`): a file picked, handed over or saved to this session, an allowed network link, or a link this document's approvals hold; else `not-approved` |
 
 Every link op (`resolve`, `allow`, `linkCreated`, `stat`, `approvalsCopy`) names the document's id
 and its file (`docPath`, empty for a document with no file): approvals belong to both (DOCUMENT.md,
@@ -121,6 +122,22 @@ and its file (`docPath`, empty for a document with no file): approvals belong to
 
 `Links.cpp` classifies paths (refused, network, plain), normalizes them, finds the real path and
 keeps the approvals (`approvals.json`, by document id); DOCUMENT.md, "Security".
+
+**`__bmReveal({ path, doc?, docPath? })`** (task 114 fix 1): *Show in folder*. The host asks its
+own `known` (above) first, and refuses any other path (`not-approved`): a page can't make it open
+the file manager anywhere it names. Then, on the UI thread, the platform's file manager opens the
+file's folder with the file selected (`revealInFileManager`, in each platform's route file, as
+they're the files built one per platform):
+
+- Windows: `ILCreateFromPathW` and `SHOpenFolderAndSelectItems`;
+- macOS: `NSWorkspace activateFileViewerSelectingURLs:`;
+- Linux: `org.freedesktop.FileManager1.ShowItems` on the session bus (Nautilus, Nemo, Dolphin,
+  Thunar...), else `xdg-open` of the folder (nothing selected).
+
+A file that isn't there, or a file manager that doesn't open, answers `unavailable` with the
+reason, which the popover shows. A sheet reopened in a later session names files the host no
+longer knows (an embedded file's `origin`): those are refused until the user picks them again or
+they're approved links.
 
 ## The page and the host (task 114)
 
@@ -142,8 +159,11 @@ documents" in red under the toolbar). A release embeds its own page, so the two 
     Save are off until they match; the sheet itself works." Dismissed, it stays away for the
     session;
   - the sheet itself works (the engine's commands are the same).
-- **Versions:** 1 (task 114): the bindings of the table above, `__bmDocFile`'s ops as task 113
-  fix 1 left them. A host without the field is from before task 114, so older.
+- **Versions:**
+  - 1 (task 114): the bindings of the table above, `__bmDocFile`'s ops as task 113 fix 1 left
+    them. A host without the field is from before task 114, so older.
+  - 2 (task 114 fix 1): `__bmReveal`, and `__bmDocFile`'s `known`. A host of version 1 under this
+    page says "This BinEye app is older than this page. Rebuild the app."
 
 Proven (task 114): the page of this change under a debug build of the commit before it (which has
 `__bmDocFile` but no version) said "older", turned the four buttons off, put nothing in the

@@ -21,6 +21,7 @@
 #include "EngineHost.h"
 #include "SchemeCommon.h"
 
+#import <AppKit/AppKit.h>
 #import <Foundation/Foundation.h>
 #import <WebKit/WebKit.h>
 
@@ -164,6 +165,19 @@ void prepareScheme(const BitsMixerBindings::Options& options) {
 bool initSharedBuffer(webview::webview&, uint64_t&, std::string& error) {
     error = "WKWebView uses the custom scheme";
     return false;
+}
+
+bool revealInFileManager(const std::string& utf8Path, std::string& error) {
+    @autoreleasepool {
+        NSString* path = [NSString stringWithUTF8String:utf8Path.c_str()];
+        if (!path || ![[NSFileManager defaultManager] fileExistsAtPath:path]) {
+            error = "the file isn't there";
+            return false;
+        }
+        NSURL* url = [NSURL fileURLWithPath:path];
+        [[NSWorkspace sharedWorkspace] activateFileViewerSelectingURLs:@[ url ]];
+        return true;
+    }
 }
 
 } // namespace BitsMixerRoutes

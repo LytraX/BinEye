@@ -207,3 +207,44 @@
   gap: 2px 6px;
   padding: 4px 6px 2px 26px;
 }
+
+// Where the file lives (task 114 fix 1): the path, selectable and broken anywhere; its size and
+// time quietly; Copy path and Show in folder under it
+.location {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 4px 0 2px;
+  padding: 6px 6px 4px 26px;
+  border-top: 1px solid var(--menu-border);
+}
+
+.locationPath,
+.locationName {
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, 'SF Mono', Menlo, monospace;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--menu-text-primary);
+  overflow-wrap: anywhere;
+}
+
+.locationPath {
+  user-select: text;
+  cursor: text;
+}
+
+.locationFacts {
+  font-size: 12px;
+  color: var(--joy-palette-text-tertiary);
+}
+
+.locationActions {
+  display: flex;
+  gap: 6px;
+  margin: 2px 0 0 -4px;
+}
+
+.locationFailure {
+  font-size: 12px;
+  color: #f87171;
+}
