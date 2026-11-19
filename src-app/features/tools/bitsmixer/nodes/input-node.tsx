@@ -70,6 +70,7 @@ function InputNodeComponent(props: BmNodeProps<InputNodeModel>) {
   const bodyRef = useRef<HTMLDivElement>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const src = useSourceStore(s => s.sources[node.source]);
+  const loads = useSheetStore(s => s.loads);
   const name = (src?.ref as { name?: string | null } | undefined)?.name ?? null;
   const loaded = (src?.ref as { mode?: string } | undefined)?.mode === 'embedded' || name !== null;
   const width = node.width ?? INPUT_DEFAULT_SIZE.width;
@@ -175,6 +176,9 @@ function InputNodeComponent(props: BmNodeProps<InputNodeModel>) {
       <div className={styles.inputWrap}>
         <div ref={bodyRef} className={styles.inputBody} onMouseDown={e => e.stopPropagation()}>
           <InputField
+            // Afresh (caret, selection, insert, its line) for another source or another sheet: a
+            // document's node ids are reused, and React would keep the old node's field
+            key={`${node.source}:${loads}`}
             nodeId={node.id}
             sourceId={node.source}
             width={shownWidth - BODY_PAD_X * 2}

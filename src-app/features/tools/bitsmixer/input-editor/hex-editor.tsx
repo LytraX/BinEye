@@ -153,7 +153,8 @@ function HexEditorComponent({
       ctx,
       {
         width: canvasWidth,
-        height,
+        // The rule between the columns ends with the rows (the chips sit under them)
+        height: PAD_Y + rows * ROW_HEIGHT,
         top: PAD_Y,
         header: false,
         firstRow: shownFirst,
