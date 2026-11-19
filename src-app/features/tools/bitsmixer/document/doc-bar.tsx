@@ -53,6 +53,8 @@ export function DocBar() {
   const message = useDocStore(s => s.message);
   // The session's file didn't reopen: nothing to save until the user decides (reopen-notice.tsx)
   const reopen = useDocStore(s => s.reopen !== null);
+  // The desktop host's bindings aren't this page's: no document files (sheet/host-notice.tsx)
+  const hostOff = useDocStore(s => s.hostMatch !== 'same');
   const confirmLeave = useConfirmLeave();
   const web = documents.host === 'web';
 
@@ -123,6 +125,7 @@ export function DocBar() {
         >
           <Button
             data-bm-doc="new"
+            disabled={hostOff}
             onClick={run(async () => {
               if (await confirmLeave()) await documents.newDocument();
             })}
@@ -131,6 +134,7 @@ export function DocBar() {
           </Button>
           <Button
             data-bm-doc="open"
+            disabled={hostOff}
             onClick={run(async () => {
               if (await confirmLeave()) await openDocumentDialog();
             })}
@@ -139,14 +143,14 @@ export function DocBar() {
           </Button>
           <Button
             data-bm-doc="save"
-            disabled={!dirty || busy !== null || reopen}
+            disabled={!dirty || busy !== null || reopen || hostOff}
             onClick={run(() => documents.save())}
           >
             {t('ui.save')}
           </Button>
           <Button
             data-bm-doc="saveAs"
-            disabled={busy !== null || reopen}
+            disabled={busy !== null || reopen || hostOff}
             onClick={run(() => documents.saveAs())}
           >
             {t('ui.saveAs')}

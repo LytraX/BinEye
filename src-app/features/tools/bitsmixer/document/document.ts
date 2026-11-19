@@ -23,7 +23,7 @@
 import i18n from 'i18next';
 import type { BmClient } from '@shared/bitsmixer/client/client';
 import { BmError } from '@shared/bitsmixer/client/errors';
-import { docFile, hasDesktopHost } from '@shared/bitsmixer/client/desktop';
+import { docFile, hasDesktopHost, hostMatch } from '@shared/bitsmixer/client/desktop';
 import type { BmDocAdd, BmInputValue } from '@shared/bitsmixer/client/types';
 import type { DesktopBindings } from '@shared/host/bindings';
 import {
@@ -117,7 +117,11 @@ function readError(e: ManifestReadError): string {
   }
 }
 
-/** A container's refusal or a host's, in words (DOCUMENT.md, "Errors") */
+/**
+ * A container's refusal, a host's or the engine's, in words (DOCUMENT.md, "Errors"): never the
+ * error's own text, which goes to the log (task 114: "this desktop host opens no documents" reached
+ * the toolbar as it was)
+ */
 export function docErrorText(error: unknown): string {
   if (error instanceof BmError && error.code === 'document') {
     const key = `tools.bitsmixer.document.container.${String(error.reason)}`;
@@ -125,11 +129,27 @@ export function docErrorText(error: unknown): string {
       ? i18n.t(key)
       : i18n.t('tools.bitsmixer.document.container.other', { code: String(error.reason) });
   }
-  return error instanceof Error ? error.message : String(error);
+  console.warn('bitsmixer: the document', error);
+  if (error instanceof BmError) {
+    // A host's refusal keeps its own code as the reason (not-approved, not-found, ...)
+    const byReason = `tools.bitsmixer.document.failed.${String(error.reason)}`;
+    if (error.reason && i18n.exists(byReason)) return i18n.t(byReason);
+    const byCode = `tools.bitsmixer.document.failed.${error.code}`;
+    if (i18n.exists(byCode)) return i18n.t(byCode);
+  }
+  if (error instanceof DOMException && error.name === 'NotAllowedError') {
+    return i18n.t('tools.bitsmixer.document.failed.notAllowed');
+  }
+  if (error instanceof DOMException && error.name === 'QuotaExceededError') {
+    return i18n.t('tools.bitsmixer.document.failed.quota');
+  }
+  return i18n.t('tools.bitsmixer.document.failed.other');
 }
 
 class Documents {
   private started = false;
+  /** The desktop host's bindings aren't this page's: no document files are used (task 114) */
+  private hostOff = false;
   private queue: Promise<unknown> = Promise.resolve();
   private timer: ReturnType<typeof setTimeout> | null = null;
   private loading = 0;
@@ -258,13 +278,24 @@ class Documents {
       void this.run(() => this.startVscode());
       return;
     }
-    void this.run(() => this.restore());
+    void this.run(async () => {
+      // A desktop host whose bindings aren't this page's (a debug build and a newer or older dev
+      // server's page): its document files aren't used at all, and the sheet says why
+      const match = await hostMatch(globalThis);
+      if (match !== 'same') {
+        this.hostOff = true;
+        useDocStore.getState().set({ hostMatch: match });
+        return;
+      }
+      await this.restore();
+    });
   }
 
   /** The sheet or a source changed: written to the working copy shortly */
   changed(): void {
-    // Nothing is written while the session's file waits for the user (its working copy is theirs)
-    if (this.loading || this.reopenSession) return;
+    // Nothing is written while the session's file waits for the user (its working copy is theirs),
+    // nor to a host whose bindings aren't this page's
+    if (this.loading || this.reopenSession || this.hostOff) return;
     if (this.host === 'vscode') {
       // VS Code marks the document dirty now; the working copy is written shortly
       if (this.vsSaving) this.vsEditedWhileSaving = true;

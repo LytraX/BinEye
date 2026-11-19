@@ -143,6 +143,7 @@ void registerBindings(webview::webview& w, const Options& options) {
                                    json_object_new_string(BitsMixerRoutes::routeName()));
             json_object_object_add(o, "scheme", json_object_new_string(kScheme));
             json_object_object_add(o, "selfTest", json_object_new_boolean(options.selfTest));
+            json_object_object_add(o, "bindings", json_object_new_int(kBindingsVersion));
             std::string s = json_object_to_json_string_ext(o, JSON_C_TO_STRING_PLAIN);
             json_object_put(o);
             wp->resolve(id, 0, s);

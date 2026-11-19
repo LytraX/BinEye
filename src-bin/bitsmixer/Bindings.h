@@ -8,7 +8,8 @@
 //   slot size (1 MiB).
 //
 // Bindings (all async, JSON in and out):
-//   __bmInfo()            the route, the scheme, the slot size, the engine's state
+//   __bmInfo()            the route, the scheme, the slot size, the engine's state, and the
+//                         bindings' version (kBindingsVersion)
 //   __bmCommand(cmd)      load, edit, status, stats, closeFile
 //   __bmRead(req)         E only: { rid, node, port, offset, length, priority, pin, dst, cap }
 //   __bmCancel(rid)       the page's request id
@@ -25,6 +26,15 @@
 namespace BitsMixerBindings {
 
 constexpr const char* kScheme = "bineye-bm";
+
+// The bindings' version, which __bmInfo gives the page (`bindings`; HOST.md, "The page and the
+// host"). The page checks it before it uses them: a host without it, or of another version, is
+// one it doesn't match, and BitsMixer says so in words (a debug build loading a newer or older
+// dev server's page). Raised whenever a binding, its arguments or its replies change, with the
+// page's BM_HOST_BINDINGS (src-shared/typescript/bitsmixer/client/desktop.ts). Each version:
+// - 1 (task 114): the bindings above, __bmDocFile's ops as task 113 fix 1 left them. A host
+//   without the field (before task 114) is older.
+constexpr int kBindingsVersion = 1;
 
 struct Options {
     // The page origins allowed to use the scheme: the app's (the embedded server, or Vite's in a

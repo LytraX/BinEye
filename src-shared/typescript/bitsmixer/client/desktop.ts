@@ -48,6 +48,32 @@ export interface BmHostWindow {
 /** The shared buffer's slot: 4 MiB, so a 64 MiB buffer holds 16 windows in flight */
 export const SHARED_SLOT = 4 << 20;
 
+/**
+ * The version of the host's bindings this page uses (HOST.md, "The page and the host"): the
+ * host's `kBindingsVersion` (src-bin/bitsmixer/Bindings.h), raised with it
+ */
+export const BM_HOST_BINDINGS = 1;
+
+/** How the host's bindings compare with this page's: the same, older (or without a version), newer */
+export type HostMatch = 'same' | 'older' | 'newer';
+
+/** The host's bindings against this page's, from its `__bmInfo` (`bindings`) */
+export function hostMatchOf(info: Record<string, unknown>): HostMatch {
+  const v = info.bindings;
+  if (typeof v !== 'number' || !Number.isInteger(v) || v < BM_HOST_BINDINGS) return 'older';
+  return v > BM_HOST_BINDINGS ? 'newer' : 'same';
+}
+
+/** Asks the desktop host which bindings it has; 'same' outside the desktop */
+export async function hostMatch(win: unknown = globalThis): Promise<HostMatch> {
+  if (!hasDesktopHost(win)) return 'same';
+  try {
+    return hostMatchOf(await win.__bmInfo());
+  } catch {
+    return 'older';
+  }
+}
+
 /** True when the page runs in the desktop host */
 export function hasDesktopHost(win: unknown = globalThis): win is BmHostWindow {
   return typeof (win as BmHostWindow).__bmCommand === 'function';

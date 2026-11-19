@@ -3,6 +3,7 @@
  * lives, whether it has changes the user's file doesn't, and the last save's numbers.
  */
 import { create } from 'zustand';
+import type { HostMatch } from '@shared/bitsmixer/client/desktop';
 
 export interface DocState {
   /** The manifest's id: it keys the working copy, web handles and approvals */
@@ -29,6 +30,12 @@ export interface DocState {
    * the sheet is empty and nothing is written.
    */
   reopen: ReopenFailure | null;
+  /**
+   * The desktop: the host's bindings against the page's (task 114; HOST.md, "The page and the
+   * host"). Other than 'same', nothing about documents runs (New, Open, Save, the working copy),
+   * and the sheet says why once (sheet/host-notice.tsx)
+   */
+  hostMatch: HostMatch;
   set(p: Partial<DocState>): void;
 }
 
@@ -56,6 +63,7 @@ export const useDocStore = create<DocState>()(set => ({
   lastWrite: null,
   message: null,
   reopen: null,
+  hostMatch: 'same',
   set(p) {
     set(p);
   },

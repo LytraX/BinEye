@@ -256,6 +256,32 @@ export default {
     backupLost:
       'The file changed since this backup was made, so its embedded inputs couldn’t come back: {{names}}',
     protocol: 'This editor doesn’t match the BinEye extension ({{detail}}). Reload the window.',
+    // The desktop host's bindings against the page's (task 114; HOST.md, "The page and the host")
+    host: {
+      older: 'This BinEye app is older than this page. Rebuild the app.',
+      newer: 'This BinEye app is newer than this page. Rebuild the page.',
+      off: 'Open and Save are off until they match; the sheet itself works.',
+      dismiss: 'Dismiss',
+    },
+    // An error that reached the toolbar, in words (its own text goes to the log)
+    failed: {
+      'engine-gone': 'The engine stopped while it worked on the sheet. Try again.',
+      cancelled: 'That was cancelled.',
+      stale: 'The sheet changed while that ran. Try again.',
+      'op-error': 'A node failed while the sheet was written.',
+      refused: 'BinEye refused that.',
+      'bad-command':
+        'This page and BinEye don’t understand each other. Rebuild the app or the page.',
+      unavailable: 'This BinEye can’t do that here.',
+      transport: 'The connection to the engine failed. Try again.',
+      'not-approved': 'BinEye can only use a file you chose. Choose it again.',
+      'not-found': 'The file isn’t there any more.',
+      'open-failed': 'The file couldn’t be opened. Another program may be using it.',
+      failed: 'The file couldn’t be written.',
+      notAllowed: 'The browser didn’t allow that. Try again.',
+      quota: 'The browser has no room left for this sheet.',
+      other: 'That didn’t work. The details are in the log.',
+    },
     discardTitle: 'Unsaved changes',
     discard: 'Discard the changes to {{name}}?',
     // The session's file didn't reopen at start (task 112 fix 1)

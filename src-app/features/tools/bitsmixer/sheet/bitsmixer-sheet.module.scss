@@ -26,6 +26,16 @@
   font-size: 0.8125rem;
 }
 
+// The host's version line (host-notice.tsx): at the top left, where the sheet's other lines are
+.hostNotice {
+  top: 12px;
+  bottom: auto;
+}
+
+.noticeQuiet {
+  color: var(--joy-palette-text-tertiary);
+}
+
 .noticeAction {
   appearance: none;
   border: none;
