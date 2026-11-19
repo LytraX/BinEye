@@ -44,7 +44,8 @@ src-app/features/tools/bitsmixer/
                          and the source status (status/)
   hex/                   the hex monitor's windows (pure), the hook that reads them, the canvas view
   picker/                the picker and its search (pure)
-  sheet/                 the canvas, placement, the engine notice, the sources' review line
+  sheet/                 the canvas, placement, the engine notice, the sources' review line, the
+                         notice of a file that didn't reopen
   ui/format.ts           sizes and hex as the tool writes them
 src-app/ui/controls/
   segmented/             the segmented control (new)
@@ -233,6 +234,12 @@ link, a warning), and the popover: the state's line, the path where it helps, an
 **The review line** (`sheet/source-notice.tsx`): one line at the sheet's top left while sources
 need the user ("This sheet links to N files. Review…", its list with *Allow*, *Don't read* and
 *Allow all*; or *Grant*). Never a modal: the sheet stays usable.
+
+**A file that didn't reopen** (`sheet/reopen-notice.tsx`, task 112 fix 1; the desktop): a card
+over the sheet saying why, with *Retry*, *Locate…*, *Open the unsaved edits* and *New sheet*
+(DOCUMENT.md, "Saving per host"). It covers the empty sheet in its place, and Save and Save As
+wait, because nothing done there could be kept. The reason comes from the host's error
+(`document/reopen-reason.ts`, tested).
 
 ### The input node
 

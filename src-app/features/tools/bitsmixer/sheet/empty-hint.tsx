@@ -5,12 +5,15 @@
 import { useTranslation } from 'react-i18next';
 import { LuArrowLeft, LuFileDown } from 'react-icons/lu';
 import { useSheetStore } from '../store/sheet-store';
+import { useDocStore } from '../document/doc-store';
 import styles from './bitsmixer-sheet.module.scss';
 
 export function EmptyHint({ dropFiles }: { dropFiles: boolean }) {
   const { t } = useTranslation();
   const empty = useSheetStore(s => s.nodes.length === 0);
-  if (!empty) return null;
+  // Not over the notice of a sheet that didn't reopen (reopen-notice.tsx)
+  const reopen = useDocStore(s => s.reopen !== null);
+  if (!empty || reopen) return null;
   return (
     <div className={styles.emptyHint} data-bm-empty-hint>
       <div className={styles.emptyHintBox}>

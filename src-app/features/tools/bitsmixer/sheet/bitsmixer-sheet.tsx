@@ -30,6 +30,7 @@ import { nodeAccent } from '../nodes/node-look';
 import { estimatedSize } from './placement';
 import { EngineNotice } from './engine-notice';
 import { SourceNotice } from './source-notice';
+import { ReopenNotice } from './reopen-notice';
 import { EmptyHint } from './empty-hint';
 import { openFileInto } from '../engine/files';
 import styles from './bitsmixer-sheet.module.scss';
@@ -222,6 +223,7 @@ export function BitsMixerSheet() {
         <NodeCanvasMinimap containerRef={containerRef} nodes={MINIMAP_NODES} />
         <EngineNotice />
         <SourceNotice />
+        <ReopenNotice />
         <EmptyHint dropFiles={DROP_FILES} />
         {dropping && <div className={styles.dropping}>{t('tools.bitsmixer.sheet.dropHere')}</div>}
       </NodeCanvas>

@@ -46,6 +46,7 @@ import { useSheetStore } from '../store/sheet-store';
 import { useSourceStore, type SourceRuntime } from '../store/source-store';
 import { fromManifest, toManifest } from './manifest-glue';
 import { UNTITLED, useDocStore } from './doc-store';
+import { OtherDocument, reopenReason } from './reopen-reason';
 import * as web from './web-storage';
 import { installFocusChecks, linkedRuntime, relink, resolveAll } from './links';
 
@@ -131,6 +132,8 @@ class Documents {
   private pending = new Map<string, PendingEmbed>();
   /** The web: the user's file's handle (Chromium) */
   private fileHandle: FileSystemFileHandle | null = null;
+  /** The session whose file didn't reopen at start: kept until the user decides (doc-store) */
+  private reopenSession: Session | null = null;
   /** The user's file's dead space after the last Save, and whether the rule (5.2) is due */
   private deadSpace: { dead: number; size: number; due: boolean } | null = null;
 
@@ -167,6 +170,7 @@ class Documents {
   }
 
   private writeSession(): void {
+    if (this.reopenSession) return;
     const d = useDocStore.getState();
     const s: Session = { docId: this.docId, name: d.name, path: d.path, dirty: d.dirty };
     try {
@@ -220,7 +224,8 @@ class Documents {
 
   /** The sheet or a source changed: written to the working copy shortly */
   changed(): void {
-    if (this.loading) return;
+    // Nothing is written while the session's file waits for the user (its working copy is theirs)
+    if (this.loading || this.reopenSession) return;
     if (this.timer) clearTimeout(this.timer);
     this.timer = setTimeout(() => {
       this.timer = null;
@@ -427,6 +432,7 @@ class Documents {
 
   /** Writes the sheet and new entries into the working copy (made at the first change) */
   private async persist(): Promise<void> {
+    if (this.reopenSession) return;
     const client = await this.client();
     if (!this.work) {
       const file = await this.workFile(true);
@@ -532,6 +538,8 @@ class Documents {
   // ---- restore, new, open ------------------------------------------------------------------------
 
   private async restore(): Promise<void> {
+    this.reopenSession = null;
+    useDocStore.getState().set({ reopen: null });
     const session = this.readSession();
     if (!session) {
       await this.reset(createManifest());
@@ -551,7 +559,14 @@ class Documents {
           if (parsed.success) {
             this.work = { doc, file: workFile, writable: true };
             for (const e of r.entries) this.homes.set(e.name, doc);
-            if (this.host === 'desktop' && session.path) await this.openBase(true);
+            if (this.host === 'desktop' && session.path) {
+              const base = await this.openBase(true);
+              if (!base.ok) {
+                // The file didn't reopen: the edits stay in the working copy, for the user
+                await this.reopenFailed(session, base.error, true);
+                return;
+              }
+            }
             if (this.host === 'web')
               this.fileHandle = await web.getHandle(session.docId, web.DOC_HANDLE);
             useDocStore.getState().set({
@@ -576,7 +591,13 @@ class Documents {
         }
       }
       if (!shown && this.host === 'desktop' && session.path) {
-        if (await this.openBase(false)) shown = true;
+        const base = await this.openBase(false);
+        if (!base.ok) {
+          // Never a new Untitled over the session: the user decides (task 112 fix 1)
+          await this.reopenFailed(session, base.error, false);
+          return;
+        }
+        shown = true;
       }
       if (!shown && this.host === 'web') {
         this.fileHandle = await web.getHandle(session.docId, web.DOC_HANDLE);
@@ -589,23 +610,24 @@ class Documents {
   }
 
   /** The desktop: the session's file again, through the host's note beside the working copy */
-  private async openBase(withWork: boolean): Promise<boolean> {
+  private async openBase(withWork: boolean): Promise<{ ok: true } | { ok: false; error: unknown }> {
     const client = await this.client();
     let r;
     try {
       r = await docFile(globalThis, { op: 'base', doc: this.docId });
-    } catch {
-      return false;
+    } catch (error) {
+      return { ok: false, error };
     }
     const doc = this.nextId('base');
     try {
       const opened = await client.docOpen(doc, String(r.file), r.writable === true);
+      const parsed = parseManifest(opened.manifest);
+      if (!parsed.success) throw new Error(readError(parsed.error));
+      const path = typeof r.path === 'string' ? r.path : '';
+      if (parsed.manifest.id !== this.docId) throw new OtherDocument(path);
       this.base = { doc, file: String(r.file), writable: r.writable === true };
       for (const e of opened.entries) if (!this.homes.has(e.name)) this.homes.set(e.name, doc);
       if (!withWork) {
-        const parsed = parseManifest(opened.manifest);
-        if (!parsed.success) return false;
-        const path = typeof r.path === 'string' ? r.path : '';
         useDocStore.getState().set({
           docId: parsed.manifest.id,
           name: baseName(path),
@@ -615,11 +637,140 @@ class Documents {
         });
         this.show(parsed.manifest);
       }
-      return true;
+      return { ok: true };
     } catch (error) {
       console.warn('bitsmixer: the document file', error);
+      await client.docClose(doc).catch(() => undefined);
       await client.closeFile(String(r.file)).catch(() => undefined);
-      return false;
+      return { ok: false, error };
+    }
+  }
+
+  /**
+   * The session's file didn't reopen (task 112 fix 1): the sheet says why and waits for the user
+   * (Retry, Locate…, the unsaved edits, or a new sheet). The session's record and the working copy
+   * stay; nothing is written meanwhile.
+   */
+  private async reopenFailed(session: Session, error: unknown, hasWork: boolean): Promise<void> {
+    await this.closeContainer(this.work);
+    await this.closeContainer(this.base);
+    this.work = null;
+    this.base = null;
+    this.homes.clear();
+    this.reopenSession = session;
+    const why = reopenReason(error, docErrorText);
+    useDocStore.getState().set({
+      docId: session.docId,
+      name: session.name,
+      path: session.path ?? null,
+      hasFile: false,
+      // So leaving it (New, Open) asks first when edits would go
+      dirty: hasWork,
+      message: null,
+      reopen: {
+        name: session.name,
+        path: session.path ?? '',
+        hasWork,
+        ...why,
+      },
+    });
+    this.show(createManifest(session.docId));
+  }
+
+  /** Retry: the session's document again (its file, and its working copy) */
+  retryReopen(): Promise<void> {
+    return this.run(() => this.restore());
+  }
+
+  /**
+   * Locate…: the session's file where the user picked it (the open dialog approved it); its
+   * working copy goes with it. A file that holds another document leaves the record as it was.
+   */
+  async locateReopen(): Promise<void> {
+    const w = globalThis as unknown as Partial<DesktopBindings>;
+    if (!w.showOpenDialog || !this.reopenSession) return;
+    const r = await w.showOpenDialog(
+      i18n.t('tools.bitsmixer.document.fileType'),
+      `*${BITSMIXER_EXTENSION}`
+    );
+    if (!r.success || !r.path) return;
+    const picked = r.path;
+    return this.run(async () => {
+      const before = this.reopenSession;
+      if (!before) return;
+      const moved: Session = { ...before, name: baseName(picked), path: picked };
+      const record = async (s: Session) => {
+        hostStorage.setItem(SESSION_KEY, JSON.stringify(s));
+        await docFile(globalThis, {
+          op: 'workMeta',
+          doc: s.docId,
+          meta: { name: s.name, ...(s.path ? { path: s.path } : {}) },
+        });
+      };
+      await record(moved);
+      await this.restore();
+      const f = useDocStore.getState().reopen;
+      if (f?.reason === 'otherDocument') {
+        await record(before);
+        useDocStore.getState().set({
+          name: before.name,
+          path: before.path ?? null,
+          reopen: { ...f, name: before.name, path: before.path ?? '' },
+        });
+      }
+    });
+  }
+
+  /** The unsaved edits, from the working copy, without the file: a document to save elsewhere */
+  openReopenEdits(): Promise<void> {
+    return this.run(async () => {
+      const session = this.reopenSession;
+      if (!session || !useDocStore.getState().reopen?.hasWork) return;
+      const client = await this.client();
+      const wf = await this.workFile(false);
+      if (!wf) throw new Error(i18n.t('tools.bitsmixer.document.reopen.noEdits'));
+      const doc = this.nextId('work');
+      let r;
+      try {
+        r = await client.docOpen(doc, wf, true);
+      } catch (error) {
+        await client.closeFile(wf).catch(() => undefined);
+        throw error;
+      }
+      const parsed = parseManifest(r.manifest);
+      if (!parsed.success) {
+        await client.docClose(doc).catch(() => undefined);
+        await client.closeFile(wf).catch(() => undefined);
+        throw new Error(readError(parsed.error));
+      }
+      this.work = { doc, file: wf, writable: true };
+      for (const e of r.entries) this.homes.set(e.name, doc);
+      this.reopenSession = null;
+      useDocStore.getState().set({
+        reopen: null,
+        docId: session.docId,
+        name: session.name,
+        path: null,
+        hasFile: false,
+        dirty: true,
+        message: null,
+      });
+      this.show(parsed.manifest);
+      await this.noteWork().catch(() => undefined);
+      this.writeSession();
+    });
+  }
+
+  /** The user left the document that didn't reopen (New, Open): its record and working copy go */
+  private async dropReopen(): Promise<void> {
+    const session = this.reopenSession;
+    if (!session) return;
+    this.reopenSession = null;
+    useDocStore.getState().set({ reopen: null });
+    if (this.host === 'desktop') {
+      await docFile(globalThis, { op: 'workRemove', doc: session.docId, keepMeta: false }).catch(
+        () => undefined
+      );
     }
   }
 
@@ -647,6 +798,7 @@ class Documents {
   newDocument(): Promise<void> {
     return this.run(async () => {
       if (this.timer) await this.persistNow();
+      await this.dropReopen();
       await this.leaveWork();
       await this.reset(createManifest());
     });
@@ -690,6 +842,7 @@ class Documents {
           throw new Error(readError(parsed.error));
         }
         await this.persistNow();
+        await this.dropReopen();
         await this.leaveWork();
         await this.closeContainer(this.work);
         await this.closeContainer(this.base);
@@ -787,6 +940,7 @@ class Documents {
 
   save(): Promise<void> {
     return this.run(async () => {
+      if (this.reopenSession) return;
       await this.persistNow();
       if (this.host === 'desktop') {
         if (!this.base?.writable) return this.saveAsDesktop();
@@ -799,6 +953,7 @@ class Documents {
 
   saveAs(): Promise<void> {
     return this.run(async () => {
+      if (this.reopenSession) return;
       await this.persistNow();
       return this.host === 'desktop' ? this.saveAsDesktop() : this.saveAsWeb();
     });

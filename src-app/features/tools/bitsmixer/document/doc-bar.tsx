@@ -23,7 +23,7 @@ import { formatSize } from '../ui/format';
 import styles from './doc-bar.module.scss';
 
 /** Asks before a change that leaves the open document's changes behind; true to go on */
-function useConfirmLeave(): () => Promise<boolean> {
+export function useConfirmLeave(): () => Promise<boolean> {
   const { openDialog, closeDialog } = useDialogSystem();
   const { t } = useTranslation();
   return () => {
@@ -51,6 +51,8 @@ export function DocBar() {
   const busy = useDocStore(s => s.busy);
   const progress = useDocStore(s => s.progress);
   const message = useDocStore(s => s.message);
+  // The session's file didn't reopen: nothing to save until the user decides (reopen-notice.tsx)
+  const reopen = useDocStore(s => s.reopen !== null);
   const confirmLeave = useConfirmLeave();
   const web = documents.host === 'web';
 
@@ -90,14 +92,14 @@ export function DocBar() {
           </Button>
           <Button
             data-bm-doc="save"
-            disabled={!dirty || busy !== null}
+            disabled={!dirty || busy !== null || reopen}
             onClick={run(() => documents.save())}
           >
             {t('ui.save')}
           </Button>
           <Button
             data-bm-doc="saveAs"
-            disabled={busy !== null}
+            disabled={busy !== null || reopen}
             onClick={run(() => documents.saveAs())}
           >
             {t('ui.saveAs')}

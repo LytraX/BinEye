@@ -39,6 +39,68 @@
   &:hover {
     background-color: var(--joy-palette-neutral-plainHoverBg);
   }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+    background: transparent;
+  }
+}
+
+// The session's file didn't reopen (task 112 fix 1): the sheet covered, one card in its middle
+.reopen {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background-color: rgba(15, 23, 42, 0.55);
+}
+
+.reopenBox {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: min(560px, 100%);
+  padding: 14px 18px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--joy-palette-neutral-700);
+  background-color: rgba(15, 23, 42, 0.95);
+  color: var(--joy-palette-text-secondary);
+  font-size: 0.8125rem;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+}
+
+.reopenTitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--joy-palette-text-primary);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.reopenGlyph {
+  flex: none;
+  font-size: 16px;
+  color: var(--joy-palette-warning-400);
+}
+
+.reopenWhy {
+  overflow-wrap: anywhere;
+}
+
+.reopenEdits {
+  color: var(--joy-palette-text-tertiary);
+}
+
+.reopenActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 2px -4px 0;
 }
 
 // The sources' line: at the canvas's top-left, as quiet as the engine notice

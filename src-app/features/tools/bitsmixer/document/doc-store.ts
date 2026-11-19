@@ -23,7 +23,24 @@ export interface DocState {
   lastWrite: { to: 'work' | 'file'; bytes: number; ms: number } | null;
   /** A failure to show (an Open refused, a save that failed) */
   message: { text: string; kind: 'error' | 'info' } | null;
+  /**
+   * The desktop: the session's file couldn't be reopened at start (task 112 fix 1). The session's
+   * record and its working copy stay until the user decides (sheet/reopen-notice.tsx); meanwhile
+   * the sheet is empty and nothing is written.
+   */
+  reopen: ReopenFailure | null;
   set(p: Partial<DocState>): void;
+}
+
+export interface ReopenFailure {
+  name: string;
+  path: string;
+  /** Why, in a word: the file is gone, another program holds it, access is denied, it's another
+   * document, or anything else (`detail` then says it) */
+  reason: 'missing' | 'locked' | 'denied' | 'otherDocument' | 'other';
+  detail: string;
+  /** The working copy holds edits the file doesn't have */
+  hasWork: boolean;
 }
 
 export const UNTITLED = 'Untitled.bitsmixer.bineye';
@@ -38,6 +55,7 @@ export const useDocStore = create<DocState>()(set => ({
   progress: null,
   lastWrite: null,
   message: null,
+  reopen: null,
   set(p) {
     set(p);
   },

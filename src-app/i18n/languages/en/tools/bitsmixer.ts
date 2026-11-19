@@ -216,6 +216,21 @@ export default {
     recovered: 'The last save was cut short; the sheet is as it was before it',
     discardTitle: 'Unsaved changes',
     discard: 'Discard the changes to {{name}}?',
+    // The session's file didn't reopen at start (task 112 fix 1)
+    reopen: {
+      title: 'BinEye couldn’t reopen {{name}}',
+      missing: 'The file isn’t at {{path}} any more.',
+      locked: 'Another program is using {{path}}.',
+      denied: 'BinEye isn’t allowed to read {{path}}.',
+      otherDocument: '{{picked}} holds another sheet. {{path}} is still the one to find.',
+      other: '{{path}} can’t be read: {{detail}}',
+      edits: 'Your unsaved edits are kept.',
+      retry: 'Retry',
+      locate: 'Locate…',
+      openEdits: 'Open the unsaved edits',
+      newSheet: 'New sheet',
+      noEdits: 'The unsaved edits are gone',
+    },
     errors: {
       invalidJson: 'This sheet’s manifest isn’t JSON',
       tooDeep: 'This sheet’s manifest is nested too deep to read',

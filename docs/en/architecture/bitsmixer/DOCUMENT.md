@@ -273,6 +273,17 @@ the app's own, appended like any other (a few KB a change). So a crash loses at 
 - **The session** keeps only the document's id, name and file (the desktop's storage file, the
   browser's `localStorage`). Reopening the app opens the working copy when there is one (a torn
   save cut back, and the toolbar says so), else (the desktop) the file the note names.
+- **A file that doesn't reopen forgets nothing** (the desktop, task 112 fix 1). When the
+  session's file can't be opened at start (gone, held by another program, denied, damaged, or
+  another document), the sheet says why in words and waits (`sheet/reopen-notice.tsx`). The
+  session's record and the working copy stay, and nothing is written meanwhile. The choices:
+  - *Retry*, once the cause is undone;
+  - *Locate…*, the file where it went (a file holding another document leaves the record as it
+    was);
+  - *Open the unsaved edits* (when the working copy has any), without the file: Save then asks
+    where;
+  - *New sheet*, which alone drops the record and the working copy, asking first when unsaved
+    edits would go.
 - Leaving a document (New, Open) asks first when it has changes; its working copy then goes.
 - **Not saved:** cached results (never), monitors' scroll and selection, file ids and handles.
 
