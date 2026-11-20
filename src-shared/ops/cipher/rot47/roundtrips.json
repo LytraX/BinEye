@@ -1,0 +1,11 @@
+{
+  "source": "Made: random bytes through ROT47 twice",
+  "trips": [
+    {
+      "name": "twice",
+      "back": { "op": "cipher.rot.rot47" },
+      "sizes": [0, 1, 7, 13, 4095, 4096, 4097, 65537, 1048575, 1048577, 4194305],
+      "seed": 26
+    }
+  ]
+}

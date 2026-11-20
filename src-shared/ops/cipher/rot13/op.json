@@ -1,0 +1,40 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "cipher.rot.rot13",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "cipher",
+  "aliases": ["rot-13", "rotate letters"],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "in",
+      "type": "bytes"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "bytes"
+    }
+  ],
+  "params": [],
+  "shape": "streaming",
+  "seekable": true,
+  "outputSize": {
+    "same": true,
+    "exact": true
+  },
+  "limits": {
+    "maxInput": null,
+    "outputBudget": {
+      "ratio": 1
+    }
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "purity": "pure",
+  "notes": []
+}

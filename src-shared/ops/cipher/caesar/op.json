@@ -1,0 +1,56 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "cipher.rot.caesar",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "cipher",
+  "aliases": ["caesar cipher", "shift cipher", "rot"],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "in",
+      "type": "bytes"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "bytes"
+    }
+  ],
+  "params": [
+    {
+      "id": "direction",
+      "type": "enum",
+      "values": ["encrypt", "decrypt"],
+      "default": "encrypt",
+      "control": "segmented"
+    },
+    {
+      "id": "shift",
+      "type": "int",
+      "default": 3,
+      "min": 0,
+      "max": 25,
+      "control": "stepper"
+    }
+  ],
+  "shape": "streaming",
+  "seekable": true,
+  "outputSize": {
+    "same": true,
+    "exact": true
+  },
+  "limits": {
+    "maxInput": null,
+    "outputBudget": {
+      "ratio": 1
+    }
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "purity": "pure",
+  "notes": []
+}

@@ -1,0 +1,16 @@
+{
+  "title": "ROT13",
+  "description": "Rotates each ASCII letter 13 places in the alphabet, keeping its case; everything else stays. ROT13 again gives the text back.",
+  "ports": {
+    "in": {
+      "label": "Text",
+      "tooltip": "The bytes to rotate: ASCII letters change, everything else stays"
+    },
+    "out": {
+      "label": "Result",
+      "tooltip": "The bytes with their letters rotated"
+    }
+  },
+  "params": {},
+  "errors": {}
+}

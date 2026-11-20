@@ -289,7 +289,33 @@ def rotate_bytes(p, ins):
     return data[n:] + data[:n]
 
 
+def rot13(p, ins):
+    import codecs
+    return codecs.encode(ins["in"].decode("latin-1"), "rot_13").encode("latin-1")
+
+
+PRINT94 = "".join(chr(c) for c in range(33, 127))
+LOWER = "abcdefghijklmnopqrstuvwxyz"
+
+
+def rot47(p, ins):
+    table = str.maketrans(PRINT94, PRINT94[47:] + PRINT94[:47])
+    return ins["in"].decode("latin-1").translate(table).encode("latin-1")
+
+
+def caesar(p, ins):
+    n = p["shift"] % 26
+    if p["direction"] == "decrypt":
+        n = (26 - n) % 26
+    upper = LOWER.upper()
+    table = str.maketrans(LOWER + upper, LOWER[n:] + LOWER[:n] + upper[n:] + upper[:n])
+    return ins["in"].decode("latin-1").translate(table).encode("latin-1")
+
+
 ORACLES = {
+    "cipher.rot.rot13": rot13,
+    "cipher.rot.rot47": rot47,
+    "cipher.rot.caesar": caesar,
     "bits.logic.xor": keyed(lambda a, k: a ^ k),
     "bits.logic.and": keyed(lambda a, k: a & k),
     "bits.logic.or": keyed(lambda a, k: a | k),

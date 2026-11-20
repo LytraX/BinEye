@@ -104,6 +104,15 @@ const KEY = Buffer.alloc(16, 7);
 const IV = Buffer.alloc(16, 9);
 
 const ORACLES = {
+  // RC4 from OpenSSL's legacy provider (node --openssl-legacy-provider); drop: the keystream of
+  // that many zero bytes first
+  'cipher.rc4.crypt': (p, ins) => {
+    const key = ins.key ?? p.key;
+    if (!key.length || key.length > 256) return null;
+    const c = crypto.createCipheriv('rc4', key, null);
+    c.update(Buffer.alloc(p.drop));
+    return c.update(ins.in);
+  },
   'bytes.order.swap-endianness': (p, ins) => {
     const b = Buffer.from(ins.in);
     return { w2: () => b.swap16(), w4: () => b.swap32(), w8: () => b.swap64() }[p.width]();
