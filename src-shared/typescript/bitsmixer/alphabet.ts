@@ -10,6 +10,43 @@ export interface AlphabetRule {
   exclude?: string;
 }
 
+/**
+ * The encoders' standard alphabets by size and by their value in the ops' `alphabet` choice: the
+ * engine's (core/alphabet.h; alphabet.test.ts reads that file and checks they're equal). Picking
+ * Custom starts from the one that was chosen (task 118 fix 1).
+ */
+export const NAMED_ALPHABETS: Readonly<Record<number, Readonly<Record<string, string>>>> = {
+  64: {
+    standard: 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/',
+    url: 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_',
+    imap: 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+,',
+    crypt: './0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz',
+  },
+  32: {
+    standard: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567',
+    hex: '0123456789ABCDEFGHIJKLMNOPQRSTUV',
+    crockford: '0123456789ABCDEFGHJKMNPQRSTVWXYZ',
+    zbase32: 'ybndrfg8ejkmcpqxot1uwisza345h769',
+    geohash: '0123456789bcdefghjkmnpqrstuvwxyz',
+  },
+  58: {
+    bitcoin: '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz',
+    ripple: 'rpshnaf39wBUDNEGHJKLM4PQRST7VWXYZ2bcdeCg65jkm8oFqi1tuvAxyz',
+    flickr: '123456789abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ',
+  },
+};
+
+/** A standard alphabet's letters, by its size and its value in the choice */
+export function namedAlphabet(size: number, name: string): string | undefined {
+  return NAMED_ALPHABETS[size]?.[name];
+}
+
+/** The name of the standard alphabet a text is, if it is one */
+export function alphabetName(size: number, letters: string): string | undefined {
+  const named = NAMED_ALPHABETS[size] ?? {};
+  return Object.keys(named).find(name => named[name] === letters);
+}
+
 /** An op's error for a failing alphabet: its name in the op's `errors`, and its values */
 export interface AlphabetProblem {
   error: 'alphabetLength' | 'alphabetRepeat' | 'alphabetPad' | 'alphabetAscii';

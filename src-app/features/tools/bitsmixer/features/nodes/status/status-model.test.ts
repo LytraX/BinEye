@@ -107,4 +107,29 @@ describe('secondsLeft', () => {
     expect(secondsLeft(25, 100, 1000)).toBe(3);
     expect(secondsLeft(99, 100, 10000)).toBe(1);
   });
+
+  // Task 118 fix 1: a custom alphabet the field holds and doesn't send
+  it('says when a parameter’s field holds a refused text, and what the output still uses', () => {
+    const draft = {
+      param: 'custom',
+      problem: 'The custom alphabet has 57 characters',
+      kept: 'abc',
+    };
+    const states = statusStates(facts({ spec: b64, drafts: [draft] }));
+    expect(states).toEqual([{ kind: 'draft', draft }]);
+    expect(iconState(states)?.kind).toBe('draft');
+    // Below the node's own errors, above the speed notes
+    const both = statusStates(
+      facts({
+        spec: aes,
+        host: 'web',
+        drafts: [draft],
+        status: {
+          state: 'error',
+          error: { key: 'cipher.aes.cbc-decrypt.errors.keyLength', values: {}, node: 'n1' },
+        },
+      })
+    );
+    expect(both.map(s => s.kind)).toEqual(['inputError', 'draft', 'slower', 'singleThreaded']);
+  });
 });

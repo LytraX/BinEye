@@ -1,0 +1,300 @@
+/**
+ * A value edited in place, in the edge (task 118 fix 1): the number input's way of editing
+ * (`CompactNumberInput`) for a value typed as text, shared by the text field and the bytes field.
+ *
+ * - **At rest:** the value with no box; the edge's hover tint and frame. A click turns the same
+ *   frame to its editing state (the dark ground and the amber frame) with the caret where it was
+ *   clicked: same box, same font, same width, so the node doesn't jump.
+ * - **Keys:** Enter confirms (Ctrl+Enter or Cmd+Enter in several lines, where Enter breaks a
+ *   line); Escape cancels and puts the value back; a press outside confirms, as Tab does (the
+ *   focus then goes on to the next control).
+ * - **The check runs as you type:** a text with a problem is red at once, the problem on hover.
+ *   Confirmed, it isn't sent: it stays as the field's draft, red, until it's right or cancelled,
+ *   and the owner is told (`onDraft`, for the node's status).
+ * - **The chips** sit on the frame's bottom edge, in the edge's pill (`EdgePill`).
+ */
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import cc from 'classcat';
+import { EdgeFrame, EdgePill, EdgeStrip, edgeClasses } from '../edge-frame/edge-frame';
+import { HoverHint } from '../hint-tooltip';
+import styles from './edge-field.module.scss';
+
+/** What the chips are drawn from */
+export interface EdgeFieldState {
+  /** The text the field shows: the one being typed, the draft, or the value */
+  text: string;
+  /** What's wrong with it, or null */
+  problem: string | null;
+  editing: boolean;
+  /** Being edited in several lines */
+  multiline: boolean;
+  /** Edits it in several lines (the Lines chip), from rest or while editing */
+  editLines: () => void;
+}
+
+export interface EdgeFieldProps {
+  /** The value, as text in the form it's typed in */
+  text: string;
+  /** The value as drawn at rest (the view); the text itself when not given */
+  view?: (text: string) => React.ReactNode;
+  /**
+   * Where a click in the view puts the caret: from an offset in the view's text to one in the
+   * text (the view may draw characters differently); the offset itself when not given
+   */
+  textOffset?: (text: string, viewOffset: number) => number;
+  /** What's wrong with a text, or null: a text with a problem is red and isn't sent */
+  check?: (text: string) => string | null;
+  /** The field may hold line breaks: the Lines chip, and a pasted line break edits in lines */
+  lines?: boolean;
+  /** The quiet text of an empty field */
+  placeholder: string;
+  /** The field's name, for its accessible label */
+  label: string;
+  /** Not editable (a wired value) */
+  disabled?: boolean;
+  /** The text's look (font, weight, width), on the view and the editor alike */
+  className?: string;
+  /** The chips on the edge */
+  chips: (state: EdgeFieldState) => React.ReactNode;
+  /** A confirmed text the check passes, when it differs from the value */
+  onConfirm: (text: string) => void;
+  /** The problem of the text the field holds in place of the value (a draft, or one typed), or null */
+  onDraft?: (problem: string | null) => void;
+  /** Data attributes for the frame (tests, scripts) */
+  frameProps?: Record<`data-${string}`, string | boolean | undefined>;
+}
+
+/** The rows of the editor in several lines: at least this many, then it grows to the most */
+const LINES_MIN = 4;
+const LINES_MAX = 10;
+
+/** The text offset under a point in an element, or null */
+function viewOffsetAt(root: HTMLElement, x: number, y: number): number | null {
+  const doc = document as Document & {
+    caretPositionFromPoint?: (x: number, y: number) => { offsetNode: Node; offset: number } | null;
+    caretRangeFromPoint?: (x: number, y: number) => Range | null;
+  };
+  let node: Node | null = null;
+  let offset = 0;
+  if (doc.caretPositionFromPoint) {
+    const p = doc.caretPositionFromPoint(x, y);
+    node = p?.offsetNode ?? null;
+    offset = p?.offset ?? 0;
+  } else if (doc.caretRangeFromPoint) {
+    const r = doc.caretRangeFromPoint(x, y);
+    node = r?.startContainer ?? null;
+    offset = r?.startOffset ?? 0;
+  }
+  if (!node || node.nodeType !== Node.TEXT_NODE || !root.contains(node)) return null;
+  let before = 0;
+  const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+    if (n === node) return before + offset;
+    before += n.textContent?.length ?? 0;
+  }
+  return null;
+}
+
+export function EdgeField({
+  text,
+  view,
+  textOffset,
+  check,
+  lines = false,
+  placeholder,
+  label,
+  disabled = false,
+  className,
+  chips,
+  onConfirm,
+  onDraft,
+  frameProps,
+}: EdgeFieldProps) {
+  const [editing, setEditing] = useState(false);
+  const [multiline, setMultiline] = useState(false);
+  const [typed, setTyped] = useState('');
+  /** A confirmed text with a problem: shown, red, not sent */
+  const [draft, setDraft] = useState<string | null>(null);
+  const viewRef = useRef<HTMLDivElement>(null);
+  const editorRef = useRef<HTMLTextAreaElement>(null);
+  /** Where the caret goes once the editor is there */
+  const caretRef = useRef<number | null>(null);
+  /** The editor is leaving by a key (Enter, Escape): its blur does nothing more */
+  const leavingRef = useRef(false);
+
+  // The value changed from outside (an undo, another control): a draft of the old one goes
+  useEffect(() => setDraft(null), [text]);
+
+  const shown = editing ? typed : (draft ?? text);
+  const problem = check?.(shown) ?? null;
+  // A text with a problem held in place of the value: the node says what its output still uses
+  const heldProblem = shown !== text ? problem : null;
+  useEffect(() => onDraft?.(heldProblem), [heldProblem, onDraft]);
+  useEffect(() => () => onDraft?.(null), [onDraft]);
+
+  const begin = useCallback(
+    (caret: number | null, inLines: boolean) => {
+      if (disabled) return;
+      const start = draft ?? text;
+      setTyped(start);
+      setMultiline(lines && (inLines || start.includes('\n')));
+      caretRef.current = caret ?? start.length;
+      leavingRef.current = false;
+      setEditing(true);
+    },
+    [disabled, draft, lines, text]
+  );
+
+  const finish = useCallback(
+    (how: 'confirm' | 'cancel') => {
+      if (how === 'cancel') {
+        setDraft(null);
+      } else if (check?.(typed)) {
+        setDraft(typed === text ? null : typed);
+      } else {
+        setDraft(null);
+        if (typed !== text) onConfirm(typed);
+      }
+      setEditing(false);
+      setMultiline(false);
+    },
+    [check, onConfirm, text, typed]
+  );
+
+  // The editor's height follows its text (in lines: from LINES_MIN rows to LINES_MAX, then it
+  // scrolls), and the caret goes where the click was
+  useLayoutEffect(() => {
+    const el = editorRef.current;
+    if (!editing || !el) return;
+    // Whole lines of the view's own line height, so the box is the view's to the fraction of a
+    // pixel (scrollHeight is rounded)
+    el.style.height = 'auto';
+    const css = getComputedStyle(el);
+    // A line box's height as the layout keeps it: floored to its 1/64 px unit
+    const lineHeight = Math.floor((parseFloat(css.lineHeight) || 16) * 64) / 64;
+    const pad = parseFloat(css.paddingTop) + parseFloat(css.paddingBottom);
+    const rows = Math.max(1, Math.round((el.scrollHeight - pad) / lineHeight));
+    const shown = Math.min(
+      multiline ? LINES_MAX : Infinity,
+      Math.max(multiline ? LINES_MIN : 1, rows)
+    );
+    el.style.height = `${shown * lineHeight + pad + (el.offsetHeight - el.clientHeight)}px`;
+    el.style.overflowY = rows > shown ? 'auto' : 'hidden';
+    if (caretRef.current !== null) {
+      el.focus({ preventScroll: true });
+      const at = Math.min(caretRef.current, el.value.length);
+      el.setSelectionRange(at, at);
+      caretRef.current = null;
+    }
+  }, [editing, multiline, typed]);
+
+  const editLines = useCallback(() => {
+    if (!lines) return;
+    if (editing) {
+      setMultiline(true);
+      caretRef.current = editorRef.current?.selectionStart ?? typed.length;
+    } else {
+      begin(null, true);
+    }
+  }, [begin, editing, lines, typed.length]);
+
+  const onViewClick = (e: React.MouseEvent) => {
+    if (disabled || !viewRef.current) return;
+    const at = viewOffsetAt(viewRef.current, e.clientX, e.clientY);
+    const start = draft ?? text;
+    begin(at === null ? null : (textOffset?.(start, at) ?? at), false);
+  };
+
+  const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    // The sheet's keys (Delete removes a node) aren't for the text being typed
+    e.stopPropagation();
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      leavingRef.current = true;
+      finish('cancel');
+      viewRef.current?.focus({ preventScroll: true });
+    } else if (e.key === 'Enter' && (!multiline || e.ctrlKey || e.metaKey)) {
+      e.preventDefault();
+      leavingRef.current = true;
+      finish('confirm');
+      viewRef.current?.focus({ preventScroll: true });
+    }
+  };
+
+  const state: EdgeFieldState = { text: shown, problem, editing, multiline, editLines };
+
+  return (
+    <div className={cc([styles.root, edgeClasses.host])}>
+      <EdgeFrame
+        className={styles.frame}
+        editing={editing}
+        hoverable={!disabled}
+        error={problem !== null}
+        {...frameProps}
+      >
+        {editing ? (
+          <textarea
+            ref={editorRef}
+            className={cc([styles.value, styles.editor, multiline && styles.lines, className])}
+            value={typed}
+            placeholder={placeholder}
+            aria-label={label}
+            aria-invalid={problem !== null}
+            rows={1}
+            spellCheck={false}
+            autoComplete="off"
+            onChange={e => setTyped(e.target.value)}
+            onKeyDown={onKeyDown}
+            onPaste={e => {
+              if (lines && !multiline && /[\r\n]/.test(e.clipboardData.getData('text'))) {
+                setMultiline(true);
+              }
+            }}
+            onBlur={() => {
+              if (leavingRef.current) return;
+              finish('confirm');
+            }}
+          />
+        ) : (
+          <div
+            ref={viewRef}
+            role="button"
+            tabIndex={disabled ? -1 : 0}
+            aria-label={label}
+            aria-disabled={disabled}
+            aria-invalid={problem !== null}
+            className={cc([styles.value, styles.view, disabled && styles.disabled, className])}
+            onClick={onViewClick}
+            onKeyDown={e => {
+              if (e.key === 'Enter' || e.key === ' ' || e.key === 'F2') {
+                e.preventDefault();
+                e.stopPropagation();
+                begin(null, false);
+              }
+            }}
+          >
+            {shown.length === 0 ? (
+              <span className={styles.placeholder}>{placeholder}</span>
+            ) : view ? (
+              view(shown)
+            ) : (
+              shown
+            )}
+          </div>
+        )}
+        <HoverHint hint={() => problem} disabled={problem === null} />
+      </EdgeFrame>
+      <EdgeStrip
+        editing={editing}
+        // A press on a chip keeps the editor's focus (the Lines chip changes it in place); the
+        // node doesn't take it as a drag
+        onMouseDown={e => {
+          e.stopPropagation();
+          if (editing) e.preventDefault();
+        }}
+      >
+        <EdgePill>{chips(state)}</EdgePill>
+      </EdgeStrip>
+    </div>
+  );
+}

@@ -20,8 +20,10 @@ import { errorText, opText, opTitle, specOf, type OpSpec } from '@/bitsmixer/eng
 import { engineHost, webMultiThreaded } from '@/bitsmixer/engine/engine-client';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { inRun, useEngineStore } from '@/bitsmixer/stores/engine-store';
+import { useParamDrafts } from '@/bitsmixer/stores/param-drafts';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { missingInput } from '@/bitsmixer/stores/ports';
+import { alphabetName } from '@shared/bitsmixer/alphabet';
 import { formatSize } from '@/bitsmixer/utils/format';
 import { ProgressRing, StatusGlyph } from './status-glyphs';
 import {
@@ -29,6 +31,7 @@ import {
   secondsLeft,
   SPEED_NOTES,
   statusStates,
+  type ParamDraft,
   type StatusState,
 } from './status-model';
 import styles from './status.module.scss';
@@ -70,6 +73,7 @@ function useNodeStates(nodeId: string, spec: OpSpec | undefined) {
   const spilledBytes = useEngineStore(s => s.spilledBytes);
   const hideSpeedNotes = useSheetStore(s => s.hideSpeedNotes);
   const missing = useSheetStore(s => missingInput(s, nodeId));
+  const drafts = useParamDraftsOf(nodeId, spec);
   const now = useRunClock(since);
   // A fused run's nodes take turns at "running": the node stays in its run between its turns
   const running = since !== undefined && inRun(useEngineStore.getState(), nodeId, now);
@@ -92,12 +96,62 @@ function useNodeStates(nodeId: string, spec: OpSpec | undefined) {
         spilledBytes,
         hideSpeedNotes,
         missingInput: missing,
+        drafts,
       }),
-    [nodeId, shownStatus, result, spec, spilledBytes, hideSpeedNotes, missing]
+    [nodeId, shownStatus, result, spec, spilledBytes, hideSpeedNotes, missing, drafts]
   );
   const runningShown = since !== undefined && now - since >= RUNNING_DELAY_MS;
   const shown = runningShown ? states : states.filter(s => s.kind !== 'running');
   return { states: shown, elapsed: since === undefined ? 0 : now - since };
+}
+
+/**
+ * The node's parameters whose field holds a refused text (param-drafts.ts), each with the value
+ * the engine still has: the stored one, or the spec's default when a sheet has none
+ */
+function useParamDraftsOf(nodeId: string, spec: OpSpec | undefined): ParamDraft[] | undefined {
+  const forNode = useParamDrafts(s => s.drafts[nodeId]);
+  const params = useSheetStore(s => {
+    const n = s.nodes.find(x => x.id === nodeId);
+    return n?.kind === 'op' ? n.params : undefined;
+  });
+  return useMemo(() => {
+    if (!forNode || !spec) return undefined;
+    return Object.entries(forNode).map(([param, problem]) => {
+      const stored = params?.[param];
+      const fallback = spec.params.find(p => p.id === param)?.default;
+      return {
+        param,
+        problem,
+        kept: typeof stored === 'string' ? stored : typeof fallback === 'string' ? fallback : '',
+      };
+    });
+  }, [forNode, params, spec]);
+}
+
+/** A draft's line: the parameter, its problem, and what the output uses (an alphabet by name) */
+function draftLine(
+  t: (key: TranslationKey, v?: Record<string, unknown>) => string,
+  opId: string,
+  draft: ParamDraft
+): string {
+  const p = specOf(opId)?.params.find(x => x.id === draft.param);
+  const values = {
+    param: opText(opId, `params.${draft.param}.label`),
+    problem: draft.problem,
+    value: draft.kept,
+  };
+  if (!p?.alphabet) return t('tools.bitsmixer.status.draft', values);
+  const name = alphabetName(p.alphabet.size, draft.kept);
+  if (name && p.visibleWhen) {
+    const full = opText(opId, `params.${p.visibleWhen.param}.values.${name}`);
+    const cut = full.indexOf(' (');
+    return t('tools.bitsmixer.status.draftNamed', {
+      ...values,
+      name: cut > 0 ? full.slice(0, cut) : full,
+    });
+  }
+  return t('tools.bitsmixer.status.draftAlphabet', values);
 }
 
 /** A cut's limit in words: the engine names it (outputBudget, time, maxInput) */
@@ -165,6 +219,8 @@ export function stateLine(
       return t('tools.bitsmixer.status.slower', { factor: state.factor ?? '' });
     case 'singleThreaded':
       return t('tools.bitsmixer.status.singleThreaded');
+    case 'draft':
+      return state.draft && opId ? draftLine(t, opId, state.draft) : '';
     default:
       return '';
   }
@@ -260,7 +316,7 @@ function NodeStatusComponent({ nodeId, opId, title }: NodeStatusProps) {
         <ContextMenu.Surface>
           <div className={styles.popover} role="dialog" aria-label={label} onMouseDown={stop}>
             {states.map(state => (
-              <div key={state.kind} className={styles.line}>
+              <div key={`:`} className={styles.line}>
                 <span className={cc([styles.lineGlyph, state.kind === icon.kind && styles.top])}>
                   {state.kind === 'noInput' ? (
                     <span className={styles.noGlyph} />

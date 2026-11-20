@@ -1,4 +1,4 @@
-import { FormControl, FormHelperText, Input, Textarea } from '@mui/joy';
+import { FormControl, FormHelperText, Input } from '@mui/joy';
 import { ClickAwayListener } from '@mui/base/ClickAwayListener';
 import { Popper } from '@mui/base/Popper';
 import { ControlSurface } from '@ui/control-surface';
@@ -17,8 +17,6 @@ export function EditPopper() {
     resetError,
     onConfirm,
     closePopper,
-    multiline,
-    hint,
   } = useEditPopperStore(state => ({
     open: state.open,
     anchorEl: state.anchorEl,
@@ -31,19 +29,16 @@ export function EditPopper() {
     onClose: state.onClose,
     onConfirm: state.onConfirm,
     closePopper: state.closePopper,
-    multiline: state.multiline,
-    hint: state.hint,
   }));
 
-  const handleChange = (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+  const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     setValue(event.target.value);
   };
 
   const handleKeyDown = (event: React.KeyboardEvent) => {
     resetError();
 
-    // A text area takes Enter as a line break; Ctrl+Enter (Cmd+Enter) confirms it
-    if (event.key === 'Enter' && (!multiline || event.ctrlKey || event.metaKey)) {
+    if (event.key === 'Enter') {
       event.preventDefault();
       if (onConfirm) {
         const result = onConfirm(value);
@@ -65,7 +60,7 @@ export function EditPopper() {
     }
   };
 
-  const handleFocus = (event: React.FocusEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+  const handleFocus = (event: React.FocusEvent<HTMLInputElement>) => {
     event.target.select();
   };
 
@@ -73,37 +68,17 @@ export function EditPopper() {
     <Popper open={open} anchorEl={anchorEl} style={{ zIndex: 1000 }} {...popperProps}>
       <ClickAwayListener onClickAway={closePopper}>
         <ControlSurface>
-          <FormControl sx={{ maxWidth: multiline ? 420 : 240 }}>
-            {multiline ? (
-              <Textarea
-                autoFocus
-                size="sm"
-                minRows={3}
-                maxRows={12}
-                sx={{ minWidth: 320, fontFamily: 'monospace', fontSize: '0.8rem' }}
-                onChange={handleChange}
-                onKeyDown={handleKeyDown}
-                onFocus={handleFocus}
-                value={value}
-                color={error ? 'warning' : undefined}
-              />
-            ) : (
-              <Input
-                autoFocus
-                size="sm"
-                sx={{ minWidth: 160 }}
-                onChange={handleChange}
-                onKeyDown={handleKeyDown}
-                onFocus={handleFocus}
-                value={value}
-                color={error ? 'warning' : undefined}
-              />
-            )}
-            {Boolean(hint) && !error && (
-              <FormHelperText sx={{ fontSize: '0.72rem', lineHeight: 1.2, my: 0.5, px: 0.5 }}>
-                {hint}
-              </FormHelperText>
-            )}
+          <FormControl sx={{ maxWidth: 240 }}>
+            <Input
+              autoFocus
+              size="sm"
+              sx={{ minWidth: 160 }}
+              onChange={handleChange}
+              onKeyDown={handleKeyDown}
+              onFocus={handleFocus}
+              value={value}
+              color={error ? 'warning' : undefined}
+            />
             {Boolean(error) && (
               <FormHelperText
                 sx={{

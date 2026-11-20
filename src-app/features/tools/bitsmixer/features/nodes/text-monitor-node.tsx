@@ -317,7 +317,8 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
         x: 0,
         y: 0.05,
         dataType: 'any',
-        glyph: 'square',
+        // A text port, as the picker draws it: it shows text (bytes it decodes with its selector)
+        glyph: 'hollowSquare',
         description: { key: 'tools.bitsmixer.nodes.text.input' as TranslationKey },
         positionMode: 'anchor',
         anchorId: MONITOR_IN,

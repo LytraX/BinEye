@@ -43,6 +43,13 @@ export default {
     linesHint: 'Edit it in several lines (Ctrl+Enter keeps it)',
     length_one: '{{count}} ch',
     length_other: '{{count}} ch',
+    // The length against the length it needs (a custom alphabet's)
+    lengthOf_one: '{{count}} / {{need}}',
+    lengthOf_other: '{{count}} / {{need}}',
+    // A one-line field's quiet text when empty: what it takes
+    characters_one: '{{count}} character',
+    characters_other: '{{count}} characters',
+    oneLine: 'One line only: no line breaks',
   },
   // A number parameter of BitsMixer's op nodes (the compact number input)
   numberField: {

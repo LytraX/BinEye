@@ -5,6 +5,7 @@
  * the row); wired, the control shows the wired value, disabled.
  */
 import React, { forwardRef, memo, useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 import Select from '@mui/joy/Select';
 import Option from '@mui/joy/Option';
 import Checkbox from '@mui/joy/Checkbox';
@@ -20,6 +21,7 @@ import selectStyles from '@ui/controls/borderless-select/borderless-select.modul
 import { opText, type OpParam } from '@/bitsmixer/engine/ops';
 import { STRIP_BYTES } from '@/bitsmixer/engine/runtime';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
+import { useParamDrafts } from '@/bitsmixer/stores/param-drafts';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import type { BytesForm } from '@/bitsmixer/stores/types';
 import { EncodingPicker } from '@/bitsmixer/features/encoding-picker/encoding-picker';
@@ -76,6 +78,11 @@ const ParamRowComponent = forwardRef<HTMLDivElement, ParamRowProps>(function Par
     [nodeId, param.id]
   );
   const hint = useCallback(() => opText(opId, `params.${param.id}.tooltip`), [opId, param.id]);
+  const { t } = useTranslation();
+  const onDraft = useCallback(
+    (problem: string | null) => useParamDrafts.getState().setDraft(nodeId, param.id, problem),
+    [nodeId, param.id]
+  );
   const wired = wiredFrom !== null;
   const enumValue = typeof value === 'string' ? value : '';
 
@@ -164,10 +171,22 @@ const ParamRowComponent = forwardRef<HTMLDivElement, ParamRowProps>(function Par
       const rule = param.alphabet;
       control = (
         <TextField
-          value={typeof value === 'string' ? value : ''}
+          // A sheet from before the parameter has none: the engine takes the spec's default, so
+          // the field shows it
+          value={
+            typeof value === 'string'
+              ? value
+              : typeof param.default === 'string'
+                ? param.default
+                : ''
+          }
           label={label}
           disabled={wired}
-          hint={rule ? opText(opId, `params.${param.id}.tooltip`) : undefined}
+          // An alphabet is one line, and needs its size
+          lines={!rule}
+          need={rule?.size}
+          placeholder={rule ? t('controls.textField.characters', { count: rule.size }) : undefined}
+          onDraft={onDraft}
           check={
             rule
               ? text => {

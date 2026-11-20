@@ -25,10 +25,13 @@ import styles from './bm-node.module.scss';
 /** The op node's narrowest width */
 export const OP_NODE_MIN_WIDTH = 300;
 
-/** A value type's glyph in its port's dot (4.1): only `bytes`, a square, is needed so far */
+/**
+ * A value type's glyph in its port's dot (4.1): `bytes` a filled square, `text` a hollow one (a ring
+ * in the port's colour, the node's ground inside: task 118 fix 1), `bool` a diamond
+ */
 export function glyphOf(type: string): PortGlyph | undefined {
   if (type === 'bytes') return 'square';
-  if (type === 'text') return 'rounded';
+  if (type === 'text') return 'hollowSquare';
   if (type === 'bool') return 'diamond';
   return undefined;
 }

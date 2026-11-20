@@ -7,7 +7,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { alphabetProblem } from './alphabet';
+import { NAMED_ALPHABETS, alphabetName, alphabetProblem, namedAlphabet } from './alphabet';
 import type { OpSpec } from './op-spec';
 
 const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
@@ -82,5 +82,58 @@ describe("the encoders' version 2", () => {
       custom?.alphabet &&
         alphabetProblem(typeof custom.default === 'string' ? custom.default : '', custom.alphabet)
     ).toBeNull();
+  });
+});
+
+// The page's table of the standard alphabets (picking Custom starts from the one chosen: task 118
+// fix 1) is the engine's: read from core/alphabet.h, by the constant each op maps its value to
+describe('the standard alphabets', () => {
+  const header = fs.readFileSync(
+    path.resolve(__dirname, '../../cpp/engine/core/alphabet.h'),
+    'utf8'
+  );
+  const engine = new Map<string, string>();
+  for (const m of header.matchAll(/constexpr const char\* (\w+) =\s*"([^"]*)";/g)) {
+    engine.set(m[1], m[2]);
+  }
+  const CONSTANTS: Record<number, Record<string, string>> = {
+    64: { standard: 'kBase64', url: 'kBase64Url', imap: 'kBase64Imap', crypt: 'kBase64Crypt' },
+    32: {
+      standard: 'kBase32',
+      hex: 'kBase32Hex',
+      crockford: 'kBase32Crockford',
+      zbase32: 'kBase32Z',
+      geohash: 'kBase32Geohash',
+    },
+    58: { bitcoin: 'kBase58Bitcoin', ripple: 'kBase58Ripple', flickr: 'kBase58Flickr' },
+  };
+
+  it.each([64, 32, 58])('size %i: the engine’s letters, each a valid alphabet', size => {
+    expect(Object.keys(NAMED_ALPHABETS[size]).sort()).toEqual(Object.keys(CONSTANTS[size]).sort());
+    for (const [name, constant] of Object.entries(CONSTANTS[size])) {
+      expect(namedAlphabet(size, name)).toBe(engine.get(constant));
+      expect(alphabetProblem(namedAlphabet(size, name) ?? '', { size })).toBeNull();
+      expect(alphabetName(size, engine.get(constant) ?? '')).toBe(name);
+    }
+  });
+
+  it('every op’s choice has letters for each value but Custom', () => {
+    const OPS = path.resolve(__dirname, '../../ops/encode');
+    for (const d of fs.readdirSync(OPS)) {
+      const file = path.join(OPS, d, 'op.json');
+      if (!fs.existsSync(file)) continue;
+      const s = JSON.parse(fs.readFileSync(file, 'utf8')) as OpSpec;
+      const custom = s.params.find(p => p.alphabet);
+      if (!custom?.alphabet) continue;
+      const choice = s.params.find(p => p.id === custom.visibleWhen?.param);
+      for (const v of choice?.values ?? []) {
+        if (v === 'custom') continue;
+        expect([d, v, namedAlphabet(custom.alphabet.size, v)?.length]).toEqual([
+          d,
+          v,
+          custom.alphabet.size,
+        ]);
+      }
+    }
   });
 });

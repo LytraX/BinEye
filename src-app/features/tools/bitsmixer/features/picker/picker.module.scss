@@ -163,8 +163,12 @@
   border-radius: 1px;
 }
 
-.rounded {
-  border-radius: 30%;
+// text: the hollow square, a ring in the glyph's colour (bytes' square, empty)
+.hollowSquare {
+  border-radius: 1px;
+  box-sizing: border-box;
+  background-color: transparent;
+  border: 1.5px solid var(--joy-palette-neutral-400);
 }
 
 .diamond {

@@ -238,8 +238,10 @@ One kind for every op, drawn from its spec (`bitsmixer-nodes.md` 2.2 and 4.1); n
 op-specific. Top to bottom:
 
 - **The input rows**: each input's label, its type and the size of what is wired in; its port at
-  the node's left edge, anchored to the row, with the type's glyph (`bytes` a square: the library's
-  `glyph`).
+  the node's left edge, anchored to the row, with the type's glyph (the library's `glyph`): `bytes` a
+  filled square, `text` a hollow one (task 118 fix 1: the same size and corners, a 2 px ring in the
+  port's colour with the node's ground inside; `hollowSquare`), `bool` a diamond. The picker draws the
+  same shapes. The text monitor's input is a hollow square too (it shows text; bytes it decodes).
 - **The parameter rows**, in the spec's order: the label left, with the parameter's tooltip as its
   hover text (`HoverHint`), the control right. The `advanced` ones fold under *More options*;
   `visibleWhen` hides a row. A parameter with a `port` has a hollow dot at the row's left edge
@@ -262,13 +264,49 @@ The controls, by the spec's `control` (4.2):
 | `segmented` | `enum` of 2 to 4 short options | `Segmented` (`ui/controls/segmented/`, new): one outline in the amount stepper's look, a radio group. A segment shows the value's text before its parenthesis; the whole text is its hover |
 | `toggle` | `bool` | Joy `Checkbox`, as the calculator's option rows |
 | `stepper` | small `int` | `AmountStepper` (`ui/controls/amount-stepper/`) with the range beside it |
-| `bytes` | `bytes` | `BytesField` (`ui/controls/bytes-field/`, new): the value as hex in 4-byte groups (or text) in the compact number's look, a form chip (HEX, TEXT) and a length chip, red when the spec's `len` constraint fails; a click edits it in the edit popper, in its form |
-| `text` | `text` (a separator, a custom alphabet) | `TextField` (`ui/controls/text-field/`, task 118): the bytes field's edge look (the value, then a quiet pill of chips: LINES and its length in characters), line breaks and tabs drawn as ⏎ and →. A click edits it in the edit popper on one line; LINES (or a value with a line break) in the popper's new text area, where Enter breaks a line and Ctrl+Enter keeps it (`multiline`, `ui/edit-popper/`; Words' calls are unchanged). A text parameter whose spec has an `alphabet` rule is checked as it's typed: a failing value stays in the field, red, the op's own error text on hover (`alphabetLength`, `alphabetRepeat`, `alphabetPad`, `alphabetAscii`, from `src-shared/typescript/bitsmixer/alphabet.ts`), and isn't sent: the node keeps its last good value, as the number field does |
+| `bytes` | `bytes` | `BytesField` (`ui/controls/bytes-field/`, new): the value as hex in 4-byte groups (or text) in the compact number's look, HEX and TEXT on the edge (the chosen one lit) and a length chip, red when the spec's `len` constraint fails. It's edited in place (`EdgeField`, below), in its form; hex that isn't whole bytes is red as it's typed and isn't sent |
+| `text` | `text` (a separator, a custom alphabet) | `TextField` (`ui/controls/text-field/`, task 118, fix 1): the value in the edge, line breaks and tabs drawn as ⏎ and →, with a LINES chip and its length on the edge. It's edited in place (`EdgeField`, below): on one line, where Enter confirms; LINES, a value with a line break or a pasted one edits it in several lines in the same frame (4 rows, growing to 10, then it scrolls), where Enter breaks a line and Ctrl+Enter (Cmd+Enter) confirms. A parameter with an `alphabet` rule is one line: no LINES chip, a line break is refused (red, not sent); its length chip counts against the size (`57 / 58`, red until it's right), and the empty field's quiet text says what it takes (*58 characters*). It's checked as it's typed: a failing value is red at once, the op's own error text on hover (`alphabetLength`, `alphabetRepeat`, `alphabetPad`, `alphabetAscii`, from `src-shared/typescript/bitsmixer/alphabet.ts`), and isn't sent: the node keeps its last good value, as the number field does, and its status says which alphabet the output still uses (*Draft*, below). A sheet with no value for the parameter shows the spec's default, which is what the engine takes |
 | `encoding` | `encoding` | `EncodingPicker` (`features/encoding-picker/`, task 118): "The encoding control" below |
 | `number` | wide `int`, `number` (an offset, a size, a seed) | `NumberParamField` (`features/nodes/number-param-field.tsx`, task 116 fix 1): Words' `CompactNumberInput` at a row's width (168 px), without the width chip and the bit strip; its BASE chip a toggle between 10 and 16, kept in the node's `forms` (DOCUMENT.md); its sign chip only when the spec's `min` is negative. The value is a BigInt while it's edited, so it's exact; a value outside `min` and `max` is drawn red, with the range on hover, and isn't stored: the node keeps its last good value (`features/nodes/number-param.ts`). A wired number parameter (none yet) shows its stored value, locked |
 
 A control this build doesn't draw yet shows the value as text. An op the build doesn't know is the
 library's `UnknownNode`.
+
+#### Editing in place: `EdgeField`
+
+`ui/controls/edge-field/` (task 118 fix 1): the number input's way of editing (`CompactNumberInput`,
+the edge of `ui/controls/edge-frame/`) for a value typed as text. The text and bytes fields are
+built on it; neither opens the edit popper.
+
+- **At rest:** the value with no box; the edge's amber tint and frame on hover. A click turns the
+  same frame to its editing state (the dark ground, the amber frame, the text amber) with the caret
+  where it was clicked. The view and the editor (a text area) share one box and one font, and the
+  editor's height is whole lines of the view's line height, floored to the layout's 1/64 px as the
+  view's lines are, so neither the field nor the node moves.
+- **Keys:** Enter confirms (Ctrl+Enter or Cmd+Enter in several lines); Escape cancels and puts the
+  value back; a press outside confirms, as Tab does, and the focus goes on to the next control.
+  Keys typed in it don't reach the sheet.
+- **The check runs as you type:** a text with a problem is red at once, the problem on hover (the
+  frame and the length chip). Confirmed, it isn't sent: it stays as the field's draft, red, until
+  it's right or Escape drops it. A value changed from outside (an undo) drops the draft.
+- **The chips** are the edge's pill (`EdgePill`) on the frame's bottom edge, inside the row; the
+  value's 7 px bottom padding keeps its last line clear of the pill.
+- **The draft is the node's status too:** the field tells the node (`onDraft`) and the
+  parameter's row keeps it in `stores/param-drafts.ts` (not in the document) for the status icon.
+
+**Picking Custom starts from the alphabet you had** (`stores/custom-alphabet.ts`, in the sheet's
+`setParam`): when a choice turns to the value that shows a text parameter with an `alphabet` rule,
+and that parameter was never set (missing, empty or still the spec's default), it takes the letters
+of the alphabet that was chosen, from `NAMED_ALPHABETS` (`alphabet.ts`, the engine's own letters
+from `core/alphabet.h`, checked equal by `alphabet.test.ts`). The node stays valid and its output
+doesn't change. A custom alphabet the user set is kept.
+
+**What the engine gets while Custom isn't valid:** the page never sends a refused alphabet, so the
+engine has the last good one; the node's status (*Draft*) names it, by name when it's a standard
+one (*Until it's right, the output uses the Ripple alphabet: rpshnaf…*). A sheet with no custom
+alphabet (one from before task 118) sends none, and the engine takes the spec's default (Bitcoin's
+for Base58, RFC 4648's for Base64 and Base32): the field shows that default. A saved alphabet that
+isn't valid (a document written by hand) is sent, and the op refuses it with its own error.
 
 #### The encoding control
 
@@ -642,6 +680,7 @@ app's menu surface on a popper) lists them all, one line each, with their action
 | 1 | Running | the engine's status is `running`, shown after 300 ms | the ring with the progress; × on hover |
 | 2 | Input error | the node's own error that isn't a limit (its input, a parameter, a constraint) | a red warning |
 | 3 | Limit error | `engine.errors.limit*`, `outOfMemory` | an amber warning |
+| 3a | Draft | a parameter's field holds a text its check refuses (task 118 fix 1, `drafts`): the line says what's wrong and what the output still uses | an amber warning |
 | 4 | Source error | a source not `ready` (task 112): its own glyph and popover, above | the source's glyph |
 | 5 | Output cut at the limit | the status or the strip has a `cut` | scissors |
 | 6 | Desktop only | the web, an op whose spec says `engines.wasm: false` | a monitor |

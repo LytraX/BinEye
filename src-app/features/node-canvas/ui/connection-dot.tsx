@@ -134,14 +134,13 @@ function ConnectionDotComponent({
         className={cc([
           styles.dot,
           (glyph === 'diamond' || (glyph === undefined && subType === 'mapper')) && styles.diamond,
-          glyph === 'square' && styles.square,
-          glyph === 'rounded' && styles.rounded,
+          (glyph === 'square' || glyph === 'hollowSquare') && styles.square,
         ])}
         style={{
           width: `${radius * 2}px`,
           height: `${radius * 2}px`,
-          // A hollow dot is its colour's outline on the node's own background
-          ...(hollow
+          // A hollow dot is its colour's outline on the node's own background (as a hollow square is)
+          ...(hollow || glyph === 'hollowSquare'
             ? { backgroundColor: 'var(--node-background-color)', borderColor: getColor() }
             : { backgroundColor: getColor() }),
           cursor: spacePressed ? 'grab' : 'crosshair',

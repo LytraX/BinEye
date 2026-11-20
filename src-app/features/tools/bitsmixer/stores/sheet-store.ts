@@ -18,6 +18,7 @@ import {
 } from '@features/node-canvas/graph/edges';
 import type { ConnectionState } from '@features/node-canvas/canvas/connection-state';
 import { defaultParams, specOf } from '@/bitsmixer/engine/ops';
+import { withParam } from './custom-alphabet';
 import { canConnect } from './ports';
 import { useSourceStore } from './source-store';
 import {
@@ -210,7 +211,7 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
   setParam(id, param, value) {
     set(s => ({
       nodes: mapNode(s.nodes, id, n =>
-        n.kind === 'op' ? { ...n, params: { ...n.params, [param]: value } } : n
+        n.kind === 'op' ? { ...n, params: withParam(specOf(n.op), n.params, param, value) } : n
       ),
     }));
   },

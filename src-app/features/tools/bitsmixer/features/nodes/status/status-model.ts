@@ -18,6 +18,11 @@ export type StatusKind =
   | 'inputError'
   /** Reached: a memory, output, input-size or time limit stopped it */
   | 'limitError'
+  /**
+   * Reached (task 118 fix 1): a parameter's field holds a text its check refuses, so the output
+   * still comes from the parameter's last good value (a custom alphabet being fixed)
+   */
+  | 'draft'
   /** Later (sources, task 104's states) */
   | 'sourceError'
   /** Reached: its output stops at a limit, as a prefix */
@@ -44,6 +49,7 @@ export const STATUS_PRIORITY: readonly StatusKind[] = [
   'running',
   'inputError',
   'limitError',
+  'draft',
   'sourceError',
   'cut',
   'desktopOnly',
@@ -74,6 +80,15 @@ export interface StatusFacts {
   hideSpeedNotes?: boolean;
   /** The input with no value (the sheet tells it: `missingInput`) */
   missingInput?: string | null;
+  /** The parameters whose field holds a refused text, and the value the output still uses */
+  drafts?: readonly ParamDraft[];
+}
+
+/** A parameter's refused text: its problem, and the value the engine still has */
+export interface ParamDraft {
+  param: string;
+  problem: string;
+  kept: string;
 }
 
 /** One state that holds, with what its line needs */
@@ -91,6 +106,8 @@ export interface StatusState {
   /** For slower: the speed factor in the spec's note */
   factor?: number;
   spilled?: number;
+  /** For draft: the parameter, its problem and the value the output still uses */
+  draft?: ParamDraft;
 }
 
 /** Every state that holds for the node, in priority order */
@@ -109,6 +126,8 @@ export function statusStates(f: StatusFacts): StatusState[] {
     else if (kind === 'limit') states.push({ kind: 'limitError', error });
     else if (kind === 'input') states.push({ kind: 'inputError', error });
   }
+
+  for (const draft of f.drafts ?? []) states.push({ kind: 'draft', draft });
 
   if (f.missingInput) states.push({ kind: 'noInput', port: f.missingInput });
 

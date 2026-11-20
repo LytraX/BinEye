@@ -189,6 +189,13 @@ export default {
     slower: 'Runs in WebAssembly here, at about {{factor}}× the desktop app’s speed',
     singleThreaded: 'This browser can’t run it on several threads, so it takes longer',
     noInput: 'Nothing is connected to {{port}}',
+    // A parameter's field holds a text its check refuses (task 118 fix 1): what the output uses
+    draft:
+      '{{param}}: {{problem}}. Until it’s right, the output uses the last one that was: {{value}}',
+    // An alphabet's problem names it already (“The custom alphabet has …”)
+    draftNamed: '{{problem}}. Until it’s right, the output uses the {{name}} alphabet: {{value}}',
+    draftAlphabet:
+      '{{problem}}. Until it’s right, the output uses the last one that was: {{value}}',
     why: 'Why?',
     hideSpeedNotes: 'Don’t show speed notes on this sheet',
     whySlower:

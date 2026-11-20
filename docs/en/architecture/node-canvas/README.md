@@ -423,7 +423,9 @@ rule keeps them free of Words' code.
 | `color-controls/` | `ColorCircle`, `ColorSlider`, `ColorView` |
 | `hint-tooltip/` | `HoverHint` and `HintOverlay`: a hint shown on hover |
 | `segmented/` | `Segmented` (task 111): 2 to 4 short options in one outline, in the amount stepper's look; a radio group (the arrow keys move the choice; `stepOption` is tested) |
-| `bytes-field/` | `BytesField` (task 111): a value of bytes as hex in 4-byte groups (or text, with `\xNN` for bytes that aren't text), a form chip (HEX, TEXT) and a length chip, red when a length constraint fails; a click edits it in the edit popper. Its logic (`bytes-value.ts`: parsing, the text form, lengths) is tested |
+| `edge-field/` | `EdgeField` (task 118 fix 1): a value typed as text, edited in place in the edge (`edge-frame/`), as the number input is: a click turns the same frame to its editor (Enter confirms, Escape cancels, a press outside confirms), the check runs as it's typed, a refused text stays red as a draft and isn't sent, the chips sit on the edge |
+| `bytes-field/` | `BytesField` (task 111): a value of bytes as hex in 4-byte groups (or text, with `\xNN` for bytes that aren't text), HEX and TEXT chips and a length chip, red when a length constraint fails; edited in place (`EdgeField`, task 118 fix 1). Its logic (`bytes-value.ts`: parsing, the text form, lengths) is tested |
+| `text-field/` | `TextField` (task 118): a text value (a separator, a custom alphabet), edited in place (`EdgeField`), on one line or in several (its LINES chip); a one-line field refuses a line break; its length chip counts against a needed length |
 
 The controls' texts are under `controls.*` (`src-app/i18n/languages/en/controls.ts`).
 

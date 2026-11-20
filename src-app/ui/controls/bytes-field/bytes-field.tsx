@@ -1,7 +1,8 @@
-import React, { useCallback, useRef } from 'react';
+import React, { useCallback } from 'react';
 import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
-import { useEditPopper } from '@ui/edit-popper';
+import { EdgeChip } from '../edge-frame/edge-frame';
+import { EdgeField } from '../edge-field/edge-field';
 import { HoverHint } from '../hint-tooltip';
 import {
   LengthConstraint,
@@ -29,7 +30,7 @@ export interface BytesFieldProps {
    * `size` is its whole length when only its start is shown
    */
   wired?: { size: number | null } | null;
-  /** The field's name, for its accessible label and the editor */
+  /** The field's name, for its accessible label */
   label: string;
   onChange: (hex: string) => void;
   onFormChange: (form: BytesFieldForm) => void;
@@ -39,10 +40,11 @@ export interface BytesFieldProps {
 const SHOWN_BYTES = 64;
 
 /**
- * The bytes field (bitsmixer-nodes.md 4.2, `bytes`): the value as grouped hex (or text) in the
- * compact number's look, with a chip for its form (HEX, TEXT) and one for its length, red when
- * the length isn't one the parameter takes. A click edits it in the edit popper, in its form; a
- * value of a 32-byte key wraps onto a second line of groups rather than a multi-line editor.
+ * The bytes field (bitsmixer-nodes.md 4.2, `bytes`), edited in place in the edge (`EdgeField`):
+ * the value as grouped hex (or text), with HEX and TEXT on the edge (the chosen one lit) and the
+ * length, red when the length isn't one the parameter takes. A click edits it in place, in its
+ * form; a 32-byte key wraps onto a second line of groups. Typed hex that isn't whole bytes is red
+ * as it's typed, and isn't sent.
  */
 export const BytesField: React.FC<BytesFieldProps> = ({
   hex,
@@ -54,32 +56,21 @@ export const BytesField: React.FC<BytesFieldProps> = ({
   onFormChange,
 }) => {
   const { t } = useTranslation();
-  const { openEditPopper, closeEditPopper } = useEditPopper();
-  const viewRef = useRef<HTMLDivElement>(null);
-  const length = wired?.size ?? hexLength(hex);
-  const valid = lengthOk(length, constraint);
   const disabled = wired !== null;
+  const text = form === 'text' ? hexToText(hex) : groupHex(hex);
 
-  const shownHex = hex.slice(0, SHOWN_BYTES * 2);
-  const cut = hex.length > shownHex.length || (wired?.size ?? 0) > hexLength(shownHex);
-  const text = form === 'text' ? hexToText(shownHex) : groupHex(shownHex);
-
-  const edit = useCallback(() => {
-    if (disabled || !viewRef.current) return;
-    openEditPopper({
-      anchorEl: viewRef.current,
-      defaultValue: form === 'text' ? hexToText(hex) : groupHex(hex),
-      onConfirm: value => {
-        const next = form === 'text' ? parseTextInput(value) : parseHexInput(value);
-        if (next === null) return { valid: false, error: t('controls.bytesField.notHex') };
-        onChange(next);
-        closeEditPopper();
-        return { valid: true };
-      },
-      onClose: () => undefined,
-    });
-  }, [closeEditPopper, disabled, form, hex, onChange, openEditPopper, t]);
-
+  const check = useCallback(
+    (typed: string) =>
+      form === 'hex' && parseHexInput(typed) === null ? t('controls.bytesField.notHex') : null,
+    [form, t]
+  );
+  const confirm = useCallback(
+    (typed: string) => {
+      const next = form === 'text' ? parseTextInput(typed) : parseHexInput(typed);
+      if (next !== null && next !== hex) onChange(next);
+    },
+    [form, hex, onChange]
+  );
   const lengthHint = useCallback(
     () =>
       constraint === undefined
@@ -89,52 +80,66 @@ export const BytesField: React.FC<BytesFieldProps> = ({
   );
 
   return (
-    <div className={styles.root}>
-      <div
-        ref={viewRef}
-        role="button"
-        tabIndex={disabled ? -1 : 0}
-        aria-label={label}
-        aria-disabled={disabled}
-        className={cc([styles.view, disabled && styles.disabled, form === 'text' && styles.text])}
-        onClick={edit}
-        onKeyDown={e => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            edit();
-          }
-        }}
-      >
-        {hex.length === 0 && !wired ? (
-          <span className={styles.empty}>{t('controls.bytesField.empty')}</span>
-        ) : (
+    <EdgeField
+      text={text}
+      view={() => {
+        const shownHex = hex.slice(0, SHOWN_BYTES * 2);
+        const cut = hex.length > shownHex.length || (wired?.size ?? 0) > hexLength(shownHex);
+        return (
           <>
-            {text}
+            {form === 'text' ? hexToText(shownHex) : groupHex(shownHex)}
             {cut && <span className={styles.more}>…</span>}
           </>
-        )}
-      </div>
-      <div className={styles.chips}>
-        <span
-          role="button"
-          tabIndex={0}
-          className={styles.chip}
-          title={t('controls.bytesField.formHint')}
-          onClick={() => onFormChange(form === 'hex' ? 'text' : 'hex')}
-          onKeyDown={e => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              onFormChange(form === 'hex' ? 'text' : 'hex');
-            }
-          }}
-        >
-          {form === 'hex' ? t('controls.bytesField.hex') : t('controls.bytesField.text')}
-        </span>
-        <span className={cc([styles.chip, styles.length, !valid && styles.invalid])}>
-          {t('controls.bytesField.length', { length })}
-          <HoverHint hint={lengthHint} disabled={constraint === undefined} />
-        </span>
-      </div>
-    </div>
+        );
+      }}
+      check={check}
+      placeholder={t('controls.bytesField.empty')}
+      label={label}
+      disabled={disabled}
+      className={cc([styles.bytes, form === 'text' && styles.text])}
+      onConfirm={confirm}
+      frameProps={{ 'data-bm-bytes-field': true }}
+      chips={state => {
+        const typedLength =
+          state.editing && state.problem === null
+            ? hexLength(
+                (form === 'text' ? parseTextInput(state.text) : parseHexInput(state.text)) ?? ''
+              )
+            : null;
+        const length = typedLength ?? wired?.size ?? hexLength(hex);
+        return (
+          <>
+            <EdgeChip
+              active={form === 'hex'}
+              aria-pressed={form === 'hex'}
+              disabled={disabled}
+              title={t('controls.bytesField.formHint')}
+              data-bm-bytes-form="hex"
+              onClick={() => onFormChange('hex')}
+            >
+              {t('controls.bytesField.hex')}
+            </EdgeChip>
+            <EdgeChip
+              active={form === 'text'}
+              aria-pressed={form === 'text'}
+              disabled={disabled}
+              title={t('controls.bytesField.formHint')}
+              data-bm-bytes-form="text"
+              onClick={() => onFormChange('text')}
+            >
+              {t('controls.bytesField.text')}
+            </EdgeChip>
+            <span
+              className={cc([styles.length, !lengthOk(length, constraint) && styles.invalid])}
+              data-bm-bytes-length
+              data-invalid={!lengthOk(length, constraint)}
+            >
+              {t('controls.bytesField.length', { length })}
+              <HoverHint hint={lengthHint} disabled={constraint === undefined} />
+            </span>
+          </>
+        );
+      }}
+    />
   );
 };

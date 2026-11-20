@@ -21,9 +21,10 @@ export type PortSubtype = 'mapper';
 
 /**
  * The shape of a port's dot, when a tool's ports say their value's type by it (BitsMixer:
- * bitsmixer-nodes.md 4.1, `bytes` a square, `text` a rounded square); a circle by default
+ * bitsmixer-nodes.md 4.1, `bytes` a square, `text` a hollow square: a ring in the port's colour
+ * with the node's ground inside); a circle by default
  */
-export type PortGlyph = 'circle' | 'square' | 'rounded' | 'diamond';
+export type PortGlyph = 'circle' | 'square' | 'hollowSquare' | 'diamond';
 
 export interface ConnectionPointDefinition extends AnchorPositioning {
   id: string;

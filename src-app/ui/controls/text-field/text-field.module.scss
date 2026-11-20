@@ -1,18 +1,23 @@
-// The text field: the bytes field's look (bytes-field.module.scss), for text. A value with a
-// problem is red, as the bytes field's length chip is when a length isn't one it takes
-.view {
-  min-width: 24ch;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
+// The text field (text-field.tsx): text in the edge (edge-field). Monospace, as a parameter's
+// characters are counted one by one; normal weight, as text is
+.text {
+  font-weight: normal;
+  // Room for a 32-character alphabet on one line, and a 58- or 64-character one on two
+  // (the box holds its 6 px padding on each side too)
+  min-width: calc(32ch + 12px);
 }
 
-.bad {
-  color: #f87171;
-  border-color: rgba(248, 113, 113, 0.45);
+.more {
+  color: var(--joy-palette-text-tertiary);
+}
 
-  &:hover,
-  &:focus-visible {
-    background-color: rgba(248, 113, 113, 0.1);
-    border-color: rgba(248, 113, 113, 0.6);
-  }
+// The length chip: plain, its case kept (`58 / 58`, `3 ch`); red while the value has a problem
+.length {
+  position: relative;
+  text-transform: none !important;
+  cursor: default;
+}
+
+.invalid {
+  color: #f87171;
 }
