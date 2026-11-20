@@ -3,7 +3,8 @@
 //
 // - `virtual:bitsmixer-ops`: every op's spec (op.json) and every text (texts.en.json and the
 //   engine's own texts, as one tree: op-texts.ts), read from src-shared/ops/ at build time. A new
-//   op needs no UI code: its folder is enough.
+//   op needs no UI code: its folder is enough. The dev server reads the folders again at the next
+//   page load when one is added or removed (lib/ops-watch.ts).
 // - `virtual:bitsmixer-engine`: the URLs of the engine's web worker (bundled by Vite from
 //   src-shared/typescript/bitsmixer/web/engine-worker.ts), its Emscripten glue and its .wasm, which
 //   the build copies into dist/ as hashed assets (the service worker precaches them). The glue and
@@ -25,6 +26,7 @@ import {
   staleReason,
 } from './lib/engine-stamp.ts';
 import { watchEngine } from './lib/engine-watch.ts';
+import { watchOps } from './lib/ops-watch.ts';
 import { loadEngineTexts, loadOps, REPO } from './lib/ops.mjs';
 import { buildOpTexts } from '../../src-shared/typescript/bitsmixer/op-texts.ts';
 
@@ -112,6 +114,23 @@ export function bitsmixer({ vscode }) {
             warned = false;
             for (const graph of [server.moduleGraph, server.environments?.client?.moduleGraph]) {
               const mod = graph?.getModuleById('\0' + ENGINE_ID);
+              if (mod) graph.invalidateModule(mod);
+            }
+          },
+        }
+      );
+      // An op folder added or removed (a pull): the ops module is read again at the next page load
+      // (lib/ops-watch.ts; a change to an op's files already reloads it through addWatchFile)
+      watchOps(
+        {
+          watcher: server.watcher,
+          info: m => server.config.logger.info(m, { timestamp: true }),
+        },
+        {
+          opsDir: OPS_DIR,
+          invalidate: () => {
+            for (const graph of [server.moduleGraph, server.environments?.client?.moduleGraph]) {
+              const mod = graph?.getModuleById('\0' + OPS_ID);
               if (mod) graph.invalidateModule(mod);
             }
           },
