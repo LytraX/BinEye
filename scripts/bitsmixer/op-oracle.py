@@ -21,8 +21,10 @@ import binascii
 import hashlib
 import json
 import os
+import re
 import sys
 import urllib.parse
+from email import quoprimime
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 OPS = os.path.join(REPO, "src-shared", "ops")
@@ -147,7 +149,80 @@ def url_decode(p, ins):
     return urllib.parse.unquote_to_bytes(data)
 
 
+def qp_binary(data):
+    """email.quoprimime.body_encode of binary data: CR and LF stand in as 0B and 0C (which it
+    encodes as 3 characters too, so the lines break in the same places), then go back"""
+    s = data.replace(b"\r", b"\x0b").replace(b"\n", b"\x0c").decode("latin-1")
+    out = quoprimime.body_encode(s, maxlinelen=76, eol="\r\n").encode("latin-1")
+    tokens, i, k = [], 0, 0
+    while i < len(out):
+        if out[i:i + 3] == b"=\r\n":
+            tokens.append(out[i:i + 3])
+            i += 3
+            continue
+        n = 3 if out[i:i + 1] == b"=" else 1
+        tok = out[i:i + n]
+        if data[k:k + 1] == b"\r":
+            tok = b"=0D"
+        elif data[k:k + 1] == b"\n":
+            tok = b"=0A"
+        tokens.append(tok)
+        i += n
+        k += 1
+    assert k == len(data), "a token per byte"
+    return b"".join(tokens)
+
+
+def qp_encode(p, ins):
+    data = ins["in"]
+    if p["mode"] == "binary":
+        out = qp_binary(data)
+        canonical = data
+    else:
+        out = quoprimime.body_encode(data.decode("latin-1"), maxlinelen=76, eol="\r\n").encode("latin-1")
+        canonical = re.sub(rb"\r\n|\r|\n", b"\r\n", data)
+    # A second library's check: binascii decodes it back, and no line is longer than 76
+    assert binascii.a2b_qp(out) == canonical, "binascii.a2b_qp gives the input back"
+    assert all(len(line) <= 76 for line in out.split(b"\r\n")), "lines of at most 76"
+    return out
+
+
+def qp_decode(p, ins):
+    # RFC 2045 rule 3 first: spaces and tabs at the end of a line are the transport's
+    data = re.sub(rb"[ \t]+(?=\r\n|\r|\n|\Z)", b"", ins["in"])
+    return binascii.a2b_qp(data)
+
+
+B58 = b"123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
+
+
+def base58_encode(p, ins):
+    """draft-msporny-base58-03 section 3, with Python's integers"""
+    data = ins["in"]
+    zeros = len(data) - len(data.lstrip(b"\0"))
+    n = int.from_bytes(data, "big")
+    digits = bytearray()
+    while n:
+        n, r = divmod(n, 58)
+        digits.append(B58[r])
+    return b"1" * zeros + bytes(reversed(digits))
+
+
+def base58_decode(p, ins):
+    """draft-msporny-base58-03 section 4, with Python's integers (spaces skipped, as the op does)"""
+    text = bytes(c for c in ins["in"] if c not in b" \t\r\n\f\v")
+    zeros = len(text) - len(text.lstrip(b"1"))
+    n = 0
+    for c in text[zeros:]:
+        n = n * 58 + B58.index(c)
+    return b"\0" * zeros + (n.to_bytes((n.bit_length() + 7) // 8, "big") if n else b"")
+
+
 ORACLES = {
+    "encode.base58.encode": base58_encode,
+    "encode.base58.decode": base58_decode,
+    "encode.qp.encode": qp_encode,
+    "encode.qp.decode": qp_decode,
     "encode.url.encode": url_encode,
     "encode.url.decode": url_decode,
     "encode.base64.encode": base64_encode,
@@ -166,6 +241,11 @@ def lines(text, n):
 INPUTS = {
     "encode/base32-decode/vectors/random-lines.txt": lambda: lines(
         base64.b32encode(random_bytes(30000, 84)), 72),
+    "encode/base58-decode/vectors/random.txt": lambda: base58_encode(
+        {}, {"in": random_bytes(4000, 114)}),
+    "encode/qp-decode/vectors/random-crlf.txt": lambda: qp_binary(random_bytes(20000, 105)),
+    "encode/qp-decode/vectors/random-b2a.txt": lambda: binascii.b2a_qp(
+        random_bytes(20000, 106), istext=False),
     "encode/url-decode/vectors/random-quoted.txt": lambda: urllib.parse.quote(
         random_bytes(12000, 94), safe="").encode("ascii"),
 }

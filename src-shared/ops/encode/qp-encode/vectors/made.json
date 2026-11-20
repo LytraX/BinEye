@@ -1,0 +1,192 @@
+{
+  "source": "Made from RFC 2045 section 6.7, rules 1 to 5; every output is from Python's email.quoprimime.body_encode (scripts/bitsmixer/op-oracle.py; for binary, CR and LF stand in as other encoded bytes), each also decoded by binascii.a2b_qp back to its input",
+  "made": true,
+  "cases": [
+    {
+      "name": "rule 1: = is encoded",
+      "params": {},
+      "in": { "in": { "text": "foo=bar" } },
+      "out": { "out": { "text": "foo=3Dbar" } }
+    },
+    {
+      "name": "rule 2: printable ASCII stays",
+      "params": {},
+      "in": { "in": { "text": "!\"#$%&'()*+,-./09:;<>?@AZ[\\]^_`az{|}~" } },
+      "out": { "out": { "text": "!\"#$%&'()*+,-./09:;<>?@AZ[\\]^_`az{|}~" } }
+    },
+    {
+      "name": "rule 1: bytes past ASCII",
+      "params": {},
+      "in": { "in": { "text": "café" } },
+      "out": { "out": { "text": "caf=C3=A9" } }
+    },
+    {
+      "name": "rule 3: a space or tab before a line break",
+      "params": {},
+      "in": { "in": { "text": "a b \r\nc\t\r\n" } },
+      "out": { "out": { "text": "a b=20\r\nc=09\r\n" } }
+    },
+    {
+      "name": "rule 3: a space at the end",
+      "params": {},
+      "in": { "in": { "text": "end " } },
+      "out": { "out": { "text": "end=20" } }
+    },
+    {
+      "name": "rule 4: LF and a lone CR are line breaks, written as CRLF",
+      "params": {},
+      "in": { "in": { "text": "a\nb\rc\r\r\nd" } },
+      "out": { "out": { "text": "a\r\nb\r\nc\r\n\r\nd" } }
+    },
+    {
+      "name": "binary: CR and LF are encoded",
+      "params": { "mode": "binary" },
+      "in": { "in": { "text": "a\r\nb \r\n" } },
+      "out": { "out": { "text": "a=0D=0Ab =0D=0A" } }
+    },
+    {
+      "name": "rule 5: 76 characters fit on a line",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      }
+    },
+    {
+      "name": "rule 5: 77 need a soft line break after 75",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa=\r\naa"
+        }
+      }
+    },
+    {
+      "name": "rule 5: an =XX that ends the line can reach 76",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa="
+        }
+      },
+      "out": {
+        "out": {
+          "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa=3D"
+        }
+      }
+    },
+    {
+      "name": "rule 5: an =XX is never split",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa="
+        }
+      },
+      "out": {
+        "out": {
+          "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa=\r\n=3D"
+        }
+      }
+    },
+    {
+      "name": "rule 5: a 76th character before a line break",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\r\nb"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\r\nb"
+        }
+      }
+    },
+    {
+      "name": "rules 3 and 5: a space that ends a full line is encoded on the next",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa \r\nb"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa=\r\n=20\r\nb"
+        }
+      }
+    },
+    {
+      "name": "several lines of 200 characters",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx=\r\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx=\r\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx=\r\n"
+        }
+      },
+      "out": {
+        "out": { "sha256": "7bc08bfa24c2943fe9d4170c0a732d2037ecc1625de4105bc8a9a74b35421bc5" }
+      }
+    },
+    {
+      "name": "every byte value, text",
+      "params": {},
+      "in": { "in": { "generate": { "pattern": "counter", "size": 256 } } },
+      "out": {
+        "out": { "sha256": "f7afb9436f5d8f58f38999f37ab48f07b92f488c8fcf619a21432a5cebdffb12" }
+      }
+    },
+    {
+      "name": "every byte value, binary",
+      "params": { "mode": "binary" },
+      "in": { "in": { "generate": { "pattern": "counter", "size": 256 } } },
+      "out": {
+        "out": { "sha256": "587a53f289ebf02516e67d4169934f8df07dbd7a1ded6e07bc5b0ec7d6148f0a" }
+      }
+    },
+    {
+      "name": "10,007 random bytes, text, across 4 KiB pieces",
+      "params": {},
+      "in": { "in": { "generate": { "pattern": "random", "size": 10007, "seed": 101 } } },
+      "out": {
+        "out": { "sha256": "50a9e46677907e82a44faa0cb6d343129dc39f93d6100e1deb1c02a0d3ab6e9d" }
+      }
+    },
+    {
+      "name": "10,007 random bytes, binary",
+      "params": { "mode": "binary" },
+      "in": { "in": { "generate": { "pattern": "random", "size": 10007, "seed": 102 } } },
+      "out": {
+        "out": { "sha256": "055059c5c69d3aebfddb6b4023da7f981152b41b96c4734d6fb2230df165c999" }
+      }
+    },
+    {
+      "name": "2 MiB and 1 byte, text, across chunks",
+      "params": {},
+      "in": { "in": { "generate": { "pattern": "random", "size": 2097153, "seed": 103 } } },
+      "out": {
+        "out": { "sha256": "b67323e30f0e58accc90d8baf33a04a5d1dea86b1d4091b47dc426f5827a609b" }
+      }
+    },
+    {
+      "name": "3 MiB and 1 byte, binary, across chunks",
+      "params": { "mode": "binary" },
+      "in": { "in": { "generate": { "pattern": "random", "size": 3145729, "seed": 104 } } },
+      "out": {
+        "out": { "sha256": "f41b1b15569afb3ed17e9145c4c9ee5595e51c335ae24c66c489d007060fedda" }
+      }
+    }
+  ]
+}

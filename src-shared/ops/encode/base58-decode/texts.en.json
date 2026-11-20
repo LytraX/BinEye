@@ -1,0 +1,12 @@
+{
+  "title": "Base58 decode",
+  "description": "Turns Base58 text with the Bitcoin alphabet back into bytes: each leading 1 is a zero byte, the rest one large number in base 58. Spaces and line breaks are skipped. For text up to 128 KiB.",
+  "ports": {
+    "in": { "label": "Base58", "tooltip": "The Base58 text, as bytes, at most 128 KiB" },
+    "out": { "label": "Bytes", "tooltip": "The decoded bytes" }
+  },
+  "params": {},
+  "errors": {
+    "invalidCharacter": "Not Base58: the byte 0x{{byte}} at offset {{offset}}"
+  }
+}

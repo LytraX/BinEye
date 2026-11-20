@@ -1,0 +1,72 @@
+{
+  "source": "Made from draft-msporny-base58-03 sections 2 and 3; every output is from a Python implementation with its own integers (scripts/bitsmixer/op-oracle.py), the large ones as hashes",
+  "made": true,
+  "cases": [
+    {
+      "name": "empty",
+      "params": {},
+      "in": { "in": { "text": "" } },
+      "out": { "out": { "text": "" } }
+    },
+    {
+      "name": "one zero byte",
+      "params": {},
+      "in": { "in": { "hex": "00" } },
+      "out": { "out": { "text": "1" } }
+    },
+    {
+      "name": "only zero bytes",
+      "params": {},
+      "in": { "in": { "hex": "00000000" } },
+      "out": { "out": { "text": "1111" } }
+    },
+    {
+      "name": "one byte",
+      "params": {},
+      "in": { "in": { "hex": "ff" } },
+      "out": { "out": { "text": "5Q" } }
+    },
+    {
+      "name": "57 and 58",
+      "params": {},
+      "in": { "in": { "hex": "39" } },
+      "out": { "out": { "text": "z" } }
+    },
+    {
+      "name": "58 is two digits",
+      "params": {},
+      "in": { "in": { "hex": "3a" } },
+      "out": { "out": { "text": "21" } }
+    },
+    {
+      "name": "every byte value, 256 bytes after a zero byte",
+      "params": {},
+      "in": { "in": { "generate": { "pattern": "counter", "size": 256 } } },
+      "out": {
+        "out": { "sha256": "396f9eda29801c400d60a9b70233741fe6b9254753bdc04687adfd217b480af6" }
+      }
+    },
+    {
+      "name": "5,000 random bytes",
+      "params": {},
+      "in": { "in": { "generate": { "pattern": "random", "size": 5000, "seed": 111 } } },
+      "out": {
+        "out": { "sha256": "9d4e8235d95e40031aeaf23aa60c572ab9627504a9c101f6c1755ce24b0572b8" }
+      }
+    },
+    {
+      "name": "64 KiB, the limit",
+      "params": {},
+      "in": { "in": { "generate": { "pattern": "random", "size": 65536, "seed": 112 } } },
+      "out": {
+        "out": { "sha256": "75dbed664d91287009d9ce980a9deea00372ef7430311b5f3b334fb2432dd156" }
+      }
+    },
+    {
+      "name": "past the limit",
+      "params": {},
+      "in": { "in": { "generate": { "pattern": "random", "size": 65537, "seed": 113 } } },
+      "error": { "key": "engine.errors.limitInput", "values": { "size": "65537", "max": "65536" } }
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "source": "draft-msporny-base58-03, section 5 (test vectors)",
+  "cases": [
+    {
+      "name": "\"Hello World!\"",
+      "params": {},
+      "in": { "in": { "text": "Hello World!" } },
+      "out": { "out": { "text": "2NEpo7TZRRrLZSi2U" } }
+    },
+    {
+      "name": "\"The quick brown fox jumps over the lazy dog.\"",
+      "params": {},
+      "in": { "in": { "text": "The quick brown fox jumps over the lazy dog." } },
+      "out": { "out": { "text": "USm3fpXnKG5EUBx2ndxBDMPVciP5hGey2Jh4NDv6gmeo1LkMeiKrLJUUBk6Z" } }
+    },
+    {
+      "name": "0x0000287fb4cd, with two leading zero bytes",
+      "params": {},
+      "in": { "in": { "hex": "0000287fb4cd" } },
+      "out": { "out": { "text": "11233QC4" } }
+    }
+  ]
+}
