@@ -124,6 +124,9 @@ struct EngineHost::Impl {
         bool dead = false;
         std::atomic<bool> killedByHost{false}, killedByWatchdog{false}, stopWatch{false};
         std::atomic<bool> byeSent{false}; // the host ended it (at exit)
+        // It was given a file (a document's, an input's): a page that held them may have left
+        // them open in it (task 119, "A page's start")
+        std::atomic<bool> hadFiles{false};
         Clock::time_point killedAt;
         Clock::time_point spawned;
         long pid = 0;
@@ -336,6 +339,7 @@ struct EngineHost::Impl {
     void sendFile(const InstancePtr& inst, const std::string& id, intptr_t handle,
                   const std::string& stamp, uint64_t size, bool writable = false) {
         std::string error;
+        inst->hadFiles = true;
         intptr_t h = handleForEngine(inst->proc, handle, error);
         Json j = Json::object();
         j.set("file", id).set("stamp", stamp).setU("size", size);
@@ -841,6 +845,48 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
         return r.dump();
     };
 
+    if (op == "page") {
+        // A page starts (task 119; HOST.md, "A page's start"): what the page before it held goes.
+        // A reload leaves that page's containers open in the engine, each with its own handle of
+        // its file (a duplicate of the host's), and the host's records of them: a later close by
+        // the new page drops the host's record while the engine still holds the file for writing,
+        // and the next open of it is a sharing violation (Windows' CreateFile, error 32). So the
+        // engine the page before used ends (only when it was given a file: the first page of a
+        // run, or one that opened nothing, keeps its engine), and every handle the host opened
+        // for it closes. The answer comes once the engine has ended: its "gone" event reaches the
+        // page before the answer does, never in the middle of what the page does next.
+        d->post([d, done] {
+            Impl::InstancePtr inst;
+            std::vector<OpenedFile> gone;
+            {
+                std::lock_guard<std::mutex> l(d->mu);
+                if (d->cur && !d->cur->dead && d->cur->hadFiles) inst = d->cur;
+            }
+            if (inst) {
+                inst->killedByHost = true;
+                inst->killedAt = Clock::now();
+                killEngine(inst->proc);
+                for (int k = 0; k < 500; ++k) {
+                    {
+                        std::lock_guard<std::mutex> l(d->mu);
+                        if (inst->dead) break;
+                    }
+                    std::this_thread::sleep_for(std::chrono::milliseconds(10));
+                }
+            }
+            {
+                std::lock_guard<std::mutex> l(d->mu);
+                for (auto& [path, rec] : d->files) gone.push_back(rec.f);
+                d->files.clear();
+            }
+            for (auto& f : gone) closeOpened(f);
+            Json r = Json::object();
+            r.setB("ok", true).setB("engineEnded", inst != nullptr);
+            r.setU("filesClosed", gone.size());
+            done(r.dump());
+        });
+        return;
+    }
     if (op == "open") {
         std::string path = in.str("path");
         bool create = flag("create");

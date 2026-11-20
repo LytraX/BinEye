@@ -349,6 +349,11 @@ class Documents {
         useDocStore.getState().set({ hostMatch: match });
         return;
       }
+      // The desktop: what a page before this one held goes first (a reload left its documents
+      // open in the engine; HOST.md, "A page's start"). A host before 119 doesn't know the op
+      if (this.host === 'desktop') {
+        await docFile(globalThis, { op: 'page' }).catch(() => undefined);
+      }
       await this.restore();
     });
   }
@@ -466,12 +471,17 @@ class Documents {
     }
   }
 
-  private async closeContainer(c: Container | null): Promise<void> {
+  /**
+   * Closes a container and its file, unless `keepFile` is that file: the desktop's host answers a
+   * second open of a file it holds with the same file id, so the container that replaces this one
+   * may read the same file (an Open of the document already open)
+   */
+  private async closeContainer(c: Container | null, keepFile?: string): Promise<void> {
     if (!c) return;
     const client = await this.client();
     try {
       await client.docClose(c.doc);
-      await client.closeFile(c.file);
+      if (c.file !== keepFile) await client.closeFile(c.file);
     } catch (error) {
       console.warn('bitsmixer: closing a container', error);
     }
@@ -1122,8 +1132,10 @@ class Documents {
         await this.persistNow();
         await this.dropReopen();
         await this.leaveWork();
-        await this.closeContainer(this.work);
-        await this.closeContainer(this.base);
+        await this.closeContainer(this.work, String(r.file));
+        // The document open already (the session's file reopened at start, then the same file by
+        // the command line): the new container reads the same file id, which stays open
+        await this.closeContainer(this.base, String(r.file));
         this.work = null;
         this.homes.clear();
         this.base = { doc, file: String(r.file), writable: r.writable === true };

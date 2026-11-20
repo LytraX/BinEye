@@ -64,6 +64,8 @@ public:
     // Where the working copies of documents live: <app data>/bitsmixer/work (task 112)
     void setWorkDir(const std::string& utf8Dir);
     // A document file operation from the page (__bmDocFile, HOST.md "Documents"):
+    //   { op: "page" }                  a page starts: the engine the page before it used ends
+    //                                   (when it was given files) and the host's handles close
     //   { op: "open", path, create? }   an approved path, for a container
     //   { op: "work", doc, create? }    the working copy of document `doc`
     //   { op: "workList" }              the working copies left, with their notes
