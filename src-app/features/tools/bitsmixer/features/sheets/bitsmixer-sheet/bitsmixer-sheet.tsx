@@ -21,7 +21,7 @@ import type { ConnectionState } from '@features/node-canvas/canvas/connection-st
 import { NodeCanvasMinimap } from '@features/node-canvas/minimap/node-canvas-minimap';
 import { ViewControls, ZoomChip } from '@features/node-canvas/ui/view-controls';
 import type { MinimapNodes } from '@features/node-canvas/minimap/use-node-canvas-minimap';
-import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { onBeforeLoad, useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useBmSettings } from '@/bitsmixer/stores/bm-settings';
 import type { BmUiNode } from '@/bitsmixer/stores/types';
 import { OpNode } from '@/bitsmixer/features/nodes/op-node';
@@ -120,22 +120,29 @@ export function BitsMixerSheet() {
   const hoveredPortKey = useSheetStore(s => s.hoveredPortKey);
   const spacePressed = useSheetStore(s => s.spacePressed);
   const settledZoom = useSheetStore(s => s.viewport.zoom);
+  /** Another sheet shown (a tab, an Open): its nodes are drawn afresh, as node ids repeat */
+  const loads = useSheetStore(s => s.loads);
   const dragLock = useBmSettings(s => s.sheet.dragLock);
 
   const zIndexes = useMemo(() => new Map(zStack.map((id, i) => [id, i])), [zStack]);
   const activePortKey =
     hoveredPortKey !== null && edgesByReceiver(edges).has(hoveredPortKey) ? hoveredPortKey : null;
 
-  // The store holds the viewport across visits; the engine holds the live one
+  // The store holds the viewport across visits; the engine holds the live one. A sheet leaving
+  // (another tab, an Open) takes its viewport first, so a commit due later never lands on the next
   useLayoutEffect(() => {
-    const { viewport } = useSheetStore.getState();
-    engine.setViewport(viewport, { commit: false });
     engine.onViewportCommit = v => useSheetStore.getState().setViewport(v);
+    const off = onBeforeLoad(() => engine.flushViewportCommit());
     return () => {
+      off();
       engine.flushViewportCommit();
       engine.onViewportCommit = null;
     };
   }, [engine]);
+  // Each sheet shown at its own viewport
+  useLayoutEffect(() => {
+    engine.setViewport(useSheetStore.getState().viewport, { commit: false });
+  }, [engine, loads]);
 
   const handleDelete = useCallback((e: React.MouseEvent, nodeId: string) => {
     e.stopPropagation();
@@ -146,6 +153,7 @@ export function BitsMixerSheet() {
   }, []);
 
   const renderNode = (node: BmUiNode, handlers: NodeCanvasHandlers) => {
+    const key = `${loads}:${node.id}`;
     const common = {
       spacePressed,
       hoveredPointId: hoveredPortKey,
@@ -161,17 +169,17 @@ export function BitsMixerSheet() {
     };
     switch (node.kind) {
       case 'op':
-        return <OpNode key={node.id} {...common} node={node} />;
+        return <OpNode key={key} {...common} node={node} />;
       case 'file':
-        return <FileNode key={node.id} {...common} node={node} />;
+        return <FileNode key={key} {...common} node={node} />;
       case 'input':
-        return <InputNode key={node.id} {...common} node={node} />;
+        return <InputNode key={key} {...common} node={node} />;
       case 'opaque':
-        return <OpaqueFrame key={node.id} {...common} node={node} />;
+        return <OpaqueFrame key={key} {...common} node={node} />;
       case 'monitor.hex':
-        return <HexMonitorNode key={node.id} {...common} node={node} />;
+        return <HexMonitorNode key={key} {...common} node={node} />;
       case 'monitor.text':
-        return <TextMonitorNode key={node.id} {...common} node={node} />;
+        return <TextMonitorNode key={key} {...common} node={node} />;
     }
   };
 

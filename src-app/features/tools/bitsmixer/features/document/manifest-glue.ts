@@ -1,8 +1,9 @@
 /**
  * The sheet and its sources as a manifest, and back (DOCUMENT.md, "The manifest"). Pure.
  *
- * - The app shows a document's first sheet; the others, the manifest's unknown fields and every
- *   node and source this build doesn't know are kept as they were read, and written back.
+ * - Every sheet is read and written, in the manifest's order, and the active one (`activeSheet`,
+ *   task 119); the manifest's unknown fields and every node and source this build doesn't know
+ *   are kept as they were read, and written back.
  * - A node's unknown fields ride along in its `extra`; an opaque node is its raw object.
  * - Sources are written in the order they were read, new ones after.
  */
@@ -16,7 +17,7 @@ import type {
 } from '@shared/format/bitsmixer/manifest';
 import { isKnownNodeDoc } from '@shared/format/bitsmixer/manifest';
 import type { BmParam } from '@shared/bitsmixer/client/types';
-import type { LoadedSheet } from '@/bitsmixer/stores/sheet-store';
+import type { DocSheet } from '@/bitsmixer/stores/sheets-store';
 import type { BmUiNode, BytesForm } from '@/bitsmixer/stores/types';
 import { specOf } from '@/bitsmixer/engine/ops';
 
@@ -183,62 +184,90 @@ export function nodeToDoc(n: BmUiNode): NodeDoc {
 }
 
 export interface ReadDocument {
-  sheet: LoadedSheet;
+  /** Every sheet, in the manifest's order (at least one) */
+  sheets: DocSheet[];
+  /** The sheet to show: the manifest's `activeSheet` when it names one, else the first */
+  activeSheet: string;
   sources: SourceDoc[];
 }
 
-/** The sheet the app shows (the first) and every source */
-export function fromManifest(m: ManifestDoc): ReadDocument {
-  const first = m.sheets[0];
-  if (!first) {
-    return {
-      sheet: { nodes: [], edges: [], viewport: { x: 0, y: 0, zoom: 1 }, hideSpeedNotes: false },
-      sources: m.sources,
-    };
-  }
+/** A manifest sheet as the app's */
+export function sheetFromDoc(doc: SheetDoc): DocSheet {
   return {
-    sheet: {
-      // A source node saved without a source (an empty File node) reads as one again
-      nodes: first.nodes.map(n =>
-        (n as Record<string, unknown>).type === 'source' && !(n as Record<string, unknown>).source
-          ? { id: n.id, x: n.x, y: n.y, kind: 'file' as const, source: null }
-          : nodeFromDoc(n)
-      ),
-      edges: first.edges.map(e => ({
-        from: { node: e.from.node, port: e.from.port },
-        to: { node: e.to.node, port: e.to.port },
-      })),
-      viewport: { x: first.pan.x, y: first.pan.y, zoom: first.zoom },
-      hideSpeedNotes: first.hideSpeedNotes ?? false,
-    },
-    sources: m.sources,
+    id: doc.id,
+    displayName: doc.displayName,
+    // A source node saved without a source (an empty File node) reads as one again
+    nodes: doc.nodes.map(n =>
+      (n as Record<string, unknown>).type === 'source' && !(n as Record<string, unknown>).source
+        ? { id: n.id, x: n.x, y: n.y, kind: 'file' as const, source: null }
+        : nodeFromDoc(n)
+    ),
+    edges: doc.edges.map(e => ({
+      from: { node: e.from.node, port: e.from.port },
+      to: { node: e.to.node, port: e.to.port },
+    })),
+    viewport: { x: doc.pan.x, y: doc.pan.y, zoom: doc.zoom },
+    hideSpeedNotes: doc.hideSpeedNotes ?? false,
   };
 }
 
-/**
- * The manifest of the sheet and its sources, on top of `base` (the manifest read or last
- * written): its other sheets, unknown fields and opaque parts stay
- */
-export function toManifest(
-  base: ManifestDoc,
-  sheet: LoadedSheet,
-  sources: SourceDoc[]
-): ManifestDoc {
-  const [first, ...rest] = base.sheets;
-  const firstDoc: SheetDoc = {
-    ...(first ?? {}),
-    id: first?.id ?? 'sheet-1',
-    displayName: first?.displayName ?? 'Sheet 1',
+/** Every sheet, the one to show, and every source */
+export function fromManifest(m: ManifestDoc): ReadDocument {
+  const sheets = m.sheets.map(sheetFromDoc);
+  if (sheets.length === 0) {
+    sheets.push({
+      id: 'sheet-1',
+      displayName: 'Sheet 1',
+      nodes: [],
+      edges: [],
+      viewport: { x: 0, y: 0, zoom: 1 },
+      hideSpeedNotes: false,
+    });
+  }
+  const named = typeof m.activeSheet === 'string' ? m.activeSheet : null;
+  const activeSheet = sheets.some(s => s.id === named) ? (named as string) : sheets[0].id;
+  return { sheets, activeSheet, sources: m.sources };
+}
+
+/** The app's sheet as the manifest's, on top of the sheet read (its unknown fields stay) */
+export function sheetToDoc(sheet: DocSheet, base: SheetDoc | undefined): SheetDoc {
+  return {
+    ...(base ?? {}),
+    id: sheet.id,
+    displayName: sheet.displayName,
     zoom: sheet.viewport.zoom,
-    pan: { ...(first?.pan ?? {}), x: sheet.viewport.x, y: sheet.viewport.y },
+    pan: { ...(base?.pan ?? {}), x: sheet.viewport.x, y: sheet.viewport.y },
     nodes: sheet.nodes.map(nodeToDoc),
     edges: sheet.edges.map(e => ({
       from: { node: e.from.node, port: e.from.port },
       to: { node: e.to.node, port: e.to.port },
     })),
-    ...(sheet.hideSpeedNotes || first?.hideSpeedNotes !== undefined
+    ...(sheet.hideSpeedNotes || base?.hideSpeedNotes !== undefined
       ? { hideSpeedNotes: sheet.hideSpeedNotes }
       : {}),
   };
-  return { ...base, sheets: [firstDoc, ...rest], sources };
+}
+
+/**
+ * The manifest of the sheets and their sources, on top of `base` (the manifest read or last
+ * written): each sheet's unknown fields are kept from the sheet of the same id, and the
+ * document's own. The sheets are written in the tabs' order; a sheet closed is gone. The active
+ * sheet is written when it isn't the first (or the manifest had it): a document showing its first
+ * sheet is written as before 119.
+ */
+export function toManifest(
+  base: ManifestDoc,
+  sheets: DocSheet[],
+  activeSheet: string,
+  sources: SourceDoc[]
+): ManifestDoc {
+  const byId = new Map(base.sheets.map(s => [s.id, s]));
+  const { activeSheet: _was, ...rest } = base;
+  void _was;
+  return {
+    ...rest,
+    sheets: sheets.map(s => sheetToDoc(s, byId.get(s.id))),
+    ...(activeSheet !== sheets[0]?.id || base.activeSheet !== undefined ? { activeSheet } : {}),
+    sources,
+  };
 }

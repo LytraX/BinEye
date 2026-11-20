@@ -29,6 +29,8 @@ export class GraphSync {
   private refusedOnce = new Set<string>();
   private disposed = false;
   private retryMs = 50;
+  /** The next send is a `load` of the whole graph, not edits (another sheet shown) */
+  private reloadWanted = false;
 
   constructor(
     private readonly client: () => Promise<BmClient>,
@@ -39,6 +41,16 @@ export class GraphSync {
   update(graph: BmGraph): void {
     this.wanted = graph;
     void this.pump();
+  }
+
+  /**
+   * Another graph altogether (another sheet shown, task 119): sent as a `load`, not as edits from
+   * the graph the engine has. Edits of the old one still waiting aren't sent
+   */
+  reload(graph: BmGraph): void {
+    this.reloadWanted = true;
+    this.refusedOnce.clear();
+    this.update(graph);
   }
 
   /** The graph the engine has (null before the first load) */
@@ -58,7 +70,8 @@ export class GraphSync {
         const client = await this.client();
         if (this.disposed) return;
         const target = this.wanted;
-        if (!this.sent) {
+        if (!this.sent || this.reloadWanted) {
+          this.reloadWanted = false;
           const generation = await client.load(target);
           this.sent = target;
           if (this.wanted === target) {
@@ -76,6 +89,8 @@ export class GraphSync {
         }
         let generation = client.generation;
         for (const edit of edits) {
+          // Another graph to load: the rest of these edits are of the old one
+          if (this.reloadWanted) break;
           try {
             generation = await client.edit(edit);
             this.sent = applyEdit(this.sent, edit);

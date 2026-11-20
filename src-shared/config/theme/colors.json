@@ -179,6 +179,10 @@
         "background": {
           "dark": "#2e333d",
           "light": "#fff"
+        },
+        "accent": {
+          "dark": "#0e435d",
+          "light": "#fff"
         }
       },
       "nodes": {

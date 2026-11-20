@@ -69,12 +69,12 @@ describe('TextField', () => {
     // Red at once, while typing; the length chip counts against the need
     expect(editor()).toHaveAttribute('aria-invalid', 'true');
     expect(length().textContent).toBe('3 / 4');
-    expect(onDraft).toHaveBeenLastCalledWith('3 characters; it needs 4');
+    expect(onDraft).toHaveBeenLastCalledWith('3 characters; it needs 4', 'ABC');
     fireEvent.keyDown(editor() as HTMLTextAreaElement, { key: 'Enter' });
     expect(onChange).not.toHaveBeenCalled();
     expect(view()).toHaveAttribute('aria-invalid', 'true');
     expect(view().textContent).toBe('ABC');
-    expect(onDraft).toHaveBeenLastCalledWith('3 characters; it needs 4');
+    expect(onDraft).toHaveBeenLastCalledWith('3 characters; it needs 4', 'ABC');
     // Editing again starts from the draft; a right value is sent and the draft goes
     fireEvent.click(view());
     expect(editor()?.value).toBe('ABC');
@@ -82,7 +82,43 @@ describe('TextField', () => {
     expect(editor()).toHaveAttribute('aria-invalid', 'false');
     fireEvent.keyDown(editor() as HTMLTextAreaElement, { key: 'Enter' });
     expect(onChange).toHaveBeenCalledWith('WXYZ');
-    expect(onDraft).toHaveBeenLastCalledWith(null);
+    expect(onDraft).toHaveBeenLastCalledWith(null, null);
+  });
+
+  it('starts from a draft given (its sheet shown again), until the value changes', () => {
+    const onDraft = jest.fn();
+    const { rerender } = render(
+      <TextField
+        value="ABCD"
+        label="Custom alphabet"
+        check={fourChars}
+        lines={false}
+        onChange={jest.fn()}
+        onDraft={onDraft}
+        initialDraft="ABC"
+      />
+    );
+    expect(view().textContent).toBe('ABC');
+    expect(view()).toHaveAttribute('aria-invalid', 'true');
+    expect(onDraft).toHaveBeenLastCalledWith('3 characters; it needs 4', 'ABC');
+    // Editing starts from it
+    fireEvent.click(view());
+    expect(editor()?.value).toBe('ABC');
+    fireEvent.keyDown(editor() as HTMLTextAreaElement, { key: 'Enter' });
+    // A new value from outside: the draft goes
+    rerender(
+      <TextField
+        value="WXYZ"
+        label="Custom alphabet"
+        check={fourChars}
+        lines={false}
+        onChange={jest.fn()}
+        onDraft={onDraft}
+        initialDraft="ABC"
+      />
+    );
+    expect(view().textContent).toBe('WXYZ');
+    expect(onDraft).toHaveBeenLastCalledWith(null, null);
   });
 
   it('Escape drops a draft: the value is back', () => {
@@ -105,7 +141,7 @@ describe('TextField', () => {
     fireEvent.keyDown(editor() as HTMLTextAreaElement, { key: 'Escape' });
     expect(view().textContent).toBe('ABCD');
     expect(view()).toHaveAttribute('aria-invalid', 'false');
-    expect(onDraft).toHaveBeenLastCalledWith(null);
+    expect(onDraft).toHaveBeenLastCalledWith(null, null);
   });
 
   it('a one-line field has no Lines chip and refuses a line break: red, not sent', () => {

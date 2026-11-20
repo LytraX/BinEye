@@ -1,10 +1,12 @@
 /**
  * The handle the browser and desktop checks drive BitsMixer through (task 111's scripts): the
  * stores, the runtime, the client and the document (task 112), VS Code's pick and the private
- * file system's folders (task 113), on `window.__bitsmixer`. Only in a dev build, or when
+ * file system's folders (task 113), the sheets and the drafts (task 119), on `window.__bitsmixer`. Only in a dev build, or when
  * `localStorage['bineye.e2e']` is `1` (a test profile sets it), never for users otherwise.
  */
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
+import { useParamDrafts } from '@/bitsmixer/stores/param-drafts';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { engineClient, engineTransport } from '@/bitsmixer/engine/engine-client';
@@ -31,6 +33,8 @@ export function installE2eHandle(): void {
   if (!wanted()) return;
   (window as unknown as { __bitsmixer: unknown }).__bitsmixer = {
     useSheetStore,
+    useSheetsStore,
+    useParamDrafts,
     useEngineStore,
     runtime,
     engineClient,

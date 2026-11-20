@@ -58,8 +58,16 @@ export interface EdgeFieldProps {
   chips: (state: EdgeFieldState) => React.ReactNode;
   /** A confirmed text the check passes, when it differs from the value */
   onConfirm: (text: string) => void;
-  /** The problem of the text the field holds in place of the value (a draft, or one typed), or null */
-  onDraft?: (problem: string | null) => void;
+  /**
+   * The problem of the text the field holds in place of the value (a draft, or one typed), and that
+   * text; null and null when it holds none
+   */
+  onDraft?: (problem: string | null, text: string | null) => void;
+  /**
+   * A draft to start from (a field drawn again: its sheet shown again, task 119): held as a draft
+   * confirmed is, until the value changes or the user edits it
+   */
+  initialDraft?: string | null;
   /** Data attributes for the frame (tests, scripts) */
   frameProps?: Record<`data-${string}`, string | boolean | undefined>;
 }
@@ -108,13 +116,16 @@ export function EdgeField({
   chips,
   onConfirm,
   onDraft,
+  initialDraft = null,
   frameProps,
 }: EdgeFieldProps) {
   const [editing, setEditing] = useState(false);
   const [multiline, setMultiline] = useState(false);
   const [typed, setTyped] = useState('');
   /** A confirmed text with a problem: shown, red, not sent */
-  const [draft, setDraft] = useState<string | null>(null);
+  const [draft, setDraft] = useState<string | null>(
+    initialDraft !== null && initialDraft !== text ? initialDraft : null
+  );
   const viewRef = useRef<HTMLDivElement>(null);
   const editorRef = useRef<HTMLTextAreaElement>(null);
   /** Where the caret goes once the editor is there */
@@ -122,15 +133,22 @@ export function EdgeField({
   /** The editor is leaving by a key (Enter, Escape): its blur does nothing more */
   const leavingRef = useRef(false);
 
-  // The value changed from outside (an undo, another control): a draft of the old one goes
-  useEffect(() => setDraft(null), [text]);
+  // The value changed from outside (an undo, another control): a draft of the old one goes. Not at
+  // the first draw: a draft given to start from stays
+  const textRef = useRef(text);
+  useEffect(() => {
+    if (textRef.current === text) return;
+    textRef.current = text;
+    setDraft(null);
+  }, [text]);
 
   const shown = editing ? typed : (draft ?? text);
   const problem = check?.(shown) ?? null;
   // A text with a problem held in place of the value: the node says what its output still uses
   const heldProblem = shown !== text ? problem : null;
-  useEffect(() => onDraft?.(heldProblem), [heldProblem, onDraft]);
-  useEffect(() => () => onDraft?.(null), [onDraft]);
+  const heldText = heldProblem !== null ? shown : null;
+  useEffect(() => onDraft?.(heldProblem, heldText), [heldProblem, heldText, onDraft]);
+  useEffect(() => () => onDraft?.(null, null), [onDraft]);
 
   const begin = useCallback(
     (caret: number | null, inLines: boolean) => {

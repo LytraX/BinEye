@@ -59,9 +59,16 @@ function manifest(): ManifestDoc {
   return r.manifest;
 }
 
-describe('the sheet and its manifest', () => {
+function parsed(text: string): ManifestDoc {
+  const r = parseManifest(text);
+  if (!r.success) throw new Error(JSON.stringify(r.error));
+  return r.manifest;
+}
+
+describe('the sheets and their manifest', () => {
   it('reads every kind into the sheet', () => {
-    const { sheet, sources } = fromManifest(manifest());
+    const { sheets, sources } = fromManifest(manifest());
+    const sheet = sheets[0];
     expect(sheet.nodes.map(n => n.kind)).toEqual([
       'file',
       'op',
@@ -78,17 +85,18 @@ describe('the sheet and its manifest', () => {
 
   it('writes back what it read: unknown fields, the other sheet, opaque parts', () => {
     const m = manifest();
-    const { sheet, sources } = fromManifest(m);
-    const again = toManifest(m, sheet, sources);
+    const { sheets, activeSheet, sources } = fromManifest(m);
+    const again = toManifest(m, sheets, activeSheet, sources);
     expect(JSON.parse(serializeManifest(again))).toEqual(JSON.parse(serializeManifest(m)));
   });
 
   it('a moved node and a new viewport are written', () => {
     const m = manifest();
-    const { sheet, sources } = fromManifest(m);
+    const { sheets, activeSheet, sources } = fromManifest(m);
+    const sheet = sheets[0];
     sheet.nodes[4] = { ...sheet.nodes[4], x: 1234 };
     sheet.viewport = { x: 1, y: 2, zoom: 3 };
-    const out = toManifest(m, sheet, sources);
+    const out = toManifest(m, sheets, activeSheet, sources);
     expect(out.sheets[0].nodes[4]).toMatchObject({
       id: 'n5',
       type: 'monitor',
@@ -124,7 +132,8 @@ describe('the sheet and its manifest', () => {
         height: 200,
       } as never
     );
-    const { sheet, sources } = fromManifest(m);
+    const { sheets, activeSheet, sources } = fromManifest(m);
+    const sheet = sheets[0];
     expect(sheet.nodes[6]).toMatchObject({
       kind: 'monitor.text',
       encoding: 'windows-1253',
@@ -132,10 +141,145 @@ describe('the sheet and its manifest', () => {
       extra: { later: true },
     });
     expect(sheet.nodes[7]).toMatchObject({ kind: 'monitor.text', encoding: 'utf-8' });
-    const out = toManifest(m, sheet, sources);
+    const out = toManifest(m, sheets, activeSheet, sources);
     expect(out.sheets[0].nodes[6]).toEqual(m.sheets[0].nodes[6]);
     // UTF-8, the default, isn't written
     expect(out.sheets[0].nodes[7]).not.toHaveProperty('encoding');
     expect(parseManifest(serializeManifest(out)).success).toBe(true);
+  });
+
+  it('reads and writes three sheets: their names, their order, the active one (task 119)', () => {
+    const m = manifest();
+    m.sheets.push({
+      id: 'sheet-7',
+      displayName: 'Keys',
+      zoom: 2,
+      pan: { x: 5, y: 6 },
+      nodes: [{ id: 'n1', type: 'input', x: 0, y: 0, source: 'src-2' }],
+      edges: [],
+    } as never);
+    const read = fromManifest(m);
+    expect(read.sheets.map(s => [s.id, s.displayName])).toEqual([
+      ['sheet-1', 'Sheet 1'],
+      ['sheet-2', 'Other'],
+      ['sheet-7', 'Keys'],
+    ]);
+    expect(read.activeSheet).toBe('sheet-1');
+    expect(read.sheets[2].viewport).toEqual({ x: 5, y: 6, zoom: 2 });
+    // Renamed, reordered, the renamed one (now second) shown: written so, and read back so
+    const [a, b, c] = read.sheets;
+    const out = toManifest(m, [c, { ...a, displayName: 'Cipher' }, b], 'sheet-1', read.sources);
+    const text = serializeManifest(out);
+    const again = fromManifest(parsed(text));
+    expect(again.sheets.map(s => [s.id, s.displayName])).toEqual([
+      ['sheet-7', 'Keys'],
+      ['sheet-1', 'Cipher'],
+      ['sheet-2', 'Other'],
+    ]);
+    expect(again.activeSheet).toBe('sheet-1');
+    expect(JSON.parse(text).activeSheet).toBe('sheet-1');
+    // Each sheet keeps its own nodes, its viewport and its unknown fields
+    expect(again.sheets[0].nodes.map(n => n.id)).toEqual(['n1']);
+    expect(again.sheets[0].viewport).toEqual({ x: 5, y: 6, zoom: 2 });
+    expect(again.sheets[1].viewport).toEqual({ x: 10, y: -20, zoom: 0.75 });
+    expect(parsed(text).sheets[1]).toMatchObject({ sheetFuture: 'kept' });
+    // A sheet closed is gone from the file
+    const two = toManifest(m, [a, c], 'sheet-1', read.sources);
+    expect(two.sheets.map(s => s.id)).toEqual(['sheet-1', 'sheet-7']);
+  });
+
+  it('an active sheet that names no sheet, or isn’t a string, shows the first', () => {
+    const m = manifest();
+    expect(fromManifest({ ...m, activeSheet: 'sheet-9' }).activeSheet).toBe('sheet-1');
+    expect(fromManifest({ ...m, activeSheet: 3 }).activeSheet).toBe('sheet-1');
+    expect(fromManifest({ ...m, activeSheet: 'sheet-2' }).activeSheet).toBe('sheet-2');
+  });
+
+  it('a document showing its first sheet is written without activeSheet, as before 119', () => {
+    const m = manifest();
+    const read = fromManifest(m);
+    expect(toManifest(m, read.sheets, 'sheet-1', read.sources)).not.toHaveProperty('activeSheet');
+    // Once the file has it, it's kept up to date
+    const had = { ...m, activeSheet: 'sheet-2' };
+    expect(toManifest(had, read.sheets, 'sheet-1', read.sources).activeSheet).toBe('sheet-1');
+  });
+
+  it('an unknown field in a sheet survives a save, after its sheet changed (task 119)', () => {
+    const m = manifest();
+    (m.sheets[1] as Record<string, unknown>).later = { kept: [1, 2] };
+    const read = fromManifest(m);
+    read.sheets[1] = {
+      ...read.sheets[1],
+      displayName: 'Renamed',
+      viewport: { x: 9, y: 9, zoom: 1 },
+    };
+    const out = parsed(serializeManifest(toManifest(m, read.sheets, 'sheet-2', read.sources)));
+    expect(out.sheets[1]).toMatchObject({
+      displayName: 'Renamed',
+      pan: { x: 9, y: 9 },
+      later: { kept: [1, 2] },
+    });
+  });
+
+  it('a file of task 117 (one sheet, no activeSheet) opens with its one sheet', () => {
+    // The manifest of 117's aes-117.bitsmixer.bineye as it was written (the values shortened)
+    const text = JSON.stringify({
+      tool: 'bitsmixer',
+      version: 1,
+      id: 'doc-40aa64c4f7c44b37882e493f2d036236',
+      sheets: [
+        {
+          id: 'sheet-1',
+          displayName: 'Sheet 1',
+          zoom: 1,
+          pan: { x: 0, y: 0 },
+          nodes: [
+            { id: 'n1', type: 'input', x: 40, y: 40, source: 'src-1' },
+            { id: 'n2', type: 'input', x: 80, y: 310, source: 'src-2' },
+            {
+              id: 'n3',
+              type: 'op',
+              x: 720,
+              y: 60,
+              op: AES,
+              opVersion: 2,
+              params: {
+                key: { hex: '' },
+                iv: { hex: '000102030405060708090a0b0c0d0e0f' },
+                padding: 'none',
+              },
+            },
+            {
+              id: 'n4',
+              type: 'monitor',
+              monitorType: 'hex',
+              x: 720,
+              y: 360,
+              width: 560,
+              height: 320,
+            },
+          ],
+          edges: [
+            { from: { node: 'n1', port: 'out' }, to: { node: 'n3', port: 'in' } },
+            { from: { node: 'n2', port: 'out' }, to: { node: 'n3', port: 'key' } },
+            { from: { node: 'n3', port: 'out' }, to: { node: 'n4', port: 'in' } },
+          ],
+        },
+      ],
+      sources: [
+        { id: 'src-1', kind: 'data', kindVersion: 1, mode: 'inline', form: 'hex', value: 'f58c' },
+        { id: 'src-2', kind: 'data', kindVersion: 1, mode: 'inline', form: 'hex', value: '603d' },
+      ],
+      masking: { algorithm: 'splitmix64-xor-v1', embedded: true },
+    });
+    const m = parsed(text);
+    const read = fromManifest(m);
+    expect(read.sheets).toHaveLength(1);
+    expect(read.activeSheet).toBe('sheet-1');
+    expect(read.sheets[0]).toMatchObject({ id: 'sheet-1', displayName: 'Sheet 1' });
+    expect(read.sheets[0].nodes.map(n => n.kind)).toEqual(['input', 'input', 'op', 'monitor.hex']);
+    // Written again as it was: no activeSheet, nothing else changed
+    const out = toManifest(m, read.sheets, read.activeSheet, read.sources);
+    expect(JSON.parse(serializeManifest(out))).toEqual(JSON.parse(text));
   });
 });

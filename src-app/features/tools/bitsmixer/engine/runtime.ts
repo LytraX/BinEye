@@ -1,7 +1,8 @@
 /**
  * BitsMixer's runtime (UI.md, "The runtime"): one per app, started when the tool first mounts.
  *
- * - The sheet's graph goes to the engine through the glue (GraphSync) after every change.
+ * - The sheet's graph goes to the engine through the glue (GraphSync) after every change; another
+ *   sheet shown (a tab, an Open) is a `load` of its graph (task 119).
  * - The client's status events fill the engine store (`mergeStatus`).
  * - Each node's result strip is one 64 KB window at offset 0 (bitsmixer-nodes.md 4.1), asked
  *   again after every sync (an unchanged node is a cache hit), and when a node whose size was
@@ -96,7 +97,18 @@ class Runtime {
         this.sync?.update(graph);
       }
     };
+    let loads = useSheetStore.getState().loads;
     useSheetStore.subscribe(state => {
+      if (state.loads !== loads) {
+        // Another sheet (a tab, an Open): the engine loads its graph, and what it said about the
+        // nodes of the one before goes, as node ids repeat between sheets (task 119)
+        loads = state.loads;
+        last = { nodes: state.nodes, edges: state.edges };
+        lastGraph = projectGraph(last);
+        this.forgetNodes();
+        this.sync?.reload(lastGraph);
+        return;
+      }
       if (state.nodes === last.nodes && state.edges === last.edges) return;
       last = { nodes: state.nodes, edges: state.edges };
       useEngineStore.getState().prune(new Set(state.nodes.map(n => n.id)));
@@ -119,6 +131,16 @@ class Runtime {
       client.on(e => this.onClientEvent(e));
     }
     return this.client;
+  }
+
+  /** Another sheet is shown: the strips asked for the one before are cancelled, its results go */
+  private forgetNodes(): void {
+    for (const r of this.strips.values()) r.cancel();
+    this.strips.clear();
+    for (const t of this.retryTimers.values()) clearTimeout(t);
+    this.retryTimers.clear();
+    this.sizeAsked.clear();
+    useEngineStore.getState().forgetNodes();
   }
 
   /** A change upstream of a cancelled node is a Run (4.5: typing upstream runs again) */

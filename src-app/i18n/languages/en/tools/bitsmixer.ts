@@ -399,4 +399,11 @@ export default {
     resetZoom: 'Reset Zoom',
     centerFit: 'Center & Fit',
   },
+  // The sheet tabs (task 119)
+  sheets: {
+    closeTitle: 'Close the sheet',
+    close_other: 'Close {{name}}? Its {{count}} nodes go with it.',
+    close_one: 'Close {{name}}? Its node goes with it.',
+    closeConfirm: 'Close',
+  },
 };

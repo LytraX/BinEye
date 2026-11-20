@@ -79,9 +79,15 @@ const ParamRowComponent = forwardRef<HTMLDivElement, ParamRowProps>(function Par
   );
   const hint = useCallback(() => opText(opId, `params.${param.id}.tooltip`), [opId, param.id]);
   const { t } = useTranslation();
+  // The sheet this row is drawn for: once another is shown (a tab, an Open), the field's last
+  // words (its unmount) are about a sheet that keeps its drafts elsewhere (sheets-store.ts)
+  const loads = useSheetStore(s => s.loads);
   const onDraft = useCallback(
-    (problem: string | null) => useParamDrafts.getState().setDraft(nodeId, param.id, problem),
-    [nodeId, param.id]
+    (problem: string | null, text: string | null) => {
+      if (useSheetStore.getState().loads !== loads) return;
+      useParamDrafts.getState().setDraft(nodeId, param.id, problem, text);
+    },
+    [loads, nodeId, param.id]
   );
   const wired = wiredFrom !== null;
   const enumValue = typeof value === 'string' ? value : '';
@@ -187,6 +193,7 @@ const ParamRowComponent = forwardRef<HTMLDivElement, ParamRowProps>(function Par
           need={rule?.size}
           placeholder={rule ? t('controls.textField.characters', { count: rule.size }) : undefined}
           onDraft={onDraft}
+          initialDraft={useParamDrafts.getState().texts[nodeId]?.[param.id] ?? null}
           check={
             rule
               ? text => {

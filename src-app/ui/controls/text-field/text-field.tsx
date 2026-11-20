@@ -23,8 +23,13 @@ export interface TextFieldProps {
   placeholder?: string;
   disabled?: boolean;
   onChange: (value: string) => void;
-  /** The problem of a text the field holds in place of the value, or null (the node's status) */
-  onDraft?: (problem: string | null) => void;
+  /**
+   * The problem of a text the field holds in place of the value, and the text; nulls when none (the
+   * node's status)
+   */
+  onDraft?: (problem: string | null, text: string | null) => void;
+  /** A draft to start from (the field drawn again) */
+  initialDraft?: string | null;
 }
 
 /** The most characters the field draws at rest; a longer value ends in an ellipsis */
@@ -71,6 +76,7 @@ export const TextField: React.FC<TextFieldProps> = ({
   disabled = false,
   onChange,
   onDraft,
+  initialDraft,
 }) => {
   const { t } = useTranslation();
   const fullCheck = useCallback(
@@ -97,6 +103,7 @@ export const TextField: React.FC<TextFieldProps> = ({
       className={styles.text}
       onConfirm={onChange}
       onDraft={onDraft}
+      initialDraft={initialDraft}
       frameProps={{ 'data-bm-text-field': true }}
       chips={state => {
         const length = Array.from(state.text).length;

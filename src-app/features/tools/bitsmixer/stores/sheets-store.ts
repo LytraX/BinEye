@@ -1,0 +1,279 @@
+/**
+ * The document's sheets (task 119; UI.md, "Sheets"): the tabs in the manifest's order, the active
+ * one, and every other sheet as it was left.
+ *
+ * - **The active sheet lives in `sheet-store.ts`,** as before: the canvas, the nodes and the glue
+ *   read and change it there, and nothing about them knows there are other sheets.
+ * - **A sheet not shown is held here** (`held`): its nodes and edges, its viewport, its order of
+ *   nodes, its next node id, and its parameters' drafts. Switching tabs puts the active sheet's
+ *   state here and the chosen one's into the sheet store (its `load`), so each sheet comes back as
+ *   it was left.
+ * - **The engine has only the active sheet's graph:** a switch is a `load` of the chosen one
+ *   (runtime.ts). A hidden sheet computes nothing.
+ * - **Sources are the document's:** a source read by a node of any sheet stays. Closing a sheet
+ *   drops the sources only it read, as removing their node would.
+ */
+import { create } from 'zustand';
+import {
+  flushShownSheet,
+  nextNodeId,
+  readsSource,
+  setOtherSheetsReader,
+  useSheetStore,
+  type LoadedSheet,
+  type ShownSheet,
+} from './sheet-store';
+import { EMPTY_DRAFTS, useParamDrafts, type DraftsSnapshot } from './param-drafts';
+import { useSourceStore } from './source-store';
+import type { BmUiNode } from './types';
+
+/** A sheet of the document: its id, its name, and what it holds */
+export interface DocSheet extends LoadedSheet {
+  id: string;
+  displayName: string;
+}
+
+export interface SheetTab {
+  id: string;
+  displayName: string;
+}
+
+/** A sheet not shown, as it was left */
+export interface HeldSheet extends Required<ShownSheet> {
+  drafts: DraftsSnapshot;
+}
+
+export interface SheetsState {
+  /** The tabs, in the document's order */
+  tabs: SheetTab[];
+  /** The sheet shown (in sheet-store.ts) */
+  activeId: string;
+  /** Every other sheet */
+  held: Record<string, HeldSheet>;
+
+  /** Shows a sheet; the one shown is held as it is */
+  select(id: string): void;
+  /** A new empty sheet after the others, shown; its id */
+  add(): string;
+  /** Closes a sheet (never the last one); its sources no other sheet reads go */
+  close(id: string): void;
+  rename(id: string, displayName: string): void;
+  /** A document's sheets, the given one shown */
+  loadAll(sheets: DocSheet[], activeId: string): void;
+}
+
+const EMPTY_VIEWPORT = { x: 0, y: 0, zoom: 1 };
+
+/**
+ * "Sheet 1", "Sheet 2", ...: the next number, counting the sheets there are, that no sheet's name
+ * has (a document of "AES" and "Greek" adds "Sheet 3")
+ */
+export function nextSheetName(tabs: readonly SheetTab[]): string {
+  const names = new Set(tabs.map(t => t.displayName));
+  let n = tabs.length + 1;
+  while (names.has(`Sheet ${n}`)) n++;
+  return `Sheet ${n}`;
+}
+
+/** "sheet-<n>": the first number no sheet's id has */
+export function nextSheetId(tabs: readonly SheetTab[]): string {
+  const ids = new Set(tabs.map(t => t.id));
+  let n = 1;
+  while (ids.has(`sheet-${n}`)) n++;
+  return `sheet-${n}`;
+}
+
+function heldOf(sheet: LoadedSheet, drafts: DraftsSnapshot = EMPTY_DRAFTS): HeldSheet {
+  return {
+    nodes: sheet.nodes,
+    edges: sheet.edges,
+    viewport: sheet.viewport,
+    hideSpeedNotes: sheet.hideSpeedNotes,
+    zStack: sheet.nodes.map(n => n.id),
+    nextId: nextNodeId(sheet.nodes),
+    drafts,
+  };
+}
+
+/** The sheet shown, as it is now */
+function heldActive(): HeldSheet {
+  const s = useSheetStore.getState();
+  return {
+    nodes: s.nodes,
+    edges: s.edges,
+    viewport: s.viewport,
+    hideSpeedNotes: s.hideSpeedNotes,
+    zStack: s.zStack,
+    nextId: s.nextId,
+    drafts: useParamDrafts.getState().snapshot(),
+  };
+}
+
+/** Shows a held sheet in the sheet store, with its drafts */
+function show(sheet: HeldSheet): void {
+  // The drafts first: the fields drawn by the load start from them
+  useParamDrafts.getState().restore(sheet.drafts);
+  useSheetStore.getState().load(sheet);
+}
+
+/** Run before a tab switch takes the sheet shown away (the Input editors' waiting edits) */
+const beforeSwitch = new Set<() => void>();
+
+export function onBeforeSwitch(fn: () => void): () => void {
+  beforeSwitch.add(fn);
+  return () => {
+    beforeSwitch.delete(fn);
+  };
+}
+
+export const useSheetsStore = create<SheetsState>()((set, get) => ({
+  tabs: [{ id: 'sheet-1', displayName: 'Sheet 1' }],
+  activeId: 'sheet-1',
+  held: {},
+
+  select(id) {
+    const { activeId, held, tabs } = get();
+    const target = held[id];
+    if (id === activeId || !target || !tabs.some(t => t.id === id)) return;
+    for (const fn of [...beforeSwitch]) fn();
+    // The canvas's viewport goes to the sheet shown before it's held
+    flushShownSheet();
+    const rest = { ...held, [activeId]: heldActive() };
+    delete rest[id];
+    set({ activeId: id, held: rest });
+    show(target);
+  },
+
+  add() {
+    const { tabs } = get();
+    const id = nextSheetId(tabs);
+    const sheet: HeldSheet = heldOf({
+      nodes: [],
+      edges: [],
+      viewport: EMPTY_VIEWPORT,
+      hideSpeedNotes: false,
+    });
+    set(s => ({
+      tabs: [...s.tabs, { id, displayName: nextSheetName(s.tabs) }],
+      held: { ...s.held, [id]: sheet },
+    }));
+    get().select(id);
+    return id;
+  },
+
+  close(id) {
+    const { tabs, activeId } = get();
+    const at = tabs.findIndex(t => t.id === id);
+    if (at < 0 || tabs.length <= 1) return;
+    if (id === activeId) {
+      // The tab before it, or after it when it's the first
+      get().select((tabs[at - 1] ?? tabs[at + 1]).id);
+    }
+    const gone = get().held[id];
+    const held = { ...get().held };
+    delete held[id];
+    set(s => ({ tabs: s.tabs.filter(t => t.id !== id), held }));
+    if (gone) dropSourcesOf(gone.nodes);
+  },
+
+  rename(id, displayName) {
+    set(s => ({
+      tabs: s.tabs.map(t =>
+        t.id === id && t.displayName !== displayName ? { ...t, displayName } : t
+      ),
+    }));
+  },
+
+  loadAll(sheets, activeId) {
+    const list = sheets.length
+      ? sheets
+      : [
+          {
+            id: 'sheet-1',
+            displayName: 'Sheet 1',
+            nodes: [],
+            edges: [],
+            viewport: EMPTY_VIEWPORT,
+            hideSpeedNotes: false,
+          },
+        ];
+    const active = list.find(s => s.id === activeId) ?? list[0];
+    const held: Record<string, HeldSheet> = {};
+    for (const s of list) if (s !== active) held[s.id] = heldOf(s);
+    set({
+      tabs: list.map(s => ({ id: s.id, displayName: s.displayName })),
+      activeId: active.id,
+      held,
+    });
+    show(heldOf(active));
+  },
+}));
+
+/** The sources these nodes read that no sheet reads now go from the document */
+function dropSourcesOf(nodes: readonly BmUiNode[]): void {
+  const sources = new Set<string>();
+  for (const n of nodes)
+    if ((n.kind === 'file' || n.kind === 'input') && n.source) sources.add(n.source);
+  for (const source of sources) {
+    if (readsSource(useSheetStore.getState().nodes, source) || heldRead(source)) continue;
+    useSourceStore.getState().remove(source);
+  }
+}
+
+function heldRead(source: string): boolean {
+  return Object.values(useSheetsStore.getState().held).some(h => readsSource(h.nodes, source));
+}
+
+setOtherSheetsReader(heldRead);
+
+/** Every sheet of the document in the tabs' order, the active one as it is now */
+export function allSheets(): DocSheet[] {
+  const { tabs, activeId, held } = useSheetsStore.getState();
+  return tabs.map(t => {
+    const s = t.id === activeId ? heldActive() : held[t.id];
+    return {
+      id: t.id,
+      displayName: t.displayName,
+      nodes: s.nodes,
+      edges: s.edges,
+      viewport: s.viewport,
+      hideSpeedNotes: s.hideSpeedNotes,
+    };
+  });
+}
+
+/**
+ * The file nodes of every sheet that read a source lose it (Remove the link): the held sheets'
+ * here, the active one's by its store
+ */
+export function unsetSourceEverywhere(source: string): void {
+  const { held } = useSheetsStore.getState();
+  let changed = false;
+  const next: Record<string, HeldSheet> = {};
+  for (const [id, h] of Object.entries(held)) {
+    if (!h.nodes.some(n => n.kind === 'file' && n.source === source)) {
+      next[id] = h;
+      continue;
+    }
+    changed = true;
+    next[id] = {
+      ...h,
+      nodes: h.nodes.map(n =>
+        n.kind === 'file' && n.source === source ? { ...n, source: null } : n
+      ),
+    };
+  }
+  if (changed) useSheetsStore.setState({ held: next });
+  const sheet = useSheetStore.getState();
+  for (const n of sheet.nodes) {
+    if (n.kind === 'file' && n.source === source) sheet.setSource(n.id, null);
+  }
+  // Read by no sheet now: it goes, as when its last node goes
+  if (
+    useSourceStore.getState().sources[source] &&
+    !readsSource(useSheetStore.getState().nodes, source) &&
+    !heldRead(source)
+  ) {
+    useSourceStore.getState().remove(source);
+  }
+}

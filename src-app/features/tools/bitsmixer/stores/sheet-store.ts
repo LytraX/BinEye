@@ -1,5 +1,6 @@
 /**
- * BitsMixer's sheet and its canvas state: the document's first sheet (task 112). One store for the
+ * BitsMixer's sheet and its canvas state: the sheet shown (task 112; task 119: the active one of the
+ * document's sheets, the others are held in sheets-store.ts). One store for the
  * graph (nodes and edges, the viewport) and the canvas's interaction state (the dragged
  * connection, the hovered port, Space, z-order), as Words keeps them; the engine's view of the
  * nodes (status, results) is in `engine-store.ts`, so a status event re-renders only the nodes it
@@ -52,6 +53,15 @@ export interface LoadedSheet extends BmSheet {
   hideSpeedNotes: boolean;
 }
 
+/**
+ * A sheet shown again as it was left (sheets-store.ts): its order of nodes, back to front, and its
+ * next node id, which a document's sheet doesn't keep
+ */
+export interface ShownSheet extends LoadedSheet {
+  zStack?: string[];
+  nextId?: number;
+}
+
 export interface SheetState extends BmSheet {
   viewport: Viewport;
   /** Node ids, back to front (a node dragged or clicked comes to the front) */
@@ -82,8 +92,11 @@ export interface SheetState extends BmSheet {
   setAdvanced(id: string, shown: boolean): void;
   /** Sets the source a file or input node reads (its old one goes when nothing else reads it) */
   setSource(id: string, source: string | null): void;
-  /** A document's sheet, replacing this one */
-  load(sheet: LoadedSheet): void;
+  /**
+   * A sheet replacing this one: a document's (an Open, a reopen) or another of the document's
+   * sheets (a tab; sheets-store.ts)
+   */
+  load(sheet: ShownSheet): void;
   /** Connects when the sheet allows it (types, loops); true when it did */
   connect(from: PortRef, to: PortRef): boolean;
   disconnect(to: PortRef): void;
@@ -260,19 +273,16 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
   },
 
   load(sheet) {
-    let next = 1;
-    for (const n of sheet.nodes) {
-      const m = /^n(\d+)$/.exec(n.id);
-      if (m) next = Math.max(next, Number(m[1]) + 1);
-    }
+    // What the sheet shown now still has waiting (the canvas's viewport) goes to it first
+    flushShownSheet();
     set({
       ...EMPTY,
       nodes: sheet.nodes,
       edges: sheet.edges,
       viewport: sheet.viewport,
       hideSpeedNotes: sheet.hideSpeedNotes,
-      zStack: sheet.nodes.map(n => n.id),
-      nextId: next,
+      zStack: sheet.zStack ?? sheet.nodes.map(n => n.id),
+      nextId: sheet.nextId ?? nextNodeId(sheet.nodes),
       loads: get().loads + 1,
     });
   },
@@ -307,12 +317,47 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
   },
 }));
 
-/** A source no node reads any more goes from the document */
+/** The next node id of a sheet: past every `n<k>` it has */
+export function nextNodeId(nodes: readonly BmUiNode[]): number {
+  let next = 1;
+  for (const n of nodes) {
+    const m = /^n(\d+)$/.exec(n.id);
+    if (m) next = Math.max(next, Number(m[1]) + 1);
+  }
+  return next;
+}
+
+/** Whether a node of these reads the source */
+export function readsSource(nodes: readonly BmUiNode[], source: string): boolean {
+  return nodes.some(n => (n.kind === 'file' || n.kind === 'input') && n.source === source);
+}
+
+/** Run before a sheet replaces the one shown (the canvas commits its viewport) */
+const beforeLoad = new Set<() => void>();
+
+export function onBeforeLoad(fn: () => void): () => void {
+  beforeLoad.add(fn);
+  return () => {
+    beforeLoad.delete(fn);
+  };
+}
+
+/** What the sheet shown still has waiting goes to its store now (before it's held or replaced) */
+export function flushShownSheet(): void {
+  for (const fn of [...beforeLoad]) fn();
+}
+
+/** Whether a sheet that isn't shown reads a source (sheets-store.ts tells) */
+let otherSheetsRead: (source: string) => boolean = () => false;
+
+export function setOtherSheetsReader(fn: (source: string) => boolean): void {
+  otherSheetsRead = fn;
+}
+
+/** A source no node of any sheet reads any more goes from the document */
 function dropUnread(source: string | null): void {
   if (!source) return;
-  const read = useSheetStore
-    .getState()
-    .nodes.some(n => (n.kind === 'file' || n.kind === 'input') && n.source === source);
+  const read = readsSource(useSheetStore.getState().nodes, source) || otherSheetsRead(source);
   if (!read) useSourceStore.getState().remove(source);
 }
 

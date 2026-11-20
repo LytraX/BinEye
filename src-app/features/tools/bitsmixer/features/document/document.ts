@@ -50,6 +50,7 @@ import { hostStorage } from '@utils/store/host-storage';
 import { isVSCode } from '@utils/system';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { allSheets, onBeforeSwitch, useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 import { useSourceStore, type SourceRuntime } from '@/bitsmixer/stores/source-store';
 import {
   bytesToHex,
@@ -309,6 +310,17 @@ class Documents {
       hide = s.hideSpeedNotes;
       this.changed();
     });
+    // The tabs (a sheet added, closed, renamed, another shown) are the document's too
+    let tabs = useSheetsStore.getState().tabs;
+    let active = useSheetsStore.getState().activeId;
+    useSheetsStore.subscribe(s => {
+      if (s.tabs === tabs && s.activeId === active) return;
+      tabs = s.tabs;
+      active = s.activeId;
+      this.changed();
+    });
+    // A sheet left keeps its Input editors' waiting edits (they're its sources')
+    onBeforeSwitch(flushInputs);
     let refs = useSourceStore.getState().sources;
     useSourceStore.subscribe(s => {
       if (s.sources === refs) return;
@@ -429,7 +441,7 @@ class Documents {
       const sources: Record<string, SourceRuntime> = {};
       for (const ref of read.sources) sources[ref.id] = this.runtimeOf(ref);
       useSourceStore.getState().replaceAll(sources);
-      useSheetStore.getState().load(read.sheet);
+      useSheetsStore.getState().loadAll(read.sheets, read.activeSheet);
       this.pending.clear();
     } finally {
       this.loading--;
@@ -573,9 +585,8 @@ class Documents {
       const p = this.pending.get(id);
       if (p) add.push({ name: p.entry, from: p.from, mask: p.mask });
     }
-    const { nodes, edges, viewport, hideSpeedNotes } = useSheetStore.getState();
     return {
-      manifest: toManifest(this.manifest, { nodes, edges, viewport, hideSpeedNotes }, refs),
+      manifest: toManifest(this.manifest, allSheets(), useSheetsStore.getState().activeId, refs),
       add,
     };
   }

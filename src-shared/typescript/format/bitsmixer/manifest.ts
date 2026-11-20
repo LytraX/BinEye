@@ -385,6 +385,12 @@ export type ManifestDoc = {
   version: number;
   id: string;
   sheets: SheetDoc[];
+  /**
+   * The sheet shown when the document opens (task 119): a sheet's id. Optional, not checked: a
+   * reader before 119 keeps it as an unknown field and shows the first sheet; one that names no
+   * sheet shows the first sheet too
+   */
+  activeSheet?: unknown;
   sources: SourceDoc[];
   masking?: { algorithm: string; embedded?: boolean } & Loose;
 } & Loose;

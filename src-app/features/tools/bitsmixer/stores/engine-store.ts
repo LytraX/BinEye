@@ -57,6 +57,8 @@ export interface EngineState {
   setSpilled(bytes: number): void;
   /** Forgets nodes the sheet no longer has */
   prune(ids: ReadonlySet<string>): void;
+  /** Forgets every node (another sheet is shown: its node ids may be the same) */
+  forgetNodes(): void;
   reset(): void;
 }
 
@@ -186,6 +188,10 @@ export const useEngineStore = create<EngineState>()((set, get) => ({
       runningSince: pick(s.runningSince, ids),
       runningSeen: pick(s.runningSeen, ids),
     });
+  },
+
+  forgetNodes() {
+    set({ status: {}, results: {}, cancelled: {}, runningSince: {}, runningSeen: {} });
   },
 
   reset() {

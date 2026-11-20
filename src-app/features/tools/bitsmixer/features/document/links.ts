@@ -27,7 +27,7 @@ import {
 import type { DesktopBindings } from '@shared/host/bindings';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import type { PickedFile } from '@/bitsmixer/engine/files';
-import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { unsetSourceEverywhere } from '@/bitsmixer/stores/sheets-store';
 import { useSourceStore, type SourceRuntime } from '@/bitsmixer/stores/source-store';
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
 import type { Documents } from './document';
@@ -869,12 +869,12 @@ export async function linkInstead(id: string): Promise<void> {
   useSourceStore.getState().put(id, next);
 }
 
-/** Remove the link: the node keeps its place, without a file */
+/**
+ * Remove the link: the node keeps its place, without a file. The link is the document's source, so
+ * every sheet's File nodes that read it lose it (task 119)
+ */
 export function removeLink(id: string): void {
-  const sheet = useSheetStore.getState();
-  for (const n of sheet.nodes) {
-    if (n.kind === 'file' && n.source === id) sheet.setSource(n.id, null);
-  }
+  unsetSourceEverywhere(id);
 }
 
 export async function retry(id: string): Promise<void> {
