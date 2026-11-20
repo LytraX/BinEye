@@ -131,7 +131,17 @@ BM_OP(encode_base64_decode, Base64Decode)
   arrives in pieces of any size (`push`), and its output must not depend on where the pieces are
   cut. The chunk-boundary checks hold it to that.
 - **Seekable ops** (`"seekable": true`) give a window of their output without the prefix: a
-  streaming op implements `seek` and `beginAt`, a whole op `readWindow`.
+  streaming op implements `seek` and `beginAt`, a whole op `readWindow`. A whole op whose
+  `outputSize` isn't exact for its input, or that has no input, also implements `windowSize`: the
+  output's size for this run, which the evaluator cuts its windows to (Slice's range, Concat's two
+  sizes, a generator's size parameter). The runner's seek check holds every seekable whole op to
+  it: the window size must be the full output's.
+- **Inputs:** an op has one input, several (Concat's `a` and `b`) or none (the generators). A whole
+  op reads each through `ctx.input(i)`. A streaming op gets its main input in pieces (its bypass
+  pair's input, or its first) and any other whole. An op with no input is a whole op: the evaluator
+  runs it in steps, and seeks it from its parameters alone when it's seekable.
+- **`SinkWriter`** (`chunk_sink.h`) puts bytes one at a time straight into the sink's chunks, for
+  an encoder; `flush()` commits them, once at the end of each piece.
 - **Parameters are typed.** The generated `Params` struct has one field per parameter: an enum class
   per `enum`, `bool`, `int64_t`, `double`, `std::vector<uint8_t>` for bytes, and `std::string`.
   `ParamSet::validate` has already checked them against the spec: types, enum values, ranges, length
@@ -352,15 +362,17 @@ section 6), on every triplet, so native and WebAssembly offer the same ones. The
 them on every platform (`openssl` in its report). The folder's `README.md` gives the diff, the
 reasons, and **what to do when the baseline moves**; `check-openssl-overlay.mjs` fails until then.
 
-The last measurement (Emscripten 7.0.0, `-Oz`, gzip 9; `wasm-size.mjs`):
+The last measurement (Emscripten 7.0.0, `-Oz`, gzip 9; `wasm-size.mjs`; task 116, 33 ops):
 
 | | .wasm | gzipped |
 | --- | --- | --- |
-| the engine with every op | 1312.0 KB | 519.8 KB |
-| the engine with no op (the store, ropes, hashing, the graph, the evaluator, the cache) | 269.4 KB | 110.5 KB |
-| AES-CBC decrypt adds (it brings in OpenSSL) | 1024.3 KB | 402.5 KB |
-| Base64 decode adds | 7.2 KB | 2.5 KB |
-| Reverse adds | 4.4 KB | 1.5 KB |
+| the engine with every op | 1428.1 KB | 546.0 KB |
+| the engine with no op (the store, ropes, hashing, the graph, the evaluator, the cache) | 277.5 KB | 113.7 KB |
+| AES-CBC decrypt adds (it brings in OpenSSL) | 1025.2 KB | 403.8 KB |
+| each own-code op adds (the 32 others) | 1.3 to 7.8 KB | 0.1 to 1.8 KB |
+
+The largest own-code ops, gzipped: Counter 1.8 KB, Base32 decode, Base58 decode, Rotate bits and
+Reverse 1.5 KB each; the smallest, ROT13 0.1 KB. The 30 ops of task 116 add about 22 KB together.
 
 ## How to add an op
 
@@ -372,11 +384,32 @@ The last measurement (Emscripten 7.0.0, `-Oz`, gzip 9; `wasm-size.mjs`):
 4. **The code:** `<name>.cpp`, against the interface above, ending in `BM_OP(<namespace>, <Class>)`.
 5. **`vectors/*.json`:** each file names its `source` (the standard first, `"made": true` for made
    cases). A case has `params`, `in` (by port, or by a wired parameter's id), and either `out` or
-   `error` (a key, or `{ "key", "values" }`). Values are `text`, `hex`, `base64`, `file`, or
-   `generate` (`random`, `counter`, `base64`). A large expected output is a `sha256`, computed
-   outside the engine (`scripts/bitsmixer/vector-oracle.mjs`). A case can set its own memory
-   `budget`.
-6. **Run the checks** below.
+   `error` (a key, or `{ "key", "values" }`). Values are `text`, `hex`, `base64`, `file` (beside
+   the vectors; Jest checks that every such file is used, and git never converts a `.txt` or
+   `.bin` there), or `generate` (`random`, `counter`, `base64`, `hex`). A large expected output
+   is a `sha256`, computed outside the engine. A case can set its own memory `budget`. Every
+   vector needs:
+   - the standard's own vectors, cited by section, where there is a standard;
+   - cases several units long (a group, a block, a key's length, a word), with a length that isn't
+     a multiple of the unit, and long enough that the runner's 1-byte, 7-byte and 4 KiB pieces and
+     its uneven ropes split a unit (a `%` at a piece's end, a soft line break split, a key
+     wrapping), and past 1 MiB for the store's chunks;
+   - expected outputs from outside the engine, named in `source`: the standard's table, or an
+     independent implementation run apart. `scripts/bitsmixer/op-oracle.py` (Python's standard
+     library: base64, binascii, quopri and email.quoprimime, urllib.parse) and
+     `scripts/bitsmixer/op-oracle.mjs` (Node's crypto and Buffer, its WHATWG URL code, and the
+     Input's paste parser for Hex decode) compute each case from its own parameters and input;
+     `--write` fills in the `sha256` of large cases and makes the input files they own, and
+     without it they check. A case they can't make is `"oracle": false` (the source says why).
+     The older `vector-oracle.mjs` prints the first three ops' hashes;
+   - error vectors: bad characters, wrong lengths, bad padding, a key of length 0, each with its
+     key and values.
+6. **`roundtrips.json`** (for an op that has an inverse: encode and decode, pad and unpad, XOR
+   twice): its `trips`, each with `there` (this op, with `params`), `back` (an op id and `params`),
+   `sizes` and a `seed`. The runner sends seeded random bytes of each size there and back, and they
+   must come out unchanged; the sizes go past 4 MiB, so values of several chunks go both ways. The
+   middle value's hash per size is in the report, compared between native and WebAssembly.
+7. **Run the checks** below.
 
 A library comes from vcpkg, in the `engine` feature of `vcpkg.json`, and its license must be on
 the allowlist.
@@ -400,6 +433,7 @@ runs the same scripts on pull requests into `feature/bitsmixer`.
 | The same in WebAssembly | `build-engine.mjs --build <wasm dir> --wasm --emsdk <emsdk>`, then `test-engine.mjs --build <wasm dir> --report wasm.jsonl` |
 | Native and WebAssembly, byte for byte | `node scripts/bitsmixer/compare-reports.mjs native.jsonl wasm.jsonl` |
 | The spec, the texts, the vectors files | `npx jest src-shared/typescript/bitsmixer` and `node scripts/bitsmixer/write-op-schema.mjs --check` |
+| The vectors' expected outputs, outside the engine | `python -I scripts/bitsmixer/op-oracle.py` and `node --openssl-legacy-provider scripts/bitsmixer/op-oracle.mjs` (`--write` fills in hashes) |
 | The version bump | `node scripts/bitsmixer/check-version-bump.mjs --base <ref>` |
 | No side effects in pure ops | `node scripts/bitsmixer/check-op-imports.mjs --build <dir>` |
 | Fuzz targets (libFuzzer + AddressSanitizer) | `build-engine.mjs --build <fuzz dir> --fuzz`, then `node scripts/bitsmixer/fuzz.mjs --build <fuzz dir> --all --seconds 60` (or `--base <ref>`: only what changed, below) |
@@ -421,8 +455,12 @@ What the test runner checks on every vector case:
   - the input as a rope of uneven chunks;
   - a store of 4 KiB chunks.
 - **size:** the output agrees with `outputSize`.
-- **seek:** a seekable op's windows equal the same windows of the full output.
+- **seek:** a seekable op's windows equal the same windows of the full output, and a whole op's
+  window size is the output's.
 - **budget:** a case with its own budget stays within it (natively; WebAssembly has no spill yet).
+
+And every op folder's `roundtrips.json` ("How to add an op"): random bytes of each size there and
+back, unchanged.
 
 The graph suite (`--graphs`, in the default run):
 
@@ -475,6 +513,10 @@ would take about 50 minutes), and every other Linux job waits behind it on `bine
   (`/home/runner/cache/bitsmixer-fuzz-corpus/<op>`), on GitHub's runners in the Actions cache. A run
   reads it with the op's seeds, its new inputs are merged in with `-merge=1`, and the oldest files
   go until the op's corpus is under 16 MiB.
+- **An op's target** (`tests/fuzz_op.cpp`) takes its parameters, the cut of its input and the
+  input from the fuzzer's bytes. An op with several inputs gets one byte per input but the last,
+  saying how much of the rest that input takes (Concat's `a`, then `b`); an op with none gets only
+  its parameters.
 - **A crash's input** (and the run's JSON) is uploaded as the artifact `bitsmixer-fuzz-crashes`.
 - **The weekly long run:** a `schedule` (Sundays) fuzzes every op for 10 minutes with `-fork=2`,
   and a manual run with `minutes` does the same for that long. GitHub runs schedules, and offers

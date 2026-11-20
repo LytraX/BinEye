@@ -131,6 +131,24 @@ describe('BitsMixer ops', () => {
       }
     });
 
+    it('uses every input file of its vectors folder', () => {
+      const dir = path.join(op.dir, 'vectors');
+      if (!fs.existsSync(dir)) return;
+      const named = new Set<string>();
+      const collect = (v: unknown): void => {
+        if (!v || typeof v !== 'object') return;
+        const o = v as Record<string, unknown>;
+        if (typeof o.file === 'string') named.add(o.file);
+        for (const x of Object.values(o)) collect(x);
+      };
+      for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.json'))) {
+        collect(readJson(path.join(dir, f)));
+      }
+      const files = fs.readdirSync(dir).filter(f => !f.endsWith('.json'));
+      for (const f of files) expect([f, named.has(f)]).toEqual([f, true]);
+      for (const f of named) expect([f, files.includes(f)]).toEqual([f, true]);
+    });
+
     it('names a source and known ops and params in its round trips', () => {
       const file = path.join(op.dir, 'roundtrips.json');
       if (!fs.existsSync(file)) return;
