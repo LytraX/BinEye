@@ -19,6 +19,7 @@ import { setTyped } from '@/bitsmixer/features/nodes/input-node';
 import * as links from '@/bitsmixer/features/document/links';
 import { pickVscodeFile } from '@/bitsmixer/features/document/vscode-pick';
 import * as webStorage from '@/bitsmixer/features/document/web-storage';
+import { useHighlight } from '@/bitsmixer/stores/highlight';
 
 function wanted(): boolean {
   if (import.meta.env.DEV) return true;
@@ -48,5 +49,6 @@ export function installE2eHandle(): void {
     links,
     pickVscodeFile,
     webStorage,
+    useHighlight,
   };
 }

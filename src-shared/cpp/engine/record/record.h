@@ -118,9 +118,14 @@ public:
     const Rope& rope() const { return rope_; }
 
 private:
+    // Reads [offset, offset + n) through the run of bytes read last (kept pinned), so walking
+    // neighbouring items or names costs no rope lookup each
+    void readAt(SpanPin& span, uint64_t offset, size_t n, uint8_t* dst) const;
+
     const Rope& rope_;
     Trailer t_;
     bool valid_ = false;
+    mutable SpanPin items_, source_;
 };
 
 // A JSON string's raw content (between its quotes, already checked by the parser) unescaped into

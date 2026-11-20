@@ -33,6 +33,7 @@ import type { TranslationKey } from '@i18n';
 import { errorText } from '@/bitsmixer/engine/ops';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { engineEndOf } from '@/bitsmixer/engine/graph-glue';
+import { useHighlight } from '@/bitsmixer/stores/highlight';
 import { EncodingPicker } from '@/bitsmixer/features/encoding-picker/encoding-picker';
 import { HEX_FONT } from '@/bitsmixer/features/hex/hex-render';
 import { parseOffset, ROWS_PER_WINDOW } from '@/bitsmixer/features/hex/hex-windows';
@@ -283,6 +284,18 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
   }, [source, engineSource, selection, extent, enc]);
 
   const selectAll = useCallback(() => setSelection({ from: 0, to: extent }), [extent]);
+
+  // A Tree monitor's selected row on this value (task 120): selected here, and jumped to
+  const range = useHighlight(s =>
+    engineSource && s.range?.values.includes(engineSource) ? s.range : null
+  );
+  useEffect(() => {
+    if (!range) return;
+    setSelection({ from: range.offset, to: range.offset + range.length });
+    jumpToOffset(range.offset);
+    // Only a new range moves the view
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [range]);
 
   // The corner handle: the node's size follows the pointer, written to the sheet on release
   const onResizeDown = (e: React.MouseEvent) => {

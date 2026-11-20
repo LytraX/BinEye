@@ -148,10 +148,22 @@ Reader::Reader(const Rope& rope) : rope_(rope) {
     valid_ = true;
 }
 
+void Reader::readAt(SpanPin& span, uint64_t offset, size_t n, uint8_t* dst) const {
+    auto inside = [&] {
+        return span.data() && offset >= span.start() && offset + n <= span.start() + span.size();
+    };
+    if (!inside()) span = SpanPin(rope_, offset);
+    if (inside()) {
+        std::memcpy(dst, span.data() + (offset - span.start()), n);
+        return;
+    }
+    rope_.read(offset, n, dst); // across two pieces
+}
+
 Item Reader::item(uint64_t index) const {
     uint8_t buf[kItemSize];
     if (index >= t_.itemCount) return Item{};
-    rope_.read(t_.itemsOffset + index * kItemSize, kItemSize, buf);
+    readAt(items_, t_.itemsOffset + index * kItemSize, kItemSize, buf);
     Item it = decodeItem(buf);
     // A value that isn't a record parsed here can't send a read past the source
     if (it.offset > t_.itemsOffset || it.length > t_.itemsOffset - it.offset) return Item{};
@@ -167,7 +179,7 @@ std::string Reader::bytes(uint64_t offset, uint64_t n) const {
     if (offset > t_.itemsOffset) return {};
     n = std::min(n, t_.itemsOffset - offset);
     std::string s(static_cast<size_t>(n), '\0');
-    rope_.read(offset, s.size(), reinterpret_cast<uint8_t*>(s.data()));
+    if (n) readAt(source_, offset, s.size(), reinterpret_cast<uint8_t*>(s.data()));
     return s;
 }
 

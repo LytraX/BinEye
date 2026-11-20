@@ -20,7 +20,12 @@ function OpaqueFrameComponent(props: BmNodeProps<OpaqueNode>) {
     <UnknownNode
       {...props}
       kindName={kind}
-      text={t('tools.bitsmixer.nodes.opaque.hint', { type: kind })}
+      text={
+        // A kind this build knows, of a newer version (a Tree monitor's kindVersion 2, task 120)
+        kind === 'monitor.tree' && typeof raw.kindVersion === 'number'
+          ? t('tools.bitsmixer.nodes.opaque.newer', { type: kind, version: raw.kindVersion })
+          : t('tools.bitsmixer.nodes.opaque.hint', { type: kind })
+      }
     />
   );
 }

@@ -25,6 +25,8 @@ import { keyChoice } from '@/bitsmixer/features/tree/pin-key';
 import { lastArrayStep, pinName, pinPaths, typeOfKind } from '@/bitsmixer/features/tree/pin-model';
 import { PIN_DRAG } from '@/bitsmixer/features/tree/pin-drag';
 import { PinsSection } from '@/bitsmixer/features/tree/pins-section';
+import { deepestPath } from '@/bitsmixer/features/tree/locate';
+import { useHighlight } from '@/bitsmixer/stores/highlight';
 import pinStyles from '@/bitsmixer/features/tree/pins.module.scss';
 import { pinNodeId } from '@/bitsmixer/stores/pin-drafts';
 import cc from 'classcat';
@@ -141,6 +143,45 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
   }, [tree.root, tree.selected, record.version]);
 
   const path = sel ? normalizedPath(sel.steps) : null;
+
+  // ---- highlighting (part 5): the selected row's bytes in the hex and text monitors ----
+  // The values the offsets are in: the record, and the bytes Parse JSON read (a record starts
+  // with them)
+  const parsedFrom = useSheetStore(s => {
+    const n = endNode ? s.nodes.find(x => x.id === endNode) : undefined;
+    if (n?.kind !== 'op' || n.op !== 'parse.json.parse') return null;
+    const e = s.edges.find(x => x.to.node === n.id && x.to.port === 'in');
+    return e ? engineEndOf(s, e.from).node : null;
+  });
+  const valuesKey = [endNode, parsedFrom].filter(Boolean).join('|');
+  const selOffset = sel?.item.offset ?? -1;
+  const selLength = sel?.item.length ?? 0;
+  useEffect(() => {
+    if (selOffset < 0 || !valuesKey) return;
+    useHighlight.getState().setRange({
+      values: valuesKey.split('|'),
+      offset: selOffset,
+      length: selLength,
+      tree: node.id,
+    });
+  }, [selOffset, selLength, valuesKey, node.id]);
+  // A byte picked in a hex monitor on one of them: the deepest row that holds it
+  const pick = useHighlight(s =>
+    s.pick && valuesKey.split('|').includes(s.pick.value) ? s.pick : null
+  );
+  const reveal = tree.reveal;
+  useEffect(() => {
+    if (!pick || !record.trailer) return;
+    let gone = false;
+    void deepestPath(record, pick.offset).then(p => {
+      if (!gone && p) reveal(p);
+    });
+    return () => {
+      gone = true;
+    };
+    // A new pick only
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pick?.seq]);
   const copyPath = () => {
     if (!path) return;
     void navigator.clipboard.writeText(path).then(() => {

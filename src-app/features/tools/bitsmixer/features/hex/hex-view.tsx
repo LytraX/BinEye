@@ -34,7 +34,11 @@ export { ROW_HEIGHT, HEADER_HEIGHT, type DrawnRow };
 export const SCROLLBAR_WIDTH = 10;
 
 /** The canvas keeps the rows it drew last, for the e2e checks (`bmRows`) */
-type HexCanvas = HTMLCanvasElement & { bmRows?: DrawnRow[] };
+type HexCanvas = HTMLCanvasElement & {
+  bmRows?: DrawnRow[];
+  bmHighlight?: { start: number; end: number } | null;
+  bmHover?: number | null;
+};
 
 /** How many rows fit in a view of this height */
 export function rowsFor(height: number): number {
@@ -51,6 +55,10 @@ interface HexViewProps {
   onFirstRow: (row: number) => void;
   /** The offset under the pointer (null when it leaves) */
   onHover?: (offset: number | null) => void;
+  /** Bytes marked for a Tree monitor's selected row (task 120): [start, end) */
+  highlight?: { start: number; end: number } | null;
+  /** A byte clicked (a Tree monitor selects the row that holds it) */
+  onPick?: (offset: number) => void;
 }
 
 function HexViewComponent({
@@ -61,6 +69,8 @@ function HexViewComponent({
   windows,
   onFirstRow,
   onHover,
+  highlight,
+  onPick,
 }: HexViewProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
@@ -100,10 +110,12 @@ function HexViewComponent({
           return w && i < w.byteLength ? w[i] : undefined;
         },
         hover,
+        selection: highlight ? { start: highlight.start, end: highlight.end, column: 'hex' } : null,
       },
       cw
     );
     (canvas as HexCanvas).bmRows = drawn;
+    (canvas as HexCanvas).bmHighlight = highlight ?? null;
   }, [
     canvasWidth,
     height,
@@ -116,6 +128,7 @@ function HexViewComponent({
     windows,
     windows.version,
     hover,
+    highlight,
   ]);
 
   // The wheel scrolls rows, here and never the canvas's zoom (a native listener, not passive)
@@ -179,6 +192,7 @@ function HexViewComponent({
     );
     const offset = hit ? hit.offset : null;
     const shown = offset !== null && offset < bytes ? offset : null;
+    (e.currentTarget as HexCanvas).bmHover = shown;
     if (shown !== hover) {
       setHover(shown);
       onHover?.(shown);
@@ -238,6 +252,9 @@ function HexViewComponent({
         className={styles.canvas}
         onMouseMove={onMouseMove}
         onMouseLeave={leave}
+        onClick={() => {
+          if (hover !== null) onPick?.(hover);
+        }}
       />
       <div
         ref={trackRef}

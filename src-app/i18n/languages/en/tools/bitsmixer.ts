@@ -107,6 +107,8 @@ export default {
     },
     opaque: {
       hint: 'This version of BinEye doesn’t know this node ({{type}}): it’s kept as it is',
+      newer:
+        'This node ({{type}}) is from a newer BinEye (its version {{version}}): it’s kept as it is',
     },
     hex: {
       title: 'Hex view',

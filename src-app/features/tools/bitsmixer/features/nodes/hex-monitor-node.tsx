@@ -8,7 +8,7 @@
  * A view, not a field (the user's first use, 2026-11-19: a hex monitor was taken for an input):
  * a dark header with light text and an eye, no text field anywhere, the bytes on a darker ground.
  */
-import React, { memo, useCallback, useMemo, useRef, useState } from 'react';
+import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LuArrowDownToLine, LuArrowUpToLine, LuEye, LuLocateFixed } from 'react-icons/lu';
 import { useEditPopper } from '@ui/edit-popper';
@@ -28,6 +28,7 @@ import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { missingInput } from '@/bitsmixer/stores/ports';
 import { engineEndOf } from '@/bitsmixer/engine/graph-glue';
+import { useHighlight } from '@/bitsmixer/stores/highlight';
 import {
   HEX_MONITOR_MIN_SIZE,
   MONITOR_IN,
@@ -100,6 +101,29 @@ function HexMonitorComponent(props: BmNodeProps<HexMonitorModel>) {
   const jump = useCallback(
     (offset: number) => setFirstRow(rowForOffset(offset, rows, rowCount(windows.shownExtent))),
     [rows, windows.shownExtent]
+  );
+
+  // A Tree monitor's selected row on this value (task 120): marked, and scrolled to when it's
+  // off screen
+  const range = useHighlight(s =>
+    engineSource && s.range?.values.includes(engineSource) ? s.range : null
+  );
+  const highlight = useMemo(
+    () => (range ? { start: range.offset, end: range.offset + range.length } : null),
+    [range]
+  );
+  useEffect(() => {
+    if (!range) return;
+    const row = Math.floor(range.offset / 16);
+    if (row < firstRow || row >= firstRow + rows) jump(range.offset);
+    // Only a new range moves the view
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [range]);
+  const onPick = useCallback(
+    (offset: number) => {
+      if (engineSource) useHighlight.getState().pickByte(engineSource, offset);
+    },
+    [engineSource]
   );
 
   // Go to offset: the edit popper, opened from its icon button, so the bar has no field in it
@@ -253,6 +277,8 @@ function HexMonitorComponent(props: BmNodeProps<HexMonitorModel>) {
             windows={windows}
             onFirstRow={setFirstRow}
             onHover={setHovered}
+            highlight={highlight}
+            onPick={onPick}
           />
         )}
         <span

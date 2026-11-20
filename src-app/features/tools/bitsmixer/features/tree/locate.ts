@@ -1,0 +1,50 @@
+/**
+ * The deepest row that holds a byte (bitsmixer-nodes.md 5.4: "a walk down the tree by range"):
+ * from the root, a binary search of each container's children, which are in document order, for
+ * the one whose bytes (its name's included) hold the offset; a few item reads per level, so a
+ * million-item array costs about 20.
+ */
+import {
+  decodeItem,
+  isContainer,
+  ITEM_SIZE,
+  type RecordItem,
+} from '@shared/bitsmixer/record/record';
+import type { RecordView } from './use-record';
+
+async function itemAt(record: RecordView, index: number): Promise<RecordItem | null> {
+  const t = record.trailer;
+  if (!t || index >= t.itemCount) return null;
+  const b = await record.read(t.itemsOffset + index * ITEM_SIZE, ITEM_SIZE);
+  return b.byteLength === ITEM_SIZE ? decodeItem(b) : null;
+}
+
+const startOf = (it: RecordItem) => (it.keyLength > 0 ? it.offset - it.keyDelta : it.offset);
+
+/** The path of positions to the deepest item holding `offset`, or null outside the root */
+export async function deepestPath(record: RecordView, offset: number): Promise<number[] | null> {
+  const t = record.trailer;
+  if (!t) return null;
+  let item: RecordItem | null = await itemAt(record, t.root);
+  if (!item || offset < item.offset || offset >= item.offset + item.length) return null;
+  const path: number[] = [];
+  for (let depth = 0; depth < 4096 && item && isContainer(item) && item.count > 0; depth++) {
+    // The last child that starts at or before the offset
+    let lo = 0;
+    let hi: number = item.count - 1;
+    let found: { k: number; it: RecordItem } | null = null;
+    while (lo <= hi) {
+      const mid: number = (lo + hi) >> 1;
+      const c = await itemAt(record, item.first + mid);
+      if (!c) return path;
+      if (startOf(c) <= offset) {
+        found = { k: mid, it: c };
+        lo = mid + 1;
+      } else hi = mid - 1;
+    }
+    if (!found || offset >= found.it.offset + found.it.length) return path;
+    path.push(found.k);
+    item = found.it;
+  }
+  return path;
+}
