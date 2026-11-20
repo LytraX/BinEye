@@ -5,11 +5,12 @@
  * the sheet. The inputs (a file) and the monitors are in it too, first, each in a group
  * of its own with its own colour: a monitor is a view, never an input.
  */
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
 import { LuSearch, LuX } from 'react-icons/lu';
 import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context';
+import { FlexyScrollbar } from '@ui/flexy-scrollbar/flexy-scrollbar';
 import { allOps, CATEGORY_ORDER, opText, opTitle, type OpCategory } from '@/bitsmixer/engine/ops';
 import { useSheetStore, type NewNode } from '@/bitsmixer/stores/sheet-store';
 import { categoryColor } from '@/bitsmixer/features/nodes/node-look';
@@ -123,6 +124,24 @@ export function Picker() {
   const [query, setQuery] = useState('');
   const [ghost, setGhost] = useState<{ entry: Entry; x: number; y: number } | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
+  // The list scrolls inside the column, with the app's scrollbar shown while it overflows and a
+  // fade at its bottom while there's more below (task 120 fix 1)
+  const listRef = useRef<HTMLDivElement>(null);
+  const [moreBelow, setMoreBelow] = useState(false);
+  const measure = useCallback(() => {
+    const el = listRef.current;
+    if (!el) return;
+    setMoreBelow(el.scrollTop + el.clientHeight < el.scrollHeight - 1);
+  }, []);
+  useEffect(() => {
+    const el = listRef.current;
+    if (!el) return;
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    if (el.firstElementChild) observer.observe(el.firstElementChild);
+    return () => observer.disconnect();
+  }, [measure]);
 
   const found = useMemo(() => searchEntries(entries, query), [entries, query]);
   const groups = useMemo(() => {
@@ -135,6 +154,8 @@ export function Picker() {
       .map(group => ({ group, entries: found.filter(e => e.group === group) }))
       .filter(g => g.entries.length > 0);
   }, [found, query]);
+  // A new search changes the list's height
+  useEffect(measure, [groups, measure]);
 
   const add = (entry: Entry, at?: { x: number; y: number }) => {
     const store = useSheetStore.getState();
@@ -207,49 +228,61 @@ export function Picker() {
           </button>
         )}
       </div>
-      <div className={styles.list} role="list">
-        {groups.length === 0 && (
-          <div className={styles.noMatch}>{t('tools.bitsmixer.picker.noMatch', { query })}</div>
-        )}
-        {groups.map(({ group, entries: list }) => (
-          <section key={group} className={styles.group}>
-            <h3 className={styles.groupTitle}>
-              {group === 'inputs' || group === 'monitors'
-                ? t(`tools.bitsmixer.picker.groups.${group}`)
-                : t(`tools.bitsmixer.picker.categories.${group}`)}
-            </h3>
-            {list.map(entry => (
-              <div
-                key={entry.key}
-                role="listitem"
-                className={cc([styles.entry, group === 'monitors' && styles.monitorEntry])}
-                title={[entry.description, entry.note, t('tools.bitsmixer.picker.addHint')]
-                  .filter(Boolean)
-                  .join('\n')}
-                style={{ '--entry-color': entry.color } as React.CSSProperties}
-                data-picker-entry={entry.key}
-                onMouseDown={e => onEntryDown(e, entry)}
-              >
-                <span className={styles.swatch} />
-                <span className={styles.titles}>
-                  <span className={styles.title}>{entry.title}</span>
-                  {entry.note && <span className={styles.note}>{entry.note}</span>}
-                </span>
-                <span className={styles.ports}>
-                  {entry.inputs.map((type, i) => (
-                    <Glyph key={`i${i}`} type={type} />
-                  ))}
-                  {(entry.inputs.length > 0 || entry.outputs.length > 0) && (
-                    <span className={styles.arrow}>→</span>
-                  )}
-                  {entry.outputs.map((type, i) => (
-                    <Glyph key={`o${i}`} type={type} />
-                  ))}
-                </span>
-              </div>
+      <div className={styles.listWrap} data-bm-picker-list-wrap>
+        <div ref={listRef} className={styles.list} role="list" onScroll={measure}>
+          <div className={styles.listContent}>
+            {groups.length === 0 && (
+              <div className={styles.noMatch}>{t('tools.bitsmixer.picker.noMatch', { query })}</div>
+            )}
+            {groups.map(({ group, entries: list }) => (
+              <section key={group} className={styles.group}>
+                <h3 className={styles.groupTitle}>
+                  {group === 'inputs' || group === 'monitors'
+                    ? t(`tools.bitsmixer.picker.groups.${group}`)
+                    : t(`tools.bitsmixer.picker.categories.${group}`)}
+                </h3>
+                {list.map(entry => (
+                  <div
+                    key={entry.key}
+                    role="listitem"
+                    className={cc([styles.entry, group === 'monitors' && styles.monitorEntry])}
+                    title={[entry.description, entry.note, t('tools.bitsmixer.picker.addHint')]
+                      .filter(Boolean)
+                      .join('\n')}
+                    style={{ '--entry-color': entry.color } as React.CSSProperties}
+                    data-picker-entry={entry.key}
+                    onMouseDown={e => onEntryDown(e, entry)}
+                  >
+                    <span className={styles.swatch} />
+                    <span className={styles.titles}>
+                      <span className={styles.title}>{entry.title}</span>
+                      {entry.note && <span className={styles.note}>{entry.note}</span>}
+                    </span>
+                    <span className={styles.ports}>
+                      {entry.inputs.map((type, i) => (
+                        <Glyph key={`i${i}`} type={type} />
+                      ))}
+                      {(entry.inputs.length > 0 || entry.outputs.length > 0) && (
+                        <span className={styles.arrow}>→</span>
+                      )}
+                      {entry.outputs.map((type, i) => (
+                        <Glyph key={`o${i}`} type={type} />
+                      ))}
+                    </span>
+                  </div>
+                ))}
+              </section>
             ))}
-          </section>
-        ))}
+          </div>
+        </div>
+        {moreBelow && <div className={styles.fade} data-bm-picker-fade aria-hidden />}
+        <FlexyScrollbar
+          contentRef={listRef}
+          orientation="vertical"
+          size={6}
+          visibleOnHover={false}
+          backgroundColor="transparent"
+        />
       </div>
       {ghost && (
         <div

@@ -102,6 +102,9 @@ export function SheetTabs({
       onChange={handleTabChange}
       sx={{
         flex: 1,
+        // A flex child shrinks to its column, so what's under the strip scrolls inside the window
+        // instead of growing past it (task 120 fix 1: BitsMixer's picker list)
+        minHeight: 0,
         display: 'flex',
         flexDirection: 'column',
         backgroundColor: 'transparent',
