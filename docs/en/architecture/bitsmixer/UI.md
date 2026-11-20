@@ -27,7 +27,8 @@ src-app/features/tools/bitsmixer/
     graph-sync.ts        sends the graph: load once, then edits, one at a time
     runtime.ts           the glue, the client's events, the result strips, cancel and run, restarts
   stores/
-    types.ts             the sheet's nodes: op, file, input, monitor.hex, and opaque (unknown kinds)
+    types.ts             the sheet's nodes: op, file, input, monitor.hex, monitor.text,
+                         monitor.tree (with its pins), and opaque (unknown kinds)
     sheet-store.ts       the sheet shown and its canvas state (zustand)
     sheets-store.ts      the document's sheets: the tabs, the active one, the others as left (task 119)
     param-drafts.ts      the active sheet's parameter drafts: each one's problem and text
@@ -36,6 +37,8 @@ src-app/features/tools/bitsmixer/
     doc-store.ts         the toolbar's state: the name, changes, a save under way, its message
     bm-settings.ts       the tool's settings (task 114 fix 1)
     ports.ts             each kind's ports, and which may connect
+    pin-drafts.ts        a pin's path being typed, per Tree monitor; the pins' engine ids (task 120)
+    highlight.ts         the Tree monitor's selected range and a byte picked in a hex view (task 120)
   features/
     surface/             the document's toolbar, the sheet tabs (sheet-strip.tsx), the picker and the sheet
     document/
@@ -58,6 +61,9 @@ src-app/features/tools/bitsmixer/
     encoding-picker/     the encoding control (task 118): the trigger, the panel, its search (pure)
     text/                the text monitor (task 118): its layout and scroll position (pure), its
                          line index, its canvas view
+    tree/                the Tree monitor (task 120): the record's reads, the rows (pure), the
+                         view, what's open, the pins (their model is pure), the path field's
+                         check, the key a pin by key uses, the deepest row of a byte
     hex/                 the hex monitor's windows (pure), the hook that reads them, the canvas
                          view, and the rows' renderer the view and the Input's hex editor share
     picker/              the picker and its search (pure)
@@ -297,8 +303,11 @@ op-specific. Top to bottom:
 - **The input rows**: each input's label, its type and the size of what is wired in; its port at
   the node's left edge, anchored to the row, with the type's glyph (the library's `glyph`): `bytes` a
   filled square, `text` a hollow one (task 118 fix 1: the same size and corners, a 2 px ring in the
-  port's colour with the node's ground inside; `hollowSquare`), `bool` a diamond. The picker draws the
+  port's colour with the node's ground inside; `hollowSquare`), `record` the same ring with a filled
+  square inside (a box of fields, task 120; `framedSquare`), `bool` a diamond. The picker draws the
   same shapes. The text monitor's input is a hollow square too (it shows text; bytes it decodes).
+  An input whose spec `accepts` another type takes it as it is (Parse JSON's `bytes` input takes
+  `text`): `canConnect` allows the wire, and the engine's graph check too (ENGINE.md).
 - **The parameter rows**, in the spec's order: the label left, with the parameter's tooltip as its
   hover text (`HoverHint`), the control right. The `advanced` ones fold under *More options*;
   `visibleWhen` hides a row. A parameter with a `port` has a hollow dot at the row's left edge
@@ -723,6 +732,127 @@ count them; the engine does, and the page reads a count per block:
   task 118's evidence): a 10 MiB UTF-8 text (42,874 lines, through Decode text) and a 10 MiB
   Windows-1253 text (172,891 lines, as bytes with the monitor's selector), at the start, Go to line,
   the middle by offset and the end: every numbered row's line, byte offset and text are Node's.
+
+### The Tree monitor
+
+`features/nodes/tree-monitor-node.tsx`, `features/tree/` (task 120). A `record` (Parse JSON's
+output, or a record pin's) folded, with its pins. Like the other monitors it never receives the
+value: it reads the record's layout through ordinary windows (ENGINE.md, "Records").
+
+- **The reads** (`use-record.ts`): the value's size, then the 64-byte trailer at its end; items a
+  page at a time (256 items, 8 KiB), the pages the rows on screen fall in; the source bytes the
+  rows show (a name, a scalar's first 120 bytes) in 4 KiB blocks, runs of missing blocks asked as
+  one window. At most 1024 pages and 2048 blocks are kept. A container's children are side by side
+  in the record, so the child *k* of an item is item `first + k`, known without its siblings.
+- **The rows** (`tree-rows.ts`): worked out from the open containers alone, never listed. An open
+  container takes 1 + its children's rows, and only its open children add more, so the row *r* is
+  found by walking the open containers: a million-item array open is one entry. The root (`$`) is
+  row 0 and starts open.
+- **The view** (`tree-view.tsx`): DOM rows, only the ones on screen; a row is the fold, the name
+  (an object's member) or the index (an array's item), and the value: a string's start (its escapes
+  read, line breaks and tabs drawn as ⏎ and →), a number as written, true, false, null, or a
+  container's count. A name a later member shadows is struck through, with the reason on hover; a
+  string with a lone surrogate says it reads as U+FFFD. The scrollbar is the view's own (a row
+  index, not a tall element: a million rows at 20 px would pass the browser's element height), so
+  the middle of a million-item array is one drag or one click on the track.
+- **Long arrays** are in the scroll range whole: their rows load by page as they come on screen
+  (a row not read yet says *Loading…*). There's no "N more" row: scrolling, the scrollbar and the
+  keys reach any item at once.
+- **Keys** (the view is focused by a click): Up and Down move the selection, Right opens a
+  container (or goes to its first child), Left closes it (or goes to the parent), Home and End,
+  Page Up and Page Down. The selection stays on screen. A double-click opens or closes a row.
+- **The footer:** the selected row's normalized path (RFC 9535 2.7: `$['users'][1]['name']`, its
+  escapes as 2.7 says) with Copy, and its bytes: length and offset in the parsed value.
+- **A new value** (an edit upstream): the old rows stay as a stale layer until the new trailer and
+  the rows' items are read, or 1 s (as the hex monitor's, 116 fix 2: no blank frame). What was open
+  is opened again by position (`use-open-tree.ts`): the same shape opens the same rows.
+- **The polish of the other monitors:** the dark monitor header with the eye glyph, the bar with
+  the size and the values' count, the corner resize (at least 340 × 200), the input port anchored
+  to the bar.
+- **Proved in Chrome Beta** at 100 % and 200 % (task 120's evidence): the user's case (Base64 of a
+  JSON, Base64 decode, Parse JSON, the Tree view, beside a hex view); the keys; 16 edits upstream
+  80 ms apart drew 108 frames, none blank, the last value shown; a 101 MiB file of 9,000,006
+  values: parsed and shown in 2.0 s, `users` (1,000,000 items) open in 75 ms, its middle in 79 ms.
+
+### Pins
+
+A pin gives a value of the tree out on a port (the plan's "Pin lifecycle", agreed 2026-11-20).
+
+- **Making one:** the pin button on a row (shown on hover and on the selected row). It adds a row
+  to the node's **Pins** section, under the tree: its state, its name (the path's last name, or
+  `users[3]` for an array's item; a double-click renames it), its path, its value's start, its
+  type's chip, × (removes it and its wires), and its port at the right edge. The ports sit on the
+  Pins rows, so they don't move as the tree scrolls or folds. The tree marks a pinned row (a thin
+  amber bar): a row whose path is a pin's, or the row a pin by key was made on while the value is
+  the same.
+- **Inside an array** the pin asks (a small popover under the row): *by position*
+  (`$.users[3].name`) or *by key* (`$.users[?@.id==42].name`). The key is the item's member named
+  `id`, `_id`, `uuid`, `key`, `code`, `slug`, then `name`, `title`, `username`, `login`, `email`, or
+  ending in `Id`/`_id`, with a string or number value (`pin-key.ts`); *by key* is preselected when
+  that value is unique among the item's neighbours (16 on each side: a million-item array isn't
+  read whole for it). Enter takes the preselected one, Escape closes. Only the last array on the
+  path is asked about; the ones above it stay by position.
+- **A pin is a path, not a byte position:** re-encoding, another Base64 layer, minified or pretty
+  JSON and key order don't break it.
+- **Its type is fixed when it's made,** from the item: a string `text` (its escapes read), a number
+  `number`, true or false `bool`, an object or an array `record` (its sub-tree, for another Tree
+  view or a pin of a pin), null `bytes`. The chip changes it; *raw bytes* (the item's own bytes,
+  zero copy) always fits. A number pin's chip shows its width (`u8`, `i16`, `binary64`).
+- **In the engine** each pin is a hidden op (`<tree>~pin~<id>`, `parse.path.<type>`, graph-glue.ts)
+  wired from the record; a wire from the pin's port is that op's. The port's id is the pin's id,
+  never its path, so editing the path keeps every wire. The runtime asks each pin's op a strip, as
+  an op node's, and its row shows it.
+- **The states** (`pin-model.ts`), each shown on the pin's row as a discreet icon, its words on
+  hover; the port looks idle with no value. No state ever removes a pin, and the wires stay:
+
+  | State | When | The port |
+  | --- | --- | --- |
+  | value | the path finds one item of the pin's type | the value |
+  | not in this data | the path finds nothing | no value |
+  | no data | no input, or the parse failed | no value |
+  | wrong kind | the item doesn't fit the type (an integer past 1024 bits, past binary64) | no value |
+  | several matches | the path finds more than one | no value, with *use the first* |
+
+  **No value** is what an unwired input gives: `missingInput` (stores/ports.ts) counts a wire from a
+  pin with no value as missing, so the nodes after it say *no input*, wait, keep their parameters,
+  and ask again by themselves when the pin's value comes back (the runtime refreshes what the
+  monitor feeds when a pin's strip answers).
+- **Fix, don't re-pin:** edit the path, or drag a pin that finds nothing onto a row: the pins that
+  find nothing are listed over the tree, dashed, and a drop points the pin at the row's path by
+  position, keeping its id, port and wires.
+- **Hex and text monitors** wired to a pin read its hidden op's value.
+
+### The path field
+
+A pin's path is edited in place, in its row (`pins-section.tsx`): a click turns the field to an
+input in the same box; Enter or a press outside ends; Escape drops the draft.
+
+- **One parser:** the draft goes to the pin drafts store (`stores/pin-drafts.ts`); the glue adds
+  `<tree>~check` (`parse.path.check`, no input) with it, and `use-path-check.ts` reads its answer
+  after each sync: nothing (valid) or the path's error with its 1-based character position. So the
+  page and the engine can't disagree on what's valid.
+- **A refused path** is red, the character at its position marked, the words on hover ("Expected
+  a value, a query or a function at 16; found the end"); it isn't used. The pin keeps its last
+  good path meanwhile, as the number control keeps its last good value. A valid draft goes in at
+  once.
+
+### Highlighting
+
+`stores/highlight.ts` (task 120, part 5; bitsmixer-nodes.md 5.4).
+
+- **A row to its bytes:** the Tree monitor's selected row sets a range: its offset and length, and
+  the values it's in: the record, and the bytes Parse JSON read (a record starts with them, so the
+  offsets are the same in both). Every hex monitor showing one of them marks the range (the hex
+  view's selection band) and scrolls to it when it's off screen; every text monitor selects it and
+  jumps there.
+- **Bytes to their row:** a click on a byte in a hex monitor showing one of them picks it; the Tree
+  monitor finds the deepest row that holds it (`locate.ts`: a binary search of each container's
+  children, which are in document order, about 20 item reads for a million-item array), opens the
+  containers on the way and selects it.
+- **Proved in Chrome Beta** at 100 % and 200 %: "Brian" marked at Node's offset in the hex view and
+  selected in the text view; a click inside "Paris" in the hex view selects
+  `$['users'][2]['profile']['city']`; on the 101 MiB file a byte in the middle selects
+  `$['users'][500000]['name']` in 141 ms, and the hex view scrolls there and marks it.
 
 ## The status icon and progress
 

@@ -20,6 +20,8 @@ src-shared/
     session/           the hosts' side: the graph's JSON form, and the session (commands, files
                        handed over open, asynchronous requests), HOST.md
     text/              the text encodings' table and streaming codecs ("Text encodings" below)
+    record/            the `record` value's layout and reader, Parse JSON's tokenizer, JSONPath
+                       (RFC 9535), and what the Tree monitor's pins share ("Records" below)
     web/               the web worker's engine: the session behind a C API (WEB.md)
     tests/             the test runner (core tests, vectors, generic checks, graph scenarios,
                        session tests, concurrency tests), the fuzz target, the benchmarks
@@ -33,6 +35,7 @@ src-shared/
   encodings/           the text encodings: encodings.json (the list), data/ (the standards'
                        index and mapping files, SOURCES.md), vectors.json (both engines' codec
                        vectors)
+  jsonpath/cts/        the JSONPath Compliance Test Suite, as data (SOURCE.md)
   typescript/bitsmixer/    the zod schema of op.json, the texts module's builder, their tests;
                        encodings/, the page's codecs on the same table
 scripts/bitsmixer/     the generators and the check scripts
@@ -145,6 +148,9 @@ BM_OP(encode_base64_decode, Base64Decode)
   output's size for this run, which the evaluator cuts its windows to (Slice's range, Concat's two
   sizes, a generator's size parameter). The runner's seek check holds every seekable whole op to
   it: the window size must be the full output's.
+- **An input that accepts another type:** a port's `accepts` (task 120) lists types it takes as
+  they are: Parse JSON's `bytes` input takes `text`, which is UTF-8 bytes already. The graph's check
+  takes such a wire; any other mismatch is still refused (the page inserts converters).
 - **Inputs:** an op has one input, several (Concat's `a` and `b`) or none (the generators). A whole
   op reads each through `ctx.input(i)`. A streaming op gets its main input in pieces (its bypass
   pair's input, or its first) and any other whole. An op with no input is a whole op: the evaluator
@@ -307,6 +313,179 @@ at an offset that's a multiple of it. Streaming and seekable (output `[4b, 4b + 
 *b*); `outputSize` is `unknown`, as 4 bytes per started block isn't a ratio. They're **internal**
 (`"internal": true` in `op.json`, task 118): the page adds them itself, and the picker leaves them
 out; otherwise they're ops like any other (vectors from Python, chunk checks, fuzzing, sizes).
+
+## Records
+
+`record/` (task 120). A `record` is a parsed tree whose leaves are byte ranges of its input, never
+copies (`bitsmixer-nodes.md` 1.5). JSON is its first format; the binary format views (section 5)
+will write the same layout.
+
+### The layout (`record/record.h`)
+
+```
+[ the source: the input's bytes, shared with the input (no copy) ]
+[ the items: 32 bytes each ]
+[ the trailer: 64 bytes ]
+```
+
+- **The source is the input itself:** `ChunkSink::appendShared` appends the input rope's pieces to
+  the output, so a 100 MB JSON's record holds its 100 MB without a byte copied (they take no memory
+  of their own, so they don't count against the output budget). An item's offset is an offset in
+  the record, which is the same offset in the input: a range a Tree monitor shows is the same range
+  in a hex monitor of the input (UI.md, "Highlighting").
+- **An item** (little-endian): its kind (null, false, true, number, string, array, object), its
+  flags (a name shadowed by a later one, a name or a string with escapes, an integer, a lone
+  surrogate), its value's offset and length (48 bits each; a string's quotes included), an
+  array's or an object's child count and first child's index, and a member's name as a distance
+  back from its value and a length (quotes included).
+- **Children side by side:** a container's children are written as one run when it closes, after
+  their own children; the root is the last item. So the child *k* of an item is item `first + k`,
+  and the children of any item are read with one window. A container's children always come before
+  it: the reader (`Reader::item`) refuses children that don't, so no walk of a forged record loops,
+  and every walk is bounded at 4096 levels (`kMaxWalkDepth`; Parse JSON's *Deepest nesting* can't
+  be set past it).
+- **The trailer** at the value's end: `BMR1`, the layout's version (1), the format (1: JSON), the
+  item count, the root's index, the items' offset (the source's length), the deepest nesting, and a
+  flag for duplicate names.
+
+### How the page reads it: windows
+
+The page reads a record through the ordinary window requests every monitor uses: its size, the
+trailer (`size - 64`), a page of items (`itemsOffset + 32 × index`), and the source bytes of the
+names and values it shows. Neither an internal op (118's line index) nor a new request kind:
+
+- the layout is the value, so a read is a window, cached, pinned and windowed as any value's, the
+  same in the four transports, with nothing new in the hosts (an old desktop host serves it);
+- an internal op would need a parameter per page asked (an edit per scroll), and a request kind a
+  command in each host;
+- a child's index is known from its parent's item (`first + k`), so a page of children, a row at
+  any depth or the middle of a million-item array is one or two windows.
+
+The page's reader is `src-shared/typescript/bitsmixer/record/record.ts` (the same layout; Jest
+checks it against the table above), its reads `features/tree/use-record.ts` (UI.md).
+
+### Parse JSON
+
+`parse.json.parse` (`src-shared/ops/parse/json-parse`): `bytes` (or `text`, which it `accepts`) →
+`record`. A whole op run in steps: its tokenizer (`record/json_index.h`) is a state machine that
+keeps its place at any byte, reading through the rope a piece at a time, so a slice stays short and
+a cancel lands within a megabyte.
+
+- **UTF-8 only** (RFC 8259 8.1). A UTF-8 BOM is skipped (the root's range starts after it). A
+  UTF-16 or UTF-32 BOM, or the zero bytes either puts in the first characters (RFC 4627 3's sniff),
+  is refused with an error that names Decode text. Invalid UTF-8 in a string is refused (a `text`
+  pin must be valid UTF-8); outside strings, any byte that isn't JSON is.
+- **Errors in words,** with the line, the column (in characters) and the byte offset, and what was
+  expected and found: "Expected `,` or `}` after the value of `name` at line 1, column 12 (byte
+  11); found `"`". An unterminated string or an unclosed container points at where it began.
+- **Limits** (5.3): *Deepest nesting* (512; at most 4096) and *Most values* (16 M items), each a
+  `LimitError` naming the limit; and the output budget (1 GiB of index, the source not counted).
+- **Duplicate names** (RFC 8259 4 allows them): every member is kept; all but the last of a name
+  are marked (`kDupShadowed`). Names are compared as text (`"a"` and `"a"` are the same name;
+  two different lone surrogates aren't).
+- **Numbers keep their text:** `1e400` and a 300-digit integer are kept as written; a pin decides
+  what they become.
+- **Own tokenizer, not yyjson 0.13.0** (row 53's candidate). Measured on the same 101 MiB file (a
+  1,000,000-item array of objects, 9,000,006 values; `bench_json.cpp` in task 120's evidence, MSVC
+  `/O2`, best of 3):
+
+  | | Time | Peak (process) | WebAssembly (gzipped) |
+  | --- | --- | --- | --- |
+  | own tokenizer, building the record | 0.72 s (146 MB/s) | 528 MB (the store: 376 MB, the input and the index) | its share of the engine: `wasm-size.mjs` (task 120's report) |
+  | yyjson (its DOM) | 0.20 s | 436 MB | 21.3 KB alone (reader only, `-Oz`) |
+
+  yyjson is faster, but it can't build the index: its values carry no position for objects,
+  arrays and literals (only a string or a raw number points into the buffer, in situ, where
+  unescaping in place loses a string's raw length), it needs the input in one contiguous buffer
+  (a 100 MB copy, past what the web worker's 512 MB can take with the index), and it parses in one
+  call, which would hold the web's one thread for the whole parse. In the web worker the own
+  tokenizer parses that file in 2.0 s, the tree's first rows included.
+- **Vectors** (`vectors/`, 402 cases), every expected record from Python's `json` module
+  (`scripts/bitsmixer/json-oracle.py`, run apart: its scanner driven through its own hooks, which
+  see where each value starts and ends):
+  - **RFC 8259 13's examples** (`rfc8259.json`);
+  - **JSONTestSuite's 318 files** as inputs (`jsontestsuite.json`, MIT, byte for byte,
+    `vectors/jsontestsuite/SOURCE.md`): the 95 `y_` accepted, the 188 `n_` refused (any of the
+    op's errors, `"<op>.errors.*"`); of the 35 `i_`, 22 accepted (huge and tiny numbers, lone
+    surrogates, 500 nested arrays, a UTF-8 BOM) and 13 refused (invalid UTF-8 and UTF-16/32
+    encodings), each with a `note`;
+  - **79 made cases** (`made.json`): every error with its line, column and offset, the BOMs and
+    zero patterns, the limits, duplicates, escapes, numbers, whitespace, and 1.2 MiB of mixed JSON
+    (`big-json.txt`) that the runner's 4 KiB chunks and uneven ropes cut through every token.
+
+### The number value
+
+A `number` value, as the pins give it (no op read numbers before task 120): 4 bytes of head, then
+the value, little-endian.
+
+| Bytes | Integer | Float |
+| --- | --- | --- |
+| 0 | 0 | 1 |
+| 1 | 1 when signed (negative) | 1 (binary64) |
+| 2..3 | the width in bits: 8, 16, 32, ... 1024, the narrowest that holds it | 64 |
+| 4.. | two's complement, `width / 8` bytes | IEEE 754 binary64 |
+
+A JSON number with no fraction and no exponent is an integer, exactly, up to 1024 bits (Words'
+widest); anything else is binary64 (correctly rounded, `std::from_chars`). An integer past 1024 bits
+or a float past binary64's range (`1e400`) is the pin's *wrong kind*, saying why; a float under it
+(`1e-400`) is zero, as every binary64 reader reads it.
+
+### JSONPath
+
+`record/jsonpath.h`: RFC 9535, own code from its grammar and semantics, the engine's library (the
+pins now, the Query node in task 121).
+
+- **All of it but I-Regexp:** the name, wildcard, index, slice and filter selectors; the
+  descendant segment; filter expressions with `&&`, `||`, `!`, parentheses and the comparisons;
+  the function type system (2.4.3: a test needs a query or a function of LogicalType or NodesType, a
+  comparison needs ValueType, an argument the parameter's type, a comparison's query must be
+  singular); `length`, `count` and `value`. **`match` and `search` need I-Regexp (RFC 9485):** they
+  come with the regex engine (batch 2b). Until then a query that calls them is refused
+  (`pathFunctionLater`: "`match` at 4 needs I-Regexp (RFC 9485): it comes with the regex engine,
+  not yet"), never run otherwise.
+- **Duplicate names:** a name selector finds the **last** member of the name. RFC 9535 leaves it
+  open (2.1: an object's names are assumed unique); the last is what JavaScript's `JSON.parse` and
+  Python's `json` keep, so a pin agrees with what other tools show. The wildcard and the descendant
+  segment see every member as written.
+- **Comparisons:** numbers as binary64 (`1 == 1.0`), strings by code point (UTF-8 byte order),
+  objects and arrays deeply (an object's last member of each name counts).
+- **Order:** a nodelist is in document order; the descendant segment visits a node before its
+  descendants.
+- **Errors** are `PathError`s with the byte offset; the pin ops give it as a 1-based character
+  position (`position`), with the expected and found.
+- **Bounded:** a nodelist's size and the steps (16 M nodes, 2^32 steps) and the nesting of
+  parentheses, filters and calls (64); a cancel lands every 4096 steps.
+- **The compliance suite** (`src-shared/jsonpath/cts/cts.json`, the JSONPath Compliance Test
+  Suite at `20ebdcc` of 2026-10-14, BSD-2-Clause, SOURCE.md) runs in the runner's vectors suite
+  (`tests/jsonpath_tests.cpp`): each case's document is written by nlohmann's `dump` and read by
+  Parse JSON's tokenizer, the query run with normalized paths, and the values and paths compared
+  with the suite's. **715 cases: 665 pass; the 50 that call `match()` or `search()` wait for
+  I-Regexp** (counted apart, never as passed). Each case is a report line, compared between
+  native and WebAssembly.
+
+### The pin ops
+
+Internal ops the page adds per pin (UI.md, "Pins"), in `src-shared/ops/parse/path-*`, on
+`record/select.h`:
+
+- `parse.path.text`, `.number`, `.bool`, `.record`, `.bytes`: a `record` in, the one item the
+  `path` finds out, as the type: a string's text (its escapes read, a lone surrogate as U+FFFD); the
+  number value; one byte, 1 or 0; the item's sub-record (its bytes shared, its items rebased, the
+  same bytes as Parse JSON gives for the item's text alone); the item's own bytes (shared). Their
+  errors: the path's (`path*`), `notFound`, `severalMatches` (unless `first`), `wrongKind`,
+  `integerTooWide`, `floatOverflow`, `notRecord`.
+- `parse.path.check`: no input; nothing out, or the path's error. The path field's parser.
+- **Vectors** (`vectors/made.json` each, 85 cases): one JSON with duplicates, escapes, a lone
+  surrogate, huge numbers and nesting; the paths by name, index, from the end, by key, wildcard;
+  each error. Every output from Python (`scripts/bitsmixer/pin-oracle.py`: its record is
+  json-oracle's, and a small walker of the simplest selectors finds the value on `json`'s own
+  tree); the check op's 28 cases are made from RFC 9535's grammar, with positions worked out by
+  hand.
+- **Speed:** the record's reader keeps the run of bytes it read last pinned, so walking
+  neighbouring items costs no rope lookup each: `$.users[?@.id==500000].name` over the 1,000,000
+  objects of the 101 MiB file takes 0.57 s natively and about 0.7 s in the web worker. A pin op runs
+  in one go, not in steps ("Slices", below): a filter over a million items holds the web's
+  thread that long (task 120's report, risks).
 
 ## The graph
 
@@ -584,7 +763,7 @@ runs the same scripts on pull requests into `feature/bitsmixer`.
 | The same in WebAssembly | `build-engine.mjs --build <wasm dir> --wasm --emsdk <emsdk>`, then `test-engine.mjs --build <wasm dir> --report wasm.jsonl` |
 | Native and WebAssembly, byte for byte | `node scripts/bitsmixer/compare-reports.mjs native.jsonl wasm.jsonl` |
 | The spec, the texts, the vectors files | `npx jest src-shared/typescript/bitsmixer` and `node scripts/bitsmixer/write-op-schema.mjs --check` |
-| The vectors' expected outputs, outside the engine | `python -I scripts/bitsmixer/op-oracle.py` and `node --openssl-legacy-provider scripts/bitsmixer/op-oracle.mjs` (`--write` fills in hashes) |
+| The vectors' expected outputs, outside the engine | `python -I scripts/bitsmixer/op-oracle.py` and `node --openssl-legacy-provider scripts/bitsmixer/op-oracle.mjs` (`--write` fills in hashes); Parse JSON's `python -I scripts/bitsmixer/json-oracle.py`, the pins' `python -I scripts/bitsmixer/pin-oracle.py` |
 | The version bump | `node scripts/bitsmixer/check-version-bump.mjs --base <ref>` |
 | No side effects in pure ops | `node scripts/bitsmixer/check-op-imports.mjs --build <dir>` |
 | Fuzz targets (libFuzzer + AddressSanitizer) | `build-engine.mjs --build <fuzz dir> --fuzz`, then `node scripts/bitsmixer/fuzz.mjs --build <fuzz dir> --all --seconds 60` (or `--base <ref>`: only what changed, below) |
@@ -673,6 +852,12 @@ would take about 50 minutes), and every other Linux job waits behind it on `bine
   and a manual run with `minutes` does the same for that long. GitHub runs schedules, and offers
   `workflow_dispatch`, only from the default branch: both start once the workflow is on master.
   The schedule runs no other job.
+
+**JSONPath and the record** are a target beside the ops too, `jsonpath` (`tests/fuzz_jsonpath.cpp`,
+`bm-fuzz-jsonpath`, task 120): the fuzzer's bytes up to the first zero byte are a query, the rest a
+JSON document; the query is parsed, the document read into a record, the query run with normalized
+paths, and the first container found written as a sub-record. It runs with every op when the core
+changes, and with the `parse.*` ops when `record/` changes; `--op jsonpath` runs it.
 
 **The container's reader** is a target beside the ops, `container` (`tests/fuzz_container.cpp`,
 `bm-fuzz-container`, task 112): its first byte picks the file: patches to a valid container it

@@ -203,6 +203,32 @@ Schema and codec: `src-shared/typescript/format/bitsmixer/` (zod/mini, no app im
   `text` value shows as UTF-8 whatever it says. It's the monitor's view, never the value's. A build
   before task 118 doesn't know `monitorType: "text"`: it keeps the node as an opaque frame and writes
   it back unchanged (below). The monitor's line index (UI.md) is the engine's, never saved.
+- **The Tree monitor** (task 120), `monitor` with `monitorType: "tree"`, its size and its pins in
+  their order:
+
+  ```jsonc
+  { "id": "n4", "type": "monitor", "monitorType": "tree", "kindVersion": 1, "x": 700, "y": 10,
+    "width": 460, "height": 360,
+    "pins": [
+      { "id": "p1", "name": "name", "path": "$.users[?@.id==42].name", "type": "text" },
+      { "id": "p2", "name": "count", "path": "$.count", "type": "number" },
+      { "id": "p3", "name": "profile", "path": "$.users[?@.id==41].profile", "type": "record",
+        "first": true }
+    ] }
+  ```
+
+  - **A pin** is its `id` (its port's id: a wire from it is `{ "node": "n4", "port": "p1" }`), its
+    `name`, its `path` (an RFC 9535 JSONPath, the last one the engine's parser accepted), its
+    `type` (`text`, `number`, `bool`, `record` or `bytes`) and `first` (several matches give the
+    first; absent, they give no value). The port's id is never the path, so editing a path keeps
+    its wires (UI.md, "Pins"). `pins` is left out when there are none. A pin's own unknown fields
+    aren't kept.
+  - **`kindVersion` 1.** A Tree monitor of another `kindVersion` is a newer BinEye's: this build
+    keeps it as an opaque frame, saying so in words, and writes it back unchanged. A build before
+    task 120 doesn't know `monitorType: "tree"` at all: the same opaque frame ("This version of
+    BinEye doesn't know this node (monitor.tree): it's kept as it is"), its wires kept with it.
+  - **Not saved:** what's open in the tree, its selection, its scroll, and which row a pin was
+    made on (the tree's mark).
 - **An op's `params` and `forms`:** `params` holds every parameter's value, an integer as a JSON
   number (every op's range stays within ±(2^53 − 1), so it's exact). `forms` holds how a
   parameter is shown, by its id:
