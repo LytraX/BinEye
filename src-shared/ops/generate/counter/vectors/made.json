@@ -1,0 +1,60 @@
+{
+  "source": "Made (no standard); every output is from Python's integers (scripts/bitsmixer/op-oracle.py), the large ones as hashes",
+  "made": true,
+  "cases": [
+    {
+      "name": "bytes from 0",
+      "params": { "count": 5 },
+      "in": {},
+      "out": { "out": { "hex": "0001020304" } }
+    },
+    {
+      "name": "bytes wrap at 256",
+      "params": { "start": 254, "count": 4 },
+      "in": {},
+      "out": { "out": { "hex": "feff0001" } }
+    },
+    {
+      "name": "16-bit little-endian by 0x101",
+      "params": { "width": "w16", "step": 257, "count": 3 },
+      "in": {},
+      "out": { "out": { "hex": "000001010202" } }
+    },
+    {
+      "name": "32-bit big-endian, counting down",
+      "params": { "width": "w32", "order": "big", "start": 1, "step": -1, "count": 3 },
+      "in": {},
+      "out": { "out": { "hex": "0000000100000000ffffffff" } }
+    },
+    {
+      "name": "64-bit little-endian from the largest start",
+      "params": { "width": "w64", "start": 9007199254740991, "step": 9007199254740991, "count": 4 },
+      "in": {},
+      "out": {
+        "out": { "sha256": "94b00fd00e8dff3f59cdea42decdc09511a81b32e33f71801b0001e44c5f4d19" }
+      }
+    },
+    {
+      "name": "every byte value",
+      "params": { "count": 256 },
+      "in": {},
+      "out": {
+        "out": { "sha256": "40aff2e9d2d8922e47afd4648e6967497158785fbd1da870e7110266bf944880" }
+      }
+    },
+    {
+      "name": "1,000,003 32-bit words, across chunks",
+      "params": { "width": "w32", "count": 1000003, "step": 7 },
+      "in": {},
+      "out": {
+        "out": { "sha256": "eca4e3574d332903ec3447e3857d893a0528fb8f39d8176fadc0e915389d8afa" }
+      }
+    },
+    {
+      "name": "nothing",
+      "params": { "count": 0 },
+      "in": {},
+      "out": { "out": { "text": "" } }
+    }
+  ]
+}

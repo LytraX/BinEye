@@ -1,0 +1,61 @@
+{
+  "source": "Made from xoshiro256** 1.0 and SplitMix64 (Blackman and Vigna, Scrambled linear pseudorandom number generators, ACM TOMS 47(4), 2021; the seeding their reference code suggests); every output is from a Python implementation of those algorithms with its own integers (scripts/bitsmixer/op-oracle.py)",
+  "made": true,
+  "cases": [
+    {
+      "name": "seed 0, 64 bytes",
+      "params": { "seed": 0, "size": 64 },
+      "in": {},
+      "out": {
+        "out": { "sha256": "1ec73bd2dbb3b7d263bfdc5fe15883a4b2256269c9fbffd4b148792cbfa2ec69" }
+      }
+    },
+    {
+      "name": "seed 1, 7 bytes: the first output cut",
+      "params": { "seed": 1, "size": 7 },
+      "in": {},
+      "out": {
+        "out": { "sha256": "90c9d06beeb1595403de85d65bb44c10855a5e6c387e1a2c40dc1492c4964696" }
+      }
+    },
+    {
+      "name": "seed 42, 4,097 bytes",
+      "params": { "seed": 42, "size": 4097 },
+      "in": {},
+      "out": {
+        "out": { "sha256": "5888b34e125ced9c3fe0c6b8b79fa3c47c0af2fe1bdd68e9c1f324dc266ca6de" }
+      }
+    },
+    {
+      "name": "the largest seed, 3 MiB and 1 byte, across chunks",
+      "params": { "seed": 9007199254740991, "size": 3145729 },
+      "in": {},
+      "out": {
+        "out": { "sha256": "4207714adb232f8ece7fcb6ca421806bb07d0af705b17e89e9e29afc0f4ae796" }
+      }
+    },
+    {
+      "name": "seed 123456789, 1 MiB and 7 bytes",
+      "params": { "seed": 123456789, "size": 1048583 },
+      "in": {},
+      "out": {
+        "out": { "sha256": "838764e2b06a8c9c397a9674f6fba83b823fb1f1045daa04532b5fff70a2ce94" }
+      }
+    },
+    {
+      "name": "nothing",
+      "params": { "size": 0 },
+      "in": {},
+      "out": { "out": { "text": "" } }
+    },
+    {
+      "name": "past 1 GiB",
+      "params": { "size": 1073741825 },
+      "in": {},
+      "error": {
+        "key": "engine.errors.paramRange",
+        "values": { "name": "size", "min": "0", "max": "1073741824" }
+      }
+    }
+  ]
+}

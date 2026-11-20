@@ -1,0 +1,36 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "generate.fill.pattern",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "generate",
+  "aliases": ["repeat", "fill", "tile"],
+  "since": "4.3.0",
+  "inputs": [],
+  "outputs": [{ "id": "out", "type": "bytes" }],
+  "params": [
+    {
+      "id": "pattern",
+      "type": "bytes",
+      "control": "bytes",
+      "default": { "hex": "deadbeef" },
+      "constraint": { "len": { "min": 1 } },
+      "port": { "type": "bytes", "constraint": { "len": { "min": 1 } } }
+    },
+    {
+      "id": "size",
+      "type": "int",
+      "default": 256,
+      "min": 0,
+      "max": 1073741824,
+      "control": "number"
+    }
+  ],
+  "shape": "whole",
+  "seekable": true,
+  "outputSize": { "unknown": true },
+  "limits": { "maxInput": null, "outputBudget": { "absolute": 1073741824 } },
+  "engines": { "native": true, "wasm": true },
+  "purity": "pure",
+  "notes": []
+}

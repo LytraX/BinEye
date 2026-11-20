@@ -1,0 +1,11 @@
+{
+  "title": "Zeros",
+  "description": "Makes a number of zero bytes.",
+  "ports": {
+    "out": { "label": "Bytes", "tooltip": "The zero bytes" }
+  },
+  "params": {
+    "size": { "label": "Size", "tooltip": "How many bytes, up to 1 GiB" }
+  },
+  "errors": {}
+}

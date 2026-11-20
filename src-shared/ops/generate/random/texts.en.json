@@ -1,0 +1,15 @@
+{
+  "title": "Random",
+  "description": "Makes pseudo-random bytes from a seed with xoshiro256**: the same seed always gives the same bytes. Not for keys or anything secret.",
+  "ports": {
+    "out": { "label": "Bytes", "tooltip": "The random bytes" }
+  },
+  "params": {
+    "size": { "label": "Size", "tooltip": "How many bytes, up to 1 GiB" },
+    "seed": {
+      "label": "Seed",
+      "tooltip": "Any whole number; each seed gives its own bytes, the same every time"
+    }
+  },
+  "errors": {}
+}

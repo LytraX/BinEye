@@ -1,0 +1,74 @@
+{
+  "source": "made: ops with no input (the generators): windows of seekable ones computed from their parameters alone (WholeOp::windowSize), and one feeding a chain; the counter's 32-bit words are 7 * i, little-endian, and the pattern's bytes repeat every 7",
+  "graph": {
+    "nodes": {
+      "zeros": {
+        "type": "op",
+        "op": "generate.fill.zeros",
+        "opVersion": 1,
+        "params": { "size": 1073741824 }
+      },
+      "count": {
+        "type": "op",
+        "op": "generate.fill.counter",
+        "opVersion": 1,
+        "params": { "width": "w32", "step": 7, "count": 134217728 }
+      },
+      "pat": {
+        "type": "op",
+        "op": "generate.fill.pattern",
+        "opVersion": 1,
+        "params": { "pattern": { "hex": "42696e45796521" }, "size": 1000000000 }
+      },
+      "rnd": {
+        "type": "op",
+        "op": "generate.random.bytes",
+        "opVersion": 1,
+        "params": { "size": 3, "seed": 5 }
+      },
+      "hex": { "type": "op", "op": "encode.hex.encode", "opVersion": 1 }
+    },
+    "wires": [{ "from": "rnd.out", "to": "hex.in" }]
+  },
+  "steps": [
+    {
+      "name": "Zeros at 512 MiB: a window, no pass",
+      "request": { "node": "zeros", "offset": 536870912, "length": 8 },
+      "expect": {
+        "outcome": "value",
+        "out": { "hex": "0000000000000000" },
+        "seeks": { "zeros": 1 },
+        "runs": { "zeros": 0 }
+      }
+    },
+    {
+      "name": "Counter at word 100,000,000: 700,000,000 and 700,000,007",
+      "request": { "node": "count", "offset": 400000000, "length": 8 },
+      "expect": {
+        "outcome": "value",
+        "out": { "hex": "0027b9290727b929" },
+        "seeks": { "count": 1 },
+        "runs": { "count": 0 }
+      }
+    },
+    {
+      "name": "Pattern's window cut at its size",
+      "request": { "node": "pat", "offset": 999999996, "length": 64 },
+      "expect": {
+        "outcome": "value",
+        "out": { "text": "nEye" },
+        "seeks": { "pat": 1 },
+        "runs": { "pat": 0 }
+      }
+    },
+    {
+      "name": "Random isn't seekable: it runs, and Hex encode after it",
+      "request": { "node": "hex" },
+      "expect": {
+        "outcome": "value",
+        "runs": { "rnd": 1, "hex": 1 },
+        "status": { "rnd": "done", "hex": "done" }
+      }
+    }
+  ]
+}

@@ -312,7 +312,48 @@ def caesar(p, ins):
     return ins["in"].decode("latin-1").translate(table).encode("latin-1")
 
 
+def random_xoshiro(p, ins):
+    """SplitMix64 from the seed fills the state; xoshiro256** 1.0's outputs, 8 bytes each,
+    little-endian, cut at the size (Blackman and Vigna's algorithms, with Python's integers)"""
+    m = (1 << 64) - 1
+    rotl = lambda v, k: ((v << k) | (v >> (64 - k))) & m
+    x, s = p["seed"], []
+    for _ in range(4):
+        x = (x + 0x9E3779B97F4A7C15) & m
+        z = x
+        z = ((z ^ (z >> 30)) * 0xBF58476D1CE4E5B9) & m
+        z = ((z ^ (z >> 27)) * 0x94D049BB133111EB) & m
+        s.append(z ^ (z >> 31))
+    out = bytearray()
+    while len(out) < p["size"]:
+        out += (rotl((s[1] * 5) & m, 7) * 9 & m).to_bytes(8, "little")
+        t = (s[1] << 17) & m
+        s[2] ^= s[0]
+        s[3] ^= s[1]
+        s[1] ^= s[2]
+        s[0] ^= s[3]
+        s[2] ^= t
+        s[3] = rotl(s[3], 45)
+    return bytes(out[: p["size"]])
+
+
+def pattern(p, ins):
+    pat = ins.get("pattern", p["pattern"])
+    assert pat
+    return (pat * (p["size"] // len(pat) + 1))[: p["size"]]
+
+
+def counter(p, ins):
+    w = {"w8": 1, "w16": 2, "w32": 4, "w64": 8}[p["width"]]
+    m = (1 << (8 * w)) - 1
+    return b"".join(((p["start"] + i * p["step"]) & m).to_bytes(w, p["order"]) for i in range(p["count"]))
+
+
 ORACLES = {
+    "generate.random.bytes": random_xoshiro,
+    "generate.fill.pattern": pattern,
+    "generate.fill.zeros": lambda p, ins: bytes(p["size"]),
+    "generate.fill.counter": counter,
     "cipher.rot.rot13": rot13,
     "cipher.rot.rot47": rot47,
     "cipher.rot.caesar": caesar,
