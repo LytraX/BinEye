@@ -124,7 +124,6 @@ private:
     uint64_t strStart_ = 0;
     uint8_t strFlags_ = 0;
     uint64_t nameHash_ = 0;
-    bool hashName_ = false;
     // The last name read, waiting for its value
     uint64_t nameOffset_ = 0, nameLength_ = 0, lastNameHash_ = 0;
     uint8_t nameFlags_ = 0;

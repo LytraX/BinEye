@@ -31,10 +31,6 @@ record::Item selected(OpContext& ctx, const record::Reader& r) {
     return record::selectOne(r, p.path, p.first, index, lim);
 }
 
-[[noreturn]] void wrongKind(const record::Item& it, const char* want) {
-    throw record::SelectError{"wrongKind", {{"found", record::kindName(it.kind)}, {"want", want}}};
-}
-
 class PinBytes : public WholeOp {
 public:
     void run(OpContext& ctx) override {

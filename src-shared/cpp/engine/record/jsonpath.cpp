@@ -31,6 +31,12 @@ struct Selector {
     std::shared_ptr<Expr> filter;
 };
 
+Selector wildcard() {
+    Selector s;
+    s.kind = SelKind::Wildcard;
+    return s;
+}
+
 struct Segment {
     bool descendant = false;
     std::vector<Selector> selectors;
@@ -190,7 +196,7 @@ private:
                 bracketed(seg);
             } else if (at('*')) {
                 ++p_;
-                seg.selectors.push_back(Selector{SelKind::Wildcard});
+                seg.selectors.push_back(wildcard());
             } else {
                 Selector sel;
                 sel.name = shorthand();
@@ -200,7 +206,7 @@ private:
             ++p_;
             if (at('*')) {
                 ++p_;
-                seg.selectors.push_back(Selector{SelKind::Wildcard});
+                seg.selectors.push_back(wildcard());
             } else {
                 Selector sel;
                 sel.name = shorthand();
