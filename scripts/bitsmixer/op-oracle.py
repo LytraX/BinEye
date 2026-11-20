@@ -254,7 +254,48 @@ def unpad(p, ins):
     return data[: len(data) - k + len(body)]
 
 
+def keyed(fn):
+    def run(p, ins):
+        key = ins.get("key", p["key"])
+        assert key, "a key of at least one byte"
+        return bytes(fn(b, key[i % len(key)]) for i, b in enumerate(ins["in"]))
+    return run
+
+
+def rotate_bits(p, ins):
+    data = ins["in"]
+    w = {"w8": 1, "w16": 2, "w32": 4, "w64": 8}[p["width"]]
+    bits = 8 * w
+    n = p["amount"] % bits
+    if p["direction"] == "right":
+        n = (bits - n) % bits
+    order = "little" if p["order"] == "little" else "big"
+    assert len(data) % w == 0
+    out = bytearray()
+    for i in range(0, len(data), w):
+        v = int.from_bytes(data[i:i + w], order)
+        v = ((v << n) | (v >> (bits - n))) & ((1 << bits) - 1)
+        out += v.to_bytes(w, order)
+    return bytes(out)
+
+
+def rotate_bytes(p, ins):
+    data = ins["in"]
+    if not data:
+        return data
+    n = p["amount"] % len(data)
+    if p["direction"] == "right":
+        n = (len(data) - n) % len(data)
+    return data[n:] + data[:n]
+
+
 ORACLES = {
+    "bits.logic.xor": keyed(lambda a, k: a ^ k),
+    "bits.logic.and": keyed(lambda a, k: a & k),
+    "bits.logic.or": keyed(lambda a, k: a | k),
+    "bits.logic.not": lambda p, ins: bytes(b ^ 0xFF for b in ins["in"]),
+    "bits.rotate.bits": rotate_bits,
+    "bits.rotate.bytes": rotate_bytes,
     "bytes.range.slice": slice_,
     "bytes.join.concat": lambda p, ins: ins["a"] + ins["b"],
     "bytes.pad.pad": pad,

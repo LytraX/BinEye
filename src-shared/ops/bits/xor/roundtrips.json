@@ -1,0 +1,15 @@
+{
+  "source": "Made: random bytes XORed with the same key twice",
+  "trips": [
+    {
+      "name": "a 13-byte key",
+      "there": { "params": { "key": { "hex": "00112233445566778899aabbcc" } } },
+      "back": {
+        "op": "bits.logic.xor",
+        "params": { "key": { "hex": "00112233445566778899aabbcc" } }
+      },
+      "sizes": [0, 1, 7, 13, 4095, 4096, 4097, 65537, 1048575, 1048577, 4194305],
+      "seed": 19
+    }
+  ]
+}

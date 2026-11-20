@@ -1,0 +1,21 @@
+{
+  "title": "XOR",
+  "description": "Each byte XOR the key's byte at the same place, the key repeated as often as needed: XOR with the same key again gives the bytes back.",
+  "ports": {
+    "in": {
+      "label": "Bytes",
+      "tooltip": "The bytes to XOR with the key"
+    },
+    "out": {
+      "label": "Result",
+      "tooltip": "Each byte XOR the key's"
+    }
+  },
+  "params": {
+    "key": {
+      "label": "Key",
+      "tooltip": "At least one byte, repeated over the bytes from their start. It can be wired from another node"
+    }
+  },
+  "errors": {}
+}

@@ -1,0 +1,12 @@
+{
+  "source": "Made: random bytes rotated left and back right by the same amount",
+  "trips": [
+    {
+      "name": "by 1 MiB and 7",
+      "there": { "params": { "amount": 1048583 } },
+      "back": { "op": "bits.rotate.bytes", "params": { "amount": 1048583, "direction": "right" } },
+      "sizes": [0, 1, 7, 13, 4095, 4096, 4097, 65537, 1048575, 1048577, 4194305],
+      "seed": 23
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "title": "Rotate bits",
+  "description": "Rotates the bits of each byte, or of each word of 2, 4 or 8 bytes: the bits that leave one end come back at the other. The bytes must be a whole number of words.",
+  "ports": {
+    "in": { "label": "Bytes", "tooltip": "A whole number of words" },
+    "out": { "label": "Rotated", "tooltip": "Each word with its bits rotated" }
+  },
+  "params": {
+    "direction": {
+      "label": "Direction",
+      "tooltip": "Left moves each bit towards the most significant end",
+      "values": { "left": "Left", "right": "Right" }
+    },
+    "amount": {
+      "label": "Bits",
+      "tooltip": "How many places to rotate; a word of 8 bits rotated by 9 is rotated by 1"
+    },
+    "width": {
+      "label": "Word",
+      "tooltip": "The size of what is rotated",
+      "values": { "w8": "8 bits", "w16": "16 bits", "w32": "32 bits", "w64": "64 bits" }
+    },
+    "order": {
+      "label": "Byte order",
+      "tooltip": "How a word of several bytes is read: its most significant byte first (big-endian) or last (little-endian)",
+      "values": { "big": "Big-endian", "little": "Little-endian" }
+    }
+  },
+  "errors": {
+    "notWholeWords": "The bytes are {{size}} long, not a whole number of {{width}}-byte words"
+  }
+}

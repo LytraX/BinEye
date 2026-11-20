@@ -1,0 +1,79 @@
+{
+  "source": "Made (no standard); every output is from Python's own integers, byte by byte (scripts/bitsmixer/op-oracle.py), the large ones as hashes",
+  "made": true,
+  "cases": [
+    {
+      "name": "a 2-byte key over 6 bytes",
+      "params": { "key": { "hex": "0f0f" } },
+      "in": { "in": { "hex": "00ff10203040" } },
+      "out": { "out": { "hex": "0ff01f2f3f4f" } }
+    },
+    {
+      "name": "a 1-byte key",
+      "params": { "key": { "hex": "5a" } },
+      "in": { "in": { "hex": "00ff3c" } },
+      "out": {
+        "out": { "sha256": "5b6257278e7e39161c28dbf6da8cef60dd5077054bbc7dd80b555c14e17b27e7" }
+      }
+    },
+    {
+      "name": "a key longer than the bytes",
+      "params": { "key": { "hex": "0102030405060708" } },
+      "in": { "in": { "hex": "ffffff" } },
+      "out": {
+        "out": { "sha256": "a5b038e91032a93ef0dcb07b8a03a52b22f06302d508f27eb7a5910841ea8a9d" }
+      }
+    },
+    {
+      "name": "nothing",
+      "params": { "key": { "hex": "aa" } },
+      "in": { "in": { "text": "" } },
+      "out": { "out": { "text": "" } }
+    },
+    {
+      "name": "a 7-byte key over 10,007 bytes, wrapping across 4 KiB pieces",
+      "params": { "key": { "hex": "01234567890abc" } },
+      "in": { "in": { "generate": { "pattern": "random", "size": 10007, "seed": 141 } } },
+      "out": {
+        "out": { "sha256": "aa55493a27264ee1fedc3f72e0b157d134596844bd0e06ef777d819d4fe330a3" }
+      }
+    },
+    {
+      "name": "a 1,000-byte key over 3 MiB and 1 byte, across chunks",
+      "params": { "key": { "generate": { "pattern": "random", "size": 1000, "seed": 142 } } },
+      "in": { "in": { "generate": { "pattern": "random", "size": 3145729, "seed": 143 } } },
+      "out": {
+        "out": { "sha256": "ab37c272478ce7d3e7c38c6cbb6ff64caf147af301484f68c6518d7632a650fd" }
+      }
+    },
+    {
+      "name": "a wired 3-byte key",
+      "params": {},
+      "in": {
+        "in": { "generate": { "pattern": "random", "size": 10007, "seed": 144 } },
+        "key": { "hex": "c0ffee" }
+      },
+      "out": {
+        "out": { "sha256": "ebcb63b905fbe9433b196bb7e64493658e3eb32933d96ef0721e606098a61c5d" }
+      }
+    },
+    {
+      "name": "a key of no bytes",
+      "params": { "key": { "hex": "" } },
+      "in": { "in": { "text": "abc" } },
+      "error": {
+        "key": "engine.errors.constraintLen",
+        "values": { "name": "key", "actual": "0", "expected": "at least 1" }
+      }
+    },
+    {
+      "name": "a wired key of no bytes",
+      "params": {},
+      "in": { "in": { "text": "abc" }, "key": { "text": "" } },
+      "error": {
+        "key": "engine.errors.constraintLen",
+        "values": { "name": "key", "actual": "0", "expected": "at least 1" }
+      }
+    }
+  ]
+}

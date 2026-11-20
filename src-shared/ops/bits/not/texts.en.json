@@ -1,0 +1,16 @@
+{
+  "title": "NOT",
+  "description": "Inverts every bit of every byte: NOT again gives the bytes back.",
+  "ports": {
+    "in": {
+      "label": "Bytes",
+      "tooltip": "The bytes to invert"
+    },
+    "out": {
+      "label": "Inverted",
+      "tooltip": "Each byte with its bits inverted"
+    }
+  },
+  "params": {},
+  "errors": {}
+}

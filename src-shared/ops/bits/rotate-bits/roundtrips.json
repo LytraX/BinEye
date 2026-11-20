@@ -1,0 +1,22 @@
+{
+  "source": "Made: random words rotated left and back right by the same amount",
+  "trips": [
+    {
+      "name": "bytes, by 3",
+      "there": { "params": { "amount": 3 } },
+      "back": { "op": "bits.rotate.bits", "params": { "amount": 3, "direction": "right" } },
+      "sizes": [0, 1, 7, 13, 4095, 4096, 4097, 65537, 1048575, 1048577, 4194305],
+      "seed": 21
+    },
+    {
+      "name": "64-bit little-endian words, by 45",
+      "there": { "params": { "amount": 45, "width": "w64", "order": "little" } },
+      "back": {
+        "op": "bits.rotate.bits",
+        "params": { "amount": 45, "width": "w64", "order": "little", "direction": "right" }
+      },
+      "sizes": [0, 8, 16, 4096, 4104, 65536, 1048584, 4194312],
+      "seed": 22
+    }
+  ]
+}
