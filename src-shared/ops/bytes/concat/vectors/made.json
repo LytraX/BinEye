@@ -1,0 +1,58 @@
+{
+  "source": "Made (no standard); every output is from Python's bytes (scripts/bitsmixer/op-oracle.py), the large ones as hashes",
+  "made": true,
+  "cases": [
+    {
+      "name": "two values",
+      "params": {},
+      "in": { "a": { "text": "ab" }, "b": { "text": "cd" } },
+      "out": { "out": { "text": "abcd" } }
+    },
+    {
+      "name": "nothing first",
+      "params": {},
+      "in": { "a": { "text": "" }, "b": { "text": "x" } },
+      "out": { "out": { "text": "x" } }
+    },
+    {
+      "name": "nothing second",
+      "params": {},
+      "in": { "a": { "text": "x" }, "b": { "text": "" } },
+      "out": { "out": { "text": "x" } }
+    },
+    {
+      "name": "nothing and nothing",
+      "params": {},
+      "in": { "a": { "text": "" }, "b": { "text": "" } },
+      "out": { "out": { "text": "" } }
+    },
+    {
+      "name": "4,097 and 10,007 random bytes",
+      "params": {},
+      "in": {
+        "a": { "generate": { "pattern": "random", "size": 4097, "seed": 123 } },
+        "b": { "generate": { "pattern": "random", "size": 10007, "seed": 124 } }
+      },
+      "out": {
+        "out": { "sha256": "859728e4a00f05e40f4ea8132ef69d589ce84757abdc1b9c69990326392265ce" }
+      }
+    },
+    {
+      "name": "1 MiB and 3 bytes, then 2 MiB and 3, across chunks",
+      "params": {},
+      "in": {
+        "a": { "generate": { "pattern": "random", "size": 1048579, "seed": 125 } },
+        "b": { "generate": { "pattern": "random", "size": 2097155, "seed": 126 } }
+      },
+      "out": {
+        "out": { "sha256": "0e032c0018400ac0ee64add5e20e1a706daec1226b02dfbe7442adec11639e92" }
+      }
+    },
+    {
+      "name": "no second value",
+      "params": {},
+      "in": { "a": { "text": "x" } },
+      "error": { "key": "engine.errors.inputMissing", "values": { "name": "b" } }
+    }
+  ]
+}

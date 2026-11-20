@@ -1,0 +1,72 @@
+{
+  "source": "Made (no standard); every output is from Node's Buffer swap16, swap32 and swap64 (scripts/bitsmixer/op-oracle.mjs), the large ones as hashes",
+  "made": true,
+  "cases": [
+    {
+      "name": "2-byte words",
+      "params": { "width": "w2" },
+      "in": { "in": { "hex": "01020304" } },
+      "out": { "out": { "hex": "02010403" } }
+    },
+    {
+      "name": "4-byte words",
+      "params": {},
+      "in": { "in": { "hex": "0102030405060708" } },
+      "out": { "out": { "hex": "0403020108070605" } }
+    },
+    {
+      "name": "8-byte words",
+      "params": { "width": "w8" },
+      "in": { "in": { "hex": "0102030405060708090a0b0c0d0e0f10" } },
+      "out": { "out": { "hex": "0807060504030201100f0e0d0c0b0a09" } }
+    },
+    {
+      "name": "nothing",
+      "params": {},
+      "in": { "in": { "text": "" } },
+      "out": { "out": { "text": "" } }
+    },
+    {
+      "name": "10,008 random bytes in 4-byte words, across 4 KiB pieces",
+      "params": {},
+      "in": { "in": { "generate": { "pattern": "random", "size": 10008, "seed": 127 } } },
+      "out": {
+        "out": { "sha256": "09e876c77eb3acf63341199e31758a25e77c833d32635657e50c6ad7d6ea5709" }
+      }
+    },
+    {
+      "name": "10,006 random bytes in 2-byte words",
+      "params": { "width": "w2" },
+      "in": { "in": { "generate": { "pattern": "random", "size": 10006, "seed": 128 } } },
+      "out": {
+        "out": { "sha256": "85374f986d46999ddfe733334e043719b9e99a9c6fcfac8f4d59dd5c0ca92051" }
+      }
+    },
+    {
+      "name": "3 MiB in 8-byte words, across chunks",
+      "params": { "width": "w8" },
+      "in": { "in": { "generate": { "pattern": "random", "size": 3145736, "seed": 129 } } },
+      "out": {
+        "out": { "sha256": "ab5768e3d489535a8c38667495ca5e4e58cde1b23acf16d76d7e85c66433d571" }
+      }
+    },
+    {
+      "name": "3 bytes in 2-byte words",
+      "params": { "width": "w2" },
+      "in": { "in": { "hex": "010203" } },
+      "error": {
+        "key": "bytes.order.swap-endianness.errors.notWholeWords",
+        "values": { "size": "3", "width": "2" }
+      }
+    },
+    {
+      "name": "10 bytes in 4-byte words",
+      "params": {},
+      "in": { "in": { "hex": "00112233445566778899" } },
+      "error": {
+        "key": "bytes.order.swap-endianness.errors.notWholeWords",
+        "values": { "size": "10", "width": "4" }
+      }
+    }
+  ]
+}

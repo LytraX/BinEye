@@ -148,6 +148,13 @@ public:
         (void)ctx, (void)offset, (void)n, (void)dst;
         return false;
     }
+    // A seekable whole op's first output size for this run, when its spec's outputSize isn't
+    // exact for it or it has no input to work it out from (Slice, Concat, a generator); -1: the
+    // spec's outputSize of the main input. A window is cut to it.
+    virtual int64_t windowSize(OpContext& ctx) {
+        (void)ctx;
+        return -1;
+    }
 };
 
 class StreamingOp : public Op {

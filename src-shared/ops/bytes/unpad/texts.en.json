@@ -1,0 +1,24 @@
+{
+  "title": "Unpad",
+  "description": "Removes the padding Pad adds: PKCS #7, ISO/IEC 7816-4 or zeros. The bytes must be a whole number of blocks, and the padding must be valid.",
+  "ports": {
+    "in": { "label": "Padded", "tooltip": "A whole number of blocks, padded" },
+    "out": { "label": "Bytes", "tooltip": "The bytes without their padding" }
+  },
+  "params": {
+    "scheme": {
+      "label": "Padding",
+      "tooltip": "Zeros removes the zero bytes at the end of the last block (at most one block less one), so it also removes zeros the bytes themselves end with",
+      "values": {
+        "pkcs7": "PKCS #7 (RFC 5652)",
+        "iso7816": "ISO/IEC 7816-4 (0x80 then zeros)",
+        "zeros": "Zeros"
+      }
+    },
+    "block": { "label": "Block", "tooltip": "The block size in bytes (16 for AES, 8 for DES)" }
+  },
+  "errors": {
+    "notWholeBlocks": "The bytes are {{size}} long, not a whole number of {{block}}-byte blocks",
+    "badPadding": "The last block's padding isn't valid for this scheme and block size"
+  }
+}

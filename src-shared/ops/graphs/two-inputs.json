@@ -1,0 +1,69 @@
+{
+  "source": "made: an op with two inputs (Concat) and seekable whole ops whose output size isn't their input's (Concat, Slice), their windows cut to the size they give (WholeOp::windowSize); the counter's bytes are its offsets mod 256",
+  "graph": {
+    "nodes": {
+      "hello": { "type": "input", "value": { "text": "Hello, " } },
+      "count": {
+        "type": "input",
+        "value": { "lazy": { "pattern": "counter", "size": 2147483648 } }
+      },
+      "join": { "type": "op", "op": "bytes.join.concat", "opVersion": 1 },
+      "cut": {
+        "type": "op",
+        "op": "bytes.range.slice",
+        "opVersion": 1,
+        "params": { "start": 1073741827, "toEnd": false, "length": 100 }
+      },
+      "small": { "type": "op", "op": "bytes.join.concat", "opVersion": 1 }
+    },
+    "wires": [
+      { "from": "hello.out", "to": "join.a" },
+      { "from": "count.out", "to": "join.b" },
+      { "from": "count.out", "to": "cut.in" },
+      { "from": "hello.out", "to": "small.a" },
+      { "from": "hello.out", "to": "small.b" }
+    ]
+  },
+  "steps": [
+    {
+      "name": "Concat at 1 GiB into its second input: a window from both inputs, no pass",
+      "request": { "node": "join", "offset": 1073741831, "length": 16 },
+      "expect": {
+        "outcome": "value",
+        "out": { "hex": "000102030405060708090a0b0c0d0e0f" },
+        "seeks": { "join": 1 },
+        "runs": { "join": 0 }
+      }
+    },
+    {
+      "name": "Concat across its two inputs",
+      "request": { "node": "join", "offset": 4, "length": 8 },
+      "expect": {
+        "outcome": "value",
+        "out": { "hex": "6f2c200001020304" },
+        "seeks": { "join": 1 },
+        "runs": { "join": 0 }
+      }
+    },
+    {
+      "name": "Slice's window ends with the range: 100 bytes, not the input's 2 GiB",
+      "request": { "node": "cut", "offset": 90, "length": 64 },
+      "expect": {
+        "outcome": "value",
+        "out": { "hex": "5d5e5f60616263646566" },
+        "seeks": { "cut": 1 },
+        "runs": { "cut": 0 }
+      }
+    },
+    {
+      "name": "Concat of one value twice",
+      "request": { "node": "small" },
+      "expect": {
+        "outcome": "value",
+        "out": { "text": "Hello, Hello, " },
+        "runs": { "small": 1 },
+        "status": { "small": "done" }
+      }
+    }
+  ]
+}

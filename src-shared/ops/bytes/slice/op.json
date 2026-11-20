@@ -1,0 +1,38 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "bytes.range.slice",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "bytes",
+  "aliases": ["cut", "substring", "take", "skip", "range"],
+  "since": "4.3.0",
+  "inputs": [{ "id": "in", "type": "bytes" }],
+  "outputs": [{ "id": "out", "type": "bytes" }],
+  "params": [
+    {
+      "id": "start",
+      "type": "int",
+      "default": 0,
+      "min": 0,
+      "max": 9007199254740991,
+      "control": "number"
+    },
+    { "id": "toEnd", "type": "bool", "default": true, "control": "toggle" },
+    {
+      "id": "length",
+      "type": "int",
+      "default": 0,
+      "min": 0,
+      "max": 9007199254740991,
+      "control": "number",
+      "visibleWhen": { "param": "toEnd", "equals": false }
+    }
+  ],
+  "shape": "whole",
+  "seekable": true,
+  "outputSize": { "ratio": [1, 1], "exact": false },
+  "limits": { "maxInput": null, "outputBudget": { "ratio": 1 } },
+  "engines": { "native": true, "wasm": true },
+  "purity": "pure",
+  "notes": []
+}

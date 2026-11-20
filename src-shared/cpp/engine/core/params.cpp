@@ -166,6 +166,8 @@ RawParam RawParam::ofBytes(std::vector<uint8_t> v) {
 }
 
 static std::string num(double v) {
+    // A whole number in full (an offset's 9007199254740991, not 9.0072e+15)
+    if (std::floor(v) == v && std::fabs(v) < 9.2e18) return std::to_string(static_cast<int64_t>(v));
     std::ostringstream o;
     o << v;
     return o.str();

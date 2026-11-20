@@ -218,7 +218,47 @@ def base58_decode(p, ins):
     return b"\0" * zeros + (n.to_bytes((n.bit_length() + 7) // 8, "big") if n else b"")
 
 
+def slice_(p, ins):
+    data, start = ins["in"], p["start"]
+    end = len(data) if p["toEnd"] else start + p["length"]
+    assert start <= end <= len(data), "the range fits (Python's slicing would cut it short)"
+    return data[start:end]
+
+
+def pad(p, ins):
+    """RFC 5652 6.3 (PKCS #7), ISO/IEC 7816-4's 0x80 then zeros, or zeros"""
+    data, k = ins["in"], p["block"]
+    n = k - len(data) % k
+    if p["scheme"] == "pkcs7":
+        return data + bytes([n]) * n
+    if p["scheme"] == "iso7816":
+        return data + b"\x80" + b"\0" * (n - 1)
+    return data + b"\0" * (n % k)
+
+
+def unpad(p, ins):
+    data, k = ins["in"], p["block"]
+    assert len(data) % k == 0
+    if not data:
+        return data
+    last = data[-k:]
+    if p["scheme"] == "pkcs7":
+        n = last[-1]
+        assert 1 <= n <= k and last[-n:] == bytes([n]) * n
+        return data[:-n]
+    if p["scheme"] == "iso7816":
+        body = last.rstrip(b"\0")
+        assert body.endswith(b"\x80")
+        return data[: len(data) - k + len(body) - 1]
+    body = last.rstrip(b"\0") or last[:1]  # at most k - 1 zeros go
+    return data[: len(data) - k + len(body)]
+
+
 ORACLES = {
+    "bytes.range.slice": slice_,
+    "bytes.join.concat": lambda p, ins: ins["a"] + ins["b"],
+    "bytes.pad.pad": pad,
+    "bytes.pad.unpad": unpad,
     "encode.base58.encode": base58_encode,
     "encode.base58.decode": base58_decode,
     "encode.qp.encode": qp_encode,
@@ -241,6 +281,8 @@ def lines(text, n):
 INPUTS = {
     "encode/base32-decode/vectors/random-lines.txt": lambda: lines(
         base64.b32encode(random_bytes(30000, 84)), 72),
+    "bytes/unpad/vectors/padded-random.bin": lambda: pad(
+        {"scheme": "pkcs7", "block": 16}, {"in": random_bytes(10007, 133)}),
     "encode/base58-decode/vectors/random.txt": lambda: base58_encode(
         {}, {"in": random_bytes(4000, 114)}),
     "encode/qp-decode/vectors/random-crlf.txt": lambda: qp_binary(random_bytes(20000, 105)),

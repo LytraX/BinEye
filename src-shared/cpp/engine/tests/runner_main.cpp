@@ -208,6 +208,24 @@ json runCase(const OpSpec& spec, const VectorCase& vc, Tally& t, const std::stri
             uint64_t n = full.size();
             bool seekOk = true;
             std::string where;
+            if (spec.shape == Shape::Whole) {
+                // The evaluator cuts a whole op's windows to this size: it must be the output's
+                try {
+                    RunInputs inputs;
+                    for (auto& [port, value] : vc.inputs) {
+                        inputs[port] = ropeFromBytes(store, value.bytes.data(), value.bytes.size());
+                    }
+                    int64_t ws = wholeWindowSize(store, spec, vc.params, inputs);
+                    if (ws != static_cast<int64_t>(n)) {
+                        seekOk = false;
+                        where = "window size " + std::to_string(ws) + ", output " +
+                                std::to_string(n) + "; ";
+                    }
+                } catch (const std::exception& e) {
+                    seekOk = false;
+                    where = std::string("window size: ") + e.what() + "; ";
+                }
+            }
             for (uint64_t off : {uint64_t{0}, uint64_t{1}, uint64_t{15}, uint64_t{16}, uint64_t{17},
                                  n / 2, n ? n - 1 : 0}) {
                 if (off >= n) continue;

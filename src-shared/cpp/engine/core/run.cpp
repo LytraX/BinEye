@@ -218,4 +218,19 @@ Rope runFrom(Store& store, const OpSpec& spec, const RawParams& params, const Ru
     return sinks[0].finish();
 }
 
+int64_t wholeWindowSize(Store& store, const OpSpec& spec, const RawParams& params,
+                        const RunInputs& inputs) {
+    PreparedRun pr = prepareRun(spec, params, inputs, effectiveLimits(spec, {}));
+    std::vector<ChunkSink> sinks = makeSinks(store, spec, pr.limits);
+    CancelToken never;
+    Progress progress;
+    OpContext ctx(spec, pr.params, pr.inputs, sinks, progress, never, pr.limits);
+    std::unique_ptr<Op> op = spec.make();
+    auto* whole = dynamic_cast<WholeOp*>(op.get());
+    if (!whole) throw std::logic_error(spec.id + ": a whole op must be a WholeOp");
+    int64_t known = whole->windowSize(ctx);
+    if (known < 0 && !pr.inputs.empty()) known = spec.outputSize.forInput(pr.inputs[0].size());
+    return known;
+}
+
 } // namespace bm

@@ -101,4 +101,9 @@ RunResult runOp(Store& store, const OpSpec& spec, const RawParams& params, const
 Rope runFrom(Store& store, const OpSpec& spec, const RawParams& params, const RunInputs& inputs,
              uint64_t offset, uint64_t n);
 
+// The size a seekable whole op's windows are cut to (WholeOp::windowSize, else the spec's
+// outputSize of the main input; -1 when neither says)
+int64_t wholeWindowSize(Store& store, const OpSpec& spec, const RawParams& params,
+                        const RunInputs& inputs);
+
 } // namespace bm

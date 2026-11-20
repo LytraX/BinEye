@@ -1612,9 +1612,14 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                 window = sinks[0].finish().slice(sp.skip, need);
             } else {
                 auto* w = static_cast<WholeOp*>(op.get());
-                uint64_t size = static_cast<uint64_t>(
-                    std::max<int64_t>(0, st.spec->outputSize.forInput(
-                                             pr.inputs[static_cast<size_t>(st.mainIndex)].size())));
+                // The op's own size, else outputSize of the main input (exact for a whole op
+                // without windowSize: the runner's seek check holds it to that)
+                int64_t known = w->windowSize(ctx);
+                if (known < 0 && st.mainIndex >= 0) {
+                    known = st.spec->outputSize.forInput(
+                        pr.inputs[static_cast<size_t>(st.mainIndex)].size());
+                }
+                uint64_t size = static_cast<uint64_t>(std::max<int64_t>(0, known));
                 uint64_t off = std::min(j.offset, size);
                 uint64_t n = std::min(j.length, size - off);
                 std::vector<uint8_t> buf(static_cast<size_t>(n));
@@ -1664,7 +1669,10 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
     bool trySeek(const TicketPtr& t, const NodeId& node, size_t port, const RunPtr& run) {
         const Node& n = *graph.node(node);
         const OpSpec& s = *n.spec;
-        if (!s.seekable || port != 0 || t->req_.length == kAll || mainInput(s) < 0) return false;
+        if (!s.seekable || port != 0 || t->req_.length == kAll) return false;
+        // A streaming op seeks along its main input; a whole op with none (a generator) reads
+        // its window from its parameters alone
+        if (mainInput(s) < 0 && s.shape != Shape::Whole) return false;
         if (run && (run->complete || run->failed)) return false;
         uint64_t have = run ? run->produced.size() : 0;
         if (have >= t->req_.offset + t->req_.length) return false;

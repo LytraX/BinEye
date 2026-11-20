@@ -1,0 +1,25 @@
+{
+  "source": "Made: random bytes padded and unpadded again (RFC 5652 6.3; ISO/IEC 7816-4); zeros padding can't come back from bytes that end in zeros, so it has no trip",
+  "trips": [
+    {
+      "name": "PKCS #7, 16-byte blocks",
+      "back": { "op": "bytes.pad.unpad" },
+      "sizes": [0, 1, 15, 16, 17, 100, 4095, 4096, 4097, 65537, 1048575, 1048576, 4194305],
+      "seed": 13
+    },
+    {
+      "name": "PKCS #7, 255-byte blocks",
+      "there": { "params": { "block": 255 } },
+      "back": { "op": "bytes.pad.unpad", "params": { "block": 255 } },
+      "sizes": [0, 1, 254, 255, 256, 4097, 1048577, 4194305],
+      "seed": 14
+    },
+    {
+      "name": "ISO/IEC 7816-4, 13-byte blocks",
+      "there": { "params": { "scheme": "iso7816", "block": 13 } },
+      "back": { "op": "bytes.pad.unpad", "params": { "scheme": "iso7816", "block": 13 } },
+      "sizes": [0, 1, 12, 13, 14, 4097, 1048577, 4194305],
+      "seed": 15
+    }
+  ]
+}

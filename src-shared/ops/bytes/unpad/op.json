@@ -1,0 +1,28 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "bytes.pad.unpad",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "bytes",
+  "aliases": ["pkcs7", "pkcs5", "iso 7816-4", "remove padding", "strip padding"],
+  "since": "4.3.0",
+  "inputs": [{ "id": "in", "type": "bytes" }],
+  "outputs": [{ "id": "out", "type": "bytes" }],
+  "params": [
+    {
+      "id": "scheme",
+      "type": "enum",
+      "values": ["pkcs7", "iso7816", "zeros"],
+      "default": "pkcs7",
+      "control": "segmented"
+    },
+    { "id": "block", "type": "int", "default": 16, "min": 1, "max": 255, "control": "stepper" }
+  ],
+  "shape": "streaming",
+  "seekable": false,
+  "outputSize": { "ratio": [1, 1], "exact": false },
+  "limits": { "maxInput": null, "outputBudget": { "ratio": 1 } },
+  "engines": { "native": true, "wasm": true },
+  "purity": "pure",
+  "notes": []
+}

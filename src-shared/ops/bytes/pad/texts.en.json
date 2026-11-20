@@ -1,0 +1,21 @@
+{
+  "title": "Pad",
+  "description": "Pads the bytes to a whole number of blocks, as block ciphers need: with PKCS #7 (n bytes of value n), ISO/IEC 7816-4 (0x80 and then zeros) or zeros.",
+  "ports": {
+    "in": { "label": "Bytes", "tooltip": "The bytes to pad" },
+    "out": { "label": "Padded", "tooltip": "The bytes and their padding: a whole number of blocks" }
+  },
+  "params": {
+    "scheme": {
+      "label": "Padding",
+      "tooltip": "PKCS #7 and ISO/IEC 7816-4 always add at least one byte, so they can be removed again; zeros add none when the bytes already fill their blocks",
+      "values": {
+        "pkcs7": "PKCS #7 (RFC 5652)",
+        "iso7816": "ISO/IEC 7816-4 (0x80 then zeros)",
+        "zeros": "Zeros"
+      }
+    },
+    "block": { "label": "Block", "tooltip": "The block size in bytes (16 for AES, 8 for DES)" }
+  },
+  "errors": {}
+}

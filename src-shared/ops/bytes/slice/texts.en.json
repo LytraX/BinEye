@@ -1,0 +1,17 @@
+{
+  "title": "Slice",
+  "description": "Takes a range of the bytes: from an offset, to the end or for a length. A range past the end is an error, not a shorter result.",
+  "ports": {
+    "in": { "label": "Bytes", "tooltip": "The bytes to take a range of" },
+    "out": { "label": "Range", "tooltip": "The bytes of the range" }
+  },
+  "params": {
+    "start": { "label": "Offset", "tooltip": "The first byte of the range, counted from 0" },
+    "toEnd": { "label": "To the end", "tooltip": "Take everything from the offset on" },
+    "length": { "label": "Length", "tooltip": "How many bytes to take from the offset" }
+  },
+  "errors": {
+    "startPastEnd": "The range starts at {{start}}, past the end of the {{size}} bytes",
+    "endPastEnd": "The range ends at {{end}}, past the end of the {{size}} bytes"
+  }
+}

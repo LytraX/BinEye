@@ -99,7 +99,31 @@ function urlEncode(p, ins) {
   }
 }
 
+// A fixed key and IV: the padding is all that matters here
+const KEY = Buffer.alloc(16, 7);
+const IV = Buffer.alloc(16, 9);
+
 const ORACLES = {
+  'bytes.order.swap-endianness': (p, ins) => {
+    const b = Buffer.from(ins.in);
+    return { w2: () => b.swap16(), w4: () => b.swap32(), w8: () => b.swap64() }[p.width]();
+  },
+  // PKCS #7 with 16-byte blocks is AES's: pad by encrypting, then decrypt without unpadding
+  'bytes.pad.pad': (p, ins) => {
+    if (p.scheme !== 'pkcs7' || p.block !== 16) return undefined;
+    const e = crypto.createCipheriv('aes-128-cbc', KEY, IV);
+    const ct = Buffer.concat([e.update(ins.in), e.final()]);
+    const d = crypto.createDecipheriv('aes-128-cbc', KEY, IV).setAutoPadding(false);
+    return Buffer.concat([d.update(ct), d.final()]);
+  },
+  // and unpad by encrypting without padding, then decrypting with it
+  'bytes.pad.unpad': (p, ins) => {
+    if (p.scheme !== 'pkcs7' || p.block !== 16) return undefined;
+    const e = crypto.createCipheriv('aes-128-cbc', KEY, IV).setAutoPadding(false);
+    const ct = Buffer.concat([e.update(ins.in), e.final()]);
+    const d = crypto.createDecipheriv('aes-128-cbc', KEY, IV);
+    return Buffer.concat([d.update(ct), d.final()]);
+  },
   'encode.url.encode': urlEncode,
   'encode.hex.decode': (p, ins) => {
     const got = parseHexPaste(ins.in.toString('latin1'));

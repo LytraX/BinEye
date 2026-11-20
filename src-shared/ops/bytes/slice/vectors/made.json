@@ -1,0 +1,85 @@
+{
+  "source": "Made (no standard); every output is from Python's slicing (scripts/bitsmixer/op-oracle.py), the large ones as hashes",
+  "made": true,
+  "cases": [
+    {
+      "name": "all of it",
+      "params": {},
+      "in": { "in": { "text": "abcdefgh" } },
+      "out": { "out": { "text": "abcdefgh" } }
+    },
+    {
+      "name": "from an offset to the end",
+      "params": { "start": 3 },
+      "in": { "in": { "text": "abcdefgh" } },
+      "out": { "out": { "text": "defgh" } }
+    },
+    {
+      "name": "an offset and a length",
+      "params": { "start": 2, "toEnd": false, "length": 3 },
+      "in": { "in": { "text": "abcdefgh" } },
+      "out": { "out": { "text": "cde" } }
+    },
+    {
+      "name": "the length is ignored to the end",
+      "params": { "start": 6, "length": 1 },
+      "in": { "in": { "text": "abcdefgh" } },
+      "out": { "out": { "text": "gh" } }
+    },
+    {
+      "name": "from the end: nothing",
+      "params": { "start": 8 },
+      "in": { "in": { "text": "abcdefgh" } },
+      "out": { "out": { "text": "" } }
+    },
+    {
+      "name": "a length of 0",
+      "params": { "start": 8, "toEnd": false, "length": 0 },
+      "in": { "in": { "text": "abcdefgh" } },
+      "out": { "out": { "text": "" } }
+    },
+    {
+      "name": "4,097 on from 10,007 random bytes",
+      "params": { "start": 4097 },
+      "in": { "in": { "generate": { "pattern": "random", "size": 10007, "seed": 121 } } },
+      "out": {
+        "out": { "sha256": "db8a32abc110ee66daf3b9b5c65648cd89716f1bbabe67d2f202ad688dd08f1b" }
+      }
+    },
+    {
+      "name": "2 MiB from inside the first chunk of 3 MiB, across chunks",
+      "params": { "start": 1048573, "toEnd": false, "length": 2097160 },
+      "in": { "in": { "generate": { "pattern": "random", "size": 3145733, "seed": 122 } } },
+      "out": {
+        "out": { "sha256": "93e2f29c566a9de304a51a2f8f0e18ae16afa950f4916b0eca605ae797717276" }
+      }
+    },
+    {
+      "name": "an offset past the end",
+      "params": { "start": 9 },
+      "in": { "in": { "text": "abcdefgh" } },
+      "error": {
+        "key": "bytes.range.slice.errors.startPastEnd",
+        "values": { "start": "9", "size": "8" }
+      }
+    },
+    {
+      "name": "a range past the end",
+      "params": { "start": 5, "toEnd": false, "length": 4 },
+      "in": { "in": { "text": "abcdefgh" } },
+      "error": {
+        "key": "bytes.range.slice.errors.endPastEnd",
+        "values": { "end": "9", "size": "8" }
+      }
+    },
+    {
+      "name": "a negative offset",
+      "params": { "start": -1 },
+      "in": { "in": { "text": "abc" } },
+      "error": {
+        "key": "engine.errors.paramRange",
+        "values": { "name": "start", "min": "0", "max": "9007199254740991" }
+      }
+    }
+  ]
+}
