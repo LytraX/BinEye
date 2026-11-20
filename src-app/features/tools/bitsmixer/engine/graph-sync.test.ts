@@ -1,0 +1,87 @@
+import type { BmClient } from '@shared/bitsmixer/client/client';
+import type { BmEdit, BmGraph } from '@shared/bitsmixer/client/types';
+import { GraphSync } from './graph-sync';
+
+/** A client that records what it's sent; each command takes a turn of the event loop */
+function fakeClient() {
+  const sent: ({ cmd: 'load'; graph: BmGraph } | { cmd: 'edit'; edit: BmEdit })[] = [];
+  let gen = 0;
+  const client = {
+    get generation() {
+      return gen;
+    },
+    async load(graph: BmGraph) {
+      await Promise.resolve();
+      sent.push({ cmd: 'load', graph });
+      return ++gen;
+    },
+    async edit(edit: BmEdit) {
+      await Promise.resolve();
+      sent.push({ cmd: 'edit', edit });
+      return ++gen;
+    },
+  } as unknown as BmClient;
+  return { client, sent };
+}
+
+const node = (op: string) => ({ type: 'op', op, params: {} }) as BmGraph['nodes'][string];
+
+function graph(ids: Record<string, string>): BmGraph {
+  const nodes: BmGraph['nodes'] = {};
+  for (const [id, op] of Object.entries(ids)) nodes[id] = node(op);
+  return { nodes, wires: [] };
+}
+
+async function settle(): Promise<void> {
+  for (let k = 0; k < 20; k++) await Promise.resolve();
+}
+
+describe('GraphSync', () => {
+  it('loads once, then sends edits', async () => {
+    const { client, sent } = fakeClient();
+    const synced = jest.fn();
+    const sync = new GraphSync(() => Promise.resolve(client), { synced });
+    sync.update(graph({ n1: 'a' }));
+    await settle();
+    sync.update(graph({ n1: 'a', n2: 'b' }));
+    await settle();
+    expect(sent.map(s => s.cmd)).toEqual(['load', 'edit']);
+    expect(synced).toHaveBeenCalledTimes(2);
+  });
+
+  it('another sheet is a load of its graph, never edits from the one before (task 119)', async () => {
+    const { client, sent } = fakeClient();
+    const sync = new GraphSync(() => Promise.resolve(client), { synced: jest.fn() });
+    sync.update(graph({ n1: 'a', n2: 'b' }));
+    await settle();
+    // The other sheet reuses n1 for another op: a load, not a removal and an addition
+    const other = graph({ n1: 'c' });
+    sync.reload(other);
+    await settle();
+    expect(sent.map(s => s.cmd)).toEqual(['load', 'load']);
+    expect(sent[1]).toEqual({ cmd: 'load', graph: other });
+    expect(sync.engineGraph).toBe(other);
+    // Edits go on from the loaded graph
+    sync.update(graph({ n1: 'c', n9: 'd' }));
+    await settle();
+    expect(sent.map(s => s.cmd)).toEqual(['load', 'load', 'edit']);
+  });
+
+  it('a switch during a batch of edits stops the old sheet’s edits and loads the new one', async () => {
+    const { client, sent } = fakeClient();
+    const sync = new GraphSync(() => Promise.resolve(client), { synced: jest.fn() });
+    sync.update(graph({}));
+    await settle();
+    // Three nodes in: three edits, sent one at a time
+    sync.update(graph({ n1: 'a', n2: 'b', n3: 'c' }));
+    await Promise.resolve();
+    const other = graph({ n1: 'z' });
+    sync.reload(other);
+    await settle();
+    const after = sent.slice(1);
+    // At most the edit under way when the switch came, then the load; never all three
+    expect(after.filter(s => s.cmd === 'edit').length).toBeLessThan(3);
+    expect(after[after.length - 1]).toEqual({ cmd: 'load', graph: other });
+    expect(sync.engineGraph).toBe(other);
+  });
+});
