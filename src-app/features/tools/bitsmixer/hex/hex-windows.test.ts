@@ -8,6 +8,7 @@ import {
   ROWS_PER_WINDOW,
   thumbOf,
   WINDOW_BYTES,
+  ShownWindows,
   WindowLru,
 } from './hex-windows';
 
@@ -106,5 +107,81 @@ describe('WindowLru', () => {
     expect(lru.keys().sort()).toEqual([1, 3]);
     lru.set(4, 'd', new Set([1, 3]));
     expect(lru.keys().sort()).toEqual([1, 3, 4]);
+  });
+});
+
+describe('ShownWindows: no blank frame while a value changes (task 116 fix 2)', () => {
+  const bytes = (b: number) => new Uint8Array([b, b, b]);
+  const known = { size: 3 * WINDOW_BYTES, extent: 3 * WINDOW_BYTES };
+
+  it('draws what was drawn of the same source until the new windows replace it', () => {
+    const s = new ShownWindows(8);
+    s.fresh.set(0, bytes(1));
+    s.fresh.set(1, bytes(2));
+    s.newValue(true, known);
+    // Drawn: the old windows; the old size while the new one isn't known
+    expect(s.shown(0)).toEqual(bytes(1));
+    expect(s.shown(1)).toEqual(bytes(2));
+    expect(s.staleLayer?.size).toBe(3 * WINDOW_BYTES);
+    // One new window arrives: drawn in place of its stale one, the other still stale
+    s.fresh.set(0, bytes(9));
+    expect(s.shown(0)).toEqual(bytes(9));
+    expect(s.shown(1)).toEqual(bytes(2));
+    // Not every visible window is here yet: the layer stays
+    expect(s.settle([0, 1], true)).toBe(false);
+    s.fresh.set(1, bytes(8));
+    expect(s.settle([0, 1], true)).toBe(true);
+    expect(s.staleLayer).toBeNull();
+    // A window that was only stale is drawn no more
+    s.fresh.clear();
+    expect(s.shown(1)).toBeUndefined();
+  });
+
+  it('never gives a stale window to a read', () => {
+    const s = new ShownWindows(8);
+    s.fresh.set(0, bytes(1));
+    s.newValue(true, known);
+    expect(s.shown(0)).toEqual(bytes(1));
+    expect(s.window(0)).toBeUndefined();
+    s.fresh.set(0, bytes(5));
+    expect(s.window(0)).toEqual(bytes(5));
+  });
+
+  it('keeps the layer until the new value is known, even with no window visible', () => {
+    const s = new ShownWindows(8);
+    s.fresh.set(0, bytes(1));
+    s.newValue(true, known);
+    expect(s.settle([], false)).toBe(false);
+    expect(s.settle([], true)).toBe(true);
+  });
+
+  it('drops it at once when the source changes, on an error and after its time', () => {
+    const s = new ShownWindows(8);
+    s.fresh.set(0, bytes(1));
+    s.newValue(false, known);
+    expect(s.staleLayer).toBeNull();
+    expect(s.shown(0)).toBeUndefined();
+    s.fresh.set(0, bytes(1));
+    s.newValue(true, known);
+    expect(s.dropStale()).toBe(true);
+    expect(s.shown(0)).toBeUndefined();
+    expect(s.dropStale()).toBe(false);
+  });
+
+  it('carries the drawn windows over several quick values, newest first, within its capacity', () => {
+    const s = new ShownWindows(2);
+    s.fresh.set(0, bytes(1));
+    s.fresh.set(1, bytes(2));
+    s.newValue(true, known);
+    // A second value before any window of the first arrived: the same drawing stays
+    s.newValue(true, { size: null, extent: 0 });
+    expect(s.shown(0)).toEqual(bytes(1));
+    expect(s.staleLayer?.size).toBe(3 * WINDOW_BYTES);
+    // A window of it arrived, then a third value: that window is the newer drawing
+    s.fresh.set(0, bytes(7));
+    s.newValue(true, { size: null, extent: WINDOW_BYTES });
+    expect(s.shown(0)).toEqual(bytes(7));
+    expect(s.shown(1)).toEqual(bytes(2));
+    expect(s.staleLayer?.windows.size).toBeLessThanOrEqual(2);
   });
 });

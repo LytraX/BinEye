@@ -156,4 +156,95 @@ export class WindowLru<T> {
   keys(): number[] {
     return [...this.map.keys()];
   }
+
+  /** A window's value without making it the most recent */
+  peek(index: number): T | undefined {
+    return this.map.get(index);
+  }
+}
+
+/** What was drawn of a value before the one now asked for: its windows, size and extent */
+export interface StaleLayer {
+  windows: Map<number, Uint8Array>;
+  size: number | null;
+  extent: number;
+}
+
+/**
+ * The hex monitor's windows over a value that changes (task 116 fix 2): the fresh windows (each
+ * asked for the value the engine has now) and, for a while after the value changed, the windows
+ * drawn before it, so the view draws them instead of nothing until the fresh ones arrive.
+ *
+ * - `window(i)` is the fresh window only: what a read (the Input's editor, a copy) may take.
+ * - `shown(i)` is the fresh window, else the stale one: what the view draws.
+ * - A new value of the same source keeps what was drawn as stale; another source keeps nothing.
+ * - The stale layer goes when every visible window is fresh, on an error, after a time (the hook
+ *   says when), or when the source changes.
+ */
+export class ShownWindows {
+  readonly fresh: WindowLru<Uint8Array>;
+  private stale: StaleLayer | null = null;
+
+  constructor(private readonly capacity: number) {
+    this.fresh = new WindowLru<Uint8Array>(capacity);
+  }
+
+  window(index: number): Uint8Array | undefined {
+    return this.fresh.get(index);
+  }
+
+  shown(index: number): Uint8Array | undefined {
+    return this.fresh.peek(index) ?? this.stale?.windows.get(index);
+  }
+
+  /** The stale layer, while there is one */
+  get staleLayer(): StaleLayer | null {
+    return this.stale;
+  }
+
+  /**
+   * The value changed. `sameSource`: the same node's new value, whose windows will replace what
+   * was drawn; `found`: what was known of the value drawn until now. The fresh windows are emptied.
+   */
+  newValue(sameSource: boolean, found: { size: number | null; extent: number }): void {
+    if (!sameSource) {
+      this.stale = null;
+      this.fresh.clear();
+      return;
+    }
+    // What was drawn: the fresh windows over the older stale ones, at most `capacity` of them
+    const windows = new Map(this.stale?.windows ?? []);
+    for (const k of this.fresh.keys()) {
+      const w = this.fresh.peek(k);
+      if (w) windows.set(k, w);
+    }
+    while (windows.size > this.capacity) windows.delete(windows.keys().next().value as number);
+    const extent = found.size ?? (found.extent > 0 ? found.extent : (this.stale?.extent ?? 0));
+    const size = found.size ?? this.stale?.size ?? null;
+    this.stale = windows.size > 0 || extent > 0 ? { windows, size, extent } : null;
+    this.fresh.clear();
+  }
+
+  /**
+   * Drops the stale layer once the fresh value is known (`known`: its size or a prefix is) and
+   * every visible window is fresh. True when it dropped it.
+   */
+  settle(visible: readonly number[], known: boolean): boolean {
+    if (!this.stale || !known) return false;
+    if (!visible.every(i => this.fresh.has(i))) return false;
+    this.stale = null;
+    return true;
+  }
+
+  /** Drops the stale layer now (an error, the time it may last); true when there was one */
+  dropStale(): boolean {
+    const had = this.stale !== null;
+    this.stale = null;
+    return had;
+  }
+
+  clear(): void {
+    this.stale = null;
+    this.fresh.clear();
+  }
 }

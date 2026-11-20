@@ -497,6 +497,18 @@ checks read.
 - At most **64 windows** (4 MiB) are kept, least recently used first out, never one the view
   needs.
 - A new value (another source, or the source's strip asked again after an edit) forgets them.
+  **Of the same source, it doesn't blank the view** (task 116 fix 2; `ShownWindows` in
+  `hex-windows.ts`):
+  - what was drawn stays as a **stale layer**: the view draws a fresh window where there is one,
+    else the stale one, with the old size and extent until the new ones are known;
+  - stale bytes aren't dimmed: the layer lasts a frame or two while typing, and a dim would itself
+    flicker;
+  - the layer goes when every visible window is fresh, on an error, after 1 s (`STALE_MS`), and at
+    once when the source changes;
+  - reads never see it: `window()` gives only windows asked for the value the engine has now (the
+    Input's editor reads its base bytes through it, 115's rule); only the drawing uses
+    `shownWindow()`;
+  - measured: 0 blank frames while typing into a 3 KB and a 10 MiB Input, against 28 and 14 before.
 - **A value whose size isn't known** (a streaming prefix) grows as its windows come back full.
   *End* asks for its size (a request at the largest offset the engine takes): the engine makes the
   value to its end, with its progress on the nodes doing it, and the view goes there.

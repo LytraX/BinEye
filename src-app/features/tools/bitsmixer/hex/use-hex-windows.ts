@@ -7,22 +7,37 @@
  * A value whose size isn't known yet (a streaming prefix) grows as windows come back full; `end()`
  * asks for the size itself (the engine makes the value to its end, with its progress on the
  * nodes), and the view jumps there when it's known.
+ *
+ * A new value of the same source (an edit upstream) doesn't blank the view (task 116 fix 2): what
+ * was drawn stays as a stale layer (`shownWindow`, `shownExtent`, `shownSize`) until the new
+ * value's visible windows are all here, an error, 1 s, or another source. Reads never see it:
+ * `window()` gives only windows asked for the value the engine has now (hex-windows.ts,
+ * `ShownWindows`).
  */
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { BmError } from '@shared/bitsmixer/client/errors';
 import type { BmErrorInfo, BmRequest } from '@shared/bitsmixer/client/types';
 import { runtime } from '../engine/runtime';
 import { useEngineStore } from '../store/engine-store';
-import { MAX_OFFSET, planWindows, WINDOW_BYTES, WindowLru, type HexView } from './hex-windows';
+import { MAX_OFFSET, planWindows, ShownWindows, WINDOW_BYTES, type HexView } from './hex-windows';
 
 /** A visible window outranks a strip (1) and what's around it (4.4: what's on screen first) */
 export const VISIBLE_PRIORITY = 10;
 export const AROUND_PRIORITY = 5;
 const KEEP_WINDOWS = 64;
+/** The longest a stale layer is drawn, when the engine is slow to give the new windows */
+export const STALE_MS = 1000;
 
 export interface HexWindows {
-  /** A window's bytes, when it's here */
+  /** A window's bytes, when it's here: only ever of the value the engine has now (for reads) */
   window(index: number): Uint8Array | undefined;
+  /** What to draw: the window of the value now, else the one drawn before it (a stale layer) */
+  shownWindow(index: number): Uint8Array | undefined;
+  /** The extent and size to draw: the value's, or the one drawn before while it isn't known */
+  shownExtent: number;
+  shownSize: number | null;
+  /** A stale layer is drawn */
+  stale: boolean;
   /** The value's size when it's known */
   size: number | null;
   /** How far the value is known (its size, or what has been read of a prefix) */
@@ -44,7 +59,8 @@ export interface HexWindows {
 export function useHexWindows(sourceNode: string | null, view: HexView): HexWindows {
   const result = useEngineStore(s => (sourceNode ? s.results[sourceNode] : undefined));
   const cancelled = useEngineStore(s => (sourceNode ? s.cancelled[sourceNode] === true : false));
-  const lru = useRef(new WindowLru<Uint8Array>(KEEP_WINDOWS));
+  const store = useRef(new ShownWindows(KEEP_WINDOWS));
+  const lru = useRef(store.current.fresh);
   const pending = useRef(new Map<number, BmRequest>());
   const [version, bump] = useReducer((v: number) => v + 1, 0);
   const [found, setFound] = useState<{ size: number | null; extent: number }>({
@@ -59,11 +75,27 @@ export function useHexWindows(sourceNode: string | null, view: HexView): HexWind
   const [epoch, setEpoch] = useState(0);
   const endRequest = useRef<BmRequest | null>(null);
 
-  // A new value (another source, or an edit the engine has synced): forget what was read. A strip
-  // asked again for the same value (its size) changes nothing here
+  const foundRef = useRef(found);
+  foundRef.current = found;
+  const lastSource = useRef<string | null>(null);
+  const staleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // A new value (another source, or an edit the engine has synced): forget what was read, but
+  // keep what was drawn of the same source as a stale layer until the new windows replace it. A
+  // strip asked again for the same value (its size) changes nothing here
   const synced = useEngineStore(s => s.synced);
   useEffect(() => {
-    lru.current.clear();
+    const same = sourceNode !== null && lastSource.current === sourceNode;
+    lastSource.current = sourceNode;
+    store.current.newValue(same, foundRef.current);
+    if (staleTimer.current) clearTimeout(staleTimer.current);
+    staleTimer.current = null;
+    if (store.current.staleLayer) {
+      staleTimer.current = setTimeout(() => {
+        staleTimer.current = null;
+        if (store.current.dropStale()) bump();
+      }, STALE_MS);
+    }
     for (const r of pending.current.values()) r.cancel();
     pending.current.clear();
     endRequest.current?.cancel();
@@ -94,6 +126,16 @@ export function useHexWindows(sourceNode: string | null, view: HexView): HexWind
     [view, size, extent]
   );
   const planKey = `${plan.visible.join(',')}|${plan.around.join(',')}`;
+
+  // The stale layer goes once the new value's visible windows are all here, or on an error
+  useEffect(() => {
+    const dropped = error
+      ? store.current.dropStale()
+      : store.current.settle(plan.visible, size !== null || extent > 0);
+    if (dropped) bump();
+    // planKey stands for the plan
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [version, planKey, size, extent, error]);
 
   useEffect(() => {
     if (!sourceNode || cancelled || error) {
@@ -164,6 +206,7 @@ export function useHexWindows(sourceNode: string | null, view: HexView): HexWind
       for (const r of pending.current.values()) r.cancel();
       pending.current.clear();
       endRequest.current?.cancel();
+      if (staleTimer.current) clearTimeout(staleTimer.current);
     },
     []
   );
@@ -202,7 +245,24 @@ export function useHexWindows(sourceNode: string | null, view: HexView): HexWind
     }
   }, [sourceNode, size]);
 
-  const window = useCallback((index: number) => lru.current.get(index), []);
+  const window = useCallback((index: number) => store.current.window(index), []);
+  const shownWindow = useCallback((index: number) => store.current.shown(index), []);
+  const staleLayer = store.current.staleLayer;
+  const shownSize = size ?? staleLayer?.size ?? null;
+  const shownExtent = staleLayer ? (size ?? Math.max(extent, staleLayer.extent)) : extent;
 
-  return { window, size, extent, error, findingEnd, end, version, epoch };
+  return {
+    window,
+    shownWindow,
+    shownExtent,
+    shownSize,
+    stale: staleLayer !== null,
+    size,
+    extent,
+    error,
+    findingEnd,
+    end,
+    version,
+    epoch,
+  };
 }

@@ -95,7 +95,7 @@ function HexViewComponent({
         digits,
         layout: hexLayout(digits, ROW_BYTES),
         byteAt: offset => {
-          const w = windows.window(Math.floor(offset / WINDOW_BYTES));
+          const w = windows.shownWindow(Math.floor(offset / WINDOW_BYTES));
           const i = offset % WINDOW_BYTES;
           return w && i < w.byteLength ? w[i] : undefined;
         },

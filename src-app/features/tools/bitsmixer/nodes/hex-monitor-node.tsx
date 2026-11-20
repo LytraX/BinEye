@@ -58,7 +58,7 @@ function HexMonitorComponent(props: BmNodeProps<HexMonitorModel>) {
   const [hovered, setHovered] = useState<number | null>(null);
   const view = useMemo(() => ({ firstRow, rows }), [firstRow, rows]);
   const windows = useHexWindows(noInput ? null : source, view);
-  const bytes = windows.extent;
+  const bytes = windows.shownExtent;
   const totalRows = rowCount(bytes);
   const shownFirst = clampFirstRow(firstRow, rows, totalRows);
 
@@ -85,8 +85,8 @@ function HexMonitorComponent(props: BmNodeProps<HexMonitorModel>) {
   );
 
   const jump = useCallback(
-    (offset: number) => setFirstRow(rowForOffset(offset, rows, rowCount(windows.extent))),
-    [rows, windows.extent]
+    (offset: number) => setFirstRow(rowForOffset(offset, rows, rowCount(windows.shownExtent))),
+    [rows, windows.shownExtent]
   );
 
   // Go to offset: the edit popper, opened from its icon button, so the bar has no field in it
@@ -143,7 +143,8 @@ function HexMonitorComponent(props: BmNodeProps<HexMonitorModel>) {
 
   const digits = offsetDigits(bytes);
   let sizeText = '';
-  if (source && !sourceCancelled && windows.size !== null) sizeText = formatSize(windows.size);
+  if (source && !sourceCancelled && windows.shownSize !== null)
+    sizeText = formatSize(windows.shownSize);
   else if (source && !sourceCancelled && bytes > 0) {
     sizeText = t('tools.bitsmixer.nodes.hex.sizeSoFar', { size: formatSize(bytes) });
   }
