@@ -1,0 +1,280 @@
+{
+  "$comment": "BitsMixer's text encodings (bitsmixer-nodes.md 1.1): the one list both engines' tables are generated from (scripts/bitsmixer/gen-encodings.mjs). An id is stored in documents: never renamed or reused. `table` names the data file a single-byte encoding comes from (data/, SOURCES.md); `identity` is ISO-8859-1, whose bytes are their own code points.",
+  "encodings": [
+    { "id": "utf-8", "name": "UTF-8", "short": "UTF-8", "group": "unicode", "kind": "utf-8" },
+    {
+      "id": "utf-16le",
+      "name": "UTF-16 LE",
+      "short": "UTF-16LE",
+      "group": "unicode",
+      "kind": "utf-16le"
+    },
+    {
+      "id": "utf-16be",
+      "name": "UTF-16 BE",
+      "short": "UTF-16BE",
+      "group": "unicode",
+      "kind": "utf-16be"
+    },
+    {
+      "id": "utf-32le",
+      "name": "UTF-32 LE",
+      "short": "UTF-32LE",
+      "group": "unicode",
+      "kind": "utf-32le"
+    },
+    {
+      "id": "utf-32be",
+      "name": "UTF-32 BE",
+      "short": "UTF-32BE",
+      "group": "unicode",
+      "kind": "utf-32be"
+    },
+    {
+      "id": "iso-8859-1",
+      "name": "Latin-1 (ISO-8859-1)",
+      "short": "LATIN-1",
+      "group": "iso-8859",
+      "identity": true,
+      "check": "unicode/8859-1.TXT"
+    },
+    {
+      "id": "iso-8859-2",
+      "name": "Central European (ISO-8859-2)",
+      "short": "8859-2",
+      "group": "iso-8859",
+      "table": "whatwg/index-iso-8859-2.txt"
+    },
+    {
+      "id": "iso-8859-3",
+      "name": "South European (ISO-8859-3)",
+      "short": "8859-3",
+      "group": "iso-8859",
+      "table": "whatwg/index-iso-8859-3.txt"
+    },
+    {
+      "id": "iso-8859-4",
+      "name": "Baltic (ISO-8859-4)",
+      "short": "8859-4",
+      "group": "iso-8859",
+      "table": "whatwg/index-iso-8859-4.txt"
+    },
+    {
+      "id": "iso-8859-5",
+      "name": "Cyrillic (ISO-8859-5)",
+      "short": "8859-5",
+      "group": "iso-8859",
+      "table": "whatwg/index-iso-8859-5.txt"
+    },
+    {
+      "id": "iso-8859-6",
+      "name": "Arabic (ISO-8859-6)",
+      "short": "8859-6",
+      "group": "iso-8859",
+      "table": "whatwg/index-iso-8859-6.txt"
+    },
+    {
+      "id": "iso-8859-7",
+      "name": "Greek (ISO-8859-7)",
+      "short": "8859-7",
+      "group": "iso-8859",
+      "table": "whatwg/index-iso-8859-7.txt"
+    },
+    {
+      "id": "iso-8859-8",
+      "name": "Hebrew (ISO-8859-8)",
+      "short": "8859-8",
+      "group": "iso-8859",
+      "table": "whatwg/index-iso-8859-8.txt"
+    },
+    {
+      "id": "iso-8859-9",
+      "name": "Turkish (ISO-8859-9)",
+      "short": "8859-9",
+      "group": "iso-8859",
+      "table": "unicode/8859-9.TXT"
+    },
+    {
+      "id": "iso-8859-10",
+      "name": "Nordic (ISO-8859-10)",
+      "short": "8859-10",
+      "group": "iso-8859",
+      "table": "whatwg/index-iso-8859-10.txt"
+    },
+    {
+      "id": "iso-8859-11",
+      "name": "Thai (ISO-8859-11)",
+      "short": "8859-11",
+      "group": "iso-8859",
+      "table": "unicode/8859-11.TXT"
+    },
+    {
+      "id": "iso-8859-13",
+      "name": "Baltic Rim (ISO-8859-13)",
+      "short": "8859-13",
+      "group": "iso-8859",
+      "table": "whatwg/index-iso-8859-13.txt"
+    },
+    {
+      "id": "iso-8859-14",
+      "name": "Celtic (ISO-8859-14)",
+      "short": "8859-14",
+      "group": "iso-8859",
+      "table": "whatwg/index-iso-8859-14.txt"
+    },
+    {
+      "id": "iso-8859-15",
+      "name": "Western, with the euro (ISO-8859-15)",
+      "short": "8859-15",
+      "group": "iso-8859",
+      "table": "whatwg/index-iso-8859-15.txt"
+    },
+    {
+      "id": "iso-8859-16",
+      "name": "South-Eastern European (ISO-8859-16)",
+      "short": "8859-16",
+      "group": "iso-8859",
+      "table": "whatwg/index-iso-8859-16.txt"
+    },
+    {
+      "id": "windows-1250",
+      "name": "Central European (Windows-1250)",
+      "short": "WIN-1250",
+      "group": "windows",
+      "table": "whatwg/index-windows-1250.txt"
+    },
+    {
+      "id": "windows-1251",
+      "name": "Cyrillic (Windows-1251)",
+      "short": "WIN-1251",
+      "group": "windows",
+      "table": "whatwg/index-windows-1251.txt"
+    },
+    {
+      "id": "windows-1252",
+      "name": "Western (Windows-1252)",
+      "short": "WIN-1252",
+      "group": "windows",
+      "table": "whatwg/index-windows-1252.txt"
+    },
+    {
+      "id": "windows-1253",
+      "name": "Greek (Windows-1253)",
+      "short": "WIN-1253",
+      "group": "windows",
+      "table": "whatwg/index-windows-1253.txt"
+    },
+    {
+      "id": "windows-1254",
+      "name": "Turkish (Windows-1254)",
+      "short": "WIN-1254",
+      "group": "windows",
+      "table": "whatwg/index-windows-1254.txt"
+    },
+    {
+      "id": "windows-1255",
+      "name": "Hebrew (Windows-1255)",
+      "short": "WIN-1255",
+      "group": "windows",
+      "table": "whatwg/index-windows-1255.txt"
+    },
+    {
+      "id": "windows-1256",
+      "name": "Arabic (Windows-1256)",
+      "short": "WIN-1256",
+      "group": "windows",
+      "table": "whatwg/index-windows-1256.txt"
+    },
+    {
+      "id": "windows-1257",
+      "name": "Baltic (Windows-1257)",
+      "short": "WIN-1257",
+      "group": "windows",
+      "table": "whatwg/index-windows-1257.txt"
+    },
+    {
+      "id": "windows-1258",
+      "name": "Vietnamese (Windows-1258)",
+      "short": "WIN-1258",
+      "group": "windows",
+      "table": "whatwg/index-windows-1258.txt"
+    },
+    {
+      "id": "macintosh",
+      "name": "Mac Roman",
+      "short": "MAC-ROMAN",
+      "group": "mac",
+      "table": "whatwg/index-macintosh.txt"
+    },
+    {
+      "id": "x-mac-greek",
+      "name": "Mac Greek",
+      "short": "MAC-GREEK",
+      "group": "mac",
+      "table": "unicode/GREEK.TXT"
+    },
+    {
+      "id": "x-mac-cyrillic",
+      "name": "Mac Cyrillic",
+      "short": "MAC-CYRL",
+      "group": "mac",
+      "table": "whatwg/index-x-mac-cyrillic.txt"
+    },
+    {
+      "id": "ibm437",
+      "name": "DOS United States (437)",
+      "short": "CP437",
+      "group": "dos",
+      "table": "unicode/CP437.TXT"
+    },
+    {
+      "id": "ibm737",
+      "name": "DOS Greek (737)",
+      "short": "CP737",
+      "group": "dos",
+      "table": "unicode/CP737.TXT"
+    },
+    {
+      "id": "ibm850",
+      "name": "DOS Western European (850)",
+      "short": "CP850",
+      "group": "dos",
+      "table": "unicode/CP850.TXT"
+    },
+    {
+      "id": "ibm852",
+      "name": "DOS Central European (852)",
+      "short": "CP852",
+      "group": "dos",
+      "table": "unicode/CP852.TXT"
+    },
+    {
+      "id": "ibm866",
+      "name": "DOS Cyrillic (866)",
+      "short": "CP866",
+      "group": "dos",
+      "table": "whatwg/index-ibm866.txt"
+    },
+    {
+      "id": "ibm869",
+      "name": "DOS Greek 2 (869)",
+      "short": "CP869",
+      "group": "dos",
+      "table": "unicode/CP869.TXT"
+    },
+    {
+      "id": "koi8-r",
+      "name": "Cyrillic (KOI8-R)",
+      "short": "KOI8-R",
+      "group": "koi8",
+      "table": "whatwg/index-koi8-r.txt"
+    },
+    {
+      "id": "koi8-u",
+      "name": "Ukrainian (KOI8-U)",
+      "short": "KOI8-U",
+      "group": "koi8",
+      "table": "whatwg/index-koi8-u.txt"
+    }
+  ]
+}

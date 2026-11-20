@@ -95,10 +95,26 @@ describe("an Input node's value in the manifest", () => {
       kindVersion: 2,
       mode: 'inline',
       form: 'text',
-      encoding: 'windows-1253',
+      // The CJK encodings come in batch 2c (task 118)
+      encoding: 'shift_jis',
       value: GREEK,
     } as InlineDataDoc;
     expect(inlineBytes(r)).toBeNull();
+  });
+
+  it("reads a text in every encoding of the table, as Windows-1253's Greek", () => {
+    const r = {
+      id: 's',
+      kind: 'data',
+      kindVersion: 2,
+      mode: 'inline',
+      form: 'text',
+      encoding: 'windows-1253',
+      value: GREEK,
+    } as InlineDataDoc;
+    expect(Array.from(inlineBytes(r) ?? [])).toEqual([
+      0xca, 0xe1, 0xeb, 0xe7, 0xec, 0xdd, 0xf1, 0xe1,
+    ]);
   });
 
   it('exactText is the text only when it gives the same bytes back', () => {

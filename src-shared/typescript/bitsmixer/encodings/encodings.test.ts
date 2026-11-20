@@ -17,10 +17,19 @@ const GREEK = 'Καλημέρα';
 
 describe('the encodings', () => {
   it('has UTF-8 first, as the default', () => {
-    expect(ENCODINGS.map(e => e.id)).toEqual(['utf-8', 'utf-16le', 'utf-16be', 'iso-8859-1']);
+    expect(ENCODINGS.map(e => e.id).slice(0, 6)).toEqual([
+      'utf-8',
+      'utf-16le',
+      'utf-16be',
+      'utf-32le',
+      'utf-32be',
+      'iso-8859-1',
+    ]);
+    expect(ENCODINGS.length).toBe(40);
     expect(encodingOf(undefined)?.id).toBe('utf-8');
     expect(encodingOf('UTF-16LE')?.id).toBe('utf-16le');
-    expect(encodingOf('windows-1253')).toBeNull();
+    expect(encodingOf('windows-1253')?.name).toBe('Greek (Windows-1253)');
+    expect(encodingOf('shift_jis')).toBeNull();
   });
 
   describe('UTF-8', () => {

@@ -19,6 +19,7 @@ src-shared/
                        graph, the evaluator and its executors, the cache
     session/           the hosts' side: the graph's JSON form, and the session (commands, files
                        handed over open, asynchronous requests), HOST.md
+    text/              the text encodings' table and streaming codecs ("Text encodings" below)
     web/               the web worker's engine: the session behind a C API (WEB.md)
     tests/             the test runner (core tests, vectors, generic checks, graph scenarios,
                        session tests, concurrency tests), the fuzz target, the benchmarks
@@ -29,7 +30,11 @@ src-shared/
     engine.texts.en.json   the engine's own error texts
     <category>/<op>/   one folder per op: op.json, the C++ code, texts.en.json, vectors/
     graphs/            the graph scenarios: graphs, edits, requests and what they must give
-  typescript/bitsmixer/    the zod schema of op.json, the texts module's builder, their tests
+  encodings/           the text encodings: encodings.json (the list), data/ (the standards'
+                       index and mapping files, SOURCES.md), vectors.json (both engines' codec
+                       vectors)
+  typescript/bitsmixer/    the zod schema of op.json, the texts module's builder, their tests;
+                       encodings/, the page's codecs on the same table
 scripts/bitsmixer/     the generators and the check scripts
 ```
 
@@ -39,6 +44,10 @@ Generated code goes to the build folder, never into git:
   by `scripts/bitsmixer/gen-op-table.mjs`, which CMake runs at build time;
 - **the texts module**, one TypeScript object of every op's texts, made by
   `scripts/bitsmixer/gen-op-texts.mjs`. The app's i18n will import it when the UI exists.
+
+One exception, the encoding tables ("Text encodings"): they're committed, because the page imports
+its table in every build and test (Vite, Jest, the VS Code bundle, Node scripts), and a check keeps
+both from going stale.
 
 ### The core
 
@@ -156,6 +165,58 @@ BM_OP(encode_base64_decode, Base64Decode)
   Check it once per chunk (1 MiB).
 - **An op never allocates its output itself, never opens a file, never reads the clock and never
   starts a thread.** The import check refuses those.
+
+## Text encodings
+
+`text` is UTF-8 inside (`bitsmixer-nodes.md` 1.1); every other encoding is at the edges: the
+Decode text and Encode text ops, the Input's Text mode, the text monitor. They share one table of
+40 encodings: UTF-8, UTF-16 LE/BE, UTF-32 LE/BE; ISO-8859-1 to 16 (no 12); Windows-1250 to 1258;
+Mac Roman, Mac Greek, Mac Cyrillic; the DOS pages 437, 737, 850, 852, 866, 869; KOI8-R and KOI8-U.
+The CJK encodings come later (batch 2c).
+
+**The table, for both engines.** `src-shared/encodings/encodings.json` lists each encoding: its id
+(stored in documents, never renamed), its names, its group, and the data file a single-byte one
+comes from. `scripts/bitsmixer/gen-encodings.mjs` (the builder is
+`src-shared/typescript/bitsmixer/encodings/gen-tables.ts`) reads the standards' own files and writes:
+
+- `src-shared/cpp/engine/text/encoding_tables.inc`, the C++ table, included by `text/encodings.cpp`;
+- `src-shared/typescript/bitsmixer/encodings/tables.gen.ts`, the page's.
+
+A single-byte table is the 128 code points of bytes 0x80 to 0xFF (0xFFFD: undefined); the build
+fails if a file's lower half isn't ASCII. The data files are the WHATWG Encoding Standard's index
+files and, for the encodings WHATWG lacks (the DOS pages but 866, Mac Greek, ISO-8859-9 and 11),
+Unicode.org's mapping files; `src-shared/encodings/SOURCES.md` gives each one's URL and date.
+`gen-encodings.mjs --check` and `tables.test.ts` fail when a committed table differs from what the
+files give, so neither table is edited by hand.
+
+- **ISO-8859-1 is the real Latin-1.** WHATWG maps the label to windows-1252; here every byte is
+  its own code point, so 0x80 to 0x9F are the C1 controls. `tables.test.ts` tests it.
+- **Where two bytes map to one code point**, the encoder takes the first (WHATWG's index pointer).
+
+**The codecs** (`text/codec.h`): a streaming `Decoder` (bytes in any pieces, code points out, with
+each error unit's bytes and offset) and `encodeCodePoint` (a code point's bytes, or none). The
+error units are WHATWG's: UTF-8's maximal subparts, UTF-16's lone surrogates and an odd last byte,
+a single-byte encoding's undefined byte; UTF-32, which WHATWG doesn't have, as Python reads it (a
+unit past U+10FFFF or a surrogate, and 1 to 3 bytes left at the end). The page's codecs
+(`src-shared/typescript/bitsmixer/encodings/encodings.ts`) have the same units (`Decoded.units`).
+
+**Own code, not simdutf.** Measured with `em++ -Oz` (Emscripten 7.0.0), the same seven calls
+(decode UTF-8, 16 LE/BE and 32 to UTF-8; encode UTF-8 to 16 LE/BE and 32): simdutf 9.1.1 is
+39.4 KB, 8.7 KB gzipped; this codec is 3.5 KB, 1.5 KB gzipped. simdutf's checked conversions also
+stop at the first error, so replace, escape and pieces of any size would be own code around it
+anyway.
+
+**The shared vectors** (`src-shared/encodings/vectors.json`, 239 cases): for every encoding, every
+byte value decoded, every character it defines encoded, a long mixed text both ways, its undefined
+bytes, and characters it can't hold; for the UTF encodings, the edges of each length, every kind of
+invalid sequence, surrogates, odd lengths and BOMs. `scripts/bitsmixer/encoding-oracle.py` writes
+them from Python's codecs, run apart from both engines (`--write`; without it, it checks), and
+records which oracle each encoding has. Where Python's own codec disagrees with the standard's
+table (Windows-1250 to 1258 but 1256, KOI8-U), the table wins: SOURCES.md lists the bytes. They
+run in the engine's runner (`tests/text_tests.cpp`, in the vectors suite: each case whole and in
+1-, 3- and 7-byte pieces, one report line each, compared between native and WebAssembly) and in
+Jest (`encodings/vectors.test.ts`, which also checks the 29 WHATWG encodings against Node's
+`TextDecoder`).
 
 ## The graph
 

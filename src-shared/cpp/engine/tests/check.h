@@ -36,6 +36,9 @@ void runSessionTests(Tally& t, const std::string& spillRoot);
 // The patched input (patch_tests.cpp): the vectors in tests/patch-vectors.json, found from the ops
 // folder
 void runPatchTests(Tally& t, const std::string& spillRoot, const std::string& opsDir);
+// The text codecs (text_tests.cpp): src-shared/encodings/vectors.json, found from the ops folder;
+// its cases go to the report too
+void runTextTests(Tally& t, const std::string& opsDir, std::ofstream* report);
 // The store and the evaluator from several threads (concurrency_tests.cpp)
 void runConcurrencyTests(Tally& t, const std::string& spillRoot, int scale);
 
