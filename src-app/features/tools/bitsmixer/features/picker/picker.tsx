@@ -79,6 +79,17 @@ function useEntries(): Entry[] {
         inputs: ['text'],
         outputs: [],
       },
+      {
+        key: 'monitor.tree',
+        title: t('tools.bitsmixer.nodes.tree.title'),
+        aliases: ['monitor', 'view', 'tree', 'json', 'record', 'pin', 'select', 'path'],
+        description: t('tools.bitsmixer.nodes.tree.description'),
+        node: { kind: 'monitor.tree' },
+        group: 'monitors',
+        color: categoryColor('monitor'),
+        inputs: ['record'],
+        outputs: [],
+      },
     ];
     const ops: Entry[] = allOps()
       .filter(spec => !spec.internal)

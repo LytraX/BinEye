@@ -30,6 +30,8 @@ import {
   HEX_MONITOR_MIN_SIZE,
   TEXT_MONITOR_DEFAULT_SIZE,
   TEXT_MONITOR_MIN_SIZE,
+  TREE_MONITOR_DEFAULT_SIZE,
+  TREE_MONITOR_MIN_SIZE,
   INPUT_MIN_SIZE,
 } from './types';
 
@@ -45,7 +47,8 @@ export type NewNode =
   | { kind: 'file' }
   | { kind: 'input' }
   | { kind: 'monitor.hex' }
-  | { kind: 'monitor.text' };
+  | { kind: 'monitor.text' }
+  | { kind: 'monitor.tree' };
 
 /** A sheet as a document gives it (features/document/manifest-glue.ts) */
 export interface LoadedSheet extends BmSheet {
@@ -164,6 +167,15 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
         ...TEXT_MONITOR_DEFAULT_SIZE,
         encoding: 'utf-8',
       };
+    } else if (node.kind === 'monitor.tree') {
+      created = {
+        id,
+        x: at.x,
+        y: at.y,
+        kind: 'monitor.tree',
+        ...TREE_MONITOR_DEFAULT_SIZE,
+        pins: [],
+      };
     } else {
       created = { id, x: at.x, y: at.y, kind: 'monitor.hex', ...HEX_MONITOR_DEFAULT_SIZE };
     }
@@ -204,13 +216,19 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
                 width: Math.max(TEXT_MONITOR_MIN_SIZE.width, Math.round(width)),
                 height: Math.max(TEXT_MONITOR_MIN_SIZE.height, Math.round(height)),
               }
-            : n.kind === 'input'
+            : n.kind === 'monitor.tree'
               ? {
                   ...n,
-                  width: Math.max(INPUT_MIN_SIZE.width, Math.round(width)),
-                  height: Math.max(INPUT_MIN_SIZE.height, Math.round(height)),
+                  width: Math.max(TREE_MONITOR_MIN_SIZE.width, Math.round(width)),
+                  height: Math.max(TREE_MONITOR_MIN_SIZE.height, Math.round(height)),
                 }
-              : n
+              : n.kind === 'input'
+                ? {
+                    ...n,
+                    width: Math.max(INPUT_MIN_SIZE.width, Math.round(width)),
+                    height: Math.max(INPUT_MIN_SIZE.height, Math.round(height)),
+                  }
+                : n
       ),
     }));
   },

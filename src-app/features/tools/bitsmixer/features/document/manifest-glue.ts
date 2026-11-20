@@ -27,6 +27,7 @@ const KNOWN: Record<string, string[]> = {
   input: ['id', 'type', 'x', 'y', 'source', 'width', 'height'],
   monitor: ['id', 'type', 'monitorType', 'x', 'y', 'width', 'height'],
   monitorText: ['id', 'type', 'monitorType', 'x', 'y', 'width', 'height', 'encoding'],
+  monitorTree: ['id', 'type', 'monitorType', 'kindVersion', 'x', 'y', 'width', 'height', 'pins'],
 };
 
 function extraOf(
@@ -87,6 +88,20 @@ export function nodeFromDoc(n: NodeDoc): BmUiNode {
     }
     default: {
       const m = n;
+      if (m.monitorType === 'tree') {
+        const extra = extraOf(raw, KNOWN.monitorTree);
+        return {
+          id: m.id,
+          x: m.x,
+          y: m.y,
+          kind: 'monitor.tree',
+          width: m.width,
+          height: m.height,
+          // A pin's own unknown fields aren't kept: a pin is the four fields
+          pins: (m.pins ?? []).map(p => ({ id: p.id, name: p.name, path: p.path, type: p.type })),
+          ...(extra ? { extra } : {}),
+        };
+      }
       if (m.monitorType === 'text') {
         const extra = extraOf(raw, KNOWN.monitorText);
         return {
@@ -167,6 +182,21 @@ export function nodeToDoc(n: BmUiNode): NodeDoc {
         width: n.width,
         height: n.height,
         ...(n.encoding !== 'utf-8' ? { encoding: n.encoding } : {}),
+        ...n.extra,
+      };
+    case 'monitor.tree':
+      return {
+        id: n.id,
+        type: 'monitor',
+        monitorType: 'tree',
+        kindVersion: 1,
+        x: n.x,
+        y: n.y,
+        width: n.width,
+        height: n.height,
+        ...(n.pins.length
+          ? { pins: n.pins.map(p => ({ id: p.id, name: p.name, path: p.path, type: p.type })) }
+          : {}),
         ...n.extra,
       };
     case 'monitor.hex':

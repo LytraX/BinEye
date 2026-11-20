@@ -1,0 +1,154 @@
+/**
+ * What's open in a Tree monitor, its selection and its first row (UI.md, "The Tree monitor").
+ * Kept by positions (`[1, 500000]`: the root's second member, its item 500,000), so a new value of
+ * the same shape opens the same rows again: on each new value the root is read again, then every
+ * open path, its parents first, as their items arrive. A position the new value doesn't have stays
+ * closed. Not saved: a monitor's scroll and folds are the view's (DOCUMENT.md, "Not saved").
+ */
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { isContainer, type RecordItem } from '@shared/bitsmixer/record/record';
+import { nodeAt, openNode, rowOf, toggle, type OpenNode, type TreeRow } from './tree-rows';
+import type { RecordView } from './use-record';
+
+export interface OpenTree {
+  root: OpenNode | null;
+  top: number;
+  selected: number[] | null;
+  setTop: (top: number) => void;
+  select: (path: number[]) => void;
+  toggleRow: (row: TreeRow, item: RecordItem, open: boolean) => void;
+  /** Opens every container down to a path (a pin's row, a highlighted range), then selects it */
+  reveal: (path: number[]) => void;
+}
+
+/** Every open path under a node */
+function collect(n: OpenNode, at: number[], out: number[][]): void {
+  for (const [k, c] of n.open) {
+    out.push([...at, k]);
+    collect(c, [...at, k], out);
+  }
+}
+
+export function useOpenTree(record: RecordView): OpenTree {
+  const [root, setRoot] = useState<OpenNode | null>(null);
+  const [top, setTop] = useState(0);
+  const [selected, setSelected] = useState<number[] | null>(null);
+  /** The open paths to open again in the value being read */
+  const reopen = useRef<number[][]>([]);
+  const builtFor = useRef(-1);
+  const openPaths = useRef<number[][]>([]);
+
+  // A new value (and its stale layer gone): the root again, then what was open
+  useEffect(() => {
+    const t = record.trailer;
+    if (record.stale || !t) {
+      if (!t && !record.stale && (record.error || record.notRecord)) setRoot(null);
+      return;
+    }
+    if (builtFor.current !== record.epoch) {
+      const rootItem = record.item(t.root);
+      if (!rootItem) {
+        record.want([t.root], []);
+        return;
+      }
+      builtFor.current = record.epoch;
+      reopen.current = openPaths.current.map(p => [...p]).sort((a, b) => a.length - b.length);
+      setRoot(openNode(t.root, isContainer(rootItem) ? rootItem.count : 0, rootItem.first));
+      return;
+    }
+    if (!root || reopen.current.length === 0) return;
+    // Open again what can be: a path whose parent is open, with its item here
+    let next = root;
+    const waiting: number[] = [];
+    const left: number[][] = [];
+    for (const path of reopen.current) {
+      const parent = nodeAt(next, path.slice(0, -1));
+      const k = path[path.length - 1];
+      if (!parent) {
+        // Its parent isn't open (yet, or ever): it waits for it, or goes
+        if (left.some(p => p.length < path.length && path.join('/').startsWith(p.join('/') + '/')))
+          left.push(path);
+        continue;
+      }
+      if (k >= parent.count) continue;
+      const idx = parent.first + k;
+      const it = record.item(idx);
+      if (!it) {
+        waiting.push(idx);
+        left.push(path);
+        continue;
+      }
+      if (isContainer(it) && it.count > 0) {
+        next = toggle(next, path, true, { item: idx, count: it.count, first: it.first });
+      }
+    }
+    reopen.current = left;
+    if (next !== root) setRoot(next);
+    if (waiting.length) record.want(waiting, []);
+  }, [record, record.version, record.epoch, record.stale, root]);
+
+  // The open paths, kept for the next value
+  useEffect(() => {
+    if (!root) return;
+    const out: number[][] = [];
+    collect(root, [], out);
+    openPaths.current = out;
+  }, [root]);
+
+  const toggleRow = useCallback((row: TreeRow, item: RecordItem, open: boolean) => {
+    setRoot(r =>
+      r
+        ? toggle(
+            r,
+            row.path,
+            open,
+            open ? { item: row.item, count: item.count, first: item.first } : undefined
+          )
+        : r
+    );
+  }, []);
+
+  // A path to reveal: the containers on the way are opened as their items arrive
+  const revealing = useRef<number[] | null>(null);
+  const [revealTick, setRevealTick] = useState(0);
+  useEffect(() => {
+    const path = revealing.current;
+    if (!path || !root) return;
+    let r = root;
+    let blocked = false;
+    for (let i = 1; i < path.length; i++) {
+      const sub = path.slice(0, i);
+      if (nodeAt(r, sub)) continue;
+      const parent = nodeAt(r, path.slice(0, i - 1));
+      if (!parent || path[i - 1] >= parent.count) {
+        blocked = true;
+        break;
+      }
+      const idx = parent.first + path[i - 1];
+      const it = record.item(idx);
+      if (!it) {
+        record.want([idx], []);
+        if (r !== root) setRoot(r);
+        return; // again when it's here (record.version)
+      }
+      if (!isContainer(it)) {
+        blocked = true;
+        break;
+      }
+      r = toggle(r, sub, true, { item: idx, count: it.count, first: it.first });
+    }
+    revealing.current = null;
+    if (r !== root) setRoot(r);
+    if (blocked) return;
+    setSelected(path);
+    const row = rowOf(r, path);
+    if (row !== null) setTop(Math.max(0, row - 4));
+  }, [root, record, record.version, revealTick]);
+
+  const reveal = useCallback((path: number[]) => {
+    revealing.current = path;
+    setRevealTick(n => n + 1);
+  }, []);
+
+  return { root, top, selected, setTop, select: setSelected, toggleRow, reveal };
+}

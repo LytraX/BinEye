@@ -5,7 +5,11 @@
 import type { NodeCanvasEngine } from '@features/node-canvas/engine/node-canvas-engine';
 import { findFreePosition } from '@features/node-canvas/placement/placement';
 import type { BmUiNode } from '@/bitsmixer/stores/types';
-import { HEX_MONITOR_DEFAULT_SIZE, TEXT_MONITOR_DEFAULT_SIZE } from '@/bitsmixer/stores/types';
+import {
+  HEX_MONITOR_DEFAULT_SIZE,
+  TEXT_MONITOR_DEFAULT_SIZE,
+  TREE_MONITOR_DEFAULT_SIZE,
+} from '@/bitsmixer/stores/types';
 import type { NewNode } from '@/bitsmixer/stores/sheet-store';
 
 /** A node's size before it is measured */
@@ -27,6 +31,10 @@ export function estimatedSize(node: BmUiNode | NewNode): { width: number; height
       return 'width' in node
         ? { width: node.width, height: node.height + 24 }
         : { width: HEX_MONITOR_DEFAULT_SIZE.width, height: HEX_MONITOR_DEFAULT_SIZE.height + 24 };
+    case 'monitor.tree':
+      return 'width' in node
+        ? { width: node.width, height: node.height + 24 }
+        : { width: TREE_MONITOR_DEFAULT_SIZE.width, height: TREE_MONITOR_DEFAULT_SIZE.height + 24 };
   }
 }
 

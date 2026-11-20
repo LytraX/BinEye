@@ -15,6 +15,8 @@ export interface BmPort {
   type: string;
   /** A parameter's port: hollow until wired, anchored to the parameter's row */
   param?: boolean;
+  /** Other types an input takes as they are (its spec's `accepts`: Parse JSON takes text) */
+  accepts?: readonly string[];
 }
 
 export function portsOf(node: BmUiNode): BmPort[] {
@@ -27,11 +29,22 @@ export function portsOf(node: BmUiNode): BmPort[] {
     case 'monitor.hex':
     case 'monitor.text':
       return [{ id: MONITOR_IN, direction: 'in', type: 'any' }];
+    case 'monitor.tree':
+      // A record in; each pin a port out, by the pin's id (task 120)
+      return [
+        { id: MONITOR_IN, direction: 'in', type: 'record' },
+        ...node.pins.map(p => ({ id: p.id, direction: 'out' as const, type: p.type })),
+      ];
     case 'op': {
       const spec = specOf(node.op);
       if (!spec) return [];
       return [
-        ...spec.inputs.map(p => ({ id: p.id, direction: 'in' as const, type: p.type })),
+        ...spec.inputs.map(p => ({
+          id: p.id,
+          direction: 'in' as const,
+          type: p.type,
+          ...(p.accepts ? { accepts: p.accepts } : {}),
+        })),
         ...spec.params
           .filter(p => p.port)
           .map(p => ({
@@ -62,7 +75,7 @@ export function canConnect(sheet: BmSheet, from: PortRef, to: PortRef): boolean 
   const out = portOf(a, from.port);
   const inp = portOf(b, to.port);
   if (!out || !inp || out.direction !== 'out' || inp.direction !== 'in') return false;
-  if (inp.type !== 'any' && inp.type !== out.type) return false;
+  if (inp.type !== 'any' && inp.type !== out.type && !inp.accepts?.includes(out.type)) return false;
   // The edge the new one replaces doesn't count for the loop check
   const existing = edgeTo(sheet.edges, to);
   const edges = existing ? sheet.edges.filter(e => e !== existing) : sheet.edges;
@@ -89,7 +102,7 @@ export function missingInput(
   if (node.kind === 'file' || node.kind === 'input') return hasValue(node.source) ? null : FILE_OUT;
   if (node.kind === 'opaque') return FILE_OUT;
   const inputs =
-    node.kind === 'monitor.hex' || node.kind === 'monitor.text'
+    node.kind === 'monitor.hex' || node.kind === 'monitor.text' || node.kind === 'monitor.tree'
       ? [MONITOR_IN]
       : (specOf(node.op)?.inputs ?? []).filter(p => !p.optional).map(p => p.id);
   for (const port of inputs) {

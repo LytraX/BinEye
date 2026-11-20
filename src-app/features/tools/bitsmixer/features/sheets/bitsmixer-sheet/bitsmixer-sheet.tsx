@@ -30,6 +30,7 @@ import { InputNode } from '@/bitsmixer/features/nodes/input-node';
 import { OpaqueFrame } from '@/bitsmixer/features/nodes/opaque-node';
 import { HexMonitorNode } from '@/bitsmixer/features/nodes/hex-monitor-node';
 import { TextMonitorNode } from '@/bitsmixer/features/nodes/text-monitor-node';
+import { TreeMonitorNode } from '@/bitsmixer/features/nodes/tree-monitor-node';
 import { nodeAccent } from '@/bitsmixer/features/nodes/node-look';
 import { estimatedSize } from './placement';
 import { EngineNotice } from './engine-notice';
@@ -180,6 +181,8 @@ export function BitsMixerSheet() {
         return <HexMonitorNode key={key} {...common} node={node} />;
       case 'monitor.text':
         return <TextMonitorNode key={key} {...common} node={node} />;
+      case 'monitor.tree':
+        return <TreeMonitorNode key={key} {...common} node={node} />;
     }
   };
 

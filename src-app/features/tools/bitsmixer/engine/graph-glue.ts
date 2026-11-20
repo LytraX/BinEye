@@ -70,6 +70,24 @@ export function projectGraph(
   return { nodes, wires };
 }
 
+/** The engine's id of a Tree monitor's pin (task 120): the hidden op that gives the pin's value */
+export function pinNodeId(tree: string, pin: string): string {
+  return `${tree}~pin~${pin}`;
+}
+
+/**
+ * Where the value on a sheet's output port is in the engine: the node's own port, or for a Tree
+ * monitor's pin, its hidden op's
+ */
+export function engineEndOf(
+  sheet: BmSheet,
+  from: { node: string; port: string }
+): { node: string; port: string } {
+  const n = sheet.nodes.find(x => x.id === from.node);
+  if (n?.kind === 'monitor.tree') return { node: pinNodeId(n.id, from.port), port: 'out' };
+  return from;
+}
+
 /** The engine's id of a text monitor's line index (a sheet's ids never have a `~`) */
 export function lineIndexId(monitor: string): string {
   return `${monitor}~lines`;

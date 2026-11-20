@@ -148,6 +148,95 @@ describe('the sheets and their manifest', () => {
     expect(parseManifest(serializeManifest(out)).success).toBe(true);
   });
 
+  it('reads and writes a Tree monitor with its pins, and keeps a newer one opaque (task 120)', () => {
+    const m = manifest();
+    const pins = [
+      { id: 'p1', name: 'name', path: '$.users[?@.id==42].name', type: 'text' },
+      { id: 'p2', name: 'count', path: '$.count', type: 'number' },
+      { id: 'p3', name: 'profile', path: '$.users[0].profile', type: 'record' },
+    ];
+    m.sheets[0].nodes.push(
+      {
+        id: 'n9',
+        type: 'monitor',
+        monitorType: 'tree',
+        kindVersion: 1,
+        x: 1,
+        y: 2,
+        width: 460,
+        height: 360,
+        pins,
+        later: 'kept',
+      } as never,
+      {
+        id: 'n10',
+        type: 'monitor',
+        monitorType: 'tree',
+        kindVersion: 2,
+        x: 3,
+        y: 4,
+        width: 460,
+        height: 360,
+        lenses: ['a newer field'],
+      } as never,
+      {
+        id: 'n11',
+        type: 'monitor',
+        monitorType: 'tree',
+        kindVersion: 1,
+        x: 0,
+        y: 0,
+        width: 400,
+        height: 300,
+      } as never
+    );
+    // A wire from a pin's port: by the pin's id
+    m.sheets[0].edges.push({ from: { node: 'n9', port: 'p1' }, to: { node: 'n10', port: 'in' } });
+    const parsed = parseManifest(serializeManifest(m));
+    expect(parsed.success).toBe(true);
+    const { sheets, activeSheet, sources } = fromManifest(m);
+    const sheet = sheets[0];
+    const tree = sheet.nodes.find(n => n.id === 'n9');
+    expect(tree).toMatchObject({
+      kind: 'monitor.tree',
+      width: 460,
+      pins,
+      extra: { later: 'kept' },
+    });
+    // kindVersion 2 is a newer BinEye's: kept as an opaque frame, written back as it was
+    expect(sheet.nodes.find(n => n.id === 'n10')).toMatchObject({ kind: 'opaque' });
+    expect(sheet.nodes.find(n => n.id === 'n11')).toMatchObject({ kind: 'monitor.tree', pins: [] });
+    const out = toManifest(m, sheets, activeSheet, sources);
+    expect(out.sheets[0].nodes.find(n => n.id === 'n9')).toEqual(
+      m.sheets[0].nodes.find(n => n.id === 'n9')
+    );
+    expect(out.sheets[0].nodes.find(n => n.id === 'n10')).toEqual(
+      m.sheets[0].nodes.find(n => n.id === 'n10')
+    );
+    // No pins: none written
+    expect(out.sheets[0].nodes.find(n => n.id === 'n11')).not.toHaveProperty('pins');
+    expect(out.sheets[0].edges).toContainEqual({
+      from: { node: 'n9', port: 'p1' },
+      to: { node: 'n10', port: 'in' },
+    });
+  });
+
+  it('refuses a Tree monitor pin that isn’t one (task 120)', () => {
+    const m = manifest();
+    m.sheets[0].nodes.push({
+      id: 'n9',
+      type: 'monitor',
+      monitorType: 'tree',
+      kindVersion: 1,
+      x: 0,
+      y: 0,
+      width: 400,
+      height: 300,
+      pins: [{ id: 'p1', name: 'x', path: '$.x', type: 'list' }],
+    } as never);
+    expect(parseManifest(serializeManifest(m)).success).toBe(false);
+  });
+
   it('reads and writes three sheets: their names, their order, the active one (task 119)', () => {
     const m = manifest();
     m.sheets.push({

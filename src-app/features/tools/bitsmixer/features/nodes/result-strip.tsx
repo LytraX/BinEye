@@ -46,8 +46,10 @@ const ResultStripComponent = forwardRef<HTMLDivElement, ResultStripProps>(functi
     error?.node && error.node !== nodeId ? nodeTitle(s.nodes.find(n => n.id === error.node)) : ''
   );
 
-  // A `text` value shows its first line, not hex (bitsmixer-nodes.md 4.1)
-  const isText = opId ? specOf(opId)?.outputs[0]?.type === 'text' : false;
+  // A `text` value shows its first line, not hex (bitsmixer-nodes.md 4.1); so does a `record`,
+  // whose bytes start with the text it was parsed from (ENGINE.md, "Records")
+  const outType = opId ? specOf(opId)?.outputs[0]?.type : undefined;
+  const isText = outType === 'text' || outType === 'record';
 
   let content: React.ReactNode;
   let tone: string | undefined;

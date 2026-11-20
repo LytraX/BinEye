@@ -82,6 +82,37 @@ export interface TextMonitorNode {
   extra?: Record<string, unknown>;
 }
 
+/** What a pin's port gives (task 120): fixed when it's made, changed by its chip */
+export type PinType = 'text' | 'number' | 'bool' | 'record' | 'bytes';
+
+/**
+ * A Tree monitor's pin (task 120; UI.md, "Pins"): a JSONPath into the record, given out on a port
+ * whose id is the pin's own, never its path, so a path can be edited without breaking a wire
+ */
+export interface TreePin {
+  id: string;
+  /** Shown on its row; the last name or index of the path it was made with, editable */
+  name: string;
+  /** An RFC 9535 JSONPath query: the last one the engine's parser took */
+  path: string;
+  type: PinType;
+}
+
+/**
+ * The Tree monitor (task 120): a record, folded, read a page at a time, and its pins: the rows of
+ * its Pins section, each an output port
+ */
+export interface TreeMonitorNode {
+  id: string;
+  x: number;
+  y: number;
+  kind: 'monitor.tree';
+  width: number;
+  height: number;
+  pins: TreePin[];
+  extra?: Record<string, unknown>;
+}
+
 /** A node of a kind this build doesn't know (DOCUMENT_V2's D7): moved and deleted, never changed */
 export interface OpaqueNode {
   id: string;
@@ -97,6 +128,7 @@ export type BmUiNode =
   | InputNode
   | HexMonitorNode
   | TextMonitorNode
+  | TreeMonitorNode
   | OpaqueNode;
 export type BmNodeKind = BmUiNode['kind'];
 
@@ -113,6 +145,8 @@ export const HEX_MONITOR_DEFAULT_SIZE = { width: 560, height: 320 };
 export const HEX_MONITOR_MIN_SIZE = { width: 420, height: 160 };
 export const TEXT_MONITOR_DEFAULT_SIZE = { width: 560, height: 320 };
 export const TEXT_MONITOR_MIN_SIZE = { width: 320, height: 160 };
+export const TREE_MONITOR_DEFAULT_SIZE = { width: 460, height: 360 };
+export const TREE_MONITOR_MIN_SIZE = { width: 340, height: 200 };
 /**
  * The Input node: its width, and its field's greatest height (task 114). 600 px holds a row of
  * 16 bytes; under it a row holds 8. The field's height is a maximum: a short value takes less

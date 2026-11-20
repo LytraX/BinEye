@@ -117,6 +117,39 @@ export const TextMonitorNodeSchema = looseObject({
   encoding: optional(string()),
 });
 
+/** A Tree monitor's pin (task 120): a path into its record, given out on a port of its own */
+export const TreePinSchema = looseObject({
+  /** The pin's port id, never its path: editing the path keeps its wires */
+  id: Id,
+  name: string(),
+  /** An RFC 9535 JSONPath query */
+  path: string(),
+  /** What the port gives: fixed when the pin is made, changed by its chip */
+  type: union([
+    literal('text'),
+    literal('number'),
+    literal('bool'),
+    literal('record'),
+    literal('bytes'),
+  ]),
+});
+
+/**
+ * The Tree monitor (task 120): its size and its pins, in their order. `kindVersion` 1; a build
+ * that reads another version keeps the node as an opaque frame, saying it's from a newer BinEye
+ */
+export const TreeMonitorNodeSchema = looseObject({
+  id: Id,
+  type: literal('monitor'),
+  monitorType: literal('tree'),
+  kindVersion: literal(1),
+  x: number(),
+  y: number(),
+  width: number(),
+  height: number(),
+  pins: optional(array(TreePinSchema)),
+});
+
 export const OpaqueNodeSchema = looseObject({
   id: string(),
   type: string(),
@@ -129,13 +162,16 @@ export type SourceNodeDoc = zInfer<typeof SourceNodeSchema>;
 export type InputNodeDoc = zInfer<typeof InputNodeSchema>;
 export type HexMonitorNodeDoc = zInfer<typeof HexMonitorNodeSchema>;
 export type TextMonitorNodeDoc = zInfer<typeof TextMonitorNodeSchema>;
+export type TreeMonitorNodeDoc = zInfer<typeof TreeMonitorNodeSchema>;
+export type TreePinDoc = zInfer<typeof TreePinSchema>;
 export type OpaqueNodeDoc = zInfer<typeof OpaqueNodeSchema> & { opaque?: never };
 export type KnownNodeDoc =
   | OpNodeDoc
   | SourceNodeDoc
   | InputNodeDoc
   | HexMonitorNodeDoc
-  | TextMonitorNodeDoc;
+  | TextMonitorNodeDoc
+  | TreeMonitorNodeDoc;
 export type NodeDoc = KnownNodeDoc | OpaqueNodeDoc;
 
 /** The node kinds this build knows: a type, and for monitors their monitorType */
@@ -148,11 +184,11 @@ export function nodeSchemaOf(node: Record<string, unknown>) {
     case 'input':
       return InputNodeSchema;
     case 'monitor':
-      return node.monitorType === 'hex'
-        ? HexMonitorNodeSchema
-        : node.monitorType === 'text'
-          ? TextMonitorNodeSchema
-          : null;
+      if (node.monitorType === 'hex') return HexMonitorNodeSchema;
+      if (node.monitorType === 'text') return TextMonitorNodeSchema;
+      // A Tree monitor of another kindVersion is a newer BinEye's: opaque, kept as it is
+      if (node.monitorType === 'tree') return node.kindVersion === 1 ? TreeMonitorNodeSchema : null;
+      return null;
     default:
       return null;
   }

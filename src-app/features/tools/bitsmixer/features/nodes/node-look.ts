@@ -15,7 +15,7 @@ export function categoryColor(category: OpCategory | 'input' | 'monitor'): strin
 
 /** The header's text colour: dark on the light headers, light on the monitors' dark one */
 export function headerTextColor(node: BmUiNode): string {
-  return node.kind === 'monitor.hex' || node.kind === 'monitor.text'
+  return node.kind === 'monitor.hex' || node.kind === 'monitor.text' || node.kind === 'monitor.tree'
     ? themeColor('tools.bitsmixer.nodes.monitorText')
     : themeColor('tools.bitsmixer.nodes.text');
 }
@@ -23,7 +23,8 @@ export function headerTextColor(node: BmUiNode): string {
 export function nodeAccent(node: BmUiNode): string {
   if (node.kind === 'file' || node.kind === 'input') return categoryColor('input');
   if (node.kind === 'opaque') return themeColor('tools.bitsmixer.nodes.line');
-  if (node.kind === 'monitor.hex' || node.kind === 'monitor.text') return categoryColor('monitor');
+  if (node.kind === 'monitor.hex' || node.kind === 'monitor.text' || node.kind === 'monitor.tree')
+    return categoryColor('monitor');
   const spec = specOf(node.op);
   return spec ? categoryColor(spec.category) : themeColor('tools.bitsmixer.nodes.line');
 }
@@ -39,5 +40,6 @@ export function nodeTitle(node: BmUiNode | undefined): string {
   if (node.kind === 'opaque') return node.raw.type;
   if (node.kind === 'monitor.hex') return i18n.t('tools.bitsmixer.nodes.hex.title');
   if (node.kind === 'monitor.text') return i18n.t('tools.bitsmixer.nodes.text.title');
+  if (node.kind === 'monitor.tree') return i18n.t('tools.bitsmixer.nodes.tree.title');
   return specOf(node.op) ? opTitle(node.op) : node.op;
 }
