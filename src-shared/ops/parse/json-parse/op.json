@@ -9,8 +9,7 @@
   "inputs": [
     {
       "id": "in",
-      "type": "bytes",
-      "accepts": ["text"]
+      "type": "bytes"
     }
   ],
   "outputs": [

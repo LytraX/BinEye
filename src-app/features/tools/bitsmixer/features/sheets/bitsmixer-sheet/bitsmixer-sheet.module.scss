@@ -224,3 +224,19 @@
   color: var(--joy-palette-text-secondary);
   font-size: 0.8125rem;
 }
+
+// The chip on a text wire into a bytes port (wire-chip.tsx): small and quiet, on the wire's middle
+.utf8Chip {
+  padding: 0 5px;
+  border-radius: 5px;
+  border: 1px solid var(--joy-palette-neutral-700);
+  background-color: var(--node-canvas-background, #1e293b);
+  color: var(--joy-palette-neutral-400);
+  font-size: 0.625rem;
+  line-height: 1.5;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  cursor: default;
+  user-select: none;
+}
+

@@ -5,6 +5,7 @@
  */
 import { PortRef, edgeTo, wouldCreateLoop } from '@features/node-canvas/graph/edges';
 import { specOf } from '@/bitsmixer/engine/ops';
+import { portTakes } from '@shared/bitsmixer/op-spec';
 import { sourceValue } from './source-store';
 import { useEngineStore } from './engine-store';
 import { pinNodeId } from './pin-drafts';
@@ -17,7 +18,7 @@ export interface BmPort {
   type: string;
   /** A parameter's port: hollow until wired, anchored to the parameter's row */
   param?: boolean;
-  /** Other types an input takes as they are (its spec's `accepts`: Parse JSON takes text) */
+  /** Other types an input takes as they are (its spec's `accepts`), besides `portTakes` */
   accepts?: readonly string[];
 }
 
@@ -65,9 +66,26 @@ export function portOf(node: BmUiNode, portId: string): BmPort | undefined {
   return portsOf(node).find(p => p.id === portId);
 }
 
+/** Whether an input takes a value of `type` as it is: any for a monitor, `portTakes`, `accepts` */
+export function inputTakes(inp: BmPort, type: string): boolean {
+  return inp.type === 'any' || portTakes(inp.type, type) || !!inp.accepts?.includes(type);
+}
+
 /**
- * Whether a wire from an output to an input may be made: the types match (a monitor takes any),
- * and it closes no loop. An input that has a wire already is replaced (the canvas's rule).
+ * A wire whose text goes in as its UTF-8 bytes: a `text` output into a `bytes` input. The wire
+ * shows a `UTF-8` chip, so the choice isn't hidden.
+ */
+export function isUtf8Wire(sheet: Pick<BmSheet, 'nodes'>, from: PortRef, to: PortRef): boolean {
+  const a = sheet.nodes.find(n => n.id === from.node);
+  const b = sheet.nodes.find(n => n.id === to.node);
+  if (!a || !b) return false;
+  return portOf(a, from.port)?.type === 'text' && portOf(b, to.port)?.type === 'bytes';
+}
+
+/**
+ * Whether a wire from an output to an input may be made: the input takes the output's type
+ * (`inputTakes`), and it closes no loop. An input that has a wire already is replaced (the
+ * canvas's rule).
  */
 export function canConnect(sheet: BmSheet, from: PortRef, to: PortRef): boolean {
   if (from.node === to.node) return false;
@@ -77,7 +95,7 @@ export function canConnect(sheet: BmSheet, from: PortRef, to: PortRef): boolean 
   const out = portOf(a, from.port);
   const inp = portOf(b, to.port);
   if (!out || !inp || out.direction !== 'out' || inp.direction !== 'in') return false;
-  if (inp.type !== 'any' && inp.type !== out.type && !inp.accepts?.includes(out.type)) return false;
+  if (!inputTakes(inp, out.type)) return false;
   // The edge the new one replaces doesn't count for the loop check
   const existing = edgeTo(sheet.edges, to);
   const edges = existing ? sheet.edges.filter(e => e !== existing) : sheet.edges;

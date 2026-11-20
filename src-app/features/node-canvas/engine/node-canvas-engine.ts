@@ -1,5 +1,10 @@
 import type { RefObject } from 'react';
-import { getCurvedPath, ConnectionPointDefinition, PortType } from '../geometry/ports';
+import {
+  getCurvedPath,
+  getCurveMidpoint,
+  ConnectionPointDefinition,
+  PortType,
+} from '../geometry/ports';
 
 /**
  * A node canvas's geometry engine.
@@ -89,6 +94,8 @@ export class NodeCanvasEngine {
 
   private nodes = new Map<string, NodeEntry>();
   private edges = new Map<string, EdgeEntry>();
+  /** Elements placed at an edge's middle (a wire's chip), by the edge's key */
+  private edgeLabels = new Map<string, HTMLElement>();
 
   /** Called once a viewport gesture settles, to persist pan/zoom */
   onViewportCommit: ((viewport: Viewport) => void) | null = null;
@@ -528,6 +535,19 @@ export class NodeCanvasEngine {
     };
   }
 
+  /**
+   * Place `el` at the middle of the edge `key` (its top-left there; the element centres itself),
+   * now and whenever the edge moves
+   */
+  attachEdgeLabel(key: string, el: HTMLElement): () => void {
+    this.edgeLabels.set(key, el);
+    const edge = this.edges.get(key);
+    if (edge) this.updateEdge(edge);
+    return () => {
+      if (this.edgeLabels.get(key) === el) this.edgeLabels.delete(key);
+    };
+  }
+
   /** Curved path from a port to an arbitrary world point (connection preview) */
   getPathToPoint(from: PortRef, point: { x: number; y: number }): string | null {
     const start = this.getPortWorld(from.nodeId, from.portId);
@@ -562,18 +582,21 @@ export class NodeCanvasEngine {
     const from = this.getPortWorld(edge.from.nodeId, edge.from.portId);
     const to = this.getPortWorld(edge.to.nodeId, edge.to.portId);
 
+    const label = this.edgeLabels.get(edge.key);
     if (!from || !to) {
       edge.path.setAttribute('d', '');
+      if (label) label.style.visibility = 'hidden';
       return;
     }
 
-    edge.path.setAttribute(
-      'd',
-      getCurvedPath(
-        { x: from.x, y: from.y, relativeX: from.relX },
-        { x: to.x, y: to.y, relativeX: to.relX }
-      )
-    );
+    const a = { x: from.x, y: from.y, relativeX: from.relX };
+    const b = { x: to.x, y: to.y, relativeX: to.relX };
+    edge.path.setAttribute('d', getCurvedPath(a, b));
+    if (label) {
+      const mid = getCurveMidpoint(a, b);
+      label.style.transform = `translate(${mid.x}px, ${mid.y}px)`;
+      label.style.visibility = '';
+    }
   }
 
   destroy() {
@@ -581,6 +604,7 @@ export class NodeCanvasEngine {
     this.nodes.forEach(entry => entry.observer?.disconnect());
     this.nodes.clear();
     this.edges.clear();
+    this.edgeLabels.clear();
     this.viewportListeners.clear();
     this.layoutListeners.clear();
   }

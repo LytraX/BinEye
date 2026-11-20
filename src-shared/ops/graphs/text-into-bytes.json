@@ -1,0 +1,56 @@
+{
+  "source": "made (task 120 fix 1): every bytes port, an input or a wired parameter, takes a text wire as its UTF-8 bytes (op_spec.h portTakes); text is UTF-8 inside, so nothing is converted. Not the other way: bytes into a text port is refused (Decode text decides). \"aGVsbG8=\" is Base64 for \"hello\" (68656c6c6f); \"é\" is c3a9 in UTF-8; \"AB\" is 4142",
+  "graph": {
+    "nodes": {
+      "b64text": { "type": "input", "valueType": "text", "value": { "text": "aGVsbG8=" } },
+      "accent": { "type": "input", "valueType": "text", "value": { "text": "é" } },
+      "key": { "type": "input", "valueType": "text", "value": { "text": "AB" } },
+      "zeros": { "type": "input", "value": { "hex": "00000000" } },
+      "b64": { "type": "op", "op": "encode.base64.decode", "opVersion": 1 },
+      "rev": { "type": "op", "op": "bytes.order.reverse", "opVersion": 1 },
+      "xor": {
+        "type": "op",
+        "op": "bits.logic.xor",
+        "opVersion": 1,
+        "params": { "key": { "hex": "ff" } }
+      },
+      "enc": {
+        "type": "op",
+        "op": "text.encoding.encode",
+        "opVersion": 1,
+        "params": { "encoding": "utf-8" }
+      }
+    },
+    "wires": [
+      { "from": "b64text.out", "to": "b64.in" },
+      { "from": "zeros.out", "to": "xor.in" },
+      { "from": "key.out", "to": "xor.key" }
+    ]
+  },
+  "steps": [
+    {
+      "name": "a text wire into Base64 decode's bytes input: the text's own bytes are decoded",
+      "request": { "node": "b64" },
+      "expect": { "outcome": "value", "out": { "hex": "68656c6c6f" } }
+    },
+    {
+      "name": "a text wire into a wired bytes parameter: the key is the text's UTF-8 bytes",
+      "request": { "node": "xor" },
+      "expect": { "outcome": "value", "out": { "hex": "41424142" } }
+    },
+    {
+      "name": "connecting text to a bytes input is an edit the graph takes",
+      "edit": { "connect": { "from": "accent.out", "to": "rev.in" } }
+    },
+    {
+      "name": "the bytes are UTF-8: é is c3 a9, reversed a9 c3",
+      "request": { "node": "rev" },
+      "expect": { "outcome": "value", "out": { "hex": "a9c3" } }
+    },
+    {
+      "name": "bytes into a text port is refused: decoding needs a choice (Decode text)",
+      "edit": { "connect": { "from": "rev.out", "to": "enc.in" } },
+      "expect": { "refused": "engine.errors.graphTypeMismatch" }
+    }
+  ]
+}

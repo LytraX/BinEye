@@ -32,15 +32,23 @@ struct Constraint {
     bool lenOk(uint64_t n) const;
 };
 
+// Whether a port of type `port` takes a value of type `value` as it is. A bytes port takes text
+// as its UTF-8 bytes: text is UTF-8 inside (bitsmixer-nodes.md 1.1), so no conversion is made and
+// the UI marks the wire (task 120 fix 1). Not the other way: bytes into text needs Decode text.
+inline bool portTakes(ValueType port, ValueType value) {
+    return value == port || (port == ValueType::Bytes && value == ValueType::Text);
+}
+
 struct PortSpec {
     std::string id;
     ValueType type = ValueType::Bytes;
     bool optional = false;
     Constraint constraint;
-    // Other types the input takes as they are ("accepts": Parse JSON's bytes input takes text)
+    // Other types the input takes as they are ("accepts"), besides the rule for every port
+    // (portTakes)
     std::vector<ValueType> accepts;
     bool takes(ValueType t) const {
-        if (t == type) return true;
+        if (portTakes(type, t)) return true;
         for (ValueType a : accepts) {
             if (a == t) return true;
         }

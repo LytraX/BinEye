@@ -13,7 +13,7 @@ import { CanvasRenderScaleContext } from '@ui/canvas/canvas-scale';
 import { useNodeCanvasEngine } from '../engine/engine-context';
 import { Edge, portKey, PortRef, sourceOf } from '../graph/edges';
 import { getDistance, PortType } from '../geometry/ports';
-import { ConnectionEdge } from '../ui/connection-edge';
+import { ConnectionEdge, EdgeLabel } from '../ui/connection-edge';
 import type { CanvasNode } from '../nodes/types';
 import type { ConnectionState } from './connection-state';
 import styles from './node-canvas.module.scss';
@@ -62,6 +62,11 @@ export interface NodeCanvasProps<N extends CanvasNode> {
   renderNode: (node: N, handlers: NodeCanvasHandlers) => React.ReactNode;
   /** A line's colour */
   edgeColor: (edge: Edge) => string;
+  /**
+   * Something shown at a line's middle (a chip that says what the wire does), or `null`; it is
+   * above the lines and below the nodes, and centres itself on the point the engine gives it
+   */
+  edgeLabel?: (edge: Edge) => React.ReactNode;
   /** The canvas's background (a CSS colour) */
   background: string;
   /**
@@ -149,6 +154,7 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
     edges,
     renderNode,
     edgeColor,
+    edgeLabel,
     background,
     renderScale,
     spacePressed,
@@ -484,6 +490,28 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
             opacity="0.6"
           />
         </svg>
+
+        {edgeLabel && (
+          <div className={styles.edgeLabels} data-export="skip">
+            {edges.map(edge => {
+              const { to } = edge;
+              if (
+                connectionState?.originalReceiverNodeId === to.node &&
+                connectionState?.originalReceiverPointId === to.port
+              ) {
+                return null;
+              }
+              const label = edgeLabel(edge);
+              if (label === null || label === undefined || label === false) return null;
+              const edgeKey = portKey(to);
+              return (
+                <EdgeLabel key={edgeKey} edgeKey={edgeKey} className={styles.edgeLabel}>
+                  {label}
+                </EdgeLabel>
+              );
+            })}
+          </div>
+        )}
 
         {/* Canvases render at the settled zoom so they stay sharp when scaled up */}
         <CanvasRenderScaleContext.Provider value={renderScale}>

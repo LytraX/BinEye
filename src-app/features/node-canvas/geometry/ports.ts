@@ -63,18 +63,20 @@ export function getDistance(p1: Point, p2: Point): number {
   return Math.sqrt(dx * dx + dy * dy);
 }
 
-/**
- * Generate a curved path between two points for SVG
- * @param from Starting point with absolute coordinates and optional relative position (0-1)
- * @param to Ending point with absolute coordinates and optional relative position (0-1)
- */
-export function getCurvedPath(
-  from: { x: number; y: number; relativeX?: number },
-  to: { x: number; y: number; relativeX?: number },
-  options?: { maxControlDistance?: number; controlProportion?: number }
-): string {
-  const { x: x1, y: y1, relativeX: fromRelX } = from;
-  const { x: x2, y: y2, relativeX: toRelX } = to;
+interface CurveEnd {
+  x: number;
+  y: number;
+  relativeX?: number;
+}
+interface CurveOptions {
+  maxControlDistance?: number;
+  controlProportion?: number;
+}
+
+/** The two control points' x of the cubic curve `getCurvedPath` draws (their y are the ends') */
+function curveControls(from: CurveEnd, to: CurveEnd, options?: CurveOptions): [number, number] {
+  const { x: x1, relativeX: fromRelX } = from;
+  const { x: x2, relativeX: toRelX } = to;
 
   const dx = x2 - x1;
   const distance = Math.abs(dx);
@@ -112,9 +114,25 @@ export function getCurvedPath(
       cx2 = dx < 0 ? x2 + controlDistance : x2 - controlDistance;
     }
   }
+  return [cx1, cx2];
+}
 
-  const cy1 = y1;
-  const cy2 = y2;
+/**
+ * Generate a curved path between two points for SVG
+ * @param from Starting point with absolute coordinates and optional relative position (0-1)
+ * @param to Ending point with absolute coordinates and optional relative position (0-1)
+ */
+export function getCurvedPath(from: CurveEnd, to: CurveEnd, options?: CurveOptions): string {
+  const [cx1, cx2] = curveControls(from, to, options);
+  return `M ${from.x} ${from.y} C ${cx1} ${from.y}, ${cx2} ${to.y}, ${to.x} ${to.y}`;
+}
 
-  return `M ${x1} ${y1} C ${cx1} ${cy1}, ${cx2} ${cy2}, ${x2} ${y2}`;
+/** The middle of the curve `getCurvedPath` draws (the cubic at t = 0.5): where a wire's chip sits */
+export function getCurveMidpoint(
+  from: CurveEnd,
+  to: CurveEnd,
+  options?: CurveOptions
+): { x: number; y: number } {
+  const [cx1, cx2] = curveControls(from, to, options);
+  return { x: (from.x + 3 * cx1 + 3 * cx2 + to.x) / 8, y: (from.y + to.y) / 2 };
 }

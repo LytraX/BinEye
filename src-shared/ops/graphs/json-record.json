@@ -1,5 +1,5 @@
 {
-  "source": "made (task 120): Parse JSON's bytes input takes a text wire as it is (\"accepts\": [\"text\"]), and gives the same record as from the bytes; a record is its input's bytes first (ENGINE.md, \"Records\"): 11 bytes of JSON, 4 items of 32 bytes and the 64-byte trailer",
+  "source": "made (task 120): Parse JSON's bytes input takes a text wire as its UTF-8 bytes (every bytes port does, task 120 fix 1), and gives the same record as from the bytes; a record is its input's bytes first (ENGINE.md, \"Records\"): 11 bytes of JSON, 4 items of 32 bytes and the 64-byte trailer",
   "graph": {
     "nodes": {
       "src": { "type": "input", "value": { "text": "{\"a\":[1,2]}" } },

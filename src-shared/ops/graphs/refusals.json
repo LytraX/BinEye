@@ -1,11 +1,16 @@
 {
-  "source": "made: edits the graph refuses (a cycle, a bypassed converter chip, a type mismatch, a taken port), each leaving the graph as it was",
+  "source": "made: edits the graph refuses (a cycle, a bypassed converter chip, a type mismatch, a taken port), each leaving the graph as it was; text into a bytes port is taken since task 120 fix 1 (text-into-bytes.json)",
   "graph": {
     "nodes": {
       "in": { "type": "input", "value": { "text": "AAECAw==" } },
-      "txt": { "type": "input", "valueType": "text", "value": { "text": "hello" } },
       "a": { "type": "op", "op": "bytes.order.reverse", "opVersion": 1 },
-      "b": { "type": "op", "op": "bytes.order.reverse", "opVersion": 1 }
+      "b": { "type": "op", "op": "bytes.order.reverse", "opVersion": 1 },
+      "enc": {
+        "type": "op",
+        "op": "text.encoding.encode",
+        "opVersion": 1,
+        "params": { "encoding": "utf-8" }
+      }
     },
     "wires": [
       { "from": "in.out", "to": "a.in", "chip": { "id": "chip", "op": "encode.base64.decode" } },
@@ -42,8 +47,8 @@
       "expect": { "refused": "engine.errors.bypassChip" }
     },
     {
-      "name": "text into a bytes port is refused: the UI inserts a chip",
-      "edit": { "connect": { "from": "txt.out", "to": "a.in" } },
+      "name": "bytes into a text port is refused: decoding needs a choice (Decode text)",
+      "edit": { "connect": { "from": "b.out", "to": "enc.in" } },
       "expect": { "refused": "engine.errors.graphTypeMismatch" }
     },
     {

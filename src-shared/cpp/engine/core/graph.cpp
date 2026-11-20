@@ -114,10 +114,11 @@ void Graph::checkWire(const Wire& w) const {
                 graphError(engine_errors::graphUnknownPort,
                            {{"node", to->id}, {"port", w.to.port}});
             }
-            toType = p->portType;
+            toType = fromType && portTakes(p->portType, *fromType) ? *fromType : p->portType;
         }
     }
-    // Exactly the same type: the UI inserts a converter chip where they differ (1.2)
+    // The same type, or one the port takes as it is (portTakes, "accepts"); anything else needs a
+    // converter (1.2)
     if (fromType && toType && *fromType != *toType) {
         graphError(engine_errors::graphTypeMismatch, {{"from", w.from.node + "." + w.from.port},
                                                       {"fromType", valueTypeName(*fromType)},

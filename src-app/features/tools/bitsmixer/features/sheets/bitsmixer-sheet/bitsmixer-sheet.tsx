@@ -16,7 +16,7 @@ import {
   NodeCanvasHandlers,
 } from '@features/node-canvas/canvas/node-canvas';
 import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context';
-import { edgesByReceiver } from '@features/node-canvas/graph/edges';
+import { Edge, edgesByReceiver } from '@features/node-canvas/graph/edges';
 import type { ConnectionState } from '@features/node-canvas/canvas/connection-state';
 import { NodeCanvasMinimap } from '@features/node-canvas/minimap/node-canvas-minimap';
 import { ViewControls, ZoomChip } from '@features/node-canvas/ui/view-controls';
@@ -32,7 +32,9 @@ import { HexMonitorNode } from '@/bitsmixer/features/nodes/hex-monitor-node';
 import { TextMonitorNode } from '@/bitsmixer/features/nodes/text-monitor-node';
 import { TreeMonitorNode } from '@/bitsmixer/features/nodes/tree-monitor-node';
 import { nodeAccent } from '@/bitsmixer/features/nodes/node-look';
+import { isUtf8Wire } from '@/bitsmixer/stores/ports';
 import { estimatedSize } from './placement';
+import { Utf8WireChip } from './wire-chip';
 import { EngineNotice } from './engine-notice';
 import { SourceNotice } from './source-notice';
 import { ReopenNotice } from './reopen-notice';
@@ -153,6 +155,12 @@ export function BitsMixerSheet() {
     useSheetStore.getState().bringToFront(nodeId);
   }, []);
 
+  // A text wire into a bytes port shows that its text goes in as UTF-8
+  const edgeLabel = useCallback(
+    (edge: Edge) => (isUtf8Wire({ nodes }, edge.from, edge.to) ? <Utf8WireChip /> : null),
+    [nodes]
+  );
+
   const renderNode = (node: BmUiNode, handlers: NodeCanvasHandlers) => {
     const key = `${loads}:${node.id}`;
     const common = {
@@ -235,6 +243,7 @@ export function BitsMixerSheet() {
         edges={edges}
         renderNode={renderNode}
         edgeColor={() => LINE}
+        edgeLabel={edgeLabel}
         background={BACKGROUND}
         renderScale={settledZoom}
         spacePressed={spacePressed}

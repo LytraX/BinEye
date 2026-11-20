@@ -1,6 +1,6 @@
 import { useSheetStore } from './sheet-store';
 import { useEngineStore } from './engine-store';
-import { missingInput } from './ports';
+import { isUtf8Wire, missingInput } from './ports';
 import { useSourceStore } from './source-store';
 
 /** A source with a picked file's value, set on a file node */
@@ -80,6 +80,24 @@ describe('the sheet store', () => {
     ]);
     s.disconnect({ node: a, port: 'key' });
     expect(useSheetStore.getState().edges).toEqual([]);
+  });
+
+  it('a text output goes into a bytes input or parameter as UTF-8; bytes into text is refused', () => {
+    const f = add({ kind: 'file' });
+    const dec = add({ kind: 'op', op: 'text.encoding.decode' });
+    const b = add({ kind: 'op', op: B64 });
+    const a = add({ kind: 'op', op: AES });
+    const enc = add({ kind: 'op', op: 'text.encoding.encode' });
+    const s = useSheetStore.getState();
+    expect(s.connect({ node: f, port: 'out' }, { node: dec, port: 'in' })).toBe(true);
+    expect(s.connect({ node: dec, port: 'out' }, { node: b, port: 'in' })).toBe(true);
+    expect(s.connect({ node: dec, port: 'out' }, { node: a, port: 'key' })).toBe(true);
+    // Decoding needs a choice: Decode text, not a wire
+    expect(s.connect({ node: b, port: 'out' }, { node: enc, port: 'in' })).toBe(false);
+    const sheet = useSheetStore.getState();
+    expect(isUtf8Wire(sheet, { node: dec, port: 'out' }, { node: b, port: 'in' })).toBe(true);
+    expect(isUtf8Wire(sheet, { node: dec, port: 'out' }, { node: a, port: 'key' })).toBe(true);
+    expect(isUtf8Wire(sheet, { node: f, port: 'out' }, { node: dec, port: 'in' })).toBe(false);
   });
 
   it('a monitor takes any value; removing a node removes its wires', () => {

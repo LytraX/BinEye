@@ -40,3 +40,32 @@ function ConnectionEdgeComponent({
 }
 
 export const ConnectionEdge = React.memo(ConnectionEdgeComponent);
+
+interface EdgeLabelProps {
+  edgeKey: string;
+  className?: string;
+  children: React.ReactNode;
+}
+
+/**
+ * Something on a connection line, at its middle (a wire's chip): the engine places it whenever the
+ * line moves, as it writes the line's `d`. Its content centres itself on that point.
+ */
+function EdgeLabelComponent({ edgeKey, className, children }: EdgeLabelProps) {
+  const engine = useNodeCanvasEngine();
+  const ref = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    return engine.attachEdgeLabel(edgeKey, el);
+  }, [engine, edgeKey]);
+
+  return (
+    <div ref={ref} className={className} data-node-canvas-edge-label={edgeKey}>
+      {children}
+    </div>
+  );
+}
+
+export const EdgeLabel = React.memo(EdgeLabelComponent);

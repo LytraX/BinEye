@@ -12,6 +12,16 @@ import { z } from 'zod';
 /** The value types of a port (bitsmixer-nodes.md 1.1) */
 export const VALUE_TYPES = ['bytes', 'text', 'number', 'bool', 'record', 'list', 'image'] as const;
 
+/**
+ * Whether a port of type `port` takes a value of type `value` as it is. A `bytes` port takes `text`
+ * as its UTF-8 bytes: text is UTF-8 inside (bitsmixer-nodes.md 1.1), so nothing is converted, and
+ * the wire shows a `UTF-8` chip. Not the other way: `bytes` into `text` needs Decode text. The
+ * engine has the same rule (op_spec.h `portTakes`).
+ */
+export function portTakes(port: string, value: string): boolean {
+  return value === port || (port === 'bytes' && value === 'text');
+}
+
 /** The picker's categories; an op's id starts with its category */
 export const CATEGORIES = [
   'encode',
@@ -103,8 +113,8 @@ export const portSchema = z.strictObject({
   type: z.enum(VALUE_TYPES),
   optional: z.boolean().optional(),
   /**
-   * Other types an input takes as they are (task 120: Parse JSON's `bytes` input takes `text`,
-   * which is UTF-8 bytes already); the port is drawn as its own `type`
+   * Other types an input takes as they are, besides the rule every port has (a `bytes` port
+   * takes `text` as its UTF-8 bytes, `portTakes`); the port is drawn as its own `type`
    */
   accepts: z.array(z.enum(VALUE_TYPES)).min(1).optional(),
   variadic: z

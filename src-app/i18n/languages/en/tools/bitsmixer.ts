@@ -454,6 +454,9 @@ export default {
     dropHere: 'Drop to add the file',
     resetZoom: 'Reset Zoom',
     centerFit: 'Center & Fit',
+    // A text wire into a bytes port (task 120 fix 1): the text goes in as its UTF-8 bytes
+    utf8Chip: 'UTF-8',
+    utf8Hint: 'The text’s UTF-8 bytes. For another encoding, put Encode text here.',
   },
   // The sheet tabs (task 119)
   sheets: {
