@@ -140,7 +140,8 @@ private:
     void fail(Sink& sink, size_t n) {
         // The first n held bytes are one error unit; the rest stay held
         sink.invalid(buf_, n, at_ - held_);
-        for (size_t i = n; i < held_; ++i) buf_[i - n] = buf_[i];
+        // At most 4 bytes are ever held; the bound says so to the compiler too (gcc's array bounds)
+        for (size_t i = n; i < held_ && i < sizeof buf_; ++i) buf_[i - n] = buf_[i];
         held_ -= n;
     }
 
