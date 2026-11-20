@@ -218,6 +218,49 @@ run in the engine's runner (`tests/text_tests.cpp`, in the vectors suite: each c
 Jest (`encodings/vectors.test.ts`, which also checks the 29 WHATWG encodings against Node's
 `TextDecoder`).
 
+**An `encoding` parameter** must name one of the table's ids: anything else (a newer document's
+Shift_JIS) is refused by the parameter check (`engine.errors.paramValue`, with the parameter and
+the id), never read as another encoding.
+
+### Decode text and Encode text
+
+`text.encoding.decode` (`bytes` → `text`) and `text.encoding.encode` (`text` → `bytes`), in
+`src-shared/ops/text/`: streaming, not seekable (a character's size varies), on the codec above.
+
+- **Decode text's invalid bytes:** *replace* (the default) writes U+FFFD per error unit; *error*
+  stops at the first unit, with its bytes and its offset in the input; *escape* writes each of the
+  unit's bytes as `\xNN` (lower case, as Python's `backslashreplace`).
+- **Decode text's BOM:** *use* (the default) is WHATWG's "decode": a UTF-8 or UTF-16 BOM at the start
+  picks the encoding and is dropped, and so does a UTF-32 one when the encoding set is UTF-32 (WHATWG
+  has no UTF-32, and `FF FE 00 00` is also a UTF-16 LE BOM and U+0000). It's the default because a
+  BOM is never part of the text, and a file that has one says its own encoding better than a guess.
+  *keep* decodes it as U+FEFF; *ignore* drops the set encoding's own BOM and never changes the
+  encoding. The op holds the first 4 bytes until it can decide; an error's offset counts a dropped
+  BOM.
+- **Encode text's characters it can't hold:** *error* (the default: a lost character is the bug a
+  user would want to see) stops at the first, with the character, its code point and its offset in
+  the text; *replace* writes `?`; *escape* writes `&#N;` in decimal, WHATWG's "html" error mode, what
+  browsers write in a form: every HTML or XML reader reads it back, and it holds any code point
+  (`\uNNNN` would need surrogate pairs above U+FFFF and has no standard reader).
+- **Encode text's BOM:** *Write a BOM* puts U+FEFF first in the UTF encodings; the others have none.
+  A text that isn't valid UTF-8 (it can't come from a `text` port, but a fuzzer sends anything) is
+  read as WHATWG's UTF-8 decode reads it, U+FFFD per error unit.
+- **Budgets:** Decode text's output is at most 4 times its input (an escaped byte), its budget's
+  ratio. Encode text has no budget: its output is at most 8 times its input (`&#65533;` for one
+  invalid byte) plus a 4-byte BOM, and a ratio budget would refuse a BOM on an empty text
+  (`outputSize` is `unknown` for the same reason).
+- **Vectors** (`vectors/made.json`, 152 and 118 cases), all from Python's codecs, written by
+  `encoding-oracle.py --ops` and checked by `op-oracle.py`: every byte of every encoding decoded, and
+  every character it defines encoded; a mixed text of each; each mode over several units of each
+  codec's kind; 10 KB of 2-, 3- and 4-byte characters and of UTF-16 surrogate pairs (one unit
+  first, so 4 KiB pieces split a pair), which the runner's pieces split at every byte; every BOM in
+  each mode, half BOMs, and errors after one; characters each mode can't hold; 3 MiB + 1 of random
+  bytes (decode) and of Base64 text (encode).
+- **Round trips** (`decode/roundtrips.json`): random bytes through Decode and Encode text, unchanged,
+  in the 26 single-byte encodings that define all 256 bytes, each to its own code point. Not in the
+  UTF encodings (random bytes aren't valid there) nor in the nine pages with undefined bytes
+  (ISO-8859-3, 6, 7, 8, 11, Windows-1253, 1255, 1257, DOS 869): such a byte comes back as U+FFFD.
+
 ## The graph
 
 `graph.h`. A host builds a `Graph` through the C++ API; the tests load one from a JSON form

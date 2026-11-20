@@ -1,5 +1,7 @@
 #include "params.h"
 
+#include "text/encodings.h"
+
 #include <cmath>
 #include <sstream>
 #include <stdexcept>
@@ -234,9 +236,17 @@ static ParamValue checkOne(const ParamSpec& p, const RawParam& r) {
         break;
     case ParamType::Text:
     case ParamType::Regex:
-    case ParamType::Encoding:
     case ParamType::Range:
         if (r.kind != RawParam::Kind::String) throw typeError();
+        v.s = r.s;
+        break;
+    case ParamType::Encoding:
+        // One of the table's (text/encodings.h): an id this build doesn't have (a newer
+        // document's) is refused in words, never read as another encoding
+        if (r.kind != RawParam::Kind::String) throw typeError();
+        if (!text::findEncoding(r.s)) {
+            throw InputError(engine_errors::paramValue, {{"name", p.id}, {"value", r.s}});
+        }
         v.s = r.s;
         break;
     }

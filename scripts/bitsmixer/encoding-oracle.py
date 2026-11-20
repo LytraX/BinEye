@@ -295,7 +295,339 @@ def build():
     }
 
 
+# ---- the ops: Decode text and Encode text -------------------------------------------------------
+# op-oracle.py checks the ops' vectors with decode_op and encode_op; --ops writes the vector files
+# (src-shared/ops/text/{decode,encode}/vectors/made.json and their input files) from them.
+
+_ENTRIES = None
+_CODECS = {}
+
+
+def codec_of(id_):
+    global _ENTRIES
+    if _ENTRIES is None:
+        lst = json.load(open(os.path.join(ENC, 'encodings.json'), encoding='utf-8'))['encodings']
+        _ENTRIES = {e['id']: e for e in lst}
+    if id_ not in _CODECS:
+        _CODECS[id_] = Codec(_ENTRIES[id_])
+    return _CODECS[id_]
+
+
+def sniff(data, utf32):
+    """WHATWG's BOM sniff (and UTF-32's, when the encoding set is UTF-32): (length, encoding)"""
+    if utf32 and data[:4] == b'\x00\x00\xfe\xff':
+        return 4, 'utf-32be'
+    if utf32 and data[:4] == b'\xff\xfe\x00\x00':
+        return 4, 'utf-32le'
+    if data[:3] == b'\xef\xbb\xbf':
+        return 3, 'utf-8'
+    if data[:2] == b'\xfe\xff':
+        return 2, 'utf-16be'
+    if data[:2] == b'\xff\xfe':
+        return 2, 'utf-16le'
+    return 0, None
+
+
+def _bom_choice(params, data):
+    """The encoding Decode text reads with, and the bytes it drops first"""
+    enc = params['encoding']
+    utf32 = enc.startswith('utf-32')
+    n, named = sniff(data, utf32)
+    if params['bom'] == 'use' and named:
+        return named, n
+    if params['bom'] == 'ignore' and named == enc:
+        return enc, n
+    return enc, 0
+
+
+def _py_decode(codec, data, errors):
+    if codec.utf:
+        return data.decode(UTF[codec.id], errors)
+    return codecs.charmap_decode(data, errors, codec.dec_table)[0]
+
+
+def decode_op(p, ins):
+    """text.encoding.decode: the text's UTF-8, or raises UnicodeDecodeError (mode error)"""
+    use, drop = _bom_choice(p, ins['in'])
+    errors = {'replace': 'replace', 'escape': 'backslashreplace', 'error': 'strict'}[p['invalid']]
+    return _py_decode(codec_of(use), ins['in'][drop:], errors).encode('utf-8')
+
+
+def decode_error(p, data):
+    """The error values Decode text gives in mode error, or None"""
+    use, drop = _bom_choice(p, data)
+    try:
+        _py_decode(codec_of(use), data[drop:], 'strict')
+        return None
+    except UnicodeDecodeError as e:
+        bad = e.object[e.start:e.end]
+        return {'encoding': _ENTRIES[use]['name'], 'bytes': ' '.join('%02x' % b for b in bad),
+                'offset': str(drop + e.start)}
+
+
+def _text_of(data):
+    """A text value's characters (Python's UTF-8 decode, U+FFFD per error unit as WHATWG's) and
+    each character's offset in the bytes"""
+    _units.clear()
+    text = data.decode('utf-8', 'bm-record')
+    units = list(_units)
+    offsets, pos, u = [], 0, 0
+    for ch in text:
+        offsets.append(pos)
+        if u < len(units) and units[u][0] == pos:
+            pos = units[u][1]
+            u += 1
+        else:
+            pos += len(ch.encode('utf-8'))
+    return text, offsets
+
+
+def _py_encode(codec, text, errors):
+    if codec.utf:
+        return text.encode(UTF[codec.id], errors)
+    return codecs.charmap_encode(text, errors, codec.enc_map)[0]
+
+
+def encode_op(p, ins):
+    """text.encoding.encode: the bytes, or raises UnicodeEncodeError (mode error)"""
+    codec = codec_of(p['encoding'])
+    text, _ = _text_of(ins['in'])
+    errors = {'replace': 'replace', 'escape': 'xmlcharrefreplace', 'error': 'strict'}[p['unencodable']]
+    head = _py_encode(codec, '﻿', 'strict') if p['bom'] and codec.utf else b''
+    return head + _py_encode(codec, text, errors)
+
+
+def encode_error(p, data):
+    codec = codec_of(p['encoding'])
+    text, offsets = _text_of(data)
+    try:
+        _py_encode(codec, text, 'strict')
+        return None
+    except UnicodeEncodeError as e:
+        ch = text[e.start]
+        return {'encoding': _ENTRIES[codec.id]['name'], 'char': ch, 'codePoint': 'U+%04X' % ord(ch),
+                'offset': str(offsets[e.start])}
+
+
+OPS_DIR = os.path.join(REPO, 'src-shared', 'ops', 'text')
+
+
+def _defaults(op):
+    spec = json.load(open(os.path.join(OPS_DIR, op, 'op.json'), encoding='utf-8'))
+    return {q['id']: q['default'] for q in spec['params']}
+
+
+def _value(data, files, name):
+    """A vector value: inline hex for short bytes, else a file beside the vectors"""
+    if len(data) <= 8192:
+        return {'hex': data.hex()}
+    if not name:
+        name = 'input-%d.bin' % (len(files) + 1)
+    files[name] = data
+    return {'file': name}
+
+
+def _out(data):
+    if len(data) > 4096:
+        import hashlib
+        return {'sha256': hashlib.sha256(data).hexdigest()}
+    try:
+        t = data.decode('utf-8')
+        if all(c >= ' ' or c in '\n\t' for c in t):
+            return {'text': t}
+    except UnicodeDecodeError:
+        pass
+    return {'hex': data.hex()}
+
+
+def ops_vectors():
+    files_d, files_e = {}, {}
+    dec, enc = [], []
+    lst = json.load(open(os.path.join(ENC, 'encodings.json'), encoding='utf-8'))['encodings']
+    d0, e0 = _defaults('decode'), _defaults('encode')
+
+    def dcase(name, data, params=None, fname=None):
+        p = dict(d0, **(params or {}))
+        c = {'name': name, 'params': params or {}, 'in': {'in': _value(data, files_d, fname or '')}}
+        if p['invalid'] == 'error':
+            err = decode_error(p, data)
+            if err:
+                c['error'] = {'key': 'text.encoding.decode.errors.invalid', 'values': err}
+                dec.append(c)
+                return
+        c['out'] = {'out': _out(decode_op(p, {'in': data}))}
+        dec.append(c)
+
+    def ecase(name, data, params=None, fname=None):
+        p = dict(e0, **(params or {}))
+        c = {'name': name, 'params': params or {}, 'in': {'in': _value(data, files_e, fname or '')}}
+        if p['unencodable'] == 'error':
+            err = encode_error(p, data)
+            if err:
+                c['error'] = {'key': 'text.encoding.encode.errors.unencodable', 'values': err}
+                enc.append(c)
+                return
+        c['out'] = {'out': _out(encode_op(p, {'in': data}))}
+        enc.append(c)
+
+    every = bytes(range(256))
+    for i, entry in enumerate(lst):
+        codec = codec_of(entry['id'])
+        rng = Rng(5000 + i)
+        e = {'encoding': entry['id']}
+        # every byte value, read with the BOM kept (00 01 02 03 is no BOM anyway)
+        dcase('%s: every byte value' % entry['id'], every, e)
+        if codec.utf:
+            text = mixed_unicode(rng, 1000)
+            data = text.encode(UTF[entry['id']])
+            ecase('%s: a mixed text of several scripts' % entry['id'], text.encode('utf-8'), e)
+        else:
+            data = mixed_single(codec, rng, 1000)
+            ecase('%s: every character it defines' % entry['id'],
+                  codec.decode(bytes(codec.valid_bytes()))[0].encode('utf-8'), e)
+            ecase('%s: a mixed text' % entry['id'], codec.decode(data)[0].encode('utf-8'), e)
+        dcase('%s: a mixed text' % entry['id'], data, e)
+
+    # Invalid bytes: each mode over several units, for the kinds of codec
+    bad = {
+        'utf-8': bytes.fromhex('41e2828241' + 'f09f98' + '42c0af43' + 'eda080' + 'ff' + 'e282ac' + 'f0'),
+        'utf-16le': bytes.fromhex('4100' + '3dd8' + '4200' + '00dc' + '3dd800de' + '00d8'),
+        'utf-16be': bytes.fromhex('0041' + 'd83d' + '0042' + 'dc00' + 'd83dde00' + 'd8'),
+        'utf-32le': bytes.fromhex('41000000' + '00d80000' + '00001100' + '42000000' + '4300'),
+        'utf-32be': bytes.fromhex('00000041' + '0000d800' + '00110000' + '00000042' + '0043'),
+        'windows-1253': bytes.fromhex('c1aac2d2c3ff41aa'),
+        'ibm869': bytes.fromhex('41808142938494b5'),
+    }
+    for id_, data in bad.items():
+        for mode in ('replace', 'escape', 'error'):
+            dcase('%s: invalid bytes, %s' % (id_, mode), data, {'encoding': id_, 'invalid': mode})
+    # Pieces: characters of 2, 3 and 4 bytes, and surrogate pairs, across every piece's edge
+    rng = Rng(77)
+    big = ''.join(chr([0x3B1, 0x20AC, 0x1F600, 0x4E2D, 0x41][rng.below(5)] + rng.below(16))
+                  for _ in range(4000))
+    dcase('utf-8: 2-, 3- and 4-byte characters over 10 KB', big.encode('utf-8')[:10007],
+          {'invalid': 'escape'}, 'utf8-mixed.bin')
+    u16 = ('A' + big).encode('utf-16le')[:10006]
+    dcase('utf-16le: surrogate pairs over 10 KB, one unit in first', u16, {'encoding': 'utf-16le'},
+          'utf16le-pairs.bin')
+    dcase('utf-16be: surrogate pairs over 10 KB, one unit in first', ('A' + big).encode('utf-16be')[:10006],
+          {'encoding': 'utf-16be', 'invalid': 'escape'}, 'utf16be-pairs.bin')
+    dcase('utf-32be: 10 KB', big.encode('utf-32-be')[:10007], {'encoding': 'utf-32be'}, 'utf32be.bin')
+    greek = codec_of('windows-1253').decode(mixed_single(codec_of('windows-1253'), Rng(78), 10007))[0]
+    dcase('windows-1253: 10 KB of Greek', codec_of('windows-1253').encode(greek)[0],
+          {'encoding': 'windows-1253'}, 'windows-1253.bin')
+    # The BOM: use, keep, ignore
+    boms = [
+        ('utf-8', 'efbbbf41e282ac'), ('utf-16le', 'fffe41003dd800de'), ('utf-16be', 'feff0041d83dde00'),
+        ('utf-32le', 'fffe000041000000'), ('utf-32be', '0000feff00000041'),
+    ]
+    for set_, h in boms:
+        for mode in ('use', 'keep', 'ignore'):
+            dcase('a %s BOM, set to %s, %s' % (set_, set_, mode), bytes.fromhex(h), {'encoding': set_, 'bom': mode})
+    for set_, h, why in [
+        ('windows-1252', 'efbbbfcebae1', 'a UTF-8 BOM, set to Windows-1252'),
+        ('utf-8', 'fffe41004200', 'a UTF-16 LE BOM, set to UTF-8'),
+        ('utf-16le', 'fffe000041000000', 'FF FE 00 00, set to UTF-16 LE (its BOM and U+0000)'),
+        ('utf-32le', 'feff0041', 'a UTF-16 BE BOM, set to UTF-32 LE'),
+        ('utf-8', 'efbb', 'half a UTF-8 BOM, then the end'),
+        ('utf-8', 'ef', 'one byte of a BOM'),
+        ('utf-16be', 'fe', 'one byte, set to UTF-16 BE'),
+        ('utf-8', '', 'nothing'),
+    ]:
+        for mode in ('use', 'keep', 'ignore'):
+            dcase('%s, %s' % (why, mode), bytes.fromhex(h), {'encoding': set_, 'bom': mode})
+    # An error past a dropped BOM: the offset is in the input
+    dcase('an error after a UTF-8 BOM: its offset counts the BOM', bytes.fromhex('efbbbf414280'),
+          {'invalid': 'error'})
+    dcase('an error after a UTF-16 BE BOM, set to UTF-8', bytes.fromhex('feff0041d800'),
+          {'invalid': 'error'})
+    # Large: random bytes, past the store's chunks
+    for id_, mode, seed in [('utf-8', 'escape', 7), ('utf-16le', 'replace', 8), ('windows-1253', 'replace', 9),
+                            ('ibm737', 'replace', 10), ('utf-32be', 'escape', 11)]:
+        size = 3 * 1048576 + 1
+        data = random_bytes_gen(size, seed)
+        p = dict(d0, encoding=id_, invalid=mode, bom='keep')
+        import hashlib
+        dec.append({'name': '%s: 3 MiB + 1 of random bytes, %s' % (id_, mode),
+                    'params': {'encoding': id_, 'invalid': mode, 'bom': 'keep'},
+                    'in': {'in': {'generate': {'pattern': 'random', 'size': size, 'seed': seed}}},
+                    'out': {'out': {'sha256': hashlib.sha256(decode_op(p, {'in': data})).hexdigest()}}})
+
+    # Encode: what can't be held, each mode; the BOM; invalid UTF-8 in the text
+    hard = 'Καλημέρα, 中文 😀 € Ж!'.encode('utf-8')
+    for id_ in ('iso-8859-1', 'windows-1253', 'iso-8859-7', 'ibm737', 'x-mac-greek', 'koi8-r', 'ibm437'):
+        for mode in ('error', 'replace', 'escape'):
+            ecase("%s: characters it can't hold, %s" % (id_, mode), hard, {'encoding': id_, 'unencodable': mode})
+    for id_ in ('utf-8', 'utf-16le', 'utf-16be', 'utf-32le', 'utf-32be', 'windows-1253'):
+        ecase('%s: with a BOM' % id_, 'A€😀'.encode('utf-8'), {'encoding': id_, 'bom': True})
+        ecase('%s: an empty text with a BOM' % id_, b'', {'encoding': id_, 'bom': True})
+    for id_, mode in [('utf-16le', 'error'), ('windows-1252', 'replace'), ('windows-1252', 'escape'),
+                      ('windows-1252', 'error')]:
+        ecase('%s: bytes that are not UTF-8 read as U+FFFD, %s' % (id_, mode),
+              bytes.fromhex('41e28242ff43f09f98'), {'encoding': id_, 'unencodable': mode})
+    ecase("windows-1253: an error after 10 KB, its offset", greek.encode('utf-8')[:12000] + '中'.encode('utf-8'),
+          {'encoding': 'windows-1253'}, 'greek-then-cjk.txt')
+    ecase('utf-16be: 2-, 3- and 4-byte characters over 10 KB', big.encode('utf-8')[:10007].decode('utf-8', 'ignore').encode('utf-8'),
+          {'encoding': 'utf-16be'}, 'utf8-mixed.txt')
+    ecase('utf-32le: the same', big.encode('utf-8')[:10007].decode('utf-8', 'ignore').encode('utf-8'),
+          {'encoding': 'utf-32le', 'bom': True}, 'utf8-mixed.txt')
+    ecase('windows-1253: 10 KB of Greek, escaping what it lacks', (greek + big[:300]).encode('utf-8'),
+          {'encoding': 'windows-1253', 'unencodable': 'escape'}, 'greek-and-more.txt')
+    for id_, seed in [('utf-16le', 12), ('ibm866', 13)]:
+        size = 3 * 1048576 + 1
+        import hashlib
+        p = dict(e0, encoding=id_, unencodable='replace')
+        data = base64_lines(size, seed)
+        enc.append({'name': '%s: 3 MiB + 1 of Base64 text' % id_,
+                    'params': {'encoding': id_, 'unencodable': 'replace'},
+                    'in': {'in': {'generate': {'pattern': 'base64', 'size': size, 'seed': seed}}},
+                    'out': {'out': {'sha256': hashlib.sha256(encode_op(p, {'in': data})).hexdigest()}}})
+    return dec, enc, files_d, files_e
+
+
+def random_bytes_gen(size, seed):
+    """op-oracle.py's and the runner's `random` pattern (xorshift64* from the seed)"""
+    mask = (1 << 64) - 1
+    out = bytearray(size)
+    x = (seed * 0x9E3779B97F4A7C15 + 1) & mask
+    for i in range(0, size, 8):
+        x ^= x >> 12
+        x ^= (x << 25) & mask
+        x ^= x >> 27
+        v = (x * 0x2545F4914F6CDD1D) & mask
+        out[i:i + 8] = v.to_bytes(8, 'little')[:min(8, size - i)]
+    return bytes(out)
+
+
+def base64_lines(size, seed):
+    import base64
+    return base64.b64encode(random_bytes_gen(size, seed))
+
+
+def write_ops():
+    dec, enc, files_d, files_e = ops_vectors()
+    source = ('Made from the WHATWG Encoding Standard (its decoders, the BOM sniff of "decode", the '
+              'html error mode) and the Unicode Standard (UTF-32); every output is from Python ' +
+              sys.version.split()[0] + "'s codecs, with the standard's tables for the single-byte "
+              "encodings (scripts/bitsmixer/encoding-oracle.py --ops, which op-oracle.py checks): "
+              "replace is Python's 'replace', escape its 'backslashreplace' (decode) and "
+              "'xmlcharrefreplace' (encode), error the first UnicodeError's unit")
+    for op, cases, files in (('decode', dec, files_d), ('encode', enc, files_e)):
+        vdir = os.path.join(OPS_DIR, op, 'vectors')
+        os.makedirs(vdir, exist_ok=True)
+        for name, data in files.items():
+            with open(os.path.join(vdir, name), 'wb') as f:
+                f.write(data)
+        doc = {'source': source, 'made': True, 'cases': cases}
+        with open(os.path.join(vdir, 'made.json'), 'w', encoding='utf-8', newline='\n') as f:
+            f.write(json.dumps(doc, ensure_ascii=False, indent=2) + '\n')
+        print('wrote text/%s/vectors: %d cases, %d files' % (op, len(cases), len(files)))
+
+
 def main():
+    if '--ops' in sys.argv:
+        write_ops()
+        return 0
     data = build()
     text = json.dumps(data, ensure_ascii=False, indent=1) + '\n'
     for id_, what in data['python'].items():

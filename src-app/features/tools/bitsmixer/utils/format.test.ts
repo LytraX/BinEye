@@ -1,4 +1,4 @@
-import { asciiOf, formatSize, hexOffset, hexPairs, offsetDigits } from './format';
+import { asciiOf, firstLine, formatSize, hexOffset, hexPairs, offsetDigits } from './format';
 
 describe('formatSize', () => {
   it('bytes, then binary units with one decimal under 100', () => {
@@ -29,5 +29,21 @@ describe('hex', () => {
     expect(asciiOf(0x7f)).toBe('.');
     expect(asciiOf(0x00)).toBe('.');
     expect(asciiOf(0xe9)).toBe('.');
+  });
+});
+
+describe("a text value's first line", () => {
+  const utf8 = (s: string) => new TextEncoder().encode(s);
+  it('is the text up to its first newline', () => {
+    expect(firstLine(utf8('Καλημέρα\r\nworld'), 24)).toEqual({ text: 'Καλημέρα', more: true });
+    expect(firstLine(utf8('one line'), 8)).toEqual({ text: 'one line', more: false });
+  });
+  it('leaves out a character cut at the end of the bytes kept', () => {
+    const b = utf8('ab€');
+    expect(firstLine(b.subarray(0, 4), 5)).toEqual({ text: 'ab', more: true });
+    expect(firstLine(utf8('a😀'), 50)).toEqual({ text: 'a😀', more: true });
+  });
+  it('shows controls as their pictures', () => {
+    expect(firstLine(utf8('a\tb\u0000c\u007f'), 6).text).toBe('a b␀c␡');
   });
 });

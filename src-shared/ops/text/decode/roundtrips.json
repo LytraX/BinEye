@@ -1,0 +1,499 @@
+{
+  "source": "Made: random bytes decoded and encoded again in each single-byte encoding that defines all 256 bytes, each to its own code point (the standard's table, src-shared/encodings). The trip doesn't hold, so isn't here, for: UTF-8, UTF-16 LE/BE and UTF-32 LE/BE (random bytes aren't valid in them); ISO-8859-3, -6, -7, -8, -11, Windows-1253, 1255, 1257 and DOS 869 (bytes they leave undefined become U+FFFD)",
+  "trips": [
+    {
+      "name": "iso-8859-1",
+      "there": {
+        "params": {
+          "encoding": "iso-8859-1",
+          "bom": "keep",
+          "invalid": "error"
+        }
+      },
+      "back": {
+        "op": "text.encoding.encode",
+        "params": {
+          "encoding": "iso-8859-1",
+          "unencodable": "error"
+        }
+      },
+      "sizes": [0, 1, 2, 3, 100, 4095, 4096, 4097, 65537, 1048577, 1048576, 4194305],
+      "seed": 300
+    },
+    {
+      "name": "iso-8859-2",
+      "there": {
+        "params": {
+          "encoding": "iso-8859-2",
+          "bom": "keep",
+          "invalid": "error"
+        }
+      },
+      "back": {
+        "op": "text.encoding.encode",
+        "params": {
+          "encoding": "iso-8859-2",
+          "unencodable": "error"
+        }
+      },
+      "sizes": [0, 1, 2, 3, 100, 4095, 4096, 4097, 65537, 1048577],
+      "seed": 301
+    },
+    {
+      "name": "iso-8859-4",
+      "there": {
+        "params": {
+          "encoding": "iso-8859-4",
+          "bom": "keep",
+          "invalid": "error"
+        }
+      },
+      "back": {
+        "op": "text.encoding.encode",
+        "params": {
+          "encoding": "iso-8859-4",
+          "unencodable": "error"
+        }
+      },
+      "sizes": [0, 1, 2, 3, 100, 4095, 4096, 4097, 65537, 1048577],
+      "seed": 302
+    },
+    {
+      "name": "iso-8859-5",
+      "there": {
+        "params": {
+          "encoding": "iso-8859-5",
+          "bom": "keep",
+          "invalid": "error"
+        }
+      },
+      "back": {
+        "op": "text.encoding.encode",
+        "params": {
+          "encoding": "iso-8859-5",
+          "unencodable": "error"
+        }
+      },
+      "sizes": [0, 1, 2, 3, 100, 4095, 4096, 4097, 65537, 1048577],
+      "seed": 303
+    },
+    {
+      "name": "iso-8859-9",
+      "there": {
+        "params": {
+          "encoding": "iso-8859-9",
+          "bom": "keep",
+          "invalid": "error"
+        }
+      },
+      "back": {
+        "op": "text.encoding.encode",
+        "params": {
+          "encoding": "iso-8859-9",
+          "unencodable": "error"
+        }
+      },
+      "sizes": [0, 1, 2, 3, 100, 4095, 4096, 4097, 65537, 1048577],
+      "seed": 304
+    },
+    {
+      "name": "iso-8859-10",
+      "there": {
+        "params": {
+          "encoding": "iso-8859-10",
+          "bom": "keep",
+          "invalid": "error"
+        }
+      },
+      "back": {
+        "op": "text.encoding.encode",
+        "params": {
+          "encoding": "iso-8859-10",
+          "unencodable": "error"
+        }
+      },
+      "sizes": [0, 1, 2, 3, 100, 4095, 4096, 4097, 65537, 1048577],
+      "seed": 305
+    },
+    {
+      "name": "iso-8859-13",
+      "there": {
+        "params": {
+          "encoding": "iso-8859-13",
+          "bom": "keep",
+          "invalid": "error"
+        }
+      },
+      "back": {
+        "op": "text.encoding.encode",
+        "params": {
+          "encoding": "iso-8859-13",
+          "unencodable": "error"
+        }
+      },
+      "sizes": [0, 1, 2, 3, 100, 4095, 4096, 4097, 65537, 1048577],
+      "seed": 306
+    },
+    {
+      "name": "iso-8859-14",
+      "there": {
+        "params": {
+          "encoding": "iso-8859-14",
+          "bom": "keep",
+          "invalid": "error"
+        }
+      },
+      "back": {
+        "op": "text.encoding.encode",
+        "params": {
+          "encoding": "iso-8859-14",
+          "unencodable": "error"
+        }
+      },
+      "sizes": [0, 1, 2, 3, 100, 4095, 4096, 4097, 65537, 1048577],
+      "seed": 307
+    },
+    {
+      "name": "iso-8859-15",
+      "there": {
+        "params": {
+          "encoding": "iso-8859-15",
+          "bom": "keep",
+          "invalid": "error"
+        }
+      },
+      "back": {
+        "op": "text.encoding.encode",
+        "params": {
+          "encoding": "iso-8859-15",
+          "unencodable": "error"
+        }
+      },
+      "sizes": [0, 1, 2, 3, 100, 4095, 4096, 4097, 65537, 1048577],
+      "seed": 308
+    },
+    {
+      "name": "iso-8859-16",
+      "there": {
+        "params": {
+          "encoding": "iso-8859-16",
+          "bom": "keep",
+          "invalid": "error"
+        }
+      },
+      "back": {
+        "op": "text.encoding.encode",
+        "params": {
+          "encoding": "iso-8859-16",
+          "unencodable": "error"
+        }
+      },
+      "sizes": [0, 1, 2, 3, 100, 4095, 4096, 4097, 65537, 1048577],
+      "seed": 309
+    },
+    {
+      "name": "windows-1250",
+      "there": {
+        "params": {
+          "encoding": "windows-1250",
+          "bom": "keep",
+          "invalid": "error"
+        }
+      },
+      "back": {
+        "op": "text.encoding.encode",
+        "params": {
+          "encoding": "windows-1250",
+          "unencodable": "error"
+        }
+      },
+      "sizes": [0, 1, 2, 3, 100, 4095, 4096, 4097, 65537, 1048577],
+      "seed": 310
+    },
+    {
+      "name": "windows-1251",
+      "there": {
+        "params": {
+          "encoding": "windows-1251",
+          "bom": "keep",
+          "invalid": "error"
+        }
+      },
+      "back": {
+        "op": "text.encoding.encode",
+        "params": {
+          "encoding": "windows-1251",
+          "unencodable": "error"
+        }
+      },
+      "sizes": [0, 1, 2, 3, 100, 4095, 4096, 4097, 65537, 1048577],
+      "seed": 311
+    },
+    {
+      "name": "windows-1252",
+      "there": {
+        "params": {
+          "encoding": "windows-1252",
+          "bom": "keep",
+          "invalid": "error"
+        }
+      },
+      "back": {
+        "op": "text.encoding.encode",
+        "params": {
+          "encoding": "windows-1252",
+          "unencodable": "error"
+        }
+      },
+      "sizes": [0, 1, 2, 3, 100, 4095, 4096, 4097, 65537, 1048577, 1048576, 4194305],
+      "seed": 312
+    },
+    {
+      "name": "windows-1254",
+      "there": {
+        "params": {
+          "encoding": "windows-1254",
+          "bom": "keep",
+          "invalid": "error"
+        }
+      },
+      "back": {
+        "op": "text.encoding.encode",
+        "params": {
+          "encoding": "windows-1254",
+          "unencodable": "error"
+        }
+      },
+      "sizes": [0, 1, 2, 3, 100, 4095, 4096, 4097, 65537, 1048577],
+      "seed": 313
+    },
+    {
+      "name": "windows-1256",
+      "there": {
+        "params": {
+          "encoding": "windows-1256",
+          "bom": "keep",
+          "invalid": "error"
+        }
+      },
+      "back": {
+        "op": "text.encoding.encode",
+        "params": {
+          "encoding": "windows-1256",
+          "unencodable": "error"
+        }
+      },
+      "sizes": [0, 1, 2, 3, 100, 4095, 4096, 4097, 65537, 1048577],
+      "seed": 314
+    },
+    {
+      "name": "windows-1258",
+      "there": {
+        "params": {
+          "encoding": "windows-1258",
+          "bom": "keep",
+          "invalid": "error"
+        }
+      },
+      "back": {
+        "op": "text.encoding.encode",
+        "params": {
+          "encoding": "windows-1258",
+          "unencodable": "error"
+        }
+      },
+      "sizes": [0, 1, 2, 3, 100, 4095, 4096, 4097, 65537, 1048577],
+      "seed": 315
+    },
+    {
+      "name": "macintosh",
+      "there": {
+        "params": {
+          "encoding": "macintosh",
+          "bom": "keep",
+          "invalid": "error"
+        }
+      },
+      "back": {
+        "op": "text.encoding.encode",
+        "params": {
+          "encoding": "macintosh",
+          "unencodable": "error"
+        }
+      },
+      "sizes": [0, 1, 2, 3, 100, 4095, 4096, 4097, 65537, 1048577],
+      "seed": 316
+    },
+    {
+      "name": "x-mac-greek",
+      "there": {
+        "params": {
+          "encoding": "x-mac-greek",
+          "bom": "keep",
+          "invalid": "error"
+        }
+      },
+      "back": {
+        "op": "text.encoding.encode",
+        "params": {
+          "encoding": "x-mac-greek",
+          "unencodable": "error"
+        }
+      },
+      "sizes": [0, 1, 2, 3, 100, 4095, 4096, 4097, 65537, 1048577],
+      "seed": 317
+    },
+    {
+      "name": "x-mac-cyrillic",
+      "there": {
+        "params": {
+          "encoding": "x-mac-cyrillic",
+          "bom": "keep",
+          "invalid": "error"
+        }
+      },
+      "back": {
+        "op": "text.encoding.encode",
+        "params": {
+          "encoding": "x-mac-cyrillic",
+          "unencodable": "error"
+        }
+      },
+      "sizes": [0, 1, 2, 3, 100, 4095, 4096, 4097, 65537, 1048577],
+      "seed": 318
+    },
+    {
+      "name": "ibm437",
+      "there": {
+        "params": {
+          "encoding": "ibm437",
+          "bom": "keep",
+          "invalid": "error"
+        }
+      },
+      "back": {
+        "op": "text.encoding.encode",
+        "params": {
+          "encoding": "ibm437",
+          "unencodable": "error"
+        }
+      },
+      "sizes": [0, 1, 2, 3, 100, 4095, 4096, 4097, 65537, 1048577, 1048576, 4194305],
+      "seed": 319
+    },
+    {
+      "name": "ibm737",
+      "there": {
+        "params": {
+          "encoding": "ibm737",
+          "bom": "keep",
+          "invalid": "error"
+        }
+      },
+      "back": {
+        "op": "text.encoding.encode",
+        "params": {
+          "encoding": "ibm737",
+          "unencodable": "error"
+        }
+      },
+      "sizes": [0, 1, 2, 3, 100, 4095, 4096, 4097, 65537, 1048577],
+      "seed": 320
+    },
+    {
+      "name": "ibm850",
+      "there": {
+        "params": {
+          "encoding": "ibm850",
+          "bom": "keep",
+          "invalid": "error"
+        }
+      },
+      "back": {
+        "op": "text.encoding.encode",
+        "params": {
+          "encoding": "ibm850",
+          "unencodable": "error"
+        }
+      },
+      "sizes": [0, 1, 2, 3, 100, 4095, 4096, 4097, 65537, 1048577],
+      "seed": 321
+    },
+    {
+      "name": "ibm852",
+      "there": {
+        "params": {
+          "encoding": "ibm852",
+          "bom": "keep",
+          "invalid": "error"
+        }
+      },
+      "back": {
+        "op": "text.encoding.encode",
+        "params": {
+          "encoding": "ibm852",
+          "unencodable": "error"
+        }
+      },
+      "sizes": [0, 1, 2, 3, 100, 4095, 4096, 4097, 65537, 1048577],
+      "seed": 322
+    },
+    {
+      "name": "ibm866",
+      "there": {
+        "params": {
+          "encoding": "ibm866",
+          "bom": "keep",
+          "invalid": "error"
+        }
+      },
+      "back": {
+        "op": "text.encoding.encode",
+        "params": {
+          "encoding": "ibm866",
+          "unencodable": "error"
+        }
+      },
+      "sizes": [0, 1, 2, 3, 100, 4095, 4096, 4097, 65537, 1048577],
+      "seed": 323
+    },
+    {
+      "name": "koi8-r",
+      "there": {
+        "params": {
+          "encoding": "koi8-r",
+          "bom": "keep",
+          "invalid": "error"
+        }
+      },
+      "back": {
+        "op": "text.encoding.encode",
+        "params": {
+          "encoding": "koi8-r",
+          "unencodable": "error"
+        }
+      },
+      "sizes": [0, 1, 2, 3, 100, 4095, 4096, 4097, 65537, 1048577],
+      "seed": 324
+    },
+    {
+      "name": "koi8-u",
+      "there": {
+        "params": {
+          "encoding": "koi8-u",
+          "bom": "keep",
+          "invalid": "error"
+        }
+      },
+      "back": {
+        "op": "text.encoding.encode",
+        "params": {
+          "encoding": "koi8-u",
+          "unencodable": "error"
+        }
+      },
+      "sizes": [0, 1, 2, 3, 100, 4095, 4096, 4097, 65537, 1048577],
+      "seed": 325
+    }
+  ]
+}

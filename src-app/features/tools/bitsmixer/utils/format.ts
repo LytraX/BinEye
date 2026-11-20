@@ -41,3 +41,36 @@ export function offsetDigits(size: number): number {
 export function asciiOf(byte: number): string {
   return byte >= 0x20 && byte < 0x7f ? String.fromCharCode(byte) : '.';
 }
+
+/**
+ * A `text` value's first line, for its result strip (bitsmixer-nodes.md 4.1), from its first bytes
+ * (UTF-8). A character cut at the end of `head` is left out when the value goes on; controls show
+ * as their Unicode pictures (a tab as a space). `more`: the value goes on past the line.
+ */
+export function firstLine(head: Uint8Array, size: number | null): { text: string; more: boolean } {
+  const complete = size !== null && size <= head.length;
+  let bytes = head;
+  if (!complete) {
+    // Drop a sequence cut at the end: at most 3 bytes back to its lead byte
+    for (let back = 1; back <= Math.min(3, bytes.length); back++) {
+      const b = bytes[bytes.length - back];
+      if (b < 0x80) break;
+      if (b >= 0xc0) {
+        const need = b >= 0xf0 ? 4 : b >= 0xe0 ? 3 : 2;
+        if (need > back) bytes = bytes.subarray(0, bytes.length - back);
+        break;
+      }
+    }
+  }
+  const all = new TextDecoder('utf-8').decode(bytes);
+  const nl = all.indexOf('\n');
+  const line = (nl >= 0 ? all.slice(0, nl) : all).replace(/\r$/, '');
+  const text = Array.from(line, c => {
+    const cp = c.codePointAt(0) ?? 0;
+    if (cp === 9) return ' ';
+    if (cp < 0x20) return String.fromCodePoint(0x2400 + cp);
+    if (cp === 0x7f) return String.fromCodePoint(0x2421);
+    return c;
+  }).join('');
+  return { text, more: nl >= 0 || !complete };
+}

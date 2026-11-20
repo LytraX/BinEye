@@ -1,0 +1,35 @@
+{
+  "title": "Decode text",
+  "description": "Reads bytes as text in an encoding (UTF-8, UTF-16, Windows-1253, a DOS code page...). The text it gives is UTF-8 inside, as every text in BitsMixer is. Bytes that aren't valid in the encoding become U+FFFD, an error, or a visible \\xNN.",
+  "ports": {
+    "in": { "label": "Bytes", "tooltip": "The bytes of the text" },
+    "out": { "label": "Text", "tooltip": "The text read" }
+  },
+  "params": {
+    "encoding": {
+      "label": "Encoding",
+      "tooltip": "The encoding the bytes are in"
+    },
+    "invalid": {
+      "label": "Invalid bytes",
+      "tooltip": "What a byte sequence that isn't valid in the encoding becomes",
+      "values": {
+        "replace": "Replace (U+FFFD �, one per bad sequence)",
+        "error": "Error (stop at the first)",
+        "escape": "Escape (each bad byte as \\xNN)"
+      }
+    },
+    "bom": {
+      "label": "Byte order mark",
+      "tooltip": "A byte order mark at the start: EF BB BF (UTF-8), FF FE or FE FF (UTF-16), FF FE 00 00 or 00 00 FE FF (UTF-32)",
+      "values": {
+        "use": "Use it (it picks the encoding, and is dropped)",
+        "keep": "Keep it (as U+FEFF in the text)",
+        "ignore": "Drop it (the encoding stays as set)"
+      }
+    }
+  },
+  "errors": {
+    "invalid": "Not valid {{encoding}}: the bytes {{bytes}} at offset {{offset}}"
+  }
+}

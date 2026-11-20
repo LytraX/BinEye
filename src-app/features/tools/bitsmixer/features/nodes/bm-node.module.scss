@@ -162,7 +162,8 @@
   white-space: nowrap;
 }
 
-.stripHex {
+.stripHex,
+.stripText {
   font-family: monospace;
   font-size: 0.78rem;
   color: #f8fafc;

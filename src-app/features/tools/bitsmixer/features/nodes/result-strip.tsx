@@ -7,12 +7,12 @@
 import React, { forwardRef, memo } from 'react';
 import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
-import { errorKind, errorText } from '@/bitsmixer/engine/ops';
-import { runtime } from '@/bitsmixer/engine/runtime';
+import { errorKind, errorText, specOf } from '@/bitsmixer/engine/ops';
+import { runtime, STRIP_BYTES } from '@/bitsmixer/engine/runtime';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { missingInput } from '@/bitsmixer/stores/ports';
-import { formatSize, hexPairs } from '@/bitsmixer/utils/format';
+import { firstLine, formatSize, hexPairs } from '@/bitsmixer/utils/format';
 import { nodeTitle } from './node-look';
 import styles from './bm-node.module.scss';
 
@@ -21,6 +21,11 @@ interface ResultStripProps {
   opId?: string;
   /** The node has nothing to give yet (a file node without its file) */
   idleText?: string;
+}
+
+function textLine(head: Uint8Array, size: number | null): string {
+  const line = firstLine(head, size);
+  return line.more ? `${line.text} …` : line.text;
 }
 
 const ResultStripComponent = forwardRef<HTMLDivElement, ResultStripProps>(function ResultStrip(
@@ -40,6 +45,9 @@ const ResultStripComponent = forwardRef<HTMLDivElement, ResultStripProps>(functi
   const errorNodeTitle = useSheetStore(s =>
     error?.node && error.node !== nodeId ? nodeTitle(s.nodes.find(n => n.id === error.node)) : ''
   );
+
+  // A `text` value shows its first line, not hex (bitsmixer-nodes.md 4.1)
+  const isText = opId ? specOf(opId)?.outputs[0]?.type === 'text' : false;
 
   let content: React.ReactNode;
   let tone: string | undefined;
@@ -84,10 +92,12 @@ const ResultStripComponent = forwardRef<HTMLDivElement, ResultStripProps>(functi
     content = (
       <>
         <span className={styles.stripSize}>{size}</span>
-        {result.head.length > 0 ? (
+        {result.head.length > 0 && isText ? (
+          <span className={styles.stripText}>{textLine(result.head, result.size)}</span>
+        ) : result.head.length > 0 ? (
           <span className={styles.stripHex}>
-            {hexPairs(result.head)}
-            {(result.size ?? Infinity) > result.head.length && ' …'}
+            {hexPairs(result.head.subarray(0, STRIP_BYTES))}
+            {(result.size ?? Infinity) > STRIP_BYTES && ' …'}
           </span>
         ) : (
           <span className={styles.stripQuiet}>{t('tools.bitsmixer.strip.empty')}</span>

@@ -1,0 +1,30 @@
+{
+  "title": "Encode text",
+  "description": "Writes text as bytes in an encoding (UTF-8, UTF-16, Windows-1253, a DOS code page...). A character the encoding can't hold is an error, a ?, or an HTML character reference (&#NNNN;).",
+  "ports": {
+    "in": { "label": "Text", "tooltip": "The text to write" },
+    "out": { "label": "Bytes", "tooltip": "The text's bytes in the encoding" }
+  },
+  "params": {
+    "encoding": {
+      "label": "Encoding",
+      "tooltip": "The encoding to write the text in"
+    },
+    "unencodable": {
+      "label": "Can't hold",
+      "tooltip": "What a character the encoding has no byte for becomes",
+      "values": {
+        "error": "Error (stop at the first)",
+        "replace": "Replace (with ?)",
+        "escape": "Escape (as &#NNNN;, the code point in decimal)"
+      }
+    },
+    "bom": {
+      "label": "Write a BOM",
+      "tooltip": "Start with a byte order mark: EF BB BF (UTF-8), FF FE or FE FF (UTF-16), FF FE 00 00 or 00 00 FE FF (UTF-32). The other encodings have none"
+    }
+  },
+  "errors": {
+    "unencodable": "{{encoding}} can't hold {{char}} ({{codePoint}}), at offset {{offset}} of the text"
+  }
+}

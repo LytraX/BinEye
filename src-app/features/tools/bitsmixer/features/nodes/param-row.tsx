@@ -16,6 +16,7 @@ import { Segmented } from '@ui/controls/segmented/segmented';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import selectStyles from '@ui/controls/borderless-select/borderless-select.module.scss';
 import { opText, type OpParam } from '@/bitsmixer/engine/ops';
+import { STRIP_BYTES } from '@/bitsmixer/engine/runtime';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import type { BytesForm } from '@/bitsmixer/stores/types';
@@ -51,7 +52,7 @@ function WiredBytes({
   const result = useEngineStore(s => s.results[from]);
   return (
     <BytesField
-      hex={result ? bytesToHex(result.head) : ''}
+      hex={result ? bytesToHex(result.head.subarray(0, STRIP_BYTES)) : ''}
       form="hex"
       constraint={constraint?.len}
       wired={{ size: result ? (result.size ?? result.known) : null }}

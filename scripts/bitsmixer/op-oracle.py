@@ -349,7 +349,22 @@ def counter(p, ins):
     return b"".join(((p["start"] + i * p["step"]) & m).to_bytes(w, p["order"]) for i in range(p["count"]))
 
 
+def _encoding_oracle():
+    """encoding-oracle.py's Decode text and Encode text (it holds the encodings' tables)"""
+    import importlib.util
+    sys.dont_write_bytecode = True  # no __pycache__ beside the scripts
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "encoding-oracle.py")
+    spec = importlib.util.spec_from_file_location("encoding_oracle", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+_ENC = _encoding_oracle()
+
 ORACLES = {
+    "text.encoding.decode": _ENC.decode_op,
+    "text.encoding.encode": _ENC.encode_op,
     "generate.random.bytes": random_xoshiro,
     "generate.fill.pattern": pattern,
     "generate.fill.zeros": lambda p, ins: bytes(p["size"]),

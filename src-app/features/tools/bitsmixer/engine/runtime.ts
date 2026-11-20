@@ -37,8 +37,10 @@ import { projectGraph } from './graph-glue';
 
 /** The window a result strip reads (bitsmixer-nodes.md 4.1) */
 export const STRIP_WINDOW = 64 * 1024;
-/** How many bytes the strip shows */
+/** How many bytes the strip shows as hex */
 export const STRIP_BYTES = 16;
+/** How many bytes a result keeps: a `text` value's strip shows its first line from them */
+export const HEAD_BYTES = 96;
 /** A strip's priority: below what a monitor shows on screen */
 const STRIP_PRIORITY = 1;
 
@@ -228,7 +230,7 @@ class Runtime {
           setTimeout(() => this.refreshStrip(id), 0);
         }
         store.setResult(id, {
-          head: w.bytes.slice(0, STRIP_BYTES),
+          head: w.bytes.slice(0, HEAD_BYTES),
           size: w.size,
           known: w.bytes.byteLength,
           state: w.state,

@@ -1,0 +1,40 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "text.encoding.encode",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "text",
+  "aliases": [
+    "encode",
+    "charset",
+    "code page",
+    "text to bytes",
+    "iconv",
+    "utf-8",
+    "utf-16",
+    "latin-1",
+    "windows-1252",
+    "bom"
+  ],
+  "since": "4.3.0",
+  "inputs": [{ "id": "in", "type": "text" }],
+  "outputs": [{ "id": "out", "type": "bytes" }],
+  "params": [
+    { "id": "encoding", "type": "encoding", "default": "utf-8", "control": "encoding" },
+    {
+      "id": "unencodable",
+      "type": "enum",
+      "values": ["error", "replace", "escape"],
+      "default": "error",
+      "control": "segmented"
+    },
+    { "id": "bom", "type": "bool", "default": false, "control": "toggle", "advanced": true }
+  ],
+  "shape": "streaming",
+  "seekable": false,
+  "outputSize": { "unknown": true },
+  "limits": { "maxInput": null },
+  "engines": { "native": true, "wasm": true },
+  "purity": "pure",
+  "notes": []
+}
