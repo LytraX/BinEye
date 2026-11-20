@@ -167,7 +167,12 @@ export function useHexWindows(sourceNode: string | null, view: HexView): HexWind
             lru.current.set(i, w.bytes, keep);
             setFound(f => {
               const s = w.size ?? f.size;
-              const e = Math.max(f.extent, i * WINDOW_BYTES + w.bytes.byteLength);
+              // An empty window (past the value's end) says nothing about how far the value goes:
+              // it would push the extent to its own end (a 64-byte value drawn to 0xFFFF)
+              const e =
+                w.bytes.byteLength > 0
+                  ? Math.max(f.extent, i * WINDOW_BYTES + w.bytes.byteLength)
+                  : f.extent;
               return s === f.size && e === f.extent ? f : { size: s, extent: e };
             });
             bump();
