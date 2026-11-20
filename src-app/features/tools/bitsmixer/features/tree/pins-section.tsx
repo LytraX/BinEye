@@ -20,6 +20,7 @@ import {
   LuX,
 } from 'react-icons/lu';
 import cc from 'classcat';
+import { Popper } from '@mui/base/Popper';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import { errorText } from '@/bitsmixer/engine/ops';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
@@ -164,43 +165,145 @@ function PathField({ tree, pin }: { tree: string; pin: TreePin }) {
   );
 }
 
+/**
+ * The pin's type: a chip opening a menu above the canvas (a Popper at the page's root, as the
+ * encoding control's panel), placed by the chip and flipped up when there's no room below, so a
+ * node's edge never cuts it (task 120 fix 1). The current type is marked; Up and Down move, Enter
+ * picks, Escape closes (the focus back on the chip); a press outside closes it.
+ */
 function TypeChip({ tree, pin }: { tree: string; pin: TreePin }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(0);
+  const chipRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
   const result = useEngineStore(s => s.results[pinNodeId(tree, pin.id)]);
   const width = pin.type === 'number' && result && !result.error ? numberWidth(result.head) : null;
+
+  const close = (refocus: boolean) => {
+    setOpen(false);
+    if (refocus) chipRef.current?.focus();
+  };
+  const pick = (k: PinType) => {
+    if (k !== pin.type) useSheetStore.getState().updatePin(tree, pin.id, { type: k });
+    close(true);
+  };
+
+  useEffect(() => {
+    if (!open) return;
+    setActive(Math.max(0, TYPES.indexOf(pin.type)));
+    // Only on opening
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
+  // A press outside the menu and its chip closes it
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: PointerEvent) => {
+      const target = e.target as Node | null;
+      if (!target || menuRef.current?.contains(target) || chipRef.current?.contains(target)) {
+        return;
+      }
+      close(false);
+    };
+    document.addEventListener('pointerdown', onDown, true);
+    return () => document.removeEventListener('pointerdown', onDown, true);
+  }, [open]);
+
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    e.stopPropagation();
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      close(true);
+    } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      const by = e.key === 'ArrowDown' ? 1 : -1;
+      setActive(i => (i + by + TYPES.length) % TYPES.length);
+    } else if (e.key === 'Home' || e.key === 'End') {
+      e.preventDefault();
+      setActive(e.key === 'Home' ? 0 : TYPES.length - 1);
+    } else if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      pick(TYPES[active]);
+    }
+  };
+
   return (
     <span className={styles.typeWrap} onMouseDown={e => e.stopPropagation()}>
       <button
+        ref={chipRef}
         type="button"
-        className={styles.type}
+        className={cc([styles.type, open && styles.typeOpen])}
         data-bm-pin-type={pin.id}
-        onClick={() => setOpen(o => !o)}
-        onBlur={() => setTimeout(() => setOpen(false), 150)}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={() => (open ? close(false) : setOpen(true))}
+        onKeyDown={e => {
+          if (!open && (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ')) {
+            e.preventDefault();
+            e.stopPropagation();
+            setOpen(true);
+          }
+        }}
       >
         {width ?? t(`tools.bitsmixer.nodes.tree.pins.types.${pin.type}`)}
-        <HoverHint hint={() => t('tools.bitsmixer.nodes.tree.pins.typeHint')} />
-      </button>
-      {open && (
-        <span className={styles.menu} role="menu">
-          {TYPES.map(k => (
-            <button
-              key={k}
-              type="button"
-              role="menuitem"
-              className={cc([styles.menuItem, k === pin.type && styles.menuItemOn])}
-              data-bm-pin-type-item={k}
-              onMouseDown={e => {
-                e.preventDefault();
-                useSheetStore.getState().updatePin(tree, pin.id, { type: k });
-                setOpen(false);
-              }}
-            >
-              {t(`tools.bitsmixer.nodes.tree.pins.types.${k}`)}
-            </button>
-          ))}
+        <span className={styles.caret} aria-hidden>
+          ▾
         </span>
-      )}
+        {!open && <HoverHint hint={() => t('tools.bitsmixer.nodes.tree.pins.typeHint')} />}
+      </button>
+      <Popper
+        open={open}
+        anchorEl={chipRef.current}
+        placement="bottom-end"
+        className={styles.menuPopper}
+        modifiers={[
+          { name: 'offset', options: { offset: [0, 4] } },
+          {
+            name: 'flip',
+            options: { fallbackPlacements: ['top-end', 'bottom-start', 'top-start'] },
+          },
+        ]}
+      >
+        <div
+          ref={el => {
+            // The portal mounts after the effects run: the menu takes the focus as it appears
+            if (el && menuRef.current !== el) el.focus({ preventScroll: true });
+            menuRef.current = el;
+          }}
+          className={styles.menu}
+          role="listbox"
+          tabIndex={-1}
+          aria-label={t('tools.bitsmixer.nodes.tree.pins.typeHint')}
+          aria-activedescendant={`${tree}-${pin.id}-type-${TYPES[active]}`}
+          data-bm-pin-type-menu={pin.id}
+          onKeyDown={onKeyDown}
+          onMouseDown={e => e.stopPropagation()}
+          onWheel={e => e.stopPropagation()}
+        >
+          {TYPES.map((k, i) => (
+            <div
+              key={k}
+              id={`${tree}-${pin.id}-type-${k}`}
+              role="option"
+              aria-selected={k === pin.type}
+              className={cc([
+                styles.menuItem,
+                i === active && styles.menuItemActive,
+                k === pin.type && styles.menuItemOn,
+              ])}
+              data-bm-pin-type-item={k}
+              onPointerMove={() => i !== active && setActive(i)}
+              onClick={() => pick(k)}
+            >
+              <span className={styles.menuCheck} aria-hidden>
+                {k === pin.type ? <LuCheck /> : null}
+              </span>
+              {t(`tools.bitsmixer.nodes.tree.pins.types.${k}`)}
+            </div>
+          ))}
+        </div>
+      </Popper>
     </span>
   );
 }
