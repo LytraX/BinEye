@@ -235,7 +235,10 @@ op-specific. Top to bottom:
   `visibleWhen` hides a row. A parameter with a `port` has a hollow dot at the row's left edge
   (the library's `hollow`); wired, the dot fills and the control shows the wired value, disabled
   (a bytes parameter shows the source's first bytes and its size).
-- **The result strip** (`nodes/result-strip.tsx`), the output's port anchored to its right edge.
+- **The result strip** (`nodes/result-strip.tsx`), the output's port anchored to the middle of its
+  right edge. It has 10 px above and below its text (42 px at least, task 116 fix 2), so the port
+  stands 22 px above the node's bottom edge, clear of the corner and of a resizable node's handle
+  (an op's, a File's and an Input's output alike).
 
 A node's width comes from its parameter rows (and its minimum, 300 px): the strip and the input
 rows take the node's width without setting it (`width: 0; min-width: 100%`, the header's rule), so

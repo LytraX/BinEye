@@ -123,8 +123,10 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 30px;
-  padding: 4px 16px;
+  // The output port sits on the strip's middle: 10px above and below its text keep the port clear
+  // of the node's corner and its resize handle (task 116 fix 2)
+  min-height: 42px;
+  padding: 10px 16px;
   box-sizing: border-box;
   border-top: 1px solid var(--joy-palette-neutral-800);
   font-size: 0.75rem;
