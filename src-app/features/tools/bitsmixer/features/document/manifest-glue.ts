@@ -98,7 +98,13 @@ export function nodeFromDoc(n: NodeDoc): BmUiNode {
           width: m.width,
           height: m.height,
           // A pin's own unknown fields aren't kept: a pin is the four fields
-          pins: (m.pins ?? []).map(p => ({ id: p.id, name: p.name, path: p.path, type: p.type })),
+          pins: (m.pins ?? []).map(p => ({
+            id: p.id,
+            name: p.name,
+            path: p.path,
+            type: p.type,
+            ...(p.first ? { first: true } : {}),
+          })),
           ...(extra ? { extra } : {}),
         };
       }
@@ -195,7 +201,15 @@ export function nodeToDoc(n: BmUiNode): NodeDoc {
         width: n.width,
         height: n.height,
         ...(n.pins.length
-          ? { pins: n.pins.map(p => ({ id: p.id, name: p.name, path: p.path, type: p.type })) }
+          ? {
+              pins: n.pins.map(p => ({
+                id: p.id,
+                name: p.name,
+                path: p.path,
+                type: p.type,
+                ...(p.first ? { first: true } : {}),
+              })),
+            }
           : {}),
         ...n.extra,
       };

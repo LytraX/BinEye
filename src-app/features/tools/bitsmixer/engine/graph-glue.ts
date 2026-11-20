@@ -8,6 +8,9 @@
  *   aren't in the engine's graph (a monitor only reads windows of the value wired into it).
  * - A text monitor whose value is in the graph adds a hidden op, its line index (`<id>~lines`),
  *   wired from the same value.
+ * - A Tree monitor whose record is in the graph adds a hidden op per pin (`<id>~pin~<pin>`,
+ *   `parse.path.<type>`), wired from the same record; a wire from a pin's port is that op's. While
+ *   a pin's path is typed, `<id>~check` (`parse.path.check`) checks it (task 120).
  * - A wire is the engine's when both its ends are; a wire into a parameter's port is a wired
  *   parameter (`aes.key`).
  * - `diffGraphs` gives the edits in an order the engine accepts: wires out first, then nodes out,
@@ -18,13 +21,17 @@ import { encodingOf } from '@shared/bitsmixer/encodings/encodings';
 import { specOf } from './ops';
 import { portOf } from '@/bitsmixer/stores/ports';
 import { MONITOR_IN } from '@/bitsmixer/stores/types';
-import type { BmSheet } from '@/bitsmixer/stores/types';
+import type { BmSheet, TreeMonitorNode } from '@/bitsmixer/stores/types';
+import { checkNodeId, pinNodeId, usePinDrafts, type PinDraft } from '@/bitsmixer/stores/pin-drafts';
+
+export { checkNodeId, pinNodeId };
 import { sourceValue } from '@/bitsmixer/stores/source-store';
 
 /** The engine's graph of a sheet; `valueOf` gives a source's engine value (the source store's) */
 export function projectGraph(
   sheet: BmSheet,
-  valueOf: (source: string | null) => BmInputValue | null = sourceValue
+  valueOf: (source: string | null) => BmInputValue | null = sourceValue,
+  drafts: Record<string, PinDraft> = usePinDrafts.getState().drafts
 ): BmGraph {
   const nodes: Record<string, BmNode> = {};
   for (const n of sheet.nodes) {
@@ -42,19 +49,64 @@ export function projectGraph(
     }
   }
   const wires: BmWire[] = [];
-  for (const e of sheet.edges) {
-    if (nodes[e.from.node] && nodes[e.to.node]) {
-      wires.push({ from: `${e.from.node}.${e.from.port}`, to: `${e.to.node}.${e.to.port}` });
+  // Where a sheet's output port is in the engine: its node's, or a pin's hidden op (null while
+  // it isn't in the graph)
+  const endOf = (from: { node: string; port: string }): string | null => {
+    const e = engineEndOf(sheet, from);
+    return nodes[e.node] ? `${e.node}.${e.port}` : null;
+  };
+  // A Tree monitor's pins (task 120): a hidden op each, reading the record wired into the
+  // monitor; a record pin can feed another monitor, so the monitors are taken until none adds more
+  const trees = sheet.nodes.filter((n): n is TreeMonitorNode => n.kind === 'monitor.tree');
+  const done = new Set<string>();
+  for (let more = true; more; ) {
+    more = false;
+    for (const t of trees) {
+      if (done.has(t.id)) continue;
+      const e = sheet.edges.find(x => x.to.node === t.id && x.to.port === MONITOR_IN);
+      const from = e ? endOf(e.from) : null;
+      if (!from) continue;
+      done.add(t.id);
+      more = true;
+      for (const pin of t.pins) {
+        const op = `parse.path.${pin.type}`;
+        const spec = specOf(op);
+        const id = pinNodeId(t.id, pin.id);
+        nodes[id] = {
+          type: 'op',
+          op,
+          ...(spec ? { opVersion: spec.version } : {}),
+          params: { path: pin.path, ...(pin.first ? { first: true } : {}) },
+        };
+        wires.push({ from, to: `${id}.in` });
+      }
     }
+  }
+  // A path being typed: the engine's parser checks it (no input)
+  for (const t of trees) {
+    const d = drafts[t.id];
+    if (!d) continue;
+    const spec = specOf('parse.path.check');
+    nodes[checkNodeId(t.id)] = {
+      type: 'op',
+      op: 'parse.path.check',
+      ...(spec ? { opVersion: spec.version } : {}),
+      params: { path: d.text },
+    };
+  }
+  for (const e of sheet.edges) {
+    const from = endOf(e.from);
+    if (from && nodes[e.to.node]) wires.push({ from, to: `${e.to.node}.${e.to.port}` });
   }
   // A text monitor's line index (UI.md, "The text monitor's line index"): a hidden op reading the
   // value wired into the monitor
   for (const n of sheet.nodes) {
     if (n.kind !== 'monitor.text') continue;
     const e = sheet.edges.find(x => x.to.node === n.id && x.to.port === MONITOR_IN);
-    const from = e && sheet.nodes.find(x => x.id === e.from.node);
-    if (!e || !from || !nodes[e.from.node]) continue;
-    const text = portOf(from, e.from.port)?.type === 'text';
+    const fromNode = e && sheet.nodes.find(x => x.id === e.from.node);
+    const from = e ? endOf(e.from) : null;
+    if (!e || !fromNode || !from) continue;
+    const text = portOf(fromNode, e.from.port)?.type === 'text';
     const op = text ? 'text.lines.index' : 'bytes.lines.index';
     const spec = specOf(op);
     const id = lineIndexId(n.id);
@@ -64,15 +116,10 @@ export function projectGraph(
       ...(spec ? { opVersion: spec.version } : {}),
       params: { unit: lineUnit(text ? 'utf-8' : n.encoding) },
     };
-    wires.push({ from: `${e.from.node}.${e.from.port}`, to: `${id}.in` });
+    wires.push({ from, to: `${id}.in` });
   }
   wires.sort((a, b) => (a.to < b.to ? -1 : a.to > b.to ? 1 : 0));
   return { nodes, wires };
-}
-
-/** The engine's id of a Tree monitor's pin (task 120): the hidden op that gives the pin's value */
-export function pinNodeId(tree: string, pin: string): string {
-  return `${tree}~pin~${pin}`;
 }
 
 /**
@@ -91,6 +138,11 @@ export function engineEndOf(
 /** The engine's id of a text monitor's line index (a sheet's ids never have a `~`) */
 export function lineIndexId(monitor: string): string {
   return `${monitor}~lines`;
+}
+
+/** A Tree monitor's pin's hidden op (task 120) */
+export function isPinNode(id: string): boolean {
+  return id.includes('~pin~');
 }
 
 /** A node the page added to the engine's graph, not one of the sheet's */

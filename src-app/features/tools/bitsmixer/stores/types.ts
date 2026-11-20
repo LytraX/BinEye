@@ -96,6 +96,8 @@ export interface TreePin {
   /** An RFC 9535 JSONPath query: the last one the engine's parser took */
   path: string;
   type: PinType;
+  /** When the path finds several values, give the first ("use the first") */
+  first?: boolean;
 }
 
 /**

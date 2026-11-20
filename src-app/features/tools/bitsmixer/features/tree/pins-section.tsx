@@ -1,0 +1,317 @@
+/**
+ * The Tree monitor's Pins section (UI.md, "Pins"): a row per pin, under the tree, so its port
+ * doesn't move as the tree scrolls or folds. A row: its state (a discreet icon, its words on
+ * hover), its name (double-click to rename), its path (edited in place, checked by the engine's
+ * parser as it's typed), its value's start, its type's chip, and its port at the right edge.
+ * A pin that finds nothing can be dragged onto a row of the tree: it points there, with its id,
+ * port and wires.
+ */
+import React, { memo, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import {
+  LuCircleDashed,
+  LuLayers,
+  LuLoaderCircle,
+  LuSearchX,
+  LuTriangleAlert,
+  LuX,
+} from 'react-icons/lu';
+import cc from 'classcat';
+import { HoverHint } from '@ui/controls/hint-tooltip';
+import { errorText } from '@/bitsmixer/engine/ops';
+import { useEngineStore } from '@/bitsmixer/stores/engine-store';
+import { pinNodeId, usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
+import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import type { PinType, TreePin } from '@/bitsmixer/stores/types';
+import { numberWidth, pinPreview, pinStatus, type PinStatus } from './pin-model';
+import { usePathCheck } from './use-path-check';
+import styles from './pins.module.scss';
+
+export const PIN_ROW_HEIGHT = 28;
+const TYPES: readonly PinType[] = ['text', 'number', 'bool', 'record', 'bytes'];
+
+import { PIN_DRAG } from './pin-drag';
+
+export { PIN_DRAG };
+
+function StatusGlyph({ status }: { status: PinStatus }) {
+  const { t } = useTranslation();
+  const words = (): string => {
+    switch (status.state) {
+      case 'notFound':
+        return t('tools.bitsmixer.nodes.tree.pins.notFound');
+      case 'noData':
+        return t('tools.bitsmixer.nodes.tree.pins.noData');
+      case 'pending':
+        return t('tools.bitsmixer.nodes.tree.pins.pending');
+      default:
+        return status.error ? errorText(status.error) : '';
+    }
+  };
+  const icon =
+    status.state === 'notFound' ? (
+      <LuSearchX />
+    ) : status.state === 'noData' ? (
+      <LuCircleDashed />
+    ) : status.state === 'several' ? (
+      <LuLayers />
+    ) : status.state === 'pending' ? (
+      <LuLoaderCircle />
+    ) : status.state === 'value' ? null : (
+      <LuTriangleAlert />
+    );
+  if (!icon) return <span className={styles.status} />;
+  return (
+    <span className={cc([styles.status, styles[status.state]])} data-bm-pin-state={status.state}>
+      {icon}
+      <HoverHint hint={words} />
+    </span>
+  );
+}
+
+/** The path, edited in place; red with its bad character marked while the engine refuses it */
+function PathField({ tree, pin }: { tree: string; pin: TreePin }) {
+  const { t } = useTranslation();
+  const draft = usePinDrafts(s => (s.drafts[tree]?.pin === pin.id ? s.drafts[tree].text : null));
+  const check = usePathCheck(tree, pin.id);
+  const [editing, setEditing] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  const text = draft ?? pin.path;
+
+  useEffect(() => {
+    if (editing) input.current?.focus();
+  }, [editing]);
+
+  // A valid draft goes in at once: the pin keeps its last good path only while it's refused
+  useEffect(() => {
+    if (check.state === 'valid' && draft !== null && check.text === draft && draft !== pin.path) {
+      useSheetStore.getState().updatePin(tree, pin.id, { path: draft });
+    }
+  }, [check, draft, pin.path, pin.id, tree]);
+
+  const setDraft = (v: string | null) =>
+    usePinDrafts.getState().setDraft(tree, v === null ? null : { pin: pin.id, text: v });
+  const done = () => {
+    setEditing(false);
+    // A refused draft stays (red) until it's fixed or Escape drops it
+    if (draft !== null && (draft === pin.path || check.state === 'valid')) setDraft(null);
+  };
+
+  const invalid = check.state === 'invalid' && check.text === text;
+  const at = invalid ? Math.max(0, check.position - 1) : -1;
+  const chars = [...text];
+  const hint = () =>
+    check.state === 'invalid' ? errorText({ key: check.key, values: check.values }) : null;
+  return (
+    <span
+      className={cc([styles.path, invalid && styles.pathBad, editing && styles.pathEditing])}
+      data-bm-pin-path={pin.id}
+      aria-invalid={invalid}
+      onMouseDown={e => e.stopPropagation()}
+      onClick={() => setEditing(true)}
+    >
+      {editing ? (
+        <input
+          ref={input}
+          className={styles.pathInput}
+          value={text}
+          spellCheck={false}
+          onChange={e => setDraft(e.target.value)}
+          onKeyDown={e => {
+            e.stopPropagation();
+            if (e.key === 'Enter') done();
+            if (e.key === 'Escape') {
+              setDraft(null);
+              setEditing(false);
+            }
+          }}
+          onBlur={done}
+        />
+      ) : (
+        <span className={styles.pathText}>
+          {invalid ? (
+            <>
+              {chars.slice(0, at).join('')}
+              <span className={styles.pathMark} data-bm-pin-mark>
+                {chars[at] ?? ' '}
+              </span>
+              {chars.slice(at + 1).join('')}
+            </>
+          ) : (
+            text
+          )}
+        </span>
+      )}
+      {invalid && <HoverHint hint={hint} />}
+      {!invalid && !editing && (
+        <HoverHint hint={() => t('tools.bitsmixer.nodes.tree.pins.pathHint')} />
+      )}
+    </span>
+  );
+}
+
+function TypeChip({ tree, pin }: { tree: string; pin: TreePin }) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+  const result = useEngineStore(s => s.results[pinNodeId(tree, pin.id)]);
+  const width = pin.type === 'number' && result && !result.error ? numberWidth(result.head) : null;
+  return (
+    <span className={styles.typeWrap} onMouseDown={e => e.stopPropagation()}>
+      <button
+        type="button"
+        className={styles.type}
+        data-bm-pin-type={pin.id}
+        onClick={() => setOpen(o => !o)}
+        onBlur={() => setTimeout(() => setOpen(false), 150)}
+      >
+        {width ?? t(`tools.bitsmixer.nodes.tree.pins.types.${pin.type}`)}
+        <HoverHint hint={() => t('tools.bitsmixer.nodes.tree.pins.typeHint')} />
+      </button>
+      {open && (
+        <span className={styles.menu} role="menu">
+          {TYPES.map(k => (
+            <button
+              key={k}
+              type="button"
+              role="menuitem"
+              className={cc([styles.menuItem, k === pin.type && styles.menuItemOn])}
+              data-bm-pin-type-item={k}
+              onMouseDown={e => {
+                e.preventDefault();
+                useSheetStore.getState().updatePin(tree, pin.id, { type: k });
+                setOpen(false);
+              }}
+            >
+              {t(`tools.bitsmixer.nodes.tree.pins.types.${k}`)}
+            </button>
+          ))}
+        </span>
+      )}
+    </span>
+  );
+}
+
+interface PinRowProps {
+  tree: string;
+  pin: TreePin;
+  hasInput: boolean;
+  anchorRef: React.RefObject<HTMLElement | null>;
+}
+
+function PinRowComponent({ tree, pin, hasInput, anchorRef }: PinRowProps) {
+  const { t } = useTranslation();
+  const node = pinNodeId(tree, pin.id);
+  const result = useEngineStore(s => s.results[node]);
+  const status = pinStatus(result, hasInput, node);
+  const [renaming, setRenaming] = useState(false);
+  const missing = status.state === 'notFound';
+  return (
+    <div
+      ref={anchorRef as React.Ref<HTMLDivElement>}
+      className={cc([styles.row, status.state !== 'value' && styles.idle])}
+      style={{ height: PIN_ROW_HEIGHT }}
+      data-bm-pin={pin.id}
+      draggable={missing}
+      onDragStart={e => {
+        e.stopPropagation();
+        e.dataTransfer.setData(PIN_DRAG, pin.id);
+        e.dataTransfer.effectAllowed = 'move';
+      }}
+      onMouseDown={e => {
+        // A missing pin drags (onto the tree); the node doesn't move under it
+        if (missing) e.stopPropagation();
+      }}
+    >
+      <StatusGlyph status={status} />
+      {renaming ? (
+        <input
+          className={styles.nameInput}
+          defaultValue={pin.name}
+          autoFocus
+          onMouseDown={e => e.stopPropagation()}
+          onKeyDown={e => {
+            e.stopPropagation();
+            if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
+            if (e.key === 'Escape') setRenaming(false);
+          }}
+          onBlur={e => {
+            const v = e.target.value.trim();
+            if (v) useSheetStore.getState().updatePin(tree, pin.id, { name: v });
+            setRenaming(false);
+          }}
+        />
+      ) : (
+        <span
+          className={styles.name}
+          data-bm-pin-name={pin.id}
+          onDoubleClick={e => {
+            e.stopPropagation();
+            setRenaming(true);
+          }}
+        >
+          {pin.name}
+        </span>
+      )}
+      <PathField tree={tree} pin={pin} />
+      <span className={styles.preview} data-bm-pin-value={pin.id}>
+        {pinPreview(pin.type, result)}
+      </span>
+      {status.state === 'several' && (
+        <button
+          type="button"
+          className={styles.action}
+          data-bm-pin-first={pin.id}
+          onMouseDown={e => e.stopPropagation()}
+          onClick={() => useSheetStore.getState().updatePin(tree, pin.id, { first: true })}
+        >
+          {t('tools.bitsmixer.nodes.tree.pins.useFirst')}
+        </button>
+      )}
+      <TypeChip tree={tree} pin={pin} />
+      <button
+        type="button"
+        className={styles.remove}
+        aria-label={t('tools.bitsmixer.nodes.tree.pins.remove')}
+        data-bm-pin-remove={pin.id}
+        onMouseDown={e => e.stopPropagation()}
+        onClick={() => useSheetStore.getState().removePin(tree, pin.id)}
+      >
+        <LuX />
+        <HoverHint hint={() => t('tools.bitsmixer.nodes.tree.pins.remove')} />
+      </button>
+    </div>
+  );
+}
+
+const PinRow = memo(PinRowComponent);
+
+export function PinsSection({
+  tree,
+  pins,
+  hasInput,
+  anchors,
+}: {
+  tree: string;
+  pins: readonly TreePin[];
+  hasInput: boolean;
+  anchors: Map<string, React.RefObject<HTMLElement | null>>;
+}) {
+  const { t } = useTranslation();
+  if (pins.length === 0) {
+    return <div className={styles.empty}>{t('tools.bitsmixer.nodes.tree.pins.none')}</div>;
+  }
+  return (
+    <div className={styles.section} data-bm-pins={tree}>
+      <div className={styles.heading}>{t('tools.bitsmixer.nodes.tree.pins.title')}</div>
+      {pins.map(p => (
+        <PinRow
+          key={p.id}
+          tree={tree}
+          pin={p}
+          hasInput={hasInput}
+          anchorRef={anchors.get(p.id) ?? { current: null }}
+        />
+      ))}
+    </div>
+  );
+}

@@ -132,6 +132,8 @@ export const TreePinSchema = looseObject({
     literal('record'),
     literal('bytes'),
   ]),
+  /** Several matches give the first (absent: they give no value) */
+  first: optional(boolean()),
 });
 
 /**

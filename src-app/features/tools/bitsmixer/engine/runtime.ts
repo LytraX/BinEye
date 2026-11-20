@@ -34,7 +34,8 @@ import type { BmSheet } from '@/bitsmixer/stores/types';
 import { missingInput } from '@/bitsmixer/stores/ports';
 import { engineClient } from './engine-client';
 import { GraphSync } from './graph-sync';
-import { isHiddenNode, projectGraph } from './graph-glue';
+import { isHiddenNode, isPinNode, projectGraph } from './graph-glue';
+import { pinNodeId, usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
 
 /** The window a result strip reads (bitsmixer-nodes.md 4.1) */
 export const STRIP_WINDOW = 64 * 1024;
@@ -111,7 +112,19 @@ class Runtime {
       }
       if (state.nodes === last.nodes && state.edges === last.edges) return;
       last = { nodes: state.nodes, edges: state.edges };
-      useEngineStore.getState().prune(new Set(state.nodes.map(n => n.id)));
+      // A pin's hidden op keeps its result while its pin is there (task 120)
+      const kept = new Set(state.nodes.map(n => n.id));
+      for (const n of state.nodes) {
+        if (n.kind === 'monitor.tree') for (const p of n.pins) kept.add(pinNodeId(n.id, p.id));
+      }
+      useEngineStore.getState().prune(kept);
+      changed();
+    });
+    // A pin's path being typed: the engine checks it (graph-glue.ts, `~check`)
+    let drafts = usePinDrafts.getState().drafts;
+    usePinDrafts.subscribe(state => {
+      if (state.drafts === drafts) return;
+      drafts = state.drafts;
       changed();
     });
     let sources = useSourceStore.getState().sources;
@@ -226,8 +239,9 @@ class Runtime {
     const client = this.client;
     if (!client || useEngineStore.getState().cancelled[id]) return;
     if (!this.sync?.engineGraph?.nodes[id]) return;
-    // A hidden node (a text monitor's line index) has no strip: its monitor asks what it needs
-    if (isHiddenNode(id)) return;
+    // A hidden node (a text monitor's line index) has no strip: its monitor asks what it needs.
+    // A pin's has one (task 120): its row shows it, and downstream waits on it
+    if (isHiddenNode(id) && !isPinNode(id)) return;
     // An input without a value: the strip says so, and nothing is asked (the engine would give
     // an empty value)
     if (missingInput(currentSheet(), id) !== null) {
@@ -260,6 +274,7 @@ class Runtime {
           state: w.state,
           cut: w.cut,
         });
+        this.pinAnswered(id);
       },
       (error: unknown) => {
         if (this.strips.get(id) !== r) return;
@@ -316,10 +331,21 @@ class Runtime {
             node: error.node,
           },
         });
+        this.pinAnswered(id);
         return;
       default:
         console.warn('BitsMixer: a result failed', error);
     }
+  }
+
+  /**
+   * A pin's value came, or its problem (task 120): what its monitor feeds asks again, so a node
+   * downstream waits while there's no value and recovers by itself when it comes back
+   */
+  private pinAnswered(id: string): void {
+    if (!isPinNode(id)) return;
+    const tree = id.slice(0, id.indexOf('~'));
+    for (const d of downstreamOf(currentSheet(), tree)) this.refreshStrip(d);
   }
 
   /** Cancel (4.5): this node and what waits on it */

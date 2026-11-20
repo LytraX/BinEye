@@ -6,6 +6,8 @@
 import { PortRef, edgeTo, wouldCreateLoop } from '@features/node-canvas/graph/edges';
 import { specOf } from '@/bitsmixer/engine/ops';
 import { sourceValue } from './source-store';
+import { useEngineStore } from './engine-store';
+import { pinNodeId } from './pin-drafts';
 import { BmSheet, BmUiNode, FILE_OUT, MONITOR_IN } from './types';
 
 export interface BmPort {
@@ -82,6 +84,12 @@ export function canConnect(sheet: BmSheet, from: PortRef, to: PortRef): boolean 
   return !wouldCreateLoop(edges, from, to);
 }
 
+/** A pin's hidden op answered with a value (its strip, engine/runtime.ts) */
+export function pinHasValue(tree: string, pin: string): boolean {
+  const r = useEngineStore.getState().results[pinNodeId(tree, pin)];
+  return !!r && !r.error;
+}
+
 /**
  * The first input of a node that has no value: a required input with no wire, or a wire from a
  * node that has none itself (a source without data: no file chosen, a link that's missing or
@@ -109,6 +117,10 @@ export function missingInput(
     const edge = edgeTo(sheet.edges, { node: nodeId, port });
     if (!edge) return port;
     if (missingInput(sheet, edge.from.node, seen, hasValue) !== null) return port;
+    // A Tree monitor's pin with no value (not in this data, no data, a wrong kind, several
+    // matches): its wire stays and gives what an unwired input gives (task 120)
+    const from = sheet.nodes.find(n => n.id === edge.from.node);
+    if (from?.kind === 'monitor.tree' && !pinHasValue(from.id, edge.from.port)) return port;
   }
   return null;
 }

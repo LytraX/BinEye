@@ -10,7 +10,7 @@
  *   goes to the parent), Right unfolds (or goes to the first child), Home and End, Page Up and Page
  *   Down. The selection stays on screen.
  */
-import React, { memo, useCallback, useEffect, useLayoutEffect, useRef } from 'react';
+import React, { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LuChevronDown, LuChevronRight, LuPin } from 'react-icons/lu';
 import cc from 'classcat';
@@ -23,6 +23,7 @@ import {
 } from '@shared/bitsmixer/record/record';
 import { rowAt, rowOf, type OpenNode, type TreeRow } from './tree-rows';
 import type { RecordView } from './use-record';
+import { PIN_DRAG } from './pin-drag';
 import styles from './tree-view.module.scss';
 
 export const TREE_ROW_HEIGHT = 20;
@@ -90,15 +91,15 @@ export interface TreeViewProps {
   root: OpenNode;
   top: number;
   selected: readonly number[] | null;
-  /** Paths of positions whose rows are pinned */
-  pinned?: ReadonlySet<string>;
+  /** Whether a row (its path of positions) is pinned: the tree marks it */
+  pinned?: (path: readonly number[]) => boolean;
   onTop: (top: number) => void;
   onSelect: (path: number[]) => void;
   onToggle: (row: TreeRow, item: RecordItem, open: boolean) => void;
   /** The row's pin button (Pins); absent: no button */
   onPin?: (row: TreeRow, item: RecordItem) => void;
-  /** A row a dragged pin may land on (Pins: retargeting) */
-  dropRow?: number | null;
+  /** A pin dragged onto a row (Pins: retargeting): its id, and the row */
+  onDropPin?: (pin: string, row: TreeRow) => void;
   /** Extra rows over the tree's: the missing pins (Pins) */
   children?: React.ReactNode;
 }
@@ -115,9 +116,10 @@ function TreeViewComponent({
   onSelect,
   onToggle,
   onPin,
-  dropRow,
+  onDropPin,
   children,
 }: TreeViewProps) {
+  const [dropRow, setDropRow] = useState<number | null>(null);
   const { t } = useTranslation();
   const rootRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
@@ -278,13 +280,27 @@ function TreeViewComponent({
               className={cc([
                 styles.row,
                 isSel && styles.selected,
-                pinned?.has(pathKey) && styles.pinned,
+                pinned?.(row.path) && styles.pinned,
                 dropRow === r && styles.dropTarget,
               ])}
               style={{ paddingLeft: 6 + row.depth * INDENT }}
               data-bm-tree-row={r}
               data-bm-tree-path={pathKey}
               onMouseDown={() => onSelect(row.path)}
+              onDragOver={e => {
+                if (!onDropPin || !e.dataTransfer.types.includes(PIN_DRAG)) return;
+                e.preventDefault();
+                e.dataTransfer.dropEffect = 'move';
+                if (dropRow !== r) setDropRow(r);
+              }}
+              onDragLeave={() => setDropRow(d => (d === r ? null : d))}
+              onDrop={e => {
+                setDropRow(null);
+                const pin = e.dataTransfer.getData(PIN_DRAG);
+                if (!onDropPin || !pin) return;
+                e.preventDefault();
+                onDropPin(pin, row);
+              }}
               onDoubleClick={() => {
                 if (item && isContainer(item) && item.count > 0) onToggle(row, item, !row.open);
               }}

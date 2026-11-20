@@ -1,0 +1,324 @@
+// The Tree monitor's Pins section (UI.md, "Pins"): quiet rows under the tree, in the monitors'
+// tones; the path in the hex view's monospace, edited in place in the same box
+.section {
+  border-top: 1px solid var(--joy-palette-neutral-800);
+  padding: 2px 0 6px;
+  cursor: default;
+}
+
+.heading {
+  padding: 4px 12px 2px;
+  font-size: 0.6875rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--joy-palette-text-tertiary);
+}
+
+.empty {
+  border-top: 1px solid var(--joy-palette-neutral-800);
+  padding: 6px 12px 8px;
+  font-size: 0.75rem;
+  font-style: italic;
+  color: var(--joy-palette-text-tertiary);
+}
+
+.row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 22px 0 10px;
+  box-sizing: border-box;
+  font-size: 0.75rem;
+  color: var(--joy-palette-neutral-200);
+
+  &[draggable='true'] {
+    cursor: grab;
+  }
+}
+
+// A pin with no value: its row as quiet as its port
+.idle .name,
+.idle .preview {
+  opacity: 0.6;
+}
+
+.status {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  width: 14px;
+  justify-content: center;
+  font-size: 12px;
+  color: var(--joy-palette-neutral-500);
+}
+
+.notFound,
+.noData,
+.pending {
+  color: var(--joy-palette-neutral-400);
+}
+
+.several {
+  color: #fbbf24;
+}
+
+.wrongKind,
+.syntax {
+  color: #f87171;
+}
+
+.name {
+  flex: none;
+  max-width: 96px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.nameInput,
+.pathInput {
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  outline: none;
+  padding: 0;
+  min-width: 0;
+  width: 100%;
+}
+
+.nameInput {
+  flex: none;
+  width: 96px;
+  border-bottom: 1px solid #60a5fa;
+}
+
+.path {
+  position: relative;
+  flex: 1 1 40%;
+  min-width: 60px;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  padding: 0 6px;
+  box-sizing: border-box;
+  border-radius: 5px;
+  border: 1px solid var(--joy-palette-neutral-700);
+  font:
+    11.5px ui-monospace,
+    'Cascadia Mono',
+    Consolas,
+    'SF Mono',
+    Menlo,
+    monospace;
+  color: #93c5fd;
+  cursor: text;
+  overflow: hidden;
+
+  &:hover {
+    border-color: var(--joy-palette-neutral-500);
+  }
+}
+
+.pathEditing {
+  border-color: #60a5fa;
+  background-color: rgba(96, 165, 250, 0.08);
+}
+
+.pathBad,
+.pathBad:hover {
+  border-color: #f87171;
+  color: #fca5a5;
+  background-color: rgba(248, 113, 113, 0.08);
+}
+
+.pathText {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: pre;
+}
+
+// The character the engine's parser stopped at
+.pathMark {
+  color: #fff;
+  background-color: rgba(248, 113, 113, 0.75);
+  border-radius: 2px;
+}
+
+.preview {
+  flex: 1 1 30%;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font:
+    11.5px ui-monospace,
+    'Cascadia Mono',
+    Consolas,
+    'SF Mono',
+    Menlo,
+    monospace;
+  color: var(--joy-palette-neutral-300);
+}
+
+.typeWrap {
+  position: relative;
+  flex: none;
+}
+
+.type,
+.action {
+  position: relative;
+  appearance: none;
+  border: 0;
+  border-radius: 6px;
+  padding: 0 6px;
+  line-height: 1.5;
+  font-size: 0.6875rem;
+  background-color: var(--joy-palette-neutral-800);
+  color: var(--joy-palette-neutral-300);
+  cursor: pointer;
+
+  &:hover {
+    background-color: var(--joy-palette-neutral-700);
+  }
+}
+
+.action {
+  flex: none;
+  color: #fbbf24;
+}
+
+.menu {
+  position: absolute;
+  right: 0;
+  top: 100%;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  padding: 3px;
+  margin-top: 2px;
+  border-radius: 6px;
+  border: 1px solid var(--joy-palette-neutral-700);
+  background-color: var(--joy-palette-neutral-900);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+}
+
+.menuItem {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--joy-palette-neutral-200);
+  text-align: left;
+  padding: 2px 10px;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover {
+    background-color: var(--joy-palette-neutral-800);
+  }
+}
+
+.menuItemOn {
+  color: #fbbf24;
+}
+
+.remove {
+  position: relative;
+  flex: none;
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--joy-palette-neutral-500);
+  cursor: pointer;
+
+  &:hover {
+    color: #f87171;
+    background-color: rgba(248, 113, 113, 0.1);
+  }
+}
+
+// The missing pins over the tree: dashed, to be dragged onto a row
+.missing {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 3px 8px 4px;
+  border-bottom: 1px dashed var(--joy-palette-neutral-700);
+}
+
+.missingPin {
+  font-size: 0.6875rem;
+  padding: 1px 8px;
+  border-radius: 6px;
+  border: 1px dashed var(--joy-palette-neutral-500);
+  color: var(--joy-palette-neutral-300);
+  cursor: grab;
+  user-select: none;
+}
+
+// The choice a pin inside an array asks: by position or by key
+.ask {
+  position: absolute;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 6px;
+  border-radius: 8px;
+  border: 1px solid var(--joy-palette-neutral-700);
+  background-color: var(--joy-palette-neutral-900);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
+  font-size: 0.75rem;
+  color: var(--joy-palette-neutral-200);
+}
+
+.askTitle {
+  padding: 0 4px 2px;
+  color: var(--joy-palette-text-tertiary);
+}
+
+.askOption {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  text-align: left;
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+
+  &:hover {
+    background-color: var(--joy-palette-neutral-800);
+  }
+
+  code {
+    font:
+      11px ui-monospace,
+      'Cascadia Mono',
+      Consolas,
+      'SF Mono',
+      Menlo,
+      monospace;
+    color: #93c5fd;
+  }
+}
+
+.askPreselected {
+  border-color: #fbbf24;
+}

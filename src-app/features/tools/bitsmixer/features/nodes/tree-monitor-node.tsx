@@ -20,7 +20,15 @@ import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/p
 import type { TranslationKey } from '@i18n';
 import { errorText } from '@/bitsmixer/engine/ops';
 import { engineEndOf } from '@/bitsmixer/engine/graph-glue';
-import { nodeAt } from '@/bitsmixer/features/tree/tree-rows';
+import { nodeAt, type TreeRow } from '@/bitsmixer/features/tree/tree-rows';
+import { keyChoice } from '@/bitsmixer/features/tree/pin-key';
+import { lastArrayStep, pinName, pinPaths, typeOfKind } from '@/bitsmixer/features/tree/pin-model';
+import { PIN_DRAG } from '@/bitsmixer/features/tree/pin-drag';
+import { PinsSection } from '@/bitsmixer/features/tree/pins-section';
+import pinStyles from '@/bitsmixer/features/tree/pins.module.scss';
+import { pinNodeId } from '@/bitsmixer/stores/pin-drafts';
+import cc from 'classcat';
+import { glyphOf } from './op-node';
 import { keyOf, TreeView } from '@/bitsmixer/features/tree/tree-view';
 import { useOpenTree } from '@/bitsmixer/features/tree/use-open-tree';
 import { useRecord, type RecordEnd, type RecordView } from '@/bitsmixer/features/tree/use-record';
@@ -39,6 +47,25 @@ import { categoryColor, headerTextColor, nodeTitle } from './node-look';
 import styles from './bm-node.module.scss';
 
 const BAR_HEIGHT = 30;
+
+/** The choice a pin inside an array asks for: by position, or by a key */
+interface Ask {
+  row: number[];
+  steps: PathStep[];
+  item: RecordItem;
+  position: string;
+  byKey: string | null;
+  preselect: 'position' | 'key';
+  /** Where it opens, under the row, in the body's px */
+  y: number;
+  loading: boolean;
+}
+
+/**
+ * The row each pin was made on or dropped onto, while its path is the one it was given there
+ * (the tree marks it): kept in memory, never saved
+ */
+const pinRows = new Map<string, { path: string; row: string; epoch: number }>();
 const FOOTER_HEIGHT = 26;
 
 /** The steps of a path of positions, from the items read (null while one isn't here) */
@@ -152,12 +179,37 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
     window.addEventListener('blur', done);
   };
 
-  const anchorRefs = useMemo(
-    () => new Map<string, React.RefObject<HTMLElement | null>>([[MONITOR_IN, barRef]]),
-    []
-  );
+  // Each pin's port is anchored to its row in the Pins section (refs kept per pin id)
+  const pinRefs = useRef(new Map<string, React.RefObject<HTMLElement | null>>());
+  const pinKey = node.pins.map(p => `${p.id}:${p.type}`).join(',');
+  const anchorRefs = useMemo(() => {
+    const m = new Map<string, React.RefObject<HTMLElement | null>>([[MONITOR_IN, barRef]]);
+    for (const p of node.pins) {
+      let ref = pinRefs.current.get(p.id);
+      if (!ref) {
+        ref = React.createRef<HTMLElement>();
+        pinRefs.current.set(p.id, ref);
+      }
+      m.set(p.id, ref);
+    }
+    return m;
+    // pinKey: the pins' ids and types
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pinKey]);
   const connectionDefinitions = useMemo<ConnectionPointDefinition[]>(
     () => [
+      ...node.pins.map(p => ({
+        id: p.id,
+        type: 'transmitter' as const,
+        x: 1,
+        y: 0.9,
+        dataType: p.type,
+        glyph: glyphOf(p.type),
+        description: { key: 'tools.bitsmixer.nodes.tree.pins.port' as TranslationKey },
+        positionMode: 'anchor' as const,
+        anchorId: p.id,
+        anchorVerticalAlign: 'center' as const,
+      })),
       {
         id: MONITOR_IN,
         type: 'receiver',
@@ -171,8 +223,94 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
         anchorVerticalAlign: 'center',
       },
     ],
-    []
+    // pinKey: the pins' ids and types
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [pinKey]
   );
+
+  // ---- pins ----
+  const [ask, setAsk] = useState<Ask | null>(null);
+  const missingKey = useEngineStore(s =>
+    node.pins
+      .filter(p => s.results[pinNodeId(node.id, p.id)]?.error?.key.endsWith('.notFound'))
+      .map(p => p.id)
+      .join(',')
+  );
+  const missing = node.pins.filter(p => missingKey.split(',').includes(p.id));
+  const [pinnedTick, setPinnedTick] = useState(0);
+  // A row is pinned when its own path is a pin's, or (a pin by key) it's the row the pin was made
+  // on, in the same value
+  const pinPathSet = useMemo(() => new Set(node.pins.map(p => p.path)), [node.pins]);
+  const isPinned = (rowPath: readonly number[]): boolean => {
+    const s = stepsOf(record, tree.root, rowPath);
+    if (s && pinPathSet.has(pinPaths(s.steps, null).position)) return true;
+    const key = rowPath.join('/');
+    return node.pins.some(p => {
+      const at = pinRows.get(`${node.id}/${p.id}`);
+      return !!at && at.path === p.path && at.row === key && at.epoch === record.epoch;
+    });
+  };
+  void pinnedTick;
+
+  const addPin = (path: string, steps: PathStep[], item: RecordItem, rowPath: number[]) => {
+    const id = useSheetStore
+      .getState()
+      .addPin(node.id, { name: pinName(steps), path, type: typeOfKind(item.kind) });
+    pinRows.set(`${node.id}/${id}`, { path, row: rowPath.join('/'), epoch: record.epoch });
+    setPinnedTick(n => n + 1);
+    setAsk(null);
+  };
+
+  const onPin = (row: TreeRow, item: RecordItem) => {
+    const s = stepsOf(record, tree.root, row.path);
+    if (!s) return;
+    const at = lastArrayStep(s.steps);
+    const position = pinPaths(s.steps, null).position;
+    if (at < 0) {
+      addPin(position, s.steps, item, row.path);
+      return;
+    }
+    // Inside an array: by position, or by a key of the array's item (asked)
+    const arrayNode = tree.root ? nodeAt(tree.root, row.path.slice(0, at)) : null;
+    const arrayItem = arrayNode ? record.item(arrayNode.item) : undefined;
+    const body = bodyRef.current;
+    const el = body?.querySelector(`[data-bm-tree-path="${row.path.join('/')}"]`);
+    let y = 40;
+    if (body && el) {
+      const b = body.getBoundingClientRect();
+      const zoom = b.width / body.offsetWidth || 1;
+      y = (el.getBoundingClientRect().bottom - b.top) / zoom;
+    }
+    const rowPath = row.path;
+    setAsk({
+      row: rowPath,
+      steps: s.steps,
+      item,
+      position,
+      byKey: null,
+      preselect: 'position',
+      y,
+      loading: !!arrayItem,
+    });
+    if (!arrayItem) return;
+    void keyChoice(record, arrayItem, rowPath[at]).then(key => {
+      const byKey = key ? pinPaths(s.steps, { at, name: key.name, raw: key.raw }).byKey : null;
+      setAsk(a =>
+        a && a.row === rowPath
+          ? { ...a, byKey, preselect: byKey && key?.unique ? 'key' : 'position', loading: false }
+          : a
+      );
+    });
+  };
+
+  const onDropPin = (pin: string, row: TreeRow) => {
+    const s = stepsOf(record, tree.root, row.path);
+    if (!s) return;
+    const path = pinPaths(s.steps, null).position;
+    useSheetStore.getState().updatePin(node.id, pin, { path });
+    pinRows.set(`${node.id}/${pin}`, { path, row: row.path.join('/'), epoch: record.epoch });
+    setPinnedTick(n => n + 1);
+  };
 
   const trailer = record.trailer;
   let empty: string | null = null;
@@ -234,9 +372,33 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
             top={tree.top}
             selected={tree.selected}
             onTop={tree.setTop}
+            pinned={isPinned}
             onSelect={tree.select}
             onToggle={tree.toggleRow}
-          />
+            onPin={onPin}
+            onDropPin={onDropPin}
+          >
+            {missing.length > 0 && (
+              <div className={pinStyles.missing} data-bm-tree-missing>
+                {missing.map(p => (
+                  <span
+                    key={p.id}
+                    className={pinStyles.missingPin}
+                    draggable
+                    data-bm-missing-pin={p.id}
+                    onMouseDown={e => e.stopPropagation()}
+                    onDragStart={e => {
+                      e.dataTransfer.setData(PIN_DRAG, p.id);
+                      e.dataTransfer.effectAllowed = 'move';
+                    }}
+                    title={t('tools.bitsmixer.nodes.tree.pins.dragHint')}
+                  >
+                    {p.name}
+                  </span>
+                ))}
+              </div>
+            )}
+          </TreeView>
         )}
         <div className={treeStyles.footer} style={{ height: FOOTER_HEIGHT }}>
           {path ? (
@@ -272,12 +434,70 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
             <span className={treeStyles.quiet}>{t('tools.bitsmixer.nodes.tree.noSelection')}</span>
           )}
         </div>
+        {ask && (
+          <div
+            className={pinStyles.ask}
+            style={{ left: 40, top: Math.min(ask.y, node.height - 90) }}
+            data-bm-pin-ask
+            tabIndex={-1}
+            ref={el => el?.focus({ preventScroll: true })}
+            onMouseDown={e => e.stopPropagation()}
+            onKeyDown={e => {
+              e.stopPropagation();
+              if (e.key === 'Escape') setAsk(null);
+              if (e.key === 'Enter' && !ask.loading) {
+                const path = ask.preselect === 'key' && ask.byKey ? ask.byKey : ask.position;
+                addPin(path, ask.steps, ask.item, ask.row);
+              }
+            }}
+            onBlur={e => {
+              if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setAsk(null);
+            }}
+          >
+            <span className={pinStyles.askTitle}>
+              {t('tools.bitsmixer.nodes.tree.pins.askTitle')}
+            </span>
+            <button
+              type="button"
+              className={cc([
+                pinStyles.askOption,
+                ask.preselect === 'position' && pinStyles.askPreselected,
+              ])}
+              data-bm-pin-by="position"
+              onClick={() => addPin(ask.position, ask.steps, ask.item, ask.row)}
+            >
+              {t('tools.bitsmixer.nodes.tree.pins.byPosition')}
+              <code>{ask.position}</code>
+            </button>
+            <button
+              type="button"
+              className={cc([
+                pinStyles.askOption,
+                ask.preselect === 'key' && pinStyles.askPreselected,
+              ])}
+              data-bm-pin-by="key"
+              disabled={!ask.byKey}
+              onClick={() => ask.byKey && addPin(ask.byKey, ask.steps, ask.item, ask.row)}
+            >
+              {t('tools.bitsmixer.nodes.tree.pins.byKey')}
+              <code>
+                {ask.loading ? '…' : (ask.byKey ?? t('tools.bitsmixer.nodes.tree.pins.noKey'))}
+              </code>
+            </button>
+          </div>
+        )}
         <span
           className={styles.resize}
           title={t('tools.bitsmixer.nodes.tree.resize')}
           onMouseDown={onResizeDown}
         />
       </div>
+      <PinsSection
+        tree={node.id}
+        pins={node.pins}
+        hasInput={!!trailer && empty === null}
+        anchors={anchorRefs}
+      />
     </BmNodeFrame>
   );
 }

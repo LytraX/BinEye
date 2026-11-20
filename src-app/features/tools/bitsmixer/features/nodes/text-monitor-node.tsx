@@ -32,6 +32,7 @@ import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/p
 import type { TranslationKey } from '@i18n';
 import { errorText } from '@/bitsmixer/engine/ops';
 import { runtime } from '@/bitsmixer/engine/runtime';
+import { engineEndOf } from '@/bitsmixer/engine/graph-glue';
 import { EncodingPicker } from '@/bitsmixer/features/encoding-picker/encoding-picker';
 import { HEX_FONT } from '@/bitsmixer/features/hex/hex-render';
 import { parseOffset, ROWS_PER_WINDOW } from '@/bitsmixer/features/hex/hex-windows';
@@ -98,8 +99,14 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
   const sourceTitle = useSheetStore(s =>
     source ? nodeTitle(s.nodes.find(n => n.id === source)) : ''
   );
-  const sourceResult = useEngineStore(s => (source ? s.results[source] : undefined));
-  const sourceCancelled = useEngineStore(s => (source ? s.cancelled[source] === true : false));
+  // Where its value is in the engine: a Tree monitor's pin is a hidden op (task 120)
+  const engineSource = useSheetStore(s =>
+    edge ? engineEndOf(s, { node: edge.from.node, port: edge.from.port }).node : null
+  );
+  const sourceResult = useEngineStore(s => (engineSource ? s.results[engineSource] : undefined));
+  const sourceCancelled = useEngineStore(s =>
+    engineSource ? s.cancelled[engineSource] === true : false
+  );
   const noInput = useSheetStore(s => missingInput(s, node.id) !== null);
   const enc: TextEncoding = encodingOrDefault(sourceIsText ? 'utf-8' : node.encoding);
 
@@ -117,7 +124,7 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
     [anchor.block]
   );
   const active = source !== null && !noInput;
-  const windows = useHexWindows(active ? source : null, view);
+  const windows = useHexWindows(active ? engineSource : null, view);
   const extent = windows.shownExtent;
   const size = windows.shownSize;
   const lastBlock = Math.max(0, Math.ceil(extent / BLOCK) - 1);
@@ -267,11 +274,13 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
         : extent;
     if (to - from > COPY_MAX || to <= from) return;
     const client = await runtime.ensureClient();
-    const w = await client.request(source, undefined, from, to - from, { priority: 10 }).result;
+    const w = await client.request(engineSource ?? source, undefined, from, to - from, {
+      priority: 10,
+    }).result;
     await navigator.clipboard.writeText(replacedText(enc.decode(w.bytes)));
     setCopied(true);
     setTimeout(() => setCopied(false), 1200);
-  }, [source, selection, extent, enc]);
+  }, [source, engineSource, selection, extent, enc]);
 
   const selectAll = useCallback(() => setSelection({ from: 0, to: extent }), [extent]);
 

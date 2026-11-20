@@ -1,0 +1,197 @@
+/**
+ * The Tree monitor's pins (UI.md, "Pins"): what a pin's row says, from its hidden op's strip (the
+ * engine's `parse.path.<type>`), and the path a click writes. Pure.
+ *
+ * The states (no pin is ever removed by itself; its wires stay in every state):
+ * - value: the path finds one item of the pin's type; the port gives it;
+ * - notFound ("not in this data"): the path finds nothing;
+ * - noData: no input, or the parse failed (an error from upstream, or not a record);
+ * - wrongKind: the item doesn't fit the pin's type (a number too wide, past binary64);
+ * - several: a filter finds more than one, and the pin doesn't take the first;
+ * - pending: the engine hasn't answered yet.
+ */
+import {
+  friendlyPath,
+  isContainer,
+  type ItemKind,
+  type PathStep,
+  type RecordItem,
+} from '@shared/bitsmixer/record/record';
+import type { StripResult } from '@/bitsmixer/stores/engine-store';
+import type { PinType } from '@/bitsmixer/stores/types';
+
+export type PinState =
+  | 'value'
+  | 'notFound'
+  | 'noData'
+  | 'wrongKind'
+  | 'several'
+  | 'syntax'
+  | 'pending';
+
+export interface PinStatus {
+  state: PinState;
+  /** The engine's error, for its words */
+  error?: { key: string; values: Record<string, string>; node?: string };
+}
+
+/** A pin's state from its hidden op's strip; `hasInput`: the monitor has a record wired in */
+export function pinStatus(
+  result: StripResult | undefined,
+  hasInput: boolean,
+  pinNode: string
+): PinStatus {
+  if (!hasInput) return { state: 'noData' };
+  if (!result) return { state: 'pending' };
+  const e = result.error;
+  if (!e) return { state: 'value' };
+  // An error of another node (the parse failed upstream) is no data
+  if (e.node && e.node !== pinNode) return { state: 'noData', error: e };
+  const name = e.key.slice(e.key.lastIndexOf('.') + 1);
+  if (name === 'notFound') return { state: 'notFound', error: e };
+  if (name === 'severalMatches') return { state: 'several', error: e };
+  if (name === 'notRecord' || e.key.startsWith('engine.')) return { state: 'noData', error: e };
+  if (name.startsWith('path')) return { state: 'syntax', error: e };
+  return { state: 'wrongKind', error: e };
+}
+
+/** The type a pin starts with, from its item's kind */
+export function typeOfKind(kind: ItemKind): PinType {
+  switch (kind) {
+    case 'string':
+      return 'text';
+    case 'number':
+      return 'number';
+    case 'true':
+    case 'false':
+      return 'bool';
+    case 'object':
+    case 'array':
+      return 'record';
+    default:
+      // null fits no type but its own bytes
+      return 'bytes';
+  }
+}
+
+/**
+ * A number value's text (ENGINE.md, "The number value"): 4 bytes of head (kind, signed, width),
+ * then the width's bytes, little-endian
+ */
+export function numberText(b: Uint8Array): string | null {
+  if (b.byteLength < 4) return null;
+  const width = b[2] | (b[3] << 8);
+  if (b.byteLength < 4 + width / 8) return null;
+  const body = b.subarray(4, 4 + width / 8);
+  if (b[0] === 1) {
+    if (width !== 64) return null;
+    return String(new DataView(body.buffer, body.byteOffset, 8).getFloat64(0, true));
+  }
+  let v = 0n;
+  for (let i = body.byteLength - 1; i >= 0; i--) v = (v << 8n) | BigInt(body[i]);
+  if (b[1] === 1 && body.byteLength && body[body.byteLength - 1] & 0x80) v -= 1n << BigInt(width);
+  return v.toString();
+}
+
+/** The width a number value has, for its chip ("u8", "i32", "binary64") */
+export function numberWidth(b: Uint8Array): string | null {
+  if (b.byteLength < 4) return null;
+  const width = b[2] | (b[3] << 8);
+  if (b[0] === 1) return 'binary64';
+  return `${b[1] === 1 ? 'i' : 'u'}${width}`;
+}
+
+const utf8 = new TextDecoder();
+
+/** What a pin's row shows of its value: the strip's head, as its type reads */
+export function pinPreview(type: PinType, result: StripResult | undefined): string {
+  if (!result || result.error) return '';
+  const head = result.head;
+  switch (type) {
+    case 'text': {
+      const t = utf8.decode(head.subarray(0, 64)).replace(/\n/g, '⏎').replace(/\t/g, '→');
+      return `"${t}${result.size !== null && result.size > 64 ? '…' : '"'}`;
+    }
+    case 'number':
+      return numberText(head) ?? '';
+    case 'bool':
+      return head[0] === 1 ? 'true' : head[0] === 0 ? 'false' : '';
+    case 'record': {
+      const t = utf8.decode(head.subarray(0, 48)).replace(/\s+/g, ' ');
+      return t + (result.size !== null && result.size > 48 ? '…' : '');
+    }
+    case 'bytes': {
+      const t = utf8.decode(head.subarray(0, 48)).replace(/\s+/g, ' ');
+      return t + ((result.size ?? 0) > 48 ? '…' : '');
+    }
+  }
+}
+
+/** The names a key match looks for first: an id, then a name (UI.md, "Pins: arrays") */
+const KEY_NAMES = [
+  'id',
+  '_id',
+  'ID',
+  'Id',
+  'uuid',
+  'guid',
+  'key',
+  'code',
+  'slug',
+  'name',
+  'title',
+  'username',
+  'login',
+  'email',
+];
+
+/** Whether a member's name can be a key (one of KEY_NAMES, or ending in Id or _id) */
+export function keyRank(name: string): number {
+  const i = KEY_NAMES.indexOf(name);
+  if (i >= 0) return i;
+  if (/(Id|_id|ID)$/.test(name)) return KEY_NAMES.length;
+  return -1;
+}
+
+/** RFC 9535 2.5.1.1: a name a filter's query can write with a dot */
+const SHORTHAND = /^[A-Za-z_\u0080-퟿-\u{10FFFF}][A-Za-z0-9_\u0080-퟿-\u{10FFFF}]*$/u;
+
+/** A filter that finds an array's item by a member: `[?@.id==42]`, `[?@['a b']=="x"]` */
+export function keyFilter(name: string, rawValue: string): string {
+  const q = SHORTHAND.test(name) ? `@.${name}` : `@[${JSON.stringify(name)}]`;
+  return `[?${q}==${rawValue}]`;
+}
+
+/**
+ * The paths a click on a row can make: by position always; by key when the last array step's item
+ * is an object with a key member (`key`: its name and raw value as written)
+ */
+export function pinPaths(
+  steps: readonly PathStep[],
+  key: { at: number; name: string; raw: string } | null
+): { position: string; byKey: string | null } {
+  const position = friendlyPath(steps);
+  if (!key) return { position, byKey: null };
+  const before = friendlyPath(steps.slice(0, key.at));
+  const after = friendlyPath(steps.slice(key.at + 1)).slice(1);
+  return { position, byKey: before + keyFilter(key.name, key.raw) + after };
+}
+
+/** A pin's first name: its last name, or `<parent>[k]` for an array's item */
+export function pinName(steps: readonly PathStep[]): string {
+  const last = steps[steps.length - 1];
+  if (!last) return '$';
+  if ('name' in last) return last.name;
+  const prev = steps[steps.length - 2];
+  return `${prev && 'name' in prev ? prev.name : ''}[${last.index}]`;
+}
+
+/** The step of the last array on a path, and that array's item there */
+export function lastArrayStep(steps: readonly PathStep[]): number {
+  for (let i = steps.length - 1; i >= 0; i--) if ('index' in steps[i]) return i;
+  return -1;
+}
+
+export function isScalarKey(it: RecordItem): boolean {
+  return !isContainer(it) && (it.kind === 'string' || it.kind === 'number');
+}

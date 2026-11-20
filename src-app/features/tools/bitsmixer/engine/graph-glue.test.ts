@@ -215,3 +215,79 @@ describe('diffGraphs', () => {
     expect(applied).toEqual(next);
   });
 });
+
+describe('a Tree monitor’s pins (task 120)', () => {
+  const PARSE = 'parse.json.parse';
+  function trees(): BmSheet {
+    return {
+      nodes: [
+        { id: 'f', x: 0, y: 0, kind: 'file', source: 's1' },
+        { id: 'p', x: 0, y: 0, kind: 'op', op: PARSE, params: {} },
+        {
+          id: 't',
+          x: 0,
+          y: 0,
+          kind: 'monitor.tree',
+          width: 1,
+          height: 1,
+          pins: [
+            { id: 'p1', name: 'name', path: '$.a', type: 'text' },
+            { id: 'p2', name: 'sub', path: '$.b', type: 'record', first: true },
+          ],
+        },
+        // A second monitor on the first's record pin
+        {
+          id: 't2',
+          x: 0,
+          y: 0,
+          kind: 'monitor.tree',
+          width: 1,
+          height: 1,
+          pins: [{ id: 'p1', name: 'x', path: '$.x', type: 'number' }],
+        },
+        { id: 'enc', x: 0, y: 0, kind: 'op', op: 'text.encoding.encode', params: {} },
+        { id: 'tv', x: 0, y: 0, kind: 'monitor.text', width: 1, height: 1, encoding: 'utf-8' },
+      ],
+      edges: [
+        { from: { node: 'f', port: 'out' }, to: { node: 'p', port: 'in' } },
+        { from: { node: 'p', port: 'out' }, to: { node: 't', port: 'in' } },
+        { from: { node: 't', port: 'p2' }, to: { node: 't2', port: 'in' } },
+        { from: { node: 't', port: 'p1' }, to: { node: 'enc', port: 'in' } },
+        { from: { node: 't', port: 'p1' }, to: { node: 'tv', port: 'in' } },
+      ],
+    };
+  }
+
+  it('adds a hidden op per pin, wired from the record; a pin’s wires are its op’s', () => {
+    const g = project(trees(), id => (id ? (VALUES[id] ?? null) : null), {});
+    expect(g.nodes['t~pin~p1']).toMatchObject({ op: 'parse.path.text', params: { path: '$.a' } });
+    expect(g.nodes['t~pin~p2']).toMatchObject({
+      op: 'parse.path.record',
+      params: { path: '$.b', first: true },
+    });
+    // A monitor on a record pin has pins of its own
+    expect(g.nodes['t2~pin~p1']).toMatchObject({ op: 'parse.path.number' });
+    expect(g.wires).toContainEqual({ from: 'p.out', to: 't~pin~p1.in' });
+    expect(g.wires).toContainEqual({ from: 't~pin~p2.out', to: 't2~pin~p1.in' });
+    expect(g.wires).toContainEqual({ from: 't~pin~p1.out', to: 'enc.in' });
+    // A text monitor on a pin: its line index reads the pin's op
+    expect(g.wires).toContainEqual({ from: 't~pin~p1.out', to: 'tv~lines.in' });
+    expect(g.nodes.t).toBeUndefined();
+    expect(isHiddenNode('t~pin~p1')).toBe(true);
+  });
+
+  it('has no pins while nothing is wired in, and checks a draft path', () => {
+    const s = trees();
+    s.edges = s.edges.filter(e => e.to.node !== 't');
+    const g = project(s, id => (id ? (VALUES[id] ?? null) : null), {
+      t: { pin: 'p1', text: '$.users[?@.id==' },
+    });
+    expect(g.nodes['t~pin~p1']).toBeUndefined();
+    expect(g.nodes['t2~pin~p1']).toBeUndefined();
+    expect((g.wires ?? []).some(w => w.to === 'enc.in')).toBe(false);
+    expect(g.nodes['t~check']).toMatchObject({
+      op: 'parse.path.check',
+      params: { path: '$.users[?@.id==' },
+    });
+  });
+});

@@ -27,6 +27,7 @@ import { useHexWindows } from '@/bitsmixer/features/hex/use-hex-windows';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { missingInput } from '@/bitsmixer/stores/ports';
+import { engineEndOf } from '@/bitsmixer/engine/graph-glue';
 import {
   HEX_MONITOR_MIN_SIZE,
   MONITOR_IN,
@@ -51,8 +52,15 @@ function HexMonitorComponent(props: BmNodeProps<HexMonitorModel>) {
   const sourceTitle = useSheetStore(s =>
     source ? nodeTitle(s.nodes.find(n => n.id === source)) : ''
   );
-  const sourceResult = useEngineStore(s => (source ? s.results[source] : undefined));
-  const sourceCancelled = useEngineStore(s => (source ? s.cancelled[source] === true : false));
+  // Where its value is in the engine: a Tree monitor's pin is a hidden op (task 120)
+  const engineSource = useSheetStore(s => {
+    const e = s.edges.find(x => x.to.node === node.id && x.to.port === MONITOR_IN);
+    return e ? engineEndOf(s, e.from).node : null;
+  });
+  const sourceResult = useEngineStore(s => (engineSource ? s.results[engineSource] : undefined));
+  const sourceCancelled = useEngineStore(s =>
+    engineSource ? s.cancelled[engineSource] === true : false
+  );
   const noInput = useSheetStore(s => missingInput(s, node.id) !== null);
 
   const viewHeight = node.height - BAR_HEIGHT;
@@ -62,7 +70,7 @@ function HexMonitorComponent(props: BmNodeProps<HexMonitorModel>) {
   const { openEditPopper, closeEditPopper } = useEditPopper();
   const [hovered, setHovered] = useState<number | null>(null);
   const view = useMemo(() => ({ firstRow, rows }), [firstRow, rows]);
-  const windows = useHexWindows(noInput ? null : source, view);
+  const windows = useHexWindows(noInput ? null : engineSource, view);
   const bytes = windows.shownExtent;
   const totalRows = rowCount(bytes);
   const shownFirst = clampFirstRow(firstRow, rows, totalRows);

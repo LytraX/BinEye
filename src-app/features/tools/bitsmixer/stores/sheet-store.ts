@@ -33,6 +33,7 @@ import {
   TREE_MONITOR_DEFAULT_SIZE,
   TREE_MONITOR_MIN_SIZE,
   INPUT_MIN_SIZE,
+  type TreePin,
 } from './types';
 
 export interface Viewport {
@@ -90,6 +91,14 @@ export interface SheetState extends BmSheet {
   setBytesForm(id: string, param: string, form: BytesForm): void;
   /** A text monitor's decoding (an encoding's id): what it shows, never the value */
   setMonitorEncoding(id: string, encoding: string): void;
+  /**
+   * A Tree monitor's pins (task 120): add one (its id made here, `p1`, `p2`, ... never reused in
+   * the node), change one (its path, name, type, first: its port id and wires stay), remove one
+   * (its wires go with it)
+   */
+  addPin(tree: string, pin: Omit<TreePin, 'id'>): string;
+  updatePin(tree: string, pin: string, patch: Partial<Omit<TreePin, 'id'>>): void;
+  removePin(tree: string, pin: string): void;
   /** A number parameter's base, kept in the node's forms: "hex" for 16, nothing for 10 */
   setNumberBase(id: string, param: string, base: 10 | 16): void;
   setAdvanced(id: string, shown: boolean): void;
@@ -244,6 +253,40 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
       nodes: mapNode(s.nodes, id, n =>
         n.kind === 'op' ? { ...n, params: withParam(specOf(n.op), n.params, param, value) } : n
       ),
+    }));
+  },
+
+  addPin(tree, pin) {
+    const node = get().nodes.find(n => n.id === tree);
+    if (node?.kind !== 'monitor.tree') return '';
+    const used = new Set(node.pins.map(p => p.id));
+    let k = node.pins.length + 1;
+    while (used.has(`p${k}`)) k++;
+    const id = `p${k}`;
+    set(s => ({
+      nodes: mapNode(s.nodes, tree, n =>
+        n.kind === 'monitor.tree' ? { ...n, pins: [...n.pins, { id, ...pin }] } : n
+      ),
+    }));
+    return id;
+  },
+
+  updatePin(tree, pin, patch) {
+    set(s => ({
+      nodes: mapNode(s.nodes, tree, n =>
+        n.kind === 'monitor.tree'
+          ? { ...n, pins: n.pins.map(p => (p.id === pin ? { ...p, ...patch } : p)) }
+          : n
+      ),
+    }));
+  },
+
+  removePin(tree, pin) {
+    set(s => ({
+      nodes: mapNode(s.nodes, tree, n =>
+        n.kind === 'monitor.tree' ? { ...n, pins: n.pins.filter(p => p.id !== pin) } : n
+      ),
+      edges: s.edges.filter(e => !(e.from.node === tree && e.from.port === pin)),
     }));
   },
 
