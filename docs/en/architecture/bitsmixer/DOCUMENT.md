@@ -162,6 +162,32 @@ Schema and codec: `src-shared/typescript/format/bitsmixer/` (zod/mini, no app im
 }
 ```
 
+- **The sheets** (task 119): `sheets` holds every sheet of the document, in the tabs' order; each
+  has its own `id` (`sheet-<n>`), `displayName`, viewport (`zoom`, `pan`), nodes and edges. Node
+  ids are a sheet's own: two sheets may both have an `n1`. No edge goes from one sheet to another.
+  The app reads and writes every sheet; a sheet closed is gone from the next write. Each sheet's
+  unknown fields are kept from the sheet of the same id. A document from before task 119 has one
+  sheet and opens as it did; it needs no migration.
+- **`activeSheet`** (task 119, optional): the id of the sheet shown when the document opens.
+
+  ```jsonc
+  { "tool": "bitsmixer", "version": 1, "id": "doc-7f2c…",
+    "sheets": [{ "id": "sheet-1", "displayName": "AES", … }, { "id": "sheet-2", "displayName": "Greek", … }],
+    "activeSheet": "sheet-2", "sources": [ … ] }
+  ```
+
+  - **Written** when the sheet shown isn't the first, or the file had the field: a document
+    showing its first sheet is written as before 119. Showing another tab is a change of the
+    document (its `*`), as a pan is.
+  - **Read:** a string naming one of the sheets; anything else (absent, another type, an id no
+    sheet has) shows the first sheet. It isn't checked by the schema, so a wrong value never fails
+    a document.
+  - **An older reader** (before 119) keeps it as an unknown field, writes it back as it was, and
+    shows the first sheet; it keeps the sheets after the first too (below, "Versioning").
+- **Sources are the document's**, and a sheet's nodes name them by id: one source may be read by
+  nodes of several sheets, and it's stored once. **Closing a sheet** drops only the sources no
+  other sheet's node reads; a source another sheet uses stays, with its entry. A source no node of
+  any sheet reads goes from the next write, as a source whose last node is removed does.
 - **Node kinds:** `op` (any op), `source` (a File node; no `source` yet when no file is chosen),
   `input` (an Input node; `width` and `height`, task 114: the node's width and its field's greatest
   height in CSS px, absent for the defaults), `monitor` with `monitorType: "hex"`, and (task 118)
@@ -256,7 +282,8 @@ Schema and codec: `src-shared/typescript/format/bitsmixer/` (zod/mini, no app im
   (bitsmixer-sources.md 1.4): only `id` and `kind` are required; shown `unsupported-here` ("This
   needs a newer BinEye"); written back unchanged.
 - **Unknown fields are kept everywhere** (unlike Words): every object is read loose and written
-  back with its fields; the sheets after the first, which the app doesn't show yet, too.
+  back with its fields. Before task 119 the app showed only the first sheet and wrote the others
+  back as read; since 119 it shows and writes them all (`activeSheet`, above).
 - A node or source of a known kind with invalid fields fails the document (`invalidValue`, naming
   it).
 - The manifest's nesting is counted before parsing (`tooDeep` past 64), as the engine does.

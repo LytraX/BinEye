@@ -28,14 +28,16 @@ src-app/features/tools/bitsmixer/
     runtime.ts           the glue, the client's events, the result strips, cancel and run, restarts
   stores/
     types.ts             the sheet's nodes: op, file, input, monitor.hex, and opaque (unknown kinds)
-    sheet-store.ts       the sheet and its canvas state (zustand)
+    sheet-store.ts       the sheet shown and its canvas state (zustand)
+    sheets-store.ts      the document's sheets: the tabs, the active one, the others as left (task 119)
+    param-drafts.ts      the active sheet's parameter drafts: each one's problem and text
     source-store.ts      the sources: each one's reference, state and the engine's value for it
     engine-store.ts      what the engine says about each node: status, strip, cancelled
     doc-store.ts         the toolbar's state: the name, changes, a save under way, its message
     bm-settings.ts       the tool's settings (task 114 fix 1)
     ports.ts             each kind's ports, and which may connect
   features/
-    surface/             the document's toolbar over the picker and the sheet
+    surface/             the document's toolbar, the sheet tabs (sheet-strip.tsx), the picker and the sheet
     document/
       document.ts        the document: the working copy, Open, Save, Save As, New, the session
       manifest-glue.ts   the sheet and the sources as the manifest, and back
@@ -181,6 +183,60 @@ re-render), its result strip, whether the user cancelled it, when its run starte
 spill and the sheet's notice. Each node's parts (its status icon, its bar, its strip) read only
 their own entries.
 
+## Sheets (task 119)
+
+A document holds several sheets, each a tab, as Words' documents do (DOCUMENT.md, "The manifest").
+
+**The tabs** are Words' strip, shared: `src-app/ui/sheet-tabs/sheet-tabs.tsx` draws Words' tabs
+and BitsMixer's (`features/surface/sheet-strip.tsx`), as the file row is shared
+(`ui/file-toolbar`). BitsMixer's tabs are in its own colour (`tools.bitsmixer.sheet.accent`).
+- A click shows a sheet; a double-click renames it in the edit popper (an empty name is refused);
+  the `+` adds an empty sheet after the others and shows it.
+- New names are "Sheet N": N counts from the number of sheets there are plus one, skipping a name
+  taken (a document of "AES" and "Greek" adds "Sheet 3").
+- The `×` (on the active tab, and on a tab under the pointer) closes a sheet. A sheet with nodes
+  asks first, in the app's dialog ("Close Sheet 2? Its 3 nodes go with it."); Words' tabs don't
+  ask, so this is BitsMixer's own. An empty sheet closes at once. Closing the sheet shown shows
+  the one before it (after it, when it was the first).
+- The last sheet can't be closed: it has no `×`. The tabs aren't reordered by drag (Words' aren't).
+
+**The sheet states.** `sheet-store.ts` stays the sheet shown, and everything that draws or edits a
+node reads and changes it as before. `sheets-store.ts` holds the tabs in the document's order, the
+active sheet's id, and every other sheet as it was left (`held`): its nodes and edges, its
+viewport, its order of nodes (z), its next node id, and its parameters' drafts. A switch:
+1. the Input editors' waiting edits are committed (they're the sources', the document's);
+2. the canvas's viewport, if a commit of it is due, goes to the sheet shown (`onBeforeLoad`), so it
+   never lands on the next one;
+3. the sheet shown is held as it is, with its drafts;
+4. the chosen one is loaded into the sheet store (`load`, which counts a load: the nodes are drawn
+   afresh, as node ids repeat between sheets) with its drafts, and the canvas takes its viewport.
+
+So each sheet comes back with its viewport, its node sizes and its drafts. The drafts (a refused
+text in a field, task 118 fix 1) keep their text now (`param-drafts.ts`); a text field drawn again
+starts from it (`EdgeField`'s `initialDraft`). They aren't the document's: a reopen doesn't bring
+them back.
+
+**A hidden sheet computes nothing.** The engine has only the active sheet's graph: a switch is a
+`load` of the chosen sheet's graph (below, "The glue"); what the engine said about the nodes of the
+sheet before (statuses, strips, cancels) is forgotten. Its values stay in the engine's cache,
+which is keyed by content, so going back is mostly cache hits. Measured in Chrome Beta (task 119),
+from the click on the tab to the monitor drawn with the value, five rounds each:
+
+| Going back to | 100 % | 200 % |
+| --- | --- | --- |
+| AES-256-CBC (NIST vector), a hex monitor | 63 to 82 ms, median 69 | 59 to 78 ms, median 66 |
+| Decode text on a 10 MiB Windows-1253 value, a text monitor | 86 to 91 ms, median 89 | 74 to 86 ms, median 81 |
+
+One graph of every sheet (with ids prefixed by sheet) was turned down: every sheet's edits would
+reach the engine, and nothing is evaluated without a window asking for it anyway.
+
+**No wires between sheets.** Reuse across sheets is the chains' work (bitsmixer-nodes.md 2.6).
+
+**Sources are the document's**, not a sheet's: a source read by nodes of two sheets is one source.
+A source goes when no node of any sheet reads it any more: when its last node is removed, and when
+the last sheet that read it is closed. *Remove the link* takes the file from every sheet's File
+nodes that read it.
+
 ## The glue
 
 `graph-glue.ts` is pure and tested:
@@ -197,7 +253,8 @@ their own entries.
   wires in.
 
 `graph-sync.ts` sends them: `client.load` once (the first graph, often empty), then every change
-as edits, one at a time, in order. A change made while edits are under way is folded into the
+as edits, one at a time, in order. Another sheet shown (a tab, an Open) is a `load` again
+(`reload`): the edits of the graph before that still wait aren't sent. A change made while edits are under way is folded into the
 next diff, so a burst of typing sends the edits that still matter, not one per keystroke. It keeps
 `sent`, the graph the engine accepted. An edit the engine refuses (the sheet checks types and
 loops first, so it shouldn't) is logged, isn't sent again until the sheet changes, and leaves the

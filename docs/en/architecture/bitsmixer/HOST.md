@@ -108,6 +108,7 @@ path only for what the user chose; the host checks every one.
 
 | `op` | What |
 | --- | --- |
+| `page` | a page starts (task 119): what the page before it held goes (below, "A page's start") |
 | `open` | the user's document file (approved by the open or save dialog, the command line or the Finder's open event): its handle to the engine |
 | `work`, `workList`, `workMeta`, `workRemove` | the working copies in `<app data>/BinEye/bitsmixer/work/` (by document id only) and their notes; a note may name only an approved path |
 | `base`, `head`, `close`, `stat` | a file's folder; its first bytes (the app's Open); closing an engine file; a link's size and time |
@@ -122,6 +123,46 @@ and its file (`docPath`, empty for a document with no file): approvals belong to
 
 `Links.cpp` classifies paths (refused, network, plain), normalizes them, finds the real path and
 keeps the approvals (`approvals.json`, by document id); DOCUMENT.md, "Security".
+
+### A page's start (task 119)
+
+The engine and the host live as long as the app; a page doesn't. A reload of the page (the
+webview can reload it) leaves what the page before it opened: its containers in the engine, each
+reading its file through the engine's own handle (a duplicate of the host's), and the host's
+records of those files. A second open of a document file the host holds is answered with the same
+file id (no second handle: on Windows it would be a sharing violation). But once the host's record
+of a file is gone while the engine still holds it for writing (closed by a page while an older
+container still read it), the next open of that file fails: `CreateFile failed (32)`, and the
+sheet says it couldn't reopen it ("locked") until the app restarts.
+
+**The rule: a page's start gives up what the page before it held.** The page sends
+`__bmDocFile({ op: "page" })` once, at its document's start on the desktop, before it restores its
+session (`document.ts`). The host then:
+1. ends the engine, when that engine was ever given a file (the first page of a run, or a page
+   that opened nothing, keeps its engine and its cache);
+2. closes every handle it opened for it (documents, inputs, links), and forgets their ids;
+3. answers once the engine has ended, so the engine's `gone` event reaches the page before the
+   answer, never in the middle of the restore that follows. The next command starts a new engine.
+
+Approvals stay: they're the app run's (a path picked, handed over or saved to). Why not reuse the
+handles the host has instead: that's what it already does, and it isn't enough. The old page's
+containers stay open in the engine, so a later close of that file by the new page (a Save As
+elsewhere) drops the host's record while the engine still holds the file, and the next open fails
+the same way. Giving everything up at a page's start leaves nothing behind.
+
+The op is optional: a host from before 119 refuses it (`bad-command`) and the page goes on, and a
+page from before 119 never sends it. So the bindings' version isn't raised.
+
+The page has its part too: an *Open* of the document already open (the session's file reopened
+at the start, then the same file from the command line) gets the same file id for its new
+container, and closing the old container leaves that file open (`closeContainer`'s `keepFile`).
+Before 119 it closed it, which dropped the host's record while the new container read the file.
+
+Proven (task 119) on a Release build: Save As a document of three sheets, close the app, start it
+with the file as its argument, reload the page twice. Before: the first reload showed "couldn't
+reopen", `locked`, `CreateFile failed (32)`; the second an Untitled sheet (the working copy's own
+open failed the same way). After: the three sheets each time, the active one shown, the old
+engine ended about 7 ms after the host's kill.
 
 **`__bmReveal({ path, doc?, docPath? })`** (task 114 fix 1): *Show in folder*. The host asks its
 own `known` (above) first, and refuses any other path (`not-approved`): a page can't make it open
