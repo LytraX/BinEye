@@ -110,6 +110,33 @@ describe('a source in the File node', () => {
       )
     ).toBeNull();
   });
+
+  it('a text in an encoding this build lacks says which, and offers nothing to do', () => {
+    const v = sourceView(
+      {
+        ref: {
+          id: 's4',
+          kind: 'data',
+          kindVersion: 2,
+          mode: 'inline',
+          form: 'text',
+          encoding: 'shift_jis',
+          value: 'テキスト',
+        } as SourceRuntime['ref'],
+        state: 'unsupported-here',
+        value: null,
+        size: null,
+        detail: 'encoding',
+      },
+      facts
+    );
+    expect(v?.glyph).toBe('dimLink');
+    expect(v?.actions).toEqual([]);
+    expect(v?.lines[0]).toMatchObject({
+      key: 'unsupported.encoding',
+      values: { encoding: 'shift_jis' },
+    });
+  });
 });
 
 // Where a loaded file lives (task 114 fix 1): the popover's path, size, time, and its two actions

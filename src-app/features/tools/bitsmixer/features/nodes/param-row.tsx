@@ -20,6 +20,7 @@ import { STRIP_BYTES } from '@/bitsmixer/engine/runtime';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import type { BytesForm } from '@/bitsmixer/stores/types';
+import { EncodingPicker } from '@/bitsmixer/features/encoding-picker/encoding-picker';
 import { NumberParamField } from './number-param-field';
 import styles from './bm-node.module.scss';
 
@@ -157,6 +158,17 @@ const ParamRowComponent = forwardRef<HTMLDivElement, ParamRowProps>(function Par
       );
       break;
     }
+    case 'encoding':
+      control = (
+        <EncodingPicker
+          variant="field"
+          value={typeof value === 'string' ? value : 'utf-8'}
+          label={label}
+          disabled={wired}
+          onPick={setParam}
+        />
+      );
+      break;
     case 'number':
       control = (
         <NumberParamField

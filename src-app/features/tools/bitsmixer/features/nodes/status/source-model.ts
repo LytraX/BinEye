@@ -266,11 +266,20 @@ function sourceViewOf(s: SourceRuntime, f: SourceFacts): SourceView | null {
       return {
         glyph: 'dimLink',
         alert: false,
-        lines: [{ key: `unsupported.${why}`, values: { name, path: where } }],
+        lines: [
+          {
+            key: `unsupported.${why}`,
+            values: {
+              name,
+              path: where,
+              encoding: encodingIdOf(ref),
+            },
+          },
+        ],
         actions:
           why === 'pickAgain' || why === 'noPath' || why === 'otherPlatform'
             ? [f.host === 'vscode' ? 'locate' : 'pickAgain', 'removeLink']
-            : why === 'newer'
+            : why === 'newer' || why === 'encoding'
               ? []
               : ['removeLink'],
       };
@@ -335,4 +344,10 @@ export function sheetLine(
     return ref.kind === 'file' && ref.mode === 'linked';
   });
   return { kind: 'attention', count: attention.length, linkedOnly };
+}
+
+/** A data source's text encoding id, for the line that says this build lacks it */
+function encodingIdOf(ref: object): string {
+  const id = (ref as { encoding?: unknown }).encoding;
+  return typeof id === 'string' ? id : '';
 }

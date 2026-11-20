@@ -44,6 +44,7 @@ import {
   type ManifestReadError,
   type SourceDoc,
 } from '@shared/format/bitsmixer';
+import { encodingOf } from '@shared/bitsmixer/encodings/encodings';
 import type { BmAsk, BmInit } from '@shared/bitsmixer/vscode/protocol';
 import { hostStorage } from '@utils/store/host-storage';
 import { isVSCode } from '@utils/system';
@@ -394,7 +395,17 @@ class Documents {
       // Typed bytes go to the engine as hex, whatever the text's encoding
       const bytes = inlineBytes(ref);
       if (!bytes) {
-        return { ref, state: 'unsupported-here', value: null, size: null, detail: 'newer' };
+        // A text in an encoding this build doesn't have (a newer document's): said in words, with
+        // the encoding's id; never read as another encoding
+        const id = (ref as { encoding?: unknown }).encoding;
+        const unknown = ref.form === 'text' && typeof id === 'string' && !encodingOf(id);
+        return {
+          ref,
+          state: 'unsupported-here',
+          value: null,
+          size: null,
+          detail: unknown ? 'encoding' : 'newer',
+        };
       }
       return { ref, state: 'ready', value: { hex: bytesToHex(bytes) }, size: bytes.length };
     }

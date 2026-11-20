@@ -50,9 +50,10 @@ src-app/features/tools/bitsmixer/
                          input node, the opaque node, the hex monitor, the result strip, the status
                          icon and the source status (status/)
     input-editor/        the Input node's editor (task 114): the field, the hex editor, the text
-                         area, the encoding chip and its menu; the bytes it holds (a piece table),
+                         area, the encoding chip (the encoding control); the bytes it holds (a piece table),
                          its editing model, paste and copy, the value's manifest form (all four
                          pure and tested)
+    encoding-picker/     the encoding control (task 118): the trigger, the panel, its search (pure)
     hex/                 the hex monitor's windows (pure), the hook that reads them, the canvas
                          view, and the rows' renderer the view and the Input's hex editor share
     picker/              the picker and its search (pure)
@@ -66,8 +67,9 @@ src-app/ui/controls/
   bytes-field/           the bytes field (new) and its logic
   edge-frame/            the edge (task 114 fix 1): Words' number input's frame, its chip pill and
                          its corner button, shared by the number input and the Input field
-src-shared/typescript/bitsmixer/encodings/   text encodings at the edges (task 114: the Input's
-                         Text mode; later the text monitor and the Decode and Encode text ops)
+src-shared/typescript/bitsmixer/encodings/   text encodings at the edges: the Input's Text mode, the
+                         text monitor; the same table as the engine's Decode and Encode text
+                         (generated, ENGINE.md "Text encodings")
 scripts/bitsmixer/vite-plugin-bitsmixer.mjs   the build's virtual modules (below)
 ```
 
@@ -259,10 +261,34 @@ The controls, by the spec's `control` (4.2):
 | `toggle` | `bool` | Joy `Checkbox`, as the calculator's option rows |
 | `stepper` | small `int` | `AmountStepper` (`ui/controls/amount-stepper/`) with the range beside it |
 | `bytes` | `bytes` | `BytesField` (`ui/controls/bytes-field/`, new): the value as hex in 4-byte groups (or text) in the compact number's look, a form chip (HEX, TEXT) and a length chip, red when the spec's `len` constraint fails; a click edits it in the edit popper, in its form |
+| `encoding` | `encoding` | `EncodingPicker` (`features/encoding-picker/`, task 118): "The encoding control" below |
 | `number` | wide `int`, `number` (an offset, a size, a seed) | `NumberParamField` (`features/nodes/number-param-field.tsx`, task 116 fix 1): Words' `CompactNumberInput` at a row's width (168 px), without the width chip and the bit strip; its BASE chip a toggle between 10 and 16, kept in the node's `forms` (DOCUMENT.md); its sign chip only when the spec's `min` is negative. The value is a BigInt while it's edited, so it's exact; a value outside `min` and `max` is drawn red, with the range on hover, and isn't stored: the node keeps its last good value (`features/nodes/number-param.ts`). A wired number parameter (none yet) shows its stored value, locked |
 
 A control this build doesn't draw yet shows the value as text. An op the build doesn't know is the
 library's `UnknownNode`.
+
+#### The encoding control
+
+`features/encoding-picker/encoding-picker.tsx` (`bitsmixer-nodes.md` 4.2, the format picker's
+pattern): one crafted component, two triggers. In an op's row (`variant="field"`) it's the
+encoding's short name (`WIN-1253 ▾`) in the node's text, outlined on hover; on the Input's field
+(`variant="edge"`) it's a chip of the edge's pill (the Input's `encoding-chip.tsx` is this
+component). Both open the same panel, on a Popper over the canvas:
+
+- **a search field**, focused: every word must be in the name, the chip's name, the id or the
+  group (case, spaces and dashes ignored: `cp 866`, `UTF16`, `dos greek`); the arrows move through
+  the rows, Enter picks, the first match is the active row;
+- **the common encodings as chips** (UTF-8, UTF-16LE, Latin-1, Windows-1252, 1253, 1251), while
+  nothing is typed;
+- **the list**, every encoding of the table in its group (Unicode, ISO-8859, Windows, Mac, DOS,
+  KOI8): the name, and the short name beside it; the current one marked. The list scrolls itself,
+  never the page.
+
+It closes on a pick, on Escape (the focus back on the trigger) and on a press anywhere outside it
+and its trigger (114 fix 1's rule: the sheet keeps the focus where it was, so a close on blur
+isn't enough). An id the table doesn't have (a newer document's) shows as itself in the warning
+colour, its title saying so; it's never shown as another encoding. The search is
+`encoding-search.ts` (pure, tested); `encoding-chip.test.tsx` tests the panel's behaviour.
 
 **Validation** comes from the spec: a bytes parameter's length chip turns red as soon as the length
 is outside its constraint, before anything runs, and the engine's own error (`constraintLen`, with
@@ -348,10 +374,10 @@ encoding, characters it can't hold (in red, the frame too), a large edit past th
 waiting for its fold (task 115), and insert mode while typing in Hex (the caret is a bar then, not a
 box).
 
-**The encoding menu** opens the way the app's other menus do (Joy's `Dropdown`, the trigger from
-Base's `useMenuButton`): it closes on a pick, on Escape (the focus back on its chip) and on a
-press anywhere outside it. The sheet keeps the focus where it was when it's pressed, so the menu's
-own close on blur isn't enough: a press outside closes it too (`encoding-chip.tsx`, tested).
+**The encoding chip** is the encoding control ("The op node", "The encoding control"): it closes on
+a pick, on Escape (the focus back on its chip) and on a press anywhere outside it. The sheet keeps
+the focus where it was when it's pressed, so a close on blur isn't enough: a press outside closes
+it too (`encoding-chip.test.tsx`).
 
 #### Hex: a small hex editor (`hex-editor.tsx`, `hex-edit-model.ts`)
 
@@ -399,10 +425,9 @@ own close on blur isn't enough: a press outside closes it too (`encoding-chip.ts
 - A real textarea (for typing, an IME, the clipboard and the browser's undo of the text area), drawn
   as the hex editor is: its font, its 17 px rows, its padding, the field's frame; no browser look.
   Every change is the bytes of the text in the encoding.
-- **The encoding** is the chip after TEXT: UTF-8 (the default), UTF-16 LE, UTF-16 BE,
-  Latin-1 (ISO-8859-1). The table (`src-shared/typescript/bitsmixer/encodings/`) takes the code
-  pages of `bitsmixer-nodes.md` 1.1 as they come: a single-byte one is its 128 upper code points
-  (`singleByte`), and nothing else changes.
+- **The encoding** is the chip after TEXT: UTF-8 (the default), or any of the table's 40
+  (`src-shared/typescript/bitsmixer/encodings/`, generated with the engine's from the standards'
+  files: ENGINE.md, "Text encodings").
 - **Switching:** Text → Hex shows the same bytes. Hex → Text, when the bytes aren't valid in the
   encoding: the field shows the text it can read with each bad stretch as its bytes (`\xff`, in
   red), the line under it says how many, and the value doesn't change until the user types (a

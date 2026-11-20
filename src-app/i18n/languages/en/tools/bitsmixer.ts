@@ -27,6 +27,22 @@ export default {
       generate: 'Generate',
     },
   },
+  // The encoding control (bitsmixer-nodes.md 4.2): the Input's encoding chip and an op's encoding
+  // parameter
+  encoding: {
+    search: 'Search encodings',
+    common: 'Common encodings',
+    none: 'No encoding matches “{{query}}”',
+    unknown: '{{id}}: an encoding this BinEye doesn’t have',
+    groups: {
+      unicode: 'Unicode',
+      'iso-8859': 'ISO-8859',
+      windows: 'Windows',
+      mac: 'Mac',
+      dos: 'DOS',
+      koi8: 'KOI8',
+    },
+  },
   // A port's type, beside its row and in its glyph's tooltip
   types: {
     bytes: 'bytes',
@@ -196,6 +212,8 @@ export default {
       pickAgain:
         'This browser can’t open {{name}} again after a reload. Pick the file again, or open the sheet in the desktop app',
       newer: 'This needs a newer BinEye',
+      encoding:
+        'This text is in {{encoding}}, an encoding this BinEye doesn’t have: a newer BinEye reads it',
       device: 'A device path is never read: {{path}}',
       globalroot: 'A device path is never read: {{path}}',
       stream: 'A file’s alternate stream is never read: {{path}}',
