@@ -14,7 +14,13 @@
 import React, { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LuCheck, LuCopy, LuEye } from 'react-icons/lu';
-import { normalizedPath, type PathStep, type RecordItem } from '@shared/bitsmixer/record/record';
+import {
+  keyRange,
+  normalizedPath,
+  unescapeJson,
+  type PathStep,
+  type RecordItem,
+} from '@shared/bitsmixer/record/record';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
 import type { TranslationKey } from '@i18n';
@@ -25,6 +31,14 @@ import { keyChoice } from '@/bitsmixer/features/tree/pin-key';
 import { lastArrayStep, pinName, pinPaths, typeOfKind } from '@/bitsmixer/features/tree/pin-model';
 import { PIN_DRAG } from '@/bitsmixer/features/tree/pin-drag';
 import { PinsSection } from '@/bitsmixer/features/tree/pins-section';
+import {
+  COPY_MAX,
+  jsonText,
+  valueText,
+  writeClipboard,
+  type CopyWhat,
+} from '@/bitsmixer/features/tree/copy';
+import { CopyMenu, type CopyMenuAt } from '@/bitsmixer/features/tree/copy-menu';
 import { deepestPath } from '@/bitsmixer/features/tree/locate';
 import { useHighlight } from '@/bitsmixer/stores/highlight';
 import pinStyles from '@/bitsmixer/features/tree/pins.module.scss';
@@ -188,6 +202,49 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
       setCopied(true);
       setTimeout(() => setCopied(false), 1200);
     });
+  };
+
+  // ---- copying a row (task 120 fix 1): its value, its JSON, its key, its path ----
+  const [copyNote, setCopyNote] = useState<string | null>(null);
+  const noteTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const note = (text: string) => {
+    setCopyNote(text);
+    if (noteTimer.current) clearTimeout(noteTimer.current);
+    noteTimer.current = setTimeout(() => setCopyNote(null), 2500);
+  };
+  useEffect(
+    () => () => {
+      if (noteTimer.current) clearTimeout(noteTimer.current);
+    },
+    []
+  );
+  const [menu, setMenu] = useState<{ at: CopyMenuAt; path: number[]; item: RecordItem } | null>(
+    null
+  );
+  const copyRow = async (rowPath: readonly number[], item: RecordItem, what: CopyWhat) => {
+    let text: string | null = null;
+    if (what === 'path') {
+      const s = stepsOf(record, tree.root, rowPath);
+      text = s ? normalizedPath(s.steps) : null;
+    } else if (what === 'key') {
+      const k = keyRange(item);
+      if (!k) return;
+      if (k.length > COPY_MAX) {
+        note(t('tools.bitsmixer.nodes.tree.copy.tooLarge', { max: formatSize(COPY_MAX) }));
+        return;
+      }
+      text = unescapeJson(await record.read(k.offset, k.length), true);
+    } else {
+      if (item.length > COPY_MAX) {
+        note(t('tools.bitsmixer.nodes.tree.copy.tooLarge', { max: formatSize(COPY_MAX) }));
+        return;
+      }
+      const bytes = await record.read(item.offset, item.length);
+      text = what === 'json' ? jsonText(bytes) : valueText(bytes);
+    }
+    if (text === null) return;
+    await writeClipboard(text);
+    note(t(`tools.bitsmixer.nodes.tree.copy.done.${what}`));
   };
 
   // The corner handle, as the other monitors'
@@ -418,6 +475,8 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
             onToggle={tree.toggleRow}
             onPin={onPin}
             onDropPin={onDropPin}
+            onCopy={(row, item) => void copyRow(row.path, item, 'value')}
+            onRowMenu={(row, item, at) => setMenu({ at, path: row.path, item })}
           >
             {missing.length > 0 && (
               <div className={pinStyles.missing} data-bm-tree-missing>
@@ -451,14 +510,20 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
               >
                 {path}
               </span>
-              {sel && (
-                <span className={treeStyles.range} data-bm-tree-range>
-                  <HoverHint hint={() => t('tools.bitsmixer.nodes.tree.rangeHint')} />
-                  {t('tools.bitsmixer.nodes.tree.range', {
-                    size: formatSize(sel.item.length),
-                    offset: `0x${sel.item.offset.toString(16).toUpperCase()}`,
-                  })}
+              {copyNote ? (
+                <span className={treeStyles.range} data-bm-copy-note>
+                  {copyNote}
                 </span>
+              ) : (
+                sel && (
+                  <span className={treeStyles.range} data-bm-tree-range>
+                    <HoverHint hint={() => t('tools.bitsmixer.nodes.tree.rangeHint')} />
+                    {t('tools.bitsmixer.nodes.tree.range', {
+                      size: formatSize(sel.item.length),
+                      offset: `0x${sel.item.offset.toString(16).toUpperCase()}`,
+                    })}
+                  </span>
+                )
               )}
               <button
                 type="button"
@@ -527,6 +592,15 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
             </button>
           </div>
         )}
+        <CopyMenu
+          at={menu?.at ?? null}
+          hasKey={!!menu && menu.item.keyLength > 0}
+          onClose={() => setMenu(null)}
+          onPick={what => {
+            if (menu) void copyRow(menu.path, menu.item, what);
+            setMenu(null);
+          }}
+        />
         <span
           className={styles.resize}
           title={t('tools.bitsmixer.nodes.tree.resize')}

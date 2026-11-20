@@ -163,6 +163,42 @@
   color: var(--joy-palette-neutral-300);
 }
 
+// A copy note in place of the value's start for a moment (task 120 fix 1)
+.previewNote {
+  color: var(--joy-palette-text-tertiary);
+  font-family: inherit;
+}
+
+// The copy button beside the value: shown on the row's hover (and while it's focused)
+.copy {
+  position: relative;
+  flex: none;
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--joy-palette-neutral-400);
+  font-size: 12px;
+  cursor: pointer;
+  opacity: 0;
+
+  .row:hover &:not(:disabled),
+  &:focus-visible {
+    opacity: 1;
+  }
+
+  &:hover {
+    background-color: var(--joy-palette-neutral-800);
+    color: var(--joy-palette-neutral-100);
+  }
+}
+
 .typeWrap {
   position: relative;
   flex: none;

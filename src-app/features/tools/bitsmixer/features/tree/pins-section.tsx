@@ -4,12 +4,15 @@
  * hover), its name (double-click to rename), its path (edited in place, checked by the engine's
  * parser as it's typed), its value's start, its type's chip, and its port at the right edge.
  * A pin that finds nothing can be dragged onto a row of the tree: it points there, with its id,
- * port and wires.
+ * port and wires. A copy button beside the value (on hover) copies it; a right-click opens the
+ * copy menu (task 120 fix 1: features/tree/copy.ts).
  */
 import React, { memo, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  LuCheck,
   LuCircleDashed,
+  LuCopy,
   LuLayers,
   LuLoaderCircle,
   LuSearchX,
@@ -25,6 +28,17 @@ import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import type { PinType, TreePin } from '@/bitsmixer/stores/types';
 import { numberWidth, pinPreview, pinStatus, type PinStatus } from './pin-model';
 import { usePathCheck } from './use-path-check';
+import {
+  COPY_MAX,
+  jsonText,
+  lastName,
+  pinItemBytes,
+  valueText,
+  writeClipboard,
+  type CopyWhat,
+} from './copy';
+import { CopyMenu, type CopyMenuAt } from './copy-menu';
+import { formatSize } from '@/bitsmixer/utils/format';
 import styles from './pins.module.scss';
 
 export const PIN_ROW_HEIGHT = 28;
@@ -205,6 +219,40 @@ function PinRowComponent({ tree, pin, hasInput, anchorRef }: PinRowProps) {
   const status = pinStatus(result, hasInput, node);
   const [renaming, setRenaming] = useState(false);
   const missing = status.state === 'notFound';
+  const [menu, setMenu] = useState<CopyMenuAt | null>(null);
+  const [note, setNote] = useState<{ text: string; done: boolean } | null>(null);
+  const noteTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (noteTimer.current) clearTimeout(noteTimer.current);
+    },
+    []
+  );
+  const show = (text: string, done: boolean) => {
+    setNote({ text, done });
+    if (noteTimer.current) clearTimeout(noteTimer.current);
+    noteTimer.current = setTimeout(() => setNote(null), 2500);
+  };
+  const copy = async (what: CopyWhat) => {
+    let text: string | null;
+    if (what === 'path') text = pin.path;
+    else if (what === 'key') text = lastName(pin.path);
+    else {
+      const got = await pinItemBytes(tree, pin.path, !!pin.first);
+      if ('tooLarge' in got) {
+        show(t('tools.bitsmixer.nodes.tree.copy.tooLarge', { max: formatSize(COPY_MAX) }), false);
+        return;
+      }
+      if ('error' in got) {
+        show(t('tools.bitsmixer.nodes.tree.copy.nothing'), false);
+        return;
+      }
+      text = what === 'json' ? jsonText(got.bytes) : valueText(got.bytes);
+    }
+    if (text === null) return;
+    await writeClipboard(text);
+    show(t(`tools.bitsmixer.nodes.tree.copy.done.${what}`), true);
+  };
   return (
     <div
       ref={anchorRef as React.Ref<HTMLDivElement>}
@@ -220,6 +268,11 @@ function PinRowComponent({ tree, pin, hasInput, anchorRef }: PinRowProps) {
       onMouseDown={e => {
         // A missing pin drags (onto the tree); the node doesn't move under it
         if (missing) e.stopPropagation();
+      }}
+      onContextMenu={e => {
+        e.preventDefault();
+        e.stopPropagation();
+        setMenu({ x: e.clientX, y: e.clientY });
       }}
     >
       <StatusGlyph status={status} />
@@ -253,9 +306,34 @@ function PinRowComponent({ tree, pin, hasInput, anchorRef }: PinRowProps) {
         </span>
       )}
       <PathField tree={tree} pin={pin} />
-      <span className={styles.preview} data-bm-pin-value={pin.id}>
-        {pinPreview(pin.type, result)}
+      <span
+        className={cc([styles.preview, note && styles.previewNote])}
+        data-bm-pin-value={pin.id}
+        data-bm-copy-note={note ? '' : undefined}
+      >
+        {note ? note.text : pinPreview(pin.type, result)}
       </span>
+      <button
+        type="button"
+        className={styles.copy}
+        aria-label={t('tools.bitsmixer.nodes.tree.copy.button')}
+        data-bm-pin-copy={pin.id}
+        disabled={status.state !== 'value'}
+        onMouseDown={e => e.stopPropagation()}
+        onClick={() => void copy('value')}
+      >
+        {note?.done ? <LuCheck /> : <LuCopy />}
+        <HoverHint hint={() => t('tools.bitsmixer.nodes.tree.copy.button')} />
+      </button>
+      <CopyMenu
+        at={menu}
+        hasKey={lastName(pin.path) !== null}
+        onClose={() => setMenu(null)}
+        onPick={what => {
+          setMenu(null);
+          void copy(what);
+        }}
+      />
       {status.state === 'several' && (
         <button
           type="button"

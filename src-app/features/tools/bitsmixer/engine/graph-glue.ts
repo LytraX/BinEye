@@ -10,7 +10,8 @@
  *   wired from the same value.
  * - A Tree monitor whose record is in the graph adds a hidden op per pin (`<id>~pin~<pin>`,
  *   `parse.path.<type>`), wired from the same record; a wire from a pin's port is that op's. While
- *   a pin's path is typed, `<id>~check` (`parse.path.check`) checks it (task 120).
+ *   a pin's path is typed, `<id>~check` (`parse.path.check`) checks it (task 120). While a pin's
+ *   value is copied, `<id>~copy` (`parse.path.bytes`) finds its item's bytes (task 120 fix 1).
  * - A wire is the engine's when both its ends are; a wire into a parameter's port is a wired
  *   parameter (`aes.key`).
  * - `diffGraphs` gives the edits in an order the engine accepts: wires out first, then nodes out,
@@ -22,7 +23,14 @@ import { specOf } from './ops';
 import { portOf } from '@/bitsmixer/stores/ports';
 import { MONITOR_IN } from '@/bitsmixer/stores/types';
 import type { BmSheet, TreeMonitorNode } from '@/bitsmixer/stores/types';
-import { checkNodeId, pinNodeId, usePinDrafts, type PinDraft } from '@/bitsmixer/stores/pin-drafts';
+import {
+  checkNodeId,
+  copyNodeId,
+  pinNodeId,
+  usePinDrafts,
+  type CopyProbe,
+  type PinDraft,
+} from '@/bitsmixer/stores/pin-drafts';
 
 export { checkNodeId, pinNodeId };
 import { sourceValue } from '@/bitsmixer/stores/source-store';
@@ -31,7 +39,8 @@ import { sourceValue } from '@/bitsmixer/stores/source-store';
 export function projectGraph(
   sheet: BmSheet,
   valueOf: (source: string | null) => BmInputValue | null = sourceValue,
-  drafts: Record<string, PinDraft> = usePinDrafts.getState().drafts
+  drafts: Record<string, PinDraft> = usePinDrafts.getState().drafts,
+  probes: Record<string, CopyProbe> = usePinDrafts.getState().probes
 ): BmGraph {
   const nodes: Record<string, BmNode> = {};
   for (const n of sheet.nodes) {
@@ -79,6 +88,18 @@ export function projectGraph(
           params: { path: pin.path, ...(pin.first ? { first: true } : {}) },
         };
         wires.push({ from, to: `${id}.in` });
+      }
+      // A copy from a pin: its item's own bytes, while it's asked (features/tree/copy.ts)
+      const probe = probes[t.id];
+      if (probe) {
+        const spec = specOf('parse.path.bytes');
+        nodes[copyNodeId(t.id)] = {
+          type: 'op',
+          op: 'parse.path.bytes',
+          ...(spec ? { opVersion: spec.version } : {}),
+          params: { path: probe.path, ...(probe.first ? { first: true } : {}) },
+        };
+        wires.push({ from, to: `${copyNodeId(t.id)}.in` });
       }
     }
   }

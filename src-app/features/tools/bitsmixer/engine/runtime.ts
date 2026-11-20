@@ -120,11 +120,13 @@ class Runtime {
       useEngineStore.getState().prune(kept);
       changed();
     });
-    // A pin's path being typed: the engine checks it (graph-glue.ts, `~check`)
+    // A pin's path being typed: the engine checks it (graph-glue.ts, `~check`); a copy's probe
     let drafts = usePinDrafts.getState().drafts;
+    let probes = usePinDrafts.getState().probes;
     usePinDrafts.subscribe(state => {
-      if (state.drafts === drafts) return;
+      if (state.drafts === drafts && state.probes === probes) return;
       drafts = state.drafts;
+      probes = state.probes;
       changed();
     });
     let sources = useSourceStore.getState().sources;
@@ -221,6 +223,12 @@ class Runtime {
   engineInput(id: string): BmInputValue | null {
     const n = this.sync?.engineGraph?.nodes[id];
     return n && n.type === 'input' ? n.value : null;
+  }
+
+  /** An engine node's parameters as the engine has them (the last sync), or null */
+  engineParams(id: string): Record<string, unknown> | null {
+    const n = this.sync?.engineGraph?.nodes[id];
+    return n && n.type === 'op' ? ((n.params ?? {}) as Record<string, unknown>) : null;
   }
 
   refreshAll(): void {

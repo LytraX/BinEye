@@ -179,6 +179,22 @@ export default {
       path: 'The selected row’s path (RFC 9535’s normalized path)',
       copyPath: 'Copy the path',
       copied: 'Copied',
+      // Copying a row's or a pin's value (task 120 fix 1)
+      copy: {
+        value: 'Copy value',
+        json: 'Copy as JSON',
+        key: 'Copy key',
+        path: 'Copy path',
+        button: 'Copy the value (right-click for more)',
+        done: {
+          value: 'Value copied',
+          json: 'JSON copied',
+          key: 'Key copied',
+          path: 'Path copied',
+        },
+        tooLarge: 'Too large to copy: more than {{max}}',
+        nothing: 'Nothing to copy: the pin has no value',
+      },
       range: 'Its bytes: {{size}} at {{offset}}',
       rangeHint: 'Where the selected value is in the parsed bytes: its offset and its length',
       resize: 'Drag to resize',

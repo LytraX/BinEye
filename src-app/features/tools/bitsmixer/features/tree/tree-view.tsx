@@ -8,7 +8,8 @@
  *   value: a string's start, a number's text, true, false, null, or a container's count.
  * - **Keys** (the view has the focus once clicked): Up and Down move the selection, Left folds (or
  *   goes to the parent), Right unfolds (or goes to the first child), Home and End, Page Up and Page
- *   Down. The selection stays on screen.
+ *   Down. The selection stays on screen. Ctrl+C (Cmd+C) copies the selected row's value; a
+ *   right-click opens its copy menu (task 120 fix 1).
  */
 import React, { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -100,6 +101,10 @@ export interface TreeViewProps {
   onPin?: (row: TreeRow, item: RecordItem) => void;
   /** A pin dragged onto a row (Pins: retargeting): its id, and the row */
   onDropPin?: (pin: string, row: TreeRow) => void;
+  /** Ctrl+C (Cmd+C) on the selected row: copy its value */
+  onCopy?: (row: TreeRow, item: RecordItem) => void;
+  /** A right-click on a row (selected first): its copy menu, at the pointer */
+  onRowMenu?: (row: TreeRow, item: RecordItem, at: { x: number; y: number }) => void;
   /** Extra rows over the tree's: the missing pins (Pins) */
   children?: React.ReactNode;
 }
@@ -117,6 +122,8 @@ function TreeViewComponent({
   onToggle,
   onPin,
   onDropPin,
+  onCopy,
+  onRowMenu,
   children,
 }: TreeViewProps) {
   const [dropRow, setDropRow] = useState<number | null>(null);
@@ -169,6 +176,12 @@ function TreeViewComponent({
     const at = selectedRow ?? first;
     const row = rowAt(root, at);
     const item = row ? record.item(row.item) : undefined;
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'c') {
+      if (selectedRow !== null && row && item) onCopy?.(row, item);
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
     let handled = true;
     switch (e.key) {
       case 'ArrowDown':
@@ -287,6 +300,14 @@ function TreeViewComponent({
               data-bm-tree-row={r}
               data-bm-tree-path={pathKey}
               onMouseDown={() => onSelect(row.path)}
+              onContextMenu={e => {
+                e.preventDefault();
+                e.stopPropagation();
+                if (!item || !onRowMenu) return;
+                onSelect(row.path);
+                rootRef.current?.focus({ preventScroll: true });
+                onRowMenu(row, item, { x: e.clientX, y: e.clientY });
+              }}
               onDragOver={e => {
                 if (!onDropPin || !e.dataTransfer.types.includes(PIN_DRAG)) return;
                 e.preventDefault();
