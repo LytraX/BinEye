@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { useEditPopper } from '@ui/edit-popper';
 import { FlexyScrollbarHandle } from '@ui/flexy-scrollbar/flexy-scrollbar';
 import { isVSCode } from '@utils/system';
 import {
@@ -23,7 +22,6 @@ export function useSurfaceHandler() {
   const documentFile = useDocumentFile();
   const [isFirstRender, setIsFirstRender] = useState(true);
   const [showingNewSheetPopup, setShowingNewSheetPopup] = useState(false);
-  const { openEditPopper, closeEditPopper } = useEditPopper();
   const activeIndex = activeSheetKey ? sheets.findIndex(sheet => sheet.id === activeSheetKey) : 0;
   const activeSheet = sheets[activeIndex] ?? null;
   const hasSheets = sheets.length > 0;
@@ -42,16 +40,14 @@ export function useSurfaceHandler() {
     showActiveSheet();
   }, [activeSheetKey]);
 
-  const handleTabChange = (_event: React.SyntheticEvent | null, value: string | number | null) => {
-    if (typeof value === 'number') {
-      const sheet = sheets[value];
+  const handleTabChange = (index: number) => {
+    const sheet = sheets[index];
 
-      if (!sheet) {
-        return;
-      }
-
-      setActiveSheet(sheet.id);
+    if (!sheet) {
+      return;
     }
+
+    setActiveSheet(sheet.id);
   };
 
   const handleNewSheetPopupClose = () => {
@@ -62,37 +58,13 @@ export function useSurfaceHandler() {
     setShowingNewSheetPopup(current => !current);
   };
 
-  const handleRemoveSheet = (sheetId: string) => (event: React.MouseEvent) => {
-    event.stopPropagation();
+  const handleRemoveSheet = (sheetId: string) => {
     removeSheet(sheetId);
   };
 
-  const handleSheetRename = (sheetId: string, currentName: string) => (event: React.MouseEvent) => {
-    event.stopPropagation();
-
-    openEditPopper({
-      anchorEl: event.currentTarget as HTMLElement,
-      defaultValue: currentName,
-      onConfirm: value => {
-        const newName = value.trim();
-
-        if (!newName) {
-          return {
-            valid: false,
-            error: 'Sheet name cannot be empty.',
-          };
-        }
-
-        if (newName === currentName) {
-          return;
-        }
-
-        renameSheet(sheetId, newName);
-      },
-      onClose: () => {
-        closeEditPopper();
-      },
-    });
+  /** The strip checks the name (trimmed, not empty, changed) and its popper */
+  const handleSheetRename = (sheetId: string, displayName: string) => {
+    renameSheet(sheetId, displayName);
   };
 
   return {
