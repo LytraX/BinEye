@@ -1,5 +1,5 @@
 import type { BmGraph, BmInputValue } from '@shared/bitsmixer/client/types';
-import type { BmSheet } from '../store/types';
+import type { BmSheet } from '@/bitsmixer/stores/types';
 import { applyEdit, diffGraphs, projectGraph as project } from './graph-glue';
 
 /** The sources' values, as the source store would give them */

@@ -7,15 +7,16 @@
 import i18n from 'i18next';
 import { EMBED_DEFAULT_MAX_BYTES } from '@shared/format/bitsmixer/manifest';
 import { runtime } from './runtime';
-import { documents } from '../document/document';
-import { linkPicked } from '../document/links';
-import { useSheetStore } from '../store/sheet-store';
-import { useSourceStore } from '../store/source-store';
-import { formatSize } from '../ui/format';
+import { documents } from '@/bitsmixer/features/document/document';
+import { linkPicked } from '@/bitsmixer/features/document/links';
+import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { useSourceStore } from '@/bitsmixer/stores/source-store';
+import { formatSize } from '@/bitsmixer/utils/format';
 
 export interface PickedFile {
   /** A path (the desktop), a File (the web), or (VS Code) the copy of the picked file in the
-   * editor's private file system, made from the extension's dialog (document/vscode-pick.ts) */
+   * editor's private file system, made from the extension's dialog
+   * (features/document/vscode-pick.ts) */
   source: string | File | FileSystemFileHandle;
   /** VS Code: the picked file's path and time (the copy has neither), and the copy's name */
   path?: string;

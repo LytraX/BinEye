@@ -13,8 +13,8 @@
  */
 import type { BmEdit, BmGraph, BmInputValue, BmNode, BmWire } from '@shared/bitsmixer/client/types';
 import { specOf } from './ops';
-import type { BmSheet } from '../store/types';
-import { sourceValue } from '../store/source-store';
+import type { BmSheet } from '@/bitsmixer/stores/types';
+import { sourceValue } from '@/bitsmixer/stores/source-store';
 
 /** The engine's graph of a sheet; `valueOf` gives a source's engine value (the source store's) */
 export function projectGraph(

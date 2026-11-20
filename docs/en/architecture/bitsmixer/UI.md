@@ -16,45 +16,51 @@ desktop's process and the client API are [HOST.md](HOST.md); the web's worker is
 
 ```
 src-app/features/tools/bitsmixer/
-  bitsmixer.tsx          the tool: the toolbar over the picker and the sheet; registers the ops' texts,
-                         starts the runtime and the document
+  bitsmixer.tsx          the tool: mounts the surface; registers the ops' texts, starts the runtime
+                         and the document
   open-request.ts        the app's Open, for a BitsMixer file (its type from its first bytes)
-  document/
-    document.ts          the document: the working copy, Open, Save, Save As, New, the session
-    doc-store.ts         the toolbar's state: the name, changes, a save under way, its message
-    manifest-glue.ts     the sheet and the sources as the manifest, and back
-    links.ts             linked sources: resolving, focus checks, the states' actions
-    web-storage.ts       the web's OPFS working copies and its kept file handles (IndexedDB);
-                         VS Code's per-editor folders and their sweep
-    vscode-host.ts       VS Code: the page's side of the extension's messages (VSCODE.md)
-    vscode-pick.ts       VS Code: a file from the extension's dialog, a link's copy
-    open.ts              the open dialog and the host's open requests
-    doc-bar.tsx          the toolbar (the app's file row, ui/file-toolbar/)
-  engine/
+  e2e-handle.ts          the checks' handle on the page (window.__bitsmixer; dev builds only)
+  engine/                the tool's service, not a feature
     ops.ts               the ops this build knows (specs and texts), their texts and errors in words
     engine-client.ts     the one BmClient: started at the first need, on the desktop's or the worker's transport
     graph-glue.ts        the sheet as the engine's graph, and the edits between two graphs (pure)
     graph-sync.ts        sends the graph: load once, then edits, one at a time
     runtime.ts           the glue, the client's events, the result strips, cancel and run, restarts
-  store/
+  stores/
     types.ts             the sheet's nodes: op, file, input, monitor.hex, and opaque (unknown kinds)
     sheet-store.ts       the sheet and its canvas state (zustand)
     source-store.ts      the sources: each one's reference, state and the engine's value for it
     engine-store.ts      what the engine says about each node: status, strip, cancelled
+    doc-store.ts         the toolbar's state: the name, changes, a save under way, its message
+    bm-settings.ts       the tool's settings (task 114 fix 1)
     ports.ts             each kind's ports, and which may connect
-  nodes/                 the node frame, the op node and its parameter rows, the file node, the input
-                         node, the opaque node, the hex monitor, the result strip, the status icon
-                         and the source status (status/)
-  input-editor/          the Input node's editor (task 114): the field, the hex editor, the text
+  features/
+    surface/             the document's toolbar over the picker and the sheet
+    document/
+      document.ts        the document: the working copy, Open, Save, Save As, New, the session
+      manifest-glue.ts   the sheet and the sources as the manifest, and back
+      links.ts           linked sources: resolving, focus checks, the states' actions
+      web-storage.ts     the web's OPFS working copies and its kept file handles (IndexedDB);
+                         VS Code's per-editor folders and their sweep
+      vscode-host.ts     VS Code: the page's side of the extension's messages (VSCODE.md)
+      vscode-pick.ts     VS Code: a file from the extension's dialog, a link's copy
+      open.ts            the open dialog and the host's open requests
+      doc-bar.tsx        the toolbar (the app's file row, ui/file-toolbar/)
+    nodes/               the node frame, the op node and its parameter rows, the file node, the
+                         input node, the opaque node, the hex monitor, the result strip, the status
+                         icon and the source status (status/)
+    input-editor/        the Input node's editor (task 114): the field, the hex editor, the text
                          area, the encoding chip and its menu; the bytes it holds (a piece table),
                          its editing model, paste and copy, the value's manifest form (all four
                          pure and tested)
-  hex/                   the hex monitor's windows (pure), the hook that reads them, the canvas view,
-                         and the rows' renderer the view and the Input's hex editor share
-  picker/                the picker and its search (pure)
-  sheet/                 the canvas, placement, the engine notice, the sources' review line, the
+    hex/                 the hex monitor's windows (pure), the hook that reads them, the canvas
+                         view, and the rows' renderer the view and the Input's hex editor share
+    picker/              the picker and its search (pure)
+    sheets/
+      bitsmixer-sheet/   the canvas, placement, the engine notice, the sources' review line, the
                          notice of a file that didn't reopen
-  ui/format.ts           sizes and hex as the tool writes them
+  utils/
+    format.ts            sizes and hex as the tool writes them
 src-app/ui/controls/
   segmented/             the segmented control (new)
   bytes-field/           the bytes field (new) and its logic
@@ -152,7 +158,7 @@ Words' calculator toolbar has them under its file row: *Reset Zoom*, *Center & F
 and the zoom in % (the sheet's settled zoom, `viewport.zoom`). They're the node canvas's
 (`features/node-canvas/ui/view-controls.tsx`), shared with Words. Drag Lock (dragging the sheet's
 empty ground pans it; off, only with Space held) is BitsMixer's setting, on by default
-(`store/bm-settings.ts`, `tool-bitsmixer-settings`, formats/OTHER_PERSISTED_DATA.md). Words'
+(`stores/bm-settings.ts`, `tool-bitsmixer-settings`, formats/OTHER_PERSISTED_DATA.md). Words'
 Export doesn't come along: BitsMixer has no sheet export yet. The sheet's notices (top left) and
 the minimap (bottom right) are inside the canvas, under the row.
 
@@ -216,7 +222,7 @@ The client keeps the graph and every edit for its replay; over a long session th
 
 ## The node kinds
 
-Every node is drawn in the frame `nodes/bm-node-frame.tsx`: the library's `NodeShell`,
+Every node is drawn in the frame `features/nodes/bm-node-frame.tsx`: the library's `NodeShell`,
 `NodeHeader` and `BaseNode`, the header in the node's colour, the status icon right of the title
 and the progress bar along the header's bottom edge. The colours are the theme's
 `tools.bitsmixer` section: a colour per op category (`categories.*`), the sources' and the
@@ -235,10 +241,10 @@ op-specific. Top to bottom:
   `visibleWhen` hides a row. A parameter with a `port` has a hollow dot at the row's left edge
   (the library's `hollow`); wired, the dot fills and the control shows the wired value, disabled
   (a bytes parameter shows the source's first bytes and its size).
-- **The result strip** (`nodes/result-strip.tsx`), the output's port anchored to the middle of its
-  right edge. It has 10 px above and below its text (42 px at least, task 116 fix 2), so the port
-  stands 22 px above the node's bottom edge, clear of the corner and of a resizable node's handle
-  (an op's, a File's and an Input's output alike).
+- **The result strip** (`features/nodes/result-strip.tsx`), the output's port anchored to the
+  middle of its right edge. It has 10 px above and below its text (42 px at least, task 116 fix 2),
+  so the port stands 22 px above the node's bottom edge, clear of the corner and of a resizable
+  node's handle (an op's, a File's and an Input's output alike).
 
 A node's width comes from its parameter rows (and its minimum, 300 px): the strip and the input
 rows take the node's width without setting it (`width: 0; min-width: 100%`, the header's rule), so
@@ -253,7 +259,7 @@ The controls, by the spec's `control` (4.2):
 | `toggle` | `bool` | Joy `Checkbox`, as the calculator's option rows |
 | `stepper` | small `int` | `AmountStepper` (`ui/controls/amount-stepper/`) with the range beside it |
 | `bytes` | `bytes` | `BytesField` (`ui/controls/bytes-field/`, new): the value as hex in 4-byte groups (or text) in the compact number's look, a form chip (HEX, TEXT) and a length chip, red when the spec's `len` constraint fails; a click edits it in the edit popper, in its form |
-| `number` | wide `int`, `number` (an offset, a size, a seed) | `NumberParamField` (`nodes/number-param-field.tsx`, task 116 fix 1): Words' `CompactNumberInput` at a row's width (168 px), without the width chip and the bit strip; its BASE chip a toggle between 10 and 16, kept in the node's `forms` (DOCUMENT.md); its sign chip only when the spec's `min` is negative. The value is a BigInt while it's edited, so it's exact; a value outside `min` and `max` is drawn red, with the range on hover, and isn't stored: the node keeps its last good value (`nodes/number-param.ts`). A wired number parameter (none yet) shows its stored value, locked |
+| `number` | wide `int`, `number` (an offset, a size, a seed) | `NumberParamField` (`features/nodes/number-param-field.tsx`, task 116 fix 1): Words' `CompactNumberInput` at a row's width (168 px), without the width chip and the bit strip; its BASE chip a toggle between 10 and 16, kept in the node's `forms` (DOCUMENT.md); its sign chip only when the spec's `min` is negative. The value is a BigInt while it's edited, so it's exact; a value outside `min` and `max` is drawn red, with the range on hover, and isn't stored: the node keeps its last good value (`features/nodes/number-param.ts`). A wired number parameter (none yet) shows its stored value, locked |
 
 A control this build doesn't draw yet shows the value as text. An op the build doesn't know is the
 library's `UnknownNode`.
@@ -271,10 +277,10 @@ the size and its mode ("in the sheet" or "linked"), which opens its popover; cho
 replaces the source. Up to 16 MiB the file is embedded, above it is linked (`engine/files.ts`;
 DOCUMENT.md, "Sources").
 
-**The source's status** (`nodes/status/source-status.tsx`, `source-model.ts`, pure and tested): a
-glyph in the header for every state but `ready` (a dot, a broken link, a lock, a shield, a dimmed
-link, a warning), and the popover: the state's line, the path where it helps, and its actions
-(DOCUMENT.md's table). The nodes after it say "no input".
+**The source's status** (`features/nodes/status/source-status.tsx`, `source-model.ts`, pure and
+tested): a glyph in the header for every state but `ready` (a dot, a broken link, a lock, a shield,
+a dimmed link, a warning), and the popover: the state's line, the path where it helps, and its
+actions (DOCUMENT.md's table). The nodes after it say "no input".
 
 **Where the file lives** (task 114 fix 1; `sourceLocation`): the popover's block under its lines,
 for a linked file, an embedded one, and an Input node's loaded file:
@@ -283,22 +289,22 @@ for a linked file, an embedded one, and an Input node's loaded file:
   was loaded or embedded from), its size, and when it was loaded (a link: "read where it is").
 - **Copy path**, and **Show in folder** where the host has a file manager to open: the desktop
   (`__bmReveal`, HOST.md "Files") and VS Code (`revealFileInOS`, VSCODE.md "Links"), through
-  `document/reveal.ts`. The host shows only a path it knows, a file picked or loaded this session
-  or an approved link; a refusal is a red line in the popover.
+  `features/document/reveal.ts`. The host shows only a path it knows, a file picked or loaded this
+  session or an approved link; a refusal is a red line in the popover.
 - **The web:** a browser gives the page no path. The block shows the name and one quiet line,
   "Picked in the browser: its folder isn't known to the page", and neither action.
 - *Locate…* (a missing link) is as it was.
 - A sheet from before fix 1 has a name and no `origin`: the name only.
 
-**The review line** (`sheet/source-notice.tsx`): one line at the sheet's top left while sources
-need the user ("This sheet links to N files. Review…", its list with *Allow*, *Don't read* and
-*Allow all*; or *Grant*). Never a modal: the sheet stays usable.
+**The review line** (`features/sheets/bitsmixer-sheet/source-notice.tsx`): one line at the sheet's
+top left while sources need the user ("This sheet links to N files. Review…", its list with *Allow*,
+*Don't read* and *Allow all*; or *Grant*). Never a modal: the sheet stays usable.
 
-**A file that didn't reopen** (`sheet/reopen-notice.tsx`, task 112 fix 1; the desktop): a card
-over the sheet saying why, with *Retry*, *Locate…*, *Open the unsaved edits* and *New sheet*
-(DOCUMENT.md, "Saving per host"). It covers the empty sheet in its place, and Save and Save As
-wait, because nothing done there could be kept. The reason comes from the host's error
-(`document/reopen-reason.ts`, tested).
+**A file that didn't reopen** (`features/sheets/bitsmixer-sheet/reopen-notice.tsx`, task 112 fix 1;
+the desktop): a card over the sheet saying why, with *Retry*, *Locate…*, *Open the unsaved edits*
+and *New sheet* (DOCUMENT.md, "Saving per host"). It covers the empty sheet in its place, and Save
+and Save As wait, because nothing done there could be kept. The reason comes from the host's error
+(`features/document/reopen-reason.ts`, tested).
 
 ### The input node
 
@@ -350,8 +356,8 @@ own close on blur isn't enough: a press outside closes it too (`encoding-chip.ts
 #### Hex: a small hex editor (`hex-editor.tsx`, `hex-edit-model.ts`)
 
 - **Its rows** are the hex view's (offset, 16 or 8 bytes in groups of 8, their text), drawn by the
-  same renderer (`hex/hex-render.ts`), with the caret and the selection on top. The offsets have
-  4 digits at least (`0000`), not the hex view's 8. No column header.
+  same renderer (`features/hex/hex-render.ts`), with the caret and the selection on top. The offsets
+  have 4 digits at least (`0000`), not the hex view's 8. No column header.
 - **The caret** stands on a digit (the hex column) or a character (the text column): a box in
   overwrite, a bar in insert; the other column underlines the same byte. At the end of a full row
   it stands after the last byte rather than on a row of its own.
@@ -469,8 +475,8 @@ A node of a kind this build doesn't know (a newer BinEye's) is drawn as the libr
 
 ### The hex monitor
 
-An input port and a hex view of the value wired into it (`nodes/hex-monitor-node.tsx`): a bar
-with the value's size and three icon buttons, *Go to offset* (it opens the edit popper; hex with
+An input port and a hex view of the value wired into it (`features/nodes/hex-monitor-node.tsx`): a
+bar with the value's size and three icon buttons, *Go to offset* (it opens the edit popper; hex with
 `0x` or a-f, or decimal), *Start* and *End*; the view under it; a corner handle to resize the node
 (live on the element, written to the sheet on release).
 
@@ -479,19 +485,19 @@ header is dark slate with light text and an eye before the title ("Hex view"), i
 field (Go to is a popper), its keyboard focus is a quiet frame rather than an input's amber, and
 the bytes sit on the view's own darker ground (`tools.bitsmixer.hex.view`).
 
-**The view** (`hex/hex-view.tsx`) is one canvas, its rows drawn by `hex/hex-render.ts` (shared
-with the Input node's hex editor since task 114, which draws them the same pixel for pixel), as
-the bits sheet's bitmaps are
-(`prepareCanvas` at the displayed resolution, the theme's colours, nothing in the DOM per byte):
-the column header, then per row the offset, 16 bytes in two groups of 8 and their text (printable
-ASCII, else a dot). Zero bytes are dimmer; a byte whose window hasn't come yet is a dim `··`; the
-byte under the pointer is lit in both columns and its offset shows in the bar. The scrollbar is the
-minimaps' thumb: a drag or a click on the track moves the view. The wheel scrolls rows, here and
-not the canvas's zoom (a native listener stops it); the arrow keys, Page Up and Down, Home and End
-move it when it has the focus. The canvas keeps the rows it drew last (`bmRows`), which the task's
-checks read.
+**The view** (`features/hex/hex-view.tsx`) is one canvas, its rows drawn by
+`features/hex/hex-render.ts` (shared with the Input node's hex editor since task 114, which draws
+them the same pixel for pixel), as the bits sheet's bitmaps are (`prepareCanvas` at the displayed
+resolution, the theme's colours, nothing in the DOM per byte): the column header, then per row the
+offset, 16 bytes in two groups of 8 and their text (printable ASCII, else a dot). Zero bytes are
+dimmer; a byte whose window hasn't come yet is a dim `··`; the byte under the pointer is lit in both
+columns and its offset shows in the bar. The scrollbar is the minimaps' thumb: a drag or a click on
+the track moves the view. The wheel scrolls rows, here and not the canvas's zoom (a native listener
+stops it); the arrow keys, Page Up and Down, Home and End move it when it has the focus. The canvas
+keeps the rows it drew last (`bmRows`), which the task's checks read.
 
-**The windows** (`hex/hex-windows.ts`, pure and tested; `hex/use-hex-windows.ts` asks them):
+**The windows** (`features/hex/hex-windows.ts`, pure and tested; `features/hex/use-hex-windows.ts`
+asks them):
 
 - The value is read in **64 KB windows**, never whole. `planWindows(view, bytes)` names the
   windows under the visible rows, and one on each side.
@@ -518,7 +524,8 @@ checks read.
 
 ## The status icon and progress
 
-`nodes/status/`: the model (`status-model.ts`, pure and tested), the glyphs and the component.
+`features/nodes/status/`: the model (`status-model.ts`, pure and tested), the glyphs and the
+component.
 
 **The states** (`bitsmixer-nodes.md` 4.4). The icon shows the first that holds; its popover (the
 app's menu surface on a popper) lists them all, one line each, with their actions.
@@ -561,40 +568,42 @@ error never breaks the sheet: it is the node's, and the rest goes on.
 
 ## The picker
 
-`picker/` (4.6, its first half): a sidebar of the op categories with a search box on top. Search
-matches every word in titles, ids and `aliases`, then in descriptions (`picker-search.ts`, tested).
-Each entry shows its title, its category's colour and its input and output glyphs. A click adds the
-node in a free spot of the visible area (`findFreePosition`); a drag places it where it's dropped
-on the sheet; Enter in the search adds the first match. The inputs (the File node) and the
+`features/picker/` (4.6, its first half): a sidebar of the op categories with a search box on top.
+Search matches every word in titles, ids and `aliases`, then in descriptions (`picker-search.ts`,
+tested). Each entry shows its title, its category's colour and its input and output glyphs. A click
+adds the node in a free spot of the visible area (`findFreePosition`); a drag places it where it's
+dropped on the sheet; Enter in the search adds the first match. The inputs (the File node) and the
 monitors come first, each in a group of its own with its own colour: the inputs light
 (`categories.input`), the monitors the dark slate of their headers with a light outline.
 
-**The empty sheet** says where to start, quietly (`sheet/empty-hint.tsx`): the picker on the left,
-and, on the web, dropping a file. It goes with the first node. **A file dropped on the sheet** (the
-web) becomes a File node where it was dropped, opened for the engine (`engine/files.ts`, shared
-with the File node). The desktop's webview gives the page no path for a dropped file, and its
-engine opens only what the host opened, so there the open dialog stays the way in.
+**The empty sheet** says where to start, quietly (`features/sheets/bitsmixer-sheet/empty-hint.tsx`):
+the picker on the left, and, on the web, dropping a file. It goes with the first node. **A file
+dropped on the sheet** (the web) becomes a File node where it was dropped, opened for the engine
+(`engine/files.ts`, shared with the File node). The desktop's webview gives the page no path for a
+dropped file, and its engine opens only what the host opened, so there the open dialog stays the way
+in.
 
 ## The document's toolbar
 
-`document/doc-bar.tsx`, over the picker and the sheet: the app's file row (`ui/file-toolbar/`, task
-114 fix 1), the one Words' main toolbar is too. *New*, *Open*, *Save*, *Save As*, the document's
-name with a star while the file has changes and its path on hover; BitsMixer puts its marks before
-the name (a save's progress in words, "Saved in the browser") and its lines under the row (the
-progress bar, the message). The separators between the buttons are the theme's dark outline
-(`neutral-outlinedDisabledBorder`) in every state: Joy drew that one only between two disabled
-buttons (a save running, a host that doesn't match) and the lighter outline elsewhere, so the two
-tools' rows looked different. The message is always in words (`docErrorText`): a container's
-refusal by its code, a host's or the engine's by theirs (`engine-gone`, `not-approved`, `not-found`, `open-failed`, ...), anything else
-as "That didn't work. The details are in the log." The error's own text goes to the log (task 114:
-"this desktop host opens no documents" reached the toolbar as it was).
+`features/document/doc-bar.tsx`, over the picker and the sheet: the app's file row
+(`ui/file-toolbar/`, task 114 fix 1), the one Words' main toolbar is too. *New*, *Open*, *Save*,
+*Save As*, the document's name with a star while the file has changes and its path on hover;
+BitsMixer puts its marks before the name (a save's progress in words, "Saved in the browser") and
+its lines under the row (the progress bar, the message). The separators between the buttons are the
+theme's dark outline (`neutral-outlinedDisabledBorder`) in every state: Joy drew that one only
+between two disabled buttons (a save running, a host that doesn't match) and the lighter outline
+elsewhere, so the two tools' rows looked different. The message is always in words (`docErrorText`):
+a container's refusal by its code, a host's or the engine's by theirs (`engine-gone`,
+`not-approved`, `not-found`, `open-failed`, ...), anything else as "That didn't work. The details
+are in the log." The error's own text goes to the log (task 114: "this desktop host opens no
+documents" reached the toolbar as it was).
 
 **A desktop host that doesn't match the page** (task 114; HOST.md, "The page and the host"): New,
 Open, Save and Save As are off, nothing about documents runs, and one quiet line at the sheet's
-top left (`sheet/host-notice.tsx`) says "This BinEye app is older than this page. Rebuild the
-app." (or newer: "Rebuild the page."), "Open and Save are off until they match; the sheet itself
-works.", with a × that dismisses it for the session. The web shows "Saved in the browser, not
-in the file" until a Save writes the file (DOCUMENT.md, "Saving per host").
+top left (`features/sheets/bitsmixer-sheet/host-notice.tsx`) says "This BinEye app is older than
+this page. Rebuild the app." (or newer: "Rebuild the page."), "Open and Save are off until they
+match; the sheet itself works.", with a × that dismisses it for the session. The web shows "Saved in
+the browser, not in the file" until a Save writes the file (DOCUMENT.md, "Saving per host").
 
 The app's Open (Words' toolbar, the desktop's command line and Finder) reads a file's first bytes
 and hands a BitsMixer file here (`open-request.ts`): the route changes to BitsMixer, which takes
@@ -614,9 +623,10 @@ only mark the document dirty.
 
 ## The canvas's rule
 
-The sheet is the library's `NodeCanvas` (`sheet/bitsmixer-sheet.tsx`): dragging a node, panning
-and zooming write to the DOM through the engine, and the store hears of a gesture once it ends
-(`onNodeMove`, the viewport's commit). Task 111 counted 0 React renders during each of the three.
+The sheet is the library's `NodeCanvas` (`features/sheets/bitsmixer-sheet/bitsmixer-sheet.tsx`):
+dragging a node, panning and zooming write to the DOM through the engine, and the store hears of a
+gesture once it ends (`onNodeMove`, the viewport's commit). Task 111 counted 0 React renders during
+each of the three.
 
 ## Tests
 
@@ -625,20 +635,19 @@ the new graph), `sheet-store.test.ts` (nodes, validity, wired parameters, the en
 merge), `hex-windows.test.ts` (windows for a scroll, a jump, a resize, the end; offsets; the
 scrollbar; the LRU), `status-model.test.ts` (the states and their priority), `picker-search.test.ts`,
 `format.test.ts`, the controls' `bytes-value.test.ts` and `segmented.test.tsx`; task 114's
-`input-editor/` tests (`patched-bytes.test.ts`: overwrite, insert, delete, a windowed base; task
-115: the engine's `patch-vectors.json` word for word, random edits to a patch and back, the fold
-in steps, a base offset's place in the value;
-`hex-edit-model.test.ts`: nibbles, insert, Backspace and Delete, the selection, moves, paste;
-`paste.test.ts`: the hex forms and plain text; `input-value.test.ts`: the manifest's forms;
-`encoding-chip.test.tsx`: the menu closes on a press outside it, on Escape and on a pick) and
-the encodings' `encodings.test.ts`; task 112's
+`features/input-editor/` tests (`patched-bytes.test.ts`: overwrite, insert, delete, a windowed base;
+task 115: the engine's `patch-vectors.json` word for word, random edits to a patch and back, the
+fold in steps, a base offset's place in the value; `hex-edit-model.test.ts`: nibbles, insert,
+Backspace and Delete, the selection, moves, paste; `paste.test.ts`: the hex forms and plain text;
+`input-value.test.ts`: the manifest's forms; `encoding-chip.test.tsx`: the menu closes on a press
+outside it, on Escape and on a pick) and the encodings' `encodings.test.ts`; task 112's
 `manifest-glue.test.ts` (the sheet to the manifest and back, unknown parts kept) and
-`source-model.test.ts` (each state's glyph, line and actions; the review line; fix 1: where the
-file lives, a link, a loaded file with and without a path, an old sheet), with the format's
+`source-model.test.ts` (each state's glyph, line and actions; the review line; fix 1: where the file
+lives, a link, a loaded file with and without a path, an old sheet), with the format's
 `manifest.test.ts` (DOCUMENT.md). Task 114 fix 1 adds `bm-settings.test.ts` (Drag Lock, read,
-written, an unreadable value), the client's `desktop.test.ts` (`revealFile`: a path the host
-refuses is an error) and the extension's `links-host.test.ts` (`known`: a picked file, an approved
-link, nothing else).
+written, an unreadable value), the client's `desktop.test.ts` (`revealFile`: a path the host refuses
+is an error) and the extension's `links-host.test.ts` (`known`: a picked file, an approved link,
+nothing else).
 
 The task's browser and desktop checks (the chain against known bytes, 2 GiB, the errors, the
 render counts) are scripts in its folder, not CI.

@@ -15,8 +15,8 @@
 import type { BmClient } from '@shared/bitsmixer/client/client';
 import { BmError } from '@shared/bitsmixer/client/errors';
 import type { BmClientEvent, BmInputValue, BmRequest } from '@shared/bitsmixer/client/types';
-import { useSheetStore, currentSheet } from '../store/sheet-store';
-import { useSourceStore } from '../store/source-store';
+import { useSheetStore, currentSheet } from '@/bitsmixer/stores/sheet-store';
+import { useSourceStore } from '@/bitsmixer/stores/source-store';
 
 /** A linked source whose file failed a read: changed (the web's files throw once they change) */
 function linkReadFailed(nodeId: string): void {
@@ -28,9 +28,9 @@ function linkReadFailed(nodeId: string): void {
   if (!s || ref?.kind !== 'file' || ref.mode !== 'linked' || s.state !== 'ready') return;
   sources.patch(node.source, { state: 'changed', value: null, now: undefined });
 }
-import { useEngineStore } from '../store/engine-store';
-import type { BmSheet } from '../store/types';
-import { missingInput } from '../store/ports';
+import { useEngineStore } from '@/bitsmixer/stores/engine-store';
+import type { BmSheet } from '@/bitsmixer/stores/types';
+import { missingInput } from '@/bitsmixer/stores/ports';
 import { engineClient } from './engine-client';
 import { GraphSync } from './graph-sync';
 import { projectGraph } from './graph-glue';

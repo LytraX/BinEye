@@ -21,7 +21,7 @@ src-vscode/src/bitsmixer/
 src-shared/typescript/bitsmixer/
   vscode/protocol.ts      the messages, their version (BM_VSCODE_PROTOCOL) and checks
   links/rules.ts          section 7's rules in TypeScript (Links.cpp ported), with their tests
-src-app/features/tools/bitsmixer/document/
+src-app/features/tools/bitsmixer/features/document/
   vscode-host.ts          the page's side: requests, asks, served files, copies into OPFS
   vscode-pick.ts          a file from the extension's dialog, a link's copy
   document.ts             the document, with its VS Code host (startVscode and the vs* methods)

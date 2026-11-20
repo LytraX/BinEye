@@ -1,0 +1,300 @@
+/**
+ * BitsMixer's sheet and its canvas state: the document's first sheet (task 112). One store for the
+ * graph (nodes and edges, the viewport) and the canvas's interaction state (the dragged
+ * connection, the hovered port, Space, z-order), as Words keeps them; the engine's view of the
+ * nodes (status, results) is in `engine-store.ts`, so a status event re-renders only the nodes it
+ * names.
+ *
+ * Every action is plain: what it changes in the graph reaches the engine through the glue
+ * (`use-engine-sync.ts`), which diffs the graph after each change.
+ */
+import { create } from 'zustand';
+import type { BmParam } from '@shared/bitsmixer/client/types';
+import {
+  connect as connectEdge,
+  disconnectReceiver,
+  removeNode as removeNodeEdges,
+  PortRef,
+} from '@features/node-canvas/graph/edges';
+import type { ConnectionState } from '@features/node-canvas/canvas/connection-state';
+import { defaultParams, specOf } from '@/bitsmixer/engine/ops';
+import { canConnect } from './ports';
+import { useSourceStore } from './source-store';
+import {
+  BmSheet,
+  BmUiNode,
+  BytesForm,
+  HEX_MONITOR_DEFAULT_SIZE,
+  HEX_MONITOR_MIN_SIZE,
+  INPUT_MIN_SIZE,
+} from './types';
+
+export interface Viewport {
+  x: number;
+  y: number;
+  zoom: number;
+}
+
+/** What a new node is: an op by its id, a file, an input (typed bytes), or the hex monitor */
+export type NewNode =
+  | { kind: 'op'; op: string }
+  | { kind: 'file' }
+  | { kind: 'input' }
+  | { kind: 'monitor.hex' };
+
+/** A sheet as a document gives it (features/document/manifest-glue.ts) */
+export interface LoadedSheet extends BmSheet {
+  viewport: Viewport;
+  hideSpeedNotes: boolean;
+}
+
+export interface SheetState extends BmSheet {
+  viewport: Viewport;
+  /** Node ids, back to front (a node dragged or clicked comes to the front) */
+  zStack: string[];
+  connectionState: ConnectionState | null;
+  hoveredPortKey: string | null;
+  spacePressed: boolean;
+  /** The sheet hides the speed notes (Slower here, Single-threaded: 4.4) */
+  hideSpeedNotes: boolean;
+  nextId: number;
+  /**
+   * Counts the documents' sheets loaded (`load`): an editor holding a node's value (the Input
+   * node's) takes it again from the sources after one, as its node and source ids may be reused
+   */
+  loads: number;
+
+  addNode(node: NewNode, at: { x: number; y: number }): string;
+  removeNode(id: string): void;
+  moveNode(id: string, x: number, y: number): void;
+  resizeNode(id: string, width: number, height: number): void;
+  bringToFront(id: string): void;
+  setParam(id: string, param: string, value: BmParam): void;
+  setBytesForm(id: string, param: string, form: BytesForm): void;
+  /** A number parameter's base, kept in the node's forms: "hex" for 16, nothing for 10 */
+  setNumberBase(id: string, param: string, base: 10 | 16): void;
+  setAdvanced(id: string, shown: boolean): void;
+  /** Sets the source a file or input node reads (its old one goes when nothing else reads it) */
+  setSource(id: string, source: string | null): void;
+  /** A document's sheet, replacing this one */
+  load(sheet: LoadedSheet): void;
+  /** Connects when the sheet allows it (types, loops); true when it did */
+  connect(from: PortRef, to: PortRef): boolean;
+  disconnect(to: PortRef): void;
+  setViewport(viewport: Viewport): void;
+  setConnectionState(state: ConnectionState | null): void;
+  setHoveredPortKey(key: string | null): void;
+  setSpacePressed(pressed: boolean): void;
+  setHideSpeedNotes(hide: boolean): void;
+  /** Empties the sheet (tests) */
+  reset(): void;
+}
+
+const EMPTY = {
+  nodes: [] as BmUiNode[],
+  edges: [],
+  viewport: { x: 0, y: 0, zoom: 1 },
+  zStack: [] as string[],
+  connectionState: null,
+  hoveredPortKey: null,
+  spacePressed: false,
+  hideSpeedNotes: false,
+  nextId: 1,
+};
+
+function mapNode(nodes: BmUiNode[], id: string, f: (n: BmUiNode) => BmUiNode): BmUiNode[] {
+  return nodes.map(n => (n.id === id ? f(n) : n));
+}
+
+export const useSheetStore = create<SheetState>()((set, get) => ({
+  ...EMPTY,
+  loads: 0,
+
+  addNode(node, at) {
+    const id = `n${get().nextId}`;
+    let created: BmUiNode;
+    if (node.kind === 'op') {
+      const spec = specOf(node.op);
+      created = {
+        id,
+        x: at.x,
+        y: at.y,
+        kind: 'op',
+        op: node.op,
+        params: spec ? defaultParams(spec) : {},
+      };
+    } else if (node.kind === 'file') {
+      created = { id, x: at.x, y: at.y, kind: 'file', source: null };
+    } else if (node.kind === 'input') {
+      // Its bytes: an inline data source, empty, typed as hex
+      const sources = useSourceStore.getState();
+      const source = sources.newId();
+      sources.put(source, {
+        ref: { id: source, kind: 'data', kindVersion: 1, mode: 'inline', form: 'hex', value: '' },
+        state: 'ready',
+        value: { hex: '' },
+        size: 0,
+      });
+      created = { id, x: at.x, y: at.y, kind: 'input', source };
+    } else {
+      created = { id, x: at.x, y: at.y, kind: 'monitor.hex', ...HEX_MONITOR_DEFAULT_SIZE };
+    }
+    set(s => ({
+      nodes: [...s.nodes, created],
+      zStack: [...s.zStack, id],
+      nextId: s.nextId + 1,
+    }));
+    return id;
+  },
+
+  removeNode(id) {
+    const gone = get().nodes.find(n => n.id === id);
+    set(s => ({
+      nodes: s.nodes.filter(n => n.id !== id),
+      edges: removeNodeEdges(s.edges, id),
+      zStack: s.zStack.filter(z => z !== id),
+    }));
+    if (gone && (gone.kind === 'file' || gone.kind === 'input')) dropUnread(gone.source);
+  },
+
+  moveNode(id, x, y) {
+    set(s => ({ nodes: mapNode(s.nodes, id, n => ({ ...n, x, y })) }));
+  },
+
+  resizeNode(id, width, height) {
+    set(s => ({
+      nodes: mapNode(s.nodes, id, n =>
+        n.kind === 'monitor.hex'
+          ? {
+              ...n,
+              width: Math.max(HEX_MONITOR_MIN_SIZE.width, Math.round(width)),
+              height: Math.max(HEX_MONITOR_MIN_SIZE.height, Math.round(height)),
+            }
+          : n.kind === 'input'
+            ? {
+                ...n,
+                width: Math.max(INPUT_MIN_SIZE.width, Math.round(width)),
+                height: Math.max(INPUT_MIN_SIZE.height, Math.round(height)),
+              }
+            : n
+      ),
+    }));
+  },
+
+  bringToFront(id) {
+    const { zStack } = get();
+    if (zStack[zStack.length - 1] === id) return;
+    set({ zStack: [...zStack.filter(z => z !== id), id] });
+  },
+
+  setParam(id, param, value) {
+    set(s => ({
+      nodes: mapNode(s.nodes, id, n =>
+        n.kind === 'op' ? { ...n, params: { ...n.params, [param]: value } } : n
+      ),
+    }));
+  },
+
+  setBytesForm(id, param, form) {
+    set(s => ({
+      nodes: mapNode(s.nodes, id, n =>
+        n.kind === 'op' ? { ...n, forms: { ...n.forms, [param]: form } } : n
+      ),
+    }));
+  },
+
+  setNumberBase(id, param, base) {
+    set(s => ({
+      nodes: mapNode(s.nodes, id, n => {
+        if (n.kind !== 'op') return n;
+        const forms = { ...n.forms };
+        if (base === 16) forms[param] = 'hex';
+        else delete forms[param];
+        return { ...n, forms };
+      }),
+    }));
+  },
+
+  setAdvanced(id, shown) {
+    set(s => ({
+      nodes: mapNode(s.nodes, id, n => (n.kind === 'op' ? { ...n, advanced: shown } : n)),
+    }));
+  },
+
+  setSource(id, source) {
+    const before = get().nodes.find(n => n.id === id);
+    set(s => ({
+      nodes: mapNode(s.nodes, id, n =>
+        n.kind === 'file' ? { ...n, source } : n.kind === 'input' && source ? { ...n, source } : n
+      ),
+    }));
+    if (before && (before.kind === 'file' || before.kind === 'input') && before.source !== source)
+      dropUnread(before.source);
+  },
+
+  load(sheet) {
+    let next = 1;
+    for (const n of sheet.nodes) {
+      const m = /^n(\d+)$/.exec(n.id);
+      if (m) next = Math.max(next, Number(m[1]) + 1);
+    }
+    set({
+      ...EMPTY,
+      nodes: sheet.nodes,
+      edges: sheet.edges,
+      viewport: sheet.viewport,
+      hideSpeedNotes: sheet.hideSpeedNotes,
+      zStack: sheet.nodes.map(n => n.id),
+      nextId: next,
+      loads: get().loads + 1,
+    });
+  },
+
+  connect(from, to) {
+    if (!canConnect(get(), from, to)) return false;
+    set(s => ({ edges: connectEdge(s.edges, from, to) }));
+    return true;
+  },
+
+  disconnect(to) {
+    set(s => ({ edges: disconnectReceiver(s.edges, to) }));
+  },
+
+  setViewport(viewport) {
+    set({ viewport });
+  },
+  setConnectionState(connectionState) {
+    set({ connectionState });
+  },
+  setHoveredPortKey(hoveredPortKey) {
+    if (get().hoveredPortKey !== hoveredPortKey) set({ hoveredPortKey });
+  },
+  setSpacePressed(spacePressed) {
+    if (get().spacePressed !== spacePressed) set({ spacePressed });
+  },
+  setHideSpeedNotes(hideSpeedNotes) {
+    set({ hideSpeedNotes });
+  },
+  reset() {
+    set({ ...EMPTY });
+  },
+}));
+
+/** A source no node reads any more goes from the document */
+function dropUnread(source: string | null): void {
+  if (!source) return;
+  const read = useSheetStore
+    .getState()
+    .nodes.some(n => (n.kind === 'file' || n.kind === 'input') && n.source === source);
+  if (!read) useSourceStore.getState().remove(source);
+}
+
+/** The sheet's graph now (for handlers) */
+export function currentSheet(): BmSheet {
+  const { nodes, edges } = useSheetStore.getState();
+  return { nodes, edges };
+}
+
+export function nodeById(id: string): BmUiNode | undefined {
+  return useSheetStore.getState().nodes.find(n => n.id === id);
+}

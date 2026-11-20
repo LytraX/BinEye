@@ -117,7 +117,7 @@ export function startVscodeHost(): void {
   started = true;
 
   if (vscodeTool === 'bitsmixer') {
-    // BitsMixer's page says its own `ready` when it starts (document/vscode-host.ts)
+    // BitsMixer's page says its own `ready` when it starts (features/document/vscode-host.ts)
     useVscodeHostStore.setState({ status: 'bitsmixer' }, true);
     return;
   }

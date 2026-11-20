@@ -20,7 +20,7 @@ src-shared/cpp/engine/session/session_docs.cpp   the session's document commands
 src-shared/cpp/engine/tests/container_tests.cpp  the container suite; fuzz_container.cpp its fuzz target
 src-shared/typescript/format/bitsmixer/     the manifest's schema and codec, the type detection
 src-bin/bitsmixer/EngineHost.*, Links.*     the desktop's document files, working copies, links, approvals
-src-app/features/tools/bitsmixer/document/  the document: the working copy, Open, Save, links, the toolbar
+src-app/features/tools/bitsmixer/features/document/  the document: the working copy, Open, Save, links, the toolbar
 src-app/features/tools/bitsmixer/open-request.ts   the app's Open, for BitsMixer
 ```
 
@@ -249,8 +249,8 @@ UTF-16 LE as version 2, `view`, an embedded value's encoding, the node's size; f
 `origin`, with and without a path, an old sheet without one, one that isn't an object; task 115: a
 patch as version 2, kept as written, refused on version 1 or in the wrong shape, a version 3 opaque)
 and the app's
-`document/manifest-glue.test.ts` (the sheet to the manifest and back, unknown parts kept) and
-`input-editor/input-value.test.ts` (an Input's bytes to the manifest's forms and back).
+`features/document/manifest-glue.test.ts` (the sheet to the manifest and back, unknown parts kept)
+and `features/input-editor/input-value.test.ts` (an Input's bytes to the manifest's forms and back).
 
 ### Detecting the type on Open
 
@@ -328,8 +328,8 @@ an edit sends a few bytes to the engine, never the value again. The engine reads
 in place (`core/patch.h`: `PatchedSource` over the base, no copy). The same patch is the manifest's
 `patch` (above), the engine's input value and a document write's source. **These rules are the one
 text both languages follow:** the engine's `session.cpp` `patchOf` and `core/patch.cpp`
-`patchProblem`, and the page's `input-editor/patched-bytes.ts` `patchProblem`, refuse with the same
-words, and both run `src-shared/cpp/engine/tests/patch-vectors.json` (32 cases: results and
+`patchProblem`, and the page's `features/input-editor/patched-bytes.ts` `patchProblem`, refuse with
+the same words, and both run `src-shared/cpp/engine/tests/patch-vectors.json` (32 cases: results and
 refusals, word for word).
 
 - **The form:** an array of pieces `{ "at", "delete", "hex" }`, in the base's offsets:
@@ -402,8 +402,9 @@ the app's own, appended like any other (a few KB a change). So a crash loses at 
   save cut back, and the toolbar says so), else (the desktop) the file the note names.
 - **A file that doesn't reopen forgets nothing** (the desktop, task 112 fix 1). When the
   session's file can't be opened at start (gone, held by another program, denied, damaged, or
-  another document), the sheet says why in words and waits (`sheet/reopen-notice.tsx`). The
-  session's record and the working copy stay, and nothing is written meanwhile. The choices:
+  another document), the sheet says why in words and waits
+  (`features/sheets/bitsmixer-sheet/reopen-notice.tsx`). The session's record and the working copy
+  stay, and nothing is written meanwhile. The choices:
   - *Retry*, once the cause is undone;
   - *Locate…*, the file where it went (a file holding another document leaves the record as it
     was);

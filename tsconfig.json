@@ -27,6 +27,15 @@
       "@/words/stores": ["./src-app/features/tools/words/stores"],
       "@/words/stores/*": ["./src-app/features/tools/words/stores/*"],
 
+      "@/bitsmixer/features": ["./src-app/features/tools/bitsmixer/features"],
+      "@/bitsmixer/features/*": ["./src-app/features/tools/bitsmixer/features/*"],
+      "@/bitsmixer/stores": ["./src-app/features/tools/bitsmixer/stores"],
+      "@/bitsmixer/stores/*": ["./src-app/features/tools/bitsmixer/stores/*"],
+      "@/bitsmixer/engine": ["./src-app/features/tools/bitsmixer/engine"],
+      "@/bitsmixer/engine/*": ["./src-app/features/tools/bitsmixer/engine/*"],
+      "@/bitsmixer/utils": ["./src-app/features/tools/bitsmixer/utils"],
+      "@/bitsmixer/utils/*": ["./src-app/features/tools/bitsmixer/utils/*"],
+
       "@assets": ["./src-app/assets"],
       "@assets/*": ["./src-app/assets/*"],
       "@domain": ["./src-app/domain"],

@@ -55,7 +55,7 @@ top-level `await` threw and the app didn't start.
 
 ## BitsMixer settings: `tool-bitsmixer-settings` (task 114 fix 1)
 
-`src-app/features/tools/bitsmixer/store/bm-settings.ts`: a small zustand store, kept and written as
+`src-app/features/tools/bitsmixer/stores/bm-settings.ts`: a small zustand store, kept and written as
 Words' settings are (above: the same storage per host, 100 ms after a change, nothing until the
 first change, read once when the module loads).
 
