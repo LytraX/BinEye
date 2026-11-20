@@ -240,3 +240,30 @@
   user-select: none;
 }
 
+// Why a dragged wire can't go into the port it's over, and what fits (drop-hint.tsx): above the
+// port, over the nodes; the pointer passes through it
+.dropHint {
+  position: absolute;
+  z-index: 30;
+  max-width: 300px;
+  width: max-content;
+  transform: translate(-50%, calc(-100% - 16px));
+  padding: 5px 9px;
+  border-radius: 6px;
+  border: 1px solid rgba(248, 113, 113, 0.55);
+  background-color: var(--joy-palette-neutral-900);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+  color: var(--joy-palette-neutral-100);
+  font-size: 0.75rem;
+  line-height: 1.4;
+  pointer-events: none;
+}
+
+.dropHintBelow {
+  transform: translate(-50%, 16px);
+}
+
+// A drop that adds Parse JSON: an offer, not a refusal
+.dropHintGo {
+  border-color: rgba(52, 211, 153, 0.6);
+}

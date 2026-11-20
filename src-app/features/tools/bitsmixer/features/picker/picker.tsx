@@ -19,6 +19,8 @@ import { searchEntries, type PickerEntry } from './picker-search';
 import styles from './picker.module.scss';
 
 interface Entry extends PickerEntry {
+  /** A line under the title: how the entry is used (Tree view: after Parse JSON) */
+  note?: string;
   node: NewNode;
   group: Group;
   color: string;
@@ -84,6 +86,7 @@ function useEntries(): Entry[] {
         title: t('tools.bitsmixer.nodes.tree.title'),
         aliases: ['monitor', 'view', 'tree', 'json', 'record', 'pin', 'select', 'path'],
         description: t('tools.bitsmixer.nodes.tree.description'),
+        note: t('tools.bitsmixer.nodes.tree.pickerNote'),
         node: { kind: 'monitor.tree' },
         group: 'monitors',
         color: categoryColor('monitor'),
@@ -123,12 +126,15 @@ export function Picker() {
 
   const found = useMemo(() => searchEntries(entries, query), [entries, query]);
   const groups = useMemo(() => {
-    const order: Group[] = ['inputs', 'monitors', ...CATEGORY_ORDER];
-    // While searching, the list keeps the search's order inside each group
+    // While searching, the groups come in the order of their best match ("json": Parse first),
+    // and each keeps the search's order inside it
+    const order: Group[] = query.trim()
+      ? [...new Set(found.map(e => e.group))]
+      : ['inputs', 'monitors', ...CATEGORY_ORDER];
     return order
       .map(group => ({ group, entries: found.filter(e => e.group === group) }))
       .filter(g => g.entries.length > 0);
-  }, [found]);
+  }, [found, query]);
 
   const add = (entry: Entry, at?: { x: number; y: number }) => {
     const store = useSheetStore.getState();
@@ -217,13 +223,18 @@ export function Picker() {
                 key={entry.key}
                 role="listitem"
                 className={cc([styles.entry, group === 'monitors' && styles.monitorEntry])}
-                title={`${entry.description}\n${t('tools.bitsmixer.picker.addHint')}`}
+                title={[entry.description, entry.note, t('tools.bitsmixer.picker.addHint')]
+                  .filter(Boolean)
+                  .join('\n')}
                 style={{ '--entry-color': entry.color } as React.CSSProperties}
                 data-picker-entry={entry.key}
                 onMouseDown={e => onEntryDown(e, entry)}
               >
                 <span className={styles.swatch} />
-                <span className={styles.title}>{entry.title}</span>
+                <span className={styles.titles}>
+                  <span className={styles.title}>{entry.title}</span>
+                  {entry.note && <span className={styles.note}>{entry.note}</span>}
+                </span>
                 <span className={styles.ports}>
                   {entry.inputs.map((type, i) => (
                     <Glyph key={`i${i}`} type={type} />

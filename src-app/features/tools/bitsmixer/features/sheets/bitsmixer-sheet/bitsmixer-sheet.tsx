@@ -16,6 +16,7 @@ import {
   NodeCanvasHandlers,
 } from '@features/node-canvas/canvas/node-canvas';
 import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context';
+import type { NodeCanvasEngine } from '@features/node-canvas/engine/node-canvas-engine';
 import { Edge, edgesByReceiver } from '@features/node-canvas/graph/edges';
 import type { ConnectionState } from '@features/node-canvas/canvas/connection-state';
 import { NodeCanvasMinimap } from '@features/node-canvas/minimap/node-canvas-minimap';
@@ -32,7 +33,9 @@ import { HexMonitorNode } from '@/bitsmixer/features/nodes/hex-monitor-node';
 import { TextMonitorNode } from '@/bitsmixer/features/nodes/text-monitor-node';
 import { TreeMonitorNode } from '@/bitsmixer/features/nodes/tree-monitor-node';
 import { nodeAccent } from '@/bitsmixer/features/nodes/node-look';
-import { isUtf8Wire } from '@/bitsmixer/stores/ports';
+import { dropRefusal, inputByKey, isUtf8Wire } from '@/bitsmixer/stores/ports';
+import { insertParseJson } from './insert-parse';
+import { DropHint } from './drop-hint';
 import { estimatedSize } from './placement';
 import { Utf8WireChip } from './wire-chip';
 import { EngineNotice } from './engine-notice';
@@ -69,18 +72,21 @@ function handleNodeMove(nodeId: string, x: number, y: number) {
   useSheetStore.getState().moveNode(nodeId, x, y);
 }
 
-/** Connect where the sheet allows it; a wire dragged off an input and dropped elsewhere goes */
-function handleConnectionDrop({ from, to, pickedUp }: ConnectionDrop) {
+/**
+ * Connect where the sheet allows it; a wire dragged off an input and dropped elsewhere goes. A
+ * bytes or text wire dropped on a Tree view gets Parse JSON put between them (task 120 fix 1).
+ */
+function dropConnection(engine: NodeCanvasEngine, { from, to, pickedUp }: ConnectionDrop) {
   const store = useSheetStore.getState();
-  let connected = false;
   if (to) {
     if (pickedUp) store.disconnect(pickedUp);
-    connected = store.connect(from, to);
-    if (!connected && pickedUp) store.connect(from, pickedUp);
+    if (store.connect(from, to)) return;
+    const refusal = dropRefusal(useSheetStore.getState(), from, to);
+    if (refusal?.kind === 'parseJson' && insertParseJson(engine, from, to.node)) return;
+    if (pickedUp) store.connect(from, pickedUp);
   } else if (pickedUp) {
     store.disconnect(pickedUp);
   }
-  void connected;
 }
 
 const MINIMAP_NODES: MinimapNodes<BmUiNode> = {
@@ -128,6 +134,20 @@ export function BitsMixerSheet() {
   const dragLock = useBmSettings(s => s.sheet.dragLock);
 
   const zIndexes = useMemo(() => new Map(zStack.map((id, i) => [id, i])), [zStack]);
+  const handleConnectionDrop = useCallback(
+    (drop: ConnectionDrop) => dropConnection(engine, drop),
+    [engine]
+  );
+  // The port a dragged wire hovers and can't go into is drawn as refused (its hint: DropHint);
+  // one Parse JSON would be put before isn't refused
+  const refusedPorts = useMemo(() => {
+    if (!connectionState || hoveredPortKey === null) return NO_INVALID;
+    const sheet = { nodes, edges };
+    const to = inputByKey(sheet, hoveredPortKey);
+    const from = { node: connectionState.nodeId, port: connectionState.pointId };
+    const refusal = to && dropRefusal(sheet, from, to);
+    return refusal && refusal.kind !== 'parseJson' ? new Set([hoveredPortKey]) : NO_INVALID;
+  }, [connectionState, hoveredPortKey, nodes, edges]);
   const activePortKey =
     hoveredPortKey !== null && edgesByReceiver(edges).has(hoveredPortKey) ? hoveredPortKey : null;
 
@@ -173,7 +193,7 @@ export function BitsMixerSheet() {
       onConnectionMouseDown: handlers.onConnectionMouseDown,
       onDelete: handleDelete,
       onClick: handleClick,
-      invalidPorts: NO_INVALID,
+      invalidPorts: refusedPorts,
       nodeId: node.id,
     };
     switch (node.kind) {
@@ -263,6 +283,7 @@ export function BitsMixerSheet() {
         <ReopenNotice />
         <HostNotice />
         <EmptyHint dropFiles={DROP_FILES} />
+        <DropHint />
         {dropping && <div className={styles.dropping}>{t('tools.bitsmixer.sheet.dropHere')}</div>}
       </NodeCanvas>
     </div>

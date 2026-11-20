@@ -1,4 +1,4 @@
-import { findFreePosition, Rect } from './placement';
+import { findFreeNear, findFreePosition, Rect } from './placement';
 
 // A 1000 × 600 visible area at the origin; the default padding (30), margin (20) and step (40)
 const VISIBLE = { left: 0, top: 0, right: 1000, bottom: 600 };
@@ -77,5 +77,42 @@ describe('findFreePosition', () => {
 
   it('a node larger than the visible area still gets the preferred spot when it is free', () => {
     expect(findFreePosition({ width: 2000, height: 2000 }, [], VISIBLE)).toEqual(PREFERRED);
+  });
+});
+
+describe('findFreeNear', () => {
+  it('takes the preferred spot when it is free', () => {
+    expect(findFreeNear(SIZE, [{ x: 400, y: 0, width: 100, height: 100 }], { x: 0, y: 0 })).toEqual(
+      {
+        x: 0,
+        y: 0,
+      }
+    );
+  });
+
+  it('else the nearest spot clear of every node, in any direction (no visible area)', () => {
+    const rects: Rect[] = [
+      { x: 0, y: 0, width: 200, height: 150 },
+      { x: 240, y: -200, width: 200, height: 400 },
+    ];
+    const at = findFreeNear(SIZE, rects, { x: 0, y: 0 });
+    expect(isClear(at, rects)).toBe(true);
+    // A ring's spots are tried nearest first: nothing nearer is clear
+    const distance = Math.hypot(at.x, at.y);
+    for (let i = -10; i <= 10; i++) {
+      for (let j = -10; j <= 10; j++) {
+        const spot = { x: i * 40, y: j * 40 };
+        if (Math.hypot(spot.x, spot.y) < distance - 1e-9) expect(isClear(spot, rects)).toBe(false);
+      }
+    }
+  });
+
+  it('a spot inside the visible area first, when one is free', () => {
+    const rects: Rect[] = [{ x: 0, y: 0, width: 200, height: 150 }];
+    const within = { left: -20, top: -20, right: 1000, bottom: 600 };
+    const at = findFreeNear(SIZE, rects, { x: 0, y: 0 }, { within });
+    expect(isClear(at, rects)).toBe(true);
+    expect(at.x >= within.left && at.y >= within.top).toBe(true);
+    expect(at.x + SIZE.width <= within.right && at.y + SIZE.height <= within.bottom).toBe(true);
   });
 });

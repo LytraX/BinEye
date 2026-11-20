@@ -3,7 +3,7 @@
  * draws and hit-tests). An op's ports come from its spec: its inputs, its outputs, and a receiver
  * for each parameter that has a `port` (bitsmixer-nodes.md 3.2).
  */
-import { PortRef, edgeTo, wouldCreateLoop } from '@features/node-canvas/graph/edges';
+import { PortRef, edgeTo, portKey, wouldCreateLoop } from '@features/node-canvas/graph/edges';
 import { specOf } from '@/bitsmixer/engine/ops';
 import { portTakes } from '@shared/bitsmixer/op-spec';
 import { sourceValue } from './source-store';
@@ -100,6 +100,56 @@ export function canConnect(sheet: BmSheet, from: PortRef, to: PortRef): boolean 
   const existing = edgeTo(sheet.edges, to);
   const edges = existing ? sheet.edges.filter(e => e !== existing) : sheet.edges;
   return !wouldCreateLoop(edges, from, to);
+}
+
+/**
+ * Why a wire from `from` can't go into `to`, for the port's hint while the wire is dragged over it
+ * (task 120 fix 1), or null when it can:
+ * - `parseJson`: bytes or text dropped on a Tree view, which takes parsed data: the drop adds
+ *   Parse JSON between them (not a refusal: the sheet does it);
+ * - `tree`: anything else a Tree view doesn't take;
+ * - `decode`: bytes into a text port (Decode text decides the encoding);
+ * - `types`: what the port takes and what the wire carries;
+ * - `loop`: the wire would close a loop.
+ */
+export type DropRefusal =
+  | { kind: 'parseJson' }
+  | { kind: 'tree'; carries: string }
+  | { kind: 'decode' }
+  | { kind: 'types'; takes: string[]; carries: string }
+  | { kind: 'loop' };
+
+export function dropRefusal(sheet: BmSheet, from: PortRef, to: PortRef): DropRefusal | null {
+  if (canConnect(sheet, from, to)) return null;
+  const a = sheet.nodes.find(n => n.id === from.node);
+  const b = sheet.nodes.find(n => n.id === to.node);
+  const out = a && portOf(a, from.port);
+  const inp = b && portOf(b, to.port);
+  if (!a || !b || !out || !inp || out.direction !== 'out' || inp.direction !== 'in') return null;
+  if (from.node === to.node) return { kind: 'loop' };
+  if (!inputTakes(inp, out.type)) {
+    if (b.kind === 'monitor.tree') {
+      return out.type === 'bytes' || out.type === 'text'
+        ? { kind: 'parseJson' }
+        : { kind: 'tree', carries: out.type };
+    }
+    if (inp.type === 'text' && out.type === 'bytes') return { kind: 'decode' };
+    const takes = [inp.type, ...(inp.type === 'bytes' ? ['text'] : []), ...(inp.accepts ?? [])];
+    return { kind: 'types', takes: [...new Set(takes)], carries: out.type };
+  }
+  return { kind: 'loop' };
+}
+
+/** The port a `portKey` names, among the sheet's inputs (keys aren't parsed back) */
+export function inputByKey(sheet: Pick<BmSheet, 'nodes'>, key: string): PortRef | null {
+  for (const n of sheet.nodes) {
+    for (const p of portsOf(n)) {
+      if (p.direction === 'in' && portKey({ node: n.id, port: p.id }) === key) {
+        return { node: n.id, port: p.id };
+      }
+    }
+  }
+  return null;
 }
 
 /** A pin's hidden op answered with a value (its strip, engine/runtime.ts) */

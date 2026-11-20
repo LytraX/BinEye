@@ -99,7 +99,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  height: 28px;
+  min-height: 28px;
   padding: 0 8px;
   border-radius: 5px;
   color: var(--joy-palette-text-primary);
@@ -130,12 +130,28 @@
   box-shadow: inset 0 0 0 1px #94a3b8;
 }
 
-.title {
+.titles {
   flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+.title {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+// A line under an entry's title: how it's used (Tree view: after Parse JSON)
+.note {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.6875rem;
+  color: var(--joy-palette-text-tertiary);
 }
 
 // The input and output glyphs: the ports' shapes (bytes a square), in the dots' colours

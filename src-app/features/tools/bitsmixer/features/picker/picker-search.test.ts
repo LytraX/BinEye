@@ -50,4 +50,15 @@ describe('the picker search', () => {
     ]);
     expect(searchEntries(entries, 'de').map(e => e.key)[0]).toBe('encode.base64.decode');
   });
+
+  it('a word of the title before an alias: "json" finds Parse JSON before Tree view', () => {
+    const json: PickerEntry[] = [
+      { key: 'monitor.tree', title: 'Tree view', aliases: ['json', 'record'], description: '' },
+      { key: 'parse.json.parse', title: 'Parse JSON', aliases: ['json'], description: '' },
+    ];
+    expect(searchEntries(json, 'json').map(e => e.key)).toEqual([
+      'parse.json.parse',
+      'monitor.tree',
+    ]);
+  });
 });

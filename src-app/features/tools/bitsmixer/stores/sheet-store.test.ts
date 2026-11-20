@@ -1,6 +1,7 @@
 import { useSheetStore } from './sheet-store';
 import { useEngineStore } from './engine-store';
-import { isUtf8Wire, missingInput } from './ports';
+import { dropRefusal, isUtf8Wire, missingInput } from './ports';
+import { insertParseJson } from '@/bitsmixer/features/sheets/bitsmixer-sheet/insert-parse';
 import { useSourceStore } from './source-store';
 
 /** A source with a picked file's value, set on a file node */
@@ -98,6 +99,62 @@ describe('the sheet store', () => {
     expect(isUtf8Wire(sheet, { node: dec, port: 'out' }, { node: b, port: 'in' })).toBe(true);
     expect(isUtf8Wire(sheet, { node: dec, port: 'out' }, { node: a, port: 'key' })).toBe(true);
     expect(isUtf8Wire(sheet, { node: f, port: 'out' }, { node: dec, port: 'in' })).toBe(false);
+  });
+
+  it('a refused drop says why: Parse JSON for a Tree view, Decode text, the types, a loop', () => {
+    const f = add({ kind: 'file' });
+    const dec = add({ kind: 'op', op: 'text.encoding.decode' });
+    const b = add({ kind: 'op', op: B64 });
+    const tree = add({ kind: 'monitor.tree' });
+    const pj = add({ kind: 'op', op: 'parse.json.parse' });
+    const enc = add({ kind: 'op', op: 'text.encoding.encode' });
+    const s = useSheetStore.getState();
+    s.connect({ node: f, port: 'out' }, { node: b, port: 'in' });
+    const sheet = () => useSheetStore.getState();
+    const why = (from: string, to: string, port = 'in') =>
+      dropRefusal(sheet(), { node: from, port: 'out' }, { node: to, port });
+    expect(why(f, tree)).toEqual({ kind: 'parseJson' });
+    expect(why(dec, tree)).toEqual({ kind: 'parseJson' });
+    expect(why(b, enc)).toEqual({ kind: 'decode' });
+    expect(why(pj, b)).toEqual({ kind: 'types', takes: ['bytes', 'text'], carries: 'record' });
+    expect(why(b, b)).toEqual({ kind: 'loop' });
+    expect(why(f, dec)).toBeNull();
+    // A loop through another node
+    s.connect({ node: b, port: 'out' }, { node: dec, port: 'in' });
+    expect(why(dec, b)).toEqual({ kind: 'loop' });
+  });
+
+  it('a bytes wire dropped on a Tree view gets Parse JSON between them, clear of the others', () => {
+    const f = add({ kind: 'file' });
+    const tree = useSheetStore.getState().addNode({ kind: 'monitor.tree' }, { x: 600, y: 100 });
+    // A node where Parse JSON would go first (left of the Tree view, at its top)
+    const other = useSheetStore.getState().addNode({ kind: 'op', op: B64 }, { x: 240, y: 100 });
+    const id = insertParseJson(
+      {
+        getNodeRect: () => null,
+        getContainerRect: () => null,
+        getViewport: () => ({ x: 0, y: 0, zoom: 1 }),
+      },
+      { node: f, port: 'out' },
+      tree
+    );
+    expect(id).not.toBeNull();
+    const s = useSheetStore.getState();
+    expect(s.edges).toEqual(
+      expect.arrayContaining([
+        { from: { node: f, port: 'out' }, to: { node: id, port: 'in' } },
+        { from: { node: id, port: 'out' }, to: { node: tree, port: 'in' } },
+      ])
+    );
+    const pj = s.nodes.find(n => n.id === id) ?? { x: NaN, y: NaN };
+    const b = s.nodes.find(n => n.id === other) ?? { x: NaN, y: NaN };
+    // Clear of Base64 decode (300 x 170 each, 20 apart at least)
+    const clear =
+      pj.x >= b.x + 300 + 20 ||
+      pj.x + 300 + 20 <= b.x ||
+      pj.y >= b.y + 170 + 20 ||
+      pj.y + 170 + 20 <= b.y;
+    expect(clear).toBe(true);
   });
 
   it('a monitor takes any value; removing a node removes its wires', () => {

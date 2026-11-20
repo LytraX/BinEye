@@ -23,28 +23,35 @@ function hasAll(text: string, ws: readonly string[]): boolean {
 }
 
 /**
- * The entries that match, in order: by title, id or alias first (a title that starts with the
- * query before the others), then by description; within each, the given order
+ * How well an entry's names match: its title starts with the query (0), a word of its title does
+ * (1: "json" finds Parse JSON before an entry that only has it as an alias), an alias does (2),
+ * the words are somewhere in its names (3)
+ */
+function rank(e: PickerEntry, q: string): number {
+  const title = e.title.toLowerCase();
+  if (title.startsWith(q)) return 0;
+  if (title.split(/[\s\-/()]+/).some(w => w.startsWith(q))) return 1;
+  if (e.aliases.some(a => a.toLowerCase().startsWith(q))) return 2;
+  return 3;
+}
+
+/**
+ * The entries that match, in order: by title, id or alias first (by `rank`), then by description;
+ * within each, the given order
  */
 export function searchEntries<E extends PickerEntry>(entries: readonly E[], query: string): E[] {
   const ws = words(query);
   if (ws.length === 0) return [...entries];
   const q = ws.join(' ');
-  const strong: { e: E; starts: boolean }[] = [];
+  const strong: { e: E; rank: number; i: number }[] = [];
   const weak: E[] = [];
-  for (const e of entries) {
+  entries.forEach((e, i) => {
     const names = [e.title, e.key, ...e.aliases].join('\n').toLowerCase();
-    if (hasAll(names, ws)) {
-      strong.push({
-        e,
-        starts:
-          e.title.toLowerCase().startsWith(q) || e.aliases.some(a => a.toLowerCase().startsWith(q)),
-      });
-    } else if (hasAll(e.description.toLowerCase(), ws)) {
-      weak.push(e);
-    }
-  }
-  return [...strong.filter(s => s.starts), ...strong.filter(s => !s.starts)]
+    if (hasAll(names, ws)) strong.push({ e, rank: rank(e, q), i });
+    else if (hasAll(e.description.toLowerCase(), ws)) weak.push(e);
+  });
+  return strong
+    .sort((a, b) => a.rank - b.rank || a.i - b.i)
     .map(s => s.e)
     .concat(weak);
 }

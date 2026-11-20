@@ -101,3 +101,51 @@ export function findFreePosition(
   const contentBottom = Math.max(top, ...existing.map(rect => rect.y + rect.height + margin));
   return { x: left, y: contentBottom };
 }
+
+/**
+ * The spot nearest `preferred` (a top-left corner) where a node of `size` overlaps none of
+ * `existing` (with `margin`): the preferred spot itself, else the spots of a `step` grid around it,
+ * in square rings, the nearest first, then the higher, then the one further left. Spots with the
+ * whole node inside `within` (the visible area) come first; when none is free, any spot.
+ */
+export function findFreeNear(
+  size: { width: number; height: number },
+  existing: readonly Rect[],
+  preferred: { x: number; y: number },
+  {
+    margin = DEFAULT_MARGIN,
+    step = DEFAULT_STEP,
+    within,
+  }: PlacementOptions & { within?: Bounds } = {}
+): { x: number; y: number } {
+  const isFree = (x: number, y: number) =>
+    !existing.some(rect => overlaps(x, y, size, rect, margin));
+  const inside = (x: number, y: number) =>
+    !within ||
+    (x >= within.left &&
+      y >= within.top &&
+      x + size.width <= within.right &&
+      y + size.height <= within.bottom);
+  for (const pass of within ? [true, false] : [false]) {
+    const ok = (x: number, y: number) => isFree(x, y) && (!pass || inside(x, y));
+    if (ok(preferred.x, preferred.y)) return preferred;
+    for (let ring = 1; ring <= 60; ring++) {
+      const spots: { x: number; y: number; distance: number }[] = [];
+      for (let j = -ring; j <= ring; j++) {
+        const columns = Math.abs(j) === ring ? range(-ring, ring) : [-ring, ring];
+        for (const i of columns) {
+          spots.push({
+            x: preferred.x + i * step,
+            y: preferred.y + j * step,
+            distance: Math.hypot(i, j),
+          });
+        }
+      }
+      spots.sort((a, b) => a.distance - b.distance || a.y - b.y || a.x - b.x);
+      const free = spots.find(spot => ok(spot.x, spot.y));
+      if (free) return { x: free.x, y: free.y };
+    }
+  }
+  const bottom = Math.max(preferred.y, ...existing.map(rect => rect.y + rect.height + margin));
+  return { x: preferred.x, y: bottom };
+}
