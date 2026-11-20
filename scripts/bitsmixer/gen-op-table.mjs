@@ -175,7 +175,7 @@ for (const { rel, spec, texts } of ops) {
     list
       .map(
         p =>
-          `{${str(p.id)}, ValueType::${VALUE_TYPE[p.type]}, ${p.optional ? 'true' : 'false'}, ${constraint(p.constraint)}}`
+          `{${str(p.id)}, ValueType::${VALUE_TYPE[p.type]}, ${p.optional ? 'true' : 'false'}, ${constraint(p.constraint)}, {${(p.accepts ?? []).map(t => `ValueType::${VALUE_TYPE[t]}`).join(', ')}}}`
       )
       .join(', ');
   const os = spec.outputSize;

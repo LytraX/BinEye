@@ -102,6 +102,11 @@ export const portSchema = z.strictObject({
   id: z.string().regex(ID),
   type: z.enum(VALUE_TYPES),
   optional: z.boolean().optional(),
+  /**
+   * Other types an input takes as they are (task 120: Parse JSON's `bytes` input takes `text`,
+   * which is UTF-8 bytes already); the port is drawn as its own `type`
+   */
+  accepts: z.array(z.enum(VALUE_TYPES)).min(1).optional(),
   variadic: z
     .strictObject({ min: z.number().int().min(0), max: z.number().int().min(1) })
     .optional(),

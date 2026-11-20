@@ -116,6 +116,8 @@ describe('BitsMixer ops', () => {
               ? ['engine', ...key.slice('engine.'.length).split('.')]
               : [op.spec.id, ...key.slice(op.spec.id.length + 1).split('.')];
             expect([where, rest[0]]).toEqual([where, 'errors']);
+            // `<op id>.errors.*`: any of the op's own errors (JSONTestSuite's n_ files)
+            if (rest[1] === '*' && scope !== 'engine') continue;
             const text =
               scope === 'engine' ? engineTexts.errors[rest[1]] : op.texts.errors[rest[1]];
             expect([where, typeof text]).toEqual([where, 'string']);
@@ -144,7 +146,20 @@ describe('BitsMixer ops', () => {
       for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.json'))) {
         collect(readJson(path.join(dir, f)));
       }
-      const files = fs.readdirSync(dir).filter(f => !f.endsWith('.json'));
+      // Input files, in subfolders too (Parse JSON's jsontestsuite/, whose .json files are
+      // inputs); a folder's LICENSE and *.md say where its files come from
+      const files: string[] = [];
+      const walk = (sub: string): void => {
+        for (const e of fs.readdirSync(path.join(dir, sub), { withFileTypes: true })) {
+          const rel = sub ? `${sub}/${e.name}` : e.name;
+          if (e.isDirectory()) walk(rel);
+          else if (
+            sub ? e.name !== 'LICENSE' && !e.name.endsWith('.md') : !e.name.endsWith('.json')
+          )
+            files.push(rel);
+        }
+      };
+      walk('');
       for (const f of files) expect([f, named.has(f)]).toEqual([f, true]);
       for (const f of named) expect([f, files.includes(f)]).toEqual([f, true]);
     });

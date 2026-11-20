@@ -1,0 +1,70 @@
+{
+  "source": "RFC 8259 13 (its two examples: an object, an array of two objects) and 13's three small texts (a string, a number, a literal); the records from Python 3's json module (scripts/bitsmixer/json-oracle.py)",
+  "cases": [
+    {
+      "name": "13: an object",
+      "in": {
+        "in": {
+          "text": "{\n        \"Image\": {\n            \"Width\":  800,\n            \"Height\": 600,\n            \"Title\":  \"View from 15th Floor\",\n            \"Thumbnail\": {\n                \"Url\":    \"http://www.example.com/image/481989943\",\n                \"Height\": 125,\n                \"Width\":  100\n            },\n            \"Animated\" : false,\n            \"IDs\": [116, 943, 234, 38793]\n          }\n      }"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "6cbbb370cda9e334e34723a6555752230ce651c0057a0ba0bf0f485325911e74"
+        }
+      }
+    },
+    {
+      "name": "13: an array of two objects",
+      "in": {
+        "in": {
+          "text": "[\n        {\n           \"precision\": \"zip\",\n           \"Latitude\":  37.7668,\n           \"Longitude\": -122.3959,\n           \"Address\":   \"\",\n           \"City\":      \"SAN FRANCISCO\",\n           \"State\":     \"CA\",\n           \"Zip\":       \"94107\",\n           \"Country\":   \"US\"\n        },\n        {\n           \"precision\": \"zip\",\n           \"Latitude\":  37.371991,\n           \"Longitude\": -122.026020,\n           \"Address\":   \"\",\n           \"City\":      \"SUNNYVALE\",\n           \"State\":     \"CA\",\n           \"Zip\":       \"94085\",\n           \"Country\":   \"US\"\n        }\n      ]"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "8e112eb7915665e6e311bc178faffbb434e3b54783fed5af9333956fce2035e4"
+        }
+      }
+    },
+    {
+      "name": "13: a string",
+      "in": {
+        "in": {
+          "text": "\"Hello world!\""
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "69b553d2c97a605e94c8d041e7174c93118654a04ee43c5e1d879938a60d048a"
+        }
+      }
+    },
+    {
+      "name": "13: a number",
+      "in": {
+        "in": {
+          "text": "42"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "8589577ef9ead247c7b505aff146b3077e0671c070069a03a896838942da2a6d"
+        }
+      }
+    },
+    {
+      "name": "13: a literal",
+      "in": {
+        "in": {
+          "text": "true"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "a90a427d29585e23954a903732aa3cd234279432a97fc0de4b00de9a63092c8e"
+        }
+      }
+    }
+  ]
+}

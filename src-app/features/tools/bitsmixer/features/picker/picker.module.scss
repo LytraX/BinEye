@@ -171,6 +171,15 @@
   border: 1.5px solid var(--joy-palette-neutral-400);
 }
 
+// record: the same ring with a filled square inside (task 120)
+.framedSquare {
+  border-radius: 1px;
+  box-sizing: border-box;
+  border: 1.5px solid var(--joy-palette-neutral-400);
+  background: linear-gradient(var(--joy-palette-neutral-400), var(--joy-palette-neutral-400))
+    center / 2px 2px no-repeat;
+}
+
 .diamond {
   border-radius: 0;
   transform: rotate(45deg) scale(0.85);

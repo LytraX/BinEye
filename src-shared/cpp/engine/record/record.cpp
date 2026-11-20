@@ -1,0 +1,480 @@
+#include "record.h"
+
+#include <algorithm>
+#include <charconv>
+#include <cmath>
+#include <cstring>
+#include <system_error>
+
+namespace bm::record {
+
+namespace {
+
+void put16(uint8_t* p, uint64_t v) {
+    p[0] = static_cast<uint8_t>(v);
+    p[1] = static_cast<uint8_t>(v >> 8);
+}
+void put32(uint8_t* p, uint64_t v) {
+    for (int i = 0; i < 4; ++i) p[i] = static_cast<uint8_t>(v >> (8 * i));
+}
+void put48(uint8_t* p, uint64_t v) {
+    for (int i = 0; i < 6; ++i) p[i] = static_cast<uint8_t>(v >> (8 * i));
+}
+void put64(uint8_t* p, uint64_t v) {
+    for (int i = 0; i < 8; ++i) p[i] = static_cast<uint8_t>(v >> (8 * i));
+}
+uint64_t get(const uint8_t* p, int n) {
+    uint64_t v = 0;
+    for (int i = n - 1; i >= 0; --i) v = (v << 8) | p[i];
+    return v;
+}
+
+void putUtf8(std::string& out, uint32_t cp) {
+    if (cp < 0x80) {
+        out += static_cast<char>(cp);
+    } else if (cp < 0x800) {
+        out += static_cast<char>(0xC0 | (cp >> 6));
+        out += static_cast<char>(0x80 | (cp & 0x3F));
+    } else if (cp < 0x10000) {
+        out += static_cast<char>(0xE0 | (cp >> 12));
+        out += static_cast<char>(0x80 | ((cp >> 6) & 0x3F));
+        out += static_cast<char>(0x80 | (cp & 0x3F));
+    } else {
+        out += static_cast<char>(0xF0 | (cp >> 18));
+        out += static_cast<char>(0x80 | ((cp >> 12) & 0x3F));
+        out += static_cast<char>(0x80 | ((cp >> 6) & 0x3F));
+        out += static_cast<char>(0x80 | (cp & 0x3F));
+    }
+}
+
+int hexValue(char c) {
+    if (c >= '0' && c <= '9') return c - '0';
+    if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+    if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+    return -1;
+}
+
+// Four hex digits at raw[i]; -1 when they aren't (the parser checked them already)
+int32_t hex4(std::string_view raw, size_t i) {
+    if (i + 4 > raw.size()) return -1;
+    int32_t v = 0;
+    for (size_t k = 0; k < 4; ++k) {
+        int h = hexValue(raw[i + k]);
+        if (h < 0) return -1;
+        v = (v << 4) | h;
+    }
+    return v;
+}
+
+} // namespace
+
+void encodeItem(const Item& it, uint8_t* p) {
+    std::memset(p, 0, kItemSize);
+    p[0] = static_cast<uint8_t>(it.kind);
+    p[1] = it.flags;
+    put48(p + 2, it.offset);
+    put48(p + 8, it.length);
+    put32(p + 16, it.count);
+    put32(p + 20, it.first);
+    put32(p + 24, it.keyDelta);
+    put32(p + 28, it.keyLength);
+}
+
+Item decodeItem(const uint8_t* p) {
+    Item it;
+    it.kind = static_cast<Kind>(p[0] <= 6 ? p[0] : 0);
+    it.flags = p[1];
+    it.offset = get(p + 2, 6);
+    it.length = get(p + 8, 6);
+    it.count = static_cast<uint32_t>(get(p + 16, 4));
+    it.first = static_cast<uint32_t>(get(p + 20, 4));
+    it.keyDelta = static_cast<uint32_t>(get(p + 24, 4));
+    it.keyLength = static_cast<uint32_t>(get(p + 28, 4));
+    return it;
+}
+
+void encodeTrailer(const Trailer& t, uint8_t* p) {
+    std::memset(p, 0, kTrailerSize);
+    std::memcpy(p, "BMR1", 4);
+    put16(p + 4, kLayoutVersion);
+    put16(p + 6, t.format);
+    put64(p + 8, t.itemCount);
+    put64(p + 16, t.root);
+    put64(p + 24, t.itemsOffset);
+    put32(p + 32, t.maxDepth);
+    put32(p + 36, t.flags);
+}
+
+bool decodeTrailer(const uint8_t* p, Trailer& t) {
+    if (std::memcmp(p, "BMR1", 4) != 0 || get(p + 4, 2) != kLayoutVersion) return false;
+    t.format = static_cast<uint16_t>(get(p + 6, 2));
+    t.itemCount = get(p + 8, 8);
+    t.root = get(p + 16, 8);
+    t.itemsOffset = get(p + 24, 8);
+    t.maxDepth = static_cast<uint32_t>(get(p + 32, 4));
+    t.flags = static_cast<uint32_t>(get(p + 36, 4));
+    return t.itemCount > 0 && t.root < t.itemCount;
+}
+
+const char* kindName(Kind k) {
+    switch (k) {
+    case Kind::Null:
+        return "null";
+    case Kind::False:
+    case Kind::True:
+        return "bool";
+    case Kind::Number:
+        return "number";
+    case Kind::String:
+        return "string";
+    case Kind::Array:
+        return "array";
+    case Kind::Object:
+        return "object";
+    }
+    return "?";
+}
+
+Reader::Reader(const Rope& rope) : rope_(rope) {
+    uint64_t size = rope.size();
+    if (size < kTrailerSize) return;
+    uint8_t buf[kTrailerSize];
+    rope.read(size - kTrailerSize, kTrailerSize, buf);
+    if (!decodeTrailer(buf, t_)) return;
+    // The items fill the space between the source and the trailer exactly
+    if (t_.itemsOffset > size - kTrailerSize) return;
+    uint64_t room = size - kTrailerSize - t_.itemsOffset;
+    if (room / kItemSize != t_.itemCount || room % kItemSize) return;
+    valid_ = true;
+}
+
+Item Reader::item(uint64_t index) const {
+    uint8_t buf[kItemSize];
+    if (index >= t_.itemCount) return Item{};
+    rope_.read(t_.itemsOffset + index * kItemSize, kItemSize, buf);
+    Item it = decodeItem(buf);
+    // A value that isn't a record parsed here can't send a read past the source
+    if (it.offset > t_.itemsOffset || it.length > t_.itemsOffset - it.offset) return Item{};
+    if (it.keyDelta > it.offset) it.keyDelta = it.keyLength = 0;
+    return it;
+}
+
+std::string Reader::bytes(uint64_t offset, uint64_t n) const {
+    if (offset > t_.itemsOffset) return {};
+    n = std::min(n, t_.itemsOffset - offset);
+    std::string s(static_cast<size_t>(n), '\0');
+    rope_.read(offset, s.size(), reinterpret_cast<uint8_t*>(s.data()));
+    return s;
+}
+
+std::string Reader::key(const Item& it) const {
+    if (!it.hasKey()) return {};
+    return unescapeQuoted(bytes(it.keyOffset(), it.keyLength));
+}
+
+std::string Reader::text(const Item& it) const {
+    std::string r = raw(it);
+    return it.kind == Kind::String ? unescapeQuoted(r) : r;
+}
+
+std::string unescape(std::string_view raw, bool keepSurrogates) {
+    std::string out;
+    out.reserve(raw.size());
+    for (size_t i = 0; i < raw.size(); ++i) {
+        char c = raw[i];
+        if (c != '\\' || i + 1 >= raw.size()) {
+            out += c;
+            continue;
+        }
+        char e = raw[++i];
+        switch (e) {
+        case 'b':
+            out += '\b';
+            break;
+        case 'f':
+            out += '\f';
+            break;
+        case 'n':
+            out += '\n';
+            break;
+        case 'r':
+            out += '\r';
+            break;
+        case 't':
+            out += '\t';
+            break;
+        case 'u': {
+            int32_t u = hex4(raw, i + 1);
+            if (u < 0) {
+                out += "\xEF\xBF\xBD";
+                break;
+            }
+            i += 4;
+            uint32_t cp = static_cast<uint32_t>(u);
+            if (cp >= 0xD800 && cp <= 0xDBFF) {
+                // A pair when a low surrogate follows at once
+                if (i + 6 < raw.size() && raw[i + 1] == '\\' && raw[i + 2] == 'u') {
+                    int32_t lo = hex4(raw, i + 3);
+                    if (lo >= 0xDC00 && lo <= 0xDFFF) {
+                        cp = 0x10000 + ((cp - 0xD800) << 10) + (static_cast<uint32_t>(lo) - 0xDC00);
+                        i += 6;
+                        putUtf8(out, cp);
+                        break;
+                    }
+                }
+                if (keepSurrogates)
+                    putUtf8(out, cp);
+                else
+                    out += "\xEF\xBF\xBD";
+            } else if (cp >= 0xDC00 && cp <= 0xDFFF) {
+                if (keepSurrogates)
+                    putUtf8(out, cp);
+                else
+                    out += "\xEF\xBF\xBD";
+            } else {
+                putUtf8(out, cp);
+            }
+            break;
+        }
+        default: // " \ /
+            out += e;
+        }
+    }
+    return out;
+}
+
+std::string unescapeQuoted(std::string_view quoted, bool keepSurrogates) {
+    if (quoted.size() < 2) return {};
+    return unescape(quoted.substr(1, quoted.size() - 2), keepSurrogates);
+}
+
+std::string normalizedName(std::string_view s) {
+    static const char* hex = "0123456789abcdef";
+    std::string out = "['";
+    for (unsigned char c : s) {
+        switch (c) {
+        case '\b':
+            out += "\\b";
+            break;
+        case '\f':
+            out += "\\f";
+            break;
+        case '\n':
+            out += "\\n";
+            break;
+        case '\r':
+            out += "\\r";
+            break;
+        case '\t':
+            out += "\\t";
+            break;
+        case '\'':
+            out += "\\'";
+            break;
+        case '\\':
+            out += "\\\\";
+            break;
+        default:
+            if (c < 0x20) {
+                out += "\\u00";
+                out += hex[c >> 4];
+                out += hex[c & 15];
+            } else {
+                out += static_cast<char>(c);
+            }
+        }
+    }
+    out += "']";
+    return out;
+}
+
+// ---- the number value ---------------------------------------------------------------------------
+
+namespace {
+
+constexpr int kWidths[] = {8, 16, 32, 64, 128, 256, 512, 1024};
+
+// A non-negative integer in 32-bit limbs, little-endian
+using Limbs = std::vector<uint32_t>;
+
+void mulAdd(Limbs& n, uint32_t mul, uint32_t add) {
+    uint64_t carry = add;
+    for (auto& l : n) {
+        uint64_t v = uint64_t{l} * mul + carry;
+        l = static_cast<uint32_t>(v);
+        carry = v >> 32;
+    }
+    if (carry) n.push_back(static_cast<uint32_t>(carry));
+}
+
+int bitLength(const Limbs& n) {
+    for (size_t i = n.size(); i-- > 0;) {
+        if (n[i]) {
+            int b = 32;
+            while (!(n[i] >> (b - 1))) --b;
+            return static_cast<int>(i * 32) + b;
+        }
+    }
+    return 0;
+}
+
+// The digits past which an integer's bits aren't worked out exactly (they're far past 1024)
+constexpr size_t kMaxExactDigits = 2000;
+
+} // namespace
+
+NumberResult numberValue(std::string_view text) {
+    NumberResult r;
+    bool negative = !text.empty() && text[0] == '-';
+    std::string_view digits = negative ? text.substr(1) : text;
+    bool integer = !digits.empty() && std::all_of(digits.begin(), digits.end(),
+                                                  [](char c) { return c >= '0' && c <= '9'; });
+    if (integer) {
+        if (digits.size() > kMaxExactDigits) {
+            r.why = "integerTooWide";
+            r.detail = "> " + std::to_string(kMaxExactDigits * 3);
+            return r;
+        }
+        Limbs n;
+        for (char c : digits) mulAdd(n, 10, static_cast<uint32_t>(c - '0'));
+        while (!n.empty() && !n.back()) n.pop_back();
+        int bits = bitLength(n);
+        if (bits == 0) negative = false; // -0 is the integer 0
+        // The bits it needs: a non-negative n its own; -m needs bitLength(m - 1) + 1, since
+        // w bits signed hold down to -2^(w-1)
+        int need = bits;
+        if (negative) {
+            Limbs m1 = n;
+            for (auto& l : m1) {
+                if (l--) break; // borrow until a limb that wasn't 0
+            }
+            need = bitLength(m1) + 1;
+        }
+        int width = 0;
+        for (int w : kWidths) {
+            if (need <= w) {
+                width = w;
+                break;
+            }
+        }
+        if (!width) {
+            r.why = "integerTooWide";
+            r.detail = std::to_string(need);
+            return r;
+        }
+        size_t bytes = static_cast<size_t>(width / 8);
+        std::vector<uint8_t> mag(bytes, 0);
+        for (size_t i = 0; i < bytes; ++i) {
+            size_t limb = i / 4;
+            mag[i] = limb < n.size() ? static_cast<uint8_t>(n[limb] >> (8 * (i % 4))) : 0;
+        }
+        if (negative) {
+            // Two's complement within the width
+            unsigned carry = 1;
+            for (auto& b : mag) {
+                unsigned v = static_cast<uint8_t>(~b) + carry;
+                b = static_cast<uint8_t>(v);
+                carry = v >> 8;
+            }
+        }
+        r.value = {0, static_cast<uint8_t>(negative ? 1 : 0), static_cast<uint8_t>(width & 0xFF),
+                   static_cast<uint8_t>(width >> 8)};
+        r.value.insert(r.value.end(), mag.begin(), mag.end());
+        return r;
+    }
+    double d = 0;
+    auto res = std::from_chars(text.data(), text.data() + text.size(), d);
+    if (res.ec == std::errc::result_out_of_range) {
+        // Past the range (1e400), or under it (1e-400): the first is refused, the second rounds
+        // to zero, as every binary64 reader does
+        size_t e = text.find_first_of("eE");
+        std::string_view mant = text.substr(0, e);
+        long long exp10 = 0;
+        if (e != std::string_view::npos) {
+            std::string_view ex = text.substr(e + 1);
+            bool neg = !ex.empty() && ex[0] == '-';
+            if (!ex.empty() && (ex[0] == '-' || ex[0] == '+')) ex.remove_prefix(1);
+            for (char c : ex) {
+                exp10 = std::min<long long>(exp10 * 10 + (c - '0'), 1000000000LL);
+            }
+            if (neg) exp10 = -exp10;
+        }
+        // The decimal magnitude: where the first non-zero digit sits
+        long long lead = 0;
+        bool seenDot = false, seenDigit = false;
+        long long intDigits = 0, zerosAfterDot = 0;
+        for (char c : mant) {
+            if (c == '-') continue;
+            if (c == '.') {
+                seenDot = true;
+                continue;
+            }
+            if (!seenDot) {
+                if (c != '0' || seenDigit) {
+                    seenDigit = true;
+                    ++intDigits;
+                }
+            } else if (!seenDigit) {
+                if (c == '0')
+                    ++zerosAfterDot;
+                else
+                    seenDigit = true;
+            }
+        }
+        lead = intDigits > 0 ? intDigits + exp10 : exp10 - zerosAfterDot;
+        if (lead > 0) {
+            r.why = "floatOverflow";
+            return r;
+        }
+        d = negative ? -0.0 : 0.0;
+    } else if (res.ec != std::errc()) {
+        r.why = "floatOverflow";
+        return r;
+    }
+    uint64_t bits;
+    std::memcpy(&bits, &d, 8);
+    r.value = {1, 1, 64, 0};
+    for (int i = 0; i < 8; ++i) r.value.push_back(static_cast<uint8_t>(bits >> (8 * i)));
+    return r;
+}
+
+std::string numberValueText(const std::vector<uint8_t>& v) {
+    if (v.size() < 4) return "?";
+    size_t width = v[2] | (size_t{v[3]} << 8);
+    if (v.size() != 4 + width / 8) return "?";
+    if (v[0] == 1) {
+        uint64_t bits = 0;
+        for (int i = 0; i < 8; ++i) bits |= uint64_t{v[4 + i]} << (8 * i);
+        double d;
+        std::memcpy(&d, &bits, 8);
+        char buf[40];
+        auto res = std::to_chars(buf, buf + sizeof buf, d);
+        return std::string(buf, res.ptr);
+    }
+    // An integer: its magnitude in decimal
+    std::vector<uint8_t> mag(v.begin() + 4, v.end());
+    bool negative = v[1] == 1 && !mag.empty() && (mag.back() & 0x80);
+    if (negative) {
+        unsigned carry = 1;
+        for (auto& b : mag) {
+            unsigned x = static_cast<uint8_t>(~b) + carry;
+            b = static_cast<uint8_t>(x);
+            carry = x >> 8;
+        }
+    }
+    std::string digits;
+    while (std::any_of(mag.begin(), mag.end(), [](uint8_t b) { return b != 0; })) {
+        unsigned rem = 0;
+        for (size_t i = mag.size(); i-- > 0;) {
+            unsigned cur = (rem << 8) | mag[i];
+            mag[i] = static_cast<uint8_t>(cur / 10);
+            rem = cur % 10;
+        }
+        digits += static_cast<char>('0' + rem);
+    }
+    if (digits.empty()) digits = "0";
+    std::reverse(digits.begin(), digits.end());
+    return negative ? "-" + digits : digits;
+}
+
+} // namespace bm::record

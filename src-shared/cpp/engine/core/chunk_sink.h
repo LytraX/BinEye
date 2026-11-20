@@ -21,6 +21,10 @@ public:
     // Copies n bytes in
     void write(const uint8_t* p, size_t n);
     void put(uint8_t byte) { write(&byte, 1); }
+    // Appends bytes that are in the store already (another value's chunks, task 120's records):
+    // their pieces, not a copy. They take no memory of their own, so they don't count against the
+    // budget; the chunk being written is sealed first.
+    void appendShared(const Rope& r);
 
     uint64_t written() const { return written_; }
     uint64_t budget() const { return budget_; }
@@ -45,6 +49,7 @@ private:
     std::unique_ptr<ChunkWriter> writer_;
     size_t fill_ = 0;
     uint64_t written_ = 0;
+    uint64_t shared_ = 0; // of written_, the bytes appendShared added
     Rope out_;
 };
 

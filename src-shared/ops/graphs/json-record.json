@@ -1,0 +1,38 @@
+{
+  "source": "made (task 120): Parse JSON's bytes input takes a text wire as it is (\"accepts\": [\"text\"]), and gives the same record as from the bytes; a record is its input's bytes first (ENGINE.md, \"Records\"): 11 bytes of JSON, 4 items of 32 bytes and the 64-byte trailer",
+  "graph": {
+    "nodes": {
+      "src": { "type": "input", "value": { "text": "{\"a\":[1,2]}" } },
+      "text": {
+        "type": "op",
+        "op": "text.encoding.decode",
+        "opVersion": 1,
+        "params": { "encoding": "utf-8" }
+      },
+      "fromText": { "type": "op", "op": "parse.json.parse", "opVersion": 1 },
+      "fromBytes": { "type": "op", "op": "parse.json.parse", "opVersion": 1 }
+    },
+    "wires": [
+      { "from": "src.out", "to": "text.in" },
+      { "from": "text.out", "to": "fromText.in" },
+      { "from": "src.out", "to": "fromBytes.in" }
+    ]
+  },
+  "steps": [
+    {
+      "name": "From text: the record starts with the JSON's own bytes",
+      "request": { "node": "fromText", "offset": 0, "length": 11 },
+      "expect": { "outcome": "value", "out": { "text": "{\"a\":[1,2]}" }, "size": 203 }
+    },
+    {
+      "name": "From bytes: the same size",
+      "request": { "node": "fromBytes", "offset": 0, "length": 11 },
+      "expect": { "outcome": "value", "out": { "text": "{\"a\":[1,2]}" }, "size": 203 }
+    },
+    {
+      "name": "The trailer, at size - 64",
+      "request": { "node": "fromBytes", "offset": 139, "length": 8 },
+      "expect": { "outcome": "value", "out": { "hex": "424d523101000100" } }
+    }
+  ]
+}

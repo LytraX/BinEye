@@ -37,6 +37,15 @@ struct PortSpec {
     ValueType type = ValueType::Bytes;
     bool optional = false;
     Constraint constraint;
+    // Other types the input takes as they are ("accepts": Parse JSON's bytes input takes text)
+    std::vector<ValueType> accepts;
+    bool takes(ValueType t) const {
+        if (t == type) return true;
+        for (ValueType a : accepts) {
+            if (a == t) return true;
+        }
+        return false;
+    }
 };
 
 // A parameter's value: one of the fields, by the parameter's type

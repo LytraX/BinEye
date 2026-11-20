@@ -80,8 +80,9 @@ describe('the generated texts module', () => {
     };
     walk(loaded);
     for (const t of texts) {
-      // Single braces would show as written: every placeholder is {{name}}
-      const stripped = t.replace(/\{\{\w+\}\}/g, '');
+      // Single braces would show as written: every placeholder is {{name}}. A brace in
+      // backticks is meant as written (Parse JSON's "Expected `,` or `}`")
+      const stripped = t.replace(/\{\{\w+\}\}/g, '').replace(/`[{}]`/g, '');
       expect([t, /[{}]/.test(stripped)]).toEqual([t, false]);
     }
     expect(placeholders('at {{offset}}, 0x{{byte}}')).toEqual(['offset', 'byte']);

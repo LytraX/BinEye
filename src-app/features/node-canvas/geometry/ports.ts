@@ -24,7 +24,7 @@ export type PortSubtype = 'mapper';
  * bitsmixer-nodes.md 4.1, `bytes` a square, `text` a hollow square: a ring in the port's colour
  * with the node's ground inside); a circle by default
  */
-export type PortGlyph = 'circle' | 'square' | 'hollowSquare' | 'diamond';
+export type PortGlyph = 'circle' | 'square' | 'hollowSquare' | 'framedSquare' | 'diamond';
 
 export interface ConnectionPointDefinition extends AnchorPositioning {
   id: string;

@@ -8,7 +8,8 @@ namespace bm {
 ChunkSink::ChunkSink(Store& store, uint64_t budget) : store_(store), budget_(budget) {}
 
 void ChunkSink::checkBudget(uint64_t more) const {
-    if (more > budget_ - std::min(written_, budget_)) {
+    uint64_t own = written_ - shared_;
+    if (more > budget_ - std::min(own, budget_)) {
         throw LimitError(engine_errors::limitOutput, {{"budget", byteCount(budget_)}});
     }
 }
@@ -23,7 +24,7 @@ uint8_t* ChunkSink::space(size_t& avail) {
     }
     avail = chunk - fill_;
     // Never offer more room than the budget allows
-    uint64_t left = budget_ - written_;
+    uint64_t left = budget_ - (written_ - shared_);
     if (avail > left) avail = static_cast<size_t>(left);
     return writer_->data() + fill_;
 }
@@ -36,7 +37,7 @@ void ChunkSink::commit(size_t n) {
 
 void ChunkSink::write(const uint8_t* p, size_t n) {
     // What fits goes in before the limit is reported: a cut output ends exactly at its budget
-    uint64_t left = budget_ - std::min(written_, budget_);
+    uint64_t left = budget_ - std::min(written_ - shared_, budget_);
     bool over = n > left;
     if (over) n = static_cast<size_t>(left);
     while (n) {
@@ -49,6 +50,13 @@ void ChunkSink::write(const uint8_t* p, size_t n) {
         n -= take;
     }
     if (over) checkBudget(1);
+}
+
+void ChunkSink::appendShared(const Rope& r) {
+    sealCurrent();
+    out_.append(r);
+    written_ += r.size();
+    shared_ += r.size();
 }
 
 void ChunkSink::sealCurrent() {

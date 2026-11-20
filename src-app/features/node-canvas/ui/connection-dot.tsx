@@ -134,15 +134,22 @@ function ConnectionDotComponent({
         className={cc([
           styles.dot,
           (glyph === 'diamond' || (glyph === undefined && subType === 'mapper')) && styles.diamond,
-          (glyph === 'square' || glyph === 'hollowSquare') && styles.square,
+          (glyph === 'square' || glyph === 'hollowSquare' || glyph === 'framedSquare') &&
+            styles.square,
         ])}
         style={{
           width: `${radius * 2}px`,
           height: `${radius * 2}px`,
           // A hollow dot is its colour's outline on the node's own background (as a hollow square is)
-          ...(hollow || glyph === 'hollowSquare'
-            ? { backgroundColor: 'var(--node-background-color)', borderColor: getColor() }
-            : { backgroundColor: getColor() }),
+          ...(glyph === 'framedSquare'
+            ? {
+                // A record (task 120): the hollow square's ring with a filled square inside
+                background: `linear-gradient(${getColor()}, ${getColor()}) center / 40% 40% no-repeat, var(--node-background-color)`,
+                borderColor: getColor(),
+              }
+            : hollow || glyph === 'hollowSquare'
+              ? { backgroundColor: 'var(--node-background-color)', borderColor: getColor() }
+              : { backgroundColor: getColor() }),
           cursor: spacePressed ? 'grab' : 'crosshair',
         }}
       />

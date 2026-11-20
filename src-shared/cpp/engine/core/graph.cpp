@@ -105,7 +105,9 @@ void Graph::checkWire(const Wire& w) const {
     if (to->spec) {
         int i = to->spec->inputIndex(w.to.port);
         if (i >= 0) {
-            toType = to->spec->inputs[static_cast<size_t>(i)].type;
+            const PortSpec& port = to->spec->inputs[static_cast<size_t>(i)];
+            // A type the port accepts as it is counts as its own ("accepts")
+            toType = fromType && port.takes(*fromType) ? *fromType : port.type;
         } else {
             const ParamSpec* p = to->spec->param(w.to.port);
             if (!p || !p->wirable) {

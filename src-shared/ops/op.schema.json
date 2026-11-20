@@ -40,6 +40,14 @@
             "enum": ["bytes", "text", "number", "bool", "record", "list", "image"]
           },
           "optional": { "type": "boolean" },
+          "accepts": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["bytes", "text", "number", "bool", "record", "list", "image"]
+            }
+          },
           "variadic": {
             "type": "object",
             "properties": {
@@ -104,6 +112,14 @@
             "enum": ["bytes", "text", "number", "bool", "record", "list", "image"]
           },
           "optional": { "type": "boolean" },
+          "accepts": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["bytes", "text", "number", "bool", "record", "list", "image"]
+            }
+          },
           "variadic": {
             "type": "object",
             "properties": {

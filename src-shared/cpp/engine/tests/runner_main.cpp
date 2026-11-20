@@ -162,8 +162,12 @@ json runCase(const OpSpec& spec, const VectorCase& vc, Tally& t, const std::stri
         bool ok = !first.crashed;
         std::string detail = first.describe();
         if (ok && !vc.errorKey.empty()) {
-            ok = first.errorKey == vc.errorKey &&
-                 (!vc.errorValues || *vc.errorValues == first.errorValues);
+            // "<op id>.errors.*": any of the op's own errors (JSONTestSuite's n_ files, task 120)
+            bool any =
+                vc.errorKey.size() > 2 && vc.errorKey.compare(vc.errorKey.size() - 2, 2, ".*") == 0;
+            ok = any ? first.errorKey.rfind(vc.errorKey.substr(0, vc.errorKey.size() - 1), 0) == 0
+                     : first.errorKey == vc.errorKey &&
+                           (!vc.errorValues || *vc.errorValues == first.errorValues);
         } else if (ok) {
             ok = first.errorKey.empty();
             for (auto& [port, want] : vc.outputs) {
