@@ -1,0 +1,33 @@
+// The path errors (Check a JSONPath's): a table from an error's name to the op's own constant. Included in an op's
+// .cpp after `namespace spec = bm::ops::<op>;`, inside its anonymous namespace.
+const std::map<std::string, bm::ErrorId>& errorIds() {
+    static const std::map<std::string, bm::ErrorId> ids = {
+        {"pathEmpty", spec::errors::pathEmpty},
+        {"pathRoot", spec::errors::pathRoot},
+        {"pathExpected", spec::errors::pathExpected},
+        {"pathBadIndex", spec::errors::pathBadIndex},
+        {"pathBadEscape", spec::errors::pathBadEscape},
+        {"pathBadString", spec::errors::pathBadString},
+        {"pathBadUtf8", spec::errors::pathBadUtf8},
+        {"pathBadNumber", spec::errors::pathBadNumber},
+        {"pathNotTest", spec::errors::pathNotTest},
+        {"pathNotSingular", spec::errors::pathNotSingular},
+        {"pathNotComparable", spec::errors::pathNotComparable},
+        {"pathUnknownFunction", spec::errors::pathUnknownFunction},
+        {"pathFunctionArgs", spec::errors::pathFunctionArgs},
+        {"pathArgumentType", spec::errors::pathArgumentType},
+        {"pathFunctionLater", spec::errors::pathFunctionLater},
+        {"pathTooDeep", spec::errors::pathTooDeep},
+    };
+    return ids;
+}
+
+[[noreturn]] void rethrow(const bm::record::SelectError& e) {
+    std::vector<bm::ErrorValue> values;
+    for (auto& [k, v] : e.values) values.push_back({k, v});
+    auto it = errorIds().find(e.name);
+    if (e.name == "pathTooMany" || it == errorIds().end()) {
+        throw bm::LimitError(it != errorIds().end() ? it->second : errorIds().begin()->second, std::move(values));
+    }
+    throw bm::InputError(it->second, std::move(values));
+}

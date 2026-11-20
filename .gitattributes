@@ -8,3 +8,5 @@ src-shared/ops/**/vectors/*.bin -text
 src-shared/encodings/data/** -text
 # JSONTestSuite's files (task 120), byte for byte as downloaded: some aren't text at all
 src-shared/ops/parse/json-parse/vectors/jsontestsuite/** -text
+# The JSONPath Compliance Test Suite (task 120), byte for byte as downloaded
+src-shared/jsonpath/cts/** -text

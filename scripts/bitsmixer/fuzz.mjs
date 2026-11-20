@@ -30,7 +30,7 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { CONTAINER_TARGET, fuzzPlan, isCommit } from './lib/changes.mjs';
+import { CONTAINER_TARGET, JSONPATH_TARGET, fuzzPlan, isCommit } from './lib/changes.mjs';
 import { generateSeedFiles } from './lib/seeds.mjs';
 import { cppName, loadOps } from './lib/ops.mjs';
 import { buildEnv, isWindows, log, parseArgs } from './lib/toolchain.mjs';
@@ -44,7 +44,8 @@ const maxLen = Number(a['max-len'] ?? 4096);
 // ---- the plan -----------------------------------------------------------------------------------
 
 function plan() {
-  const known = id => id === CONTAINER_TARGET || ops.some(o => o.spec.id === id);
+  const known = id =>
+    id === CONTAINER_TARGET || id === JSONPATH_TARGET || ops.some(o => o.spec.id === id);
   if (a.op) {
     if (!known(a.op)) throw new Error(`no op ${a.op}`);
     return { mode: 'ops', ops: [a.op], seconds, reasons: ['--op'] };
@@ -56,7 +57,7 @@ function plan() {
     return { mode: ids.length ? 'ops' : 'none', ops: ids, seconds, reasons: ['--ops'] };
   }
   if (a.all) {
-    const all = [...ops.map(o => o.spec.id), CONTAINER_TARGET];
+    const all = [...ops.map(o => o.spec.id), CONTAINER_TARGET, JSONPATH_TARGET];
     return { mode: 'all', ops: all, seconds, reasons: ['--all'] };
   }
   if (!a.base) throw new Error('say which ops: --base <ref>, --all or --op <id>');
@@ -191,6 +192,21 @@ async function fuzzOne(id) {
       fs.writeFileSync(path.join(fresh, `seed-${k}`), Buffer.from(b))
     );
     seeds = 3;
+  } else if (id === JSONPATH_TARGET) {
+    // A query, a zero byte, a document (tests/fuzz_jsonpath.cpp)
+    fs.mkdirSync(fresh, { recursive: true });
+    const doc = '{"a":[1,{"b":"x","b":2},[3,4]],"c":{"d":null,"e":true},"f":"\\u00e9"}';
+    [
+      '$.a[1].b',
+      '$..*',
+      '$.a[?@.b==2]',
+      '$[?length(@) > 1 && !(@.d)]',
+      "$['c']['e']",
+      '$.a[-1:0:-1]',
+      '$[?count(@..*)>2]',
+      '$..[0]',
+    ].forEach((q, k) => fs.writeFileSync(path.join(fresh, `seed-${k}`), `${q}\0${doc}`));
+    seeds = 8;
   } else {
     seeds = generateSeedFiles(op, fresh, maxLen);
   }

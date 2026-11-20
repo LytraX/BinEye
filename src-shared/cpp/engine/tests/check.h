@@ -39,6 +39,9 @@ void runPatchTests(Tally& t, const std::string& spillRoot, const std::string& op
 // The text codecs (text_tests.cpp): src-shared/encodings/vectors.json, found from the ops folder;
 // its cases go to the report too
 void runTextTests(Tally& t, const std::string& opsDir, std::ofstream* report);
+// JSONPath against its compliance suite (jsonpath_tests.cpp): src-shared/jsonpath/cts/cts.json,
+// found from the ops folder; its cases go to the report too
+void runJsonPathTests(Tally& t, const std::string& opsDir, std::ofstream* report);
 // The store and the evaluator from several threads (concurrency_tests.cpp)
 void runConcurrencyTests(Tally& t, const std::string& spillRoot, int scale);
 

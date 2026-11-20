@@ -1,0 +1,58 @@
+// Pin as a number: an integer exactly (up to 1024 bits), else binary64 (ENGINE.md, "The number
+// value"). A Tree monitor's pin (task 120; UI.md, "Pins"): internal, the page adds it per pin. Its
+// path must find one item of the record (record/select.h); `first` takes the first of several.
+#include "bm_ops_gen.h"
+#include "core/op.h"
+#include "record/select.h"
+
+#include <map>
+#include <string>
+#include <vector>
+
+namespace {
+
+using namespace bm;
+namespace spec = bm::ops::parse_path_number;
+
+#include "record/pin_errors.inc"
+
+void cancelCheck(void* ctx) {
+    static_cast<OpContext*>(ctx)->checkCancel();
+}
+
+// The one item the path finds
+record::Item selected(OpContext& ctx, const record::Reader& r) {
+    auto p = spec::readParams(ctx.params);
+    if (!r.valid()) throw record::SelectError{"notRecord", {}};
+    jsonpath::EvalLimits lim;
+    lim.check = cancelCheck;
+    lim.checkArg = &ctx;
+    uint64_t index = 0;
+    return record::selectOne(r, p.path, p.first, index, lim);
+}
+
+[[noreturn]] void wrongKind(const record::Item& it, const char* want) {
+    throw record::SelectError{"wrongKind", {{"found", record::kindName(it.kind)}, {"want", want}}};
+}
+
+class PinNumber : public WholeOp {
+public:
+    void run(OpContext& ctx) override {
+        record::Reader r(ctx.input(spec::inputs::in).rope());
+        try {
+            record::Item it = selected(ctx, r);
+            if (it.kind != record::Kind::Number) wrongKind(it, "a number");
+            record::NumberResult n = record::numberValue(r.raw(it));
+            if (n.why == "integerTooWide")
+                throw record::SelectError{"integerTooWide", {{"bits", n.detail}}};
+            if (!n.why.empty()) throw record::SelectError{n.why, {}};
+            ctx.out(spec::outputs::out).write(n.value.data(), n.value.size());
+        } catch (const record::SelectError& e) {
+            rethrow(e);
+        }
+    }
+};
+
+} // namespace
+
+BM_OP(parse_path_number, PinNumber)

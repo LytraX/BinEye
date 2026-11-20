@@ -1,0 +1,97 @@
+// JSONPath (record/jsonpath.h) under libFuzzer + AddressSanitizer (task 120): the fuzzer's bytes up
+// to the first zero byte are a query, the rest a JSON document. The query is parsed; the document
+// read into a record by Parse JSON's tokenizer; the query run on it with small limits, with every
+// match's normalized path; the first match that's a container written as a sub-record (a pin's)
+// and read back. The rules: no crash, no leak, no hang, and no exception but the typed ones
+// (PathError, ParseError, LimitError).
+#include "core/chunk_sink.h"
+#include "core/errors.h"
+#include "core/store.h"
+#include "record/json_index.h"
+#include "record/jsonpath.h"
+#include "record/select.h"
+
+#include <cstdlib>
+#include <cstring>
+#include <string_view>
+#include <vector>
+
+using namespace bm;
+
+namespace {
+
+Store* gStore = nullptr;
+
+void closeStore() {
+    if (gStore && gStore->stats().chunksLive == 0) {
+        delete gStore;
+        gStore = nullptr;
+    }
+}
+
+Store& store() {
+    static Store* s = [] {
+        StoreConfig c;
+        c.memoryBudget = 16u << 20;
+        c.chunkSize = 4u << 10; // small: tokens and items cross chunks
+        c.spill = false;
+        gStore = new Store(c);
+        std::atexit(closeStore);
+        return gStore;
+    }();
+    return *s;
+}
+
+} // namespace
+
+extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
+    const uint8_t* zero = static_cast<const uint8_t*>(std::memchr(data, 0, size));
+    size_t qlen = zero ? static_cast<size_t>(zero - data) : size;
+    std::string_view query(reinterpret_cast<const char*>(data), qlen);
+    std::shared_ptr<const jsonpath::Query> q;
+    try {
+        q = jsonpath::parse(query);
+        (void)jsonpath::charPosition(query, qlen);
+    } catch (const jsonpath::PathError&) {
+        return 0;
+    }
+    if (!zero) return 0;
+    const uint8_t* doc = zero + 1;
+    size_t dlen = size - qlen - 1;
+    try {
+        Rope in = ropeFromBytes(store(), doc, dlen);
+        ChunkSink sink(store(), 8u << 20);
+        sink.appendShared(in);
+        record::JsonOptions opt;
+        opt.maxDepth = 64;
+        opt.maxItems = 100000;
+        record::JsonIndexer ix(in, sink, opt);
+        while (!ix.step(4096)) {
+        }
+        ix.finish();
+        Rope rec = sink.finish();
+        record::Reader r(rec);
+        if (!r.valid()) std::abort(); // a record the tokenizer wrote is always one
+        jsonpath::EvalLimits lim;
+        lim.maxNodes = 100000;
+        lim.maxSteps = 200000;
+        auto found = jsonpath::evaluate(*q, r, true, lim);
+        for (const auto& m : found) {
+            if (m.item >= r.itemCount() || m.path.empty() || m.path[0] != '$') std::abort();
+        }
+        if (!found.empty() && r.item(found[0].item).container()) {
+            ChunkSink sub(store(), 8u << 20);
+            record::writeSubRecord(r, found[0].item, sub);
+            Rope s = sub.finish();
+            record::Reader sr(s);
+            if (!sr.valid()) std::abort();
+            std::vector<uint8_t> back(static_cast<size_t>(s.size()));
+            s.read(0, back.size(), back.data());
+        }
+    } catch (const record::ParseError&) {
+    } catch (const jsonpath::PathError&) {
+    } catch (const OpError&) {
+        // A limit of the store or the sink
+    }
+    return 0;
+}

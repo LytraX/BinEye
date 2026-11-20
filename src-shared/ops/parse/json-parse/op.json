@@ -6,15 +6,26 @@
   "category": "parse",
   "aliases": ["json", "parse json", "read json", "decode json", "tree"],
   "since": "4.3.0",
-  "inputs": [{ "id": "in", "type": "bytes", "accepts": ["text"] }],
-  "outputs": [{ "id": "out", "type": "record" }],
+  "inputs": [
+    {
+      "id": "in",
+      "type": "bytes",
+      "accepts": ["text"]
+    }
+  ],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "record"
+    }
+  ],
   "params": [
     {
       "id": "maxDepth",
       "type": "int",
       "default": 512,
       "min": 1,
-      "max": 100000,
+      "max": 4096,
       "control": "number",
       "advanced": true
     },
@@ -30,9 +41,19 @@
   ],
   "shape": "whole",
   "seekable": false,
-  "outputSize": { "unknown": true },
-  "limits": { "maxInput": null, "outputBudget": { "absolute": 1073741824 } },
-  "engines": { "native": true, "wasm": true },
+  "outputSize": {
+    "unknown": true
+  },
+  "limits": {
+    "maxInput": null,
+    "outputBudget": {
+      "absolute": 1073741824
+    }
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
   "purity": "pure",
   "notes": []
 }

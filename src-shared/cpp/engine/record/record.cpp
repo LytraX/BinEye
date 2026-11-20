@@ -156,6 +156,10 @@ Item Reader::item(uint64_t index) const {
     // A value that isn't a record parsed here can't send a read past the source
     if (it.offset > t_.itemsOffset || it.length > t_.itemsOffset - it.offset) return Item{};
     if (it.keyDelta > it.offset) it.keyDelta = it.keyLength = 0;
+    // A container's children always come before it (they're written as it closes): a value that
+    // says otherwise has no children here, so no walk of it can loop
+    if (it.container() && uint64_t{it.first} + it.count > index) it.count = it.first = 0;
+    if (!it.container()) it.count = it.first = 0;
     return it;
 }
 

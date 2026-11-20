@@ -64,6 +64,9 @@ constexpr size_t kTrailerSize = 64;
 constexpr uint16_t kLayoutVersion = 1;
 constexpr uint16_t kFormatJson = 1;
 constexpr uint64_t kMax48 = (uint64_t{1} << 48) - 1;
+// The deepest nesting anything walks (Parse JSON's Deepest nesting can't be set past it): the
+// walks are recursive, and a value that isn't a real record mustn't run them out of stack
+constexpr uint32_t kMaxWalkDepth = 4096;
 
 struct Item {
     Kind kind = Kind::Null;

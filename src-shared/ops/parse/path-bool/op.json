@@ -1,0 +1,50 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "parse.path.bool",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "parse",
+  "internal": true,
+  "aliases": [],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "in",
+      "type": "record"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "bool"
+    }
+  ],
+  "params": [
+    {
+      "id": "path",
+      "type": "text",
+      "default": "$",
+      "control": "text"
+    },
+    {
+      "id": "first",
+      "type": "bool",
+      "default": false,
+      "control": "toggle"
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": {
+    "unknown": true
+  },
+  "limits": {
+    "maxInput": null
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "purity": "pure",
+  "notes": []
+}

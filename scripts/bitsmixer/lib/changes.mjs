@@ -35,6 +35,18 @@ export const CONTAINER_TARGET = 'container';
 /** Files only the container's target depends on (the core's changes run it with every op) */
 export const FUZZ_CONTAINER = ['src-shared/cpp/engine/tests/fuzz_container.cpp'];
 
+/** JSONPath and the record (tests/fuzz_jsonpath.cpp), fuzzed beside the ops (task 120) */
+export const JSONPATH_TARGET = 'jsonpath';
+
+/**
+ * The record's library (record/): the jsonpath target and the ops built on it (Parse JSON and the
+ * pins, `parse.*`) when it changes
+ */
+export const FUZZ_RECORD = [
+  'src-shared/cpp/engine/record/',
+  'src-shared/cpp/engine/tests/fuzz_jsonpath.cpp',
+];
+
 /**
  * What a change to these files means for the fuzz targets:
  * - the engine's core, the fuzz harness, the build or the vcpkg ports: every op and the
@@ -65,7 +77,11 @@ export function fuzzPlan(base, ops) {
     FUZZ_CORE.some(c => (c.endsWith('/') ? f.startsWith(c) : f === c))
   );
   if (core.length)
-    return { mode: 'all', ops: [...ops.map(o => o.spec.id), CONTAINER_TARGET], reasons: core };
+    return {
+      mode: 'all',
+      ops: [...ops.map(o => o.spec.id), CONTAINER_TARGET, JSONPATH_TARGET],
+      reasons: core,
+    };
   const picked = [];
   const reasons = [];
   const container = files.filter(f => FUZZ_CONTAINER.includes(f));
@@ -73,9 +89,17 @@ export function fuzzPlan(base, ops) {
     picked.push(CONTAINER_TARGET);
     reasons.push(...container);
   }
+  const rec = files.filter(f =>
+    FUZZ_RECORD.some(c => (c.endsWith('/') ? f.startsWith(c) : f === c))
+  );
+  if (rec.length) {
+    picked.push(JSONPATH_TARGET);
+    reasons.push(...rec);
+  }
   for (const op of ops) {
     const dir = `${opFolder(op)}/`;
     const mine = files.filter(f => f.startsWith(dir));
+    if (rec.length && op.spec.id.startsWith('parse.')) mine.push(...rec);
     if (mine.length) {
       picked.push(op.spec.id);
       reasons.push(...mine);

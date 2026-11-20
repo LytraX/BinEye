@@ -1,0 +1,380 @@
+{
+  "source": "Made (task 120) from RFC 9535's grammar (2.1, 2.3, 2.4): valid queries, and each kind of refusal with its 1-based character position, worked out by hand",
+  "made": true,
+  "cases": [
+    {
+      "name": "valid: $",
+      "params": {
+        "path": "$"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "valid: $.users[?@.id==42].name",
+      "params": {
+        "path": "$.users[?@.id==42].name"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "valid: $..name",
+      "params": {
+        "path": "$..name"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "valid: $[*]",
+      "params": {
+        "path": "$[*]"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "valid: $.users[1:3:1]",
+      "params": {
+        "path": "$.users[1:3:1]"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "valid: $[?@.a && !(@.b > 1) || count(@.c[*]) == 2]",
+      "params": {
+        "path": "$[?@.a && !(@.b > 1) || count(@.c[*]) == 2]"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "valid: $[?length(@.name) > 3]",
+      "params": {
+        "path": "$[?length(@.name) > 3]"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "valid: $[?value(@..x) == 'y']",
+      "params": {
+        "path": "$[?value(@..x) == 'y']"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "valid: $['\\u00e9\\ud83d\\ude00']",
+      "params": {
+        "path": "$['\\u00e9\\ud83d\\ude00']"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "valid: $",
+      "params": {
+        "path": "$"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "the brief's half filter",
+      "params": {
+        "path": "$.users[?@.id=="
+      },
+      "in": {},
+      "error": {
+        "key": "parse.path.check.errors.pathExpected",
+        "values": {
+          "position": "16",
+          "expected": "a value, a query or a function",
+          "found": "the end"
+        }
+      }
+    },
+    {
+      "name": "an unclosed bracket",
+      "params": {
+        "path": "$.users[3"
+      },
+      "in": {},
+      "error": {
+        "key": "parse.path.check.errors.pathExpected",
+        "values": {
+          "position": "10",
+          "expected": "`,` or `]`",
+          "found": "the end"
+        }
+      }
+    },
+    {
+      "name": "no root",
+      "params": {
+        "path": "users"
+      },
+      "in": {},
+      "error": {
+        "key": "parse.path.check.errors.pathRoot",
+        "values": {
+          "position": "1",
+          "found": "`u`"
+        }
+      }
+    },
+    {
+      "name": "empty",
+      "params": {
+        "path": ""
+      },
+      "in": {},
+      "error": {
+        "key": "parse.path.check.errors.pathEmpty",
+        "values": {}
+      }
+    },
+    {
+      "name": "a leading zero",
+      "params": {
+        "path": "$[01]"
+      },
+      "in": {},
+      "error": {
+        "key": "parse.path.check.errors.pathBadIndex",
+        "values": {
+          "position": "3",
+          "text": "01"
+        }
+      }
+    },
+    {
+      "name": "minus zero",
+      "params": {
+        "path": "$[-0]"
+      },
+      "in": {},
+      "error": {
+        "key": "parse.path.check.errors.pathBadIndex",
+        "values": {
+          "position": "3",
+          "text": "-0"
+        }
+      }
+    },
+    {
+      "name": "past 2^53",
+      "params": {
+        "path": "$[9007199254740992]"
+      },
+      "in": {},
+      "error": {
+        "key": "parse.path.check.errors.pathBadIndex",
+        "values": {
+          "position": "3",
+          "text": "9007199254740992"
+        }
+      }
+    },
+    {
+      "name": "a bad escape",
+      "params": {
+        "path": "$['a\\q']"
+      },
+      "in": {},
+      "error": {
+        "key": "parse.path.check.errors.pathBadEscape",
+        "values": {
+          "position": "5",
+          "escape": "\\q"
+        }
+      }
+    },
+    {
+      "name": "a lone surrogate escape",
+      "params": {
+        "path": "$['\\ud800']"
+      },
+      "in": {},
+      "error": {
+        "key": "parse.path.check.errors.pathBadEscape",
+        "values": {
+          "position": "4",
+          "escape": "\\ud800"
+        }
+      }
+    },
+    {
+      "name": "an unknown function",
+      "params": {
+        "path": "$[?foo(@)]"
+      },
+      "in": {},
+      "error": {
+        "key": "parse.path.check.errors.pathUnknownFunction",
+        "values": {
+          "position": "4",
+          "name": "foo"
+        }
+      }
+    },
+    {
+      "name": "match waits for I-Regexp",
+      "params": {
+        "path": "$[?match(@.a, 'x')]"
+      },
+      "in": {},
+      "error": {
+        "key": "parse.path.check.errors.pathFunctionLater",
+        "values": {
+          "position": "4",
+          "name": "match"
+        }
+      }
+    },
+    {
+      "name": "not singular",
+      "params": {
+        "path": "$[?@.*==1]"
+      },
+      "in": {},
+      "error": {
+        "key": "parse.path.check.errors.pathNotSingular",
+        "values": {
+          "position": "4"
+        }
+      }
+    },
+    {
+      "name": "a literal alone",
+      "params": {
+        "path": "$[?true]"
+      },
+      "in": {},
+      "error": {
+        "key": "parse.path.check.errors.pathNotTest",
+        "values": {
+          "position": "4"
+        }
+      }
+    },
+    {
+      "name": "length's arguments",
+      "params": {
+        "path": "$[?length(@.a, 1)==1]"
+      },
+      "in": {},
+      "error": {
+        "key": "parse.path.check.errors.pathFunctionArgs",
+        "values": {
+          "position": "4",
+          "name": "length",
+          "count": "1"
+        }
+      }
+    },
+    {
+      "name": "count of a value",
+      "params": {
+        "path": "$[?count(1)==1]"
+      },
+      "in": {},
+      "error": {
+        "key": "parse.path.check.errors.pathArgumentType",
+        "values": {
+          "position": "10",
+          "name": "count",
+          "index": "1",
+          "want": "a query"
+        }
+      }
+    },
+    {
+      "name": "a trailing space",
+      "params": {
+        "path": "$.a "
+      },
+      "in": {},
+      "error": {
+        "key": "parse.path.check.errors.pathExpected",
+        "values": {
+          "position": "4",
+          "expected": "a segment (`.name`, `[...]` or `..`)",
+          "found": "` `"
+        }
+      }
+    },
+    {
+      "name": "positions count characters",
+      "params": {
+        "path": "$['αβ']["
+      },
+      "in": {},
+      "error": {
+        "key": "parse.path.check.errors.pathExpected",
+        "values": {
+          "position": "9",
+          "expected": "a selector (a name in quotes, `*`, an index, a slice or `?`)",
+          "found": "the end"
+        }
+      }
+    },
+    {
+      "name": "a control character in a name",
+      "params": {
+        "path": "$['a\tb']"
+      },
+      "in": {},
+      "error": {
+        "key": "parse.path.check.errors.pathBadString",
+        "values": {
+          "position": "5",
+          "char": "U+0009"
+        }
+      }
+    }
+  ]
+}

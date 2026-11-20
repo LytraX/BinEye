@@ -1,0 +1,49 @@
+{
+  "title": "Pin: Raw bytes",
+  "description": "A Tree monitor's pin (internal): the value its JSONPath finds in the tree, as bytes.",
+  "ports": {
+    "in": {
+      "label": "Tree",
+      "tooltip": "The tree the pin reads"
+    },
+    "out": {
+      "label": "Raw bytes",
+      "tooltip": "The value's own bytes in the parsed input, as written"
+    }
+  },
+  "params": {
+    "path": {
+      "label": "Path",
+      "tooltip": "An RFC 9535 JSONPath that finds one value"
+    },
+    "first": {
+      "label": "Use the first",
+      "tooltip": "When the path finds several values, give the first"
+    }
+  },
+  "errors": {
+    "pathEmpty": "The path is empty: a JSONPath starts with `$`",
+    "pathRoot": "A JSONPath starts with `$`, at {{position}}; found {{found}}",
+    "pathExpected": "Expected {{expected}} at {{position}}; found {{found}}",
+    "pathBadIndex": "`{{text}}` at {{position}} isn't an index: a whole number with no leading zero, between -9007199254740991 and 9007199254740991",
+    "pathBadEscape": "`{{escape}}` at {{position}} isn't an escape of a JSONPath string",
+    "pathBadString": "A string in the path can't hold {{char}} as it is, at {{position}}: write it as an escape",
+    "pathBadUtf8": "The path isn't UTF-8 at {{position}}",
+    "pathBadNumber": "`{{text}}` at {{position}} isn't a number: only 0 itself may start with 0",
+    "pathNotTest": "The filter at {{position}} needs a test: a query, a comparison, or a function that gives true or false",
+    "pathNotSingular": "A comparison needs a query that finds at most one value, at {{position}}: names and indexes only (`@.id`, `$.a[0]`)",
+    "pathNotComparable": "A comparison can't use what's at {{position}}: a value, a query of one value, or length(), count() or value()",
+    "pathUnknownFunction": "There is no function `{{name}}` at {{position}}: JSONPath has length, count, value, match and search",
+    "pathFunctionArgs": "`{{name}}` at {{position}} takes {{count}} argument(s)",
+    "pathArgumentType": "Argument {{index}} of `{{name}}` at {{position}} must be {{want}}",
+    "pathFunctionLater": "`{{name}}` at {{position}} needs I-Regexp (RFC 9485): it comes with the regex engine, not yet",
+    "pathTooDeep": "The path nests more than {{limit}} parentheses, filters and calls, at {{position}}",
+    "pathTooMany": "The path selects too many values to look at",
+    "notFound": "The path finds nothing in this data",
+    "severalMatches": "The path finds {{count}} values; a pin gives one (choose \"use the first\", or a path that finds one)",
+    "wrongKind": "The path finds a JSON {{found}}; this pin gives {{want}}. Change its type with its chip",
+    "integerTooWide": "The integer needs {{bits}} bits; a number holds at most 1024",
+    "floatOverflow": "The number is past binary64's range (about ±1.8e308)",
+    "notRecord": "The value wired in isn't a tree (a record: Parse JSON's output)"
+  }
+}
