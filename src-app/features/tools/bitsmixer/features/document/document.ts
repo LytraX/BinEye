@@ -65,6 +65,7 @@ import {
   splitPatch,
   type PatchPiece,
 } from '@/bitsmixer/features/input-editor/patched-bytes';
+import { isRealSheetChange, isRealTabsChange, sheetSnapshot } from './view-changes';
 import { fromManifest, toManifest } from './manifest-glue';
 import { UNTITLED, useDocStore } from '@/bitsmixer/stores/doc-store';
 import { OtherDocument, reopenReason } from './reopen-reason';
@@ -292,32 +293,31 @@ class Documents {
   start(): void {
     if (this.started) return;
     this.started = true;
-    let nodes = useSheetStore.getState().nodes;
-    let edges = useSheetStore.getState().edges;
+    // Real changes mark the document and go to the working copy; looking around doesn't (task 120
+    // fix 1): a pan, a zoom and another tab shown are kept in the stores, so the next write (a real
+    // change's, or Save's) takes them, but they write nothing and mark nothing by themselves
+    let sheet = sheetSnapshot(useSheetStore.getState());
     let viewport = useSheetStore.getState().viewport;
-    let hide = useSheetStore.getState().hideSpeedNotes;
     useSheetStore.subscribe(s => {
-      if (
-        s.nodes === nodes &&
-        s.edges === edges &&
-        s.viewport === viewport &&
-        s.hideSpeedNotes === hide
-      )
-        return;
-      nodes = s.nodes;
-      edges = s.edges;
+      const next = sheetSnapshot(s);
+      const real = isRealSheetChange(sheet, next);
+      const view = s.viewport !== viewport;
+      sheet = next;
       viewport = s.viewport;
-      hide = s.hideSpeedNotes;
-      this.changed();
+      if (real) this.changed();
+      else if (view) this.viewChanged();
     });
-    // The tabs (a sheet added, closed, renamed, another shown) are the document's too
+    // The tabs (a sheet added, closed, renamed, reordered) are the document's too; the one shown
+    // is a view change
     let tabs = useSheetsStore.getState().tabs;
     let active = useSheetsStore.getState().activeId;
     useSheetsStore.subscribe(s => {
-      if (s.tabs === tabs && s.activeId === active) return;
+      const real = isRealTabsChange(tabs, s.tabs);
+      const view = s.activeId !== active;
       tabs = s.tabs;
       active = s.activeId;
-      this.changed();
+      if (real) this.changed();
+      else if (view) this.viewChanged();
     });
     // A sheet left keeps its Input editors' waiting edits (they're its sources')
     onBeforeSwitch(flushInputs);
@@ -373,6 +373,15 @@ class Documents {
       this.timer = null;
       void this.run(() => this.persist()).catch(error => this.fail(error));
     }, PERSIST_DELAY_MS);
+  }
+
+  /**
+   * Looking around (task 120 fix 1): nothing is written or marked, but Save is offered, and the
+   * next write (a real change's, or Save's) takes the view as it is then
+   */
+  viewChanged(): void {
+    if (this.loading || this.reopenSession || this.hostOff || this.host === 'vscode') return;
+    useDocStore.getState().set({ viewChanged: true });
   }
 
   /** Writes what's waiting now (the tests, and before a Save) */

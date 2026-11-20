@@ -11,6 +11,7 @@ import { SheetId, SheetType, SheetTypes } from '@shared/tools/words/domain/sheet
 import { useDocumentStore } from './document-store';
 import { createCalculatorSheet, createNumberSheet, nextSheetName } from './document/sheets';
 import { DocumentFile, selectSheetView, useViewStateStore } from './view-state-store';
+import { useViewChangesStore } from './view-changes-store';
 import { useBitsStore } from './bits-store';
 import { useCalculatorStore } from './calculator-store';
 import { runAsLoad } from './persistence';
@@ -40,6 +41,7 @@ export function openDocument(
       : (ids[0] ?? null);
 
   runAsLoad(() => {
+    useViewChangesStore.getState().setViewChanged(false);
     useDocumentStore.getState().load(document);
     useViewStateStore.getState().load({
       activeSheetId,
@@ -67,6 +69,7 @@ export function openDocument(
 /** Close the document: no sheets, no file */
 export function closeDocument(): void {
   runAsLoad(() => {
+    useViewChangesStore.getState().setViewChanged(false);
     useDocumentStore.getState().reset();
     useViewStateStore.getState().reset();
   });
@@ -166,4 +169,5 @@ export function setNumberResolution(id: SheetId, resolution: Resolution): void {
 export function markSaved(file: DocumentFile | null): void {
   useViewStateStore.getState().setFile(file);
   useViewStateStore.getState().setUnsaved(false);
+  useViewChangesStore.getState().setViewChanged(false);
 }

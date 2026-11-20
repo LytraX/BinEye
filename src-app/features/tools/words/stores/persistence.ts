@@ -11,6 +11,10 @@
  *   nothing on their own after a load: there is no settle time.)
  * - **Unsaved flag:** set by a document change after a load or save; never in VS Code (the text
  *   document tracks unsaved changes there).
+ * - **Looking around isn't an edit** (task 120 fix 1): a calculator sheet's pan and zoom live in
+ *   the document, but a change of only those (`isViewOnlyChange`) neither sets the unsaved flag
+ *   nor sends the document to VS Code. It is kept in the document, so the next save, or the next
+ *   real change's update, writes it; the session keeps it as before.
  *
  * The session (in VS Code, the view state) is restored when this module loads, before the
  * subscribers start. After a crash, `startEmptyAfterCrash` stops all session writes until the
@@ -23,6 +27,7 @@ import { flushHostStorage } from '@utils/store/host-storage';
 import { isCppBackend, isVSCode } from '@utils/system';
 import { DocumentData, useDocumentStore } from './document-store';
 import { useViewStateStore } from './view-state-store';
+import { useViewChangesStore } from './view-changes-store';
 import { keepCrashedSession, restoreSession, writeSession } from './session-storage';
 import { restoreVscodeView, writeVscodeView } from './vscode-view-storage';
 
@@ -101,6 +106,29 @@ function documentChanged(state: DocumentData, previous: DocumentData): boolean {
   return state.sheets !== previous.sheets || state.sheetOrder !== previous.sheetOrder;
 }
 
+/** A calculator sheet's view fields: its pan and zoom */
+const VIEW_FIELDS = new Set(['zoom', 'pan']);
+
+/**
+ * Whether a document change is only of calculator sheets' pan and zoom: every other field of every
+ * sheet is the same object, and the sheets and their order are the same
+ */
+export function isViewOnlyChange(state: DocumentData, previous: DocumentData): boolean {
+  if (state.sheetOrder !== previous.sheetOrder) return false;
+  const ids = new Set([...Object.keys(state.sheets), ...Object.keys(previous.sheets)]);
+  for (const id of ids) {
+    const a = previous.sheets[id] as unknown as Record<string, unknown> | undefined;
+    const b = state.sheets[id] as unknown as Record<string, unknown> | undefined;
+    if (a === b) continue;
+    if (!a || !b || a.type !== 'calculator' || b.type !== 'calculator') return false;
+    const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+    for (const k of keys) {
+      if (!VIEW_FIELDS.has(k) && a[k] !== b[k]) return false;
+    }
+  }
+  return true;
+}
+
 if (isVSCode) {
   restoreVscodeView();
 } else {
@@ -113,6 +141,11 @@ useDocumentStore.subscribe((state, previous) => {
   sessionWrite();
 
   if (loading) return;
+  // Looking around (a pan, a zoom) is kept, but isn't an edit: Save is offered for it, no more
+  if (isViewOnlyChange(state, previous)) {
+    useViewChangesStore.getState().setViewChanged(true);
+    return;
+  }
 
   if (isVSCode) {
     vscodeUpdate();

@@ -1,5 +1,6 @@
 export * from './document-store';
 export * from './view-state-store';
+export * from './view-changes-store';
 export * from './sheet-hooks';
 export * from './sheet-actions';
 export * from './persistence';

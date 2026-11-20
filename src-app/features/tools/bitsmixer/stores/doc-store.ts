@@ -16,6 +16,12 @@ export interface DocState {
   hasFile: boolean;
   /** Changes the user's file doesn't have (they're in the working copy, never lost) */
   dirty: boolean;
+  /**
+   * View changes the user's file doesn't have (a pan, a zoom, another sheet shown; task 120 fix
+   * 1): no star, no question before a discard, but Save is offered and writes them. Cleared with
+   * `dirty` whenever that's set false (a save, an open, a new document).
+   */
+  viewChanged: boolean;
   /** Something is being written now */
   busy: 'saving' | 'opening' | null;
   /** Progress of a long save to the user's file (the web's, above 256 MiB): bytes done, total */
@@ -59,6 +65,7 @@ export const useDocStore = create<DocState>()(set => ({
   path: null,
   hasFile: false,
   dirty: false,
+  viewChanged: false,
   busy: null,
   progress: null,
   lastWrite: null,
@@ -66,6 +73,7 @@ export const useDocStore = create<DocState>()(set => ({
   reopen: null,
   hostMatch: 'same',
   set(p) {
-    set(p);
+    // The file has everything now (a save), or another document is shown: no view change left
+    set(p.dirty === false && p.viewChanged === undefined ? { ...p, viewChanged: false } : p);
   },
 }));

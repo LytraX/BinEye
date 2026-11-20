@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { isVSCode } from '@utils/system';
 import { FileToolbar, type FileToolbarButton } from '@ui/file-toolbar/file-toolbar';
+import { useViewChangesStore } from '@/words/stores/view-changes-store';
 import { useMainToolbarHandler } from './use-main-toolbar-handler';
 
 /** Words' file row (the app's file row, `ui/file-toolbar`): Save, Save As and Close only with a
@@ -17,6 +18,8 @@ export function MainToolbar() {
     handleClosePress,
   } = useMainToolbarHandler();
 
+  const viewChanged = useViewChangesStore(s => s.viewChanged);
+
   if (isVSCode) {
     return null;
   }
@@ -27,7 +30,13 @@ export function MainToolbar() {
   ];
   if (documentFile) {
     buttons.push(
-      { key: 'save', label: t('ui.save'), onClick: handleSavePress, disabled: !isUnsaved },
+      // A view change (a pan, a zoom) offers Save without marking the document (task 120 fix 1)
+      {
+        key: 'save',
+        label: t('ui.save'),
+        onClick: handleSavePress,
+        disabled: !isUnsaved && !viewChanged,
+      },
       { key: 'saveAs', label: t('ui.saveAs'), onClick: handleSaveAsPress },
       { key: 'close', label: t('ui.close'), onClick: handleClosePress }
     );

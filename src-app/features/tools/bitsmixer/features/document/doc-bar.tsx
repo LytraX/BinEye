@@ -45,6 +45,7 @@ export function DocBar() {
   const name = useDocStore(s => s.name);
   const path = useDocStore(s => s.path);
   const dirty = useDocStore(s => s.dirty);
+  const viewChanged = useDocStore(s => s.viewChanged);
   const busy = useDocStore(s => s.busy);
   const progress = useDocStore(s => s.progress);
   const message = useDocStore(s => s.message);
@@ -155,7 +156,8 @@ export function DocBar() {
         {
           key: 'save',
           label: t('ui.save'),
-          disabled: !dirty || busy !== null || reopen || hostOff,
+          // A view change offers Save without the star (task 120 fix 1)
+          disabled: (!dirty && !viewChanged) || busy !== null || reopen || hostOff,
           data: { 'data-bm-doc': 'save' },
           onClick: run(() => documents.save()),
         },
