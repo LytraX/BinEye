@@ -2,9 +2,34 @@
   "title": "Base58 encode",
   "description": "Writes bytes as Base58 text with the Bitcoin alphabet (no 0, O, I or l): the bytes as one large number in base 58, and a 1 for each zero byte they start with. For values up to 64 KiB.",
   "ports": {
-    "in": { "label": "Bytes", "tooltip": "The bytes to encode, at most 64 KiB" },
-    "out": { "label": "Base58", "tooltip": "The Base58 text, as bytes" }
+    "in": {
+      "label": "Bytes",
+      "tooltip": "The bytes to encode, at most 64 KiB"
+    },
+    "out": {
+      "label": "Base58",
+      "tooltip": "The Base58 text, as bytes"
+    }
   },
-  "params": {},
-  "errors": {}
+  "params": {
+    "alphabet": {
+      "label": "Alphabet",
+      "tooltip": "The 58 characters the text uses",
+      "values": {
+        "bitcoin": "Bitcoin",
+        "ripple": "Ripple (XRP Ledger addresses)",
+        "flickr": "Flickr (short URLs)",
+        "custom": "Custom (your 58 characters)"
+      }
+    },
+    "custom": {
+      "label": "Custom alphabet",
+      "tooltip": "The 58 characters, the one for 0 first: printable ASCII, each once"
+    }
+  },
+  "errors": {
+    "alphabetLength": "The custom alphabet has {{length}} characters; it needs {{size}}",
+    "alphabetRepeat": "The custom alphabet has {{char}} twice: each character once",
+    "alphabetAscii": "The custom alphabet has {{char}}: only printable ASCII, from ! to ~"
+  }
 }

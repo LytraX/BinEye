@@ -72,11 +72,11 @@
     },
     {
       "name": "an unknown alphabet",
-      "params": { "alphabet": "imap" },
+      "params": { "alphabet": "bcrypt" },
       "in": { "in": { "text": "f" } },
       "error": {
         "key": "engine.errors.paramValue",
-        "values": { "name": "alphabet", "value": "imap" }
+        "values": { "name": "alphabet", "value": "bcrypt" }
       }
     }
   ]

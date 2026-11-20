@@ -8,7 +8,10 @@
 // Streaming: up to seven 5-bit values wait between pieces. Not seekable: skipped characters make
 // an output offset unknowable without the prefix.
 #include "bm_ops_gen.h"
+#include "core/alphabet.h"
 #include "core/op.h"
+
+#include <string>
 
 #include <array>
 
@@ -17,20 +20,68 @@ namespace {
 using namespace bm;
 namespace spec = bm::ops::encode_base32_decode;
 
+// A custom alphabet's problem, thrown as the op's own error (core/alphabet.h)
+void checkCustom(const std::string& a, size_t size, const char* exclude) {
+    alphabet::Problem p = alphabet::check(a, size, exclude);
+    switch (p.kind) {
+    case alphabet::Problem::Kind::None:
+        return;
+    case alphabet::Problem::Kind::Length:
+        throw InputError(spec::errors::alphabetLength,
+                         {{"length", std::to_string(a.size())}, {"size", std::to_string(size)}});
+    case alphabet::Problem::Kind::Repeat:
+        throw InputError(spec::errors::alphabetRepeat, {{"char", p.ch}});
+    case alphabet::Problem::Kind::Pad:
+        throw InputError(spec::errors::alphabetPad, {{"char", p.ch}});
+    case alphabet::Problem::Kind::Ascii:
+        throw InputError(spec::errors::alphabetAscii, {{"char", p.ch}});
+    }
+}
+
 enum : int8_t { kInvalid = -1, kPad = -2, kSpace = -3 };
 
-std::array<int8_t, 256> makeTable(spec::Alphabet alphabet, bool lower) {
+// Not strict: a single-case alphabet's letters are read in either case (a custom alphabet's never)
+std::array<int8_t, 256> makeTable(const spec::Params& p) {
     std::array<int8_t, 256> t{};
     t.fill(kInvalid);
-    const char* letters = alphabet == spec::Alphabet::hex ? "0123456789ABCDEFGHIJKLMNOPQRSTUV"
-                                                          : "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+    const char* letters = alphabet::kBase32;
+    bool fold = !p.strict;
+    switch (p.alphabet) {
+    case spec::Alphabet::standard:
+        break;
+    case spec::Alphabet::hex:
+        letters = alphabet::kBase32Hex;
+        break;
+    case spec::Alphabet::crockford:
+        letters = alphabet::kBase32Crockford;
+        fold = true; // Crockford: "accept upper and lower case letters"
+        break;
+    case spec::Alphabet::zbase32:
+        letters = alphabet::kBase32Z;
+        break;
+    case spec::Alphabet::geohash:
+        letters = alphabet::kBase32Geohash;
+        break;
+    case spec::Alphabet::custom:
+        checkCustom(p.custom, 32, "=");
+        letters = p.custom.c_str();
+        fold = false;
+        break;
+    }
     for (int i = 0; i < 32; ++i) {
         auto c = static_cast<uint8_t>(letters[i]);
         t[c] = static_cast<int8_t>(i);
-        if (lower && c >= 'A' && c <= 'Z') t[c + 32] = static_cast<int8_t>(i);
+        if (fold && c >= 'A' && c <= 'Z') t[c + 32] = static_cast<int8_t>(i);
+        if (fold && c >= 'a' && c <= 'z') t[c - 32] = static_cast<int8_t>(i);
+    }
+    if (p.alphabet == spec::Alphabet::crockford) {
+        // Crockford's decoding: I and L are 1, O is 0, and hyphens are skipped
+        for (char c : {'I', 'i', 'L', 'l'}) t[static_cast<uint8_t>(c)] = 1;
+        for (char c : {'O', 'o'}) t[static_cast<uint8_t>(c)] = 0;
     }
     t['='] = kPad;
     for (char c : {' ', '\t', '\r', '\n', '\f', '\v'}) t[static_cast<uint8_t>(c)] = kSpace;
+    if (p.alphabet == spec::Alphabet::crockford) t['-'] = kSpace;
     return t;
 }
 
@@ -41,7 +92,7 @@ class Base32Decode : public StreamingOp {
 public:
     void begin(OpContext& ctx) override {
         p_ = spec::readParams(ctx.params);
-        table_ = makeTable(p_.alphabet, !p_.strict);
+        table_ = makeTable(p_);
     }
 
     void push(OpContext& ctx, ByteSpan piece) override {

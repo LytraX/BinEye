@@ -25,6 +25,10 @@ interface EditPopperState {
   error?: string;
   onConfirm?: ConfirmationCallback;
   onClose?: () => void;
+  /** A text area: Enter breaks a line, Ctrl+Enter (Cmd+Enter) confirms (task 118, the text control) */
+  multiline?: boolean;
+  /** A quiet line under the field (what it takes) */
+  hint?: string;
   setValue: (value: string) => void;
   setError: (error: string) => void;
   resetError: () => void;
@@ -34,6 +38,8 @@ interface EditPopperState {
     popperProps?: AnyPopperProps;
     onConfirm: ConfirmationCallback;
     onClose: () => void;
+    multiline?: boolean;
+    hint?: string;
   }) => void;
   closePopper: () => void;
 }
@@ -55,8 +61,17 @@ export const useEditPopperStore = create<EditPopperState>(set => ({
   resetError: () => {
     set({ error: undefined });
   },
-  openPopper: ({ anchorEl, defaultValue, popperProps, onConfirm, onClose }) => {
-    set({ open: true, anchorEl, value: defaultValue ?? '', popperProps, onConfirm, onClose });
+  openPopper: ({ anchorEl, defaultValue, popperProps, onConfirm, onClose, multiline, hint }) => {
+    set({
+      open: true,
+      anchorEl,
+      value: defaultValue ?? '',
+      popperProps,
+      onConfirm,
+      onClose,
+      multiline: multiline ?? false,
+      hint,
+    });
   },
   closePopper: () => {
     set({
@@ -67,6 +82,8 @@ export const useEditPopperStore = create<EditPopperState>(set => ({
       error: undefined,
       onConfirm: undefined,
       onClose: undefined,
+      multiline: false,
+      hint: undefined,
     });
   },
 }));

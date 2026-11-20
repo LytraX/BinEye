@@ -4,12 +4,33 @@
 // Streaming: up to four bytes of a group wait between pieces. Seekable: output group g is input
 // bytes [5g, 5g + 5), so a window at offset X starts at the input's byte 5 * (X / 8).
 #include "bm_ops_gen.h"
+#include "core/alphabet.h"
 #include "core/op.h"
+
+#include <string>
 
 namespace {
 
 using namespace bm;
 namespace spec = bm::ops::encode_base32_encode;
+
+// A custom alphabet's problem, thrown as the op's own error (core/alphabet.h)
+void checkCustom(const std::string& a, size_t size, const char* exclude) {
+    alphabet::Problem p = alphabet::check(a, size, exclude);
+    switch (p.kind) {
+    case alphabet::Problem::Kind::None:
+        return;
+    case alphabet::Problem::Kind::Length:
+        throw InputError(spec::errors::alphabetLength,
+                         {{"length", std::to_string(a.size())}, {"size", std::to_string(size)}});
+    case alphabet::Problem::Kind::Repeat:
+        throw InputError(spec::errors::alphabetRepeat, {{"char", p.ch}});
+    case alphabet::Problem::Kind::Pad:
+        throw InputError(spec::errors::alphabetPad, {{"char", p.ch}});
+    case alphabet::Problem::Kind::Ascii:
+        throw InputError(spec::errors::alphabetAscii, {{"char", p.ch}});
+    }
+}
 
 class Base32Encode : public StreamingOp {
 public:
@@ -23,8 +44,32 @@ public:
     void beginAt(OpContext& ctx, uint64_t inputOffset) override {
         (void)inputOffset; // a group boundary: nothing carries over
         p_ = spec::readParams(ctx.params);
-        letters_ = p_.alphabet == spec::Alphabet::hex ? "0123456789ABCDEFGHIJKLMNOPQRSTUV"
-                                                      : "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+        // Crockford's, z-base-32 and Geohash's alphabets have no padding; Padding is for the others
+        pad_ = p_.padding;
+        switch (p_.alphabet) {
+        case spec::Alphabet::standard:
+            letters_ = alphabet::kBase32;
+            break;
+        case spec::Alphabet::hex:
+            letters_ = alphabet::kBase32Hex;
+            break;
+        case spec::Alphabet::crockford:
+            letters_ = alphabet::kBase32Crockford;
+            pad_ = false;
+            break;
+        case spec::Alphabet::zbase32:
+            letters_ = alphabet::kBase32Z;
+            pad_ = false;
+            break;
+        case spec::Alphabet::geohash:
+            letters_ = alphabet::kBase32Geohash;
+            pad_ = false;
+            break;
+        case spec::Alphabet::custom:
+            checkCustom(p_.custom, 32, "=");
+            letters_ = p_.custom.c_str();
+            break;
+        }
     }
 
     void push(OpContext& ctx, ByteSpan piece) override {
@@ -53,7 +98,7 @@ public:
         int chars = kChars[held_];
         for (int i = held_; i < 5; ++i) group_[i] = 0;
         emit(w, group_, chars);
-        if (p_.padding) {
+        if (pad_) {
             for (int i = chars; i < 8; ++i) w.put('=');
         }
         held_ = 0;
@@ -72,6 +117,7 @@ private:
 
     spec::Params p_;
     const char* letters_ = nullptr;
+    bool pad_ = true;
     uint8_t group_[5]{};
     int held_ = 0;
 };

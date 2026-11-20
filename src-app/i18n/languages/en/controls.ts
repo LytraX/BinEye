@@ -36,6 +36,14 @@ export default {
     lengths: '{{lengths}} bytes',
     notHex: 'Whole bytes of hex digits: 0–9 and a–f, two per byte',
   },
+  // A text parameter of BitsMixer's op nodes (task 118)
+  textField: {
+    empty: 'empty',
+    lines: 'Lines',
+    linesHint: 'Edit it in several lines (Ctrl+Enter keeps it)',
+    length_one: '{{count}} ch',
+    length_other: '{{count}} ch',
+  },
   // A number parameter of BitsMixer's op nodes (the compact number input)
   numberField: {
     range: 'From {{min}} to {{max}}',

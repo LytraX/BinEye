@@ -264,6 +264,39 @@ the id), never read as another encoding.
   UTF encodings (random bytes aren't valid there) nor in the nine pages with undefined bytes
   (ISO-8859-3, 6, 7, 8, 11, Windows-1253, 1255, 1257, DOS 869): such a byte comes back as U+FFFD.
 
+### The encoders' alphabets (task 118)
+
+Base64, Base32 and Base58, encode and decode, take more standard alphabets and a custom one
+(`core/alphabet.h`, each with its source):
+
+| Op | Alphabets | Their definitions |
+| --- | --- | --- |
+| Base64 | standard, URL, **IMAP** (`+,`), **crypt** (`./0-9A-Za-z`), custom (64) | RFC 4648 §4, §5; RFC 3501 §5.1.3 (modified BASE64 of IMAP mailbox names: no padding); Drepper's "Unix crypt using SHA-256 and SHA-512" (the alphabet; no padding) |
+| Base32 | standard, extended hex, **Crockford**, **z-base-32**, **Geohash**, custom (32) | RFC 4648 §6, §7; crockford.com/base32.html (no padding; decoding takes either case, I and L as 1, O as 0, and skips hyphens); Zooko's z-base-32 (no padding); Geohash's alphabet (no padding) |
+| Base58 | **Bitcoin** (the only one before), **Ripple**, **Flickr**, custom (58) | draft-msporny-base58-03; the XRP Ledger's address alphabet; Flickr's short URLs' |
+
+- **Dropped:** bcrypt's alphabet (`./A-Za-z0-9`): it has no published definition, only OpenBSD's
+  source code. 116's vector of an unknown alphabet now names it (it named IMAP before).
+- **Padding:** the alphabets whose definitions have none (IMAP, crypt, Crockford, z-base-32,
+  Geohash) never pad, whatever *Padding* says; *Padding* is for the others. A single-case alphabet
+  (z-base-32, Geohash) is read in either case unless *Strict*; Crockford's always.
+- **Custom:** the `custom` text parameter, shown only while *Alphabet* is Custom (`visibleWhen`),
+  its default the standard alphabet. Its spec's `alphabet: { size, exclude }` rule: `size`
+  printable ASCII characters (! to ~), none twice, none of `exclude` (the padding, `=`). The page
+  checks it as it's typed (UI.md, `text`), and the op checks it again (an error each:
+  `alphabetLength`, `alphabetRepeat`, `alphabetPad`, `alphabetAscii`). A leading zero byte in
+  Base58 is the alphabet's first letter (Bitcoin's `1`, Ripple's `r`).
+- **Versions:** each of the six ops is `version` 2 and `paramsVersion` 2. The stored parameters
+  only gained values and a parameter with a default, so an old sheet's parameters are valid as they
+  are and mean what they meant: the migration from 1 is none (`alphabet.test.ts` checks the old
+  forms against the new specs, and the old vectors still pass). Base58's old sheets have no
+  *Alphabet*: its default is Bitcoin's.
+- **Vectors** (`vectors/alphabets.json`): RFC 3501's example (`台北` → `U,BTFw`, `日本語` →
+  `ZeVnLIqe`), the XRP Ledger's special addresses (ACCOUNT_ZERO `rrrrrrrrrrrrrrrrrrrrrhoLvTp`,
+  ACCOUNT_ONE), Crockford's decoding rules; for every alphabet, every byte value both ways and
+  10,007 random bytes (5,003 for Base58), and the custom alphabet's errors; outputs from Python
+  (`op-oracle.py`). Round trips for every new alphabet, past 4 MiB (Base58 to its limit).
+
 ### The line index
 
 `text.lines.index` (a `text` input) and `bytes.lines.index` (`bytes`), in `src-shared/ops/text/` and

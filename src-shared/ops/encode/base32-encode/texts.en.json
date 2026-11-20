@@ -2,22 +2,41 @@
   "title": "Base32 encode",
   "description": "Writes bytes as Base32 text (RFC 4648): every 5 bytes become 8 characters, with = padding at the end unless Padding is off.",
   "ports": {
-    "in": { "label": "Bytes", "tooltip": "The bytes to encode" },
-    "out": { "label": "Base32", "tooltip": "The Base32 text, as bytes" }
+    "in": {
+      "label": "Bytes",
+      "tooltip": "The bytes to encode"
+    },
+    "out": {
+      "label": "Base32",
+      "tooltip": "The Base32 text, as bytes"
+    }
   },
   "params": {
     "alphabet": {
       "label": "Alphabet",
       "tooltip": "The 32 characters the text uses",
       "values": {
-        "standard": "Standard (A to Z, 2 to 7)",
-        "hex": "Extended hex (0 to 9, A to V)"
+        "standard": "Standard (A–Z 2–7)",
+        "hex": "Extended hex (0–9 A–V)",
+        "crockford": "Crockford (no I L O U; no padding)",
+        "zbase32": "z-base-32 (no padding)",
+        "geohash": "Geohash (no a i l o; no padding)",
+        "custom": "Custom (your 32 characters)"
       }
     },
     "padding": {
       "label": "Padding",
       "tooltip": "End a short last group with = so the text is a whole number of 8-character groups"
+    },
+    "custom": {
+      "label": "Custom alphabet",
+      "tooltip": "The 32 characters, the one for 0 first: printable ASCII, each once, and not = (the padding)"
     }
   },
-  "errors": {}
+  "errors": {
+    "alphabetLength": "The custom alphabet has {{length}} characters; it needs {{size}}",
+    "alphabetRepeat": "The custom alphabet has {{char}} twice: each character once",
+    "alphabetPad": "The custom alphabet has {{char}}, the padding: it can’t be a letter too",
+    "alphabetAscii": "The custom alphabet has {{char}}: only printable ASCII, from ! to ~"
+  }
 }

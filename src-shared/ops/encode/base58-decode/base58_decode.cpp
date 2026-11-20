@@ -7,7 +7,10 @@
 // limited (op.json's maxInput, 128 KiB) and the work runs in steps (WholeOp::step): the number
 // is multiplied by 58^5 and the next five digits added, once per pass.
 #include "bm_ops_gen.h"
+#include "core/alphabet.h"
 #include "core/op.h"
+
+#include <string>
 
 #include <array>
 #include <vector>
@@ -17,10 +20,38 @@ namespace {
 using namespace bm;
 namespace spec = bm::ops::encode_base58_decode;
 
-std::array<int8_t, 256> makeTable() {
+// The alphabet's letters; a custom one is checked first (core/alphabet.h), its problem thrown as
+// the op's own error
+std::string lettersOf(const spec::Params& p) {
+    switch (p.alphabet) {
+    case spec::Alphabet::bitcoin:
+        return alphabet::kBase58Bitcoin;
+    case spec::Alphabet::ripple:
+        return alphabet::kBase58Ripple;
+    case spec::Alphabet::flickr:
+        return alphabet::kBase58Flickr;
+    case spec::Alphabet::custom:
+        break;
+    }
+    alphabet::Problem e = alphabet::check(p.custom, 58, "");
+    switch (e.kind) {
+    case alphabet::Problem::Kind::None:
+        return p.custom;
+    case alphabet::Problem::Kind::Length:
+        throw InputError(spec::errors::alphabetLength,
+                         {{"length", std::to_string(p.custom.size())}, {"size", "58"}});
+    case alphabet::Problem::Kind::Repeat:
+    case alphabet::Problem::Kind::Pad:
+        throw InputError(spec::errors::alphabetRepeat, {{"char", e.ch}});
+    case alphabet::Problem::Kind::Ascii:
+        throw InputError(spec::errors::alphabetAscii, {{"char", e.ch}});
+    }
+    return p.custom;
+}
+
+std::array<int8_t, 256> makeTable(const std::string& a) {
     std::array<int8_t, 256> t{};
     t.fill(-1);
-    const char* a = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
     for (int i = 0; i < 58; ++i) t[static_cast<uint8_t>(a[i])] = static_cast<int8_t>(i);
     for (char c : {' ', '\t', '\r', '\n', '\f', '\v'}) t[static_cast<uint8_t>(c)] = -2;
     return t;
@@ -74,7 +105,7 @@ public:
 private:
     void start(OpContext& ctx) {
         started_ = true;
-        static const std::array<int8_t, 256> table = makeTable();
+        const std::array<int8_t, 256> table = makeTable(lettersOf(spec::readParams(ctx.params)));
         const Value& in = ctx.input(spec::inputs::in);
         std::vector<uint8_t> text(static_cast<size_t>(in.size()));
         in.read(0, text.size(), text.data());

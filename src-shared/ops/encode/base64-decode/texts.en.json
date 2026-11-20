@@ -2,8 +2,14 @@
   "title": "Base64 decode",
   "description": "Turns Base64 text back into the bytes it encodes (RFC 4648). Padding is optional unless Strict is on.",
   "ports": {
-    "in": { "label": "Base64", "tooltip": "The Base64 text, as bytes" },
-    "out": { "label": "Bytes", "tooltip": "The decoded bytes" }
+    "in": {
+      "label": "Base64",
+      "tooltip": "The Base64 text, as bytes"
+    },
+    "out": {
+      "label": "Bytes",
+      "tooltip": "The decoded bytes"
+    }
   },
   "params": {
     "alphabet": {
@@ -11,7 +17,10 @@
       "tooltip": "The 64 characters the text uses",
       "values": {
         "standard": "Standard (+ /)",
-        "url": "URL and file name safe (- _)"
+        "url": "URL and file name safe (- _)",
+        "imap": "IMAP mailbox names (+ ,, RFC 3501; no padding)",
+        "crypt": "crypt (./0-9A-Za-z, no padding)",
+        "custom": "Custom (your 64 characters)"
       }
     },
     "strict": {
@@ -26,6 +35,10 @@
         "nothing": "Nothing",
         "nonAlphabet": "Anything outside the alphabet"
       }
+    },
+    "custom": {
+      "label": "Custom alphabet",
+      "tooltip": "The 64 characters, the one for 0 first: printable ASCII, each once, and not = (the padding)"
     }
   },
   "errors": {
@@ -34,6 +47,10 @@
     "missingPadding": "The padding is missing at the end (Strict)",
     "truncated": "The text ends in the middle of a group: one character left at offset {{offset}}",
     "nonZeroBits": "The unused bits before offset {{offset}} aren't zero (Strict)",
-    "dataAfterPadding": "More Base64 after the padding, at offset {{offset}}"
+    "dataAfterPadding": "More Base64 after the padding, at offset {{offset}}",
+    "alphabetLength": "The custom alphabet has {{length}} characters; it needs {{size}}",
+    "alphabetRepeat": "The custom alphabet has {{char}} twice: each character once",
+    "alphabetPad": "The custom alphabet has {{char}}, the padding: it can’t be a letter too",
+    "alphabetAscii": "The custom alphabet has {{char}}: only printable ASCII, from ! to ~"
   }
 }

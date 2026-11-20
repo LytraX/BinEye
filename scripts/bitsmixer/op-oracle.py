@@ -84,10 +84,26 @@ def value(v, folder):
 
 # ---- the ops ------------------------------------------------------------------------------------
 
+# The alphabets of task 118, each from its definition (core/alphabet.h names the sources); a
+# variant is Python's standard encoding with its letters translated, so the bits are RFC 4648's
+B64_ALPHABETS = {
+    "standard": b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/",
+    "url": b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_",
+    "imap": b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+,",
+    "crypt": b"./0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz",
+}
+B64_NO_PAD = ("imap", "crypt")
+
+
+def letters(table, p):
+    return p["custom"].encode("ascii") if p["alphabet"] == "custom" else table[p["alphabet"]]
+
+
 def base64_encode(p, ins):
-    data = ins["in"]
-    out = base64.urlsafe_b64encode(data) if p["alphabet"] == "url" else base64.b64encode(data)
-    return out if p["padding"] else out.rstrip(b"=")
+    out = base64.b64encode(ins["in"]).translate(
+        bytes.maketrans(B64_ALPHABETS["standard"], letters(B64_ALPHABETS, p)))
+    pad = p["padding"] and p["alphabet"] not in B64_NO_PAD
+    return out if pad else out.rstrip(b"=")
 
 
 SEPARATORS = {"none": "", "space": " ", "colon": ":", "dash": "-", "comma": ","}
@@ -99,28 +115,41 @@ def hex_encode(p, ins):
     return (out.upper() if p["letterCase"] == "upper" else out).encode("ascii")
 
 
+B32 = {
+    "standard": b"ABCDEFGHIJKLMNOPQRSTUVWXYZ234567",
+    "hex": b"0123456789ABCDEFGHIJKLMNOPQRSTUV",
+    "crockford": b"0123456789ABCDEFGHJKMNPQRSTVWXYZ",
+    "zbase32": b"ybndrfg8ejkmcpqxot1uwisza345h769",
+    "geohash": b"0123456789bcdefghjkmnpqrstuvwxyz",
+}
+B32_NO_PAD = ("crockford", "zbase32", "geohash")
+
+
 def base32_encode(p, ins):
-    data = ins["in"]
-    out = base64.b32hexencode(data) if p["alphabet"] == "hex" else base64.b32encode(data)
-    return out if p["padding"] else out.rstrip(b"=")
-
-
-B32 = {"standard": b"ABCDEFGHIJKLMNOPQRSTUVWXYZ234567", "hex": b"0123456789ABCDEFGHIJKLMNOPQRSTUV"}
+    out = base64.b32encode(ins["in"]).translate(
+        bytes.maketrans(B32["standard"], letters(B32, p)))
+    pad = p["padding"] and p["alphabet"] not in B32_NO_PAD
+    return out if pad else out.rstrip(b"=")
 
 
 def base32_decode(p, ins):
     # Python's decoder wants upper case, no spaces and the padding: the case's text is made so
     # first, by the op's rules (what Skip passes over, lower case unless Strict)
     text = ins["in"]
-    if not p["strict"]:
-        text = text.upper()
+    alpha = letters(B32, p)
+    single = p["alphabet"] != "custom" and (alpha == alpha.upper() or alpha == alpha.lower())
+    if p["alphabet"] == "crockford":
+        # Crockford's decoding: either case, I and L are 1, O is 0, hyphens skipped
+        text = text.upper().translate(bytes.maketrans(b"ILO", b"110")).replace(b"-", b" ")
+    elif single and not p["strict"]:
+        text = text.upper() if alpha == alpha.upper() else text.lower()
     if p["ignore"] == "whitespace":
         text = bytes(c for c in text if c not in b" \t\r\n\f\v")
     elif p["ignore"] == "nonAlphabet":
-        text = bytes(c for c in text if c in B32[p["alphabet"]] or c == ord("="))
+        text = bytes(c for c in text if c in alpha or c == ord("="))
+    text = text.translate(bytes.maketrans(alpha, B32["standard"]))
     text += b"=" * (-len(text) % 8)
-    hexa = p["alphabet"] == "hex"
-    return base64.b32hexdecode(text) if hexa else base64.b32decode(text)
+    return base64.b32decode(text)
 
 
 # Each set's characters that stay, besides the letters, digits and - . _ ~ that urllib.parse.quote
@@ -196,25 +225,34 @@ def qp_decode(p, ins):
 B58 = b"123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
 
 
+B58_ALPHABETS = {
+    "bitcoin": b"123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz",
+    "ripple": b"rpshnaf39wBUDNEGHJKLM4PQRST7VWXYZ2bcdeCg65jkm8oFqi1tuvAxyz",
+    "flickr": b"123456789abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ",
+}
+
+
 def base58_encode(p, ins):
     """draft-msporny-base58-03 section 3, with Python's integers"""
     data = ins["in"]
+    alpha = letters(B58_ALPHABETS, p)
     zeros = len(data) - len(data.lstrip(b"\0"))
     n = int.from_bytes(data, "big")
     digits = bytearray()
     while n:
         n, r = divmod(n, 58)
-        digits.append(B58[r])
-    return b"1" * zeros + bytes(reversed(digits))
+        digits.append(alpha[r])
+    return alpha[:1] * zeros + bytes(reversed(digits))
 
 
 def base58_decode(p, ins):
     """draft-msporny-base58-03 section 4, with Python's integers (spaces skipped, as the op does)"""
     text = bytes(c for c in ins["in"] if c not in b" \t\r\n\f\v")
-    zeros = len(text) - len(text.lstrip(b"1"))
+    alpha = letters(B58_ALPHABETS, p)
+    zeros = len(text) - len(text.lstrip(alpha[:1]))
     n = 0
     for c in text[zeros:]:
-        n = n * 58 + B58.index(c)
+        n = n * 58 + alpha.index(c)
     return b"\0" * zeros + (n.to_bytes((n.bit_length() + 7) // 8, "big") if n else b"")
 
 

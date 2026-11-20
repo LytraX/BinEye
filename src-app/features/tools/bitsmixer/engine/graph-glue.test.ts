@@ -105,7 +105,7 @@ describe('projectGraph', () => {
     expect(g.nodes.b).toEqual({
       type: 'op',
       op: B64,
-      opVersion: 1,
+      opVersion: 2, // task 118: Base64's alphabets
       params: { alphabet: 'standard' },
     });
     expect(g.wires).toEqual([

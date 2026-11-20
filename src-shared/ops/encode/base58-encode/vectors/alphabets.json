@@ -1,0 +1,221 @@
+{
+  "source": "Made from each alphabet's definition (src-shared/cpp/engine/core/alphabet.h names them); outputs from Python (scripts/bitsmixer/op-oracle.py: base64's RFC 4648 encodings with the letters translated, Python's integers for Base58), which checks them; the spec cases cite their source in their name",
+  "made": true,
+  "cases": [
+    {
+      "name": "ripple: every byte value",
+      "params": {
+        "alphabet": "ripple"
+      },
+      "in": {
+        "in": {
+          "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "rcWBnHUBdLjwuqGGReWNsRsUguuASjAaRH8s91pyuDRTSn41Bg45EFWgw8NxaVQ53c1exkgYAsmdYiMHi3x95f2NAP3kZfvccXWqKDvGvsurGxEKPuwk83JUPPGDMCsvMM8bzma469z6rgc41MvHsZ4LmPnCSGaDGbb5ptuAMWPt6ihboWAUxCfeASg4Qe2cyoz6KDDQQrqLnCQE7WnpQK7ZDZnCAsKX4QJMc4Tc2BfpsLc6jeKu8fMuGWnqyUBZYzwrKjoC4rgYBVs4qy6QJs41fhaG4uC94pFQPmHzhxF8SiiCUvyaTVVzndhPdije161WQAFZ1ZGzvbdwd43MKVnQ1BDY"
+        }
+      }
+    },
+    {
+      "name": "ripple: 5003 random bytes",
+      "params": {
+        "alphabet": "ripple"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 5003,
+            "seed": 601
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "bb0fc8dce799fc431335bd3959f6ff00de71fd84e1e774266f4e59bfd5b77402"
+        }
+      }
+    },
+    {
+      "name": "flickr: every byte value",
+      "params": {
+        "alphabet": "flickr"
+      },
+      "in": {
+        "in": {
+          "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1Bvb5hcbCkJaUQggqDve3q3cFUUWrJW6qhM39S2YUdqsr5nSbFnHfPvFaMeX6upH8BSDXKFxW3LCxRmhR8X9H7zeWo8Ky7VBBwvQjdVgV3U1gXfjoUaKM8icoogdmE3VmmMAZL6nG9ZG1FBnSmVh3ynkLo5Erg6dgAAH2TUWmvoTGR4ANvWcXE7DWrFnpDzBYNZGjddpp1Qk5Epftv52pjtydy5EW3jwnpimBnsBzb723kBGJDjUM7mUgv5QYcbyxZa1jJNEn1Fxbu3nQYGpi3nS746gnUE9n2PpoLhZ4XPMrRREcVY6suuZ5C4oCRJDSGSvpWPySygZVACaCn8mju5pSbdx"
+        }
+      }
+    },
+    {
+      "name": "flickr: 5003 random bytes",
+      "params": {
+        "alphabet": "flickr"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 5003,
+            "seed": 602
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "3b063ebcb8cd044bc7c41acb4293eb916fc69fb5001dc99cf83cc3258195036a"
+        }
+      }
+    },
+    {
+      "name": "custom: every byte value",
+      "params": {
+        "alphabet": "custom",
+        "custom": "zyxwvutsrqponmkjihgfedcbaZYXWVUTSRQPNMLKJHGFEDCBA987654321"
+      },
+      "in": {
+        "in": {
+          "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "zPVpviopNfGq6AjjaMVmxaxoK664ZG4uaiDxr8y26naYZvd8pKdHkBVKqDm3uWbHsP8M3FKT4xENT9ei9s3rHtRm4csFSt5PPUVAgn5j5x6zj3kgc6qFDshoccjneLx5eeDQ1EudJr1JzKPd8e5ixSdfEcvLZjunjQQHy764eVc7J9wQCV4o3LtM4ZKdbMRP2C1JgnnbbzAfvLbkXVvybgXSnSvL4xgUdbhePdYPRptyxfPJGMg6Dte6jVvA2opST1qzgGCLdzKTpWxdA2Jbhxd8twujd6LrdyBbcEi1w3BDZ99Lo52uYWW1vNwcN9GM8J8Vb4BS8Sj15QNqNdsegWvb8pnT"
+        }
+      }
+    },
+    {
+      "name": "custom: 5003 random bytes",
+      "params": {
+        "alphabet": "custom",
+        "custom": "zyxwvutsrqponmkjihgfedcbaZYXWVUTSRQPNMLKJHGFEDCBA987654321"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 5003,
+            "seed": 603
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "d8bf659ab2b9d84a4b44a94af9b3f66daeb2ac08ba3cdbab1c411786a97307e0"
+        }
+      }
+    },
+    {
+      "name": "ripple: the XRP Ledger's ACCOUNT_ZERO address (xrpl.org, Special Addresses), its type, account ID and checksum",
+      "params": {
+        "alphabet": "ripple"
+      },
+      "in": {
+        "in": {
+          "hex": "00000000000000000000000000000000000000000094a00911"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "rrrrrrrrrrrrrrrrrrrrrhoLvTp"
+        }
+      }
+    },
+    {
+      "name": "ripple: the XRP Ledger's ACCOUNT_ONE address (xrpl.org, Special Addresses)",
+      "params": {
+        "alphabet": "ripple"
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000000000000000000000000000019d35b5b9"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "rrrrrrrrrrrrrrrrrrrrBZbvji"
+        }
+      }
+    },
+    {
+      "name": "custom: too short",
+      "params": {
+        "alphabet": "custom",
+        "custom": "zyxwvutsrqponmkjihgfedcbaZYXWVUTSRQPNMLKJHGFEDCBA98765432"
+      },
+      "in": {
+        "in": {
+          "text": "ab"
+        }
+      },
+      "error": {
+        "key": "encode.base58.encode.errors.alphabetLength",
+        "values": {
+          "length": "57",
+          "size": "58"
+        }
+      }
+    },
+    {
+      "name": "custom: a character twice",
+      "params": {
+        "alphabet": "custom",
+        "custom": "zyxwvutsrqponmkjihgfedcbaZYXWVUTSRQPNMLKJHGFEDCBA98765432z"
+      },
+      "in": {
+        "in": {
+          "text": "ab"
+        }
+      },
+      "error": {
+        "key": "encode.base58.encode.errors.alphabetRepeat",
+        "values": {
+          "char": "z"
+        }
+      }
+    },
+    {
+      "name": "custom: a space",
+      "params": {
+        "alphabet": "custom",
+        "custom": "zyxwvutsrqponmkjihgfedcbaZYXWVUTSRQPNMLKJHGFEDCBA98765432 "
+      },
+      "in": {
+        "in": {
+          "text": "ab"
+        }
+      },
+      "error": {
+        "key": "encode.base58.encode.errors.alphabetAscii",
+        "values": {
+          "char": "U+0020"
+        }
+      }
+    },
+    {
+      "name": "custom: a letter that isn’t ASCII",
+      "params": {
+        "alphabet": "custom",
+        "custom": "zyxwvutsrqponmkjihgfedcbaZYXWVUTSRQPNMLKJHGFEDCBA98765432é"
+      },
+      "in": {
+        "in": {
+          "text": "ab"
+        }
+      },
+      "error": {
+        "key": "encode.base58.encode.errors.alphabetAscii",
+        "values": {
+          "char": "é"
+        }
+      }
+    }
+  ]
+}

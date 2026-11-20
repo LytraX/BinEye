@@ -132,6 +132,13 @@ export const paramSchema = z.strictObject({
     })
     .optional(),
   constraint: constraintSchema.optional(),
+  /**
+   * A text parameter that is an alphabet (task 118): `size` printable ASCII characters, none
+   * twice, none of `exclude` (alphabet.ts); the control and the op both check it
+   */
+  alphabet: z
+    .strictObject({ size: z.number().int().min(2).max(94), exclude: z.string().optional() })
+    .optional(),
   /** The parameter can be wired: when it is, the wire wins (bitsmixer-nodes.md 3.2) */
   port: z
     .strictObject({ type: z.enum(VALUE_TYPES), constraint: constraintSchema.optional() })
@@ -268,6 +275,7 @@ export function checkOpSpecRules(spec: OpSpec): string[] {
     if (p.constraint && p.type !== 'bytes' && p.type !== 'int' && p.type !== 'number') {
       say(`param "${p.id}": a constraint is for bytes and numbers`);
     }
+    if (p.alphabet && p.type !== 'text') say(`param "${p.id}": an alphabet is a text param`);
     if (p.port && !PORT_TYPES_FOR_PARAM[p.type].includes(p.port.type)) {
       say(`param "${p.id}": a ${p.port.type} port can't carry a ${p.type}`);
     }

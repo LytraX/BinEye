@@ -5,12 +5,33 @@
 // Streaming: up to two bytes of a group wait between pieces. Seekable: output group g is input
 // bytes [3g, 3g + 3), so a window at offset X starts at the input's byte 3 * (X / 4).
 #include "bm_ops_gen.h"
+#include "core/alphabet.h"
 #include "core/op.h"
+
+#include <string>
 
 namespace {
 
 using namespace bm;
 namespace spec = bm::ops::encode_base64_encode;
+
+// A custom alphabet's problem, thrown as the op's own error (core/alphabet.h)
+void checkCustom(const std::string& a, size_t size, const char* exclude) {
+    alphabet::Problem p = alphabet::check(a, size, exclude);
+    switch (p.kind) {
+    case alphabet::Problem::Kind::None:
+        return;
+    case alphabet::Problem::Kind::Length:
+        throw InputError(spec::errors::alphabetLength,
+                         {{"length", std::to_string(a.size())}, {"size", std::to_string(size)}});
+    case alphabet::Problem::Kind::Repeat:
+        throw InputError(spec::errors::alphabetRepeat, {{"char", p.ch}});
+    case alphabet::Problem::Kind::Pad:
+        throw InputError(spec::errors::alphabetPad, {{"char", p.ch}});
+    case alphabet::Problem::Kind::Ascii:
+        throw InputError(spec::errors::alphabetAscii, {{"char", p.ch}});
+    }
+}
 
 class Base64Encode : public StreamingOp {
 public:
@@ -24,9 +45,28 @@ public:
     void beginAt(OpContext& ctx, uint64_t inputOffset) override {
         (void)inputOffset; // a group boundary: nothing carries over
         p_ = spec::readParams(ctx.params);
-        letters_ = p_.alphabet == spec::Alphabet::url
-                       ? "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
-                       : "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+        // IMAP's and crypt's alphabets have no padding; Padding is for the others
+        pad_ = p_.padding;
+        switch (p_.alphabet) {
+        case spec::Alphabet::standard:
+            letters_ = alphabet::kBase64;
+            break;
+        case spec::Alphabet::url:
+            letters_ = alphabet::kBase64Url;
+            break;
+        case spec::Alphabet::imap:
+            letters_ = alphabet::kBase64Imap;
+            pad_ = false;
+            break;
+        case spec::Alphabet::crypt:
+            letters_ = alphabet::kBase64Crypt;
+            pad_ = false;
+            break;
+        case spec::Alphabet::custom:
+            checkCustom(p_.custom, 64, "=");
+            letters_ = p_.custom.c_str();
+            break;
+        }
     }
 
     void push(OpContext& ctx, ByteSpan piece) override {
@@ -57,7 +97,7 @@ public:
         w.put(static_cast<uint8_t>(letters_[v >> 18]));
         w.put(static_cast<uint8_t>(letters_[(v >> 12) & 63]));
         if (held_ == 2) w.put(static_cast<uint8_t>(letters_[(v >> 6) & 63]));
-        if (p_.padding) {
+        if (pad_) {
             w.put('=');
             if (held_ == 1) w.put('=');
         }
@@ -76,6 +116,7 @@ private:
 
     spec::Params p_;
     const char* letters_ = nullptr;
+    bool pad_ = true;
     uint8_t group_[3]{};
     int held_ = 0;
 };

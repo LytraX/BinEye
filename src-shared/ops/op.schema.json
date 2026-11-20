@@ -270,6 +270,15 @@
             },
             "additionalProperties": false
           },
+          "alphabet": {
+            "type": "object",
+            "properties": {
+              "size": { "type": "integer", "minimum": 2, "maximum": 94 },
+              "exclude": { "type": "string" }
+            },
+            "required": ["size"],
+            "additionalProperties": false
+          },
           "port": {
             "type": "object",
             "properties": {

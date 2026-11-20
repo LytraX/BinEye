@@ -4,7 +4,10 @@
 // Streaming: up to three 6-bit groups wait between pieces, so where the input is cut doesn't
 // matter. Not seekable: skipped characters make an output offset unknowable without the prefix.
 #include "bm_ops_gen.h"
+#include "core/alphabet.h"
 #include "core/op.h"
+
+#include <string>
 
 #include <array>
 
@@ -13,15 +16,48 @@ namespace {
 using namespace bm;
 namespace spec = bm::ops::encode_base64_decode;
 
+// A custom alphabet's problem, thrown as the op's own error (core/alphabet.h)
+void checkCustom(const std::string& a, size_t size, const char* exclude) {
+    alphabet::Problem p = alphabet::check(a, size, exclude);
+    switch (p.kind) {
+    case alphabet::Problem::Kind::None:
+        return;
+    case alphabet::Problem::Kind::Length:
+        throw InputError(spec::errors::alphabetLength,
+                         {{"length", std::to_string(a.size())}, {"size", std::to_string(size)}});
+    case alphabet::Problem::Kind::Repeat:
+        throw InputError(spec::errors::alphabetRepeat, {{"char", p.ch}});
+    case alphabet::Problem::Kind::Pad:
+        throw InputError(spec::errors::alphabetPad, {{"char", p.ch}});
+    case alphabet::Problem::Kind::Ascii:
+        throw InputError(spec::errors::alphabetAscii, {{"char", p.ch}});
+    }
+}
+
 // What a byte is, for one alphabet
 enum : int8_t { kInvalid = -1, kPad = -2, kSpace = -3 };
 
-std::array<int8_t, 256> makeTable(spec::Alphabet alphabet) {
+std::array<int8_t, 256> makeTable(const spec::Params& p) {
     std::array<int8_t, 256> t{};
     t.fill(kInvalid);
-    const char* letters = alphabet == spec::Alphabet::url
-                              ? "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
-                              : "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    const char* letters = alphabet::kBase64;
+    switch (p.alphabet) {
+    case spec::Alphabet::standard:
+        break;
+    case spec::Alphabet::url:
+        letters = alphabet::kBase64Url;
+        break;
+    case spec::Alphabet::imap:
+        letters = alphabet::kBase64Imap;
+        break;
+    case spec::Alphabet::crypt:
+        letters = alphabet::kBase64Crypt;
+        break;
+    case spec::Alphabet::custom:
+        checkCustom(p.custom, 64, "=");
+        letters = p.custom.c_str();
+        break;
+    }
     for (int i = 0; i < 64; ++i) t[static_cast<uint8_t>(letters[i])] = static_cast<int8_t>(i);
     t['='] = kPad;
     for (char c : {' ', '\t', '\r', '\n', '\f', '\v'}) t[static_cast<uint8_t>(c)] = kSpace;
@@ -32,7 +68,7 @@ class Base64Decode : public StreamingOp {
 public:
     void begin(OpContext& ctx) override {
         p_ = spec::readParams(ctx.params);
-        table_ = makeTable(p_.alphabet);
+        table_ = makeTable(p_);
     }
 
     void push(OpContext& ctx, ByteSpan piece) override {

@@ -7,7 +7,10 @@
 // number is divided by 58^5 once per pass, each pass giving 5 digits, and a step does passes
 // until its budget is spent.
 #include "bm_ops_gen.h"
+#include "core/alphabet.h"
 #include "core/op.h"
+
+#include <string>
 
 #include <algorithm>
 #include <vector>
@@ -17,7 +20,34 @@ namespace {
 using namespace bm;
 namespace spec = bm::ops::encode_base58_encode;
 
-const char* const kAlphabet = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+// The alphabet's letters; a custom one is checked first (core/alphabet.h), its problem thrown as
+// the op's own error
+std::string lettersOf(const spec::Params& p) {
+    switch (p.alphabet) {
+    case spec::Alphabet::bitcoin:
+        return alphabet::kBase58Bitcoin;
+    case spec::Alphabet::ripple:
+        return alphabet::kBase58Ripple;
+    case spec::Alphabet::flickr:
+        return alphabet::kBase58Flickr;
+    case spec::Alphabet::custom:
+        break;
+    }
+    alphabet::Problem e = alphabet::check(p.custom, 58, "");
+    switch (e.kind) {
+    case alphabet::Problem::Kind::None:
+        return p.custom;
+    case alphabet::Problem::Kind::Length:
+        throw InputError(spec::errors::alphabetLength,
+                         {{"length", std::to_string(p.custom.size())}, {"size", "58"}});
+    case alphabet::Problem::Kind::Repeat:
+    case alphabet::Problem::Kind::Pad:
+        throw InputError(spec::errors::alphabetRepeat, {{"char", e.ch}});
+    case alphabet::Problem::Kind::Ascii:
+        throw InputError(spec::errors::alphabetAscii, {{"char", e.ch}});
+    }
+    return p.custom;
+}
 constexpr uint32_t kBig = 58u * 58u * 58u * 58u * 58u; // 58^5, under 2^32
 
 class Base58Encode : public WholeOp {
@@ -53,9 +83,9 @@ public:
         if (used_ > 0) return false;
         while (!digits_.empty() && digits_.back() == 0) digits_.pop_back();
         SinkWriter w(ctx.out(spec::outputs::out));
-        for (size_t i = 0; i < zeros_; ++i) w.put('1');
-        for (size_t i = digits_.size(); i-- > 0;)
-            w.put(static_cast<uint8_t>(kAlphabet[digits_[i]]));
+        // A leading zero byte is the alphabet's first letter (Bitcoin's 1, Ripple's r)
+        for (size_t i = 0; i < zeros_; ++i) w.put(static_cast<uint8_t>(letters_[0]));
+        for (size_t i = digits_.size(); i-- > 0;) w.put(static_cast<uint8_t>(letters_[digits_[i]]));
         w.flush();
         return true;
     }
@@ -63,6 +93,7 @@ public:
 private:
     void start(OpContext& ctx) {
         started_ = true;
+        letters_ = lettersOf(spec::readParams(ctx.params));
         const Value& in = ctx.input(spec::inputs::in);
         std::vector<uint8_t> bytes(static_cast<size_t>(in.size()));
         in.read(0, bytes.size(), bytes.data());
@@ -80,6 +111,7 @@ private:
         digits_.reserve(n * 138 / 100 + 5);
     }
 
+    std::string letters_;
     bool started_ = false;
     size_t zeros_ = 0;
     std::vector<uint32_t> limbs_;
