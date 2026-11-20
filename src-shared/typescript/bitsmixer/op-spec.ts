@@ -179,6 +179,11 @@ export const opSpecSchema = z.strictObject({
   /** The stored parameters' version: a bump needs a migration */
   paramsVersion: z.number().int().min(1),
   category: z.enum(CATEGORIES),
+  /**
+   * Used by the page itself, not offered in the picker (the text monitor's line index, task 118):
+   * the engine runs it as any other op
+   */
+  internal: z.boolean().optional(),
   aliases: z.array(z.string().min(1)).optional(),
   /** The first BinEye with the op */
   since: z.string().regex(/^\d+\.\d+\.\d+$/),

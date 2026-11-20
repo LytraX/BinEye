@@ -33,7 +33,7 @@ import type { BmSheet } from '@/bitsmixer/stores/types';
 import { missingInput } from '@/bitsmixer/stores/ports';
 import { engineClient } from './engine-client';
 import { GraphSync } from './graph-sync';
-import { projectGraph } from './graph-glue';
+import { isHiddenNode, projectGraph } from './graph-glue';
 
 /** The window a result strip reads (bitsmixer-nodes.md 4.1) */
 export const STRIP_WINDOW = 64 * 1024;
@@ -204,6 +204,8 @@ class Runtime {
     const client = this.client;
     if (!client || useEngineStore.getState().cancelled[id]) return;
     if (!this.sync?.engineGraph?.nodes[id]) return;
+    // A hidden node (a text monitor's line index) has no strip: its monitor asks what it needs
+    if (isHiddenNode(id)) return;
     // An input without a value: the strip says so, and nothing is asked (the engine would give
     // an empty value)
     if (missingInput(currentSheet(), id) !== null) {

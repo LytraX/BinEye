@@ -99,4 +99,43 @@ describe('the sheet and its manifest', () => {
     expect(out.sheets[0]).toMatchObject({ zoom: 3, pan: { x: 1, y: 2 }, sheetFuture: 'kept' });
     expect(parseManifest(serializeManifest(out)).success).toBe(true);
   });
+
+  it('reads and writes a text monitor with its encoding (task 118)', () => {
+    const m = manifest();
+    m.sheets[0].nodes.push(
+      {
+        id: 'n7',
+        type: 'monitor',
+        monitorType: 'text',
+        x: 1,
+        y: 2,
+        width: 560,
+        height: 320,
+        encoding: 'windows-1253',
+        later: true,
+      } as never,
+      {
+        id: 'n8',
+        type: 'monitor',
+        monitorType: 'text',
+        x: 0,
+        y: 0,
+        width: 400,
+        height: 200,
+      } as never
+    );
+    const { sheet, sources } = fromManifest(m);
+    expect(sheet.nodes[6]).toMatchObject({
+      kind: 'monitor.text',
+      encoding: 'windows-1253',
+      width: 560,
+      extra: { later: true },
+    });
+    expect(sheet.nodes[7]).toMatchObject({ kind: 'monitor.text', encoding: 'utf-8' });
+    const out = toManifest(m, sheet, sources);
+    expect(out.sheets[0].nodes[6]).toEqual(m.sheets[0].nodes[6]);
+    // UTF-8, the default, isn't written
+    expect(out.sheets[0].nodes[7]).not.toHaveProperty('encoding');
+    expect(parseManifest(serializeManifest(out)).success).toBe(true);
+  });
 });

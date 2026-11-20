@@ -125,6 +125,34 @@ export default {
       resize: 'Drag to resize',
       loading: 'Reading…',
     },
+    // The text monitor (task 118)
+    text: {
+      title: 'Text view',
+      description:
+        'Shows the value wired into it as text, with line numbers: a text value, or bytes in the encoding you pick',
+      input: 'The value to show',
+      viewOnly: 'A view of the value wired into it: it shows text, it doesn’t change it',
+      encoding: 'The encoding the bytes are shown in (the value doesn’t change)',
+      textIsUtf8: 'A text value is UTF-8: it shows as it is',
+      lines_one: '{{count}} line',
+      lines_other: '{{count}} lines',
+      counting: 'Counting lines… {{done}} of {{size}}',
+      offsetsShown:
+        'Lines aren’t counted this far yet: the gutter shows byte offsets until they are',
+      goTo: 'Go to line…',
+      goToHint: 'A line number, or a byte offset in hex (0x1f00)',
+      goToBad: 'Not a line: a number from 1, or an offset in hex (0x1f00)',
+      copy: 'Copy',
+      copySelection: 'Copy the selected text (Ctrl+C)',
+      copyAll: 'Copy the text (Ctrl+C); drag to select part of it',
+      copyTooLarge: 'Too large to copy whole: select a part of it (at most {{max}})',
+      copied: 'Copied',
+      start: 'Start',
+      end: 'End',
+      noInput: 'Wire a value into it',
+      loading: 'Reading…',
+      resize: 'Drag to resize',
+    },
   },
   // The result strip (4.1): the size and the first bytes
   strip: {

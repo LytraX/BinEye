@@ -54,6 +54,8 @@ src-app/features/tools/bitsmixer/
                          its editing model, paste and copy, the value's manifest form (all four
                          pure and tested)
     encoding-picker/     the encoding control (task 118): the trigger, the panel, its search (pure)
+    text/                the text monitor (task 118): its layout and scroll position (pure), its
+                         line index, its canvas view
     hex/                 the hex monitor's windows (pure), the hook that reads them, the canvas
                          view, and the rows' renderer the view and the Input's hex editor share
     picker/              the picker and its search (pure)
@@ -547,6 +549,85 @@ asks them):
   *End* asks for its size (a request at the largest offset the engine takes): the engine makes the
   value to its end, with its progress on the nodes doing it, and the view goes there.
 
+### The text monitor
+
+`features/nodes/text-monitor-node.tsx` (`monitor.text`, task 118; `bitsmixer-nodes.md` 2.5): the value
+wired into it as text, with line numbers, scrolled through the whole value. Like the hex monitor it
+reads the engine's 64 KB windows (`use-hex-windows.ts`, with its pins, priorities and stale layer)
+and never receives the whole value. Its parts are in `features/text/`: the layout
+(`text-layout.ts`), the scroll position (`text-rows.ts`), the line index (`use-line-index.ts`) and
+the canvas view (`text-view.tsx`), the first two pure and tested.
+
+- **The decoding is a selector on the monitor**, the encoding control in its bar, kept in the
+  node (`encoding`, DOCUMENT.md). It changes what's shown, never the value. A `text` value is UTF-8
+  (the selector shows it, locked); a `bytes` value is decoded here, in the page, with the encodings'
+  table (`src-shared/typescript/bitsmixer/encodings/`), the engine's table too.
+- **A block at a time:** the view lays out one 64 KiB block (a window) on its own, with up to 3
+  bytes of each neighbour. A character that starts in a block and ends in the next belongs to the
+  block it starts in: that block reads the next one's first bytes, and the next block starts after
+  them (`carryBytes` in `encodings.ts`: a UTF-8 sequence still incomplete at the edge, a UTF-16 high
+  surrogate as the last unit). So a character split by the windows decodes once, whole. Until a
+  neighbour's window is here, the block is laid out *provisionally* (drawn, and laid out again when
+  it comes).
+- **Rows:** a newline (LF, its CR before it drawn as nothing) ends a row; a row wraps at the view's
+  columns; a block's end ends its last row, which goes on in the next block's first row. **Long
+  lines wrap, never scroll sideways:** a minified file or a 10 MB log line is one line, and with
+  wrapping every byte of it is reached by scrolling down, with no horizontal position to keep across
+  windows (finding column N of a line would mean decoding the line from its start). A row that goes
+  on from the one above has `↪` in the gutter. Characters: 1 column, 2 for East Asian wide
+  characters and emoji, a tab to the next multiple of 4, a control as its Unicode picture, dimmed.
+- **Invalid bytes are marked** as the Input's Text view marks them: each byte of an invalid
+  sequence is a `\xNN` cell in red on a red ground.
+- **The scroll position** is an anchor, a block and a row of its layout. The wheel and the arrows
+  move it by rows, across blocks, as far as the layouts that are here go (the windows around the view
+  are asked for, so a scroll never waits long). At the value's end the anchor moves up so the last
+  rows fill the view. The scrollbar's thumb stands for the first row's **byte offset** in the value
+  (the rows of a value aren't counted, so its offset is what's known); a drag on it or a click on the
+  track jumps to an offset, and the row holding it comes first.
+- **The bar:** the size and the lines (`42874 lines`, or `Counting lines… 3 MiB of 10 MiB`), the
+  encoding, Go to line (the edit popper: a line number, or `0x…` for a byte offset), Start, End and
+  Copy. The node's size is the corner handle's, as the hex monitor's (`TEXT_MONITOR_MIN_SIZE`).
+- **Selection and copy:** a drag selects characters (Shift extends), Ctrl+A selects all, Ctrl+C or
+  Copy copies the selection, or the whole value when nothing is selected: up to 16 MiB, read from
+  the engine for the current value (never from a stale window) and decoded as shown.
+- **The stale layer** is the hex monitor's: while the value changes, the view keeps drawing what it
+  drew until the new windows are here (Chrome Beta: about 170 frames over 15 edits, none blank).
+- **The e2e checks** read the drawn rows from the canvas (`bmRows`: each row's line number, bytes and
+  text; `bmTextX`, `bmSelection`).
+
+#### The text monitor's line index
+
+Line numbers at a scroll position need the newlines before it. The page never reads the value to
+count them; the engine does, and the page reads a count per block:
+
+- **A hidden op per monitor.** `engine/graph-glue.ts` adds, for each text monitor whose value is in
+  the engine's graph, a node `<monitor>~lines` (a sheet's ids never have a `~`) wired from the same
+  value: `text.lines.index` for a `text` value, `bytes.lines.index` for `bytes` (a wire's types
+  must match). Both are ordinary ops (ENGINE.md, "The line index"), marked `internal` so the picker
+  leaves them out, cached and keyed like any other; the runtime asks no strip of a hidden node.
+- **Its output** is a little-endian u32 per 64 KiB block of the value: the newlines in the block.
+  A newline is LF in the unit the monitor's encoding has (`unit`: the byte `0A` for UTF-8 and the
+  single-byte encodings, `0A 00` / `00 0A` for UTF-16 LE/BE, `0A 00 00 00` / `00 00 00 0A` for
+  UTF-32 LE/BE, at an offset that is a multiple of the unit). A block is a multiple of 4 bytes, so a
+  unit never straddles two blocks, and a character the layout carries across an edge is never a
+  newline: the engine's counts and the layout's blocks agree.
+- **4 bytes a block:** the counts of a 1 GiB value are 64 KiB, one window. The op is streaming and
+  seekable (output `[4b, 4b + 4)` is input block *b*), so a window of counts starts at its first
+  block.
+- **The page** (`use-line-index.ts`) asks the counts in order from block 0, 1,024 blocks (64 MiB of
+  the value) a request, at a priority under the visible windows, and keeps their sums: newlines before
+  block *b*. A row that starts a line in block *b* is line `1 + before(b) + its newlines before it in
+  the block`. A value whose size is known is counted to its last block; a stream, until its counts
+  end. A new value starts the counts again (the engine's cache makes an unchanged value's counts a
+  hit).
+- **While a block's count isn't known** (a large value early on), its lines show their byte offset
+  (`0x…`, dimmer) in place of a number, and the bar says so (`0x…`, with the reason on hover). Go to
+  line waits for the count to reach the line.
+- **Proved in Chrome Beta** against Node, which reads the whole file itself (`check-text.mjs` in
+  task 118's evidence): a 10 MiB UTF-8 text (42,874 lines, through Decode text) and a 10 MiB
+  Windows-1253 text (172,891 lines, as bytes with the monitor's selector), at the start, Go to line,
+  the middle by offset and the end: every numbered row's line, byte offset and text are Node's.
+
 ## The status icon and progress
 
 `features/nodes/status/`: the model (`status-model.ts`, pure and tested), the glyphs and the
@@ -681,4 +762,4 @@ render counts) are scripts in its folder, not CI.
 
 Words links, the `url` and `clipboard` sources, *Freeze
 output*, file watchers, format detection and its badge, keyboard insertion and auto layout, undo, iteration, recorders,
-side effects, bypass, the other controls of 4.2, and the monitors other than hex.
+side effects, bypass, the other controls of 4.2, and the monitors other than hex and text.

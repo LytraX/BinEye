@@ -69,6 +69,19 @@ export interface HexMonitorNode {
   extra?: Record<string, unknown>;
 }
 
+/** The text monitor (task 118): the value as text, decoded in the page from the engine's windows */
+export interface TextMonitorNode {
+  id: string;
+  x: number;
+  y: number;
+  kind: 'monitor.text';
+  width: number;
+  height: number;
+  /** How a `bytes` value is decoded (an encoding's id); a `text` value is UTF-8 */
+  encoding: string;
+  extra?: Record<string, unknown>;
+}
+
 /** A node of a kind this build doesn't know (DOCUMENT_V2's D7): moved and deleted, never changed */
 export interface OpaqueNode {
   id: string;
@@ -78,7 +91,13 @@ export interface OpaqueNode {
   raw: OpaqueNodeDoc;
 }
 
-export type BmUiNode = OpNode | FileNode | InputNode | HexMonitorNode | OpaqueNode;
+export type BmUiNode =
+  | OpNode
+  | FileNode
+  | InputNode
+  | HexMonitorNode
+  | TextMonitorNode
+  | OpaqueNode;
 export type BmNodeKind = BmUiNode['kind'];
 
 export interface BmSheet {
@@ -92,6 +111,8 @@ export const MONITOR_IN = 'in';
 
 export const HEX_MONITOR_DEFAULT_SIZE = { width: 560, height: 320 };
 export const HEX_MONITOR_MIN_SIZE = { width: 420, height: 160 };
+export const TEXT_MONITOR_DEFAULT_SIZE = { width: 560, height: 320 };
+export const TEXT_MONITOR_MIN_SIZE = { width: 320, height: 160 };
 /**
  * The Input node: its width, and its field's greatest height (task 114). 600 px holds a row of
  * 16 bytes; under it a row holds 8. The field's height is a maximum: a short value takes less

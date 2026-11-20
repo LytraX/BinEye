@@ -26,6 +26,8 @@ import {
   BytesForm,
   HEX_MONITOR_DEFAULT_SIZE,
   HEX_MONITOR_MIN_SIZE,
+  TEXT_MONITOR_DEFAULT_SIZE,
+  TEXT_MONITOR_MIN_SIZE,
   INPUT_MIN_SIZE,
 } from './types';
 
@@ -40,7 +42,8 @@ export type NewNode =
   | { kind: 'op'; op: string }
   | { kind: 'file' }
   | { kind: 'input' }
-  | { kind: 'monitor.hex' };
+  | { kind: 'monitor.hex' }
+  | { kind: 'monitor.text' };
 
 /** A sheet as a document gives it (features/document/manifest-glue.ts) */
 export interface LoadedSheet extends BmSheet {
@@ -71,6 +74,8 @@ export interface SheetState extends BmSheet {
   bringToFront(id: string): void;
   setParam(id: string, param: string, value: BmParam): void;
   setBytesForm(id: string, param: string, form: BytesForm): void;
+  /** A text monitor's decoding (an encoding's id): what it shows, never the value */
+  setMonitorEncoding(id: string, encoding: string): void;
   /** A number parameter's base, kept in the node's forms: "hex" for 16, nothing for 10 */
   setNumberBase(id: string, param: string, base: 10 | 16): void;
   setAdvanced(id: string, shown: boolean): void;
@@ -136,6 +141,15 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
         size: 0,
       });
       created = { id, x: at.x, y: at.y, kind: 'input', source };
+    } else if (node.kind === 'monitor.text') {
+      created = {
+        id,
+        x: at.x,
+        y: at.y,
+        kind: 'monitor.text',
+        ...TEXT_MONITOR_DEFAULT_SIZE,
+        encoding: 'utf-8',
+      };
     } else {
       created = { id, x: at.x, y: at.y, kind: 'monitor.hex', ...HEX_MONITOR_DEFAULT_SIZE };
     }
@@ -170,13 +184,19 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
               width: Math.max(HEX_MONITOR_MIN_SIZE.width, Math.round(width)),
               height: Math.max(HEX_MONITOR_MIN_SIZE.height, Math.round(height)),
             }
-          : n.kind === 'input'
+          : n.kind === 'monitor.text'
             ? {
                 ...n,
-                width: Math.max(INPUT_MIN_SIZE.width, Math.round(width)),
-                height: Math.max(INPUT_MIN_SIZE.height, Math.round(height)),
+                width: Math.max(TEXT_MONITOR_MIN_SIZE.width, Math.round(width)),
+                height: Math.max(TEXT_MONITOR_MIN_SIZE.height, Math.round(height)),
               }
-            : n
+            : n.kind === 'input'
+              ? {
+                  ...n,
+                  width: Math.max(INPUT_MIN_SIZE.width, Math.round(width)),
+                  height: Math.max(INPUT_MIN_SIZE.height, Math.round(height)),
+                }
+              : n
       ),
     }));
   },
@@ -192,6 +212,12 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
       nodes: mapNode(s.nodes, id, n =>
         n.kind === 'op' ? { ...n, params: { ...n.params, [param]: value } } : n
       ),
+    }));
+  },
+
+  setMonitorEncoding(id, encoding) {
+    set(s => ({
+      nodes: mapNode(s.nodes, id, n => (n.kind === 'monitor.text' ? { ...n, encoding } : n)),
     }));
   },
 

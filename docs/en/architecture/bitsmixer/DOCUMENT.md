@@ -164,7 +164,19 @@ Schema and codec: `src-shared/typescript/format/bitsmixer/` (zod/mini, no app im
 
 - **Node kinds:** `op` (any op), `source` (a File node; no `source` yet when no file is chosen),
   `input` (an Input node; `width` and `height`, task 114: the node's width and its field's greatest
-  height in CSS px, absent for the defaults), `monitor` with `monitorType: "hex"`.
+  height in CSS px, absent for the defaults), `monitor` with `monitorType: "hex"`, and (task 118)
+  `monitor` with `monitorType: "text"`, the text monitor:
+
+  ```jsonc
+  { "id": "n7", "type": "monitor", "monitorType": "text", "x": 600, "y": 300,
+    "width": 560, "height": 320, "encoding": "windows-1253" }
+  ```
+
+  `width` and `height` are its size in CSS px, as the hex monitor's; `encoding` is how it shows a
+  `bytes` value (an id of the encodings' table, written only when it isn't UTF-8; absent, UTF-8). A
+  `text` value shows as UTF-8 whatever it says. It's the monitor's view, never the value's. A build
+  before task 118 doesn't know `monitorType: "text"`: it keeps the node as an opaque frame and writes
+  it back unchanged (below). The monitor's line index (UI.md) is the engine's, never saved.
 - **An op's `params` and `forms`:** `params` holds every parameter's value, an integer as a JSON
   number (every op's range stays within ±(2^53 − 1), so it's exact). `forms` holds how a
   parameter is shown, by its id:

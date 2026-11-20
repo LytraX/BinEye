@@ -102,6 +102,21 @@ export const HexMonitorNodeSchema = looseObject({
   height: number(),
 });
 
+/**
+ * The text monitor (task 118): `encoding` is how it decodes a `bytes` value (an id of the
+ * encodings' table; absent, UTF-8). A `text` value is UTF-8 whatever it says
+ */
+export const TextMonitorNodeSchema = looseObject({
+  id: Id,
+  type: literal('monitor'),
+  monitorType: literal('text'),
+  x: number(),
+  y: number(),
+  width: number(),
+  height: number(),
+  encoding: optional(string()),
+});
+
 export const OpaqueNodeSchema = looseObject({
   id: string(),
   type: string(),
@@ -113,8 +128,14 @@ export type OpNodeDoc = zInfer<typeof OpNodeSchema>;
 export type SourceNodeDoc = zInfer<typeof SourceNodeSchema>;
 export type InputNodeDoc = zInfer<typeof InputNodeSchema>;
 export type HexMonitorNodeDoc = zInfer<typeof HexMonitorNodeSchema>;
+export type TextMonitorNodeDoc = zInfer<typeof TextMonitorNodeSchema>;
 export type OpaqueNodeDoc = zInfer<typeof OpaqueNodeSchema> & { opaque?: never };
-export type KnownNodeDoc = OpNodeDoc | SourceNodeDoc | InputNodeDoc | HexMonitorNodeDoc;
+export type KnownNodeDoc =
+  | OpNodeDoc
+  | SourceNodeDoc
+  | InputNodeDoc
+  | HexMonitorNodeDoc
+  | TextMonitorNodeDoc;
 export type NodeDoc = KnownNodeDoc | OpaqueNodeDoc;
 
 /** The node kinds this build knows: a type, and for monitors their monitorType */
@@ -127,7 +148,11 @@ export function nodeSchemaOf(node: Record<string, unknown>) {
     case 'input':
       return InputNodeSchema;
     case 'monitor':
-      return node.monitorType === 'hex' ? HexMonitorNodeSchema : null;
+      return node.monitorType === 'hex'
+        ? HexMonitorNodeSchema
+        : node.monitorType === 'text'
+          ? TextMonitorNodeSchema
+          : null;
     default:
       return null;
   }

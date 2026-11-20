@@ -349,6 +349,31 @@ def counter(p, ins):
     return b"".join(((p["start"] + i * p["step"]) & m).to_bytes(w, p["order"]) for i in range(p["count"]))
 
 
+NEWLINES = {
+    "byte": b"\n",
+    "utf16le": b"\n\x00",
+    "utf16be": b"\x00\n",
+    "utf32le": b"\n\x00\x00\x00",
+    "utf32be": b"\x00\x00\x00\n",
+}
+
+
+def lines_index(p, ins):
+    """The text monitor's line index: LF units per 64 KiB block, a u32 LE each"""
+    data, unit = ins["in"], p["unit"]
+    w = {"byte": 1, "utf16le": 2, "utf16be": 2, "utf32le": 4, "utf32be": 4}[unit]
+    nl = NEWLINES[unit]
+    out = bytearray()
+    for b in range(0, len(data), 65536):
+        blk = data[b:b + 65536]
+        if w == 1:
+            c = blk.count(nl)
+        else:
+            c = sum(1 for i in range(0, len(blk) - w + 1, w) if blk[i:i + w] == nl)
+        out += c.to_bytes(4, "little")
+    return bytes(out)
+
+
 def _encoding_oracle():
     """encoding-oracle.py's Decode text and Encode text (it holds the encodings' tables)"""
     import importlib.util
@@ -365,6 +390,8 @@ _ENC = _encoding_oracle()
 ORACLES = {
     "text.encoding.decode": _ENC.decode_op,
     "text.encoding.encode": _ENC.encode_op,
+    "text.lines.index": lines_index,
+    "bytes.lines.index": lines_index,
     "generate.random.bytes": random_xoshiro,
     "generate.fill.pattern": pattern,
     "generate.fill.zeros": lambda p, ins: bytes(p["size"]),

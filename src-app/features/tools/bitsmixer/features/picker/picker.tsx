@@ -68,18 +68,31 @@ function useEntries(): Entry[] {
         inputs: ['bytes'],
         outputs: [],
       },
+      {
+        key: 'monitor.text',
+        title: t('tools.bitsmixer.nodes.text.title'),
+        aliases: ['monitor', 'view', 'text', 'lines', 'cat', 'less', 'decode'],
+        description: t('tools.bitsmixer.nodes.text.description'),
+        node: { kind: 'monitor.text' },
+        group: 'monitors',
+        color: categoryColor('monitor'),
+        inputs: ['text'],
+        outputs: [],
+      },
     ];
-    const ops: Entry[] = allOps().map(spec => ({
-      key: spec.id,
-      title: opTitle(spec.id),
-      aliases: spec.aliases ?? [],
-      description: opText(spec.id, 'description'),
-      node: { kind: 'op', op: spec.id },
-      group: spec.category,
-      color: categoryColor(spec.category),
-      inputs: spec.inputs.map(p => p.type),
-      outputs: spec.outputs.map(p => p.type),
-    }));
+    const ops: Entry[] = allOps()
+      .filter(spec => !spec.internal)
+      .map(spec => ({
+        key: spec.id,
+        title: opTitle(spec.id),
+        aliases: spec.aliases ?? [],
+        description: opText(spec.id, 'description'),
+        node: { kind: 'op', op: spec.id },
+        group: spec.category,
+        color: categoryColor(spec.category),
+        inputs: spec.inputs.map(p => p.type),
+        outputs: spec.outputs.map(p => p.type),
+      }));
     return [...sources, ...ops];
   }, [t]);
 }

@@ -6,13 +6,18 @@
  *   data is an `input` node with the source's value (a file the host opened, an entry of the
  *   document's container, typed bytes). One without data, the monitors and the opaque nodes
  *   aren't in the engine's graph (a monitor only reads windows of the value wired into it).
+ * - A text monitor whose value is in the graph adds a hidden op, its line index (`<id>~lines`),
+ *   wired from the same value.
  * - A wire is the engine's when both its ends are; a wire into a parameter's port is a wired
  *   parameter (`aes.key`).
  * - `diffGraphs` gives the edits in an order the engine accepts: wires out first, then nodes out,
  *   nodes in, parameters and inputs, wires in. Pure, so the order is tested.
  */
 import type { BmEdit, BmGraph, BmInputValue, BmNode, BmWire } from '@shared/bitsmixer/client/types';
+import { encodingOf } from '@shared/bitsmixer/encodings/encodings';
 import { specOf } from './ops';
+import { portOf } from '@/bitsmixer/stores/ports';
+import { MONITOR_IN } from '@/bitsmixer/stores/types';
 import type { BmSheet } from '@/bitsmixer/stores/types';
 import { sourceValue } from '@/bitsmixer/stores/source-store';
 
@@ -42,8 +47,53 @@ export function projectGraph(
       wires.push({ from: `${e.from.node}.${e.from.port}`, to: `${e.to.node}.${e.to.port}` });
     }
   }
+  // A text monitor's line index (UI.md, "The text monitor's line index"): a hidden op reading the
+  // value wired into the monitor
+  for (const n of sheet.nodes) {
+    if (n.kind !== 'monitor.text') continue;
+    const e = sheet.edges.find(x => x.to.node === n.id && x.to.port === MONITOR_IN);
+    const from = e && sheet.nodes.find(x => x.id === e.from.node);
+    if (!e || !from || !nodes[e.from.node]) continue;
+    const text = portOf(from, e.from.port)?.type === 'text';
+    const op = text ? 'text.lines.index' : 'bytes.lines.index';
+    const spec = specOf(op);
+    const id = lineIndexId(n.id);
+    nodes[id] = {
+      type: 'op',
+      op,
+      ...(spec ? { opVersion: spec.version } : {}),
+      params: { unit: lineUnit(text ? 'utf-8' : n.encoding) },
+    };
+    wires.push({ from: `${e.from.node}.${e.from.port}`, to: `${id}.in` });
+  }
   wires.sort((a, b) => (a.to < b.to ? -1 : a.to > b.to ? 1 : 0));
   return { nodes, wires };
+}
+
+/** The engine's id of a text monitor's line index (a sheet's ids never have a `~`) */
+export function lineIndexId(monitor: string): string {
+  return `${monitor}~lines`;
+}
+
+/** A node the page added to the engine's graph, not one of the sheet's */
+export function isHiddenNode(id: string): boolean {
+  return id.includes('~');
+}
+
+/** What a newline is for the line index, in an encoding */
+export function lineUnit(encoding: string): string {
+  switch (encodingOf(encoding)?.kind) {
+    case 'utf-16le':
+      return 'utf16le';
+    case 'utf-16be':
+      return 'utf16be';
+    case 'utf-32le':
+      return 'utf32le';
+    case 'utf-32be':
+      return 'utf32be';
+    default:
+      return 'byte';
+  }
 }
 
 function sameJson(a: unknown, b: unknown): boolean {

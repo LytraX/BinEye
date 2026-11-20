@@ -26,6 +26,7 @@
         "generate"
       ]
     },
+    "internal": { "type": "boolean" },
     "aliases": { "type": "array", "items": { "type": "string", "minLength": 1 } },
     "since": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
     "inputs": {

@@ -25,6 +25,7 @@ const KNOWN: Record<string, string[]> = {
   source: ['id', 'type', 'x', 'y', 'source'],
   input: ['id', 'type', 'x', 'y', 'source', 'width', 'height'],
   monitor: ['id', 'type', 'monitorType', 'x', 'y', 'width', 'height'],
+  monitorText: ['id', 'type', 'monitorType', 'x', 'y', 'width', 'height', 'encoding'],
 };
 
 function extraOf(
@@ -85,6 +86,19 @@ export function nodeFromDoc(n: NodeDoc): BmUiNode {
     }
     default: {
       const m = n;
+      if (m.monitorType === 'text') {
+        const extra = extraOf(raw, KNOWN.monitorText);
+        return {
+          id: m.id,
+          x: m.x,
+          y: m.y,
+          kind: 'monitor.text',
+          width: m.width,
+          height: m.height,
+          encoding: typeof m.encoding === 'string' ? m.encoding : 'utf-8',
+          ...(extra ? { extra } : {}),
+        };
+      }
       const extra = extraOf(raw, KNOWN.monitor);
       return {
         id: m.id,
@@ -140,6 +154,18 @@ export function nodeToDoc(n: BmUiNode): NodeDoc {
         source: n.source,
         ...(n.width !== undefined ? { width: n.width } : {}),
         ...(n.height !== undefined ? { height: n.height } : {}),
+        ...n.extra,
+      };
+    case 'monitor.text':
+      return {
+        id: n.id,
+        type: 'monitor',
+        monitorType: 'text',
+        x: n.x,
+        y: n.y,
+        width: n.width,
+        height: n.height,
+        ...(n.encoding !== 'utf-8' ? { encoding: n.encoding } : {}),
         ...n.extra,
       };
     case 'monitor.hex':

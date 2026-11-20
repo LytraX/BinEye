@@ -303,6 +303,18 @@
   white-space: nowrap;
 }
 
+.monitorAt {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+// The text monitor's encoding: the encoding control's field, quiet in the bar
+.monitorEncoding {
+  display: inline-flex;
+  margin-right: 4px;
+}
+
 .monitorTools {
   display: flex;
   align-items: center;

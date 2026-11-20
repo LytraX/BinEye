@@ -1,0 +1,128 @@
+import { encodingOrDefault } from '@shared/bitsmixer/encodings/encodings';
+import { BLOCK, layoutBlock, offsetAtColumn, rowAt, type BlockLayout } from './text-layout';
+
+const utf8 = (s: string) => new TextEncoder().encode(s);
+const rowText = (l: BlockLayout) => l.rows.map(r => r.cells.map(c => c.text).join(''));
+
+function blocksOf(enc: string, bytes: Uint8Array, cols = 80): BlockLayout[] {
+  const e = encodingOrDefault(enc);
+  const n = Math.max(1, Math.ceil(bytes.length / BLOCK));
+  const out: BlockLayout[] = [];
+  for (let b = 0; b < n; b++) {
+    const w = bytes.subarray(b * BLOCK, (b + 1) * BLOCK);
+    const prev = b > 0 ? bytes.subarray(b * BLOCK - 3, b * BLOCK) : null;
+    const next =
+      (b + 1) * BLOCK < bytes.length ? bytes.subarray((b + 1) * BLOCK, (b + 1) * BLOCK + 3) : null;
+    out.push(layoutBlock({ enc: e, block: b, bytes: w, prevTail: prev, nextHead: next, cols }));
+  }
+  return out;
+}
+
+describe("the text monitor's layout", () => {
+  it('ends a row at each newline, a CRLF too, and numbers the rows that start lines', () => {
+    const [l] = blocksOf('utf-8', utf8('one\r\ntwo\nthree\n'));
+    expect(rowText(l)).toEqual(['one', 'two', 'three', '']);
+    expect(l.rows.map(r => [r.lineStart, r.newlinesBefore])).toEqual([
+      [true, 0],
+      [true, 1],
+      [true, 2],
+      [true, 3],
+    ]);
+    expect(l.newlines).toBe(3);
+    // Each row's bytes, its newline included
+    expect(l.rows.map(r => [r.start, r.end])).toEqual([
+      [0, 5],
+      [5, 9],
+      [9, 15],
+      [15, 15],
+    ]);
+  });
+
+  it('wraps a long line, the rows after the first continuing it', () => {
+    const [l] = blocksOf('utf-8', utf8('abcdefghijklmnopqrstuvwxyz'), 10);
+    expect(rowText(l)).toEqual(['abcdefghij', 'klmnopqrst', 'uvwxyz']);
+    expect(l.rows.map(r => r.lineStart)).toEqual([true, false, false]);
+  });
+
+  it('gives wide characters two columns, a tab its stop, controls their pictures', () => {
+    const [l] = blocksOf('utf-8', utf8('中a\tb\u0001'));
+    expect(l.rows[0].cells.map(c => [c.text, c.col, c.width])).toEqual([
+      ['中', 0, 2],
+      ['a', 2, 1],
+      ['', 3, 1],
+      ['b', 4, 1],
+      ['␁', 5, 1],
+    ]);
+  });
+
+  it('marks each byte of an invalid sequence as \\xNN', () => {
+    const [l] = blocksOf('utf-8', Uint8Array.of(0x41, 0xe2, 0x82, 0x42, 0xff));
+    expect(l.rows[0].cells.map(c => [c.text, !!c.bad, c.start])).toEqual([
+      ['A', false, 0],
+      ['\\xe2', true, 1],
+      ['\\x82', true, 2],
+      ['B', false, 3],
+      ['\\xff', true, 4],
+    ]);
+  });
+
+  it('decodes a UTF-8 character split by the windows once, in the block it starts in', () => {
+    // A 3-byte € at the last byte of block 0
+    const bytes = new Uint8Array(BLOCK + 10).fill(0x61);
+    bytes.set(utf8('€'), BLOCK - 1);
+    const [a, b] = blocksOf('utf-8', bytes, 1 << 20);
+    const lastA = a.rows[a.rows.length - 1].cells;
+    expect(lastA[lastA.length - 1]).toMatchObject({ text: '€', start: BLOCK - 1, end: BLOCK + 2 });
+    expect(b.start).toBe(BLOCK + 2);
+    expect(b.rows[0].cells[0]).toMatchObject({ text: 'a', start: BLOCK + 2 });
+    expect(b.rows[0].lineStart).toBe(false);
+    expect(b.rows[0].cells.every(c => !c.bad)).toBe(true);
+  });
+
+  it('decodes a UTF-16 surrogate pair split by the windows once', () => {
+    const units = new Uint8Array(BLOCK + 8);
+    for (let i = 0; i < units.length; i += 2) units[i] = 0x62; // b
+    // 😀 = D83D DE00, its high surrogate the last unit of block 0
+    units.set([0x3d, 0xd8, 0x00, 0xde], BLOCK - 2);
+    const [a, b] = blocksOf('utf-16le', units, 1 << 20);
+    const lastA = a.rows[a.rows.length - 1].cells;
+    expect(lastA[lastA.length - 1]).toMatchObject({ text: '😀', start: BLOCK - 2, end: BLOCK + 2 });
+    expect(b.start).toBe(BLOCK + 2);
+    expect(b.rows[0].cells[0]).toMatchObject({ text: 'b', start: BLOCK + 2 });
+  });
+
+  it('starts a block with a line when the one before ended with a newline', () => {
+    const bytes = new Uint8Array(BLOCK + 4).fill(0x61);
+    bytes[BLOCK - 1] = 0x0a;
+    const [a, b] = blocksOf('utf-8', bytes, 1 << 20);
+    expect(a.newlines).toBe(1);
+    expect(b.rows[0].lineStart).toBe(true);
+  });
+
+  it('reads a newline in UTF-16 BE and UTF-32 LE by its unit', () => {
+    const be = Uint8Array.of(0, 0x41, 0, 0x0a, 0x0a, 0x00, 0, 0x42);
+    expect(rowText(blocksOf('utf-16be', be)[0])).toEqual(['A', '਀B']);
+    const le32 = Uint8Array.of(0x41, 0, 0, 0, 0x0a, 0, 0, 0, 0x42, 0, 0, 0);
+    expect(rowText(blocksOf('utf-32le', le32)[0])).toEqual(['A', 'B']);
+  });
+
+  it('reads Windows-1253 Greek', () => {
+    const [l] = blocksOf('windows-1253', Uint8Array.of(0xca, 0xe1, 0xeb, 0xe7, 0x0a, 0xd2));
+    expect(rowText(l)).toEqual(['Καλη', '\\xd2']);
+  });
+
+  it('finds the row of an offset and the offset of a column', () => {
+    const [l] = blocksOf('utf-8', utf8('ab\ncdef\n'));
+    expect(rowAt(l, 0)).toBe(0);
+    expect(rowAt(l, 4)).toBe(1);
+    expect(offsetAtColumn(l.rows[1], 0)).toBe(3);
+    expect(offsetAtColumn(l.rows[1], 2.6)).toBe(6);
+    expect(offsetAtColumn(l.rows[1], 50)).toBe(7);
+  });
+
+  it('lays out an empty value as one empty line', () => {
+    const [l] = blocksOf('utf-8', new Uint8Array(0));
+    expect(l.rows).toHaveLength(1);
+    expect(l.rows[0].lineStart).toBe(true);
+  });
+});

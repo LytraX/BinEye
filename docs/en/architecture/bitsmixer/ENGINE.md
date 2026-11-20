@@ -218,6 +218,9 @@ run in the engine's runner (`tests/text_tests.cpp`, in the vectors suite: each c
 Jest (`encodings/vectors.test.ts`, which also checks the 29 WHATWG encodings against Node's
 `TextDecoder`).
 
+**`internal`** in an `op.json` marks an op the page uses itself and the picker doesn't offer (the
+line index, below).
+
 **An `encoding` parameter** must name one of the table's ids: anything else (a newer document's
 Shift_JIS) is refused by the parameter check (`engine.errors.paramValue`, with the parameter and
 the id), never read as another encoding.
@@ -260,6 +263,17 @@ the id), never read as another encoding.
   in the 26 single-byte encodings that define all 256 bytes, each to its own code point. Not in the
   UTF encodings (random bytes aren't valid there) nor in the nine pages with undefined bytes
   (ISO-8859-3, 6, 7, 8, 11, Windows-1253, 1255, 1257, DOS 869): such a byte comes back as U+FFFD.
+
+### The line index
+
+`text.lines.index` (a `text` input) and `bytes.lines.index` (`bytes`), in `src-shared/ops/text/` and
+`src-shared/ops/bytes/`, on `text/line_index.h`: the newlines in each 64 KiB block of their input,
+a little-endian u32 per block, for the text monitor's line numbers (UI.md, "The text monitor's line
+index"). `unit` says what a newline is: the byte `0A`, or LF's unit in UTF-16 LE/BE or UTF-32 LE/BE
+at an offset that's a multiple of it. Streaming and seekable (output `[4b, 4b + 4)` is input block
+*b*); `outputSize` is `unknown`, as 4 bytes per started block isn't a ratio. They're **internal**
+(`"internal": true` in `op.json`, task 118): the page adds them itself, and the picker leaves them
+out; otherwise they're ops like any other (vectors from Python, chunk checks, fuzzing, sizes).
 
 ## The graph
 

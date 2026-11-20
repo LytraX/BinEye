@@ -1,0 +1,28 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "text.lines.index",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "text",
+  "internal": true,
+  "aliases": [],
+  "since": "4.3.0",
+  "inputs": [{ "id": "in", "type": "text" }],
+  "outputs": [{ "id": "out", "type": "bytes" }],
+  "params": [
+    {
+      "id": "unit",
+      "type": "enum",
+      "values": ["byte", "utf16le", "utf16be", "utf32le", "utf32be"],
+      "default": "byte",
+      "control": "choice"
+    }
+  ],
+  "shape": "streaming",
+  "seekable": true,
+  "outputSize": { "unknown": true },
+  "limits": { "maxInput": null },
+  "engines": { "native": true, "wasm": true },
+  "purity": "pure",
+  "notes": []
+}

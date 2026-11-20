@@ -1,6 +1,13 @@
 import type { BmGraph, BmInputValue } from '@shared/bitsmixer/client/types';
 import type { BmSheet } from '@/bitsmixer/stores/types';
-import { applyEdit, diffGraphs, projectGraph as project } from './graph-glue';
+import {
+  applyEdit,
+  diffGraphs,
+  isHiddenNode,
+  lineIndexId,
+  lineUnit,
+  projectGraph as project,
+} from './graph-glue';
 
 /** The sources' values, as the source store would give them */
 const VALUES: Record<string, BmInputValue> = {
@@ -37,6 +44,58 @@ function sheet(): BmSheet {
     ],
   };
 }
+
+describe("a text monitor's line index (task 118)", () => {
+  const withMonitor = (encoding: string, from: string, port = 'out'): BmSheet => {
+    const s = sheet();
+    s.nodes.push({ id: 't', x: 0, y: 0, kind: 'monitor.text', width: 1, height: 1, encoding });
+    s.edges.push({ from: { node: from, port }, to: { node: 't', port: 'in' } });
+    return s;
+  };
+
+  it('adds a hidden op wired from the value the monitor shows, with its newline unit', () => {
+    const g = projectGraph(withMonitor('utf-16be', 'b'));
+    expect(lineIndexId('t')).toBe('t~lines');
+    expect(isHiddenNode('t~lines')).toBe(true);
+    expect(g.nodes['t~lines']).toMatchObject({
+      type: 'op',
+      op: 'bytes.lines.index',
+      params: { unit: 'utf16be' },
+    });
+    expect(g.wires).toContainEqual({ from: 'b.out', to: 't~lines.in' });
+    expect(g.nodes.t).toBeUndefined();
+  });
+
+  it('counts a text value in bytes: its UTF-8, whatever the monitor says', () => {
+    const s = withMonitor('utf-32le', 'x');
+    s.nodes.push({
+      id: 'x',
+      x: 0,
+      y: 0,
+      kind: 'op',
+      op: 'text.encoding.decode',
+      params: { encoding: 'utf-8', invalid: 'replace', bom: 'use' },
+    });
+    s.edges.push({ from: { node: 'f', port: 'out' }, to: { node: 'x', port: 'in' } });
+    const g = projectGraph(s);
+    expect(g.nodes['t~lines']).toMatchObject({ op: 'text.lines.index', params: { unit: 'byte' } });
+  });
+
+  it("has none while the value isn't in the engine; an encoding change is a parameter edit", () => {
+    expect(projectGraph(withMonitor('utf-8', 'e')).nodes['t~lines']).toBeUndefined();
+    const a = projectGraph(withMonitor('windows-1253', 'b'));
+    const b = projectGraph(withMonitor('utf-16le', 'b'));
+    expect(diffGraphs(a, b)).toEqual([
+      { setParam: { node: 't~lines', param: 'unit', value: 'utf16le' } },
+    ]);
+  });
+
+  it('gives each encoding its newline unit', () => {
+    expect(
+      ['utf-8', 'utf-16le', 'utf-16be', 'utf-32le', 'utf-32be', 'ibm737'].map(lineUnit)
+    ).toEqual(['byte', 'utf16le', 'utf16be', 'utf32le', 'utf32be', 'byte']);
+  });
+});
 
 describe('projectGraph', () => {
   it('sends ops and files with a file, never monitors or empty files, and their wires', () => {

@@ -25,6 +25,7 @@ export function portsOf(node: BmUiNode): BmPort[] {
     case 'opaque':
       return [];
     case 'monitor.hex':
+    case 'monitor.text':
       return [{ id: MONITOR_IN, direction: 'in', type: 'any' }];
     case 'op': {
       const spec = specOf(node.op);
@@ -88,7 +89,7 @@ export function missingInput(
   if (node.kind === 'file' || node.kind === 'input') return hasValue(node.source) ? null : FILE_OUT;
   if (node.kind === 'opaque') return FILE_OUT;
   const inputs =
-    node.kind === 'monitor.hex'
+    node.kind === 'monitor.hex' || node.kind === 'monitor.text'
       ? [MONITOR_IN]
       : (specOf(node.op)?.inputs ?? []).filter(p => !p.optional).map(p => p.id);
   for (const port of inputs) {
