@@ -1,0 +1,23 @@
+{
+  "title": "Base32 encode",
+  "description": "Writes bytes as Base32 text (RFC 4648): every 5 bytes become 8 characters, with = padding at the end unless Padding is off.",
+  "ports": {
+    "in": { "label": "Bytes", "tooltip": "The bytes to encode" },
+    "out": { "label": "Base32", "tooltip": "The Base32 text, as bytes" }
+  },
+  "params": {
+    "alphabet": {
+      "label": "Alphabet",
+      "tooltip": "The 32 characters the text uses",
+      "values": {
+        "standard": "Standard (A to Z, 2 to 7)",
+        "hex": "Extended hex (0 to 9, A to V)"
+      }
+    },
+    "padding": {
+      "label": "Padding",
+      "tooltip": "End a short last group with = so the text is a whole number of 8-character groups"
+    }
+  },
+  "errors": {}
+}

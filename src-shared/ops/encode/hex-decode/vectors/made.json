@@ -1,0 +1,189 @@
+{
+  "source": "Made from RFC 4648 section 8 and the Input's hex paste (UI.md, \"The Input node's editor\"); every output is from that paste's own parser, parseHexPaste in src-app/features/tools/bitsmixer/input-editor/paste.ts, run under Node (scripts/bitsmixer/op-oracle.mjs); the mixed file is made by that script from its random bytes",
+  "made": true,
+  "cases": [
+    {
+      "name": "lower case",
+      "in": { "in": { "text": "deadbeef" } },
+      "out": { "out": { "hex": "deadbeef" } }
+    },
+    {
+      "name": "spaces between bytes",
+      "in": { "in": { "text": "de ad be ef" } },
+      "out": { "out": { "hex": "deadbeef" } }
+    },
+    {
+      "name": "upper case",
+      "in": { "in": { "text": "DEADBEEF" } },
+      "out": { "out": { "hex": "deadbeef" } }
+    },
+    {
+      "name": "0x and commas",
+      "in": { "in": { "text": "0xde, 0xad" } },
+      "out": { "out": { "hex": "dead" } }
+    },
+    {
+      "name": "a C array",
+      "in": { "in": { "text": "{0x01, 0x02};" } },
+      "out": { "out": { "hex": "0102" } }
+    },
+    {
+      "name": "a JSON-like array with spaces around",
+      "in": { "in": { "text": "  [ 0X0a, 0xFF ]  " } },
+      "out": { "out": { "hex": "0aff" } }
+    },
+    {
+      "name": "parentheses, then a semicolon",
+      "in": { "in": { "text": "(de ad) ;" } },
+      "out": { "out": { "hex": "dead" } }
+    },
+    {
+      "name": "backslash escapes",
+      "in": { "in": { "text": "\\xde\\xad\\xbe\\xef" } },
+      "out": { "out": { "hex": "deadbeef" } }
+    },
+    {
+      "name": "a one-digit escape",
+      "in": { "in": { "text": "\\x1\\x02\\xa" } },
+      "out": { "out": { "hex": "01020a" } }
+    },
+    {
+      "name": "colons",
+      "in": { "in": { "text": "de:ad:be:ef" } },
+      "out": { "out": { "hex": "deadbeef" } }
+    },
+    {
+      "name": "one digit after 0x is a byte",
+      "in": { "in": { "text": "0x1 0x2 0xab" } },
+      "out": { "out": { "hex": "0102ab" } }
+    },
+    {
+      "name": "long groups after 0x",
+      "in": { "in": { "text": "0xdeadbeef 0x0102" } },
+      "out": { "out": { "hex": "deadbeef0102" } }
+    },
+    {
+      "name": "h before the digits",
+      "in": { "in": { "text": "h4142 H43" } },
+      "out": { "out": { "hex": "414243" } }
+    },
+    {
+      "name": "lines, tabs and semicolons",
+      "in": { "in": { "text": "de\tad\r\nbe;ef\n" } },
+      "out": { "out": { "hex": "deadbeef" } }
+    },
+    {
+      "name": "the mixed forms, 29 KB across 4 KiB pieces",
+      "in": { "in": { "file": "mixed-forms.txt" } },
+      "out": {
+        "out": { "sha256": "3535a8a376cf3783ec7ea724398fccf592a97971f2ca226827acea50613c1034" }
+      }
+    },
+    {
+      "name": "3 MiB and 1 byte in 64-character lines, across chunks",
+      "in": {
+        "in": { "generate": { "pattern": "hex", "size": 3145729, "seed": 61, "lineLength": 64 } }
+      },
+      "out": { "out": { "generate": { "pattern": "random", "size": 3145729, "seed": 61 } } }
+    },
+    {
+      "name": "an odd number of digits",
+      "in": { "in": { "text": "dea" } },
+      "error": { "key": "encode.hex.decode.errors.oddDigits", "values": { "offset": "0" } }
+    },
+    {
+      "name": "an odd group after an even one",
+      "in": { "in": { "text": "de a" } },
+      "error": { "key": "encode.hex.decode.errors.oddDigits", "values": { "offset": "3" } }
+    },
+    {
+      "name": "an odd long group after 0x",
+      "in": { "in": { "text": "0x123" } },
+      "error": { "key": "encode.hex.decode.errors.oddDigits", "values": { "offset": "0" } }
+    },
+    {
+      "name": "0x alone",
+      "in": { "in": { "text": "de 0x" } },
+      "error": { "key": "encode.hex.decode.errors.emptyGroup", "values": { "offset": "3" } }
+    },
+    {
+      "name": "h alone",
+      "in": { "in": { "text": "h" } },
+      "error": { "key": "encode.hex.decode.errors.emptyGroup", "values": { "offset": "0" } }
+    },
+    {
+      "name": "a backslash alone",
+      "in": { "in": { "text": "\\" } },
+      "error": { "key": "encode.hex.decode.errors.emptyGroup", "values": { "offset": "0" } }
+    },
+    {
+      "name": "\\x without digits before another",
+      "in": { "in": { "text": "\\x\\x41" } },
+      "error": { "key": "encode.hex.decode.errors.emptyGroup", "values": { "offset": "0" } }
+    },
+    {
+      "name": "three digits in an escape",
+      "in": { "in": { "text": "\\x123" } },
+      "error": {
+        "key": "encode.hex.decode.errors.invalidCharacter",
+        "values": { "offset": "4", "byte": "33" }
+      }
+    },
+    {
+      "name": "\\X is not an escape",
+      "in": { "in": { "text": "\\X12" } },
+      "error": {
+        "key": "encode.hex.decode.errors.invalidCharacter",
+        "values": { "offset": "1", "byte": "58" }
+      }
+    },
+    {
+      "name": "not a digit",
+      "in": { "in": { "text": "dg" } },
+      "error": {
+        "key": "encode.hex.decode.errors.invalidCharacter",
+        "values": { "offset": "1", "byte": "67" }
+      }
+    },
+    {
+      "name": "h after 0x",
+      "in": { "in": { "text": "0xh1" } },
+      "error": {
+        "key": "encode.hex.decode.errors.invalidCharacter",
+        "values": { "offset": "2", "byte": "68" }
+      }
+    },
+    {
+      "name": "two opening brackets",
+      "in": { "in": { "text": "[[de" } },
+      "error": {
+        "key": "encode.hex.decode.errors.invalidCharacter",
+        "values": { "offset": "1", "byte": "5b" }
+      }
+    },
+    {
+      "name": "a group after the closing bracket",
+      "in": { "in": { "text": "de ad] ff" } },
+      "error": {
+        "key": "encode.hex.decode.errors.invalidCharacter",
+        "values": { "offset": "7", "byte": "66" }
+      }
+    },
+    {
+      "name": "two semicolons after the closing bracket",
+      "in": { "in": { "text": "de ad];;" } },
+      "error": {
+        "key": "encode.hex.decode.errors.invalidCharacter",
+        "values": { "offset": "7", "byte": "3b" }
+      }
+    },
+    {
+      "name": "a byte past ASCII",
+      "in": { "in": { "hex": "6465c3a9" } },
+      "error": {
+        "key": "encode.hex.decode.errors.invalidCharacter",
+        "values": { "offset": "2", "byte": "c3" }
+      }
+    }
+  ]
+}

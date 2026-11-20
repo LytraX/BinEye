@@ -1,0 +1,47 @@
+{
+  "source": "RFC 4648, section 10 (test vectors)",
+  "cases": [
+    {
+      "name": "empty",
+      "params": {},
+      "in": { "in": { "text": "" } },
+      "out": { "out": { "text": "" } }
+    },
+    {
+      "name": "f",
+      "params": {},
+      "in": { "in": { "text": "f" } },
+      "out": { "out": { "text": "Zg==" } }
+    },
+    {
+      "name": "fo",
+      "params": {},
+      "in": { "in": { "text": "fo" } },
+      "out": { "out": { "text": "Zm8=" } }
+    },
+    {
+      "name": "foo",
+      "params": {},
+      "in": { "in": { "text": "foo" } },
+      "out": { "out": { "text": "Zm9v" } }
+    },
+    {
+      "name": "foob",
+      "params": {},
+      "in": { "in": { "text": "foob" } },
+      "out": { "out": { "text": "Zm9vYg==" } }
+    },
+    {
+      "name": "fooba",
+      "params": {},
+      "in": { "in": { "text": "fooba" } },
+      "out": { "out": { "text": "Zm9vYmE=" } }
+    },
+    {
+      "name": "foobar",
+      "params": {},
+      "in": { "in": { "text": "foobar" } },
+      "out": { "out": { "text": "Zm9vYmFy" } }
+    }
+  ]
+}

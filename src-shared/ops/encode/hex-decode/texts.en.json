@@ -1,0 +1,14 @@
+{
+  "title": "Hex decode",
+  "description": "Turns hex text back into bytes, as pasting into an Input does: spaces, line breaks, commas, colons and semicolons between bytes, 0x or \\x before a byte, and brackets around a C or JSON array are all fine.",
+  "ports": {
+    "in": { "label": "Hex", "tooltip": "The hex text, as bytes" },
+    "out": { "label": "Bytes", "tooltip": "The decoded bytes" }
+  },
+  "params": {},
+  "errors": {
+    "invalidCharacter": "Not hex: the byte 0x{{byte}} at offset {{offset}}",
+    "oddDigits": "An odd number of hex digits in the group at offset {{offset}}",
+    "emptyGroup": "A prefix with no digits after it at offset {{offset}}"
+  }
+}

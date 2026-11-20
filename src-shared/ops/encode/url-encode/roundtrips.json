@@ -1,0 +1,25 @@
+{
+  "source": "Made: random bytes encoded and decoded again (RFC 3986 2.1), with the sets that encode % (the path, query and fragment sets keep it, so they can't come back)",
+  "trips": [
+    {
+      "name": "unreserved",
+      "back": { "op": "encode.url.decode", "params": { "strict": true } },
+      "sizes": [0, 1, 2, 3, 100, 4095, 4096, 4097, 65537, 1048575, 1048577, 4194305],
+      "seed": 8
+    },
+    {
+      "name": "component",
+      "there": { "params": { "set": "component" } },
+      "back": { "op": "encode.url.decode", "params": { "strict": true } },
+      "sizes": [0, 1, 2, 3, 100, 4097, 1048577, 4194305],
+      "seed": 9
+    },
+    {
+      "name": "form, + read as a space",
+      "there": { "params": { "set": "form" } },
+      "back": { "op": "encode.url.decode", "params": { "plus": true, "strict": true } },
+      "sizes": [0, 1, 2, 3, 100, 4097, 1048577, 4194305],
+      "seed": 10
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "title": "URL decode",
+  "description": "Turns percent-encoded text back into bytes (RFC 3986): each % and two hex digits becomes the byte they name. A % without two hex digits after it stays as it is, unless Strict is on.",
+  "ports": {
+    "in": { "label": "Encoded", "tooltip": "The percent-encoded text, as bytes" },
+    "out": { "label": "Bytes", "tooltip": "The decoded bytes" }
+  },
+  "params": {
+    "plus": {
+      "label": "+ is a space",
+      "tooltip": "Read + as a space, as form data (application/x-www-form-urlencoded) writes it"
+    },
+    "strict": {
+      "label": "Strict",
+      "tooltip": "Refuse a % that isn't followed by two hex digits"
+    }
+  },
+  "errors": {
+    "badEscape": "A % without two hex digits after it at offset {{offset}} (Strict)"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "encode.hex.decode",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "encode",
+  "aliases": ["base16", "from hex", "unhexlify"],
+  "since": "4.3.0",
+  "inputs": [{ "id": "in", "type": "bytes" }],
+  "outputs": [{ "id": "out", "type": "bytes" }],
+  "params": [],
+  "shape": "streaming",
+  "seekable": false,
+  "outputSize": { "ratio": [1, 2], "exact": false },
+  "limits": { "maxInput": null, "outputBudget": { "ratio": 0.5 } },
+  "engines": { "native": true, "wasm": true },
+  "purity": "pure",
+  "notes": []
+}

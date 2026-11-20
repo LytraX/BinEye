@@ -1,0 +1,22 @@
+{
+  "source": "Made: random bytes encoded and decoded again (RFC 4648 4 and 5)",
+  "trips": [
+    {
+      "name": "standard, padded, decoded strictly",
+      "back": { "op": "encode.base64.decode", "params": { "strict": true } },
+      "sizes": [
+        0, 1, 2, 3, 4, 5, 6, 7, 100, 4095, 4096, 4097, 65537, 1048575, 1048576, 1048577, 4194307
+      ],
+      "seed": 1
+    },
+    {
+      "name": "URL alphabet, no padding",
+      "there": { "params": { "alphabet": "url", "padding": false } },
+      "back": { "op": "encode.base64.decode", "params": { "alphabet": "url" } },
+      "sizes": [
+        0, 1, 2, 3, 4, 5, 6, 7, 100, 4095, 4096, 4097, 65537, 1048575, 1048576, 1048577, 4194307
+      ],
+      "seed": 2
+    }
+  ]
+}

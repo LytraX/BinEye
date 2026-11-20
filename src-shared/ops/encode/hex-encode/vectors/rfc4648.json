@@ -1,0 +1,47 @@
+{
+  "source": "RFC 4648, section 10 (test vectors, BASE16)",
+  "cases": [
+    {
+      "name": "empty",
+      "params": { "letterCase": "upper" },
+      "in": { "in": { "text": "" } },
+      "out": { "out": { "text": "" } }
+    },
+    {
+      "name": "f",
+      "params": { "letterCase": "upper" },
+      "in": { "in": { "text": "f" } },
+      "out": { "out": { "text": "66" } }
+    },
+    {
+      "name": "fo",
+      "params": { "letterCase": "upper" },
+      "in": { "in": { "text": "fo" } },
+      "out": { "out": { "text": "666F" } }
+    },
+    {
+      "name": "foo",
+      "params": { "letterCase": "upper" },
+      "in": { "in": { "text": "foo" } },
+      "out": { "out": { "text": "666F6F" } }
+    },
+    {
+      "name": "foob",
+      "params": { "letterCase": "upper" },
+      "in": { "in": { "text": "foob" } },
+      "out": { "out": { "text": "666F6F62" } }
+    },
+    {
+      "name": "fooba",
+      "params": { "letterCase": "upper" },
+      "in": { "in": { "text": "fooba" } },
+      "out": { "out": { "text": "666F6F6261" } }
+    },
+    {
+      "name": "foobar",
+      "params": { "letterCase": "upper" },
+      "in": { "in": { "text": "foobar" } },
+      "out": { "out": { "text": "666F6F626172" } }
+    }
+  ]
+}

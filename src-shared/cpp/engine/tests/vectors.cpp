@@ -120,6 +120,20 @@ std::vector<uint8_t> generate(const std::string& pattern, uint64_t size, uint64_
         }
         return std::vector<uint8_t>(lined.begin(), lined.end());
     }
+    if (pattern == "hex") {
+        std::vector<uint8_t> raw = generate("random", size, seed, 0);
+        std::string text = hexOf(raw.data(), raw.size());
+        std::string lined;
+        if (lineLength) {
+            for (size_t i = 0; i < text.size(); i += lineLength) {
+                if (i) lined += '\n';
+                lined += text.substr(i, lineLength);
+            }
+        } else {
+            lined = text;
+        }
+        return std::vector<uint8_t>(lined.begin(), lined.end());
+    }
     throw std::runtime_error("unknown pattern " + pattern);
 }
 
@@ -222,6 +236,43 @@ std::vector<OpVectors> loadVectors(const std::string& opsDir) {
             }
         }
         all.push_back(std::move(ov));
+    }
+    return all;
+}
+
+std::vector<RoundTrip> loadRoundTrips(const std::string& opsDir) {
+    std::vector<fs::path> files;
+    for (auto& e : fs::recursive_directory_iterator(opsDir)) {
+        if (e.is_regular_file() && e.path().filename() == "roundtrips.json")
+            files.push_back(e.path());
+    }
+    std::sort(files.begin(), files.end());
+    std::vector<RoundTrip> all;
+    for (auto& file : files) {
+        json doc = readJson(file);
+        std::string rel = relativeTo(opsDir, file);
+        if (!doc.contains("source") || doc["source"].get<std::string>().empty()) {
+            throw std::runtime_error(rel + ": every round trips file names its source");
+        }
+        std::string opId = readJson(file.parent_path() / "op.json").at("id").get<std::string>();
+        auto step = [&](const json& j, const std::string& defaultOp) {
+            RoundTripStep s;
+            s.op = j.value("op", defaultOp);
+            const json params = j.value("params", json::object());
+            for (auto& [k, v] : params.items()) s.params[k] = readParam(v);
+            return s;
+        };
+        for (auto& t : doc.at("trips")) {
+            RoundTrip rt;
+            rt.file = rel;
+            rt.name = t.value("name", std::string());
+            rt.there = step(t.value("there", json::object()), opId);
+            if (!t.contains("back")) throw std::runtime_error(rel + ": a trip needs back");
+            rt.back = step(t["back"], opId);
+            for (auto& s : t.at("sizes")) rt.sizes.push_back(s.get<uint64_t>());
+            rt.seed = t.value("seed", uint64_t{0});
+            all.push_back(std::move(rt));
+        }
     }
     return all;
 }

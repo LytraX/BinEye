@@ -1,0 +1,27 @@
+{
+  "title": "Hex encode",
+  "description": "Writes each byte as two hex digits (Base16, RFC 4648), with a separator between bytes if you choose one.",
+  "ports": {
+    "in": { "label": "Bytes", "tooltip": "The bytes to encode" },
+    "out": { "label": "Hex", "tooltip": "The hex text, as bytes" }
+  },
+  "params": {
+    "letterCase": {
+      "label": "Case",
+      "tooltip": "Whether the digits a to f are lower or upper case",
+      "values": { "lower": "Lower (de ad)", "upper": "Upper (DE AD)" }
+    },
+    "separator": {
+      "label": "Separator",
+      "tooltip": "What goes between two bytes",
+      "values": {
+        "none": "None (dead)",
+        "space": "Space (de ad)",
+        "colon": "Colon (de:ad)",
+        "dash": "Dash (de-ad)",
+        "comma": "Comma (de,ad)"
+      }
+    }
+  },
+  "errors": {}
+}

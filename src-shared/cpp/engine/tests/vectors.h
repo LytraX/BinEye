@@ -38,6 +38,23 @@ struct OpVectors {
 // Every op folder's vectors under `opsDir`; throws std::runtime_error on a malformed file
 std::vector<OpVectors> loadVectors(const std::string& opsDir);
 
+// A round trip (an op folder's roundtrips.json): random bytes of each size go through `there`
+// (the folder's op) and then `back`, and must come out as they went in
+struct RoundTripStep {
+    std::string op;
+    RawParams params;
+};
+struct RoundTrip {
+    std::string file; // relative to the ops folder
+    std::string name;
+    RoundTripStep there, back;
+    std::vector<uint64_t> sizes;
+    uint64_t seed = 0;
+};
+
+// Every op folder's roundtrips.json under `opsDir`; throws std::runtime_error on a malformed file
+std::vector<RoundTrip> loadRoundTrips(const std::string& opsDir);
+
 // The bytes of a generated input (scripts/bitsmixer/lib/generate.mjs makes the same)
 std::vector<uint8_t> generate(const std::string& pattern, uint64_t size, uint64_t seed,
                               uint64_t lineLength);

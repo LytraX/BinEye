@@ -7,6 +7,7 @@
 #include "core/run.h"
 #include "core/store.h"
 
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <memory>
@@ -107,7 +108,15 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
     }
     try {
         RunInputs inputs;
-        if (!spec->inputs.empty()) inputs[spec->inputs[0].id] = ropeFromBytes(store(), r.p, r.n);
+        // Several inputs (Concat's two): one byte each says how much of the rest goes to the
+        // inputs before the last; the last takes what's left
+        for (size_t k = 0; k < spec->inputs.size(); ++k) {
+            size_t n = r.n;
+            if (k + 1 < spec->inputs.size()) n = std::min(r.n, static_cast<size_t>(r.byte()) * 16);
+            inputs[spec->inputs[k].id] = ropeFromBytes(store(), r.p, n);
+            r.p += n;
+            r.n -= n;
+        }
         RunResult out = runOp(store(), *spec, params, inputs, opt);
         for (auto& o : out.outputs) {
             // Read every output byte back, so a bad piece would show

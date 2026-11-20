@@ -1,0 +1,39 @@
+{
+  "title": "Base32 decode",
+  "description": "Turns Base32 text back into the bytes it encodes (RFC 4648). Padding is optional and lower case is read too, unless Strict is on.",
+  "ports": {
+    "in": { "label": "Base32", "tooltip": "The Base32 text, as bytes" },
+    "out": { "label": "Bytes", "tooltip": "The decoded bytes" }
+  },
+  "params": {
+    "alphabet": {
+      "label": "Alphabet",
+      "tooltip": "The 32 characters the text uses",
+      "values": {
+        "standard": "Standard (A to Z, 2 to 7)",
+        "hex": "Extended hex (0 to 9, A to V)"
+      }
+    },
+    "strict": {
+      "label": "Strict",
+      "tooltip": "Require the padding and upper case, and refuse unused bits that aren't zero, as a canonical encoding has"
+    },
+    "ignore": {
+      "label": "Skip",
+      "tooltip": "Which characters outside the alphabet are passed over instead of being an error",
+      "values": {
+        "whitespace": "Spaces and line breaks",
+        "nothing": "Nothing",
+        "nonAlphabet": "Anything outside the alphabet"
+      }
+    }
+  },
+  "errors": {
+    "invalidCharacter": "Not Base32: the byte 0x{{byte}} at offset {{offset}}",
+    "badPadding": "Wrong padding at offset {{offset}}",
+    "missingPadding": "The padding is missing at the end (Strict)",
+    "truncated": "The text ends in the middle of a group: {{count}} characters at offset {{offset}} can't be whole bytes",
+    "nonZeroBits": "The unused bits before offset {{offset}} aren't zero (Strict)",
+    "dataAfterPadding": "More Base32 after the padding, at offset {{offset}}"
+  }
+}

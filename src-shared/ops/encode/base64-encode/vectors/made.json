@@ -1,0 +1,83 @@
+{
+  "source": "Made from RFC 4648 sections 3.2 (padding left out), 4 and 5 (the URL and file name safe alphabet); every output is from Python's base64 module (scripts/bitsmixer/op-oracle.py), the large ones as hashes",
+  "made": true,
+  "cases": [
+    {
+      "name": "no padding, one byte",
+      "params": { "padding": false },
+      "in": { "in": { "text": "f" } },
+      "out": { "out": { "text": "Zg" } }
+    },
+    {
+      "name": "no padding, two bytes",
+      "params": { "padding": false },
+      "in": { "in": { "text": "fo" } },
+      "out": { "out": { "text": "Zm8" } }
+    },
+    {
+      "name": "no padding, whole groups",
+      "params": { "padding": false },
+      "in": { "in": { "text": "foobar" } },
+      "out": { "out": { "text": "Zm9vYmFy" } }
+    },
+    {
+      "name": "the standard alphabet's + and /, three groups and two bytes",
+      "params": {},
+      "in": { "in": { "hex": "fbffbffbffbffbffbffbff" } },
+      "out": { "out": { "text": "+/+/+/+/+/+/+/8=" } }
+    },
+    {
+      "name": "the URL alphabet's - and _, three groups and two bytes",
+      "params": { "alphabet": "url" },
+      "in": { "in": { "hex": "fbffbffbffbffbffbffbff" } },
+      "out": { "out": { "text": "-_-_-_-_-_-_-_8=" } }
+    },
+    {
+      "name": "the URL alphabet without padding, one byte over",
+      "params": { "alphabet": "url", "padding": false },
+      "in": { "in": { "hex": "fbffbffbffbffb" } },
+      "out": { "out": { "text": "-_-_-_-_-w" } }
+    },
+    {
+      "name": "every byte value, 256 bytes (85 groups and one byte)",
+      "params": {},
+      "in": { "in": { "generate": { "pattern": "counter", "size": 256 } } },
+      "out": {
+        "out": { "sha256": "ab7727e21f4bbba6508dd72804d97435a78eb44a1e277af1c0f65a8522de382e" }
+      }
+    },
+    {
+      "name": "10,007 random bytes, across 4 KiB pieces",
+      "params": {},
+      "in": { "in": { "generate": { "pattern": "random", "size": 10007, "seed": 41 } } },
+      "out": {
+        "out": { "sha256": "061af778dd174354b8e22d9d3a3af01daba7e7881bcfd70de53c03b77a89e5e5" }
+      }
+    },
+    {
+      "name": "10,006 random bytes, URL, no padding",
+      "params": { "alphabet": "url", "padding": false },
+      "in": { "in": { "generate": { "pattern": "random", "size": 10006, "seed": 42 } } },
+      "out": {
+        "out": { "sha256": "fe0449a32b8e1a2d4b891e97c81008b575837c5b72d07a7510419790eded92a2" }
+      }
+    },
+    {
+      "name": "3 MiB and 1 byte, across chunks",
+      "params": {},
+      "in": { "in": { "generate": { "pattern": "random", "size": 3145729, "seed": 43 } } },
+      "out": {
+        "out": { "sha256": "03e9cbc9f963a9531ff9b8b115dad806030e61665bfe31aeec96508862710ac9" }
+      }
+    },
+    {
+      "name": "an unknown alphabet",
+      "params": { "alphabet": "imap" },
+      "in": { "in": { "text": "f" } },
+      "error": {
+        "key": "engine.errors.paramValue",
+        "values": { "name": "alphabet", "value": "imap" }
+      }
+    }
+  ]
+}

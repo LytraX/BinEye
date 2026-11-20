@@ -48,4 +48,47 @@ private:
     Rope out_;
 };
 
+// Bytes one at a time straight into a sink's chunks: what an encoder writes. Holds no bytes of its
+// own; flush() commits what's written so far (an op flushes at the end of each piece). It doesn't
+// flush in its destructor, since a commit can throw (the budget).
+class SinkWriter {
+public:
+    explicit SinkWriter(ChunkSink& sink) : sink_(sink) {}
+    SinkWriter(const SinkWriter&) = delete;
+    SinkWriter& operator=(const SinkWriter&) = delete;
+
+    void put(uint8_t b) {
+        if (!room_) refill();
+        *dst_++ = b;
+        --room_;
+        ++pending_;
+    }
+    void write(const uint8_t* p, size_t n) {
+        while (n) {
+            if (!room_) refill();
+            size_t take = n < room_ ? n : room_;
+            for (size_t i = 0; i < take; ++i) dst_[i] = p[i];
+            dst_ += take;
+            room_ -= take;
+            pending_ += take;
+            p += take;
+            n -= take;
+        }
+    }
+    void flush() {
+        if (pending_) sink_.commit(pending_);
+        pending_ = 0;
+        room_ = 0;
+    }
+
+private:
+    void refill() {
+        flush();
+        dst_ = sink_.space(room_);
+    }
+    ChunkSink& sink_;
+    uint8_t* dst_ = nullptr;
+    size_t room_ = 0, pending_ = 0;
+};
+
 } // namespace bm

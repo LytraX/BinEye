@@ -1,0 +1,36 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "encode.base32.decode",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "encode",
+  "aliases": ["b32", "base32hex", "from base32"],
+  "since": "4.3.0",
+  "inputs": [{ "id": "in", "type": "bytes" }],
+  "outputs": [{ "id": "out", "type": "bytes" }],
+  "params": [
+    {
+      "id": "alphabet",
+      "type": "enum",
+      "values": ["standard", "hex"],
+      "default": "standard",
+      "control": "segmented"
+    },
+    { "id": "strict", "type": "bool", "default": false, "control": "toggle" },
+    {
+      "id": "ignore",
+      "type": "enum",
+      "values": ["whitespace", "nothing", "nonAlphabet"],
+      "default": "whitespace",
+      "control": "choice",
+      "advanced": true
+    }
+  ],
+  "shape": "streaming",
+  "seekable": false,
+  "outputSize": { "ratio": [5, 8], "exact": false },
+  "limits": { "maxInput": null, "outputBudget": { "ratio": 1 } },
+  "engines": { "native": true, "wasm": true },
+  "purity": "pure",
+  "notes": []
+}

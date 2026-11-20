@@ -6,6 +6,7 @@
 //   counter  byte i is i mod 256
 //   base64   the standard, padded Base64 of `random` (size and seed are the random bytes'), with a
 //            line break every `lineLength` characters (0: none)
+//   hex      the lower-case hex of `random`, with line breaks as base64's
 const MASK = (1n << 64n) - 1n;
 
 export function random(size, seed) {
@@ -29,6 +30,13 @@ export function generate({ pattern, size, seed = 0, lineLength = 0 }) {
   if (pattern === 'counter') return Buffer.from(Array.from({ length: size }, (_, i) => i & 0xff));
   if (pattern === 'base64') {
     const text = random(size, seed).toString('base64');
+    if (!lineLength) return Buffer.from(text, 'latin1');
+    const lines = [];
+    for (let i = 0; i < text.length; i += lineLength) lines.push(text.slice(i, i + lineLength));
+    return Buffer.from(lines.join('\n'), 'latin1');
+  }
+  if (pattern === 'hex') {
+    const text = random(size, seed).toString('hex');
     if (!lineLength) return Buffer.from(text, 'latin1');
     const lines = [];
     for (let i = 0; i < text.length; i += lineLength) lines.push(text.slice(i, i + lineLength));

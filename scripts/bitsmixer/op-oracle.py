@@ -1,0 +1,252 @@
+#!/usr/bin/env python3
+"""The expected outputs of BitsMixer's op vectors, computed outside the engine.
+
+    python -I scripts/bitsmixer/op-oracle.py [--write] [--op <id>]
+
+For each op this script knows, every vector case that expects an output (src-shared/ops/**/vectors/
+*.json) is computed here from the case's own parameters and input, with Python's standard library
+(base64, binascii, quopri, urllib.parse) or, for an op no library has, a short implementation of its
+own written from the standard (its integers, for Base58). The engine's output is never read.
+
+- Without --write it checks: every computed output must equal the case's `out` (its bytes, or its
+  `sha256` for a large case). It fails on any difference.
+- With --write it fills in the `sha256` of cases whose `out` is a hash (to add a large case, write
+  any hash and run it), then checks.
+
+The ops that only Node can check (RC4, Node's PKCS #7) are in op-oracle.mjs. Cases a library can't
+make (an error, a case the standard's table gives) are skipped: they're checked by the runner.
+"""
+import base64
+import binascii
+import hashlib
+import json
+import os
+import sys
+import urllib.parse
+
+REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+OPS = os.path.join(REPO, "src-shared", "ops")
+MASK = (1 << 64) - 1
+
+
+# ---- the vectors' values (as src-shared/cpp/engine/tests/vectors.cpp reads them) ----------------
+
+def random_bytes(size, seed):
+    """scripts/bitsmixer/lib/generate.mjs's `random`: xorshift64* from the seed"""
+    out = bytearray(size)
+    x = (seed * 0x9E3779B97F4A7C15 + 1) & MASK
+    for i in range(0, size, 8):
+        x ^= x >> 12
+        x ^= (x << 25) & MASK
+        x ^= x >> 27
+        v = (x * 0x2545F4914F6CDD1D) & MASK
+        chunk = v.to_bytes(8, "little")
+        out[i:i + 8] = chunk[: min(8, size - i)]
+    return bytes(out)
+
+
+def generate(g):
+    pattern, size, seed = g["pattern"], g["size"], g.get("seed", 0)
+    line = g.get("lineLength", 0)
+    if pattern == "random":
+        return random_bytes(size, seed)
+    if pattern == "counter":
+        return bytes(i & 0xFF for i in range(size))
+    if pattern == "base64":
+        text = base64.b64encode(random_bytes(size, seed))
+        if line:
+            text = b"\n".join(text[i:i + line] for i in range(0, len(text), line))
+        return text
+    if pattern == "hex":
+        text = random_bytes(size, seed).hex().encode("ascii")
+        if line:
+            text = b"\n".join(text[i:i + line] for i in range(0, len(text), line))
+        return text
+    raise ValueError(f"unknown pattern {pattern}")
+
+
+def value(v, folder):
+    if "text" in v:
+        return v["text"].encode("utf-8")
+    if "hex" in v:
+        return bytes.fromhex(v["hex"])
+    if "base64" in v:
+        return base64.b64decode(v["base64"])
+    if "file" in v:
+        with open(os.path.join(folder, v["file"]), "rb") as f:
+            return f.read()
+    if "generate" in v:
+        return generate(v["generate"])
+    raise ValueError(f"a value without bytes: {v}")
+
+
+# ---- the ops ------------------------------------------------------------------------------------
+
+def base64_encode(p, ins):
+    data = ins["in"]
+    out = base64.urlsafe_b64encode(data) if p["alphabet"] == "url" else base64.b64encode(data)
+    return out if p["padding"] else out.rstrip(b"=")
+
+
+SEPARATORS = {"none": "", "space": " ", "colon": ":", "dash": "-", "comma": ","}
+
+
+def hex_encode(p, ins):
+    sep = SEPARATORS[p["separator"]]
+    out = ins["in"].hex(sep) if sep else ins["in"].hex()
+    return (out.upper() if p["letterCase"] == "upper" else out).encode("ascii")
+
+
+def base32_encode(p, ins):
+    data = ins["in"]
+    out = base64.b32hexencode(data) if p["alphabet"] == "hex" else base64.b32encode(data)
+    return out if p["padding"] else out.rstrip(b"=")
+
+
+B32 = {"standard": b"ABCDEFGHIJKLMNOPQRSTUVWXYZ234567", "hex": b"0123456789ABCDEFGHIJKLMNOPQRSTUV"}
+
+
+def base32_decode(p, ins):
+    # Python's decoder wants upper case, no spaces and the padding: the case's text is made so
+    # first, by the op's rules (what Skip passes over, lower case unless Strict)
+    text = ins["in"]
+    if not p["strict"]:
+        text = text.upper()
+    if p["ignore"] == "whitespace":
+        text = bytes(c for c in text if c not in b" \t\r\n\f\v")
+    elif p["ignore"] == "nonAlphabet":
+        text = bytes(c for c in text if c in B32[p["alphabet"]] or c == ord("="))
+    text += b"=" * (-len(text) % 8)
+    hexa = p["alphabet"] == "hex"
+    return base64.b32hexdecode(text) if hexa else base64.b32decode(text)
+
+
+# Each set's characters that stay, besides the letters, digits and - . _ ~ that urllib.parse.quote
+# always keeps (RFC 3986 2.3); from the WHATWG URL Standard's percent-encode sets (1.3)
+PRINTABLE = "".join(chr(c) for c in range(0x21, 0x7F))
+URL_SAFE = {
+    "unreserved": "",
+    "component": "!'()*",
+    "form": "*",
+    "path": "".join(c for c in PRINTABLE if c not in '"#<>?^`{}'),
+    "query": "".join(c for c in PRINTABLE if c not in '"#<>'),
+    "fragment": "".join(c for c in PRINTABLE if c not in '"<>`'),
+}
+
+
+def url_encode(p, ins):
+    s = p["set"]
+    if s == "form":
+        # quote_plus writes a space as +; the form set also encodes ~, which quote never does
+        return urllib.parse.quote_plus(ins["in"], safe="*").replace("~", "%7E").encode("ascii")
+    return urllib.parse.quote(ins["in"], safe=URL_SAFE[s]).encode("ascii")
+
+
+def url_decode(p, ins):
+    data = ins["in"].replace(b"+", b" ") if p["plus"] else ins["in"]
+    return urllib.parse.unquote_to_bytes(data)
+
+
+ORACLES = {
+    "encode.url.encode": url_encode,
+    "encode.url.decode": url_decode,
+    "encode.base64.encode": base64_encode,
+    "encode.hex.encode": hex_encode,
+    "encode.base32.encode": base32_encode,
+    "encode.base32.decode": base32_decode,
+}
+
+
+# ---- the input files this script makes ---------------------------------------------------------
+
+def lines(text, n):
+    return b"\r\n".join(text[i:i + n] for i in range(0, len(text), n)) + b"\r\n"
+
+
+INPUTS = {
+    "encode/base32-decode/vectors/random-lines.txt": lambda: lines(
+        base64.b32encode(random_bytes(30000, 84)), 72),
+    "encode/url-decode/vectors/random-quoted.txt": lambda: urllib.parse.quote(
+        random_bytes(12000, 94), safe="").encode("ascii"),
+}
+
+
+# ---- checking and writing -----------------------------------------------------------------------
+
+def defaults(spec):
+    out = {}
+    for q in spec["params"]:
+        d = q["default"]
+        out[q["id"]] = value(d, "") if isinstance(d, dict) else d
+    return out
+
+
+def main():
+    args = sys.argv[1:]
+    write = "--write" in args
+    only = args[args.index("--op") + 1] if "--op" in args else None
+    failures = checked = 0
+    if write:
+        for rel, make in INPUTS.items():
+            path = os.path.join(OPS, *rel.split("/"))
+            data = make()
+            old = open(path, "rb").read() if os.path.exists(path) else None
+            if old != data:
+                with open(path, "wb") as f:
+                    f.write(data)
+                print(f"made {rel} ({len(data)} bytes)")
+    for root, _dirs, files in sorted(os.walk(OPS)):
+        if "op.json" not in files:
+            continue
+        with open(os.path.join(root, "op.json"), encoding="utf-8") as f:
+            spec = json.load(f)
+        fn = ORACLES.get(spec["id"])
+        if not fn or (only and spec["id"] != only):
+            continue
+        vdir = os.path.join(root, "vectors")
+        for name in sorted(os.listdir(vdir)):
+            if not name.endswith(".json"):
+                continue
+            path = os.path.join(vdir, name)
+            with open(path, encoding="utf-8") as f:
+                doc = json.load(f)
+            with open(path, encoding="utf-8") as f:
+                text = f.read()
+            changed = False
+            for case in doc["cases"]:
+                if "out" not in case or case.get("oracle") is False:
+                    continue
+                params = defaults(spec)
+                for k, v in case.get("params", {}).items():
+                    params[k] = value(v, vdir) if isinstance(v, dict) else v
+                ins = {k: value(v, vdir) for k, v in case["in"].items()}
+                got = fn(params, ins)
+                want = case["out"]["out"]
+                where = f"{spec['id']} / {name} / {case['name']}"
+                checked += 1
+                if "sha256" in want:
+                    sha = hashlib.sha256(got).hexdigest()
+                    if sha != want["sha256"]:
+                        if write:
+                            # In place, after the case's name: the file keeps its formatting
+                            named = '"name": ' + json.dumps(case["name"], ensure_ascii=False)
+                            mark = '"sha256": "' + want["sha256"] + '"'
+                            at = text.index(mark, text.index(named))
+                            text = text[:at] + '"sha256": "' + sha + '"' + text[at + len(mark):]
+                            changed = True
+                            print(f"wrote {where}: {sha}")
+                        else:
+                            failures += 1
+                            print(f"DIFFERENT {where}: {sha}")
+                elif got != value(want, vdir):
+                    failures += 1
+                    print(f"DIFFERENT {where}: {got[:64]!r}")
+            if changed:
+                with open(path, "w", encoding="utf-8", newline="\n") as f:
+                    f.write(text)
+    print(f"op-oracle.py: {checked} cases checked, {failures} different")
+    sys.exit(1 if failures else 0)
+
+
+if __name__ == "__main__":
+    main()

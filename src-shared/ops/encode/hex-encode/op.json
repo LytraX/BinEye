@@ -1,0 +1,34 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "encode.hex.encode",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "encode",
+  "aliases": ["base16", "to hex", "hexlify"],
+  "since": "4.3.0",
+  "inputs": [{ "id": "in", "type": "bytes" }],
+  "outputs": [{ "id": "out", "type": "bytes" }],
+  "params": [
+    {
+      "id": "letterCase",
+      "type": "enum",
+      "values": ["lower", "upper"],
+      "default": "lower",
+      "control": "segmented"
+    },
+    {
+      "id": "separator",
+      "type": "enum",
+      "values": ["none", "space", "colon", "dash", "comma"],
+      "default": "none",
+      "control": "choice"
+    }
+  ],
+  "shape": "streaming",
+  "seekable": true,
+  "outputSize": { "ratio": [3, 1], "exact": false },
+  "limits": { "maxInput": null, "outputBudget": { "ratio": 3 } },
+  "engines": { "native": true, "wasm": true },
+  "purity": "pure",
+  "notes": []
+}

@@ -19,7 +19,8 @@
 //     run;
 //   - size: the output's size agrees with "outputSize";
 //   - seek: a seekable op's windows equal the same windows of the full output;
-//   - budget: a case with its own memory budget stays within it.
+//   - budget: a case with its own memory budget stays within it;
+//   and every op folder's roundtrips.json: random bytes of each size, there and back, unchanged.
 // --report writes one JSON line per case (its result as hashes, and each check), which
 // scripts/bitsmixer/compare-reports.mjs compares between the native and the WebAssembly runs.
 #include "check.h"
@@ -324,6 +325,72 @@ void runVectors(const std::string& opsDir, const std::string& only, const std::s
     for (auto& s : opTable()) t.check(folders.count(s.id) != 0, s.id + " has an op folder");
 }
 
+// The round trips (roundtrips.json): seeded random bytes of each size through `there` and `back`
+// must come out unchanged. The sizes go past 4 MiB, so values of several store chunks go both ways.
+void runRoundTrips(const std::string& opsDir, const std::string& only, const std::string& spillRoot,
+                   std::ofstream& report, Tally& t) {
+    std::vector<RoundTrip> all = loadRoundTrips(opsDir);
+#ifdef __EMSCRIPTEN__
+    uint64_t budget = 512ull << 20;
+#else
+    uint64_t budget = 256ull << 20;
+#endif
+    for (auto& rt : all) {
+        if (!only.empty() && rt.there.op != only && rt.back.op != only) continue;
+        std::string label = rt.there.op + " / " + rt.file + " / " + rt.name;
+        const OpSpec* there = findOp(rt.there.op);
+        const OpSpec* back = findOp(rt.back.op);
+        if (!t.check(there && back, label + ": both ops are in the table")) continue;
+        if (!t.check(!there->inputs.empty() && !back->inputs.empty(), label + ": both take input"))
+            continue;
+        auto t0 = std::chrono::steady_clock::now();
+        bool ok = true;
+        std::string detail;
+        json mids =
+            json::object(); // the middle value's hash per size: native and WebAssembly agree
+        for (uint64_t size : rt.sizes) {
+            std::vector<uint8_t> bytes = generate("random", size, rt.seed ^ (size * 0x9E37u), 0);
+            std::string how = std::to_string(size) + " bytes";
+            const std::string* step = &rt.there.op; // the op running, for an error's key
+            try {
+                Store store(storeConfig(budget, kDefaultChunkSize, spillRoot));
+                RunInputs in1;
+                in1[there->inputs[0].id] = ropeFromBytes(store, bytes.data(), bytes.size());
+                RunResult mid = runOp(store, *there, rt.there.params, in1);
+                mids[std::to_string(size)] = sha256Hex(mid.outputs.at(0));
+                RunInputs in2;
+                in2[back->inputs[0].id] = mid.outputs.at(0);
+                step = &rt.back.op;
+                RunResult end = runOp(store, *back, rt.back.params, in2);
+                if (readRope(end.outputs.at(0)) != bytes) {
+                    ok = false;
+                    detail += how + ": not the same bytes; ";
+                }
+            } catch (const OpError& e) {
+                ok = false;
+                detail += how + ": " + e.key(*step) + "; ";
+            } catch (const std::exception& e) {
+                ok = false;
+                detail += how + ": crash " + e.what() + "; ";
+            }
+        }
+        t.check(ok, label + ": round trip" + (detail.empty() ? "" : " (" + detail + ")"));
+        double sec = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+        std::printf("round trip %-40s %2zu sizes  %s  %.2f s\n",
+                    (rt.there.op + " / " + rt.name).c_str(), rt.sizes.size(), ok ? "ok" : "FAILED",
+                    sec);
+        if (report) {
+            json line = {{"op", "round trip " + rt.there.op},
+                         {"back", rt.back.op},
+                         {"file", rt.file},
+                         {"case", rt.name},
+                         {"result", {{"middle", mids}}},
+                         {"checks", {{"roundTrip", ok}}}};
+            report << line.dump() << "\n";
+        }
+    }
+}
+
 } // namespace
 
 int main(int argc, char** argv) {
@@ -384,6 +451,8 @@ int main(int argc, char** argv) {
         if (vectors) {
             std::printf("vectors (%zu ops in the table)\n", opTable().size());
             runVectors(opsDir, only, spillRoot, out, t);
+            std::printf("round trips\n");
+            runRoundTrips(opsDir, only, spillRoot, out, t);
         }
         if (container) {
             std::printf("container\n");

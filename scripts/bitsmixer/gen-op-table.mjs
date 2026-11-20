@@ -159,6 +159,7 @@ for (const { rel, spec, texts } of ops) {
   header += `};\nParams readParams(const ParamSet& set);\nstd::unique_ptr<Op> make();\n}  // namespace ${ns}\n`;
 
   readers += `\nops::${ns}::Params ops::${ns}::readParams(const ParamSet& set) {\n    Params p;\n`;
+  if (!spec.params.length) readers += `    (void)set;\n`;
   spec.params.forEach((p, i) => {
     if (p.type === 'enum')
       readers += `    p.${p.id} = static_cast<${pascal(p.id)}>(set.enumIndex(${i}));\n`;

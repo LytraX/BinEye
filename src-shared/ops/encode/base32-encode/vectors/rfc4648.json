@@ -1,0 +1,89 @@
+{
+  "source": "RFC 4648, section 10 (test vectors, BASE32 and BASE32-HEX)",
+  "cases": [
+    {
+      "name": "BASE32(\"\")",
+      "params": {},
+      "in": { "in": { "text": "" } },
+      "out": { "out": { "text": "" } }
+    },
+    {
+      "name": "BASE32(\"f\")",
+      "params": {},
+      "in": { "in": { "text": "f" } },
+      "out": { "out": { "text": "MY======" } }
+    },
+    {
+      "name": "BASE32(\"fo\")",
+      "params": {},
+      "in": { "in": { "text": "fo" } },
+      "out": { "out": { "text": "MZXQ====" } }
+    },
+    {
+      "name": "BASE32(\"foo\")",
+      "params": {},
+      "in": { "in": { "text": "foo" } },
+      "out": { "out": { "text": "MZXW6===" } }
+    },
+    {
+      "name": "BASE32(\"foob\")",
+      "params": {},
+      "in": { "in": { "text": "foob" } },
+      "out": { "out": { "text": "MZXW6YQ=" } }
+    },
+    {
+      "name": "BASE32(\"fooba\")",
+      "params": {},
+      "in": { "in": { "text": "fooba" } },
+      "out": { "out": { "text": "MZXW6YTB" } }
+    },
+    {
+      "name": "BASE32(\"foobar\")",
+      "params": {},
+      "in": { "in": { "text": "foobar" } },
+      "out": { "out": { "text": "MZXW6YTBOI======" } }
+    },
+    {
+      "name": "BASE32-HEX(\"\")",
+      "params": { "alphabet": "hex" },
+      "in": { "in": { "text": "" } },
+      "out": { "out": { "text": "" } }
+    },
+    {
+      "name": "BASE32-HEX(\"f\")",
+      "params": { "alphabet": "hex" },
+      "in": { "in": { "text": "f" } },
+      "out": { "out": { "text": "CO======" } }
+    },
+    {
+      "name": "BASE32-HEX(\"fo\")",
+      "params": { "alphabet": "hex" },
+      "in": { "in": { "text": "fo" } },
+      "out": { "out": { "text": "CPNG====" } }
+    },
+    {
+      "name": "BASE32-HEX(\"foo\")",
+      "params": { "alphabet": "hex" },
+      "in": { "in": { "text": "foo" } },
+      "out": { "out": { "text": "CPNMU===" } }
+    },
+    {
+      "name": "BASE32-HEX(\"foob\")",
+      "params": { "alphabet": "hex" },
+      "in": { "in": { "text": "foob" } },
+      "out": { "out": { "text": "CPNMUOG=" } }
+    },
+    {
+      "name": "BASE32-HEX(\"fooba\")",
+      "params": { "alphabet": "hex" },
+      "in": { "in": { "text": "fooba" } },
+      "out": { "out": { "text": "CPNMUOJ1" } }
+    },
+    {
+      "name": "BASE32-HEX(\"foobar\")",
+      "params": { "alphabet": "hex" },
+      "in": { "in": { "text": "foobar" } },
+      "out": { "out": { "text": "CPNMUOJ1E8======" } }
+    }
+  ]
+}

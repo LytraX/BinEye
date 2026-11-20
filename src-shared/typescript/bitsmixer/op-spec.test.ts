@@ -130,5 +130,39 @@ describe('BitsMixer ops', () => {
         }
       }
     });
+
+    it('names a source and known ops and params in its round trips', () => {
+      const file = path.join(op.dir, 'roundtrips.json');
+      if (!fs.existsSync(file)) return;
+      const doc = readJson(file) as {
+        source?: string;
+        trips: {
+          name: string;
+          there?: { op?: string; params?: Record<string, unknown> };
+          back: { op?: string; params?: Record<string, unknown> };
+          sizes: number[];
+        }[];
+      };
+      expect(doc.source?.length).toBeGreaterThan(0);
+      expect(doc.trips.length).toBeGreaterThan(0);
+      for (const trip of doc.trips) {
+        for (const step of [trip.there ?? {}, trip.back]) {
+          const spec = ops.find(o => o.spec.id === (step.op ?? op.spec.id))?.spec;
+          expect([trip.name, step.op ?? op.spec.id, spec !== undefined]).toEqual([
+            trip.name,
+            step.op ?? op.spec.id,
+            true,
+          ]);
+          for (const p of Object.keys(step.params ?? {})) {
+            expect([trip.name, p, spec?.params.some(q => q.id === p)]).toEqual([
+              trip.name,
+              p,
+              true,
+            ]);
+          }
+        }
+        expect(trip.sizes.length).toBeGreaterThan(0);
+      }
+    });
   });
 });

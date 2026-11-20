@@ -1,0 +1,171 @@
+{
+  "source": "Made from RFC 4648 sections 3.2, 3.3, 3.5, 6 and 7; the outputs are from Python's base64 module (scripts/bitsmixer/op-oracle.py, which also makes random-lines.txt)",
+  "made": true,
+  "cases": [
+    {
+      "name": "no padding, one byte",
+      "params": {},
+      "in": { "in": { "text": "MY" } },
+      "out": { "out": { "text": "f" } }
+    },
+    {
+      "name": "no padding, four bytes",
+      "params": {},
+      "in": { "in": { "text": "MZXW6YQ" } },
+      "out": { "out": { "text": "foob" } }
+    },
+    {
+      "name": "lower case",
+      "params": {},
+      "in": { "in": { "text": "mzxw6ytboi======" } },
+      "out": { "out": { "text": "foobar" } }
+    },
+    {
+      "name": "extended hex, lower case, no padding",
+      "params": { "alphabet": "hex" },
+      "in": { "in": { "text": "CPNMUOJ1E9H62UH1F0" } },
+      "out": { "out": { "text": "foobarbaz!x" } }
+    },
+    {
+      "name": "line breaks and spaces are skipped",
+      "params": {},
+      "in": { "in": { "text": "MZXW 6YTB\r\nOI== ====\n" } },
+      "out": { "out": { "text": "foobar" } }
+    },
+    {
+      "name": "anything outside the alphabet, skipped",
+      "params": { "ignore": "nonAlphabet" },
+      "in": { "in": { "text": "MZ*XW6.YTB-OI" } },
+      "out": { "out": { "text": "foobar" } }
+    },
+    {
+      "name": "Python's Base32 of 30,000 random bytes in 72-character lines, across 4 KiB pieces",
+      "params": {},
+      "in": { "in": { "file": "random-lines.txt" } },
+      "out": { "out": { "generate": { "pattern": "random", "size": 30000, "seed": 84 } } }
+    },
+    {
+      "name": "lower case, strict",
+      "params": { "strict": true },
+      "in": { "in": { "text": "mzxw6ytb" } },
+      "error": {
+        "key": "encode.base32.decode.errors.invalidCharacter",
+        "values": { "offset": "0", "byte": "6d" }
+      }
+    },
+    {
+      "name": "no padding, strict",
+      "params": { "strict": true },
+      "in": { "in": { "text": "MY" } },
+      "error": "encode.base32.decode.errors.missingPadding"
+    },
+    {
+      "name": "unused bits that aren't zero, strict",
+      "params": { "strict": true },
+      "in": { "in": { "text": "MZ======" } },
+      "error": { "key": "encode.base32.decode.errors.nonZeroBits", "values": { "offset": "1" } }
+    },
+    {
+      "name": "unused bits that aren't zero",
+      "params": {},
+      "in": { "in": { "text": "MZ======" } },
+      "out": { "out": { "text": "f" } }
+    },
+    {
+      "name": "8 in the standard alphabet",
+      "params": {},
+      "in": { "in": { "text": "MZXW6YT8" } },
+      "error": {
+        "key": "encode.base32.decode.errors.invalidCharacter",
+        "values": { "offset": "7", "byte": "38" }
+      }
+    },
+    {
+      "name": "W in the extended hex alphabet",
+      "params": { "alphabet": "hex" },
+      "in": { "in": { "text": "CPNMUOJW" } },
+      "error": {
+        "key": "encode.base32.decode.errors.invalidCharacter",
+        "values": { "offset": "7", "byte": "57" }
+      }
+    },
+    {
+      "name": "line breaks with Skip: nothing",
+      "params": { "ignore": "nothing" },
+      "in": { "in": { "text": "MZXW6YTB\nOI======" } },
+      "error": {
+        "key": "encode.base32.decode.errors.invalidCharacter",
+        "values": { "offset": "8", "byte": "0a" }
+      }
+    },
+    {
+      "name": "one character",
+      "params": {},
+      "in": { "in": { "text": "MZXW6YTBO" } },
+      "error": {
+        "key": "encode.base32.decode.errors.truncated",
+        "values": { "count": "1", "offset": "8" }
+      }
+    },
+    {
+      "name": "three characters",
+      "params": {},
+      "in": { "in": { "text": "MZX" } },
+      "error": {
+        "key": "encode.base32.decode.errors.truncated",
+        "values": { "count": "3", "offset": "0" }
+      }
+    },
+    {
+      "name": "six characters",
+      "params": {},
+      "in": { "in": { "text": "MZXW6Y" } },
+      "error": {
+        "key": "encode.base32.decode.errors.truncated",
+        "values": { "count": "6", "offset": "0" }
+      }
+    },
+    {
+      "name": "= after three characters",
+      "params": {},
+      "in": { "in": { "text": "MZX=====" } },
+      "error": { "key": "encode.base32.decode.errors.badPadding", "values": { "offset": "3" } }
+    },
+    {
+      "name": "= first",
+      "params": {},
+      "in": { "in": { "text": "========" } },
+      "error": { "key": "encode.base32.decode.errors.badPadding", "values": { "offset": "0" } }
+    },
+    {
+      "name": "the padding cut short",
+      "params": {},
+      "in": { "in": { "text": "MY=====" } },
+      "error": { "key": "encode.base32.decode.errors.badPadding", "values": { "offset": "7" } }
+    },
+    {
+      "name": "a ninth character of padding",
+      "params": {},
+      "in": { "in": { "text": "MY=======" } },
+      "error": { "key": "encode.base32.decode.errors.badPadding", "values": { "offset": "8" } }
+    },
+    {
+      "name": "a group after the padding",
+      "params": {},
+      "in": { "in": { "text": "MY======MY======" } },
+      "error": {
+        "key": "encode.base32.decode.errors.dataAfterPadding",
+        "values": { "offset": "8" }
+      }
+    },
+    {
+      "name": "a character inside the padding",
+      "params": {},
+      "in": { "in": { "text": "MY===A==" } },
+      "error": {
+        "key": "encode.base32.decode.errors.dataAfterPadding",
+        "values": { "offset": "5" }
+      }
+    }
+  ]
+}

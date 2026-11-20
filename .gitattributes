@@ -1,3 +1,6 @@
 # Fixtures and golden files are compared byte for byte: keep LF on every checkout
 src-shared/typescript/format/__fixtures__/** text eol=lf
 src-app/features/tools/words/features/calculator/export/__fixtures__/** text eol=lf
+# Op vectors' input files are bytes: never converted (some hold CRLF on purpose)
+src-shared/ops/**/vectors/*.txt -text
+src-shared/ops/**/vectors/*.bin -text
