@@ -17,6 +17,8 @@ function CompactNumberInputComponent({
   showBase = false,
   showSign = true,
   onSignChange,
+  onBaseChange,
+  invalid = false,
   ...props
 }: CompactNumberInputProps) {
   const {
@@ -62,6 +64,10 @@ function CompactNumberInputComponent({
     onSignChange?.(!signed);
   }, [onSignChange, signed]);
 
+  const handleBaseClick = useCallback(() => {
+    onBaseChange?.(props.base === 16 ? 10 : 16);
+  }, [onBaseChange, props.base]);
+
   return (
     <div
       ref={containerRef}
@@ -95,6 +101,7 @@ function CompactNumberInputComponent({
             styles.view,
             { [styles.viewNoWrap]: noWrap },
             { [styles.viewLocked]: locked },
+            { [styles.viewInvalid]: invalid },
           ])}
           style={{ fontSize: `${fontSize}rem` }}
         >
@@ -117,7 +124,14 @@ function CompactNumberInputComponent({
                 {/* `{bits} BIT`, not `labels.bits`: two text nodes, as an export scene has
                       always measured this chip */}
                 {showBits && <span>{bits} BIT</span>}
-                {labels.base && <span>{labels.base}</span>}
+                {labels.base &&
+                  (onBaseChange ? (
+                    <span className={styles.chipToggle} onClick={handleBaseClick}>
+                      {labels.base}
+                    </span>
+                  ) : (
+                    <span>{labels.base}</span>
+                  ))}
                 {labels.sign && <span onClick={handleSignClick}>{labels.sign}</span>}
               </>
             )}

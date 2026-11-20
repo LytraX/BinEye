@@ -165,6 +165,14 @@ Schema and codec: `src-shared/typescript/format/bitsmixer/` (zod/mini, no app im
 - **Node kinds:** `op` (any op), `source` (a File node; no `source` yet when no file is chosen),
   `input` (an Input node; `width` and `height`, task 114: the node's width and its field's greatest
   height in CSS px, absent for the defaults), `monitor` with `monitorType: "hex"`.
+- **An op's `params` and `forms`:** `params` holds every parameter's value, an integer as a JSON
+  number (every op's range stays within ±(2^53 − 1), so it's exact). `forms` holds how a
+  parameter is shown, by its id:
+  - a `bytes` parameter: `"hex"` or `"text"` (hex when absent);
+  - a `number` parameter's base (task 116 fix 1): `"hex"` for base 16, absent for decimal.
+
+  It's how the parameter is shown, never its value: a number parameter's value is the same in
+  either base. No format change: `forms` already took `"hex"`.
 - **Source kinds:** `file` (`linked` or `embedded`) and `data` (an Input node's bytes: `inline`
   up to 4 KiB, else `embedded`; a file loaded into it is copied, never linked: its `name`, and
   since task 114 fix 1 its `origin`).

@@ -42,5 +42,14 @@ export interface CompactNumberInputProps {
   ) => void;
   /** Makes the sign chip a toggle (as `CompactNumberView`'s): called with the other sign */
   onSignChange?: (signed: boolean) => void;
+  /** Makes the base chip a toggle between 10 and 16: called with the other base */
+  onBaseChange?: (base: number) => void;
+  /**
+   * The value isn't one its owner takes (a parameter out of its range): the view is drawn as an
+   * invalid edit is. Words never sets it
+   */
+  invalid?: boolean;
+  /** A width of its own, in px, instead of the one its bits give (a parameter's row) */
+  fixedWidth?: number;
   onWidthWillChange?: (widthDelta: number) => void;
 }

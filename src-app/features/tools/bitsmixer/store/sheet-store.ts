@@ -71,6 +71,8 @@ export interface SheetState extends BmSheet {
   bringToFront(id: string): void;
   setParam(id: string, param: string, value: BmParam): void;
   setBytesForm(id: string, param: string, form: BytesForm): void;
+  /** A number parameter's base, kept in the node's forms: "hex" for 16, nothing for 10 */
+  setNumberBase(id: string, param: string, base: 10 | 16): void;
   setAdvanced(id: string, shown: boolean): void;
   /** Sets the source a file or input node reads (its old one goes when nothing else reads it) */
   setSource(id: string, source: string | null): void;
@@ -198,6 +200,18 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
       nodes: mapNode(s.nodes, id, n =>
         n.kind === 'op' ? { ...n, forms: { ...n.forms, [param]: form } } : n
       ),
+    }));
+  },
+
+  setNumberBase(id, param, base) {
+    set(s => ({
+      nodes: mapNode(s.nodes, id, n => {
+        if (n.kind !== 'op') return n;
+        const forms = { ...n.forms };
+        if (base === 16) forms[param] = 'hex';
+        else delete forms[param];
+        return { ...n, forms };
+      }),
     }));
   },
 

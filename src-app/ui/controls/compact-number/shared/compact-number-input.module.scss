@@ -79,6 +79,12 @@
     position: relative;
   }
 
+  // A value its owner doesn't take (a parameter out of range): drawn as an invalid edit is
+  &.viewInvalid {
+    color: #ef4444;
+    @include edge.frame-error;
+  }
+
   &.viewLocked {
     cursor: default;
 
@@ -150,6 +156,11 @@
       margin-right: 6px;
     }
   }
+}
+
+// A chip that toggles (the base, when its owner lets it change)
+.chipToggle {
+  cursor: pointer;
 }
 
 .copyButton {

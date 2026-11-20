@@ -21,7 +21,10 @@ export interface OpNode {
   op: string;
   /** Every parameter's value, defaults filled in */
   params: Record<string, BmParam>;
-  /** The form each bytes parameter is shown in (hex when absent) */
+  /**
+   * The form each bytes parameter is shown in (hex when absent), and each number parameter's base
+   * ("hex": 16; decimal when absent)
+   */
   forms?: Record<string, BytesForm>;
   /** The advanced parameters are shown */
   advanced?: boolean;

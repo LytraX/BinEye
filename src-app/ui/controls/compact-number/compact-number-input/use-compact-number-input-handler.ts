@@ -31,6 +31,7 @@ export function useCompactNumberInputHandler({
   colorPart,
   colorValue,
   maxNonAutoWidth,
+  fixedWidth,
   onChange,
   onWidthWillChange,
 }: CompactNumberInputProps) {
@@ -163,7 +164,10 @@ export function useCompactNumberInputHandler({
   }, [optimalState, committedBits, committedSigned, propBits, propSigned, isEditing]);
 
   // Calculate width based on committed bits (memoized to prevent flickering)
-  const width = useMemo(() => getWidthFromBits(displayBits), [displayBits]);
+  const width = useMemo(
+    () => fixedWidth ?? getWidthFromBits(displayBits),
+    [displayBits, fixedWidth]
+  );
 
   const styleWidth = showAnalysis ? `${width}px` : (maxNonAutoWidth ?? 'auto');
 

@@ -250,6 +250,7 @@ The controls, by the spec's `control` (4.2):
 | `toggle` | `bool` | Joy `Checkbox`, as the calculator's option rows |
 | `stepper` | small `int` | `AmountStepper` (`ui/controls/amount-stepper/`) with the range beside it |
 | `bytes` | `bytes` | `BytesField` (`ui/controls/bytes-field/`, new): the value as hex in 4-byte groups (or text) in the compact number's look, a form chip (HEX, TEXT) and a length chip, red when the spec's `len` constraint fails; a click edits it in the edit popper, in its form |
+| `number` | wide `int`, `number` (an offset, a size, a seed) | `NumberParamField` (`nodes/number-param-field.tsx`, task 116 fix 1): Words' `CompactNumberInput` at a row's width (168 px), without the width chip and the bit strip; its BASE chip a toggle between 10 and 16, kept in the node's `forms` (DOCUMENT.md); its sign chip only when the spec's `min` is negative. The value is a BigInt while it's edited, so it's exact; a value outside `min` and `max` is drawn red, with the range on hover, and isn't stored: the node keeps its last good value (`nodes/number-param.ts`). A wired number parameter (none yet) shows its stored value, locked |
 
 A control this build doesn't draw yet shows the value as text. An op the build doesn't know is the
 library's `UnknownNode`.

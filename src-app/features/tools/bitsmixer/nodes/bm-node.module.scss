@@ -82,6 +82,14 @@
   font-size: 0.75rem;
 }
 
+// A number parameter's compact number input: the hover text (its range) is laid over it, and its
+// chip pill under the value needs the room the edge's strip takes
+.numberField {
+  position: relative;
+  display: inline-block;
+  padding-bottom: 4px;
+}
+
 .paramValue {
   color: var(--joy-palette-text-secondary);
   font-family: monospace;

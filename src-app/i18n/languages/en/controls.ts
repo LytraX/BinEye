@@ -36,4 +36,9 @@ export default {
     lengths: '{{lengths}} bytes',
     notHex: 'Whole bytes of hex digits: 0–9 and a–f, two per byte',
   },
+  // A number parameter of BitsMixer's op nodes (the compact number input)
+  numberField: {
+    range: 'From {{min}} to {{max}}',
+    outOfRange: '{{value}} is outside {{min}} to {{max}}: the node keeps {{kept}}',
+  },
 };

@@ -19,6 +19,7 @@ import { opText, type OpParam } from '../engine/ops';
 import { useEngineStore } from '../store/engine-store';
 import { useSheetStore } from '../store/sheet-store';
 import type { BytesForm } from '../store/types';
+import { NumberParamField } from './number-param-field';
 import styles from './bm-node.module.scss';
 
 interface ParamRowProps {
@@ -62,7 +63,7 @@ function WiredBytes({
 }
 
 const ParamRowComponent = forwardRef<HTMLDivElement, ParamRowProps>(function ParamRow(
-  { nodeId, opId, param, value, form = 'hex', wiredFrom },
+  { nodeId, opId, param, value, form: storedForm, wiredFrom },
   ref
 ) {
   const label = opText(opId, `params.${param.id}.label`);
@@ -146,7 +147,7 @@ const ParamRowComponent = forwardRef<HTMLDivElement, ParamRowProps>(function Par
       ) : (
         <BytesField
           hex={hex}
-          form={form}
+          form={storedForm ?? 'hex'}
           constraint={param.constraint?.len}
           label={label}
           onChange={h => setParam({ hex: h })}
@@ -155,13 +156,29 @@ const ParamRowComponent = forwardRef<HTMLDivElement, ParamRowProps>(function Par
       );
       break;
     }
+    case 'number':
+      control = (
+        <NumberParamField
+          nodeId={nodeId}
+          param={param}
+          value={value}
+          form={storedForm}
+          locked={wired}
+        />
+      );
+      break;
     default:
       // A control this build doesn't draw yet (bitsmixer-nodes.md 4.2 lists them): the value as text
       control = <span className={styles.paramValue}>{JSON.stringify(value)}</span>;
   }
 
   return (
-    <div ref={ref} className={param.control === 'bytes' ? styles.rowTall : styles.row}>
+    <div
+      ref={ref}
+      className={
+        param.control === 'bytes' || param.control === 'number' ? styles.rowTall : styles.row
+      }
+    >
       <span className={styles.paramLabel}>
         {label}
         <HoverHint hint={hint} placement="left" />
