@@ -18,6 +18,7 @@
   "limits": { "maxInput": null, "outputBudget": { "ratio": 1 } },
   "engines": { "native": true, "wasm": true },
   "purity": "pure",
+  "failsOnInput": false,
   "passThrough": { "from": "a", "to": "out" },
   "notes": []
 }

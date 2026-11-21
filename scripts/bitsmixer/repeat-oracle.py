@@ -437,7 +437,73 @@ def scenario_no_pair():
     }
 
 
+def scenario_limits():
+    """Task 123 fix 1: `until: fails` on Base64 encode (it accepts any input) loads with the node
+    failing, and the edit asking for it is refused; N times works; the size limit stops the passes
+    before the one that would pass it, keeping the last under it; raising it 10x goes further"""
+    b64e = "encode.base64.encode"
+    data = b"hello"
+
+    def under(limit):
+        passes = []
+        v = data
+        while True:
+            v = base64.b64encode(v)
+            if len(v) > limit:
+                return passes
+            passes.append(v)
+
+    small = under(1000)
+    big = under(10000)
+    two = [base64.b64encode(data)]
+    two.append(base64.b64encode(two[0]))
+    return {
+        "source": "made (task 123 fix 1): repeat on an op that never fails (Base64 encode, "
+        "failsOnInput false) and the size limit of a pass; expected values from "
+        "scripts/bitsmixer/repeat-oracle.py (Python's base64.b64encode)",
+        "graph": {
+            "nodes": {
+                "in": {"type": "input", "value": {"text": data.decode()}},
+                "enc": {"type": "op", "op": b64e, "opVersion": op_version(b64e),
+                        "repeat": {"until": "fails"}},
+            },
+            "wires": [{"from": "in.out", "to": "enc.in"}],
+        },
+        "steps": [
+            {"name": "until it fails, loaded on an encoder: the node's error, nothing runs",
+             "request": {"node": "enc"},
+             "expect": {"outcome": "error", "error": "engine.errors.repeatNeverFails",
+                        "errorNode": "enc", "status": {"enc": "error"}, "totalRuns": 0}},
+            {"name": "N times, 2", "edit": {"setRepeat": {"node": "enc", "repeat": {"until": "count", "max": 2}}}},
+            {"name": "two passes",
+             "request": {"node": "enc"},
+             "expect": {"outcome": "value", "out": {"text": two[1].decode()}, "runs": {"enc": 2},
+                        "repeat": {"enc": facts_of(two, 2, "count")}}},
+            {"name": "until it fails, asked by an edit: refused",
+             "edit": {"setRepeat": {"node": "enc", "repeat": {"until": "fails"}}},
+             "expect": {"refused": "engine.errors.repeatNeverFails"}},
+            {"name": "64 times, at most 1000 bytes a pass",
+             "edit": {"setRepeat": {"node": "enc", "repeat": {"until": "count", "max": 64, "maxSize": 1000}}}},
+            {"name": "the size limit: the last pass under it, cut",
+             "request": {"node": "enc"},
+             "expect": {"outcome": "value", "out": {"text": small[-1].decode()}, "status": {"enc": "cut"},
+                        "cut": {"limit": "passSize", "value": "1000"},
+                        "repeat": {"enc": {"passes": len(small) + 1, "last": len(small), "output": len(small),
+                                           "stop": "size",
+                                           "list": [{"size": len(p), "head": p[:16].hex()} for p in small]}}}},
+            {"name": "Run with 10x: 10000 bytes",
+             "edit": {"setRepeat": {"node": "enc", "repeat": {"until": "count", "max": 64, "maxSize": 10000}}}},
+            {"name": "further: the passes under 1000 bytes from the cache, then on",
+             "request": {"node": "enc"},
+             "expect": {"outcome": "value", "out": {"sha256": hashlib.sha256(big[-1]).hexdigest()},
+                        "cut": {"limit": "passSize", "value": "10000"},
+                        "repeat": {"enc": {"passes": len(big) + 1, "last": len(big), "stop": "size"}}}},
+        ],
+    }
+
+
 SCENARIOS = {
+    "repeat-limits": scenario_limits,
     "repeat-base64": scenario_base64,
     "repeat-modes": scenario_modes,
     "repeat-cancel": scenario_cancel,

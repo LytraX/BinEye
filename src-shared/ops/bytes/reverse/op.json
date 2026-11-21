@@ -15,5 +15,6 @@
   "seekable": true,
   "outputSize": { "same": true, "exact": true },
   "engines": { "native": true, "wasm": true },
+  "failsOnInput": false,
   "purity": "pure"
 }

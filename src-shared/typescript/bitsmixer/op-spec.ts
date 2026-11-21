@@ -223,6 +223,14 @@ export const opSpecSchema = z.strictObject({
   }),
   purity: z.enum(['pure', 'seeded', 'effect']),
   notes: z.array(noteSchema).optional(),
+  /**
+   * Some inputs give an error (task 123 fix 1): a decoder, a parser, an unpad. Repeat offers
+   * *until it fails* only on these; an op that accepts any input (an encoder, XOR, Reverse) never
+   * stops that way
+   */
+  failsOnInput: z.boolean(),
+  /** The parameter that decides how often it fails (Base64 decode's Strict), for the hint */
+  failsWith: z.string().regex(ID).optional(),
   /** Bypass (bitsmixer-nodes.md 2.10): the input passed to the output unchanged */
   passThrough: z.strictObject({ from: z.string().regex(ID), to: z.string().regex(ID) }).optional(),
   /** The external library the op uses */

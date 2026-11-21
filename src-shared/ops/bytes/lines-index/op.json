@@ -24,5 +24,6 @@
   "limits": { "maxInput": null },
   "engines": { "native": true, "wasm": true },
   "purity": "pure",
+  "failsOnInput": false,
   "notes": []
 }

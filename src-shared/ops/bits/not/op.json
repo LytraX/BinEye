@@ -36,5 +36,6 @@
     "wasm": true
   },
   "purity": "pure",
+  "failsOnInput": false,
   "notes": []
 }

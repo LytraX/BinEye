@@ -110,7 +110,8 @@ struct RepeatJob {
     RunPtr input;                          // pass 1's main input
     std::vector<RunPtr> prev, cur, chosen; // the pass before's outputs, this pass's, `pass`'s
     std::chrono::steady_clock::time_point started;
-    RepeatStatus facts; // so far
+    RepeatStatus facts;      // so far
+    uint64_t knownLimit = 0; // the size limit a run before used (the chain's memo), else 0
 };
 
 struct Job {
@@ -253,6 +254,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
     struct ChainMemo {
         RepeatStatus facts;
         bool cut = false;
+        uint64_t sizeLimit = 0; // the size limit it ran under (fix 1)
     };
     std::unordered_map<ValueKey, ChainMemo, ValueKeyHash> chains;
     std::map<NodeId, ValueKey> baseKeys;
@@ -306,6 +308,15 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                     // A graph loaded repeating an op that can't (task 123): no value, and why
                     if (why) {
                         *why = {"engine.errors.repeatNoPair",
+                                {{"node", node}, {"op", n->spec->id}},
+                                node};
+                    }
+                    return false;
+                }
+                if (n->repeat && !neverFailsOk(*n)) {
+                    // `until: fails` on an op that never fails (fix 1): it would run to its limit
+                    if (why) {
+                        *why = {"engine.errors.repeatNeverFails",
                                 {{"node", node}, {"op", n->spec->id}},
                                 node};
                     }
@@ -376,7 +387,13 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
     static bool repeating(const Node& n) {
         int from, to;
         return n.kind == Node::Kind::Op && n.spec && !n.bypass && n.repeat &&
-               n.spec->repeatPair(from, to);
+               n.spec->repeatPair(from, to) && neverFailsOk(n);
+    }
+
+    // `until: fails` needs an op some inputs fail (task 123 fix 1)
+    static bool neverFailsOk(const Node& n) {
+        return !n.repeat || n.repeat->until != RepeatMode::Until::Fails || !n.spec ||
+               n.spec->failsOnInput;
     }
 
     // A node's run key: its op's, or, for a repeating node, its passes' recipe (task 123): the
@@ -391,7 +408,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             KeyHasher h;
             h.add(std::string("bm.repeat")).add(k);
             h.add(std::string(repeatUntilName(m.until))).add(m.max).add(uint64_t{m.text});
-            h.add(m.pass);
+            h.add(m.pass).add(m.maxSize);
             k = h.finish();
         }
         runKeys[id] = k;
@@ -896,11 +913,20 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                 for (auto& r : rr.cur) {
                     if (r->failed) return passFailed(j, r->failure);
                 }
+                // The size limit (fix 1): a pass after the first past it isn't kept, and one being
+                // made stops there, not at its end
+                if (rr.pass > 1 && rr.cur[to]->produced.size() > sizeLimit(rr)) {
+                    if (auto pj = rr.cur[to]->job) cancelJob(pj);
+                    rr.facts.passes = rr.pass;
+                    return finishRepeat(j, rr.prev, rr.pass - 1, "size", true);
+                }
                 for (auto& r : rr.cur) {
                     if (r->complete) continue;
                     raiseWant(r, kAll, j.priority);
                     j.waitingOn = r;
-                    j.waitingMain = false;
+                    // The pass's output, chunk by chunk, so the size limit is seen as it's crossed
+                    j.waitingMain = rr.pass > 1 && r == rr.cur[to];
+                    j.fed = r->produced.size();
                     r->waiters.push_back(jobOf(j));
                     return StepResult::Waiting;
                 }
@@ -957,11 +983,21 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         return StepResult::Ready;
     }
 
+    // The size limit (task 123 fix 1): the mode's, or the larger of 64 MiB and 4 times pass 1's
+    // input
+    static uint64_t sizeLimit(const RepeatJob& rr) {
+        if (rr.mode.maxSize) return rr.mode.maxSize;
+        if (rr.knownLimit) return rr.knownLimit;
+        uint64_t in = rr.input && rr.input->complete ? rr.input->produced.size() : 0;
+        return std::max<uint64_t>(kRepeatDefaultSize, in > UINT64_MAX / 4 ? UINT64_MAX : in * 4);
+    }
+
     // The chain's key: the op's own (pass 1's) with the stop rules, without `pass`
     ValueKey chainKey(const NodeId& id, const RepeatMode& m) {
         KeyHasher h;
         h.add(std::string("bm.repeat.chain")).add(baseRunKey(id));
         h.add(std::string(repeatUntilName(m.until))).add(m.max).add(uint64_t{m.text});
+        h.add(m.maxSize);
         return h.finish();
     }
 
@@ -997,6 +1033,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         counts[head.runKey].hits++;
         rr.facts = known;
         rr.chosen = outs;
+        rr.knownLimit = memo->second.sizeLimit;
         return finishRepeat(j, outs, known.last, known.stop, memo->second.cut);
     }
 
@@ -1018,11 +1055,14 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             value = std::to_string(rr.mode.max);
         } else if (stop == "time") {
             value = std::to_string(head.limits.timeMs);
+        } else if (stop == "size") {
+            limit = "passSize";
+            value = std::to_string(sizeLimit(rr));
         } else if (cut) {
             value = last[static_cast<size_t>(rr.to)]->cutValue;
         }
         repeatFacts[head.runKey] = f;
-        chains[chainKey(head.node, rr.mode)] = {f, cut};
+        chains[chainKey(head.node, rr.mode)] = {f, cut, sizeLimit(rr)};
         head.main.reset();
         for (size_t p = 0; p < head.outs.size(); ++p) {
             const RunPtr& r = head.outs[p];
@@ -2374,6 +2414,13 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                 // Loaded repeating an op that can't (task 123): the node's error
                 s.state = NodeState::Error;
                 s.errorKey = "engine.errors.repeatNoPair";
+                s.errorValues = {{"node", id}, {"op", n->spec->id}};
+                s.errorNode = id;
+                return s;
+            }
+            if (!neverFailsOk(*n)) {
+                s.state = NodeState::Error;
+                s.errorKey = "engine.errors.repeatNeverFails";
                 s.errorValues = {{"node", id}, {"op", n->spec->id}};
                 s.errorNode = id;
                 return s;

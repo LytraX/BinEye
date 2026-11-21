@@ -35,6 +35,8 @@
   "outputSize": { "unknown": true },
   "limits": { "maxInput": null },
   "engines": { "native": true, "wasm": true },
+  "failsOnInput": true,
+  "failsWith": "unencodable",
   "purity": "pure",
   "notes": []
 }

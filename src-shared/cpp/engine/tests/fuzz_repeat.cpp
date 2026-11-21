@@ -166,7 +166,11 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
         e.nodeId = "x";
         m.pass = m.pass == 0 ? 1 : 0;
         e.repeat = m;
-        ev.edit(e);
+        try {
+            ev.edit(e);
+        } catch (const OpError&) {
+            return 0; // `until: fails` on an op that never fails (task 123 fix 1)
+        }
         runOnce(ev, exec);
     }
     return 0;

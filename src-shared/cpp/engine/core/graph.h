@@ -69,11 +69,17 @@ struct RepeatMode {
     uint64_t max = 64; // the pass limit; reaching it under fails or same is a limit
     bool text = false; // also stop before a pass whose output isn't readable text
     uint64_t pass = 0; // the pass the node gives: 0 for the last, else a number from 1
+    // The largest pass kept (task 123 fix 1), in bytes; 0: the default, the larger of 64 MiB and
+    // 4 times pass 1's input. A pass past it ends the run on the pass before, cut at `passSize`
+    uint64_t maxSize = 0;
     bool operator==(const RepeatMode& o) const {
-        return until == o.until && max == o.max && text == o.text && pass == o.pass;
+        return until == o.until && max == o.max && text == o.text && pass == o.pass &&
+               maxSize == o.maxSize;
     }
 };
-inline constexpr uint64_t kRepeatMaxPasses = 1000000; // the largest `max` a graph may ask for
+inline constexpr uint64_t kRepeatMaxPasses = 1000000;       // the largest `max` a graph may ask for
+inline constexpr uint64_t kRepeatDefaultSize = 64ull << 20; // the size limit's floor (fix 1)
+inline constexpr uint64_t kRepeatSizeLimit = 1ull << 50;    // the largest `maxSize` a graph may ask
 const char* repeatUntilName(RepeatMode::Until u);
 
 struct Node {
@@ -169,7 +175,8 @@ private:
     // A bypassed chip is refused; so is a bypass without a pair when `strict` (the setBypass edit)
     void checkBypass(const Node& n, bool strict) const;
     // The same for repeat (task 123): a repeating chip is refused; so is setRepeat on for an op
-    // that can't repeat when `strict`. Loaded, such a node fails with repeatNoPair.
+    // that can't repeat when `strict`, and (fix 1) `until: fails` on an op that never fails.
+    // Loaded, such a node fails with repeatNoPair or repeatNeverFails.
     void checkRepeat(const Node& n, bool strict) const;
     void checkWire(const Wire& w) const;
     bool reaches(const NodeId& from, const NodeId& to) const; // a path from -> ... -> to

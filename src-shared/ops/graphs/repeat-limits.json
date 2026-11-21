@@ -1,0 +1,245 @@
+{
+  "source": "made (task 123 fix 1): repeat on an op that never fails (Base64 encode, failsOnInput false) and the size limit of a pass; expected values from scripts/bitsmixer/repeat-oracle.py (Python's base64.b64encode)",
+  "graph": {
+    "nodes": {
+      "in": {
+        "type": "input",
+        "value": {
+          "text": "hello"
+        }
+      },
+      "enc": {
+        "type": "op",
+        "op": "encode.base64.encode",
+        "opVersion": 2,
+        "repeat": {
+          "until": "fails"
+        }
+      }
+    },
+    "wires": [
+      {
+        "from": "in.out",
+        "to": "enc.in"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "name": "until it fails, loaded on an encoder: the node's error, nothing runs",
+      "request": {
+        "node": "enc"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.repeatNeverFails",
+        "errorNode": "enc",
+        "status": {
+          "enc": "error"
+        },
+        "totalRuns": 0
+      }
+    },
+    {
+      "name": "N times, 2",
+      "edit": {
+        "setRepeat": {
+          "node": "enc",
+          "repeat": {
+            "until": "count",
+            "max": 2
+          }
+        }
+      }
+    },
+    {
+      "name": "two passes",
+      "request": {
+        "node": "enc"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "YUdWc2JHOD0="
+        },
+        "runs": {
+          "enc": 2
+        },
+        "repeat": {
+          "enc": {
+            "passes": 2,
+            "last": 2,
+            "output": 2,
+            "stop": "count",
+            "list": [
+              {
+                "size": 8,
+                "head": "614756736247383d"
+              },
+              {
+                "size": 12,
+                "head": "5955645763324a484f44303d"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "until it fails, asked by an edit: refused",
+      "edit": {
+        "setRepeat": {
+          "node": "enc",
+          "repeat": {
+            "until": "fails"
+          }
+        }
+      },
+      "expect": {
+        "refused": "engine.errors.repeatNeverFails"
+      }
+    },
+    {
+      "name": "64 times, at most 1000 bytes a pass",
+      "edit": {
+        "setRepeat": {
+          "node": "enc",
+          "repeat": {
+            "until": "count",
+            "max": 64,
+            "maxSize": 1000
+          }
+        }
+      }
+    },
+    {
+      "name": "the size limit: the last pass under it, cut",
+      "request": {
+        "node": "enc"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "Vm0wd2QyUXlVWGxWV0d4V1YwZDRWMVl3WkRSWFJteFZVMjA1VjAxV2JETlhhMk0xVmpGYWMySkVUbGhoTWsweFdWZDRTMk14WkhGUmJGWlhZa2hDVVZacVFtRlpWMDE1VTJ0V1ZXSkhhRzlVVmxaM1ZsWmFkR05GWkZSTmF6RTFWVEowVjFaWFNraGhSemxWVmpOT00xcFZXbUZqVmtaMFVteHdWMDFFUlRGV1ZFb3dWakZhV0ZOcmFHaFNlbXhXVm0xNFlVMHhXbk5YYlVaclVqQTFSMXBGV2xOVWJGcFlaSHBHVjFaRmIzZFdha1poVjBaT2NtRkhhRk5sYlhoWFZtMHhORmxWTUhoWGJrNVlZbFZhY2xWcVFURlNNV1J5VjI1a1YwMUVSbGRaTUZaM1ZqSktWVkpZWkZwV1JWcHlWVEJhVDJOc2NFaGpSazVYVWpOb2IxWnRNWGRVTVZWNFUxaG9hbEpzY0ZsWmJGWmhZMnhXYzFWclpGZGlSbkJaV2xWb2ExWXdNVVZTYTFwV1lrWktSRlpxUVhoa1ZsWjFWMnhrYUdFelFrbFdiWEJIVkRKU1YxWnVUbGhpVjNoVVZGY3hiMWRHV25STlZFSlhUVmQ0V0ZaWGRHdFhSMFY1Vld4c1dtSkdXbWhaTVZwVFZqRmtkVnBGTlZOaVJtOTNWMnhXYTAxR1dsaFRhMlJxVWtWYVYxWnFUbTlrYkZweFVtdDBhazFyTlVoWlZWcHJZVWRGZWxGcmJGZFdSVXBvVjFaa1UxWXhUblZVYkZKcFVqRktWVlpHVWtKa01ERlNVRlF3UFE9PQ=="
+        },
+        "status": {
+          "enc": "cut"
+        },
+        "cut": {
+          "limit": "passSize",
+          "value": "1000"
+        },
+        "repeat": {
+          "enc": {
+            "passes": 17,
+            "last": 16,
+            "output": 16,
+            "stop": "size",
+            "list": [
+              {
+                "size": 8,
+                "head": "614756736247383d"
+              },
+              {
+                "size": 12,
+                "head": "5955645763324a484f44303d"
+              },
+              {
+                "size": 16,
+                "head": "5756566b56324d79536b685052444139"
+              },
+              {
+                "size": 24,
+                "head": "56315a576131597954586c5461326851"
+              },
+              {
+                "size": 32,
+                "head": "566a46615632457857586c5557477855"
+              },
+              {
+                "size": 44,
+                "head": "566d7047595659795258685857477856"
+              },
+              {
+                "size": 60,
+                "head": "566d317752316c5757586c5357476859"
+              },
+              {
+                "size": 80,
+                "head": "566d3078643149786246645857477854"
+              },
+              {
+                "size": 108,
+                "head": "566d30776547517853586869526d5259"
+              },
+              {
+                "size": 144,
+                "head": "566d3077643256485558685457476870"
+              },
+              {
+                "size": 192,
+                "head": "566d307764325179566b685657476855"
+              },
+              {
+                "size": 256,
+                "head": "566d30776432517955586c5761326857"
+              },
+              {
+                "size": 344,
+                "head": "566d30776432517955586c5657477858"
+              },
+              {
+                "size": 460,
+                "head": "566d30776432517955586c5657477857"
+              },
+              {
+                "size": 616,
+                "head": "566d30776432517955586c5657477857"
+              },
+              {
+                "size": 824,
+                "head": "566d30776432517955586c5657477857"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Run with 10x: 10000 bytes",
+      "edit": {
+        "setRepeat": {
+          "node": "enc",
+          "repeat": {
+            "until": "count",
+            "max": 64,
+            "maxSize": 10000
+          }
+        }
+      }
+    },
+    {
+      "name": "further: the passes under 1000 bytes from the cache, then on",
+      "request": {
+        "node": "enc"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "sha256": "60f88678596555e59ea07133de98ee1dbfd623a31afb63f747d7538fc84bbae6"
+        },
+        "cut": {
+          "limit": "passSize",
+          "value": "10000"
+        },
+        "repeat": {
+          "enc": {
+            "passes": 25,
+            "last": 24,
+            "stop": "size"
+          }
+        }
+      }
+    }
+  ]
+}

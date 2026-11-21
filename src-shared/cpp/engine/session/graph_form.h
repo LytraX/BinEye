@@ -15,7 +15,8 @@
 //   left out keeps the spec's default (bitsmixer-nodes.md 2.7).
 // - A wire's chip is a converter on the wire (1.2): an op node of its own, marked chip.
 // - repeat (task 123): { "until": "fails" | "same" | "count", "max": n, "text": bool,
-//   "pass": "last" | n }, each optional (fails, 64, false, last); null or absent: off.
+//   "pass": "last" | n, "maxSize": bytes }, each optional (fails, 64, false, last, the default
+//   size limit: task 123 fix 1); null or absent: off.
 // - Edits: { "setParam": { node, param, value } }, { "resetParam": { node, param } },
 //   { "connect": { from, to } }, { "disconnect": { to } }, { "addNode": { id, ...node, wires } },
 //   { "removeNode": id }, { "setBypass": { node, bypass } }, { "setLimits": { node, limits } },

@@ -63,6 +63,7 @@
     "native": true,
     "wasm": true
   },
+  "failsOnInput": false,
   "purity": "pure",
   "notes": []
 }

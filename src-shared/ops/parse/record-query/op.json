@@ -64,6 +64,7 @@
     "native": true,
     "wasm": true
   },
+  "failsOnInput": false,
   "purity": "pure",
   "passThrough": {
     "from": "in",

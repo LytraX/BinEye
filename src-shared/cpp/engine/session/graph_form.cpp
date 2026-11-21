@@ -123,7 +123,8 @@ RawParam readRawParam(const json& v) {
 RepeatMode readRepeat(const json& v) {
     if (!v.is_object()) throw FormError("repeat must be an object or null");
     for (auto& [name, value] : v.items()) {
-        if (name != "until" && name != "max" && name != "text" && name != "pass")
+        if (name != "until" && name != "max" && name != "text" && name != "pass" &&
+            name != "maxSize")
             throw FormError("repeat has no " + name);
         (void)value;
     }
@@ -149,6 +150,12 @@ RepeatMode readRepeat(const json& v) {
         return x.get<uint64_t>();
     };
     if (v.contains("max")) r.max = count(v["max"], "max");
+    if (v.contains("maxSize")) {
+        const json& x = v["maxSize"];
+        if (!x.is_number_integer() || x.get<int64_t>() < 1 || x.get<uint64_t>() > kRepeatSizeLimit)
+            throw FormError("repeat: maxSize is a whole number of bytes, from 1");
+        r.maxSize = x.get<uint64_t>();
+    }
     if (v.contains("text")) {
         if (!v["text"].is_boolean()) throw FormError("repeat: text must be a bool");
         r.text = v["text"].get<bool>();

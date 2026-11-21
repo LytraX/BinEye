@@ -113,6 +113,35 @@ describe('BitsMixer ops', () => {
     }
   });
 
+  // Repeat's *until it fails* (task 123 fix 1): every op declares whether some inputs fail it, the
+  // repeatable ones listed here so a new op's answer is a choice; `failsWith` names a parameter
+  it('knows which repeatable ops fail on some inputs', () => {
+    const FAILS = [
+      'bytes.pad.unpad',
+      'bytes.range.slice',
+      'cipher.aes.cbc-decrypt',
+      'encode.base32.decode',
+      'encode.base58.decode',
+      'encode.base64.decode',
+      'encode.hex.decode',
+      'encode.qp.decode',
+      'encode.url.decode',
+      'parse.path.record',
+    ];
+    const found = ops
+      .filter(({ spec }) => isBypassPair(repeatPair(spec)) && spec.failsOnInput)
+      .map(({ spec }) => spec.id)
+      .sort();
+    expect(found).toEqual([...FAILS].sort());
+    for (const { spec } of ops) {
+      expect(typeof spec.failsOnInput).toBe('boolean');
+      if (spec.failsWith) {
+        expect(spec.failsOnInput).toBe(true);
+        expect(spec.params.some(p => p.id === spec.failsWith)).toBe(true);
+      }
+    }
+  });
+
   // Repeat (task 123): the ops with a bypass pair, when they're pure; every such op is pure today
   it('repeats the ops with a bypass pair', () => {
     for (const { spec } of ops) {

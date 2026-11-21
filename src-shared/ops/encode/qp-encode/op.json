@@ -22,6 +22,7 @@
   "outputSize": { "ratio": [4, 1], "exact": false },
   "limits": { "maxInput": null, "outputBudget": { "ratio": 4 } },
   "engines": { "native": true, "wasm": true },
+  "failsOnInput": false,
   "purity": "pure",
   "notes": []
 }

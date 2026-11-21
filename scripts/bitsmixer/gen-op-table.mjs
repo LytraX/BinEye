@@ -235,6 +235,7 @@ for (const { rel, spec, texts } of ops) {
     table += `        s.outputBudgetAbsolute = ${lim.outputBudget.absolute};\n`;
   table += `        s.native = ${spec.engines.native};\n        s.wasm = ${spec.engines.wasm};\n`;
   table += `        s.purity = Purity::${PURITY[spec.purity]};\n`;
+  table += `        s.failsOnInput = ${spec.failsOnInput ? 'true' : 'false'};\n`;
   table += `        s.errors = {${errors.map(str).join(', ')}};\n`;
   table += `        s.make = &ops::${ns}::make;\n        t.push_back(std::move(s));\n    }\n`;
 }

@@ -107,6 +107,8 @@ struct OpSpec {
     int64_t outputBudgetAbsolute = -1; // -1: none
     bool native = true, wasm = true;
     Purity purity = Purity::Pure;
+    // Some inputs give an error (task 123 fix 1): repeat's `until: fails` is refused without it
+    bool failsOnInput = false;
     std::vector<std::string> errors; // the op's own error names (texts.en.json)
     std::unique_ptr<Op> (*make)() = nullptr;
 

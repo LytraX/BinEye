@@ -116,6 +116,9 @@ void Graph::checkRepeat(const Node& n, bool strict) const {
     if (!n.spec->repeatPair(from, to)) {
         graphError(engine_errors::repeatNoPair, {{"node", n.id}, {"op", n.spec->id}});
     }
+    if (n.repeat->until == RepeatMode::Until::Fails && !n.spec->failsOnInput) {
+        graphError(engine_errors::repeatNeverFails, {{"node", n.id}, {"op", n.spec->id}});
+    }
 }
 
 void Graph::checkWire(const Wire& w) const {

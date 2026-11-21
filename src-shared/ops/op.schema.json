@@ -442,6 +442,8 @@
         "additionalProperties": false
       }
     },
+    "failsOnInput": { "type": "boolean" },
+    "failsWith": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9]*$" },
     "passThrough": {
       "type": "object",
       "properties": {
@@ -475,7 +477,8 @@
     "seekable",
     "outputSize",
     "engines",
-    "purity"
+    "purity",
+    "failsOnInput"
   ],
   "additionalProperties": false
 }

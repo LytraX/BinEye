@@ -32,6 +32,7 @@
   "outputSize": { "same": true, "exact": true },
   "limits": { "maxInput": null, "outputBudget": { "ratio": 1 } },
   "engines": { "native": true, "wasm": true },
+  "failsOnInput": false,
   "purity": "pure",
   "notes": []
 }
