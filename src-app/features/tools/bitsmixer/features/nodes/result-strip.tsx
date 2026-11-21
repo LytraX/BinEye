@@ -2,7 +2,8 @@
  * The result strip (bitsmixer-nodes.md 4.1): the size and the first 16 bytes of the node's value,
  * from one 64 KB window. It is what tells the user a step worked; the hex monitor is for looking
  * closer. It also says, quietly, why there's no value: no input, waiting for another node (its
- * strip dimmed, 4.5), cancelled (with Run), an error here or upstream.
+ * strip dimmed, 4.5), cancelled (with Run), an error here or upstream. A repeating node's strip
+ * says which pass it shows when it isn't the last ("pass 2 of 3", task 123).
  */
 import React, { forwardRef, memo } from 'react';
 import cc from 'classcat';
@@ -12,6 +13,7 @@ import { runtime, STRIP_BYTES } from '@/bitsmixer/engine/runtime';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { missingInput } from '@/bitsmixer/stores/ports';
+import { passNote } from '@/bitsmixer/stores/repeat';
 import { firstLine, formatSize, hexPairs } from '@/bitsmixer/utils/format';
 import { nodeTitle } from './node-look';
 import styles from './bm-node.module.scss';
@@ -111,6 +113,7 @@ const ResultStripComponent = forwardRef<HTMLDivElement, ResultStripProps>(functi
         ) : (
           <span className={styles.stripQuiet}>{t('tools.bitsmixer.strip.empty')}</span>
         )}
+        <PassNoteText facts={result.repeat} />
       </>
     );
   } else {
@@ -131,3 +134,17 @@ const ResultStripComponent = forwardRef<HTMLDivElement, ResultStripProps>(functi
 });
 
 export const ResultStrip = memo(ResultStripComponent);
+
+/** "pass 2 of 3" after a repeating node's value, when it isn't the last pass (task 123) */
+function PassNoteText({ facts }: { facts: Parameters<typeof passNote>[0] }) {
+  const { t } = useTranslation();
+  const note = passNote(facts);
+  if (!note) return null;
+  return (
+    <span className={styles.stripPass} data-bm-pass-note>
+      {note.past
+        ? t('tools.bitsmixer.repeat.pastNote', { of: note.of })
+        : t('tools.bitsmixer.repeat.passNote', { pass: note.pass, of: note.of })}
+    </span>
+  );
+}

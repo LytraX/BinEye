@@ -5,7 +5,13 @@
  */
 import i18n from 'i18next';
 import { bitsmixerTexts, opSpecs } from 'virtual:bitsmixer-ops';
-import { bypassPair, isBypassPair, type OpParam, type OpSpec } from '@shared/bitsmixer/op-spec';
+import {
+  bypassPair,
+  isBypassPair,
+  repeatPair,
+  type OpParam,
+  type OpSpec,
+} from '@shared/bitsmixer/op-spec';
 import type { BmErrorInfo, BmParam } from '@shared/bitsmixer/client/types';
 import type { TranslationKey } from '@i18n';
 
@@ -114,6 +120,17 @@ export function bypassReason(spec: OpSpec): string | null {
 }
 
 /**
+ * Why an op can't repeat (task 123): bypass's reason (it repeats on bypass's pair), or an op that
+ * isn't pure; null when it can
+ */
+export function repeatReason(spec: OpSpec): string | null {
+  const p = repeatPair(spec);
+  if (isBypassPair(p)) return null;
+  if (p.kind === 'impure') return i18n.t('tools.bitsmixer.repeat.impure');
+  return bypassReason(spec);
+}
+
+/**
  * An engine error in words, from its key and values (`BmError`'s, a status's). A value that names
  * a parameter or a port of the node's op (`{{name}}`: "key") reads as its label ("Key").
  */
@@ -123,6 +140,10 @@ export function errorText(error: BmErrorInfo, opId?: string): string {
   // A document bypasses an op that can't be (task 122): why, from the op's types, not its node id
   if (error.key === 'engine.errors.bypassNoPair' && spec) {
     return i18n.t('tools.bitsmixer.bypass.broken', { reason: bypassReason(spec) ?? '' });
+  }
+  // The same for repeat (task 123)
+  if (error.key === 'engine.errors.repeatNoPair' && spec) {
+    return i18n.t('tools.bitsmixer.repeat.broken', { reason: repeatReason(spec) ?? '' });
   }
   if (spec && typeof values.name === 'string') {
     const name = values.name;

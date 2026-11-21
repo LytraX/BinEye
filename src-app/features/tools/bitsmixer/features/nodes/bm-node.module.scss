@@ -202,6 +202,15 @@
   white-space: nowrap;
 }
 
+// A repeating node's value that isn't its last pass (task 123): "pass 2 of 3", at the end
+.stripPass {
+  flex: none;
+  margin-inline-start: auto;
+  color: var(--joy-palette-text-tertiary);
+  font-size: 0.7rem;
+  white-space: nowrap;
+}
+
 .stripError {
   color: #f87171;
   overflow: hidden;

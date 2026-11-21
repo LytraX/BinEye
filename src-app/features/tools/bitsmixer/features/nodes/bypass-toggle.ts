@@ -20,19 +20,24 @@ export function isBypassKey(e: KeyboardEvent): boolean {
   return e.code === 'KeyB' && e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey;
 }
 
-/** The quiet notice after a toggle that skipped nodes: how many, until it fades */
+/**
+ * The quiet notice after a toggle that skipped nodes: how many, and what they can't do (bypass,
+ * or repeat: task 123), until it fades
+ */
 interface BypassNoticeState {
   skipped: number;
+  what: 'bypass' | 'repeat';
   /** Counts the notices, so the same count shown again restarts its timer */
   seq: number;
-  show(skipped: number): void;
+  show(skipped: number, what?: 'bypass' | 'repeat'): void;
   hide(): void;
 }
 
 export const useBypassNotice = create<BypassNoticeState>()(set => ({
   skipped: 0,
+  what: 'bypass',
   seq: 0,
-  show: skipped => set(s => ({ skipped, seq: s.seq + 1 })),
+  show: (skipped, what = 'bypass') => set(s => ({ skipped, what, seq: s.seq + 1 })),
   hide: () => set({ skipped: 0 }),
 }));
 

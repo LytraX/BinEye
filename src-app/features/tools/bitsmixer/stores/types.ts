@@ -33,8 +33,25 @@ export interface OpNode {
    * main output unchanged; its parameters are kept for when it's turned on. Absent: off
    */
   bypass?: boolean;
+  /**
+   * Repeat (task 123; bitsmixer-nodes.md 2.7): the op runs again on its own output, its pair's
+   * output feeding its pair's input, until a pass fails, nothing changes, or N times. Saved in the
+   * document; bypass wins. Absent: off
+   */
+  repeat?: RepeatMode;
   /** Fields this build doesn't know, written back as they were */
   extra?: Record<string, unknown>;
+}
+
+/** A node's repeat (stores/repeat.ts): every field filled in, as the manifest writes it */
+export interface RepeatMode {
+  until: 'fails' | 'same' | 'count';
+  /** The pass limit (2.7: 64) */
+  max: number;
+  /** Also stop before a pass whose output isn't readable text */
+  text: boolean;
+  /** The pass the node gives: the last, or a number from 1 (stepping back without rewiring) */
+  pass: 'last' | number;
 }
 
 export interface FileNode {

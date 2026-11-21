@@ -7,7 +7,7 @@
  * a right-click on the header); a bypassed node is dimmed, its header muted, with what the node
  * draws across itself (the pass-through line) under its rows.
  */
-import React, { ReactNode, useState } from 'react';
+import React, { ReactNode, useRef, useState } from 'react';
 import cc from 'classcat';
 import { themeColor } from '@shared/theme/theme';
 import { NodeShell } from '@features/node-canvas/nodes/node-shell';
@@ -21,6 +21,7 @@ import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { NodeStatus, ProgressBar } from './status/node-status';
 import { SourceStatus } from './status/source-status';
 import { NodeMenu, type NodeMenuAt } from './node-menu';
+import { RepeatPopover } from './repeat-popover';
 import styles from './bm-node.module.scss';
 
 const NODE_BACKGROUND = themeColor('tools.bitsmixer.nodes.background');
@@ -88,6 +89,9 @@ export function BmNodeFrame({
 }: BmNodeFrameProps) {
   const selected = useSheetStore(s => s.selected.includes(node.id));
   const [menuAt, setMenuAt] = useState<NodeMenuAt | null>(null);
+  // The Repeat popover (task 123): the nodes it changes, by this node's header
+  const [repeatFor, setRepeatFor] = useState<string[] | null>(null);
+  const headerRef = useRef<HTMLDivElement>(null);
   return (
     <NodeShell
       node={node}
@@ -108,6 +112,7 @@ export function BmNodeFrame({
     >
       {/* A right-click on the header opens the node's menu (contents: no box of its own) */}
       <div
+        ref={headerRef}
         className={styles.headerHit}
         data-bm-node-header={node.id}
         onContextMenu={
@@ -136,7 +141,22 @@ export function BmNodeFrame({
           <ProgressBar nodeId={node.id} />
         </NodeHeader>
       </div>
-      {menu && <NodeMenu nodeId={node.id} at={menuAt} onClose={() => setMenuAt(null)} />}
+      {menu && (
+        <NodeMenu
+          nodeId={node.id}
+          at={menuAt}
+          onClose={() => setMenuAt(null)}
+          onRepeat={ids => setRepeatFor(ids.includes(node.id) ? ids : null)}
+        />
+      )}
+      {repeatFor && (
+        <RepeatPopover
+          nodeId={node.id}
+          ids={repeatFor}
+          anchorEl={(headerRef.current?.firstElementChild as HTMLElement | null) ?? null}
+          onClose={() => setRepeatFor(null)}
+        />
+      )}
       <BaseNode
         nodeId={node.id}
         spacePressed={spacePressed}

@@ -77,6 +77,8 @@ export default {
       turnOn: 'Turn on',
       bypassSelected: 'Bypass the {{count}} selected',
       turnOnSelected: 'Turn on the {{count}} selected',
+      repeat: 'Repeat…',
+      repeatSelected: 'Repeat the {{count}} selected…',
     },
     unknownOp: 'This version of BinEye doesn’t know {{op}}',
     file: {
@@ -302,6 +304,61 @@ export default {
     // A document bypasses a node whose op can't be (a hand edit, a later spec)
     broken: 'Bypassed, but it can’t be ({{reason}}): it gives no value until it’s turned on',
   },
+  // Repeat (task 123; bitsmixer-nodes.md 2.7): the op runs again on its own output
+  repeat: {
+    // Why an op can't repeat, in its greyed menu item: bypass's reasons, or this one
+    impure: 'its output changes from run to run',
+    // A document repeats a node whose op can't (a hand edit, a later spec)
+    broken: 'Repeats, but it can’t ({{reason}}): it gives no value until repeat is off',
+    skipped_one: '1 node skipped: it can’t repeat',
+    skipped_other: '{{count}} nodes skipped: they can’t repeat',
+    // The popover by the node
+    title: 'Repeat',
+    until: 'Until',
+    untilFails: 'It fails',
+    untilSame: 'Nothing changes',
+    untilCount: 'N times',
+    untilFailsHint: 'Again until a pass gives an error: the last good pass is the output',
+    untilSameHint: 'Again until a pass gives back what it was given',
+    untilCountHint: 'Exactly Max passes',
+    max: 'Max',
+    maxHint: 'The most passes. Reaching it stops the run, with the last pass kept',
+    maxCheck: 'A whole number from 1 to {{max}}',
+    text: 'Stop at readable text',
+    textHint:
+      'Also stop before a pass whose output isn’t readable text (UTF-8, no control characters but tab and line breaks). Plain words can be valid Base64, so a decode can go one pass too far',
+    remove: 'Remove repeat',
+    // The header's badge
+    badge: '×{{count}}',
+    badgeIdle: '×',
+    badgeHint: 'Repeats: click for its passes',
+    // The result strip, when the node gives another pass than the last
+    passNote: 'pass {{pass}} of {{of}}',
+    pastNote: 'pass {{of}} of {{of}}: no pass after it',
+    // The status popover
+    running: '{{node}}: pass {{pass}}',
+    runningOf: '{{node}}: pass {{pass}}, {{done}} of {{total}}',
+    stop: {
+      fails: 'Pass {{pass}} failed, so pass {{last}} is the last: {{error}}',
+      same: 'Pass {{pass}} changed nothing, so pass {{last}} is the last',
+      text: 'Pass {{pass}} isn’t readable text, so pass {{last}} is the last',
+      textFirst: 'Pass 1 isn’t readable text: it’s given as it is',
+      sameFirst: 'Pass 1 changed nothing',
+      count: '{{last}} passes, as set',
+      time: 'Stopped at the time limit after {{last}} passes',
+      error: 'Pass {{pass}} failed: {{error}}',
+      other: 'Stopped after {{last}} passes',
+    },
+    limit: 'Stopped at {{max}} passes, this node’s limit: it gives the last of them',
+    raise: 'Run with 10×',
+    pass: 'Pass {{n}}',
+    notUsed: 'not used',
+    last: 'Last',
+    lastHint: 'Give the last pass again, whichever it is',
+    passHint: 'Give this pass',
+    more_one: '1 more pass',
+    more_other: '{{count}} more passes',
+  },
   // The result strip (4.1): the size and the first bytes
   strip: {
     noInput: 'no input',
@@ -339,6 +396,7 @@ export default {
     noInput: 'Nothing is connected to {{port}}',
     bypassed: 'Bypassed: its input passes through unchanged',
     turnOn: 'Turn on',
+    turnOff: 'Turn off',
     // A parameter's field holds a text its check refuses (task 118 fix 1): what the output uses
     draft:
       '{{param}}: {{problem}}. Until it’s right, the output uses the last one that was: {{value}}',

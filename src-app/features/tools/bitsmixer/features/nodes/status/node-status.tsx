@@ -8,6 +8,9 @@
  *   every state, one line each, with its actions.
  * - Running shows after 300 ms: the ring with the progress, × on hover to cancel, and the run's
  *   line (with the time left after 1 s) as its hover text.
+ * - A repeating node (task 123) has a quiet badge before the icon, "×3" (its passes, the one under
+ *   way while it runs), which opens the same popover: the passes, why they stopped, a pass to
+ *   give, *Last*; at the pass limit, *Run with 10×*.
  */
 import React, { memo, useEffect, useMemo, useRef, useState } from 'react';
 import cc from 'classcat';
@@ -24,11 +27,16 @@ import { useParamDrafts } from '@/bitsmixer/stores/param-drafts';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { missingInput } from '@/bitsmixer/stores/ports';
 import { passingPair } from '@/bitsmixer/stores/bypass';
+import { REPEAT_MAX_LIMIT, repeating } from '@/bitsmixer/stores/repeat';
+import type { BmRepeatFacts } from '@shared/bitsmixer/client/types';
 import { alphabetName } from '@shared/bitsmixer/alphabet';
 import { formatSize } from '@/bitsmixer/utils/format';
 import { ProgressRing, StatusGlyph } from './status-glyphs';
+import { RepeatPasses } from './repeat-passes';
 import {
   iconState,
+  offersRaise,
+  offersRepeatOff,
   offersTurnOn,
   secondsLeft,
   SPEED_NOTES,
@@ -76,6 +84,7 @@ function useNodeStates(nodeId: string, spec: OpSpec | undefined) {
   const hideSpeedNotes = useSheetStore(s => s.hideSpeedNotes);
   const missing = useSheetStore(s => missingInput(s, nodeId));
   const bypassed = useSheetStore(s => passingPair(s.nodes.find(n => n.id === nodeId)) !== null);
+  const repeats = useSheetStore(s => repeating(s.nodes.find(n => n.id === nodeId)));
   const drafts = useParamDraftsOf(nodeId, spec);
   const now = useRunClock(since);
   // A fused run's nodes take turns at "running": the node stays in its run between its turns
@@ -101,8 +110,20 @@ function useNodeStates(nodeId: string, spec: OpSpec | undefined) {
         missingInput: missing,
         drafts,
         bypassed,
+        repeats,
       }),
-    [nodeId, shownStatus, result, spec, spilledBytes, hideSpeedNotes, missing, drafts, bypassed]
+    [
+      nodeId,
+      shownStatus,
+      result,
+      spec,
+      spilledBytes,
+      hideSpeedNotes,
+      missing,
+      drafts,
+      bypassed,
+      repeats,
+    ]
   );
   const runningShown = since !== undefined && now - since >= RUNNING_DELAY_MS;
   const shown = runningShown ? states : states.filter(s => s.kind !== 'running');
@@ -193,6 +214,18 @@ export function stateLine(
     case 'running': {
       const done = state.done ?? 0;
       const total = state.total ?? 0;
+      // A repeat: the pass under way, with that pass's progress (task 123)
+      if (state.repeat) {
+        const pass = state.repeat.passes || 1;
+        return total > 0
+          ? t('tools.bitsmixer.repeat.runningOf', {
+              node: title,
+              pass,
+              done: formatSize(done),
+              total: formatSize(total),
+            })
+          : t('tools.bitsmixer.repeat.running', { node: title, pass });
+      }
       if (!(total > 0)) return t('tools.bitsmixer.status.runningUnknown', { node: title });
       const left = secondsLeft(done, total, elapsedMs);
       const values = { node: title, done: formatSize(done), total: formatSize(total) };
@@ -202,7 +235,12 @@ export function stateLine(
     }
     case 'inputError':
     case 'limitError':
+      if (state.cut?.limit === 'passes') {
+        return t('tools.bitsmixer.repeat.limit', { max: Number(state.cut.value).toLocaleString() });
+      }
       return state.error ? errorText({ ...state.error, node: nodeId }, opId) : '';
+    case 'repeat':
+      return state.repeat ? stopLine(t, state.repeat, nodeId, opId) : '';
     case 'noInput':
       if (state.port) {
         return t('tools.bitsmixer.status.noInput', {
@@ -232,6 +270,48 @@ export function stateLine(
   }
 }
 
+/** Why a repeat stopped, in words (task 123) */
+function stopLine(
+  t: (key: TranslationKey, v?: Record<string, unknown>) => string,
+  facts: BmRepeatFacts,
+  nodeId: string,
+  opId: string | undefined
+): string {
+  const pass = facts.passes;
+  const last = facts.last ?? 0;
+  const error = facts.error ? errorText({ ...facts.error, node: nodeId }, opId) : '';
+  switch (facts.stop) {
+    case 'fails':
+      return t('tools.bitsmixer.repeat.stop.fails', { pass, last, error });
+    case 'same':
+      return last === pass && pass === 1
+        ? t('tools.bitsmixer.repeat.stop.sameFirst')
+        : t('tools.bitsmixer.repeat.stop.same', { pass, last });
+    case 'text':
+      return last === 1 && pass === 1
+        ? t('tools.bitsmixer.repeat.stop.textFirst')
+        : t('tools.bitsmixer.repeat.stop.text', { pass, last });
+    case 'count':
+      return t('tools.bitsmixer.repeat.stop.count', { last });
+    case 'time':
+      return t('tools.bitsmixer.repeat.stop.time', { last });
+    case 'error':
+      return t('tools.bitsmixer.repeat.stop.error', { pass, error });
+    case 'max':
+      // The pass limit's own line says it (limitError)
+      return '';
+    default:
+      return t('tools.bitsmixer.repeat.stop.other', { last });
+  }
+}
+
+/** The badge's count: the last pass that counts, or the pass under way; null before a run */
+function badgeCount(facts: BmRepeatFacts | undefined): number | null {
+  if (!facts) return null;
+  if (facts.last !== undefined) return facts.last;
+  return facts.passes > 0 ? facts.passes : null;
+}
+
 interface NodeStatusProps {
   nodeId: string;
   /** The node's op, when it is one */
@@ -250,16 +330,56 @@ function NodeStatusComponent({ nodeId, opId, title }: NodeStatusProps) {
   const [open, setOpen] = useState(false);
   const [why, setWhy] = useState<string | null>(null);
   const anchor = useRef<HTMLSpanElement>(null);
+  const badgeRef = useRef<HTMLSpanElement>(null);
+  const [openedAt, setOpenedAt] = useState<'icon' | 'badge'>('icon');
+  const mode = useSheetStore(s => {
+    const n = s.nodes.find(x => x.id === nodeId);
+    return repeating(n) ? n.repeat : null;
+  });
+  const status = useEngineStore(s => s.status[nodeId]);
+  const result = useEngineStore(s => s.results[nodeId]);
+  // While it runs the status's facts (the pass under way), else the value's (statusStates' rule)
+  const facts = mode
+    ? status?.state === 'running'
+      ? (status.repeat ?? result?.repeat)
+      : (result?.repeat ?? status?.repeat)
+    : undefined;
 
-  if (!icon) return null;
+  if (!icon && !mode) return null;
   const label = t('tools.bitsmixer.status.label');
 
   // Keep the header's drag from starting on the icon
   const stop = (e: React.MouseEvent) => e.stopPropagation();
 
-  if (icon.kind === 'running') {
+  // A repeating node's badge, before the icon (task 123): "×3"; it opens the popover
+  const count = badgeCount(facts);
+  const badge = mode ? (
+    <span
+      ref={badgeRef}
+      className={cc([styles.badge, open && openedAt === 'badge' && styles.open])}
+      role="button"
+      aria-label={t('tools.bitsmixer.repeat.badgeHint')}
+      aria-haspopup="dialog"
+      aria-expanded={open && openedAt === 'badge'}
+      data-bm-repeat-badge={nodeId}
+      data-export="skip"
+      onMouseDown={stop}
+      onClick={e => {
+        e.stopPropagation();
+        setOpenedAt('badge');
+        setOpen(o => !o);
+      }}
+    >
+      {count === null
+        ? t('tools.bitsmixer.repeat.badgeIdle')
+        : t('tools.bitsmixer.repeat.badge', { count })}
+      <HoverHint hint={() => t('tools.bitsmixer.repeat.badgeHint')} />
+    </span>
+  ) : null;
+
+  if (icon?.kind === 'running') {
     const fraction = icon.total && icon.total > 0 ? (icon.done ?? 0) / icon.total : null;
-    return (
+    const ring = (
       <span
         className={cc([styles.icon, styles.ring])}
         role="button"
@@ -287,32 +407,43 @@ function NodeStatusComponent({ nodeId, opId, title }: NodeStatusProps) {
         />
       </span>
     );
+    return (
+      <>
+        {badge}
+        {ring}
+      </>
+    );
   }
 
   const tone =
-    icon.kind === 'inputError' || icon.kind === 'limitError' ? styles.alert : styles.quiet;
+    icon?.kind === 'inputError' || icon?.kind === 'limitError' ? styles.alert : styles.quiet;
+  const shownStates = states.filter(s => s.kind !== 'repeat' || s.repeat);
 
   return (
     <>
-      <span
-        ref={anchor}
-        className={cc([styles.icon, tone, open && styles.open])}
-        role="button"
-        aria-label={label}
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        data-export="skip"
-        onMouseDown={stop}
-        onClick={e => {
-          e.stopPropagation();
-          setOpen(o => !o);
-        }}
-      >
-        <StatusGlyph kind={icon.kind} colors={COLORS} />
-      </span>
+      {badge}
+      {icon && (
+        <span
+          ref={anchor}
+          className={cc([styles.icon, tone, open && openedAt === 'icon' && styles.open])}
+          role="button"
+          aria-label={label}
+          aria-haspopup="dialog"
+          aria-expanded={open && openedAt === 'icon'}
+          data-export="skip"
+          onMouseDown={stop}
+          onClick={e => {
+            e.stopPropagation();
+            setOpenedAt('icon');
+            setOpen(o => !o);
+          }}
+        >
+          <StatusGlyph kind={icon.kind} colors={COLORS} />
+        </span>
+      )}
       <ContextMenu
-        open={open}
-        anchorEl={anchor.current}
+        open={open && shownStates.length > 0}
+        anchorEl={openedAt === 'badge' || !icon ? badgeRef.current : anchor.current}
         placement="bottom-start"
         onClose={() => {
           setOpen(false);
@@ -321,10 +452,13 @@ function NodeStatusComponent({ nodeId, opId, title }: NodeStatusProps) {
       >
         <ContextMenu.Surface>
           <div className={styles.popover} role="dialog" aria-label={label} onMouseDown={stop}>
-            {states.map((state, i) => (
-              <div key={`${state.kind}:${i}`} className={styles.line}>
-                <span className={cc([styles.lineGlyph, state.kind === icon.kind && styles.top])}>
-                  {state.kind === 'noInput' ? (
+            {shownStates.map((state, i) => (
+              <div
+                key={`${state.kind}:${i}`}
+                className={cc([styles.line, state.kind === 'repeat' && styles.repeatLine])}
+              >
+                <span className={cc([styles.lineGlyph, state.kind === icon?.kind && styles.top])}>
+                  {state.kind === 'noInput' || state.kind === 'repeat' ? (
                     <span className={styles.noGlyph} />
                   ) : (
                     <StatusGlyph kind={state.kind} colors={COLORS} />
@@ -332,6 +466,9 @@ function NodeStatusComponent({ nodeId, opId, title }: NodeStatusProps) {
                 </span>
                 <span className={styles.lineText}>
                   {stateLine(tt, state, nodeId, opId, opId ? opTitle(opId) : title, elapsed)}
+                  {state.kind === 'repeat' && state.repeat && mode && (
+                    <RepeatPasses nodeId={nodeId} facts={state.repeat} mode={mode} />
+                  )}
                   {why === state.kind && (
                     <span className={styles.why}>
                       {state.kind === 'slower'
@@ -352,6 +489,37 @@ function NodeStatusComponent({ nodeId, opId, title }: NodeStatusProps) {
                       }}
                     >
                       {t('tools.bitsmixer.status.turnOn')}
+                    </button>
+                  </span>
+                )}
+                {offersRepeatOff(state) && (
+                  <span className={styles.actions}>
+                    <button
+                      type="button"
+                      className={styles.action}
+                      data-bm-repeat-off={nodeId}
+                      onClick={() => {
+                        useSheetStore.getState().setRepeat([nodeId], null);
+                        setOpen(false);
+                      }}
+                    >
+                      {t('tools.bitsmixer.status.turnOff')}
+                    </button>
+                  </span>
+                )}
+                {offersRaise(state) && mode && (
+                  <span className={styles.actions}>
+                    <button
+                      type="button"
+                      className={styles.action}
+                      data-bm-repeat-raise={nodeId}
+                      onClick={() => {
+                        const max = Math.min(REPEAT_MAX_LIMIT, mode.max * 10);
+                        useSheetStore.getState().setRepeat([nodeId], { max });
+                        setOpen(false);
+                      }}
+                    >
+                      {t('tools.bitsmixer.repeat.raise')}
                     </button>
                   </span>
                 )}

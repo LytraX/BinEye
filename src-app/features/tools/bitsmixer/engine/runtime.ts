@@ -292,6 +292,7 @@ class Runtime {
           known: w.bytes.byteLength,
           state: w.state,
           cut: w.cut,
+          ...(w.repeat ? { repeat: w.repeat } : {}),
         });
         this.pinAnswered(id);
       },

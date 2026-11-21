@@ -274,8 +274,22 @@ export function bypassPair(spec: OpSpec): BypassPair | NoBypass {
   return { kind: 'ports' };
 }
 
-export function isBypassPair(p: BypassPair | NoBypass): p is BypassPair {
+export function isBypassPair(p: BypassPair | NoRepeat): p is BypassPair {
   return !('kind' in p);
+}
+
+/** Why an op can't repeat: bypass's reasons, or an op that isn't pure */
+export type NoRepeat = NoBypass | { kind: 'impure' };
+
+/**
+ * Repeat's pair (task 123, the engine's `OpSpec::repeatPair`): bypass's pair on a pure op; the
+ * pair's output feeds the pair's input on the next pass. Otherwise why not: bypass's reason, or an
+ * op that isn't pure (`effect`: none of them pairs today, a seeded op's output changes per run).
+ */
+export function repeatPair(spec: OpSpec): BypassPair | NoRepeat {
+  const p = bypassPair(spec);
+  if (isBypassPair(p) && spec.purity !== 'pure') return { kind: 'impure' };
+  return p;
 }
 
 /**

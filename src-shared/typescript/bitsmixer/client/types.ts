@@ -39,6 +39,35 @@ export type BmInputValue =
   | { text: string; valueType?: 'bytes' | 'text' }
   | { hex: string; valueType?: 'bytes' | 'text' };
 
+/**
+ * Repeat (task 123; ENGINE.md, "Repeat"): the op runs again on its own output. Each field is
+ * optional: until it fails, at most 64 passes, no text rule, the last pass out.
+ */
+export interface BmRepeat {
+  until?: 'fails' | 'same' | 'count';
+  max?: number;
+  /** Also stop before a pass whose output isn't readable text */
+  text?: boolean;
+  /** The pass the node gives: "last", or a number from 1 */
+  pass?: 'last' | number;
+}
+
+/** A repeating node's run, as the engine tells it (its status, and a request's completion) */
+export interface BmRepeatFacts {
+  /** The passes run (while it runs: the pass under way) */
+  passes: number;
+  /** Passes 1 to `passes` that gave a value: their size and first bytes (hex), at most 256 */
+  list: { size: number; head: string }[];
+  /** Once it ends: the last pass that counts, the pass given, and why it stopped */
+  last?: number;
+  output?: number;
+  stop?: 'fails' | 'same' | 'text' | 'count' | 'max' | 'time' | 'error' | string;
+  /** `pass` named a pass past the last: the last is given */
+  past?: boolean;
+  /** The error of the pass that failed */
+  error?: BmErrorInfo;
+}
+
 export type BmNode =
   | { type: 'input'; value: BmInputValue; valueType?: 'bytes' | 'text' }
   | {
@@ -47,6 +76,7 @@ export type BmNode =
       opVersion?: number;
       params?: Record<string, BmParam>;
       bypass?: boolean;
+      repeat?: BmRepeat;
       limits?: BmLimits;
     };
 
@@ -73,7 +103,8 @@ export type BmEdit =
   | { removeNode: string }
   | { setBypass: { node: string; bypass: boolean } }
   | { setLimits: { node: string; limits: BmLimits } }
-  | { setInput: { node: string; value: BmInputValue } };
+  | { setInput: { node: string; value: BmInputValue } }
+  | { setRepeat: { node: string; repeat: BmRepeat | null } };
 
 /** A node's state (bitsmixer-nodes.md 4.4, 4.5), as the engine names them */
 export type BmNodeState =
@@ -103,6 +134,8 @@ export interface BmNodeStatus {
   waitingOn?: string;
   error?: BmErrorInfo;
   cut?: { limit: string; value: string };
+  /** A repeating node's passes (task 123) */
+  repeat?: BmRepeatFacts;
 }
 
 export interface BmRequestOptions {
@@ -121,6 +154,8 @@ export interface BmWindow {
   size: number | null;
   state: BmNodeState;
   cut?: { limit: string; value: string };
+  /** A repeating node's passes (task 123) */
+  repeat?: BmRepeatFacts;
 }
 
 /** A pending request: its result, and its cancel */
@@ -261,6 +296,7 @@ export interface BmPieceReply {
   length?: number;
   size?: number;
   cut?: { limit: string; value: string };
+  repeat?: BmRepeatFacts;
   error?: {
     code?: string;
     key?: string;

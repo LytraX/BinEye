@@ -33,8 +33,10 @@ import {
   TREE_MONITOR_DEFAULT_SIZE,
   TREE_MONITOR_MIN_SIZE,
   INPUT_MIN_SIZE,
+  type RepeatMode,
   type TreePin,
 } from './types';
+import { DEFAULT_REPEAT } from './repeat';
 
 export interface Viewport {
   x: number;
@@ -114,6 +116,12 @@ export interface SheetState extends BmSheet {
    * left as it is
    */
   setBypass(ids: readonly string[], on: boolean): void;
+  /**
+   * Sets repeat on ops (task 123), or takes it off (null); a patch changes only its fields of
+   * each node's mode (the popover's Until, Max, the text rule, the pass given). Saved in the
+   * document, like bypass. The caller checks which can repeat (stores/repeat.ts)
+   */
+  setRepeat(ids: readonly string[], mode: RepeatMode | Partial<RepeatMode> | null): void;
   /** Selects a node; `add`: Shift or Ctrl held, the node joins the selection or leaves it */
   select(id: string, add: boolean): void;
   clearSelection(): void;
@@ -355,6 +363,28 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
         return rest;
       }),
     });
+  },
+
+  setRepeat(ids, mode) {
+    const change = new Set(ids);
+    const nodes = get().nodes;
+    let changed = false;
+    const next = nodes.map(n => {
+      if (n.kind !== 'op' || !change.has(n.id)) return n;
+      if (mode === null) {
+        if (!n.repeat) return n;
+        changed = true;
+        const { repeat: _off, ...rest } = n;
+        void _off;
+        return rest;
+      }
+      const merged: RepeatMode = { ...DEFAULT_REPEAT, ...n.repeat, ...mode };
+      if (n.repeat && JSON.stringify(n.repeat) === JSON.stringify(merged)) return n;
+      changed = true;
+      return { ...n, repeat: merged };
+    });
+    // Nothing changes: the nodes stay the same array, so nothing marks the document
+    if (changed) set({ nodes: next });
   },
 
   select(id, add) {

@@ -6,7 +6,7 @@
  * The states this task reaches are marked; the others are here so their features slot in (a
  * glyph, a priority, a line), and nothing gives them yet.
  */
-import type { BmNodeStatus } from '@shared/bitsmixer/client/types';
+import type { BmNodeStatus, BmRepeatFacts } from '@shared/bitsmixer/client/types';
 import type { OpSpec } from '@shared/bitsmixer/op-spec';
 import { errorKind } from '@/bitsmixer/engine/ops';
 import type { StripResult } from '@/bitsmixer/stores/engine-store';
@@ -37,6 +37,11 @@ export type StatusKind =
   | 'singleThreaded'
   /** Reached (task 122): bypass (2.10), its input passed through; *Turn on* in its line */
   | 'bypassed'
+  /**
+   * Reached (task 123): a repeating node's passes, with why they stopped; a pass clicked is the
+   * one the node gives. No glyph: the header's ×3 badge opens the popover
+   */
+  | 'repeat'
   /** Later: raised limits in a foreign document (2.7) */
   | 'approval'
   /** Later: lazy evaluation of off-screen nodes */
@@ -55,6 +60,7 @@ export const STATUS_PRIORITY: readonly StatusKind[] = [
   'desktopOnly',
   'approval',
   'bypassed',
+  'repeat',
   'spilling',
   'slower',
   'singleThreaded',
@@ -87,6 +93,8 @@ export interface StatusFacts {
    * follows; the engine's own `bypassed` status says the same
    */
   bypassed?: boolean;
+  /** The sheet repeats the node, and it can (task 123) */
+  repeats?: boolean;
 }
 
 /** A parameter's refused text: its problem, and the value the engine still has */
@@ -113,6 +121,8 @@ export interface StatusState {
   spilled?: number;
   /** For draft: the parameter, its problem and the value the output still uses */
   draft?: ParamDraft;
+  /** For repeat, and for running and the pass limit on a repeating node: its passes (task 123) */
+  repeat?: BmRepeatFacts;
 }
 
 /** Every state that holds for the node, in priority order */
@@ -126,7 +136,21 @@ export function statusStates(f: StatusFacts): StatusState[] {
     return states;
   }
   const running = s?.state === 'running';
-  if (running) states.push({ kind: 'running', done: s.done ?? 0, total: s.total ?? 0 });
+  // A repeat's facts (task 123): while it runs, the status's (the pass under way); once it ended,
+  // the value's, which came with its strip (a fast run sends no status at all)
+  const repeat = f.repeats
+    ? running
+      ? (s.repeat ?? f.result?.repeat)
+      : (f.result?.repeat ?? s?.repeat)
+    : undefined;
+  if (running) {
+    states.push({
+      kind: 'running',
+      done: s.done ?? 0,
+      total: s.total ?? 0,
+      ...(repeat ? { repeat } : {}),
+    });
+  }
 
   // The node's own error: the engine's status, or the strip's request (the same error); an
   // error that came from upstream is that node's to show
@@ -138,6 +162,8 @@ export function statusStates(f: StatusFacts): StatusState[] {
     else if (kind === 'input') states.push({ kind: 'inputError', error });
     // Bypassed by a document without a pair (task 122): it doesn't run either, so no run's notes
     if (error.key === 'engine.errors.bypassNoPair') return states;
+    // Repeated by a document without a pair (task 123): the same
+    if (error.key === 'engine.errors.repeatNoPair') return states;
   }
 
   for (const draft of f.drafts ?? []) states.push({ kind: 'draft', draft });
@@ -145,7 +171,12 @@ export function statusStates(f: StatusFacts): StatusState[] {
   if (f.missingInput) states.push({ kind: 'noInput', port: f.missingInput });
 
   const cut = s?.cut ?? f.result?.cut;
-  if (cut) states.push({ kind: 'cut', cut });
+  // A repeat stopped at its pass limit (2.7's limit error): the last pass kept, Run with 10×
+  if (cut?.limit === 'passes')
+    states.push({ kind: 'limitError', cut, ...(repeat ? { repeat } : {}) });
+  else if (cut) states.push({ kind: 'cut', cut });
+
+  if (repeat && !running) states.push({ kind: 'repeat', repeat });
 
   if (f.spec && f.host === 'web' && f.spec.engines.wasm === false) {
     states.push({ kind: 'desktopOnly' });
@@ -172,9 +203,25 @@ export function offersTurnOn(state: StatusState): boolean {
   );
 }
 
-/** The state the icon shows: the first with a glyph (noInput has none: the strip says it) */
+/**
+ * The state's line offers *Turn off* (task 123): a node a document repeats that can't (the
+ * engine's repeatNoPair)
+ */
+export function offersRepeatOff(state: StatusState): boolean {
+  return state.kind === 'inputError' && state.error?.key === 'engine.errors.repeatNoPair';
+}
+
+/** The state's line offers *Run with 10×* (2.7): a repeat stopped at its pass limit */
+export function offersRaise(state: StatusState): boolean {
+  return state.kind === 'limitError' && state.cut?.limit === 'passes';
+}
+
+/**
+ * The state the icon shows: the first with a glyph (noInput has none: the strip says it; nor has
+ * repeat: the header's badge opens the popover)
+ */
 export function iconState(states: readonly StatusState[]): StatusState | null {
-  return states.find(s => s.kind !== 'noInput') ?? null;
+  return states.find(s => s.kind !== 'noInput' && s.kind !== 'repeat') ?? null;
 }
 
 /**

@@ -6,7 +6,12 @@
  * identity.
  */
 import { create } from 'zustand';
-import type { BmErrorInfo, BmNodeState, BmNodeStatus } from '@shared/bitsmixer/client/types';
+import type {
+  BmErrorInfo,
+  BmNodeState,
+  BmNodeStatus,
+  BmRepeatFacts,
+} from '@shared/bitsmixer/client/types';
 
 /** A node's result strip: what one 64 KB window at offset 0 gave */
 export interface StripResult {
@@ -20,6 +25,8 @@ export interface StripResult {
   cut?: { limit: string; value: string };
   /** The node gave no value: its error (or the error upstream that stopped it) */
   error?: BmErrorInfo;
+  /** A repeating node's passes (task 123), as the value came */
+  repeat?: BmRepeatFacts;
 }
 
 /** Why there's no engine on the sheet (the sheet says so once, discreetly) */

@@ -18,6 +18,9 @@
  * - A bypassed op is the engine's `bypass` (task 122). Its other outputs give no value (Query's
  *   `count`), so their wires aren't the engine's: what reads them waits as for an unplugged input.
  *   One bypassed without a pair keeps its wires, so the nodes after it show its error.
+ * - A repeating op is the engine's `repeat` (task 123), every field given; a change of it (the
+ *   pass given too) is a `setRepeat`. One repeating without a pair is sent as it is: the engine
+ *   marks it with repeatNoPair.
  * - `diffGraphs` gives the edits in an order the engine accepts: wires out first, then nodes out,
  *   nodes in, parameters and inputs, wires in. Pure, so the order is tested.
  */
@@ -26,6 +29,7 @@ import { encodingOf } from '@shared/bitsmixer/encodings/encodings';
 import { specOf } from './ops';
 import { portOf } from '@/bitsmixer/stores/ports';
 import { passingPair } from '@/bitsmixer/stores/bypass';
+import { engineRepeat } from '@/bitsmixer/stores/repeat';
 import { MONITOR_IN } from '@/bitsmixer/stores/types';
 import type { BmSheet, TreeMonitorNode } from '@/bitsmixer/stores/types';
 import {
@@ -61,6 +65,7 @@ export function projectGraph(
         ...(spec ? { opVersion: spec.version } : {}),
         params: { ...n.params },
         ...(n.bypass ? { bypass: true } : {}),
+        ...(n.repeat ? { repeat: engineRepeat(n.repeat) } : {}),
       };
     } else if (n.kind === 'file' || n.kind === 'input') {
       const value = valueOf(n.source);
@@ -283,6 +288,9 @@ export function diffGraphs(prev: BmGraph, next: BmGraph): BmEdit[] {
       if ((a.bypass ?? false) !== (b.bypass ?? false)) {
         edits.push({ setBypass: { node: id, bypass: b.bypass ?? false } });
       }
+      if (!sameJson(a.repeat ?? null, b.repeat ?? null)) {
+        edits.push({ setRepeat: { node: id, repeat: b.repeat ?? null } });
+      }
     } else if (a.type === 'input' && b.type === 'input' && !sameJson(a.value, b.value)) {
       edits.push({ setInput: { node: id, value: b.value } });
     }
@@ -340,6 +348,14 @@ export function applyEdit(graph: BmGraph, edit: BmEdit): BmGraph {
       const { bypass: _old, ...rest } = n;
       void _old;
       nodes[edit.setBypass.node] = edit.setBypass.bypass ? { ...rest, bypass: true } : rest;
+    }
+  } else if ('setRepeat' in edit) {
+    const n = nodes[edit.setRepeat.node];
+    if (n?.type === 'op') {
+      const { repeat: _old, ...rest } = n;
+      void _old;
+      const r = edit.setRepeat.repeat;
+      nodes[edit.setRepeat.node] = r ? { ...rest, repeat: r } : rest;
     }
   } else if ('setInput' in edit) {
     const n = nodes[edit.setInput.node];

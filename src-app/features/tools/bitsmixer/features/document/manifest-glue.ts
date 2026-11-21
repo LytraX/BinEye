@@ -20,9 +20,22 @@ import type { BmParam } from '@shared/bitsmixer/client/types';
 import type { DocSheet } from '@/bitsmixer/stores/sheets-store';
 import type { BmUiNode, BytesForm } from '@/bitsmixer/stores/types';
 import { specOf } from '@/bitsmixer/engine/ops';
+import { engineRepeat, readRepeat } from '@/bitsmixer/stores/repeat';
 
 const KNOWN: Record<string, string[]> = {
-  op: ['id', 'type', 'x', 'y', 'op', 'opVersion', 'params', 'forms', 'advanced', 'bypass'],
+  op: [
+    'id',
+    'type',
+    'x',
+    'y',
+    'op',
+    'opVersion',
+    'params',
+    'forms',
+    'advanced',
+    'bypass',
+    'repeat',
+  ],
   source: ['id', 'type', 'x', 'y', 'source'],
   input: ['id', 'type', 'x', 'y', 'source', 'width', 'height'],
   monitor: ['id', 'type', 'monitorType', 'x', 'y', 'width', 'height'],
@@ -60,6 +73,9 @@ export function nodeFromDoc(n: NodeDoc): BmUiNode {
         // Only `true` bypasses (task 122): off is the field's absence, and anything else reads as
         // off, so a wrong value never fails a document
         ...(raw.bypass === true ? { bypass: true } : {}),
+        // Repeat (task 123): an object; each field checked, the default where it's wrong, so a
+        // hand edit never fails a document
+        ...(readRepeat(raw.repeat) ? { repeat: readRepeat(raw.repeat) } : {}),
         ...(extraOf(raw, KNOWN.op) ? { extra: extraOf(raw, KNOWN.op) } : {}),
       };
     }
@@ -158,6 +174,7 @@ export function nodeToDoc(n: BmUiNode): NodeDoc {
         ...(n.forms ? { forms: n.forms } : {}),
         ...(n.advanced !== undefined ? { advanced: n.advanced } : {}),
         ...(n.bypass ? { bypass: true } : {}),
+        ...(n.repeat ? { repeat: engineRepeat(n.repeat) } : {}),
         ...n.extra,
       } as OpNodeDoc;
     }

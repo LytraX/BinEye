@@ -9,6 +9,7 @@ import path from 'node:path';
 import {
   bypassPair,
   isBypassPair,
+  repeatPair,
   checkOpSpecRules,
   checkOpTexts,
   opSchemaJson,
@@ -109,6 +110,17 @@ describe('BitsMixer ops', () => {
     // The lists name only ops that exist
     for (const id of [...Object.keys(DECLARED), ...Object.keys(NONE)]) {
       expect(ops.some(o => o.spec.id === id)).toBe(true);
+    }
+  });
+
+  // Repeat (task 123): the ops with a bypass pair, when they're pure; every such op is pure today
+  it('repeats the ops with a bypass pair', () => {
+    for (const { spec } of ops) {
+      const b = bypassPair(spec);
+      const r = repeatPair(spec);
+      if (isBypassPair(b)) expect(r).toEqual(spec.purity === 'pure' ? b : { kind: 'impure' });
+      else expect(r).toEqual(b);
+      if (isBypassPair(b)) expect(spec.purity).toBe('pure');
     }
   });
 

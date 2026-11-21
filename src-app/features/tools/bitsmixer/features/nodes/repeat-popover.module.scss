@@ -1,0 +1,63 @@
+// The Repeat popover (task 123): the menu surface's text, the parameter rows' controls in a grid
+// of label and control
+.popover {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px 12px 8px;
+  min-width: 260px;
+  max-width: 360px;
+  font-size: 13px;
+  color: var(--menu-text-primary);
+}
+
+.title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--joy-palette-text-secondary);
+  letter-spacing: 0.02em;
+  padding-bottom: 2px;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 24px;
+}
+
+.label {
+  position: relative;
+  white-space: nowrap;
+  color: var(--joy-palette-text-secondary);
+}
+
+.control {
+  display: inline-flex;
+  justify-content: flex-end;
+}
+
+.number {
+  min-width: 72px;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.remove {
+  appearance: none;
+  align-self: flex-start;
+  margin-top: 2px;
+  border: none;
+  background: transparent;
+  color: var(--joy-palette-primary-300);
+  font: inherit;
+  font-size: 12px;
+  padding: 1px 4px;
+  margin-inline-start: -4px;
+  border-radius: 3px;
+  cursor: pointer;
+  &:hover {
+    background-color: var(--menu-bg-hover);
+  }
+}
