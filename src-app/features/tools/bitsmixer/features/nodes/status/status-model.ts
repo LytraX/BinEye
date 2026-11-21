@@ -136,6 +136,8 @@ export function statusStates(f: StatusFacts): StatusState[] {
     if (kind === 'noInput') states.push({ kind: 'noInput', error });
     else if (kind === 'limit') states.push({ kind: 'limitError', error });
     else if (kind === 'input') states.push({ kind: 'inputError', error });
+    // Bypassed by a document without a pair (task 122): it doesn't run either, so no run's notes
+    if (error.key === 'engine.errors.bypassNoPair') return states;
   }
 
   for (const draft of f.drafts ?? []) states.push({ kind: 'draft', draft });

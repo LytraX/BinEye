@@ -244,7 +244,8 @@ describe('the status icon', () => {
         error: { key: 'engine.errors.bypassNoPair', values: {}, node: 'n1' },
       },
     });
-    expect(states[0].kind).toBe('inputError');
+    // Alone: it doesn't run, so the web's speed notes don't hold
+    expect(states.map(s => s.kind)).toEqual(['inputError']);
     expect(offersTurnOn(states[0])).toBe(true);
   });
 });
