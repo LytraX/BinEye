@@ -801,9 +801,19 @@ group node will get the same mode.
 ```
 
 In the graph form on an op node, and as the edit `{ "setRepeat": { node, repeat } }` (`null` turns
-it off). Each field is optional, with the defaults shown (`session/graph_form.h`).
+it off). Each field is optional, with the defaults shown (`session/graph_form.h`); `maxSize` (fix
+1), the size limit in bytes, too: absent, the default below. `maxSize` is in the node's key and the
+chain's.
 
-**Which ops:** the ones with a bypass pair that are pure (`OpSpec::repeatPair`). The pair's output
+**Which ops:** the ones with a bypass pair that are pure (`OpSpec::repeatPair`). **`until: fails`
+needs an op some inputs fail** (task 123 fix 1): every op's spec says so in `failsOnInput` (`true`
+for the decoders, Parse JSON, the pins, Unpad, Slice, AES-CBC decrypt, Decode and Encode text;
+`false` for the encoders, XOR, Reverse, the ciphers that accept any bytes, Format JSON), and
+`failsWith` names the parameter that decides which inputs fail, where one does (Base64 decode's
+Strict). An encoder never fails, so *until it fails* ran it to its pass limit: `setRepeat` asking
+it of an op with `failsOnInput: false` is refused (`repeatNeverFails`), and a graph that comes
+with it loads, the node failing with that error. The specs' test lists the repeatable ops that
+fail. The pair's output
 feeds the pair's input on the next pass; the other inputs and the parameters are the same on every
 pass. **Bypass wins:** a bypassed node doesn't repeat.
 
@@ -820,6 +830,18 @@ pass. **Bypass wins:** a bypassed node doesn't repeat.
 4. **`count`:** exactly `max` passes.
 5. **The pass limit:** reaching `max` under `fails` or `same` is 2.7's limit: the last pass is kept,
    marked cut (`{ limit: "passes", value: "<max>" }`), so the page offers *Run with 10×*.
+5a. **The size limit** (fix 1, 2.7's output budget for iteration): a pass after the first whose
+   output passes the limit isn't kept; the node gives the pass before, cut at `{ limit: "passSize",
+   value: "<bytes>" }`. The limit is the mode's `maxSize`, or by default the larger of 64 MiB and 4
+   times pass 1's input. It's checked as the pass is made: the repeat's job waits on the pass's
+   output chunk by chunk and cancels the pass as soon as it's over, so a streaming op stops within a
+   chunk (and a slice) of the limit. A whole op's output comes only at its end, so the worst case
+   there is that pass whole, bounded by the op's own output budget. Pass 1 is the op's own run,
+   under its own budget. Measured on the user's case (Base64 encode of 12 bytes, which ran its 64
+   passes up to 1.4 GiB and held about 5.45 GiB of passes in the cache, past the memory budget):
+   it stops before pass 54 (78.6 MiB) and keeps pass 53 (58.9 MiB), in 1.25 s in the web worker;
+   the passes held come to 236 MiB, and the store's peak was 344 MiB. They're values like any
+   other, under the cache's budget.
 6. **The time limit:** the node's `time` limit, if it has one, over all its passes: the last pass is
    kept, cut at `time`.
 
@@ -869,6 +891,9 @@ on what pass 1 reads) with that pass's progress.
 
 **The vectors** (made, expected values from `scripts/bitsmixer/repeat-oracle.py`, which writes and
 checks the scenario files):
+- `graphs/repeat-limits.json` (fix 1): `until: fails` on Base64 encode loaded (the node's
+  `repeatNeverFails`) and asked by an edit (refused); N times 2; the size limit at 1,000 bytes
+  (the last pass under it, cut) and raised ten times;
 - `graphs/repeat-base64.json`: Base64 decode until it fails over 1, 3 and 5 layers of Python's
   `base64.b64encode` of a sentence, Strict on and off; with Strict off the sentence over-decodes, and
   the text rule stops it; `pass` 3 of 5 and the last again, each one hit; a pass past the last;

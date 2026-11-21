@@ -1092,18 +1092,26 @@ node's mode, like bypass, not a node with an inner chain: its parameters and wir
 - **Which ops:** the ones with a bypass pair that are pure (`repeatPair` in `op-spec.ts`, the
   engine's rule). Every op with a pair is pure today; the specs' test says so.
 - **The node's menu:** *Repeat…* under *Bypass*, greyed with bypass's reason ("bytes in, record
-  out") when the op can't repeat. It turns repeat on with the defaults (until it fails, 64, no text
-  rule, the last pass; a node that repeats keeps its mode) and opens **the Repeat popover** right of
-  the node (`repeat-popover.tsx`, the app's menu surface, closed by Escape or a press anywhere
-  else):
-  - *Until:* It fails / Nothing changes / N times (the segmented control);
+  out") when the op can't repeat. It opens **the Repeat popover** right of the node
+  (`repeat-popover.tsx`, the app's menu surface) and changes nothing (fix 1: it used to start a run
+  with the defaults at once). The popover's choices are **a draft**: *Repeat* (a node not repeating)
+  or *Apply* (one repeating, offered only when the draft differs) puts it on the nodes, once, so
+  stepping Max from 2 to 5 runs one run, not four. Escape or a press anywhere else discards it.
+  The draft starts from the node's mode, or from the op's default: *until it fails* where some
+  inputs fail the op (`failsOnInput`, a decoder), else *N times* with N = 2 (an encoder). Its
+  rows:
+  - *Until:* It fails / Nothing changes / N times (the segmented control). On an op that never
+    fails, *It fails* is shown greyed (the control's `off` option) with its reason on hover: "Base64
+    encode accepts any input, so it never fails". Where a parameter decides which inputs fail
+    (`failsWith`), its hint says so: "Strict decides which inputs fail";
   - *Max:* the pass limit, typed in an `EdgeField` (a whole number from 1 to 1,000,000);
   - *Stop at readable text* (a bytes or text pair only): also stop before a pass whose output isn't
     valid UTF-8 without control characters but tab, LF and CR. Plain words can be valid Base64, so a
     lenient decode goes one pass too far without it;
   - *Remove repeat.*
 
-  Each change applies at once. No shortcut: the popover's choices need it open anyway.
+  *Remove repeat* (while it repeats) applies at once. No shortcut: the popover's choices need it
+  open anyway. Choosing a pass in the status popover stays immediate: it's a cache hit.
 - **Several selected:** *Repeat the 3 selected…* gives repeat to those that can, and the bypass
   notice counts the others ("1 node skipped: it can't repeat"); the popover's changes go to all of
   them.
@@ -1124,12 +1132,16 @@ node's mode, like bypass, not a node with an inner chain: its parameters and wir
 - **The pass limit:** stopping at `max` under *It fails* or *Nothing changes* is 2.7's limit error
   (the engine's cut `passes`): "Stopped at 64 passes, this node's limit: it gives the last of them",
   with *Run with 10×* (Max × 10, up to 1,000,000). The last pass is kept.
+- **The size limit** (fix 1): a pass over the repeat's size limit isn't kept (the engine's cut
+  `passSize`): "Pass 54 would be over 64 MiB, this node's size limit, so pass 53 is the last", with
+  *Run with 10×*, which saves `maxSize` (ten times the limit) with the mode.
 - **It's an edit** like bypass: `"repeat"` on the node (DOCUMENT.md), marked `*`; changing the pass
   is one too, since it's the recipe's output. The glue sends `setRepeat`, never a reload. Bypass
   wins: a bypassed node doesn't repeat, and shows no badge.
 - **A document repeating an op that can't** opens as it is: the engine fails the node with
   `repeatNoPair` ("Repeats, but it can't (bytes in, record out): it gives no value until repeat is
-  off"), and its status offers *Turn off*.
+  off"), and its status offers *Turn off*. So does one asking *until it fails* of an op that never
+  fails (`repeatNeverFails`, fix 1).
 
 ## The picker
 
