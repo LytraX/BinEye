@@ -69,70 +69,126 @@ interface CurveEnd {
   relativeX?: number;
 }
 interface CurveOptions {
-  maxControlDistance?: number;
+  /** The handles' share of the straight distance between the ends (default 0.5) */
   controlProportion?: number;
+  /** The handles' shortest length (default 40 px) */
+  minControlDistance?: number;
+  /** The handles' longest length (default 250 px) */
+  maxControlDistance?: number;
 }
 
-/** The two control points' x of the cubic curve `getCurvedPath` draws (their y are the ends') */
-function curveControls(from: CurveEnd, to: CurveEnd, options?: CurveOptions): [number, number] {
-  const { x: x1, relativeX: fromRelX } = from;
-  const { x: x2, relativeX: toRelX } = to;
+/** The curve's defaults (task 120 fix 3): the handles from the whole distance, a floor, a cap */
+export const CURVE = {
+  proportion: 0.5,
+  min: 40,
+  max: 250,
+  /** A backward wire's port handles: this share of its height (instead of half the distance) */
+  backwardHeight: 0.7,
+  /** A backward wire's handles at its middle: this share of the straight distance */
+  middle: 0.4,
+  /** How soon its middle's tangent flattens as it goes back (0: along the line between the ends) */
+  flatten: 3,
+};
 
+/** A cubic's four points */
+export type Cubic = [Point, Point, Point, Point];
+
+/**
+ * The cubics a wire draws, from `from` to `to`, in order. The handles at the ports are horizontal,
+ * each leaving its port on the port's side (`relativeX` below 0.5: left; else right); `to` without
+ * a side (the drag preview's pointer) takes the side facing `from`'s.
+ *
+ * - **Their length** (task 120 fix 3) is about half the straight distance between the ends,
+ *   between a floor and a cap. Only the horizontal distance counted before, so a long steep wire
+ *   left its port in a stub.
+ * - **A forward wire** is one cubic.
+ * - **A backward wire** (its input behind its output, against the ports' sides) must turn round at
+ *   both ends. One cubic made thin pointed loops there, so it is an S of two cubics joined at the
+ *   middle of the ends (no corner: the join's handles are opposite and equal). The tangent there
+ *   flattens as the wire goes further back, so each half is a round C, and its handles there grow
+ *   with the distance. Its port handles come from its height. The numbers are `CURVE`'s, tuned by
+ *   looking (task 120 fix 3).
+ */
+export function curveSegments(from: CurveEnd, to: CurveEnd, options?: CurveOptions): Cubic[] {
+  const { x: x1, y: y1, relativeX: fromRelX } = from;
+  const { x: x2, y: y2, relativeX: toRelX } = to;
   const dx = x2 - x1;
-  const distance = Math.abs(dx);
-  const proportion = options?.controlProportion ?? 0.5;
-  const maxCtrl = options?.maxControlDistance ?? 100;
-  const controlDistance = Math.min(distance * proportion, maxCtrl);
+  const dy = y2 - y1;
 
-  // Determine control point directions based on relative position (0-1)
-  // If relativeX is close to 0, point is on LEFT, extend control to LEFT
-  // If relativeX is close to 1, point is on RIGHT, extend control to RIGHT
-  // Default behavior (no relativeX): assume left-to-right (transmitter on left, receiver on right)
+  // Each handle's direction: +1 right, -1 left
+  const out = fromRelX !== undefined && fromRelX < 0.5 ? -1 : 1;
+  let into: number;
+  if (toRelX !== undefined) into = toRelX < 0.5 ? -1 : 1;
+  else if (fromRelX !== undefined) into = -out;
+  else into = dx < 0 ? 1 : -1;
 
-  let cx1: number;
-  let cx2: number;
+  const proportion = options?.controlProportion ?? CURVE.proportion;
+  const min = options?.minControlDistance ?? CURVE.min;
+  const max = options?.maxControlDistance ?? CURVE.max;
+  const distance = Math.hypot(dx, dy);
+  const handle = Math.min(Math.max(distance * proportion, min), max);
+  const p0 = { x: x1, y: y1 };
+  const p3 = { x: x2, y: y2 };
 
-  if (fromRelX !== undefined) {
-    // Use position-based anchoring for start point
-    cx1 = fromRelX < 0.5 ? x1 - controlDistance : x1 + controlDistance;
-  } else {
-    // Default: extend to the right
-    cx1 = x1 + controlDistance;
+  // How far the end lies behind the start, against the start's direction
+  const back = -out * dx;
+  if (back <= 0 || into !== -out) {
+    return [[p0, { x: x1 + out * handle, y: y1 }, { x: x2 + into * handle, y: y2 }, p3]];
   }
-
-  if (toRelX !== undefined) {
-    // Use position-based anchoring for end point
-    cx2 = toRelX < 0.5 ? x2 - controlDistance : x2 + controlDistance;
-  } else {
-    // When toRelX is undefined (e.g., mouse position), extend in opposite direction of start point
-    // This creates a natural curve without bias toward any specific connection direction
-    if (fromRelX !== undefined) {
-      // Mirror the start point's direction for natural curve
-      cx2 = fromRelX < 0.5 ? x2 + controlDistance : x2 - controlDistance;
-    } else {
-      // Both undefined - use horizontal position to determine direction
-      cx2 = dx < 0 ? x2 + controlDistance : x2 - controlDistance;
-    }
-  }
-  return [cx1, cx2];
+  // Each turn needs room: the port handles come from the height (longer ones made long pointed
+  // loops), between the floor and the cap; the middle's handles grow with how far back it goes
+  const end = Math.min(Math.max(CURVE.backwardHeight * Math.abs(dy), min), max);
+  // The join: the middle of the ends. Its tangent flattens as the wire goes further back
+  // (vertical when it barely does, as a forward wire's middle; nearly horizontal far back), so
+  // each half is a round C with the height to turn in, not a hook along the line between the ends
+  const mid = { x: (x1 + x2) / 2, y: (y1 + y2) / 2 };
+  const steep = Math.abs(dy) / (Math.abs(dy) + CURVE.flatten * back);
+  const len = Math.hypot(dx, dy * steep) || 1;
+  const k = distance * CURVE.middle;
+  const tx = (dx / len) * k;
+  const ty = ((dy * steep) / len) * k;
+  return [
+    [p0, { x: x1 + out * end, y: y1 }, { x: mid.x - tx, y: mid.y - ty }, mid],
+    [mid, { x: mid.x + tx, y: mid.y + ty }, { x: x2 + into * end, y: y2 }, p3],
+  ];
 }
 
 /**
- * Generate a curved path between two points for SVG
+ * Generate a curved path between two points for SVG: one `d` string of one or two cubics
  * @param from Starting point with absolute coordinates and optional relative position (0-1)
  * @param to Ending point with absolute coordinates and optional relative position (0-1)
  */
 export function getCurvedPath(from: CurveEnd, to: CurveEnd, options?: CurveOptions): string {
-  const [cx1, cx2] = curveControls(from, to, options);
-  return `M ${from.x} ${from.y} C ${cx1} ${from.y}, ${cx2} ${to.y}, ${to.x} ${to.y}`;
+  const segments = curveSegments(from, to, options);
+  const [p0] = segments[0];
+  return `M ${p0.x} ${p0.y} ${segments
+    .map(([, a, b, c]) => `C ${a.x} ${a.y}, ${b.x} ${b.y}, ${c.x} ${c.y}`)
+    .join(' ')}`;
 }
 
-/** The middle of the curve `getCurvedPath` draws (the cubic at t = 0.5): where a wire's chip sits */
+/** A point of a cubic at `t` (0..1) */
+export function cubicAt(points: Readonly<Cubic>, t: number): Point {
+  const [a, b, c, d] = points;
+  const u = 1 - t;
+  const k0 = u * u * u;
+  const k1 = 3 * u * u * t;
+  const k2 = 3 * u * t * t;
+  const k3 = t * t * t;
+  return {
+    x: k0 * a.x + k1 * b.x + k2 * c.x + k3 * d.x,
+    y: k0 * a.y + k1 * b.y + k2 * c.y + k3 * d.y,
+  };
+}
+
+/**
+ * The middle of the curve `getCurvedPath` draws, where a wire's chip sits: one cubic's point at
+ * t = 0.5, or an S's join
+ */
 export function getCurveMidpoint(
   from: CurveEnd,
   to: CurveEnd,
   options?: CurveOptions
 ): { x: number; y: number } {
-  const [cx1, cx2] = curveControls(from, to, options);
-  return { x: (from.x + 3 * cx1 + 3 * cx2 + to.x) / 8, y: (from.y + to.y) / 2 };
+  const segments = curveSegments(from, to, options);
+  return segments.length === 1 ? cubicAt(segments[0], 0.5) : segments[1][0];
 }
