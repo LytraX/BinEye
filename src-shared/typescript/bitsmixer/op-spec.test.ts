@@ -7,6 +7,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {
+  bypassPair,
+  isBypassPair,
   checkOpSpecRules,
   checkOpTexts,
   opSchemaJson,
@@ -61,6 +63,53 @@ describe('BitsMixer ops', () => {
   it('has unique ids', () => {
     const ids = ops.map(o => o.spec.id);
     expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  // Bypass (bitsmixer-nodes.md 2.10, task 122): every op's pair is known. An op is inferred (one
+  // input and one output of the same type), declared (`passThrough`, listed here), or listed as
+  // none with its reason, which its greyed menu item gives. A new op that is none of these fails
+  // until it declares its pair or is listed
+  it("knows every op's bypass", () => {
+    const DECLARED: Record<string, string> = {
+      'bytes.join.concat': 'a → out',
+      'parse.record.query': 'in → out',
+    };
+    const NONE: Record<string, string> = {
+      'generate.fill.counter': 'no input',
+      'generate.fill.pattern': 'no input',
+      'generate.fill.zeros': 'no input',
+      'generate.random.bytes': 'no input',
+      'parse.path.check': 'no input',
+      'parse.json.parse': 'bytes in, record out',
+      'parse.json.format': 'record in, text out',
+      'parse.path.bool': 'record in, bool out',
+      'parse.path.bytes': 'record in, bytes out',
+      'parse.path.number': 'record in, number out',
+      'parse.path.text': 'record in, text out',
+      'text.encoding.decode': 'bytes in, text out',
+      'text.encoding.encode': 'text in, bytes out',
+      'text.lines.index': 'text in, bytes out',
+    };
+    const found: Record<string, string> = {};
+    for (const { spec } of ops) {
+      const p = bypassPair(spec);
+      if (isBypassPair(p))
+        found[spec.id] = p.declared ? `declared ${p.from} → ${p.to}` : 'inferred';
+      else if (p.kind === 'types') found[spec.id] = `none: ${p.from} in, ${p.to} out`;
+      else if (p.kind === 'noInput') found[spec.id] = 'none: no input';
+      else found[spec.id] = 'none: several ports, no passThrough';
+    }
+    const expected: Record<string, string> = {};
+    for (const { spec } of ops) {
+      const id = spec.id;
+      expected[id] =
+        id in DECLARED ? `declared ${DECLARED[id]}` : id in NONE ? `none: ${NONE[id]}` : 'inferred';
+    }
+    expect(found).toEqual(expected);
+    // The lists name only ops that exist
+    for (const id of [...Object.keys(DECLARED), ...Object.keys(NONE)]) {
+      expect(ops.some(o => o.spec.id === id)).toBe(true);
+    }
   });
 
   describe.each(ops.map(o => [o.rel, o] as const))('%s', (_rel, op) => {

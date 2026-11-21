@@ -65,5 +65,9 @@
     "wasm": true
   },
   "purity": "pure",
+  "passThrough": {
+    "from": "in",
+    "to": "out"
+  },
   "notes": []
 }

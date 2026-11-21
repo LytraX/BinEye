@@ -65,7 +65,7 @@ void Graph::addNode(Node n) {
         // An unknown id, or a version newer than this build's: opaque (D7)
         if (s && n.opVersion <= s->version) n.spec = s;
     }
-    checkBypass(n);
+    checkBypass(n, false);
     NodeId id = n.id;
     nodes_.emplace(id, std::move(n));
 }
@@ -82,9 +82,11 @@ std::optional<ValueType> Graph::outputType(const Node& n, const std::string& por
     return n.spec->outputs[static_cast<size_t>(i)].type;
 }
 
-void Graph::checkBypass(const Node& n) const {
+void Graph::checkBypass(const Node& n, bool strict) const {
     if (!n.bypass || n.kind != Node::Kind::Op) return;
     if (n.chip) graphError(engine_errors::bypassChip, {{"node", n.id}});
+    // Loaded or added: kept as the document has it, failing with bypassNoPair when it runs
+    if (!strict) return;
     if (!n.spec) return; // opaque: kept as the document has it, giving no value anyway
     int from, to;
     if (!n.spec->bypassPair(from, to)) {
@@ -155,7 +157,7 @@ void Graph::connect(const Wire& w) {
 }
 
 void Graph::validate() const {
-    for (auto& [id, n] : nodes_) checkBypass(n);
+    for (auto& [id, n] : nodes_) checkBypass(n, false);
     for (auto& w : wires_) checkWire(w);
 }
 
@@ -224,7 +226,7 @@ Graph Graph::applied(const Edit& e) const {
     case Edit::Kind::SetBypass: {
         Node& n = target();
         n.bypass = e.flag;
-        g.checkBypass(n);
+        g.checkBypass(n, true);
         break;
     }
     case Edit::Kind::SetLimits:

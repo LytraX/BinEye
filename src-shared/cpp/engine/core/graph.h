@@ -14,9 +14,11 @@
 //
 // Checked on load and on every edit (OpError with an engine.errors.graph* key, the graph
 // unchanged): a cycle, port types that don't match exactly (the UI inserts the chips, so the
-// engine never converts), an unknown node or port, two wires into one port, and bypass on a node
-// that can't be bypassed. Port constraints (1.4) are checked by the evaluator: before running
-// when the size is known, at run time otherwise.
+// engine never converts), an unknown node or port, two wires into one port, a bypassed chip, and
+// the setBypass edit on a node that can't be bypassed. A graph that comes bypassing such a node (a
+// document's, by a hand edit or a later spec: task 122) loads: the node gives no value, failing
+// with bypassNoPair, so the host can offer to turn it on. Port constraints (1.4) are checked by
+// the evaluator: before running when the size is known, at run time otherwise.
 #include "op_spec.h"
 #include "params.h"
 #include "rope.h"
@@ -121,7 +123,7 @@ public:
     // Adds a wire; throws graphUnknownNode, graphUnknownPort, graphPortTaken, graphTypeMismatch,
     // graphCycle
     void connect(const Wire& wire);
-    // Checks bypass on every node, and that the wires hold (after a whole load)
+    // Checks that no chip is bypassed, and that the wires hold (after a whole load)
     void validate() const;
 
     // Applies an edit to a copy, which is checked: the result, or OpError with the graph unchanged
@@ -140,7 +142,8 @@ public:
     std::optional<ValueType> outputType(const Node& n, const std::string& port) const;
 
 private:
-    void checkBypass(const Node& n) const;
+    // A bypassed chip is refused; so is a bypass without a pair when `strict` (the setBypass edit)
+    void checkBypass(const Node& n, bool strict) const;
     void checkWire(const Wire& w) const;
     bool reaches(const NodeId& from, const NodeId& to) const; // a path from -> ... -> to
     void disconnect(const PortRef& to);

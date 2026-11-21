@@ -219,7 +219,14 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             }
             if (!n->bypass) return true;
             int from, to;
-            n->spec->bypassPair(from, to);
+            if (!n->spec->bypassPair(from, to)) {
+                // A graph loaded bypassing an op that can't be (task 122): no value, and why
+                if (why) {
+                    *why = {
+                        "engine.errors.bypassNoPair", {{"node", node}, {"op", n->spec->id}}, node};
+                }
+                return false;
+            }
             if (static_cast<int>(port) != to) {
                 if (why) {
                     *why = {
@@ -1858,6 +1865,15 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             return s;
         }
         if (n->kind == Node::Kind::Op && n->bypass) {
+            int from, to;
+            if (!n->spec->bypassPair(from, to)) {
+                // Loaded bypassing an op that can't be (task 122): the node's error
+                s.state = NodeState::Error;
+                s.errorKey = "engine.errors.bypassNoPair";
+                s.errorValues = {{"node", id}, {"op", n->spec->id}};
+                s.errorNode = id;
+                return s;
+            }
             s.state = NodeState::Bypassed;
             return s;
         }

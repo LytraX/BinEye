@@ -235,6 +235,49 @@ export type OpSpec = z.infer<typeof opSpecSchema>;
 export type OpParam = z.infer<typeof paramSchema>;
 export type OpPort = z.infer<typeof portSchema>;
 
+/** Bypass's pair of ports (bitsmixer-nodes.md 2.10): the input passed on, the output it goes to */
+export interface BypassPair {
+  from: string;
+  to: string;
+  /** The spec names it (`passThrough`); otherwise it's inferred */
+  declared: boolean;
+}
+
+/**
+ * Why an op can't be bypassed: an input and an output of different types (Parse JSON: bytes in,
+ * record out), no input to pass on (a generator), or several ports and no `passThrough`
+ */
+export type NoBypass =
+  | { kind: 'types'; from: string; to: string }
+  | { kind: 'noInput' }
+  | { kind: 'ports' };
+
+/**
+ * Bypass's pair, the engine's rule (`OpSpec::bypassPair`, params.cpp): the spec's `passThrough`
+ * when its two ports have one type, or, without one, the only input and the only output when they
+ * have the same type. `text` into `bytes` (portTakes) doesn't count: a pair needs one type.
+ */
+export function bypassPair(spec: OpSpec): BypassPair | NoBypass {
+  if (spec.passThrough) {
+    const from = spec.inputs.find(p => p.id === spec.passThrough?.from);
+    const to = spec.outputs.find(p => p.id === spec.passThrough?.to);
+    if (from && to && from.type === to.type) return { from: from.id, to: to.id, declared: true };
+    return { kind: 'types', from: from?.type ?? '', to: to?.type ?? '' };
+  }
+  if (spec.inputs.length === 0) return { kind: 'noInput' };
+  if (spec.inputs.length === 1 && spec.outputs.length === 1) {
+    const [from] = spec.inputs;
+    const [to] = spec.outputs;
+    if (from.type === to.type) return { from: from.id, to: to.id, declared: false };
+    return { kind: 'types', from: from.type, to: to.type };
+  }
+  return { kind: 'ports' };
+}
+
+export function isBypassPair(p: BypassPair | NoBypass): p is BypassPair {
+  return !('kind' in p);
+}
+
 /**
  * The rules a JSON Schema can't say: unique ids, the control fits the type, the default fits the
  * parameter, an enum has values, the id starts with the category, a wired parameter's port type
