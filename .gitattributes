@@ -10,3 +10,6 @@ src-shared/encodings/data/** -text
 src-shared/ops/parse/json-parse/vectors/jsontestsuite/** -text
 # The JSONPath Compliance Test Suite (task 120), byte for byte as downloaded
 src-shared/jsonpath/cts/** -text
+# The YAML test suite's and toml-test's files (task 124), byte for byte as downloaded
+src-shared/yaml/test-suite/** -text
+src-shared/toml/toml-test/** -text

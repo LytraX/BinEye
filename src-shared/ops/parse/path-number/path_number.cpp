@@ -42,7 +42,11 @@ public:
         try {
             record::Item it = selected(ctx, r);
             if (it.kind != record::Kind::Number) wrongKind(it, "a number");
-            record::NumberResult n = record::numberValue(r.raw(it));
+            // As JSON writes it (YAML's 0x1F, TOML's 1_000); .inf and nan are past binary64's
+            // finite range, as 1e400 is
+            std::string text = r.numberText(it);
+            if (text.empty()) throw record::SelectError{"floatOverflow", {}};
+            record::NumberResult n = record::numberValue(text);
             if (n.why == "integerTooWide")
                 throw record::SelectError{"integerTooWide", {{"bits", n.detail}}};
             if (!n.why.empty()) throw record::SelectError{n.why, {}};

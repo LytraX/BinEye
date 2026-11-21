@@ -1,0 +1,479 @@
+{
+  "source": "Made (task 124) from TOML 1.0.0 (keys, strings, integers, floats, booleans, date-times, arrays, tables, inline tables, arrays of tables) and BitsMixer's limits. Accepted cases: the record written by scripts/bitsmixer/toml-oracle.py from an item table made by hand from record.h's layout, the text read by Python's tomllib too; errors: the line, column and byte offset worked out from the offset each names, and tomllib refuses each. toml-test's files are the runner's (tests/suite_tests.cpp)",
+  "made": true,
+  "cases": [
+    {
+      "name": "a key and an integer",
+      "in": {
+        "in": {
+          "text": "a = 1\n"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "61203d20310a03080400000000000100000000000000000000000000000004000000010000000600000000000000060000000000000001000000000000000000000000000000424d5231020003000200000000000000010000000000000006000000000000000100000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "a table and a string",
+      "in": {
+        "in": {
+          "text": "[t]\nb = \"x\"\n"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "5b745d0a62203d202278220a040008000000000003000000000002000000000000000000040000000100000006000100000000000a000000000000000100000000000000000000000100000006000000000000000c0000000000000001000000010000000000000000000000424d523102000300030000000000000002000000000000000c000000000000000200000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "a local date",
+      "in": {
+        "in": {
+          "text": "d = 1979-05-27\n"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "64203d20313937392d30352d32370a04000400000000000a0000000000c0000000000000000000040000000100000006000000000000000f0000000000000001000000000000000000000000000000424d523102000300020000000000000001000000000000000f000000000000000100000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "a literal key, hex, a float, inf",
+      "in": {
+        "in": {
+          "text": "'k' = 0xff\nf = 1_0.5\ni = -inf\n"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "276b27203d20307866660a66203d20315f302e350a69203d202d696e660a030806000000000004000000000008000000000000000000060000000300000003000f0000000000050000000000000000000000000000000400000001000000030019000000000004000000000000100000000000000000040000000100000006000000000000001e0000000000000003000000000000000000000000000000424d523102000300040000000000000003000000000000001e000000000000000100000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "a key twice",
+      "in": {
+        "in": {
+          "text": "a = 1\na = 2\n"
+        }
+      },
+      "error": {
+        "key": "parse.toml.parse.errors.duplicateKey",
+        "values": {
+          "line": "2",
+          "column": "1",
+          "offset": "6",
+          "key": "a"
+        }
+      }
+    },
+    {
+      "name": "a table twice",
+      "in": {
+        "in": {
+          "text": "[a]\n[a]\n"
+        }
+      },
+      "error": {
+        "key": "parse.toml.parse.errors.duplicateTable",
+        "values": {
+          "line": "2",
+          "column": "1",
+          "offset": "4",
+          "key": "a"
+        }
+      }
+    },
+    {
+      "name": "a leading zero",
+      "in": {
+        "in": {
+          "text": "a = 01\n"
+        }
+      },
+      "error": {
+        "key": "parse.toml.parse.errors.badNumber",
+        "values": {
+          "line": "1",
+          "column": "5",
+          "offset": "4",
+          "text": "01"
+        }
+      }
+    },
+    {
+      "name": "an integer past 64 bits",
+      "in": {
+        "in": {
+          "text": "a = 9223372036854775808\n"
+        }
+      },
+      "error": {
+        "key": "parse.toml.parse.errors.integerRange",
+        "values": {
+          "line": "1",
+          "column": "5",
+          "offset": "4",
+          "text": "9223372036854775808"
+        }
+      }
+    },
+    {
+      "name": "a month 13",
+      "in": {
+        "in": {
+          "text": "a = 1979-13-01\n"
+        }
+      },
+      "error": {
+        "key": "parse.toml.parse.errors.badDate",
+        "values": {
+          "line": "1",
+          "column": "5",
+          "offset": "4",
+          "text": "1979-13-01"
+        }
+      }
+    },
+    {
+      "name": "an unterminated string",
+      "in": {
+        "in": {
+          "text": "a = \"x\n"
+        }
+      },
+      "error": {
+        "key": "parse.toml.parse.errors.unterminatedString",
+        "values": {
+          "line": "1",
+          "column": "5",
+          "offset": "4"
+        }
+      }
+    },
+    {
+      "name": "an escape TOML 1.0 hasn't",
+      "in": {
+        "in": {
+          "text": "a = \"\\q\"\n"
+        }
+      },
+      "error": {
+        "key": "parse.toml.parse.errors.badEscape",
+        "values": {
+          "line": "1",
+          "column": "6",
+          "offset": "5",
+          "escape": "\\q"
+        }
+      }
+    },
+    {
+      "name": "no equals sign",
+      "in": {
+        "in": {
+          "text": "a 1\n"
+        }
+      },
+      "error": {
+        "key": "parse.toml.parse.errors.expectedEquals",
+        "values": {
+          "line": "1",
+          "column": "3",
+          "offset": "2",
+          "key": "a",
+          "found": "`1`"
+        }
+      }
+    },
+    {
+      "name": "no value",
+      "in": {
+        "in": {
+          "text": "a =\n"
+        }
+      },
+      "error": {
+        "key": "parse.toml.parse.errors.expectedValue",
+        "values": {
+          "line": "1",
+          "column": "4",
+          "offset": "3",
+          "found": "the end of the line"
+        }
+      }
+    },
+    {
+      "name": "two values on a line",
+      "in": {
+        "in": {
+          "text": "a = 1 2\n"
+        }
+      },
+      "error": {
+        "key": "parse.toml.parse.errors.expectedNewline",
+        "values": {
+          "line": "1",
+          "column": "7",
+          "offset": "6",
+          "after": "the value",
+          "found": "`2`"
+        }
+      }
+    },
+    {
+      "name": "an inline table extended",
+      "in": {
+        "in": {
+          "text": "a = {b = 1}\n[a.c]\n"
+        }
+      },
+      "error": {
+        "key": "parse.toml.parse.errors.inlineFrozen",
+        "values": {
+          "line": "2",
+          "column": "1",
+          "offset": "12",
+          "key": "a"
+        }
+      }
+    },
+    {
+      "name": "an array of tables over a static array",
+      "in": {
+        "in": {
+          "text": "a = []\n[[a]]\n"
+        }
+      },
+      "error": {
+        "key": "parse.toml.parse.errors.appendToStatic",
+        "values": {
+          "line": "2",
+          "column": "1",
+          "offset": "7",
+          "key": "a"
+        }
+      }
+    },
+    {
+      "name": "a table over a value",
+      "in": {
+        "in": {
+          "text": "a = 1\n[a.b]\n"
+        }
+      },
+      "error": {
+        "key": "parse.toml.parse.errors.notATable",
+        "values": {
+          "line": "2",
+          "column": "1",
+          "offset": "6",
+          "key": "a"
+        }
+      }
+    },
+    {
+      "name": "a dotted key into a defined table",
+      "in": {
+        "in": {
+          "text": "[a.b]\n[a]\nb.c = 1\n"
+        }
+      },
+      "error": {
+        "key": "parse.toml.parse.errors.tableDefined",
+        "values": {
+          "line": "3",
+          "column": "1",
+          "offset": "10",
+          "key": "a.b"
+        }
+      }
+    },
+    {
+      "name": "an unclosed array",
+      "in": {
+        "in": {
+          "text": "a = [1, 2\n"
+        }
+      },
+      "error": {
+        "key": "parse.toml.parse.errors.unclosedArray",
+        "values": {
+          "line": "1",
+          "column": "5",
+          "offset": "4"
+        }
+      }
+    },
+    {
+      "name": "no comma in an array",
+      "in": {
+        "in": {
+          "text": "a = [1 2]\n"
+        }
+      },
+      "error": {
+        "key": "parse.toml.parse.errors.expectedArrayEnd",
+        "values": {
+          "line": "1",
+          "column": "8",
+          "offset": "7",
+          "found": "`2`"
+        }
+      }
+    },
+    {
+      "name": "an unclosed inline table",
+      "in": {
+        "in": {
+          "text": "a = {b = 1\n"
+        }
+      },
+      "error": {
+        "key": "parse.toml.parse.errors.unclosedInline",
+        "values": {
+          "line": "1",
+          "column": "5",
+          "offset": "4"
+        }
+      }
+    },
+    {
+      "name": "no comma in an inline table",
+      "in": {
+        "in": {
+          "text": "a = {b = 1 c = 2}\n"
+        }
+      },
+      "error": {
+        "key": "parse.toml.parse.errors.expectedInlineEnd",
+        "values": {
+          "line": "1",
+          "column": "12",
+          "offset": "11",
+          "found": "`c`"
+        }
+      }
+    },
+    {
+      "name": "an unclosed header",
+      "in": {
+        "in": {
+          "text": "[a\n"
+        }
+      },
+      "error": {
+        "key": "parse.toml.parse.errors.badHeader",
+        "values": {
+          "line": "1",
+          "column": "3",
+          "offset": "2",
+          "close": "]",
+          "found": "the end of the line"
+        }
+      }
+    },
+    {
+      "name": "no key",
+      "in": {
+        "in": {
+          "text": "= 1\n"
+        }
+      },
+      "error": {
+        "key": "parse.toml.parse.errors.expectedKey",
+        "values": {
+          "line": "1",
+          "column": "1",
+          "offset": "0",
+          "found": "`=`"
+        }
+      }
+    },
+    {
+      "name": "a control character in a string",
+      "in": {
+        "in": {
+          "text": "a = \"\u0001\"\n"
+        }
+      },
+      "error": {
+        "key": "parse.toml.parse.errors.controlChar",
+        "values": {
+          "line": "1",
+          "column": "6",
+          "offset": "5",
+          "char": "0x01"
+        }
+      }
+    },
+    {
+      "name": "invalid UTF-8",
+      "in": {
+        "in": {
+          "hex": "61203d2022ff220a"
+        }
+      },
+      "error": {
+        "key": "parse.toml.parse.errors.badUtf8",
+        "values": {
+          "line": "1",
+          "column": "6",
+          "offset": "5"
+        }
+      }
+    },
+    {
+      "name": "a UTF-16LE BOM",
+      "in": {
+        "in": {
+          "hex": "fffe61003d0031000a00"
+        }
+      },
+      "error": {
+        "key": "parse.toml.parse.errors.notUtf8Bom",
+        "values": {
+          "encoding": "UTF-16LE"
+        }
+      }
+    },
+    {
+      "name": "UTF-16LE without a BOM",
+      "in": {
+        "in": {
+          "hex": "61003d003100"
+        }
+      },
+      "error": {
+        "key": "parse.toml.parse.errors.notUtf8Zeros",
+        "values": {
+          "encoding": "UTF-16LE"
+        }
+      }
+    },
+    {
+      "name": "deeper than Deepest nesting",
+      "in": {
+        "in": {
+          "text": "a = [[[1]]]\n"
+        }
+      },
+      "error": {
+        "key": "parse.toml.parse.errors.limitDepth",
+        "values": {
+          "line": "1",
+          "column": "7",
+          "offset": "6",
+          "limit": "2"
+        }
+      },
+      "params": {
+        "maxDepth": 2
+      }
+    }
+  ]
+}

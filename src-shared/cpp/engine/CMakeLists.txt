@@ -59,6 +59,8 @@ find_package(xxHash CONFIG REQUIRED)
 find_package(blake3 CONFIG REQUIRED)
 find_package(OpenSSL REQUIRED)
 find_package(nlohmann_json CONFIG REQUIRED)
+# rapidyaml: Parse YAML's parse engine (record/yaml_index.cpp, task 124)
+find_package(ryml CONFIG REQUIRED)
 find_package(Threads)
 
 # Node runs the generator; the app's build already needs it
@@ -127,8 +129,13 @@ if(BM_SANITIZE)
 endif()
 if(BM_ENGINE_FUZZ)
   if(MSVC)
-    list(APPEND BM_COMPILE_OPTIONS /fsanitize=address /fsanitize=fuzzer /Zi)
-    list(APPEND BM_LINK_OPTIONS /INCREMENTAL:NO)
+    # vcpkg's rapidyaml isn't built with AddressSanitizer, and MSVC's linker refuses objects whose
+    # std::string and std::vector carry ASan's annotations beside ones that don't (task 124): the
+    # annotations (container overflow reports) go; the heap's checks stay
+    list(APPEND BM_COMPILE_OPTIONS /fsanitize=address /fsanitize=fuzzer /Zi
+      /D_DISABLE_STRING_ANNOTATION /D_DISABLE_VECTOR_ANNOTATION)
+    # /DEBUG: a PDB, so a finding's stack has its functions and lines
+    list(APPEND BM_LINK_OPTIONS /INCREMENTAL:NO /DEBUG)
   else()
     list(APPEND BM_COMPILE_OPTIONS -fsanitize=address,fuzzer-no-link -g -O1)
     list(APPEND BM_LINK_OPTIONS -fsanitize=address)
@@ -151,7 +158,8 @@ set(BM_CORE_SOURCES
   core/cache.cpp core/chunk_sink.cpp core/container.cpp core/crc32.cpp core/errors.cpp core/evaluator.cpp core/executor.cpp
   core/graph.cpp core/hash.cpp core/params.cpp core/patch.cpp core/platform_posix.cpp
   core/platform_web.cpp core/platform_win.cpp core/rope.cpp core/run.cpp core/store.cpp
-  core/value_pool.cpp record/format.cpp record/json_index.cpp record/jsonpath.cpp record/query.cpp record/record.cpp record/select.cpp text/encodings.cpp)
+  core/value_pool.cpp record/format.cpp record/json_index.cpp record/jsonpath.cpp record/query.cpp record/record.cpp record/scalar_text.cpp record/select.cpp
+  record/toml_index.cpp record/yaml_index.cpp text/encodings.cpp)
 
 # xxh3 inline per x86 instruction set (hash_isa.cpp says why)
 set(BM_ISA_OBJECTS "")
@@ -185,6 +193,7 @@ add_library(bm_engine_core STATIC ${BM_CORE_SOURCES} ${BM_ISA_OBJECTS})
 bm_settings(bm_engine_core)
 target_include_directories(bm_engine_core PUBLIC "${CMAKE_CURRENT_LIST_DIR}")
 target_link_libraries(bm_engine_core PUBLIC xxHash::xxhash BLAKE3::blake3)
+target_link_libraries(bm_engine_core PRIVATE ryml::ryml)
 if(Threads_FOUND)
   target_link_libraries(bm_engine_core PUBLIC Threads::Threads)
 endif()
@@ -217,7 +226,7 @@ file(GENERATE OUTPUT "${CMAKE_BINARY_DIR}/bm_engine_ops_library.txt"
 
 add_executable(bm-engine-tests
   tests/concurrency_tests.cpp tests/container_tests.cpp tests/core_tests.cpp tests/graph_json.cpp tests/graph_tests.cpp
-  tests/jsonpath_tests.cpp tests/patch_tests.cpp tests/runner_main.cpp tests/session_tests.cpp tests/text_tests.cpp tests/vectors.cpp)
+  tests/jsonpath_tests.cpp tests/patch_tests.cpp tests/runner_main.cpp tests/session_tests.cpp tests/suite_tests.cpp tests/text_tests.cpp tests/vectors.cpp)
 bm_settings(bm-engine-tests)
 target_link_libraries(bm-engine-tests PRIVATE bm_engine_session nlohmann_json::nlohmann_json OpenSSL::Crypto)
 if(NOT BM_STANDALONE)
@@ -288,6 +297,19 @@ if(BM_ENGINE_FUZZ)
   if(NOT MSVC)
     target_link_options(bm-fuzz-jsonpath PRIVATE -fsanitize=fuzzer)
   endif()
+  # Parse YAML's and Parse TOML's parsers and the record they write (tests/fuzz_structured.cpp,
+  # task 124): one source, built for each
+  foreach(fmt yaml toml)
+    add_executable(bm-fuzz-${fmt} tests/fuzz_structured.cpp)
+    bm_settings(bm-fuzz-${fmt})
+    target_link_libraries(bm-fuzz-${fmt} PRIVATE bm_engine_core)
+    if(fmt STREQUAL "yaml")
+      target_compile_definitions(bm-fuzz-${fmt} PRIVATE BM_FUZZ_YAML=1)
+    endif()
+    if(NOT MSVC)
+      target_link_options(bm-fuzz-${fmt} PRIVATE -fsanitize=fuzzer)
+    endif()
+  endforeach()
   # A repeating node in the evaluator (tests/fuzz_repeat.cpp, task 123): an op, its mode, an input
   add_executable(bm-fuzz-repeat tests/fuzz_repeat.cpp)
   bm_settings(bm-fuzz-repeat)

@@ -82,6 +82,8 @@ describe('BitsMixer ops', () => {
       'generate.random.bytes': 'no input',
       'parse.path.check': 'no input',
       'parse.json.parse': 'bytes in, record out',
+      'parse.yaml.parse': 'bytes in, record out',
+      'parse.toml.parse': 'bytes in, record out',
       'parse.json.format': 'record in, text out',
       'parse.path.bool': 'record in, bool out',
       'parse.path.bytes': 'record in, bytes out',

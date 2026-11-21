@@ -50,7 +50,15 @@ describe('the record layout', () => {
   it('reads the trailer and the items', () => {
     const r = record();
     const t = decodeTrailer(r.subarray(r.length - TRAILER_SIZE));
-    expect(t).toEqual({ format: 1, itemCount: 4, root: 3, itemsOffset: 11, maxDepth: 2, flags: 0 });
+    expect(t).toEqual({
+      format: 1,
+      documents: 1,
+      itemCount: 4,
+      root: 3,
+      itemsOffset: 11,
+      maxDepth: 2,
+      flags: 0,
+    });
     const root = decodeItem(r, 11 + 3 * ITEM_SIZE);
     expect(root).toMatchObject({ kind: 'object', offset: 0, length: 11, count: 1, first: 2 });
     const arr = decodeItem(r, 11 + root.first * ITEM_SIZE);

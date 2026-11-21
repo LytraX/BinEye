@@ -6,12 +6,44 @@
  * values it shows. It never reads the whole value.
  */
 
+import {
+  STYLE,
+  tomlJsonNumber,
+  tomlStringText,
+  yamlJsonNumber,
+  yamlScalarText,
+} from './scalar-text';
+
+export { STYLE } from './scalar-text';
+
 export const ITEM_SIZE = 32;
 export const TRAILER_SIZE = 64;
+/** JSON's records' layout; YAML's and TOML's are LAYOUT_VERSION_2 (task 124) */
 export const LAYOUT_VERSION = 1;
+export const LAYOUT_VERSION_2 = 2;
+/** The trailer's format */
+export const FORMAT = { json: 1, yaml: 2, toml: 3 } as const;
 
-export type ItemKind = 'null' | 'false' | 'true' | 'number' | 'string' | 'array' | 'object';
-const KINDS: readonly ItemKind[] = ['null', 'false', 'true', 'number', 'string', 'array', 'object'];
+/** An item's kind; `alias` is a YAML alias as written (`first` is its anchor's item) */
+export type ItemKind =
+  | 'null'
+  | 'false'
+  | 'true'
+  | 'number'
+  | 'string'
+  | 'array'
+  | 'object'
+  | 'alias';
+const KINDS: readonly ItemKind[] = [
+  'null',
+  'false',
+  'true',
+  'number',
+  'string',
+  'array',
+  'object',
+  'alias',
+];
 
 /** An item's flags (record.h's Flag) */
 export const FLAG = {
@@ -32,6 +64,10 @@ export const FLAG = {
 export interface RecordItem {
   kind: ItemKind;
   flags: number;
+  /** How YAML or TOML wrote it (STYLE); 0 in JSON */
+  style: number;
+  /** The record's format (FORMAT), which says how its text is read */
+  format: number;
   /** The value's bytes in the record (a string's quotes included) */
   offset: number;
   length: number;
@@ -42,10 +78,16 @@ export interface RecordItem {
   /** A member's name starts keyDelta bytes before its value; keyLength 0: no name */
   keyDelta: number;
   keyLength: number;
+  /** Where the name starts (an alias's name counts from the alias, not its anchor's value) */
+  keyOffset: number;
+  /** An alias followed (`resolveAlias`): its own bytes (`*name`) and its index */
+  alias?: { offset: number; length: number; index: number };
 }
 
 export interface RecordTrailer {
   format: number;
+  /** YAML: the documents in the input (1 in the others) */
+  documents: number;
   itemCount: number;
   root: number;
   /** Where the items start: the source's length */
@@ -72,9 +114,14 @@ function u64(b: Uint8Array, at: number): number {
 export function decodeTrailer(b: Uint8Array): RecordTrailer | null {
   if (b.byteLength < TRAILER_SIZE) return null;
   if (b[0] !== 0x42 || b[1] !== 0x4d || b[2] !== 0x52 || b[3] !== 0x31) return null;
-  if ((b[4] | (b[5] << 8)) !== LAYOUT_VERSION) return null;
+  const format = b[6] | (b[7] << 8);
+  if (format < FORMAT.json || format > FORMAT.toml) return null;
+  // Each format's layout: JSON 1, YAML and TOML 2
+  const version = format === FORMAT.json ? LAYOUT_VERSION : LAYOUT_VERSION_2;
+  if ((b[4] | (b[5] << 8)) !== version) return null;
   const t: RecordTrailer = {
-    format: b[6] | (b[7] << 8),
+    format,
+    documents: format === FORMAT.yaml ? u32(b, 40) : 1,
     itemCount: u64(b, 8),
     root: u64(b, 16),
     itemsOffset: u64(b, 24),
@@ -84,27 +131,73 @@ export function decodeTrailer(b: Uint8Array): RecordTrailer | null {
   return t.itemCount > 0 && t.root < t.itemCount ? t : null;
 }
 
-/** One item, from 32 bytes at `at` */
-export function decodeItem(b: Uint8Array, at = 0): RecordItem {
-  return {
-    kind: KINDS[b[at]] ?? 'null',
+/** One item, from 32 bytes at `at`, as written (an alias stays one: `resolveAlias`) */
+export function decodeItem(b: Uint8Array, at = 0, format: number = FORMAT.json): RecordItem {
+  const kind = KINDS[b[at]] ?? 'null';
+  const style = format === FORMAT.json ? 0 : b[at + 14] | (b[at + 15] << 8);
+  const offset = u48(b, at + 2);
+  const keyDelta = u32(b, at + 24);
+  const it: RecordItem = {
+    kind,
     flags: b[at + 1],
-    offset: u48(b, at + 2),
+    style,
+    format,
+    offset,
     length: u48(b, at + 8),
     count: u32(b, at + 16),
     first: u32(b, at + 20),
-    keyDelta: u32(b, at + 24),
+    keyDelta,
     keyLength: u32(b, at + 28),
+    keyOffset: offset - keyDelta,
+  };
+  // As the engine's reader keeps them: a scalar's count and first are 0, but a YAML block
+  // scalar's indentation; an alias's first is its anchor
+  const block =
+    format === FORMAT.yaml && kind === 'string' && (style & STYLE.valueMask) >= STYLE.literal;
+  if (kind !== 'array' && kind !== 'object' && kind !== 'alias') {
+    if (!block) it.count = 0;
+    it.first = 0;
+  }
+  if (kind === 'alias') it.count = 0;
+  return it;
+}
+
+const KEY_FLAGS = 1 | 2 | 32; // dupShadowed, keyEscapes, keyLoneSurrogate
+
+/**
+ * An alias as its anchor's item (the engine's Reader::item): the anchor's value, kind and
+ * children, with the alias's own name, and its bytes kept in `alias`
+ */
+export function resolveAlias(raw: RecordItem, target: RecordItem, index: number): RecordItem {
+  const keyStyle = STYLE.complexKey | (STYLE.valueMask << STYLE.keyShift);
+  return {
+    ...target,
+    flags: (target.flags & ~KEY_FLAGS) | (raw.flags & KEY_FLAGS),
+    style: (target.style & ~keyStyle) | (raw.style & keyStyle),
+    keyDelta: raw.keyDelta,
+    keyLength: raw.keyLength,
+    keyOffset: raw.keyOffset,
+    alias: { offset: raw.offset, length: raw.length, index },
   };
 }
 
 /** A member's name's range (its quotes included), or null for an array's item and the root */
 export function keyRange(it: RecordItem): { offset: number; length: number } | null {
-  return it.keyLength > 0 ? { offset: it.offset - it.keyDelta, length: it.keyLength } : null;
+  return it.keyLength > 0 ? { offset: it.keyOffset, length: it.keyLength } : null;
 }
 
 export function isContainer(it: RecordItem): boolean {
   return it.kind === 'array' || it.kind === 'object';
+}
+
+/** A YAML name that is a mapping or a sequence: shown, never named by a path */
+export function isComplexKey(it: RecordItem): boolean {
+  return (it.style & STYLE.complexKey) !== 0;
+}
+
+/** A TOML date-time's kind: 1 offset date-time, 2 local date-time, 3 local date, 4 local time */
+export function dateKind(it: RecordItem): number {
+  return it.kind === 'string' ? (it.style >> STYLE.dateShift) & 7 : 0;
 }
 
 const utf8 = new TextDecoder('utf-8', { fatal: false });
@@ -166,6 +259,49 @@ export function unescapeJson(raw: Uint8Array, whole = true): string {
     }
   }
   return out;
+}
+
+/**
+ * A string's text (or any YAML scalar's) from its bytes, read by its format and style. `whole`:
+ * the bytes are all of it; otherwise they're cut short (a preview), read as far as they go
+ */
+export function textOf(it: RecordItem, raw: Uint8Array, whole = true): string {
+  switch (it.format) {
+    case FORMAT.yaml:
+      return yamlScalarText(utf8.decode(raw), it.style & STYLE.valueMask, it.count, whole);
+    case FORMAT.toml:
+      return it.kind === 'string'
+        ? tomlStringText(utf8.decode(raw), it.style & STYLE.valueMask, whole)
+        : utf8.decode(raw);
+    default:
+      return it.kind === 'string' ? unescapeJson(raw, whole) : utf8.decode(raw);
+  }
+}
+
+/** A member's name from its bytes, read by its format and style (a complex key: as written) */
+export function keyTextOf(it: RecordItem, raw: Uint8Array, whole = true): string {
+  const style = (it.style >> STYLE.keyShift) & STYLE.valueMask;
+  switch (it.format) {
+    case FORMAT.yaml:
+      if (isComplexKey(it)) return utf8.decode(raw);
+      return yamlScalarText(utf8.decode(raw), style, 0, whole);
+    case FORMAT.toml:
+      return tomlStringText(utf8.decode(raw), style, whole);
+    default:
+      return unescapeJson(raw, whole);
+  }
+}
+
+/** A number's text as JSON writes it (YAML's 0x1F, TOML's 1_000); null for .inf and nan */
+export function numberJsonOf(it: RecordItem, raw: Uint8Array): string | null {
+  switch (it.format) {
+    case FORMAT.yaml:
+      return yamlJsonNumber(textOf(it, raw));
+    case FORMAT.toml:
+      return tomlJsonNumber(utf8.decode(raw));
+    default:
+      return utf8.decode(raw);
+  }
 }
 
 /** A step of a path: an object member's name, or an array's index */

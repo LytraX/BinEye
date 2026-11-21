@@ -1,0 +1,42 @@
+{
+  "title": "Parse TOML",
+  "description": "Reads TOML text (TOML 1.0) into a tree, for a Tree monitor, its pins and Query. Nothing is copied: every value in the tree is a range of the input's bytes. Tables defined in any order are gathered under their names; a date or a time is a string marked with its kind.",
+  "ports": {
+    "in": { "label": "TOML", "tooltip": "TOML text, in UTF-8 (bytes or text)" },
+    "out": { "label": "Tree", "tooltip": "The parsed tree, for a Tree monitor" }
+  },
+  "params": {
+    "maxDepth": {
+      "label": "Deepest nesting",
+      "tooltip": "How many tables, arrays and inline tables may be open inside each other"
+    }
+  },
+  "errors": {
+    "notUtf8Bom": "The input starts with a {{encoding}} byte order mark, and TOML is UTF-8. Put Decode text ({{encoding}}) before Parse TOML",
+    "notUtf8Zeros": "The input looks like {{encoding}} (its first bytes have zeros), and TOML is UTF-8. Put Decode text ({{encoding}}) before Parse TOML",
+    "badUtf8": "The bytes at line {{line}}, column {{column}} (byte {{offset}}) aren't UTF-8, and TOML is. Decode text can read another encoding first",
+    "controlChar": "TOML doesn't allow the control character {{char}} here, at line {{line}}, column {{column}} (byte {{offset}}): in a string, write it as an escape (\\t, \\u0001)",
+    "expectedKey": "Expected a key at line {{line}}, column {{column}} (byte {{offset}}); found {{found}}",
+    "expectedEquals": "Expected `=` after the key `{{key}}` at line {{line}}, column {{column}} (byte {{offset}}); found {{found}}",
+    "expectedValue": "Expected a value at line {{line}}, column {{column}} (byte {{offset}}); found {{found}}",
+    "expectedNewline": "Expected the end of the line after {{after}} at line {{line}}, column {{column}} (byte {{offset}}); found {{found}}",
+    "expectedArrayEnd": "Expected `,` or `]` in the array at line {{line}}, column {{column}} (byte {{offset}}); found {{found}}",
+    "expectedInlineEnd": "Expected `,` or `}` in the inline table at line {{line}}, column {{column}} (byte {{offset}}); found {{found}} (TOML 1.0's inline tables are on one line, with no comma after the last value)",
+    "unclosedArray": "The array opened at line {{line}}, column {{column}} (byte {{offset}}) isn't closed with `]`",
+    "unclosedInline": "The inline table opened at line {{line}}, column {{column}} (byte {{offset}}) isn't closed with `}` on its line",
+    "badHeader": "Expected `{{close}}` to close the table header at line {{line}}, column {{column}} (byte {{offset}}); found {{found}}",
+    "unterminatedString": "The string that starts at line {{line}}, column {{column}} (byte {{offset}}) has no closing quote (a one-line string ends on its line)",
+    "badEscape": "`{{escape}}` at line {{line}}, column {{column}} (byte {{offset}}) isn't an escape TOML 1.0 has: \\b \\t \\n \\f \\r \\\" \\\\ \\uXXXX \\UXXXXXXXX (a Unicode scalar value)",
+    "badNumber": "`{{text}}` at line {{line}}, column {{column}} (byte {{offset}}) isn't a TOML number: no leading zero, an underscore only between digits, digits on both sides of a point",
+    "integerRange": "The integer `{{text}}` at line {{line}}, column {{column}} (byte {{offset}}) doesn't fit 64 bits, as TOML's integers must",
+    "badDate": "`{{text}}` at line {{line}}, column {{column}} (byte {{offset}}) isn't a valid date or time (RFC 3339: 1979-05-27, 07:32:00, 1979-05-27T07:32:00Z)",
+    "duplicateKey": "The key {{key}} is defined twice, the second time at line {{line}}, column {{column}} (byte {{offset}})",
+    "duplicateTable": "The table [{{key}}] is defined twice, the second time at line {{line}}, column {{column}} (byte {{offset}})",
+    "tableDefined": "{{key}} is a table its own header defined: a dotted key can't add to it, at line {{line}}, column {{column}} (byte {{offset}})",
+    "notATable": "{{key}} holds a value, so it can't be a table too, at line {{line}}, column {{column}} (byte {{offset}})",
+    "inlineFrozen": "{{key}} is an inline table, which can't be added to after it's written, at line {{line}}, column {{column}} (byte {{offset}})",
+    "appendToStatic": "{{key}} is an array written as a value, so [[{{key}}]] can't add a table to it, at line {{line}}, column {{column}} (byte {{offset}})",
+    "limitDepth": "More than {{limit}} tables and arrays are open inside each other (Deepest nesting), at line {{line}}, column {{column}} (byte {{offset}})",
+    "limitItems": "The TOML has more than {{limit}} values, at line {{line}}, column {{column}} (byte {{offset}})"
+  }
+}

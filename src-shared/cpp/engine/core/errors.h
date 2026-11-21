@@ -52,6 +52,8 @@ inline constexpr ErrorId repeatChip{"repeatChip", true};
 inline constexpr ErrorId repeatNeverFails{"repeatNeverFails", true};
 inline constexpr ErrorId opUnknown{"opUnknown", true};
 inline constexpr ErrorId limitUnknown{"limitUnknown", true};
+// A walk of a record followed too many YAML aliases (record.h, kMaxAliasVisits; task 124)
+inline constexpr ErrorId limitVisits{"limitVisits", true};
 
 // Every engine error, for the check that each has its text
 inline constexpr ErrorId all[] = {
@@ -60,7 +62,8 @@ inline constexpr ErrorId all[] = {
     paramUnknown,     paramType,      paramValue,        paramRange,       inputMissing,
     limitTime,        graphCycle,     graphTypeMismatch, graphUnknownNode, graphDuplicateNode,
     graphUnknownPort, graphPortTaken, bypassNoPair,      bypassChip,       bypassNoValue,
-    opUnknown,        limitUnknown,   repeatNoPair,      repeatChip,       repeatNeverFails};
+    opUnknown,        limitUnknown,   repeatNoPair,      repeatChip,       repeatNeverFails,
+    limitVisits};
 } // namespace engine_errors
 
 struct ErrorValue {

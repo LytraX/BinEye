@@ -1,7 +1,7 @@
 {
   "$schema": "../../op.schema.json",
   "id": "parse.path.number",
-  "version": 1,
+  "version": 2,
   "paramsVersion": 1,
   "category": "parse",
   "internal": true,

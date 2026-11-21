@@ -1,7 +1,7 @@
 {
   "$schema": "../../op.schema.json",
   "id": "parse.json.format",
-  "version": 1,
+  "version": 2,
   "paramsVersion": 1,
   "category": "parse",
   "aliases": [
@@ -12,7 +12,10 @@
     "minify",
     "compact",
     "indent",
-    "json"
+    "json",
+    "yaml to json",
+    "toml to json",
+    "convert"
   ],
   "since": "4.3.0",
   "inputs": [

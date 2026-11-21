@@ -11,6 +11,7 @@
 // - The limits (bitsmixer-nodes.md 5.3): the nesting depth and the item count; past one, a
 //   ParseError named limitDepth or limitItems, with the limit.
 // - Duplicate names are all kept; every one but the last of each name is marked kDupShadowed.
+#include "parse_error.h"
 #include "record.h"
 
 #include "core/chunk_sink.h"
@@ -20,12 +21,6 @@
 #include <vector>
 
 namespace bm::record {
-
-struct ParseError {
-    std::string name;
-    std::vector<std::pair<std::string, std::string>> values;
-    bool limit = false; // limitDepth, limitItems
-};
 
 struct JsonOptions {
     uint32_t maxDepth = 512;

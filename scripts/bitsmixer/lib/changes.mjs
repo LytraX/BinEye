@@ -41,6 +41,13 @@ export const JSONPATH_TARGET = 'jsonpath';
 /** A repeating node in the evaluator (tests/fuzz_repeat.cpp), fuzzed beside the ops (task 123) */
 export const REPEAT_TARGET = 'repeat';
 
+/**
+ * Parse YAML's and Parse TOML's parsers and their records (tests/fuzz_structured.cpp, task 124),
+ * fuzzed beside the ops, with the record's library
+ */
+export const YAML_TARGET = 'yaml';
+export const TOML_TARGET = 'toml';
+
 /** Files only the repeat target depends on (the core's changes run it with every op) */
 export const FUZZ_REPEAT = ['src-shared/cpp/engine/tests/fuzz_repeat.cpp'];
 
@@ -51,6 +58,7 @@ export const FUZZ_REPEAT = ['src-shared/cpp/engine/tests/fuzz_repeat.cpp'];
 export const FUZZ_RECORD = [
   'src-shared/cpp/engine/record/',
   'src-shared/cpp/engine/tests/fuzz_jsonpath.cpp',
+  'src-shared/cpp/engine/tests/fuzz_structured.cpp',
 ];
 
 /**
@@ -85,7 +93,14 @@ export function fuzzPlan(base, ops) {
   if (core.length)
     return {
       mode: 'all',
-      ops: [...ops.map(o => o.spec.id), CONTAINER_TARGET, JSONPATH_TARGET, REPEAT_TARGET],
+      ops: [
+        ...ops.map(o => o.spec.id),
+        CONTAINER_TARGET,
+        JSONPATH_TARGET,
+        REPEAT_TARGET,
+        YAML_TARGET,
+        TOML_TARGET,
+      ],
       reasons: core,
     };
   const picked = [];
@@ -104,7 +119,7 @@ export function fuzzPlan(base, ops) {
     FUZZ_RECORD.some(c => (c.endsWith('/') ? f.startsWith(c) : f === c))
   );
   if (rec.length) {
-    picked.push(JSONPATH_TARGET);
+    picked.push(JSONPATH_TARGET, YAML_TARGET, TOML_TARGET);
     reasons.push(...rec);
   }
   for (const op of ops) {

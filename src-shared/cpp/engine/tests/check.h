@@ -42,6 +42,10 @@ void runTextTests(Tally& t, const std::string& opsDir, std::ofstream* report);
 // JSONPath against its compliance suite (jsonpath_tests.cpp): src-shared/jsonpath/cts/cts.json,
 // found from the ops folder; its cases go to the report too
 void runJsonPathTests(Tally& t, const std::string& opsDir, std::ofstream* report);
+// Parse YAML and Parse TOML against their formats' test suites (suite_tests.cpp):
+// src-shared/yaml/test-suite and src-shared/toml/toml-test, found from the ops folder; their cases
+// go to the report too
+void runSuiteTests(Tally& t, const std::string& opsDir, std::ofstream* report);
 // The store and the evaluator from several threads (concurrency_tests.cpp)
 void runConcurrencyTests(Tally& t, const std::string& spillRoot, int scale);
 

@@ -948,8 +948,13 @@ private:
         }
     }
 
-    // A member's name equals `name` (its raw bytes when it has no escape)
+    // A member's name equals `name` (its raw bytes when it has no escape). A YAML name that is a
+    // mapping or a sequence is never named (task 124)
     bool keyIs(const record::Item& c, const std::string& name) {
+        if (r_.format() != record::kFormatJson) {
+            if (c.complexKey()) return false;
+            return r_.key(c) == name;
+        }
         if (!(c.flags & record::kKeyEscapes)) {
             if (c.keyLength != name.size() + 2) return false;
             return r_.bytes(c.keyOffset() + 1, name.size()) == name;
@@ -1207,7 +1212,16 @@ private:
             break;
         case record::Kind::Number: {
             v.t = Val::T::Number;
-            std::string t = r_.raw(it);
+            // As JSON writes it (YAML's 0x1F, TOML's 1_000); .inf and nan as binary64's own
+            std::string t = r_.format() == record::kFormatJson ? r_.raw(it) : r_.numberText(it);
+            if (t.empty()) {
+                std::string raw = r_.raw(it);
+                bool nan = raw.find("nan") != std::string::npos ||
+                           raw.find("NaN") != std::string::npos ||
+                           raw.find("NAN") != std::string::npos;
+                v.n = nan ? std::nan("") : raw[0] == '-' ? -HUGE_VAL : HUGE_VAL;
+                break;
+            }
             auto res = std::from_chars(t.data(), t.data() + t.size(), v.n);
             if (res.ec == std::errc::result_out_of_range) {
                 v.n = (t.find("e-") != std::string::npos || t.find("E-") != std::string::npos) ? 0.0

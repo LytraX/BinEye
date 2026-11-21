@@ -1,0 +1,11 @@
+{
+  "source": "Task 124: the YAML test suite's cases with a JSON form that rapidyaml 0.16.0 (vcpkg) reads wrong. Its own tree parser (parse_in_arena, its defaults) gives the same result on each, so none is Parse YAML's handler's. All six use a tab as separation space, which YAML 1.2 allows in these places and ryml doesn't. The suite runner counts them apart (never as passed), and fails if one starts to pass, so the list stays true.",
+  "cases": {
+    "6BCT": "A tab after `:` and after `-` (`- foo:\\t bar`, `-\\tbaz`): ryml refuses it (\"parse error\")",
+    "A2M4": "A tab after a sequence's `-` (`: -\\tb`): ryml reads `-\\tb -  -\\tc - d` as one plain scalar",
+    "DC7X": "Tabs at the ends of lines (`a: b\\t`, `seq:\\t`): ryml refuses them (\"could not find ':' colon after key\")",
+    "J3BT": "A tab between `block:` and its `|`: ryml refuses it (\"could not find ':' colon after key\")",
+    "K54U": "A tab after `---`: ryml reads `---\\tscalar` as one plain scalar",
+    "Y79Y/010": "A tab after a sequence's `-` (`-\\t-1`): ryml reads `-\\t-1` as one plain scalar"
+  }
+}

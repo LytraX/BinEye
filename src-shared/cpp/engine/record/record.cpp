@@ -1,5 +1,9 @@
 #include "record.h"
 
+#include "scalar_text.h"
+
+#include "core/errors.h"
+
 #include <algorithm>
 #include <charconv>
 #include <cmath>
@@ -74,6 +78,7 @@ void encodeItem(const Item& it, uint8_t* p) {
     p[1] = it.flags;
     put48(p + 2, it.offset);
     put48(p + 8, it.length);
+    put16(p + 14, it.style);
     put32(p + 16, it.count);
     put32(p + 20, it.first);
     put32(p + 24, it.keyDelta);
@@ -82,10 +87,11 @@ void encodeItem(const Item& it, uint8_t* p) {
 
 Item decodeItem(const uint8_t* p) {
     Item it;
-    it.kind = static_cast<Kind>(p[0] <= 6 ? p[0] : 0);
+    it.kind = static_cast<Kind>(p[0] <= 7 ? p[0] : 0);
     it.flags = p[1];
     it.offset = get(p + 2, 6);
     it.length = get(p + 8, 6);
+    it.style = static_cast<uint16_t>(get(p + 14, 2));
     it.count = static_cast<uint32_t>(get(p + 16, 4));
     it.first = static_cast<uint32_t>(get(p + 20, 4));
     it.keyDelta = static_cast<uint32_t>(get(p + 24, 4));
@@ -96,23 +102,29 @@ Item decodeItem(const uint8_t* p) {
 void encodeTrailer(const Trailer& t, uint8_t* p) {
     std::memset(p, 0, kTrailerSize);
     std::memcpy(p, "BMR1", 4);
-    put16(p + 4, kLayoutVersion);
+    put16(p + 4, layoutVersionOf(t.format));
     put16(p + 6, t.format);
     put64(p + 8, t.itemCount);
     put64(p + 16, t.root);
     put64(p + 24, t.itemsOffset);
     put32(p + 32, t.maxDepth);
     put32(p + 36, t.flags);
+    // YAML's documents; 0 in the other formats, whose trailers are as they were
+    if (t.format == kFormatYaml) put32(p + 40, t.documents);
 }
 
 bool decodeTrailer(const uint8_t* p, Trailer& t) {
-    if (std::memcmp(p, "BMR1", 4) != 0 || get(p + 4, 2) != kLayoutVersion) return false;
+    if (std::memcmp(p, "BMR1", 4) != 0) return false;
     t.format = static_cast<uint16_t>(get(p + 6, 2));
+    // Each format's records have their layout's version: JSON 1, YAML and TOML 2 (record.h)
+    if (t.format < kFormatJson || t.format > kFormatToml) return false;
+    if (get(p + 4, 2) != layoutVersionOf(t.format)) return false;
     t.itemCount = get(p + 8, 8);
     t.root = get(p + 16, 8);
     t.itemsOffset = get(p + 24, 8);
     t.maxDepth = static_cast<uint32_t>(get(p + 32, 4));
     t.flags = static_cast<uint32_t>(get(p + 36, 4));
+    t.documents = t.format == kFormatYaml ? static_cast<uint32_t>(get(p + 40, 4)) : 1;
     return t.itemCount > 0 && t.root < t.itemCount;
 }
 
@@ -131,6 +143,8 @@ const char* kindName(Kind k) {
         return "array";
     case Kind::Object:
         return "object";
+    case Kind::Alias:
+        return "alias";
     }
     return "?";
 }
@@ -146,6 +160,9 @@ Reader::Reader(const Rope& rope) : rope_(rope) {
     uint64_t room = size - kTrailerSize - t_.itemsOffset;
     if (room / kItemSize != t_.itemCount || room % kItemSize) return;
     valid_ = true;
+    if (t_.itemCount <= (UINT64_MAX / kAliasVisitsPerItem)) {
+        visitLimit_ = std::max(kMinAliasVisits, t_.itemCount * kAliasVisitsPerItem);
+    }
 }
 
 void Reader::readAt(SpanPin& span, uint64_t offset, size_t n, uint8_t* dst) const {
@@ -160,7 +177,7 @@ void Reader::readAt(SpanPin& span, uint64_t offset, size_t n, uint8_t* dst) cons
     rope_.read(offset, n, dst); // across two pieces
 }
 
-Item Reader::item(uint64_t index) const {
+Item Reader::rawItem(uint64_t index) const {
     uint8_t buf[kItemSize];
     if (index >= t_.itemCount) return Item{};
     readAt(items_, t_.itemsOffset + index * kItemSize, kItemSize, buf);
@@ -168,11 +185,45 @@ Item Reader::item(uint64_t index) const {
     // A value that isn't a record parsed here can't send a read past the source
     if (it.offset > t_.itemsOffset || it.length > t_.itemsOffset - it.offset) return Item{};
     if (it.keyDelta > it.offset) it.keyDelta = it.keyLength = 0;
+    if (t_.format == kFormatJson) it.style = 0;
     // A container's children always come before it (they're written as it closes): a value that
-    // says otherwise has no children here, so no walk of it can loop
+    // says otherwise has no children here, so no walk of it can loop. An alias's anchor comes
+    // before it the same way
     if (it.container() && uint64_t{it.first} + it.count > index) it.count = it.first = 0;
-    if (!it.container()) it.count = it.first = 0;
+    if (it.kind == Kind::Alias) {
+        if (t_.format != kFormatYaml || it.first >= index) return Item{};
+        it.count = 0;
+    } else if (!it.container()) {
+        // A YAML block scalar keeps its indentation in `count`
+        bool block = t_.format == kFormatYaml && it.kind == Kind::String &&
+                     style::value(it.style) >= style::kLiteral;
+        if (!block) it.count = 0;
+        it.first = 0;
+    }
     return it;
+}
+
+Item Reader::item(uint64_t index) const {
+    Item a = rawItem(index);
+    if (a.kind != Kind::Alias) return a;
+    if (++visits_ > visitLimit_) {
+        throw LimitError(engine_errors::limitVisits, {{"limit", std::to_string(visitLimit_)}});
+    }
+    // The anchor's item is never an alias itself (an anchor names a node, not an alias)
+    Item t = rawItem(a.first);
+    if (t.kind == Kind::Alias) return Item{};
+    t.alias = true;
+    t.aliasOffset = a.offset;
+    t.aliasLength = a.length;
+    t.aliasIndex = index;
+    t.keyDelta = a.keyDelta;
+    t.keyLength = a.keyLength;
+    // The name is the alias's: its flags and style, the value's the anchor's
+    constexpr uint8_t keyFlags = kDupShadowed | kKeyEscapes | kKeyLoneSurrogate;
+    t.flags = static_cast<uint8_t>((t.flags & ~keyFlags) | (a.flags & keyFlags));
+    t.style = static_cast<uint16_t>((t.style & ~(style::kKeyMask | style::kComplexKey)) |
+                                    (a.style & (style::kKeyMask | style::kComplexKey)));
+    return t;
 }
 
 std::string Reader::bytes(uint64_t offset, uint64_t n) const {
@@ -185,12 +236,44 @@ std::string Reader::bytes(uint64_t offset, uint64_t n) const {
 
 std::string Reader::key(const Item& it) const {
     if (!it.hasKey()) return {};
-    return unescapeQuoted(bytes(it.keyOffset(), it.keyLength));
+    std::string r = bytes(it.keyOffset(), it.keyLength);
+    switch (t_.format) {
+    case kFormatYaml:
+        if (it.complexKey()) return r;
+        // YAML's empty (null) name (`: v`): its byte is only a place
+        if (style::key(it.style) == style::kEmptyKey) return {};
+        return yaml::scalarText(r, style::key(it.style), 0);
+    case kFormatToml:
+        return toml::stringText(r, style::key(it.style));
+    default:
+        return unescapeQuoted(r);
+    }
 }
 
 std::string Reader::text(const Item& it) const {
     std::string r = raw(it);
-    return it.kind == Kind::String ? unescapeQuoted(r) : r;
+    switch (t_.format) {
+    case kFormatYaml:
+        // Any scalar's text as YAML reads it (a quoted 12 is a string; `!!int "12"` a number)
+        if (it.container()) return r;
+        return yaml::scalarText(r, style::value(it.style), it.count);
+    case kFormatToml:
+        return it.kind == Kind::String ? toml::stringText(r, style::value(it.style)) : r;
+    default:
+        return it.kind == Kind::String ? unescapeQuoted(r) : r;
+    }
+}
+
+std::string Reader::numberText(const Item& it) const {
+    if (it.kind != Kind::Number) return {};
+    switch (t_.format) {
+    case kFormatYaml:
+        return yaml::jsonNumber(text(it));
+    case kFormatToml:
+        return toml::jsonNumber(raw(it));
+    default:
+        return raw(it);
+    }
 }
 
 std::string unescape(std::string_view raw, bool keepSurrogates) {

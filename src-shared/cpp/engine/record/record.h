@@ -17,18 +17,24 @@
 //   1      flags (Flag)
 //   2..7   offset: the value's first byte (a string's opening quote), 48 bits
 //   8..13  length: the value's bytes (a string's quotes included), 48 bits
-//   14..15 0
-//   16..19 count: an array's items, an object's members (0 for a scalar)
-//   20..23 first: the index of the first child (0 when there are none)
+//   14..15 style (Style): how the format wrote the value and its name; 0 in JSON
+//   16..19 count: an array's items, an object's members (0 for a scalar; a YAML block scalar's
+//          indentation, task 124)
+//   20..23 first: the index of the first child (0 when there are none); an alias's anchor
 //   24..27 keyDelta: an object member's name starts keyDelta bytes before its value (0: no name)
 //   28..31 keyLength: the name's bytes, its quotes included (0: an array's item, or the root)
 //
 // Trailer:
-//   0..3   "BMR1"            4..5  the layout's version (1)    6..7  the format (1: JSON)
+//   0..3   "BMR1"            4..5  the layout's version        6..7  the format (1 JSON, 2 YAML,
+//                                                                     3 TOML)
 //   8..15  item count        16..23 the root's index           24..31 the items' offset (= the
 //                                                                     source's length)
-//   32..35 the deepest nesting  36..39 flags (bit 0: some object has a name twice)
-//   40..63 0
+//   32..35 the deepest nesting  36..39 flags (kTrailerDup, kTrailerAliases)
+//   40..43 the documents in the input (YAML; 0 in the others)  44..63 0
+//
+// The layout's version (task 124): 1 for JSON, whose records are as they were; 2 for YAML and
+// TOML, whose items an older reader would misread (a string's text isn't JSON's, an alias isn't a
+// kind it knows), so it refuses them as not a record.
 #include "core/rope.h"
 
 #include <cstdint>
@@ -45,7 +51,11 @@ enum class Kind : uint8_t {
     Number = 3,
     String = 4,
     Array = 5,
-    Object = 6
+    Object = 6,
+    // A YAML alias (`*name`, task 124): its bytes are the alias, `first` is its anchor's item,
+    // which comes before it. The reader gives the anchor's item in its place (Reader::item), so a
+    // walk never sees this kind; Reader::rawItem does
+    Alias = 7
 };
 
 enum Flag : uint8_t {
@@ -63,25 +73,84 @@ enum Flag : uint8_t {
     kSynthetic = 64,
 };
 
+// An item's style (bytes 14..15, task 124): how YAML or TOML wrote it, which says how its text is
+// read from its bytes. 0 in JSON.
+namespace style {
+// Bits 0..2: the value's scalar style, bits 3..5 the name's (the same codes)
+constexpr uint16_t kPlain = 0;   // YAML plain; TOML bare (a number, a bool, a date-time, a key)
+constexpr uint16_t kSingle = 1;  // YAML 'single-quoted'; TOML 'literal'
+constexpr uint16_t kDouble = 2;  // YAML "double-quoted"; TOML "basic"
+constexpr uint16_t kLiteral = 3; // YAML | literal block; TOML '''multi-line literal'''
+constexpr uint16_t kFolded = 4;  // YAML > folded block; TOML """multi-line basic"""
+// A name only: YAML's empty (null) name (`: v`, `? `), whose text is "" (a name needs a byte, so
+// its range is one byte of its value's place)
+constexpr uint16_t kEmptyKey = 5;
+constexpr uint16_t kValueMask = 7;
+constexpr int kKeyShift = 3;
+constexpr uint16_t kKeyMask = 7 << kKeyShift;
+// Bits 6..8: a TOML date-time's kind (a string flagged as a date-time)
+constexpr int kDateShift = 6;
+constexpr uint16_t kDateMask = 7 << kDateShift;
+constexpr uint16_t kOffsetDateTime = 1, kLocalDateTime = 2, kLocalDate = 3, kLocalTime = 4;
+constexpr uint16_t kTagged = 1 << 9;    // a YAML tag that isn't one of the standard ones, kept
+constexpr uint16_t kAnchored = 1 << 10; // a YAML anchor (`&name`) before the value
+// The member's name is a YAML mapping or sequence (`? [a, b]`): its bytes are the name's range,
+// and no name selector finds it
+constexpr uint16_t kComplexKey = 1 << 11;
+constexpr uint16_t kNonFinite = 1 << 12; // a number that's infinite or not a number (.inf, nan)
+// A YAML block scalar's `count` is its content's indentation
+inline uint16_t value(uint16_t s) {
+    return s & kValueMask;
+}
+inline uint16_t key(uint16_t s) {
+    return static_cast<uint16_t>((s & kKeyMask) >> kKeyShift);
+}
+inline uint16_t date(uint16_t s) {
+    return static_cast<uint16_t>((s & kDateMask) >> kDateShift);
+}
+} // namespace style
+
 constexpr size_t kItemSize = 32;
 constexpr size_t kTrailerSize = 64;
-constexpr uint16_t kLayoutVersion = 1;
+constexpr uint16_t kLayoutVersion = 1;  // JSON's records
+constexpr uint16_t kLayoutVersion2 = 2; // YAML's and TOML's (task 124)
 constexpr uint16_t kFormatJson = 1;
+constexpr uint16_t kFormatYaml = 2;
+constexpr uint16_t kFormatToml = 3;
+constexpr uint32_t kTrailerDup = 1;     // some object has a name twice
+constexpr uint32_t kTrailerAliases = 2; // some item is an alias (YAML)
 constexpr uint64_t kMax48 = (uint64_t{1} << 48) - 1;
 // The deepest nesting anything walks (Parse JSON's Deepest nesting can't be set past it): the
 // walks are recursive, and a value that isn't a real record mustn't run them out of stack
 constexpr uint32_t kMaxWalkDepth = 4096;
+// The aliases one reader follows (task 124): a YAML file of aliases of aliases ("billion laughs")
+// is small, and its tree, walked whole, is huge. Every walk (Query, Format, the pins) reads through
+// one Reader, which stops with a LimitError (engine.errors.limitVisits) past 16 aliases for each
+// item the record holds, and never under kMinAliasVisits: aliases may make a tree a few times its
+// written size, not 9^9 times
+constexpr uint64_t kMinAliasVisits = uint64_t{1} << 18;
+constexpr uint64_t kAliasVisitsPerItem = 16;
+
+inline uint16_t layoutVersionOf(uint16_t format) {
+    return format == kFormatJson ? kLayoutVersion : kLayoutVersion2;
+}
 
 struct Item {
     Kind kind = Kind::Null;
     uint8_t flags = 0;
+    uint16_t style = 0;
     uint64_t offset = 0, length = 0;
     uint32_t count = 0, first = 0;
     uint32_t keyDelta = 0, keyLength = 0;
+    // Set by Reader::item for an alias it followed: the alias's own bytes (`*name`, where its
+    // name's keyDelta counts from) and its index. The rest is the anchor's item
+    bool alias = false;
+    uint64_t aliasOffset = 0, aliasLength = 0, aliasIndex = 0;
 
     bool container() const { return kind == Kind::Array || kind == Kind::Object; }
     bool hasKey() const { return keyLength > 0; }
-    uint64_t keyOffset() const { return offset - keyDelta; }
+    uint64_t keyOffset() const { return (alias ? aliasOffset : offset) - keyDelta; }
+    bool complexKey() const { return (style & style::kComplexKey) != 0; }
 };
 
 struct Trailer {
@@ -91,6 +160,7 @@ struct Trailer {
     uint32_t maxDepth = 0;
     uint32_t flags = 0;
     uint16_t format = kFormatJson;
+    uint32_t documents = 1; // YAML: the documents in the input
 };
 
 void encodeItem(const Item& it, uint8_t* out);
@@ -107,18 +177,30 @@ public:
     explicit Reader(const Rope& rope);
     bool valid() const { return valid_; }
     const Trailer& trailer() const { return t_; }
+    uint16_t format() const { return t_.format; }
     uint64_t itemCount() const { return t_.itemCount; }
+    // The item, an alias followed to its anchor's item (alias set, its own name kept). Following
+    // more aliases than aliasLimit() throws LimitError (engine.errors.limitVisits)
     Item item(uint64_t index) const;
+    // The item as written: an alias stays an alias
+    Item rawItem(uint64_t index) const;
     Item root() const { return item(t_.root); }
     Item child(const Item& parent, uint64_t k) const { return item(uint64_t{parent.first} + k); }
     // Source bytes [offset, offset + n)
     std::string bytes(uint64_t offset, uint64_t n) const;
-    // A member's name, unescaped (UTF-8; a lone surrogate is U+FFFD)
+    // A member's name, read by its format and style (UTF-8; a lone surrogate is U+FFFD); a
+    // complex key's raw bytes
     std::string key(const Item& it) const;
-    // A string's text, unescaped; its raw text for any other kind
+    // A string's text, read by its format and style; its raw text for any other kind
     std::string text(const Item& it) const;
     // The item's raw bytes (a string's quotes included)
     std::string raw(const Item& it) const { return bytes(it.offset, it.length); }
+    // A number as JSON writes it (task 124): JSON's own text; YAML's and TOML's `0x1F`, `1_000`,
+    // `+.5` as `31`, `1000`, `0.5`. Empty for a number JSON can't hold (.inf, nan)
+    std::string numberText(const Item& it) const;
+    // The aliases followed so far, and the most it may follow (kMinAliasVisits, or 16 an item)
+    uint64_t aliasVisits() const { return visits_; }
+    uint64_t aliasLimit() const { return visitLimit_; }
     const Rope& rope() const { return rope_; }
 
 private:
@@ -130,6 +212,8 @@ private:
     Trailer t_;
     bool valid_ = false;
     mutable SpanPin items_, source_;
+    mutable uint64_t visits_ = 0;
+    uint64_t visitLimit_ = kMinAliasVisits;
 };
 
 // A JSON string's raw content (between its quotes, already checked by the parser) unescaped into

@@ -9,7 +9,90 @@ constexpr size_t kFlushAt = 64 * 1024;
 
 } // namespace
 
-FormatRun::FormatRun(const Reader& r, FormatOptions options) : r_(r), opt_(std::move(options)) {}
+std::string jsonQuoted(std::string_view s) {
+    static const char* hex = "0123456789abcdef";
+    std::string out;
+    out.reserve(s.size() + 2);
+    out += '"';
+    for (unsigned char c : s) {
+        switch (c) {
+        case '"':
+            out += "\\\"";
+            break;
+        case '\\':
+            out += "\\\\";
+            break;
+        case '\b':
+            out += "\\b";
+            break;
+        case '\f':
+            out += "\\f";
+            break;
+        case '\n':
+            out += "\\n";
+            break;
+        case '\r':
+            out += "\\r";
+            break;
+        case '\t':
+            out += "\\t";
+            break;
+        default:
+            if (c < 0x20) {
+                out += "\\u00";
+                out += hex[c >> 4];
+                out += hex[c & 15];
+            } else {
+                out += static_cast<char>(c);
+            }
+        }
+    }
+    out += '"';
+    return out;
+}
+
+FormatRun::FormatRun(const Reader& r, FormatOptions options)
+    : r_(r), opt_(std::move(options)), json_(r.format() == kFormatJson) {}
+
+// The path of the value being written, from the stack: for an error's words
+void FormatRun::refuse(const char* name, const Item& it) {
+    std::string path = "$";
+    for (const Frame& f : stack_) {
+        if (f.k == 0) continue;
+        if (f.it.kind == Kind::Object) {
+            Item c = r_.child(f.it, f.k - 1);
+            path += normalizedName(c.complexKey() ? std::string("") : r_.key(c));
+        } else {
+            path += "[" + std::to_string(f.k - 1) + "]";
+        }
+    }
+    std::string text = r_.raw(it).substr(0, 40);
+    throw FormatError{name, path, text};
+}
+
+// A scalar of a YAML or a TOML tree, as JSON writes it
+void FormatRun::scalar(const Item& it) {
+    switch (it.kind) {
+    case Kind::Null:
+        buf_ += "null";
+        return;
+    case Kind::True:
+        buf_ += "true";
+        return;
+    case Kind::False:
+        buf_ += "false";
+        return;
+    case Kind::Number: {
+        std::string n = r_.numberText(it);
+        if (n.empty()) refuse("nonFinite", it);
+        buf_ += n;
+        return;
+    }
+    default:
+        buf_ += jsonQuoted(r_.text(it));
+        return;
+    }
+}
 
 void FormatRun::newline(size_t depth) {
     if (!opt_.pretty) return;
@@ -26,7 +109,10 @@ void FormatRun::flush(ChunkSink& out) {
 // A value: a scalar's own bytes, or a container opened (its children follow from the stack)
 void FormatRun::value(const Item& it) {
     if (!it.container()) {
-        buf_ += r_.raw(it);
+        if (json_)
+            buf_ += r_.raw(it);
+        else
+            scalar(it);
         return;
     }
     bool object = it.kind == Kind::Object;
@@ -70,7 +156,12 @@ bool FormatRun::step(uint64_t steps, ChunkSink& out) {
         newline(stack_.size());
         // A member: its name as written (an array's item, or a synthetic list's match, has none)
         if (object && c.hasKey()) {
-            buf_ += r_.bytes(c.keyOffset(), c.keyLength);
+            if (json_) {
+                buf_ += r_.bytes(c.keyOffset(), c.keyLength);
+            } else {
+                if (c.complexKey()) refuse("complexKey", c);
+                buf_ += jsonQuoted(r_.key(c));
+            }
             buf_ += opt_.pretty ? ": " : ":";
         }
         value(c); // f may be gone from here (a container pushed)

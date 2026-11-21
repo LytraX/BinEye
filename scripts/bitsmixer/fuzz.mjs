@@ -17,7 +17,8 @@
 // - --op <id>: that op; --ops a,b: these (a plan made before, the workflow's).
 // The document container's reader is a target beside the ops, named `container`
 // (tests/fuzz_container.cpp): it runs with every op, and alone when its own harness changed. So
-// do `jsonpath` (tests/fuzz_jsonpath.cpp) and `repeat` (tests/fuzz_repeat.cpp, task 123).
+// do `jsonpath` (tests/fuzz_jsonpath.cpp), `repeat` (tests/fuzz_repeat.cpp, task 123), and
+// `yaml` and `toml` (tests/fuzz_structured.cpp, task 124: with the record's library too).
 // --plan prints the choice without running anything (and with --github-output writes mode=,
 // ops= and seconds= for the workflow, which then skips the build when the mode is none).
 //
@@ -35,6 +36,8 @@ import {
   CONTAINER_TARGET,
   JSONPATH_TARGET,
   REPEAT_TARGET,
+  TOML_TARGET,
+  YAML_TARGET,
   fuzzPlan,
   isCommit,
 } from './lib/changes.mjs';
@@ -55,6 +58,8 @@ function plan() {
     id === CONTAINER_TARGET ||
     id === JSONPATH_TARGET ||
     id === REPEAT_TARGET ||
+    id === YAML_TARGET ||
+    id === TOML_TARGET ||
     ops.some(o => o.spec.id === id);
   if (a.op) {
     if (!known(a.op)) throw new Error(`no op ${a.op}`);
@@ -67,7 +72,14 @@ function plan() {
     return { mode: ids.length ? 'ops' : 'none', ops: ids, seconds, reasons: ['--ops'] };
   }
   if (a.all) {
-    const all = [...ops.map(o => o.spec.id), CONTAINER_TARGET, JSONPATH_TARGET, REPEAT_TARGET];
+    const all = [
+      ...ops.map(o => o.spec.id),
+      CONTAINER_TARGET,
+      JSONPATH_TARGET,
+      REPEAT_TARGET,
+      YAML_TARGET,
+      TOML_TARGET,
+    ];
     return { mode: 'all', ops: all, seconds, reasons: ['--all'] };
   }
   if (!a.base) throw new Error('say which ops: --base <ref>, --all or --op <id>');
@@ -220,6 +232,32 @@ async function fuzzOne(id) {
       )
     );
     seeds = 9;
+  } else if (id === YAML_TARGET || id === TOML_TARGET) {
+    // A mode byte, then the text (tests/fuzz_structured.cpp): the formats' shapes, aliases,
+    // block scalars, tags, out-of-order tables
+    fs.mkdirSync(fresh, { recursive: true });
+    const texts =
+      id === YAML_TARGET
+        ? [
+            'a: &x [1, "two", 0x3]\nb: *x\n? [c, d]\n: !tag e\n',
+            "- |\n  line\n  more\n- >-\n  folded\n  text\n- 'q''s'\n",
+            '%TAG !e! tag:e.com,2000:\n--- !e!t\n{a: [b, {c: ~}]}\n...\n---\n.inf\n',
+            'a: &a [x,x]\nb: &b [*a,*a]\nc: [*b,*b]\n',
+          ]
+        : [
+            'a = 1\n[t.u]\nb = "x\\u00e9"\n[[arr]]\nc = 1979-05-27T07:32:00Z\n',
+            's = \'\'\'\nraw\'\'\'\nm = """\nx \\\n  y"""\ni = { k = [1, 2.5e3, -inf], j.k = true }\n',
+            'x.y.z = 0xDEAD_BEEF\n[x.w]\nd = 07:32:00\n',
+          ];
+    texts.forEach((t, k) =>
+      [0, 1].forEach(m =>
+        fs.writeFileSync(
+          path.join(fresh, `seed-${k}-${m}`),
+          Buffer.concat([Buffer.from([m]), Buffer.from(t)])
+        )
+      )
+    );
+    seeds = texts.length * 2;
   } else if (id === JSONPATH_TARGET) {
     // A query, a zero byte, a document (tests/fuzz_jsonpath.cpp)
     fs.mkdirSync(fresh, { recursive: true });

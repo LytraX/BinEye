@@ -1,0 +1,85 @@
+{
+  "source": "Made (task 124): YAML and TOML scalars as written, and their text. Expected texts from YAML 1.2.2 (7.3 flow scalars and their folding, 7.3.1 escapes, 8.1 block scalars, chomping, indentation; its examples 7.5, 7.6, 7.9, 8.4 to 8.10) and TOML 1.0.0 (strings, multi-line strings, line-ending backslash). The engine's reader (record/scalar_text.cpp, tests/suite_tests.cpp) and the page's (scalar-text.ts, Jest) both run them. style: 0 plain, 1 single, 2 double, 3 literal, 4 folded",
+  "yaml": [
+    { "raw": "plain", "style": 0, "text": "plain" },
+    {
+      "raw": "1st non-empty\n\n 2nd non-empty \n\t3rd non-empty",
+      "style": 0,
+      "text": "1st non-empty\n2nd non-empty 3rd non-empty"
+    },
+    { "raw": "'here''s to \"quotes\"'", "style": 1, "text": "here's to \"quotes\"" },
+    {
+      "raw": "' 1st non-empty\n\n 2nd non-empty \n\t3rd non-empty '",
+      "style": 1,
+      "text": " 1st non-empty\n2nd non-empty 3rd non-empty "
+    },
+    {
+      "raw": "\"Fun with \\\\ \\\" \\a \\b \\e \\f \\n \\r \\t \\v \\0 \\  \\_ \\N \\L \\P \\x41 \\u263A \\U0001F600\"",
+      "style": 2,
+      "text": "Fun with \\ \" \u0007 \b \u001b \f \n \r \t \u000b \u0000   \u00a0 \u0085 \u2028 \u2029 A ☺ 😀"
+    },
+    {
+      "raw": "\"folded \nto a space,\t\n \nto a line feed, or \t\\\n \\ \tnon-content\"",
+      "style": 2,
+      "text": "folded to a space,\nto a line feed, or \t \tnon-content"
+    },
+    {
+      "raw": "\" 1st non-empty\n\n 2nd non-empty \n\t3rd non-empty \"",
+      "style": 2,
+      "text": " 1st non-empty\n2nd non-empty 3rd non-empty "
+    },
+    { "raw": "\"\\ud83d\\ude00 \\ud800\"", "style": 2, "text": "😀 \uFFFD" },
+    { "raw": "|\n  literal\n  \ttext\n\n", "style": 3, "indent": 2, "text": "literal\n\ttext\n" },
+    { "raw": "|-\n  text\n\n", "style": 3, "indent": 2, "text": "text" },
+    { "raw": "|+\n  text\n\n", "style": 3, "indent": 2, "text": "text\n\n" },
+    { "raw": "|2-\n  explicit\n", "style": 3, "indent": 2, "text": "explicit" },
+    { "raw": "|\n  x\n   ", "style": 3, "indent": 2, "text": "x\n \n" },
+    { "raw": "|+\n   ", "style": 3, "indent": 3, "text": "\n" },
+    { "raw": "|\n  no break at the end", "style": 3, "indent": 2, "text": "no break at the end\n" },
+    { "raw": ">\n folded\n text\n\n\n", "style": 4, "indent": 1, "text": "folded text\n" },
+    {
+      "raw": ">\n\n folded\n line\n\n next\n line\n   * bullet\n\n   * list\n   * lines\n\n last\n line\n",
+      "style": 4,
+      "indent": 1,
+      "text": "\nfolded line\nnext line\n  * bullet\n\n  * list\n  * lines\n\nlast line\n"
+    },
+    {
+      "raw": ">-\n  trimmed\n  \n \n\n  as\n  space",
+      "style": 4,
+      "indent": 2,
+      "text": "trimmed\n\n\nas space"
+    },
+    { "raw": "|\n    auto\n    indent\n", "style": 3, "indent": 0, "text": "auto\nindent\n" }
+  ],
+  "toml": [
+    { "raw": "bare_key-1", "style": 0, "text": "bare_key-1" },
+    { "raw": "'C:\\Users\\nodejs'", "style": 1, "text": "C:\\Users\\nodejs" },
+    {
+      "raw": "\"tab\\there \\\"q\\\" \\\\ \\u00e9 \\U0001F600 \\b\\f\\n\\r\"",
+      "style": 2,
+      "text": "tab\there \"q\" \\ é 😀 \b\f\n\r"
+    },
+    {
+      "raw": "'''\nThe first newline is\ntrimmed in raw strings.\n'''",
+      "style": 3,
+      "text": "The first newline is\ntrimmed in raw strings.\n"
+    },
+    { "raw": "'''a\r\nb'''", "style": 3, "text": "a\nb" },
+    {
+      "raw": "\"\"\"\nRoses are red\nViolets are blue\"\"\"",
+      "style": 4,
+      "text": "Roses are red\nViolets are blue"
+    },
+    {
+      "raw": "\"\"\"\nThe quick brown \\\n\n\n  fox jumps over \\\n    the lazy dog.\"\"\"",
+      "style": 4,
+      "text": "The quick brown fox jumps over the lazy dog."
+    },
+    {
+      "raw": "\"\"\"Here are two quotation marks: \"\". Simple enough.\"\"\"",
+      "style": 4,
+      "text": "Here are two quotation marks: \"\". Simple enough."
+    },
+    { "raw": "\"\"\"quote: \"\"\"\"", "style": 4, "text": "quote: \"" }
+  ]
+}
