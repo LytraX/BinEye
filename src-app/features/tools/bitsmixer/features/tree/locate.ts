@@ -6,6 +6,7 @@
  */
 import {
   decodeItem,
+  FLAG,
   isContainer,
   ITEM_SIZE,
   type RecordItem,
@@ -26,8 +27,22 @@ export async function deepestPath(record: RecordView, offset: number): Promise<n
   const t = record.trailer;
   if (!t) return null;
   let item: RecordItem | null = await itemAt(record, t.root);
-  if (!item || offset < item.offset || offset >= item.offset + item.length) return null;
+  if (!item) return null;
   const path: number[] = [];
+  // A query's list of matches (task 121) has no bytes of its own, and its matches are in the
+  // query's order, not the source's: the first of them (up to 256) that holds the offset
+  if ((item.flags & FLAG.synthetic) !== 0) {
+    let found: RecordItem | null = null;
+    for (let k = 0; k < Math.min(item.count, 256) && !found; k++) {
+      const c = await itemAt(record, item.first + k);
+      if (c && offset >= c.offset && offset < c.offset + c.length) {
+        found = c;
+        path.push(k);
+      }
+    }
+    if (!found) return null;
+    item = found;
+  } else if (offset < item.offset || offset >= item.offset + item.length) return null;
   for (let depth = 0; depth < 4096 && item && isContainer(item) && item.count > 0; depth++) {
     // The last child that starts at or before the offset
     let lo = 0;

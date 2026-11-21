@@ -1,0 +1,255 @@
+/**
+ * The Query node's expression (task 121; UI.md, "The Query node"): one line, monospace, in the
+ * edge's frame (the path field's look, `edge-field`), typed live.
+ *
+ * - **Checked as it's typed** by the engine's own JSONPath parser (`<query>~check`, as a pin's path
+ *   is): a syntax error is underlined where it is, with the message under the field. A valid text
+ *   becomes the parameter a moment after the last key, which makes the engine drop the older run;
+ *   while the text is refused the last valid expression keeps running.
+ * - **The count** beside the label: "12 matches" from the `count` port, "…" while it runs, "0
+ *   matches" plainly. While the text is refused, it's the last valid expression's, and says so.
+ * - **The focus** marks the matches in the Tree monitors on the same offsets (`useQueryMatches`).
+ * - **Examples:** the "?" button (`QueryExamples`). **Completion** after `.`, `['` and `[`
+ *   (`query-completion.ts`), in the app's crafted menu above the canvas.
+ * - **Keys:** Enter confirms and leaves the field, Escape puts the last valid text back. The sheet's
+ *   keys never see what's typed.
+ */
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import cc from 'classcat';
+import { create } from 'zustand';
+import { EdgeFrame } from '@ui/controls/edge-frame/edge-frame';
+import { HoverHint } from '@ui/controls/hint-tooltip';
+import { errorText } from '@/bitsmixer/engine/ops';
+import { usePathCheck } from '@/bitsmixer/features/tree/use-path-check';
+import { usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
+import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { QueryExamples } from './query-examples';
+import { QueryCompletion, useCompletion } from './query-completion';
+import { useQueryCount, type QueryCount } from './use-query-count';
+import { useQueryMatches } from './use-query-matches';
+import styles from './query-field.module.scss';
+
+/** How long after the last key a valid text becomes the parameter */
+export const COMMIT_MS = 120;
+const PARAM = 'expression';
+
+/** A request to focus a Query node's field, its text selected (a query made from the tree) */
+export const useQueryFieldFocus = create<{
+  request: { node: string; seq: number } | null;
+  focus(node: string): void;
+}>((set, get) => ({
+  request: null,
+  focus(node) {
+    set({ request: { node, seq: (get().request?.seq ?? 0) + 1 } });
+  },
+}));
+
+export function countText(t: (k: string, o?: Record<string, unknown>) => string, c: QueryCount) {
+  switch (c.state) {
+    case 'value':
+      return t('tools.bitsmixer.nodes.query.matches', { count: c.count });
+    case 'running':
+      return '…';
+    default:
+      return '';
+  }
+}
+
+export interface QueryFieldProps {
+  nodeId: string;
+  /** The parameter's value */
+  value: string;
+  /** Wired: the wire's text, shown and not editable */
+  wiredText: string | null;
+  /** The node has its input: the count is asked */
+  active: boolean;
+}
+
+export function QueryField({ nodeId, value, wiredText, active }: QueryFieldProps) {
+  const { t } = useTranslation();
+  const wired = wiredText !== null;
+  const [text, setText] = useState(value);
+  const [focused, setFocused] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const mirrorRef = useRef<HTMLDivElement>(null);
+  const check = usePathCheck(nodeId, PARAM);
+  const count = useQueryCount(nodeId, active);
+  useQueryMatches(nodeId, focused && active);
+
+  // The value changed from outside (another sheet, a query made from the tree): the field follows
+  // while it isn't being typed in
+  useEffect(() => {
+    if (!focused) setText(value);
+  }, [value, focused]);
+
+  // The draft: checked by the engine while it differs from the value
+  useEffect(() => {
+    const d = usePinDrafts.getState();
+    if (text !== value && !wired) d.setDraft(nodeId, { pin: PARAM, text });
+    else if (d.drafts[nodeId]) d.setDraft(nodeId, null);
+  }, [text, value, nodeId, wired]);
+  useEffect(() => () => usePinDrafts.getState().setDraft(nodeId, null), [nodeId]);
+
+  // A valid text becomes the parameter a moment after the last key
+  useEffect(() => {
+    if (check.state !== 'valid' || check.text !== text || text === value) return;
+    const timer = setTimeout(
+      () => useSheetStore.getState().setParam(nodeId, PARAM, text),
+      COMMIT_MS
+    );
+    return () => clearTimeout(timer);
+  }, [check, text, value, nodeId]);
+
+  // Focused from outside, its text selected (task 121 part 3)
+  const request = useQueryFieldFocus(s => (s.request?.node === nodeId ? s.request.seq : null));
+  useEffect(() => {
+    if (request === null) return;
+    const el = inputRef.current;
+    if (!el) return;
+    el.focus({ preventScroll: true });
+    el.select();
+  }, [request]);
+
+  const invalid = check.state === 'invalid' && check.text === text && text !== value;
+  const at = invalid ? Math.max(0, check.position - 1) : -1;
+  const message = invalid ? errorText({ key: check.key, values: check.values }) : null;
+
+  // The mirror under the input scrolls with it, so the underline stays under its character
+  const syncScroll = useCallback(() => {
+    if (mirrorRef.current && inputRef.current) {
+      mirrorRef.current.scrollLeft = inputRef.current.scrollLeft;
+    }
+  }, []);
+  useLayoutEffect(syncScroll, [text, syncScroll]);
+
+  const completion = useCompletion({ nodeId, text, input: inputRef, enabled: focused && !wired });
+
+  const setFromOutside = (next: string, caret?: number) => {
+    setText(next);
+    const el = inputRef.current;
+    if (!el) return;
+    el.focus({ preventScroll: true });
+    requestAnimationFrame(() => {
+      const c = caret ?? next.length;
+      el.setSelectionRange(c, c);
+      syncScroll();
+    });
+  };
+
+  const chars = [...text];
+  const shown = wired ? (wiredText ?? '') : text;
+
+  let countLine: React.ReactNode = null;
+  if (active && count.state === 'error' && !invalid) {
+    countLine = (
+      <span className={styles.countError} data-bm-query-count="error">
+        {errorText(count.error)}
+      </span>
+    );
+  } else if (active && count.state !== 'idle') {
+    countLine = (
+      <span
+        className={cc([styles.count, count.state === 'running' && styles.countRunning])}
+        data-bm-query-count={count.state === 'value' ? String(count.count) : 'running'}
+      >
+        {count.state === 'running' && count.last !== null
+          ? t('tools.bitsmixer.nodes.query.matches', { count: count.last })
+          : countText(t as never, count)}
+        {count.state === 'running' && count.last !== null && ' …'}
+        {invalid && (
+          <span className={styles.countStale}> · {t('tools.bitsmixer.nodes.query.lastValid')}</span>
+        )}
+      </span>
+    );
+  }
+
+  return (
+    <div className={styles.root} data-bm-query-field={nodeId}>
+      <div className={styles.head}>
+        <span className={styles.label}>
+          {t('tools.bitsmixer.nodes.query.label')}
+          <HoverHint hint={() => t('tools.bitsmixer.nodes.query.hint')} placement="left" />
+        </span>
+        {countLine}
+        {!wired && <QueryExamples onPick={ex => setFromOutside(ex)} />}
+      </div>
+      <EdgeFrame
+        className={styles.frame}
+        editing={focused}
+        hoverable={!wired}
+        error={invalid}
+        data-bm-query-frame
+      >
+        <div className={styles.box}>
+          <div ref={mirrorRef} className={styles.mirror} aria-hidden>
+            {invalid ? (
+              <>
+                {chars.slice(0, at).join('')}
+                <span className={styles.mark} data-bm-query-mark={at + 1}>
+                  {chars[at] ?? ' '}
+                </span>
+                {chars.slice(at + 1).join('')}
+              </>
+            ) : (
+              shown
+            )}
+          </div>
+          <input
+            ref={inputRef}
+            className={cc([styles.input, wired && styles.wired])}
+            value={shown}
+            disabled={wired}
+            spellCheck={false}
+            autoComplete="off"
+            aria-label={t('tools.bitsmixer.nodes.query.label')}
+            aria-invalid={invalid}
+            aria-autocomplete="list"
+            aria-expanded={completion.open}
+            placeholder="$"
+            data-bm-query-input={nodeId}
+            onMouseDown={e => e.stopPropagation()}
+            onFocus={() => setFocused(true)}
+            onBlur={() => {
+              setFocused(false);
+              completion.close();
+              // A refused text stays, red, until it's fixed or Escape puts the value back
+            }}
+            onScroll={syncScroll}
+            onChange={e => {
+              setText(e.target.value);
+              completion.typed(e.target.value, e.target.selectionStart ?? e.target.value.length);
+            }}
+            onKeyDown={e => {
+              e.stopPropagation();
+              if (completion.onKeyDown(e, (next, caret) => setFromOutside(next, caret))) return;
+              if (e.key === 'Escape') {
+                e.preventDefault();
+                setText(value);
+                inputRef.current?.blur();
+              } else if (e.key === 'Enter') {
+                e.preventDefault();
+                if (check.state === 'valid' && check.text === text && text !== value) {
+                  useSheetStore.getState().setParam(nodeId, PARAM, text);
+                }
+                inputRef.current?.blur();
+              }
+            }}
+            onKeyUp={syncScroll}
+          />
+        </div>
+        <HoverHint hint={() => message} disabled={message === null} />
+      </EdgeFrame>
+      {invalid && (
+        <div className={styles.status} data-bm-query-status>
+          {message}
+        </div>
+      )}
+      <QueryCompletion
+        state={completion}
+        anchor={inputRef.current}
+        onPick={(next, caret) => setFromOutside(next, caret)}
+      />
+    </div>
+  );
+}

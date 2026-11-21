@@ -10,7 +10,8 @@
  *   wired from the same value.
  * - A Tree monitor whose record is in the graph adds a hidden op per pin (`<id>~pin~<pin>`,
  *   `parse.path.<type>`), wired from the same record; a wire from a pin's port is that op's. While
- *   a pin's path is typed, `<id>~check` (`parse.path.check`) checks it (task 120). While a pin's
+ *   a pin's path is typed, `<id>~check` (`parse.path.check`) checks it (task 120); so does a Query
+ *   node's expression being typed (task 121: `<query>~check`). While a pin's
  *   value is copied, `<id>~copy` (`parse.path.bytes`) finds its item's bytes (task 120 fix 1).
  * - A wire is the engine's when both its ends are; a wire into a parameter's port is a wired
  *   parameter (`aes.key`).
@@ -103,10 +104,11 @@ export function projectGraph(
       }
     }
   }
-  // A path being typed: the engine's parser checks it (no input)
-  for (const t of trees) {
+  // A path being typed (a pin's, or a Query node's expression, task 121): the engine's parser
+  // checks it (no input)
+  for (const t of sheet.nodes) {
     const d = drafts[t.id];
-    if (!d) continue;
+    if (!d || (t.kind !== 'monitor.tree' && t.kind !== 'op')) continue;
     const spec = specOf('parse.path.check');
     nodes[checkNodeId(t.id)] = {
       type: 'op',

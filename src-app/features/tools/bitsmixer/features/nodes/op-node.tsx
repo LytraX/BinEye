@@ -20,6 +20,10 @@ import { BmNodeFrame, type BmNodeProps } from './bm-node-frame';
 import { categoryColor } from './node-look';
 import { ParamRow } from './param-row';
 import { ResultStrip } from './result-strip';
+import type { BmParam } from '@shared/bitsmixer/client/types';
+import { missingInput } from '@/bitsmixer/stores/ports';
+import { QueryField, countText } from '@/bitsmixer/features/query/query-field';
+import { QUERY_OP, useQueryCount } from '@/bitsmixer/features/query/use-query-count';
 import styles from './bm-node.module.scss';
 
 /** The op node's narrowest width */
@@ -59,6 +63,73 @@ function InputSize({ nodeId, port }: { nodeId: string; port: string }) {
       {' · '}
       {result.size !== null ? formatSize(result.size) : `≥ ${formatSize(result.known)}`}
     </span>
+  );
+}
+
+/**
+ * The Query node's expression (task 121): its own field (features/query/query-field.tsx); wired,
+ * the wire's text, not editable
+ */
+function QueryExpression({
+  nodeId,
+  value,
+  wired,
+}: {
+  nodeId: string;
+  value: BmParam | undefined;
+  wired: boolean;
+}) {
+  const { result } = useWiredSource(nodeId, 'expression');
+  const active = useSheetStore(s => missingInput(s, nodeId) === null);
+  const wiredText = wired ? (result && !result.error ? utf8.decode(result.head) : '') : null;
+  return (
+    <QueryField
+      nodeId={nodeId}
+      value={typeof value === 'string' ? value : '$'}
+      wiredText={wiredText}
+      active={active}
+    />
+  );
+}
+
+const utf8 = new TextDecoder();
+
+/**
+ * Query's outputs (task 121): the matches' strip says how many (the record's own bytes start with
+ * the whole source, which would say nothing), and the count's row its number, each with its port
+ */
+function QueryStrips({
+  nodeId,
+  anchorRefs,
+}: {
+  nodeId: string;
+  anchorRefs: Map<string, React.RefObject<HTMLElement | null>>;
+}) {
+  const { t } = useTranslation();
+  const active = useSheetStore(s => missingInput(s, nodeId) === null);
+  const count = useQueryCount(nodeId, active);
+  const text = countText(t as never, count);
+  return (
+    <>
+      <div
+        ref={anchorRefs.get('count') as React.Ref<HTMLDivElement>}
+        className={styles.outputRow}
+        data-bm-query-count-port
+      >
+        <span className={styles.inputType}>
+          {count.state === 'value'
+            ? count.count.toLocaleString('en-US')
+            : t('tools.bitsmixer.types.number')}
+        </span>
+        <span className={styles.inputLabel}>{opText(QUERY_OP, 'ports.count.label')}</span>
+      </div>
+      <ResultStrip
+        ref={anchorRefs.get('out') as React.Ref<HTMLDivElement>}
+        nodeId={nodeId}
+        opId={QUERY_OP}
+        summary={text || '…'}
+      />
+    </>
   );
 }
 
@@ -136,23 +207,29 @@ function OpBody({
     ];
   }, [spec, wired]);
 
+  const isQuery = spec.id === QUERY_OP;
   const visible = spec.params.filter(
     p => !p.visibleWhen || node.params[p.visibleWhen.param] === p.visibleWhen.equals
   );
   const basic = visible.filter(p => !p.advanced);
   const advanced = visible.filter(p => p.advanced);
-  const row = (p: (typeof visible)[number]) => (
-    <ParamRow
-      key={p.id}
-      ref={p.port ? (anchorRefs.get(p.id) as React.Ref<HTMLDivElement>) : undefined}
-      nodeId={node.id}
-      opId={spec.id}
-      param={p}
-      value={node.params[p.id]}
-      form={node.forms?.[p.id]}
-      wiredFrom={wired.get(p.id) ?? null}
-    />
-  );
+  const row = (p: (typeof visible)[number]) =>
+    isQuery && p.id === 'expression' ? (
+      <div key={p.id} ref={anchorRefs.get(p.id) as React.Ref<HTMLDivElement>}>
+        <QueryExpression nodeId={node.id} value={node.params[p.id]} wired={wired.has(p.id)} />
+      </div>
+    ) : (
+      <ParamRow
+        key={p.id}
+        ref={p.port ? (anchorRefs.get(p.id) as React.Ref<HTMLDivElement>) : undefined}
+        nodeId={node.id}
+        opId={spec.id}
+        param={p}
+        value={node.params[p.id]}
+        form={node.forms?.[p.id]}
+        wiredFrom={wired.get(p.id) ?? null}
+      />
+    );
 
   return (
     <BmNodeFrame
@@ -194,14 +271,18 @@ function OpBody({
         )}
         {node.advanced && advanced.map(row)}
       </div>
-      {spec.outputs.map(p => (
-        <ResultStrip
-          key={p.id}
-          ref={anchorRefs.get(p.id) as React.Ref<HTMLDivElement>}
-          nodeId={node.id}
-          opId={spec.id}
-        />
-      ))}
+      {isQuery ? (
+        <QueryStrips nodeId={node.id} anchorRefs={anchorRefs} />
+      ) : (
+        spec.outputs.map(p => (
+          <ResultStrip
+            key={p.id}
+            ref={anchorRefs.get(p.id) as React.Ref<HTMLDivElement>}
+            nodeId={node.id}
+            opId={spec.id}
+          />
+        ))
+      )}
     </BmNodeFrame>
   );
 }

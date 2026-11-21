@@ -40,7 +40,7 @@ import {
 } from '@/bitsmixer/features/tree/copy';
 import { CopyMenu, type CopyMenuAt } from '@/bitsmixer/features/tree/copy-menu';
 import { deepestPath } from '@/bitsmixer/features/tree/locate';
-import { useHighlight } from '@/bitsmixer/stores/highlight';
+import { matchKey, recordSources, useHighlight } from '@/bitsmixer/stores/highlight';
 import pinStyles from '@/bitsmixer/features/tree/pins.module.scss';
 import { pinNodeId } from '@/bitsmixer/stores/pin-drafts';
 import cc from 'classcat';
@@ -160,15 +160,9 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
   const path = sel ? normalizedPath(sel.steps) : null;
 
   // ---- highlighting (part 5): the selected row's bytes in the hex and text monitors ----
-  // The values the offsets are in: the record, and the bytes Parse JSON read (a record starts
-  // with them)
-  const parsedFrom = useSheetStore(s => {
-    const n = endNode ? s.nodes.find(x => x.id === endNode) : undefined;
-    if (n?.kind !== 'op' || n.op !== 'parse.json.parse') return null;
-    const e = s.edges.find(x => x.to.node === n.id && x.to.port === 'in');
-    return e ? engineEndOf(s, e.from).node : null;
-  });
-  const valuesKey = [endNode, parsedFrom].filter(Boolean).join('|');
+  // The values the offsets are in: the record, the records a Query read (task 121: its matches
+  // share their source), and the bytes Parse JSON read (a record starts with them)
+  const valuesKey = useSheetStore(s => recordSources(s, endNode).join('|'));
   const selOffset = sel?.item.offset ?? -1;
   const selLength = sel?.item.length ?? 0;
   useEffect(() => {
@@ -185,6 +179,31 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
     s.pick && valuesKey.split('|').includes(s.pick.value) ? s.pick : null
   );
   const reveal = tree.reveal;
+  // A Query node's matches, while its field has the focus (task 121): marked, and the folds
+  // opened to the first
+  const matches = useHighlight(s =>
+    s.matches && valuesKey && s.matches.values.some(v => valuesKey.split('|').includes(v))
+      ? s.matches
+      : null
+  );
+  const firstMatch = matches?.first ?? null;
+  useEffect(() => {
+    if (!firstMatch || !record.trailer) return;
+    let gone = false;
+    void deepestPath(record, firstMatch.offset).then(p => {
+      if (!gone && p) reveal(p);
+    });
+    return () => {
+      gone = true;
+    };
+    // A new first match only
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [firstMatch?.offset, firstMatch?.length, !!record.trailer]);
+  const isMatched = useMemo(
+    () =>
+      matches ? (it: RecordItem) => matches.keys.has(matchKey(it.offset, it.length)) : undefined,
+    [matches]
+  );
   useEffect(() => {
     if (!pick || !record.trailer) return;
     let gone = false;
@@ -472,6 +491,7 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
             selected={tree.selected}
             onTop={tree.setTop}
             pinned={isPinned}
+            matched={isMatched}
             onSelect={tree.select}
             onToggle={tree.toggleRow}
             onPin={onPin}

@@ -94,6 +94,8 @@ export interface TreeViewProps {
   selected: readonly number[] | null;
   /** Whether a row (its path of positions) is pinned: the tree marks it */
   pinned?: (path: readonly number[]) => boolean;
+  /** Whether a row's item is a match of the Query whose field has the focus (task 121) */
+  matched?: (item: RecordItem) => boolean;
   onTop: (top: number) => void;
   onSelect: (path: number[]) => void;
   onToggle: (row: TreeRow, item: RecordItem, open: boolean) => void;
@@ -117,6 +119,7 @@ function TreeViewComponent({
   top,
   selected,
   pinned,
+  matched,
   onTop,
   onSelect,
   onToggle,
@@ -294,11 +297,13 @@ function TreeViewComponent({
                 styles.row,
                 isSel && styles.selected,
                 pinned?.(row.path) && styles.pinned,
+                item && matched?.(item) && styles.matched,
                 dropRow === r && styles.dropTarget,
               ])}
               style={{ paddingLeft: 6 + row.depth * INDENT }}
               data-bm-tree-row={r}
               data-bm-tree-path={pathKey}
+              data-bm-tree-matched={item && matched?.(item) ? '' : undefined}
               onMouseDown={() => onSelect(row.path)}
               onContextMenu={e => {
                 e.preventDefault();

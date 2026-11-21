@@ -1,0 +1,61 @@
+import { projectGraph } from '@/bitsmixer/engine/graph-glue';
+import { recordSources, matchKey } from '@/bitsmixer/stores/highlight';
+import type { BmSheet } from '@/bitsmixer/stores/types';
+import { countOf } from './use-query-count';
+
+/** An Input, Parse JSON, a Query of its record, a Query of that one's, a Tree view on the last */
+function sheet(): BmSheet {
+  return {
+    nodes: [
+      { id: 'in', x: 0, y: 0, kind: 'input', source: 's1' },
+      { id: 'p', x: 0, y: 0, kind: 'op', op: 'parse.json.parse', params: {} },
+      { id: 'q', x: 0, y: 0, kind: 'op', op: 'parse.record.query', params: { expression: '$.a' } },
+      {
+        id: 'q2',
+        x: 0,
+        y: 0,
+        kind: 'op',
+        op: 'parse.record.query',
+        params: { expression: '$[*]' },
+      },
+      { id: 't', x: 0, y: 0, kind: 'monitor.tree', width: 1, height: 1, pins: [] },
+    ],
+    edges: [
+      { from: { node: 'in', port: 'out' }, to: { node: 'p', port: 'in' } },
+      { from: { node: 'p', port: 'out' }, to: { node: 'q', port: 'in' } },
+      { from: { node: 'q', port: 'out' }, to: { node: 'q2', port: 'in' } },
+      { from: { node: 'q2', port: 'out' }, to: { node: 't', port: 'in' } },
+    ],
+  };
+}
+
+describe('the Query node (task 121)', () => {
+  it("reads its count's number value", () => {
+    // 0: 8 bits; 600,000: 32 bits, little-endian
+    expect(countOf(new Uint8Array([0, 0, 8, 0, 0]))).toBe(0);
+    expect(countOf(new Uint8Array([0, 0, 32, 0, 0xc0, 0x27, 0x09, 0]))).toBe(600000);
+    expect(countOf(new Uint8Array([0, 0]))).toBeNull();
+  });
+
+  it("finds every value a query's matches share their offsets with: the queries, the record, the parsed bytes", () => {
+    expect(recordSources(sheet(), 'q2')).toEqual(['q2', 'q', 'p', 'in']);
+    expect(recordSources(sheet(), 'p')).toEqual(['p', 'in']);
+    // A value that isn't a record's: only itself
+    expect(recordSources(sheet(), 'in')).toEqual(['in']);
+    expect(recordSources(sheet(), null)).toEqual([]);
+    expect(matchKey(12, 3)).toBe('12:3');
+  });
+
+  it("checks a typed expression with the engine's parser, as a pin's path", () => {
+    const g = projectGraph(sheet(), id => (id ? { file: 'f1' } : null), {
+      q: { pin: 'expression', text: '$.users[?@.id==' },
+    });
+    expect(g.nodes['q~check']).toMatchObject({
+      type: 'op',
+      op: 'parse.path.check',
+      params: { path: '$.users[?@.id==' },
+    });
+    // The parameter is still the last valid one
+    expect(g.nodes.q).toMatchObject({ params: { expression: '$.a' } });
+  });
+});

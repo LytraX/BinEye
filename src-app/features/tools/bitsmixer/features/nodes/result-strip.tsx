@@ -21,6 +21,11 @@ interface ResultStripProps {
   opId?: string;
   /** The node has nothing to give yet (a file node without its file) */
   idleText?: string;
+  /**
+   * What the strip shows of a value in place of its size and first bytes (a Query's matches:
+   * their count, task 121); its states (no input, an error, waiting) stay the strip's
+   */
+  summary?: React.ReactNode;
 }
 
 function textLine(head: Uint8Array, size: number | null): string {
@@ -29,7 +34,7 @@ function textLine(head: Uint8Array, size: number | null): string {
 }
 
 const ResultStripComponent = forwardRef<HTMLDivElement, ResultStripProps>(function ResultStrip(
-  { nodeId, opId, idleText },
+  { nodeId, opId, idleText, summary },
   ref
 ) {
   const { t } = useTranslation();
@@ -86,6 +91,8 @@ const ResultStripComponent = forwardRef<HTMLDivElement, ResultStripProps>(functi
         {text}
       </span>
     );
+  } else if (result && summary !== undefined) {
+    content = <span className={styles.stripText}>{summary}</span>;
   } else if (result) {
     const size =
       result.size !== null

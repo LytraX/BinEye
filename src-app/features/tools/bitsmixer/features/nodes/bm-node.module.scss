@@ -30,6 +30,19 @@
   }
 }
 
+// An output's row above the strip (Query's count, task 121): its port at the right edge, so its
+// label and value sit right
+.outputRow {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  min-height: 28px;
+  padding: 2px 16px;
+  box-sizing: border-box;
+  border-top: 1px solid var(--joy-palette-neutral-800);
+}
+
 .inputLabel,
 .paramLabel {
   position: relative;

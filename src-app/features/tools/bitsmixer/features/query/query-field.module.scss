@@ -1,0 +1,256 @@
+// The Query node's expression (query-field.tsx): a label line with the count and the "?" button,
+// then the field in the edge's frame, one line of monospace, with a mirror under the input that
+// draws the syntax error's underline under its character.
+
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 4px 16px 6px;
+  min-width: 0;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 22px;
+}
+
+.label {
+  position: relative;
+  flex: none;
+  color: var(--joy-palette-text-primary);
+  font-size: 0.875rem;
+  white-space: nowrap;
+  cursor: default;
+}
+
+// "12 matches": quiet, right of the label; "…" while it runs
+.count {
+  flex: 1;
+  min-width: 0;
+  text-align: right;
+  color: var(--joy-palette-text-secondary);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.countRunning {
+  color: var(--joy-palette-text-tertiary);
+}
+
+// While the text is refused: the count is the last valid query's
+.countStale {
+  color: var(--joy-palette-text-tertiary);
+}
+
+.countError {
+  flex: 1;
+  min-width: 0;
+  text-align: right;
+  color: #f87171;
+  font-size: 0.75rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.help {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  margin-left: auto;
+  border: none;
+  border-radius: 5px;
+  background: none;
+  color: var(--joy-palette-text-tertiary);
+  font-size: 14px;
+  cursor: pointer;
+
+  &:hover,
+  &.helpOpen {
+    color: var(--joy-palette-text-primary);
+    background-color: rgba(148, 163, 184, 0.12);
+  }
+
+  &:focus-visible {
+    outline: 1px solid var(--joy-palette-focusVisible);
+  }
+}
+
+.count + .help,
+.countError + .help {
+  margin-left: 0;
+}
+
+.frame {
+  display: flex;
+}
+
+.box {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+// The input and its mirror: one box, one font, so the mirror's underline is under the character
+.input,
+.mirror {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  padding: 3px 6px 4px;
+  border: none;
+  font-family: monospace;
+  font-size: 0.8rem;
+  line-height: 1.35;
+  white-space: pre;
+  letter-spacing: 0;
+}
+
+.input {
+  position: relative;
+  background: transparent;
+  color: #f8fafc;
+  caret-color: #fbbf24;
+  outline: none;
+
+  &[aria-invalid='true'] {
+    color: #fca5a5;
+  }
+
+  &::placeholder {
+    color: var(--joy-palette-text-tertiary);
+  }
+
+  &.wired {
+    color: var(--joy-palette-text-secondary);
+    cursor: default;
+  }
+}
+
+.mirror {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  color: transparent;
+  pointer-events: none;
+}
+
+// The syntax error's place: a red wavy underline under its character (a space at the end)
+.mark {
+  text-decoration: underline wavy #ef4444;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+  background-color: rgba(239, 68, 68, 0.18);
+  border-radius: 2px;
+}
+
+// The message under the field
+.status {
+  color: #f87171;
+  font-size: 0.72rem;
+  line-height: 1.3;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+// ---- the examples' popover (query-examples.tsx) and the completion menu (query-completion.tsx):
+// the pin type menu's look (pins.module.scss), above the canvas
+.popper {
+  z-index: 1300;
+}
+
+.examples,
+.completion {
+  display: flex;
+  flex-direction: column;
+  padding: 4px;
+  border-radius: 8px;
+  border: 1px solid var(--joy-palette-neutral-700);
+  background-color: var(--joy-palette-neutral-900);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+  color: var(--joy-palette-text-primary);
+  font-size: 0.8rem;
+  outline: none;
+}
+
+.examples {
+  min-width: 300px;
+}
+
+.examplesTitle {
+  padding: 3px 8px 5px;
+  color: var(--joy-palette-text-tertiary);
+  font-size: 0.72rem;
+}
+
+.example {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 4px 8px;
+  border-radius: 5px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.exampleActive {
+  background-color: var(--joy-palette-neutral-800);
+}
+
+.exampleCode {
+  flex: none;
+  min-width: 168px;
+  font-family: monospace;
+  font-size: 0.78rem;
+  color: #fcd34d;
+}
+
+.exampleText {
+  color: var(--joy-palette-text-secondary);
+  font-size: 0.75rem;
+}
+
+.completion {
+  min-width: 160px;
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.option {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 3px 8px;
+  border-radius: 5px;
+  white-space: nowrap;
+  font-family: monospace;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+.optionActive {
+  background-color: var(--joy-palette-neutral-800);
+}
+
+.optionTyped {
+  color: #fcd34d;
+}
+
+.optionNote {
+  margin-left: auto;
+  font-family: var(--joy-fontFamily-body);
+  color: var(--joy-palette-text-tertiary);
+  font-size: 0.7rem;
+}

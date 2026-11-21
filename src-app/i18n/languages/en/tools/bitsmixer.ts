@@ -168,6 +168,27 @@ export default {
       loading: 'Reading…',
       resize: 'Drag to resize',
     },
+    // The Query node's own field (task 121): the op's texts are its texts.en.json
+    query: {
+      label: 'Query',
+      hint: 'A JSONPath (RFC 9535) that finds values in the tree, such as $.items[*].name. Typed live: the count follows; a mistake is underlined where it is',
+      matches_one: '{{count}} match',
+      matches_other: '{{count}} matches',
+      lastValid: 'the last valid query’s',
+      examples: {
+        button: 'Examples',
+        title: 'Click one to put it in the field',
+        items: {
+          member: 'a member of a member',
+          each: 'a member of every item',
+          anywhere: 'every id, at any depth',
+          slice: 'the first three items',
+          last: 'the last item',
+          filter: 'the items whose price is under 10',
+          filterFirst: 'the items whose first tag is x',
+        },
+      },
+    },
     tree: {
       title: 'Tree view',
       description:
