@@ -3,7 +3,7 @@
 //
 //   { "nodes": { "<id>": { "type": "input", "value": <value> },
 //                "<id>": { "type": "op", "op": "<id>", "opVersion": 1, "params": {...},
-//                          "bypass": false, "limits": {...} } },
+//                          "bypass": false, "repeat": {...}, "limits": {...} } },
 //     "wires": [ { "from": "<node>.<port>", "to": "<node>.<port or param>",
 //                  "chip": { "id": "<node id>", "op": "<id>", "params": {...} } } ] }
 //
@@ -14,10 +14,12 @@
 //   "time": ms | null }; a number raises (or lowers) the default, null is "no limit", and a limit
 //   left out keeps the spec's default (bitsmixer-nodes.md 2.7).
 // - A wire's chip is a converter on the wire (1.2): an op node of its own, marked chip.
+// - repeat (task 123): { "until": "fails" | "same" | "count", "max": n, "text": bool,
+//   "pass": "last" | n }, each optional (fails, 64, false, last); null or absent: off.
 // - Edits: { "setParam": { node, param, value } }, { "resetParam": { node, param } },
 //   { "connect": { from, to } }, { "disconnect": { to } }, { "addNode": { id, ...node, wires } },
 //   { "removeNode": id }, { "setBypass": { node, bypass } }, { "setLimits": { node, limits } },
-//   { "setInput": { node, value } }.
+//   { "setInput": { node, value } }, { "setRepeat": { node, repeat } } (repeat: null for off).
 //
 // Malformed JSON is refused with FormError (the host's command fails, nothing else); a graph the
 // engine refuses throws OpError (graph.h).
@@ -43,6 +45,7 @@ using InputResolver = std::function<std::shared_ptr<const InputValue>(const nloh
 
 RawParam readRawParam(const nlohmann::json& v);
 NodeLimits readLimits(const nlohmann::json& v);
+RepeatMode readRepeat(const nlohmann::json& v);
 PortRef readPortRef(const std::string& s); // "node.port"
 // Throws FormError on a malformed form, OpError when the graph is refused
 Graph readGraph(const nlohmann::json& g, const InputResolver& inputs);

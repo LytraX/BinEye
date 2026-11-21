@@ -95,10 +95,26 @@ struct Stage {
     // The stage before's output, sealed and not pushed in yet: a slice pushes only up to its
     // budget, and the rest waits here, in order (ENGINE.md, "Slices")
     Rope inbox;
+    // A repeating node's pass (task 123): its runs and hits count for the node too, by its key
+    std::optional<ValueKey> alsoCount;
+};
+
+// A repeating node's passes (task 123): its job runs one pass after another, each a job of its
+// own (or a cache hit) keyed by the op, its parameters and the pass before's output
+struct RepeatJob {
+    RepeatMode mode;
+    int from = -1, to = -1; // the pair
+    bool textRule = false;  // mode.text, on a bytes or text pair
+    bool begun = false;
+    uint64_t pass = 0;                     // the pass under way, from 1
+    RunPtr input;                          // pass 1's main input
+    std::vector<RunPtr> prev, cur, chosen; // the pass before's outputs, this pass's, `pass`'s
+    std::chrono::steady_clock::time_point started;
+    RepeatStatus facts; // so far
 };
 
 struct Job {
-    enum class Kind : uint8_t { Chain, Whole, Seek } kind = Kind::Chain;
+    enum class Kind : uint8_t { Chain, Whole, Seek, Repeat } kind = Kind::Chain;
     enum class Phase : uint8_t {
         Ready,
         Running,
@@ -125,6 +141,8 @@ struct Job {
     // A seek: one window of stage 0's first output, for one ticket
     uint64_t ticket = 0;
     uint64_t offset = 0, length = 0;
+    // A repeating node's job: its passes
+    std::unique_ptr<RepeatJob> repeat;
 };
 using JobPtr = std::shared_ptr<Job>;
 
@@ -139,6 +157,56 @@ struct StageError {
 };
 
 enum class StepResult : uint8_t { Ready, Waiting, Suspended, Finished };
+
+// Repeat's text rule (task 123): valid UTF-8 (no overlongs, surrogates or code points past
+// U+10FFFF) with no control characters but tab, LF and CR (C0, DEL and C1 are refused)
+bool readableText(const Rope& v) {
+    std::vector<uint8_t> buf(64 * 1024);
+    int need = 0;
+    uint32_t cp = 0, min = 0;
+    for (uint64_t at = 0; at < v.size();) {
+        size_t n = v.read(at, buf.size(), buf.data());
+        if (!n) return false;
+        at += n;
+        for (size_t i = 0; i < n; ++i) {
+            uint8_t b = buf[i];
+            if (need == 0) {
+                if (b < 0x80) {
+                    if ((b < 0x20 && b != 0x09 && b != 0x0a && b != 0x0d) || b == 0x7f)
+                        return false;
+                } else if ((b & 0xe0) == 0xc0) {
+                    need = 1, cp = b & 0x1fu, min = 0x80;
+                } else if ((b & 0xf0) == 0xe0) {
+                    need = 2, cp = b & 0x0fu, min = 0x800;
+                } else if ((b & 0xf8) == 0xf0) {
+                    need = 3, cp = b & 0x07u, min = 0x10000;
+                } else {
+                    return false;
+                }
+                continue;
+            }
+            if ((b & 0xc0) != 0x80) return false;
+            cp = cp << 6 | (b & 0x3fu);
+            if (--need) continue;
+            if (cp < min || cp > 0x10ffff || (cp >= 0xd800 && cp <= 0xdfff)) return false;
+            if (cp >= 0x80 && cp <= 0x9f) return false;
+        }
+    }
+    return need == 0;
+}
+
+// Two values' bytes are equal (repeat's `same`)
+bool sameBytes(const Rope& a, const Rope& b) {
+    if (a.size() != b.size()) return false;
+    std::vector<uint8_t> x(64 * 1024), y(64 * 1024);
+    for (uint64_t at = 0; at < a.size();) {
+        size_t n = a.read(at, x.size(), x.data());
+        if (!n || b.read(at, n, y.data()) != n || std::memcmp(x.data(), y.data(), n) != 0)
+            return false;
+        at += n;
+    }
+    return true;
+}
 
 } // namespace
 
@@ -176,6 +244,20 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
     std::unordered_map<ValueKey, EvaluatorCounters, ValueKeyHash> counts; // by op run key
     EvaluatorCounters total;
 
+    // Repeat (task 123): a repeating node's run's facts, by its run key (kept like cutInfo, so a
+    // value from the cache has them); a base run key per node (the op's own, without repeat);
+    // whether a value is readable text, by its key
+    std::unordered_map<ValueKey, RepeatStatus, ValueKeyHash> repeatFacts;
+    // A repeating node's passes by its chain (the op's key with until, max and text, not `pass`):
+    // which pass is the last and why, so another `pass` reads its value from the cache at once
+    struct ChainMemo {
+        RepeatStatus facts;
+        bool cut = false;
+    };
+    std::unordered_map<ValueKey, ChainMemo, ValueKeyHash> chains;
+    std::map<NodeId, ValueKey> baseKeys;
+    std::unordered_map<ValueKey, bool, ValueKeyHash> textMemo;
+
     // Tickets or the jobs changed: wakes the waiters, and tells the host's listener
     void notifyAll() {
         cv.notify_all();
@@ -188,6 +270,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         runKeys.clear();
         outKeys.clear();
         keyNodes.clear();
+        baseKeys.clear();
         for (auto& [id, n] : graph.nodes()) {
             if (n.kind == Node::Kind::Op && n.spec) {
                 for (size_t p = 0; p < n.spec->outputs.size(); ++p) valueKey(id, p);
@@ -217,7 +300,19 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                 }
                 return false;
             }
-            if (!n->bypass) return true;
+            if (!n->bypass) {
+                int f, t;
+                if (n->repeat && !n->spec->repeatPair(f, t)) {
+                    // A graph loaded repeating an op that can't (task 123): no value, and why
+                    if (why) {
+                        *why = {"engine.errors.repeatNoPair",
+                                {{"node", node}, {"op", n->spec->id}},
+                                node};
+                    }
+                    return false;
+                }
+                return true;
+            }
             int from, to;
             if (!n->spec->bypassPair(from, to)) {
                 // A graph loaded bypassing an op that can't be (task 122): no value, and why
@@ -276,15 +371,56 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         return k;
     }
 
+    // A node that repeats (task 123): an op with a repeat pair, repeat on, not bypassed (bypass
+    // wins)
+    static bool repeating(const Node& n) {
+        int from, to;
+        return n.kind == Node::Kind::Op && n.spec && !n.bypass && n.repeat &&
+               n.spec->repeatPair(from, to);
+    }
+
+    // A node's run key: its op's, or, for a repeating node, its passes' recipe (task 123): the
+    // op's own key (pass 1's) with the mode, so a change of the mode or of `pass` is a new value
     std::optional<ValueKey> runKey(const NodeId& id) {
         auto memo = runKeys.find(id);
         if (memo != runKeys.end()) return memo->second;
         const Node& n = *graph.node(id);
+        ValueKey k = baseRunKey(id);
+        if (repeating(n)) {
+            const RepeatMode& m = *n.repeat;
+            KeyHasher h;
+            h.add(std::string("bm.repeat")).add(k);
+            h.add(std::string(repeatUntilName(m.until))).add(m.max).add(uint64_t{m.text});
+            h.add(m.pass);
+            k = h.finish();
+        }
+        runKeys[id] = k;
+        return k;
+    }
+
+    // The op's own run key (without repeat): pass 1's for a repeating node
+    ValueKey baseRunKey(const NodeId& id) {
+        auto memo = baseKeys.find(id);
+        if (memo != baseKeys.end()) return memo->second;
+        ValueKey k = opKey(id, nullptr);
+        baseKeys[id] = k;
+        return k;
+    }
+
+    // The op's run key with its inputs from the graph; `main`, when given, is the key of the
+    // value in its repeat pair's input instead (a pass after the first, task 123)
+    ValueKey opKey(const NodeId& id, const ValueKey* main) {
+        const Node& n = *graph.node(id);
+        int pairIn = -1, pairOut = -1;
+        if (main) n.spec->repeatPair(pairIn, pairOut);
         std::vector<KeyInput> inputs;
         auto add = [&](const std::string& port) {
             KeyInput in;
             in.id = port;
-            if (const Wire* w = graph.wireInto(id, port)) {
+            if (main && pairIn >= 0 && port == n.spec->inputs[static_cast<size_t>(pairIn)].id) {
+                in.present = true;
+                in.key = *main;
+            } else if (const Wire* w = graph.wireInto(id, port)) {
                 const Node* from = graph.node(w->from.node);
                 auto k = valueKey(w->from.node, portIndex(*from, w->from.port));
                 in.present = true;
@@ -303,10 +439,8 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         for (auto& p : n.spec->params) {
             if (p.wirable) add(p.id);
         }
-        ValueKey k = opRunKey(*n.spec, store.hasher().algo(), n.params, inputs,
-                              effectiveLimits(*n.spec, n.limits));
-        runKeys[id] = k;
-        return k;
+        return opRunKey(*n.spec, store.hasher().algo(), n.params, inputs,
+                        effectiveLimits(*n.spec, n.limits));
     }
 
     // ---- planning -----------------------------------------------------------------------------
@@ -343,6 +477,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             if (!n.value) return std::nullopt;
             return n.value->rope.size();
         }
+        if (repeating(n)) return std::nullopt; // its passes' sizes aren't known up front
         const OutputSize& os = n.spec->outputSize;
         if (!os.exact) return std::nullopt;
         if (os.kind == OutputSize::Kind::Fixed) return os.fixed;
@@ -365,7 +500,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         size_t p = port;
         if (!resolve(node, p, nullptr)) return kAll;
         const Node& n = *graph.node(node);
-        if (n.kind == Node::Kind::Input || n.spec->inputs.empty()) return kAll;
+        if (n.kind == Node::Kind::Input || n.spec->inputs.empty() || repeating(n)) return kAll;
         const Wire* w = graph.wireInto(node, n.spec->inputs[0].id);
         if (!w) return kAll;
         uint64_t in =
@@ -453,6 +588,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
     bool fusable(const NodeId& up, size_t upPort) {
         const Node* n = graph.node(up);
         if (!n || n->kind != Node::Kind::Op || !n->spec || n->bypass) return false;
+        if (repeating(*n)) return false; // its value comes from its passes, whole (task 123)
         if (n->spec->shape != Shape::Streaming || upPort != 0) return false;
         // Several readers: the output is shared, so it ends its own run (the fusion policy)
         if (effectiveReaders(up, n->spec->outputs[0].id) != 1) return false;
@@ -547,6 +683,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
     // an op with two outputs, Query's matches and count, makes both in one run, task 121)
     RunPtr newJob(const NodeId& id, size_t port) {
         const Node& n = *graph.node(id);
+        if (repeating(n)) return newRepeatJob(id, port);
         auto vk = *valueKey(id, port);
         if (auto f = staticConstraint(id)) {
             auto r = failedRun(vk, id, *f);
@@ -603,6 +740,339 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         job->stages = std::move(chain);
         jobs.push_back(job);
         return runs[vk];
+    }
+
+    // ---- repeat (task 123) --------------------------------------------------------------------
+
+    // A repeating node's job: one stage, its outputs, made from its passes when it ends. Nothing
+    // is planned until something asks for the value (stepRepeat).
+    RunPtr newRepeatJob(const NodeId& id, size_t port) {
+        const Node& n = *graph.node(id);
+        auto job = std::make_shared<Job>();
+        job->kind = Job::Kind::Repeat;
+        job->order = nextOrder++;
+        job->repeat = std::make_unique<RepeatJob>();
+        RepeatJob& rr = *job->repeat;
+        rr.mode = *n.repeat;
+        n.spec->repeatPair(rr.from, rr.to);
+        ValueType t = n.spec->outputs[static_cast<size_t>(rr.to)].type;
+        rr.textRule = rr.mode.text && (t == ValueType::Bytes || t == ValueType::Text);
+        rr.facts.on = true;
+        auto st = makeStage(id);
+        st->mainIndex = rr.from;
+        for (auto& r : st->outs) {
+            r->job = job;
+            runs[r->key] = r;
+        }
+        job->stages.push_back(std::move(st));
+        jobs.push_back(job);
+        return runs[*valueKey(id, port)];
+    }
+
+    // Under mu. The outputs of the pass under way (rr.pass): in progress, from the cache, or a
+    // new job's. Pass 1 is the op's own run on the node's input; pass k reads pass k-1's output.
+    std::vector<RunPtr> planPass(Job& j) {
+        Stage& head = *j.stages[0];
+        RepeatJob& rr = *j.repeat;
+        const Node& n = *graph.node(head.node);
+        RunPtr mainRun;
+        ValueKey rk;
+        if (rr.pass == 1) {
+            rk = baseRunKey(head.node);
+            const std::string& port = n.spec->inputs[static_cast<size_t>(rr.from)].id;
+            if (const Wire* w = graph.wireInto(head.node, port))
+                mainRun = plan(w->from.node, portIndex(*graph.node(w->from.node), w->from.port));
+            rr.input = mainRun;
+        } else {
+            mainRun = rr.prev[static_cast<size_t>(rr.to)];
+            rk = opKey(head.node, &mainRun->key);
+        }
+        size_t outs = n.spec->outputs.size();
+        std::vector<RunPtr> found(outs);
+        bool hits = true, all = true;
+        for (size_t p = 0; p < outs; ++p) {
+            ValueKey vk = outputKey(rk, p);
+            if (auto it = runs.find(vk);
+                it != runs.end() && (!it->second->job || !it->second->job->cancel.cancelled())) {
+                found[p] = it->second;
+                hits = hits && it->second->complete;
+                continue;
+            }
+            Rope v;
+            if (cache.get(vk, v)) {
+                found[p] = completeRun(vk, head.node, p, std::move(v));
+                if (auto c = cutInfo.find(vk); c != cutInfo.end()) {
+                    found[p]->cut = true;
+                    found[p]->cutLimit = c->second.first;
+                    found[p]->cutValue = c->second.second;
+                }
+                continue;
+            }
+            all = false;
+        }
+        if (all) {
+            if (hits) {
+                countHit(rk);
+                counts[head.runKey].hits++;
+            }
+            return found;
+        }
+        return newPassJob(j, rk, mainRun);
+    }
+
+    // Under mu. A pass's own job: the node's op on the pass before's output (or the node's input),
+    // the other inputs as the graph wires them. Never fused: the pass needs its whole input.
+    std::vector<RunPtr> newPassJob(Job& coord, const ValueKey& rk, const RunPtr& mainRun) {
+        Stage& head = *coord.stages[0];
+        const RepeatJob& rr = *coord.repeat;
+        const Node& n = *graph.node(head.node);
+        auto job = std::make_shared<Job>();
+        job->order = nextOrder++;
+        job->priority = coord.priority;
+        job->kind = n.spec->shape == Shape::Streaming ? Job::Kind::Chain : Job::Kind::Whole;
+        auto st = std::make_unique<Stage>();
+        st->node = head.node;
+        st->spec = n.spec;
+        st->params = n.params;
+        st->limits = effectiveLimits(*n.spec, n.limits);
+        st->runKey = rk;
+        st->mainIndex = rr.from;
+        st->alsoCount = head.runKey;
+        std::vector<RunPtr> outs;
+        for (size_t p = 0; p < n.spec->outputs.size(); ++p) {
+            auto r = std::make_shared<Run>();
+            r->serial = nextRun++;
+            r->key = outputKey(rk, p);
+            r->node = head.node;
+            r->port = p;
+            r->job = job;
+            runs[r->key] = r;
+            st->outs.push_back(r);
+            outs.push_back(r);
+        }
+        planSides(*st, false);
+        st->main = mainRun;
+        if (mainRun && mainRun->complete) {
+            st->inputBound = mainRun->produced.size();
+        } else if (rr.pass == 1) {
+            const std::string& port = n.spec->inputs[static_cast<size_t>(rr.from)].id;
+            if (const Wire* w = graph.wireInto(head.node, port))
+                st->inputBound =
+                    sizeBound(w->from.node, portIndex(*graph.node(w->from.node), w->from.port));
+        }
+        job->stages.push_back(std::move(st));
+        jobs.push_back(job);
+        return outs;
+    }
+
+    // The passes, one after another. A pass found done (the cache) is looked at at once; one
+    // being made is waited on. After each pass: its facts, then the stop rules, in this order: a
+    // failure, the text rule, `same`, `count`, the pass limit, the time limit.
+    StepResult stepRepeat(Job& j, size_t& used) {
+        used = 1;
+        Stage& head = *j.stages[0];
+        RepeatJob& rr = *j.repeat;
+        auto to = static_cast<size_t>(rr.to);
+        for (int round = 0; round < 16; ++round) {
+            std::vector<RunPtr> outs;
+            RunPtr input;
+            {
+                std::lock_guard<std::mutex> l(mu);
+                if (j.cancel.cancelled()) {
+                    abandon(j, 0, true);
+                    return StepResult::Finished;
+                }
+                if (!rr.begun) {
+                    if (wantsMet(j)) return StepResult::Suspended;
+                    rr.begun = true;
+                    rr.started = Clock::now();
+                    if (auto done = fromChain(j)) return *done;
+                    rr.pass = 1;
+                    rr.cur = planPass(j);
+                }
+                // A pass whose job gave it up (a cancel): planned again
+                if (givenUp(*rr.cur[to])) rr.cur = planPass(j);
+                head.main = rr.cur[to];
+                for (auto& r : rr.cur) {
+                    if (r->failed) return passFailed(j, r->failure);
+                }
+                for (auto& r : rr.cur) {
+                    if (r->complete) continue;
+                    raiseWant(r, kAll, j.priority);
+                    j.waitingOn = r;
+                    j.waitingMain = false;
+                    r->waiters.push_back(jobOf(j));
+                    return StepResult::Waiting;
+                }
+                outs = rr.cur;
+                input = rr.pass == 1 ? rr.input : rr.prev[to];
+            }
+            // The pass's value is complete: what the rules need, outside the lock
+            const Rope& v = outs[to]->produced;
+            RepeatPass fact;
+            fact.size = v.size();
+            fact.head.resize(static_cast<size_t>(std::min<uint64_t>(kRepeatHead, v.size())));
+            if (!fact.head.empty()) v.read(0, fact.head.size(), fact.head.data());
+            std::optional<bool> text;
+            if (rr.textRule) {
+                std::lock_guard<std::mutex> l(mu);
+                if (auto it = textMemo.find(outs[to]->key); it != textMemo.end()) text = it->second;
+            }
+            if (rr.textRule && !text) text = readableText(v);
+            bool same = rr.mode.until == RepeatMode::Until::Same &&
+                        sameBytes(input && input->complete ? input->produced : Rope(), v);
+            std::lock_guard<std::mutex> l(mu);
+            if (j.cancel.cancelled()) {
+                abandon(j, 0, true);
+                return StepResult::Finished;
+            }
+            if (text) textMemo[outs[to]->key] = *text;
+            uint64_t k = rr.pass;
+            RepeatStatus& f = rr.facts;
+            f.passes = k;
+            if (f.list.size() < kRepeatListMax) f.list.push_back(std::move(fact));
+            if (rr.mode.pass == k) rr.chosen = outs;
+            if (outs[to]->cut) return finishRepeat(j, outs, k, outs[to]->cutLimit, true);
+            if (text && !*text) {
+                // Stopped before this pass: the one before is the last (pass 1 is kept)
+                if (k > 1) return finishRepeat(j, rr.prev, k - 1, "text", false);
+                return finishRepeat(j, outs, 1, "text", false);
+            }
+            if (same) {
+                if (k > 1) return finishRepeat(j, rr.prev, k - 1, "same", false);
+                return finishRepeat(j, outs, 1, "same", false);
+            }
+            if (rr.mode.until == RepeatMode::Until::Count && k >= rr.mode.max)
+                return finishRepeat(j, outs, k, "count", false);
+            if (k >= rr.mode.max) return finishRepeat(j, outs, k, "max", true);
+            if (head.limits.timeMs >= 0 &&
+                Clock::now() - rr.started >= std::chrono::milliseconds(head.limits.timeMs)) {
+                return finishRepeat(j, outs, k, "time", true);
+            }
+            rr.prev = std::move(outs);
+            rr.pass = k + 1;
+            rr.cur = planPass(j);
+            head.main = rr.cur[to];
+        }
+        return StepResult::Ready;
+    }
+
+    // The chain's key: the op's own (pass 1's) with the stop rules, without `pass`
+    ValueKey chainKey(const NodeId& id, const RepeatMode& m) {
+        KeyHasher h;
+        h.add(std::string("bm.repeat.chain")).add(baseRunKey(id));
+        h.add(std::string(repeatUntilName(m.until))).add(m.max).add(uint64_t{m.text});
+        return h.finish();
+    }
+
+    // Under mu. A chain run before (another `pass`): the pass asked for, from the cache, keyed
+    // through the passes before it (their recipes, no values). Nothing when it isn't there.
+    std::optional<StepResult> fromChain(Job& j) {
+        Stage& head = *j.stages[0];
+        RepeatJob& rr = *j.repeat;
+        auto memo = chains.find(chainKey(head.node, rr.mode));
+        if (memo == chains.end() || memo->second.facts.last == 0) return std::nullopt;
+        const RepeatStatus& known = memo->second.facts;
+        if (known.stop == "time") return std::nullopt; // the machine's: run again
+        uint64_t want = rr.mode.pass == 0 || rr.mode.pass > known.last ? known.last : rr.mode.pass;
+        const Node& n = *graph.node(head.node);
+        ValueKey rk = baseRunKey(head.node);
+        for (uint64_t k = 1; k < want; ++k) {
+            ValueKey out = outputKey(rk, static_cast<size_t>(rr.to));
+            rk = opKey(head.node, &out);
+        }
+        std::vector<RunPtr> outs;
+        for (size_t p = 0; p < n.spec->outputs.size(); ++p) {
+            ValueKey vk = outputKey(rk, p);
+            Rope v;
+            if (!cache.get(vk, v)) return std::nullopt;
+            outs.push_back(completeRun(vk, head.node, p, std::move(v)));
+            if (auto c = cutInfo.find(vk); c != cutInfo.end()) {
+                outs.back()->cut = true;
+                outs.back()->cutLimit = c->second.first;
+                outs.back()->cutValue = c->second.second;
+            }
+        }
+        countHit(rk);
+        counts[head.runKey].hits++;
+        rr.facts = known;
+        rr.chosen = outs;
+        return finishRepeat(j, outs, known.last, known.stop, memo->second.cut);
+    }
+
+    // Under mu. The run ends: the node gives pass `pass`'s outputs (or the last's, `last`), with
+    // its facts. A stop at the pass limit or the time limit keeps the value, marked cut.
+    StepResult finishRepeat(Job& j, const std::vector<RunPtr>& last, uint64_t lastPass,
+                            const std::string& stop, bool cut) {
+        Stage& head = *j.stages[0];
+        RepeatJob& rr = *j.repeat;
+        RepeatStatus& f = rr.facts;
+        f.last = lastPass;
+        f.stop = stop;
+        f.past = rr.mode.pass > lastPass;
+        f.output = rr.mode.pass == 0 || f.past ? lastPass : rr.mode.pass;
+        const std::vector<RunPtr>& from = f.output == lastPass ? last : rr.chosen;
+        std::string limit = stop, value;
+        if (stop == "max") {
+            limit = "passes";
+            value = std::to_string(rr.mode.max);
+        } else if (stop == "time") {
+            value = std::to_string(head.limits.timeMs);
+        } else if (cut) {
+            value = last[static_cast<size_t>(rr.to)]->cutValue;
+        }
+        repeatFacts[head.runKey] = f;
+        chains[chainKey(head.node, rr.mode)] = {f, cut};
+        head.main.reset();
+        for (size_t p = 0; p < head.outs.size(); ++p) {
+            const RunPtr& r = head.outs[p];
+            if (r->complete || r->failed) continue;
+            const RunPtr& src = from[p];
+            if (src->failed) {
+                failRun(r, src->failure);
+                continue;
+            }
+            r->produced = src->produced;
+            if (cut) {
+                r->cut = true;
+                r->cutLimit = limit;
+                r->cutValue = value;
+            }
+            finishRun(r, nullptr);
+        }
+        return StepResult::Finished;
+    }
+
+    // Under mu. A pass failed. Under `fails`, a pass after the first ends the run on the pass
+    // before; otherwise (pass 1, or `same` and `count`) it's the node's error.
+    StepResult passFailed(Job& j, const Failure& failure) {
+        Stage& head = *j.stages[0];
+        RepeatJob& rr = *j.repeat;
+        RepeatStatus& f = rr.facts;
+        f.passes = rr.pass;
+        f.errorKey = failure.key;
+        f.errorValues = failure.values;
+        if (rr.mode.until == RepeatMode::Until::Fails && rr.pass > 1)
+            return finishRepeat(j, rr.prev, rr.pass - 1, "fails", false);
+        f.stop = rr.mode.until == RepeatMode::Until::Fails ? "fails" : "error";
+        f.last = rr.pass - 1;
+        repeatFacts[head.runKey] = f;
+        head.main.reset();
+        for (auto& r : head.outs) {
+            if (!r->complete && !r->failed) failRun(r, failure);
+        }
+        return StepResult::Finished;
+    }
+
+    // Under mu. A repeating node's facts for a run of its value, when `key` is the value's key
+    std::optional<RepeatStatus> factsFor(const Run& r) {
+        const Node* n = graph.node(r.node);
+        if (!n || !repeating(*n)) return std::nullopt;
+        auto vk = valueKey(r.node, r.port);
+        if (!vk || *vk != r.key) return std::nullopt;
+        auto it = repeatFacts.find(*runKey(r.node));
+        if (it == repeatFacts.end()) return std::nullopt;
+        return it->second;
     }
 
     // ---- demand -------------------------------------------------------------------------------
@@ -854,6 +1324,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                 t->status_.errorKey = f->key;
                 t->status_.errorValues = f->values;
                 t->status_.errorNode = f->node;
+                if (auto facts = factsFor(r)) t->status_.repeat = *facts;
             } else {
                 t->outcome_ = cancelled ? Ticket::Outcome::Cancelled : Ticket::Outcome::Stale;
                 t->status_.state = cancelled ? NodeState::Cancelled : NodeState::Stale;
@@ -898,6 +1369,9 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             r.cut ? NodeState::Cut : (r.complete ? NodeState::Done : NodeState::Partial);
         t->status_.cutLimit = r.cutLimit;
         t->status_.cutValue = r.cutValue;
+        if (r.complete) {
+            if (auto f = factsFor(r)) t->status_.repeat = *f;
+        }
         if (t->req_.pin) {
             for (size_t k = 0; k < t->window_.pieceCount(); ++k) {
                 t->pins_.emplace_back(t->window_.piece(k).chunk);
@@ -1016,6 +1490,8 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
     bool wantsMet(const Job& j) const {
         // A whole op's output is published only when it ends: once begun, it runs to its end
         if (j.kind == Job::Kind::Whole && !j.stages.empty() && j.stages[0]->begun) return false;
+        // So is a repeating node's run, once its first pass is planned
+        if (j.kind == Job::Kind::Repeat && j.repeat->begun) return false;
         for (auto& st : j.stages) {
             for (size_t p = 0; p < st->outs.size(); ++p) {
                 const Run& r = *st->outs[p];
@@ -1048,6 +1524,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
 
     StepResult step(Job& j, size_t maxChunks, size_t& used) {
         if (j.kind == Job::Kind::Seek) return stepSeek(j, used);
+        if (j.kind == Job::Kind::Repeat) return stepRepeat(j, used);
         bool whole = j.kind == Job::Kind::Whole;
         // Inputs: the other inputs (and, for a whole op, the main one) must be finished
         {
@@ -1101,6 +1578,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                 }
                 if (values.size() != head.outs.size()) break;
                 countHit(head.runKey);
+                if (head.alsoCount) counts[*head.alsoCount].hits++;
                 for (size_t p = 0; p < head.outs.size(); ++p) {
                     head.outs[p]->produced = values[p];
                     finishRun(head.outs[p], nullptr);
@@ -1206,6 +1684,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
     void countRun(const Stage& st) {
         std::lock_guard<std::mutex> l(mu);
         counts[st.runKey].runs++;
+        if (st.alsoCount) counts[*st.alsoCount].runs++;
         total.runs++;
     }
 
@@ -1679,6 +2158,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         const Node& n = *graph.node(node);
         const OpSpec& s = *n.spec;
         if (!s.seekable || port != 0 || t->req_.length == kAll) return false;
+        if (repeating(n)) return false; // a window of one pass isn't the value
         // A streaming op seeks along its main input; a whole op with none (a generator) reads
         // its window from its parameters alone
         if (mainInput(s) < 0 && s.shape != Shape::Whole) return false;
@@ -1797,6 +2277,17 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         rebuildKeys();
         std::unordered_map<ValueKey, bool, ValueKeyHash> live;
         for (auto& [np, k] : outKeys) live[k] = true;
+        // A repeating node's passes live while its value does (task 123): an edit elsewhere
+        // doesn't stop them
+        for (auto& j : jobs) {
+            if (j->kind != Job::Kind::Repeat || j->phase == Job::Phase::Finished) continue;
+            bool alive = false;
+            for (auto& r : j->stages[0]->outs) alive = alive || live.count(r->key);
+            if (!alive) continue;
+            for (auto* v : {&j->repeat->cur, &j->repeat->prev, &j->repeat->chosen}) {
+                for (auto& r : *v) live[r->key] = true;
+            }
+        }
         // Tickets on values that left the graph are stale (before their work is cancelled, which
         // would answer them as cancelled)
         std::vector<uint64_t> stale;
@@ -1877,6 +2368,31 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             s.state = NodeState::Bypassed;
             return s;
         }
+        if (n->kind == Node::Kind::Op && n->repeat) {
+            int from, to;
+            if (!n->spec->repeatPair(from, to)) {
+                // Loaded repeating an op that can't (task 123): the node's error
+                s.state = NodeState::Error;
+                s.errorKey = "engine.errors.repeatNoPair";
+                s.errorValues = {{"node", id}, {"op", n->spec->id}};
+                s.errorNode = id;
+                return s;
+            }
+            s = statusOf(id, *n);
+            s.repeat.on = true;
+            // A value from the cache, or an error: the facts of the run that made it
+            if (s.repeat.passes == 0) {
+                if (auto it = repeatFacts.find(*runKey(id)); it != repeatFacts.end())
+                    s.repeat = it->second;
+            }
+            return s;
+        }
+        return statusOf(id, *n);
+    }
+
+    NodeStatus statusOf(const NodeId& id, const Node& nd) {
+        NodeStatus s;
+        const Node* n = &nd;
         auto k = valueKey(id, 0);
         if (!k) return s;
         if (n->kind == Node::Kind::Input) {
@@ -1896,6 +2412,30 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                 s.state = r.cut ? NodeState::Cut : NodeState::Done;
                 s.cutLimit = r.cutLimit;
                 s.cutValue = r.cutValue;
+                return s;
+            }
+            if (auto j = r.job; j && j->kind == Job::Kind::Repeat) {
+                // A repeating node's run: "pass 3", with that pass's progress (task 123)
+                const RepeatJob& rr = *j->repeat;
+                s.repeat = rr.facts;
+                s.repeat.passes = rr.pass;
+                if (!rr.begun) {
+                    s.state = NodeState::Partial;
+                    return s;
+                }
+                s.state = NodeState::Running;
+                RunPtr cur = rr.cur.empty() ? nullptr : rr.cur[static_cast<size_t>(rr.to)];
+                if (auto pj = cur ? cur->job : nullptr) {
+                    for (auto& st : pj->stages) {
+                        s.done = st->progress.done();
+                        s.total = st->progress.total();
+                    }
+                    if (pj->phase == Job::Phase::Waiting && pj->waitingOn &&
+                        pj->waitingOn->node != id) {
+                        s.state = NodeState::Waiting;
+                        s.waitingOn = pj->waitingOn->node;
+                    }
+                }
                 return s;
             }
             if (auto j = r.job) {
@@ -2004,9 +2544,10 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                     readers[r.get()].push_back(jobName(j.get()) + " " + port);
                 }
             }
-            const char* kind = j->kind == Job::Kind::Chain   ? "chain"
-                               : j->kind == Job::Kind::Whole ? "whole"
-                                                             : "seek";
+            const char* kind = j->kind == Job::Kind::Chain    ? "chain"
+                               : j->kind == Job::Kind::Whole  ? "whole"
+                               : j->kind == Job::Kind::Repeat ? "repeat"
+                                                              : "seek";
             std::string l =
                 "  job " + jobName(j.get()) + " " + kind + " [" + stages +
                 "]: " + phaseName(j->phase) + ", priority " + std::to_string(j->priority) +

@@ -25,6 +25,8 @@
     "bypassNoPair": "{{node}} can't be bypassed: no input and output of the same type pass through",
     "bypassChip": "A converter on a wire can't be bypassed: remove the wire instead",
     "bypassNoValue": "{{port}} gives no value while the node is bypassed",
+    "repeatNoPair": "{{node}} can't repeat: its output can't feed its input",
+    "repeatChip": "A converter on a wire can't repeat",
     "opUnknown": "This version of BinEye doesn't know {{op}} (version {{version}}), so it gives no value",
     "limitUnknown": "{{name}} isn't one of this node's limits"
   }

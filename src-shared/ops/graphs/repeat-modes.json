@@ -1,0 +1,316 @@
+{
+  "source": "made (task 123): repeat's stop rules: until nothing changes (URL decode, RFC 3986 2.1, a fixpoint), exactly N times (Reverse), the pass limit and raising it (ROT13), bypass over repeat, repeat off; expected values from scripts/bitsmixer/repeat-oracle.py (urllib.parse.unquote_to_bytes, ROT13 and Reverse by their definitions)",
+  "graph": {
+    "nodes": {
+      "u": {
+        "type": "input",
+        "value": {
+          "text": "%2525252541"
+        }
+      },
+      "url": {
+        "type": "op",
+        "op": "encode.url.decode",
+        "opVersion": 1,
+        "repeat": {
+          "until": "same"
+        }
+      },
+      "r": {
+        "type": "input",
+        "value": {
+          "text": "abcdef"
+        }
+      },
+      "rev": {
+        "type": "op",
+        "op": "bytes.order.reverse",
+        "opVersion": 2,
+        "repeat": {
+          "until": "count",
+          "max": 3
+        }
+      },
+      "h": {
+        "type": "input",
+        "value": {
+          "text": "Hello"
+        }
+      },
+      "rot": {
+        "type": "op",
+        "op": "cipher.rot.rot13",
+        "opVersion": 1,
+        "repeat": {
+          "until": "same",
+          "max": 5
+        }
+      }
+    },
+    "wires": [
+      {
+        "from": "u.out",
+        "to": "url.in"
+      },
+      {
+        "from": "r.out",
+        "to": "rev.in"
+      },
+      {
+        "from": "h.out",
+        "to": "rot.in"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "name": "URL decode until nothing changes",
+      "request": {
+        "node": "url"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "A"
+        },
+        "status": {
+          "url": "done"
+        },
+        "runs": {
+          "url": 6
+        },
+        "repeat": {
+          "url": {
+            "passes": 6,
+            "last": 5,
+            "output": 5,
+            "stop": "same",
+            "list": [
+              {
+                "size": 9,
+                "head": "253235323532353431"
+              },
+              {
+                "size": 7,
+                "head": "25323532353431"
+              },
+              {
+                "size": 5,
+                "head": "2532353431"
+              },
+              {
+                "size": 3,
+                "head": "253431"
+              },
+              {
+                "size": 1,
+                "head": "41"
+              },
+              {
+                "size": 1,
+                "head": "41"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Reverse exactly 3 times",
+      "request": {
+        "node": "rev"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "fedcba"
+        },
+        "runs": {
+          "rev": 2
+        },
+        "hits": {
+          "rev": 1
+        },
+        "repeat": {
+          "rev": {
+            "passes": 3,
+            "last": 3,
+            "output": 3,
+            "stop": "count",
+            "list": [
+              {
+                "size": 6,
+                "head": "666564636261"
+              },
+              {
+                "size": 6,
+                "head": "616263646566"
+              },
+              {
+                "size": 6,
+                "head": "666564636261"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "ROT13 until nothing changes, at most 5: the pass limit, the last pass kept",
+      "request": {
+        "node": "rot"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "Uryyb"
+        },
+        "status": {
+          "rot": "cut"
+        },
+        "cut": {
+          "limit": "passes",
+          "value": "5"
+        },
+        "runs": {
+          "rot": 2
+        },
+        "hits": {
+          "rot": 3
+        },
+        "repeat": {
+          "rot": {
+            "passes": 5,
+            "last": 5,
+            "output": 5,
+            "stop": "max",
+            "list": [
+              {
+                "size": 5,
+                "head": "5572797962"
+              },
+              {
+                "size": 5,
+                "head": "48656c6c6f"
+              },
+              {
+                "size": 5,
+                "head": "5572797962"
+              },
+              {
+                "size": 5,
+                "head": "48656c6c6f"
+              },
+              {
+                "size": 5,
+                "head": "5572797962"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Run with 10x: at most 50",
+      "edit": {
+        "setRepeat": {
+          "node": "rot",
+          "repeat": {
+            "until": "same",
+            "max": 50
+          }
+        }
+      }
+    },
+    {
+      "name": "the pass limit again, at 50; every pass reads bytes a pass before read: hits",
+      "request": {
+        "node": "rot"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "Hello"
+        },
+        "cut": {
+          "limit": "passes",
+          "value": "50"
+        },
+        "runs": {
+          "rot": 0
+        },
+        "hits": {
+          "rot": 50
+        },
+        "repeat": {
+          "rot": {
+            "passes": 50,
+            "last": 50,
+            "stop": "max"
+          }
+        }
+      }
+    },
+    {
+      "name": "bypass Reverse, still repeating",
+      "edit": {
+        "setBypass": {
+          "node": "rev",
+          "bypass": true
+        }
+      }
+    },
+    {
+      "name": "bypass wins: the input passes through, nothing runs",
+      "request": {
+        "node": "rev"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "abcdef"
+        },
+        "status": {
+          "rev": "bypassed"
+        },
+        "totalRuns": 0
+      }
+    },
+    {
+      "name": "bypass off",
+      "edit": {
+        "setBypass": {
+          "node": "rev",
+          "bypass": false
+        }
+      }
+    },
+    {
+      "name": "repeat off",
+      "edit": {
+        "setRepeat": {
+          "node": "rev",
+          "repeat": null
+        }
+      }
+    },
+    {
+      "name": "Reverse once: pass 1's key, so a hit",
+      "request": {
+        "node": "rev"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "fedcba"
+        },
+        "runs": {
+          "rev": 0
+        },
+        "hits": {
+          "rev": 1
+        }
+      }
+    }
+  ]
+}

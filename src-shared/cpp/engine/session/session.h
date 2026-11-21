@@ -104,6 +104,9 @@ public:
     static nlohmann::json errorJson(const std::string& key, const std::vector<ErrorValue>& values,
                                     const std::string& node = {});
     static nlohmann::json statusToJson(const NodeStatus& s);
+    // A repeating node's facts (task 123): { passes, list: [{ size, head }], last, output, stop,
+    // past?, error? }
+    static nlohmann::json repeatToJson(const RepeatStatus& r);
 
 private:
     std::shared_ptr<const InputValue> resolveInput(const nlohmann::json& v);

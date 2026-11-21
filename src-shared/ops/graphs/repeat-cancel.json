@@ -1,0 +1,97 @@
+{
+  "source": "made (task 123): a repeat cancelled during its passes (ROT13 over 64 MiB generated); expected values from scripts/bitsmixer/repeat-oracle.py (splitmix64's mix, ROT13 twice is the identity)",
+  "graph": {
+    "nodes": {
+      "mix": {
+        "type": "input",
+        "value": {
+          "lazy": {
+            "pattern": "mix",
+            "size": 67108864,
+            "seed": 21
+          }
+        }
+      },
+      "rot": {
+        "type": "op",
+        "op": "cipher.rot.rot13",
+        "opVersion": 1,
+        "repeat": {
+          "until": "count",
+          "max": 400
+        }
+      }
+    },
+    "wires": [
+      {
+        "from": "mix.out",
+        "to": "rot.in"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "name": "400 passes, cancelled after 30 ms",
+      "cancel": {
+        "request": {
+          "node": "rot"
+        },
+        "afterMs": 30
+      },
+      "expect": {
+        "outcome": "cancelled",
+        "status": {
+          "rot": "cancelled"
+        }
+      }
+    },
+    {
+      "name": "2 passes",
+      "edit": {
+        "setRepeat": {
+          "node": "rot",
+          "repeat": {
+            "until": "count",
+            "max": 2
+          }
+        }
+      }
+    },
+    {
+      "name": "asked again: ROT13 twice, the input",
+      "request": {
+        "node": "rot",
+        "length": 16
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "c725e8b7950aca060a0ed6d4f9e00dc8"
+        },
+        "size": 67108864,
+        "repeat": {
+          "rot": {
+            "passes": 2,
+            "last": 2,
+            "stop": "count"
+          }
+        }
+      }
+    },
+    {
+      "name": "all of it",
+      "request": {
+        "node": "rot"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "sha256": "9c2a49c74d6a5a97132d25f4dba778f0e23598aa228200c39db7c1d792ded211"
+        },
+        "runs": {
+          "rot": 0
+        }
+      }
+    }
+  ]
+}

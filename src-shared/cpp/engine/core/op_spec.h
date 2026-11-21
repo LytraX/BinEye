@@ -116,6 +116,11 @@ struct OpSpec {
     // Bypass's pair: the spec's passThrough, or, without one, the only input and the only output
     // when they have the same type. False: the op can't be bypassed.
     bool bypassPair(int& from, int& to) const;
+    // Repeat's pair (task 123): bypass's pair, on a pure op; the pair's output feeds the pair's
+    // input on the next pass. False: the op can't repeat.
+    bool repeatPair(int& from, int& to) const {
+        return purity == Purity::Pure && bypassPair(from, to);
+    }
 };
 
 // Every op, from the generated table

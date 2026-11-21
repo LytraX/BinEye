@@ -592,6 +592,8 @@ private:
             r["error"] =
                 bm::Session::errorJson(c.status.errorKey, c.status.errorValues, c.status.errorNode);
         }
+        // A repeating node's passes (task 123)
+        if (c.status.repeat.on) r["repeat"] = bm::Session::repeatToJson(c.status.repeat);
         reply(c.rid, r);
     }
 

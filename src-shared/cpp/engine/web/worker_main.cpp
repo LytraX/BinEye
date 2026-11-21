@@ -249,7 +249,7 @@ EMSCRIPTEN_KEEPALIVE int bm_cancel(double rid) {
 }
 
 // The requests finished since the last call: [{ rid, ok, outcome, state, length?, size?, cut?,
-// error? }]. A value's window waits in the engine for bm_window_copy().
+// error?, repeat? }]. A value's window waits in the engine for bm_window_copy().
 EMSCRIPTEN_KEEPALIVE const char* bm_take() {
     json all = json::array();
     if (!g_session) return out(all.dump());
@@ -269,6 +269,7 @@ EMSCRIPTEN_KEEPALIVE const char* bm_take() {
             r["error"] =
                 bm::Session::errorJson(c.status.errorKey, c.status.errorValues, c.status.errorNode);
         }
+        if (c.status.repeat.on) r["repeat"] = bm::Session::repeatToJson(c.status.repeat);
         all.push_back(std::move(r));
     }
     return out(all.dump());

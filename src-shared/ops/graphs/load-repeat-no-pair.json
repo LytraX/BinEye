@@ -1,0 +1,103 @@
+{
+  "source": "made (task 123): a graph that repeats an op with no repeat pair (Parse JSON: bytes in, record out; a hand edit or a later spec) loads, the node failing with repeatNoPair; repeat off is the way out, and turning it on again is refused (bitsmixer-nodes.md 2.7, 2.10)",
+  "graph": {
+    "nodes": {
+      "in": {
+        "type": "input",
+        "value": {
+          "text": "[1,2]"
+        }
+      },
+      "parse": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 1,
+        "repeat": {
+          "until": "fails"
+        }
+      },
+      "rev": {
+        "type": "op",
+        "op": "bytes.order.reverse",
+        "opVersion": 2
+      }
+    },
+    "wires": [
+      {
+        "from": "in.out",
+        "to": "parse.in"
+      },
+      {
+        "from": "in.out",
+        "to": "rev.in"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "name": "the node repeats without a pair: its error, nothing runs",
+      "request": {
+        "node": "parse"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.repeatNoPair",
+        "errorNode": "parse",
+        "status": {
+          "parse": "error"
+        },
+        "totalRuns": 0
+      }
+    },
+    {
+      "name": "the rest of the graph runs",
+      "request": {
+        "node": "rev"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "]2,1["
+        }
+      }
+    },
+    {
+      "name": "repeat off",
+      "edit": {
+        "setRepeat": {
+          "node": "parse",
+          "repeat": null
+        }
+      }
+    },
+    {
+      "name": "the node parses",
+      "request": {
+        "node": "parse"
+      },
+      "expect": {
+        "outcome": "value",
+        "status": {
+          "parse": "done"
+        },
+        "runs": {
+          "parse": 1
+        }
+      }
+    },
+    {
+      "name": "repeat on again is refused",
+      "edit": {
+        "setRepeat": {
+          "node": "parse",
+          "repeat": {
+            "until": "fails"
+          }
+        }
+      },
+      "expect": {
+        "refused": "engine.errors.repeatNoPair"
+      }
+    }
+  ]
+}

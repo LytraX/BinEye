@@ -18,10 +18,13 @@
 //   "size": the value's size; "error": key; "errorNode"; "cut": { "limit", "value" }
 // Of any step (counted since the step before):
 //   "status": { node: state }; "runs": { node: n }; "hits": { node: n }; "seeks": { node: n };
-//   "fused": { node: n } (runs fused in a chain with other nodes); "totalRuns": n
+//   "fused": { node: n } (runs fused in a chain with other nodes); "totalRuns": n;
+//   "repeat": { node: { passes, last, output, stop, past, list, error } } (task 123: a repeating
+//   node's facts, Session::repeatToJson; each field given must be equal, `error` by its key)
 #include "check.h"
 #include "core/evaluator.h"
 #include "graph_json.h"
+#include "session/session.h"
 #include "vectors.h"
 
 #include <nlohmann/json.hpp>
@@ -271,6 +274,22 @@ private:
         delta("hits", &EvaluatorCounters::hits);
         delta("seeks", &EvaluatorCounters::seeks);
         delta("fused", &EvaluatorCounters::fused);
+        if (e.contains("repeat")) {
+            json all = json::object();
+            for (auto& [node, want] : e["repeat"].items()) {
+                NodeStatus s = ev_->status(node);
+                json got = s.repeat.on ? Session::repeatToJson(s.repeat) : json();
+                if (got.is_object() && got.contains("error")) got["error"] = got["error"]["key"];
+                all[node] = got;
+                for (auto& [field, v] : want.items()) {
+                    bool has = got.is_object() && got.contains(field);
+                    t_.check(has && got[field] == v, label + ": " + node + "'s repeat " + field +
+                                                         " " + (has ? got[field].dump() : "none") +
+                                                         ", expected " + v.dump());
+                }
+            }
+            r["repeat"] = all;
+        }
         if (e.contains("totalRuns")) {
             uint64_t got = after.total.runs - before.total.runs;
             t_.check(got == e["totalRuns"].get<uint64_t>(), label + ": " + std::to_string(got) +
@@ -664,6 +683,60 @@ void runEvaluatorUnitTests(Tally& t, const std::string& spillRoot) {
             ev.edit(e);
             t.check(tk->outcome() == Ticket::Outcome::Stale, "an edit makes the old request stale");
             t.check(exec.pump(100) == 0, "the stale work is cancelled");
+        }
+        t.check(store.stats().chunksLive == 0, "every chunk freed after the evaluator");
+    }
+
+    // Repeat (task 123): an edit elsewhere leaves the passes going; an edit of the node's mode
+    // makes the request stale and cancels its passes; the progress names the pass under way
+    {
+        Store store(unitStore(64u << 20, 1u << 20, spillRoot));
+        SlicedExecutor exec(4);
+        {
+            Evaluator ev(store, exec);
+            Graph g;
+            addInput(g, "a", lazyInput(store, "mix", 4u << 20, 7));
+            Node rot;
+            rot.id = "rot";
+            rot.op = "cipher.rot.rot13";
+            RepeatMode m;
+            m.until = RepeatMode::Until::Count;
+            m.max = 40;
+            rot.repeat = m;
+            g.addNode(rot);
+            g.connect({{"a", "out"}, {"rot", "in"}});
+            ev.load(g);
+            Request rq;
+            rq.node = "rot";
+            TicketPtr tk = ev.request(rq);
+            NodeStatus mid;
+            for (int i = 0; i < 200 && mid.repeat.passes < 3; ++i) {
+                exec.pump(4);
+                mid = ev.status("rot");
+            }
+            t.check(mid.repeat.on && mid.repeat.passes >= 3 && mid.repeat.last == 0 &&
+                        (mid.state == NodeState::Running || mid.state == NodeState::Waiting),
+                    "a repeat under way says its pass: " + std::to_string(mid.repeat.passes));
+            Edit add;
+            add.kind = Edit::Kind::AddNode;
+            add.node.id = "other";
+            add.node.kind = Node::Kind::Input;
+            add.node.value = lazyInput(store, "mix", 1024, 8);
+            ev.edit(add);
+            exec.pump(8);
+            t.check(!tk->done() && ev.status("rot").repeat.passes >= mid.repeat.passes,
+                    "an edit elsewhere leaves the passes going");
+            Edit e;
+            e.kind = Edit::Kind::SetRepeat;
+            e.nodeId = "rot";
+            m.max = 41;
+            e.repeat = m;
+            ev.edit(e);
+            t.check(tk->outcome() == Ticket::Outcome::Stale,
+                    "an edit of the node's repeat makes its request stale");
+            t.check(exec.pump(100) == 0, "its passes are cancelled");
+            t.check(ev.totals().runs < 40,
+                    "the passes stopped early: " + std::to_string(ev.totals().runs) + " runs");
         }
         t.check(store.stats().chunksLive == 0, "every chunk freed after the evaluator");
     }

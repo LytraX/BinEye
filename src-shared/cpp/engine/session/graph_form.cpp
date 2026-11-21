@@ -71,6 +71,7 @@ Node readNode(const std::string& id, const json& n, const InputResolver& inputs)
         if (!n["bypass"].is_boolean()) throw FormError("bypass must be a bool");
         node.bypass = n["bypass"].get<bool>();
     }
+    if (n.contains("repeat") && !n["repeat"].is_null()) node.repeat = readRepeat(n["repeat"]);
     if (n.contains("limits")) node.limits = readLimits(n["limits"]);
     return node;
 }
@@ -117,6 +118,51 @@ RawParam readRawParam(const json& v) {
         return RawParam::ofBytes(hexBytes(v["hex"].get<std::string>()));
     }
     throw FormError("a parameter must be a bool, a number, a string or {hex}");
+}
+
+RepeatMode readRepeat(const json& v) {
+    if (!v.is_object()) throw FormError("repeat must be an object or null");
+    for (auto& [name, value] : v.items()) {
+        if (name != "until" && name != "max" && name != "text" && name != "pass")
+            throw FormError("repeat has no " + name);
+        (void)value;
+    }
+    RepeatMode r;
+    if (v.contains("until")) {
+        const json& u = v["until"];
+        std::string s = u.is_string() ? u.get<std::string>() : "";
+        if (s == "fails")
+            r.until = RepeatMode::Until::Fails;
+        else if (s == "same")
+            r.until = RepeatMode::Until::Same;
+        else if (s == "count")
+            r.until = RepeatMode::Until::Count;
+        else
+            throw FormError("repeat: until is fails, same or count");
+    }
+    auto count = [](const json& x, const char* name) -> uint64_t {
+        if (!x.is_number_integer() || x.get<int64_t>() < 1 ||
+            x.get<uint64_t>() > kRepeatMaxPasses) {
+            throw FormError(std::string("repeat: ") + name + " is a whole number from 1 to " +
+                            std::to_string(kRepeatMaxPasses));
+        }
+        return x.get<uint64_t>();
+    };
+    if (v.contains("max")) r.max = count(v["max"], "max");
+    if (v.contains("text")) {
+        if (!v["text"].is_boolean()) throw FormError("repeat: text must be a bool");
+        r.text = v["text"].get<bool>();
+    }
+    if (v.contains("pass")) {
+        const json& p = v["pass"];
+        if (p.is_string() && p.get<std::string>() == "last")
+            r.pass = 0;
+        else if (p.is_number_integer())
+            r.pass = count(p, "pass");
+        else
+            throw FormError("repeat: pass is \"last\" or a number from 1");
+    }
+    return r;
 }
 
 NodeLimits readLimits(const json& v) {
@@ -225,6 +271,12 @@ Edit readEdit(const json& e, const InputResolver& inputs) {
             const json& b = member(x, "bypass");
             if (!b.is_boolean()) throw FormError("bypass must be a bool");
             ed.flag = b.get<bool>();
+        } else if (e.contains("setRepeat")) {
+            const json& x = e["setRepeat"];
+            ed.kind = Edit::Kind::SetRepeat;
+            ed.nodeId = str(x, "node");
+            const json& r = member(x, "repeat");
+            if (!r.is_null()) ed.repeat = readRepeat(r);
         } else if (e.contains("setLimits")) {
             const json& x = e["setLimits"];
             ed.kind = Edit::Kind::SetLimits;

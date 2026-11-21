@@ -47,6 +47,8 @@ inline constexpr ErrorId graphPortTaken{"graphPortTaken", true};
 inline constexpr ErrorId bypassNoPair{"bypassNoPair", true};
 inline constexpr ErrorId bypassChip{"bypassChip", true};
 inline constexpr ErrorId bypassNoValue{"bypassNoValue", true};
+inline constexpr ErrorId repeatNoPair{"repeatNoPair", true};
+inline constexpr ErrorId repeatChip{"repeatChip", true};
 inline constexpr ErrorId opUnknown{"opUnknown", true};
 inline constexpr ErrorId limitUnknown{"limitUnknown", true};
 
@@ -57,7 +59,7 @@ inline constexpr ErrorId all[] = {
     paramUnknown,     paramType,      paramValue,        paramRange,       inputMissing,
     limitTime,        graphCycle,     graphTypeMismatch, graphUnknownNode, graphDuplicateNode,
     graphUnknownPort, graphPortTaken, bypassNoPair,      bypassChip,       bypassNoValue,
-    opUnknown,        limitUnknown};
+    opUnknown,        limitUnknown,   repeatNoPair,      repeatChip};
 } // namespace engine_errors
 
 struct ErrorValue {

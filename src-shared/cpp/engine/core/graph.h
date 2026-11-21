@@ -17,8 +17,10 @@
 // engine never converts), an unknown node or port, two wires into one port, a bypassed chip, and
 // the setBypass edit on a node that can't be bypassed. A graph that comes bypassing such a node (a
 // document's, by a hand edit or a later spec: task 122) loads: the node gives no value, failing
-// with bypassNoPair, so the host can offer to turn it on. Port constraints (1.4) are checked by
-// the evaluator: before running when the size is known, at run time otherwise.
+// with bypassNoPair, so the host can offer to turn it on. Repeat (task 123) has the same rules:
+// a repeating chip is refused, setRepeat on an op that can't repeat is refused, and a graph that
+// comes repeating such an op loads, the node failing with repeatNoPair. Port constraints (1.4) are
+// checked by the evaluator: before running when the size is known, at run time otherwise.
 #include "op_spec.h"
 #include "params.h"
 #include "rope.h"
@@ -55,6 +57,25 @@ struct InputValue {
                                                     ValueType type = ValueType::Bytes);
 };
 
+// Repeat (task 123, bitsmixer-nodes.md 2.7): a node's mode, like bypass. Its op runs again on its
+// own output, the repeat pair's output feeding the pair's input; the other inputs and the
+// parameters are the same on every pass.
+struct RepeatMode {
+    enum class Until : uint8_t {
+        Fails, // until a pass gives an error: the last good pass is kept
+        Same,  // until a pass's output equals its input
+        Count, // exactly `max` passes
+    } until = Until::Fails;
+    uint64_t max = 64; // the pass limit; reaching it under fails or same is a limit
+    bool text = false; // also stop before a pass whose output isn't readable text
+    uint64_t pass = 0; // the pass the node gives: 0 for the last, else a number from 1
+    bool operator==(const RepeatMode& o) const {
+        return until == o.until && max == o.max && text == o.text && pass == o.pass;
+    }
+};
+inline constexpr uint64_t kRepeatMaxPasses = 1000000; // the largest `max` a graph may ask for
+const char* repeatUntilName(RepeatMode::Until u);
+
 struct Node {
     enum class Kind : uint8_t { Op, Input };
     NodeId id;
@@ -65,6 +86,7 @@ struct Node {
     int opVersion = 1;
     RawParams params;
     bool bypass = false;
+    std::optional<RepeatMode> repeat; // repeat (task 123); bypass wins
     NodeLimits limits;
     bool chip = false; // a converter chip on a wire (1.2)
 
@@ -104,6 +126,7 @@ struct Edit {
         SetBypass,  // node, flag
         SetLimits,  // node, limits
         SetInput,   // node, value: an input's new value
+        SetRepeat,  // node, repeat (none: off)
     } kind = Kind::SetParam;
     NodeId nodeId;
     std::string param;
@@ -114,6 +137,7 @@ struct Edit {
     bool flag = false;
     NodeLimits limits;
     std::shared_ptr<const InputValue> input;
+    std::optional<RepeatMode> repeat;
 };
 
 class Graph {
@@ -144,6 +168,9 @@ public:
 private:
     // A bypassed chip is refused; so is a bypass without a pair when `strict` (the setBypass edit)
     void checkBypass(const Node& n, bool strict) const;
+    // The same for repeat (task 123): a repeating chip is refused; so is setRepeat on for an op
+    // that can't repeat when `strict`. Loaded, such a node fails with repeatNoPair.
+    void checkRepeat(const Node& n, bool strict) const;
     void checkWire(const Wire& w) const;
     bool reaches(const NodeId& from, const NodeId& to) const; // a path from -> ... -> to
     void disconnect(const PortRef& to);

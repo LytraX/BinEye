@@ -122,6 +122,44 @@ void runSessionTests(Tally& t, const std::string& spillRoot) {
         t.check(st["nodes"]["rev"].value("state", "") == "bypassed",
                 "session " + mode + ": status names each node's state");
 
+        // Repeat (task 123): the edit's form, and the facts in the completion and the status.
+        // Reverse twice is the input: a hit by content, so pass 2 doesn't run.
+        r = s.command(
+            json::parse(R"({"cmd":"edit","edit":{"setBypass":{"node":"rev","bypass":false}}})"));
+        r = s.command(json::parse(R"({"cmd":"edit","edit":{"setRepeat":{"node":"rev",
+            "repeat":{"until":"count","max":2}}}})"));
+        s.request(10, rq, 0);
+        got = waitFor(s, 10, c, 10000);
+        json facts = Session::repeatToJson(c.status.repeat);
+        t.check(got && text(c.window) == "hello world" && c.status.repeat.on &&
+                    facts.value("passes", 0) == 2 && facts.value("last", 0) == 2 &&
+                    facts.value("stop", "") == "count" && facts["list"].size() == 2 &&
+                    facts["list"][0].value("head", "") == "646c726f77206f6c6c6568",
+                "session " + mode + ": a repeat's completion has its passes: " + facts.dump());
+        st = s.command({{"cmd", "status"}});
+        t.check(st["nodes"]["rev"].contains("repeat") &&
+                    st["nodes"]["rev"]["repeat"].value("output", 0) == 2 &&
+                    !st["nodes"]["b64"].contains("repeat"),
+                "session " + mode + ": status has a repeating node's facts, only its");
+        int badRepeat = 0;
+        for (const char* e : {R"({"setRepeat":{"node":"rev","repeat":{"until":"often"}}})",
+                              R"({"setRepeat":{"node":"rev","repeat":{"max":0}}})",
+                              R"({"setRepeat":{"node":"rev","repeat":{"pass":"first"}}})",
+                              R"({"setRepeat":{"node":"rev","repeat":{"times":3}}})",
+                              R"({"setRepeat":{"node":"rev"}})"}) {
+            try {
+                s.command({{"cmd", "edit"}, {"edit", json::parse(e)}});
+            } catch (const FormError&) {
+                ++badRepeat;
+            }
+        }
+        t.check(badRepeat == 5, "session " + mode + ": a malformed repeat is refused (" +
+                                    std::to_string(badRepeat) + " of 5)");
+        s.command(
+            json::parse(R"({"cmd":"edit","edit":{"setRepeat":{"node":"rev","repeat":null}}})"));
+        s.command(
+            json::parse(R"({"cmd":"edit","edit":{"setBypass":{"node":"rev","bypass":true}}})"));
+
         // An unknown node: an error completion, not a throw
         Request bad = rq;
         bad.node = "nope";

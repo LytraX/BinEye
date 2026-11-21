@@ -312,6 +312,29 @@ json Session::statusToJson(const NodeStatus& s) {
     if (!s.waitingOn.empty()) out["waitingOn"] = s.waitingOn;
     if (!s.errorKey.empty()) out["error"] = errorJson(s.errorKey, s.errorValues, s.errorNode);
     if (!s.cutLimit.empty()) out["cut"] = json{{"limit", s.cutLimit}, {"value", s.cutValue}};
+    if (s.repeat.on) out["repeat"] = repeatToJson(s.repeat);
+    return out;
+}
+
+json Session::repeatToJson(const RepeatStatus& r) {
+    static const char* hex = "0123456789abcdef";
+    json passes = json::array();
+    for (auto& p : r.list) {
+        std::string h;
+        for (uint8_t b : p.head) {
+            h += hex[b >> 4];
+            h += hex[b & 15];
+        }
+        passes.push_back(json{{"size", p.size}, {"head", h}});
+    }
+    json out{{"passes", r.passes}, {"list", passes}};
+    if (r.last || !r.stop.empty()) {
+        out["last"] = r.last;
+        out["output"] = r.output;
+        out["stop"] = r.stop;
+    }
+    if (r.past) out["past"] = true;
+    if (!r.errorKey.empty()) out["error"] = errorJson(r.errorKey, r.errorValues, "");
     return out;
 }
 

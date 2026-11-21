@@ -49,6 +49,27 @@ enum class NodeState : uint8_t {
 };
 const char* nodeStateName(NodeState s);
 
+// A repeating node's run (task 123), for the page: the passes and why they stopped
+struct RepeatPass {
+    uint64_t size = 0;
+    std::vector<uint8_t> head; // its first bytes (up to kRepeatHead)
+};
+inline constexpr size_t kRepeatHead = 16;
+inline constexpr size_t kRepeatListMax = 256; // the passes listed: the first 256
+struct RepeatStatus {
+    bool on = false;     // the node repeats (and can)
+    uint64_t passes = 0; // the passes run (while it runs: the pass under way)
+    uint64_t last = 0;   // the last pass that counts; 0 while it runs
+    uint64_t output = 0; // the pass the node gives
+    bool past = false;   // `pass` named a pass past the last: it gives the last
+    // Why it stopped: "fails" (a pass's error, below), "same", "text", "count", "max", "time";
+    // empty while it runs
+    std::string stop;
+    std::string errorKey; // the error of the pass that failed
+    std::vector<ErrorValue> errorValues;
+    std::vector<RepeatPass> list; // passes 1 to `passes` that gave a value
+};
+
 struct NodeStatus {
     NodeState state = NodeState::Idle;
     uint64_t done = 0, total = 0; // progress: bytes of its input done, of the total (0: unknown)
@@ -57,6 +78,7 @@ struct NodeStatus {
     std::vector<ErrorValue> errorValues;
     NodeId errorNode;
     std::string cutLimit, cutValue;
+    RepeatStatus repeat;
 };
 
 struct Request {

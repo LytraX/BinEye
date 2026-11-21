@@ -11,6 +11,18 @@ void graphError(ErrorId id, std::vector<ErrorValue> values) {
     throw InputError(id, std::move(values));
 }
 
+const char* repeatUntilName(RepeatMode::Until u) {
+    switch (u) {
+    case RepeatMode::Until::Fails:
+        return "fails";
+    case RepeatMode::Until::Same:
+        return "same";
+    case RepeatMode::Until::Count:
+        return "count";
+    }
+    return "?";
+}
+
 // ---- inputs -------------------------------------------------------------------------------------
 
 std::shared_ptr<const InputValue> InputValue::bytes(Store& store, const uint8_t* p, size_t n,
@@ -66,6 +78,7 @@ void Graph::addNode(Node n) {
         if (s && n.opVersion <= s->version) n.spec = s;
     }
     checkBypass(n, false);
+    checkRepeat(n, false);
     NodeId id = n.id;
     nodes_.emplace(id, std::move(n));
 }
@@ -91,6 +104,17 @@ void Graph::checkBypass(const Node& n, bool strict) const {
     int from, to;
     if (!n.spec->bypassPair(from, to)) {
         graphError(engine_errors::bypassNoPair, {{"node", n.id}, {"op", n.spec->id}});
+    }
+}
+
+void Graph::checkRepeat(const Node& n, bool strict) const {
+    if (!n.repeat || n.kind != Node::Kind::Op) return;
+    if (n.chip) graphError(engine_errors::repeatChip, {{"node", n.id}});
+    // Loaded or added: kept as the document has it, failing with repeatNoPair when it runs
+    if (!strict || !n.spec) return;
+    int from, to;
+    if (!n.spec->repeatPair(from, to)) {
+        graphError(engine_errors::repeatNoPair, {{"node", n.id}, {"op", n.spec->id}});
     }
 }
 
@@ -157,7 +181,10 @@ void Graph::connect(const Wire& w) {
 }
 
 void Graph::validate() const {
-    for (auto& [id, n] : nodes_) checkBypass(n, false);
+    for (auto& [id, n] : nodes_) {
+        checkBypass(n, false);
+        checkRepeat(n, false);
+    }
     for (auto& w : wires_) checkWire(w);
 }
 
@@ -232,6 +259,12 @@ Graph Graph::applied(const Edit& e) const {
     case Edit::Kind::SetLimits:
         target().limits = e.limits;
         break;
+    case Edit::Kind::SetRepeat: {
+        Node& n = target();
+        n.repeat = e.repeat;
+        g.checkRepeat(n, true);
+        break;
+    }
     case Edit::Kind::SetInput: {
         Node& n = target();
         if (n.kind != Node::Kind::Input) {
