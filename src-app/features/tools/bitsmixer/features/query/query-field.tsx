@@ -14,13 +14,16 @@
  * - **Keys:** Enter confirms and leaves the field, Escape puts the last valid text back. The sheet's
  *   keys never see what's typed.
  */
-import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import cc from 'classcat';
 import { create } from 'zustand';
 import { EdgeFrame } from '@ui/controls/edge-frame/edge-frame';
 import { HoverHint } from '@ui/controls/hint-tooltip';
+import { FORMAT } from '@shared/bitsmixer/record/record';
 import { errorText } from '@/bitsmixer/engine/ops';
+import { engineEndOf } from '@/bitsmixer/engine/graph-glue';
+import { useRecord, type RecordEnd } from '@/bitsmixer/features/tree/use-record';
 import { usePathCheck } from '@/bitsmixer/features/tree/use-path-check';
 import { usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
@@ -79,6 +82,20 @@ export function QueryField({ nodeId, value, wiredText, active }: QueryFieldProps
   const check = usePathCheck(nodeId, PARAM);
   const count = useQueryCount(nodeId, active);
   useQueryMatches(nodeId, focused && active);
+  // The input record's format (its trailer, read as the Tree view reads it): the examples follow it
+  const inNode = useSheetStore(s => {
+    const e = s.edges.find(x => x.to.node === nodeId && x.to.port === 'in');
+    return e ? engineEndOf(s, { node: e.from.node, port: e.from.port }).node : null;
+  });
+  const inPort = useSheetStore(s => {
+    const e = s.edges.find(x => x.to.node === nodeId && x.to.port === 'in');
+    return e ? engineEndOf(s, { node: e.from.node, port: e.from.port }).port : undefined;
+  });
+  const inputEnd = useMemo<RecordEnd | null>(
+    () => (inNode ? { node: inNode, port: inPort } : null),
+    [inNode, inPort]
+  );
+  const format = useRecord(inputEnd).trailer?.format ?? FORMAT.json;
 
   // The value changed from outside (another sheet, a query made from the tree): the field follows
   // while it isn't being typed in
@@ -184,7 +201,7 @@ export function QueryField({ nodeId, value, wiredText, active }: QueryFieldProps
           <HoverHint hint={() => t('tools.bitsmixer.nodes.query.hint')} placement="left" />
         </span>
         {countLine}
-        {!wired && <QueryExamples onPick={ex => setFromOutside(ex)} />}
+        {!wired && <QueryExamples format={format} onPick={ex => setFromOutside(ex)} />}
       </div>
       <EdgeFrame
         className={styles.frame}

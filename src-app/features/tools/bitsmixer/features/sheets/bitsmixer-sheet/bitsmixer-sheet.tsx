@@ -34,7 +34,7 @@ import { TextMonitorNode } from '@/bitsmixer/features/nodes/text-monitor-node';
 import { TreeMonitorNode } from '@/bitsmixer/features/nodes/tree-monitor-node';
 import { nodeAccent } from '@/bitsmixer/features/nodes/node-look';
 import { dropRefusal, inputByKey, isUtf8Wire } from '@/bitsmixer/stores/ports';
-import { insertParseJson } from './insert-parse';
+import { insertParseJson, parserFromEngine, parserNow } from './insert-parse';
 import { DropHint } from './drop-hint';
 import { estimatedSize } from './placement';
 import { Utf8WireChip } from './wire-chip';
@@ -76,7 +76,10 @@ function handleNodeMove(nodeId: string, x: number, y: number) {
 
 /**
  * Connect where the sheet allows it; a wire dragged off an input and dropped elsewhere goes. A
- * bytes or text wire dropped on a Tree view gets Parse JSON put between them (task 120 fix 1).
+ * bytes or text wire dropped on a Tree view gets a parser put between them (task 120 fix 1): Parse
+ * JSON, or Parse YAML or Parse TOML when the data clearly is one (task 124, insert-parse.ts). When
+ * neither the file's name nor an Input's own bytes say, the engine's first bytes for the wire do,
+ * and the parser comes a moment later.
  */
 function dropConnection(engine: NodeCanvasEngine, { from, to, pickedUp }: ConnectionDrop) {
   const store = useSheetStore.getState();
@@ -84,7 +87,20 @@ function dropConnection(engine: NodeCanvasEngine, { from, to, pickedUp }: Connec
     if (pickedUp) store.disconnect(pickedUp);
     if (store.connect(from, to)) return;
     const refusal = dropRefusal(useSheetStore.getState(), from, to);
-    if (refusal?.kind === 'parseJson' && insertParseJson(engine, from, to.node)) return;
+    if (refusal?.kind === 'parseJson') {
+      const now = parserNow(useSheetStore.getState(), from);
+      if (now) {
+        if (insertParseJson(engine, from, to.node, now)) return;
+      } else {
+        const tree = to.node;
+        void parserFromEngine(from).then(op => {
+          if (!insertParseJson(engine, from, tree, op) && pickedUp) {
+            useSheetStore.getState().connect(from, pickedUp);
+          }
+        });
+        return;
+      }
+    }
     if (pickedUp) store.connect(from, pickedUp);
   } else if (pickedUp) {
     store.disconnect(pickedUp);

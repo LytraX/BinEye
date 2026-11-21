@@ -26,6 +26,7 @@ import { QueryField, countText } from '@/bitsmixer/features/query/query-field';
 import { QUERY_OP, useQueryCount } from '@/bitsmixer/features/query/use-query-count';
 import { themeColor } from '@shared/theme/theme';
 import { passingPair } from '@/bitsmixer/stores/bypass';
+import { useParseErrorHighlight } from '@/bitsmixer/features/tree/parse-error-highlight';
 import styles from './bm-node.module.scss';
 
 const LINE = themeColor('tools.bitsmixer.nodes.line');
@@ -248,6 +249,8 @@ function OpBody({
   props: BmNodeProps<OpNodeModel>;
 }) {
   const { t } = useTranslation();
+  // A parser's error at a byte: marked in the hex and text monitors on its input (task 124)
+  useParseErrorHighlight(node.id, node.op);
   const wiredKey = useSheetStore(s => wiredParams(s.edges, node.id));
   const wired = useMemo(
     () => new Map(wiredKey ? wiredKey.split('|').map(p => p.split('=') as [string, string]) : []),

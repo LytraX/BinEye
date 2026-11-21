@@ -7,10 +7,12 @@
  */
 import {
   decodeItem,
+  isContainer,
   ITEM_SIZE,
-  unescapeJson,
+  keyTextOf,
   type RecordItem,
 } from '@shared/bitsmixer/record/record';
+import { literalOf } from '@/bitsmixer/features/query/row-queries';
 import { isScalarKey, keyRank } from './pin-model';
 import type { RecordView } from './use-record';
 
@@ -31,7 +33,8 @@ async function itemsAt(record: RecordView, first: number, count: number): Promis
   if (!t || count <= 0) return [];
   const b = await record.read(t.itemsOffset + first * ITEM_SIZE, count * ITEM_SIZE);
   const out: RecordItem[] = [];
-  for (let i = 0; i + ITEM_SIZE <= b.byteLength; i += ITEM_SIZE) out.push(decodeItem(b, i));
+  for (let i = 0; i + ITEM_SIZE <= b.byteLength; i += ITEM_SIZE)
+    out.push(decodeItem(b, i, t.format));
   return out;
 }
 
@@ -46,14 +49,18 @@ async function membersOf(
     itemsAt(record, obj.first, obj.count),
     record.read(obj.offset, obj.length),
   ]);
-  const dec = new TextDecoder();
+  const inside = (at: number, n: number) => at >= 0 && at + n <= bytes.byteLength;
   for (const it of items) {
     if (it.keyLength === 0) continue;
-    const k = it.offset - it.keyDelta - obj.offset;
-    const name = unescapeJson(bytes.subarray(k, k + it.keyLength));
+    const k = it.keyOffset - obj.offset;
     const v = it.offset - obj.offset;
+    if (!inside(k, it.keyLength) || !inside(v, it.length)) continue;
+    const name = keyTextOf(it, bytes.subarray(k, k + it.keyLength));
+    // The value as a JSONPath literal (JSON's as written; YAML's and TOML's as JSON writes them)
+    const raw = isContainer(it) ? '' : literalOf(it, bytes.subarray(v, v + it.length));
+    if (raw === null) continue;
     // The last of a name counts, as a name selector finds it
-    out.set(name, { ...it, raw: dec.decode(bytes.subarray(v, v + it.length)) });
+    out.set(name, { ...it, raw });
   }
   return out;
 }

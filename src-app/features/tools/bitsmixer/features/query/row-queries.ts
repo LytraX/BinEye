@@ -15,9 +15,10 @@
 import {
   friendlyPath,
   normalizedName,
-  unescapeJson,
-  type ItemKind,
+  numberJsonOf,
+  textOf,
   type PathStep,
+  type RecordItem,
 } from '@shared/bitsmixer/record/record';
 
 export type RowQueryKind = 'value' | 'like' | 'likeAll' | 'where' | 'whereBelow' | 'named';
@@ -70,19 +71,24 @@ export function stringLiteral(text: string): string {
 }
 
 /**
- * A scalar's value as a filter's literal, from its JSON text: a string unescaped and written in
- * single quotes; a number, true, false or null as written (JSON's are JSONPath's too). Null for a
- * container.
+ * A scalar's value as a filter's literal, from its bytes: a string's text (read by its format)
+ * written in single quotes; a number as JSON writes it (JSON's are JSONPath's too; YAML's 0x1F is
+ * 31); true, false, null. Null for a container, and for a number JSONPath can't write (.inf, nan)
  */
-export function literalOf(kind: ItemKind, raw: Uint8Array): string | null {
-  switch (kind) {
+export function literalOf(
+  item: Pick<RecordItem, 'kind' | 'format' | 'style' | 'count'>,
+  raw: Uint8Array
+): string | null {
+  const it = item as RecordItem;
+  switch (item.kind) {
     case 'string':
-      return stringLiteral(unescapeJson(raw, true));
+      return stringLiteral(textOf(it, raw, true));
     case 'number':
+      return numberJsonOf(it, raw);
     case 'true':
     case 'false':
     case 'null':
-      return new TextDecoder().decode(raw);
+      return item.kind;
     default:
       return null;
   }

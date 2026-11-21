@@ -18,6 +18,7 @@ import {
   decodeItem,
   decodeTrailer,
   ITEM_SIZE,
+  resolveAlias,
   TRAILER_SIZE,
   type RecordItem,
   type RecordTrailer,
@@ -48,9 +49,20 @@ class Reads {
   /** The value isn't a record (another value wired in) */
   notRecord = false;
 
-  item(i: number): RecordItem | undefined {
+  /** The item as written (an alias stays one) */
+  rawItem(i: number): RecordItem | undefined {
     const page = this.pages.get(Math.floor(i / PAGE_ITEMS));
     return page?.[i % PAGE_ITEMS];
+  }
+
+  /** The item, a YAML alias followed to its anchor's item (task 124), once that's here */
+  item(i: number): RecordItem | undefined {
+    const raw = this.rawItem(i);
+    if (raw?.kind !== 'alias') return raw;
+    // The anchor's item comes before the alias, and is never an alias itself
+    if (raw.first >= i) return undefined;
+    const target = this.rawItem(raw.first);
+    return target && target.kind !== 'alias' ? resolveAlias(raw, target, i) : undefined;
   }
 
   /** Source bytes [offset, offset + n), when every block of them is here */
@@ -88,7 +100,10 @@ class Reads {
 export interface RecordView {
   /** The trailer of what's shown (the value now, or the stale layer) */
   trailer: RecordTrailer | null;
+  /** The item, an alias followed (once its anchor's item is here) */
   item(i: number): RecordItem | undefined;
+  /** The item as written: an alias stays one */
+  rawItem(i: number): RecordItem | undefined;
   bytes(offset: number, n: number): Uint8Array | undefined;
   /** Names what the rows on screen need; what's missing is asked */
   want(items: readonly number[], ranges: readonly { offset: number; length: number }[]): void;
@@ -234,15 +249,19 @@ export function useRecord(end: RecordEnd | null): RecordView {
       const reads = fresh.current;
       const t = reads.trailer;
       if (!t) return;
-      // Item pages
+      // Item pages, and the pages of the anchors the aliases among them point at (YAML)
       const pages = new Set(items.map(i => Math.floor(i / PAGE_ITEMS)));
+      for (const i of items) {
+        const raw = reads.rawItem(i);
+        if (raw?.kind === 'alias' && raw.first < i) pages.add(Math.floor(raw.first / PAGE_ITEMS));
+      }
       for (const p of pages) {
         if (reads.pages.has(p) || p * PAGE_ITEMS >= t.itemCount) continue;
         const n = Math.min(PAGE_ITEMS, t.itemCount - p * PAGE_ITEMS);
         ask(`p${p}`, t.itemsOffset + p * PAGE_ITEMS * ITEM_SIZE, n * ITEM_SIZE, bytes => {
           const list: RecordItem[] = [];
           for (let i = 0; i + ITEM_SIZE <= bytes.byteLength; i += ITEM_SIZE) {
-            list.push(decodeItem(bytes, i));
+            list.push(decodeItem(bytes, i, t.format));
           }
           reads.pages.set(p, list);
         });
@@ -298,6 +317,7 @@ export function useRecord(end: RecordEnd | null): RecordView {
     return {
       trailer: view.trailer,
       item: i => view.item(i),
+      rawItem: i => view.rawItem(i),
       bytes: (o, n) => view.bytes(o, n),
       want,
       read,

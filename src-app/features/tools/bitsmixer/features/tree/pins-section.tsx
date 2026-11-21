@@ -35,6 +35,7 @@ import {
   jsonText,
   lastName,
   pinItemBytes,
+  pinOutputText,
   valueText,
   writeClipboard,
   type CopyWhat,
@@ -316,9 +317,11 @@ interface PinRowProps {
   pin: TreePin;
   hasInput: boolean;
   anchorRef: React.RefObject<HTMLElement | null>;
+  /** The record isn't JSON (task 124): Copy as JSON copies the item as written */
+  asWritten?: boolean;
 }
 
-function PinRowComponent({ tree, pin, hasInput, anchorRef }: PinRowProps) {
+function PinRowComponent({ tree, pin, hasInput, anchorRef, asWritten }: PinRowProps) {
   const { t } = useTranslation();
   const node = pinNodeId(tree, pin.id);
   const result = useEngineStore(s => s.results[node]);
@@ -344,7 +347,19 @@ function PinRowComponent({ tree, pin, hasInput, anchorRef }: PinRowProps) {
     let text: string | null;
     if (what === 'path') text = pin.path;
     else if (what === 'key') text = lastName(pin.path);
-    else {
+    else if (what === 'value' && pin.type === 'text') {
+      // A text pin's own value: the string read by its format (YAML's and TOML's too, task 124)
+      const got = await pinOutputText(node);
+      if (got === 'tooLarge') {
+        show(t('tools.bitsmixer.nodes.tree.copy.tooLarge', { max: formatSize(COPY_MAX) }), false);
+        return;
+      }
+      if (got === null) {
+        show(t('tools.bitsmixer.nodes.tree.copy.nothing'), false);
+        return;
+      }
+      text = got;
+    } else {
       const got = await pinItemBytes(tree, pin.path, !!pin.first);
       if ('tooLarge' in got) {
         show(t('tools.bitsmixer.nodes.tree.copy.tooLarge', { max: formatSize(COPY_MAX) }), false);
@@ -358,7 +373,12 @@ function PinRowComponent({ tree, pin, hasInput, anchorRef }: PinRowProps) {
     }
     if (text === null) return;
     await writeClipboard(text);
-    show(t(`tools.bitsmixer.nodes.tree.copy.done.${what}`), true);
+    show(
+      t(
+        `tools.bitsmixer.nodes.tree.copy.done.${what === 'json' && asWritten ? 'asWritten' : what}`
+      ),
+      true
+    );
   };
   return (
     <div
@@ -435,6 +455,7 @@ function PinRowComponent({ tree, pin, hasInput, anchorRef }: PinRowProps) {
       <CopyMenu
         at={menu}
         hasKey={lastName(pin.path) !== null}
+        asWritten={asWritten}
         onClose={() => setMenu(null)}
         onPick={what => {
           setMenu(null);
@@ -487,11 +508,14 @@ export function PinsSection({
   pins,
   hasInput,
   anchors,
+  asWritten,
 }: {
   tree: string;
   pins: readonly TreePin[];
   hasInput: boolean;
   anchors: Map<string, React.RefObject<HTMLElement | null>>;
+  /** The record isn't JSON: its pins' Copy as JSON copies the item as written */
+  asWritten?: boolean;
 }) {
   const { t } = useTranslation();
   if (pins.length === 0) {
@@ -507,6 +531,7 @@ export function PinsSection({
           pin={p}
           hasInput={hasInput}
           anchorRef={anchors.get(p.id) ?? { current: null }}
+          asWritten={asWritten}
         />
       ))}
     </div>

@@ -169,6 +169,56 @@
   font-size: 10px;
 }
 
+// The record's format in the bar (task 124): JSON, YAML, TOML
+.format {
+  flex: none;
+  padding: 0 5px;
+  border-radius: 3px;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  color: var(--joy-palette-neutral-300);
+  font-size: 10px;
+  line-height: 15px;
+  letter-spacing: 0.04em;
+}
+
+// A TOML date-time (task 124): its text, no quotes, in its own colour
+.date {
+  color: #5eead4;
+}
+
+// A YAML name that is a mapping or a sequence: shown as written, dashed (no path names it)
+.complexKey {
+  color: #93c5fd;
+  font-style: italic;
+  border-bottom: 1px dashed rgba(147, 197, 253, 0.5);
+}
+
+// A YAML alias, `*name` → its anchor's value
+.alias {
+  flex: none;
+  color: #f0abfc;
+}
+
+.aliasArrow {
+  flex: none;
+  margin: 0 -2px;
+  color: var(--joy-palette-neutral-600);
+}
+
+// A quiet chip: a YAML tag or anchor kept beside the value
+.chip {
+  flex: none;
+  max-width: 30%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 0 4px;
+  border-radius: 3px;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  color: var(--joy-palette-neutral-400);
+  font-size: 10px;
+  line-height: 14px;
+}
+
 // The row's pin button: on hover and on the selected row (Pins)
 .pin {
   flex: none;

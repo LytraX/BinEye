@@ -15,10 +15,13 @@ import React, { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LuCheck, LuCopy } from 'react-icons/lu';
 import {
+  FLAG,
+  FORMAT,
+  isComplexKey,
   isContainer,
   keyRange,
+  keyTextOf,
   normalizedPath,
-  unescapeJson,
   type PathStep,
   type RecordItem,
 } from '@shared/bitsmixer/record/record';
@@ -34,8 +37,8 @@ import { PIN_DRAG } from '@/bitsmixer/features/tree/pin-drag';
 import { PinsSection } from '@/bitsmixer/features/tree/pins-section';
 import {
   COPY_MAX,
+  itemValueText,
   jsonText,
-  valueText,
   writeClipboard,
   type CopyWhat,
 } from '@/bitsmixer/features/tree/copy';
@@ -105,6 +108,8 @@ export function stepsOf(
     if (!parent) return null;
     const child = record.item(parent.first + path[i]);
     if (!child) return null;
+    // A YAML name that is a mapping or a sequence: no path names it (task 124)
+    if (isComplexKey(child)) return null;
     if (child.keyLength > 0) {
       const name = keyOf(child, record);
       if (name === null) return null;
@@ -114,6 +119,28 @@ export function stepsOf(
   }
   return { steps, item };
 }
+
+/** A YAML name that is a mapping or a sequence on the way to a row: no path names the row */
+export function complexOnPath(
+  record: RecordView,
+  root: ReturnType<typeof useOpenTree>['root'],
+  path: readonly number[] | null
+): boolean {
+  if (!root || !path) return false;
+  for (let i = 0; i < path.length; i++) {
+    const parent = nodeAt(root, path.slice(0, i));
+    const child = parent ? record.item(parent.first + path[i]) : undefined;
+    if (child && isComplexKey(child)) return true;
+  }
+  return false;
+}
+
+/** The names of the record's formats, for the bar */
+const FORMAT_NAMES: Record<number, string> = {
+  [FORMAT.json]: 'JSON',
+  [FORMAT.yaml]: 'YAML',
+  [FORMAT.toml]: 'TOML',
+};
 
 function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
   const { node } = props;
@@ -157,7 +184,7 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
     const ranges = want
       .map(i => record.item(i))
       .filter((it): it is RecordItem => !!it && it.keyLength > 0)
-      .map(it => ({ offset: it.offset - it.keyDelta, length: it.keyLength }));
+      .map(it => ({ offset: it.keyOffset, length: it.keyLength }));
     record.want(want, ranges);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tree.root, tree.selected, record.version]);
@@ -255,7 +282,7 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
     const raw = isContainer(menu.item)
       ? undefined
       : record.bytes(menu.item.offset, menu.item.length);
-    return rowQueries(s.steps, raw ? literalOf(menu.item.kind, raw) : null);
+    return rowQueries(s.steps, raw ? literalOf(menu.item, raw) : null);
     // The menu's row: its items are read (it's on screen)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [menu]);
@@ -315,18 +342,22 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
         note(t('tools.bitsmixer.nodes.tree.copy.tooLarge', { max: formatSize(COPY_MAX) }));
         return;
       }
-      text = unescapeJson(await record.read(k.offset, k.length), true);
+      text = keyTextOf(item, await record.read(k.offset, k.length), true);
     } else {
       if (item.length > COPY_MAX) {
         note(t('tools.bitsmixer.nodes.tree.copy.tooLarge', { max: formatSize(COPY_MAX) }));
         return;
       }
       const bytes = await record.read(item.offset, item.length);
-      text = what === 'json' ? jsonText(bytes) : valueText(bytes);
+      text = what === 'json' ? jsonText(bytes) : itemValueText(item, bytes);
     }
     if (text === null) return;
     await writeClipboard(text);
-    note(t(`tools.bitsmixer.nodes.tree.copy.done.${what}`));
+    const done =
+      what === 'json' && record.trailer && record.trailer.format !== FORMAT.json
+        ? 'asWritten'
+        : what;
+    note(t(`tools.bitsmixer.nodes.tree.copy.done.${done}`));
   };
 
   // The corner handle, as the other monitors'
@@ -442,6 +473,10 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
   };
 
   const onPin = (row: TreeRow, item: RecordItem) => {
+    if (complexOnPath(record, tree.root, row.path)) {
+      note(t('tools.bitsmixer.nodes.tree.complexKeyPin'));
+      return;
+    }
     const s = stepsOf(record, tree.root, row.path);
     if (!s) return;
     const at = lastArrayStep(s.steps);
@@ -493,6 +528,9 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
   };
 
   const trailer = record.trailer;
+  // Parse YAML's Document: All (its root has no bytes of its own): every document is shown
+  const rootItem = tree.root ? record.item(tree.root.item) : undefined;
+  const allDocuments = !!rootItem && (rootItem.flags & FLAG.synthetic) !== 0;
   let empty: string | null = null;
   if (!source) empty = t('tools.bitsmixer.nodes.tree.noInput');
   else if (noInput) empty = t('tools.bitsmixer.strip.noInput');
@@ -527,10 +565,26 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
         <div ref={barRef} className={styles.monitorBar} style={{ height: BAR_HEIGHT }}>
           {trailer && empty === null && (
             <>
+              <span
+                className={treeStyles.format}
+                title={t('tools.bitsmixer.nodes.tree.format')}
+                data-bm-tree-format
+              >
+                {FORMAT_NAMES[trailer.format] ?? '?'}
+              </span>
               <span className={styles.monitorSize}>{formatSize(trailer.itemsOffset)}</span>
               <span className={styles.monitorAt} data-bm-tree-count>
                 {t('tools.bitsmixer.nodes.tree.items', { count: trailer.itemCount })}
               </span>
+              {trailer.format === FORMAT.yaml && trailer.documents > 1 && !allDocuments && (
+                <span
+                  className={styles.monitorAt}
+                  title={t('tools.bitsmixer.nodes.tree.documentsHint')}
+                  data-bm-tree-documents
+                >
+                  {t('tools.bitsmixer.nodes.tree.documents', { n: trailer.documents })}
+                </span>
+              )}
             </>
           )}
           {record.stale && (
@@ -620,7 +674,11 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
               </button>
             </>
           ) : (
-            <span className={treeStyles.quiet}>{t('tools.bitsmixer.nodes.tree.noSelection')}</span>
+            <span className={treeStyles.quiet}>
+              {complexOnPath(record, tree.root, tree.selected)
+                ? t('tools.bitsmixer.nodes.tree.complexKey')
+                : t('tools.bitsmixer.nodes.tree.noSelection')}
+            </span>
           )}
         </div>
         {ask && (
@@ -678,6 +736,7 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
         <CopyMenu
           at={menu?.at ?? null}
           hasKey={!!menu && menu.item.keyLength > 0}
+          asWritten={!!trailer && trailer.format !== FORMAT.json}
           onClose={() => setMenu(null)}
           onPick={what => {
             if (menu) void copyRow(menu.path, menu.item, what);
@@ -697,6 +756,7 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
         pins={node.pins}
         hasInput={!!trailer && empty === null}
         anchors={anchorRefs}
+        asWritten={!!trailer && trailer.format !== FORMAT.json}
       />
     </BmNodeFrame>
   );

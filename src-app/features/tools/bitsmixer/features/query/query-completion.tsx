@@ -16,9 +16,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import cc from 'classcat';
 import { Popper } from '@mui/base/Popper';
 import {
+  isComplexKey,
   isContainer,
   keyRange,
-  unescapeJson,
+  keyTextOf,
   type RecordItem,
 } from '@shared/bitsmixer/record/record';
 import { useRecord, type RecordEnd } from '@/bitsmixer/features/tree/use-record';
@@ -119,14 +120,15 @@ function useCompletionData(end: RecordEnd | null): CompletionData | null {
     const missing: { offset: number; length: number }[] = [];
     const nameOf = (m: RecordItem): string | null => {
       const r = keyRange(m);
-      if (!r) return null;
+      // A YAML name that is a mapping or a sequence: no path names it
+      if (!r || isComplexKey(m)) return null;
       const len = Math.min(r.length, NAME_READ);
       const b = record.bytes(r.offset, len);
       if (!b) {
         missing.push({ offset: r.offset, length: len });
         return null;
       }
-      return len === r.length ? unescapeJson(b, true) : null;
+      return len === r.length ? keyTextOf(m, b, true) : null;
     };
     for (const h of holders) {
       const seen = new Set<string>();

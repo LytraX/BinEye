@@ -196,6 +196,18 @@ export default {
           last: 'the last item',
           filter: 'the items whose price is under 10',
           filterFirst: 'the items whose first tag is x',
+          // YAML's (a compose file's shape) and TOML's (a pyproject's), task 124
+          yamlMember: 'a member of a member',
+          yamlEach: 'every service’s image',
+          yamlAnywhere: 'every image, at any depth (aliases followed)',
+          yamlFirst: 'the first of a list',
+          yamlFilter: 'the services that restart always',
+          yamlDocument: 'the first document (Document: All)',
+          tomlMember: 'a key of a table',
+          tomlEach: 'every item of an array',
+          tomlAnywhere: 'every version, at any depth',
+          tomlLast: 'the last table of an array of tables ([[…]])',
+          tomlFilter: 'the names of the tables whose size is over 1000',
         },
       },
     },
@@ -225,6 +237,24 @@ export default {
         'A later member of this object has the same name: a path by name finds the last one',
       loneSurrogate: 'This string has a lone surrogate (\\uD800 alone): it reads as U+FFFD',
       noSelection: 'Select a row to see its path',
+      // YAML and TOML (task 124)
+      format: 'The format the tree was read from',
+      documents: 'document 1 of {{n}}',
+      documentsHint:
+        'The YAML holds several documents (each after ---): this is the first. Parse YAML’s Document: All shows them all, as an array',
+      alias: 'A YAML alias: it points back at its anchor’s value, shown after the arrow',
+      anchor: 'A YAML anchor: an alias (*name) may point back at this value',
+      tag: 'A YAML tag BitsMixer keeps but doesn’t apply: the value is read as written',
+      complexKey:
+        'This name is a mapping or a list (YAML’s complex key): no path can name it, so it can’t be pinned or queried',
+      complexKeyPin:
+        'It can’t be pinned: a name on its way is a mapping or a list, which no path can name',
+      date: {
+        '1': 'A date and time with an offset (TOML’s offset date-time)',
+        '2': 'A date and time with no offset (TOML’s local date-time)',
+        '3': 'A date (TOML’s local date)',
+        '4': 'A time of day (TOML’s local time)',
+      },
       path: 'The selected row’s path (RFC 9535’s normalized path)',
       copyPath: 'Copy the path',
       copied: 'Copied',
@@ -232,12 +262,14 @@ export default {
       copy: {
         value: 'Copy value',
         json: 'Copy as JSON',
+        asWritten: 'Copy as written',
         key: 'Copy key',
         path: 'Copy path',
         button: 'Copy the value (right-click for more)',
         done: {
           value: 'Value copied',
           json: 'JSON copied',
+          asWritten: 'Copied as written',
           key: 'Key copied',
           path: 'Path copied',
         },
@@ -628,7 +660,8 @@ export default {
     utf8Hint: 'The text’s UTF-8 bytes. For another encoding, put Encode text here.',
     // A dragged wire over a port it can't go into (task 120 fix 1): why, and what fits
     drop: {
-      parseJson: '{{target}} takes parsed data: drop here to add Parse JSON between them',
+      parseJson:
+        '{{target}} takes parsed data: drop here to add a parser between them (Parse JSON, or Parse YAML or Parse TOML when the data is one)',
       tree: '{{target}} takes parsed data (a parser’s output, such as Parse JSON’s); this wire carries {{carries}}',
       types: 'This takes {{takes}}; this wire carries {{carries}}',
       decode:

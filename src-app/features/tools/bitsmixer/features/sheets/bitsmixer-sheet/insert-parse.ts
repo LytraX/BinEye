@@ -1,25 +1,139 @@
 /**
  * A bytes or text wire dropped on a Tree view (task 120 fix 1): the Tree view takes parsed data, so
- * the drop puts Parse JSON between them, already wired, where it overlaps nothing: to the Tree
- * view's left at its top's height when that's free, else the nearest free spot around it, in view
- * when there's room there.
+ * the drop puts a parser between them, already wired, where it overlaps nothing: to the Tree view's
+ * left at its top's height when that's free, else the nearest free spot around it, in view when
+ * there's room there.
+ *
+ * **Which parser** (task 124): Parse JSON, unless the data clearly is YAML or TOML:
+ * - **the name** of the file the wire comes from (a File node's, or an Input's loaded file, through
+ *   the ops before it): `.yaml` or `.yml` is Parse YAML, `.toml` Parse TOML;
+ * - **else its first bytes** (an Input's own, or 4 KiB the engine gives for the wire), their first
+ *   line that isn't blank or a comment: `---`, `%YAML`, `- item` or `key: value` is YAML; `key =
+ *   value`, or a `[table]` with a `key = value` line after it, is TOML. Anything else, JSON.
  */
 import type { NodeCanvasEngine } from '@features/node-canvas/engine/node-canvas-engine';
 import type { PortRef } from '@features/node-canvas/graph/edges';
 import { findFreeNear } from '@features/node-canvas/placement/placement';
+import { engineEndOf } from '@/bitsmixer/engine/graph-glue';
+import { runtime } from '@/bitsmixer/engine/runtime';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import { MONITOR_IN } from '@/bitsmixer/stores/types';
+import { useSourceStore } from '@/bitsmixer/stores/source-store';
+import { MONITOR_IN, type BmSheet } from '@/bitsmixer/stores/types';
 import { estimatedSize } from './placement';
 
 export const PARSE_JSON = 'parse.json.parse';
+export const PARSE_YAML = 'parse.yaml.parse';
+export const PARSE_TOML = 'parse.toml.parse';
 /** The room between the inserted node and the Tree view */
 const GAP = 60;
+/** The bytes looked at when no name says */
+export const SNIFF_BYTES = 4096;
 
-/** Inserts Parse JSON between `from` and the Tree view `tree`; its id, or null when it couldn't */
+/** The parser a file's name says, or null when it says none */
+export function parserForName(name: string | null | undefined): string | null {
+  if (!name) return null;
+  const n = name.toLowerCase();
+  if (n.endsWith('.yaml') || n.endsWith('.yml')) return PARSE_YAML;
+  if (n.endsWith('.toml')) return PARSE_TOML;
+  if (n.endsWith('.json')) return PARSE_JSON;
+  return null;
+}
+
+const TOML_KEY = String.raw`(?:[A-Za-z0-9_-]+|"[^"\n]*"|'[^'\n]*')`;
+const TOML_HEADER = new RegExp(
+  String.raw`^\[\[?\s*${TOML_KEY}(?:\s*\.\s*${TOML_KEY})*\s*\]\]?\s*(?:#.*)?$`
+);
+const TOML_PAIR = new RegExp(String.raw`^${TOML_KEY}(?:\s*\.\s*${TOML_KEY})*\s*=\s*\S`);
+const YAML_PAIR = /^(?:"[^"\n]*"|'[^'\n]*'|[^\s:{}[\],#"'&*!|>%@`][^:\n]*?)\s*:(?:\s|$)/;
+
+/** A look at the first bytes (the module's comment says what it finds) */
+export function parserForText(head: Uint8Array): string {
+  let text = new TextDecoder('utf-8', { fatal: false }).decode(head.subarray(0, SNIFF_BYTES));
+  if (text.startsWith('﻿')) text = text.slice(1);
+  const lines = text.split(/\r?\n/).map(l => l.trim());
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (!line || line.startsWith('#')) continue;
+    if (/^(---|\.\.\.|%YAML|%TAG)(\s|$)/.test(line)) return PARSE_YAML;
+    if (TOML_PAIR.test(line)) return PARSE_TOML;
+    if (TOML_HEADER.test(line)) {
+      // `[1]` is JSON too: a table is TOML when a key = value follows it
+      const rest = lines.slice(i + 1).find(l => l && !l.startsWith('#'));
+      if (rest && (TOML_PAIR.test(rest) || TOML_HEADER.test(rest))) return PARSE_TOML;
+      return PARSE_JSON;
+    }
+    if (/^-(\s|$)/.test(line) || YAML_PAIR.test(line)) return PARSE_YAML;
+    return PARSE_JSON;
+  }
+  return PARSE_JSON;
+}
+
+/**
+ * Where the wire's data comes from: the File or Input node it starts at, through the ops before
+ * it (each op's first wired input), and that source's file name if it has one
+ */
+export function sourceOf(
+  sheet: Pick<BmSheet, 'nodes' | 'edges'>,
+  from: PortRef
+): { node: string; name: string | null; inline: Uint8Array | null } | null {
+  let at: string | null = from.node;
+  for (let guard = 0; at && guard < 64; guard++) {
+    const n = sheet.nodes.find(x => x.id === at);
+    if (!n) return null;
+    if (n.kind === 'file' || n.kind === 'input') {
+      const src = n.source ? useSourceStore.getState().sources[n.source] : undefined;
+      const ref = src?.ref as
+        | { kind?: string; name?: string; origin?: { name?: string } }
+        | undefined;
+      const name = ref?.kind === 'file' ? (ref.name ?? null) : (ref?.origin?.name ?? null);
+      const value = src?.value as { text?: string; hex?: string } | null | undefined;
+      let inline: Uint8Array | null = null;
+      if (value && typeof value.text === 'string') {
+        inline = new TextEncoder().encode(value.text.slice(0, SNIFF_BYTES));
+      } else if (value && typeof value.hex === 'string') {
+        const hex = value.hex.replace(/[^0-9a-fA-F]/g, '').slice(0, 2 * SNIFF_BYTES);
+        inline = new Uint8Array(hex.length >> 1);
+        for (let i = 0; i < inline.length; i++)
+          inline[i] = parseInt(hex.slice(2 * i, 2 * i + 2), 16);
+      }
+      return { node: n.id, name, inline };
+    }
+    if (n.kind !== 'op') return null;
+    const e = sheet.edges.find(x => x.to.node === n.id);
+    at = e ? e.from.node : null;
+  }
+  return null;
+}
+
+/** The parser to put between `from` and a Tree view, when it can be told now; null: ask the engine */
+export function parserNow(sheet: Pick<BmSheet, 'nodes' | 'edges'>, from: PortRef): string | null {
+  const src = sourceOf(sheet, from);
+  if (!src) return null;
+  const byName = parserForName(src.name);
+  if (byName) return byName;
+  // An Input's own bytes, when the wire is its own
+  if (src.node === from.node && src.inline) return parserForText(src.inline);
+  return null;
+}
+
+/** The parser for the wire's data, from its first bytes in the engine (Parse JSON when it can't) */
+export async function parserFromEngine(from: PortRef): Promise<string> {
+  try {
+    const end = engineEndOf(useSheetStore.getState(), from);
+    const client = await runtime.ensureClient();
+    const w = await client.request(end.node, end.port, 0, SNIFF_BYTES, { priority: 10 }).result;
+    return parserForText(w.bytes);
+  } catch {
+    return PARSE_JSON;
+  }
+}
+
+/** Inserts `op` (a parser) between `from` and the Tree view `tree`; its id, or null when it couldn't */
 export function insertParseJson(
   engine: Pick<NodeCanvasEngine, 'getNodeRect' | 'getContainerRect' | 'getViewport'>,
   from: PortRef,
-  tree: string
+  tree: string,
+  op: string = PARSE_JSON
 ): string | null {
   const store = useSheetStore.getState();
   const target = store.nodes.find(n => n.id === tree);
@@ -28,7 +142,7 @@ export function insertParseJson(
     const n = useSheetStore.getState().nodes.find(x => x.id === id);
     return engine.getNodeRect(id) ?? (n ? { x: n.x, y: n.y, ...estimatedSize(n) } : null);
   };
-  const size = estimatedSize({ kind: 'op', op: PARSE_JSON });
+  const size = estimatedSize({ kind: 'op', op });
   const treeRect = rectOf(tree) ?? { x: target.x, y: target.y, width: 0, height: 0 };
   const existing = store.nodes.flatMap(n => rectOf(n.id) ?? []);
   // In the visible area when there's room there
@@ -48,7 +162,7 @@ export function insertParseJson(
     { x: Math.round(treeRect.x - size.width - GAP), y: Math.round(treeRect.y) },
     { within }
   );
-  const id = store.addNode({ kind: 'op', op: PARSE_JSON }, at);
+  const id = store.addNode({ kind: 'op', op }, at);
   const s = useSheetStore.getState();
   if (
     !s.connect(from, { node: id, port: 'in' }) ||

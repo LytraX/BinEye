@@ -56,6 +56,7 @@ function virtualAt(at: CopyMenuAt) {
 export function CopyMenu({
   at,
   hasKey,
+  asWritten,
   onPick,
   onClose,
   queries,
@@ -63,6 +64,8 @@ export function CopyMenu({
 }: {
   at: CopyMenuAt | null;
   hasKey: boolean;
+  /** A YAML or TOML tree's (task 124): the item's own text is copied as written, not as JSON */
+  asWritten?: boolean;
   onPick: (what: CopyWhat) => void;
   onClose: () => void;
   /** A Tree monitor's row: the Query group (task 121), under its title (where it goes) */
@@ -73,7 +76,11 @@ export function CopyMenu({
   if (!at) return null;
   const item = (what: CopyWhat, disabled = false) => (
     <ContextMenu.Item
-      label={t(`tools.bitsmixer.nodes.tree.copy.${what}`)}
+      label={t(
+        what === 'json' && asWritten
+          ? 'tools.bitsmixer.nodes.tree.copy.asWritten'
+          : `tools.bitsmixer.nodes.tree.copy.${what}`
+      )}
       disabled={disabled}
       onAction={() => onPick(what)}
     />

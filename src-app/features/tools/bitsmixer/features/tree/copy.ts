@@ -13,7 +13,7 @@
  * (`<tree>~copy`, engine/graph-glue.ts) gives the item's own bytes, and is taken away after.
  */
 import { BmError } from '@shared/bitsmixer/client/errors';
-import { unescapeJson } from '@shared/bitsmixer/record/record';
+import { FORMAT, textOf, unescapeJson, type RecordItem } from '@shared/bitsmixer/record/record';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { copyNodeId, usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
 
@@ -28,6 +28,15 @@ const utf8 = new TextDecoder();
 export function valueText(json: Uint8Array): string {
   if (json.length > 0 && json[0] === 0x22) return unescapeJson(json, true);
   return utf8.decode(json);
+}
+
+/**
+ * What Copy value gives for a row's item (task 124: by its format): a string's text, read by its
+ * format and style; anything else as written (a YAML or TOML container: its own text)
+ */
+export function itemValueText(item: RecordItem, bytes: Uint8Array): string {
+  if (item.format === FORMAT.json) return valueText(bytes);
+  return item.kind === 'string' ? textOf(item, bytes, true) : utf8.decode(bytes);
 }
 
 /** The source bytes as text (Copy as JSON) */
@@ -53,6 +62,21 @@ export function lastName(path: string): string | null {
 
 export async function writeClipboard(text: string): Promise<void> {
   await navigator.clipboard.writeText(text);
+}
+
+/**
+ * A text pin's own value (its port's text, the string read by its format), at most COPY_MAX; null
+ * when it has none
+ */
+export async function pinOutputText(pinNode: string): Promise<string | null | 'tooLarge'> {
+  try {
+    const client = await runtime.ensureClient();
+    const w = await client.request(pinNode, undefined, 0, COPY_MAX + 1, { priority: 10 }).result;
+    if (w.bytes.length > COPY_MAX || (w.size !== null && w.size > COPY_MAX)) return 'tooLarge';
+    return utf8.decode(w.bytes);
+  } catch {
+    return null;
+  }
 }
 
 /** The probe's answer: the item's bytes, or why there are none */

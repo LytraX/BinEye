@@ -16,10 +16,14 @@ import { useTranslation } from 'react-i18next';
 import { LuChevronDown, LuChevronRight, LuPin } from 'react-icons/lu';
 import cc from 'classcat';
 import {
+  dateKind,
   FLAG,
+  isComplexKey,
   isContainer,
   keyRange,
-  unescapeJson,
+  keyTextOf,
+  STYLE,
+  textOf,
   type RecordItem,
 } from '@shared/bitsmixer/record/record';
 import { rowAt, rowOf, type OpenNode, type TreeRow } from './tree-rows';
@@ -33,6 +37,52 @@ const INDENT = 14;
 /** The bytes a row reads of a name, and of a value's start */
 const KEY_READ = 256;
 const VALUE_READ = 120;
+/** The bytes before a YAML value a row reads for its tag and anchor (`!tag &name value`) */
+const PROPS_READ = 96;
+
+/** A string drawn on one line: a line break, a tab, a carriage return visibly, others a dot */
+function oneLine(s: string): string {
+  let text = '';
+  for (const ch of s) {
+    const c = ch.charCodeAt(0);
+    text += c >= 0x20 ? ch : (({ 10: '⏎', 9: '→', 13: '␍' } as Record<number, string>)[c] ?? '·');
+  }
+  return text;
+}
+
+/** Where a value's bytes start, a YAML alias's own (`*name`) for an alias */
+function valueStart(item: RecordItem): number {
+  return item.alias ? item.alias.offset : item.offset;
+}
+
+/**
+ * A YAML value's tag and anchor (task 124), read back from the bytes before it: the record flags
+ * them; the words are the ones written just before the value (`!tag &name value`, either order).
+ * Null where they can't be read so (a comment between): the row shows a chip without its text
+ */
+export function propsOf(
+  item: RecordItem,
+  record: { bytes(offset: number, n: number): Uint8Array | undefined }
+): { tag: string | null; anchor: string | null } | null {
+  if ((item.style & (STYLE.tagged | STYLE.anchored)) === 0) return null;
+  const start = valueStart(item);
+  const from = Math.max(0, start - PROPS_READ);
+  const b = record.bytes(from, start - from);
+  const out = { tag: null as string | null, anchor: null as string | null };
+  if (!b) return out;
+  const before = new TextDecoder().decode(b);
+  let i = before.length;
+  for (let k = 0; k < 2; k++) {
+    while (i > 0 && /\s/.test(before[i - 1])) i--;
+    const end = i;
+    while (i > 0 && !/\s/.test(before[i - 1])) i--;
+    const word = before.slice(i, end);
+    if (word.startsWith('!') && !out.tag) out.tag = word;
+    else if (word.startsWith('&') && !out.anchor) out.anchor = word;
+    else break;
+  }
+  return out;
+}
 
 export function treeRowsFor(height: number): number {
   return Math.max(1, Math.floor((height - PAD_TOP) / TREE_ROW_HEIGHT));
@@ -50,13 +100,9 @@ export function previewOf(item: RecordItem, bytes: Uint8Array | undefined): stri
     case 'string': {
       if (!bytes) return null;
       const whole = item.length <= VALUE_READ;
-      // Control characters drawn visibly: a line break, a tab, a carriage return, others a dot
-      let text = '';
-      for (const ch of unescapeJson(bytes, whole)) {
-        const c = ch.charCodeAt(0);
-        text +=
-          c >= 0x20 ? ch : (({ 10: '⏎', 9: '→', 13: '␍' } as Record<number, string>)[c] ?? '·');
-      }
+      const text = oneLine(textOf(item, bytes, whole));
+      // A TOML date-time is drawn as one: its text, no quotes
+      if (dateKind(item)) return text;
       return `"${text}${whole ? '"' : '…'}`;
     }
     default:
@@ -64,7 +110,7 @@ export function previewOf(item: RecordItem, bytes: Uint8Array | undefined): stri
   }
 }
 
-/** The byte ranges a row needs: its name, and a scalar's start */
+/** The byte ranges a row needs: its name, a scalar's start, an alias's name, a tag's words */
 export function rangesOf(item: RecordItem): { offset: number; length: number }[] {
   const out: { offset: number; length: number }[] = [];
   const key = keyRange(item);
@@ -72,17 +118,23 @@ export function rangesOf(item: RecordItem): { offset: number; length: number }[]
   if (item.kind === 'string' || item.kind === 'number') {
     out.push({ offset: item.offset, length: Math.min(item.length, VALUE_READ) });
   }
+  if (item.alias)
+    out.push({ offset: item.alias.offset, length: Math.min(item.alias.length, KEY_READ) });
+  if (item.style & (STYLE.tagged | STYLE.anchored)) {
+    const start = valueStart(item);
+    out.push({ offset: Math.max(0, start - PROPS_READ), length: Math.min(start, PROPS_READ) });
+  }
   return out;
 }
 
-/** A member's name from its bytes (cut at KEY_READ) */
+/** A member's name from its bytes (cut at KEY_READ), read by its format and style */
 export function keyOf(item: RecordItem, record: RecordView): string | null {
   const key = keyRange(item);
   if (!key) return null;
   const n = Math.min(key.length, KEY_READ);
   const b = record.bytes(key.offset, n);
   if (!b) return null;
-  return unescapeJson(b, n === key.length) + (n < key.length ? '…' : '');
+  return keyTextOf(item, b, n === key.length) + (n < key.length ? '…' : '');
 }
 
 export interface TreeViewProps {
@@ -332,7 +384,7 @@ function TreeViewComponent({
               }}
             >
               <RowContent row={row} item={item} record={record} onToggle={onToggle} />
-              {onPin && item && (
+              {onPin && item && !isComplexKey(item) && (
                 <button
                   type="button"
                   className={styles.pin}
@@ -390,6 +442,13 @@ function RowContent({
       : undefined
   );
   const shadowed = (item.flags & FLAG.dupShadowed) !== 0;
+  const complex = isComplexKey(item);
+  const date = dateKind(item);
+  const props = propsOf(item, record);
+  const aliasBytes = item.alias
+    ? record.bytes(item.alias.offset, Math.min(item.alias.length, KEY_READ))
+    : undefined;
+  const aliasName = aliasBytes ? new TextDecoder().decode(aliasBytes) : item.alias ? '*…' : null;
   return (
     <>
       {container && item.count > 0 ? (
@@ -410,15 +469,44 @@ function RowContent({
         <span className={styles.index}>$</span>
       ) : item.keyLength > 0 ? (
         <span
-          className={cc([styles.key, shadowed && styles.shadowed])}
-          title={shadowed ? t('tools.bitsmixer.nodes.tree.duplicate') : undefined}
+          className={cc([styles.key, shadowed && styles.shadowed, complex && styles.complexKey])}
+          title={
+            complex
+              ? t('tools.bitsmixer.nodes.tree.complexKey')
+              : shadowed
+                ? t('tools.bitsmixer.nodes.tree.duplicate')
+                : undefined
+          }
+          data-bm-tree-complex={complex ? '' : undefined}
         >
-          {name ?? '…'}
+          {name === null ? '…' : complex ? oneLine(name) : name}
         </span>
       ) : (
         <span className={styles.index}>{k}</span>
       )}
       {row.path.length > 0 && <span className={styles.colon}>:</span>}
+      {props?.tag !== undefined && (item.style & STYLE.tagged) !== 0 && (
+        <span className={styles.chip} title={t('tools.bitsmixer.nodes.tree.tag')} data-bm-tree-tag>
+          {props.tag ?? '!'}
+        </span>
+      )}
+      {props?.anchor !== undefined && (item.style & STYLE.anchored) !== 0 && !item.alias && (
+        <span className={styles.chip} title={t('tools.bitsmixer.nodes.tree.anchor')}>
+          {props.anchor ?? '&'}
+        </span>
+      )}
+      {aliasName !== null && (
+        <>
+          <span
+            className={styles.alias}
+            title={t('tools.bitsmixer.nodes.tree.alias')}
+            data-bm-tree-alias
+          >
+            {aliasName}
+          </span>
+          <span className={styles.aliasArrow}>→</span>
+        </>
+      )}
       {container ? (
         <span className={cc([styles.value, styles.container])}>
           {item.kind === 'object' ? '{ ' : '[ '}
@@ -431,13 +519,21 @@ function RowContent({
         <span
           className={cc([
             styles.value,
-            item.kind === 'string'
-              ? styles.string
-              : item.kind === 'number'
-                ? styles.number
-                : styles.literal,
+            date
+              ? styles.date
+              : item.kind === 'string'
+                ? styles.string
+                : item.kind === 'number'
+                  ? styles.number
+                  : styles.literal,
           ])}
+          title={
+            date
+              ? t(`tools.bitsmixer.nodes.tree.date.${date}` as 'tools.bitsmixer.nodes.tree.date.1')
+              : undefined
+          }
           data-bm-tree-value
+          data-bm-tree-date={date || undefined}
         >
           {preview ?? '…'}
         </span>

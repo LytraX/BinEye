@@ -17,6 +17,8 @@ import { MONITOR_IN } from './types';
 
 /** The ops whose output record shares its input record's offsets (a query's matches) */
 const SHARING_OPS = new Set(['parse.record.query']);
+/** The parsers: a record starts with the bytes they read (task 124: YAML's and TOML's too) */
+const PARSERS = new Set(['parse.json.parse', 'parse.yaml.parse', 'parse.toml.parse']);
 
 /**
  * The engine nodes whose values a record's offsets are in (task 120 part 5, task 121): the
@@ -30,7 +32,7 @@ export function recordSources(sheet: BmSheet, endNode: string | null): string[] 
   for (let guard = 0; at && guard < 64; guard++) {
     out.push(at);
     const n = sheet.nodes.find(x => x.id === at);
-    if (n?.kind !== 'op' || (n.op !== 'parse.json.parse' && !SHARING_OPS.has(n.op))) break;
+    if (n?.kind !== 'op' || (!PARSERS.has(n.op) && !SHARING_OPS.has(n.op))) break;
     const e = sheet.edges.find(x => x.to.node === n.id && x.to.port === 'in');
     const from = e ? sheet.nodes.find(x => x.id === e.from.node) : undefined;
     if (!e || !from || from.kind === 'monitor.tree') break;
@@ -70,7 +72,7 @@ export interface HighlightRange {
   values: readonly string[];
   offset: number;
   length: number;
-  /** The Tree monitor it comes from */
+  /** The Tree monitor it comes from (or a parser whose error is at that byte, task 124) */
   tree: string;
 }
 

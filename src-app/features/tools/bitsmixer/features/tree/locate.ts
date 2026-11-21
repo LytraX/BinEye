@@ -17,10 +17,11 @@ async function itemAt(record: RecordView, index: number): Promise<RecordItem | n
   const t = record.trailer;
   if (!t || index >= t.itemCount) return null;
   const b = await record.read(t.itemsOffset + index * ITEM_SIZE, ITEM_SIZE);
-  return b.byteLength === ITEM_SIZE ? decodeItem(b) : null;
+  return b.byteLength === ITEM_SIZE ? decodeItem(b, 0, t.format) : null;
 }
 
-const startOf = (it: RecordItem) => (it.keyLength > 0 ? it.offset - it.keyDelta : it.offset);
+// Items as written: a YAML alias is its own bytes (`*name`), and the walk stops at it
+const startOf = (it: RecordItem) => (it.keyLength > 0 ? it.keyOffset : it.offset);
 
 /** The path of positions to the deepest item holding `offset`, or null outside the root */
 export async function deepestPath(record: RecordView, offset: number): Promise<number[] | null> {

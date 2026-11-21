@@ -10,6 +10,7 @@ import { LuCircleHelp } from 'react-icons/lu';
 import cc from 'classcat';
 import { Popper } from '@mui/base/Popper';
 import { HoverHint } from '@ui/controls/hint-tooltip';
+import { FORMAT } from '@shared/bitsmixer/record/record';
 import styles from './query-field.module.scss';
 
 export const QUERY_EXAMPLES: readonly { expression: string; key: string }[] = [
@@ -22,7 +23,41 @@ export const QUERY_EXAMPLES: readonly { expression: string; key: string }[] = [
   { expression: "$.items[?@.tags[0] == 'x']", key: 'filterFirst' },
 ];
 
-export function QueryExamples({ onPick }: { onPick: (expression: string) => void }) {
+/** The examples follow the record's format (task 124): a compose file's shape, a pyproject's */
+export const YAML_EXAMPLES: readonly { expression: string; key: string }[] = [
+  { expression: '$.services.web.image', key: 'yamlMember' },
+  { expression: '$.services.*.image', key: 'yamlEach' },
+  { expression: '$..image', key: 'yamlAnywhere' },
+  { expression: '$.services.web.ports[0]', key: 'yamlFirst' },
+  { expression: "$.services[?@.restart == 'always']", key: 'yamlFilter' },
+  { expression: '$[0]', key: 'yamlDocument' },
+];
+export const TOML_EXAMPLES: readonly { expression: string; key: string }[] = [
+  { expression: '$.project.name', key: 'tomlMember' },
+  { expression: '$.project.dependencies[*]', key: 'tomlEach' },
+  { expression: '$..version', key: 'tomlAnywhere' },
+  { expression: '$.tool.targets[-1]', key: 'tomlLast' },
+  { expression: '$.tool.targets[?@.size > 1000].name', key: 'tomlFilter' },
+];
+
+/** The examples for a record's format (FORMAT): JSON's, YAML's or TOML's */
+export function examplesFor(format: number): readonly { expression: string; key: string }[] {
+  return format === FORMAT.yaml
+    ? YAML_EXAMPLES
+    : format === FORMAT.toml
+      ? TOML_EXAMPLES
+      : QUERY_EXAMPLES;
+}
+
+export function QueryExamples({
+  onPick,
+  format = FORMAT.json,
+}: {
+  onPick: (expression: string) => void;
+  /** The input record's format: the examples follow it */
+  format?: number;
+}) {
+  const examples = examplesFor(format);
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
@@ -45,7 +80,7 @@ export function QueryExamples({ onPick }: { onPick: (expression: string) => void
 
   const pick = (i: number) => {
     setOpen(false);
-    onPick(QUERY_EXAMPLES[i].expression);
+    onPick(examples[i].expression);
   };
 
   return (
@@ -100,7 +135,7 @@ export function QueryExamples({ onPick }: { onPick: (expression: string) => void
             } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
               e.preventDefault();
               const by = e.key === 'ArrowDown' ? 1 : -1;
-              setActive(i => (i + by + QUERY_EXAMPLES.length) % QUERY_EXAMPLES.length);
+              setActive(i => (i + by + examples.length) % examples.length);
             } else if (e.key === 'Enter') {
               e.preventDefault();
               pick(active);
@@ -110,7 +145,7 @@ export function QueryExamples({ onPick }: { onPick: (expression: string) => void
           <div className={styles.examplesTitle}>
             {t('tools.bitsmixer.nodes.query.examples.title')}
           </div>
-          {QUERY_EXAMPLES.map((ex, i) => (
+          {examples.map((ex, i) => (
             <div
               key={ex.key}
               role="option"
