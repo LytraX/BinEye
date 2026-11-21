@@ -16,7 +16,8 @@
 // - --all: every op for --seconds (the weekly long run, with --fork);
 // - --op <id>: that op; --ops a,b: these (a plan made before, the workflow's).
 // The document container's reader is a target beside the ops, named `container`
-// (tests/fuzz_container.cpp): it runs with every op, and alone when its own harness changed.
+// (tests/fuzz_container.cpp): it runs with every op, and alone when its own harness changed. So
+// do `jsonpath` (tests/fuzz_jsonpath.cpp) and `repeat` (tests/fuzz_repeat.cpp, task 123).
 // --plan prints the choice without running anything (and with --github-output writes mode=,
 // ops= and seconds= for the workflow, which then skips the build when the mode is none).
 //
@@ -30,7 +31,13 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { CONTAINER_TARGET, JSONPATH_TARGET, fuzzPlan, isCommit } from './lib/changes.mjs';
+import {
+  CONTAINER_TARGET,
+  JSONPATH_TARGET,
+  REPEAT_TARGET,
+  fuzzPlan,
+  isCommit,
+} from './lib/changes.mjs';
 import { generateSeedFiles } from './lib/seeds.mjs';
 import { cppName, loadOps } from './lib/ops.mjs';
 import { buildEnv, isWindows, log, parseArgs } from './lib/toolchain.mjs';
@@ -45,7 +52,10 @@ const maxLen = Number(a['max-len'] ?? 4096);
 
 function plan() {
   const known = id =>
-    id === CONTAINER_TARGET || id === JSONPATH_TARGET || ops.some(o => o.spec.id === id);
+    id === CONTAINER_TARGET ||
+    id === JSONPATH_TARGET ||
+    id === REPEAT_TARGET ||
+    ops.some(o => o.spec.id === id);
   if (a.op) {
     if (!known(a.op)) throw new Error(`no op ${a.op}`);
     return { mode: 'ops', ops: [a.op], seconds, reasons: ['--op'] };
@@ -57,7 +67,7 @@ function plan() {
     return { mode: ids.length ? 'ops' : 'none', ops: ids, seconds, reasons: ['--ops'] };
   }
   if (a.all) {
-    const all = [...ops.map(o => o.spec.id), CONTAINER_TARGET, JSONPATH_TARGET];
+    const all = [...ops.map(o => o.spec.id), CONTAINER_TARGET, JSONPATH_TARGET, REPEAT_TARGET];
     return { mode: 'all', ops: all, seconds, reasons: ['--all'] };
   }
   if (!a.base) throw new Error('say which ops: --base <ref>, --all or --op <id>');
@@ -192,6 +202,24 @@ async function fuzzOne(id) {
       fs.writeFileSync(path.join(fresh, `seed-${k}`), Buffer.from(b))
     );
     seeds = 3;
+  } else if (id === REPEAT_TARGET) {
+    // An op's index, its parameters' bytes, the mode, the input (tests/fuzz_repeat.cpp): layered
+    // Base64 and percent signs, so the first passes decode
+    fs.mkdirSync(fresh, { recursive: true });
+    const b64 = s => Buffer.from(s).toString('base64');
+    [
+      Buffer.from(b64(b64(b64('{"a":1}')))),
+      Buffer.from('%2525252541'),
+      Buffer.from('The quick brown fox'),
+    ].forEach((input, k) =>
+      [0, 7, 13].forEach((op, j) =>
+        fs.writeFileSync(
+          path.join(fresh, `seed-${k}-${j}`),
+          Buffer.concat([Buffer.from([op, 0, 0, 0, 0, k * 9, 11]), input])
+        )
+      )
+    );
+    seeds = 9;
   } else if (id === JSONPATH_TARGET) {
     // A query, a zero byte, a document (tests/fuzz_jsonpath.cpp)
     fs.mkdirSync(fresh, { recursive: true });

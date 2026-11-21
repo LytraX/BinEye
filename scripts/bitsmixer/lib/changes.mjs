@@ -38,6 +38,12 @@ export const FUZZ_CONTAINER = ['src-shared/cpp/engine/tests/fuzz_container.cpp']
 /** JSONPath and the record (tests/fuzz_jsonpath.cpp), fuzzed beside the ops (task 120) */
 export const JSONPATH_TARGET = 'jsonpath';
 
+/** A repeating node in the evaluator (tests/fuzz_repeat.cpp), fuzzed beside the ops (task 123) */
+export const REPEAT_TARGET = 'repeat';
+
+/** Files only the repeat target depends on (the core's changes run it with every op) */
+export const FUZZ_REPEAT = ['src-shared/cpp/engine/tests/fuzz_repeat.cpp'];
+
 /**
  * The record's library (record/): the jsonpath target and the ops built on it (Parse JSON and the
  * pins, `parse.*`) when it changes
@@ -79,7 +85,7 @@ export function fuzzPlan(base, ops) {
   if (core.length)
     return {
       mode: 'all',
-      ops: [...ops.map(o => o.spec.id), CONTAINER_TARGET, JSONPATH_TARGET],
+      ops: [...ops.map(o => o.spec.id), CONTAINER_TARGET, JSONPATH_TARGET, REPEAT_TARGET],
       reasons: core,
     };
   const picked = [];
@@ -88,6 +94,11 @@ export function fuzzPlan(base, ops) {
   if (container.length) {
     picked.push(CONTAINER_TARGET);
     reasons.push(...container);
+  }
+  const repeat = files.filter(f => FUZZ_REPEAT.includes(f));
+  if (repeat.length) {
+    picked.push(REPEAT_TARGET);
+    reasons.push(...repeat);
   }
   const rec = files.filter(f =>
     FUZZ_RECORD.some(c => (c.endsWith('/') ? f.startsWith(c) : f === c))

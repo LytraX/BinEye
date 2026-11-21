@@ -18,7 +18,8 @@
 #   bm-engine-wasm    WebAssembly only: the engine alone, for the size report
 #   bm-engine-worker  WebAssembly only: the web worker's engine (WEB.md)
 #   bm-fuzz-<op>      with BM_ENGINE_FUZZ: one libFuzzer + AddressSanitizer target per op, and
-#                     bm-fuzz-container for the document container's reader
+#                     bm-fuzz-container for the document container's reader (and
+#                     bm-fuzz-jsonpath, bm-fuzz-repeat: JSONPath, a repeating node)
 # With BM_SANITIZE=thread (or address), the engine and its runner are built under that sanitizer.
 #
 # Generated code (the op table, from every op.json) goes to the build folder, never into git. The
@@ -286,6 +287,13 @@ if(BM_ENGINE_FUZZ)
   target_link_libraries(bm-fuzz-jsonpath PRIVATE bm_engine_core)
   if(NOT MSVC)
     target_link_options(bm-fuzz-jsonpath PRIVATE -fsanitize=fuzzer)
+  endif()
+  # A repeating node in the evaluator (tests/fuzz_repeat.cpp, task 123): an op, its mode, an input
+  add_executable(bm-fuzz-repeat tests/fuzz_repeat.cpp)
+  bm_settings(bm-fuzz-repeat)
+  target_link_libraries(bm-fuzz-repeat PRIVATE bm_engine)
+  if(NOT MSVC)
+    target_link_options(bm-fuzz-repeat PRIVATE -fsanitize=fuzzer)
   endif()
   foreach(id IN LISTS BM_OP_IDS)
     string(REGEX REPLACE "[.-]" "_" name "${id}")
