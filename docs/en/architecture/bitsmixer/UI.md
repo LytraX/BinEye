@@ -318,6 +318,13 @@ op-specific. Top to bottom:
   `visibleWhen` hides a row. A parameter with a `port` has a hollow dot at the row's left edge
   (the library's `hollow`); wired, the dot fills and the control shows the wired value, disabled
   (a bytes parameter shows the source's first bytes and its size).
+- **What's wired in** (task 120 fix 2): the input rows' sizes and a wired parameter's value are
+  read from the wire's source result, `wiredSource` in `stores/ports.ts`
+  (`features/nodes/use-wired-source.ts`): a Tree view's pin is its hidden op's result
+  (`<tree>~pin~<pin>`), any other node its own. They had read the source node's id, so a Key wired
+  from a pin showed `empty` and a red `0 B`, and an input wired from one showed no size. A wired
+  `text` shows its UTF-8 bytes (what goes in) and their size, in hex. A pin with no value shows its
+  state instead ("the pin finds nothing"), never a stale value.
 - **The result strip** (`features/nodes/result-strip.tsx`), the output's port anchored to the
   middle of its right edge. It has 10 px above and below its text (42 px at least, task 116 fix 2),
   so the port stands 22 px above the node's bottom edge, clear of the corner and of a resizable
@@ -618,7 +625,8 @@ bar with the value's size and three icon buttons, *Go to offset* (it opens the e
 (live on the element, written to the sheet on release).
 
 **It looks like a view, never a field** (fix 1, after the user took a monitor for an input): its
-header is dark slate with light text and an eye before the title ("Hex view"), its bar has no text
+header is dark slate with light text and its icon before the title ("Hex view"; an eye until task
+120 fix 2 gave each monitor its own), its bar has no text
 field (Go to is a popper), its keyboard focus is a quiet frame rather than an input's amber, and
 the bytes sit on the view's own darker ground (`tools.bitsmixer.hex.view`).
 
@@ -781,7 +789,7 @@ value: it reads the record's layout through ordinary windows (ENGINE.md, "Record
 - **A new value** (an edit upstream): the old rows stay as a stale layer until the new trailer and
   the rows' items are read, or 1 s (as the hex monitor's, 116 fix 2: no blank frame). What was open
   is opened again by position (`use-open-tree.ts`): the same shape opens the same rows.
-- **The polish of the other monitors:** the dark monitor header with the eye glyph, the bar with
+- **The polish of the other monitors:** the dark monitor header with the monitor's icon, the bar with
   the size and the values' count, the corner resize (at least 340 × 200), the input port anchored
   to the bar.
 - **Proved in Chrome Beta** at 100 % and 200 % (task 120's evidence): the user's case (Base64 of a
@@ -938,6 +946,13 @@ dropped on the sheet; Enter in the search adds the first match. The inputs (the 
 monitors come first, each in a group of its own with its own colour: the inputs light
 (`categories.input`), the monitors the dark slate of their headers with a light outline. Tree
 view's entry says under its title "Wire it after Parse JSON".
+
+**Each monitor has its own icon** (task 120 fix 2; `features/nodes/monitor-icon.tsx`), so they can
+be told apart at a glance: Hex view a grid of cells (`LuGrid3X3`), Text view lines of text
+(`LuAlignLeft`), Tree view a branching tree (`LuListTree`), one set of Lucide's outline icons. In
+the picker each is in place of the monitor's colour bar, in the monitors' outline colour, taking the
+bar's room so the titles stay aligned with the ops'; in the monitor's title bar it is in place of
+the eye, with the view-only words still on its hover. The inputs and the ops keep their bars.
 
 **The list scrolls inside the window** at every height (task 120 fix 1): the column's flex chain
 has `min-height: 0` down to the list (the sheet tabs' root, `ui/sheet-tabs`, didn't, and grew to the
