@@ -67,8 +67,10 @@ describe('the Query node (task 121)', () => {
     s.edges.push({ from: { node: 'p', port: 'out' }, to: { node: 't2', port: 'in' } });
     expect(treeSource(s, 't2')).toEqual({ node: 'p', port: 'out' });
     expect(queryTarget({ ...s, zStack: ['t2', 'q'] }, 't2')).toBe('q');
+    // The Tree view right-clicked comes to the front: the node before it counts
+    expect(queryTarget({ ...s, zStack: ['q', 't2'] }, 't2')).toBe('q');
     // The front node is another one, or a Query of another record
-    expect(queryTarget({ ...s, zStack: ['q', 't2'] }, 't2')).toBeNull();
+    expect(queryTarget({ ...s, zStack: ['q', 'p', 't2'] }, 't2')).toBeNull();
     expect(queryTarget({ ...s, zStack: ['q2'] }, 't2')).toBeNull();
   });
 

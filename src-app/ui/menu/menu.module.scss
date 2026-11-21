@@ -56,6 +56,11 @@
   &.noShortcuts {
     max-width: 400px;
   }
+  // A menu whose items carry a detail column (BitsMixer's Query entries, task 121): room for the
+  // label and the detail on one line
+  &:has(.withDetail) {
+    max-width: 720px;
+  }
 }
 
 .dropdown {
@@ -91,11 +96,18 @@
     min-width: 0;
   }
 
+  // An item with a detail: its label on one line, the detail taking the rest of the row
+  &.withDetail > span:first-of-type {
+    flex: none;
+    white-space: nowrap;
+  }
+
   // A second column (MenuItem's `detail`): quiet, at the right, cut with an ellipsis
   > .menuItemDetail {
     flex: 0 1 auto;
     margin-left: auto;
-    max-width: 320px;
+    padding-left: 16px;
+    max-width: 440px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;

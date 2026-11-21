@@ -119,8 +119,8 @@ export function MenuItem({
   return (
     <div
       className={`${styles.menuItem} ${symbol !== undefined ? styles.withSymbol : ''} ${
-        disabled ? styles.disabled : ''
-      }`}
+        detail !== undefined ? styles.withDetail : ''
+      } ${disabled ? styles.disabled : ''}`}
       onClick={handleClick}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}

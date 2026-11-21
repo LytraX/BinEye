@@ -172,8 +172,8 @@ export default {
     query: {
       label: 'Query',
       hint: 'A JSONPath (RFC 9535) that finds values in the tree, such as $.items[*].name. Typed live: the count follows; a mistake is underlined where it is',
-      matches_one: '{{count}} match',
-      matches_other: '{{count}} matches',
+      matches_one: '{{n}} match',
+      matches_other: '{{n}} matches',
       lastValid: 'the last valid query’s',
       examples: {
         button: 'Examples',
@@ -237,7 +237,7 @@ export default {
       // A row's menu: queries made from the row (task 121), into a Query node
       query: {
         new: 'Query: a new Query node',
-        into: 'Query: into {{node}}, the front node',
+        into: 'Query: into {{node}}, the one you used last',
         value: 'This value',
         like: 'All like this, every item of {{array}}',
         likeAll: 'All like this, every item of every array',

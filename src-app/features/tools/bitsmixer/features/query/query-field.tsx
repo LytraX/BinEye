@@ -48,7 +48,10 @@ export const useQueryFieldFocus = create<{
 export function countText(t: (k: string, o?: Record<string, unknown>) => string, c: QueryCount) {
   switch (c.state) {
     case 'value':
-      return t('tools.bitsmixer.nodes.query.matches', { count: c.count });
+      return t('tools.bitsmixer.nodes.query.matches', {
+        count: c.count,
+        n: c.count.toLocaleString('en-US'),
+      });
     case 'running':
       return '…';
     default:
@@ -160,7 +163,10 @@ export function QueryField({ nodeId, value, wiredText, active }: QueryFieldProps
         data-bm-query-count={count.state === 'value' ? String(count.count) : 'running'}
       >
         {count.state === 'running' && count.last !== null
-          ? t('tools.bitsmixer.nodes.query.matches', { count: count.last })
+          ? t('tools.bitsmixer.nodes.query.matches', {
+              count: count.last,
+              n: count.last.toLocaleString('en-US'),
+            })
           : countText(t as never, count)}
         {count.state === 'running' && count.last !== null && ' …'}
         {invalid && (

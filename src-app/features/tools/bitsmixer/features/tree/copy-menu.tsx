@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next';
 import { ContextMenu } from '@ui/menu';
 import { MenuHeader } from '@ui/menu/menu-header';
 import type { CopyWhat } from './copy';
+import styles from './tree-view.module.scss';
 
 /** An entry of the menu's Query group (task 121): its words, its expression and count, its action */
 export interface QueryEntry {
@@ -20,6 +21,18 @@ export interface QueryEntry {
 export interface CopyMenuAt {
   x: number;
   y: number;
+}
+
+/**
+ * The Query group's title, in line with the items' text (a component: the menu hands its items
+ * props of its own, which a DOM element mustn't get)
+ */
+function QueryHeader({ title }: { title: string }) {
+  return (
+    <div className={styles.queryHeader}>
+      <MenuHeader title={title} />
+    </div>
+  );
 }
 
 /** A point the menu opens at (Popper takes a virtual element) */
@@ -78,7 +91,7 @@ export function CopyMenu({
       <ContextMenu.Divider />
       {item('path')}
       {queries && queries.length > 0 && <ContextMenu.Divider />}
-      {queries && queries.length > 0 && <MenuHeader title={queryTitle ?? ''} />}
+      {queries && queries.length > 0 && <QueryHeader title={queryTitle ?? ''} />}
       {(queries ?? []).map(q => (
         <ContextMenu.Item key={q.label} label={q.label} detail={q.detail} onAction={q.onPick} />
       ))}

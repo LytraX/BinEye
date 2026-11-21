@@ -832,6 +832,7 @@ private:
 
     // A descendant segment's place: the node, its selectors' place, its next child
     struct Frame {
+        Frame(const Node& node, const record::Item& item) : n(node), it(item) {}
         Node n;
         record::Item it;
         size_t si = 0;
@@ -873,7 +874,7 @@ private:
                 if (ni_ >= cur_.size()) return true;
                 if (yieldNow()) return false;
                 const Node n = cur_[ni_];
-                stack_.push_back(Frame{n, r_.item(n.item)});
+                stack_.emplace_back(n, r_.item(n.item));
                 frameStarted_ = true;
             }
             if (stack_.size() > record::kMaxWalkDepth) tooMany();
@@ -890,7 +891,7 @@ private:
                 record::Item c = r_.item(uint64_t{f.it.first} + k);
                 if (c.container()) {
                     Node child{uint64_t{f.it.first} + k, childPath(f.n, c, k)};
-                    stack_.push_back(Frame{child, c}); // f is gone from here
+                    stack_.emplace_back(child, c); // f is gone from here
                     pushed = true;
                     break;
                 }

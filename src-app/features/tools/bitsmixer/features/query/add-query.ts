@@ -1,8 +1,9 @@
 /**
  * A query made from the tree (task 121 part 3; UI.md, "Queries from the tree"): a Query node wired
  * from the record a Tree monitor shows, its expression set, its field focused with the text
- * selected. When the sheet's frontmost node (the one last clicked or dragged: BitsMixer has no
- * selection of its own) is a Query already wired from that record, it gets the expression instead.
+ * selected. When the sheet's frontmost node besides the Tree view (the one last clicked or dragged
+ * before it: BitsMixer has no selection of its own) is a Query already wired from that record, it
+ * gets the expression instead.
  */
 import type { NodeCanvasEngine } from '@features/node-canvas/engine/node-canvas-engine';
 import type { PortRef } from '@features/node-canvas/graph/edges';
@@ -22,15 +23,17 @@ export function treeSource(s: Pick<SheetState, 'edges'>, tree: string): PortRef 
 }
 
 /**
- * The Query node a query from this Tree monitor goes into: the frontmost node when it's a Query
- * wired from the same record; null: a new one
+ * The Query node a query from this Tree monitor goes into: the frontmost node besides the Tree
+ * view, when it's a Query wired from the same record; null: a new one
  */
 export function queryTarget(
   s: Pick<SheetState, 'edges' | 'nodes' | 'zStack'>,
   tree: string
 ): string | null {
   const from = treeSource(s, tree);
-  const front = s.zStack[s.zStack.length - 1];
+  // The Tree view itself comes to the front as it's right-clicked: the node before it counts
+  const others = s.zStack.filter(id => id !== tree);
+  const front = others[others.length - 1];
   const node = s.nodes.find(n => n.id === front);
   if (!from || node?.kind !== 'op' || node.op !== QUERY_OP) return null;
   const into = s.edges.find(e => e.to.node === node.id && e.to.port === 'in');

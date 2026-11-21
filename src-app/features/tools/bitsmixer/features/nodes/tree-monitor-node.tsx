@@ -281,7 +281,10 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
     const c = probeCounts[k];
     const count =
       c.state === 'value'
-        ? t('tools.bitsmixer.nodes.query.matches', { count: c.count })
+        ? t('tools.bitsmixer.nodes.query.matches', {
+            count: c.count,
+            n: c.count.toLocaleString('en-US'),
+          })
         : c.state === 'error'
           ? t('tools.bitsmixer.nodes.tree.query.error')
           : '…';
