@@ -3,9 +3,10 @@
  * app's `ContextMenu`, as the Tree view's copy menu opens it. Its items:
  * - *Bypass* or *Turn on* (bitsmixer-nodes.md 2.10), greyed with the reason when the op can't be
  *   bypassed; on a node of a selection of several, it toggles the selection;
- * - *Repeat…* (task 123): repeat on, and its popover by the node (repeat-popover.tsx); greyed with
- *   the reason when the op can't repeat. On a selection, the nodes that can repeat get it, and a
- *   quiet notice counts the others. No shortcut: the popover's choices need it open anyway.
+ * - *Repeat…* (task 123): its popover by the node (repeat-popover.tsx), a draft that changes
+ *   nothing until its *Repeat* or *Apply* (fix 1); greyed with the reason when the op can't repeat.
+ *   On a selection, the draft goes to the nodes that can repeat, and a quiet notice counts the
+ *   others. No shortcut: the popover's choices need it open anyway.
  */
 import { useTranslation } from 'react-i18next';
 import { ContextMenu } from '@ui/menu';
@@ -13,7 +14,7 @@ import { bypassReason, repeatReason, specOf } from '@/bitsmixer/engine/ops';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { bypassToggle, canBypass } from '@/bitsmixer/stores/bypass';
 import { canRepeat, repeatApply } from '@/bitsmixer/stores/repeat';
-import { BYPASS_KEYS, toggleBypassOf, useBypassNotice } from './bypass-toggle';
+import { BYPASS_KEYS, toggleBypassOf } from './bypass-toggle';
 
 export interface NodeMenuAt {
   /** The More button, or a point (a right-click) */
@@ -47,8 +48,8 @@ export function NodeMenu({
   nodeId: string;
   at: NodeMenuAt | null;
   onClose: () => void;
-  /** Repeat was turned on for these nodes: open its popover by this node */
-  onRepeat?: (ids: string[]) => void;
+  /** *Repeat…* for these nodes (and that many skipped): open its popover by this node */
+  onRepeat?: (ids: string[], skipped: number) => void;
 }) {
   const { t } = useTranslation();
   const node = useSheetStore(s => s.nodes.find(n => n.id === nodeId));
@@ -122,11 +123,9 @@ export function NodeMenu({
         disabled={repeat.disabled}
         {...(repeat.detail !== undefined ? { detail: repeat.detail } : {})}
         onAction={() => {
-          // On with the defaults; a node that repeats already keeps its mode
-          useSheetStore.getState().setRepeat(repeat.ids, {});
-          if (repeat.skipped > 0) useBypassNotice.getState().show(repeat.skipped, 'repeat');
+          // The popover only: nothing changes until its Repeat or Apply (task 123 fix 1)
           onClose();
-          onRepeat?.(repeat.ids);
+          onRepeat?.(repeat.ids, repeat.skipped);
         }}
       />
     </ContextMenu>

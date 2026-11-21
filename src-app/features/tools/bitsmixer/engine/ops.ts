@@ -145,6 +145,10 @@ export function errorText(error: BmErrorInfo, opId?: string): string {
   if (error.key === 'engine.errors.repeatNoPair' && spec) {
     return i18n.t('tools.bitsmixer.repeat.broken', { reason: repeatReason(spec) ?? '' });
   }
+  // Until it fails, on an op that never fails (task 123 fix 1): a document's
+  if (error.key === 'engine.errors.repeatNeverFails' && spec) {
+    return i18n.t('tools.bitsmixer.repeat.neverFailsBroken', { op: opTitle(spec.id) });
+  }
   if (spec && typeof values.name === 'string') {
     const name = values.name;
     if (spec.params.some(p => p.id === name)) values.name = opText(spec.id, `params.${name}.label`);

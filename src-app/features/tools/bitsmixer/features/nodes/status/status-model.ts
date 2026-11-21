@@ -164,6 +164,7 @@ export function statusStates(f: StatusFacts): StatusState[] {
     if (error.key === 'engine.errors.bypassNoPair') return states;
     // Repeated by a document without a pair (task 123): the same
     if (error.key === 'engine.errors.repeatNoPair') return states;
+    if (error.key === 'engine.errors.repeatNeverFails') return states;
   }
 
   for (const draft of f.drafts ?? []) states.push({ kind: 'draft', draft });
@@ -172,7 +173,7 @@ export function statusStates(f: StatusFacts): StatusState[] {
 
   const cut = s?.cut ?? f.result?.cut;
   // A repeat stopped at its pass limit (2.7's limit error): the last pass kept, Run with 10×
-  if (cut?.limit === 'passes')
+  if (cut?.limit === 'passes' || cut?.limit === 'passSize')
     states.push({ kind: 'limitError', cut, ...(repeat ? { repeat } : {}) });
   else if (cut) states.push({ kind: 'cut', cut });
 
@@ -208,12 +209,19 @@ export function offersTurnOn(state: StatusState): boolean {
  * engine's repeatNoPair)
  */
 export function offersRepeatOff(state: StatusState): boolean {
-  return state.kind === 'inputError' && state.error?.key === 'engine.errors.repeatNoPair';
+  return (
+    state.kind === 'inputError' &&
+    (state.error?.key === 'engine.errors.repeatNoPair' ||
+      state.error?.key === 'engine.errors.repeatNeverFails')
+  );
 }
 
 /** The state's line offers *Run with 10×* (2.7): a repeat stopped at its pass limit */
 export function offersRaise(state: StatusState): boolean {
-  return state.kind === 'limitError' && state.cut?.limit === 'passes';
+  return (
+    state.kind === 'limitError' &&
+    (state.cut?.limit === 'passes' || state.cut?.limit === 'passSize')
+  );
 }
 
 /**

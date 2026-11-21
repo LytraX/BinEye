@@ -27,7 +27,7 @@ import { useParamDrafts } from '@/bitsmixer/stores/param-drafts';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { missingInput } from '@/bitsmixer/stores/ports';
 import { passingPair } from '@/bitsmixer/stores/bypass';
-import { REPEAT_MAX_LIMIT, repeating } from '@/bitsmixer/stores/repeat';
+import { REPEAT_MAX_LIMIT, REPEAT_SIZE_LIMIT, repeating } from '@/bitsmixer/stores/repeat';
 import type { BmRepeatFacts } from '@shared/bitsmixer/client/types';
 import { alphabetName } from '@shared/bitsmixer/alphabet';
 import { formatSize } from '@/bitsmixer/utils/format';
@@ -238,6 +238,15 @@ export function stateLine(
       if (state.cut?.limit === 'passes') {
         return t('tools.bitsmixer.repeat.limit', { max: Number(state.cut.value).toLocaleString() });
       }
+      if (state.cut?.limit === 'passSize') {
+        // The size limit (task 123 fix 1): the pass that would pass it, and the last kept
+        const r = state.repeat;
+        return t('tools.bitsmixer.repeat.sizeLimit', {
+          size: formatSize(Number(state.cut.value)),
+          pass: r?.passes ?? '',
+          last: r?.last ?? '',
+        });
+      }
       return state.error ? errorText({ ...state.error, node: nodeId }, opId) : '';
     case 'repeat':
       return state.repeat ? stopLine(t, state.repeat, nodeId, opId) : '';
@@ -298,7 +307,8 @@ function stopLine(
     case 'error':
       return t('tools.bitsmixer.repeat.stop.error', { pass, error });
     case 'max':
-      // The pass limit's own line says it (limitError)
+    case 'size':
+      // The limit's own line says it (limitError)
       return '';
     default:
       return t('tools.bitsmixer.repeat.stop.other', { last });
@@ -514,8 +524,13 @@ function NodeStatusComponent({ nodeId, opId, title }: NodeStatusProps) {
                       className={styles.action}
                       data-bm-repeat-raise={nodeId}
                       onClick={() => {
-                        const max = Math.min(REPEAT_MAX_LIMIT, mode.max * 10);
-                        useSheetStore.getState().setRepeat([nodeId], { max });
+                        if (state.cut?.limit === 'passSize') {
+                          const size = Math.min(REPEAT_SIZE_LIMIT, Number(state.cut.value) * 10);
+                          useSheetStore.getState().setRepeat([nodeId], { maxSize: size });
+                        } else {
+                          const max = Math.min(REPEAT_MAX_LIMIT, mode.max * 10);
+                          useSheetStore.getState().setRepeat([nodeId], { max });
+                        }
                         setOpen(false);
                       }}
                     >

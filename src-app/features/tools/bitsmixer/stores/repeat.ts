@@ -4,7 +4,7 @@
  * engine's rule (`repeatPair`, op-spec.ts, the same as op_spec.h): bypass's pair, on a pure op.
  * Pure.
  */
-import { isBypassPair, repeatPair, type NoRepeat } from '@shared/bitsmixer/op-spec';
+import { isBypassPair, repeatPair, type NoRepeat, type OpSpec } from '@shared/bitsmixer/op-spec';
 import type { BmRepeat, BmRepeatFacts } from '@shared/bitsmixer/client/types';
 import { specOf } from '@/bitsmixer/engine/ops';
 import type { BmUiNode, OpNode, RepeatMode } from './types';
@@ -20,6 +20,23 @@ export const DEFAULT_REPEAT: RepeatMode = {
   text: false,
   pass: 'last',
 };
+
+/** The largest size limit a document may ask for (the engine's kRepeatSizeLimit, 2^50) */
+export const REPEAT_SIZE_LIMIT = 2 ** 50;
+
+/**
+ * The mode *Repeat…* starts from (task 123 fix 1): until it fails on an op some inputs fail (a
+ * decoder), else N times with N = 2 (an encoder never fails, so it would run to its limit)
+ */
+export function defaultRepeat(spec: OpSpec | undefined): RepeatMode {
+  if (!spec || spec.failsOnInput) return DEFAULT_REPEAT;
+  return { ...DEFAULT_REPEAT, until: 'count', max: 2 };
+}
+
+/** *Until it fails* is offered: the op fails on some inputs (`failsOnInput`) */
+export function untilFailsOffered(spec: OpSpec | undefined): boolean {
+  return !spec || spec.failsOnInput;
+}
 
 /** Why the node's op can't repeat; null when it can, or for a node that isn't an op */
 export function noRepeatOf(node: BmUiNode | undefined): NoRepeat | null {
@@ -57,12 +74,24 @@ export function readRepeat(raw: unknown): RepeatMode | undefined {
     max: count(r.max) ?? REPEAT_MAX,
     text: r.text === true,
     pass: r.pass === 'last' ? 'last' : (count(r.pass) ?? 'last'),
+    ...(typeof r.maxSize === 'number' &&
+    Number.isInteger(r.maxSize) &&
+    r.maxSize >= 1 &&
+    r.maxSize <= REPEAT_SIZE_LIMIT
+      ? { maxSize: r.maxSize }
+      : {}),
   };
 }
 
 /** The engine's form of a mode (graph_form.h): every field, as the manifest writes it too */
 export function engineRepeat(m: RepeatMode): BmRepeat {
-  return { until: m.until, max: m.max, text: m.text, pass: m.pass };
+  return {
+    until: m.until,
+    max: m.max,
+    text: m.text,
+    pass: m.pass,
+    ...(m.maxSize !== undefined ? { maxSize: m.maxSize } : {}),
+  };
 }
 
 /** What applying repeat to a set of nodes does: the ones changed, and those skipped */

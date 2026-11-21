@@ -50,6 +50,8 @@ export interface BmRepeat {
   text?: boolean;
   /** The pass the node gives: "last", or a number from 1 */
   pass?: 'last' | number;
+  /** The largest pass kept, in bytes (task 123 fix 1); absent: 64 MiB or 4 times the input */
+  maxSize?: number;
 }
 
 /** A repeating node's run, as the engine tells it (its status, and a request's completion) */

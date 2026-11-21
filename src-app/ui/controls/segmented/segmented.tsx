@@ -9,6 +9,11 @@ export interface SegmentedOption<V extends string> {
   label: string;
   /** A longer text, shown on hover (the option's full name when the label is short) */
   hint?: string;
+  /**
+   * Not offered (task 123 fix 1): drawn faded, not chosen by a click or the arrow keys; its hint
+   * says why. Not a disabled button, so the hint still shows on hover
+   */
+  off?: boolean;
 }
 
 export interface SegmentedProps<V extends string> {
@@ -40,7 +45,8 @@ export function Segmented<V extends string>({
   onChange,
 }: SegmentedProps<V>) {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
-  const values = options.map(o => o.value);
+  // The arrow keys move between the options offered
+  const values = options.filter(o => !o.off || o.value === value).map(o => o.value);
 
   const onKeyDown = (e: React.KeyboardEvent) => {
     const delta =
@@ -64,21 +70,22 @@ export function Segmented<V extends string>({
       className={cc([styles.root, disabled && styles.disabled])}
       onKeyDown={onKeyDown}
     >
-      {options.map((o, i) => {
+      {options.map(o => {
         const selected = o.value === value;
         return (
           <button
             key={o.value}
             ref={el => {
-              refs.current[i] = el;
+              refs.current[values.indexOf(o.value)] = el;
             }}
             type="button"
             role="radio"
             aria-checked={selected}
+            aria-disabled={o.off || undefined}
             tabIndex={selected ? 0 : -1}
             disabled={disabled}
-            className={cc([styles.segment, selected && styles.selected])}
-            onClick={() => !selected && onChange(o.value)}
+            className={cc([styles.segment, selected && styles.selected, o.off && styles.off])}
+            onClick={() => !selected && !o.off && onChange(o.value)}
           >
             {o.label}
             {o.hint && <HoverHint hint={() => o.hint ?? null} />}

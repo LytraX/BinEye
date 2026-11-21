@@ -350,6 +350,16 @@ export default {
       other: 'Stopped after {{last}} passes',
     },
     limit: 'Stopped at {{max}} passes, this node’s limit: it gives the last of them',
+    sizeLimit:
+      'Pass {{pass}} would be over {{size}}, this node’s size limit, so pass {{last}} is the last',
+    // Task 123 fix 1: until it fails, only on an op that can fail
+    neverFails: '{{op}} accepts any input, so it never fails',
+    failsWith: 'Again until a pass gives an error. {{param}} decides which inputs fail',
+    neverFailsBroken:
+      'Repeats until it fails, but {{op}} accepts any input, so it never fails: it gives no value until repeat is changed',
+    // The popover's buttons: its choices are a draft until one is pressed
+    apply: 'Apply',
+    start: 'Repeat',
     raise: 'Run with 10×',
     pass: 'Pass {{n}}',
     notUsed: 'not used',

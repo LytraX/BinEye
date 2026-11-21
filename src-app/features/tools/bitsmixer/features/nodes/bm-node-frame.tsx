@@ -90,7 +90,7 @@ export function BmNodeFrame({
   const selected = useSheetStore(s => s.selected.includes(node.id));
   const [menuAt, setMenuAt] = useState<NodeMenuAt | null>(null);
   // The Repeat popover (task 123): the nodes it changes, by this node's header
-  const [repeatFor, setRepeatFor] = useState<string[] | null>(null);
+  const [repeatFor, setRepeatFor] = useState<{ ids: string[]; skipped: number } | null>(null);
   const headerRef = useRef<HTMLDivElement>(null);
   return (
     <NodeShell
@@ -146,13 +146,14 @@ export function BmNodeFrame({
           nodeId={node.id}
           at={menuAt}
           onClose={() => setMenuAt(null)}
-          onRepeat={ids => setRepeatFor(ids.includes(node.id) ? ids : null)}
+          onRepeat={(ids, skipped) => setRepeatFor(ids.includes(node.id) ? { ids, skipped } : null)}
         />
       )}
       {repeatFor && (
         <RepeatPopover
           nodeId={node.id}
-          ids={repeatFor}
+          ids={repeatFor.ids}
+          skipped={repeatFor.skipped}
           anchorEl={(headerRef.current?.firstElementChild as HTMLElement | null) ?? null}
           onClose={() => setRepeatFor(null)}
         />

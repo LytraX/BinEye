@@ -301,3 +301,42 @@ describe('the popover’s Max', () => {
       expect(maxProblem(bad, 'no')).toBe('no');
   });
 });
+
+// Task 123 fix 1: the size limit, kept in the mode; until it fails on an op that never fails
+describe('the size limit and an op that never fails', () => {
+  const base = { nodeId: 'n1', host: 'desktop' as const, multiThreaded: true, spilledBytes: 0 };
+
+  it('reads and writes maxSize; a wrong one is the default', () => {
+    expect(readRepeat({ maxSize: 1000 })).toEqual({ ...DEFAULT_REPEAT, maxSize: 1000 });
+    expect(readRepeat({ maxSize: 0 })).toEqual(DEFAULT_REPEAT);
+    expect(readRepeat({ maxSize: 'big' })).toEqual(DEFAULT_REPEAT);
+  });
+
+  it('the size limit is a limit error with Run with 10×', () => {
+    const states = statusStates({
+      ...base,
+      spec: specOf('encode.base64.encode'),
+      status: {
+        state: 'cut',
+        cut: { limit: 'passSize', value: '67108864' },
+        repeat: { passes: 58, last: 57, output: 57, stop: 'size', list: [] },
+      },
+      repeats: true,
+    });
+    expect(states.map(s => s.kind)).toEqual(['limitError', 'repeat']);
+    expect(offersRaise(states[0])).toBe(true);
+  });
+
+  it('a document’s until it fails on an encoder: its error, with Turn off', () => {
+    const states = statusStates({
+      ...base,
+      spec: specOf('encode.base64.encode'),
+      status: {
+        state: 'error',
+        error: { key: 'engine.errors.repeatNeverFails', values: {}, node: 'n1' },
+      },
+    });
+    expect(states.map(s => s.kind)).toEqual(['inputError']);
+    expect(offersRepeatOff(states[0])).toBe(true);
+  });
+});

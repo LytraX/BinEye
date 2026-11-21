@@ -52,6 +52,11 @@ export interface RepeatMode {
   text: boolean;
   /** The pass the node gives: the last, or a number from 1 (stepping back without rewiring) */
   pass: 'last' | number;
+  /**
+   * The largest pass kept, in bytes (task 123 fix 1); absent: the engine's default, the larger of
+   * 64 MiB and 4 times pass 1's input. *Run with 10×* at the size limit sets it
+   */
+  maxSize?: number;
 }
 
 export interface FileNode {

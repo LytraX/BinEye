@@ -61,3 +61,33 @@
     background-color: var(--menu-bg-hover);
   }
 }
+
+// Remove at the left, Repeat or Apply at the right (task 123 fix 1)
+.buttons {
+  display: flex;
+  align-items: center;
+  margin-top: 4px;
+  gap: 8px;
+}
+
+.apply {
+  appearance: none;
+  margin-inline-start: auto;
+  border: 1px solid var(--joy-palette-primary-400);
+  border-radius: var(--joy-radius-sm);
+  background-color: var(--joy-palette-primary-500);
+  color: var(--joy-palette-common-white);
+  font: inherit;
+  font-size: 12px;
+  padding: 2px 12px;
+  cursor: pointer;
+  &:hover:not(:disabled) {
+    background-color: var(--joy-palette-primary-400);
+  }
+  &:disabled {
+    background-color: transparent;
+    border-color: var(--joy-palette-divider);
+    color: var(--joy-palette-text-tertiary);
+    cursor: default;
+  }
+}
