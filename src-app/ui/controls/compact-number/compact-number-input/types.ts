@@ -49,6 +49,13 @@ export interface CompactNumberInputProps {
    * invalid edit is. Words never sets it
    */
   invalid?: boolean;
+  /**
+   * Spin (task 123 fix 3; off when absent, so every other input is as it was): Up/Down while it's
+   * typed (Shift: `bigStep`, 8 when not given) and the wheel while it has the focus; nothing is
+   * drawn. A step is clamped to `min..max` and sent at once. For an integer with fixed `bits` and
+   * `signed` (the Bit Range Selector's start and length)
+   */
+  spin?: { min: number; max: number; step?: number; bigStep?: number };
   /** A width of its own, in px, instead of the one its bits give (a parameter's row) */
   fixedWidth?: number;
   onWidthWillChange?: (widthDelta: number) => void;

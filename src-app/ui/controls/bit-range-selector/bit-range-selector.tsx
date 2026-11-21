@@ -2,7 +2,7 @@ import React from 'react';
 import { Button, IconButton } from '@mui/joy';
 import { LuPlus as AddIcon, LuX as RemoveIcon } from 'react-icons/lu';
 import { useTranslation } from '@i18n';
-import type { BitRange } from '@shared/format/document';
+import { BIT_RANGE_MAX_END, type BitRange } from '@shared/format/document';
 import { CompactNumberInput } from '../compact-number/compact-number-input';
 import styles from './bit-range-selector.module.scss';
 
@@ -50,6 +50,9 @@ function RangeRow({ range, anchorRef, removeLabel, onChange, onRemove }: RangeRo
           showAnalysis={false}
           noWrap
           maxNonAutoWidth="100%"
+          // Spin (task 123 fix 3): Up/Down, Shift by 8, and the wheel while it's typed; within the
+          // limits the store clamps to (clampBitRange)
+          spin={{ min: 0, max: BIT_RANGE_MAX_END - 1, bigStep: 8 }}
           onChange={value => onChange(range.id, { start: Number(value) })}
         />
       </div>
@@ -63,6 +66,7 @@ function RangeRow({ range, anchorRef, removeLabel, onChange, onRemove }: RangeRo
           showAnalysis={false}
           noWrap
           maxNonAutoWidth="100%"
+          spin={{ min: 1, max: BIT_RANGE_MAX_END - range.start, bigStep: 8 }}
           onChange={value => onChange(range.id, { length: Number(value) })}
         />
       </div>

@@ -32,6 +32,7 @@ export function useCompactNumberInputHandler({
   colorValue,
   maxNonAutoWidth,
   fixedWidth,
+  spin,
   onChange,
   onWidthWillChange,
 }: CompactNumberInputProps) {
@@ -444,8 +445,51 @@ export function useCompactNumberInputHandler({
     }
   }, [type, propBits, propSigned, base, bits, signed, value, committedBits, committedSigned]);
 
+  /**
+   * A spin step (task 123 fix 3, `spin` only): from the number typed (or the value while the text
+   * isn't one), clamped, sent at once; while typing, the text becomes it and the editing goes on.
+   * False when it was at its bound already
+   */
+  const stepBy = useCallback(
+    (delta: number): boolean => {
+      if (!spin || locked || type !== 'integer') return false;
+      let from = Number(maskedIntValue);
+      if (isEditing) {
+        const typed = validateMultibaseNumber(value, {
+          base,
+          bits,
+          signed: signed ? 'signed' : 'unsigned',
+        });
+        if (typed.value !== undefined) from = Number(typed.value);
+      }
+      from = Math.min(spin.max, Math.max(spin.min, from));
+      const next = Math.min(spin.max, Math.max(spin.min, from + delta));
+      if (next === from && !(isEditing && !isValid)) return false;
+      const big = BigInt(next);
+      if (isEditing) {
+        const text = printToBase({ value: big, base, signed, bits });
+        setValue(text);
+        setLastValidValue(text);
+        setIsValid(true);
+      }
+      onChangeRef.current?.(big & ((1n << BigInt(bits)) - 1n), {
+        signed,
+        bits,
+        source: 'text',
+      });
+      return next !== from;
+    },
+    [spin, locked, type, maskedIntValue, isEditing, isValid, value, base, bits, signed]
+  );
+
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+      if (spin && (e.key === 'ArrowUp' || e.key === 'ArrowDown') && !e.altKey && !e.ctrlKey) {
+        e.preventDefault();
+        const size = e.shiftKey ? (spin.bigStep ?? 8) : (spin.step ?? 1);
+        stepBy(e.key === 'ArrowUp' ? size : -size);
+        return;
+      }
       if (e.key === 'Enter') {
         e.preventDefault();
         handleCommit();
@@ -456,7 +500,7 @@ export function useCompactNumberInputHandler({
         setIsValid(true);
       }
     },
-    [handleCommit, lastValidValue]
+    [handleCommit, lastValidValue, spin, stepBy]
   );
 
   const handleBlur = useCallback(() => {
@@ -521,5 +565,6 @@ export function useCompactNumberInputHandler({
     handleBlur,
     handleBitToggle,
     handleClipboardCopy,
+    stepBy,
   };
 }

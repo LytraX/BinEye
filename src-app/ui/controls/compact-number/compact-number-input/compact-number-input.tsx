@@ -1,4 +1,4 @@
-import { memo, useCallback } from 'react';
+import { memo, useCallback, useRef } from 'react';
 import cc from 'classcat';
 import { TbClipboard as ClipboardIcon } from 'react-icons/tb';
 import { EdgeCorner, EdgePill, EdgeStrip, edgeClasses } from '../../edge-frame/edge-frame';
@@ -7,6 +7,7 @@ import { CompactBits } from '../shared/compact-bits';
 import { CompactNumberColorView } from '../shared/compact-number-color-view';
 import { compactNumberLabels } from '../shared/utils';
 import { useCompactNumberInputHandler } from './use-compact-number-input-handler';
+import { useSpinWheel } from './compact-spin';
 import { type CompactNumberInputProps } from './types';
 
 function CompactNumberInputComponent({
@@ -48,7 +49,26 @@ function CompactNumberInputComponent({
     handleBlur,
     handleBitToggle,
     handleClipboardCopy,
+    stepBy,
   } = useCompactNumberInputHandler(props);
+
+  // Spin (task 123 fix 3; off without `spin`): the wheel while typed (the keys are the handler's);
+  // nothing drawn
+  const { spin } = props;
+  const spinOn = !!spin && !locked && type === 'integer';
+  const ownRef = useRef<HTMLDivElement | null>(null);
+  const setContainer = useCallback(
+    (el: HTMLDivElement | null) => {
+      ownRef.current = el;
+      if (typeof containerRef === 'function') containerRef(el);
+      else if (containerRef)
+        (containerRef as React.MutableRefObject<HTMLDivElement | null>).current = el;
+    },
+    [containerRef]
+  );
+  useSpinWheel(ownRef, spinOn, (dir, big) =>
+    stepBy(dir * (big ? (spin?.bigStep ?? 8) : (spin?.step ?? 1)))
+  );
 
   const labels = compactNumberLabels({
     type,
@@ -70,7 +90,7 @@ function CompactNumberInputComponent({
 
   return (
     <div
-      ref={containerRef}
+      ref={setContainer}
       className={cc([styles.container, edgeClasses.cornerOnHover])}
       style={{
         width: styleWidth,
