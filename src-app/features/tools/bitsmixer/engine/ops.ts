@@ -125,3 +125,19 @@ export function errorKind(key: string): ErrorKind {
   if (/^engine\.errors\.(limit|outOfMemory)/.test(key)) return 'limit';
   return 'input';
 }
+
+/**
+ * The parsers: the ops that read bytes or text into a tree (a `record` out of an input that isn't
+ * one), named in Tree view's hover, so the list grows as parsers come (task 121)
+ */
+export function parserTitles(): string[] {
+  return allOps()
+    .filter(
+      spec =>
+        !spec.internal &&
+        spec.outputs.some(p => p.type === 'record') &&
+        spec.inputs.length > 0 &&
+        spec.inputs.every(p => p.type !== 'record')
+    )
+    .map(spec => opTitle(spec.id));
+}

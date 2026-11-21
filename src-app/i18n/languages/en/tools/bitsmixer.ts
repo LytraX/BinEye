@@ -171,13 +171,18 @@ export default {
     tree: {
       title: 'Tree view',
       description:
-        'Shows a parsed tree (Parse JSON’s) folded, a page at a time, and gives out the values you pin',
-      input: 'The tree to show (a record: Parse JSON’s output)',
+        'Shows a parsed tree (a parser’s output) folded, a page at a time, and gives out the values you pin',
+      input: 'The tree to show: a parser’s output (a record), such as Parse JSON’s',
       viewOnly: 'A view of the tree wired into it: pins give its values out, nothing changes it',
       items_one: '{{count}} value',
       items_other: '{{count}} values',
-      noInput: 'Wire a tree into it (Parse JSON’s output)',
-      pickerNote: 'Wire it after Parse JSON',
+      noInput: 'Wire a tree into it: a parser’s output, such as Parse JSON’s',
+      pickerNote: 'Wire it after a parser',
+      // The picker's hover: the parsers there are, named from the ops (it grows as parsers come)
+      pickerParsers_one:
+        'Wire it after a parser, which reads text into a tree. The parser: {{parsers}}',
+      pickerParsers_other:
+        'Wire it after a parser, which reads text into a tree. The parsers: {{parsers}}',
       notRecord: 'This value isn’t a tree',
       loading: 'Reading…',
       row: 'Loading…',
@@ -490,7 +495,7 @@ export default {
     // A dragged wire over a port it can't go into (task 120 fix 1): why, and what fits
     drop: {
       parseJson: '{{target}} takes parsed data: drop here to add Parse JSON between them',
-      tree: '{{target}} takes parsed data (Parse JSON’s output); this wire carries {{carries}}',
+      tree: '{{target}} takes parsed data (a parser’s output, such as Parse JSON’s); this wire carries {{carries}}',
       types: 'This takes {{takes}}; this wire carries {{carries}}',
       decode:
         'This takes text; this wire carries bytes. Put Decode text between them to choose the encoding',

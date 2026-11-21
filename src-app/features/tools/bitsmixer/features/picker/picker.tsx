@@ -11,7 +11,14 @@ import { useTranslation } from 'react-i18next';
 import { LuSearch, LuX } from 'react-icons/lu';
 import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context';
 import { FlexyScrollbar } from '@ui/flexy-scrollbar/flexy-scrollbar';
-import { allOps, CATEGORY_ORDER, opText, opTitle, type OpCategory } from '@/bitsmixer/engine/ops';
+import {
+  allOps,
+  CATEGORY_ORDER,
+  opText,
+  opTitle,
+  parserTitles,
+  type OpCategory,
+} from '@/bitsmixer/engine/ops';
 import { useSheetStore, type NewNode } from '@/bitsmixer/stores/sheet-store';
 import { categoryColor } from '@/bitsmixer/features/nodes/node-look';
 import { glyphOf } from '@/bitsmixer/features/nodes/op-node';
@@ -21,8 +28,10 @@ import { searchEntries, type PickerEntry } from './picker-search';
 import styles from './picker.module.scss';
 
 interface Entry extends PickerEntry {
-  /** A line under the title: how the entry is used (Tree view: after Parse JSON) */
+  /** A line under the title: how the entry is used (Tree view: after a parser) */
   note?: string;
+  /** The note's longer words, in the entry's hover (the note's own when not given) */
+  noteHint?: string;
   node: NewNode;
   group: Group;
   color: string;
@@ -38,6 +47,7 @@ const DRAG_THRESHOLD = 4;
 function useEntries(): Entry[] {
   const { t } = useTranslation();
   return useMemo(() => {
+    const parsers = parserTitles();
     const sources: Entry[] = [
       {
         key: 'file',
@@ -89,6 +99,10 @@ function useEntries(): Entry[] {
         aliases: ['monitor', 'view', 'tree', 'json', 'record', 'pin', 'select', 'path'],
         description: t('tools.bitsmixer.nodes.tree.description'),
         note: t('tools.bitsmixer.nodes.tree.pickerNote'),
+        noteHint: t('tools.bitsmixer.nodes.tree.pickerParsers', {
+          count: parsers.length,
+          parsers: parsers.join(', '),
+        }),
         node: { kind: 'monitor.tree' },
         group: 'monitors',
         color: categoryColor('monitor'),
@@ -247,7 +261,11 @@ export function Picker() {
                     key={entry.key}
                     role="listitem"
                     className={cc([styles.entry, group === 'monitors' && styles.monitorEntry])}
-                    title={[entry.description, entry.note, t('tools.bitsmixer.picker.addHint')]
+                    title={[
+                      entry.description,
+                      entry.noteHint ?? entry.note,
+                      t('tools.bitsmixer.picker.addHint'),
+                    ]
                       .filter(Boolean)
                       .join('\n')}
                     style={{ '--entry-color': entry.color } as React.CSSProperties}
