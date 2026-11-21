@@ -423,7 +423,7 @@ rule keeps them free of Words' code.
 | --- | --- |
 | `amount-stepper/` | `AmountStepper`: − and + around an amount, disabled while an input decides it |
 | `borderless-select/` | the `.select` style that blends a Joy `Select` into a node body |
-| `compact-number/` | `CompactNumberInput` / `CompactNumberView`: bases, width and sign chips, the bit strip, float lines (`shared/float-text.ts`, which Words' bits sheet shares) |
+| `compact-number/` | `CompactNumberInput` / `CompactNumberView`: bases, width and sign chips, the bit strip, float lines (`shared/float-text.ts`, which Words' bits sheet shares). The input's `spin` prop (task 123 fix 3, off by default; the Bit Range Selector's fields): Up/Down while typed, Shift by `bigStep`, and the wheel while it has the focus, clamped and taken at once; nothing drawn |
 | `bits-mapper/` | `BitsMapper`: a grid of bits to pick or show |
 | `bit-range-selector/` | `BitRangeSelector`: ranges of bits as offset and length |
 | `color-controls/` | `ColorCircle`, `ColorSlider`, `ColorView` |
