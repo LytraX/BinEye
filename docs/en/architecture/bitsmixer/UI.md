@@ -1104,7 +1104,17 @@ node's mode, like bypass, not a node with an inner chain: its parameters and wir
     fails, *It fails* is shown greyed (the control's `off` option) with its reason on hover: "Base64
     encode accepts any input, so it never fails". Where a parameter decides which inputs fail
     (`failsWith`), its hint says so: "Strict decides which inputs fail";
-  - *Max:* the pass limit, typed in an `EdgeField` (a whole number from 1 to 1,000,000);
+  - *Max:* the pass limit, a whole number from 1 to 1,000,000, in a `NumberField` (fix 2,
+    `ui/controls/number-field/`: the `EdgeField` with a small pair of spin buttons inside its
+    frame's right edge). A button steps by one; held, it repeats after 0.4 s, then faster. A button
+    is disabled at its bound, doesn't take the focus from the text and isn't in the tab order.
+    Keys, at rest or while typing: Up/Down step by one, Shift+Up/Down and PageUp/PageDown by ten,
+    Home/End go to 1 and 1,000,000; Enter confirms a typed number, Escape puts the value back (and
+    leaves the popover open; the next Escape closes it). **The wheel** steps only while the field
+    has the focus, so scrolling over the popover never changes it; then the wheel is the field's
+    and the canvas doesn't zoom. A typed number out of range is red with "A whole number from 1 to
+    1000000" on hover and isn't taken; a step is clamped to the range. Every change is the
+    draft's, like the other rows;
   - *Stop at readable text* (a bytes or text pair only): also stop before a pass whose output isn't
     valid UTF-8 without control characters but tab, LF and CR. Plain words can be valid Base64, so a
     lenient decode goes one pass too far without it;
@@ -1117,7 +1127,8 @@ node's mode, like bypass, not a node with an inner chain: its parameters and wir
   them.
 - **The badge:** a quiet `×3` in the header before the status icon (the output's side of the title),
   in the icon's 60 %: the last pass that counts, or the pass under way while it runs; `×` before a
-  run. It opens the status popover.
+  run. It opens the status popover. Its 16 px box is centred on the title's text, level with the
+  icon (`vertical-align: text-top`, fix 2: on the baseline the smaller figure sat 2.5 px low).
 - **The passes** (the status popover's *repeat* line, `repeat-passes.tsx`): why it stopped ("Pass 4
   failed, so pass 3 is the last: Not Base64: …", "Pass 6 isn't readable text, so pass 5 is the
   last", "3 passes, as set"), then one row per pass: its number, size and first 16 bytes. A pass
@@ -1269,8 +1280,11 @@ state; `op-spec.test.ts` knows every op's pair.
 Task 123 adds `stores/repeat.test.ts`: which nodes can repeat, a selection, the mode as a document
 has it (each field checked), the engine's graph (`repeat`, `setRepeat` on, for another pass and
 off), the sheet's changes, the strip's pass note, the status icon's states (the passes, the pass
-limit with *Run with 10×*, *Turn off*) and the popover's Max check; `op-spec.test.ts` says every op
-with a pair is pure.
+limit with *Run with 10×*, *Turn off*); `op-spec.test.ts` says every op with a pair is pure. Fix 2
+adds `ui/controls/number-field/number-field.test.tsx` (the keys, the bounds and the clamp, the
+buttons disabled at their bound, a held button, the wheel ignored without the focus, Escape) and a
+`repeat-popover.test.tsx` case for Max (a step is the draft's; Escape while typing keeps the
+popover open).
 
 The task's browser and desktop checks (the chain against known bytes, 2 GiB, the errors, the
 render counts) are scripts in its folder, not CI.
