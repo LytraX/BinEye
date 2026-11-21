@@ -11,7 +11,12 @@
 // the case's `jsonpath-query` report line: scripts/bitsmixer/query-oracle.py compares it, in
 // Python, with the suite's result as JSON values, in order, and each match's text with its own
 // text in the document.
+//
+// Format JSON's large case: Parse JSON's 1.2 MiB of mixed JSON (big-json.txt) formatted each way,
+// in steps of 7 tokens; each output's sha256 and size is a `json-format` report line, which
+// scripts/bitsmixer/json-oracle.py --report compares with its own layout of the file.
 #include "check.h"
+#include "vectors.h"
 #include "core/chunk_sink.h"
 #include "core/store.h"
 #include "record/format.h"
@@ -171,6 +176,53 @@ void runJsonPathTests(Tally& t, const std::string& opsDir, std::ofstream* report
     std::printf(
         "jsonpath: %d stepped runs equal, %d queried and formatted (query-oracle.py checks)\n",
         stepped, queried);
+
+    // Format JSON on 1.2 MiB of mixed JSON, each way
+    const std::string big = "parse/json-parse/vectors/big-json.txt";
+    std::ifstream bf(opsDir + "/" + big, std::ios::binary);
+    if (!t.check(bf.good(), "json-format: " + big + " is there")) return;
+    std::stringstream bs;
+    bs << bf.rdbuf();
+    std::string text = bs.str();
+    Rope in = ropeFromBytes(store, reinterpret_cast<const uint8_t*>(text.data()), text.size());
+    ChunkSink sink(store);
+    sink.appendShared(in);
+    record::JsonIndexer ix(in, sink, {});
+    while (!ix.step(1u << 20)) {
+    }
+    ix.finish();
+    Rope rec = sink.finish();
+    record::Reader r(rec);
+    struct Way {
+        const char* style;
+        const char* indent;
+        bool pretty;
+        const char* chars;
+    };
+    for (const Way& w : {Way{"pretty", "two", true, "  "}, Way{"pretty", "four", true, "    "},
+                         Way{"pretty", "tab", true, "\t"}, Way{"minified", "", false, ""}}) {
+        ChunkSink out(store);
+        record::FormatOptions fo;
+        fo.pretty = w.pretty;
+        fo.indent = w.chars;
+        record::FormatRun fmt(r, fo);
+        while (!fmt.step(7, out)) {
+        }
+        Rope formatted = out.finish();
+        std::string sha = sha256Hex(formatted);
+        t.check(formatted.size() > 0, std::string("json-format: ") + big + ", " + w.style);
+        std::printf("json-format: %s, %s %s: %llu bytes, sha256 %s\n", big.c_str(), w.style,
+                    w.indent, static_cast<unsigned long long>(formatted.size()), sha.c_str());
+        if (report && report->is_open()) {
+            json line = {{"op", "json-format"},
+                         {"file", big},
+                         {"style", w.style},
+                         {"sha256", sha},
+                         {"size", formatted.size()}};
+            if (w.pretty) line["indent"] = w.indent;
+            *report << line.dump() << "\n";
+        }
+    }
 }
 
 } // namespace bm::test

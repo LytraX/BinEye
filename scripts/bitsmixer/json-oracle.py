@@ -19,6 +19,15 @@ script builds the same bytes from what Python's json module reads:
 Without --write it checks every case of the op's vectors files it can compute (a `sha256` out, or
 an error: Python must refuse it too); with --write it fills in the hashes and writes
 jsontestsuite.json from the files in vectors/jsontestsuite/. --dump prints a file's items.
+
+**Format JSON** (parse.json.format, task 121): the text is laid out again from the spans of json's
+own tokens, by the same rules (`layout`): each value's text as written and each name's as written;
+minified, no whitespace between them; pretty, one member or item a line, the indent per level, `": "`
+after a name, `{}` and `[]` when empty, no line break at the end. A record whose root has no bytes
+of its own (a Query's matches) is laid out as an array of its children's texts. The output must
+equal the engine's byte for byte, and `json.loads` of it must equal `json.loads` of the input.
+Checked: the op's vectors (the input record's source is the text), and with --report the engine's
+`json-format` lines (tests/jsonpath_tests.cpp: big-json.txt formatted each way; its sha256).
 """
 import hashlib
 import json
@@ -271,6 +280,138 @@ def record(data, max_depth=512, max_items=16 << 20):
     return bytes(out), items
 
 
+# ---- Format JSON's layout (task 121) --------------------------------------------------------------
+
+SYNTHETIC = 64
+INDENTS = {"two": "  ", "four": "    ", "tab": "\t"}
+
+
+def member_name(text, value_start):
+    """A member's name as written, before its value: back over `:` to the opening quote"""
+    i = value_start - 1
+    while text[i] in " \t\n\r":
+        i -= 1
+    assert text[i] == ":"
+    i -= 1
+    while text[i] in " \t\n\r":
+        i -= 1
+    close = i
+    i -= 1
+    while True:
+        if text[i] == '"':
+            k, slashes = i - 1, 0
+            while text[k] == "\\":
+                slashes += 1
+                k -= 1
+            if slashes % 2 == 0:
+                return text[i:close + 1]
+        i -= 1
+
+
+def wrap(parts, obj, pretty, indent, depth):
+    o, c = ("{", "}") if obj else ("[", "]")
+    if not parts:
+        return o + c
+    if not pretty:
+        return o + ",".join(parts) + c
+    inner = "\n" + indent * (depth + 1)
+    return o + inner + ("," + inner).join(parts) + "\n" + indent * depth + c
+
+
+def layout(text, n, pretty, indent, depth=0):
+    """n's text (a node of `scan(text)`) laid out again from its tokens' spans"""
+    if n.kind not in ("object", "array"):
+        return text[n.start:n.end]
+    parts = []
+    for c in n.children:
+        head = ""
+        if n.kind == "object":
+            head = member_name(text, c.start) + (": " if pretty else ":")
+        parts.append(head + layout(text, c, pretty, indent, depth + 1))
+    return wrap(parts, n.kind == "object", pretty, indent, depth)
+
+
+def record_parts(rec):
+    """A record's trailer and items, decoded (record.h's layout)"""
+    version, fmt, n_items, root, items_off, depth, flags = struct.unpack("<HHQQQII", rec[-60:-24])
+
+    def item(i):
+        b = rec[items_off + 32 * i: items_off + 32 * (i + 1)]
+        return {"kind": b[0], "flags": b[1], "offset": int.from_bytes(b[2:8], "little"),
+                "length": int.from_bytes(b[8:14], "little"),
+                "count": struct.unpack("<I", b[16:20])[0], "first": struct.unpack("<I", b[20:24])[0]}
+
+    return root, items_off, item
+
+
+def format_record(rec, pretty, indent="  "):
+    """Format JSON's text of a record: its source re-laid out, or a Query's matches as an array"""
+    root_at, items_off, item = record_parts(rec)
+    root = item(root_at)
+    source = rec[:items_off]
+
+    def text_of(it, depth):
+        t = source[it["offset"]:it["offset"] + it["length"]].decode("utf-8")
+        return layout(t, scan(t), pretty, indent, depth)
+
+    if root["flags"] & SYNTHETIC:
+        parts = [text_of(item(root["first"] + k), 1) for k in range(root["count"])]
+        out = wrap(parts, False, pretty, indent, 0)
+        want = [json.loads(source[m["offset"]:m["offset"] + m["length"]])
+                for m in (item(root["first"] + k) for k in range(root["count"]))]
+    else:
+        out = text_of(root, 0)
+        want = json.loads(source[root["offset"]:root["offset"] + root["length"]])
+    assert json.loads(out) == want, "the layout changed a value"
+    return out.encode("utf-8")
+
+
+FORMAT_VECTORS = os.path.join(REPO, "src-shared", "ops", "parse", "json-format", "vectors")
+
+
+def check_format():
+    """Format JSON's vectors: each output equals the layout of its input record"""
+    path = os.path.join(FORMAT_VECTORS, "made.json")
+    if not os.path.exists(path):
+        return 0, 0
+    with open(path, encoding="utf-8") as f:
+        doc = json.load(f)
+    n = bad = 0
+    for case in doc["cases"]:
+        if "out" not in case:
+            continue
+        p = case.get("params", {})
+        rec = value_bytes(case["in"]["in"], FORMAT_VECTORS)
+        want = format_record(rec, p.get("style", "pretty") == "pretty", INDENTS[p.get("indent", "two")])
+        got = case["out"]["out"]
+        same = (hashlib.sha256(want).hexdigest() == got["sha256"]) if "sha256" in got else value_bytes(got, FORMAT_VECTORS) == want
+        n += 1
+        if not same:
+            bad += 1
+            print("json-oracle: Format JSON: %s differs" % case["name"])
+    return n, bad
+
+
+def check_format_report(report):
+    """The engine's `json-format` report lines: a file formatted each way, its sha256"""
+    n = bad = 0
+    with open(report, encoding="utf-8") as f:
+        for line in f:
+            r = json.loads(line)
+            if r.get("op") != "json-format":
+                continue
+            with open(os.path.join(REPO, "src-shared", "ops", r["file"]), "rb") as g:
+                data = g.read()
+            rec = record(data)[0]
+            want = format_record(rec, r["style"] == "pretty", INDENTS[r.get("indent", "two")])
+            n += 1
+            if hashlib.sha256(want).hexdigest() != r["sha256"] or len(want) != r["size"]:
+                bad += 1
+                print("json-oracle: %s, %s %s: differs" % (r["file"], r["style"], r.get("indent", "")))
+    print("json-oracle: %s: %d Format JSON lines checked, %d different" % (os.path.basename(report), n, bad))
+    return n, bad
+
+
 # ---- the vectors files ---------------------------------------------------------------------------
 
 def value_bytes(v, base):
@@ -375,6 +516,13 @@ def main():
                 json.dump(doc, f, indent=2, ensure_ascii=False)
                 f.write("\n")
     print("json-oracle: %d cases checked, %d different" % (checked, problems))
+    n, bad = check_format()
+    print("json-oracle: Format JSON's vectors: %d cases checked, %d different" % (n, bad))
+    problems += bad
+    for i, a in enumerate(args):
+        if a == "--report":
+            n, bad = check_format_report(args[i + 1])
+            problems += bad + (0 if n else 1)
     return 1 if problems else 0
 
 

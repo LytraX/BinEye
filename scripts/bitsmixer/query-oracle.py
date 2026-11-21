@@ -13,11 +13,9 @@ each match's item (json-oracle's, its name taken off), then the root (an array o
 no bytes of its own), then the trailer with the new counts (ENGINE.md, "Query"). The count is a
 number value, as pin-oracle.py makes one.
 
-**Format JSON** (parse.json.format): the text is laid out again from the spans of json's own tokens
-(json-oracle's scanner): each value's text as written, a name's as written, and only the whitespace
-between them the layout's (minified: none; pretty: one member or item a line, the indent per level,
-`": "` after a name, `{}` and `[]` when empty, no line break at the end). `json.loads` of the output
-must equal `json.loads` of the input.
+**Format JSON** (parse.json.format): this script writes its cases (records of made JSON texts, and
+of a Query's result); their expected text is json-oracle.py's layout of json's own tokens by their
+spans (`format_record`), which json-oracle.py checks again.
 
 **--report:** the engine's report lines `jsonpath-query` (tests/jsonpath_tests.cpp: each case of the
 JSONPath Compliance Test Suite the engine passes, run as the Query node, then Format minified) are
@@ -212,66 +210,6 @@ def query_expected(text, path, max_matches=1 << 20):
     return bytes(out), po.number_value(str(count))
 
 
-# ---- Format's layout -----------------------------------------------------------------------------
-
-def name_span(text, value_start):
-    """A member's name before its value (json-oracle's way: back over `:` to the opening quote)"""
-    i = value_start - 1
-    while text[i] in " \t\n\r":
-        i -= 1
-    assert text[i] == ":"
-    i -= 1
-    while text[i] in " \t\n\r":
-        i -= 1
-    close = i
-    i -= 1
-    while True:
-        if text[i] == '"':
-            k, slashes = i - 1, 0
-            while text[k] == "\\":
-                slashes += 1
-                k -= 1
-            if slashes % 2 == 0:
-                return text[i:close + 1]
-        i -= 1
-
-
-def layout(text, n, pretty, indent, depth=0):
-    """n's text laid out again from its tokens' spans"""
-    if n.kind not in ("object", "array"):
-        return text[n.start:n.end]
-    if not n.children:
-        return "{}" if n.kind == "object" else "[]"
-    parts = []
-    for c in n.children:
-        head = ""
-        if n.kind == "object":
-            head = name_span(text, c.start) + (": " if pretty else ":")
-        parts.append(head + layout(text, c, pretty, indent, depth + 1))
-    return wrap(parts, n.kind == "object", pretty, indent, depth)
-
-
-def wrap(parts, obj, pretty, indent, depth):
-    o, c = ("{", "}") if obj else ("[", "]")
-    if not pretty:
-        return o + ",".join(parts) + c
-    inner = "\n" + indent * (depth + 1)
-    return o + inner + ("," + inner).join(parts) + "\n" + indent * depth + c
-
-
-def format_expected(text, pretty, indent="  ", path=None):
-    """Format of the record of `text`, or of a Query's result over it (`path`)"""
-    root = jo.scan(text)
-    if path is None:
-        out = layout(text, root, pretty, indent)
-    else:
-        found = walk(root, path)
-        out = "[]" if not found else wrap([layout(text, n, pretty, indent, 1) for n in found], False,
-                                          pretty, indent, 0)
-    assert json.loads(out) == (json.loads(text) if path is None else [json.loads(text[n.start:n.end]) for n in walk(root, path)])
-    return out.encode("utf-8")
-
-
 # ---- the vectors' cases --------------------------------------------------------------------------
 
 DOC = ('{"items": [{"name": "pen", "price": 2.5, "tags": ["x", "blue"], "id": 1},'
@@ -305,6 +243,65 @@ QUERIES = [
     ("a big integer as written", "$.big"),
     ("1e2 kept as written", "$.items[3].price"),
 ]
+
+
+FORMAT_DOCS = [
+    ("nested empties", '{"a": {}, "b": [], "c": [{}, []], "d": {"e": [[]], "f": {"g": {}}}}'),
+    ("escapes and numbers as written",
+     '{ "s" : "tab\\there \\"q\\" \\u00e9 \\ud83d\\ude00 \\/" ,\n "n":1e2, "f": 1.0, "e": 1E-2,'
+     ' "neg": -0, "big": 123456789012345678901234567890, "t": true, "z": null, "a\\u0062": "key escaped" }'),
+    ("a name twice: both, in order", '{"a": 1, "b": 2, "a": 3}'),
+    ("a scalar root", '  "just a string"  '),
+    ("a number root", '\n42\n'),
+    ("an array of mixed values", '[1, "two", [3, {"four": 4}], {"five": [5, 5.0]}, true, false, null]'),
+]
+
+
+def write_format():
+    cases = []
+
+    def add(name, rec, params, big=False):
+        out = jo.format_record(rec, params.get("style", "pretty") == "pretty",
+                               jo.INDENTS[params.get("indent", "two")])
+        want = {"sha256": __import__("hashlib").sha256(out).hexdigest()} if big else {"text": out.decode("utf-8")}
+        cases.append({"name": name, "params": params, "in": {"in": {"hex": rec.hex()}}, "out": {"out": want}})
+
+    styles = [({"style": "pretty", "indent": "two"}, "pretty, 2 spaces"),
+              ({"style": "pretty", "indent": "four"}, "pretty, 4 spaces"),
+              ({"style": "pretty", "indent": "tab"}, "pretty, a tab"),
+              ({"style": "minified"}, "minified")]
+    for name, text in FORMAT_DOCS:
+        rec = jo.record(text.encode("utf-8"))[0]
+        for params, how in styles:
+            add(f"{name}: {how}", rec, params)
+    # A UTF-8 BOM: the text starts after it
+    rec = jo.record(b"\xef\xbb\xbf" + b'{"bom": [1, 2]}')[0]
+    add("after a UTF-8 BOM: pretty", rec, {"style": "pretty", "indent": "two"})
+    # Deep nesting: 512 levels
+    deep = ("[" * 511 + '{"x": 1}' + "]" * 511).encode()
+    rec = jo.record(deep)[0]
+    add("512 levels: pretty", rec, {"style": "pretty", "indent": "two"}, big=True)
+    add("512 levels: minified", rec, {"style": "minified"}, big=True)
+    # A 70,000-character string, escapes in it
+    # 16 characters of source a unit, 4,375 units: 70,000 characters between the quotes
+    long = '{"long": "' + "abc\\n\\u00e9xyz." * 4375 + '", "after": [1, 2]}'
+    rec = jo.record(long.encode())[0]
+    add("a 70,000-character string: pretty", rec, {"style": "pretty", "indent": "two"}, big=True)
+    add("a 70,000-character string: minified", rec, {"style": "minified"}, big=True)
+    # A Query's result: an array of the matches, each its own text
+    q = query_expected(DOC, "$.items[?@.price < 10]")[0]
+    add("a Query's result: pretty", q, {"style": "pretty", "indent": "two"})
+    add("a Query's result: minified", q, {"style": "minified"})
+    q = query_expected(DOC, "$..id")[0]
+    add("a Query's result of scalars: pretty, 4 spaces", q, {"style": "pretty", "indent": "four"})
+    q = query_expected(DOC, "$.nothing")[0]
+    add("a Query's empty result: []", q, {"style": "pretty", "indent": "two"})
+    cases.append({"name": "not a record", "params": {}, "in": {"in": {"text": "{\"a\": 1}"}},
+                  "error": {"key": "parse.json.format.errors.notRecord", "values": {}}})
+    write(os.path.join(OPS, "json-format", "vectors", "made.json"),
+          "Made (task 121): JSON texts and Query results as records from Python's json module "
+          "(json-oracle.py; the Query results' from query-oracle.py's walker); every expected text from "
+          "json-oracle.py's layout of json's own tokens by their spans (format_record), run apart", cases)
 
 
 def write_query():
@@ -463,6 +460,7 @@ def check_report(report):
 def main():
     if "--write" in sys.argv:
         write_query()
+        write_format()
     problems = 0
     n, bad = check_query()
     print("query-oracle: Query's vectors: %d cases checked, %d different" % (n, bad))

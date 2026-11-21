@@ -1,0 +1,67 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "parse.json.format",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "parse",
+  "aliases": [
+    "format json",
+    "pretty",
+    "prettify",
+    "beautify",
+    "minify",
+    "compact",
+    "indent",
+    "json"
+  ],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "in",
+      "type": "record"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "text"
+    }
+  ],
+  "params": [
+    {
+      "id": "style",
+      "type": "enum",
+      "values": ["pretty", "minified"],
+      "default": "pretty",
+      "control": "segmented"
+    },
+    {
+      "id": "indent",
+      "type": "enum",
+      "values": ["two", "four", "tab"],
+      "default": "two",
+      "control": "segmented",
+      "visibleWhen": {
+        "param": "style",
+        "equals": "pretty"
+      }
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": {
+    "unknown": true
+  },
+  "limits": {
+    "maxInput": null,
+    "outputBudget": {
+      "absolute": 1073741824
+    }
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "purity": "pure",
+  "notes": []
+}

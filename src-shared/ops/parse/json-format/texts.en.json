@@ -1,0 +1,38 @@
+{
+  "title": "Format JSON",
+  "description": "Writes a tree back as JSON text, pretty (one value a line, indented) or minified (no whitespace). Every value keeps its own text byte for byte: strings with their escapes as written, numbers as written (1.0, 1e2); only the whitespace between them changes. A Query's matches come out as an array.",
+  "ports": {
+    "in": {
+      "label": "Tree",
+      "tooltip": "The tree to write (a record: Parse JSON's or a Query's output)"
+    },
+    "out": {
+      "label": "JSON",
+      "tooltip": "The JSON text, in UTF-8"
+    }
+  },
+  "params": {
+    "style": {
+      "label": "Style",
+      "tooltip": "Pretty: one member or item a line, indented. Minified: no whitespace at all",
+      "values": {
+        "pretty": "Pretty",
+        "minified": "Minified"
+      }
+    },
+    "indent": {
+      "label": "Indent",
+      "tooltip": "Each level's indent in pretty JSON",
+      "values": {
+        "two": "2 spaces",
+        "four": "4 spaces",
+        "tab": "Tab"
+      }
+    }
+  },
+  "errors": {
+    "notRecord": "The value wired in isn't a tree (a record: a parser's output, such as Parse JSON's)",
+    "notJson": "This tree wasn't read from JSON: Format JSON writes JSON's trees only",
+    "tooDeep": "The tree nests more than {{limit}} levels"
+  }
+}
