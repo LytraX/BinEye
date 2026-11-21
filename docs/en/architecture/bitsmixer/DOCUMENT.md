@@ -205,6 +205,24 @@ Schema and codec: `src-shared/typescript/format/bitsmixer/` (zod/mini, no app im
   `text` value shows as UTF-8 whatever it says. It's the monitor's view, never the value's. A build
   before task 118 doesn't know `monitorType: "text"`: it keeps the node as an opaque frame and writes
   it back unchanged (below). The monitor's line index (UI.md) is the engine's, never saved.
+- **`bypass`** (task 122, optional, on an `op` node): `true` when the node is bypassed
+  (`bitsmixer-nodes.md` 2.10): it doesn't run, its main input passes to its main output, and its
+  parameters are kept as they are for when it's turned on.
+
+  ```jsonc
+  { "id": "n5", "type": "op", "x": 420, "y": 60, "op": "bits.logic.xor", "opVersion": 1,
+    "params": { "key": { "hex": "" } }, "bypass": true }
+  ```
+
+  - **Written** only when on; off is the field's absence, so a document without bypass is written
+    as before 122.
+  - **Read:** only `true` bypasses. Anything else (`false`, another type) reads as off and isn't
+    written back. The schema doesn't check it, so a wrong value never fails a document.
+  - **An op that can't be bypassed** (no pair: Parse JSON, bytes in, record out), bypassed by a
+    hand edit or a later spec: the document opens, the node marked by the engine's error with
+    *Turn on* (UI.md, "Bypass"); it isn't refused.
+  - **An older reader** (before 122) keeps it as an unknown field and writes it back; it runs the
+    node as if it weren't bypassed.
 - **The Tree monitor** (task 120), `monitor` with `monitorType: "tree"`, its size and its pins in
   their order:
 

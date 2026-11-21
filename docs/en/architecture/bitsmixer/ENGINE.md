@@ -583,7 +583,10 @@ in, JSON text out, pretty (2 spaces, 4 spaces or a tab a level) or minified.
   - a wire that closes a cycle;
   - port types that differ (the UI inserts the chips, so the engine never converts);
   - an unknown node or port, or a second wire into a port;
-  - bypass on a chip, or on an op whose input and output don't pair (below).
+  - bypass on a chip;
+  - the `setBypass` edit turning bypass on for an op whose input and output don't pair (below).
+    A graph that comes bypassing such an op (a document's, from a hand edit or a later spec)
+    isn't refused: it loads, and the node fails when asked (task 122).
 - **Port constraints** (1.4) aren't load errors. The evaluator checks them before running when the
   size is known: an input, or an output whose spec gives its size up front (`outputSize` exact). It
   checks them at run time otherwise.
@@ -744,7 +747,24 @@ run, or hits its value); an undo is a hit.
 **Bypass** (`bitsmixer-nodes.md` 2.10): a bypassed node's output is its main input's value, with no
 copy and no run. The pair is the spec's `passThrough`, or, without one, the op's one input and one
 output when they have the same type; the node's other outputs give no value
-(`engine.errors.bypassNoValue`). Bypass where there's no pair, or on a chip, is refused.
+(`engine.errors.bypassNoValue`). Bypass on a chip is refused, on load and on every edit; so is
+`setBypass` on for an op with no pair.
+
+**A graph bypassing an op with no pair** (task 122) loads: the node gives no value, its status is
+`error` with `engine.errors.bypassNoPair` (`{ node, op }`, naming the node), and the nodes after
+it fail with its error, as after an opaque node. `setBypass` off is the way out. Graph vector:
+`graphs/load-bypass-no-pair.json`.
+
+**The declared pairs** (`passThrough`), the ops with more than one input or output that pass one
+on:
+
+| Op | Pair | The other ports |
+| --- | --- | --- |
+| Concat (`bytes.join.concat`) | `a → out` | `b` isn't read |
+| Query (`parse.record.query`) | `in → out`: the whole record goes on | `count` gives no value (`graphs/query-bypass.json`) |
+
+Every other op is inferred (one input and one output of one type) or has no pair; `op-spec.test.ts`
+lists each, so a new op's pair is always known (UI.md, "Bypass").
 
 **Limits** (2.7): a node's effective limits are its spec's defaults with the node's own overrides
 applied, each raised, lowered or set to "no limit": the output budget (absolute and as a ratio to the

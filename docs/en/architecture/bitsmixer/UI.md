@@ -160,6 +160,7 @@ DOCUMENT.md); what isn't the manifest's (a drag under way, a hovered port) isn't
 
 - An op node keeps its op's id and every parameter's value, defaults filled in; a bytes
   parameter's form (hex or text) and whether its advanced parameters show are the node's too.
+- An op node may be bypassed (`bypass`, task 122, below in "Bypass").
 - A file node and an input node name their **source** (`source`: its id); the source store holds
   it (below).
 - A monitor keeps its size. An opaque node keeps what the file had, unchanged (`extra`).
@@ -997,7 +998,8 @@ app's menu surface on a popper) lists them all, one line each, with their action
 | 4 | Source error | a source not `ready` (task 112): its own glyph and popover, above | the source's glyph |
 | 5 | Output cut at the limit | the status or the strip has a `cut` | scissors |
 | 6 | Desktop only | the web, an op whose spec says `engines.wasm: false` | a monitor |
-| 7, 8 | Limits awaiting approval, Bypassed | later | a shield, a bypass arrow |
+| 7 | Limits awaiting approval | later | a shield |
+| 8 | Bypassed | task 122: the sheet bypasses the node and its op can be (its `bypass` flag; the engine's `bypassed` status says the same). It stands alone: a bypassed node doesn't run, so no speed, desktop-only or spill line. *Turn on* in its line | a bypass arrow |
 | 9 | Spilling | running while the engine's store spills (its `spillLiveBytes`) | a disk |
 | 10 | Slower here | the web, a `notes` entry `{ engine: wasm, kind: slower }` (AES) | a gauge |
 | 11 | Single-threaded | the web (one thread in WebAssembly, WEB.md) | a single bar |
@@ -1020,10 +1022,62 @@ the run's line ("AES-CBC decrypt: 412 MiB of 1.5 GiB, about 3 s left", the time 
 its click cancels (the runtime's cancel). A node waiting on another dims its strip and says which
 ("waiting for AES-CBC decrypt").
 
+A document that bypasses an op that can't be (task 122) shows the engine's `bypassNoPair` as an
+input error, in the page's words ("Bypassed, but it can't be (bytes in, record out): it gives no
+value until it's turned on"), with *Turn on* in its line.
+
 **Errors** are the engine's, translated from their keys: `<op id>.errors.<name>` under
 `tools.bitsmixer.ops`, `engine.errors.<name>` under `tools.bitsmixer` (`errorText` in
 `engine/ops.ts`; a `{{name}}` that is one of the op's parameters or ports reads as its label). An
 error never breaks the sheet: it is the node's, and the rest goes on.
+
+## Bypass (task 122)
+
+`bitsmixer-nodes.md` 2.10: a bypassed op doesn't run, and its main input passes to its main output
+unchanged, with no copy (ENGINE.md, "Bypass and limits"). The page's half:
+
+- **Which ops** (`stores/bypass.ts`, over `bypassPair` in `op-spec.ts`, the engine's rule): one
+  input and one output of the same type (inferred: XOR, Reverse, every codec, bytes to bytes), or
+  the spec's `passThrough` (declared: Concat `a → out`, Query `in → out`). Any other op can't be
+  bypassed, and its reason comes from its ports: "bytes in, record out" (Parse JSON), "nothing goes
+  in to pass on" (a generator). `text` into a `bytes` port (task 120 fix 1) doesn't make a pair.
+  `op-spec.test.ts` lists every op as inferred, declared or none with its reason, so a new op
+  fails until its pair is known.
+- **The node's menu** (`features/nodes/node-menu.tsx`): the header's More button (⋮, on hover) or
+  a right-click on the header opens the app's `ContextMenu` with *Bypass* or *Turn on*, the
+  shortcut at the right. An op that can't be bypassed shows *Bypass* greyed with its reason beside
+  it. On a node of a selection of several, the item is the selection's ("Bypass the 3 selected").
+- **The selection** (the sheet store's `selected`, never saved, never an edit): a click on a node
+  selects it, Shift or Ctrl (Cmd) adds it or takes it away, a click on the empty canvas or Escape
+  clears. It's taken from every mouse down on the sheet in the capture phase
+  (`selectOnMouseDown`), since a header's drag stops the event. In a field, Shift extends the
+  text's selection, not the node's. A selected node has a quiet outline (`nodes.selected`).
+- **The shortcut: Alt+B** on the selected nodes (`bypass-toggle.ts`, matched by the key's place,
+  `KeyB`, so macOS's Option+B is the same key). Chosen as no one else's: the app and Words have no
+  Alt+B; VS Code binds Ctrl+B (the side bar) and Ctrl+Shift+B (build) but not Alt+B, and its
+  webview passes it to the page (checked in Insiders 1.147, task 122); a letter on its own stays
+  free for typing into a selected node (keyboard insertion, 4.6). Never while typing in a field.
+- **Several at once:** on when any of them that can be bypassed isn't, else off. The ones that
+  can't are skipped, and a quiet notice along the canvas's bottom says how many ("1 node skipped:
+  it can't be bypassed", `bypass-notice.tsx`, 3.5 s). A node a document bypasses without a pair is
+  only ever turned on.
+- **It's an edit** like a parameter's: `"bypass": true` on the node (DOCUMENT.md), marked `*`,
+  written to the working copy. The glue sends `setBypass`, never a reload. No undo yet (none on
+  any host).
+- **The look:** the header muted (`nodes.bypassedHeader`, `nodes.bypassedText`), the rows dimmed to
+  42 % and brought up to 80 % under the pointer or the focus: the parameters still read and change,
+  and a change is kept for when it's turned on. A quiet curve in the wire's colour goes from the
+  main input's row at the left edge to the output's row at the right, under the rows
+  (`PassLine` in `op-node.tsx`, measured from the rows and again when the node's size changes).
+  The result strip shows the value going out (the input's), dimmed. The status icon says
+  *Bypassed* with *Turn on* (above).
+- **The other outputs** (Query's `count`) say "no value while bypassed". Their wires aren't the
+  engine's (the glue leaves them out), and `missingInput` counts them as unplugged: what reads them
+  waits as for an unplugged input ("no input"). A bypassed node needs only the input it passes on
+  (a bypassed Concat with `b` unwired still gives `a`).
+- **A document bypassing an op that can't be** opens as it is: the engine loads it and fails the
+  node with `bypassNoPair`, the nodes after it say it failed, the rest runs, and its status offers
+  *Turn on*. The glue keeps its wires so its error reaches them.
 
 ## The picker
 
@@ -1143,6 +1197,11 @@ written, an unreadable value), the client's `desktop.test.ts` (`revealFile`: a p
 is an error) and the extension's `links-host.test.ts` (`known`: a picked file, an approved link,
 nothing else).
 
+Task 122 adds `stores/bypass.test.ts`: which nodes can be bypassed, the toggle of several, the
+engine's graph (`bypass`, the other outputs' wires left out, `setBypass` edits both ways), the
+selection, `missingInput` through a bypassed node, the manifest's field and the status icon's
+state; `op-spec.test.ts` knows every op's pair.
+
 The task's browser and desktop checks (the chain against known bytes, 2 GiB, the errors, the
 render counts) are scripts in its folder, not CI.
 
@@ -1150,4 +1209,4 @@ render counts) are scripts in its folder, not CI.
 
 Words links, the `url` and `clipboard` sources, *Freeze
 output*, file watchers, format detection and its badge, keyboard insertion and auto layout, undo, iteration, recorders,
-side effects, bypass, the other controls of 4.2, and the monitors other than hex and text.
+side effects, the other controls of 4.2, and the monitors other than hex and text.
