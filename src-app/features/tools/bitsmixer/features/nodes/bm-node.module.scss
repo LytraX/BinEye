@@ -416,6 +416,38 @@
   text-align: center;
 }
 
+// A record wired into a Hex or Text view (task 124 fix 1): one quiet line in the view's own
+// style, and the two ways to see it: a Tree view, Format JSON
+.monitorRecord {
+  flex-direction: column;
+  gap: 10px;
+}
+
+.monitorRecordActions {
+  display: flex;
+  gap: 8px;
+  font-style: normal;
+}
+
+.monitorRecordAction {
+  position: relative;
+  appearance: none;
+  border: 1px solid var(--joy-palette-neutral-700);
+  border-radius: var(--joy-radius-sm);
+  background: transparent;
+  color: var(--joy-palette-neutral-300);
+  font: inherit;
+  font-size: 0.75rem;
+  padding: 0 10px;
+  height: 22px;
+  cursor: pointer;
+
+  &:hover {
+    background-color: var(--joy-palette-neutral-plainHoverBg);
+    color: var(--joy-palette-text-primary);
+  }
+}
+
 // The corner handle: two short strokes, as a window's grip
 .resize {
   position: absolute;

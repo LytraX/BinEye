@@ -20,6 +20,7 @@ import {
   type TextEncoding,
 } from '@shared/bitsmixer/encodings/encodings';
 import { useEditPopper } from '@ui/edit-popper';
+import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
 import type { TranslationKey } from '@i18n';
@@ -52,6 +53,8 @@ import { formatSize } from '@/bitsmixer/utils/format';
 import { BmNodeFrame, type BmNodeProps } from './bm-node-frame';
 import { categoryColor, headerTextColor, nodeTitle } from './node-look';
 import { MonitorIcon } from './monitor-icon';
+import { QUERY_OP, useRecordFacts } from './record-facts';
+import { addFromRecord, RecordChip, RecordInView } from './record-in-view';
 import styles from './bm-node.module.scss';
 
 /** The bar over the view, in CSS px */
@@ -103,6 +106,19 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
     engineSource ? s.cancelled[engineSource] === true : false
   );
   const noInput = useSheetStore(s => missingInput(s, node.id) !== null);
+  // A record (task 124 fix 1): no text drawn, what it is in its place
+  const sourceKind = useSheetStore(s => {
+    const from = edge ? s.nodes.find(n => n.id === edge.from.node) : undefined;
+    if (!edge || !from || portOf(from, edge.from.port)?.type !== 'record') return 'value';
+    return from.kind === 'op' && from.op === QUERY_OP ? 'query' : 'record';
+  });
+  const isRecord = sourceKind !== 'value';
+  const facts = useRecordFacts(
+    isRecord && !noInput ? engineSource : null,
+    isRecord,
+    sourceKind === 'query'
+  );
+  const canvas = useNodeCanvasEngine();
   const enc: TextEncoding = encodingOrDefault(sourceIsText ? 'utf-8' : node.encoding);
 
   const viewHeight = node.height - BAR_HEIGHT;
@@ -118,7 +134,7 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
     () => ({ firstRow: anchor.block * ROWS_PER_WINDOW, rows: 2 * ROWS_PER_WINDOW }),
     [anchor.block]
   );
-  const active = source !== null && !noInput;
+  const active = source !== null && !noInput && !isRecord;
   const windows = useHexWindows(active ? engineSource : null, view);
   const extent = windows.shownExtent;
   const size = windows.shownSize;
@@ -346,12 +362,15 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
 
   // The bar's size and lines
   let sizeText = '';
-  if (source && !sourceCancelled && size !== null) sizeText = formatSize(size);
+  if (isRecord) sizeText = '';
+  else if (source && !sourceCancelled && size !== null) sizeText = formatSize(size);
   else if (source && !sourceCancelled && extent > 0) {
     sizeText = t('tools.bitsmixer.nodes.hex.sizeSoFar', { size: formatSize(extent) });
   }
   let linesText = '';
-  if (active && index.total !== null) {
+  // A total only once the value's size is known: before, the counts can end where nothing has
+  // come yet (a new file opening), and "1 line" would show for a moment (task 124 fix 1)
+  if (active && index.total !== null && size !== null) {
     linesText = t('tools.bitsmixer.nodes.text.lines', { count: index.total + 1 });
   } else if (active && index.counting) {
     linesText = t('tools.bitsmixer.nodes.text.counting', {
@@ -366,7 +385,8 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
   else if (noInput) empty = t('tools.bitsmixer.strip.noInput');
   else if (sourceCancelled) empty = t('tools.bitsmixer.strip.cancelled');
   else if (windows.error) empty = errorText(windows.error);
-  else if (!sourceResult && extent === 0) empty = t('tools.bitsmixer.nodes.text.loading');
+  else if (!sourceResult && (isRecord || extent === 0))
+    empty = t('tools.bitsmixer.nodes.text.loading');
   else if (sourceResult?.error) empty = t('tools.bitsmixer.strip.upstream', { node: sourceTitle });
 
   const selected = selection !== null && selection.from !== selection.to;
@@ -395,7 +415,11 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
         data-bm-text-monitor={node.id}
       >
         <div ref={barRef} className={styles.monitorBar} style={{ height: BAR_HEIGHT }}>
-          <span className={styles.monitorSize}>{sizeText}</span>
+          {isRecord && facts && source && !sourceCancelled && !sourceResult?.error ? (
+            <RecordChip facts={facts} className={styles.monitorSize} />
+          ) : (
+            <span className={styles.monitorSize}>{sizeText}</span>
+          )}
           {linesText && (
             <span className={styles.monitorAt} data-bm-text-lines>
               {linesText}
@@ -415,7 +439,7 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
                 variant="field"
                 value={enc.id}
                 label={t('tools.bitsmixer.nodes.text.encoding')}
-                disabled={sourceIsText}
+                disabled={sourceIsText || isRecord}
                 onPick={id => useSheetStore.getState().setMonitorEncoding(node.id, id)}
               />
             </span>
@@ -482,6 +506,14 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
           <div className={styles.monitorEmpty} style={{ height: viewHeight }}>
             {empty}
           </div>
+        ) : isRecord ? (
+          <RecordInView
+            facts={facts}
+            height={viewHeight}
+            loading={t('tools.bitsmixer.nodes.text.loading')}
+            onTree={() => addFromRecord(canvas, node.id, 'tree')}
+            onFormat={() => addFromRecord(canvas, node.id, 'format')}
+          />
         ) : (
           <TextView
             width={node.width - 2}

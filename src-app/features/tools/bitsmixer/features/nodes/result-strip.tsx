@@ -16,6 +16,8 @@ import { missingInput } from '@/bitsmixer/stores/ports';
 import { passNote } from '@/bitsmixer/stores/repeat';
 import { firstLine, formatSize, hexPairs } from '@/bitsmixer/utils/format';
 import { nodeTitle } from './node-look';
+import { useRecordFacts } from './record-facts';
+import { RecordChip } from './record-in-view';
 import styles from './bm-node.module.scss';
 
 interface ResultStripProps {
@@ -57,6 +59,8 @@ const ResultStripComponent = forwardRef<HTMLDivElement, ResultStripProps>(functi
   // whose bytes start with the text it was parsed from (ENGINE.md, "Records")
   const outType = opId ? specOf(opId)?.outputs[0]?.type : undefined;
   const isText = outType === 'text' || outType === 'record';
+  // A record's size is its format and items, the sizes on hover (task 124 fix 1)
+  const facts = useRecordFacts(nodeId, outType === 'record' && summary === undefined, false);
 
   let content: React.ReactNode;
   let tone: string | undefined;
@@ -102,7 +106,11 @@ const ResultStripComponent = forwardRef<HTMLDivElement, ResultStripProps>(functi
         : t('tools.bitsmixer.strip.atLeast', { size: formatSize(result.known) });
     content = (
       <>
-        <span className={styles.stripSize}>{size}</span>
+        {facts && result.size !== null ? (
+          <RecordChip facts={facts} className={styles.stripSize} />
+        ) : (
+          <span className={styles.stripSize}>{size}</span>
+        )}
         {result.head.length > 0 && isText ? (
           <span className={styles.stripText}>{textLine(result.head, result.size)}</span>
         ) : result.head.length > 0 ? (

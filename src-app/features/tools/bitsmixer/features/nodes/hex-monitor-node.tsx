@@ -12,6 +12,7 @@ import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from '
 import { useTranslation } from 'react-i18next';
 import { LuArrowDownToLine, LuArrowUpToLine, LuLocateFixed } from 'react-icons/lu';
 import { useEditPopper } from '@ui/edit-popper';
+import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
 import type { TranslationKey } from '@i18n';
@@ -26,7 +27,7 @@ import {
 import { useHexWindows } from '@/bitsmixer/features/hex/use-hex-windows';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import { missingInput } from '@/bitsmixer/stores/ports';
+import { missingInput, portOf } from '@/bitsmixer/stores/ports';
 import { engineEndOf } from '@/bitsmixer/engine/graph-glue';
 import { useHighlight } from '@/bitsmixer/stores/highlight';
 import {
@@ -38,6 +39,8 @@ import { formatSize, hexOffset, offsetDigits } from '@/bitsmixer/utils/format';
 import { BmNodeFrame, type BmNodeProps } from './bm-node-frame';
 import { categoryColor, headerTextColor, nodeTitle } from './node-look';
 import { MonitorIcon } from './monitor-icon';
+import { QUERY_OP, useRecordFacts } from './record-facts';
+import { addFromRecord, RecordChip, RecordInView } from './record-in-view';
 import styles from './bm-node.module.scss';
 
 /** The bar over the view, in CSS px */
@@ -64,6 +67,20 @@ function HexMonitorComponent(props: BmNodeProps<HexMonitorModel>) {
     engineSource ? s.cancelled[engineSource] === true : false
   );
   const noInput = useSheetStore(s => missingInput(s, node.id) !== null);
+  // A record (task 124 fix 1): no bytes drawn, what it is in their place
+  const sourceKind = useSheetStore(s => {
+    const e = s.edges.find(x => x.to.node === node.id && x.to.port === MONITOR_IN);
+    const from = e ? s.nodes.find(n => n.id === e.from.node) : undefined;
+    if (!e || !from || portOf(from, e.from.port)?.type !== 'record') return 'value';
+    return from.kind === 'op' && from.op === QUERY_OP ? 'query' : 'record';
+  });
+  const isRecord = sourceKind !== 'value';
+  const facts = useRecordFacts(
+    isRecord && !noInput ? engineSource : null,
+    isRecord,
+    sourceKind === 'query'
+  );
+  const canvas = useNodeCanvasEngine();
 
   const viewHeight = node.height - BAR_HEIGHT;
   const rows = rowsFor(viewHeight);
@@ -72,7 +89,7 @@ function HexMonitorComponent(props: BmNodeProps<HexMonitorModel>) {
   const { openEditPopper, closeEditPopper } = useEditPopper();
   const [hovered, setHovered] = useState<number | null>(null);
   const view = useMemo(() => ({ firstRow, rows }), [firstRow, rows]);
-  const windows = useHexWindows(noInput ? null : engineSource, view);
+  const windows = useHexWindows(noInput || isRecord ? null : engineSource, view);
   const bytes = windows.shownExtent;
   const totalRows = rowCount(bytes);
   const shownFirst = clampFirstRow(firstRow, rows, totalRows);
@@ -181,7 +198,8 @@ function HexMonitorComponent(props: BmNodeProps<HexMonitorModel>) {
 
   const digits = offsetDigits(bytes);
   let sizeText = '';
-  if (source && !sourceCancelled && windows.shownSize !== null)
+  if (isRecord) sizeText = '';
+  else if (source && !sourceCancelled && windows.shownSize !== null)
     sizeText = formatSize(windows.shownSize);
   else if (source && !sourceCancelled && bytes > 0) {
     sizeText = t('tools.bitsmixer.nodes.hex.sizeSoFar', { size: formatSize(bytes) });
@@ -192,7 +210,8 @@ function HexMonitorComponent(props: BmNodeProps<HexMonitorModel>) {
   else if (noInput) empty = t('tools.bitsmixer.strip.noInput');
   else if (sourceCancelled) empty = t('tools.bitsmixer.strip.cancelled');
   else if (windows.error) empty = errorText(windows.error);
-  else if (!sourceResult && bytes === 0) empty = t('tools.bitsmixer.nodes.hex.loading');
+  else if (!sourceResult && (isRecord || bytes === 0))
+    empty = t('tools.bitsmixer.nodes.hex.loading');
   else if (sourceResult?.error) empty = t('tools.bitsmixer.strip.upstream', { node: sourceTitle });
 
   return (
@@ -212,7 +231,11 @@ function HexMonitorComponent(props: BmNodeProps<HexMonitorModel>) {
     >
       <div ref={bodyRef} className={styles.monitorBody} style={{ height: node.height }}>
         <div ref={barRef} className={styles.monitorBar} style={{ height: BAR_HEIGHT }}>
-          <span className={styles.monitorSize}>{sizeText}</span>
+          {isRecord && facts && source && !sourceCancelled && !sourceResult?.error ? (
+            <RecordChip facts={facts} className={styles.monitorSize} />
+          ) : (
+            <span className={styles.monitorSize}>{sizeText}</span>
+          )}
           {hovered !== null && (
             <span className={styles.monitorAt}>
               {t('tools.bitsmixer.nodes.hex.at', { offset: `0x${hexOffset(hovered, digits)}` })}
@@ -223,7 +246,7 @@ function HexMonitorComponent(props: BmNodeProps<HexMonitorModel>) {
               ref={goToRef}
               type="button"
               className={styles.monitorIcon}
-              disabled={!source}
+              disabled={!source || isRecord}
               aria-label={t('tools.bitsmixer.nodes.hex.goTo')}
               onMouseDown={e => e.stopPropagation()}
               onClick={openGoTo}
@@ -238,7 +261,7 @@ function HexMonitorComponent(props: BmNodeProps<HexMonitorModel>) {
             <button
               type="button"
               className={styles.monitorIcon}
-              disabled={!source}
+              disabled={!source || isRecord}
               aria-label={t('tools.bitsmixer.nodes.hex.start')}
               onMouseDown={e => e.stopPropagation()}
               onClick={() => setFirstRow(0)}
@@ -249,7 +272,7 @@ function HexMonitorComponent(props: BmNodeProps<HexMonitorModel>) {
             <button
               type="button"
               className={styles.monitorIcon}
-              disabled={!source || windows.findingEnd}
+              disabled={!source || isRecord || windows.findingEnd}
               aria-label={t('tools.bitsmixer.nodes.hex.end')}
               onMouseDown={e => e.stopPropagation()}
               onClick={() => void toEnd()}
@@ -269,6 +292,14 @@ function HexMonitorComponent(props: BmNodeProps<HexMonitorModel>) {
           <div className={styles.monitorEmpty} style={{ height: viewHeight }}>
             {empty}
           </div>
+        ) : isRecord ? (
+          <RecordInView
+            facts={facts}
+            height={viewHeight}
+            loading={t('tools.bitsmixer.nodes.hex.loading')}
+            onTree={() => addFromRecord(canvas, node.id, 'tree')}
+            onFormat={() => addFromRecord(canvas, node.id, 'format')}
+          />
         ) : (
           <HexView
             width={node.width - 2}

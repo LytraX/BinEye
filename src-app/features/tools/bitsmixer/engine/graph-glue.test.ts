@@ -81,6 +81,20 @@ describe("a text monitor's line index (task 118)", () => {
     expect(g.nodes['t~lines']).toMatchObject({ op: 'text.lines.index', params: { unit: 'byte' } });
   });
 
+  it('has none for a record (task 124 fix 1): the view draws no text, and the wire was refused', () => {
+    const s = withMonitor('utf-8', 'p');
+    s.nodes.push({ id: 'p', x: 0, y: 0, kind: 'op', op: 'parse.yaml.parse', params: {} });
+    s.edges.push({ from: { node: 'f', port: 'out' }, to: { node: 'p', port: 'in' } });
+    const g = projectGraph(s);
+    expect(g.nodes.p).toMatchObject({ op: 'parse.yaml.parse' });
+    expect(g.nodes['t~lines']).toBeUndefined();
+    expect((g.wires ?? []).some(w => w.to.startsWith('t~lines'))).toBe(false);
+    // The same monitor on the parser's bytes keeps its index
+    expect(projectGraph(withMonitor('utf-8', 'b')).nodes['t~lines']).toMatchObject({
+      op: 'bytes.lines.index',
+    });
+  });
+
   it("has none while the value isn't in the engine; an encoding change is a parameter edit", () => {
     expect(projectGraph(withMonitor('utf-8', 'e')).nodes['t~lines']).toBeUndefined();
     const a = projectGraph(withMonitor('windows-1253', 'b'));

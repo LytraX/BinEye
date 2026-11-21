@@ -14,6 +14,28 @@ import { runtime } from '@/bitsmixer/engine/runtime';
 /** Blocks one request counts: 1024 blocks of 64 KiB, 64 MiB of the value */
 export const INDEX_CHUNK = 1024;
 const PRIORITY = 4;
+/** Times a short answer for a value of known size is asked again (the index not wired yet) */
+const SHORT_RETRIES = 5;
+const SHORT_RETRY_MS = 200;
+
+/**
+ * Whether an answer of `got` block counts, to a request for `asked` from block `have`, ends the
+ * counts. Fewer than asked ends them when the value's size isn't known (a stream ends there); when
+ * it is (`wanted` blocks in all), an answer that stops before them says the index had no value to
+ * count (task 124 fix 1: it was never wired, and its empty answer read as "1 line"), not that the
+ * value ends
+ */
+export function answerEnds(
+  have: number,
+  asked: number,
+  got: number,
+  exact: boolean,
+  wanted: number
+): 'more' | 'end' | 'short' {
+  if (got >= asked) return 'more';
+  if (exact && have + got < wanted) return 'short';
+  return 'end';
+}
 
 export interface LineIndex {
   /** Newlines before a block, or null while they aren't counted */
@@ -50,18 +72,22 @@ export function useLineIndex(
   const [counting, setCounting] = useState(false);
   const [retry, setRetry] = useState(0);
   const pending = useRef<BmRequest | null>(null);
+  const shortTries = useRef(0);
 
   // A new value, or the monitor lost its value: the counts are gone
   useEffect(() => {
     pending.current?.cancel();
     pending.current = null;
+    shortTries.current = 0;
     setCounting(false);
     setCounts({ prefix: [0], complete: false });
   }, [monitor, active, epoch]);
 
   useEffect(() => {
-    if (!active || counts.complete || pending.current) return;
     const have = counts.prefix.length - 1;
+    // Counts that ended before the value's size was known, short of it: counted on from there
+    const ended = counts.complete && !(exact && have < wanted);
+    if (!active || ended || pending.current) return;
     if (have >= wanted) return;
     const blocks = Math.min(INDEX_CHUNK, wanted - have);
     let gone = false;
@@ -78,6 +104,14 @@ export function useLineIndex(
           pending.current = null;
           setCounting(false);
           const view = new DataView(w.bytes.buffer, w.bytes.byteOffset, w.bytes.byteLength);
+          const got = Math.floor(w.bytes.byteLength / 4);
+          if (answerEnds(have, blocks, got, exact, wanted) === 'short') {
+            // Counted later, or never: no total meanwhile, never a wrong one
+            if (shortTries.current++ < SHORT_RETRIES) {
+              setTimeout(() => setRetry(n => n + 1), SHORT_RETRY_MS);
+            }
+            return;
+          }
           setCounts(c => {
             if (c.prefix.length - 1 !== have) return c;
             const prefix = c.prefix.slice();
@@ -105,7 +139,7 @@ export function useLineIndex(
     return () => {
       gone = true;
     };
-  }, [monitor, active, wanted, counts, retry]);
+  }, [monitor, active, wanted, exact, counts, retry]);
 
   // Unmount: nothing left pending
   useEffect(() => () => pending.current?.cancel(), []);
@@ -115,7 +149,7 @@ export function useLineIndex(
     [counts]
   );
   const counted = counts.prefix.length - 1;
-  const complete = counts.complete || (exact && counted >= wanted);
+  const complete = exact ? counted >= wanted : counts.complete;
   return {
     before,
     counted,

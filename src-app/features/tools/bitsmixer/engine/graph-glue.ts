@@ -173,7 +173,11 @@ export function projectGraph(
     const fromNode = e && sheet.nodes.find(x => x.id === e.from.node);
     const from = e ? endOf(e.from) : null;
     if (!e || !fromNode || !from) continue;
-    const text = portOf(fromNode, e.from.port)?.type === 'text';
+    const type = portOf(fromNode, e.from.port)?.type;
+    // A record isn't text: the view draws none, and the index (bytes in) would be refused (task
+    // 124 fix 1)
+    if (type === 'record') continue;
+    const text = type === 'text';
     const op = text ? 'text.lines.index' : 'bytes.lines.index';
     const spec = specOf(op);
     const id = lineIndexId(n.id);

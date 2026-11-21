@@ -421,6 +421,23 @@ export default {
     empty: 'empty',
     cut: 'cut at {{size}}',
   },
+  // A record's size chip and a Hex or Text view wired to a record (task 124 fix 1)
+  record: {
+    chip_one: '{{format}} · {{n}} item',
+    chip_other: '{{format}} · {{n}} items',
+    chipMatches_one: '{{n}} match',
+    chipMatches_other: '{{n}} matches',
+    chipHint: '{{text}} of text, {{total}} in all',
+    parsed_one: 'Parsed {{format}}: {{n}} item from {{size}} of text',
+    parsed_other: 'Parsed {{format}}: {{n}} items from {{size}} of text',
+    matches_one: '{{n}} match',
+    matches_other: '{{n}} matches',
+    why: 'A parsed tree isn’t text: see it in a Tree view, or write it out with Format JSON',
+    tree: 'Tree view',
+    treeHint: 'Add a Tree view wired from the same output',
+    format: 'Format JSON',
+    formatHint: 'Add Format JSON wired from the same output, for a Text view',
+  },
   // The status icon's popover (4.4): one line per state, with its actions
   status: {
     label: 'Status',

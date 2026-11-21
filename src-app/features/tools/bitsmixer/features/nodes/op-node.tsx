@@ -27,6 +27,8 @@ import { QUERY_OP, useQueryCount } from '@/bitsmixer/features/query/use-query-co
 import { themeColor } from '@shared/theme/theme';
 import { passingPair } from '@/bitsmixer/stores/bypass';
 import { useParseErrorHighlight } from '@/bitsmixer/features/tree/parse-error-highlight';
+import { useRecordFacts } from './record-facts';
+import { RecordChip } from './record-in-view';
 import styles from './bm-node.module.scss';
 
 const LINE = themeColor('tools.bitsmixer.nodes.line');
@@ -62,7 +64,22 @@ function wiredParams(edges: ReturnType<typeof useSheetStore.getState>['edges'], 
  */
 function InputSize({ nodeId, port }: { nodeId: string; port: string }) {
   const { source, result } = useWiredSource(nodeId, port);
+  // A record: its format and items, the sizes on hover (task 124 fix 1)
+  const isRecord = source?.type === 'record';
+  const isQuery = useSheetStore(s => {
+    const n = source ? s.nodes.find(x => x.id === source.resultId) : undefined;
+    return n?.kind === 'op' && n.op === QUERY_OP;
+  });
+  const facts = useRecordFacts(isRecord ? source.resultId : null, isRecord, isQuery);
   if (!source || !result || result.error) return null;
+  if (isRecord) {
+    return facts ? (
+      <>
+        <span className={styles.inputSize}>{' · '}</span>
+        <RecordChip facts={facts} className={styles.inputSize} />
+      </>
+    ) : null;
+  }
   return (
     <span className={styles.inputSize}>
       {' · '}
