@@ -1,6 +1,6 @@
 import { useSheetStore } from './sheet-store';
 import { useEngineStore } from './engine-store';
-import { dropRefusal, isUtf8Wire, missingInput } from './ports';
+import { dropRefusal, isUtf8Wire, missingInput, wiredSource } from './ports';
 import { insertParseJson } from '@/bitsmixer/features/sheets/bitsmixer-sheet/insert-parse';
 import { useSourceStore } from './source-store';
 
@@ -155,6 +155,29 @@ describe('the sheet store', () => {
       pj.y >= b.y + 170 + 20 ||
       pj.y + 170 + 20 <= b.y;
     expect(clear).toBe(true);
+  });
+
+  it('a wire’s source result: a pin’s hidden op, a plain node’s own; with the type it carries', () => {
+    const f = add({ kind: 'file' });
+    const tree = add({ kind: 'monitor.tree' });
+    const b = add({ kind: 'op', op: B64 });
+    const x = add({ kind: 'op', op: 'bits.logic.xor' });
+    const s = useSheetStore.getState();
+    const pin = s.addPin(tree, { name: 'key', path: '$.key', type: 'text' });
+    useSheetStore.getState().connect({ node: tree, port: pin }, { node: x, port: 'key' });
+    useSheetStore.getState().connect({ node: f, port: 'out' }, { node: b, port: 'in' });
+    const sheet = useSheetStore.getState();
+    expect(wiredSource(sheet, { node: x, port: 'key' })).toEqual({
+      resultId: `${tree}~pin~${pin}`,
+      type: 'text',
+      pin: { tree, pin },
+    });
+    expect(wiredSource(sheet, { node: b, port: 'in' })).toEqual({
+      resultId: f,
+      type: 'bytes',
+      pin: null,
+    });
+    expect(wiredSource(sheet, { node: x, port: 'in' })).toBeNull();
   });
 
   it('a monitor takes any value; removing a node removes its wires', () => {

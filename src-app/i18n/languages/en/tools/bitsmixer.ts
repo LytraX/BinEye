@@ -55,6 +55,19 @@ export default {
     any: 'any value',
   },
   nodes: {
+    // A parameter wired from a Tree view's pin that has no value (task 120 fix 2): the pin's state
+    wired: {
+      pin: {
+        value: 'value',
+        notFound: 'the pin finds nothing',
+        noData: 'the pin has no data',
+        wrongKind: 'the pin’s value doesn’t fit its type',
+        several: 'the pin finds several',
+        syntax: 'the pin’s path has an error',
+        pending: 'reading the pin…',
+      },
+      pinHint: 'Wired from a Tree view’s pin: its row there says more, and fixing it fixes this',
+    },
     moreOptions: 'More options',
     fewerOptions: 'Fewer options',
     unknownOp: 'This version of BinEye doesn’t know {{op}}',

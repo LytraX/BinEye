@@ -152,6 +152,36 @@ export function inputByKey(sheet: Pick<BmSheet, 'nodes'>, key: string): PortRef 
   return null;
 }
 
+/**
+ * What's wired into an input or a parameter's port (task 120 fix 2): the engine node whose result
+ * is the wire's value (a Tree monitor's pin: its hidden op, `pinNodeId`; any other node: its own),
+ * the type the wire carries, and the pin when it's one. null when nothing is wired. Every node
+ * that shows what's wired into it reads the result by `resultId`, never by the source node's id.
+ */
+export interface WiredSource {
+  resultId: string;
+  type: string;
+  pin: { tree: string; pin: string } | null;
+}
+
+export function wiredSource(
+  sheet: Pick<BmSheet, 'nodes' | 'edges'>,
+  to: PortRef
+): WiredSource | null {
+  const edge = edgeTo(sheet.edges, to);
+  if (!edge) return null;
+  const from = sheet.nodes.find(n => n.id === edge.from.node);
+  const type = (from && portOf(from, edge.from.port)?.type) ?? 'bytes';
+  if (from?.kind === 'monitor.tree') {
+    return {
+      resultId: pinNodeId(from.id, edge.from.port),
+      type,
+      pin: { tree: from.id, pin: edge.from.port },
+    };
+  }
+  return { resultId: edge.from.node, type, pin: null };
+}
+
 /** A pin's hidden op answered with a value (its strip, engine/runtime.ts) */
 export function pinHasValue(tree: string, pin: string): boolean {
   const r = useEngineStore.getState().results[pinNodeId(tree, pin)];

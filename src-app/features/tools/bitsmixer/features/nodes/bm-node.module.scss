@@ -63,6 +63,15 @@
   color: var(--joy-palette-text-tertiary);
 }
 
+// A parameter wired from a pin with no value: the pin's state, quiet (task 120 fix 2)
+.wiredState {
+  position: relative;
+  color: var(--joy-palette-text-tertiary);
+  font-size: 0.75rem;
+  font-style: italic;
+  white-space: nowrap;
+}
+
 .control {
   display: flex;
   justify-content: flex-end;

@@ -20,12 +20,13 @@ import { HoverHint } from '@ui/controls/hint-tooltip';
 import selectStyles from '@ui/controls/borderless-select/borderless-select.module.scss';
 import { opText, type OpParam } from '@/bitsmixer/engine/ops';
 import { STRIP_BYTES } from '@/bitsmixer/engine/runtime';
-import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useParamDrafts } from '@/bitsmixer/stores/param-drafts';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import type { BytesForm } from '@/bitsmixer/stores/types';
 import { EncodingPicker } from '@/bitsmixer/features/encoding-picker/encoding-picker';
+import { pinStatus } from '@/bitsmixer/features/tree/pin-model';
 import { NumberParamField } from './number-param-field';
+import { useWiredSource } from './use-wired-source';
 import styles from './bm-node.module.scss';
 
 interface ParamRowProps {
@@ -45,22 +46,43 @@ function valueTexts(opId: string, param: OpParam, value: string): { full: string
   return { full, short: cut > 0 ? full.slice(0, cut) : full };
 }
 
+/**
+ * A bytes parameter wired from another node: the wired value's first bytes and size, read from the
+ * wire's source result (`useWiredSource`: a pin's is its hidden op's, task 120 fix 2). Text goes
+ * in as its UTF-8 bytes, so a text source shows those bytes and their size, as any other. A pin
+ * with no value shows its state instead of a stale or empty value.
+ */
 function WiredBytes({
-  from,
+  nodeId,
+  port,
   label,
   constraint,
 }: {
-  from: string;
+  nodeId: string;
+  port: string;
   label: string;
   constraint?: OpParam['constraint'];
 }) {
-  const result = useEngineStore(s => s.results[from]);
+  const { t } = useTranslation();
+  const { source, result } = useWiredSource(nodeId, port);
+  if (source?.pin) {
+    const status = pinStatus(result, true, source.resultId);
+    if (status.state !== 'value') {
+      return (
+        <span className={styles.wiredState} data-bm-wired-state={status.state}>
+          {t(`tools.bitsmixer.nodes.wired.pin.${status.state}`)}
+          <HoverHint hint={() => t('tools.bitsmixer.nodes.wired.pinHint')} />
+        </span>
+      );
+    }
+  }
+  const ok = result && !result.error;
   return (
     <BytesField
-      hex={result ? bytesToHex(result.head.subarray(0, STRIP_BYTES)) : ''}
+      hex={ok ? bytesToHex(result.head.subarray(0, STRIP_BYTES)) : ''}
       form="hex"
       constraint={constraint?.len}
-      wired={{ size: result ? (result.size ?? result.known) : null }}
+      wired={{ size: ok ? (result.size ?? result.known) : null }}
       label={label}
       onChange={() => undefined}
       onFormChange={() => undefined}
@@ -160,7 +182,7 @@ const ParamRowComponent = forwardRef<HTMLDivElement, ParamRowProps>(function Par
     case 'bytes': {
       const hex = typeof value === 'object' && value && 'hex' in value ? value.hex : '';
       control = wired ? (
-        <WiredBytes from={wiredFrom} label={label} constraint={param.constraint} />
+        <WiredBytes nodeId={nodeId} port={param.id} label={label} constraint={param.constraint} />
       ) : (
         <BytesField
           hex={hex}

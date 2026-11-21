@@ -12,9 +12,9 @@ import { UnknownNode } from '@features/node-canvas/nodes/unknown-node';
 import type { ConnectionPointDefinition, PortGlyph } from '@features/node-canvas/geometry/ports';
 import type { TranslationKey } from '@i18n';
 import { opText, opTitle, specOf, type OpSpec } from '@/bitsmixer/engine/ops';
-import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import type { OpNode as OpNodeModel } from '@/bitsmixer/stores/types';
+import { useWiredSource } from './use-wired-source';
 import { formatSize } from '@/bitsmixer/utils/format';
 import { BmNodeFrame, type BmNodeProps } from './bm-node-frame';
 import { categoryColor } from './node-look';
@@ -47,13 +47,13 @@ function wiredParams(edges: ReturnType<typeof useSheetStore.getState>['edges'], 
     .join('|');
 }
 
-/** The size of what's wired into an input, from the source's strip */
+/**
+ * The size of what's wired into an input, from the wire's source result (a pin's is its hidden
+ * op's: `useWiredSource`, task 120 fix 2)
+ */
 function InputSize({ nodeId, port }: { nodeId: string; port: string }) {
-  const from = useSheetStore(
-    s => s.edges.find(e => e.to.node === nodeId && e.to.port === port)?.from.node
-  );
-  const result = useEngineStore(s => (from ? s.results[from] : undefined));
-  if (!from || !result || result.error) return null;
+  const { source, result } = useWiredSource(nodeId, port);
+  if (!source || !result || result.error) return null;
   return (
     <span className={styles.inputSize}>
       {' · '}
