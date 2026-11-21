@@ -238,6 +238,14 @@ Schema and codec: `src-shared/typescript/format/bitsmixer/` (zod/mini, no app im
   - `text`: also stop before a pass whose output isn't readable text;
   - `pass`: the pass the node gives, `"last"` or a number from 1 (a number past the last gives the
     last). Choosing a pass is a change of the document: it's the recipe's output.
+  - `maxSize` (123 fix 1, optional): the size limit, in bytes, a whole number from 1 to 2^50;
+    absent, the engine's default (the larger of 64 MiB and 4 times the input). The engine reads it.
+  - `sizeForm` (123 fix 3, optional, only with `maxSize`): how the Repeat popover shows the size
+    limit, as it was typed: `"dec"`, `"hex"`, or a unit (`"B"`, `"KiB"`, `"MiB"`, `"GiB"`,
+    `"TiB"`, `"PiB"`); absent, its largest unit. It's the page's alone: the engine never gets it,
+    so changing it runs nothing. It isn't in `forms`: that map's schema takes only `"hex"` and
+    `"text"`, so a unit there would make an older build refuse the document. A build from 123 fix
+    1 or 2 drops it on save (it reads `repeat` field by field), and the limit itself is kept.
   - **Written** with every field when on; off is the field's absence, so a document without repeat
     is written as before 123.
   - **Read:** an object turns repeat on, each field checked and its default taken where it's wrong

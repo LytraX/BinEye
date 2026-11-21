@@ -1115,6 +1115,26 @@ node's mode, like bypass, not a node with an inner chain: its parameters and wir
     and the canvas doesn't zoom. A typed number out of range is red with "A whole number from 1 to
     1000000" on hover and isn't taken; a step is clamped to the range. Every change is the
     draft's, like the other rows;
+  - *Size limit* (fix 3): the mode's `maxSize`, in the same `NumberField` with the row's own
+    reading, showing and steps (`features/nodes/repeat-size.ts`; the field knows no units).
+    - **Empty is the default**, the larger of 64 MiB and 4 times the input, shown as "Default (64
+      MiB)"; emptying the field takes the size limit off the mode.
+    - **It reads** plain digits (`65536`, separators allowed), hex with `0x` (`0x4000000`), or a
+      number with a binary unit: `B`, `KiB`, `MiB`, `GiB` (`TiB` and `PiB` too, for the top of the
+      range), with `K`/`M`/`G` and `KB`/`MB`/`GB` read as the binary ones, in any case. A decimal
+      in front of a unit gives whole bytes, rounded (`1.5 GiB`, `1.3 MiB` is 1,363,149); bytes
+      take no decimal.
+    - **It's shown as typed:** hex stays hex, digits stay digits, a unit stays that unit while the
+      size fills one of it (below, the largest unit it fills). A unit's figure has up to three
+      decimals; the hover has the exact bytes ("67,108,864 bytes"). The form is kept in the mode's
+      `sizeForm` (DOCUMENT.md). A size with no form, as *Run with 10×* writes it, is shown in its
+      largest unit ("640 MiB"): reopening the popover after *Run with 10×* shows the raised limit.
+    - **The bounds:** from 1 byte (the engine's smallest `maxSize`) to 1 PiB (`kRepeatSizeLimit`).
+      Out of them, or not a size, it's red with "A size from 1 B to 1 PiB: digits, 0x hex, or a
+      number with B, KiB, MiB, GiB" and isn't taken.
+    - **The steps double and halve** (the buttons, Up/Down, the wheel with the focus); Shift,
+      PageUp and PageDown multiply or divide by 1024; Home/End go to the bounds. A step from the
+      empty field starts at 64 MiB;
   - *Stop at readable text* (a bytes or text pair only): also stop before a pass whose output isn't
     valid UTF-8 without control characters but tab, LF and CR. Plain words can be valid Base64, so a
     lenient decode goes one pass too far without it;
