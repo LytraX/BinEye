@@ -20,7 +20,7 @@ import type { BmParam } from '@shared/bitsmixer/client/types';
 import type { DocSheet } from '@/bitsmixer/stores/sheets-store';
 import type { BmUiNode, BytesForm } from '@/bitsmixer/stores/types';
 import { specOf } from '@/bitsmixer/engine/ops';
-import { engineRepeat, readRepeat } from '@/bitsmixer/stores/repeat';
+import { manifestRepeat, readRepeat } from '@/bitsmixer/stores/repeat';
 
 const KNOWN: Record<string, string[]> = {
   op: [
@@ -174,7 +174,7 @@ export function nodeToDoc(n: BmUiNode): NodeDoc {
         ...(n.forms ? { forms: n.forms } : {}),
         ...(n.advanced !== undefined ? { advanced: n.advanced } : {}),
         ...(n.bypass ? { bypass: true } : {}),
-        ...(n.repeat ? { repeat: engineRepeat(n.repeat) } : {}),
+        ...(n.repeat ? { repeat: manifestRepeat(n.repeat) } : {}),
         ...n.extra,
       } as OpNodeDoc;
     }

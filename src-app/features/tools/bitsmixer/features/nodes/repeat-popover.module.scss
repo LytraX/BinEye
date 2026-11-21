@@ -44,6 +44,13 @@
   font-variant-numeric: tabular-nums;
 }
 
+// The size limit (task 123 fix 3): room for "Default (64 MiB)" and "1.5 GiB"
+.size {
+  min-width: 120px;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
 .remove {
   appearance: none;
   align-self: flex-start;

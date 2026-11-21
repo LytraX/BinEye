@@ -26,9 +26,13 @@ import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import {
   defaultRepeat,
   DEFAULT_REPEAT,
+  REPEAT_DEFAULT_SIZE,
   REPEAT_MAX_LIMIT,
+  REPEAT_SIZE_LIMIT,
+  REPEAT_SIZE_MIN,
   untilFailsOffered,
 } from '@/bitsmixer/stores/repeat';
+import { doubleStep, formatSize, groupedBytes, parseSize } from './repeat-size';
 import { useBypassNotice } from './bypass-toggle';
 import type { RepeatMode } from '@/bitsmixer/stores/types';
 import styles from './repeat-popover.module.scss';
@@ -155,7 +159,46 @@ export function RepeatPopover({
                 max={REPEAT_MAX_LIMIT}
                 label={t('tools.bitsmixer.repeat.max')}
                 className={styles.number}
-                onChange={max => set({ max })}
+                onChange={max => max !== null && set({ max })}
+              />
+            </span>
+          </div>
+          <div className={styles.row}>
+            <span className={styles.label}>
+              {t('tools.bitsmixer.repeat.size')}
+              <HoverHint hint={() => t('tools.bitsmixer.repeat.sizeHint')} />
+            </span>
+            <span className={styles.control} data-bm-repeat-size>
+              <NumberField
+                value={draft.maxSize ?? null}
+                optional
+                min={REPEAT_SIZE_MIN}
+                max={REPEAT_SIZE_LIMIT}
+                label={t('tools.bitsmixer.repeat.size')}
+                className={styles.size}
+                parse={text => parseSize(text)?.bytes ?? null}
+                format={bytes => formatSize(bytes, draft.sizeForm)}
+                stepTo={doubleStep}
+                emptyFrom={REPEAT_DEFAULT_SIZE}
+                placeholder={t('tools.bitsmixer.repeat.sizeDefault', {
+                  size: formatSize(REPEAT_DEFAULT_SIZE),
+                })}
+                rangeText={t('tools.bitsmixer.repeat.sizeRange', {
+                  min: formatSize(REPEAT_SIZE_MIN),
+                  max: formatSize(REPEAT_SIZE_LIMIT),
+                })}
+                hint={bytes =>
+                  bytes === null
+                    ? t('tools.bitsmixer.repeat.sizeDefaultHint')
+                    : t('tools.bitsmixer.repeat.sizeExact', { bytes: groupedBytes(bytes) })
+                }
+                onChange={(bytes, text) =>
+                  set(
+                    bytes === null
+                      ? { maxSize: undefined, sizeForm: undefined }
+                      : { maxSize: bytes, sizeForm: parseSize(text)?.form ?? draft.sizeForm }
+                  )
+                }
               />
             </span>
           </div>

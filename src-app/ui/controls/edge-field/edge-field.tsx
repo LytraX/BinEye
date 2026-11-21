@@ -86,6 +86,11 @@ export interface EdgeFieldProps {
   trailing?: React.ReactNode;
   /** The field's text from outside (a number field's buttons and wheel) */
   handleRef?: React.Ref<EdgeFieldHandle>;
+  /**
+   * Said on hover when the text has no problem (a size limit's exact bytes, task 123 fix 3), or
+   * null; a problem is said instead when there is one
+   */
+  hint?: (text: string) => string | null;
 }
 
 /** What the owner can do to the field's text (`handleRef`) */
@@ -148,6 +153,7 @@ export function EdgeField({
   keyStep,
   trailing,
   handleRef,
+  hint,
 }: EdgeFieldProps) {
   const [editing, setEditing] = useState(false);
   const [multiline, setMultiline] = useState(false);
@@ -363,7 +369,10 @@ export function EdgeField({
           </div>
         )}
         {trailing}
-        <HoverHint hint={() => problem} disabled={problem === null} />
+        <HoverHint
+          hint={() => problem ?? hint?.(shown) ?? null}
+          disabled={problem === null && !hint}
+        />
       </EdgeFrame>
       <EdgeStrip
         editing={editing}

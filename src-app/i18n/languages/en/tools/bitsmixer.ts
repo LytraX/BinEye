@@ -323,6 +323,14 @@ export default {
     untilCountHint: 'Exactly Max passes',
     max: 'Max',
     maxHint: 'The most passes. Reaching it stops the run, with the last pass kept',
+    // Task 123 fix 3: the size limit, typed as digits, 0x hex or a size with a unit
+    size: 'Size limit',
+    sizeHint:
+      'The largest pass kept: a pass over it stops the run, with the pass before it kept. Doubled and halved by the arrows',
+    sizeDefault: 'Default ({{size}})',
+    sizeDefaultHint: 'Empty: the larger of 64 MiB and 4 times the input',
+    sizeExact: '{{bytes}} bytes',
+    sizeRange: 'A size from {{min}} to {{max}}: digits, 0x hex, or a number with B, KiB, MiB, GiB',
     text: 'Stop at readable text',
     textHint:
       'Also stop before a pass whose output isn’t readable text (UTF-8, no control characters but tab and line breaks). Plain words can be valid Base64, so a decode can go one pass too far',

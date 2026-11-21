@@ -23,6 +23,17 @@ export const DEFAULT_REPEAT: RepeatMode = {
 
 /** The largest size limit a document may ask for (the engine's kRepeatSizeLimit, 2^50) */
 export const REPEAT_SIZE_LIMIT = 2 ** 50;
+/** The smallest one (graph_form.cpp: `maxSize` is a whole number of bytes from 1) */
+export const REPEAT_SIZE_MIN = 1;
+/** The size limit's default floor (the engine's kRepeatDefaultSize): 64 MiB, or 4 times the input */
+export const REPEAT_DEFAULT_SIZE = 64 * 2 ** 20;
+
+/** The binary units a size limit is typed and shown in (features/nodes/repeat-size.ts) */
+export const SIZE_UNITS = ['B', 'KiB', 'MiB', 'GiB', 'TiB', 'PiB'] as const;
+export type SizeUnit = (typeof SIZE_UNITS)[number];
+/** How the size limit is shown (task 123 fix 3): digits, hex, or a unit */
+export type SizeForm = 'dec' | 'hex' | SizeUnit;
+const SIZE_FORMS: readonly string[] = ['dec', 'hex', ...SIZE_UNITS];
 
 /**
  * The mode *Repeat…* starts from (task 123 fix 1): until it fails on an op some inputs fail (a
@@ -69,17 +80,34 @@ export function readRepeat(raw: unknown): RepeatMode | undefined {
   const count = (v: unknown): number | null =>
     typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= REPEAT_MAX_LIMIT ? v : null;
   const until = r.until === 'same' || r.until === 'count' ? r.until : 'fails';
+  const maxSize =
+    typeof r.maxSize === 'number' &&
+    Number.isInteger(r.maxSize) &&
+    r.maxSize >= REPEAT_SIZE_MIN &&
+    r.maxSize <= REPEAT_SIZE_LIMIT
+      ? r.maxSize
+      : undefined;
   return {
     until,
     max: count(r.max) ?? REPEAT_MAX,
     text: r.text === true,
     pass: r.pass === 'last' ? 'last' : (count(r.pass) ?? 'last'),
-    ...(typeof r.maxSize === 'number' &&
-    Number.isInteger(r.maxSize) &&
-    r.maxSize >= 1 &&
-    r.maxSize <= REPEAT_SIZE_LIMIT
-      ? { maxSize: r.maxSize }
+    ...(maxSize !== undefined ? { maxSize } : {}),
+    // How the size limit is shown, only with one (task 123 fix 3)
+    ...(maxSize !== undefined && typeof r.sizeForm === 'string' && SIZE_FORMS.includes(r.sizeForm)
+      ? { sizeForm: r.sizeForm as SizeForm }
       : {}),
+  };
+}
+
+/**
+ * The manifest's form of a mode: the engine's, and how the size limit is shown (`sizeForm`, the
+ * page's alone: the engine never gets it, so changing it runs nothing)
+ */
+export function manifestRepeat(m: RepeatMode): BmRepeat & { sizeForm?: SizeForm } {
+  return {
+    ...engineRepeat(m),
+    ...(m.maxSize !== undefined && m.sizeForm !== undefined ? { sizeForm: m.sizeForm } : {}),
   };
 }
 

@@ -15,7 +15,7 @@ describe('NumberField', () => {
 
   /** The field, holding its value as an owner does */
   function Owner({ start, onChange }: { start: number; onChange?: (n: number) => void }) {
-    const [value, setValue] = useState(start);
+    const [value, setValue] = useState<number | null>(start);
     return (
       <NumberField
         value={value}
@@ -24,7 +24,7 @@ describe('NumberField', () => {
         label="Max"
         onChange={n => {
           setValue(n);
-          onChange?.(n);
+          if (n !== null) onChange?.(n);
         }}
       />
     );
@@ -139,6 +139,42 @@ describe('NumberField', () => {
     } finally {
       jest.useRealTimers();
     }
+  });
+
+  // Task 123 fix 3: the owner's reading, showing and steps; an optional field
+  it('takes its owner’s parse, format and step; empty is null when optional', () => {
+    const onChange = jest.fn();
+    const double = (from: number, dir: 1 | -1) => (dir > 0 ? from * 2 : Math.floor(from / 2));
+    render(
+      <NumberField
+        value={null}
+        optional
+        min={1}
+        max={64}
+        emptyFrom={8}
+        placeholder="Default (8)"
+        label="Size"
+        parse={text => (/^\d+ u$/.test(text) ? Number(text.slice(0, -2)) : null)}
+        format={n => `${n} u`}
+        stepTo={double}
+        hint={n => (n === null ? 'the default' : `${n} exactly`)}
+        onChange={onChange}
+      />
+    );
+    expect(view().textContent).toBe('Default (8)');
+    // From empty, a step starts at emptyFrom: doubled
+    fireEvent.keyDown(view(), { key: 'ArrowUp' });
+    expect(onChange).toHaveBeenLastCalledWith(16, '16 u');
+    fireEvent.click(view());
+    fireEvent.change(editor(), { target: { value: '40 u' } });
+    fireEvent.keyDown(editor(), { key: 'ArrowDown' });
+    expect(onChange).toHaveBeenLastCalledWith(20, '20 u');
+    // Not its form: red
+    fireEvent.change(editor(), { target: { value: '20' } });
+    expect(editor().getAttribute('aria-invalid')).toBe('true');
+    // Emptied: null
+    fireEvent.change(editor(), { target: { value: '' } });
+    expect(editor().getAttribute('aria-invalid')).toBe('false');
   });
 
   it('the wheel steps only while the field has the focus, and is consumed then', () => {

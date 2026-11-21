@@ -8,6 +8,7 @@
 import type { BmParam } from '@shared/bitsmixer/client/types';
 import type { OpaqueNodeDoc } from '@shared/format/bitsmixer/manifest';
 import type { Edge } from '@features/node-canvas/graph/edges';
+import type { SizeForm } from './repeat';
 
 /** How a bytes parameter is typed in its field: as hex digits or as UTF-8 text */
 export type BytesForm = 'hex' | 'text';
@@ -57,6 +58,11 @@ export interface RepeatMode {
    * 64 MiB and 4 times pass 1's input. *Run with 10×* at the size limit sets it
    */
   maxSize?: number;
+  /**
+   * How the size limit is shown in the Repeat popover (task 123 fix 3): as typed, digits, hex or a
+   * unit; absent, its largest unit. The page's alone: the engine never gets it
+   */
+  sizeForm?: SizeForm;
 }
 
 export interface FileNode {
