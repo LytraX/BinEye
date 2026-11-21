@@ -13,14 +13,7 @@
  */
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  LuArrowDownToLine,
-  LuArrowUpToLine,
-  LuCopy,
-  LuCheck,
-  LuEye,
-  LuLocateFixed,
-} from 'react-icons/lu';
+import { LuArrowDownToLine, LuArrowUpToLine, LuCopy, LuCheck, LuLocateFixed } from 'react-icons/lu';
 import {
   encodingOrDefault,
   replacedText,
@@ -58,6 +51,7 @@ import {
 import { formatSize } from '@/bitsmixer/utils/format';
 import { BmNodeFrame, type BmNodeProps } from './bm-node-frame';
 import { categoryColor, headerTextColor, nodeTitle } from './node-look';
+import { MonitorIcon } from './monitor-icon';
 import styles from './bm-node.module.scss';
 
 /** The bar over the view, in CSS px */
@@ -387,7 +381,7 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
       textColor={headerTextColor(node)}
       icon={
         <span className={styles.viewGlyph} title={t('tools.bitsmixer.nodes.text.viewOnly')}>
-          <LuEye aria-hidden />
+          <MonitorIcon kind="monitor.text" />
         </span>
       }
       width={node.width}

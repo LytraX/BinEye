@@ -15,6 +15,7 @@ import { allOps, CATEGORY_ORDER, opText, opTitle, type OpCategory } from '@/bits
 import { useSheetStore, type NewNode } from '@/bitsmixer/stores/sheet-store';
 import { categoryColor } from '@/bitsmixer/features/nodes/node-look';
 import { glyphOf } from '@/bitsmixer/features/nodes/op-node';
+import { isMonitorKind, MonitorIcon } from '@/bitsmixer/features/nodes/monitor-icon';
 import { estimatedSize, freeSpot } from '@/bitsmixer/features/sheets/bitsmixer-sheet/placement';
 import { searchEntries, type PickerEntry } from './picker-search';
 import styles from './picker.module.scss';
@@ -253,7 +254,12 @@ export function Picker() {
                     data-picker-entry={entry.key}
                     onMouseDown={e => onEntryDown(e, entry)}
                   >
-                    <span className={styles.swatch} />
+                    {/* A monitor shows its own icon in place of the colour bar (task 120 fix 2) */}
+                    {isMonitorKind(entry.node.kind) ? (
+                      <MonitorIcon kind={entry.node.kind} className={styles.monitorIcon} />
+                    ) : (
+                      <span className={styles.swatch} />
+                    )}
                     <span className={styles.titles}>
                       <span className={styles.title}>{entry.title}</span>
                       {entry.note && <span className={styles.note}>{entry.note}</span>}
@@ -295,7 +301,11 @@ export function Picker() {
             } as React.CSSProperties
           }
         >
-          <span className={styles.swatch} />
+          {isMonitorKind(ghost.entry.node.kind) ? (
+            <MonitorIcon kind={ghost.entry.node.kind} className={styles.monitorIcon} />
+          ) : (
+            <span className={styles.swatch} />
+          )}
           {ghost.entry.title}
         </div>
       )}

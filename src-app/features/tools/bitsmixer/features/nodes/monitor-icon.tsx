@@ -1,0 +1,25 @@
+/**
+ * Each monitor's own small icon (task 120 fix 2), so the three can be told apart at a glance: Hex
+ * view a grid of cells, Text view lines of text, Tree view a branching tree. One set (Lucide's
+ * outline icons, the app's icon style, react-icons/lu), in the picker in place of the monitor's
+ * colour bar and in the monitor's title bar in place of the eye.
+ */
+import type { IconType } from 'react-icons';
+import { LuAlignLeft, LuGrid3X3, LuListTree } from 'react-icons/lu';
+
+export type MonitorKind = 'monitor.hex' | 'monitor.text' | 'monitor.tree';
+
+const ICONS: Record<MonitorKind, IconType> = {
+  'monitor.hex': LuGrid3X3,
+  'monitor.text': LuAlignLeft,
+  'monitor.tree': LuListTree,
+};
+
+export function isMonitorKind(kind: string): kind is MonitorKind {
+  return kind in ICONS;
+}
+
+export function MonitorIcon({ kind, className }: { kind: MonitorKind; className?: string }) {
+  const Icon = ICONS[kind];
+  return <Icon aria-hidden className={className} data-bm-monitor-icon={kind} />;
+}

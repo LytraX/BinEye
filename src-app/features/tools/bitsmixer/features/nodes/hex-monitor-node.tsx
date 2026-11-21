@@ -10,7 +10,7 @@
  */
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { LuArrowDownToLine, LuArrowUpToLine, LuEye, LuLocateFixed } from 'react-icons/lu';
+import { LuArrowDownToLine, LuArrowUpToLine, LuLocateFixed } from 'react-icons/lu';
 import { useEditPopper } from '@ui/edit-popper';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
@@ -37,6 +37,7 @@ import {
 import { formatSize, hexOffset, offsetDigits } from '@/bitsmixer/utils/format';
 import { BmNodeFrame, type BmNodeProps } from './bm-node-frame';
 import { categoryColor, headerTextColor, nodeTitle } from './node-look';
+import { MonitorIcon } from './monitor-icon';
 import styles from './bm-node.module.scss';
 
 /** The bar over the view, in CSS px */
@@ -202,7 +203,7 @@ function HexMonitorComponent(props: BmNodeProps<HexMonitorModel>) {
       textColor={headerTextColor(node)}
       icon={
         <span className={styles.viewGlyph} title={t('tools.bitsmixer.nodes.hex.viewOnly')}>
-          <LuEye aria-hidden />
+          <MonitorIcon kind="monitor.hex" />
         </span>
       }
       width={node.width}

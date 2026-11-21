@@ -13,7 +13,7 @@
  */
 import React, { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { LuCheck, LuCopy, LuEye } from 'react-icons/lu';
+import { LuCheck, LuCopy } from 'react-icons/lu';
 import {
   keyRange,
   normalizedPath,
@@ -60,6 +60,7 @@ import {
 import { formatSize } from '@/bitsmixer/utils/format';
 import { BmNodeFrame, type BmNodeProps } from './bm-node-frame';
 import { categoryColor, headerTextColor, nodeTitle } from './node-look';
+import { MonitorIcon } from './monitor-icon';
 import styles from './bm-node.module.scss';
 
 const BAR_HEIGHT = 30;
@@ -429,7 +430,7 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
       textColor={headerTextColor(node)}
       icon={
         <span className={styles.viewGlyph} title={t('tools.bitsmixer.nodes.tree.viewOnly')}>
-          <LuEye aria-hidden />
+          <MonitorIcon kind="monitor.tree" />
         </span>
       }
       width={node.width}

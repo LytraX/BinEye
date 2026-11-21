@@ -162,6 +162,17 @@
   box-shadow: inset 0 0 0 1px #94a3b8;
 }
 
+// A monitor's own icon in place of its bar (task 120 fix 2): the monitors' outline colour, quiet.
+// It takes a 4 px bar's room (reaching into the entry's padding), so the titles stay aligned with
+// the ops' and keep 5 px from it
+.monitorIcon {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  margin: 0 -3px 0 -6px;
+  color: #94a3b8;
+}
+
 .titles {
   flex: 1;
   min-width: 0;
