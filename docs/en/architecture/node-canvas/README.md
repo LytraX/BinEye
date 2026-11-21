@@ -22,7 +22,7 @@ What a tool needs to tell the library goes in through props, callbacks and type 
 | --- | --- |
 | `engine/` | `NodeCanvasEngine` (viewport, node geometry, line paths; plain TypeScript, no React), `NodeCanvasEngineProvider`, `useNodeCanvasEngine()`, `useNodeLayout(nodeId)` |
 | `canvas/` | `NodeCanvas`: the layers and the interactions (pointer sessions, node drag, pan, wheel zoom, connection dragging, Space); `ConnectionState` |
-| `geometry/` | Port definitions (`ConnectionPointDefinition`, `PortType`, `PortDescription`), anchored positions (`anchor-positioning.ts`), the curve path (`getCurvedPath`), `getDistance` |
+| `geometry/` | Port definitions (`ConnectionPointDefinition`, `PortType`, `PortDescription`), anchored positions (`anchor-positioning.ts`), the wire's curve (`curveSegments`, `getCurvedPath`, `getCurveMidpoint`; [below](#the-wires-curve)), `getDistance` |
 | `graph/` | The edge list and its indexes (`edges.ts`, [below](#the-graph)) |
 | `nodes/` | The node chrome: `NodeShell`, `NodeHeader`, `BaseNode`, the frame's styles (`nodes.module.scss`), `NodeProps`, `CanvasNode`, and `UnknownNode` (the frame of a kind the tool doesn't know) |
 | `ui/` | `ConnectionDot`, `ConnectionEdge`, `DynamicConnectionSpinner` (an input count's − / +) |
@@ -163,6 +163,32 @@ circle when absent: BitsMixer's `bytes` is a square), and `hollow: true` draws o
 the node's background (BitsMixer's parameter ports while unwired). Words sets neither. `dataType` and `bitResolution` are for
 the tool's validity; `label` and `description` (an i18n key and its values) are the dot's label
 and tooltip.
+
+### The wire's curve
+
+`geometry/ports.ts`: `curveSegments(from, to)` gives the cubics a line draws, `getCurvedPath` its
+`d` (one string, one or two `C`s) and `getCurveMidpoint` its middle. The drawn line, the drag
+preview (to the pointer) and an edge label (`edgeLabel`) all go through them, so they always agree.
+
+- **The handles at the ports are horizontal**, each leaving its port on the port's side (its
+  `relativeX` below 0.5: left; else right). The drag preview's pointer has no side: it takes the
+  one facing the start.
+- **Their length** (task 120 fix 3) is half the straight distance between the ends, at least 40 px
+  and at most 250 px (`CURVE`). It was half the horizontal distance up to 100 px, so a long steep
+  line left its port in a short stub and turned in a tight hook. A short, near-straight line keeps
+  its shape.
+- **A forward line** (its end ahead of its start, on the ports' usual sides) is one cubic; its
+  middle is the cubic at t = 0.5.
+- **A backward line** (its input behind its output) must turn round at both ends. One cubic made
+  thin pointed loops there, so it is an S of two cubics joined at the middle of the ends, with
+  opposite and equal handles at the join (no corner). The join's tangent flattens as the line goes
+  further back: vertical when it barely does, as a forward line's middle, so the shape doesn't
+  jump; nearly horizontal far back, so each half is a round C with the height to turn in. The
+  join's handles are 0.4 of the distance; the port handles 0.7 of the height, within the floor and
+  the cap. Its middle is the join.
+- **The numbers** are `CURVE`'s, tuned by looking at both tools (task 120 fix 3's evidence). The
+  tests (`ports.test.ts`) hold the midpoint on the drawn path for every shape, the port handles
+  within the floor and the cap, the join without a corner, and a short forward line as before.
 
 ### Interactions
 
