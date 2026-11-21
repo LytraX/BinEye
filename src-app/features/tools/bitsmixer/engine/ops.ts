@@ -5,7 +5,7 @@
  */
 import i18n from 'i18next';
 import { bitsmixerTexts, opSpecs } from 'virtual:bitsmixer-ops';
-import type { OpParam, OpSpec } from '@shared/bitsmixer/op-spec';
+import { bypassPair, isBypassPair, type OpParam, type OpSpec } from '@shared/bitsmixer/op-spec';
 import type { BmErrorInfo, BmParam } from '@shared/bitsmixer/client/types';
 import type { TranslationKey } from '@i18n';
 
@@ -99,12 +99,31 @@ export function errorKey(key: string): TranslationKey {
 }
 
 /**
+ * Why an op can't be bypassed (task 122), from its ports: "bytes in, record out"; null when it can
+ */
+export function bypassReason(spec: OpSpec): string | null {
+  const p = bypassPair(spec);
+  if (isBypassPair(p)) return null;
+  const type = (v: string) => i18n.t(`tools.bitsmixer.types.${v}` as TranslationKey);
+  if (p.kind === 'types') {
+    return i18n.t('tools.bitsmixer.bypass.types', { from: type(p.from), to: type(p.to) });
+  }
+  return i18n.t(
+    p.kind === 'noInput' ? 'tools.bitsmixer.bypass.noInput' : 'tools.bitsmixer.bypass.ports'
+  );
+}
+
+/**
  * An engine error in words, from its key and values (`BmError`'s, a status's). A value that names
  * a parameter or a port of the node's op (`{{name}}`: "key") reads as its label ("Key").
  */
 export function errorText(error: BmErrorInfo, opId?: string): string {
   const values: Record<string, string> = { ...error.values };
   const spec = opId ? specOf(opId) : undefined;
+  // A document bypasses an op that can't be (task 122): why, from the op's types, not its node id
+  if (error.key === 'engine.errors.bypassNoPair' && spec) {
+    return i18n.t('tools.bitsmixer.bypass.broken', { reason: bypassReason(spec) ?? '' });
+  }
   if (spec && typeof values.name === 'string') {
     const name = values.name;
     if (spec.params.some(p => p.id === name)) values.name = opText(spec.id, `params.${name}.label`);

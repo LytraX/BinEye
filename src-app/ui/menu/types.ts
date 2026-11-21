@@ -30,6 +30,11 @@ export interface MenuItemProps {
   detail?: ReactNode;
   onAction?: () => void;
   shortcut?: string[];
+  /**
+   * A shortcut shown in the item's shortcut column but not registered: one its tool handles itself
+   * (BitsMixer's Alt+B on the selected nodes, task 122). `shortcut` wins when both are given
+   */
+  keys?: string[];
   disabled?: boolean;
   show?: boolean;
   children?: ReactNode;

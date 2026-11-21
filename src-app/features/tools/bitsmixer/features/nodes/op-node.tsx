@@ -5,7 +5,7 @@
  * under More options), and the result strip with the output's port at its right edge. Texts are
  * the op's (texts.en.json); nothing here is op-specific.
  */
-import React, { createRef, memo, useMemo } from 'react';
+import React, { createRef, memo, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LuChevronDown, LuChevronUp } from 'react-icons/lu';
 import { UnknownNode } from '@features/node-canvas/nodes/unknown-node';
@@ -24,7 +24,11 @@ import type { BmParam } from '@shared/bitsmixer/client/types';
 import { missingInput } from '@/bitsmixer/stores/ports';
 import { QueryField, countText } from '@/bitsmixer/features/query/query-field';
 import { QUERY_OP, useQueryCount } from '@/bitsmixer/features/query/use-query-count';
+import { themeColor } from '@shared/theme/theme';
+import { passingPair } from '@/bitsmixer/stores/bypass';
 import styles from './bm-node.module.scss';
+
+const LINE = themeColor('tools.bitsmixer.nodes.line');
 
 /** The op node's narrowest width */
 export const OP_NODE_MIN_WIDTH = 300;
@@ -80,7 +84,10 @@ function QueryExpression({
   wired: boolean;
 }) {
   const { result } = useWiredSource(nodeId, 'expression');
-  const active = useSheetStore(s => missingInput(s, nodeId) === null);
+  // Bypassed (task 122): Query doesn't run, so its field asks no count
+  const active = useSheetStore(
+    s => missingInput(s, nodeId) === null && !isBypassed(s.nodes, nodeId)
+  );
   const wiredText = wired ? (result && !result.error ? utf8.decode(result.head) : '') : null;
   return (
     <QueryField
@@ -94,11 +101,109 @@ function QueryExpression({
 
 const utf8 = new TextDecoder();
 
+function isBypassed(nodes: ReturnType<typeof useSheetStore.getState>['nodes'], id: string) {
+  const n = nodes.find(x => x.id === id);
+  return n?.kind === 'op' && n.bypass === true;
+}
+
+/**
+ * A bypassed node's pass-through line (task 122): a quiet curve in the wire's colour from its main
+ * input's row at the left edge to its output's row at the right edge, under the rows, so the value
+ * is seen going around. Measured from the rows' boxes, again when the node's size changes
+ */
+function PassLine({
+  fromRef,
+  toRef,
+}: {
+  fromRef: React.RefObject<HTMLElement | null> | undefined;
+  toRef: React.RefObject<HTMLElement | null> | undefined;
+}) {
+  const svg = useRef<SVGSVGElement>(null);
+  const [geo, setGeo] = useState<{ w: number; y1: number; y2: number } | null>(null);
+  useLayoutEffect(() => {
+    const box = svg.current?.parentElement;
+    if (!box) return;
+    const measure = () => {
+      const from = fromRef?.current;
+      const to = toRef?.current;
+      if (!from || !to) return;
+      const b = box.getBoundingClientRect();
+      // The canvas's zoom scales the boxes; the line is drawn in the node's own pixels
+      const scale = box.offsetWidth > 0 ? b.width / box.offsetWidth : 1;
+      const mid = (el: HTMLElement) => {
+        const r = el.getBoundingClientRect();
+        return (r.top + r.height / 2 - b.top) / scale;
+      };
+      const next = { w: box.offsetWidth, y1: mid(from), y2: mid(to) };
+      setGeo(g =>
+        g && g.w === next.w && Math.abs(g.y1 - next.y1) < 0.5 && Math.abs(g.y2 - next.y2) < 0.5
+          ? g
+          : next
+      );
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, [fromRef, toRef]);
+  const d = geo
+    ? `M 0 ${geo.y1} C ${geo.w * 0.42} ${geo.y1}, ${geo.w * 0.58} ${geo.y2}, ${geo.w} ${geo.y2}`
+    : '';
+  return (
+    <svg ref={svg} className={styles.passLine} aria-hidden data-export="skip" data-bm-pass-line>
+      {geo && (
+        <path
+          d={d}
+          fill="none"
+          stroke={LINE}
+          strokeWidth={1.75}
+          strokeLinecap="round"
+          strokeOpacity={0.7}
+        />
+      )}
+    </svg>
+  );
+}
+
 /**
  * Query's outputs (task 121): the matches' strip says how many (the record's own bytes start with
  * the whole source, which would say nothing), and the count's row its number, each with its port
  */
 function QueryStrips({
+  nodeId,
+  anchorRefs,
+  bypassed,
+}: {
+  nodeId: string;
+  anchorRefs: Map<string, React.RefObject<HTMLElement | null>>;
+  bypassed: boolean;
+}) {
+  const { t } = useTranslation();
+  if (bypassed) {
+    // Bypassed (task 122): the record goes on whole, as any record's strip shows it; the count
+    // gives no value
+    return (
+      <>
+        <div
+          ref={anchorRefs.get('count') as React.Ref<HTMLDivElement>}
+          className={styles.outputRow}
+          data-bm-query-count-port
+        >
+          <span className={styles.stripQuiet}>{t('tools.bitsmixer.bypass.noValue')}</span>
+          <span className={styles.inputLabel}>{opText(QUERY_OP, 'ports.count.label')}</span>
+        </div>
+        <ResultStrip
+          ref={anchorRefs.get('out') as React.Ref<HTMLDivElement>}
+          nodeId={nodeId}
+          opId={QUERY_OP}
+        />
+      </>
+    );
+  }
+  return <QueryStripsOn nodeId={nodeId} anchorRefs={anchorRefs} />;
+}
+
+function QueryStripsOn({
   nodeId,
   anchorRefs,
 }: {
@@ -231,6 +336,11 @@ function OpBody({
       />
     );
 
+  // Bypassed (task 122): the pair the value goes through, drawn across; the other outputs give
+  // no value
+  const pair = passingPair(node);
+  const bypassed = node.bypass === true;
+
   return (
     <BmNodeFrame
       {...props}
@@ -240,6 +350,13 @@ function OpBody({
       minWidth={OP_NODE_MIN_WIDTH}
       connectionDefinitions={connectionDefinitions}
       anchorRefs={anchorRefs}
+      menu
+      bypassed={bypassed}
+      underlay={
+        pair ? (
+          <PassLine fromRef={anchorRefs.get(pair.from)} toRef={anchorRefs.get(pair.to)} />
+        ) : undefined
+      }
     >
       <div className={styles.body}>
         {spec.inputs.map(p => (
@@ -272,7 +389,7 @@ function OpBody({
         {node.advanced && advanced.map(row)}
       </div>
       {isQuery ? (
-        <QueryStrips nodeId={node.id} anchorRefs={anchorRefs} />
+        <QueryStrips nodeId={node.id} anchorRefs={anchorRefs} bypassed={pair !== null} />
       ) : (
         spec.outputs.map(p => (
           <ResultStrip
@@ -280,6 +397,7 @@ function OpBody({
             ref={anchorRefs.get(p.id) as React.Ref<HTMLDivElement>}
             nodeId={node.id}
             opId={spec.id}
+            {...(pair && p.id !== pair.to ? { idleText: t('tools.bitsmixer.bypass.noValue') } : {})}
           />
         ))
       )}

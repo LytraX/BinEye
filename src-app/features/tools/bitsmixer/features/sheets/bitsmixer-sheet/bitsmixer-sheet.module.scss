@@ -43,6 +43,21 @@
   bottom: auto;
 }
 
+// Nodes skipped by a bypass toggle (bypass-notice.tsx, task 122): centred along the bottom, clear
+// of the notices at the left, fading in
+.bypassNotice {
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
+  animation: bypassNoticeIn 0.15s ease-out;
+}
+
+@keyframes bypassNoticeIn {
+  from {
+    opacity: 0;
+  }
+}
+
 .noticeQuiet {
   color: var(--joy-palette-text-tertiary);
 }

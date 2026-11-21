@@ -12,6 +12,7 @@ export function MenuItem({
   detail,
   onAction,
   shortcut,
+  keys,
   disabled,
   show = true,
   children,
@@ -113,7 +114,7 @@ export function MenuItem({
     }
   };
 
-  const shortcutText = shortcut ? formatShortcut(shortcut) : null;
+  const shortcutText = shortcut ? formatShortcut(shortcut) : keys ? formatShortcut(keys) : null;
   const hasShortcuts = hasChildren ? hasShortcutsInChildren(children) : false;
 
   return (

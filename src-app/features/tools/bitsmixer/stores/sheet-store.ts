@@ -70,6 +70,12 @@ export interface SheetState extends BmSheet {
   viewport: Viewport;
   /** Node ids, back to front (a node dragged or clicked comes to the front) */
   zStack: string[];
+  /**
+   * The selected nodes (task 122): a click on a node selects it, Shift or Ctrl adds or takes it
+   * away, a click on the empty canvas or Escape clears. Not the document's: never saved, never
+   * an edit
+   */
+  selected: string[];
   connectionState: ConnectionState | null;
   hoveredPortKey: string | null;
   spacePressed: boolean;
@@ -102,6 +108,15 @@ export interface SheetState extends BmSheet {
   /** A number parameter's base, kept in the node's forms: "hex" for 16, nothing for 10 */
   setNumberBase(id: string, param: string, base: 10 | 16): void;
   setAdvanced(id: string, shown: boolean): void;
+  /**
+   * Bypasses ops or turns them on (task 122): saved in the document, so an edit like a
+   * parameter's. The caller checks which can be (stores/bypass.ts); a node that isn't an op is
+   * left as it is
+   */
+  setBypass(ids: readonly string[], on: boolean): void;
+  /** Selects a node; `add`: Shift or Ctrl held, the node joins the selection or leaves it */
+  select(id: string, add: boolean): void;
+  clearSelection(): void;
   /** Sets the source a file or input node reads (its old one goes when nothing else reads it) */
   setSource(id: string, source: string | null): void;
   /**
@@ -126,6 +141,7 @@ const EMPTY = {
   edges: [],
   viewport: { x: 0, y: 0, zoom: 1 },
   zStack: [] as string[],
+  selected: [] as string[],
   connectionState: null,
   hoveredPortKey: null,
   spacePressed: false,
@@ -202,6 +218,7 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
       nodes: s.nodes.filter(n => n.id !== id),
       edges: removeNodeEdges(s.edges, id),
       zStack: s.zStack.filter(z => z !== id),
+      selected: s.selected.includes(id) ? s.selected.filter(z => z !== id) : s.selected,
     }));
     if (gone && (gone.kind === 'file' || gone.kind === 'input')) dropUnread(gone.source);
   },
@@ -320,6 +337,39 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
     set(s => ({
       nodes: mapNode(s.nodes, id, n => (n.kind === 'op' ? { ...n, advanced: shown } : n)),
     }));
+  },
+
+  setBypass(ids, on) {
+    const change = new Set(ids);
+    const nodes = get().nodes;
+    // Nothing changes: the nodes stay the same array, so nothing marks the document
+    if (!nodes.some(n => n.kind === 'op' && change.has(n.id) && (n.bypass ?? false) !== on)) {
+      return;
+    }
+    set({
+      nodes: nodes.map(n => {
+        if (n.kind !== 'op' || !change.has(n.id) || (n.bypass ?? false) === on) return n;
+        if (on) return { ...n, bypass: true };
+        const { bypass: _off, ...rest } = n;
+        void _off;
+        return rest;
+      }),
+    });
+  },
+
+  select(id, add) {
+    const { selected } = get();
+    if (!add) {
+      if (selected.length !== 1 || selected[0] !== id) set({ selected: [id] });
+      return;
+    }
+    set({
+      selected: selected.includes(id) ? selected.filter(x => x !== id) : [...selected, id],
+    });
+  },
+
+  clearSelection() {
+    if (get().selected.length > 0) set({ selected: [] });
   },
 
   setSource(id, source) {

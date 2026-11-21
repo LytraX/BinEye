@@ -437,3 +437,37 @@
     opacity: 1;
   }
 }
+
+// The header's right-click target (bm-node-frame.tsx, task 122): no box of its own
+.headerHit {
+  display: contents;
+}
+
+// A bypassed node (task 122): its rows dimmed, still readable and editable (a parameter changed
+// now is kept for when it's turned on), a row coming up when it's pointed at; the pass-through
+// line under them stays as drawn
+.bypassed {
+  position: relative;
+
+  > :not(.passLine) {
+    position: relative;
+    opacity: 0.42;
+    transition: opacity 0.15s;
+  }
+
+  > :not(.passLine):hover,
+  > :not(.passLine):focus-within {
+    opacity: 0.8;
+  }
+}
+
+// The pass-through line (task 122): from the main input's row at the left edge to the output's
+// strip at the right edge, in the wire's colour, under the rows
+.passLine {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}

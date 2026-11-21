@@ -35,7 +35,7 @@ export type StatusKind =
   | 'slower'
   /** Reached: the web's engine runs on one thread */
   | 'singleThreaded'
-  /** Later: bypass (2.10) */
+  /** Reached (task 122): bypass (2.10), its input passed through; *Turn on* in its line */
   | 'bypassed'
   /** Later: raised limits in a foreign document (2.7) */
   | 'approval'
@@ -82,6 +82,11 @@ export interface StatusFacts {
   missingInput?: string | null;
   /** The parameters whose field holds a refused text, and the value the output still uses */
   drafts?: readonly ParamDraft[];
+  /**
+   * The sheet bypasses the node, and it can be (task 122): the sheet's flag, which the engine
+   * follows; the engine's own `bypassed` status says the same
+   */
+  bypassed?: boolean;
 }
 
 /** A parameter's refused text: its problem, and the value the engine still has */
@@ -114,6 +119,12 @@ export interface StatusState {
 export function statusStates(f: StatusFacts): StatusState[] {
   const states: StatusState[] = [];
   const s = f.status;
+  // Bypassed (task 122): it doesn't run, so nothing about running holds (speed, desktop only)
+  if (f.bypassed || s?.state === 'bypassed') {
+    states.push({ kind: 'bypassed' });
+    if (f.missingInput) states.push({ kind: 'noInput', port: f.missingInput });
+    return states;
+  }
   const running = s?.state === 'running';
   if (running) states.push({ kind: 'running', done: s.done ?? 0, total: s.total ?? 0 });
 
@@ -146,6 +157,17 @@ export function statusStates(f: StatusFacts): StatusState[] {
 
   const order = (k: StatusKind) => STATUS_PRIORITY.indexOf(k);
   return states.sort((a, b) => order(a.kind) - order(b.kind));
+}
+
+/**
+ * The state's line offers *Turn on* (task 122): a bypassed node, or one a document bypasses that
+ * can't be (the engine's bypassNoPair)
+ */
+export function offersTurnOn(state: StatusState): boolean {
+  return (
+    state.kind === 'bypassed' ||
+    (state.kind === 'inputError' && state.error?.key === 'engine.errors.bypassNoPair')
+  );
 }
 
 /** The state the icon shows: the first with a glyph (noInput has none: the strip says it) */

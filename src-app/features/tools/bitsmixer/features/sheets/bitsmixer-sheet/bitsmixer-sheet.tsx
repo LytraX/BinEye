@@ -4,7 +4,7 @@
  * dragging, panning and zooming never re-render React (the engine writes positions to the DOM, and
  * the store hears of a gesture only once it ends).
  */
-import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { hasDesktopHost } from '@shared/bitsmixer/client/desktop';
 import { isVSCode } from '@utils/system';
@@ -42,6 +42,8 @@ import { EngineNotice } from './engine-notice';
 import { SourceNotice } from './source-notice';
 import { ReopenNotice } from './reopen-notice';
 import { HostNotice } from './host-notice';
+import { BypassNotice } from './bypass-notice';
+import { isBypassKey, toggleBypassOf } from '@/bitsmixer/features/nodes/bypass-toggle';
 import { EmptyHint } from './empty-hint';
 import { openFileInto } from '@/bitsmixer/engine/files';
 import styles from './bitsmixer-sheet.module.scss';
@@ -103,6 +105,61 @@ const MINIMAP_NODES: MinimapNodes<BmUiNode> = {
   nodeSize: estimatedSize,
   nodeColor: nodeAccent,
 };
+
+/** Typing in a field: the sheet's own keys leave it alone */
+function isTyping(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  const tag = target.tagName.toLowerCase();
+  return tag === 'input' || tag === 'textarea' || tag === 'select' || target.isContentEditable;
+}
+
+/**
+ * The selection's keys (task 122): Alt+B toggles bypass on the selected nodes, Escape clears the
+ * selection. Only while the sheet is shown (mounted), and never while typing in a field
+ */
+function useSelectionKeys() {
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || isTyping(e.target)) return;
+      const store = useSheetStore.getState();
+      if (isBypassKey(e)) {
+        e.preventDefault();
+        if (store.selected.length > 0) toggleBypassOf(store.selected);
+      } else if (e.key === 'Escape' && store.selected.length > 0) {
+        store.clearSelection();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+}
+
+/**
+ * The selection (task 122), from every mouse down on the sheet, seen before the canvas takes it
+ * (a header's drag stops the event): a click on a node selects it, Shift or Ctrl (Cmd) adds it or
+ * takes it away; a right-click keeps a selection the node is in, so its menu acts on the
+ * selection; a click on the empty canvas clears. A pan with Space changes nothing
+ */
+function selectOnMouseDown(e: React.MouseEvent<HTMLElement>) {
+  const target = e.target;
+  // From a portal (a node's menu or popover), or off the canvas (the view bar): not a click here
+  if (!(target instanceof Element) || !e.currentTarget.contains(target)) return;
+  if (!target.closest('[data-node-canvas-container]')) return;
+  const store = useSheetStore.getState();
+  if (store.spacePressed) return;
+  const nodeId = target.closest('[data-node-canvas-node]')?.getAttribute('data-node-canvas-node');
+  if (!nodeId) {
+    if (e.button === 0) store.clearSelection();
+    return;
+  }
+  if (e.button === 2) {
+    if (!store.selected.includes(nodeId)) store.select(nodeId, false);
+  } else if (e.button === 0) {
+    // In a field, Shift extends the text's selection: the node stays in the selection it's in
+    if (isTyping(target) && store.selected.includes(nodeId)) return;
+    store.select(nodeId, e.shiftKey || e.ctrlKey || e.metaKey);
+  }
+}
 
 /** Whether a drag carries files */
 function draggingFiles(e: React.DragEvent): boolean {
@@ -174,6 +231,7 @@ export function BitsMixerSheet() {
   const handleClick = useCallback((_e: React.MouseEvent, nodeId: string) => {
     useSheetStore.getState().bringToFront(nodeId);
   }, []);
+  useSelectionKeys();
 
   // A text wire into a bytes port shows that its text goes in as UTF-8
   const edgeLabel = useCallback(
@@ -246,6 +304,7 @@ export function BitsMixerSheet() {
     <div
       className={styles.root}
       data-bitsmixer-sheet
+      onMouseDownCapture={selectOnMouseDown}
       onDragOver={onDragOver}
       onDragLeave={onDragLeave}
       onDrop={onDrop}
@@ -282,6 +341,7 @@ export function BitsMixerSheet() {
         <SourceNotice />
         <ReopenNotice />
         <HostNotice />
+        <BypassNotice />
         <EmptyHint dropFiles={DROP_FILES} />
         <DropHint />
         {dropping && <div className={styles.dropping}>{t('tools.bitsmixer.sheet.dropHere')}</div>}

@@ -70,6 +70,14 @@ export default {
     },
     moreOptions: 'More options',
     fewerOptions: 'Fewer options',
+    // A node's menu (task 122): its More button and a right-click on its header
+    menu: {
+      label: 'Node menu',
+      bypass: 'Bypass',
+      turnOn: 'Turn on',
+      bypassSelected: 'Bypass the {{count}} selected',
+      turnOnSelected: 'Turn on the {{count}} selected',
+    },
     unknownOp: 'This version of BinEye doesn’t know {{op}}',
     file: {
       title: 'File',
@@ -280,6 +288,20 @@ export default {
       },
     },
   },
+  // Bypass (bitsmixer-nodes.md 2.10, task 122)
+  bypass: {
+    // Why an op can't be bypassed, in its greyed menu item: its types (“bytes in, record out”)
+    types: '{{from}} in, {{to}} out',
+    noInput: 'nothing goes in to pass on',
+    ports: 'no input and output named to pass on',
+    // The quiet notice after toggling a selection with nodes that can't be bypassed
+    skipped_one: '1 node skipped: it can’t be bypassed',
+    skipped_other: '{{count}} nodes skipped: they can’t be bypassed',
+    // A bypassed node's other outputs (Query's count)
+    noValue: 'no value while bypassed',
+    // A document bypasses a node whose op can't be (a hand edit, a later spec)
+    broken: 'Bypassed, but it can’t be ({{reason}}): it gives no value until it’s turned on',
+  },
   // The result strip (4.1): the size and the first bytes
   strip: {
     noInput: 'no input',
@@ -315,6 +337,8 @@ export default {
     slower: 'Runs in WebAssembly here, at about {{factor}}× the desktop app’s speed',
     singleThreaded: 'This browser can’t run it on several threads, so it takes longer',
     noInput: 'Nothing is connected to {{port}}',
+    bypassed: 'Bypassed: its input passes through unchanged',
+    turnOn: 'Turn on',
     // A parameter's field holds a text its check refuses (task 118 fix 1): what the output uses
     draft:
       '{{param}}: {{problem}}. Until it’s right, the output uses the last one that was: {{value}}',

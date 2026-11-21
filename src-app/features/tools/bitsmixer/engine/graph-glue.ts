@@ -15,6 +15,9 @@
  *   value is copied, `<id>~copy` (`parse.path.bytes`) finds its item's bytes (task 120 fix 1).
  * - A wire is the engine's when both its ends are; a wire into a parameter's port is a wired
  *   parameter (`aes.key`).
+ * - A bypassed op is the engine's `bypass` (task 122). Its other outputs give no value (Query's
+ *   `count`), so their wires aren't the engine's: what reads them waits as for an unplugged input.
+ *   One bypassed without a pair keeps its wires, so the nodes after it show its error.
  * - `diffGraphs` gives the edits in an order the engine accepts: wires out first, then nodes out,
  *   nodes in, parameters and inputs, wires in. Pure, so the order is tested.
  */
@@ -22,6 +25,7 @@ import type { BmEdit, BmGraph, BmInputValue, BmNode, BmWire } from '@shared/bits
 import { encodingOf } from '@shared/bitsmixer/encodings/encodings';
 import { specOf } from './ops';
 import { portOf } from '@/bitsmixer/stores/ports';
+import { passingPair } from '@/bitsmixer/stores/bypass';
 import { MONITOR_IN } from '@/bitsmixer/stores/types';
 import type { BmSheet, TreeMonitorNode } from '@/bitsmixer/stores/types';
 import {
@@ -56,6 +60,7 @@ export function projectGraph(
         op: n.op,
         ...(spec ? { opVersion: spec.version } : {}),
         params: { ...n.params },
+        ...(n.bypass ? { bypass: true } : {}),
       };
     } else if (n.kind === 'file' || n.kind === 'input') {
       const value = valueOf(n.source);
@@ -66,6 +71,9 @@ export function projectGraph(
   // Where a sheet's output port is in the engine: its node's, or a pin's hidden op (null while
   // it isn't in the graph)
   const endOf = (from: { node: string; port: string }): string | null => {
+    // A bypassed node's other outputs give no value (task 122)
+    const pair = passingPair(sheet.nodes.find(x => x.id === from.node));
+    if (pair && from.port !== pair.to) return null;
     const e = engineEndOf(sheet, from);
     return nodes[e.node] ? `${e.node}.${e.port}` : null;
   };
@@ -272,6 +280,9 @@ export function diffGraphs(prev: BmGraph, next: BmGraph): BmEdit[] {
       for (const param of Object.keys(ap)) {
         if (!(param in bp)) edits.push({ resetParam: { node: id, param } });
       }
+      if ((a.bypass ?? false) !== (b.bypass ?? false)) {
+        edits.push({ setBypass: { node: id, bypass: b.bypass ?? false } });
+      }
     } else if (a.type === 'input' && b.type === 'input' && !sameJson(a.value, b.value)) {
       edits.push({ setInput: { node: id, value: b.value } });
     }
@@ -322,6 +333,13 @@ export function applyEdit(graph: BmGraph, edit: BmEdit): BmGraph {
       const params = { ...n.params };
       delete params[edit.resetParam.param];
       nodes[edit.resetParam.node] = { ...n, params };
+    }
+  } else if ('setBypass' in edit) {
+    const n = nodes[edit.setBypass.node];
+    if (n?.type === 'op') {
+      const { bypass: _old, ...rest } = n;
+      void _old;
+      nodes[edit.setBypass.node] = edit.setBypass.bypass ? { ...rest, bypass: true } : rest;
     }
   } else if ('setInput' in edit) {
     const n = nodes[edit.setInput.node];

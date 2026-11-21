@@ -22,7 +22,7 @@ import type { BmUiNode, BytesForm } from '@/bitsmixer/stores/types';
 import { specOf } from '@/bitsmixer/engine/ops';
 
 const KNOWN: Record<string, string[]> = {
-  op: ['id', 'type', 'x', 'y', 'op', 'opVersion', 'params', 'forms', 'advanced'],
+  op: ['id', 'type', 'x', 'y', 'op', 'opVersion', 'params', 'forms', 'advanced', 'bypass'],
   source: ['id', 'type', 'x', 'y', 'source'],
   input: ['id', 'type', 'x', 'y', 'source', 'width', 'height'],
   monitor: ['id', 'type', 'monitorType', 'x', 'y', 'width', 'height'],
@@ -57,6 +57,9 @@ export function nodeFromDoc(n: NodeDoc): BmUiNode {
         params: o.params as Record<string, BmParam>,
         ...(o.forms ? { forms: o.forms as Record<string, BytesForm> } : {}),
         ...(o.advanced !== undefined ? { advanced: o.advanced } : {}),
+        // Only `true` bypasses (task 122): off is the field's absence, and anything else reads as
+        // off, so a wrong value never fails a document
+        ...(raw.bypass === true ? { bypass: true } : {}),
         ...(extraOf(raw, KNOWN.op) ? { extra: extraOf(raw, KNOWN.op) } : {}),
       };
     }
@@ -154,6 +157,7 @@ export function nodeToDoc(n: BmUiNode): NodeDoc {
         params: n.params,
         ...(n.forms ? { forms: n.forms } : {}),
         ...(n.advanced !== undefined ? { advanced: n.advanced } : {}),
+        ...(n.bypass ? { bypass: true } : {}),
         ...n.extra,
       } as OpNodeDoc;
     }

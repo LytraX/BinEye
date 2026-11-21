@@ -2,8 +2,13 @@
  * The frame every BitsMixer node is drawn in: the node canvas library's chrome (`NodeShell`,
  * `NodeHeader`, `BaseNode`, the frame's styles), the header in the node's colour with the status
  * icon right of the title (4.4) and the progress bar along its bottom edge (4.5).
+ *
+ * Task 122: a selected node has a quiet outline; an op node has a menu (its header's More button,
+ * a right-click on the header); a bypassed node is dimmed, its header muted, with what the node
+ * draws across itself (the pass-through line) under its rows.
  */
-import React, { ReactNode } from 'react';
+import React, { ReactNode, useState } from 'react';
+import cc from 'classcat';
 import { themeColor } from '@shared/theme/theme';
 import { NodeShell } from '@features/node-canvas/nodes/node-shell';
 import { NodeHeader } from '@features/node-canvas/nodes/node-header';
@@ -12,11 +17,17 @@ import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/p
 import type { NodeProps } from '@features/node-canvas/nodes/types';
 import nodesStyles from '@features/node-canvas/nodes/nodes.module.scss';
 import type { BmUiNode } from '@/bitsmixer/stores/types';
+import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { NodeStatus, ProgressBar } from './status/node-status';
 import { SourceStatus } from './status/source-status';
+import { NodeMenu, type NodeMenuAt } from './node-menu';
+import styles from './bm-node.module.scss';
 
 const NODE_BACKGROUND = themeColor('tools.bitsmixer.nodes.background');
 const NODE_TEXT = themeColor('tools.bitsmixer.nodes.text');
+const SELECTED = themeColor('tools.bitsmixer.nodes.selected');
+const BYPASSED_HEADER = themeColor('tools.bitsmixer.nodes.bypassedHeader');
+const BYPASSED_TEXT = themeColor('tools.bitsmixer.nodes.bypassedText');
 
 export type BmNodeProps<N extends BmUiNode = BmUiNode> = NodeProps<N>;
 
@@ -39,6 +50,12 @@ interface BmNodeFrameProps extends Omit<BmNodeProps, 'node'> {
   minWidth?: number;
   connectionDefinitions: ConnectionPointDefinition[];
   anchorRefs?: Map<string, React.RefObject<HTMLElement | null>>;
+  /** An op node: its header has the node's menu (task 122) */
+  menu?: boolean;
+  /** Bypassed (task 122): dimmed, the header muted */
+  bypassed?: boolean;
+  /** Drawn across the node under its rows (a bypassed node's pass-through line) */
+  underlay?: ReactNode;
   children: ReactNode;
 }
 
@@ -64,8 +81,13 @@ export function BmNodeFrame({
   onClick,
   connectionDefinitions,
   anchorRefs,
+  menu = false,
+  bypassed = false,
+  underlay,
   children,
 }: BmNodeFrameProps) {
+  const selected = useSheetStore(s => s.selected.includes(node.id));
+  const [menuAt, setMenuAt] = useState<NodeMenuAt | null>(null);
   return (
     <NodeShell
       node={node}
@@ -74,27 +96,47 @@ export function BmNodeFrame({
       style={
         {
           '--node-background-color': NODE_BACKGROUND,
-          '--node-accent-color': accent,
-          '--node-text-color': textColor,
+          '--node-accent-color': bypassed ? BYPASSED_HEADER : accent,
+          '--node-text-color': bypassed ? BYPASSED_TEXT : textColor,
           ...(width !== undefined ? { width: `${width}px` } : {}),
           ...(minWidth !== undefined ? { minWidth: `${minWidth}px` } : {}),
+          ...(selected
+            ? { outline: `1.5px solid ${SELECTED}`, outlineOffset: '3px', borderRadius: '9px' }
+            : {}),
         } as React.CSSProperties
       }
     >
-      <NodeHeader
-        nodeId={node.id}
-        backgroundColor="var(--node-accent-color)"
-        textColor="var(--node-text-color)"
-        spacePressed={spacePressed}
-        onDragStart={onDragStart}
-        onDeletePress={onDelete}
+      {/* A right-click on the header opens the node's menu (contents: no box of its own) */}
+      <div
+        className={styles.headerHit}
+        data-bm-node-header={node.id}
+        onContextMenu={
+          menu
+            ? e => {
+                e.preventDefault();
+                setMenuAt({ anchor: { x: e.clientX, y: e.clientY } });
+              }
+            : undefined
+        }
       >
-        {icon}
-        {title}
-        {sourceId !== undefined && <SourceStatus sourceId={sourceId} variant="header" />}
-        <NodeStatus nodeId={node.id} opId={opId} title={title} />
-        <ProgressBar nodeId={node.id} />
-      </NodeHeader>
+        <NodeHeader
+          nodeId={node.id}
+          backgroundColor="var(--node-accent-color)"
+          textColor="var(--node-text-color)"
+          spacePressed={spacePressed}
+          onDragStart={onDragStart}
+          onDeletePress={onDelete}
+          onMorePress={menu ? e => setMenuAt({ anchor: e.currentTarget }) : undefined}
+          moreMenuOpen={menuAt !== null}
+        >
+          {icon}
+          {title}
+          {sourceId !== undefined && <SourceStatus sourceId={sourceId} variant="header" />}
+          <NodeStatus nodeId={node.id} opId={opId} title={title} />
+          <ProgressBar nodeId={node.id} />
+        </NodeHeader>
+      </div>
+      {menu && <NodeMenu nodeId={node.id} at={menuAt} onClose={() => setMenuAt(null)} />}
       <BaseNode
         nodeId={node.id}
         spacePressed={spacePressed}
@@ -107,7 +149,13 @@ export function BmNodeFrame({
         onDragStart={onDragStart}
         onConnectionMouseDown={onConnectionMouseDown}
       >
-        <div className={nodesStyles.container}>{children}</div>
+        <div
+          className={cc([nodesStyles.container, bypassed && styles.bypassed])}
+          data-bm-bypassed={bypassed ? '' : undefined}
+        >
+          {underlay}
+          {children}
+        </div>
       </BaseNode>
     </NodeShell>
   );

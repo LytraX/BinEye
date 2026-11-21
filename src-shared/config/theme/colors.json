@@ -201,6 +201,18 @@
         "monitorText": {
           "dark": "#e2e8f0",
           "light": "#fff"
+        },
+        "selected": {
+          "dark": "#93c5fd",
+          "light": "#fff"
+        },
+        "bypassedHeader": {
+          "dark": "#3a4556",
+          "light": "#fff"
+        },
+        "bypassedText": {
+          "dark": "#a8b3c4",
+          "light": "#fff"
         }
       },
       "categories": {

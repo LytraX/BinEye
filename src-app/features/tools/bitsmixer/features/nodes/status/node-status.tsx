@@ -23,11 +23,13 @@ import { inRun, useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useParamDrafts } from '@/bitsmixer/stores/param-drafts';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { missingInput } from '@/bitsmixer/stores/ports';
+import { passingPair } from '@/bitsmixer/stores/bypass';
 import { alphabetName } from '@shared/bitsmixer/alphabet';
 import { formatSize } from '@/bitsmixer/utils/format';
 import { ProgressRing, StatusGlyph } from './status-glyphs';
 import {
   iconState,
+  offersTurnOn,
   secondsLeft,
   SPEED_NOTES,
   statusStates,
@@ -73,6 +75,7 @@ function useNodeStates(nodeId: string, spec: OpSpec | undefined) {
   const spilledBytes = useEngineStore(s => s.spilledBytes);
   const hideSpeedNotes = useSheetStore(s => s.hideSpeedNotes);
   const missing = useSheetStore(s => missingInput(s, nodeId));
+  const bypassed = useSheetStore(s => passingPair(s.nodes.find(n => n.id === nodeId)) !== null);
   const drafts = useParamDraftsOf(nodeId, spec);
   const now = useRunClock(since);
   // A fused run's nodes take turns at "running": the node stays in its run between its turns
@@ -97,8 +100,9 @@ function useNodeStates(nodeId: string, spec: OpSpec | undefined) {
         hideSpeedNotes,
         missingInput: missing,
         drafts,
+        bypassed,
       }),
-    [nodeId, shownStatus, result, spec, spilledBytes, hideSpeedNotes, missing, drafts]
+    [nodeId, shownStatus, result, spec, spilledBytes, hideSpeedNotes, missing, drafts, bypassed]
   );
   const runningShown = since !== undefined && now - since >= RUNNING_DELAY_MS;
   const shown = runningShown ? states : states.filter(s => s.kind !== 'running');
@@ -221,6 +225,8 @@ export function stateLine(
       return t('tools.bitsmixer.status.singleThreaded');
     case 'draft':
       return state.draft && opId ? draftLine(t, opId, state.draft) : '';
+    case 'bypassed':
+      return t('tools.bitsmixer.status.bypassed');
     default:
       return '';
   }
@@ -334,6 +340,21 @@ function NodeStatusComponent({ nodeId, opId, title }: NodeStatusProps) {
                     </span>
                   )}
                 </span>
+                {offersTurnOn(state) && (
+                  <span className={styles.actions}>
+                    <button
+                      type="button"
+                      className={styles.action}
+                      data-bm-turn-on={nodeId}
+                      onClick={() => {
+                        useSheetStore.getState().setBypass([nodeId], false);
+                        setOpen(false);
+                      }}
+                    >
+                      {t('tools.bitsmixer.status.turnOn')}
+                    </button>
+                  </span>
+                )}
                 {SPEED_NOTES.has(state.kind) && (
                   <span className={styles.actions}>
                     <button

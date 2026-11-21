@@ -4,6 +4,7 @@
  * for each parameter that has a `port` (bitsmixer-nodes.md 3.2).
  */
 import { PortRef, edgeTo, portKey, wouldCreateLoop } from '@features/node-canvas/graph/edges';
+import { passingPair } from './bypass';
 import { specOf } from '@/bitsmixer/engine/ops';
 import { portTakes } from '@shared/bitsmixer/op-spec';
 import { sourceValue } from './source-store';
@@ -207,13 +208,20 @@ export function missingInput(
   if (!node) return null;
   if (node.kind === 'file' || node.kind === 'input') return hasValue(node.source) ? null : FILE_OUT;
   if (node.kind === 'opaque') return FILE_OUT;
+  // Bypassed (task 122): only the input it passes on
+  const pair = passingPair(node);
   const inputs =
     node.kind === 'monitor.hex' || node.kind === 'monitor.text' || node.kind === 'monitor.tree'
       ? [MONITOR_IN]
-      : (specOf(node.op)?.inputs ?? []).filter(p => !p.optional).map(p => p.id);
+      : pair
+        ? [pair.from]
+        : (specOf(node.op)?.inputs ?? []).filter(p => !p.optional).map(p => p.id);
   for (const port of inputs) {
     const edge = edgeTo(sheet.edges, { node: nodeId, port });
     if (!edge) return port;
+    // From a bypassed node's other output (Query's count): no value, as an unwired input
+    const fromPair = passingPair(sheet.nodes.find(n => n.id === edge.from.node));
+    if (fromPair && edge.from.port !== fromPair.to) return port;
     if (missingInput(sheet, edge.from.node, seen, hasValue) !== null) return port;
     // A Tree monitor's pin with no value (not in this data, no data, a wrong kind, several
     // matches): its wire stays and gives what an unwired input gives (task 120)

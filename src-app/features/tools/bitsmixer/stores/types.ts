@@ -28,6 +28,11 @@ export interface OpNode {
   forms?: Record<string, BytesForm>;
   /** The advanced parameters are shown */
   advanced?: boolean;
+  /**
+   * Bypassed (bitsmixer-nodes.md 2.10, task 122): it doesn't run, its main input passes to its
+   * main output unchanged; its parameters are kept for when it's turned on. Absent: off
+   */
+  bypass?: boolean;
   /** Fields this build doesn't know, written back as they were */
   extra?: Record<string, unknown>;
 }
