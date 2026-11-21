@@ -748,8 +748,8 @@ count them; the engine does, and the page reads a count per block:
 
 ### The Tree monitor
 
-`features/nodes/tree-monitor-node.tsx`, `features/tree/` (task 120). A `record` (Parse JSON's
-output, or a record pin's) folded, with its pins. Like the other monitors it never receives the
+`features/nodes/tree-monitor-node.tsx`, `features/tree/` (task 120). A `record` (a parser's
+output, a Query's, or a record pin's) folded, with its pins. Like the other monitors it never receives the
 value: it reads the record's layout through ordinary windows (ENGINE.md, "Records").
 
 - **The reads** (`use-record.ts`): the value's size, then the 64-byte trailer at its end; items a
@@ -876,8 +876,10 @@ input in the same box; Enter or a press outside ends; Escape drops the draft.
 `stores/highlight.ts` (task 120, part 5; bitsmixer-nodes.md 5.4).
 
 - **A row to its bytes:** the Tree monitor's selected row sets a range: its offset and length, and
-  the values it's in: the record, and the bytes Parse JSON read (a record starts with them, so the
-  offsets are the same in both). Every hex monitor showing one of them marks the range (the hex
+  the values it's in: the record, the records a Query read (its matches share their source, task
+  121), and the bytes Parse JSON read (a record starts with them, so the offsets are the same in
+  all; `recordSources`). Deepest-row lookups start at a Query's list of matches by its first 256
+  matches, which are in the query's order, not the source's. Every hex monitor showing one of them marks the range (the hex
   view's selection band) and scrolls to it when it's off screen; every text monitor selects it and
   jumps there.
 - **Bytes to their row:** a click on a byte in a hex monitor showing one of them picks it; the Tree
@@ -888,6 +890,95 @@ input in the same box; Enter or a press outside ends; Escape drops the draft.
   selected in the text view; a click inside "Paris" in the hex view selects
   `$['users'][2]['profile']['city']`; on the 101 MiB file a byte in the middle selects
   `$['users'][500000]['name']` in 141 ms, and the hex view scrolls there and marks it.
+
+### The Query node
+
+An op node (`parse.record.query`, ENGINE.md "Query") with its own expression row
+(`features/query/query-field.tsx`, task 121): every value a JSONPath finds in the record wired in.
+The language follows the record's format; JSON's is JSONPath, the only one yet.
+
+- **The field:** one line of monospace in the edge's frame (the path field's look), typed live. The
+  draft is checked by the engine's own parser (`<query>~check`, `parse.path.check`, as a pin's
+  path is); a valid text becomes the parameter 120 ms after the last key. That change takes the
+  older run's key out of the graph, so the engine cancels it between steps (a newer expression
+  stops the older run).
+- **A syntax error** is underlined under its character (a mirror of the text under the input, with
+  the mark at the 1-based position the parser gives), its message under the field and on hover.
+  The parameter keeps the last valid expression meanwhile, which keeps running. Escape puts it
+  back; Enter confirms and leaves.
+- **The count** beside the label: "12 matches", "0 matches" plainly, "…" while it runs (with the
+  last count while a new one runs), from the `count` port (`use-query-count.ts`, asked after every
+  sync). While the text is refused it says it's the last valid query's.
+- **The outputs:** the count's row (its port, the number) above the strip; the strip says how many
+  matches there are, not the record's first bytes (they'd be the whole source's).
+- **Matches marked while the field has the focus** (`use-query-matches.ts`): the Query's output
+  is read through windows (its root and its first 4,096 match items, 128 KiB at most) into the
+  highlight store's `matches`. Every Tree monitor on the same offsets (`recordSources`: the record
+  the Query read, through Queries and Parse JSON down to the parsed bytes) marks the matched rows
+  (a quiet teal ground and an edge mark) and opens its folds to the first; the hex and text
+  monitors outline the first through the selection's range. The marks go with the focus.
+- **Examples** (`query-examples.tsx`): a quiet "?" opens a popover above the canvas, one example a
+  line with a short description: `$.a.b`, `$.items[*].name`, `$..id`, `$.items[0:3]`,
+  `$.items[-1]`, `$.items[?@.price < 10]`, `$.items[?@.tags[0] == 'x']`. A click puts it in the
+  field (Up, Down and Enter too). No link to a website: the app makes no internet calls.
+- **Wired:** the expression's port takes `text` (a pin, an Input); the field then shows the wired
+  text, not editable.
+
+#### Completion
+
+`features/query/completion-model.ts` (what), `query-completion.tsx` (the menu).
+
+- **After `.` or `['`:** the member names at that point, read from the data at the prefix's first
+  matches (up to 32 objects, 512 members each): the 256 most common, sorted, filtered by what's
+  typed (the names that start with it first, then those that hold it). Inside a filter, `@.` is the
+  filtered array's items (`$.users[?@.` completes from `$.users[*]`).
+- **After `[`:** `*`, `0`, `-1`, `?@.`, and for an array of objects `?@.<member>` for its first
+  item's members; for an object, `*` and its members quoted.
+- **A name that needs quoting** goes in as `['…']` with its escapes; the rest of a name the caret
+  is in, or a `']` already typed, is replaced with it.
+- **Read through the engine:** the prefix is a hidden Query op (`<query>~complete`, from the same
+  record, 80 ms after the last key); its first matches and their names are read with the Tree
+  view's windows (`useRecord`: pages of items, 4 KiB blocks of names). The whole record never
+  comes into the page.
+- **Keys:** Up and Down move, Tab or Enter put the option in, Escape closes the list (the text
+  stays); a click puts it in, the focus staying in the field. It's the app's crafted menu, above
+  the canvas, under the field (flipped above it near the bottom).
+
+### Queries from the tree
+
+For people who don't write JSONPath: each writes a raw expression the field then shows.
+
+- **A row's menu** (the copy menu, `copy-menu.tsx`) has a Query group (`row-queries.ts`): **This
+  value** (the row's path, `$.users[3].name`); **All like this** (an index on the path as `[*]`,
+  one entry per index, innermost first, and one with all of them); **Where …** (for a row inside an
+  object that is an array's item, with a value of its own: the array filtered by that value,
+  `$.users[?@.role == 'admin']`, and the same with the row's path below it); **Everything named
+  …** (`$..name`). A string goes in single quotes with its escapes, a number as written.
+- **Each entry shows its expression and its count** before the click: while the menu is open, a
+  hidden Query op per entry (`<tree>~query~<k>`) counts it. The menu item's `detail` column
+  (`ui/menu`) holds them, and the menu widens for it.
+- **A click** adds a Query node wired from the record the Tree view shows, placed with
+  `findFreeNear` to the Tree view's right, its expression set, its field focused with the text
+  selected. **When the node used last before the Tree view** (the front node besides it: BitsMixer
+  has no selection of its own) is a Query wired from the same record, it gets the expression
+  instead; the group's title says which ("Query: a new Query node", "Query: into Query, the one you
+  used last").
+- **A pin that finds several values** offers "Make it a Query" beside "use the first": a Query node
+  with the pin's path. The pin stays.
+
+### Format JSON
+
+An op node (`parse.json.format`, ENGINE.md "Format JSON"): a record (Parse JSON's, a Query's) back
+into JSON text, its style (Pretty, Minified) and, for pretty, its indent (2 spaces, 4 spaces, Tab)
+as segments; the indent row shows only for pretty. Its output is `text`, for a Text view.
+
+- **Proved in Chrome Beta** at 100 % and 200 % (task 121's evidence), the user's CV sheet first:
+  a right-click on `subject` → This value: a Query node, wired, `$.subject`, 1 match; Format JSON
+  pretty of it into a Text view, equal to json-oracle's layout. On a 104 MiB file of 1,000,000
+  users: All like this gives 1,000,000 matches (the menu's count in about 1.0 s, the node's then a
+  cache hit, about 0.1 s); Where role is 'dev' 285,714 (Python's); a filter typed over while it ran
+  gave the newer count 1.18 s after the keystroke, against 1.14 s for one alone, the page's frames
+  never more than 17 ms apart.
 
 ## The status icon and progress
 
@@ -945,7 +1036,11 @@ adds the node in a free spot of the visible area (`findFreePosition`); a drag pl
 dropped on the sheet; Enter in the search adds the first match. The inputs (the File node) and the
 monitors come first, each in a group of its own with its own colour: the inputs light
 (`categories.input`), the monitors the dark slate of their headers with a light outline. Tree
-view's entry says under its title "Wire it after Parse JSON".
+view's entry says under its title "Wire it after a parser" (one line at 100 %), and its hover names
+the parsers there are, from the ops (`parserTitles`: the ops with a `record` out of an input that
+isn't one; today Parse JSON), so it grows as parsers come. Tree view's own texts say "a parser's
+output, such as Parse JSON's": its input's hover, its empty node, and a refused drop's hint
+(task 121).
 
 **Each monitor has its own icon** (task 120 fix 2; `features/nodes/monitor-icon.tsx`), so they can
 be told apart at a glance: Hex view a grid of cells (`LuGrid3X3`), Text view lines of text

@@ -439,7 +439,7 @@ or a float past binary64's range (`1e400`) is the pin's *wrong kind*, saying why
 ### JSONPath
 
 `record/jsonpath.h`: RFC 9535, own code from its grammar and semantics, the engine's library (the
-pins now, the Query node in task 121).
+pins and the Query node).
 
 - **All of it but I-Regexp:** the name, wildcard, index, slice and filter selectors; the
   descendant segment; filter expressions with `&&`, `||`, `!`, parentheses and the comparisons;
@@ -461,6 +461,14 @@ pins now, the Query node in task 121).
   position (`position`), with the expected and found.
 - **Bounded:** a nodelist's size and the steps (16 M nodes, 2^32 steps) and the nesting of
   parentheses, filters and calls (64); a cancel lands every 4096 steps.
+- **In steps** (`jsonpath::Evaluation`, task 121): the outermost query keeps its place between
+  calls: the segment, the current node, the selector, the child inside a wildcard, slice, name or
+  filter, and for the descendant segment an explicit stack in place of the recursion. `step(n)`
+  goes on for about `n` steps (a child looked at, a filter's test, a value compared) and stops
+  anywhere inside a long selector; a filter's test on one item runs whole. `evaluate()` is the same
+  evaluation with no budget. The compliance suite runs every case it passes again in steps of 1, 7
+  and 4096: the same nodes in the same order (1,248 runs); the `jsonpath` fuzz target does the
+  same with a budget its input picks.
 - **The compliance suite** (`src-shared/jsonpath/cts/cts.json`, the JSONPath Compliance Test
   Suite at `20ebdcc` of 2026-10-14, BSD-2-Clause, SOURCE.md) runs in the runner's vectors suite
   (`tests/jsonpath_tests.cpp`): each case's document is written by nlohmann's `dump` and read by
@@ -492,6 +500,68 @@ Internal ops the page adds per pin (UI.md, "Pins"), in `src-shared/ops/parse/pat
   objects of the 101 MiB file takes 0.57 s natively and about 0.7 s in the web worker. A pin op runs
   in one go, not in steps ("Slices", below): a filter over a million items holds the web's
   thread that long (task 120's report, risks).
+
+### Query
+
+`parse.record.query` (`src-shared/ops/parse/record-query`, `record/query.h`, task 121): a `record`
+in, every value a JSONPath finds out, as a record whose root is an array of the matches in RFC
+9535's order, and their count on a second output (`count`, a `number`). The expression is a `text`
+parameter with a port: a pin or an Input can drive it. The language follows the record's format;
+JSON's is JSONPath.
+
+- **No copy:** the output is the input record's bytes but its trailer, shared
+  (`ChunkSink::appendShared`: its source and its items), then one run of match items, a root and a
+  trailer. A match item is the matched item itself with its name taken off (an array's item has
+  none): the same kind, flags, offset, length, count and first child, so its children are the
+  input's own items at the same indexes, and its sub-tree costs nothing more. **32 bytes a match**
+  in the value, and 16 bytes a match while the evaluation holds its nodelist. A query of a query's
+  result shares the same way again.
+- **The root** is flagged `kSynthetic` (`record.h`): no bytes of its own (offset and length 0), so
+  Format writes its brackets, a record pin of `$` shares the whole source, and the page's
+  deepest-row lookup starts at its matches. The trailer is the input's with the new item count and
+  root and one more level of nesting; the item count stays under 2^32 (a child's index).
+- **In steps:** a whole op run with `WholeOp::step`: the evaluation in steps of about the slice's
+  bytes / 16 (measured: a step is a child looked at or a test), then the matches written 256 at a
+  time. On the web a newer expression's edit cancels the older run between slices; natively the
+  evaluation checks the token every 4096 steps too.
+- **The match limit:** *Most matches* (1 M by default, at most 16 M), a `LimitError` naming it
+  ("The query finds more than 1048576 values (Most matches)"), raised in the advanced options. It
+  counts the query's last nodelist only; the nodelists on the way are bounded by JSONPath's own
+  16 M (`pathTooMany`).
+- **Errors:** the expression's own, with the 1-based position (the pins' table,
+  `path_errors.inc`); `match()` and `search()` say they come with regex support; `notRecord`.
+- **Vectors** (`vectors/made.json`, 28 cases): queries on one JSON, the expected records and counts
+  from `scripts/bitsmixer/query-oracle.py` (json-oracle's record, its own walker of the selectors
+  used, over `json`'s tree): names, wildcards, slices, the descendant segment, filters, the root, no
+  match, a name twice, escapes and numbers as written, the limit (past and at it), a wired
+  expression, a query of a query's result, the errors. **The compliance suite again:** every case
+  JSONPath passes (416) is run as Query (in steps of 3), then Format minified (in steps of 2); the
+  text is a report line that `query-oracle.py --report` compares, in Python, with the suite's
+  `result` as JSON values in order (a bool never a number), and each match's text with its own text
+  in the document. **A graph scenario** (`graphs/query.json`): 600,000 items, a cancel 5 ms into the
+  run (it lands in under 1 ms), the count asked again, the matches' record from the same run, an
+  edit to an expression with no match.
+
+### Format JSON
+
+`parse.json.format` (`src-shared/ops/parse/json-format`, `record/format.h`, task 121): a `record`
+in, JSON text out, pretty (2 spaces, 4 spaces or a tab a level) or minified.
+
+- **Each value's own source text, byte for byte:** a string with its escapes as written, a number
+  as written (`1.0`, `1e2`, a 30-digit integer), a member's name as written; every member, a name
+  twice too, in the source's order. Only the whitespace between tokens is the layout's: minified,
+  none; pretty, one member or item a line, the indent per level, `": "` after a name, `{}` and `[]`
+  when empty, no line break at the end. A UTF-8 BOM isn't written (the root starts after it). A
+  synthetic root (a Query's matches) is written as an array of its children.
+- **In steps:** a token at a time, about the slice's bytes / 32 tokens a step, through a 64 KiB
+  buffer; the output budget is 1 GiB.
+- **The proof:** `json-oracle.py` lays the text out again from the spans of `json`'s own tokens by
+  the same rules (`format_record`) and the output must equal it byte for byte; `json.loads` of the
+  output must equal `json.loads` of the input. Vectors (`vectors/made.json`, 34 cases, written by
+  `query-oracle.py`): nested empties, escapes and numbers, a name twice, scalar roots, mixed arrays,
+  each four ways; a BOM; 512 levels and a 70,000-character string (their sha256); a Query's results,
+  an empty one; not a record. The runner also formats Parse JSON's 1.2 MiB `big-json.txt` each
+  way (a `json-format` report line with its sha256 and size), checked by `json-oracle.py --report`.
 
 ## The graph
 
@@ -544,6 +614,11 @@ with a priority, and gets a `Ticket`: the window, or an error, or *cancelled* or
 - **A host's listener** (`setListener`, task 108) is called whenever a ticket's outcome may have
   changed, so a host that answers tickets asynchronously (the desktop's engine process) needs no
   thread per ticket. It's called under the evaluator's lock and may only signal.
+
+- **An op's outputs come from one run** (task 121, the first op with two: Query's matches and
+  count). Every output of a node is registered as the job starts, and a request on any of them
+  joins that run; before, a new job returned its first output's run whatever port was asked, so a
+  request for `count` got the matches' bytes.
 
 ### Fused runs, and the fusion policy
 
