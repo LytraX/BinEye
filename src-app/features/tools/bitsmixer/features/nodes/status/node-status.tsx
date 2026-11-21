@@ -315,8 +315,8 @@ function NodeStatusComponent({ nodeId, opId, title }: NodeStatusProps) {
       >
         <ContextMenu.Surface>
           <div className={styles.popover} role="dialog" aria-label={label} onMouseDown={stop}>
-            {states.map(state => (
-              <div key={`:`} className={styles.line}>
+            {states.map((state, i) => (
+              <div key={`${state.kind}:${i}`} className={styles.line}>
                 <span className={cc([styles.lineGlyph, state.kind === icon.kind && styles.top])}>
                   {state.kind === 'noInput' ? (
                     <span className={styles.noGlyph} />
