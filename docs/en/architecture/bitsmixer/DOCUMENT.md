@@ -177,8 +177,10 @@ Schema and codec: `src-shared/typescript/format/bitsmixer/` (zod/mini, no app im
   ```
 
   - **Written** when the sheet shown isn't the first, or the file had the field: a document
-    showing its first sheet is written as before 119. Showing another tab is a change of the
-    document (its `*`), as a pan is.
+    showing its first sheet is written as before 119. Showing another tab, like a pan or a zoom,
+    is a view change (task 120 fix 1): kept, and written by the next save, but it doesn't mark the
+    document (no `*`) nor write the working copy by itself (UI.md, "Looking around isn't an
+    edit").
   - **Read:** a string naming one of the sheets; anything else (absent, another type, an id no
     sheet has) shows the first sheet. It isn't checked by the schema, so a wrong value never fails
     a document.

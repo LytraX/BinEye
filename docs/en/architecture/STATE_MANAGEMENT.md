@@ -125,6 +125,13 @@ The active sheet's store gets the sheet when the sheet becomes active (`setActiv
 | VS Code sync | a document change (not a view change), in VS Code | sends `documentChanged` (the serialized document and the revision of the last `loadDocument`) 300 ms after the last change; nothing before the first `loadDocument` ([Hosts](HOST.md#vs-code)) |
 | Unsaved flag | a document change, outside VS Code | sets `isUnsaved` |
 
+**Looking around isn't an edit** (task 120 fix 1). A calculator sheet's pan and zoom live in the
+document, but a change of only those (`isViewOnlyChange`: every other field of every sheet the
+same object) is kept and written by the next save, or sent with the next real change in VS Code;
+it neither sets `isUnsaved` (no `*`, no question before a discard) nor sends `documentChanged` by
+itself. Save is offered for it: `view-changes-store.ts`'s `viewChanged`, cleared by a save or a
+load, not part of the session. The session is written as before. The file format doesn't change.
+
 The session (in VS Code, the view state) is restored when `persistence.ts` loads, before the
 subscribers start, so restoring writes nothing (except the one-time legacy migrations,
 [Session v2](formats/SESSION_V2.md), [VS Code view state](formats/VSCODE_VIEW.md)).

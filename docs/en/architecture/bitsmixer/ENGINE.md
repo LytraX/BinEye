@@ -148,9 +148,15 @@ BM_OP(encode_base64_decode, Base64Decode)
   output's size for this run, which the evaluator cuts its windows to (Slice's range, Concat's two
   sizes, a generator's size parameter). The runner's seek check holds every seekable whole op to
   it: the window size must be the full output's.
-- **An input that accepts another type:** a port's `accepts` (task 120) lists types it takes as
-  they are: Parse JSON's `bytes` input takes `text`, which is UTF-8 bytes already. The graph's check
-  takes such a wire; any other mismatch is still refused (the page inserts converters).
+- **A `bytes` port takes `text`** (task 120 fix 1), an input or a wired parameter: as its UTF-8
+  bytes, which is what a `text` value is inside (bitsmixer-nodes.md 1.1), so nothing is converted.
+  One rule, `portTakes` in `core/op_spec.h`, the same as the page's (`op-spec.ts`). Not the other
+  way: `bytes` into a `text` port is refused, as decoding needs a choice (Decode text). Graph
+  vectors: `text-into-bytes.json`, and `refusals.json`'s bytes into text.
+- **An input that accepts another type:** a port's `accepts` (task 120) lists other types it takes
+  as they are, besides `portTakes`. No op uses it since fix 1 (Parse JSON's `text` is the rule's
+  now). The graph's check takes such a wire; any other mismatch is refused (the page inserts
+  converters).
 - **Inputs:** an op has one input, several (Concat's `a` and `b`) or none (the generators). A whole
   op reads each through `ctx.input(i)`. A streaming op gets its main input in pieces (its bypass
   pair's input, or its first) and any other whole. An op with no input is a whole op: the evaluator
@@ -366,8 +372,8 @@ checks it against the table above), its reads `features/tree/use-record.ts` (UI.
 
 ### Parse JSON
 
-`parse.json.parse` (`src-shared/ops/parse/json-parse`): `bytes` (or `text`, which it `accepts`) →
-`record`. A whole op run in steps: its tokenizer (`record/json_index.h`) is a state machine that
+`parse.json.parse` (`src-shared/ops/parse/json-parse`): `bytes` (or `text`, as every `bytes` port
+takes it) → `record`. A whole op run in steps: its tokenizer (`record/json_index.h`) is a state machine that
 keeps its place at any byte, reading through the rope a piece at a time, so a slice stays short and
 a cancel lands within a megabyte.
 

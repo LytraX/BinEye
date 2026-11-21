@@ -246,6 +246,7 @@ A tool's sheet mounts one engine per sheet and the canvas inside it:
 | `nodes`, `edges` | The shown sheet's nodes (`CanvasNode`: `id`, `x`, `y`, plus the tool's data) and edges |
 | `renderNode(node, handlers)` | The node's component. `handlers` (`onDragStart` for the header, `onConnectionMouseDown` for `BaseNode`) are stable, so a memoized node re-renders only when its own props change |
 | `edgeColor(edge)` | A line's colour (Words: red when its receiver is invalid) |
+| `edgeLabel(edge)` | Optional: something at a line's middle, or `null` (BitsMixer's `UTF-8` chip). Above the lines, below the nodes; the engine places it (`attachEdgeLabel`) whenever it writes the line, at the curve's middle (`getCurveMidpoint`), and it centres itself there |
 | `background` | The canvas's background colour |
 | `renderScale` | The scale the nodes' canvases render at: the settled zoom |
 | `spacePressed`, `dragLock` | Space is held (dragging anywhere pans); dragging the empty canvas pans |
@@ -387,6 +388,11 @@ in world coordinates:
 
 The tool feeds it the visible area from the engine (Words: `getOptimalNodePosition`,
 `sheets/calculator-sheet/utils.ts`).
+
+`findFreeNear(size, existing, preferred, { within })` (task 120 fix 1) finds the free spot nearest
+a given one, in the same rings in every direction: for a node put beside others (BitsMixer's Parse
+JSON inserted before a Tree view). Spots inside `within` (the visible area) come first; when none
+is free, any spot.
 
 ### The minimap
 

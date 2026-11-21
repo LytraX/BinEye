@@ -306,8 +306,13 @@ op-specific. Top to bottom:
   port's colour with the node's ground inside; `hollowSquare`), `record` the same ring with a filled
   square inside (a box of fields, task 120; `framedSquare`), `bool` a diamond. The picker draws the
   same shapes. The text monitor's input is a hollow square too (it shows text; bytes it decodes).
-  An input whose spec `accepts` another type takes it as it is (Parse JSON's `bytes` input takes
-  `text`): `canConnect` allows the wire, and the engine's graph check too (ENGINE.md).
+  **A `text` wire into a `bytes` port** (an input or a wired parameter; task 120 fix 1) is taken
+  as the text's UTF-8 bytes: `canConnect` allows it (`inputTakes`, with `op-spec.ts`'s
+  `portTakes`), and so does the engine's graph check (ENGINE.md). The wire shows a small quiet
+  `UTF-8` chip at its middle (`wire-chip.tsx`, the canvas's `edgeLabel`), whose hover says "The
+  text's UTF-8 bytes. For another encoding, put Encode text here.", so the choice isn't hidden.
+  `bytes` into a `text` port stays refused (Decode text decides). An input whose spec `accepts`
+  another type takes it as it is too.
 - **The parameter rows**, in the spec's order: the label left, with the parameter's tooltip as its
   hover text (`HoverHint`), the control right. The `advanced` ones fold under *More options*;
   `visibleWhen` hides a row. A parameter with a `port` has a hollow dot at the row's left edge
@@ -762,7 +767,17 @@ value: it reads the record's layout through ordinary windows (ENGINE.md, "Record
   container (or goes to its first child), Left closes it (or goes to the parent), Home and End,
   Page Up and Page Down. The selection stays on screen. A double-click opens or closes a row.
 - **The footer:** the selected row's normalized path (RFC 9535 2.7: `$['users'][1]['name']`, its
-  escapes as 2.7 says) with Copy, and its bytes: length and offset in the parsed value.
+  escapes as 2.7 says) with Copy, and its bytes: length and offset in the parsed value. A copy's
+  note ("Value copied", "Too large to copy") takes the bytes' place for a moment.
+- **Copying** (task 120 fix 1; `features/tree/copy.ts`, `copy-menu.tsx`): Ctrl+C (Cmd+C) copies
+  the selected row's value; a right-click selects the row and opens the app's `ContextMenu` (as the
+  node statuses use it) at the pointer: **Copy value** (a string unescaped, as the text pin gives
+  it, a lone surrogate as U+FFFD; a number as written; true, false, null; an object or an array as
+  its JSON), **Copy as JSON** (the item's exact source bytes), **Copy key** (a member's name,
+  unescaped; off for an array's item) and **Copy path** (the footer's). The bytes are read from
+  the engine when asked, the item's alone, at most 16 MiB (the text monitor's limit): past it the
+  note says so and the clipboard keeps what it had. On Windows the clipboard gives a copied line
+  break back as CR LF, as it does any text's.
 - **A new value** (an edit upstream): the old rows stay as a stale layer until the new trailer and
   the rows' items are read, or 1 s (as the hex monitor's, 116 fix 2: no blank frame). What was open
   is opened again by position (`use-open-tree.ts`): the same shape opens the same rows.
@@ -821,6 +836,18 @@ A pin gives a value of the tree out on a port (the plan's "Pin lifecycle", agree
   find nothing are listed over the tree, dashed, and a drop points the pin at the row's path by
   position, keeping its id, port and wires.
 - **Hex and text monitors** wired to a pin read its hidden op's value.
+- **Copying a pin** (task 120 fix 1): a copy button beside its value on the row's hover copies the
+  value; a right-click opens the rows' copy menu. Its key is the path's last name (`$.a.name`,
+  `$['a b']`; off when the path ends otherwise), its path the pin's own. Its value and JSON come
+  from the pin's item, which the engine finds: while it's asked, the glue adds `<tree>~copy`
+  (`parse.path.bytes` with the pin's path, so the item's own bytes, zero copy) and takes it away
+  after. A pin with no value has nothing to copy.
+- **The type menu** (task 120 fix 1): the type chip opens a menu over the canvas (a Popper at the
+  page's root, as the encoding control's panel), placed by the chip and flipped above it when
+  there's no room below, so a node's edge never cuts it. The current type is marked; Up and Down,
+  Home and End, Enter, Escape (the focus back on the chip); a press outside closes it. The node's
+  other popovers (the encoding control, the status popovers, the edit popper) were already at the
+  page's root.
 
 ### The path field
 
@@ -903,11 +930,27 @@ error never breaks the sheet: it is the node's, and the rest goes on.
 
 `features/picker/` (4.6, its first half): a sidebar of the op categories with a search box on top.
 Search matches every word in titles, ids and `aliases`, then in descriptions (`picker-search.ts`,
-tested). Each entry shows its title, its category's colour and its input and output glyphs. A click
+tested): a title that starts with the query first, then a word of a title ("json" finds Parse
+JSON), then an alias, then the rest; while searching the groups come in the order of their best
+match (task 120 fix 1). Each entry shows its title, its category's colour and its input and output glyphs. A click
 adds the node in a free spot of the visible area (`findFreePosition`); a drag places it where it's
 dropped on the sheet; Enter in the search adds the first match. The inputs (the File node) and the
 monitors come first, each in a group of its own with its own colour: the inputs light
-(`categories.input`), the monitors the dark slate of their headers with a light outline.
+(`categories.input`), the monitors the dark slate of their headers with a light outline. Tree
+view's entry says under its title "Wire it after Parse JSON".
+
+**The list scrolls inside the window** at every height (task 120 fix 1): the column's flex chain
+has `min-height: 0` down to the list (the sheet tabs' root, `ui/sheet-tabs`, didn't, and grew to the
+list's whole height, past the window), the app's `FlexyScrollbar` is shown while it overflows (the
+native one hidden), and a fade at its bottom says there's more below.
+
+**A wire dropped where it can't go** (task 120 fix 1): while a wire is over a port it can't go into,
+the port is drawn refused and a hint by it says why and what fits (`drop-hint.tsx`, from
+`dropRefusal` in `stores/ports.ts`): "This takes bytes or text; this wire carries a record", Decode
+text for bytes into text, a loop. A `bytes` or `text` wire over a Tree view offers Parse JSON
+instead, and dropping it there puts Parse JSON between them, wired, where it overlaps no node
+(`insert-parse.ts`: to the Tree view's left at its top, else the nearest free spot,
+`findFreeNear`, in view when there's room).
 
 **The empty sheet** says where to start, quietly (`features/sheets/bitsmixer-sheet/empty-hint.tsx`):
 the picker on the left, and, on the web, dropping a file. It goes with the first node. **A file
@@ -941,6 +984,14 @@ the browser, not in the file" until a Save writes the file (DOCUMENT.md, "Saving
 The app's Open (Words' toolbar, the desktop's command line and Finder) reads a file's first bytes
 and hands a BitsMixer file here (`open-request.ts`): the route changes to BitsMixer, which takes
 the request once mounted.
+
+**Looking around isn't an edit** (task 120 fix 1; `features/document/view-changes.ts`): a pan, a
+zoom and another sheet shown are kept in the stores, so the next write (a real change's, or Save's)
+takes them, but they don't set `dirty` (no star, no question before a discard), don't write the
+working copy and don't send VS Code an edit. Save is offered for them (`viewChanged`, cleared with
+`dirty`). Real changes mark the document as before: a node added, moved, resized or removed, a
+wire, a parameter, a value, a pin, a sheet added, renamed, reordered or closed, the speed notes'
+setting.
 
 **In VS Code** (task 113, [VSCODE.md](VSCODE.md)) VS Code owns the file: its tab and dirty dot,
 Save, Save As, Revert. The toolbar shows only a long copy's or save's progress and its messages,
