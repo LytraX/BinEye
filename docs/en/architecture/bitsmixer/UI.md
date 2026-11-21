@@ -747,6 +747,50 @@ count them; the engine does, and the page reads a count per block:
   task 118's evidence): a 10 MiB UTF-8 text (42,874 lines, through Decode text) and a 10 MiB
   Windows-1253 text (172,891 lines, as bytes with the monitor's selector), at the start, Go to line,
   the middle by offset and the end: every numbered row's line, byte offset and text are Node's.
+- **No total that isn't one** (task 124 fix 1). A Text view wired to a record showed "1 line": the
+  engine refused the index's wire (a `record` into a `bytes` input, `graphTypeMismatch`), the
+  unwired op answered no counts, and the page took a short answer for the value's end. Now:
+  - a record gets no index (it draws no text, below);
+  - for a value whose size is known, an answer that stops before its last block isn't its end
+    (`answerEnds`: the index had nothing to count yet): it's asked again (5 times, 200 ms apart)
+    and the bar shows no total meanwhile;
+  - counts that ended before the size was known, short of it, go on once it is;
+  - the bar shows a total only once the size is known (a new file opening showed "1 line" for a
+    few milliseconds).
+
+  Proved in Chrome Beta on the compose-like file as bytes (113 lines), a typed text (4 lines) and a
+  10 MiB text (137,623 lines, counted in the scenario from the text itself).
+
+### A record in a Hex or Text view
+
+`features/nodes/record-in-view.tsx`, `record-facts.ts` (task 124 fix 1). A `record` (a parser's
+output, a Query's, a record pin's) isn't text: its bytes are the text it was parsed from, then
+its index, and a Query's or a record pin's record carries the whole source. Shown as bytes or
+text, the source would pass for the value, and the index would follow it as noise.
+
+- **The view draws no bytes.** In their place, one quiet line in the view's own style (the empty
+  view's): "Parsed YAML: 214 items from 3.2 KiB of text" (the trailer's format, item count and
+  items' offset), for a Query's result "12 matches" (its root's count). Its hover says why: a
+  parsed tree isn't text.
+- **Two actions** under it: **Tree view** and **Format JSON**, each added beside the view
+  (`findFreeNear`, to its right, in the visible area when there's room) and wired from the output
+  the view is wired from.
+- **The bar:** the record's chip (below); the jumps, the encoding and Copy are off. No windows are
+  asked and no line index is added.
+- **Read with one window:** the record's last 96 bytes, its trailer and, before it, its root (the
+  last item a parser or a Query writes). A root that isn't the last item gives no match count.
+
+**A record's size chip**, wherever its size would show (the parser's result strip, a Hex or Text
+view's bar, an op's input row such as Query's or Format JSON's): its format and items, "YAML ·
+214 items" (a Query's result: "12 matches"); the hover gives the sizes, "3.2 KiB of text, 6.6 KiB in
+all". The strip's preview, the start of the text, stays. The Tree view's bar is as it was (its
+format chip, the text's size, its values).
+
+- **Plain values are as before:** a bytes or text wire into the same views, diffed against the code
+  before the fix in Chrome Beta at 100 % and 200 %, is pixel-identical (task 124 fix 1's evidence).
+- **Proved in Chrome Beta** at 100 % and 200 %: Parse YAML (a compose-like file in a File node),
+  Parse JSON and Parse TOML into a Hex view, Parse YAML into a Text view, a Query's result into
+  both; the actions; the strip's chip and its hover open.
 
 ### The Tree monitor
 
