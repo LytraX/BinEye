@@ -1,0 +1,69 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "parse.record.query",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "parse",
+  "aliases": [
+    "query",
+    "jsonpath",
+    "json path",
+    "select",
+    "filter",
+    "find",
+    "search",
+    "matches",
+    "extract"
+  ],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "in",
+      "type": "record"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "record"
+    },
+    {
+      "id": "count",
+      "type": "number"
+    }
+  ],
+  "params": [
+    {
+      "id": "expression",
+      "type": "text",
+      "default": "$",
+      "control": "text",
+      "port": {
+        "type": "text"
+      }
+    },
+    {
+      "id": "maxMatches",
+      "type": "int",
+      "default": 1048576,
+      "min": 1,
+      "max": 16777216,
+      "control": "number",
+      "advanced": true
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": {
+    "unknown": true
+  },
+  "limits": {
+    "maxInput": null
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "purity": "pure",
+  "notes": []
+}

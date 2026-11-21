@@ -4,11 +4,20 @@
 // Parse JSON's tokenizer) and its values and normalized paths compared with the suite's. The cases
 // that call match() or search() wait for I-Regexp (RFC 9485, the regex engine): counted apart,
 // never as passed. Each case is a report line, compared between native and WebAssembly.
+//
+// Task 121: every case that passes is run again in steps of 1, 7 and 4096 (jsonpath::Evaluation),
+// which must give the same nodes in the same order; then as the Query node runs it (record/query.h,
+// in steps of 3), written back by Format, minified (record/format.h, in steps of 2). That text is
+// the case's `jsonpath-query` report line: scripts/bitsmixer/query-oracle.py compares it, in
+// Python, with the suite's result as JSON values, in order, and each match's text with its own
+// text in the document.
 #include "check.h"
 #include "core/chunk_sink.h"
 #include "core/store.h"
+#include "record/format.h"
 #include "record/json_index.h"
 #include "record/jsonpath.h"
+#include "record/query.h"
 
 #include <nlohmann/json.hpp>
 
@@ -40,7 +49,7 @@ void runJsonPathTests(Tally& t, const std::string& opsDir, std::ofstream* report
     cfg.spill = false;
     cfg.memoryBudget = 256u << 20;
     Store store(cfg);
-    int passed = 0, later = 0, total = 0;
+    int passed = 0, later = 0, total = 0, stepped = 0, queried = 0;
     for (const json& c : all["tests"]) {
         ++total;
         std::string name = c["name"];
@@ -100,6 +109,54 @@ void runJsonPathTests(Tally& t, const std::string& opsDir, std::ofstream* report
             if (t.check(ok, "jsonpath: " + name + ": " + sel + " gives " + values.dump() + " at " +
                                 paths.dump()))
                 ++passed;
+            if (ok) {
+                // In steps: the same nodes, in the same order, whatever the budget
+                for (uint64_t budget : {uint64_t{1}, uint64_t{7}, uint64_t{4096}}) {
+                    jsonpath::Evaluation ev(q, r, true);
+                    while (!ev.step(budget)) {
+                    }
+                    bool same = ev.size() == got.size();
+                    for (size_t i = 0; same && i < got.size(); ++i) {
+                        same = ev.item(i) == got[i].item && ev.path(i) == got[i].path;
+                    }
+                    if (same) ++stepped;
+                    t.check(same, "jsonpath: " + name + ": in steps of " + std::to_string(budget) +
+                                      ", the same nodes");
+                }
+                // The Query node's record, then Format, minified
+                std::string text;
+                try {
+                    ChunkSink qs(store);
+                    record::QueryRun run(r, q, {});
+                    while (!run.step(3, qs)) {
+                    }
+                    Rope qrec = qs.finish();
+                    record::Reader qr(qrec);
+                    t.check(qr.valid() && qr.root().count == got.size(),
+                            "jsonpath: " + name + ": the query's record holds every match");
+                    ChunkSink fs(store);
+                    record::FormatOptions fo;
+                    fo.pretty = false;
+                    record::FormatRun fmt(qr, fo);
+                    while (!fmt.step(2, fs)) {
+                    }
+                    Rope ftext = fs.finish();
+                    text.resize(static_cast<size_t>(ftext.size()));
+                    ftext.read(0, text.size(), reinterpret_cast<uint8_t*>(text.data()));
+                } catch (const jsonpath::PathError& e) {
+                    t.check(false, "jsonpath: " + name + ": the query failed: " + e.name);
+                }
+                if (report && report->is_open()) {
+                    *report << json{{"op", "jsonpath-query"},
+                                    {"file", "jsonpath/cts/cts.json"},
+                                    {"case", name},
+                                    {"document", doc},
+                                    {"result", text}}
+                                   .dump()
+                            << "\n";
+                }
+                ++queried;
+            }
         }
         if (report && report->is_open()) {
             *report << json{{"op", "jsonpath-cts"},
@@ -111,6 +168,9 @@ void runJsonPathTests(Tally& t, const std::string& opsDir, std::ofstream* report
         }
     }
     std::printf("jsonpath: %d cases, %d passed, %d wait for I-Regexp\n", total, passed, later);
+    std::printf(
+        "jsonpath: %d stepped runs equal, %d queried and formatted (query-oracle.py checks)\n",
+        stepped, queried);
 }
 
 } // namespace bm::test

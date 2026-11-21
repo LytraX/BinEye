@@ -433,7 +433,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             return r;
         }
         cancelledKeys.erase(*vk);
-        return newJob(node);
+        return newJob(node, p);
         // newJob registers the node's outputs in `runs`
     }
 
@@ -536,9 +536,11 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
     }
 
     // A job that makes `id`'s outputs, with the streaming nodes before it fused in
-    RunPtr newJob(const NodeId& id) {
+    // A job for a node's run; returns the run of its output `port` (every output is registered:
+    // an op with two outputs, Query's matches and count, makes both in one run, task 121)
+    RunPtr newJob(const NodeId& id, size_t port) {
         const Node& n = *graph.node(id);
-        auto vk = *valueKey(id, 0);
+        auto vk = *valueKey(id, port);
         if (auto f = staticConstraint(id)) {
             auto r = failedRun(vk, id, *f);
             runs[vk] = r;

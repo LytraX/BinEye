@@ -80,8 +80,13 @@ struct SubWriter {
 
 void writeSubRecord(const Reader& r, uint64_t item, ChunkSink& out) {
     Item root = r.item(item);
-    out.appendShared(r.rope().slice(root.offset, root.offset + root.length));
-    SubWriter w{r, out, root.offset};
+    // A query's list of matches has no bytes of its own: its matches' are anywhere in the source,
+    // so the sub-record shares all of it (task 121)
+    bool synthetic = root.flags & kSynthetic;
+    uint64_t base = synthetic ? 0 : root.offset;
+    uint64_t length = synthetic ? r.trailer().itemsOffset : root.length;
+    out.appendShared(r.rope().slice(base, base + length));
+    SubWriter w{r, out, base};
     Item top = root.container() ? w.close(root, 1) : root;
     // The new root has no name: its bytes are the value alone
     top.keyDelta = top.keyLength = 0;
@@ -90,7 +95,7 @@ void writeSubRecord(const Reader& r, uint64_t item, ChunkSink& out) {
     Trailer t;
     t.itemCount = w.written;
     t.root = w.written - 1;
-    t.itemsOffset = root.length;
+    t.itemsOffset = length;
     t.maxDepth = root.container() ? w.deepest : 0;
     t.flags = w.dup ? 1 : 0;
     t.format = r.trailer().format;

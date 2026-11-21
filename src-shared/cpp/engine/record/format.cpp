@@ -1,0 +1,83 @@
+#include "format.h"
+
+namespace bm::record {
+
+namespace {
+
+// What the buffer holds before it goes to the sink
+constexpr size_t kFlushAt = 64 * 1024;
+
+} // namespace
+
+FormatRun::FormatRun(const Reader& r, FormatOptions options) : r_(r), opt_(std::move(options)) {}
+
+void FormatRun::newline(size_t depth) {
+    if (!opt_.pretty) return;
+    buf_ += '\n';
+    for (size_t i = 0; i < depth; ++i) buf_ += opt_.indent;
+}
+
+void FormatRun::flush(ChunkSink& out) {
+    if (buf_.empty()) return;
+    out.write(reinterpret_cast<const uint8_t*>(buf_.data()), buf_.size());
+    buf_.clear();
+}
+
+// A value: a scalar's own bytes, or a container opened (its children follow from the stack)
+void FormatRun::value(const Item& it) {
+    if (!it.container()) {
+        buf_ += r_.raw(it);
+        return;
+    }
+    bool object = it.kind == Kind::Object;
+    if (it.count == 0) {
+        buf_ += object ? "{}" : "[]";
+        return;
+    }
+    if (stack_.size() >= kMaxWalkDepth) {
+        // A record Parse JSON wrote never nests this deep (its Deepest nesting is at most 4096)
+        throw FormatError{"tooDeep"};
+    }
+    buf_ += object ? '{' : '[';
+    stack_.push_back(Frame{it, 0});
+}
+
+bool FormatRun::step(uint64_t steps, ChunkSink& out) {
+    if (!started_) {
+        started_ = true;
+        value(r_.root());
+        if (stack_.empty()) {
+            flush(out);
+            return true;
+        }
+    }
+    while (steps--) {
+        Frame& f = stack_.back();
+        bool object = f.it.kind == Kind::Object;
+        if (f.k == f.it.count) {
+            stack_.pop_back();
+            newline(stack_.size());
+            buf_ += object ? '}' : ']';
+            if (stack_.empty()) {
+                flush(out);
+                return true;
+            }
+            continue;
+        }
+        Item c = r_.child(f.it, f.k);
+        if (f.k > 0) buf_ += ',';
+        ++f.k;
+        newline(stack_.size());
+        // A member: its name as written (an array's item, or a synthetic list's match, has none)
+        if (object && c.hasKey()) {
+            buf_ += r_.bytes(c.keyOffset(), c.keyLength);
+            buf_ += opt_.pretty ? ": " : ":";
+        }
+        value(c); // f may be gone from here (a container pushed)
+        if (buf_.size() >= kFlushAt) flush(out);
+    }
+    flush(out);
+    return false;
+}
+
+} // namespace bm::record

@@ -1,0 +1,180 @@
+{
+  "source": "made (task 121): the Query node over 600,000 items (Concat of `[`, a pattern of `{\"id\":1,\"n\":\"x\"},` repeated 600,000 times, and `0]`: 10,200,003 bytes of JSON, 1,800,002 items), cancelled while it runs and asked again; its count on its own port; the matches' record; another expression with no match. Expected values worked out by hand: the record is 10,200,003 + 32 x 1,800,002 + 64 = 67,800,131 bytes; the matches' record is that but its trailer, 32 x 600,000 match items, a root and a trailer = 87,000,163; the count 600,000 is a number value of 32 bits (00 00 20 00, then 0x000927C0 little-endian), 0 one of 8 bits",
+  "graph": {
+    "nodes": {
+      "open": {
+        "type": "input",
+        "value": {
+          "text": "["
+        }
+      },
+      "close": {
+        "type": "input",
+        "value": {
+          "text": "0]"
+        }
+      },
+      "items": {
+        "type": "op",
+        "op": "generate.fill.pattern",
+        "opVersion": 1,
+        "params": {
+          "pattern": {
+            "hex": "7b226964223a312c226e223a2278227d2c"
+          },
+          "size": 10200000
+        }
+      },
+      "head": {
+        "type": "op",
+        "op": "bytes.join.concat",
+        "opVersion": 1
+      },
+      "json": {
+        "type": "op",
+        "op": "bytes.join.concat",
+        "opVersion": 1
+      },
+      "parse": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 1
+      },
+      "query": {
+        "type": "op",
+        "op": "parse.record.query",
+        "opVersion": 1,
+        "params": {
+          "expression": "$[?@.id == 1].n"
+        }
+      }
+    },
+    "wires": [
+      {
+        "from": "open.out",
+        "to": "head.a"
+      },
+      {
+        "from": "items.out",
+        "to": "head.b"
+      },
+      {
+        "from": "head.out",
+        "to": "json.a"
+      },
+      {
+        "from": "close.out",
+        "to": "json.b"
+      },
+      {
+        "from": "json.out",
+        "to": "parse.in"
+      },
+      {
+        "from": "parse.out",
+        "to": "query.in"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "name": "the record first",
+      "request": {
+        "node": "parse",
+        "offset": 0,
+        "length": 1
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "["
+        },
+        "size": 67800131
+      }
+    },
+    {
+      "name": "the query, cancelled after 5 ms of running",
+      "cancel": {
+        "request": {
+          "node": "query",
+          "port": "count"
+        },
+        "afterMs": 5
+      },
+      "expect": {
+        "outcome": "cancelled",
+        "status": {
+          "query": "cancelled"
+        },
+        "runs": {
+          "query": 1
+        }
+      }
+    },
+    {
+      "name": "asked again: the count, 600,000",
+      "request": {
+        "node": "query",
+        "port": "count"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "00002000c0270900"
+        },
+        "runs": {
+          "query": 1
+        }
+      }
+    },
+    {
+      "name": "the matches' record, from the same run",
+      "request": {
+        "node": "query",
+        "offset": 0,
+        "length": 1
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "["
+        },
+        "size": 87000163,
+        "runs": {
+          "query": 0
+        }
+      }
+    },
+    {
+      "name": "another expression",
+      "edit": {
+        "setParam": {
+          "node": "query",
+          "param": "expression",
+          "value": "$[?@.id == 2]"
+        }
+      },
+      "expect": {
+        "status": {
+          "query": "stale"
+        }
+      }
+    },
+    {
+      "name": "no match: a count of 0",
+      "request": {
+        "node": "query",
+        "port": "count"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "0000080000"
+        },
+        "runs": {
+          "query": 1
+        }
+      }
+    }
+  ]
+}

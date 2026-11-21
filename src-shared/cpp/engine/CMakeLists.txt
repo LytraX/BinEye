@@ -150,7 +150,7 @@ set(BM_CORE_SOURCES
   core/cache.cpp core/chunk_sink.cpp core/container.cpp core/crc32.cpp core/errors.cpp core/evaluator.cpp core/executor.cpp
   core/graph.cpp core/hash.cpp core/params.cpp core/patch.cpp core/platform_posix.cpp
   core/platform_web.cpp core/platform_win.cpp core/rope.cpp core/run.cpp core/store.cpp
-  core/value_pool.cpp record/json_index.cpp record/jsonpath.cpp record/record.cpp record/select.cpp text/encodings.cpp)
+  core/value_pool.cpp record/format.cpp record/json_index.cpp record/jsonpath.cpp record/query.cpp record/record.cpp record/select.cpp text/encodings.cpp)
 
 # xxh3 inline per x86 instruction set (hash_isa.cpp says why)
 set(BM_ISA_OBJECTS "")

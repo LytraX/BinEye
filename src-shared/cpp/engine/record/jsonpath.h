@@ -1,6 +1,6 @@
 #pragma once
 // JSONPath (RFC 9535) over a record (record.h): the engine's library, used by the Tree monitor's
-// pins now and by the Query node later (task 121). Own code, from the RFC's grammar and semantics:
+// pins and by the Query node (task 121). Own code, from the RFC's grammar and semantics:
 // the selectors (name, wildcard, index, slice, filter), the descendant segment, filter expressions
 // and the functions length, count and value.
 //
@@ -44,6 +44,9 @@ struct Match {
 struct EvalLimits {
     uint64_t maxNodes = 16u << 20; // a nodelist's size
     uint64_t maxSteps = 1ull << 32;
+    // The query's results (its last nodelist): past it, PathError{"pathMaxResults"} (the Query
+    // node's match limit, task 121)
+    uint64_t maxResults = UINT64_MAX;
     // Called now and then; throws to stop (a cancel)
     void (*check)(void*) = nullptr;
     void* checkArg = nullptr;
@@ -53,5 +56,33 @@ struct EvalLimits {
 // PathError{"pathTooMany"} past maxNodes or maxSteps.
 std::vector<Match> evaluate(const Query& q, const record::Reader& r, bool paths,
                             const EvalLimits& limits = {});
+
+// The same, in steps (task 121: the Query node runs in the evaluator's slices, so a newer
+// expression cancels an older run between them on the web's one thread). step() goes on for
+// about `steps` of work (one step: a child looked at, a filter's test, a value compared) and
+// returns true once the query is done; a long selector (a wildcard or a filter over a million
+// items, a descendant walk) stops anywhere inside and goes on from there. A filter's test on one
+// item runs whole. The results are the same as evaluate()'s, whatever the budget. The reader and
+// the query must outlive it.
+class Evaluation {
+public:
+    Evaluation(std::shared_ptr<const Query> q, const record::Reader& r, bool paths,
+               const EvalLimits& limits = {});
+    ~Evaluation();
+    Evaluation(const Evaluation&) = delete;
+    Evaluation& operator=(const Evaluation&) = delete;
+
+    bool step(uint64_t steps);
+    bool done() const;
+    uint64_t steps() const; // done so far
+    // Once done: the results, in RFC 9535's order
+    size_t size() const;
+    uint64_t item(size_t i) const;
+    std::string path(size_t i) const; // its normalized path, when asked for
+
+private:
+    struct State;
+    std::unique_ptr<State> s_;
+};
 
 } // namespace bm::jsonpath

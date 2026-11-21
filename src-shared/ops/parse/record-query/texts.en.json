@@ -1,0 +1,49 @@
+{
+  "title": "Query",
+  "description": "Finds every value a query selects in a tree: a JSONPath (RFC 9535) for JSON. Gives a tree of the matches (an array, in the query's order) and their count. Nothing is copied: each match is the input's own value.",
+  "ports": {
+    "in": {
+      "label": "Tree",
+      "tooltip": "The tree to query (a record: a parser's output, or another Query's)"
+    },
+    "out": {
+      "label": "Matches",
+      "tooltip": "A tree whose root is an array of the matches, in the query's order"
+    },
+    "count": {
+      "label": "Count",
+      "tooltip": "How many values the query finds"
+    }
+  },
+  "params": {
+    "expression": {
+      "label": "Query",
+      "tooltip": "A JSONPath (RFC 9535), such as $.items[*].name. It can be wired: a pin or an Input can give it"
+    },
+    "maxMatches": {
+      "label": "Most matches",
+      "tooltip": "How many values the query may find"
+    }
+  },
+  "errors": {
+    "pathEmpty": "The path is empty: a JSONPath starts with `$`",
+    "pathRoot": "A JSONPath starts with `$`, at {{position}}; found {{found}}",
+    "pathExpected": "Expected {{expected}} at {{position}}; found {{found}}",
+    "pathBadIndex": "`{{text}}` at {{position}} isn't an index: a whole number with no leading zero, between -9007199254740991 and 9007199254740991",
+    "pathBadEscape": "`{{escape}}` at {{position}} isn't an escape of a JSONPath string",
+    "pathBadString": "A string in the path can't hold {{char}} as it is, at {{position}}: write it as an escape",
+    "pathBadUtf8": "The path isn't UTF-8 at {{position}}",
+    "pathBadNumber": "`{{text}}` at {{position}} isn't a number: only 0 itself may start with 0",
+    "pathNotTest": "The filter at {{position}} needs a test: a query, a comparison, or a function that gives true or false",
+    "pathNotSingular": "A comparison needs a query that finds at most one value, at {{position}}: names and indexes only (`@.id`, `$.a[0]`)",
+    "pathNotComparable": "A comparison can't use what's at {{position}}: a value, a query of one value, or length(), count() or value()",
+    "pathUnknownFunction": "There is no function `{{name}}` at {{position}}: JSONPath has length, count, value, match and search",
+    "pathFunctionArgs": "`{{name}}` at {{position}} takes {{count}} argument(s)",
+    "pathArgumentType": "Argument {{index}} of `{{name}}` at {{position}} must be {{want}}",
+    "pathFunctionLater": "`{{name}}` at {{position}} needs regular expressions (I-Regexp, RFC 9485): it comes with regex support, not yet",
+    "pathTooDeep": "The path nests more than {{limit}} parentheses, filters and calls, at {{position}}",
+    "pathTooMany": "The query looks at too many values on the way (more than 16 M in one step, or too long a walk): narrow it",
+    "limitMatches": "The query finds more than {{limit}} values (Most matches)",
+    "notRecord": "The value wired in isn't a tree (a record: a parser's output, such as Parse JSON's)"
+  }
+}

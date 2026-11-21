@@ -3,12 +3,19 @@
 // read into a record by Parse JSON's tokenizer; the query run on it with small limits, with every
 // match's normalized path; the first match that's a container written as a sub-record (a pin's)
 // and read back. The rules: no crash, no leak, no hang, and no exception but the typed ones
-// (PathError, ParseError, LimitError).
+// (PathError, ParseError, LimitError, FormatError).
+//
+// Task 121: the query runs again in steps of a budget the document's length picks (1 to 64), and
+// must find the same nodes; then as the Query node runs it (record/query.h), and its record goes
+// through Format (record/format.h), minified and pretty, with every query of the query's result
+// read back: a valid record, its root an array of the matches.
 #include "core/chunk_sink.h"
 #include "core/errors.h"
 #include "core/store.h"
+#include "record/format.h"
 #include "record/json_index.h"
 #include "record/jsonpath.h"
+#include "record/query.h"
 #include "record/select.h"
 
 #include <cstdlib>
@@ -79,6 +86,39 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
         for (const auto& m : found) {
             if (m.item >= r.itemCount() || m.path.empty() || m.path[0] != '$') std::abort();
         }
+        // In steps: the same nodes
+        uint64_t budget = 1 + dlen % 64;
+        {
+            jsonpath::Evaluation ev(q, r, true, lim);
+            while (!ev.step(budget)) {
+            }
+            if (ev.size() != found.size()) std::abort();
+            for (size_t i = 0; i < found.size(); ++i) {
+                if (ev.item(i) != found[i].item || ev.path(i) != found[i].path) std::abort();
+            }
+        }
+        // The Query node's record, and Format of it
+        {
+            ChunkSink qs(store(), 8u << 20);
+            record::QueryRun run(r, q, lim);
+            while (!run.step(budget, qs)) {
+            }
+            Rope qrec = qs.finish();
+            record::Reader qr(qrec);
+            if (!qr.valid() || qr.root().kind != record::Kind::Array ||
+                qr.root().count != found.size())
+                std::abort();
+            for (bool pretty : {false, true}) {
+                ChunkSink fs(store(), 8u << 20);
+                record::FormatOptions fo;
+                fo.pretty = pretty;
+                record::FormatRun fmt(qr, fo);
+                while (!fmt.step(budget, fs)) {
+                }
+                Rope text = fs.finish();
+                if (text.size() < 2) std::abort(); // at least []
+            }
+        }
         if (!found.empty() && r.item(found[0].item).container()) {
             ChunkSink sub(store(), 8u << 20);
             record::writeSubRecord(r, found[0].item, sub);
@@ -89,6 +129,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
             s.read(0, back.size(), back.data());
         }
     } catch (const record::ParseError&) {
+    } catch (const record::FormatError&) {
     } catch (const jsonpath::PathError&) {
     } catch (const OpError&) {
         // A limit of the store or the sink

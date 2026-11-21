@@ -748,10 +748,54 @@ struct Val {
     std::string s;
 };
 
+// Where a selector is in its container, so a run in steps can stop inside a long one and go on
+struct SelCursor {
+    bool begun = false;
+    uint64_t k = 0;     // the next child (name, wildcard, filter)
+    int64_t i = 0;      // the next index (slice)
+    int64_t found = -1; // name: the last member of the name so far
+    record::Item hit;
+};
+
 class Eval {
 public:
     Eval(const record::Reader& r, bool paths, const EvalLimits& lim)
         : r_(r), withPaths_(paths), lim_(lim) {}
+
+    // ---- the outermost query, in steps (Evaluation) ----
+    // Starts the query at the root
+    void begin(const Query& q) {
+        top_ = &q;
+        rootNode_ = rootNode();
+        cur_.assign(1, rootNode_);
+        next_.clear();
+        seg_ = ni_ = si_ = 0;
+        sc_ = SelCursor{};
+        stack_.clear();
+        frameStarted_ = nodeBegun_ = false;
+    }
+
+    // Goes on for about `budget` steps; true when the query is done (its nodes in result())
+    bool resume(uint64_t budget) {
+        yieldAt_ = budget >= UINT64_MAX - steps_ ? UINT64_MAX : steps_ + budget;
+        while (seg_ < top_->segments.size()) {
+            const Segment& seg = top_->segments[seg_];
+            finalOut_ = seg_ + 1 == top_->segments.size() ? &next_ : nullptr;
+            bool done = seg.descendant ? resumeDescendant(seg) : resumeChild(seg);
+            finalOut_ = nullptr;
+            if (!done) return false;
+            cur_ = std::move(next_);
+            next_.clear();
+            ++seg_;
+            ni_ = si_ = 0;
+            sc_ = SelCursor{};
+            frameStarted_ = nodeBegun_ = false;
+        }
+        return true;
+    }
+
+    const std::vector<Node>& result() const { return cur_; }
+    uint64_t steps() const { return steps_; }
 
     std::vector<Node> run(const Query& q, const Node& current, const Node& root) {
         std::vector<Node> nodes{q.relative ? current : root};
@@ -786,6 +830,75 @@ private:
         std::string step;
     };
 
+    // A descendant segment's place: the node, its selectors' place, its next child
+    struct Frame {
+        Node n;
+        record::Item it;
+        size_t si = 0;
+        SelCursor sc;
+        uint64_t ck = 0;
+    };
+
+    bool yieldNow() const { return steps_ >= yieldAt_; }
+
+    // A child segment over the current nodes, from where it stopped
+    bool resumeChild(const Segment& seg) {
+        for (; ni_ < cur_.size(); ++ni_) {
+            if (!nodeBegun_) {
+                if (yieldNow()) return false;
+                tick();
+                nodeBegun_ = true;
+            }
+            const Node n = cur_[ni_];
+            record::Item it = r_.item(n.item);
+            for (; si_ < seg.selectors.size(); ++si_) {
+                if (!applySelector(n, it, seg.selectors[si_], n, next_, &sc_)) return false;
+                sc_ = SelCursor{};
+            }
+            si_ = 0;
+            nodeBegun_ = false;
+        }
+        return true;
+    }
+
+    // A descendant segment: each current node and its descendants, a node before them, with an
+    // explicit stack in place of the recursion, so it can stop anywhere
+    bool resumeDescendant(const Segment& seg) {
+        for (;;) {
+            if (stack_.empty()) {
+                if (frameStarted_) {
+                    ++ni_;
+                    frameStarted_ = false;
+                }
+                if (ni_ >= cur_.size()) return true;
+                if (yieldNow()) return false;
+                const Node n = cur_[ni_];
+                stack_.push_back(Frame{n, r_.item(n.item)});
+                frameStarted_ = true;
+            }
+            if (stack_.size() > record::kMaxWalkDepth) tooMany();
+            Frame& f = stack_.back();
+            for (; f.si < seg.selectors.size(); ++f.si) {
+                if (!applySelector(f.n, f.it, seg.selectors[f.si], f.n, next_, &f.sc)) return false;
+                f.sc = SelCursor{};
+            }
+            bool pushed = false;
+            while (f.it.container() && f.ck < f.it.count) {
+                if (yieldNow()) return false;
+                tick();
+                uint64_t k = f.ck++;
+                record::Item c = r_.item(uint64_t{f.it.first} + k);
+                if (c.container()) {
+                    Node child{uint64_t{f.it.first} + k, childPath(f.n, c, k)};
+                    stack_.push_back(Frame{child, c}); // f is gone from here
+                    pushed = true;
+                    break;
+                }
+            }
+            if (!pushed) stack_.pop_back();
+        }
+    }
+
     [[noreturn]] static void tooMany() {
         PathError e;
         e.name = "pathTooMany";
@@ -802,6 +915,11 @@ private:
     }
 
     void push(std::vector<Node>& out, Node n) {
+        if (&out == finalOut_ && out.size() >= lim_.maxResults) {
+            PathError e;
+            e.name = "pathMaxResults";
+            throw e;
+        }
         if (out.size() >= lim_.maxNodes) {
             PathError e;
             e.name = "pathTooMany";
@@ -840,99 +958,122 @@ private:
 
     void applySegment(const Node& n, const Segment& seg, const Node& root, std::vector<Node>& out) {
         record::Item it = r_.item(n.item);
-        for (const auto& sel : seg.selectors) applySelector(n, it, sel, root, out);
+        for (const auto& sel : seg.selectors) applySelector(n, it, sel, root, out, nullptr);
     }
 
     void descend(const Node& n, const Segment& seg, const Node& root, std::vector<Node>& out,
                  uint32_t depth = 0) {
         if (depth > record::kMaxWalkDepth) tooMany();
         record::Item it = r_.item(n.item);
-        for (const auto& sel : seg.selectors) applySelector(n, it, sel, root, out);
+        for (const auto& sel : seg.selectors) applySelector(n, it, sel, root, out, nullptr);
         children(it, [&](const record::Item& c, uint64_t k) {
             if (c.container())
-                descend(Node{uint64_t{it.first} + k, childPath(n, c, k)}, seg, root, out);
+                descend(Node{uint64_t{it.first} + k, childPath(n, c, k)}, seg, root, out,
+                        depth + 1);
             return true;
         });
     }
 
-    void applySelector(const Node& n, const record::Item& it, const Selector& sel, const Node& root,
-                       std::vector<Node>& out) {
+    // One selector on one node. With a cursor (the outermost query, in steps) it may stop where
+    // the step's budget ends, its place kept in the cursor, and returns false; called again, it
+    // goes on from there. Without one it runs whole. `root` is the query's `$`; in the outermost
+    // query it's the record's root.
+    bool applySelector(const Node& n, const record::Item& it, const Selector& sel, const Node& root,
+                       std::vector<Node>& out, SelCursor* cur) {
+        SelCursor local;
+        SelCursor& c = cur ? *cur : local;
+        const Node& docRoot = cur ? rootNode_ : root;
+        auto stop = [&]() { return cur && yieldNow(); };
         switch (sel.kind) {
         case SelKind::Name: {
-            if (it.kind != record::Kind::Object) return;
+            if (it.kind != record::Kind::Object) return true;
             // The last member of the name (ENGINE.md, "Duplicate names")
-            int64_t found = -1;
-            record::Item hit;
-            children(it, [&](const record::Item& c, uint64_t k) {
-                if (keyIs(c, sel.name)) {
-                    found = static_cast<int64_t>(k);
-                    hit = c;
+            for (; c.k < it.count; ++c.k) {
+                if (stop()) return false;
+                tick();
+                record::Item m = r_.item(uint64_t{it.first} + c.k);
+                if (keyIs(m, sel.name)) {
+                    c.found = static_cast<int64_t>(c.k);
+                    c.hit = m;
                 }
-                return true;
-            });
-            if (found >= 0) {
-                uint64_t k = static_cast<uint64_t>(found);
-                push(out, Node{uint64_t{it.first} + k, childPath(n, hit, k)});
             }
-            return;
+            if (c.found >= 0) {
+                uint64_t k = static_cast<uint64_t>(c.found);
+                push(out, Node{uint64_t{it.first} + k, childPath(n, c.hit, k)});
+            }
+            return true;
         }
         case SelKind::Wildcard:
-            children(it, [&](const record::Item& c, uint64_t k) {
-                push(out, Node{uint64_t{it.first} + k, childPath(n, c, k)});
-                return true;
-            });
-            return;
+            if (!it.container()) return true;
+            for (; c.k < it.count; ++c.k) {
+                if (stop()) return false;
+                tick();
+                record::Item m = r_.item(uint64_t{it.first} + c.k);
+                push(out, Node{uint64_t{it.first} + c.k, childPath(n, m, c.k)});
+            }
+            return true;
         case SelKind::Index: {
-            if (it.kind != record::Kind::Array) return;
+            if (it.kind != record::Kind::Array) return true;
             int64_t len = it.count;
             int64_t i = sel.index < 0 ? len + sel.index : sel.index;
-            if (i < 0 || i >= len) return;
-            record::Item c = r_.item(uint64_t{it.first} + static_cast<uint64_t>(i));
+            if (i < 0 || i >= len) return true;
+            record::Item m = r_.item(uint64_t{it.first} + static_cast<uint64_t>(i));
             push(out, Node{uint64_t{it.first} + static_cast<uint64_t>(i),
-                           childPath(n, c, static_cast<uint64_t>(i))});
-            return;
+                           childPath(n, m, static_cast<uint64_t>(i))});
+            return true;
         }
         case SelKind::Slice: {
-            if (it.kind != record::Kind::Array || sel.step == 0) return;
+            if (it.kind != record::Kind::Array || sel.step == 0) return true;
             int64_t len = it.count, step = sel.step;
             auto norm = [len](int64_t i) { return i >= 0 ? i : len + i; };
-            int64_t lower, upper;
             if (step > 0) {
                 int64_t start = sel.start ? norm(*sel.start) : 0,
                         end = sel.end ? norm(*sel.end) : len;
-                lower = std::min(std::max(start, int64_t{0}), len);
-                upper = std::min(std::max(end, int64_t{0}), len);
-                for (int64_t i = lower; i < upper; i += step) {
+                int64_t lower = std::min(std::max(start, int64_t{0}), len);
+                int64_t upper = std::min(std::max(end, int64_t{0}), len);
+                if (!c.begun) {
+                    c.begun = true;
+                    c.i = lower;
+                }
+                for (; c.i < upper; c.i += step) {
+                    if (stop()) return false;
                     tick();
-                    record::Item c = r_.item(uint64_t{it.first} + static_cast<uint64_t>(i));
-                    push(out, Node{uint64_t{it.first} + static_cast<uint64_t>(i),
-                                   childPath(n, c, static_cast<uint64_t>(i))});
+                    uint64_t at = uint64_t{it.first} + static_cast<uint64_t>(c.i);
+                    push(out, Node{at, childPath(n, r_.item(at), static_cast<uint64_t>(c.i))});
                 }
             } else {
                 int64_t start = sel.start ? norm(*sel.start) : len - 1,
                         end = sel.end ? norm(*sel.end) : -len - 1;
-                upper = std::min(std::max(start, int64_t{-1}), len - 1);
-                lower = std::min(std::max(end, int64_t{-1}), len - 1);
-                for (int64_t i = upper; lower < i; i += step) {
+                int64_t upper = std::min(std::max(start, int64_t{-1}), len - 1);
+                int64_t lower = std::min(std::max(end, int64_t{-1}), len - 1);
+                if (!c.begun) {
+                    c.begun = true;
+                    c.i = upper;
+                }
+                for (; lower < c.i; c.i += step) {
+                    if (stop()) return false;
                     tick();
-                    record::Item c = r_.item(uint64_t{it.first} + static_cast<uint64_t>(i));
-                    push(out, Node{uint64_t{it.first} + static_cast<uint64_t>(i),
-                                   childPath(n, c, static_cast<uint64_t>(i))});
+                    uint64_t at = uint64_t{it.first} + static_cast<uint64_t>(c.i);
+                    push(out, Node{at, childPath(n, r_.item(at), static_cast<uint64_t>(c.i))});
                 }
             }
-            return;
+            return true;
         }
         case SelKind::Filter:
-            children(it, [&](const record::Item& c, uint64_t k) {
-                Node child{uint64_t{it.first} + k, -1};
-                if (logical(*sel.filter, child, root)) {
-                    child.path = childPath(n, c, k);
+            if (!it.container()) return true;
+            for (; c.k < it.count; ++c.k) {
+                if (stop()) return false;
+                tick();
+                record::Item m = r_.item(uint64_t{it.first} + c.k);
+                Node child{uint64_t{it.first} + c.k, -1};
+                if (logical(*sel.filter, child, docRoot)) {
+                    child.path = childPath(n, m, c.k);
                     push(out, child);
                 }
-                return true;
-            });
-            return;
+            }
+            return true;
         }
+        return true;
     }
 
     bool logical(const Expr& e, const Node& cur, const Node& root) {
@@ -1159,6 +1300,19 @@ private:
     EvalLimits lim_;
     uint64_t steps_ = 0;
     std::vector<PathEntry> paths_;
+
+    // The outermost query's place (begin, resume)
+    const Query* top_ = nullptr;
+    Node rootNode_{0, -1};
+    std::vector<Node> cur_, next_;
+    size_t seg_ = 0, ni_ = 0, si_ = 0;
+    SelCursor sc_;
+    std::vector<Frame> stack_;
+    bool frameStarted_ = false;
+    bool nodeBegun_ = false;
+    uint64_t yieldAt_ = UINT64_MAX;
+    // The outermost query's last nodelist while it's made: maxResults counts it
+    const std::vector<Node>* finalOut_ = nullptr;
 };
 
 } // namespace
@@ -1176,16 +1330,58 @@ size_t charPosition(std::string_view text, size_t byteOffset) {
     return chars;
 }
 
+struct Evaluation::State {
+    State(const record::Reader& r, bool paths, const EvalLimits& lim) : ev(r, paths, lim) {}
+    Eval ev;
+    std::shared_ptr<const Query> q;
+    bool paths = false;
+    bool done = false;
+};
+
+Evaluation::Evaluation(std::shared_ptr<const Query> q, const record::Reader& r, bool paths,
+                       const EvalLimits& limits)
+    : s_(std::make_unique<State>(r, paths, limits)) {
+    s_->q = std::move(q);
+    s_->paths = paths;
+    s_->ev.begin(*s_->q);
+}
+
+Evaluation::~Evaluation() = default;
+
+bool Evaluation::step(uint64_t steps) {
+    if (!s_->done) s_->done = s_->ev.resume(steps == 0 ? 1 : steps);
+    return s_->done;
+}
+
+bool Evaluation::done() const {
+    return s_->done;
+}
+
+uint64_t Evaluation::steps() const {
+    return s_->ev.steps();
+}
+
+size_t Evaluation::size() const {
+    return s_->done ? s_->ev.result().size() : 0;
+}
+
+uint64_t Evaluation::item(size_t i) const {
+    return s_->ev.result()[i].item;
+}
+
+std::string Evaluation::path(size_t i) const {
+    return s_->paths ? s_->ev.pathOf(s_->ev.result()[i].path) : std::string();
+}
+
 std::vector<Match> evaluate(const Query& q, const record::Reader& r, bool paths,
                             const EvalLimits& limits) {
-    Eval ev(r, paths, limits);
-    Node root = ev.rootNode();
-    if (paths) root.path = -1;
-    auto nodes = ev.run(q, root, root);
+    // One go: the same evaluation, with no budget (the query isn't owned here)
+    Evaluation e(std::shared_ptr<const Query>(std::shared_ptr<const Query>(), &q), r, paths,
+                 limits);
+    e.step(UINT64_MAX);
     std::vector<Match> out;
-    out.reserve(nodes.size());
-    for (const Node& n : nodes)
-        out.push_back(Match{n.item, paths ? ev.pathOf(n.path) : std::string()});
+    out.reserve(e.size());
+    for (size_t i = 0; i < e.size(); ++i) out.push_back(Match{e.item(i), e.path(i)});
     return out;
 }
 

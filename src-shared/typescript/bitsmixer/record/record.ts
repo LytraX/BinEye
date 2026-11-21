@@ -22,6 +22,11 @@ export const FLAG = {
   integer: 8,
   loneSurrogate: 16,
   keyLoneSurrogate: 32,
+  /**
+   * A container with no bytes of its own (offset and length 0): a query's list of matches (task
+   * 121). Its children are the source's items, each with its own bytes
+   */
+  synthetic: 64,
 } as const;
 
 export interface RecordItem {

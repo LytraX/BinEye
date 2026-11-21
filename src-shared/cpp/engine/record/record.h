@@ -57,6 +57,10 @@ enum Flag : uint8_t {
     kInteger = 8,        // a number with no fraction and no exponent
     kLoneSurrogate = 16, // the string has a \u escape of a lone surrogate (decoded as U+FFFD)
     kKeyLoneSurrogate = 32,
+    // A container with no bytes of its own (offset and length 0): a query's list of matches (task
+    // 121). Its children are items of the source, each with its own bytes; Format writes its
+    // brackets and commas
+    kSynthetic = 64,
 };
 
 constexpr size_t kItemSize = 32;
