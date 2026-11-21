@@ -3,11 +3,12 @@
 The engine is the C++ library that holds BitsMixer's data and runs its operations ("ops"), alone or
 as a graph. The same code is built natively (Windows, macOS, Linux) and to WebAssembly. This page
 covers what exists today: the layout, the op interface, how to add an op, the graph and its
-evaluator, the cache, bypass and limits, the trimmed OpenSSL, and the checks.
+evaluator, the cache, bypass and limits, repeat, the trimmed OpenSSL, and the checks.
 
 The desktop host, which runs the engine as a process of its own, is HOST.md; the web worker,
 which the web app and VS Code run it in, is WEB.md. Not built yet: sources beyond values in memory
-and local files, the iteration nodes (Map, Repeat, Try range), chains and recorders.
+and local files, the iteration nodes (Map, Try range, and Repeat over a group: Repeat is a node's
+mode for now, below), chains and recorders.
 
 ## The layout
 
@@ -591,7 +592,11 @@ in, JSON text out, pretty (2 spaces, 4 spaces or a tab a level) or minified.
   size is known: an input, or an output whose spec gives its size up front (`outputSize` exact). It
   checks them at run time otherwise.
 - **Edits** (`Edit`): set or reset a parameter, connect or disconnect a wire, add or remove a node,
-  toggle bypass, set a node's limits, set an input's value. Each makes a new generation.
+  toggle bypass, set a node's limits, set an input's value, set or clear its repeat (`setRepeat`).
+  Each makes a new generation.
+- **Repeat** (task 123, below): a repeating chip is refused (`repeatChip`), and so is `setRepeat` on
+  an op that can't repeat (`repeatNoPair`); a graph that comes repeating such an op loads, and the
+  node fails when asked, as bypass's.
 
 ## The evaluator
 
@@ -785,6 +790,99 @@ job; the engine applies what it's given.
 - In a fused run, an output budget as a ratio uses its input's size bound (from the specs) while the
   input is still being made. A fused run has one time limit: the smallest of its nodes'.
 
+## Repeat
+
+**A node's mode** (task 123, `bitsmixer-nodes.md` 2.7), like bypass: its op runs again on its own
+output. Its parameters and wires stay as they are. 2.7's inner chain waits for groups (2.6); a
+group node will get the same mode.
+
+```json
+"repeat": { "until": "fails", "max": 64, "text": false, "pass": "last" }
+```
+
+In the graph form on an op node, and as the edit `{ "setRepeat": { node, repeat } }` (`null` turns
+it off). Each field is optional, with the defaults shown (`session/graph_form.h`).
+
+**Which ops:** the ones with a bypass pair that are pure (`OpSpec::repeatPair`). The pair's output
+feeds the pair's input on the next pass; the other inputs and the parameters are the same on every
+pass. **Bypass wins:** a bypassed node doesn't repeat.
+
+**The stop rules**, looked at after each pass in this order:
+1. **A failure.** Under `fails` (the default), a pass after the first that gives an error ends the
+   run on the pass before: the last good pass. Pass 1 failing is the node's error, as without
+   repeat; so is any pass failing under `same` or `count`.
+2. **The text rule** (`text`, on a bytes or text pair): a pass whose output isn't readable text (valid
+   UTF-8 with no control characters but tab, LF and CR; no overlongs or surrogates) ends the run on
+   the pass before. Pass 1 is kept whatever it is. Plain words like "test" are valid Base64, so a
+   lenient decode over-decodes without it.
+3. **`same`:** a pass whose output equals its input, byte for byte, ends the run on the pass before
+   (pass 1 when it's the first).
+4. **`count`:** exactly `max` passes.
+5. **The pass limit:** reaching `max` under `fails` or `same` is 2.7's limit: the last pass is kept,
+   marked cut (`{ limit: "passes", value: "<max>" }`), so the page offers *Run with 10×*.
+6. **The time limit:** the node's `time` limit, if it has one, over all its passes: the last pass is
+   kept, cut at `time`.
+
+**`pass`** is the pass the node gives: `last`, or a number. A number past the last gives the last,
+with `past` in the facts.
+
+**The keys.**
+- **Each pass is its own run, cached by its own key:** the op's key with the pass before's output key
+  in the pair's input. Pass 1's key is the node's key without repeat, so a node that stops repeating
+  is a hit. The early cutoff holds too: a pass whose input has the bytes of an earlier run is a hit
+  by content (Reverse's third pass, ROT13's from the third on).
+- **The node's value** is keyed by its recipe: pass 1's key with `until`, `max`, `text` and `pass`.
+  Downstream keys follow it, so changing the pass given reruns what's after the node, never the
+  passes.
+- **Stepping back:** a run's facts are kept by its chain (pass 1's key with the stop rules, not
+  `pass`). Another `pass` then computes that pass's key through the recipes of the passes before it,
+  no values read, and takes its value from the cache: one hit. When the value is gone, the passes
+  are walked again from pass 1, hits as far as the cache holds them.
+- A change upstream (an input, a parameter, a wire) changes pass 1's key: the passes run again from
+  pass 1.
+
+**The job:** a repeating node's job runs one pass after another. Each pass is a job of its own (a
+chain of one stage for a streaming op, a whole job otherwise), never fused: the stop rules need the
+pass's whole value. A pass found in the cache is looked at at once; one being made is waited on. The
+passes of a node whose value is still in the graph live with it: an edit elsewhere doesn't stop them;
+an edit that changes the node's key (its mode, its pass, upstream) cancels them by their tokens.
+Seeking into a repeating node's value and fusing it into a run are off: its value is whole.
+
+**The facts** (`NodeStatus::repeat`, `Session::repeatToJson`), in the status and in each request's
+completion (the page reads them from its strip's request: a fast run sends no status event):
+
+```json
+"repeat": { "passes": 4, "last": 3, "output": 3, "stop": "fails",
+            "error": { "key": "encode.base64.decode.errors.invalidCharacter", "values": { ... } },
+            "list": [ { "size": 140, "head": "5a586c4b…" }, ... ] }
+```
+
+`passes` is the passes run (while it runs, the pass under way), `last` the last that counts,
+`output` the pass given, `stop` why it ended (`fails`, `text`, `same`, `count`, `max`, `time`, or
+`error`: a pass failing under `same` or `count`), `error` the failing pass's, `list` each pass's size
+and first 16 bytes (the first 256 passes). While it runs the node's state is `running` (or `waiting`
+on what pass 1 reads) with that pass's progress.
+
+**A graph repeating an op that can't** loads: the node gives no value, its status is `error` with
+`engine.errors.repeatNoPair` (`{ node, op }`), and the nodes after it fail with its error.
+`setRepeat` with `null` is the way out. Graph vector: `graphs/load-repeat-no-pair.json`.
+
+**The vectors** (made, expected values from `scripts/bitsmixer/repeat-oracle.py`, which writes and
+checks the scenario files):
+- `graphs/repeat-base64.json`: Base64 decode until it fails over 1, 3 and 5 layers of Python's
+  `base64.b64encode` of a sentence, Strict on and off; with Strict off the sentence over-decodes, and
+  the text rule stops it; `pass` 3 of 5 and the last again, each one hit; a pass past the last;
+  pass 1 failing;
+- `graphs/repeat-modes.json`: `same` on URL decode (a fixpoint), `count` on Reverse, the pass limit
+  on ROT13 and raising it, bypass over repeat, repeat off (a hit);
+- `graphs/repeat-cancel.json`: a cancel during the passes, then fewer passes;
+- the evaluator's own test: an edit elsewhere leaves the passes going, an edit of the mode cancels
+  them, and the status says the pass under way.
+
+The fuzz target `repeat` (`tests/fuzz_repeat.cpp`) picks an op with a bytes or text pair, its
+parameters, the mode and an input, runs the node on the sliced executor, gives another pass and runs
+it again, and checks the facts hold together.
+
 ## OpenSSL, trimmed
 
 `vcpkg-configuration.json` makes `src-shared/cpp/engine/vcpkg-ports` an overlay: the engine's
@@ -953,6 +1051,10 @@ would take about 50 minutes), and every other Linux job waits behind it on `bine
   and a manual run with `minutes` does the same for that long. GitHub runs schedules, and offers
   `workflow_dispatch`, only from the default branch: both start once the workflow is on master.
   The schedule runs no other job.
+
+**A repeating node** is a target beside the ops, `repeat` (`tests/fuzz_repeat.cpp`, task 123,
+above in "Repeat"). It runs with every op when the core changes, and alone when its harness changes;
+`--op repeat` runs it.
 
 **JSONPath and the record** are a target beside the ops too, `jsonpath` (`tests/fuzz_jsonpath.cpp`,
 `bm-fuzz-jsonpath`, task 120): the fuzzer's bytes up to the first zero byte are a query, the rest a

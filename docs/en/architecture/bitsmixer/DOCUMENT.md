@@ -223,6 +223,32 @@ Schema and codec: `src-shared/typescript/format/bitsmixer/` (zod/mini, no app im
     *Turn on* (UI.md, "Bypass"); it isn't refused.
   - **An older reader** (before 122) keeps it as an unknown field and writes it back; it runs the
     node as if it weren't bypassed.
+- **`repeat`** (task 123, optional, on an `op` node): the node repeats (`bitsmixer-nodes.md` 2.7,
+  ENGINE.md "Repeat"): its op runs again on its own output.
+
+  ```jsonc
+  { "id": "n2", "type": "op", "x": 20, "y": 250, "op": "encode.base64.decode", "opVersion": 2,
+    "params": { "strict": true },
+    "repeat": { "until": "fails", "max": 64, "text": false, "pass": "last" } }
+  ```
+
+  - `until`: `fails` (until a pass gives an error; the last good pass is the output), `same` (until
+    a pass's output equals its input) or `count` (exactly `max` passes);
+  - `max`: the pass limit, a whole number from 1 to 1,000,000;
+  - `text`: also stop before a pass whose output isn't readable text;
+  - `pass`: the pass the node gives, `"last"` or a number from 1 (a number past the last gives the
+    last). Choosing a pass is a change of the document: it's the recipe's output.
+  - **Written** with every field when on; off is the field's absence, so a document without repeat
+    is written as before 123.
+  - **Read:** an object turns repeat on, each field checked and its default taken where it's wrong
+    (`until` fails, `max` 64, `text` false, `pass` last); anything that isn't an object reads as off.
+    The schema doesn't check it, so a wrong value never fails a document.
+  - **An op that can't repeat** (no pair, or not pure), repeated by a hand edit or a later spec: the
+    document opens, the node marked by the engine's `repeatNoPair` with *Turn off* (UI.md,
+    "Repeat").
+  - **Bypass wins:** a node with both is bypassed; its repeat is kept for when it's turned on.
+  - **An older reader** (before 123) keeps it as an unknown field and writes it back; it runs the
+    node once.
 - **The Tree monitor** (task 120), `monitor` with `monitorType: "tree"`, its size and its pins in
   their order:
 

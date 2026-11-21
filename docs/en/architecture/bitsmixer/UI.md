@@ -160,7 +160,8 @@ DOCUMENT.md); what isn't the manifest's (a drag under way, a hovered port) isn't
 
 - An op node keeps its op's id and every parameter's value, defaults filled in; a bytes
   parameter's form (hex or text) and whether its advanced parameters show are the node's too.
-- An op node may be bypassed (`bypass`, task 122, below in "Bypass").
+- An op node may be bypassed (`bypass`, task 122, below in "Bypass"), and repeat (`repeat`,
+  task 123, below in "Repeat").
 - A file node and an input node name their **source** (`source`: its id); the source store holds
   it (below).
 - A monitor keeps its size. An opaque node keeps what the file had, unchanged (`extra`).
@@ -1000,6 +1001,7 @@ app's menu surface on a popper) lists them all, one line each, with their action
 | 6 | Desktop only | the web, an op whose spec says `engines.wasm: false` | a monitor |
 | 7 | Limits awaiting approval | later | a shield |
 | 8 | Bypassed | task 122: the sheet bypasses the node and its op can be (its `bypass` flag; the engine's `bypassed` status says the same). It stands alone: a bypassed node doesn't run, so no speed, desktop-only or spill line. *Turn on* in its line | a bypass arrow |
+| 8a | Repeat | task 123: a repeating node's passes, why they stopped, and the pass to give. No glyph: the header's `×3` badge opens the popover. The pass limit is a limit error (3) with *Run with 10×* | none (the badge) |
 | 9 | Spilling | running while the engine's store spills (its `spillLiveBytes`) | a disk |
 | 10 | Slower here | the web, a `notes` entry `{ engine: wasm, kind: slower }` (AES) | a gauge |
 | 11 | Single-threaded | the web (one thread in WebAssembly, WEB.md) | a single bar |
@@ -1024,7 +1026,8 @@ its click cancels (the runtime's cancel). A node waiting on another dims its str
 
 A document that bypasses an op that can't be (task 122) shows the engine's `bypassNoPair` as an
 input error, in the page's words ("Bypassed, but it can't be (bytes in, record out): it gives no
-value until it's turned on"), with *Turn on* in its line.
+value until it's turned on"), with *Turn on* in its line. Repeat's `repeatNoPair` is the same, with
+*Turn off* (task 123).
 
 **Errors** are the engine's, translated from their keys: `<op id>.errors.<name>` under
 `tools.bitsmixer.ops`, `engine.errors.<name>` under `tools.bitsmixer` (`errorText` in
@@ -1078,6 +1081,55 @@ unchanged, with no copy (ENGINE.md, "Bypass and limits"). The page's half:
 - **A document bypassing an op that can't be** opens as it is: the engine loads it and fails the
   node with `bypassNoPair`, the nodes after it say it failed, the rest runs, and its status offers
   *Turn on*. The glue keeps its wires so its error reaches them.
+
+## Repeat (task 123)
+
+`bitsmixer-nodes.md` 2.7: a node's op runs again on its own output, its repeat pair's output (bypass's
+pair, on a pure op) feeding the pair's input, until a pass fails, nothing changes, or N times. A
+node's mode, like bypass, not a node with an inner chain: its parameters and wires stay as they are
+(ENGINE.md, "Repeat"). The page's half (`stores/repeat.ts`, pure and tested):
+
+- **Which ops:** the ones with a bypass pair that are pure (`repeatPair` in `op-spec.ts`, the
+  engine's rule). Every op with a pair is pure today; the specs' test says so.
+- **The node's menu:** *Repeat…* under *Bypass*, greyed with bypass's reason ("bytes in, record
+  out") when the op can't repeat. It turns repeat on with the defaults (until it fails, 64, no text
+  rule, the last pass; a node that repeats keeps its mode) and opens **the Repeat popover** right of
+  the node (`repeat-popover.tsx`, the app's menu surface, closed by Escape or a press anywhere
+  else):
+  - *Until:* It fails / Nothing changes / N times (the segmented control);
+  - *Max:* the pass limit, typed in an `EdgeField` (a whole number from 1 to 1,000,000);
+  - *Stop at readable text* (a bytes or text pair only): also stop before a pass whose output isn't
+    valid UTF-8 without control characters but tab, LF and CR. Plain words can be valid Base64, so a
+    lenient decode goes one pass too far without it;
+  - *Remove repeat.*
+
+  Each change applies at once. No shortcut: the popover's choices need it open anyway.
+- **Several selected:** *Repeat the 3 selected…* gives repeat to those that can, and the bypass
+  notice counts the others ("1 node skipped: it can't repeat"); the popover's changes go to all of
+  them.
+- **The badge:** a quiet `×3` in the header before the status icon (the output's side of the title),
+  in the icon's 60 %: the last pass that counts, or the pass under way while it runs; `×` before a
+  run. It opens the status popover.
+- **The passes** (the status popover's *repeat* line, `repeat-passes.tsx`): why it stopped ("Pass 4
+  failed, so pass 3 is the last: Not Base64: …", "Pass 6 isn't readable text, so pass 5 is the
+  last", "3 passes, as set"), then one row per pass: its number, size and first 16 bytes. A pass
+  after the last (the one the text rule or `same` refused) is listed greyed, "not used". A click on
+  a pass makes it the one the node gives (`pass`), so you step back without rewiring; the chosen row
+  is marked, and *Last* goes back to following the end. The engine lists the first 256 passes.
+- **The strip** shows the chosen pass's value, with "pass 2 of 3" at its end when it isn't the last
+  ("pass 5 of 5: no pass after it" when `pass` names one past the last).
+- **The facts' source:** they come with the value (the strip's request carries `repeat`), because a
+  fast run sends no status event at all; while it runs, the status's (the pass under way: "Base64
+  decode: pass 3, 4 MiB of 10 MiB").
+- **The pass limit:** stopping at `max` under *It fails* or *Nothing changes* is 2.7's limit error
+  (the engine's cut `passes`): "Stopped at 64 passes, this node's limit: it gives the last of them",
+  with *Run with 10×* (Max × 10, up to 1,000,000). The last pass is kept.
+- **It's an edit** like bypass: `"repeat"` on the node (DOCUMENT.md), marked `*`; changing the pass
+  is one too, since it's the recipe's output. The glue sends `setRepeat`, never a reload. Bypass
+  wins: a bypassed node doesn't repeat, and shows no badge.
+- **A document repeating an op that can't** opens as it is: the engine fails the node with
+  `repeatNoPair` ("Repeats, but it can't (bytes in, record out): it gives no value until repeat is
+  off"), and its status offers *Turn off*.
 
 ## The picker
 
@@ -1202,11 +1254,18 @@ engine's graph (`bypass`, the other outputs' wires left out, `setBypass` edits b
 selection, `missingInput` through a bypassed node, the manifest's field and the status icon's
 state; `op-spec.test.ts` knows every op's pair.
 
+Task 123 adds `stores/repeat.test.ts`: which nodes can repeat, a selection, the mode as a document
+has it (each field checked), the engine's graph (`repeat`, `setRepeat` on, for another pass and
+off), the sheet's changes, the strip's pass note, the status icon's states (the passes, the pass
+limit with *Run with 10×*, *Turn off*) and the popover's Max check; `op-spec.test.ts` says every op
+with a pair is pure.
+
 The task's browser and desktop checks (the chain against known bytes, 2 GiB, the errors, the
 render counts) are scripts in its folder, not CI.
 
 ## Not here yet
 
 Words links, the `url` and `clipboard` sources, *Freeze
-output*, file watchers, format detection and its badge, keyboard insertion and auto layout, undo, iteration, recorders,
+output*, file watchers, format detection and its badge, keyboard insertion and auto layout, undo, iteration (Map, Try range, and Repeat over a group:
+task 123 made Repeat a node's mode), recorders,
 side effects, the other controls of 4.2, and the monitors other than hex and text.
