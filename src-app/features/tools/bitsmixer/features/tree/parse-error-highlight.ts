@@ -6,6 +6,7 @@
  * goes when the error does.
  */
 import { useEffect } from 'react';
+import type { BmErrorInfo } from '@shared/bitsmixer/client/types';
 import { engineEndOf } from '@/bitsmixer/engine/graph-glue';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useHighlight } from '@/bitsmixer/stores/highlight';
@@ -13,16 +14,26 @@ import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 
 export const PARSER_OPS = new Set(['parse.json.parse', 'parse.yaml.parse', 'parse.toml.parse']);
 
+/**
+ * The byte a parser's error is at: its `offset` value, when `op` is a parser and the error is the
+ * node's own (not one upstream that stopped it); null otherwise
+ */
+export function errorByteOf(
+  op: string,
+  nodeId: string,
+  error: BmErrorInfo | undefined | null
+): number | null {
+  if (!PARSER_OPS.has(op) || !error) return null;
+  if (error.node && error.node !== nodeId) return null;
+  const at = error.values.offset;
+  if (at === undefined || !/^\d+$/.test(at)) return null;
+  const n = Number(at);
+  return Number.isSafeInteger(n) ? n : null;
+}
+
 export function useParseErrorHighlight(nodeId: string, op: string): void {
   const parser = PARSER_OPS.has(op);
-  // The error's byte, when the error is this node's own (not one upstream that stopped it)
-  const offset = useEngineStore(s => {
-    if (!parser) return null;
-    const e = s.results[nodeId]?.error;
-    if (!e || (e.node && e.node !== nodeId) || e.values.offset === undefined) return null;
-    const n = Number(e.values.offset);
-    return Number.isFinite(n) ? n : null;
-  });
+  const offset = useEngineStore(s => errorByteOf(op, nodeId, s.results[nodeId]?.error));
   // The value the offset is in: the parser's input's
   const source = useSheetStore(s => {
     if (!parser) return null;

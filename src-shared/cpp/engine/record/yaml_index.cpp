@@ -694,7 +694,7 @@ struct Handler : public ry::EventHandlerStack<Handler, PState> {
         }
         uint64_t p = pos();
         if (m_parent) m_parent->has_children = true;
-        enable_((asKey ? ry::KEY : 0) | (map ? ry::MAP : ry::SEQ));
+        enable_((asKey ? ry::KEY : ry::NOTYPE) | (map ? ry::MAP : ry::SEQ));
         _push();
         Level& L = level();
         L.container = true;

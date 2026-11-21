@@ -1,0 +1,35 @@
+/** The byte a parser's error marks in the hex and text monitors (parse-error-highlight.ts) */
+import { errorByteOf } from './parse-error-highlight';
+
+const syntax = (values: Record<string, string>, node?: string) => ({
+  key: 'ops.parse.yaml.parse.errors.syntax',
+  values,
+  ...(node ? { node } : {}),
+});
+
+describe("a parser's error byte", () => {
+  it('Parse JSON, Parse YAML and Parse TOML: the offset of their own error', () => {
+    const e = syntax({ line: '3', column: '5', offset: '27' });
+    expect(errorByteOf('parse.json.parse', 'p', e)).toBe(27);
+    expect(errorByteOf('parse.yaml.parse', 'p', e)).toBe(27);
+    expect(errorByteOf('parse.toml.parse', 'p', e)).toBe(27);
+    expect(errorByteOf('parse.yaml.parse', 'p', syntax({ offset: '0' }, 'p'))).toBe(0);
+  });
+
+  it('no mark for an op that is not a parser, or with no error', () => {
+    expect(errorByteOf('parse.json.format', 'p', syntax({ offset: '4' }))).toBeNull();
+    expect(errorByteOf('parse.record.query', 'p', syntax({ offset: '4' }))).toBeNull();
+    expect(errorByteOf('parse.yaml.parse', 'p', undefined)).toBeNull();
+    expect(errorByteOf('parse.yaml.parse', 'p', null)).toBeNull();
+  });
+
+  it('no mark for an error upstream that stopped the parser', () => {
+    expect(errorByteOf('parse.yaml.parse', 'p', syntax({ offset: '4' }, 'decode'))).toBeNull();
+  });
+
+  it('no mark for an error with no offset, or an offset that is not a byte', () => {
+    expect(errorByteOf('parse.toml.parse', 'p', syntax({ line: '1' }))).toBeNull();
+    for (const offset of ['', '-1', '1.5', '0x10', 'abc', '1e3', '99999999999999999999'])
+      expect(errorByteOf('parse.toml.parse', 'p', syntax({ offset }))).toBeNull();
+  });
+});
