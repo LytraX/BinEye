@@ -72,3 +72,50 @@ export function useQueryCount(nodeId: string, active: boolean): QueryCount {
 
   return count;
 }
+
+/**
+ * The counts of several Query ops (a row menu's hidden queries, task 121 part 3), asked after
+ * every sync while `active`
+ */
+export function useQueryCounts(ids: readonly string[], active: boolean): QueryCount[] {
+  const synced = useEngineStore(s => s.synced);
+  const key = ids.join('|');
+  const [counts, setCounts] = useState<Record<string, QueryCount>>({});
+
+  useEffect(() => {
+    if (!active || !key) {
+      setCounts({});
+      return;
+    }
+    const list = key.split('|');
+    let gone = false;
+    const cancels: (() => void)[] = [];
+    void runtime.ensureClient().then(client => {
+      if (gone) return;
+      for (const id of list) {
+        const r = client.request(id, 'count', 0, 16, { priority: 11 });
+        cancels.push(() => r.cancel());
+        r.result.then(
+          w => {
+            const n = countOf(w.bytes);
+            if (!gone && n !== null) setCounts(c => ({ ...c, [id]: { state: 'value', count: n } }));
+          },
+          (e: unknown) => {
+            if (gone || !(e instanceof BmError)) return;
+            if (e.code !== 'op-error' && e.code !== 'refused') return;
+            // Asked before the sync that adds it: the sync asks again
+            if (e.key === 'engine.errors.graphUnknownNode') return;
+            const error = { key: e.key ?? 'engine.errors.ioError', values: e.values ?? {} };
+            setCounts(c => ({ ...c, [id]: { state: 'error', error } }));
+          }
+        );
+      }
+    });
+    return () => {
+      gone = true;
+      for (const c of cancels) c();
+    };
+  }, [key, active, synced]);
+
+  return ids.map(id => counts[id] ?? { state: 'running', last: null });
+}

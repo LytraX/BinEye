@@ -5,7 +5,8 @@
  * parser as it's typed), its value's start, its type's chip, and its port at the right edge.
  * A pin that finds nothing can be dragged onto a row of the tree: it points there, with its id,
  * port and wires. A copy button beside the value (on hover) copies it; a right-click opens the
- * copy menu (task 120 fix 1: features/tree/copy.ts).
+ * copy menu (task 120 fix 1: features/tree/copy.ts). A pin that finds several values offers "use the
+ * first" and "Make it a Query" (task 121): a Query node with the pin's path; the pin stays.
  */
 import React, { memo, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -40,6 +41,8 @@ import {
 } from './copy';
 import { CopyMenu, type CopyMenuAt } from './copy-menu';
 import { formatSize } from '@/bitsmixer/utils/format';
+import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context';
+import { addQuery } from '@/bitsmixer/features/query/add-query';
 import styles from './pins.module.scss';
 
 export const PIN_ROW_HEIGHT = 28;
@@ -320,6 +323,7 @@ function PinRowComponent({ tree, pin, hasInput, anchorRef }: PinRowProps) {
   const node = pinNodeId(tree, pin.id);
   const result = useEngineStore(s => s.results[node]);
   const status = pinStatus(result, hasInput, node);
+  const canvas = useNodeCanvasEngine();
   const [renaming, setRenaming] = useState(false);
   const missing = status.state === 'notFound';
   const [menu, setMenu] = useState<CopyMenuAt | null>(null);
@@ -446,6 +450,18 @@ function PinRowComponent({ tree, pin, hasInput, anchorRef }: PinRowProps) {
           onClick={() => useSheetStore.getState().updatePin(tree, pin.id, { first: true })}
         >
           {t('tools.bitsmixer.nodes.tree.pins.useFirst')}
+        </button>
+      )}
+      {status.state === 'several' && (
+        <button
+          type="button"
+          className={styles.action}
+          data-bm-pin-query={pin.id}
+          onMouseDown={e => e.stopPropagation()}
+          onClick={() => addQuery(canvas, tree, pin.path)}
+        >
+          {t('tools.bitsmixer.nodes.tree.pins.makeQuery')}
+          <HoverHint hint={() => t('tools.bitsmixer.nodes.tree.pins.makeQueryHint')} />
         </button>
       )}
       <TypeChip tree={tree} pin={pin} />

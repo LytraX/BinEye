@@ -2,6 +2,7 @@ import { projectGraph } from '@/bitsmixer/engine/graph-glue';
 import { recordSources, matchKey } from '@/bitsmixer/stores/highlight';
 import type { BmSheet } from '@/bitsmixer/stores/types';
 import { countOf } from './use-query-count';
+import { queryTarget, treeSource } from './add-query';
 
 /** An Input, Parse JSON, a Query of its record, a Query of that one's, a Tree view on the last */
 function sheet(): BmSheet {
@@ -57,5 +58,34 @@ describe('the Query node (task 121)', () => {
     });
     // The parameter is still the last valid one
     expect(g.nodes.q).toMatchObject({ params: { expression: '$.a' } });
+  });
+
+  it("goes into the front node when it's a Query of the same record, else into a new one", () => {
+    const s = sheet();
+    // A Tree view on Parse JSON's record, and q wired from it too
+    s.nodes.push({ id: 't2', x: 0, y: 0, kind: 'monitor.tree', width: 1, height: 1, pins: [] });
+    s.edges.push({ from: { node: 'p', port: 'out' }, to: { node: 't2', port: 'in' } });
+    expect(treeSource(s, 't2')).toEqual({ node: 'p', port: 'out' });
+    expect(queryTarget({ ...s, zStack: ['t2', 'q'] }, 't2')).toBe('q');
+    // The front node is another one, or a Query of another record
+    expect(queryTarget({ ...s, zStack: ['q', 't2'] }, 't2')).toBeNull();
+    expect(queryTarget({ ...s, zStack: ['q2'] }, 't2')).toBeNull();
+  });
+
+  it("adds a hidden Query op per entry of a row's menu, for its count", () => {
+    const g = projectGraph(
+      sheet(),
+      id => (id ? { file: 'f1' } : null),
+      {},
+      {},
+      {
+        t: ['$.a', '$..b'],
+      }
+    );
+    expect(g.nodes['t~query~1']).toMatchObject({
+      op: 'parse.record.query',
+      params: { expression: '$..b' },
+    });
+    expect(g.wires).toContainEqual({ from: 'q2.out', to: 't~query~0.in' });
   });
 });

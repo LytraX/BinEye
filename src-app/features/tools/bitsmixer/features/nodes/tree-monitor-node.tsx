@@ -15,6 +15,7 @@ import React, { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LuCheck, LuCopy } from 'react-icons/lu';
 import {
+  isContainer,
   keyRange,
   normalizedPath,
   unescapeJson,
@@ -38,11 +39,15 @@ import {
   writeClipboard,
   type CopyWhat,
 } from '@/bitsmixer/features/tree/copy';
-import { CopyMenu, type CopyMenuAt } from '@/bitsmixer/features/tree/copy-menu';
+import { CopyMenu, type CopyMenuAt, type QueryEntry } from '@/bitsmixer/features/tree/copy-menu';
+import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context';
+import { literalOf, rowQueries } from '@/bitsmixer/features/query/row-queries';
+import { addQuery, queryTarget } from '@/bitsmixer/features/query/add-query';
+import { useQueryCounts } from '@/bitsmixer/features/query/use-query-count';
 import { deepestPath } from '@/bitsmixer/features/tree/locate';
 import { matchKey, recordSources, useHighlight } from '@/bitsmixer/stores/highlight';
 import pinStyles from '@/bitsmixer/features/tree/pins.module.scss';
-import { pinNodeId } from '@/bitsmixer/stores/pin-drafts';
+import { pinNodeId, queryProbeId, usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
 import cc from 'classcat';
 import { glyphOf } from './op-node';
 import { keyOf, TreeView } from '@/bitsmixer/features/tree/tree-view';
@@ -241,6 +246,60 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
   const [menu, setMenu] = useState<{ at: CopyMenuAt; path: number[]; item: RecordItem } | null>(
     null
   );
+  // ---- queries from the row (task 121 part 3): the menu's Query group, each with its count ----
+  const canvas = useNodeCanvasEngine();
+  const menuQueries = useMemo(() => {
+    if (!menu) return [];
+    const s = stepsOf(record, tree.root, menu.path);
+    if (!s) return [];
+    const raw = isContainer(menu.item)
+      ? undefined
+      : record.bytes(menu.item.offset, menu.item.length);
+    return rowQueries(s.steps, raw ? literalOf(menu.item.kind, raw) : null);
+    // The menu's row: its items are read (it's on screen)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [menu]);
+  const queryKey = JSON.stringify(menuQueries.map(q => q.expression));
+  useEffect(() => {
+    const list = JSON.parse(queryKey) as string[];
+    usePinDrafts.getState().setQueries(node.id, list.length ? list : null);
+  }, [queryKey, node.id]);
+  useEffect(() => () => usePinDrafts.getState().setQueries(node.id, null), [node.id]);
+  const probeIds = useMemo(
+    () => menuQueries.map((_, k) => queryProbeId(node.id, k)),
+    [menuQueries, node.id]
+  );
+  const probeCounts = useQueryCounts(probeIds, menuQueries.length > 0);
+  const target = useSheetStore(s => (menu ? queryTarget(s, node.id) : null));
+  const targetTitle = useSheetStore(s =>
+    target ? nodeTitle(s.nodes.find(n => n.id === target)) : ''
+  );
+  const queryTitle = target
+    ? t('tools.bitsmixer.nodes.tree.query.into', { node: targetTitle })
+    : t('tools.bitsmixer.nodes.tree.query.new');
+  const queryEntries: QueryEntry[] = menuQueries.map((q, k) => {
+    const c = probeCounts[k];
+    const count =
+      c.state === 'value'
+        ? t('tools.bitsmixer.nodes.query.matches', { count: c.count })
+        : c.state === 'error'
+          ? t('tools.bitsmixer.nodes.tree.query.error')
+          : '…';
+    return {
+      label: t(`tools.bitsmixer.nodes.tree.query.${q.kind}`, q.values),
+      detail: (
+        <span className={treeStyles.queryDetail} data-bm-query-entry={q.expression}>
+          <code>{q.expression}</code>
+          <span className={treeStyles.queryCount}>{count}</span>
+        </span>
+      ),
+      onPick: () => {
+        setMenu(null);
+        addQuery(canvas, node.id, q.expression);
+      },
+    };
+  });
+
   const copyRow = async (rowPath: readonly number[], item: RecordItem, what: CopyWhat) => {
     let text: string | null = null;
     if (what === 'path') {
@@ -621,6 +680,8 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
             if (menu) void copyRow(menu.path, menu.item, what);
             setMenu(null);
           }}
+          queries={queryEntries}
+          queryTitle={queryTitle}
         />
         <span
           className={styles.resize}

@@ -91,6 +91,18 @@
     min-width: 0;
   }
 
+  // A second column (MenuItem's `detail`): quiet, at the right, cut with an ellipsis
+  > .menuItemDetail {
+    flex: 0 1 auto;
+    margin-left: auto;
+    max-width: 320px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--menu-text-secondary, var(--joy-palette-text-tertiary));
+    font-size: 12px;
+  }
+
   // The symbol column of the palette menus (GATES.md, "Menus and toolbar"): a fixed 73 px, the
   // measured width of the widest chip any menu holds (UNSIGNED), with icons and chips centred in
   // it. Only items that pass a symbol get it; the rest look exactly as before.
@@ -184,8 +196,8 @@
 }
 
 .menuHeader {
-    font-size: 11px;
-    color: #858585;
-    position: relative;
-    top: -4px;
+  font-size: 11px;
+  color: #858585;
+  position: relative;
+  top: -4px;
 }

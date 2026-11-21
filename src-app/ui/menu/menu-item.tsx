@@ -9,6 +9,7 @@ import styles from './menu.module.scss';
 export function MenuItem({
   label,
   symbol,
+  detail,
   onAction,
   shortcut,
   disabled,
@@ -126,6 +127,7 @@ export function MenuItem({
     >
       {symbol !== undefined && <span className={styles.menuItemSymbol}>{symbol}</span>}
       <span>{label}</span>
+      {detail !== undefined && <span className={styles.menuItemDetail}>{detail}</span>}
       <div style={{ display: 'flex', alignItems: 'center', flexShrink: 0 }}>
         {shortcutText && <span className={styles.menuItemShortcut}>{shortcutText}</span>}
         {hasChildren && <span className={styles.submenuArrow}>▶</span>}

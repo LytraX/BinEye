@@ -105,10 +105,16 @@ export function QueryField({ nodeId, value, wiredText, active }: QueryFieldProps
   const request = useQueryFieldFocus(s => (s.request?.node === nodeId ? s.request.seq : null));
   useEffect(() => {
     if (request === null) return;
-    const el = inputRef.current;
-    if (!el) return;
-    el.focus({ preventScroll: true });
-    el.select();
+    // After the text the request set is drawn
+    const frame = requestAnimationFrame(() => {
+      const el = inputRef.current;
+      if (!el) return;
+      el.focus({ preventScroll: true });
+      el.select();
+      // Taken: a field drawn again later (another sheet shown) doesn't take the focus
+      useQueryFieldFocus.setState({ request: null });
+    });
+    return () => cancelAnimationFrame(frame);
   }, [request]);
 
   const invalid = check.state === 'invalid' && check.text === text && text !== value;

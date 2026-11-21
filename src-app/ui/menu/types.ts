@@ -23,6 +23,11 @@ export interface MenuItemProps {
    * mnemonic chip; without one the item is the plain text entry it has always been
    */
   symbol?: ReactNode;
+  /**
+   * A quiet second column after the label (BitsMixer's Query entries, task 121: the expression and
+   * its count); absent, the item is as it always was
+   */
+  detail?: ReactNode;
   onAction?: () => void;
   shortcut?: string[];
   disabled?: boolean;

@@ -1,11 +1,21 @@
 /**
  * The copy menu of a Tree monitor's row and of a pin (task 120 fix 1): the app's `ContextMenu`
  * (as the node statuses use it), opened where the right-click was. Copy value, Copy as JSON, Copy
- * key (when the item is an object's member), Copy path.
+ * key (when the item is an object's member), Copy path. A row's menu also has a Query group (task
+ * 121): queries made from the row, each with its expression and count.
  */
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ContextMenu } from '@ui/menu';
+import { MenuHeader } from '@ui/menu/menu-header';
 import type { CopyWhat } from './copy';
+
+/** An entry of the menu's Query group (task 121): its words, its expression and count, its action */
+export interface QueryEntry {
+  label: string;
+  detail: ReactNode;
+  onPick: () => void;
+}
 
 export interface CopyMenuAt {
   x: number;
@@ -35,11 +45,16 @@ export function CopyMenu({
   hasKey,
   onPick,
   onClose,
+  queries,
+  queryTitle,
 }: {
   at: CopyMenuAt | null;
   hasKey: boolean;
   onPick: (what: CopyWhat) => void;
   onClose: () => void;
+  /** A Tree monitor's row: the Query group (task 121), under its title (where it goes) */
+  queries?: readonly QueryEntry[];
+  queryTitle?: string;
 }) {
   const { t } = useTranslation();
   if (!at) return null;
@@ -62,6 +77,11 @@ export function CopyMenu({
       {item('key', !hasKey)}
       <ContextMenu.Divider />
       {item('path')}
+      {queries && queries.length > 0 && <ContextMenu.Divider />}
+      {queries && queries.length > 0 && <MenuHeader title={queryTitle ?? ''} />}
+      {(queries ?? []).map(q => (
+        <ContextMenu.Item key={q.label} label={q.label} detail={q.detail} onAction={q.onPick} />
+      ))}
     </ContextMenu>
   );
 }

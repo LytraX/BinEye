@@ -123,10 +123,12 @@ class Runtime {
     // A pin's path being typed: the engine checks it (graph-glue.ts, `~check`); a copy's probe
     let drafts = usePinDrafts.getState().drafts;
     let probes = usePinDrafts.getState().probes;
+    let queries = usePinDrafts.getState().queries;
     usePinDrafts.subscribe(state => {
-      if (state.drafts === drafts && state.probes === probes) return;
+      if (state.drafts === drafts && state.probes === probes && state.queries === queries) return;
       drafts = state.drafts;
       probes = state.probes;
+      queries = state.queries;
       changed();
     });
     let sources = useSourceStore.getState().sources;

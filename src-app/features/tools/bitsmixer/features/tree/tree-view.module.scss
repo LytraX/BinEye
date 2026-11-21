@@ -265,3 +265,27 @@
   color: var(--joy-palette-text-tertiary);
   white-space: nowrap;
 }
+
+// A Query entry of a row's menu (task 121): its expression, monospace, and its count
+.queryDetail {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+  max-width: 100%;
+
+  code {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-family: monospace;
+    font-size: 11.5px;
+    color: #fcd34d;
+  }
+}
+
+.queryCount {
+  flex: none;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}

@@ -28,6 +28,7 @@ import {
   checkNodeId,
   copyNodeId,
   pinNodeId,
+  queryProbeId,
   usePinDrafts,
   type CopyProbe,
   type PinDraft,
@@ -41,7 +42,8 @@ export function projectGraph(
   sheet: BmSheet,
   valueOf: (source: string | null) => BmInputValue | null = sourceValue,
   drafts: Record<string, PinDraft> = usePinDrafts.getState().drafts,
-  probes: Record<string, CopyProbe> = usePinDrafts.getState().probes
+  probes: Record<string, CopyProbe> = usePinDrafts.getState().probes,
+  queries: Record<string, readonly string[]> = usePinDrafts.getState().queries
 ): BmGraph {
   const nodes: Record<string, BmNode> = {};
   for (const n of sheet.nodes) {
@@ -102,6 +104,18 @@ export function projectGraph(
         };
         wires.push({ from, to: `${copyNodeId(t.id)}.in` });
       }
+      // A row menu's queries, for their counts (task 121)
+      const qspec = specOf('parse.record.query');
+      (queries[t.id] ?? []).forEach((expression, k) => {
+        const id = queryProbeId(t.id, k);
+        nodes[id] = {
+          type: 'op',
+          op: 'parse.record.query',
+          ...(qspec ? { opVersion: qspec.version } : {}),
+          params: { expression },
+        };
+        wires.push({ from, to: `${id}.in` });
+      });
     }
   }
   // A path being typed (a pin's, or a Query node's expression, task 121): the engine's parser
