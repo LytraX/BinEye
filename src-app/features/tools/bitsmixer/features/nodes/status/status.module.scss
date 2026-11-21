@@ -250,7 +250,11 @@
 }
 
 // A repeating node's badge (task 123): "×3" before the status icon, in the header's text colour at
-// 60 % like the icon, a small tabular figure; it opens the status popover
+// 60 % like the icon, a small tabular figure; it opens the status popover. Its 16 px box sits on
+// the title's text box (`text-top`: the box's top on the text's top, and the text's box is 16 px
+// in the header's 13 px font), so its centre is the text's and the status icon's (task 123 fix 2:
+// on the baseline, -1 px, the smaller figure put it 2.5 px low). The line box isn't the reference:
+// its leading isn't even (1 px above the text, 2.5 px below)
 .badge {
   display: inline-flex;
   align-items: center;
@@ -262,7 +266,7 @@
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   line-height: 1;
-  vertical-align: -1px;
+  vertical-align: text-top;
   opacity: 0.6;
   cursor: pointer;
   pointer-events: auto;

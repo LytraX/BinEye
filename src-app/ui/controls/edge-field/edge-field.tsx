@@ -13,7 +13,14 @@
  *   and the owner is told (`onDraft`, for the node's status).
  * - **The chips** sit on the frame's bottom edge, in the edge's pill (`EdgePill`).
  */
-import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import cc from 'classcat';
 import { EdgeFrame, EdgePill, EdgeStrip, edgeClasses } from '../edge-frame/edge-frame';
 import { HoverHint } from '../hint-tooltip';
@@ -70,6 +77,26 @@ export interface EdgeFieldProps {
   initialDraft?: string | null;
   /** Data attributes for the frame (tests, scripts) */
   frameProps?: Record<`data-${string}`, string | boolean | undefined>;
+  /**
+   * A key that changes the value in place (a number field's Up and Down, task 123 fix 2): the new
+   * text from the shown one, or null when the key isn't one. The new text is set as `set` does
+   */
+  keyStep?: (e: React.KeyboardEvent, shown: string) => string | null;
+  /** Inside the frame, after the value (a number field's spin buttons) */
+  trailing?: React.ReactNode;
+  /** The field's text from outside (a number field's buttons and wheel) */
+  handleRef?: React.Ref<EdgeFieldHandle>;
+}
+
+/** What the owner can do to the field's text (`handleRef`) */
+export interface EdgeFieldHandle {
+  /** The text shown: the one being typed, the draft, or the value */
+  shown: () => string;
+  /**
+   * Shows a text and confirms it when the check passes and it differs from the value; while
+   * editing it replaces the typed text, and the editing goes on
+   */
+  set: (text: string) => void;
 }
 
 /** The rows of the editor in several lines: at least this many, then it grows to the most */
@@ -118,6 +145,9 @@ export function EdgeField({
   onDraft,
   initialDraft = null,
   frameProps,
+  keyStep,
+  trailing,
+  handleRef,
 }: EdgeFieldProps) {
   const [editing, setEditing] = useState(false);
   const [multiline, setMultiline] = useState(false);
@@ -149,6 +179,36 @@ export function EdgeField({
   const heldText = heldProblem !== null ? shown : null;
   useEffect(() => onDraft?.(heldProblem, heldText), [heldProblem, heldText, onDraft]);
   useEffect(() => () => onDraft?.(null, null), [onDraft]);
+
+  // The text shown, as of the last draw or the last `set` (a held button sets again before the
+  // owner's value has come back)
+  const shownRef = useRef(shown);
+  shownRef.current = shown;
+  const setText = useCallback(
+    (next: string) => {
+      shownRef.current = next;
+      const ok = !check?.(next);
+      if (editing) {
+        setTyped(next);
+      } else {
+        setDraft(ok || next === text ? null : next);
+      }
+      if (ok && next !== text) onConfirm(next);
+    },
+    [check, editing, onConfirm, text]
+  );
+  useImperativeHandle(handleRef, () => ({ shown: () => shownRef.current, set: setText }), [
+    setText,
+  ]);
+  /** A step key: the new text set; true when it was one */
+  const stepKey = (e: React.KeyboardEvent): boolean => {
+    const next = keyStep?.(e, shownRef.current) ?? null;
+    if (next === null) return false;
+    e.preventDefault();
+    e.stopPropagation();
+    if (next !== shownRef.current) setText(next);
+    return true;
+  };
 
   const begin = useCallback(
     (caret: number | null, inLines: boolean) => {
@@ -226,6 +286,7 @@ export function EdgeField({
   const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     // The sheet's keys (Delete removes a node) aren't for the text being typed
     e.stopPropagation();
+    if (stepKey(e)) return;
     if (e.key === 'Escape') {
       e.preventDefault();
       leavingRef.current = true;
@@ -284,6 +345,7 @@ export function EdgeField({
             className={cc([styles.value, styles.view, disabled && styles.disabled, className])}
             onClick={onViewClick}
             onKeyDown={e => {
+              if (stepKey(e)) return;
               if (e.key === 'Enter' || e.key === ' ' || e.key === 'F2') {
                 e.preventDefault();
                 e.stopPropagation();
@@ -300,6 +362,7 @@ export function EdgeField({
             )}
           </div>
         )}
+        {trailing}
         <HoverHint hint={() => problem} disabled={problem === null} />
       </EdgeFrame>
       <EdgeStrip

@@ -7,17 +7,18 @@
  * press elsewhere discards it (task 123 fix 1: choosing *Repeat…* used to start a run at once).
  * *Until it fails* isn't offered on an op that never fails (`failsOnInput`), with the reason; such
  * an op starts at N times, 2. *Remove repeat* is there while the node repeats.
- * The app's menu surface, with the parameter rows' controls (the segmented control, the edge
- * field, the checkbox). It opens right of the node, so the node's rows stay in sight, and closes
- * on Escape or a press anywhere else (in the capture phase: the canvas and the headers stop their
- * events, so the menu's own click-away never hears them).
+ * The app's menu surface, with the parameter rows' controls (the segmented control, the number
+ * field with its spin buttons for *Max*, task 123 fix 2, the checkbox). It opens right of the
+ * node, so the node's rows stay in sight, and closes on Escape or a press anywhere else (in the
+ * capture phase: the canvas and the headers stop their events, so the menu's own click-away never
+ * hears them).
  */
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import Checkbox from '@mui/joy/Checkbox';
 import { ContextMenu } from '@ui/menu';
 import { Segmented } from '@ui/controls/segmented/segmented';
-import { EdgeField } from '@ui/controls/edge-field/edge-field';
+import { NumberField } from '@ui/controls/number-field/number-field';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import { isBypassPair, repeatPair } from '@shared/bitsmixer/op-spec';
 import { opText, opTitle, specOf } from '@/bitsmixer/engine/ops';
@@ -31,12 +32,6 @@ import {
 import { useBypassNotice } from './bypass-toggle';
 import type { RepeatMode } from '@/bitsmixer/stores/types';
 import styles from './repeat-popover.module.scss';
-
-/** The Max field's check: a whole number from 1 to the limit (digits and thousands separators) */
-export function maxProblem(text: string, problem: string): string | null {
-  const n = Number(text.replace(/[\s,_]/g, ''));
-  return Number.isInteger(n) && n >= 1 && n <= REPEAT_MAX_LIMIT ? null : problem;
-}
 
 /** The draft's change against the node's mode: what *Apply* would set, or null for none */
 export function draftChange(mode: RepeatMode | undefined, draft: RepeatMode): RepeatMode | null {
@@ -71,7 +66,10 @@ export function RepeatPopover({
   );
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      // Escape in the Max field being typed puts its value back (the field's own Escape); the
+      // next one closes the popover
+      const typing = e.target instanceof HTMLTextAreaElement && box.current?.contains(e.target);
+      if (e.key === 'Escape' && !typing) onClose();
     };
     const onDown = (e: PointerEvent) => {
       if (box.current && !box.current.contains(e.target as Node)) onClose();
@@ -90,9 +88,6 @@ export function RepeatPopover({
   const textRule = outType === 'bytes' || outType === 'text';
   const stop = (e: React.MouseEvent) => e.stopPropagation();
   const set = (patch: Partial<RepeatMode>) => setDraft(d => ({ ...d, ...patch }));
-  const maxCheck = t('tools.bitsmixer.repeat.maxCheck', {
-    max: REPEAT_MAX_LIMIT.toLocaleString(),
-  });
   const failsOffered = untilFailsOffered(spec);
   const failsHint = !failsOffered
     ? t('tools.bitsmixer.repeat.neverFails', { op: opId ? opTitle(opId) : '' })
@@ -154,14 +149,13 @@ export function RepeatPopover({
               <HoverHint hint={() => t('tools.bitsmixer.repeat.maxHint')} />
             </span>
             <span className={styles.control} data-bm-repeat-max>
-              <EdgeField
-                text={String(draft.max)}
-                check={text => maxProblem(text, maxCheck)}
-                placeholder={String(DEFAULT_REPEAT.max)}
+              <NumberField
+                value={draft.max}
+                min={1}
+                max={REPEAT_MAX_LIMIT}
                 label={t('tools.bitsmixer.repeat.max')}
                 className={styles.number}
-                chips={() => null}
-                onConfirm={text => set({ max: Number(text.replace(/[\s,_]/g, '')) })}
+                onChange={max => set({ max })}
               />
             </span>
           </div>

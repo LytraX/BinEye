@@ -323,7 +323,6 @@ export default {
     untilCountHint: 'Exactly Max passes',
     max: 'Max',
     maxHint: 'The most passes. Reaching it stops the run, with the last pass kept',
-    maxCheck: 'A whole number from 1 to {{max}}',
     text: 'Stop at readable text',
     textHint:
       'Also stop before a pass whose output isn’t readable text (UTF-8, no control characters but tab and line breaks). Plain words can be valid Base64, so a decode can go one pass too far',

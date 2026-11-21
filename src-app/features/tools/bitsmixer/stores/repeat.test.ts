@@ -14,7 +14,6 @@ import {
   offersRepeatOff,
   statusStates,
 } from '@/bitsmixer/features/nodes/status/status-model';
-import { maxProblem } from '@/bitsmixer/features/nodes/repeat-popover';
 import {
   brokenRepeat,
   canRepeat,
@@ -291,14 +290,6 @@ describe('the status icon', () => {
       status: { state: 'done', repeat: done },
     });
     expect(states).toEqual([]);
-  });
-});
-
-describe('the popover’s Max', () => {
-  it('takes a whole number from 1 to 1,000,000', () => {
-    for (const ok of ['1', '64', '640', '1,000,000']) expect(maxProblem(ok, 'no')).toBeNull();
-    for (const bad of ['0', '-3', '2.5', 'many', '', '1000001'])
-      expect(maxProblem(bad, 'no')).toBe('no');
   });
 });
 

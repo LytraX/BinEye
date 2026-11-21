@@ -94,6 +94,34 @@ describe('the Repeat popover', () => {
     expect(nodeOf(id).repeat?.until).toBe('fails');
   });
 
+  // Task 123 fix 2: Max is a number field; Escape while typing in it puts its value back and leaves
+  // the popover open, the next Escape closes it
+  it('Max: a step changes the draft; Escape in the typed field keeps the popover', () => {
+    const id = useSheetStore.getState().addNode({ kind: 'op', op: B64E }, { x: 0, y: 0 });
+    const onClose = jest.fn();
+    render(<RepeatPopover nodeId={id} ids={[id]} anchorEl={anchor} onClose={onClose} />);
+    const field = popover().querySelector('[data-bm-repeat-max] [role=button]') as HTMLElement;
+    fireEvent.keyDown(field, { key: 'ArrowUp' });
+    expect(field.textContent).toBe('3');
+    expect(nodeOf(id).repeat).toBeUndefined();
+    fireEvent.click(field);
+    const editor = popover().querySelector('textarea') as HTMLTextAreaElement;
+    fireEvent.change(editor, { target: { value: '40' } });
+    act(() => {
+      editor.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    expect(onClose).not.toHaveBeenCalled();
+    expect(
+      (popover().querySelector('[data-bm-repeat-max] [role=button]') as HTMLElement).textContent
+    ).toBe('3');
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    });
+    expect(onClose).toHaveBeenCalled();
+    fireEvent.click(applyButton());
+    expect(nodeOf(id).repeat?.max).toBe(3);
+  });
+
   it('draftChange: the whole draft for a node not repeating, null when nothing differs', () => {
     expect(draftChange(undefined, DEFAULT_REPEAT)).toEqual(DEFAULT_REPEAT);
     expect(draftChange(DEFAULT_REPEAT, DEFAULT_REPEAT)).toBeNull();

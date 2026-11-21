@@ -51,9 +51,13 @@ export default {
     characters_other: '{{count}} characters',
     oneLine: 'One line only: no line breaks',
   },
-  // A number parameter of BitsMixer's op nodes (the compact number input)
+  // A number parameter of BitsMixer's op nodes (the compact number input), and the number field
+  // (NumberField: a whole number between bounds, with spin buttons)
   numberField: {
     range: 'From {{min}} to {{max}}',
     outOfRange: '{{value}} is outside {{min}} to {{max}}: the node keeps {{kept}}',
+    wholeRange: 'A whole number from {{min}} to {{max}}',
+    increase: 'Increase',
+    decrease: 'Decrease',
   },
 };
