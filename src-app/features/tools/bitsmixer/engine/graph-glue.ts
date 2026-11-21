@@ -26,6 +26,7 @@ import { MONITOR_IN } from '@/bitsmixer/stores/types';
 import type { BmSheet, TreeMonitorNode } from '@/bitsmixer/stores/types';
 import {
   checkNodeId,
+  completeNodeId,
   copyNodeId,
   pinNodeId,
   queryProbeId,
@@ -43,7 +44,8 @@ export function projectGraph(
   valueOf: (source: string | null) => BmInputValue | null = sourceValue,
   drafts: Record<string, PinDraft> = usePinDrafts.getState().drafts,
   probes: Record<string, CopyProbe> = usePinDrafts.getState().probes,
-  queries: Record<string, readonly string[]> = usePinDrafts.getState().queries
+  queries: Record<string, readonly string[]> = usePinDrafts.getState().queries,
+  completes: Record<string, string> = usePinDrafts.getState().completes
 ): BmGraph {
   const nodes: Record<string, BmNode> = {};
   for (const n of sheet.nodes) {
@@ -134,6 +136,21 @@ export function projectGraph(
   for (const e of sheet.edges) {
     const from = endOf(e.from);
     if (from && nodes[e.to.node]) wires.push({ from, to: `${e.to.node}.${e.to.port}` });
+  }
+  // A Query field completing (task 121): the prefix's query, from the Query's own record
+  for (const [query, expression] of Object.entries(completes)) {
+    const e = sheet.edges.find(x => x.to.node === query && x.to.port === 'in');
+    const from = e && nodes[query] ? endOf(e.from) : null;
+    if (!from) continue;
+    const spec = specOf('parse.record.query');
+    const id = completeNodeId(query);
+    nodes[id] = {
+      type: 'op',
+      op: 'parse.record.query',
+      ...(spec ? { opVersion: spec.version } : {}),
+      params: { expression },
+    };
+    wires.push({ from, to: `${id}.in` });
   }
   // A text monitor's line index (UI.md, "The text monitor's line index"): a hidden op reading the
   // value wired into the monitor

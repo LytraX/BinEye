@@ -1,30 +1,331 @@
 /**
- * Completion in the Query field (task 121 part 4): filled in with part 4. Until then the field
- * offers none.
+ * Completion in the Query field (task 121 part 4; UI.md, "The Query node"): the field's crafted
+ * menu above the canvas (as the encoding menu and the pin's type menu), anchored under the input.
+ *
+ * - **What it offers** is completion-model.ts's: after `.` or `['` the member names at that point,
+ *   after `[` the selectors.
+ * - **Read through the engine:** the prefix being completed is a hidden Query op
+ *   (`<query>~complete`, from the same record); its first matches (up to 32) and their members
+ *   are read with the Tree view's windows (`useRecord`: item pages, 4 KiB blocks of names), never
+ *   the whole record.
+ * - **Keys:** Up and Down move, Tab or Enter put the option in, Escape closes; typing goes on in
+ *   the field. A click on an option puts it in, the focus staying in the field.
  */
 import type React from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import cc from 'classcat';
+import { Popper } from '@mui/base/Popper';
+import {
+  isContainer,
+  keyRange,
+  unescapeJson,
+  type RecordItem,
+} from '@shared/bitsmixer/record/record';
+import { useRecord, type RecordEnd } from '@/bitsmixer/features/tree/use-record';
+import { completeNodeId, usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
+import {
+  applyOption,
+  completionOptions,
+  completionQuery,
+  contextAt,
+  type CompletionContext,
+  type CompletionData,
+  type CompletionOption,
+} from './completion-model';
+import styles from './query-field.module.scss';
+
+/** How many of the prefix's matches the names come from, and how many members of each */
+const MATCHES_READ = 32;
+const MEMBERS_READ = 512;
+/** A name's bytes read at most */
+const NAME_READ = 256;
+/** How long after the last key the prefix is asked */
+const ASK_MS = 80;
 
 export interface CompletionState {
   open: boolean;
+  options: CompletionOption[];
+  active: number;
+  partial: string;
+  setActive(i: number): void;
   close(): void;
   typed(text: string, caret: number): void;
   /** True when the key was the completion's (the field does nothing more with it) */
   onKeyDown(e: React.KeyboardEvent, apply: (text: string, caret: number) => void): boolean;
+  pick(i: number, apply: (text: string, caret: number) => void): void;
 }
 
-export function useCompletion(_: {
+/** The names at the prefix's first matches, read as their windows come; null until they're here */
+function useCompletionData(end: RecordEnd | null): CompletionData | null {
+  const record = useRecord(end);
+  const [data, setData] = useState<CompletionData | null>(null);
+  // Another prefix: its own names (the same prefix read again after a sync keeps them meanwhile)
+  const endKey = end?.node ?? null;
+  useEffect(() => setData(null), [endKey]);
+  useEffect(() => {
+    const t = record.trailer;
+    if (!end || !t || record.stale) return;
+    const root = record.item(t.root);
+    if (!root) {
+      record.want([t.root], []);
+      return;
+    }
+    if (!isContainer(root) || root.count === 0) {
+      setData({ kind: 'none', names: new Map(), itemNames: [] });
+      return;
+    }
+    // The first matches
+    const n = Math.min(root.count, MATCHES_READ);
+    const matchIdx = Array.from({ length: n }, (_, k) => root.first + k);
+    const matches = matchIdx.map(i => record.item(i));
+    if (matches.some(m => !m)) {
+      record.want(matchIdx, []);
+      return;
+    }
+    const first = matches[0] as RecordItem;
+    // The members wanted: the matches' (objects), or an array's first item's
+    const holders: RecordItem[] = [];
+    let kind: CompletionData['kind'] = 'other';
+    if (first.kind === 'object') {
+      kind = 'object';
+      holders.push(...(matches as RecordItem[]).filter(m => m.kind === 'object'));
+    } else if (first.kind === 'array') {
+      kind = 'array';
+      if (first.count > 0) {
+        const item0 = record.item(first.first);
+        if (!item0) {
+          record.want([first.first], []);
+          return;
+        }
+        if (item0.kind === 'object') holders.push(item0);
+      }
+    }
+    const memberIdx: number[] = [];
+    for (const h of holders) {
+      for (let k = 0; k < Math.min(h.count, MEMBERS_READ); k++) memberIdx.push(h.first + k);
+    }
+    const members = memberIdx.map(i => record.item(i));
+    if (members.some(m => !m)) {
+      record.want(memberIdx, []);
+      return;
+    }
+    const ranges = (members as RecordItem[]).flatMap(m => {
+      const k = keyRange(m);
+      return k ? [{ offset: k.offset, length: Math.min(k.length, NAME_READ) }] : [];
+    });
+    const names = new Map<string, number>();
+    const itemNames: string[] = [];
+    let k = 0;
+    const missing: { offset: number; length: number }[] = [];
+    const nameOf = (m: RecordItem): string | null => {
+      const r = keyRange(m);
+      if (!r) return null;
+      const len = Math.min(r.length, NAME_READ);
+      const b = record.bytes(r.offset, len);
+      if (!b) {
+        missing.push({ offset: r.offset, length: len });
+        return null;
+      }
+      return len === r.length ? unescapeJson(b, true) : null;
+    };
+    for (const h of holders) {
+      const seen = new Set<string>();
+      for (let j = 0; j < Math.min(h.count, MEMBERS_READ); j++) {
+        const name = nameOf(members[k++] as RecordItem);
+        if (name === null || seen.has(name)) continue;
+        seen.add(name);
+        if (kind === 'array') itemNames.push(name);
+        else names.set(name, (names.get(name) ?? 0) + 1);
+      }
+    }
+    if (missing.length) {
+      record.want([], ranges);
+      return;
+    }
+    setData({ kind, names, itemNames });
+    // record.version: a read came
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [end, record.trailer, record.version, record.stale]);
+  return data;
+}
+
+export function useCompletion({
+  nodeId,
+  text,
+  input,
+  enabled,
+}: {
   nodeId: string;
   text: string;
   input: React.RefObject<HTMLInputElement | null>;
   enabled: boolean;
 }): CompletionState {
-  return { open: false, close: () => undefined, typed: () => undefined, onKeyDown: () => false };
+  const [ctx, setCtx] = useState<CompletionContext | null>(null);
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(0);
+  const query = ctx ? completionQuery(ctx) : null;
+  const asked = usePinDrafts(s => s.completes[nodeId] ?? null);
+  const end = useMemo<RecordEnd | null>(
+    () => (open && asked !== null && asked === query ? { node: completeNodeId(nodeId) } : null),
+    [open, asked, query, nodeId]
+  );
+  const data = useCompletionData(end);
+  const options = useMemo(
+    () => (ctx && data && end ? completionOptions(ctx, data) : []),
+    [ctx, data, end]
+  );
+
+  // The prefix asked a moment after the last key; nothing while closed
+  useEffect(() => {
+    if (!open || !query) {
+      usePinDrafts.getState().setComplete(nodeId, null);
+      return;
+    }
+    const timer = setTimeout(() => usePinDrafts.getState().setComplete(nodeId, query), ASK_MS);
+    return () => clearTimeout(timer);
+  }, [open, query, nodeId]);
+  useEffect(() => () => usePinDrafts.getState().setComplete(nodeId, null), [nodeId]);
+  useEffect(() => {
+    if (!enabled) setOpen(false);
+  }, [enabled]);
+  useEffect(() => setActive(0), [options.length, ctx?.partial]);
+
+  const close = useCallback(() => setOpen(false), []);
+  const typed = useCallback(
+    (next: string, caret: number) => {
+      const c = enabled ? contextAt(next, caret) : null;
+      setCtx(c);
+      setOpen(!!c && !!completionQuery(c));
+    },
+    [enabled]
+  );
+  const pick = (i: number, apply: (text: string, caret: number) => void) => {
+    const el = input.current;
+    const o = options[i];
+    if (!ctx || !o || !el) return;
+    const r = applyOption(text, el.selectionStart ?? text.length, ctx, o);
+    apply(r.text, r.caret);
+    // What follows an option may complete again (`[?@.` then a member)
+    typed(r.text, r.caret);
+  };
+  const onKeyDown = (e: React.KeyboardEvent, apply: (text: string, caret: number) => void) => {
+    if (!open || options.length === 0) {
+      if (open && e.key === 'Escape') {
+        setOpen(false);
+        e.preventDefault();
+        return true;
+      }
+      return false;
+    }
+    switch (e.key) {
+      case 'ArrowDown':
+      case 'ArrowUp': {
+        e.preventDefault();
+        const by = e.key === 'ArrowDown' ? 1 : -1;
+        setActive(i => (i + by + options.length) % options.length);
+        return true;
+      }
+      case 'Tab':
+      case 'Enter':
+        e.preventDefault();
+        pick(active, apply);
+        return true;
+      case 'Escape':
+        e.preventDefault();
+        setOpen(false);
+        return true;
+      default:
+        return false;
+    }
+  };
+
+  return {
+    open: open && options.length > 0,
+    options,
+    active,
+    partial: ctx?.partial ?? '',
+    setActive,
+    close,
+    typed,
+    onKeyDown,
+    pick,
+  };
 }
 
-export function QueryCompletion(_: {
+const MAX_SHOWN = 200;
+
+export function QueryCompletion({
+  state,
+  anchor,
+  onPick,
+}: {
   state: CompletionState;
   anchor: HTMLElement | null;
   onPick: (text: string, caret: number) => void;
 }) {
-  return null;
+  const listRef = useRef<HTMLDivElement>(null);
+  // The active option stays in view
+  useEffect(() => {
+    listRef.current
+      ?.querySelector<HTMLElement>(`[data-bm-completion-index="${state.active}"]`)
+      ?.scrollIntoView({ block: 'nearest' });
+  }, [state.active]);
+  if (!state.open || !anchor) return null;
+  const typedPart = state.partial.replace(/^\?@\.?/, '').toLowerCase();
+  return (
+    <Popper
+      open
+      anchorEl={anchor}
+      placement="bottom-start"
+      className={styles.popper}
+      modifiers={[
+        { name: 'offset', options: { offset: [0, 6] } },
+        { name: 'flip', options: { fallbackPlacements: ['top-start'] } },
+      ]}
+    >
+      <div
+        ref={listRef}
+        className={styles.completion}
+        role="listbox"
+        data-bm-query-completion
+        // The focus stays in the field
+        onMouseDown={e => {
+          e.preventDefault();
+          e.stopPropagation();
+        }}
+        onWheel={e => e.stopPropagation()}
+      >
+        {state.options.slice(0, MAX_SHOWN).map((o, i) => {
+          const at = typedPart ? o.label.toLowerCase().indexOf(typedPart) : -1;
+          return (
+            <div
+              key={o.insert}
+              role="option"
+              aria-selected={i === state.active}
+              className={cc([styles.option, i === state.active && styles.optionActive])}
+              data-bm-completion-index={i}
+              data-bm-completion={o.label}
+              onPointerMove={() => i !== state.active && state.setActive(i)}
+              onClick={() => state.pick(i, onPick)}
+            >
+              <span>
+                {at >= 0 ? (
+                  <>
+                    {o.label.slice(0, at)}
+                    <span className={styles.optionTyped}>
+                      {o.label.slice(at, at + typedPart.length)}
+                    </span>
+                    {o.label.slice(at + typedPart.length)}
+                  </>
+                ) : (
+                  o.label
+                )}
+              </span>
+              {o.note && <span className={styles.optionNote}>{o.note}</span>}
+            </div>
+          );
+        })}
+      </div>
+    </Popper>
+  );
 }

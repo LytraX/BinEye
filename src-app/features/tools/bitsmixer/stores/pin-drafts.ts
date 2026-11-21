@@ -34,6 +34,14 @@ export function queryProbeId(tree: string, k: number): string {
   return `${tree}~query~${k}`;
 }
 
+/**
+ * The engine's id of a Query field's completion (task 121 part 4): a hidden Query op of the
+ * prefix being completed, wired from the same record, whose first matches give the names
+ */
+export function completeNodeId(query: string): string {
+  return `${query}~complete`;
+}
+
 export interface CopyProbe {
   path: string;
   first: boolean;
@@ -53,6 +61,9 @@ interface PinDraftsState {
   /** The queries a Tree monitor's row menu shows, per monitor, while it's open (task 121) */
   queries: Record<string, readonly string[]>;
   setQueries(tree: string, expressions: readonly string[] | null): void;
+  /** A Query field's completion: the prefix's query, per Query node, while it completes */
+  completes: Record<string, string>;
+  setComplete(node: string, expression: string | null): void;
 }
 
 export const usePinDrafts = create<PinDraftsState>(set => ({
@@ -72,6 +83,16 @@ export const usePinDrafts = create<PinDraftsState>(set => ({
       if (probe) probes[tree] = probe;
       else delete probes[tree];
       return { probes };
+    });
+  },
+  completes: {},
+  setComplete(node, expression) {
+    set(s => {
+      if (s.completes[node] === (expression ?? undefined)) return {};
+      const completes = { ...s.completes };
+      if (expression !== null) completes[node] = expression;
+      else delete completes[node];
+      return { completes };
     });
   },
   queries: {},

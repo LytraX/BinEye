@@ -124,11 +124,20 @@ class Runtime {
     let drafts = usePinDrafts.getState().drafts;
     let probes = usePinDrafts.getState().probes;
     let queries = usePinDrafts.getState().queries;
+    let completes = usePinDrafts.getState().completes;
     usePinDrafts.subscribe(state => {
-      if (state.drafts === drafts && state.probes === probes && state.queries === queries) return;
+      if (
+        state.drafts === drafts &&
+        state.probes === probes &&
+        state.queries === queries &&
+        state.completes === completes
+      ) {
+        return;
+      }
       drafts = state.drafts;
       probes = state.probes;
       queries = state.queries;
+      completes = state.completes;
       changed();
     });
     let sources = useSourceStore.getState().sources;
