@@ -217,8 +217,8 @@ export default {
         'Shows a parsed tree (a parser’s output) folded, a page at a time, and gives out the values you pin',
       input: 'The tree to show: a parser’s output (a record), such as Parse JSON’s',
       viewOnly: 'A view of the tree wired into it: pins give its values out, nothing changes it',
-      items_one: '{{count}} value',
-      items_other: '{{count}} values',
+      items_one: '{{count}} item',
+      items_other: '{{count}} items',
       noInput: 'Wire a tree into it: a parser’s output, such as Parse JSON’s',
       pickerNote: 'Wire it after a parser',
       // The picker's hover: the parsers there are, named from the ops (it grows as parsers come)

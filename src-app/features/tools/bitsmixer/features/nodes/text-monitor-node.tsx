@@ -430,7 +430,8 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
               0x…
             </span>
           )}
-          <span className={styles.monitorTools}>
+          {/* A record shows no text (task 124 fix 1), so the tools for bytes are hidden (task 125) */}
+          <span className={styles.monitorTools} hidden={isRecord}>
             <span
               className={styles.monitorEncoding}
               title={sourceIsText ? t('tools.bitsmixer.nodes.text.textIsUtf8') : undefined}
@@ -439,7 +440,7 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
                 variant="field"
                 value={enc.id}
                 label={t('tools.bitsmixer.nodes.text.encoding')}
-                disabled={sourceIsText || isRecord}
+                disabled={sourceIsText}
                 onPick={id => useSheetStore.getState().setMonitorEncoding(node.id, id)}
               />
             </span>

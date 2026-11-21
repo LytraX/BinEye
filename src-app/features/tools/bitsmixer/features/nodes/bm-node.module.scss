@@ -351,6 +351,11 @@
   align-items: center;
   gap: 4px;
   margin-inline-start: auto;
+
+  // A record in the view (task 125): its bytes aren't drawn, so neither are their tools
+  &[hidden] {
+    display: none;
+  }
 }
 
 // The bar's icon buttons (Go to, Start, End): glyphs with no frame until hovered, so the bar reads

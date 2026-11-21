@@ -2,7 +2,7 @@
  * The Tree monitor (bitsmixer-nodes.md 2.5; UI.md, "The Tree monitor"): a record (Parse JSON's
  * output) folded, read a page at a time through windows (`features/tree/use-record.ts`), never
  * whole.
- * - **The bar:** the parsed bytes' size and the values' count.
+ * - **The bar:** the parsed bytes' size and the items' count.
  * - **The tree:** rows of name, value and fold (`features/tree/tree-view.tsx`), virtual: a
  *   million-item array is one drag of the scrollbar. Keys: arrows, Left and Right fold and unfold,
  *   Home and End.

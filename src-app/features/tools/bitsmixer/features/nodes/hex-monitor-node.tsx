@@ -241,12 +241,13 @@ function HexMonitorComponent(props: BmNodeProps<HexMonitorModel>) {
               {t('tools.bitsmixer.nodes.hex.at', { offset: `0x${hexOffset(hovered, digits)}` })}
             </span>
           )}
-          <span className={styles.monitorTools}>
+          {/* A record shows no bytes (task 124 fix 1), so the tools for bytes are hidden (task 125) */}
+          <span className={styles.monitorTools} hidden={isRecord}>
             <button
               ref={goToRef}
               type="button"
               className={styles.monitorIcon}
-              disabled={!source || isRecord}
+              disabled={!source}
               aria-label={t('tools.bitsmixer.nodes.hex.goTo')}
               onMouseDown={e => e.stopPropagation()}
               onClick={openGoTo}
@@ -261,7 +262,7 @@ function HexMonitorComponent(props: BmNodeProps<HexMonitorModel>) {
             <button
               type="button"
               className={styles.monitorIcon}
-              disabled={!source || isRecord}
+              disabled={!source}
               aria-label={t('tools.bitsmixer.nodes.hex.start')}
               onMouseDown={e => e.stopPropagation()}
               onClick={() => setFirstRow(0)}
@@ -272,7 +273,7 @@ function HexMonitorComponent(props: BmNodeProps<HexMonitorModel>) {
             <button
               type="button"
               className={styles.monitorIcon}
-              disabled={!source || isRecord || windows.findingEnd}
+              disabled={!source || windows.findingEnd}
               aria-label={t('tools.bitsmixer.nodes.hex.end')}
               onMouseDown={e => e.stopPropagation()}
               onClick={() => void toEnd()}
