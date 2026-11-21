@@ -21,8 +21,10 @@ src-shared/
     session/           the hosts' side: the graph's JSON form, and the session (commands, files
                        handed over open, asynchronous requests), HOST.md
     text/              the text encodings' table and streaming codecs ("Text encodings" below)
-    record/            the `record` value's layout and reader, Parse JSON's tokenizer, JSONPath
-                       (RFC 9535), and what the Tree monitor's pins share ("Records" below)
+    record/            the `record` value's layout and reader, Parse JSON's tokenizer, Parse YAML's
+                       indexer (on rapidyaml) and Parse TOML's parser, YAML's and TOML's scalar
+                       text, JSONPath (RFC 9535), and what the Tree monitor's pins share
+                       ("Records" below)
     web/               the web worker's engine: the session behind a C API (WEB.md)
     tests/             the test runner (core tests, vectors, generic checks, graph scenarios,
                        session tests, concurrency tests), the fuzz target, the benchmarks
@@ -37,6 +39,9 @@ src-shared/
                        index and mapping files, SOURCES.md), vectors.json (both engines' codec
                        vectors)
   jsonpath/cts/        the JSONPath Compliance Test Suite, as data (SOURCE.md)
+  yaml/test-suite/     the YAML test suite's cases with a JSON form, as data (SOURCE.md); yaml/
+                       ryml-fails.json, the cases rapidyaml reads wrong, with the reasons
+  toml/toml-test/      toml-test's files for TOML 1.0.0, as data (SOURCE.md)
   typescript/bitsmixer/    the zod schema of op.json, the texts module's builder, their tests;
                        encodings/, the page's codecs on the same table
 scripts/bitsmixer/     the generators and the check scripts
@@ -324,8 +329,9 @@ out; otherwise they're ops like any other (vectors from Python, chunk checks, fu
 ## Records
 
 `record/` (task 120). A `record` is a parsed tree whose leaves are byte ranges of its input, never
-copies (`bitsmixer-nodes.md` 1.5). JSON is its first format; the binary format views (section 5)
-will write the same layout.
+copies (`bitsmixer-nodes.md` 1.5). JSON was its first format; YAML and TOML (task 124) write the
+same layout, and so will the binary format views (section 5). Everything that reads records (the
+Tree view, the pins, Query, Format JSON) reads all three.
 
 ### The layout (`record/record.h`)
 
@@ -351,9 +357,43 @@ will write the same layout.
   it: the reader (`Reader::item`) refuses children that don't, so no walk of a forged record loops,
   and every walk is bounded at 4096 levels (`kMaxWalkDepth`; Parse JSON's *Deepest nesting* can't
   be set past it).
-- **The trailer** at the value's end: `BMR1`, the layout's version (1), the format (1: JSON), the
-  item count, the root's index, the items' offset (the source's length), the deepest nesting, and a
-  flag for duplicate names.
+- **The trailer** at the value's end: `BMR1`, the layout's version, the format (1 JSON, 2 YAML, 3
+  TOML), the item count, the root's index, the items' offset (the source's length), the deepest
+  nesting, flags (a name twice; an alias somewhere), and YAML's document count.
+
+### YAML and TOML in the layout (task 124)
+
+One layout for every format; the trailer's format says which, and so how a string's text is read.
+
+- **The style** (an item's bytes 14..15, 0 in JSON; `record.h`'s `style`): the value's scalar style
+  and its name's (YAML: plain, 'single', "double", | literal, > folded; TOML: bare, 'literal',
+  "basic", '''multi-line literal''', """multi-line basic"""; YAML's empty name), a TOML date-time's
+  kind (offset date-time, local date-time, local date, local time: strings flagged as such), and
+  flags: a YAML tag that isn't a standard one (kept), an anchor, a name that is a mapping or a
+  sequence (a complex key: its range is the name's), a number JSON can't hold (.inf, nan).
+- **A string's text** is read from its range by its format and style (`record/scalar_text.h`; the
+  page's `scalar-text.ts`, held to the same cases, `scalar-text-vectors.json`): JSON's escapes;
+  YAML's folding, quoting, escapes and block scalars (a block scalar's range runs from its
+  indicator, its content's indentation in `count`); TOML's four kinds of string. A number is written
+  as JSON writes it when it's needed (`Reader::numberText`: `0x1F` 31, `1_000` 1000, `.5` 0.5).
+- **An alias** is a kind of its own (7): its bytes are the alias (`*name`), its `first` a copy of
+  its anchor's item, written as the anchor's node completes, so it always comes before the alias
+  (and children still come before parents: an alias deep in a later sibling may close before its
+  anchor's own run, which a copy avoids). `Reader::item` gives the anchor's item in the alias's
+  place, with the alias's name; `rawItem` gives the alias. "Aliases and the walk limit", below.
+- **The layout's version:** JSON's records are byte for byte as before (version 1). YAML's and
+  TOML's are version 2, since a version 1 reader would misread them (their strings aren't JSON's,
+  an alias isn't a kind it knows): it refuses them as not a record, and the page's reader
+  (`record.ts`) reads both.
+- **Keys:** a YAML scalar name is addressed by its text (`1:`, `true:` are the names "1" and
+  "true"); a complex key shows in the tree but no name selector finds it, so it can't be pinned or
+  queried (the Tree view says why). TOML refuses a name twice, as its spec says; YAML's are kept and
+  flagged, as JSON's.
+- **Ranges:** YAML's are its own (a block mapping from its first name or `?` to its last value).
+  TOML's tables are defined in any order, so a table's range is the section that defined it (from
+  its name in the header, or in the dotted key), an array of tables' from its first header to its
+  last table's end, the root's the whole input; a byte in a table defined elsewhere is found
+  through its own section.
 
 ### How the page reads it: windows
 
@@ -419,6 +459,117 @@ a cancel lands within a megabyte.
   - **79 made cases** (`made.json`): every error with its line, column and offset, the BOMs and
     zero patterns, the limits, duplicates, escapes, numbers, whitespace, and 1.2 MiB of mixed JSON
     (`big-json.txt`) that the runner's 4 KiB chunks and uneven ropes cut through every token.
+
+### Parse YAML
+
+`parse.yaml.parse` (`src-shared/ops/parse/yaml-parse`, `record/yaml_index.h`, task 124): `bytes`
+(or `text`) → `record`. YAML 1.2, the core schema.
+
+- **rapidyaml** (`ryml` 0.16.0, vcpkg, MIT; c4core MIT, BSD-2-Clause, BSL-1.0): YAML's grammar is too
+  large to own. Its parse engine runs with an event handler of our own and its scalar filtering
+  off, so every scalar it reports is a range of the input, never a rewritten copy (proved before
+  anything was built on it: plain, quoted and block scalars, flow brackets, anchors, tags and
+  complex keys all come as ranges or places of the input). The handler streams the items out as
+  each container closes, as Parse JSON's tokenizer does; it doesn't use ryml's tree (which refuses
+  complex keys). ryml's checks are on in that file (`RYML_USE_ASSERT`: off, a hostile input wrote
+  past a two-entry array in its parse engine, which the yaml fuzz target found), and its error
+  callbacks, the handler's and its process-wide ones, throw a refusal.
+- **One buffer, one call:** ryml parses a contiguous buffer in one go, so the input is copied once
+  (a megabyte a step, cancellable), then parsed in one step. On a 10 MiB file that copy is 10 MiB
+  more memory for the parse's length, and the parse holds the slice: about 0.26 s natively and 0.23
+  s in WebAssembly ("The benchmarks", task 124's report). A cancel lands within a few thousand
+  events natively (the handler calls the op's cancel check: 0.14 ms in the benchmark); in the web
+  worker it lands when the parse step ends, as every cancel lands between slices there.
+- **The core schema** (YAML 1.2.2 10.3.2): a plain scalar is null (`~`, `null`, empty), a bool
+  (`true`, `False`), an int (`12`, `0o17`, `0x1F`), a float (`1.5`, `.5`, `.inf`, `.nan`) or a
+  string; `yes`, `no`, `on`, `off` are strings. Quoted and block scalars are strings.
+- **Tags:** the standard ones apply (`!!str`, `!!int`, `!!float`, `!!bool`, `!!null`, `!!map`,
+  `!!seq`, and their `!<tag:yaml.org,2002:…>` forms; a `%TAG` that gives `!!` another prefix turns
+  them off); one that doesn't fit its value is refused (`tagMismatch`). Any other tag is kept as a
+  flag, shown in the tree, and the value is read as written. `!!binary` (Base64 inside YAML) is a
+  later idea: today it's a kept tag on a string.
+- **The merge key `<<`** (YAML 1.1's) is an ordinary key: its value, often an alias, shows under
+  it. Merging it into its mapping is a later option.
+- **Documents:** *Document*: **First** (the default; the root is its value) or **All** (the root is
+  an array of them, with no bytes of its own, as a Query's matches). The trailer counts them either
+  way; the Tree view's bar says "document 1 of 3" when First shows one of several. An empty stream
+  (or only comments) is refused with First (`empty`), an empty array with All.
+- **Anchors and aliases:** an alias whose anchor isn't before it in its document is refused
+  (`aliasUnknown`); one inside its own anchor (a cycle) is refused with its path (`aliasCycle`).
+- **The encoding:** UTF-8, its BOM skipped; a UTF-16 or UTF-32 BOM, or their zeros, is refused
+  naming Decode text (ryml reads UTF-8 only); invalid UTF-8 is refused at its byte.
+- **Errors:** ryml's syntax errors with the line, the column and the byte offset, and ryml's words
+  when it has more than "parse error" (`syntax`, else `invalid`); one of ryml's own checks
+  (`unreadable`). *Deepest nesting* (512; at most 4096) and *Most values* (16 M) as Parse JSON's.
+- **ryml's limits:** 6 of the YAML test suite's 279 cases with a JSON form are read wrong by ryml
+  itself (its own tree parser gives the same): each uses a tab as separation space
+  (`src-shared/yaml/ryml-fails.json`, with the reasons).
+
+### Parse TOML
+
+`parse.toml.parse` (`src-shared/ops/parse/toml-parse`, `record/toml_index.h`, task 124): `bytes` →
+`record`. TOML 1.0.0 (toml-test's list for it: none of 1.1's additions). Our own parser: the grammar
+is small and its ranges exact; toml++ wasn't needed.
+
+- **In steps:** the input copied a megabyte a step, parsed a few statements a step, then written a
+  few items a step: no slice holds long, and a cancel lands between steps (9 ms natively, 22 ms in
+  WebAssembly, on 10 MiB).
+- **In memory first:** tables come in any order (`[a.b]` after `[c]`, dotted keys, `[[arrays]]`),
+  so the tree is built whole, then written, each container's children as one run. TOML's rules on
+  defining things once are checked as it's built: a key twice (`duplicateKey`), a table twice
+  (`duplicateTable`), a dotted key into a table a header defined (`tableDefined`), a value or a
+  static array used as a table (`notATable`), an inline table extended (`inlineFrozen`), `[[a]]`
+  over a static array (`appendToStatic`).
+- **Values:** strings (basic, literal, and both multi-line), integers (decimal, hex, octal,
+  binary, underscores between digits; past 64 bits refused, `integerRange`), floats (`inf`, `nan`
+  flagged), bools, and the four date-times as strings flagged with their kind (each date checked:
+  a month 13 or a February 30 is refused, `badDate`); arrays and inline tables (one line, no comma
+  after the last value, as TOML 1.0 has them).
+- **Errors:** with the line, the column and the byte offset, in words (`expectedEquals`,
+  `badEscape`, `unclosedArray`, ...); *Deepest nesting* (512; at most 4096); 16 M values.
+
+### Aliases and the walk limit
+
+A YAML file of aliases of aliases ("billion laughs": nine lines, each nine aliases of the one
+before) is small, and walked whole it's 9^9 strings. Parsing it is linear (an alias is one item).
+Every walk of a record (Query, Format JSON, the pins, a record pin's sub-record) reads through one
+`Reader`, which counts the aliases it follows and stops past 16 for each item the record holds
+(never fewer than 262,144) with a `LimitError`, `engine.errors.limitVisits`: "reading the tree
+followed more than … YAML aliases". A legitimate file with many aliases gets room in proportion;
+billion laughs (100 items) stops at 262,144. The output budget bounds what's written on the way.
+The Tree view never walks: its rows are read a page at a time, an alias's children being its
+anchor's. Vectors: the classic file (`vectors/billion-laughs.yaml`, its record built by
+`yaml-oracle.py`), and the graph scenario `yaml-record.json` (Query and Format JSON stop).
+
+A record pin's sub-record (`record/select.h`) keeps aliases as aliases, each anchor's copy written
+once before them, and shares the whole source for YAML and TOML (an anchor, a TOML table's
+children, can be anywhere in it).
+
+### The vectors and the suites (task 124)
+
+- **The YAML test suite** (`src-shared/yaml/test-suite`, MIT, the `data` branch at 2022-01-17):
+  every case with a JSON form (282: 279, and 3 that also say `error`). The runner
+  (`tests/suite_tests.cpp`) reads each with Document: All, writes it with Format JSON minified, and
+  compares it with the suite's JSON as values; Document: First gives the first document. **273 of
+  279 equal; 3 of 3 refused; 6 are ryml's** (above). Each case is a `yaml-suite` report line,
+  compared again in Python (`scripts/bitsmixer/yaml-oracle.py --report`).
+- **toml-test** (`src-shared/toml/toml-test`, MIT, v2.2.0): the 679 files of its TOML 1.0.0 list.
+  A valid file's record is written as toml-test's tagged JSON and compared with its `.json`;
+  `toml-oracle.py --report` compares each again with that JSON and with Python's tomllib. **205 of
+  205 valid equal both; 474 of 474 invalid refused** (by tomllib too).
+- **Made cases** (`vectors/made.json`, written by `yaml-oracle.py` and `toml-oracle.py`): records
+  built from item tables made by hand from this section's layout (Python has no YAML parser, and
+  tomllib gives no ranges); every error with its line, column and offset; billion laughs; the yaml
+  fuzz target's two findings. The scalars both readers decode: `scalar-text-vectors.json` (28,
+  the runner's and Jest's).
+- **Graph scenarios** (`graphs/yaml-record.json`, `toml-record.json`): YAML → JSON and TOML → JSON
+  through Format JSON, a text pin through an alias, number pins (`0x10`, `0x20`), Query and its
+  count, Document: All, `.inf` and `-inf` refused, billion laughs stopped. The expected texts are
+  checked against the scripts' own values and tomllib (`--graphs`).
+- **Fuzz targets** `yaml` and `toml` (`tests/fuzz_structured.cpp`, one source built twice): a
+  mode byte, then the text: parsed in steps, every item read raw and followed, Format JSON both
+  ways, `$..*` in steps and as a Query, the root as a sub-record. They run with every op when the
+  core changes, and with the `parse.*` ops and `jsonpath` when `record/` changes.
 
 ### The number value
 
@@ -546,9 +697,15 @@ JSON's is JSONPath.
 ### Format JSON
 
 `parse.json.format` (`src-shared/ops/parse/json-format`, `record/format.h`, task 121): a `record`
-in, JSON text out, pretty (2 spaces, 4 spaces or a tab a level) or minified.
+in, JSON text out, pretty (2 spaces, 4 spaces or a tab a level) or minified. Any record (task 124,
+version 2): YAML → JSON and TOML → JSON work through it.
 
-- **Each value's own source text, byte for byte:** a string with its escapes as written, a number
+- **A YAML or TOML tree** is written as JSON writes its values: a string's text (read by its style)
+  quoted with JSON's escapes; a number as JSON writes it (`0x1F` 31, `1_000` 1000, `.5` 0.5, `1.`
+  1.0); true, false, null (YAML's `True`, `~` too); a date-time as a string, its text; an alias as
+  its anchor's value. A number JSON can't hold (`.inf`, `nan`) is refused (`nonFinite`), and so is
+  a name that is a mapping or a sequence (`complexKey`), each with its path. The layout is JSON's.
+- **A JSON tree's values: their own source text, byte for byte:** a string with its escapes as written, a number
   as written (`1.0`, `1e2`, a 30-digit integer), a member's name as written; every member, a name
   twice too, in the source's order. Only the whitespace between tokens is the layout's: minified,
   none; pretty, one member or item a line, the indent per level, `": "` after a name, `{}` and `[]`
@@ -987,7 +1144,7 @@ runs the same scripts on pull requests into `feature/bitsmixer`.
 | The same in WebAssembly | `build-engine.mjs --build <wasm dir> --wasm --emsdk <emsdk>`, then `test-engine.mjs --build <wasm dir> --report wasm.jsonl` |
 | Native and WebAssembly, byte for byte | `node scripts/bitsmixer/compare-reports.mjs native.jsonl wasm.jsonl` |
 | The spec, the texts, the vectors files | `npx jest src-shared/typescript/bitsmixer` and `node scripts/bitsmixer/write-op-schema.mjs --check` |
-| The vectors' expected outputs, outside the engine | `python -I scripts/bitsmixer/op-oracle.py` and `node --openssl-legacy-provider scripts/bitsmixer/op-oracle.mjs` (`--write` fills in hashes); Parse JSON's `python -I scripts/bitsmixer/json-oracle.py`, the pins' `python -I scripts/bitsmixer/pin-oracle.py` |
+| The vectors' expected outputs, outside the engine | `python -I scripts/bitsmixer/op-oracle.py` and `node --openssl-legacy-provider scripts/bitsmixer/op-oracle.mjs` (`--write` fills in hashes); Parse JSON's `python -I scripts/bitsmixer/json-oracle.py`, the pins' `python -I scripts/bitsmixer/pin-oracle.py`; Parse YAML's and Parse TOML's `python -I scripts/bitsmixer/yaml-oracle.py` and `python -I scripts/bitsmixer/toml-oracle.py` (`--report <report.jsonl>` checks the suites' lines, `--graphs` the graph scenarios) |
 | The version bump | `node scripts/bitsmixer/check-version-bump.mjs --base <ref>` |
 | No side effects in pure ops | `node scripts/bitsmixer/check-op-imports.mjs --build <dir>` |
 | Fuzz targets (libFuzzer + AddressSanitizer) | `build-engine.mjs --build <fuzz dir> --fuzz`, then `node scripts/bitsmixer/fuzz.mjs --build <fuzz dir> --all --seconds 60` (or `--base <ref>`: only what changed, below) |
@@ -1087,6 +1244,14 @@ JSON document; the query is parsed, the document read into a record, the query r
 paths, and the first container found written as a sub-record. It runs with every op when the core
 changes, and with the `parse.*` ops when `record/` changes; `--op jsonpath` runs it.
 
+**Parse YAML and Parse TOML** are two targets beside the ops, `yaml` and `toml`
+(`tests/fuzz_structured.cpp`, built twice as `bm-fuzz-yaml` and `bm-fuzz-toml`, task 124; above in
+"The vectors and the suites"). They run as `jsonpath` does; `--op yaml`, `--op toml` run them.
+Their seeds are the suites' files and the made vectors. On MSVC the fuzz builds turn off the
+standard library's AddressSanitizer annotations (`_DISABLE_STRING_ANNOTATION`,
+`_DISABLE_VECTOR_ANNOTATION`): vcpkg's ryml isn't built with ASan, and a `std::string` crossing
+into it would mismatch.
+
 **The container's reader** is a target beside the ops, `container` (`tests/fuzz_container.cpp`,
 `bm-fuzz-container`, task 112): its first byte picks the file: patches to a valid container it
 builds once, the bytes themselves, or the valid container with the bytes appended (a torn tail).
@@ -1111,7 +1276,8 @@ What the builds need:
 
 - **CMake and Ninja**, and a C++20 compiler: MSVC from Visual Studio, clang or gcc.
 - **vcpkg** at the baseline of `vcpkg-configuration.json`. The engine's packages are the `engine`
-  feature: xxhash, blake3, openssl and nlohmann-json.
+  feature: xxhash, blake3, openssl, nlohmann-json and ryml (rapidyaml 0.16.0, without its default
+  callbacks; it brings c4core).
 - **Node, at build time:** CMake runs the op table's generator with it. Set `BM_NODE` when Node
   isn't on PATH. The type-stripping scripts (`gen-op-texts.mjs`, `write-op-schema.mjs`) need Node
   22.18 or later.

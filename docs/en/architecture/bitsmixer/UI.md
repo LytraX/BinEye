@@ -799,6 +799,41 @@ value: it reads the record's layout through ordinary windows (ENGINE.md, "Record
   80 ms apart drew 108 frames, none blank, the last value shown; a 101 MiB file of 9,000,006
   values: parsed and shown in 2.0 s, `users` (1,000,000 items) open in 75 ms, its middle in 79 ms.
 
+#### YAML and TOML (task 124)
+
+The same view reads Parse YAML's and Parse TOML's records (ENGINE.md, "YAML and TOML in the
+layout"); the record's trailer says its format.
+
+- **The bar** names the format (a quiet `YAML`, `TOML` chip; none for JSON), and for a YAML file
+  of several documents read with Document: First, "document 1 of 3": the rest are one parameter
+  away. The parsers' hover in the picker and Tree view's empty texts name all three.
+- **Values read by their format:** a YAML plain, quoted or block scalar, a TOML basic or literal
+  string, each with its own escapes and folding (`record/scalar-text.ts`, the C++ reader's twin,
+  both proved by `scalar-text-vectors.json`); `True`, `~`, `0x1F`, `.inf` show as written.
+- **A date-time** (TOML) is drawn as one, not as a string: its text with no quotes, in a colour
+  of its own; its hover says which of the four (offset date-time, local date-time, local date,
+  local time).
+- **An alias** shows as `*name → value`: its anchor's name, an arrow, then the anchor's value (a
+  scalar's start, a container's count). It opens as its anchor does, its children the anchor's (a
+  row's path goes through the alias: `$.prod.db.host`, which Query and the pins follow too).
+- **Tags and anchors** are quiet chips after the value (`!custom`, `&base`), never in its colour.
+- **A complex key** (a mapping or a sequence as a name) shows its source text as the name, its
+  hover saying so; its row has no pin button and no Query entries (JSONPath can't name it), and
+  its value can't be copied as JSON.
+- **Copy** (the copy menu): Copy value reads the value by its format (a YAML block scalar its
+  folded text); **Copy as written** (in place of Copy as JSON) gives the item's own source bytes;
+  Copy key the name read by its format.
+- **The pins, Query and completion** work on every format (JSONPath on the record); a pin by key
+  reads its key's value by format, and a row's queries write its literal from its value (`True`
+  as `true`, `0x1F` as `31`, a string quoted).
+- **A parser's error** marks its byte: a hex or text monitor showing the bytes the parser read
+  marks the error's offset (`parse-error-highlight.ts`), as a selected row's range is marked, for
+  Parse JSON too.
+- **Proved in Chrome Beta** at 100 % and 200 % (task 124's evidence): a compose-like YAML file
+  (anchors, an alias, a block scalar, a tag) and a pyproject-like TOML file to the Tree view with a
+  pin and a Query; YAML → Format JSON; a parse error with its line and column, its byte marked in
+  the hex view; a wire from a `.yaml` Input dropped on a Tree view inserting Parse YAML.
+
 ### Pins
 
 A pin gives a value of the tree out on a port (the plan's "Pin lifecycle", agreed 2026-11-20).
@@ -897,7 +932,7 @@ input in the same box; Enter or a press outside ends; Escape drops the draft.
 
 An op node (`parse.record.query`, ENGINE.md "Query") with its own expression row
 (`features/query/query-field.tsx`, task 121): every value a JSONPath finds in the record wired in.
-The language follows the record's format; JSON's is JSONPath, the only one yet.
+The language is JSONPath for every format (JSON, YAML, TOML: the record is one shape).
 
 - **The field:** one line of monospace in the edge's frame (the path field's look), typed live. The
   draft is checked by the engine's own parser (`<query>~check`, `parse.path.check`, as a pin's
@@ -922,7 +957,10 @@ The language follows the record's format; JSON's is JSONPath, the only one yet.
 - **Examples** (`query-examples.tsx`): a quiet "?" opens a popover above the canvas, one example a
   line with a short description: `$.a.b`, `$.items[*].name`, `$..id`, `$.items[0:3]`,
   `$.items[-1]`, `$.items[?@.price < 10]`, `$.items[?@.tags[0] == 'x']`. A click puts it in the
-  field (Up, Down and Enter too). No link to a website: the app makes no internet calls.
+  field (Up, Down and Enter too). No link to a website: the app makes no internet calls. The set
+  follows the format of the record wired in (task 124): for YAML a compose file's shape
+  (`$.services.*.image`, `$..image`, `$.services[?@.restart == 'always']`, `$[0]` with Document:
+  All), for TOML a pyproject's (`$.project.dependencies[*]`, `$..version`, `$.tool.targets[-1]`).
 - **Wired:** the expression's port takes `text` (a pin, an Input); the field then shows the wired
   text, not editable.
 
@@ -970,8 +1008,9 @@ For people who don't write JSONPath: each writes a raw expression the field then
 
 ### Format JSON
 
-An op node (`parse.json.format`, ENGINE.md "Format JSON"): a record (Parse JSON's, a Query's) back
-into JSON text, its style (Pretty, Minified) and, for pretty, its indent (2 spaces, 4 spaces, Tab)
+An op node (`parse.json.format`, ENGINE.md "Format JSON"): a record (Parse JSON's, Parse YAML's,
+Parse TOML's, a Query's) into JSON text (YAML → JSON and TOML → JSON; `.inf` or a complex key is
+refused with its path), its style (Pretty, Minified) and, for pretty, its indent (2 spaces, 4 spaces, Tab)
 as segments; the indent row shows only for pretty. Its output is `text`, for a Text view.
 
 - **Proved in Chrome Beta** at 100 % and 200 % (task 121's evidence), the user's CV sheet first:
@@ -1187,7 +1226,7 @@ monitors come first, each in a group of its own with its own colour: the inputs 
 (`categories.input`), the monitors the dark slate of their headers with a light outline. Tree
 view's entry says under its title "Wire it after a parser" (one line at 100 %), and its hover names
 the parsers there are, from the ops (`parserTitles`: the ops with a `record` out of an input that
-isn't one; today Parse JSON), so it grows as parsers come. Tree view's own texts say "a parser's
+isn't one: Parse JSON, Parse YAML and Parse TOML since task 124), so it grows as parsers come. Tree view's own texts say "a parser's
 output, such as Parse JSON's": its input's hover, its empty node, and a refused drop's hint
 (task 121).
 
@@ -1206,10 +1245,17 @@ native one hidden), and a fade at its bottom says there's more below.
 **A wire dropped where it can't go** (task 120 fix 1): while a wire is over a port it can't go into,
 the port is drawn refused and a hint by it says why and what fits (`drop-hint.tsx`, from
 `dropRefusal` in `stores/ports.ts`): "This takes bytes or text; this wire carries a record", Decode
-text for bytes into text, a loop. A `bytes` or `text` wire over a Tree view offers Parse JSON
-instead, and dropping it there puts Parse JSON between them, wired, where it overlaps no node
+text for bytes into text, a loop. A `bytes` or `text` wire over a Tree view offers a parser
+instead, and dropping it there puts that parser between them, wired, where it overlaps no node
 (`insert-parse.ts`: to the Tree view's left at its top, else the nearest free spot,
-`findFreeNear`, in view when there's room).
+`findFreeNear`, in view when there's room). **Which parser** (task 124): Parse JSON, unless the
+data clearly is YAML or TOML: the name of the file the wire comes from (a File node's or an
+Input's loaded file, through the ops before it), `.yaml` or `.yml` Parse YAML, `.toml` Parse
+TOML; else its first bytes (an Input's own, or 4 KiB the engine gives for the wire), their first
+line that isn't blank or a comment: `---`, `%YAML`, `- item` or `key: value` is YAML, `key = value`
+or a `[table]` followed by one is TOML, anything else JSON. The hint says so ("a parser … Parse
+JSON, or Parse YAML or Parse TOML when the data is one"); when neither the name nor an Input's own
+bytes say, the drop asks the engine for the first bytes, then inserts.
 
 **The empty sheet** says where to start, quietly (`features/sheets/bitsmixer-sheet/empty-hint.tsx`):
 the picker on the left, and, on the web, dropping a file. It goes with the first node. **A file
