@@ -9,6 +9,7 @@ import { EMBED_DEFAULT_MAX_BYTES } from '@shared/format/bitsmixer/manifest';
 import { runtime } from './runtime';
 import { documents } from '@/bitsmixer/features/document/document';
 import { linkPicked } from '@/bitsmixer/features/document/links';
+import { recordOrigin } from '@/bitsmixer/features/document/origin';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
 import { formatSize } from '@/bitsmixer/utils/format';
@@ -71,14 +72,16 @@ export async function openFileInto(nodeId: string, picked: PickedFile): Promise<
           size: formatSize(ref.size),
         });
       }
+      const fp = await recordOrigin(id, ref.file, picked);
       sources.put(
         id,
-        withOrigin(documents.embedFile(id, ref.file, picked.name, ref.size, 'data'), picked)
+        withOrigin(documents.embedFile(id, ref.file, picked.name, ref.size, 'data'), picked, fp)
       );
     } else if (ref.size <= EMBED_DEFAULT_MAX_BYTES) {
+      const fp = await recordOrigin(id, ref.file, picked);
       sources.put(
         id,
-        withOrigin(documents.embedFile(id, ref.file, picked.name, ref.size, 'file'), picked)
+        withOrigin(documents.embedFile(id, ref.file, picked.name, ref.size, 'file'), picked, fp)
       );
     } else {
       sources.put(id, await linkPicked(id, ref, picked));
@@ -90,7 +93,15 @@ export async function openFileInto(nodeId: string, picked: PickedFile): Promise<
   }
 }
 
-/** A copied-in source with its file's origin */
-function withOrigin<T extends { ref: object; size?: number | null }>(s: T, picked: PickedFile): T {
-  return { ...s, ref: { ...s.ref, origin: originOf(picked, s.size ?? 0) } };
+/**
+ * A copied-in source with its file's origin, and the file's fingerprint when it was taken (task
+ * 126: *Update from the file* tells an unchanged file by it)
+ */
+function withOrigin<T extends { ref: object; size?: number | null }>(
+  s: T,
+  picked: PickedFile,
+  fingerprint: { size: number; mtime: string | null; quick: string } | null
+): T {
+  const origin = originOf(picked, s.size ?? 0);
+  return { ...s, ref: { ...s.ref, origin: fingerprint ? { ...origin, fingerprint } : origin } };
 }

@@ -62,6 +62,11 @@ async function dropCopy(id: string): Promise<void> {
   if (name) await web.removeEditorEntry(name);
 }
 
+/** VS Code: a copy made elsewhere (an embedded source's origin, read again) is the link's now */
+export function noteLinkCopy(id: string, name: string): void {
+  copies.set(id, name);
+}
+
 /** VS Code: a link the extension opened, copied in and opened for the engine */
 async function vsLinkFile(id: string, o: { token: string; size: number }): Promise<string> {
   await dropCopy(id);

@@ -249,6 +249,34 @@
   color: #f87171;
 }
 
+// An action's answer (task 126): the links' Allow asked in place (a file read again, a folder
+// shown), or a note ("The file hasn't changed"), under the actions; in the location block, under
+// Show in folder
+.answer {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-width: 340px;
+  padding: 4px 6px 2px 26px;
+  font-size: 12px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+
+  .location & {
+    padding: 2px 0 0;
+  }
+}
+
+.answerText {
+  color: var(--menu-text-primary);
+}
+
+.answerActions {
+  display: flex;
+  gap: 6px;
+  margin-left: -4px;
+}
+
 // A repeating node's badge (task 123): "×3" before the status icon, in the header's text colour at
 // 60 % like the icon, a small tabular figure; it opens the status popover. Its 16 px box sits on
 // the title's text box (`text-top`: the box's top on the text's top, and the text's box is 16 px

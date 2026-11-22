@@ -26,7 +26,12 @@ export type SourceAction =
   | 'saveDataAs'
   | 'removeLink'
   | 'retry'
-  | 'pickAgain';
+  | 'pickAgain'
+  // An embedded source's file (task 126): read it again, pick it again (the web, no handle kept),
+  // link to it
+  | 'update'
+  | 'pickUpdate'
+  | 'linkOrigin';
 
 export interface SourceLine {
   /** The text's key under tools.bitsmixer.sources */
@@ -74,6 +79,8 @@ export interface SourceFacts {
   size: (n: number) => string;
   /** A time in words, from an ISO string */
   time?: (iso: string) => string;
+  /** The web: the browser kept the picked file's handle (Chromium), so it can be read again */
+  kept?: boolean;
 }
 
 function nameOf(s: SourceRuntime): string {
@@ -138,6 +145,24 @@ export function sourceLocation(s: SourceRuntime, host: SourceFacts['host']): Sou
   };
 }
 
+/**
+ * What an embedded (or typed) source's file allows (task 126; bitsmixer-sources.md 2.1): *Update
+ * from the file* where the host can read its origin again (the desktop and VS Code by its path;
+ * the web by the handle it kept, else *Pick again…*), and for a File node's data *Link to this
+ * file* (the desktop and VS Code). Nothing without an origin: bytes typed or pasted into an Input
+ * never were a file, and a sheet made in a browser has no path to follow on the desktop.
+ */
+export function originActions(s: SourceRuntime, f: SourceFacts): SourceAction[] {
+  const ref = s.ref as { kind?: string; mode?: string; origin?: unknown };
+  if (ref.mode === 'linked' || (ref.kind !== 'file' && ref.kind !== 'data')) return [];
+  if (!ref.origin || typeof ref.origin !== 'object') return [];
+  const o = sourceLocation(s, f.host);
+  if (!o) return [];
+  if (f.host === 'web') return [f.kept ? 'update' : 'pickUpdate'];
+  if (!o.path) return [];
+  return ref.kind === 'file' && ref.mode === 'embedded' ? ['update', 'linkOrigin'] : ['update'];
+}
+
 /** The popover's view of a source; null for a source that shows nothing (inline typed bytes) */
 export function sourceView(s: SourceRuntime, f: SourceFacts): SourceView | null {
   const v = sourceViewOf(s, f);
@@ -180,16 +205,19 @@ function sourceViewOf(s: SourceRuntime, f: SourceFacts): SourceView | null {
               values: { size },
             },
           ],
-          actions:
-            ref.kind === 'file'
-              ? f.host === 'web'
-                ? ['saveDataAs']
-                : ['saveDataAs', 'linkInstead']
-              : ['saveDataAs'],
+          // The file read again first (the user's way back to it), then section 3's table
+          actions: [
+            ...originActions(s, f),
+            ...((ref.kind === 'file' && f.host !== 'web'
+              ? ['saveDataAs', 'linkInstead']
+              : ['saveDataAs']) as SourceAction[]),
+          ],
         };
       }
-      // Typed bytes from a loaded file (an Input's, up to 4 KiB): where the file was, nothing else
-      if (sourceLocation(s, f.host)) return { glyph: null, alert: false, lines: [], actions: [] };
+      // Typed bytes from a loaded file (an Input's, up to 4 KiB): where the file was, and the file
+      // read again
+      if (sourceLocation(s, f.host))
+        return { glyph: null, alert: false, lines: [], actions: originActions(s, f) };
       return null;
     case 'changed': {
       const was = f.size(s.size ?? 0);

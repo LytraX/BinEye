@@ -524,8 +524,24 @@ export default {
       copyPath: 'Copy path',
       copied: 'Copied',
       showInFolder: 'Show in folder',
-      refused: 'BinEye shows the folder of a file picked in this session or of an approved link',
+      // Show in folder on a path not approved for this sheet: the links' Allow, asked in place
+      ask: 'Show {{folder}} in the file manager?',
+      askNetwork:
+        'Show {{folder}} in the file manager? It’s on another computer: opening it there sends your sign-in to it',
       failed: 'The folder didn’t open: {{message}}',
+    },
+    // An embedded source's file, read again (task 126): Update from the file, Link to this file
+    origin: {
+      read: 'This data came from {{path}}. Read it again?',
+      readNetwork:
+        'This data came from {{path}}, on another computer. Opening it there sends your sign-in to it. Read it?',
+      readReal: 'The file points to {{real}}, somewhere else. Read it?',
+      differs: 'The file changed since it was embedded: link to it and use its current data?',
+      linkAnyway: 'Link and use it',
+      cancel: 'Cancel',
+      unchanged: 'The file hasn’t changed',
+      noPath: 'The sheet doesn’t say where {{name}} was',
+      tooLarge: '{{name}} is now too large for an Input: use a File node',
     },
     readyData: 'Typed in the sheet: {{size}}',
     changed: '{{name}} changed on disk ({{was}} → {{now}}). Reload to use it',
@@ -582,6 +598,9 @@ export default {
       removeLink: 'Remove the link',
       retry: 'Retry',
       pickAgain: 'Pick again…',
+      update: 'Update from the file',
+      pickUpdate: 'Pick {{name}} again…',
+      linkOrigin: 'Link to this file',
     },
     review: 'This sheet links to {{count}} files. Review…',
     reviewOne: 'This sheet links to a file. Review…',

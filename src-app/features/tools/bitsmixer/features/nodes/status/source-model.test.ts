@@ -97,6 +97,90 @@ describe('a source in the File node', () => {
     ).toBe('entryMissing');
   });
 
+  describe('an embedded source’s file (task 126)', () => {
+    const origin = {
+      name: 'pom.xml',
+      path: { absolute: 'D:\\Projects\\Acc\\pom.xml', platform: 'windows' },
+      size: 3,
+    };
+    function emb(kind: 'file' | 'data', o: object | null): SourceRuntime {
+      return {
+        ref: {
+          id: 's5',
+          kind,
+          kindVersion: 1,
+          mode: 'embedded',
+          name: 'pom.xml',
+          size: 3,
+          entry: 'sources/s5/1.bin',
+          masking: null,
+          ...(o ? { origin: o } : {}),
+        } as SourceRuntime['ref'],
+        state: 'ready',
+        value: { entry: { doc: 'w', name: 'sources/s5/1.bin' } },
+        size: 3,
+      };
+    }
+    it('a File node’s data with an origin: Update and Link to this file first', () => {
+      expect(sourceView(emb('file', origin), facts)?.actions).toEqual([
+        'update',
+        'linkOrigin',
+        'saveDataAs',
+        'linkInstead',
+      ]);
+      expect(sourceView(emb('file', origin), { ...facts, host: 'vscode' })?.actions).toEqual([
+        'update',
+        'linkOrigin',
+        'saveDataAs',
+        'linkInstead',
+      ]);
+    });
+    it('an Input’s loaded file: Update only (an Input never links, nodes 2.3)', () => {
+      expect(sourceView(emb('data', origin), facts)?.actions).toEqual(['update', 'saveDataAs']);
+    });
+    it('no origin, or one without a path on the desktop: nothing new', () => {
+      expect(sourceView(emb('file', null), facts)?.actions).toEqual(['saveDataAs', 'linkInstead']);
+      expect(sourceView(emb('file', { name: 'pom.xml', size: 3 }), facts)?.actions).toEqual([
+        'saveDataAs',
+        'linkInstead',
+      ]);
+    });
+    it('the web: Update with a kept handle, else Pick again…', () => {
+      const web = { ...facts, host: 'web' as const };
+      const named = { name: 'pom.xml', size: 3 };
+      expect(sourceView(emb('file', named), { ...web, kept: true })?.actions).toEqual([
+        'update',
+        'saveDataAs',
+      ]);
+      expect(sourceView(emb('file', named), web)?.actions).toEqual(['pickUpdate', 'saveDataAs']);
+      expect(sourceView(emb('file', null), web)?.actions).toEqual(['saveDataAs']);
+    });
+    it('typed bytes from a loaded file (inline): Update', () => {
+      const s: SourceRuntime = {
+        ref: {
+          id: 's6',
+          kind: 'data',
+          kindVersion: 1,
+          mode: 'inline',
+          form: 'hex',
+          value: '00',
+          name: 'pom.xml',
+          origin,
+        },
+        state: 'ready',
+        value: { hex: '00' },
+        size: 1,
+      };
+      expect(sourceView(s, facts)?.actions).toEqual(['update']);
+    });
+    it('linked, changed and the rest keep their actions', () => {
+      expect(sourceView(linked(), facts)?.actions).toEqual(['embed', 'removeLink']);
+      expect(
+        sourceView(linked({ state: 'changed', value: null, now: { size: 12 } }), facts)?.actions
+      ).toEqual(['reload', 'removeLink']);
+    });
+  });
+
   it('typed bytes show nothing', () => {
     expect(
       sourceView(
@@ -171,7 +255,8 @@ describe('where the file lives', () => {
   it("an Input's loaded file, inline or in an entry: the path it was loaded from, its size and time", () => {
     const inline = input({ mode: 'inline', form: 'hex', value: '00', name: 'key.bin', origin });
     const v = sourceView(inline, facts);
-    expect(v).toMatchObject({ glyph: null, lines: [], actions: [] });
+    // Task 126: the file read again
+    expect(v).toMatchObject({ glyph: null, lines: [], actions: ['update'] });
     expect(v?.location).toMatchObject({
       name: 'key.bin',
       path: 'D:\\cases\\key.bin',
@@ -189,7 +274,7 @@ describe('where the file lives', () => {
       origin,
     });
     expect(sourceView(entry, facts)?.location?.path).toBe('D:\\cases\\key.bin');
-    expect(sourceView(entry, facts)?.actions).toEqual(['saveDataAs']);
+    expect(sourceView(entry, facts)?.actions).toEqual(['update', 'saveDataAs']);
   });
 
   it('picked in the browser: no path, no folder; the name and the line that says why', () => {

@@ -11,7 +11,7 @@
  * the page no path: the popover says so and shows the name. The Input node opens this popover from
  * its quiet "from <name>" mark.
  */
-import React, { memo, useRef, useState } from 'react';
+import React, { memo, useEffect, useRef, useState } from 'react';
 import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
 import { themeColor } from '@shared/theme/theme';
@@ -22,6 +22,15 @@ import { isVSCode } from '@utils/system';
 import * as links from '@/bitsmixer/features/document/links';
 import { clipboardManager } from '@shared/services/clipboard-manager';
 import { revealPath, type RevealFailure } from '@/bitsmixer/features/document/reveal';
+import {
+  allowPath,
+  linkToOrigin,
+  updateFromFile,
+  type OriginOutcome,
+} from '@/bitsmixer/features/document/origin';
+import { documents } from '@/bitsmixer/features/document/document';
+import { parentDir } from '@/bitsmixer/features/document/links';
+import * as web from '@/bitsmixer/features/document/web-storage';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
 import { formatSize } from '@/bitsmixer/utils/format';
 import {
@@ -103,6 +112,71 @@ function Glyph({ kind }: { kind: SourceGlyph }) {
   }
 }
 
+/** The actions on an embedded source's file: they answer in the popover, which stays open */
+const ORIGIN_ACTIONS: Partial<Record<SourceAction, (id: string) => Promise<OriginOutcome>>> = {
+  update: updateFromFile,
+  pickUpdate: updateFromFile,
+  linkOrigin: linkToOrigin,
+};
+
+/** A network path, as the page can tell from its form (the host decides; this words the ask) */
+function looksNetwork(path: string): boolean {
+  return /^(\\\\|\/\/)/.test(path) || /^file:\/\/[^/]/i.test(path);
+}
+
+type Tt = (key: TranslationKey, v?: Record<string, unknown>) => string;
+
+/** A question in the popover (the links' Allow, 7.1) or a note, with its buttons */
+function Answer({
+  text,
+  alert,
+  yes,
+  no,
+  onYes,
+  onNo,
+  busy,
+}: {
+  text: string;
+  alert?: boolean;
+  yes?: string;
+  no?: string;
+  onYes?: () => void;
+  onNo?: () => void;
+  busy?: boolean;
+}) {
+  return (
+    <div className={styles.answer} data-bm-source-answer>
+      <div className={alert ? styles.locationFailure : styles.answerText}>{text}</div>
+      {(yes || no) && (
+        <div className={styles.answerActions}>
+          {yes && (
+            <button
+              type="button"
+              className={styles.action}
+              data-bm-source-answer-action="yes"
+              disabled={busy}
+              onClick={onYes}
+            >
+              {yes}
+            </button>
+          )}
+          {no && (
+            <button
+              type="button"
+              className={styles.action}
+              data-bm-source-answer-action="no"
+              disabled={busy}
+              onClick={onNo}
+            >
+              {no}
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** Runs an action; a failure is the source's own line */
 function act(id: string, a: SourceAction): void {
   const run: Record<SourceAction, () => unknown> = {
@@ -118,6 +192,9 @@ function act(id: string, a: SourceAction): void {
     removeLink: () => links.removeLink(id),
     retry: () => links.retry(id),
     pickAgain: () => links.pickAgain(id),
+    update: () => updateFromFile(id),
+    pickUpdate: () => updateFromFile(id),
+    linkOrigin: () => linkToOrigin(id),
   };
   void Promise.resolve(run[a]()).catch(error =>
     useSourceStore.getState().patch(id, { state: 'error', value: null, detail: String(error) })
@@ -128,9 +205,29 @@ function act(id: string, a: SourceAction): void {
 function LocationBlock({ location }: { location: SourceLocation }) {
   const { t } = useTranslation();
   const [copied, setCopied] = useState(false);
+  const tt = t as unknown as Tt;
   const [failure, setFailure] = useState<RevealFailure | null>(null);
   const [revealing, setRevealing] = useState(false);
   const { path } = location;
+  /** Show in folder; a path the host doesn't know yet asks first, with the links' Allow (7.1) */
+  const reveal = (approve: boolean) => {
+    if (!path) return;
+    setRevealing(true);
+    setFailure(null);
+    void (approve ? allowPath(path) : Promise.resolve())
+      .then(() => revealPath(path))
+      .catch(
+        (error: unknown): RevealFailure => ({
+          kind: 'failed',
+          message: error instanceof Error ? error.message : String(error),
+        })
+      )
+      .then(f => {
+        setRevealing(false);
+        // A refusal after the user allowed it is the host's last word, not a second ask
+        setFailure(approve && f?.kind === 'refused' ? { ...f, kind: 'failed' } : f);
+      });
+  };
   const facts = [
     location.size !== null ? formatSize(location.size) : null,
     location.linked
@@ -182,25 +279,33 @@ function LocationBlock({ location }: { location: SourceLocation }) {
               className={styles.action}
               data-bm-source-action="showInFolder"
               disabled={revealing}
-              onClick={() => {
-                setRevealing(true);
-                setFailure(null);
-                void revealPath(path).then(f => {
-                  setRevealing(false);
-                  setFailure(f);
-                });
-              }}
+              onClick={() => reveal(false)}
             >
               {t('tools.bitsmixer.sources.location.showInFolder')}
             </button>
           )}
         </div>
       )}
-      {failure && (
+      {failure?.kind === 'refused' && path && (
+        <div data-bm-source-reveal-ask>
+          <Answer
+            text={tt(
+              looksNetwork(path)
+                ? ('tools.bitsmixer.sources.location.askNetwork' as TranslationKey)
+                : ('tools.bitsmixer.sources.location.ask' as TranslationKey),
+              { folder: parentDir(path) }
+            )}
+            yes={t('tools.bitsmixer.sources.actions.allow')}
+            no={t('tools.bitsmixer.sources.origin.cancel')}
+            busy={revealing}
+            onYes={() => reveal(true)}
+            onNo={() => setFailure(null)}
+          />
+        </div>
+      )}
+      {failure?.kind === 'failed' && (
         <div className={styles.locationFailure} data-bm-source-reveal-failure={failure.kind}>
-          {failure.kind === 'refused'
-            ? t('tools.bitsmixer.sources.location.refused')
-            : t('tools.bitsmixer.sources.location.failed', { message: failure.message })}
+          {t('tools.bitsmixer.sources.location.failed', { message: failure.message })}
         </div>
       )}
     </div>
@@ -223,17 +328,59 @@ function SourceStatusComponent({ sourceId, variant, children }: SourceStatusProp
   );
   const [open, setOpen] = useState(false);
   const anchor = useRef<HTMLSpanElement>(null);
+  const host = isVSCode ? 'vscode' : engineHost();
+  // The web: whether the browser kept the picked file's handle (Update, or Pick again…), known
+  // before the popover opens so its actions don't change under the pointer
+  const [kept, setKept] = useState(false);
+  const ref = s?.ref;
+  useEffect(() => {
+    if (host !== 'web' || !sourceId || !ref) return;
+    let live = true;
+    void web.getHandle(documents.docId, sourceId).then(h => {
+      if (live) setKept(!!h);
+    });
+    return () => {
+      live = false;
+    };
+  }, [host, sourceId, ref, open]);
+  // An action on the source's file: its question or note, shown until the next one
+  const [answer, setAnswer] = useState<OriginOutcome | null>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (!open) setAnswer(null);
+  }, [open]);
   if (!s || !sourceId) return null;
   const view = sourceView(s, {
-    host: isVSCode ? 'vscode' : engineHost(),
+    host,
     awaiting,
     size: formatSize,
     time: iso => new Date(iso).toLocaleString(),
+    kept,
   });
+  const settle = (step: Promise<OriginOutcome>) => {
+    setBusy(true);
+    void step
+      .catch(
+        (error: unknown): OriginOutcome => ({
+          kind: 'failed',
+          key: 'raw',
+          values: { text: error instanceof Error ? error.message : String(error) },
+        })
+      )
+      .then(o => {
+        setBusy(false);
+        if (o.kind === 'cancelled' || (o.kind === 'done' && o.note !== 'unchanged')) {
+          setAnswer(null);
+          if (o.kind === 'done') setOpen(false);
+          return;
+        }
+        setAnswer(o);
+      });
+  };
   if (!view) return variant === 'mode' ? <>{children}</> : null;
   if (variant === 'header' && !view.glyph) return null;
   const stop = (e: React.MouseEvent) => e.stopPropagation();
-  const tt = t as unknown as (key: TranslationKey, v?: Record<string, unknown>) => string;
+  const tt = t as unknown as Tt;
   const label = t('tools.bitsmixer.sources.label');
   return (
     <>
@@ -295,18 +442,55 @@ function SourceStatusComponent({ sourceId, variant, children }: SourceStatusProp
                     type="button"
                     className={styles.action}
                     data-bm-source-action={a}
-                    disabled={view.disabled?.includes(a)}
+                    disabled={view.disabled?.includes(a) || busy}
                     onClick={() => {
+                      const origin = ORIGIN_ACTIONS[a];
+                      if (origin) {
+                        setAnswer(null);
+                        settle(origin(sourceId));
+                        return;
+                      }
                       setOpen(false);
                       act(sourceId, a);
                     }}
                   >
                     {tt(`tools.bitsmixer.sources.actions.${a}` as TranslationKey, {
                       size: formatSize(s.size ?? 0),
+                      name: view.location?.name ?? '',
                     })}
                   </button>
                 ))}
               </div>
+            )}
+            {answer?.kind === 'ask' && (
+              <Answer
+                text={tt(`tools.bitsmixer.sources.origin.${answer.ask}` as TranslationKey, {
+                  path: answer.path,
+                  real: answer.real ?? '',
+                })}
+                yes={
+                  answer.ask === 'differs'
+                    ? t('tools.bitsmixer.sources.origin.linkAnyway')
+                    : t('tools.bitsmixer.sources.actions.allow')
+                }
+                no={
+                  answer.ask === 'differs'
+                    ? t('tools.bitsmixer.sources.origin.cancel')
+                    : t('tools.bitsmixer.sources.actions.dontRead')
+                }
+                busy={busy}
+                onYes={() => settle(answer.proceed())}
+                onNo={() => setAnswer(null)}
+              />
+            )}
+            {answer?.kind === 'done' && answer.note === 'unchanged' && (
+              <Answer text={t('tools.bitsmixer.sources.origin.unchanged')} />
+            )}
+            {answer?.kind === 'failed' && (
+              <Answer
+                alert
+                text={tt(`tools.bitsmixer.sources.${answer.key}` as TranslationKey, answer.values)}
+              />
             )}
           </div>
         </ContextMenu.Surface>

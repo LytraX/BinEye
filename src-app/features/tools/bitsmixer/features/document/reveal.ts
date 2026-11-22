@@ -34,10 +34,12 @@ export async function revealPath(path: string): Promise<RevealFailure | null> {
     }
     return null;
   } catch (error) {
-    console.warn('Show in folder:', error);
     const code = (error as { code?: string }).code;
     const message = error instanceof Error ? error.message : String(error);
-    // The desktop's not-approved arrives as `refused`; VS Code's keeps its own code
-    return { kind: code === 'not-approved' || code === 'refused' ? 'refused' : 'failed', message };
+    // The desktop's not-approved arrives as `refused`; VS Code's keeps its own code. A refusal is
+    // the popover's question (task 126), not a failure
+    const refused = code === 'not-approved' || code === 'refused';
+    if (!refused) console.warn('Show in folder:', error);
+    return { kind: refused ? 'refused' : 'failed', message };
   }
 }
