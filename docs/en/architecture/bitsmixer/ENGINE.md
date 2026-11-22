@@ -1112,6 +1112,9 @@ the value, little-endian.
 | 2..3 | the width in bits: 8, 16, 32, ... 1024, the narrowest that holds it | 64 |
 | 4.. | two's complement, `width / 8` bytes | IEEE 754 binary64 |
 
+Byte 0 is the kind: 0 an integer, 1 a float; **2 is reserved for a decimal** (task 131, "Lists"
+below), and every reader refuses a kind it doesn't know.
+
 A JSON number with no fraction and no exponent is an integer, exactly, up to 1024 bits (Words'
 widest); anything else is binary64 (correctly rounded, `std::from_chars`). An integer past 1024 bits
 or a float past binary64's range (`1e400`) is the pin's *wrong kind*, saying why; a float under it
@@ -1428,6 +1431,206 @@ refused (`notMarkup`: "Use Format JSON").
   246 ms and Format TOML 264 ms beside Format JSON's 90 ms (pretty); XML to JSON 133 to 222 ms;
   in WebAssembly about the same. A step lasts at most 14 ms, so a cancel lands within that.
 
+## Lists
+
+Task 131 (`bitsmixer-lists.md`, part A): the `list<T>` type, every op run on a list item by item,
+the list ops, the number reader, and lists from records.
+
+### The list value (`core/list.h`)
+
+A `list<T>` is an ordered sequence of items of one type T: `bytes`, `text`, `number` or `bool`.
+There's no list of lists and no list of records yet. An empty list keeps its type. The value is laid
+out as a record is, so the page reads it through ordinary windows, never whole:
+
+```
+[ the payload: the items' bytes ][ the index: 16 bytes an item ][ the trailer: 64 bytes ]
+```
+
+- **An index entry** is the item's offset and length in the value (8 bytes each, little-endian).
+- **The trailer:** `BML1`, the layout's version (1), the item type (1 bytes, 2 text, 3 number,
+  4 bool), flags, the count, the index's offset (the payload's length), the stride, the stride's
+  base, the last item's length, the items skipped, and the first skipped (from 1; 0: none). A
+  reader refuses another version or item type (`engine.errors.listInvalid`), so it never misreads
+  a later layout.
+- **A stride** replaces the index when every item is one length, side by side (the last may be
+  shorter). `list::Builder` finds it as items are added and drops the index. A list of numbers of
+  one width or of bools is then a packed array, and Chunk's chunks need no index at all.
+- **Zero copy** (flag `source`): Split and Chunk share their input as the payload (`appendShared`),
+  so each item is a slice of the input, and its offset is the input's. Query's Values as bytes
+  shares the record's source the same way. Slice list and Reverse list share their input list's
+  payload and write a new index. A list made per item (below) holds its items' bytes back to back.
+- **The count limit** is 16 M items (`list::kMaxItems`, `engine.errors.limitItems`).
+- **Items:** a number item is a number value (below), a bool item one byte, 1 or 0, a text item
+  valid UTF-8.
+
+### The number value's kind (task 131)
+
+Byte 0 of a number value is its kind: 0 an integer, 1 a binary64 float, and **2 is reserved for a
+decimal** (`bitsmixer-lists.md` 5.1b), which nothing makes yet. Every reader goes through
+`number::read` (`core/number.h`), the page's through `number-value.ts`, and refuses a kind it
+doesn't know (`engine.errors.numberKind`: "A number kind this version of BinEye doesn't know (2)"),
+never reading it as a float or an integer. Format JSON of a list, a number wired into an int
+parameter and the page's strips all refuse kind 2; the tests say so (`lift_tests.cpp`,
+`list-value.test.ts`, Item at's vectors).
+
+### The run per item: the lifting rule (`core/graph.cpp`, `core/evaluator.cpp`)
+
+**The rule** (`bitsmixer-lists.md` 2.1–2.3):
+
+- **A port that takes a single value**, given a `list<T>` of a type it takes, is *lifted*: the op
+  runs once per item, and **every output gives a list**. This holds for inputs and for wired
+  parameters (a wired key from a list counts as one of the lists).
+- **Single values apply to every item.** Two lists (inputs or wired parameters) pair by position,
+  and different lengths are the node's error, naming both (`engine.errors.listLengths`: "The lists
+  don't pair: Data has 12 items and Key has 10 items").
+- **Refused, on a wire** (graph errors, so the edit is refused with the graph unchanged):
+  `listOfLists` (an op whose one run gives a list, as Split on a list: "Split gives a list for each
+  item; lists of lists come later") and `listOfRecords` (an op whose one run gives a record, a
+  parser on a list). A wire that would make a list reach such an op through other nodes is refused
+  too: connecting checks every node after the wire (`Graph::checkTypesFrom`).
+- **An item's failure stops the node and names the item:** the op's own error key and values, with
+  `item` and `items` added ("Item 7 of 12: …", the page's prefix), and `itemPort`, `itemOffset`,
+  `itemLength` when the item is a range of a source, so the page marks it in a Hex view of that
+  source.
+- **Skip** is the one exception: an op's spec can say `"skipItems": { "param", "equals" }` (Text to
+  number's *Items that don't fit: Skip*). An item whose run gives one of the op's own errors is then
+  left out of the list, counted in the trailer and in the facts (below), the first 16 listed with
+  their errors. On one value Skip changes nothing: the error stands.
+
+**Where it lives:** once, in the engine, for every op. No op knows it runs per item.
+
+- **The types** (`Graph::typing`, memoised per graph): the type each wire carries, from the inputs'
+  types up. A port's spec says whether it takes a list whole: its `type` is `list` (with its
+  `items`, the item types it takes; Join's are bytes and text), or it `accepts` `list` (Format
+  JSON). Every other port takes a single value, so all of today's ops are lifted when given a list.
+  An output's type can follow an input (`typeOf`: Split's list of texts from a text, Join's text
+  from a list of texts, Item at's item type) or an enum parameter (`itemParam`: Query's Values).
+  An op learns its outputs' types in its run (`OpContext::outputType`: Split writes its item type
+  in the trailer).
+- **The job** (`Job::Kind::Lift`, `stepLift`): it reads every input whole (its lists and the single
+  values), pairs the lists, then runs the items one after another, each the op's own run
+  (`prepareRun`, the op's class, its own `OpContext`) with the item's rope in each lifted port: zero
+  copy, a slice of the list. The outputs' items are written into one sink per output, back to back,
+  then `list::Builder` adds the index and the trailer. A streaming op is fed its item's pieces; a
+  whole op is stepped (`WholeOp::step`). A long item runs across slices, the op kept.
+- **Slices, cancel, progress:** about a slice's budget of items a slice (an item's bytes plus 256),
+  so a cancel or an edit lands between items. The node's status gives `done` and `total` in items,
+  and `lift` facts: `{ items, done, reused, skipped, skippedList }` (`Session::liftToJson`, in the
+  status and in each request's completion). A 1 M-item list cancels at once (0.14 ms natively,
+  0.02 ms in WebAssembly in the tests), its longest slice 1.4 to 2 ms.
+- **The cache per item:** each item's result is found by its own key: BLAKE3 of the recipe (the
+  op's run key with every lifted port keyed as "a list", so it doesn't change with the lists'
+  contents) and the item's bytes. A run keeps its items' keys (`LiftMemo`, 16 bytes and 4 an item)
+  for its recipe, the last 64 recipes; the next run of the recipe looks each item up (by position
+  first, then by key) and shares the result from the run before's output, still in the cache,
+  instead of running it. Items side by side there are shared as one slice. Changing one item of a
+  100 k-item list runs that item alone (99,999 found). A list past 4 M items keeps no keys. The
+  list's own value key is the node's as for any value (125 fix 2), and a skipped item runs again.
+- **Bypass** passes the list through: a bypassed node's pair output is what its input gets.
+  **Repeat** runs each pass on the whole list, the pass a lifted job; its text rule and `same` look
+  at the items (`readableItems`, `sameItems`).
+- **Not fused, not seekable:** a lifted node's value is whole; `staticSize` and `sizeBound` know
+  nothing of it, and a port constraint (a key's length) is checked per item.
+- **One output's own error** (`OpContext::failOutput`): an op can fail one output and keep the
+  others; Query's Values uses it, so a match that doesn't fit fails Values alone. In a run per item
+  it's the item's error.
+
+### The list ops
+
+In the picker's *Lists* group (category `list`, `src-shared/ops/list/`):
+
+| Op | What it does |
+| --- | --- |
+| **Split** (`list.split.split`) | A text or bytes into a list at line breaks (LF, CRLF, CR; a final break makes no empty item, as `bytes.splitlines()`) or at a separator (every occurrence, as `bytes.split()`). *Keep empty items* (on), *Most items* (0: no limit; the last item the rest as it is). A text gives a list of texts (its separator must be UTF-8), bytes a list of bytes. Zero copy; in steps; 707 MB/s natively. |
+| **Chunk** (`list.split.chunk`) | Bytes cut into chunks of one size, the last one shorter. A stride: no index. |
+| **Join** (`list.join.join`) | A list of texts or bytes into one value, a separator (LF by default) between each two. A list of texts gives a text. An empty list gives an empty value. Items of 64 KiB and more are shared, smaller ones copied. |
+| **Count** (`list.shape.count`) | The items, an integer. |
+| **Item at** (`list.shape.item-at`) | One item by its index, negative from the end; past either end an error. Its index can be wired from a number (an integer, or a float with no fraction); from a list of numbers it runs per index, picking those items. |
+| **First**, **Last** | The first or the last item; an empty list is an error. |
+| **Slice list** (`list.shape.slice`) | Items `[start, end)` as Python slices them: negative from the end, clamped, never an error. |
+| **Reverse list** | The items last first. |
+
+Slice list, Reverse list, Item at, First and Last share the items' bytes. **Text to number**
+(`bridge.text.to-number`, the *Bridge* group) is below. **Format JSON** takes a list too
+(version 6): a JSON array of its items (a text a string, a number as JSON writes it, a float with
+`.0` when its digits would read as an integer, a bool), its layout the record's; bytes items are
+refused unless *Bytes items* is Base64.
+
+### The number reader (`core/number.h`)
+
+One text to one number, the same rules wherever a text becomes a number: Text to number, Query's
+Values and the list pin as numbers (`bitsmixer-lists.md` 5.1a).
+
+- **The text:** white space around it (ASCII's, U+00A0, U+202F), a sign, then decimal digits with a
+  fraction and an exponent, or `0x`, `0o`, `0b` and their digits. Nothing else: no currency, unit
+  or `%` (the error says which character, at which position).
+- **Decimal mark** (dot, comma) and **group separator** (none, comma, dot, space with U+00A0 and
+  U+202F, apostrophe with U+2019, underscore), chosen, never guessed. A separator stands between
+  two digits of the whole part (Indian grouping too); the same character for both is refused.
+- **As:** *Auto* (an integer when there's no fraction or exponent, at the narrowest width of 8 to
+  1024 bits, else a float), *Integer* (a value with a fractional part is refused, never rounded;
+  `1.0` and `1.5e3` are integers) or *Float* (binary64, correctly rounded by `std::from_chars`; an
+  integer or a hex past 2^53 rounded to even). Past 1024 bits is `tooWide` with the bits needed;
+  past binary64's range `floatRange`; under it zero.
+- **The digits are kept as text** until the kind is decided, so a decimal kind can read them
+  exactly later.
+- **Text to number** (`bridge.text.to-number`): a text in (at most 64 KiB), a number out; *Items
+  that don't fit: Stop or Skip* (`skipItems`). Vectors: `scripts/bitsmixer/number-oracle.py`, an
+  own reader of the rules over Python's `int()`, `float()` and `Fraction` (85 cases).
+
+### Lists from records
+
+- **Query's *Values*** (`parse.record.query` version 6): a third output beside `count`, a list of
+  the matches as the *Item type* (text, number, bool, bytes; `record/values.h`). Text: a string's
+  text, a number or a bool as JSON writes it, an XML or HTML node's string-value. Number: a number
+  as JSON writes it (read with JSON's marks), a string or a node's text with the reader's
+  parameters (*Decimal mark*, *Group separator*, *As*, shown for Number). Bool: true or false (a
+  node's text `true` or `false`). Bytes: the match's own range in the source, its quotes and
+  escapes kept, zero copy. *Items that don't fit:* Stop fails Values alone, naming the match
+  ("Item 3 of 4: …"), the matches and the count kept; Skip leaves it out (the trailer counts it and
+  names the first). Values are written after the matches, in steps.
+- **A list pin** (`parse.path.list`, internal): a pin with a list type (*list of text*, *numbers*,
+  *bools*, *raw bytes*) on an array: the array's items, by Values' rules. A path that finds no
+  array is `wrongKind`; XML and HTML have no arrays.
+- **Nothing implicit:** a record into a text port stays refused.
+- **Query's steps** (a fix found here): its XPath and CSS runs started again at every step, as
+  only JSONPath's run was checked for; a markup query that needed more than one step never ended.
+
+### The lists' proofs
+
+- **The rule, on every op** (`tests/lift_tests.cpp`, the runner's `--lift`, report lines
+  `lift-rule` and `lift-rule-count`): from each op's own vectors, three cases with the same
+  parameters and other inputs make a list in the op's main input; the run per item must give, on
+  each output, a list of the three separate runs' outputs (`runOp`), in order, with its facts. 34
+  ops run per item, 445 lists of three (1,335 items) (counts per op in task 131's report); Split, Chunk and the
+  five parsers are refused with `listOfLists` and `listOfRecords`; the others take a list whole,
+  a record, or no input. The edges: two lists paired and their length error, a single value with
+  a list, a wired parameter from a list (XOR's key), an item failing in the middle (named, with its
+  range), an empty list, Skip and Stop, bypass, repeat, the refusals (also downstream), the cache
+  per item (100 k items, one changed), a 1 M-item list's cancel, and the decimal kind refused.
+- **The vectors:** `scripts/bitsmixer/list-oracle.py` (176 cases: Python's `splitlines`, `split`,
+  `join`, indexing and slicing, CRLF at the ends, the limits, Chunk's last chunk, Join of an empty
+  list, Item at negative and out of range, the wired index), `number-oracle.py` (85),
+  `values-oracle.py` (the list pin's 20 and Query's Values' 8 on JSON, and `graphs/values.json`:
+  every item type on YAML, TOML, XML and HTML matches, from `tomllib`, ElementTree and
+  `html.parser`, YAML's by hand; the user's comments case; a prices list with a decimal comma,
+  Skip and Stop). A vectors file writes a list `{ "list": { "type", "items" } }`; the runner lays an
+  input out and compares an output item by item (its layout is the op's); `"types"` gives an
+  input's type (Split of a text). Graph steps expect `"list"` and `"lift"` facts.
+- **Fuzz:** the target `list` (`tests/fuzz_list.cpp`, `bm-fuzz-list`): Split's parameters, Join's
+  separator, an op of one bytes or text input and its parameters, then an input; Split's items must
+  be slices of the input and join back to it, Join's output the items with its separator, the op
+  per item its separate runs (Skip leaving out the items whose runs fail), and Text to number per
+  item with Skip the reader's numbers, numbers and skipped adding up. It runs with every op when
+  the core changes, alone when its harness does.
+- **Speed** (task 131's report, natively, the sliced executor at 256 KiB pieces, best of 3): Split
+  of a 100 MB text into 1,972,502 lines 141 ms; URL decode over 1 M items 1,382 ms against 34 ms
+  for one run over the same bytes joined, 1.35 µs an item; one item changed of 100 k runs that item,
+  84 ms (154 ms the first time).
+- **Size:** the list sources that aren't hot are built `-Oz` in WebAssembly (the number reader,
+  Values, the list ops and pin, the graph's typing, the list layout, Query's and Format JSON's
+  op files): the worker grows 37.6 KB gzipped.
+
 ## The graph
 
 `graph.h`. A host builds a `Graph` through the C++ API; the tests load one from a JSON form
@@ -1446,7 +1649,10 @@ refused (`notMarkup`: "Use Format JSON").
 - **Refused, on load and on every edit** (`engine.errors.graph*`, `bypass*`), with the graph left as it
   was:
   - a wire that closes a cycle;
-  - port types that differ (the UI inserts the chips, so the engine never converts);
+  - port types that differ (the UI inserts the chips, so the engine never converts); a list
+    (task 131, "Lists" above) into a port that takes its item type is no difference: the node runs
+    per item; a wire that would give a list or a record per item is refused, with every node after
+    it checked;
   - an unknown node or port, or a second wire into a port;
   - bypass on a chip;
   - the `setBypass` edit turning bypass on for an op whose input and output don't pair (below).
@@ -1851,7 +2057,7 @@ runs the same scripts on pull requests into `feature/bitsmixer`.
 | The same in WebAssembly | `build-engine.mjs --build <wasm dir> --wasm --emsdk <emsdk>`, then `test-engine.mjs --build <wasm dir> --report wasm.jsonl` |
 | Native and WebAssembly, byte for byte | `node scripts/bitsmixer/compare-reports.mjs native.jsonl wasm.jsonl` |
 | The spec, the texts, the vectors files | `npx jest src-shared/typescript/bitsmixer` and `node scripts/bitsmixer/write-op-schema.mjs --check` |
-| The vectors' expected outputs, outside the engine | `python -I scripts/bitsmixer/op-oracle.py` and `node --openssl-legacy-provider scripts/bitsmixer/op-oracle.mjs` (`--write` fills in hashes); Parse JSON's `python -I scripts/bitsmixer/json-oracle.py`, the pins' `python -I scripts/bitsmixer/pin-oracle.py`; Parse YAML's and Parse TOML's `python -I scripts/bitsmixer/yaml-oracle.py` and `python -I scripts/bitsmixer/toml-oracle.py` (`--report <report.jsonl>` checks the suites' lines, `--graphs` the graph scenarios); Parse XML's `python -I scripts/bitsmixer/xml-oracle.py` and `python -I scripts/bitsmixer/xml-suite.py --report <report.jsonl>`; XPath's `python -I scripts/bitsmixer/xpath-oracle.py` (`--report`, `--graphs`); Parse HTML's `python -I scripts/bitsmixer/html-records.py` (the made records and the texts both readers decode), CSS's `python -I scripts/bitsmixer/css-oracle.py` (`--report <report.jsonl>` checks the runner's `css` lines), the named references' files `python -I scripts/bitsmixer/gen-html-entities.py --check`; the conversions' `python -I scripts/bitsmixer/convert-oracle.py` (`--write` writes `graphs/convert.json` and the made vectors; `--report <report.jsonl>` reads the round trips' TOML with tomllib) |
+| The vectors' expected outputs, outside the engine | `python -I scripts/bitsmixer/op-oracle.py` and `node --openssl-legacy-provider scripts/bitsmixer/op-oracle.mjs` (`--write` fills in hashes); Parse JSON's `python -I scripts/bitsmixer/json-oracle.py`, the pins' `python -I scripts/bitsmixer/pin-oracle.py`; Parse YAML's and Parse TOML's `python -I scripts/bitsmixer/yaml-oracle.py` and `python -I scripts/bitsmixer/toml-oracle.py` (`--report <report.jsonl>` checks the suites' lines, `--graphs` the graph scenarios); Parse XML's `python -I scripts/bitsmixer/xml-oracle.py` and `python -I scripts/bitsmixer/xml-suite.py --report <report.jsonl>`; XPath's `python -I scripts/bitsmixer/xpath-oracle.py` (`--report`, `--graphs`); Parse HTML's `python -I scripts/bitsmixer/html-records.py` (the made records and the texts both readers decode), CSS's `python -I scripts/bitsmixer/css-oracle.py` (`--report <report.jsonl>` checks the runner's `css` lines), the named references' files `python -I scripts/bitsmixer/gen-html-entities.py --check`; the conversions' `python -I scripts/bitsmixer/convert-oracle.py` (`--write` writes `graphs/convert.json` and the made vectors; `--report <report.jsonl>` reads the round trips' TOML with tomllib); the lists' `python -I scripts/bitsmixer/list-oracle.py`, `number-oracle.py` and `values-oracle.py` (`--write` writes their vectors and `graphs/values.json`; the check compares them as JSON values) |
 | The version bump | `node scripts/bitsmixer/check-version-bump.mjs --base <ref>` |
 | No side effects in pure ops | `node scripts/bitsmixer/check-op-imports.mjs --build <dir>` |
 | Fuzz targets (libFuzzer + AddressSanitizer) | `build-engine.mjs --build <fuzz dir> --fuzz`, then `node scripts/bitsmixer/fuzz.mjs --build <fuzz dir> --all --seconds 60` (or `--base <ref>`: only what changed, below) |
@@ -1896,6 +2102,8 @@ The graph suite (`--graphs`, in the default run):
   slice as it starts or ends): a request while a cancelled run is in its slice, a waiter published to
   during its slice, and an input a failed fused run gave up;
 - **the trimmed OpenSSL's algorithms**: the same set on every platform.
+- **the lists** (task 131, also alone with `--lift`): the lifting rule generated from every op's
+  vectors, and its edges ("The lists' proofs" above);
 
 The container suite (`--container`, in the default run, task 112): 66 checks of the container and
 the session's document commands (DOCUMENT.md, "Tests"), the same natively and in WebAssembly; each
@@ -1958,6 +2166,10 @@ run as `jsonpath` does; `--op xml`, `--op xpath` run them.
 **Parse HTML and CSS selectors** are two targets beside the ops, `html` and `css`
 (`tests/fuzz_html.cpp`, built as `bm-fuzz-html` and `bm-fuzz-css`, task 129; above in "The HTML
 vectors and suites"). They run as `xml` does; `--op html`, `--op css` run them.
+
+**Lists and the run per item** are a target beside the ops, `list` (`tests/fuzz_list.cpp`,
+`bm-fuzz-list`, task 131; above in "The lists' proofs"). It runs with every op when the core
+changes, and alone when its harness changes; `--op list` runs it.
 
 **The conversions** are a target beside the ops, `convert` (`tests/fuzz_convert.cpp`,
 `bm-fuzz-convert`, task 130; above in "The conversions' proofs"). It runs as `xml` does; `--op

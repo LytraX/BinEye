@@ -1338,6 +1338,82 @@ of its own for them: their rows come from the specs, their hovers from the texts
   through Format TOML refused with its path; the UTF-16 lines of Parse XML and Parse HTML. No
   console warning or error.
 
+### Lists (task 131)
+
+A `list<T>` (ENGINE.md, "Lists") on the sheet: its types, its wires, a node that runs per item, and
+the views on a list. The page reads a list through windows, never whole: its trailer (the last 64
+bytes) for its facts, then index entries and items as they're shown (`features/lists/use-list.ts`,
+`list-value.ts`).
+
+**Types on the sheet** (`stores/ports.ts`, `flowOf`, `outputTypeOf`): a wire's type is what its
+output gives in this sheet, from the inputs up, by the engine's rule (`list-types.ts`'s `typing`,
+the same as `Graph::computeTyping`): a list where a node runs per item, an output that follows an
+input (Split, Join, Item at) or a parameter (Query's Values' *Item type*), a bypassed pair's output
+its input's type. Memoised per sheet.
+
+**Wires:**
+- a `list<T>` into a port of type T connects: the node runs per item;
+- a list into a port that takes a list whole (Join, Count, Item at, Format JSON, a Tree view, a Hex
+  or Text view) connects;
+- a mismatch is refused as before, the hint saying what the port takes and what the wire carries
+  ("a list of texts"); a wire that would make an op give a list or a record per item, there or
+  after it, is refused with the design's words ("Split gives a list for each item, so it can't take
+  a list: lists of lists come later"; a parser: "a list of records doesn't exist yet");
+- **text or a list of texts dropped on a number port** says "This takes a number; this wire
+  carries text. Drop here to put Text to number between them", and the drop does: *Text to
+  number* is added left of the target and wired in between, its mark and separator to be chosen
+  (`insertTextToNumber`, as a Tree view's drop adds a parser). Item at's index is today's number
+  port;
+- a list of texts into a bytes port shows the `UTF-8` chip, as text does;
+- a list wire whose type no longer holds (an item type changed upstream) isn't sent to the engine;
+  what it feeds waits as for an unplugged input.
+
+**The port glyph:** a list's dot is its item type's glyph with a second one behind it, up and to
+the right (`stacked`, `connection-dot.tsx`): the stacked dot. A port that takes a list whole shows
+it too; a list pin's port as well.
+
+**The *each* badge:** a node that runs per item shows "each · 12" beside its title, before the
+status icon, quiet as Repeat's ×N; its hover says the rule ("Runs once per item: Encoded gets a
+list, so this runs on each item and gives a list on each output. Single values apply to every item;
+two lists pair by position and must be the same length. An item's error stops it and names the
+item"). While it runs, the status's line says "URL decode: 3,412 of 10,000 items".
+
+**The strip** of a list output: "list · 12 texts" (numbers, bools, bytes values), then the first
+item as its type reads (a text's first line in quotes, a number, true or false, a bytes item's
+first bytes as hex), and "3 skipped" when Skip left items out, its hover listing the first 16 with
+why (a run per item's facts) or the first one's position (Values). Query's *Values* has its own
+strip, between Count and the matches.
+
+**Item errors:** "Item 7 of 12: not Base64 at byte 5", the op's message after the item's number
+(`errorText`, for any error with `item` and `items`). When the item is a range of a source (Split's
+input, Chunk's, a record's source through Values as bytes, through Slice list and Reverse list),
+the Hex and Text views on that source mark the item and scroll to it, as a parser's error marks its
+byte (`useItemErrorHighlight`, `listSources`).
+
+**The views on a list:**
+- **The Tree view** shows it as an array of its items, an item a row (its index, its value as the
+  strip reads it), a screen at a time (`list-tree.tsx`); its bar says "list of 12 texts". A row
+  picked is marked in the Hex and Text views of the list's source when its items are ranges of
+  one; its copy button copies the item's value (a text's text, a number's digits, bytes as hex).
+  Pins aren't offered on a list.
+- **The Hex and Text views** show one item at a time, its bytes exactly, nothing joined (Join puts
+  them together), with a stepper in the bar, "‹ 7 / 12 ›", as Repeat's passes are stepped through.
+  The Hex view reads the item's range of the list (`useHexWindows`' slice); the Text view reads a
+  hidden Item at on the list (`<monitor>~item`, its index the stepper's, `usePinDrafts.steps`, not
+  saved), so its line index counts that item's lines.
+
+**Query's *Values* and list pins:** Query's Values output and its *Item type*, *Decimal mark*,
+*Group separator*, *As* (shown for Number) and *Items that don't fit* are its spec's rows; nothing
+here is special but the strip. A Tree view's pin chip offers *list of text*, *numbers*, *bools*
+and *raw bytes* beside the single types: on an array, its items as a list (the hidden op
+`parse.path.list`); its row says "list · 3 numbers 1".
+
+**The Chrome Beta proofs** (task 131's report, at 100 % and 200 %): a YAML file's comments through
+Query `$[*]` Values as text into a Tree view; a prices.xml's `//book/price` as numbers with a
+decimal comma (Skip and Stop); a log split by lines, URL decode on each, Join, a Text view, with the
+each badge; a list in the Hex and Text views with their steppers; an item's error marked in the
+input's Hex view; Text to number put between a list of texts and Item at's index.
+
 ## The status icon and progress
 
 `features/nodes/status/`: the model (`status-model.ts`, pure and tested), the glyphs and the

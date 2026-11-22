@@ -273,11 +273,15 @@ Schema and codec: `src-shared/typescript/format/bitsmixer/` (zod/mini, no app im
 
   - **A pin** is its `id` (its port's id: a wire from it is `{ "node": "n4", "port": "p1" }`), its
     `name`, its `path` (an RFC 9535 JSONPath, the last one the engine's parser accepted), its
-    `type` (`text`, `number`, `bool`, `record` or `bytes`) and `first` (several matches give the
+    `type` (`text`, `number`, `bool`, `record` or `bytes`; task 131: `list<text>`, `list<number>`,
+    `list<bool>` or `list<bytes>`, an array's items as a list) and `first` (several matches give the
     first; absent, they give no value). The port's id is never the path, so editing a path keeps
     its wires (UI.md, "Pins"). `pins` is left out when there are none. A pin's own unknown fields
     aren't kept.
-  - **`kindVersion` 1.** A Tree monitor of another `kindVersion` is a newer BinEye's: this build
+  - **`kindVersion` 1, or 2 when a pin has a list type** (task 131), so a build before lists keeps
+    that monitor as the opaque frame below instead of misreading its pins; 1 otherwise, so every
+    other document reads as before.
+  - **Another `kindVersion`.** A Tree monitor of another `kindVersion` is a newer BinEye's: this build
     keeps it as an opaque frame, saying so in words, and writes it back unchanged. A build before
     task 120 doesn't know `monitorType: "tree"` at all: the same opaque frame ("This version of
     BinEye doesn't know this node (monitor.tree): it's kept as it is"), its wires kept with it.
