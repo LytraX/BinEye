@@ -171,17 +171,34 @@ export function errorKind(key: string): ErrorKind {
 }
 
 /**
- * The parsers: the ops that read bytes or text into a tree (a `record` out of an input that isn't
- * one), named in Tree view's hover, so the list grows as parsers come (task 121)
+ * A parser: an op that reads bytes or text into a tree (a `record` out of an input that isn't
+ * one). Its record starts with the bytes it read, so the record's offsets are its input's
+ */
+export function isParserSpec(spec: OpSpec): boolean {
+  return (
+    spec.outputs.some(p => p.type === 'record') &&
+    spec.inputs.length > 0 &&
+    spec.inputs.every(p => p.type !== 'record')
+  );
+}
+
+/**
+ * The parsers' op ids, from the specs (129 fix 1): highlighting between a Tree view and its
+ * parser's input (`stores/highlight.ts`) can't leave a new parser out, as it left Parse XML out
+ */
+export function parserOpIds(): ReadonlySet<string> {
+  return new Set(
+    allOps()
+      .filter(isParserSpec)
+      .map(spec => spec.id)
+  );
+}
+
+/**
+ * The parsers named in Tree view's hover, so the list grows as parsers come (task 121)
  */
 export function parserTitles(): string[] {
   return allOps()
-    .filter(
-      spec =>
-        !spec.internal &&
-        spec.outputs.some(p => p.type === 'record') &&
-        spec.inputs.length > 0 &&
-        spec.inputs.every(p => p.type !== 'record')
-    )
+    .filter(spec => !spec.internal && isParserSpec(spec))
     .map(spec => opTitle(spec.id));
 }

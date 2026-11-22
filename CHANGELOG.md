@@ -12,6 +12,13 @@ own; their changes are listed under the release they lead to. Versions follow
 
 ## Unreleased
 
+### Changed
+
+- The desktop app and the installed web app reopen the tool you last had open, Words or
+  BitsMixer, with its document; they always reopened Words before. If that tool has nothing to
+  reopen, the other one opens when it has a document. Settings and Help don't count: closing the
+  app on them reopens the tool you had before.
+
 ### Fixed
 
 - The desktop app shows the tool again when its page is reloaded on a tool's address (Words, for

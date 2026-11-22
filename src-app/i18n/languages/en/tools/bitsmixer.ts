@@ -201,6 +201,11 @@ export default {
       matches_one: '{{n}} match',
       matches_other: '{{n}} matches',
       lastValid: 'the last valid query’s',
+      // 129 fix 1: while the record's format isn't known yet, the field shows no root
+      rootPending: 'The record’s root',
+      // 129 fix 1: a stored `$` on an XML or HTML tree, and the way back to the root
+      jsonRootFix: 'Reset expression goes back to the root, /',
+      jsonRootReset: 'Reset expression',
       examples: {
         button: 'Examples',
         title: 'Click one to put it in the field',

@@ -165,6 +165,27 @@
   overflow-wrap: anywhere;
 }
 
+// A stored `$` on XML or HTML (129 fix 1): Reset expression, quiet, as the help button is
+.statusAction {
+  display: inline;
+  padding: 0 4px;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  border-radius: 4px;
+  background: none;
+  color: var(--joy-palette-text-secondary);
+  font: inherit;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--joy-palette-text-primary);
+    background-color: rgba(148, 163, 184, 0.12);
+  }
+
+  &:focus-visible {
+    outline: 1px solid var(--joy-palette-focusVisible);
+  }
+}
+
 // ---- the examples' popover (query-examples.tsx) and the completion menu (query-completion.tsx):
 // the pin type menu's look (pins.module.scss), above the canvas
 .popper {

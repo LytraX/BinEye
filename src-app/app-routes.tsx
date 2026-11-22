@@ -4,6 +4,7 @@ import { AnimationLayout } from '@ui/animation-layout';
 import { AppLayout } from '@ui/app-layout';
 import { Help } from '@features/help';
 import { IndexController } from '@features/index-controller';
+import { useRememberLastTool } from '@features/index-controller/last-tool';
 import { Settings } from '@features/settings';
 import { Words } from '@features/tools';
 
@@ -11,6 +12,8 @@ import { Words } from '@features/tools';
 const BitsMixer = lazy(() => import('@features/tools/bitsmixer/bitsmixer'));
 
 export function AppRoutes() {
+  // The tool shown is the one a launch without a file reopens (129 fix 1)
+  useRememberLastTool();
   return (
     <Routes>
       <Route path="/" element={<AppLayout />}>

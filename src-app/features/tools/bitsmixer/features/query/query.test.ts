@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { FORMAT } from '@shared/bitsmixer/record/record';
 import { projectGraph } from '@/bitsmixer/engine/graph-glue';
-import { specOf } from '@/bitsmixer/engine/ops';
+import { parserOpIds, specOf } from '@/bitsmixer/engine/ops';
 import { isDefaultText, queryShown, resetQuery } from './query-field';
 import { recordSources, matchKey } from '@/bitsmixer/stores/highlight';
 import type { BmSheet } from '@/bitsmixer/stores/types';
@@ -51,6 +51,56 @@ describe('the Query node (task 121)', () => {
     expect(recordSources(sheet(), 'in')).toEqual(['in']);
     expect(recordSources(sheet(), null)).toEqual([]);
     expect(matchKey(12, 3)).toBe('12:3');
+  });
+
+  // 129 fix 1: the parsers came from a list written by hand that left Parse XML out since 125; they
+  // come from the op specs now (a record out of an input that isn't one)
+  it.each([
+    'parse.json.parse',
+    'parse.yaml.parse',
+    'parse.toml.parse',
+    'parse.xml.parse',
+    'parse.html.parse',
+  ])('marks a row of %s in the bytes it parsed, through a Query too', op => {
+    const s: BmSheet = {
+      nodes: [
+        { id: 'in', x: 0, y: 0, kind: 'input', source: 's1' },
+        { id: 'p', x: 0, y: 0, kind: 'op', op, params: {} },
+        { id: 'q', x: 0, y: 0, kind: 'op', op: 'parse.record.query', params: { expression: '' } },
+      ],
+      edges: [
+        { from: { node: 'in', port: 'out' }, to: { node: 'p', port: 'in' } },
+        { from: { node: 'p', port: 'out' }, to: { node: 'q', port: 'in' } },
+      ],
+    };
+    expect(recordSources(s, 'p')).toEqual(['p', 'in']);
+    expect(recordSources(s, 'q')).toEqual(['q', 'p', 'in']);
+  });
+
+  it('takes every parser the specs have, and no op that reads a record or makes none', () => {
+    expect([...parserOpIds()].sort()).toEqual([
+      'parse.html.parse',
+      'parse.json.parse',
+      'parse.toml.parse',
+      'parse.xml.parse',
+      'parse.yaml.parse',
+    ]);
+    // A decoder's bytes, a record's reader: the walk stops at them
+    const s: BmSheet = {
+      nodes: [
+        { id: 'in', x: 0, y: 0, kind: 'input', source: 's1' },
+        { id: 'd', x: 0, y: 0, kind: 'op', op: 'encode.base64.decode', params: {} },
+        { id: 'p', x: 0, y: 0, kind: 'op', op: 'parse.xml.parse', params: {} },
+        { id: 'r', x: 0, y: 0, kind: 'op', op: 'parse.path.record', params: {} },
+      ],
+      edges: [
+        { from: { node: 'in', port: 'out' }, to: { node: 'd', port: 'in' } },
+        { from: { node: 'd', port: 'out' }, to: { node: 'p', port: 'in' } },
+        { from: { node: 'p', port: 'out' }, to: { node: 'r', port: 'in' } },
+      ],
+    };
+    expect(recordSources(s, 'p')).toEqual(['p', 'd']);
+    expect(recordSources(s, 'r')).toEqual(['r']);
   });
 
   it("checks a typed expression with the engine's parser, as a pin's path", () => {

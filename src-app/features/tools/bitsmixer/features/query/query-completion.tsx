@@ -211,13 +211,48 @@ function useCompletionData(
   return data;
 }
 
+/**
+ * What a key does to the completion (129 fix 1): with the list shown, Up and Down move, Enter and
+ * Tab accept the highlighted option, Escape closes the list (the text as it is); with no list
+ * shown, nothing (null): the field's own keys (Enter confirms and leaves, Escape puts the value
+ * back)
+ */
+export function completionKeyAction(
+  key: string,
+  shown: boolean
+): 'down' | 'up' | 'accept' | 'close' | null {
+  if (!shown) return null;
+  switch (key) {
+    case 'ArrowDown':
+      return 'down';
+    case 'ArrowUp':
+      return 'up';
+    case 'Enter':
+    case 'Tab':
+      return 'accept';
+    case 'Escape':
+      return 'close';
+    default:
+      return null;
+  }
+}
+
+/**
+ * Whether the list opens again after an option is accepted (129 fix 1): only on a new context
+ * that starts at the caret with nothing typed in it (`$.users[?@.` then a member, `child::` then
+ * a name), never on the name just put in
+ */
+export function reopensAfterAccept(ctx: { partial: string } | null): boolean {
+  return !!ctx && ctx.partial === '';
+}
+
 export function useCompletion({
   nodeId,
   text,
   input,
   enabled,
   xml = false,
-  css = false,
+  css: cssOf = false,
 }: {
   nodeId: string;
   text: string;
@@ -225,9 +260,14 @@ export function useCompletion({
   enabled: boolean;
   /** The record is XML (task 125): XPath's completion; HTML with an XPath too (task 129) */
   xml?: boolean;
-  /** The record is HTML and the text a CSS selector (task 129): CSS's completion */
-  css?: boolean;
+  /**
+   * The record is HTML and the text a CSS selector (task 129): CSS's completion. A function decides
+   * per text (129 fix 1), so a key that changes the language completes in the new one
+   */
+  css?: boolean | ((text: string) => boolean);
 }): CompletionState {
+  const cssFor = (t: string) => (typeof cssOf === 'function' ? cssOf(t) : cssOf);
+  const css = cssFor(text);
   const [ctx, setCtx] = useState<CompletionContext | null>(null);
   const [xctx, setXctx] = useState<XPathCompletionContext | null>(null);
   const [cctx, setCctx] = useState<CssCompletionContext | null>(null);
@@ -279,26 +319,28 @@ export function useCompletion({
   useEffect(() => setActive(0), [options.length, ctx?.partial, xctx?.partial, cctx?.partial]);
 
   const close = useCallback(() => setOpen(false), []);
-  const typed = useCallback(
-    (next: string, caret: number) => {
-      if (css) {
-        const c = enabled ? cssContextAt(next, caret) : null;
-        setCctx(c);
-        setOpen(!!c);
-        return;
-      }
-      if (xml) {
-        const x = enabled ? xpathContextAt(next, caret) : null;
-        setXctx(x);
-        setOpen(!!x);
-        return;
-      }
-      const c = enabled ? contextAt(next, caret) : null;
-      setCtx(c);
-      setOpen(!!c && !!completionQuery(c));
-    },
-    [enabled, xml, css]
-  );
+  /**
+   * The context at the caret, set; whether it's one to open the list on. `fresh`: only a new
+   * context starting at the caret, nothing typed in it yet (after an accepted option)
+   */
+  const contextFor = (next: string, caret: number, fresh: boolean): boolean => {
+    const textIsCss = cssFor(next);
+    const opens = (c: { partial: string } | null) => (fresh ? reopensAfterAccept(c) : !!c);
+    if (textIsCss) {
+      const c = enabled ? cssContextAt(next, caret) : null;
+      setCctx(c);
+      return opens(c);
+    }
+    if (xml) {
+      const x = enabled ? xpathContextAt(next, caret) : null;
+      setXctx(x);
+      return opens(x);
+    }
+    const c = enabled ? contextAt(next, caret) : null;
+    setCtx(c);
+    return !!c && !!completionQuery(c) && opens(c);
+  };
+  const typed = (next: string, caret: number) => setOpen(contextFor(next, caret, false));
   const pick = (i: number, apply: (text: string, caret: number) => void) => {
     const el = input.current;
     const o = options[i];
@@ -316,38 +358,28 @@ export function useCompletion({
       r = applyOption(text, caret, ctx, o);
     }
     apply(r.text, r.caret);
-    // What follows an option may complete again (`[?@.` then a member)
-    typed(r.text, r.caret);
+    // Accepted: the list closes (129 fix 1: it opened again on the name just put in, so the next
+    // Enter or click took that name again and the field looked as if nothing happened). It opens
+    // again only when the option ends where a new name starts (`[?@.` then a member)
+    setOpen(contextFor(r.text, r.caret, true));
   };
   const onKeyDown = (e: React.KeyboardEvent, apply: (text: string, caret: number) => void) => {
-    if (!open || options.length === 0) {
-      if (open && e.key === 'Escape') {
-        setOpen(false);
-        e.preventDefault();
-        return true;
-      }
+    const action = completionKeyAction(e.key, open && options.length > 0);
+    if (action === null) {
+      // No list shown: an Escape is the field's (the value back), and nothing waits to open
+      if (e.key === 'Escape') setOpen(false);
       return false;
     }
-    switch (e.key) {
-      case 'ArrowDown':
-      case 'ArrowUp': {
-        e.preventDefault();
-        const by = e.key === 'ArrowDown' ? 1 : -1;
-        setActive(i => (i + by + options.length) % options.length);
-        return true;
-      }
-      case 'Tab':
-      case 'Enter':
-        e.preventDefault();
-        pick(active, apply);
-        return true;
-      case 'Escape':
-        e.preventDefault();
-        setOpen(false);
-        return true;
-      default:
-        return false;
+    e.preventDefault();
+    if (action === 'down' || action === 'up') {
+      const by = action === 'down' ? 1 : -1;
+      setActive(i => (i + by + options.length) % options.length);
+    } else if (action === 'accept') {
+      pick(active, apply);
+    } else {
+      setOpen(false);
     }
+    return true;
   };
 
   return {

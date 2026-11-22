@@ -47,6 +47,7 @@ import {
 import { encodingOf } from '@shared/bitsmixer/encodings/encodings';
 import type { BmAsk, BmInit } from '@shared/bitsmixer/vscode/protocol';
 import { hostStorage } from '@utils/store/host-storage';
+import { BM_SESSION_KEY, readBmSession, type BmSessionRecord } from './session-record';
 import { isVSCode } from '@utils/system';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
@@ -80,7 +81,6 @@ import {
   setTrusted,
 } from './links';
 
-const SESSION_KEY = 'bineye.bitsmixer.session';
 /** Changes are written to the working copy this long after the last one */
 const PERSIST_DELAY_MS = 300;
 /** VS Code: a closed editor's folder is swept this long after it closed (its worker's locks go) */
@@ -91,14 +91,8 @@ const LONG_SAVE_BYTES = 256 * 1024 * 1024;
 const DEAD_RATIO = 0.25;
 const DEAD_MAX = 256 * 1024 * 1024;
 
-interface Session {
-  docId: string;
-  name: string;
-  /** The desktop's file */
-  path?: string | null;
-  /** The web: the working copy has changes the user's file doesn't */
-  dirty?: boolean;
-}
+/** The session record (session-record.ts: the launch reads it too, 129 fix 1) */
+type Session = BmSessionRecord;
 
 interface Container {
   /** The engine's id for it */
@@ -267,21 +261,24 @@ class Documents {
   // ---- the session ---------------------------------------------------------------------------
 
   private readSession(): Session | null {
-    try {
-      const s = JSON.parse(hostStorage.getItem(SESSION_KEY) ?? 'null') as Session | null;
-      return s && typeof s.docId === 'string' ? s : null;
-    } catch {
-      return null;
-    }
+    return readBmSession(hostStorage);
   }
 
   private writeSession(): void {
     // In VS Code the document is VS Code's (its file, its backups): no session of the app's
     if (this.reopenSession || this.host === 'vscode') return;
     const d = useDocStore.getState();
-    const s: Session = { docId: this.docId, name: d.name, path: d.path, dirty: d.dirty };
+    // `work`: whether there's a working copy, so the launch can tell a document to reopen from a new
+    // one nothing was written for (129 fix 1)
+    const s: Session = {
+      docId: this.docId,
+      name: d.name,
+      path: d.path,
+      dirty: d.dirty,
+      work: this.work !== null,
+    };
     try {
-      hostStorage.setItem(SESSION_KEY, JSON.stringify(s));
+      hostStorage.setItem(BM_SESSION_KEY, JSON.stringify(s));
     } catch (error) {
       console.error('bitsmixer: the session was not kept', error);
     }
@@ -997,7 +994,7 @@ class Documents {
       if (!before) return;
       const moved: Session = { ...before, name: baseName(picked), path: picked };
       const record = async (s: Session) => {
-        hostStorage.setItem(SESSION_KEY, JSON.stringify(s));
+        hostStorage.setItem(BM_SESSION_KEY, JSON.stringify(s));
         await docFile(globalThis, {
           op: 'workMeta',
           doc: s.docId,

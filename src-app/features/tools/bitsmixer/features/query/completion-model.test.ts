@@ -6,6 +6,9 @@ import {
   type CompletionContext,
   type CompletionData,
 } from './completion-model';
+import { completionKeyAction, reopensAfterAccept } from './query-completion';
+import { xpathContextAt } from './xpath-completion';
+import { cssContextAt } from './css-completion';
 
 const at = (text: string) => contextAt(text, text.length);
 /** The context, which the case knows is there */
@@ -106,5 +109,32 @@ describe("the Query field's completion (task 121 part 4)", () => {
       text: '$.users[*]',
       caret: 10,
     });
+  });
+});
+
+describe('accepting an option (129 fix 1)', () => {
+  it('maps the keys: with a list shown, and with none', () => {
+    expect(completionKeyAction('Enter', true)).toBe('accept');
+    expect(completionKeyAction('Tab', true)).toBe('accept');
+    expect(completionKeyAction('Escape', true)).toBe('close');
+    expect(completionKeyAction('ArrowDown', true)).toBe('down');
+    expect(completionKeyAction('ArrowUp', true)).toBe('up');
+    expect(completionKeyAction('a', true)).toBeNull();
+    // No list: Enter and Escape are the field's
+    expect(completionKeyAction('Enter', false)).toBeNull();
+    expect(completionKeyAction('Escape', false)).toBeNull();
+    expect(completionKeyAction('Tab', false)).toBeNull();
+  });
+
+  it('opens again only where a new name starts, never on the name just put in', () => {
+    // `//a` with `a` accepted: the user's case, the list stayed on `a`
+    expect(reopensAfterAccept(xpathContextAt('//a', 3))).toBe(false);
+    expect(reopensAfterAccept(xpathContextAt('//article', 9))).toBe(false);
+    expect(reopensAfterAccept(xpathContextAt('//nav/child::', 13))).toBe(true);
+    expect(reopensAfterAccept(xpathContextAt('count(', 6))).toBe(false);
+    expect(reopensAfterAccept(cssContextAt('nav', 3))).toBe(false);
+    expect(reopensAfterAccept(cssContextAt('li:nth-child(', 13))).toBe(false);
+    expect(reopensAfterAccept(contextAt('$.users', 7))).toBe(false);
+    expect(reopensAfterAccept(contextAt('$.users[?@.', 11))).toBe(true);
   });
 });

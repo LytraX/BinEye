@@ -12,19 +12,21 @@
  * View state, never saved.
  */
 import { create } from 'zustand';
+import { parserOpIds } from '@/bitsmixer/engine/ops';
 import type { BmSheet } from './types';
 import { MONITOR_IN } from './types';
 
 /** The ops whose output record shares its input record's offsets (a query's matches) */
 const SHARING_OPS = new Set(['parse.record.query']);
-/** The parsers: a record starts with the bytes they read (task 124: YAML's and TOML's too) */
-const PARSERS = new Set([
-  'parse.json.parse',
-  'parse.yaml.parse',
-  'parse.toml.parse',
-  // HTML's offsets are its input's too (task 129)
-  'parse.html.parse',
-]);
+/**
+ * The parsers: a record starts with the bytes they read. From the op specs (129 fix 1): the list
+ * written here by hand had JSON's, YAML's, TOML's and HTML's, and left Parse XML out since 125
+ */
+let parsers: ReadonlySet<string> | null = null;
+function isParser(op: string): boolean {
+  parsers ??= parserOpIds();
+  return parsers.has(op);
+}
 
 /**
  * The engine nodes whose values a record's offsets are in (task 120 part 5, task 121): the
@@ -38,7 +40,7 @@ export function recordSources(sheet: BmSheet, endNode: string | null): string[] 
   for (let guard = 0; at && guard < 64; guard++) {
     out.push(at);
     const n = sheet.nodes.find(x => x.id === at);
-    if (n?.kind !== 'op' || (!PARSERS.has(n.op) && !SHARING_OPS.has(n.op))) break;
+    if (n?.kind !== 'op' || (!isParser(n.op) && !SHARING_OPS.has(n.op))) break;
     const e = sheet.edges.find(x => x.to.node === n.id && x.to.port === 'in');
     const from = e ? sheet.nodes.find(x => x.id === e.from.node) : undefined;
     if (!e || !from || from.kind === 'monitor.tree') break;

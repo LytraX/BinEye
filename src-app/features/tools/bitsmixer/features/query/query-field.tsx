@@ -67,9 +67,33 @@ export function countText(t: (k: string, o?: Record<string, unknown>) => string,
   }
 }
 
-/** What the field shows for the parameter: its default ('') is the format's root */
-export function queryShown(param: string, format: number): string {
-  return param === '' ? queryRoot(format) : param;
+/**
+ * What the field shows for the parameter: its default ('') is the format's root; while the
+ * format isn't known yet (the record's trailer still on its way), no root at all (129 fix 1)
+ */
+export function queryShown(param: string, format: number | null): string {
+  if (param !== '') return param;
+  return format === null ? '' : queryRoot(format);
+}
+
+/**
+ * What the field's text becomes the parameter as (129 fix 1): only a text the user changed. The
+ * text the field was given (the root it showed, whatever format it showed it for) is never
+ * committed; an empty one is the default
+ */
+export function committedText(text: string, edited: boolean): string | null {
+  if (!edited) return null;
+  return isDefaultText(text) ? '' : text;
+}
+
+/** Query on HTML: a CSS selector unless the text is XPath (task 129) */
+function cssOnHtml(text: string): boolean {
+  return !htmlIsXPath(text);
+}
+
+/** A Query's error that a stored `$` on XML or HTML gives: *Reset expression* fixes it */
+export function isJsonRootError(key: string | undefined): boolean {
+  return !!key && /(^|\.)xpathJsonPathRoot$/.test(key);
 }
 
 /** A text that means the default: empty, or white space only (task 127) */
@@ -83,7 +107,8 @@ export function resetQuery(nodeId: string): void {
 }
 
 /** The root of a record, in its format's query language: XPath's `/` on XML, JSONPath's `$` */
-export function queryRoot(format: number): string {
+export function queryRoot(format: number | null): string {
+  if (format === null) return '';
   return format === FORMAT.xml || format === FORMAT.html ? '/' : '$';
 }
 
@@ -102,6 +127,10 @@ export function QueryField({ nodeId, value: param, wiredText, active }: QueryFie
   const wired = wiredText !== null;
   const [text, setText] = useState(param);
   const [focused, setFocused] = useState(false);
+  // The user changed the text (typed, an example, a completion) since the field was last given
+  // it (129 fix 1): until then the field follows the value, focused or not, and commits nothing
+  const [edited, setEdited] = useState(false);
+  const escapingRef = useRef(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const mirrorRef = useRef<HTMLDivElement>(null);
   const check = usePathCheck(nodeId, PARAM);
@@ -120,16 +149,29 @@ export function QueryField({ nodeId, value: param, wiredText, active }: QueryFie
     () => (inNode ? { node: inNode, port: inPort } : null),
     [inNode, inPort]
   );
-  const format = useRecord(inputEnd).trailer?.format ?? FORMAT.json;
+  // null until the trailer comes (129 fix 1): the field then shows no root, not JSON's
+  const knownFormat = useRecord(inputEnd).trailer?.format ?? null;
+  const format = knownFormat ?? FORMAT.json;
   // The expression shown: the default ('') is the root of the record wired in (task 125 fix 1), so
   // it follows a rewire; one the user wrote stays as written
-  const value = queryShown(param, format);
+  const value = queryShown(param, knownFormat);
 
-  // The value changed from outside (another sheet, a query made from the tree): the field follows
-  // while it isn't being typed in
+  // The value changed from outside (another sheet, a query made from the tree, the format known):
+  // the field follows unless the user is changing it (129 fix 1: *Query…* focuses the field before
+  // the record's format is known, and the root it shows then follows the format)
   useEffect(() => {
-    if (!focused) setText(value);
-  }, [value, focused]);
+    if (focused && edited) return;
+    setText(value);
+    const el = inputRef.current;
+    // A field focused with its text selected (*Query…*) keeps it selected
+    if (el && focused && el.selectionStart === 0 && el.selectionEnd === el.value.length) {
+      requestAnimationFrame(() => el.select());
+    }
+  }, [value, focused, edited]);
+  const edit = (next: string) => {
+    setText(next);
+    setEdited(true);
+  };
 
   // The draft: checked by the engine while it differs from the value
   useEffect(() => {
@@ -144,29 +186,42 @@ export function QueryField({ nodeId, value: param, wiredText, active }: QueryFie
             ? 'xpath'
             : 'css'
           : 'jsonpath';
-    // An empty text is the default, never checked (task 127)
-    if (text !== value && !wired && !isDefaultText(text)) {
+    // An empty text is the default, never checked (task 127); a text the user didn't change isn't
+    // theirs to check (129 fix 1)
+    if (edited && text !== value && !wired && !isDefaultText(text)) {
       d.setDraft(nodeId, { pin: PARAM, text, language });
     } else if (d.drafts[nodeId]) d.setDraft(nodeId, null);
-  }, [text, value, nodeId, wired, format]);
+  }, [text, value, nodeId, wired, format, edited]);
   useEffect(() => () => usePinDrafts.getState().setDraft(nodeId, null), [nodeId]);
 
   // An empty field is the default (task 127): the parameter '' a moment after the last key
   useEffect(() => {
-    if (wired || !isDefaultText(text) || param === '') return;
+    if (wired || committedText(text, edited) !== '' || param === '') return;
     const timer = setTimeout(() => resetQuery(nodeId), COMMIT_MS);
     return () => clearTimeout(timer);
-  }, [text, param, nodeId, wired]);
+  }, [text, edited, param, nodeId, wired]);
 
   // A valid text becomes the parameter a moment after the last key
+  const validDraft = check.state === 'valid' && check.text === text && text !== value;
   useEffect(() => {
-    if (check.state !== 'valid' || check.text !== text || text === value) return;
+    if (!edited || !validDraft) return;
     const timer = setTimeout(
       () => useSheetStore.getState().setParam(nodeId, PARAM, text),
       COMMIT_MS
     );
     return () => clearTimeout(timer);
-  }, [check, text, value, nodeId]);
+  }, [validDraft, edited, text, nodeId]);
+
+  /** Enter or a blur: what the user changed becomes the parameter now (nothing they didn't) */
+  const commitNow = () => {
+    const c = committedText(text, edited);
+    if (wired || c === null) return;
+    if (c === '') {
+      if (param !== '') resetQuery(nodeId);
+    } else if (validDraft) {
+      useSheetStore.getState().setParam(nodeId, PARAM, text);
+    }
+  };
 
   // Focused from outside, its text selected (task 121 part 3)
   const request = useQueryFieldFocus(s => (s.request?.node === nodeId ? s.request.seq : null));
@@ -176,6 +231,8 @@ export function QueryField({ nodeId, value: param, wiredText, active }: QueryFie
     const frame = requestAnimationFrame(() => {
       const el = inputRef.current;
       if (!el) return;
+      // The text it was given, the field's again: it follows the value until changed
+      setEdited(false);
       el.focus({ preventScroll: true });
       el.select();
       // Taken: a field drawn again later (another sheet shown) doesn't take the focus
@@ -185,9 +242,22 @@ export function QueryField({ nodeId, value: param, wiredText, active }: QueryFie
   }, [request]);
 
   const invalid =
-    check.state === 'invalid' && check.text === text && text !== value && !isDefaultText(text);
+    edited &&
+    check.state === 'invalid' &&
+    check.text === text &&
+    text !== value &&
+    !isDefaultText(text);
   const at = invalid ? Math.max(0, check.position - 1) : -1;
   const message = invalid ? errorText({ key: check.key, values: check.values }) : null;
+  // A stored `$` on XML or HTML (written before 129 fix 1, or typed and kept): the count's error,
+  // with the way back to the root (*Reset expression*)
+  const storedJsonRoot =
+    !wired &&
+    param !== '' &&
+    active &&
+    count.state === 'error' &&
+    isJsonRootError(count.error.key) &&
+    !invalid;
 
   // The mirror under the input scrolls with it, so the underline stays under its character
   const syncScroll = useCallback(() => {
@@ -203,11 +273,12 @@ export function QueryField({ nodeId, value: param, wiredText, active }: QueryFie
     input: inputRef,
     enabled: focused && !wired,
     xml: format === FORMAT.xml || format === FORMAT.html,
-    css: format === FORMAT.html && !htmlIsXPath(text),
+    // Per text (129 fix 1): the language of the text just typed, not of the one before it
+    css: format === FORMAT.html ? cssOnHtml : false,
   });
 
   const setFromOutside = (next: string, caret?: number) => {
-    setText(next);
+    edit(next);
     const el = inputRef.current;
     if (!el) return;
     el.focus({ preventScroll: true });
@@ -222,7 +293,9 @@ export function QueryField({ nodeId, value: param, wiredText, active }: QueryFie
   const shown = wired ? (wiredText ?? '') : text;
 
   let countLine: React.ReactNode = null;
-  if (active && count.state === 'error' && !invalid) {
+  if (storedJsonRoot) {
+    // Said under the field, with the button (below)
+  } else if (active && count.state === 'error' && !invalid) {
     countLine = (
       <span className={styles.countError} data-bm-query-count="error">
         {errorText(count.error)}
@@ -290,23 +363,26 @@ export function QueryField({ nodeId, value: param, wiredText, active }: QueryFie
             aria-invalid={invalid}
             aria-autocomplete="list"
             aria-expanded={completion.open}
-            placeholder={queryRoot(format)}
+            // The root, or while the record's format isn't known yet, words for it (129 fix 1)
+            placeholder={
+              knownFormat === null
+                ? t('tools.bitsmixer.nodes.query.rootPending')
+                : queryRoot(knownFormat)
+            }
             data-bm-query-input={nodeId}
             onMouseDown={e => e.stopPropagation()}
             onFocus={() => setFocused(true)}
             onBlur={() => {
               setFocused(false);
-              // An empty field is the default, at once, and shows it (task 127)
-              if (isDefaultText(text) && !wired) {
-                if (param !== '') resetQuery(nodeId);
-                setText(queryRoot(format));
-              }
+              // What the user changed is the parameter now (an empty field the default, task 127);
+              // the field then shows the value again: the root for the default. Not after Escape
+              if (!escapingRef.current) commitNow();
+              setEdited(false);
               completion.close();
-              // A refused text stays, red, until it's fixed or Escape puts the value back
             }}
             onScroll={syncScroll}
             onChange={e => {
-              setText(e.target.value);
+              edit(e.target.value);
               completion.typed(e.target.value, e.target.selectionStart ?? e.target.value.length);
             }}
             onKeyDown={e => {
@@ -314,15 +390,16 @@ export function QueryField({ nodeId, value: param, wiredText, active }: QueryFie
               if (completion.onKeyDown(e, (next, caret) => setFromOutside(next, caret))) return;
               if (e.key === 'Escape') {
                 e.preventDefault();
+                // The value back (the field follows it again); the blur that follows commits
+                // nothing (its handler still sees the text Escape dropped)
+                escapingRef.current = true;
+                setEdited(false);
                 setText(value);
                 inputRef.current?.blur();
+                escapingRef.current = false;
               } else if (e.key === 'Enter') {
                 e.preventDefault();
-                if (isDefaultText(text)) {
-                  if (param !== '') resetQuery(nodeId);
-                } else if (check.state === 'valid' && check.text === text && text !== value) {
-                  useSheetStore.getState().setParam(nodeId, PARAM, text);
-                }
+                commitNow();
                 inputRef.current?.blur();
               }
             }}
@@ -334,6 +411,20 @@ export function QueryField({ nodeId, value: param, wiredText, active }: QueryFie
       {invalid && (
         <div className={styles.status} data-bm-query-status>
           {message}
+        </div>
+      )}
+      {storedJsonRoot && count.state === 'error' && (
+        <div className={styles.status} data-bm-query-status="json-root">
+          {errorText(count.error)}. {t('tools.bitsmixer.nodes.query.jsonRootFix')}{' '}
+          <button
+            type="button"
+            className={styles.statusAction}
+            data-bm-query-reset
+            onMouseDown={e => e.stopPropagation()}
+            onClick={() => resetQuery(nodeId)}
+          >
+            {t('tools.bitsmixer.nodes.query.jsonRootReset')}
+          </button>
         </div>
       )}
       <QueryCompletion
