@@ -42,6 +42,7 @@ export const CATEGORY_ORDER: readonly OpCategory[] = [
   'analyse',
   'parse',
   'bridge',
+  'list',
   'generate',
 ];
 
@@ -156,8 +157,29 @@ export function errorText(error: BmErrorInfo, opId?: string): string {
       values.name = opText(spec.id, `ports.${name}.label`);
     }
   }
+  // Lists (task 131): an op named by its id reads as its title; two lists' ports as their labels
+  if (typeof values.op === 'string' && specOf(values.op)) values.op = opTitle(values.op);
+  if (spec) {
+    for (const k of ['a', 'b'] as const) {
+      const port = values[k];
+      if (typeof port === 'string' && [...spec.inputs, ...spec.params].some(p => p.id === port)) {
+        values[k] = spec.params.some(p => p.id === port)
+          ? opText(spec.id, `params.${port}.label`)
+          : opText(spec.id, `ports.${port}.label`);
+      }
+    }
+  }
   const key = errorKey(error.key);
-  return i18n.exists(key) ? i18n.t(key, values) : error.key;
+  const text = i18n.exists(key) ? i18n.t(key, values) : error.key;
+  // An item's error in a run per item, or a match's in Values (task 131): "Item 7 of 12: ..."
+  if (values.item !== undefined && values.items !== undefined) {
+    return i18n.t('tools.bitsmixer.list.itemError', {
+      item: Number(values.item).toLocaleString('en-US'),
+      items: Number(values.items).toLocaleString('en-US'),
+      text,
+    });
+  }
+  return text;
 }
 
 /** What kind of error a key is, for the status icon (bitsmixer-nodes.md 4.4) */

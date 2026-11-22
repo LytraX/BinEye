@@ -8,6 +8,8 @@
  * A view, not a field (the user's first use, 2026-11-19: a hex monitor was taken for an input):
  * a dark header with light text and an eye, no text field anywhere, the bytes on a darker ground.
  */
+import { isList } from '@shared/bitsmixer/list-types';
+import { ListStepper, useListView } from '@/bitsmixer/features/lists/list-stepper';
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LuArrowDownToLine, LuArrowUpToLine, LuLocateFixed } from 'react-icons/lu';
@@ -16,7 +18,7 @@ import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
 import type { TranslationKey } from '@i18n';
-import { errorText } from '@/bitsmixer/engine/ops';
+import { errorText, specOf } from '@/bitsmixer/engine/ops';
 import { HexView, rowsFor } from '@/bitsmixer/features/hex/hex-view';
 import {
   clampFirstRow,
@@ -27,7 +29,7 @@ import {
 import { useHexWindows } from '@/bitsmixer/features/hex/use-hex-windows';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import { missingInput, portOf } from '@/bitsmixer/stores/ports';
+import { missingInput, outputTypeOf, portOf } from '@/bitsmixer/stores/ports';
 import { engineEndOf } from '@/bitsmixer/engine/graph-glue';
 import { useHighlight } from '@/bitsmixer/stores/highlight';
 import {
@@ -62,6 +64,13 @@ function HexMonitorComponent(props: BmNodeProps<HexMonitorModel>) {
     const e = s.edges.find(x => x.to.node === node.id && x.to.port === MONITOR_IN);
     return e ? engineEndOf(s, e.from).node : null;
   });
+  // A list (task 131): one item at a time, the stepper in the bar. Its port in the engine (Query's
+  // Values isn't its first output)
+  const listPort = useSheetStore(s => {
+    const e = s.edges.find(x => x.to.node === node.id && x.to.port === MONITOR_IN);
+    if (!e || !isList(outputTypeOf(s, e.from))) return null;
+    return engineEndOf(s, e.from).port;
+  });
   const sourceResult = useEngineStore(s => (engineSource ? s.results[engineSource] : undefined));
   const sourceCancelled = useEngineStore(s =>
     engineSource ? s.cancelled[engineSource] === true : false
@@ -89,7 +98,21 @@ function HexMonitorComponent(props: BmNodeProps<HexMonitorModel>) {
   const { openEditPopper, closeEditPopper } = useEditPopper();
   const [hovered, setHovered] = useState<number | null>(null);
   const view = useMemo(() => ({ firstRow, rows }), [firstRow, rows]);
-  const windows = useHexWindows(noInput || isRecord ? null : engineSource, view);
+  const firstPort = useSheetStore(s => {
+    const n = engineSource ? s.nodes.find(x => x.id === engineSource) : undefined;
+    return n?.kind === 'op' ? specOf(n.op)?.outputs[0]?.id : undefined;
+  });
+  const isListValue = listPort !== null;
+  const listView = useListView(
+    engineSource,
+    listPort && listPort !== firstPort ? listPort : undefined,
+    isListValue && !noInput
+  );
+  const windows = useHexWindows(
+    noInput || isRecord || (isListValue && !listView.slice) ? null : engineSource,
+    view,
+    isListValue ? listView.slice : null
+  );
   const bytes = windows.shownExtent;
   const totalRows = rowCount(bytes);
   const shownFirst = clampFirstRow(firstRow, rows, totalRows);
@@ -122,13 +145,17 @@ function HexMonitorComponent(props: BmNodeProps<HexMonitorModel>) {
   );
 
   // A Tree monitor's selected row on this value (task 120): marked, and scrolled to when it's
-  // off screen
+  // off screen. On a list's item (task 131), in the item's own offsets
   const range = useHighlight(s =>
     engineSource && s.range?.values.includes(engineSource) ? s.range : null
   );
+  const sliceOffset = isListValue ? (listView.slice?.offset ?? 0) : 0;
   const highlight = useMemo(
-    () => (range ? { start: range.offset, end: range.offset + range.length } : null),
-    [range]
+    () =>
+      range
+        ? { start: range.offset - sliceOffset, end: range.offset - sliceOffset + range.length }
+        : null,
+    [range, sliceOffset]
   );
   useEffect(() => {
     if (!range) return;
@@ -210,6 +237,8 @@ function HexMonitorComponent(props: BmNodeProps<HexMonitorModel>) {
   else if (noInput) empty = t('tools.bitsmixer.strip.noInput');
   else if (sourceCancelled) empty = t('tools.bitsmixer.strip.cancelled');
   else if (windows.error) empty = errorText(windows.error);
+  else if (isListValue && listView.list.state === 'error') empty = errorText(listView.list.error);
+  else if (isListValue && listView.info?.count === 0) empty = t('tools.bitsmixer.list.noItems');
   else if (!sourceResult && (isRecord || bytes === 0))
     empty = t('tools.bitsmixer.nodes.hex.loading');
   else if (sourceResult?.error) empty = t('tools.bitsmixer.strip.upstream', { node: sourceTitle });
@@ -242,6 +271,7 @@ function HexMonitorComponent(props: BmNodeProps<HexMonitorModel>) {
             </span>
           )}
           {/* A record shows no bytes (task 124 fix 1), so the tools for bytes are hidden (task 125) */}
+          {isListValue && <ListStepper view={listView} />}
           <span className={styles.monitorTools} hidden={isRecord}>
             <button
               ref={goToRef}

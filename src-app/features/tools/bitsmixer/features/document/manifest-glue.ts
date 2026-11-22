@@ -216,7 +216,8 @@ export function nodeToDoc(n: BmUiNode): NodeDoc {
         id: n.id,
         type: 'monitor',
         monitorType: 'tree',
-        kindVersion: 1,
+        // A list pin (task 131) is version 2: a build before lists keeps the node whole, opaque
+        kindVersion: n.pins.some(p => p.type.startsWith('list<')) ? 2 : 1,
         x: n.x,
         y: n.y,
         width: n.width,

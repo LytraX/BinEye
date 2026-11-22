@@ -131,20 +131,26 @@ export const TreePinSchema = looseObject({
     literal('bool'),
     literal('record'),
     literal('bytes'),
+    // An array's items as a list (task 131): only in a Tree monitor of kindVersion 2
+    literal('list<text>'),
+    literal('list<number>'),
+    literal('list<bool>'),
+    literal('list<bytes>'),
   ]),
   /** Several matches give the first (absent: they give no value) */
   first: optional(boolean()),
 });
 
 /**
- * The Tree monitor (task 120): its size and its pins, in their order. `kindVersion` 1; a build
- * that reads another version keeps the node as an opaque frame, saying it's from a newer BinEye
+ * The Tree monitor (task 120): its size and its pins, in their order. `kindVersion` 1; 2 when a pin
+ * has a list type (task 131), so a build before lists keeps the node as an opaque frame, as any
+ * build keeps a version it doesn't read, saying it's from a newer BinEye
  */
 export const TreeMonitorNodeSchema = looseObject({
   id: Id,
   type: literal('monitor'),
   monitorType: literal('tree'),
-  kindVersion: literal(1),
+  kindVersion: union([literal(1), literal(2)]),
   x: number(),
   y: number(),
   width: number(),
@@ -189,7 +195,8 @@ export function nodeSchemaOf(node: Record<string, unknown>) {
       if (node.monitorType === 'hex') return HexMonitorNodeSchema;
       if (node.monitorType === 'text') return TextMonitorNodeSchema;
       // A Tree monitor of another kindVersion is a newer BinEye's: opaque, kept as it is
-      if (node.monitorType === 'tree') return node.kindVersion === 1 ? TreeMonitorNodeSchema : null;
+      if (node.monitorType === 'tree')
+        return node.kindVersion === 1 || node.kindVersion === 2 ? TreeMonitorNodeSchema : null;
       return null;
     default:
       return null;

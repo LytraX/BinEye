@@ -115,8 +115,20 @@ export interface TextMonitorNode {
   extra?: Record<string, unknown>;
 }
 
-/** What a pin's port gives (task 120): fixed when it's made, changed by its chip */
-export type PinType = 'text' | 'number' | 'bool' | 'record' | 'bytes';
+/**
+ * What a pin's port gives (task 120): fixed when it's made, changed by its chip. A list type (task
+ * 131) on an array: its items, each of the item type (the engine's `parse.path.list`)
+ */
+export type PinType =
+  | 'text'
+  | 'number'
+  | 'bool'
+  | 'record'
+  | 'bytes'
+  | 'list<text>'
+  | 'list<number>'
+  | 'list<bool>'
+  | 'list<bytes>';
 
 /**
  * A Tree monitor's pin (task 120; UI.md, "Pins"): a JSONPath into the record, given out on a port

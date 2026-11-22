@@ -123,6 +123,8 @@ export interface StatusState {
   draft?: ParamDraft;
   /** For repeat, and for running and the pass limit on a repeating node: its passes (task 123) */
   repeat?: BmRepeatFacts;
+  /** For running on a node run per item (task 131): `done` and `total` are items */
+  items?: boolean;
 }
 
 /** Every state that holds for the node, in priority order */
@@ -144,10 +146,13 @@ export function statusStates(f: StatusFacts): StatusState[] {
       : (f.result?.repeat ?? s?.repeat)
     : undefined;
   if (running) {
+    // Run per item (task 131): its progress is items ("3,412 of 10,000 items")
+    const lift = s.lift;
     states.push({
       kind: 'running',
-      done: s.done ?? 0,
-      total: s.total ?? 0,
+      done: lift ? lift.done : (s.done ?? 0),
+      total: lift ? lift.items : (s.total ?? 0),
+      ...(lift ? { items: true } : {}),
       ...(repeat ? { repeat } : {}),
     });
   }

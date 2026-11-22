@@ -27,7 +27,8 @@
 import type { BmEdit, BmGraph, BmInputValue, BmNode, BmWire } from '@shared/bitsmixer/client/types';
 import { encodingOf } from '@shared/bitsmixer/encodings/encodings';
 import { specOf } from './ops';
-import { portOf } from '@/bitsmixer/stores/ports';
+import { flowOf, outputTypeOf } from '@/bitsmixer/stores/ports';
+import { isList, itemOf } from '@shared/bitsmixer/list-types';
 import { passingPair } from '@/bitsmixer/stores/bypass';
 import { engineRepeat } from '@/bitsmixer/stores/repeat';
 import { MONITOR_IN } from '@/bitsmixer/stores/types';
@@ -39,6 +40,7 @@ import {
   pinNodeId,
   queryProbeId,
   usePinDrafts,
+  textItemId,
   type CopyProbe,
   type PinDraft,
 } from '@/bitsmixer/stores/pin-drafts';
@@ -53,7 +55,8 @@ export function projectGraph(
   drafts: Record<string, PinDraft> = usePinDrafts.getState().drafts,
   probes: Record<string, CopyProbe> = usePinDrafts.getState().probes,
   queries: Record<string, readonly string[]> = usePinDrafts.getState().queries,
-  completes: Record<string, string> = usePinDrafts.getState().completes
+  completes: Record<string, string> = usePinDrafts.getState().completes,
+  steps: Record<string, number> = usePinDrafts.getState().steps
 ): BmGraph {
   const nodes: Record<string, BmNode> = {};
   for (const n of sheet.nodes) {
@@ -96,14 +99,20 @@ export function projectGraph(
       done.add(t.id);
       more = true;
       for (const pin of t.pins) {
-        const op = `parse.path.${pin.type}`;
+        // A list pin (task 131): the array's items, `parse.path.list` with the item type
+        const item = itemOf(pin.type);
+        const op = item ? 'parse.path.list' : `parse.path.${pin.type}`;
         const spec = specOf(op);
         const id = pinNodeId(t.id, pin.id);
         nodes[id] = {
           type: 'op',
           op,
           ...(spec ? { opVersion: spec.version } : {}),
-          params: { path: pin.path, ...(pin.first ? { first: true } : {}) },
+          params: {
+            path: pin.path,
+            ...(pin.first ? { first: true } : {}),
+            ...(item ? { itemType: item } : {}),
+          },
         };
         wires.push({ from, to: `${id}.in` });
       }
@@ -148,7 +157,15 @@ export function projectGraph(
   }
   for (const e of sheet.edges) {
     const from = endOf(e.from);
-    if (from && nodes[e.to.node]) wires.push({ from, to: `${e.to.node}.${e.to.port}` });
+    if (!from || !nodes[e.to.node]) continue;
+    // A list wire whose type no longer holds (an item type changed upstream, a list reaching an
+    // op that would give a list per item, task 131): not the engine's, so what it feeds waits as
+    // for an unplugged input. Any other mismatch is the engine's to refuse, as before
+    const ty = flowOf(sheet, e.to.node).typing;
+    if (ty && !ty.ok && isList(outputTypeOf(sheet, e.from))) {
+      if (ty.error !== 'types' || ty.port === e.to.port) continue;
+    }
+    wires.push({ from, to: `${e.to.node}.${e.to.port}` });
   }
   // A Query field completing (task 121): the prefix's query, from the Query's own record
   for (const [query, expression] of Object.entries(completes)) {
@@ -173,10 +190,25 @@ export function projectGraph(
     const fromNode = e && sheet.nodes.find(x => x.id === e.from.node);
     const from = e ? endOf(e.from) : null;
     if (!e || !fromNode || !from) continue;
-    const type = portOf(fromNode, e.from.port)?.type;
+    let type = outputTypeOf(sheet, e.from);
     // A record isn't text: the view draws none, and the index (bytes in) would be refused (task
     // 124 fix 1)
     if (type === 'record') continue;
+    let indexed = from;
+    const item = itemOf(type);
+    if (item) {
+      // A list (task 131): the view shows one item, a hidden Item at on the list, and indexes it
+      const spec = specOf('list.shape.item-at');
+      nodes[textItemId(n.id)] = {
+        type: 'op',
+        op: 'list.shape.item-at',
+        ...(spec ? { opVersion: spec.version } : {}),
+        params: { index: steps[n.id] ?? 0 },
+      };
+      wires.push({ from, to: `${textItemId(n.id)}.in` });
+      indexed = `${textItemId(n.id)}.out`;
+      type = item;
+    }
     const text = type === 'text';
     const op = text ? 'text.lines.index' : 'bytes.lines.index';
     const spec = specOf(op);
@@ -187,7 +219,7 @@ export function projectGraph(
       ...(spec ? { opVersion: spec.version } : {}),
       params: { unit: lineUnit(text ? 'utf-8' : n.encoding) },
     };
-    wires.push({ from, to: `${id}.in` });
+    wires.push({ from: indexed, to: `${id}.in` });
   }
   wires.sort((a, b) => (a.to < b.to ? -1 : a.to > b.to ? 1 : 0));
   return { nodes, wires };

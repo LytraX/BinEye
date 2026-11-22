@@ -25,7 +25,7 @@ import { runtime } from '@/bitsmixer/engine/runtime';
 import { inRun, useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useParamDrafts } from '@/bitsmixer/stores/param-drafts';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import { missingInput } from '@/bitsmixer/stores/ports';
+import { liftedPorts, missingInput } from '@/bitsmixer/stores/ports';
 import { passingPair } from '@/bitsmixer/stores/bypass';
 import { REPEAT_MAX_LIMIT, REPEAT_SIZE_LIMIT, repeating } from '@/bitsmixer/stores/repeat';
 import type { BmRepeatFacts } from '@shared/bitsmixer/client/types';
@@ -227,6 +227,13 @@ export function stateLine(
           : t('tools.bitsmixer.repeat.running', { node: title, pass });
       }
       if (!(total > 0)) return t('tools.bitsmixer.status.runningUnknown', { node: title });
+      // Run per item (task 131): "3,412 of 10,000 items"
+      if (state.items) {
+        return `${title}: ${t('tools.bitsmixer.list.progress' as TranslationKey, {
+          done: done.toLocaleString('en-US'),
+          items: total.toLocaleString('en-US'),
+        })}`;
+      }
       const left = secondsLeft(done, total, elapsedMs);
       const values = { node: title, done: formatSize(done), total: formatSize(total) };
       return left === null
@@ -348,6 +355,8 @@ function NodeStatusComponent({ nodeId, opId, title }: NodeStatusProps) {
   });
   const status = useEngineStore(s => s.status[nodeId]);
   const result = useEngineStore(s => s.results[nodeId]);
+  // Run per item (task 131): the ports that get a list, for the each badge
+  const lifted = useSheetStore(s => liftedPorts(s, nodeId).join(','));
   // While it runs the status's facts (the pass under way), else the value's (statusStates' rule)
   const facts = mode
     ? status?.state === 'running'
@@ -355,7 +364,7 @@ function NodeStatusComponent({ nodeId, opId, title }: NodeStatusProps) {
       : (result?.repeat ?? status?.repeat)
     : undefined;
 
-  if (!icon && !mode) return null;
+  if (!icon && !mode && !lifted) return null;
   const label = t('tools.bitsmixer.status.label');
 
   // Keep the header's drag from starting on the icon
@@ -384,6 +393,41 @@ function NodeStatusComponent({ nodeId, opId, title }: NodeStatusProps) {
         ? t('tools.bitsmixer.repeat.badgeIdle')
         : t('tools.bitsmixer.repeat.badge', { count })}
       <HoverHint hint={() => t('tools.bitsmixer.repeat.badgeHint')} />
+    </span>
+  ) : null;
+
+  // The each badge (task 131; bitsmixer-lists.md 2.4): "each · 12", the rule on hover
+  const lift =
+    status?.state === 'running' ? (status.lift ?? result?.lift) : (result?.lift ?? status?.lift);
+  const eachBadge = lifted ? (
+    <span
+      className={cc([styles.badge, styles.eachBadge])}
+      data-bm-each-badge={nodeId}
+      data-export="skip"
+      onMouseDown={stop}
+    >
+      {lift && lift.items > 0
+        ? t('tools.bitsmixer.list.eachCount', { n: lift.items.toLocaleString('en-US') })
+        : t('tools.bitsmixer.list.each')}
+      <HoverHint
+        hint={() =>
+          t('tools.bitsmixer.list.eachHint', {
+            ports: lifted
+              .split(',')
+              .map(p =>
+                opId
+                  ? opText(
+                      opId,
+                      specOf(opId)?.params.some(q => q.id === p)
+                        ? `params.${p}.label`
+                        : `ports.${p}.label`
+                    )
+                  : p
+              )
+              .join(', '),
+          })
+        }
+      />
     </span>
   ) : null;
 
@@ -419,6 +463,7 @@ function NodeStatusComponent({ nodeId, opId, title }: NodeStatusProps) {
     );
     return (
       <>
+        {eachBadge}
         {badge}
         {ring}
       </>
@@ -431,6 +476,7 @@ function NodeStatusComponent({ nodeId, opId, title }: NodeStatusProps) {
 
   return (
     <>
+      {eachBadge}
       {badge}
       {icon && (
         <span

@@ -222,3 +222,51 @@ export function insertParseJson(
   }
   return id;
 }
+
+/** Text to number (task 131), put between a text wire and a number port it's dropped on */
+export const TEXT_TO_NUMBER = 'bridge.text.to-number';
+
+/**
+ * Text (or a list of texts) dropped on a number port (task 131; 1.2's converter, as a node): Text
+ * to number between them, left of the target, its mark and separator shown to be chosen. The new
+ * node's id, or null when the wires can't be made
+ */
+export function insertTextToNumber(
+  engine: Pick<NodeCanvasEngine, 'getNodeRect' | 'getContainerRect' | 'getViewport'>,
+  from: PortRef,
+  to: PortRef
+): string | null {
+  const store = useSheetStore.getState();
+  const target = store.nodes.find(n => n.id === to.node);
+  if (!target) return null;
+  const rectOf = (id: string) => {
+    const n = useSheetStore.getState().nodes.find(x => x.id === id);
+    return engine.getNodeRect(id) ?? (n ? { x: n.x, y: n.y, ...estimatedSize(n) } : null);
+  };
+  const size = estimatedSize({ kind: 'op', op: TEXT_TO_NUMBER });
+  const targetRect = rectOf(to.node) ?? { x: target.x, y: target.y, width: 0, height: 0 };
+  const existing = store.nodes.flatMap(n => rectOf(n.id) ?? []);
+  const rect = engine.getContainerRect();
+  const { x, y, zoom } = engine.getViewport();
+  const within = rect
+    ? {
+        left: -x / zoom,
+        top: -y / zoom,
+        right: (rect.width - x) / zoom,
+        bottom: (rect.height - y) / zoom,
+      }
+    : undefined;
+  const at = findFreeNear(
+    size,
+    existing,
+    { x: Math.round(targetRect.x - size.width - GAP), y: Math.round(targetRect.y) },
+    { within }
+  );
+  const id = store.addNode({ kind: 'op', op: TEXT_TO_NUMBER }, at);
+  const s = useSheetStore.getState();
+  if (!s.connect(from, { node: id, port: 'in' }) || !s.connect({ node: id, port: 'out' }, to)) {
+    s.removeNode(id);
+    return null;
+  }
+  return id;
+}

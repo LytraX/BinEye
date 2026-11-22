@@ -35,7 +35,7 @@ import { missingInput } from '@/bitsmixer/stores/ports';
 import { engineClient } from './engine-client';
 import { GraphSync } from './graph-sync';
 import { isHiddenNode, isPinNode, projectGraph } from './graph-glue';
-import { pinNodeId, usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
+import { pinNodeId, textItemId, usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
 import { valueKeys } from './value-keys';
 
 /** The window a result strip reads (bitsmixer-nodes.md 4.1) */
@@ -117,6 +117,8 @@ class Runtime {
       const kept = new Set(state.nodes.map(n => n.id));
       for (const n of state.nodes) {
         if (n.kind === 'monitor.tree') for (const p of n.pins) kept.add(pinNodeId(n.id, p.id));
+        // A Text view's item of a list (task 131)
+        if (n.kind === 'monitor.text') kept.add(textItemId(n.id));
       }
       useEngineStore.getState().prune(kept);
       changed();
@@ -126,12 +128,15 @@ class Runtime {
     let probes = usePinDrafts.getState().probes;
     let queries = usePinDrafts.getState().queries;
     let completes = usePinDrafts.getState().completes;
+    // A Text view's item of a list (task 131)
+    let steps = usePinDrafts.getState().steps;
     usePinDrafts.subscribe(state => {
       if (
         state.drafts === drafts &&
         state.probes === probes &&
         state.queries === queries &&
-        state.completes === completes
+        state.completes === completes &&
+        state.steps === steps
       ) {
         return;
       }
@@ -139,6 +144,7 @@ class Runtime {
       probes = state.probes;
       queries = state.queries;
       completes = state.completes;
+      steps = state.steps;
       changed();
     });
     let sources = useSourceStore.getState().sources;
@@ -262,8 +268,9 @@ class Runtime {
     if (!client || useEngineStore.getState().cancelled[id]) return;
     if (!this.sync?.engineGraph?.nodes[id]) return;
     // A hidden node (a text monitor's line index) has no strip: its monitor asks what it needs.
-    // A pin's has one (task 120): its row shows it, and downstream waits on it
-    if (isHiddenNode(id) && !isPinNode(id)) return;
+    // A pin's has one (task 120): its row shows it, and downstream waits on it. So does a Text
+    // view's item of a list (task 131): the view learns the item's size from it
+    if (isHiddenNode(id) && !isPinNode(id) && !id.endsWith('~item')) return;
     // An input without a value: the strip says so, and nothing is asked (the engine would give
     // an empty value)
     if (missingInput(currentSheet(), id) !== null) {
@@ -297,6 +304,7 @@ class Runtime {
           state: w.state,
           cut: w.cut,
           ...(w.repeat ? { repeat: w.repeat } : {}),
+          ...(w.lift ? { lift: w.lift } : {}),
           // The same key and content as the strip shown: setResult keeps that one (task 125 fix 2)
           ...(key !== undefined ? { key } : {}),
         });

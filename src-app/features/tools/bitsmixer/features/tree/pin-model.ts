@@ -10,6 +10,7 @@
  * - several: a filter finds more than one, and the pin doesn't take the first;
  * - pending: the engine hasn't answered yet.
  */
+import { numberValueText, readNumber } from '@shared/bitsmixer/number-value';
 import {
   friendlyPath,
   isContainer,
@@ -83,26 +84,16 @@ export function typeOfKind(kind: ItemKind): PinType {
  * then the width's bytes, little-endian
  */
 export function numberText(b: Uint8Array): string | null {
-  if (b.byteLength < 4) return null;
-  const width = b[2] | (b[3] << 8);
-  if (b.byteLength < 4 + width / 8) return null;
-  const body = b.subarray(4, 4 + width / 8);
-  if (b[0] === 1) {
-    if (width !== 64) return null;
-    return String(new DataView(body.buffer, body.byteOffset, 8).getFloat64(0, true));
-  }
-  let v = 0n;
-  for (let i = body.byteLength - 1; i >= 0; i--) v = (v << 8n) | BigInt(body[i]);
-  if (b[1] === 1 && body.byteLength && body[body.byteLength - 1] & 0x80) v -= 1n << BigInt(width);
-  return v.toString();
+  // Through the one reader (task 131): a kind it doesn't know (2, the reserved decimal) is null
+  return numberValueText(b);
 }
 
 /** The width a number value has, for its chip ("u8", "i32", "binary64") */
 export function numberWidth(b: Uint8Array): string | null {
-  if (b.byteLength < 4) return null;
-  const width = b[2] | (b[3] << 8);
-  if (b[0] === 1) return 'binary64';
-  return `${b[1] === 1 ? 'i' : 'u'}${width}`;
+  const n = readNumber(b);
+  if (!n || n.kind === 'unknownKind') return null;
+  if (n.kind === 'float') return 'binary64';
+  return `${n.signed ? 'i' : 'u'}${n.width}`;
 }
 
 const utf8 = new TextDecoder();
@@ -128,6 +119,9 @@ export function pinPreview(type: PinType, result: StripResult | undefined): stri
       const t = utf8.decode(head.subarray(0, 48)).replace(/\s+/g, ' ');
       return t + ((result.size ?? 0) > 48 ? '…' : '');
     }
+    default:
+      // A list (task 131): its row reads the list's trailer (pins-section's PinListPreview)
+      return '';
   }
 }
 

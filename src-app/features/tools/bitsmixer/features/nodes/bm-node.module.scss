@@ -457,6 +457,24 @@
   }
 }
 
+// A list in a Hex or Text view (task 131): "‹ 7 / 12 ›", the item shown
+.listStepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+}
+
+.listStepperText {
+  position: relative;
+  min-width: 3.5em;
+  text-align: center;
+  font-size: 0.7rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--joy-palette-neutral-300);
+  white-space: nowrap;
+}
+
 // End while the engine makes the value to its end
 .busyIcon {
   animation: bm-busy 1s ease-in-out infinite alternate;

@@ -5,6 +5,9 @@ import cc from 'classcat';
 import type { PortDescription, PortGlyph, PortSubtype, PortType } from '../geometry/ports';
 import styles from './connection-dot.module.scss';
 
+/** How far a list's second glyph sits behind the first (task 131), in px */
+const STACK_OFFSET = 2.5;
+
 export interface ConnectionDotProps {
   id: string;
   type: PortType;
@@ -13,6 +16,8 @@ export interface ConnectionDotProps {
   glyph?: PortGlyph;
   /** An outline only (a port that may be wired and isn't) */
   hollow?: boolean;
+  /** A list (task 131): a second glyph behind, up and to the right */
+  stacked?: boolean;
   /** Dot center inside the node body, in CSS px (from the engine's measured layout) */
   left: number;
   top: number;
@@ -49,6 +54,7 @@ function ConnectionDotComponent({
   subType,
   glyph,
   hollow = false,
+  stacked = false,
   left,
   top,
   relX,
@@ -150,6 +156,12 @@ function ConnectionDotComponent({
             : hollow || glyph === 'hollowSquare'
               ? { backgroundColor: 'var(--node-background-color)', borderColor: getColor() }
               : { backgroundColor: getColor() }),
+          // The stack's second glyph: an outline of the same shape behind, offset up-right
+          ...(stacked
+            ? {
+                boxShadow: `${STACK_OFFSET}px -${STACK_OFFSET}px 0 -1px var(--node-background-color), ${STACK_OFFSET}px -${STACK_OFFSET}px 0 0 ${getColor()}`,
+              }
+            : {}),
           cursor: spacePressed ? 'grab' : 'crosshair',
         }}
       />

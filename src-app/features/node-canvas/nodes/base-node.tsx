@@ -72,6 +72,7 @@ export function BaseNode({
                 subType={def.subType}
                 glyph={def.glyph}
                 hollow={def.hollow}
+                stacked={def.stacked}
                 left={port.x - layout.bodyX}
                 top={port.y - layout.bodyY}
                 relX={port.relX}

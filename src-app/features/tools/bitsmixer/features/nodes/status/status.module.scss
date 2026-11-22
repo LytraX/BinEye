@@ -306,6 +306,12 @@
   }
 }
 
+// The each badge (task 131): a run per item; it says so on hover, it opens nothing
+.eachBadge {
+  cursor: default;
+  font-weight: 500;
+}
+
 // The repeat's line: its text, then the passes under it
 .repeatLine .lineText {
   white-space: normal;

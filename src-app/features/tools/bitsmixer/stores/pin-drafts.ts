@@ -69,9 +69,24 @@ interface PinDraftsState {
   /** A Query field's completion: the prefix's query, per Query node, while it completes */
   completes: Record<string, string>;
   setComplete(node: string, expression: string | null): void;
+  /**
+   * The item a Text view shows of a list, by the monitor's id (task 131): its hidden Item at
+   * (`textItemId`) gives it, so the view and its line index read one item. Not saved
+   */
+  steps: Record<string, number>;
+  setStep(monitor: string, index: number): void;
+}
+
+/** A Text view's item of a list (task 131): a hidden Item at on the list wired into it */
+export function textItemId(monitor: string): string {
+  return `${monitor}~item`;
 }
 
 export const usePinDrafts = create<PinDraftsState>(set => ({
+  steps: {},
+  setStep(monitor, index) {
+    set(s => (s.steps[monitor] === index ? {} : { steps: { ...s.steps, [monitor]: index } }));
+  },
   drafts: {},
   setDraft(tree, draft) {
     set(s => {

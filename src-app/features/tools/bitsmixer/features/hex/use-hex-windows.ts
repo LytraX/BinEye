@@ -56,7 +56,24 @@ export interface HexWindows {
   epoch: number;
 }
 
-export function useHexWindows(sourceNode: string | null, view: HexView): HexWindows {
+/**
+ * A range of the source's value shown as the whole value (task 131): a list's item, the Hex and
+ * Text views' stepper. Its windows are the range's, offset 0 its first byte; `key` names it, so
+ * another item is another value
+ */
+export interface WindowSlice {
+  /** The source's output port: its first when absent (Query's Values is its third) */
+  port?: string;
+  offset: number;
+  length: number;
+  key: string;
+}
+
+export function useHexWindows(
+  sourceNode: string | null,
+  view: HexView,
+  slice?: WindowSlice | null
+): HexWindows {
   const result = useEngineStore(s => (sourceNode ? s.results[sourceNode] : undefined));
   const cancelled = useEngineStore(s => (sourceNode ? s.cancelled[sourceNode] === true : false));
   const store = useRef(new ShownWindows(KEEP_WINDOWS));
@@ -106,17 +123,29 @@ export function useHexWindows(sourceNode: string | null, view: HexView): HexWind
     setError(null);
     setEpoch(e => e + 1);
     bump();
-  }, [sourceNode, valueKey]);
+  }, [sourceNode, valueKey, slice?.key]);
 
   // What the source's strip knows: its size, or how far its prefix goes, and its error
   useEffect(() => {
+    if (slice) {
+      // An item: its length is its size, known at once
+      setFound(f =>
+        f.size === slice.length && f.extent === slice.length
+          ? f
+          : { size: slice.length, extent: slice.length }
+      );
+      setError(result?.error ?? null);
+      return;
+    }
     setFound(f => {
       const size = f.size ?? result?.size ?? null;
       const extent = Math.max(f.extent, result ? (result.size ?? result.known) : 0);
       return size === f.size && extent === f.extent ? f : { size, extent };
     });
     setError(result?.error ?? null);
-  }, [result]);
+    // slice?.key stands for the slice
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [result, slice?.key]);
 
   const size = found.size;
   const extent = found.size ?? found.extent;
@@ -156,16 +185,30 @@ export function useHexWindows(sourceNode: string | null, view: HexView): HexWind
       for (const i of wanted) {
         if (lru.current.has(i) || pending.current.has(i)) continue;
         const visible = plan.visible.includes(i);
-        const r = client.request(sourceNode, undefined, i * WINDOW_BYTES, WINDOW_BYTES, {
-          priority: visible ? VISIBLE_PRIORITY : AROUND_PRIORITY,
-          pin: visible,
-        });
+        // An item (task 131): the window of its range
+        if (slice && i * WINDOW_BYTES >= slice.length) continue;
+        const r = slice
+          ? client.request(
+              sourceNode,
+              slice.port,
+              slice.offset + i * WINDOW_BYTES,
+              Math.min(WINDOW_BYTES, slice.length - i * WINDOW_BYTES),
+              { priority: visible ? VISIBLE_PRIORITY : AROUND_PRIORITY, pin: visible }
+            )
+          : client.request(sourceNode, undefined, i * WINDOW_BYTES, WINDOW_BYTES, {
+              priority: visible ? VISIBLE_PRIORITY : AROUND_PRIORITY,
+              pin: visible,
+            });
         pending.current.set(i, r);
         r.result.then(
           w => {
             if (pending.current.get(i) !== r) return;
             pending.current.delete(i);
             lru.current.set(i, w.bytes, keep);
+            if (slice) {
+              bump();
+              return;
+            }
             setFound(f => {
               const s = w.size ?? f.size;
               // An empty window (past the value's end) says nothing about how far the value goes:
@@ -219,6 +262,7 @@ export function useHexWindows(sourceNode: string | null, view: HexView): HexWind
 
   const end = useCallback(async (): Promise<number | null> => {
     if (!sourceNode) return null;
+    if (slice) return slice.length;
     if (size !== null) return size;
     const client = await runtime.ensureClient();
     endRequest.current?.cancel();
@@ -249,7 +293,9 @@ export function useHexWindows(sourceNode: string | null, view: HexView): HexWind
         setFindingEnd(false);
       }
     }
-  }, [sourceNode, size]);
+    // slice?.length stands for the slice
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sourceNode, size, slice?.length]);
 
   const window = useCallback((index: number) => store.current.window(index), []);
   const shownWindow = useCallback((index: number) => store.current.shown(index), []);

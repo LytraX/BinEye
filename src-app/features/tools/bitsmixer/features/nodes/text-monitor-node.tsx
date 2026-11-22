@@ -11,6 +11,10 @@
  * - **the bar:** the size and the lines, the encoding, Go to line, Start, End and Copy; the corner
  *   handle resizes the node, as the hex monitor's does.
  */
+import { isList, itemOf } from '@shared/bitsmixer/list-types';
+import { ListStepper } from '@/bitsmixer/features/lists/list-stepper';
+import { useListFacts } from '@/bitsmixer/features/lists/use-list';
+import { textItemId, usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LuArrowDownToLine, LuArrowUpToLine, LuCopy, LuCheck, LuLocateFixed } from 'react-icons/lu';
@@ -24,7 +28,7 @@ import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
 import type { TranslationKey } from '@i18n';
-import { errorText } from '@/bitsmixer/engine/ops';
+import { errorText, specOf } from '@/bitsmixer/engine/ops';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { engineEndOf } from '@/bitsmixer/engine/graph-glue';
 import { useHighlight } from '@/bitsmixer/stores/highlight';
@@ -43,7 +47,7 @@ import {
 import { useLineIndex } from '@/bitsmixer/features/text/use-line-index';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import { missingInput, portOf } from '@/bitsmixer/stores/ports';
+import { missingInput, outputTypeOf, portOf } from '@/bitsmixer/stores/ports';
 import {
   MONITOR_IN,
   TEXT_MONITOR_MIN_SIZE,
@@ -90,10 +94,10 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
     s.edges.find(e => e.to.node === node.id && e.to.port === MONITOR_IN)
   );
   const source = edge?.from.node ?? null;
-  const sourceIsText = useSheetStore(s => {
-    const from = edge ? s.nodes.find(n => n.id === edge.from.node) : undefined;
-    return from && edge ? portOf(from, edge.from.port)?.type === 'text' : false;
-  });
+  // The type the wire carries (task 131: a list's, item by item)
+  const sourceType = useSheetStore(s => (edge ? outputTypeOf(s, edge.from) : 'bytes'));
+  const sourceIsText = (itemOf(sourceType) ?? sourceType) === 'text';
+  const isListValue = isList(sourceType);
   const sourceTitle = useSheetStore(s =>
     source ? nodeTitle(s.nodes.find(n => n.id === source)) : ''
   );
@@ -135,7 +139,35 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
     [anchor.block]
   );
   const active = source !== null && !noInput && !isRecord;
-  const windows = useHexWindows(active ? engineSource : null, view);
+  // A list (task 131): one item at a time, from the hidden Item at the glue puts on it, so the
+  // view and its line index read just that item
+  const listPort = useSheetStore(s => {
+    if (!edge || !isListValue) return undefined;
+    const end = engineEndOf(s, edge.from);
+    const n = s.nodes.find(x => x.id === end.node);
+    const first = n?.kind === 'op' ? specOf(n.op)?.outputs[0]?.id : undefined;
+    return end.port !== first ? end.port : undefined;
+  });
+  const listFacts = useListFacts(
+    engineSource ?? '',
+    listPort,
+    isListValue && active && !!engineSource
+  );
+  const listInfo = listFacts.state === 'value' ? listFacts.facts.info : null;
+  const step = usePinDrafts(s => s.steps[node.id] ?? 0);
+  const listView = useMemo(
+    () => ({
+      info: listInfo,
+      index: listInfo ? Math.min(step, Math.max(0, listInfo.count - 1)) : 0,
+      setIndex: (i: number) => usePinDrafts.getState().setStep(node.id, i),
+    }),
+    [listInfo, step, node.id]
+  );
+  const shownSource = isListValue ? textItemId(node.id) : engineSource;
+  const windows = useHexWindows(
+    active && !(isListValue && listInfo?.count === 0) ? shownSource : null,
+    view
+  );
   const extent = windows.shownExtent;
   const size = windows.shownSize;
   const lastBlock = Math.max(0, Math.ceil(extent / BLOCK) - 1);
@@ -285,13 +317,13 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
         : extent;
     if (to - from > COPY_MAX || to <= from) return;
     const client = await runtime.ensureClient();
-    const w = await client.request(engineSource ?? source, undefined, from, to - from, {
+    const w = await client.request(shownSource ?? source, undefined, from, to - from, {
       priority: 10,
     }).result;
     await navigator.clipboard.writeText(replacedText(enc.decode(w.bytes)));
     setCopied(true);
     setTimeout(() => setCopied(false), 1200);
-  }, [source, engineSource, selection, extent, enc]);
+  }, [source, shownSource, selection, extent, enc]);
 
   const selectAll = useCallback(() => setSelection({ from: 0, to: extent }), [extent]);
 
@@ -385,6 +417,8 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
   else if (noInput) empty = t('tools.bitsmixer.strip.noInput');
   else if (sourceCancelled) empty = t('tools.bitsmixer.strip.cancelled');
   else if (windows.error) empty = errorText(windows.error);
+  else if (isListValue && listFacts.state === 'error') empty = errorText(listFacts.error);
+  else if (isListValue && listInfo?.count === 0) empty = t('tools.bitsmixer.list.noItems');
   else if (!sourceResult && (isRecord || extent === 0))
     empty = t('tools.bitsmixer.nodes.text.loading');
   else if (sourceResult?.error) empty = t('tools.bitsmixer.strip.upstream', { node: sourceTitle });
@@ -430,6 +464,7 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
               0x…
             </span>
           )}
+          {isListValue && <ListStepper view={listView} />}
           {/* A record shows no text (task 124 fix 1), so the tools for bytes are hidden (task 125) */}
           <span className={styles.monitorTools} hidden={isRecord}>
             <span

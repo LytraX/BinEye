@@ -172,7 +172,7 @@ describe('the sheets and their manifest', () => {
         id: 'n10',
         type: 'monitor',
         monitorType: 'tree',
-        kindVersion: 2,
+        kindVersion: 3,
         x: 3,
         y: 4,
         width: 460,
@@ -203,7 +203,7 @@ describe('the sheets and their manifest', () => {
       pins,
       extra: { later: 'kept' },
     });
-    // kindVersion 2 is a newer BinEye's: kept as an opaque frame, written back as it was
+    // kindVersion 3 is a newer BinEye's: kept as an opaque frame, written back as it was
     expect(sheet.nodes.find(n => n.id === 'n10')).toMatchObject({ kind: 'opaque' });
     expect(sheet.nodes.find(n => n.id === 'n11')).toMatchObject({ kind: 'monitor.tree', pins: [] });
     const out = toManifest(m, sheets, activeSheet, sources);
@@ -219,6 +219,36 @@ describe('the sheets and their manifest', () => {
       from: { node: 'n9', port: 'p1' },
       to: { node: 'n10', port: 'in' },
     });
+  });
+
+  it('writes a Tree monitor with a list pin as kindVersion 2, and reads it back (task 131)', () => {
+    const m = manifest();
+    const pins = [
+      { id: 'p1', name: 'ids', path: '$.ids', type: 'list<number>' },
+      { id: 'p2', name: 'name', path: '$.name', type: 'text' },
+    ];
+    m.sheets[0].nodes.push({
+      id: 'n9',
+      type: 'monitor',
+      monitorType: 'tree',
+      kindVersion: 2,
+      x: 0,
+      y: 0,
+      width: 400,
+      height: 300,
+      pins,
+    } as never);
+    expect(parseManifest(serializeManifest(m)).success).toBe(true);
+    const { sheets, activeSheet, sources } = fromManifest(m);
+    expect(sheets[0].nodes.find(n => n.id === 'n9')).toMatchObject({ kind: 'monitor.tree', pins });
+    const out = toManifest(m, sheets, activeSheet, sources);
+    expect(out.sheets[0].nodes.find(n => n.id === 'n9')).toMatchObject({ kindVersion: 2, pins });
+    // Its list pin taken away: written as 1 again, so task 120's BinEye reads it
+    const tree = sheets[0].nodes.find(n => n.id === 'n9');
+    if (tree?.kind !== 'monitor.tree') throw new Error('tree');
+    tree.pins = tree.pins.filter(p => p.type === 'text');
+    const back = toManifest(m, sheets, activeSheet, sources);
+    expect(back.sheets[0].nodes.find(n => n.id === 'n9')).toMatchObject({ kindVersion: 1 });
   });
 
   it('refuses a Tree monitor pin that isn’t one (task 120)', () => {

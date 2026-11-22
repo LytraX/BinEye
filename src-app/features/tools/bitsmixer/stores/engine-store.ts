@@ -10,6 +10,7 @@ import type {
   BmErrorInfo,
   BmNodeState,
   BmNodeStatus,
+  BmLiftFacts,
   BmRepeatFacts,
 } from '@shared/bitsmixer/client/types';
 
@@ -27,6 +28,8 @@ export interface StripResult {
   error?: BmErrorInfo;
   /** A repeating node's passes (task 123), as the value came */
   repeat?: BmRepeatFacts;
+  /** A node run per item (task 131): its items, as the value came */
+  lift?: BmLiftFacts;
   /** The node's value key when it was asked (`keys`): a reply of the same key and content is
    * the value already shown, and keeps this object (task 125 fix 2) */
   key?: string;

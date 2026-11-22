@@ -30,6 +30,9 @@ import { pinNodeId, usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import type { PinType, TreePin } from '@/bitsmixer/stores/types';
 import { numberWidth, pinPreview, pinStatus, type PinStatus } from './pin-model';
+import { isList } from '@shared/bitsmixer/list-types';
+import { useListFacts } from '@/bitsmixer/features/lists/use-list';
+import { itemPreview, itemsWord } from '@/bitsmixer/features/lists/list-strip';
 import { usePathCheck } from './use-path-check';
 import {
   COPY_MAX,
@@ -48,7 +51,34 @@ import { addQuery } from '@/bitsmixer/features/query/add-query';
 import styles from './pins.module.scss';
 
 export const PIN_ROW_HEIGHT = 28;
-const TYPES: readonly PinType[] = ['text', 'number', 'bool', 'record', 'bytes'];
+
+/** A list pin's row (task 131): "list · 12 texts", from the list's trailer */
+function PinListPreview({ tree, pin }: { tree: string; pin: TreePin }) {
+  const { t } = useTranslation();
+  const id = pinNodeId(tree, pin.id);
+  const result = useEngineStore(s => s.results[id]);
+  const list = useListFacts(id, undefined, !!result && !result.error);
+  if (list.state !== 'value') return null;
+  const { info, first } = list.facts;
+  return (
+    <>
+      {t('tools.bitsmixer.list.summary', { items: itemsWord(t, info.item, info.count) })}
+      {first ? ` ${itemPreview(t, info.item, first)}` : ''}
+    </>
+  );
+}
+const TYPES: readonly PinType[] = [
+  'text',
+  'number',
+  'bool',
+  'record',
+  'bytes',
+  // An array's items as a list (task 131)
+  'list<text>',
+  'list<number>',
+  'list<bool>',
+  'list<bytes>',
+];
 
 import { PIN_DRAG } from './pin-drag';
 
@@ -450,7 +480,13 @@ function PinRowComponent({ tree, pin, hasInput, anchorRef, asWritten, xml }: Pin
         data-bm-pin-value={pin.id}
         data-bm-copy-note={note ? '' : undefined}
       >
-        {note ? note.text : pinPreview(pin.type, result)}
+        {note ? (
+          note.text
+        ) : isList(pin.type) ? (
+          <PinListPreview tree={tree} pin={pin} />
+        ) : (
+          pinPreview(pin.type, result)
+        )}
       </span>
       <button
         type="button"

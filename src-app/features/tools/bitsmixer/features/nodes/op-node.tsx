@@ -21,12 +21,14 @@ import { categoryColor } from './node-look';
 import { ParamRow } from './param-row';
 import { ResultStrip } from './result-strip';
 import type { BmParam } from '@shared/bitsmixer/client/types';
-import { missingInput } from '@/bitsmixer/stores/ports';
+import { flowOf, missingInput, outputTypeOf } from '@/bitsmixer/stores/ports';
+import { itemOf, takesListWhole } from '@shared/bitsmixer/list-types';
 import { QueryField, countText } from '@/bitsmixer/features/query/query-field';
 import { QUERY_OP, useQueryCount } from '@/bitsmixer/features/query/use-query-count';
 import { themeColor } from '@shared/theme/theme';
 import { passingPair } from '@/bitsmixer/stores/bypass';
 import { useParseErrorHighlight } from '@/bitsmixer/features/tree/parse-error-highlight';
+import { useItemErrorHighlight } from '@/bitsmixer/features/lists/list-sources';
 import { useRecordFacts } from './record-facts';
 import { RecordChip } from './record-in-view';
 import { COMMENTS_PORT, CommentsStrip } from './comments-strip';
@@ -43,11 +45,32 @@ export const OP_NODE_MIN_WIDTH = 300;
  * square inside (a box of fields: task 120), `bool` a diamond
  */
 export function glyphOf(type: string): PortGlyph | undefined {
+  // A list (task 131): its item type's glyph, stacked (portGlyph)
+  const item = itemOf(type);
+  if (item) return glyphOf(item);
   if (type === 'bytes') return 'square';
   if (type === 'text') return 'hollowSquare';
   if (type === 'record') return 'framedSquare';
   if (type === 'bool') return 'diamond';
   return undefined;
+}
+
+/**
+ * A port's glyph and whether it's stacked (task 131): a list wire's or a list port's (Join's,
+ * Count's: its item type's glyph, a circle when it takes any), else its type's
+ */
+export function portGlyph(type: string, wholeList = false, items?: readonly string[]) {
+  if (wholeList) {
+    return { glyph: items?.length === 1 ? glyphOf(items[0]) : undefined, stacked: true };
+  }
+  return { glyph: glyphOf(type), stacked: itemOf(type) !== null };
+}
+
+/** A type's words on a row: "text", or a list's "list of texts" (task 131) */
+export function typeWords(t: (k: string, v?: Record<string, unknown>) => string, type: string) {
+  const item = itemOf(type);
+  if (!item) return t(`tools.bitsmixer.types.${type}`);
+  return t('tools.bitsmixer.types.listOf', { items: t(`tools.bitsmixer.types.plural.${item}`) });
 }
 
 /** The wired parameters' sources: `param → node`, as a stable string for the selector */
@@ -212,6 +235,13 @@ function QueryStrips({
           <span className={styles.inputLabel}>{opText(QUERY_OP, 'ports.count.label')}</span>
         </div>
         <ResultStrip
+          ref={anchorRefs.get('values') as React.Ref<HTMLDivElement>}
+          nodeId={nodeId}
+          opId={QUERY_OP}
+          port="values"
+          idleText={t('tools.bitsmixer.bypass.noValue')}
+        />
+        <ResultStrip
           ref={anchorRefs.get('out') as React.Ref<HTMLDivElement>}
           nodeId={nodeId}
           opId={QUERY_OP}
@@ -247,6 +277,13 @@ function QueryStripsOn({
         </span>
         <span className={styles.inputLabel}>{opText(QUERY_OP, 'ports.count.label')}</span>
       </div>
+      {/* Values (task 131): the matches as a list of the item type */}
+      <ResultStrip
+        ref={anchorRefs.get('values') as React.Ref<HTMLDivElement>}
+        nodeId={nodeId}
+        opId={QUERY_OP}
+        port="values"
+      />
       <ResultStrip
         ref={anchorRefs.get('out') as React.Ref<HTMLDivElement>}
         nodeId={nodeId}
@@ -269,7 +306,26 @@ function OpBody({
   const { t } = useTranslation();
   // A parser's error at a byte: marked in the hex and text monitors on its input (task 124)
   useParseErrorHighlight(node.id, node.op);
+  // An item's error in a run per item: its bytes marked in the views of its list's source (task 131)
+  useItemErrorHighlight(node.id);
   const wiredKey = useSheetStore(s => wiredParams(s.edges, node.id));
+  // The types its wires carry and its outputs give in this sheet (task 131): a list's glyph is
+  // stacked; a list where it runs per item
+  const typesKey = useSheetStore(s => {
+    const flow = flowOf(s, node.id);
+    const ins = s.edges
+      .filter(e => e.to.node === node.id)
+      .map(e => `${e.to.port}=${outputTypeOf(s, e.from)}`)
+      .sort();
+    const outs = Object.entries(flow.outputs).map(([k, v]) => `${k}=${v}`);
+    return `${ins.join(',')}|${outs.join(',')}`;
+  });
+  const types = useMemo(() => {
+    const [ins, outs] = typesKey.split('|');
+    const parse = (x: string) =>
+      new Map(x ? x.split(',').map(p => p.split('=') as [string, string]) : []);
+    return { ins: parse(ins), outs: parse(outs) };
+  }, [typesKey]);
   const wired = useMemo(
     () => new Map(wiredKey ? wiredKey.split('|').map(p => p.split('=') as [string, string]) : []),
     [wiredKey]
@@ -295,7 +351,7 @@ function OpBody({
         x: 0,
         y: 0.2,
         dataType: p.type,
-        glyph: glyphOf(p.type),
+        ...portGlyph(types.ins.get(p.id) ?? p.type, takesListWhole(p), p.items),
         description: tip(p.id),
         positionMode: 'anchor' as const,
         anchorId: p.id,
@@ -309,7 +365,7 @@ function OpBody({
           x: 0,
           y: 0.5,
           dataType: p.port?.type,
-          glyph: glyphOf(p.port?.type ?? 'bytes'),
+          ...portGlyph(types.ins.get(p.id) ?? p.port?.type ?? 'bytes'),
           hollow: !wired.has(p.id),
           description: {
             key: `tools.bitsmixer.ops.${spec.id}.params.${p.id}.tooltip` as TranslationKey,
@@ -324,14 +380,14 @@ function OpBody({
         x: 1,
         y: 0.9,
         dataType: p.type,
-        glyph: glyphOf(p.type),
+        ...portGlyph(types.outs.get(p.id) ?? p.type),
         description: tip(p.id),
         positionMode: 'anchor' as const,
         anchorId: p.id,
         anchorVerticalAlign: 'center' as const,
       })),
     ];
-  }, [spec, wired]);
+  }, [spec, wired, types]);
 
   const isQuery = spec.id === QUERY_OP;
   const visible = spec.params.filter(
@@ -388,7 +444,11 @@ function OpBody({
           >
             <span className={styles.inputLabel}>{opText(spec.id, `ports.${p.id}.label`)}</span>
             <span className={styles.inputType}>
-              {t(`tools.bitsmixer.types.${p.type}`)}
+              {typeWords(
+                t as never,
+                types.ins.get(p.id) ??
+                  (p.type === 'list' ? `list<${p.items?.[0] ?? 'bytes'}>` : p.type)
+              )}
               <InputSize nodeId={node.id} port={p.id} />
             </span>
           </div>

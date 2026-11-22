@@ -3,10 +3,17 @@
  * draws and hit-tests). An op's ports come from its spec: its inputs, its outputs, and a receiver
  * for each parameter that has a `port` (bitsmixer-nodes.md 3.2).
  */
-import { PortRef, edgeTo, portKey, wouldCreateLoop } from '@features/node-canvas/graph/edges';
+import {
+  type Edge,
+  PortRef,
+  connect as connectEdge,
+  edgeTo,
+  portKey,
+  wouldCreateLoop,
+} from '@features/node-canvas/graph/edges';
 import { passingPair } from './bypass';
 import { specOf } from '@/bitsmixer/engine/ops';
-import { portTakes } from '@shared/bitsmixer/op-spec';
+import { howTaken, isList, itemOf, typing, type Typing } from '@shared/bitsmixer/list-types';
 import { sourceValue } from './source-store';
 import { useEngineStore } from './engine-store';
 import { pinNodeId } from './pin-drafts';
@@ -21,6 +28,8 @@ export interface BmPort {
   param?: boolean;
   /** Other types an input takes as they are (its spec's `accepts`), besides `portTakes` */
   accepts?: readonly string[];
+  /** A list port's item types (its spec's `items`, task 131) */
+  items?: readonly string[];
 }
 
 export function portsOf(node: BmUiNode): BmPort[] {
@@ -48,6 +57,7 @@ export function portsOf(node: BmUiNode): BmPort[] {
           direction: 'in' as const,
           type: p.type,
           ...(p.accepts ? { accepts: p.accepts } : {}),
+          ...(p.items ? { items: p.items } : {}),
         })),
         ...spec.params
           .filter(p => p.port)
@@ -67,20 +77,127 @@ export function portOf(node: BmUiNode, portId: string): BmPort | undefined {
   return portsOf(node).find(p => p.id === portId);
 }
 
-/** Whether an input takes a value of `type` as it is: any for a monitor, `portTakes`, `accepts` */
+/**
+ * Whether an input takes a value of `type`: any for a hex or text monitor, a record or a list for a
+ * Tree view (it shows a list as an array, task 131), else the engine's rule (`howTaken`, task 131:
+ * `portTakes`, `accepts`, a list a list port takes, a list of what a single-value port takes, run
+ * per item)
+ */
 export function inputTakes(inp: BmPort, type: string): boolean {
-  return inp.type === 'any' || portTakes(inp.type, type) || !!inp.accepts?.includes(type);
+  if (inp.type === 'any') return true;
+  if (inp.type === 'record' && inp.id === MONITOR_IN && isList(type)) return true;
+  return howTaken(inp, type) !== null;
+}
+
+// ---- the types the sheet's wires carry (task 131) ------------------------------------------------
+
+/** A node's flow of types: its op's typing (which ports run per item), and its outputs' types */
+export interface NodeFlow {
+  typing: Typing | null;
+  outputs: Record<string, string>;
+}
+
+type FlowSheet = Pick<BmSheet, 'nodes' | 'edges'>;
+const flowMemo = new WeakMap<
+  readonly BmUiNode[],
+  WeakMap<readonly Edge[], Map<string, NodeFlow>>
+>();
+
+function memoOf(sheet: FlowSheet): Map<string, NodeFlow> {
+  let byEdges = flowMemo.get(sheet.nodes);
+  if (!byEdges) {
+    byEdges = new WeakMap();
+    flowMemo.set(sheet.nodes, byEdges);
+  }
+  let m = byEdges.get(sheet.edges);
+  if (!m) {
+    m = new Map();
+    byEdges.set(sheet.edges, m);
+  }
+  return m;
 }
 
 /**
- * A wire whose text goes in as its UTF-8 bytes: a `text` output into a `bytes` input. The wire
- * shows a `UTF-8` chip, so the choice isn't hidden.
+ * The types a node's outputs give in this sheet: a list where its op runs per item (a list wired
+ * into a single-value port), an output that follows an input (Split, Item at) or a parameter
+ * (Query's Values), a bypassed pair's output its input's type. Memoised per sheet
  */
-export function isUtf8Wire(sheet: Pick<BmSheet, 'nodes'>, from: PortRef, to: PortRef): boolean {
+export function flowOf(sheet: FlowSheet, nodeId: string, seen = new Set<string>()): NodeFlow {
+  const memo = memoOf(sheet);
+  const known = memo.get(nodeId);
+  if (known) return known;
+  const node = sheet.nodes.find(n => n.id === nodeId);
+  const fixed: NodeFlow = { typing: null, outputs: {} };
+  if (!node || seen.has(nodeId)) return fixed;
+  seen.add(nodeId);
+  for (const p of portsOf(node)) if (p.direction === 'out') fixed.outputs[p.id] = p.type;
+  if (node.kind !== 'op') {
+    memo.set(nodeId, fixed);
+    return fixed;
+  }
+  const spec = specOf(node.op);
+  if (!spec) {
+    memo.set(nodeId, fixed);
+    return fixed;
+  }
+  const inputs: Record<string, string> = {};
+  for (const e of sheet.edges) {
+    if (e.to.node !== nodeId) continue;
+    inputs[e.to.port] = outputTypeOf(sheet, e.from, seen);
+  }
+  const t = typing(spec, inputs, node.params);
+  const flow: NodeFlow = { typing: t, outputs: t.ok ? { ...t.outputs } : fixed.outputs };
+  // Bypassed (task 122): the pair's output is what its input gets, a list or not
+  const pair = passingPair(node);
+  if (pair && inputs[pair.from] !== undefined) flow.outputs[pair.to] = inputs[pair.from];
+  memo.set(nodeId, flow);
+  return flow;
+}
+
+/** The type an output port gives in this sheet (`flowOf`) */
+export function outputTypeOf(sheet: FlowSheet, from: PortRef, seen?: Set<string>): string {
+  return flowOf(sheet, from.node, seen).outputs[from.port] ?? 'bytes';
+}
+
+/** The ports a node runs per item on (task 131); empty when it doesn't */
+export function liftedPorts(sheet: FlowSheet, nodeId: string): string[] {
+  const t = flowOf(sheet, nodeId).typing;
+  return t?.ok && t.lifted ? t.liftedPorts : [];
+}
+
+/**
+ * A wire whose text goes in as its UTF-8 bytes: a `text` output into a `bytes` input (a list of
+ * texts into it, per item, too). The wire shows a `UTF-8` chip, so the choice isn't hidden.
+ */
+export function isUtf8Wire(sheet: FlowSheet, from: PortRef, to: PortRef): boolean {
   const a = sheet.nodes.find(n => n.id === from.node);
   const b = sheet.nodes.find(n => n.id === to.node);
   if (!a || !b) return false;
-  return portOf(a, from.port)?.type === 'text' && portOf(b, to.port)?.type === 'bytes';
+  const carried = outputTypeOf(sheet, from);
+  return (itemOf(carried) ?? carried) === 'text' && portOf(b, to.port)?.type === 'bytes';
+}
+
+/**
+ * The first node at or after `start` whose types don't hold (a list per item: Split on a list, a
+ * parser on a list), with its typing's error; null when they all do
+ */
+function brokenFrom(sheet: FlowSheet, start: string): { node: string; typing: Typing } | null {
+  const queue = [start];
+  const seen = new Set<string>();
+  while (queue.length) {
+    const id = queue.shift() as string;
+    if (seen.has(id)) continue;
+    seen.add(id);
+    const t = flowOf(sheet, id).typing;
+    if (t && !t.ok) return { node: id, typing: t };
+    for (const e of sheet.edges) if (e.from.node === id) queue.push(e.to.node);
+  }
+  return null;
+}
+
+/** The sheet with the wire into `to` replaced by one from `from` */
+function withWire(sheet: FlowSheet, from: PortRef, to: PortRef): FlowSheet {
+  return { nodes: sheet.nodes, edges: connectEdge(sheet.edges, from, to) };
 }
 
 /**
@@ -96,11 +213,13 @@ export function canConnect(sheet: BmSheet, from: PortRef, to: PortRef): boolean 
   const out = portOf(a, from.port);
   const inp = portOf(b, to.port);
   if (!out || !inp || out.direction !== 'out' || inp.direction !== 'in') return false;
-  if (!inputTakes(inp, out.type)) return false;
+  if (!inputTakes(inp, outputTypeOf(sheet, from))) return false;
   // The edge the new one replaces doesn't count for the loop check
   const existing = edgeTo(sheet.edges, to);
   const edges = existing ? sheet.edges.filter(e => e !== existing) : sheet.edges;
-  return !wouldCreateLoop(edges, from, to);
+  if (wouldCreateLoop(edges, from, to)) return false;
+  // A list flowing on mustn't reach an op that would give a list or a record per item (task 131)
+  return brokenFrom(withWire(sheet, from, to), to.node) === null;
 }
 
 /**
@@ -118,7 +237,14 @@ export type DropRefusal =
   | { kind: 'tree'; carries: string }
   | { kind: 'decode' }
   | { kind: 'types'; takes: string[]; carries: string }
-  | { kind: 'loop' };
+  | { kind: 'loop' }
+  /**
+   * Task 131: text (or a list of texts) dropped on a number port: the drop puts Text to number
+   * between them (not a refusal: the sheet does it, as with Parse JSON)
+   */
+  | { kind: 'toNumber' }
+  /** Task 131: a list would reach an op that gives a list (Split) or a record (a parser) per item */
+  | { kind: 'listOfLists' | 'listOfRecords'; op: string };
 
 export function dropRefusal(sheet: BmSheet, from: PortRef, to: PortRef): DropRefusal | null {
   if (canConnect(sheet, from, to)) return null;
@@ -128,15 +254,23 @@ export function dropRefusal(sheet: BmSheet, from: PortRef, to: PortRef): DropRef
   const inp = b && portOf(b, to.port);
   if (!a || !b || !out || !inp || out.direction !== 'out' || inp.direction !== 'in') return null;
   if (from.node === to.node) return { kind: 'loop' };
-  if (!inputTakes(inp, out.type)) {
+  const carried = outputTypeOf(sheet, from);
+  if (!inputTakes(inp, carried)) {
     if (b.kind === 'monitor.tree') {
-      return out.type === 'bytes' || out.type === 'text'
+      return carried === 'bytes' || carried === 'text'
         ? { kind: 'parseJson' }
-        : { kind: 'tree', carries: out.type };
+        : { kind: 'tree', carries: carried };
     }
-    if (inp.type === 'text' && out.type === 'bytes') return { kind: 'decode' };
+    const item = itemOf(carried) ?? carried;
+    if (inp.type === 'text' && item === 'bytes') return { kind: 'decode' };
+    if (inp.type === 'number' && item === 'text') return { kind: 'toNumber' };
     const takes = [inp.type, ...(inp.type === 'bytes' ? ['text'] : []), ...(inp.accepts ?? [])];
-    return { kind: 'types', takes: [...new Set(takes)], carries: out.type };
+    return { kind: 'types', takes: [...new Set(takes)], carries: carried };
+  }
+  const broken = brokenFrom(withWire(sheet, from, to), to.node);
+  if (broken && !broken.typing.ok && broken.typing.error !== 'types') {
+    const n = sheet.nodes.find(x => x.id === broken.node);
+    return { kind: broken.typing.error, op: n?.kind === 'op' ? n.op : '' };
   }
   return { kind: 'loop' };
 }
@@ -172,7 +306,7 @@ export function wiredSource(
   const edge = edgeTo(sheet.edges, to);
   if (!edge) return null;
   const from = sheet.nodes.find(n => n.id === edge.from.node);
-  const type = (from && portOf(from, edge.from.port)?.type) ?? 'bytes';
+  const type = from ? outputTypeOf(sheet, edge.from) : 'bytes';
   if (from?.kind === 'monitor.tree') {
     return {
       resultId: pinNodeId(from.id, edge.from.port),

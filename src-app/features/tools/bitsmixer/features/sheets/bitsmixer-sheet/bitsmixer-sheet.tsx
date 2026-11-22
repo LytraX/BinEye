@@ -34,7 +34,7 @@ import { TextMonitorNode } from '@/bitsmixer/features/nodes/text-monitor-node';
 import { TreeMonitorNode } from '@/bitsmixer/features/nodes/tree-monitor-node';
 import { nodeAccent } from '@/bitsmixer/features/nodes/node-look';
 import { dropRefusal, inputByKey, isUtf8Wire } from '@/bitsmixer/stores/ports';
-import { insertParseJson, parserFromEngine, parserNow } from './insert-parse';
+import { insertParseJson, insertTextToNumber, parserFromEngine, parserNow } from './insert-parse';
 import { DropHint } from './drop-hint';
 import { estimatedSize } from './placement';
 import { Utf8WireChip } from './wire-chip';
@@ -87,6 +87,8 @@ function dropConnection(engine: NodeCanvasEngine, { from, to, pickedUp }: Connec
     if (pickedUp) store.disconnect(pickedUp);
     if (store.connect(from, to)) return;
     const refusal = dropRefusal(useSheetStore.getState(), from, to);
+    // Text on a number port (task 131): Text to number between them
+    if (refusal?.kind === 'toNumber' && insertTextToNumber(engine, from, to)) return;
     if (refusal?.kind === 'parseJson') {
       const now = parserNow(useSheetStore.getState(), from);
       if (now) {
@@ -219,7 +221,9 @@ export function BitsMixerSheet() {
     const to = inputByKey(sheet, hoveredPortKey);
     const from = { node: connectionState.nodeId, port: connectionState.pointId };
     const refusal = to && dropRefusal(sheet, from, to);
-    return refusal && refusal.kind !== 'parseJson' ? new Set([hoveredPortKey]) : NO_INVALID;
+    return refusal && refusal.kind !== 'parseJson' && refusal.kind !== 'toNumber'
+      ? new Set([hoveredPortKey])
+      : NO_INVALID;
   }, [connectionState, hoveredPortKey, nodes, edges]);
   const activePortKey =
     hoveredPortKey !== null && edgesByReceiver(edges).has(hoveredPortKey) ? hoveredPortKey : null;
@@ -249,10 +253,11 @@ export function BitsMixerSheet() {
   }, []);
   useSelectionKeys();
 
-  // A text wire into a bytes port shows that its text goes in as UTF-8
+  // A text wire into a bytes port shows that its text goes in as UTF-8 (a list of texts per item
+  // too: the wire's type is the sheet's, task 131)
   const edgeLabel = useCallback(
-    (edge: Edge) => (isUtf8Wire({ nodes }, edge.from, edge.to) ? <Utf8WireChip /> : null),
-    [nodes]
+    (edge: Edge) => (isUtf8Wire({ nodes, edges }, edge.from, edge.to) ? <Utf8WireChip /> : null),
+    [nodes, edges]
   );
 
   const renderNode = (node: BmUiNode, handlers: NodeCanvasHandlers) => {

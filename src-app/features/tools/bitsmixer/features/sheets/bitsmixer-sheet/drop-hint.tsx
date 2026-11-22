@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next';
 import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { dropRefusal, inputByKey, type DropRefusal } from '@/bitsmixer/stores/ports';
+import { opTitle } from '@/bitsmixer/engine/ops';
 import styles from './bitsmixer-sheet.module.scss';
 
 type T = ReturnType<typeof useTranslation>['t'];
@@ -27,6 +28,11 @@ export function dropHintText(t: T, refusal: DropRefusal, target: string): string
       return t(`${base}.tree`, { target, carries: carried(t, refusal.carries) });
     case 'decode':
       return t(`${base}.decode`);
+    case 'toNumber':
+      return t(`${base}.toNumber`);
+    case 'listOfLists':
+    case 'listOfRecords':
+      return t(`${base}.${refusal.kind}`, { op: refusal.op ? opTitle(refusal.op) : '' });
     case 'loop':
       return t(`${base}.loop`);
     case 'types': {
@@ -87,7 +93,7 @@ export function DropHint() {
       className={cc([
         styles.dropHint,
         below && styles.dropHintBelow,
-        refusal.kind === 'parseJson' && styles.dropHintGo,
+        (refusal.kind === 'parseJson' || refusal.kind === 'toNumber') && styles.dropHintGo,
       ])}
       role="status"
       data-bm-drop-hint={refusal.kind}

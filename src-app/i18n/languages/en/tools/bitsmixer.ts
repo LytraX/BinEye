@@ -34,6 +34,7 @@ export default {
       parse: 'Parse',
       bridge: 'Bridge',
       generate: 'Generate',
+      list: 'Lists',
     },
   },
   // The encoding control (bitsmixer-nodes.md 4.2): the Input's encoding chip and an op's encoding
@@ -62,6 +63,58 @@ export default {
     list: 'list',
     image: 'image',
     any: 'any value',
+    // A list's type (task 131): "list of texts"
+    listOf: 'list of {{items}}',
+    plural: {
+      bytes: 'bytes values',
+      text: 'texts',
+      number: 'numbers',
+      bool: 'bools',
+    },
+  },
+  // Lists (task 131; UI.md, "Lists")
+  list: {
+    // A list output's strip: "list · 12 texts", then its first item
+    summary: 'list · {{items}}',
+    items: {
+      text_one: '{{formatted}} text',
+      text_other: '{{formatted}} texts',
+      number_one: '{{formatted}} number',
+      number_other: '{{formatted}} numbers',
+      bool_one: '{{formatted}} bool',
+      bool_other: '{{formatted}} bools',
+      bytes_one: '{{formatted}} bytes value',
+      bytes_other: '{{formatted}} bytes values',
+    },
+    empty: 'no items',
+    emptyItem: 'empty',
+    unknownNumber: 'a number kind this BinEye doesn’t know',
+    skipped_one: '{{count}} skipped',
+    skipped_other: '{{count}} skipped',
+    skippedHint_one: '{{count}} item didn’t fit and was left out (Items that don’t fit: Skip)',
+    skippedHint_other: '{{count}} items didn’t fit and were left out (Items that don’t fit: Skip)',
+    skippedLine: 'Item {{item}}: {{why}}',
+    skippedMore: '… and {{count}} more',
+    skippedFirst: 'The first one was item {{item}}',
+    // An item's error, in a run per item or a match's in Values
+    itemError: 'Item {{item}} of {{items}}: {{text}}',
+    // The badge of a node that runs per item, beside its title
+    each: 'each',
+    eachCount: 'each · {{n}}',
+    eachHint:
+      'Runs once per item: {{ports}} gets a list, so this runs on each item and gives a list on each output. Single values apply to every item; two lists pair by position and must be the same length. An item’s error stops it and names the item',
+    progress: '{{done}} of {{items}} items',
+    // The Hex and Text views on a list: one item at a time
+    stepper: '{{item}} / {{n}}',
+    previous: 'The item before',
+    next: 'The next item',
+    stepperHint:
+      'A list: one item at a time, its bytes exactly. Join puts them together in one value',
+    noItems: 'The list has no items',
+    // The Tree view on a list
+    treeTitle: 'list of {{items}}',
+    treeRow: 'item {{n}}',
+    treeHint: 'A list: an item a row. Pick one to see it in the Hex or Text view of its source',
   },
   nodes: {
     // A parameter wired from a Tree view's pin that has no value (task 120 fix 2): the pin's state
@@ -391,6 +444,11 @@ export default {
           bool: 'bool',
           record: 'tree',
           bytes: 'raw bytes',
+          // An array's items as a list (task 131)
+          'list<text>': 'list of text',
+          'list<number>': 'list of numbers',
+          'list<bool>': 'list of bools',
+          'list<bytes>': 'list of raw bytes',
         },
         useFirst: 'use the first',
         makeQuery: 'Make it a Query',
@@ -798,6 +856,12 @@ export default {
       types: 'This takes {{takes}}; this wire carries {{carries}}',
       decode:
         'This takes text; this wire carries bytes. Put Decode text between them to choose the encoding',
+      toNumber:
+        'This takes a number; this wire carries text. Drop here to put Text to number between them, with its decimal mark and group separator',
+      listOfLists:
+        '{{op}} gives a list for each item, so it can’t take a list: lists of lists come later',
+      listOfRecords:
+        '{{op}} gives a record for each item, and a list of records doesn’t exist yet: parsers don’t take lists',
       loop: 'This wire would make a loop: this node already feeds the wire’s start',
       or: '{{a}} or {{b}}',
     },
@@ -809,6 +873,10 @@ export default {
       bool: 'a true or false value',
       record: 'a record',
       list: 'a list',
+      'list<bytes>': 'a list of bytes values',
+      'list<text>': 'a list of texts',
+      'list<number>': 'a list of numbers',
+      'list<bool>': 'a list of bools',
       image: 'an image',
       any: 'any value',
     },

@@ -11,6 +11,10 @@
  * - **The polish of the other monitors:** the stale layer (a new value keeps the old rows until
  *   it's read), the corner resize, the port on the bar.
  */
+import { isList } from '@shared/bitsmixer/list-types';
+import { ListTree } from '@/bitsmixer/features/lists/list-tree';
+import { useListFacts } from '@/bitsmixer/features/lists/use-list';
+import { itemsWord } from '@/bitsmixer/features/lists/list-strip';
 import React, { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LuCheck, LuCopy } from 'react-icons/lu';
@@ -41,7 +45,7 @@ import { cssSelectorOf, htmlRowQueries } from '@/bitsmixer/features/query/html-q
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
 import type { TranslationKey } from '@i18n';
-import { errorText } from '@/bitsmixer/engine/ops';
+import { errorText, specOf } from '@/bitsmixer/engine/ops';
 import { engineEndOf } from '@/bitsmixer/engine/graph-glue';
 import { nodeAt, type TreeRow } from '@/bitsmixer/features/tree/tree-rows';
 import { keyChoice } from '@/bitsmixer/features/tree/pin-key';
@@ -65,14 +69,14 @@ import { matchKey, recordSources, useHighlight } from '@/bitsmixer/stores/highli
 import pinStyles from '@/bitsmixer/features/tree/pins.module.scss';
 import { pinNodeId, queryProbeId, usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
 import cc from 'classcat';
-import { glyphOf } from './op-node';
+import { portGlyph } from './op-node';
 import { keyOf, TreeView } from '@/bitsmixer/features/tree/tree-view';
 import { useOpenTree } from '@/bitsmixer/features/tree/use-open-tree';
 import { useRecord, type RecordEnd, type RecordView } from '@/bitsmixer/features/tree/use-record';
 import treeStyles from '@/bitsmixer/features/tree/tree-view.module.scss';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import { missingInput } from '@/bitsmixer/stores/ports';
+import { missingInput, outputTypeOf } from '@/bitsmixer/stores/ports';
 import {
   MONITOR_IN,
   TREE_MONITOR_MIN_SIZE,
@@ -173,9 +177,18 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
   const sourceResult = useEngineStore(s => (endNode ? s.results[endNode] : undefined));
   const noInput = useSheetStore(s => missingInput(s, node.id) !== null);
   const active = endNode !== null && !noInput;
+  // A list (task 131): an array of its items, read from its index (ListTree), not a record
+  const isListValue = useSheetStore(s => (edge ? isList(outputTypeOf(s, edge.from)) : false));
+  const listPort = useSheetStore(s => {
+    if (!edge || !endNode) return undefined;
+    const n = s.nodes.find(x => x.id === endNode);
+    const first = n?.kind === 'op' ? specOf(n.op)?.outputs[0]?.id : undefined;
+    return endPort !== first ? endPort : undefined;
+  });
+  const listFacts = useListFacts(endNode ?? '', listPort, isListValue && active);
   const end = useMemo<RecordEnd | null>(
-    () => (active && endNode ? { node: endNode, port: endPort } : null),
-    [active, endNode, endPort]
+    () => (active && endNode && !isListValue ? { node: endNode, port: endPort } : null),
+    [active, endNode, endPort, isListValue]
   );
   const record = useRecord(end);
   // XML's white space between elements: hidden by default (task 125), the row menu shows it
@@ -466,7 +479,8 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
         x: 1,
         y: 0.9,
         dataType: p.type,
-        glyph: glyphOf(p.type),
+        // A list pin's glyph is stacked (task 131)
+        ...portGlyph(p.type),
         description: { key: 'tools.bitsmixer.nodes.tree.pins.port' as TranslationKey },
         positionMode: 'anchor' as const,
         anchorId: p.id,
@@ -643,8 +657,13 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
     empty = t('tools.bitsmixer.strip.upstream', { node: sourceTitle });
   else if (record.error) empty = errorText(record.error);
   else if (sourceResult?.error) empty = t('tools.bitsmixer.strip.upstream', { node: sourceTitle });
-  else if (record.notRecord) empty = t('tools.bitsmixer.nodes.tree.notRecord');
+  else if (isListValue) {
+    if (listFacts.state === 'error') empty = errorText(listFacts.error);
+    else if (listFacts.state !== 'value') empty = t('tools.bitsmixer.nodes.tree.loading');
+    else if (listFacts.facts.info.count === 0) empty = t('tools.bitsmixer.list.noItems');
+  } else if (record.notRecord) empty = t('tools.bitsmixer.nodes.tree.notRecord');
   else if (!trailer || !tree.root) empty = t('tools.bitsmixer.nodes.tree.loading');
+  const listInfo = isListValue && listFacts.state === 'value' ? listFacts.facts.info : null;
 
   return (
     <BmNodeFrame
@@ -668,7 +687,14 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
         data-bm-tree-monitor={node.id}
       >
         <div ref={barRef} className={styles.monitorBar} style={{ height: BAR_HEIGHT }}>
-          {trailer && empty === null && (
+          {listInfo && (
+            <span className={styles.monitorAt} data-bm-tree-count>
+              {t('tools.bitsmixer.list.treeTitle', {
+                items: itemsWord(t, listInfo.item, listInfo.count),
+              })}
+            </span>
+          )}
+          {trailer && empty === null && !isListValue && (
             <>
               <span
                 className={treeStyles.format}
@@ -698,7 +724,7 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
             </span>
           )}
           {/* Writing a query is easy to find (task 127): a new Query node on this record */}
-          {trailer && empty === null && (
+          {trailer && empty === null && !isListValue && (
             <button
               type="button"
               className={styles.monitorBarAction}
@@ -711,7 +737,16 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
             </button>
           )}
         </div>
-        {empty !== null || !tree.root ? (
+        {listInfo && empty === null && endNode ? (
+          <ListTree
+            monitor={node.id}
+            node={endNode}
+            port={listPort}
+            info={listInfo}
+            width={node.width - 2}
+            height={viewHeight + FOOTER_HEIGHT}
+          />
+        ) : empty !== null || !tree.root ? (
           <div className={styles.monitorEmpty} style={{ height: viewHeight }}>
             {empty}
           </div>
@@ -755,50 +790,53 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
             )}
           </TreeView>
         )}
-        <div className={treeStyles.footer} style={{ height: FOOTER_HEIGHT }}>
-          {path ? (
-            <>
-              <span
-                className={treeStyles.path}
-                title={t('tools.bitsmixer.nodes.tree.path')}
-                data-bm-tree-path-text
-              >
-                {path}
-              </span>
-              {copyNote ? (
-                <span className={treeStyles.range} data-bm-copy-note>
-                  {copyNote}
+        {/* A list's own footer is ListTree's (task 131) */}
+        {!listInfo && (
+          <div className={treeStyles.footer} style={{ height: FOOTER_HEIGHT }}>
+            {path ? (
+              <>
+                <span
+                  className={treeStyles.path}
+                  title={t('tools.bitsmixer.nodes.tree.path')}
+                  data-bm-tree-path-text
+                >
+                  {path}
                 </span>
-              ) : (
-                sel && (
-                  <span className={treeStyles.range} data-bm-tree-range>
-                    <HoverHint hint={() => t('tools.bitsmixer.nodes.tree.rangeHint')} />
-                    {t('tools.bitsmixer.nodes.tree.range', {
-                      size: formatSize(sel.item.length),
-                      offset: `0x${sel.item.offset.toString(16).toUpperCase()}`,
-                    })}
+                {copyNote ? (
+                  <span className={treeStyles.range} data-bm-copy-note>
+                    {copyNote}
                   </span>
-                )
-              )}
-              <button
-                type="button"
-                className={styles.monitorIcon}
-                aria-label={t('tools.bitsmixer.nodes.tree.copyPath')}
-                onMouseDown={e => e.stopPropagation()}
-                onClick={copyPath}
-              >
-                {copied ? <LuCheck /> : <LuCopy />}
-                <HoverHint hint={() => t('tools.bitsmixer.nodes.tree.copyPath')} />
-              </button>
-            </>
-          ) : (
-            <span className={treeStyles.quiet}>
-              {complexOnPath(record, tree.root, tree.selected)
-                ? t('tools.bitsmixer.nodes.tree.complexKey')
-                : t('tools.bitsmixer.nodes.tree.noSelection')}
-            </span>
-          )}
-        </div>
+                ) : (
+                  sel && (
+                    <span className={treeStyles.range} data-bm-tree-range>
+                      <HoverHint hint={() => t('tools.bitsmixer.nodes.tree.rangeHint')} />
+                      {t('tools.bitsmixer.nodes.tree.range', {
+                        size: formatSize(sel.item.length),
+                        offset: `0x${sel.item.offset.toString(16).toUpperCase()}`,
+                      })}
+                    </span>
+                  )
+                )}
+                <button
+                  type="button"
+                  className={styles.monitorIcon}
+                  aria-label={t('tools.bitsmixer.nodes.tree.copyPath')}
+                  onMouseDown={e => e.stopPropagation()}
+                  onClick={copyPath}
+                >
+                  {copied ? <LuCheck /> : <LuCopy />}
+                  <HoverHint hint={() => t('tools.bitsmixer.nodes.tree.copyPath')} />
+                </button>
+              </>
+            ) : (
+              <span className={treeStyles.quiet}>
+                {complexOnPath(record, tree.root, tree.selected)
+                  ? t('tools.bitsmixer.nodes.tree.complexKey')
+                  : t('tools.bitsmixer.nodes.tree.noSelection')}
+              </span>
+            )}
+          </div>
+        )}
         {ask && (
           <div
             className={pinStyles.ask}

@@ -12,7 +12,10 @@ import { errorKind, errorText, specOf } from '@/bitsmixer/engine/ops';
 import { runtime, STRIP_BYTES } from '@/bitsmixer/engine/runtime';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import { missingInput } from '@/bitsmixer/stores/ports';
+import { missingInput, outputTypeOf } from '@/bitsmixer/stores/ports';
+import { isList } from '@shared/bitsmixer/list-types';
+import { useListFacts } from '@/bitsmixer/features/lists/use-list';
+import { ListStripContent } from '@/bitsmixer/features/lists/list-strip';
 import { passNote } from '@/bitsmixer/stores/repeat';
 import { firstLine, formatSize, hexPairs } from '@/bitsmixer/utils/format';
 import { nodeTitle } from './node-look';
@@ -24,6 +27,8 @@ import styles from './bm-node.module.scss';
 interface ResultStripProps {
   nodeId: string;
   opId?: string;
+  /** The output it shows: the first when absent (a list's, Query's Values, task 131: any) */
+  port?: string;
   /** The node has nothing to give yet (a file node without its file) */
   idleText?: string;
   /**
@@ -45,11 +50,20 @@ function textLine(head: Uint8Array, size: number | null, facts: RecordFacts | nu
 }
 
 const ResultStripComponent = forwardRef<HTMLDivElement, ResultStripProps>(function ResultStrip(
-  { nodeId, opId, idleText, summary },
+  { nodeId, opId, port, idleText, summary },
   ref
 ) {
   const { t } = useTranslation();
   const result = useEngineStore(s => s.results[nodeId]);
+  // A list (task 131): its count and first item, from its trailer. The output's type is the
+  // sheet's (a list where the node runs per item)
+  const firstPort = opId ? specOf(opId)?.outputs[0]?.id : undefined;
+  const shownPort = port ?? firstPort;
+  const listType = useSheetStore(s =>
+    shownPort ? outputTypeOf(s, { node: nodeId, port: shownPort }) : 'bytes'
+  );
+  const listOut = isList(listType);
+  const otherPort = port !== undefined && port !== firstPort;
   const status = useEngineStore(s => s.status[nodeId]);
   const cancelled = useEngineStore(s => s.cancelled[nodeId] === true);
   const noInput = useSheetStore(s => missingInput(s, nodeId) !== null);
@@ -64,10 +78,26 @@ const ResultStripComponent = forwardRef<HTMLDivElement, ResultStripProps>(functi
 
   // A `text` value shows its first line, not hex (bitsmixer-nodes.md 4.1); so does a `record`,
   // whose bytes start with the text it was parsed from (ENGINE.md, "Records")
-  const outType = opId ? specOf(opId)?.outputs[0]?.type : undefined;
+  // The sheet's type (task 131): an output that follows its input (Item at, Join) is text when
+  // that's text
+  const outType = opId
+    ? port === undefined
+      ? listType
+      : specOf(opId)?.outputs[0]?.type
+    : undefined;
   const isText = outType === 'text' || outType === 'record';
   // A record's size is its format and items, the sizes on hover (task 124 fix 1)
-  const facts = useRecordFacts(nodeId, outType === 'record' && summary === undefined, false);
+  const facts = useRecordFacts(
+    nodeId,
+    outType === 'record' && summary === undefined && !listOut,
+    false
+  );
+  const valueReady = !!result && !result.error && result.state !== 'error';
+  const list = useListFacts(
+    nodeId,
+    otherPort ? port : undefined,
+    listOut && (otherPort ? !noInput : valueReady)
+  );
 
   let content: React.ReactNode;
   let tone: string | undefined;
@@ -106,6 +136,8 @@ const ResultStripComponent = forwardRef<HTMLDivElement, ResultStripProps>(functi
     );
   } else if (result && summary !== undefined) {
     content = <span className={styles.stripText}>{summary}</span>;
+  } else if (listOut && (result || otherPort)) {
+    content = <ListStripContent list={list} lift={result?.lift} opId={opId} />;
   } else if (result) {
     const size =
       result.size !== null

@@ -34,6 +34,9 @@ export interface ConnectionPointDefinition extends AnchorPositioning {
   glyph?: PortGlyph;
   /** Drawn as an outline: a port that may be wired and isn't (BitsMixer's parameter ports) */
   hollow?: boolean;
+  /** A second glyph behind the first, up and to the right: a list of the glyph's type (BitsMixer's
+   * `list<T>`, task 131) */
+  stacked?: boolean;
   x: number; // 0-1 relative position, negative positions from opposite edge
   y: number; // 0-1 relative position, negative positions from opposite edge
   dataType?: string;
