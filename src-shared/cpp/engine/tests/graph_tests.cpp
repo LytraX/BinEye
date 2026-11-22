@@ -228,6 +228,14 @@ private:
                      label + ": error " + r.value("error", std::string()) + ", expected " +
                          e["error"].get<std::string>());
         }
+        if (e.contains("errorValues")) {
+            // The error's values (task 130: a refusal's path), as the page would show them
+            json got = json::object();
+            for (const ErrorValue& v : s.errorValues) got[v.name] = v.value;
+            r["errorValues"] = got;
+            t_.check(got == e["errorValues"], label + ": error values " + got.dump() +
+                                                  ", expected " + e["errorValues"].dump());
+        }
         if (e.contains("errorNode")) {
             t_.check(r.value("errorNode", std::string()) == e["errorNode"].get<std::string>(),
                      label + ": the error came from " + r.value("errorNode", std::string()));

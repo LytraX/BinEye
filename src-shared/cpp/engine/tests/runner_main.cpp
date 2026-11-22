@@ -1,11 +1,12 @@
 // The engine's test runner (bitsmixer-nodes.md 3.6), native and WebAssembly alike:
 //
 //   bm-engine-tests --ops <src-shared/ops> [--core] [--vectors] [--graphs] [--container]
-//                   [--concurrency [n]]
+//                   [--concurrency [n]] [--html] [--convert]
 //                   [--op <id>] [--report <file>] [--spill-root <dir>]
 //
 // With none of --core, --vectors, --graphs, --container and --concurrency it runs the first four
-// (the concurrency tests are for the sanitizer builds, and take a scale: 1 by default).
+// (the concurrency tests are for the sanitizer builds, and take a scale: 1 by default). --html
+// runs Parse HTML's suites alone, --convert the conversions' rules and round trips alone.
 // - graphs: the graph scenarios of src-shared/ops/graphs (graph_tests.cpp), and the trimmed
 //   OpenSSL's algorithms;
 // - concurrency: the store and the evaluator from several threads (concurrency_tests.cpp).
@@ -427,7 +428,8 @@ int main(int argc, char** argv) {
 #endif
     std::setvbuf(stdout, nullptr, _IONBF, 0);
     std::string opsDir, only, report, spillRoot;
-    bool core = false, vectors = false, graphs = false, container = false, htmlOnly = false;
+    bool core = false, vectors = false, graphs = false, container = false, htmlOnly = false,
+         convertOnly = false;
     int concurrency = 0;
     for (int i = 1; i < argc; ++i) {
         std::string a = argv[i];
@@ -450,12 +452,23 @@ int main(int argc, char** argv) {
             graphs = true;
         else if (a == "--html")
             htmlOnly = true;
+        else if (a == "--convert")
+            convertOnly = true;
         else if (a == "--concurrency")
             concurrency = i + 1 < argc && argv[i + 1][0] != '-' ? std::atoi(argv[++i]) : 1;
         else {
             std::fprintf(stderr, "unknown argument %s\n", a.c_str());
             return 2;
         }
+    }
+    if (convertOnly) {
+        // The conversions' rules and round trips alone (task 130)
+        Tally ct;
+        std::ofstream cout;
+        if (!report.empty()) cout.open(report, std::ios::binary);
+        runConvertTests(ct, opsDir, &cout);
+        std::printf("%d passed, %d failed\n", ct.passed, ct.failed);
+        return ct.failed ? 1 : 0;
     }
     if (htmlOnly) {
         // Parse HTML's suites alone (task 129), for working on the parser
@@ -492,6 +505,8 @@ int main(int argc, char** argv) {
             runHtmlTests(t, opsDir, &out);
             std::printf("yaml, toml and xml suites\n");
             runSuiteTests(t, opsDir, &out);
+            std::printf("conversions\n");
+            runConvertTests(t, opsDir, &out);
             std::printf("vectors (%zu ops in the table)\n", opTable().size());
             runVectors(opsDir, only, spillRoot, out, t);
             std::printf("round trips\n");

@@ -56,6 +56,8 @@ export const XPATH_TARGET = 'xpath';
 /** Parse HTML and CSS selectors (tests/fuzz_html.cpp, task 129), as XML's */
 export const HTML_TARGET = 'html';
 export const CSS_TARGET = 'css';
+/** Format YAML, Format TOML and XML to JSON (tests/fuzz_convert.cpp, task 130), as XML's */
+export const CONVERT_TARGET = 'convert';
 
 /** Files only the repeat target depends on (the core's changes run it with every op) */
 export const FUZZ_REPEAT = ['src-shared/cpp/engine/tests/fuzz_repeat.cpp'];
@@ -70,6 +72,7 @@ export const FUZZ_RECORD = [
   'src-shared/cpp/engine/tests/fuzz_structured.cpp',
   'src-shared/cpp/engine/tests/fuzz_xml.cpp',
   'src-shared/cpp/engine/tests/fuzz_html.cpp',
+  'src-shared/cpp/engine/tests/fuzz_convert.cpp',
 ];
 
 /**
@@ -116,6 +119,7 @@ export function fuzzPlan(base, ops) {
         XPATH_TARGET,
         HTML_TARGET,
         CSS_TARGET,
+        CONVERT_TARGET,
       ],
       reasons: core,
     };
@@ -143,7 +147,8 @@ export function fuzzPlan(base, ops) {
       XML_TARGET,
       XPATH_TARGET,
       HTML_TARGET,
-      CSS_TARGET
+      CSS_TARGET,
+      CONVERT_TARGET
     );
     reasons.push(...rec);
   }

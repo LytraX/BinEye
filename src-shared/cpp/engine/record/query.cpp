@@ -58,6 +58,10 @@ bool QueryRun::step(uint64_t steps, ChunkSink& out) {
     Trailer nt = t;
     nt.comments = 0;   // the table isn't shared (task 127)
     nt.htmlErrors = 0; // nor HTML's parse errors (task 129)
+    // Nor YAML's documents (task 130): the matches are a list, never the documents of Parse
+    // YAML's Document: All, whose root is a synthetic list too, its count the trailer's documents
+    // (Format YAML writes those apart, `---` between them)
+    nt.documents = 0;
     nt.itemCount = t.itemCount + matches_ + 1;
     nt.root = t.itemCount + matches_;
     nt.maxDepth = std::min<uint32_t>(t.maxDepth + 1, kMaxWalkDepth);

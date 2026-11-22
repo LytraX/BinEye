@@ -51,6 +51,10 @@ void runHtmlTests(Tally& t, const std::string& opsDir, std::ofstream* report);
 // src-shared/yaml/test-suite and src-shared/toml/toml-test, found from the ops folder; their cases
 // go to the report too
 void runSuiteTests(Tally& t, const std::string& opsDir, std::ofstream* report);
+// The conversions (convert_tests.cpp, task 130): Format YAML's and Format TOML's quoting rules, and
+// the round trips over JSONTestSuite, the YAML suite, toml-test and json5-tests; their cases go to
+// the report too
+void runConvertTests(Tally& t, const std::string& opsDir, std::ofstream* report);
 // The store and the evaluator from several threads (concurrency_tests.cpp)
 void runConcurrencyTests(Tally& t, const std::string& spillRoot, int scale);
 

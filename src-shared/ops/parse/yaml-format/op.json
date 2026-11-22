@@ -1,0 +1,57 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "parse.yaml.format",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "parse",
+  "aliases": [
+    "format yaml",
+    "yaml",
+    "to yaml",
+    "json to yaml",
+    "toml to yaml",
+    "write yaml",
+    "convert",
+    "yml"
+  ],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "in",
+      "type": "record"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "text"
+    }
+  ],
+  "params": [
+    {
+      "id": "indent",
+      "type": "enum",
+      "values": ["two", "four"],
+      "default": "two",
+      "control": "segmented"
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": {
+    "unknown": true
+  },
+  "limits": {
+    "maxInput": null,
+    "outputBudget": {
+      "absolute": 1073741824
+    }
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": false,
+  "purity": "pure",
+  "notes": []
+}

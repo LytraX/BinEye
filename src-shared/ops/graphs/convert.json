@@ -1,0 +1,2485 @@
+{
+  "source": "made (task 130): Format YAML, Format TOML and XML to JSON on texts through their parsers (JSON, JSON5, YAML, TOML, XML, HTML, and a Query's matches). Every expected text by hand from YAML 1.2.2, TOML 1.0 and each convention's description; scripts/bitsmixer/convert-oracle.py checks the TOML texts with tomllib, the xmltodict-style and JsonML texts with its own converter from expat's events, and each YAML text is read back here by Parse YAML",
+  "graph": {
+    "nodes": {
+      "in0": {
+        "type": "input",
+        "value": {
+          "text": "{\"plain\":\"hello world\",\"t\":\"true\",\"n\":\"null\",\"num\":\"1.0\",\"hex\":\"0x1F\",\"tilde\":\"~\",\"yes\":\"yes\",\"oct\":\"012\",\"date\":\"2001-12-14\",\"colon\":\"a: b\",\"hash\":\"a #b\",\"dash\":\"-x\",\"q\":\"?x\",\"at\":\"@x\",\"bt\":\"`x\",\"quote\":\"'x\",\"dq\":\"\\\"x\",\"lead\":\" x\",\"trail\":\"x \",\"empty\":\"\",\"url\":\"http://x.org/a#b\",\"merge\":\"<<\",\"greek\":\"Καλημέρα\",\"ctrl\":\"a\\u0001b\",\"tab\":\"a\\tb\"}"
+        }
+      },
+      "p0": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "o0": {
+        "type": "op",
+        "op": "parse.yaml.format",
+        "opVersion": 1
+      },
+      "in1": {
+        "type": "input",
+        "value": {
+          "text": "{\"int\":42,\"neg\":-0,\"dec\":1.50,\"exp\":1E+2,\"big\":123456789012345678901234567890,\"t\":true,\"f\":false,\"nul\":null,\"emptyMap\":{},\"emptyList\":[]}"
+        }
+      },
+      "p1": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "o1": {
+        "type": "op",
+        "op": "parse.yaml.format",
+        "opVersion": 1
+      },
+      "b1": {
+        "type": "op",
+        "op": "parse.yaml.parse",
+        "opVersion": 2
+      },
+      "j1": {
+        "type": "op",
+        "op": "parse.json.format",
+        "opVersion": 5,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "in2": {
+        "type": "input",
+        "value": {
+          "text": "{\"a\":{\"b\":[1,{\"c\":2,\"d\":[3,4]},[5,6]]},\"e\":[[]]}"
+        }
+      },
+      "p2": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "o2": {
+        "type": "op",
+        "op": "parse.yaml.format",
+        "opVersion": 1
+      },
+      "in3": {
+        "type": "input",
+        "value": {
+          "text": "{\"a\":{\"b\":[1,{\"c\":2,\"d\":[3,4]},[5,6]]},\"e\":[[]]}"
+        }
+      },
+      "p3": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "o3": {
+        "type": "op",
+        "op": "parse.yaml.format",
+        "opVersion": 1,
+        "params": {
+          "indent": "four"
+        }
+      },
+      "in4": {
+        "type": "input",
+        "value": {
+          "text": "{\"strip\":\"a\\nb\",\"clip\":\"a\\nb\\n\",\"keep\":\"a\\n\\n\",\"lead\":\"  x\\ny\",\"cr\":\"a\\r\\nb\",\"only\":\"\\n\\n\",\"list\":[\"one\\ntwo\"]}"
+        }
+      },
+      "p4": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "o4": {
+        "type": "op",
+        "op": "parse.yaml.format",
+        "opVersion": 1
+      },
+      "in5": {
+        "type": "input",
+        "value": {
+          "text": "\"hello\""
+        }
+      },
+      "p5": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "o5": {
+        "type": "op",
+        "op": "parse.yaml.format",
+        "opVersion": 1
+      },
+      "in6": {
+        "type": "input",
+        "value": {
+          "text": "[1,\"two\",{\"x\":null}]"
+        }
+      },
+      "p6": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "o6": {
+        "type": "op",
+        "op": "parse.yaml.format",
+        "opVersion": 1
+      },
+      "in7": {
+        "type": "input",
+        "value": {
+          "text": "\"a\\nb\""
+        }
+      },
+      "p7": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "o7": {
+        "type": "op",
+        "op": "parse.yaml.format",
+        "opVersion": 1
+      },
+      "in8": {
+        "type": "input",
+        "value": {
+          "text": "\" x\\ny\""
+        }
+      },
+      "p8": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "o8": {
+        "type": "op",
+        "op": "parse.yaml.format",
+        "opVersion": 1
+      },
+      "in9": {
+        "type": "input",
+        "value": {
+          "text": "{\"kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk\":1,\"b\":[2]}"
+        }
+      },
+      "p9": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "o9": {
+        "type": "op",
+        "op": "parse.yaml.format",
+        "opVersion": 1
+      },
+      "in10": {
+        "type": "input",
+        "value": {
+          "text": "{\"a\":{\"x\":1,\"x\":2}}"
+        }
+      },
+      "p10": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "o10": {
+        "type": "op",
+        "op": "parse.yaml.format",
+        "opVersion": 1
+      },
+      "in11": {
+        "type": "input",
+        "value": {
+          "text": "{\"s\":[\"ok\",\"\\ud800\"]}"
+        }
+      },
+      "p11": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "o11": {
+        "type": "op",
+        "op": "parse.yaml.format",
+        "opVersion": 1
+      },
+      "in12": {
+        "type": "input",
+        "value": {
+          "text": "<a>1</a>"
+        }
+      },
+      "p12": {
+        "type": "op",
+        "op": "parse.xml.parse",
+        "opVersion": 2
+      },
+      "o12": {
+        "type": "op",
+        "op": "parse.yaml.format",
+        "opVersion": 1
+      },
+      "in13": {
+        "type": "input",
+        "value": {
+          "text": "<p>1"
+        }
+      },
+      "p13": {
+        "type": "op",
+        "op": "parse.html.parse",
+        "opVersion": 1
+      },
+      "o13": {
+        "type": "op",
+        "op": "parse.yaml.format",
+        "opVersion": 1
+      },
+      "in14": {
+        "type": "input",
+        "value": {
+          "text": "a: 1\n---\n- x\n--- text\n"
+        }
+      },
+      "p14": {
+        "type": "op",
+        "op": "parse.yaml.parse",
+        "opVersion": 2,
+        "params": {
+          "document": "all"
+        }
+      },
+      "o14": {
+        "type": "op",
+        "op": "parse.yaml.format",
+        "opVersion": 1
+      },
+      "b14": {
+        "type": "op",
+        "op": "parse.yaml.parse",
+        "opVersion": 2,
+        "params": {
+          "document": "all"
+        }
+      },
+      "j14": {
+        "type": "op",
+        "op": "parse.json.format",
+        "opVersion": 5,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "in15": {
+        "type": "input",
+        "value": {
+          "text": "- 1\n---\n- 2\n"
+        }
+      },
+      "p15": {
+        "type": "op",
+        "op": "parse.yaml.parse",
+        "opVersion": 2,
+        "params": {
+          "document": "all"
+        }
+      },
+      "q15": {
+        "type": "op",
+        "op": "parse.record.query",
+        "opVersion": 5,
+        "params": {
+          "expression": "$[*][0]"
+        }
+      },
+      "o15": {
+        "type": "op",
+        "op": "parse.yaml.format",
+        "opVersion": 1
+      },
+      "b15": {
+        "type": "op",
+        "op": "parse.yaml.parse",
+        "opVersion": 2,
+        "params": {
+          "document": "all"
+        }
+      },
+      "j15": {
+        "type": "op",
+        "op": "parse.json.format",
+        "opVersion": 5,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "in16": {
+        "type": "input",
+        "value": {
+          "text": "# top\nbase: &b {x: 1} # the base\nuse: *b\ntagged: !foo bar\n"
+        }
+      },
+      "p16": {
+        "type": "op",
+        "op": "parse.yaml.parse",
+        "opVersion": 2
+      },
+      "o16": {
+        "type": "op",
+        "op": "parse.yaml.format",
+        "opVersion": 1
+      },
+      "b16": {
+        "type": "op",
+        "op": "parse.yaml.parse",
+        "opVersion": 2
+      },
+      "j16": {
+        "type": "op",
+        "op": "parse.json.format",
+        "opVersion": 5,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "in17": {
+        "type": "input",
+        "value": {
+          "text": "? [a, b]\n: 1\n"
+        }
+      },
+      "p17": {
+        "type": "op",
+        "op": "parse.yaml.parse",
+        "opVersion": 2
+      },
+      "o17": {
+        "type": "op",
+        "op": "parse.yaml.format",
+        "opVersion": 1
+      },
+      "in18": {
+        "type": "input",
+        "value": {
+          "text": "d = 1979-05-27T07:32:00Z\nt = 07:32:00\n"
+        }
+      },
+      "p18": {
+        "type": "op",
+        "op": "parse.toml.parse",
+        "opVersion": 2
+      },
+      "o18": {
+        "type": "op",
+        "op": "parse.yaml.format",
+        "opVersion": 1
+      },
+      "b18": {
+        "type": "op",
+        "op": "parse.yaml.parse",
+        "opVersion": 2
+      },
+      "j18": {
+        "type": "op",
+        "op": "parse.json.format",
+        "opVersion": 5,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "in19": {
+        "type": "input",
+        "value": {
+          "text": "{hex: 0x1F, half: .5, inf: Infinity, ninf: -Infinity, nan: NaN, s: 'single'}"
+        }
+      },
+      "p19": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2,
+        "params": {
+          "dialect": "json5"
+        }
+      },
+      "o19": {
+        "type": "op",
+        "op": "parse.yaml.format",
+        "opVersion": 1
+      },
+      "in20": {
+        "type": "input",
+        "value": {
+          "text": "{\"title\":\"x\",\"owner\":{\"name\":\"Tom\",\"dob\":\"1979-05-27\"},\"ports\":[8000,8001],\"empty\":{},\"servers\":[{\"name\":\"a\",\"ip\":\"10.0.0.1\"},{\"name\":\"b\",\"tags\":[]}],\"flags\":{\"deep\":{\"x\":true}},\"after\":1.5}"
+        }
+      },
+      "p20": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "o20": {
+        "type": "op",
+        "op": "parse.toml.format",
+        "opVersion": 1
+      },
+      "in21": {
+        "type": "input",
+        "value": {
+          "text": "{\"mixed\":[1,\"a\",{\"x\":1,\"y\":[2,3]},[true]],\"long\":[\"aaaaaaaaaa\",\"bbbbbbbbbb\",\"cccccccccc\",\"dddddddddd\",\"eeeeeeeeee\",\"ffffffffff\"],\"a.b\":1,\"sp ace\":2,\"é\":3,\"\":4,\"q\\\"\":5}"
+        }
+      },
+      "p21": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "o21": {
+        "type": "op",
+        "op": "parse.toml.format",
+        "opVersion": 1
+      },
+      "in22": {
+        "type": "input",
+        "value": {
+          "text": "{\"multi\":\"line1\\nline2\",\"esc\":\"tab\\there \\\"q\\\" \\\\ \\u0001\",\"num\":1.50,\"exp\":1E+2,\"neg0\":-0,\"int\":9223372036854775807,\"min\":-9223372036854775808}"
+        }
+      },
+      "p22": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "o22": {
+        "type": "op",
+        "op": "parse.toml.format",
+        "opVersion": 1
+      },
+      "in23": {
+        "type": "input",
+        "value": {
+          "text": "{\"a\":{\"b\":[1,null]}}"
+        }
+      },
+      "p23": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "o23": {
+        "type": "op",
+        "op": "parse.toml.format",
+        "opVersion": 1
+      },
+      "in24": {
+        "type": "input",
+        "value": {
+          "text": "{\"t\":{\"big\":9223372036854775808}}"
+        }
+      },
+      "p24": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "o24": {
+        "type": "op",
+        "op": "parse.toml.format",
+        "opVersion": 1
+      },
+      "in25": {
+        "type": "input",
+        "value": {
+          "text": "[1,2]"
+        }
+      },
+      "p25": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "o25": {
+        "type": "op",
+        "op": "parse.toml.format",
+        "opVersion": 1
+      },
+      "in26": {
+        "type": "input",
+        "value": {
+          "text": "{\"a\":1,\"a\":2}"
+        }
+      },
+      "p26": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "o26": {
+        "type": "op",
+        "op": "parse.toml.format",
+        "opVersion": 1
+      },
+      "in27": {
+        "type": "input",
+        "value": {
+          "text": "<a>1</a>"
+        }
+      },
+      "p27": {
+        "type": "op",
+        "op": "parse.xml.parse",
+        "opVersion": 2
+      },
+      "o27": {
+        "type": "op",
+        "op": "parse.toml.format",
+        "opVersion": 1
+      },
+      "in28": {
+        "type": "input",
+        "value": {
+          "text": "odt = 1979-05-27T07:32:00Z\nld = 1979-05-27\nlt = 07:32:00.5\nldt = 1979-05-27 07:32:00\n"
+        }
+      },
+      "p28": {
+        "type": "op",
+        "op": "parse.toml.parse",
+        "opVersion": 2
+      },
+      "o28": {
+        "type": "op",
+        "op": "parse.toml.format",
+        "opVersion": 1
+      },
+      "in29": {
+        "type": "input",
+        "value": {
+          "text": "# top\nn = 0x1F # c\n[t]\ns = 'lit\\x'\n"
+        }
+      },
+      "p29": {
+        "type": "op",
+        "op": "parse.toml.parse",
+        "opVersion": 2
+      },
+      "o29": {
+        "type": "op",
+        "op": "parse.toml.format",
+        "opVersion": 1
+      },
+      "in30": {
+        "type": "input",
+        "value": {
+          "text": "version: \"3.8\"\nservices:\n  web:\n    image: nginx:1.25\n    ports:\n      - \"80:80\"\n    environment:\n      DEBUG: \"false\"\n      WORKERS: 4\n  db:\n    image: postgres\nvolumes:\n  data: {}\n"
+        }
+      },
+      "p30": {
+        "type": "op",
+        "op": "parse.yaml.parse",
+        "opVersion": 2
+      },
+      "o30": {
+        "type": "op",
+        "op": "parse.toml.format",
+        "opVersion": 1
+      },
+      "in31": {
+        "type": "input",
+        "value": {
+          "text": "a:\n  b:\n"
+        }
+      },
+      "p31": {
+        "type": "op",
+        "op": "parse.yaml.parse",
+        "opVersion": 2
+      },
+      "o31": {
+        "type": "op",
+        "op": "parse.toml.format",
+        "opVersion": 1
+      },
+      "in32": {
+        "type": "input",
+        "value": {
+          "text": "a: .inf\nb: -.inf\nc: .nan\n"
+        }
+      },
+      "p32": {
+        "type": "op",
+        "op": "parse.yaml.parse",
+        "opVersion": 2
+      },
+      "o32": {
+        "type": "op",
+        "op": "parse.toml.format",
+        "opVersion": 1
+      },
+      "in33": {
+        "type": "input",
+        "value": {
+          "text": "{a: Infinity, b: -Infinity, c: NaN, d: -NaN, h: 0x1F}"
+        }
+      },
+      "p33": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2,
+        "params": {
+          "dialect": "json5"
+        }
+      },
+      "o33": {
+        "type": "op",
+        "op": "parse.toml.format",
+        "opVersion": 1
+      },
+      "in34": {
+        "type": "input",
+        "value": {
+          "text": "a: 1\n---\nb: 2\n"
+        }
+      },
+      "p34": {
+        "type": "op",
+        "op": "parse.yaml.parse",
+        "opVersion": 2,
+        "params": {
+          "document": "all"
+        }
+      },
+      "o34": {
+        "type": "op",
+        "op": "parse.toml.format",
+        "opVersion": 1
+      },
+      "in35": {
+        "type": "input",
+        "value": {
+          "text": "<project xmlns=\"http://maven.apache.org/POM/4.0.0\" version=\"4\"><name>demo</name><deps><dependency id=\"1\"><g>junit</g></dependency></deps><tags><tag>a</tag><tag>b</tag></tags><empty/></project>"
+        }
+      },
+      "p35": {
+        "type": "op",
+        "op": "parse.xml.parse",
+        "opVersion": 2
+      },
+      "o35": {
+        "type": "op",
+        "op": "parse.xml.to-json",
+        "opVersion": 1
+      },
+      "in36": {
+        "type": "input",
+        "value": {
+          "text": "<project xmlns=\"http://maven.apache.org/POM/4.0.0\" version=\"4\"><name>demo</name><deps><dependency id=\"1\"><g>junit</g></dependency></deps><tags><tag>a</tag><tag>b</tag></tags><empty/></project>"
+        }
+      },
+      "p36": {
+        "type": "op",
+        "op": "parse.xml.parse",
+        "opVersion": 2
+      },
+      "o36": {
+        "type": "op",
+        "op": "parse.xml.to-json",
+        "opVersion": 1,
+        "params": {
+          "alwaysArrays": " dependency , nothing",
+          "style": "minified"
+        }
+      },
+      "in37": {
+        "type": "input",
+        "value": {
+          "text": "<project xmlns=\"http://maven.apache.org/POM/4.0.0\" version=\"4\"><name>demo</name><deps><dependency id=\"1\"><g>junit</g></dependency></deps><tags><tag>a</tag><tag>b</tag></tags><empty/></project>"
+        }
+      },
+      "p37": {
+        "type": "op",
+        "op": "parse.xml.parse",
+        "opVersion": 2
+      },
+      "o37": {
+        "type": "op",
+        "op": "parse.xml.to-json",
+        "opVersion": 1,
+        "params": {
+          "convention": "badgerfish",
+          "style": "minified"
+        }
+      },
+      "in38": {
+        "type": "input",
+        "value": {
+          "text": "<project xmlns=\"http://maven.apache.org/POM/4.0.0\" version=\"4\"><name>demo</name><deps><dependency id=\"1\"><g>junit</g></dependency></deps><tags><tag>a</tag><tag>b</tag></tags><empty/></project>"
+        }
+      },
+      "p38": {
+        "type": "op",
+        "op": "parse.xml.parse",
+        "opVersion": 2
+      },
+      "o38": {
+        "type": "op",
+        "op": "parse.xml.to-json",
+        "opVersion": 1,
+        "params": {
+          "convention": "jsonml",
+          "style": "minified"
+        }
+      },
+      "in39": {
+        "type": "input",
+        "value": {
+          "text": "<?xml version=\"1.0\"?>\n<!-- top -->\n<p class=\"x\">Hello <b>big</b> world<!-- c --><![CDATA[<raw>]]> &amp; more\n  <i>it</i>\n</p>\n"
+        }
+      },
+      "p39": {
+        "type": "op",
+        "op": "parse.xml.parse",
+        "opVersion": 2
+      },
+      "o39": {
+        "type": "op",
+        "op": "parse.xml.to-json",
+        "opVersion": 1,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "in40": {
+        "type": "input",
+        "value": {
+          "text": "<?xml version=\"1.0\"?>\n<!-- top -->\n<p class=\"x\">Hello <b>big</b> world<!-- c --><![CDATA[<raw>]]> &amp; more\n  <i>it</i>\n</p>\n"
+        }
+      },
+      "p40": {
+        "type": "op",
+        "op": "parse.xml.parse",
+        "opVersion": 2
+      },
+      "o40": {
+        "type": "op",
+        "op": "parse.xml.to-json",
+        "opVersion": 1,
+        "params": {
+          "style": "minified",
+          "trim": true
+        }
+      },
+      "in41": {
+        "type": "input",
+        "value": {
+          "text": "<?xml version=\"1.0\"?>\n<!-- top -->\n<p class=\"x\">Hello <b>big</b> world<!-- c --><![CDATA[<raw>]]> &amp; more\n  <i>it</i>\n</p>\n"
+        }
+      },
+      "p41": {
+        "type": "op",
+        "op": "parse.xml.parse",
+        "opVersion": 2
+      },
+      "o41": {
+        "type": "op",
+        "op": "parse.xml.to-json",
+        "opVersion": 1,
+        "params": {
+          "convention": "jsonml",
+          "style": "minified"
+        }
+      },
+      "in42": {
+        "type": "input",
+        "value": {
+          "text": "<?xml version=\"1.0\"?>\n<!-- top -->\n<p class=\"x\">Hello <b>big</b> world<!-- c --><![CDATA[<raw>]]> &amp; more\n  <i>it</i>\n</p>\n"
+        }
+      },
+      "p42": {
+        "type": "op",
+        "op": "parse.xml.parse",
+        "opVersion": 2
+      },
+      "o42": {
+        "type": "op",
+        "op": "parse.xml.to-json",
+        "opVersion": 1,
+        "params": {
+          "convention": "jsonml",
+          "style": "minified",
+          "trim": true
+        }
+      },
+      "in43": {
+        "type": "input",
+        "value": {
+          "text": "<?xml version=\"1.0\"?>\n<!-- top -->\n<p class=\"x\">Hello <b>big</b> world<!-- c --><![CDATA[<raw>]]> &amp; more\n  <i>it</i>\n</p>\n"
+        }
+      },
+      "p43": {
+        "type": "op",
+        "op": "parse.xml.parse",
+        "opVersion": 2
+      },
+      "o43": {
+        "type": "op",
+        "op": "parse.xml.to-json",
+        "opVersion": 1,
+        "params": {
+          "convention": "badgerfish",
+          "style": "minified"
+        }
+      },
+      "in44": {
+        "type": "input",
+        "value": {
+          "text": "<feed xmlns=\"http://www.w3.org/2005/Atom\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\"><dc:title>T</dc:title><entry><dc:creator>A</dc:creator></entry></feed>"
+        }
+      },
+      "p44": {
+        "type": "op",
+        "op": "parse.xml.parse",
+        "opVersion": 2
+      },
+      "o44": {
+        "type": "op",
+        "op": "parse.xml.to-json",
+        "opVersion": 1,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "in45": {
+        "type": "input",
+        "value": {
+          "text": "<feed xmlns=\"http://www.w3.org/2005/Atom\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\"><dc:title>T</dc:title><entry><dc:creator>A</dc:creator></entry></feed>"
+        }
+      },
+      "p45": {
+        "type": "op",
+        "op": "parse.xml.parse",
+        "opVersion": 2
+      },
+      "o45": {
+        "type": "op",
+        "op": "parse.xml.to-json",
+        "opVersion": 1,
+        "params": {
+          "convention": "badgerfish",
+          "style": "minified"
+        }
+      },
+      "in46": {
+        "type": "input",
+        "value": {
+          "text": "<v n=\"-1.5e3\" b=\"true\" s=\"01\" t=\" 2\"><x>42</x><y>false</y><z>1.</z><w>null</w></v>"
+        }
+      },
+      "p46": {
+        "type": "op",
+        "op": "parse.xml.parse",
+        "opVersion": 2
+      },
+      "o46": {
+        "type": "op",
+        "op": "parse.xml.to-json",
+        "opVersion": 1,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "in47": {
+        "type": "input",
+        "value": {
+          "text": "<v n=\"-1.5e3\" b=\"true\" s=\"01\" t=\" 2\"><x>42</x><y>false</y><z>1.</z><w>null</w></v>"
+        }
+      },
+      "p47": {
+        "type": "op",
+        "op": "parse.xml.parse",
+        "opVersion": 2
+      },
+      "o47": {
+        "type": "op",
+        "op": "parse.xml.to-json",
+        "opVersion": 1,
+        "params": {
+          "style": "minified",
+          "guess": true
+        }
+      },
+      "in48": {
+        "type": "input",
+        "value": {
+          "text": "<v n=\"-1.5e3\" b=\"true\" s=\"01\" t=\" 2\"><x>42</x><y>false</y><z>1.</z><w>null</w></v>"
+        }
+      },
+      "p48": {
+        "type": "op",
+        "op": "parse.xml.parse",
+        "opVersion": 2
+      },
+      "o48": {
+        "type": "op",
+        "op": "parse.xml.to-json",
+        "opVersion": 1,
+        "params": {
+          "style": "minified",
+          "guess": true,
+          "trim": true
+        }
+      },
+      "in49": {
+        "type": "input",
+        "value": {
+          "text": "<v n=\"-1.5e3\" b=\"true\" s=\"01\" t=\" 2\"><x>42</x><y>false</y><z>1.</z><w>null</w></v>"
+        }
+      },
+      "p49": {
+        "type": "op",
+        "op": "parse.xml.parse",
+        "opVersion": 2
+      },
+      "o49": {
+        "type": "op",
+        "op": "parse.xml.to-json",
+        "opVersion": 1,
+        "params": {
+          "convention": "jsonml",
+          "style": "minified",
+          "guess": true
+        }
+      },
+      "in50": {
+        "type": "input",
+        "value": {
+          "text": "<a x=\"1\">t</a>"
+        }
+      },
+      "p50": {
+        "type": "op",
+        "op": "parse.xml.parse",
+        "opVersion": 2
+      },
+      "o50": {
+        "type": "op",
+        "op": "parse.xml.to-json",
+        "opVersion": 1,
+        "params": {
+          "indent": "four"
+        }
+      },
+      "in51": {
+        "type": "input",
+        "value": {
+          "text": "{\"a\":1}"
+        }
+      },
+      "p51": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "o51": {
+        "type": "op",
+        "op": "parse.xml.to-json",
+        "opVersion": 1
+      },
+      "in52": {
+        "type": "input",
+        "value": {
+          "text": "a: 1\n"
+        }
+      },
+      "p52": {
+        "type": "op",
+        "op": "parse.yaml.parse",
+        "opVersion": 2
+      },
+      "o52": {
+        "type": "op",
+        "op": "parse.xml.to-json",
+        "opVersion": 1
+      },
+      "in53": {
+        "type": "input",
+        "value": {
+          "text": "<!DOCTYPE html><html><head><title>Prices</title></head><body><table><tbody><tr><th>Item</th><th>Price</th></tr><tr><td>Tea</td><td>2.50</td></tr></tbody></table></body></html>"
+        }
+      },
+      "p53": {
+        "type": "op",
+        "op": "parse.html.parse",
+        "opVersion": 1
+      },
+      "o53": {
+        "type": "op",
+        "op": "parse.xml.to-json",
+        "opVersion": 1,
+        "params": {
+          "convention": "jsonml",
+          "style": "minified"
+        }
+      },
+      "in54": {
+        "type": "input",
+        "value": {
+          "text": "<p class=a>One<p>Two & three"
+        }
+      },
+      "p54": {
+        "type": "op",
+        "op": "parse.html.parse",
+        "opVersion": 1
+      },
+      "o54": {
+        "type": "op",
+        "op": "parse.xml.to-json",
+        "opVersion": 1,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "in55": {
+        "type": "input",
+        "value": {
+          "text": "<project xmlns=\"http://maven.apache.org/POM/4.0.0\" version=\"4\"><name>demo</name><deps><dependency id=\"1\"><g>junit</g></dependency></deps><tags><tag>a</tag><tag>b</tag></tags><empty/></project>"
+        }
+      },
+      "p55": {
+        "type": "op",
+        "op": "parse.xml.parse",
+        "opVersion": 2
+      },
+      "q55": {
+        "type": "op",
+        "op": "parse.record.query",
+        "opVersion": 5,
+        "params": {
+          "expression": "//tag"
+        }
+      },
+      "o55": {
+        "type": "op",
+        "op": "parse.xml.to-json",
+        "opVersion": 1,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "in56": {
+        "type": "input",
+        "value": {
+          "text": "<project xmlns=\"http://maven.apache.org/POM/4.0.0\" version=\"4\"><name>demo</name><deps><dependency id=\"1\"><g>junit</g></dependency></deps><tags><tag>a</tag><tag>b</tag></tags><empty/></project>"
+        }
+      },
+      "p56": {
+        "type": "op",
+        "op": "parse.xml.parse",
+        "opVersion": 2
+      },
+      "q56": {
+        "type": "op",
+        "op": "parse.record.query",
+        "opVersion": 5,
+        "params": {
+          "expression": "//dependency/@id"
+        }
+      },
+      "o56": {
+        "type": "op",
+        "op": "parse.xml.to-json",
+        "opVersion": 1,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "in57": {
+        "type": "input",
+        "value": {
+          "text": "<project xmlns=\"http://maven.apache.org/POM/4.0.0\" version=\"4\"><name>demo</name><deps><dependency id=\"1\"><g>junit</g></dependency></deps><tags><tag>a</tag><tag>b</tag></tags><empty/></project>"
+        }
+      },
+      "p57": {
+        "type": "op",
+        "op": "parse.xml.parse",
+        "opVersion": 2
+      },
+      "q57": {
+        "type": "op",
+        "op": "parse.record.query",
+        "opVersion": 5,
+        "params": {
+          "expression": "//tag/text() | //name"
+        }
+      },
+      "o57": {
+        "type": "op",
+        "op": "parse.xml.to-json",
+        "opVersion": 1,
+        "params": {
+          "convention": "jsonml",
+          "style": "minified"
+        }
+      },
+      "in58": {
+        "type": "input",
+        "value": {
+          "text": "<project xmlns=\"http://maven.apache.org/POM/4.0.0\" version=\"4\"><name>demo</name><deps><dependency id=\"1\"><g>junit</g></dependency></deps><tags><tag>a</tag><tag>b</tag></tags><empty/></project>"
+        }
+      },
+      "p58": {
+        "type": "op",
+        "op": "parse.xml.parse",
+        "opVersion": 2
+      },
+      "q58": {
+        "type": "op",
+        "op": "parse.record.query",
+        "opVersion": 5,
+        "params": {
+          "expression": "count(//tag)"
+        }
+      },
+      "o58": {
+        "type": "op",
+        "op": "parse.xml.to-json",
+        "opVersion": 1
+      }
+    },
+    "wires": [
+      {
+        "from": "in0.out",
+        "to": "p0.in"
+      },
+      {
+        "from": "p0.out",
+        "to": "o0.in"
+      },
+      {
+        "from": "in1.out",
+        "to": "p1.in"
+      },
+      {
+        "from": "p1.out",
+        "to": "o1.in"
+      },
+      {
+        "from": "o1.out",
+        "to": "b1.in"
+      },
+      {
+        "from": "b1.out",
+        "to": "j1.in"
+      },
+      {
+        "from": "in2.out",
+        "to": "p2.in"
+      },
+      {
+        "from": "p2.out",
+        "to": "o2.in"
+      },
+      {
+        "from": "in3.out",
+        "to": "p3.in"
+      },
+      {
+        "from": "p3.out",
+        "to": "o3.in"
+      },
+      {
+        "from": "in4.out",
+        "to": "p4.in"
+      },
+      {
+        "from": "p4.out",
+        "to": "o4.in"
+      },
+      {
+        "from": "in5.out",
+        "to": "p5.in"
+      },
+      {
+        "from": "p5.out",
+        "to": "o5.in"
+      },
+      {
+        "from": "in6.out",
+        "to": "p6.in"
+      },
+      {
+        "from": "p6.out",
+        "to": "o6.in"
+      },
+      {
+        "from": "in7.out",
+        "to": "p7.in"
+      },
+      {
+        "from": "p7.out",
+        "to": "o7.in"
+      },
+      {
+        "from": "in8.out",
+        "to": "p8.in"
+      },
+      {
+        "from": "p8.out",
+        "to": "o8.in"
+      },
+      {
+        "from": "in9.out",
+        "to": "p9.in"
+      },
+      {
+        "from": "p9.out",
+        "to": "o9.in"
+      },
+      {
+        "from": "in10.out",
+        "to": "p10.in"
+      },
+      {
+        "from": "p10.out",
+        "to": "o10.in"
+      },
+      {
+        "from": "in11.out",
+        "to": "p11.in"
+      },
+      {
+        "from": "p11.out",
+        "to": "o11.in"
+      },
+      {
+        "from": "in12.out",
+        "to": "p12.in"
+      },
+      {
+        "from": "p12.out",
+        "to": "o12.in"
+      },
+      {
+        "from": "in13.out",
+        "to": "p13.in"
+      },
+      {
+        "from": "p13.out",
+        "to": "o13.in"
+      },
+      {
+        "from": "in14.out",
+        "to": "p14.in"
+      },
+      {
+        "from": "p14.out",
+        "to": "o14.in"
+      },
+      {
+        "from": "o14.out",
+        "to": "b14.in"
+      },
+      {
+        "from": "b14.out",
+        "to": "j14.in"
+      },
+      {
+        "from": "in15.out",
+        "to": "p15.in"
+      },
+      {
+        "from": "p15.out",
+        "to": "q15.in"
+      },
+      {
+        "from": "q15.out",
+        "to": "o15.in"
+      },
+      {
+        "from": "o15.out",
+        "to": "b15.in"
+      },
+      {
+        "from": "b15.out",
+        "to": "j15.in"
+      },
+      {
+        "from": "in16.out",
+        "to": "p16.in"
+      },
+      {
+        "from": "p16.out",
+        "to": "o16.in"
+      },
+      {
+        "from": "o16.out",
+        "to": "b16.in"
+      },
+      {
+        "from": "b16.out",
+        "to": "j16.in"
+      },
+      {
+        "from": "in17.out",
+        "to": "p17.in"
+      },
+      {
+        "from": "p17.out",
+        "to": "o17.in"
+      },
+      {
+        "from": "in18.out",
+        "to": "p18.in"
+      },
+      {
+        "from": "p18.out",
+        "to": "o18.in"
+      },
+      {
+        "from": "o18.out",
+        "to": "b18.in"
+      },
+      {
+        "from": "b18.out",
+        "to": "j18.in"
+      },
+      {
+        "from": "in19.out",
+        "to": "p19.in"
+      },
+      {
+        "from": "p19.out",
+        "to": "o19.in"
+      },
+      {
+        "from": "in20.out",
+        "to": "p20.in"
+      },
+      {
+        "from": "p20.out",
+        "to": "o20.in"
+      },
+      {
+        "from": "in21.out",
+        "to": "p21.in"
+      },
+      {
+        "from": "p21.out",
+        "to": "o21.in"
+      },
+      {
+        "from": "in22.out",
+        "to": "p22.in"
+      },
+      {
+        "from": "p22.out",
+        "to": "o22.in"
+      },
+      {
+        "from": "in23.out",
+        "to": "p23.in"
+      },
+      {
+        "from": "p23.out",
+        "to": "o23.in"
+      },
+      {
+        "from": "in24.out",
+        "to": "p24.in"
+      },
+      {
+        "from": "p24.out",
+        "to": "o24.in"
+      },
+      {
+        "from": "in25.out",
+        "to": "p25.in"
+      },
+      {
+        "from": "p25.out",
+        "to": "o25.in"
+      },
+      {
+        "from": "in26.out",
+        "to": "p26.in"
+      },
+      {
+        "from": "p26.out",
+        "to": "o26.in"
+      },
+      {
+        "from": "in27.out",
+        "to": "p27.in"
+      },
+      {
+        "from": "p27.out",
+        "to": "o27.in"
+      },
+      {
+        "from": "in28.out",
+        "to": "p28.in"
+      },
+      {
+        "from": "p28.out",
+        "to": "o28.in"
+      },
+      {
+        "from": "in29.out",
+        "to": "p29.in"
+      },
+      {
+        "from": "p29.out",
+        "to": "o29.in"
+      },
+      {
+        "from": "in30.out",
+        "to": "p30.in"
+      },
+      {
+        "from": "p30.out",
+        "to": "o30.in"
+      },
+      {
+        "from": "in31.out",
+        "to": "p31.in"
+      },
+      {
+        "from": "p31.out",
+        "to": "o31.in"
+      },
+      {
+        "from": "in32.out",
+        "to": "p32.in"
+      },
+      {
+        "from": "p32.out",
+        "to": "o32.in"
+      },
+      {
+        "from": "in33.out",
+        "to": "p33.in"
+      },
+      {
+        "from": "p33.out",
+        "to": "o33.in"
+      },
+      {
+        "from": "in34.out",
+        "to": "p34.in"
+      },
+      {
+        "from": "p34.out",
+        "to": "o34.in"
+      },
+      {
+        "from": "in35.out",
+        "to": "p35.in"
+      },
+      {
+        "from": "p35.out",
+        "to": "o35.in"
+      },
+      {
+        "from": "in36.out",
+        "to": "p36.in"
+      },
+      {
+        "from": "p36.out",
+        "to": "o36.in"
+      },
+      {
+        "from": "in37.out",
+        "to": "p37.in"
+      },
+      {
+        "from": "p37.out",
+        "to": "o37.in"
+      },
+      {
+        "from": "in38.out",
+        "to": "p38.in"
+      },
+      {
+        "from": "p38.out",
+        "to": "o38.in"
+      },
+      {
+        "from": "in39.out",
+        "to": "p39.in"
+      },
+      {
+        "from": "p39.out",
+        "to": "o39.in"
+      },
+      {
+        "from": "in40.out",
+        "to": "p40.in"
+      },
+      {
+        "from": "p40.out",
+        "to": "o40.in"
+      },
+      {
+        "from": "in41.out",
+        "to": "p41.in"
+      },
+      {
+        "from": "p41.out",
+        "to": "o41.in"
+      },
+      {
+        "from": "in42.out",
+        "to": "p42.in"
+      },
+      {
+        "from": "p42.out",
+        "to": "o42.in"
+      },
+      {
+        "from": "in43.out",
+        "to": "p43.in"
+      },
+      {
+        "from": "p43.out",
+        "to": "o43.in"
+      },
+      {
+        "from": "in44.out",
+        "to": "p44.in"
+      },
+      {
+        "from": "p44.out",
+        "to": "o44.in"
+      },
+      {
+        "from": "in45.out",
+        "to": "p45.in"
+      },
+      {
+        "from": "p45.out",
+        "to": "o45.in"
+      },
+      {
+        "from": "in46.out",
+        "to": "p46.in"
+      },
+      {
+        "from": "p46.out",
+        "to": "o46.in"
+      },
+      {
+        "from": "in47.out",
+        "to": "p47.in"
+      },
+      {
+        "from": "p47.out",
+        "to": "o47.in"
+      },
+      {
+        "from": "in48.out",
+        "to": "p48.in"
+      },
+      {
+        "from": "p48.out",
+        "to": "o48.in"
+      },
+      {
+        "from": "in49.out",
+        "to": "p49.in"
+      },
+      {
+        "from": "p49.out",
+        "to": "o49.in"
+      },
+      {
+        "from": "in50.out",
+        "to": "p50.in"
+      },
+      {
+        "from": "p50.out",
+        "to": "o50.in"
+      },
+      {
+        "from": "in51.out",
+        "to": "p51.in"
+      },
+      {
+        "from": "p51.out",
+        "to": "o51.in"
+      },
+      {
+        "from": "in52.out",
+        "to": "p52.in"
+      },
+      {
+        "from": "p52.out",
+        "to": "o52.in"
+      },
+      {
+        "from": "in53.out",
+        "to": "p53.in"
+      },
+      {
+        "from": "p53.out",
+        "to": "o53.in"
+      },
+      {
+        "from": "in54.out",
+        "to": "p54.in"
+      },
+      {
+        "from": "p54.out",
+        "to": "o54.in"
+      },
+      {
+        "from": "in55.out",
+        "to": "p55.in"
+      },
+      {
+        "from": "p55.out",
+        "to": "q55.in"
+      },
+      {
+        "from": "q55.out",
+        "to": "o55.in"
+      },
+      {
+        "from": "in56.out",
+        "to": "p56.in"
+      },
+      {
+        "from": "p56.out",
+        "to": "q56.in"
+      },
+      {
+        "from": "q56.out",
+        "to": "o56.in"
+      },
+      {
+        "from": "in57.out",
+        "to": "p57.in"
+      },
+      {
+        "from": "p57.out",
+        "to": "q57.in"
+      },
+      {
+        "from": "q57.out",
+        "to": "o57.in"
+      },
+      {
+        "from": "in58.out",
+        "to": "p58.in"
+      },
+      {
+        "from": "p58.out",
+        "to": "q58.in"
+      },
+      {
+        "from": "q58.out",
+        "to": "o58.in"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "name": "YAML: strings plain or quoted (1.2's core schema, 1.1's readers, indicators)",
+      "request": {
+        "node": "o0"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "plain: hello world\nt: \"true\"\n\"n\": \"null\"\nnum: \"1.0\"\nhex: \"0x1F\"\ntilde: \"~\"\n\"yes\": \"yes\"\noct: \"012\"\ndate: \"2001-12-14\"\ncolon: \"a: b\"\nhash: \"a #b\"\ndash: \"-x\"\nq: \"?x\"\nat: \"@x\"\nbt: \"`x\"\nquote: \"'x\"\ndq: \"\\\"x\"\nlead: \" x\"\ntrail: \"x \"\nempty: \"\"\nurl: http://x.org/a#b\nmerge: \"<<\"\ngreek: Καλημέρα\nctrl: \"a\\u0001b\"\ntab: \"a\\tb\"\n"
+        }
+      }
+    },
+    {
+      "name": "YAML: numbers keep their digits; true, false, null; empty collections",
+      "request": {
+        "node": "o1"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "int: 42\nneg: -0\ndec: 1.50\nexp: 1E+2\nbig: 123456789012345678901234567890\nt: true\nf: false\nnul: null\nemptyMap: {}\nemptyList: []\n"
+        }
+      }
+    },
+    {
+      "name": "YAML: numbers keep their digits; true, false, null; empty collections: read back by Parse YAML",
+      "request": {
+        "node": "j1"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "{\"int\":42,\"neg\":0,\"dec\":1.50,\"exp\":1E+2,\"big\":123456789012345678901234567890,\"t\":true,\"f\":false,\"nul\":null,\"emptyMap\":{},\"emptyList\":[]}"
+        }
+      }
+    },
+    {
+      "name": "YAML: nesting, a step of 2: a collection in a list on its dash's line",
+      "request": {
+        "node": "o2"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "a:\n  b:\n    - 1\n    - c: 2\n      d:\n        - 3\n        - 4\n    - - 5\n      - 6\ne:\n  - []\n"
+        }
+      }
+    },
+    {
+      "name": "YAML: nesting, a step of 4: a dash and 3 spaces",
+      "request": {
+        "node": "o3"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "a:\n    b:\n        -   1\n        -   c: 2\n            d:\n                -   3\n                -   4\n        -   -   5\n            -   6\ne:\n    -   []\n"
+        }
+      }
+    },
+    {
+      "name": "YAML: strings of several lines: literal blocks, their chomping and indicator",
+      "request": {
+        "node": "o4"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "strip: |-\n  a\n  b\nclip: |\n  a\n  b\nkeep: |+\n  a\n\nlead: |2-\n    x\n  y\ncr: \"a\\r\\nb\"\nonly: \"\\n\\n\"\nlist:\n  - |-\n    one\n    two\n"
+        }
+      }
+    },
+    {
+      "name": "YAML: a scalar root, a list root, a block root",
+      "request": {
+        "node": "o5"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "hello\n"
+        }
+      }
+    },
+    {
+      "name": "YAML: a list at the root",
+      "request": {
+        "node": "o6"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "- 1\n- two\n- x: null\n"
+        }
+      }
+    },
+    {
+      "name": "YAML: a string of several lines at the root",
+      "request": {
+        "node": "o7"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "|-\n  a\n  b\n"
+        }
+      }
+    },
+    {
+      "name": "YAML: at the root a block needing an indicator is double-quoted",
+      "request": {
+        "node": "o8"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "\" x\\ny\"\n"
+        }
+      }
+    },
+    {
+      "name": "YAML: a name past 1024 characters is an explicit key",
+      "request": {
+        "node": "o9"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "? kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk\n: 1\nb:\n  - 2\n"
+        }
+      }
+    },
+    {
+      "name": "YAML: a name twice is refused with its path",
+      "request": {
+        "node": "o10"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "parse.yaml.format.errors.dupName",
+        "errorValues": {
+          "path": "$['a']['x']"
+        },
+        "errorNode": "o10"
+      }
+    },
+    {
+      "name": "YAML: a lone surrogate is refused with its path",
+      "request": {
+        "node": "o11"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "parse.yaml.format.errors.loneSurrogate",
+        "errorValues": {
+          "path": "$['s'][1]",
+          "text": "\"\\ud800\""
+        },
+        "errorNode": "o11"
+      }
+    },
+    {
+      "name": "YAML: XML is refused (XML to JSON first)",
+      "request": {
+        "node": "o12"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "parse.yaml.format.errors.markupTree",
+        "errorValues": {},
+        "errorNode": "o12"
+      }
+    },
+    {
+      "name": "YAML: HTML is refused (XML to JSON first)",
+      "request": {
+        "node": "o13"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "parse.yaml.format.errors.markupTree",
+        "errorValues": {},
+        "errorNode": "o13"
+      }
+    },
+    {
+      "name": "YAML: several documents, --- between them (Document: All)",
+      "request": {
+        "node": "o14"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "a: 1\n---\n- x\n---\ntext\n"
+        }
+      }
+    },
+    {
+      "name": "YAML: several documents, --- between them (Document: All): read back by Parse YAML",
+      "request": {
+        "node": "j14"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "[{\"a\":1},[\"x\"],\"text\"]"
+        }
+      }
+    },
+    {
+      "name": "YAML: a Query's matches are one list, not documents",
+      "request": {
+        "node": "o15"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "- 1\n- 2\n"
+        }
+      }
+    },
+    {
+      "name": "YAML: a Query's matches are one list, not documents: read back by Parse YAML",
+      "request": {
+        "node": "j15"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "[[1,2]]"
+        }
+      }
+    },
+    {
+      "name": "YAML: comments, tags and anchors aren't written; an alias is its anchor's value",
+      "request": {
+        "node": "o16"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "base:\n  x: 1\nuse:\n  x: 1\ntagged: bar\n"
+        }
+      }
+    },
+    {
+      "name": "YAML: comments, tags and anchors aren't written; an alias is its anchor's value: read back by Parse YAML",
+      "request": {
+        "node": "j16"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "{\"base\":{\"x\":1},\"use\":{\"x\":1},\"tagged\":\"bar\"}"
+        }
+      }
+    },
+    {
+      "name": "YAML: a complex key is refused with its path and its text",
+      "request": {
+        "node": "o17"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "parse.yaml.format.errors.complexKey",
+        "errorValues": {
+          "path": "$['']",
+          "text": "[a, b]"
+        },
+        "errorNode": "o17"
+      }
+    },
+    {
+      "name": "YAML: TOML's dates are strings (quoted: 1.1's readers take them for dates)",
+      "request": {
+        "node": "o18"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "d: \"1979-05-27T07:32:00Z\"\nt: \"07:32:00\"\n"
+        }
+      }
+    },
+    {
+      "name": "YAML: TOML's dates are strings (quoted: 1.1's readers take them for dates): read back by Parse YAML",
+      "request": {
+        "node": "j18"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "{\"d\":\"1979-05-27T07:32:00Z\",\"t\":\"07:32:00\"}"
+        }
+      }
+    },
+    {
+      "name": "YAML: JSON5's numbers: 0x1F is 31, Infinity and NaN YAML's",
+      "request": {
+        "node": "o19"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "hex: 31\nhalf: 0.5\ninf: .inf\nninf: -.inf\nnan: .nan\ns: single\n"
+        }
+      }
+    },
+    {
+      "name": "TOML: a table's values, then its sub-tables, then its arrays of tables",
+      "request": {
+        "node": "o20"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "title = \"x\"\nports = [8000, 8001]\nafter = 1.5\n\n[owner]\nname = \"Tom\"\ndob = \"1979-05-27\"\n\n[empty]\n\n[flags.deep]\nx = true\n\n[[servers]]\nname = \"a\"\nip = \"10.0.0.1\"\n\n[[servers]]\nname = \"b\"\ntags = []\n"
+        }
+      }
+    },
+    {
+      "name": "TOML: a mixed array, inline tables, a long array an item a line, quoted keys",
+      "request": {
+        "node": "o21"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "mixed = [1, \"a\", { x = 1, y = [2, 3] }, [true]]\nlong = [\n  \"aaaaaaaaaa\",\n  \"bbbbbbbbbb\",\n  \"cccccccccc\",\n  \"dddddddddd\",\n  \"eeeeeeeeee\",\n  \"ffffffffff\",\n]\n\"a.b\" = 1\n\"sp ace\" = 2\n\"é\" = 3\n\"\" = 4\n\"q\\\"\" = 5\n"
+        }
+      }
+    },
+    {
+      "name": "TOML: strings basic or multi-line, numbers as written",
+      "request": {
+        "node": "o22"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "multi = \"\"\"\nline1\nline2\"\"\"\nesc = \"tab\\there \\\"q\\\" \\\\ \\u0001\"\nnum = 1.50\nexp = 1E+2\nneg0 = -0\nint = 9223372036854775807\nmin = -9223372036854775808\n"
+        }
+      }
+    },
+    {
+      "name": "TOML: null is refused with its path",
+      "request": {
+        "node": "o23"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "parse.toml.format.errors.nullValue",
+        "errorValues": {
+          "path": "$['a']['b'][1]"
+        },
+        "errorNode": "o23"
+      }
+    },
+    {
+      "name": "TOML: an integer past 64 bits is refused with its path",
+      "request": {
+        "node": "o24"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "parse.toml.format.errors.intRange",
+        "errorValues": {
+          "path": "$['t']['big']",
+          "text": "9223372036854775808"
+        },
+        "errorNode": "o24"
+      }
+    },
+    {
+      "name": "TOML: a root that isn't a map is refused",
+      "request": {
+        "node": "o25"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "parse.toml.format.errors.rootNotTable",
+        "errorValues": {
+          "text": "a list"
+        },
+        "errorNode": "o25"
+      }
+    },
+    {
+      "name": "TOML: a name twice is refused with its path",
+      "request": {
+        "node": "o26"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "parse.toml.format.errors.dupName",
+        "errorValues": {
+          "path": "$['a']"
+        },
+        "errorNode": "o26"
+      }
+    },
+    {
+      "name": "TOML: XML is refused (XML to JSON first)",
+      "request": {
+        "node": "o27"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "parse.toml.format.errors.markupTree",
+        "errorValues": {},
+        "errorNode": "o27"
+      }
+    },
+    {
+      "name": "TOML: its dates and times keep their type and text",
+      "request": {
+        "node": "o28"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "odt = 1979-05-27T07:32:00Z\nld = 1979-05-27\nlt = 07:32:00.5\nldt = 1979-05-27 07:32:00\n"
+        }
+      }
+    },
+    {
+      "name": "TOML: comments are dropped, 0x1F is 31, a literal string basic",
+      "request": {
+        "node": "o29"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "n = 31\n\n[t]\ns = \"lit\\\\x\"\n"
+        }
+      }
+    },
+    {
+      "name": "TOML: a docker-compose-like YAML file: tables gathered under their names",
+      "request": {
+        "node": "o30"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "version = \"3.8\"\n\n[services.web]\nimage = \"nginx:1.25\"\nports = [\"80:80\"]\n\n[services.web.environment]\nDEBUG = \"false\"\nWORKERS = 4\n\n[services.db]\nimage = \"postgres\"\n\n[volumes.data]\n"
+        }
+      }
+    },
+    {
+      "name": "TOML: YAML's null is refused with its path",
+      "request": {
+        "node": "o31"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "parse.toml.format.errors.nullValue",
+        "errorValues": {
+          "path": "$['a']['b']"
+        },
+        "errorNode": "o31"
+      }
+    },
+    {
+      "name": "TOML: YAML's .inf and .nan are TOML's inf and nan",
+      "request": {
+        "node": "o32"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "a = inf\nb = -inf\nc = nan\n"
+        }
+      }
+    },
+    {
+      "name": "TOML: JSON5's Infinity, NaN and hex",
+      "request": {
+        "node": "o33"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "a = inf\nb = -inf\nc = nan\nd = -nan\nh = 31\n"
+        }
+      }
+    },
+    {
+      "name": "TOML: several YAML documents are a list: refused",
+      "request": {
+        "node": "o34"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "parse.toml.format.errors.rootNotTable",
+        "errorValues": {
+          "text": "a list"
+        },
+        "errorNode": "o34"
+      }
+    },
+    {
+      "name": "xmltodict-style: attributes, a child once, a repeated child, an empty element",
+      "request": {
+        "node": "o35"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "{\n  \"project\": {\n    \"@xmlns\": \"http://maven.apache.org/POM/4.0.0\",\n    \"@version\": \"4\",\n    \"name\": \"demo\",\n    \"deps\": {\n      \"dependency\": {\n        \"@id\": \"1\",\n        \"g\": \"junit\"\n      }\n    },\n    \"tags\": {\n      \"tag\": [\n        \"a\",\n        \"b\"\n      ]\n    },\n    \"empty\": null\n  }\n}"
+        }
+      }
+    },
+    {
+      "name": "xmltodict-style: Always arrays for dependency, minified",
+      "request": {
+        "node": "o36"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "{\"project\":{\"@xmlns\":\"http://maven.apache.org/POM/4.0.0\",\"@version\":\"4\",\"name\":\"demo\",\"deps\":{\"dependency\":[{\"@id\":\"1\",\"g\":\"junit\"}]},\"tags\":{\"tag\":[\"a\",\"b\"]},\"empty\":null}}"
+        }
+      }
+    },
+    {
+      "name": "BadgerFish: $ for text, @ for attributes, the namespace under @xmlns",
+      "request": {
+        "node": "o37"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "{\"project\":{\"@xmlns\":{\"$\":\"http://maven.apache.org/POM/4.0.0\"},\"@version\":\"4\",\"name\":{\"$\":\"demo\"},\"deps\":{\"dependency\":{\"@id\":\"1\",\"g\":{\"$\":\"junit\"}}},\"tags\":{\"tag\":[{\"$\":\"a\"},{\"$\":\"b\"}]},\"empty\":{}}}"
+        }
+      }
+    },
+    {
+      "name": "JsonML: [tag, {attributes}, ...children]",
+      "request": {
+        "node": "o38"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "[\"project\",{\"xmlns\":\"http://maven.apache.org/POM/4.0.0\",\"version\":\"4\"},[\"name\",\"demo\"],[\"deps\",[\"dependency\",{\"id\":\"1\"},[\"g\",\"junit\"]]],[\"tags\",[\"tag\",\"a\"],[\"tag\",\"b\"]],[\"empty\"]]"
+        }
+      }
+    },
+    {
+      "name": "xmltodict-style: mixed content, CDATA, a reference; white space dropped",
+      "request": {
+        "node": "o39"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "{\"p\":{\"@class\":\"x\",\"b\":\"big\",\"i\":\"it\",\"#text\":\"Hello  world<raw> & more\\n  \"}}"
+        }
+      }
+    },
+    {
+      "name": "xmltodict-style: Trim text",
+      "request": {
+        "node": "o40"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "{\"p\":{\"@class\":\"x\",\"b\":\"big\",\"i\":\"it\",\"#text\":\"Hello  world<raw> & more\"}}"
+        }
+      }
+    },
+    {
+      "name": "JsonML: mixed content in order",
+      "request": {
+        "node": "o41"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "[\"p\",{\"class\":\"x\"},\"Hello \",[\"b\",\"big\"],\" world<raw> & more\\n  \",[\"i\",\"it\"]]"
+        }
+      }
+    },
+    {
+      "name": "JsonML: Trim text",
+      "request": {
+        "node": "o42"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "[\"p\",{\"class\":\"x\"},\"Hello\",[\"b\",\"big\"],\"world<raw> & more\",[\"i\",\"it\"]]"
+        }
+      }
+    },
+    {
+      "name": "BadgerFish: mixed content's texts joined in $",
+      "request": {
+        "node": "o43"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "{\"p\":{\"@class\":\"x\",\"$\":\"Hello  world<raw> & more\\n  \",\"b\":{\"$\":\"big\"},\"i\":{\"$\":\"it\"}}}"
+        }
+      }
+    },
+    {
+      "name": "xmltodict-style: namespaces as written, prefixes kept",
+      "request": {
+        "node": "o44"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "{\"feed\":{\"@xmlns\":\"http://www.w3.org/2005/Atom\",\"@xmlns:dc\":\"http://purl.org/dc/elements/1.1/\",\"dc:title\":\"T\",\"entry\":{\"dc:creator\":\"A\"}}}"
+        }
+      }
+    },
+    {
+      "name": "BadgerFish: the declared namespaces in @xmlns, only where declared",
+      "request": {
+        "node": "o45"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "{\"feed\":{\"@xmlns\":{\"$\":\"http://www.w3.org/2005/Atom\",\"dc\":\"http://purl.org/dc/elements/1.1/\"},\"dc:title\":{\"$\":\"T\"},\"entry\":{\"dc:creator\":{\"$\":\"A\"}}}}"
+        }
+      }
+    },
+    {
+      "name": "xmltodict-style: guessing off, every text a string",
+      "request": {
+        "node": "o46"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "{\"v\":{\"@n\":\"-1.5e3\",\"@b\":\"true\",\"@s\":\"01\",\"@t\":\" 2\",\"x\":\"42\",\"y\":\"false\",\"z\":\"1.\",\"w\":\"null\"}}"
+        }
+      }
+    },
+    {
+      "name": "xmltodict-style: guessing on: JSON's numbers and bools only",
+      "request": {
+        "node": "o47"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "{\"v\":{\"@n\":-1.5e3,\"@b\":true,\"@s\":\"01\",\"@t\":\" 2\",\"x\":42,\"y\":false,\"z\":\"1.\",\"w\":\"null\"}}"
+        }
+      }
+    },
+    {
+      "name": "xmltodict-style: guessing on, trimmed",
+      "request": {
+        "node": "o48"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "{\"v\":{\"@n\":-1.5e3,\"@b\":true,\"@s\":\"01\",\"@t\":2,\"x\":42,\"y\":false,\"z\":\"1.\",\"w\":\"null\"}}"
+        }
+      }
+    },
+    {
+      "name": "JsonML: guessing on: attributes' values only",
+      "request": {
+        "node": "o49"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "[\"v\",{\"n\":-1.5e3,\"b\":true,\"s\":\"01\",\"t\":\" 2\"},[\"x\",\"42\"],[\"y\",\"false\"],[\"z\",\"1.\"],[\"w\",\"null\"]]"
+        }
+      }
+    },
+    {
+      "name": "xmltodict-style: an element with an attribute and text; four spaces",
+      "request": {
+        "node": "o50"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "{\n    \"a\": {\n        \"@x\": \"1\",\n        \"#text\": \"t\"\n    }\n}"
+        }
+      }
+    },
+    {
+      "name": "XML to JSON: JSON is refused (Format JSON)",
+      "request": {
+        "node": "o51"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "parse.xml.to-json.errors.notMarkup",
+        "errorValues": {
+          "format": "JSON"
+        },
+        "errorNode": "o51"
+      }
+    },
+    {
+      "name": "XML to JSON: YAML is refused (Format JSON)",
+      "request": {
+        "node": "o52"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "parse.xml.to-json.errors.notMarkup",
+        "errorValues": {
+          "format": "YAML"
+        },
+        "errorNode": "o52"
+      }
+    },
+    {
+      "name": "JsonML: an HTML table",
+      "request": {
+        "node": "o53"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "[\"html\",[\"head\",[\"title\",\"Prices\"]],[\"body\",[\"table\",[\"tbody\",[\"tr\",[\"th\",\"Item\"],[\"th\",\"Price\"]],[\"tr\",[\"td\",\"Tea\"],[\"td\",\"2.50\"]]]]]]"
+        }
+      }
+    },
+    {
+      "name": "xmltodict-style: HTML's implied elements are elements",
+      "request": {
+        "node": "o54"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "{\"html\":{\"head\":null,\"body\":{\"p\":[{\"@class\":\"a\",\"#text\":\"One\"},\"Two & three\"]}}}"
+        }
+      }
+    },
+    {
+      "name": "xmltodict-style: an XPath's elements, each as the root would be",
+      "request": {
+        "node": "o55"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "[{\"tag\":\"a\"},{\"tag\":\"b\"}]"
+        }
+      }
+    },
+    {
+      "name": "xmltodict-style: an XPath's attributes",
+      "request": {
+        "node": "o56"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "[{\"@id\":\"1\"}]"
+        }
+      }
+    },
+    {
+      "name": "JsonML: an XPath's texts and elements",
+      "request": {
+        "node": "o57"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "[[\"name\",\"demo\"],\"a\",\"b\"]"
+        }
+      }
+    },
+    {
+      "name": "XML to JSON: an XPath number",
+      "request": {
+        "node": "o58"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "2"
+        }
+      }
+    }
+  ]
+}

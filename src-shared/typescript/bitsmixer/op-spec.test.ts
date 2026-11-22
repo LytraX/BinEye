@@ -88,6 +88,10 @@ describe('BitsMixer ops', () => {
       'parse.xml.parse': 'several ports, no passThrough',
       'parse.html.parse': 'several ports, no passThrough',
       'parse.json.format': 'record in, text out',
+      // The conversions (task 130), as Format JSON
+      'parse.yaml.format': 'record in, text out',
+      'parse.toml.format': 'record in, text out',
+      'parse.xml.to-json': 'record in, text out',
       'parse.path.bool': 'record in, bool out',
       'parse.path.bytes': 'record in, bytes out',
       'parse.path.number': 'record in, number out',

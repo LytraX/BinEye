@@ -19,8 +19,8 @@
 // (tests/fuzz_container.cpp): it runs with every op, and alone when its own harness changed. So
 // do `jsonpath` (tests/fuzz_jsonpath.cpp), `repeat` (tests/fuzz_repeat.cpp, task 123), and
 // `yaml` and `toml` (tests/fuzz_structured.cpp, task 124: with the record's library too), and
-// `xml` and `xpath` (tests/fuzz_xml.cpp, task 125), and `html` and `css` (tests/fuzz_html.cpp,
-// task 129).
+// `xml` and `xpath` (tests/fuzz_xml.cpp, task 125), `html` and `css` (tests/fuzz_html.cpp,
+// task 129), and `convert` (tests/fuzz_convert.cpp, task 130).
 // --plan prints the choice without running anything (and with --github-output writes mode=,
 // ops= and seconds= for the workflow, which then skips the build when the mode is none).
 //
@@ -36,6 +36,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {
   CONTAINER_TARGET,
+  CONVERT_TARGET,
   CSS_TARGET,
   HTML_TARGET,
   JSON5_TARGET,
@@ -72,6 +73,7 @@ function plan() {
     id === XPATH_TARGET ||
     id === HTML_TARGET ||
     id === CSS_TARGET ||
+    id === CONVERT_TARGET ||
     ops.some(o => o.spec.id === id);
   if (a.op) {
     if (!known(a.op)) throw new Error(`no op ${a.op}`);
@@ -96,6 +98,7 @@ function plan() {
       XPATH_TARGET,
       HTML_TARGET,
       CSS_TARGET,
+      CONVERT_TARGET,
     ];
     return { mode: 'all', ops: all, seconds, reasons: ['--all'] };
   }
@@ -348,6 +351,33 @@ async function fuzzOne(id) {
       selectors.forEach((e, j) =>
         fs.writeFileSync(path.join(fresh, `seed-${k++}`), `${e}\0${pages[j % pages.length]}`)
       );
+    }
+    seeds = k;
+  } else if (id === CONVERT_TARGET) {
+    // A mode byte (the parser, then the options: tests/fuzz_convert.cpp), then a text: the other
+    // structured targets' seeds, each through its parser with two sets of options
+    fs.mkdirSync(fresh, { recursive: true });
+    const texts = [
+      [0, '{"a":[1,{"b":"x\\ny","c":null}],"d":{"e":true,"f":{}},"g":[[]],"h":"012"}'],
+      [2, JSON5_SEEDS[0]],
+      [2, '{a: Infinity, b: -NaN, c: 0x1F, d: [{x: 1}, {y: "z"}]}'],
+      [3, 'a: &x [1, "two", 0x3]\nb: *x\nc: |\n  line\n   more\nd: "yes"\n'],
+      [4, '- x\n---\nk: v\n--- text\n'],
+      [5, 'a = 1\n[t.u]\nb = "x\\u00e9"\n[[arr]]\nc = 1979-05-27T07:32:00Z\nd = [1, { e = 2 }]\n'],
+      [
+        6,
+        '<r xmlns:p="urn:p" k="1"><e>t<![CDATA[<c>]]>&amp;</e><e p:v="2"/> <item>x</item>mix</r>',
+      ],
+      [7, '<!DOCTYPE html><table><tr><td>1<td class=a>2</table><p>a<b>b</b>c'],
+    ];
+    let k = 0;
+    for (const [m, t] of texts) {
+      for (const opts of [0, 0x58, 0xa0]) {
+        fs.writeFileSync(
+          path.join(fresh, `seed-${k++}`),
+          Buffer.concat([Buffer.from([m | opts]), Buffer.from(t)])
+        );
+      }
     }
     seeds = k;
   } else if (id === JSONPATH_TARGET) {

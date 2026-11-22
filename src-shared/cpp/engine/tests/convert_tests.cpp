@@ -1,0 +1,621 @@
+// The conversions (task 130; record/convert.h): their quoting rules, and the round trips over the
+// suites already in the repo, as data.
+//
+// **The round trip** (the brief's main proof): for every case X, *X → Format Y → Parse Y → Format
+// JSON* equals *X → Format JSON*, compared as JSON values in order (nlohmann's ordered_json: the
+// same members in the same order, numbers by value, strings by their characters); a refusal of
+// Format JSON (a number JSON can't hold) must come back as the same refusal. TOML to TOML is also
+// compared in toml-test's tagged form, so its dates and times keep their types. The cases:
+//
+// - JSONTestSuite's y_ files (src-shared/ops/parse/json-parse/vectors/jsontestsuite) through
+//   Format YAML and Format TOML;
+// - the YAML test suite's cases with a JSON form (src-shared/yaml/test-suite, Document: All; the
+//   cases ryml reads wrong left out, ryml-fails.json) through Format YAML;
+// - toml-test's valid TOML 1.0 cases through Format TOML and Format YAML;
+// - json5-tests' valid cases through Format YAML and Format TOML, and XML to JSON's refusal.
+//
+// A writer's refusal is counted by its reason (a null for TOML, a root that isn't a map, a name
+// twice, a lone surrogate); a text a writer wrote that its parser refuses is a failure. Each case
+// is a `convert-suite` report line (the TOML texts whole, for convert-oracle.py --report to read
+// with tomllib), compared between native and WebAssembly like every other line.
+#include "check.h"
+#include "vectors.h"
+#include "core/chunk_sink.h"
+#include "core/errors.h"
+#include "core/store.h"
+#include "record/convert.h"
+#include "record/format.h"
+#include "record/json_index.h"
+#include "record/toml_index.h"
+#include "record/xml_index.h"
+#include "record/yaml_index.h"
+
+#include <nlohmann/json.hpp>
+
+#include <cstdio>
+#include <cstdlib>
+#include <fstream>
+#include <map>
+#include <sstream>
+#include <string>
+#include <vector>
+
+namespace bm::test {
+
+using json = nlohmann::json;
+using ojson = nlohmann::ordered_json;
+
+namespace {
+
+bool readAll(const std::string& path, std::string& out) {
+    std::ifstream f(path, std::ios::binary);
+    if (!f.good()) return false;
+    std::stringstream ss;
+    ss << f.rdbuf();
+    out = ss.str();
+    return true;
+}
+
+std::string ropeText(const Rope& t) {
+    std::string s(static_cast<size_t>(t.size()), '\0');
+    t.read(0, s.size(), reinterpret_cast<uint8_t*>(s.data()));
+    return s;
+}
+
+enum class Fmt : uint8_t { Json, Json5, Yaml, Toml, Xml };
+
+struct Parsed {
+    bool refused = false;
+    std::string error;
+    Rope rec;
+};
+
+Parsed parse(Store& store, const std::string& text, Fmt f, bool all = false) {
+    Parsed p;
+    Rope in = ropeFromBytes(store, reinterpret_cast<const uint8_t*>(text.data()), text.size());
+    ChunkSink sink(store);
+    sink.appendShared(in);
+    try {
+        if (f == Fmt::Json || f == Fmt::Json5) {
+            record::JsonOptions o;
+            o.dialect = f == Fmt::Json5 ? record::kDialectJson5 : record::kDialectJson;
+            record::JsonIndexer ix(in, sink, o);
+            while (!ix.step(1u << 20)) {
+            }
+            ix.finish();
+        } else if (f == Fmt::Yaml) {
+            record::YamlOptions o;
+            o.allDocuments = all;
+            record::YamlIndexer ix(in, sink, o);
+            while (!ix.step(1u << 20)) {
+            }
+            ix.finish();
+        } else if (f == Fmt::Toml) {
+            record::TomlIndexer ix(in, sink, {});
+            while (!ix.step(1u << 20)) {
+            }
+            ix.finish();
+        } else {
+            record::XmlIndexer ix(in, sink, {});
+            while (!ix.step(1u << 20)) {
+            }
+            ix.finish();
+        }
+    } catch (const record::ParseError& e) {
+        p.refused = true;
+        p.error = e.name;
+        for (auto& [k, v] : e.values) p.error += " " + k + "=" + v;
+        return p;
+    }
+    p.rec = sink.finish();
+    return p;
+}
+
+// A conversion's text, or its refusal ("refused <name> at <path>"); `steps` a step's size
+struct Out {
+    bool refused = false;
+    std::string text;
+};
+
+template <class Run>
+Out drive(Run& run, Store& store, uint64_t steps) {
+    ChunkSink out(store);
+    while (!run.step(steps, out)) {
+    }
+    return Out{false, ropeText(out.finish())};
+}
+
+Out formatJson(Store& store, const Rope& rec) {
+    record::Reader r(rec);
+    try {
+        record::FormatOptions fo;
+        fo.pretty = false;
+        record::FormatRun run(r, fo);
+        return drive(run, store, 64);
+    } catch (const record::FormatError& e) {
+        return Out{true, "refused " + e.name};
+    }
+}
+
+Out formatYaml(Store& store, const Rope& rec, uint32_t indent, uint64_t steps = 7) {
+    record::Reader r(rec);
+    try {
+        record::YamlWriteOptions o;
+        o.indent = indent;
+        record::YamlRun run(r, o);
+        return drive(run, store, steps);
+    } catch (const record::ConvertError& e) {
+        return Out{true, "refused " + e.name + (e.path.empty() ? "" : " at " + e.path)};
+    }
+}
+
+Out formatToml(Store& store, const Rope& rec, uint64_t steps = 7) {
+    record::Reader r(rec);
+    try {
+        record::TomlRun run(r);
+        return drive(run, store, steps);
+    } catch (const record::ConvertError& e) {
+        return Out{true, "refused " + e.name + (e.path.empty() ? "" : " at " + e.path)};
+    }
+}
+
+Out xmlJson(Store& store, const Rope& rec, record::XmlJsonOptions o, uint64_t steps = 7) {
+    record::Reader r(rec);
+    try {
+        record::XmlJsonRun run(r, std::move(o));
+        return drive(run, store, steps);
+    } catch (const record::ConvertError& e) {
+        return Out{true, "refused " + e.name};
+    }
+}
+
+// toml-test's tagged JSON of a record's value (as suite_tests.cpp's)
+json taggedOf(const record::Reader& r, const record::Item& it, int depth = 0) {
+    using record::Kind;
+    if (depth > 512) return nullptr;
+    switch (it.kind) {
+    case Kind::Object: {
+        json o = json::object();
+        for (uint64_t k = 0; k < it.count; ++k) {
+            record::Item c = r.child(it, k);
+            o[r.key(c)] = taggedOf(r, c, depth + 1);
+        }
+        return o;
+    }
+    case Kind::Array: {
+        json a = json::array();
+        for (uint64_t k = 0; k < it.count; ++k) a.push_back(taggedOf(r, r.child(it, k), depth + 1));
+        return a;
+    }
+    case Kind::True:
+    case Kind::False:
+        return json{{"type", "bool"}, {"value", it.kind == Kind::True ? "true" : "false"}};
+    case Kind::Number: {
+        std::string v = r.numberText(it);
+        if (v.empty()) {
+            std::string raw = r.raw(it);
+            v = raw[0] == '+' ? raw.substr(1) : raw;
+        }
+        return json{{"type", (it.flags & record::kInteger) ? "integer" : "float"}, {"value", v}};
+    }
+    case Kind::String: {
+        static const char* kinds[] = {"string", "datetime", "datetime-local", "date-local",
+                                      "time-local"};
+        uint16_t d = record::style::date(it.style);
+        return json{{"type", kinds[d <= 4 ? d : 0]}, {"value", d ? r.raw(it) : r.text(it)}};
+    }
+    default:
+        return nullptr;
+    }
+}
+
+// TOML's order (convert_toml.cpp): each map's values first, then its maps (sub-tables), then its
+// arrays of maps (arrays of tables), each group in the record's order
+ojson tomlGrouped(const ojson& v) {
+    if (v.is_array()) {
+        ojson a = ojson::array();
+        for (const ojson& x : v) a.push_back(tomlGrouped(x));
+        return a;
+    }
+    if (!v.is_object()) return v;
+    auto group = [](const ojson& x) {
+        if (x.is_object()) return 1;
+        if (!x.is_array() || x.empty()) return 0;
+        for (const ojson& e : x) {
+            if (!e.is_object()) return 0;
+        }
+        return 2;
+    };
+    ojson o = ojson::object();
+    for (int g = 0; g < 3; ++g) {
+        for (auto it = v.begin(); it != v.end(); ++it) {
+            if (group(it.value()) == g) o[it.key()] = tomlGrouped(it.value());
+        }
+    }
+    return o;
+}
+
+// Two JSON texts as values, in order (TOML's: grouped as TOML writes them)
+bool sameJson(const std::string& a, const std::string& b, bool toml) {
+    try {
+        ojson x = ojson::parse(a), y = ojson::parse(b);
+        return toml ? tomlGrouped(x) == tomlGrouped(y) : x == y;
+    } catch (const std::exception&) {
+        return false;
+    }
+}
+
+struct Counts {
+    int cases = 0, equal = 0, sameText = 0, failed = 0;
+    std::map<std::string, int> refused; // by reason
+};
+
+void printCounts(const char* what, const Counts& c) {
+    std::printf("convert-suite: %s: %d cases, %d round trips equal (%d of them byte for byte)",
+                what, c.cases, c.equal, c.sameText);
+    for (auto& [why, n] : c.refused) std::printf(", %d refused (%s)", n, why.c_str());
+    std::printf(", %d failed\n", c.failed);
+}
+
+// The reason of a refusal, without its path
+std::string reasonOf(const std::string& refusal) {
+    std::string s = refusal.substr(8); // "refused "
+    size_t at = s.find(" at ");
+    return at == std::string::npos ? s : s.substr(0, at);
+}
+
+// One round trip: X (its record, its Format JSON) through Format Y and back
+void roundTrip(Tally& t, Store& store, std::ofstream* report, Counts& counts,
+               const std::string& file, const std::string& to, const Rope& rec, const Out& expected,
+               bool all, int index) {
+    ++counts.cases;
+    Out written = to == "yaml" ? formatYaml(store, rec, index % 2 ? 4 : 2) : formatToml(store, rec);
+    std::string result;
+    if (written.refused) {
+        result = written.text;
+        ++counts.refused[reasonOf(written.text)];
+    } else {
+        // Written twice more in other steps: the same text
+        Out again =
+            to == "yaml" ? formatYaml(store, rec, index % 2 ? 4 : 2, 1) : formatToml(store, rec, 1);
+        Out big = to == "yaml" ? formatYaml(store, rec, index % 2 ? 4 : 2, UINT64_MAX)
+                               : formatToml(store, rec, UINT64_MAX);
+        t.check(again.text == written.text && big.text == written.text,
+                "convert-suite: " + file + " to " + to + ": the same text in any steps");
+        Parsed back = parse(store, written.text, to == "yaml" ? Fmt::Yaml : Fmt::Toml, all);
+        if (back.refused) {
+            result = "reread refused: " + back.error;
+            ++counts.failed;
+            t.check(false, "convert-suite: " + file + " to " + to + ": its parser refuses it (" +
+                               back.error + "):\n" + written.text);
+        } else {
+            Out json2 = formatJson(store, back.rec);
+            bool ok = expected.refused
+                          ? json2.refused && json2.text == expected.text
+                          : !json2.refused && sameJson(expected.text, json2.text, to == "toml");
+            if (ok && to == "toml" && file.rfind("toml/", 0) == 0) {
+                // TOML to TOML keeps the types: toml-test's tagged form
+                record::Reader a(rec), b(back.rec);
+                ok = taggedOf(a, a.root()) == taggedOf(b, b.root());
+            }
+            if (ok) {
+                ++counts.equal;
+                if (json2.text == expected.text) ++counts.sameText;
+                result = "equal";
+            } else {
+                ++counts.failed;
+                result = "differs: " + json2.text.substr(0, 200);
+            }
+            t.check(ok, "convert-suite: " + file + " to " + to + ": " + json2.text.substr(0, 300) +
+                            " | expected " + expected.text.substr(0, 300) + "\n" +
+                            written.text.substr(0, 600));
+        }
+    }
+    // BM_CONVERT_DUMP=<dir> keeps each text written, to read them by eye
+#ifdef _MSC_VER
+#pragma warning(push)
+#pragma warning(disable : 4996) // getenv: only read here, on the test's own thread
+#endif
+    const char* dump = std::getenv("BM_CONVERT_DUMP");
+#ifdef _MSC_VER
+#pragma warning(pop)
+#endif
+    if (dump && !written.refused) {
+        std::string name = file + "." + to;
+        for (char& c : name) {
+            if (c == '/' || c == '#') c = '_';
+        }
+        std::ofstream(std::string(dump) + "/" + name, std::ios::binary) << written.text;
+    }
+    if (report && report->is_open()) {
+        json line{{"op", "convert-suite"}, {"file", file}, {"to", to}, {"result", result}};
+        if (!written.refused) {
+            if (to == "toml")
+                line["text"] = written.text;
+            else
+                line["sha256"] = sha256Hex(reinterpret_cast<const uint8_t*>(written.text.data()),
+                                           written.text.size());
+            line["json"] = expected.refused ? json(nullptr) : json(expected.text);
+        }
+        *report << line.dump() << "\n";
+    }
+}
+
+void runRoundTrips(Tally& t, const std::string& opsDir, std::ofstream* report, Store& store) {
+    // JSONTestSuite's y_ files
+    {
+        Counts yaml, toml, wrapped;
+        const std::string dir = opsDir + "/parse/json-parse/vectors/";
+        std::string list;
+        if (!t.check(readAll(dir + "jsontestsuite.json", list), "convert-suite: JSONTestSuite"))
+            return;
+        int i = 0;
+        json doc = json::parse(list);
+        for (const json& c : doc["cases"]) {
+            std::string name = c["name"];
+            if (name.rfind("y_", 0) != 0) continue;
+            std::string text;
+            readAll(dir + "jsontestsuite/" + name, text);
+            Parsed p = parse(store, text, Fmt::Json);
+            if (!t.check(!p.refused, "convert-suite: " + name + " parses")) continue;
+            Out want = formatJson(store, p.rec);
+            std::string file = "json/" + name;
+            roundTrip(t, store, report, yaml, file, "yaml", p.rec, want, false, i);
+            roundTrip(t, store, report, toml, file, "toml", p.rec, want, false, i);
+            // Under a name, so the roots that aren't maps reach TOML too ({"v": X})
+            Parsed w = parse(store, "{\"v\":" + text + "}", Fmt::Json);
+            if (t.check(!w.refused, "convert-suite: " + name + " wrapped parses")) {
+                Out wwant = formatJson(store, w.rec);
+                roundTrip(t, store, report, wrapped, file + "#v", "toml", w.rec, wwant, false, i);
+            }
+            ++i;
+        }
+        printCounts("JSONTestSuite y_ to YAML", yaml);
+        printCounts("JSONTestSuite y_ to TOML", toml);
+        printCounts("JSONTestSuite y_ as {\"v\": X} to TOML", wrapped);
+    }
+    // The YAML test suite's cases with a JSON form, Document: All
+    {
+        Counts yaml;
+        const std::string dir = opsDir + "/../yaml/test-suite";
+        std::string manifest, fails;
+        if (!t.check(readAll(dir + "/cases.json", manifest), "convert-suite: the YAML suite"))
+            return;
+        readAll(dir + "/../ryml-fails.json", fails);
+        json known = fails.empty() ? json::object() : json::parse(fails)["cases"];
+        int i = 0;
+        json doc = json::parse(manifest);
+        for (const json& c : doc["cases"]) {
+            std::string id = c["id"];
+            if (c.value("error", false) || known.contains(id)) continue;
+            std::string text;
+            readAll(dir + "/" + id + "/in.yaml", text);
+            Parsed p = parse(store, text, Fmt::Yaml, true);
+            if (!t.check(!p.refused, "convert-suite: yaml " + id + " parses")) continue;
+            Out want = formatJson(store, p.rec);
+            roundTrip(t, store, report, yaml, "yaml/" + id, "yaml", p.rec, want, true, i++);
+        }
+        printCounts("the YAML suite to YAML", yaml);
+    }
+    // toml-test's valid cases
+    {
+        Counts yaml, toml;
+        const std::string dir = opsDir + "/../toml/toml-test";
+        std::string list;
+        if (!t.check(readAll(dir + "/files-toml-1.0.0", list), "convert-suite: toml-test")) return;
+        std::istringstream ls(list);
+        std::string rel;
+        int i = 0;
+        while (ls >> rel) {
+            if (rel.rfind("valid/", 0) != 0 || rel.size() < 5 ||
+                rel.substr(rel.size() - 5) != ".toml") {
+                continue;
+            }
+            std::string text;
+            readAll(dir + "/" + rel, text);
+            Parsed p = parse(store, text, Fmt::Toml);
+            if (!t.check(!p.refused, "convert-suite: toml " + rel + " parses")) continue;
+            Out want = formatJson(store, p.rec);
+            roundTrip(t, store, report, toml, "toml/" + rel, "toml", p.rec, want, false, i);
+            roundTrip(t, store, report, yaml, "toml/" + rel, "yaml", p.rec, want, false, i);
+            ++i;
+        }
+        printCounts("toml-test valid to TOML", toml);
+        printCounts("toml-test valid to YAML", yaml);
+    }
+    // json5-tests' valid cases
+    {
+        Counts yaml, toml;
+        int notMarkup = 0, files = 0;
+        const std::string dir = opsDir + "/../json5/json5-tests";
+        std::string manifest;
+        if (!t.check(readAll(dir + "/cases.json", manifest), "convert-suite: json5-tests")) return;
+        int i = 0;
+        json doc = json::parse(manifest);
+        for (const json& c : doc["cases"]) {
+            if (!c["valid"].get<bool>()) continue;
+            std::string rel = c["file"], text;
+            readAll(dir + "/" + rel, text);
+            Parsed p = parse(store, text, Fmt::Json5);
+            if (!t.check(!p.refused, "convert-suite: json5 " + rel + " parses")) continue;
+            Out want = formatJson(store, p.rec);
+            roundTrip(t, store, report, yaml, "json5/" + rel, "yaml", p.rec, want, false, i);
+            roundTrip(t, store, report, toml, "json5/" + rel, "toml", p.rec, want, false, i);
+            ++i;
+            ++files;
+            Out x = xmlJson(store, p.rec, {});
+            if (t.check(x.refused && x.text == "refused notMarkup",
+                        "convert-suite: json5 " + rel + ": XML to JSON refuses it")) {
+                ++notMarkup;
+            }
+        }
+        printCounts("json5-tests valid to YAML", yaml);
+        printCounts("json5-tests valid to TOML", toml);
+        std::printf(
+            "convert-suite: json5-tests valid to XML to JSON: %d of %d refused (notMarkup)\n",
+            notMarkup, files);
+    }
+}
+
+// ---- The quoting rules, written by hand from YAML 1.2.2 and TOML 1.0
+
+void runRules(Tally& t) {
+    using namespace record::convert;
+    struct Plain {
+        const char* s;
+        bool plain;
+    };
+    const Plain plain[] = {
+        {"abc", true},
+        {"hello world", true},
+        {"a:b", true},
+        {"http://x.org/a", true},
+        {"a#b", true},
+        {"it's", true},
+        {"Καλημέρα", true},
+        {"a, b", true},
+        {"x-1", true},
+        {"", false},
+        {"true", false},
+        {"True", false},
+        {"FALSE", false},
+        {"null", false},
+        {"~", false},
+        {"1", false},
+        {"-1", false},
+        {"1.0", false},
+        {"1e3", false},
+        {".5", false},
+        {"0x1F", false},
+        {"0o17", false},
+        {".inf", false},
+        {"-.Inf", false},
+        {".nan", false},
+        {"yes", false},
+        {"No", false},
+        {"ON", false},
+        {"off", false},
+        {"y", false},
+        {"012", false},
+        {"1_000", false},
+        {"0b1010", false},
+        {"1:30", false},
+        {"2001-12-14", false},
+        {"2001-12-14t21:59:43.10-05:00", false},
+        {"<<", false},
+        {"=", false},
+        {" a", false},
+        {"a ", false},
+        {"a: b", false},
+        {"a:", false},
+        {"a #b", false},
+        {"-a", false},
+        {"- a", false},
+        {"?a", false},
+        {":a", false},
+        {"@a", false},
+        {"`a", false},
+        {"'a", false},
+        {"\"a", false},
+        {"[a", false},
+        {"{a", false},
+        {"!a", false},
+        {"&a", false},
+        {"*a", false},
+        {"|a", false},
+        {">a", false},
+        {"%a", false},
+        {"#a", false},
+        {",a", false},
+        {"---", false},
+        {"...", false},
+        {"a\tb", false},
+        {"a\nb", false},
+        {"\xC2\x85", false},
+        {"a\xE2\x80\xA8", false},
+        {"\xEF\xBB\xBF"
+         "a",
+         false},
+    };
+    for (const Plain& c : plain) {
+        t.check(yamlPlain(c.s) == c.plain, std::string("convert: YAML ") + json(c.s).dump() +
+                                               (c.plain ? " plain" : " quoted"));
+    }
+    struct Pair {
+        const char* in;
+        const char* out;
+    };
+    const Pair quoted[] = {
+        {"", "\"\""},
+        {"a\"b\\c", "\"a\\\"b\\\\c\""},
+        {"a\nb\tc\rd", "\"a\\nb\\tc\\rd\""},
+        {"\xC2\x85\xE2\x80\xA8\xEF\xBB\xBF", "\"\\u0085\\u2028\\uFEFF\""},
+        {"Καλη", "\"Καλη\""},
+    };
+    // A NUL and the controls (built apart: a C string stops at the NUL)
+    {
+        std::string nul("\x00\x01\x1b\x7f", 4);
+        t.check(yamlQuoted(nul) == "\"\\0\\u0001\\u001B\\u007F\"",
+                "convert: YAML quotes " + json(nul).dump() + " as " + yamlQuoted(nul));
+    }
+    for (const Pair& c : quoted) {
+        t.check(yamlQuoted(c.in) == c.out, std::string("convert: YAML quotes ") +
+                                               json(c.in).dump() + " as " + c.out + ", not " +
+                                               yamlQuoted(c.in));
+    }
+    const Pair keys[] = {
+        {"a", "a"},         {"A-z_09", "A-z_09"}, {"", "\"\""},       {"a.b", "\"a.b\""},
+        {"a b", "\"a b\""}, {"é", "\"é\""},       {"\"", "\"\\\"\""},
+    };
+    for (const Pair& c : keys) {
+        t.check(tomlKey(c.in) == c.out, std::string("convert: TOML key ") + json(c.in).dump() +
+                                            " is " + c.out + ", not " + tomlKey(c.in));
+    }
+    const Pair basics[] = {
+        {"a\"b\\c", "\"a\\\"b\\\\c\""},
+        {"a\nb\tc\x7f", "\"a\\nb\\tc\\u007F\""},
+        {"\x1f\b\f\r", "\"\\u001F\\b\\f\\r\""},
+        {"Καλη", "\"Καλη\""},
+    };
+    for (const Pair& c : basics) {
+        t.check(tomlBasic(c.in) == c.out, std::string("convert: TOML basic ") + json(c.in).dump() +
+                                              " is " + c.out + ", not " + tomlBasic(c.in));
+    }
+    const Pair multis[] = {
+        {"a\nb", "\"\"\"\na\nb\"\"\""},
+        // A quote before a quote is escaped: no three together
+        {"say \"\"\"hi\"\"\"\n", "\"\"\"\nsay \\\"\\\"\"hi\\\"\\\"\"\n\"\"\""},
+        {"end\"", "\"\"\"\nend\\\"\"\"\""},
+        {"a\\b\r\n", "\"\"\"\na\\\\b\\r\n\"\"\""},
+    };
+    for (const Pair& c : multis) {
+        t.check(tomlMultiline(c.in) == c.out, std::string("convert: TOML multi-line ") +
+                                                  json(c.in).dump() + " is " + c.out + ", not " +
+                                                  tomlMultiline(c.in));
+    }
+    const Plain numbers[] = {
+        {"0", true},       {"-0", true},    {"12", true},  {"1.50", true}, {"1e5", true},
+        {"-1.5E-3", true}, {"01", false},   {"1.", false}, {".5", false},  {"+1", false},
+        {"1e", false},     {"0x1F", false}, {"", false},   {" 1", false},  {"NaN", false},
+    };
+    for (const Plain& c : numbers) {
+        t.check(isJsonNumber(c.s) == c.plain, std::string("convert: ") + json(c.s).dump() +
+                                                  (c.plain ? " is" : " isn't") + " a JSON number");
+    }
+    std::vector<std::string> names = record::splitNames(" a, b ,,c ,");
+    t.check(names == std::vector<std::string>{"a", "b", "c"}, "convert: splitNames");
+    t.check(record::splitNames("").empty(), "convert: splitNames of nothing");
+}
+
+} // namespace
+
+void runConvertTests(Tally& t, const std::string& opsDir, std::ofstream* report) {
+    runRules(t);
+    StoreConfig cfg;
+    cfg.spill = false;
+    cfg.memoryBudget = 256u << 20;
+    Store store(cfg);
+    runRoundTrips(t, opsDir, report, store);
+}
+
+} // namespace bm::test

@@ -1,0 +1,32 @@
+{
+  "title": "Format YAML",
+  "description": "Writes a tree as YAML 1.2, in block style: a name and its value a line, a list's items after dashes, each level indented. A string is quoted only when it would read as something else (true, null, 1.0, 0x1F, ~, and YAML 1.1's yes, no, on, off, 012, 1_000, dates), or holds what a plain scalar can't (\": \", \" #\", a quote or an indicator first, spaces at an end); a string of several lines is a literal block (|). Numbers keep their digits (1.50), JSON5's 0x1F is 31, .inf and .nan stay YAML's. Several documents are written one after another, --- between them. Format writes data: comments, tags and anchors are dropped, an alias is its anchor's value. XML and HTML go through XML to JSON first.",
+  "ports": {
+    "in": {
+      "label": "Tree",
+      "tooltip": "The tree to write (a record: Parse JSON's, Parse YAML's, Parse TOML's, or a Query's)"
+    },
+    "out": {
+      "label": "YAML",
+      "tooltip": "The YAML text, in UTF-8"
+    }
+  },
+  "params": {
+    "indent": {
+      "label": "Indent",
+      "tooltip": "Each level's indent",
+      "values": {
+        "two": "2 spaces",
+        "four": "4 spaces"
+      }
+    }
+  },
+  "errors": {
+    "notRecord": "The value wired in isn't a tree (a record: a parser's output, such as Parse JSON's)",
+    "markupTree": "XML and HTML have no single YAML form. Use XML to JSON first, choose its convention, then Parse JSON",
+    "complexKey": "The name at {{path}} is a mapping or a list ({{text}}), which Format YAML doesn't write: its names are strings",
+    "dupName": "The name at {{path}} is there twice in its mapping, and a YAML mapping's names are unique",
+    "loneSurrogate": "The string at {{path}} has a lone surrogate ({{text}}), which YAML can't hold",
+    "tooDeep": "The tree nests more than {{limit}} levels"
+  }
+}
