@@ -99,6 +99,16 @@ describe('BitsMixer ops', () => {
       'text.encoding.decode': 'bytes in, text out',
       'text.encoding.encode': 'text in, bytes out',
       'text.lines.index': 'text in, bytes out',
+      // Lists (task 131): a list in or out of a single value, or a record in
+      'bridge.text.to-number': 'text in, number out',
+      'list.split.split': 'bytes in, list out',
+      'list.split.chunk': 'bytes in, list out',
+      'list.join.join': 'list in, bytes out',
+      'list.shape.count': 'list in, number out',
+      'list.shape.item-at': 'list in, bytes out',
+      'list.shape.first': 'list in, bytes out',
+      'list.shape.last': 'list in, bytes out',
+      'parse.path.list': 'record in, list out',
     };
     const found: Record<string, string> = {};
     for (const { spec } of ops) {
@@ -220,9 +230,11 @@ describe('BitsMixer ops', () => {
             const text =
               scope === 'engine' ? engineTexts.errors[rest[1]] : op.texts.errors[rest[1]];
             expect([where, typeof text]).toEqual([where, 'string']);
-            // The values the vector expects are the ones the text shows
+            // The values the vector expects are the ones the text shows (an item's number and
+            // count, task 131, are the "Item 7 of 12:" before it, the page's for every error)
             if (typeof c.error === 'object' && c.error.values) {
-              expect([where, Object.keys(c.error.values).sort()]).toEqual([
+              const shown = Object.keys(c.error.values).filter(k => k !== 'item' && k !== 'items');
+              expect([where, shown.sort()]).toEqual([
                 where,
                 [...new Set(placeholders(text))].sort(),
               ]);

@@ -1,0 +1,21 @@
+{
+  "title": "Chunk",
+  "description": "Cuts bytes into a list of chunks of one size, in order. The last chunk is shorter when the size doesn't divide the input. The chunks are slices of the input, nothing is copied.",
+  "ports": {
+    "in": {
+      "label": "Bytes",
+      "tooltip": "The bytes to cut"
+    },
+    "out": {
+      "label": "Chunks",
+      "tooltip": "The chunks in order, each Size bytes but the last"
+    }
+  },
+  "params": {
+    "size": {
+      "label": "Size",
+      "tooltip": "Each chunk's bytes; the last one may be shorter"
+    }
+  },
+  "errors": {}
+}

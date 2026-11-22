@@ -1,0 +1,23 @@
+// Last (task 131; bitsmixer-lists.md 4): a list's last item, shared from its payload; an empty list
+// is an error.
+#include "bm_ops_gen.h"
+#include "core/list.h"
+#include "core/op.h"
+
+namespace {
+
+using namespace bm;
+namespace spec = bm::ops::list_shape_last;
+
+class Last : public WholeOp {
+public:
+    void run(OpContext& ctx) override {
+        list::Reader r(ctx.input(spec::inputs::in).rope());
+        if (!r.count()) throw InputError(spec::errors::empty);
+        ctx.out(spec::outputs::out).appendShared(r.itemRope(r.count() - 1));
+    }
+};
+
+} // namespace
+
+BM_OP(list_shape_last, Last)

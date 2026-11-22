@@ -13,6 +13,10 @@
     "count": {
       "label": "Count",
       "tooltip": "How many values the query finds (1 for an XPath's string, number or bool)"
+    },
+    "values": {
+      "label": "Values",
+      "tooltip": "The matches as a list of the item type: each one's text, number, bool or bytes"
     }
   },
   "params": {
@@ -23,6 +27,53 @@
     "maxMatches": {
       "label": "Most matches",
       "tooltip": "How many values the query may find"
+    },
+    "itemType": {
+      "label": "Item type",
+      "tooltip": "What each match becomes in Values. Text: a string's text, a number or bool as written, a markup node's text. Number: read by the number reader. Bool: true or false. Bytes: the match's own bytes in the source, quotes and escapes kept",
+      "values": {
+        "text": "Text",
+        "number": "Number",
+        "bool": "Bool",
+        "bytes": "Bytes"
+      }
+    },
+    "mark": {
+      "label": "Decimal mark",
+      "tooltip": "The character between a number's whole part and its fraction. Never guessed from a locale: 1,234 is a thousand in some countries and one point two three four in others",
+      "values": {
+        "dot": "Dot (1.5)",
+        "comma": "Comma (1,5)"
+      }
+    },
+    "group": {
+      "label": "Group separator",
+      "tooltip": "A character allowed between the digits of the whole part (1,000,000), dropped as it's read. It can't be the decimal mark",
+      "values": {
+        "none": "None",
+        "comma": "Comma (1,000)",
+        "dot": "Dot (1.000)",
+        "space": "Space (1 000)",
+        "apostrophe": "Apostrophe (1'000)",
+        "underscore": "Underscore (1_000)"
+      }
+    },
+    "as": {
+      "label": "As",
+      "tooltip": "Auto: an integer when the text has no fraction or exponent, at the narrowest width that holds it, else a float. Integer: a value with a fractional part is an error, never rounded. Float: binary64, so every item is one kind",
+      "values": {
+        "automatic": "Auto",
+        "integer": "Integer",
+        "floating": "Float"
+      }
+    },
+    "misfit": {
+      "label": "Items that don't fit",
+      "tooltip": "A match that isn't of the item type (an object as text, a price that isn't a number): Stop names it and gives no Values; Skip leaves it out, and the strip says how many",
+      "values": {
+        "stop": "Stop",
+        "skip": "Skip"
+      }
     }
   },
   "errors": {
@@ -70,6 +121,13 @@
     "cssBadEscape": "The escape at {{position}} ends at a line break",
     "cssBadNth": "`:nth-…()` takes An+B at {{position}}: odd, even, 3, 2n+1, -n+3",
     "cssTooDeep": "The selector nests more than {{limit}} :not(), :is(), :where(), :has() and :nth-child(… of) at {{position}}",
-    "cssTooMany": "The selector looks at too many elements"
+    "cssTooMany": "The selector looks at too many elements",
+    "itemKind": "{{found}} isn't {{want}}",
+    "sameMarks": "The decimal mark and the group separator are both “{{mark}}”: choose another separator",
+    "empty": "“{{text}}” has no number in it: it's empty or white space",
+    "notNumber": "“{{text}}” isn't a number: {{found}} at character {{position}} can't be part of one",
+    "fraction": "“{{text}}” has a fractional part, and As is Integer: nothing is rounded",
+    "tooWide": "“{{text}}” needs {{bits}} bits, and an integer holds at most 1024",
+    "floatRange": "“{{text}}” is past a float's range (binary64, up to about 1.8e308)"
   }
 }

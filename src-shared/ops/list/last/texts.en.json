@@ -1,0 +1,18 @@
+{
+  "title": "Last",
+  "description": "A list's last item. An empty list is an error.",
+  "ports": {
+    "in": {
+      "label": "List",
+      "tooltip": "A list of any type"
+    },
+    "out": {
+      "label": "Last",
+      "tooltip": "The last item, of the list's item type"
+    }
+  },
+  "params": {},
+  "errors": {
+    "empty": "The list is empty: it has no last item"
+  }
+}

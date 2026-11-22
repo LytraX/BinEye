@@ -1,0 +1,657 @@
+// Lists and the run per item (task 131; bitsmixer-lists.md 2): the lifting rule on every op, from
+// each op's own vectors, and the rule's edges.
+//
+// - The rule, generated: for every op whose main input takes a single value, three of its vector
+//   cases that share their parameters and other inputs are made a list in that port; the
+//   evaluator's run per item must give, on each output, a list of the three outputs, in order,
+//   equal to three separate runs (runOp). An op that would give a list or a record per item
+//   (Split, the parsers) must be refused, with the design's words. Each op's count is a report
+//   line (`lift-rule`), compared between native and WebAssembly.
+// - The edges: two lists paired and their length error; a single value with a list; an item
+//   failing in the middle (the node stops and names it); an empty list; Skip; bypass and repeat on
+//   a list; a wired parameter from a list; the refusals; the cache per item (an item changed runs
+//   that item only); a 1 M-item list's cancel; the number value's reserved decimal kind.
+#include "check.h"
+#include "core/evaluator.h"
+#include "core/list.h"
+#include "core/number.h"
+#include "core/run.h"
+#include "vectors.h"
+
+#include <nlohmann/json.hpp>
+
+#include <algorithm>
+#include <chrono>
+#include <map>
+#include <string>
+
+namespace bm::test {
+
+namespace {
+
+using json = nlohmann::json;
+using Bytes = std::vector<uint8_t>;
+
+StoreConfig liftStore(uint64_t budget, const std::string& spillRoot) {
+    StoreConfig c;
+    c.memoryBudget = budget;
+    c.spillRoot = spillRoot;
+    c.spillLimit = 2ull << 30;
+    return c;
+}
+
+std::shared_ptr<const InputValue> listInput(Store& store, ValueType item,
+                                            const std::vector<Bytes>& items) {
+    Bytes b = listBytes(item, items);
+    return InputValue::ofRope(ropeFromBytes(store, b.data(), b.size()), VType::listOf(item));
+}
+
+void addInputNode(Graph& g, const std::string& id, std::shared_ptr<const InputValue> v) {
+    Node n;
+    n.id = id;
+    n.kind = Node::Kind::Input;
+    n.value = std::move(v);
+    g.addNode(n);
+}
+
+void addOpNode(Graph& g, const std::string& id, const std::string& op, RawParams p = {}) {
+    Node n;
+    n.id = id;
+    n.op = op;
+    n.params = std::move(p);
+    g.addNode(n);
+}
+
+struct Got {
+    Ticket::Outcome outcome = Ticket::Outcome::Pending;
+    Rope value;
+    NodeStatus status;
+};
+
+Got ask(Evaluator& ev, const std::string& node, const std::string& port = "") {
+    Request rq;
+    rq.node = node;
+    rq.port = port;
+    TicketPtr tk = ev.request(rq);
+    tk->wait(120000);
+    Got g;
+    g.outcome = tk->outcome();
+    g.value = tk->window();
+    g.status = tk->status();
+    return g;
+}
+
+std::vector<Bytes> itemsOf(const Rope& v, ValueType* type = nullptr) {
+    list::Reader r(v);
+    if (type) *type = r.itemType();
+    std::vector<Bytes> out;
+    for (uint64_t i = 0; i < r.count(); ++i) out.push_back(r.itemBytes(i));
+    return out;
+}
+
+std::string errorOf(const Got& g) {
+    return g.status.errorKey;
+}
+
+std::string valueOf(const NodeStatus& s, const std::string& name) {
+    for (auto& v : s.errorValues) {
+        if (v.name == name) return v.value;
+    }
+    return "";
+}
+
+Bytes text(const std::string& s) {
+    return Bytes(s.begin(), s.end());
+}
+
+int mainIndexOf(const OpSpec& s) {
+    int from, to;
+    if (s.bypassPair(from, to)) return from;
+    return s.inputs.empty() ? -1 : 0;
+}
+
+// The lifting rule on one op, from its vectors: the lifted runs checked, or why it isn't run
+struct RuleResult {
+    std::string op;
+    int groups = 0, items = 0;
+    std::string skipped; // why the rule doesn't apply (no single-value input, ...)
+    std::string refused; // the error a list into it is refused with
+};
+
+RuleResult liftRule(const OpVectors& ov, const std::string& spillRoot, Tally& t,
+                    std::ofstream* report) {
+    RuleResult res;
+    res.op = ov.opId;
+    const OpSpec* spec = findOp(ov.opId);
+    if (!spec) return res;
+    int mi = mainIndexOf(*spec);
+    if (mi < 0) {
+        res.skipped = "no input";
+        return res;
+    }
+    const PortSpec& port = spec->inputs[static_cast<size_t>(mi)];
+    if (port.takesList()) {
+        res.skipped = "it takes a list whole";
+        return res;
+    }
+    if (!listItemType(port.type)) {
+        res.skipped = std::string("its input is a ") + valueTypeName(port.type);
+        return res;
+    }
+    // The cases that give a value, grouped by everything but the main input
+    std::map<std::string, std::vector<const VectorCase*>> groups;
+    for (auto& vc : ov.cases) {
+        if (!vc.errorKey.empty() || vc.budget) continue;
+        auto in = vc.inputs.find(port.id);
+        if (in == vc.inputs.end() || in->second.list || in->second.bytes.size() > (4u << 20))
+            continue;
+        json key = json::object();
+        for (auto& [k, p] : vc.params) {
+            key["p"][k] = {static_cast<int>(p.kind),
+                           p.b,
+                           p.i,
+                           p.d,
+                           p.s,
+                           hexOf(p.bytes.data(), p.bytes.size())};
+        }
+        for (auto& [k, v] : vc.inputs) {
+            if (k != port.id) key["i"][k] = hexOf(v.bytes.data(), v.bytes.size());
+        }
+        for (auto& [k, v] : vc.types) key["t"][k] = typeName(v);
+        groups[key.dump()].push_back(&vc);
+    }
+    // The item type: the port's, or text when the vectors give the main input as text
+    Store store(liftStore(512u << 20, spillRoot));
+    SlicedExecutor exec(4, 64 * 1024);
+    bool refusedOnce = false;
+    for (auto& [key, cases] : groups) {
+        std::vector<const VectorCase*> three;
+        for (size_t k = 0; three.size() < 3; ++k) three.push_back(cases[k % cases.size()]);
+        const VectorCase& first = *three[0];
+        ValueType item = port.type;
+        if (auto ty = first.types.find(port.id); ty != first.types.end()) item = ty->second.base;
+        std::vector<Bytes> items;
+        for (auto* vc : three) items.push_back(vc->inputs.at(port.id).bytes);
+        // Three separate runs
+        std::vector<std::vector<Bytes>> separate(spec->outputs.size());
+        bool runsOk = true;
+        for (auto* vc : three) {
+            try {
+                RunInputs in;
+                for (auto& [k, v] : vc->inputs)
+                    in[k] = ropeFromBytes(store, v.bytes.data(), v.bytes.size());
+                RunOptions opt;
+                opt.inputTypes = vc->types;
+                RunResult r = runOp(store, *spec, vc->params, in, opt);
+                for (size_t p = 0; p < r.outputs.size(); ++p)
+                    separate[p].push_back(readRope(r.outputs[p]));
+            } catch (const OpError&) {
+                runsOk = false;
+            }
+        }
+        if (!runsOk) continue;
+        // The same as one run per item
+        Evaluator ev(store, exec);
+        Graph g;
+        addInputNode(g, "list", listInput(store, item, items));
+        for (auto& [k, v] : first.inputs) {
+            if (k == port.id) continue;
+            VType ty = spec->inputIndex(k) >= 0
+                           ? spec->inputs[static_cast<size_t>(spec->inputIndex(k))].type
+                           : spec->param(k)->portType;
+            if (auto f = first.types.find(k); f != first.types.end()) ty = f->second;
+            addInputNode(g, "in_" + k,
+                         InputValue::bytes(store, v.bytes.data(), v.bytes.size(), ty));
+        }
+        addOpNode(g, "op", ov.opId, first.params);
+        for (auto& [k, v] : first.inputs) {
+            if (k != port.id) g.connect({{"in_" + k, "out"}, {"op", k}});
+        }
+        try {
+            g.connect({{"list", "out"}, {"op", port.id}});
+        } catch (const OpError& e) {
+            // A list or a record per item: refused, as the design says (2.1)
+            std::string why = e.key("");
+            bool expected =
+                why == "engine.errors.listOfLists" || why == "engine.errors.listOfRecords";
+            t.check(expected, ov.opId + ": a list into " + port.id + " is refused with " + why);
+            res.refused = why;
+            refusedOnce = true;
+            break;
+        }
+        ev.load(g);
+        bool ok = true;
+        std::string detail;
+        json shas = json::object();
+        for (size_t p = 0; p < spec->outputs.size(); ++p) {
+            Got got = ask(ev, "op", spec->outputs[p].id);
+            if (got.outcome != Ticket::Outcome::Value) {
+                ok = false;
+                detail = "output " + spec->outputs[p].id + ": " + errorOf(got);
+                break;
+            }
+            ValueType type;
+            std::vector<Bytes> list;
+            try {
+                list = itemsOf(got.value, &type);
+            } catch (const OpError& e) {
+                ok = false;
+                detail = std::string("not a list: ") + e.what();
+                break;
+            }
+            shas[spec->outputs[p].id] = sha256Hex(got.value);
+            if (list != separate[p]) {
+                ok = false;
+                detail = "output " + spec->outputs[p].id + ": the items differ from the runs";
+            }
+            if (!got.status.lift.on || got.status.lift.items != 3) {
+                ok = false;
+                detail = "the facts: " + std::to_string(got.status.lift.items) + " items";
+            }
+        }
+        t.check(ok, ov.opId + " / " + first.name +
+                        ": a list of three gives the three runs' outputs" +
+                        (detail.empty() ? "" : " (" + detail + ")"));
+        if (ok) {
+            ++res.groups;
+            res.items += 3;
+        }
+        if (report && *report) {
+            *report << json{{"op", "lift-rule"},
+                            {"case", ov.opId + " / " + first.name},
+                            {"result", shas},
+                            {"checks", {{"lift", ok}}}}
+                           .dump()
+                    << "\n";
+        }
+    }
+    if (!refusedOnce && res.groups == 0 && res.skipped.empty()) res.skipped = "no case to run";
+    return res;
+}
+
+void edges(Tally& t, const std::string& spillRoot, std::ofstream* report) {
+    auto line = [&](const std::string& name, const json& result, bool ok) {
+        if (report && *report)
+            *report << json{{"op", "lift"},
+                            {"case", name},
+                            {"result", result},
+                            {"checks", {{"ok", ok}}}}
+                           .dump()
+                    << "\n";
+    };
+    Store store(liftStore(512u << 20, spillRoot));
+    SlicedExecutor exec(4, 64 * 1024);
+    auto texts = [](std::initializer_list<const char*> l) {
+        std::vector<Bytes> v;
+        for (auto* s : l) v.push_back(text(s));
+        return v;
+    };
+
+    // Two lists paired by position, and their lengths' error naming both
+    {
+        Evaluator ev(store, exec);
+        Graph g;
+        addInputNode(g, "a", listInput(store, ValueType::Bytes, texts({"a1", "a2", "a3"})));
+        addInputNode(g, "b", listInput(store, ValueType::Bytes, texts({"b1", "b2", "b3"})));
+        addOpNode(g, "cat", "bytes.join.concat");
+        g.connect({{"a", "out"}, {"cat", "a"}});
+        g.connect({{"b", "out"}, {"cat", "b"}});
+        ev.load(g);
+        Got got = ask(ev, "cat");
+        auto items =
+            got.outcome == Ticket::Outcome::Value ? itemsOf(got.value) : std::vector<Bytes>{};
+        bool ok = items == texts({"a1b1", "a2b2", "a3b3"});
+        t.check(ok, "two lists pair by position (Concat): a1b1, a2b2, a3b3");
+        line("two lists paired", {{"items", items.size()}}, ok);
+        Edit e;
+        e.kind = Edit::Kind::SetInput;
+        e.nodeId = "b";
+        e.input = listInput(store, ValueType::Bytes, texts({"b1", "b2"}));
+        ev.edit(e);
+        got = ask(ev, "cat");
+        ok = errorOf(got) == "engine.errors.listLengths" && valueOf(got.status, "aCount") == "3" &&
+             valueOf(got.status, "bCount") == "2" && valueOf(got.status, "a") == "a" &&
+             valueOf(got.status, "b") == "b";
+        t.check(ok, "lists of 3 and 2 items: listLengths naming both (" + errorOf(got) + ")");
+        line("two lists, different lengths", {{"error", errorOf(got)}}, ok);
+    }
+    // A single value with a list: it applies to every item
+    {
+        Evaluator ev(store, exec);
+        Graph g;
+        addInputNode(g, "a", listInput(store, ValueType::Bytes, texts({"x", "y", "z"})));
+        addInputNode(g, "b", InputValue::bytes(store, reinterpret_cast<const uint8_t*>("!"), 1));
+        addOpNode(g, "cat", "bytes.join.concat");
+        g.connect({{"a", "out"}, {"cat", "a"}});
+        g.connect({{"b", "out"}, {"cat", "b"}});
+        ev.load(g);
+        Got got = ask(ev, "cat");
+        bool ok = got.outcome == Ticket::Outcome::Value &&
+                  itemsOf(got.value) == texts({"x!", "y!", "z!"});
+        t.check(ok, "a single value applies to every item: x!, y!, z!");
+        line("a single value with a list", {}, ok);
+    }
+    // A wired parameter from a list: one of the lists, paired (XOR's key per item)
+    {
+        Evaluator ev(store, exec);
+        Graph g;
+        addInputNode(g, "data", listInput(store, ValueType::Bytes, {{0x0F, 0x0F}, {0xF0}}));
+        addInputNode(g, "keys", listInput(store, ValueType::Bytes, {{0x01}, {0xFF}}));
+        addOpNode(g, "x", "bits.logic.xor");
+        g.connect({{"data", "out"}, {"x", "in"}});
+        bool wired = true;
+        try {
+            g.connect({{"keys", "out"}, {"x", "key"}});
+        } catch (const OpError&) {
+            wired = false;
+        }
+        if (wired) {
+            ev.load(g);
+            Got got = ask(ev, "x");
+            bool ok = got.outcome == Ticket::Outcome::Value &&
+                      itemsOf(got.value) == std::vector<Bytes>{{0x0E, 0x0E}, {0x0F}};
+            t.check(ok, "a wired parameter from a list pairs with the input's items (XOR key)");
+            line("a wired parameter from a list", {}, ok);
+        }
+    }
+    // An item failing in the middle: the node stops and names it, with its range in the source
+    {
+        Evaluator ev(store, exec);
+        Graph g;
+        const char* src = "aGVsbG8=\n!!notbase64!!\nd29ybGQ=";
+        addInputNode(g, "in",
+                     InputValue::bytes(store, reinterpret_cast<const uint8_t*>(src),
+                                       std::strlen(src), ValueType::Text));
+        addOpNode(g, "split", "list.split.split");
+        addOpNode(g, "dec", "encode.base64.decode", {{"strict", RawParam::ofBool(true)}});
+        g.connect({{"in", "out"}, {"split", "in"}});
+        g.connect({{"split", "out"}, {"dec", "in"}});
+        ev.load(g);
+        Got got = ask(ev, "dec");
+        bool ok = got.outcome == Ticket::Outcome::Error &&
+                  got.status.errorKey.rfind("encode.base64.decode.errors.", 0) == 0 &&
+                  valueOf(got.status, "item") == "2" && valueOf(got.status, "items") == "3" &&
+                  valueOf(got.status, "itemOffset") == "9" &&
+                  valueOf(got.status, "itemLength") == "13" && got.status.errorNode == "dec";
+        t.check(ok, "item 2 of 3 fails: the node's error names it, at 9 for 13 bytes (" +
+                        got.status.errorKey + ", item " + valueOf(got.status, "item") + ")");
+        line("an item failing in the middle", {{"error", got.status.errorKey}}, ok);
+    }
+    // An empty list: an empty list of the output's type
+    {
+        Evaluator ev(store, exec);
+        Graph g;
+        addInputNode(g, "in", listInput(store, ValueType::Text, {}));
+        addOpNode(g, "num", "bridge.text.to-number");
+        g.connect({{"in", "out"}, {"num", "in"}});
+        ev.load(g);
+        Got got = ask(ev, "num");
+        ValueType type = ValueType::Bytes;
+        bool ok = got.outcome == Ticket::Outcome::Value && itemsOf(got.value, &type).empty() &&
+                  type == ValueType::Number;
+        t.check(ok, "an empty list of texts gives an empty list of numbers");
+        line("an empty list", {}, ok);
+    }
+    // Skip: Text to number's Items that don't fit
+    {
+        Evaluator ev(store, exec);
+        Graph g;
+        addInputNode(g, "in", listInput(store, ValueType::Text, texts({"1", "x", "3", "4 kg"})));
+        addOpNode(g, "num", "bridge.text.to-number", {{"misfit", RawParam::ofString("skip")}});
+        g.connect({{"in", "out"}, {"num", "in"}});
+        ev.load(g);
+        Got got = ask(ev, "num");
+        std::vector<Bytes> items =
+            got.outcome == Ticket::Outcome::Value ? itemsOf(got.value) : std::vector<Bytes>{};
+        bool ok =
+            items.size() == 2 && number::text(items[0]) == "1" && number::text(items[1]) == "3" &&
+            got.status.lift.skipped == 2 && got.status.lift.skippedList.size() == 2 &&
+            got.status.lift.skippedList[0].item == 2 && got.status.lift.skippedList[1].item == 4;
+        list::Info info;
+        if (ok) info = *list::readInfo(got.value);
+        ok = ok && info.skipped == 2;
+        t.check(ok,
+                "Skip leaves items 2 and 4 out: 2 numbers, 2 skipped, listed with their positions");
+        line("Skip", {{"items", items.size()}}, ok);
+        // Stop (the default) names the first
+        Edit e;
+        e.kind = Edit::Kind::SetParam;
+        e.nodeId = "num";
+        e.param = "misfit";
+        e.value = RawParam::ofString("stop");
+        ev.edit(e);
+        got = ask(ev, "num");
+        ok = got.status.errorKey == "bridge.text.to-number.errors.notNumber" &&
+             valueOf(got.status, "item") == "2";
+        t.check(ok, "Stop names item 2 of 4");
+        line("Stop", {{"error", got.status.errorKey}}, ok);
+    }
+    // Bypass on a list: the list passes through
+    {
+        Evaluator ev(store, exec);
+        Graph g;
+        addInputNode(g, "in", listInput(store, ValueType::Bytes, texts({"abc", "de"})));
+        addOpNode(g, "rev", "bytes.order.reverse");
+        g.connect({{"in", "out"}, {"rev", "in"}});
+        ev.load(g);
+        Got got = ask(ev, "rev");
+        bool ok =
+            got.outcome == Ticket::Outcome::Value && itemsOf(got.value) == texts({"cba", "ed"});
+        Edit e;
+        e.kind = Edit::Kind::SetBypass;
+        e.nodeId = "rev";
+        e.flag = true;
+        ev.edit(e);
+        got = ask(ev, "rev");
+        ok = ok && got.outcome == Ticket::Outcome::Value &&
+             itemsOf(got.value) == texts({"abc", "de"});
+        t.check(ok, "Reverse per item, then bypassed: the list passes through");
+        line("bypass on a list", {}, ok);
+    }
+    // Repeat on a list: each pass runs on the whole list
+    {
+        Evaluator ev(store, exec);
+        Graph g;
+        // Two layers of Base64 on each item: until it fails, two passes count
+        addInputNode(g, "in", listInput(store, ValueType::Bytes, texts({"WVdKag==", "WkdWbQ=="})));
+        Node n;
+        n.id = "dec";
+        n.op = "encode.base64.decode";
+        n.params = {{"strict", RawParam::ofBool(true)}};
+        n.repeat = RepeatMode{};
+        g.addNode(n);
+        g.connect({{"in", "out"}, {"dec", "in"}});
+        ev.load(g);
+        Got got = ask(ev, "dec");
+        bool ok = got.outcome == Ticket::Outcome::Value &&
+                  itemsOf(got.value) == texts({"abc", "def"}) && got.status.repeat.last == 2;
+        t.check(ok, "repeat on a list: two passes over both items, the third fails (last " +
+                        std::to_string(got.status.repeat.last) + ")");
+        line("repeat on a list", {{"last", got.status.repeat.last}}, ok);
+    }
+    // The refusals: a list per item, a record per item, a record into text
+    {
+        Graph g;
+        addInputNode(g, "in", listInput(store, ValueType::Text, texts({"a,b", "c"})));
+        addOpNode(g, "split", "list.split.split");
+        addOpNode(g, "json", "parse.json.parse");
+        std::string a, b;
+        try {
+            g.connect({{"in", "out"}, {"split", "in"}});
+        } catch (const OpError& e) {
+            a = e.key("");
+        }
+        try {
+            g.connect({{"in", "out"}, {"json", "in"}});
+        } catch (const OpError& e) {
+            b = e.key("");
+        }
+        bool ok = a == "engine.errors.listOfLists" && b == "engine.errors.listOfRecords";
+        t.check(ok, "Split on a list is refused (" + a + "), a parser on a list too (" + b + ")");
+        line("refusals", {{"split", a}, {"parse", b}}, ok);
+        // Downstream: a list reaching Split through another node is refused at the wire that makes
+        // it
+        Graph h;
+        addInputNode(h, "in", listInput(store, ValueType::Text, texts({"a"})));
+        addInputNode(
+            h, "one",
+            InputValue::bytes(store, reinterpret_cast<const uint8_t*>("x"), 1, ValueType::Text));
+        addOpNode(h, "dec", "encode.url.decode");
+        addOpNode(h, "split", "list.split.split");
+        h.connect({{"dec", "out"}, {"split", "in"}});
+        std::string c;
+        try {
+            h.connect({{"in", "out"}, {"dec", "in"}});
+        } catch (const OpError& e) {
+            c = e.key("");
+        }
+        t.check(
+            c == "engine.errors.listOfLists",
+            "a list that would reach Split through URL decode is refused at its wire (" + c + ")");
+        line("refusal downstream", {{"error", c}}, c == "engine.errors.listOfLists");
+    }
+    // The cache per item: changing one item of a 100 k-item list runs that item only
+    {
+        Evaluator ev(store, exec);
+        std::vector<Bytes> items;
+        for (int i = 0; i < 100000; ++i) items.push_back(text("a%20" + std::to_string(i)));
+        Graph g;
+        addInputNode(g, "in", listInput(store, ValueType::Bytes, items));
+        addOpNode(g, "dec", "encode.url.decode");
+        g.connect({{"in", "out"}, {"dec", "in"}});
+        ev.load(g);
+        Got first = ask(ev, "dec");
+        items[50000] = text("changed%21");
+        Edit e;
+        e.kind = Edit::Kind::SetInput;
+        e.nodeId = "in";
+        e.input = listInput(store, ValueType::Bytes, items);
+        ev.edit(e);
+        Got second = ask(ev, "dec");
+        auto out =
+            second.outcome == Ticket::Outcome::Value ? itemsOf(second.value) : std::vector<Bytes>{};
+        bool ok = first.outcome == Ticket::Outcome::Value && out.size() == 100000 &&
+                  out[50000] == text("changed!") && out[49999] == text("a 49999") &&
+                  second.status.lift.reused == 99999;
+        t.check(ok, "one item of 100,000 changed: " + std::to_string(second.status.lift.reused) +
+                        " found by their key, 1 run");
+        line("the cache per item", {{"reused", second.status.lift.reused}}, ok);
+    }
+    // The number value's kind byte: 2 (a decimal) is reserved, refused by every reader
+    {
+        number::ReadResult r = number::read(Bytes{2, 0, 64, 0, 0, 0, 0, 0, 0, 0, 0, 0});
+        number::ReadResult r9 = number::read(Bytes{9, 0, 8, 0, 1});
+        bool ok = r.why == "numberKind" && r.kind == 2 && r9.why == "numberKind" &&
+                  number::text(Bytes{2, 0, 64, 0, 0, 0, 0, 0, 0, 0, 0, 0}) == "?";
+        t.check(ok,
+                "a number of kind 2 (decimal, reserved) or 9 is refused, never read as another");
+        Evaluator ev(store, exec);
+        Graph g;
+        addInputNode(
+            g, "in",
+            listInput(store, ValueType::Number,
+                      {number::writeFloat(1.5), Bytes{2, 0, 64, 0, 0, 0, 0, 0, 0, 0, 0, 0}}));
+        addOpNode(g, "fmt", "parse.json.format");
+        g.connect({{"in", "out"}, {"fmt", "in"}});
+        ev.load(g);
+        Got got = ask(ev, "fmt");
+        bool fmt = got.status.errorKey == "engine.errors.numberKind";
+        t.check(fmt, "Format JSON of a list with a decimal-kind number refuses it (" +
+                         got.status.errorKey + ")");
+        line("the reserved decimal kind", {{"error", got.status.errorKey}}, ok && fmt);
+    }
+}
+
+// A 1 M-item list's cancel: Split a 1 M-line text, URL decode each; the run goes in slices between
+// items, and a cancel lands at the next one
+void bigCancel(Tally& t, const std::string& spillRoot, std::ofstream* report) {
+    Store store(liftStore(512u << 20, spillRoot));
+    SlicedExecutor exec(1, 256 * 1024);
+    Evaluator ev(store, exec);
+    std::string big;
+    big.reserve(9u << 20);
+    for (int i = 0; i < 1000000; ++i) big += "x%41" + std::to_string(i % 10) + "\n";
+    Graph g;
+    addInputNode(g, "in",
+                 InputValue::bytes(store, reinterpret_cast<const uint8_t*>(big.data()), big.size(),
+                                   ValueType::Text));
+    addOpNode(g, "split", "list.split.split");
+    addOpNode(g, "dec", "encode.url.decode");
+    g.connect({{"in", "out"}, {"split", "in"}});
+    g.connect({{"split", "out"}, {"dec", "in"}});
+    ev.load(g);
+    Request rq;
+    rq.node = "dec";
+    TicketPtr tk = ev.request(rq);
+    double longest = 0;
+    NodeStatus mid;
+    for (int k = 0; k < 400; ++k) {
+        auto t0 = std::chrono::steady_clock::now();
+        exec.pump(1);
+        double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0)
+                        .count();
+        longest = std::max(longest, ms);
+        mid = ev.status("dec");
+        if (mid.lift.done > 20000) break;
+    }
+    auto c0 = std::chrono::steady_clock::now();
+    tk->cancel();
+    size_t after = exec.pump(1000);
+    double cancelMs =
+        std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - c0).count();
+    NodeStatus s = ev.status("dec");
+    bool ok = mid.lift.on && mid.lift.items == 1000000 && mid.lift.done > 0 &&
+              mid.lift.done < 1000000 && mid.state == NodeState::Running &&
+              tk->outcome() == Ticket::Outcome::Cancelled && after == 0 &&
+              s.state == NodeState::Cancelled;
+    t.check(ok, "a 1 M-item run: " + std::to_string(mid.lift.done) + " of " +
+                    std::to_string(mid.lift.items) + " items as it runs; a cancel lands at once (" +
+                    std::to_string(cancelMs) + " ms), nothing runs after it; longest slice " +
+                    std::to_string(longest) + " ms");
+    std::printf(
+        "lift: 1 M items, %llu done when cancelled, cancel %.2f ms, longest slice %.2f ms\n",
+        static_cast<unsigned long long>(mid.lift.done), cancelMs, longest);
+    if (report && *report)
+        *report << json{{"op", "lift"},
+                        {"case", "a 1 M-item list's cancel"},
+                        {"result", {{"items", mid.lift.items}}},
+                        {"checks", {{"ok", ok}}}}
+                       .dump()
+                << "\n";
+}
+
+} // namespace
+
+void runLiftTests(Tally& t, const std::string& opsDir, const std::string& spillRoot,
+                  std::ofstream* report) {
+    std::vector<OpVectors> all = loadVectors(opsDir);
+    int ops = 0, refused = 0;
+    for (auto& ov : all) {
+        RuleResult r = liftRule(ov, spillRoot, t, report);
+        if (!r.refused.empty()) {
+            ++refused;
+            std::printf("lift rule %-28s refused: %s\n", r.op.c_str(), r.refused.c_str());
+        } else if (r.groups) {
+            ++ops;
+            std::printf("lift rule %-28s %3d lists of 3 (%d items)\n", r.op.c_str(), r.groups,
+                        r.items);
+        } else {
+            std::printf("lift rule %-28s not run: %s\n", r.op.c_str(), r.skipped.c_str());
+        }
+        if (report && *report) {
+            *report
+                << json{{"op", "lift-rule-count"},
+                        {"case", r.op},
+                        {"result",
+                         {{"groups", r.groups}, {"refused", r.refused}, {"skipped", r.skipped}}},
+                        {"checks", json::object()}}
+                       .dump()
+                << "\n";
+        }
+    }
+    std::printf("lift rule: %d ops run per item, %d refused\n", ops, refused);
+    edges(t, spillRoot, report);
+    bigCancel(t, spillRoot, report);
+}
+
+} // namespace bm::test

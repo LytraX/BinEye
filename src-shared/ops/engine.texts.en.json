@@ -30,6 +30,13 @@
     "repeatNeverFails": "{{node}} accepts any input, so it never fails: repeat it N times or until nothing changes",
     "opUnknown": "This version of BinEye doesn't know {{op}} (version {{version}}), so it gives no value",
     "limitUnknown": "{{name}} isn't one of this node's limits",
-    "limitVisits": "Exceeds the limit: reading the tree followed more than {{limit}} YAML aliases (aliases of aliases make a small file a huge tree, as in a \"billion laughs\" file)"
+    "limitVisits": "Exceeds the limit: reading the tree followed more than {{limit}} YAML aliases (aliases of aliases make a small file a huge tree, as in a \"billion laughs\" file)",
+    "listInvalid": "This isn't a list this version of BinEye reads ({{what}})",
+    "limitItems": "Exceeds the limit: a list holds at most {{max}} items",
+    "listLengths": "The lists don't pair: {{a}} has {{aCount}} items and {{b}} has {{bCount}} items",
+    "listOfLists": "{{op}} gives a list for each item; lists of lists come later",
+    "listOfRecords": "{{op}} gives a record for each item, and a list of records doesn't exist yet: parsers don't take lists",
+    "numberKind": "A number kind this version of BinEye doesn't know ({{kind}})",
+    "numberInvalid": "This isn't a number value"
   }
 }

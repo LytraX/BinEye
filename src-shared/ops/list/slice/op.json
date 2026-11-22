@@ -1,0 +1,65 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "list.shape.slice",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "list",
+  "aliases": ["sublist", "range", "take", "drop", "skip"],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "in",
+      "type": "list"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "list",
+      "typeOf": "in"
+    }
+  ],
+  "params": [
+    {
+      "id": "start",
+      "type": "int",
+      "default": 0,
+      "min": -16777216,
+      "max": 16777216,
+      "control": "number"
+    },
+    {
+      "id": "toEnd",
+      "type": "bool",
+      "default": true,
+      "control": "toggle"
+    },
+    {
+      "id": "end",
+      "type": "int",
+      "default": 0,
+      "min": -16777216,
+      "max": 16777216,
+      "control": "number",
+      "visibleWhen": {
+        "param": "toEnd",
+        "equals": false
+      }
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": {
+    "unknown": true
+  },
+  "limits": {
+    "maxInput": null
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": false,
+  "purity": "pure",
+  "notes": []
+}

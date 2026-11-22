@@ -1,5 +1,8 @@
 #include "vectors.h"
 
+#include "core/list.h"
+#include "core/number.h"
+
 #include <nlohmann/json.hpp>
 #include <openssl/evp.h>
 
@@ -137,8 +140,62 @@ std::vector<uint8_t> generate(const std::string& pattern, uint64_t size, uint64_
     throw std::runtime_error("unknown pattern " + pattern);
 }
 
+VType parseType(const std::string& name) {
+    auto base = [](const std::string& n) {
+        if (n == "bytes") return ValueType::Bytes;
+        if (n == "text") return ValueType::Text;
+        if (n == "number") return ValueType::Number;
+        if (n == "bool") return ValueType::Bool;
+        if (n == "record") return ValueType::Record;
+        throw std::runtime_error("unknown type " + n);
+    };
+    if (name.rfind("list<", 0) == 0 && name.back() == '>')
+        return VType::listOf(base(name.substr(5, name.size() - 6)));
+    return base(name);
+}
+
+std::vector<uint8_t> listBytes(ValueType item, const std::vector<std::vector<uint8_t>>& items) {
+    std::vector<uint8_t> out, index;
+    for (auto& it : items) {
+        uint64_t off = out.size(), len = it.size();
+        out.insert(out.end(), it.begin(), it.end());
+        for (int i = 0; i < 8; ++i) index.push_back(static_cast<uint8_t>(off >> (8 * i)));
+        for (int i = 0; i < 8; ++i) index.push_back(static_cast<uint8_t>(len >> (8 * i)));
+    }
+    list::Info info;
+    info.item = item;
+    info.count = items.size();
+    info.indexOffset = out.size();
+    out.insert(out.end(), index.begin(), index.end());
+    uint8_t t[list::kTrailer];
+    list::writeTrailer(t, info);
+    out.insert(out.end(), t, t + sizeof t);
+    return out;
+}
+
 static VectorValue readValue(const json& v, const fs::path& dir) {
     VectorValue out;
+    if (v.contains("list")) {
+        const json& l = v["list"];
+        out.list = true;
+        out.itemType = parseType(l.at("type").get<std::string>()).base;
+        for (auto& item : l.at("items")) {
+            if (item.contains("int")) {
+                // A number item, typed in the vectors as decimal digits (an input's convenience)
+                number::Options o;
+                o.as = number::As::Integer;
+                auto r = number::fromText(item["int"].get<std::string>(), o);
+                if (!r.why.empty()) throw std::runtime_error("not an int: " + item.dump());
+                out.items.push_back(r.value);
+            } else if (item.contains("bool")) {
+                out.items.push_back({static_cast<uint8_t>(item["bool"].get<bool>() ? 1 : 0)});
+            } else {
+                out.items.push_back(readValue(item, dir).bytes);
+            }
+        }
+        out.bytes = listBytes(out.itemType, out.items);
+        return out;
+    }
     if (v.contains("text")) {
         auto s = v["text"].get<std::string>();
         out.bytes.assign(s.begin(), s.end());
@@ -209,7 +266,14 @@ std::vector<OpVectors> loadVectors(const std::string& opsDir) {
                 vc.name = c.value("name", std::string());
                 const json params = c.value("params", json::object());
                 for (auto& [k, v] : params.items()) vc.params[k] = readParam(v);
-                for (auto& [k, v] : c.at("in").items()) vc.inputs[k] = readValue(v, vdir);
+                for (auto& [k, v] : c.at("in").items()) {
+                    vc.inputs[k] = readValue(v, vdir);
+                    if (vc.inputs[k].list) vc.types[k] = VType::listOf(vc.inputs[k].itemType);
+                }
+                if (c.contains("types")) {
+                    for (auto& [k, v] : c["types"].items())
+                        vc.types[k] = parseType(v.get<std::string>());
+                }
                 if (c.contains("out")) {
                     for (auto& [k, v] : c["out"].items()) vc.outputs[k] = readValue(v, vdir);
                 }

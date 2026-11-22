@@ -1,5 +1,7 @@
 #include "run.h"
 
+#include "number.h"
+
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -21,6 +23,44 @@ void CancelToken::checkDeadline() const {
     if (std::chrono::duration_cast<std::chrono::nanoseconds>(now).count() > deadlineNs_) {
         throw LimitError(engine_errors::limitTime, {{"limit", std::to_string(limitMs_)}});
     }
+}
+
+Store& OpContext::store() const {
+    if (!store_) throw std::logic_error(spec.id + ": this run has no store for a list's index");
+    return *store_;
+}
+
+VType OpContext::outputType(size_t index) const {
+    if (index < outputTypes_.size()) return outputTypes_[index];
+    return declaredOutputType(spec, index, {}, {});
+}
+
+VType declaredOutputType(const OpSpec& s, size_t o, const std::map<std::string, VType>& inputs,
+                         const RawParams& params) {
+    const PortSpec& port = s.outputs.at(o);
+    if (port.itemParam >= 0) {
+        const ParamSpec& p = s.params[static_cast<size_t>(port.itemParam)];
+        std::string v = p.defaultValue.s;
+        if (auto it = params.find(p.id);
+            it != params.end() && it->second.kind == RawParam::Kind::String)
+            v = it->second.s;
+        ValueType t = v == "text"     ? ValueType::Text
+                      : v == "number" ? ValueType::Number
+                      : v == "bool"   ? ValueType::Bool
+                                      : ValueType::Bytes;
+        return VType::listOf(t);
+    }
+    if (port.typeOf >= 0) {
+        const PortSpec& src = s.inputs[static_cast<size_t>(port.typeOf)];
+        ValueType base = src.type == ValueType::List
+                             ? (src.items.empty() ? ValueType::Bytes : src.items[0])
+                             : src.type;
+        if (auto it = inputs.find(src.id); it != inputs.end()) base = it->second.base;
+        return port.type == ValueType::List ? VType::listOf(base) : VType(base);
+    }
+    if (port.type == ValueType::List)
+        return VType::listOf(port.items.empty() ? ValueType::Bytes : port.items[0]);
+    return port.type;
 }
 
 EffectiveLimits effectiveLimits(const OpSpec& spec, const NodeLimits& node) {
@@ -67,6 +107,45 @@ PreparedRun prepareRun(const OpSpec& spec, const RawParams& raw, const RunInputs
         checkLength(name, p->portConstraint, rope.size());
         std::vector<uint8_t> bytes(static_cast<size_t>(rope.size()));
         rope.read(0, bytes.size(), bytes.data());
+        if (p->type == ParamType::Int && p->portType == ValueType::Number) {
+            // A number wired into an int (task 131: Item at's index): an integer that fits, or a
+            // float with no fractional part; the parameter's range is checked as a typed one's
+            number::ReadResult r = number::read(bytes);
+            if (r.why == "numberKind")
+                throw InputError(engine_errors::numberKind, {{"kind", std::to_string(r.kind)}});
+            if (!r.why.empty()) throw InputError(engine_errors::numberInvalid, {});
+            int64_t v = 0;
+            if (r.value.kind == number::Kind::Float) {
+                double d = r.value.f;
+                if (!(d == std::floor(d)) || d < -9.2e18 || d > 9.2e18)
+                    throw InputError(engine_errors::paramType,
+                                     {{"name", name}, {"type", "integer"}});
+                v = static_cast<int64_t>(d);
+            } else {
+                // Two's complement, little-endian: past 64 bits it must be a sign extension
+                const std::vector<uint8_t>& b = r.value.bits;
+                uint64_t u = 0;
+                for (size_t k = 0; k < std::min<size_t>(8, b.size()); ++k)
+                    u |= uint64_t{b[k]} << (8 * k);
+                bool neg = r.value.negative && !b.empty() && (b.back() & 0x80);
+                if (b.size() < 8 && neg) u |= ~uint64_t{0} << (8 * b.size());
+                for (size_t k = 8; k < b.size(); ++k) {
+                    if (b[k] != (neg ? 0xFF : 0x00))
+                        throw InputError(engine_errors::paramRange,
+                                         {{"name", name},
+                                          {"min", std::to_string(static_cast<int64_t>(p->min))},
+                                          {"max", std::to_string(static_cast<int64_t>(p->max))}});
+                }
+                v = static_cast<int64_t>(u);
+                if (!neg && b.size() >= 8 && v < 0)
+                    throw InputError(engine_errors::paramRange,
+                                     {{"name", name},
+                                      {"min", std::to_string(static_cast<int64_t>(p->min))},
+                                      {"max", std::to_string(static_cast<int64_t>(p->max))}});
+            }
+            merged[name] = RawParam::ofInt(v);
+            continue;
+        }
         if (p->type == ParamType::Bytes) {
             merged[name] = RawParam::ofBytes(std::move(bytes));
         } else {
@@ -165,9 +244,12 @@ RunResult runOp(Store& store, const OpSpec& spec, const RawParams& params, const
     std::vector<ChunkSink> sinks = makeSinks(store, spec, pr.limits);
     CancelToken never;
     Progress progress;
+    std::vector<VType> types;
+    for (size_t o = 0; o < spec.outputs.size(); ++o)
+        types.push_back(declaredOutputType(spec, o, options.inputTypes, params));
     OpContext ctx(spec, pr.params, pr.inputs, sinks,
                   options.progress ? *options.progress : progress,
-                  options.cancel ? *options.cancel : never, pr.limits);
+                  options.cancel ? *options.cancel : never, pr.limits, &store, types);
     std::unique_ptr<Op> op = spec.make();
     if (spec.shape == Shape::Whole) {
         auto* whole = dynamic_cast<WholeOp*>(op.get());
@@ -186,6 +268,9 @@ RunResult runOp(Store& store, const OpSpec& spec, const RawParams& params, const
     }
     RunResult result;
     for (auto& s : sinks) result.outputs.push_back(s.finish());
+    for (size_t p = 0; p < spec.outputs.size(); ++p) {
+        if (auto* f = ctx.outputFailure(p)) result.failures[p] = {f->key, f->values};
+    }
     return result;
 }
 
@@ -196,7 +281,7 @@ Rope runFrom(Store& store, const OpSpec& spec, const RawParams& params, const Ru
     std::vector<ChunkSink> sinks = makeSinks(store, spec, pr.limits);
     CancelToken never;
     Progress progress;
-    OpContext ctx(spec, pr.params, pr.inputs, sinks, progress, never, pr.limits);
+    OpContext ctx(spec, pr.params, pr.inputs, sinks, progress, never, pr.limits, &store);
     std::unique_ptr<Op> op = spec.make();
     if (spec.shape == Shape::Streaming) {
         auto* streaming = dynamic_cast<StreamingOp*>(op.get());
@@ -224,7 +309,7 @@ int64_t wholeWindowSize(Store& store, const OpSpec& spec, const RawParams& param
     std::vector<ChunkSink> sinks = makeSinks(store, spec, pr.limits);
     CancelToken never;
     Progress progress;
-    OpContext ctx(spec, pr.params, pr.inputs, sinks, progress, never, pr.limits);
+    OpContext ctx(spec, pr.params, pr.inputs, sinks, progress, never, pr.limits, &store);
     std::unique_ptr<Op> op = spec.make();
     auto* whole = dynamic_cast<WholeOp*>(op.get());
     if (!whole) throw std::logic_error(spec.id + ": a whole op must be a WholeOp");

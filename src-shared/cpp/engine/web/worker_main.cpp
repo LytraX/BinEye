@@ -270,6 +270,7 @@ EMSCRIPTEN_KEEPALIVE const char* bm_take() {
                 bm::Session::errorJson(c.status.errorKey, c.status.errorValues, c.status.errorNode);
         }
         if (c.status.repeat.on) r["repeat"] = bm::Session::repeatToJson(c.status.repeat);
+        if (c.status.lift.on) r["lift"] = bm::Session::liftToJson(c.status.lift);
         all.push_back(std::move(r));
     }
     return out(all.dump());

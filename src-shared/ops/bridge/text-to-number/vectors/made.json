@@ -1,0 +1,1304 @@
+{
+  "source": "Made for task 131 from bitsmixer-lists.md 5.1a's rules; every expected value is from Python's int(), float() and Fraction (scripts/bitsmixer/number-oracle.py)",
+  "made": true,
+  "cases": [
+    {
+      "name": "an integer",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "42"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000008002a"
+        }
+      }
+    },
+    {
+      "name": "a sign",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "+42"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000008002a"
+        }
+      }
+    },
+    {
+      "name": "a minus",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "-42"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00010800d6"
+        }
+      }
+    },
+    {
+      "name": "zero",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "0"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000080000"
+        }
+      }
+    },
+    {
+      "name": "minus zero is the integer 0",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "-0"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000080000"
+        }
+      }
+    },
+    {
+      "name": "the widths: 255 is 8 bits",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "255"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00000800ff"
+        }
+      }
+    },
+    {
+      "name": "256 is 16 bits",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "256"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000010000001"
+        }
+      }
+    },
+    {
+      "name": "-128 is 8 bits",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "-128"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0001080080"
+        }
+      }
+    },
+    {
+      "name": "-129 is 16 bits",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "-129"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000110007fff"
+        }
+      }
+    },
+    {
+      "name": "2^64 is 128 bits",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "18446744073709551616"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000800000000000000000000100000000000000"
+        }
+      }
+    },
+    {
+      "name": "2^1024 - 1 is 1024 bits",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "179769313486231590772930519078902473361797697894230657273430081157732675805500963132708477322407536021120113879871393357658789768814416622492847430639474124377767893424865485276302219601246094119453082952085005768838150682342462881473913110540827237163350510684586298239947245938479716304835356329624224137215"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00000004ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      }
+    },
+    {
+      "name": "-2^1023 is 1024 bits",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "-89884656743115795386465259539451236680898848947115328636715040578866337902750481566354238661203768010560056939935696678829394884407208311246423715319737062188883946712432742638151109800623047059726541476042502884419075341171231440736956555270413618581675255342293149119973622969239858152417678164812112068608"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000100040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000080"
+        }
+      }
+    },
+    {
+      "name": "2^1024 is past 1024 bits",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "179769313486231590772930519078902473361797697894230657273430081157732675805500963132708477322407536021120113879871393357658789768814416622492847430639474124377767893424865485276302219601246094119453082952085005768838150682342462881473913110540827237163350510684586298239947245938479716304835356329624224137216"
+        }
+      },
+      "error": {
+        "key": "bridge.text.to-number.errors.tooWide",
+        "values": {
+          "text": "1797693134862315907729305190789024733617…",
+          "bits": "1025"
+        }
+      }
+    },
+    {
+      "name": "-2^1023 - 1 is past 1024 bits",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "-89884656743115795386465259539451236680898848947115328636715040578866337902750481566354238661203768010560056939935696678829394884407208311246423715319737062188883946712432742638151109800623047059726541476042502884419075341171231440736956555270413618581675255342293149119973622969239858152417678164812112068609"
+        }
+      },
+      "error": {
+        "key": "bridge.text.to-number.errors.tooWide",
+        "values": {
+          "text": "-898846567431157953864652595394512366808…",
+          "bits": "1025"
+        }
+      }
+    },
+    {
+      "name": "a fraction is a float",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "19.99"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "010140003d0ad7a370fd3340"
+        }
+      }
+    },
+    {
+      "name": "a leading mark",
+      "params": {},
+      "in": {
+        "in": {
+          "text": ".5"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01014000000000000000e03f"
+        }
+      }
+    },
+    {
+      "name": "a trailing mark",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "5."
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "010140000000000000001440"
+        }
+      }
+    },
+    {
+      "name": "an exponent",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "1e3"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "010140000000000000408f40"
+        }
+      }
+    },
+    {
+      "name": "a capital E and a sign",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "2.5E-3"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "010140007b14ae47e17a643f"
+        }
+      }
+    },
+    {
+      "name": "an exponent's plus",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "1e+2"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "010140000000000000005940"
+        }
+      }
+    },
+    {
+      "name": "minus zero float",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "-0.0"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "010140000000000000000080"
+        }
+      }
+    },
+    {
+      "name": "white space around",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "  \t 7 \n"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000080007"
+        }
+      }
+    },
+    {
+      "name": "no-break spaces around",
+      "params": {},
+      "in": {
+        "in": {
+          "text": " 12 "
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000008000c"
+        }
+      }
+    },
+    {
+      "name": "hex",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "0x1F"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000008001f"
+        }
+      }
+    },
+    {
+      "name": "hex, lower x and digits",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "0xff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00000800ff"
+        }
+      }
+    },
+    {
+      "name": "hex, a minus",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "-0x10"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00010800f0"
+        }
+      }
+    },
+    {
+      "name": "octal",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "0o17"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000008000f"
+        }
+      }
+    },
+    {
+      "name": "binary",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "0b1011"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000008000b"
+        }
+      }
+    },
+    {
+      "name": "a capital B",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "0B11"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000080003"
+        }
+      }
+    },
+    {
+      "name": "hex, 1024 bits",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00000004ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      }
+    },
+    {
+      "name": "hex past 1024 bits",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "0x10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "error": {
+        "key": "bridge.text.to-number.errors.tooWide",
+        "values": {
+          "text": "0x10000000000000000000000000000000000000…",
+          "bits": "1025"
+        }
+      }
+    },
+    {
+      "name": "hex as a float",
+      "params": {
+        "as": "floating"
+      },
+      "in": {
+        "in": {
+          "text": "0x1F"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "010140000000000000003f40"
+        }
+      }
+    },
+    {
+      "name": "hex past 2^53 as a float, rounded to even",
+      "params": {
+        "as": "floating"
+      },
+      "in": {
+        "in": {
+          "text": "0x20000000000001"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "010140000000000000004043"
+        }
+      }
+    },
+    {
+      "name": "an integer as a float",
+      "params": {
+        "as": "floating"
+      },
+      "in": {
+        "in": {
+          "text": "42"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "010140000000000000004540"
+        }
+      }
+    },
+    {
+      "name": "2^1024 as a float",
+      "params": {
+        "as": "floating"
+      },
+      "in": {
+        "in": {
+          "text": "179769313486231590772930519078902473361797697894230657273430081157732675805500963132708477322407536021120113879871393357658789768814416622492847430639474124377767893424865485276302219601246094119453082952085005768838150682342462881473913110540827237163350510684586298239947245938479716304835356329624224137216"
+        }
+      },
+      "error": {
+        "key": "bridge.text.to-number.errors.floatRange",
+        "values": {
+          "text": "1797693134862315907729305190789024733617…"
+        }
+      }
+    },
+    {
+      "name": "a decimal comma",
+      "params": {
+        "mark": "comma"
+      },
+      "in": {
+        "in": {
+          "text": "19,99"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "010140003d0ad7a370fd3340"
+        }
+      }
+    },
+    {
+      "name": "a decimal comma, an exponent",
+      "params": {
+        "mark": "comma"
+      },
+      "in": {
+        "in": {
+          "text": "1,5e2"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "010140000000000000c06240"
+        }
+      }
+    },
+    {
+      "name": "a dot isn't a decimal mark when the mark is a comma",
+      "params": {
+        "mark": "comma"
+      },
+      "in": {
+        "in": {
+          "text": "19.99"
+        }
+      },
+      "error": {
+        "key": "bridge.text.to-number.errors.notNumber",
+        "values": {
+          "text": "19.99",
+          "found": ".",
+          "position": "3"
+        }
+      }
+    },
+    {
+      "name": "group: comma",
+      "params": {
+        "group": "comma"
+      },
+      "in": {
+        "in": {
+          "text": "1,234,567"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000200087d61200"
+        }
+      }
+    },
+    {
+      "name": "group: comma with a fraction",
+      "params": {
+        "group": "comma"
+      },
+      "in": {
+        "in": {
+          "text": "1,234.5"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0101400000000000004a9340"
+        }
+      }
+    },
+    {
+      "name": "group: dot with a decimal comma",
+      "params": {
+        "mark": "comma",
+        "group": "dot"
+      },
+      "in": {
+        "in": {
+          "text": "1.234.567,89"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "010140003d0ad7e387d63241"
+        }
+      }
+    },
+    {
+      "name": "group: space",
+      "params": {
+        "group": "space"
+      },
+      "in": {
+        "in": {
+          "text": "1 234 567"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000200087d61200"
+        }
+      }
+    },
+    {
+      "name": "group: no-break space",
+      "params": {
+        "group": "space"
+      },
+      "in": {
+        "in": {
+          "text": "1 234"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00001000d204"
+        }
+      }
+    },
+    {
+      "name": "group: narrow no-break space",
+      "params": {
+        "group": "space"
+      },
+      "in": {
+        "in": {
+          "text": "1 234"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00001000d204"
+        }
+      }
+    },
+    {
+      "name": "group: apostrophe",
+      "params": {
+        "group": "apostrophe"
+      },
+      "in": {
+        "in": {
+          "text": "1'234'567"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000200087d61200"
+        }
+      }
+    },
+    {
+      "name": "group: right single quote",
+      "params": {
+        "group": "apostrophe"
+      },
+      "in": {
+        "in": {
+          "text": "1’234"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00001000d204"
+        }
+      }
+    },
+    {
+      "name": "group: underscore",
+      "params": {
+        "group": "underscore"
+      },
+      "in": {
+        "in": {
+          "text": "1_000_000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000200040420f00"
+        }
+      }
+    },
+    {
+      "name": "group: underscore in hex",
+      "params": {
+        "group": "underscore"
+      },
+      "in": {
+        "in": {
+          "text": "0xFF_FF"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00001000ffff"
+        }
+      }
+    },
+    {
+      "name": "group: Indian grouping is digits between separators",
+      "params": {
+        "group": "comma"
+      },
+      "in": {
+        "in": {
+          "text": "1,23,45,678"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000020004e61bc00"
+        }
+      }
+    },
+    {
+      "name": "group: a separator at the start",
+      "params": {
+        "group": "comma"
+      },
+      "in": {
+        "in": {
+          "text": ",123"
+        }
+      },
+      "error": {
+        "key": "bridge.text.to-number.errors.notNumber",
+        "values": {
+          "text": ",123",
+          "found": ",",
+          "position": "1"
+        }
+      }
+    },
+    {
+      "name": "group: two separators",
+      "params": {
+        "group": "comma"
+      },
+      "in": {
+        "in": {
+          "text": "1,,234"
+        }
+      },
+      "error": {
+        "key": "bridge.text.to-number.errors.notNumber",
+        "values": {
+          "text": "1,,234",
+          "found": ",",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "group: a separator before the mark",
+      "params": {
+        "group": "comma"
+      },
+      "in": {
+        "in": {
+          "text": "1,.5"
+        }
+      },
+      "error": {
+        "key": "bridge.text.to-number.errors.notNumber",
+        "values": {
+          "text": "1,.5",
+          "found": ",",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "group: not in the fraction",
+      "params": {
+        "group": "comma"
+      },
+      "in": {
+        "in": {
+          "text": "1.234,5"
+        }
+      },
+      "error": {
+        "key": "bridge.text.to-number.errors.notNumber",
+        "values": {
+          "text": "1.234,5",
+          "found": ",",
+          "position": "6"
+        }
+      }
+    },
+    {
+      "name": "no group: a comma is refused",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "1,234"
+        }
+      },
+      "error": {
+        "key": "bridge.text.to-number.errors.notNumber",
+        "values": {
+          "text": "1,234",
+          "found": ",",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "the same mark twice",
+      "params": {
+        "mark": "comma",
+        "group": "comma"
+      },
+      "in": {
+        "in": {
+          "text": "1"
+        }
+      },
+      "error": {
+        "key": "bridge.text.to-number.errors.sameMarks",
+        "values": {
+          "mark": ","
+        }
+      }
+    },
+    {
+      "name": "As Integer: a fraction is refused",
+      "params": {
+        "as": "integer"
+      },
+      "in": {
+        "in": {
+          "text": "1.5"
+        }
+      },
+      "error": {
+        "key": "bridge.text.to-number.errors.fraction",
+        "values": {
+          "text": "1.5"
+        }
+      }
+    },
+    {
+      "name": "As Integer: 1.0 is 1",
+      "params": {
+        "as": "integer"
+      },
+      "in": {
+        "in": {
+          "text": "1.0"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000080001"
+        }
+      }
+    },
+    {
+      "name": "As Integer: 1.5e3 is 1500",
+      "params": {
+        "as": "integer"
+      },
+      "in": {
+        "in": {
+          "text": "1.5e3"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00001000dc05"
+        }
+      }
+    },
+    {
+      "name": "As Integer: 1e-1 has a fraction",
+      "params": {
+        "as": "integer"
+      },
+      "in": {
+        "in": {
+          "text": "1e-1"
+        }
+      },
+      "error": {
+        "key": "bridge.text.to-number.errors.fraction",
+        "values": {
+          "text": "1e-1"
+        }
+      }
+    },
+    {
+      "name": "As Integer: 100e-2 is 1",
+      "params": {
+        "as": "integer"
+      },
+      "in": {
+        "in": {
+          "text": "100e-2"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000080001"
+        }
+      }
+    },
+    {
+      "name": "As Float: an integer's text",
+      "params": {
+        "as": "floating"
+      },
+      "in": {
+        "in": {
+          "text": "7"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "010140000000000000001c40"
+        }
+      }
+    },
+    {
+      "name": "Auto: 1.0 is a float",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "1.0"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01014000000000000000f03f"
+        }
+      }
+    },
+    {
+      "name": "Auto: 1e2 is a float",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "1e2"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "010140000000000000005940"
+        }
+      }
+    },
+    {
+      "name": "past a float's range",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "1e400"
+        }
+      },
+      "error": {
+        "key": "bridge.text.to-number.errors.floatRange",
+        "values": {
+          "text": "1e400"
+        }
+      }
+    },
+    {
+      "name": "under a float's range is zero",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "1e-400"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "010140000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "the largest float",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "1.7976931348623157e308"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01014000ffffffffffffef7f"
+        }
+      }
+    },
+    {
+      "name": "past it by rounding",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "1.7976931348623159e308"
+        }
+      },
+      "error": {
+        "key": "bridge.text.to-number.errors.floatRange",
+        "values": {
+          "text": "1.7976931348623159e308"
+        }
+      }
+    },
+    {
+      "name": "a float's correct rounding",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "0.1"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "010140009a9999999999b93f"
+        }
+      }
+    },
+    {
+      "name": "a 30-digit fraction",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "3.14159265358979323846264338327"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01014000182d4454fb210940"
+        }
+      }
+    },
+    {
+      "name": "empty",
+      "params": {},
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "error": {
+        "key": "bridge.text.to-number.errors.empty",
+        "values": {
+          "text": ""
+        }
+      }
+    },
+    {
+      "name": "white space only",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "   "
+        }
+      },
+      "error": {
+        "key": "bridge.text.to-number.errors.empty",
+        "values": {
+          "text": "   "
+        }
+      }
+    },
+    {
+      "name": "a currency sign",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "$5"
+        }
+      },
+      "error": {
+        "key": "bridge.text.to-number.errors.notNumber",
+        "values": {
+          "text": "$5",
+          "found": "$",
+          "position": "1"
+        }
+      }
+    },
+    {
+      "name": "a unit",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "5 kg"
+        }
+      },
+      "error": {
+        "key": "bridge.text.to-number.errors.notNumber",
+        "values": {
+          "text": "5 kg",
+          "found": " ",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "a percent",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "5%"
+        }
+      },
+      "error": {
+        "key": "bridge.text.to-number.errors.notNumber",
+        "values": {
+          "text": "5%",
+          "found": "%",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "letters",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "abc"
+        }
+      },
+      "error": {
+        "key": "bridge.text.to-number.errors.notNumber",
+        "values": {
+          "text": "abc",
+          "found": "a",
+          "position": "1"
+        }
+      }
+    },
+    {
+      "name": "a sign alone",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "-"
+        }
+      },
+      "error": {
+        "key": "bridge.text.to-number.errors.notNumber",
+        "values": {
+          "text": "-",
+          "found": "the end",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "two signs",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "--5"
+        }
+      },
+      "error": {
+        "key": "bridge.text.to-number.errors.notNumber",
+        "values": {
+          "text": "--5",
+          "found": "-",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "a mark alone",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "."
+        }
+      },
+      "error": {
+        "key": "bridge.text.to-number.errors.notNumber",
+        "values": {
+          "text": ".",
+          "found": "the end",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "an exponent with no digits",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "1e"
+        }
+      },
+      "error": {
+        "key": "bridge.text.to-number.errors.notNumber",
+        "values": {
+          "text": "1e",
+          "found": "the end",
+          "position": "3"
+        }
+      }
+    },
+    {
+      "name": "a fraction in hex",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "0x1.8"
+        }
+      },
+      "error": "bridge.text.to-number.errors.notNumber"
+    },
+    {
+      "name": "no digits after 0x",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "0x"
+        }
+      },
+      "error": "bridge.text.to-number.errors.notNumber"
+    },
+    {
+      "name": "a digit past octal",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "0o8"
+        }
+      },
+      "error": "bridge.text.to-number.errors.notNumber"
+    },
+    {
+      "name": "inf isn't a number",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "inf"
+        }
+      },
+      "error": {
+        "key": "bridge.text.to-number.errors.notNumber",
+        "values": {
+          "text": "inf",
+          "found": "i",
+          "position": "1"
+        }
+      }
+    },
+    {
+      "name": "NaN isn't a number",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "NaN"
+        }
+      },
+      "error": {
+        "key": "bridge.text.to-number.errors.notNumber",
+        "values": {
+          "text": "NaN",
+          "found": "N",
+          "position": "1"
+        }
+      }
+    },
+    {
+      "name": "Skip on one text is still the error",
+      "params": {
+        "misfit": "skip"
+      },
+      "in": {
+        "in": {
+          "text": "x"
+        }
+      },
+      "error": "bridge.text.to-number.errors.notNumber"
+    }
+  ]
+}

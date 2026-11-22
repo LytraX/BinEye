@@ -1,0 +1,39 @@
+{
+  "title": "Split",
+  "description": "Splits a text or bytes into a list: at each line break (LF, CRLF or CR) or at a separator. The items are slices of the input, nothing is copied. A text gives a list of texts, bytes a list of bytes.",
+  "ports": {
+    "in": {
+      "label": "Value",
+      "tooltip": "The text or the bytes to split"
+    },
+    "out": {
+      "label": "Items",
+      "tooltip": "The items in order: a list of texts from a text, a list of bytes from bytes"
+    }
+  },
+  "params": {
+    "by": {
+      "label": "Split at",
+      "tooltip": "Where one item ends and the next begins",
+      "values": {
+        "lines": "Line breaks",
+        "separator": "A separator"
+      }
+    },
+    "separator": {
+      "label": "Separator",
+      "tooltip": "The bytes between two items, not part of either. A text is split at its UTF-8 bytes"
+    },
+    "keepEmpty": {
+      "label": "Keep empty items",
+      "tooltip": "Keep the empty items between two separators, two line breaks, or a separator at either end. Off: they're left out"
+    },
+    "limit": {
+      "label": "Most items",
+      "tooltip": "At most this many items: the last one holds the rest of the input, as it is, so nothing is lost. 0: no limit"
+    }
+  },
+  "errors": {
+    "separatorNotText": "The separator isn't valid UTF-8, so it can't split a text: split it as bytes, or decode it after"
+  }
+}

@@ -89,16 +89,21 @@ struct Limits {
 
 class OpContext {
 public:
+    // `store` and `outputTypes` (task 131): an op that writes a list keeps its index in a sink of
+    // its own (listSink), and learns its outputs' types from the graph (Split's list of texts or of
+    // bytes follows its input); without them, a list op can't run and the types are the spec's
     OpContext(const OpSpec& spec, const ParamSet& params, std::vector<Value>& inputs,
               std::vector<ChunkSink>& outputs, Progress& progress, const CancelToken& cancel,
-              const Limits& limits)
+              const Limits& limits, Store* store = nullptr, std::vector<VType> outputTypes = {})
         : spec(spec),
           params(params),
           progress(progress),
           cancel(cancel),
           limits(limits),
           inputs_(inputs),
-          outputs_(outputs) {}
+          outputs_(outputs),
+          store_(store),
+          outputTypes_(std::move(outputTypes)) {}
 
     const OpSpec& spec;
     const ParamSet& params; // checked against the spec; the op reads its typed struct from it
@@ -110,10 +115,33 @@ public:
     const Value& input(size_t index = 0) const { return inputs_.at(index); }
     ChunkSink& out(size_t index = 0) { return outputs_.at(index); }
     void checkCancel() const { cancel.check(); }
+    // The store, for a list's index (list::Builder); throws when the run has none
+    Store& store() const;
+    // One output's own error (task 131): that output fails with it, the others keep their values
+    // (Query's Values when an item doesn't fit its type: its matches and count stay)
+    struct OutputFailure {
+        bool failed = false;
+        std::string key;
+        std::vector<ErrorValue> values;
+    };
+    void failOutput(size_t index, const OpError& e) {
+        if (outputFailures_.size() <= index) outputFailures_.resize(index + 1);
+        outputFailures_[index] = {true, e.key(spec.id), e.values()};
+    }
+    const OutputFailure* outputFailure(size_t index) const {
+        return index < outputFailures_.size() && outputFailures_[index].failed
+                   ? &outputFailures_[index]
+                   : nullptr;
+    }
+    // An output's type in this run: a list's item type follows the graph (task 131)
+    VType outputType(size_t index) const;
 
 private:
     std::vector<Value>& inputs_;
     std::vector<ChunkSink>& outputs_;
+    Store* store_;
+    std::vector<VType> outputTypes_;
+    std::vector<OutputFailure> outputFailures_;
 };
 
 // Where a seekable streaming op starts, for a window at an output offset: the input offset to feed

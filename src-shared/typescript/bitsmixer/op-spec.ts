@@ -36,7 +36,11 @@ export const CATEGORIES = [
   'parse',
   'bridge',
   'generate',
+  'list',
 ] as const;
+
+/** The item types of a `list<T>` (bitsmixer-lists.md 1): no lists of lists, no lists of records */
+export const LIST_ITEM_TYPES = ['bytes', 'text', 'number', 'bool'] as const;
 
 /** The parameter types (bitsmixer-nodes.md 3.2) */
 export const PARAM_TYPES = [
@@ -121,6 +125,19 @@ export const portSchema = z.strictObject({
     .strictObject({ min: z.number().int().min(0), max: z.number().int().min(1) })
     .optional(),
   constraint: constraintSchema.optional(),
+  /** A port of type `list` (task 131): the item types it takes; absent, any of the four */
+  items: z.array(z.enum(LIST_ITEM_TYPES)).min(1).optional(),
+  /**
+   * An output whose type follows an input's (task 131): for an output of type `list`, a list of
+   * that input's (item) type (Split: a list of texts from a text); otherwise that input's item type
+   * when it's a list (Item at, Join), or its own type
+   */
+  typeOf: z.string().regex(ID).optional(),
+  /**
+   * An output of type `list` whose item type is an enum parameter's value (`text`, `number`,
+   * `bool`, `bytes`: Query's Values, task 131)
+   */
+  itemParam: z.string().regex(ID).optional(),
 });
 
 /** A literal bytes value: hex, UTF-8 text or base64 */
@@ -231,6 +248,14 @@ export const opSpecSchema = z.strictObject({
   failsOnInput: z.boolean(),
   /** The parameter that decides how often it fails (Base64 decode's Strict), for the hint */
   failsWith: z.string().regex(ID).optional(),
+  /**
+   * Run per item (task 131): an item whose run gives one of the op's own errors is left out of the
+   * list, counted, while this parameter has this value (Text to number's *Items that don't fit:
+   * Skip*). Otherwise an item's error stops the node, naming the item
+   */
+  skipItems: z
+    .strictObject({ param: z.string().regex(ID), equals: z.union([z.string(), z.boolean()]) })
+    .optional(),
   /** Bypass (bitsmixer-nodes.md 2.10): the input passed to the output unchanged */
   passThrough: z.strictObject({ from: z.string().regex(ID), to: z.string().regex(ID) }).optional(),
   /** The external library the op uses */
@@ -366,6 +391,30 @@ export function checkOpSpecRules(spec: OpSpec): string[] {
   for (const port of [...spec.inputs, ...spec.outputs]) {
     if (port.variadic && port.variadic.min > port.variadic.max) {
       say(`port "${port.id}": variadic min > max`);
+    }
+    if (port.items && port.type !== 'list') say(`port "${port.id}": items are for a list port`);
+  }
+  for (const port of spec.inputs) {
+    if (port.typeOf || port.itemParam) say(`port "${port.id}": typeOf and itemParam are outputs'`);
+  }
+  for (const port of spec.outputs) {
+    if (port.typeOf && !spec.inputs.some(p => p.id === port.typeOf)) {
+      say(`port "${port.id}": typeOf names an unknown input`);
+    }
+    if (port.itemParam) {
+      const p = spec.params.find(q => q.id === port.itemParam);
+      if (port.type !== 'list') say(`port "${port.id}": itemParam is for a list output`);
+      if (!p || p.type !== 'enum') say(`port "${port.id}": itemParam names an enum parameter`);
+      else if (p.values?.some(v => !(LIST_ITEM_TYPES as readonly string[]).includes(v))) {
+        say(`port "${port.id}": itemParam's values must be item types`);
+      }
+    }
+  }
+  if (spec.skipItems) {
+    const p = spec.params.find(q => q.id === spec.skipItems?.param);
+    if (!p) say('skipItems names an unknown param');
+    else if (p.type === 'enum' && !p.values?.includes(String(spec.skipItems.equals))) {
+      say('skipItems equals no value of its param');
     }
   }
   if (spec.purity === 'effect' && spec.shape !== 'effect') {

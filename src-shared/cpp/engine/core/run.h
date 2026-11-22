@@ -25,10 +25,20 @@ struct RunOptions {
     FeedPlan feed;
     const CancelToken* cancel = nullptr; // none: never cancelled
     Progress* progress = nullptr;
+    // The inputs' types, by port (task 131): an output whose type follows an input's (typeOf)
+    // follows these; absent, the port's own type
+    std::map<std::string, VType> inputTypes;
 };
+
+// An output's type for inputs of these types (typeOf) and these parameters (itemParam), when the
+// node doesn't run per item (graph.h's Typing does that)
+VType declaredOutputType(const OpSpec& spec, size_t output,
+                         const std::map<std::string, VType>& inputs, const RawParams& params);
 
 struct RunResult {
     std::vector<Rope> outputs; // by output index
+    // An output's own error (OpContext::failOutput, task 131): its key and values, by index
+    std::map<size_t, std::pair<std::string, std::vector<ErrorValue>>> failures;
 };
 
 // The largest value a wired parameter can carry (a key, an IV, a needle)

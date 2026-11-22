@@ -70,6 +70,19 @@ export interface BmRepeatFacts {
   error?: BmErrorInfo;
 }
 
+/**
+ * A node run per item (task 131): its list's items, how many are done (all, once it's done), those
+ * found by their own key (unchanged since the run before), and those Skip left out, the first 16
+ * listed with their error
+ */
+export interface BmLiftFacts {
+  items: number;
+  done: number;
+  reused?: number;
+  skipped?: number;
+  skippedList?: { item: number; error: BmErrorInfo }[];
+}
+
 export type BmNode =
   | { type: 'input'; value: BmInputValue; valueType?: 'bytes' | 'text' }
   | {
@@ -138,6 +151,8 @@ export interface BmNodeStatus {
   cut?: { limit: string; value: string };
   /** A repeating node's passes (task 123) */
   repeat?: BmRepeatFacts;
+  /** A node run per item (task 131) */
+  lift?: BmLiftFacts;
 }
 
 export interface BmRequestOptions {
@@ -158,6 +173,8 @@ export interface BmWindow {
   cut?: { limit: string; value: string };
   /** A repeating node's passes (task 123) */
   repeat?: BmRepeatFacts;
+  /** A node run per item (task 131) */
+  lift?: BmLiftFacts;
 }
 
 /** A pending request: its result, and its cancel */
@@ -299,6 +316,7 @@ export interface BmPieceReply {
   size?: number;
   cut?: { limit: string; value: string };
   repeat?: BmRepeatFacts;
+  lift?: BmLiftFacts;
   error?: {
     code?: string;
     key?: string;

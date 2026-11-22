@@ -21,8 +21,12 @@
 //   "fused": { node: n } (runs fused in a chain with other nodes); "totalRuns": n;
 //   "repeat": { node: { passes, last, output, stop, past, list, error } } (task 123: a repeating
 //   node's facts, Session::repeatToJson; each field given must be equal, `error` by its key)
+// Lists (task 131): a request's "list": { "type", "items": [ text | hex ], "skipped" } compares
+// the value item by item (its layout is the op's); "lift": { items, skipped, reused } the
+// request's facts of a node run per item (Session::liftToJson)
 #include "check.h"
 #include "core/evaluator.h"
+#include "core/list.h"
 #include "graph_json.h"
 #include "session/session.h"
 #include "vectors.h"
@@ -200,6 +204,38 @@ private:
             t_.check(r["outcome"] == e["outcome"],
                      label + ": outcome " + r["outcome"].get<std::string>() + ", expected " +
                          e["outcome"].get<std::string>());
+        }
+        if (e.contains("list")) {
+            const json& l = e["list"];
+            bool ok = false;
+            std::string got;
+            try {
+                list::Reader rd(w);
+                ok = rd.itemType() == parseType(l.at("type").get<std::string>()).base &&
+                     rd.count() == l.at("items").size();
+                got = std::to_string(rd.count()) + " items";
+                for (uint64_t k = 0; ok && k < rd.count(); ++k) {
+                    std::vector<uint8_t> b = rd.itemBytes(k);
+                    ok = b == valueBytes(l["items"][static_cast<size_t>(k)]);
+                    if (!ok) got = "item " + std::to_string(k) + " " + hexOf(b.data(), b.size());
+                }
+                if (ok && l.contains("skipped")) {
+                    ok = rd.info().skipped == l["skipped"].get<uint64_t>();
+                    got = std::to_string(rd.info().skipped) + " skipped";
+                }
+                r["list"] = rd.count();
+            } catch (const OpError& x) {
+                got = x.what();
+            }
+            t_.check(ok, label + ": the list is the expected one (" + got + ")");
+        }
+        if (e.contains("lift")) {
+            json facts = s.lift.on ? Session::liftToJson(s.lift) : json();
+            for (auto& [k, v] : e["lift"].items()) {
+                t_.check(facts.is_object() && facts.value(k, json()) == v,
+                         label + ": the run per item's " + k + " is " + v.dump() + " (" +
+                             facts.dump() + ")");
+            }
         }
         if (e.contains("out")) {
             const json& o = e["out"];

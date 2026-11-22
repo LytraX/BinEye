@@ -107,6 +107,9 @@ public:
     // A repeating node's facts (task 123): { passes, list: [{ size, head }], last, output, stop,
     // past?, error? }
     static nlohmann::json repeatToJson(const RepeatStatus& r);
+    // A node run per item's facts (task 131): { items, done, reused?, skipped?, skippedList?:
+    // [{ item, error }] }
+    static nlohmann::json liftToJson(const LiftStatus& l);
 
 private:
     std::shared_ptr<const InputValue> resolveInput(const nlohmann::json& v);

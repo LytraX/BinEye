@@ -23,7 +23,8 @@
         "analyse",
         "parse",
         "bridge",
-        "generate"
+        "generate",
+        "list"
       ]
     },
     "internal": { "type": "boolean" },
@@ -94,7 +95,14 @@
               "multipleOf": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 }
             },
             "additionalProperties": false
-          }
+          },
+          "items": {
+            "minItems": 1,
+            "type": "array",
+            "items": { "type": "string", "enum": ["bytes", "text", "number", "bool"] }
+          },
+          "typeOf": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9]*$" },
+          "itemParam": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9]*$" }
         },
         "required": ["id", "type"],
         "additionalProperties": false
@@ -166,7 +174,14 @@
               "multipleOf": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 }
             },
             "additionalProperties": false
-          }
+          },
+          "items": {
+            "minItems": 1,
+            "type": "array",
+            "items": { "type": "string", "enum": ["bytes", "text", "number", "bool"] }
+          },
+          "typeOf": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9]*$" },
+          "itemParam": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9]*$" }
         },
         "required": ["id", "type"],
         "additionalProperties": false
@@ -444,6 +459,15 @@
     },
     "failsOnInput": { "type": "boolean" },
     "failsWith": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9]*$" },
+    "skipItems": {
+      "type": "object",
+      "properties": {
+        "param": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9]*$" },
+        "equals": { "anyOf": [{ "type": "string" }, { "type": "boolean" }] }
+      },
+      "required": ["param", "equals"],
+      "additionalProperties": false
+    },
     "passThrough": {
       "type": "object",
       "properties": {

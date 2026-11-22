@@ -30,6 +30,11 @@ const char* valueTypeName(ValueType t) {
     return "?";
 }
 
+std::string typeName(VType t) {
+    if (!t.list) return valueTypeName(t.base);
+    return std::string("list<") + valueTypeName(t.base) + ">";
+}
+
 const char* paramTypeName(ParamType t) {
     switch (t) {
     case ParamType::Enum:

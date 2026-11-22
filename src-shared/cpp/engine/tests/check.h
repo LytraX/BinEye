@@ -55,6 +55,10 @@ void runSuiteTests(Tally& t, const std::string& opsDir, std::ofstream* report);
 // the round trips over JSONTestSuite, the YAML suite, toml-test and json5-tests; their cases go to
 // the report too
 void runConvertTests(Tally& t, const std::string& opsDir, std::ofstream* report);
+// Lists and the run per item (lift_tests.cpp, task 131): the lifting rule generated from every
+// op's vectors, and its edges; their cases go to the report too
+void runLiftTests(Tally& t, const std::string& opsDir, const std::string& spillRoot,
+                  std::ofstream* report);
 // The store and the evaluator from several threads (concurrency_tests.cpp)
 void runConcurrencyTests(Tally& t, const std::string& spillRoot, int scale);
 

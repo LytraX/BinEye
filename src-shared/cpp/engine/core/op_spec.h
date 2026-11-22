@@ -21,6 +21,24 @@ enum class Purity : uint8_t { Pure, Seeded, Effect };
 const char* valueTypeName(ValueType t);
 const char* paramTypeName(ParamType t);
 
+// A value's type as it flows on a wire (task 131): a single value, or a `list<T>` of items of one
+// type T: bytes, text, number or bool (bitsmixer-lists.md 1). A list has no list or record items.
+struct VType {
+    ValueType base = ValueType::Bytes; // the value's type, or a list's item type
+    bool list = false;
+    VType(ValueType t = ValueType::Bytes, bool isList = false) : base(t), list(isList) {}
+    static VType listOf(ValueType t) { return {t, true}; }
+    bool operator==(const VType& o) const { return base == o.base && list == o.list; }
+    bool operator!=(const VType& o) const { return !(*this == o); }
+};
+// "bytes", "list<text>"
+std::string typeName(VType t);
+// A list's item type can be one of these
+inline bool listItemType(ValueType t) {
+    return t == ValueType::Bytes || t == ValueType::Text || t == ValueType::Number ||
+           t == ValueType::Bool;
+}
+
 // A port or parameter constraint (bitsmixer-nodes.md 1.4)
 struct Constraint {
     std::vector<uint64_t> lenSet; // the allowed lengths; empty: any
@@ -47,10 +65,35 @@ struct PortSpec {
     // Other types the input takes as they are ("accepts"), besides the rule for every port
     // (portTakes)
     std::vector<ValueType> accepts;
+    // A port of type list (task 131): the item types it takes (empty: any of a list's four)
+    std::vector<ValueType> items;
+    // An output's type from an input (task 131, "typeOf"): its index, -1 for none. For an output
+    // of type list, a list of that input's (item) type; else that input's item type, or the
+    // input's own type when it's a single value (Join gives text for a list of texts)
+    int typeOf = -1;
+    // An output of type list whose item type is an enum parameter's value (Query's Values:
+    // "text", "number", "bool", "bytes"): the parameter's index, -1 for none
+    int itemParam = -1;
     bool takes(ValueType t) const {
         if (portTakes(type, t)) return true;
         for (ValueType a : accepts) {
             if (a == t) return true;
+        }
+        return false;
+    }
+    // The port takes a list whole (its type is list, or it accepts one): it isn't run per item
+    bool takesList() const {
+        if (type == ValueType::List) return true;
+        for (ValueType a : accepts) {
+            if (a == ValueType::List) return true;
+        }
+        return false;
+    }
+    // A list port takes a list of these items
+    bool takesItems(ValueType t) const {
+        if (items.empty()) return listItemType(t);
+        for (ValueType i : items) {
+            if (portTakes(i, t)) return true;
         }
         return false;
     }
@@ -109,6 +152,11 @@ struct OpSpec {
     Purity purity = Purity::Pure;
     // Some inputs give an error (task 123 fix 1): repeat's `until: fails` is refused without it
     bool failsOnInput = false;
+    // Run per item (task 131, "skipItems"): an item whose run gives one of the op's own errors is
+    // left out of the list, counted, while this parameter has this value (Text to number's Items
+    // that don't fit: Skip); -1: an item's error stops the node
+    int skipParam = -1;
+    std::string skipEquals;
     std::vector<std::string> errors; // the op's own error names (texts.en.json)
     std::unique_ptr<Op> (*make)() = nullptr;
 

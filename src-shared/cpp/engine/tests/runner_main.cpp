@@ -1,12 +1,13 @@
 // The engine's test runner (bitsmixer-nodes.md 3.6), native and WebAssembly alike:
 //
 //   bm-engine-tests --ops <src-shared/ops> [--core] [--vectors] [--graphs] [--container]
-//                   [--concurrency [n]] [--html] [--convert]
+//                   [--concurrency [n]] [--html] [--convert] [--lift]
 //                   [--op <id>] [--report <file>] [--spill-root <dir>]
 //
 // With none of --core, --vectors, --graphs, --container and --concurrency it runs the first four
 // (the concurrency tests are for the sanitizer builds, and take a scale: 1 by default). --html
-// runs Parse HTML's suites alone, --convert the conversions' rules and round trips alone.
+// runs Parse HTML's suites alone, --convert the conversions' rules and round trips alone, --lift
+// the lists' rule and its edges alone (task 131; in the graphs' run otherwise).
 // - graphs: the graph scenarios of src-shared/ops/graphs (graph_tests.cpp), and the trimmed
 //   OpenSSL's algorithms;
 // - concurrency: the store and the evaluator from several threads (concurrency_tests.cpp).
@@ -25,6 +26,7 @@
 // --report writes one JSON line per case (its result as hashes, and each check), which
 // scripts/bitsmixer/compare-reports.mjs compares between the native and the WebAssembly runs.
 #include "check.h"
+#include "core/list.h"
 #include "core/run.h"
 #include "core/store.h"
 #include "vectors.h"
@@ -111,8 +113,14 @@ Outcome runWith(const CaseRun& cr, Store& store, const FeedPlan& feed,
         }
         RunOptions opt;
         opt.feed = feed;
+        opt.inputTypes = cr.vc.types;
         RunResult r = runOp(store, cr.spec, cr.vc.params, inputs, opt);
-        for (auto& out : r.outputs) o.sha.push_back(sha256Hex(out));
+        for (size_t i = 0; i < r.outputs.size(); ++i) {
+            auto f = r.failures.find(i);
+            // An output's own error (task 131) stands for its hash
+            o.sha.push_back(f == r.failures.end() ? sha256Hex(r.outputs[i])
+                                                  : "error " + f->second.first);
+        }
         o.outputs = std::move(r.outputs);
     } catch (const OpError& e) {
         o.errorKey = e.key(cr.spec.id);
@@ -127,6 +135,32 @@ Outcome runWith(const CaseRun& cr, Store& store, const FeedPlan& feed,
         o.crash = e.what();
     }
     return o;
+}
+
+// A list output against an expected one, item by item (task 131): the layout is the op's
+bool sameList(const Rope& got, const VectorValue& want, std::string& detail) {
+    try {
+        list::Reader r(got);
+        if (r.itemType() != want.itemType) {
+            detail = "a list of " + std::string(valueTypeName(r.itemType()));
+            return false;
+        }
+        if (r.count() != want.items.size()) {
+            detail = std::to_string(r.count()) + " items, not " + std::to_string(want.items.size());
+            return false;
+        }
+        for (uint64_t k = 0; k < r.count(); ++k) {
+            auto b = r.itemBytes(k);
+            if (b != want.items[static_cast<size_t>(k)]) {
+                detail = "item " + std::to_string(k) + " is " + hexOf(b.data(), b.size());
+                return false;
+            }
+        }
+        return true;
+    } catch (const OpError& e) {
+        detail = std::string("not a list: ") + e.what();
+        return false;
+    }
 }
 
 StoreConfig storeConfig(uint64_t budget, size_t chunk, const std::string& spillRoot) {
@@ -180,6 +214,8 @@ json runCase(const OpSpec& spec, const VectorCase& vc, Tally& t, const std::stri
                 const Rope& got = first.outputs[static_cast<size_t>(i)];
                 if (!want.sha256.empty())
                     ok = first.sha[static_cast<size_t>(i)] == want.sha256;
+                else if (want.list)
+                    ok = sameList(got, want, detail);
                 else
                     ok = readRope(got) == want.bytes;
             }
@@ -429,7 +465,7 @@ int main(int argc, char** argv) {
     std::setvbuf(stdout, nullptr, _IONBF, 0);
     std::string opsDir, only, report, spillRoot;
     bool core = false, vectors = false, graphs = false, container = false, htmlOnly = false,
-         convertOnly = false;
+         convertOnly = false, liftOnly = false;
     int concurrency = 0;
     for (int i = 1; i < argc; ++i) {
         std::string a = argv[i];
@@ -454,6 +490,8 @@ int main(int argc, char** argv) {
             htmlOnly = true;
         else if (a == "--convert")
             convertOnly = true;
+        else if (a == "--lift")
+            liftOnly = true;
         else if (a == "--concurrency")
             concurrency = i + 1 < argc && argv[i + 1][0] != '-' ? std::atoi(argv[++i]) : 1;
         else {
@@ -469,6 +507,16 @@ int main(int argc, char** argv) {
         runConvertTests(ct, opsDir, &cout);
         std::printf("%d passed, %d failed\n", ct.passed, ct.failed);
         return ct.failed ? 1 : 0;
+    }
+    if (liftOnly) {
+        // The lists' rule and its edges alone (task 131)
+        Tally lt;
+        std::ofstream lout;
+        if (!report.empty()) lout.open(report, std::ios::binary);
+        if (spillRoot.empty()) spillRoot = plat::tempDir();
+        runLiftTests(lt, opsDir, spillRoot, &lout);
+        std::printf("%d passed, %d failed\n", lt.passed, lt.failed);
+        return lt.failed ? 1 : 0;
     }
     if (htmlOnly) {
         // Parse HTML's suites alone (task 129), for working on the parser
@@ -523,6 +571,8 @@ int main(int argc, char** argv) {
             runSessionTests(t, spillRoot);
             runPatchTests(t, spillRoot, opsDir);
             runGraphScenarios(opsDir, only, spillRoot, &out, t);
+            std::printf("lists\n");
+            runLiftTests(t, opsDir, spillRoot, &out);
         }
         if (concurrency) {
             std::printf("concurrency (scale %d)\n", concurrency);

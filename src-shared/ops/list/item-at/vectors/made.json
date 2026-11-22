@@ -1,0 +1,925 @@
+{
+  "source": "Made for task 131; every expected value is from Python's bytes operations (scripts/bitsmixer/list-oracle.py: splitlines, split, join, len, indexing, slicing)",
+  "made": true,
+  "cases": [
+    {
+      "name": "index 0 (text)",
+      "params": {
+        "index": 0
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "zero"
+              },
+              {
+                "text": "one"
+              },
+              {
+                "text": "two"
+              },
+              {
+                "text": "three"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "text": "zero"
+        }
+      }
+    },
+    {
+      "name": "index 1 (text)",
+      "params": {
+        "index": 1
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "zero"
+              },
+              {
+                "text": "one"
+              },
+              {
+                "text": "two"
+              },
+              {
+                "text": "three"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "text": "one"
+        }
+      }
+    },
+    {
+      "name": "index -1 (text)",
+      "params": {
+        "index": -1
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "zero"
+              },
+              {
+                "text": "one"
+              },
+              {
+                "text": "two"
+              },
+              {
+                "text": "three"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "text": "three"
+        }
+      }
+    },
+    {
+      "name": "index -4 (text)",
+      "params": {
+        "index": -4
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "zero"
+              },
+              {
+                "text": "one"
+              },
+              {
+                "text": "two"
+              },
+              {
+                "text": "three"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "text": "zero"
+        }
+      }
+    },
+    {
+      "name": "index 4, out of range (text)",
+      "params": {
+        "index": 4
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "zero"
+              },
+              {
+                "text": "one"
+              },
+              {
+                "text": "two"
+              },
+              {
+                "text": "three"
+              }
+            ]
+          }
+        }
+      },
+      "error": {
+        "key": "list.shape.item-at.errors.outOfRange",
+        "values": {
+          "index": "4",
+          "count": "4"
+        }
+      }
+    },
+    {
+      "name": "index -5, out of range (text)",
+      "params": {
+        "index": -5
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "zero"
+              },
+              {
+                "text": "one"
+              },
+              {
+                "text": "two"
+              },
+              {
+                "text": "three"
+              }
+            ]
+          }
+        }
+      },
+      "error": {
+        "key": "list.shape.item-at.errors.outOfRange",
+        "values": {
+          "index": "-5",
+          "count": "4"
+        }
+      }
+    },
+    {
+      "name": "index 0 (bytes)",
+      "params": {
+        "index": 0
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "00"
+              },
+              {
+                "hex": "0102"
+              },
+              {
+                "text": ""
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "index 1 (bytes)",
+      "params": {
+        "index": 1
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "00"
+              },
+              {
+                "hex": "0102"
+              },
+              {
+                "text": ""
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0102"
+        }
+      }
+    },
+    {
+      "name": "index -1 (bytes)",
+      "params": {
+        "index": -1
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "00"
+              },
+              {
+                "hex": "0102"
+              },
+              {
+                "text": ""
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "text": ""
+        }
+      }
+    },
+    {
+      "name": "index -3 (bytes)",
+      "params": {
+        "index": -3
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "00"
+              },
+              {
+                "hex": "0102"
+              },
+              {
+                "text": ""
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "index 3, out of range (bytes)",
+      "params": {
+        "index": 3
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "00"
+              },
+              {
+                "hex": "0102"
+              },
+              {
+                "text": ""
+              }
+            ]
+          }
+        }
+      },
+      "error": {
+        "key": "list.shape.item-at.errors.outOfRange",
+        "values": {
+          "index": "3",
+          "count": "3"
+        }
+      }
+    },
+    {
+      "name": "index -4, out of range (bytes)",
+      "params": {
+        "index": -4
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "00"
+              },
+              {
+                "hex": "0102"
+              },
+              {
+                "text": ""
+              }
+            ]
+          }
+        }
+      },
+      "error": {
+        "key": "list.shape.item-at.errors.outOfRange",
+        "values": {
+          "index": "-4",
+          "count": "3"
+        }
+      }
+    },
+    {
+      "name": "index 0 (number)",
+      "params": {
+        "index": 0
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "0000080005"
+              },
+              {
+                "hex": "00011000d4fe"
+              },
+              {
+                "hex": "0000800000000000000000004000000000000000"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000080005"
+        }
+      }
+    },
+    {
+      "name": "index 1 (number)",
+      "params": {
+        "index": 1
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "0000080005"
+              },
+              {
+                "hex": "00011000d4fe"
+              },
+              {
+                "hex": "0000800000000000000000004000000000000000"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00011000d4fe"
+        }
+      }
+    },
+    {
+      "name": "index -1 (number)",
+      "params": {
+        "index": -1
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "0000080005"
+              },
+              {
+                "hex": "00011000d4fe"
+              },
+              {
+                "hex": "0000800000000000000000004000000000000000"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000800000000000000000004000000000000000"
+        }
+      }
+    },
+    {
+      "name": "index -3 (number)",
+      "params": {
+        "index": -3
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "0000080005"
+              },
+              {
+                "hex": "00011000d4fe"
+              },
+              {
+                "hex": "0000800000000000000000004000000000000000"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000080005"
+        }
+      }
+    },
+    {
+      "name": "index 3, out of range (number)",
+      "params": {
+        "index": 3
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "0000080005"
+              },
+              {
+                "hex": "00011000d4fe"
+              },
+              {
+                "hex": "0000800000000000000000004000000000000000"
+              }
+            ]
+          }
+        }
+      },
+      "error": {
+        "key": "list.shape.item-at.errors.outOfRange",
+        "values": {
+          "index": "3",
+          "count": "3"
+        }
+      }
+    },
+    {
+      "name": "index -4, out of range (number)",
+      "params": {
+        "index": -4
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "0000080005"
+              },
+              {
+                "hex": "00011000d4fe"
+              },
+              {
+                "hex": "0000800000000000000000004000000000000000"
+              }
+            ]
+          }
+        }
+      },
+      "error": {
+        "key": "list.shape.item-at.errors.outOfRange",
+        "values": {
+          "index": "-4",
+          "count": "3"
+        }
+      }
+    },
+    {
+      "name": "index 0 (bool)",
+      "params": {
+        "index": 0
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "bool",
+            "items": [
+              {
+                "hex": "01"
+              },
+              {
+                "hex": "00"
+              },
+              {
+                "hex": "01"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "index 1 (bool)",
+      "params": {
+        "index": 1
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "bool",
+            "items": [
+              {
+                "hex": "01"
+              },
+              {
+                "hex": "00"
+              },
+              {
+                "hex": "01"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "index -1 (bool)",
+      "params": {
+        "index": -1
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "bool",
+            "items": [
+              {
+                "hex": "01"
+              },
+              {
+                "hex": "00"
+              },
+              {
+                "hex": "01"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "index -3 (bool)",
+      "params": {
+        "index": -3
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "bool",
+            "items": [
+              {
+                "hex": "01"
+              },
+              {
+                "hex": "00"
+              },
+              {
+                "hex": "01"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "index 3, out of range (bool)",
+      "params": {
+        "index": 3
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "bool",
+            "items": [
+              {
+                "hex": "01"
+              },
+              {
+                "hex": "00"
+              },
+              {
+                "hex": "01"
+              }
+            ]
+          }
+        }
+      },
+      "error": {
+        "key": "list.shape.item-at.errors.outOfRange",
+        "values": {
+          "index": "3",
+          "count": "3"
+        }
+      }
+    },
+    {
+      "name": "index -4, out of range (bool)",
+      "params": {
+        "index": -4
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "bool",
+            "items": [
+              {
+                "hex": "01"
+              },
+              {
+                "hex": "00"
+              },
+              {
+                "hex": "01"
+              }
+            ]
+          }
+        }
+      },
+      "error": {
+        "key": "list.shape.item-at.errors.outOfRange",
+        "values": {
+          "index": "-4",
+          "count": "3"
+        }
+      }
+    },
+    {
+      "name": "index wired: the integer 2",
+      "params": {},
+      "in": {
+        "in": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "zero"
+              },
+              {
+                "text": "one"
+              },
+              {
+                "text": "two"
+              },
+              {
+                "text": "three"
+              }
+            ]
+          }
+        },
+        "index": {
+          "hex": "0000080002"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "two"
+        }
+      }
+    },
+    {
+      "name": "index wired: -1, a signed integer",
+      "params": {},
+      "in": {
+        "in": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "zero"
+              },
+              {
+                "text": "one"
+              },
+              {
+                "text": "two"
+              },
+              {
+                "text": "three"
+              }
+            ]
+          }
+        },
+        "index": {
+          "hex": "00010800ff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "three"
+        }
+      }
+    },
+    {
+      "name": "index wired: the float 1.0",
+      "params": {},
+      "in": {
+        "in": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "zero"
+              },
+              {
+                "text": "one"
+              },
+              {
+                "text": "two"
+              },
+              {
+                "text": "three"
+              }
+            ]
+          }
+        },
+        "index": {
+          "hex": "01014000000000000000f03f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "one"
+        }
+      }
+    },
+    {
+      "name": "index wired: the float 1.5 isn't an integer",
+      "params": {},
+      "in": {
+        "in": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "zero"
+              },
+              {
+                "text": "one"
+              },
+              {
+                "text": "two"
+              },
+              {
+                "text": "three"
+              }
+            ]
+          }
+        },
+        "index": {
+          "hex": "01014000000000000000f83f"
+        }
+      },
+      "error": {
+        "key": "engine.errors.paramType",
+        "values": {
+          "name": "index",
+          "type": "integer"
+        }
+      }
+    },
+    {
+      "name": "index wired: a decimal kind is refused",
+      "params": {},
+      "in": {
+        "in": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "zero"
+              },
+              {
+                "text": "one"
+              },
+              {
+                "text": "two"
+              },
+              {
+                "text": "three"
+              }
+            ]
+          }
+        },
+        "index": {
+          "hex": "020040000000000000000000"
+        }
+      },
+      "error": {
+        "key": "engine.errors.numberKind",
+        "values": {
+          "kind": "2"
+        }
+      }
+    },
+    {
+      "name": "an empty list",
+      "params": {
+        "index": 0
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "text",
+            "items": []
+          }
+        }
+      },
+      "error": {
+        "key": "list.shape.item-at.errors.outOfRange",
+        "values": {
+          "index": "0",
+          "count": "0"
+        }
+      }
+    }
+  ]
+}

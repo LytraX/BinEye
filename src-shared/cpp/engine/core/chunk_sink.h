@@ -28,6 +28,8 @@ public:
 
     uint64_t written() const { return written_; }
     uint64_t budget() const { return budget_; }
+    // The bytes written of its own (not appendShared's), which the budget counts
+    uint64_t ownBytes() const { return written_ - shared_; }
     // Seals the last chunk and hands the output over; the sink is empty afterwards
     Rope finish();
 

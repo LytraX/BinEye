@@ -70,6 +70,23 @@ struct RepeatStatus {
     std::vector<RepeatPass> list; // passes 1 to `passes` that gave a value
 };
 
+// A node run per item (task 131, bitsmixer-lists.md 2.3): its list's items, how far it is, the
+// items found by their own key, and the ones Skip left out (Text to number's Items that don't fit)
+struct LiftSkip {
+    uint64_t item = 0; // from 1
+    std::string errorKey;
+    std::vector<ErrorValue> errorValues;
+};
+inline constexpr size_t kLiftSkipListMax = 16; // the skipped items listed: the first 16
+struct LiftStatus {
+    bool on = false;     // the node runs per item
+    uint64_t items = 0;  // the list's items (0 until its lists are read)
+    uint64_t done = 0;   // items run or found so far
+    uint64_t reused = 0; // of them, found by their own key (unchanged since the run before)
+    uint64_t skipped = 0;
+    std::vector<LiftSkip> skippedList;
+};
+
 struct NodeStatus {
     NodeState state = NodeState::Idle;
     uint64_t done = 0, total = 0; // progress: bytes of its input done, of the total (0: unknown)
@@ -79,6 +96,7 @@ struct NodeStatus {
     NodeId errorNode;
     std::string cutLimit, cutValue;
     RepeatStatus repeat;
+    LiftStatus lift;
 };
 
 struct Request {

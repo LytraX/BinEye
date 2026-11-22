@@ -67,6 +67,26 @@ bool GeneratedSource::readAt(uint64_t offset, uint8_t* dst, size_t n) const {
 std::shared_ptr<const InputValue> readInputValue(Store& store, const json& v) {
     ValueType type =
         v.value("valueType", std::string("bytes")) == "text" ? ValueType::Text : ValueType::Bytes;
+    if (v.contains("list")) {
+        // A list (task 131): { "list": { "type": "text", "items": [ { "text" | "hex" } ] } }
+        const json& l = v["list"];
+        ValueType item = parseType(l.at("type").get<std::string>()).base;
+        std::vector<std::vector<uint8_t>> items;
+        for (auto& it : l.at("items")) {
+            if (it.contains("text")) {
+                auto s = it["text"].get<std::string>();
+                items.emplace_back(s.begin(), s.end());
+            } else {
+                std::vector<uint8_t> b;
+                auto s = it.at("hex").get<std::string>();
+                for (size_t i = 0; i + 1 < s.size(); i += 2)
+                    b.push_back(static_cast<uint8_t>(std::stoi(s.substr(i, 2), nullptr, 16)));
+                items.push_back(std::move(b));
+            }
+        }
+        std::vector<uint8_t> b = listBytes(item, items);
+        return InputValue::ofRope(ropeFromBytes(store, b.data(), b.size()), VType::listOf(item));
+    }
     if (v.contains("lazy")) {
         const json& g = v["lazy"];
         auto pattern = g.at("pattern").get<std::string>();

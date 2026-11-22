@@ -1,0 +1,47 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "list.split.chunk",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "list",
+  "aliases": ["blocks", "pieces", "fixed size", "group bytes", "batch"],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "in",
+      "type": "bytes"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "list",
+      "items": ["bytes"]
+    }
+  ],
+  "params": [
+    {
+      "id": "size",
+      "type": "int",
+      "default": 16,
+      "min": 1,
+      "max": 2147483648,
+      "control": "number"
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": {
+    "unknown": true
+  },
+  "limits": {
+    "maxInput": null
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": false,
+  "purity": "pure",
+  "notes": []
+}

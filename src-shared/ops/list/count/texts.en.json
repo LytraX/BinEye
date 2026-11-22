@@ -1,0 +1,16 @@
+{
+  "title": "Count",
+  "description": "The number of items in a list, an integer.",
+  "ports": {
+    "in": {
+      "label": "List",
+      "tooltip": "A list of any type"
+    },
+    "out": {
+      "label": "Count",
+      "tooltip": "Its items, an integer (0 for an empty list)"
+    }
+  },
+  "params": {},
+  "errors": {}
+}

@@ -19,7 +19,8 @@
 #   bm-engine-worker  WebAssembly only: the web worker's engine (WEB.md)
 #   bm-fuzz-<op>      with BM_ENGINE_FUZZ: one libFuzzer + AddressSanitizer target per op, and
 #                     bm-fuzz-container for the document container's reader (and
-#                     bm-fuzz-jsonpath, bm-fuzz-repeat: JSONPath, a repeating node;
+#                     bm-fuzz-jsonpath, bm-fuzz-repeat, bm-fuzz-list: JSONPath, a repeating
+#                     node, lists and the run per item;
 #                     bm-fuzz-yaml, -toml, -json5, -xml, -xpath, -html, -css: the record's parsers;
 #                     bm-fuzz-convert: Format YAML, Format TOML and XML to JSON)
 # With BM_SANITIZE=thread (or address), the engine and its runner are built under that sanitizer.
@@ -158,9 +159,9 @@ endfunction()
 
 set(BM_CORE_SOURCES
   core/cache.cpp core/chunk_sink.cpp core/container.cpp core/crc32.cpp core/errors.cpp core/evaluator.cpp core/executor.cpp
-  core/graph.cpp core/hash.cpp core/params.cpp core/patch.cpp core/platform_posix.cpp
+  core/graph.cpp core/hash.cpp core/list.cpp core/number.cpp core/params.cpp core/patch.cpp core/platform_posix.cpp
   core/platform_web.cpp core/platform_win.cpp core/rope.cpp core/run.cpp core/store.cpp
-  core/value_pool.cpp record/comments.cpp record/convert.cpp record/convert_toml.cpp record/convert_yaml.cpp record/css_select.cpp record/format.cpp record/html_index.cpp record/html_text.cpp record/html_tokenizer.cpp record/json_index.cpp record/jsonpath.cpp record/query.cpp record/record.cpp record/scalar_text.cpp record/select.cpp
+  core/value_pool.cpp record/comments.cpp record/convert.cpp record/convert_toml.cpp record/convert_yaml.cpp record/css_select.cpp record/format.cpp record/html_index.cpp record/html_text.cpp record/html_tokenizer.cpp record/json_index.cpp record/jsonpath.cpp record/query.cpp record/record.cpp record/scalar_text.cpp record/select.cpp record/values.cpp
   record/toml_index.cpp record/xml_index.cpp record/xml_json.cpp record/xml_text.cpp record/xpath.cpp record/yaml_index.cpp text/encodings.cpp)
 
 # xxh3 inline per x86 instruction set (hash_isa.cpp says why)
@@ -199,6 +200,10 @@ if(EMSCRIPTEN)
   # HTML and CSS selectors (task 129), for the same reason
   set_source_files_properties(record/css_select.cpp record/html_index.cpp record/html_text.cpp
     record/html_tokenizer.cpp TARGET_DIRECTORY bm_engine_core PROPERTIES COMPILE_OPTIONS "-Oz")
+  # The number reader and a record's matches as a list (task 131), for the same reason; the run
+  # per item (evaluator.cpp) and the list's layout (list.cpp) stay fast
+  set_source_files_properties(core/number.cpp record/values.cpp core/graph.cpp core/list.cpp
+    TARGET_DIRECTORY bm_engine_core PROPERTIES COMPILE_OPTIONS "-Oz")
 endif()
 bm_settings(bm_engine_core)
 target_include_directories(bm_engine_core PUBLIC "${CMAKE_CURRENT_LIST_DIR}")
@@ -214,6 +219,15 @@ endif()
 # import check lists this library's objects' imports (scripts/bitsmixer/check-op-imports.mjs).
 add_library(bm_engine_ops STATIC ${BM_OP_SOURCES} "${BM_GEN_DIR}/bm_ops_gen.h")
 bm_settings(bm_engine_ops)
+# The list ops (task 131) and the list pin, for size in WebAssembly: they shuffle an index, and
+# Split's scan is memchr's
+if(EMSCRIPTEN)
+  file(GLOB BM_LIST_OP_SOURCES "${BM_OPS_DIR}/list/*/*.cpp" "${BM_OPS_DIR}/bridge/*/*.cpp"
+    "${BM_OPS_DIR}/parse/path-list/*.cpp" "${BM_OPS_DIR}/parse/record-query/*.cpp"
+    "${BM_OPS_DIR}/parse/json-format/*.cpp")
+  set_source_files_properties(${BM_LIST_OP_SOURCES} TARGET_DIRECTORY bm_engine_ops
+    PROPERTIES COMPILE_OPTIONS "-Oz")
+endif()
 add_dependencies(bm_engine_ops bm_ops_generated)
 target_include_directories(bm_engine_ops PUBLIC "${BM_GEN_DIR}")
 target_link_libraries(bm_engine_ops PUBLIC bm_engine_core OpenSSL::Crypto)
@@ -236,7 +250,7 @@ file(GENERATE OUTPUT "${CMAKE_BINARY_DIR}/bm_engine_ops_library.txt"
 
 add_executable(bm-engine-tests
   tests/concurrency_tests.cpp tests/container_tests.cpp tests/convert_tests.cpp tests/core_tests.cpp tests/graph_json.cpp tests/graph_tests.cpp
-  tests/html_tests.cpp tests/jsonpath_tests.cpp tests/patch_tests.cpp tests/runner_main.cpp tests/session_tests.cpp tests/suite_tests.cpp tests/text_tests.cpp tests/vectors.cpp tests/xpath_tests.cpp)
+  tests/html_tests.cpp tests/jsonpath_tests.cpp tests/lift_tests.cpp tests/patch_tests.cpp tests/runner_main.cpp tests/session_tests.cpp tests/suite_tests.cpp tests/text_tests.cpp tests/vectors.cpp tests/xpath_tests.cpp)
 bm_settings(bm-engine-tests)
 target_link_libraries(bm-engine-tests PRIVATE bm_engine_session nlohmann_json::nlohmann_json OpenSSL::Crypto)
 if(NOT BM_STANDALONE)
@@ -354,6 +368,14 @@ if(BM_ENGINE_FUZZ)
   target_link_libraries(bm-fuzz-convert PRIVATE bm_engine_core)
   if(NOT MSVC)
     target_link_options(bm-fuzz-convert PRIVATE -fsanitize=fuzzer)
+  endif()
+  # Lists and the run per item (tests/fuzz_list.cpp, task 131): Split, Join, an op per item, Text
+  # to number with Skip, the lifting rule checked against separate runs
+  add_executable(bm-fuzz-list tests/fuzz_list.cpp)
+  bm_settings(bm-fuzz-list)
+  target_link_libraries(bm-fuzz-list PRIVATE bm_engine)
+  if(NOT MSVC)
+    target_link_options(bm-fuzz-list PRIVATE -fsanitize=fuzzer)
   endif()
   # A repeating node in the evaluator (tests/fuzz_repeat.cpp, task 123): an op, its mode, an input
   add_executable(bm-fuzz-repeat tests/fuzz_repeat.cpp)

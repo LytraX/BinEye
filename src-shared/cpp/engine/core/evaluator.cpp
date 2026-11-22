@@ -1,5 +1,7 @@
 #include "evaluator.h"
 
+#include "list.h"
+
 #include <algorithm>
 #include <chrono>
 #include <cstring>
@@ -97,6 +99,9 @@ struct Stage {
     Rope inbox;
     // A repeating node's pass (task 123): its runs and hits count for the node too, by its key
     std::optional<ValueKey> alsoCount;
+    // Its outputs' types in this graph (task 131): a list's item type follows the graph; for a
+    // node run per item, one item's run's
+    std::vector<VType> outTypes;
 };
 
 // A repeating node's passes (task 123): its job runs one pass after another, each a job of its
@@ -112,10 +117,67 @@ struct RepeatJob {
     std::chrono::steady_clock::time_point started;
     RepeatStatus facts;      // so far
     uint64_t knownLimit = 0; // the size limit a run before used (the chain's memo), else 0
+    bool list = false;       // the pair is a list (task 131): its passes run per item
+};
+
+// A run per item's keys (task 131): each item's key from the last run of a recipe, and where its
+// result is in that run's outputs, so the next run with one item changed runs that item only
+struct LiftMemo {
+    std::vector<ValueKey> outs;  // the outputs' value keys of that run
+    std::vector<ValueKey> items; // each item's key, in order
+    std::vector<uint32_t> at;    // each item's index in the outputs (UINT32_MAX: skipped)
+};
+// A list past this many items keeps no keys of its items (16 bytes and 4 an item)
+inline constexpr uint64_t kLiftMemoItems = uint64_t{4} << 20;
+inline constexpr size_t kLiftMemos = 64; // the recipes remembered
+inline constexpr uint64_t kLiftItemCost =
+    256; // an item's cost in a slice's budget, its bytes aside
+
+// A node run per item (task 131, bitsmixer-lists.md 2.1-2.3): its op once per item of its lists,
+// the single values the same for every item, each output a list. Its job reads its lists whole,
+// then runs the items in slices, an item's op kept across slices when it's long.
+// An item's error that stops the node (it names the item)
+struct LiftFailure {
+    Failure failure;
+};
+
+struct LiftJob {
+    std::vector<std::string> ports;  // the lifted ports, by id
+    std::vector<ValueType> outItems; // each output list's item type
+    bool begun = false;
+    std::vector<list::Reader> lists; // their lists, in `ports`' order
+    uint64_t count = 0, next = 0;    // the items, and the next one to run
+    ValueKey base;                   // the recipe: the op's key without its lists' contents
+    bool keyed = false;              // each item's key kept (count <= kLiftMemoItems)
+    // The last run of the recipe, and its outputs from the cache
+    std::shared_ptr<const LiftMemo> prev;
+    std::vector<list::Reader> prevLists;
+    std::unordered_map<ValueKey, uint32_t, ValueKeyHash> prevIndex; // built at the first miss
+    bool indexed = false;
+    std::shared_ptr<LiftMemo> memo; // this run's
+    // The outputs: every item's bytes back to back, then the index and the trailer
+    std::vector<ChunkSink> sinks;
+    std::vector<std::unique_ptr<list::Builder>> builders;
+    // Items found by their key, side by side in the run before: appended as one slice
+    bool pending = false;
+    std::vector<uint64_t> pendFrom, pendTo;
+    // The item under way
+    bool inItem = false;
+    ValueKey itemKey;
+    std::unique_ptr<Op> op;
+    std::unique_ptr<PreparedRun> pr;
+    std::unique_ptr<OpContext> ctx;
+    Progress progress;
+    std::vector<uint64_t> starts; // each output's bytes when the item began
+    uint64_t fed = 0;             // a streaming op's main input pushed in
+    // Skip (Items that don't fit: Skip): the items left out
+    bool skip = false;
+    uint64_t skipped = 0, reused = 0, ran = 0;
+    std::vector<LiftSkip> skippedList;
 };
 
 struct Job {
-    enum class Kind : uint8_t { Chain, Whole, Seek, Repeat } kind = Kind::Chain;
+    enum class Kind : uint8_t { Chain, Whole, Seek, Repeat, Lift } kind = Kind::Chain;
     enum class Phase : uint8_t {
         Ready,
         Running,
@@ -144,6 +206,8 @@ struct Job {
     uint64_t offset = 0, length = 0;
     // A repeating node's job: its passes
     std::unique_ptr<RepeatJob> repeat;
+    // A node run per item (task 131): its items
+    std::unique_ptr<LiftJob> lift;
 };
 using JobPtr = std::shared_ptr<Job>;
 
@@ -209,6 +273,34 @@ bool sameBytes(const Rope& a, const Rope& b) {
     return true;
 }
 
+// A list's items are each readable text (repeat's text rule on a list, task 131)
+bool readableItems(const Rope& v) {
+    try {
+        list::Reader r(v);
+        for (uint64_t i = 0; i < r.count(); ++i) {
+            if (!readableText(r.itemRope(i))) return false;
+        }
+        return true;
+    } catch (const OpError&) {
+        return false;
+    }
+}
+
+// Two lists have the same items (repeat's `same` on a list, task 131): their layouts may differ (a
+// Split's list shares its input, a list made per item holds its items)
+bool sameItems(const Rope& a, const Rope& b) {
+    try {
+        list::Reader x(a), y(b);
+        if (x.count() != y.count() || x.itemType() != y.itemType()) return false;
+        for (uint64_t i = 0; i < x.count(); ++i) {
+            if (!sameBytes(x.itemRope(i), y.itemRope(i))) return false;
+        }
+        return true;
+    } catch (const OpError&) {
+        return false;
+    }
+}
+
 } // namespace
 
 struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
@@ -259,6 +351,13 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
     std::unordered_map<ValueKey, ChainMemo, ValueKeyHash> chains;
     std::map<NodeId, ValueKey> baseKeys;
     std::unordered_map<ValueKey, bool, ValueKeyHash> textMemo;
+
+    // Lists (task 131): a node run per item's facts by its run key (kept like repeatFacts, so a
+    // value from the cache has them), and each item's key from the last run of a recipe (the
+    // op's key without its lists' contents), so a list with one item changed runs that item only
+    std::unordered_map<ValueKey, LiftStatus, ValueKeyHash> liftFacts;
+    std::unordered_map<ValueKey, std::shared_ptr<const LiftMemo>, ValueKeyHash> liftMemos;
+    std::vector<ValueKey> liftMemoOrder; // oldest first
 
     // Tickets or the jobs changed: wakes the waiters, and tells the host's listener
     void notifyAll() {
@@ -390,6 +489,18 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                n.spec->repeatPair(from, to) && neverFailsOk(n);
     }
 
+    // A node run per item (task 131): an op whose single-value ports get a list, not bypassed
+    bool lifted(const Node& n) const {
+        if (n.kind != Node::Kind::Op || !n.spec || n.bypass) return false;
+        const Typing& t = graph.typing(n);
+        return t.ok && t.lifted;
+    }
+    bool liftedPort(const Node& n, const std::string& port) const {
+        if (!lifted(n)) return false;
+        const Typing& t = graph.typing(n);
+        return std::find(t.liftedPorts.begin(), t.liftedPorts.end(), port) != t.liftedPorts.end();
+    }
+
     // `until: fails` needs an op some inputs fail (task 123 fix 1)
     static bool neverFailsOk(const Node& n) {
         return !n.repeat || n.repeat->until != RepeatMode::Until::Fails || !n.spec ||
@@ -495,6 +606,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             return n.value->rope.size();
         }
         if (repeating(n)) return std::nullopt; // its passes' sizes aren't known up front
+        if (lifted(n)) return std::nullopt;    // a list's size isn't known up front (task 131)
         const OutputSize& os = n.spec->outputSize;
         if (!os.exact) return std::nullopt;
         if (os.kind == OutputSize::Kind::Fixed) return os.fixed;
@@ -517,7 +629,8 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         size_t p = port;
         if (!resolve(node, p, nullptr)) return kAll;
         const Node& n = *graph.node(node);
-        if (n.kind == Node::Kind::Input || n.spec->inputs.empty() || repeating(n)) return kAll;
+        if (n.kind == Node::Kind::Input || n.spec->inputs.empty() || repeating(n) || lifted(n))
+            return kAll;
         const Wire* w = graph.wireInto(node, n.spec->inputs[0].id);
         if (!w) return kAll;
         uint64_t in =
@@ -606,6 +719,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         const Node* n = graph.node(up);
         if (!n || n->kind != Node::Kind::Op || !n->spec || n->bypass) return false;
         if (repeating(*n)) return false; // its value comes from its passes, whole (task 123)
+        if (lifted(*n)) return false;    // its value comes from its items, whole (task 131)
         if (n->spec->shape != Shape::Streaming || upPort != 0) return false;
         // Several readers: the output is shared, so it ends its own run (the fusion policy)
         if (effectiveReaders(up, n->spec->outputs[0].id) != 1) return false;
@@ -639,6 +753,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         st->limits = effectiveLimits(*n.spec, n.limits);
         st->runKey = *runKey(id);
         st->mainIndex = mainInput(*n.spec);
+        st->outTypes = stageTypes(n);
         for (size_t p = 0; p < n.spec->outputs.size(); ++p) {
             auto r = std::make_shared<Run>();
             r->serial = nextRun++;
@@ -648,6 +763,15 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             st->outs.push_back(r);
         }
         return st;
+    }
+
+    // A stage's outputs' types (task 131): the graph's, or one item's run's when it runs per item
+    std::vector<VType> stageTypes(const Node& n) const {
+        std::vector<VType> out;
+        const Typing& ty = graph.typing(n);
+        if (!ty.ok) return out;
+        for (auto& t : ty.outputs) out.push_back(ty.lifted ? VType(t.base) : t);
+        return out;
     }
 
     // The runs a stage reads besides its main input: other inputs and wired parameters
@@ -674,6 +798,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         auto check = [&](const std::string& port, const Constraint& c) -> std::optional<Failure> {
             const Wire* w = graph.wireInto(id, port);
             if (!w || !c.any()) return std::nullopt;
+            if (liftedPort(n, port)) return std::nullopt; // per item, as it runs (task 131)
             auto size =
                 staticSize(w->from.node, portIndex(*graph.node(w->from.node), w->from.port));
             if (!size) return std::nullopt;
@@ -700,8 +825,20 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
     // an op with two outputs, Query's matches and count, makes both in one run, task 121)
     RunPtr newJob(const NodeId& id, size_t port) {
         const Node& n = *graph.node(id);
-        if (repeating(n)) return newRepeatJob(id, port);
         auto vk = *valueKey(id, port);
+        // Types that don't hold (a wire whose type changed upstream after it was made: an item
+        // type set, a wire taken away): the node's error, with no run (task 131)
+        if (n.kind == Node::Kind::Op && n.spec && !n.bypass) {
+            const Typing& ty = graph.typing(n);
+            if (!ty.ok) {
+                auto r = failedRun(vk, id,
+                                   {std::string("engine.errors.") + ty.error->name, ty.values, id});
+                runs[vk] = r;
+                return r;
+            }
+        }
+        if (repeating(n)) return newRepeatJob(id, port);
+        if (lifted(n)) return newLiftJob(id, port);
         if (auto f = staticConstraint(id)) {
             auto r = failedRun(vk, id, *f);
             runs[vk] = r;
@@ -759,6 +896,45 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         return runs[vk];
     }
 
+    // ---- lists (task 131) ---------------------------------------------------------------------
+
+    // A node run per item's job: one stage, every input (its lists too) read whole before it
+    // starts. The items run in stepLift.
+    RunPtr newLiftJob(const NodeId& id, size_t port) {
+        const Node& n = *graph.node(id);
+        auto vk = *valueKey(id, port);
+        if (auto f = staticConstraint(id)) {
+            auto r = failedRun(vk, id, *f);
+            runs[vk] = r;
+            return r;
+        }
+        auto job = std::make_shared<Job>();
+        job->kind = Job::Kind::Lift;
+        job->order = nextOrder++;
+        job->lift = std::make_unique<LiftJob>();
+        prepareLift(*job->lift, n);
+        auto st = makeStage(id);
+        for (auto& r : st->outs) {
+            r->job = job;
+            runs[r->key] = r;
+        }
+        planSides(*st, true);
+        job->stages.push_back(std::move(st));
+        jobs.push_back(job);
+        return runs[vk];
+    }
+
+    // Under mu. Remembers a run's item keys for its recipe, the oldest recipe going first
+    void keepMemo(const ValueKey& base, std::shared_ptr<const LiftMemo> memo) {
+        auto it = liftMemos.find(base);
+        if (it == liftMemos.end()) liftMemoOrder.push_back(base);
+        liftMemos[base] = std::move(memo);
+        while (liftMemoOrder.size() > kLiftMemos) {
+            liftMemos.erase(liftMemoOrder.front());
+            liftMemoOrder.erase(liftMemoOrder.begin());
+        }
+    }
+
     // ---- repeat (task 123) --------------------------------------------------------------------
 
     // A repeating node's job: one stage, its outputs, made from its passes when it ends. Nothing
@@ -774,6 +950,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         n.spec->repeatPair(rr.from, rr.to);
         ValueType t = n.spec->outputs[static_cast<size_t>(rr.to)].type;
         rr.textRule = rr.mode.text && (t == ValueType::Bytes || t == ValueType::Text);
+        rr.list = lifted(n); // a list's passes: the text rule and `same` look at its items
         rr.facts.on = true;
         auto st = makeStage(id);
         st->mainIndex = rr.from;
@@ -847,6 +1024,12 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         job->order = nextOrder++;
         job->priority = coord.priority;
         job->kind = n.spec->shape == Shape::Streaming ? Job::Kind::Chain : Job::Kind::Whole;
+        if (lifted(n)) {
+            // Repeat on a list (task 131): each pass runs on the whole list, item by item
+            job->kind = Job::Kind::Lift;
+            job->lift = std::make_unique<LiftJob>();
+            prepareLift(*job->lift, n);
+        }
         auto st = std::make_unique<Stage>();
         st->node = head.node;
         st->spec = n.spec;
@@ -855,6 +1038,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         st->runKey = rk;
         st->mainIndex = rr.from;
         st->alsoCount = head.runKey;
+        st->outTypes = stageTypes(n);
         std::vector<RunPtr> outs;
         for (size_t p = 0; p < n.spec->outputs.size(); ++p) {
             auto r = std::make_shared<Run>();
@@ -944,9 +1128,10 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                 std::lock_guard<std::mutex> l(mu);
                 if (auto it = textMemo.find(outs[to]->key); it != textMemo.end()) text = it->second;
             }
-            if (rr.textRule && !text) text = readableText(v);
+            if (rr.textRule && !text) text = rr.list ? readableItems(v) : readableText(v);
+            Rope before = input && input->complete ? input->produced : Rope();
             bool same = rr.mode.until == RepeatMode::Until::Same &&
-                        sameBytes(input && input->complete ? input->produced : Rope(), v);
+                        (rr.list ? sameItems(before, v) : sameBytes(before, v));
             std::lock_guard<std::mutex> l(mu);
             if (j.cancel.cancelled()) {
                 abandon(j, 0, true);
@@ -1112,6 +1297,17 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         if (!vk || *vk != r.key) return std::nullopt;
         auto it = repeatFacts.find(*runKey(r.node));
         if (it == repeatFacts.end()) return std::nullopt;
+        return it->second;
+    }
+
+    // Under mu. A node run per item's facts for a run of its value (task 131)
+    std::optional<LiftStatus> liftFactsFor(const Run& r) {
+        const Node* n = graph.node(r.node);
+        if (!n || !lifted(*n)) return std::nullopt;
+        auto vk = valueKey(r.node, r.port);
+        if (!vk || *vk != r.key) return std::nullopt;
+        auto it = liftFacts.find(*runKey(r.node));
+        if (it == liftFacts.end()) return std::nullopt;
         return it->second;
     }
 
@@ -1365,6 +1561,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                 t->status_.errorValues = f->values;
                 t->status_.errorNode = f->node;
                 if (auto facts = factsFor(r)) t->status_.repeat = *facts;
+                if (auto facts = liftFactsFor(r)) t->status_.lift = *facts;
             } else {
                 t->outcome_ = cancelled ? Ticket::Outcome::Cancelled : Ticket::Outcome::Stale;
                 t->status_.state = cancelled ? NodeState::Cancelled : NodeState::Stale;
@@ -1411,6 +1608,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         t->status_.cutValue = r.cutValue;
         if (r.complete) {
             if (auto f = factsFor(r)) t->status_.repeat = *f;
+            if (auto f = liftFactsFor(r)) t->status_.lift = *f;
         }
         if (t->req_.pin) {
             for (size_t k = 0; k < t->window_.pieceCount(); ++k) {
@@ -1532,6 +1730,8 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         if (j.kind == Job::Kind::Whole && !j.stages.empty() && j.stages[0]->begun) return false;
         // So is a repeating node's run, once its first pass is planned
         if (j.kind == Job::Kind::Repeat && j.repeat->begun) return false;
+        // And a node run per item's, once its items are read (task 131)
+        if (j.kind == Job::Kind::Lift && j.lift->begun) return false;
         for (auto& st : j.stages) {
             for (size_t p = 0; p < st->outs.size(); ++p) {
                 const Run& r = *st->outs[p];
@@ -1565,7 +1765,8 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
     StepResult step(Job& j, size_t maxChunks, size_t& used) {
         if (j.kind == Job::Kind::Seek) return stepSeek(j, used);
         if (j.kind == Job::Kind::Repeat) return stepRepeat(j, used);
-        bool whole = j.kind == Job::Kind::Whole;
+        // A node run per item reads its lists and every other input whole (task 131)
+        bool whole = j.kind == Job::Kind::Whole || j.kind == Job::Kind::Lift;
         // Inputs: the other inputs (and, for a whole op, the main one) must be finished
         {
             std::lock_guard<std::mutex> l(mu);
@@ -1646,6 +1847,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             // A fused run's time limit is the smallest of its nodes' (one token for the run)
             if (timeMs >= 0 && !j.stages[0]->begun) j.cancel.setDeadline(timeMs);
         }
+        if (j.kind == Job::Kind::Lift) return stepLift(j, maxChunks, used);
         if (whole) return stepWhole(j, maxChunks, used);
         return stepChain(j, maxChunks, used);
     }
@@ -1690,8 +1892,9 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         }
         st.sinks = makeSinks(store, *st.spec, st.pr->limits);
         st.op = st.spec->make();
-        st.ctx = std::make_unique<OpContext>(*st.spec, st.pr->params, st.pr->inputs, st.sinks,
-                                             st.progress, token, st.pr->limits);
+        st.ctx =
+            std::make_unique<OpContext>(*st.spec, st.pr->params, st.pr->inputs, st.sinks,
+                                        st.progress, token, st.pr->limits, &store, st.outTypes);
         st.begun = true;
     }
 
@@ -1726,6 +1929,445 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         counts[st.runKey].runs++;
         if (st.alsoCount) counts[*st.alsoCount].runs++;
         total.runs++;
+    }
+
+    // ---- a node run per item (task 131) -------------------------------------------------------
+
+    // Under mu, as the job is made: what the run needs from the graph (it runs outside the lock)
+    void prepareLift(LiftJob& lj, const Node& n) {
+        const Typing& ty = graph.typing(n);
+        lj.ports = ty.liftedPorts;
+        lj.outItems.clear();
+        for (auto& t : ty.outputs) lj.outItems.push_back(t.base);
+        const OpSpec& s = *n.spec;
+        if (s.skipParam >= 0) {
+            const ParamSpec& p = s.params[static_cast<size_t>(s.skipParam)];
+            std::string v = p.type == ParamType::Bool ? (p.defaultValue.b ? "true" : "false")
+                                                      : p.defaultValue.s;
+            if (auto it = n.params.find(p.id); it != n.params.end()) {
+                if (it->second.kind == RawParam::Kind::String) v = it->second.s;
+                if (it->second.kind == RawParam::Kind::Bool) v = it->second.b ? "true" : "false";
+            }
+            lj.skip = v == s.skipEquals;
+        }
+    }
+
+    // The run a lifted port reads: the pass before's output for a repeating node's pair, else
+    // what's wired into it
+    static const RunPtr& liftInput(const Stage& st, const std::string& port) {
+        if (st.main && st.mainIndex >= 0 &&
+            st.spec->inputs[static_cast<size_t>(st.mainIndex)].id == port)
+            return st.main;
+        return st.sides.at(port);
+    }
+
+    bool isLiftedPort(const LiftJob& lj, const std::string& port) const {
+        return std::find(lj.ports.begin(), lj.ports.end(), port) != lj.ports.end();
+    }
+
+    // The recipe: the op's key with every lifted port keyed as "a list", so two runs of a node
+    // whose lists changed share it, and an item's key is the recipe's with the item's bytes
+    ValueKey liftBase(const Stage& st, const LiftJob& lj) {
+        static const ValueKey marker = [] {
+            KeyHasher h;
+            h.add(std::string("bm.lifted"));
+            return h.finish();
+        }();
+        std::vector<KeyInput> inputs;
+        const OpSpec& s = *st.spec;
+        auto add = [&](const std::string& port) {
+            KeyInput in;
+            in.id = port;
+            if (isLiftedPort(lj, port)) {
+                in.present = true;
+                in.key = marker;
+            } else if (st.main && st.mainIndex >= 0 &&
+                       s.inputs[static_cast<size_t>(st.mainIndex)].id == port) {
+                in.present = true;
+                in.key = st.main->key;
+            } else if (auto it = st.sides.find(port); it != st.sides.end()) {
+                in.present = true;
+                in.key = it->second->key;
+            }
+            inputs.push_back(in);
+        };
+        for (auto& p : s.inputs) add(p.id);
+        for (auto& p : s.params) {
+            if (p.wirable) add(p.id);
+        }
+        KeyHasher h;
+        h.add(std::string("bm.lift"))
+            .add(opRunKey(s, store.hasher().algo(), st.params, inputs, st.limits));
+        return h.finish();
+    }
+
+    ValueKey itemKeyOf(const LiftJob& lj, uint64_t i) {
+        KeyHasher h;
+        h.add(std::string("bm.item")).add(lj.base);
+        for (auto& l : lj.lists) {
+            Rope item = l.itemRope(i);
+            h.add(item.size());
+            for (size_t k = 0; k < item.pieceCount(); ++k) {
+                const Piece& pc = item.piece(k);
+                ChunkPin pin(pc.chunk);
+                h.add(pin.data() + pc.offset, pc.length);
+            }
+        }
+        return h.finish();
+    }
+
+    // Reads the lists, pairs them, finds the recipe's run before; nullopt when it can go on
+    std::optional<StepResult> beginLift(Job& j) {
+        Stage& st = *j.stages[0];
+        LiftJob& lj = *j.lift;
+        for (auto& port : lj.ports) lj.lists.emplace_back(liftInput(st, port)->produced);
+        for (size_t k = 1; k < lj.lists.size(); ++k) {
+            if (lj.lists[k].count() != lj.lists[0].count()) {
+                // Two lists pair by position: their lengths must match (2.1)
+                throw LiftFailure{{"engine.errors.listLengths",
+                                   {{"a", lj.ports[0]},
+                                    {"aCount", std::to_string(lj.lists[0].count())},
+                                    {"b", lj.ports[k]},
+                                    {"bCount", std::to_string(lj.lists[k].count())}},
+                                   st.node}};
+            }
+        }
+        lj.count = lj.lists.empty() ? 0 : lj.lists[0].count();
+        lj.base = liftBase(st, lj);
+        lj.keyed = lj.count <= kLiftMemoItems;
+        size_t outs = st.spec->outputs.size();
+        if (lj.keyed) {
+            std::shared_ptr<const LiftMemo> prev;
+            {
+                std::lock_guard<std::mutex> l(mu);
+                if (auto it = liftMemos.find(lj.base); it != liftMemos.end()) prev = it->second;
+            }
+            if (prev && prev->outs.size() == outs) {
+                // Its outputs must still be in the cache: an item found is shared from them
+                std::vector<list::Reader> found;
+                for (size_t p = 0; p < outs && prev; ++p) {
+                    Rope v;
+                    if (!cache.get(prev->outs[p], v)) {
+                        prev.reset();
+                        break;
+                    }
+                    found.emplace_back(v);
+                }
+                if (prev) {
+                    lj.prev = prev;
+                    lj.prevLists = std::move(found);
+                }
+            }
+            lj.memo = std::make_shared<LiftMemo>();
+            lj.memo->items.reserve(static_cast<size_t>(lj.count));
+            lj.memo->at.reserve(static_cast<size_t>(lj.count));
+        }
+        lj.sinks.reserve(outs);
+        for (size_t p = 0; p < outs; ++p) lj.sinks.emplace_back(store, UINT64_MAX);
+        for (size_t p = 0; p < outs; ++p) {
+            lj.builders.push_back(
+                std::make_unique<list::Builder>(store, lj.sinks[p], lj.outItems.at(p)));
+        }
+        lj.starts.assign(outs, 0);
+        lj.pendFrom.assign(outs, 0);
+        lj.pendTo.assign(outs, 0);
+        lj.begun = true;
+        st.begun = true;
+        st.progress.set(0, lj.count);
+        countRun(st);
+        return std::nullopt;
+    }
+
+    void flushPending(LiftJob& lj) {
+        if (!lj.pending) return;
+        for (size_t p = 0; p < lj.sinks.size(); ++p) {
+            lj.sinks[p].appendShared(lj.prevLists[p].value().slice(lj.pendFrom[p], lj.pendTo[p]));
+        }
+        lj.pending = false;
+    }
+
+    void remember(LiftJob& lj, uint32_t at) {
+        if (!lj.memo) return;
+        lj.memo->items.push_back(lj.itemKey);
+        lj.memo->at.push_back(at);
+    }
+
+    // The next item, when the recipe's run before had it (by its own key): its results shared
+    bool reuseItem(Job& j) {
+        Stage& st = *j.stages[0];
+        LiftJob& lj = *j.lift;
+        uint64_t i = lj.next;
+        if (lj.keyed) lj.itemKey = itemKeyOf(lj, i);
+        if (!lj.prev) return false;
+        const LiftMemo& prev = *lj.prev;
+        uint32_t at = UINT32_MAX;
+        bool found = false;
+        if (i < prev.items.size() && prev.items[static_cast<size_t>(i)] == lj.itemKey) {
+            at = prev.at[static_cast<size_t>(i)];
+            found = true;
+        } else {
+            if (!lj.indexed) {
+                lj.prevIndex.reserve(prev.items.size());
+                for (size_t k = 0; k < prev.items.size(); ++k)
+                    lj.prevIndex.emplace(prev.items[k], prev.at[k]);
+                lj.indexed = true;
+            }
+            if (auto it = lj.prevIndex.find(lj.itemKey); it != lj.prevIndex.end()) {
+                at = it->second;
+                found = true;
+            }
+        }
+        if (!found || at == UINT32_MAX) return false; // a skipped item runs again
+        size_t outs = lj.sinks.size();
+        std::vector<list::Item> items(outs);
+        bool next = lj.pending;
+        for (size_t p = 0; p < outs; ++p) {
+            items[p] = lj.prevLists[p].item(at);
+            next = next && lj.pendTo[p] == items[p].offset;
+        }
+        if (!next) flushPending(lj);
+        for (size_t p = 0; p < outs; ++p) {
+            uint64_t base =
+                lj.sinks[p].written() + (lj.pending ? lj.pendTo[p] - lj.pendFrom[p] : 0);
+            lj.builders[p]->add(base, items[p].length);
+            if (!lj.pending) lj.pendFrom[p] = items[p].offset, lj.pendTo[p] = items[p].offset;
+            lj.pendTo[p] += items[p].length;
+        }
+        lj.pending = true;
+        remember(lj, static_cast<uint32_t>(lj.builders[0]->count() - 1));
+        ++lj.reused;
+        ++lj.next;
+        st.progress.set(lj.next, lj.count);
+        return true;
+    }
+
+    // An item's op, set up: the item in each lifted port, the other inputs as they are
+    void beginItem(Job& j) {
+        Stage& st = *j.stages[0];
+        LiftJob& lj = *j.lift;
+        flushPending(lj);
+        uint64_t i = lj.next;
+        RunInputs given;
+        for (auto& [port, r] : st.sides) {
+            if (!isLiftedPort(lj, port)) given[port] = r->produced;
+        }
+        if (st.main && st.mainIndex >= 0) {
+            const std::string& id = st.spec->inputs[static_cast<size_t>(st.mainIndex)].id;
+            if (!isLiftedPort(lj, id)) given[id] = st.main->produced;
+        }
+        for (size_t k = 0; k < lj.ports.size(); ++k) given[lj.ports[k]] = lj.lists[k].itemRope(i);
+        try {
+            lj.pr =
+                std::make_unique<PreparedRun>(prepareRun(*st.spec, st.params, given, st.limits));
+            for (size_t p = 0; p < lj.sinks.size(); ++p) {
+                lj.starts[p] = lj.sinks[p].written();
+                uint64_t own = lj.sinks[p].ownBytes(), b = lj.pr->limits.outputBudget;
+                lj.sinks[p].setBudget(b > UINT64_MAX - own ? UINT64_MAX : own + b);
+            }
+            lj.ctx = std::make_unique<OpContext>(*st.spec, lj.pr->params, lj.pr->inputs, lj.sinks,
+                                                 lj.progress, j.cancel, lj.pr->limits, &store,
+                                                 st.outTypes);
+            lj.op = st.spec->make();
+            lj.fed = 0;
+            lj.inItem = true;
+            if (st.spec->shape == Shape::Streaming)
+                static_cast<StreamingOp*>(lj.op.get())->begin(*lj.ctx);
+        } catch (const OpError& e) {
+            itemError(j, e);
+        }
+    }
+
+    // About `room` bytes of the item under way; the bytes it took
+    uint64_t advanceItem(Job& j, uint64_t room) {
+        Stage& st = *j.stages[0];
+        LiftJob& lj = *j.lift;
+        uint64_t spent = kLiftItemCost;
+        try {
+            if (st.spec->shape == Shape::Streaming) {
+                auto* op = static_cast<StreamingOp*>(lj.op.get());
+                const Rope* main =
+                    st.mainIndex >= 0 && static_cast<size_t>(st.mainIndex) < lj.pr->inputs.size()
+                        ? &lj.pr->inputs[static_cast<size_t>(st.mainIndex)].rope()
+                        : nullptr;
+                if (main) {
+                    for (size_t k = main->findPiece(lj.fed); k < main->pieceCount(); ++k) {
+                        if (spent >= room) return spent;
+                        lj.ctx->checkCancel();
+                        const Piece& pc = main->piece(k);
+                        auto skip = static_cast<size_t>(lj.fed - main->pieceStart(k));
+                        ChunkPin pin(pc.chunk);
+                        op->push(*lj.ctx,
+                                 ByteSpan{pin.data() + pc.offset + skip, pc.length - skip});
+                        lj.fed += pc.length - skip;
+                        spent += pc.length - skip;
+                    }
+                }
+                lj.ctx->checkCancel();
+                op->end(*lj.ctx);
+            } else {
+                auto* op = dynamic_cast<WholeOp*>(lj.op.get());
+                if (!op) throw std::logic_error(st.spec->id + ": a whole op must be a WholeOp");
+                lj.ctx->checkCancel();
+                uint64_t in = 0;
+                for (auto& v : lj.pr->inputs) in += v.size();
+                bool done = op->step(*lj.ctx, std::max<uint64_t>(room, 1));
+                if (!done) return room;
+                spent += in;
+            }
+        } catch (const OpError& e) {
+            itemError(j, e);
+            return spent;
+        }
+        // An output's own error stops the node as an item's error does
+        for (size_t p = 0; p < lj.sinks.size(); ++p) {
+            if (auto* f = lj.ctx->outputFailure(p)) {
+                Failure fl{f->key, f->values, st.node};
+                endItem(lj);
+                throw LiftFailure{withItem(lj, std::move(fl))};
+            }
+        }
+        // The item's results: a range of each output's payload
+        for (size_t p = 0; p < lj.sinks.size(); ++p) {
+            lj.builders[p]->add(lj.starts[p], lj.sinks[p].written() - lj.starts[p]);
+        }
+        remember(lj, static_cast<uint32_t>(lj.builders[0]->count() - 1));
+        ++lj.ran;
+        endItem(lj);
+        ++lj.next;
+        st.progress.set(lj.next, lj.count);
+        return spent;
+    }
+
+    void endItem(LiftJob& lj) {
+        lj.ctx.reset();
+        lj.op.reset();
+        lj.pr.reset();
+        lj.inItem = false;
+    }
+
+    // An item's error: left out under Skip (the op's own errors only), else the node's error,
+    // naming the item, and where its bytes are when they're a range of a source
+    void itemError(Job& j, const OpError& e) {
+        Stage& st = *j.stages[0];
+        LiftJob& lj = *j.lift;
+        if (e.kind() == OpError::Kind::Cancelled) throw Cancelled();
+        endItem(lj);
+        uint64_t i = lj.next;
+        bool own = !e.id().engine && e.kind() == OpError::Kind::Input;
+        if (lj.skip && own) {
+            ++lj.skipped;
+            if (lj.skippedList.size() < kLiftSkipListMax)
+                lj.skippedList.push_back({i + 1, e.key(st.spec->id), e.values()});
+            remember(lj, UINT32_MAX);
+            ++lj.next;
+            st.progress.set(lj.next, lj.count);
+            return;
+        }
+        throw LiftFailure{withItem(lj, {e.key(st.spec->id), e.values(), st.node})};
+    }
+
+    // An item's failure: the op's error with the item's number, the count, and where the item's
+    // bytes are when its list is a range of a source (Split's: in its input)
+    static Failure withItem(const LiftJob& lj, Failure f) {
+        uint64_t i = lj.next;
+        f.values.push_back({"item", std::to_string(i + 1)});
+        f.values.push_back({"items", std::to_string(lj.count)});
+        for (size_t k = 0; k < lj.lists.size(); ++k) {
+            if (!(lj.lists[k].info().flags & list::kSource)) continue;
+            list::Item it = lj.lists[k].item(i);
+            f.values.push_back({"itemPort", lj.ports[k]});
+            f.values.push_back({"itemOffset", std::to_string(it.offset)});
+            f.values.push_back({"itemLength", std::to_string(it.length)});
+            break;
+        }
+        return f;
+    }
+
+    StepResult finishLift(Job& j, size_t& used, uint64_t spent, size_t feed) {
+        Stage& st = *j.stages[0];
+        LiftJob& lj = *j.lift;
+        flushPending(lj);
+        std::vector<Rope> outs;
+        for (size_t p = 0; p < lj.sinks.size(); ++p) {
+            lj.sinks[p].setBudget(UINT64_MAX);
+            lj.builders[p]->setSkipped(lj.skipped,
+                                       lj.skippedList.empty() ? 0 : lj.skippedList.front().item);
+            lj.builders[p]->finish();
+            outs.push_back(lj.sinks[p].finish());
+        }
+        std::lock_guard<std::mutex> l(mu);
+        LiftStatus f;
+        f.on = true;
+        f.items = lj.count;
+        f.done = lj.count;
+        f.reused = lj.reused;
+        f.skipped = lj.skipped;
+        f.skippedList = lj.skippedList;
+        liftFacts[st.runKey] = f;
+        if (lj.memo) {
+            for (auto& r : st.outs) lj.memo->outs.push_back(r->key);
+            keepMemo(lj.base, lj.memo);
+        }
+        for (size_t p = 0; p < st.outs.size(); ++p) {
+            st.outs[p]->produced = std::move(outs[p]);
+            finishRun(st.outs[p], &st);
+        }
+        used = slicesUsed(spent, feed);
+        return StepResult::Finished;
+    }
+
+    // A node run per item (task 131, bitsmixer-lists.md 2.1-2.3): its lists' items one after
+    // another, each the op's own run with the item in its port and the single values as they are,
+    // about a slice's budget of items a slice, so a cancel or an edit lands between items. An item
+    // found by its own key (unchanged since the recipe's run before) isn't run: its results are
+    // shared from that run's outputs. An item's error stops the node, naming the item ("Item 7 of
+    // 12: ..."), unless Skip leaves it out.
+    StepResult stepLift(Job& j, size_t maxChunks, size_t& used) {
+        Stage& st = *j.stages[0];
+        LiftJob& lj = *j.lift;
+        size_t chunk = store.config().chunkSize;
+        size_t feed = exec.pieceBytes() ? std::min(exec.pieceBytes(), chunk) : chunk;
+        uint64_t budget = static_cast<uint64_t>(std::max<size_t>(maxChunks, 1)) * feed;
+        uint64_t spent = 0;
+        try {
+            if (!lj.begun) {
+                if (auto r = beginLift(j)) return *r;
+            }
+            while (spent < budget) {
+                if (j.cancel.cancelled()) throw Cancelled();
+                if (!lj.inItem) {
+                    if (lj.next == lj.count) return finishLift(j, used, spent, feed);
+                    if (reuseItem(j)) {
+                        spent += 64;
+                        continue;
+                    }
+                    beginItem(j);
+                    if (!lj.inItem) {
+                        spent += kLiftItemCost; // it failed as it began: skipped
+                        continue;
+                    }
+                }
+                spent += advanceItem(j, budget - spent);
+            }
+            used = slicesUsed(spent, feed);
+            return StepResult::Ready;
+        } catch (const Cancelled&) {
+            std::lock_guard<std::mutex> l(mu);
+            abandon(j, 0, true);
+            return StepResult::Finished;
+        } catch (const LiftFailure& f) {
+            std::lock_guard<std::mutex> l(mu);
+            failFrom(j, 0, f.failure, false);
+            return StepResult::Finished;
+        } catch (const OpError& e) {
+            // Around the items: a list that can't be read, the store's budget
+            std::lock_guard<std::mutex> l(mu);
+            if (e.kind() == OpError::Kind::Cancelled)
+                abandon(j, 0, true);
+            else
+                failFrom(j, 0, {e.key(st.spec->id), e.values(), st.node}, false);
+            return StepResult::Finished;
+        }
     }
 
     // A whole op runs in steps of about the slice's chunks (WholeOp::step), so a slice stays short
@@ -1775,6 +2417,11 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         }
         std::lock_guard<std::mutex> l(mu);
         for (size_t p = 0; p < st.outs.size(); ++p) {
+            // An output's own error (task 131): it fails, the others keep their values
+            if (auto* f = st.ctx->outputFailure(p)) {
+                failRun(st.outs[p], {f->key, f->values, st.node});
+                continue;
+            }
             st.outs[p]->produced = std::move(outs[p]);
             finishRun(st.outs[p], &st);
         }
@@ -2109,7 +2756,8 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             PreparedRun pr = prepareRun(*st.spec, st.params, given, st.limits);
             std::vector<ChunkSink> sinks = makeSinks(store, *st.spec, pr.limits);
             Progress progress;
-            OpContext ctx(*st.spec, pr.params, pr.inputs, sinks, progress, j.cancel, pr.limits);
+            OpContext ctx(*st.spec, pr.params, pr.inputs, sinks, progress, j.cancel, pr.limits,
+                          &store, st.outTypes);
             std::unique_ptr<Op> op = st.spec->make();
             {
                 std::lock_guard<std::mutex> l(mu);
@@ -2199,6 +2847,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         const OpSpec& s = *n.spec;
         if (!s.seekable || port != 0 || t->req_.length == kAll) return false;
         if (repeating(n)) return false; // a window of one pass isn't the value
+        if (lifted(n)) return false;    // nor is one item's (task 131)
         // A streaming op seeks along its main input; a whole op with none (a generator) reads
         // its window from its parameters alone
         if (mainInput(s) < 0 && s.shape != Shape::Whole) return false;
@@ -2434,7 +3083,31 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             }
             return s;
         }
-        return statusOf(id, *n);
+        NodeStatus st = statusOf(id, *n);
+        if (lifted(*n)) {
+            // Run per item (task 131): its items, and how far it is
+            st.lift.on = true;
+            auto k = valueKey(id, 0);
+            bool live = false;
+            if (k) {
+                if (auto it = runs.find(*k); it != runs.end() && it->second->job &&
+                                             it->second->job->kind == Job::Kind::Lift) {
+                    const LiftJob& lj = *it->second->job->lift;
+                    st.lift.items = lj.count;
+                    st.lift.done = lj.next;
+                    st.lift.reused = lj.reused;
+                    st.lift.skipped = lj.skipped;
+                    st.lift.skippedList = lj.skippedList;
+                    live = true;
+                }
+            }
+            if (!live) {
+                if (auto it = liftFacts.find(*runKey(id)); it != liftFacts.end())
+                    st.lift = it->second;
+                st.lift.on = true;
+            }
+        }
+        return st;
     }
 
     NodeStatus statusOf(const NodeId& id, const Node& nd) {
@@ -2594,6 +3267,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             const char* kind = j->kind == Job::Kind::Chain    ? "chain"
                                : j->kind == Job::Kind::Whole  ? "whole"
                                : j->kind == Job::Kind::Repeat ? "repeat"
+                               : j->kind == Job::Kind::Lift   ? "lift"
                                                               : "seek";
             std::string l =
                 "  job " + jobName(j.get()) + " " + kind + " [" + stages +

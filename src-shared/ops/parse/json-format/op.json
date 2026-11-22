@@ -1,7 +1,7 @@
 {
   "$schema": "../../op.schema.json",
   "id": "parse.json.format",
-  "version": 5,
+  "version": 6,
   "paramsVersion": 1,
   "category": "parse",
   "aliases": [
@@ -15,13 +15,16 @@
     "json",
     "yaml to json",
     "toml to json",
-    "convert"
+    "convert",
+    "json array",
+    "list to json"
   ],
   "since": "4.3.0",
   "inputs": [
     {
       "id": "in",
-      "type": "record"
+      "type": "record",
+      "accepts": ["list"]
     }
   ],
   "outputs": [
@@ -48,6 +51,14 @@
         "param": "style",
         "equals": "pretty"
       }
+    },
+    {
+      "id": "bytesItems",
+      "type": "enum",
+      "values": ["refuse", "base64"],
+      "default": "refuse",
+      "control": "segmented",
+      "advanced": true
     }
   ],
   "shape": "whole",

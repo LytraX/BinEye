@@ -594,6 +594,7 @@ private:
         }
         // A repeating node's passes (task 123)
         if (c.status.repeat.on) r["repeat"] = bm::Session::repeatToJson(c.status.repeat);
+        if (c.status.lift.on) r["lift"] = bm::Session::liftToJson(c.status.lift);
         reply(c.rid, r);
     }
 

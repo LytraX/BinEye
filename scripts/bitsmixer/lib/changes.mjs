@@ -58,6 +58,10 @@ export const HTML_TARGET = 'html';
 export const CSS_TARGET = 'css';
 /** Format YAML, Format TOML and XML to JSON (tests/fuzz_convert.cpp, task 130), as XML's */
 export const CONVERT_TARGET = 'convert';
+/** Lists and the run per item in the evaluator (tests/fuzz_list.cpp, task 131), as repeat's */
+export const LIST_TARGET = 'list';
+/** Files only the list target depends on (the core's changes run it with every op) */
+export const FUZZ_LIST = ['src-shared/cpp/engine/tests/fuzz_list.cpp'];
 
 /** Files only the repeat target depends on (the core's changes run it with every op) */
 export const FUZZ_REPEAT = ['src-shared/cpp/engine/tests/fuzz_repeat.cpp'];
@@ -120,6 +124,7 @@ export function fuzzPlan(base, ops) {
         HTML_TARGET,
         CSS_TARGET,
         CONVERT_TARGET,
+        LIST_TARGET,
       ],
       reasons: core,
     };
@@ -134,6 +139,11 @@ export function fuzzPlan(base, ops) {
   if (repeat.length) {
     picked.push(REPEAT_TARGET);
     reasons.push(...repeat);
+  }
+  const lists = files.filter(f => FUZZ_LIST.includes(f));
+  if (lists.length) {
+    picked.push(LIST_TARGET);
+    reasons.push(...lists);
   }
   const rec = files.filter(f =>
     FUZZ_RECORD.some(c => (c.endsWith('/') ? f.startsWith(c) : f === c))

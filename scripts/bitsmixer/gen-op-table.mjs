@@ -71,6 +71,29 @@ const fail = msg => {
   process.exit(1);
 };
 const IDENT = /^[a-z][a-zA-Z0-9]*$/;
+// An enum value that's a C++ keyword gets an underscore (Query's itemType `bool`: ItemType::bool_)
+const KEYWORDS = new Set([
+  'auto',
+  'bool',
+  'char',
+  'class',
+  'default',
+  'delete',
+  'double',
+  'enum',
+  'false',
+  'float',
+  'int',
+  'long',
+  'new',
+  'short',
+  'signed',
+  'true',
+  'union',
+  'unsigned',
+  'void',
+]);
+const enumName = v => (KEYWORDS.has(v) ? `${v}_` : v);
 
 // A Constraint aggregate: {lenSet, lenMin, lenMax, multipleOf}
 function constraint(c) {
@@ -148,7 +171,7 @@ for (const { rel, spec, texts } of ops) {
   for (const p of spec.params) {
     if (p.type === 'enum') {
       for (const v of p.values) if (!IDENT.test(v)) fail(`${rel}: "${v}" isn't an identifier`);
-      header += `enum class ${pascal(p.id)} : uint8_t { ${p.values.join(', ')} };\n`;
+      header += `enum class ${pascal(p.id)} : uint8_t { ${p.values.map(enumName).join(', ')} };\n`;
     }
   }
   header += `struct Params {\n`;
@@ -171,12 +194,20 @@ for (const { rel, spec, texts } of ops) {
   });
   readers += `    return p;\n}\n`;
 
+  // A port: its id, type, optional, constraint, accepts; a list port's items (task 131); an
+  // output's typeOf (an input's index) and itemParam (an enum parameter's index)
+  const types = ts => `{${(ts ?? []).map(t => `ValueType::${VALUE_TYPE[t]}`).join(', ')}}`;
   const ports = list =>
     list
-      .map(
-        p =>
-          `{${str(p.id)}, ValueType::${VALUE_TYPE[p.type]}, ${p.optional ? 'true' : 'false'}, ${constraint(p.constraint)}, {${(p.accepts ?? []).map(t => `ValueType::${VALUE_TYPE[t]}`).join(', ')}}}`
-      )
+      .map(p => {
+        const typeOf = p.typeOf === undefined ? -1 : spec.inputs.findIndex(q => q.id === p.typeOf);
+        if (p.typeOf !== undefined && typeOf < 0) fail(`${rel}: typeOf names an unknown input`);
+        const itemParam =
+          p.itemParam === undefined ? -1 : spec.params.findIndex(q => q.id === p.itemParam);
+        if (p.itemParam !== undefined && itemParam < 0)
+          fail(`${rel}: itemParam names an unknown parameter`);
+        return `{${str(p.id)}, ValueType::${VALUE_TYPE[p.type]}, ${p.optional ? 'true' : 'false'}, ${constraint(p.constraint)}, ${types(p.accepts)}, ${types(p.items)}, ${typeOf}, ${itemParam}}`;
+      })
       .join(', ');
   const os = spec.outputSize;
   let outputSize;
@@ -236,6 +267,12 @@ for (const { rel, spec, texts } of ops) {
   table += `        s.native = ${spec.engines.native};\n        s.wasm = ${spec.engines.wasm};\n`;
   table += `        s.purity = Purity::${PURITY[spec.purity]};\n`;
   table += `        s.failsOnInput = ${spec.failsOnInput ? 'true' : 'false'};\n`;
+  if (spec.skipItems) {
+    // Run per item (task 131): an item's own error leaves it out while this parameter has this value
+    const k = spec.params.findIndex(q => q.id === spec.skipItems.param);
+    if (k < 0) fail(`${rel}: skipItems names an unknown parameter`);
+    table += `        s.skipParam = ${k};\n        s.skipEquals = ${str(String(spec.skipItems.equals))};\n`;
+  }
   table += `        s.errors = {${errors.map(str).join(', ')}};\n`;
   table += `        s.make = &ops::${ns}::make;\n        t.push_back(std::move(s));\n    }\n`;
 }

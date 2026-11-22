@@ -313,6 +313,22 @@ json Session::statusToJson(const NodeStatus& s) {
     if (!s.errorKey.empty()) out["error"] = errorJson(s.errorKey, s.errorValues, s.errorNode);
     if (!s.cutLimit.empty()) out["cut"] = json{{"limit", s.cutLimit}, {"value", s.cutValue}};
     if (s.repeat.on) out["repeat"] = repeatToJson(s.repeat);
+    if (s.lift.on) out["lift"] = liftToJson(s.lift);
+    return out;
+}
+
+json Session::liftToJson(const LiftStatus& l) {
+    json skipped = json::array();
+    for (auto& k : l.skippedList) {
+        skipped.push_back(
+            json{{"item", k.item}, {"error", errorJson(k.errorKey, k.errorValues, "")}});
+    }
+    json out{{"items", l.items}, {"done", l.done}};
+    if (l.reused) out["reused"] = l.reused;
+    if (l.skipped) {
+        out["skipped"] = l.skipped;
+        out["skippedList"] = skipped;
+    }
     return out;
 }
 

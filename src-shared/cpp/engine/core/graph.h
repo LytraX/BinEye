@@ -42,10 +42,12 @@ using NodeId = std::string;
 struct InputValue {
     Rope rope;
     ValueKey key;
-    ValueType type = ValueType::Bytes;
+    VType type; // bytes, text, or (the tests') a list
 
     static std::shared_ptr<const InputValue> bytes(Store& store, const uint8_t* p, size_t n,
-                                                   ValueType type = ValueType::Bytes);
+                                                   VType type = ValueType::Bytes);
+    // A value already in the store (a list the tests build), keyed by its content
+    static std::shared_ptr<const InputValue> ofRope(const Rope& r, VType type);
     // A local file, read through the store; nullptr if it can't be opened. `stamp` is the host's
     // change marker (task 104's change detection), part of the key.
     static std::shared_ptr<const InputValue> file(Store& store, const std::string& path,
@@ -54,7 +56,7 @@ struct InputValue {
     static std::shared_ptr<const InputValue> source(Store& store,
                                                     std::shared_ptr<const ChunkSource> src,
                                                     const std::string& identity,
-                                                    ValueType type = ValueType::Bytes);
+                                                    VType type = ValueType::Bytes);
 };
 
 // Repeat (task 123, bitsmixer-nodes.md 2.7): a node's mode, like bypass. Its op runs again on its
@@ -117,6 +119,20 @@ struct Wire {
     PortRef from, to;
 };
 
+// How an op node's values flow (task 131, bitsmixer-lists.md 2.1): which of its ports get a
+// `list<T>` they run per item, and the types its outputs give. A port that takes a single value
+// and gets a list of its type is lifted: the op runs once per item and every output gives a list.
+// Not ok (with the error) when a wire carries a type its port doesn't take, or when the run per
+// item would give a list or a record per item.
+struct Typing {
+    bool ok = true;
+    const ErrorId* error = nullptr;
+    std::vector<ErrorValue> values;
+    bool lifted = false;
+    std::vector<std::string> liftedPorts; // inputs and wired parameters, by id
+    std::vector<VType> outputs;           // by output index
+};
+
 // An input node's one output port
 inline constexpr const char* kInputPort = "out";
 
@@ -168,8 +184,16 @@ public:
     std::vector<const Wire*> readers(const NodeId& node, const std::string& port) const;
     size_t readerCount(const NodeId& node, const std::string& port) const;
 
-    // The type an output port gives; nullopt for an opaque node's port
-    std::optional<ValueType> outputType(const Node& n, const std::string& port) const;
+    // The type an output port gives (a list when its node runs per item, task 131); nullopt for
+    // an opaque node's port, or for an output whose node's types don't hold
+    std::optional<VType> outputType(const Node& n, const std::string& port) const;
+    // The type wired into a port or a wired parameter; nullopt when nothing (known) is wired
+    std::optional<VType> inputType(const NodeId& node, const std::string& port) const;
+    // An op node's flow of types (task 131). Memoised until the graph changes.
+    const Typing& typing(const Node& n) const;
+    // The node and every node after it: their types hold, else graphError with the first one's
+    // error (a wire made, an input's type changed)
+    void checkTypesFrom(const NodeId& node) const;
 
 private:
     // A bypassed chip is refused; so is a bypass without a pair when `strict` (the setBypass edit)
@@ -178,13 +202,18 @@ private:
     // that can't repeat when `strict`, and (fix 1) `until: fails` on an op that never fails.
     // Loaded, such a node fails with repeatNoPair or repeatNeverFails.
     void checkRepeat(const Node& n, bool strict) const;
-    void checkWire(const Wire& w) const;
+    void checkEnds(const Wire& w) const;                      // the nodes and ports exist
+    void checkWire(const Wire& w) const;                      // checkEnds, and the types hold
     bool reaches(const NodeId& from, const NodeId& to) const; // a path from -> ... -> to
     void disconnect(const PortRef& to);
     void removeNode(const NodeId& id);
 
+    Typing computeTyping(const Node& n, int depth) const;
+    void invalidate() const { types_.clear(); }
+
     std::map<NodeId, Node> nodes_;
     std::vector<Wire> wires_;
+    mutable std::map<NodeId, Typing> types_;
 };
 
 // Throws the OpError a graph check raises

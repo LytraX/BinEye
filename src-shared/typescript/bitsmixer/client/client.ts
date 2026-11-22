@@ -240,6 +240,7 @@ export class BmClient {
       let state: BmNodeState = 'idle';
       let cut: BmWindow['cut'];
       let repeat: BmWindow['repeat'];
+      let lift: BmWindow['lift'];
       for (const p of pieces) {
         if (cancelled) throw new BmError('cancelled', 'the request was cancelled');
         currentRid = this.nextId++;
@@ -262,9 +263,18 @@ export class BmClient {
         state = reply.state ?? 'done';
         cut = reply.cut;
         repeat = reply.repeat;
+        lift = reply.lift;
         if (bytes.byteLength < p.length) break; // the value ends here
       }
-      return { bytes: concat(parts), offset, size, state, cut, ...(repeat ? { repeat } : {}) };
+      return {
+        bytes: concat(parts),
+        offset,
+        size,
+        state,
+        cut,
+        ...(repeat ? { repeat } : {}),
+        ...(lift ? { lift } : {}),
+      };
     })();
 
     const result = Promise.race([work, gone]).finally(() => {

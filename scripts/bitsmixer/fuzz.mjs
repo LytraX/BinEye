@@ -37,6 +37,7 @@ import path from 'node:path';
 import {
   CONTAINER_TARGET,
   CONVERT_TARGET,
+  LIST_TARGET,
   CSS_TARGET,
   HTML_TARGET,
   JSON5_TARGET,
@@ -74,6 +75,7 @@ function plan() {
     id === HTML_TARGET ||
     id === CSS_TARGET ||
     id === CONVERT_TARGET ||
+    id === LIST_TARGET ||
     ops.some(o => o.spec.id === id);
   if (a.op) {
     if (!known(a.op)) throw new Error(`no op ${a.op}`);
@@ -99,6 +101,7 @@ function plan() {
       HTML_TARGET,
       CSS_TARGET,
       CONVERT_TARGET,
+      LIST_TARGET,
     ];
     return { mode: 'all', ops: all, seconds, reasons: ['--all'] };
   }
@@ -351,6 +354,31 @@ async function fuzzOne(id) {
       selectors.forEach((e, j) =>
         fs.writeFileSync(path.join(fresh, `seed-${k++}`), `${e}\0${pages[j % pages.length]}`)
       );
+    }
+    seeds = k;
+  } else if (id === LIST_TARGET) {
+    // A mode byte (lines or a separator, keep empty, a limit), a separator, Join's, an op's index
+    // and its parameters' bytes, then an input (tests/fuzz_list.cpp): lines, CSV, numbers
+    fs.mkdirSync(fresh, { recursive: true });
+    const inputs = [
+      'one\ntwo\r\nthree\rfour\n',
+      'a,b,,c,',
+      '1\n-2\n0x1F\n3.5e2\nx\n 7 \n',
+      'aGVsbG8=\nd29ybGQ=\n!!\n',
+      '%41%42\n%zz\n',
+    ];
+    let k = 0;
+    for (const input of inputs) {
+      for (const [mode, op] of [
+        [1, 0],
+        [2 | 8, 5],
+        [3 | 4, 11],
+      ]) {
+        fs.writeFileSync(
+          path.join(fresh, `seed-${k++}`),
+          Buffer.concat([Buffer.from([mode, 2, 0, 1, 1, op, 0, 0, 0, 0]), Buffer.from(input)])
+        );
+      }
     }
     seeds = k;
   } else if (id === CONVERT_TARGET) {

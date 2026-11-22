@@ -44,6 +44,8 @@ public:
     bool step(uint64_t steps, ChunkSink& out);
     // Once done
     uint64_t matches() const { return matches_; }
+    // Once evaluated: match k's item, as the record has it (Values, task 131)
+    Item match(uint64_t k) const { return r_.item(eval_.item(static_cast<size_t>(k))); }
 
 private:
     const Reader& r_;
@@ -69,6 +71,18 @@ public:
     bool step(uint64_t steps, ChunkSink& out);
     // Once done: the node-set's size, or 1
     uint64_t matches() const { return matches_; }
+    // Once evaluated (Values, task 131): a node-set, or a string, a number or a bool; match k's
+    // item and its string-value; a value's text (its string())
+    bool nodeSet() const { return eval_.type() == xpath::Type::NodeSet; }
+    Item match(uint64_t k) const {
+        bool declared = true;
+        return eval_.matchItem(eval_.nodes()[static_cast<size_t>(k)], declared);
+    }
+    std::string matchText(uint64_t k) const {
+        return eval_.stringValue(eval_.nodes()[static_cast<size_t>(k)]);
+    }
+    std::string valueText() const { return eval_.string(); }
+    xpath::Type valueType() const { return eval_.type(); }
 
 private:
     void writeValue(ChunkSink& out);
@@ -92,6 +106,8 @@ public:
 
     bool step(uint64_t steps, ChunkSink& out);
     uint64_t matches() const { return matches_; }
+    // Once evaluated: match k's element (Values, task 131)
+    Item match(uint64_t k) const { return r_.rawItem(eval_.matches()[static_cast<size_t>(k)]); }
 
 private:
     const Reader& r_;

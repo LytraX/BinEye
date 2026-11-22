@@ -16,13 +16,22 @@ namespace bm::test {
 struct VectorValue {
     std::vector<uint8_t> bytes;
     std::string sha256; // hex; set instead of bytes for an expected large output
+    // A list (task 131), { "list": { "type": "text", "items": [ values ] } }: `bytes` holds it laid
+    // out (core/list.h, its items back to back and indexed); an expected list is compared item by
+    // item, since a list's layout is the op's (Split shares its input, a run per item doesn't)
+    bool list = false;
+    ValueType itemType = ValueType::Bytes;
+    std::vector<std::vector<uint8_t>> items;
 };
 
 struct VectorCase {
     std::string file; // the vectors file, relative to the ops folder
     std::string name;
     RawParams params;
-    std::map<std::string, VectorValue> inputs;  // by port or wired parameter id
+    std::map<std::string, VectorValue> inputs; // by port or wired parameter id
+    // The inputs' types, by port (task 131): "types": { "in": "text" }, and a list input's own; an
+    // output whose type follows an input's (Split's list of texts) follows these
+    std::map<std::string, VType> types;
     std::map<std::string, VectorValue> outputs; // by output id
     std::string errorKey;                       // expected error ("" when an output is expected)
     std::optional<std::map<std::string, std::string>> errorValues;
@@ -58,6 +67,11 @@ std::vector<RoundTrip> loadRoundTrips(const std::string& opsDir);
 // The bytes of a generated input (scripts/bitsmixer/lib/generate.mjs makes the same)
 std::vector<uint8_t> generate(const std::string& pattern, uint64_t size, uint64_t seed,
                               uint64_t lineLength);
+
+// A list value laid out from its items (core/list.h): payload, index, trailer
+std::vector<uint8_t> listBytes(ValueType item, const std::vector<std::vector<uint8_t>>& items);
+// "bytes", "text", "number", "bool", or "list<...>"
+VType parseType(const std::string& name);
 
 std::string sha256Hex(const uint8_t* p, size_t n);
 std::string sha256Hex(const Rope& r);

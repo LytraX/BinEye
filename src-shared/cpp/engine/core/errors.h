@@ -54,6 +54,17 @@ inline constexpr ErrorId opUnknown{"opUnknown", true};
 inline constexpr ErrorId limitUnknown{"limitUnknown", true};
 // A walk of a record followed too many YAML aliases (record.h, kMaxAliasVisits; task 124)
 inline constexpr ErrorId limitVisits{"limitVisits", true};
+// Lists (task 131, core/list.h): a value that isn't a list this build reads; a list past the
+// count limit; two lists of one run with different lengths; a run per item that would give a list
+// or a record per item (refused on a wire); a number value of a kind this build doesn't read
+// (core/number.h: 2 is a decimal, reserved)
+inline constexpr ErrorId listInvalid{"listInvalid", true};
+inline constexpr ErrorId limitItems{"limitItems", true};
+inline constexpr ErrorId listLengths{"listLengths", true};
+inline constexpr ErrorId listOfLists{"listOfLists", true};
+inline constexpr ErrorId listOfRecords{"listOfRecords", true};
+inline constexpr ErrorId numberKind{"numberKind", true};
+inline constexpr ErrorId numberInvalid{"numberInvalid", true};
 
 // Every engine error, for the check that each has its text
 inline constexpr ErrorId all[] = {
@@ -63,7 +74,8 @@ inline constexpr ErrorId all[] = {
     limitTime,        graphCycle,     graphTypeMismatch, graphUnknownNode, graphDuplicateNode,
     graphUnknownPort, graphPortTaken, bypassNoPair,      bypassChip,       bypassNoValue,
     opUnknown,        limitUnknown,   repeatNoPair,      repeatChip,       repeatNeverFails,
-    limitVisits};
+    limitVisits,      listInvalid,    limitItems,        listLengths,      listOfLists,
+    listOfRecords,    numberKind,     numberInvalid};
 } // namespace engine_errors
 
 struct ErrorValue {

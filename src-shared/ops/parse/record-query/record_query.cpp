@@ -12,6 +12,7 @@
 #include "core/op.h"
 #include "record/query.h"
 #include "record/select.h"
+#include "record/values.h"
 
 #include <algorithm>
 #include <map>
@@ -45,7 +46,9 @@ public:
     bool step(OpContext& ctx, uint64_t bytes) override {
         ctx.checkCancel();
         try {
-            if (!run_) start(ctx);
+            // Once: XML's and HTML's runs are xml_ and css_, not run_ (task 131: a run that took
+            // more than one step started again at each one)
+            if (!run_ && !xml_ && !css_) start(ctx);
             uint64_t steps =
                 bytes == UINT64_MAX ? UINT64_MAX : std::max<uint64_t>(bytes / kBytesPerStep, 256);
             // A cancel natively lands within a chunk of steps (the token is set from another
@@ -53,10 +56,11 @@ public:
             while (steps) {
                 ctx.checkCancel();
                 uint64_t take = std::min<uint64_t>(steps, 1u << 16);
-                bool done = css_   ? css_->step(take, ctx.out(spec::outputs::out))
-                            : xml_ ? xml_->step(take, ctx.out(spec::outputs::out))
-                                   : run_->step(take, ctx.out(spec::outputs::out));
-                if (done) {
+                if (!matched_) {
+                    matched_ = css_   ? css_->step(take, ctx.out(spec::outputs::out))
+                               : xml_ ? xml_->step(take, ctx.out(spec::outputs::out))
+                                      : run_->step(take, ctx.out(spec::outputs::out));
+                } else if (values(ctx, take)) {
                     finish(ctx);
                     return true;
                 }
@@ -122,6 +126,76 @@ private:
         run_ = std::make_unique<record::QueryRun>(*reader_, std::move(q), lim);
     }
 
+    // Values (task 131): the matches as a list of the item type, `steps` matches a step; a match
+    // that doesn't fit fails Values alone (its matches and count stay), naming it, unless Skip
+    bool values(OpContext& ctx, uint64_t steps) {
+        uint64_t n = css_ ? css_->matches() : xml_ ? xml_->matches() : run_->matches();
+        if (!values_) {
+            auto p = spec::readParams(ctx.params);
+            record::ValuesOptions o;
+            o.type = p.itemType == spec::ItemType::number  ? ValueType::Number
+                     : p.itemType == spec::ItemType::bool_ ? ValueType::Bool
+                     : p.itemType == spec::ItemType::bytes ? ValueType::Bytes
+                                                           : ValueType::Text;
+            o.number.mark = p.mark == spec::Mark::comma ? number::Mark::Comma : number::Mark::Dot;
+            static const number::Group groups[] = {
+                number::Group::None,  number::Group::Comma,      number::Group::Dot,
+                number::Group::Space, number::Group::Apostrophe, number::Group::Underscore};
+            o.number.group = groups[static_cast<int>(p.group)];
+            o.number.as = p.as == spec::As::integer    ? number::As::Integer
+                          : p.as == spec::As::floating ? number::As::Float
+                                                       : number::As::Auto;
+            o.skip = p.misfit == spec::Misfit::skip;
+            values_ = std::make_unique<record::ValuesWriter>(*reader_, ctx.store(),
+                                                             ctx.out(spec::outputs::values), o);
+        }
+        if (valuesFailed_) return true;
+        for (; nextValue_ < n && steps; ++nextValue_, --steps) {
+            record::Item it;
+            std::string text;
+            const std::string* markup = nullptr;
+            if (css_) {
+                it = css_->match(nextValue_);
+                text = record::markupText(*reader_, it);
+                markup = &text;
+            } else if (xml_ && xml_->nodeSet()) {
+                it = xml_->match(nextValue_);
+                text = xml_->matchText(nextValue_);
+                markup = &text;
+            } else if (xml_) {
+                // A string, a number or a bool: one value with no bytes of its own
+                text = xml_->valueText();
+                markup = &text;
+                it.kind = record::Kind::String;
+                it.length = 0;
+            } else {
+                it = run_->match(nextValue_);
+            }
+            record::ValuesMisfit why;
+            if (values_->add(it, markup, why)) continue;
+            std::vector<ErrorValue> v;
+            for (auto& [k, x] : why.values) v.push_back({k, x});
+            v.push_back({"item", std::to_string(nextValue_ + 1)});
+            v.push_back({"items", std::to_string(n)});
+            ctx.failOutput(spec::outputs::values, InputError(misfitError(why.why), std::move(v)));
+            valuesFailed_ = true;
+            return true;
+        }
+        if (nextValue_ < n) return false;
+        values_->finish();
+        return true;
+    }
+
+    static ErrorId misfitError(const std::string& why) {
+        if (why == "itemKind") return spec::errors::itemKind;
+        if (why == "sameMarks") return spec::errors::sameMarks;
+        if (why == "empty") return spec::errors::empty;
+        if (why == "fraction") return spec::errors::fraction;
+        if (why == "tooWide") return spec::errors::tooWide;
+        if (why == "floatRange") return spec::errors::floatRange;
+        return spec::errors::notNumber;
+    }
+
     void finish(OpContext& ctx) {
         // The count, as a number value (ENGINE.md, "The number value"): an integer
         auto n = record::numberValue(std::to_string(css_   ? css_->matches()
@@ -136,6 +210,9 @@ private:
     std::unique_ptr<record::CssQueryRun> css_;
     std::string expression_;
     uint64_t limit_ = 0;
+    bool matched_ = false, valuesFailed_ = false;
+    std::unique_ptr<record::ValuesWriter> values_;
+    uint64_t nextValue_ = 0;
 };
 
 } // namespace
