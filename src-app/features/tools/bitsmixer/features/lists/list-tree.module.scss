@@ -91,6 +91,8 @@
 }
 
 .value {
+  // Fills the row, so the pin button sits at its right edge as on a record row
+  flex: 1;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
