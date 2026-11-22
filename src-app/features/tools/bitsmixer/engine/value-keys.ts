@@ -1,0 +1,64 @@
+/**
+ * Each engine node's value key (task 125 fix 2; UI.md, "Status and results"): a hash of the node
+ * as the engine has it and of everything upstream of it (the wires into it, their chips, and the
+ * keys of the nodes they come from), as the engine's own run key is made (ENGINE.md,
+ * "Generations, cancel, states and progress"). A node's value can change only when its key does:
+ * an edit elsewhere on the sheet (a node added or deleted, another branch changed) leaves it as
+ * it was, so what the page shows of the node stays as it is, with nothing asked again.
+ */
+import type { BmGraph, BmWire } from '@shared/bitsmixer/client/types';
+
+/** A 53-bit string hash (cyrb53), as 14 hex digits */
+function hash(text: string): string {
+  let h1 = 0xdeadbeef;
+  let h2 = 0x41c6ce57;
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i);
+    h1 = Math.imul(h1 ^ c, 2654435761);
+    h2 = Math.imul(h2 ^ c, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16).padStart(14, '0');
+}
+
+const nodeOf = (end: string) => end.slice(0, end.lastIndexOf('.'));
+
+/** Every node's value key; the graph has no loops (the sheet refuses them) */
+export function valueKeys(graph: BmGraph): Record<string, string> {
+  const into = new Map<string, BmWire[]>();
+  for (const w of graph.wires ?? []) {
+    const to = nodeOf(w.to);
+    const list = into.get(to);
+    if (list) list.push(w);
+    else into.set(to, [w]);
+  }
+  const keys: Record<string, string> = {};
+  const visiting = new Set<string>();
+  const keyOf = (id: string): string => {
+    const known = keys[id];
+    if (known !== undefined) return known;
+    const node = graph.nodes[id];
+    if (!node) return '-';
+    // A loop can't be in the engine's graph; should one come, it ends here rather than recursing
+    if (visiting.has(id)) return 'loop';
+    visiting.add(id);
+    const wires = (into.get(id) ?? [])
+      .map(w => {
+        const from = nodeOf(w.from);
+        return JSON.stringify([
+          w.to.slice(id.length),
+          keyOf(from),
+          w.from.slice(from.length),
+          w.chip ?? null,
+        ]);
+      })
+      .sort();
+    visiting.delete(id);
+    const key = hash(JSON.stringify(node) + '\n' + wires.join('\n'));
+    keys[id] = key;
+    return key;
+  };
+  for (const id of Object.keys(graph.nodes)) keyOf(id);
+  return keys;
+}

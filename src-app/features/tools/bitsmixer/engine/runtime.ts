@@ -36,6 +36,7 @@ import { engineClient } from './engine-client';
 import { GraphSync } from './graph-sync';
 import { isHiddenNode, isPinNode, projectGraph } from './graph-glue';
 import { pinNodeId, usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
+import { valueKeys } from './value-keys';
 
 /** The window a result strip reads (bitsmixer-nodes.md 4.1) */
 export const STRIP_WINDOW = 64 * 1024;
@@ -245,6 +246,8 @@ class Runtime {
   refreshAll(): void {
     const graph = this.sync?.engineGraph;
     if (!graph) return;
+    // The keys first: what reads a node's value asks again only when its key changed
+    useEngineStore.getState().setKeys(valueKeys(graph));
     if (this.client) useEngineStore.getState().setSynced(this.client.generation);
     this.sizeAsked.clear();
     for (const id of Object.keys(graph.nodes)) this.refreshStrip(id);
@@ -272,6 +275,7 @@ class Runtime {
     this.strips.get(id)?.cancel();
     clearTimeout(this.retryTimers.get(id));
     const r = client.request(id, undefined, 0, STRIP_WINDOW, { priority: STRIP_PRIORITY });
+    const key = useEngineStore.getState().keys[id];
     this.strips.set(id, r);
     r.result.then(
       w => {
@@ -293,6 +297,8 @@ class Runtime {
           state: w.state,
           cut: w.cut,
           ...(w.repeat ? { repeat: w.repeat } : {}),
+          // The same key and content as the strip shown: setResult keeps that one (task 125 fix 2)
+          ...(key !== undefined ? { key } : {}),
         });
         this.pinAnswered(id);
       },

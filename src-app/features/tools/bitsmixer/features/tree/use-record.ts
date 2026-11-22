@@ -24,7 +24,7 @@ import {
   type RecordTrailer,
 } from '@shared/bitsmixer/record/record';
 import { runtime } from '@/bitsmixer/engine/runtime';
-import { useEngineStore } from '@/bitsmixer/stores/engine-store';
+import { useValueKey } from '@/bitsmixer/stores/engine-store';
 
 export const PAGE_ITEMS = 256;
 export const BLOCK = 4096;
@@ -119,7 +119,8 @@ export interface RecordView {
 }
 
 export function useRecord(end: RecordEnd | null): RecordView {
-  const synced = useEngineStore(s => s.synced);
+  // A new value is a new key of its node (task 125 fix 2): an edit elsewhere keeps the reads
+  const valueKey = useValueKey(end?.node);
   const fresh = useRef(new Reads());
   const shown = useRef<Reads | null>(null);
   const pending = useRef(new Map<string, BmRequest>());
@@ -154,7 +155,7 @@ export function useRecord(end: RecordEnd | null): RecordView {
     } else settle();
     setEpoch(e => e + 1);
     bump();
-  }, [endKey, synced, settle]);
+  }, [endKey, valueKey, settle]);
 
   // The trailer: the value's size, then its last 64 bytes
   useEffect(() => {

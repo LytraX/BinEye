@@ -8,7 +8,7 @@ import { useEffect, useState } from 'react';
 import { BmError } from '@shared/bitsmixer/client/errors';
 import type { BmErrorInfo } from '@shared/bitsmixer/client/types';
 import { runtime } from '@/bitsmixer/engine/runtime';
-import { useEngineStore } from '@/bitsmixer/stores/engine-store';
+import { useEngineStore, useValueKey } from '@/bitsmixer/stores/engine-store';
 import { numberText } from '@/bitsmixer/features/tree/pin-model';
 
 export const QUERY_OP = 'parse.record.query';
@@ -27,10 +27,15 @@ export function countOf(bytes: Uint8Array): number | null {
   return Number.isSafeInteger(n) && n >= 0 ? n : null;
 }
 
-/** The count of a Query node; `active` false while it has no input (nothing is asked) */
+/**
+ * The count of a Query node; `active` false while it has no input (nothing is asked). Asked again
+ * when the node's value key changes (task 125 fix 2): an edit elsewhere keeps the count shown
+ */
 export function useQueryCount(nodeId: string, active: boolean): QueryCount {
-  const synced = useEngineStore(s => s.synced);
+  const valueKey = useValueKey(nodeId);
   const [count, setCount] = useState<QueryCount>({ state: 'idle' });
+  /** Bumped to ask again after the engine restarted (no sync comes for an unchanged key) */
+  const [retry, setRetry] = useState(0);
 
   useEffect(() => {
     if (!active) {
@@ -55,7 +60,13 @@ export function useQueryCount(nodeId: string, active: boolean): QueryCount {
         },
         (e: unknown) => {
           if (gone || !(e instanceof BmError)) return;
-          // Stale or cancelled: the next sync asks again
+          if (e.code === 'engine-gone') {
+            setTimeout(() => {
+              if (!gone) setRetry(n => n + 1);
+            }, 100);
+            return;
+          }
+          // Stale or cancelled: the sync of the Query's new key asks again
           if (e.code !== 'op-error' && e.code !== 'refused') return;
           setCount({
             state: 'error',
@@ -68,7 +79,7 @@ export function useQueryCount(nodeId: string, active: boolean): QueryCount {
       gone = true;
       cancel?.();
     };
-  }, [nodeId, active, synced]);
+  }, [nodeId, active, valueKey, retry]);
 
   return count;
 }

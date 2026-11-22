@@ -27,6 +27,9 @@ export interface StripResult {
   error?: BmErrorInfo;
   /** A repeating node's passes (task 123), as the value came */
   repeat?: BmRepeatFacts;
+  /** The node's value key when it was asked (`keys`): a reply of the same key and content is
+   * the value already shown, and keeps this object (task 125 fix 2) */
+  key?: string;
 }
 
 /** Why there's no engine on the sheet (the sheet says so once, discreetly) */
@@ -55,8 +58,16 @@ export interface EngineState {
    * can change only when this does
    */
   synced: number;
+  /**
+   * Each engine node's value key as of the last sync (`value-keys.ts`, task 125 fix 2): a node's
+   * value can change only when its key does, so what reads a node's value asks again on its key,
+   * not on `synced` (an edit elsewhere changes nothing a node shows)
+   */
+  keys: Record<string, string>;
 
   setSynced(generation: number): void;
+  /** The keys of a sync: an unchanged node's entry, and the map when nothing changed, stay */
+  setKeys(keys: Record<string, string>): void;
   mergeStatus(nodes: Record<string, BmNodeStatus>, generation: number): void;
   setResult(id: string, result: StripResult | null): void;
   setCancelled(ids: string[], cancelled: boolean): void;
@@ -79,6 +90,7 @@ const EMPTY = {
   spilledBytes: 0,
   generation: 0,
   synced: 0,
+  keys: {},
 };
 
 /** A run ends at these states; a node waiting between its turns in a fused run is still in it */
@@ -116,11 +128,36 @@ function pick<T>(record: Record<string, T>, keep: ReadonlySet<string>): Record<s
   return out;
 }
 
+/**
+ * Whether a strip's reply is the result already shown: the same value key, and the same content
+ * (a value still coming, or its size found, is new)
+ */
+export function sameResult(a: StripResult | undefined, b: StripResult): boolean {
+  if (!a || a.key === undefined || a.key !== b.key) return false;
+  if (a.size !== b.size || a.known !== b.known || a.state !== b.state) return false;
+  if (a.head.byteLength !== b.head.byteLength || a.head.some((v, i) => v !== b.head[i])) {
+    return false;
+  }
+  return JSON.stringify([a.cut, a.error, a.repeat]) === JSON.stringify([b.cut, b.error, b.repeat]);
+}
+
+/** A node's value key (`EngineState.keys`): changes only when the node's value can */
+export function useValueKey(id: string | null | undefined): string | undefined {
+  return useEngineStore(s => (id ? s.keys[id] : undefined));
+}
+
 export const useEngineStore = create<EngineState>()((set, get) => ({
   ...EMPTY,
 
   setSynced(synced) {
     if (synced !== get().synced) set({ synced });
+  },
+
+  setKeys(keys) {
+    const prev = get().keys;
+    const ids = Object.keys(keys);
+    if (ids.length === Object.keys(prev).length && ids.every(id => prev[id] === keys[id])) return;
+    set({ keys: { ...keys } });
   },
 
   mergeStatus(nodes, generation) {
@@ -163,6 +200,7 @@ export const useEngineStore = create<EngineState>()((set, get) => ({
   },
 
   setResult(id, result) {
+    if (result && sameResult(get().results[id], result)) return;
     const results = { ...get().results };
     if (result) results[id] = result;
     else delete results[id];
@@ -198,7 +236,7 @@ export const useEngineStore = create<EngineState>()((set, get) => ({
   },
 
   forgetNodes() {
-    set({ status: {}, results: {}, cancelled: {}, runningSince: {}, runningSeen: {} });
+    set({ status: {}, results: {}, cancelled: {}, runningSince: {}, runningSeen: {}, keys: {} });
   },
 
   reset() {

@@ -18,7 +18,7 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'r
 import { BmError } from '@shared/bitsmixer/client/errors';
 import type { BmErrorInfo, BmRequest } from '@shared/bitsmixer/client/types';
 import { runtime } from '@/bitsmixer/engine/runtime';
-import { useEngineStore } from '@/bitsmixer/stores/engine-store';
+import { useEngineStore, useValueKey } from '@/bitsmixer/stores/engine-store';
 import { MAX_OFFSET, planWindows, ShownWindows, WINDOW_BYTES, type HexView } from './hex-windows';
 
 /** A visible window outranks a strip (1) and what's around it (4.4: what's on screen first) */
@@ -82,8 +82,9 @@ export function useHexWindows(sourceNode: string | null, view: HexView): HexWind
 
   // A new value (another source, or an edit the engine has synced): forget what was read, but
   // keep what was drawn of the same source as a stale layer until the new windows replace it. A
-  // strip asked again for the same value (its size) changes nothing here
-  const synced = useEngineStore(s => s.synced);
+  // strip asked again for the same value (its size) changes nothing here. A new value is a new
+  // key of the source node (task 125 fix 2): an edit elsewhere keeps the windows
+  const valueKey = useValueKey(sourceNode);
   useEffect(() => {
     const same = sourceNode !== null && lastSource.current === sourceNode;
     lastSource.current = sourceNode;
@@ -105,7 +106,7 @@ export function useHexWindows(sourceNode: string | null, view: HexView): HexWind
     setError(null);
     setEpoch(e => e + 1);
     bump();
-  }, [sourceNode, synced]);
+  }, [sourceNode, valueKey]);
 
   // What the source's strip knows: its size, or how far its prefix goes, and its error
   useEffect(() => {

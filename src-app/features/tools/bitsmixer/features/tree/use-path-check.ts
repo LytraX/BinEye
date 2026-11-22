@@ -8,7 +8,7 @@
 import { useEffect, useState } from 'react';
 import { BmError } from '@shared/bitsmixer/client/errors';
 import { runtime } from '@/bitsmixer/engine/runtime';
-import { useEngineStore } from '@/bitsmixer/stores/engine-store';
+import { useValueKey } from '@/bitsmixer/stores/engine-store';
 import { checkNodeId, usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
 
 export type PathCheck =
@@ -27,12 +27,16 @@ export function usePathCheck(tree: string, pin: string | null): PathCheck {
   const draft = usePinDrafts(s =>
     pin && s.drafts[tree]?.pin === pin ? s.drafts[tree].text : null
   );
-  const synced = useEngineStore(s => s.synced);
+  // Asked again when the check's own value key changes (task 125 fix 2): the sync that brings the
+  // draft, or an edit upstream; an edit elsewhere on the sheet changes nothing here
+  const checkKey = useValueKey(draft === null ? null : checkNodeId(tree));
   const [check, setCheck] = useState<PathCheck>({ state: 'idle' });
+  /** Bumped to ask again after the engine restarted (no sync comes for an unchanged key) */
+  const [retry, setRetry] = useState(0);
 
   useEffect(() => {
     if (draft === null) {
-      setCheck({ state: 'idle' });
+      setCheck(c => (c.state === 'idle' ? c : { state: 'idle' }));
       return;
     }
     setCheck(c =>
@@ -50,6 +54,12 @@ export function usePathCheck(tree: string, pin: string | null): PathCheck {
         },
         (e: unknown) => {
           if (gone || usePinDrafts.getState().drafts[tree]?.text !== draft) return;
+          if (e instanceof BmError && e.code === 'engine-gone') {
+            setTimeout(() => {
+              if (!gone) setRetry(n => n + 1);
+            }, 100);
+            return;
+          }
           // Not checked yet (the sync with this draft hasn't come): the next sync asks again
           if (!(e instanceof BmError) || e.code !== 'op-error' || !e.key) return;
           const values = e.values ?? {};
@@ -66,7 +76,7 @@ export function usePathCheck(tree: string, pin: string | null): PathCheck {
     return () => {
       gone = true;
     };
-  }, [tree, draft, synced]);
+  }, [tree, draft, checkKey, retry]);
 
   return check;
 }
