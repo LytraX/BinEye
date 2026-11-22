@@ -571,6 +571,19 @@ def same(a, b):
         return list(a) == list(b) and all(same(a[k], b[k]) for k in a)
     if isinstance(a, list) and isinstance(b, list):
         return len(a) == len(b) and all(same(x, y) for x, y in zip(a, b))
+    if hasattr(a, "isoformat") and isinstance(b, str):
+        a, b = b, a
+    if isinstance(a, str) and hasattr(b, "isoformat"):
+        # A date or time as Format JSON writes it (TOML's text: a space or a lower t, a z, a
+        # fraction of any length), read as tomllib's type to compare
+        t = a
+        if len(t) > 10 and t[10] in " t":
+            t = t[:10] + "T" + t[11:]
+        t = t.replace("z", "Z")
+        try:
+            return type(b).fromisoformat(t) == b
+        except ValueError:
+            return False
     if hasattr(a, "isoformat") or hasattr(b, "isoformat"):
         return str(a) == str(b)
     return a == b and type(a) is type(b) or (isinstance(a, (int, float)) and
@@ -741,7 +754,7 @@ def check_report(path):
             if d["json"] is None:
                 continue  # a number JSON can't hold: the runner compares the refusals
             want = json.loads(d["json"])
-            if not same(toml_grouped(want), plain(got)):
+            if not same(toml_grouped(want), got):
                 print(f"{d['file']}: tomllib reads {plain(got)!r}, Format JSON gave {want!r}")
                 problems += 1
     print(f"convert-oracle --report: {checked} TOML texts read by tomllib, {problems} different")
