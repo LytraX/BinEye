@@ -3,11 +3,12 @@ import { join } from 'node:path';
 import { FORMAT } from '@shared/bitsmixer/record/record';
 import { projectGraph } from '@/bitsmixer/engine/graph-glue';
 import { specOf } from '@/bitsmixer/engine/ops';
-import { queryShown } from './query-field';
+import { isDefaultText, queryShown, resetQuery } from './query-field';
 import { recordSources, matchKey } from '@/bitsmixer/stores/highlight';
 import type { BmSheet } from '@/bitsmixer/stores/types';
 import { countOf } from './use-query-count';
 import { queryTarget, treeSource } from './add-query';
+import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 
 /** An Input, Parse JSON, a Query of its record, a Query of that one's, a Tree view on the last */
 function sheet(): BmSheet {
@@ -131,5 +132,25 @@ describe("Query's default expression follows the format (task 125 fix 1)", () =>
     expect(words('pathXPathRoot')).toBe(
       '`/` at 1 is XPath’s root; JSONPath’s is `$` (this tree is JSON, YAML or TOML)'
     );
+  });
+});
+
+describe("Query's way back to the default (task 127)", () => {
+  it('an empty field, or white space only, is the default and never checked', () => {
+    expect(isDefaultText('')).toBe(true);
+    expect(isDefaultText('  	')).toBe(true);
+    expect(isDefaultText('$')).toBe(false);
+    expect(isDefaultText(' $.a ')).toBe(false);
+  });
+
+  it("the reset makes the parameter '' (the record's root, by its format)", () => {
+    const st = useSheetStore.getState();
+    const id = st.addNode({ kind: 'op', op: 'parse.record.query' }, { x: 0, y: 0 });
+    st.setParam(id, 'expression', '$.a.b');
+    resetQuery(id);
+    const n = useSheetStore.getState().nodes.find(x => x.id === id);
+    expect(n?.kind === 'op' && n.params.expression).toBe('');
+    expect(queryShown('', FORMAT.json)).toBe('$');
+    useSheetStore.getState().removeNode(id);
   });
 });

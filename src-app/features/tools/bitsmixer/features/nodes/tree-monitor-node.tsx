@@ -694,6 +694,19 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
               …
             </span>
           )}
+          {/* Writing a query is easy to find (task 127): a new Query node on this record */}
+          {trailer && empty === null && (
+            <button
+              type="button"
+              className={styles.monitorBarAction}
+              data-bm-tree-query
+              onMouseDown={e => e.stopPropagation()}
+              onClick={() => addQuery(canvas, node.id, '', { fresh: true })}
+            >
+              {t('tools.bitsmixer.nodes.tree.queryAction')}
+              <HoverHint hint={() => t('tools.bitsmixer.nodes.tree.queryActionHint')} />
+            </button>
+          )}
         </div>
         {empty !== null || !tree.root ? (
           <div className={styles.monitorEmpty} style={{ height: viewHeight }}>

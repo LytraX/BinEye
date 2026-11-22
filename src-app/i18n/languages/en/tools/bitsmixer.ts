@@ -79,6 +79,8 @@ export default {
       turnOnSelected: 'Turn on the {{count}} selected',
       repeat: 'Repeat…',
       repeatSelected: 'Repeat the {{count}} selected…',
+      // A Query node's (task 127): back to the record's root
+      resetQuery: 'Reset expression',
     },
     unknownOp: 'This version of BinEye doesn’t know {{op}}',
     file: {
@@ -226,6 +228,10 @@ export default {
       viewOnly: 'A view of the tree wired into it: pins give its values out, nothing changes it',
       items_one: '{{count}} item',
       items_other: '{{count}} items',
+      // The bar's action (task 127)
+      queryAction: 'Query…',
+      queryActionHint:
+        'A new Query node on this tree, its expression the root: type a JSONPath (an XPath on XML) to find values',
       noInput: 'Wire a tree into it: a parser’s output, such as Parse JSON’s',
       pickerNote: 'Wire it after a parser',
       // The picker's hover: the parsers there are, named from the ops (it grows as parsers come)

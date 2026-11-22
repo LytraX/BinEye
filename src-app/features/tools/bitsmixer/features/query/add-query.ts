@@ -4,6 +4,9 @@
  * selected. When the sheet's frontmost node besides the Tree view (the one last clicked or dragged
  * before it: BitsMixer has no selection of its own) is a Query already wired from that record, it
  * gets the expression instead.
+ *
+ * *Query…* in the Tree view's bar (task 127) always makes a new one (`fresh`), on the default
+ * expression: the root of the record, its field focused.
  */
 import type { NodeCanvasEngine } from '@features/node-canvas/engine/node-canvas-engine';
 import type { PortRef } from '@features/node-canvas/graph/edges';
@@ -44,12 +47,13 @@ export function queryTarget(
 export function addQuery(
   engine: Pick<NodeCanvasEngine, 'getNodeRect' | 'getContainerRect' | 'getViewport'> | null,
   tree: string,
-  expression: string
+  expression: string,
+  opts: { fresh?: boolean } = {}
 ): string | null {
   const store = useSheetStore.getState();
   const from = treeSource(store, tree);
   if (!from) return null;
-  let id = queryTarget(store, tree);
+  let id = opts.fresh ? null : queryTarget(store, tree);
   if (!id) {
     const rectOf = (nid: string) => {
       const n = useSheetStore.getState().nodes.find(x => x.id === nid);

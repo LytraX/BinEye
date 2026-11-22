@@ -453,6 +453,31 @@
   }
 }
 
+// An action in a monitor's bar (the Tree view's Query…, task 127): a record action, smaller, at
+// the bar's end
+.monitorBarAction {
+  position: relative;
+  appearance: none;
+  flex: none;
+  margin-inline-start: auto;
+  border: 1px solid var(--joy-palette-neutral-700);
+  border-radius: var(--joy-radius-sm);
+  background: transparent;
+  color: var(--joy-palette-neutral-300);
+  font: inherit;
+  font-size: 0.7rem;
+  line-height: 1;
+  padding: 0 8px;
+  height: 20px;
+  cursor: pointer;
+  white-space: nowrap;
+
+  &:hover {
+    background-color: var(--joy-palette-neutral-plainHoverBg);
+    color: var(--joy-palette-text-primary);
+  }
+}
+
 // The corner handle: two short strokes, as a window's grip
 .resize {
   position: absolute;

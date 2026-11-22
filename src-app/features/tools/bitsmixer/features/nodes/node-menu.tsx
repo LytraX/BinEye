@@ -7,6 +7,8 @@
  *   nothing until its *Repeat* or *Apply* (fix 1); greyed with the reason when the op can't repeat.
  *   On a selection, the draft goes to the nodes that can repeat, and a quiet notice counts the
  *   others. No shortcut: the popover's choices need it open anyway.
+ * - *Reset expression* on a Query node (task 127): back to its default, the root of the record
+ *   wired in; greyed while it's there.
  */
 import { useTranslation } from 'react-i18next';
 import { ContextMenu } from '@ui/menu';
@@ -14,6 +16,8 @@ import { bypassReason, repeatReason, specOf } from '@/bitsmixer/engine/ops';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { bypassToggle, canBypass } from '@/bitsmixer/stores/bypass';
 import { canRepeat, repeatApply } from '@/bitsmixer/stores/repeat';
+import { QUERY_OP } from '@/bitsmixer/features/query/use-query-count';
+import { resetQuery } from '@/bitsmixer/features/query/query-field';
 import { BYPASS_KEYS, toggleBypassOf } from './bypass-toggle';
 
 export interface NodeMenuAt {
@@ -128,6 +132,19 @@ export function NodeMenu({
           onRepeat?.(repeat.ids, repeat.skipped);
         }}
       />
+      {node.op === QUERY_OP && !many && (
+        <>
+          <ContextMenu.Divider />
+          <ContextMenu.Item
+            label={t('tools.bitsmixer.nodes.menu.resetQuery')}
+            disabled={(node.params.expression ?? '') === ''}
+            onAction={() => {
+              resetQuery(nodeId);
+              onClose();
+            }}
+          />
+        </>
+      )}
     </ContextMenu>
   );
 }

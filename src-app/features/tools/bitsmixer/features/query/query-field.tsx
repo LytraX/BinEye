@@ -13,6 +13,10 @@
  *   (`query-completion.ts`), in the app's crafted menu above the canvas.
  * - **Keys:** Enter confirms and leaves the field, Escape puts the last valid text back. The sheet's
  *   keys never see what's typed.
+ * - **Back to the default** (task 127): an empty field (white space only, too) is the default, the
+ *   root of the record wired in, never refused: it becomes the parameter `''` as a valid text does,
+ *   and the field shows the root again once it's left. The node's menu has the same as *Reset
+ *   expression* (`resetQuery`).
  */
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -65,6 +69,16 @@ export function countText(t: (k: string, o?: Record<string, unknown>) => string,
 /** What the field shows for the parameter: its default ('') is the format's root */
 export function queryShown(param: string, format: number): string {
   return param === '' ? queryRoot(format) : param;
+}
+
+/** A text that means the default: empty, or white space only (task 127) */
+export function isDefaultText(text: string): boolean {
+  return text.trim() === '';
+}
+
+/** Puts a Query node back on its default, the root of the record wired in (task 127) */
+export function resetQuery(nodeId: string): void {
+  useSheetStore.getState().setParam(nodeId, PARAM, '');
 }
 
 /** The root of a record, in its format's query language: XPath's `/` on XML, JSONPath's `$` */
@@ -121,10 +135,19 @@ export function QueryField({ nodeId, value: param, wiredText, active }: QueryFie
     const d = usePinDrafts.getState();
     // On an XML tree the expression is XPath (task 125), checked as one
     const language = format === FORMAT.xml ? 'xpath' : 'jsonpath';
-    if (text !== value && !wired) d.setDraft(nodeId, { pin: PARAM, text, language });
-    else if (d.drafts[nodeId]) d.setDraft(nodeId, null);
+    // An empty text is the default, never checked (task 127)
+    if (text !== value && !wired && !isDefaultText(text)) {
+      d.setDraft(nodeId, { pin: PARAM, text, language });
+    } else if (d.drafts[nodeId]) d.setDraft(nodeId, null);
   }, [text, value, nodeId, wired, format]);
   useEffect(() => () => usePinDrafts.getState().setDraft(nodeId, null), [nodeId]);
+
+  // An empty field is the default (task 127): the parameter '' a moment after the last key
+  useEffect(() => {
+    if (wired || !isDefaultText(text) || param === '') return;
+    const timer = setTimeout(() => resetQuery(nodeId), COMMIT_MS);
+    return () => clearTimeout(timer);
+  }, [text, param, nodeId, wired]);
 
   // A valid text becomes the parameter a moment after the last key
   useEffect(() => {
@@ -152,7 +175,8 @@ export function QueryField({ nodeId, value: param, wiredText, active }: QueryFie
     return () => cancelAnimationFrame(frame);
   }, [request]);
 
-  const invalid = check.state === 'invalid' && check.text === text && text !== value;
+  const invalid =
+    check.state === 'invalid' && check.text === text && text !== value && !isDefaultText(text);
   const at = invalid ? Math.max(0, check.position - 1) : -1;
   const message = invalid ? errorText({ key: check.key, values: check.values }) : null;
 
@@ -256,12 +280,17 @@ export function QueryField({ nodeId, value: param, wiredText, active }: QueryFie
             aria-invalid={invalid}
             aria-autocomplete="list"
             aria-expanded={completion.open}
-            placeholder="$"
+            placeholder={queryRoot(format)}
             data-bm-query-input={nodeId}
             onMouseDown={e => e.stopPropagation()}
             onFocus={() => setFocused(true)}
             onBlur={() => {
               setFocused(false);
+              // An empty field is the default, at once, and shows it (task 127)
+              if (isDefaultText(text) && !wired) {
+                if (param !== '') resetQuery(nodeId);
+                setText(queryRoot(format));
+              }
               completion.close();
               // A refused text stays, red, until it's fixed or Escape puts the value back
             }}
@@ -279,7 +308,9 @@ export function QueryField({ nodeId, value: param, wiredText, active }: QueryFie
                 inputRef.current?.blur();
               } else if (e.key === 'Enter') {
                 e.preventDefault();
-                if (check.state === 'valid' && check.text === text && text !== value) {
+                if (isDefaultText(text)) {
+                  if (param !== '') resetQuery(nodeId);
+                } else if (check.state === 'valid' && check.text === text && text !== value) {
                   useSheetStore.getState().setParam(nodeId, PARAM, text);
                 }
                 inputRef.current?.blur();

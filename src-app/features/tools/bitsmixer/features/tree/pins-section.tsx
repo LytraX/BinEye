@@ -16,6 +16,7 @@ import {
   LuCopy,
   LuLayers,
   LuLoaderCircle,
+  LuPencil,
   LuSearchX,
   LuTriangleAlert,
   LuX,
@@ -88,7 +89,10 @@ function StatusGlyph({ status }: { status: PinStatus }) {
   );
 }
 
-/** The path, edited in place; red with its bad character marked while the engine refuses it */
+/**
+ * The path, edited in place; red with its bad character marked while the engine refuses it. A
+ * small pencil on hover says it's editable (task 127); a click anywhere on the path edits it
+ */
 function PathField({ tree, pin, xml }: { tree: string; pin: TreePin; xml?: boolean }) {
   const { t } = useTranslation();
   const draft = usePinDrafts(s => (s.drafts[tree]?.pin === pin.id ? s.drafts[tree].text : null));
@@ -166,6 +170,7 @@ function PathField({ tree, pin, xml }: { tree: string; pin: TreePin; xml?: boole
           )}
         </span>
       )}
+      {!editing && <LuPencil className={styles.pathPencil} aria-hidden data-bm-pin-pencil />}
       {invalid && <HoverHint hint={hint} />}
       {!invalid && !editing && (
         <HoverHint hint={() => t('tools.bitsmixer.nodes.tree.pins.pathHint')} />

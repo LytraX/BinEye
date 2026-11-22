@@ -135,9 +135,26 @@
 }
 
 .pathText {
+  flex: 1 1 auto;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: pre;
+}
+
+// The path is editable (task 127): a small pencil at its end, on hover only
+.pathPencil {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  margin-inline-start: 4px;
+  color: var(--joy-palette-neutral-400);
+  opacity: 0;
+  transition: opacity 0.12s;
+
+  .path:hover & {
+    opacity: 1;
+  }
 }
 
 // The character the engine's parser stopped at
