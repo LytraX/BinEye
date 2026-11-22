@@ -229,6 +229,14 @@
   line-height: 14px;
 }
 
+// HTML's marks (task 129): implied, moved, copy, SVG, MathML; after the row's words, quieter
+.mark {
+  margin-left: 6px;
+  border-style: dashed;
+  font-style: italic;
+  color: var(--joy-palette-neutral-500);
+}
+
 // The row's pin button: on hover and on the selected row (Pins)
 .pin {
   flex: none;

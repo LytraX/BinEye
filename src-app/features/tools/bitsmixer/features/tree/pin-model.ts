@@ -54,6 +54,8 @@ export function pinStatus(
   if (name.startsWith('path')) return { state: 'syntax', error: e };
   // XPath's (task 125): its own words; a type it can't give is a wrong kind
   if (name.startsWith('xpath') && name !== 'xpathWrongKind') return { state: 'syntax', error: e };
+  // CSS's (task 129): a Query's selector on HTML
+  if (name.startsWith('css')) return { state: 'syntax', error: e };
   return { state: 'wrongKind', error: e };
 }
 

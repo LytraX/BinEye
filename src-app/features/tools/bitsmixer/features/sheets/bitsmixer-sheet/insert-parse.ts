@@ -15,6 +15,10 @@
  * like (XML_NAMES), else text that starts with `<?xml`, a comment, the doctype or a tag, or UTF-16
  * with a BOM and a `<`.
  *
+ * **HTML** (task 129): a name ending in `.html` or `.htm` (`.xhtml` stays XML), else text that
+ * starts, after white space and a BOM, with `<!doctype html` or `<html`, ignoring case. Checked
+ * before XML's look at the first bytes, which a page would also pass.
+ *
  * **JSON's dialect** (task 127), by the name alone: `.json5` is JSON5; `.jsonc`, `tsconfig*.json`,
  * `jsconfig.json`, `settings.json` and a `.json` in a `.vscode` folder are JSONC; else JSON.
  */
@@ -32,6 +36,7 @@ export const PARSE_JSON = 'parse.json.parse';
 export const PARSE_YAML = 'parse.yaml.parse';
 export const PARSE_TOML = 'parse.toml.parse';
 export const PARSE_XML = 'parse.xml.parse';
+export const PARSE_HTML = 'parse.html.parse';
 
 /** The names XML files go by (task 125): XML itself and the formats built on it */
 const XML_NAMES =
@@ -48,6 +53,7 @@ export function parserForName(name: string | null | undefined): string | null {
   if (n.endsWith('.yaml') || n.endsWith('.yml')) return PARSE_YAML;
   if (n.endsWith('.toml')) return PARSE_TOML;
   if (n.endsWith('.json') || n.endsWith('.json5') || n.endsWith('.jsonc')) return PARSE_JSON;
+  if (n.endsWith('.html') || n.endsWith('.htm')) return PARSE_HTML;
   if (XML_NAMES.test(n)) return PARSE_XML;
   return null;
 }
@@ -84,6 +90,8 @@ export function parserForText(head: Uint8Array): string {
     return PARSE_XML;
   let text = new TextDecoder('utf-8', { fatal: false }).decode(head.subarray(0, SNIFF_BYTES));
   if (text.startsWith('﻿')) text = text.slice(1);
+  // An HTML page (task 129): its doctype or its html element first
+  if (/^\s*<(!doctype\s+html[\s>]|html[\s>])/i.test(text)) return PARSE_HTML;
   // `<?xml`, or a tag (a name, a comment, the doctype) as the first thing
   if (/^\s*<(\?xml[\s?]|!--|!DOCTYPE[\s>]|[A-Za-z_:\u00C0-\uFFFD])/.test(text)) return PARSE_XML;
   const lines = text.split(/\r?\n/).map(l => l.trim());

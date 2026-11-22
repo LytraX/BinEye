@@ -152,8 +152,8 @@ export function useOpenTree(record: RecordView, hideSpace = false, showComments 
     if (waiting.length) record.want(waiting, []);
   }, [record, record.version, record.epoch, record.stale, root]);
 
-  // XML's white space between elements: hidden (or shown again) in each open node
-  const xml = record.trailer?.format === FORMAT.xml;
+  // XML's white space between elements: hidden (or shown again) in each open node; HTML's too
+  const xml = record.trailer?.format === FORMAT.xml || record.trailer?.format === FORMAT.html;
   useEffect(() => {
     if (!root || !xml) return;
     const paths: number[][] = [[]];

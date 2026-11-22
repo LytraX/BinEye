@@ -21,7 +21,18 @@ import {
   type RecordItem,
 } from '@shared/bitsmixer/record/record';
 
-export type RowQueryKind = 'value' | 'like' | 'likeAll' | 'where' | 'whereBelow' | 'named';
+export type RowQueryKind =
+  | 'value'
+  | 'like'
+  | 'likeAll'
+  | 'where'
+  | 'whereBelow'
+  | 'named'
+  // HTML's CSS selectors (task 129)
+  | 'cssValue'
+  | 'cssLike'
+  | 'cssWhere'
+  | 'cssNamed';
 
 export interface RowQuery {
   kind: RowQueryKind;

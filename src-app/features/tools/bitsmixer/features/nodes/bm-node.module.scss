@@ -202,6 +202,76 @@
   white-space: nowrap;
 }
 
+// Parse HTML's parse errors (task 129): a quiet note, its list on hover
+.stripNote {
+  flex: none;
+  color: var(--joy-palette-warning-300);
+  font-style: italic;
+  white-space: nowrap;
+  cursor: default;
+  border-bottom: 1px dotted currentColor;
+}
+
+.notePopper {
+  z-index: 1300;
+}
+
+.noteList {
+  display: flex;
+  flex-direction: column;
+  max-width: 420px;
+  max-height: 280px;
+  overflow-y: auto;
+  padding: 4px;
+  border-radius: 8px;
+  border: 1px solid var(--joy-palette-neutral-700);
+  background-color: var(--joy-palette-neutral-900);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+  color: var(--joy-palette-text-primary);
+  font-size: 0.75rem;
+}
+
+.noteTitle {
+  padding: 3px 8px 5px;
+  color: var(--joy-palette-text-tertiary);
+  font-size: 0.72rem;
+  white-space: normal;
+}
+
+.noteQuiet {
+  padding: 3px 8px;
+  color: var(--joy-palette-text-tertiary);
+  font-style: italic;
+}
+
+.noteEntry {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 3px 8px;
+  border: none;
+  border-radius: 5px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    background-color: var(--joy-palette-neutral-800);
+  }
+
+  code {
+    font-size: 0.74rem;
+    color: var(--joy-palette-warning-200);
+  }
+}
+
+.noteWhere {
+  color: var(--joy-palette-text-tertiary);
+  white-space: nowrap;
+}
+
 // A repeating node's value that isn't its last pass (task 123): "pass 2 of 3", at the end
 .stripPass {
   flex: none;

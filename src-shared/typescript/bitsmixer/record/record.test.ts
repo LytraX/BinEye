@@ -63,6 +63,8 @@ describe('the record layout', () => {
       dialect: 0,
       comments: 0,
       version: 1,
+      // Task 129: HTML's parse errors (none outside HTML)
+      htmlErrors: 0,
     });
     const root = decodeItem(r, 11 + 3 * ITEM_SIZE);
     expect(root).toMatchObject({ kind: 'object', offset: 0, length: 11, count: 1, first: 2 });

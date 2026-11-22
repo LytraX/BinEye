@@ -43,6 +43,8 @@ export interface RecordFacts {
   declared: string | null;
   /** JSON's dialect (DIALECT, task 127): the name says JSONC or JSON5 */
   dialect?: number;
+  /** HTML (task 129): the parse errors the parser found and repaired */
+  htmlErrors?: number;
 }
 
 /** The format's name, as the views show it (JSON's by its dialect, task 127) */
@@ -50,6 +52,7 @@ export function formatName(format: number, dialect = 0): string {
   if (format === FORMAT.yaml) return 'YAML';
   if (format === FORMAT.toml) return 'TOML';
   if (format === FORMAT.xml) return 'XML';
+  if (format === FORMAT.html) return 'HTML';
   if (dialect === DIALECT.jsonc) return 'JSONC';
   if (dialect === DIALECT.json5) return 'JSON5';
   return 'JSON';
@@ -82,6 +85,7 @@ export function recordFactsOf(tail: Uint8Array, total: number, query: boolean): 
     total,
     declared: t.declared,
     dialect: t.dialect,
+    htmlErrors: t.format === FORMAT.html ? t.htmlErrors : undefined,
   };
 }
 

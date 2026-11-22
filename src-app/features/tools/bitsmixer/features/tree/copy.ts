@@ -15,6 +15,7 @@
 import { BmError } from '@shared/bitsmixer/client/errors';
 import {
   FORMAT,
+  isMarkup,
   sourceText,
   textOf,
   unescapeJson,
@@ -26,7 +27,7 @@ import { copyNodeId, usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
 /** The most a copy reads from the engine (the text monitor's) */
 export const COPY_MAX = 16 * 1024 * 1024;
 
-export type CopyWhat = 'value' | 'json' | 'key' | 'path';
+export type CopyWhat = 'value' | 'json' | 'key' | 'path' | 'css';
 
 const utf8 = new TextDecoder();
 
@@ -43,8 +44,8 @@ export function valueText(json: Uint8Array): string {
 export function itemValueText(item: RecordItem, bytes: Uint8Array): string {
   if (item.format === FORMAT.json) return valueText(bytes);
   // XML (task 125): a node's text (an attribute's value, a text's characters, a comment's), an
-  // element as written
-  if (item.format === FORMAT.xml) {
+  // element as written; HTML's the same (task 129)
+  if (isMarkup(item.format)) {
     return ['attribute', 'text', 'cdata', 'comment', 'pi', 'string', 'number'].includes(item.kind)
       ? textOf(item, bytes, true)
       : sourceText(item, bytes);

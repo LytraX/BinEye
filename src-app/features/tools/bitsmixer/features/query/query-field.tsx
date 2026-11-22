@@ -32,6 +32,7 @@ import { usePathCheck } from '@/bitsmixer/features/tree/use-path-check';
 import { usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { QueryExamples } from './query-examples';
+import { htmlIsXPath } from './css-completion';
 import { QueryCompletion, useCompletion } from './query-completion';
 import { useQueryCount, type QueryCount } from './use-query-count';
 import { useQueryMatches } from './use-query-matches';
@@ -83,7 +84,7 @@ export function resetQuery(nodeId: string): void {
 
 /** The root of a record, in its format's query language: XPath's `/` on XML, JSONPath's `$` */
 export function queryRoot(format: number): string {
-  return format === FORMAT.xml ? '/' : '$';
+  return format === FORMAT.xml || format === FORMAT.html ? '/' : '$';
 }
 
 export interface QueryFieldProps {
@@ -133,8 +134,16 @@ export function QueryField({ nodeId, value: param, wiredText, active }: QueryFie
   // The draft: checked by the engine while it differs from the value
   useEffect(() => {
     const d = usePinDrafts.getState();
-    // On an XML tree the expression is XPath (task 125), checked as one
-    const language = format === FORMAT.xml ? 'xpath' : 'jsonpath';
+    // On an XML tree the expression is XPath (task 125), checked as one; on HTML a CSS selector,
+    // or an XPath when it starts with `/`, `(` or a call (task 129)
+    const language =
+      format === FORMAT.xml
+        ? 'xpath'
+        : format === FORMAT.html
+          ? htmlIsXPath(text)
+            ? 'xpath'
+            : 'css'
+          : 'jsonpath';
     // An empty text is the default, never checked (task 127)
     if (text !== value && !wired && !isDefaultText(text)) {
       d.setDraft(nodeId, { pin: PARAM, text, language });
@@ -193,7 +202,8 @@ export function QueryField({ nodeId, value: param, wiredText, active }: QueryFie
     text,
     input: inputRef,
     enabled: focused && !wired,
-    xml: format === FORMAT.xml,
+    xml: format === FORMAT.xml || format === FORMAT.html,
+    css: format === FORMAT.html && !htmlIsXPath(text),
   });
 
   const setFromOutside = (next: string, caret?: number) => {

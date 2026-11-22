@@ -18,7 +18,13 @@ import { MONITOR_IN } from './types';
 /** The ops whose output record shares its input record's offsets (a query's matches) */
 const SHARING_OPS = new Set(['parse.record.query']);
 /** The parsers: a record starts with the bytes they read (task 124: YAML's and TOML's too) */
-const PARSERS = new Set(['parse.json.parse', 'parse.yaml.parse', 'parse.toml.parse']);
+const PARSERS = new Set([
+  'parse.json.parse',
+  'parse.yaml.parse',
+  'parse.toml.parse',
+  // HTML's offsets are its input's too (task 129)
+  'parse.html.parse',
+]);
 
 /**
  * The engine nodes whose values a record's offsets are in (task 120 part 5, task 121): the

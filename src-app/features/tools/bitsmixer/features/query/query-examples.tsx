@@ -51,7 +51,16 @@ export const XML_EXAMPLES: readonly { expression: string; key: string }[] = [
   { expression: "//*[local-name()='path']", key: 'xmlLocalName' },
 ];
 
-/** The examples for a record's format (FORMAT): JSON's, YAML's, TOML's or XML's */
+/** HTML's are CSS selectors, and one XPath (task 129): a shop page's shape */
+export const HTML_EXAMPLES: readonly { expression: string; key: string }[] = [
+  { expression: 'a[href^="https:"]', key: 'htmlLinks' },
+  { expression: 'table > tbody > tr:nth-child(2n)', key: 'htmlRows' },
+  { expression: 'article:has(img)', key: 'htmlHas' },
+  { expression: 'li.item:not(.first)', key: 'htmlNot' },
+  { expression: 'count(//a)', key: 'htmlXPath' },
+];
+
+/** The examples for a record's format (FORMAT): JSON's, YAML's, TOML's, XML's or HTML's */
 export function examplesFor(format: number): readonly { expression: string; key: string }[] {
   return format === FORMAT.yaml
     ? YAML_EXAMPLES
@@ -59,7 +68,9 @@ export function examplesFor(format: number): readonly { expression: string; key:
       ? TOML_EXAMPLES
       : format === FORMAT.xml
         ? XML_EXAMPLES
-        : QUERY_EXAMPLES;
+        : format === FORMAT.html
+          ? HTML_EXAMPLES
+          : QUERY_EXAMPLES;
 }
 
 export function QueryExamples({

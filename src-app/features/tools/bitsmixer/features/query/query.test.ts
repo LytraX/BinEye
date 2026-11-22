@@ -127,7 +127,7 @@ describe("Query's default expression follows the format (task 125 fix 1)", () =>
     ) as { errors: Record<string, string> };
     const words = (key: string) => texts.errors[key].replace('{{position}}', '1');
     expect(words('xpathJsonPathRoot')).toBe(
-      '`$` at 1 is JSONPath’s root; XPath’s is `/` (this tree is XML)'
+      '`$` at 1 is JSONPath’s root; XPath’s is `/` (this tree is XML or HTML)'
     );
     expect(words('pathXPathRoot')).toBe(
       '`/` at 1 is XPath’s root; JSONPath’s is `$` (this tree is JSON, YAML or TOML)'

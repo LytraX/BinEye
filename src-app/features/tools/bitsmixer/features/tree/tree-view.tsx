@@ -19,8 +19,10 @@ import {
   dateKind,
   FLAG,
   FORMAT,
+  HTML_STYLE,
   isComplexKey,
   isContainer,
+  isMarkup,
   keyRange,
   keyTextOf,
   sourceText,
@@ -30,6 +32,7 @@ import {
   type RecordItem,
 } from '@shared/bitsmixer/record/record';
 import { xmlItemText } from '@shared/bitsmixer/record/xml-text';
+import { htmlKeyText, htmlNamespace } from '@shared/bitsmixer/record/html-text';
 import { rowAt, rowOf, type OpenNode, type TreeRow } from './tree-rows';
 import type { RecordView } from './use-record';
 import { PIN_DRAG } from './pin-drag';
@@ -164,16 +167,27 @@ export function xmlLeafText(item: RecordItem, bytes: Uint8Array | undefined): st
   return oneLine(text.trim()) + (whole ? '' : '…');
 }
 
+/**
+ * An HTML element's text beside its tag (task 129): its only child's, when that's a text where the
+ * element's bytes are (a text the parser moved elsewhere, foster-parented out of a table, isn't
+ * the element's); null until that child is read
+ */
+function htmlChildText(item: RecordItem, record: RecordView): string | null {
+  if (item.kind !== 'element' || item.count - item.attrs !== 1) return null;
+  const child = record.item(item.first + item.attrs);
+  if (!child || child.kind !== 'text' || child.style & HTML_STYLE.moved) return null;
+  const n = Math.min(child.length, VALUE_READ);
+  const b = record.bytes(child.offset, n);
+  if (!b) return null;
+  return oneLine(textOf(child, b, n === child.length).trim()) + (n < child.length ? '…' : '');
+}
+
 /** The byte ranges a row needs: its name, a scalar's start, an alias's name, a tag's words */
 export function rangesOf(item: RecordItem): { offset: number; length: number }[] {
   const out: { offset: number; length: number }[] = [];
   const key = keyRange(item);
   if (key) out.push({ offset: key.offset, length: Math.min(key.length, KEY_READ) });
-  if (
-    item.format === FORMAT.xml &&
-    item.kind !== 'document' &&
-    (item.flags & FLAG.synthetic) === 0
-  ) {
+  if (isMarkup(item.format) && item.kind !== 'document' && (item.flags & FLAG.synthetic) === 0) {
     out.push({ offset: item.offset, length: Math.min(item.length, VALUE_READ) });
     return out;
   }
@@ -191,6 +205,10 @@ export function rangesOf(item: RecordItem): { offset: number; length: number }[]
 
 /** A member's name from its bytes (cut at KEY_READ), read by its format and style */
 export function keyOf(item: RecordItem, record: RecordView): string | null {
+  // HTML's implied element (task 129): its name has no bytes
+  if (item.format === FORMAT.html && item.kind === 'element' && item.style & HTML_STYLE.implied) {
+    return htmlKeyText('element', item.style, '');
+  }
   const key = keyRange(item);
   if (!key) return null;
   const n = Math.min(key.length, KEY_READ);
@@ -550,7 +568,7 @@ function RowContent({
   if (!item) {
     return <span className={styles.loading}>{t('tools.bitsmixer.nodes.tree.row')}</span>;
   }
-  if (item.format === FORMAT.xml) {
+  if (isMarkup(item.format)) {
     return <XmlRowContent row={row} item={item} record={record} onToggle={onToggle} />;
   }
   const container = isContainer(item);
@@ -688,8 +706,11 @@ function XmlRowContent({
     item.kind === 'document' || synthetic
       ? undefined
       : record.bytes(item.offset, Math.min(item.length, VALUE_READ));
-  const preview = xmlPreviewOf(item, bytes);
-  const leaf = xmlLeafText(item, bytes);
+  const html = item.format === FORMAT.html;
+  const implied = html && item.kind === 'element' && (item.style & HTML_STYLE.implied) !== 0;
+  const preview = implied ? `<${keyOf(item, record) ?? ''}>` : xmlPreviewOf(item, bytes);
+  const leaf = html ? htmlChildText(item, record) : xmlLeafText(item, bytes);
+  const foreign = html && item.kind === 'element' ? htmlNamespace(item.style) : 0;
   const quiet = item.kind === 'comment' || item.kind === 'pi' || item.kind === 'doctype';
   const name = item.kind === 'attribute' ? keyOf(item, record) : null;
   return (
@@ -770,8 +791,61 @@ function XmlRowContent({
             {preview ?? '…'}
             {leaf !== null && <span className={styles.string}> {leaf}</span>}
           </span>
+          {html && <HtmlMarks item={item} foreign={foreign} />}
         </>
       )}
+    </>
+  );
+}
+
+/**
+ * An HTML row's marks (task 129): an implied element, a moved node, a copy the parser made, an
+ * element in SVG or MathML; quiet chips with their hover
+ */
+function HtmlMarks({ item, foreign }: { item: RecordItem; foreign: number }) {
+  const { t } = useTranslation();
+  const marks: { key: string; label: string; hint: string }[] = [];
+  if (item.style & HTML_STYLE.implied) {
+    marks.push({
+      key: 'implied',
+      label: t('tools.bitsmixer.nodes.tree.html.implied'),
+      hint: t('tools.bitsmixer.nodes.tree.html.impliedHint'),
+    });
+  }
+  if (item.style & HTML_STYLE.moved) {
+    marks.push({
+      key: 'moved',
+      label: t('tools.bitsmixer.nodes.tree.html.moved'),
+      hint: t('tools.bitsmixer.nodes.tree.html.movedHint'),
+    });
+  }
+  if (item.style & HTML_STYLE.copy) {
+    marks.push({
+      key: 'copy',
+      label: t('tools.bitsmixer.nodes.tree.html.copy'),
+      hint: t('tools.bitsmixer.nodes.tree.html.copyHint'),
+    });
+  }
+  if (foreign) {
+    const ns = t(`tools.bitsmixer.nodes.tree.html.${foreign === 1 ? 'svg' : 'math'}`);
+    marks.push({
+      key: 'ns',
+      label: ns,
+      hint: t('tools.bitsmixer.nodes.tree.html.foreign', { ns }),
+    });
+  }
+  return (
+    <>
+      {marks.map(m => (
+        <span
+          key={m.key}
+          className={cc([styles.chip, styles.mark])}
+          title={m.hint}
+          data-bm-tree-mark={m.key}
+        >
+          {m.label}
+        </span>
+      ))}
     </>
   );
 }

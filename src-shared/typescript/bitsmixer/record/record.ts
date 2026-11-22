@@ -16,10 +16,12 @@ import {
   yamlJsonNumber,
   yamlScalarText,
 } from './scalar-text';
+import { htmlItemText, htmlKeyText } from './html-text';
 import { xmlItemText } from './xml-text';
 
 export { STYLE } from './scalar-text';
 export { XML_STYLE } from './xml-text';
+export { HTML_STYLE } from './html-text';
 
 export const ITEM_SIZE = 32;
 export const TRAILER_SIZE = 64;
@@ -29,7 +31,11 @@ export const LAYOUT_VERSION_2 = 2;
 /** A record with comments: a comment table, or comment strings (task 127) */
 export const LAYOUT_VERSION_3 = 3;
 /** The trailer's format */
-export const FORMAT = { json: 1, yaml: 2, toml: 3, xml: 4 } as const;
+export const FORMAT = { json: 1, yaml: 2, toml: 3, xml: 4, html: 5 } as const;
+/** XML's kinds, read by XML's rules or HTML's (task 129) */
+export function isMarkup(format: number): boolean {
+  return format === FORMAT.xml || format === FORMAT.html;
+}
 /** JSON's dialect (task 127): the trailer's byte 40 in a JSON record */
 export const DIALECT = { json: 0, jsonc: 1, json5: 2 } as const;
 /** XML in UTF-16 (task 125): the trailer's flags; its ranges are of UTF-16 bytes */
@@ -37,6 +43,109 @@ export const TRAILER_UTF16LE = 4;
 export const TRAILER_UTF16BE = 8;
 /** Some string is a comment (a Comments output, task 127) */
 export const TRAILER_COMMENTS = 16;
+/** HTML's document mode (task 129): quirks, limited quirks */
+export const TRAILER_QUIRKS = 32;
+export const TRAILER_LIMITED_QUIRKS = 64;
+/** HTML's parse errors (task 129): 16 bytes each after the items, the first 4,096 */
+export const HTML_ERROR_SIZE = 16;
+export const MAX_HTML_ERRORS = 4096;
+
+export interface HtmlParseError {
+  /** The byte it was found at */
+  offset: number;
+  /** Its name (the HTML Standard's for the tokenizer's, ours for the tree's) */
+  code: string;
+  line: number;
+  column: number;
+}
+
+/** html_text.h's Err, in its order: an entry's code is its place here, 1 first */
+export const HTML_ERROR_NAMES: readonly string[] = [
+  '',
+  'abrupt-closing-of-empty-comment',
+  'abrupt-doctype-public-identifier',
+  'abrupt-doctype-system-identifier',
+  'absence-of-digits-in-numeric-character-reference',
+  'cdata-in-html-content',
+  'character-reference-outside-unicode-range',
+  'control-character-in-input-stream',
+  'control-character-reference',
+  'disallowed-processing-instruction-target',
+  'duplicate-attribute',
+  'end-tag-with-attributes',
+  'end-tag-with-trailing-solidus',
+  'eof-before-tag-name',
+  'eof-in-cdata',
+  'eof-in-comment',
+  'eof-in-doctype',
+  'eof-in-processing-instruction',
+  'eof-in-script-html-comment-like-text',
+  'eof-in-tag',
+  'incorrectly-closed-comment',
+  'incorrectly-opened-comment',
+  'invalid-character-sequence-after-doctype-name',
+  'invalid-first-character-of-processing-instruction-target',
+  'invalid-first-character-of-tag-name',
+  'invalid-processing-instruction-target',
+  'missing-attribute-value',
+  'missing-doctype-name',
+  'missing-doctype-public-identifier',
+  'missing-doctype-system-identifier',
+  'missing-end-tag-name',
+  'missing-quote-before-doctype-public-identifier',
+  'missing-quote-before-doctype-system-identifier',
+  'missing-semicolon-after-character-reference',
+  'missing-whitespace-after-doctype-public-keyword',
+  'missing-whitespace-after-doctype-system-keyword',
+  'missing-whitespace-before-doctype-name',
+  'missing-whitespace-between-attributes',
+  'missing-whitespace-between-doctype-public-and-system-identifiers',
+  'nested-comment',
+  'non-void-html-element-start-tag-with-trailing-solidus',
+  'noncharacter-character-reference',
+  'noncharacter-in-input-stream',
+  'null-character-reference',
+  'surrogate-character-reference',
+  'surrogate-in-input-stream',
+  'unexpected-character-after-doctype-system-identifier',
+  'unexpected-character-in-attribute-name',
+  'unexpected-character-in-unquoted-attribute-value',
+  'unexpected-equals-sign-before-attribute-name',
+  'unexpected-null-character',
+  'unexpected-solidus-in-tag',
+  'unknown-named-character-reference',
+  'missing-doctype',
+  'non-conforming-doctype',
+  'unexpected-doctype',
+  'unexpected-start-tag',
+  'unexpected-end-tag',
+  'unexpected-character',
+  'foster-parented',
+  'end-tag-with-open-elements',
+  'eof-with-open-elements',
+  'misnested-formatting-element',
+  'unexpected-in-foreign-content',
+  'xmlns-mismatch',
+];
+
+/** HTML's parse errors' table: where it starts, and how many entries it holds */
+export function htmlErrorsOffset(t: RecordTrailer): number {
+  return commentsOffset(t) + t.comments * COMMENT_SIZE;
+}
+export function htmlErrorsKept(t: RecordTrailer): number {
+  return t.format === FORMAT.html ? Math.min(t.htmlErrors, MAX_HTML_ERRORS) : 0;
+}
+
+/** A parse error's entry, from 16 bytes at `at` */
+export function decodeHtmlError(b: Uint8Array, at = 0): HtmlParseError {
+  const code = b[at + 6] | (b[at + 7] << 8);
+  return {
+    offset: u48(b, at),
+    code: HTML_ERROR_NAMES[code] ?? `error ${code}`,
+    line: u32(b, at + 8),
+    column: u32(b, at + 12),
+  };
+}
 
 /** A comment table's entry (record.h, Comment): 16 bytes, in file order, after the items */
 export const COMMENT_SIZE = 16;
@@ -160,6 +269,8 @@ export interface RecordTrailer {
   comments: number;
   /** The layout's version (1, 2, or 3 with comments) */
   version: number;
+  /** HTML (task 129): the parse errors found; the table holds the first MAX_HTML_ERRORS */
+  htmlErrors: number;
 }
 
 /** Where a record's comment table starts (the items' end) */
@@ -199,7 +310,7 @@ export function decodeTrailer(b: Uint8Array): RecordTrailer | null {
   if (b.byteLength < TRAILER_SIZE) return null;
   if (b[0] !== 0x42 || b[1] !== 0x4d || b[2] !== 0x52 || b[3] !== 0x31) return null;
   const format = b[6] | (b[7] << 8);
-  if (format < FORMAT.json || format > FORMAT.xml) return null;
+  if (format < FORMAT.json || format > FORMAT.html) return null;
   const dialect = format === FORMAT.json ? b[40] : DIALECT.json;
   if (dialect > DIALECT.json5) return null;
   // Each format's layout: JSON and JSONC 1, JSON5, YAML, TOML and XML 2; 3 with comments (task
@@ -209,7 +320,7 @@ export function decodeTrailer(b: Uint8Array): RecordTrailer | null {
     format === FORMAT.json && dialect !== DIALECT.json5 ? LAYOUT_VERSION : LAYOUT_VERSION_2;
   let flags = u32(b, 36);
   let comments = 0;
-  if (version === LAYOUT_VERSION_3 && format !== FORMAT.xml) {
+  if (version === LAYOUT_VERSION_3 && !isMarkup(format)) {
     comments = u64(b, 48);
     if (!comments && !(flags & TRAILER_COMMENTS)) return null;
   } else if (version === base) {
@@ -229,8 +340,9 @@ export function decodeTrailer(b: Uint8Array): RecordTrailer | null {
     dialect,
     comments,
     version,
+    htmlErrors: format === FORMAT.html ? u32(b, 40) : 0,
   };
-  if (format === FORMAT.xml && b[44] > 0) {
+  if (isMarkup(format) && b[44] > 0) {
     const name = String.fromCharCode(...b.subarray(45, 45 + Math.min(b[44], 19)));
     t.declared = b[44] > 19 ? `${name}…` : name;
   }
@@ -249,7 +361,7 @@ export function decodeItem(
   dialect = 0
 ): RecordItem {
   const kind = KINDS[b[at]] ?? 'null';
-  if (format === FORMAT.xml) return decodeXmlItem(b, at, kind, trailerFlags);
+  if (isMarkup(format)) return decodeXmlItem(b, at, kind, trailerFlags, format);
   // The styles a record of its kind has (task 127): JSON's only in JSON5, a comment's only where
   // the trailer says there are comment strings, and only on a string
   let style = b[at + 14] | (b[at + 15] << 8);
@@ -299,7 +411,13 @@ export function decodeItem(
  * name is after its `<`; a PI's target after its `<?`; the doctype's name 24..27 bytes in; an
  * attribute's name before its value, as a JSON member's
  */
-function decodeXmlItem(b: Uint8Array, at: number, kind: ItemKind, flags: number): RecordItem {
+function decodeXmlItem(
+  b: Uint8Array,
+  at: number,
+  kind: ItemKind,
+  flags: number,
+  format: number = FORMAT.xml
+): RecordItem {
   const offset = u48(b, at + 2);
   const f24 = u32(b, at + 24);
   const unit = flags & (TRAILER_UTF16LE | TRAILER_UTF16BE) ? 2 : 1;
@@ -308,7 +426,7 @@ function decodeXmlItem(b: Uint8Array, at: number, kind: ItemKind, flags: number)
     kind,
     flags: b[at + 1],
     style: b[at + 14] | (b[at + 15] << 8),
-    format: FORMAT.xml,
+    format,
     offset,
     length: u48(b, at + 8),
     count: container ? u32(b, at + 16) : 0,
@@ -318,7 +436,8 @@ function decodeXmlItem(b: Uint8Array, at: number, kind: ItemKind, flags: number)
     keyOffset: offset,
     attrs: kind === 'element' ? f24 : 0,
   };
-  if (kind === 'element') it.keyOffset = offset + unit;
+  // HTML's implied element has no bytes, so no name in them (task 129)
+  if (kind === 'element') it.keyOffset = it.keyLength ? offset + unit : offset;
   else if (kind === 'pi') it.keyOffset = offset + 2 * unit;
   else if (kind === 'doctype') it.keyOffset = offset + f24;
   else if (kind === 'attribute') it.keyOffset = offset - f24;
@@ -451,6 +570,8 @@ export function textOf(it: RecordItem, raw: Uint8Array, whole = true): string {
   switch (it.format) {
     case FORMAT.xml:
       return xmlItemText(it.kind, it.style, it.flags, sourceText(it, raw), whole);
+    case FORMAT.html:
+      return htmlItemText(it.kind, it.style, sourceText(it, raw), whole);
     case FORMAT.yaml:
       return yamlScalarText(utf8.decode(raw), it.style & STYLE.valueMask, it.count, whole);
     case FORMAT.toml:
@@ -483,6 +604,10 @@ export function keyTextOf(it: RecordItem, raw: Uint8Array, whole = true): string
     case FORMAT.xml:
       // An XML name is its characters
       return sourceText(it, raw);
+    case FORMAT.html:
+      // HTML's (task 129): lowercased, SVG's and MathML's case fixed; an implied element's
+      // from its style (it has no bytes)
+      return htmlKeyText(it.kind, it.style, sourceText(it, raw));
     case FORMAT.yaml:
       if (isComplexKey(it)) return utf8.decode(raw);
       return yamlScalarText(utf8.decode(raw), style, 0, whole);

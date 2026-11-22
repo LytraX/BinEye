@@ -197,7 +197,7 @@ export default {
     },
     query: {
       label: 'Query',
-      hint: 'A JSONPath (RFC 9535) that finds values in the tree, such as $.items[*].name; on an XML tree an XPath 1.0, such as //book[price>30]/title, where a name with no prefix is in the root element’s default namespace (so /project/version finds a pom.xml’s version). Typed live: the count follows; a mistake is underlined where it is',
+      hint: 'A JSONPath (RFC 9535) that finds values in the tree, such as $.items[*].name; on an XML tree an XPath 1.0, such as //book[price>30]/title, where a name with no prefix is in the root element’s default namespace (so /project/version finds a pom.xml’s version); on an HTML tree a CSS selector, such as table tr:nth-child(2n) td, or an XPath when it starts with /, ( or a function (//a/@href, count(//a)): CSS selects elements, XPath attributes and texts too. Typed live: the count follows; a mistake is underlined where it is',
       matches_one: '{{n}} match',
       matches_other: '{{n}} matches',
       lastValid: 'the last valid query’s',
@@ -231,6 +231,12 @@ export default {
           xmlRootAttribute: 'the root element’s version attribute',
           xmlLast: 'the last book',
           xmlLocalName: 'every path element, whatever its namespace (an SVG’s)',
+          // HTML's (task 129): CSS selectors, and one XPath
+          htmlLinks: 'every link to an https address',
+          htmlRows: 'every second row of a table',
+          htmlHas: 'the articles with an image in them',
+          htmlNot: 'the items but the first',
+          htmlXPath: 'how many links there are (XPath: it starts with a function)',
         },
       },
     },
@@ -252,7 +258,7 @@ export default {
       // The bar's action (task 127)
       queryAction: 'Query…',
       queryActionHint:
-        'A new Query node on this tree, its expression the root: type a JSONPath (an XPath on XML) to find values',
+        'A new Query node on this tree, its expression the root: type a JSONPath (an XPath on XML, a CSS selector or an XPath on HTML) to find values',
       noInput: 'Wire a tree into it: a parser’s output, such as Parse JSON’s',
       pickerNote: 'Wire it after a parser',
       // The picker's hover: the parsers there are, named from the ops (it grows as parsers come)
@@ -284,6 +290,21 @@ export default {
         noPath:
           'No XPath names this row: the doctype isn’t an XPath node, and a row past its 4,096th sibling isn’t written',
       },
+      // HTML (task 129)
+      html: {
+        implied: 'implied',
+        impliedHint:
+          'The source doesn’t write this element: the parser put it in, as browsers do (its range is empty, where it was inserted)',
+        moved: 'moved',
+        movedHint:
+          'The parser put this node away from where its bytes are, as browsers do (foster parenting out of a table, or misnested tags repaired): it keeps its own bytes',
+        copy: 'copy',
+        copyHint:
+          'A copy the parser made of a formatting element (<b>, <i>, <a>, …) to repair misnested tags: its bytes are the original’s start tag',
+        svg: 'SVG',
+        math: 'MathML',
+        foreign: 'An element in the {{ns}} namespace: its names keep their case',
+      },
       // YAML and TOML (task 124)
       format: 'The format the tree was read from',
       documents: 'document 1 of {{n}}',
@@ -302,7 +323,7 @@ export default {
         '3': 'A date (TOML’s local date)',
         '4': 'A time of day (TOML’s local time)',
       },
-      path: 'The selected row’s path (RFC 9535’s normalized path; an XML tree’s, its XPath)',
+      path: 'The selected row’s path (RFC 9535’s normalized path; an XML or HTML tree’s, its XPath)',
       copyPath: 'Copy the path',
       copied: 'Copied',
       // Copying a row's or a pin's value (task 120 fix 1)
@@ -313,6 +334,7 @@ export default {
         key: 'Copy key',
         path: 'Copy path',
         xpath: 'Copy XPath',
+        css: 'Copy as CSS selector',
         name: 'Copy name',
         button: 'Copy the value (right-click for more)',
         done: {
@@ -321,6 +343,7 @@ export default {
           asWritten: 'Copied as written',
           key: 'Key copied',
           path: 'Path copied',
+          css: 'CSS selector copied',
         },
         tooLarge: 'Too large to copy: more than {{max}}',
         nothing: 'Nothing to copy: the pin has no value',
@@ -335,6 +358,11 @@ export default {
         where: 'Where {{member}} is {{value}}',
         whereBelow: 'Where {{member}} is {{value}}, then its {{member}}',
         named: 'Everything named “{{name}}”',
+        // HTML (task 129): CSS selectors, then the XPath ones
+        cssValue: 'This element (CSS)',
+        cssLike: 'All like it (CSS)',
+        cssWhere: 'Elements whose {{member}} is {{value}} (CSS)',
+        cssNamed: 'Every <{{name}}> (CSS)',
         error: 'refused',
       },
       range: 'Its bytes: {{size}} at {{offset}}',
@@ -489,7 +517,17 @@ export default {
     // Parse XML (task 125): UTF-8 bytes whose declaration names another encoding
     declared: 'Declared {{name}}, read as UTF-8',
     declaredHint:
-      'The XML declaration names another encoding, but the bytes are UTF-8 (text from Decode text keeps its old declaration), so they were read as UTF-8',
+      'The XML declaration (or the HTML page’s <meta charset>) names another encoding, but the bytes are UTF-8 (text from Decode text keeps its old declaration), so they were read as UTF-8',
+    // Parse HTML (task 129): the parse errors it repaired, as browsers do
+    parseErrors_one: '{{n}} parse error',
+    parseErrors_other: '{{n}} parse errors',
+    parseErrorsTitle:
+      'Repaired as browsers do: the page isn’t refused. Click one to mark its byte in a Hex view of the input',
+    parseErrorAt: 'line {{line}}, column {{column}} (byte {{offset}})',
+    parseErrorsMore: 'and {{n}} more',
+    parseErrorSpec: 'The HTML Standard’s name for this parse error (13.2.2)',
+    parseErrorOurs:
+      'The standard says only “parse error” here (the tree construction’s): the name is BitsMixer’s',
   },
   // The status icon's popover (4.4): one line per state, with its actions
   status: {

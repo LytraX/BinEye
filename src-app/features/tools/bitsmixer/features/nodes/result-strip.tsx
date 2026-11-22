@@ -18,6 +18,7 @@ import { firstLine, formatSize, hexPairs } from '@/bitsmixer/utils/format';
 import { nodeTitle } from './node-look';
 import { useRecordFacts } from './record-facts';
 import { RecordChip } from './record-in-view';
+import { HtmlErrorsNote } from './html-errors-note';
 import styles from './bm-node.module.scss';
 
 interface ResultStripProps {
@@ -122,6 +123,10 @@ const ResultStripComponent = forwardRef<HTMLDivElement, ResultStripProps>(functi
             {t('tools.bitsmixer.record.declared', { name: facts.declared })}
           </span>
         )}
+        {facts &&
+          facts.htmlErrors !== undefined &&
+          facts.htmlErrors > 0 &&
+          result.size !== null && <HtmlErrorsNote nodeId={nodeId} facts={facts} />}
         {result.head.length > 0 && isText ? (
           <span className={styles.stripText}>{textLine(result.head, result.size)}</span>
         ) : result.head.length > 0 ? (

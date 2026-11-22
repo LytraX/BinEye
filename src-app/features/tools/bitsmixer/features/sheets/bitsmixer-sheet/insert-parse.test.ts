@@ -1,6 +1,7 @@
 import {
   PARSE_JSON,
   PARSE_TOML,
+  PARSE_HTML,
   PARSE_XML,
   PARSE_YAML,
   dialectForName,
@@ -41,6 +42,26 @@ describe('the parser a wire dropped on a Tree view gets (task 124)', () => {
   });
 });
 
+describe('Parse HTML for a dropped wire (task 129)', () => {
+  it('goes by .html and .htm; .xhtml stays XML', () => {
+    for (const n of ['index.html', 'PAGE.HTM', 'site/a.html'])
+      expect(parserForName(n)).toBe(PARSE_HTML);
+    expect(parserForName('page.xhtml')).toBe(PARSE_XML);
+  });
+
+  it('else by the first bytes: <!doctype html or <html, after white space and a BOM, any case', () => {
+    expect(parserForText(enc('<!doctype html><title>x</title>'))).toBe(PARSE_HTML);
+    expect(parserForText(enc('\n  <!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01//EN">'))).toBe(
+      PARSE_HTML
+    );
+    expect(parserForText(enc('﻿<HTML lang=en>'))).toBe(PARSE_HTML);
+    expect(parserForText(enc('<html>'))).toBe(PARSE_HTML);
+    // Not a page: an html-ish name that isn't the element, and XML's own
+    expect(parserForText(enc('<htmlx/>'))).toBe(PARSE_XML);
+    expect(parserForText(enc('<p>x</p>'))).toBe(PARSE_XML);
+  });
+});
+
 describe('Parse XML for a dropped wire (task 125)', () => {
   it('goes by the names XML files have', () => {
     for (const n of ['pom.xml', 'logo.SVG', 'schema.xsd', 'style.xslt', 'lib.pom', 'App.csproj'])
@@ -52,7 +73,9 @@ describe('Parse XML for a dropped wire (task 125)', () => {
     expect(parserForText(enc('<?xml version="1.0"?><a/>'))).toBe(PARSE_XML);
     expect(parserForText(enc('\n  <project xmlns="urn:x">'))).toBe(PARSE_XML);
     expect(parserForText(enc('<!-- c --><a/>'))).toBe(PARSE_XML);
-    expect(parserForText(enc('<!DOCTYPE html><html/>'))).toBe(PARSE_XML);
+    // An HTML page's doctype is Parse HTML's (task 129); another doctype stays XML's
+    expect(parserForText(enc('<!DOCTYPE html><html/>'))).toBe(PARSE_HTML);
+    expect(parserForText(enc('<!DOCTYPE svg><svg/>'))).toBe(PARSE_XML);
     expect(parserForText(Uint8Array.from([0xff, 0xfe, 0x3c, 0, 0x61, 0]))).toBe(PARSE_XML);
     // Not a tag: JSON stays
     expect(parserForText(enc('< 3'))).toBe(PARSE_JSON);

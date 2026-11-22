@@ -19,6 +19,7 @@ import {
   FORMAT,
   isComplexKey,
   isContainer,
+  isMarkup,
   keyRange,
   keyTextOf,
   normalizedPath,
@@ -36,6 +37,7 @@ import {
   type XmlPath,
 } from '@/bitsmixer/features/tree/xml-path';
 import { xmlRowQueries } from '@/bitsmixer/features/query/xml-queries';
+import { cssSelectorOf, htmlRowQueries } from '@/bitsmixer/features/query/html-queries';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
 import type { TranslationKey } from '@i18n';
@@ -181,7 +183,9 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
   // The file's comments as rows (task 127): off by default, from the row menu; not saved
   const [showComments, setShowComments] = useState(false);
   const tree = useOpenTree(record, !showSpace, showComments);
-  const xml = record.trailer?.format === FORMAT.xml;
+  // XML's rows and XPath; HTML's too (task 129), with CSS selectors beside
+  const xml = isMarkup(record.trailer?.format ?? 0);
+  const html = record.trailer?.format === FORMAT.html;
   /** An XML row's XPath (null while its names are read, or none names it) */
   const xmlPath = (rowPath: readonly number[] | null): XmlPath | null => {
     if (!xml) return null;
@@ -309,7 +313,8 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
       const raw = isContainer(menu.item)
         ? undefined
         : record.bytes(menu.item.offset, Math.min(menu.item.length, 4096));
-      return xmlRowQueries(x, raw ? itemValueText(menu.item, raw) : null);
+      const value = raw ? itemValueText(menu.item, raw) : null;
+      return html ? htmlRowQueries(x, value) : xmlRowQueries(x, value);
     }
     const s = stepsOf(record, tree.root, menu.path);
     if (!s) return [];
@@ -366,7 +371,10 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
 
   const copyRow = async (rowPath: readonly number[], item: RecordItem, what: CopyWhat) => {
     let text: string | null = null;
-    if (what === 'path') {
+    if (what === 'css') {
+      const x = xmlPath(rowPath);
+      text = x ? cssSelectorOf(x) : null;
+    } else if (what === 'path') {
       if (xml) {
         text = xmlPath(rowPath)?.xpath ?? null;
       } else {
@@ -848,6 +856,7 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
           hasKey={!!menu && menu.item.keyLength > 0}
           asWritten={!!trailer && trailer.format !== FORMAT.json}
           xml={xml}
+          html={html}
           showSpace={showSpace}
           onShowSpace={() => {
             setShowSpace(v => !v);

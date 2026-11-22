@@ -21,6 +21,7 @@ import {
   isContainer,
   keyRange,
   keyTextOf,
+  textOf,
   type RecordItem,
 } from '@shared/bitsmixer/record/record';
 import { useRecord, type RecordEnd } from '@/bitsmixer/features/tree/use-record';
@@ -41,6 +42,12 @@ import {
   type XPathCompletionContext,
 } from './xpath-completion';
 import styles from './query-field.module.scss';
+import {
+  applyCssOption,
+  cssCompletionOptions,
+  cssContextAt,
+  type CssCompletionContext,
+} from './css-completion';
 
 /** How many of the prefix's matches the names come from, and how many members of each */
 const MATCHES_READ = 32;
@@ -65,8 +72,15 @@ export interface CompletionState {
   pick(i: number, apply: (text: string, caret: number) => void): void;
 }
 
-/** The names at the prefix's first matches, read as their windows come; null until they're here */
-function useCompletionData(end: RecordEnd | null): CompletionData | null {
+/**
+ * The names at the prefix's first matches, read as their windows come; null until they're here.
+ * `values`: the matches' values instead of their names (HTML's classes and ids, task 129; a class
+ * attribute's value split at white space)
+ */
+function useCompletionData(
+  end: RecordEnd | null,
+  values: 'class' | 'id' | null = null
+): CompletionData | null {
   const record = useRecord(end);
   const [data, setData] = useState<CompletionData | null>(null);
   // Another prefix: its own names (the same prefix read again after a sync keeps them meanwhile)
@@ -85,7 +99,8 @@ function useCompletionData(end: RecordEnd | null): CompletionData | null {
       return;
     }
     // The first matches
-    const n = Math.min(root.count, t.format === FORMAT.xml ? XML_MATCHES_READ : MATCHES_READ);
+    const markup = t.format === FORMAT.xml || t.format === FORMAT.html;
+    const n = Math.min(root.count, markup ? XML_MATCHES_READ : MATCHES_READ);
     const matchIdx = Array.from({ length: n }, (_, k) => root.first + k);
     const matches = matchIdx.map(i => record.item(i));
     if (matches.some(m => !m)) {
@@ -93,11 +108,24 @@ function useCompletionData(end: RecordEnd | null): CompletionData | null {
       return;
     }
     const first = matches[0] as RecordItem;
-    // XML (task 125): the matches' own names (elements, attributes)
-    if (first.format === FORMAT.xml) {
+    // XML (task 125): the matches' own names (elements, attributes); HTML's too, or their values
+    if (first.format === FORMAT.xml || first.format === FORMAT.html) {
       const xnames = new Map<string, number>();
       const missing: { offset: number; length: number }[] = [];
       for (const m of matches as RecordItem[]) {
+        if (values) {
+          const len = Math.min(m.length, NAME_READ);
+          const b = record.bytes(m.offset, len);
+          if (!b) {
+            missing.push({ offset: m.offset, length: len });
+            continue;
+          }
+          const v = textOf(m, b, len === m.length);
+          for (const w of values === 'class' ? v.split(/[\t\n\f\r ]+/) : [v]) {
+            if (w) xnames.set(w, (xnames.get(w) ?? 0) + 1);
+          }
+          continue;
+        }
         const r = keyRange(m);
         if (!r) continue;
         const len = Math.min(r.length, NAME_READ);
@@ -179,7 +207,7 @@ function useCompletionData(end: RecordEnd | null): CompletionData | null {
     setData({ kind, names, itemNames });
     // record.version: a read came
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [end, record.trailer, record.version, record.stale]);
+  }, [end, record.trailer, record.version, record.stale, values]);
   return data;
 }
 
@@ -189,35 +217,50 @@ export function useCompletion({
   input,
   enabled,
   xml = false,
+  css = false,
 }: {
   nodeId: string;
   text: string;
   input: React.RefObject<HTMLInputElement | null>;
   enabled: boolean;
-  /** The record is XML (task 125): XPath's completion */
+  /** The record is XML (task 125): XPath's completion; HTML with an XPath too (task 129) */
   xml?: boolean;
+  /** The record is HTML and the text a CSS selector (task 129): CSS's completion */
+  css?: boolean;
 }): CompletionState {
   const [ctx, setCtx] = useState<CompletionContext | null>(null);
   const [xctx, setXctx] = useState<XPathCompletionContext | null>(null);
+  const [cctx, setCctx] = useState<CssCompletionContext | null>(null);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
-  const query = xml ? (xctx?.query ?? null) : ctx ? completionQuery(ctx) : null;
+  const query = css
+    ? cctx?.query || null
+    : xml
+      ? (xctx?.query ?? null)
+      : ctx
+        ? completionQuery(ctx)
+        : null;
   const asked = usePinDrafts(s => s.completes[nodeId] ?? null);
   const end = useMemo<RecordEnd | null>(
     () => (open && asked !== null && asked === query ? { node: completeNodeId(nodeId) } : null),
     [open, asked, query, nodeId]
   );
-  const data = useCompletionData(end);
+  const values = css && (cctx?.kind === 'class' || cctx?.kind === 'id') ? cctx.kind : null;
+  const data = useCompletionData(end, values);
   const options = useMemo(
     () =>
-      xml
-        ? xctx && end
-          ? xpathCompletionOptions(xctx, data)
+      css
+        ? cctx && (end || cctx.kind === 'pseudo')
+          ? cssCompletionOptions(cctx, data)
           : []
-        : ctx && data && end
-          ? completionOptions(ctx, data)
-          : [],
-    [ctx, xctx, data, end, xml]
+        : xml
+          ? xctx && end
+            ? xpathCompletionOptions(xctx, data)
+            : []
+          : ctx && data && end
+            ? completionOptions(ctx, data)
+            : [],
+    [ctx, xctx, cctx, data, end, xml, css]
   );
 
   // The prefix asked a moment after the last key; nothing while closed
@@ -233,11 +276,17 @@ export function useCompletion({
   useEffect(() => {
     if (!enabled) setOpen(false);
   }, [enabled]);
-  useEffect(() => setActive(0), [options.length, ctx?.partial, xctx?.partial]);
+  useEffect(() => setActive(0), [options.length, ctx?.partial, xctx?.partial, cctx?.partial]);
 
   const close = useCallback(() => setOpen(false), []);
   const typed = useCallback(
     (next: string, caret: number) => {
+      if (css) {
+        const c = enabled ? cssContextAt(next, caret) : null;
+        setCctx(c);
+        setOpen(!!c);
+        return;
+      }
       if (xml) {
         const x = enabled ? xpathContextAt(next, caret) : null;
         setXctx(x);
@@ -248,7 +297,7 @@ export function useCompletion({
       setCtx(c);
       setOpen(!!c && !!completionQuery(c));
     },
-    [enabled, xml]
+    [enabled, xml, css]
   );
   const pick = (i: number, apply: (text: string, caret: number) => void) => {
     const el = input.current;
@@ -256,7 +305,10 @@ export function useCompletion({
     if (!o || !el) return;
     const caret = el.selectionStart ?? text.length;
     let r: { text: string; caret: number };
-    if (xml) {
+    if (css) {
+      if (!cctx) return;
+      r = applyCssOption(text, caret, cctx, o);
+    } else if (xml) {
       if (!xctx) return;
       r = applyXPathOption(text, caret, xctx, o);
     } else {
@@ -302,7 +354,7 @@ export function useCompletion({
     open: open && options.length > 0,
     options,
     active,
-    partial: (xml ? xctx?.partial : ctx?.partial) ?? '',
+    partial: (css ? cctx?.partial : xml ? xctx?.partial : ctx?.partial) ?? '',
     setActive,
     close,
     typed,

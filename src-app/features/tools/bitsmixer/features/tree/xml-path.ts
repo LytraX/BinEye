@@ -15,6 +15,7 @@
  */
 import {
   decodeItem,
+  FORMAT,
   isContainer,
   ITEM_SIZE,
   keyTextOf,
@@ -104,6 +105,9 @@ export function xmlPathOf(
   path: readonly number[] | null
 ): XmlPath | { need: Needs } | null {
   if (!root || !path || !record.trailer) return null;
+  // HTML (task 129): an HTML element by its name (the default namespace is HTML's), SVG's and
+  // MathML's with their prefixes (bound on an HTML tree); no xmlns declares anything
+  const html = record.trailer.format === FORMAT.html;
   const needs: Needs = { items: [], ranges: [] };
   const top = record.item(root.item);
   if (!top) return { need: { items: [root.item], ranges: [] } };
@@ -132,7 +136,13 @@ export function xmlPathOf(
     // The test this step writes, and which siblings it'd find too
     let test: string;
     let same: (s: RecordItem, name: string | null) => boolean;
-    if (c.kind === 'element') {
+    if (c.kind === 'element' && html) {
+      const n = nameOf(c, record, needs);
+      if (n === null) return { need: needs };
+      const ns = (c.style >> 6) & 3;
+      test = ns === 1 ? `svg:${n}` : ns === 2 ? `math:${n}` : n;
+      same = (s, sn) => s.kind === 'element' && sn === n && ((s.style >> 6) & 3) === ns;
+    } else if (c.kind === 'element') {
       if (i > 0) {
         const d = declaresDefault(c, record, needs);
         if (d === null) return { need: needs };
@@ -217,7 +227,10 @@ export function xmlPinType(item: RecordItem): 'text' | 'record' | 'bytes' {
 export function xmlPinName(steps: readonly XmlStep[]): string {
   const last = steps[steps.length - 1];
   if (!last) return 'document';
-  return last.test.replace(/^@/, '').replace(/^\*\[local-name\(\)='(.*)'\]$/, '$1');
+  return last.test
+    .replace(/^@/, '')
+    .replace(/^\*\[local-name\(\)='(.*)'\]$/, '$1')
+    .replace(/^(svg|math):/, '');
 }
 
 /**

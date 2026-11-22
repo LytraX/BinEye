@@ -180,8 +180,9 @@ export function RecordInView({ facts, height, loading, onTree, onFormat }: Recor
           onTree,
           'tree'
         )}
-        {/* XML has no single JSON form (task 125): Format JSON refuses it */}
+        {/* XML and HTML have no single JSON form (tasks 125, 129): Format JSON refuses them */}
         {facts.format !== FORMAT.xml &&
+          facts.format !== FORMAT.html &&
           action(
             t('tools.bitsmixer.record.format'),
             t('tools.bitsmixer.record.formatHint'),

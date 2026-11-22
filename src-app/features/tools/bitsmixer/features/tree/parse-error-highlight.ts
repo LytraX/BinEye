@@ -17,6 +17,7 @@ export const PARSER_OPS = new Set([
   'parse.yaml.parse',
   'parse.toml.parse',
   'parse.xml.parse',
+  'parse.html.parse',
 ]);
 
 /**

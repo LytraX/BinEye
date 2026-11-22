@@ -62,6 +62,7 @@ export function CopyMenu({
   queries,
   queryTitle,
   xml,
+  html,
   showSpace,
   onShowSpace,
   comments,
@@ -79,6 +80,8 @@ export function CopyMenu({
   queryTitle?: string;
   /** An XML tree (task 125): Copy XPath, and the white space toggle */
   xml?: boolean;
+  /** An HTML tree (task 129): Copy as CSS selector too */
+  html?: boolean;
   showSpace?: boolean;
   onShowSpace?: () => void;
   /** The file's comments (task 127): how many, and the toggle that shows them as rows */
@@ -115,6 +118,7 @@ export function CopyMenu({
       {item('key', !hasKey)}
       <ContextMenu.Divider />
       {item('path')}
+      {html && item('css')}
       {xml && onShowSpace && <ContextMenu.Divider />}
       {xml && onShowSpace && (
         <ContextMenu.Item
