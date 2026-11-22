@@ -84,6 +84,7 @@ describe('BitsMixer ops', () => {
       'parse.json.parse': 'bytes in, record out',
       'parse.yaml.parse': 'bytes in, record out',
       'parse.toml.parse': 'bytes in, record out',
+      'parse.xml.parse': 'bytes in, record out',
       'parse.json.format': 'record in, text out',
       'parse.path.bool': 'record in, bool out',
       'parse.path.bytes': 'record in, bytes out',

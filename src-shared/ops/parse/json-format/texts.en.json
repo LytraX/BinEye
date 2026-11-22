@@ -34,6 +34,7 @@
     "notRecord": "The value wired in isn't a tree (a record: a parser's output, such as Parse JSON's)",
     "nonFinite": "The number {{text}} at {{path}} is infinite or not a number, and JSON has neither",
     "complexKey": "The name at {{path}} is a mapping or a list ({{text}}), and JSON's names are strings",
-    "tooDeep": "The tree nests more than {{limit}} levels"
+    "tooDeep": "The tree nests more than {{limit}} levels",
+    "xmlTree": "XML has no single JSON form (its elements, attributes and mixed content map onto JSON in several ways), so Format JSON doesn't write one. Query (XPath) or the pins give its values"
   }
 }

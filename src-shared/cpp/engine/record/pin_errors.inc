@@ -18,6 +18,21 @@ const std::map<std::string, bm::ErrorId>& errorIds() {
         {"pathArgumentType", spec::errors::pathArgumentType},
         {"pathFunctionLater", spec::errors::pathFunctionLater},
         {"pathTooDeep", spec::errors::pathTooDeep},
+        {"xpathEmpty", spec::errors::xpathEmpty},
+        {"xpathExpected", spec::errors::xpathExpected},
+        {"xpathUnclosedString", spec::errors::xpathUnclosedString},
+        {"xpathUnknownFunction", spec::errors::xpathUnknownFunction},
+        {"xpathFunctionArgs", spec::errors::xpathFunctionArgs},
+        {"xpathUnknownAxis", spec::errors::xpathUnknownAxis},
+        {"xpathVariable", spec::errors::xpathVariable},
+        {"xpathTooDeep", spec::errors::xpathTooDeep},
+        {"xpathBadChar", spec::errors::xpathBadChar},
+        {"xpathBadUtf8", spec::errors::xpathBadUtf8},
+        {"xpathNotNodeSet", spec::errors::xpathNotNodeSet},
+        {"xpathUnboundPrefix", spec::errors::xpathUnboundPrefix},
+        {"xpathTooMany", spec::errors::xpathTooMany},
+        {"xpathWrongKind", spec::errors::xpathWrongKind},
+        {"notANumber", spec::errors::notANumber},
         {"pathTooMany", spec::errors::pathTooMany},
         {"notFound", spec::errors::notFound},
         {"severalMatches", spec::errors::severalMatches},
@@ -33,7 +48,7 @@ const std::map<std::string, bm::ErrorId>& errorIds() {
     std::vector<bm::ErrorValue> values;
     for (auto& [k, v] : e.values) values.push_back({k, v});
     auto it = errorIds().find(e.name);
-    if (e.name == "pathTooMany" || it == errorIds().end()) {
+    if (e.name == "pathTooMany" || e.name == "xpathTooMany" || it == errorIds().end()) {
         throw bm::LimitError(it != errorIds().end() ? it->second : errorIds().begin()->second, std::move(values));
     }
     throw bm::InputError(it->second, std::move(values));

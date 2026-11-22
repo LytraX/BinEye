@@ -1,6 +1,6 @@
 {
   "title": "Pin: Text",
-  "description": "A Tree monitor's pin (internal): the value its JSONPath finds in the tree, as text.",
+  "description": "A Tree monitor's pin (internal): the value its path finds in the tree (a JSONPath; an XPath on XML), as text.",
   "ports": {
     "in": {
       "label": "Tree",
@@ -14,7 +14,7 @@
   "params": {
     "path": {
       "label": "Path",
-      "tooltip": "An RFC 9535 JSONPath that finds one value"
+      "tooltip": "An RFC 9535 JSONPath that finds one value; on XML, an XPath 1.0 that finds one node or gives a value"
     },
     "first": {
       "label": "Use the first",
@@ -44,6 +44,21 @@
     "wrongKind": "The path finds a JSON {{found}}; this pin gives {{want}}. Change its type with its chip",
     "integerTooWide": "The integer needs {{bits}} bits; a number holds at most 1024",
     "floatOverflow": "The number is past binary64's range (about ±1.8e308)",
-    "notRecord": "The value wired in isn't a tree (a record: Parse JSON's output)"
+    "notRecord": "The value wired in isn't a tree (a record: Parse JSON's output)",
+    "xpathEmpty": "The XPath is empty: write a location path such as /catalog/book, or an expression such as count(//book)",
+    "xpathExpected": "Expected {{expected}} at {{position}}; found {{found}}",
+    "xpathUnclosedString": "The string that starts at {{position}} has no closing quote",
+    "xpathUnknownFunction": "There is no function `{{name}}` at {{position}}: XPath 1.0's are last, position, count, id, local-name, namespace-uri, name, string, concat, starts-with, contains, substring-before, substring-after, substring, string-length, normalize-space, translate, boolean, not, true, false, lang, number, sum, floor, ceiling and round",
+    "xpathFunctionArgs": "`{{name}}` at {{position}} takes {{count}} argument(s)",
+    "xpathUnknownAxis": "There is no axis `{{name}}` at {{position}}: XPath's are ancestor, ancestor-or-self, attribute, child, descendant, descendant-or-self, following, following-sibling, namespace, parent, preceding, preceding-sibling and self",
+    "xpathVariable": "`${{name}}` at {{position}} is a variable, and none is bound here: write its value in its place",
+    "xpathTooDeep": "The XPath nests more than {{limit}} parentheses, predicates and calls, at {{position}}",
+    "xpathBadChar": "{{char}} at {{position}} can't start anything in an XPath",
+    "xpathBadUtf8": "The XPath isn't UTF-8 at {{position}}",
+    "xpathNotNodeSet": "{{what}} at {{position}} needs a node-set (a path), not a string, a number or a bool",
+    "xpathUnboundPrefix": "The prefix `{{prefix}}` at {{position}} isn't declared in the document: a prefix is the namespace the document declares for it, and an unprefixed name is in the root element's default namespace",
+    "xpathTooMany": "The XPath looks at too many nodes",
+    "xpathWrongKind": "The XPath finds {{found}}; this pin gives {{want}}. Change its type with its chip",
+    "notANumber": "The XPath gives `{{text}}`, which isn't a number (number() is NaN)"
   }
 }

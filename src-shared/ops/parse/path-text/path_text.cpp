@@ -20,6 +20,15 @@ void cancelCheck(void* ctx) {
     static_cast<OpContext*>(ctx)->checkCancel();
 }
 
+// An XML record's pin (task 125): its XPath's node or value
+record::XmlPick pickedXml(OpContext& ctx, const record::Reader& r) {
+    auto p = spec::readParams(ctx.params);
+    xpath::EvalLimits lim;
+    lim.check = cancelCheck;
+    lim.checkArg = &ctx;
+    return record::selectXml(r, p.path, p.first, lim);
+}
+
 // The one item the path finds
 record::Item selected(OpContext& ctx, const record::Reader& r) {
     auto p = spec::readParams(ctx.params);
@@ -40,6 +49,13 @@ public:
     void run(OpContext& ctx) override {
         record::Reader r(ctx.input(spec::inputs::in).rope());
         try {
+            // XML (task 125): the string-value of the node, or string() of the value
+            if (r.valid() && r.format() == record::kFormatXml) {
+                std::string s = pickedXml(ctx, r).text;
+                ctx.out(spec::outputs::out)
+                    .write(reinterpret_cast<const uint8_t*>(s.data()), s.size());
+                return;
+            }
             record::Item it = selected(ctx, r);
             if (it.kind != record::Kind::String) wrongKind(it, "text");
             std::string s = r.text(it);

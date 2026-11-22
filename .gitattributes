@@ -13,3 +13,5 @@ src-shared/jsonpath/cts/** -text
 # The YAML test suite's and toml-test's files (task 124), byte for byte as downloaded
 src-shared/yaml/test-suite/** -text
 src-shared/toml/toml-test/** -text
+# The W3C XML Conformance Test Suite's files (task 125), byte for byte as downloaded
+src-shared/xml/xmlconf/** -text

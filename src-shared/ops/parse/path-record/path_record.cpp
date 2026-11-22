@@ -31,6 +31,17 @@ public:
         try {
             auto p = spec::readParams(ctx.params);
             if (!r.valid()) throw record::SelectError{"notRecord", {}};
+            // XML (task 125): an element's subtree
+            if (r.format() == record::kFormatXml) {
+                xpath::EvalLimits xl;
+                xl.check = cancelCheck;
+                xl.checkArg = &ctx;
+                record::XmlPick pk = record::selectXml(r, p.path, p.first, xl);
+                if (!pk.node || !pk.item.container())
+                    record::xmlWrongKind(pk, "a tree (an element)");
+                record::writeSubRecord(r, pk.item, ctx.out(spec::outputs::out));
+                return;
+            }
             jsonpath::EvalLimits lim;
             lim.check = cancelCheck;
             lim.checkArg = &ctx;

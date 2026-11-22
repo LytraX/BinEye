@@ -5,6 +5,7 @@
 #include "core/op.h"
 #include "record/select.h"
 
+#include <cmath>
 #include <map>
 #include <string>
 #include <vector>
@@ -18,6 +19,15 @@ namespace spec = bm::ops::parse_path_number;
 
 void cancelCheck(void* ctx) {
     static_cast<OpContext*>(ctx)->checkCancel();
+}
+
+// An XML record's pin (task 125): its XPath's node or value
+record::XmlPick pickedXml(OpContext& ctx, const record::Reader& r) {
+    auto p = spec::readParams(ctx.params);
+    xpath::EvalLimits lim;
+    lim.check = cancelCheck;
+    lim.checkArg = &ctx;
+    return record::selectXml(r, p.path, p.first, lim);
 }
 
 // The one item the path finds
@@ -40,6 +50,21 @@ public:
     void run(OpContext& ctx) override {
         record::Reader r(ctx.input(spec::inputs::in).rope());
         try {
+            // XML (task 125): number() of the node or the value; NaN is refused, as JSON's
+            // numbers can't be one
+            if (r.valid() && r.format() == record::kFormatXml) {
+                record::XmlPick pk = pickedXml(ctx, r);
+                if (std::isnan(pk.number)) {
+                    throw record::SelectError{"notANumber", {{"text", pk.text.substr(0, 64)}}};
+                }
+                if (std::isinf(pk.number)) throw record::SelectError{"floatOverflow", {}};
+                record::NumberResult n = record::numberValue(xpath::numberToString(pk.number));
+                if (n.why == "integerTooWide")
+                    throw record::SelectError{"integerTooWide", {{"bits", n.detail}}};
+                if (!n.why.empty()) throw record::SelectError{n.why, {}};
+                ctx.out(spec::outputs::out).write(n.value.data(), n.value.size());
+                return;
+            }
             record::Item it = selected(ctx, r);
             if (it.kind != record::Kind::Number) wrongKind(it, "a number");
             // As JSON writes it (YAML's 0x1F, TOML's 1_000); .inf and nan are past binary64's

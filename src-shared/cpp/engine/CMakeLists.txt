@@ -159,7 +159,7 @@ set(BM_CORE_SOURCES
   core/graph.cpp core/hash.cpp core/params.cpp core/patch.cpp core/platform_posix.cpp
   core/platform_web.cpp core/platform_win.cpp core/rope.cpp core/run.cpp core/store.cpp
   core/value_pool.cpp record/format.cpp record/json_index.cpp record/jsonpath.cpp record/query.cpp record/record.cpp record/scalar_text.cpp record/select.cpp
-  record/toml_index.cpp record/yaml_index.cpp text/encodings.cpp)
+  record/toml_index.cpp record/xml_index.cpp record/xml_text.cpp record/xpath.cpp record/yaml_index.cpp text/encodings.cpp)
 
 # xxh3 inline per x86 instruction set (hash_isa.cpp says why)
 set(BM_ISA_OBJECTS "")
@@ -190,6 +190,11 @@ if(BM_TARGET_ARCH MATCHES "^(AMD64|x86_64|amd64|x64)$" AND NOT EMSCRIPTEN)
 endif()
 
 add_library(bm_engine_core STATIC ${BM_CORE_SOURCES} ${BM_ISA_OBJECTS})
+# XML and XPath (task 125) for size in WebAssembly: the web worker's download (ENGINE.md, "XPath")
+if(EMSCRIPTEN)
+  set_source_files_properties(record/xml_index.cpp record/xml_text.cpp record/xpath.cpp
+    TARGET_DIRECTORY bm_engine_core PROPERTIES COMPILE_OPTIONS "-Oz")
+endif()
 bm_settings(bm_engine_core)
 target_include_directories(bm_engine_core PUBLIC "${CMAKE_CURRENT_LIST_DIR}")
 target_link_libraries(bm_engine_core PUBLIC xxHash::xxhash BLAKE3::blake3)
@@ -226,7 +231,7 @@ file(GENERATE OUTPUT "${CMAKE_BINARY_DIR}/bm_engine_ops_library.txt"
 
 add_executable(bm-engine-tests
   tests/concurrency_tests.cpp tests/container_tests.cpp tests/core_tests.cpp tests/graph_json.cpp tests/graph_tests.cpp
-  tests/jsonpath_tests.cpp tests/patch_tests.cpp tests/runner_main.cpp tests/session_tests.cpp tests/suite_tests.cpp tests/text_tests.cpp tests/vectors.cpp)
+  tests/jsonpath_tests.cpp tests/patch_tests.cpp tests/runner_main.cpp tests/session_tests.cpp tests/suite_tests.cpp tests/text_tests.cpp tests/vectors.cpp tests/xpath_tests.cpp)
 bm_settings(bm-engine-tests)
 target_link_libraries(bm-engine-tests PRIVATE bm_engine_session nlohmann_json::nlohmann_json OpenSSL::Crypto)
 if(NOT BM_STANDALONE)
@@ -308,6 +313,18 @@ if(BM_ENGINE_FUZZ)
     endif()
     if(NOT MSVC)
       target_link_options(bm-fuzz-${fmt} PRIVATE -fsanitize=fuzzer)
+    endif()
+  endforeach()
+  # Parse XML and XPath (tests/fuzz_xml.cpp, task 125): a document; an expression and a document
+  foreach(t xml xpath)
+    add_executable(bm-fuzz-${t} tests/fuzz_xml.cpp)
+    bm_settings(bm-fuzz-${t})
+    target_link_libraries(bm-fuzz-${t} PRIVATE bm_engine_core)
+    if(t STREQUAL "xpath")
+      target_compile_definitions(bm-fuzz-${t} PRIVATE BM_FUZZ_XPATH=1)
+    endif()
+    if(NOT MSVC)
+      target_link_options(bm-fuzz-${t} PRIVATE -fsanitize=fuzzer)
     endif()
   endforeach()
   # A repeating node in the evaluator (tests/fuzz_repeat.cpp, task 123): an op, its mode, an input

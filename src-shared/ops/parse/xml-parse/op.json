@@ -1,0 +1,73 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "parse.xml.parse",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "parse",
+  "aliases": [
+    "xml",
+    "parse xml",
+    "read xml",
+    "decode xml",
+    "svg",
+    "xhtml",
+    "pom",
+    "xsd",
+    "rss",
+    "atom",
+    "plist",
+    "tree",
+    "xpath"
+  ],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "in",
+      "type": "bytes"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "record"
+    }
+  ],
+  "params": [
+    {
+      "id": "maxDepth",
+      "type": "int",
+      "default": 512,
+      "min": 1,
+      "max": 4096,
+      "control": "number",
+      "advanced": true
+    },
+    {
+      "id": "maxItems",
+      "type": "int",
+      "default": 16777216,
+      "min": 1,
+      "max": 4294967295,
+      "control": "number",
+      "advanced": true
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": {
+    "unknown": true
+  },
+  "limits": {
+    "maxInput": null,
+    "outputBudget": {
+      "absolute": 1073741824
+    }
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": true,
+  "purity": "pure",
+  "notes": []
+}

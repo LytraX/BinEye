@@ -103,6 +103,11 @@ void writeSubRecord(const Reader& r, uint64_t item, ChunkSink& out) {
     Item root = r.item(item);
     // An alias: its anchor's item, as it was written
     if (root.alias) root = r.rawItem(r.rawItem(root.aliasIndex).first);
+    writeSubRecord(r, root, out);
+}
+
+void writeSubRecord(const Reader& r, const Item& rootItem, ChunkSink& out) {
+    Item root = rootItem;
     // A query's list of matches has no bytes of its own: its matches' are anywhere in the source,
     // so the sub-record shares all of it (task 121). So do YAML's and TOML's (task 124): an
     // alias's anchor, a TOML table's children, are anywhere in it
@@ -113,8 +118,9 @@ void writeSubRecord(const Reader& r, uint64_t item, ChunkSink& out) {
     out.appendShared(r.rope().slice(base, base + length));
     SubWriter w{r, out, base};
     Item top = root.container() ? w.close(root, 1) : root;
-    // The new root has no name: its bytes are the value alone
-    top.keyDelta = top.keyLength = 0;
+    // The new root has no name: its bytes are the value alone. An XML node keeps its own (an
+    // element's, a PI's target: they're the node's)
+    if (r.format() != kFormatXml || top.kind == Kind::Attribute) top.keyDelta = top.keyLength = 0;
     top.flags = static_cast<uint8_t>(top.flags & ~(kDupShadowed | kKeyEscapes | kKeyLoneSurrogate));
     top.style = static_cast<uint16_t>(top.style & ~(style::kKeyMask | style::kComplexKey));
     w.write(top);
@@ -123,11 +129,73 @@ void writeSubRecord(const Reader& r, uint64_t item, ChunkSink& out) {
     t.root = w.written - 1;
     t.itemsOffset = length;
     t.maxDepth = root.container() ? w.deepest : 0;
-    t.flags = (w.dup ? kTrailerDup : 0) | (w.aliases ? kTrailerAliases : 0);
+    t.flags = (w.dup ? kTrailerDup : 0) | (w.aliases ? kTrailerAliases : 0) |
+              (r.trailer().flags & (kTrailerUtf16LE | kTrailerUtf16BE));
     t.format = r.trailer().format;
     uint8_t tr[kTrailerSize];
     encodeTrailer(t, tr);
     out.write(tr, sizeof tr);
+}
+
+// ---- XPath (task 125) -------------------------------------------------------------------------
+
+SelectError selectError(const xpath::XPathError& e, std::string_view path) {
+    SelectError s;
+    s.name = e.name;
+    // An empty expression, and the limits, have no place to point at
+    if (e.name != "xpathEmpty" && e.name != "xpathTooMany") {
+        s.values.push_back({"position", std::to_string(xpath::charPosition(path, e.pos))});
+    }
+    for (auto& v : e.values) s.values.push_back(v);
+    return s;
+}
+
+std::shared_ptr<const xpath::Expr> checkXPath(std::string_view path) {
+    try {
+        return xpath::parse(path);
+    } catch (const xpath::XPathError& e) {
+        throw selectError(e, path);
+    }
+}
+
+XmlPick selectXml(const Reader& r, std::string_view path, bool first,
+                  const xpath::EvalLimits& limits) {
+    auto q = checkXPath(path);
+    std::unique_ptr<xpath::Evaluation> ev;
+    try {
+        ev = xpath::evaluate(q, r, limits);
+    } catch (const xpath::XPathError& e) {
+        throw selectError(e, path);
+    }
+    XmlPick p;
+    p.type = ev->type();
+    if (p.type == xpath::Type::NodeSet) {
+        const auto& ns = ev->nodes();
+        if (ns.empty()) throw SelectError{"notFound", {}};
+        if (ns.size() > 1 && !first) {
+            throw SelectError{"severalMatches", {{"count", std::to_string(ns.size())}}};
+        }
+        p.node = true;
+        p.item = ev->matchItem(ns[0], p.declared);
+        p.kind = ev->kindName(ns[0]);
+        p.text = ev->stringValue(ns[0]);
+        p.number = xpath::stringToNumber(p.text);
+        p.boolean = true;
+        return p;
+    }
+    p.text = ev->string();
+    p.number = ev->number();
+    p.boolean = ev->boolean();
+    p.kind = p.type == xpath::Type::String   ? "string"
+             : p.type == xpath::Type::Number ? "number"
+                                             : "boolean";
+    return p;
+}
+
+void xmlWrongKind(const XmlPick& p, const char* want) {
+    std::string k = p.kind;
+    bool vowel = !k.empty() && std::string("aeiou").find(k[0]) != std::string::npos;
+    throw SelectError{"xpathWrongKind", {{"found", (vowel ? "an " : "a ") + k}, {"want", want}}};
 }
 
 } // namespace bm::record

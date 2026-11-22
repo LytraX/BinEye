@@ -4,6 +4,7 @@
 // turn the item into their type.
 #include "jsonpath.h"
 #include "record.h"
+#include "xpath.h"
 
 #include "core/chunk_sink.h"
 
@@ -30,5 +31,31 @@ Item selectOne(const Reader& r, std::string_view path, bool first, uint64_t& ind
 
 // The record of an item's sub-tree: its bytes (shared, no copy), its items, a trailer
 void writeSubRecord(const Reader& r, uint64_t item, ChunkSink& out);
+// The same from an item read already (an XML match: a text over several items, task 125)
+void writeSubRecord(const Reader& r, const Item& root, ChunkSink& out);
+
+// ---- XPath, on an XML record (task 125) ---------------------------------------------------------
+
+// The expression, checked; throws SelectError (its own errors, the position in characters)
+std::shared_ptr<const xpath::Expr> checkXPath(std::string_view path);
+// An XPath's error as a pin's (its position in characters)
+SelectError selectError(const xpath::XPathError& e, std::string_view path);
+
+// What a pin's XPath gives: one node, or a string, a number or a bool. A node-set of none is
+// notFound, of several severalMatches (unless `first`, which takes the first in document order)
+struct XmlPick {
+    bool node = false;
+    Item item;             // the node's item (Evaluation::matchItem)
+    bool declared = true;  // false: xml's own namespace node, which no attribute declares
+    const char* kind = ""; // the node's kind, or the value's type, for wrongKind
+    xpath::Type type = xpath::Type::String;
+    std::string text;  // string() of the result
+    double number = 0; // number() of it
+    bool boolean = false;
+};
+XmlPick selectXml(const Reader& r, std::string_view path, bool first,
+                  const xpath::EvalLimits& limits);
+// A pin's wrong kind on XML: what it found ("an element", "a number") and what it gives
+[[noreturn]] void xmlWrongKind(const XmlPick& p, const char* want);
 
 } // namespace bm::record

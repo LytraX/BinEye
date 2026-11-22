@@ -1,6 +1,7 @@
 #include "record.h"
 
 #include "scalar_text.h"
+#include "xml_text.h"
 
 #include "core/errors.h"
 
@@ -81,13 +82,18 @@ void encodeItem(const Item& it, uint8_t* p) {
     put16(p + 14, it.style);
     put32(p + 16, it.count);
     put32(p + 20, it.first);
-    put32(p + 24, it.keyDelta);
+    // XML's (record.h): an element's attributes, the doctype's name's distance; a PI's target is
+    // always at offset + 2
+    put32(p + 24, it.kind == Kind::Element   ? it.attrs
+                  : it.kind == Kind::Doctype ? it.keyAhead
+                  : it.kind == Kind::PI      ? 0
+                                             : it.keyDelta);
     put32(p + 28, it.keyLength);
 }
 
 Item decodeItem(const uint8_t* p) {
     Item it;
-    it.kind = static_cast<Kind>(p[0] <= 7 ? p[0] : 0);
+    it.kind = static_cast<Kind>(p[0] <= kLastKind ? p[0] : 0);
     it.flags = p[1];
     it.offset = get(p + 2, 6);
     it.length = get(p + 8, 6);
@@ -111,13 +117,18 @@ void encodeTrailer(const Trailer& t, uint8_t* p) {
     put32(p + 36, t.flags);
     // YAML's documents; 0 in the other formats, whose trailers are as they were
     if (t.format == kFormatYaml) put32(p + 40, t.documents);
+    // XML's declared encoding, read as UTF-8 (task 125)
+    if (t.format == kFormatXml && t.declaredLength) {
+        p[44] = static_cast<uint8_t>(std::min<uint32_t>(t.declaredLength, 255));
+        std::memcpy(p + 45, t.declared.data(), std::min<size_t>(t.declared.size(), 19));
+    }
 }
 
 bool decodeTrailer(const uint8_t* p, Trailer& t) {
     if (std::memcmp(p, "BMR1", 4) != 0) return false;
     t.format = static_cast<uint16_t>(get(p + 6, 2));
     // Each format's records have their layout's version: JSON 1, YAML and TOML 2 (record.h)
-    if (t.format < kFormatJson || t.format > kFormatToml) return false;
+    if (t.format < kFormatJson || t.format > kFormatXml) return false;
     if (get(p + 4, 2) != layoutVersionOf(t.format)) return false;
     t.itemCount = get(p + 8, 8);
     t.root = get(p + 16, 8);
@@ -125,6 +136,10 @@ bool decodeTrailer(const uint8_t* p, Trailer& t) {
     t.maxDepth = static_cast<uint32_t>(get(p + 32, 4));
     t.flags = static_cast<uint32_t>(get(p + 36, 4));
     t.documents = t.format == kFormatYaml ? static_cast<uint32_t>(get(p + 40, 4)) : 1;
+    if (t.format == kFormatXml && p[44]) {
+        t.declaredLength = p[44];
+        t.declared.assign(reinterpret_cast<const char*>(p + 45), std::min<size_t>(p[44], 19));
+    }
     return t.itemCount > 0 && t.root < t.itemCount;
 }
 
@@ -145,6 +160,22 @@ const char* kindName(Kind k) {
         return "object";
     case Kind::Alias:
         return "alias";
+    case Kind::Element:
+        return "element";
+    case Kind::Attribute:
+        return "attribute";
+    case Kind::Text:
+        return "text";
+    case Kind::CData:
+        return "CDATA section";
+    case Kind::Comment:
+        return "comment";
+    case Kind::PI:
+        return "processing instruction";
+    case Kind::Doctype:
+        return "doctype";
+    case Kind::Document:
+        return "document";
     }
     return "?";
 }
@@ -184,12 +215,50 @@ Item Reader::rawItem(uint64_t index) const {
     Item it = decodeItem(buf);
     // A value that isn't a record parsed here can't send a read past the source
     if (it.offset > t_.itemsOffset || it.length > t_.itemsOffset - it.offset) return Item{};
+    // XML's kinds only in XML (task 125). An XML record has no JSON container, alias or null,
+    // but a query's results: an XPath string, number or bool (a one-item record), or the synthetic
+    // array of its matches
+    bool xmlKind = static_cast<uint8_t>(it.kind) >= static_cast<uint8_t>(Kind::Element);
+    if (t_.format == kFormatXml) {
+        bool value = it.kind == Kind::String || it.kind == Kind::Number || it.kind == Kind::True ||
+                     it.kind == Kind::False;
+        bool matches = it.kind == Kind::Array && (it.flags & kSynthetic);
+        if (!xmlKind && !value && !matches) return Item{};
+        // An element's name is after its `<`, a PI's target after its `<?`: a character each, two
+        // bytes in UTF-16
+        uint32_t unit = (t_.flags & (kTrailerUtf16LE | kTrailerUtf16BE)) ? 2 : 1;
+        switch (it.kind) {
+        case Kind::Element:
+            it.attrs = it.keyDelta;
+            it.keyDelta = 0;
+            it.keyAhead = unit;
+            break;
+        case Kind::PI:
+            it.keyDelta = 0;
+            it.keyAhead = 2 * unit;
+            break;
+        case Kind::Doctype:
+            it.keyAhead = it.keyDelta;
+            it.keyDelta = 0;
+            break;
+        default:
+            break;
+        }
+        // A name after the start stays inside the item
+        if (it.keyAhead && uint64_t{it.keyAhead} + it.keyLength > it.length) {
+            it.keyAhead = 0;
+            it.keyLength = 0;
+        }
+    } else if (xmlKind) {
+        return Item{};
+    }
     if (it.keyDelta > it.offset) it.keyDelta = it.keyLength = 0;
     if (t_.format == kFormatJson) it.style = 0;
     // A container's children always come before it (they're written as it closes): a value that
     // says otherwise has no children here, so no walk of it can loop. An alias's anchor comes
     // before it the same way
     if (it.container() && uint64_t{it.first} + it.count > index) it.count = it.first = 0;
+    it.attrs = std::min(it.attrs, it.count);
     if (it.kind == Kind::Alias) {
         if (t_.format != kFormatYaml || it.first >= index) return Item{};
         it.count = 0;
@@ -234,10 +303,19 @@ std::string Reader::bytes(uint64_t offset, uint64_t n) const {
     return s;
 }
 
+std::string Reader::source(const std::string& raw) const {
+    if (t_.flags & kTrailerUtf16LE) return xml::fromUtf16(raw, false);
+    if (t_.flags & kTrailerUtf16BE) return xml::fromUtf16(raw, true);
+    return raw;
+}
+
 std::string Reader::key(const Item& it) const {
     if (!it.hasKey()) return {};
     std::string r = bytes(it.keyOffset(), it.keyLength);
     switch (t_.format) {
+    case kFormatXml:
+        // A name is its characters (XML names have no escapes)
+        return source(r);
     case kFormatYaml:
         if (it.complexKey()) return r;
         // YAML's empty (null) name (`: v`): its byte is only a place
@@ -253,6 +331,8 @@ std::string Reader::key(const Item& it) const {
 std::string Reader::text(const Item& it) const {
     std::string r = raw(it);
     switch (t_.format) {
+    case kFormatXml:
+        return xml::itemText(it.kind, it.style, it.flags, source(r));
     case kFormatYaml:
         // Any scalar's text as YAML reads it (a quoted 12 is a string; `!!int "12"` a number)
         if (it.container()) return r;

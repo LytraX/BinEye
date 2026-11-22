@@ -20,6 +20,15 @@ void cancelCheck(void* ctx) {
     static_cast<OpContext*>(ctx)->checkCancel();
 }
 
+// An XML record's pin (task 125): its XPath's node or value
+record::XmlPick pickedXml(OpContext& ctx, const record::Reader& r) {
+    auto p = spec::readParams(ctx.params);
+    xpath::EvalLimits lim;
+    lim.check = cancelCheck;
+    lim.checkArg = &ctx;
+    return record::selectXml(r, p.path, p.first, lim);
+}
+
 // The one item the path finds
 record::Item selected(OpContext& ctx, const record::Reader& r) {
     auto p = spec::readParams(ctx.params);
@@ -37,6 +46,14 @@ public:
         const Value& in = ctx.input(spec::inputs::in);
         record::Reader r(in.rope());
         try {
+            // XML (task 125): the node's own bytes
+            if (r.valid() && r.format() == record::kFormatXml) {
+                record::XmlPick pk = pickedXml(ctx, r);
+                if (!pk.node || !pk.declared) record::xmlWrongKind(pk, "bytes (a node)");
+                ctx.out(spec::outputs::out)
+                    .appendShared(in.rope().slice(pk.item.offset, pk.item.offset + pk.item.length));
+                return;
+            }
             record::Item it = selected(ctx, r);
             ctx.out(spec::outputs::out)
                 .appendShared(in.rope().slice(it.offset, it.offset + it.length));

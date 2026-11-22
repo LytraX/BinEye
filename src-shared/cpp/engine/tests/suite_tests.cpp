@@ -12,6 +12,13 @@
 //   with the suite's .json; an invalid case must be refused. Each case is a `toml-suite` report
 //   line, which scripts/bitsmixer/toml-oracle.py --report compares with the suite's JSON and with
 //   Python's tomllib.
+// - **XML** (src-shared/xml/xmlconf, task 125): the W3C XML Conformance Test Suite's cases that
+//   scripts/bitsmixer/xml-suite.py picked (cases.json: XML 1.0 fifth edition, valid and not
+//   well-formed, each skip with its reason). A valid case's record is written in the suite's
+//   canonical form (James Clark's: no declaration, doctype or comment, attributes sorted, every
+//   special character a reference) and compared with its out/ file; a not-well-formed case must be
+//   refused. Each case is an `xml-suite` report line, which xml-suite.py --report checks again
+//   from expat's events.
 #include "check.h"
 #include "vectors.h"
 #include "core/chunk_sink.h"
@@ -20,13 +27,18 @@
 #include "record/format.h"
 #include "record/scalar_text.h"
 #include "record/toml_index.h"
+#include "record/xml_index.h"
+#include "record/xml_text.h"
 #include "record/yaml_index.h"
 
 #include <nlohmann/json.hpp>
 
+#include <algorithm>
 #include <cmath>
+#include <stdexcept>
 #include <cstdlib>
 #include <fstream>
+#include <map>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -342,6 +354,138 @@ void runTomlSuite(Tally& t, const std::string& opsDir, std::ofstream* report, St
                 validOk, invalid, invalidOk);
 }
 
+// James Clark's canonical form of an XML record (the suite's out/ files)
+void canonicalText(const std::string& t, std::string& out) {
+    for (char c : t) {
+        switch (c) {
+        case '&':
+            out += "&amp;";
+            break;
+        case '<':
+            out += "&lt;";
+            break;
+        case '>':
+            out += "&gt;";
+            break;
+        case '"':
+            out += "&quot;";
+            break;
+        case '\t':
+            out += "&#9;";
+            break;
+        case '\n':
+            out += "&#10;";
+            break;
+        case '\r':
+            out += "&#13;";
+            break;
+        default:
+            out += c;
+        }
+    }
+}
+
+void canonical(const record::Reader& r, const record::Item& it, std::string& out, int depth) {
+    using record::Kind;
+    if (depth > 4096) throw std::runtime_error("too deep");
+    switch (it.kind) {
+    case Kind::Document:
+        for (uint64_t k = 0; k < it.count; ++k) canonical(r, r.child(it, k), out, depth + 1);
+        break;
+    case Kind::Element: {
+        out += "<" + r.key(it);
+        std::vector<std::pair<std::string, std::string>> atts;
+        for (uint64_t k = 0; k < it.attrs; ++k) {
+            record::Item a = r.child(it, k);
+            atts.push_back({r.key(a), r.text(a)});
+        }
+        std::sort(atts.begin(), atts.end());
+        for (auto& [n, v] : atts) {
+            out += " " + n + "=\"";
+            canonicalText(v, out);
+            out += "\"";
+        }
+        out += ">";
+        for (uint64_t k = it.attrs; k < it.count; ++k) canonical(r, r.child(it, k), out, depth + 1);
+        out += "</" + r.key(it) + ">";
+        break;
+    }
+    case Kind::Text:
+    case Kind::CData:
+        canonicalText(r.text(it), out);
+        break;
+    case Kind::PI:
+        out += "<?" + r.key(it) + " " + r.text(it) + "?>";
+        break;
+    default: // comments and the doctype aren't in the first canonical form
+        break;
+    }
+}
+
+void runXmlSuite(Tally& t, const std::string& opsDir, std::ofstream* report, Store& store) {
+    const std::string dir = opsDir + "/../xml/xmlconf";
+    std::string list;
+    if (!t.check(readFile(dir + "/cases.json", list), "xml-suite: " + dir + " is there")) return;
+    json all = json::parse(list);
+    int valid = 0, validOk = 0, invalid = 0, invalidOk = 0, skipped = 0;
+    for (const json& c : all["cases"]) {
+        if (c.contains("skip")) {
+            ++skipped;
+            continue;
+        }
+        std::string rel = c["uri"], text;
+        readFile(dir + "/" + rel, text);
+        bool isValid = c["type"] == "valid";
+        Rope in = ropeFromBytes(store, reinterpret_cast<const uint8_t*>(text.data()), text.size());
+        ChunkSink sink(store);
+        sink.appendShared(in);
+        std::string outcome;
+        bool refused = false;
+        try {
+            record::XmlIndexer ix(in, sink, {});
+            // Steps of 7 bytes: every construct cut across steps
+            while (!ix.step(7)) {
+            }
+            ix.finish();
+        } catch (const record::ParseError& e) {
+            refused = true;
+            outcome = errorText(e);
+        }
+        if (!refused) {
+            Rope rec = sink.finish();
+            record::Reader r(rec);
+            if (!r.valid()) {
+                refused = true;
+                outcome = "error notRecord";
+            } else {
+                canonical(r, r.root(), outcome, 0);
+            }
+        }
+        std::string id = c["id"];
+        if (isValid) {
+            ++valid;
+            std::string want;
+            bool hasOut =
+                c.contains("output") && readFile(dir + "/" + c["output"].get<std::string>(), want);
+            bool ok = !refused && (!hasOut || outcome == want);
+            if (t.check(ok, "xml-suite: " + id + " (" + rel + ") gives " + cut(outcome) +
+                                " | expected " + cut(hasOut ? want : "a record"))) {
+                ++validOk;
+            }
+        } else {
+            ++invalid;
+            if (t.check(refused, "xml-suite: " + id + " (" + rel + ") is refused")) ++invalidOk;
+        }
+        if (report && report->is_open()) {
+            *report << json{{"op", "xml-suite"}, {"file", rel}, {"result", outcome}}.dump() << "\n";
+        }
+    }
+    std::printf(
+        "xml-suite: %d valid, %d equal the suite's output; %d not well-formed, %d refused; "
+        "%d skipped (cases.json says why)\n",
+        valid, validOk, invalid, invalidOk, skipped);
+}
+
 } // namespace
 
 // The scalars both readers run (the page's in Jest): their text from their raw bytes and style
@@ -367,14 +511,41 @@ void runScalarVectors(Tally& t, const std::string& opsDir) {
     std::printf("scalar-text: %d cases\n", n);
 }
 
+// XML's texts both readers decode (the page's in Jest): their text from their raw bytes, as expat
+// gives it (task 125, xml-oracle.py)
+void runXmlTextVectors(Tally& t, const std::string& opsDir) {
+    const std::string file = opsDir + "/../typescript/bitsmixer/record/xml-text-vectors.json";
+    std::string text;
+    if (!t.check(readFile(file, text), "xml-text: " + file + " is there")) return;
+    json all = json::parse(text);
+    const std::map<std::string, record::Kind> kinds = {{"text", record::Kind::Text},
+                                                       {"cdata", record::Kind::CData},
+                                                       {"attribute", record::Kind::Attribute},
+                                                       {"comment", record::Kind::Comment},
+                                                       {"pi", record::Kind::PI}};
+    int n = 0;
+    for (const json& c : all["cases"]) {
+        std::string raw = c["raw"], want = c["text"];
+        std::string got =
+            record::xml::itemText(kinds.at(c["kind"].get<std::string>()),
+                                  c["style"].get<uint16_t>(), c["flags"].get<uint8_t>(), raw);
+        t.check(got == want, "xml-text: " + c["kind"].get<std::string>() + " " + json(raw).dump() +
+                                 " is " + json(got).dump() + " | expected " + json(want).dump());
+        ++n;
+    }
+    std::printf("xml-text: %d cases\n", n);
+}
+
 void runSuiteTests(Tally& t, const std::string& opsDir, std::ofstream* report) {
     runScalarVectors(t, opsDir);
+    runXmlTextVectors(t, opsDir);
     StoreConfig cfg;
     cfg.spill = false;
     cfg.memoryBudget = 256u << 20;
     Store store(cfg);
     runYamlSuite(t, opsDir, report, store);
     runTomlSuite(t, opsDir, report, store);
+    runXmlSuite(t, opsDir, report, store);
 }
 
 } // namespace bm::test

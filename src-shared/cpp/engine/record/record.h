@@ -26,15 +26,28 @@
 //
 // Trailer:
 //   0..3   "BMR1"            4..5  the layout's version        6..7  the format (1 JSON, 2 YAML,
-//                                                                     3 TOML)
+//                                                                     3 TOML, 4 XML)
 //   8..15  item count        16..23 the root's index           24..31 the items' offset (= the
 //                                                                     source's length)
-//   32..35 the deepest nesting  36..39 flags (kTrailerDup, kTrailerAliases)
-//   40..43 the documents in the input (YAML; 0 in the others)  44..63 0
+//   32..35 the deepest nesting  36..39 flags (kTrailerDup, kTrailerAliases, kTrailerUtf16*)
+//   40..43 the documents in the input (YAML; 0 in the others)
+//   44..63 XML (task 125): the encoding its declaration names when the bytes were read as UTF-8
+//          all the same (byte 44 the name's length, 45..63 its first 19 bytes); 0 in the others
 //
 // The layout's version (task 124): 1 for JSON, whose records are as they were; 2 for YAML and
 // TOML, whose items an older reader would misread (a string's text isn't JSON's, an alias isn't a
 // kind it knows), so it refuses them as not a record.
+//
+// XML (task 125) is format 4, with the same version 2: a reader from before it refuses a format it
+// doesn't know before it reads an item, so it can't misread one. XML's data model isn't JSON's, so
+// it has kinds of its own (Element .. Document, below), and three of an item's fields mean other
+// things for them:
+//   - an element: bytes 24..27 are its attributes' count (its first children: the attributes,
+//     then its content in document order), 28..31 its name's length; the name is at offset + 1;
+//   - a processing instruction: 28..31 its target's length, at offset + 2;
+//   - the doctype: 24..27 how far after offset its name starts, 28..31 the name's length;
+//   - an attribute is a member as in JSON: its value with its quotes, its name keyDelta before it.
+// Reader::rawItem gives these as Item::attrs and Item::keyAhead.
 #include "core/rope.h"
 
 #include <cstdint>
@@ -55,8 +68,23 @@ enum class Kind : uint8_t {
     // A YAML alias (`*name`, task 124): its bytes are the alias, `first` is its anchor's item,
     // which comes before it. The reader gives the anchor's item in its place (Reader::item), so a
     // walk never sees this kind; Reader::rawItem does
-    Alias = 7
+    Alias = 7,
+    // XML's nodes (task 125), in XML records only. An element is a container: its attributes,
+    // then its content; the document is the root, with the prolog's comments and processing
+    // instructions, the doctype, the root element and what follows it. Bytes: an element from its
+    // `<` to its end tag's `>`; an attribute's value with its quotes; a text's characters as
+    // written (references undecoded); a CDATA section, a comment, a processing instruction and the
+    // doctype with their markup
+    Element = 8,
+    Attribute = 9,
+    Text = 10,
+    CData = 11,
+    Comment = 12,
+    PI = 13,
+    Doctype = 14,
+    Document = 15,
 };
+constexpr uint8_t kLastKind = 15;
 
 enum Flag : uint8_t {
     // An object member whose name a later member of the same object has too: a name selector
@@ -108,6 +136,18 @@ inline uint16_t key(uint16_t s) {
 inline uint16_t date(uint16_t s) {
     return static_cast<uint16_t>((s & kDateMask) >> kDateShift);
 }
+// XML's (task 125): the style bits mean these in an XML record
+constexpr uint16_t kXmlSpace = 1; // a text of white space only (between elements, mostly)
+constexpr uint16_t kXmlDefaulted =
+    2;                             // an attribute the DTD's ATTLIST supplied: its bytes are there
+constexpr uint16_t kXmlTokens = 4; // an attribute the DTD declares as not CDATA: spaces collapsed
+constexpr uint16_t kXmlNsDecl = 8; // xmlns or xmlns:p: a namespace declaration, not an attribute
+                                   // to XPath
+// A text that runs over CDATA sections (a query's text node: XPath's text node is every adjacent
+// text and CDATA section as one)
+constexpr uint16_t kXmlMixed = 16;
+// An attribute the DTD declares as ID (XPath's id() finds its element)
+constexpr uint16_t kXmlId = 32;
 } // namespace style
 
 constexpr size_t kItemSize = 32;
@@ -117,8 +157,12 @@ constexpr uint16_t kLayoutVersion2 = 2; // YAML's and TOML's (task 124)
 constexpr uint16_t kFormatJson = 1;
 constexpr uint16_t kFormatYaml = 2;
 constexpr uint16_t kFormatToml = 3;
+constexpr uint16_t kFormatXml = 4;      // task 125
 constexpr uint32_t kTrailerDup = 1;     // some object has a name twice
 constexpr uint32_t kTrailerAliases = 2; // some item is an alias (YAML)
+// XML in UTF-16 (task 125): its ranges are of UTF-16 bytes, read as UTF-16
+constexpr uint32_t kTrailerUtf16LE = 4;
+constexpr uint32_t kTrailerUtf16BE = 8;
 constexpr uint64_t kMax48 = (uint64_t{1} << 48) - 1;
 // The deepest nesting anything walks (Parse JSON's Deepest nesting can't be set past it): the
 // walks are recursive, and a value that isn't a real record mustn't run them out of stack
@@ -142,14 +186,23 @@ struct Item {
     uint64_t offset = 0, length = 0;
     uint32_t count = 0, first = 0;
     uint32_t keyDelta = 0, keyLength = 0;
+    // XML (task 125, set by Reader::rawItem): an element's attributes (its first `attrs`
+    // children), and a name after the item's start (an element's, a PI's target, the doctype's)
+    uint32_t attrs = 0;
+    uint32_t keyAhead = 0;
     // Set by Reader::item for an alias it followed: the alias's own bytes (`*name`, where its
     // name's keyDelta counts from) and its index. The rest is the anchor's item
     bool alias = false;
     uint64_t aliasOffset = 0, aliasLength = 0, aliasIndex = 0;
 
-    bool container() const { return kind == Kind::Array || kind == Kind::Object; }
+    bool container() const {
+        return kind == Kind::Array || kind == Kind::Object || kind == Kind::Element ||
+               kind == Kind::Document;
+    }
     bool hasKey() const { return keyLength > 0; }
-    uint64_t keyOffset() const { return (alias ? aliasOffset : offset) - keyDelta; }
+    uint64_t keyOffset() const {
+        return keyAhead ? offset + keyAhead : (alias ? aliasOffset : offset) - keyDelta;
+    }
     bool complexKey() const { return (style & style::kComplexKey) != 0; }
 };
 
@@ -161,6 +214,11 @@ struct Trailer {
     uint32_t flags = 0;
     uint16_t format = kFormatJson;
     uint32_t documents = 1; // YAML: the documents in the input
+    // XML: the encoding the declaration names, read as UTF-8 anyway (Parse XML's note); "" when
+    // the declaration says UTF-8 or nothing. Kept to its first 19 bytes; `declaredLength` is its
+    // own
+    std::string declared;
+    uint32_t declaredLength = 0;
 };
 
 void encodeItem(const Item& it, uint8_t* out);
@@ -195,6 +253,9 @@ public:
     std::string text(const Item& it) const;
     // The item's raw bytes (a string's quotes included)
     std::string raw(const Item& it) const { return bytes(it.offset, it.length); }
+    // Source bytes as UTF-8: an XML record in UTF-16's decoded (task 125), any other as it is
+    std::string source(const std::string& raw) const;
+    std::string sourceBytes(uint64_t offset, uint64_t n) const { return source(bytes(offset, n)); }
     // A number as JSON writes it (task 124): JSON's own text; YAML's and TOML's `0x1F`, `1_000`,
     // `+.5` as `31`, `1000`, `0.5`. Empty for a number JSON can't hold (.inf, nan)
     std::string numberText(const Item& it) const;

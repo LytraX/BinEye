@@ -475,7 +475,9 @@ int main(int argc, char** argv) {
             runTextTests(t, opsDir, &out);
             std::printf("jsonpath\n");
             runJsonPathTests(t, opsDir, &out);
-            std::printf("yaml and toml suites\n");
+            std::printf("xpath\n");
+            runXPathTests(t, opsDir, &out);
+            std::printf("yaml, toml and xml suites\n");
             runSuiteTests(t, opsDir, &out);
             std::printf("vectors (%zu ops in the table)\n", opTable().size());
             runVectors(opsDir, only, spillRoot, out, t);

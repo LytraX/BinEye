@@ -1,7 +1,7 @@
 {
   "$schema": "../../op.schema.json",
   "id": "parse.record.query",
-  "version": 1,
+  "version": 2,
   "paramsVersion": 1,
   "category": "parse",
   "aliases": [
@@ -13,7 +13,8 @@
     "find",
     "search",
     "matches",
-    "extract"
+    "extract",
+    "xpath"
   ],
   "since": "4.3.0",
   "inputs": [

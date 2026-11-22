@@ -1,0 +1,2925 @@
+{
+ "source": "made (task 125): expected results from scripts/bitsmixer/xpath-oracle.py, an XPath 1.0 evaluator of its own over xml.dom.minidom (see its header)",
+ "docs": {
+  "catalog": "<?xml version=\"1.0\"?>\n<!-- the catalog -->\n<catalog version=\"2\" xml:lang=\"en\">\n  <book id=\"1\" lang=\"en-GB\">\n    <title>Dune</title>\n    <author>Herbert</author>\n    <price>9.99</price>\n    <year>1965</year>\n  </book>\n  <book id=\"42\">\n    <title>Solaris</title>\n    <author>Lem</author>\n    <price>35</price>\n    <year>1961</year>\n    <note><![CDATA[a <rare> one]]> &amp; signed</note>\n  </book>\n  <?shelf top row?>\n  <book id=\"7\" xml:lang=\"fr\">\n    <title>L'Étranger</title>\n    <author>Camus</author>\n    <price>31.5</price>\n    <year>1942</year>\n  </book>\n  <magazine id=\"m1\"><title>Byte</title><price>4</price></magazine>\n</catalog>\n",
+  "pom": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<project xmlns=\"http://maven.apache.org/POM/4.0.0\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\n         xsi:schemaLocation=\"http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd\">\n  <modelVersion>4.0.0</modelVersion>\n  <groupId>org.example</groupId>\n  <artifactId>demo</artifactId>\n  <version>1.4.2</version>\n  <dependencies>\n    <dependency><groupId>junit</groupId><artifactId>junit</artifactId><version>4.13.2</version><scope>test</scope></dependency>\n    <dependency><groupId>org.slf4j</groupId><artifactId>slf4j-api</artifactId><version>2.0.9</version></dependency>\n    <dependency><groupId>org.mockito</groupId><artifactId>mockito-core</artifactId><scope>test</scope></dependency>\n  </dependencies>\n</project>\n",
+  "ns": "<r xmlns:a=\"urn:a\" xmlns:b=\"urn:b\"><a:x b:y=\"1\" y=\"2\"/><b:x/><x xmlns=\"urn:a\"/><c xmlns:a=\"urn:other\"><a:x/></c></r>",
+  "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" viewBox=\"0 0 10 10\">\n  <g id=\"g1\"><path d=\"M0 0L5 5\"/><path d=\"M1 1\"/></g>\n  <use xlink:href=\"#g1\"/>\n  <path d=\"M2 2\"/>\n</svg>",
+  "mixed": "<p>one <b>two</b> three<!--c--><![CDATA[four]]>five<i/>  <?pi data?></p>",
+  "ids": "<!DOCTYPE d [<!ATTLIST e key ID #IMPLIED>]><d><e key=\"k1\">a</e><e key=\"k2\">b</e><e key=\"k3\">c</e></d>"
+ },
+ "cases": [
+  {
+   "doc": "catalog",
+   "expr": "/catalog/book",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/2/2",
+      "element",
+      "\n    Dune\n    Herbert\n    9.99\n    1965\n  "
+     ],
+     [
+      "/2/4",
+      "element",
+      "\n    Solaris\n    Lem\n    35\n    1961\n    a <rare> one & signed\n  "
+     ],
+     [
+      "/2/8",
+      "element",
+      "\n    L'Étranger\n    Camus\n    31.5\n    1942\n  "
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "/catalog/book[2]/title",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/2/4/2",
+      "element",
+      "Solaris"
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "/catalog/book[2]/@id",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/2/4/@id",
+      "attribute",
+      "42"
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "/catalog/book[@id='42']",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/2/4",
+      "element",
+      "\n    Solaris\n    Lem\n    35\n    1961\n    a <rare> one & signed\n  "
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "//book[price>30]/title",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/2/4/2",
+      "element",
+      "Solaris"
+     ],
+     [
+      "/2/8/2",
+      "element",
+      "L'Étranger"
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "count(//book)",
+   "expected": {
+    "type": "number",
+    "value": "3"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "/*/@version",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/2/@version",
+      "attribute",
+      "2"
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "//title",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/2/2/2",
+      "element",
+      "Dune"
+     ],
+     [
+      "/2/4/2",
+      "element",
+      "Solaris"
+     ],
+     [
+      "/2/8/2",
+      "element",
+      "L'Étranger"
+     ],
+     [
+      "/2/10/1",
+      "element",
+      "Byte"
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "//book/title/text()",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/2/2/2/1",
+      "text",
+      "Dune"
+     ],
+     [
+      "/2/4/2/1",
+      "text",
+      "Solaris"
+     ],
+     [
+      "/2/8/2/1",
+      "text",
+      "L'Étranger"
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "//book[last()]/title",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/2/8/2",
+      "element",
+      "L'Étranger"
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "//book[position()=1]",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/2/2",
+      "element",
+      "\n    Dune\n    Herbert\n    9.99\n    1965\n  "
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "//book[1]/following-sibling::*",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/2/4",
+      "element",
+      "\n    Solaris\n    Lem\n    35\n    1961\n    a <rare> one & signed\n  "
+     ],
+     [
+      "/2/8",
+      "element",
+      "\n    L'Étranger\n    Camus\n    31.5\n    1942\n  "
+     ],
+     [
+      "/2/10",
+      "element",
+      "Byte4"
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "//book[3]/preceding-sibling::book",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/2/2",
+      "element",
+      "\n    Dune\n    Herbert\n    9.99\n    1965\n  "
+     ],
+     [
+      "/2/4",
+      "element",
+      "\n    Solaris\n    Lem\n    35\n    1961\n    a <rare> one & signed\n  "
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "//year/ancestor::*",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/2",
+      "element",
+      "\n  \n    Dune\n    Herbert\n    9.99\n    1965\n  \n  \n    Solaris\n    Lem\n    35\n    1961\n    a <rare> one & signed\n  \n  \n  \n    L'Étranger\n    Camus\n    31.5\n    1942\n  \n  Byte4\n"
+     ],
+     [
+      "/2/2",
+      "element",
+      "\n    Dune\n    Herbert\n    9.99\n    1965\n  "
+     ],
+     [
+      "/2/4",
+      "element",
+      "\n    Solaris\n    Lem\n    35\n    1961\n    a <rare> one & signed\n  "
+     ],
+     [
+      "/2/8",
+      "element",
+      "\n    L'Étranger\n    Camus\n    31.5\n    1942\n  "
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "//year/ancestor-or-self::*[1]",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/2/2/8",
+      "element",
+      "1965"
+     ],
+     [
+      "/2/4/8",
+      "element",
+      "1961"
+     ],
+     [
+      "/2/8/8",
+      "element",
+      "1942"
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "/catalog/descendant::price",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/2/2/6",
+      "element",
+      "9.99"
+     ],
+     [
+      "/2/4/6",
+      "element",
+      "35"
+     ],
+     [
+      "/2/8/6",
+      "element",
+      "31.5"
+     ],
+     [
+      "/2/10/2",
+      "element",
+      "4"
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "/catalog/descendant-or-self::*[2]",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/2/2",
+      "element",
+      "\n    Dune\n    Herbert\n    9.99\n    1965\n  "
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "//title/parent::*",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/2/2",
+      "element",
+      "\n    Dune\n    Herbert\n    9.99\n    1965\n  "
+     ],
+     [
+      "/2/4",
+      "element",
+      "\n    Solaris\n    Lem\n    35\n    1961\n    a <rare> one & signed\n  "
+     ],
+     [
+      "/2/8",
+      "element",
+      "\n    L'Étranger\n    Camus\n    31.5\n    1942\n  "
+     ],
+     [
+      "/2/10",
+      "element",
+      "Byte4"
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "//title/..",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/2/2",
+      "element",
+      "\n    Dune\n    Herbert\n    9.99\n    1965\n  "
+     ],
+     [
+      "/2/4",
+      "element",
+      "\n    Solaris\n    Lem\n    35\n    1961\n    a <rare> one & signed\n  "
+     ],
+     [
+      "/2/8",
+      "element",
+      "\n    L'Étranger\n    Camus\n    31.5\n    1942\n  "
+     ],
+     [
+      "/2/10",
+      "element",
+      "Byte4"
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "//author/following::title",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/2/4/2",
+      "element",
+      "Solaris"
+     ],
+     [
+      "/2/8/2",
+      "element",
+      "L'Étranger"
+     ],
+     [
+      "/2/10/1",
+      "element",
+      "Byte"
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "//author/preceding::title",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/2/2/2",
+      "element",
+      "Dune"
+     ],
+     [
+      "/2/4/2",
+      "element",
+      "Solaris"
+     ],
+     [
+      "/2/8/2",
+      "element",
+      "L'Étranger"
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "//year/self::year",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/2/2/8",
+      "element",
+      "1965"
+     ],
+     [
+      "/2/4/8",
+      "element",
+      "1961"
+     ],
+     [
+      "/2/8/8",
+      "element",
+      "1942"
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "/catalog/book[1]/attribute::*",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/2/2/@id",
+      "attribute",
+      "1"
+     ],
+     [
+      "/2/2/@lang",
+      "attribute",
+      "en-GB"
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "/catalog/namespace::*",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/2/#ns:xml",
+      "namespace",
+      "http://www.w3.org/XML/1998/namespace"
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "//@*",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/2/@version",
+      "attribute",
+      "2"
+     ],
+     [
+      "/2/@xml:lang",
+      "attribute",
+      "en"
+     ],
+     [
+      "/2/2/@id",
+      "attribute",
+      "1"
+     ],
+     [
+      "/2/2/@lang",
+      "attribute",
+      "en-GB"
+     ],
+     [
+      "/2/4/@id",
+      "attribute",
+      "42"
+     ],
+     [
+      "/2/8/@id",
+      "attribute",
+      "7"
+     ],
+     [
+      "/2/8/@xml:lang",
+      "attribute",
+      "fr"
+     ],
+     [
+      "/2/10/@id",
+      "attribute",
+      "m1"
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "//@lang",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/2/2/@lang",
+      "attribute",
+      "en-GB"
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "//comment()",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/1",
+      "comment",
+      " the catalog "
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "//processing-instruction()",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/2/6",
+      "pi",
+      "top row"
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "//processing-instruction('shelf')",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/2/6",
+      "pi",
+      "top row"
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "//processing-instruction('none')",
+   "expected": {
+    "type": "node-set",
+    "nodes": []
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "/catalog/node()",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/2/1",
+      "text",
+      "\n  "
+     ],
+     [
+      "/2/2",
+      "element",
+      "\n    Dune\n    Herbert\n    9.99\n    1965\n  "
+     ],
+     [
+      "/2/3",
+      "text",
+      "\n  "
+     ],
+     [
+      "/2/4",
+      "element",
+      "\n    Solaris\n    Lem\n    35\n    1961\n    a <rare> one & signed\n  "
+     ],
+     [
+      "/2/5",
+      "text",
+      "\n  "
+     ],
+     [
+      "/2/6",
+      "pi",
+      "top row"
+     ],
+     [
+      "/2/7",
+      "text",
+      "\n  "
+     ],
+     [
+      "/2/8",
+      "element",
+      "\n    L'Étranger\n    Camus\n    31.5\n    1942\n  "
+     ],
+     [
+      "/2/9",
+      "text",
+      "\n  "
+     ],
+     [
+      "/2/10",
+      "element",
+      "Byte4"
+     ],
+     [
+      "/2/11",
+      "text",
+      "\n"
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "/catalog/text()",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/2/1",
+      "text",
+      "\n  "
+     ],
+     [
+      "/2/3",
+      "text",
+      "\n  "
+     ],
+     [
+      "/2/5",
+      "text",
+      "\n  "
+     ],
+     [
+      "/2/7",
+      "text",
+      "\n  "
+     ],
+     [
+      "/2/9",
+      "text",
+      "\n  "
+     ],
+     [
+      "/2/11",
+      "text",
+      "\n"
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "//note",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/2/4/10",
+      "element",
+      "a <rare> one & signed"
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "//note/text()",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/2/4/10/1",
+      "text",
+      "a <rare> one & signed"
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "string(//note)",
+   "expected": {
+    "type": "string",
+    "value": "a <rare> one & signed"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "//book[note]",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/2/4",
+      "element",
+      "\n    Solaris\n    Lem\n    35\n    1961\n    a <rare> one & signed\n  "
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "//book[not(note)]/@id",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/2/2/@id",
+      "attribute",
+      "1"
+     ],
+     [
+      "/2/8/@id",
+      "attribute",
+      "7"
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "//*[@id and price < 10]",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/2/2",
+      "element",
+      "\n    Dune\n    Herbert\n    9.99\n    1965\n  "
+     ],
+     [
+      "/2/10",
+      "element",
+      "Byte4"
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "//book[price > 10 or year < 1950]/title",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/2/4/2",
+      "element",
+      "Solaris"
+     ],
+     [
+      "/2/8/2",
+      "element",
+      "L'Étranger"
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "//book[price = 35]",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/2/4",
+      "element",
+      "\n    Solaris\n    Lem\n    35\n    1961\n    a <rare> one & signed\n  "
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "//book[price != 35]/@id",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/2/2/@id",
+      "attribute",
+      "1"
+     ],
+     [
+      "/2/8/@id",
+      "attribute",
+      "7"
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "//book[price >= 31.5]",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/2/4",
+      "element",
+      "\n    Solaris\n    Lem\n    35\n    1961\n    a <rare> one & signed\n  "
+     ],
+     [
+      "/2/8",
+      "element",
+      "\n    L'Étranger\n    Camus\n    31.5\n    1942\n  "
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "//book[price <= 9.99]",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/2/2",
+      "element",
+      "\n    Dune\n    Herbert\n    9.99\n    1965\n  "
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "//price[. > 9.99]",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/2/4/6",
+      "element",
+      "35"
+     ],
+     [
+      "/2/8/6",
+      "element",
+      "31.5"
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "sum(//price)",
+   "expected": {
+    "type": "number",
+    "value": "80.49000000000001"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "sum(//book/price) div count(//book)",
+   "expected": {
+    "type": "number",
+    "value": "25.49666666666667"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "//book[year mod 2 = 1]/@id",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/2/2/@id",
+      "attribute",
+      "1"
+     ],
+     [
+      "/2/4/@id",
+      "attribute",
+      "42"
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "-//price[1]",
+   "expected": {
+    "type": "number",
+    "value": "-9.99"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "2 + 3 * 4",
+   "expected": {
+    "type": "number",
+    "value": "14"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "10 div 4",
+   "expected": {
+    "type": "number",
+    "value": "2.5"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "7 mod -3",
+   "expected": {
+    "type": "number",
+    "value": "1"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "-7 mod 3",
+   "expected": {
+    "type": "number",
+    "value": "-1"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "1 div 0",
+   "expected": {
+    "type": "number",
+    "value": "Infinity"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "-1 div 0",
+   "expected": {
+    "type": "number",
+    "value": "-Infinity"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "0 div 0",
+   "expected": {
+    "type": "number",
+    "value": "NaN"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "number('abc')",
+   "expected": {
+    "type": "number",
+    "value": "NaN"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "number(' 12.50 ')",
+   "expected": {
+    "type": "number",
+    "value": "12.5"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "number('-.5')",
+   "expected": {
+    "type": "number",
+    "value": "-0.5"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "number('+1')",
+   "expected": {
+    "type": "number",
+    "value": "NaN"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "number('1e3')",
+   "expected": {
+    "type": "number",
+    "value": "NaN"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "string(1 div 3)",
+   "expected": {
+    "type": "string",
+    "value": "0.3333333333333333"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "string(1000000)",
+   "expected": {
+    "type": "string",
+    "value": "1000000"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "string(0.000001)",
+   "expected": {
+    "type": "string",
+    "value": "0.000001"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "string(-0)",
+   "expected": {
+    "type": "string",
+    "value": "0"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "string(123456789012345678901234)",
+   "expected": {
+    "type": "string",
+    "value": "123456789012345690000000"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "string(1.5)",
+   "expected": {
+    "type": "string",
+    "value": "1.5"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "string(true())",
+   "expected": {
+    "type": "string",
+    "value": "true"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "boolean(0)",
+   "expected": {
+    "type": "boolean",
+    "value": "false"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "boolean('')",
+   "expected": {
+    "type": "boolean",
+    "value": "false"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "boolean('false')",
+   "expected": {
+    "type": "boolean",
+    "value": "true"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "boolean(//nothing)",
+   "expected": {
+    "type": "boolean",
+    "value": "false"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "boolean(//book)",
+   "expected": {
+    "type": "boolean",
+    "value": "true"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "number(true())",
+   "expected": {
+    "type": "number",
+    "value": "1"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "true() = 1",
+   "expected": {
+    "type": "boolean",
+    "value": "true"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "false() = ''",
+   "expected": {
+    "type": "boolean",
+    "value": "true"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "//book = 'Dune'",
+   "expected": {
+    "type": "boolean",
+    "value": "false"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "//title = 'Dune'",
+   "expected": {
+    "type": "boolean",
+    "value": "true"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "//title != 'Dune'",
+   "expected": {
+    "type": "boolean",
+    "value": "true"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "//price > //year",
+   "expected": {
+    "type": "boolean",
+    "value": "false"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "//price < //year",
+   "expected": {
+    "type": "boolean",
+    "value": "true"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "//year = 1965",
+   "expected": {
+    "type": "boolean",
+    "value": "true"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "//book/@id = 42",
+   "expected": {
+    "type": "boolean",
+    "value": "true"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "//book/@id = true()",
+   "expected": {
+    "type": "boolean",
+    "value": "true"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "//nothing = false()",
+   "expected": {
+    "type": "boolean",
+    "value": "true"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "//nothing != 'x'",
+   "expected": {
+    "type": "boolean",
+    "value": "false"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "'2' = 2",
+   "expected": {
+    "type": "boolean",
+    "value": "true"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "'abc' = 'abc'",
+   "expected": {
+    "type": "boolean",
+    "value": "true"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "1 = 1.0",
+   "expected": {
+    "type": "boolean",
+    "value": "true"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "concat('a', 'b', 'c')",
+   "expected": {
+    "type": "string",
+    "value": "abc"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "starts-with('hello', 'he')",
+   "expected": {
+    "type": "boolean",
+    "value": "true"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "contains(//book[2]/title, 'ola')",
+   "expected": {
+    "type": "boolean",
+    "value": "true"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "substring-before('1999/04/01', '/')",
+   "expected": {
+    "type": "string",
+    "value": "1999"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "substring-after('1999/04/01', '/')",
+   "expected": {
+    "type": "string",
+    "value": "04/01"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "substring('12345', 2, 3)",
+   "expected": {
+    "type": "string",
+    "value": "234"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "substring('12345', 2)",
+   "expected": {
+    "type": "string",
+    "value": "2345"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "substring('12345', 1.5, 2.6)",
+   "expected": {
+    "type": "string",
+    "value": "234"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "substring('12345', 0, 3)",
+   "expected": {
+    "type": "string",
+    "value": "12"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "substring('12345', 0 div 0, 3)",
+   "expected": {
+    "type": "string",
+    "value": ""
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "substring('12345', 1, 0 div 0)",
+   "expected": {
+    "type": "string",
+    "value": ""
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "substring('12345', -42, 1 div 0)",
+   "expected": {
+    "type": "string",
+    "value": "12345"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "substring('12345', -1 div 0, 1 div 0)",
+   "expected": {
+    "type": "string",
+    "value": ""
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "string-length('Étranger')",
+   "expected": {
+    "type": "number",
+    "value": "8"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "string-length(//book[3]/title)",
+   "expected": {
+    "type": "number",
+    "value": "10"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "normalize-space('  a  b\n c ')",
+   "expected": {
+    "type": "string",
+    "value": "a b c"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "translate('bar', 'abc', 'ABC')",
+   "expected": {
+    "type": "string",
+    "value": "BAr"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "translate('--aaa--', 'abc-', 'ABC')",
+   "expected": {
+    "type": "string",
+    "value": "AAA"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "floor(2.5)",
+   "expected": {
+    "type": "number",
+    "value": "2"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "floor(-2.5)",
+   "expected": {
+    "type": "number",
+    "value": "-3"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "ceiling(2.1)",
+   "expected": {
+    "type": "number",
+    "value": "3"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "ceiling(-2.1)",
+   "expected": {
+    "type": "number",
+    "value": "-2"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "round(2.5)",
+   "expected": {
+    "type": "number",
+    "value": "3"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "round(-2.5)",
+   "expected": {
+    "type": "number",
+    "value": "-2"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "round(-0.4)",
+   "expected": {
+    "type": "number",
+    "value": "0"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "round(0 div 0)",
+   "expected": {
+    "type": "number",
+    "value": "NaN"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "local-name(/*)",
+   "expected": {
+    "type": "string",
+    "value": "catalog"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "name(//book[1]/@lang)",
+   "expected": {
+    "type": "string",
+    "value": "lang"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "namespace-uri(/*)",
+   "expected": {
+    "type": "string",
+    "value": ""
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "local-name()",
+   "expected": {
+    "type": "string",
+    "value": ""
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "name(//processing-instruction())",
+   "expected": {
+    "type": "string",
+    "value": "shelf"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "local-name(//comment())",
+   "expected": {
+    "type": "string",
+    "value": ""
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "lang('en')",
+   "expected": {
+    "type": "boolean",
+    "value": "false"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "//book[lang('en')]/@id",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/2/2/@id",
+      "attribute",
+      "1"
+     ],
+     [
+      "/2/4/@id",
+      "attribute",
+      "42"
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "//book[lang('fr')]/@id",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/2/8/@id",
+      "attribute",
+      "7"
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "//title[lang('EN')]",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/2/2/2",
+      "element",
+      "Dune"
+     ],
+     [
+      "/2/4/2",
+      "element",
+      "Solaris"
+     ],
+     [
+      "/2/10/1",
+      "element",
+      "Byte"
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "count(//book | //magazine)",
+   "expected": {
+    "type": "number",
+    "value": "4"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "(//book | //magazine)/title",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/2/2/2",
+      "element",
+      "Dune"
+     ],
+     [
+      "/2/4/2",
+      "element",
+      "Solaris"
+     ],
+     [
+      "/2/8/2",
+      "element",
+      "L'Étranger"
+     ],
+     [
+      "/2/10/1",
+      "element",
+      "Byte"
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "(//title)[2]",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/2/4/2",
+      "element",
+      "Solaris"
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "(//book)[last()]/@id",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/2/8/@id",
+      "attribute",
+      "7"
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "//book[2]/*[2]",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/2/4/4",
+      "element",
+      "Lem"
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "//book/*[1][self::title]",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/2/2/2",
+      "element",
+      "Dune"
+     ],
+     [
+      "/2/4/2",
+      "element",
+      "Solaris"
+     ],
+     [
+      "/2/8/2",
+      "element",
+      "L'Étranger"
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "//*[count(*) = 2]",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/2/10",
+      "element",
+      "Byte4"
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "//magazine/descendant::text()",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/2/10/1/1",
+      "text",
+      "Byte"
+     ],
+     [
+      "/2/10/2/1",
+      "text",
+      "4"
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "//book[@id > 5][2]/@id",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/2/8/@id",
+      "attribute",
+      "7"
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "/",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/",
+      "root",
+      "\n  \n    Dune\n    Herbert\n    9.99\n    1965\n  \n  \n    Solaris\n    Lem\n    35\n    1961\n    a <rare> one & signed\n  \n  \n  \n    L'Étranger\n    Camus\n    31.5\n    1942\n  \n  Byte4\n"
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "/..",
+   "expected": {
+    "type": "node-set",
+    "nodes": []
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "count(/descendant::node())",
+   "expected": {
+    "type": "number",
+    "value": "59"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "count(//node())",
+   "expected": {
+    "type": "number",
+    "value": "59"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "count(//text())",
+   "expected": {
+    "type": "number",
+    "value": "37"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "//book[title='Dune']/following::book[1]/@id",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/2/4/@id",
+      "attribute",
+      "42"
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "//book[1]/following::*[position() < 3]",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/2/4",
+      "element",
+      "\n    Solaris\n    Lem\n    35\n    1961\n    a <rare> one & signed\n  "
+     ],
+     [
+      "/2/4/2",
+      "element",
+      "Solaris"
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "//book[3]/preceding::*[1]",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/2/4/10",
+      "element",
+      "a <rare> one & signed"
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "//book[3]/preceding::*[last()]",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/2/2",
+      "element",
+      "\n    Dune\n    Herbert\n    9.99\n    1965\n  "
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "count(//book[1]/following::node())",
+   "expected": {
+    "type": "number",
+    "value": "42"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "count(//magazine/preceding::node())",
+   "expected": {
+    "type": "number",
+    "value": "52"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "id('x')",
+   "expected": {
+    "type": "node-set",
+    "nodes": []
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "string(/catalog/@version * 2)",
+   "expected": {
+    "type": "string",
+    "value": "4"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "//book[position() mod 2 = 1]/title",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/2/2/2",
+      "element",
+      "Dune"
+     ],
+     [
+      "/2/8/2",
+      "element",
+      "L'Étranger"
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "//book[position() > 1 and position() < 3]",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/2/4",
+      "element",
+      "\n    Solaris\n    Lem\n    35\n    1961\n    a <rare> one & signed\n  "
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "pom",
+   "expr": "/project/version",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/1/8",
+      "element",
+      "1.4.2"
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "pom",
+   "expr": "/project/version/text()",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/1/8/1",
+      "text",
+      "1.4.2"
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "pom",
+   "expr": "//dependency[scope='test']/artifactId",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/1/10/2/2",
+      "element",
+      "junit"
+     ],
+     [
+      "/1/10/6/2",
+      "element",
+      "mockito-core"
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "pom",
+   "expr": "count(//dependency)",
+   "expected": {
+    "type": "number",
+    "value": "3"
+   }
+  },
+  {
+   "doc": "pom",
+   "expr": "//dependency[not(version)]/artifactId",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/1/10/6/2",
+      "element",
+      "mockito-core"
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "pom",
+   "expr": "/*/@xsi:schemaLocation",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/1/@xsi:schemaLocation",
+      "attribute",
+      "http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd"
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "pom",
+   "expr": "namespace-uri(/project)",
+   "expected": {
+    "type": "string",
+    "value": "http://maven.apache.org/POM/4.0.0"
+   }
+  },
+  {
+   "doc": "pom",
+   "expr": "local-name(/*)",
+   "expected": {
+    "type": "string",
+    "value": "project"
+   }
+  },
+  {
+   "doc": "pom",
+   "expr": "name(/*)",
+   "expected": {
+    "type": "string",
+    "value": "project"
+   }
+  },
+  {
+   "doc": "pom",
+   "expr": "//*[local-name()='scope']",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/1/10/2/4",
+      "element",
+      "test"
+     ],
+     [
+      "/1/10/6/3",
+      "element",
+      "test"
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "pom",
+   "expr": "//version[../artifactId='junit']",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/1/10/2/3",
+      "element",
+      "4.13.2"
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "pom",
+   "expr": "string(/project/groupId)",
+   "expected": {
+    "type": "string",
+    "value": "org.example"
+   }
+  },
+  {
+   "doc": "pom",
+   "expr": "/project/xsi:version",
+   "expected": {
+    "type": "node-set",
+    "nodes": []
+   }
+  },
+  {
+   "doc": "pom",
+   "expr": "count(/project/namespace::*)",
+   "expected": {
+    "type": "number",
+    "value": "3"
+   }
+  },
+  {
+   "doc": "pom",
+   "expr": "/project/namespace::xsi",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/1/#ns:xsi",
+      "namespace",
+      "http://www.w3.org/2001/XMLSchema-instance"
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "pom",
+   "expr": "/project/@*",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/1/@xsi:schemaLocation",
+      "attribute",
+      "http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd"
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "ns",
+   "expr": "//a:x",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/1/1",
+      "element",
+      ""
+     ],
+     [
+      "/1/3",
+      "element",
+      ""
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "ns",
+   "expr": "//b:x",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/1/2",
+      "element",
+      ""
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "ns",
+   "expr": "//x",
+   "expected": {
+    "type": "node-set",
+    "nodes": []
+   }
+  },
+  {
+   "doc": "ns",
+   "expr": "//*[local-name()='x']",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/1/1",
+      "element",
+      ""
+     ],
+     [
+      "/1/2",
+      "element",
+      ""
+     ],
+     [
+      "/1/3",
+      "element",
+      ""
+     ],
+     [
+      "/1/4/1",
+      "element",
+      ""
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "ns",
+   "expr": "//a:x/@b:y",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/1/1/@b:y",
+      "attribute",
+      "1"
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "ns",
+   "expr": "//a:x/@y",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/1/1/@y",
+      "attribute",
+      "2"
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "ns",
+   "expr": "//@*",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/1/1/@b:y",
+      "attribute",
+      "1"
+     ],
+     [
+      "/1/1/@y",
+      "attribute",
+      "2"
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "ns",
+   "expr": "//a:*",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/1/1",
+      "element",
+      ""
+     ],
+     [
+      "/1/3",
+      "element",
+      ""
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "ns",
+   "expr": "//b:*",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/1/2",
+      "element",
+      ""
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "ns",
+   "expr": "count(//*)",
+   "expected": {
+    "type": "number",
+    "value": "6"
+   }
+  },
+  {
+   "doc": "ns",
+   "expr": "/r/c/a:x",
+   "expected": {
+    "type": "node-set",
+    "nodes": []
+   }
+  },
+  {
+   "doc": "ns",
+   "expr": "namespace-uri(/r/c/*)",
+   "expected": {
+    "type": "string",
+    "value": "urn:other"
+   }
+  },
+  {
+   "doc": "ns",
+   "expr": "name(/r/c/*)",
+   "expected": {
+    "type": "string",
+    "value": "a:x"
+   }
+  },
+  {
+   "doc": "ns",
+   "expr": "/r/namespace::*",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/1/#ns:a",
+      "namespace",
+      "urn:a"
+     ],
+     [
+      "/1/#ns:b",
+      "namespace",
+      "urn:b"
+     ],
+     [
+      "/1/#ns:xml",
+      "namespace",
+      "http://www.w3.org/XML/1998/namespace"
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "ns",
+   "expr": "count(/r/c/namespace::*)",
+   "expected": {
+    "type": "number",
+    "value": "3"
+   }
+  },
+  {
+   "doc": "ns",
+   "expr": "/r/c/namespace::a",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/1/4/#ns:a",
+      "namespace",
+      "urn:other"
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "ns",
+   "expr": "name(/r/a:x/@b:y)",
+   "expected": {
+    "type": "string",
+    "value": "b:y"
+   }
+  },
+  {
+   "doc": "ns",
+   "expr": "//*[namespace-uri()='urn:a']",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/1/1",
+      "element",
+      ""
+     ],
+     [
+      "/1/3",
+      "element",
+      ""
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "ns",
+   "expr": "//nope:x",
+   "expected": {
+    "error": "xpathUnboundPrefix"
+   }
+  },
+  {
+   "doc": "svg",
+   "expr": "count(//*[local-name()='path'])",
+   "expected": {
+    "type": "number",
+    "value": "3"
+   }
+  },
+  {
+   "doc": "svg",
+   "expr": "//path",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/1/2/1",
+      "element",
+      ""
+     ],
+     [
+      "/1/2/2",
+      "element",
+      ""
+     ],
+     [
+      "/1/6",
+      "element",
+      ""
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "svg",
+   "expr": "//path/@d",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/1/2/1/@d",
+      "attribute",
+      "M0 0L5 5"
+     ],
+     [
+      "/1/2/2/@d",
+      "attribute",
+      "M1 1"
+     ],
+     [
+      "/1/6/@d",
+      "attribute",
+      "M2 2"
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "svg",
+   "expr": "/svg/g/path[2]",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/1/2/2",
+      "element",
+      ""
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "svg",
+   "expr": "//use/@xlink:href",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/1/4/@xlink:href",
+      "attribute",
+      "#g1"
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "svg",
+   "expr": "count(//path)",
+   "expected": {
+    "type": "number",
+    "value": "3"
+   }
+  },
+  {
+   "doc": "svg",
+   "expr": "//g[path]/@id",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/1/2/@id",
+      "attribute",
+      "g1"
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "svg",
+   "expr": "/svg/@viewBox",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/1/@viewBox",
+      "attribute",
+      "0 0 10 10"
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "mixed",
+   "expr": "/p/text()",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/1/1",
+      "text",
+      "one "
+     ],
+     [
+      "/1/3",
+      "text",
+      " three"
+     ],
+     [
+      "/1/5",
+      "text",
+      "fourfive"
+     ],
+     [
+      "/1/7",
+      "text",
+      "  "
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "mixed",
+   "expr": "count(/p/text())",
+   "expected": {
+    "type": "number",
+    "value": "4"
+   }
+  },
+  {
+   "doc": "mixed",
+   "expr": "/p/text()[2]",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/1/3",
+      "text",
+      " three"
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "mixed",
+   "expr": "string(/p)",
+   "expected": {
+    "type": "string",
+    "value": "one two threefourfive  "
+   }
+  },
+  {
+   "doc": "mixed",
+   "expr": "/p/node()",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/1/1",
+      "text",
+      "one "
+     ],
+     [
+      "/1/2",
+      "element",
+      "two"
+     ],
+     [
+      "/1/3",
+      "text",
+      " three"
+     ],
+     [
+      "/1/4",
+      "comment",
+      "c"
+     ],
+     [
+      "/1/5",
+      "text",
+      "fourfive"
+     ],
+     [
+      "/1/6",
+      "element",
+      ""
+     ],
+     [
+      "/1/7",
+      "text",
+      "  "
+     ],
+     [
+      "/1/8",
+      "pi",
+      "data"
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "mixed",
+   "expr": "/p/b/following-sibling::node()",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/1/3",
+      "text",
+      " three"
+     ],
+     [
+      "/1/4",
+      "comment",
+      "c"
+     ],
+     [
+      "/1/5",
+      "text",
+      "fourfive"
+     ],
+     [
+      "/1/6",
+      "element",
+      ""
+     ],
+     [
+      "/1/7",
+      "text",
+      "  "
+     ],
+     [
+      "/1/8",
+      "pi",
+      "data"
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "mixed",
+   "expr": "/p/comment()/following-sibling::text()",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/1/5",
+      "text",
+      "fourfive"
+     ],
+     [
+      "/1/7",
+      "text",
+      "  "
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "mixed",
+   "expr": "string-length(/p/text()[3])",
+   "expected": {
+    "type": "number",
+    "value": "8"
+   }
+  },
+  {
+   "doc": "mixed",
+   "expr": "//text()[normalize-space()='']",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/1/7",
+      "text",
+      "  "
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "mixed",
+   "expr": "/p/processing-instruction('pi')",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/1/8",
+      "pi",
+      "data"
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "mixed",
+   "expr": "string(/p/processing-instruction())",
+   "expected": {
+    "type": "string",
+    "value": "data"
+   }
+  },
+  {
+   "doc": "mixed",
+   "expr": "/p/i/preceding-sibling::node()[1]",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/1/5",
+      "text",
+      "fourfive"
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "ids",
+   "expr": "id('k2')",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/1/2",
+      "element",
+      "b"
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "ids",
+   "expr": "id('k3 k1')/text()",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/1/1/1",
+      "text",
+      "a"
+     ],
+     [
+      "/1/3/1",
+      "text",
+      "c"
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "ids",
+   "expr": "id(//e[1])",
+   "expected": {
+    "type": "node-set",
+    "nodes": []
+   }
+  },
+  {
+   "doc": "ids",
+   "expr": "count(id('none'))",
+   "expected": {
+    "type": "number",
+    "value": "0"
+   }
+  },
+  {
+   "doc": "ids",
+   "expr": "id('k1 k2 k3')[2]",
+   "expected": {
+    "type": "node-set",
+    "nodes": [
+     [
+      "/1/2",
+      "element",
+      "b"
+     ]
+    ]
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "",
+   "expected": {
+    "error": "xpathEmpty"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "/catalog/",
+   "expected": {
+    "error": "xpathExpected"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "//book[",
+   "expected": {
+    "error": "xpathExpected"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "'abc",
+   "expected": {
+    "error": "xpathUnclosedString"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "foo()",
+   "expected": {
+    "error": "xpathUnknownFunction"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "count()",
+   "expected": {
+    "error": "xpathFunctionArgs"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "concat('a')",
+   "expected": {
+    "error": "xpathFunctionArgs"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "sibling::x",
+   "expected": {
+    "error": "xpathUnknownAxis"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "$x",
+   "expected": {
+    "error": "xpathVariable"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "/a/#",
+   "expected": {
+    "error": "xpathBadChar"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "1 +",
+   "expected": {
+    "error": "xpathExpected"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "a b",
+   "expected": {
+    "error": "xpathExpected"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "(1",
+   "expected": {
+    "error": "xpathExpected"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "1 ! 2",
+   "expected": {
+    "error": "xpathExpected"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "/a/count(b)",
+   "expected": {
+    "error": "xpathExpected"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "count(1)",
+   "expected": {
+    "error": "xpathNotNodeSet"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "1 | //book",
+   "expected": {
+    "error": "xpathNotNodeSet"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "'a'/b",
+   "expected": {
+    "error": "xpathNotNodeSet"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "//nope:x",
+   "expected": {
+    "error": "xpathUnboundPrefix"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "sum('1')",
+   "expected": {
+    "error": "xpathNotNodeSet"
+   }
+  },
+  {
+   "doc": "catalog",
+   "expr": "(1)[1]",
+   "expected": {
+    "error": "xpathNotNodeSet"
+   }
+  }
+ ]
+}

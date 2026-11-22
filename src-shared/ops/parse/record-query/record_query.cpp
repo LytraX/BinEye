@@ -6,7 +6,7 @@
 // A whole op run in steps (WholeOp::step): the evaluation stops anywhere in a long selector, so a
 // filter over a million items never holds the web worker's one thread for long, and a newer
 // expression (live typing) cancels the older run between steps. The language follows the record's
-// format: JSON's is JSONPath (the only format yet).
+// format: XPath 1.0 on XML (task 125), JSONPath (RFC 9535) on the others.
 #include "bm_ops_gen.h"
 #include "core/op.h"
 #include "record/query.h"
@@ -52,7 +52,9 @@ public:
             while (steps) {
                 ctx.checkCancel();
                 uint64_t take = std::min<uint64_t>(steps, 1u << 16);
-                if (run_->step(take, ctx.out(spec::outputs::out))) {
+                bool done = xml_ ? xml_->step(take, ctx.out(spec::outputs::out))
+                                 : run_->step(take, ctx.out(spec::outputs::out));
+                if (done) {
                     finish(ctx);
                     return true;
                 }
@@ -66,6 +68,11 @@ public:
                 throw LimitError(spec::errors::limitMatches, {{"limit", std::to_string(limit_)}});
             }
             throw LimitError(spec::errors::pathTooMany, {});
+        } catch (const xpath::XPathError& e) {
+            if (e.name == "xpathMaxResults") {
+                throw LimitError(spec::errors::limitMatches, {{"limit", std::to_string(limit_)}});
+            }
+            rethrow(record::selectError(e, expression_));
         }
     }
 
@@ -74,9 +81,18 @@ private:
         auto p = spec::readParams(ctx.params);
         reader_ = std::make_unique<record::Reader>(ctx.input(spec::inputs::in).rope());
         if (!reader_->valid()) throw InputError(spec::errors::notRecord, {});
-        // The expression's own errors first, with their position (the same parser as the pins')
-        auto q = record::checkPath(p.expression);
         limit_ = static_cast<uint64_t>(p.maxMatches);
+        expression_ = p.expression;
+        // The expression's own errors first, with their position (the same parser as the pins')
+        if (reader_->format() == record::kFormatXml) {
+            auto x = record::checkXPath(p.expression);
+            xpath::EvalLimits xl;
+            xl.check = cancelCheck;
+            xl.checkArg = &ctx;
+            xml_ = std::make_unique<record::XPathQueryRun>(*reader_, std::move(x), xl, limit_);
+            return;
+        }
+        auto q = record::checkPath(p.expression);
         jsonpath::EvalLimits lim;
         lim.maxResults = limit_;
         lim.check = cancelCheck;
@@ -86,12 +102,14 @@ private:
 
     void finish(OpContext& ctx) {
         // The count, as a number value (ENGINE.md, "The number value"): an integer
-        auto n = record::numberValue(std::to_string(run_->matches()));
+        auto n = record::numberValue(std::to_string(xml_ ? xml_->matches() : run_->matches()));
         ctx.out(spec::outputs::count).write(n.value.data(), n.value.size());
     }
 
     std::unique_ptr<record::Reader> reader_;
     std::unique_ptr<record::QueryRun> run_;
+    std::unique_ptr<record::XPathQueryRun> xml_;
+    std::string expression_;
     uint64_t limit_ = 0;
 };
 

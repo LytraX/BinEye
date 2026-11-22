@@ -42,6 +42,8 @@ void runTextTests(Tally& t, const std::string& opsDir, std::ofstream* report);
 // JSONPath against its compliance suite (jsonpath_tests.cpp): src-shared/jsonpath/cts/cts.json,
 // found from the ops folder; its cases go to the report too
 void runJsonPathTests(Tally& t, const std::string& opsDir, std::ofstream* report);
+// XPath 1.0 against its made vectors (task 125)
+void runXPathTests(Tally& t, const std::string& opsDir, std::ofstream* report);
 // Parse YAML and Parse TOML against their formats' test suites (suite_tests.cpp):
 // src-shared/yaml/test-suite and src-shared/toml/toml-test, found from the ops folder; their cases
 // go to the report too

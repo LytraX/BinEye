@@ -20,6 +20,7 @@
 // the matches are written a run at a time.
 #include "jsonpath.h"
 #include "record.h"
+#include "xpath.h"
 
 #include "core/chunk_sink.h"
 
@@ -46,6 +47,33 @@ public:
 private:
     const Reader& r_;
     jsonpath::Evaluation eval_;
+    bool evaluated_ = false;
+    uint64_t written_ = 0;
+    uint64_t matches_ = 0;
+};
+
+// XPath's result on an XML record (task 125): a node-set as the matches' record above (each
+// node's item: a text over several items one text item over them all, a namespace node the
+// attribute that declared it, xml's own an empty string), in document order. A string, a number
+// or a bool is a record of one item: the source, then the value's text (in the source's
+// encoding), the item (a string, a number or true/false, its text that text), the trailer.
+class XPathQueryRun {
+public:
+    // The reader's record and the expression must outlive the run; `maxMatches`: past it,
+    // xpath::XPathError{"xpathMaxResults"}
+    XPathQueryRun(const Reader& r, std::shared_ptr<const xpath::Expr> e,
+                  const xpath::EvalLimits& limits, uint64_t maxMatches);
+    ~XPathQueryRun();
+
+    bool step(uint64_t steps, ChunkSink& out);
+    // Once done: the node-set's size, or 1
+    uint64_t matches() const { return matches_; }
+
+private:
+    void writeValue(ChunkSink& out);
+    const Reader& r_;
+    xpath::Evaluation eval_;
+    uint64_t max_;
     bool evaluated_ = false;
     uint64_t written_ = 0;
     uint64_t matches_ = 0;
