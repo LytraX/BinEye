@@ -701,6 +701,23 @@ void runCssVectors(Tally& t, const std::string& opsDir, std::ofstream* report) {
     std::printf("css: %d of %zu documents as the oracle's; %d cases, %d equal the oracle's\n",
                 docsOk, all["documents"].size(), cases, ok);
 
+    // An escape whose UTF-8 sequence the end cuts short (the css fuzz target's finding): the
+    // parser stays inside the text, an error's position no further than its end
+    for (std::string_view sel :
+         {"a\\\xF5", "a\\\xE2\x82", ":is(td, i\\\xF0", "[x=\"\\\xF0\"]", "[x=\"\\\xE2"}) {
+        size_t at = 0;
+        bool parsed = false;
+        try {
+            (void)css::parse(sel);
+            parsed = true;
+        } catch (const css::CssError& e) {
+            at = e.pos;
+        }
+        t.check(parsed || at <= sel.size(),
+                "css: an escape cut short at the end leaves the parser inside the text (case " +
+                    std::to_string(sel.size()) + " bytes, error at " + std::to_string(at) + ")");
+    }
+
     // XPath on HTML: the HTML Standard's rules (lowercase names, HTML's namespace as the default)
     struct X {
         const char* doc;

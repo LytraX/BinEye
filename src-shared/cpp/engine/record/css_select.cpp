@@ -245,6 +245,7 @@ private:
         size_t n = 1;
         unsigned char c = static_cast<unsigned char>(s_[i_]);
         if (c >= 0x80) n = c >= 0xF0 ? 4 : c >= 0xE0 ? 3 : 2;
+        n = std::min(n, s_.size() - i_); // a sequence cut short by the end
         out.append(s_.substr(i_, n));
         i_ += n;
     }
