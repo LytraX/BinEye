@@ -2,8 +2,9 @@
  * BitsMixer's settings (task 114 fix 1; formats/OTHER_PERSISTED_DATA.md): a small zustand store
  * kept under `tool-bitsmixer-settings` in the settings storage (the storage file on the desktop,
  * localStorage elsewhere, VS Code included), as Words' settings are (words-settings.ts):
- * - read once, when this module loads; the stored `sheet` is merged over the defaults' `sheet`, so
- *   a setting added later has its default for users who already have a stored value;
+ * - read once, when this module loads; the stored `sheet` and `picker` are read setting by setting
+ *   over the defaults, so a setting added later has its default for users who already have a
+ *   stored value;
  * - a value that can't be read is kept under `tool-bitsmixer-settings.unreadable.<ISO timestamp>`
  *   and the defaults are used;
  * - written 100 ms after a change, or when the storage is flushed; nothing before the first change.
@@ -20,15 +21,42 @@ import {
 export const BM_SETTINGS_KEY = 'tool-bitsmixer-settings';
 const WRITE_DELAY = 100;
 
+/** The picker's width (task 128): its limits and its default, in CSS pixels */
+export const PICKER_WIDTH = { min: 200, max: 420, default: 232 } as const;
+
 export interface BmSettings {
   sheet: {
     /** Dragging the sheet's empty ground pans it (off: only with Space held): on by default */
     dragLock: boolean;
   };
+  /** The ops panel beside the sheet (task 128) */
+  picker: {
+    /** Its width, `PICKER_WIDTH.min` to `.max` */
+    width: number;
+    /** Open (`true`), or closed to its rail */
+    open: boolean;
+    /** The keys of the groups folded (`inputs`, `monitors`, a category): one not listed is open */
+    folded: string[];
+  };
 }
 
 export function defaultBmSettings(): BmSettings {
-  return { sheet: { dragLock: true } };
+  return {
+    sheet: { dragLock: true },
+    picker: { width: PICKER_WIDTH.default, open: true, folded: [] },
+  };
+}
+
+/** A stored width read: a number clamped to the limits, the default for anything else */
+function readWidth(value: unknown): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return PICKER_WIDTH.default;
+  return Math.min(PICKER_WIDTH.max, Math.max(PICKER_WIDTH.min, Math.round(value)));
+}
+
+/** The stored folded groups: the strings of an array, once each; none for anything else */
+function readFolded(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return [...new Set(value.filter((key): key is string => typeof key === 'string'))];
 }
 
 function isObject(value: unknown): value is Record<string, unknown> {
@@ -46,14 +74,24 @@ export function readBmSettings(storage: KeyValueStorage = settingsStorage): BmSe
   } catch {
     value = undefined;
   }
-  if (!isObject(value) || (value.sheet !== undefined && !isObject(value.sheet))) {
+  if (
+    !isObject(value) ||
+    (value.sheet !== undefined && !isObject(value.sheet)) ||
+    (value.picker !== undefined && !isObject(value.picker))
+  ) {
     keepUnreadable(storage, BM_SETTINGS_KEY, raw);
     return defaults;
   }
   const sheet = value.sheet ?? {};
+  const picker = value.picker ?? {};
   return {
     sheet: {
       dragLock: typeof sheet.dragLock === 'boolean' ? sheet.dragLock : defaults.sheet.dragLock,
+    },
+    picker: {
+      width: readWidth(picker.width),
+      open: typeof picker.open === 'boolean' ? picker.open : defaults.picker.open,
+      folded: readFolded(picker.folded),
     },
   };
 }
@@ -63,6 +101,10 @@ interface BmSettingsStore extends BmSettings {
     key: K,
     value: BmSettings['sheet'][K]
   ) => void;
+  setPickerSetting: <K extends keyof BmSettings['picker']>(
+    key: K,
+    value: BmSettings['picker'][K]
+  ) => void;
 }
 
 export const useBmSettings = create<BmSettingsStore>()(set => ({
@@ -70,11 +112,14 @@ export const useBmSettings = create<BmSettingsStore>()(set => ({
   setSheetSetting(key, value) {
     set(state => ({ sheet: { ...state.sheet, [key]: value } }));
   },
+  setPickerSetting(key, value) {
+    set(state => ({ picker: { ...state.picker, [key]: value } }));
+  },
 }));
 
 const writeSettings = debounce(() => {
-  const { sheet } = useBmSettings.getState();
-  settingsStorage.setItem(BM_SETTINGS_KEY, JSON.stringify({ sheet }));
+  const { sheet, picker } = useBmSettings.getState();
+  settingsStorage.setItem(BM_SETTINGS_KEY, JSON.stringify({ sheet, picker }));
 }, WRITE_DELAY);
 
 useBmSettings.subscribe(() => writeSettings());

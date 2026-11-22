@@ -8,6 +8,15 @@ export default {
     clear: 'Clear the search',
     noMatch: 'Nothing matches “{{query}}”',
     addHint: 'Click to add, or drag onto the sheet',
+    // The panel (task 128): its edge resizes it, a button closes it to a rail, its groups fold
+    close: 'Close the panel',
+    open: 'Open the panel',
+    resize: 'Resize the panel',
+    resizeHint: 'Drag to resize, double-click for the default width',
+    fold: 'Fold',
+    unfold: 'Unfold',
+    count_one: '{{count}} entry',
+    count_other: '{{count}} entries',
     groups: {
       inputs: 'Inputs',
       monitors: 'Monitors',

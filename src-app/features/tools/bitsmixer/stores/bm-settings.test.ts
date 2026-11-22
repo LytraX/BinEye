@@ -60,6 +60,81 @@ describe('BitsMixer settings', () => {
     useBmSettings.getState().setSheetSetting('dragLock', false);
     expect(localStorage.getItem(KEY)).toBeNull();
     jest.advanceTimersByTime(100);
-    expect(JSON.parse(localStorage.getItem(KEY) ?? 'null')).toEqual({ sheet: { dragLock: false } });
+    expect(JSON.parse(localStorage.getItem(KEY) ?? 'null')).toEqual({
+      sheet: { dragLock: false },
+      picker: { width: 232, open: true, folded: [] },
+    });
+  });
+});
+
+describe('the picker in the BitsMixer settings (task 128)', () => {
+  const defaults = { width: 232, open: true, folded: [] };
+
+  it('has the picker open at 232 px with nothing folded when nothing is stored', async () => {
+    expect((await load()).useBmSettings.getState().picker).toEqual(defaults);
+  });
+
+  it('reads the stored width, rail and folded groups', async () => {
+    localStorage.setItem(
+      KEY,
+      JSON.stringify({
+        sheet: { dragLock: false },
+        picker: { width: 300, open: false, folded: ['encode', 'hash'] },
+      })
+    );
+    const { useBmSettings } = await load();
+    expect(useBmSettings.getState().picker).toEqual({
+      width: 300,
+      open: false,
+      folded: ['encode', 'hash'],
+    });
+    expect(useBmSettings.getState().sheet.dragLock).toBe(false);
+  });
+
+  it('merges over the defaults: a value stored before task 128, or a missing field', async () => {
+    localStorage.setItem(KEY, JSON.stringify({ sheet: { dragLock: false } }));
+    expect((await load()).useBmSettings.getState().picker).toEqual(defaults);
+    localStorage.setItem(KEY, JSON.stringify({ picker: { open: false } }));
+    const { useBmSettings } = await load();
+    expect(useBmSettings.getState().picker).toEqual({ ...defaults, open: false });
+    expect(useBmSettings.getState().sheet.dragLock).toBe(true);
+  });
+
+  it('a field of the wrong type has its default; a width out of the limits is clamped', async () => {
+    localStorage.setItem(
+      KEY,
+      JSON.stringify({ picker: { width: '300', open: 'yes', folded: 'encode' } })
+    );
+    expect((await load()).useBmSettings.getState().picker).toEqual(defaults);
+    localStorage.setItem(KEY, JSON.stringify({ picker: { width: 50, folded: ['a', 3, 'a'] } }));
+    expect((await load()).useBmSettings.getState().picker).toEqual({
+      ...defaults,
+      width: 200,
+      folded: ['a'],
+    });
+    localStorage.setItem(KEY, JSON.stringify({ picker: { width: 9000.4 } }));
+    expect((await load()).useBmSettings.getState().picker.width).toBe(420);
+  });
+
+  it('a picker that is not an object: kept under the unreadable key, the defaults are used', async () => {
+    const raw = '{"sheet":{"dragLock":false},"picker":[]}';
+    localStorage.setItem(KEY, raw);
+    const { useBmSettings } = await load();
+    expect(useBmSettings.getState().picker).toEqual(defaults);
+    expect(useBmSettings.getState().sheet.dragLock).toBe(true);
+    expect(unreadableKeys()).toHaveLength(1);
+    expect(localStorage.getItem(unreadableKeys()[0])).toBe(raw);
+  });
+
+  it('writes a change of the picker 100 ms after it, with the sheet', async () => {
+    jest.useFakeTimers();
+    const { useBmSettings } = await load();
+    useBmSettings.getState().setPickerSetting('width', 360);
+    useBmSettings.getState().setPickerSetting('folded', ['bits']);
+    jest.advanceTimersByTime(100);
+    expect(JSON.parse(localStorage.getItem(KEY) ?? 'null')).toEqual({
+      sheet: { dragLock: true },
+      picker: { width: 360, open: true, folded: ['bits'] },
+    });
   });
 });

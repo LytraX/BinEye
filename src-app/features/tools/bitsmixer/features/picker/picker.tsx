@@ -4,13 +4,20 @@
  * click adds the node in a free spot of the visible area; a drag places it where it's dropped on
  * the sheet. The inputs (a file) and the monitors are in it too, first, each in a group
  * of its own with its own colour: a monitor is a view, never an input.
+ *
+ * The panel (task 128): its right edge is a splitter (`ui/controls/splitter`) between
+ * `PICKER_WIDTH`'s limits; a button beside the search closes it to a slim rail, whose buttons open
+ * it again (the search icon with the search focused); each group folds by its title, except while
+ * searching, when every group with a match is open. The width, the rail and the folded groups are
+ * preferences (`bm-settings`), not the document's.
  */
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
-import { LuSearch, LuX } from 'react-icons/lu';
+import { LuChevronDown, LuPanelLeftClose, LuPanelLeftOpen, LuSearch, LuX } from 'react-icons/lu';
 import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context';
 import { FlexyScrollbar } from '@ui/flexy-scrollbar/flexy-scrollbar';
+import { Splitter } from '@ui/controls/splitter';
 import {
   allOps,
   CATEGORY_ORDER,
@@ -20,11 +27,12 @@ import {
   type OpCategory,
 } from '@/bitsmixer/engine/ops';
 import { useSheetStore, type NewNode } from '@/bitsmixer/stores/sheet-store';
+import { PICKER_WIDTH, useBmSettings } from '@/bitsmixer/stores/bm-settings';
 import { categoryColor } from '@/bitsmixer/features/nodes/node-look';
 import { glyphOf } from '@/bitsmixer/features/nodes/op-node';
 import { isMonitorKind, MonitorIcon } from '@/bitsmixer/features/nodes/monitor-icon';
 import { estimatedSize, freeSpot } from '@/bitsmixer/features/sheets/bitsmixer-sheet/placement';
-import { searchEntries, type PickerEntry } from './picker-search';
+import { pickerGroups, searchEntries, toggleFolded, type PickerEntry } from './picker-search';
 import styles from './picker.module.scss';
 
 interface Entry extends PickerEntry {
@@ -40,6 +48,8 @@ interface Entry extends PickerEntry {
 }
 
 type Group = OpCategory | 'inputs' | 'monitors';
+
+const GROUP_ORDER: readonly Group[] = ['inputs', 'monitors', ...CATEGORY_ORDER];
 
 /** A drag must move this far before it's a drag, not a click */
 const DRAG_THRESHOLD = 4;
@@ -136,6 +146,11 @@ export function Picker() {
   const { t } = useTranslation();
   const engine = useNodeCanvasEngine();
   const entries = useEntries();
+  const panelId = useId();
+  const { width, open, folded } = useBmSettings(s => s.picker);
+  const setPicker = useBmSettings(s => s.setPickerSetting);
+  // The rail's search icon opens the panel with the search focused
+  const focusSearch = useRef(false);
   const [query, setQuery] = useState('');
   const [ghost, setGhost] = useState<{ entry: Entry; x: number; y: number } | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -156,19 +171,22 @@ export function Picker() {
     observer.observe(el);
     if (el.firstElementChild) observer.observe(el.firstElementChild);
     return () => observer.disconnect();
-  }, [measure]);
+  }, [measure, open]);
+  useEffect(() => {
+    if (open && focusSearch.current) {
+      focusSearch.current = false;
+      searchRef.current?.focus();
+    }
+  }, [open]);
 
+  const searching = query.trim().length > 0;
   const found = useMemo(() => searchEntries(entries, query), [entries, query]);
-  const groups = useMemo(() => {
-    // While searching, the groups come in the order of their best match ("json": Parse first),
-    // and each keeps the search's order inside it
-    const order: Group[] = query.trim()
-      ? [...new Set(found.map(e => e.group))]
-      : ['inputs', 'monitors', ...CATEGORY_ORDER];
-    return order
-      .map(group => ({ group, entries: found.filter(e => e.group === group) }))
-      .filter(g => g.entries.length > 0);
-  }, [found, query]);
+  // While searching, the groups come in the order of their best match ("json": Parse first),
+  // each keeps the search's order inside it, and all are open; the folding comes back after
+  const groups = useMemo(
+    () => pickerGroups(entries, query, GROUP_ORDER, folded),
+    [entries, query, folded]
+  );
   // A new search changes the list's height
   useEffect(measure, [groups, measure]);
 
@@ -212,91 +230,218 @@ export function Picker() {
     window.addEventListener('mouseup', end);
   };
 
-  return (
-    <aside className={styles.root} aria-label={t('tools.bitsmixer.picker.search')}>
-      <div className={styles.search}>
-        <LuSearch className={styles.searchIcon} aria-hidden />
-        <input
-          ref={searchRef}
-          className={styles.searchInput}
-          value={query}
-          placeholder={t('tools.bitsmixer.picker.search')}
+  // Up and Down move through the titles and the entries shown; Up from the first goes back to the
+  // search box
+  const navItems = () =>
+    Array.from(listRef.current?.querySelectorAll<HTMLElement>('[data-picker-nav]') ?? []);
+  const onListKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    const items = navItems();
+    const i = items.indexOf(document.activeElement as HTMLElement);
+    if (i < 0) return;
+    e.preventDefault();
+    if (e.key === 'ArrowUp') {
+      if (i === 0) searchRef.current?.focus();
+      else items[i - 1].focus();
+    } else if (i < items.length - 1) {
+      items[i + 1].focus();
+    }
+  };
+
+  if (!open) {
+    return (
+      <aside
+        id={panelId}
+        className={styles.rail}
+        aria-label={t('tools.bitsmixer.picker.search')}
+        data-bm-picker-rail
+      >
+        <button
+          type="button"
+          className={styles.iconButton}
+          aria-label={t('tools.bitsmixer.picker.open')}
+          title={t('tools.bitsmixer.picker.open')}
+          aria-expanded={false}
+          data-bm-picker-open
+          onClick={() => setPicker('open', true)}
+        >
+          <LuPanelLeftOpen />
+        </button>
+        <button
+          type="button"
+          className={styles.iconButton}
           aria-label={t('tools.bitsmixer.picker.search')}
-          spellCheck={false}
-          onChange={e => setQuery(e.target.value)}
-          onKeyDown={e => {
-            if (e.key === 'Escape') setQuery('');
-            if (e.key === 'Enter' && found[0]) add(found[0]);
+          title={t('tools.bitsmixer.picker.search')}
+          data-bm-picker-rail-search
+          onClick={() => {
+            focusSearch.current = true;
+            setPicker('open', true);
           }}
-        />
-        {query && (
-          <button
-            type="button"
-            className={styles.clear}
-            aria-label={t('tools.bitsmixer.picker.clear')}
-            onClick={() => {
-              setQuery('');
-              searchRef.current?.focus();
+        >
+          <LuSearch />
+        </button>
+      </aside>
+    );
+  }
+
+  return (
+    <aside
+      id={panelId}
+      className={styles.root}
+      style={{ width }}
+      aria-label={t('tools.bitsmixer.picker.search')}
+    >
+      <div className={styles.search}>
+        <div className={styles.searchBox}>
+          <LuSearch className={styles.searchIcon} aria-hidden />
+          <input
+            ref={searchRef}
+            className={cc([styles.searchInput, query && styles.withClear])}
+            value={query}
+            placeholder={t('tools.bitsmixer.picker.search')}
+            aria-label={t('tools.bitsmixer.picker.search')}
+            spellCheck={false}
+            onChange={e => setQuery(e.target.value)}
+            onKeyDown={e => {
+              if (e.key === 'Escape') setQuery('');
+              if (e.key === 'Enter' && found[0]) add(found[0]);
+              if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                navItems()[0]?.focus();
+              }
             }}
-          >
-            <LuX />
-          </button>
-        )}
+          />
+          {query && (
+            <button
+              type="button"
+              className={styles.clear}
+              aria-label={t('tools.bitsmixer.picker.clear')}
+              onClick={() => {
+                setQuery('');
+                searchRef.current?.focus();
+              }}
+            >
+              <LuX />
+            </button>
+          )}
+        </div>
+        <button
+          type="button"
+          className={styles.iconButton}
+          aria-label={t('tools.bitsmixer.picker.close')}
+          title={t('tools.bitsmixer.picker.close')}
+          aria-expanded
+          aria-controls={panelId}
+          data-bm-picker-close
+          onClick={() => setPicker('open', false)}
+        >
+          <LuPanelLeftClose />
+        </button>
       </div>
       <div className={styles.listWrap} data-bm-picker-list-wrap>
-        <div ref={listRef} className={styles.list} role="list" onScroll={measure}>
+        <div
+          ref={listRef}
+          className={styles.list}
+          role="list"
+          onScroll={measure}
+          onKeyDown={onListKeyDown}
+        >
           <div className={styles.listContent}>
             {groups.length === 0 && (
               <div className={styles.noMatch}>{t('tools.bitsmixer.picker.noMatch', { query })}</div>
             )}
-            {groups.map(({ group, entries: list }) => (
-              <section key={group} className={styles.group}>
-                <h3 className={styles.groupTitle}>
-                  {group === 'inputs' || group === 'monitors'
-                    ? t(`tools.bitsmixer.picker.groups.${group}`)
-                    : t(`tools.bitsmixer.picker.categories.${group}`)}
-                </h3>
-                {list.map(entry => (
-                  <div
-                    key={entry.key}
-                    role="listitem"
-                    className={cc([styles.entry, group === 'monitors' && styles.monitorEntry])}
-                    title={[
-                      entry.description,
-                      entry.noteHint ?? entry.note,
-                      t('tools.bitsmixer.picker.addHint'),
-                    ]
-                      .filter(Boolean)
-                      .join('\n')}
-                    style={{ '--entry-color': entry.color } as React.CSSProperties}
-                    data-picker-entry={entry.key}
-                    onMouseDown={e => onEntryDown(e, entry)}
-                  >
-                    {/* A monitor shows its own icon in place of the colour bar (task 120 fix 2) */}
-                    {isMonitorKind(entry.node.kind) ? (
-                      <MonitorIcon kind={entry.node.kind} className={styles.monitorIcon} />
-                    ) : (
-                      <span className={styles.swatch} />
-                    )}
-                    <span className={styles.titles}>
-                      <span className={styles.title}>{entry.title}</span>
-                      {entry.note && <span className={styles.note}>{entry.note}</span>}
-                    </span>
-                    <span className={styles.ports}>
-                      {entry.inputs.map((type, i) => (
-                        <Glyph key={`i${i}`} type={type} />
-                      ))}
-                      {(entry.inputs.length > 0 || entry.outputs.length > 0) && (
-                        <span className={styles.arrow}>→</span>
-                      )}
-                      {entry.outputs.map((type, i) => (
-                        <Glyph key={`o${i}`} type={type} />
-                      ))}
-                    </span>
-                  </div>
-                ))}
-              </section>
-            ))}
+            {groups.map(({ group, entries: list, open: groupOpen }) => {
+              const name =
+                group === 'inputs' || group === 'monitors'
+                  ? t(`tools.bitsmixer.picker.groups.${group}`)
+                  : t(`tools.bitsmixer.picker.categories.${group}`);
+              return (
+                <section key={group} className={styles.group} data-picker-group={group}>
+                  {searching ? (
+                    <h3 className={styles.groupTitle}>{name}</h3>
+                  ) : (
+                    // The title is the group's toggle; folded, it shows its count
+                    <h3 className={cc([styles.groupTitle, styles.groupTitleToggle])}>
+                      <button
+                        type="button"
+                        className={styles.groupToggle}
+                        aria-expanded={groupOpen}
+                        title={t(
+                          groupOpen
+                            ? 'tools.bitsmixer.picker.fold'
+                            : 'tools.bitsmixer.picker.unfold'
+                        )}
+                        data-picker-nav
+                        data-picker-toggle={group}
+                        onClick={() => setPicker('folded', toggleFolded(folded, group))}
+                      >
+                        <span className={styles.groupName}>{name}</span>
+                        {!groupOpen && (
+                          <span
+                            className={styles.groupCount}
+                            aria-label={t('tools.bitsmixer.picker.count', { count: list.length })}
+                          >
+                            {list.length}
+                          </span>
+                        )}
+                        <LuChevronDown
+                          className={cc([styles.chevron, !groupOpen && styles.chevronFolded])}
+                          aria-hidden
+                        />
+                      </button>
+                    </h3>
+                  )}
+                  {groupOpen &&
+                    list.map(entry => (
+                      <div
+                        key={entry.key}
+                        role="listitem"
+                        tabIndex={-1}
+                        className={cc([styles.entry, group === 'monitors' && styles.monitorEntry])}
+                        title={[
+                          entry.description,
+                          entry.noteHint ?? entry.note,
+                          t('tools.bitsmixer.picker.addHint'),
+                        ]
+                          .filter(Boolean)
+                          .join('\n')}
+                        style={{ '--entry-color': entry.color } as React.CSSProperties}
+                        data-picker-entry={entry.key}
+                        data-picker-nav
+                        onMouseDown={e => onEntryDown(e, entry)}
+                        onKeyDown={e => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            add(entry);
+                          }
+                        }}
+                      >
+                        {/* A monitor shows its own icon in place of the colour bar (task 120 fix 2) */}
+                        {isMonitorKind(entry.node.kind) ? (
+                          <MonitorIcon kind={entry.node.kind} className={styles.monitorIcon} />
+                        ) : (
+                          <span className={styles.swatch} />
+                        )}
+                        <span className={styles.titles}>
+                          <span className={styles.title}>{entry.title}</span>
+                          {entry.note && <span className={styles.note}>{entry.note}</span>}
+                        </span>
+                        <span className={styles.ports}>
+                          {entry.inputs.map((type, i) => (
+                            <Glyph key={`i${i}`} type={type} />
+                          ))}
+                          {(entry.inputs.length > 0 || entry.outputs.length > 0) && (
+                            <span className={styles.arrow}>→</span>
+                          )}
+                          {entry.outputs.map((type, i) => (
+                            <Glyph key={`o${i}`} type={type} />
+                          ))}
+                        </span>
+                      </div>
+                    ))}
+                </section>
+              );
+            })}
           </div>
         </div>
         {moreBelow && <div className={styles.fade} data-bm-picker-fade aria-hidden />}
@@ -308,6 +453,16 @@ export function Picker() {
           backgroundColor="transparent"
         />
       </div>
+      <Splitter
+        value={width}
+        min={PICKER_WIDTH.min}
+        max={PICKER_WIDTH.max}
+        defaultValue={PICKER_WIDTH.default}
+        label={t('tools.bitsmixer.picker.resize')}
+        title={t('tools.bitsmixer.picker.resizeHint')}
+        controls={panelId}
+        onChange={value => setPicker('width', value)}
+      />
       {ghost && (
         <div
           className={styles.ghost}

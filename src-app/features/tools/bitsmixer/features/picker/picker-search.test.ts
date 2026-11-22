@@ -1,4 +1,4 @@
-import { searchEntries, type PickerEntry } from './picker-search';
+import { pickerGroups, searchEntries, toggleFolded, type PickerEntry } from './picker-search';
 
 const entries: PickerEntry[] = [
   {
@@ -60,5 +60,72 @@ describe('the picker search', () => {
       'parse.json.parse',
       'monitor.tree',
     ]);
+  });
+});
+
+describe('the picker groups and their folding (task 128)', () => {
+  type Entry = PickerEntry & { group: string };
+  const grouped: Entry[] = [
+    { key: 'file', title: 'File', aliases: [], description: 'Opens a file', group: 'inputs' },
+    { ...entries[0], group: 'encode' },
+    { ...entries[1], group: 'cipher' },
+    { ...entries[2], group: 'bytes' },
+    { ...entries[3], group: 'monitors' },
+  ];
+  const order = ['inputs', 'monitors', 'encode', 'bytes', 'cipher'];
+  const shown = (query: string, folded: string[]) =>
+    pickerGroups(grouped, query, order, folded).map(g => [g.group, g.open, g.entries.length]);
+
+  it('without a search: every group in its order, open unless folded', () => {
+    expect(shown('', [])).toEqual([
+      ['inputs', true, 1],
+      ['monitors', true, 1],
+      ['encode', true, 1],
+      ['bytes', true, 1],
+      ['cipher', true, 1],
+    ]);
+    expect(shown('', ['encode', 'cipher']).map(g => g[1])).toEqual([
+      true,
+      true,
+      false,
+      true,
+      false,
+    ]);
+  });
+
+  it('a search opens every group with a match, in the order of its best match', () => {
+    // "bytes": Reverse by its id first, then Base64 and Hex by their descriptions
+    expect(shown('bytes', ['encode', 'bytes', 'monitors'])).toEqual([
+      ['bytes', true, 1],
+      ['encode', true, 1],
+      ['monitors', true, 1],
+    ]);
+  });
+
+  it('a folded group stays folded across a search and its clearing', () => {
+    let folded = toggleFolded([], 'encode');
+    folded = toggleFolded(folded, 'cipher');
+    expect(shown('aes', folded)).toEqual([['cipher', true, 1]]);
+    // The search changes nothing in what's folded: cleared, the same groups are folded again
+    expect(
+      shown('  ', folded)
+        .filter(g => !g[1])
+        .map(g => g[0])
+    ).toEqual(['encode', 'cipher']);
+  });
+
+  it('a category added later (not in the stored list) starts open', () => {
+    const later: Entry[] = [
+      ...grouped,
+      { key: 'x', title: 'Extra', aliases: [], description: '', group: 'newcat' },
+    ];
+    const groups = pickerGroups(later, '', [...order, 'newcat'], ['encode', 'oldcat']);
+    expect(groups.find(g => g.group === 'newcat')?.open).toBe(true);
+    expect(groups.find(g => g.group === 'encode')?.open).toBe(false);
+  });
+
+  it('a toggle folds an open group and opens a folded one', () => {
+    expect(toggleFolded([], 'bits')).toEqual(['bits']);
+    expect(toggleFolded(['bits', 'hash'], 'bits')).toEqual(['hash']);
   });
 });

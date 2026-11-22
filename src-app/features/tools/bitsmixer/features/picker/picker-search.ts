@@ -55,3 +55,40 @@ export function searchEntries<E extends PickerEntry>(entries: readonly E[], quer
     .map(s => s.e)
     .concat(weak);
 }
+
+/** A group of the list as shown: its entries, and whether they're shown or folded (task 128) */
+export interface PickerGroup<E, G extends string> {
+  group: G;
+  entries: E[];
+  open: boolean;
+}
+
+/**
+ * The list's groups (task 128): without a search, every group in its own order, folded when its
+ * key is in `folded`; while searching, the groups with a match in the order of their best match,
+ * each keeping the search's order inside it, and all open (folding is ignored, and kept for when
+ * the search is cleared). A group without an entry isn't shown
+ */
+export function pickerGroups<E extends PickerEntry & { group: G }, G extends string>(
+  entries: readonly E[],
+  query: string,
+  order: readonly G[],
+  folded: readonly string[]
+): PickerGroup<E, G>[] {
+  const searching = words(query).length > 0;
+  const found = searchEntries(entries, query);
+  const groups: G[] = searching ? [...new Set(found.map(e => e.group))] : [...order];
+  const closed = new Set(folded);
+  return groups
+    .map(group => ({
+      group,
+      entries: found.filter(e => e.group === group),
+      open: searching || !closed.has(group),
+    }))
+    .filter(g => g.entries.length > 0);
+}
+
+/** The folded groups after a group's title is toggled: added when open, taken out when folded */
+export function toggleFolded(folded: readonly string[], group: string): string[] {
+  return folded.includes(group) ? folded.filter(g => g !== group) : [...folded, group];
+}
