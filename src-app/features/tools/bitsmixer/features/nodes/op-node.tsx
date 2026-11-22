@@ -110,7 +110,7 @@ function QueryExpression({
   return (
     <QueryField
       nodeId={nodeId}
-      value={typeof value === 'string' ? value : '$'}
+      value={typeof value === 'string' ? value : ''}
       wiredText={wiredText}
       active={active}
     />

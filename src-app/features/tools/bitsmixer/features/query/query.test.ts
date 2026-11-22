@@ -1,4 +1,9 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { FORMAT } from '@shared/bitsmixer/record/record';
 import { projectGraph } from '@/bitsmixer/engine/graph-glue';
+import { specOf } from '@/bitsmixer/engine/ops';
+import { queryShown } from './query-field';
 import { recordSources, matchKey } from '@/bitsmixer/stores/highlight';
 import type { BmSheet } from '@/bitsmixer/stores/types';
 import { countOf } from './use-query-count';
@@ -89,5 +94,42 @@ describe('the Query node (task 121)', () => {
       params: { expression: '$..b' },
     });
     expect(g.wires).toContainEqual({ from: 'q2.out', to: 't~query~0.in' });
+  });
+});
+
+describe("Query's default expression follows the format (task 125 fix 1)", () => {
+  it('the default (empty) is the root of the record wired in: $ or /', () => {
+    expect(queryShown('', FORMAT.json)).toBe('$');
+    expect(queryShown('', FORMAT.yaml)).toBe('$');
+    expect(queryShown('', FORMAT.toml)).toBe('$');
+    expect(queryShown('', FORMAT.xml)).toBe('/');
+    expect(specOf('parse.record.query')?.params.find(p => p.id === 'expression')?.default).toBe('');
+  });
+
+  it('an untouched default follows a rewire; an edited expression stays', () => {
+    let param = '';
+    expect(queryShown(param, FORMAT.xml)).toBe('/');
+    expect(queryShown(param, FORMAT.json)).toBe('$');
+    param = '//book';
+    expect(queryShown(param, FORMAT.json)).toBe('//book');
+    param = '$.a';
+    expect(queryShown(param, FORMAT.xml)).toBe('$.a');
+  });
+
+  it("says which language's root a `$` or a `/` is", () => {
+    // The op's own words (texts.en.json; the app registers them at its start)
+    const texts = JSON.parse(
+      readFileSync(
+        join(__dirname, '../../../../../../src-shared/ops/parse/record-query/texts.en.json'),
+        'utf8'
+      )
+    ) as { errors: Record<string, string> };
+    const words = (key: string) => texts.errors[key].replace('{{position}}', '1');
+    expect(words('xpathJsonPathRoot')).toBe(
+      '`$` at 1 is JSONPath’s root; XPath’s is `/` (this tree is XML)'
+    );
+    expect(words('pathXPathRoot')).toBe(
+      '`/` at 1 is XPath’s root; JSONPath’s is `$` (this tree is JSON, YAML or TOML)'
+    );
   });
 });

@@ -17,6 +17,7 @@ import { ConnectionEdge, EdgeLabel } from '../ui/connection-edge';
 import type { CanvasNode } from '../nodes/types';
 import type { ConnectionState } from './connection-state';
 import styles from './node-canvas.module.scss';
+import { scrollerFor, wheelAction, type WheelGesture } from './wheel-rule';
 
 /** A connection dot's radius, in CSS px */
 export const DOT_RADIUS = 6;
@@ -194,8 +195,22 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
     const container = containerRef.current;
     if (!container) return;
 
+    // The wheel rule (wheel-rule.ts): what's under the pointer scrolls when it can, else zoom
+    const gesture: WheelGesture = { last: -Infinity, scrolled: false };
     const handleWheel = (e: WheelEvent) => {
+      const scroller = e.ctrlKey
+        ? null
+        : scrollerFor(
+            e.target instanceof Element ? e.target : null,
+            container,
+            e.deltaX,
+            e.deltaY,
+            el => getComputedStyle(el as Element)
+          );
+      const action = wheelAction(gesture, e.timeStamp, e.ctrlKey, scroller !== null);
+      if (action === 'scroll') return;
       e.preventDefault();
+      if (action === 'hold') return;
       const delta = e.deltaMode === WheelEvent.DOM_DELTA_LINE ? e.deltaY * 33 : e.deltaY;
       const factor = Math.min(
         WHEEL_ZOOM_MAX_STEP,

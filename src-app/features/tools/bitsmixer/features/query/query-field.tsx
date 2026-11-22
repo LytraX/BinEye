@@ -62,9 +62,19 @@ export function countText(t: (k: string, o?: Record<string, unknown>) => string,
   }
 }
 
+/** What the field shows for the parameter: its default ('') is the format's root */
+export function queryShown(param: string, format: number): string {
+  return param === '' ? queryRoot(format) : param;
+}
+
+/** The root of a record, in its format's query language: XPath's `/` on XML, JSONPath's `$` */
+export function queryRoot(format: number): string {
+  return format === FORMAT.xml ? '/' : '$';
+}
+
 export interface QueryFieldProps {
   nodeId: string;
-  /** The parameter's value */
+  /** The parameter's value: '' (the default) is the record's root, `$` or `/` by its format */
   value: string;
   /** Wired: the wire's text, shown and not editable */
   wiredText: string | null;
@@ -72,10 +82,10 @@ export interface QueryFieldProps {
   active: boolean;
 }
 
-export function QueryField({ nodeId, value, wiredText, active }: QueryFieldProps) {
+export function QueryField({ nodeId, value: param, wiredText, active }: QueryFieldProps) {
   const { t } = useTranslation();
   const wired = wiredText !== null;
-  const [text, setText] = useState(value);
+  const [text, setText] = useState(param);
   const [focused, setFocused] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const mirrorRef = useRef<HTMLDivElement>(null);
@@ -96,6 +106,9 @@ export function QueryField({ nodeId, value, wiredText, active }: QueryFieldProps
     [inNode, inPort]
   );
   const format = useRecord(inputEnd).trailer?.format ?? FORMAT.json;
+  // The expression shown: the default ('') is the root of the record wired in (task 125 fix 1), so
+  // it follows a rewire; one the user wrote stays as written
+  const value = queryShown(param, format);
 
   // The value changed from outside (another sheet, a query made from the tree): the field follows
   // while it isn't being typed in
