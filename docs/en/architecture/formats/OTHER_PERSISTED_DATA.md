@@ -60,15 +60,32 @@ Words' settings are (above: the same storage per host, 100 ms after a change, no
 first change, read once when the module loads).
 
 ```json
-{ "sheet": { "dragLock": true } }
+{
+  "sheet": { "dragLock": true },
+  "picker": { "width": 232, "open": true, "folded": [] }
+}
 ```
 
 - `sheet.dragLock`: the sheet's Drag Lock (dragging the empty ground pans it), `true` by default.
-- Read per setting, not by a spread: a stored `sheet` without a setting, or with one of the wrong
-  type, reads that setting's default.
-- **Unreadable values:** not JSON, not an object, or a `sheet` that isn't an object: the raw value
-  is copied to `tool-bitsmixer-settings.unreadable.<ISO timestamp>` (`keepUnreadable`, as Words'),
-  and the defaults are used.
+- `picker` (task 128): the ops panel beside the sheet ([BitsMixer UI](../bitsmixer/UI.md#the-picker)),
+  a preference, never in the document:
+  - `width`: its width in CSS pixels, 200 to 420, `232` by default. A number outside the limits is
+    clamped (and rounded); anything else reads `232`;
+  - `open`: `true` (the default) open, `false` closed to its rail;
+  - `folded`: the keys of the groups folded (`inputs`, `monitors`, or a category such as `encode`),
+    `[]` by default. Anything but an array reads `[]`; the strings in it are kept, once each, and
+    other items are dropped. A key not listed is open, so a category added later starts open, and a
+    key no longer a group does nothing.
+- Read per setting, not by a spread: a stored `sheet` or `picker` without a setting, or with one of
+  the wrong type, reads that setting's default; a value stored before task 128 (no `picker`) reads
+  the picker's defaults. Both objects are written together.
+- **Unreadable values:** not JSON, not an object, or a `sheet` or a `picker` that isn't an object:
+  the raw value is copied to `tool-bitsmixer-settings.unreadable.<ISO timestamp>`
+  (`keepUnreadable`, as Words'), and the defaults are used.
+- **Per host:** as Words' settings (above): `localStorage` in the browser and the PWA, and in VS
+  Code the webview's `localStorage` (one value for the profile's BitsMixer editors, kept after an
+  editor is closed and the window reloaded; not in the document or the webview state); on the
+  desktop a key of the storage file.
 
 ## Theme
 

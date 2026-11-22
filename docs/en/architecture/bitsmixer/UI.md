@@ -66,7 +66,7 @@ src-app/features/tools/bitsmixer/
                          check, the key a pin by key uses, the deepest row of a byte
     hex/                 the hex monitor's windows (pure), the hook that reads them, the canvas
                          view, and the rows' renderer the view and the Input's hex editor share
-    picker/              the picker and its search (pure)
+    picker/              the picker, its search and its groups' folding (pure)
     sheets/
       bitsmixer-sheet/   the canvas, placement, the engine notice, the sources' review line, the
                          notice of a file that didn't reopen
@@ -74,6 +74,7 @@ src-app/features/tools/bitsmixer/
     format.ts            sizes and hex as the tool writes them
 src-app/ui/controls/
   segmented/             the segmented control (new)
+  splitter/              the splitter (task 128): the picker's resizable edge
   bytes-field/           the bytes field (new) and its logic
   edge-frame/            the edge (task 114 fix 1): Words' number input's frame, its chip pill and
                          its corner button, shared by the number input and the Input field
@@ -1435,6 +1436,50 @@ has `min-height: 0` down to the list (the sheet tabs' root, `ui/sheet-tabs`, did
 list's whole height, past the window), the app's `FlexyScrollbar` is shown while it overflows (the
 native one hidden), and a fade at its bottom says there's more below.
 
+**The panel resizes, closes and folds** (task 128), so a list that grows stays usable; search is
+still the main way to an op:
+- **The width:** the panel's right edge is the app's splitter (`ui/controls/splitter`,
+  [Controls](../node-canvas/README.md#controls)): 200 px to 420 px, 232 px by default; a
+  double-click on the edge goes back to 232. A few pixels to grab, the `col-resize` cursor, and a
+  quiet line on hover (after a short delay) and in the search's focus colour while dragging; it is
+  laid over the border, so it moves nothing. While dragging, a cover over the page keeps the cursor,
+  so the sheet's canvas doesn't pan or select and no text is selected. The limits are CSS pixels,
+  so at 200 % the panel is twice as wide on screen, as everything else is. Dragged past a limit, it
+  stops there: it never closes by a drag.
+- **The keyboard on the edge:** it is focusable (`role="separator"`, with its value and limits for
+  screen readers); Left and Right step by 16 px, Home and End go to 200 and 420.
+- **Narrower room than the panel** (a narrow VS Code editor): the panel is shown at most at the
+  surface's width less 64 px (`max-width`), so its close button stays in view and the sheet keeps a
+  strip; the stored width is kept for when there's room again, and a drag or a key on the edge
+  starts from the width shown.
+- **The rail:** a small button at the right of the search box (`LuPanelLeftClose`, quiet like the
+  search's clear button) closes the panel to a rail 28 px wide, so the sheet gets the room. The rail
+  has two buttons and nothing else: one opens the panel again (`LuPanelLeftOpen`), its search icon
+  opens it with the search box focused. The search box's right padding leaves room for its clear
+  button only while there's a query, so the placeholder fits at 200 px; a longer text ends in an
+  ellipsis.
+- **Folding:** each group's title is its toggle (a button with `aria-expanded`): a click, or Enter
+  or Space on it, folds or opens that group only (not an accordion). A chevron at the title's right
+  shows the state, pointing right when folded; folded, the title also shows the group's count
+  before it, quietly. The title's words stay where they were.
+- **While searching, folding is ignored:** the titles aren't toggles then (plain titles, no
+  chevron), and every group with a match is open, in the search's order. Clearing the search shows
+  the folding as it was (`pickerGroups` in `picker-search.ts`: the search never changes what's
+  folded).
+- **The first time** (nothing stored), every group is open, so nothing changes until a user folds
+  one. A group not in the stored list (a category added later) is open.
+- **The keyboard in the list:** Down from the search box goes to the first title; Up and Down move
+  through the titles and the entries shown (a folded group's entries are skipped), and Up from the
+  first goes back to the search box. Enter or Space on an entry adds it, as a click does; on a title
+  it folds or opens the group. The entries are reached by the arrows, not by Tab (`tabIndex=-1`);
+  the titles are buttons in the tab order.
+- **Remembered as preferences, not in the document:** the width, open or closed, and the folded
+  groups by key (`inputs`, `monitors`, a category) are in `bm-settings`
+  ([Other Persisted Data](../formats/OTHER_PERSISTED_DATA.md#bitsmixer-settings-tool-bitsmixer-settings-task-114-fix-1)),
+  kept as Drag Lock is: `localStorage` on the web, the PWA and in VS Code's webview (one value for
+  all of a profile's BitsMixer editors, kept across closing an editor and reloading the window), and
+  a key of the storage file on the desktop. Changing them never makes a document dirty.
+
 **A wire dropped where it can't go** (task 120 fix 1): while a wire is over a port it can't go into,
 the port is drawn refused and a hint by it says why and what fits (`drop-hint.tsx`, from
 `dropRefusal` in `stores/ports.ts`): "This takes bytes or text; this wire carries a record", Decode
@@ -1518,8 +1563,11 @@ each of the three.
 Jest: `graph-glue.test.ts` (the projection and the edits' order, and that the edits applied give
 the new graph), `sheet-store.test.ts` (nodes, validity, wired parameters, the engine store's
 merge), `hex-windows.test.ts` (windows for a scroll, a jump, a resize, the end; offsets; the
-scrollbar; the LRU), `status-model.test.ts` (the states and their priority), `picker-search.test.ts`,
-`format.test.ts`, the controls' `bytes-value.test.ts` and `segmented.test.tsx`; task 114's
+scrollbar; the LRU), `status-model.test.ts` (the states and their priority), `picker-search.test.ts` (task 128: the
+groups, open or folded, across a search and its clearing, a new category open),
+`format.test.ts`, the controls' `bytes-value.test.ts`, `segmented.test.tsx` and `splitter.test.tsx`
+(task 128: the clamp, the keys, a drag, the double-click, a pane shown smaller);
+`bm-settings.test.ts` (task 128: the picker's fields read and merged over the defaults); task 114's
 `features/input-editor/` tests (`patched-bytes.test.ts`: overwrite, insert, delete, a windowed base;
 task 115: the engine's `patch-vectors.json` word for word, random edits to a patch and back, the
 fold in steps, a base offset's place in the value; `hex-edit-model.test.ts`: nibbles, insert,
