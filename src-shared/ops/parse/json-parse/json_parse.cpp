@@ -1,6 +1,7 @@
-// Parse JSON (RFC 8259): JSON text into a record (record/record.h), whose leaves are byte ranges
-// of the input. The value is the input itself, shared (no byte is copied), then the items, then
-// the trailer: ENGINE.md, "Records".
+// Parse JSON (RFC 8259; JSONC and JSON5, task 127): JSON text into a record (record/record.h),
+// whose leaves are byte ranges of the input. The value is the input itself, shared (no byte is
+// copied), then the items, then the comment table (JSONC, JSON5), then the trailer: ENGINE.md,
+// "Records". The Comments output is a record of the comments as strings, from the same run.
 //
 // A whole op, run in steps (WholeOp::step): the tokenizer (record/json_index.h) keeps its place
 // between them, so a 100 MB input never holds a slice for long. Vectors: RFC 8259's examples and
@@ -44,6 +45,16 @@ const std::map<std::string, ErrorId>& errorIds() {
         {"unclosedArray", spec::errors::unclosedArray},
         {"limitDepth", spec::errors::limitDepth},
         {"limitItems", spec::errors::limitItems},
+        {"commentNotJson", spec::errors::commentNotJson},
+        {"trailingCommaNotJson", spec::errors::trailingCommaNotJson},
+        {"singleQuoteNotJson", spec::errors::singleQuoteNotJson},
+        {"unquotedNameNotJson", spec::errors::unquotedNameNotJson},
+        {"commentStart", spec::errors::commentStart},
+        {"unclosedComment", spec::errors::unclosedComment},
+        {"badEscapeJson5", spec::errors::badEscapeJson5},
+        {"badHexEscape", spec::errors::badHexEscape},
+        {"badIdentifier", spec::errors::badIdentifier},
+        {"limitComments", spec::errors::limitComments},
     };
     return ids;
 }
@@ -71,6 +82,10 @@ public:
                 record::JsonOptions opt;
                 opt.maxDepth = static_cast<uint32_t>(p.maxDepth);
                 opt.maxItems = static_cast<uint64_t>(p.maxItems);
+                opt.dialect = p.dialect == spec::Dialect::jsonc   ? record::kDialectJsonc
+                              : p.dialect == spec::Dialect::json5 ? record::kDialectJson5
+                                                                  : record::kDialectJson;
+                dialect_ = opt.dialect;
                 ChunkSink& out = ctx.out(spec::outputs::out);
                 // The source first: the input's own chunks, no copy
                 out.appendShared(in.rope());
@@ -85,6 +100,10 @@ public:
                 ctx.progress.set(indexer_->position(), in.size());
                 if (done) {
                     indexer_->finish();
+                    // The comments, from the same run (task 127)
+                    record::writeCommentsRecord(in.rope(), indexer_->comments().all(),
+                                                record::kFormatJson, dialect_, 0,
+                                                ctx.out(spec::outputs::comments));
                     return true;
                 }
                 budget -= take;
@@ -97,6 +116,7 @@ public:
 
 private:
     std::unique_ptr<record::JsonIndexer> indexer_;
+    uint8_t dialect_ = record::kDialectJson;
 };
 
 } // namespace

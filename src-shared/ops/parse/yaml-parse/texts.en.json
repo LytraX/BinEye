@@ -1,9 +1,19 @@
 {
   "title": "Parse YAML",
-  "description": "Reads YAML text (YAML 1.2, the core schema) into a tree, for a Tree monitor, its pins and Query. Nothing is copied: every value in the tree is a range of the input's bytes. An alias points back at its anchor's value; tags other than the standard ones are kept and shown.",
+  "description": "Reads YAML text (YAML 1.2, the core schema) into a tree, for a Tree monitor, its pins and Query. Nothing is copied: every value in the tree is a range of the input's bytes. An alias points back at its anchor's value; tags other than the standard ones are kept and shown. Comments are kept beside the tree, never in it: the Comments output lists them.",
   "ports": {
-    "in": { "label": "YAML", "tooltip": "YAML text, in UTF-8 (bytes or text)" },
-    "out": { "label": "Tree", "tooltip": "The parsed tree, for a Tree monitor" }
+    "in": {
+      "label": "YAML",
+      "tooltip": "YAML text, in UTF-8 (bytes or text)"
+    },
+    "out": {
+      "label": "Tree",
+      "tooltip": "The parsed tree, for a Tree monitor"
+    },
+    "comments": {
+      "label": "Comments",
+      "tooltip": "The file's # comments in order, as a tree of strings, each with its range"
+    }
   },
   "params": {
     "document": {
@@ -35,6 +45,7 @@
     "aliasCycle": "The alias {{alias}} at line {{line}}, column {{column}} (byte {{offset}}) is inside its own anchor, at {{path}}: a tree can't hold itself",
     "tagMismatch": "The tag {{tag}} at line {{line}}, column {{column}} (byte {{offset}}) doesn't fit its value ({{text}})",
     "limitDepth": "More than {{limit}} mappings and sequences are open inside each other (Deepest nesting), at line {{line}}, column {{column}} (byte {{offset}})",
-    "limitItems": "The YAML has more than {{limit}} values (Most values), at line {{line}}, column {{column}} (byte {{offset}})"
+    "limitItems": "The YAML has more than {{limit}} values (Most values), at line {{line}}, column {{column}} (byte {{offset}})",
+    "limitComments": "The input has more than {{limit}} comments (Most values)"
   }
 }

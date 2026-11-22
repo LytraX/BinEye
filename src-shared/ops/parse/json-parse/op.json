@@ -1,10 +1,21 @@
 {
   "$schema": "../../op.schema.json",
   "id": "parse.json.parse",
-  "version": 1,
+  "version": 2,
   "paramsVersion": 1,
   "category": "parse",
-  "aliases": ["json", "parse json", "read json", "decode json", "tree"],
+  "aliases": [
+    "json",
+    "parse json",
+    "read json",
+    "decode json",
+    "tree",
+    "jsonc",
+    "json5",
+    "json with comments",
+    "tsconfig",
+    "comments"
+  ],
   "since": "4.3.0",
   "inputs": [
     {
@@ -16,9 +27,20 @@
     {
       "id": "out",
       "type": "record"
+    },
+    {
+      "id": "comments",
+      "type": "record"
     }
   ],
   "params": [
+    {
+      "id": "dialect",
+      "type": "enum",
+      "values": ["json", "jsonc", "json5"],
+      "default": "json",
+      "control": "segmented"
+    },
     {
       "id": "maxDepth",
       "type": "int",

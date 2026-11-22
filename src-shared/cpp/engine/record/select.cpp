@@ -132,6 +132,7 @@ void writeSubRecord(const Reader& r, const Item& rootItem, ChunkSink& out) {
     // alias's anchor, a TOML table's children, are anywhere in it
     bool synthetic = root.flags & kSynthetic;
     bool whole = synthetic || r.format() != kFormatJson;
+    // The source only: never the items or the comment table after it
     uint64_t base = whole ? 0 : root.offset;
     uint64_t length = whole ? r.trailer().itemsOffset : root.length;
     out.appendShared(r.rope().slice(base, base + length));
@@ -151,6 +152,9 @@ void writeSubRecord(const Reader& r, const Item& rootItem, ChunkSink& out) {
     t.flags = (w.dup ? kTrailerDup : 0) | (w.aliases ? kTrailerAliases : 0) |
               (r.trailer().flags & (kTrailerUtf16LE | kTrailerUtf16BE));
     t.format = r.trailer().format;
+    // JSON5's strings are read by their style, comments by theirs (task 127)
+    t.dialect = r.trailer().dialect;
+    t.flags |= r.trailer().flags & kTrailerComments;
     uint8_t tr[kTrailerSize];
     encodeTrailer(t, tr);
     out.write(tr, sizeof tr);

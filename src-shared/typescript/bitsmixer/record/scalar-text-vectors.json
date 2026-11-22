@@ -1,13 +1,21 @@
 {
   "source": "Made (task 124): YAML and TOML scalars as written, and their text. Expected texts from YAML 1.2.2 (7.3 flow scalars and their folding, 7.3.1 escapes, 8.1 block scalars, chomping, indentation; its examples 7.5, 7.6, 7.9, 8.4 to 8.10) and TOML 1.0.0 (strings, multi-line strings, line-ending backslash). The engine's reader (record/scalar_text.cpp, tests/suite_tests.cpp) and the page's (scalar-text.ts, Jest) both run them. style: 0 plain, 1 single, 2 double, 3 literal, 4 folded",
   "yaml": [
-    { "raw": "plain", "style": 0, "text": "plain" },
+    {
+      "raw": "plain",
+      "style": 0,
+      "text": "plain"
+    },
     {
       "raw": "1st non-empty\n\n 2nd non-empty \n\t3rd non-empty",
       "style": 0,
       "text": "1st non-empty\n2nd non-empty 3rd non-empty"
     },
-    { "raw": "'here''s to \"quotes\"'", "style": 1, "text": "here's to \"quotes\"" },
+    {
+      "raw": "'here''s to \"quotes\"'",
+      "style": 1,
+      "text": "here's to \"quotes\""
+    },
     {
       "raw": "' 1st non-empty\n\n 2nd non-empty \n\t3rd non-empty '",
       "style": 1,
@@ -16,7 +24,7 @@
     {
       "raw": "\"Fun with \\\\ \\\" \\a \\b \\e \\f \\n \\r \\t \\v \\0 \\  \\_ \\N \\L \\P \\x41 \\u263A \\U0001F600\"",
       "style": 2,
-      "text": "Fun with \\ \" \u0007 \b \u001b \f \n \r \t \u000b \u0000   \u00a0 \u0085 \u2028 \u2029 A ☺ 😀"
+      "text": "Fun with \\ \" \u0007 \b \u001b \f \n \r \t \u000b \u0000          A ☺ 😀"
     },
     {
       "raw": "\"folded \nto a space,\t\n \nto a line feed, or \t\\\n \\ \tnon-content\"",
@@ -28,15 +36,59 @@
       "style": 2,
       "text": " 1st non-empty\n2nd non-empty 3rd non-empty "
     },
-    { "raw": "\"\\ud83d\\ude00 \\ud800\"", "style": 2, "text": "😀 \uFFFD" },
-    { "raw": "|\n  literal\n  \ttext\n\n", "style": 3, "indent": 2, "text": "literal\n\ttext\n" },
-    { "raw": "|-\n  text\n\n", "style": 3, "indent": 2, "text": "text" },
-    { "raw": "|+\n  text\n\n", "style": 3, "indent": 2, "text": "text\n\n" },
-    { "raw": "|2-\n  explicit\n", "style": 3, "indent": 2, "text": "explicit" },
-    { "raw": "|\n  x\n   ", "style": 3, "indent": 2, "text": "x\n \n" },
-    { "raw": "|+\n   ", "style": 3, "indent": 3, "text": "\n" },
-    { "raw": "|\n  no break at the end", "style": 3, "indent": 2, "text": "no break at the end\n" },
-    { "raw": ">\n folded\n text\n\n\n", "style": 4, "indent": 1, "text": "folded text\n" },
+    {
+      "raw": "\"\\ud83d\\ude00 \\ud800\"",
+      "style": 2,
+      "text": "😀 �"
+    },
+    {
+      "raw": "|\n  literal\n  \ttext\n\n",
+      "style": 3,
+      "indent": 2,
+      "text": "literal\n\ttext\n"
+    },
+    {
+      "raw": "|-\n  text\n\n",
+      "style": 3,
+      "indent": 2,
+      "text": "text"
+    },
+    {
+      "raw": "|+\n  text\n\n",
+      "style": 3,
+      "indent": 2,
+      "text": "text\n\n"
+    },
+    {
+      "raw": "|2-\n  explicit\n",
+      "style": 3,
+      "indent": 2,
+      "text": "explicit"
+    },
+    {
+      "raw": "|\n  x\n   ",
+      "style": 3,
+      "indent": 2,
+      "text": "x\n \n"
+    },
+    {
+      "raw": "|+\n   ",
+      "style": 3,
+      "indent": 3,
+      "text": "\n"
+    },
+    {
+      "raw": "|\n  no break at the end",
+      "style": 3,
+      "indent": 2,
+      "text": "no break at the end\n"
+    },
+    {
+      "raw": ">\n folded\n text\n\n\n",
+      "style": 4,
+      "indent": 1,
+      "text": "folded text\n"
+    },
     {
       "raw": ">\n\n folded\n line\n\n next\n line\n   * bullet\n\n   * list\n   * lines\n\n last\n line\n",
       "style": 4,
@@ -49,11 +101,24 @@
       "indent": 2,
       "text": "trimmed\n\n\nas space"
     },
-    { "raw": "|\n    auto\n    indent\n", "style": 3, "indent": 0, "text": "auto\nindent\n" }
+    {
+      "raw": "|\n    auto\n    indent\n",
+      "style": 3,
+      "indent": 0,
+      "text": "auto\nindent\n"
+    }
   ],
   "toml": [
-    { "raw": "bare_key-1", "style": 0, "text": "bare_key-1" },
-    { "raw": "'C:\\Users\\nodejs'", "style": 1, "text": "C:\\Users\\nodejs" },
+    {
+      "raw": "bare_key-1",
+      "style": 0,
+      "text": "bare_key-1"
+    },
+    {
+      "raw": "'C:\\Users\\nodejs'",
+      "style": 1,
+      "text": "C:\\Users\\nodejs"
+    },
     {
       "raw": "\"tab\\there \\\"q\\\" \\\\ \\u00e9 \\U0001F600 \\b\\f\\n\\r\"",
       "style": 2,
@@ -64,7 +129,11 @@
       "style": 3,
       "text": "The first newline is\ntrimmed in raw strings.\n"
     },
-    { "raw": "'''a\r\nb'''", "style": 3, "text": "a\nb" },
+    {
+      "raw": "'''a\r\nb'''",
+      "style": 3,
+      "text": "a\nb"
+    },
     {
       "raw": "\"\"\"\nRoses are red\nViolets are blue\"\"\"",
       "style": 4,
@@ -80,6 +149,258 @@
       "style": 4,
       "text": "Here are two quotation marks: \"\". Simple enough."
     },
-    { "raw": "\"\"\"quote: \"\"\"\"", "style": 4, "text": "quote: \"" }
+    {
+      "raw": "\"\"\"quote: \"\"\"\"",
+      "style": 4,
+      "text": "quote: \""
+    }
+  ],
+  "json5": [
+    {
+      "raw": "'plain'",
+      "text": "plain"
+    },
+    {
+      "raw": "\"double\"",
+      "text": "double"
+    },
+    {
+      "raw": "'it\\'s'",
+      "text": "it's"
+    },
+    {
+      "raw": "\"say \\\"hi\\\"\"",
+      "text": "say \"hi\""
+    },
+    {
+      "raw": "'\\x41\\x7e'",
+      "text": "A~"
+    },
+    {
+      "raw": "'\\0'",
+      "text": "\u0000"
+    },
+    {
+      "raw": "'\\v\\b\\f\\n\\r\\t'",
+      "text": "\u000b\b\f\n\r\t"
+    },
+    {
+      "raw": "'a\\\nb'",
+      "text": "ab"
+    },
+    {
+      "raw": "'a\\\r\nb'",
+      "text": "ab"
+    },
+    {
+      "raw": "'a\\\rb'",
+      "text": "ab"
+    },
+    {
+      "raw": "'a\\ b'",
+      "text": "ab"
+    },
+    {
+      "raw": "'a\\ b'",
+      "text": "ab"
+    },
+    {
+      "raw": "'\\a\\c\\/\\%'",
+      "text": "ac/%"
+    },
+    {
+      "raw": "'\\é'",
+      "text": "é"
+    },
+    {
+      "raw": "'\\u00e9\\u0041'",
+      "text": "éA"
+    },
+    {
+      "raw": "'\\ud83d\\ude00'",
+      "text": "😀"
+    },
+    {
+      "raw": "'\\ud83d\\\n\\ude00'",
+      "text": "😀"
+    },
+    {
+      "raw": "'\\ud800'",
+      "text": "�"
+    },
+    {
+      "raw": "'\\udc00\\ud800'",
+      "text": "��"
+    },
+    {
+      "raw": "'raw   line'",
+      "text": "raw   line"
+    },
+    {
+      "raw": "'tab\there'",
+      "text": "tab\there"
+    },
+    {
+      "raw": "''",
+      "text": ""
+    },
+    {
+      "raw": "\"\"",
+      "text": ""
+    },
+    {
+      "raw": "'\\\\'",
+      "text": "\\"
+    },
+    {
+      "raw": "'ünïcödé'",
+      "text": "ünïcödé"
+    },
+    {
+      "raw": "plain",
+      "key": true,
+      "style": 0,
+      "text": "plain"
+    },
+    {
+      "raw": "$_a1",
+      "key": true,
+      "style": 0,
+      "text": "$_a1"
+    },
+    {
+      "raw": "\\u0061b",
+      "key": true,
+      "style": 0,
+      "text": "ab"
+    },
+    {
+      "raw": "ünïcödé",
+      "key": true,
+      "style": 0,
+      "text": "ünïcödé"
+    },
+    {
+      "raw": "a\\u0301",
+      "key": true,
+      "style": 0,
+      "text": "á"
+    },
+    {
+      "raw": "_\\u00e9_",
+      "key": true,
+      "style": 0,
+      "text": "_é_"
+    },
+    {
+      "raw": "\"q\"",
+      "key": true,
+      "style": 2,
+      "text": "q"
+    },
+    {
+      "raw": "'q'",
+      "key": true,
+      "style": 1,
+      "text": "q"
+    }
+  ],
+  "json5Numbers": [
+    {
+      "raw": "0x1F",
+      "json": "31"
+    },
+    {
+      "raw": "-0x1f",
+      "json": "-31"
+    },
+    {
+      "raw": "+0X1F",
+      "json": "31"
+    },
+    {
+      "raw": "0x20000000000001",
+      "json": "9007199254740993"
+    },
+    {
+      "raw": "0xFFFFFFFFFFFFFFFFFFFF",
+      "json": "1208925819614629174706175"
+    },
+    {
+      "raw": "+1",
+      "json": "1"
+    },
+    {
+      "raw": "-1",
+      "json": "-1"
+    },
+    {
+      "raw": ".5",
+      "json": "0.5"
+    },
+    {
+      "raw": "-.5",
+      "json": "-0.5"
+    },
+    {
+      "raw": "+.5",
+      "json": "0.5"
+    },
+    {
+      "raw": "5.",
+      "json": "5"
+    },
+    {
+      "raw": "-5.",
+      "json": "-5"
+    },
+    {
+      "raw": "5.e3",
+      "json": "5e3"
+    },
+    {
+      "raw": "5.E-3",
+      "json": "5E-3"
+    },
+    {
+      "raw": ".5e2",
+      "json": "0.5e2"
+    },
+    {
+      "raw": "1.50",
+      "json": "1.50"
+    },
+    {
+      "raw": "-0",
+      "json": "-0"
+    },
+    {
+      "raw": "0",
+      "json": "0"
+    },
+    {
+      "raw": "0.0",
+      "json": "0.0"
+    },
+    {
+      "raw": "Infinity",
+      "json": null
+    },
+    {
+      "raw": "-Infinity",
+      "json": null
+    },
+    {
+      "raw": "+Infinity",
+      "json": null
+    },
+    {
+      "raw": "NaN",
+      "json": null
+    },
+    {
+      "raw": "-NaN",
+      "json": null
+    }
   ]
 }

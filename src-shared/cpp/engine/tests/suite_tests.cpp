@@ -19,12 +19,17 @@
 //   special character a reference) and compared with its out/ file; a not-well-formed case must be
 //   refused. Each case is an `xml-suite` report line, which xml-suite.py --report checks again
 //   from expat's events.
+// - **JSON5** (src-shared/json5/json5-tests, task 127): runJson5Suite, below.
 #include "check.h"
 #include "vectors.h"
 #include "core/chunk_sink.h"
 #include "core/errors.h"
 #include "core/store.h"
+#include "record/comments.h"
 #include "record/format.h"
+#include "record/json_index.h"
+#include "record/query.h"
+#include "record/select.h"
 #include "record/scalar_text.h"
 #include "record/toml_index.h"
 #include "record/xml_index.h"
@@ -109,6 +114,609 @@ std::string yamlToJson(Store& store, const std::string& text, bool all, bool& re
 
 std::string cut(const std::string& s, size_t n = 160) {
     return s.size() <= n ? s : s.substr(0, n) + "…";
+}
+
+// A record's JSON, Format JSON minified; or the format error
+std::string formatted(Store& store, const Rope& rec, bool& refused) {
+    record::Reader r(rec);
+    if (!r.valid()) {
+        refused = true;
+        return "error notRecord";
+    }
+    try {
+        ChunkSink fs(store);
+        record::FormatOptions fo;
+        fo.pretty = false;
+        record::FormatRun fmt(r, fo);
+        while (!fmt.step(64, fs)) {
+        }
+        Rope t = fs.finish();
+        std::string s(static_cast<size_t>(t.size()), '\0');
+        t.read(0, s.size(), reinterpret_cast<uint8_t*>(s.data()));
+        return s;
+    } catch (const record::FormatError& e) {
+        refused = true;
+        return "error format " + e.name + " at " + e.path;
+    }
+}
+
+// Parse JSON in a dialect (task 127), in steps of `step` bytes: the record and the Comments
+// output, or the error (refused)
+struct JsonParsed {
+    bool refused = false;
+    std::string error;
+    Rope rec, comments;
+};
+JsonParsed parseJson(Store& store, const std::string& text, uint8_t dialect, uint64_t step) {
+    JsonParsed p;
+    Rope in = ropeFromBytes(store, reinterpret_cast<const uint8_t*>(text.data()), text.size());
+    ChunkSink sink(store), com(store);
+    sink.appendShared(in);
+    try {
+        record::JsonOptions opt;
+        opt.dialect = dialect;
+        record::JsonIndexer ix(in, sink, opt);
+        while (!ix.step(step)) {
+        }
+        ix.finish();
+        record::writeCommentsRecord(in, ix.comments().all(), record::kFormatJson, dialect, 0, com);
+    } catch (const record::ParseError& e) {
+        p.refused = true;
+        p.error = errorText(e);
+        return p;
+    }
+    p.rec = sink.finish();
+    p.comments = com.finish();
+    return p;
+}
+
+json tagged(const record::Reader& r, const record::Item& it, int depth);
+
+// A YAML (Document: All) or TOML text's record, its comments and its JSON (task 127)
+struct Commented {
+    bool refused = false;
+    Rope rec;
+    std::vector<record::Comment> comments;
+    std::string json;
+};
+Commented parseCommented(Store& store, const std::string& text, bool yaml) {
+    Commented c;
+    Rope in = ropeFromBytes(store, reinterpret_cast<const uint8_t*>(text.data()), text.size());
+    ChunkSink sink(store);
+    sink.appendShared(in);
+    try {
+        if (yaml) {
+            record::YamlOptions opt;
+            opt.allDocuments = true;
+            record::YamlIndexer ix(in, sink, opt);
+            while (!ix.step(1u << 20)) {
+            }
+            ix.finish();
+            c.comments = ix.comments().all();
+        } else {
+            record::TomlIndexer ix(in, sink, {});
+            while (!ix.step(1u << 20)) {
+            }
+            ix.finish();
+            c.comments = ix.comments().all();
+        }
+    } catch (const record::ParseError&) {
+        c.refused = true;
+        return c;
+    } catch (const OpError&) {
+        c.refused = true;
+        return c;
+    }
+    c.rec = sink.finish();
+    bool refused = false;
+    c.json = yaml ? formatted(store, c.rec, refused) : "";
+    if (!yaml) {
+        record::Reader r(c.rec);
+        c.json = r.valid() ? tagged(r, r.root(), 0).dump() : "error notRecord";
+    }
+    return c;
+}
+
+// Comments kept in YAML and TOML (task 127), on their suites' files that have a `#`:
+// - none found inside a scalar: each comment found blanked (spaces), the file gives the same tree,
+//   and no comment;
+// - none lost (YAML, whose comments are found in the gaps after ryml's parse): every `#` at a
+// line's
+//   start or after white space is in a comment found, or inside a scalar's or a name's range;
+// - each comment is a `#` at a line's start or after white space, to the line's end.
+void runCommentChecks(Tally& t, const std::string& opsDir, Store& store) {
+    struct File {
+        std::string rel, text;
+    };
+    for (bool yaml : {true, false}) {
+        std::vector<File> files;
+        if (yaml) {
+            const std::string dir = opsDir + "/../yaml/test-suite";
+            std::string manifest;
+            if (!readFile(dir + "/cases.json", manifest)) continue;
+            json doc = json::parse(manifest);
+            for (const json& c : doc["cases"]) {
+                if (c.value("error", false)) continue;
+                File f{c["id"].get<std::string>(), ""};
+                readFile(dir + "/" + f.rel + "/in.yaml", f.text);
+                files.push_back(f);
+            }
+        } else {
+            const std::string dir = opsDir + "/../toml/toml-test";
+            std::string list;
+            if (!readFile(dir + "/files-toml-1.0.0", list)) continue;
+            std::istringstream ls(list);
+            std::string rel;
+            while (ls >> rel) {
+                if (rel.rfind("valid/", 0) != 0 || rel.size() < 5 ||
+                    rel.substr(rel.size() - 5) != ".toml")
+                    continue;
+                File f{rel, ""};
+                readFile(dir + "/" + rel, f.text);
+                files.push_back(f);
+            }
+        }
+        const char* name = yaml ? "yaml-comments" : "toml-comments";
+        int withHash = 0, ok = 0, found = 0, inScalars = 0;
+        for (const File& f : files) {
+            if (f.text.find('#') == std::string::npos) continue;
+            Commented a = parseCommented(store, f.text, yaml);
+            if (a.refused) continue;
+            ++withHash;
+            found += static_cast<int>(a.comments.size());
+            bool good = true;
+            std::string why;
+            // Each a `#` after white space or at a line's start, to the line's end
+            std::vector<bool> inComment(f.text.size(), false);
+            for (const record::Comment& c : a.comments) {
+                size_t o = static_cast<size_t>(c.offset), e = o + static_cast<size_t>(c.length);
+                char before = o ? f.text[o - 1] : '\n';
+                // TOML's may follow a value at once (`a = 'x'#c`); YAML's need white space
+                bool shape = e <= f.text.size() && f.text[o] == '#' &&
+                             (!yaml || before == ' ' || before == '\t' || before == '\n' ||
+                              before == '\r') &&
+                             (e == f.text.size() || f.text[e] == '\n' || f.text[e] == '\r') &&
+                             f.text.find_first_of("\r\n", o) >= e;
+                if (!shape) {
+                    good = false;
+                    why = "a comment at byte " + std::to_string(o) + " isn't one";
+                }
+                for (size_t k = o; k < e && k < f.text.size(); ++k) inComment[k] = true;
+            }
+            // Taken out, the same tree and no comment: each comment's bytes, and a line it leaves
+            // blank (spaces left after a block scalar would be its trailing lines)
+            std::string blank;
+            for (size_t k = 0; k < f.text.size();) {
+                size_t e = f.text.find('\n', k);
+                e = e == std::string::npos ? f.text.size() : e + 1;
+                std::string line;
+                bool had = false;
+                for (size_t q = k; q < e; ++q) {
+                    if (inComment[q])
+                        had = true;
+                    else
+                        line += f.text[q];
+                }
+                if (!(had && line.find_first_not_of(" \t\r\n") == std::string::npos)) blank += line;
+                k = e;
+            }
+            Commented b = parseCommented(store, blank, yaml);
+            if (b.refused || b.json != a.json || !b.comments.empty()) {
+                good = false;
+                why = "blanked: " + (b.refused ? std::string("refused") : cut(b.json));
+            }
+            if (yaml) {
+                // Every scalar's and name's range
+                record::Reader r(a.rec);
+                std::vector<std::pair<uint64_t, uint64_t>> ranges;
+                for (uint64_t i = 0; i < r.itemCount(); ++i) {
+                    record::Item it = r.rawItem(i);
+                    if (!it.container()) ranges.emplace_back(it.offset, it.offset + it.length);
+                    if (it.hasKey()) {
+                        ranges.emplace_back(it.keyOffset(), it.keyOffset() + it.keyLength);
+                    }
+                }
+                std::sort(ranges.begin(), ranges.end());
+                for (size_t p = 0; p < f.text.size(); ++p) {
+                    if (f.text[p] != '#' || inComment[p]) continue;
+                    char before = p ? f.text[p - 1] : '\n';
+                    if (!(before == ' ' || before == '\t' || before == '\n' || before == '\r'))
+                        continue; // part of a token (a tag, an anchor), never a comment
+                    auto at = std::upper_bound(ranges.begin(), ranges.end(),
+                                               std::make_pair(uint64_t{p}, UINT64_MAX));
+                    bool inside = false;
+                    for (auto k = ranges.begin(); k != at; ++k) {
+                        if (k->first <= p && p < k->second) {
+                            inside = true;
+                            break;
+                        }
+                    }
+                    if (inside) {
+                        ++inScalars;
+                    } else {
+                        good = false;
+                        why = "a # at byte " + std::to_string(p) + " is lost";
+                    }
+                }
+            }
+            if (t.check(good, std::string(name) + ": " + f.rel + ": " + why)) ++ok;
+        }
+        std::printf("%s: %d files with a #, %d as they should be: %d comments found%s\n", name,
+                    withHash, ok, found,
+                    yaml ? (", " + std::to_string(inScalars) +
+                            " # after white space inside a scalar or a name, none lost")
+                               .c_str()
+                         : "");
+    }
+}
+
+// ---- The comments, in every format (task 127)
+// -----------------------------------------------------
+
+// A text parsed in its format (and JSON's dialect): its record and its Comments output
+struct AnyParsed {
+    bool refused = false;
+    std::string error;
+    Rope rec, comments;
+    std::vector<record::Comment> list;
+};
+AnyParsed parseAny(Store& store, const std::string& text, uint16_t format, uint8_t dialect,
+                   uint64_t step) {
+    AnyParsed p;
+    Rope in = ropeFromBytes(store, reinterpret_cast<const uint8_t*>(text.data()), text.size());
+    ChunkSink sink(store), com(store);
+    sink.appendShared(in);
+    uint32_t flags = 0;
+    try {
+        if (format == record::kFormatJson) {
+            record::JsonOptions o;
+            o.dialect = dialect;
+            record::JsonIndexer ix(in, sink, o);
+            while (!ix.step(step)) {
+            }
+            ix.finish();
+            p.list = ix.comments().all();
+        } else if (format == record::kFormatYaml) {
+            record::YamlIndexer ix(in, sink, {});
+            while (!ix.step(step)) {
+            }
+            ix.finish();
+            p.list = ix.comments().all();
+        } else if (format == record::kFormatToml) {
+            record::TomlIndexer ix(in, sink, {});
+            while (!ix.step(step)) {
+            }
+            ix.finish();
+            p.list = ix.comments().all();
+        } else {
+            record::XmlIndexer ix(in, sink, {});
+            while (!ix.step(step)) {
+            }
+            ix.finish();
+            p.list = ix.comments().all();
+            flags = ix.trailerFlags();
+        }
+        record::writeCommentsRecord(in, p.list, format, dialect, flags, com);
+    } catch (const record::ParseError& e) {
+        p.refused = true;
+        p.error = errorText(e);
+        return p;
+    }
+    p.rec = sink.finish();
+    p.comments = com.finish();
+    return p;
+}
+
+// A query's matches, as Format JSON writes them (JSONPath), or an XPath's texts
+std::string queried(Store& store, const Rope& rec, const std::string& path) {
+    record::Reader r(rec);
+    ChunkSink out(store);
+    try {
+        if (r.format() == record::kFormatXml) {
+            record::XPathQueryRun q(r, record::checkXPath(path), {}, UINT64_MAX);
+            while (!q.step(64, out)) {
+            }
+        } else {
+            record::QueryRun q(r, record::checkPath(path), {});
+            while (!q.step(64, out)) {
+            }
+        }
+    } catch (const jsonpath::PathError& e) {
+        return "error " + e.name;
+    } catch (const xpath::XPathError& e) {
+        return "error " + e.name;
+    }
+    Rope res = out.finish();
+    record::Reader m(res);
+    if (m.format() == record::kFormatXml) {
+        std::string s;
+        record::Item root = m.root();
+        for (uint64_t k = 0; k < root.count; ++k) s += "[" + m.text(m.child(root, k)) + "]";
+        return s;
+    }
+    bool refused = false;
+    return formatted(store, res, refused);
+}
+
+// A pin's value: the first match's text (a number as JSON writes it)
+std::string pinned(const Rope& rec, const std::string& path) {
+    record::Reader r(rec);
+    uint64_t index = 0;
+    try {
+        record::Item it = record::selectOne(r, path, true, index, {});
+        // A container is pinned as a record (its own bytes hold its comments): its kind and size
+        if (it.container())
+            return std::string(record::kindName(it.kind)) + std::to_string(it.count);
+        return it.kind == record::Kind::Number ? r.numberText(it) : r.text(it);
+    } catch (const record::SelectError& e) {
+        return "error " + e.name;
+    } catch (const jsonpath::PathError& e) {
+        return "error " + e.name;
+    } catch (const OpError& e) {
+        return std::string("error ") + e.id().name;
+    }
+}
+
+struct CommentCase {
+    const char* name;
+    uint16_t format;
+    uint8_t dialect;
+    std::string text;               // with its comments
+    std::string bare;               // the same data without them (empty: no walk check)
+    std::vector<std::string> texts; // the comments' texts, in order
+    std::vector<std::string> paths; // queried and pinned in both
+};
+
+void runCommentVectors(Tally& t, Store& store) {
+    using record::kFormatJson, record::kFormatYaml, record::kFormatToml, record::kFormatXml;
+    const std::vector<CommentCase> cases = {
+        {"JSONC: a tsconfig.json",
+         kFormatJson,
+         record::kDialectJsonc,
+         R"(// top
+{
+  /* block */ "compilerOptions": { // after {
+    "target": /* before */ "es2022" /* after */, // end
+    "paths": { "@/*": ["./src/*", /* in */], },
+  },
+  "url": "http://x//y", "glob": "/*.ts*/", // last
+}
+/* tail */)",
+         R"({"compilerOptions": {"target": "es2022", "paths": {"@/*": ["./src/*"]}},
+"url": "http://x//y", "glob": "/*.ts*/"})",
+         {" top", " block ", " after {", " before ", " after ", " end", " in ", " last", " tail "},
+         {"$.compilerOptions.target", "$..paths['@/*'][0]", "$.url", "$.glob", "$..*"}},
+        {"JSON5: comments, and // in a string isn't one",
+         kFormatJson,
+         record::kDialectJson5,
+         "{ // a\n  b: 'c // d', /* e */ f: [0x10, .5,], 'g': \"/* h */\", // i }",
+         "{b: 'c // d', f: [0x10, .5], 'g': \"/* h */\"}",
+         {" a", " e ", " i"},
+         {"$.b", "$.f[0]", "$.f[1]", "$.g", "$..*"}},
+        {"YAML: comments in every place, and none in scalars",
+         kFormatYaml,
+         0,
+         R"(%YAML 1.2 # directive
+--- # document
+# top
+a: 1 # after a value
+b: "x # y" # after a quoted one
+c: 'z #w'
+d: e#f
+g: | # after a block scalar's header
+  # not a comment: the content
+  line
+# between
+h: [1, # in a flow sequence
+  2]
+i: {j: k} # after a flow mapping
+l:
+  - m # in a sequence
+  - n
+? o # a key
+: p
+q: !tag r # after a tag
+s: &anchor t # after an anchor
+u: *anchor # after an alias
+... # the end
+)",
+         R"(%YAML 1.2
+---
+a: 1
+b: "x # y"
+c: 'z #w'
+d: e#f
+g: |
+  # not a comment: the content
+  line
+h: [1,
+  2]
+i: {j: k}
+l:
+  - m
+  - n
+? o
+: p
+q: !tag r
+s: &anchor t
+u: *anchor
+...
+)",
+         {" directive", " document", " top", " after a value", " after a quoted one",
+          " after a block scalar's header", " between", " in a flow sequence",
+          " after a flow mapping", " in a sequence", " a key", " after a tag", " after an anchor",
+          " after an alias", " the end"},
+         {"$.b", "$.c", "$.d", "$.g", "$.h", "$.u", "$..*"}},
+        {"TOML: comments in every place, and none in strings",
+         kFormatToml,
+         0,
+         "# top\ntitle = \"a # b\" # after a string\nlit = 'c # d'\nml = \"\"\"\n# not "
+         "one\n\"\"\"\n"
+         "[server] # after a header\nports = [ # in an array\n  80, # one\n  443,\n] # after it\n"
+         "#last",
+         "title = \"a # b\"\nlit = 'c # d'\nml = \"\"\"\n# not one\n\"\"\"\n[server]\nports = [\n  "
+         "80,\n"
+         "  443,\n]\n",
+         {" top", " after a string", " after a header", " in an array", " one", " after it",
+          "last"},
+         {"$.title", "$.lit", "$.ml", "$.server.ports[1]", "$..*"}},
+        {"XML: comments as nodes, and -- in an attribute isn't one",
+         kFormatXml,
+         0,
+         "<?xml version=\"1.0\"?>\n<!-- prolog -->\n<a x=\"1 -- 2\"><!--in a--><![CDATA[<!-- no "
+         "-->]]><b>t<!---->u</b></a>\n<!-- after -->",
+         "",
+         {" prolog ", "in a", "", " after "},
+         {}},
+        {"JSONC: no comment",
+         kFormatJson,
+         record::kDialectJsonc,
+         "[1, 2,]",
+         "[1, 2]",
+         {},
+         {"$[1]"}},
+    };
+    int ok = 0;
+    for (const CommentCase& c : cases) {
+        bool good = true;
+        std::string why;
+        for (uint64_t step : {uint64_t{1}, uint64_t{5}, uint64_t{1} << 20}) {
+            // YAML parses whole whatever the step; JSON, TOML and XML in steps
+            AnyParsed p = parseAny(store, c.text, c.format, c.dialect, step);
+            if (p.refused) {
+                good = false;
+                why = p.error;
+                break;
+            }
+            // The Comments output: its strings' texts, each with its range
+            record::Reader cr(p.comments);
+            record::Item root = cr.root();
+            std::vector<std::string> got;
+            for (uint64_t k = 0; k < root.count; ++k) {
+                record::Item it = cr.child(root, k);
+                got.push_back(cr.text(it));
+                if (it.offset != p.list[k].offset || it.length != p.list[k].length) {
+                    good = false;
+                    why = "a comment's range";
+                }
+            }
+            if (got != c.texts) {
+                good = false;
+                why = "comments: ";
+                for (auto& g : got) why += "[" + g + "]";
+            }
+            // The table beside the data (none in XML: its comments are nodes)
+            record::Reader r(p.rec);
+            uint64_t want = c.format == kFormatXml ? 0 : c.texts.size();
+            if (!r.valid() || r.commentCount() != want) {
+                good = false;
+                why = "the table's count";
+            } else {
+                for (uint64_t k = 0; k < want; ++k) {
+                    record::Comment e = r.comment(k);
+                    if (e.offset != p.list[k].offset || e.length != p.list[k].length ||
+                        r.sourceBytes(e.textOffset(), e.textLength()) != c.texts[k]) {
+                        good = false;
+                        why = "the table's entry " + std::to_string(k);
+                    }
+                }
+            }
+            if (c.bare.empty() || step != 1) continue;
+            // The walk check: Format JSON, Query and the pins are the same without the comments
+            AnyParsed b = parseAny(store, c.bare, c.format, c.dialect, 1u << 20);
+            bool r1 = false, r2 = false;
+            std::string fa = formatted(store, p.rec, r1), fb = formatted(store, b.rec, r2);
+            if (b.refused || fa != fb) {
+                good = false;
+                why = "Format JSON: " + cut(fa) + " | " + cut(fb);
+            }
+            for (const std::string& path : c.paths) {
+                std::string qa = queried(store, p.rec, path), qb = queried(store, b.rec, path);
+                std::string pa = pinned(p.rec, path), pb = pinned(b.rec, path);
+                if (qa != qb || pa != pb) {
+                    good = false;
+                    why = path + ": " + cut(qa) + " | " + cut(qb) + "; pin " + pa + " | " + pb;
+                }
+            }
+        }
+        if (t.check(good, std::string("comments: ") + c.name + ": " + why)) ++ok;
+    }
+    std::printf(
+        "comments: %d cases, %d as they should be (the walk check: Format JSON, Query and "
+        "the pins the same without the comments)\n",
+        static_cast<int>(cases.size()), ok);
+}
+
+// json5-tests (src-shared/json5/json5-tests, task 127): every file read as JSON5, in steps of 1, 7
+// and 4096 bytes. A valid one (.json, .json5) must give the records and the JSON cases.json has
+// (json5-oracle.py's, a reader of its own); an invalid one (.js, .txt) must be refused. A .json
+// file is strict JSON too. Each file is a `json5-suite` report line, which json5-oracle.py
+// --report checks again
+void runJson5Suite(Tally& t, const std::string& opsDir, std::ofstream* report, Store& store) {
+    const std::string dir = opsDir + "/../json5/json5-tests";
+    std::string manifest;
+    if (!t.check(readFile(dir + "/cases.json", manifest), "json5-suite: " + dir + " is there"))
+        return;
+    int valid = 0, validOk = 0, invalid = 0, invalidOk = 0, strictOk = 0, strict = 0;
+    json doc = json::parse(manifest);
+    for (const json& c : doc["cases"]) {
+        std::string rel = c["file"], text;
+        readFile(dir + "/" + rel, text);
+        bool expectValid = c["valid"];
+        std::string outcome;
+        bool same = true;
+        for (uint64_t step : {uint64_t{1}, uint64_t{7}, uint64_t{4096}}) {
+            JsonParsed p = parseJson(store, text, record::kDialectJson5, step);
+            std::string got;
+            if (p.refused) {
+                got = p.error;
+            } else {
+                bool refused = false;
+                got = formatted(store, p.rec, refused);
+                if (c.contains("record")) {
+                    same = same && sha256Hex(p.rec) == c["record"].get<std::string>() &&
+                           sha256Hex(p.comments) == c["comments"].get<std::string>();
+                }
+            }
+            if (step == 1) outcome = got;
+            same = same && got == outcome;
+        }
+        if (expectValid) {
+            ++valid;
+            bool ok = same && !c.contains("refused") &&
+                      (c["json"].is_null() ? outcome.rfind("error format nonFinite", 0) == 0
+                                           : outcome == c["json"].get<std::string>());
+            if (t.check(ok, "json5-suite: " + rel + " gives " + cut(outcome))) ++validOk;
+            if (c.contains("strict")) {
+                // A .json file read as strict JSON too, as json5-oracle.py reads it (the suite has
+                // one with a comment)
+                ++strict;
+                JsonParsed s = parseJson(store, text, record::kDialectJson, 4096);
+                if (t.check(s.refused != c["strict"].get<bool>(),
+                            "json5-suite: " + rel +
+                                " as strict JSON: " + (s.refused ? s.error : "read"))) {
+                    ++strictOk;
+                }
+            }
+        } else {
+            ++invalid;
+            if (t.check(outcome.rfind("error ", 0) == 0 && same,
+                        "json5-suite: " + rel + " is refused, not " + cut(outcome))) {
+                ++invalidOk;
+            }
+        }
+        if (report && report->is_open()) {
+            *report << json{{"op", "json5-suite"},
+                            {"file", "json5/json5-tests/" + rel},
+                            {"result", outcome}}
+                           .dump()
+                    << "\n";
+        }
+    }
+    std::printf(
+        "json5-suite: %d valid, %d equal json5-oracle.py's (%d of %d .json files as strict "
+        "JSON as it says); %d invalid, %d refused\n",
+        valid, validOk, strictOk, strict, invalid, invalidOk);
 }
 
 void runYamlSuite(Tally& t, const std::string& opsDir, std::ofstream* report, Store& store) {
@@ -508,6 +1116,22 @@ void runScalarVectors(Tally& t, const std::string& opsDir) {
         t.check(got == want, "scalar-text: TOML " + json(raw).dump() + " is " + json(got).dump());
         ++n;
     }
+    // JSON5's (task 127; json5-oracle.py's texts)
+    for (const json& c : all["json5"]) {
+        std::string raw = c["raw"], want = c["text"];
+        std::string got = c.value("key", false)
+                              ? record::json5::keyText(raw, c["style"].get<uint16_t>())
+                              : record::json5::stringText(raw);
+        t.check(got == want, "scalar-text: JSON5 " + json(raw).dump() + " is " + json(got).dump());
+        ++n;
+    }
+    for (const json& c : all["json5Numbers"]) {
+        std::string raw = c["raw"];
+        std::string want = c["json"].is_null() ? "" : c["json"].get<std::string>();
+        std::string got = record::json5::jsonNumber(raw);
+        t.check(got == want, "scalar-text: JSON5 number " + raw + " is " + got);
+        ++n;
+    }
     std::printf("scalar-text: %d cases\n", n);
 }
 
@@ -546,6 +1170,9 @@ void runSuiteTests(Tally& t, const std::string& opsDir, std::ofstream* report) {
     runYamlSuite(t, opsDir, report, store);
     runTomlSuite(t, opsDir, report, store);
     runXmlSuite(t, opsDir, report, store);
+    runJson5Suite(t, opsDir, report, store);
+    runCommentChecks(t, opsDir, store);
+    runCommentVectors(t, store);
 }
 
 } // namespace bm::test

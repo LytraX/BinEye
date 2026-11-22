@@ -24,9 +24,10 @@ bool QueryRun::step(uint64_t steps, ChunkSink& out) {
         }
         uint64_t used = eval_.steps() - before;
         steps = used >= steps ? 0 : steps - used;
-        // The input's source and items, shared: every match's children are there already
+        // The input's source and items, shared: every match's children are there already. Not
+        // its comment table (task 127): a query never sees comments
         const Rope& in = r_.rope();
-        out.appendShared(in.slice(0, in.size() - kTrailerSize));
+        out.appendShared(in.slice(0, r_.itemsEnd()));
         if (steps == 0) return false;
     }
     // The matches, a run at a time: each its own item, with no name (an array's item)
@@ -55,6 +56,7 @@ bool QueryRun::step(uint64_t steps, ChunkSink& out) {
     encodeItem(root, buf);
     out.write(buf, kItemSize);
     Trailer nt = t;
+    nt.comments = 0; // the table isn't shared (task 127)
     nt.itemCount = t.itemCount + matches_ + 1;
     nt.root = t.itemCount + matches_;
     nt.maxDepth = std::min<uint32_t>(t.maxDepth + 1, kMaxWalkDepth);
@@ -155,7 +157,7 @@ bool XPathQueryRun::step(uint64_t steps, ChunkSink& out) {
         uint64_t used = eval_.steps() - before;
         steps = used >= steps ? 0 : steps - used;
         const Rope& in = r_.rope();
-        out.appendShared(in.slice(0, in.size() - kTrailerSize));
+        out.appendShared(in.slice(0, r_.itemsEnd()));
         if (steps == 0) return false;
     }
     uint8_t buf[kItemSize * 256];
@@ -186,6 +188,7 @@ bool XPathQueryRun::step(uint64_t steps, ChunkSink& out) {
     encodeItem(root, buf);
     out.write(buf, kItemSize);
     Trailer nt = t;
+    nt.comments = 0; // the table isn't shared (task 127)
     nt.itemCount = t.itemCount + matches_ + 1;
     nt.root = t.itemCount + matches_;
     nt.maxDepth = std::min<uint32_t>(t.maxDepth + 1, kMaxWalkDepth);

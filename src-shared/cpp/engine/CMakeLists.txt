@@ -19,7 +19,8 @@
 #   bm-engine-worker  WebAssembly only: the web worker's engine (WEB.md)
 #   bm-fuzz-<op>      with BM_ENGINE_FUZZ: one libFuzzer + AddressSanitizer target per op, and
 #                     bm-fuzz-container for the document container's reader (and
-#                     bm-fuzz-jsonpath, bm-fuzz-repeat: JSONPath, a repeating node)
+#                     bm-fuzz-jsonpath, bm-fuzz-repeat: JSONPath, a repeating node;
+#                     bm-fuzz-yaml, -toml, -json5, -xml, -xpath: the record's parsers)
 # With BM_SANITIZE=thread (or address), the engine and its runner are built under that sanitizer.
 #
 # Generated code (the op table, from every op.json) goes to the build folder, never into git. The
@@ -158,7 +159,7 @@ set(BM_CORE_SOURCES
   core/cache.cpp core/chunk_sink.cpp core/container.cpp core/crc32.cpp core/errors.cpp core/evaluator.cpp core/executor.cpp
   core/graph.cpp core/hash.cpp core/params.cpp core/patch.cpp core/platform_posix.cpp
   core/platform_web.cpp core/platform_win.cpp core/rope.cpp core/run.cpp core/store.cpp
-  core/value_pool.cpp record/format.cpp record/json_index.cpp record/jsonpath.cpp record/query.cpp record/record.cpp record/scalar_text.cpp record/select.cpp
+  core/value_pool.cpp record/comments.cpp record/format.cpp record/json_index.cpp record/jsonpath.cpp record/query.cpp record/record.cpp record/scalar_text.cpp record/select.cpp
   record/toml_index.cpp record/xml_index.cpp record/xml_text.cpp record/xpath.cpp record/yaml_index.cpp text/encodings.cpp)
 
 # xxh3 inline per x86 instruction set (hash_isa.cpp says why)
@@ -303,13 +304,16 @@ if(BM_ENGINE_FUZZ)
     target_link_options(bm-fuzz-jsonpath PRIVATE -fsanitize=fuzzer)
   endif()
   # Parse YAML's and Parse TOML's parsers and the record they write (tests/fuzz_structured.cpp,
-  # task 124): one source, built for each
-  foreach(fmt yaml toml)
+  # task 124), and Parse JSON's dialects (json5, task 127): one source, built for each
+  foreach(fmt yaml toml json5)
     add_executable(bm-fuzz-${fmt} tests/fuzz_structured.cpp)
     bm_settings(bm-fuzz-${fmt})
     target_link_libraries(bm-fuzz-${fmt} PRIVATE bm_engine_core)
     if(fmt STREQUAL "yaml")
       target_compile_definitions(bm-fuzz-${fmt} PRIVATE BM_FUZZ_YAML=1)
+    endif()
+    if(fmt STREQUAL "json5")
+      target_compile_definitions(bm-fuzz-${fmt} PRIVATE BM_FUZZ_JSON5=1)
     endif()
     if(NOT MSVC)
       target_link_options(bm-fuzz-${fmt} PRIVATE -fsanitize=fuzzer)

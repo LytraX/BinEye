@@ -1,5 +1,7 @@
 #include "xml_index.h"
 
+#include "comments.h"
+
 #include "scalar_text.h"
 #include "xml_text.h"
 
@@ -127,6 +129,8 @@ struct XmlIndexer::Impl {
     const Rope& in;
     ChunkSink& out;
     XmlOptions opt;
+    // The comment nodes, for the Comments output (task 127); no table: they're nodes already
+    CommentList comments;
 
     enum class Phase : uint8_t { Copy, Check, Parse, Done } phase = Phase::Copy;
     enum class Enc : uint8_t { Utf8, Utf16LE, Utf16BE } enc = Enc::Utf8;
@@ -568,7 +572,10 @@ struct XmlIndexer::Impl {
         if (dd + 2 >= buf.size() || buf[dd + 2] != '>') fail("doubleHyphen", dd);
         pos = dd + 3;
         if (dtdDepth) return; // a comment in the internal subset isn't a node
-        push(make(Kind::Comment, from, pos));
+        Item c = make(Kind::Comment, from, pos);
+        push(c);
+        // For the Comments output (task 127), in document order as they're read
+        comments.add(c.offset, c.length, kCommentXml);
     }
 
     void pi() {
@@ -1399,6 +1406,17 @@ void XmlIndexer::finish() {
     uint8_t tr[kTrailerSize];
     encodeTrailer(t, tr);
     x.out.write(tr, sizeof tr);
+}
+
+const CommentList& XmlIndexer::comments() const {
+    return impl_->comments;
+}
+
+uint32_t XmlIndexer::trailerFlags() const {
+    const Impl& x = *impl_;
+    return x.enc == Impl::Enc::Utf16LE   ? kTrailerUtf16LE
+           : x.enc == Impl::Enc::Utf16BE ? kTrailerUtf16BE
+                                         : 0;
 }
 
 } // namespace bm::record

@@ -1,7 +1,7 @@
 {
   "$schema": "../../op.schema.json",
   "id": "parse.yaml.parse",
-  "version": 1,
+  "version": 2,
   "paramsVersion": 1,
   "category": "parse",
   "aliases": ["yaml", "yml", "parse yaml", "read yaml", "decode yaml", "tree"],
@@ -15,6 +15,10 @@
   "outputs": [
     {
       "id": "out",
+      "type": "record"
+    },
+    {
+      "id": "comments",
       "type": "record"
     }
   ],

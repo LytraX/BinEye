@@ -22,6 +22,7 @@
 //   is refused with where it is (billion laughs and XXE can't happen), and no external DTD or
 //   entity is ever loaded.
 // - **Errors** are ParseErrors with the line, the column (in characters) and the byte offset.
+#include "comments.h"
 #include "parse_error.h"
 #include "record.h"
 
@@ -50,6 +51,10 @@ public:
     void finish();
 
     uint64_t position() const;
+    // The comment nodes (task 127), in document order, and the trailer's UTF-16 flags: for the
+    // Comments output
+    const CommentList& comments() const;
+    uint32_t trailerFlags() const;
     uint64_t items() const;
 
     struct Impl;

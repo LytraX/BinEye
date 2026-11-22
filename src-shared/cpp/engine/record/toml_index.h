@@ -17,6 +17,7 @@
 // - **Errors** are ParseErrors with the line, the column (in characters) and the byte offset:
 //   the grammar's, a key or a table defined twice (TOML refuses them), an inline table or a static
 //   array extended later, an integer past 64 bits, a date that isn't one.
+#include "comments.h"
 #include "parse_error.h"
 #include "record.h"
 
@@ -46,6 +47,8 @@ public:
     void finish();
 
     uint64_t position() const;
+    // The comments read (task 127), in file order: for the Comments output
+    const CommentList& comments() const;
 
     struct Impl;
 

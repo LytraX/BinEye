@@ -566,4 +566,181 @@ std::string jsonNumber(std::string_view raw) {
 
 } // namespace toml
 
+// ---- JSON5 (task 127)
+// -----------------------------------------------------------------------------------------
+
+namespace json5 {
+
+namespace {
+
+void putCode(std::string& out, uint32_t cp, bool keepSurrogates) {
+    if (cp >= 0xD800 && cp <= 0xDFFF) {
+        if (!keepSurrogates) {
+            out += "\xEF\xBF\xBD";
+            return;
+        }
+        // WTF-8: the surrogate's own three bytes
+        out += static_cast<char>(0xE0 | (cp >> 12));
+        out += static_cast<char>(0x80 | ((cp >> 6) & 0x3F));
+        out += static_cast<char>(0x80 | (cp & 0x3F));
+        return;
+    }
+    appendUtf8(out, cp);
+}
+
+bool lineSeparatorAt(std::string_view s, size_t i) {
+    return i + 2 < s.size() && static_cast<unsigned char>(s[i]) == 0xE2 &&
+           static_cast<unsigned char>(s[i + 1]) == 0x80 &&
+           (static_cast<unsigned char>(s[i + 2]) == 0xA8 ||
+            static_cast<unsigned char>(s[i + 2]) == 0xA9);
+}
+
+// Past the line continuations at s[i] (a backslash before LF, CR, CR LF, U+2028 or U+2029)
+size_t pastContinuations(std::string_view s, size_t i) {
+    while (i + 1 < s.size() && s[i] == '\\') {
+        if (s[i + 1] == '\n')
+            i += 2;
+        else if (s[i + 1] == '\r')
+            i += i + 2 < s.size() && s[i + 2] == '\n' ? 3 : 2;
+        else if (lineSeparatorAt(s, i + 1))
+            i += 4;
+        else
+            break;
+    }
+    return i;
+}
+
+// \uHHHH at s[i] (s[i] the backslash): its code point, a pair joined, and i past it; -1 (i as it
+// was) when it isn't one. In a string a pair joins past line continuations, which add no code
+// unit (ES5.1 7.8.4)
+int64_t unicodeEscape(std::string_view s, size_t& i, bool continuations = false) {
+    int64_t v = hexAt(s, i + 2, 4);
+    if (v < 0) return -1;
+    i += 6;
+    if (v < 0xD800 || v > 0xDBFF) return v;
+    size_t j = continuations ? pastContinuations(s, i) : i;
+    if (j + 6 <= s.size() && s[j] == '\\' && s[j + 1] == 'u') {
+        int64_t lo = hexAt(s, j + 2, 4);
+        if (lo >= 0xDC00 && lo <= 0xDFFF) {
+            i = j + 6;
+            return 0x10000 + ((v - 0xD800) << 10) + (lo - 0xDC00);
+        }
+    }
+    return v;
+}
+
+} // namespace
+
+std::string stringText(std::string_view quoted, bool keepSurrogates) {
+    if (quoted.size() < 2) return {};
+    std::string_view s = quoted.substr(1, quoted.size() - 2);
+    std::string out;
+    out.reserve(s.size());
+    for (size_t i = 0; i < s.size();) {
+        char c = s[i];
+        if (c != '\\' || i + 1 >= s.size()) {
+            out += c;
+            ++i;
+            continue;
+        }
+        char e = s[i + 1];
+        switch (e) {
+        case 'b':
+            out += '\b';
+            break;
+        case 'f':
+            out += '\f';
+            break;
+        case 'n':
+            out += '\n';
+            break;
+        case 'r':
+            out += '\r';
+            break;
+        case 't':
+            out += '\t';
+            break;
+        case 'v':
+            out += '\v';
+            break;
+        case '0':
+            out += '\0';
+            break;
+        case 'x': {
+            int64_t v = hexAt(s, i + 2, 2);
+            if (v < 0) break;
+            appendUtf8(out, static_cast<uint32_t>(v));
+            i += 4;
+            continue;
+        }
+        case 'u': {
+            int64_t v = unicodeEscape(s, i, true);
+            if (v < 0) break;
+            putCode(out, static_cast<uint32_t>(v), keepSurrogates);
+            continue;
+        }
+        case '\n':
+            break;
+        case '\r':
+            // CR LF is one line break
+            if (i + 2 < s.size() && s[i + 2] == '\n') ++i;
+            break;
+        default:
+            // U+2028 and U+2029 continue the line too; any other character is itself
+            if (lineSeparatorAt(s, i + 1)) {
+                i += 4;
+                continue;
+            }
+            out += e;
+            break;
+        }
+        i += 2;
+    }
+    return out;
+}
+
+std::string keyText(std::string_view raw, uint16_t st, bool keepSurrogates) {
+    if (st != style::kPlain) return stringText(raw, keepSurrogates);
+    // An identifier: its \uHHHH escapes only
+    std::string out;
+    out.reserve(raw.size());
+    for (size_t i = 0; i < raw.size();) {
+        if (raw[i] == '\\' && i + 1 < raw.size() && raw[i + 1] == 'u') {
+            int64_t v = unicodeEscape(raw, i);
+            if (v >= 0) {
+                putCode(out, static_cast<uint32_t>(v), keepSurrogates);
+                continue;
+            }
+        }
+        out += raw[i++];
+    }
+    return out;
+}
+
+std::string jsonNumber(std::string_view t) {
+    std::string out;
+    if (!t.empty() && (t[0] == '-' || t[0] == '+')) {
+        if (t[0] == '-') out += '-';
+        t.remove_prefix(1);
+    }
+    if (t.empty() || t[0] == 'I' || t[0] == 'N') return {}; // Infinity, NaN
+    if (t.size() > 2 && t[0] == '0' && (t[1] == 'x' || t[1] == 'X')) {
+        return out + toDecimal(t.substr(2), 16);
+    }
+    if (t[0] == '.') out += '0';
+    for (size_t i = 0; i < t.size(); ++i) {
+        // A dot with no digit after it (`5.`, `5.e3`) is dropped
+        if (t[i] == '.' && (i + 1 == t.size() || t[i + 1] == 'e' || t[i + 1] == 'E')) continue;
+        out += t[i];
+    }
+    return out;
+}
+
+} // namespace json5
+
+std::string commentText(std::string_view raw, uint8_t head, uint8_t tail) {
+    if (size_t{head} + tail > raw.size()) return {};
+    return std::string(raw.substr(head, raw.size() - head - tail));
+}
+
 } // namespace bm::record

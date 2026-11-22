@@ -1,7 +1,7 @@
 {
   "$schema": "../../op.schema.json",
   "id": "parse.toml.parse",
-  "version": 1,
+  "version": 2,
   "paramsVersion": 1,
   "category": "parse",
   "aliases": ["toml", "parse toml", "read toml", "decode toml", "pyproject", "cargo", "tree"],
@@ -15,6 +15,10 @@
   "outputs": [
     {
       "id": "out",
+      "type": "record"
+    },
+    {
+      "id": "comments",
       "type": "record"
     }
   ],

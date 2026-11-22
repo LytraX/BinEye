@@ -35,6 +35,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {
   CONTAINER_TARGET,
+  JSON5_TARGET,
   JSONPATH_TARGET,
   REPEAT_TARGET,
   TOML_TARGET,
@@ -63,6 +64,7 @@ function plan() {
     id === REPEAT_TARGET ||
     id === YAML_TARGET ||
     id === TOML_TARGET ||
+    id === JSON5_TARGET ||
     id === XML_TARGET ||
     id === XPATH_TARGET ||
     ops.some(o => o.spec.id === id);
@@ -84,6 +86,7 @@ function plan() {
       REPEAT_TARGET,
       YAML_TARGET,
       TOML_TARGET,
+      JSON5_TARGET,
       XML_TARGET,
       XPATH_TARGET,
     ];
@@ -137,6 +140,14 @@ const capBytes = Number(a['corpus-cap-mb'] ?? 16) * 1024 * 1024;
 const artifacts = a.artifacts ? path.resolve(a.artifacts) : null;
 const env = buildEnv();
 log(`fuzz: ${jobs} at once (${cores} cores${fork ? `, -fork=${fork}` : ''})`);
+
+// The json5 target's seeds (task 127): JSON5's and JSONC's shapes, comments everywhere
+const JSON5_SEEDS = [
+  "// c\n{a: 'b', \"c\": [0x1F, .5, +Infinity, NaN,], /* d */ $e_\\u0066: 'g\\\nh',}\n",
+  '{"a": 1, // one\n "b": [true, null,], /* two */}\n',
+  "['\\x41\\0\\v', \"\\'\", \u00fcn\u00efc\u00f6d\u00e9, 5., -.5e-2]\u2028// ls\u2029",
+  '/* a */ ["//", "/*", {"k": "v" /* b */ },] // end',
+];
 
 function exeOf(id) {
   return path.join(build, `bm-fuzz-${cppName(id)}${isWindows ? '.exe' : ''}`);
@@ -239,23 +250,25 @@ async function fuzzOne(id) {
       )
     );
     seeds = 9;
-  } else if (id === YAML_TARGET || id === TOML_TARGET) {
+  } else if (id === YAML_TARGET || id === TOML_TARGET || id === JSON5_TARGET) {
     // A mode byte, then the text (tests/fuzz_structured.cpp): the formats' shapes, aliases,
-    // block scalars, tags, out-of-order tables
+    // block scalars, tags, out-of-order tables, comments; json5: the byte picks the dialect
     fs.mkdirSync(fresh, { recursive: true });
     const texts =
-      id === YAML_TARGET
-        ? [
-            'a: &x [1, "two", 0x3]\nb: *x\n? [c, d]\n: !tag e\n',
-            "- |\n  line\n  more\n- >-\n  folded\n  text\n- 'q''s'\n",
-            '%TAG !e! tag:e.com,2000:\n--- !e!t\n{a: [b, {c: ~}]}\n...\n---\n.inf\n',
-            'a: &a [x,x]\nb: &b [*a,*a]\nc: [*b,*b]\n',
-          ]
-        : [
-            'a = 1\n[t.u]\nb = "x\\u00e9"\n[[arr]]\nc = 1979-05-27T07:32:00Z\n',
-            's = \'\'\'\nraw\'\'\'\nm = """\nx \\\n  y"""\ni = { k = [1, 2.5e3, -inf], j.k = true }\n',
-            'x.y.z = 0xDEAD_BEEF\n[x.w]\nd = 07:32:00\n',
-          ];
+      id === JSON5_TARGET
+        ? JSON5_SEEDS
+        : id === YAML_TARGET
+          ? [
+              'a: &x [1, "two", 0x3]\nb: *x\n? [c, d]\n: !tag e\n',
+              "- |\n  line\n  more\n- >-\n  folded\n  text\n- 'q''s'\n",
+              '%TAG !e! tag:e.com,2000:\n--- !e!t\n{a: [b, {c: ~}]}\n...\n---\n.inf\n',
+              'a: &a [x,x]\nb: &b [*a,*a]\nc: [*b,*b]\n',
+            ]
+          : [
+              'a = 1\n[t.u]\nb = "x\\u00e9"\n[[arr]]\nc = 1979-05-27T07:32:00Z\n',
+              's = \'\'\'\nraw\'\'\'\nm = """\nx \\\n  y"""\ni = { k = [1, 2.5e3, -inf], j.k = true }\n',
+              'x.y.z = 0xDEAD_BEEF\n[x.w]\nd = 07:32:00\n',
+            ];
     texts.forEach((t, k) =>
       [0, 1].forEach(m =>
         fs.writeFileSync(

@@ -1,5 +1,7 @@
 #include "toml_index.h"
 
+#include "comments.h"
+
 #include "scalar_text.h"
 
 #include <algorithm>
@@ -92,8 +94,11 @@ struct TomlIndexer::Impl {
     uint64_t written = 0;
     uint32_t deepest = 0;
     uint64_t rootIndex = 0;
+    // The comments, as they're read (task 127)
+    CommentList comments;
 
-    Impl(const Rope& r, ChunkSink& o, TomlOptions p) : in(r), out(o), opt(p) {}
+    Impl(const Rope& r, ChunkSink& o, TomlOptions p)
+        : in(r), out(o), opt(p), comments(p.maxItems) {}
 
     // ---- where ------------------------------------------------------------------------------
     uint64_t at(size_t i) const { return base + i; }
@@ -247,7 +252,9 @@ struct TomlIndexer::Impl {
         while (!eof() && (peek() == ' ' || peek() == '\t')) ++pos;
     }
     void comment() {
-        // At `#`: to the end of the line; no control character but tab
+        // At `#`: to the end of the line; no control character but tab. Kept beside the data,
+        // its line break not in it (task 127)
+        size_t start = pos;
         ++pos;
         while (!eof() && peek() != '\n') {
             unsigned char c = static_cast<unsigned char>(peek());
@@ -255,6 +262,7 @@ struct TomlIndexer::Impl {
             if (isControl(c)) fail("controlChar", pos, {{"char", found(pos)}});
             ++pos;
         }
+        comments.add(at(start), pos - start, kCommentHash);
     }
     // A line break here (LF or CRLF); false at anything else
     bool newline() {
@@ -1100,9 +1108,16 @@ void TomlIndexer::finish() {
     t.root = x.rootIndex;
     t.itemsOffset = x.in.size();
     t.maxDepth = x.deepest;
+    // The comment table, after the items (task 127)
+    x.comments.writeTable(x.out);
+    t.comments = x.comments.size();
     uint8_t tr[kTrailerSize];
     encodeTrailer(t, tr);
     x.out.write(tr, sizeof tr);
+}
+
+const CommentList& TomlIndexer::comments() const {
+    return impl_->comments;
 }
 
 } // namespace bm::record

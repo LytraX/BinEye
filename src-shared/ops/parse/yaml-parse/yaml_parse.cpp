@@ -32,6 +32,7 @@ const std::map<std::string, ErrorId>& errorIds() {
         {"tagMismatch", spec::errors::tagMismatch},
         {"limitDepth", spec::errors::limitDepth},
         {"limitItems", spec::errors::limitItems},
+        {"limitComments", spec::errors::limitComments},
     };
     return ids;
 }
@@ -80,6 +81,10 @@ public:
                 ctx.progress.set(indexer_->position(), in.size());
                 if (done) {
                     indexer_->finish();
+                    // The comments, from the same run (task 127)
+                    record::writeCommentsRecord(in.rope(), indexer_->comments().all(),
+                                                record::kFormatYaml, record::kDialectJson, 0,
+                                                ctx.out(spec::outputs::comments));
                     return true;
                 }
                 budget -= take;

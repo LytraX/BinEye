@@ -1,0 +1,767 @@
+{
+  "source": "json5-tests (SOURCE.md): the expected outcome of each file, from scripts/bitsmixer/json5-oracle.py; `valid` is the suite's (its extension)",
+  "cases": [
+    {
+      "file": "arrays/empty-array.json",
+      "valid": true,
+      "strict": true,
+      "record": "31f2402409f63887bb5c32e9a41a35a0054270598cc25c56302e89696ca6d92e",
+      "comments": "948623d6f6d9e0454082095dd6925bd27b71a27792994c66c7f0dc09de647910",
+      "json": "[]"
+    },
+    {
+      "file": "arrays/leading-comma-array.js",
+      "valid": false,
+      "refused": true
+    },
+    {
+      "file": "arrays/lone-trailing-comma-array.js",
+      "valid": false,
+      "refused": true
+    },
+    {
+      "file": "arrays/no-comma-array.txt",
+      "valid": false,
+      "refused": true
+    },
+    {
+      "file": "arrays/regular-array.json",
+      "valid": true,
+      "strict": true,
+      "record": "272afe24f4f5adb64d1f0568c6e3c752829e10b1e653d494cc7690bbd78acf89",
+      "comments": "d7ff13fc0ba87315643b6950bc21c443bcf957d395b5685ca11f4c89af209cff",
+      "json": "[true,false,null]"
+    },
+    {
+      "file": "arrays/trailing-comma-array.json5",
+      "valid": true,
+      "record": "f94f83e04620f7b72f51e5013c0da3378b8db26ba683346a5d8d7ebe8a707f1b",
+      "comments": "917a3dd4f7fcbf35b1c3d4e62ff5fef22d2b61bcbe7b7b6b19e05e827baffa19",
+      "json": "[null]"
+    },
+    {
+      "file": "comments/block-comment-following-array-element.json5",
+      "valid": true,
+      "record": "6da28c1d357a1449e96d135d25bce46e4f0c24fdc2ea77df25dc3580d7d5288a",
+      "comments": "77e70d0fefc96e41ab1d7a7d3f5c51c59c918f27a120a7c71fd771828d1f2e88",
+      "json": "[false]"
+    },
+    {
+      "file": "comments/block-comment-following-top-level-value.json5",
+      "valid": true,
+      "record": "fabb0e975254cda7eaa589fcfcd6d751fadb18c3e1c43d9c3cc1f1a093535114",
+      "comments": "5b18a3f937ba8b00bdc547f6240114541e6b739cd6d77ae4673272ef6fd2eefb",
+      "json": "null"
+    },
+    {
+      "file": "comments/block-comment-in-string.json",
+      "valid": true,
+      "strict": true,
+      "record": "2cd1d88469648c0faa1cf20f57b6dc79a9a2098cf46332f8b44e5a52410dbf38",
+      "comments": "ae73207536ad5d128dff3144a7c6a5581d1d9c87f38aebd3e2ab71f571d11a2c",
+      "json": "\"This /* block comment */ isn't really a block comment.\""
+    },
+    {
+      "file": "comments/block-comment-preceding-top-level-value.json5",
+      "valid": true,
+      "record": "5ed84d85604b0081a229476f6699eaf04506a6ea8b7ed14f7b17d57d82cb01cd",
+      "comments": "a51c8c9f3abbd46e69d379ce9001ef9e22e2ba7c6f0a01b63ae4c9e55b66513d",
+      "json": "null"
+    },
+    {
+      "file": "comments/block-comment-with-asterisks.json5",
+      "valid": true,
+      "record": "4e8744b65abd46b241fc94c2def7641359374f38ee46a76cad1da3feb868929d",
+      "comments": "89dd46d71601555de269c051863ed347c2a987b2fb9a89b3c13e88084eab33fb",
+      "json": "true"
+    },
+    {
+      "file": "comments/inline-comment-following-array-element.json5",
+      "valid": true,
+      "record": "89d66b38ee3eb9342dc16e0aa2e7012358a91b1701f7a4e96e4836f27525afb0",
+      "comments": "3322ccb5726117231743ffc445296047386fa65944581772670f96a9b0e4daf6",
+      "json": "[false]"
+    },
+    {
+      "file": "comments/inline-comment-following-top-level-value.json5",
+      "valid": true,
+      "record": "0b90c57d95e01d959fd4ad774861e9739d4e67786917d40bf748a23108c48274",
+      "comments": "8241f30d4667ca87c3750a662e5357cf07a259ce0fb943b2423b882c17444d10",
+      "json": "null"
+    },
+    {
+      "file": "comments/inline-comment-in-string.json",
+      "valid": true,
+      "strict": true,
+      "record": "0de4e7496ebc27afbb141251c2e1d43d5ad2ea57b1700c453d10080821c517a1",
+      "comments": "36434da7320ea90d407a5c53b63dc0c14839fddf401d13555fdda4c5190798cd",
+      "json": "\"This inline comment // isn't really an inline comment.\""
+    },
+    {
+      "file": "comments/inline-comment-preceding-top-level-value.json5",
+      "valid": true,
+      "record": "4e15e76bfdc9bcd3b6514e6c64e05edc4a6c2d67d4a595556e0065cc8eb6c3a0",
+      "comments": "b947e04e493894209fdb1240585040ea88609744347d964e351aae420d447e2e",
+      "json": "null"
+    },
+    {
+      "file": "comments/irregular-block-comment.json",
+      "valid": true,
+      "strict": false,
+      "record": "8d362ebe436db8a2917ee1f7181a18336f271028077221a43997fe554816b603",
+      "comments": "6eff78f2bb17bcf5cf8efd9c0cac9fed6c2a463250db921644077eb641d9eafb",
+      "json": "true"
+    },
+    {
+      "file": "comments/top-level-block-comment.txt",
+      "valid": false,
+      "refused": true
+    },
+    {
+      "file": "comments/top-level-inline-comment.txt",
+      "valid": false,
+      "refused": true
+    },
+    {
+      "file": "comments/unterminated-block-comment.txt",
+      "valid": false,
+      "refused": true
+    },
+    {
+      "file": "misc/empty.txt",
+      "valid": false,
+      "refused": true
+    },
+    {
+      "file": "misc/npm-package.json",
+      "valid": true,
+      "strict": true,
+      "record": "f6340e95aa7ced32ba0e43abaa985d71eb41d09a4b6a15d45867621505839f2f",
+      "comments": "e06501597b119154ea08a29bdec8d20dc1628dacad06878130ad9a8e78a5dd4c",
+      "json": "{\"name\":\"npm\",\"publishConfig\":{\"proprietary-attribs\":false},\"description\":\"A package manager for node\",\"keywords\":[\"package manager\",\"modules\",\"install\",\"package.json\"],\"version\":\"1.1.22\",\"preferGlobal\":true,\"config\":{\"publishtest\":false},\"homepage\":\"http://npmjs.org/\",\"author\":\"Isaac Z. Schlueter <i@izs.me> (http://blog.izs.me)\",\"repository\":{\"type\":\"git\",\"url\":\"https://github.com/isaacs/npm\"},\"bugs\":{\"email\":\"npm-@googlegroups.com\",\"url\":\"http://github.com/isaacs/npm/issues\"},\"directories\":{\"doc\":\"./doc\",\"man\":\"./man\",\"lib\":\"./lib\",\"bin\":\"./bin\"},\"main\":\"./lib/npm.js\",\"bin\":\"./bin/npm-cli.js\",\"dependencies\":{\"semver\":\"~1.0.14\",\"ini\":\"1\",\"slide\":\"1\",\"abbrev\":\"1\",\"graceful-fs\":\"~1.1.1\",\"minimatch\":\"~0.2\",\"nopt\":\"1\",\"node-uuid\":\"~1.3\",\"proto-list\":\"1\",\"rimraf\":\"2\",\"request\":\"~2.9\",\"which\":\"1\",\"tar\":\"~0.1.12\",\"fstream\":\"~0.1.17\",\"block-stream\":\"*\",\"inherits\":\"1\",\"mkdirp\":\"0.3\",\"read\":\"0\",\"lru-cache\":\"1\",\"node-gyp\":\"~0.4.1\",\"fstream-npm\":\"0 >=0.0.5\",\"uid-number\":\"0\",\"archy\":\"0\",\"chownr\":\"0\"},\"bundleDependencies\":[\"slide\",\"ini\",\"semver\",\"abbrev\",\"graceful-fs\",\"minimatch\",\"nopt\",\"node-uuid\",\"rimraf\",\"request\",\"proto-list\",\"which\",\"tar\",\"fstream\",\"block-stream\",\"inherits\",\"mkdirp\",\"read\",\"lru-cache\",\"node-gyp\",\"fstream-npm\",\"uid-number\",\"archy\",\"chownr\"],\"devDependencies\":{\"ronn\":\"https://github.com/isaacs/ronnjs/tarball/master\"},\"engines\":{\"node\":\"0.6 || 0.7 || 0.8\",\"npm\":\"1\"},\"scripts\":{\"test\":\"node ./test/run.js\",\"prepublish\":\"npm prune; rm -rf node_modules/*/{test,example,bench}*; make -j4 doc\",\"dumpconf\":\"env | grep npm | sort | uniq\"},\"licenses\":[{\"type\":\"MIT +no-false-attribs\",\"url\":\"http://github.com/isaacs/npm/raw/master/LICENSE\"}]}"
+    },
+    {
+      "file": "misc/npm-package.json5",
+      "valid": true,
+      "record": "cc683d0c51dd243a2b0862e1b520b0e20339f25fcfb442f7e2bb1cfdc2fb30c9",
+      "comments": "5d7692577586af8d95fec8505a5654cd9a90587159566e2446bcfc0b8ebac313",
+      "json": "{\"name\":\"npm\",\"publishConfig\":{\"proprietary-attribs\":false},\"description\":\"A package manager for node\",\"keywords\":[\"package manager\",\"modules\",\"install\",\"package.json\"],\"version\":\"1.1.22\",\"preferGlobal\":true,\"config\":{\"publishtest\":false},\"homepage\":\"http://npmjs.org/\",\"author\":\"Isaac Z. Schlueter <i@izs.me> (http://blog.izs.me)\",\"repository\":{\"type\":\"git\",\"url\":\"https://github.com/isaacs/npm\"},\"bugs\":{\"email\":\"npm-@googlegroups.com\",\"url\":\"http://github.com/isaacs/npm/issues\"},\"directories\":{\"doc\":\"./doc\",\"man\":\"./man\",\"lib\":\"./lib\",\"bin\":\"./bin\"},\"main\":\"./lib/npm.js\",\"bin\":\"./bin/npm-cli.js\",\"dependencies\":{\"semver\":\"~1.0.14\",\"ini\":\"1\",\"slide\":\"1\",\"abbrev\":\"1\",\"graceful-fs\":\"~1.1.1\",\"minimatch\":\"~0.2\",\"nopt\":\"1\",\"node-uuid\":\"~1.3\",\"proto-list\":\"1\",\"rimraf\":\"2\",\"request\":\"~2.9\",\"which\":\"1\",\"tar\":\"~0.1.12\",\"fstream\":\"~0.1.17\",\"block-stream\":\"*\",\"inherits\":\"1\",\"mkdirp\":\"0.3\",\"read\":\"0\",\"lru-cache\":\"1\",\"node-gyp\":\"~0.4.1\",\"fstream-npm\":\"0 >=0.0.5\",\"uid-number\":\"0\",\"archy\":\"0\",\"chownr\":\"0\"},\"bundleDependencies\":[\"slide\",\"ini\",\"semver\",\"abbrev\",\"graceful-fs\",\"minimatch\",\"nopt\",\"node-uuid\",\"rimraf\",\"request\",\"proto-list\",\"which\",\"tar\",\"fstream\",\"block-stream\",\"inherits\",\"mkdirp\",\"read\",\"lru-cache\",\"node-gyp\",\"fstream-npm\",\"uid-number\",\"archy\",\"chownr\"],\"devDependencies\":{\"ronn\":\"https://github.com/isaacs/ronnjs/tarball/master\"},\"engines\":{\"node\":\"0.6 || 0.7 || 0.8\",\"npm\":\"1\"},\"scripts\":{\"test\":\"node ./test/run.js\",\"prepublish\":\"npm prune; rm -rf node_modules/*/{test,example,bench}*; make -j4 doc\",\"dumpconf\":\"env | grep npm | sort | uniq\"},\"licenses\":[{\"type\":\"MIT +no-false-attribs\",\"url\":\"http://github.com/isaacs/npm/raw/master/LICENSE\"}]}"
+    },
+    {
+      "file": "misc/readme-example.json5",
+      "valid": true,
+      "record": "7537a15aef2fcb8a37600406ba90594c6d794c3e4fa43fcfb8938a506ae4a748",
+      "comments": "82d890d94d666f6810580a5da9058766528ece77920c9ab9c441903789127d62",
+      "json": null
+    },
+    {
+      "file": "misc/valid-whitespace.json5",
+      "valid": true,
+      "record": "b77d4b82c9a61ba7c6f34ac87c5deb346d22c88a68dc78d11fc402af0ff88e1c",
+      "comments": "c80993f5d414bb0629bd27148a88f4918067df50a5f89f185938b2ece7595cfc",
+      "json": "{\"a\":true}"
+    },
+    {
+      "file": "new-lines/comment-cr.json5",
+      "valid": true,
+      "record": "d123da14866c615c3943e7d081f467290eb4184e992d748b6fbeed7ef89242dd",
+      "comments": "a8bcebfbdef503ecc8792cdddbb63821520d12f8d233fa0425732c7970971dcc",
+      "json": "{}"
+    },
+    {
+      "file": "new-lines/comment-crlf.json5",
+      "valid": true,
+      "record": "9d1eb2f6894f76885314b8793c4ca6ae013095f07ac7e99446605d63f8f8b074",
+      "comments": "f869c93bc5dcb7fede55f924e20f66ce9b705210b8c4a4d006a1fede28723931",
+      "json": "{}"
+    },
+    {
+      "file": "new-lines/comment-lf.json5",
+      "valid": true,
+      "record": "9fb2df43bf5d9a5d6da32f1ca6360dcc7c07917e4616c40a92ae872c0d3b2c01",
+      "comments": "be2bd21d719c9280c83060bec91cfa563907874f5d55e294a5037ae4ee0685e9",
+      "json": "{}"
+    },
+    {
+      "file": "new-lines/escaped-cr.json5",
+      "valid": true,
+      "record": "aeb9a6bab64f22d1926e53da437cfdf6f0af6cc88f4ed6e4e8019ac25843d2ba",
+      "comments": "35f608a46e948a5e50779f8e96165cff004a0bca2c9621687ae088b2699fc703",
+      "json": "{\"a\":\"line 1 line 2\"}"
+    },
+    {
+      "file": "new-lines/escaped-crlf.json5",
+      "valid": true,
+      "record": "a04a56221d83b709dbb572d86386e1afb11ee215198989213732d324cdb1896c",
+      "comments": "d14df5b9f41b745a86d6904d4069ec7d2c5188d422084c65da0319f8280aafb5",
+      "json": "{\"a\":\"line 1 line 2\"}"
+    },
+    {
+      "file": "new-lines/escaped-lf.json5",
+      "valid": true,
+      "record": "71df44d763cf1f5663012b7006c1cdd048ad5487142b4b0d2f2e4956e60fb933",
+      "comments": "c833ac4503ca0159735932ab61c469e2366851dc8d2917b6ff769c3a77dcd20c",
+      "json": "{\"a\":\"line 1 line 2\"}"
+    },
+    {
+      "file": "numbers/float-leading-decimal-point.json5",
+      "valid": true,
+      "record": "4e3fe5feadaa549d63db6a0a67c0d4f3905d19e081bf98c5d62c0e23eed3ca19",
+      "comments": "d7fb135af1d44c4ae8328a88279f2893ada20984981dc5ca9d92e1bcf9432662",
+      "json": "0.5"
+    },
+    {
+      "file": "numbers/float-leading-zero.json",
+      "valid": true,
+      "strict": true,
+      "record": "f022b2939919200954df0347ba92e5d124d5f24096012e68079480982dc1aa7a",
+      "comments": "94e9dbe8fa857d4863e9c718e899fb7caf0cf0e0bb85da3a1c62a5b6c160b292",
+      "json": "0.5"
+    },
+    {
+      "file": "numbers/float-trailing-decimal-point-with-integer-exponent.json5",
+      "valid": true,
+      "record": "304e56c66cf7279aceeef2b7fe2988ef2ad4f7c3e16af36eb83433f7690942e3",
+      "comments": "2360e6e9ee8822be4cf9312ab709c7479f86a96100201962917389693b3f4e39",
+      "json": "5e4"
+    },
+    {
+      "file": "numbers/float-trailing-decimal-point.json5",
+      "valid": true,
+      "record": "f879068a99a5f81abc12e65447e8e7181840c894983b9e87bea90ec06bc2d834",
+      "comments": "aaa6b3cb03ddff7b9f5c6cac63d48f3d083f9546e83939d7da852ca5097169ee",
+      "json": "5"
+    },
+    {
+      "file": "numbers/float-with-integer-exponent.json",
+      "valid": true,
+      "strict": true,
+      "record": "3e9e275be0a2dc02b57e2881774b9697ff38ccfa103ce57f90b62864a4469a50",
+      "comments": "a0f2d27d4d64288c8b9478fbcc2c7252f0b1553c949c9629e49bd106b2258165",
+      "json": "1.2e3"
+    },
+    {
+      "file": "numbers/float.json",
+      "valid": true,
+      "strict": true,
+      "record": "cf79811131683d3c2dc0f70a2f328b1a30f0ba47f2230e3bb872c3d92dc03712",
+      "comments": "f0d3860bd9a05600cc2bd15aeba388c06cf414de8533399b2dc877392bddcb6a",
+      "json": "1.2"
+    },
+    {
+      "file": "numbers/hexadecimal-empty.txt",
+      "valid": false,
+      "refused": true
+    },
+    {
+      "file": "numbers/hexadecimal-lowercase-letter.json5",
+      "valid": true,
+      "record": "d0a39db88be0d190ebc3ec38114e4a4aea652c4b64531c39d1cf61cbd35f646c",
+      "comments": "24589dca99220eb0805a1c3f92d5c82ec876329887510559d453e04e01da1109",
+      "json": "200"
+    },
+    {
+      "file": "numbers/hexadecimal-uppercase-x.json5",
+      "valid": true,
+      "record": "597f52da215ff47098b09e4afb1a57328273fc50b1c48730599c64fcf7976342",
+      "comments": "ca4b9703949c5f410774cd1f1feb6dd7ed87e461859a77c383dbd74ccdeaba6c",
+      "json": "200"
+    },
+    {
+      "file": "numbers/hexadecimal-with-integer-exponent.json5",
+      "valid": true,
+      "record": "63b79466b2b50276856efa22d87fd7fc42eba7d3cce0e1ccd25c3647de7a7039",
+      "comments": "f679dfb1e338ee0ff47b95d68ad0f8f79628b69547d21deaca6ae942076b7ba3",
+      "json": "51428"
+    },
+    {
+      "file": "numbers/hexadecimal.json5",
+      "valid": true,
+      "record": "cf2600de8295c371f7546ece5e6888ee9af71a07b919a90233cbe638457ed7a0",
+      "comments": "35af323ef2b3b545028d7afd46d16ccef5bcec7a93627845d1d4d1fb73beccab",
+      "json": "200"
+    },
+    {
+      "file": "numbers/infinity.json5",
+      "valid": true,
+      "record": "10983c2951f18684f8168cb426ce3b3fc7535b190f6325a91ac1adf022c18371",
+      "comments": "ed7c1da33d0355b40b9efc690dbb8593ebcc43135ba841f0ea5ecdc8fa8d2a4c",
+      "json": null
+    },
+    {
+      "file": "numbers/integer-with-float-exponent.txt",
+      "valid": false,
+      "refused": true
+    },
+    {
+      "file": "numbers/integer-with-hexadecimal-exponent.txt",
+      "valid": false,
+      "refused": true
+    },
+    {
+      "file": "numbers/integer-with-integer-exponent.json",
+      "valid": true,
+      "strict": true,
+      "record": "ae20c53a505773f817fb625219863c148ec4edb090e22d633224c8f230c2911e",
+      "comments": "518533b5a6b3481bb4b89c1448f77ced2b8aad7e6aef2adeeb35fcb1c24b5f32",
+      "json": "2e23"
+    },
+    {
+      "file": "numbers/integer-with-negative-float-exponent.txt",
+      "valid": false,
+      "refused": true
+    },
+    {
+      "file": "numbers/integer-with-negative-hexadecimal-exponent.txt",
+      "valid": false,
+      "refused": true
+    },
+    {
+      "file": "numbers/integer-with-negative-integer-exponent.json",
+      "valid": true,
+      "strict": true,
+      "record": "58ce67e3f92cf3044f240c196961e95da002b3346752d068532cb68f50f1f451",
+      "comments": "9c7eada44711a84daaa1697412cac2a1b07062e6aa4f62f3341bcecfb31aa073",
+      "json": "2e-23"
+    },
+    {
+      "file": "numbers/integer-with-negative-zero-integer-exponent.json",
+      "valid": true,
+      "strict": true,
+      "record": "388bf9266cb58efa872309922e08ed825880461bef9c80630b24a7357bbfa19f",
+      "comments": "2111075086edd1a62392448f4873ee22359edc680d94f5c93787d311883f1c0b",
+      "json": "5e-0"
+    },
+    {
+      "file": "numbers/integer-with-positive-float-exponent.txt",
+      "valid": false,
+      "refused": true
+    },
+    {
+      "file": "numbers/integer-with-positive-hexadecimal-exponent.txt",
+      "valid": false,
+      "refused": true
+    },
+    {
+      "file": "numbers/integer-with-positive-integer-exponent.json",
+      "valid": true,
+      "strict": true,
+      "record": "85cc63623fd9f83518870b1b293f8617ecd3cd9e7e1d9ab780a6e2932527c854",
+      "comments": "67e49fd013fdaa4010f2d652e2cea1c8832d044f1292aa41bf5cf64517de82cc",
+      "json": "1e+2"
+    },
+    {
+      "file": "numbers/integer-with-positive-zero-integer-exponent.json",
+      "valid": true,
+      "strict": true,
+      "record": "c517ef1264edfe500fbf16d48ae660cca2df280cbbd55542ab2a7346968fbe2f",
+      "comments": "ebe1e0c665773c5884813dbb21b47cdb04bb958ac37e9fb994e6c024db75c31c",
+      "json": "5e+0"
+    },
+    {
+      "file": "numbers/integer-with-zero-integer-exponent.json",
+      "valid": true,
+      "strict": true,
+      "record": "449a3faf7aa7797f983b51b919c54fa6d53359c66cfea3e08450c0df1ae5d224",
+      "comments": "1b1f5df1ebcd00129456138ce7ae043062bf6cf5c51f31b590aa1de89c46c7b2",
+      "json": "5e0"
+    },
+    {
+      "file": "numbers/integer.json",
+      "valid": true,
+      "strict": true,
+      "record": "6d920b97dae4e21570b4149c8fbe5e73d07f6b39defb1d1fac2e4fa8cda52b56",
+      "comments": "a0b402c460477fd1eb79cc427a16e3ba40a6b4f0d681995e4e9fb2444fe74a49",
+      "json": "15"
+    },
+    {
+      "file": "numbers/lone-decimal-point.txt",
+      "valid": false,
+      "refused": true
+    },
+    {
+      "file": "numbers/nan.json5",
+      "valid": true,
+      "record": "f12d6ad20118d83d3bd3888410871915269a853c47640568acbf3d5aae4347a7",
+      "comments": "bd5126bf08e0c34fec1b78a9f2c4e509c53f8b6470cb05d97e5b962c8c46c5c5",
+      "json": null
+    },
+    {
+      "file": "numbers/negative-float-leading-decimal-point.json5",
+      "valid": true,
+      "record": "70ca0817457436f04664696b968102480a9562b7fa73d41754bcce12757967b7",
+      "comments": "0d40404bf91cc89799e2a97dc33ad77c21159e637bb1b0a2614e551ed9152feb",
+      "json": "-0.5"
+    },
+    {
+      "file": "numbers/negative-float-leading-zero.json",
+      "valid": true,
+      "strict": true,
+      "record": "590a4580351f572d0aea2b68b8643c6c6f9083cf0df5b4e67256a81806f9a3b4",
+      "comments": "950b44306c4436c3619a623c5e69702f086d1e2a45d4a7b452c0ca9ce6e4d918",
+      "json": "-0.5"
+    },
+    {
+      "file": "numbers/negative-float-trailing-decimal-point.json5",
+      "valid": true,
+      "record": "903956000c792c87fc31e5609befee51b3fd9951eb90d4c9f8fc55d0b788451a",
+      "comments": "0c3fe121a1d6c53c0436fff1a2b18e9fd9743863b6410066309a38fb644473be",
+      "json": "-5"
+    },
+    {
+      "file": "numbers/negative-float.json",
+      "valid": true,
+      "strict": true,
+      "record": "4b070d4890c6c2402c25a296d2cd5d730ffb865525f62c6ffed5709f7aada9a9",
+      "comments": "9e9c8c84c4a61e8c826ce6d92f198e7d84adf66b18d86d2e9d882b2c8f9c6592",
+      "json": "-1.2"
+    },
+    {
+      "file": "numbers/negative-hexadecimal.json5",
+      "valid": true,
+      "record": "a6e29dbbc5534acaf3bdfb57b438256c61c8dc17943a4310d83aaa6882c60b38",
+      "comments": "3ee287bbb5ba816f76c0bbda65ef95f41a4c8b9ce035b29d7a1559c7e5eeec4d",
+      "json": "-200"
+    },
+    {
+      "file": "numbers/negative-infinity.json5",
+      "valid": true,
+      "record": "4d63c82f63c5fef072ca39951024f841516b59c47e2bed964d9bdfa2e49215e5",
+      "comments": "a8cab443fb5967722d3b7cc8075bca9ad7afeb4dfe2fdc8c05a118313df3bcce",
+      "json": null
+    },
+    {
+      "file": "numbers/negative-integer.json",
+      "valid": true,
+      "strict": true,
+      "record": "84a858fbaa1931ad6d76c123e1d09c06837be2ac8787ef8d4f29a26c88d3125b",
+      "comments": "19c71df73172b36ed5b725b0ce32baffb0344feff84f93e853fa9a4216ed831a",
+      "json": "-15"
+    },
+    {
+      "file": "numbers/negative-noctal.js",
+      "valid": false,
+      "refused": true
+    },
+    {
+      "file": "numbers/negative-octal.txt",
+      "valid": false,
+      "refused": true
+    },
+    {
+      "file": "numbers/negative-zero-float-leading-decimal-point.json5",
+      "valid": true,
+      "record": "3fda1251e74d57f0a7b20dbbbc2ad53f7e4c021582923eb584d512f123a5cf78",
+      "comments": "ab66ec219cf58d6db1e797c9f30b757b3a5cd78a40d112ea86295ca7c415ca21",
+      "json": "-0.0"
+    },
+    {
+      "file": "numbers/negative-zero-float-trailing-decimal-point.json5",
+      "valid": true,
+      "record": "2962fe6001b2d6f5a1181ba8ea9e82469ef50c877baf13653dd3b715d6cbe23e",
+      "comments": "643f9c6c333f243813c9bd66404a2380e46ea1dab996fd994ca2fb34d5cb3224",
+      "json": "-0"
+    },
+    {
+      "file": "numbers/negative-zero-float.json",
+      "valid": true,
+      "strict": true,
+      "record": "20aabbd4f6e7ed42e41c5cb7d84e83e7a3328f9b9222a64cf70c915731e6bfc8",
+      "comments": "62deeaf7667965a96b5fc4ec51a39a9715088e2ccd80d0c6b04d967883d22a30",
+      "json": "-0.0"
+    },
+    {
+      "file": "numbers/negative-zero-hexadecimal.json5",
+      "valid": true,
+      "record": "46ce74b7879cb71ea0c477fbdb8ade5836294a193e3fde01cb6c47b76a83cca6",
+      "comments": "bf4fc00ed4dbc02b1c0035bc513f32d96fc36d973c660c9ce063defb99944cb8",
+      "json": "-0"
+    },
+    {
+      "file": "numbers/negative-zero-integer.json",
+      "valid": true,
+      "strict": true,
+      "record": "b92cfc2422c1c4fdaefa403a942f6e35340127b03c06dd5b850210a31c1171f7",
+      "comments": "4e1e1bce4caf9ed2ccc563d76cba76459b398c3a4498a6815fc29b740a20659f",
+      "json": "-0"
+    },
+    {
+      "file": "numbers/negative-zero-octal.txt",
+      "valid": false,
+      "refused": true
+    },
+    {
+      "file": "numbers/noctal-with-leading-octal-digit.js",
+      "valid": false,
+      "refused": true
+    },
+    {
+      "file": "numbers/noctal.js",
+      "valid": false,
+      "refused": true
+    },
+    {
+      "file": "numbers/octal.txt",
+      "valid": false,
+      "refused": true
+    },
+    {
+      "file": "numbers/positive-float-leading-decimal-point.json5",
+      "valid": true,
+      "record": "4fb80a277b50c18457d5daf3f2633af56b07b97a4335e281de7de5dd6655b16b",
+      "comments": "39f2d5a75dcc43b764936c6e0a9d0df6085753706ba7544e30f90f5f57376c9b",
+      "json": "0.5"
+    },
+    {
+      "file": "numbers/positive-float-leading-zero.json5",
+      "valid": true,
+      "record": "de1e8c494a2f4844b2e0b83a408e36514138ad7c451e6cb2623708e2e85111b8",
+      "comments": "b9b1600d124c8b4889c1cfcb1f9564a73b884667a08f6e096216f5fd83e9165a",
+      "json": "0.5"
+    },
+    {
+      "file": "numbers/positive-float-trailing-decimal-point.json5",
+      "valid": true,
+      "record": "301aa0556ba9fc784ec34f608209f26bfc84144915cafdb7143d398d3b85fce1",
+      "comments": "b2f1f7f016c018472096af4eab39c0e717ee5e7622f84b24ecd1954c8cdd383e",
+      "json": "5"
+    },
+    {
+      "file": "numbers/positive-float.json5",
+      "valid": true,
+      "record": "9510a32a925562ff125e21bd52b291c86c39a83a29cdcefbafc09c4637903d24",
+      "comments": "fec4fb7a3106fac3525427b55534df773e8ec4aa958e0dbb14390b3b862ccc9a",
+      "json": "1.2"
+    },
+    {
+      "file": "numbers/positive-hexadecimal.json5",
+      "valid": true,
+      "record": "7308e80755fa901c6106914cc8b04013fd3cbb835b89655e9dfde10c95657ab7",
+      "comments": "7afb9e9dcceeda9bd54af11fa2ee3ebe7fc30b7f0f580a75129e86ccbf27c866",
+      "json": "200"
+    },
+    {
+      "file": "numbers/positive-infinity.json5",
+      "valid": true,
+      "record": "300cbc1732055cbf12de3e9f3c48759d85f484e317dd8b47e3a5ba69921021fe",
+      "comments": "30ce303b6ffafed30d8cdf506394b7e3793c24d3c7865ee7f0bf296c5d8b394a",
+      "json": null
+    },
+    {
+      "file": "numbers/positive-integer.json5",
+      "valid": true,
+      "record": "f1a7d2b69597dd1cfbc026dabdd74f2ac9fac11e4eac9625e2ae9fbfc992ea7c",
+      "comments": "b56d8fbf3d474b91b31a284365a66ca836b3fbb524a45dc9534bc0ed6c0b49d2",
+      "json": "15"
+    },
+    {
+      "file": "numbers/positive-noctal.js",
+      "valid": false,
+      "refused": true
+    },
+    {
+      "file": "numbers/positive-octal.txt",
+      "valid": false,
+      "refused": true
+    },
+    {
+      "file": "numbers/positive-zero-float-leading-decimal-point.json5",
+      "valid": true,
+      "record": "c17cce30ba30da56a9449b06f663fddbd875ff4f9453449211d07abdf0fd13c1",
+      "comments": "36f323d0c35d8a6a21686990f2e5d775b5413f6ce687d6d1d084a04ef6cf3246",
+      "json": "0.0"
+    },
+    {
+      "file": "numbers/positive-zero-float-trailing-decimal-point.json5",
+      "valid": true,
+      "record": "e193a61ccd8d5d7ede98f52e0ffb766ccc0289ae998203877d2ccfc28714e497",
+      "comments": "5b142d354c022f794c0e60d346ddca6b9f558aaa89336d433599e286d2deb5f1",
+      "json": "0"
+    },
+    {
+      "file": "numbers/positive-zero-float.json5",
+      "valid": true,
+      "record": "b6bce949a65cbc3ab00a874b380a450b98895a0d6a0e5e6a2586ec0828ac5082",
+      "comments": "52d97907eef80914c8f47cb33a1e3eaa82309282e1261c95465a3f19682f177b",
+      "json": "0.0"
+    },
+    {
+      "file": "numbers/positive-zero-hexadecimal.json5",
+      "valid": true,
+      "record": "7f8992ffb77a24001581ddade0e43fc50759fc2e94a53970b536e0f99f93da1f",
+      "comments": "5213eb659bd7388292f2c284c0d5f2e1be09034e3b36d3cbd798a00c4b06d032",
+      "json": "0"
+    },
+    {
+      "file": "numbers/positive-zero-integer.json5",
+      "valid": true,
+      "record": "9794877510b2095913a8cbe09f182a41130e6dbdc1cbe7c0da552258618f10b7",
+      "comments": "c79ef3d0b75e48b67d8346df359087a6701cef5f0542a70687a373b7b919f89e",
+      "json": "0"
+    },
+    {
+      "file": "numbers/positive-zero-octal.txt",
+      "valid": false,
+      "refused": true
+    },
+    {
+      "file": "numbers/zero-float-leading-decimal-point.json5",
+      "valid": true,
+      "record": "4bdf68630681a7ea702842587c78c25a86a5dbdc6179eba66855710d8df68d9d",
+      "comments": "4cc19042228e71529da1602869a6a36a00aa17247f610e4da1bfba6264b1626b",
+      "json": "0.0"
+    },
+    {
+      "file": "numbers/zero-float-trailing-decimal-point.json5",
+      "valid": true,
+      "record": "5689f127045fa882cf4acc81f41ce7b9a763063ca8be02a5a43d018ac264aab7",
+      "comments": "dc1c3ecf4a8f97b5cb10cea35cb026cf8e51ed38296d3f478e5e7fa52299cee0",
+      "json": "0"
+    },
+    {
+      "file": "numbers/zero-float.json",
+      "valid": true,
+      "strict": true,
+      "record": "138009e279d84caf2466b14b9631e733bd96e147ca4a73f7db070fa7ab8a87db",
+      "comments": "7c9c9690d57cd1d637d9992ffe0e4df18f0f5addafd7d125525311d7391f8864",
+      "json": "0.0"
+    },
+    {
+      "file": "numbers/zero-hexadecimal.json5",
+      "valid": true,
+      "record": "4847a4db1d0ff84e8486ba19e1b5530462880d64976f728a750fb0755cae46d8",
+      "comments": "89d71b8f21152cc6fc81395f452c9a24aa58e3ef951ce18724764c43ae126c3f",
+      "json": "0"
+    },
+    {
+      "file": "numbers/zero-integer-with-integer-exponent.json",
+      "valid": true,
+      "strict": true,
+      "record": "be058f1e518311627dbe4ce7eeb8b0dbf84540eb9bacbcb137714e8ce449793d",
+      "comments": "f7696f68a58c766f77228c4a88fdf0c61d657e528398c3b01ff10798ebed2f8c",
+      "json": "0e23"
+    },
+    {
+      "file": "numbers/zero-integer.json",
+      "valid": true,
+      "strict": true,
+      "record": "48a2a37c74b0eae5226f9bfd5b6e2a0e03ff704d49a7600fd1792d4dd43768fc",
+      "comments": "04be650ccf48e4c2a05b5ca8a0a777eba65132938fff11f4646b4247390473aa",
+      "json": "0"
+    },
+    {
+      "file": "numbers/zero-octal.txt",
+      "valid": false,
+      "refused": true
+    },
+    {
+      "file": "objects/duplicate-keys.json",
+      "valid": true,
+      "strict": true,
+      "record": "30fc671f7e66ce3e19d1cc1bd046b73dc1429372af5c94a03e6f4c617e397c5f",
+      "comments": "924dc6c33bbc108b20fd19e48c394dbf186a1962b89f323ad6f509b629becd5e",
+      "json": "{\"a\":true,\"a\":false}"
+    },
+    {
+      "file": "objects/empty-object.json",
+      "valid": true,
+      "strict": true,
+      "record": "0ae01f15a49958849a96bc6cb48eb0bfe4cd10c18983c8802db0a8d6e3976fd4",
+      "comments": "0c13eb439ffcfb6eccb159eea0ee62047dd1d40b4bc08e3377b9b82790164cae",
+      "json": "{}"
+    },
+    {
+      "file": "objects/illegal-unquoted-key-number.txt",
+      "valid": false,
+      "refused": true
+    },
+    {
+      "file": "objects/illegal-unquoted-key-symbol.txt",
+      "valid": false,
+      "refused": true
+    },
+    {
+      "file": "objects/leading-comma-object.txt",
+      "valid": false,
+      "refused": true
+    },
+    {
+      "file": "objects/lone-trailing-comma-object.txt",
+      "valid": false,
+      "refused": true
+    },
+    {
+      "file": "objects/no-comma-object.txt",
+      "valid": false,
+      "refused": true
+    },
+    {
+      "file": "objects/reserved-unquoted-key.json5",
+      "valid": true,
+      "record": "5150c4ddbfb8208146532d25e5e8c7c7e2f85df7ae99133ba568c5ebf504c98d",
+      "comments": "b4b31736899897aa286691a0e5f34bb4d12e827a4ebc99989f24eff4ce8638ab",
+      "json": "{\"while\":true}"
+    },
+    {
+      "file": "objects/single-quoted-key.json5",
+      "valid": true,
+      "record": "8ec82b0f1d5bdc3e58a9318ba3c2b4acb02ab2678b5b44aaced2e9c148380b8c",
+      "comments": "80f24d13841ff4e6d965a794c837c8ba6b2724192a8327eb66f80a3e7c827efb",
+      "json": "{\"hello\":\"world\"}"
+    },
+    {
+      "file": "objects/trailing-comma-object.json5",
+      "valid": true,
+      "record": "7c6bb8a19aa71a2c84f73e143fa95f4b207f25e3cd81634b3912b6bf816df183",
+      "comments": "710833d2c813073b6df66d24c45b45afb579a705fc68419d08190573cb48cbe3",
+      "json": "{\"foo\":\"bar\"}"
+    },
+    {
+      "file": "objects/unquoted-keys.json5",
+      "valid": true,
+      "record": "39f59476baeb340ac1baba7627ddecbc2dd260e466c04f2073fc3416bc79a3c8",
+      "comments": "5eb7164187951151932b0964e17368e212467746154c23dd4e58d385123fa44a",
+      "json": "{\"hello\":\"world\",\"_\":\"underscore\",\"$\":\"dollar sign\",\"one1\":\"numerals\",\"_$_\":\"multiple symbols\",\"$_$hello123world_$_\":\"mixed\"}"
+    },
+    {
+      "file": "strings/escaped-single-quoted-string.json5",
+      "valid": true,
+      "record": "29edeafded1a859fd2fde91d313ff512f617471ab7d719112b918fc2e4c004e4",
+      "comments": "6647e771f6a54300f7558b6199f154a13717da545e606607cb43efe3986046e1",
+      "json": "\"I can't wait\""
+    },
+    {
+      "file": "strings/multi-line-string.json5",
+      "valid": true,
+      "record": "f976bd672f7c5fe899903e1a1bdc861844a4845f426dde478a01711e3cddd644",
+      "comments": "5f9e780c7d9f2ffad7a10c36357f21b224a9f32159482bc4373a3670666e1e0f",
+      "json": "\"hello world\""
+    },
+    {
+      "file": "strings/single-quoted-string.json5",
+      "valid": true,
+      "record": "d600243ffac793dbb580af6559843a7c2bdc6e56ca7669673f4bf2927ab3e60c",
+      "comments": "8c6de2ee5fbcf6285f50bab0944fd3847befb6ee417ea9c17d157ee6ce8ae3f9",
+      "json": "\"hello world\""
+    },
+    {
+      "file": "strings/unescaped-multi-line-string.txt",
+      "valid": false,
+      "refused": true
+    },
+    {
+      "file": "todo/unicode-escaped-unquoted-key.json5",
+      "valid": true,
+      "record": "da718174c89f38853d024e804e57cdfa1d6e254cd27355926f332b066cc46514",
+      "comments": "ce0df79e402e67fc6a31b2ecc8ff31fadb5dcdcf3f3888d60802c5f25c31e60f",
+      "json": "{\"sigΣma\":\"the sum of all things\"}"
+    },
+    {
+      "file": "todo/unicode-unquoted-key.json5",
+      "valid": true,
+      "record": "bd8c9a86d170479c3a595251b80a5272378196751bc2aa0a65a1cb342388adc4",
+      "comments": "837585a3cf1dc83ecd9601c8b037b00045608019f8d474077631008a535feb47",
+      "json": "{\"ümlåût\":\"that's not really an ümlaüt, but this is\"}"
+    }
+  ]
+}

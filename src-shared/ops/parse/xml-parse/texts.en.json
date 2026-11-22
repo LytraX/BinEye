@@ -1,6 +1,6 @@
 {
   "title": "Parse XML",
-  "description": "Reads XML text (XML 1.0, with namespaces) into a tree, for a Tree monitor, its pins and Query (XPath). Nothing is copied: every node in the tree is a range of the input's bytes. Elements keep their attributes apart from their content, in document order; comments, processing instructions, CDATA sections and the doctype are nodes of their own. The DTD is read but never fetched, and no entity it declares is expanded.",
+  "description": "Reads XML text (XML 1.0, with namespaces) into a tree, for a Tree monitor, its pins and Query (XPath). Nothing is copied: every node in the tree is a range of the input's bytes. Elements keep their attributes apart from their content, in document order; comments, processing instructions, CDATA sections and the doctype are nodes of their own. The DTD is read but never fetched, and no entity it declares is expanded. The Comments output lists the document's comments.",
   "ports": {
     "in": {
       "label": "XML",
@@ -9,6 +9,10 @@
     "out": {
       "label": "Tree",
       "tooltip": "The parsed tree, for a Tree monitor"
+    },
+    "comments": {
+      "label": "Comments",
+      "tooltip": "The document's <!-- --> comments in order, as a tree of comment nodes, each with its range (what //comment() finds)"
     }
   },
   "params": {

@@ -48,4 +48,24 @@ std::string jsonNumber(std::string_view raw);
 
 } // namespace toml
 
+namespace json5 {
+
+// A JSON5 string's text (task 127; JSON5 1.0 5): `quoted` is the string with its quotes, single
+// or double. Escapes: \' \" \\ \b \f \n \r \t \v, \0, \xHH, \uHHHH (a pair is one character; a
+// lone surrogate U+FFFD, or with `keepSurrogates` its own three bytes, as unescape's), a line
+// continuation (a backslash before LF, CR, CR LF, U+2028 or U+2029) nothing, and a backslash
+// before any other character that character
+std::string stringText(std::string_view quoted, bool keepSurrogates = false);
+// A member's name: an identifier (style kPlain: its \uHHHH escapes read) or a string
+std::string keyText(std::string_view raw, uint16_t style, bool keepSurrogates = false);
+// A number as JSON writes it: `0x1F` 31 (exact, past 2^53 too), `+1` 1, `.5` 0.5, `5.` 5,
+// `5.e3` 5e3. Empty for Infinity and NaN, which JSON can't hold
+std::string jsonNumber(std::string_view raw);
+
+} // namespace json5
+
+// A comment's text (task 127): its range less its markers, as the comment table gives them
+// (`head` bytes at its start, `tail` at its end)
+std::string commentText(std::string_view raw, uint8_t head, uint8_t tail);
+
 } // namespace bm::record

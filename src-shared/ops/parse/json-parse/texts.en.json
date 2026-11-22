@@ -1,18 +1,37 @@
 {
   "title": "Parse JSON",
-  "description": "Reads JSON text (RFC 8259) into a tree, for a Tree monitor and its pins. Nothing is copied: every value in the tree is a range of the input's bytes. Numbers keep their text; a name an object has twice is kept twice.",
+  "description": "Reads JSON text into a tree, for a Tree monitor and its pins: strict JSON (RFC 8259), JSONC (comments and trailing commas, as in tsconfig.json and VS Code's settings) or JSON5. Nothing is copied: every value in the tree is a range of the input's bytes. Numbers keep their text; a name an object has twice is kept twice. Comments are kept beside the tree, never in it: the Comments output lists them.",
   "ports": {
-    "in": { "label": "JSON", "tooltip": "JSON text, in UTF-8 (bytes or text)" },
-    "out": { "label": "Tree", "tooltip": "The parsed tree, for a Tree monitor" }
+    "in": {
+      "label": "JSON",
+      "tooltip": "JSON, JSONC or JSON5 text, in UTF-8 (bytes or text)"
+    },
+    "out": {
+      "label": "Tree",
+      "tooltip": "The parsed tree, for a Tree monitor"
+    },
+    "comments": {
+      "label": "Comments",
+      "tooltip": "The file's comments in order, as a tree of strings, each with its range (JSONC's and JSON5's // and /* */)"
+    }
   },
   "params": {
+    "dialect": {
+      "label": "Dialect",
+      "tooltip": "JSON is strict (RFC 8259). JSONC adds // and /* */ comments and trailing commas (tsconfig.json, VS Code's settings.json). JSON5 (json5.org) adds names without quotes, single-quoted strings, hex numbers, Infinity, NaN and more",
+      "values": {
+        "json": "JSON",
+        "jsonc": "JSONC",
+        "json5": "JSON5"
+      }
+    },
     "maxDepth": {
       "label": "Deepest nesting",
       "tooltip": "How many objects and arrays may be open inside each other"
     },
     "maxItems": {
       "label": "Most values",
-      "tooltip": "How many values (objects, arrays, strings, numbers, true, false, null) the tree may hold"
+      "tooltip": "How many values (objects, arrays, strings, numbers, true, false, null) the tree may hold, and how many comments the file may have"
     }
   },
   "errors": {
@@ -39,6 +58,16 @@
     "unclosedObject": "The input ends before the object opened at line {{line}}, column {{column}} (byte {{offset}}) is closed with `}`",
     "unclosedArray": "The input ends before the array opened at line {{line}}, column {{column}} (byte {{offset}}) is closed with `]`",
     "limitDepth": "More than {{limit}} objects and arrays are open inside each other (Deepest nesting)",
-    "limitItems": "The JSON has more than {{limit}} values (Most values)"
+    "limitItems": "The JSON has more than {{limit}} values (Most values)",
+    "commentNotJson": "Comments aren't JSON: choose the JSONC or JSON5 dialect. The first is at line {{line}}, column {{column}} (byte {{offset}})",
+    "trailingCommaNotJson": "A comma before {{found}} isn't JSON: choose the JSONC or JSON5 dialect. It's at line {{line}}, column {{column}} (byte {{offset}})",
+    "singleQuoteNotJson": "Single quotes aren't {{dialect}}: choose the JSON5 dialect. The first is at line {{line}}, column {{column}} (byte {{offset}})",
+    "unquotedNameNotJson": "A name without quotes isn't {{dialect}}: choose the JSON5 dialect. The first is at line {{line}}, column {{column}} (byte {{offset}})",
+    "commentStart": "Expected `/` or `*` after `/` (a comment) at line {{line}}, column {{column}} (byte {{offset}}); found {{found}}",
+    "unclosedComment": "The comment that starts at line {{line}}, column {{column}} (byte {{offset}}) has no closing `*/`",
+    "badEscapeJson5": "`{{escape}}` isn't an escape at line {{line}}, column {{column}} (byte {{offset}}): in JSON5 no digit may follow a backslash but 0, and none may follow \\0",
+    "badHexEscape": "`\\x` needs two hex digits at line {{line}}, column {{column}} (byte {{offset}}); found {{found}}",
+    "badIdentifier": "{{found}} can't be in a name without quotes, at line {{line}}, column {{column}} (byte {{offset}}): a JSON5 name is an identifier (letters, digits, $ and _, or their \\u escapes) or a string",
+    "limitComments": "The input has more than {{limit}} comments (Most values)"
   }
 }

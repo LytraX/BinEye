@@ -11,6 +11,18 @@
 // - The limits (bitsmixer-nodes.md 5.3): the nesting depth and the item count; past one, a
 //   ParseError named limitDepth or limitItems, with the limit.
 // - Duplicate names are all kept; every one but the last of each name is marked kDupShadowed.
+// - The dialects (task 127; ENGINE.md, "Parse JSON's dialects"), one state machine for all three:
+//   - JSON: RFC 8259, as it was. Where it fails on a `/`, a trailing comma, a single quote or a
+//     name without quotes, the error names the dialect that reads it (commentNotJson, ...);
+//   - JSONC: JSON with `//` and `/* */` comments and trailing commas;
+//   - JSON5 (json5.org, 1.0): identifier names (Unicode, \uHHHH escapes too), strings in single or
+//     double quotes with \x, \0, \v, line continuations and any character escaped, numbers in hex,
+//     with a leading or trailing `.`, a leading `+`, Infinity and NaN, comments, trailing commas,
+//     and its white space (VT, FF, Unicode Zs, the BOM, U+2028, U+2029). Strings and names are
+//     styled by how they're written (record.h), so the reader reads them as written.
+//   - Comments are kept beside the data (comments.h): the table after the items, and comments()
+//     for the Comments output.
+#include "comments.h"
 #include "parse_error.h"
 #include "record.h"
 
@@ -25,6 +37,7 @@ namespace bm::record {
 struct JsonOptions {
     uint32_t maxDepth = 512;
     uint64_t maxItems = 16u << 20;
+    uint8_t dialect = kDialectJson; // task 127
 };
 
 class JsonIndexer {
@@ -40,6 +53,8 @@ public:
 
     uint64_t position() const { return pos_; }
     uint64_t itemCount() const { return written_; }
+    // The comments found (JSONC, JSON5), in file order: for the Comments output
+    const CommentList& comments() const { return comments_; }
 
 private:
     enum class St : uint8_t {
@@ -56,9 +71,34 @@ private:
         StrHex,   // in \uXXXX
         StrUtf8,  // in a multi-byte UTF-8 character
         Num,      // in a number (numSt_ says where)
-        Lit,      // in true, false or null
+        Lit,      // in true, false or null (JSON5: Infinity, NaN)
+        // Task 127
+        Slash,    // after a `/` where white space may be: a comment's start
+        LineCom,  // in a `//` comment
+        BlockCom, // in a `/* */` comment (star_: after a `*`)
+        Cp,       // in a multi-byte character outside strings (JSON5's white space, an
+                  // identifier's character, a comment's): cpFrom_ is where it goes back
+        Ident,    // in a JSON5 name without quotes
+        IdentEsc, // after a backslash in one: `u` must follow
+        IdentHex, // in its \uHHHH
+        StrZero,  // after \0 in a JSON5 string: no digit may follow
+        StrCR,    // after a backslash and a CR in a JSON5 string: an LF may follow
     };
-    enum class NumSt : uint8_t { Sign, Zero, Int, Dot, Frac, Exp, ExpSign, ExpDigits };
+    // JSON5's (task 127): DotOpt after a whole number's `.` (digits may follow or not), HexFirst
+    // and Hex after `0x`
+    enum class NumSt : uint8_t {
+        Sign,
+        Zero,
+        Int,
+        Dot,
+        Frac,
+        Exp,
+        ExpSign,
+        ExpDigits,
+        DotOpt,
+        HexFirst,
+        Hex
+    };
 
     struct Frame {
         Kind kind;
@@ -68,13 +108,39 @@ private:
         // The item itself, to give its parent (its name's range)
         uint32_t keyDelta = 0, keyLength = 0;
         uint8_t keyFlags = 0;
+        uint16_t keyStyle = 0; // JSON5's
         uint64_t keyHash = 0;
         // The current member's name (for an error's words)
         uint64_t nameOffset = 0, nameLength = 0;
     };
 
+    // The state machine, compiled for each dialect (D: kDialect*)
+    template <uint8_t D>
+    bool stepT(uint64_t bytes);
+    template <uint8_t D>
+    void consumeT(uint8_t c);
+    template <uint8_t D>
+    void beginValueT(uint8_t c);
+    template <uint8_t D>
+    bool extra(uint8_t c);
+    // What the dialects add, out of line (task 127)
     void consume(uint8_t c);
-    void beginValue(uint8_t c);
+    void trailingComma(uint8_t c);
+    void nameOther(uint8_t c);
+    void escapeOther(uint8_t c);
+    void utf8Escaped();
+    bool numberOther(uint8_t c);
+    void consumeOther(uint8_t c);
+    // The errors, out of line
+    [[noreturn]] void unexpectedByte(uint8_t c);
+    [[noreturn]] void failAt(const char* name, uint64_t at);
+    [[noreturn]] void failByte(const char* name, uint8_t c);
+    [[noreturn]] void failDigit(const char* after, uint8_t c);
+    [[noreturn]] void failLiteral(uint8_t c);
+    [[noreturn]] void failControl(uint8_t c);
+    [[noreturn]] void failEscape(uint8_t c);
+    [[noreturn]] void failQuote();
+    [[noreturn]] void failDepth();
     void startItem(Kind kind);
     void endScalar(uint64_t endOffset);
     void closeContainer();
@@ -84,6 +150,16 @@ private:
     void markDuplicates(size_t from, size_t to);
     void flushRun(size_t from, size_t to);
     void countItem();
+    // Task 127
+    bool extraSpace(uint8_t c);
+    void startName(uint8_t c);
+    void beginCp(uint8_t c);
+    void onCodePoint();
+    void endIdent(uint64_t endOffset);
+    void endComment(uint64_t endOffset, uint8_t kind);
+    void hashName(uint8_t c) { nameHash_ = (nameHash_ ^ c) * 0x100000001b3ull; }
+    [[noreturn]] void unexpected(const std::string& foundText, uint64_t at);
+    std::string keyTextOf(const Item& it, const std::string& raw, bool keepSurrogates) const;
 
     [[noreturn]] void fail(const std::string& name,
                            std::vector<std::pair<std::string, std::string>> more = {},
@@ -139,6 +215,31 @@ private:
     size_t litAt_ = 0;
     uint64_t root_ = 0;
     bool haveRoot_ = false;
+
+    // The dialects (task 127)
+    uint8_t dialect_ = kDialectJson;
+    bool json5_ = false;
+    uint8_t strQuote_ = '"'; // the string's quote (JSON5: ' too)
+    uint16_t nameStyle_ = 0; // the last name's style (JSON5)
+    bool hexX_ = false;      // the \xHH escape (JSON5), not \uHHHH
+    // A comment: where it started, the state it came from
+    St comFrom_ = St::Value;
+    uint64_t comStart_ = 0;
+    bool star_ = false;
+    CommentList comments_;
+    // A character outside strings (Cp)
+    St cpFrom_ = St::Value;
+    uint64_t cpStart_ = 0;
+    uint32_t cpValue_ = 0;
+    int cpLeft_ = 0;
+    uint8_t cpBytes_[4] = {};
+    int cpLen_ = 0;
+    // \uHHHH in a name without quotes: whether it's the name's first character
+    bool identFirst_ = false;
+    // A JSON5 string's escaped multi-byte character: U+2028 and U+2029 continue the line, any
+    // other is itself. A high surrogate's \u escape before it still pairs past a continuation
+    bool escCp_ = false, escHigh_ = false;
+    uint32_t utf8Cp_ = 0;
 };
 
 } // namespace bm::record

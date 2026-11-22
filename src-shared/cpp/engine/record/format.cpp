@@ -52,7 +52,12 @@ std::string jsonQuoted(std::string_view s) {
 }
 
 FormatRun::FormatRun(const Reader& r, FormatOptions options)
-    : r_(r), opt_(std::move(options)), json_(r.format() == kFormatJson) {}
+    // JSON's and JSONC's values are JSON as written; JSON5's, and comments, are written again
+    // from their text (task 127)
+    : r_(r),
+      opt_(std::move(options)),
+      json_(r.format() == kFormatJson && r.dialect() != kDialectJson5 &&
+            !(r.trailer().flags & kTrailerComments)) {}
 
 // The path of the value being written, from the stack: for an error's words
 void FormatRun::refuse(const char* name, const Item& it) {

@@ -105,10 +105,30 @@ Item decodeItem(const uint8_t* p) {
     return it;
 }
 
+void encodeComment(const Comment& c, uint8_t* p) {
+    std::memset(p, 0, kCommentSize);
+    put48(p, c.offset);
+    put48(p + 6, c.length);
+    p[12] = c.kind;
+    p[13] = c.head;
+    p[14] = c.tail;
+}
+
+Comment decodeComment(const uint8_t* p) {
+    Comment c;
+    c.offset = get(p, 6);
+    c.length = get(p + 6, 6);
+    c.kind = p[12];
+    c.head = p[13];
+    c.tail = p[14];
+    if (uint64_t{c.head} + c.tail > c.length) c.head = c.tail = 0;
+    return c;
+}
+
 void encodeTrailer(const Trailer& t, uint8_t* p) {
     std::memset(p, 0, kTrailerSize);
     std::memcpy(p, "BMR1", 4);
-    put16(p + 4, layoutVersionOf(t.format));
+    put16(p + 4, t.versionOf());
     put16(p + 6, t.format);
     put64(p + 8, t.itemCount);
     put64(p + 16, t.root);
@@ -122,14 +142,15 @@ void encodeTrailer(const Trailer& t, uint8_t* p) {
         p[44] = static_cast<uint8_t>(std::min<uint32_t>(t.declaredLength, 255));
         std::memcpy(p + 45, t.declared.data(), std::min<size_t>(t.declared.size(), 19));
     }
+    // JSON's dialect, and the comment table's entries (task 127; XML has none)
+    if (t.format == kFormatJson) p[40] = t.dialect;
+    if (t.format != kFormatXml) put64(p + 48, t.comments);
 }
 
 bool decodeTrailer(const uint8_t* p, Trailer& t) {
     if (std::memcmp(p, "BMR1", 4) != 0) return false;
     t.format = static_cast<uint16_t>(get(p + 6, 2));
-    // Each format's records have their layout's version: JSON 1, YAML and TOML 2 (record.h)
     if (t.format < kFormatJson || t.format > kFormatXml) return false;
-    if (get(p + 4, 2) != layoutVersionOf(t.format)) return false;
     t.itemCount = get(p + 8, 8);
     t.root = get(p + 16, 8);
     t.itemsOffset = get(p + 24, 8);
@@ -139,6 +160,20 @@ bool decodeTrailer(const uint8_t* p, Trailer& t) {
     if (t.format == kFormatXml && p[44]) {
         t.declaredLength = p[44];
         t.declared.assign(reinterpret_cast<const char*>(p + 45), std::min<size_t>(p[44], 19));
+    }
+    t.dialect = t.format == kFormatJson ? p[40] : kDialectJson;
+    if (t.dialect > kDialectJson5) return false;
+    // Each record has its layout's version (record.h): JSON and JSONC 1, JSON5 and the other
+    // formats 2; 3 with comments (task 127). Anything else is refused, never misread
+    t.version = static_cast<uint16_t>(get(p + 4, 2));
+    if (t.version == kLayoutVersion3) {
+        if (t.format == kFormatXml) return false;
+        t.comments = get(p + 48, 8);
+        if (!t.comments && !(t.flags & kTrailerComments)) return false;
+    } else {
+        if (t.version != layoutVersionOf(t.format, t.dialect)) return false;
+        t.comments = 0;
+        t.flags &= ~kTrailerComments;
     }
     return t.itemCount > 0 && t.root < t.itemCount;
 }
@@ -186,9 +221,12 @@ Reader::Reader(const Rope& rope) : rope_(rope) {
     uint8_t buf[kTrailerSize];
     rope.read(size - kTrailerSize, kTrailerSize, buf);
     if (!decodeTrailer(buf, t_)) return;
-    // The items fill the space between the source and the trailer exactly
+    // The items, then the comment table (task 127), fill the space between the source and the
+    // trailer exactly
     if (t_.itemsOffset > size - kTrailerSize) return;
     uint64_t room = size - kTrailerSize - t_.itemsOffset;
+    if (t_.comments > room / kCommentSize) return;
+    room -= t_.comments * kCommentSize;
     if (room / kItemSize != t_.itemCount || room % kItemSize) return;
     valid_ = true;
     if (t_.itemCount <= (UINT64_MAX / kAliasVisitsPerItem)) {
@@ -253,7 +291,21 @@ Item Reader::rawItem(uint64_t index) const {
         return Item{};
     }
     if (it.keyDelta > it.offset) it.keyDelta = it.keyLength = 0;
-    if (t_.format == kFormatJson) it.style = 0;
+    // The styles a record of its kind can have (task 127): JSON's only in JSON5, a comment's only
+    // where the trailer says there are comment strings, and only on a string
+    if (t_.format == kFormatJson) {
+        uint16_t keep = 0;
+        if (t_.dialect == kDialectJson5) {
+            keep |= style::kValueMask | style::kKeyMask | style::kNonFinite;
+        }
+        if (t_.flags & kTrailerComments) keep |= style::kComment | style::kCommentMask;
+        it.style &= keep;
+    } else if (!(t_.flags & kTrailerComments) && t_.format != kFormatXml) {
+        it.style &= static_cast<uint16_t>(~(style::kComment | style::kCommentMask));
+    }
+    if (it.kind != Kind::String && t_.format != kFormatXml) {
+        it.style &= static_cast<uint16_t>(~(style::kComment | style::kCommentMask));
+    }
     // A container's children always come before it (they're written as it closes): a value that
     // says otherwise has no children here, so no walk of it can loop. An alias's anchor comes
     // before it the same way
@@ -324,12 +376,30 @@ std::string Reader::key(const Item& it) const {
     case kFormatToml:
         return toml::stringText(r, style::key(it.style));
     default:
+        // JSON5's names (task 127): an identifier, or a string in either quotes
+        if (t_.dialect == kDialectJson5) return json5::keyText(r, style::key(it.style));
         return unescapeQuoted(r);
     }
 }
 
+Comment Reader::comment(uint64_t index) const {
+    if (index >= t_.comments) return Comment{};
+    uint8_t buf[kCommentSize];
+    readAt(items_, t_.commentsOffset() + index * kCommentSize, kCommentSize, buf);
+    Comment c = decodeComment(buf);
+    // A value that isn't a record parsed here can't send a read past the source
+    if (c.offset > t_.itemsOffset || c.length > t_.itemsOffset - c.offset) return Comment{};
+    return c;
+}
+
 std::string Reader::text(const Item& it) const {
     std::string r = raw(it);
+    // A comment (a Comments output's, task 127): its text less its markers
+    if (it.kind == Kind::String && (it.style & style::kComment) && t_.format != kFormatXml) {
+        auto kind =
+            static_cast<uint8_t>(((it.style & style::kCommentMask) >> style::kCommentShift) + 1);
+        return commentText(r, commentHead(kind), commentTail(kind));
+    }
     switch (t_.format) {
     case kFormatXml:
         return xml::itemText(it.kind, it.style, it.flags, source(r));
@@ -340,7 +410,8 @@ std::string Reader::text(const Item& it) const {
     case kFormatToml:
         return it.kind == Kind::String ? toml::stringText(r, style::value(it.style)) : r;
     default:
-        return it.kind == Kind::String ? unescapeQuoted(r) : r;
+        if (it.kind != Kind::String) return r;
+        return t_.dialect == kDialectJson5 ? json5::stringText(r) : unescapeQuoted(r);
     }
 }
 
@@ -352,7 +423,8 @@ std::string Reader::numberText(const Item& it) const {
     case kFormatToml:
         return toml::jsonNumber(raw(it));
     default:
-        return raw(it);
+        // JSON5's (task 127): hex, a sign, a leading or trailing dot, Infinity and NaN
+        return t_.dialect == kDialectJson5 ? json5::jsonNumber(raw(it)) : raw(it);
     }
 }
 

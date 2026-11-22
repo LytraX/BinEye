@@ -19,6 +19,7 @@
 // - **Keys:** a scalar key is named by its text; a key that is a mapping or a sequence keeps its
 //   range, flagged kComplexKey. Duplicate names are kept and flagged, as JSON's.
 // - **Errors** are ParseErrors with the line, the column (in characters) and the byte offset.
+#include "comments.h"
 #include "parse_error.h"
 #include "record.h"
 
@@ -56,6 +57,8 @@ public:
     uint64_t position() const;
     uint64_t itemCount() const;
     uint32_t documents() const;
+    // The comments (task 127), found once the parse is done: for the Comments output
+    const CommentList& comments() const;
 
     struct Impl;
 

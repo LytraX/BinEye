@@ -48,6 +48,21 @@
 //   - the doctype: 24..27 how far after offset its name starts, 28..31 the name's length;
 //   - an attribute is a member as in JSON: its value with its quotes, its name keyDelta before it.
 // Reader::rawItem gives these as Item::attrs and Item::keyAhead.
+//
+// JSON's dialects and the comments (task 127):
+//   - a JSON record's trailer bytes 40..43 are its dialect (0 JSON, 1 JSONC, 2 JSON5). JSONC's
+//     items are JSON's; JSON5's strings and names have a style (kSingle, kDouble; a name kPlain is
+//     an identifier) and its numbers their own text, so a JSON5 record is version 2, as YAML's;
+//   - the comment table: after the items, before the trailer, 16 bytes a comment, in file order
+//     (Comment below), its count in trailer bytes 48..55. JSONC, JSON5, YAML and TOML have one when
+//     the file has comments; XML has its comment nodes instead;
+//   - a Comments output (each parser's second port) is a record whose root is a synthetic array of
+//     the comments as strings: in JSON, YAML and TOML a string styled kComment (its text the
+//     comment's less its markers), in XML a Comment node. kTrailerComments says a record may hold
+//     such strings;
+//   - layout version 3: a record with a comment table, or with comment strings. An older reader
+//     refuses it, so it can't misread either (its items fill the room to the trailer, and a table
+//     there would be read as items). Every other record keeps its version.
 #include "core/rope.h"
 
 #include <cstdint>
@@ -148,7 +163,47 @@ constexpr uint16_t kXmlNsDecl = 8; // xmlns or xmlns:p: a namespace declaration,
 constexpr uint16_t kXmlMixed = 16;
 // An attribute the DTD declares as ID (XPath's id() finds its element)
 constexpr uint16_t kXmlId = 32;
+// A comment, in a Comments output (task 127): a string whose text is its range less its markers;
+// bits 14..15 its kind (CommentKind, less one: 0 `//`, 1 `/* */`, 2 `#`)
+constexpr uint16_t kComment = 1 << 13;
+constexpr int kCommentShift = 14;
+constexpr uint16_t kCommentMask = 3 << kCommentShift;
 } // namespace style
+
+// A comment's kind (task 127): the comment table's byte 12
+enum CommentKind : uint8_t {
+    kCommentLine = 1,  // `// ...` (JSONC, JSON5)
+    kCommentBlock = 2, // `/* ... */` (JSONC, JSON5)
+    kCommentHash = 3,  // `# ...` (YAML, TOML)
+    kCommentXml = 4,   // `<!-- ... -->` (XML: its Comments output only)
+};
+// The markers' bytes at a comment's start and end (UTF-8)
+inline uint8_t commentHead(uint8_t kind) {
+    return kind == kCommentHash ? 1 : kind == kCommentXml ? 4 : 2;
+}
+inline uint8_t commentTail(uint8_t kind) {
+    return kind == kCommentBlock ? 2 : kind == kCommentXml ? 3 : 0;
+}
+
+// A comment table's entry (task 127), 16 bytes:
+//   0..5   offset: the comment's first byte (its marker), 48 bits
+//   6..11  length: its bytes, its markers included (a line comment ends before its line break)
+//   12     kind (CommentKind)
+//   13     its text's start: bytes after offset (the head marker)
+//   14     its text's end: bytes before offset + length (the tail marker)
+//   15     0
+struct Comment {
+    uint64_t offset = 0, length = 0;
+    uint8_t kind = 0;
+    uint8_t head = 0, tail = 0;
+    uint64_t textOffset() const { return offset + head; }
+    uint64_t textLength() const {
+        return length >= uint64_t{head} + tail ? length - head - tail : 0;
+    }
+};
+constexpr size_t kCommentSize = 16;
+void encodeComment(const Comment& c, uint8_t* out);
+Comment decodeComment(const uint8_t* p);
 
 constexpr size_t kItemSize = 32;
 constexpr size_t kTrailerSize = 64;
@@ -158,11 +213,18 @@ constexpr uint16_t kFormatJson = 1;
 constexpr uint16_t kFormatYaml = 2;
 constexpr uint16_t kFormatToml = 3;
 constexpr uint16_t kFormatXml = 4;      // task 125
+constexpr uint16_t kLayoutVersion3 = 3; // the comments (task 127)
 constexpr uint32_t kTrailerDup = 1;     // some object has a name twice
 constexpr uint32_t kTrailerAliases = 2; // some item is an alias (YAML)
 // XML in UTF-16 (task 125): its ranges are of UTF-16 bytes, read as UTF-16
 constexpr uint32_t kTrailerUtf16LE = 4;
 constexpr uint32_t kTrailerUtf16BE = 8;
+// Some string is a comment (style::kComment): a Comments output, or what's taken from one
+constexpr uint32_t kTrailerComments = 16;
+// JSON's dialects (task 127): the trailer's bytes 40..43 in a JSON record
+constexpr uint8_t kDialectJson = 0;
+constexpr uint8_t kDialectJsonc = 1;
+constexpr uint8_t kDialectJson5 = 2;
 constexpr uint64_t kMax48 = (uint64_t{1} << 48) - 1;
 // The deepest nesting anything walks (Parse JSON's Deepest nesting can't be set past it): the
 // walks are recursive, and a value that isn't a real record mustn't run them out of stack
@@ -175,8 +237,9 @@ constexpr uint32_t kMaxWalkDepth = 4096;
 constexpr uint64_t kMinAliasVisits = uint64_t{1} << 18;
 constexpr uint64_t kAliasVisitsPerItem = 16;
 
-inline uint16_t layoutVersionOf(uint16_t format) {
-    return format == kFormatJson ? kLayoutVersion : kLayoutVersion2;
+// A record's layout version without comments: 1 for JSON and JSONC, 2 for JSON5 and the others
+inline uint16_t layoutVersionOf(uint16_t format, uint8_t dialect = kDialectJson) {
+    return format == kFormatJson && dialect != kDialectJson5 ? kLayoutVersion : kLayoutVersion2;
 }
 
 struct Item {
@@ -219,6 +282,17 @@ struct Trailer {
     // own
     std::string declared;
     uint32_t declaredLength = 0;
+    // Task 127: JSON's dialect (kDialect*); the comment table's entries (0: none). The version is
+    // what decodeTrailer read (encodeTrailer works it out: versionOf)
+    uint8_t dialect = kDialectJson;
+    uint64_t comments = 0;
+    uint16_t version = kLayoutVersion;
+    uint16_t versionOf() const {
+        return comments || (flags & kTrailerComments) ? kLayoutVersion3
+                                                      : layoutVersionOf(format, dialect);
+    }
+    // Where the comment table starts (= the items' end)
+    uint64_t commentsOffset() const { return itemsOffset + itemCount * kItemSize; }
 };
 
 void encodeItem(const Item& it, uint8_t* out);
@@ -263,6 +337,14 @@ public:
     uint64_t aliasVisits() const { return visits_; }
     uint64_t aliasLimit() const { return visitLimit_; }
     const Rope& rope() const { return rope_; }
+    // JSON's dialect (task 127); kDialectJson in the other formats
+    uint8_t dialect() const { return t_.dialect; }
+    // The comment table (task 127): its entries, in file order; an entry past it is empty
+    uint64_t commentCount() const { return t_.comments; }
+    Comment comment(uint64_t index) const;
+    // The source and the items, without the comment table and the trailer: what a record made
+    // from this one (a query's, a pin's) shares
+    uint64_t itemsEnd() const { return t_.commentsOffset(); }
 
 private:
     // Reads [offset, offset + n) through the run of bytes read last (kept pinned), so walking

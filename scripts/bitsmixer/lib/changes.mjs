@@ -47,6 +47,8 @@ export const REPEAT_TARGET = 'repeat';
  */
 export const YAML_TARGET = 'yaml';
 export const TOML_TARGET = 'toml';
+/** Parse JSON's dialects and the comments (tests/fuzz_structured.cpp too, task 127) */
+export const JSON5_TARGET = 'json5';
 
 /** Parse XML and XPath (tests/fuzz_xml.cpp, task 125), fuzzed beside the ops, with the record's library */
 export const XML_TARGET = 'xml';
@@ -105,6 +107,7 @@ export function fuzzPlan(base, ops) {
         REPEAT_TARGET,
         YAML_TARGET,
         TOML_TARGET,
+        JSON5_TARGET,
         XML_TARGET,
         XPATH_TARGET,
       ],
@@ -126,7 +129,7 @@ export function fuzzPlan(base, ops) {
     FUZZ_RECORD.some(c => (c.endsWith('/') ? f.startsWith(c) : f === c))
   );
   if (rec.length) {
-    picked.push(JSONPATH_TARGET, YAML_TARGET, TOML_TARGET, XML_TARGET, XPATH_TARGET);
+    picked.push(JSONPATH_TARGET, YAML_TARGET, TOML_TARGET, JSON5_TARGET, XML_TARGET, XPATH_TARGET);
     reasons.push(...rec);
   }
   for (const op of ops) {

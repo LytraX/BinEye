@@ -1,9 +1,19 @@
 {
   "title": "Parse TOML",
-  "description": "Reads TOML text (TOML 1.0) into a tree, for a Tree monitor, its pins and Query. Nothing is copied: every value in the tree is a range of the input's bytes. Tables defined in any order are gathered under their names; a date or a time is a string marked with its kind.",
+  "description": "Reads TOML text (TOML 1.0) into a tree, for a Tree monitor, its pins and Query. Nothing is copied: every value in the tree is a range of the input's bytes. Tables defined in any order are gathered under their names; a date or a time is a string marked with its kind. Comments are kept beside the tree, never in it: the Comments output lists them.",
   "ports": {
-    "in": { "label": "TOML", "tooltip": "TOML text, in UTF-8 (bytes or text)" },
-    "out": { "label": "Tree", "tooltip": "The parsed tree, for a Tree monitor" }
+    "in": {
+      "label": "TOML",
+      "tooltip": "TOML text, in UTF-8 (bytes or text)"
+    },
+    "out": {
+      "label": "Tree",
+      "tooltip": "The parsed tree, for a Tree monitor"
+    },
+    "comments": {
+      "label": "Comments",
+      "tooltip": "The file's # comments in order, as a tree of strings, each with its range"
+    }
   },
   "params": {
     "maxDepth": {
@@ -37,6 +47,7 @@
     "inlineFrozen": "{{key}} is an inline table, which can't be added to after it's written, at line {{line}}, column {{column}} (byte {{offset}})",
     "appendToStatic": "{{key}} is an array written as a value, so [[{{key}}]] can't add a table to it, at line {{line}}, column {{column}} (byte {{offset}})",
     "limitDepth": "More than {{limit}} tables and arrays are open inside each other (Deepest nesting), at line {{line}}, column {{column}} (byte {{offset}})",
-    "limitItems": "The TOML has more than {{limit}} values, at line {{line}}, column {{column}} (byte {{offset}})"
+    "limitItems": "The TOML has more than {{limit}} values, at line {{line}}, column {{column}} (byte {{offset}})",
+    "limitComments": "The input has more than {{limit}} comments (Most values)"
   }
 }

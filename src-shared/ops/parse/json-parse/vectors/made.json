@@ -46,7 +46,7 @@
         }
       },
       "error": {
-        "key": "parse.json.parse.errors.expectedName",
+        "key": "parse.json.parse.errors.trailingCommaNotJson",
         "values": {
           "line": "1",
           "column": "8",
@@ -152,7 +152,7 @@
         }
       },
       "error": {
-        "key": "parse.json.parse.errors.expectedValue",
+        "key": "parse.json.parse.errors.trailingCommaNotJson",
         "values": {
           "line": "1",
           "column": "4",
@@ -169,12 +169,12 @@
         }
       },
       "error": {
-        "key": "parse.json.parse.errors.expectedValue",
+        "key": "parse.json.parse.errors.singleQuoteNotJson",
         "values": {
           "line": "1",
           "column": "2",
           "offset": "1",
-          "found": "`'`"
+          "dialect": "JSON"
         }
       }
     },

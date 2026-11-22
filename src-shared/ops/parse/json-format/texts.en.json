@@ -1,6 +1,6 @@
 {
   "title": "Format JSON",
-  "description": "Writes a tree as JSON text, pretty (one value a line, indented) or minified (no whitespace). A JSON tree's values keep their own text byte for byte: strings with their escapes as written, numbers as written (1.0, 1e2); only the whitespace between them changes. A YAML or TOML tree is written as JSON writes its values (0x1F as 31, a date-time as a string, an alias as its anchor's value). A Query's matches come out as an array.",
+  "description": "Writes a tree as JSON text, pretty (one value a line, indented) or minified (no whitespace). A JSON tree's values keep their own text byte for byte: strings with their escapes as written, numbers as written (1.0, 1e2); only the whitespace between them changes. A JSONC tree is a JSON tree. A JSON5, YAML or TOML tree is written as JSON writes its values (0x1F as 31, 'single' as \"single\", a name without quotes in quotes, a date-time as a string, an alias as its anchor's value). Format writes data: comments are dropped. A Query's matches come out as an array.",
   "ports": {
     "in": {
       "label": "Tree",

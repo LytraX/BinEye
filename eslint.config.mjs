@@ -8,7 +8,15 @@ import path from 'node:path';
 
 export default tseslint.config(
   {
-    ignores: ['node_modules/', 'dist/', 'build/', 'coverage/', '**/*.min.js'],
+    ignores: [
+      'node_modules/',
+      'dist/',
+      'build/',
+      'coverage/',
+      '**/*.min.js',
+      // json5-tests' files (task 127): data, byte for byte as downloaded, never code to lint or run
+      'src-shared/json5/json5-tests/',
+    ],
   },
 
   // Base ESLint rules for all files

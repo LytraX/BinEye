@@ -15,3 +15,5 @@ src-shared/yaml/test-suite/** -text
 src-shared/toml/toml-test/** -text
 # The W3C XML Conformance Test Suite's files (task 125), byte for byte as downloaded
 src-shared/xml/xmlconf/** -text
+# json5-tests (task 127), byte for byte as downloaded (some hold CRLF or CR on purpose)
+src-shared/json5/json5-tests/** -text

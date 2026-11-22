@@ -104,6 +104,11 @@ public:
                 ctx.progress.set(indexer_->position(), in.size());
                 if (done) {
                     indexer_->finish();
+                    // The comments, from the same run (task 127): its comment nodes
+                    record::writeCommentsRecord(in.rope(), indexer_->comments().all(),
+                                                record::kFormatXml, record::kDialectJson,
+                                                indexer_->trailerFlags(),
+                                                ctx.out(spec::outputs::comments));
                     return true;
                 }
                 budget -= take;

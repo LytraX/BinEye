@@ -1,5 +1,7 @@
 #include "yaml_index.h"
 
+#include "comments.h"
+
 #include "scalar_text.h"
 
 // ryml's checks on (task 124, found by the yaml fuzz target): with them off (its release default),
@@ -176,8 +178,67 @@ struct YamlIndexer::Impl {
     bool writing = true;
     // A %TAG directive gave `!!` another prefix: !!int is not the core schema's int
     bool pendingSecondary = false, secondaryRedefined = false;
+    // The comments (task 127): ryml's parse engine skips them with no event, so they're found in
+    // the gaps once it's done, outside every scalar's and name's range. The ranges kept are the
+    // ones with a `#` in them, all a gap needs
+    struct HashRange {
+        uint64_t off, len;
+        bool block; // a block scalar: its header line may end in a comment
+    };
+    std::vector<HashRange> hashRanges;
+    CommentList comments;
 
-    Impl(const Rope& r, ChunkSink& o, YamlOptions p) : in(r), out(o), opt(p) { lv.emplace_back(); }
+    Impl(const Rope& r, ChunkSink& o, YamlOptions p) : in(r), out(o), opt(p), comments(p.maxItems) {
+        lv.emplace_back();
+    }
+
+    void noteRange(uint64_t off, uint64_t len, uint16_t st) {
+        if (!len || src(off, len).find('#') == std::string_view::npos) return;
+        hashRanges.push_back(HashRange{off, len, st == style::kLiteral || st == style::kFolded});
+    }
+
+    // A block scalar's header (`|+2 # note`): the comment after its indicators, if any
+    void headerComment(const HashRange& r) {
+        uint64_t i = r.off, end = r.off + r.len;
+        while (i < end && byteAt(i) && std::strchr("|>+-0123456789", byteAt(i))) ++i;
+        uint64_t ws = i;
+        while (i < end && (byteAt(i) == ' ' || byteAt(i) == '\t')) ++i;
+        if (i == ws || i >= end || byteAt(i) != '#') return;
+        uint64_t e = i;
+        while (e < end && byteAt(e) != '\n' && byteAt(e) != '\r') ++e;
+        comments.add(i, e - i, kCommentHash);
+    }
+
+    // Every `#` at a line's start or after white space, outside the scalars and names with a `#`,
+    // starts a comment, to the line's end (YAML 1.2.2 6.6)
+    void findComments() {
+        std::sort(hashRanges.begin(), hashRanges.end(),
+                  [](const HashRange& a, const HashRange& b) { return a.off < b.off; });
+        const char* d = buf.data();
+        size_t n = buf.size(), i = 0, k = 0;
+        uint64_t covered = 0;
+        while (i < n) {
+            const void* f = std::memchr(d + i, '#', n - i);
+            if (!f) break;
+            size_t p = static_cast<size_t>(static_cast<const char*>(f) - d);
+            uint64_t off = base + p;
+            for (; k < hashRanges.size() && hashRanges[k].off <= off; ++k) {
+                if (hashRanges[k].block) headerComment(hashRanges[k]);
+                covered = std::max(covered, hashRanges[k].off + hashRanges[k].len);
+            }
+            char before = p ? d[p - 1] : '\n';
+            if (off < covered ||
+                !(before == ' ' || before == '\t' || before == '\n' || before == '\r')) {
+                i = p + 1;
+                continue;
+            }
+            size_t e = p;
+            while (e < n && d[e] != '\n' && d[e] != '\r') ++e;
+            comments.add(off, e - p, kCommentHash);
+            i = e;
+        }
+        comments.sort();
+    }
 
     // ---- where ------------------------------------------------------------------------------
     uint64_t at(const char* p) const { return base + static_cast<uint64_t>(p - buf.data()); }
@@ -387,6 +448,7 @@ struct YamlIndexer::Impl {
             it.offset = s.vOff;
             it.length = s.vLen;
             it.style = s.vStyle;
+            noteRange(s.vOff, s.vLen, s.vStyle);
             if (s.vStyle >= style::kLiteral) it.count = s.indent;
             resolveScalar(it, s.vTag, s.vStyle, src(s.vOff, s.vLen), s.indent);
             break;
@@ -449,6 +511,7 @@ struct YamlIndexer::Impl {
         Item it = valueItem(s);
         if (s.v != Slot::V::Container) completeAnchor(s.valInstance, it);
         uint64_t start = it.offset;
+        if (L.map && s.hasKey && !s.keyNull && !s.keyComplex) noteRange(s.kOff, s.kLen, s.kStyle);
         if (L.map) {
             if (s.keyNull || !s.hasKey) {
                 it.keyDelta = 0;
@@ -576,6 +639,9 @@ struct YamlIndexer::Impl {
             t.root = writeItem(docs[0]);
         }
         flush();
+        // The comment table, after the items (task 127)
+        comments.writeTable(out);
+        t.comments = comments.size();
         t.itemCount = written;
         t.itemsOffset = in.size();
         t.maxDepth = deepest;
@@ -1087,6 +1153,10 @@ uint64_t YamlIndexer::position() const {
 uint64_t YamlIndexer::itemCount() const {
     return impl_->written;
 }
+const CommentList& YamlIndexer::comments() const {
+    return impl_->comments;
+}
+
 uint32_t YamlIndexer::documents() const {
     return impl_->documents;
 }
@@ -1156,6 +1226,7 @@ bool YamlIndexer::step(uint64_t bytes) {
         x.fail("syntax", where, {{"detail", msg}});
     }
     x.parsed = true;
+    x.findComments();
     return true;
 }
 
