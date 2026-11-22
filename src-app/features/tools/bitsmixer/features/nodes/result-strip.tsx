@@ -18,7 +18,9 @@ import { useListFacts } from '@/bitsmixer/features/lists/use-list';
 import { ListStripContent } from '@/bitsmixer/features/lists/list-strip';
 import { passNote } from '@/bitsmixer/stores/repeat';
 import { firstLine, formatSize, hexPairs } from '@/bitsmixer/utils/format';
+import { isScalar } from '@/bitsmixer/utils/value-text';
 import { nodeTitle } from './node-look';
+import { ScalarSummary } from './scalar-value';
 import { useRecordFacts, type RecordFacts } from './record-facts';
 import { RecordChip } from './record-in-view';
 import { HtmlErrorsNote } from './html-errors-note';
@@ -138,6 +140,14 @@ const ResultStripComponent = forwardRef<HTMLDivElement, ResultStripProps>(functi
     content = <span className={styles.stripText}>{summary}</span>;
   } else if (listOut && (result || otherPort)) {
     content = <ListStripContent list={list} lift={result?.lift} opId={opId} />;
+  } else if (result && isScalar(outType) && result.head.length > 0) {
+    // A number or a bool (task 131 fix 1): its value, never its internal bytes
+    content = (
+      <>
+        <ScalarSummary type={outType} bytes={result.head} className={styles.stripText} />
+        <PassNoteText facts={result.repeat} />
+      </>
+    );
   } else if (result) {
     const size =
       result.size !== null

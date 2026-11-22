@@ -29,7 +29,15 @@ import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { pinNodeId, usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import type { PinType, TreePin } from '@/bitsmixer/stores/types';
-import { numberWidth, pinPreview, pinStatus, type PinStatus } from './pin-model';
+import {
+  listIndexOf,
+  numberText,
+  numberWidth,
+  pinPreview,
+  pinStatus,
+  type PinStatus,
+} from './pin-model';
+import { boolShown } from '@/bitsmixer/utils/value-text';
 import { isList } from '@shared/bitsmixer/list-types';
 import { useListFacts } from '@/bitsmixer/features/lists/use-list';
 import { itemPreview, itemsWord } from '@/bitsmixer/features/lists/list-strip';
@@ -39,6 +47,7 @@ import {
   jsonText,
   lastName,
   pinItemBytes,
+  pinOutputBytes,
   pinOutputText,
   valueText,
   writeClipboard,
@@ -95,7 +104,7 @@ function StatusGlyph({ status }: { status: PinStatus }) {
       case 'pending':
         return t('tools.bitsmixer.nodes.tree.pins.pending');
       default:
-        return status.error ? errorText(status.error) : '';
+        return status.text ?? (status.error ? errorText(status.error) : '');
     }
   };
   const icon =
@@ -210,19 +219,90 @@ function PathField({ tree, pin, xml }: { tree: string; pin: TreePin; xml?: boole
 }
 
 /**
+ * A list pin's path (task 131 fix 1): the item's index in brackets, `[8]`, edited in place as a
+ * record pin's path is (the pencil on hover, a click to edit). Checked here, not by the engine: an
+ * index or nothing. A good one goes in at once; a bad one stays red until it's fixed or Escape
+ * drops it
+ */
+function IndexField({ tree, pin }: { tree: string; pin: TreePin }) {
+  const { t } = useTranslation();
+  const [draft, setDraft] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  const text = draft ?? pin.path;
+  const invalid = listIndexOf(text) === null;
+
+  useEffect(() => {
+    if (editing) input.current?.focus();
+  }, [editing]);
+
+  const change = (v: string) => {
+    setDraft(v);
+    if (listIndexOf(v) !== null && v.trim() !== pin.path) {
+      useSheetStore.getState().updatePin(tree, pin.id, { path: v.trim() });
+    }
+  };
+  const done = () => {
+    setEditing(false);
+    if (draft !== null && listIndexOf(draft) !== null) setDraft(null);
+  };
+  return (
+    <span
+      className={cc([styles.path, invalid && styles.pathBad, editing && styles.pathEditing])}
+      data-bm-pin-path={pin.id}
+      aria-invalid={invalid}
+      onMouseDown={e => e.stopPropagation()}
+      onClick={() => setEditing(true)}
+    >
+      {editing ? (
+        <input
+          ref={input}
+          className={styles.pathInput}
+          value={text}
+          spellCheck={false}
+          onChange={e => change(e.target.value)}
+          onKeyDown={e => {
+            e.stopPropagation();
+            if (e.key === 'Enter') done();
+            if (e.key === 'Escape') {
+              setDraft(null);
+              setEditing(false);
+            }
+          }}
+          onBlur={done}
+        />
+      ) : (
+        <span className={styles.pathText}>{text}</span>
+      )}
+      {!editing && <LuPencil className={styles.pathPencil} aria-hidden data-bm-pin-pencil />}
+      {!editing && (
+        <HoverHint
+          hint={() =>
+            invalid
+              ? t('tools.bitsmixer.nodes.tree.pins.indexBad')
+              : t('tools.bitsmixer.nodes.tree.pins.indexHint')
+          }
+        />
+      )}
+    </span>
+  );
+}
+
+/**
  * The pin's type: a chip opening a menu above the canvas (a Popper at the page's root, as the
  * encoding control's panel), placed by the chip and flipped up when there's no room below, so a
  * node's edge never cuts it (task 120 fix 1). The current type is marked; Up and Down move, Enter
  * picks, Escape closes (the focus back on the chip); a press outside closes it.
  */
-function TypeChip({ tree, pin }: { tree: string; pin: TreePin }) {
+function TypeChip({ tree, pin, item }: { tree: string; pin: TreePin; item?: string }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
   const chipRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const result = useEngineStore(s => s.results[pinNodeId(tree, pin.id)]);
-  const width = pin.type === 'number' && result && !result.error ? numberWidth(result.head) : null;
+  const shownType = item ?? pin.type;
+  const width = shownType === 'number' && result && !result.error ? numberWidth(result.head) : null;
 
   const close = (refocus: boolean) => {
     setOpen(false);
@@ -272,6 +352,17 @@ function TypeChip({ tree, pin }: { tree: string; pin: TreePin }) {
     }
   };
 
+  // An item of a list (task 131 fix 1): its type is the list's, nothing to choose
+  if (item) {
+    return (
+      <span className={styles.typeWrap} onMouseDown={e => e.stopPropagation()}>
+        <span className={styles.type} data-bm-pin-type={pin.id} data-bm-pin-type-fixed>
+          {width ?? t(`tools.bitsmixer.nodes.tree.pins.types.${item as PinType}`)}
+          <HoverHint hint={() => t('tools.bitsmixer.nodes.tree.pins.itemTypeHint')} />
+        </span>
+      </span>
+    );
+  }
   return (
     <span className={styles.typeWrap} onMouseDown={e => e.stopPropagation()}>
       <button
@@ -361,13 +452,20 @@ interface PinRowProps {
   asWritten?: boolean;
   /** An XML tree (task 125): the path is an XPath */
   xml?: boolean;
+  /** A Tree view on a list (task 131 fix 1): the pin is an item, of this type; its path an index */
+  item?: string;
 }
 
-function PinRowComponent({ tree, pin, hasInput, anchorRef, asWritten, xml }: PinRowProps) {
+function PinRowComponent({ tree, pin, hasInput, anchorRef, asWritten, xml, item }: PinRowProps) {
   const { t } = useTranslation();
   const node = pinNodeId(tree, pin.id);
   const result = useEngineStore(s => s.results[node]);
-  const status = pinStatus(result, hasInput, node);
+  // A list pin whose path isn't an index has no hidden op: its row says why
+  const status: PinStatus =
+    item && hasInput && listIndexOf(pin.path) === null
+      ? { state: 'syntax', text: t('tools.bitsmixer.nodes.tree.pins.indexBad') }
+      : pinStatus(result, hasInput, node);
+  const shownType = (item ?? pin.type) as PinType;
   const canvas = useNodeCanvasEngine();
   const [renaming, setRenaming] = useState(false);
   const missing = status.state === 'notFound';
@@ -388,7 +486,26 @@ function PinRowComponent({ tree, pin, hasInput, anchorRef, asWritten, xml }: Pin
   const copy = async (what: CopyWhat) => {
     let text: string | null;
     if (what === 'path') text = pin.path;
-    else if (what === 'key') text = lastName(pin.path);
+    else if (item) {
+      // An item of a list: its value as its type reads, from the pin's own output
+      const got = await pinOutputBytes(node);
+      if (got === 'tooLarge') {
+        show(t('tools.bitsmixer.nodes.tree.copy.tooLarge', { max: formatSize(COPY_MAX) }), false);
+        return;
+      }
+      if (got === null) {
+        show(t('tools.bitsmixer.nodes.tree.copy.nothing'), false);
+        return;
+      }
+      text =
+        item === 'text'
+          ? new TextDecoder().decode(got)
+          : item === 'number'
+            ? numberText(got)
+            : item === 'bool'
+              ? boolShown(got)
+              : [...got].map(b => b.toString(16).padStart(2, '0')).join('');
+    } else if (what === 'key') text = lastName(pin.path);
     else if (what === 'value' && pin.type === 'text') {
       // A text pin's own value: the string read by its format (YAML's and TOML's too, task 124)
       const got = await pinOutputText(node);
@@ -474,7 +591,7 @@ function PinRowComponent({ tree, pin, hasInput, anchorRef, asWritten, xml }: Pin
           {pin.name}
         </span>
       )}
-      <PathField tree={tree} pin={pin} xml={xml} />
+      {item ? <IndexField tree={tree} pin={pin} /> : <PathField tree={tree} pin={pin} xml={xml} />}
       <span
         className={cc([styles.preview, note && styles.previewNote])}
         data-bm-pin-value={pin.id}
@@ -482,10 +599,10 @@ function PinRowComponent({ tree, pin, hasInput, anchorRef, asWritten, xml }: Pin
       >
         {note ? (
           note.text
-        ) : isList(pin.type) ? (
+        ) : isList(shownType) ? (
           <PinListPreview tree={tree} pin={pin} />
         ) : (
-          pinPreview(pin.type, result)
+          pinPreview(shownType, result)
         )}
       </span>
       <button
@@ -502,7 +619,7 @@ function PinRowComponent({ tree, pin, hasInput, anchorRef, asWritten, xml }: Pin
       </button>
       <CopyMenu
         at={menu}
-        hasKey={!xml && lastName(pin.path) !== null}
+        hasKey={!xml && !item && lastName(pin.path) !== null}
         asWritten={asWritten}
         xml={xml}
         onClose={() => setMenu(null)}
@@ -534,7 +651,7 @@ function PinRowComponent({ tree, pin, hasInput, anchorRef, asWritten, xml }: Pin
           <HoverHint hint={() => t('tools.bitsmixer.nodes.tree.pins.makeQueryHint')} />
         </button>
       )}
-      <TypeChip tree={tree} pin={pin} />
+      <TypeChip tree={tree} pin={pin} item={item} />
       <button
         type="button"
         className={styles.remove}
@@ -559,6 +676,7 @@ export function PinsSection({
   anchors,
   asWritten,
   xml,
+  item,
 }: {
   tree: string;
   pins: readonly TreePin[];
@@ -568,10 +686,17 @@ export function PinsSection({
   asWritten?: boolean;
   /** An XML tree (task 125): its pins' paths are XPath */
   xml?: boolean;
+  /** A Tree view on a list (task 131 fix 1): its pins are items of this type */
+  item?: string;
 }) {
   const { t } = useTranslation();
   if (pins.length === 0) {
-    return <div className={styles.empty}>{t('tools.bitsmixer.nodes.tree.pins.none')}</div>;
+    // The hint only where a row can be pinned: a tree or a list shown (task 131 fix 1)
+    return hasInput ? (
+      <div className={styles.empty} data-bm-pins-hint>
+        {t('tools.bitsmixer.nodes.tree.pins.none')}
+      </div>
+    ) : null;
   }
   return (
     <div className={styles.section} data-bm-pins={tree}>
@@ -585,6 +710,7 @@ export function PinsSection({
           anchorRef={anchors.get(p.id) ?? { current: null }}
           asWritten={asWritten}
           xml={xml}
+          item={item}
         />
       ))}
     </div>

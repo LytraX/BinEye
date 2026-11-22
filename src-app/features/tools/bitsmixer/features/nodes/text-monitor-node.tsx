@@ -59,6 +59,8 @@ import { categoryColor, headerTextColor, nodeTitle } from './node-look';
 import { MonitorIcon } from './monitor-icon';
 import { QUERY_OP, useRecordFacts } from './record-facts';
 import { addFromRecord, RecordChip, RecordInView } from './record-in-view';
+import { ScalarInView } from './scalar-value';
+import { isScalar } from '@/bitsmixer/utils/value-text';
 import styles from './bm-node.module.scss';
 
 /** The bar over the view, in CSS px */
@@ -117,6 +119,10 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
     return from.kind === 'op' && from.op === QUERY_OP ? 'query' : 'record';
   });
   const isRecord = sourceKind !== 'value';
+  // A number or a bool, or a list's item of one (task 131 fix 1): its value in one line, not the
+  // bytes of its internal form
+  const scalarBase = itemOf(sourceType) ?? sourceType;
+  const scalar = isScalar(scalarBase) ? scalarBase : null;
   const facts = useRecordFacts(
     isRecord && !noInput ? engineSource : null,
     isRecord,
@@ -182,7 +188,7 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
   // Every block is counted, in the background, a chunk at a time: a value of unknown size (a
   // stream) until its counts end
   const wanted = size !== null ? Math.ceil(size / BLOCK) : Number.MAX_SAFE_INTEGER;
-  const index = useLineIndex(node.id, active, wanted, size !== null, windows.epoch);
+  const index = useLineIndex(node.id, active && !scalar, wanted, size !== null, windows.epoch);
 
   const cw = charWidth();
   const gutter = gutterChars(index.total, extent);
@@ -394,7 +400,7 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
 
   // The bar's size and lines
   let sizeText = '';
-  if (isRecord) sizeText = '';
+  if (isRecord || scalar) sizeText = '';
   else if (source && !sourceCancelled && size !== null) sizeText = formatSize(size);
   else if (source && !sourceCancelled && extent > 0) {
     sizeText = t('tools.bitsmixer.nodes.hex.sizeSoFar', { size: formatSize(extent) });
@@ -410,7 +416,7 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
       size: size !== null ? formatSize(size) : '…',
     });
   }
-  const offsetsShown = active && index.before(anchor.block) === null && extent > 0;
+  const offsetsShown = active && !scalar && index.before(anchor.block) === null && extent > 0;
 
   let empty: string | null = null;
   if (!source) empty = t('tools.bitsmixer.nodes.text.noInput');
@@ -466,7 +472,7 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
           )}
           {isListValue && <ListStepper view={listView} />}
           {/* A record shows no text (task 124 fix 1), so the tools for bytes are hidden (task 125) */}
-          <span className={styles.monitorTools} hidden={isRecord}>
+          <span className={styles.monitorTools} hidden={isRecord || scalar !== null}>
             <span
               className={styles.monitorEncoding}
               title={sourceIsText ? t('tools.bitsmixer.nodes.text.textIsUtf8') : undefined}
@@ -542,6 +548,13 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
           <div className={styles.monitorEmpty} style={{ height: viewHeight }}>
             {empty}
           </div>
+        ) : scalar ? (
+          <ScalarInView
+            type={scalar}
+            bytes={windows.shownWindow(0)}
+            height={viewHeight}
+            loading={t('tools.bitsmixer.nodes.text.loading')}
+          />
         ) : isRecord ? (
           <RecordInView
             facts={facts}

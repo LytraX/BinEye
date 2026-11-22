@@ -251,6 +251,27 @@ describe('the sheets and their manifest', () => {
     expect(back.sheets[0].nodes.find(n => n.id === 'n9')).toMatchObject({ kindVersion: 1 });
   });
 
+  it('saves a pin on a list’s row as a record pin is: its index path, kindVersion 1 (task 131 fix 1)', () => {
+    const m = manifest();
+    const pins = [{ id: 'p1', name: 'item 8', path: '[8]', type: 'number' }];
+    m.sheets[0].nodes.push({
+      id: 'n9',
+      type: 'monitor',
+      monitorType: 'tree',
+      kindVersion: 1,
+      x: 0,
+      y: 0,
+      width: 400,
+      height: 300,
+      pins,
+    } as never);
+    const { sheets, activeSheet, sources } = fromManifest(m);
+    expect(sheets[0].nodes.find(n => n.id === 'n9')).toMatchObject({ kind: 'monitor.tree', pins });
+    const out = toManifest(m, sheets, activeSheet, sources);
+    expect(out.sheets[0].nodes.find(n => n.id === 'n9')).toMatchObject({ kindVersion: 1, pins });
+    expect(parseManifest(serializeManifest(out)).success).toBe(true);
+  });
+
   it('refuses a Tree monitor pin that isn’t one (task 120)', () => {
     const m = manifest();
     m.sheets[0].nodes.push({

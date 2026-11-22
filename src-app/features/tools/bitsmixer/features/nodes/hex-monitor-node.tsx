@@ -8,7 +8,8 @@
  * A view, not a field (the user's first use, 2026-11-19: a hex monitor was taken for an input):
  * a dark header with light text and an eye, no text field anywhere, the bytes on a darker ground.
  */
-import { isList } from '@shared/bitsmixer/list-types';
+import { isList, itemOf } from '@shared/bitsmixer/list-types';
+import { isScalar } from '@/bitsmixer/utils/value-text';
 import { ListStepper, useListView } from '@/bitsmixer/features/lists/list-stepper';
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -43,6 +44,7 @@ import { categoryColor, headerTextColor, nodeTitle } from './node-look';
 import { MonitorIcon } from './monitor-icon';
 import { QUERY_OP, useRecordFacts } from './record-facts';
 import { addFromRecord, RecordChip, RecordInView } from './record-in-view';
+import { ScalarInView } from './scalar-value';
 import styles from './bm-node.module.scss';
 
 /** The bar over the view, in CSS px */
@@ -84,6 +86,15 @@ function HexMonitorComponent(props: BmNodeProps<HexMonitorModel>) {
     return from.kind === 'op' && from.op === QUERY_OP ? 'query' : 'record';
   });
   const isRecord = sourceKind !== 'value';
+  // A number or a bool, or a list's item of one (task 131 fix 1): its value in one line, not the
+  // bytes of its internal form
+  const scalar = useSheetStore(s => {
+    const e = s.edges.find(x => x.to.node === node.id && x.to.port === MONITOR_IN);
+    if (!e) return null;
+    const type = outputTypeOf(s, e.from);
+    const base = itemOf(type) ?? type;
+    return isScalar(base) ? base : null;
+  });
   const facts = useRecordFacts(
     isRecord && !noInput ? engineSource : null,
     isRecord,
@@ -225,7 +236,7 @@ function HexMonitorComponent(props: BmNodeProps<HexMonitorModel>) {
 
   const digits = offsetDigits(bytes);
   let sizeText = '';
-  if (isRecord) sizeText = '';
+  if (isRecord || scalar) sizeText = '';
   else if (source && !sourceCancelled && windows.shownSize !== null)
     sizeText = formatSize(windows.shownSize);
   else if (source && !sourceCancelled && bytes > 0) {
@@ -272,7 +283,7 @@ function HexMonitorComponent(props: BmNodeProps<HexMonitorModel>) {
           )}
           {/* A record shows no bytes (task 124 fix 1), so the tools for bytes are hidden (task 125) */}
           {isListValue && <ListStepper view={listView} />}
-          <span className={styles.monitorTools} hidden={isRecord}>
+          <span className={styles.monitorTools} hidden={isRecord || scalar !== null}>
             <button
               ref={goToRef}
               type="button"
@@ -323,6 +334,13 @@ function HexMonitorComponent(props: BmNodeProps<HexMonitorModel>) {
           <div className={styles.monitorEmpty} style={{ height: viewHeight }}>
             {empty}
           </div>
+        ) : scalar ? (
+          <ScalarInView
+            type={scalar}
+            bytes={windows.shownWindow(0)}
+            height={viewHeight}
+            loading={t('tools.bitsmixer.nodes.hex.loading')}
+          />
         ) : isRecord ? (
           <RecordInView
             facts={facts}

@@ -76,6 +76,13 @@
   color: var(--joy-palette-text-tertiary);
 }
 
+// A wired number's or bool's value on an input row (task 131 fix 1), its kind quiet after it
+.inputScalar {
+  color: var(--joy-palette-text-secondary);
+  font-family: monospace;
+  margin-right: 4px;
+}
+
 // A parameter wired from a pin with no value: the pin's state, quiet (task 120 fix 2)
 .wiredState {
   position: relative;
@@ -200,6 +207,22 @@
   color: var(--joy-palette-text-tertiary);
   font-style: italic;
   white-space: nowrap;
+}
+
+// A number's kind beside its value (task 131 fix 1): `uint8`, `binary64`, quiet
+.scalarKind {
+  flex: none;
+  color: var(--joy-palette-text-tertiary);
+  font-family: monospace;
+  font-size: 0.7rem;
+  white-space: nowrap;
+}
+
+// A number or a bool in a Hex or Text view: one line in place of its bytes, upright (the empty
+// view's words are italic)
+.monitorEmpty.monitorScalar {
+  font-style: normal;
+  color: var(--joy-palette-text-secondary);
 }
 
 // Parse HTML's parse errors (task 129): a quiet note, its list on hover

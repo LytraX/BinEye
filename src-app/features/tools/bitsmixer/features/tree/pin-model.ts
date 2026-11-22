@@ -10,7 +10,7 @@
  * - several: a filter finds more than one, and the pin doesn't take the first;
  * - pending: the engine hasn't answered yet.
  */
-import { numberValueText, readNumber } from '@shared/bitsmixer/number-value';
+import { numberShown, numberValueShown } from '@/bitsmixer/utils/value-text';
 import {
   friendlyPath,
   isContainer,
@@ -34,6 +34,29 @@ export interface PinStatus {
   state: PinState;
   /** The engine's error, for its words */
   error?: { key: string; values: Record<string, string>; node?: string };
+  /** Words of the page's own, in place of an engine error's (a list pin's path that isn't an
+   * index) */
+  text?: string;
+}
+
+/**
+ * A pin on a list's row (task 131 fix 1): its path is the item's index in brackets, `[8]`; a
+ * negative one counts from the end (`[-1]`, the last), as Item at's index does. Its hidden op is
+ * Item at (`list.shape.item-at`), and its port gives the list's item type
+ */
+const LIST_INDEX = /^\s*\[\s*(-?\d{1,8})\s*\]\s*$/;
+
+/** A list pin's index, or null when the path isn't one */
+export function listIndexOf(path: string): number | null {
+  const m = LIST_INDEX.exec(path);
+  if (!m) return null;
+  const n = Number(m[1]);
+  return Number.isSafeInteger(n) ? n : null;
+}
+
+/** A list pin's path for the item at `index` */
+export function listIndexPath(index: number): string {
+  return `[${index}]`;
 }
 
 /** A pin's state from its hidden op's strip; `hasInput`: the monitor has a record wired in */
@@ -49,7 +72,8 @@ export function pinStatus(
   // An error of another node (the parse failed upstream) is no data
   if (e.node && e.node !== pinNode) return { state: 'noData', error: e };
   const name = e.key.slice(e.key.lastIndexOf('.') + 1);
-  if (name === 'notFound') return { state: 'notFound', error: e };
+  // A list pin's index past the list's end (Item at's error, task 131 fix 1): not in this data
+  if (name === 'notFound' || name === 'outOfRange') return { state: 'notFound', error: e };
   if (name === 'severalMatches') return { state: 'several', error: e };
   if (name === 'notRecord' || e.key.startsWith('engine.')) return { state: 'noData', error: e };
   if (name.startsWith('path')) return { state: 'syntax', error: e };
@@ -80,20 +104,18 @@ export function typeOfKind(kind: ItemKind): PinType {
 }
 
 /**
- * A number value's text (ENGINE.md, "The number value"): 4 bytes of head (kind, signed, width),
- * then the width's bytes, little-endian
+ * A number value's text (ENGINE.md, "The number value"), as every place shows one (task 131 fix 1,
+ * `utils/value-text.ts`): an integer's digits, a binary64 as Words writes it; null for a kind this
+ * BinEye doesn't know (2, the reserved decimal) or bytes that aren't one
  */
 export function numberText(b: Uint8Array): string | null {
-  // Through the one reader (task 131): a kind it doesn't know (2, the reserved decimal) is null
-  return numberValueText(b);
+  return numberValueShown(b);
 }
 
-/** The width a number value has, for its chip ("u8", "i32", "binary64") */
+/** A number value's kind, for its chip: `uint8`, `int32`, `binary64` (task 120 said `u8`, `i32`) */
 export function numberWidth(b: Uint8Array): string | null {
-  const n = readNumber(b);
-  if (!n || n.kind === 'unknownKind') return null;
-  if (n.kind === 'float') return 'binary64';
-  return `${n.signed ? 'i' : 'u'}${n.width}`;
+  const n = numberShown(b);
+  return n && 'kind' in n ? n.kind : null;
 }
 
 const utf8 = new TextDecoder();

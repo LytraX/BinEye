@@ -27,6 +27,11 @@ import { EncodingPicker } from '@/bitsmixer/features/encoding-picker/encoding-pi
 import { pinStatus } from '@/bitsmixer/features/tree/pin-model';
 import { NumberParamField } from './number-param-field';
 import { useWiredSource } from './use-wired-source';
+import { isList } from '@shared/bitsmixer/list-types';
+import { useListFacts } from '@/bitsmixer/features/lists/use-list';
+import { itemsWord } from '@/bitsmixer/features/lists/list-strip';
+import { isScalar } from '@/bitsmixer/utils/value-text';
+import { ScalarSummary } from './scalar-value';
 import styles from './bm-node.module.scss';
 
 interface ParamRowProps {
@@ -64,7 +69,7 @@ function WiredBytes({
   constraint?: OpParam['constraint'];
 }) {
   const { t } = useTranslation();
-  const { source, result } = useWiredSource(nodeId, port);
+  const { source, result, value } = useWiredSource(nodeId, port);
   if (source?.pin) {
     const status = pinStatus(result, true, source.resultId);
     if (status.state !== 'value') {
@@ -76,17 +81,61 @@ function WiredBytes({
       );
     }
   }
-  const ok = result && !result.error;
+  // The wired output's own bytes (task 131 fix 1: another output than the source's first too)
   return (
     <BytesField
-      hex={ok ? bytesToHex(result.head.subarray(0, STRIP_BYTES)) : ''}
+      hex={value ? bytesToHex(value.head.subarray(0, STRIP_BYTES)) : ''}
       form="hex"
       constraint={constraint?.len}
-      wired={{ size: ok ? (result.size ?? result.known) : null }}
+      wired={{ size: value ? (value.size ?? value.known) : null }}
       label={label}
       onChange={() => undefined}
       onFormChange={() => undefined}
     />
+  );
+}
+
+/**
+ * A number parameter wired from another node (Item at's index, task 131 fix 1): the wired value,
+ * read as a number ("8", its kind quiet), or a list's summary when a list of numbers is wired (the
+ * node runs per item), never the parameter's own stored number, which the wire replaces. A pin
+ * with no value shows its state, as a wired bytes parameter does.
+ */
+function WiredNumber({ nodeId, port }: { nodeId: string; port: string }) {
+  const { t } = useTranslation();
+  const { source, result, value } = useWiredSource(nodeId, port);
+  const wiredList = !!source && isList(source.type) && !!result && !result.error;
+  const list = useListFacts(
+    source?.resultId ?? '',
+    source && !source.first ? source.port : undefined,
+    wiredList
+  );
+  if (source?.pin) {
+    const status = pinStatus(result, true, source.resultId);
+    if (status.state !== 'value') {
+      return (
+        <span className={styles.wiredState} data-bm-wired-state={status.state}>
+          {t(`tools.bitsmixer.nodes.wired.pin.${status.state}`)}
+          <HoverHint hint={() => t('tools.bitsmixer.nodes.wired.pinHint')} />
+        </span>
+      );
+    }
+  }
+  if (wiredList) {
+    return list.state === 'value' ? (
+      <span className={styles.wiredState} data-bm-wired-list={list.facts.info.count}>
+        {t('tools.bitsmixer.list.summary', {
+          items: itemsWord(t, list.facts.info.item, list.facts.info.count),
+        })}
+      </span>
+    ) : null;
+  }
+  return (
+    <span className={styles.wiredState} data-bm-wired-number>
+      {value && source && isScalar(source.type) ? (
+        <ScalarSummary type={source.type} bytes={value.head} className={styles.inputScalar} />
+      ) : null}
+    </span>
   );
 }
 
@@ -241,7 +290,9 @@ const ParamRowComponent = forwardRef<HTMLDivElement, ParamRowProps>(function Par
       );
       break;
     case 'number':
-      control = (
+      control = wired ? (
+        <WiredNumber nodeId={nodeId} port={param.id} />
+      ) : (
         <NumberParamField
           nodeId={nodeId}
           param={param}

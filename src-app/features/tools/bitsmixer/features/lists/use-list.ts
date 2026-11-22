@@ -19,8 +19,9 @@ import {
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { useValueKey } from '@/bitsmixer/stores/engine-store';
 
-/** How many bytes of an item a preview reads (the strip's line, a Tree row) */
-export const ITEM_PREVIEW = 96;
+/** How many bytes of an item a preview reads (the strip's line, a Tree row): a number item whole,
+ * up to 1024 bits (task 131 fix 1) */
+export const ITEM_PREVIEW = 132;
 
 export interface ListItem {
   index: number;

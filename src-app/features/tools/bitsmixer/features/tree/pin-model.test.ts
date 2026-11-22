@@ -59,7 +59,9 @@ describe('the pins', () => {
     new DataView(f.buffer).setFloat64(4, 12.75, true);
     expect(numberText(f)).toBe('12.75');
     expect(numberWidth(f)).toBe('binary64');
-    expect(numberWidth(new Uint8Array([0, 1, 16, 0, 0, 0]))).toBe('i16');
+    // The kind as the strips name it (task 131 fix 1: 120's chip said `i16`)
+    expect(numberWidth(new Uint8Array([0, 1, 16, 0, 0, 0]))).toBe('int16');
+    expect(numberWidth(new Uint8Array([0, 0, 8, 0, 12]))).toBe('uint8');
   });
 
   it('show their value by type', () => {

@@ -131,6 +131,12 @@ export function flowOf(sheet: FlowSheet, nodeId: string, seen = new Set<string>(
   if (!node || seen.has(nodeId)) return fixed;
   seen.add(nodeId);
   for (const p of portsOf(node)) if (p.direction === 'out') fixed.outputs[p.id] = p.type;
+  // A Tree view on a list (task 131 fix 1): each pin is an item, of the list's item type
+  if (node.kind === 'monitor.tree') {
+    const e = sheet.edges.find(x => x.to.node === nodeId && x.to.port === MONITOR_IN);
+    const item = e ? itemOf(outputTypeOf(sheet, e.from, seen)) : null;
+    if (item) for (const p of node.pins) fixed.outputs[p.id] = item;
+  }
   if (node.kind !== 'op') {
     memo.set(nodeId, fixed);
     return fixed;
@@ -295,6 +301,11 @@ export function inputByKey(sheet: Pick<BmSheet, 'nodes'>, key: string): PortRef 
  */
 export interface WiredSource {
   resultId: string;
+  /** The output's port in the engine (a pin's hidden op's: `out`) */
+  port: string;
+  /** Whether that's the node's first output, whose strip result `results[resultId]` is; another
+   * output (Query's Values, its Count) is read by its own window (task 131 fix 1) */
+  first: boolean;
   type: string;
   pin: { tree: string; pin: string } | null;
 }
@@ -310,11 +321,20 @@ export function wiredSource(
   if (from?.kind === 'monitor.tree') {
     return {
       resultId: pinNodeId(from.id, edge.from.port),
+      port: 'out',
+      first: true,
       type,
       pin: { tree: from.id, pin: edge.from.port },
     };
   }
-  return { resultId: edge.from.node, type, pin: null };
+  const first = from?.kind === 'op' ? specOf(from.op)?.outputs[0]?.id : edge.from.port;
+  return {
+    resultId: edge.from.node,
+    port: edge.from.port,
+    first: first === undefined || first === edge.from.port,
+    type,
+    pin: null,
+  };
 }
 
 /** A pin's hidden op answered with a value (its strip, engine/runtime.ts) */

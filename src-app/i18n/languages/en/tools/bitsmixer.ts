@@ -66,11 +66,22 @@ export default {
     // A list's type (task 131): "list of texts"
     listOf: 'list of {{items}}',
     plural: {
-      bytes: 'bytes values',
+      bytes: 'bytes',
       text: 'texts',
       number: 'numbers',
       bool: 'bools',
     },
+  },
+  // A number or a bool shown as a value, never as its bytes (task 131 fix 1; UI.md, "Numbers
+  // and bools")
+  scalar: {
+    // A Hex or Text view's line in place of the bytes
+    numberLine: 'Number: {{value}}, {{kind}}',
+    numberOnly: 'Number: {{value}}',
+    boolLine: 'Bool: {{value}}',
+    numberWhy:
+      'A number isn’t bytes: what BitsMixer holds is its value, with its kind (an integer’s width and sign, or binary64), so the view shows that',
+    boolWhy: 'A bool isn’t bytes: the view shows its value',
   },
   // Lists (task 131; UI.md, "Lists")
   list: {
@@ -83,8 +94,9 @@ export default {
       number_other: '{{formatted}} numbers',
       bool_one: '{{formatted}} bool',
       bool_other: '{{formatted}} bools',
-      bytes_one: '{{formatted}} bytes value',
-      bytes_other: '{{formatted}} bytes values',
+      // A bytes item has no word of its own: "4 items (bytes)" (task 131 fix 1)
+      bytes_one: '{{formatted}} item (bytes)',
+      bytes_other: '{{formatted}} items (bytes)',
     },
     empty: 'no items',
     emptyItem: 'empty',
@@ -111,9 +123,10 @@ export default {
     stepperHint:
       'A list: one item at a time, its bytes exactly. Join puts them together in one value',
     noItems: 'The list has no items',
-    // The Tree view on a list
-    treeTitle: 'list of {{items}}',
-    treeRow: 'item {{n}}',
+    // The Tree view on a list: its bar says the summary; a row's path is its index (task 131 fix 1)
+    treeRow: '[{{n}}]',
+    // A pin on a list's row: its name (its path is the index, [8])
+    pinName: 'item {{n}}',
     treeHint: 'A list: an item a row. Pick one to see it in the Hex or Text view of its source',
   },
   nodes: {
@@ -437,6 +450,12 @@ export default {
         noData: 'No data: nothing is wired in, or the parse failed. Wires stay',
         pending: 'Reading…',
         pathHint: 'The pin’s JSONPath (RFC 9535): click to edit it',
+        // A pin on a list's row (task 131 fix 1): its path is the item's index
+        indexHint:
+          'The item’s index, from 0; a negative one counts from the end ([-1] is the last): click to edit it',
+        indexBad:
+          'Not an index: a list’s pin is the item’s index in brackets, [8], or [-1] for the last',
+        itemTypeHint: 'An item of the list: its type is the list’s items’',
         typeHint: 'What the port gives: change it here',
         types: {
           text: 'text',

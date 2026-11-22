@@ -11,7 +11,7 @@
  * - **The polish of the other monitors:** the stale layer (a new value keeps the old rows until
  *   it's read), the corner resize, the port on the bar.
  */
-import { isList } from '@shared/bitsmixer/list-types';
+import { isList, itemOf } from '@shared/bitsmixer/list-types';
 import { ListTree } from '@/bitsmixer/features/lists/list-tree';
 import { useListFacts } from '@/bitsmixer/features/lists/use-list';
 import { itemsWord } from '@/bitsmixer/features/lists/list-strip';
@@ -49,7 +49,14 @@ import { errorText, specOf } from '@/bitsmixer/engine/ops';
 import { engineEndOf } from '@/bitsmixer/engine/graph-glue';
 import { nodeAt, type TreeRow } from '@/bitsmixer/features/tree/tree-rows';
 import { keyChoice } from '@/bitsmixer/features/tree/pin-key';
-import { lastArrayStep, pinName, pinPaths, typeOfKind } from '@/bitsmixer/features/tree/pin-model';
+import {
+  lastArrayStep,
+  listIndexOf,
+  listIndexPath,
+  pinName,
+  pinPaths,
+  typeOfKind,
+} from '@/bitsmixer/features/tree/pin-model';
 import { PIN_DRAG } from '@/bitsmixer/features/tree/pin-drag';
 import { PinsSection } from '@/bitsmixer/features/tree/pins-section';
 import {
@@ -179,6 +186,10 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
   const active = endNode !== null && !noInput;
   // A list (task 131): an array of its items, read from its index (ListTree), not a record
   const isListValue = useSheetStore(s => (edge ? isList(outputTypeOf(s, edge.from)) : false));
+  // Its items' type: a pin on a list's row gives one item of it (task 131 fix 1)
+  const listItem = useSheetStore(s =>
+    edge ? (itemOf(outputTypeOf(s, edge.from)) ?? undefined) : undefined
+  );
   const listPort = useSheetStore(s => {
     if (!edge || !endNode) return undefined;
     const n = s.nodes.find(x => x.id === endNode);
@@ -646,6 +657,24 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
     setPinnedTick(n => n + 1);
   };
 
+  // A pin on a list's row (task 131 fix 1): the item at its index, named by it
+  const listPinned = useMemo(() => {
+    const at = new Set<number>();
+    for (const p of node.pins) {
+      const i = listIndexOf(p.path);
+      if (i !== null) at.add(i);
+    }
+    return at;
+  }, [node.pins]);
+  const onPinItem = (index: number) => {
+    if (!listItem) return;
+    useSheetStore.getState().addPin(node.id, {
+      name: t('tools.bitsmixer.list.pinName', { n: index }),
+      path: listIndexPath(index),
+      type: listItem as PinType,
+    });
+  };
+
   const trailer = record.trailer;
   // Parse YAML's Document: All (its root has no bytes of its own): every document is shown
   const rootItem = tree.root ? record.item(tree.root.item) : undefined;
@@ -689,7 +718,7 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
         <div ref={barRef} className={styles.monitorBar} style={{ height: BAR_HEIGHT }}>
           {listInfo && (
             <span className={styles.monitorAt} data-bm-tree-count>
-              {t('tools.bitsmixer.list.treeTitle', {
+              {t('tools.bitsmixer.list.summary', {
                 items: itemsWord(t, listInfo.item, listInfo.count),
               })}
             </span>
@@ -743,6 +772,8 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
             node={endNode}
             port={listPort}
             info={listInfo}
+            pinned={listPinned}
+            onPin={onPinItem}
             width={node.width - 2}
             height={viewHeight + FOOTER_HEIGHT}
           />
@@ -924,7 +955,8 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
         tree={node.id}
         pins={node.pins}
         xml={xml}
-        hasInput={!!trailer && empty === null}
+        hasInput={isListValue ? !!listInfo && empty === null : !!trailer && empty === null}
+        item={isListValue ? listItem : undefined}
         anchors={anchorRefs}
         asWritten={!!trailer && trailer.format !== FORMAT.json}
       />

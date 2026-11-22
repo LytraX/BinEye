@@ -22,7 +22,11 @@ import { ParamRow } from './param-row';
 import { ResultStrip } from './result-strip';
 import type { BmParam } from '@shared/bitsmixer/client/types';
 import { flowOf, missingInput, outputTypeOf } from '@/bitsmixer/stores/ports';
-import { itemOf, takesListWhole } from '@shared/bitsmixer/list-types';
+import { isList, itemOf, takesListWhole } from '@shared/bitsmixer/list-types';
+import { useListFacts } from '@/bitsmixer/features/lists/use-list';
+import { itemsWord } from '@/bitsmixer/features/lists/list-strip';
+import { isScalar } from '@/bitsmixer/utils/value-text';
+import { ScalarSummary } from './scalar-value';
 import { QueryField, countText } from '@/bitsmixer/features/query/query-field';
 import { QUERY_OP, useQueryCount } from '@/bitsmixer/features/query/use-query-count';
 import { themeColor } from '@shared/theme/theme';
@@ -83,11 +87,14 @@ function wiredParams(edges: ReturnType<typeof useSheetStore.getState>['edges'], 
 }
 
 /**
- * The size of what's wired into an input, from the wire's source result (a pin's is its hidden
- * op's: `useWiredSource`, task 120 fix 2)
+ * What's wired into an input, on its row after the port's type (from the wire's source: a pin's is
+ * its hidden op's, `useWiredSource`, task 120 fix 2): a record's format and items, a number's or a
+ * bool's value (task 131 fix 1), else the value's size. A list says its count in place of the
+ * type's words ("list · 12 numbers", `InputType`). Each reads the wired output itself: another
+ * output than the source's first (Query's Values, its Count) by its own window.
  */
 function InputSize({ nodeId, port }: { nodeId: string; port: string }) {
-  const { source, result } = useWiredSource(nodeId, port);
+  const { source, result, value } = useWiredSource(nodeId, port);
   // A record: its format and items, the sizes on hover (task 124 fix 1)
   const isRecord = source?.type === 'record';
   const isQuery = useSheetStore(s => {
@@ -104,11 +111,49 @@ function InputSize({ nodeId, port }: { nodeId: string; port: string }) {
       </>
     ) : null;
   }
+  if (!value) return null;
+  if (isScalar(source.type)) {
+    return value.head.length > 0 ? (
+      <>
+        <span className={styles.inputSize}>{' · '}</span>
+        <ScalarSummary type={source.type} bytes={value.head} className={styles.inputScalar} />
+      </>
+    ) : null;
+  }
   return (
     <span className={styles.inputSize}>
       {' · '}
-      {result.size !== null ? formatSize(result.size) : `≥ ${formatSize(result.known)}`}
+      {value.size !== null ? formatSize(value.size) : `≥ ${formatSize(value.known)}`}
     </span>
+  );
+}
+
+/**
+ * An input row's type: the port's words ("text", "list of numbers"), or, with a list wired in, its
+ * summary ("list · 12 numbers", task 131 fix 1: the count, never bytes) as the list's strip says
+ */
+function InputType({ nodeId, port, type }: { nodeId: string; port: string; type: string }) {
+  const { t } = useTranslation();
+  const { source, result } = useWiredSource(nodeId, port);
+  const wiredList = !!source && isList(source.type) && !!result && !result.error;
+  const list = useListFacts(
+    source?.resultId ?? '',
+    source && !source.first ? source.port : undefined,
+    wiredList
+  );
+  if (wiredList && list.state === 'value') {
+    const { info } = list.facts;
+    return (
+      <span data-bm-input-list={info.count}>
+        {t('tools.bitsmixer.list.summary', { items: itemsWord(t, info.item, info.count) })}
+      </span>
+    );
+  }
+  return (
+    <>
+      {typeWords(t as never, type)}
+      {!isList(type) && <InputSize nodeId={nodeId} port={port} />}
+    </>
   );
 }
 
@@ -125,12 +170,13 @@ function QueryExpression({
   value: BmParam | undefined;
   wired: boolean;
 }) {
-  const { result } = useWiredSource(nodeId, 'expression');
+  const { value: wiredValue } = useWiredSource(nodeId, 'expression');
   // Bypassed (task 122): Query doesn't run, so its field asks no count
   const active = useSheetStore(
     s => missingInput(s, nodeId) === null && !isBypassed(s.nodes, nodeId)
   );
-  const wiredText = wired ? (result && !result.error ? utf8.decode(result.head) : '') : null;
+  // The wired output's own text (task 131 fix 1: another output than the source's first too)
+  const wiredText = wired ? (wiredValue ? utf8.decode(wiredValue.head) : '') : null;
   return (
     <QueryField
       nodeId={nodeId}
@@ -444,12 +490,14 @@ function OpBody({
           >
             <span className={styles.inputLabel}>{opText(spec.id, `ports.${p.id}.label`)}</span>
             <span className={styles.inputType}>
-              {typeWords(
-                t as never,
-                types.ins.get(p.id) ??
+              <InputType
+                nodeId={node.id}
+                port={p.id}
+                type={
+                  types.ins.get(p.id) ??
                   (p.type === 'list' ? `list<${p.items?.[0] ?? 'bytes'}>` : p.type)
-              )}
-              <InputSize nodeId={node.id} port={p.id} />
+                }
+              />
             </span>
           </div>
         ))}

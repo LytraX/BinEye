@@ -79,18 +79,26 @@ export async function writeClipboard(text: string): Promise<void> {
 }
 
 /**
- * A text pin's own value (its port's text, the string read by its format), at most COPY_MAX; null
- * when it has none
+ * A pin's output, its own bytes (its port's value), at most COPY_MAX; null when it has none
  */
-export async function pinOutputText(pinNode: string): Promise<string | null | 'tooLarge'> {
+export async function pinOutputBytes(pinNode: string): Promise<Uint8Array | null | 'tooLarge'> {
   try {
     const client = await runtime.ensureClient();
     const w = await client.request(pinNode, undefined, 0, COPY_MAX + 1, { priority: 10 }).result;
     if (w.bytes.length > COPY_MAX || (w.size !== null && w.size > COPY_MAX)) return 'tooLarge';
-    return utf8.decode(w.bytes);
+    return w.bytes;
   } catch {
     return null;
   }
+}
+
+/**
+ * A text pin's own value (its port's text, the string read by its format), at most COPY_MAX; null
+ * when it has none
+ */
+export async function pinOutputText(pinNode: string): Promise<string | null | 'tooLarge'> {
+  const got = await pinOutputBytes(pinNode);
+  return got === null || got === 'tooLarge' ? got : utf8.decode(got);
 }
 
 /** The probe's answer: the item's bytes, or why there are none */

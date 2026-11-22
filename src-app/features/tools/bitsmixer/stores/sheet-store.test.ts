@@ -167,13 +167,18 @@ describe('the sheet store', () => {
     useSheetStore.getState().connect({ node: tree, port: pin }, { node: x, port: 'key' });
     useSheetStore.getState().connect({ node: f, port: 'out' }, { node: b, port: 'in' });
     const sheet = useSheetStore.getState();
+    // With the output's port in the engine, and whether it's the node's first (task 131 fix 1)
     expect(wiredSource(sheet, { node: x, port: 'key' })).toEqual({
       resultId: `${tree}~pin~${pin}`,
+      port: 'out',
+      first: true,
       type: 'text',
       pin: { tree, pin },
     });
     expect(wiredSource(sheet, { node: b, port: 'in' })).toEqual({
       resultId: f,
+      port: 'out',
+      first: true,
       type: 'bytes',
       pin: null,
     });

@@ -47,6 +47,10 @@ import {
 
 export { checkNodeId, pinNodeId };
 import { sourceValue } from '@/bitsmixer/stores/source-store';
+import { listIndexOf } from '@/bitsmixer/features/tree/pin-model';
+
+/** Item at: a Text view's item of a list (task 131), a pin on a list's row (task 131 fix 1) */
+export const ITEM_AT_OP = 'list.shape.item-at';
 
 /** The engine's graph of a sheet; `valueOf` gives a source's engine value (the source store's) */
 export function projectGraph(
@@ -98,6 +102,24 @@ export function projectGraph(
       if (!from) continue;
       done.add(t.id);
       more = true;
+      // A Tree view on a list (task 131 fix 1): a pin is an item, Item at with its index; a path
+      // that isn't an index has no hidden op (its row says so)
+      if (e && isList(outputTypeOf(sheet, e.from))) {
+        const spec = specOf(ITEM_AT_OP);
+        for (const pin of t.pins) {
+          const index = listIndexOf(pin.path);
+          if (index === null) continue;
+          const id = pinNodeId(t.id, pin.id);
+          nodes[id] = {
+            type: 'op',
+            op: ITEM_AT_OP,
+            ...(spec ? { opVersion: spec.version } : {}),
+            params: { index },
+          };
+          wires.push({ from, to: `${id}.in` });
+        }
+        continue;
+      }
       for (const pin of t.pins) {
         // A list pin (task 131): the array's items, `parse.path.list` with the item type
         const item = itemOf(pin.type);
@@ -198,10 +220,10 @@ export function projectGraph(
     const item = itemOf(type);
     if (item) {
       // A list (task 131): the view shows one item, a hidden Item at on the list, and indexes it
-      const spec = specOf('list.shape.item-at');
+      const spec = specOf(ITEM_AT_OP);
       nodes[textItemId(n.id)] = {
         type: 'op',
-        op: 'list.shape.item-at',
+        op: ITEM_AT_OP,
         ...(spec ? { opVersion: spec.version } : {}),
         params: { index: steps[n.id] ?? 0 },
       };
@@ -209,6 +231,9 @@ export function projectGraph(
       indexed = `${textItemId(n.id)}.out`;
       type = item;
     }
+    // A number or a bool is shown as its value, one line (task 131 fix 1): no lines to index, and
+    // the index (bytes in) would be refused, as it was for a number pin since task 120
+    if (type === 'number' || type === 'bool') continue;
     const text = type === 'text';
     const op = text ? 'text.lines.index' : 'bytes.lines.index';
     const spec = specOf(op);

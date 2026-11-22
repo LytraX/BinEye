@@ -8,7 +8,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
-import { LuCopy } from 'react-icons/lu';
+import { LuCopy, LuPin } from 'react-icons/lu';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import { LIST_ENTRY, itemRange, type ListInfo } from '@shared/bitsmixer/list-value';
 import { numberText } from '@/bitsmixer/features/tree/pin-model';
@@ -116,9 +116,15 @@ export function ListTree({
   info,
   width,
   height,
+  pinned,
+  onPin,
 }: {
   /** The Tree monitor */
   monitor: string;
+  /** The rows a pin points at, by their index (a negative one from the end) */
+  pinned?: ReadonlySet<number>;
+  /** Pins a row (task 131 fix 1): its item on a port of its own */
+  onPin?: (index: number) => void;
   /** The list's engine node and port (its first output when absent) */
   node: string;
   port: string | undefined;
@@ -192,10 +198,15 @@ export function ListTree({
         <div style={{ height: info.count * LIST_ROW_HEIGHT, position: 'relative' }}>
           {shown.map(i => {
             const row = rows.get(i);
+            const isPinned = !!pinned && (pinned.has(i) || pinned.has(i - info.count));
             return (
               <div
                 key={i}
-                className={cc([styles.row, selected === i && styles.selected])}
+                className={cc([
+                  styles.row,
+                  selected === i && styles.selected,
+                  isPinned && styles.pinned,
+                ])}
                 style={{ top: i * LIST_ROW_HEIGHT, height: LIST_ROW_HEIGHT }}
                 data-bm-list-row={i}
                 onClick={() => pick(i)}
@@ -206,6 +217,21 @@ export function ListTree({
                 <span className={cc([styles.value, info.item === 'bytes' && styles.hex])}>
                   {row ? itemPreview(t, info.item, row) : '…'}
                 </span>
+                {onPin && (
+                  <button
+                    type="button"
+                    className={styles.pin}
+                    aria-label="pin"
+                    data-bm-list-pin={i}
+                    onMouseDown={e => e.stopPropagation()}
+                    onClick={e => {
+                      e.stopPropagation();
+                      onPin(i);
+                    }}
+                  >
+                    <LuPin />
+                  </button>
+                )}
               </div>
             );
           })}
