@@ -20,7 +20,7 @@
 #   bm-fuzz-<op>      with BM_ENGINE_FUZZ: one libFuzzer + AddressSanitizer target per op, and
 #                     bm-fuzz-container for the document container's reader (and
 #                     bm-fuzz-jsonpath, bm-fuzz-repeat: JSONPath, a repeating node;
-#                     bm-fuzz-yaml, -toml, -json5, -xml, -xpath: the record's parsers)
+#                     bm-fuzz-yaml, -toml, -json5, -xml, -xpath, -html, -css: the record's parsers)
 # With BM_SANITIZE=thread (or address), the engine and its runner are built under that sanitizer.
 #
 # Generated code (the op table, from every op.json) goes to the build folder, never into git. The
@@ -159,7 +159,7 @@ set(BM_CORE_SOURCES
   core/cache.cpp core/chunk_sink.cpp core/container.cpp core/crc32.cpp core/errors.cpp core/evaluator.cpp core/executor.cpp
   core/graph.cpp core/hash.cpp core/params.cpp core/patch.cpp core/platform_posix.cpp
   core/platform_web.cpp core/platform_win.cpp core/rope.cpp core/run.cpp core/store.cpp
-  core/value_pool.cpp record/comments.cpp record/format.cpp record/json_index.cpp record/jsonpath.cpp record/query.cpp record/record.cpp record/scalar_text.cpp record/select.cpp
+  core/value_pool.cpp record/comments.cpp record/css_select.cpp record/format.cpp record/html_index.cpp record/html_text.cpp record/html_tokenizer.cpp record/json_index.cpp record/jsonpath.cpp record/query.cpp record/record.cpp record/scalar_text.cpp record/select.cpp
   record/toml_index.cpp record/xml_index.cpp record/xml_text.cpp record/xpath.cpp record/yaml_index.cpp text/encodings.cpp)
 
 # xxh3 inline per x86 instruction set (hash_isa.cpp says why)
@@ -195,6 +195,9 @@ add_library(bm_engine_core STATIC ${BM_CORE_SOURCES} ${BM_ISA_OBJECTS})
 if(EMSCRIPTEN)
   set_source_files_properties(record/xml_index.cpp record/xml_text.cpp record/xpath.cpp
     TARGET_DIRECTORY bm_engine_core PROPERTIES COMPILE_OPTIONS "-Oz")
+  # HTML and CSS selectors (task 129), for the same reason
+  set_source_files_properties(record/css_select.cpp record/html_index.cpp record/html_text.cpp
+    record/html_tokenizer.cpp TARGET_DIRECTORY bm_engine_core PROPERTIES COMPILE_OPTIONS "-Oz")
 endif()
 bm_settings(bm_engine_core)
 target_include_directories(bm_engine_core PUBLIC "${CMAKE_CURRENT_LIST_DIR}")
@@ -232,7 +235,7 @@ file(GENERATE OUTPUT "${CMAKE_BINARY_DIR}/bm_engine_ops_library.txt"
 
 add_executable(bm-engine-tests
   tests/concurrency_tests.cpp tests/container_tests.cpp tests/core_tests.cpp tests/graph_json.cpp tests/graph_tests.cpp
-  tests/jsonpath_tests.cpp tests/patch_tests.cpp tests/runner_main.cpp tests/session_tests.cpp tests/suite_tests.cpp tests/text_tests.cpp tests/vectors.cpp tests/xpath_tests.cpp)
+  tests/html_tests.cpp tests/jsonpath_tests.cpp tests/patch_tests.cpp tests/runner_main.cpp tests/session_tests.cpp tests/suite_tests.cpp tests/text_tests.cpp tests/vectors.cpp tests/xpath_tests.cpp)
 bm_settings(bm-engine-tests)
 target_link_libraries(bm-engine-tests PRIVATE bm_engine_session nlohmann_json::nlohmann_json OpenSSL::Crypto)
 if(NOT BM_STANDALONE)
@@ -326,6 +329,18 @@ if(BM_ENGINE_FUZZ)
     target_link_libraries(bm-fuzz-${t} PRIVATE bm_engine_core)
     if(t STREQUAL "xpath")
       target_compile_definitions(bm-fuzz-${t} PRIVATE BM_FUZZ_XPATH=1)
+    endif()
+    if(NOT MSVC)
+      target_link_options(bm-fuzz-${t} PRIVATE -fsanitize=fuzzer)
+    endif()
+  endforeach()
+  # Parse HTML and CSS selectors (tests/fuzz_html.cpp, task 129): a page; a selector and a page
+  foreach(t html css)
+    add_executable(bm-fuzz-${t} tests/fuzz_html.cpp)
+    bm_settings(bm-fuzz-${t})
+    target_link_libraries(bm-fuzz-${t} PRIVATE bm_engine_core)
+    if(t STREQUAL "css")
+      target_compile_definitions(bm-fuzz-${t} PRIVATE BM_FUZZ_CSS=1)
     endif()
     if(NOT MSVC)
       target_link_options(bm-fuzz-${t} PRIVATE -fsanitize=fuzzer)

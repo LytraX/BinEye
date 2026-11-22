@@ -2,6 +2,7 @@
 // What the Tree monitor's pins share (task 120; UI.md, "Pins"): a JSONPath that must find one item
 // of a record, and the record of an item's sub-tree. The pin ops (src-shared/ops/parse/path-*)
 // turn the item into their type.
+#include "css_select.h"
 #include "jsonpath.h"
 #include "record.h"
 #include "xpath.h"
@@ -57,5 +58,13 @@ XmlPick selectXml(const Reader& r, std::string_view path, bool first,
                   const xpath::EvalLimits& limits);
 // A pin's wrong kind on XML: what it found ("an element", "a number") and what it gives
 [[noreturn]] void xmlWrongKind(const XmlPick& p, const char* want);
+
+// ---- CSS selectors, on an HTML record (task 129)
+// -------------------------------------------------
+
+// The selector, checked; throws SelectError (its own errors, the position in characters). A `$`
+// first is JSONPath's root, which CSS can't write (the root is `/`, XPath's)
+std::shared_ptr<const css::SelectorList> checkCss(std::string_view text);
+SelectError selectError(const css::CssError& e, std::string_view text);
 
 } // namespace bm::record

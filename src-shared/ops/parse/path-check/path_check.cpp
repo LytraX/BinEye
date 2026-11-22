@@ -22,6 +22,11 @@ public:
     void run(OpContext& ctx) override {
         auto p = spec::readParams(ctx.params);
         try {
+            // A Query's CSS selector on an HTML tree (task 129)
+            if (p.language == spec::Language::css) {
+                record::checkCss(p.path);
+                return;
+            }
             // On an XML tree a pin's path is an XPath (task 125)
             if (p.language == spec::Language::xpath) {
                 record::checkXPath(p.path);

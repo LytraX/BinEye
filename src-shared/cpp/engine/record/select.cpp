@@ -140,9 +140,11 @@ void writeSubRecord(const Reader& r, const Item& rootItem, ChunkSink& out) {
     Item top = root.container() ? w.close(root, 1) : root;
     // The new root has no name: its bytes are the value alone. An XML node keeps its own (an
     // element's, a PI's target: they're the node's)
-    if (r.format() != kFormatXml || top.kind == Kind::Attribute) top.keyDelta = top.keyLength = 0;
+    if (!markupFormat(r.format()) || top.kind == Kind::Attribute) top.keyDelta = top.keyLength = 0;
     top.flags = static_cast<uint8_t>(top.flags & ~(kDupShadowed | kKeyEscapes | kKeyLoneSurrogate));
-    top.style = static_cast<uint16_t>(top.style & ~(style::kKeyMask | style::kComplexKey));
+    // A name's style bits (HTML's mean other things: a comment's markers, task 129)
+    if (r.format() != kFormatHtml)
+        top.style = static_cast<uint16_t>(top.style & ~(style::kKeyMask | style::kComplexKey));
     w.write(top);
     Trailer t;
     t.itemCount = w.written;
@@ -150,7 +152,8 @@ void writeSubRecord(const Reader& r, const Item& rootItem, ChunkSink& out) {
     t.itemsOffset = length;
     t.maxDepth = root.container() ? w.deepest : 0;
     t.flags = (w.dup ? kTrailerDup : 0) | (w.aliases ? kTrailerAliases : 0) |
-              (r.trailer().flags & (kTrailerUtf16LE | kTrailerUtf16BE));
+              (r.trailer().flags &
+               (kTrailerUtf16LE | kTrailerUtf16BE | kTrailerQuirks | kTrailerLimitedQuirks));
     t.format = r.trailer().format;
     // JSON5's strings are read by their style, comments by theirs (task 127)
     t.dialect = r.trailer().dialect;
@@ -226,6 +229,31 @@ void xmlWrongKind(const XmlPick& p, const char* want) {
     std::string k = p.kind;
     bool vowel = !k.empty() && std::string("aeiou").find(k[0]) != std::string::npos;
     throw SelectError{"xpathWrongKind", {{"found", (vowel ? "an " : "a ") + k}, {"want", want}}};
+}
+
+// ---- CSS selectors (task 129) ---------------------------------------------------------------
+
+SelectError selectError(const css::CssError& e, std::string_view text) {
+    SelectError s;
+    s.name = e.name;
+    if (e.name != "cssTooMany" && e.name != "cssMaxResults") {
+        s.values.push_back({"position", std::to_string(xpath::charPosition(text, e.pos))});
+    }
+    for (auto& v : e.values) s.values.push_back(v);
+    return s;
+}
+
+std::shared_ptr<const css::SelectorList> checkCss(std::string_view text) {
+    size_t f = firstChar(text);
+    if (f < text.size() && text[f] == '$') {
+        throw SelectError{"xpathJsonPathRoot",
+                          {{"position", std::to_string(xpath::charPosition(text, f))}}};
+    }
+    try {
+        return css::parse(text);
+    } catch (const css::CssError& e) {
+        throw selectError(e, text);
+    }
 }
 
 } // namespace bm::record

@@ -33,6 +33,17 @@ const std::map<std::string, bm::ErrorId>& errorIds() {
         {"xpathNotNodeSet", spec::errors::xpathNotNodeSet},
         {"xpathUnboundPrefix", spec::errors::xpathUnboundPrefix},
         {"xpathTooMany", spec::errors::xpathTooMany},
+        {"cssExpected", spec::errors::cssExpected},
+        {"cssUnknownPseudo", spec::errors::cssUnknownPseudo},
+        {"cssStatePseudo", spec::errors::cssStatePseudo},
+        {"cssPseudoElement", spec::errors::cssPseudoElement},
+        {"cssNamespace", spec::errors::cssNamespace},
+        {"cssUnclosedString", spec::errors::cssUnclosedString},
+        {"cssUnclosedComment", spec::errors::cssUnclosedComment},
+        {"cssBadEscape", spec::errors::cssBadEscape},
+        {"cssBadNth", spec::errors::cssBadNth},
+        {"cssTooDeep", spec::errors::cssTooDeep},
+        {"cssTooMany", spec::errors::cssTooMany},
     };
     return ids;
 }
@@ -41,7 +52,8 @@ const std::map<std::string, bm::ErrorId>& errorIds() {
     std::vector<bm::ErrorValue> values;
     for (auto& [k, v] : e.values) values.push_back({k, v});
     auto it = errorIds().find(e.name);
-    if (e.name == "pathTooMany" || e.name == "xpathTooMany" || it == errorIds().end()) {
+    if (e.name == "pathTooMany" || e.name == "xpathTooMany" || e.name == "cssTooMany" ||
+        it == errorIds().end()) {
         throw bm::LimitError(it != errorIds().end() ? it->second : errorIds().begin()->second, std::move(values));
     }
     throw bm::InputError(it->second, std::move(values));

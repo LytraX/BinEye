@@ -6,7 +6,8 @@
 // A whole op run in steps (WholeOp::step): the evaluation stops anywhere in a long selector, so a
 // filter over a million items never holds the web worker's one thread for long, and a newer
 // expression (live typing) cancels the older run between steps. The language follows the record's
-// format: XPath 1.0 on XML (task 125), JSONPath (RFC 9535) on the others.
+// format: XPath 1.0 on XML (task 125); CSS selectors on HTML, or XPath when the expression starts
+// with `/`, `(` or a function call (task 129); JSONPath (RFC 9535) on the others.
 #include "bm_ops_gen.h"
 #include "core/op.h"
 #include "record/query.h"
@@ -52,8 +53,9 @@ public:
             while (steps) {
                 ctx.checkCancel();
                 uint64_t take = std::min<uint64_t>(steps, 1u << 16);
-                bool done = xml_ ? xml_->step(take, ctx.out(spec::outputs::out))
-                                 : run_->step(take, ctx.out(spec::outputs::out));
+                bool done = css_   ? css_->step(take, ctx.out(spec::outputs::out))
+                            : xml_ ? xml_->step(take, ctx.out(spec::outputs::out))
+                                   : run_->step(take, ctx.out(spec::outputs::out));
                 if (done) {
                     finish(ctx);
                     return true;
@@ -73,6 +75,11 @@ public:
                 throw LimitError(spec::errors::limitMatches, {{"limit", std::to_string(limit_)}});
             }
             rethrow(record::selectError(e, expression_));
+        } catch (const css::CssError& e) {
+            if (e.name == "cssMaxResults") {
+                throw LimitError(spec::errors::limitMatches, {{"limit", std::to_string(limit_)}});
+            }
+            rethrow(record::selectError(e, expression_));
         }
     }
 
@@ -85,9 +92,21 @@ private:
         // No expression (the default, task 125 fix 1): the format's root, `/` on XML, `$` on the
         // others, so a new Query works on whatever tree is wired in
         expression_ = p.expression;
-        if (expression_.empty()) expression_ = reader_->format() == record::kFormatXml ? "/" : "$";
+        bool markup = record::markupFormat(reader_->format());
+        if (expression_.empty()) expression_ = markup ? "/" : "$";
+        // HTML (task 129): CSS selectors, or XPath when the expression starts with `/`, `(` or a
+        // function call (no CSS selector does)
+        if (reader_->format() == record::kFormatHtml && !css::isXPath(expression_)) {
+            auto c = record::checkCss(expression_);
+            css::EvalLimits cl;
+            cl.maxMatches = limit_;
+            cl.check = cancelCheck;
+            cl.checkArg = &ctx;
+            css_ = std::make_unique<record::CssQueryRun>(*reader_, std::move(c), cl);
+            return;
+        }
         // The expression's own errors first, with their position (the same parser as the pins')
-        if (reader_->format() == record::kFormatXml) {
+        if (markup) {
             auto x = record::checkXPath(expression_);
             xpath::EvalLimits xl;
             xl.check = cancelCheck;
@@ -105,13 +124,16 @@ private:
 
     void finish(OpContext& ctx) {
         // The count, as a number value (ENGINE.md, "The number value"): an integer
-        auto n = record::numberValue(std::to_string(xml_ ? xml_->matches() : run_->matches()));
+        auto n = record::numberValue(std::to_string(css_   ? css_->matches()
+                                                    : xml_ ? xml_->matches()
+                                                           : run_->matches()));
         ctx.out(spec::outputs::count).write(n.value.data(), n.value.size());
     }
 
     std::unique_ptr<record::Reader> reader_;
     std::unique_ptr<record::QueryRun> run_;
     std::unique_ptr<record::XPathQueryRun> xml_;
+    std::unique_ptr<record::CssQueryRun> css_;
     std::string expression_;
     uint64_t limit_ = 0;
 };

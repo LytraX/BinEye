@@ -61,6 +61,6 @@
     "xpathWrongKind": "The XPath finds {{found}}; this pin gives {{want}}. Change its type with its chip",
     "notANumber": "The XPath gives `{{text}}`, which isn't a number (number() is NaN)",
     "pathXPathRoot": "`/` at {{position}} is XPath’s root; JSONPath’s is `$` (this tree is JSON, YAML or TOML)",
-    "xpathJsonPathRoot": "`$` at {{position}} is JSONPath’s root; XPath’s is `/` (this tree is XML)"
+    "xpathJsonPathRoot": "`$` at {{position}} is JSONPath’s root; XPath’s is `/` (this tree is XML or HTML)"
   }
 }

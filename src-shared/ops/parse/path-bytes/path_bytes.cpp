@@ -47,7 +47,7 @@ public:
         record::Reader r(in.rope());
         try {
             // XML (task 125): the node's own bytes
-            if (r.valid() && r.format() == record::kFormatXml) {
+            if (r.valid() && record::markupFormat(r.format())) {
                 record::XmlPick pk = pickedXml(ctx, r);
                 if (!pk.node || !pk.declared) record::xmlWrongKind(pk, "bytes (a node)");
                 ctx.out(spec::outputs::out)

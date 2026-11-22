@@ -50,7 +50,7 @@ public:
         record::Reader r(ctx.input(spec::inputs::in).rope());
         try {
             // XML (task 125): the string-value of the node, or string() of the value
-            if (r.valid() && r.format() == record::kFormatXml) {
+            if (r.valid() && record::markupFormat(r.format())) {
                 std::string s = pickedXml(ctx, r).text;
                 ctx.out(spec::outputs::out)
                     .write(reinterpret_cast<const uint8_t*>(s.data()), s.size());

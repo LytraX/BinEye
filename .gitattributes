@@ -17,3 +17,5 @@ src-shared/toml/toml-test/** -text
 src-shared/xml/xmlconf/** -text
 # json5-tests (task 127), byte for byte as downloaded (some hold CRLF or CR on purpose)
 src-shared/json5/json5-tests/** -text
+# HTML's suites and data (task 129), byte for byte as downloaded (some hold CR and NUL on purpose)
+src-shared/html/** -text

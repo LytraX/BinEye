@@ -1,0 +1,471 @@
+{
+  "source": "made (task 129): Parse HTML's record through the ops that read records, on a small page whose table has no <tbody> and no end tags for its rows and cells. Pins by XPath (an attribute, a key match, number(), a bool from a string, the bytes of a cell under the implied tbody, a record pin of the tbody queried with CSS); Query with CSS selectors (:nth-child, :has(), a state pseudo-class refused) and with XPath (//a/@href, count()); the root for no expression; Format JSON refused on HTML; a selector checked as CSS. Expected texts by hand, worked out from the HTML Standard's steps",
+  "graph": {
+    "nodes": {
+      "page": {
+        "type": "input",
+        "value": {
+          "text": "<!doctype html><html><head><title>Prices</title></head><body><nav><a href=\"https://example.com/\" id=\"home\">Home</a><a href=\"/about\">About</a></nav><table id=\"t\"><tr><th>Item<th>Price<tr><td>Tea<td class=price>3<tr><td>Cake<td class=price>4<tr><td>Jam<td class=price>5</table><p>Total: <b>12</b><p>Open: true</body></html>"
+        }
+      },
+      "parse": {
+        "type": "op",
+        "op": "parse.html.parse",
+        "opVersion": 1
+      },
+      "href": {
+        "type": "op",
+        "op": "parse.path.text",
+        "opVersion": 3,
+        "params": {
+          "path": "/html/body/nav/a[2]/@href"
+        }
+      },
+      "byId": {
+        "type": "op",
+        "op": "parse.path.text",
+        "opVersion": 3,
+        "params": {
+          "path": "//a[@id='home']"
+        }
+      },
+      "total": {
+        "type": "op",
+        "op": "parse.path.number",
+        "opVersion": 4,
+        "params": {
+          "path": "//p/b"
+        }
+      },
+      "open": {
+        "type": "op",
+        "op": "parse.path.bool",
+        "opVersion": 3,
+        "params": {
+          "path": "substring-after(//p[2], ': ')"
+        }
+      },
+      "tbody": {
+        "type": "op",
+        "op": "parse.path.bytes",
+        "opVersion": 3,
+        "params": {
+          "path": "/html/body/table/tbody/tr[2]/td[1]"
+        }
+      },
+      "rows": {
+        "type": "op",
+        "op": "parse.path.record",
+        "opVersion": 3,
+        "params": {
+          "path": "//tbody"
+        }
+      },
+      "rowQuery": {
+        "type": "op",
+        "op": "parse.record.query",
+        "opVersion": 4,
+        "params": {
+          "expression": "tr:nth-child(odd) > td.price"
+        }
+      },
+      "rowFirst": {
+        "type": "op",
+        "op": "parse.path.text",
+        "opVersion": 3,
+        "params": {
+          "path": "/*[1]"
+        }
+      },
+      "prices": {
+        "type": "op",
+        "op": "parse.record.query",
+        "opVersion": 4,
+        "params": {
+          "expression": "table tr:nth-child(2n) td:last-child"
+        }
+      },
+      "pricesFirst": {
+        "type": "op",
+        "op": "parse.path.text",
+        "opVersion": 3,
+        "params": {
+          "path": "/*[2]"
+        }
+      },
+      "hrefs": {
+        "type": "op",
+        "op": "parse.record.query",
+        "opVersion": 4,
+        "params": {
+          "expression": "//a/@href"
+        }
+      },
+      "hrefFirst": {
+        "type": "op",
+        "op": "parse.path.text",
+        "opVersion": 3,
+        "params": {
+          "path": "."
+        }
+      },
+      "count": {
+        "type": "op",
+        "op": "parse.record.query",
+        "opVersion": 4,
+        "params": {
+          "expression": "count(//td)"
+        }
+      },
+      "countText": {
+        "type": "op",
+        "op": "parse.path.text",
+        "opVersion": 3,
+        "params": {
+          "path": "."
+        }
+      },
+      "hasB": {
+        "type": "op",
+        "op": "parse.record.query",
+        "opVersion": 4,
+        "params": {
+          "expression": "p:has(> b)"
+        }
+      },
+      "root": {
+        "type": "op",
+        "op": "parse.record.query",
+        "opVersion": 4
+      },
+      "hover": {
+        "type": "op",
+        "op": "parse.record.query",
+        "opVersion": 4,
+        "params": {
+          "expression": "a:hover"
+        }
+      },
+      "json": {
+        "type": "op",
+        "op": "parse.json.format",
+        "opVersion": 5
+      },
+      "check": {
+        "type": "op",
+        "op": "parse.path.check",
+        "opVersion": 3,
+        "params": {
+          "path": "td::before",
+          "language": "css"
+        }
+      },
+      "checkOk": {
+        "type": "op",
+        "op": "parse.path.check",
+        "opVersion": 3,
+        "params": {
+          "path": "td.price, th",
+          "language": "css"
+        }
+      },
+      "hrefOne": {
+        "type": "op",
+        "op": "parse.record.query",
+        "opVersion": 4,
+        "params": {
+          "expression": "string((//a)[1]/@href)"
+        }
+      }
+    },
+    "wires": [
+      {
+        "from": "page.out",
+        "to": "parse.in"
+      },
+      {
+        "from": "parse.out",
+        "to": "href.in"
+      },
+      {
+        "from": "parse.out",
+        "to": "byId.in"
+      },
+      {
+        "from": "parse.out",
+        "to": "total.in"
+      },
+      {
+        "from": "parse.out",
+        "to": "open.in"
+      },
+      {
+        "from": "parse.out",
+        "to": "tbody.in"
+      },
+      {
+        "from": "parse.out",
+        "to": "rows.in"
+      },
+      {
+        "from": "parse.out",
+        "to": "prices.in"
+      },
+      {
+        "from": "parse.out",
+        "to": "hrefs.in"
+      },
+      {
+        "from": "parse.out",
+        "to": "count.in"
+      },
+      {
+        "from": "parse.out",
+        "to": "hasB.in"
+      },
+      {
+        "from": "parse.out",
+        "to": "root.in"
+      },
+      {
+        "from": "parse.out",
+        "to": "hover.in"
+      },
+      {
+        "from": "parse.out",
+        "to": "json.in"
+      },
+      {
+        "from": "rows.out",
+        "to": "rowQuery.in"
+      },
+      {
+        "from": "rowQuery.out",
+        "to": "rowFirst.in"
+      },
+      {
+        "from": "prices.out",
+        "to": "pricesFirst.in"
+      },
+      {
+        "from": "count.out",
+        "to": "countText.in"
+      },
+      {
+        "from": "parse.out",
+        "to": "hrefOne.in"
+      },
+      {
+        "from": "hrefOne.out",
+        "to": "hrefFirst.in"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "name": "A text pin on an attribute by its XPath path",
+      "request": {
+        "node": "href"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "/about"
+        }
+      }
+    },
+    {
+      "name": "A text pin by a key match",
+      "request": {
+        "node": "byId"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "Home"
+        }
+      }
+    },
+    {
+      "name": "A number pin: number() of the <b>",
+      "request": {
+        "node": "total"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "000008000c"
+        }
+      }
+    },
+    {
+      "name": "A bool pin: an XPath string true",
+      "request": {
+        "node": "open"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "A bytes pin through the implied tbody: the cell's own bytes",
+      "request": {
+        "node": "tbody"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "<td>Tea"
+        }
+      }
+    },
+    {
+      "name": "A record pin of the implied tbody, queried with CSS: the odd rows' price cells (the header row has none); the first",
+      "request": {
+        "node": "rowFirst"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "4"
+        }
+      }
+    },
+    {
+      "name": "Query with CSS: the even rows' last cells, the second",
+      "request": {
+        "node": "pricesFirst"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "5"
+        }
+      }
+    },
+    {
+      "name": "Its count",
+      "request": {
+        "node": "prices",
+        "port": "count"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "0000080002"
+        }
+      }
+    },
+    {
+      "name": "Query with XPath on HTML: //a/@href, two matches",
+      "request": {
+        "node": "hrefs",
+        "port": "count"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "0000080002"
+        }
+      }
+    },
+    {
+      "name": "Query with XPath on HTML: a string, a tree of one item",
+      "request": {
+        "node": "hrefFirst"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "https://example.com/"
+        }
+      }
+    },
+    {
+      "name": "An XPath number on HTML: a tree of one item",
+      "request": {
+        "node": "countText"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "6"
+        }
+      }
+    },
+    {
+      "name": ":has(): one paragraph",
+      "request": {
+        "node": "hasB",
+        "port": "count"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "0000080001"
+        }
+      }
+    },
+    {
+      "name": "No expression: the root, one match",
+      "request": {
+        "node": "root",
+        "port": "count"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "0000080001"
+        }
+      }
+    },
+    {
+      "name": "A state pseudo-class refused with its reason",
+      "request": {
+        "node": "hover"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "parse.record.query.errors.cssStatePseudo",
+        "errorNode": "hover"
+      }
+    },
+    {
+      "name": "Format JSON refuses an HTML tree",
+      "request": {
+        "node": "json"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "parse.json.format.errors.htmlTree",
+        "errorNode": "json"
+      }
+    },
+    {
+      "name": "A selector checked as CSS: a pseudo-element refused",
+      "request": {
+        "node": "check"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "parse.path.check.errors.cssPseudoElement",
+        "errorNode": "check"
+      }
+    },
+    {
+      "name": "A good selector checks clean",
+      "request": {
+        "node": "checkOk"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": ""
+        }
+      }
+    }
+  ]
+}

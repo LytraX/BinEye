@@ -56,7 +56,8 @@ bool QueryRun::step(uint64_t steps, ChunkSink& out) {
     encodeItem(root, buf);
     out.write(buf, kItemSize);
     Trailer nt = t;
-    nt.comments = 0; // the table isn't shared (task 127)
+    nt.comments = 0;   // the table isn't shared (task 127)
+    nt.htmlErrors = 0; // nor HTML's parse errors (task 129)
     nt.itemCount = t.itemCount + matches_ + 1;
     nt.root = t.itemCount + matches_;
     nt.maxDepth = std::min<uint32_t>(t.maxDepth + 1, kMaxWalkDepth);
@@ -129,12 +130,13 @@ void XPathQueryRun::writeValue(ChunkSink& out) {
     encodeItem(it, buf);
     out.write(buf, kItemSize);
     Trailer nt;
-    nt.format = kFormatXml;
+    nt.format = t.format; // XML or HTML (task 129)
     nt.itemCount = 1;
     nt.root = 0;
     nt.itemsOffset = t.itemsOffset + enc.size();
     nt.maxDepth = 1;
-    nt.flags = t.flags & (kTrailerUtf16LE | kTrailerUtf16BE);
+    nt.flags =
+        t.flags & (kTrailerUtf16LE | kTrailerUtf16BE | kTrailerQuirks | kTrailerLimitedQuirks);
     uint8_t tr[kTrailerSize];
     encodeTrailer(nt, tr);
     out.write(tr, sizeof tr);
@@ -188,7 +190,64 @@ bool XPathQueryRun::step(uint64_t steps, ChunkSink& out) {
     encodeItem(root, buf);
     out.write(buf, kItemSize);
     Trailer nt = t;
-    nt.comments = 0; // the table isn't shared (task 127)
+    nt.comments = 0;   // the table isn't shared (task 127)
+    nt.htmlErrors = 0; // nor HTML's parse errors (task 129)
+    nt.itemCount = t.itemCount + matches_ + 1;
+    nt.root = t.itemCount + matches_;
+    nt.maxDepth = std::min<uint32_t>(t.maxDepth + 1, kMaxWalkDepth);
+    uint8_t tr[kTrailerSize];
+    encodeTrailer(nt, tr);
+    out.write(tr, sizeof tr);
+    return true;
+}
+
+// ---- CSS selectors (task 129) ----------------------------------------------------------------
+
+CssQueryRun::CssQueryRun(const Reader& r, std::shared_ptr<const css::SelectorList> s,
+                         const css::EvalLimits& limits)
+    : r_(r), eval_(std::move(s), r, limits) {}
+
+CssQueryRun::~CssQueryRun() = default;
+
+bool CssQueryRun::step(uint64_t steps, ChunkSink& out) {
+    if (!evaluated_) {
+        uint64_t before = eval_.steps();
+        if (!eval_.step(steps)) return false;
+        evaluated_ = true;
+        matches_ = eval_.matches().size();
+        if (r_.trailer().itemCount + matches_ + 1 > UINT32_MAX)
+            throw css::CssError{"cssTooMany", 0, {}};
+        uint64_t used = eval_.steps() - before;
+        steps = used >= steps ? 0 : steps - used;
+        out.appendShared(r_.rope().slice(0, r_.itemsEnd()));
+        if (steps == 0) return false;
+    }
+    uint8_t buf[kItemSize * 256];
+    const auto& items = eval_.matches();
+    while (written_ < matches_) {
+        if (steps == 0) return false;
+        size_t n = static_cast<size_t>(std::min<uint64_t>({matches_ - written_, 256, steps}));
+        for (size_t k = 0; k < n; ++k) {
+            Item it = r_.rawItem(items[static_cast<size_t>(written_ + k)]);
+            encodeItem(it, buf + k * kItemSize);
+        }
+        out.write(buf, n * kItemSize);
+        written_ += n;
+        steps -= n;
+    }
+    const Trailer& t = r_.trailer();
+    Item root;
+    root.kind = Kind::Array;
+    root.flags = kSynthetic;
+    root.count = static_cast<uint32_t>(matches_);
+    root.first = matches_ ? static_cast<uint32_t>(t.itemCount) : 0;
+    encodeItem(root, buf);
+    out.write(buf, kItemSize);
+    Trailer nt = t;
+    nt.comments = 0;
+    nt.htmlErrors = 0;
+    nt.declared.clear();
+    nt.declaredLength = 0;
     nt.itemCount = t.itemCount + matches_ + 1;
     nt.root = t.itemCount + matches_;
     nt.maxDepth = std::min<uint32_t>(t.maxDepth + 1, kMaxWalkDepth);

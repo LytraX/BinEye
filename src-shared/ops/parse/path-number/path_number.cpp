@@ -52,7 +52,7 @@ public:
         try {
             // XML (task 125): number() of the node or the value; NaN is refused, as JSON's
             // numbers can't be one
-            if (r.valid() && r.format() == record::kFormatXml) {
+            if (r.valid() && record::markupFormat(r.format())) {
                 record::XmlPick pk = pickedXml(ctx, r);
                 if (std::isnan(pk.number)) {
                     throw record::SelectError{"notANumber", {{"text", pk.text.substr(0, 64)}}};

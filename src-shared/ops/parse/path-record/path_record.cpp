@@ -32,7 +32,7 @@ public:
             auto p = spec::readParams(ctx.params);
             if (!r.valid()) throw record::SelectError{"notRecord", {}};
             // XML (task 125): an element's subtree
-            if (r.format() == record::kFormatXml) {
+            if (record::markupFormat(r.format())) {
                 xpath::EvalLimits xl;
                 xl.check = cancelCheck;
                 xl.checkArg = &ctx;

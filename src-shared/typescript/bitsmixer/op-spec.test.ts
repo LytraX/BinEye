@@ -86,6 +86,7 @@ describe('BitsMixer ops', () => {
       'parse.yaml.parse': 'several ports, no passThrough',
       'parse.toml.parse': 'several ports, no passThrough',
       'parse.xml.parse': 'several ports, no passThrough',
+      'parse.html.parse': 'several ports, no passThrough',
       'parse.json.format': 'record in, text out',
       'parse.path.bool': 'record in, bool out',
       'parse.path.bytes': 'record in, bytes out',

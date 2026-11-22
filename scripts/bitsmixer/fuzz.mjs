@@ -19,7 +19,8 @@
 // (tests/fuzz_container.cpp): it runs with every op, and alone when its own harness changed. So
 // do `jsonpath` (tests/fuzz_jsonpath.cpp), `repeat` (tests/fuzz_repeat.cpp, task 123), and
 // `yaml` and `toml` (tests/fuzz_structured.cpp, task 124: with the record's library too), and
-// `xml` and `xpath` (tests/fuzz_xml.cpp, task 125).
+// `xml` and `xpath` (tests/fuzz_xml.cpp, task 125), and `html` and `css` (tests/fuzz_html.cpp,
+// task 129).
 // --plan prints the choice without running anything (and with --github-output writes mode=,
 // ops= and seconds= for the workflow, which then skips the build when the mode is none).
 //
@@ -35,6 +36,8 @@ import os from 'node:os';
 import path from 'node:path';
 import {
   CONTAINER_TARGET,
+  CSS_TARGET,
+  HTML_TARGET,
   JSON5_TARGET,
   JSONPATH_TARGET,
   REPEAT_TARGET,
@@ -67,6 +70,8 @@ function plan() {
     id === JSON5_TARGET ||
     id === XML_TARGET ||
     id === XPATH_TARGET ||
+    id === HTML_TARGET ||
+    id === CSS_TARGET ||
     ops.some(o => o.spec.id === id);
   if (a.op) {
     if (!known(a.op)) throw new Error(`no op ${a.op}`);
@@ -89,6 +94,8 @@ function plan() {
       JSON5_TARGET,
       XML_TARGET,
       XPATH_TARGET,
+      HTML_TARGET,
+      CSS_TARGET,
     ];
     return { mode: 'all', ops: all, seconds, reasons: ['--all'] };
   }
@@ -308,6 +315,38 @@ async function fuzzOne(id) {
     } else {
       exprs.forEach((e, j) =>
         fs.writeFileSync(path.join(fresh, `seed-${k++}`), `${e}\0${docs[j % docs.length]}`)
+      );
+    }
+    seeds = k;
+  } else if (id === HTML_TARGET || id === CSS_TARGET) {
+    // html: a steps byte, then a page; css: a selector, a zero byte, a page (tests/fuzz_html.cpp)
+    fs.mkdirSync(fresh, { recursive: true });
+    const pages = [
+      '<!DOCTYPE html><title>t &amp; u</title><table>x<tr><td>1<td class=a>2</table><b><p>y</b>z',
+      '<p id=a class="b c">one<!--c--><svg viewbox="0 0 1 1"><foreignobject><![CDATA[q]]></foreignobject></svg><select><option selected>s</select>',
+      '\ufeff<html><frameset><frame></frameset><?pi x?><script>if (a<b) {}</script><textarea>\nt</textarea>',
+    ];
+    const selectors = [
+      'table tr:nth-child(odd) td:last-child',
+      'p:has(> svg), [id=a i]',
+      ':is(td, th):not(.a) ~ *',
+      'svg *:nth-last-of-type(1)',
+      'p:nth-child(2n+1 of .b)',
+      '*:empty, :root > body',
+    ];
+    let k = 0;
+    if (id === HTML_TARGET) {
+      pages.forEach(d =>
+        [1, 7].forEach(s =>
+          fs.writeFileSync(
+            path.join(fresh, `seed-${k++}`),
+            Buffer.concat([Buffer.from([s]), Buffer.from(d)])
+          )
+        )
+      );
+    } else {
+      selectors.forEach((e, j) =>
+        fs.writeFileSync(path.join(fresh, `seed-${k++}`), `${e}\0${pages[j % pages.length]}`)
       );
     }
     seeds = k;

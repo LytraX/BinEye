@@ -1,5 +1,7 @@
 #include "xpath.h"
 
+#include "html_text.h"
+
 #include "scalar_text.h"
 
 #include <algorithm>
@@ -19,6 +21,7 @@ using record::Kind;
 
 constexpr int kMaxNesting = 64;
 constexpr std::string_view kXmlNs = "http://www.w3.org/XML/1998/namespace";
+constexpr std::string_view kXhtmlNs = "http://www.w3.org/1999/xhtml";
 constexpr uint32_t kNoItem = UINT32_MAX;
 
 // ---- characters ---------------------------------------------------------------------------------
@@ -1030,6 +1033,10 @@ struct Evaluation::State {
     std::unordered_map<std::string, std::string> prefixes; // the document's (first declaration)
     std::string defaultNs;
     bool sawRootElement = false;
+    // An HTML record (task 129): namespaces are the parser's (an element's style), the default
+    // element namespace is HTML's, and an HTML element's name test matches lowercased (the HTML
+    // Standard's "Interactions with XPath and XSLT"); html, svg, math and xlink are bound
+    bool isHtml = false;
     struct BFrame {
         uint32_t item;
         uint32_t k;
@@ -1097,6 +1104,15 @@ struct Evaluation::State {
         nsId.assign(count + 1, 0);
         // The xml namespace's id
         uriId(std::string(kXmlNs));
+        isHtml = r.format() == record::kFormatHtml;
+        if (isHtml) {
+            defaultNs = std::string(kXhtmlNs);
+            sawRootElement = true;
+            prefixes.emplace("html", std::string(kXhtmlNs));
+            prefixes.emplace("svg", std::string(html::elementNamespaceUri(html::kNsSvg)));
+            prefixes.emplace("math", std::string(html::elementNamespaceUri(html::kNsMath)));
+            prefixes.emplace("xlink", std::string(html::attributeNamespaceUri(html::kNsXlink)));
+        }
         if (virtualRoot) parent[recordRoot] = root;
         bstack.push_back({root, 0, 0});
         enterNode(root);
@@ -1107,6 +1123,19 @@ struct Evaluation::State {
         if (i >= count) return;
         Item it = item(i);
         if (it.kind != Kind::Element) return;
+        if (isHtml) {
+            nsId[i] =
+                uriId(std::string(html::elementNamespaceUri(record::style::htmlNs(it.style))));
+            for (uint32_t k = 0; k < it.attrs; ++k) {
+                uint32_t a = it.first + k;
+                order[a] = nextOrder++;
+                parent[a] = i;
+                uint8_t ans = record::style::htmlNs(item(a).style);
+                if (ans != html::kNsNone)
+                    nsId[a] = uriId(std::string(html::attributeNamespaceUri(ans)));
+            }
+            return;
+        }
         // Its declarations, then its name's namespace and its attributes'
         for (uint32_t k = 0; k < it.attrs; ++k) {
             uint32_t a = it.first + k;
@@ -1250,7 +1279,11 @@ struct Evaluation::State {
         auto f = nsCache.find(el);
         if (f != nsCache.end()) return f->second;
         std::map<std::string, NsEntry> m;
-        for (uint32_t e = el; e != kNoItem && e != root; e = parent[e]) {
+        // HTML's (task 129): no declarations; an element's own namespace is its default
+        if (isHtml && el < count && item(el).kind == Kind::Element) {
+            m.emplace("", NsEntry{"", uris[nsId[el]], kNoItem});
+        }
+        for (uint32_t e = el; !isHtml && e != kNoItem && e != root; e = parent[e]) {
             Item it = item(e);
             if (it.kind != Kind::Element) continue;
             for (uint32_t k = 0; k < it.attrs; ++k) {
@@ -1376,6 +1409,22 @@ struct Evaluation::State {
         }
         return resolved.emplace(&s, u).first->second;
     }
+    // An HTML element, or an HTML element's attribute: its name test matches lowercased
+    bool htmlNamed(const Node& n, NK k) const {
+        if (k == NK::Element) return uri(n) == kXhtmlNs;
+        if (k == NK::Attribute) {
+            uint32_t p = parent[n.item];
+            return p != kNoItem && uri({p, 0}) == kXhtmlNs;
+        }
+        return false;
+    }
+    static std::string asciiLower(const std::string& v) {
+        std::string o = v;
+        for (char& c : o) {
+            if (c >= 'A' && c <= 'Z') c = static_cast<char>(c + 0x20);
+        }
+        return o;
+    }
     bool matches(const Step& s, const Node& n) {
         NK k = kind(n);
         if (k == NK::None) return false;
@@ -1399,7 +1448,11 @@ struct Evaluation::State {
         case Test::Name: {
             if (k != principal) return false;
             if (k == NK::Namespace) return !s.hasPrefix && qname(n) == s.local;
-            if (localName(n) != s.local) return false;
+            if (isHtml && htmlNamed(n, k)) {
+                if (localName(n) != asciiLower(s.local)) return false;
+            } else if (localName(n) != s.local) {
+                return false;
+            }
             const std::string& want = s.hasPrefix        ? resolve(s, s.prefix)
                                       : k == NK::Element ? defaultNs
                                                          : uris[0];
@@ -2204,6 +2257,19 @@ record::Item Evaluation::matchItem(const Node& n, bool& declared) const {
     Item it = s.item(n.item);
     if (s.kind(n) == NK::Text) {
         uint32_t e = s.textEnd(n.item);
+        // HTML (task 129): a text node of several items (characters the parser joined from places
+        // apart: foster parenting, a NUL it dropped, a CDATA section) is written as its first item
+        if (s.isHtml && e > n.item + 1) {
+            for (uint32_t i = n.item + 1; i < e; ++i) {
+                Item a = s.item(i - 1), b = s.item(i);
+                if (a.kind != Kind::Text || b.kind != Kind::Text ||
+                    b.offset != a.offset + a.length ||
+                    ((a.style ^ b.style) & record::style::kHtmlRaw)) {
+                    e = n.item + 1;
+                    break;
+                }
+            }
+        }
         if (e > n.item + 1) {
             Item last = s.item(e - 1);
             it.kind = Kind::Text;

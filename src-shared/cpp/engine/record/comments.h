@@ -25,6 +25,9 @@ public:
 
     // A comment of `kind` at [offset, offset + length), its markers included
     void add(uint64_t offset, uint64_t length, uint8_t kind);
+    // HTML's (task 129): its markers' lengths given, in characters (`<!-->`, `<!x>`, `</3>`, an
+    // unclosed one)
+    void add(uint64_t offset, uint64_t length, uint8_t kind, uint8_t head, uint8_t tail);
     // Put in file order (a parser that finds them out of order)
     void sort();
 

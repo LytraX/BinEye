@@ -44,6 +44,9 @@ void runTextTests(Tally& t, const std::string& opsDir, std::ofstream* report);
 void runJsonPathTests(Tally& t, const std::string& opsDir, std::ofstream* report);
 // XPath 1.0 against its made vectors (task 125)
 void runXPathTests(Tally& t, const std::string& opsDir, std::ofstream* report);
+// Parse HTML and CSS selectors (html_tests.cpp, task 129): html5lib-tests' tokenizer, the tree
+// construction's .dat files, the ranges, the CSS vectors; their cases go to the report too
+void runHtmlTests(Tally& t, const std::string& opsDir, std::ofstream* report);
 // Parse YAML and Parse TOML against their formats' test suites (suite_tests.cpp):
 // src-shared/yaml/test-suite and src-shared/toml/toml-test, found from the ops folder; their cases
 // go to the report too

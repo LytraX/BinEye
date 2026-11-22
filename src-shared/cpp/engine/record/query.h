@@ -18,6 +18,7 @@
 //
 // A run in steps: the evaluation (jsonpath::Evaluation) stops anywhere in a long selector, then
 // the matches are written a run at a time.
+#include "css_select.h"
 #include "jsonpath.h"
 #include "record.h"
 #include "xpath.h"
@@ -74,6 +75,27 @@ private:
     const Reader& r_;
     xpath::Evaluation eval_;
     uint64_t max_;
+    bool evaluated_ = false;
+    uint64_t written_ = 0;
+    uint64_t matches_ = 0;
+};
+
+// CSS selectors' result on an HTML record (task 129): the matched elements' record, as XPath's
+// node-set is written (each element's own item, in document order), and their count
+class CssQueryRun {
+public:
+    // The reader's record and the selector must outlive the run; `maxMatches`: past it,
+    // css::CssError{"cssMaxResults"}
+    CssQueryRun(const Reader& r, std::shared_ptr<const css::SelectorList> s,
+                const css::EvalLimits& limits);
+    ~CssQueryRun();
+
+    bool step(uint64_t steps, ChunkSink& out);
+    uint64_t matches() const { return matches_; }
+
+private:
+    const Reader& r_;
+    css::Evaluation eval_;
     bool evaluated_ = false;
     uint64_t written_ = 0;
     uint64_t matches_ = 0;

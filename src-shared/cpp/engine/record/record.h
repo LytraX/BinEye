@@ -63,8 +63,28 @@
 //   - layout version 3: a record with a comment table, or with comment strings. An older reader
 //     refuses it, so it can't misread either (its items fill the room to the trailer, and a table
 //     there would be read as items). Every other record keeps its version.
+//
+// HTML (task 129) is format 5, with XML's kinds (an element, an attribute, a text, a CDATA
+// section of SVG or MathML, a comment, a processing instruction, the doctype, the document) and
+// layout version 2: an older reader refuses a format it doesn't know. What differs from XML:
+//   - names aren't their bytes: an element's and an attribute's name is its bytes lowercased, then
+//     SVG's and MathML's case fixed (the style says which); an implied element (an html, head,
+//     body, tbody, tr, colgroup or p the source doesn't write) has no bytes at all: its range is
+//     empty, where it was inserted, and its name is a code in its style;
+//   - a text's characters are its bytes with HTML's character references read (none in RAWTEXT,
+//     script data or PLAINTEXT: kHtmlRaw), line ends as LF and NUL as U+FFFD (html_text.h);
+//   - an attribute's value has its quotes when it has them, and none when it has no value (an
+//     empty range at its name's end);
+//   - a comment's markers vary (`<!-- -->`, `<!x>`, `</3>`, `<?x>`, an unclosed one), so its style
+//     says how many bytes they take at each end;
+//   - the trailer: bytes 40..43 count the parse errors found, 44..63 name the encoding a <meta>
+//     declared when the bytes were read as UTF-8 all the same (as XML's), and its flags say the
+//     document's mode (kTrailerQuirks, kTrailerLimitedQuirks);
+//   - the parse errors' table, after the items: the first kMaxHtmlErrors of them, 16 bytes each
+//     (HtmlError below), in the order of their bytes. A query's or a pin's record has none.
 #include "core/rope.h"
 
+#include <algorithm>
 #include <cstdint>
 #include <string>
 #include <string_view>
@@ -163,6 +183,34 @@ constexpr uint16_t kXmlNsDecl = 8; // xmlns or xmlns:p: a namespace declaration,
 constexpr uint16_t kXmlMixed = 16;
 // An attribute the DTD declares as ID (XPath's id() finds its element)
 constexpr uint16_t kXmlId = 32;
+// HTML's (task 129): the style bits mean these in an HTML record. A text's white space only is
+// kXmlSpace (1), an `id` attribute kXmlId (32), a query's text over several items kXmlMixed (16)
+// An element's namespace (bits 6..7: html::kNsHtml, kNsSvg, kNsMath); an attribute's
+// (html::kNsNone, kNsXlink, kNsXml, kNsXmlns)
+constexpr int kHtmlNsShift = 6;
+constexpr uint16_t kHtmlNsMask = 3 << kHtmlNsShift;
+// An element the source doesn't write (an html, head, body, tbody, tr, colgroup or p the parser
+// inserted): its range is empty, its name the code in bits 12..14
+constexpr uint16_t kHtmlImplied = 1 << 8;
+// An element the parser made again from a formatting element's start tag (the adoption agency,
+// the active formatting elements reopened): its bytes are that start tag's
+constexpr uint16_t kHtmlCopy = 1 << 9;
+// A node the tree puts away from where its bytes are (foster parenting, the adoption agency)
+constexpr uint16_t kHtmlMoved = 1 << 10;
+// A text whose character references aren't read (RAWTEXT, script data, PLAINTEXT)
+constexpr uint16_t kHtmlRaw = 1 << 11;
+constexpr int kHtmlImpliedShift = 12;
+constexpr uint16_t kHtmlImpliedMask = 7 << kHtmlImpliedShift;
+// An attribute's name fixed by SVG's case table (1) or MathML's (2), bits 12..13
+constexpr int kHtmlCaseShift = 12;
+constexpr uint16_t kHtmlCaseMask = 3 << kHtmlCaseShift;
+// A comment's markers: the bytes before its data (bits 0..2) and after it (bits 3..5)
+constexpr uint16_t kHtmlHeadMask = 7;
+constexpr int kHtmlTailShift = 3;
+constexpr uint16_t kHtmlTailMask = 7 << kHtmlTailShift;
+inline uint8_t htmlNs(uint16_t s) {
+    return static_cast<uint8_t>((s & kHtmlNsMask) >> kHtmlNsShift);
+}
 // A comment, in a Comments output (task 127): a string whose text is its range less its markers;
 // bits 14..15 its kind (CommentKind, less one: 0 `//`, 1 `/* */`, 2 `#`)
 constexpr uint16_t kComment = 1 << 13;
@@ -212,7 +260,12 @@ constexpr uint16_t kLayoutVersion2 = 2; // YAML's and TOML's (task 124)
 constexpr uint16_t kFormatJson = 1;
 constexpr uint16_t kFormatYaml = 2;
 constexpr uint16_t kFormatToml = 3;
-constexpr uint16_t kFormatXml = 4;      // task 125
+constexpr uint16_t kFormatXml = 4;  // task 125
+constexpr uint16_t kFormatHtml = 5; // task 129
+// XML's kinds, read by XML's or HTML's rules
+inline bool markupFormat(uint16_t f) {
+    return f == kFormatXml || f == kFormatHtml;
+}
 constexpr uint16_t kLayoutVersion3 = 3; // the comments (task 127)
 constexpr uint32_t kTrailerDup = 1;     // some object has a name twice
 constexpr uint32_t kTrailerAliases = 2; // some item is an alias (YAML)
@@ -221,6 +274,23 @@ constexpr uint32_t kTrailerUtf16LE = 4;
 constexpr uint32_t kTrailerUtf16BE = 8;
 // Some string is a comment (style::kComment): a Comments output, or what's taken from one
 constexpr uint32_t kTrailerComments = 16;
+// HTML's document mode (task 129): quirks, limited quirks (neither: no quirks)
+constexpr uint32_t kTrailerQuirks = 32;
+constexpr uint32_t kTrailerLimitedQuirks = 64;
+// HTML's parse errors kept in the table (task 129); the trailer counts all of them
+constexpr uint32_t kMaxHtmlErrors = 4096;
+constexpr size_t kHtmlErrorSize = 16;
+// A parse error (task 129), 16 bytes: 0..5 its byte, 6..7 its code (html::Err), 8..11 its line,
+// 12..15 its column (in characters)
+struct HtmlError {
+    uint64_t offset = 0;
+    uint16_t code = 0;
+    uint32_t line = 0, column = 0;
+};
+void encodeHtmlError(const HtmlError& e, uint8_t* out);
+HtmlError decodeHtmlError(const uint8_t* p);
+// The implied elements' names, by their code (kHtmlImpliedMask)
+const char* htmlImpliedName(uint8_t code);
 // JSON's dialects (task 127): the trailer's bytes 40..43 in a JSON record
 constexpr uint8_t kDialectJson = 0;
 constexpr uint8_t kDialectJsonc = 1;
@@ -286,6 +356,11 @@ struct Trailer {
     // what decodeTrailer read (encodeTrailer works it out: versionOf)
     uint8_t dialect = kDialectJson;
     uint64_t comments = 0;
+    // HTML (task 129): the parse errors found (the table holds the first kMaxHtmlErrors)
+    uint32_t htmlErrors = 0;
+    uint64_t htmlErrorsKept() const {
+        return format == kFormatHtml ? std::min<uint64_t>(htmlErrors, kMaxHtmlErrors) : 0;
+    }
     uint16_t version = kLayoutVersion;
     uint16_t versionOf() const {
         return comments || (flags & kTrailerComments) ? kLayoutVersion3
@@ -293,6 +368,8 @@ struct Trailer {
     }
     // Where the comment table starts (= the items' end)
     uint64_t commentsOffset() const { return itemsOffset + itemCount * kItemSize; }
+    // Where HTML's parse errors start (after the comment table, which HTML hasn't)
+    uint64_t htmlErrorsOffset() const { return commentsOffset() + comments * kCommentSize; }
 };
 
 void encodeItem(const Item& it, uint8_t* out);
@@ -302,6 +379,11 @@ void encodeTrailer(const Trailer& t, uint8_t* out);
 bool decodeTrailer(const uint8_t* p, Trailer& t);
 
 const char* kindName(Kind k);
+
+// HTML's names and texts from an item's bytes, as UTF-8 (task 129; html_text.h): what the
+// Reader gives for an HTML record's items
+std::string htmlKey(const Item& it, const std::string& src);
+std::string htmlText(const Item& it, const std::string& src);
 
 // A record value, read through its rope: the trailer once, then items and source bytes on demand
 class Reader {
@@ -345,6 +427,9 @@ public:
     // The source and the items, without the comment table and the trailer: what a record made
     // from this one (a query's, a pin's) shares
     uint64_t itemsEnd() const { return t_.commentsOffset(); }
+    // HTML's parse errors (task 129): the table's entries, in the order of their bytes
+    uint64_t htmlErrorCount() const { return t_.htmlErrorsKept(); }
+    HtmlError htmlError(uint64_t index) const;
 
 private:
     // Reads [offset, offset + n) through the run of bytes read last (kept pinned), so walking

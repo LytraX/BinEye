@@ -1,0 +1,553 @@
+{
+ "source": "made (task 129): the texts and names both readers decode from an item's bytes; a text's references read by Python's html.unescape (the HTML Standard's algorithm and table), the rest by hand from the standard (scripts/bitsmixer/html-records.py)",
+ "cases": [
+  {
+   "kind": "text",
+   "style": 0,
+   "raw": "A &amp; B",
+   "text": "A & B"
+  },
+  {
+   "kind": "text",
+   "style": 0,
+   "raw": "&amp",
+   "text": "&"
+  },
+  {
+   "kind": "text",
+   "style": 0,
+   "raw": "&ampx;",
+   "text": "&x;"
+  },
+  {
+   "kind": "text",
+   "style": 0,
+   "raw": "&AMP",
+   "text": "&"
+  },
+  {
+   "kind": "text",
+   "style": 0,
+   "raw": "&AMP;",
+   "text": "&"
+  },
+  {
+   "kind": "text",
+   "style": 0,
+   "raw": "&lt&gt",
+   "text": "<>"
+  },
+  {
+   "kind": "text",
+   "style": 0,
+   "raw": "I'm &notit; I tell you",
+   "text": "I'm ¬it; I tell you"
+  },
+  {
+   "kind": "text",
+   "style": 0,
+   "raw": "I'm &notin; I tell you",
+   "text": "I'm ∉ I tell you"
+  },
+  {
+   "kind": "text",
+   "style": 0,
+   "raw": "&frac12;&frac12",
+   "text": "½½"
+  },
+  {
+   "kind": "text",
+   "style": 0,
+   "raw": "&ThickSpace;",
+   "text": "  "
+  },
+  {
+   "kind": "text",
+   "style": 0,
+   "raw": "&NotEqualTilde;",
+   "text": "≂̸"
+  },
+  {
+   "kind": "text",
+   "style": 0,
+   "raw": "&CounterClockwiseContourIntegral;",
+   "text": "∳"
+  },
+  {
+   "kind": "text",
+   "style": 0,
+   "raw": "&#x26;",
+   "text": "&"
+  },
+  {
+   "kind": "text",
+   "style": 0,
+   "raw": "&#38",
+   "text": "&"
+  },
+  {
+   "kind": "text",
+   "style": 0,
+   "raw": "&#X41;&#65",
+   "text": "AA"
+  },
+  {
+   "kind": "text",
+   "style": 0,
+   "raw": "&#x80;&#x9F;",
+   "text": "€Ÿ"
+  },
+  {
+   "kind": "text",
+   "style": 0,
+   "raw": "&#x81;",
+   "text": ""
+  },
+  {
+   "kind": "text",
+   "style": 0,
+   "raw": "&#0;",
+   "text": "�"
+  },
+  {
+   "kind": "text",
+   "style": 0,
+   "raw": "&#x110000;",
+   "text": "�"
+  },
+  {
+   "kind": "text",
+   "style": 0,
+   "raw": "&#xD800;",
+   "text": "�"
+  },
+  {
+   "kind": "text",
+   "style": 0,
+   "raw": "&#9999999999;",
+   "text": "�"
+  },
+  {
+   "kind": "text",
+   "style": 0,
+   "raw": "&#13;",
+   "text": "\r"
+  },
+  {
+   "kind": "text",
+   "style": 0,
+   "raw": "&unknown;",
+   "text": "&unknown;"
+  },
+  {
+   "kind": "text",
+   "style": 0,
+   "raw": "& ",
+   "text": "& "
+  },
+  {
+   "kind": "text",
+   "style": 0,
+   "raw": "&#",
+   "text": "&#"
+  },
+  {
+   "kind": "text",
+   "style": 0,
+   "raw": "&#x;",
+   "text": "&#x;"
+  },
+  {
+   "kind": "text",
+   "style": 0,
+   "raw": "&#xZ",
+   "text": "&#xZ"
+  },
+  {
+   "kind": "text",
+   "style": 0,
+   "raw": "&;",
+   "text": "&;"
+  },
+  {
+   "kind": "text",
+   "style": 0,
+   "raw": "a\r\nb\rc\nd",
+   "text": "a\nb\nc\nd"
+  },
+  {
+   "kind": "text",
+   "style": 0,
+   "raw": "x\u0000y",
+   "text": "x�y"
+  },
+  {
+   "kind": "text",
+   "style": 0,
+   "raw": "&am\u0000p;",
+   "text": "&am�p;"
+  },
+  {
+   "kind": "text",
+   "style": 0,
+   "raw": "é&eacute;☺",
+   "text": "éé☺"
+  },
+  {
+   "kind": "text",
+   "style": 0,
+   "raw": "&Aacute;&aacute;&Aacute",
+   "text": "ÁáÁ"
+  },
+  {
+   "kind": "text",
+   "style": 0,
+   "raw": "&nbsp&nbsp;",
+   "text": "  "
+  },
+  {
+   "kind": "text",
+   "style": 0,
+   "raw": "&copy2026",
+   "text": "©2026"
+  },
+  {
+   "kind": "text",
+   "style": 0,
+   "raw": "&semi;&colon;",
+   "text": ";:"
+  },
+  {
+   "kind": "text",
+   "style": 0,
+   "raw": "&#1;",
+   "text": "\u0001",
+   "source": "the standard"
+  },
+  {
+   "kind": "text",
+   "style": 0,
+   "raw": "&#x7F;",
+   "text": "",
+   "source": "the standard"
+  },
+  {
+   "kind": "text",
+   "style": 0,
+   "raw": "&#xFDD0;",
+   "text": "﷐",
+   "source": "the standard"
+  },
+  {
+   "kind": "text",
+   "style": 0,
+   "raw": "&#xFFFF;",
+   "text": "￿",
+   "source": "the standard"
+  },
+  {
+   "kind": "text",
+   "style": 2048,
+   "raw": "a&amp;b<c",
+   "text": "a&amp;b<c"
+  },
+  {
+   "kind": "text",
+   "style": 2048,
+   "raw": "x\r\ny\u0000",
+   "text": "x\ny�"
+  },
+  {
+   "kind": "attribute",
+   "style": 0,
+   "raw": "\"&amp=1\"",
+   "text": "&amp=1"
+  },
+  {
+   "kind": "attribute",
+   "style": 0,
+   "raw": "\"&ampx\"",
+   "text": "&ampx"
+  },
+  {
+   "kind": "attribute",
+   "style": 0,
+   "raw": "\"&amp;x\"",
+   "text": "&x"
+  },
+  {
+   "kind": "attribute",
+   "style": 0,
+   "raw": "\"&amp x\"",
+   "text": "& x"
+  },
+  {
+   "kind": "attribute",
+   "style": 0,
+   "raw": "x&notit",
+   "text": "x&notit"
+  },
+  {
+   "kind": "attribute",
+   "style": 0,
+   "raw": "\"a&notin;b\"",
+   "text": "a∉b"
+  },
+  {
+   "kind": "attribute",
+   "style": 0,
+   "raw": "'&lt;&gt'",
+   "text": "<>"
+  },
+  {
+   "kind": "attribute",
+   "style": 0,
+   "raw": "\"&gt\"",
+   "text": ">"
+  },
+  {
+   "kind": "attribute",
+   "style": 0,
+   "raw": "\"\"",
+   "text": ""
+  },
+  {
+   "kind": "attribute",
+   "style": 0,
+   "raw": "",
+   "text": ""
+  },
+  {
+   "kind": "attribute",
+   "style": 0,
+   "raw": "\"a\r\nb\"",
+   "text": "a\nb"
+  },
+  {
+   "kind": "attribute",
+   "style": 0,
+   "raw": "v&#x41;",
+   "text": "vA"
+  },
+  {
+   "kind": "attribute",
+   "style": 0,
+   "raw": "'&copy2026'",
+   "text": "&copy2026"
+  },
+  {
+   "kind": "attribute",
+   "style": 0,
+   "raw": "\"&copy,2026\"",
+   "text": "©,2026"
+  },
+  {
+   "kind": "comment",
+   "style": 28,
+   "raw": "<!--a-->",
+   "text": "a"
+  },
+  {
+   "kind": "comment",
+   "style": 28,
+   "raw": "<!---->",
+   "text": ""
+  },
+  {
+   "kind": "comment",
+   "style": 12,
+   "raw": "<!-->",
+   "text": ""
+  },
+  {
+   "kind": "comment",
+   "style": 20,
+   "raw": "<!--->",
+   "text": ""
+  },
+  {
+   "kind": "comment",
+   "style": 10,
+   "raw": "<!x>",
+   "text": "x"
+  },
+  {
+   "kind": "comment",
+   "style": 10,
+   "raw": "</3 >",
+   "text": "3 "
+  },
+  {
+   "kind": "comment",
+   "style": 9,
+   "raw": "<?a$>",
+   "text": "?a$"
+  },
+  {
+   "kind": "comment",
+   "style": 36,
+   "raw": "<!--a--!>",
+   "text": "a"
+  },
+  {
+   "kind": "comment",
+   "style": 4,
+   "raw": "<!--a\r\nb",
+   "text": "a\nb"
+  },
+  {
+   "kind": "pi",
+   "style": 0,
+   "raw": "<?php echo 1?>",
+   "text": "echo 1"
+  },
+  {
+   "kind": "pi",
+   "style": 0,
+   "raw": "<?x?>",
+   "text": ""
+  },
+  {
+   "kind": "pi",
+   "style": 0,
+   "raw": "<?x  y??>",
+   "text": "y?"
+  },
+  {
+   "kind": "pi",
+   "style": 0,
+   "raw": "<?x y>",
+   "text": "y"
+  },
+  {
+   "kind": "cdata",
+   "style": 0,
+   "raw": "<![CDATA[a<b]]>",
+   "text": "a<b"
+  },
+  {
+   "kind": "cdata",
+   "style": 0,
+   "raw": "<![CDATA[x]]",
+   "text": "x]]"
+  },
+  {
+   "kind": "cdata",
+   "style": 0,
+   "raw": "<![CDATA[\u0000]]>",
+   "text": "�"
+  },
+  {
+   "kind": "element",
+   "name": true,
+   "style": 0,
+   "raw": "DIV",
+   "text": "div"
+  },
+  {
+   "kind": "element",
+   "name": true,
+   "style": 64,
+   "raw": "FOREIGNOBJECT",
+   "text": "foreignObject"
+  },
+  {
+   "kind": "element",
+   "name": true,
+   "style": 64,
+   "raw": "Path",
+   "text": "path"
+  },
+  {
+   "kind": "element",
+   "name": true,
+   "style": 0,
+   "raw": "IMAGE",
+   "text": "img"
+  },
+  {
+   "kind": "element",
+   "name": true,
+   "style": 64,
+   "raw": "image",
+   "text": "image"
+  },
+  {
+   "kind": "element",
+   "name": true,
+   "style": 128,
+   "raw": "MI",
+   "text": "mi"
+  },
+  {
+   "kind": "element",
+   "name": true,
+   "style": 16640,
+   "raw": "",
+   "text": "tbody"
+  },
+  {
+   "kind": "element",
+   "name": true,
+   "style": 28928,
+   "raw": "",
+   "text": "p"
+  },
+  {
+   "kind": "attribute",
+   "name": true,
+   "style": 0,
+   "raw": "CLASS",
+   "text": "class"
+  },
+  {
+   "kind": "attribute",
+   "name": true,
+   "style": 4096,
+   "raw": "VIEWBOX",
+   "text": "viewBox"
+  },
+  {
+   "kind": "attribute",
+   "name": true,
+   "style": 4160,
+   "raw": "XLINK:HREF",
+   "text": "xlink:href"
+  },
+  {
+   "kind": "attribute",
+   "name": true,
+   "style": 8192,
+   "raw": "DEFINITIONURL",
+   "text": "definitionURL"
+  },
+  {
+   "kind": "attribute",
+   "name": true,
+   "style": 0,
+   "raw": "VIEWBOX",
+   "text": "viewbox"
+  },
+  {
+   "kind": "attribute",
+   "name": true,
+   "style": 0,
+   "raw": "a\u0000b",
+   "text": "a�b"
+  },
+  {
+   "kind": "doctype",
+   "name": true,
+   "style": 0,
+   "raw": "HTML",
+   "text": "html"
+  },
+  {
+   "kind": "pi",
+   "name": true,
+   "style": 0,
+   "raw": "Php",
+   "text": "Php"
+  }
+ ]
+}

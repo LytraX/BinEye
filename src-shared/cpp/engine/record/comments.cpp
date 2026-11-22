@@ -23,6 +23,12 @@ void CommentList::add(uint64_t offset, uint64_t length, uint8_t kind) {
     list_.push_back(c);
 }
 
+void CommentList::add(uint64_t offset, uint64_t length, uint8_t kind, uint8_t head, uint8_t tail) {
+    add(offset, length, kind);
+    list_.back().head = head;
+    list_.back().tail = tail;
+}
+
 void CommentList::sort() {
     std::stable_sort(list_.begin(), list_.end(),
                      [](const Comment& a, const Comment& b) { return a.offset < b.offset; });
@@ -44,7 +50,7 @@ void CommentList::writeTable(ChunkSink& out) const {
 void writeCommentsRecord(const Rope& source, const std::vector<Comment>& comments, uint16_t format,
                          uint8_t dialect, uint32_t flags, ChunkSink& out) {
     out.appendShared(source);
-    bool xml = format == kFormatXml;
+    bool xml = markupFormat(format);
     uint8_t buf[kItemSize * 256];
     size_t n = 0;
     for (const Comment& c : comments) {
@@ -53,6 +59,11 @@ void writeCommentsRecord(const Rope& source, const std::vector<Comment>& comment
         it.length = c.length;
         if (xml) {
             it.kind = Kind::Comment;
+            // HTML's markers vary: its style says how many characters each end takes (task 129)
+            if (format == kFormatHtml) {
+                it.style = static_cast<uint16_t>((c.head & style::kHtmlHeadMask) |
+                                                 ((c.tail & 7) << style::kHtmlTailShift));
+            }
         } else {
             it.kind = Kind::String;
             it.style =

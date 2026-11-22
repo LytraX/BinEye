@@ -1,7 +1,7 @@
 {
   "$schema": "../../op.schema.json",
   "id": "parse.path.check",
-  "version": 2,
+  "version": 3,
   "paramsVersion": 1,
   "category": "parse",
   "internal": true,
@@ -24,7 +24,7 @@
     {
       "id": "language",
       "type": "enum",
-      "values": ["jsonpath", "xpath"],
+      "values": ["jsonpath", "xpath", "css"],
       "default": "jsonpath",
       "control": "segmented"
     }

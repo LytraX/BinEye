@@ -51,7 +51,7 @@ public:
         try {
             // XML (task 125): an XPath bool as it is; a node's or a string's text when it's a
             // bool's (true, false, 1, 0: XML Schema's), else refused
-            if (r.valid() && r.format() == record::kFormatXml) {
+            if (r.valid() && record::markupFormat(r.format())) {
                 record::XmlPick pk = pickedXml(ctx, r);
                 int b = -1;
                 if (pk.type == xpath::Type::Boolean) {

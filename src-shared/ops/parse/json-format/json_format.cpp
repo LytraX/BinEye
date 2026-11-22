@@ -66,6 +66,8 @@ private:
         // XML's tree isn't JSON's (task 125): elements, attributes and mixed content map onto JSON
         // in several ways, none of them the one
         if (reader_->format() == record::kFormatXml) throw InputError(spec::errors::xmlTree, {});
+        // HTML (task 129): as XML
+        if (reader_->format() == record::kFormatHtml) throw InputError(spec::errors::htmlTree, {});
         record::FormatOptions o;
         o.pretty = p.style == spec::Style::pretty;
         o.indent = p.indent == spec::Indent::four  ? "    "

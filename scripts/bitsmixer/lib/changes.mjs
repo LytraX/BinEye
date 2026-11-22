@@ -53,6 +53,9 @@ export const JSON5_TARGET = 'json5';
 /** Parse XML and XPath (tests/fuzz_xml.cpp, task 125), fuzzed beside the ops, with the record's library */
 export const XML_TARGET = 'xml';
 export const XPATH_TARGET = 'xpath';
+/** Parse HTML and CSS selectors (tests/fuzz_html.cpp, task 129), as XML's */
+export const HTML_TARGET = 'html';
+export const CSS_TARGET = 'css';
 
 /** Files only the repeat target depends on (the core's changes run it with every op) */
 export const FUZZ_REPEAT = ['src-shared/cpp/engine/tests/fuzz_repeat.cpp'];
@@ -66,6 +69,7 @@ export const FUZZ_RECORD = [
   'src-shared/cpp/engine/tests/fuzz_jsonpath.cpp',
   'src-shared/cpp/engine/tests/fuzz_structured.cpp',
   'src-shared/cpp/engine/tests/fuzz_xml.cpp',
+  'src-shared/cpp/engine/tests/fuzz_html.cpp',
 ];
 
 /**
@@ -110,6 +114,8 @@ export function fuzzPlan(base, ops) {
         JSON5_TARGET,
         XML_TARGET,
         XPATH_TARGET,
+        HTML_TARGET,
+        CSS_TARGET,
       ],
       reasons: core,
     };
@@ -129,7 +135,16 @@ export function fuzzPlan(base, ops) {
     FUZZ_RECORD.some(c => (c.endsWith('/') ? f.startsWith(c) : f === c))
   );
   if (rec.length) {
-    picked.push(JSONPATH_TARGET, YAML_TARGET, TOML_TARGET, JSON5_TARGET, XML_TARGET, XPATH_TARGET);
+    picked.push(
+      JSONPATH_TARGET,
+      YAML_TARGET,
+      TOML_TARGET,
+      JSON5_TARGET,
+      XML_TARGET,
+      XPATH_TARGET,
+      HTML_TARGET,
+      CSS_TARGET
+    );
     reasons.push(...rec);
   }
   for (const op of ops) {

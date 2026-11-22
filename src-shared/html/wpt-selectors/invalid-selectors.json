@@ -1,0 +1,137 @@
+{
+ "source": "web-platform-tests, dom/nodes/selectors.js at 42e27408034f57afe4c726476d1a0bd96b873129 (2026-11-21): its invalidSelectors list, read as data by css-oracle.py --wpt (a regular expression over the file; none of its code runs). The empty string is left out: an empty Query is the root here",
+ "cases": [
+  {
+   "name": "Invalid character",
+   "selector": "["
+  },
+  {
+   "name": "Invalid character",
+   "selector": "]"
+  },
+  {
+   "name": "Invalid character",
+   "selector": "("
+  },
+  {
+   "name": "Invalid character",
+   "selector": ")"
+  },
+  {
+   "name": "Invalid character",
+   "selector": "{"
+  },
+  {
+   "name": "Invalid character",
+   "selector": "}"
+  },
+  {
+   "name": "Invalid character",
+   "selector": "<"
+  },
+  {
+   "name": "Invalid character",
+   "selector": ">"
+  },
+  {
+   "name": "Invalid ID",
+   "selector": "#"
+  },
+  {
+   "name": "Invalid group of selectors",
+   "selector": "div,"
+  },
+  {
+   "name": "Invalid class",
+   "selector": "."
+  },
+  {
+   "name": "Invalid class",
+   "selector": ".5cm"
+  },
+  {
+   "name": "Invalid class",
+   "selector": "..test"
+  },
+  {
+   "name": "Invalid class",
+   "selector": ".foo..quux"
+  },
+  {
+   "name": "Invalid class",
+   "selector": ".bar."
+  },
+  {
+   "name": "Invalid combinator",
+   "selector": "div % address, p"
+  },
+  {
+   "name": "Invalid combinator",
+   "selector": "div ++ address, p"
+  },
+  {
+   "name": "Invalid combinator",
+   "selector": "div ~~ address, p"
+  },
+  {
+   "name": "Invalid [att=value] selector",
+   "selector": "[*=test]"
+  },
+  {
+   "name": "Invalid [att=value] selector",
+   "selector": "[*|*=test]"
+  },
+  {
+   "name": "Invalid [att=value] selector",
+   "selector": "[class= space unquoted ]"
+  },
+  {
+   "name": "Unknown pseudo-class",
+   "selector": "div:example"
+  },
+  {
+   "name": "Unknown pseudo-class",
+   "selector": ":example"
+  },
+  {
+   "name": "Unknown pseudo-class",
+   "selector": "div:linkexample"
+  },
+  {
+   "name": "Unknown pseudo-element",
+   "selector": "div::example"
+  },
+  {
+   "name": "Unknown pseudo-element",
+   "selector": "::example"
+  },
+  {
+   "name": "Invalid pseudo-element",
+   "selector": ":::before"
+  },
+  {
+   "name": "Invalid pseudo-element",
+   "selector": ":: before"
+  },
+  {
+   "name": "Undeclared namespace",
+   "selector": "ns|div"
+  },
+  {
+   "name": "Undeclared namespace",
+   "selector": ":not(ns|div)"
+  },
+  {
+   "name": "Invalid namespace",
+   "selector": "^|div"
+  },
+  {
+   "name": "Invalid namespace",
+   "selector": "$|div"
+  },
+  {
+   "name": "Relative selector",
+   "selector": ">*"
+  }
+ ]
+}

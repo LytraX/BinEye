@@ -1,11 +1,13 @@
 #include "record.h"
 
+#include "html_text.h"
 #include "scalar_text.h"
 #include "xml_text.h"
 
 #include "core/errors.h"
 
 #include <algorithm>
+#include <cctype>
 #include <charconv>
 #include <cmath>
 #include <cstring>
@@ -137,27 +139,30 @@ void encodeTrailer(const Trailer& t, uint8_t* p) {
     put32(p + 36, t.flags);
     // YAML's documents; 0 in the other formats, whose trailers are as they were
     if (t.format == kFormatYaml) put32(p + 40, t.documents);
-    // XML's declared encoding, read as UTF-8 (task 125)
-    if (t.format == kFormatXml && t.declaredLength) {
+    // HTML's parse errors (task 129)
+    if (t.format == kFormatHtml) put32(p + 40, t.htmlErrors);
+    // XML's and HTML's declared encoding, read as UTF-8 (task 125)
+    if (markupFormat(t.format) && t.declaredLength) {
         p[44] = static_cast<uint8_t>(std::min<uint32_t>(t.declaredLength, 255));
         std::memcpy(p + 45, t.declared.data(), std::min<size_t>(t.declared.size(), 19));
     }
     // JSON's dialect, and the comment table's entries (task 127; XML has none)
     if (t.format == kFormatJson) p[40] = t.dialect;
-    if (t.format != kFormatXml) put64(p + 48, t.comments);
+    if (!markupFormat(t.format)) put64(p + 48, t.comments);
 }
 
 bool decodeTrailer(const uint8_t* p, Trailer& t) {
     if (std::memcmp(p, "BMR1", 4) != 0) return false;
     t.format = static_cast<uint16_t>(get(p + 6, 2));
-    if (t.format < kFormatJson || t.format > kFormatXml) return false;
+    if (t.format < kFormatJson || t.format > kFormatHtml) return false;
     t.itemCount = get(p + 8, 8);
     t.root = get(p + 16, 8);
     t.itemsOffset = get(p + 24, 8);
     t.maxDepth = static_cast<uint32_t>(get(p + 32, 4));
     t.flags = static_cast<uint32_t>(get(p + 36, 4));
     t.documents = t.format == kFormatYaml ? static_cast<uint32_t>(get(p + 40, 4)) : 1;
-    if (t.format == kFormatXml && p[44]) {
+    if (t.format == kFormatHtml) t.htmlErrors = static_cast<uint32_t>(get(p + 40, 4));
+    if (markupFormat(t.format) && p[44]) {
         t.declaredLength = p[44];
         t.declared.assign(reinterpret_cast<const char*>(p + 45), std::min<size_t>(p[44], 19));
     }
@@ -167,7 +172,7 @@ bool decodeTrailer(const uint8_t* p, Trailer& t) {
     // formats 2; 3 with comments (task 127). Anything else is refused, never misread
     t.version = static_cast<uint16_t>(get(p + 4, 2));
     if (t.version == kLayoutVersion3) {
-        if (t.format == kFormatXml) return false;
+        if (markupFormat(t.format)) return false;
         t.comments = get(p + 48, 8);
         if (!t.comments && !(t.flags & kTrailerComments)) return false;
     } else {
@@ -227,6 +232,9 @@ Reader::Reader(const Rope& rope) : rope_(rope) {
     uint64_t room = size - kTrailerSize - t_.itemsOffset;
     if (t_.comments > room / kCommentSize) return;
     room -= t_.comments * kCommentSize;
+    // HTML's parse errors (task 129)
+    if (t_.htmlErrorsKept() > room / kHtmlErrorSize) return;
+    room -= t_.htmlErrorsKept() * kHtmlErrorSize;
     if (room / kItemSize != t_.itemCount || room % kItemSize) return;
     valid_ = true;
     if (t_.itemCount <= (UINT64_MAX / kAliasVisitsPerItem)) {
@@ -257,7 +265,7 @@ Item Reader::rawItem(uint64_t index) const {
     // but a query's results: an XPath string, number or bool (a one-item record), or the synthetic
     // array of its matches
     bool xmlKind = static_cast<uint8_t>(it.kind) >= static_cast<uint8_t>(Kind::Element);
-    if (t_.format == kFormatXml) {
+    if (markupFormat(t_.format)) {
         bool value = it.kind == Kind::String || it.kind == Kind::Number || it.kind == Kind::True ||
                      it.kind == Kind::False;
         bool matches = it.kind == Kind::Array && (it.flags & kSynthetic);
@@ -269,7 +277,8 @@ Item Reader::rawItem(uint64_t index) const {
         case Kind::Element:
             it.attrs = it.keyDelta;
             it.keyDelta = 0;
-            it.keyAhead = unit;
+            // HTML's implied element has no bytes, so no name in them (task 129)
+            it.keyAhead = it.keyLength ? unit : 0;
             break;
         case Kind::PI:
             it.keyDelta = 0;
@@ -300,10 +309,10 @@ Item Reader::rawItem(uint64_t index) const {
         }
         if (t_.flags & kTrailerComments) keep |= style::kComment | style::kCommentMask;
         it.style &= keep;
-    } else if (!(t_.flags & kTrailerComments) && t_.format != kFormatXml) {
+    } else if (!(t_.flags & kTrailerComments) && !markupFormat(t_.format)) {
         it.style &= static_cast<uint16_t>(~(style::kComment | style::kCommentMask));
     }
-    if (it.kind != Kind::String && t_.format != kFormatXml) {
+    if (it.kind != Kind::String && !markupFormat(t_.format)) {
         it.style &= static_cast<uint16_t>(~(style::kComment | style::kCommentMask));
     }
     // A container's children always come before it (they're written as it closes): a value that
@@ -362,12 +371,17 @@ std::string Reader::source(const std::string& raw) const {
 }
 
 std::string Reader::key(const Item& it) const {
+    // HTML's implied element (task 129): a name with no bytes
+    if (t_.format == kFormatHtml && it.kind == Kind::Element && (it.style & style::kHtmlImplied))
+        return htmlKey(it, {});
     if (!it.hasKey()) return {};
     std::string r = bytes(it.keyOffset(), it.keyLength);
     switch (t_.format) {
     case kFormatXml:
         // A name is its characters (XML names have no escapes)
         return source(r);
+    case kFormatHtml:
+        return htmlKey(it, source(r));
     case kFormatYaml:
         if (it.complexKey()) return r;
         // YAML's empty (null) name (`: v`): its byte is only a place
@@ -379,6 +393,112 @@ std::string Reader::key(const Item& it) const {
         // JSON5's names (task 127): an identifier, or a string in either quotes
         if (t_.dialect == kDialectJson5) return json5::keyText(r, style::key(it.style));
         return unescapeQuoted(r);
+    }
+}
+
+const char* htmlImpliedName(uint8_t code) {
+    static const char* const names[] = {"", "html", "head", "body", "tbody", "tr", "colgroup", "p"};
+    return code < 8 ? names[code] : "";
+}
+
+void encodeHtmlError(const HtmlError& e, uint8_t* p) {
+    std::memset(p, 0, kHtmlErrorSize);
+    put48(p, e.offset);
+    put16(p + 6, e.code);
+    put32(p + 8, e.line);
+    put32(p + 12, e.column);
+}
+
+HtmlError decodeHtmlError(const uint8_t* p) {
+    HtmlError e;
+    e.offset = get(p, 6);
+    e.code = static_cast<uint16_t>(get(p + 6, 2));
+    e.line = static_cast<uint32_t>(get(p + 8, 4));
+    e.column = static_cast<uint32_t>(get(p + 12, 4));
+    return e;
+}
+
+HtmlError Reader::htmlError(uint64_t index) const {
+    if (index >= t_.htmlErrorsKept()) return HtmlError{};
+    uint8_t buf[kHtmlErrorSize];
+    readAt(items_, t_.htmlErrorsOffset() + index * kHtmlErrorSize, kHtmlErrorSize, buf);
+    HtmlError e = decodeHtmlError(buf);
+    if (e.offset > t_.itemsOffset) e.offset = t_.itemsOffset;
+    return e;
+}
+
+// HTML's names (task 129): the bytes lowercased, then SVG's and MathML's case fixed; an implied
+// element's from its code; a processing instruction's target as written
+std::string htmlKey(const Item& it, const std::string& src) {
+    switch (it.kind) {
+    case Kind::Element: {
+        if (it.style & style::kHtmlImplied) {
+            return htmlImpliedName(static_cast<uint8_t>((it.style & style::kHtmlImpliedMask) >>
+                                                        style::kHtmlImpliedShift));
+        }
+        std::string n = html::lowerName(src);
+        uint8_t ns = style::htmlNs(it.style);
+        if (ns == html::kNsSvg) {
+            std::string_view f = html::svgElementName(n);
+            if (!f.empty()) return std::string(f);
+        } else if (ns == html::kNsHtml && n == "image") {
+            // 13.2.6.4.7: an image start tag is an img element
+            return "img";
+        }
+        return n;
+    }
+    case Kind::Attribute: {
+        std::string n = html::lowerName(src);
+        auto c = static_cast<uint16_t>((it.style & style::kHtmlCaseMask) >> style::kHtmlCaseShift);
+        std::string_view f = c == 1   ? html::svgAttributeName(n)
+                             : c == 2 ? html::mathAttributeName(n)
+                                      : std::string_view();
+        return f.empty() ? n : std::string(f);
+    }
+    case Kind::Doctype:
+        return html::lowerName(src);
+    default:
+        return src;
+    }
+}
+
+// HTML's texts (task 129), from an item's bytes (html_text.h)
+std::string htmlText(const Item& it, const std::string& src) {
+    switch (it.kind) {
+    case Kind::Text:
+        return html::textOf(src, (it.style & style::kHtmlRaw) != 0);
+    case Kind::CData: {
+        // `<![CDATA[`, the characters, then `]]>` when it was closed; NUL kept as U+FFFD (the
+        // tree's foreign content replaces it)
+        std::string_view v = src;
+        v = v.size() >= 9 ? v.substr(9) : std::string_view();
+        if (v.size() >= 3 && v.substr(v.size() - 3) == "]]>") v.remove_suffix(3);
+        return html::normalized(v);
+    }
+    case Kind::Attribute:
+        return html::attrValueOf(src);
+    case Kind::Comment: {
+        size_t head = it.style & style::kHtmlHeadMask;
+        size_t tail = (it.style & style::kHtmlTailMask) >> style::kHtmlTailShift;
+        if (head + tail > src.size()) return {};
+        return html::normalized(std::string_view(src).substr(head, src.size() - head - tail));
+    }
+    case Kind::PI: {
+        // `<?`, the target, white space, the data, then `?>` or `>`
+        std::string_view v = src;
+        // The target is ASCII letters, digits, `-` and `_` (13.2.5.73)
+        size_t i = std::min<size_t>(2, v.size());
+        while (i < v.size() &&
+               (std::isalnum(static_cast<unsigned char>(v[i])) || v[i] == '-' || v[i] == '_'))
+            ++i;
+        while (i < v.size() && html::isSpace(static_cast<uint8_t>(v[i]))) ++i;
+        size_t e = v.size();
+        if (e > i && v[e - 1] == '>') --e;
+        if (e > i && v[e - 1] == '?') --e;
+        return html::normalized(v.substr(i, e - i));
+    }
+    default:
+        return src;
     }
 }
 
@@ -395,7 +515,7 @@ Comment Reader::comment(uint64_t index) const {
 std::string Reader::text(const Item& it) const {
     std::string r = raw(it);
     // A comment (a Comments output's, task 127): its text less its markers
-    if (it.kind == Kind::String && (it.style & style::kComment) && t_.format != kFormatXml) {
+    if (it.kind == Kind::String && (it.style & style::kComment) && !markupFormat(t_.format)) {
         auto kind =
             static_cast<uint8_t>(((it.style & style::kCommentMask) >> style::kCommentShift) + 1);
         return commentText(r, commentHead(kind), commentTail(kind));
@@ -403,6 +523,8 @@ std::string Reader::text(const Item& it) const {
     switch (t_.format) {
     case kFormatXml:
         return xml::itemText(it.kind, it.style, it.flags, source(r));
+    case kFormatHtml:
+        return htmlText(it, source(r));
     case kFormatYaml:
         // Any scalar's text as YAML reads it (a quoted 12 is a string; `!!int "12"` a number)
         if (it.container()) return r;

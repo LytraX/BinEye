@@ -427,7 +427,7 @@ int main(int argc, char** argv) {
 #endif
     std::setvbuf(stdout, nullptr, _IONBF, 0);
     std::string opsDir, only, report, spillRoot;
-    bool core = false, vectors = false, graphs = false, container = false;
+    bool core = false, vectors = false, graphs = false, container = false, htmlOnly = false;
     int concurrency = 0;
     for (int i = 1; i < argc; ++i) {
         std::string a = argv[i];
@@ -448,12 +448,23 @@ int main(int argc, char** argv) {
             container = true;
         else if (a == "--graphs")
             graphs = true;
+        else if (a == "--html")
+            htmlOnly = true;
         else if (a == "--concurrency")
             concurrency = i + 1 < argc && argv[i + 1][0] != '-' ? std::atoi(argv[++i]) : 1;
         else {
             std::fprintf(stderr, "unknown argument %s\n", a.c_str());
             return 2;
         }
+    }
+    if (htmlOnly) {
+        // Parse HTML's suites alone (task 129), for working on the parser
+        Tally ht;
+        std::ofstream hout;
+        if (!report.empty()) hout.open(report, std::ios::binary);
+        runHtmlTests(ht, opsDir, &hout);
+        std::printf("%d passed, %d failed\n", ht.passed, ht.failed);
+        return ht.failed ? 1 : 0;
     }
     if (!core && !vectors && !graphs && !concurrency && !container)
         core = vectors = graphs = container = true;
@@ -477,6 +488,8 @@ int main(int argc, char** argv) {
             runJsonPathTests(t, opsDir, &out);
             std::printf("xpath\n");
             runXPathTests(t, opsDir, &out);
+            std::printf("html\n");
+            runHtmlTests(t, opsDir, &out);
             std::printf("yaml, toml and xml suites\n");
             runSuiteTests(t, opsDir, &out);
             std::printf("vectors (%zu ops in the table)\n", opTable().size());
