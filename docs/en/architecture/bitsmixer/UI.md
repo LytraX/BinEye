@@ -962,6 +962,58 @@ Parse XML's records (ENGINE.md, "XML in the layout"): XML's own nodes, not mappe
   Hex view of the input; billion laughs refused with its reason; the record line in Text and Hex
   views with their byte tools hidden; Parse XML's note on an ISO-8859-1 declaration read as UTF-8.
 
+#### HTML (task 129)
+
+Parse HTML's records (ENGINE.md, "HTML in the layout"): XML's kinds as a browser builds the tree,
+so the Tree view shows them as XML's (above), with these differences.
+
+- **The rows:** an element row reads its start tag as written (`<a href="/about">`; an HTML
+  element's name is lowercase in the tree, its row shows what the source says), its text after it
+  when its only child is a text where its bytes are (`<td> 3`); its attributes as `@href` rows;
+  text, comment, processing instruction and doctype rows as XML's; a CDATA section (SVG's,
+  MathML's) marked. White space between elements is hidden by default, the row menu's toggle shows
+  it, as on XML. The format chip says `HTML`.
+- **Marks** (`HtmlMarks` in `tree-view.tsx`): quiet dashed chips at the row's end, each with its
+  hover: **implied** on an element the source doesn't write (`<html>`, `<head>`, `<body>`,
+  `<tbody>`, ... its name in the tree, no bytes: selecting it marks nothing in a Hex view);
+  **moved** on a node the parser put away from where its bytes are (a text foster-parented before
+  a table, the nodes the adoption agency re-parents); **copy** on an element the parser made again
+  from a formatting element's start tag (`<b><p>x</b>`: the `b` inside the `p`); **SVG** or
+  **MathML** on a foreign element.
+- **A row's path is an XPath,** written as on XML (`/html/body/nav/a[2]/@href`), an SVG or
+  MathML element with its prefix (`/html/body/svg:svg/svg:path`): on an HTML tree the default
+  namespace is HTML's, and the prefixes `html`, `svg`, `math` and `xlink` are bound (ENGINE.md,
+  "Query and the pins on HTML"). Copy XPath copies it; **Copy as CSS selector** (HTML only) copies
+  its element's selector, a child combinator a step and `:nth-of-type(n)` where siblings share the
+  name (`html > body > nav > a:nth-of-type(2)`; an attribute's or a text's row gives its element's).
+- **Pins** pin the row's XPath, as on XML; in a repeated element the ask offers by position
+  (`/html/body/nav/a[1]/@href`) or by key (`/html/body/nav/a[@id='home']/@href`). The path field
+  takes XPath, checked by the engine's parser.
+- **A row's queries** (the row menu's Query group): CSS first, this element (its selector), all
+  like it (the same path without places), for an attribute's row the elements whose attribute has
+  its value (`a[href="/about"]`), every element of its name (`a`); then the XPath ones, as XML's
+  (this node, all like it, where …, everything named …). Each with its count.
+- **Parse HTML's parse errors** (`html-errors-note.tsx`): HTML is never refused for being
+  malformed, so the node's strip says how many errors the parser repaired, a quiet note after the
+  record's chip ("2 parse errors", dotted underline). Hovering it lists the first 64 (the record's
+  table, read when shown): each error's name (the HTML Standard's for the tokenizer's, BitsMixer's
+  for the tree construction's, said on hover) and its line, column and byte, "and N more" past
+  them. Clicking one marks its byte in the hex and text monitors of the parser's input (the
+  highlight store's range, as a parser's own error is marked: 124 fix 1). The note after the chip
+  for a `<meta charset>` read as UTF-8 is Parse XML's ("Declared windows-1252, read as UTF-8").
+- **Highlighting:** an HTML record's offsets are its input's, as JSON's are, so a selected row
+  marks its bytes in a Hex view of Parse HTML's input (`highlight.ts`'s parsers).
+- **A dropped wire** (insert-parse.ts): a name ending in `.html` or `.htm` inserts Parse HTML
+  (`.xhtml` stays XML), else text that starts, after white space and a BOM, with `<!doctype html`
+  or `<html`, ignoring case; checked before XML's look at the first bytes.
+- **Proved in Chrome Beta** at 100 % and 200 % (task 129's evidence, 15 checks each, no console
+  warning or error): a page with a nav, a table without `<tbody>` and with stray text, an unclosed
+  `<p>` and a stray `</span>` dropped on a Tree view (Parse HTML inserted, `HTML`, the implied
+  tbody, the moved text, "2 parse errors"); the list on hover and the `</span>`'s byte marked in a
+  Hex view; Query `table tr:nth-child(odd) td:last-child` (1 match) and `//a/@href` (2, in a Tree
+  view); a pin on an href by its key; a windows-1252 page refused with the way round it, then
+  through Decode text (the note, "Café" in the title); the Comments output (2) in a Tree view.
+
 ### Pins
 
 A pin gives a value of the tree out on a port (the plan's "Pin lifecycle", agreed 2026-11-20).
@@ -1113,6 +1165,15 @@ element's default namespace, so `/project/version` finds a pom.xml's version. An
 string, a number or a bool (`count(//book)`) gives a tree of that one value, and the count 1: the
 Tree view shows it as one row, the value in its colour (a number's, a string's, a bool's).
 
+**On an HTML record** (task 129; ENGINE.md, "Query and the pins on HTML") the expression is a
+**CSS selector**, or **XPath** when it starts with `/`, `(` or a function call (`count(//a)`): no
+CSS selector starts that way, so there's no setting; the field's draft is checked in the language
+its text says (`parse.path.check`'s *language* `css` or `xpath`), its mistake underlined where it
+is (a state pseudo-class says it depends on a browser's state, a pseudo-element that it selects no
+node). An empty field is the root, `/`. The examples are CSS (`a[href^="https:"]`,
+`table > tbody > tr:nth-child(2n)`, `article:has(img)`, `li.item:not(.first)`) and one XPath
+(`count(//a)`); the hover says which is which.
+
 - **The field:** one line of monospace in the edge's frame (the path field's look), typed live. The
   draft is checked by the engine's own parser (`<query>~check`, `parse.path.check`, as a pin's
   path is); a valid text becomes the parameter 120 ms after the last key. That change takes the
@@ -1154,6 +1215,11 @@ matches of that plain path with `*` (`/catalog/book/` reads `/catalog/book/*`; a
 isn't plain, `//*`); after `@` the attribute names the same way; a word typed elsewhere (the start,
 after an operator, `(`, `[` or `,`) offers the names, the core functions (`count(`) and the axes
 (`following-sibling::`). The names are the first 256 matches' own, the most common first.
+On HTML written as CSS (`css-completion.ts`, task 129): after `.` the classes the document's
+elements have (`//@class`'s values, split at white space), after `#` its ids (`//@id`), after `[`
+its attributes' names (`//@*`), after `:` the pseudo-classes BitsMixer takes, and a word at the
+start or after a combinator, `,` or `(` its elements' names (`//*`): the completion's Query runs
+these XPaths (Query on HTML takes them), the most common first. Written as XPath, XPath's.
 
 - **After `.` or `['`:** the member names at that point, read from the data at the prefix's first
   matches (up to 32 objects, 512 members each): the 256 most common, sorted, filtered by what's

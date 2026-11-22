@@ -330,9 +330,10 @@ out; otherwise they're ops like any other (vectors from Python, chunk checks, fu
 
 `record/` (task 120). A `record` is a parsed tree whose leaves are byte ranges of its input, never
 copies (`bitsmixer-nodes.md` 1.5). JSON was its first format; YAML and TOML (task 124) write the
-same layout, XML (task 125) the same layout with kinds of its own, and so will the binary format
-views (section 5). Everything that reads records (the Tree view, the pins, Query, Format JSON)
-reads them all; Query and the pins speak XPath on XML, JSONPath on the others.
+same layout, XML (task 125) the same layout with kinds of its own, HTML (task 129) XML's kinds by
+HTML's rules, and so will the binary format views (section 5). Everything that reads records (the
+Tree view, the pins, Query, Format JSON) reads them all; Query and the pins speak XPath on XML,
+CSS selectors or XPath on HTML (the pins XPath), JSONPath on the others.
 
 ### The layout (`record/record.h`)
 
@@ -359,7 +360,7 @@ reads them all; Query and the pins speak XPath on XML, JSONPath on the others.
   and every walk is bounded at 4096 levels (`kMaxWalkDepth`; Parse JSON's *Deepest nesting* can't
   be set past it).
 - **The trailer** at the value's end: `BMR1`, the layout's version, the format (1 JSON, 2 YAML, 3
-  TOML, 4 XML), the item count, the root's index, the items' offset (the source's length), the deepest
+  TOML, 4 XML, 5 HTML), the item count, the root's index, the items' offset (the source's length), the deepest
   nesting, flags (a name twice; an alias somewhere), and YAML's document count; XML's (task 125):
   bytes 44..63 name the encoding its declaration gave when the bytes were read as UTF-8 all the
   same (byte 44 the name's length, 45..63 its first 19 bytes), for Parse XML's note.
@@ -466,6 +467,62 @@ Document 15), in an XML record only.
   text is its range less its markers (`Reader::text`, the page's `textOf`); in XML it's a Comment
   node, as `//comment()` gives. Written in the parser's own run, from what it found: no second
   parse.
+
+### HTML in the layout (task 129)
+
+HTML is format 5, with XML's kinds (element, attribute, text, a CDATA section, comment, processing
+instruction, doctype, document) and layout version 2: a reader from before task 129 refuses a
+format it doesn't know before it reads an item, so it can't misread one. JSON, YAML, TOML and XML
+records are byte for byte as before. What differs from XML (`record.h`, the style bits `kHtml*`):
+
+- **Names aren't their bytes:** an element's and an attribute's name is its bytes lowercased (ASCII
+  letters, as the tokenizer does), then SVG's and MathML's case fixed (13.2.6.5's tables: an
+  element's namespace in style bits 6..7, an attribute's case table in bits 12..13); an HTML
+  `<image>` is an `img`. A foreign attribute (`xlink:href`, `xml:lang`, `xmlns`) has its namespace
+  in bits 6..7. `record/html_text.h` reads them; the page's `html-text.ts` is its twin, held to the
+  same `html-text-vectors.json`.
+- **Implied elements:** an `html`, `head`, `body`, `tbody`, `tr`, `colgroup` or `p` the source
+  doesn't write is flagged `kHtmlImplied`, with an **empty range where it was inserted** (the
+  token that made the parser insert it); its name is a code in bits 12..14. Its children keep their
+  own ranges.
+- **Moved nodes and copies:** a node the tree puts away from where its bytes are (foster parenting
+  out of a table; the adoption agency's re-parenting of the furthest block, of the nodes it appends,
+  of the furthest block's children) keeps its own bytes and is flagged `kHtmlMoved`. An element the
+  parser makes again from a formatting element's start tag (the adoption agency's copies, the
+  active formatting elements reopened, a `<selectedcontent>`'s clone of its option's content) is
+  flagged `kHtmlCopy` and points at that start tag's bytes.
+- **An element's range** runs from its start tag's `<` to the end of its end tag when its own end
+  tag closed it, else to the start of the token that closed it (`<p>a<p>b`: the first `p` ends
+  where the second starts), else to the input's end; never shorter than its start tag. The body and
+  the html element end with their end tags when the source has them. A `</br>` (a `br` element)
+  starts at its `/`.
+- **Texts are ranges of their characters:** the parser joins adjacent characters into a text item
+  only while they're side by side in the source; characters the tree joins from places apart (text
+  foster-parented around a table's rows, a NUL it drops between them) are text items side by side,
+  which XPath reads as one text node (5.7). A text's characters are its bytes with HTML's character
+  references read (the named table of 13.5, all 2,231 names, `html_entities.inc`, made by
+  `scripts/bitsmixer/gen-html-entities.py` from the standard's `entities.json`; the numeric ones and
+  their windows-1252 fixes), line ends as LF and NUL as U+FFFD. RAWTEXT, script data and PLAINTEXT
+  read no reference (`kHtmlRaw`); RCDATA (`<title>`, `<textarea>`) reads them, as the spec says. A
+  text of white space only is `kXmlSpace`, as XML's, so the Tree view's white space toggle works on
+  it.
+- **An attribute's value** has its quotes when it has them, none when unquoted, and an empty range
+  at its name's end when it has no value; its references are read by the attribute's rule (no `;`
+  before `=` or a letter or digit: none, 13.2.5.73). `id` is `kXmlId`, so XPath's `id()` finds it.
+- **A comment's markers vary** (`<!-- -->`, `<!-->`, `<!x>` and `</3>` as bogus comments, an
+  unclosed one), so its style says how many characters each end takes (bits 0..2 and 3..5). A
+  processing instruction (`<?target data?>`, which the standard parses since 2025) is XML's kind:
+  its target after `<?`. A CDATA section is one only in SVG or MathML; elsewhere it's a bogus
+  comment, as the spec says. The doctype keeps its name's place (`keyAhead`).
+- **The trailer:** bytes 40..43 count the parse errors found; bytes 44..63 name the encoding a
+  `<meta charset>` declared when the bytes were read as UTF-8 all the same (as XML's, task 125);
+  the flags say the document's mode (`kTrailerQuirks` 32, `kTrailerLimitedQuirks` 64), which CSS's
+  class and id matching follows.
+- **The parse errors' table:** after the items, the first 4,096 errors (`kMaxHtmlErrors`), 16 bytes
+  each (`HtmlError`: the byte, the error's code, the line, the column in characters), in the order
+  of their bytes. A query's or a pin's record has none (`Trailer::htmlErrors` 0).
+- **Comments are nodes,** as XML's: no comment table; the Comments output lists them (Comment
+  nodes, their markers in their style).
 
 ### How the page reads it: windows
 
@@ -827,6 +884,178 @@ in the layout"), in its own run:
   - **The walk check:** Format JSON, Query and the pins give the same answers on each file and on
     the same data without its comments.
 
+### Parse HTML
+
+`parse.html.parse` (`src-shared/ops/parse/html-parse`, `record/html_index.h`,
+`record/html_tokenizer.h`, task 129): `bytes` (or `text`) → `record`, and the Comments output. The
+WHATWG HTML Standard's parsing algorithm (13.2), as browsers parse: our own code from the spec, no
+library, exact ranges, in steps.
+
+- **The tokenizer** (`html_tokenizer.cpp`): every state of 13.2.5, the processing instructions the
+  standard added in 2025 included; the input stream's preprocessing (a CR LF or a lone CR is one
+  LF; the controls and noncharacters reported, 13.2.3.5). A run of characters is one token, a
+  character reference a token of its own with its code points.
+- **The tree construction** (`html_index.cpp`): every insertion mode of 13.2.6.4 as the standard
+  has them today (the `<select>` content model of 2025: no "in select" mode), foreign content
+  (SVG, MathML, the integration points, the breakout tags), foster parenting, the adoption agency
+  (its outer loop of 8 and inner loop of 3), the active formatting elements with Noah's Ark, the
+  implied end tags, quirks and limited-quirks modes from the doctype, and the form element pointer.
+  A `<selectedcontent>` gets a copy of its select's selected option's content at the end (the
+  forms chapter's rule; WPT's trees have it).
+- **Never refused for being malformed:** the spec recovers from every parse error, and so does
+  this. The errors are notes in the record (above): the tokenizer's with the spec's names (13.2.2:
+  `eof-in-tag`, `missing-attribute-value`, ...), the tree construction's with ours, in the same
+  style, since the spec says only "parse error" there (`missing-doctype`, `non-conforming-doctype`,
+  `unexpected-doctype`, `unexpected-start-tag`, `unexpected-end-tag`, `unexpected-character`,
+  `foster-parented`, `end-tag-with-open-elements`, `eof-with-open-elements`,
+  `misnested-formatting-element`, `unexpected-in-foreign-content`, `xmlns-mismatch`). A run of
+  characters in a mode that drops them is one error, not one per character.
+- **The scripting flag is off** (nothing ever runs), so `<noscript>`'s content is parsed as markup
+  (in head: "in head noscript"). **Nothing is fetched or run:** no script, no style applied, no URL
+  resolved, no image or frame loaded; `<template shadowrootmode>` makes no shadow root (as
+  `DOMParser` doesn't). **A template's contents are its children** in the record (the DOM keeps them
+  in a fragment of their own), so the Tree view, CSS and XPath see them. Out of scope:
+  `document.write`, form state, styles, and the fragment (innerHTML) case: Parse HTML parses
+  documents.
+- **In steps:** the input copied a megabyte a step (UTF-16 decoded to UTF-8 with a mark every 64
+  bytes, as XML's), checked (UTF-8, the input stream's errors), then tokenized and built a megabyte of
+  input a step, then written a few thousand nodes a step (children before their parent, a
+  container's children as one run). The tree is built in memory first because the spec's tree
+  changes as it's built (foster parenting inserts before a table; the adoption agency moves nodes).
+- **Encodings:** UTF-8 (its BOM skipped) and UTF-16 with a BOM. **Bytes that are UTF-8 are read as
+  UTF-8 whatever a `<meta charset>` (or `http-equiv` Content-Type) says,** never silently: the
+  trailer names it, and the op's strip says "Declared windows-1252, read as UTF-8" (as Parse XML's
+  note: a text wire can't be told from the same bytes on a bytes wire). A declaration of UTF-16 is
+  UTF-8 (13.2.3.4). Bytes that aren't UTF-8 under a `<meta charset>` naming another encoding (the
+  first 1,024 bytes looked at, as the spec's prescan does) are refused with the way round it
+  (`encodingOther`: "Decode text from windows-1252 first, then Parse HTML"); with no declaration,
+  `badUtf8` says browsers read such a page as windows-1252, through Decode text. UTF-32, or UTF-16
+  with no BOM, names Decode text.
+- **Limits:** *Deepest nesting* (512; the standard caps nothing, the record's walks do) and *Most
+  items* (16 M), as `LimitError`s with the place.
+- **Speed** (a 10 MiB page: 133,000 table rows without `<tbody>`, `</td>` or `</tr>`, and nested
+  lists; the same shape as a 12.9 MiB XML; task 129's `bench_parse.cpp`, best of 3): Parse HTML
+  525 ms natively (19 MB/s; Parse XML 183 ms, 70 MB/s), 546 ms in WebAssembly (Node; XML 259 ms),
+  peak 248 MB natively. Most of it is the tokenizer and the tree construction (about 300 ns a
+  token); the writing about 60 ms. A cancel half way lands within 7 ms natively, 18 ms in
+  WebAssembly.
+- **Its size:** the web worker's engine grows by 68,463 bytes gzipped with Parse HTML and CSS
+  selectors (979,789 to 1,048,252 bytes; `-Oz` for their four sources in WebAssembly); the named
+  references' table is 19,255 bytes of it (a build with a one-name table, otherwise the same).
+- **Version 1.** The pins, Query (version 4), Check a path (version 3, *language* `css`) and Format
+  JSON (version 5) read HTML records.
+
+### CSS selectors
+
+`record/css_select.h` (task 129): Selectors Level 4 over an HTML record, our own code: one parser
+for checking (`parse.path.check`, *language* `css`) and running; Query's language on HTML.
+
+- **What it takes:** type and universal selectors, `#id`, `.class`, attribute selectors with every
+  operator (`=`, `~=`, `|=`, `^=`, `$=`, `*=`) and the `i` and `s` flags; the descendant, `>`, `+`
+  and `~` combinators; `:root`, `:empty`, `:first-child`, `:last-child`, `:only-child`,
+  `:nth-child(An+B [of S])`, `:nth-last-child`, `:first-of-type`, `:last-of-type`, `:only-of-type`,
+  `:nth-of-type`, `:nth-last-of-type`, `:not()`, `:is()`, `:where()`, `:has()` (relative selectors,
+  any combinator first), `:scope` (the root: a query runs on the document) and `:lang()`; selector
+  lists, the matches in document order without duplicates. CSS's escapes and comments.
+- **Refused, with the reason:** pseudo-elements (`cssPseudoElement`: "`::before` is a
+  pseudo-element: it selects no node in the tree"; `:before` and the three others CSS 2 wrote with
+  one colon too); the pseudo-classes that depend on a browser's state (`cssStatePseudo`: `:hover`,
+  `:checked`, `:visited`, `:focus`, `:target`, `:disabled`, `:any-link`, ... 52 of them); namespace
+  prefixes (`cssNamespace`: none is bound; XPath has them); an unknown pseudo-class
+  (`cssUnknownPseudo`, naming the ones there are). Errors point at the character, as JSONPath's and
+  XPath's do (`cssExpected` with what was expected and found, `cssBadNth`, `cssUnclosedString`,
+  `cssTooDeep` past 32 levels of `:not()`, `:is()`, `:has()` ...).
+- **Matching as HTML's:** a type selector and an attribute's name match an HTML element's ignoring
+  ASCII case, an SVG or MathML element's exactly (`foreignObject`, `[viewBox]`); an attribute
+  selector matches attributes in no namespace; class and id match exactly, ignoring ASCII case in a
+  quirks-mode document; the values of the 46 attributes the HTML Standard lists (`type`, `lang`,
+  `rel`, `hreflang`, ...) match ignoring ASCII case on HTML elements unless the `s` flag says
+  otherwise. Selectors select elements only (CSS can't select an attribute or a text: XPath does).
+- **In steps** (`css::Evaluation`): the model first, a few items a step (each element's parent, its
+  siblings, its name, and its place among its siblings and among those of its type, so
+  `:nth-child` and the `-of-type` ones cost nothing more), then each element tested against the
+  list; `:has()` looks at the element's descendants (and its following siblings' trees for a
+  sibling combinator). A cancel lands every 4096 steps; 2^32 steps at most (`cssTooMany`).
+- **Speed** (the 10 MiB page above, 1.3 M items): `tr:nth-child(2n) > td.price` 429 ms natively
+  (66,500 matches), `li:has(> img)` 434 ms, `ul:has(img)` 452 ms; 362 to 376 ms in WebAssembly. The
+  model is most of it. A cancel half way lands in under 1 ms.
+
+### Query and the pins on HTML (task 129)
+
+- **Query on HTML runs CSS, or XPath:** an expression that starts with `/`, `(` or a function call
+  (`count(`) is XPath 1.0 (`css::isXPath`), anything else a CSS selector (no CSS selector starts that
+  way, so there's no setting). An empty expression is the root, shown as `/`. CSS's result is the
+  matched elements' record, as XPath's node-set is written (`record/query.h`'s `CssQueryRun`), its
+  count the matches; *Most matches* as the others' (`limitMatches`).
+- **XPath on HTML** is 125's engine on the same tree, with the HTML Standard's rules for an HTML
+  document ("Interactions with XPath and XSLT"): an unprefixed name in an element test is in HTML's
+  namespace, and matches an HTML element's name ignoring ASCII case (`//A` finds the `a`
+  elements); an attribute's on an HTML element too. An SVG or MathML element needs its namespace:
+  the prefixes `html`, `svg`, `math` and `xlink` are bound on an HTML tree (`//svg:path`), or
+  `//*[local-name()='path']`. Namespaces are the parser's (an element's style), so
+  `namespace-uri()` answers right; `id()` finds the `id` attributes. A text node of several items
+  (characters joined from places apart) is written in a Query's matches as its first item; its
+  string-value has them all.
+- **The pins on HTML** use XPath paths, as on XML: the Tree view writes `/html/body/div[2]/a/@href`,
+  or by a key match `//a[@id='main']` (the choice a repeated element offers); SVG's and MathML's
+  elements with their prefixes. The pin types as on XML (text: the string-value).
+- **Format JSON on an HTML record is refused** (`htmlTree`: "HTML has no single JSON form"), as on
+  XML.
+
+### The HTML vectors and suites (task 129)
+
+- **html5lib-tests' tokenizer** (`src-shared/html/html5lib-tests/tokenizer`, MIT, its licence
+  beside it, master at c5495c5): every test from each of its initial states, the tokens (adjacent
+  characters as one) and the errors (codes, lines, columns: the suite counts columns in UTF-16
+  units) compared with the suite's (`tests/html_tests.cpp`). **7,042 of 7,042 runs give the suite's
+  tokens; 7,026 its errors,** and the 16 others differ only in the column of
+  `eof-in-processing-instruction`, which the suite places where the data starts and the spec's
+  states find at the end (13.2.5.75, 76). Skipped: 4 with a lone surrogate (UTF-8 bytes can't hold
+  one) and the 4 `xmlViolation` tests (the infoset coercion of 13.2.9, not the tokenizer's output).
+  Each run is an `html-tokenizer` report line.
+- **The tree construction suite** (`src-shared/html/wpt-parsing`: the `.dat` files that were
+  html5lib-tests' and are now web-platform-tests' `html/syntax/parsing/resources`, 3-clause BSD,
+  its licence beside it, at 42e2740 of 2026-11-21): each document parsed in steps of 7 bytes into a
+  record, the record written in the suite's tree format and compared with the suite's tree. **1,753
+  of 1,753 documents equal; every item's range holds its source** (an element's `<` and its name,
+  an implied one empty, an attribute's name and quotes, a comment's `<`). Skipped: the 206 fragment
+  (`#document-fragment`) cases and the 14 `#script-on` ones. Each is an `html-tree` report line.
+- **Made cases** (`html-parse/vectors/made.json`, 15, by `scripts/bitsmixer/html-records.py`): the
+  records of small documents written from item tables made by hand from the standard's steps
+  (Python has no WHATWG parser: `html.parser` builds no tree and isn't the standard's), so they
+  hold the layout: every field of every item, the parse errors' table, the trailer's mode and
+  note, UTF-16's ranges; and the refusals with their places. The texts and names both readers
+  decode (`html-text-vectors.json`, 88): a text's references from Python's `html.unescape` (the
+  standard's algorithm and table; where it drops the controls and noncharacters a reference names,
+  the standard's text by hand), the rest by hand.
+- **CSS** (`src-shared/html/css-vectors.json`, 228 cases over three documents, `runCssVectors`):
+  every selector above, the case rules (HTML and SVG names, the attribute value list, a quirks-mode
+  document's classes and ids), `:has()` with each combinator, `:nth-child(… of S)`, and the refused
+  ones; each run whole and in steps of 1, 7 and 4096. **228 of 228 equal.** The expected matches
+  come from `scripts/bitsmixer/css-oracle.py`, a matcher of its own in Python over html.parser's
+  tree of documents written whole and well-formed (every element opened and closed, `tbody`
+  written, so the tree a browser builds is the one the events give; SVG's and MathML's names get
+  their case back from the oracle's own copy of the tables): another parser (recursive descent),
+  another matching (each combinator walked from its definition, `:has()` over every element,
+  `:nth-child` counted afresh). It shares the spec's words and the refused ones' error names; the
+  runner checks that the record's elements, by name and namespace, are the oracle's.
+  **web-platform-tests' invalid selectors** (`src-shared/html/wpt-selectors`, 33 of
+  `dom/nodes/selectors.js`'s list, read as data by `css-oracle.py --wpt` with a regular expression,
+  the empty one left out: an empty Query is the root) are refused. Its valid selectors, and the
+  `nwmatcher`/`css-select` suites, aren't used: their expected ids are for a document their set-up
+  scripts change first (elements made in other namespaces, the URL's fragment for `:target`), which
+  can't be read without running them.
+- **XPath on HTML:** 24 made cases in the same runner (lowercase names, the default namespace, the
+  bound prefixes, `id()`, `namespace-uri()`).
+- **A graph scenario** (`graphs/html-record.json`, 17 steps): a page with a table without `<tbody>`
+  through the pins (an attribute, a key match, number(), a bool, the bytes of a cell under the
+  implied tbody, a record pin queried with CSS), Query with CSS and with XPath, the root, a state
+  pseudo-class refused, Format JSON refused, a selector checked as CSS.
+- **Fuzz targets** `html` and `css` (`tests/fuzz_html.cpp`, built twice): a page parsed in steps,
+  every item's name and text read, the parse errors read, the Comments output read, XPath and CSS
+  over the tree whole and in steps (the same result), each top element as a sub-record queried; a
+  selector and a page, run whole and in steps, then as Query. They run as `xml` does.
+
 ### Aliases and the walk limit
 
 A YAML file of aliases of aliases ("billion laughs": nine lines, each nine aliases of the one
@@ -958,7 +1187,8 @@ Internal ops the page adds per pin (UI.md, "Pins"), in `src-shared/ops/parse/pat
 in, every value a JSONPath finds out, as a record whose root is an array of the matches in RFC
 9535's order, and their count on a second output (`count`, a `number`). On an XML record the
 expression is XPath 1.0 ("XPath", above). **No expression** (empty, the default since task 125 fix
-1, Query version 3) is the format's root, `$` or `/`, so a new Query works on any tree; `$` first
+1, Query version 3) is the format's root, `$` or `/` (on HTML too, task 129: CSS selectors or
+XPath, below in "Query and the pins on HTML"), so a new Query works on any tree; `$` first
 on XML is `xpathJsonPathRoot`, `/` first on the others `pathXPathRoot` (the pins and Check a path
 say the same: `record/select.cpp`'s `checkPath` and `checkXPath`). The graph scenario
 `xml-record.json` has both defaults and both messages. The expression is a `text`
@@ -1024,6 +1254,7 @@ version 2): YAML → JSON and TOML → JSON work through it.
   each four ways; a BOM; 512 levels and a 70,000-character string (their sha256); a Query's results,
   an empty one; not a record. The runner also formats Parse JSON's 1.2 MiB `big-json.txt` each
   way (a `json-format` report line with its sha256 and size), checked by `json-oracle.py --report`.
+- **HTML** (task 129, version 5): refused as XML is (`htmlTree`: "HTML has no single JSON form").
 - **JSON5 and comments** (task 127, version 4): a JSONC tree is a JSON tree (as written, comments
   dropped). A JSON5 tree is written as JSON writes its values: a name in quotes, a string re-escaped
   from its text, a number as JSON (`0x1F` 31, a hex integer past 2^53 exact in decimal digits, `+1`
@@ -1455,7 +1686,7 @@ runs the same scripts on pull requests into `feature/bitsmixer`.
 | The same in WebAssembly | `build-engine.mjs --build <wasm dir> --wasm --emsdk <emsdk>`, then `test-engine.mjs --build <wasm dir> --report wasm.jsonl` |
 | Native and WebAssembly, byte for byte | `node scripts/bitsmixer/compare-reports.mjs native.jsonl wasm.jsonl` |
 | The spec, the texts, the vectors files | `npx jest src-shared/typescript/bitsmixer` and `node scripts/bitsmixer/write-op-schema.mjs --check` |
-| The vectors' expected outputs, outside the engine | `python -I scripts/bitsmixer/op-oracle.py` and `node --openssl-legacy-provider scripts/bitsmixer/op-oracle.mjs` (`--write` fills in hashes); Parse JSON's `python -I scripts/bitsmixer/json-oracle.py`, the pins' `python -I scripts/bitsmixer/pin-oracle.py`; Parse YAML's and Parse TOML's `python -I scripts/bitsmixer/yaml-oracle.py` and `python -I scripts/bitsmixer/toml-oracle.py` (`--report <report.jsonl>` checks the suites' lines, `--graphs` the graph scenarios); Parse XML's `python -I scripts/bitsmixer/xml-oracle.py` and `python -I scripts/bitsmixer/xml-suite.py --report <report.jsonl>`; XPath's `python -I scripts/bitsmixer/xpath-oracle.py` (`--report`, `--graphs`) |
+| The vectors' expected outputs, outside the engine | `python -I scripts/bitsmixer/op-oracle.py` and `node --openssl-legacy-provider scripts/bitsmixer/op-oracle.mjs` (`--write` fills in hashes); Parse JSON's `python -I scripts/bitsmixer/json-oracle.py`, the pins' `python -I scripts/bitsmixer/pin-oracle.py`; Parse YAML's and Parse TOML's `python -I scripts/bitsmixer/yaml-oracle.py` and `python -I scripts/bitsmixer/toml-oracle.py` (`--report <report.jsonl>` checks the suites' lines, `--graphs` the graph scenarios); Parse XML's `python -I scripts/bitsmixer/xml-oracle.py` and `python -I scripts/bitsmixer/xml-suite.py --report <report.jsonl>`; XPath's `python -I scripts/bitsmixer/xpath-oracle.py` (`--report`, `--graphs`); Parse HTML's `python -I scripts/bitsmixer/html-records.py` (the made records and the texts both readers decode), CSS's `python -I scripts/bitsmixer/css-oracle.py` (`--report <report.jsonl>` checks the runner's `css` lines), the named references' files `python -I scripts/bitsmixer/gen-html-entities.py --check` |
 | The version bump | `node scripts/bitsmixer/check-version-bump.mjs --base <ref>` |
 | No side effects in pure ops | `node scripts/bitsmixer/check-op-imports.mjs --build <dir>` |
 | Fuzz targets (libFuzzer + AddressSanitizer) | `build-engine.mjs --build <fuzz dir> --fuzz`, then `node scripts/bitsmixer/fuzz.mjs --build <fuzz dir> --all --seconds 60` (or `--base <ref>`: only what changed, below) |
@@ -1558,6 +1789,10 @@ changes, and with the `parse.*` ops when `record/` changes; `--op jsonpath` runs
 **Parse XML and XPath** are two targets beside the ops, `xml` and `xpath` (`tests/fuzz_xml.cpp`,
 built as `bm-fuzz-xml` and `bm-fuzz-xpath`, task 125; above in "The XML vectors and suites"). They
 run as `jsonpath` does; `--op xml`, `--op xpath` run them.
+
+**Parse HTML and CSS selectors** are two targets beside the ops, `html` and `css`
+(`tests/fuzz_html.cpp`, built as `bm-fuzz-html` and `bm-fuzz-css`, task 129; above in "The HTML
+vectors and suites"). They run as `xml` does; `--op html`, `--op css` run them.
 
 **Parse YAML and Parse TOML** are two targets beside the ops, `yaml` and `toml`
 (`tests/fuzz_structured.cpp`, built twice as `bm-fuzz-yaml` and `bm-fuzz-toml`, task 124; above in
