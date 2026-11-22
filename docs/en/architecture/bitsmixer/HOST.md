@@ -177,8 +177,10 @@ they're the files built one per platform):
 
 A file that isn't there, or a file manager that doesn't open, answers `unavailable` with the
 reason, which the popover shows. A sheet reopened in a later session names files the host no
-longer knows (an embedded file's `origin`): those are refused until the user picks them again or
-they're approved links.
+longer knows (an embedded file's `origin`): those are refused until they're approved for the
+document. Since task 126 a file picked to embed is approved for the document as it's picked
+(`linkCreated`), so the user's own sheets show it; for any other path the popover asks with the
+links' *Allow* (`allow`), then asks the host again, which still decides.
 
 ## The page and the host (task 114)
 

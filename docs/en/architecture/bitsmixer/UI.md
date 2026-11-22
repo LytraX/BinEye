@@ -457,11 +457,24 @@ for a linked file, an embedded one, and an Input node's loaded file:
 - **Copy path**, and **Show in folder** where the host has a file manager to open: the desktop
   (`__bmReveal`, HOST.md "Files") and VS Code (`revealFileInOS`, VSCODE.md "Links"), through
   `features/document/reveal.ts`. The host shows only a path it knows, a file picked or loaded this
-  session or an approved link; a refusal is a red line in the popover.
+  session or an approved link. **A path it doesn't know asks** (task 126), in the popover, with
+  the links' *Allow*: "Show D:\Projects\AccessConverter in the file manager?" (a network path's
+  question adds that opening it sends the user's sign-in there). *Allow* approves the path for
+  this document, as a link's *Allow* does, then the host is asked again and decides; a refusal
+  after that is a red line.
 - **The web:** a browser gives the page no path. The block shows the name and one quiet line,
   "Picked in the browser: its folder isn't known to the page", and neither action.
 - *Locate…* (a missing link) is as it was.
 - A sheet from before fix 1 has a name and no `origin`: the name only.
+
+**An embedded source's actions** (task 126; DOCUMENT.md, "Embedded data read again"), in this
+order, the file read again first: *Update from the file* (the web without a kept handle: *Pick
+<name> again…*), *Link to this file* (a File node's data, the desktop and VS Code), then *Save the
+data as a file…* and *Link to a file instead* (section 3's table). An Input's loaded file, typed
+or in an entry, has *Update from the file* (an Input never links). These actions answer in the
+popover, which stays open: "The file hasn't changed"; the links' *Allow* or *Don't read* for an
+origin not approved for the sheet; "The file changed since it was embedded: link to it and use its
+current data?" with *Link and use it* or *Cancel*; or why not, in red. Done, the popover closes.
 
 **The review line** (`features/sheets/bitsmixer-sheet/source-notice.tsx`): one line at the sheet's
 top left while sources need the user ("This sheet links to N files. Review…", its list with *Allow*,

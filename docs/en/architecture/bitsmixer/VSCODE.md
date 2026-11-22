@@ -212,7 +212,17 @@ for the user's Insiders), one file per OPFS file.
   session, an allowed network link, or a link this document's approvals hold. Any other path is
   refused (`not-approved`), whatever the page names (`links-host.test.ts`). Proven in Insiders: a
   file loaded into an Input node, then *Show in folder* by a real click: Explorer opened on its
-  folder with the file selected.
+  folder with the file selected. Since task 126 a refused path asks in the popover, and *Allow*
+  (`allow`) approves it for the document before the `reveal` is asked again.
+- **An embedded source's file read again** (task 126; DOCUMENT.md, "Embedded data read again"):
+  *Update from the file* and *Link to this file* resolve the `origin` through `resolve`, as a link,
+  and the file it lets through is copied in for the engine. A file picked in the extension's
+  dialog to embed is approved for the document as it's picked (`linkCreated`). Proven in Insiders
+  (a packaged `.vsix`): a File node embedded `pom.xml` through the dialog; the file changed,
+  *Update from the file* embedded a new entry (`sources/src-1/2.bin`, 50 B); *Show in folder*
+  opened Explorer without a question; with the origin pointed at a file never picked there, *Show
+  in folder* asked, *Allow* opened Explorer, and *Update from the file* then read it without
+  asking (`sources/src-1/3.bin`).
 - **States reached in VS Code** (task 113): `changed` (and *Reload*), `missing` (and *Locate…*
   through the extension's dialog), `awaiting-approval` (a foreign sheet, a copied sheet, Restricted
   Mode), `unsupported-here` (`C:\CON`), `blocked` (a file another process held exclusively; the

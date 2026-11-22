@@ -303,6 +303,11 @@ Schema and codec: `src-shared/typescript/format/bitsmixer/` (zod/mini, no app im
   drops it. A sheet without it is as valid as before; a reader that doesn't know it keeps it
   (unknown fields are kept). The source's popover shows it (UI.md, "The file node").
 
+  Since task 126 a file copied in also keeps the `fingerprint` it was read with, `{ "size",
+  "mtime", "quick" }` (2.2's, `mtime` null where the host gave none), which *Update from the file*
+  compares ("Embedded data read again", below). No version change: the field is optional, and an
+  origin without it reads as one whose file can't be told unchanged.
+
   ```jsonc
   { "id": "src-5", "kind": "data", "kindVersion": 1, "mode": "inline", "form": "hex", "value": "603deb10…",
     "name": "key.bin",
@@ -395,6 +400,37 @@ it: *Embed in the sheet* (the line names the path, the action the size it adds: 
 link is kept as `origin`), *Link to a file instead* (the desktop: *Save the data as a file…*, then
 a link to it). An Input node's *Load file…* always copies the file in, up to 16 MiB, with no link.
 
+### Embedded data read again (task 126; 2.1)
+
+An embedded source keeps its file as `origin`, so the popover offers it back
+(`features/document/origin.ts`):
+
+- ***Update from the file***: the origin read again and embedded as a **new entry** (the old one
+  goes at the next compaction); the origin is kept, with the new size, time and fingerprint; what
+  reads the source runs again. **The same fingerprint** (size and quick hash, and above 192 KiB,
+  where the quick hash's three 64 KiB samples miss bytes, the same time too) says "The file
+  hasn't changed" and changes nothing. An Input keeps its editor's look; its edits went with the
+  old bytes. A file now past 16 MiB isn't copied into an Input.
+- ***Link to this file*** (a File node's data, the desktop and VS Code): the origin becomes the
+  source's link (*Reload*, `changed`, *Always reload*). When the file's bytes differ from the
+  embedded ones, the popover says so first ("The file changed since it was embedded: link to it
+  and use its current data?").
+- **Reading the origin is reading a path from the sheet:** the host resolves it as a link
+  (`resolve`), with the same approvals, the same refused paths, and network paths that always ask
+  ("Security", below). A path not approved for this document answers `awaiting-approval` and
+  nothing is touched; the popover asks with the links' *Allow* ("This data came from … Read it
+  again?"), then reads. A file the user picks to embed is approved for the document as it's
+  picked (`linkCreated`), as a link is when it's made: so the user's own sheets never ask, and a
+  sheet copied or moved elsewhere asks once (its owner is another file).
+- **Per host:** the desktop and VS Code read the path through their hosts. **The web** has no
+  paths: a Chromium pick keeps its handle in IndexedDB under (document, source), as a link's, and
+  *Update from the file* asks the browser's permission on the click when it's `prompt`. Without
+  a handle (Firefox and Safari, an Input's file input, a sheet from another browser or the
+  desktop) the action is ***Pick <name> again…***, the file chosen again.
+- **No action** without an origin: bytes typed or pasted into an Input never were a file; an
+  origin without a path (a sheet made in a browser) has nothing for the desktop or VS Code to
+  follow.
+
 **Embedded bytes never cross to the page:** the engine copies them from the file the host opened
 (or another container's entry) into the container (`docSave`'s `add`), and reads them back in place
 (an input `{ entry: { doc, name, mask } }`, with a `patch` over it when a large Input value has
@@ -416,7 +452,7 @@ A reference is written back as it was read; it changes only when the user accept
 | State | When | Glyph | Actions |
 | --- | --- | --- | --- |
 | `ready`, linked | resolved; its fingerprint matches | none (the node says "linked") | *Embed in the sheet*, *Remove the link* |
-| `ready`, embedded | its entry is in a container | none ("in the sheet") | *Save the data as a file…*, *Link to a file instead* (desktop) |
+| `ready`, embedded | its entry is in a container | none ("in the sheet") | with an origin: *Update from the file* (web: or *Pick <name> again…*), *Link to this file* (a File node's, desktop and VS Code); then *Save the data as a file…*, *Link to a file instead* (desktop and VS Code, a File node's) |
 | `changed` | resolved, but its size, time or quick hash differ; a read failed in a run (the web) | a dot | *Reload*, *Remove the link* |
 | `missing` | not at any candidate | a broken link | *Locate…* (desktop), *Pick again…* (web), *Remove the link* |
 | `needs-permission` | Chromium: a kept handle whose permission is `prompt` | a lock | *Grant* (the click is the gesture) |
@@ -556,7 +592,12 @@ user's file, an edit and Save appended 7,319 bytes in 6.7 ms (probe D: 5.9 KB, 3
     open or save dialog, the command line, the Finder, or the session's note. It finds the real
     path itself.
   - A link the user makes (a pick, *Locate…*, *Link to a file instead*) is approved as it's made,
-    its real path too; so the user's own sheets never ask.
+    its real path too; so the user's own sheets never ask. Since task 126 so is a file the user
+    picks to embed (a File node's up to 16 MiB, an Input's *Load file…*): its `origin` is read
+    again by *Update from the file* and shown by *Show in folder* without asking.
+  - **An embedded source's `origin`** is read and shown under the same rule (task 126): a path
+    not approved for the document asks with *Allow* first, and that one approval covers reading
+    it and *Show in folder*.
   - **The user's own Save As** (and the first Save of an Untitled document) copies the document's
     approvals to the new file (`approvalsCopy`, whose target must be the save dialog's). An Open
     never does. So a sheet moved, copied or renamed asks again, once, for each link, a sheet moved
