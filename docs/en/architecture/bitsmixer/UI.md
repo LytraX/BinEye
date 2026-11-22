@@ -1002,7 +1002,7 @@ so the Tree view shows them as XML's (above), with these differences.
   highlight store's range, as a parser's own error is marked: 124 fix 1). The note after the chip
   for a `<meta charset>` read as UTF-8 is Parse XML's ("Declared windows-1252, read as UTF-8").
 - **Highlighting:** an HTML record's offsets are its input's, as JSON's are, so a selected row
-  marks its bytes in a Hex view of Parse HTML's input (`highlight.ts`'s parsers).
+  marks its bytes in a Hex view of Parse HTML's input (the parsers in "Highlighting" below).
 - **A dropped wire** (insert-parse.ts): a name ending in `.html` or `.htm` inserts Parse HTML
   (`.xhtml` stays XML), else text that starts, after white space and a BOM, with `<!doctype html`
   or `<html`, ignoring case; checked before XML's look at the first bytes.
@@ -1125,8 +1125,12 @@ path's end, on hover only, says it's editable (task 127).
 
 - **A row to its bytes:** the Tree monitor's selected row sets a range: its offset and length, and
   the values it's in: the record, the records a Query read (its matches share their source, task
-  121), and the bytes Parse JSON read (a record starts with them, so the offsets are the same in
-  all; `recordSources`). Deepest-row lookups start at a Query's list of matches by its first 256
+  121), and the bytes its parser read (a record starts with them, so the offsets are the same in
+  all; `recordSources`). The parsers are every op whose spec has a `record` out of inputs that
+  aren't records (`parserOpIds` in `engine/ops.ts`, task 129 fix 1): Parse JSON, YAML, TOML, XML
+  (its ranges are its input's UTF-16 bytes for a UTF-16 input) and HTML, and any parser to come.
+  The list was written by hand before, and left Parse XML out from task 125 to 129 fix 1.
+  Deepest-row lookups start at a Query's list of matches by its first 256
   matches, which are in the query's order, not the source's. Every hex monitor showing one of them marks the range (the hex
   view's selection band) and scrolls to it when it's off screen; every text monitor selects it and
   jumps there.
@@ -1157,6 +1161,15 @@ menu has **Reset expression** (greyed while it's the default), which does the sa
 **Query… in the Tree view's bar** (task 127): a new Query node, wired from the same record the Tree
 view shows, placed beside it (`findFreeNear`) with its field focused and its root selected
 (`addQuery`'s `fresh`).
+**The default with the focus** (task 129 fix 1): the field is focused before the record's trailer
+comes, so until the format is known the field shows no root, only its placeholder ("The record's
+root"), never JSON's `$` for an XML or HTML record. When the format comes, the field shows its
+root and keeps it selected, focused or not, as long as the user hasn't changed the text. Only a
+text the user changed (typed, an example, a completion) is ever committed: Enter or leaving an
+untouched field leaves the parameter `''`. **A stored `$` on XML or HTML** (written by hand, or
+kept from a JSON record wired in before) isn't changed silently: under the field, the node's
+error ("`$` at 1 is JSONPath's root…") says that *Reset expression* goes back to the root, with
+that button beside it.
 
 The language is JSONPath for JSON, YAML and TOML (the record is one shape), and **XPath 1.0 on an
 XML record** (task 125; ENGINE.md, "XPath"): the field's draft is checked as XPath
@@ -1191,7 +1204,7 @@ node). An empty field is the root, `/`. The examples are CSS (`a[href^="https:"]
 - **Matches marked while the field has the focus** (`use-query-matches.ts`): the Query's output
   is read through windows (its root and its first 4,096 match items, 128 KiB at most) into the
   highlight store's `matches`. Every Tree monitor on the same offsets (`recordSources`: the record
-  the Query read, through Queries and Parse JSON down to the parsed bytes) marks the matched rows
+  the Query read, through Queries and the parser down to the parsed bytes) marks the matched rows
   (a quiet teal ground and an edge mark) and opens its folds to the first; the hex and text
   monitors outline the first through the selection's range. The marks go with the focus.
 - **Examples** (`query-examples.tsx`): a quiet "?" opens a popover above the canvas, one example a
@@ -1233,9 +1246,16 @@ these XPaths (Query on HTML takes them), the most common first. Written as XPath
   record, 80 ms after the last key); its first matches and their names are read with the Tree
   view's windows (`useRecord`: pages of items, 4 KiB blocks of names). The whole record never
   comes into the page.
-- **Keys:** Up and Down move, Tab or Enter put the option in, Escape closes the list (the text
-  stays); a click puts it in, the focus staying in the field. It's the app's crafted menu, above
-  the canvas, under the field (flipped above it near the bottom).
+- **Keys:** Up and Down move; Enter, Tab or a click put the highlighted option in at the caret,
+  the focus staying in the field. **The list then closes** (task 129 fix 1), and the text is a
+  draft like any typed one (checked, then the parameter). It opens again only when the option
+  ends where a new name starts (`[?@.` then a member, `child::` then a name), never on the name
+  just put in: before, it opened again on it, so the next Enter or click put the same name in
+  again and the field looked as if nothing happened (`//a` with `a` offered). Escape closes the
+  list and leaves the text; with no list shown, Enter confirms and leaves the field and Escape puts
+  the value back, as before. On HTML, the language of each key's text decides which completion
+  runs (CSS, or XPath once the text starts with `/`). It's the app's crafted menu, above the
+  canvas, under the field (flipped above it near the bottom).
 
 ### Queries from the tree
 

@@ -136,6 +136,28 @@ The session (in VS Code, the view state) is restored when `persistence.ts` loads
 subscribers start, so restoring writes nothing (except the one-time legacy migrations,
 [Session v2](formats/SESSION_V2.md), [VS Code view state](formats/VSCODE_VIEW.md)).
 
+**The last tool** (task 129 fix 1; `src-app/features/index-controller/`). A launch at `/` on the
+desktop or the installed web app, without a file, reopens the tool the user last had open
+(`reopenRouteOnLaunch` in `start-route.ts`, once per launch; later visits to `/` show the index):
+
+- **What's kept:** `bineye.lastTool`, `words` or `bitsmixer`, an app preference where the settings
+  are (`settingsStorage`: the desktop's storage file, `localStorage` on the web). `AppRoutes`
+  writes it as a tool's route shows (`useRememberLastTool` in `last-tool.ts`). Settings, Help
+  and the index aren't tools, so closing the app on one of them reopens the tool before it. VS
+  Code never writes it.
+- **The decision:** the last tool when it has a document, else the other one when it has one,
+  else the index. With no last tool kept yet (the first launch after the update), Words comes
+  first.
+- **A document to reopen:** for Words, the restored session's sheets or file
+  (`restoredDocumentIsOpen`). For BitsMixer, its session record (`bineye.bitsmixer.session`,
+  `bitsmixer/features/document/session-record.ts`) naming a file (the desktop's `path`) or a
+  working copy (`work`). A new BitsMixer document that nothing was written for has neither, so
+  it isn't reopened. A record from before this rule has no `work` and counts as having one. Once
+  its route opens, BitsMixer restores the working copy itself ([BitsMixer: The working
+  copy](bitsmixer/DOCUMENT.md#the-working-copy)), with the reopen notice when the file is gone.
+- **Unchanged:** a launch that brings a file opens it in its own tool, VS Code opens one document
+  per editor, and the plain web stays on the index.
+
 **VS Code.** The document is the text document. `src-app/services/vscode/host.ts` (started by
 `main.tsx`) applies every `loadDocument` with `openDocument(…, { keepViewState: true, unsaved:
 false })`, a load, so it is not sent back and it drops an edit still waiting for its 300 ms: the

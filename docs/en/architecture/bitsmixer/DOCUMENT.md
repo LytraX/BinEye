@@ -559,8 +559,12 @@ the app's own, appended like any other (a few KB a change). So a crash loses at 
 - The toolbar is Words' row: *New*, *Open*, *Save*, *Save As*, the name with a star while the file
   lacks changes. The web adds **"Saved in the browser, not in the file"** until Save.
 - **The session** keeps only the document's id, name and file (the desktop's storage file, the
-  browser's `localStorage`). Reopening the app opens the working copy when there is one (a torn
-  save cut back, and the toolbar says so), else (the desktop) the file the note names.
+  browser's `localStorage`), and whether there was a working copy when it was written (`work`,
+  task 129 fix 1: `features/document/session-record.ts`). Reopening the app opens the working
+  copy when there is one (a torn save cut back, and the toolbar says so), else (the desktop) the
+  file the note names. A launch of the desktop or the installed web app without a file goes
+  straight to BitsMixer when it was the last tool shown and its record names a file or a working
+  copy ([State management: The last tool](../STATE_MANAGEMENT.md)).
 - **A file that doesn't reopen forgets nothing** (the desktop, task 112 fix 1). When the
   session's file can't be opened at start (gone, held by another program, denied, damaged, or
   another document), the sheet says why in words and waits
