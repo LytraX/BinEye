@@ -1301,6 +1301,43 @@ as segments; the indent row shows only for pretty. Its output is `text`, for a T
   gave the newer count 1.18 s after the keystroke, against 1.14 s for one alone, the page's frames
   never more than 17 ms apart.
 
+### Conversions: Format YAML, Format TOML, XML to JSON (task 130)
+
+Three op nodes beside Format JSON (ENGINE.md, "Conversions"), each a record in and `text` out, for
+a Text view or the parser of the target (Parse YAML, Parse TOML, Parse JSON). The page needs no code
+of its own for them: their rows come from the specs, their hovers from the texts.
+
+- **Format YAML** (`parse.yaml.format`): one row, *Indent* (2 spaces, 4 spaces) as segments. Its
+  hover (the picker's description) says when a string is quoted (`true`, `null`, `1.0`, `0x1F`,
+  `~`, YAML 1.1's `yes`, `no`, `on`, `off`, `012`, `1_000`, dates; `: `, ` #`, an indicator first,
+  spaces at an end), that a string of several lines is a literal block, that documents are written
+  between `---`, and that comments, tags and anchors aren't written.
+- **Format TOML** (`parse.toml.format`): no parameters. Its hover gives the order (a table's
+  values, then its sub-tables, then its arrays of tables), the 80-column rule for arrays, inline
+  tables inside arrays, and the refusals (null, an integer past 64 bits, a root that isn't a map).
+- **XML to JSON** (`parse.xml.to-json`): *Convention* (xmltodict-style, BadgerFish, JsonML) as
+  segments; *Always arrays for* (a text row: names separated by commas); *Guess numbers and
+  bools* and *Trim text* (toggles); *Style* and *Indent* as Format JSON's, the indent row only for
+  pretty. *Convention*'s hover says what each loses (mixed content's order in xmltodict-style and
+  BadgerFish; comments, processing instructions and the doctype in all three); *Always arrays
+  for*'s that JsonML has no arrays to choose. The row stays shown for JsonML, where it does
+  nothing: `visibleWhen` takes one value, not "not JsonML".
+- **Refusals** are the strip's error line, with the path: "The value at `$['build']['steps'][1]`
+  is null, and TOML has no null"; XML or HTML into Format YAML or TOML: "Use XML to JSON first";
+  JSON, YAML or TOML into XML to JSON: "This tree is JSON, not XML or HTML. Use Format JSON". Format
+  JSON's own refusal of XML and HTML now names XML to JSON.
+- **A UTF-16 input's line** (task 130 part 0): a parser's strip shows its record's first line from
+  the source alone (the bytes before its items), read as UTF-16 when the trailer says the input
+  was (Parse XML's and Parse HTML's); before, the line was those bytes read as UTF-8
+  (`��<NUL?NUL…`). `RecordFacts.utf16`, `firstLine(head, size, utf16)`.
+- **Proved in Chrome Beta 159** at 100 % and 200 % (task 130's evidence, 16 checks each): a
+  pom.xml through XML to JSON in each convention with *Always arrays for* `dependency`, into Parse
+  JSON and a Tree view; an HTML table through JsonML (*Trim text*: the cells' end tags are left out,
+  so each cell's text runs to the next row with its line break); a docker-compose.yml through Format
+  TOML and a pyproject.toml through Format YAML, each equal to the text written by hand; a null
+  through Format TOML refused with its path; the UTF-16 lines of Parse XML and Parse HTML. No
+  console warning or error.
+
 ## The status icon and progress
 
 `features/nodes/status/`: the model (`status-model.ts`, pure and tested), the glyphs and the

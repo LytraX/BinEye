@@ -332,7 +332,8 @@ out; otherwise they're ops like any other (vectors from Python, chunk checks, fu
 copies (`bitsmixer-nodes.md` 1.5). JSON was its first format; YAML and TOML (task 124) write the
 same layout, XML (task 125) the same layout with kinds of its own, HTML (task 129) XML's kinds by
 HTML's rules, and so will the binary format views (section 5). Everything that reads records (the
-Tree view, the pins, Query, Format JSON) reads them all; Query and the pins speak XPath on XML,
+Tree view, the pins, Query, Format JSON; Format YAML, Format TOML and XML to JSON, task 130) reads
+them all; Query and the pins speak XPath on XML,
 CSS selectors or XPath on HTML (the pins XPath), JSONPath on the others.
 
 ### The layout (`record/record.h`)
@@ -1205,7 +1206,9 @@ JSON's is JSONPath.
 - **The root** is flagged `kSynthetic` (`record.h`): no bytes of its own (offset and length 0), so
   Format writes its brackets, a record pin of `$` shares the whole source, and the page's
   deepest-row lookup starts at its matches. The trailer is the input's with the new item count and
-  root and one more level of nesting; the item count stays under 2^32 (a child's index).
+  root and one more level of nesting, and no YAML document count (task 130, record-query version
+  5: the matches are one list, which Format YAML must not take for Parse YAML's *Document: All*
+  root); the item count stays under 2^32 (a child's index).
 - **In steps:** a whole op run with `WholeOp::step`: the evaluation in steps of about the slice's
   bytes / 16 (measured: a step is a child looked at or a test), then the matches written 256 at a
   time. On the web a newer expression's edit cancels the older run between slices; natively the
@@ -1262,6 +1265,168 @@ version 2): YAML → JSON and TOML → JSON work through it.
   Comments output is written as an array of its comments' texts. Format writes data: comments are
   never written. Vectors: `vectors/dialects.json` (19 cases, records and texts from
   `json5-oracle.py`), which the page's reader also reads back to the same text (Jest).
+- **XML and HTML** stay refused; the refusal now names XML to JSON (task 130), the op that writes
+  them by a convention the user picks.
+
+## Conversions
+
+`record/convert.h` (task 130): three ops beside Format JSON, each a `record` in and `text` out, a
+run in steps (a member or an item a step, about the slice's bytes / 32, through a 64 KiB buffer;
+the output budget 1 GiB). What all three keep:
+
+- **Data, not comments:** a comment table, YAML's tags and anchors, XML's comments, processing
+  instructions and doctype are never written. An alias is its anchor's value.
+- **Nothing guessed silently:** what the target can't hold is refused with its path (a normalized
+  path, `$['a'][0]`, as Format JSON's), or converted only by a parameter the user sets.
+- **Order:** a map's members in the record's order (TOML: each group in that order, below).
+- **Values by their written style** (`Reader::text`, `key`, `numberText`): a number keeps its
+  written digits where the target allows them (`1.50` stays `1.50`, `1E+2` stays `1E+2`; JSON5's
+  `0x1F` is `31`, YAML's `0o17` is `15`).
+- **The round trip** is the proof (below): *X → Format Y → Parse Y → Format JSON* equals *X →
+  Format JSON*.
+
+### Format YAML
+
+`parse.yaml.format` (`src-shared/ops/parse/yaml-format`, `record/convert_yaml.cpp`): any data record
+(JSON, JSONC, JSON5, YAML, TOML, a Query's) as YAML 1.2 in block style. *Indent*: 2 or 4.
+
+- **Layout:** `name: value` a line, `- item` a line, a level a step in. A collection in a sequence
+  starts on its dash's line (`- a: 1`, the next member under `a`); one in a mapping on the next line,
+  a step in (sequences too). With 4, a dash is followed by 3 spaces, so every level is 4 columns.
+  Empty collections are `{}` and `[]`. The text ends with a line break. No `%YAML` directive.
+- **Strings are plain unless they need quotes** (`convert::yamlPlain`), then in double quotes:
+  - a plain scalar that YAML 1.2's core schema reads as something else (`yaml::resolve`: `null`,
+    `~`, the empty string, `true`, `False`, `12`, `0x1F`, `0o17`, `1.0`, `.5`, `.inf`, `.nan`);
+  - what YAML 1.1's readers take for something else (`yaml11Typed`): `y`, `n`, `yes`, `no`, `on`,
+    `off` in their three cases; any text that starts like a number after a sign (a digit, or `.`
+    and a digit) and holds only a number's characters (`012`, `1_000`, `0b1010`, `1:30`, `4.3.0`);
+    a date first (`2001-12-14`, so every timestamp); `<<` (the merge key) and `=`;
+  - a first character that is an indicator (`- ? : , [ ] { } # & * ! | > ' " % @` and the
+    backtick; `-`, `?` and `:` too, though YAML allows them before a non-space), `...` first,
+    `: ` or ` #` inside, `:` last, a space at either end;
+  - a character a plain scalar here doesn't hold: a tab, a line break, a control, and what YAML
+    1.2 doesn't print or YAML 1.1 reads as a line break (C1 controls, U+0085, U+2028, U+2029,
+    U+FEFF, U+FFFE, U+FFFF).
+
+  A quote inside a plain scalar (`it's`) is allowed by YAML and stays plain. Double quotes escape
+  `\"`, `\\`, `\n`, `\t`, `\r`, `\b`, `\f`, `\0`, and `\uXXXX` for the rest of the above.
+- **A string of several lines is a literal block** (`|`), its lines a step in from its
+  collection's column: `|-` when it ends with no line break, `|` with one, `|+` with more; an
+  indentation indicator (`|2-`, the step) when its first line with anything on it starts with a
+  space. Double quotes instead when it holds a CR or a character above, when it has no line but
+  empty ones, or when it's the root and would need the indicator.
+- **Names** follow the same rule, on one line (a name with a line break is quoted). A name longer
+  than 1000 bytes as written is an explicit key (`? name`, then `: value`): an implicit key is at
+  most 1024 characters (7.4.2).
+- **Numbers** as `numberText` writes them; one JSON can't hold as `.inf`, `-.inf`, `.nan` (YAML has
+  no signed nan). null, true, false. A TOML date-time is a string (quoted, as a timestamp).
+- **Documents:** Parse YAML's *Document: All* (a synthetic root whose count is the trailer's
+  documents) is written as its documents, `---` between them; a stream with none (a record of its
+  root alone) as no text. A Query's matches are one sequence: Query's record says no documents
+  (`query.cpp`, record-query version 5).
+- **Refused, with the path:** XML and HTML (`markupTree`: "Use XML to JSON first"), a name twice in
+  one mapping (`dupName`: YAML's names are unique), a complex name (`complexKey`, its text the
+  name's bytes), a string with a lone surrogate (`loneSurrogate`: JSON's `"\ud800"`, which YAML
+  can't hold), nesting past 4096 (`tooDeep`).
+
+### Format TOML
+
+`parse.toml.format` (`src-shared/ops/parse/toml-format`, `record/convert_toml.cpp`): a data record
+whose root is a map, as TOML 1.0 (the version Parse TOML reads). No parameters.
+
+- **A table** is written as its own values (`key = value`, in the record's order), then its
+  sub-tables (`[a.b]`, each followed by its own, depth first), then its arrays of tables (`[[a.c]]`,
+  each element a header, its own sub-tables after it). A blank line before each header. A table
+  with no values of its own but with sub-tables or arrays of tables gets no header (`[a.b]` defines
+  `a`); an empty one does (`[a]`).
+- **An array of tables** is a non-empty array of maps only. Any other array is a value.
+- **An array** is on one line (`[1, 2, 3]`) unless `key = [...]` would pass 80 columns: then an
+  item a line, indented by 2, a comma after each (the last too), `]` alone. Inside an array a map
+  is an inline table (`{ x = 1, y = [2, 3] }`, always one line) and an array is on one line. TOML
+  1.0 lets an array mix types, so a mixed array is written as it is.
+- **Keys** are bare when they can be (`A-Za-z0-9_-`, not empty), else basic strings (`"a.b"`, `""`,
+  `"é"`); a header's keys joined by dots.
+- **Strings** are basic (`"..."`: `\"`, `\\`, `\b \t \n \f \r`, `\uXXXX` for the other controls and
+  DEL). A table's value with a line break is a multi-line basic string (`"""`, a line break after
+  the opening quotes; a quote before a quote or at the end escaped, so no three come together).
+  Inside arrays and inline tables, strings are one line.
+- **Numbers** as `numberText` writes them: an integer when the text has no fraction or exponent
+  (64 bits at most), else a float (`1.50`, `1E+2`). `inf`, `-inf`, `nan` and `-nan` for YAML's,
+  JSON5's and TOML's.
+- **Dates and times from a TOML record** keep their type and their text (`1979-05-27 07:32:00`
+  stays as written); from any other record they're strings.
+- **Refused, with the path:** null (`nullValue`: TOML has none), an integer past 64 bits
+  (`intRange`), a root that isn't a map (`rootNotTable`, YAML's documents and a Query's matches
+  too), `dupName`, `complexKey`, `loneSurrogate`, `markupTree`, `tooDeep`.
+
+### XML to JSON
+
+`parse.xml.to-json` (`src-shared/ops/parse/xml-to-json`, `record/xml_json.cpp`): an XML or HTML
+record (a Query's too) as JSON, by a convention the user picks, each from its own published
+description. XML has no single JSON form, so nothing converts it implicitly. Any other record is
+refused (`notMarkup`: "Use Format JSON").
+
+| Convention | An element | Attributes | Text | What it loses |
+| --- | --- | --- | --- | --- |
+| **xmltodict-style** (xmltodict's README; the default) | an object; its text alone (a string) when it has neither attributes nor child elements; null when it has nothing | `@name` | `#text`, after the children | the order of mixed content (its texts joined into `#text`), the order between children of different names |
+| **BadgerFish** (badgerfish.ning.com's rules) | always an object | `@name`; the namespaces it declares in `@xmlns` (the default one as `$`, a prefix by its name), only where declared | `$`, before the children | the same as xmltodict-style |
+| **JsonML** (jsonml.org) | `["tag", {attributes}, ...children]`, the object only when there are attributes | an object | a string child, in order | nothing of the elements and texts: the closest to the tree, the usual one for HTML |
+
+- **All three:** the document is its root element (xmltodict-style and BadgerFish: an object
+  holding it under its name; JsonML: its array). Names as written, prefixes kept (`dc:title`);
+  HTML's as the parser named them (lowercase, SVG's case fixed). Child elements by name, in the
+  order each name first appears; a name seen once a value, more an array. A text is its characters
+  (references read, CDATA sections as they are, adjacent texts and CDATA sections one; JsonML joins
+  a text's pieces across a comment it drops). A text item of white space only is dropped (an
+  element's `<a> </a>` included). Comments, processing instructions and the doctype aren't
+  written. xmlns declarations are attributes in xmltodict-style and JsonML (as xmltodict keeps
+  them without namespace processing).
+- ***Always arrays for*** (xmltodict-style and BadgerFish): names, separated by commas (white
+  space around each dropped), written as arrays even when one appears once, so the shape is the
+  same from file to file. Empty by default. JsonML ignores it.
+- ***Guess numbers and bools*** (off): a text, or an attribute's value, that is exactly a JSON
+  number (RFC 8259's grammar: `-1.5e3`, not `01`, `1.`, `+1`) or `true`/`false` is written as one,
+  its digits as written. In JsonML, attributes' values only (its grammar has texts as strings).
+  Off, every text is a string, as XML's are.
+- ***Trim text*** (off): each text (and attribute value) trimmed of XML's white space at its ends.
+- **The layout** is Format JSON's: pretty (2 spaces, 4, a tab) or minified.
+- **A Query's matches** are an array: an element as the root element would be, an attribute as an
+  object of it (`{"@id": "1"}`; JsonML `{"id": "1"}`), a text as a string, comments and PIs left
+  out; an XPath value (a string, a number, a bool) as itself (`nonFinite`: NaN and the infinities).
+
+### The conversions' proofs
+
+- **The round trips** (`tests/convert_tests.cpp`, report lines `convert-suite`, also run alone with
+  the runner's `--convert`): each case X through Format Y, its text read back by Parse Y (Document:
+  All for documents), then Format JSON, compared with X's Format JSON as JSON values in order
+  (nlohmann's `ordered_json`: numbers by value, strings by their characters); for TOML, each map
+  grouped as Format TOML writes it (values, maps, arrays of maps, each group in order), and TOML to
+  TOML also in toml-test's tagged form, so dates keep their types. A Format JSON refusal (a number
+  JSON can't hold) must come back as the same refusal; a text a writer wrote that its parser
+  refuses is a failure. Each text is also written in steps of 1 and in one step, the same.
+  Counts (task 130's report): JSONTestSuite's 95 y_ files: YAML 93 equal, 2 refused (`dupName`);
+  TOML 10 equal, 83 `rootNotTable`, 2 `dupName`; wrapped as `{"v": X}`, TOML 89 equal, 4
+  `nullValue`, 2 `dupName`. The YAML suite's 273 cases with a JSON form (ryml's six left out): 273
+  equal. toml-test's 205 valid: TOML 205, YAML 205. json5-tests' 83 valid: YAML 82 (1 `dupName`),
+  TOML 17 (65 `rootNotTable`, 1 `dupName`); XML to JSON refuses all 83.
+- **The made cases** (`scripts/bitsmixer/convert-oracle.py`, 59 cases): every expected text by hand
+  from YAML 1.2.2, TOML 1.0 and each convention's description, in `graphs/convert.json` (a text,
+  its parser, a Query when there's one, the op; each Format YAML text read back by Parse YAML and
+  Format JSON) and, for JSON and XML sources (records from `json-oracle.py` and `xml-oracle.py`),
+  each op's `vectors/made.json`. The oracle checks each TOML text with `tomllib`, and the
+  xmltodict-style and JsonML texts with its own converter from expat's events (names as written),
+  as values and as `json.dumps` lays them out; `--report` reads every TOML text of the round trips
+  with `tomllib` against its case's JSON. Graph steps can now expect an error's values
+  (`errorValues`), so the refusals' paths are checked there.
+- **Fuzz:** the target `convert` (`tests/fuzz_convert.cpp`, `bm-fuzz-convert`): a mode byte picks
+  the parser (JSON, JSONC, JSON5, YAML, YAML All, TOML, XML, HTML) and the options; the record goes
+  through all three ops in steps; every text written must be read back by its parser, hold the same
+  values (as the round trips compare), and be a fixpoint one round later (written from what was
+  read, read and written again: the same text); XML to JSON's text must be JSON. Its seeds are the
+  other structured targets' shapes. It runs with the `parse.*` ops when `record/` changes.
+- **Speed** (task 130's report, 10 MB, best of 3, steps of 32,768 members): natively Format YAML
+  246 ms and Format TOML 264 ms beside Format JSON's 90 ms (pretty); XML to JSON 133 to 222 ms;
+  in WebAssembly about the same. A step lasts at most 14 ms, so a cancel lands within that.
 
 ## The graph
 
@@ -1686,7 +1851,7 @@ runs the same scripts on pull requests into `feature/bitsmixer`.
 | The same in WebAssembly | `build-engine.mjs --build <wasm dir> --wasm --emsdk <emsdk>`, then `test-engine.mjs --build <wasm dir> --report wasm.jsonl` |
 | Native and WebAssembly, byte for byte | `node scripts/bitsmixer/compare-reports.mjs native.jsonl wasm.jsonl` |
 | The spec, the texts, the vectors files | `npx jest src-shared/typescript/bitsmixer` and `node scripts/bitsmixer/write-op-schema.mjs --check` |
-| The vectors' expected outputs, outside the engine | `python -I scripts/bitsmixer/op-oracle.py` and `node --openssl-legacy-provider scripts/bitsmixer/op-oracle.mjs` (`--write` fills in hashes); Parse JSON's `python -I scripts/bitsmixer/json-oracle.py`, the pins' `python -I scripts/bitsmixer/pin-oracle.py`; Parse YAML's and Parse TOML's `python -I scripts/bitsmixer/yaml-oracle.py` and `python -I scripts/bitsmixer/toml-oracle.py` (`--report <report.jsonl>` checks the suites' lines, `--graphs` the graph scenarios); Parse XML's `python -I scripts/bitsmixer/xml-oracle.py` and `python -I scripts/bitsmixer/xml-suite.py --report <report.jsonl>`; XPath's `python -I scripts/bitsmixer/xpath-oracle.py` (`--report`, `--graphs`); Parse HTML's `python -I scripts/bitsmixer/html-records.py` (the made records and the texts both readers decode), CSS's `python -I scripts/bitsmixer/css-oracle.py` (`--report <report.jsonl>` checks the runner's `css` lines), the named references' files `python -I scripts/bitsmixer/gen-html-entities.py --check` |
+| The vectors' expected outputs, outside the engine | `python -I scripts/bitsmixer/op-oracle.py` and `node --openssl-legacy-provider scripts/bitsmixer/op-oracle.mjs` (`--write` fills in hashes); Parse JSON's `python -I scripts/bitsmixer/json-oracle.py`, the pins' `python -I scripts/bitsmixer/pin-oracle.py`; Parse YAML's and Parse TOML's `python -I scripts/bitsmixer/yaml-oracle.py` and `python -I scripts/bitsmixer/toml-oracle.py` (`--report <report.jsonl>` checks the suites' lines, `--graphs` the graph scenarios); Parse XML's `python -I scripts/bitsmixer/xml-oracle.py` and `python -I scripts/bitsmixer/xml-suite.py --report <report.jsonl>`; XPath's `python -I scripts/bitsmixer/xpath-oracle.py` (`--report`, `--graphs`); Parse HTML's `python -I scripts/bitsmixer/html-records.py` (the made records and the texts both readers decode), CSS's `python -I scripts/bitsmixer/css-oracle.py` (`--report <report.jsonl>` checks the runner's `css` lines), the named references' files `python -I scripts/bitsmixer/gen-html-entities.py --check`; the conversions' `python -I scripts/bitsmixer/convert-oracle.py` (`--write` writes `graphs/convert.json` and the made vectors; `--report <report.jsonl>` reads the round trips' TOML with tomllib) |
 | The version bump | `node scripts/bitsmixer/check-version-bump.mjs --base <ref>` |
 | No side effects in pure ops | `node scripts/bitsmixer/check-op-imports.mjs --build <dir>` |
 | Fuzz targets (libFuzzer + AddressSanitizer) | `build-engine.mjs --build <fuzz dir> --fuzz`, then `node scripts/bitsmixer/fuzz.mjs --build <fuzz dir> --all --seconds 60` (or `--base <ref>`: only what changed, below) |
@@ -1793,6 +1958,10 @@ run as `jsonpath` does; `--op xml`, `--op xpath` run them.
 **Parse HTML and CSS selectors** are two targets beside the ops, `html` and `css`
 (`tests/fuzz_html.cpp`, built as `bm-fuzz-html` and `bm-fuzz-css`, task 129; above in "The HTML
 vectors and suites"). They run as `xml` does; `--op html`, `--op css` run them.
+
+**The conversions** are a target beside the ops, `convert` (`tests/fuzz_convert.cpp`,
+`bm-fuzz-convert`, task 130; above in "The conversions' proofs"). It runs as `xml` does; `--op
+convert` runs it.
 
 **Parse YAML and Parse TOML** are two targets beside the ops, `yaml` and `toml`
 (`tests/fuzz_structured.cpp`, built twice as `bm-fuzz-yaml` and `bm-fuzz-toml`, task 124; above in
