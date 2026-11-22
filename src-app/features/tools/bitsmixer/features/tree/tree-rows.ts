@@ -7,6 +7,11 @@
  * an item is item `first + k`, known without reading its siblings. A row is found from the open
  * containers alone: an open container takes 1 + its children's rows, and only the open ones among
  * them add more. The root is row 0 and starts open.
+ *
+ * **Hidden children** (task 125: an XML element's white-space-only text): an open node may list
+ * the positions it shows (`shown`); the others take no row. Positions stay the children's own (a
+ * path names a child by its place among all of them), so a row's path is the same whether white
+ * space shows or not.
  */
 
 /** An open container: its item, its children's count and first index, and its open children */
@@ -16,6 +21,8 @@ export interface OpenNode {
   first: number;
   /** Open children, by their position among the container's children */
   open: Map<number, OpenNode>;
+  /** The positions shown, in order, when some are hidden; absent: every child shows */
+  shown?: readonly number[];
   /** This node's rows: itself and, open, its children and theirs (worked out by `rowsOf`) */
   rows: number;
 }
@@ -24,10 +31,29 @@ export function openNode(item: number, count: number, first: number): OpenNode {
   return { item, count, first, open: new Map(), rows: 1 + count };
 }
 
+/** The children a node shows */
+function shownCount(n: OpenNode): number {
+  return n.shown ? n.shown.length : n.count;
+}
+
+/** A position's place among the shown children (-1: hidden) */
+export function shownIndex(n: OpenNode, k: number): number {
+  if (!n.shown) return k >= 0 && k < n.count ? k : -1;
+  let lo = 0;
+  let hi = n.shown.length - 1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    if (n.shown[mid] === k) return mid;
+    if (n.shown[mid] < k) lo = mid + 1;
+    else hi = mid - 1;
+  }
+  return -1;
+}
+
 /** A node's rows again, after a change below it */
 export function rowsOf(n: OpenNode): number {
-  let rows = 1 + n.count;
-  for (const c of n.open.values()) rows += rowsOf(c) - 1;
+  let rows = 1 + shownCount(n);
+  for (const [k, c] of n.open) if (shownIndex(n, k) >= 0) rows += rowsOf(c) - 1;
   n.rows = rows;
   return rows;
 }
@@ -55,12 +81,16 @@ export function rowAt(root: OpenNode, r: number): TreeRow | null {
     if (pos === 0) return { item: node.item, path, depth: path.length, open: true, parent };
     pos -= 1;
     // The open children before `pos`, in order: each takes rows - 1 more than its one row
-    const kids = [...node.open.entries()].sort((a, b) => a[0] - b[0]);
+    const n0 = node;
+    const kids = [...node.open.entries()]
+      .map(([at, sub]) => [shownIndex(n0, at), at, sub] as const)
+      .filter(([v]) => v >= 0)
+      .sort((a, b) => a[0] - b[0]);
     let extra = 0;
     let into: OpenNode | null = null;
     let k = -1;
-    for (const [at, sub] of kids) {
-      const start = at + extra;
+    for (const [v, at, sub] of kids) {
+      const start = v + extra;
       if (pos < start) break;
       if (pos < start + sub.rows) {
         into = sub;
@@ -76,7 +106,8 @@ export function rowAt(root: OpenNode, r: number): TreeRow | null {
       node = into;
       continue;
     }
-    k = pos - extra;
+    const v = pos - extra;
+    k = node.shown ? node.shown[v] : v;
     return {
       item: node.first + k,
       path: [...path, k],
@@ -103,10 +134,12 @@ export function rowOf(root: OpenNode, path: readonly number[]): number | null {
   let node = root;
   for (let i = 0; i < path.length; i++) {
     const k = path[i];
-    if (k < 0 || k >= node.count) return null;
+    const v = shownIndex(node, k);
+    if (v < 0) return null;
     let extra = 0;
-    for (const [at, sub] of node.open) if (at < k) extra += sub.rows - 1;
-    row += 1 + k + extra;
+    for (const [at, sub] of node.open)
+      if (at < k && shownIndex(node, at) >= 0) extra += sub.rows - 1;
+    row += 1 + v + extra;
     if (i === path.length - 1) return row;
     const next = node.open.get(k);
     if (!next) return null;
@@ -144,6 +177,40 @@ export function toggle(
     if (!n.open.has(k)) return root;
     n.open.delete(k);
   }
+  rowsOf(next);
+  return next;
+}
+
+/**
+ * Sets the positions an open node shows (`shown`; null: every child). Returns a new root, or the
+ * same when nothing changed
+ */
+export function setShown(
+  root: OpenNode,
+  path: readonly number[],
+  shown: readonly number[] | null
+): OpenNode {
+  const at = nodeAt(root, path);
+  if (!at) return root;
+  const same =
+    (shown === null && !at.shown) ||
+    (shown !== null &&
+      !!at.shown &&
+      at.shown.length === shown.length &&
+      at.shown.every((x, i) => x === shown[i]));
+  if (same) return root;
+  const copy = (n: OpenNode): OpenNode => ({ ...n, open: new Map(n.open) });
+  const next = copy(root);
+  let n = next;
+  for (const k of path) {
+    const c = n.open.get(k);
+    if (!c) return root;
+    const cc = copy(c);
+    n.open.set(k, cc);
+    n = cc;
+  }
+  if (shown === null) delete n.shown;
+  else n.shown = shown;
   rowsOf(next);
   return next;
 }

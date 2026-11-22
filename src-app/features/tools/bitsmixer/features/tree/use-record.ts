@@ -261,7 +261,7 @@ export function useRecord(end: RecordEnd | null): RecordView {
         ask(`p${p}`, t.itemsOffset + p * PAGE_ITEMS * ITEM_SIZE, n * ITEM_SIZE, bytes => {
           const list: RecordItem[] = [];
           for (let i = 0; i + ITEM_SIZE <= bytes.byteLength; i += ITEM_SIZE) {
-            list.push(decodeItem(bytes, i, t.format));
+            list.push(decodeItem(bytes, i, t.format, t.flags));
           }
           reads.pages.set(p, list);
         });

@@ -13,8 +13,10 @@ import {
   yamlJsonNumber,
   yamlScalarText,
 } from './scalar-text';
+import { xmlItemText } from './xml-text';
 
 export { STYLE } from './scalar-text';
+export { XML_STYLE } from './xml-text';
 
 export const ITEM_SIZE = 32;
 export const TRAILER_SIZE = 64;
@@ -22,7 +24,10 @@ export const TRAILER_SIZE = 64;
 export const LAYOUT_VERSION = 1;
 export const LAYOUT_VERSION_2 = 2;
 /** The trailer's format */
-export const FORMAT = { json: 1, yaml: 2, toml: 3 } as const;
+export const FORMAT = { json: 1, yaml: 2, toml: 3, xml: 4 } as const;
+/** XML in UTF-16 (task 125): the trailer's flags; its ranges are of UTF-16 bytes */
+export const TRAILER_UTF16LE = 4;
+export const TRAILER_UTF16BE = 8;
 
 /** An item's kind; `alias` is a YAML alias as written (`first` is its anchor's item) */
 export type ItemKind =
@@ -33,7 +38,16 @@ export type ItemKind =
   | 'string'
   | 'array'
   | 'object'
-  | 'alias';
+  | 'alias'
+  // XML's nodes (task 125): an element is a container, its attributes its first children
+  | 'element'
+  | 'attribute'
+  | 'text'
+  | 'cdata'
+  | 'comment'
+  | 'pi'
+  | 'doctype'
+  | 'document';
 const KINDS: readonly ItemKind[] = [
   'null',
   'false',
@@ -43,6 +57,14 @@ const KINDS: readonly ItemKind[] = [
   'array',
   'object',
   'alias',
+  'element',
+  'attribute',
+  'text',
+  'cdata',
+  'comment',
+  'pi',
+  'doctype',
+  'document',
 ];
 
 /** An item's flags (record.h's Flag) */
@@ -82,6 +104,10 @@ export interface RecordItem {
   keyOffset: number;
   /** An alias followed (`resolveAlias`): its own bytes (`*name`) and its index */
   alias?: { offset: number; length: number; index: number };
+  /** XML: an element's attributes (its first `attrs` children) */
+  attrs: number;
+  /** XML in UTF-16: its bytes are read as UTF-16 (little- or big-endian) */
+  utf16?: 'le' | 'be';
 }
 
 export interface RecordTrailer {
@@ -94,6 +120,11 @@ export interface RecordTrailer {
   itemsOffset: number;
   maxDepth: number;
   flags: number;
+  /**
+   * XML (task 125): the encoding the declaration names when the bytes were read as UTF-8 all the
+   * same (its first 19 bytes, `…` after them when it's longer); null otherwise
+   */
+  declared: string | null;
 }
 
 function u48(b: Uint8Array, at: number): number {
@@ -115,8 +146,8 @@ export function decodeTrailer(b: Uint8Array): RecordTrailer | null {
   if (b.byteLength < TRAILER_SIZE) return null;
   if (b[0] !== 0x42 || b[1] !== 0x4d || b[2] !== 0x52 || b[3] !== 0x31) return null;
   const format = b[6] | (b[7] << 8);
-  if (format < FORMAT.json || format > FORMAT.toml) return null;
-  // Each format's layout: JSON 1, YAML and TOML 2
+  if (format < FORMAT.json || format > FORMAT.xml) return null;
+  // Each format's layout: JSON 1, YAML, TOML and XML 2
   const version = format === FORMAT.json ? LAYOUT_VERSION : LAYOUT_VERSION_2;
   if ((b[4] | (b[5] << 8)) !== version) return null;
   const t: RecordTrailer = {
@@ -127,13 +158,27 @@ export function decodeTrailer(b: Uint8Array): RecordTrailer | null {
     itemsOffset: u64(b, 24),
     maxDepth: u32(b, 32),
     flags: u32(b, 36),
+    declared: null,
   };
+  if (format === FORMAT.xml && b[44] > 0) {
+    const name = String.fromCharCode(...b.subarray(45, 45 + Math.min(b[44], 19)));
+    t.declared = b[44] > 19 ? `${name}…` : name;
+  }
   return t.itemCount > 0 && t.root < t.itemCount ? t : null;
 }
 
-/** One item, from 32 bytes at `at`, as written (an alias stays one: `resolveAlias`) */
-export function decodeItem(b: Uint8Array, at = 0, format: number = FORMAT.json): RecordItem {
+/**
+ * One item, from 32 bytes at `at`, as written (an alias stays one: `resolveAlias`). `trailerFlags`:
+ * the trailer's, for XML in UTF-16
+ */
+export function decodeItem(
+  b: Uint8Array,
+  at = 0,
+  format: number = FORMAT.json,
+  trailerFlags = 0
+): RecordItem {
   const kind = KINDS[b[at]] ?? 'null';
+  if (format === FORMAT.xml) return decodeXmlItem(b, at, kind, trailerFlags);
   const style = format === FORMAT.json ? 0 : b[at + 14] | (b[at + 15] << 8);
   const offset = u48(b, at + 2);
   const keyDelta = u32(b, at + 24);
@@ -149,6 +194,7 @@ export function decodeItem(b: Uint8Array, at = 0, format: number = FORMAT.json):
     keyDelta,
     keyLength: u32(b, at + 28),
     keyOffset: offset - keyDelta,
+    attrs: 0,
   };
   // As the engine's reader keeps them: a scalar's count and first are 0, but a YAML block
   // scalar's indentation; an alias's first is its anchor
@@ -159,6 +205,41 @@ export function decodeItem(b: Uint8Array, at = 0, format: number = FORMAT.json):
     it.first = 0;
   }
   if (kind === 'alias') it.count = 0;
+  return it;
+}
+
+/**
+ * An XML item (record.h, task 125): an element's bytes 24..27 are its attributes' count and its
+ * name is after its `<`; a PI's target after its `<?`; the doctype's name 24..27 bytes in; an
+ * attribute's name before its value, as a JSON member's
+ */
+function decodeXmlItem(b: Uint8Array, at: number, kind: ItemKind, flags: number): RecordItem {
+  const offset = u48(b, at + 2);
+  const f24 = u32(b, at + 24);
+  const unit = flags & (TRAILER_UTF16LE | TRAILER_UTF16BE) ? 2 : 1;
+  const container = kind === 'element' || kind === 'document' || kind === 'array';
+  const it: RecordItem = {
+    kind,
+    flags: b[at + 1],
+    style: b[at + 14] | (b[at + 15] << 8),
+    format: FORMAT.xml,
+    offset,
+    length: u48(b, at + 8),
+    count: container ? u32(b, at + 16) : 0,
+    first: container ? u32(b, at + 20) : 0,
+    keyDelta: kind === 'attribute' ? f24 : 0,
+    keyLength: u32(b, at + 28),
+    keyOffset: offset,
+    attrs: kind === 'element' ? f24 : 0,
+  };
+  if (kind === 'element') it.keyOffset = offset + unit;
+  else if (kind === 'pi') it.keyOffset = offset + 2 * unit;
+  else if (kind === 'doctype') it.keyOffset = offset + f24;
+  else if (kind === 'attribute') it.keyOffset = offset - f24;
+  else it.keyLength = 0;
+  it.attrs = Math.min(it.attrs, it.count);
+  if (flags & TRAILER_UTF16LE) it.utf16 = 'le';
+  if (flags & TRAILER_UTF16BE) it.utf16 = 'be';
   return it;
 }
 
@@ -187,7 +268,15 @@ export function keyRange(it: RecordItem): { offset: number; length: number } | n
 }
 
 export function isContainer(it: RecordItem): boolean {
-  return it.kind === 'array' || it.kind === 'object';
+  return (
+    it.kind === 'array' || it.kind === 'object' || it.kind === 'element' || it.kind === 'document'
+  );
+}
+
+/** An XML item's source bytes as text: UTF-8, or UTF-16 for a UTF-16 input */
+export function sourceText(it: RecordItem, raw: Uint8Array): string {
+  if (it.utf16) return new TextDecoder(it.utf16 === 'le' ? 'utf-16le' : 'utf-16be').decode(raw);
+  return utf8.decode(raw);
 }
 
 /** A YAML name that is a mapping or a sequence: shown, never named by a path */
@@ -267,6 +356,8 @@ export function unescapeJson(raw: Uint8Array, whole = true): string {
  */
 export function textOf(it: RecordItem, raw: Uint8Array, whole = true): string {
   switch (it.format) {
+    case FORMAT.xml:
+      return xmlItemText(it.kind, it.style, it.flags, sourceText(it, raw), whole);
     case FORMAT.yaml:
       return yamlScalarText(utf8.decode(raw), it.style & STYLE.valueMask, it.count, whole);
     case FORMAT.toml:
@@ -282,6 +373,9 @@ export function textOf(it: RecordItem, raw: Uint8Array, whole = true): string {
 export function keyTextOf(it: RecordItem, raw: Uint8Array, whole = true): string {
   const style = (it.style >> STYLE.keyShift) & STYLE.valueMask;
   switch (it.format) {
+    case FORMAT.xml:
+      // An XML name is its characters
+      return sourceText(it, raw);
     case FORMAT.yaml:
       if (isComplexKey(it)) return utf8.decode(raw);
       return yamlScalarText(utf8.decode(raw), style, 0, whole);

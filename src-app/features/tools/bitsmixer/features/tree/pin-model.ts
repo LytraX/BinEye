@@ -52,6 +52,8 @@ export function pinStatus(
   if (name === 'severalMatches') return { state: 'several', error: e };
   if (name === 'notRecord' || e.key.startsWith('engine.')) return { state: 'noData', error: e };
   if (name.startsWith('path')) return { state: 'syntax', error: e };
+  // XPath's (task 125): its own words; a type it can't give is a wrong kind
+  if (name.startsWith('xpath') && name !== 'xpathWrongKind') return { state: 'syntax', error: e };
   return { state: 'wrongKind', error: e };
 }
 

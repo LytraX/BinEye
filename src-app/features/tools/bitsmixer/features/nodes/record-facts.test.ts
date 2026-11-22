@@ -2,8 +2,10 @@
  * A record's facts in place of its bytes (task 124 fix 1): read from its last bytes (the trailer,
  * the root before it), and the texts the views, the strip and an op's input row show
  */
-import '@i18n';
-import { FORMAT, ITEM_SIZE, TRAILER_SIZE } from '@shared/bitsmixer/record/record';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { i18n } from '@i18n';
+import { decodeTrailer, FORMAT, ITEM_SIZE, TRAILER_SIZE } from '@shared/bitsmixer/record/record';
 import { answerEnds } from '@/bitsmixer/features/text/use-line-index';
 import { formatName, recordFactsOf } from './record-facts';
 import { recordChipText, recordLineText } from './record-in-view';
@@ -73,6 +75,7 @@ describe("a record's facts, from its last bytes", () => {
       const r = record(src, items, format);
       const facts = recordFactsOf(tail(r.bytes), r.bytes.length, false);
       expect(facts).toEqual({
+        declared: null,
         format,
         items: 4,
         matches: null,
@@ -120,7 +123,14 @@ describe("a record's facts, from its last bytes", () => {
 });
 
 describe("a record's texts", () => {
-  const facts = { format: FORMAT.yaml, items: 214, matches: null, text: 3315, total: 6711 };
+  const facts = {
+    format: FORMAT.yaml,
+    items: 214,
+    matches: null,
+    text: 3315,
+    total: 6711,
+    declared: null,
+  };
 
   it('the chip: the format and the items; the hover: both sizes', () => {
     expect(recordChipText(facts)).toEqual({
@@ -165,5 +175,48 @@ describe('the line index\'s answers (part 2: "1 line")', () => {
     // The value's last blocks: short of the chunk, but every block counted
     expect(answerEnds(1024, 976, 976, true, 2000)).toBe('more');
     expect(answerEnds(0, 2, 1, true, 1)).toBe('end');
+  });
+});
+
+describe("Parse XML's note: a declared encoding read as UTF-8 (task 125)", () => {
+  // Parse XML's own vectors (xml-oracle.py writes the trailer from the text)
+  const made = JSON.parse(
+    readFileSync(
+      join(__dirname, '../../../../../../src-shared/ops/parse/xml-parse/vectors/made.json'),
+      'utf8'
+    )
+  ) as { cases: { name: string; out?: { out: { hex?: string } } }[] };
+  const recordOf = (pick: (name: string) => boolean): Uint8Array => {
+    const hex = made.cases.find(c => pick(c.name))?.out?.out.hex ?? '';
+    return Uint8Array.from(hex.match(/../g) ?? [], h => parseInt(h, 16));
+  };
+
+  it('names the declared encoding, and the note says it was read as UTF-8', () => {
+    const r = recordOf(n => n.includes('names it for the note'));
+    const facts = recordFactsOf(tail(r), r.length, false);
+    expect(facts?.declared).toBe('ISO-8859-1');
+    expect(i18n.t('tools.bitsmixer.record.declared', { name: facts?.declared })).toBe(
+      'Declared ISO-8859-1, read as UTF-8'
+    );
+  });
+
+  it('no note for a declaration of UTF-8, none at all, or UTF-16 with its BOM', () => {
+    for (const name of [
+      'an element',
+      'the XML declaration, a comment and a PI around the root',
+      'UTF-16LE with a BOM',
+    ]) {
+      const r = recordOf(n => n === name);
+      expect(recordFactsOf(tail(r), r.length, false)?.declared).toBeNull();
+    }
+  });
+
+  it('cuts a long name at 19 bytes', () => {
+    const t = new Uint8Array(TRAILER_SIZE);
+    t.set(enc.encode('BMR1'), 0);
+    t.set([2, 0, FORMAT.xml, 0, 1], 4);
+    t[44] = 25;
+    t.set(enc.encode('ISO-8859-1-Windows-3.1'.slice(0, 19)), 45);
+    expect(decodeTrailer(t)?.declared).toBe('ISO-8859-1-Windows-…');
   });
 });

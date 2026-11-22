@@ -40,13 +40,26 @@ export const TOML_EXAMPLES: readonly { expression: string; key: string }[] = [
   { expression: '$.tool.targets[?@.size > 1000].name', key: 'tomlFilter' },
 ];
 
-/** The examples for a record's format (FORMAT): JSON's, YAML's or TOML's */
+/** XML's are XPath 1.0 (task 125): a catalog's shape */
+export const XML_EXAMPLES: readonly { expression: string; key: string }[] = [
+  { expression: '/catalog/book/title', key: 'xmlPath' },
+  { expression: '//book[price>30]/title', key: 'xmlFilter' },
+  { expression: "//book[@id='42']", key: 'xmlAttribute' },
+  { expression: 'count(//book)', key: 'xmlCount' },
+  { expression: '/*/@version', key: 'xmlRootAttribute' },
+  { expression: '//book[last()]', key: 'xmlLast' },
+  { expression: "//*[local-name()='path']", key: 'xmlLocalName' },
+];
+
+/** The examples for a record's format (FORMAT): JSON's, YAML's, TOML's or XML's */
 export function examplesFor(format: number): readonly { expression: string; key: string }[] {
   return format === FORMAT.yaml
     ? YAML_EXAMPLES
     : format === FORMAT.toml
       ? TOML_EXAMPLES
-      : QUERY_EXAMPLES;
+      : format === FORMAT.xml
+        ? XML_EXAMPLES
+        : QUERY_EXAMPLES;
 }
 
 export function QueryExamples({

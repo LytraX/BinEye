@@ -186,6 +186,16 @@
   color: #5eead4;
 }
 
+// XML (task 125): an element's start tag, a quiet row (a comment, a PI, the doctype), CDATA's chip
+.tag {
+  color: #93c5fd;
+}
+
+.quiet {
+  color: var(--joy-palette-neutral-500);
+  font-style: italic;
+}
+
 // A YAML name that is a mapping or a sequence: shown as written, dashed (no path names it)
 .complexKey {
   color: #93c5fd;

@@ -106,9 +106,11 @@ export function QueryField({ nodeId, value, wiredText, active }: QueryFieldProps
   // The draft: checked by the engine while it differs from the value
   useEffect(() => {
     const d = usePinDrafts.getState();
-    if (text !== value && !wired) d.setDraft(nodeId, { pin: PARAM, text });
+    // On an XML tree the expression is XPath (task 125), checked as one
+    const language = format === FORMAT.xml ? 'xpath' : 'jsonpath';
+    if (text !== value && !wired) d.setDraft(nodeId, { pin: PARAM, text, language });
     else if (d.drafts[nodeId]) d.setDraft(nodeId, null);
-  }, [text, value, nodeId, wired]);
+  }, [text, value, nodeId, wired, format]);
   useEffect(() => () => usePinDrafts.getState().setDraft(nodeId, null), [nodeId]);
 
   // A valid text becomes the parameter a moment after the last key
@@ -149,7 +151,13 @@ export function QueryField({ nodeId, value, wiredText, active }: QueryFieldProps
   }, []);
   useLayoutEffect(syncScroll, [text, syncScroll]);
 
-  const completion = useCompletion({ nodeId, text, input: inputRef, enabled: focused && !wired });
+  const completion = useCompletion({
+    nodeId,
+    text,
+    input: inputRef,
+    enabled: focused && !wired,
+    xml: format === FORMAT.xml,
+  });
 
   const setFromOutside = (next: string, caret?: number) => {
     setText(next);

@@ -16,6 +16,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import cc from 'classcat';
 import { Popper } from '@mui/base/Popper';
 import {
+  FORMAT,
   isComplexKey,
   isContainer,
   keyRange,
@@ -33,10 +34,18 @@ import {
   type CompletionData,
   type CompletionOption,
 } from './completion-model';
+import {
+  applyXPathOption,
+  xpathCompletionOptions,
+  xpathContextAt,
+  type XPathCompletionContext,
+} from './xpath-completion';
 import styles from './query-field.module.scss';
 
 /** How many of the prefix's matches the names come from, and how many members of each */
 const MATCHES_READ = 32;
+/** XML's names are the matches' own: more of them are read (task 125) */
+const XML_MATCHES_READ = 256;
 const MEMBERS_READ = 512;
 /** A name's bytes read at most */
 const NAME_READ = 256;
@@ -76,7 +85,7 @@ function useCompletionData(end: RecordEnd | null): CompletionData | null {
       return;
     }
     // The first matches
-    const n = Math.min(root.count, MATCHES_READ);
+    const n = Math.min(root.count, t.format === FORMAT.xml ? XML_MATCHES_READ : MATCHES_READ);
     const matchIdx = Array.from({ length: n }, (_, k) => root.first + k);
     const matches = matchIdx.map(i => record.item(i));
     if (matches.some(m => !m)) {
@@ -84,6 +93,29 @@ function useCompletionData(end: RecordEnd | null): CompletionData | null {
       return;
     }
     const first = matches[0] as RecordItem;
+    // XML (task 125): the matches' own names (elements, attributes)
+    if (first.format === FORMAT.xml) {
+      const xnames = new Map<string, number>();
+      const missing: { offset: number; length: number }[] = [];
+      for (const m of matches as RecordItem[]) {
+        const r = keyRange(m);
+        if (!r) continue;
+        const len = Math.min(r.length, NAME_READ);
+        const b = record.bytes(r.offset, len);
+        if (!b) {
+          missing.push({ offset: r.offset, length: len });
+          continue;
+        }
+        const name = keyTextOf(m, b, true);
+        xnames.set(name, (xnames.get(name) ?? 0) + 1);
+      }
+      if (missing.length) {
+        record.want([], missing);
+        return;
+      }
+      setData({ kind: 'other', names: xnames, itemNames: [] });
+      return;
+    }
     // The members wanted: the matches' (objects), or an array's first item's
     const holders: RecordItem[] = [];
     let kind: CompletionData['kind'] = 'other';
@@ -156,16 +188,20 @@ export function useCompletion({
   text,
   input,
   enabled,
+  xml = false,
 }: {
   nodeId: string;
   text: string;
   input: React.RefObject<HTMLInputElement | null>;
   enabled: boolean;
+  /** The record is XML (task 125): XPath's completion */
+  xml?: boolean;
 }): CompletionState {
   const [ctx, setCtx] = useState<CompletionContext | null>(null);
+  const [xctx, setXctx] = useState<XPathCompletionContext | null>(null);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
-  const query = ctx ? completionQuery(ctx) : null;
+  const query = xml ? (xctx?.query ?? null) : ctx ? completionQuery(ctx) : null;
   const asked = usePinDrafts(s => s.completes[nodeId] ?? null);
   const end = useMemo<RecordEnd | null>(
     () => (open && asked !== null && asked === query ? { node: completeNodeId(nodeId) } : null),
@@ -173,8 +209,15 @@ export function useCompletion({
   );
   const data = useCompletionData(end);
   const options = useMemo(
-    () => (ctx && data && end ? completionOptions(ctx, data) : []),
-    [ctx, data, end]
+    () =>
+      xml
+        ? xctx && end
+          ? xpathCompletionOptions(xctx, data)
+          : []
+        : ctx && data && end
+          ? completionOptions(ctx, data)
+          : [],
+    [ctx, xctx, data, end, xml]
   );
 
   // The prefix asked a moment after the last key; nothing while closed
@@ -190,22 +233,36 @@ export function useCompletion({
   useEffect(() => {
     if (!enabled) setOpen(false);
   }, [enabled]);
-  useEffect(() => setActive(0), [options.length, ctx?.partial]);
+  useEffect(() => setActive(0), [options.length, ctx?.partial, xctx?.partial]);
 
   const close = useCallback(() => setOpen(false), []);
   const typed = useCallback(
     (next: string, caret: number) => {
+      if (xml) {
+        const x = enabled ? xpathContextAt(next, caret) : null;
+        setXctx(x);
+        setOpen(!!x);
+        return;
+      }
       const c = enabled ? contextAt(next, caret) : null;
       setCtx(c);
       setOpen(!!c && !!completionQuery(c));
     },
-    [enabled]
+    [enabled, xml]
   );
   const pick = (i: number, apply: (text: string, caret: number) => void) => {
     const el = input.current;
     const o = options[i];
-    if (!ctx || !o || !el) return;
-    const r = applyOption(text, el.selectionStart ?? text.length, ctx, o);
+    if (!o || !el) return;
+    const caret = el.selectionStart ?? text.length;
+    let r: { text: string; caret: number };
+    if (xml) {
+      if (!xctx) return;
+      r = applyXPathOption(text, caret, xctx, o);
+    } else {
+      if (!ctx) return;
+      r = applyOption(text, caret, ctx, o);
+    }
     apply(r.text, r.caret);
     // What follows an option may complete again (`[?@.` then a member)
     typed(r.text, r.caret);
@@ -245,7 +302,7 @@ export function useCompletion({
     open: open && options.length > 0,
     options,
     active,
-    partial: ctx?.partial ?? '',
+    partial: (xml ? xctx?.partial : ctx?.partial) ?? '',
     setActive,
     close,
     typed,

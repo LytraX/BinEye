@@ -61,6 +61,9 @@ export function CopyMenu({
   onClose,
   queries,
   queryTitle,
+  xml,
+  showSpace,
+  onShowSpace,
 }: {
   at: CopyMenuAt | null;
   hasKey: boolean;
@@ -71,6 +74,10 @@ export function CopyMenu({
   /** A Tree monitor's row: the Query group (task 121), under its title (where it goes) */
   queries?: readonly QueryEntry[];
   queryTitle?: string;
+  /** An XML tree (task 125): Copy XPath, and the white space toggle */
+  xml?: boolean;
+  showSpace?: boolean;
+  onShowSpace?: () => void;
 }) {
   const { t } = useTranslation();
   if (!at) return null;
@@ -79,7 +86,11 @@ export function CopyMenu({
       label={t(
         what === 'json' && asWritten
           ? 'tools.bitsmixer.nodes.tree.copy.asWritten'
-          : `tools.bitsmixer.nodes.tree.copy.${what}`
+          : what === 'path' && xml
+            ? 'tools.bitsmixer.nodes.tree.copy.xpath'
+            : what === 'key' && xml
+              ? 'tools.bitsmixer.nodes.tree.copy.name'
+              : `tools.bitsmixer.nodes.tree.copy.${what}`
       )}
       disabled={disabled}
       onAction={() => onPick(what)}
@@ -97,6 +108,17 @@ export function CopyMenu({
       {item('key', !hasKey)}
       <ContextMenu.Divider />
       {item('path')}
+      {xml && onShowSpace && <ContextMenu.Divider />}
+      {xml && onShowSpace && (
+        <ContextMenu.Item
+          label={t(
+            showSpace
+              ? 'tools.bitsmixer.nodes.tree.xml.hideSpace'
+              : 'tools.bitsmixer.nodes.tree.xml.showSpace'
+          )}
+          onAction={onShowSpace}
+        />
+      )}
       {queries && queries.length > 0 && <ContextMenu.Divider />}
       {queries && queries.length > 0 && <QueryHeader title={queryTitle ?? ''} />}
       {(queries ?? []).map(q => (

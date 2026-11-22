@@ -22,6 +22,7 @@ import { MONITOR_IN, type BmUiNode } from '@/bitsmixer/stores/types';
 import type { NewNode } from '@/bitsmixer/stores/sheet-store';
 import { estimatedSize } from '@/bitsmixer/features/sheets/bitsmixer-sheet/placement';
 import { formatSize } from '@/bitsmixer/utils/format';
+import { FORMAT } from '@shared/bitsmixer/record/record';
 import { formatName, type RecordFacts } from './record-facts';
 import styles from './bm-node.module.scss';
 
@@ -179,12 +180,14 @@ export function RecordInView({ facts, height, loading, onTree, onFormat }: Recor
           onTree,
           'tree'
         )}
-        {action(
-          t('tools.bitsmixer.record.format'),
-          t('tools.bitsmixer.record.formatHint'),
-          onFormat,
-          'format'
-        )}
+        {/* XML has no single JSON form (task 125): Format JSON refuses it */}
+        {facts.format !== FORMAT.xml &&
+          action(
+            t('tools.bitsmixer.record.format'),
+            t('tools.bitsmixer.record.formatHint'),
+            onFormat,
+            'format'
+          )}
       </span>
     </div>
   );

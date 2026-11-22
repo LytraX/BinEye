@@ -8,11 +8,12 @@ const syntax = (values: Record<string, string>, node?: string) => ({
 });
 
 describe("a parser's error byte", () => {
-  it('Parse JSON, Parse YAML and Parse TOML: the offset of their own error', () => {
+  it('Parse JSON, Parse YAML, Parse TOML and Parse XML: the offset of their own error', () => {
     const e = syntax({ line: '3', column: '5', offset: '27' });
     expect(errorByteOf('parse.json.parse', 'p', e)).toBe(27);
     expect(errorByteOf('parse.yaml.parse', 'p', e)).toBe(27);
     expect(errorByteOf('parse.toml.parse', 'p', e)).toBe(27);
+    expect(errorByteOf('parse.xml.parse', 'p', e)).toBe(27);
     expect(errorByteOf('parse.yaml.parse', 'p', syntax({ offset: '0' }, 'p'))).toBe(0);
   });
 

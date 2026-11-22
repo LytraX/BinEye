@@ -181,7 +181,7 @@ export default {
     // The Query node's own field (task 121): the op's texts are its texts.en.json
     query: {
       label: 'Query',
-      hint: 'A JSONPath (RFC 9535) that finds values in the tree, such as $.items[*].name. Typed live: the count follows; a mistake is underlined where it is',
+      hint: 'A JSONPath (RFC 9535) that finds values in the tree, such as $.items[*].name; on an XML tree an XPath 1.0, such as //book[price>30]/title, where a name with no prefix is in the root element’s default namespace (so /project/version finds a pom.xml’s version). Typed live: the count follows; a mistake is underlined where it is',
       matches_one: '{{n}} match',
       matches_other: '{{n}} matches',
       lastValid: 'the last valid query’s',
@@ -208,6 +208,13 @@ export default {
           tomlAnywhere: 'every version, at any depth',
           tomlLast: 'the last table of an array of tables ([[…]])',
           tomlFilter: 'the names of the tables whose size is over 1000',
+          xmlPath: 'every book’s title, step by step from the root',
+          xmlFilter: 'the titles of the books whose price is over 30',
+          xmlAttribute: 'the book whose id attribute is 42',
+          xmlCount: 'how many books there are (a number)',
+          xmlRootAttribute: 'the root element’s version attribute',
+          xmlLast: 'the last book',
+          xmlLocalName: 'every path element, whatever its namespace (an SVG’s)',
         },
       },
     },
@@ -237,6 +244,19 @@ export default {
         'A later member of this object has the same name: a path by name finds the last one',
       loneSurrogate: 'This string has a lone surrogate (\\uD800 alone): it reads as U+FFFD',
       noSelection: 'Select a row to see its path',
+      // XML (task 125)
+      xml: {
+        document: 'the document',
+        defaulted: 'Supplied by the DTD’s ATTLIST: its value is the declaration’s default',
+        cdata: 'A CDATA section: its text is as written, no reference read',
+        comment: 'A comment',
+        pi: 'A processing instruction',
+        doctype: 'The doctype: read, never fetched (no external DTD is loaded)',
+        showSpace: 'Show the white space between elements',
+        hideSpace: 'Hide the white space between elements',
+        noPath:
+          'No XPath names this row: the doctype isn’t an XPath node, and a row past its 4,096th sibling isn’t written',
+      },
       // YAML and TOML (task 124)
       format: 'The format the tree was read from',
       documents: 'document 1 of {{n}}',
@@ -255,7 +275,7 @@ export default {
         '3': 'A date (TOML’s local date)',
         '4': 'A time of day (TOML’s local time)',
       },
-      path: 'The selected row’s path (RFC 9535’s normalized path)',
+      path: 'The selected row’s path (RFC 9535’s normalized path; an XML tree’s, its XPath)',
       copyPath: 'Copy the path',
       copied: 'Copied',
       // Copying a row's or a pin's value (task 120 fix 1)
@@ -265,6 +285,8 @@ export default {
         asWritten: 'Copy as written',
         key: 'Copy key',
         path: 'Copy path',
+        xpath: 'Copy XPath',
+        name: 'Copy name',
         button: 'Copy the value (right-click for more)',
         done: {
           value: 'Value copied',
@@ -437,6 +459,10 @@ export default {
     treeHint: 'Add a Tree view wired from the same output',
     format: 'Format JSON',
     formatHint: 'Add Format JSON wired from the same output, for a Text view',
+    // Parse XML (task 125): UTF-8 bytes whose declaration names another encoding
+    declared: 'Declared {{name}}, read as UTF-8',
+    declaredHint:
+      'The XML declaration names another encoding, but the bytes are UTF-8 (text from Decode text keeps its old declaration), so they were read as UTF-8',
   },
   // The status icon's popover (4.4): one line per state, with its actions
   status: {

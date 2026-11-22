@@ -13,7 +13,13 @@
  * (`<tree>~copy`, engine/graph-glue.ts) gives the item's own bytes, and is taken away after.
  */
 import { BmError } from '@shared/bitsmixer/client/errors';
-import { FORMAT, textOf, unescapeJson, type RecordItem } from '@shared/bitsmixer/record/record';
+import {
+  FORMAT,
+  sourceText,
+  textOf,
+  unescapeJson,
+  type RecordItem,
+} from '@shared/bitsmixer/record/record';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { copyNodeId, usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
 
@@ -36,6 +42,13 @@ export function valueText(json: Uint8Array): string {
  */
 export function itemValueText(item: RecordItem, bytes: Uint8Array): string {
   if (item.format === FORMAT.json) return valueText(bytes);
+  // XML (task 125): a node's text (an attribute's value, a text's characters, a comment's), an
+  // element as written
+  if (item.format === FORMAT.xml) {
+    return ['attribute', 'text', 'cdata', 'comment', 'pi', 'string', 'number'].includes(item.kind)
+      ? textOf(item, bytes, true)
+      : sourceText(item, bytes);
+  }
   return item.kind === 'string' ? textOf(item, bytes, true) : utf8.decode(bytes);
 }
 

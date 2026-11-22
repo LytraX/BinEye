@@ -18,14 +18,18 @@ import cc from 'classcat';
 import {
   dateKind,
   FLAG,
+  FORMAT,
   isComplexKey,
   isContainer,
   keyRange,
   keyTextOf,
+  sourceText,
   STYLE,
   textOf,
+  XML_STYLE,
   type RecordItem,
 } from '@shared/bitsmixer/record/record';
+import { xmlItemText } from '@shared/bitsmixer/record/xml-text';
 import { rowAt, rowOf, type OpenNode, type TreeRow } from './tree-rows';
 import type { RecordView } from './use-record';
 import { PIN_DRAG } from './pin-drag';
@@ -110,11 +114,69 @@ export function previewOf(item: RecordItem, bytes: Uint8Array | undefined): stri
   }
 }
 
+/** An XML row's words (task 125): what it shows of its node, read from its first bytes */
+export function xmlPreviewOf(item: RecordItem, bytes: Uint8Array | undefined): string | null {
+  if (!bytes) return null;
+  const whole = item.length <= VALUE_READ;
+  const raw = sourceText(item, bytes);
+  const cut = whole ? '' : '…';
+  switch (item.kind) {
+    case 'element': {
+      // Its start tag, on one line (its white space as one space)
+      const end = raw.indexOf('>');
+      return (end >= 0 ? raw.slice(0, end + 1) : raw + '…').replace(/\s+/g, ' ');
+    }
+    case 'attribute':
+      return `"${oneLine(textOf(item, bytes, whole))}${whole ? '"' : '…'}`;
+    case 'text':
+    case 'cdata': {
+      const t = oneLine(textOf(item, bytes, whole));
+      // Quoted where white space at an end would be lost
+      return /^\s|\s$/.test(textOf(item, bytes, whole)) || t === ''
+        ? `"${t}${whole ? '"' : '…'}`
+        : t + cut;
+    }
+    case 'comment':
+    case 'pi':
+    case 'doctype':
+      return oneLine(raw) + cut;
+    default:
+      return previewOf(item, bytes);
+  }
+}
+
+/**
+ * A leaf element's text, shown beside its tag (`<version> 1.4.2`): what's between its start tag and
+ * its end tag, when that's text only (no child element, comment or CDATA) and its bytes are read;
+ * null otherwise
+ */
+export function xmlLeafText(item: RecordItem, bytes: Uint8Array | undefined): string | null {
+  if (!bytes || item.kind !== 'element' || item.count - item.attrs !== 1) return null;
+  const raw = sourceText(item, bytes);
+  const start = raw.indexOf('>');
+  if (start < 0 || raw[start - 1] === '/') return null;
+  const rest = raw.slice(start + 1);
+  const lt = rest.indexOf('<');
+  const whole = lt >= 0 && rest.startsWith('</', lt);
+  if (lt >= 0 && !whole) return null;
+  const inner = lt >= 0 ? rest.slice(0, lt) : rest;
+  const text = xmlItemText('text', 0, inner.includes('&') || inner.includes('\r') ? 4 : 0, inner);
+  return oneLine(text.trim()) + (whole ? '' : '…');
+}
+
 /** The byte ranges a row needs: its name, a scalar's start, an alias's name, a tag's words */
 export function rangesOf(item: RecordItem): { offset: number; length: number }[] {
   const out: { offset: number; length: number }[] = [];
   const key = keyRange(item);
   if (key) out.push({ offset: key.offset, length: Math.min(key.length, KEY_READ) });
+  if (
+    item.format === FORMAT.xml &&
+    item.kind !== 'document' &&
+    (item.flags & FLAG.synthetic) === 0
+  ) {
+    out.push({ offset: item.offset, length: Math.min(item.length, VALUE_READ) });
+    return out;
+  }
   if (item.kind === 'string' || item.kind === 'number') {
     out.push({ offset: item.offset, length: Math.min(item.length, VALUE_READ) });
   }
@@ -432,6 +494,9 @@ function RowContent({
   if (!item) {
     return <span className={styles.loading}>{t('tools.bitsmixer.nodes.tree.row')}</span>;
   }
+  if (item.format === FORMAT.xml) {
+    return <XmlRowContent row={row} item={item} record={record} onToggle={onToggle} />;
+  }
   const container = isContainer(item);
   const k = row.path.length ? row.path[row.path.length - 1] : -1;
   const name = row.path.length === 0 ? '$' : keyOf(item, record);
@@ -542,6 +607,114 @@ function RowContent({
         <span className={styles.mark} title={t('tools.bitsmixer.nodes.tree.loneSurrogate')}>
           U+FFFD
         </span>
+      )}
+    </>
+  );
+}
+
+/** An XML row (task 125; UI.md, "XML in the Tree view") */
+function XmlRowContent({
+  row,
+  item,
+  record,
+  onToggle,
+}: {
+  row: TreeRow;
+  item: RecordItem;
+  record: RecordView;
+  onToggle: TreeViewProps['onToggle'];
+}) {
+  const { t } = useTranslation();
+  const container = isContainer(item);
+  const root = row.path.length === 0;
+  const synthetic = (item.flags & FLAG.synthetic) !== 0;
+  const bytes =
+    item.kind === 'document' || synthetic
+      ? undefined
+      : record.bytes(item.offset, Math.min(item.length, VALUE_READ));
+  const preview = xmlPreviewOf(item, bytes);
+  const leaf = xmlLeafText(item, bytes);
+  const quiet = item.kind === 'comment' || item.kind === 'pi' || item.kind === 'doctype';
+  const name = item.kind === 'attribute' ? keyOf(item, record) : null;
+  return (
+    <>
+      {container && item.count > 0 ? (
+        <span
+          className={styles.fold}
+          onMouseDown={e => e.stopPropagation()}
+          onClick={e => {
+            e.stopPropagation();
+            onToggle(row, item, !row.open);
+          }}
+        >
+          {row.open ? <LuChevronDown /> : <LuChevronRight />}
+        </span>
+      ) : (
+        <span className={styles.leaf} />
+      )}
+      {item.kind === 'document' || (root && synthetic) ? (
+        <>
+          <span className={styles.index}>/</span>
+          <span className={cc([styles.value, styles.container])} data-bm-tree-value>
+            {synthetic
+              ? t('tools.bitsmixer.nodes.tree.itemsCount', { count: item.count })
+              : t('tools.bitsmixer.nodes.tree.xml.document')}
+          </span>
+        </>
+      ) : item.kind === 'attribute' ? (
+        <>
+          <span
+            className={styles.key}
+            title={
+              item.style & XML_STYLE.defaulted
+                ? t('tools.bitsmixer.nodes.tree.xml.defaulted')
+                : undefined
+            }
+            data-bm-tree-attr
+          >
+            @{name ?? '…'}
+          </span>
+          <span className={styles.colon}>=</span>
+          <span className={cc([styles.value, styles.string])} data-bm-tree-value>
+            {preview ?? '…'}
+          </span>
+        </>
+      ) : (
+        <>
+          {item.kind === 'cdata' && (
+            <span
+              className={styles.chip}
+              title={t('tools.bitsmixer.nodes.tree.xml.cdata')}
+              data-bm-tree-cdata
+            >
+              CDATA
+            </span>
+          )}
+          <span
+            className={cc([
+              styles.value,
+              item.kind === 'element'
+                ? styles.tag
+                : quiet
+                  ? styles.quiet
+                  : item.kind === 'number'
+                    ? styles.number
+                    : item.kind === 'true' || item.kind === 'false'
+                      ? styles.literal
+                      : styles.string,
+            ])}
+            title={
+              quiet
+                ? t(`tools.bitsmixer.nodes.tree.xml.${item.kind as 'comment' | 'pi' | 'doctype'}`)
+                : undefined
+            }
+            data-bm-tree-value
+            data-bm-tree-kind={item.kind}
+          >
+            {preview ?? '…'}
+            {leaf !== null && <span className={styles.string}> {leaf}</span>}
+          </span>
+        </>
       )}
     </>
   );

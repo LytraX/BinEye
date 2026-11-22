@@ -6,8 +6,19 @@
  * closed. Not saved: a monitor's scroll and folds are the view's (DOCUMENT.md, "Not saved").
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { isContainer, type RecordItem } from '@shared/bitsmixer/record/record';
-import { nodeAt, openNode, rowOf, toggle, type OpenNode, type TreeRow } from './tree-rows';
+import { FORMAT, isContainer, XML_STYLE, type RecordItem } from '@shared/bitsmixer/record/record';
+import {
+  nodeAt,
+  openNode,
+  rowOf,
+  setShown,
+  toggle,
+  type OpenNode,
+  type TreeRow,
+} from './tree-rows';
+
+/** An open XML node with more children than this shows its white space (not read for it) */
+const SPACE_SCAN_MAX = 65536;
 import type { RecordView } from './use-record';
 
 export interface OpenTree {
@@ -29,7 +40,11 @@ function collect(n: OpenNode, at: number[], out: number[][]): void {
   }
 }
 
-export function useOpenTree(record: RecordView): OpenTree {
+/**
+ * `hideSpace` (task 125): an XML element's white-space-only texts take no row. Worked out per open
+ * node once its children's items are here (up to SPACE_SCAN_MAX children)
+ */
+export function useOpenTree(record: RecordView, hideSpace = false): OpenTree {
   const [root, setRoot] = useState<OpenNode | null>(null);
   const [top, setTop] = useState(0);
   const [selected, setSelected] = useState<number[] | null>(null);
@@ -86,6 +101,39 @@ export function useOpenTree(record: RecordView): OpenTree {
     if (next !== root) setRoot(next);
     if (waiting.length) record.want(waiting, []);
   }, [record, record.version, record.epoch, record.stale, root]);
+
+  // XML's white space between elements: hidden (or shown again) in each open node
+  const xml = record.trailer?.format === FORMAT.xml;
+  useEffect(() => {
+    if (!root || !xml) return;
+    const paths: number[][] = [[]];
+    collect(root, [], paths);
+    let next = root;
+    const want: number[] = [];
+    for (const p of paths) {
+      const n = nodeAt(next, p);
+      if (!n) continue;
+      if (!hideSpace || n.count > SPACE_SCAN_MAX) {
+        next = setShown(next, p, null);
+        continue;
+      }
+      const shown: number[] = [];
+      let missing = false;
+      for (let k = 0; k < n.count; k++) {
+        const it = record.item(n.first + k);
+        if (!it) {
+          missing = true;
+          want.push(n.first + k);
+          continue;
+        }
+        if (!(it.kind === 'text' && (it.style & XML_STYLE.space) !== 0)) shown.push(k);
+      }
+      if (missing) continue;
+      next = setShown(next, p, shown.length === n.count ? null : shown);
+    }
+    if (want.length) record.want(want, []);
+    if (next !== root) setRoot(next);
+  }, [root, record, record.version, hideSpace, xml]);
 
   // The open paths, kept for the next value
   useEffect(() => {

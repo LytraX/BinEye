@@ -10,6 +10,10 @@
  * - **else its first bytes** (an Input's own, or 4 KiB the engine gives for the wire), their first
  *   line that isn't blank or a comment: `---`, `%YAML`, `- item` or `key: value` is YAML; `key =
  *   value`, or a `[table]` with a `key = value` line after it, is TOML. Anything else, JSON.
+ *
+ * **XML** (task 125): a name ending in `.xml`, `.svg`, `.xsd`, `.xslt`, `.pom`, `.csproj` and the
+ * like (XML_NAMES), else text that starts with `<?xml`, a comment, the doctype or a tag, or UTF-16
+ * with a BOM and a `<`.
  */
 import type { NodeCanvasEngine } from '@features/node-canvas/engine/node-canvas-engine';
 import type { PortRef } from '@features/node-canvas/graph/edges';
@@ -24,6 +28,11 @@ import { estimatedSize } from './placement';
 export const PARSE_JSON = 'parse.json.parse';
 export const PARSE_YAML = 'parse.yaml.parse';
 export const PARSE_TOML = 'parse.toml.parse';
+export const PARSE_XML = 'parse.xml.parse';
+
+/** The names XML files go by (task 125): XML itself and the formats built on it */
+const XML_NAMES =
+  /\.(xml|svg|xsd|xsl|xslt|pom|csproj|vbproj|fsproj|vcxproj|props|targets|nuspec|resx|xaml|plist|rss|atom|xhtml|wsdl|kml|gpx|opml|xlf|xliff|config)$/;
 /** The room between the inserted node and the Tree view */
 const GAP = 60;
 /** The bytes looked at when no name says */
@@ -36,6 +45,7 @@ export function parserForName(name: string | null | undefined): string | null {
   if (n.endsWith('.yaml') || n.endsWith('.yml')) return PARSE_YAML;
   if (n.endsWith('.toml')) return PARSE_TOML;
   if (n.endsWith('.json')) return PARSE_JSON;
+  if (XML_NAMES.test(n)) return PARSE_XML;
   return null;
 }
 
@@ -48,8 +58,17 @@ const YAML_PAIR = /^(?:"[^"\n]*"|'[^'\n]*'|[^\s:{}[\],#"'&*!|>%@`][^:\n]*?)\s*:(
 
 /** A look at the first bytes (the module's comment says what it finds) */
 export function parserForText(head: Uint8Array): string {
+  // UTF-16 with a BOM and a `<` first: XML (task 125)
+  if (
+    head.length >= 4 &&
+    ((head[0] === 0xff && head[1] === 0xfe && head[2] === 0x3c && head[3] === 0) ||
+      (head[0] === 0xfe && head[1] === 0xff && head[2] === 0 && head[3] === 0x3c))
+  )
+    return PARSE_XML;
   let text = new TextDecoder('utf-8', { fatal: false }).decode(head.subarray(0, SNIFF_BYTES));
   if (text.startsWith('﻿')) text = text.slice(1);
+  // `<?xml`, or a tag (a name, a comment, the doctype) as the first thing
+  if (/^\s*<(\?xml[\s?]|!--|!DOCTYPE[\s>]|[A-Za-z_:\u00C0-\uFFFD])/.test(text)) return PARSE_XML;
   const lines = text.split(/\r?\n/).map(l => l.trim());
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];

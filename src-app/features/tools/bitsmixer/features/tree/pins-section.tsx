@@ -89,7 +89,7 @@ function StatusGlyph({ status }: { status: PinStatus }) {
 }
 
 /** The path, edited in place; red with its bad character marked while the engine refuses it */
-function PathField({ tree, pin }: { tree: string; pin: TreePin }) {
+function PathField({ tree, pin, xml }: { tree: string; pin: TreePin; xml?: boolean }) {
   const { t } = useTranslation();
   const draft = usePinDrafts(s => (s.drafts[tree]?.pin === pin.id ? s.drafts[tree].text : null));
   const check = usePathCheck(tree, pin.id);
@@ -109,7 +109,12 @@ function PathField({ tree, pin }: { tree: string; pin: TreePin }) {
   }, [check, draft, pin.path, pin.id, tree]);
 
   const setDraft = (v: string | null) =>
-    usePinDrafts.getState().setDraft(tree, v === null ? null : { pin: pin.id, text: v });
+    usePinDrafts
+      .getState()
+      .setDraft(
+        tree,
+        v === null ? null : { pin: pin.id, text: v, language: xml ? 'xpath' : 'jsonpath' }
+      );
   const done = () => {
     setEditing(false);
     // A refused draft stays (red) until it's fixed or Escape drops it
@@ -319,9 +324,11 @@ interface PinRowProps {
   anchorRef: React.RefObject<HTMLElement | null>;
   /** The record isn't JSON (task 124): Copy as JSON copies the item as written */
   asWritten?: boolean;
+  /** An XML tree (task 125): the path is an XPath */
+  xml?: boolean;
 }
 
-function PinRowComponent({ tree, pin, hasInput, anchorRef, asWritten }: PinRowProps) {
+function PinRowComponent({ tree, pin, hasInput, anchorRef, asWritten, xml }: PinRowProps) {
   const { t } = useTranslation();
   const node = pinNodeId(tree, pin.id);
   const result = useEngineStore(s => s.results[node]);
@@ -432,7 +439,7 @@ function PinRowComponent({ tree, pin, hasInput, anchorRef, asWritten }: PinRowPr
           {pin.name}
         </span>
       )}
-      <PathField tree={tree} pin={pin} />
+      <PathField tree={tree} pin={pin} xml={xml} />
       <span
         className={cc([styles.preview, note && styles.previewNote])}
         data-bm-pin-value={pin.id}
@@ -454,8 +461,9 @@ function PinRowComponent({ tree, pin, hasInput, anchorRef, asWritten }: PinRowPr
       </button>
       <CopyMenu
         at={menu}
-        hasKey={lastName(pin.path) !== null}
+        hasKey={!xml && lastName(pin.path) !== null}
         asWritten={asWritten}
+        xml={xml}
         onClose={() => setMenu(null)}
         onPick={what => {
           setMenu(null);
@@ -509,6 +517,7 @@ export function PinsSection({
   hasInput,
   anchors,
   asWritten,
+  xml,
 }: {
   tree: string;
   pins: readonly TreePin[];
@@ -516,6 +525,8 @@ export function PinsSection({
   anchors: Map<string, React.RefObject<HTMLElement | null>>;
   /** The record isn't JSON: its pins' Copy as JSON copies the item as written */
   asWritten?: boolean;
+  /** An XML tree (task 125): its pins' paths are XPath */
+  xml?: boolean;
 }) {
   const { t } = useTranslation();
   if (pins.length === 0) {
@@ -532,6 +543,7 @@ export function PinsSection({
           hasInput={hasInput}
           anchorRef={anchors.get(p.id) ?? { current: null }}
           asWritten={asWritten}
+          xml={xml}
         />
       ))}
     </div>

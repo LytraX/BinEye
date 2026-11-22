@@ -111,6 +111,17 @@ const ResultStripComponent = forwardRef<HTMLDivElement, ResultStripProps>(functi
         ) : (
           <span className={styles.stripSize}>{size}</span>
         )}
+        {facts?.declared && result.size !== null && (
+          <span
+            className={styles.stripQuiet}
+            title={`${t('tools.bitsmixer.record.declared', { name: facts.declared })}. ${t(
+              'tools.bitsmixer.record.declaredHint'
+            )}`}
+            data-bm-declared-note
+          >
+            {t('tools.bitsmixer.record.declared', { name: facts.declared })}
+          </span>
+        )}
         {result.head.length > 0 && isText ? (
           <span className={styles.stripText}>{textLine(result.head, result.size)}</span>
         ) : result.head.length > 0 ? (

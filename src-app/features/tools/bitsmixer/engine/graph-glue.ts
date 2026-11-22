@@ -143,7 +143,7 @@ export function projectGraph(
       type: 'op',
       op: 'parse.path.check',
       ...(spec ? { opVersion: spec.version } : {}),
-      params: { path: d.text },
+      params: { path: d.text, language: d.language ?? 'jsonpath' },
     };
   }
   for (const e of sheet.edges) {

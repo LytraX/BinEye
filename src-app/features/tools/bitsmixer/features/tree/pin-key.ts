@@ -34,7 +34,7 @@ async function itemsAt(record: RecordView, first: number, count: number): Promis
   const b = await record.read(t.itemsOffset + first * ITEM_SIZE, count * ITEM_SIZE);
   const out: RecordItem[] = [];
   for (let i = 0; i + ITEM_SIZE <= b.byteLength; i += ITEM_SIZE)
-    out.push(decodeItem(b, i, t.format));
+    out.push(decodeItem(b, i, t.format, t.flags));
   return out;
 }
 

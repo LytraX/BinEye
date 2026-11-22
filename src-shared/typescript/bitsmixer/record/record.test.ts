@@ -51,6 +51,7 @@ describe('the record layout', () => {
     const r = record();
     const t = decodeTrailer(r.subarray(r.length - TRAILER_SIZE));
     expect(t).toEqual({
+      declared: null,
       format: 1,
       documents: 1,
       itemCount: 4,

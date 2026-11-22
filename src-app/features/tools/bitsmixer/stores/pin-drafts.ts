@@ -51,6 +51,8 @@ export interface CopyProbe {
 export interface PinDraft {
   pin: string;
   text: string;
+  /** The path's language: an XML tree's are XPath (task 125); JSONPath when absent */
+  language?: 'jsonpath' | 'xpath';
 }
 
 interface PinDraftsState {

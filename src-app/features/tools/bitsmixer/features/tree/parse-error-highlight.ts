@@ -1,6 +1,6 @@
 /**
- * A parser's error at a byte (task 124; UI.md, "Highlighting"): Parse JSON, Parse YAML and Parse
- * TOML give the line, the column and the byte offset where the text went wrong. While a parser's
+ * A parser's error at a byte (task 124; UI.md, "Highlighting"): Parse JSON, Parse YAML, Parse
+ * TOML and Parse XML (task 125) give the line, the column and the byte offset where the text went wrong. While a parser's
  * own error has one, the hex and text monitors on its input mark that byte and scroll to it, as
  * they do a Tree view's selected row (the highlight store's range, by this node's id). The mark
  * goes when the error does.
@@ -12,7 +12,12 @@ import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useHighlight } from '@/bitsmixer/stores/highlight';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 
-export const PARSER_OPS = new Set(['parse.json.parse', 'parse.yaml.parse', 'parse.toml.parse']);
+export const PARSER_OPS = new Set([
+  'parse.json.parse',
+  'parse.yaml.parse',
+  'parse.toml.parse',
+  'parse.xml.parse',
+]);
 
 /**
  * The byte a parser's error is at: its `offset` value, when `op` is a parser and the error is the

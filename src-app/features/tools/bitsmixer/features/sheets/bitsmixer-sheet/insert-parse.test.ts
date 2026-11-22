@@ -1,4 +1,11 @@
-import { PARSE_JSON, PARSE_TOML, PARSE_YAML, parserForName, parserForText } from './insert-parse';
+import {
+  PARSE_JSON,
+  PARSE_TOML,
+  PARSE_XML,
+  PARSE_YAML,
+  parserForName,
+  parserForText,
+} from './insert-parse';
 
 const enc = (s: string) => new TextEncoder().encode(s);
 
@@ -30,5 +37,23 @@ describe('the parser a wire dropped on a Tree view gets (task 124)', () => {
     // Nothing that says: JSON
     expect(parserForText(enc(''))).toBe(PARSE_JSON);
     expect(parserForText(enc('hello'))).toBe(PARSE_JSON);
+  });
+});
+
+describe('Parse XML for a dropped wire (task 125)', () => {
+  it('goes by the names XML files have', () => {
+    for (const n of ['pom.xml', 'logo.SVG', 'schema.xsd', 'style.xslt', 'lib.pom', 'App.csproj'])
+      expect(parserForName(n)).toBe(PARSE_XML);
+    expect(parserForName('notes.xmlx')).toBeNull();
+  });
+
+  it('else by the first bytes: a declaration, a tag, a comment, the doctype, UTF-16', () => {
+    expect(parserForText(enc('<?xml version="1.0"?><a/>'))).toBe(PARSE_XML);
+    expect(parserForText(enc('\n  <project xmlns="urn:x">'))).toBe(PARSE_XML);
+    expect(parserForText(enc('<!-- c --><a/>'))).toBe(PARSE_XML);
+    expect(parserForText(enc('<!DOCTYPE html><html/>'))).toBe(PARSE_XML);
+    expect(parserForText(Uint8Array.from([0xff, 0xfe, 0x3c, 0, 0x61, 0]))).toBe(PARSE_XML);
+    // Not a tag: JSON stays
+    expect(parserForText(enc('< 3'))).toBe(PARSE_JSON);
   });
 });

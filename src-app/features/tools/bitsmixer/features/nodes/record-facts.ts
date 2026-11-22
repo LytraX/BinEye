@@ -35,12 +35,18 @@ export interface RecordFacts {
   text: number;
   /** The record's size in all: its source, its items and its trailer */
   total: number;
+  /**
+   * XML (task 125): the encoding the declaration names, when the bytes were read as UTF-8 all the
+   * same (Parse XML's note); null otherwise
+   */
+  declared: string | null;
 }
 
 /** The format's name, as the views show it */
 export function formatName(format: number): string {
   if (format === FORMAT.yaml) return 'YAML';
   if (format === FORMAT.toml) return 'TOML';
+  if (format === FORMAT.xml) return 'XML';
   return 'JSON';
 }
 
@@ -63,7 +69,14 @@ export function recordFactsOf(tail: Uint8Array, total: number, query: boolean): 
       matches = decodeItem(tail, before, t.format).count;
     }
   }
-  return { format: t.format, items: t.itemCount, matches, text: t.itemsOffset, total };
+  return {
+    format: t.format,
+    items: t.itemCount,
+    matches,
+    text: t.itemsOffset,
+    total,
+    declared: t.declared,
+  };
 }
 
 /**
