@@ -1037,7 +1037,8 @@ A pin gives a value of the tree out on a port (the plan's "Pin lifecycle", agree
 - **Its type is fixed when it's made,** from the item: a string `text` (its escapes read), a number
   `number`, true or false `bool`, an object or an array `record` (its sub-tree, for another Tree
   view or a pin of a pin), null `bytes`. The chip changes it; *raw bytes* (the item's own bytes,
-  zero copy) always fits. A number pin's chip shows its width (`u8`, `i16`, `binary64`).
+  zero copy) always fits. A number pin's chip shows its kind (`uint8`, `int16`, `binary64`; `u8`
+  and `i16` before task 131 fix 1).
 - **In the engine** each pin is a hidden op (`<tree>~pin~<id>`, `parse.path.<type>`, graph-glue.ts)
   wired from the record; a wire from the pin's port is that op's. The port's id is the pin's id,
   never its path, so editing the path keeps every wire. The runtime asks each pin's op a strip, as
@@ -1368,9 +1369,13 @@ its input's type. Memoised per sheet.
 - a list wire whose type no longer holds (an item type changed upstream) isn't sent to the engine;
   what it feeds waits as for an unplugged input.
 
-**The port glyph:** a list's dot is its item type's glyph with a second one behind it, up and to
-the right (`stacked`, `connection-dot.tsx`): the stacked dot. A port that takes a list whole shows
-it too; a list pin's port as well.
+**The port glyph** (task 131 fix 1): a list's port is its item type's own glyph, unchanged at the
+anchor's centre, with a thin outline of the same shape around it, centred on the same point: a ring
+around a number's dot, a square frame around a bytes square, a diamond around a bool's diamond
+(`stacked`, `connection-dot.tsx`, `listOutlineShadow`; node-canvas/README.md, "Connection points"). Its
+colour is the glyph's; the hollow (parameter) and wired states read as on a single value. A port
+that takes a list whole shows it too; a list pin's port as well. 131 drew a second glyph offset up
+and to the right, which read as a broken anchor.
 
 **The *each* badge:** a node that runs per item shows "each · 12" beside its title, before the
 status icon, quiet as Repeat's ×N; its hover says the rule ("Runs once per item: Encoded gets a
@@ -1378,11 +1383,23 @@ list, so this runs on each item and gives a list on each output. Single values a
 two lists pair by position and must be the same length. An item's error stops it and names the
 item"). While it runs, the status's line says "URL decode: 3,412 of 10,000 items".
 
-**The strip** of a list output: "list · 12 texts" (numbers, bools, bytes values), then the first
-item as its type reads (a text's first line in quotes, a number, true or false, a bytes item's
-first bytes as hex), and "3 skipped" when Skip left items out, its hover listing the first 16 with
-why (a run per item's facts) or the first one's position (Values). Query's *Values* has its own
-strip, between Count and the matches.
+**A list's summary** (task 131 fix 1), the same words everywhere a list is summed up (its strip, an
+input row it's wired into, a wired number parameter, the Tree view's bar, a list pin's row): its
+count, never bytes. "list · 12 numbers", "list · 4 texts", "list · 3 bools", and for bytes, which
+have no noun of their own, "list · 4 items (bytes)"; an empty list "list · 0 texts". The items'
+total size isn't said: a list made by Split points into its source, so the value's bytes aren't
+its items', and their sum would need every index entry read.
+
+**The strip** of a list output: the summary, then the first item as its type reads (a text's first
+line in quotes, a number, true or false, a bytes item's first bytes as hex), and "3 skipped" when
+Skip left items out, its hover listing the first 16 with why (a run per item's facts) or the first
+one's position (Values). Query's *Values* has its own strip, between Count and the matches.
+
+**An input row with a list wired in** reads the summary in place of the port's type words ("list ·
+12 numbers"). Before fix 1 it read the type and a size, and the size was the source's first
+output's: Query's record ("list of numbers · 13.1 KiB" for 12 numbers). A wire's value is now read
+from its own output (`useWiredSource`'s `value`, `wiredSource`'s `port` and `first`): another
+output than the node's first (Query's Values, its Count) by its own window.
 
 **Item errors:** "Item 7 of 12: not Base64 at byte 5", the op's message after the item's number
 (`errorText`, for any error with `item` and `items`). When the item is a range of a source (Split's
@@ -1392,15 +1409,32 @@ byte (`useItemErrorHighlight`, `listSources`).
 
 **The views on a list:**
 - **The Tree view** shows it as an array of its items, an item a row (its index, its value as the
-  strip reads it), a screen at a time (`list-tree.tsx`); its bar says "list of 12 texts". A row
-  picked is marked in the Hex and Text views of the list's source when its items are ranges of
-  one; its copy button copies the item's value (a text's text, a number's digits, bytes as hex).
-  Pins aren't offered on a list.
+  strip reads it), a screen at a time (`list-tree.tsx`); its bar says the summary ("list · 12
+  numbers"), and the footer the selected row's path, its index (`[8]`). A row picked is marked in
+  the Hex and Text views of the list's source when its items are ranges of one; its copy button
+  copies the item's value (a text's text, a number's digits, bytes as hex). A row has the pin
+  button, as a record row has (below).
 - **The Hex and Text views** show one item at a time, its bytes exactly, nothing joined (Join puts
   them together), with a stepper in the bar, "‹ 7 / 12 ›", as Repeat's passes are stepped through.
   The Hex view reads the item's range of the list (`useHexWindows`' slice); the Text view reads a
   hidden Item at on the list (`<monitor>~item`, its index the stepper's, `usePinDrafts.steps`, not
-  saved), so its line index counts that item's lines.
+  saved), so its line index counts that item's lines. A list of numbers or bools shows its item as
+  one line (below).
+
+**Pins on a list's rows** (task 131 fix 1): a row's pin button (on hover and on the selected row,
+after its value, as on a record row) adds a pin named "item 8" whose path is the index, `[8]`; a
+negative index counts from the end (`[-1]`, the last), as Item at's does. Its port gives that item,
+of the list's item type (`flowOf` types a Tree view's pins from its input when that's a list), and
+its hidden op is Item at (`list.shape.item-at`, its index from the path) where a record pin's is a
+path op. In the Pins section the path is edited as a record pin's is (the pencil, a click), checked
+here: an index or nothing, a bad one red with why on hover, and no hidden op until it's fixed. The
+type chip shows the items' type (a number's kind once it has one, `binary64`), with nothing to
+choose. An index past the list's end is the record pin's "not in this data" (Item at's
+`outOfRange`), the wires staying. A pinned row has the record tree's mark at its left edge. Saved
+as a record pin is: its path and type (`[8]`, `number`), so the Tree view's `kindVersion` stays 1
+(2 only for a list-typed pin, task 131). "Pin a row (its pin button) to give its value out on a
+port" shows under any tree whose rows can be pinned, a record's or a list's, and not while the view
+shows no rows.
 
 **Query's *Values* and list pins:** Query's Values output and its *Item type*, *Decimal mark*,
 *Group separator*, *As* (shown for Number) and *Items that don't fit* are its spec's rows; nothing
@@ -1412,7 +1446,31 @@ and *raw bytes* beside the single types: on an array, its items as a list (the h
 Query `$[*]` Values as text into a Tree view; a prices.xml's `//book/price` as numbers with a
 decimal comma (Skip and Stop); a log split by lines, URL decode on each, Join, a Text view, with the
 each badge; a list in the Hex and Text views with their steppers; an item's error marked in the
-input's Hex view; Text to number put between a list of texts and Item at's index.
+input's Hex view; Text to number put between a list of texts and Item at's index. Fix 1's: the user's
+setup (Count "12", its row "list · 12 numbers"), a pin on row 8 of 12 prices (6.95 in a Text and a
+Hex view, its path edited to `[2]`, then `[20]`), Item at and Text to number showing numbers, lists
+of bytes and texts with their summaries, and the port sheet beside `1515c04`.
+
+### Numbers and bools (task 131 fix 1)
+
+A `number` or a `bool` is shown as its value everywhere, never as the bytes of its internal form
+(ENGINE.md, "The number value"): `utils/value-text.ts`, one formatter.
+- **A number:** an integer's digits (`12`, `-3`, the whole of a 1024-bit one), a binary64 as Words
+  writes one (the shortest text that reads back: `19.99`, `0.30000000000000004`, `20.0` for a whole
+  one, `NaN`, `Infinity`, `-0.0`; `@utils/float/text`'s `shortestText`). Its kind beside it, quiet:
+  `uint8`, `int16` (the width and whether it's stored signed, as ENGINE.md's head says), `binary64`.
+  A kind this BinEye doesn't know (2, the reserved decimal) says so.
+- **A bool:** `true` or `false`.
+- **Where:** an op's strip (Count's "12 uint8", Item at on numbers, Text to number), an input row
+  ("number · 12 uint8"), a number parameter while wired (Item at's index: the wired value, or the
+  summary of a wired list; before, the parameter's own stored number showed, locked), a list's
+  first item and Tree rows, a pin's row and chip (task 120's chip said `u8`, `i32`; now `uint8`,
+  `int32`), Query's Count.
+- **In a Hex or Text view** (and a list's item there): one line in place of the bytes, "Number:
+  6.95, binary64", "Bool: true", as a record has its line (task 124 fix 1), the bytes' tools hidden.
+  The Text view's line index isn't made for it: the index op takes bytes, and a number pin wired
+  into a Text view since task 120 had it refused by the engine (`graphTypeMismatch`).
+- A result keeps 132 bytes (`HEAD_BYTES`), so a number up to 1024 bits is read whole.
 
 ## The status icon and progress
 

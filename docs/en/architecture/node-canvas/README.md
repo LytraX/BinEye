@@ -158,11 +158,18 @@ places an invisible marker element where the dot goes and anchors to it
 doesn't exist when the node is measured, the dot falls back to the relative `x`/`y`.
 
 A port's `subType: 'mapper'` draws its dot as a diamond. `glyph` gives the dot another shape,
-for a tool whose ports say their value's type by it (`'square'`, `'rounded'`, `'diamond'`; a
-circle when absent: BitsMixer's `bytes` is a square), and `hollow: true` draws only its outline on
-the node's background (BitsMixer's parameter ports while unwired). Words sets neither. `dataType` and `bitResolution` are for
-the tool's validity; `label` and `description` (an i18n key and its values) are the dot's label
-and tooltip.
+for a tool whose ports say their value's type by it (`'square'`, `'hollowSquare'`,
+`'framedSquare'`, `'diamond'`; a circle when absent: BitsMixer's `bytes` is a square, `text` a
+hollow one, `record` a framed one), and `hollow: true` draws only its outline on the node's
+background (BitsMixer's parameter ports while unwired). `stacked: true` marks a list (BitsMixer's
+`list<T>`): the glyph stays as it is, at the anchor's centre, and a thin outline of the same shape
+is drawn around it, centred on the same point, in the glyph's colour, with 1 px of the node's
+background between them (`LIST_OUTLINE`, `listOutlineShadow` in `connection-dot.tsx`). It's two
+`box-shadow` spreads with no offset, so it follows the glyph's shape (a circle's radius, a
+square's corners, a diamond's rotation), lands on whole pixels at 100 % and 200 %, and takes no
+room: the hit area and where wires attach don't change. Words sets none of these. `dataType` and
+`bitResolution` are for the tool's validity; `label` and `description` (an i18n key and its
+values) are the dot's label and tooltip.
 
 ### Interactions
 
