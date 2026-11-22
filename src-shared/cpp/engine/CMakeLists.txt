@@ -200,8 +200,8 @@ if(EMSCRIPTEN)
   # HTML and CSS selectors (task 129), for the same reason
   set_source_files_properties(record/css_select.cpp record/html_index.cpp record/html_text.cpp
     record/html_tokenizer.cpp TARGET_DIRECTORY bm_engine_core PROPERTIES COMPILE_OPTIONS "-Oz")
-  # The number reader and a record's matches as a list (task 131), for the same reason; the run
-  # per item (evaluator.cpp) and the list's layout (list.cpp) stay fast
+  # The number reader, a record's matches as a list, the typing rule and the list's layout (task
+  # 131), for the same reason; the run per item (evaluator.cpp) stays fast
   set_source_files_properties(core/number.cpp record/values.cpp core/graph.cpp core/list.cpp
     TARGET_DIRECTORY bm_engine_core PROPERTIES COMPILE_OPTIONS "-Oz")
 endif()
