@@ -12,6 +12,11 @@
  * the positions it shows (`shown`); the others take no row. Positions stay the children's own (a
  * path names a child by its place among all of them), so a row's path is the same whether white
  * space shows or not.
+ *
+ * **Comment rows** (task 127): an open node may list its notes, the file's comments that fall
+ * between its children (`notes`, from the record's comment table), each a row before the child at
+ * its shown position (`at`; the shown count: after the last). A note's row is quiet: no item, no
+ * path of its own (its `comment` is the table's index). Children keep their positions.
  */
 
 /** An open container: its item, its children's count and first index, and its open children */
@@ -23,8 +28,17 @@ export interface OpenNode {
   open: Map<number, OpenNode>;
   /** The positions shown, in order, when some are hidden; absent: every child shows */
   shown?: readonly number[];
+  /** Comment rows (task 127), in order: each before the child at shown position `at` */
+  notes?: readonly Note[];
   /** This node's rows: itself and, open, its children and theirs (worked out by `rowsOf`) */
   rows: number;
+}
+
+/** A comment row: before the shown child `at` (the shown count: after the last); `comment` is
+ * the comment table's index */
+export interface Note {
+  at: number;
+  comment: number;
 }
 
 export function openNode(item: number, count: number, first: number): OpenNode {
@@ -50,9 +64,23 @@ export function shownIndex(n: OpenNode, k: number): number {
   return -1;
 }
 
+/** The notes before the shown child `v` (those at `v` or before) */
+function notesBefore(n: OpenNode, v: number): number {
+  const notes = n.notes;
+  if (!notes?.length) return 0;
+  let lo = 0;
+  let hi = notes.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (notes[mid].at <= v) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
+}
+
 /** A node's rows again, after a change below it */
 export function rowsOf(n: OpenNode): number {
-  let rows = 1 + shownCount(n);
+  let rows = 1 + shownCount(n) + (n.notes?.length ?? 0);
   for (const [k, c] of n.open) if (shownIndex(n, k) >= 0) rows += rowsOf(c) - 1;
   n.rows = rows;
   return rows;
@@ -68,6 +96,8 @@ export interface TreeRow {
   open: boolean;
   /** The parent's item (-1 for the root) */
   parent: number;
+  /** A comment row (task 127): the comment table's index; its item is -1 */
+  comment?: number;
 }
 
 /** The row at `r` (0: the root), or null past the last */
@@ -90,7 +120,7 @@ export function rowAt(root: OpenNode, r: number): TreeRow | null {
     let into: OpenNode | null = null;
     let k = -1;
     for (const [v, at, sub] of kids) {
-      const start = v + extra;
+      const start = v + notesBefore(n0, v) + extra;
       if (pos < start) break;
       if (pos < start + sub.rows) {
         into = sub;
@@ -106,7 +136,30 @@ export function rowAt(root: OpenNode, r: number): TreeRow | null {
       node = into;
       continue;
     }
-    const v = pos - extra;
+    // The entries: the shown children with the notes among them (note j's entry is at + j)
+    const q = pos - extra;
+    let v = q;
+    const notes = node.notes;
+    if (notes?.length) {
+      let lo = 0;
+      let hi = notes.length;
+      while (lo < hi) {
+        const mid = (lo + hi) >> 1;
+        if (notes[mid].at + mid < q) lo = mid + 1;
+        else hi = mid;
+      }
+      if (lo < notes.length && notes[lo].at + lo === q) {
+        return {
+          item: -1,
+          path: [...path, -1 - lo],
+          depth: path.length + 1,
+          open: false,
+          parent: node.item,
+          comment: notes[lo].comment,
+        };
+      }
+      v = q - lo;
+    }
     k = node.shown ? node.shown[v] : v;
     return {
       item: node.first + k,
@@ -139,7 +192,7 @@ export function rowOf(root: OpenNode, path: readonly number[]): number | null {
     let extra = 0;
     for (const [at, sub] of node.open)
       if (at < k && shownIndex(node, at) >= 0) extra += sub.rows - 1;
-    row += 1 + v + extra;
+    row += 1 + v + notesBefore(node, v) + extra;
     if (i === path.length - 1) return row;
     const next = node.open.get(k);
     if (!next) return null;
@@ -211,6 +264,40 @@ export function setShown(
   }
   if (shown === null) delete n.shown;
   else n.shown = shown;
+  rowsOf(next);
+  return next;
+}
+
+/**
+ * Sets an open node's comment rows (task 127; null: none). Returns a new root, or the same when
+ * nothing changed
+ */
+export function setNotes(
+  root: OpenNode,
+  path: readonly number[],
+  notes: readonly Note[] | null
+): OpenNode {
+  const at = nodeAt(root, path);
+  if (!at) return root;
+  const same =
+    ((notes === null || notes.length === 0) && !at.notes) ||
+    (notes !== null &&
+      !!at.notes &&
+      at.notes.length === notes.length &&
+      at.notes.every((x, i) => x.at === notes[i].at && x.comment === notes[i].comment));
+  if (same) return root;
+  const copy = (n: OpenNode): OpenNode => ({ ...n, open: new Map(n.open) });
+  const next = copy(root);
+  let n = next;
+  for (const k of path) {
+    const c = n.open.get(k);
+    if (!c) return root;
+    const cc = copy(c);
+    n.open.set(k, cc);
+    n = cc;
+  }
+  if (notes === null || notes.length === 0) delete n.notes;
+  else n.notes = notes;
   rowsOf(next);
   return next;
 }

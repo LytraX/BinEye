@@ -354,3 +354,15 @@
 .queryHeader {
   padding: 6px 12px 0 20px;
 }
+
+// A comment row (task 127): the comment as written, quiet, at its place in the file
+.commentRow {
+  cursor: default;
+}
+
+.comment {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--joy-palette-neutral-500);
+  font-style: italic;
+}

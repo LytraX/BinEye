@@ -6,13 +6,21 @@
  * closed. Not saved: a monitor's scroll and folds are the view's (DOCUMENT.md, "Not saved").
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { FORMAT, isContainer, XML_STYLE, type RecordItem } from '@shared/bitsmixer/record/record';
+import {
+  FLAG,
+  FORMAT,
+  isContainer,
+  XML_STYLE,
+  type RecordItem,
+} from '@shared/bitsmixer/record/record';
 import {
   nodeAt,
   openNode,
   rowOf,
+  setNotes,
   setShown,
   toggle,
+  type Note,
   type OpenNode,
   type TreeRow,
 } from './tree-rows';
@@ -41,10 +49,52 @@ function collect(n: OpenNode, at: number[], out: number[][]): void {
 }
 
 /**
- * `hideSpace` (task 125): an XML element's white-space-only texts take no row. Worked out per open
- * node once its children's items are here (up to SPACE_SCAN_MAX children)
+ * An open node's comment rows (task 127): the comments inside its range (the root's: the whole
+ * source), each before the first child that ends after it. One inside a child's range goes before
+ * that child (between a name and its value, a block scalar's header), unless it's inside a
+ * container's own bytes: then it's that container's, shown when it's open. Null while a child's
+ * item isn't here
  */
-export function useOpenTree(record: RecordView, hideSpace = false): OpenTree {
+export function notesOf(
+  node: { item: number; count: number; first: number },
+  range: { offset: number; length: number } | null,
+  comments: readonly { offset: number }[],
+  item: (i: number) => RecordItem | undefined
+): Note[] | null {
+  const from = range ? range.offset : 0;
+  const to = range ? range.offset + range.length : Number.MAX_SAFE_INTEGER;
+  let lo = 0;
+  let hi = comments.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (comments[mid].offset < from) lo = mid + 1;
+    else hi = mid;
+  }
+  const notes: Note[] = [];
+  let k = 0;
+  for (let ci = lo; ci < comments.length && comments[ci].offset < to; ci++) {
+    const at = comments[ci].offset;
+    for (; k < node.count; k++) {
+      const it = item(node.first + k);
+      if (!it) return null;
+      if (it.offset + it.length > at) break;
+    }
+    if (k < node.count) {
+      const it = item(node.first + k);
+      if (!it) return null;
+      if (isContainer(it) && at >= it.offset) continue; // the child's own
+    }
+    notes.push({ at: k, comment: ci });
+  }
+  return notes;
+}
+
+/**
+ * `hideSpace` (task 125): an XML element's white-space-only texts take no row. Worked out per open
+ * node once its children's items are here (up to SPACE_SCAN_MAX children). `showComments` (task
+ * 127): the record's comments as rows, in each open node that has up to SPACE_SCAN_MAX children
+ */
+export function useOpenTree(record: RecordView, hideSpace = false, showComments = false): OpenTree {
   const [root, setRoot] = useState<OpenNode | null>(null);
   const [top, setTop] = useState(0);
   const [selected, setSelected] = useState<number[] | null>(null);
@@ -134,6 +184,43 @@ export function useOpenTree(record: RecordView, hideSpace = false): OpenTree {
     if (want.length) record.want(want, []);
     if (next !== root) setRoot(next);
   }, [root, record, record.version, hideSpace, xml]);
+
+  // The comments as rows (task 127), or none
+  const commented = showComments && !xml && (record.trailer?.comments ?? 0) > 0;
+  useEffect(() => {
+    if (!root) return;
+    if (commented && !record.comments) {
+      record.wantComments();
+      return;
+    }
+    const paths: number[][] = [[]];
+    collect(root, [], paths);
+    let next = root;
+    const want: number[] = [];
+    for (const p of paths) {
+      const n = nodeAt(next, p);
+      if (!n) continue;
+      if (!commented || !record.comments || n.count > SPACE_SCAN_MAX) {
+        next = setNotes(next, p, null);
+        continue;
+      }
+      const self = p.length === 0 ? null : record.item(n.item);
+      if (p.length && !self) {
+        want.push(n.item);
+        continue;
+      }
+      // The root's range is the whole source: comments before it and after it show under it
+      const range = self && !(self.flags & FLAG.synthetic) ? self : null;
+      const notes = notesOf(n, range, record.comments, i => record.item(i));
+      if (!notes) {
+        for (let k = 0; k < n.count; k++) if (!record.item(n.first + k)) want.push(n.first + k);
+        continue;
+      }
+      next = setNotes(next, p, notes);
+    }
+    if (want.length) record.want(want, []);
+    if (next !== root) setRoot(next);
+  }, [root, record, record.version, commented]);
 
   // The open paths, kept for the next value
   useEffect(() => {

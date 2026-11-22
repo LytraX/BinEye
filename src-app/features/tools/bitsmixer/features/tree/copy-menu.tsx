@@ -64,6 +64,9 @@ export function CopyMenu({
   xml,
   showSpace,
   onShowSpace,
+  comments,
+  showComments,
+  onShowComments,
 }: {
   at: CopyMenuAt | null;
   hasKey: boolean;
@@ -78,6 +81,10 @@ export function CopyMenu({
   xml?: boolean;
   showSpace?: boolean;
   onShowSpace?: () => void;
+  /** The file's comments (task 127): how many, and the toggle that shows them as rows */
+  comments?: number;
+  showComments?: boolean;
+  onShowComments?: () => void;
 }) {
   const { t } = useTranslation();
   if (!at) return null;
@@ -117,6 +124,18 @@ export function CopyMenu({
               : 'tools.bitsmixer.nodes.tree.xml.showSpace'
           )}
           onAction={onShowSpace}
+        />
+      )}
+      {!!comments && onShowComments && <ContextMenu.Divider />}
+      {!!comments && onShowComments && (
+        <ContextMenu.Item
+          label={t(
+            showComments
+              ? 'tools.bitsmixer.nodes.tree.hideComments'
+              : 'tools.bitsmixer.nodes.tree.showComments',
+            { count: comments, n: comments.toLocaleString('en-US') }
+          )}
+          onAction={onShowComments}
         />
       )}
       {queries && queries.length > 0 && <ContextMenu.Divider />}

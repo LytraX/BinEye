@@ -13,6 +13,7 @@ import { useEffect, useState } from 'react';
 import {
   decodeItem,
   decodeTrailer,
+  DIALECT,
   FORMAT,
   ITEM_SIZE,
   TRAILER_SIZE,
@@ -40,13 +41,17 @@ export interface RecordFacts {
    * same (Parse XML's note); null otherwise
    */
   declared: string | null;
+  /** JSON's dialect (DIALECT, task 127): the name says JSONC or JSON5 */
+  dialect?: number;
 }
 
-/** The format's name, as the views show it */
-export function formatName(format: number): string {
+/** The format's name, as the views show it (JSON's by its dialect, task 127) */
+export function formatName(format: number, dialect = 0): string {
   if (format === FORMAT.yaml) return 'YAML';
   if (format === FORMAT.toml) return 'TOML';
   if (format === FORMAT.xml) return 'XML';
+  if (dialect === DIALECT.jsonc) return 'JSONC';
+  if (dialect === DIALECT.json5) return 'JSON5';
   return 'JSON';
 }
 
@@ -76,6 +81,7 @@ export function recordFactsOf(tail: Uint8Array, total: number, query: boolean): 
     text: t.itemsOffset,
     total,
     declared: t.declared,
+    dialect: t.dialect,
   };
 }
 

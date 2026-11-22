@@ -260,9 +260,15 @@ function TreeViewComponent({
 
   // What the rows on screen need: their items, their parents' (a path's names), their bytes
   useEffect(() => {
-    const items = rows.map(r => r.item);
+    const items = rows.filter(r => r.comment === undefined).map(r => r.item);
     const ranges: { offset: number; length: number }[] = [];
     for (const r of rows) {
+      if (r.comment !== undefined) {
+        // A comment row's bytes (task 127), as far as it shows
+        const c = record.comments?.[r.comment];
+        if (c) ranges.push({ offset: c.offset, length: Math.min(c.length, COMMENT_READ) });
+        continue;
+      }
       const it = record.item(r.item);
       if (it) ranges.push(...rangesOf(it));
     }
@@ -283,7 +289,16 @@ function TreeViewComponent({
   );
 
   const selectRow = (r: number) => {
-    const row = rowAt(root, Math.max(0, Math.min(total - 1, r)));
+    let at = Math.max(0, Math.min(total - 1, r));
+    let row = rowAt(root, at);
+    // A comment row is never selected (task 127): the next row the way the selection goes
+    const step = selectedRow !== null && r < selectedRow ? -1 : 1;
+    while (row && row.comment !== undefined) {
+      const next = at + step;
+      if (next < 0 || next >= total) return;
+      at = next;
+      row = rowAt(root, at);
+    }
     if (!row) return;
     onSelect(row.path);
     reveal(rowOf(root, row.path) ?? r);
@@ -401,6 +416,9 @@ function TreeViewComponent({
         {children}
         {rows.map((row, i) => {
           const r = first + i;
+          if (row.comment !== undefined) {
+            return <CommentRow key={row.path.join('/')} row={row} index={r} record={record} />;
+          }
           const item = record.item(row.item);
           const isSel = selectedRow === r;
           const pathKey = row.path.join('/');
@@ -475,6 +493,44 @@ function TreeViewComponent({
           />
         </div>
       )}
+    </div>
+  );
+}
+
+/** How much of a comment a row reads and shows (its first line) */
+const COMMENT_READ = 240;
+
+/**
+ * A comment row (task 127): the comment as written, quiet, at its place in the file. Not an item:
+ * no path, no pin, no selection; its range on hover
+ */
+function CommentRow({ row, index, record }: { row: TreeRow; index: number; record: RecordView }) {
+  const { t } = useTranslation();
+  const c = row.comment !== undefined ? record.comments?.[row.comment] : undefined;
+  const raw = c ? record.bytes(c.offset, Math.min(c.length, COMMENT_READ)) : undefined;
+  let text = raw ? new TextDecoder().decode(raw) : null;
+  if (text !== null) {
+    const br = text.search(/[\r\n]/);
+    if (br >= 0 || (c && c.length > COMMENT_READ))
+      text = (br >= 0 ? text.slice(0, br) : text) + ' …';
+  }
+  return (
+    <div
+      className={cc([styles.row, styles.commentRow])}
+      style={{ paddingLeft: 6 + row.depth * INDENT }}
+      data-bm-tree-row={index}
+      data-bm-tree-comment={row.comment}
+      title={
+        c
+          ? t('tools.bitsmixer.nodes.tree.commentRow', {
+              size: c.length,
+              offset: `0x${c.offset.toString(16).toUpperCase()}`,
+            })
+          : undefined
+      }
+      onMouseDown={e => e.stopPropagation()}
+    >
+      <span className={styles.comment}>{text ?? t('tools.bitsmixer.nodes.tree.row')}</span>
     </div>
   );
 }

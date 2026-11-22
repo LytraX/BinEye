@@ -7,6 +7,8 @@
  * - **Asked as the view needs them:** `want()` names the items and the byte ranges of the rows on
  *   screen; what isn't here is asked at once, the visible first. At most 1024 pages and 2048
  *   blocks are kept.
+ * - **The comments** (task 127): the comment table after the items, read whole once a view asks
+ *   for it (`wantComments`, the row menu's toggle), up to MAX_COMMENTS (1 MiB of table).
  * - **The stale layer:** a new value of the same source (an edit upstream, a new generation) keeps
  *   the old value's reads on screen until the new one's trailer and the rows' items are here, an
  *   error, or 1 s: the tree never blanks while its value changes (as the hex monitor, 116 fix 2).
@@ -15,11 +17,15 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'r
 import { BmError } from '@shared/bitsmixer/client/errors';
 import type { BmErrorInfo, BmRequest } from '@shared/bitsmixer/client/types';
 import {
+  COMMENT_SIZE,
+  commentsOffset,
+  decodeComment,
   decodeItem,
   decodeTrailer,
   ITEM_SIZE,
   resolveAlias,
   TRAILER_SIZE,
+  type RecordComment,
   type RecordItem,
   type RecordTrailer,
 } from '@shared/bitsmixer/record/record';
@@ -32,6 +38,8 @@ const KEEP_PAGES = 1024;
 const KEEP_BLOCKS = 2048;
 const STALE_MS = 1000;
 const PRIORITY = 10;
+/** The comments a view reads at most (16 bytes each): the first ones in the file past it */
+export const MAX_COMMENTS = 65536;
 
 /** Where a record value is in the engine: a node's output port */
 export interface RecordEnd {
@@ -48,6 +56,8 @@ class Reads {
   error: BmErrorInfo | null = null;
   /** The value isn't a record (another value wired in) */
   notRecord = false;
+  /** The comment table, in file order, once asked and read (task 127) */
+  comments: RecordComment[] | null = null;
 
   /** The item as written (an alias stays one) */
   rawItem(i: number): RecordItem | undefined {
@@ -116,6 +126,10 @@ export interface RecordView {
   version: number;
   /** Changes with each new value: what was open is looked up again */
   epoch: number;
+  /** The comment table (task 127), in file order, once `wantComments` read it; null before */
+  comments: RecordComment[] | null;
+  /** Reads the comment table (the first MAX_COMMENTS), once */
+  wantComments(): void;
 }
 
 export function useRecord(end: RecordEnd | null): RecordView {
@@ -262,7 +276,7 @@ export function useRecord(end: RecordEnd | null): RecordView {
         ask(`p${p}`, t.itemsOffset + p * PAGE_ITEMS * ITEM_SIZE, n * ITEM_SIZE, bytes => {
           const list: RecordItem[] = [];
           for (let i = 0; i + ITEM_SIZE <= bytes.byteLength; i += ITEM_SIZE) {
-            list.push(decodeItem(bytes, i, t.format, t.flags));
+            list.push(decodeItem(bytes, i, t.format, t.flags, t.dialect));
           }
           reads.pages.set(p, list);
         });
@@ -300,6 +314,25 @@ export function useRecord(end: RecordEnd | null): RecordView {
     [ask, settle]
   );
 
+  const wantComments = useCallback(() => {
+    const reads = fresh.current;
+    const t = reads.trailer;
+    if (!t || reads.comments) return;
+    if (!t.comments) {
+      reads.comments = [];
+      bump();
+      return;
+    }
+    const n = Math.min(t.comments, MAX_COMMENTS);
+    ask('comments', commentsOffset(t), n * COMMENT_SIZE, bytes => {
+      const list: RecordComment[] = [];
+      for (let i = 0; i + COMMENT_SIZE <= bytes.byteLength; i += COMMENT_SIZE) {
+        list.push(decodeComment(bytes, i));
+      }
+      reads.comments = list;
+    });
+  }, [ask]);
+
   const read = useCallback(
     async (offset: number, n: number): Promise<Uint8Array> => {
       if (!end) return new Uint8Array(0);
@@ -327,6 +360,8 @@ export function useRecord(end: RecordEnd | null): RecordView {
       stale,
       version,
       epoch,
+      comments: view.comments,
+      wantComments,
     };
-  }, [version, epoch, want, read, stale]);
+  }, [version, epoch, want, read, stale, wantComments]);
 }

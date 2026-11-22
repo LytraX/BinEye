@@ -14,6 +14,9 @@
  * **XML** (task 125): a name ending in `.xml`, `.svg`, `.xsd`, `.xslt`, `.pom`, `.csproj` and the
  * like (XML_NAMES), else text that starts with `<?xml`, a comment, the doctype or a tag, or UTF-16
  * with a BOM and a `<`.
+ *
+ * **JSON's dialect** (task 127), by the name alone: `.json5` is JSON5; `.jsonc`, `tsconfig*.json`,
+ * `jsconfig.json`, `settings.json` and a `.json` in a `.vscode` folder are JSONC; else JSON.
  */
 import type { NodeCanvasEngine } from '@features/node-canvas/engine/node-canvas-engine';
 import type { PortRef } from '@features/node-canvas/graph/edges';
@@ -44,8 +47,22 @@ export function parserForName(name: string | null | undefined): string | null {
   const n = name.toLowerCase();
   if (n.endsWith('.yaml') || n.endsWith('.yml')) return PARSE_YAML;
   if (n.endsWith('.toml')) return PARSE_TOML;
-  if (n.endsWith('.json')) return PARSE_JSON;
+  if (n.endsWith('.json') || n.endsWith('.json5') || n.endsWith('.jsonc')) return PARSE_JSON;
   if (XML_NAMES.test(n)) return PARSE_XML;
+  return null;
+}
+
+/** Parse JSON's dialect for a file's name (task 127): 'json5', 'jsonc', or null (JSON) */
+export function dialectForName(name: string | null | undefined): 'json5' | 'jsonc' | null {
+  if (!name) return null;
+  const n = name.toLowerCase().replace(/\\/g, '/');
+  const base = n.slice(n.lastIndexOf('/') + 1);
+  if (base.endsWith('.json5')) return 'json5';
+  if (base.endsWith('.jsonc')) return 'jsonc';
+  if (!base.endsWith('.json')) return null;
+  if (/^tsconfig.*\.json$/.test(base) || base === 'jsconfig.json' || base === 'settings.json')
+    return 'jsonc';
+  if (/(^|\/)\.vscode\/[^/]+$/.test(n)) return 'jsonc';
   return null;
 }
 
@@ -182,6 +199,11 @@ export function insertParseJson(
     { within }
   );
   const id = store.addNode({ kind: 'op', op }, at);
+  // Parse JSON in the dialect the file's name says (task 127)
+  if (op === PARSE_JSON) {
+    const dialect = dialectForName(sourceOf(useSheetStore.getState(), from)?.name);
+    if (dialect) useSheetStore.getState().setParam(id, 'dialect', dialect);
+  }
   const s = useSheetStore.getState();
   if (
     !s.connect(from, { node: id, port: 'in' }) ||

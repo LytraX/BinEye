@@ -62,7 +62,7 @@ describe('which nodes can repeat', () => {
     expect(canRepeat(op('a', QUERY))).toBe(true);
     expect(canRepeat(op('a', PARSE))).toBe(false);
     expect(canRepeat(monitor('m'))).toBe(false);
-    expect(noRepeatOf(op('a', PARSE))).toEqual({ kind: 'types', from: 'bytes', to: 'record' });
+    expect(noRepeatOf(op('a', PARSE))).toEqual({ kind: 'ports' });
     // A reason (its words are the bypass's, i18n's: not loaded here)
     expect(repeatReason(specOf(PARSE) as NonNullable<ReturnType<typeof specOf>>)).not.toBeNull();
     expect(repeatReason(specOf(B64) as NonNullable<ReturnType<typeof specOf>>)).toBeNull();

@@ -81,6 +81,7 @@ describe("a record's facts, from its last bytes", () => {
         matches: null,
         text: enc.encode(src).length,
         total: r.bytes.length,
+        dialect: 0,
       });
     }
   });

@@ -17,7 +17,7 @@ async function itemAt(record: RecordView, index: number): Promise<RecordItem | n
   const t = record.trailer;
   if (!t || index >= t.itemCount) return null;
   const b = await record.read(t.itemsOffset + index * ITEM_SIZE, ITEM_SIZE);
-  return b.byteLength === ITEM_SIZE ? decodeItem(b, 0, t.format, t.flags) : null;
+  return b.byteLength === ITEM_SIZE ? decodeItem(b, 0, t.format, t.flags, t.dialect) : null;
 }
 
 // Items as written: a YAML alias is its own bytes (`*name`), and the walk stops at it. A name

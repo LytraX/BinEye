@@ -378,3 +378,133 @@ export function tomlJsonNumber(raw: string): string | null {
   if (u === '0') return '0';
   return (negative ? '-' : '') + u;
 }
+
+// ---- JSON5 (task 127) ------------------------------------------------------------------------------
+
+const JSON5_ESCAPES: Record<string, string> = {
+  b: '\b',
+  f: '\f',
+  n: '\n',
+  r: '\r',
+  t: '\t',
+  v: '\v',
+  '0': '\0',
+};
+
+/** Past the line continuations at s[i] (a backslash before LF, CR, CR LF, U+2028 or U+2029) */
+function pastContinuations(s: string, i: number): number {
+  while (s[i] === '\\') {
+    const e = s[i + 1];
+    if (e === '\n' || e === '\u2028' || e === '\u2029') i += 2;
+    else if (e === '\r') i += s[i + 2] === '\n' ? 3 : 2;
+    else break;
+  }
+  return i;
+}
+
+/**
+ * \uHHHH at s[i] (s[i] the backslash): its code point (a pair joined, past line continuations in
+ * a string, which add no code unit) and where it ends; null when it isn't one
+ */
+function unicodeEscape(
+  s: string,
+  i: number,
+  continuations: boolean
+): { cp: number; end: number } | null {
+  const v = hexAt(s, i + 2, 4);
+  if (v < 0) return null;
+  const end = i + 6;
+  if (v < 0xd800 || v > 0xdbff) return { cp: v, end };
+  const j = continuations ? pastContinuations(s, end) : end;
+  if (s[j] === '\\' && s[j + 1] === 'u') {
+    const lo = hexAt(s, j + 2, 4);
+    if (lo >= 0xdc00 && lo <= 0xdfff) {
+      return { cp: 0x10000 + ((v - 0xd800) << 10) + (lo - 0xdc00), end: j + 6 };
+    }
+  }
+  return { cp: v, end };
+}
+
+/**
+ * A JSON5 string's text (JSON5 1.0 5; the engine's json5::stringText): `raw` with its quotes,
+ * single or double. `whole` false: cut short, read as far as it goes
+ */
+export function json5StringText(raw: string, whole = true): string {
+  const s = raw.slice(1, whole ? raw.length - 1 : raw.length);
+  let out = '';
+  for (let i = 0; i < s.length; ) {
+    const c = s[i];
+    if (c !== '\\' || i + 1 >= s.length) {
+      out += c;
+      i++;
+      continue;
+    }
+    const e = s[i + 1];
+    if (e in JSON5_ESCAPES) {
+      out += JSON5_ESCAPES[e];
+      i += 2;
+    } else if (e === 'x') {
+      const v = hexAt(s, i + 2, 2);
+      if (v >= 0) out += String.fromCharCode(v);
+      i += v >= 0 ? 4 : 2;
+    } else if (e === 'u') {
+      const u = unicodeEscape(s, i, true);
+      if (u) {
+        out += codePoint(u.cp);
+        i = u.end;
+      } else {
+        i += 2;
+      }
+    } else if (e === '\n' || e === '\u2028' || e === '\u2029') {
+      i += 2; // a line continuation
+    } else if (e === '\r') {
+      i += s[i + 2] === '\n' ? 3 : 2;
+    } else {
+      // Any other character is itself (a character past the BMP is two code units)
+      const cp = s.codePointAt(i + 1) ?? 0;
+      out += String.fromCodePoint(cp);
+      i += cp > 0xffff ? 3 : 2;
+    }
+  }
+  return out;
+}
+
+/** A JSON5 member's name: an identifier (style plain: its \uHHHH escapes read) or a string */
+export function json5KeyText(raw: string, style: number, whole = true): string {
+  if (style !== STYLE.plain) return json5StringText(raw, whole);
+  let out = '';
+  for (let i = 0; i < raw.length; ) {
+    if (raw[i] === '\\' && raw[i + 1] === 'u') {
+      const u = unicodeEscape(raw, i, false);
+      if (u) {
+        out += codePoint(u.cp);
+        i = u.end;
+        continue;
+      }
+    }
+    out += raw[i++];
+  }
+  return out;
+}
+
+/**
+ * A JSON5 number as JSON writes it (the engine's json5::jsonNumber): `0x1F` 31 (exact past 2^53),
+ * `+1` 1, `.5` 0.5, `5.` 5, `5.e3` 5e3; null for Infinity and NaN
+ */
+export function json5JsonNumber(raw: string): string | null {
+  let t = raw;
+  let out = '';
+  if (t[0] === '-' || t[0] === '+') {
+    if (t[0] === '-') out = '-';
+    t = t.slice(1);
+  }
+  if (t === '' || t[0] === 'I' || t[0] === 'N') return null;
+  if (/^0[xX]/.test(t)) return out + toDecimal(t.slice(2), 16);
+  if (t[0] === '.') out += '0';
+  for (let i = 0; i < t.length; i++) {
+    // A dot with no digit after it is dropped
+    if (t[i] === '.' && (i + 1 === t.length || t[i + 1] === 'e' || t[i + 1] === 'E')) continue;
+    out += t[i];
+  }
+  return out;
+}

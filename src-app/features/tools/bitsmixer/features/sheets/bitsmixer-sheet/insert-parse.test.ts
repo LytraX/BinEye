@@ -3,6 +3,7 @@ import {
   PARSE_TOML,
   PARSE_XML,
   PARSE_YAML,
+  dialectForName,
   parserForName,
   parserForText,
 } from './insert-parse';
@@ -55,5 +56,23 @@ describe('Parse XML for a dropped wire (task 125)', () => {
     expect(parserForText(Uint8Array.from([0xff, 0xfe, 0x3c, 0, 0x61, 0]))).toBe(PARSE_XML);
     // Not a tag: JSON stays
     expect(parserForText(enc('< 3'))).toBe(PARSE_JSON);
+  });
+});
+
+describe("Parse JSON's dialect a dropped wire gets, by the file's name (task 127)", () => {
+  it('JSON5 for .json5; JSONC for .jsonc, tsconfig, jsconfig, settings and .vscode files', () => {
+    expect(dialectForName('config.json5')).toBe('json5');
+    expect(dialectForName('a.JSONC')).toBe('jsonc');
+    expect(dialectForName('tsconfig.json')).toBe('jsonc');
+    expect(dialectForName('tsconfig.app.json')).toBe('jsonc');
+    expect(dialectForName('jsconfig.json')).toBe('jsonc');
+    expect(dialectForName('settings.json')).toBe('jsonc');
+    expect(dialectForName('.vscode/launch.json')).toBe('jsonc');
+    expect(dialectForName('C:\\work\\.vscode\\tasks.json')).toBe('jsonc');
+    expect(dialectForName('package.json')).toBeNull();
+    expect(dialectForName('data.yaml')).toBeNull();
+    expect(dialectForName(null)).toBeNull();
+    expect(parserForName('a.json5')).toBe(PARSE_JSON);
+    expect(parserForName('a.jsonc')).toBe(PARSE_JSON);
   });
 });

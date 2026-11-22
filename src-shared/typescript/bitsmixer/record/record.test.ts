@@ -59,6 +59,10 @@ describe('the record layout', () => {
       itemsOffset: 11,
       maxDepth: 2,
       flags: 0,
+      // Task 127: strict JSON, no comment table, layout 1
+      dialect: 0,
+      comments: 0,
+      version: 1,
     });
     const root = decodeItem(r, 11 + 3 * ITEM_SIZE);
     expect(root).toMatchObject({ kind: 'object', offset: 0, length: 11, count: 1, first: 2 });

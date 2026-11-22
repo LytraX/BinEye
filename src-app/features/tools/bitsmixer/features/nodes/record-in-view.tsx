@@ -42,7 +42,7 @@ export function recordChipText(facts: RecordFacts): { text: string; hint: string
       : t('tools.bitsmixer.record.chip', {
           count: facts.items,
           n: facts.items.toLocaleString('en-US'),
-          format: formatName(facts.format),
+          format: formatName(facts.format, facts.dialect),
         });
   const hint = t('tools.bitsmixer.record.chipHint', {
     text: formatSize(facts.text),
@@ -63,7 +63,7 @@ export function recordLineText(facts: RecordFacts): string {
   return t('tools.bitsmixer.record.parsed', {
     count: facts.items,
     n: facts.items.toLocaleString('en-US'),
-    format: formatName(facts.format),
+    format: formatName(facts.format, facts.dialect),
     size: formatSize(facts.text),
   });
 }

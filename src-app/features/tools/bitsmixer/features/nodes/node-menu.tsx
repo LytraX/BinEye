@@ -132,18 +132,17 @@ export function NodeMenu({
           onRepeat?.(repeat.ids, repeat.skipped);
         }}
       />
+      {/* No fragment: the menu gives each of its children its context (task 127) */}
+      {node.op === QUERY_OP && !many && <ContextMenu.Divider />}
       {node.op === QUERY_OP && !many && (
-        <>
-          <ContextMenu.Divider />
-          <ContextMenu.Item
-            label={t('tools.bitsmixer.nodes.menu.resetQuery')}
-            disabled={(node.params.expression ?? '') === ''}
-            onAction={() => {
-              resetQuery(nodeId);
-              onClose();
-            }}
-          />
-        </>
+        <ContextMenu.Item
+          label={t('tools.bitsmixer.nodes.menu.resetQuery')}
+          disabled={(node.params.expression ?? '') === ''}
+          onAction={() => {
+            resetQuery(nodeId);
+            onClose();
+          }}
+        />
       )}
     </ContextMenu>
   );

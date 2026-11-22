@@ -58,8 +58,9 @@ export function formatShortcut(shortcut: string[]): string {
 export function hasShortcutsInChildren(children: ReactNode): boolean {
   let hasShortcuts = false;
   Children.forEach(children, child => {
-    const element = child as ReactElement<MenuItemProps>;
-    if (element.type === MenuItem && element.props.shortcut) {
+    const element = child as ReactElement<MenuItemProps> | null;
+    // A `cond && <Item />` that's false comes as null
+    if (element?.type === MenuItem && element.props.shortcut) {
       hasShortcuts = true;
     }
   });
@@ -83,8 +84,8 @@ export function flattenMenuChildren(children: ReactNode): ReactNode[] {
         const groupChildren = flattenMenuChildren(props.children);
         result.push(...groupChildren);
       }
-    } else {
-      // Not a MenuGroup, just add it to the result
+    } else if (element) {
+      // Not a MenuGroup, just add it to the result (a false `cond && <Item />` is left out)
       result.push(child);
     }
   });

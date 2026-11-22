@@ -81,6 +81,7 @@ import { formatSize } from '@/bitsmixer/utils/format';
 import { BmNodeFrame, type BmNodeProps } from './bm-node-frame';
 import { categoryColor, headerTextColor, nodeTitle } from './node-look';
 import { MonitorIcon } from './monitor-icon';
+import { formatName } from './record-facts';
 import styles from './bm-node.module.scss';
 
 const BAR_HEIGHT = 30;
@@ -149,14 +150,6 @@ export function complexOnPath(
   return false;
 }
 
-/** The names of the record's formats, for the bar */
-const FORMAT_NAMES: Record<number, string> = {
-  [FORMAT.json]: 'JSON',
-  [FORMAT.yaml]: 'YAML',
-  [FORMAT.toml]: 'TOML',
-  [FORMAT.xml]: 'XML',
-};
-
 function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
   const { node } = props;
   const { t } = useTranslation();
@@ -185,7 +178,9 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
   const record = useRecord(end);
   // XML's white space between elements: hidden by default (task 125), the row menu shows it
   const [showSpace, setShowSpace] = useState(false);
-  const tree = useOpenTree(record, !showSpace);
+  // The file's comments as rows (task 127): off by default, from the row menu; not saved
+  const [showComments, setShowComments] = useState(false);
+  const tree = useOpenTree(record, !showSpace, showComments);
   const xml = record.trailer?.format === FORMAT.xml;
   /** An XML row's XPath (null while its names are read, or none names it) */
   const xmlPath = (rowPath: readonly number[] | null): XmlPath | null => {
@@ -672,7 +667,7 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
                 title={t('tools.bitsmixer.nodes.tree.format')}
                 data-bm-tree-format
               >
-                {FORMAT_NAMES[trailer.format] ?? '?'}
+                {formatName(trailer.format, trailer.dialect)}
               </span>
               <span className={styles.monitorSize}>{formatSize(trailer.itemsOffset)}</span>
               <span className={styles.monitorAt} data-bm-tree-count>
@@ -856,6 +851,12 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
           showSpace={showSpace}
           onShowSpace={() => {
             setShowSpace(v => !v);
+            setMenu(null);
+          }}
+          comments={xml ? 0 : (trailer?.comments ?? 0)}
+          showComments={showComments}
+          onShowComments={() => {
+            setShowComments(v => !v);
             setMenu(null);
           }}
           onClose={() => setMenu(null)}

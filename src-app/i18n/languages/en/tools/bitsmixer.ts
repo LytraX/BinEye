@@ -181,6 +181,11 @@ export default {
       resize: 'Drag to resize',
     },
     // The Query node's own field (task 121): the op's texts are its texts.en.json
+    // A parser's Comments output (task 127): its port's row
+    comments: {
+      count_one: '{{n}} comment',
+      count_other: '{{n}} comments',
+    },
     query: {
       label: 'Query',
       hint: 'A JSONPath (RFC 9535) that finds values in the tree, such as $.items[*].name; on an XML tree an XPath 1.0, such as //book[price>30]/title, where a name with no prefix is in the root element’s default namespace (so /project/version finds a pom.xml’s version). Typed live: the count follows; a mistake is underlined where it is',
@@ -228,6 +233,13 @@ export default {
       viewOnly: 'A view of the tree wired into it: pins give its values out, nothing changes it',
       items_one: '{{count}} item',
       items_other: '{{count}} items',
+      // The file's comments as rows (task 127), from the row menu
+      showComments_one: 'Show the comment',
+      showComments_other: 'Show the {{n}} comments',
+      hideComments_one: 'Hide the comment',
+      hideComments_other: 'Hide the {{n}} comments',
+      commentRow:
+        'A comment in the file: {{size}} bytes at {{offset}}. Not in the tree: no path finds it',
       // The bar's action (task 127)
       queryAction: 'Query…',
       queryActionHint:

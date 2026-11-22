@@ -29,6 +29,7 @@ import { passingPair } from '@/bitsmixer/stores/bypass';
 import { useParseErrorHighlight } from '@/bitsmixer/features/tree/parse-error-highlight';
 import { useRecordFacts } from './record-facts';
 import { RecordChip } from './record-in-view';
+import { COMMENTS_PORT, CommentsStrip } from './comments-strip';
 import styles from './bm-node.module.scss';
 
 const LINE = themeColor('tools.bitsmixer.nodes.line');
@@ -411,15 +412,28 @@ function OpBody({
       {isQuery ? (
         <QueryStrips nodeId={node.id} anchorRefs={anchorRefs} bypassed={pair !== null} />
       ) : (
-        spec.outputs.map(p => (
-          <ResultStrip
-            key={p.id}
-            ref={anchorRefs.get(p.id) as React.Ref<HTMLDivElement>}
-            nodeId={node.id}
-            opId={spec.id}
-            {...(pair && p.id !== pair.to ? { idleText: t('tools.bitsmixer.bypass.noValue') } : {})}
-          />
-        ))
+        spec.outputs.map(p =>
+          // A parser's comments (task 127): their count on the port's row
+          p.id === COMMENTS_PORT && p.type === 'record' ? (
+            <CommentsStrip
+              key={p.id}
+              ref={anchorRefs.get(p.id) as React.Ref<HTMLDivElement>}
+              nodeId={node.id}
+              opId={spec.id}
+              {...(pair ? { idleText: t('tools.bitsmixer.bypass.noValue') } : {})}
+            />
+          ) : (
+            <ResultStrip
+              key={p.id}
+              ref={anchorRefs.get(p.id) as React.Ref<HTMLDivElement>}
+              nodeId={node.id}
+              opId={spec.id}
+              {...(pair && p.id !== pair.to
+                ? { idleText: t('tools.bitsmixer.bypass.noValue') }
+                : {})}
+            />
+          )
+        )
       )}
     </BmNodeFrame>
   );
