@@ -4,9 +4,18 @@
   border-top: 1px solid var(--joy-palette-neutral-800);
   padding: 2px 0 6px;
   cursor: default;
+  // One set of columns for every pin (task 132): each row is a subgrid of these, so a longer
+  // name ("item 10" against "item 9") moves every row's path and value alike, never one row's.
+  // The cells: the status, the name (as wide as the longest, up to 96 px, then cut), the path,
+  // the value, copy, the actions (Use the first, Make a Query; usually empty), the type, remove
+  display: grid;
+  grid-template-columns:
+    14px fit-content(calc(96px + 8px)) minmax(68px, 4fr) minmax(0, 3fr)
+    calc(18px + 8px) auto auto calc(18px + 8px);
 }
 
 .heading {
+  grid-column: 1 / -1;
   padding: 4px 12px 2px;
   font-size: 0.6875rem;
   letter-spacing: 0.04em;
@@ -24,9 +33,19 @@
 
 .row {
   position: relative;
-  display: flex;
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
   align-items: center;
-  gap: 8px;
+
+  // 8 px between cells, as the flex row had; an empty cell (the actions, mostly) takes none
+  & > * + * {
+    margin-inline-start: 8px;
+  }
+
+  & > :empty {
+    margin-inline-start: 0;
+  }
   padding: 0 22px 0 10px;
   box-sizing: border-box;
   font-size: 0.75rem;
@@ -69,7 +88,7 @@
 }
 
 .name {
-  flex: none;
+  min-width: 0;
   max-width: 96px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -90,15 +109,13 @@
 }
 
 .nameInput {
-  flex: none;
   width: 96px;
   border-bottom: 1px solid #60a5fa;
 }
 
 .path {
   position: relative;
-  flex: 1 1 40%;
-  min-width: 60px;
+  min-width: 0;
   height: 20px;
   display: flex;
   align-items: center;
@@ -165,7 +182,6 @@
 }
 
 .preview {
-  flex: 1 1 30%;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -242,6 +258,13 @@
 .action {
   flex: none;
   color: #fbbf24;
+}
+
+// The actions' cell: its buttons side by side; empty (no width) on most rows
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 // The type menu (TypeChip): over the canvas at the page's root, the encoding control's look

@@ -239,14 +239,18 @@ for (const { rel, spec, texts } of ops) {
       // Hidden unless another parameter has a value: the cache key drops it while hidden (3.3)
       const on = spec.params.findIndex(q => q.id === p.visibleWhen.param);
       if (on < 0) fail(`${rel}: "${p.id}" is visible when an unknown parameter is set`);
-      const eq = p.visibleWhen.equals;
-      const field =
-        typeof eq === 'boolean'
-          ? `.b = ${eq}`
-          : typeof eq === 'number'
-            ? `.d = ${eq}; p.visibleEquals.i = ${Math.trunc(eq)}`
-            : `.s = ${str(eq)}`;
-      table += `            p.visibleParam = ${on};\n            p.visibleEquals${field};\n`;
+      // `equals`, or each of `in` (task 132)
+      const all = 'in' in p.visibleWhen ? p.visibleWhen.in : [p.visibleWhen.equals];
+      table += `            p.visibleParam = ${on};\n`;
+      for (const eq of all) {
+        const field =
+          typeof eq === 'boolean'
+            ? `w.b = ${eq};`
+            : typeof eq === 'number'
+              ? `w.d = ${eq}; w.i = ${Math.trunc(eq)};`
+              : `w.s = ${str(eq)};`;
+        table += `            { ParamValue w; ${field} p.visibleIn.push_back(std::move(w)); }\n`;
+      }
     }
     table += `            s.params.push_back(std::move(p));\n        }\n`;
   }

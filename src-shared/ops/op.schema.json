@@ -253,15 +253,34 @@
           "step": { "type": "number" },
           "advanced": { "type": "boolean" },
           "visibleWhen": {
-            "type": "object",
-            "properties": {
-              "param": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9]*$" },
-              "equals": {
-                "anyOf": [{ "type": "boolean" }, { "type": "number" }, { "type": "string" }]
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "param": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9]*$" },
+                  "equals": {
+                    "anyOf": [{ "type": "boolean" }, { "type": "number" }, { "type": "string" }]
+                  }
+                },
+                "required": ["param", "equals"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "param": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9]*$" },
+                  "in": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "anyOf": [{ "type": "boolean" }, { "type": "number" }, { "type": "string" }]
+                    }
+                  }
+                },
+                "required": ["param", "in"],
+                "additionalProperties": false
               }
-            },
-            "required": ["param", "equals"],
-            "additionalProperties": false
+            ]
           },
           "constraint": {
             "type": "object",

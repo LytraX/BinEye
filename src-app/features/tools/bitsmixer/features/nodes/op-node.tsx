@@ -21,6 +21,7 @@ import { categoryColor } from './node-look';
 import { ParamRow } from './param-row';
 import { ResultStrip } from './result-strip';
 import type { BmParam } from '@shared/bitsmixer/client/types';
+import { paramShown } from '@shared/bitsmixer/op-spec';
 import { flowOf, missingInput, outputTypeOf } from '@/bitsmixer/stores/ports';
 import { isList, itemOf, takesListWhole } from '@shared/bitsmixer/list-types';
 import { useListFacts } from '@/bitsmixer/features/lists/use-list';
@@ -436,9 +437,7 @@ function OpBody({
   }, [spec, wired, types]);
 
   const isQuery = spec.id === QUERY_OP;
-  const visible = spec.params.filter(
-    p => !p.visibleWhen || node.params[p.visibleWhen.param] === p.visibleWhen.equals
-  );
+  const visible = spec.params.filter(p => paramShown(spec, p, node.params));
   const basic = visible.filter(p => !p.advanced);
   const advanced = visible.filter(p => p.advanced);
   const row = (p: (typeof visible)[number]) =>

@@ -85,7 +85,10 @@ ValueKey opRunKey(const OpSpec& spec, ChunkHashAlgo algo, const RawParams& param
             if (wired(p.id)) continue;
             if (p.visibleParam >= 0) {
                 auto on = static_cast<size_t>(p.visibleParam);
-                if (!sameValue(spec.params[on], set.at(on), p.visibleEquals)) continue; // hidden
+                bool shown = false;
+                for (const ParamValue& w : p.visibleIn)
+                    shown = shown || sameValue(spec.params[on], set.at(on), w);
+                if (!shown) continue; // hidden
             }
             h.add(p.id);
             addParam(h, p, set.at(i));

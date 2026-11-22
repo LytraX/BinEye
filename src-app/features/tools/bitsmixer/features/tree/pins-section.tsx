@@ -617,40 +617,43 @@ function PinRowComponent({ tree, pin, hasInput, anchorRef, asWritten, xml, item 
         {note?.done ? <LuCheck /> : <LuCopy />}
         <HoverHint hint={() => t('tools.bitsmixer.nodes.tree.copy.button')} />
       </button>
-      <CopyMenu
-        at={menu}
-        hasKey={!xml && !item && lastName(pin.path) !== null}
-        asWritten={asWritten}
-        xml={xml}
-        onClose={() => setMenu(null)}
-        onPick={what => {
-          setMenu(null);
-          void copy(what);
-        }}
-      />
-      {status.state === 'several' && (
-        <button
-          type="button"
-          className={styles.action}
-          data-bm-pin-first={pin.id}
-          onMouseDown={e => e.stopPropagation()}
-          onClick={() => useSheetStore.getState().updatePin(tree, pin.id, { first: true })}
-        >
-          {t('tools.bitsmixer.nodes.tree.pins.useFirst')}
-        </button>
-      )}
-      {status.state === 'several' && (
-        <button
-          type="button"
-          className={styles.action}
-          data-bm-pin-query={pin.id}
-          onMouseDown={e => e.stopPropagation()}
-          onClick={() => addQuery(canvas, tree, pin.path)}
-        >
-          {t('tools.bitsmixer.nodes.tree.pins.makeQuery')}
-          <HoverHint hint={() => t('tools.bitsmixer.nodes.tree.pins.makeQueryHint')} />
-        </button>
-      )}
+      {/* One cell of the section's columns, empty but for a pin that finds several values */}
+      <span className={styles.actions}>
+        <CopyMenu
+          at={menu}
+          hasKey={!xml && !item && lastName(pin.path) !== null}
+          asWritten={asWritten}
+          xml={xml}
+          onClose={() => setMenu(null)}
+          onPick={what => {
+            setMenu(null);
+            void copy(what);
+          }}
+        />
+        {status.state === 'several' && (
+          <button
+            type="button"
+            className={styles.action}
+            data-bm-pin-first={pin.id}
+            onMouseDown={e => e.stopPropagation()}
+            onClick={() => useSheetStore.getState().updatePin(tree, pin.id, { first: true })}
+          >
+            {t('tools.bitsmixer.nodes.tree.pins.useFirst')}
+          </button>
+        )}
+        {status.state === 'several' && (
+          <button
+            type="button"
+            className={styles.action}
+            data-bm-pin-query={pin.id}
+            onMouseDown={e => e.stopPropagation()}
+            onClick={() => addQuery(canvas, tree, pin.path)}
+          >
+            {t('tools.bitsmixer.nodes.tree.pins.makeQuery')}
+            <HoverHint hint={() => t('tools.bitsmixer.nodes.tree.pins.makeQueryHint')} />
+          </button>
+        )}
+      </span>
       <TypeChip tree={tree} pin={pin} item={item} />
       <button
         type="button"

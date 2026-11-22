@@ -38,7 +38,11 @@
       "id": "alwaysArrays",
       "type": "text",
       "default": "",
-      "control": "text"
+      "control": "text",
+      "visibleWhen": {
+        "param": "convention",
+        "in": ["xmltodict", "badgerfish"]
+      }
     },
     {
       "id": "guess",

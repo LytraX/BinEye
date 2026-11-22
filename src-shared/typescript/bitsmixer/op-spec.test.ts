@@ -15,6 +15,7 @@ import {
   opSchemaJson,
   opSpecSchema,
   opTextsSchema,
+  paramShown,
   type OpSpec,
   type OpTexts,
 } from './op-spec';
@@ -53,6 +54,24 @@ const engineTexts = readJson(path.join(OPS, 'engine.texts.en.json')) as {
 };
 
 describe('BitsMixer ops', () => {
+  it('shows a parameter for one value or for several (visibleWhen, task 132)', () => {
+    const spec = ops.find(o => o.spec.id === 'parse.xml.to-json')?.spec;
+    const p = spec?.params.find(q => q.id === 'alwaysArrays');
+    expect(spec && p).toBeTruthy();
+    if (!spec || !p) return;
+    expect(p.visibleWhen).toEqual({ param: 'convention', in: ['xmltodict', 'badgerfish'] });
+    expect(paramShown(spec, p, { convention: 'xmltodict' })).toBe(true);
+    expect(paramShown(spec, p, { convention: 'badgerfish' })).toBe(true);
+    expect(paramShown(spec, p, { convention: 'jsonml' })).toBe(false);
+    // Not set: the parameter's default (xmltodict)
+    expect(paramShown(spec, p, {})).toBe(true);
+    const indent = spec.params.find(q => q.id === 'indent');
+    if (!indent) throw new Error('indent');
+    expect(paramShown(spec, indent, { style: 'pretty' })).toBe(true);
+    expect(paramShown(spec, indent, { style: 'minified' })).toBe(false);
+    expect(paramShown(spec, spec.params[0], {})).toBe(true);
+  });
+
   it('finds the op folders', () => {
     expect(ops.length).toBeGreaterThanOrEqual(3);
   });

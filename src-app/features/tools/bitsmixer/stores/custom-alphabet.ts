@@ -8,7 +8,7 @@
  */
 import type { BmParam } from '@shared/bitsmixer/client/types';
 import { namedAlphabet } from '@shared/bitsmixer/alphabet';
-import type { OpSpec } from '@shared/bitsmixer/op-spec';
+import { visibleValues, type OpSpec } from '@shared/bitsmixer/op-spec';
 
 export function withParam(
   spec: OpSpec | undefined,
@@ -22,7 +22,14 @@ export function withParam(
   if (typeof before !== 'string' || before === value) return next;
   for (const p of spec.params) {
     const when = p.visibleWhen;
-    if (!p.alphabet || !when || when.param !== param || when.equals !== value) continue;
+    if (
+      !p.alphabet ||
+      !when ||
+      when.param !== param ||
+      !visibleValues(when).some(v => v === value)
+    ) {
+      continue;
+    }
     const current = params[p.id];
     if (typeof current === 'string' && current !== '' && current !== p.default) continue;
     const letters = namedAlphabet(p.alphabet.size, before);

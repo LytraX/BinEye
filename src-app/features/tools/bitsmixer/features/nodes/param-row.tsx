@@ -310,6 +310,7 @@ const ParamRowComponent = forwardRef<HTMLDivElement, ParamRowProps>(function Par
   return (
     <div
       ref={ref}
+      data-bm-param={param.id}
       className={
         param.control === 'bytes' || param.control === 'number' || param.control === 'text'
           ? styles.rowTall

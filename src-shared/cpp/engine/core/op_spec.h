@@ -119,10 +119,11 @@ struct ParamSpec {
     bool wirable = false; // it has a port
     ValueType portType = ValueType::Bytes;
     Constraint portConstraint;
-    // "visibleWhen": shown only while another parameter has a value; -1: always shown. A hidden
-    // parameter doesn't count in the cache key (bitsmixer-nodes.md 3.3).
+    // "visibleWhen": shown only while another parameter has one of these values (`equals`, or
+    // `in`'s list, task 132); -1: always shown. A hidden parameter doesn't count in the cache key
+    // (bitsmixer-nodes.md 3.3).
     int visibleParam = -1;
-    ParamValue visibleEquals;
+    std::vector<ParamValue> visibleIn;
 };
 
 struct OutputSize {

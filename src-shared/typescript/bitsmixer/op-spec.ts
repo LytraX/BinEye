@@ -157,11 +157,21 @@ export const paramSchema = z.strictObject({
   max: z.number().optional(),
   step: z.number().optional(),
   advanced: z.boolean().optional(),
+  /**
+   * Shown only while another parameter has a value (`equals`), or one of several (`in`, task 132:
+   * XML to JSON's Always arrays for, shown for two conventions of three)
+   */
   visibleWhen: z
-    .strictObject({
-      param: z.string().regex(ID),
-      equals: z.union([z.boolean(), z.number(), z.string()]),
-    })
+    .union([
+      z.strictObject({
+        param: z.string().regex(ID),
+        equals: z.union([z.boolean(), z.number(), z.string()]),
+      }),
+      z.strictObject({
+        param: z.string().regex(ID),
+        in: z.array(z.union([z.boolean(), z.number(), z.string()])).min(1),
+      }),
+    ])
     .optional(),
   constraint: constraintSchema.optional(),
   /**
@@ -323,6 +333,29 @@ export function repeatPair(spec: OpSpec): BypassPair | NoRepeat {
   const p = bypassPair(spec);
   if (isBypassPair(p) && spec.purity !== 'pure') return { kind: 'impure' };
   return p;
+}
+
+/** The values of `visibleWhen`'s parameter that show a parameter: `equals`, or each of `in` */
+export function visibleValues(
+  when: NonNullable<OpSpec['params'][number]['visibleWhen']>
+): readonly (boolean | number | string)[] {
+  return 'in' in when ? when.in : [when.equals];
+}
+
+/**
+ * Whether a parameter is shown for these values (the engine's `ParamSpec::visibleIn`, which drops
+ * a hidden one from the cache key): always without `visibleWhen`; else while its parameter has one
+ * of the values, that parameter's default when it isn't set
+ */
+export function paramShown(
+  spec: Pick<OpSpec, 'params'>,
+  p: OpSpec['params'][number],
+  values: Readonly<Record<string, unknown>>
+): boolean {
+  const when = p.visibleWhen;
+  if (!when) return true;
+  const value = values[when.param] ?? spec.params.find(q => q.id === when.param)?.default;
+  return visibleValues(when).some(v => v === value);
 }
 
 /**
