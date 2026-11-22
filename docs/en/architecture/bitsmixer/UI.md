@@ -1021,10 +1021,41 @@ A pin gives a value of the tree out on a port (the plan's "Pin lifecycle", agree
   other popovers (the encoding control, the status popovers, the edit popper) were already at the
   page's root.
 
+### JSONC, JSON5 and comments (task 127)
+
+- **Parse JSON's *Dialect*** is a segmented control (JSON, JSONC, JSON5), as Parse YAML's
+  *Document*. The Tree view's format chip, the record's size chip and a record's line in a Hex or
+  Text view say JSONC or JSON5 (`formatName`).
+- **The Comments output:** every parser's second port. Its row says how many ("4 comments",
+  `comments-strip.tsx`: the count from the output's trailer, asked again on the node's value key),
+  where another output shows its strip. Wired into a Tree view it's a tree of the comments as
+  strings, each selectable, pinnable, copyable and highlighted in a Hex view of the input; on XML
+  it's the comment nodes. A parser can't be bypassed (its two outputs: no pair, "no input and
+  output named to pass on").
+- **Comment rows:** the row menu's **Show the N comments** (and **Hide**) shows the file's comments
+  as quiet rows (italic, the comment as written, its first line) at their place in the file: in an
+  open container, each before the first child that ends after it (`use-open-tree.ts` `notesOf`,
+  `tree-rows.ts` notes: rows of their own, with no item and no path). A comment inside a closed
+  container shows when it opens; one between a name and its value goes before that member. Off by
+  default, not saved, never counted in the bar's items, never selected (the keys pass over them);
+  their range is on hover. The table is read whole once shown (at most 65,536 comments, 1 MiB);
+  in a container of more than 65,536 children they aren't placed. XML has no toggle: its comments
+  are nodes, shown as task 125 made them.
+- **The dropped wire:** Parse JSON gets the dialect a file's name says: `.json5` JSON5; `.jsonc`,
+  `tsconfig*.json`, `jsconfig.json`, `settings.json` and a `.json` in a `.vscode` folder JSONC;
+  else JSON (`dialectForName`).
+- **Proved in Chrome Beta** at 100 % and 200 % (task 127's evidence): a `tsconfig.json` dropped on a
+  Tree view (Parse JSON in JSONC, the chip JSONC, no comment row until the toggle, then 2 at the
+  top and 4 with `compilerOptions` open, 10 items either way; "4 comments" on the port); a `.json5`
+  file through Format JSON; strict JSON on it ("Comments aren't JSON: choose the JSONC or JSON5
+  dialect"); a YAML file's Comments output in a Tree view (5 comments, none from a quoted scalar),
+  a row selected marking its bytes in a Hex view of the input.
+
 ### The path field
 
 A pin's path is edited in place, in its row (`pins-section.tsx`): a click turns the field to an
-input in the same box; Enter or a press outside ends; Escape drops the draft.
+input in the same box; Enter or a press outside ends; Escape drops the draft. A small pencil at the
+path's end, on hover only, says it's editable (task 127).
 
 - **One parser:** the draft goes to the pin drafts store (`stores/pin-drafts.ts`); the glue adds
   `<tree>~check` (`parse.path.check`, no input) with it, and `use-path-check.ts` reads its answer
@@ -1066,6 +1097,13 @@ to XML: `$` becomes `/`). An expression the user wrote is the parameter's value 
 (typing the root itself leaves the default). **A root of the other language** is said so: `$` on
 XML, "`$` at 1 is JSONPath's root; XPath's is `/` (this tree is XML)", and `/` on JSON, YAML or TOML,
 "`/` at 1 is XPath's root; JSONPath's is `$`" (the field's message and the node's error).
+**The way back to the default** (task 127): an empty field (or white space only) is the default,
+never refused: it becomes the parameter `''` a moment after the last key (Enter or leaving the field
+at once), and the field shows the root again once it's left; its placeholder is the root. The node's
+menu has **Reset expression** (greyed while it's the default), which does the same.
+**Query… in the Tree view's bar** (task 127): a new Query node, wired from the same record the Tree
+view shows, placed beside it (`findFreeNear`) with its field focused and its root selected
+(`addQuery`'s `fresh`).
 
 The language is JSONPath for JSON, YAML and TOML (the record is one shape), and **XPath 1.0 on an
 XML record** (task 125; ENGINE.md, "XPath"): the field's draft is checked as XPath

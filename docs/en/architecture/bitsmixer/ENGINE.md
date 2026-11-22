@@ -363,6 +363,9 @@ reads them all; Query and the pins speak XPath on XML, JSONPath on the others.
   nesting, flags (a name twice; an alias somewhere), and YAML's document count; XML's (task 125):
   bytes 44..63 name the encoding its declaration gave when the bytes were read as UTF-8 all the
   same (byte 44 the name's length, 45..63 its first 19 bytes), for Parse XML's note.
+- **Task 127:** a JSON record's byte 40 is its dialect (0 JSON, 1 JSONC, 2 JSON5); bytes 48..55
+  count the comment table's entries (JSON, YAML, TOML); the flag `kTrailerComments` (16) says some
+  string is a comment (a Comments output). Below, "JSON's dialects and the comments in the layout".
 
 ### YAML and TOML in the layout (task 124)
 
@@ -432,6 +435,38 @@ Document 15), in an XML record only.
 - **An XPath value** (a Query's string, number or bool) is a record of one item of kind String,
   Number, True or False in an XML record: its text is the value, written after the source.
 
+### JSON's dialects and the comments in the layout (task 127)
+
+```
+[ the source ][ the items: 32 bytes each ][ the comment table: 16 bytes each ][ the trailer ]
+```
+
+- **JSONC's records are JSON's** (its strings and names are JSON's): version 1, the dialect 1 in
+  the trailer. **JSON5's** strings and names have a style, as YAML's do: a string `kSingle` or
+  `kDouble` by its quotes, a name `kPlain` (an identifier), `kSingle` or `kDouble`; Infinity and
+  NaN are numbers flagged `kNonFinite`. A version 1 reader would read a single-quoted string as
+  JSON's, so a JSON5 record is version 2. The reader keeps a JSON record's style only in JSON5.
+- **The comment table** (`record.h`, `Comment`; `record/comments.h`): after the items, in file
+  order, one entry a comment: its offset and length (its markers included; a line comment ends
+  before its line break), its kind (1 `//`, 2 `/* */`, 3 `#`, 4 `<!-- -->`), and its text's range
+  without the markers (bytes 13 and 14: the markers' lengths). Its count is the trailer's bytes
+  48..55. It's beside the data, never in it: no item points at it, so JSONPath, XPath, the pins,
+  Query and Format never see a comment, and a Query's or a pin's record shares the source and the
+  items only (`Reader::itemsEnd`), never the table.
+- **Layout version 3:** a record with a comment table, or with comment strings (a Comments
+  output). A reader from before task 127 refuses version 3, so it can't misread either: its items
+  must fill the room up to the trailer exactly, and a table there would otherwise be read as items.
+  Every other record keeps its version, byte for byte: strict JSON's records are as they were.
+- **XML has no table:** its comments are nodes already (task 125), which XPath's `comment()` must
+  see. Its Comments output lists them.
+- **A Comments output** (each parser's second port, `comments`): the input's bytes shared, one
+  item a comment, a synthetic array of them as the root (Query's matches' shape: a Tree view, pins,
+  counts and highlighting work on it), the trailer (version 3, `kTrailerComments`). In JSON, YAML
+  and TOML a comment is a string styled `kComment` (bit 13; bits 14..15 its kind less one), whose
+  text is its range less its markers (`Reader::text`, the page's `textOf`); in XML it's a Comment
+  node, as `//comment()` gives. Written in the parser's own run, from what it found: no second
+  parse.
+
 ### How the page reads it: windows
 
 The page reads a record through the ordinary window requests every monitor uses: its size, the
@@ -496,6 +531,59 @@ a cancel lands within a megabyte.
   - **79 made cases** (`made.json`): every error with its line, column and offset, the BOMs and
     zero patterns, the limits, duplicates, escapes, numbers, whitespace, and 1.2 MiB of mixed JSON
     (`big-json.txt`) that the runner's 4 KiB chunks and uneven ropes cut through every token.
+
+### Parse JSON's dialects (task 127)
+
+Parse JSON's *Dialect* (version 2; `paramsVersion` stays 1, the parameter's default is JSON):
+
+- **JSON:** RFC 8259, as it was. Where it fails on what a dialect reads, the error names it:
+  `commentNotJson` ("Comments aren't JSON: choose the JSONC or JSON5 dialect. The first is at line
+  2, column 3 (byte 4)"), `trailingCommaNotJson` (`[1,]` and `{"a":1,}`), `singleQuoteNotJson` and
+  `unquotedNameNotJson` (both name JSON5; in JSONC too).
+- **JSONC:** JSON with `//` and `/* */` comments (VS Code's, as `tsconfig.json` and
+  `settings.json` have them) and trailing commas. A comma alone (`[,]`) or twice is refused.
+- **JSON5** (json5.org, 1.0): names that are ECMAScript 5.1 identifiers (Unicode letters, `$`,
+  `_`, digits after the first, combining marks, connectors, ZWNJ and ZWJ, and `\uHHHH` escapes of
+  them; `record/json5_ident.inc`, from Unicode 14 by `scripts/bitsmixer/gen-json5-ident.py`);
+  strings in single or double quotes, with `\x`, `\0` (never before a digit), `\v`, `\'`, line
+  continuations (a backslash before LF, CR, CR LF, U+2028, U+2029) and any other character escaped
+  as itself, a control character but LF and CR as it is; numbers in hex, with a leading `+`, a
+  leading or trailing `.`, Infinity and NaN; comments, trailing commas; its white space (VT, FF,
+  NBSP, the BOM, Unicode Zs, U+2028, U+2029). A `\u` high surrogate pairs with a low one past line
+  continuations, as ES5's code units do.
+- **One state machine** (`record/json_index.h`), in steps, compiled for each dialect
+  (`consumeT<D>`, `stepT<D>`): what the dialects add lives in cold, out-of-line functions
+  (`extraSpace`, `nameOther`, `escapeOther`, `numberOther`, `consumeOther`), and so do the errors'
+  words (`failAt`, `unexpectedByte`, ...). A multi-byte character outside a string (JSON5's white
+  space, an identifier's letter, a comment's) is checked as UTF-8 and decided once whole (`Cp`).
+- **Speed** (the parser's bench, `docs/local/tasks/127-bitsmixer-json5-comments/scripts/bench`;
+  Xeon w7-3465X, best of 3, five runs before and after interleaved):
+
+  | | Before | After |
+  | --- | --- | --- |
+  | Strict JSON, 100 MiB, native (MSVC) | 425.4 ms (235 MB/s) | 391.3 ms (256 MB/s), -8 % |
+  | Strict JSON, 100 MiB, WebAssembly (Node) | 373.5 ms | 374.6 ms, +0.3 % |
+  | JSONC, 10 MiB (35,486 commented users), native / WebAssembly | | 45.7 ms / 41.0 ms |
+  | JSON5, 10 MiB (39,827 users), native / WebAssembly | | 72.4 ms / 58.2 ms |
+
+  The first build was 19 % slower on strict JSON natively: building the errors' strings and vectors
+  in the hot functions weighed on them (MSVC). Moving the errors out of line made strict JSON
+  faster than before.
+- **The proofs:**
+  - `vectors/dialects.json` (52 made cases): a `tsconfig.json` and a VS Code `settings.json` with
+    comments in every place and trailing commas, CRLF, `//` and `/*` in strings, comments with
+    UTF-8; JSON5's example from json5.org, identifiers, escapes, numbers, white space, a name
+    three times written three ways, lone and paired surrogates; every new error. Each accepted
+    case's two records (the tree and the Comments output, their sha256) come from
+    `scripts/bitsmixer/json5-oracle.py`, a reader of JSONC and JSON5 of its own, written from the
+    specs in Python's standard library; each error's line and column from its offset.
+  - **json5-tests** (`src-shared/json5/json5-tests`, MIT, as data, never run; `SOURCE.md`): 83 of
+    83 valid files (`.json`, `.json5`) give the oracle's records and JSON, in steps of 1, 7 and
+    4096 bytes; 31 of 31 invalid ones (`.js`, `.txt`) are refused; the `.json` files read as strict
+    JSON as the oracle says (25 of 26: one holds a comment). `json5-oracle.py --report` checks the
+    runner's `json5-suite` lines again.
+  - JSON5's texts (strings, names, numbers as JSON writes them): 57 cases in
+    `scalar-text-vectors.json`, the engine's reader and the page's held to them.
 
 ### Parse YAML
 
@@ -702,6 +790,43 @@ the Query node's language and the pins' on XML.
   and in steps, as Query runs it, and each top element as a sub-record; an expression and a
   document, run whole and in steps (the same result), then as Query. They run as `jsonpath` does.
 
+### Comments (task 127)
+
+Every parser keeps its file's comments beside the data (above, "JSON's dialects and the comments
+in the layout"), in its own run:
+
+- **JSONC and JSON5:** the tokenizer's comment states (`Slash`, `LineCom`, `BlockCom`) record each
+  one as it ends. A line comment ends before LF or CR (JSON5: U+2028 and U+2029 too) or at the
+  input's end; an unclosed block comment is refused where it starts.
+- **TOML:** the parser records each `#` comment as it reads it (to the line's end, its CR LF not in
+  it).
+- **YAML: in the gaps.** rapidyaml 0.16's parse engine skips comments with no event (its
+  `_skip_comment`; `RYML_WITH_COMMENTS` is only in its tree's handler, not in the parse engine), so
+  they're found once the parse is done: every `#` at a line's start or after white space, outside
+  every scalar's and name's range (block scalars included), to the line's end. The handler keeps
+  the ranges of the scalars and names that hold a `#` (no others are needed), and one memchr pass
+  over the input finds the rest; a block scalar's header line (`| # note`) is read for its comment,
+  since its range starts at the indicator. A name that is a mapping or a sequence keeps no range of
+  its own here: its scalars have theirs.
+- **XML:** its comment nodes, in document order, for the Comments output; no table.
+- **Limits:** *Most values* counts comments apart: past it, `limitComments`.
+- **The checks** (`tests/suite_tests.cpp`):
+  - **YAML's way, on the YAML test suite:** each of its 53 cases that have a `#` (and read): every
+    comment found is a `#` at a line's start or after white space, to the line's end; the file
+    with the comments taken out (and the lines they leave blank) gives the same tree and no
+    comment, so none was inside a scalar; and every `#` after white space is in a comment found or
+    inside a scalar's or a name's range, so none was lost. 89 comments found; 9 `#` after white
+    space inside scalars. The same on toml-test's 70 valid files with a `#`: 201 comments.
+  - **The made cases** (`runCommentVectors`): comments in every place each format allows them
+    (JSONC, JSON5, YAML: after a directive, a document marker, a value, a quoted value, a block
+    scalar's header, in flow collections, after a tag, an anchor, an alias; TOML: after values,
+    headers, in arrays; XML: the prolog, an element, after the root) and where a format has none
+    (`#` in YAML quoted and plain scalars and a block scalar's content, `//` and `/*` in a JSON5
+    string, `#` in TOML strings, `--` in an XML attribute, `<!--` in CDATA). Each comment's text
+    and range, in steps of 1, 5 and 1 MiB.
+  - **The walk check:** Format JSON, Query and the pins give the same answers on each file and on
+    the same data without its comments.
+
 ### Aliases and the walk limit
 
 A YAML file of aliases of aliases ("billion laughs": nine lines, each nine aliases of the one
@@ -899,6 +1024,13 @@ version 2): YAML → JSON and TOML → JSON work through it.
   each four ways; a BOM; 512 levels and a 70,000-character string (their sha256); a Query's results,
   an empty one; not a record. The runner also formats Parse JSON's 1.2 MiB `big-json.txt` each
   way (a `json-format` report line with its sha256 and size), checked by `json-oracle.py --report`.
+- **JSON5 and comments** (task 127, version 4): a JSONC tree is a JSON tree (as written, comments
+  dropped). A JSON5 tree is written as JSON writes its values: a name in quotes, a string re-escaped
+  from its text, a number as JSON (`0x1F` 31, a hex integer past 2^53 exact in decimal digits, `+1`
+  1, `.5` 0.5, `5.` 5, `5.e3` 5e3); Infinity and NaN are refused (`nonFinite`) with their path. A
+  Comments output is written as an array of its comments' texts. Format writes data: comments are
+  never written. Vectors: `vectors/dialects.json` (19 cases, records and texts from
+  `json5-oracle.py`), which the page's reader also reads back to the same text (Jest).
 
 ## The graph
 
@@ -1430,6 +1562,10 @@ run as `jsonpath` does; `--op xml`, `--op xpath` run them.
 **Parse YAML and Parse TOML** are two targets beside the ops, `yaml` and `toml`
 (`tests/fuzz_structured.cpp`, built twice as `bm-fuzz-yaml` and `bm-fuzz-toml`, task 124; above in
 "The vectors and the suites"). They run as `jsonpath` does; `--op yaml`, `--op toml` run them.
+**Parse JSON's dialects** are the target `json5` (`tests/fuzz_structured.cpp` again, built as
+`bm-fuzz-json5`, task 127): its first byte picks the dialect. All three structured targets check
+the comments: the table is what the parser found, in file order, inside the source, each starting
+with its marker, and the Comments output holds as many strings with the same ranges.
 Their seeds are the suites' files and the made vectors. On MSVC the fuzz builds turn off the
 standard library's AddressSanitizer annotations (`_DISABLE_STRING_ANNOTATION`,
 `_DISABLE_VECTOR_ANNOTATION`): vcpkg's ryml isn't built with ASan, and a `std::string` crossing
