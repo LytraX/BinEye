@@ -280,6 +280,26 @@ The client keeps the graph and every edit for its replay; over a long session th
   size (or "≥ 64 KiB" while the value is a prefix). An unchanged node is a cache hit. A strip whose
   value finishes later (a streaming prefix the full run of a whole op behind it completed) is asked
   once more, for its size.
+- **An edit elsewhere never touches a node's shown value** (task 125 fix 2). Adding or deleting
+  a node, or changing another branch, changes nothing on a node whose inputs didn't change: no
+  blank, no "running", no re-layout, nothing asked again. Each sync gives every engine node a
+  **value key** (`engine/value-keys.ts`): a hash of the node as the engine has it and of
+  everything upstream of it (the wires into it, their chips, and their sources' keys), as the
+  engine's own run key is made. The keys go into the engine store (`keys`, an unchanged entry
+  kept), and:
+  - what reads a node's value asks again when **its node's key** changes, never on the sheet's
+    sync (`synced`): the Tree view's reader (`use-record.ts`), the Hex and Text views' windows
+    (`use-hex-windows.ts`), a Query's count (`use-query-count.ts`) and a path's check
+    (`use-path-check.ts`);
+  - a strip's reply with the key and the content of the result shown keeps that result object
+    (`sameResult`), so what's derived from it (a record's format and items, `record-facts.ts`) isn't
+    read again.
+
+  Before, every sync set every strip's result again and every Query, Tree view and path check read
+  again: for some 20–50 ms after an add or a delete, the other Queries' counts showed "…", a
+  record's chip its byte size, and the Tree views their stale mark. A node whose key does change
+  keeps its previous value shown until the new one comes, as before (a Query's count goes to its
+  running look, `12 …`, and its strip to "…", until the new count).
 - **Status events** fill the engine store. While a node runs, the runtime reads the engine's
   `stats` twice a second for its spill (the Spilling state).
 - **Errors** are the engine's: a strip's request that ends with `op-error` keeps the error's key,
