@@ -1026,6 +1026,14 @@ input in the same box; Enter or a press outside ends; Escape drops the draft.
 
 An op node (`parse.record.query`, ENGINE.md "Query") with its own expression row
 (`features/query/query-field.tsx`, task 121): every value a JSONPath finds in the record wired in.
+**Its default follows the format** (task 125 fix 1): the expression's default is empty, which
+means the root of the record wired in, `$` on JSON, YAML and TOML, `/` on XML. The field shows that
+root, so a new Query works on any tree with no error, and an untouched one follows a rewire (JSON
+to XML: `$` becomes `/`). An expression the user wrote is the parameter's value and never changes
+(typing the root itself leaves the default). **A root of the other language** is said so: `$` on
+XML, "`$` at 1 is JSONPath's root; XPath's is `/` (this tree is XML)", and `/` on JSON, YAML or TOML,
+"`/` at 1 is XPath's root; JSONPath's is `$`" (the field's message and the node's error).
+
 The language is JSONPath for JSON, YAML and TOML (the record is one shape), and **XPath 1.0 on an
 XML record** (task 125; ENGINE.md, "XPath"): the field's draft is checked as XPath
 (`parse.path.check`'s *language*), and its hover says that an unprefixed name is in the root

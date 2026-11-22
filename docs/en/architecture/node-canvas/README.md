@@ -177,6 +177,27 @@ leave a session stuck.
 - **Wheel zoom**: native non-passive listener (so it can `preventDefault`), factor proportional to
   `deltaY` (~10% per mouse wheel notch, smooth on trackpads), `engine.zoomAt` keeps the point
   under the cursor fixed and stops at 100% when crossing it.
+- **The wheel rule** (`canvas/wheel-rule.ts`, task 125 fix 1): what's under the pointer scrolls when
+  it can, else the canvas zooms. One rule in the canvas, not a handler per element:
+  - **The walk:** from the event's target up to the container, the first element that can scroll in
+    the wheel's direction (`overflow` auto, scroll or overlay on that axis, not already at that end)
+    gets the wheel: no `preventDefault`, no zoom, the browser scrolls it (an Input node's textarea,
+    any scrolling list in a node). `deltaY` on the y axis, `deltaX` (a horizontal wheel,
+    Shift+wheel) on the x axis.
+  - **Ctrl+wheel always zooms**, a trackpad's pinch too (it arrives with `ctrlKey`), even over a
+    scroller.
+  - **The end of a scroll isn't a zoom:** while a wheel gesture that scrolled goes on (events less
+    than 300 ms apart, `GESTURE_GAP_MS`), a wheel with nothing left to scroll is swallowed (no zoom,
+    and the page doesn't scroll); after a 300 ms pause, a new gesture zooms. 300 ms: a mouse wheel's
+    notches while it's turned come under 100 ms apart, and a trackpad's flick keeps sending events,
+    so one turn stays one gesture; a deliberate new turn comes after a pause.
+  - **An element can opt out** with `data-canvas-wheel="zoom"`: the walk stops there and the canvas
+    zooms. Nothing uses it yet.
+  - **Elements with their own wheel handler** keep it and stop the event before the canvas: the
+    virtual views (BitsMixer's Hex, Text and Tree views, the Input's hex editor), `compact-spin`,
+    `number-field`. The popovers (the encoding picker, Query's completion and examples, the pins'
+    menu) are outside the canvas's container, so the canvas never sees their wheel.
+  - The same for every canvas: Words' calculator nodes, where nothing scrolls, zoom as before.
 - **Connections**: mousedown on a dot starts a connection (`onConnectionStateChange`); the preview
   path is written directly; hit-testing uses `engine.getWorldPorts()` within `DOT_HOVER_RADIUS`
   (15 px). Dragging from a connected receiver picks up its existing line. The hovered receiver is

@@ -832,7 +832,11 @@ Internal ops the page adds per pin (UI.md, "Pins"), in `src-shared/ops/parse/pat
 `parse.record.query` (`src-shared/ops/parse/record-query`, `record/query.h`, task 121): a `record`
 in, every value a JSONPath finds out, as a record whose root is an array of the matches in RFC
 9535's order, and their count on a second output (`count`, a `number`). On an XML record the
-expression is XPath 1.0 ("XPath", above). The expression is a `text`
+expression is XPath 1.0 ("XPath", above). **No expression** (empty, the default since task 125 fix
+1, Query version 3) is the format's root, `$` or `/`, so a new Query works on any tree; `$` first
+on XML is `xpathJsonPathRoot`, `/` first on the others `pathXPathRoot` (the pins and Check a path
+say the same: `record/select.cpp`'s `checkPath` and `checkXPath`). The graph scenario
+`xml-record.json` has both defaults and both messages. The expression is a `text`
 parameter with a port: a pin or an Input can drive it. The language follows the record's format;
 JSON's is JSONPath.
 
