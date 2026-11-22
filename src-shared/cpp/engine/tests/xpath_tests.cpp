@@ -37,11 +37,6 @@ bool readAll(const std::string& path, std::string& out) {
     return true;
 }
 
-const char* kindWord(const std::string& k) {
-    if (k == "processing instruction") return "pi";
-    return k.c_str();
-}
-
 // The result as the oracle writes it, or {"error": name}
 json resultOf(const record::Reader& r, const std::string& expr, uint64_t steps) {
     try {

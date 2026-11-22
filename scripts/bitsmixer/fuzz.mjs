@@ -18,7 +18,8 @@
 // The document container's reader is a target beside the ops, named `container`
 // (tests/fuzz_container.cpp): it runs with every op, and alone when its own harness changed. So
 // do `jsonpath` (tests/fuzz_jsonpath.cpp), `repeat` (tests/fuzz_repeat.cpp, task 123), and
-// `yaml` and `toml` (tests/fuzz_structured.cpp, task 124: with the record's library too).
+// `yaml` and `toml` (tests/fuzz_structured.cpp, task 124: with the record's library too), and
+// `xml` and `xpath` (tests/fuzz_xml.cpp, task 125).
 // --plan prints the choice without running anything (and with --github-output writes mode=,
 // ops= and seconds= for the workflow, which then skips the build when the mode is none).
 //
@@ -37,6 +38,8 @@ import {
   JSONPATH_TARGET,
   REPEAT_TARGET,
   TOML_TARGET,
+  XML_TARGET,
+  XPATH_TARGET,
   YAML_TARGET,
   fuzzPlan,
   isCommit,
@@ -60,6 +63,8 @@ function plan() {
     id === REPEAT_TARGET ||
     id === YAML_TARGET ||
     id === TOML_TARGET ||
+    id === XML_TARGET ||
+    id === XPATH_TARGET ||
     ops.some(o => o.spec.id === id);
   if (a.op) {
     if (!known(a.op)) throw new Error(`no op ${a.op}`);
@@ -79,6 +84,8 @@ function plan() {
       REPEAT_TARGET,
       YAML_TARGET,
       TOML_TARGET,
+      XML_TARGET,
+      XPATH_TARGET,
     ];
     return { mode: 'all', ops: all, seconds, reasons: ['--all'] };
   }
@@ -258,6 +265,39 @@ async function fuzzOne(id) {
       )
     );
     seeds = texts.length * 2;
+  } else if (id === XML_TARGET || id === XPATH_TARGET) {
+    // xml: a steps byte, then a document; xpath: an expression, a zero byte, a document
+    // (tests/fuzz_xml.cpp)
+    fs.mkdirSync(fresh, { recursive: true });
+    const docs = [
+      '<?xml version="1.0"?>\n<!DOCTYPE r [<!ATTLIST e k ID #IMPLIED d CDATA "x">]>\n<r xmlns="urn:d" xmlns:p="urn:p"><e k="a" p:v="1">t<![CDATA[<c>]]>&amp;&#x263A;<!--c--><?pi d?></e><p:f/> </r>',
+      '<a>one <b>two</b> three<c x="1&#10;2"/></a>',
+      '\ufeff<x:y xmlns:x="urn:x"><z/><z>1</z><z>2</z></x:y>',
+    ];
+    const exprs = [
+      '//e[@k="a"]/text()',
+      'count(//*) + sum(//z) div 2',
+      '//*[local-name()="z"][last()]/preceding-sibling::*',
+      'id("a")/@p:v | //namespace::*',
+      'substring-after(string(/), "o")',
+      '//node()[position() mod 2 = 1]/following::node()',
+    ];
+    let k = 0;
+    if (id === XML_TARGET) {
+      docs.forEach(d =>
+        [1, 7].forEach(s =>
+          fs.writeFileSync(
+            path.join(fresh, `seed-${k++}`),
+            Buffer.concat([Buffer.from([s]), Buffer.from(d)])
+          )
+        )
+      );
+    } else {
+      exprs.forEach((e, j) =>
+        fs.writeFileSync(path.join(fresh, `seed-${k++}`), `${e}\0${docs[j % docs.length]}`)
+      );
+    }
+    seeds = k;
   } else if (id === JSONPATH_TARGET) {
     // A query, a zero byte, a document (tests/fuzz_jsonpath.cpp)
     fs.mkdirSync(fresh, { recursive: true });
