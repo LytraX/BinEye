@@ -5,8 +5,20 @@ import cc from 'classcat';
 import type { PortDescription, PortGlyph, PortSubtype, PortType } from '../geometry/ports';
 import styles from './connection-dot.module.scss';
 
-/** How far a list's second glyph sits behind the first (task 131), in px */
-const STACK_OFFSET = 2.5;
+/**
+ * A list's outline (task 131 fix 1): around the port's own glyph, centred on it, the same shape in
+ * the same colour, `LIST_OUTLINE.gap` px of the node's ground between them and `width` px wide.
+ * Whole pixels, so it's crisp at 100 % and 200 %. Drawn as `box-shadow` spreads with no offset:
+ * they follow the glyph's shape (a circle's radius, a square's corners, a diamond's rotation) and
+ * never take room, so the anchor, the hit area and where wires attach don't move.
+ */
+export const LIST_OUTLINE = { gap: 1, width: 1 } as const;
+
+/** The outline's `box-shadow`: the gap in the node's ground, then the outline */
+export function listOutlineShadow(color: string): string {
+  const { gap, width } = LIST_OUTLINE;
+  return `0 0 0 ${gap}px var(--node-background-color), 0 0 0 ${gap + width}px ${color}`;
+}
 
 export interface ConnectionDotProps {
   id: string;
@@ -16,7 +28,7 @@ export interface ConnectionDotProps {
   glyph?: PortGlyph;
   /** An outline only (a port that may be wired and isn't) */
   hollow?: boolean;
-  /** A list (task 131): a second glyph behind, up and to the right */
+  /** A list (task 131): an outline of the same shape around the glyph, centred (task 131 fix 1) */
   stacked?: boolean;
   /** Dot center inside the node body, in CSS px (from the engine's measured layout) */
   left: number;
@@ -156,12 +168,8 @@ function ConnectionDotComponent({
             : hollow || glyph === 'hollowSquare'
               ? { backgroundColor: 'var(--node-background-color)', borderColor: getColor() }
               : { backgroundColor: getColor() }),
-          // The stack's second glyph: an outline of the same shape behind, offset up-right
-          ...(stacked
-            ? {
-                boxShadow: `${STACK_OFFSET}px -${STACK_OFFSET}px 0 -1px var(--node-background-color), ${STACK_OFFSET}px -${STACK_OFFSET}px 0 0 ${getColor()}`,
-              }
-            : {}),
+          // A list: the glyph's outline around it, centred (listOutlineShadow)
+          ...(stacked ? { boxShadow: listOutlineShadow(getColor()) } : {}),
           cursor: spacePressed ? 'grab' : 'crosshair',
         }}
       />
