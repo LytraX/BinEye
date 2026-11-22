@@ -16,7 +16,7 @@ import { missingInput } from '@/bitsmixer/stores/ports';
 import { passNote } from '@/bitsmixer/stores/repeat';
 import { firstLine, formatSize, hexPairs } from '@/bitsmixer/utils/format';
 import { nodeTitle } from './node-look';
-import { useRecordFacts } from './record-facts';
+import { useRecordFacts, type RecordFacts } from './record-facts';
 import { RecordChip } from './record-in-view';
 import { HtmlErrorsNote } from './html-errors-note';
 import styles from './bm-node.module.scss';
@@ -33,8 +33,14 @@ interface ResultStripProps {
   summary?: React.ReactNode;
 }
 
-function textLine(head: Uint8Array, size: number | null): string {
-  const line = firstLine(head, size);
+/**
+ * The strip's line. A record's (with its facts) is its source's first line: the bytes before its
+ * items, read as UTF-16 when its input was (task 130)
+ */
+function textLine(head: Uint8Array, size: number | null, facts: RecordFacts | null): string {
+  const line = facts
+    ? firstLine(head.subarray(0, Math.min(head.length, facts.text)), facts.text, facts.utf16)
+    : firstLine(head, size);
   return line.more ? `${line.text} …` : line.text;
 }
 
@@ -128,7 +134,7 @@ const ResultStripComponent = forwardRef<HTMLDivElement, ResultStripProps>(functi
           facts.htmlErrors > 0 &&
           result.size !== null && <HtmlErrorsNote nodeId={nodeId} facts={facts} />}
         {result.head.length > 0 && isText ? (
-          <span className={styles.stripText}>{textLine(result.head, result.size)}</span>
+          <span className={styles.stripText}>{textLine(result.head, result.size, facts)}</span>
         ) : result.head.length > 0 ? (
           <span className={styles.stripHex}>
             {hexPairs(result.head.subarray(0, STRIP_BYTES))}

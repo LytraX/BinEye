@@ -46,11 +46,28 @@ export function asciiOf(byte: number): string {
  * A `text` value's first line, for its result strip (bitsmixer-nodes.md 4.1), from its first bytes
  * (UTF-8). A character cut at the end of `head` is left out when the value goes on; controls show
  * as their Unicode pictures (a tab as a space). `more`: the value goes on past the line.
+ *
+ * `utf16` (task 130): the bytes are UTF-16 (an XML or HTML record of a UTF-16 input, whose source
+ * is read as UTF-16, as the Tree view reads it); a BOM isn't shown, and a unit or a surrogate pair
+ * cut at the end is left out.
  */
-export function firstLine(head: Uint8Array, size: number | null): { text: string; more: boolean } {
+export function firstLine(
+  head: Uint8Array,
+  size: number | null,
+  utf16?: 'le' | 'be'
+): { text: string; more: boolean } {
   const complete = size !== null && size <= head.length;
   let bytes = head;
-  if (!complete) {
+  if (utf16) {
+    if (!complete) {
+      bytes = bytes.subarray(0, bytes.length & ~1);
+      // A high surrogate cut from its low one
+      if (bytes.length >= 2) {
+        const hi = utf16 === 'le' ? bytes[bytes.length - 1] : bytes[bytes.length - 2];
+        if (hi >= 0xd8 && hi <= 0xdb) bytes = bytes.subarray(0, bytes.length - 2);
+      }
+    }
+  } else if (!complete) {
     // Drop a sequence cut at the end: at most 3 bytes back to its lead byte
     for (let back = 1; back <= Math.min(3, bytes.length); back++) {
       const b = bytes[bytes.length - back];
@@ -62,7 +79,7 @@ export function firstLine(head: Uint8Array, size: number | null): { text: string
       }
     }
   }
-  const all = new TextDecoder('utf-8').decode(bytes);
+  const all = new TextDecoder(utf16 ? `utf-16${utf16}` : 'utf-8').decode(bytes);
   const nl = all.indexOf('\n');
   const line = (nl >= 0 ? all.slice(0, nl) : all).replace(/\r$/, '');
   const text = Array.from(line, c => {

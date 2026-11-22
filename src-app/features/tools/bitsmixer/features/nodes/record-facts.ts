@@ -17,6 +17,8 @@ import {
   FORMAT,
   ITEM_SIZE,
   TRAILER_SIZE,
+  TRAILER_UTF16BE,
+  TRAILER_UTF16LE,
 } from '@shared/bitsmixer/record/record';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
@@ -45,6 +47,11 @@ export interface RecordFacts {
   dialect?: number;
   /** HTML (task 129): the parse errors the parser found and repaired */
   htmlErrors?: number;
+  /**
+   * XML or HTML of a UTF-16 input (the trailer's flags, task 125): its source is UTF-16, so the
+   * strip's line is read as UTF-16 (task 130)
+   */
+  utf16?: 'le' | 'be';
 }
 
 /** The format's name, as the views show it (JSON's by its dialect, task 127) */
@@ -86,6 +93,7 @@ export function recordFactsOf(tail: Uint8Array, total: number, query: boolean): 
     declared: t.declared,
     dialect: t.dialect,
     htmlErrors: t.format === FORMAT.html ? t.htmlErrors : undefined,
+    utf16: t.flags & TRAILER_UTF16LE ? 'le' : t.flags & TRAILER_UTF16BE ? 'be' : undefined,
   };
 }
 

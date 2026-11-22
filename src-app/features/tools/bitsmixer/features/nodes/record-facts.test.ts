@@ -113,6 +113,21 @@ describe("a record's facts, from its last bytes", () => {
     });
   });
 
+  it('XML or HTML of a UTF-16 input: the trailer says which, for the strip (task 130)', () => {
+    for (const [flag, utf16] of [
+      [4, 'le'],
+      [8, 'be'],
+      [0, undefined],
+    ] as const) {
+      for (const format of [FORMAT.xml, FORMAT.html]) {
+        const r = record('<a/>', [{ kind: 15, offset: 0, length: 4 }], format);
+        const t = r.bytes.length - TRAILER_SIZE;
+        new DataView(r.bytes.buffer).setUint32(t + 36, flag, true);
+        expect(recordFactsOf(tail(r.bytes), r.bytes.length, false)?.utf16).toBe(utf16);
+      }
+    }
+  });
+
   it("bytes that aren't a record, or a trailer that doesn't fit the size: none", () => {
     const plain = enc.encode('x'.repeat(200));
     expect(recordFactsOf(tail(plain), plain.length, false)).toBeNull();

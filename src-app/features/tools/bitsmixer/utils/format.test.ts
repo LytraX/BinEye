@@ -46,4 +46,25 @@ describe("a text value's first line", () => {
   it('shows controls as their pictures', () => {
     expect(firstLine(utf8('a\tb\u0000c\u007f'), 6).text).toBe('a b␀c␡');
   });
+  it('reads UTF-16 when the record says so (task 130): no BOM, no cut unit or pair', () => {
+    const utf16 = (s: string, be: boolean) => {
+      const out = new Uint8Array(2 + s.length * 2);
+      const v = new DataView(out.buffer);
+      v.setUint16(0, 0xfeff, !be);
+      for (let i = 0; i < s.length; i++) v.setUint16(2 + i * 2, s.charCodeAt(i), !be);
+      return out;
+    };
+    for (const be of [false, true]) {
+      const enc = be ? 'be' : 'le';
+      const b = utf16('<?xml version="1.0"?>\n<a/>', be);
+      expect(firstLine(b, b.length, enc)).toEqual({ text: '<?xml version="1.0"?>', more: true });
+      const one = utf16('<a>Καλη</a>', be);
+      expect(firstLine(one, one.length, enc)).toEqual({ text: '<a>Καλη</a>', more: false });
+      // Cut inside a unit, and between a surrogate pair's halves
+      expect(firstLine(one.subarray(0, 9), 50, enc)).toEqual({ text: '<a>', more: true });
+      const pair = utf16('a😀b', be);
+      expect(firstLine(pair.subarray(0, 6), 50, enc)).toEqual({ text: 'a', more: true });
+      expect(firstLine(pair.subarray(0, 8), 50, enc)).toEqual({ text: 'a😀', more: true });
+    }
+  });
 });
