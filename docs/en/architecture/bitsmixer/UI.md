@@ -775,16 +775,20 @@ text, the source would pass for the value, and the index would follow it as nois
 - **Two actions** under it: **Tree view** and **Format JSON**, each added beside the view
   (`findFreeNear`, to its right, in the visible area when there's room) and wired from the output
   the view is wired from.
-- **The bar:** the record's chip (below); the jumps, the encoding and Copy are off. No windows are
-  asked and no line index is added.
+- **The bar:** the record's chip (below). The tools for bytes (the encoding picker, locate, the jumps
+  to the start and the end, Copy) are hidden while the view shows a record (task 125: greyed, they
+  looked like tools that did nothing), and come back with a bytes or text wire. No windows are asked
+  and no line index is added.
+- **An XML record** (task 125) has one action, Tree view: XML has no single JSON form, so Format
+  JSON isn't offered.
 - **Read with one window:** the record's last 96 bytes, its trailer and, before it, its root (the
   last item a parser or a Query writes). A root that isn't the last item gives no match count.
 
 **A record's size chip**, wherever its size would show (the parser's result strip, a Hex or Text
 view's bar, an op's input row such as Query's or Format JSON's): its format and items, "YAML ·
 214 items" (a Query's result: "12 matches"); the hover gives the sizes, "3.2 KiB of text, 6.6 KiB in
-all". The strip's preview, the start of the text, stays. The Tree view's bar is as it was (its
-format chip, the text's size, its values).
+all". The strip's preview, the start of the text, stays. The Tree view's bar keeps its format chip
+and the text's size, and counts **items** too (task 125: it said "values"), one word everywhere.
 
 - **Plain values are as before:** a bytes or text wire into the same views, diffed against the code
   before the fix in Chrome Beta at 100 % and 200 %, is pixel-identical (task 124 fix 1's evidence).
@@ -877,6 +881,52 @@ layout"); the record's trailer says its format.
   (anchors, an alias, a block scalar, a tag) and a pyproject-like TOML file to the Tree view with a
   pin and a Query; YAML → Format JSON; a parse error with its line and column, its byte marked in
   the hex view; a wire from a `.yaml` Input dropped on a Tree view inserting Parse YAML.
+
+#### XML (task 125)
+
+Parse XML's records (ENGINE.md, "XML in the layout"): XML's own nodes, not mapped onto JSON's.
+
+- **The rows:** the root is `/` "the document"; an **element** row reads its start tag,
+  `<book id="42">` (its white space as one space, cut at the row's end), and a leaf element its
+  text after it, `<version> 1.4.2`; its **attributes** are its first children, `@id = "42"` (one the
+  DTD supplied says so on hover; `xmlns` declarations show as `@xmlns` rows); a **text** row shows
+  its text, quoted where it has white space at an end; a **CDATA** section is marked with a quiet
+  chip; a **comment**, a **processing instruction** and the **doctype** are quiet rows (grey,
+  italic, as written). The format chip says `XML`.
+- **White space between elements** (a text of white space only) is hidden by default: it takes no
+  row (`tree-rows.ts`'s `shown`: an open node lists the children it shows; a path keeps the
+  children's own positions, so pins and the selection don't move). The row menu's **Show the white
+  space between elements** shows it (and Hide hides it again); worked out per open element once its
+  children's items are read, up to 65,536 children (a larger one shows its white space). Not saved:
+  it's the view's, as its folds are.
+- **A row's path is an XPath** (`features/tree/xml-path.ts`), one node a step from the root:
+  `/catalog/book[2]/title`, `/catalog/book[2]/@id`, `/p/text()[2]`, a place `[n]` among the
+  siblings the step finds unless it's the only one. An unprefixed name is in the root element's
+  default namespace (ENGINE.md, "XPath"), so a pom.xml's version is `/project/version`; an element
+  an `xmlns` lower down puts elsewhere is `*[local-name()='x']`. The footer shows it, **Copy XPath**
+  copies it (the row menu's Copy path, so named on XML; Copy key is **Copy name**). A step reads
+  its siblings' names, up to 4,096 on each side: a row further along, and the doctype (not an XPath
+  node), have no path.
+- **Copy:** Copy value gives a node's text (an attribute's value, a text's characters, read as XML
+  reads them), an element as written; Copy as written its bytes (UTF-16 decoded).
+- **Parse XML's note:** when its bytes were read as UTF-8 though the XML declaration names another
+  encoding (text from Decode text keeps its old declaration), its strip shows a quiet note after
+  the record's chip, "Declared ISO-8859-1, read as UTF-8", the name as written (from the record's
+  trailer, the same window as the chip); the hover repeats it and says why. A declaration of UTF-8,
+  none, or UTF-16 with its BOM, shows none.
+- **Pins:** the pin button pins the row's XPath; its type by the node (an element with elements in
+  it a record, else text). In a repeated element (a step with a place) the ask offers **by key**:
+  an id-like attribute or child element of that element, `/catalog/book[@id='42']/title`,
+  preselected when no neighbour (16 on each side) has the same key. The path field takes XPath,
+  checked by the engine's own parser as it's typed (`parse.path.check`'s *language*: `xpath`), its
+  mistake underlined where it is.
+- **Proved in Chrome Beta** at 100 % and 200 % (task 125's evidence): a pom.xml-like file to the
+  Tree view, the pin the tree writes on `/project/version` ("1.4.2"), the footer's XPath, the row
+  menu (Copy XPath, the XPath queries with their counts, the white space toggle: 13 rows, 21 shown,
+  13 again); Query `//dependency[scope='test']/artifactId` (2 matches); an SVG-like file's
+  `count(//*[local-name()='path'])` (a tree of one item: 3); a parse error marked at its byte in a
+  Hex view of the input; billion laughs refused with its reason; the record line in Text and Hex
+  views with their byte tools hidden; Parse XML's note on an ISO-8859-1 declaration read as UTF-8.
 
 ### Pins
 
@@ -976,7 +1026,12 @@ input in the same box; Enter or a press outside ends; Escape drops the draft.
 
 An op node (`parse.record.query`, ENGINE.md "Query") with its own expression row
 (`features/query/query-field.tsx`, task 121): every value a JSONPath finds in the record wired in.
-The language is JSONPath for every format (JSON, YAML, TOML: the record is one shape).
+The language is JSONPath for JSON, YAML and TOML (the record is one shape), and **XPath 1.0 on an
+XML record** (task 125; ENGINE.md, "XPath"): the field's draft is checked as XPath
+(`parse.path.check`'s *language*), and its hover says that an unprefixed name is in the root
+element's default namespace, so `/project/version` finds a pom.xml's version. An XPath that gives a
+string, a number or a bool (`count(//book)`) gives a tree of that one value, and the count 1: the
+Tree view shows it as one row, the value in its colour (a number's, a string's, a bool's).
 
 - **The field:** one line of monospace in the edge's frame (the path field's look), typed live. The
   draft is checked by the engine's own parser (`<query>~check`, `parse.path.check`, as a pin's
@@ -1004,13 +1059,21 @@ The language is JSONPath for every format (JSON, YAML, TOML: the record is one s
   field (Up, Down and Enter too). No link to a website: the app makes no internet calls. The set
   follows the format of the record wired in (task 124): for YAML a compose file's shape
   (`$.services.*.image`, `$..image`, `$.services[?@.restart == 'always']`, `$[0]` with Document:
-  All), for TOML a pyproject's (`$.project.dependencies[*]`, `$..version`, `$.tool.targets[-1]`).
+  All), for TOML a pyproject's (`$.project.dependencies[*]`, `$..version`, `$.tool.targets[-1]`),
+  for XML a catalog's in XPath (`/catalog/book/title`, `//book[price>30]/title`,
+  `//book[@id='42']`, `count(//book)`, `/*/@version`, `//book[last()]`,
+  `//*[local-name()='path']`).
 - **Wired:** the expression's port takes `text` (a pin, an Input); the field then shows the wired
   text, not editable.
 
 #### Completion
 
-`features/query/completion-model.ts` (what), `query-completion.tsx` (the menu).
+`features/query/completion-model.ts` (what), `query-completion.tsx` (the menu). On XML
+(`xpath-completion.ts`, task 125): after `/` or `//` the element names there, read from the
+matches of that plain path with `*` (`/catalog/book/` reads `/catalog/book/*`; anywhere the path
+isn't plain, `//*`); after `@` the attribute names the same way; a word typed elsewhere (the start,
+after an operator, `(`, `[` or `,`) offers the names, the core functions (`count(`) and the axes
+(`following-sibling::`). The names are the first 256 matches' own, the most common first.
 
 - **After `.` or `['`:** the member names at that point, read from the data at the prefix's first
   matches (up to 32 objects, 512 members each): the 256 most common, sorted, filtered by what's
@@ -1049,6 +1112,13 @@ For people who don't write JSONPath: each writes a raw expression the field then
   used last").
 - **A pin that finds several values** offers "Make it a Query" beside "use the first": a Query node
   with the pin's path. The pin stays.
+
+**On XML** (task 125, `features/query/xml-queries.ts`): **This value** (the row's XPath);
+**All like this** (its path with every place dropped, `/catalog/book/title`); **Where …** (for a
+leaf element or an attribute under a repeated element: that element filtered by the row's value,
+`/catalog/book[title='Solaris']`, and the same with the row's path below it); **Everything named
+…** (`//title`, `//@id`). A literal goes in single quotes, double ones when it holds an apostrophe,
+`concat()` when it holds both.
 
 ### Format JSON
 
@@ -1299,7 +1369,10 @@ TOML; else its first bytes (an Input's own, or 4 KiB the engine gives for the wi
 line that isn't blank or a comment: `---`, `%YAML`, `- item` or `key: value` is YAML, `key = value`
 or a `[table]` followed by one is TOML, anything else JSON. The hint says so ("a parser … Parse
 JSON, or Parse YAML or Parse TOML when the data is one"); when neither the name nor an Input's own
-bytes say, the drop asks the engine for the first bytes, then inserts.
+bytes say, the drop asks the engine for the first bytes, then inserts. **Parse XML** (task 125)
+for a name ending in `.xml`, `.svg`, `.xsd`, `.xsl`, `.xslt`, `.pom`, `.csproj` and the like
+(project files, `.plist`, `.rss`, `.atom`, `.xaml`, `.resx`, `.kml`, `.gpx`, ...), else for text
+whose first thing is `<?xml`, a comment, the doctype or a tag, or UTF-16 with a BOM and a `<`.
 
 **The empty sheet** says where to start, quietly (`features/sheets/bitsmixer-sheet/empty-hint.tsx`):
 the picker on the left, and, on the web, dropping a file. It goes with the first node. **A file

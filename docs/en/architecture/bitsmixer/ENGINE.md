@@ -330,8 +330,9 @@ out; otherwise they're ops like any other (vectors from Python, chunk checks, fu
 
 `record/` (task 120). A `record` is a parsed tree whose leaves are byte ranges of its input, never
 copies (`bitsmixer-nodes.md` 1.5). JSON was its first format; YAML and TOML (task 124) write the
-same layout, and so will the binary format views (section 5). Everything that reads records (the
-Tree view, the pins, Query, Format JSON) reads all three.
+same layout, XML (task 125) the same layout with kinds of its own, and so will the binary format
+views (section 5). Everything that reads records (the Tree view, the pins, Query, Format JSON)
+reads them all; Query and the pins speak XPath on XML, JSONPath on the others.
 
 ### The layout (`record/record.h`)
 
@@ -358,8 +359,10 @@ Tree view, the pins, Query, Format JSON) reads all three.
   and every walk is bounded at 4096 levels (`kMaxWalkDepth`; Parse JSON's *Deepest nesting* can't
   be set past it).
 - **The trailer** at the value's end: `BMR1`, the layout's version, the format (1 JSON, 2 YAML, 3
-  TOML), the item count, the root's index, the items' offset (the source's length), the deepest
-  nesting, flags (a name twice; an alias somewhere), and YAML's document count.
+  TOML, 4 XML), the item count, the root's index, the items' offset (the source's length), the deepest
+  nesting, flags (a name twice; an alias somewhere), and YAML's document count; XML's (task 125):
+  bytes 44..63 name the encoding its declaration gave when the bytes were read as UTF-8 all the
+  same (byte 44 the name's length, 45..63 its first 19 bytes), for Parse XML's note.
 
 ### YAML and TOML in the layout (task 124)
 
@@ -394,6 +397,40 @@ One layout for every format; the trailer's format says which, and so how a strin
   its name in the header, or in the dotted key), an array of tables' from its first header to its
   last table's end, the root's the whole input; a byte in a table defined elsewhere is found
   through its own section.
+
+### XML in the layout (task 125)
+
+XML's data model isn't JSON's, so it isn't mapped onto maps and lists (an xmltodict-style mapping
+loses things and picks an answer for each of them): the record has XML's nodes as kinds of their
+own (`record.h`: Element 8, Attribute 9, Text 10, CData 11, Comment 12, PI 13, Doctype 14,
+Document 15), in an XML record only.
+
+- **The root is the document**, its children the prolog's comments and processing instructions,
+  the doctype, the root element and what follows it (white space outside the root element isn't
+  kept: XPath's root has no text children).
+- **An element is a container:** its attributes first (its `attrs`, item bytes 24..27), then its
+  content in document order. Its bytes run from its `<` to its end tag's `>`; its name follows its
+  `<` (bytes 28..31 its length). An **attribute** is a member as in JSON: its value with its quotes,
+  its name `keyDelta` before it. A **text** is its characters as written (references undecoded,
+  `kValueEscapes` when it has one or a CR), flagged `kXmlSpace` when it's white space only. A
+  **CDATA section**, a **comment**, a **processing instruction** (its target after `<?`) and the
+  **doctype** (its name `keyAhead` in, bytes 24..27) keep their markup. `Reader::rawItem` gives
+  the names' places as `Item::keyAhead` (two bytes a character in UTF-16).
+- **XML's style bits:** `kXmlSpace`; `kXmlDefaulted` (an attribute the DTD's ATTLIST supplied: its
+  bytes are the declaration's, in the internal subset); `kXmlTokens` (declared not CDATA: its spaces
+  collapsed); `kXmlNsDecl` (`xmlns`, `xmlns:p`: a namespace declaration, not an attribute to XPath);
+  `kXmlMixed` (a query's text node over CDATA sections); `kXmlId` (declared ID, for `id()`).
+- **The text of an item** (`record/xml_text.h`; the page's `xml-text.ts`, held to the same
+  `xml-text-vectors.json`, from expat): character data with the five predefined entities and
+  character references read, CDATA sections as they are, line ends as LF; an attribute value
+  normalized (3.3.3); a comment's and a PI's text.
+- **UTF-16:** the trailer's `kTrailerUtf16LE`/`BE` say the ranges are of UTF-16 bytes; the readers
+  decode them.
+- **The layout's version stays 2:** a reader from before task 125 refuses a format it doesn't know
+  (format 4) before it reads an item, so it can't misread one; JSON, YAML and TOML records are byte
+  for byte as before.
+- **An XPath value** (a Query's string, number or bool) is a record of one item of kind String,
+  Number, True or False in an XML record: its text is the value, written after the source.
 
 ### How the page reads it: windows
 
@@ -528,6 +565,143 @@ is small and its ranges exact; toml++ wasn't needed.
 - **Errors:** with the line, the column and the byte offset, in words (`expectedEquals`,
   `badEscape`, `unclosedArray`, ...); *Deepest nesting* (512; at most 4096); 16 M values.
 
+### Parse XML
+
+`parse.xml.parse` (`src-shared/ops/parse/xml-parse`, `record/xml_index.h`, task 125): `bytes` (or
+`text`) → `record`. XML 1.0 (fifth edition) with Namespaces in XML 1.0, our own parser from the
+specs: no library, exact ranges, in steps.
+
+- **In steps:** the input copied a megabyte a step, checked (UTF-8, XML's characters) a megabyte a
+  step, then parsed a few constructs a step (a tag, a text, a comment); items stream out as each
+  element closes, its children as one run. A cancel lands between steps: 9 ms natively, 5 ms in
+  WebAssembly on 10 MiB.
+- **Encodings:** UTF-8 (its BOM skipped) and UTF-16 with a BOM. **Bytes that are UTF-8 are read as
+  UTF-8 whatever the declaration says:** text from Decode text is UTF-8 and keeps its old
+  declaration (`encoding="ISO-8859-1"`), and the engine keys a value by its bytes, so a text wire
+  can't be told from the same bytes on a bytes wire (the op's hover says so). **Never silently:**
+  the trailer then names the declared encoding (bytes 44..63), and the op's strip shows a quiet
+  note, "Declared ISO-8859-1, read as UTF-8" (the name as written; its hover says why). Bytes that aren't
+  UTF-8 under a declaration of another encoding are refused with the way round it (`encodingOther`:
+  "Decode text from ISO-8859-1 first, then Parse XML"); a BOM that disagrees with the declaration
+  is refused (`encodingMismatch`); UTF-32, or UTF-16 with no BOM, names Decode text.
+- **The DTD is read, never fetched:** the internal subset is checked (element, attribute list,
+  entity and notation declarations, parameter-entity references between them) and kept in the
+  doctype's item. Its ATTLIST defaults are supplied (attributes whose bytes are the declaration's),
+  its types say which values collapse their spaces and which are IDs. Declarations after an unread
+  parameter entity aren't processed (5.1). No external DTD or entity is ever loaded.
+- **No entity the DTD declares is expanded:** a reference to one is refused with the reason and
+  where it is (`entityNotExpanded`: "BitsMixer doesn't expand DTD entities: `&lol9;` at line 15,
+  column 7 (byte 797) refers to an entity the DTD declares"); an external one in an attribute is
+  `externalInAttribute`, an unparsed one `unparsedEntity`, an undeclared one `undeclaredEntity`
+  where the spec says it must be declared, else `entityUnread` (the external DTD may declare it).
+  Billion laughs and XXE can't happen; both classic files are vectors, refused.
+- **Namespaces:** prefixes bound, `xml` and `xmlns` reserved, no prefix undeclared (1.0), no two
+  attributes with one expanded name, names that are QNames (and entity names, PI targets and
+  notation names with no colon). Always on, with no toggle: no real file needs it off (a document
+  that isn't namespace-well-formed turns up as a test case, not as a file people keep).
+- **Errors** with the spec's constraint names in their words ("doesn't match <title>, open since
+  line 4, column 16 (Element Type Match)"), the line, the column (in characters) and the byte
+  offset, which the page marks in a hex or text monitor of the input; *Deepest nesting* (512) and
+  *Most items* (16 M) as `LimitError`s.
+- **Speed** (10 MiB of the same records as an 11 MiB JSON, `bench_parse.cpp` in task 125's
+  evidence, best of 3): 116.5 ms natively (83 MB/s; Parse JSON 47.1 ms), 109.8 ms in WebAssembly
+  (Node; JSON 41.8 ms); peak 107 MB natively (JSON 61 MB).
+- **Its size:** the web worker's engine grows by 109 KB gzipped with XML and XPath (959,304 bytes
+  gzipped in all, from 850,169), its three sources built with `-Oz` in WebAssembly only (130 KB
+  with `-O3`). Accepted (task 125), and the total is one for the web build's load indicator.
+
+### XPath
+
+`record/xpath.h` (task 125): XPath 1.0 (W3C, 16 November 1999), our own code, over an XML record:
+one parser for checking (`parse.path.check`, *language* `xpath`), the page's completion and running;
+the Query node's language and the pins' on XML.
+
+- **All of it:** every axis (ancestor, ancestor-or-self, attribute, child, descendant,
+  descendant-or-self, following, following-sibling, namespace, parent, preceding,
+  preceding-sibling, self), node tests, predicates with proximity positions in the axis's
+  direction, the operators, the four types and their conversions (4.2..4.4, numbers written with no
+  exponent), the core function library (all 27; `id()` by the DTD's ID attributes, `lang()` by
+  `xml:lang`). Variables: none is bound, so `$x` is refused as it's parsed (`xpathVariable`).
+- **The data model:** the document (or a root node above a record whose root isn't one: a
+  sub-record, a query's matches), elements, attributes (not the xmlns declarations: they're
+  namespace nodes), text (every adjacent text and CDATA section as one node, 5.7), comments,
+  processing instructions, namespace nodes (in prefix order, which the spec leaves open). The
+  doctype isn't a node. White space between elements is text, as the spec has it.
+- **Namespaces:** a prefix in the expression is the namespace the document declares for it (its
+  first declaration in document order; `xml` always); an unprefixed name in an element test is in
+  **the root element's default namespace**, XPath 2.0's static-context rule, so `/project/version`
+  finds a pom.xml's version with no prefix. An attribute's unprefixed name is in no namespace. A
+  prefix the document doesn't declare is `xpathUnboundPrefix`. In a sub-record (a record pin of an
+  element), the declarations outside it aren't there.
+- **Errors** are `XPathError`s with the byte offset; the ops give it as a 1-based character
+  position (`xpathExpected` with what was expected and found, `xpathUnknownFunction`,
+  `xpathFunctionArgs`, `xpathUnknownAxis`, `xpathUnclosedString`, `xpathNotNodeSet` for a
+  node-set's place given another type, ...).
+- **In steps** (`xpath::Evaluation`): the document's model first (a parent, a document-order key
+  and a namespace per item, one item a step), then every path that isn't inside a predicate, in
+  steps with its place kept (the step, the context node, the axis walked part way, the predicate's
+  candidate), memoized; a predicate's test on one node runs whole, as JSONPath's filter does. The
+  same result whatever the budget (the vectors run in steps of 1, 7 and 4096). `//x` with no
+  positional predicate on `x` walks once (`descendant::x`).
+- **Bounded:** 16 M nodes in a node-set, 2^32 steps (`xpathTooMany`), 64 levels of nesting in the
+  expression; a cancel lands every 4096 steps (0.33 ms natively, 0.03 ms in WebAssembly, half way
+  through `//user[@vip]` on the 10 MiB file, which takes 511 ms natively, 327 ms in WebAssembly:
+  5,715 matches of 40,000).
+- **Query on XML** (`record/query.h`'s `XPathQueryRun`): a node-set is the matches' record as
+  JSONPath's (in document order; a text node over several items is one text item over them all,
+  `kXmlMixed`; a namespace node the attribute that declared it, xml's own an empty string), its
+  count the set's size; a string, a number or a bool is a record of one item (above), its count 1.
+  *Most matches* as JSONPath's.
+- **The pins on XML** (`select.h`'s `selectXml`): the path is an XPath that finds one node (or gives
+  a value): text is its string-value (`string()`), number `number()` (NaN refused: `notANumber`),
+  bool an XPath bool or a node's text `true`, `false`, `1`, `0`, record an element's subtree, bytes
+  the node's own bytes; another kind is `xpathWrongKind` ("The XPath finds a comment; this pin
+  gives ..."). The pin ops and Query are version 2 (Pin: Number 3), Check a path version 2 (its
+  *language*), Format JSON version 3 (it refuses an XML record: `xmlTree`, "XML has no single JSON
+  form").
+
+### The XML vectors and suites (task 125)
+
+- **The W3C XML Conformance Test Suite** (`src-shared/xml/xmlconf`, the 2013-09-23 release, the W3C
+  3-clause BSD licence for test suites, SOURCE.md): `scripts/bitsmixer/xml-suite.py --select` picks
+  the valid and not-well-formed cases for XML 1.0 fifth edition and Namespaces 1.0, non-validating,
+  and writes `cases.json` with each skip's reason (XML 1.1, an earlier edition's rule, external
+  entities, a DTD entity, not namespace-well-formed, the second canonical form, a declaration of
+  another encoding on UTF-8 bytes). The runner (`tests/suite_tests.cpp`) parses each in steps of 7
+  bytes; a valid case's record, written in James Clark's canonical form, must equal its `out/`
+  file. **549 of 549 valid equal; 950 of 950 not well-formed refused; 811 skipped.** Each case is
+  an `xml-suite` report line, which `xml-suite.py --report` checks again from expat (which differs
+  from the spec on 302 cases: the fifth edition's name characters, which Python's expat lacks, 301;
+  a UTF-8 BOM before a declaration of ISO-8859-1, 1).
+- **Made cases** (`xml-parse/vectors/made.json`, 68, by `scripts/bitsmixer/xml-oracle.py`): accepted
+  documents' records built from expat's events (where each node starts, the ends and the
+  attributes' places scanned from there), every error with its place written by hand (its line and
+  column worked out), billion laughs and XXE refused, 1.2 MiB of every construct (`big-xml.txt`,
+  its sha256) that the runner's chunks cut anywhere; the texts both readers decode
+  (`xml-text-vectors.json`, 61, expat's).
+- **XPath** (`src-shared/xml/xpath-vectors.json`, 229 cases, `tests/xpath_tests.cpp`): six documents
+  (a catalog, a pom, namespaces, an SVG, mixed content, IDs) and expressions over each axis, the
+  predicates, every core function, the conversions and comparisons, the default-namespace rule,
+  and errors; each run whole and in steps of 1, 7 and 4096. **The expected results come from
+  `scripts/bitsmixer/xpath-oracle.py`,** an XPath 1.0 evaluator of its own in Python over
+  `xml.dom.minidom` (Python has none): another tree (the DOM), a plain recursive evaluation of the
+  spec's rules with every axis walked from its definition (no steps, no `//` shortcut, no memo),
+  another number formatting; it shares with the engine only the spec and the three conventions above
+  (namespace nodes in prefix order, a prefix's first declaration, the default element namespace).
+  Each case is an `xpath` report line it checks again (`--report`). **229 of 229 equal.**
+- **The W3C QT3 suite isn't used:** it tests XPath 2.0 to 3.1, whose results are typed (an
+  `xs:integer` 3, an `xs:decimal` 0.5, sequences) where 1.0 has a double and node-sets, and whose
+  comparisons and functions differ in many small ways; picking the cases whose answer is the same
+  in 1.0 would mean reviewing them one by one, for ground the made cases cover.
+- **A graph scenario** (`graphs/xml-record.json`): a pom-like file's pins (`/project/version` with
+  no prefix, a number, a bool, a record pin queried, an element's bytes), a Query of the test
+  dependencies and its count, `count(//dependency)` as a one-item tree, Format JSON refused, billion
+  laughs refused, a path checked as XPath; `xpath-oracle.py --graphs` checks its texts.
+- **Fuzz targets** `xml` and `xpath` (`tests/fuzz_xml.cpp`, built twice): a document parsed in
+  steps, every item read, the tree walked by XPath (`//node()`, `//@*`, `//namespace::*`, ...) whole
+  and in steps, as Query runs it, and each top element as a sub-record; an expression and a
+  document, run whole and in steps (the same result), then as Query. They run as `jsonpath` does.
+
 ### Aliases and the walk limit
 
 A YAML file of aliases of aliases ("billion laughs": nine lines, each nine aliases of the one
@@ -657,7 +831,8 @@ Internal ops the page adds per pin (UI.md, "Pins"), in `src-shared/ops/parse/pat
 
 `parse.record.query` (`src-shared/ops/parse/record-query`, `record/query.h`, task 121): a `record`
 in, every value a JSONPath finds out, as a record whose root is an array of the matches in RFC
-9535's order, and their count on a second output (`count`, a `number`). The expression is a `text`
+9535's order, and their count on a second output (`count`, a `number`). On an XML record the
+expression is XPath 1.0 ("XPath", above). The expression is a `text`
 parameter with a port: a pin or an Input can drive it. The language follows the record's format;
 JSON's is JSONPath.
 
@@ -1144,7 +1319,7 @@ runs the same scripts on pull requests into `feature/bitsmixer`.
 | The same in WebAssembly | `build-engine.mjs --build <wasm dir> --wasm --emsdk <emsdk>`, then `test-engine.mjs --build <wasm dir> --report wasm.jsonl` |
 | Native and WebAssembly, byte for byte | `node scripts/bitsmixer/compare-reports.mjs native.jsonl wasm.jsonl` |
 | The spec, the texts, the vectors files | `npx jest src-shared/typescript/bitsmixer` and `node scripts/bitsmixer/write-op-schema.mjs --check` |
-| The vectors' expected outputs, outside the engine | `python -I scripts/bitsmixer/op-oracle.py` and `node --openssl-legacy-provider scripts/bitsmixer/op-oracle.mjs` (`--write` fills in hashes); Parse JSON's `python -I scripts/bitsmixer/json-oracle.py`, the pins' `python -I scripts/bitsmixer/pin-oracle.py`; Parse YAML's and Parse TOML's `python -I scripts/bitsmixer/yaml-oracle.py` and `python -I scripts/bitsmixer/toml-oracle.py` (`--report <report.jsonl>` checks the suites' lines, `--graphs` the graph scenarios) |
+| The vectors' expected outputs, outside the engine | `python -I scripts/bitsmixer/op-oracle.py` and `node --openssl-legacy-provider scripts/bitsmixer/op-oracle.mjs` (`--write` fills in hashes); Parse JSON's `python -I scripts/bitsmixer/json-oracle.py`, the pins' `python -I scripts/bitsmixer/pin-oracle.py`; Parse YAML's and Parse TOML's `python -I scripts/bitsmixer/yaml-oracle.py` and `python -I scripts/bitsmixer/toml-oracle.py` (`--report <report.jsonl>` checks the suites' lines, `--graphs` the graph scenarios); Parse XML's `python -I scripts/bitsmixer/xml-oracle.py` and `python -I scripts/bitsmixer/xml-suite.py --report <report.jsonl>`; XPath's `python -I scripts/bitsmixer/xpath-oracle.py` (`--report`, `--graphs`) |
 | The version bump | `node scripts/bitsmixer/check-version-bump.mjs --base <ref>` |
 | No side effects in pure ops | `node scripts/bitsmixer/check-op-imports.mjs --build <dir>` |
 | Fuzz targets (libFuzzer + AddressSanitizer) | `build-engine.mjs --build <fuzz dir> --fuzz`, then `node scripts/bitsmixer/fuzz.mjs --build <fuzz dir> --all --seconds 60` (or `--base <ref>`: only what changed, below) |
@@ -1243,6 +1418,10 @@ above in "Repeat"). It runs with every op when the core changes, and alone when 
 JSON document; the query is parsed, the document read into a record, the query run with normalized
 paths, and the first container found written as a sub-record. It runs with every op when the core
 changes, and with the `parse.*` ops when `record/` changes; `--op jsonpath` runs it.
+
+**Parse XML and XPath** are two targets beside the ops, `xml` and `xpath` (`tests/fuzz_xml.cpp`,
+built as `bm-fuzz-xml` and `bm-fuzz-xpath`, task 125; above in "The XML vectors and suites"). They
+run as `jsonpath` does; `--op xml`, `--op xpath` run them.
 
 **Parse YAML and Parse TOML** are two targets beside the ops, `yaml` and `toml`
 (`tests/fuzz_structured.cpp`, built twice as `bm-fuzz-yaml` and `bm-fuzz-toml`, task 124; above in
