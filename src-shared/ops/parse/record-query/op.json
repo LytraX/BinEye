@@ -1,7 +1,7 @@
 {
   "$schema": "../../op.schema.json",
   "id": "parse.record.query",
-  "version": 2,
+  "version": 3,
   "paramsVersion": 1,
   "category": "parse",
   "aliases": [
@@ -37,7 +37,7 @@
     {
       "id": "expression",
       "type": "text",
-      "default": "$",
+      "default": "",
       "control": "text",
       "port": {
         "type": "text"

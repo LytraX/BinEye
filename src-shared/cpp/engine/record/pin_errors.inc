@@ -18,6 +18,8 @@ const std::map<std::string, bm::ErrorId>& errorIds() {
         {"pathArgumentType", spec::errors::pathArgumentType},
         {"pathFunctionLater", spec::errors::pathFunctionLater},
         {"pathTooDeep", spec::errors::pathTooDeep},
+        {"pathXPathRoot", spec::errors::pathXPathRoot},
+        {"xpathJsonPathRoot", spec::errors::xpathJsonPathRoot},
         {"xpathEmpty", spec::errors::xpathEmpty},
         {"xpathExpected", spec::errors::xpathExpected},
         {"xpathUnclosedString", spec::errors::xpathUnclosedString},

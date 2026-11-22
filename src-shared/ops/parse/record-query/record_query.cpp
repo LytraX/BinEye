@@ -82,17 +82,20 @@ private:
         reader_ = std::make_unique<record::Reader>(ctx.input(spec::inputs::in).rope());
         if (!reader_->valid()) throw InputError(spec::errors::notRecord, {});
         limit_ = static_cast<uint64_t>(p.maxMatches);
+        // No expression (the default, task 125 fix 1): the format's root, `/` on XML, `$` on the
+        // others, so a new Query works on whatever tree is wired in
         expression_ = p.expression;
+        if (expression_.empty()) expression_ = reader_->format() == record::kFormatXml ? "/" : "$";
         // The expression's own errors first, with their position (the same parser as the pins')
         if (reader_->format() == record::kFormatXml) {
-            auto x = record::checkXPath(p.expression);
+            auto x = record::checkXPath(expression_);
             xpath::EvalLimits xl;
             xl.check = cancelCheck;
             xl.checkArg = &ctx;
             xml_ = std::make_unique<record::XPathQueryRun>(*reader_, std::move(x), xl, limit_);
             return;
         }
-        auto q = record::checkPath(p.expression);
+        auto q = record::checkPath(expression_);
         jsonpath::EvalLimits lim;
         lim.maxResults = limit_;
         lim.check = cancelCheck;

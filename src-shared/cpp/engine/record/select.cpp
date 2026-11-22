@@ -5,7 +5,26 @@
 
 namespace bm::record {
 
+namespace {
+
+// Where a path's first character is (after white space), and the 1-based position of it
+size_t firstChar(std::string_view path) {
+    size_t i = 0;
+    while (i < path.size() &&
+           (path[i] == ' ' || path[i] == '\t' || path[i] == '\n' || path[i] == '\r'))
+        ++i;
+    return i;
+}
+
+} // namespace
+
 std::shared_ptr<const jsonpath::Query> checkPath(std::string_view path) {
+    // An XPath on a JSON, YAML or TOML tree (task 125 fix 1): `/` is XPath's root, `$` JSONPath's
+    size_t f = firstChar(path);
+    if (f < path.size() && path[f] == '/') {
+        throw SelectError{"pathXPathRoot",
+                          {{"position", std::to_string(jsonpath::charPosition(path, f))}}};
+    }
     try {
         return jsonpath::parse(path);
     } catch (const jsonpath::PathError& e) {
@@ -151,6 +170,13 @@ SelectError selectError(const xpath::XPathError& e, std::string_view path) {
 }
 
 std::shared_ptr<const xpath::Expr> checkXPath(std::string_view path) {
+    // A JSONPath on an XML tree (task 125 fix 1): no variable is ever bound, so a `$` first is
+    // JSONPath's root, which XPath writes `/`
+    size_t f = firstChar(path);
+    if (f < path.size() && path[f] == '$') {
+        throw SelectError{"xpathJsonPathRoot",
+                          {{"position", std::to_string(xpath::charPosition(path, f))}}};
+    }
     try {
         return xpath::parse(path);
     } catch (const xpath::XPathError& e) {

@@ -1,5 +1,5 @@
 {
-  "source": "made (task 125): Parse XML's record through the ops that read records, on a pom.xml-like file with a default namespace. Pins by XPath: the version (the default element namespace rule: /project/version with no prefix), a number, a bool, a sub-record and a Query of it, the bytes of an element; Query of the test dependencies' artifactIds and its count, an XPath number as a one-item tree; Format JSON refused on XML; billion laughs refused at its reference; a path checked as an XPath. Expected texts by hand; scripts/bitsmixer/xpath-oracle.py --graphs checks each against its own evaluator on the same file",
+  "source": "made (task 125): Parse XML's record through the ops that read records, on a pom.xml-like file with a default namespace. Pins by XPath: the version (the default element namespace rule: /project/version with no prefix), a number, a bool, a sub-record and a Query of it, the bytes of an element; Query of the test dependencies' artifactIds and its count, an XPath number as a one-item tree; Format JSON refused on XML; billion laughs refused at its reference; a path checked as an XPath. Expected texts by hand; scripts/bitsmixer/xpath-oracle.py --graphs checks each against its own evaluator on the same file Fix 1: an absent expression is the format's root on XML and on JSON; `$` on XML and `/` on JSON say which language's root they are.",
   "graph": {
     "nodes": {
       "pom": {
@@ -48,7 +48,7 @@
       "depQuery": {
         "type": "op",
         "op": "parse.record.query",
-        "opVersion": 2,
+        "opVersion": 3,
         "params": {
           "expression": "count(/dependencies/dependency[scope])"
         }
@@ -72,7 +72,7 @@
       "tests": {
         "type": "op",
         "op": "parse.record.query",
-        "opVersion": 2,
+        "opVersion": 3,
         "params": {
           "expression": "//dependency[scope='test']/artifactId"
         }
@@ -88,7 +88,7 @@
       "count": {
         "type": "op",
         "op": "parse.record.query",
-        "opVersion": 2,
+        "opVersion": 3,
         "params": {
           "expression": "count(//dependency)"
         }
@@ -141,6 +141,43 @@
         "opVersion": 2,
         "params": {
           "path": "//artifactId"
+        }
+      },
+      "rootXml": {
+        "type": "op",
+        "op": "parse.record.query",
+        "opVersion": 3
+      },
+      "dollarXml": {
+        "type": "op",
+        "op": "parse.record.query",
+        "opVersion": 3,
+        "params": {
+          "expression": "$.project"
+        }
+      },
+      "parseJson": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 1
+      },
+      "rootJson": {
+        "type": "op",
+        "op": "parse.record.query",
+        "opVersion": 3
+      },
+      "slashJson": {
+        "type": "op",
+        "op": "parse.record.query",
+        "opVersion": 3,
+        "params": {
+          "expression": "/a"
+        }
+      },
+      "jsonIn": {
+        "type": "input",
+        "value": {
+          "text": "{\"a\": [1, 2]}"
         }
       }
     },
@@ -204,6 +241,26 @@
       {
         "from": "parse.out",
         "to": "many.in"
+      },
+      {
+        "from": "parse.out",
+        "to": "rootXml.in"
+      },
+      {
+        "from": "parse.out",
+        "to": "dollarXml.in"
+      },
+      {
+        "from": "jsonIn.out",
+        "to": "parseJson.in"
+      },
+      {
+        "from": "parseJson.out",
+        "to": "rootJson.in"
+      },
+      {
+        "from": "parseJson.out",
+        "to": "slashJson.in"
       }
     ]
   },
@@ -372,6 +429,54 @@
         "outcome": "error",
         "error": "parse.path.text.errors.severalMatches",
         "errorNode": "many"
+      }
+    },
+    {
+      "name": "No expression on XML (the default, fix 1): the root, /, one match",
+      "request": {
+        "node": "rootXml",
+        "port": "count"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "0000080001"
+        }
+      }
+    },
+    {
+      "name": "No expression on JSON: the root, $, one match",
+      "request": {
+        "node": "rootJson",
+        "port": "count"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "0000080001"
+        }
+      }
+    },
+    {
+      "name": "$ on XML: JSONPath's root, said so",
+      "request": {
+        "node": "dollarXml"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "parse.record.query.errors.xpathJsonPathRoot",
+        "errorNode": "dollarXml"
+      }
+    },
+    {
+      "name": "/ on JSON: XPath's root, said so",
+      "request": {
+        "node": "slashJson"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "parse.record.query.errors.pathXPathRoot",
+        "errorNode": "slashJson"
       }
     }
   ]
