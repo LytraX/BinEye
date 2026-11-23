@@ -1021,6 +1021,9 @@ function useRowHighlight(
             length: r.length,
             tree: check,
           });
+          // A Tree view showing the record selects the match's row, as a byte clicked in a Hex
+          // view does
+          useHighlight.getState().pickByte(src, r.offset);
         })
       );
     }
@@ -1044,7 +1047,10 @@ function operandChoices(
     for (const p of propsOf(type)) {
       const op: CheckOperand = { input: l, prop: p };
       const pt = propType(type, op);
-      if (only !== undefined && pt !== only && !(p === 'items' && itemOf(type) === only)) continue;
+      // Compared with (only): an operand of that type, or a path, whose first match is one
+      const pathOf = p === 'path' && ['text', 'number', 'bool', 'bytes'].includes(only ?? '');
+      if (only !== undefined && pt !== only && !pathOf && !(p === 'items' && itemOf(type) === only))
+        continue;
       out.push({
         value: `${l}:${p}`,
         label:
@@ -1053,7 +1059,7 @@ function operandChoices(
               ? `${l} ${t(`${K}.props.items`)}`
               : l
             : `${l} ${t(`${K}.props.${p}`, { n: 0 })}`,
-        detail: pt ? typeWords(t, pt) : undefined,
+        detail: pt ? typeWords(t, only !== undefined && p === 'path' ? only : pt) : undefined,
         hint: t(`${K}.propHints.${p}`),
         ...(first ? { group: `${l} · ${typeWords(t, type)}` } : {}),
       });
@@ -1121,9 +1127,8 @@ function WhatChip({
         tone="what"
         data={`what-${row.id}`}
         openRequest={openRequest}
-        stayOpen={
-          row.what.prop === 'path' || row.what.prop === 'matches' || row.what.prop === 'item'
-        }
+        // A path, a match count or an item: its field is under the choices, so it stays open
+        stayOpen={v => /:(path|matches|item)$/.test(v)}
       >
         {(row.what.prop === 'path' || row.what.prop === 'matches') && (
           <div className={styles.editor}>
@@ -1270,6 +1275,19 @@ function AgainstChip({
   const t = tr as unknown as T;
   void leftType;
   const a = row.against ?? { kind: 'typed' as const, text: '' };
+  // The record an against path runs on (its letter's wire, as the engine has it)
+  const rightLetter = a.kind === 'input' ? a.operand.input : null;
+  const rightEnd = useSheetStore(s => {
+    const e = rightLetter
+      ? s.edges.find(x => x.to.node === check && x.to.port === rightLetter)
+      : undefined;
+    return e ? `${engineEndOf(s, e.from).node}.${engineEndOf(s, e.from).port}` : null;
+  });
+  const rightInput = useMemo(() => {
+    if (!rightEnd) return null;
+    const dot = rightEnd.lastIndexOf('.');
+    return { node: rightEnd.slice(0, dot), port: rightEnd.slice(dot + 1) };
+  }, [rightEnd]);
   const typed = a.kind === 'typed' ? a : { kind: 'typed' as const, text: '' };
   const setTyped = (patch: Partial<typeof typed>) =>
     update({ against: { ...typed, ...patch, kind: 'typed' } });
@@ -1313,14 +1331,12 @@ function AgainstChip({
       }
       choices={inputChoices}
       current={a.kind === 'input' ? `${a.operand.input}:${a.operand.prop}` : null}
-      onPick={v =>
-        update({
-          against: {
-            kind: 'input',
-            operand: operandOf(v, a.kind === 'input' ? a.operand : row.what),
-          },
-        })
-      }
+      onPick={v => {
+        const operand = operandOf(v, a.kind === 'input' ? a.operand : row.what);
+        // A path compared with gives its first match, of the row's type
+        if (operand.prop === 'path') operand.itemType = (subject ?? 'text') as CheckItemType;
+        update({ against: { kind: 'input', operand } });
+      }}
       hint={t(`${K}.against`)}
       tone={empty || badHex ? 'bad' : 'value'}
       data={`against-${row.id}`}
@@ -1342,6 +1358,19 @@ function AgainstChip({
                     against: { kind: 'input', operand: operandOf(inputChoices[0].value, row.what) },
                   })
             }
+          />
+        )}
+        {a.kind === 'input' && a.operand.prop === 'path' && (
+          <QueryField
+            nodeId={rowNodeId(check, row.id, 'rq')}
+            value={a.operand.path ?? ''}
+            wiredText={null}
+            active={!!rightInput}
+            bind={{
+              input: rightInput,
+              label: t(`${K}.typed.pathLabel`),
+              commit: text => update({ against: { ...a, operand: { ...a.operand, path: text } } }),
+            }}
           />
         )}
         {a.kind === 'typed' && (

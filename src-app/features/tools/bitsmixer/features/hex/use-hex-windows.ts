@@ -72,7 +72,12 @@ export interface WindowSlice {
 export function useHexWindows(
   sourceNode: string | null,
   view: HexView,
-  slice?: WindowSlice | null
+  slice?: WindowSlice | null,
+  /**
+   * The source's output port, when it isn't its first (task 134: a Check monitor's failures,
+   * Query's Count): before, a view read the node's first output whatever port was wired
+   */
+  port?: string
 ): HexWindows {
   const result = useEngineStore(s => (sourceNode ? s.results[sourceNode] : undefined));
   const cancelled = useEngineStore(s => (sourceNode ? s.cancelled[sourceNode] === true : false));
@@ -123,7 +128,7 @@ export function useHexWindows(
     setError(null);
     setEpoch(e => e + 1);
     bump();
-  }, [sourceNode, valueKey, slice?.key]);
+  }, [sourceNode, valueKey, slice?.key, port]);
 
   // What the source's strip knows: its size, or how far its prefix goes, and its error
   useEffect(() => {
@@ -195,7 +200,7 @@ export function useHexWindows(
               Math.min(WINDOW_BYTES, slice.length - i * WINDOW_BYTES),
               { priority: visible ? VISIBLE_PRIORITY : AROUND_PRIORITY, pin: visible }
             )
-          : client.request(sourceNode, undefined, i * WINDOW_BYTES, WINDOW_BYTES, {
+          : client.request(sourceNode, port, i * WINDOW_BYTES, WINDOW_BYTES, {
               priority: visible ? VISIBLE_PRIORITY : AROUND_PRIORITY,
               pin: visible,
             });
@@ -242,7 +247,7 @@ export function useHexWindows(
     // planKey stands for the plan; retry and epoch ask again (a restart, a stale window, a new
     // value)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sourceNode, planKey, cancelled, error, retry, epoch]);
+  }, [sourceNode, planKey, cancelled, error, retry, epoch, port]);
 
   // Cancelled upstream: stop what's pending
   useEffect(() => {
@@ -266,7 +271,7 @@ export function useHexWindows(
     if (size !== null) return size;
     const client = await runtime.ensureClient();
     endRequest.current?.cancel();
-    const r = client.request(sourceNode, undefined, MAX_OFFSET, 1, { priority: VISIBLE_PRIORITY });
+    const r = client.request(sourceNode, port, MAX_OFFSET, 1, { priority: VISIBLE_PRIORITY });
     endRequest.current = r;
     setFindingEnd(true);
     try {
@@ -275,7 +280,7 @@ export function useHexWindows(
       if (end === null) {
         // A seekable op computes a far window alone, and such a window has no size: the value is
         // made now, so a window at its start says it
-        const head = await client.request(sourceNode, undefined, 0, 1, {
+        const head = await client.request(sourceNode, port, 0, 1, {
           priority: VISIBLE_PRIORITY,
         }).result;
         end = head.size;
@@ -295,7 +300,7 @@ export function useHexWindows(
     }
     // slice?.length stands for the slice
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sourceNode, size, slice?.length]);
+  }, [sourceNode, size, slice?.length, port]);
 
   const window = useCallback((index: number) => store.current.window(index), []);
   const shownWindow = useCallback((index: number) => store.current.shown(index), []);

@@ -40,8 +40,8 @@ export interface ChoiceChipProps<V extends string> {
   /** Opened from outside (a new row: its *is* opens) */
   openRequest?: number;
   disabled?: boolean;
-  /** Keeps the popover open after a pick (an editor under the choices) */
-  stayOpen?: boolean;
+  /** Keeps the popover open after a pick (an editor under the choices), or after this one */
+  stayOpen?: boolean | ((value: V) => boolean);
 }
 
 export function ChoiceChip<V extends string>({
@@ -68,7 +68,8 @@ export function ChoiceChip<V extends string>({
   };
   const pick = (v: V) => {
     onPick(v);
-    if (!stayOpen) close(true);
+    const stay = typeof stayOpen === 'function' ? stayOpen(v) : stayOpen;
+    if (!stay) close(true);
   };
 
   useEffect(() => {

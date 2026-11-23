@@ -30,7 +30,7 @@ import {
 import { useHexWindows } from '@/bitsmixer/features/hex/use-hex-windows';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import { missingInput, outputTypeOf, portOf } from '@/bitsmixer/stores/ports';
+import { missingInput, outputTypeOf, portOf, wiredPort } from '@/bitsmixer/stores/ports';
 import { engineEndOf } from '@/bitsmixer/engine/graph-glue';
 import { useHighlight } from '@/bitsmixer/stores/highlight';
 import {
@@ -119,10 +119,15 @@ function HexMonitorComponent(props: BmNodeProps<HexMonitorModel>) {
     listPort && listPort !== firstPort ? listPort : undefined,
     isListValue && !noInput
   );
+  // Another output than its node's first (task 134): its own port's windows
+  const shownPort = useSheetStore(s =>
+    isListValue ? undefined : wiredPort(s, { node: node.id, port: MONITOR_IN })
+  );
   const windows = useHexWindows(
     noInput || isRecord || (isListValue && !listView.slice) ? null : engineSource,
     view,
-    isListValue ? listView.slice : null
+    isListValue ? listView.slice : null,
+    shownPort
   );
   const bytes = windows.shownExtent;
   const totalRows = rowCount(bytes);

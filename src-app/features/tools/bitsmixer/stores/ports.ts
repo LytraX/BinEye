@@ -377,6 +377,19 @@ export function wiredSource(
   };
 }
 
+/**
+ * The engine port a monitor's wire reads when it isn't its engine node's first output (task 134:
+ * a Check monitor's failures, Query's Count, Find all's Values): what the Hex and Text views ask
+ * their windows of. Undefined for a first output
+ */
+export function wiredPort(
+  sheet: Pick<BmSheet, 'nodes' | 'edges'>,
+  to: PortRef
+): string | undefined {
+  const w = wiredSource(sheet, to);
+  return w && !w.first ? w.port : undefined;
+}
+
 /** A pin's hidden op answered with a value (its strip, engine/runtime.ts) */
 export function pinHasValue(tree: string, pin: string): boolean {
   const r = useEngineStore.getState().results[pinNodeId(tree, pin)];

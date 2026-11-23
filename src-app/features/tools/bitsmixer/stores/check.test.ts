@@ -289,6 +289,26 @@ describe("each row's hidden ops (design 4)", () => {
     expect(wired(g, `${id('q')}.values`, `${id('T')}.a`)).toBe(true);
   });
 
+  it('a path compared with: its first match, of the row’s type (b ≈ within 0.005 of a $.total)', () => {
+    const s = sheet([
+      {
+        what: { input: 'c', prop: 'value' },
+        test: 'within',
+        against: {
+          kind: 'input',
+          operand: { input: 'b', prop: 'path', path: '$.total', itemType: 'number' },
+        },
+        tolerance: '0.005',
+      },
+    ]);
+    const g = projectGraph(s);
+    expect(opOf(g, id('rq'))).toBe('parse.record.query');
+    expect(opOf(g, id('R'))).toBe('list.shape.first');
+    expect(wired(g, `${id('rq')}.values`, `${id('R')}.in`)).toBe(true);
+    expect(wired(g, `${id('R')}.out`, `${id('T')}.b`)).toBe(true);
+    expect(graphsOf(s).get('c1')?.notChecked.size).toBe(0);
+  });
+
   it('exists and is missing: the Query’s count against 0; is of type: the kinds of its matches', () => {
     const e = projectGraph(
       sheet([{ what: { input: 'b', prop: 'path', path: '$.debug' }, test: 'missing' }])

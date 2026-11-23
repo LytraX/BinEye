@@ -258,7 +258,7 @@ export const TEXT_MONITOR_DEFAULT_SIZE = { width: 560, height: 320 };
 export const TEXT_MONITOR_MIN_SIZE = { width: 320, height: 160 };
 export const TREE_MONITOR_DEFAULT_SIZE = { width: 460, height: 360 };
 export const TREE_MONITOR_MIN_SIZE = { width: 340, height: 200 };
-export const CHECK_MONITOR_DEFAULT_SIZE = { width: 520, height: 300 };
+export const CHECK_MONITOR_DEFAULT_SIZE = { width: 560, height: 380 };
 export const CHECK_MONITOR_MIN_SIZE = { width: 400, height: 160 };
 /**
  * The Input node: its width, and its field's greatest height (task 114). 600 px holds a row of

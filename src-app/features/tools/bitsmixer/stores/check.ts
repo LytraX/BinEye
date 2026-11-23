@@ -299,12 +299,14 @@ export interface CheckInputs {
   noValue(letter: string): boolean;
 }
 
-function operandWhy(op: CheckOperand, inputs: CheckInputs): NotChecked | string {
+function operandWhy(op: CheckOperand, inputs: CheckInputs, right = false): NotChecked | string {
   const type = inputs.type(op.input);
   if (type === undefined) return { key: 'notWired', values: { input: op.input } };
   if (inputs.noValue(op.input)) return { key: 'noValue', values: { input: op.input } };
   const t = propType(type, op);
   if (t === null) return { key: 'noProp', values: { input: op.input, type, prop: op.prop } };
+  // A path compared with (`b ≈ within 0.005 of a $.total`): its first match, one value
+  if (right && op.prop === 'path') return op.itemType ?? 'text';
   return t;
 }
 
@@ -322,7 +324,7 @@ export function whyNotChecked(row: CheckRow, inputs: CheckInputs): NotChecked | 
   if (!a) return { key: 'noAgainst', values: {} };
   if (a.kind === 'input') {
     if (!takesInput(row.test)) return { key: 'typedOnly', values: { test: row.test } };
-    const right = operandWhy(a.operand, inputs);
+    const right = operandWhy(a.operand, inputs, true);
     if (typeof right !== 'string') return right;
     if (right !== subject) {
       return {
@@ -496,7 +498,12 @@ export function checkGraph(
           });
           wire(src, `${q}.in`);
           if (!prefix) ends.query = q;
-          return o.prop === 'path' ? `${q}.values` : `${q}.count`;
+          if (o.prop === 'matches') return `${q}.count`;
+          if (!prefix) return `${q}.values`;
+          // A path compared with: its first match (First of the Values)
+          op(id('R'), 'list.shape.first');
+          wire(`${q}.values`, `${id('R')}.in`);
+          return `${id('R')}.out`;
         }
       }
     };

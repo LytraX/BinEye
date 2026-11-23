@@ -48,7 +48,7 @@ import { useLineIndex } from '@/bitsmixer/features/text/use-line-index';
 import { useSteadyText } from '@/bitsmixer/utils/use-steady-text';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import { missingInput, outputTypeOf, portOf } from '@/bitsmixer/stores/ports';
+import { missingInput, outputTypeOf, portOf, wiredPort } from '@/bitsmixer/stores/ports';
 import {
   MONITOR_IN,
   TEXT_MONITOR_MIN_SIZE,
@@ -171,9 +171,15 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
     [listInfo, step, node.id]
   );
   const shownSource = isListValue ? textItemId(node.id) : engineSource;
+  // Another output than its node's first (task 134): its own port's windows
+  const shownPort = useSheetStore(s =>
+    isListValue ? undefined : wiredPort(s, { node: node.id, port: MONITOR_IN })
+  );
   const windows = useHexWindows(
     active && !(isListValue && listInfo?.count === 0) ? shownSource : null,
-    view
+    view,
+    null,
+    shownPort
   );
   const extent = windows.shownExtent;
   const size = windows.shownSize;
