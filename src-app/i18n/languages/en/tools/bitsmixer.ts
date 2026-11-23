@@ -82,6 +82,10 @@ export default {
     numberLine: 'Number: {{value}}, {{kind}}',
     numberOnly: 'Number: {{value}}',
     boolLine: 'Bool: {{value}}',
+    // The kind under a large value that has none of its own (task 133 fix 1)
+    boolKind: 'bool',
+    numberKind: 'number',
+    copy: 'Copy the value',
     numberWhy:
       'A number isn’t bytes: what BitsMixer holds is its value, with its kind (an integer’s width and sign, or binary64), so the view shows that',
     boolWhy: 'A bool isn’t bytes: the view shows its value',
@@ -147,6 +151,8 @@ export default {
       pinHint: 'Wired from a Tree view’s pin: its row there says more, and fixing it fixes this',
     },
     moreOptions: 'More options',
+    // A setting that would hide a wired parameter's row (task 133 fix 1)
+    hidesWired: '{{params}} is wired; remove the wire first',
     fewerOptions: 'Fewer options',
     // A node's menu (task 122): its More button and a right-click on its header
     menu: {

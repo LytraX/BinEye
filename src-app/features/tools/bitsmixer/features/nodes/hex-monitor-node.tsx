@@ -44,7 +44,7 @@ import { categoryColor, headerTextColor, nodeTitle } from './node-look';
 import { MonitorIcon } from './monitor-icon';
 import { QUERY_OP, useRecordFacts } from './record-facts';
 import { addFromRecord, RecordChip, RecordInView } from './record-in-view';
-import { ScalarInView } from './scalar-value';
+import { ScalarCopy, ScalarInView } from './scalar-value';
 import styles from './bm-node.module.scss';
 
 /** The bar over the view, in CSS px */
@@ -283,6 +283,7 @@ function HexMonitorComponent(props: BmNodeProps<HexMonitorModel>) {
           )}
           {/* A record shows no bytes (task 124 fix 1), so the tools for bytes are hidden (task 125) */}
           {isListValue && <ListStepper view={listView} />}
+          {scalar && <ScalarCopy type={scalar} bytes={windows.shownWindow(0)} />}
           <span className={styles.monitorTools} hidden={isRecord || scalar !== null}>
             <button
               ref={goToRef}
@@ -338,6 +339,7 @@ function HexMonitorComponent(props: BmNodeProps<HexMonitorModel>) {
           <ScalarInView
             type={scalar}
             bytes={windows.shownWindow(0)}
+            width={node.width - 2}
             height={viewHeight}
             loading={t('tools.bitsmixer.nodes.hex.loading')}
           />

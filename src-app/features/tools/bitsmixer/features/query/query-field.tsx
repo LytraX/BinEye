@@ -120,9 +120,11 @@ export interface QueryFieldProps {
   wiredText: string | null;
   /** The node has its input: the count is asked */
   active: boolean;
+  /** The label's element: the port's anchor, on the label's line (task 133 fix 1) */
+  labelRef?: React.Ref<HTMLSpanElement>;
 }
 
-export function QueryField({ nodeId, value: param, wiredText, active }: QueryFieldProps) {
+export function QueryField({ nodeId, value: param, wiredText, active, labelRef }: QueryFieldProps) {
   const { t } = useTranslation();
   const wired = wiredText !== null;
   const [text, setText] = useState(param);
@@ -324,7 +326,7 @@ export function QueryField({ nodeId, value: param, wiredText, active }: QueryFie
   return (
     <div className={styles.root} data-bm-query-field={nodeId}>
       <div className={styles.head}>
-        <span className={styles.label}>
+        <span ref={labelRef} className={styles.label} data-bm-param-label>
           {t('tools.bitsmixer.nodes.query.label')}
           <HoverHint hint={() => t('tools.bitsmixer.nodes.query.hint')} placement="left" />
         </span>

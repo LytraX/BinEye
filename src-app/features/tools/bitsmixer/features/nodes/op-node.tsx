@@ -22,7 +22,7 @@ import { categoryColor } from './node-look';
 import { ParamRow } from './param-row';
 import { ResultStrip } from './result-strip';
 import type { BmParam } from '@shared/bitsmixer/client/types';
-import { paramShown } from '@shared/bitsmixer/op-spec';
+import { hidingLocks, rowsShown } from '@/bitsmixer/stores/param-rows';
 import { flowOf, missingInput, outputTypeOf } from '@/bitsmixer/stores/ports';
 import { isList, itemOf, takesListWhole } from '@shared/bitsmixer/list-types';
 import { useListFacts } from '@/bitsmixer/features/lists/use-list';
@@ -167,10 +167,12 @@ function QueryExpression({
   nodeId,
   value,
   wired,
+  labelRef,
 }: {
   nodeId: string;
   value: BmParam | undefined;
   wired: boolean;
+  labelRef: React.Ref<HTMLSpanElement>;
 }) {
   const { value: wiredValue } = useWiredSource(nodeId, 'expression');
   // Bypassed (task 122): Query doesn't run, so its field asks no count
@@ -185,6 +187,7 @@ function QueryExpression({
       value={typeof value === 'string' ? value : ''}
       wiredText={wiredText}
       active={active}
+      labelRef={labelRef}
     />
   );
 }
@@ -406,6 +409,12 @@ function OpBody({
     [wiredKey]
   );
 
+  // The rows shown (task 133 fix 1): a wired parameter's row always, whatever hides it; and the
+  // settings that would hide one, locked with the wired rows' labels
+  const shownKey = rowsShown(spec, node.params, wired).join('|');
+  const shownIds = useMemo(() => new Set(shownKey.split('|')), [shownKey]);
+  const locks = useMemo(() => hidingLocks(spec, wired), [spec, wired]);
+
   // One anchor per input row, per wirable parameter's row, and for the strip (the output)
   const anchorRefs = useMemo(() => {
     const refs = new Map<string, React.RefObject<HTMLElement | null>>();
@@ -432,8 +441,9 @@ function OpBody({
         anchorId: p.id,
         anchorVerticalAlign: 'center' as const,
       })),
+      // A hidden row's port is hidden too (task 133 fix 1); a wired one's row is never hidden
       ...spec.params
-        .filter(p => p.port)
+        .filter(p => p.port && shownIds.has(p.id))
         .map(p => ({
           id: p.id,
           type: 'receiver' as const,
@@ -462,27 +472,33 @@ function OpBody({
         anchorVerticalAlign: 'center' as const,
       })),
     ];
-  }, [spec, wired, types]);
+  }, [spec, wired, types, shownIds]);
 
   const isQuery = spec.id === QUERY_OP;
-  const visible = spec.params.filter(p => paramShown(spec, p, node.params));
+  const visible = spec.params.filter(p => shownIds.has(p.id));
   const basic = visible.filter(p => !p.advanced);
   const advanced = visible.filter(p => p.advanced);
   const row = (p: (typeof visible)[number]) =>
     isQuery && p.id === 'expression' ? (
-      <div key={p.id} ref={anchorRefs.get(p.id) as React.Ref<HTMLDivElement>}>
-        <QueryExpression nodeId={node.id} value={node.params[p.id]} wired={wired.has(p.id)} />
+      <div key={p.id} data-bm-param={p.id}>
+        <QueryExpression
+          nodeId={node.id}
+          value={node.params[p.id]}
+          wired={wired.has(p.id)}
+          labelRef={anchorRefs.get(p.id) as React.Ref<HTMLSpanElement>}
+        />
       </div>
     ) : (
       <ParamRow
         key={p.id}
-        ref={p.port ? (anchorRefs.get(p.id) as React.Ref<HTMLDivElement>) : undefined}
+        ref={p.port ? (anchorRefs.get(p.id) as React.Ref<HTMLSpanElement>) : undefined}
         nodeId={node.id}
         opId={spec.id}
         param={p}
         value={node.params[p.id]}
         form={node.forms?.[p.id]}
         wiredFrom={wired.get(p.id) ?? null}
+        lockedBy={locks.get(p.id) ?? null}
       />
     );
 

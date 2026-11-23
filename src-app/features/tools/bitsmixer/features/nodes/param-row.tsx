@@ -4,6 +4,7 @@
  * parameter that can be wired has a hollow dot at the row's left edge (the op node anchors it to
  * the row); wired, the control shows the wired value, disabled.
  */
+import cc from 'classcat';
 import React, { forwardRef, memo, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import Select from '@mui/joy/Select';
@@ -43,6 +44,11 @@ interface ParamRowProps {
   form?: BytesForm;
   /** The node wired into the parameter's port, when it is */
   wiredFrom: string | null;
+  /**
+   * The labels of the wired parameters this one's other values would hide (task 133 fix 1): its
+   * control is disabled, and its hover says to remove the wire first
+   */
+  lockedBy?: string | null;
 }
 
 /** An enum value's text; a segment shows the part before its parenthesis, the rest is its hover */
@@ -140,8 +146,8 @@ function WiredNumber({ nodeId, port }: { nodeId: string; port: string }) {
   );
 }
 
-const ParamRowComponent = forwardRef<HTMLDivElement, ParamRowProps>(function ParamRow(
-  { nodeId, opId, param, value, form: storedForm, wiredFrom },
+const ParamRowComponent = forwardRef<HTMLSpanElement, ParamRowProps>(function ParamRow(
+  { nodeId, opId, param, value, form: storedForm, wiredFrom, lockedBy = null },
   ref
 ) {
   const label = opText(opId, `params.${param.id}.label`);
@@ -162,6 +168,8 @@ const ParamRowComponent = forwardRef<HTMLDivElement, ParamRowProps>(function Par
     [loads, nodeId, param.id]
   );
   const wired = wiredFrom !== null;
+  // A setting that would hide a wired parameter's row can't be chosen (task 133 fix 1)
+  const off = wired || lockedBy !== null;
   const enumValue = typeof value === 'string' ? value : '';
 
   let control: React.ReactNode = null;
@@ -172,7 +180,7 @@ const ParamRowComponent = forwardRef<HTMLDivElement, ParamRowProps>(function Par
           size="sm"
           className={selectStyles.select}
           value={enumValue}
-          disabled={wired}
+          disabled={off}
           aria-label={label}
           onChange={(_e, v) => v !== null && setParam(v)}
         >
@@ -197,7 +205,7 @@ const ParamRowComponent = forwardRef<HTMLDivElement, ParamRowProps>(function Par
           })}
           value={enumValue}
           label={label}
-          disabled={wired}
+          disabled={off}
           onChange={setParam}
         />
       );
@@ -207,7 +215,7 @@ const ParamRowComponent = forwardRef<HTMLDivElement, ParamRowProps>(function Par
         <Checkbox
           size="sm"
           checked={value === true}
-          disabled={wired}
+          disabled={off}
           slotProps={{ input: { 'aria-label': label } }}
           onChange={e => setParam(e.target.checked)}
         />
@@ -222,7 +230,7 @@ const ParamRowComponent = forwardRef<HTMLDivElement, ParamRowProps>(function Par
             {min} .. {max}
           </span>
           <AmountStepper
-            control={{ max, disabled: wired, shown: Number(value), clampedFrom: null }}
+            control={{ max, disabled: off, shown: Number(value), clampedFrom: null }}
             onAmount={n => setParam(Math.max(min, Math.min(max, n)))}
           />
         </span>
@@ -259,7 +267,7 @@ const ParamRowComponent = forwardRef<HTMLDivElement, ParamRowProps>(function Par
                 : ''
           }
           label={label}
-          disabled={wired}
+          disabled={off}
           // An alphabet is one line, and needs its size
           lines={!rule}
           need={rule?.size}
@@ -296,7 +304,7 @@ const ParamRowComponent = forwardRef<HTMLDivElement, ParamRowProps>(function Par
           variant="field"
           value={typeof value === 'string' ? value : 'utf-8'}
           label={label}
-          disabled={wired}
+          disabled={off}
           onPick={setParam}
         />
       );
@@ -321,8 +329,8 @@ const ParamRowComponent = forwardRef<HTMLDivElement, ParamRowProps>(function Par
 
   return (
     <div
-      ref={ref}
       data-bm-param={param.id}
+      data-bm-locked={lockedBy !== null || undefined}
       className={
         param.control === 'bytes' ||
         param.control === 'number' ||
@@ -332,11 +340,19 @@ const ParamRowComponent = forwardRef<HTMLDivElement, ParamRowProps>(function Par
           : styles.row
       }
     >
-      <span className={styles.paramLabel}>
+      {/* The port's anchor (task 133 fix 1): the label's line, whatever the control beside it */}
+      <span ref={ref} className={styles.paramLabel} data-bm-param-label>
         {label}
         <HoverHint hint={hint} placement="left" />
       </span>
-      <span className={styles.control}>{control}</span>
+      {lockedBy !== null ? (
+        <span className={cc([styles.control, styles.controlLocked])}>
+          {control}
+          <HoverHint hint={() => t('tools.bitsmixer.nodes.hidesWired', { params: lockedBy })} />
+        </span>
+      ) : (
+        <span className={styles.control}>{control}</span>
+      )}
     </div>
   );
 });

@@ -60,7 +60,7 @@ import { categoryColor, headerTextColor, nodeTitle } from './node-look';
 import { MonitorIcon } from './monitor-icon';
 import { QUERY_OP, useRecordFacts } from './record-facts';
 import { addFromRecord, RecordChip, RecordInView } from './record-in-view';
-import { ScalarInView } from './scalar-value';
+import { ScalarCopy, ScalarInView } from './scalar-value';
 import { isScalar } from '@/bitsmixer/utils/value-text';
 import styles from './bm-node.module.scss';
 
@@ -477,6 +477,7 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
           )}
           {isListValue && <ListStepper view={listView} />}
           {/* A record shows no text (task 124 fix 1), so the tools for bytes are hidden (task 125) */}
+          {scalar && <ScalarCopy type={scalar} bytes={windows.shownWindow(0)} />}
           <span className={styles.monitorTools} hidden={isRecord || scalar !== null}>
             <span
               className={styles.monitorEncoding}
@@ -557,6 +558,7 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
           <ScalarInView
             type={scalar}
             bytes={windows.shownWindow(0)}
+            width={node.width - 2}
             height={viewHeight}
             loading={t('tools.bitsmixer.nodes.text.loading')}
           />

@@ -25,8 +25,9 @@
   align-items: flex-start;
   padding-block: 4px;
 
+  // A margin, not a padding: the label's box is its line, the port's anchor (task 133 fix 1)
   .paramLabel {
-    padding-top: 3px;
+    margin-top: 3px;
   }
 }
 
@@ -97,6 +98,16 @@
   justify-content: flex-end;
   min-width: 0;
   flex: 1;
+}
+
+// A setting that would hide a wired parameter's row (task 133 fix 1): disabled, its hover on the
+// whole control (a disabled control gets no pointer events of its own)
+.controlLocked {
+  position: relative;
+
+  > * {
+    pointer-events: none;
+  }
 }
 
 .stepper {
@@ -218,11 +229,50 @@
   white-space: nowrap;
 }
 
-// A number or a bool in a Hex or Text view: one line in place of its bytes, upright (the empty
-// view's words are italic)
+// A number or a bool in a Hex or Text view: while its value is read, the view's quiet words
 .monitorEmpty.monitorScalar {
   font-style: normal;
   color: var(--joy-palette-text-secondary);
+}
+
+// A number or a bool in a Hex or Text view (task 133 fix 1), like Words' numbers: the value large
+// in monospace (its size set by scalarLayout), wrapped by characters at the floor and cut with an
+// ellipsis past the view's lines; its kind small and quiet under it
+.scalarView {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 24px;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.scalarValue {
+  position: relative;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--joy-palette-text-primary);
+  font-family: monospace;
+  font-weight: bold;
+  line-height: 1.25;
+  text-align: center;
+  word-break: break-all;
+  overflow-wrap: anywhere;
+  user-select: text;
+  cursor: text;
+}
+
+.scalarViewKind {
+  position: relative;
+  flex: none;
+  color: var(--joy-palette-text-tertiary);
+  font-size: 0.75rem;
+  line-height: 16px;
+  white-space: nowrap;
 }
 
 // Parse HTML's parse errors (task 129): a quiet note, its list on hover
