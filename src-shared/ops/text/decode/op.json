@@ -1,7 +1,7 @@
 {
   "$schema": "../../op.schema.json",
   "id": "text.encoding.decode",
-  "version": 1,
+  "version": 2,
   "paramsVersion": 1,
   "category": "text",
   "aliases": [
@@ -24,7 +24,13 @@
   "inputs": [{ "id": "in", "type": "bytes" }],
   "outputs": [{ "id": "out", "type": "text" }],
   "params": [
-    { "id": "encoding", "type": "encoding", "default": "utf-8", "control": "encoding" },
+    {
+      "id": "encoding",
+      "type": "encoding",
+      "values": ["detect"],
+      "default": "utf-8",
+      "control": "encoding"
+    },
     {
       "id": "invalid",
       "type": "enum",

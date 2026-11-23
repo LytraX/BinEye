@@ -1,0 +1,48 @@
+// Detect encoding (task 135; ENGINE.md, "Detect encoding"): which of the table's encodings bytes
+// are in, from their first 64 KiB (text/detect.h, the method and its words). Two outputs:
+// - Encoding: the best candidate's id, as a text (what Decode text's encoding takes);
+// - Candidates: a record (record/match_record.h's shape: an array of objects), each candidate's
+//   encoding, score (0 to 100), errors and why, best first; each object's range is the bytes read,
+//   so a Tree view's row marks them in the input's views.
+// Only the window is read: a value of any size costs its first 64 KiB.
+#include "bm_ops_gen.h"
+#include "core/op.h"
+#include "record/match_record.h"
+#include "text/detect.h"
+
+#include <algorithm>
+#include <vector>
+
+namespace {
+
+using namespace bm;
+namespace spec = bm::ops::text_encoding_detect;
+
+class DetectEncoding : public WholeOp {
+public:
+    void run(OpContext& ctx) override {
+        const Value& in = ctx.input(spec::inputs::in);
+        uint64_t size = in.size();
+        size_t n = static_cast<size_t>(std::min<uint64_t>(size, text::detect::kWindow));
+        std::vector<uint8_t> head(n);
+        if (n) in.read(0, n, head.data());
+        text::detect::Result r = text::detect::detect(head.data(), n, size > n);
+        std::string best = r.candidates.empty() ? "utf-8" : r.candidates[0].encoding->id;
+        ctx.out(spec::outputs::encoding)
+            .write(reinterpret_cast<const uint8_t*>(best.data()), best.size());
+        record::MatchRecord rec(ctx.store(), in.rope(), ctx.limits.outputBudget);
+        for (const auto& c : r.candidates) {
+            rec.beginMatch(0, n);
+            rec.string("encoding", c.encoding->id);
+            rec.number("score", static_cast<uint64_t>(c.score));
+            rec.number("errors", c.errors);
+            rec.string("why", c.why);
+            rec.endMatch();
+        }
+        rec.finish(ctx.out(spec::outputs::candidates));
+    }
+};
+
+} // namespace
+
+BM_OP(text_encoding_detect, DetectEncoding)

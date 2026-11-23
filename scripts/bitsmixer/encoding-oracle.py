@@ -776,6 +776,16 @@ def ops_vectors():
         for mode in ('replace', 'escape', 'error'):
             ecase('%s: characters it can\'t hold, %s' % (id_, mode), text.encode('utf-8'),
                   {'encoding': id_, 'unencodable': mode})
+    # Encoding: Detect (task 135): the samples detect-vectors.py makes, each read as the encoding
+    # it was made in
+    spec = importlib.util.spec_from_file_location(
+        'detect_vectors', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'detect-vectors.py'))
+    dv = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(dv)
+    for name, data, id_ in dv.samples():
+        want = decode_op(dict(d0, encoding=id_), {'in': data})
+        dec.append({'name': 'detect: %s' % name, 'params': {'encoding': 'detect'},
+                    'in': {'in': _value(data, files_d, '')}, 'out': {'out': _out(want)}})
     # A CJK file with a BOM: the BOM decides (WHATWG's decode)
     dcase('a UTF-8 BOM, set to Shift_JIS, use', bytes.fromhex('efbbbfe38182'), {'encoding': 'shift_jis'})
     dcase('ISO-2022-JP over 10 KB of Japanese, in jis0208 across every piece',

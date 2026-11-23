@@ -93,6 +93,7 @@ describe('BitsMixer ops', () => {
     const DECLARED: Record<string, string> = {
       'bytes.join.concat': 'a → out',
       'parse.record.query': 'in → out',
+      'text.encoding.fix-mojibake': 'in → out',
     };
     const NONE: Record<string, string> = {
       'generate.fill.counter': 'no input',
@@ -117,6 +118,7 @@ describe('BitsMixer ops', () => {
       'parse.path.text': 'record in, text out',
       'text.encoding.decode': 'bytes in, text out',
       'text.encoding.encode': 'text in, bytes out',
+      'text.encoding.detect': 'several ports, no passThrough',
       'text.lines.index': 'text in, bytes out',
       // The text ops (task 132): Find all's and Find bytes' three outputs; a text into a bool
       'text.regex.find': 'several ports, no passThrough',

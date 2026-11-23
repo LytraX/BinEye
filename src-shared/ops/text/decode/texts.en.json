@@ -1,6 +1,6 @@
 {
   "title": "Decode text",
-  "description": "Reads bytes as text in an encoding (UTF-8, UTF-16, Windows-1253, a DOS code page...). The text it gives is UTF-8 inside, as every text in BitsMixer is. Bytes that aren't valid in the encoding become U+FFFD, an error, or a visible \\xNN.",
+  "description": "Reads bytes as text in an encoding (UTF-8, UTF-16, Windows-1253, a DOS code page...). The text it gives is UTF-8 inside, as every text in BitsMixer is. Bytes that aren't valid in the encoding become U+FFFD, an error, or a visible \\xNN.. Detect picks the encoding from the bytes' first 64 KiB, as Detect encoding does, and the strip says which",
   "ports": {
     "in": { "label": "Bytes", "tooltip": "The bytes of the text" },
     "out": { "label": "Text", "tooltip": "The text read" }
@@ -8,7 +8,8 @@
   "params": {
     "encoding": {
       "label": "Encoding",
-      "tooltip": "The encoding the bytes are in"
+      "tooltip": "The encoding the bytes are in, or Detect: the best candidate from the first 64 KiB (Detect encoding's method), named on the strip, its candidates on its hover",
+      "values": { "detect": "Detect" }
     },
     "invalid": {
       "label": "Invalid bytes",

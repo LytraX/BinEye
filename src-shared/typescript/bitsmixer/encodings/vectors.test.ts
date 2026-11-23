@@ -8,9 +8,10 @@
  * encodings: Node's TextDecoder, on every byte.
  *
  * The CJK encodings (task 135): their oracle is whatwg_cjk.py, written from the standard. Node's
- * TextDecoder isn't a second one for them: it's ICU's converters, not WHATWG's decoders (Shift_JIS's
- * 0x80, Big5's two-code-point pointers, EUC-KR's UHC rows and gb18030's 2022 table differ); the
- * task's report compares it, and Chrome's, apart. Their generated cases ("gen": every byte pair,
+ * TextDecoder isn't a second one for them: it's ICU's converters, not WHATWG's decoders (over every
+ * byte pair: Shift_JIS's 0x80, EUC-KR's UHC rows, pairs EUC-JP and Big5 read that WHATWG refuses,
+ * and the error units after a bad trail differ; ISO-2022-JP, GBK and gb18030 agree); task 135's
+ * report compares it, and Chrome's, apart. Their generated cases ("gen": every byte pair,
  * every code point, ...) are made here from the same spec and checked by SHA-256.
  */
 import crypto from 'node:crypto';

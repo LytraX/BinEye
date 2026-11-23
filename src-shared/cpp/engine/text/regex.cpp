@@ -727,8 +727,9 @@ int hexDigit(char c) {
 
 // A byte as an escape RE2 reads in a class or out of one
 std::string escaped(uint32_t b) {
+    // b is a byte; the mask tells gcc so (-Wformat-truncation)
     char buf[8];
-    std::snprintf(buf, sizeof buf, "\\x%02X", static_cast<unsigned>(b));
+    std::snprintf(buf, sizeof buf, "\\x%02X", static_cast<unsigned>(b & 0xFF));
     return buf;
 }
 

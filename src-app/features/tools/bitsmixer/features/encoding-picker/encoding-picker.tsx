@@ -37,6 +37,11 @@ export interface EncodingPickerProps {
   /** Data attributes for the trigger and the panel (the Input's e2e hooks) */
   triggerAttrs?: Record<string, string | boolean>;
   panelAttrs?: Record<string, string | boolean>;
+  /**
+   * A parameter's own choices besides the encodings (task 135: Fix mojibake's Auto, Decode text's
+   * Detect), first, as chips
+   */
+  extras?: readonly { id: string; label: string }[];
 }
 
 function EncodingPickerComponent({
@@ -47,6 +52,7 @@ function EncodingPickerComponent({
   disabled = false,
   triggerAttrs,
   panelAttrs,
+  extras = [],
 }: EncodingPickerProps) {
   const { t } = useTranslation();
   const listId = useId();
@@ -57,7 +63,8 @@ function EncodingPickerComponent({
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(-1);
   // An id this build doesn't have (a newer document's) shows as itself, never as another one
-  const known = encodingOf(value);
+  const extra = extras.find(x => x.id === value) ?? null;
+  const known = extra ? null : encodingOf(value);
   const current = known ?? encodingOrDefault(value);
 
   const groupName = useCallback(
@@ -77,7 +84,8 @@ function EncodingPickerComponent({
   // reported, so whatever takes it can decode at once
   const pick = (id: EncodingId) => {
     close(true);
-    void loadEncoding(id).then(() => onPick(id));
+    if (extras.some(x => x.id === id)) onPick(id);
+    else void loadEncoding(id).then(() => onPick(id));
   };
 
   // Opening: the current encoding is the active row, in view
@@ -142,14 +150,18 @@ function EncodingPickerComponent({
     else setOpen(true);
   };
 
-  const shortName = known ? current.short : value.toUpperCase();
+  const shortName = extra ? extra.label : known ? current.short : value.toUpperCase();
   const triggerProps = {
     ref: triggerRef,
     'aria-label': label,
     'aria-haspopup': 'listbox' as const,
     'aria-expanded': open,
     'aria-controls': open ? listId : undefined,
-    title: known ? current.name : t('tools.bitsmixer.encoding.unknown', { id: value }),
+    title: extra
+      ? extra.label
+      : known
+        ? current.name
+        : t('tools.bitsmixer.encoding.unknown', { id: value }),
     onMouseDown: (e: React.MouseEvent) => e.stopPropagation(),
     onClick: toggle,
     ...triggerAttrs,
@@ -168,7 +180,7 @@ function EncodingPickerComponent({
       ) : (
         <button
           type="button"
-          className={cc([styles.field, !known && styles.fieldUnknown])}
+          className={cc([styles.field, !known && !extra && styles.fieldUnknown])}
           disabled={disabled}
           {...triggerProps}
         >
@@ -207,6 +219,22 @@ function EncodingPickerComponent({
             aria-activedescendant={active >= 0 ? `${listId}-${active}` : undefined}
             onChange={e => setQuery(e.target.value)}
           />
+          {!query && extras.length > 0 && (
+            <div className={styles.chips} role="group" aria-label={label}>
+              {extras.map(x => (
+                <button
+                  key={x.id}
+                  type="button"
+                  className={cc([styles.chip, x.id === value && styles.chipOn])}
+                  title={x.label}
+                  data-bm-encoding-extra={x.id}
+                  onClick={() => pick(x.id)}
+                >
+                  {x.label}
+                </button>
+              ))}
+            </div>
+          )}
           {!query && (
             <div
               className={styles.chips}

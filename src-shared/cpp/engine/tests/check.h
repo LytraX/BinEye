@@ -39,6 +39,12 @@ void runPatchTests(Tally& t, const std::string& spillRoot, const std::string& op
 // The text codecs (text_tests.cpp): src-shared/encodings/vectors.json, found from the ops folder;
 // its cases go to the report too
 void runTextTests(Tally& t, const std::string& opsDir, std::ofstream* report);
+// Detect encoding (task 135): its checks, and the corpus's table (--detect-report)
+void runDetectTests(Tally& t, const std::string& opsDir);
+void runDetectReport(const std::string& opsDir, const std::string& path);
+void printDetect(const std::string& file);
+// Task 135's speed numbers (--bench-text <out.json>), never in CI
+void runTextBench(const std::string& opsDir, const std::string& path);
 // The regex engine (regex_tests.cpp, task 132): the templates, I-Regexp, replacement templates
 void runRegexTests(Tally& t, const std::string& opsDir, std::ofstream* report);
 // JSONPath against its compliance suite (jsonpath_tests.cpp): src-shared/jsonpath/cts/cts.json,

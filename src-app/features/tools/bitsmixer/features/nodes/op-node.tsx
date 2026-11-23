@@ -38,6 +38,7 @@ import { useItemErrorHighlight } from '@/bitsmixer/features/lists/list-sources';
 import { useRecordFacts } from './record-facts';
 import { RecordChip } from './record-in-view';
 import { COMMENTS_PORT, CommentsStrip } from './comments-strip';
+import { DetectedNote } from './detected-note';
 import styles from './bm-node.module.scss';
 
 const LINE = themeColor('tools.bitsmixer.nodes.line');
@@ -602,6 +603,10 @@ function OpBody({
                 {...(p.id !== spec.outputs[0].id ? { port: p.id } : {})}
                 {...(pair && p.id !== pair.to
                   ? { idleText: t('tools.bitsmixer.bypass.noValue') }
+                  : {})}
+                // Decode text on Detect (task 135): the encoding it picked
+                {...(spec.id === 'text.encoding.decode' && node.params.encoding === 'detect'
+                  ? { note: <DetectedNote nodeId={node.id} /> }
                   : {})}
               />
             )

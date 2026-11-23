@@ -165,6 +165,7 @@ export const paramSchema = z.strictObject({
   type: z.enum(PARAM_TYPES),
   default: z.union([z.boolean(), z.number(), z.string(), bytesLiteralSchema]),
   control: z.enum(CONTROLS as [keyof typeof CONTROL_TYPES, ...(keyof typeof CONTROL_TYPES)[]]),
+  /** An enum's values; an encoding's choices besides the table's ids (task 135: auto, detect) */
   values: z.array(z.string().regex(ID)).min(1).optional(),
   min: z.number().optional(),
   max: z.number().optional(),
@@ -404,8 +405,11 @@ export function checkOpSpecRules(spec: OpSpec): string[] {
       else if (typeof p.default !== 'string' || !p.values.includes(p.default)) {
         say(`param "${p.id}": the default must be one of the values`);
       }
+    } else if (p.type === 'encoding') {
+      // An encoding's values are choices besides the table's ids (task 135: Auto, Detect); the
+      // engine checks a default against both
     } else if (p.values) {
-      say(`param "${p.id}": only an enum has values`);
+      say(`param "${p.id}": only an enum or an encoding has values`);
     }
     if (p.type === 'bool' && typeof p.default !== 'boolean') {
       say(`param "${p.id}": the default must be a boolean`);

@@ -19,12 +19,16 @@
 //   error units in random pieces as whole (ISO-2022-JP's state across them); every unit is 1 to 4
 //   bytes, in order, inside the input; Decode text's output is valid UTF-8 and, in replace, the
 //   codec's text; and encoding is stable after one round: encode(decode(encode(t))) = encode(t).
+// - Fix mojibake (task 135) on random text and on that text's UTF-8 read as a page of Auto's list:
+//   its output is valid UTF-8; "nothing to fix" gives the input back; a fix never leaves the text
+//   more garbled by its own measure (text/mojibake.h's badness).
 #include "core/list.h"
 #include "core/op_spec.h"
 #include "core/run.h"
 #include "core/store.h"
 #include "text/codec.h"
 #include "text/encodings.h"
+#include "text/mojibake.h"
 #include "text/unicode.h"
 
 #include <cstdio>
@@ -220,11 +224,35 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
     if (size < 3) return 0;
     Reader r{data, size};
     uint8_t which = r.byte(), a = r.byte(), b = r.byte();
-    if (which % 6 == 5) {
+    if (which % 7 == 5) {
         cjk(data + 3, size - 3, a, b);
         return 0;
     }
     std::string in = makeText(r, 4096);
+    if (which % 7 == 6) {
+        // Fix mojibake on the text, or on its UTF-8 read as one of Auto's pages (made mojibake)
+        std::string text = in;
+        const auto& pages = bm::text::mojibake::autoWrong();
+        if ((a & 1) && !pages.empty()) {
+            const bm::text::Encoding& w = *pages[b % pages.size()];
+            Decoded d = decodeIn(w, Bytes(in.begin(), in.end()), {});
+            text.clear();
+            for (uint32_t cp : d.cps) unicode::append(text, cp == 0xFFFFFFFF ? 0xFFFD : cp);
+        }
+        RawParams p;
+        const bm::OpSpec* op = findOp("text.encoding.fix-mojibake");
+        RunInputs ri;
+        ri["in"] = ropeFromBytesCut(store(), reinterpret_cast<const uint8_t*>(text.data()),
+                                    text.size(), {});
+        RunResult res = runOp(store(), *op, p, ri);
+        std::string fixed = readAll(res.outputs.at(0)), what = readAll(res.outputs.at(1));
+        if (!valid(fixed)) fail("Fix mojibake's output isn't UTF-8");
+        if (what == "nothing to fix" && fixed != text) fail("nothing to fix, yet the text changed");
+        if (bm::text::mojibake::badness(unicode::codePoints(fixed)) >
+            bm::text::mojibake::badness(unicode::codePoints(text)))
+            fail("Fix mojibake left the text more garbled");
+        return 0;
+    }
     std::string out;
     switch (which % 5) {
     case 0: {

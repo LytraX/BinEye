@@ -5,16 +5,16 @@
 //
 // Streaming: the codec keeps a character split between pieces (up to 3 bytes); the BOM check
 // holds the first 4 bytes until it can decide.
-// - invalid: replace writes U+FFFD per error unit (WHATWG's), error stops at the first unit with
-//   its offset, escape writes each of the unit's bytes as \xNN (lower case, as Python's
-//   backslashreplace).
-// - bom: use (WHATWG's decode: a UTF-8 or UTF-16 BOM, or a UTF-32 one when the encoding set is
-//   UTF-32, picks the encoding and is dropped), keep (decoded as U+FEFF), ignore (the set
-//   encoding's own BOM is dropped; it never changes the encoding).
+// - Encoding: Detect (task 135) holds the first 64 KiB (or the whole input, when it's shorter),
+//   picks the best of Detect encoding's candidates (text/detect.h) and decodes with it, BOM and
+//   all as for a set encoding. The page shows which on the strip from a Detect encoding of its own
+//   on the same input: the same bytes, the same pick.
 #include "bm_ops_gen.h"
 #include "core/op.h"
 #include "text/codec.h"
+#include "text/detect.h"
 
+#include <algorithm>
 #include <cstring>
 #include <optional>
 #include <string>
@@ -54,20 +54,63 @@ class DecodeText : public StreamingOp {
 public:
     void begin(OpContext& ctx) override {
         p_ = spec::readParams(ctx.params);
-        set_ = text::findEncoding(p_.encoding); // the engine checked the id
+        detect_ = p_.encoding == "detect";
+        // The engine checked the id; Detect's comes from the bytes
+        set_ = detect_ ? nullptr : text::findEncoding(p_.encoding);
         decoder_.reset();
         head_.clear();
-        decided_ = p_.bom == spec::Bom::keep;
+        sample_.clear();
+        decided_ = !detect_ && p_.bom == spec::Bom::keep;
         used_ = set_;
         if (decided_) decoder_.emplace(*set_);
         skipped_ = 0;
     }
 
     void push(OpContext& ctx, ByteSpan piece) override {
+        if (detect_ && !set_) {
+            // The sample first: decided once it's 64 KiB, or at the end
+            size_t take = std::min(piece.size, text::detect::kWindow - sample_.size());
+            sample_.insert(sample_.end(), piece.data, piece.data + take);
+            if (sample_.size() < text::detect::kWindow) return;
+            pick(true);
+            std::vector<uint8_t> held;
+            held.swap(sample_);
+            feed(ctx, held.data(), held.size());
+            feed(ctx, piece.data + take, piece.size - take);
+            return;
+        }
+        feed(ctx, piece.data, piece.size);
+    }
+
+    void end(OpContext& ctx) override {
+        if (detect_ && !set_) {
+            pick(false);
+            std::vector<uint8_t> held;
+            held.swap(sample_);
+            feed(ctx, held.data(), held.size());
+        }
         SinkWriter w(ctx.out(spec::outputs::out));
         Sink sink{this, &w};
-        const uint8_t* p = piece.data;
-        size_t n = piece.size;
+        if (!decided_) decide(sink);
+        decoder_->end(sink);
+        w.flush();
+    }
+
+private:
+    // Detect: the best candidate of the sample becomes the set encoding
+    void pick(bool truncated) {
+        text::detect::Result r = text::detect::detect(sample_.data(), sample_.size(), truncated);
+        set_ = r.candidates.empty() ? text::findEncoding("utf-8") : r.candidates[0].encoding;
+        used_ = set_;
+        decided_ = p_.bom == spec::Bom::keep;
+        if (decided_) decoder_.emplace(*set_);
+    }
+
+    void feed(OpContext& ctx, const uint8_t* data, size_t size) {
+        SinkWriter w(ctx.out(spec::outputs::out));
+        Sink sink{this, &w};
+        const uint8_t* p = data;
+        size_t n = size;
         if (!decided_) {
             // Hold up to 4 bytes: the longest BOM
             while (n && head_.size() < 4) {
@@ -81,15 +124,6 @@ public:
         w.flush();
     }
 
-    void end(OpContext& ctx) override {
-        SinkWriter w(ctx.out(spec::outputs::out));
-        Sink sink{this, &w};
-        if (!decided_) decide(sink);
-        decoder_->end(sink);
-        w.flush();
-    }
-
-private:
     struct Sink {
         DecodeText* op;
         SinkWriter* w;
@@ -155,6 +189,8 @@ private:
     const text::Encoding* used_ = nullptr;
     std::optional<text::Decoder> decoder_;
     std::vector<uint8_t> head_;
+    std::vector<uint8_t> sample_; // Detect's first 64 KiB, held until it picks
+    bool detect_ = false;
     bool decided_ = false;
     uint64_t skipped_ = 0;
 };

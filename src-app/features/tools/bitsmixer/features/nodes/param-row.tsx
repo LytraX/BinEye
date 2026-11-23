@@ -306,6 +306,11 @@ const ParamRowComponent = forwardRef<HTMLSpanElement, ParamRowProps>(function Pa
           label={label}
           disabled={off}
           onPick={setParam}
+          // Its own choices besides the encodings (task 135: Auto, Detect)
+          extras={(param.values ?? []).map(v => ({
+            id: v,
+            label: valueTexts(opId, param, v).full,
+          }))}
         />
       );
       break;

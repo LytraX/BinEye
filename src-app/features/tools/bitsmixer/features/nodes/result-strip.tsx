@@ -41,6 +41,8 @@ interface ResultStripProps {
   summary?: React.ReactNode;
   /** The output's type, for a node that isn't an op (task 133: the Number and List inputs) */
   type?: string;
+  /** A note after the size (task 135: Decode text's detected encoding) */
+  note?: React.ReactNode;
 }
 
 /**
@@ -55,7 +57,7 @@ function textLine(head: Uint8Array, size: number | null, facts: RecordFacts | nu
 }
 
 const ResultStripComponent = forwardRef<HTMLDivElement, ResultStripProps>(function ResultStrip(
-  { nodeId, opId, port, idleText, summary, type },
+  { nodeId, opId, port, idleText, summary, type, note },
   ref
 ) {
   const { t } = useTranslation();
@@ -180,6 +182,7 @@ const ResultStripComponent = forwardRef<HTMLDivElement, ResultStripProps>(functi
             {t('tools.bitsmixer.record.declared', { name: facts.declared })}
           </span>
         )}
+        {note}
         {facts &&
           facts.htmlErrors !== undefined &&
           facts.htmlErrors > 0 &&

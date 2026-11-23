@@ -1,0 +1,17 @@
+{
+  "title": "Detect encoding",
+  "description": "Which encoding bytes are in, from their first 64 KiB, with each candidate's reason. A byte order mark decides, then valid UTF-8, then the zero bytes of UTF-16 and UTF-32; otherwise every encoding that reads the bytes without an error is scored by what its text looks like: letters of one script, common Han and Hangul, against controls, unassigned characters and odd symbols. No trained model, no language guessed. Short texts and pages that read the same bytes alike can't be told apart: the candidates say when it's a tie or a weak best.",
+  "ports": {
+    "in": { "label": "Bytes", "tooltip": "The bytes of a text: only the first 64 KiB are read" },
+    "encoding": {
+      "label": "Encoding",
+      "tooltip": "The best candidate's id (utf-8, shift_jis, windows-1251...): what Decode text takes"
+    },
+    "candidates": {
+      "label": "Candidates",
+      "tooltip": "Every candidate, best first: its encoding, its score (0 to 100), its errors and why, in words"
+    }
+  },
+  "params": {},
+  "errors": {}
+}

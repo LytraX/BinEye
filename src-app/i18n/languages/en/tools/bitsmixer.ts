@@ -287,6 +287,13 @@ export default {
       loading: 'Reading…',
       resize: 'Drag to resize',
     },
+    // Decode text on Detect (task 135)
+    detect: {
+      detected: 'detected: {{encoding}}',
+      title: 'Detected from the first 64 KiB, best first',
+      fix: 'Click to set the encoding to {{encoding}}: it stops detecting',
+      hint: 'A click sets that encoding; Detect encoding gives these as a record',
+    },
     // A regex op's pattern (task 132): the field, its templates' menu
     regex: {
       templates: {

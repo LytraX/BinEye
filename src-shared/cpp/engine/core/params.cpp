@@ -2,6 +2,7 @@
 
 #include "text/encodings.h"
 
+#include <algorithm>
 #include <cmath>
 #include <sstream>
 #include <stdexcept>
@@ -249,7 +250,9 @@ static ParamValue checkOne(const ParamSpec& p, const RawParam& r) {
         // One of the table's (text/encodings.h): an id this build doesn't have (a newer
         // document's) is refused in words, never read as another encoding
         if (r.kind != RawParam::Kind::String) throw typeError();
-        if (!text::findEncoding(r.s)) {
+        // Or one of its own choices besides the table's (task 135: Auto, Detect)
+        if (!text::findEncoding(r.s) &&
+            std::find(p.values.begin(), p.values.end(), r.s) == p.values.end()) {
             throw InputError(engine_errors::paramValue, {{"name", p.id}, {"value", r.s}});
         }
         v.s = r.s;

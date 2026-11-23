@@ -1,0 +1,32 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "text.encoding.detect",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "text",
+  "aliases": [
+    "detect encoding",
+    "guess encoding",
+    "charset",
+    "chardet",
+    "code page",
+    "which encoding",
+    "sniff",
+    "bom"
+  ],
+  "since": "4.3.0",
+  "inputs": [{ "id": "in", "type": "bytes" }],
+  "outputs": [
+    { "id": "encoding", "type": "text" },
+    { "id": "candidates", "type": "record" }
+  ],
+  "params": [],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": { "unknown": true },
+  "limits": { "maxInput": null },
+  "engines": { "native": true, "wasm": true },
+  "failsOnInput": false,
+  "purity": "pure",
+  "notes": []
+}

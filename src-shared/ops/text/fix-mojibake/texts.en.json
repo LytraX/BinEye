@@ -1,0 +1,27 @@
+{
+  "title": "Fix mojibake",
+  "description": "Reads back text that was bytes in one encoding (UTF-8, mostly) read with another: Café as CafÃ©, “ as â€œ. The text is encoded with the wrong encoding and decoded with the right one, and the step is taken only when that has no errors and the text comes out less garbled; again while it improves (double mojibake), at most 4 times. Text that isn't garbled is left as it is. The whole text is one unit: for lines garbled in different ways, Split it by lines, fix each, and Join them.",
+  "ports": {
+    "in": { "label": "Text", "tooltip": "The garbled text, or a list of texts" },
+    "out": {
+      "label": "Text",
+      "tooltip": "The text read back, or as it was when there was nothing to fix"
+    },
+    "what": {
+      "label": "What was fixed",
+      "tooltip": "In words: “UTF-8 read as Windows-1252, twice”, or “nothing to fix”"
+    }
+  },
+  "params": {
+    "wrong": {
+      "label": "Wrong encoding",
+      "tooltip": "The encoding the text was read with by mistake. Auto tries Windows-1252, ISO-8859-1, the other Windows pages, the DOS pages, Shift_JIS, GBK and Big5, and takes the step that helps most",
+      "values": { "auto": "Auto" }
+    },
+    "right": {
+      "label": "Right encoding",
+      "tooltip": "The encoding the bytes really were in: UTF-8 for nearly all mojibake"
+    }
+  },
+  "errors": {}
+}

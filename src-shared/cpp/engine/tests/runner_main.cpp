@@ -488,7 +488,7 @@ int main(int argc, char** argv) {
     _CrtSetReportFile(_CRT_ERROR, _CRTDBG_FILE_STDERR);
 #endif
     std::setvbuf(stdout, nullptr, _IONBF, 0);
-    std::string opsDir, only, report, spillRoot;
+    std::string opsDir, only, report, spillRoot, detectReport, detectFile, benchText;
     bool core = false, vectors = false, graphs = false, container = false, htmlOnly = false,
          convertOnly = false, liftOnly = false, textOnly = false;
     int concurrency = 0;
@@ -513,6 +513,12 @@ int main(int argc, char** argv) {
             graphs = true;
         else if (a == "--text")
             textOnly = true;
+        else if (a == "--detect-report" && i + 1 < argc)
+            detectReport = argv[++i];
+        else if (a == "--detect" && i + 1 < argc)
+            detectFile = argv[++i];
+        else if (a == "--bench-text" && i + 1 < argc)
+            benchText = argv[++i];
         else if (a == "--html")
             htmlOnly = true;
         else if (a == "--convert")
@@ -545,12 +551,27 @@ int main(int argc, char** argv) {
         std::printf("%d passed, %d failed\n", lt.passed, lt.failed);
         return lt.failed ? 1 : 0;
     }
+    if (!benchText.empty()) {
+        runTextBench(opsDir, benchText);
+        return 0;
+    }
+    if (!detectFile.empty()) {
+        // One file's candidates, for working on the detector (task 135)
+        printDetect(detectFile);
+        return 0;
+    }
+    if (!detectReport.empty()) {
+        // Detect encoding's accuracy over the corpus (task 135), for the report
+        runDetectReport(opsDir, detectReport);
+        return 0;
+    }
     if (textOnly) {
         // The text codecs alone (task 135), for working on the encodings
         Tally tt;
         std::ofstream tout;
         if (!report.empty()) tout.open(report, std::ios::binary);
         runTextTests(tt, opsDir, &tout);
+        runDetectTests(tt, opsDir);
         std::printf("%d passed, %d failed\n", tt.passed, tt.failed);
         return tt.failed ? 1 : 0;
     }
@@ -581,6 +602,7 @@ int main(int argc, char** argv) {
         if (vectors) {
             std::printf("text codecs\n");
             runTextTests(t, opsDir, &out);
+            runDetectTests(t, opsDir);
             std::printf("regex\n");
             runRegexTests(t, opsDir, &out);
             std::printf("jsonpath\n");

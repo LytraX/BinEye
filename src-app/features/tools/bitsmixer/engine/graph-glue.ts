@@ -283,6 +283,33 @@ export function projectGraph(
     };
     wires.push({ from, to: `${id}.in` });
   }
+  // Decode text on Detect (task 135): a hidden Detect encoding on the same input, which the strip
+  // names (the same bytes, the same pick), and its candidates as JSON for the strip's hover. Not on
+  // a list: Detect encoding gives a record, which the run per item refuses
+  for (const n of sheet.nodes) {
+    if (n.kind !== 'op' || n.op !== DECODE_OP || n.params.encoding !== 'detect') continue;
+    const e = sheet.edges.find(x => x.to.node === n.id && x.to.port === 'in');
+    const from = e ? endOf(e.from) : null;
+    if (!e || !from || isList(outputTypeOf(sheet, e.from))) continue;
+    const det = detectId(n.id);
+    const detSpec = specOf(DETECT_OP);
+    nodes[det] = {
+      type: 'op',
+      op: DETECT_OP,
+      ...(detSpec ? { opVersion: detSpec.version } : {}),
+      params: {},
+    };
+    wires.push({ from, to: `${det}.in` });
+    const json = detectJsonId(n.id);
+    const fmtSpec = specOf(FORMAT_JSON_OP);
+    nodes[json] = {
+      type: 'op',
+      op: FORMAT_JSON_OP,
+      ...(fmtSpec ? { opVersion: fmtSpec.version } : {}),
+      params: { style: 'minified' },
+    };
+    wires.push({ from: `${det}.candidates`, to: `${json}.in` });
+  }
   // A text monitor's line index (UI.md, "The text monitor's line index"): a hidden op reading the
   // value wired into the monitor
   for (const n of sheet.nodes) {
@@ -375,6 +402,18 @@ export function engineEndOf(
   // The Check monitor's outputs are its summary's (task 134)
   if (n?.kind === 'monitor.check') return checkOutputEnd(n.id, from.port);
   return from;
+}
+
+const DECODE_OP = 'text.encoding.decode';
+const DETECT_OP = 'text.encoding.detect';
+const FORMAT_JSON_OP = 'parse.json.format';
+
+/** Decode text on Detect (task 135): its hidden Detect encoding, and that one's candidates as JSON */
+export function detectId(decode: string): string {
+  return `${decode}~detect`;
+}
+export function detectJsonId(decode: string): string {
+  return `${decode}~detectJson`;
 }
 
 /** The engine's id of a text monitor's line index (a sheet's ids never have a `~`) */

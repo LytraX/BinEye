@@ -86,6 +86,8 @@ describe('the Query node (task 121)', () => {
       'parse.toml.parse',
       'parse.xml.parse',
       'parse.yaml.parse',
+      // Detect encoding's Candidates (task 135): its objects' ranges are the bytes it read
+      'text.encoding.detect',
       'text.regex.find',
     ]);
     // A decoder's bytes, a record's reader: the walk stops at them
