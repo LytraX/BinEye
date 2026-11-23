@@ -18,14 +18,12 @@ import cc from 'classcat';
 import { Popper } from '@mui/base/Popper';
 import { EdgeFrame } from '@ui/controls/edge-frame/edge-frame';
 import { HoverHint } from '@ui/controls/hint-tooltip';
-import {
-  REGEX_FLAGS,
-  REGEX_TEMPLATES,
-  type RegexTemplate,
-} from '@shared/bitsmixer/regex-templates';
+import { REGEX_FLAGS, templatesFor, type RegexTemplate } from '@shared/bitsmixer/regex-templates';
 import { errorText, specOf } from '@/bitsmixer/engine/ops';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { outputTypeOf } from '@/bitsmixer/stores/ports';
+import { itemOf } from '@shared/bitsmixer/list-types';
 import styles from './regex-field.module.scss';
 
 /** How long after the last key the text becomes the parameter */
@@ -47,6 +45,7 @@ const POINTED = new Set([
   'repeatOp',
   'badPerlOp',
   'badNamedCapture',
+  'byteChar',
 ]);
 
 /** The pattern's error, when the node has one about it: its message and its character (0-based) */
@@ -103,6 +102,14 @@ export function RegexField({
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const escaping = useRef(false);
   const error = usePatternError(bind?.errorNode ?? nodeId, opId, param);
+  // The node runs on bytes (task 135): each byte a character, the text-only templates left out
+  const bytesIn = useSheetStore(s => {
+    if (bind) return false;
+    const e = s.edges.find(x => x.to.node === nodeId && x.to.port === 'in');
+    if (!e) return false;
+    const type = outputTypeOf(s, e.from);
+    return (itemOf(type) ?? type) === 'bytes';
+  });
 
   // The parameter changed elsewhere (a template, undo, another view): the field follows it
   useEffect(() => {
@@ -222,7 +229,7 @@ export function RegexField({
             onKeyUp={syncScroll}
           />
         </div>
-        <RegexTemplates onPick={pick} />
+        <RegexTemplates onPick={pick} bytes={bytesIn} />
       </EdgeFrame>
       {error && text === value && (
         <div className={styles.status} data-bm-regex-status>
@@ -239,13 +246,20 @@ function storedParam(nodeId: string, param: string): unknown {
 }
 
 /** The templates' menu: a quiet button at the field's end, a popover above the canvas */
-function RegexTemplates({ onPick }: { onPick: (tp: RegexTemplate) => void }) {
+function RegexTemplates({
+  onPick,
+  bytes,
+}: {
+  onPick: (tp: RegexTemplate) => void;
+  bytes: boolean;
+}) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
-  const all = REGEX_TEMPLATES;
+  // On bytes, not the text-only ones (task 135)
+  const all = templatesFor(bytes);
 
   useEffect(() => {
     if (!open) return;

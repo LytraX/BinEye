@@ -1,7 +1,7 @@
 {
   "$schema": "../../op.schema.json",
   "id": "text.regex.replace",
-  "version": 1,
+  "version": 2,
   "paramsVersion": 1,
   "category": "text",
   "aliases": [
@@ -17,8 +17,8 @@
     "replaceAll"
   ],
   "since": "4.3.0",
-  "inputs": [{ "id": "in", "type": "text" }],
-  "outputs": [{ "id": "out", "type": "text" }],
+  "inputs": [{ "id": "in", "type": "bytes" }],
+  "outputs": [{ "id": "out", "type": "bytes", "typeOf": "in" }],
   "params": [
     { "id": "pattern", "type": "regex", "default": "", "control": "regex" },
     { "id": "with", "type": "text", "default": "", "control": "text" },

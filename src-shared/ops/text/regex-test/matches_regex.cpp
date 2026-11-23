@@ -1,6 +1,7 @@
 // Matches regex (task 132; ENGINE.md, "Regex (RE2)"): whether a pattern matches anywhere in a text,
 // as a bool. On a list of texts, a list of bools (for Filter, later). ^ and $ make it the whole
-// text (or a whole line, with Multi-line).
+// text (or a whole line, with Multi-line). On bytes (task 135), each byte a character (RE2's
+// Latin-1 mode, regex.h).
 #include "bm_ops_gen.h"
 #include "core/op.h"
 #include "text/regex.h"
@@ -22,8 +23,9 @@ public:
         auto p = spec::readParams(ctx.params);
         std::unique_ptr<regex::Regex> re;
         try {
-            re = std::make_unique<regex::Regex>(p.pattern,
-                                                regex::Flags{p.ignoreCase, p.multiLine, p.dotAll});
+            bool bytes = ctx.inputType(spec::inputs::in) == ValueType::Bytes;
+            re = std::make_unique<regex::Regex>(
+                p.pattern, regex::Flags{p.ignoreCase, p.multiLine, p.dotAll, bytes});
         } catch (const regex::RegexError& e) {
             throwRegex(e);
         }

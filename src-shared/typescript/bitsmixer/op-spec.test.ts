@@ -120,7 +120,7 @@ describe('BitsMixer ops', () => {
       'text.lines.index': 'text in, bytes out',
       // The text ops (task 132): Find all's and Find bytes' three outputs; a text into a bool
       'text.regex.find': 'several ports, no passThrough',
-      'text.regex.test': 'text in, bool out',
+      'text.regex.test': 'bytes in, bool out',
       // Task 133: Contains text, a text into a bool
       'text.test.contains': 'text in, bool out',
       // Task 133: the number bridges, the list ops on numbers and bools, the Math ops with two

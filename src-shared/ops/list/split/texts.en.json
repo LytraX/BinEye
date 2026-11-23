@@ -35,7 +35,7 @@
     },
     "pattern": {
       "label": "Pattern",
-      "tooltip": "A regular expression in RE2's syntax: the text is split at each match, which is part of no item. A pattern that can match nothing splits between characters. The menu has templates"
+      "tooltip": "A regular expression in RE2's syntax: the text is split at each match, which is part of no item. A pattern that can match nothing splits between characters. The menu has templates. On bytes, each byte is a character (RE2's Latin-1 mode): \\xNN matches the byte NN, a character up to U+00FF is that byte, . is any byte but \\n, and Ignore case, \\d, \\w, \\s and \\b are ASCII only"
     },
     "ignoreCase": {
       "label": "Ignore case",
@@ -69,7 +69,7 @@
     "badUtf8": "The pattern isn't valid UTF-8",
     "badNamedCapture": "The group name in {{fragment}} at character {{at}} isn't valid, or another group has it",
     "patternTooLarge": "The pattern is too large for RE2's memory limit (8 MiB a pattern): a large repeat count on a group makes a large program. Make it smaller",
-    "regexInternal": "RE2 couldn't compile the pattern ({{fragment}})",
-    "patternNotText": "A pattern splits a text, and these are bytes: decode them first (Decode text), or split at a separator"
+    "byteChar": "{{fragment}} at character {{at}} isn't a byte: on bytes, a pattern's characters are bytes (U+0000 to U+00FF). Write a byte as \\xNN, or decode the bytes first and match the text",
+    "regexInternal": "RE2 couldn't compile the pattern ({{fragment}})"
   }
 }

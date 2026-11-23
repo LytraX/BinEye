@@ -4,7 +4,7 @@
   "ports": {
     "in": {
       "label": "Text",
-      "tooltip": "The text to search (UTF-8). Bytes: decode them first (Decode text)"
+      "tooltip": "The text to search, or bytes (each byte a character), or a list of either"
     },
     "out": {
       "label": "Matches",
@@ -14,7 +14,7 @@
   "params": {
     "pattern": {
       "label": "Pattern",
-      "tooltip": "A regular expression in RE2's syntax (much as in JavaScript or Python, without backreferences or lookaround: RE2 keeps matching linear in time). The menu fills in a template for common data: comments, URLs, emails, addresses, UUIDs and more, which you can edit. Characters are Unicode code points; \\d, \\w, \\s and \\b are ASCII, \\pL and the classes after \\p (\\pL, or a script by its name) are Unicode"
+      "tooltip": "A regular expression in RE2's syntax (much as in JavaScript or Python, without backreferences or lookaround: RE2 keeps matching linear in time). The menu fills in a template for common data: comments, URLs, emails, addresses, UUIDs and more, which you can edit. Characters are Unicode code points; \\d, \\w, \\s and \\b are ASCII, \\pL and the classes after \\p (\\pL, or a script by its name) are Unicode. On bytes, each byte is a character (RE2's Latin-1 mode): \\xNN matches the byte NN, a character up to U+00FF is that byte, . is any byte but \\n, and Ignore case, \\d, \\w, \\s and \\b are ASCII only"
     },
     "ignoreCase": {
       "label": "Ignore case",
@@ -47,6 +47,7 @@
     "badUtf8": "The pattern isn't valid UTF-8",
     "badNamedCapture": "The group name in {{fragment}} at character {{at}} isn't valid, or another group has it",
     "patternTooLarge": "The pattern is too large for RE2's memory limit (8 MiB a pattern): a large repeat count on a group makes a large program. Make it smaller",
+    "byteChar": "{{fragment}} at character {{at}} isn't a byte: on bytes, a pattern's characters are bytes (U+0000 to U+00FF). Write a byte as \\xNN, or decode the bytes first and match the text",
     "regexInternal": "RE2 couldn't compile the pattern ({{fragment}})"
   }
 }

@@ -92,9 +92,12 @@ public:
     // `store` and `outputTypes` (task 131): an op that writes a list keeps its index in a sink of
     // its own (listSink), and learns its outputs' types from the graph (Split's list of texts or of
     // bytes follows its input); without them, a list op can't run and the types are the spec's
+    // `inputTypes` (task 135): each input's type in this run, for an op that reads text and bytes
+    // differently (the regex ops); without them, the ports' own types
     OpContext(const OpSpec& spec, const ParamSet& params, std::vector<Value>& inputs,
               std::vector<ChunkSink>& outputs, Progress& progress, const CancelToken& cancel,
-              const Limits& limits, Store* store = nullptr, std::vector<VType> outputTypes = {})
+              const Limits& limits, Store* store = nullptr, std::vector<VType> outputTypes = {},
+              std::vector<ValueType> inputTypes = {})
         : spec(spec),
           params(params),
           progress(progress),
@@ -103,7 +106,8 @@ public:
           inputs_(inputs),
           outputs_(outputs),
           store_(store),
-          outputTypes_(std::move(outputTypes)) {}
+          outputTypes_(std::move(outputTypes)),
+          inputTypes_(std::move(inputTypes)) {}
 
     const OpSpec& spec;
     const ParamSet& params; // checked against the spec; the op reads its typed struct from it
@@ -135,12 +139,15 @@ public:
     }
     // An output's type in this run: a list's item type follows the graph (task 131)
     VType outputType(size_t index) const;
+    // An input's type in this run (task 135): text or bytes into a port that takes both
+    ValueType inputType(size_t index) const;
 
 private:
     std::vector<Value>& inputs_;
     std::vector<ChunkSink>& outputs_;
     Store* store_;
     std::vector<VType> outputTypes_;
+    std::vector<ValueType> inputTypes_;
     std::vector<OutputFailure> outputFailures_;
 };
 

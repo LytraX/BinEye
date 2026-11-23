@@ -35,6 +35,11 @@ VType OpContext::outputType(size_t index) const {
     return declaredOutputType(spec, index, {}, {});
 }
 
+ValueType OpContext::inputType(size_t index) const {
+    if (index < inputTypes_.size()) return inputTypes_[index];
+    return spec.inputs.at(index).type;
+}
+
 VType declaredOutputType(const OpSpec& s, size_t o, const std::map<std::string, VType>& inputs,
                          const RawParams& params) {
     const PortSpec& port = s.outputs.at(o);
@@ -262,9 +267,14 @@ RunResult runOp(Store& store, const OpSpec& spec, const RawParams& params, const
     std::vector<VType> types;
     for (size_t o = 0; o < spec.outputs.size(); ++o)
         types.push_back(declaredOutputType(spec, o, options.inputTypes, params));
+    std::vector<ValueType> inTypes;
+    for (const PortSpec& p : spec.inputs) {
+        auto it = options.inputTypes.find(p.id);
+        inTypes.push_back(it != options.inputTypes.end() ? it->second.base : p.type);
+    }
     OpContext ctx(spec, pr.params, pr.inputs, sinks,
                   options.progress ? *options.progress : progress,
-                  options.cancel ? *options.cancel : never, pr.limits, &store, types);
+                  options.cancel ? *options.cancel : never, pr.limits, &store, types, inTypes);
     std::unique_ptr<Op> op = spec.make();
     if (spec.shape == Shape::Whole) {
         auto* whole = dynamic_cast<WholeOp*>(op.get());

@@ -102,6 +102,7 @@ struct Stage {
     // Its outputs' types in this graph (task 131): a list's item type follows the graph; for a
     // node run per item, one item's run's
     std::vector<VType> outTypes;
+    std::vector<ValueType> inTypes; // each input's type in one run (task 135)
 };
 
 // A repeating node's passes (task 123): its job runs one pass after another, each a job of its
@@ -754,6 +755,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         st->runKey = *runKey(id);
         st->mainIndex = mainInput(*n.spec);
         st->outTypes = stageTypes(n);
+        st->inTypes = graph.typing(n).inputs;
         for (size_t p = 0; p < n.spec->outputs.size(); ++p) {
             auto r = std::make_shared<Run>();
             r->serial = nextRun++;
@@ -1039,6 +1041,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         st->mainIndex = rr.from;
         st->alsoCount = head.runKey;
         st->outTypes = stageTypes(n);
+        st->inTypes = graph.typing(n).inputs;
         std::vector<RunPtr> outs;
         for (size_t p = 0; p < n.spec->outputs.size(); ++p) {
             auto r = std::make_shared<Run>();
@@ -1911,9 +1914,9 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         }
         st.sinks = makeSinks(store, *st.spec, st.pr->limits);
         st.op = st.spec->make();
-        st.ctx =
-            std::make_unique<OpContext>(*st.spec, st.pr->params, st.pr->inputs, st.sinks,
-                                        st.progress, token, st.pr->limits, &store, st.outTypes);
+        st.ctx = std::make_unique<OpContext>(*st.spec, st.pr->params, st.pr->inputs, st.sinks,
+                                             st.progress, token, st.pr->limits, &store, st.outTypes,
+                                             st.inTypes);
         st.begun = true;
     }
 
@@ -2185,7 +2188,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             }
             lj.ctx = std::make_unique<OpContext>(*st.spec, lj.pr->params, lj.pr->inputs, lj.sinks,
                                                  lj.progress, j.cancel, lj.pr->limits, &store,
-                                                 st.outTypes);
+                                                 st.outTypes, st.inTypes);
             lj.op = st.spec->make();
             lj.fed = 0;
             lj.inItem = true;
@@ -2776,7 +2779,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             std::vector<ChunkSink> sinks = makeSinks(store, *st.spec, pr.limits);
             Progress progress;
             OpContext ctx(*st.spec, pr.params, pr.inputs, sinks, progress, j.cancel, pr.limits,
-                          &store, st.outTypes);
+                          &store, st.outTypes, st.inTypes);
             std::unique_ptr<Op> op = st.spec->make();
             {
                 std::lock_guard<std::mutex> l(mu);

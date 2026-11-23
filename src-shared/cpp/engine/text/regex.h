@@ -10,6 +10,12 @@
 //   get their own names (RE2 calls them a bad escape or bad syntax).
 // - The limits: RE2's memory per pattern (its default 8 MiB: the program and its DFA's cache); a
 //   pattern whose program is past it is refused (patternTooLarge).
+// - Bytes (task 135): RE2's Latin-1 mode, each byte one character. The pattern's characters are
+//   bytes: U+0000 to U+00FF is that byte (\xNN, or the character), anything past it is refused
+//   (byteChar). . is any byte but \n (any with Dot matches newline); \d, \w, \s and \b are
+//   ASCII, as always. Ignore case is ASCII only, as Python's re on bytes: the pattern's ASCII
+//   letters are given both cases here, and RE2's own folding (which would fold Latin-1's letters
+//   too) stays off. After an empty match the next search starts one byte on.
 // - Matches go left to right, never overlapping. After an empty match the next search starts one
 //   character later, and an empty match right after a non-empty one counts, as JavaScript's and
 //   Python's do (x* in "abxd": "", "", "x", "", "").
@@ -31,12 +37,14 @@ struct Flags {
     bool ignoreCase = false;
     bool multiLine = false;
     bool dotAll = false;
+    bool bytes = false; // the text is bytes: RE2's Latin-1 mode (task 135)
 };
 
 struct RegexError {
     // patternEmpty, backreference, lookaround, badEscape, badCharClass, badCharRange,
     // missingBracket, missingParen, unexpectedParen, trailingBackslash, repeatArgument,
-    // repeatSize, repeatOp, badPerlOp, badUtf8, badNamedCapture, patternTooLarge, regexInternal
+    // repeatSize, repeatOp, badPerlOp, badUtf8, badNamedCapture, patternTooLarge, byteChar,
+    // regexInternal
     std::string name;
     uint64_t at = 0;      // the character, 1-based in code points (0: none)
     std::string fragment; // the part of the pattern RE2 names
@@ -53,6 +61,8 @@ public:
     Regex& operator=(const Regex&) = delete;
 
     const re2::RE2& re() const { return *re_; }
+    // It runs on bytes (Flags::bytes)
+    bool bytes() const { return bytes_; }
     // Capture groups, not counting the whole match
     int groups() const { return groups_; }
     // A named group's number, or -1
@@ -62,6 +72,7 @@ public:
 
 private:
     std::unique_ptr<re2::RE2> re_;
+    bool bytes_ = false;
     int groups_ = 0;
     std::vector<std::string> names_;
     std::map<std::string, int> named_;
@@ -114,6 +125,15 @@ private:
 // The length of a UTF-8 text in code points (a byte that isn't UTF-8 counts as one)
 uint64_t codePointCount(std::string_view s);
 
+// A text whose characters are all U+0000 to U+00FF as those bytes (the bytes view of a pattern or
+// a replacement); false, with the 0-based index of the first one past U+00FF, when there's one
+bool toLatin1(std::string_view utf8, std::string& out, size_t& badChar);
+
+// The ASCII letters of a Latin-1 pattern given both cases (Ignore case on bytes): a literal `a`
+// becomes [aA], a class gains the other case of its letters and ranges; escapes, classes like \d,
+// \pL and [:alpha:], group names and inline flags are left as they are
+std::string foldAsciiLetters(std::string_view pattern);
+
 // A replacement template (Replace by regex): $1 .. $99 and ${1}, ${name} for a group, $0 or $& for
 // the whole match, $$ for a dollar; anything else after a $ is refused. Parsed once
 struct TemplateError {
@@ -123,7 +143,8 @@ struct TemplateError {
 };
 class Template {
 public:
-    // Throws TemplateError
+    // Throws TemplateError. On bytes (the regex's), the text's characters are bytes as the
+    // pattern's are: U+0000 to U+00FF that byte, anything past it refused (replacementByte)
     Template(const std::string& text, const Regex& re);
     // The replacement for one match
     void expand(std::string_view text, const std::vector<Span>& m, std::string& out) const;

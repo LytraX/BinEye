@@ -20,6 +20,16 @@ export interface RegexTemplate {
   match: string[];
   /** Texts where it must find nothing */
   noMatch: string[];
+  /**
+   * It needs Unicode (a class like \pL, a character past U+00FF): not offered on bytes, where each
+   * byte is a character (task 135). None of today's needs it: they're ASCII
+   */
+  textOnly?: boolean;
+}
+
+/** The templates a pattern's menu offers: on bytes, not the text-only ones */
+export function templatesFor(bytes: boolean): readonly RegexTemplate[] {
+  return bytes ? REGEX_TEMPLATES.filter(t => !t.textOnly) : REGEX_TEMPLATES;
 }
 
 export const REGEX_TEMPLATES: readonly RegexTemplate[] = (

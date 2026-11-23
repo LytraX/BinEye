@@ -29,6 +29,12 @@ the vectors avoid it or pin it:
 Refusals are made by hand (re has backreferences and lookaround; RE2 refuses them): their key and
 the character they point at.
 
+**Bytes (task 135):** the ops take bytes too, each byte a character (RE2's Latin-1 mode). The
+oracle is re on a bytes pattern: the pattern's characters (U+0000 to U+00FF) as those bytes
+(latin-1), the texts bytes. re's bytes patterns are ASCII for \d, \w, \s, \b and IGNORECASE,
+as the ops are on bytes. Every text case says its input is text ("types"), since the ports take
+bytes now; their expected values are as they were.
+
 The Matches record is checked through Format JSON (minified), in a graph scenario
 (src-shared/ops/graphs/regex-matches.json): json.dumps of each match's {text, start, end, groups}
 with start and end in code points.
@@ -60,9 +66,14 @@ def flags_of(p):
 
 
 def val(s):
+    if isinstance(s, bytes):
+        return {"hex": s.hex()}
     if all(c.isprintable() or c == " " for c in s):
         return {"text": s}
     return {"hex": s.encode("utf-8").hex()}
+
+
+TEXT = {"in": "text"}
 
 
 def int_value(n):
@@ -113,6 +124,63 @@ REPLACE = [
     ("Greek", r"ά", "α", ["Καλημέρα κάλλος"]),
 ]
 
+# Bytes (task 135): (name, pattern, params, inputs); the pattern's characters are bytes
+PNG = b"\x89PNG\r\n\x1a\n"
+MADE = b"GIF89a\x00\x01" + PNG + b"\x00\x00\x00\rIHDR\xff\xfe" + PNG + b"\x89PN" + b"caf\xc3\xa9 \xe9t\xe9"
+BYTES = [
+    ("a PNG signature", "\\x89PNG", {}, [MADE, b"no png", b"\x89PN"]),
+    ("high bytes", "[\\x80-\\xff]+", {}, [MADE, b"ascii only"]),
+    ("dot is any byte but a newline", ".", {}, [b"a\x00\xffb\nc"]),
+    ("dot matches newline", ".", {"dotAll": True}, [b"a\x00\xffb\nc"]),
+    ("ASCII digits and words", "\\w+", {}, [b"caf\xe9 au 12\xb2 _x", b"\xc3\xa9t\xc3\xa9"]),
+    ("ASCII white space", "\\s+", {}, [b"a \t\xa0b\x85c\r\n"]),
+    ("word boundaries", "\\bab\\b", {}, [b"ab \xe9ab ab\xe9 xab"]),
+    ("a NUL inside", "a\\x00b", {}, [b"a\x00b ab a\x00\x00b"]),
+    ("runs between NULs", "[^\\x00]+", {}, [b"one\x00two\x00\x00three"]),
+    ("ignore case is ASCII only", "caf\u00e9", {"ignoreCase": True}, [b"CAF\xe9 caf\xc9 Caf\xe9"]),
+    ("ignore case in a class", "[a-c\u00e0]+", {"ignoreCase": True}, [b"ABCabc\xe0\xc0 xyz"]),
+    ("ignore case of an escape", "\\x41\\x62", {"ignoreCase": True}, [b"ab AB aB Ab"]),
+    ("a character up to U+00FF is that byte", "\u00e9", {}, [b"\xe9 \xc3\xa9", "caf\u00e9".encode("utf-8")]),
+    ("UTF-8 as its bytes", "\\xc3\\xa9", {}, [b"\xe9 \xc3\xa9"]),
+    ("empty matches step a byte", "x*", {}, [b"a\xffxb", b""]),
+    ("multi-line anchors", "^\\w+", {"multiLine": True}, [b"one\ntwo\xff\nthree"]),
+]
+BYTES_REPLACE = [
+    ("NULs to dots", "\\x00", ".", [b"a\x00b\x00\x00c"]),
+    ("groups swapped", "(\\w+)=(\\w+)", "$2=$1", [b"a=1\xff b=2"]),
+    ("a replacement character is a byte", "\\xe9", "e\u00e8", [b"caf\xe9 \xe9t\xe9"]),
+    ("high bytes to a mark", "[\\x80-\\xff]", "?", [MADE]),
+]
+BYTES_SPLIT = [
+    ("at NULs", "\\x00", {}, [b"one\x00two\x00\x00three", b""]),
+    ("at runs of high bytes", "[\\x80-\\xff]+", {}, [b"ab\xff\xfecd\x80e"]),
+    ("empty matches split between bytes", "x*", {}, [b"a\xffb"]),
+]
+
+
+def bytes_flags(p):
+    f = 0
+    if p.get("ignoreCase"):
+        f |= re.IGNORECASE
+    if p.get("multiLine"):
+        f |= re.MULTILINE
+    if p.get("dotAll"):
+        f |= re.DOTALL
+    return f
+
+
+def brx(pat, p):
+    """re on a bytes pattern: the pattern's characters as those bytes"""
+    return re.compile(pat.encode("latin-1"), bytes_flags(p))
+
+
+def bytes_refusals(op):
+    """A character past U+00FF in a pattern on bytes: byteChar, at it"""
+    return [{"name": "bytes: refused, a character past U+00FF", "params": {"pattern": "a\u03a9"},
+             "in": {"in": {"hex": "61"}},
+             "error": {"key": "%s.errors.byteChar" % op, "values": {"at": "2", "fragment": "\u03a9"}}}]
+
+
 SPLIT = [
     ("commas with spaces", r"\s*,\s*", {}, ["a , b,c ,d", "", "no commas"]),
     ("runs of white space", r"\s+", {}, [" a  b\tc ", "one"]),
@@ -162,7 +230,7 @@ def find_cases():
         for k, t in enumerate(texts):
             ms = list(rx.finditer(t))
             cases.append({"name": "%s %d" % (name, k + 1), "params": dict(op_params(p), pattern=pat),
-                          "in": {"in": val(t)},
+                          "in": {"in": val(t)}, "types": TEXT,
                           "out": {"count": {"hex": int_value(len(ms)).hex()},
                                   "values": {"list": {"type": "text",
                                                       "items": [val(m.group(0)) for m in ms]}}}})
@@ -170,25 +238,40 @@ def find_cases():
                 g = 1
                 cases.append({"name": "%s %d, group 1" % (name, k + 1),
                               "params": dict(op_params(p), pattern=pat, group="1"),
-                              "in": {"in": val(t)},
+                              "in": {"in": val(t)}, "types": TEXT,
                               "out": {"values": {"list": {"type": "text",
                                                           "items": [val(m.group(g) or "") for m in ms]}}}})
             if rx.groupindex:
                 gname = next(iter(rx.groupindex))
                 cases.append({"name": "%s %d, group %s" % (name, k + 1, gname),
                               "params": dict(op_params(p), pattern=pat, group=gname),
-                              "in": {"in": val(t)},
+                              "in": {"in": val(t)}, "types": TEXT,
                               "out": {"values": {"list": {"type": "text",
                                                           "items": [val(m.group(gname) or "") for m in ms]}}}})
+    for name, pat, p, texts in BYTES:
+        rx = brx(pat, p)
+        for k, t in enumerate(texts):
+            ms = list(rx.finditer(t))
+            cases.append({"name": "bytes: %s %d" % (name, k + 1), "params": dict(p, pattern=pat),
+                          "in": {"in": val(t)},
+                          "out": {"count": {"hex": int_value(len(ms)).hex()},
+                                  "values": {"list": {"type": "bytes",
+                                                      "items": [val(m.group(0)) for m in ms]}}}})
+            if rx.groups:
+                cases.append({"name": "bytes: %s %d, group 1" % (name, k + 1),
+                              "params": dict(p, pattern=pat, group="1"), "in": {"in": val(t)},
+                              "out": {"values": {"list": {"type": "bytes",
+                                                          "items": [val(m.group(1) or b"") for m in ms]}}}})
+    cases += bytes_refusals("text.regex.find")
     cases += refusals("text.regex.find")
     cases.append({"name": "refused: a group named text", "params": {"pattern": "(?P<text>a)"},
-                  "in": {"in": val("a")},
+                  "in": {"in": val("a")}, "types": TEXT,
                   "error": {"key": "text.regex.find.errors.groupReserved", "values": {"name": "text"}}})
     cases.append({"name": "refused: Values' group 3 of 2", "params": {"pattern": "(a)(b)", "group": "3"},
-                  "in": {"in": val("ab")},
+                  "in": {"in": val("ab")}, "types": TEXT,
                   "error": {"key": "text.regex.find.errors.groupUnknown", "values": {"group": "3"}}})
     cases.append({"name": "Most matches: past it", "params": {"pattern": "a", "maxMatches": 2},
-                  "in": {"in": val("aaa")},
+                  "in": {"in": val("aaa")}, "types": TEXT,
                   "error": {"key": "text.regex.find.errors.limitMatches", "values": {"limit": "2"}}})
     return cases
 
@@ -200,12 +283,19 @@ def test_cases():
         for k, t in enumerate(texts):
             hit = rx.search(t) is not None
             cases.append({"name": "%s %d" % (name, k + 1), "params": dict(op_params(p), pattern=pat),
-                          "in": {"in": val(t)}, "out": {"out": {"hex": "01" if hit else "00"}}})
+                          "in": {"in": val(t)}, "types": TEXT,
+                          "out": {"out": {"hex": "01" if hit else "00"}}})
     for k, t in enumerate(["2026-11-23", "23/11/2026", "2026-11-23 and more"]):
         hit = re.search(r"^\d{4}-\d\d-\d\d$", t, re.ASCII) is not None
         cases.append({"name": "a whole date %d" % (k + 1), "params": {"pattern": r"^\d{4}-\d\d-\d\d$"},
-                      "in": {"in": val(t)}, "out": {"out": {"hex": "01" if hit else "00"}}})
-    return cases + refusals("text.regex.test")
+                      "in": {"in": val(t)}, "types": TEXT, "out": {"out": {"hex": "01" if hit else "00"}}})
+    for name, pat, p, texts in BYTES:
+        rx = brx(pat, p)
+        for k, t in enumerate(texts):
+            hit = rx.search(t) is not None
+            cases.append({"name": "bytes: %s %d" % (name, k + 1), "params": dict(p, pattern=pat),
+                          "in": {"in": val(t)}, "out": {"out": {"hex": "01" if hit else "00"}}})
+    return cases + bytes_refusals("text.regex.test") + refusals("text.regex.test")
 
 
 def replace_cases():
@@ -219,19 +309,34 @@ def replace_cases():
                 out = rx.sub(pt, t, count=0 if which == "all" else 1)
                 cases.append({"name": "%s %d, %s" % (name, k + 1, which),
                               "params": {"pattern": pat, "with": tmpl, "which": which},
-                              "in": {"in": val(t)}, "out": {"out": val(out)}})
+                              "in": {"in": val(t)}, "types": TEXT, "out": {"out": val(out)}})
     for name, pat, p, texts in PATTERNS[:6]:
         rx = re.compile(pat, flags_of(p))
         for k, t in enumerate(texts):
             cases.append({"name": "<$0> around %s %d" % (name, k + 1),
                           "params": dict(op_params(p), pattern=pat, **{"with": "<$0>"}),
-                          "in": {"in": val(t)}, "out": {"out": val(rx.sub("<\\g<0>>", t))}})
+                          "in": {"in": val(t)}, "types": TEXT, "out": {"out": val(rx.sub("<\\g<0>>", t))}})
+    for name, pat, tmpl, texts in BYTES_REPLACE:
+        rx = brx(pat, {})
+        GROUPS[0] = rx.groups
+        pt = py_template(tmpl).encode("latin-1")
+        for which in ("all", "first"):
+            for k, t in enumerate(texts):
+                out = rx.sub(pt, t, count=0 if which == "all" else 1)
+                cases.append({"name": "bytes: %s %d, %s" % (name, k + 1, which),
+                              "params": {"pattern": pat, "with": tmpl, "which": which},
+                              "in": {"in": val(t)}, "out": {"out": val(out)}})
+    cases += bytes_refusals("text.regex.replace")
+    cases.append({"name": "bytes: refused, a replacement character past U+00FF",
+                  "params": {"pattern": "a", "with": "x\u03a9"}, "in": {"in": {"hex": "61"}},
+                  "error": {"key": "text.regex.replace.errors.replacementByte",
+                            "values": {"at": "2", "fragment": "\u03a9"}}})
     cases += refusals("text.regex.replace")
     for tmpl, at, frag, key in (("$x", "1", "$x", "replacementDollar"), ("a$", "2", "$", "replacementDollar"),
                                 ("$3", "1", "$3", "replacementGroup"), ("${nope}", "1", "${nope}", "replacementGroup"),
                                 ("é$€", "2", "$€", "replacementDollar")):
         cases.append({"name": "refused: the replacement %s" % tmpl,
-                      "params": {"pattern": "(a)(b)", "with": tmpl}, "in": {"in": val("ab")},
+                      "params": {"pattern": "(a)(b)", "with": tmpl}, "in": {"in": val("ab")}, "types": TEXT,
                       "error": {"key": "text.regex.replace.errors." + key,
                                 "values": {"at": at, "fragment": frag}}})
     return cases
@@ -258,9 +363,18 @@ def split_cases():
                   "in": {"in": val(t)}, "types": {"in": "text"},
                   "out": {"out": {"list": {"type": "text",
                                            "items": [val(i) for i in re.split(r",\s*", t, maxsplit=1)]}}}})
-    cases.append({"name": "pattern: bytes are refused", "params": {"by": "pattern", "pattern": ","},
-                  "in": {"in": {"hex": "612c62"}},
-                  "error": {"key": "list.split.split.errors.patternNotText", "values": {}}})
+    for name, pat, p, texts in BYTES_SPLIT:
+        rx = brx(pat, p)
+        for k, t in enumerate(texts):
+            items = rx.split(t)
+            cases.append({"name": "pattern on bytes: %s %d" % (name, k + 1),
+                          "params": dict(p, by="pattern", pattern=pat), "in": {"in": val(t)},
+                          "types": {"in": "bytes"},
+                          "out": {"out": {"list": {"type": "bytes", "items": [val(i) for i in items]}}}})
+    for c in bytes_refusals("list.split.split"):
+        c["params"]["by"] = "pattern"
+        c["types"] = {"in": "bytes"}
+        cases.append(c)
     for c in refusals("list.split.split"):
         c["params"]["by"] = "pattern"
         c["types"] = {"in": "text"}
@@ -287,11 +401,11 @@ def refusals(op):
     ):
         values = {"at": at, "fragment": frag} if frag else {"at": at}
         out.append({"name": "refused: %s" % name, "params": {"pattern": pat}, "in": {"in": val("ab")},
-                    "error": {"key": "%s.errors.%s" % (op, key), "values": values}})
+                    "types": TEXT, "error": {"key": "%s.errors.%s" % (op, key), "values": values}})
     out.append({"name": "refused: an empty pattern", "params": {"pattern": ""}, "in": {"in": val("ab")},
-                "error": {"key": "%s.errors.patternEmpty" % op, "values": {}}})
+                "types": TEXT, "error": {"key": "%s.errors.patternEmpty" % op, "values": {}}})
     out.append({"name": "refused: a program too large", "params": {"pattern": r"\pL{1000}\pN{1000}"},
-                "in": {"in": val("ab")}, "error": "%s.errors.patternTooLarge" % op})
+                "in": {"in": val("ab")}, "types": TEXT, "error": "%s.errors.patternTooLarge" % op})
     return out
 
 

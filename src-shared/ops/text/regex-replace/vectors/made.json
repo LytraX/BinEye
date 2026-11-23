@@ -14,6 +14,9 @@
           "text": "hello world, good day"
         }
       },
+      "types": {
+        "in": "text"
+      },
       "out": {
         "out": {
           "text": "world hello, day good"
@@ -31,6 +34,9 @@
         "in": {
           "text": "hello world, good day"
         }
+      },
+      "types": {
+        "in": "text"
       },
       "out": {
         "out": {
@@ -50,6 +56,9 @@
           "text": "ada@example.org; bob@x.y"
         }
       },
+      "types": {
+        "in": "text"
+      },
       "out": {
         "out": {
           "text": "example.org: ada; x.y: bob"
@@ -67,6 +76,9 @@
         "in": {
           "text": "ada@example.org; bob@x.y"
         }
+      },
+      "types": {
+        "in": "text"
       },
       "out": {
         "out": {
@@ -86,6 +98,9 @@
           "text": "a1 b22"
         }
       },
+      "types": {
+        "in": "text"
+      },
       "out": {
         "out": {
           "text": "a[1] $1 b[22] $22"
@@ -103,6 +118,9 @@
         "in": {
           "text": "none"
         }
+      },
+      "types": {
+        "in": "text"
       },
       "out": {
         "out": {
@@ -122,6 +140,9 @@
           "text": "a1 b22"
         }
       },
+      "types": {
+        "in": "text"
+      },
       "out": {
         "out": {
           "text": "a[1] $1 b22"
@@ -139,6 +160,9 @@
         "in": {
           "text": "none"
         }
+      },
+      "types": {
+        "in": "text"
       },
       "out": {
         "out": {
@@ -158,6 +182,9 @@
           "text": "ab ab"
         }
       },
+      "types": {
+        "in": "text"
+      },
       "out": {
         "out": {
           "text": "a2-a2 a2-a2"
@@ -175,6 +202,9 @@
         "in": {
           "text": "ab ab"
         }
+      },
+      "types": {
+        "in": "text"
       },
       "out": {
         "out": {
@@ -194,6 +224,9 @@
           "text": "ab"
         }
       },
+      "types": {
+        "in": "text"
+      },
       "out": {
         "out": {
           "text": "<a|><|b>"
@@ -211,6 +244,9 @@
         "in": {
           "text": "ab"
         }
+      },
+      "types": {
+        "in": "text"
       },
       "out": {
         "out": {
@@ -230,6 +266,9 @@
           "text": "abxd"
         }
       },
+      "types": {
+        "in": "text"
+      },
       "out": {
         "out": {
           "text": "-a-b--d-"
@@ -247,6 +286,9 @@
         "in": {
           "text": ""
         }
+      },
+      "types": {
+        "in": "text"
       },
       "out": {
         "out": {
@@ -266,6 +308,9 @@
           "text": "abxd"
         }
       },
+      "types": {
+        "in": "text"
+      },
       "out": {
         "out": {
           "text": "-abxd"
@@ -283,6 +328,9 @@
         "in": {
           "text": ""
         }
+      },
+      "types": {
+        "in": "text"
       },
       "out": {
         "out": {
@@ -302,6 +350,9 @@
           "hex": "206120206209630a"
         }
       },
+      "types": {
+        "in": "text"
+      },
       "out": {
         "out": {
           "text": "abc"
@@ -319,6 +370,9 @@
         "in": {
           "hex": "206120206209630a"
         }
+      },
+      "types": {
+        "in": "text"
       },
       "out": {
         "out": {
@@ -338,6 +392,9 @@
           "text": "Καλημέρα κάλλος"
         }
       },
+      "types": {
+        "in": "text"
+      },
       "out": {
         "out": {
           "text": "Καλημέρα καλλος"
@@ -356,6 +413,9 @@
           "text": "Καλημέρα κάλλος"
         }
       },
+      "types": {
+        "in": "text"
+      },
       "out": {
         "out": {
           "text": "Καλημέρα καλλος"
@@ -372,6 +432,9 @@
         "in": {
           "text": "a1b22c333"
         }
+      },
+      "types": {
+        "in": "text"
       },
       "out": {
         "out": {
@@ -390,6 +453,9 @@
           "text": "no digits"
         }
       },
+      "types": {
+        "in": "text"
+      },
       "out": {
         "out": {
           "text": "no digits"
@@ -406,6 +472,9 @@
         "in": {
           "text": ""
         }
+      },
+      "types": {
+        "in": "text"
       },
       "out": {
         "out": {
@@ -424,6 +493,9 @@
           "text": "٣ isn't an ASCII digit 3"
         }
       },
+      "types": {
+        "in": "text"
+      },
       "out": {
         "out": {
           "text": "٣ isn't an ASCII digit <3>"
@@ -440,6 +512,9 @@
         "in": {
           "text": "one, two; three"
         }
+      },
+      "types": {
+        "in": "text"
       },
       "out": {
         "out": {
@@ -458,6 +533,9 @@
           "text": "café au lait"
         }
       },
+      "types": {
+        "in": "text"
+      },
       "out": {
         "out": {
           "text": "<caf>é <au> <lait>"
@@ -474,6 +552,9 @@
         "in": {
           "text": "  "
         }
+      },
+      "types": {
+        "in": "text"
       },
       "out": {
         "out": {
@@ -492,6 +573,9 @@
           "text": "ada@example.org, bob@mail.example"
         }
       },
+      "types": {
+        "in": "text"
+      },
       "out": {
         "out": {
           "text": "<ada@example.org>, <bob@mail.example>"
@@ -508,6 +592,9 @@
         "in": {
           "text": "nobody here"
         }
+      },
+      "types": {
+        "in": "text"
       },
       "out": {
         "out": {
@@ -526,6 +613,9 @@
           "text": "x@y"
         }
       },
+      "types": {
+        "in": "text"
+      },
       "out": {
         "out": {
           "text": "<x@y>"
@@ -542,6 +632,9 @@
         "in": {
           "text": "ab"
         }
+      },
+      "types": {
+        "in": "text"
       },
       "out": {
         "out": {
@@ -560,6 +653,9 @@
           "text": "ba"
         }
       },
+      "types": {
+        "in": "text"
+      },
       "out": {
         "out": {
           "text": "<b><a>"
@@ -576,6 +672,9 @@
         "in": {
           "text": "c"
         }
+      },
+      "types": {
+        "in": "text"
       },
       "out": {
         "out": {
@@ -594,6 +693,9 @@
           "text": "abxd"
         }
       },
+      "types": {
+        "in": "text"
+      },
       "out": {
         "out": {
           "text": "<>a<>b<x><>d<>"
@@ -611,6 +713,9 @@
           "text": ""
         }
       },
+      "types": {
+        "in": "text"
+      },
       "out": {
         "out": {
           "text": "<>"
@@ -627,6 +732,9 @@
         "in": {
           "text": "xx"
         }
+      },
+      "types": {
+        "in": "text"
       },
       "out": {
         "out": {
@@ -646,6 +754,9 @@
           "hex": "6f6e650a74776f0a7468726565"
         }
       },
+      "types": {
+        "in": "text"
+      },
       "out": {
         "out": {
           "hex": "3c6f6e653e0a3c74776f3e0a3c74687265653e"
@@ -664,9 +775,193 @@
           "hex": "2020696e64656e7465640a6e657874"
         }
       },
+      "types": {
+        "in": "text"
+      },
       "out": {
         "out": {
           "hex": "2020696e64656e7465640a3c6e6578743e"
+        }
+      }
+    },
+    {
+      "name": "bytes: NULs to dots 1, all",
+      "params": {
+        "pattern": "\\x00",
+        "with": ".",
+        "which": "all"
+      },
+      "in": {
+        "in": {
+          "hex": "610062000063"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "612e622e2e63"
+        }
+      }
+    },
+    {
+      "name": "bytes: NULs to dots 1, first",
+      "params": {
+        "pattern": "\\x00",
+        "with": ".",
+        "which": "first"
+      },
+      "in": {
+        "in": {
+          "hex": "610062000063"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "612e62000063"
+        }
+      }
+    },
+    {
+      "name": "bytes: groups swapped 1, all",
+      "params": {
+        "pattern": "(\\w+)=(\\w+)",
+        "with": "$2=$1",
+        "which": "all"
+      },
+      "in": {
+        "in": {
+          "hex": "613d31ff20623d32"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "313d61ff20323d62"
+        }
+      }
+    },
+    {
+      "name": "bytes: groups swapped 1, first",
+      "params": {
+        "pattern": "(\\w+)=(\\w+)",
+        "with": "$2=$1",
+        "which": "first"
+      },
+      "in": {
+        "in": {
+          "hex": "613d31ff20623d32"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "313d61ff20623d32"
+        }
+      }
+    },
+    {
+      "name": "bytes: a replacement character is a byte 1, all",
+      "params": {
+        "pattern": "\\xe9",
+        "with": "eè",
+        "which": "all"
+      },
+      "in": {
+        "in": {
+          "hex": "636166e920e974e9"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "63616665e82065e87465e8"
+        }
+      }
+    },
+    {
+      "name": "bytes: a replacement character is a byte 1, first",
+      "params": {
+        "pattern": "\\xe9",
+        "with": "eè",
+        "which": "first"
+      },
+      "in": {
+        "in": {
+          "hex": "636166e920e974e9"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "63616665e820e974e9"
+        }
+      }
+    },
+    {
+      "name": "bytes: high bytes to a mark 1, all",
+      "params": {
+        "pattern": "[\\x80-\\xff]",
+        "with": "?",
+        "which": "all"
+      },
+      "in": {
+        "in": {
+          "hex": "474946383961000189504e470d0a1a0a0000000d49484452fffe89504e470d0a1a0a89504e636166c3a920e974e9"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "47494638396100013f504e470d0a1a0a0000000d494844523f3f3f504e470d0a1a0a3f504e6361663f3f203f743f"
+        }
+      }
+    },
+    {
+      "name": "bytes: high bytes to a mark 1, first",
+      "params": {
+        "pattern": "[\\x80-\\xff]",
+        "with": "?",
+        "which": "first"
+      },
+      "in": {
+        "in": {
+          "hex": "474946383961000189504e470d0a1a0a0000000d49484452fffe89504e470d0a1a0a89504e636166c3a920e974e9"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "47494638396100013f504e470d0a1a0a0000000d49484452fffe89504e470d0a1a0a89504e636166c3a920e974e9"
+        }
+      }
+    },
+    {
+      "name": "bytes: refused, a character past U+00FF",
+      "params": {
+        "pattern": "aΩ"
+      },
+      "in": {
+        "in": {
+          "hex": "61"
+        }
+      },
+      "error": {
+        "key": "text.regex.replace.errors.byteChar",
+        "values": {
+          "at": "2",
+          "fragment": "Ω"
+        }
+      }
+    },
+    {
+      "name": "bytes: refused, a replacement character past U+00FF",
+      "params": {
+        "pattern": "a",
+        "with": "xΩ"
+      },
+      "in": {
+        "in": {
+          "hex": "61"
+        }
+      },
+      "error": {
+        "key": "text.regex.replace.errors.replacementByte",
+        "values": {
+          "at": "2",
+          "fragment": "Ω"
         }
       }
     },
@@ -679,6 +974,9 @@
         "in": {
           "text": "ab"
         }
+      },
+      "types": {
+        "in": "text"
       },
       "error": {
         "key": "text.regex.replace.errors.backreference",
@@ -698,6 +996,9 @@
           "text": "ab"
         }
       },
+      "types": {
+        "in": "text"
+      },
       "error": {
         "key": "text.regex.replace.errors.backreference",
         "values": {
@@ -715,6 +1016,9 @@
         "in": {
           "text": "ab"
         }
+      },
+      "types": {
+        "in": "text"
       },
       "error": {
         "key": "text.regex.replace.errors.lookaround",
@@ -734,6 +1038,9 @@
           "text": "ab"
         }
       },
+      "types": {
+        "in": "text"
+      },
       "error": {
         "key": "text.regex.replace.errors.lookaround",
         "values": {
@@ -751,6 +1058,9 @@
         "in": {
           "text": "ab"
         }
+      },
+      "types": {
+        "in": "text"
       },
       "error": {
         "key": "text.regex.replace.errors.lookaround",
@@ -770,6 +1080,9 @@
           "text": "ab"
         }
       },
+      "types": {
+        "in": "text"
+      },
       "error": {
         "key": "text.regex.replace.errors.lookaround",
         "values": {
@@ -787,6 +1100,9 @@
         "in": {
           "text": "ab"
         }
+      },
+      "types": {
+        "in": "text"
       },
       "error": {
         "key": "text.regex.replace.errors.missingParen",
@@ -806,6 +1122,9 @@
           "text": "ab"
         }
       },
+      "types": {
+        "in": "text"
+      },
       "error": {
         "key": "text.regex.replace.errors.missingBracket",
         "values": {
@@ -823,6 +1142,9 @@
         "in": {
           "text": "ab"
         }
+      },
+      "types": {
+        "in": "text"
       },
       "error": {
         "key": "text.regex.replace.errors.unexpectedParen",
@@ -842,6 +1164,9 @@
           "text": "ab"
         }
       },
+      "types": {
+        "in": "text"
+      },
       "error": {
         "key": "text.regex.replace.errors.trailingBackslash",
         "values": {
@@ -858,6 +1183,9 @@
         "in": {
           "text": "ab"
         }
+      },
+      "types": {
+        "in": "text"
       },
       "error": {
         "key": "text.regex.replace.errors.repeatArgument",
@@ -877,6 +1205,9 @@
           "text": "ab"
         }
       },
+      "types": {
+        "in": "text"
+      },
       "error": {
         "key": "text.regex.replace.errors.repeatSize",
         "values": {
@@ -895,6 +1226,9 @@
           "text": "ab"
         }
       },
+      "types": {
+        "in": "text"
+      },
       "error": {
         "key": "text.regex.replace.errors.patternEmpty",
         "values": {}
@@ -910,6 +1244,9 @@
           "text": "ab"
         }
       },
+      "types": {
+        "in": "text"
+      },
       "error": "text.regex.replace.errors.patternTooLarge"
     },
     {
@@ -922,6 +1259,9 @@
         "in": {
           "text": "ab"
         }
+      },
+      "types": {
+        "in": "text"
       },
       "error": {
         "key": "text.regex.replace.errors.replacementDollar",
@@ -942,6 +1282,9 @@
           "text": "ab"
         }
       },
+      "types": {
+        "in": "text"
+      },
       "error": {
         "key": "text.regex.replace.errors.replacementDollar",
         "values": {
@@ -960,6 +1303,9 @@
         "in": {
           "text": "ab"
         }
+      },
+      "types": {
+        "in": "text"
       },
       "error": {
         "key": "text.regex.replace.errors.replacementGroup",
@@ -980,6 +1326,9 @@
           "text": "ab"
         }
       },
+      "types": {
+        "in": "text"
+      },
       "error": {
         "key": "text.regex.replace.errors.replacementGroup",
         "values": {
@@ -998,6 +1347,9 @@
         "in": {
           "text": "ab"
         }
+      },
+      "types": {
+        "in": "text"
       },
       "error": {
         "key": "text.regex.replace.errors.replacementDollar",

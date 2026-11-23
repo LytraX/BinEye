@@ -204,6 +204,8 @@ Typing Graph::computeTyping(const Node& n, int depth) const {
     for (auto& p : s.inputs) {
         look(p.id, &p, nullptr);
         if (!t.ok) return t;
+        auto it = got.find(p.id);
+        t.inputs.push_back(it != got.end() ? it->second.base : p.type);
     }
     for (auto& p : s.params) {
         if (!p.wirable) continue;

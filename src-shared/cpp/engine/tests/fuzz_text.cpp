@@ -65,7 +65,7 @@ uint32_t codePoint(uint8_t a, uint8_t b) {
     return cp;
 }
 
-std::string text(Reader& r, size_t chars) {
+std::string makeText(Reader& r, size_t chars) {
     std::string s;
     for (size_t i = 0; i < chars && r.n >= 2; ++i) {
         uint8_t a = r.byte(), b = r.byte();
@@ -150,8 +150,8 @@ struct Decoded {
 };
 
 // The bytes decoded in pieces whose sizes come from `sizes` (cycled), or whole
-Decoded decodeIn(const text::Encoding& e, const Bytes& in, const Bytes& sizes) {
-    text::Decoder d(e);
+Decoded decodeIn(const bm::text::Encoding& e, const Bytes& in, const Bytes& sizes) {
+    bm::text::Decoder d(e);
     Decoded out;
     size_t at = 0, k = 0;
     while (at < in.size()) {
@@ -164,8 +164,8 @@ Decoded decodeIn(const text::Encoding& e, const Bytes& in, const Bytes& sizes) {
     return out;
 }
 
-Bytes encodeAll(const text::Encoding& e, const std::vector<uint32_t>& cps) {
-    text::Encoder en(e);
+Bytes encodeAll(const bm::text::Encoding& e, const std::vector<uint32_t>& cps) {
+    bm::text::Encoder en(e);
     Bytes out;
     uint8_t b[8];
     for (uint32_t cp : cps) {
@@ -183,7 +183,7 @@ Bytes encodeAll(const text::Encoding& e, const std::vector<uint32_t>& cps) {
 void cjk(const uint8_t* data, size_t size, uint8_t a, uint8_t b) {
     static const char* ids[] = {"shift_jis", "euc-jp", "iso-2022-jp", "gbk",
                                 "gb18030",   "big5",   "euc-kr",      "windows-874"};
-    const text::Encoding* e = text::findEncoding(ids[a % 8]);
+    const bm::text::Encoding* e = bm::text::findEncoding(ids[a % 8]);
     if (!e) fail("a CJK encoding isn't in the table");
     Bytes in(data, data + size);
     Bytes sizes(data, data + std::min<size_t>(size, 16 + b % 16));
@@ -224,7 +224,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
         cjk(data + 3, size - 3, a, b);
         return 0;
     }
-    std::string in = text(r, 4096);
+    std::string in = makeText(r, 4096);
     std::string out;
     switch (which % 5) {
     case 0: {
@@ -235,7 +235,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
         if (these) {
             // The op's own two bytes again, a character to trim (never past the input)
             Reader cr{data + 1, std::min<size_t>(2, size - 1)};
-            chars = std::string(" \t") + text(cr, 1);
+            chars = std::string(" \t") + makeText(cr, 1);
             p["what"] = RawParam::ofString("these");
             p["characters"] = RawParam::ofString(chars);
         }
@@ -250,7 +250,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
         {
             // The fuzzer's first bytes again, read as a fill (never past the input)
             Reader fr{data, std::min<size_t>(4, size)};
-            fill = text(fr, 1 + b % 2);
+            fill = makeText(fr, 1 + b % 2);
         }
         RawParams p{{"length", RawParam::ofInt(len)},
                     {"side", RawParam::ofString(b & 4 ? "end" : "start")},

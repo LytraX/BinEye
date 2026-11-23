@@ -6,6 +6,10 @@
 // - Values: a list of texts, each match's whole text or one group's (empty where the group took no
 //   part), slices of the input, nothing copied;
 // - Count.
+// On bytes (task 135): each byte a character (RE2's Latin-1 mode, regex.h); Values a list of bytes,
+// start and end in bytes, and the text and groups in the record the bytes read as Latin-1 (each
+// byte the character up to U+00FF it stands for, as the pattern reads it), so ASCII in a binary
+// reads as it is.
 // Find all gives a record and a list for each text, so the lifting rule refuses it on a list
 // (lists of lists and lists of records come later): Matches regex and Replace by regex take lists.
 //
@@ -66,8 +70,9 @@ private:
     void start(OpContext& ctx) {
         auto p = spec::readParams(ctx.params);
         try {
-            re_ = std::make_unique<regex::Regex>(p.pattern,
-                                                 regex::Flags{p.ignoreCase, p.multiLine, p.dotAll});
+            bytes_ = ctx.inputType(spec::inputs::in) == ValueType::Bytes;
+            re_ = std::make_unique<regex::Regex>(
+                p.pattern, regex::Flags{p.ignoreCase, p.multiLine, p.dotAll, bytes_});
         } catch (const regex::RegexError& e) {
             throwRegex(e);
         }
@@ -91,21 +96,24 @@ private:
             std::make_unique<record::MatchRecord>(ctx.store(), in.rope(), ctx.limits.outputBudget);
         ChunkSink& values = ctx.out(spec::outputs::values);
         values.appendShared(in.rope());
-        values_ =
-            std::make_unique<list::Builder>(ctx.store(), values, ValueType::Text, list::kSource);
+        values_ = std::make_unique<list::Builder>(
+            ctx.store(), values, bytes_ ? ValueType::Bytes : ValueType::Text, list::kSource);
     }
 
     void add(std::string_view text, const std::vector<regex::Span>& m) {
         if (record_->matches() >= limit_)
             throw LimitError(spec::errors::limitMatches, {{"limit", std::to_string(limit_)}});
         const regex::Span& w = m[0];
-        // Where it is in code points: counted on from the last match's start
-        chars_ += regex::codePointCount(text.substr(counted_, w.begin - counted_));
-        counted_ = w.begin;
-        uint64_t start = chars_;
-        uint64_t end = start + regex::codePointCount(text.substr(w.begin, w.end - w.begin));
+        uint64_t start = w.begin, end = w.end;
+        if (!bytes_) {
+            // Where it is in code points: counted on from the last match's start
+            chars_ += regex::codePointCount(text.substr(counted_, w.begin - counted_));
+            counted_ = w.begin;
+            start = chars_;
+            end = start + regex::codePointCount(text.substr(w.begin, w.end - w.begin));
+        }
         record_->beginMatch(w.begin, w.end - w.begin);
-        record_->string("text", text.substr(w.begin, w.end - w.begin));
+        record_->string("text", shown(text.substr(w.begin, w.end - w.begin)));
         record_->number("start", start);
         record_->number("end", end);
         for (int g = 1; g <= re_->groups(); ++g) {
@@ -113,7 +121,7 @@ private:
             std::string key = name.empty() ? std::to_string(g) : name;
             const regex::Span& s = m[static_cast<size_t>(g)];
             if (s.matched())
-                record_->string(key, text.substr(s.begin, s.end - s.begin));
+                record_->string(key, shown(text.substr(s.begin, s.end - s.begin)));
             else
                 record_->null(key);
         }
@@ -132,8 +140,26 @@ private:
         ctx.out(spec::outputs::count).write(n.value.data(), n.value.size());
     }
 
+    // A part of the input as the record's text: on bytes, each byte the Latin-1 character
+    std::string_view shown(std::string_view part) {
+        if (!bytes_) return part;
+        latin_.clear();
+        for (char c : part) {
+            auto u = static_cast<uint8_t>(c);
+            if (u < 0x80) {
+                latin_.push_back(c);
+            } else {
+                latin_.push_back(static_cast<char>(0xC0 | (u >> 6)));
+                latin_.push_back(static_cast<char>(0x80 | (u & 0x3F)));
+            }
+        }
+        return latin_;
+    }
+
     std::unique_ptr<regex::Regex> re_;
     std::unique_ptr<regex::Contiguous> view_;
+    bool bytes_ = false;
+    std::string latin_;
     std::unique_ptr<regex::Matcher> matcher_;
     std::unique_ptr<record::MatchRecord> record_;
     std::unique_ptr<list::Builder> values_;

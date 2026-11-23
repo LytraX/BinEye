@@ -4,6 +4,9 @@
 // it's what editors and JavaScript write, and a backslash is already the pattern's escape. A group
 // that took no part gives nothing.
 //
+// On bytes (task 135): each byte a character (RE2's Latin-1 mode, regex.h), the output bytes; the
+// replacement's characters are bytes as the pattern's are (U+0000 to U+00FF).
+//
 // A whole op in steps: about `bytes` of the text a step, a cancel between matches.
 #include "bm_ops_gen.h"
 #include "core/op.h"
@@ -68,16 +71,18 @@ private:
     void start(OpContext& ctx) {
         auto p = spec::readParams(ctx.params);
         try {
-            re_ = std::make_unique<regex::Regex>(p.pattern,
-                                                 regex::Flags{p.ignoreCase, p.multiLine, p.dotAll});
+            bool bytes = ctx.inputType(spec::inputs::in) == ValueType::Bytes;
+            re_ = std::make_unique<regex::Regex>(
+                p.pattern, regex::Flags{p.ignoreCase, p.multiLine, p.dotAll, bytes});
         } catch (const regex::RegexError& e) {
             throwRegex(e);
         }
         try {
             template_ = std::make_unique<regex::Template>(p.with, *re_);
         } catch (const regex::TemplateError& e) {
-            ErrorId id = e.name == "replacementGroup" ? spec::errors::replacementGroup
-                                                      : spec::errors::replacementDollar;
+            ErrorId id = e.name == "replacementGroup"  ? spec::errors::replacementGroup
+                         : e.name == "replacementByte" ? spec::errors::replacementByte
+                                                       : spec::errors::replacementDollar;
             throw InputError(id, {{"at", std::to_string(e.at)}, {"fragment", e.fragment}});
         }
         first_ = p.which == spec::Which::first;

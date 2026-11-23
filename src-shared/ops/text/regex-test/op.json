@@ -1,7 +1,7 @@
 {
   "$schema": "../../op.schema.json",
   "id": "text.regex.test",
-  "version": 1,
+  "version": 2,
   "paramsVersion": 1,
   "category": "text",
   "aliases": [
@@ -15,7 +15,7 @@
     "filter"
   ],
   "since": "4.3.0",
-  "inputs": [{ "id": "in", "type": "text" }],
+  "inputs": [{ "id": "in", "type": "bytes" }],
   "outputs": [{ "id": "out", "type": "bool" }],
   "params": [
     { "id": "pattern", "type": "regex", "default": "", "control": "regex" },

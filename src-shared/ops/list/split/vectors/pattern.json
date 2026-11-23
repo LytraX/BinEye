@@ -630,19 +630,160 @@
       }
     },
     {
-      "name": "pattern: bytes are refused",
+      "name": "pattern on bytes: at NULs 1",
       "params": {
         "by": "pattern",
-        "pattern": ","
+        "pattern": "\\x00"
       },
       "in": {
         "in": {
-          "hex": "612c62"
+          "hex": "6f6e650074776f00007468726565"
+        }
+      },
+      "types": {
+        "in": "bytes"
+      },
+      "out": {
+        "out": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "6f6e65"
+              },
+              {
+                "hex": "74776f"
+              },
+              {
+                "hex": ""
+              },
+              {
+                "hex": "7468726565"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "pattern on bytes: at NULs 2",
+      "params": {
+        "by": "pattern",
+        "pattern": "\\x00"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "types": {
+        "in": "bytes"
+      },
+      "out": {
+        "out": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": ""
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "pattern on bytes: at runs of high bytes 1",
+      "params": {
+        "by": "pattern",
+        "pattern": "[\\x80-\\xff]+"
+      },
+      "in": {
+        "in": {
+          "hex": "6162fffe63648065"
+        }
+      },
+      "types": {
+        "in": "bytes"
+      },
+      "out": {
+        "out": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "6162"
+              },
+              {
+                "hex": "6364"
+              },
+              {
+                "hex": "65"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "pattern on bytes: empty matches split between bytes 1",
+      "params": {
+        "by": "pattern",
+        "pattern": "x*"
+      },
+      "in": {
+        "in": {
+          "hex": "61ff62"
+        }
+      },
+      "types": {
+        "in": "bytes"
+      },
+      "out": {
+        "out": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": ""
+              },
+              {
+                "hex": "61"
+              },
+              {
+                "hex": "ff"
+              },
+              {
+                "hex": "62"
+              },
+              {
+                "hex": ""
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "bytes: refused, a character past U+00FF",
+      "params": {
+        "pattern": "aΩ",
+        "by": "pattern"
+      },
+      "in": {
+        "in": {
+          "hex": "61"
         }
       },
       "error": {
-        "key": "list.split.split.errors.patternNotText",
-        "values": {}
+        "key": "list.split.split.errors.byteChar",
+        "values": {
+          "at": "2",
+          "fragment": "Ω"
+        }
+      },
+      "types": {
+        "in": "bytes"
       }
     },
     {
@@ -656,15 +797,15 @@
           "text": "ab"
         }
       },
+      "types": {
+        "in": "text"
+      },
       "error": {
         "key": "list.split.split.errors.backreference",
         "values": {
           "at": "4",
           "fragment": "\\1"
         }
-      },
-      "types": {
-        "in": "text"
       }
     },
     {
@@ -678,15 +819,15 @@
           "text": "ab"
         }
       },
+      "types": {
+        "in": "text"
+      },
       "error": {
         "key": "list.split.split.errors.backreference",
         "values": {
           "at": "9",
           "fragment": "\\k<x>"
         }
-      },
-      "types": {
-        "in": "text"
       }
     },
     {
@@ -700,15 +841,15 @@
           "text": "ab"
         }
       },
+      "types": {
+        "in": "text"
+      },
       "error": {
         "key": "list.split.split.errors.lookaround",
         "values": {
           "at": "2",
           "fragment": "(?="
         }
-      },
-      "types": {
-        "in": "text"
       }
     },
     {
@@ -722,15 +863,15 @@
           "text": "ab"
         }
       },
+      "types": {
+        "in": "text"
+      },
       "error": {
         "key": "list.split.split.errors.lookaround",
         "values": {
           "at": "2",
           "fragment": "(?!"
         }
-      },
-      "types": {
-        "in": "text"
       }
     },
     {
@@ -744,15 +885,15 @@
           "text": "ab"
         }
       },
+      "types": {
+        "in": "text"
+      },
       "error": {
         "key": "list.split.split.errors.lookaround",
         "values": {
           "at": "2",
           "fragment": "(?<="
         }
-      },
-      "types": {
-        "in": "text"
       }
     },
     {
@@ -766,15 +907,15 @@
           "text": "ab"
         }
       },
+      "types": {
+        "in": "text"
+      },
       "error": {
         "key": "list.split.split.errors.lookaround",
         "values": {
           "at": "1",
           "fragment": "(?<!"
         }
-      },
-      "types": {
-        "in": "text"
       }
     },
     {
@@ -788,15 +929,15 @@
           "text": "ab"
         }
       },
+      "types": {
+        "in": "text"
+      },
       "error": {
         "key": "list.split.split.errors.missingParen",
         "values": {
           "at": "2",
           "fragment": "("
         }
-      },
-      "types": {
-        "in": "text"
       }
     },
     {
@@ -810,15 +951,15 @@
           "text": "ab"
         }
       },
+      "types": {
+        "in": "text"
+      },
       "error": {
         "key": "list.split.split.errors.missingBracket",
         "values": {
           "at": "1",
           "fragment": "[ab"
         }
-      },
-      "types": {
-        "in": "text"
       }
     },
     {
@@ -832,15 +973,15 @@
           "text": "ab"
         }
       },
+      "types": {
+        "in": "text"
+      },
       "error": {
         "key": "list.split.split.errors.unexpectedParen",
         "values": {
           "at": "5",
           "fragment": ")"
         }
-      },
-      "types": {
-        "in": "text"
       }
     },
     {
@@ -854,14 +995,14 @@
           "text": "ab"
         }
       },
+      "types": {
+        "in": "text"
+      },
       "error": {
         "key": "list.split.split.errors.trailingBackslash",
         "values": {
           "at": "3"
         }
-      },
-      "types": {
-        "in": "text"
       }
     },
     {
@@ -875,15 +1016,15 @@
           "text": "ab"
         }
       },
+      "types": {
+        "in": "text"
+      },
       "error": {
         "key": "list.split.split.errors.repeatArgument",
         "values": {
           "at": "1",
           "fragment": "*"
         }
-      },
-      "types": {
-        "in": "text"
       }
     },
     {
@@ -897,15 +1038,15 @@
           "text": "ab"
         }
       },
+      "types": {
+        "in": "text"
+      },
       "error": {
         "key": "list.split.split.errors.repeatSize",
         "values": {
           "at": "2",
           "fragment": "{1001}"
         }
-      },
-      "types": {
-        "in": "text"
       }
     },
     {
@@ -919,12 +1060,12 @@
           "text": "ab"
         }
       },
+      "types": {
+        "in": "text"
+      },
       "error": {
         "key": "list.split.split.errors.patternEmpty",
         "values": {}
-      },
-      "types": {
-        "in": "text"
       }
     },
     {
@@ -938,10 +1079,10 @@
           "text": "ab"
         }
       },
-      "error": "list.split.split.errors.patternTooLarge",
       "types": {
         "in": "text"
-      }
+      },
+      "error": "list.split.split.errors.patternTooLarge"
     }
   ]
 }

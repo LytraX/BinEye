@@ -21,6 +21,7 @@
         {"badUtf8", spec::errors::badUtf8},
         {"badNamedCapture", spec::errors::badNamedCapture},
         {"patternTooLarge", spec::errors::patternTooLarge},
+        {"byteChar", spec::errors::byteChar},
     };
     for (const auto& [name, id] : ids) {
         if (e.name == name) throw bm::InputError(id, e.values());

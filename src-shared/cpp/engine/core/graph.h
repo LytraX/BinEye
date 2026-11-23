@@ -131,6 +131,9 @@ struct Typing {
     bool lifted = false;
     std::vector<std::string> liftedPorts; // inputs and wired parameters, by id
     std::vector<VType> outputs;           // by output index
+    // Each input's type in one run (task 135): what's wired (an item's when it runs per item), or
+    // the port's own when nothing is; by input index
+    std::vector<ValueType> inputs;
 };
 
 // An input node's one output port

@@ -1,7 +1,7 @@
 {
   "$schema": "../../op.schema.json",
   "id": "text.regex.find",
-  "version": 1,
+  "version": 2,
   "paramsVersion": 1,
   "category": "text",
   "aliases": [
@@ -18,10 +18,10 @@
     "search"
   ],
   "since": "4.3.0",
-  "inputs": [{ "id": "in", "type": "text" }],
+  "inputs": [{ "id": "in", "type": "bytes" }],
   "outputs": [
     { "id": "matches", "type": "record" },
-    { "id": "values", "type": "list", "items": ["text"] },
+    { "id": "values", "type": "list", "typeOf": "in" },
     { "id": "count", "type": "number" }
   ],
   "params": [

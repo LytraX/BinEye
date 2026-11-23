@@ -6,6 +6,8 @@
 // - I-Regexp (RFC 9485): its grammar's edges and its section 5's mapping, RFC 9485's examples (its
 //   Table 1) and RFC 9535's (2.4.6, 2.4.7), each as match() and search();
 // - the replacement templates' parsing, and the empty matches' rule.
+// - bytes (task 135): every template but a text-only one finds the same byte spans on its texts'
+//   UTF-8 bytes as on the texts; Ignore case's ASCII folding (foldAsciiLetters) on its own.
 // Each template is a report line (op "regex-template"), compared between native and WebAssembly.
 #include "check.h"
 #include "text/regex.h"
@@ -53,6 +55,16 @@ std::vector<std::pair<uint64_t, uint64_t>> spansOf(const regex::Regex& re, const
         got.emplace_back(b, b + regex::codePointCount(
                                     std::string_view(t).substr(s[0].begin, s[0].end - s[0].begin)));
     }
+    return got;
+}
+
+// The matches as byte offsets
+std::vector<std::pair<uint64_t, uint64_t>> byteSpansOf(const regex::Regex& re,
+                                                       const std::string& t) {
+    std::vector<std::pair<uint64_t, uint64_t>> got;
+    regex::Matcher m(re, t);
+    std::vector<regex::Span> s;
+    while (m.next(s)) got.emplace_back(s[0].begin, s[0].end);
     return got;
 }
 
@@ -123,6 +135,26 @@ void runRegexTests(Tally& t, const std::string& opsDir, std::ofstream* report) {
             }
             t.check(tp["match"].size() >= 10 && tp["noMatch"].size() >= 10,
                     "regex template " + id + ": 10 texts of each");
+            // On bytes (task 135): the same byte spans on the texts' UTF-8, but a text-only one
+            if (!tp.value("textOnly", false)) {
+                regex::Flags bf = fl;
+                bf.bytes = true;
+                std::unique_ptr<regex::Regex> rb;
+                try {
+                    rb = std::make_unique<regex::Regex>(tp["pattern"].get<std::string>(), bf);
+                } catch (const regex::RegexError& e) {
+                    t.check(false, "regex template " + id + ": refused on bytes (" + e.name + ")");
+                    continue;
+                }
+                for (const char* key : {"match", "noMatch"}) {
+                    for (const json& m : tp[key]) {
+                        std::vector<std::pair<uint64_t, uint64_t>> marks;
+                        std::string text = unmark(m.get<std::string>(), marks);
+                        t.check(byteSpansOf(*rb, text) == byteSpansOf(*re, text),
+                                "regex template " + id + " on bytes: " + text);
+                    }
+                }
+            }
             if (report && report->is_open()) {
                 *report << json{{"op", "regex-template"}, {"case", id}, {"spans", all}}.dump()
                         << "\n";
@@ -130,6 +162,66 @@ void runRegexTests(Tally& t, const std::string& opsDir, std::ofstream* report) {
         }
         std::printf("regex templates: %d templates, %d texts, %d failed\n", templates, texts,
                     failed);
+    }
+
+    // ---- Ignore case on bytes: ASCII only (task 135) -------------------------------------------
+    {
+        struct Fold {
+            const char* in;
+            const char* out;
+        };
+        static const Fold folds[] = {
+            {"ab", "[aA][bB]"},
+            {"a1-", "[aA]1-"},
+            {"[a-c]", "[a-c\\x41-\\x43]"},
+            {"[^x]", "[^x\\x58]"},
+            {"[0-z]", "[0-z\\x61-\\x7A\\x41-\\x5A]"},
+            // A last literal - stays last (found by the fuzzer: x-X was a reversed range)
+            {"[-x-]", "[-x\\x58-]"},
+            {"[a-]", "[a\\x41-]"},
+            {"[a\\-]", "[a\\-\\x41]"},
+            {"\\x41\\x{62}", "[Aa][bB]"},
+            {"\\101", "[Aa]"},
+            {"\\d\\w\\bq", "\\d\\w\\b[qQ]"},
+            {"(?P<name>n)", "(?P<name>[nN])"},
+            {"(?i:x)", "(?i:[xX])"},
+            {"\\Qa.\\E", "[aA]\\x2E"},
+            {"\\pL\\p{Greek}k", "\\pL\\p{Greek}[kK]"},
+            {"[[:upper:]]", "[[:upper:][:lower:]]"},
+            {"[\\x41-\\x43]", "[\\x41-\\x43\\x61-\\x63]"},
+        };
+        for (const Fold& fd : folds) {
+            std::string got = regex::foldAsciiLetters(fd.in);
+            t.check(got == fd.out, std::string("regex: Ignore case on bytes folds ") + fd.in +
+                                       " as " + fd.out + " (got " + got + ")");
+        }
+        // Through the ops' path: \x{62} folds; E9 isn't C9; a class's Latin-1 letters stay
+        auto spans = [&](const char* pat, const std::string& text) {
+            regex::Flags fl;
+            fl.ignoreCase = true;
+            fl.bytes = true;
+            regex::Regex re(pat, fl);
+            return show(byteSpansOf(re, text));
+        };
+        t.check(spans("\\x41\\x{62}", "ab AB aB") == "[(0,2)(3,5)(6,8)]",
+                "regex: Ignore case on bytes, an escape's letter");
+        t.check(spans("\xC3\xA9", "\xE9\xC9") == "[(0,1)]",
+                "regex: Ignore case on bytes, U+00E9 is byte E9 and doesn't fold to C9");
+        t.check(spans("[\xC3\xA0"
+                      "b]+",
+                      "\xE0\xC0"
+                      "Bb") == "[(0,1)(2,4)]",
+                "regex: Ignore case on bytes, a class's Latin-1 letter stays as it is");
+        // A character past U+00FF in a pattern on bytes: byteChar, at it
+        try {
+            regex::Flags fl;
+            fl.bytes = true;
+            regex::Regex re("a\xCE\xA9", fl);
+            t.check(false, "regex: a pattern on bytes with U+03A9 is refused");
+        } catch (const regex::RegexError& e) {
+            t.check(e.name == "byteChar" && e.at == 2 && e.fragment == "\xCE\xA9",
+                    "regex: a pattern on bytes with U+03A9 is refused (byteChar, at 2)");
+        }
     }
 
     // ---- I-Regexp ------------------------------------------------------------------------------

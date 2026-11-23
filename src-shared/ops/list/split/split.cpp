@@ -12,7 +12,8 @@
 // - Keep empty items off: the empty ones are left out. Most items: at most that many, the last one
 //   holding the rest of the input as it is (a separator or line breaks in it), so nothing is lost.
 // - A text's list is a list of texts: its separator must be valid UTF-8, so each item is too.
-// - A pattern (task 132, a text only): the items between the matches of a regular expression
+// - A pattern (task 132; bytes too since task 135): the items between the matches of a regular
+// expression
 //   (RE2, text/regex.h), the empty matches by the regex ops' rule, so a pattern that can match
 //   nothing splits between characters, with an empty item at each end, as Python's re.split()
 //   does. The text is read in one piece (RE2 matches a contiguous string).
@@ -113,10 +114,10 @@ private:
         sep_ = p_.separator;
         bool text = ctx.outputType(spec::outputs::out).base == ValueType::Text;
         if (p_.by == spec::By::pattern) {
-            if (!text) throw InputError(spec::errors::patternNotText);
+            // On bytes (task 135), each byte a character (RE2's Latin-1 mode, regex.h)
             try {
                 re_ = std::make_unique<regex::Regex>(
-                    p_.pattern, regex::Flags{p_.ignoreCase, p_.multiLine, p_.dotAll});
+                    p_.pattern, regex::Flags{p_.ignoreCase, p_.multiLine, p_.dotAll, !text});
             } catch (const regex::RegexError& e) {
                 throwRegex(e);
             }
