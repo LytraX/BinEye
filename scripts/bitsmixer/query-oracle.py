@@ -59,6 +59,7 @@ SEG = re.compile(
     r"|\[(?P<index>-?\d+)\]"
     r"|\[(?P<slice>-?\d*:-?\d*(?::-?\d+)?)\]"
     r"|\[\*\]"
+    r"|\[\?(?P<fn>match|search)\(@\.(?P<rkey>[A-Za-z_][A-Za-z0-9_]*),\s*'(?P<rx>[^']*)'\)\]"
     r"|\[\?@\.(?P<fkey>[A-Za-z_][A-Za-z0-9_]*)(?:\[(?P<fidx>-?\d+)\])?"
     r"(?:\s*(?P<op>==|!=|<=|>=|<|>)\s*(?P<lit>-?\d+(?:\.\d+)?|'[^']*'|\"[^\"]*\"|true|false|null))?\]"
     r"|(?P<descname>(?<=\.\.)[A-Za-z_][A-Za-z0-9_]*)"
@@ -128,6 +129,16 @@ def select(n, m):
         parts = (g["slice"].split(":") + [""])[:3]
         start, end, step = (int(p) if p else None for p in parts)
         return n.children[slice(start, end, 1 if step is None else step)] if step != 0 else []
+    if g["fn"] is not None:
+        # match() and search() (task 132): I-Regexp, here only patterns whose dot is RFC 9485's
+        # [^\n\r] and whose other syntax Python's re reads the same; match is the whole string
+        rx = re.compile(g["rx"].replace(".", r"[^\n\r]"))
+        out = []
+        for c in n.children:
+            v = scalar(last_of(c, g["rkey"]))
+            if v[0] == "string" and (rx.fullmatch(v[1]) if g["fn"] == "match" else rx.search(v[1])):
+                out.append(c)
+        return out
     if g["fkey"] is not None:
         out = []
         for c in n.children:
@@ -335,10 +346,12 @@ def write_query():
                   "in": {"in": {"hex": rec.hex()}},
                   "error": {"key": "parse.record.query.errors.pathExpected",
                             "values": {"position": "16", "expected": "a value, a query or a function", "found": "the end"}}})
-    cases.append({"name": "match() comes with regex support", "params": {"expression": "$.items[?match(@.name, 'p.*')]"},
-                  "in": {"in": {"hex": rec.hex()}},
-                  "error": {"key": "parse.record.query.errors.pathFunctionLater",
-                            "values": {"position": "10", "name": "match"}}})
+    for expr in ("$.items[?match(@.name, 'p.*')]", "$.items[?search(@.name, 'u')]",
+                 "$.users[?match(@.name, '[A-C].')]", "$.items[?match(@.name, 'up')]"):
+        out, count = query_expected(DOC, expr)
+        cases.append({"name": "I-Regexp (task 132): " + expr, "params": {"expression": expr},
+                      "in": {"in": {"hex": rec.hex()}},
+                      "out": {"out": {"hex": out.hex()}, "count": {"hex": count.hex()}}})
     cases.append({"name": "not a record", "params": {"expression": "$"}, "in": {"in": {"text": "{\"a\": 1}"}},
                   "error": {"key": "parse.record.query.errors.notRecord", "values": {}}})
     write(os.path.join(OPS, "record-query", "vectors", "made.json"),

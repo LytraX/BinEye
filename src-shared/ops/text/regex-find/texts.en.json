@@ -1,0 +1,71 @@
+{
+  "title": "Find all",
+  "description": "Finds every match of a regular expression (RE2) in a text, left to right, not overlapping. Matches: a tree of the matches, each with its text, where it starts and ends (in characters) and its capture groups, named or numbered, for a Tree view, pins and highlighting. Values: a list of the matches' texts, or of one group's. Count: how many. The pattern's menu has templates for comments, URLs, emails, IP and MAC addresses, UUIDs and more.",
+  "ports": {
+    "in": {
+      "label": "Text",
+      "tooltip": "The text to search (UTF-8). Bytes: decode them first (Decode text)"
+    },
+    "matches": {
+      "label": "Matches",
+      "tooltip": "A tree: an array of the matches, each with its text, its start and end, and its groups (1, 2, … or their names). start and end count characters (code points) from the text's start; end is past the match's last. A group that took no part is null"
+    },
+    "values": {
+      "label": "Values",
+      "tooltip": "A list of texts: each match's text, or the group chosen in Group (empty where it took no part). Slices of the input, nothing copied"
+    },
+    "count": {
+      "label": "Count",
+      "tooltip": "How many matches"
+    }
+  },
+  "params": {
+    "pattern": {
+      "label": "Pattern",
+      "tooltip": "A regular expression in RE2's syntax (much as in JavaScript or Python, without backreferences or lookaround: RE2 keeps matching linear in time). The menu fills in a template for common data: comments, URLs, emails, addresses, UUIDs and more, which you can edit. Characters are Unicode code points; \\d, \\w, \\s and \\b are ASCII, \\pL and the classes after \\p (\\pL, or a script by its name) are Unicode"
+    },
+    "ignoreCase": {
+      "label": "Ignore case",
+      "tooltip": "On: upper and lower case match each other, by Unicode's case folding (no locale)"
+    },
+    "multiLine": {
+      "label": "Multi-line",
+      "tooltip": "On: ^ and $ match at the start and end of every line, not only the text's"
+    },
+    "dotAll": {
+      "label": "Dot matches newline",
+      "tooltip": "On: . matches a line break too. Off: . matches any character but a line feed (\\n)"
+    },
+    "group": {
+      "label": "Group",
+      "tooltip": "What Values gives for each match: empty for the whole match, a group's number (1, 2, …) or a named group's name"
+    },
+    "maxMatches": {
+      "label": "Most matches",
+      "tooltip": "More matches than this is an error, so a pattern that matches everywhere can't fill the memory"
+    }
+  },
+  "errors": {
+    "patternEmpty": "The pattern is empty: type one, or pick a template from the pattern's menu",
+    "backreference": "RE2 doesn't support backreferences ({{fragment}} at character {{at}}): it keeps matching linear in time, so no pattern can run forever. Match the text again instead of referring back to a group",
+    "lookaround": "RE2 doesn't support lookahead or lookbehind ({{fragment}} at character {{at}}): it keeps matching linear in time, so no pattern can run forever. Match the context too, and take what you need with a group",
+    "badEscape": "{{fragment}} at character {{at}} isn't an escape RE2 knows",
+    "badCharClass": "The character class {{fragment}} at character {{at}} isn't one RE2 knows",
+    "badCharRange": "The range {{fragment}} at character {{at}} isn't valid: its ends are reversed, or one isn't a single character",
+    "missingBracket": "The class {{fragment}} at character {{at}} has no closing ]",
+    "missingParen": "The {{fragment}} at character {{at}} has no closing )",
+    "unexpectedParen": "The {{fragment}} at character {{at}} closes no group",
+    "trailingBackslash": "The pattern ends with a backslash (character {{at}}) that escapes nothing",
+    "repeatArgument": "{{fragment}} at character {{at}} has nothing before it to repeat",
+    "repeatSize": "The repeat {{fragment}} at character {{at}} is too large (RE2 takes up to 1000) or its numbers are reversed",
+    "repeatOp": "{{fragment}} at character {{at}} repeats a repeat: RE2 doesn't take a repeat of a repeat (a group around the first one does)",
+    "badPerlOp": "{{fragment}} at character {{at}} is syntax RE2 doesn't support",
+    "badUtf8": "The pattern isn't valid UTF-8",
+    "badNamedCapture": "The group name in {{fragment}} at character {{at}} isn't valid, or another group has it",
+    "patternTooLarge": "The pattern is too large for RE2's memory limit (8 MiB a pattern): a large repeat count on a group makes a large program. Make it smaller",
+    "regexInternal": "RE2 couldn't compile the pattern ({{fragment}})",
+    "groupReserved": "A group named {{name}} would hide the match's own {{name}}: rename the group",
+    "groupUnknown": "The pattern has no group {{group}} (Group, for Values)",
+    "limitMatches": "More than {{limit}} matches: narrow the pattern, or raise Most matches"
+  }
+}

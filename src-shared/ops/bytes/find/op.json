@@ -1,0 +1,51 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "bytes.find.find",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "bytes",
+  "aliases": [
+    "find bytes",
+    "search bytes",
+    "signature",
+    "magic bytes",
+    "offsets",
+    "grep bytes",
+    "byte pattern",
+    "locate"
+  ],
+  "since": "4.3.0",
+  "inputs": [{ "id": "in", "type": "bytes" }],
+  "outputs": [
+    { "id": "offsets", "type": "list", "items": ["number"] },
+    { "id": "matches", "type": "record" },
+    { "id": "count", "type": "number" }
+  ],
+  "params": [
+    {
+      "id": "pattern",
+      "type": "bytes",
+      "default": { "hex": "" },
+      "control": "bytes",
+      "constraint": { "len": { "min": 0, "max": 4096 } }
+    },
+    { "id": "overlapping", "type": "bool", "default": false, "control": "toggle" },
+    {
+      "id": "maxMatches",
+      "type": "int",
+      "default": 1048576,
+      "min": 1,
+      "max": 16777216,
+      "control": "number",
+      "advanced": true
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": { "unknown": true },
+  "limits": { "maxInput": null },
+  "engines": { "native": true, "wasm": true },
+  "failsOnInput": false,
+  "purity": "pure",
+  "notes": []
+}

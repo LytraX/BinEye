@@ -545,6 +545,8 @@ int main(int argc, char** argv) {
         if (vectors) {
             std::printf("text codecs\n");
             runTextTests(t, opsDir, &out);
+            std::printf("regex\n");
+            runRegexTests(t, opsDir, &out);
             std::printf("jsonpath\n");
             runJsonPathTests(t, opsDir, &out);
             std::printf("xpath\n");

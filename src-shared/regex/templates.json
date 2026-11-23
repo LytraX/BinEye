@@ -1,0 +1,587 @@
+{
+  "source": "Made for task 132: the regex templates of Find all, Matches regex, Replace by regex and Split's pattern (ENGINE.md, \"The templates\"). Names, hovers and patterns are BitsMixer's own, written from the formats' specs (RFC 3986, 5321, 791, 4291 and 5952, 9562, 7519 and 7515, 7468). Each template's texts: in match, « and » mark the spans it must find (by hand), in that order and no others; noMatch, texts where it must find nothing. Read by the page (the pattern's menu), the engine's tests (RE2) and scripts/bitsmixer/regex-oracle.py (Python's re)",
+  "templates": [
+    {
+      "id": "comment-line",
+      "group": "comments",
+      "title": "// line comments",
+      "hover": "From // to the end of the line, its line break left out (C, C++, Java, JavaScript, Go, Rust, C#). A regex can't tell code from a string: \"http://…\" in a string is found too. A parser's Comments output (Parse JSON's JSONC or JSON5) is exact where there is one",
+      "pattern": "//[^\\r\\n]*",
+      "flags": {},
+      "match": [
+        "int a; «// one»",
+        "«// whole line»\nnext",
+        "x = 1; «// é and 😀»",
+        "«//»",
+        "a «// b // c»",
+        "f(); «//»\ng(); «// two»",
+        "url = \"http:«//example.org\";»",
+        "«// x»\r\ny",
+        "  «// indented»",
+        "λ «// Greek: λόγος»"
+      ],
+      "noMatch": [
+        "int a; /* block */",
+        "a / b / c",
+        "no comment",
+        "",
+        "#hash comment",
+        "-- sql",
+        "<!-- html -->",
+        "path/to/file",
+        "1 / 2",
+        "/ /"
+      ]
+    },
+    {
+      "id": "comment-block",
+      "group": "comments",
+      "title": "/* block comments */",
+      "hover": "From /* to the next */, over lines (C, C++, Java, JavaScript, CSS). Not nested: /* a /* b */ ends at the first */. A string holding /* is found too: a parser's Comments output is exact where there is one",
+      "pattern": "/\\*.*?\\*/",
+      "flags": {
+        "dotAll": true
+      },
+      "match": [
+        "a «/* b */» c",
+        "«/* two\nlines */»",
+        "«/**/»",
+        "«/* a /* b */» c */",
+        "x «/* 1 */» y «/* 2 */»",
+        "«/* é 😀 */»",
+        "«/*\n * doc\n */»\nint f();",
+        "css { «/* note */» }",
+        "«/* ** */»",
+        "s = \"«/* in a string */»\""
+      ],
+      "noMatch": [
+        "// line",
+        "a * b / c",
+        "/ * spaced * /",
+        "",
+        "/* unclosed",
+        "*/ only an end",
+        "# hash",
+        "<!-- -->",
+        "a/b*c",
+        "**/ /**"
+      ]
+    },
+    {
+      "id": "comment-hash",
+      "group": "comments",
+      "title": "# line comments",
+      "hover": "From # to the end of the line, its line break left out (Python, shell, YAML, TOML, Ruby, Perl). Also finds a # that isn't a comment: \"#fff\", \"#include\", a # in a string. A parser's Comments output (YAML, TOML) is exact",
+      "pattern": "#[^\\r\\n]*",
+      "flags": {},
+      "match": [
+        "x = 1  «# one»",
+        "«# whole»\ny",
+        "«#»",
+        "a «# b # c»",
+        "«# é 😀»",
+        "key: v «# yaml»\n«# next»",
+        "color: «#fff»",
+        "«#include <x>»",
+        "  «# indented»\r\n",
+        "s = \"«#\"»"
+      ],
+      "noMatch": [
+        "// slash",
+        "no hash here",
+        "",
+        "/* block */",
+        "-- dashes",
+        "<!-- x -->",
+        "a+b",
+        "@ mention",
+        "﹟ small number sign",
+        "＃ fullwidth"
+      ]
+    },
+    {
+      "id": "comment-dashes",
+      "group": "comments",
+      "title": "-- line comments",
+      "hover": "From -- to the end of the line, its line break left out (SQL, Lua, Haskell, Ada). Also finds -- that isn't a comment: a command's --option, a decrement (i--), a long dash typed as --",
+      "pattern": "--[^\\r\\n]*",
+      "flags": {},
+      "match": [
+        "SELECT 1; «-- one»",
+        "«-- whole»\nnext",
+        "«--»",
+        "a «-- b -- c»",
+        "«-- é 😀»",
+        "print(1) «-- lua»\n«-- two»",
+        "cmd «--help»",
+        "x«--»",
+        "«---- ruled»",
+        "  «-- indented»\r\n"
+      ],
+      "noMatch": [
+        "- one dash",
+        "a - b",
+        "",
+        "// slash",
+        "# hash",
+        "—em dash",
+        "–en dash",
+        "/* block */",
+        "a-b-c",
+        "+-+"
+      ]
+    },
+    {
+      "id": "comment-xml",
+      "group": "comments",
+      "title": "<!-- --> comments",
+      "hover": "From <!-- to the next -->, over lines (HTML, XML, SVG, Markdown). Inside a CDATA section or a script one is found too; Parse XML's and Parse HTML's Comments outputs are exact",
+      "pattern": "<!--.*?-->",
+      "flags": {
+        "dotAll": true
+      },
+      "match": [
+        "a «<!-- b -->» c",
+        "«<!--\ntwo lines\n-->»",
+        "«<!---->»",
+        "«<!-- x -->» «<!-- y -->»",
+        "«<!-- é 😀 -->»",
+        "<p>«<!-- note -->»</p>",
+        "«<!-- a <!-- b -->» -->",
+        "«<!-- -- -->»",
+        "<![CDATA[«<!-- in cdata -->»]]>",
+        "«<!---->»-->"
+      ],
+      "noMatch": [
+        "<! -- spaced -->",
+        "<!- one dash ->",
+        "",
+        "<!-- unclosed",
+        "--> end only",
+        "// slash",
+        "# hash",
+        "/* */",
+        "<p>text</p>",
+        "<!DOCTYPE html>"
+      ]
+    },
+    {
+      "id": "url",
+      "group": "data",
+      "title": "URLs",
+      "hover": "A URL with a scheme and an authority (RFC 3986's scheme://…): http, https, ftp, file, ws and any other. Simpler than RFC 3986: it ends at white space, a quote or < >, and a last . , ; : ! ? ) ] or ' isn't part of it, so a URL at a sentence's end comes out clean. mailto: and urn: (no //) aren't found",
+      "pattern": "\\b[A-Za-z][A-Za-z0-9+.-]*://[^\\s<>\\\"'`{}|\\\\^]*[^\\s<>\\\"'`{}|\\\\^.,;:!?)\\]']",
+      "flags": {},
+      "match": [
+        "see «https://example.org/a?b=1#c».",
+        "«http://x.y»",
+        "(«https://en.wikipedia.org/wiki/Regex_(disambiguation»))",
+        "«ftp://files.example.com/pub/»!",
+        "go to «http://localhost:8080/api/v1»; then",
+        "\"«https://example.org/»\"",
+        "«file:///C:/Users/me/a.txt»",
+        "«wss://chat.example.net/room»",
+        "«git+ssh://git@github.com/u/r.git»",
+        "«https://例え.jp/パス»"
+      ],
+      "noMatch": [
+        "example.org",
+        "www.example.org",
+        "mailto:ada@example.org",
+        "urn:isbn:0451450523",
+        "http:/one-slash",
+        "",
+        "://no-scheme",
+        "just text",
+        "1://x",
+        "x:/y"
+      ]
+    },
+    {
+      "id": "email",
+      "group": "data",
+      "title": "Email addresses",
+      "hover": "An address as RFC 5321 writes most of them: a local part of letters, digits and !#$%&'*+/=?^_`{|}~.- then @ and a domain of labels with a dot between. Simpler than RFC 5321: no quoted local parts (\"a b\"@x.org), no IP literals (a@[192.0.2.1]), ASCII only, and dots in the local part aren't checked",
+      "pattern": "[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+",
+      "flags": {},
+      "match": [
+        "«ada@example.org»",
+        "to: «bob.smith+tag@mail.example.co.uk», cc",
+        "<«x_y@a-b.io»>",
+        "«first.last@sub.domain.example»",
+        "«o'brien@example.ie»",
+        "mail «a@b.cd» now",
+        "«user%host@relay.example»",
+        "«123@456.78»",
+        "Ελένη «helen@example.gr»",
+        "«a@b.c»."
+      ],
+      "noMatch": [
+        "ada@localhost",
+        "@example.org",
+        "ada@",
+        "ada at example.org",
+        "",
+        "a@-b.org",
+        "a@b-.org",
+        "ada@.org",
+        "plain text",
+        "a@@b.org"
+      ]
+    },
+    {
+      "id": "ipv4",
+      "group": "data",
+      "title": "IPv4 addresses",
+      "hover": "Four numbers from 0 to 255 with dots between, as written in dotted-decimal (RFC 791's addresses): 192.0.2.1, 10.0.0.255. A number with a leading zero (010) isn't one. Simpler than a parser: in a longer run of dots (1.2.3.4.5) the first four are found",
+      "pattern": "\\b(?:25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])(?:\\.(?:25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])){3}\\b",
+      "flags": {},
+      "match": [
+        "«192.0.2.1»",
+        "from «10.0.0.255»:443",
+        "«0.0.0.0» and «255.255.255.255»",
+        "[«127.0.0.1»]",
+        "ip=«172.16.254.1»;",
+        "«8.8.8.8», «8.8.4.4»",
+        "«1.2.3.4».5",
+        "Αθήνα «203.0.113.7»",
+        "«100.64.0.1»/10",
+        "«198.51.100.42»\n"
+      ],
+      "noMatch": [
+        "256.1.1.1",
+        "1.2.3",
+        "a.b.c.d",
+        "01.2.3.4",
+        "1.2.3.04",
+        "",
+        "1.2.3.400",
+        "version 1.2",
+        "1..2.3.4",
+        "2001:db8::1"
+      ]
+    },
+    {
+      "id": "ipv6",
+      "group": "data",
+      "title": "IPv6 addresses",
+      "hover": "RFC 4291's text forms, as RFC 5952 writes them: eight groups of up to four hex digits, or :: in place of a run of zero groups (2001:db8::1, ::1, fe80::). Simpler than RFC 4291: :: alone isn't found, it doesn't count a compressed address's groups (up to seven on each side), an embedded IPv4 (::ffff:192.0.2.1) is found up to its hex part, and a zone (%eth0) isn't part of it",
+      "pattern": "\\b(?:[0-9A-Fa-f]{1,4}:){7}[0-9A-Fa-f]{1,4}\\b|\\b(?:[0-9A-Fa-f]{1,4}:){0,6}[0-9A-Fa-f]{1,4}::(?:(?:[0-9A-Fa-f]{1,4}:){0,6}[0-9A-Fa-f]{1,4}\\b)?|::(?:[0-9A-Fa-f]{1,4}:){0,6}[0-9A-Fa-f]{1,4}\\b",
+      "flags": {},
+      "match": [
+        "«2001:db8::1»",
+        "«2001:0db8:0000:0000:0000:ff00:0042:8329»",
+        "loopback «::1»",
+        "«fe80::»",
+        "[«2001:db8:85a3::8a2e:370:7334»]:443",
+        "«fe80::1»%eth0",
+        "«FE80::ABCD»",
+        "«1:2:3:4:5:6:7:8»",
+        "a «::ffff:c000:280» b",
+        "«2001:db8:1::2:3»"
+      ],
+      "noMatch": [
+        "12:30:45",
+        "00:1a:2b:3c:4d:5e",
+        "std::vector",
+        "",
+        "1:2:3",
+        "2001.db8.1",
+        "g::g",
+        "a: b",
+        "::",
+        "x::y"
+      ]
+    },
+    {
+      "id": "uuid",
+      "group": "data",
+      "title": "UUIDs",
+      "hover": "RFC 9562's (RFC 4122's) text form: 32 hex digits in groups of 8-4-4-4-12, any version and variant, the nil and max UUIDs too, in either case. Without braces or urn:uuid:, which aren't part of the match",
+      "pattern": "\\b[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}\\b",
+      "flags": {},
+      "match": [
+        "«123e4567-e89b-12d3-a456-426614174000»",
+        "{«F81D4FAE-7DEC-11D0-A765-00A0C91E6BF6»}",
+        "urn:uuid:«f81d4fae-7dec-11d0-a765-00a0c91e6bf6»",
+        "«00000000-0000-0000-0000-000000000000»",
+        "«ffffffff-ffff-ffff-ffff-ffffffffffff»",
+        "id=«01890a5d-ac96-774b-bcce-b302099a8057»;",
+        "«6ba7b810-9dad-11d1-80b4-00c04fd430c8»",
+        "Ω «9b2f3a1e-0c4d-4e5f-8a6b-7c8d9e0f1a2b» Ω",
+        "(«3f2504e0-4f89-41d3-9a0c-0305e82c3301»)",
+        "«AbCdEf01-2345-6789-abcd-ef0123456789»\n"
+      ],
+      "noMatch": [
+        "123e4567e89b12d3a456426614174000",
+        "123e4567-e89b-12d3-a456-42661417400",
+        "g23e4567-e89b-12d3-a456-426614174000",
+        "",
+        "123e4567-e89b-12d3-a456_426614174000",
+        "1-2-3-4-5",
+        "123e4567-e89b-12d3-a456-4266141740000",
+        "not a uuid",
+        "{12345678-1234-1234-1234-1234567890}",
+        "x123e4567-e89b-12d3-a456-426614174000"
+      ]
+    },
+    {
+      "id": "mac",
+      "group": "data",
+      "title": "MAC addresses",
+      "hover": "Six bytes in hex, with colons (00:1a:2b:3c:4d:5e) or dashes (00-1A-2B-3C-4D-5E) between, or three groups of four with dots (001a.2b3c.4d5e, Cisco's). Simpler: in a longer run of pairs the first six are found",
+      "pattern": "\\b[0-9A-Fa-f]{2}(?::[0-9A-Fa-f]{2}){5}\\b|\\b[0-9A-Fa-f]{2}(?:-[0-9A-Fa-f]{2}){5}\\b|\\b[0-9A-Fa-f]{4}\\.[0-9A-Fa-f]{4}\\.[0-9A-Fa-f]{4}\\b",
+      "flags": {},
+      "match": [
+        "«00:1a:2b:3c:4d:5e»",
+        "«00-1A-2B-3C-4D-5E»",
+        "«001a.2b3c.4d5e»",
+        "ether «ff:ff:ff:ff:ff:ff» brd",
+        "[«AA:BB:CC:DD:EE:FF»]",
+        "mac=«de:ad:be:ef:00:01»;",
+        "«01:23:45:67:89:ab», «cd:ef:01:23:45:67»",
+        "Ω «0a:0b:0c:0d:0e:0f»",
+        "«12:34:56:78:9a:bc»:de",
+        "«0000.0000.0000»"
+      ],
+      "noMatch": [
+        "00:1a:2b:3c:4d",
+        "00:1a-2b:3c:4d:5e",
+        "001a2b3c4d5e",
+        "",
+        "gg:hh:ii:jj:kk:ll",
+        "1:2:3:4:5:6",
+        "12:30:45",
+        "2001:db8::1",
+        "001a.2b3c",
+        "0:1a:2b:3c:4d:5e"
+      ]
+    },
+    {
+      "id": "path-windows",
+      "group": "data",
+      "title": "Windows file paths",
+      "hover": "A drive (C:\\) or a UNC share (\\\\server\\share) and the names after it. Simpler: a name with a space ends the path there (C:\\Program Files is found as C:\\Program), and . , ; at the end are kept",
+      "pattern": "(?:\\b[A-Za-z]:|\\\\\\\\[^\\\\/:*?\\\"<>|\\s]+)\\\\(?:[^\\\\/:*?\\\"<>|\\s]+\\\\)*[^\\\\/:*?\\\"<>|\\s]*",
+      "flags": {},
+      "match": [
+        "«C:\\Windows\\System32\\cmd.exe»",
+        "open «D:\\data\\» now",
+        "«\\\\server\\share\\file.txt»",
+        "«c:\\»",
+        "«E:\\a\\b\\c.tar.gz»",
+        "\"«C:\\Users\\Ελένη\\doc.txt»\"",
+        "«C:\\Program» Files\\x",
+        "«Z:\\x» «Y:\\y»",
+        "<«C:\\a»>",
+        "«\\\\nas\\backup\\2026»"
+      ],
+      "noMatch": [
+        "/usr/bin/env",
+        "C:",
+        "C/Windows",
+        "",
+        "http://x.org",
+        "relative\\path",
+        "C:/forward/slashes",
+        "just text",
+        "12:30",
+        "\\single"
+      ]
+    },
+    {
+      "id": "path-posix",
+      "group": "data",
+      "title": "POSIX file paths",
+      "hover": "An absolute path (/usr/bin/env), or one from ~, . or .. (~/notes, ./run.sh, ../lib), of names without white space. Simpler: also finds the path part of a URL and slashed dates (11/23/2026 as /23/2026), and a name with a space ends the path",
+      "pattern": "(?:~|\\.\\.?)?(?:/[^/\\s\\\"'<>|:;,]+)+/?",
+      "flags": {},
+      "match": [
+        "«/usr/bin/env»",
+        "run «./build.sh» now",
+        "«~/notes/todo.md»",
+        "«../lib/a.so»",
+        "cd «/var/log/»",
+        "«/etc/hosts»:1",
+        "\"«/home/Ελένη/αρχείο.txt»\"",
+        "«/a»;«/b»",
+        "<«/tmp/x»>",
+        "cat «/proc/cpuinfo»\n"
+      ],
+      "noMatch": [
+        "dir\\file",
+        "C:\\Windows",
+        "",
+        "no paths",
+        "a / b",
+        "/",
+        "~",
+        "./",
+        "../",
+        "12:30"
+      ]
+    },
+    {
+      "id": "hex-run",
+      "group": "data",
+      "title": "Hex runs",
+      "hover": "8 or more hex digits in a row, with or without 0x: hashes, keys, addresses, dumps. Simpler: a word of 8 or more of the letters a to f (decaffed) is found too, and so is a long decimal number",
+      "pattern": "\\b(?:0[xX])?[0-9A-Fa-f]{8,}\\b",
+      "flags": {},
+      "match": [
+        "«deadbeef»",
+        "sha1 «da39a3ee5e6b4b0d3255bfef95601890afd80709»",
+        "«0x7FFE0000»",
+        "at «0xdeadbeefcafebabe»!",
+        "«12345678»",
+        "[«ABCDEF01»]",
+        "«00ff00ff» «11223344»",
+        "Ω «cafef00d» Ω",
+        "key=«0123456789abcdef»;",
+        "«DECAFFED»"
+      ],
+      "noMatch": [
+        "dead beef",
+        "0x123",
+        "1234567",
+        "",
+        "ghijklmn",
+        "deadbeefg",
+        "0xG1234567",
+        "abc",
+        "xdeadbeef",
+        "12 34 56 78"
+      ]
+    },
+    {
+      "id": "base64",
+      "group": "data",
+      "title": "Base64 blobs",
+      "hover": "16 or more Base64 characters (A–Z a–z 0–9 + /) in a row, with its = padding: keys, tokens, embedded data. Simpler: a long word of letters (16 or more) is found too, and base64url's - and _ end a blob",
+      "pattern": "[A-Za-z0-9+/]{16,}={0,2}",
+      "flags": {},
+      "match": [
+        "«SGVsbG8sIFdvcmxkIQ==»",
+        "data:image/png;base64,«iVBORw0KGgoAAAANSUhEUg»",
+        "key «MTIzNDU2Nzg5MDEyMzQ1Ng==» end",
+        "«QUJDREVGR0hJSktMTU5PUA»",
+        "«aGVsbG8gd29ybGQgaGVsbG8=»\n",
+        "(«dGhlIHF1aWNrIGJyb3du»)",
+        "«ZXhhbXBsZQ+/ZXhhbXBsZQ==»",
+        "x=«YWJjZGVmZ2hpamtsbW5vcA==»;",
+        "«internationalization»",
+        "Ω «MDEyMzQ1Njc4OWFiY2RlZg» Ω"
+      ],
+      "noMatch": [
+        "short==",
+        "SGVsbG8=",
+        "",
+        "abc def ghi jkl mno",
+        "aGVs-bG8_d29y-bGQ",
+        "!!!!!!!!!!!!!!!!",
+        "123456789012345",
+        "a b c",
+        "=========",
+        "--------------------"
+      ]
+    },
+    {
+      "id": "jwt",
+      "group": "data",
+      "title": "JWTs",
+      "hover": "A JSON Web Token in its compact form (RFC 7519, RFC 7515): three base64url parts with dots between, the header and the payload JSON objects (so each starts eyJ, which is {\"), the signature possibly empty (alg none). A JWE's five parts are found up to its third",
+      "pattern": "\\beyJ[A-Za-z0-9_-]+\\.eyJ[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]*",
+      "flags": {},
+      "match": [
+        "«eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk»",
+        "Bearer «eyJhbGciOiJub25lIn0.eyJhIjoxfQ.»",
+        "token=«eyJ0eXAiOiJKV1QifQ.eyJleHAiOjF9.c2ln»;",
+        "\"«eyJraWQiOiIxIn0.eyJpc3MiOiJ4In0.YWJj»\"",
+        "«eyJh.eyJi.c»",
+        "(«eyJx.eyJy.z-_»)",
+        "a «eyJ1.eyJ2.w» b «eyJ3.eyJ4.y»",
+        "«eyJhbGciOiJSUzI1NiJ9.eyJuYW1lIjoiz6kifQ.sig»\n",
+        "Ω «eyJa.eyJb.c» Ω",
+        "«eyJa.eyJb.c».d.e"
+      ],
+      "noMatch": [
+        "eyJhbGciOiJIUzI1NiJ9",
+        "abc.def.ghi",
+        "eyJa.b.c",
+        "",
+        "eyJ.eyJ.x",
+        "xeyJa.eyJb.c",
+        "a.eyJb.c",
+        "eyJa eyJb c",
+        "header.payload.signature",
+        "eyJa..eyJb"
+      ]
+    },
+    {
+      "id": "pem",
+      "group": "data",
+      "title": "PEM blocks",
+      "hover": "A PEM block (RFC 7468): -----BEGIN LABEL----- to -----END LABEL-----, over lines; group 1 is the label (CERTIFICATE, PRIVATE KEY, …). Simpler than RFC 7468: the END's label isn't checked against the BEGIN's (RE2 has no backreferences), and the Base64 between them isn't checked",
+      "pattern": "-----BEGIN ([A-Z0-9 ]+)-----.*?-----END [A-Z0-9 ]+-----",
+      "flags": {
+        "dotAll": true
+      },
+      "match": [
+        "«-----BEGIN CERTIFICATE-----\nMIIB\n-----END CERTIFICATE-----»",
+        "«-----BEGIN PRIVATE KEY-----\r\nAAAA\r\n-----END PRIVATE KEY-----»\r\n",
+        "x «-----BEGIN PUBLIC KEY----------END PUBLIC KEY-----» y",
+        "«-----BEGIN A-----\n-----END A-----»\n«-----BEGIN B-----\n-----END B-----»",
+        "«-----BEGIN RSA PRIVATE KEY-----\nProc-Type: 4,ENCRYPTED\n\nabc\n-----END RSA PRIVATE KEY-----»",
+        "«-----BEGIN X509 CRL-----\n-----END X509 CRL-----»",
+        "«-----BEGIN CERTIFICATE REQUEST-----\nMII\n-----END CERTIFICATE REQUEST-----»",
+        "Ω «-----BEGIN EC PARAMETERS-----\nBggq\n-----END EC PARAMETERS-----» Ω",
+        "«-----BEGIN CERTIFICATE-----\nA\n-----END PRIVATE KEY-----»",
+        "«-----BEGIN PGP MESSAGE-----\n\nhQ\n-----END PGP MESSAGE-----»"
+      ],
+      "noMatch": [
+        "-----BEGIN CERTIFICATE-----\nMIIB",
+        "MIIB\n-----END CERTIFICATE-----",
+        "",
+        "----BEGIN X----\n----END X----",
+        "-----BEGIN lower-----\n-----END lower-----",
+        "BEGIN CERTIFICATE END CERTIFICATE",
+        "-----BEGIN-----\n-----END-----",
+        "-----",
+        "plain text",
+        "-----END A-----\n-----BEGIN A-----"
+      ]
+    },
+    {
+      "id": "card",
+      "group": "data",
+      "title": "Card-like numbers (pattern only)",
+      "hover": "13 to 19 digits, as payment card numbers are written, optionally with a space or a dash between digits. Pattern only: no Luhn check and no issuer prefixes, so any such run of digits is found (an order number, a phone number with its country code)",
+      "pattern": "\\b(?:[0-9][ -]?){12,18}[0-9]\\b",
+      "flags": {},
+      "match": [
+        "«4111 1111 1111 1111»",
+        "«5500-0000-0000-0004»",
+        "card: «4111111111111111».",
+        "«378282246310005»",
+        "«6011 0009 9013 9424» exp",
+        "«3530111333300000»",
+        "(«4000 0566 5566 5556»)",
+        "«1234567890123»",
+        "«1234567890123456789»",
+        "Ω «4242424242424242» Ω"
+      ],
+      "noMatch": [
+        "4111 1111 1111",
+        "411111111111",
+        "",
+        "12345678901234567890",
+        "4111  1111  1111  1111",
+        "card number",
+        "4111-1111-1111-111a",
+        "a4111111111111111",
+        "1 2 3 4",
+        "+30 210 1234"
+      ]
+    }
+  ]
+}

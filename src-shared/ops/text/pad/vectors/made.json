@@ -1,0 +1,1313 @@
+{
+  "source": "Made for task 132; every expected value is from Python's str operations (scripts/bitsmixer/text-oracle.py: strip, lstrip, rstrip with the UCD's White_Space, rjust, ljust, replace; Ignore case by CaseFolding.txt's simple folding; Find bytes by bytes.find in a loop)",
+  "made": true,
+  "cases": [
+    {
+      "name": "to 8 at the start with ' ': ASCII",
+      "params": {
+        "length": 8,
+        "side": "start",
+        "fill": " "
+      },
+      "in": {
+        "in": {
+          "text": "42"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "      42"
+        }
+      }
+    },
+    {
+      "name": "to 8 at the start with ' ': multi-byte",
+      "params": {
+        "length": 8,
+        "side": "start",
+        "fill": " "
+      },
+      "in": {
+        "in": {
+          "text": "Ωμέγα"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "   Ωμέγα"
+        }
+      }
+    },
+    {
+      "name": "to 8 at the start with ' ': an emoji is a code point",
+      "params": {
+        "length": 8,
+        "side": "start",
+        "fill": " "
+      },
+      "in": {
+        "in": {
+          "text": "😀"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "       😀"
+        }
+      }
+    },
+    {
+      "name": "to 8 at the start with ' ': combining marks count apart",
+      "params": {
+        "length": 8,
+        "side": "start",
+        "fill": " "
+      },
+      "in": {
+        "in": {
+          "text": "é"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "      é"
+        }
+      }
+    },
+    {
+      "name": "to 8 at the start with ' ': empty",
+      "params": {
+        "length": 8,
+        "side": "start",
+        "fill": " "
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "text": "        "
+        }
+      }
+    },
+    {
+      "name": "to 8 at the start with ' ': already that long",
+      "params": {
+        "length": 8,
+        "side": "start",
+        "fill": " "
+      },
+      "in": {
+        "in": {
+          "text": "12345678"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "12345678"
+        }
+      }
+    },
+    {
+      "name": "to 8 at the start with ' ': longer: never cut",
+      "params": {
+        "length": 8,
+        "side": "start",
+        "fill": " "
+      },
+      "in": {
+        "in": {
+          "text": "1234567890"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1234567890"
+        }
+      }
+    },
+    {
+      "name": "to 8 at the start with '0': ASCII",
+      "params": {
+        "length": 8,
+        "side": "start",
+        "fill": "0"
+      },
+      "in": {
+        "in": {
+          "text": "42"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "00000042"
+        }
+      }
+    },
+    {
+      "name": "to 8 at the start with '0': multi-byte",
+      "params": {
+        "length": 8,
+        "side": "start",
+        "fill": "0"
+      },
+      "in": {
+        "in": {
+          "text": "Ωμέγα"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "000Ωμέγα"
+        }
+      }
+    },
+    {
+      "name": "to 8 at the start with '0': an emoji is a code point",
+      "params": {
+        "length": 8,
+        "side": "start",
+        "fill": "0"
+      },
+      "in": {
+        "in": {
+          "text": "😀"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0000000😀"
+        }
+      }
+    },
+    {
+      "name": "to 8 at the start with '0': combining marks count apart",
+      "params": {
+        "length": 8,
+        "side": "start",
+        "fill": "0"
+      },
+      "in": {
+        "in": {
+          "text": "é"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "000000é"
+        }
+      }
+    },
+    {
+      "name": "to 8 at the start with '0': empty",
+      "params": {
+        "length": 8,
+        "side": "start",
+        "fill": "0"
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "text": "00000000"
+        }
+      }
+    },
+    {
+      "name": "to 8 at the start with '0': already that long",
+      "params": {
+        "length": 8,
+        "side": "start",
+        "fill": "0"
+      },
+      "in": {
+        "in": {
+          "text": "12345678"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "12345678"
+        }
+      }
+    },
+    {
+      "name": "to 8 at the start with '0': longer: never cut",
+      "params": {
+        "length": 8,
+        "side": "start",
+        "fill": "0"
+      },
+      "in": {
+        "in": {
+          "text": "1234567890"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1234567890"
+        }
+      }
+    },
+    {
+      "name": "to 8 at the start with '·': ASCII",
+      "params": {
+        "length": 8,
+        "side": "start",
+        "fill": "·"
+      },
+      "in": {
+        "in": {
+          "text": "42"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "······42"
+        }
+      }
+    },
+    {
+      "name": "to 8 at the start with '·': multi-byte",
+      "params": {
+        "length": 8,
+        "side": "start",
+        "fill": "·"
+      },
+      "in": {
+        "in": {
+          "text": "Ωμέγα"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "···Ωμέγα"
+        }
+      }
+    },
+    {
+      "name": "to 8 at the start with '·': an emoji is a code point",
+      "params": {
+        "length": 8,
+        "side": "start",
+        "fill": "·"
+      },
+      "in": {
+        "in": {
+          "text": "😀"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "·······😀"
+        }
+      }
+    },
+    {
+      "name": "to 8 at the start with '·': combining marks count apart",
+      "params": {
+        "length": 8,
+        "side": "start",
+        "fill": "·"
+      },
+      "in": {
+        "in": {
+          "text": "é"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "······é"
+        }
+      }
+    },
+    {
+      "name": "to 8 at the start with '·': empty",
+      "params": {
+        "length": 8,
+        "side": "start",
+        "fill": "·"
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "text": "········"
+        }
+      }
+    },
+    {
+      "name": "to 8 at the start with '·': already that long",
+      "params": {
+        "length": 8,
+        "side": "start",
+        "fill": "·"
+      },
+      "in": {
+        "in": {
+          "text": "12345678"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "12345678"
+        }
+      }
+    },
+    {
+      "name": "to 8 at the start with '·': longer: never cut",
+      "params": {
+        "length": 8,
+        "side": "start",
+        "fill": "·"
+      },
+      "in": {
+        "in": {
+          "text": "1234567890"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1234567890"
+        }
+      }
+    },
+    {
+      "name": "to 8 at the start with 'ab': ASCII",
+      "params": {
+        "length": 8,
+        "side": "start",
+        "fill": "ab"
+      },
+      "in": {
+        "in": {
+          "text": "42"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ababab42"
+        }
+      }
+    },
+    {
+      "name": "to 8 at the start with 'ab': multi-byte",
+      "params": {
+        "length": 8,
+        "side": "start",
+        "fill": "ab"
+      },
+      "in": {
+        "in": {
+          "text": "Ωμέγα"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "abaΩμέγα"
+        }
+      }
+    },
+    {
+      "name": "to 8 at the start with 'ab': an emoji is a code point",
+      "params": {
+        "length": 8,
+        "side": "start",
+        "fill": "ab"
+      },
+      "in": {
+        "in": {
+          "text": "😀"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "abababa😀"
+        }
+      }
+    },
+    {
+      "name": "to 8 at the start with 'ab': combining marks count apart",
+      "params": {
+        "length": 8,
+        "side": "start",
+        "fill": "ab"
+      },
+      "in": {
+        "in": {
+          "text": "é"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "abababé"
+        }
+      }
+    },
+    {
+      "name": "to 8 at the start with 'ab': empty",
+      "params": {
+        "length": 8,
+        "side": "start",
+        "fill": "ab"
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "text": "abababab"
+        }
+      }
+    },
+    {
+      "name": "to 8 at the start with 'ab': already that long",
+      "params": {
+        "length": 8,
+        "side": "start",
+        "fill": "ab"
+      },
+      "in": {
+        "in": {
+          "text": "12345678"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "12345678"
+        }
+      }
+    },
+    {
+      "name": "to 8 at the start with 'ab': longer: never cut",
+      "params": {
+        "length": 8,
+        "side": "start",
+        "fill": "ab"
+      },
+      "in": {
+        "in": {
+          "text": "1234567890"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1234567890"
+        }
+      }
+    },
+    {
+      "name": "to 8 at the start with '😀-': ASCII",
+      "params": {
+        "length": 8,
+        "side": "start",
+        "fill": "😀-"
+      },
+      "in": {
+        "in": {
+          "text": "42"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "😀-😀-😀-42"
+        }
+      }
+    },
+    {
+      "name": "to 8 at the start with '😀-': multi-byte",
+      "params": {
+        "length": 8,
+        "side": "start",
+        "fill": "😀-"
+      },
+      "in": {
+        "in": {
+          "text": "Ωμέγα"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "😀-😀Ωμέγα"
+        }
+      }
+    },
+    {
+      "name": "to 8 at the start with '😀-': an emoji is a code point",
+      "params": {
+        "length": 8,
+        "side": "start",
+        "fill": "😀-"
+      },
+      "in": {
+        "in": {
+          "text": "😀"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "😀-😀-😀-😀😀"
+        }
+      }
+    },
+    {
+      "name": "to 8 at the start with '😀-': combining marks count apart",
+      "params": {
+        "length": 8,
+        "side": "start",
+        "fill": "😀-"
+      },
+      "in": {
+        "in": {
+          "text": "é"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "😀-😀-😀-é"
+        }
+      }
+    },
+    {
+      "name": "to 8 at the start with '😀-': empty",
+      "params": {
+        "length": 8,
+        "side": "start",
+        "fill": "😀-"
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "text": "😀-😀-😀-😀-"
+        }
+      }
+    },
+    {
+      "name": "to 8 at the start with '😀-': already that long",
+      "params": {
+        "length": 8,
+        "side": "start",
+        "fill": "😀-"
+      },
+      "in": {
+        "in": {
+          "text": "12345678"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "12345678"
+        }
+      }
+    },
+    {
+      "name": "to 8 at the start with '😀-': longer: never cut",
+      "params": {
+        "length": 8,
+        "side": "start",
+        "fill": "😀-"
+      },
+      "in": {
+        "in": {
+          "text": "1234567890"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1234567890"
+        }
+      }
+    },
+    {
+      "name": "to 8 at the end with ' ': ASCII",
+      "params": {
+        "length": 8,
+        "side": "end",
+        "fill": " "
+      },
+      "in": {
+        "in": {
+          "text": "42"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "42      "
+        }
+      }
+    },
+    {
+      "name": "to 8 at the end with ' ': multi-byte",
+      "params": {
+        "length": 8,
+        "side": "end",
+        "fill": " "
+      },
+      "in": {
+        "in": {
+          "text": "Ωμέγα"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Ωμέγα   "
+        }
+      }
+    },
+    {
+      "name": "to 8 at the end with ' ': an emoji is a code point",
+      "params": {
+        "length": 8,
+        "side": "end",
+        "fill": " "
+      },
+      "in": {
+        "in": {
+          "text": "😀"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "😀       "
+        }
+      }
+    },
+    {
+      "name": "to 8 at the end with ' ': combining marks count apart",
+      "params": {
+        "length": 8,
+        "side": "end",
+        "fill": " "
+      },
+      "in": {
+        "in": {
+          "text": "é"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "é      "
+        }
+      }
+    },
+    {
+      "name": "to 8 at the end with ' ': empty",
+      "params": {
+        "length": 8,
+        "side": "end",
+        "fill": " "
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "text": "        "
+        }
+      }
+    },
+    {
+      "name": "to 8 at the end with ' ': already that long",
+      "params": {
+        "length": 8,
+        "side": "end",
+        "fill": " "
+      },
+      "in": {
+        "in": {
+          "text": "12345678"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "12345678"
+        }
+      }
+    },
+    {
+      "name": "to 8 at the end with ' ': longer: never cut",
+      "params": {
+        "length": 8,
+        "side": "end",
+        "fill": " "
+      },
+      "in": {
+        "in": {
+          "text": "1234567890"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1234567890"
+        }
+      }
+    },
+    {
+      "name": "to 8 at the end with '0': ASCII",
+      "params": {
+        "length": 8,
+        "side": "end",
+        "fill": "0"
+      },
+      "in": {
+        "in": {
+          "text": "42"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "42000000"
+        }
+      }
+    },
+    {
+      "name": "to 8 at the end with '0': multi-byte",
+      "params": {
+        "length": 8,
+        "side": "end",
+        "fill": "0"
+      },
+      "in": {
+        "in": {
+          "text": "Ωμέγα"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Ωμέγα000"
+        }
+      }
+    },
+    {
+      "name": "to 8 at the end with '0': an emoji is a code point",
+      "params": {
+        "length": 8,
+        "side": "end",
+        "fill": "0"
+      },
+      "in": {
+        "in": {
+          "text": "😀"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "😀0000000"
+        }
+      }
+    },
+    {
+      "name": "to 8 at the end with '0': combining marks count apart",
+      "params": {
+        "length": 8,
+        "side": "end",
+        "fill": "0"
+      },
+      "in": {
+        "in": {
+          "text": "é"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "é000000"
+        }
+      }
+    },
+    {
+      "name": "to 8 at the end with '0': empty",
+      "params": {
+        "length": 8,
+        "side": "end",
+        "fill": "0"
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "text": "00000000"
+        }
+      }
+    },
+    {
+      "name": "to 8 at the end with '0': already that long",
+      "params": {
+        "length": 8,
+        "side": "end",
+        "fill": "0"
+      },
+      "in": {
+        "in": {
+          "text": "12345678"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "12345678"
+        }
+      }
+    },
+    {
+      "name": "to 8 at the end with '0': longer: never cut",
+      "params": {
+        "length": 8,
+        "side": "end",
+        "fill": "0"
+      },
+      "in": {
+        "in": {
+          "text": "1234567890"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1234567890"
+        }
+      }
+    },
+    {
+      "name": "to 8 at the end with '·': ASCII",
+      "params": {
+        "length": 8,
+        "side": "end",
+        "fill": "·"
+      },
+      "in": {
+        "in": {
+          "text": "42"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "42······"
+        }
+      }
+    },
+    {
+      "name": "to 8 at the end with '·': multi-byte",
+      "params": {
+        "length": 8,
+        "side": "end",
+        "fill": "·"
+      },
+      "in": {
+        "in": {
+          "text": "Ωμέγα"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Ωμέγα···"
+        }
+      }
+    },
+    {
+      "name": "to 8 at the end with '·': an emoji is a code point",
+      "params": {
+        "length": 8,
+        "side": "end",
+        "fill": "·"
+      },
+      "in": {
+        "in": {
+          "text": "😀"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "😀·······"
+        }
+      }
+    },
+    {
+      "name": "to 8 at the end with '·': combining marks count apart",
+      "params": {
+        "length": 8,
+        "side": "end",
+        "fill": "·"
+      },
+      "in": {
+        "in": {
+          "text": "é"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "é······"
+        }
+      }
+    },
+    {
+      "name": "to 8 at the end with '·': empty",
+      "params": {
+        "length": 8,
+        "side": "end",
+        "fill": "·"
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "text": "········"
+        }
+      }
+    },
+    {
+      "name": "to 8 at the end with '·': already that long",
+      "params": {
+        "length": 8,
+        "side": "end",
+        "fill": "·"
+      },
+      "in": {
+        "in": {
+          "text": "12345678"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "12345678"
+        }
+      }
+    },
+    {
+      "name": "to 8 at the end with '·': longer: never cut",
+      "params": {
+        "length": 8,
+        "side": "end",
+        "fill": "·"
+      },
+      "in": {
+        "in": {
+          "text": "1234567890"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1234567890"
+        }
+      }
+    },
+    {
+      "name": "to 8 at the end with 'ab': ASCII",
+      "params": {
+        "length": 8,
+        "side": "end",
+        "fill": "ab"
+      },
+      "in": {
+        "in": {
+          "text": "42"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "42ababab"
+        }
+      }
+    },
+    {
+      "name": "to 8 at the end with 'ab': multi-byte",
+      "params": {
+        "length": 8,
+        "side": "end",
+        "fill": "ab"
+      },
+      "in": {
+        "in": {
+          "text": "Ωμέγα"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Ωμέγαaba"
+        }
+      }
+    },
+    {
+      "name": "to 8 at the end with 'ab': an emoji is a code point",
+      "params": {
+        "length": 8,
+        "side": "end",
+        "fill": "ab"
+      },
+      "in": {
+        "in": {
+          "text": "😀"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "😀abababa"
+        }
+      }
+    },
+    {
+      "name": "to 8 at the end with 'ab': combining marks count apart",
+      "params": {
+        "length": 8,
+        "side": "end",
+        "fill": "ab"
+      },
+      "in": {
+        "in": {
+          "text": "é"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "éababab"
+        }
+      }
+    },
+    {
+      "name": "to 8 at the end with 'ab': empty",
+      "params": {
+        "length": 8,
+        "side": "end",
+        "fill": "ab"
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "text": "abababab"
+        }
+      }
+    },
+    {
+      "name": "to 8 at the end with 'ab': already that long",
+      "params": {
+        "length": 8,
+        "side": "end",
+        "fill": "ab"
+      },
+      "in": {
+        "in": {
+          "text": "12345678"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "12345678"
+        }
+      }
+    },
+    {
+      "name": "to 8 at the end with 'ab': longer: never cut",
+      "params": {
+        "length": 8,
+        "side": "end",
+        "fill": "ab"
+      },
+      "in": {
+        "in": {
+          "text": "1234567890"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1234567890"
+        }
+      }
+    },
+    {
+      "name": "to 8 at the end with '😀-': ASCII",
+      "params": {
+        "length": 8,
+        "side": "end",
+        "fill": "😀-"
+      },
+      "in": {
+        "in": {
+          "text": "42"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "42😀-😀-😀-"
+        }
+      }
+    },
+    {
+      "name": "to 8 at the end with '😀-': multi-byte",
+      "params": {
+        "length": 8,
+        "side": "end",
+        "fill": "😀-"
+      },
+      "in": {
+        "in": {
+          "text": "Ωμέγα"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Ωμέγα😀-😀"
+        }
+      }
+    },
+    {
+      "name": "to 8 at the end with '😀-': an emoji is a code point",
+      "params": {
+        "length": 8,
+        "side": "end",
+        "fill": "😀-"
+      },
+      "in": {
+        "in": {
+          "text": "😀"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "😀😀-😀-😀-😀"
+        }
+      }
+    },
+    {
+      "name": "to 8 at the end with '😀-': combining marks count apart",
+      "params": {
+        "length": 8,
+        "side": "end",
+        "fill": "😀-"
+      },
+      "in": {
+        "in": {
+          "text": "é"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "é😀-😀-😀-"
+        }
+      }
+    },
+    {
+      "name": "to 8 at the end with '😀-': empty",
+      "params": {
+        "length": 8,
+        "side": "end",
+        "fill": "😀-"
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "text": "😀-😀-😀-😀-"
+        }
+      }
+    },
+    {
+      "name": "to 8 at the end with '😀-': already that long",
+      "params": {
+        "length": 8,
+        "side": "end",
+        "fill": "😀-"
+      },
+      "in": {
+        "in": {
+          "text": "12345678"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "12345678"
+        }
+      }
+    },
+    {
+      "name": "to 8 at the end with '😀-': longer: never cut",
+      "params": {
+        "length": 8,
+        "side": "end",
+        "fill": "😀-"
+      },
+      "in": {
+        "in": {
+          "text": "1234567890"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1234567890"
+        }
+      }
+    },
+    {
+      "name": "length 0: unchanged",
+      "params": {
+        "length": 0
+      },
+      "in": {
+        "in": {
+          "text": "abc"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "abc"
+        }
+      }
+    },
+    {
+      "name": "to 3 with a fill longer than that",
+      "params": {
+        "length": 3,
+        "fill": "wxyz"
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "text": "wxy"
+        }
+      }
+    },
+    {
+      "name": "an empty fill is refused",
+      "params": {
+        "fill": ""
+      },
+      "in": {
+        "in": {
+          "text": "abc"
+        }
+      },
+      "error": {
+        "key": "text.pad.pad.errors.fillEmpty"
+      }
+    }
+  ]
+}

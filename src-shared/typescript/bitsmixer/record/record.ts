@@ -46,6 +46,11 @@ export const TRAILER_COMMENTS = 16;
 /** HTML's document mode (task 129): quirks, limited quirks */
 export const TRAILER_QUIRKS = 32;
 export const TRAILER_LIMITED_QUIRKS = 64;
+/**
+ * Some container's children aren't inside its range (task 132): a Matches record (Find all,
+ * Find bytes), whose matches' members are in a block after the input
+ */
+export const TRAILER_SCATTERED = 128;
 /** HTML's parse errors (task 129): 16 bytes each after the items, the first 4,096 */
 export const HTML_ERROR_SIZE = 16;
 export const MAX_HTML_ERRORS = 4096;

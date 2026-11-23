@@ -60,6 +60,15 @@ export const CSS_TARGET = 'css';
 export const CONVERT_TARGET = 'convert';
 /** Lists and the run per item in the evaluator (tests/fuzz_list.cpp, task 131), as repeat's */
 export const LIST_TARGET = 'list';
+/** The regex engine and the text ops (tests/fuzz_regex.cpp, tests/fuzz_text.cpp, task 132) */
+export const REGEX_TARGET = 'regex';
+export const TEXT_TARGET = 'text';
+/** Files the regex and text targets depend on beside the core's (which run them with every op) */
+export const FUZZ_TEXT = [
+  'src-shared/cpp/engine/text/',
+  'src-shared/cpp/engine/tests/fuzz_regex.cpp',
+  'src-shared/cpp/engine/tests/fuzz_text.cpp',
+];
 /** Files only the list target depends on (the core's changes run it with every op) */
 export const FUZZ_LIST = ['src-shared/cpp/engine/tests/fuzz_list.cpp'];
 
@@ -125,6 +134,8 @@ export function fuzzPlan(base, ops) {
         CSS_TARGET,
         CONVERT_TARGET,
         LIST_TARGET,
+        REGEX_TARGET,
+        TEXT_TARGET,
       ],
       reasons: core,
     };
@@ -144,6 +155,13 @@ export function fuzzPlan(base, ops) {
   if (lists.length) {
     picked.push(LIST_TARGET);
     reasons.push(...lists);
+  }
+  const text = files.filter(f =>
+    FUZZ_TEXT.some(c => (c.endsWith('/') ? f.startsWith(c) : f === c))
+  );
+  if (text.length) {
+    picked.push(REGEX_TARGET, TEXT_TARGET);
+    reasons.push(...text);
   }
   const rec = files.filter(f =>
     FUZZ_RECORD.some(c => (c.endsWith('/') ? f.startsWith(c) : f === c))

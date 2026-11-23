@@ -1,5 +1,9 @@
 #include "jsonpath.h"
 
+#include "text/regex.h"
+
+#include <re2/re2.h>
+
 #include <algorithm>
 #include <charconv>
 #include <cmath>
@@ -667,8 +671,6 @@ private:
             fail("pathFunctionArgs", at0,
                  {{"name", name}, {"count", std::to_string(it->second.params.size())}});
         }
-        // I-Regexp (RFC 9485) comes with the regex engine
-        if (name == "match" || name == "search") fail("pathFunctionLater", at0, {{"name", name}});
         return e;
     }
 
@@ -1096,7 +1098,8 @@ private:
         case ExprKind::Query:
             return !nodes(e, cur, root).empty();
         case ExprKind::Func:
-            // A function of LogicalType (none yet: match and search are refused) or NodesType
+            // A function of LogicalType (match, search: task 132) or NodesType
+            if (e.fn == "match" || e.fn == "search") return regexTest(e, cur, root);
             return !nodes(e, cur, root).empty();
         case ExprKind::Compare:
             return compare(value(*e.kids[0], cur, root), e.op, value(*e.kids[1], cur, root));
@@ -1152,6 +1155,34 @@ private:
         default:
             return v;
         }
+    }
+
+    // match() and search() (RFC 9535 2.4.6, 2.4.7; task 132): the first argument a string, the
+    // second an I-Regexp (RFC 9485) as a string; false when either isn't, or when the pattern isn't
+    // an I-Regexp. match() takes the whole string, search() any substring. Each pattern is
+    // translated and compiled once a run (regex::fromIRegexp, RE2)
+    bool regexTest(const Expr& e, const Node& cur, const Node& root) {
+        Val a = value(*e.kids[0], cur, root);
+        Val p = value(*e.kids[1], cur, root);
+        if (a.t != Val::T::String || p.t != Val::T::String) return false;
+        bool whole = e.fn == "match";
+        std::string key = (whole ? "m" : "s") + p.s;
+        auto it = regexes_.find(key);
+        if (it == regexes_.end()) {
+            if (regexes_.size() >= 256) regexes_.clear();
+            std::unique_ptr<re2::RE2> re;
+            std::string translated;
+            if (regex::fromIRegexp(p.s, whole, translated)) {
+                RE2::Options o;
+                o.set_encoding(RE2::Options::EncodingUTF8);
+                o.set_log_errors(false);
+                re = std::make_unique<re2::RE2>(translated, o);
+                if (!re->ok()) re.reset(); // past RE2's limits (a repeat over 1000): false
+            }
+            it = regexes_.emplace(key, std::move(re)).first;
+        }
+        if (!it->second) return false;
+        return RE2::PartialMatch(a.s, *it->second);
     }
 
     Val call(const Expr& e, const Node& cur, const Node& root) {
@@ -1311,6 +1342,8 @@ private:
     }
 
     const record::Reader& r_;
+    // match()'s and search()'s patterns, compiled (null: not an I-Regexp, or past RE2's limits)
+    std::map<std::string, std::unique_ptr<re2::RE2>> regexes_;
     bool withPaths_;
     EvalLimits lim_;
     uint64_t steps_ = 0;

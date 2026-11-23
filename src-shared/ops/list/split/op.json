@@ -1,10 +1,19 @@
 {
   "$schema": "../../op.schema.json",
   "id": "list.split.split",
-  "version": 1,
+  "version": 2,
   "paramsVersion": 1,
   "category": "list",
-  "aliases": ["lines", "explode", "tokenize", "separate", "split lines", "delimiter"],
+  "aliases": [
+    "lines",
+    "explode",
+    "tokenize",
+    "separate",
+    "split lines",
+    "delimiter",
+    "regex split",
+    "re.split"
+  ],
   "since": "4.3.0",
   "inputs": [
     {
@@ -23,7 +32,7 @@
     {
       "id": "by",
       "type": "enum",
-      "values": ["lines", "separator"],
+      "values": ["lines", "separator", "pattern"],
       "default": "lines",
       "control": "segmented"
     },
@@ -43,6 +52,47 @@
       "visibleWhen": {
         "param": "by",
         "equals": "separator"
+      }
+    },
+    {
+      "id": "pattern",
+      "type": "regex",
+      "default": "",
+      "control": "regex",
+      "visibleWhen": {
+        "param": "by",
+        "equals": "pattern"
+      }
+    },
+    {
+      "id": "ignoreCase",
+      "type": "bool",
+      "default": false,
+      "control": "toggle",
+      "visibleWhen": {
+        "param": "by",
+        "equals": "pattern"
+      }
+    },
+    {
+      "id": "multiLine",
+      "type": "bool",
+      "default": false,
+      "control": "toggle",
+      "visibleWhen": {
+        "param": "by",
+        "equals": "pattern"
+      }
+    },
+    {
+      "id": "dotAll",
+      "type": "bool",
+      "default": false,
+      "control": "toggle",
+      "advanced": true,
+      "visibleWhen": {
+        "param": "by",
+        "equals": "pattern"
       }
     },
     {

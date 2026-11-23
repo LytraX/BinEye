@@ -22,7 +22,8 @@
 #                     bm-fuzz-jsonpath, bm-fuzz-repeat, bm-fuzz-list: JSONPath, a repeating
 #                     node, lists and the run per item;
 #                     bm-fuzz-yaml, -toml, -json5, -xml, -xpath, -html, -css: the record's parsers;
-#                     bm-fuzz-convert: Format YAML, Format TOML and XML to JSON)
+#                     bm-fuzz-convert: Format YAML, Format TOML and XML to JSON;
+#                     bm-fuzz-regex, bm-fuzz-text: the regex engine and the text ops, task 132)
 # With BM_SANITIZE=thread (or address), the engine and its runner are built under that sanitizer.
 #
 # Generated code (the op table, from every op.json) goes to the build folder, never into git. The
@@ -64,6 +65,8 @@ find_package(OpenSSL REQUIRED)
 find_package(nlohmann_json CONFIG REQUIRED)
 # rapidyaml: Parse YAML's parse engine (record/yaml_index.cpp, task 124)
 find_package(ryml CONFIG REQUIRED)
+# RE2 (with abseil): the regex ops and JSONPath's match() and search() (task 132)
+find_package(re2 CONFIG REQUIRED)
 find_package(Threads)
 
 # Node runs the generator; the app's build already needs it
@@ -161,8 +164,8 @@ set(BM_CORE_SOURCES
   core/cache.cpp core/chunk_sink.cpp core/container.cpp core/crc32.cpp core/errors.cpp core/evaluator.cpp core/executor.cpp
   core/graph.cpp core/hash.cpp core/list.cpp core/number.cpp core/params.cpp core/patch.cpp core/platform_posix.cpp
   core/platform_web.cpp core/platform_win.cpp core/rope.cpp core/run.cpp core/store.cpp
-  core/value_pool.cpp record/comments.cpp record/convert.cpp record/convert_toml.cpp record/convert_yaml.cpp record/css_select.cpp record/format.cpp record/html_index.cpp record/html_text.cpp record/html_tokenizer.cpp record/json_index.cpp record/jsonpath.cpp record/query.cpp record/record.cpp record/scalar_text.cpp record/select.cpp record/values.cpp
-  record/toml_index.cpp record/xml_index.cpp record/xml_json.cpp record/xml_text.cpp record/xpath.cpp record/yaml_index.cpp text/encodings.cpp)
+  core/value_pool.cpp record/comments.cpp record/convert.cpp record/convert_toml.cpp record/convert_yaml.cpp record/css_select.cpp record/format.cpp record/html_index.cpp record/html_text.cpp record/html_tokenizer.cpp record/json_index.cpp record/jsonpath.cpp record/match_record.cpp record/query.cpp record/record.cpp record/scalar_text.cpp record/select.cpp record/values.cpp
+  record/toml_index.cpp record/xml_index.cpp record/xml_json.cpp record/xml_text.cpp record/xpath.cpp record/yaml_index.cpp text/encodings.cpp text/regex.cpp text/unicode.cpp)
 
 # xxh3 inline per x86 instruction set (hash_isa.cpp says why)
 set(BM_ISA_OBJECTS "")
@@ -209,6 +212,7 @@ bm_settings(bm_engine_core)
 target_include_directories(bm_engine_core PUBLIC "${CMAKE_CURRENT_LIST_DIR}")
 target_link_libraries(bm_engine_core PUBLIC xxHash::xxhash BLAKE3::blake3)
 target_link_libraries(bm_engine_core PRIVATE ryml::ryml)
+target_link_libraries(bm_engine_core PUBLIC re2::re2)
 if(Threads_FOUND)
   target_link_libraries(bm_engine_core PUBLIC Threads::Threads)
 endif()
@@ -250,7 +254,7 @@ file(GENERATE OUTPUT "${CMAKE_BINARY_DIR}/bm_engine_ops_library.txt"
 
 add_executable(bm-engine-tests
   tests/concurrency_tests.cpp tests/container_tests.cpp tests/convert_tests.cpp tests/core_tests.cpp tests/graph_json.cpp tests/graph_tests.cpp
-  tests/html_tests.cpp tests/jsonpath_tests.cpp tests/lift_tests.cpp tests/patch_tests.cpp tests/runner_main.cpp tests/session_tests.cpp tests/suite_tests.cpp tests/text_tests.cpp tests/vectors.cpp tests/xpath_tests.cpp)
+  tests/html_tests.cpp tests/jsonpath_tests.cpp tests/lift_tests.cpp tests/patch_tests.cpp tests/regex_tests.cpp tests/runner_main.cpp tests/session_tests.cpp tests/suite_tests.cpp tests/text_tests.cpp tests/vectors.cpp tests/xpath_tests.cpp)
 bm_settings(bm-engine-tests)
 target_link_libraries(bm-engine-tests PRIVATE bm_engine_session nlohmann_json::nlohmann_json OpenSSL::Crypto)
 if(NOT BM_STANDALONE)
@@ -376,6 +380,20 @@ if(BM_ENGINE_FUZZ)
   target_link_libraries(bm-fuzz-list PRIVATE bm_engine)
   if(NOT MSVC)
     target_link_options(bm-fuzz-list PRIVATE -fsanitize=fuzzer)
+  endif()
+  # The regex engine (tests/fuzz_regex.cpp, task 132): patterns and texts, templates, I-Regexp
+  add_executable(bm-fuzz-regex tests/fuzz_regex.cpp)
+  bm_settings(bm-fuzz-regex)
+  target_link_libraries(bm-fuzz-regex PRIVATE bm_engine_core)
+  if(NOT MSVC)
+    target_link_options(bm-fuzz-regex PRIVATE -fsanitize=fuzzer)
+  endif()
+  # The text ops (tests/fuzz_text.cpp, task 132): Trim, Pad text, Change case, Replace on UTF-8
+  add_executable(bm-fuzz-text tests/fuzz_text.cpp)
+  bm_settings(bm-fuzz-text)
+  target_link_libraries(bm-fuzz-text PRIVATE bm_engine)
+  if(NOT MSVC)
+    target_link_options(bm-fuzz-text PRIVATE -fsanitize=fuzzer)
   endif()
   # A repeating node in the evaluator (tests/fuzz_repeat.cpp, task 123): an op, its mode, an input
   add_executable(bm-fuzz-repeat tests/fuzz_repeat.cpp)

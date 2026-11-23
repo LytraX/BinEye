@@ -2,8 +2,9 @@
 // as data in src-shared/jsonpath/cts/ (its SOURCE.md): every case's selector parsed, refused when
 // the suite says it's invalid, else run on the case's document (written by nlohmann's dump, read by
 // Parse JSON's tokenizer) and its values and normalized paths compared with the suite's. The cases
-// that call match() or search() wait for I-Regexp (RFC 9485, the regex engine): counted apart,
-// never as passed. Each case is a report line, compared between native and WebAssembly.
+// that call match() or search() (I-Regexp, RFC 9485: task 132) are counted apart too: they waited
+// for the regex engine until task 132. Each case is a report line, compared between native and
+// WebAssembly.
 //
 // Task 121: every case that passes is run again in steps of 1, 7 and 4096 (jsonpath::Evaluation),
 // which must give the same nodes in the same order; then as the Query node runs it (record/query.h,
@@ -54,11 +55,12 @@ void runJsonPathTests(Tally& t, const std::string& opsDir, std::ofstream* report
     cfg.spill = false;
     cfg.memoryBudget = 256u << 20;
     Store store(cfg);
-    int passed = 0, later = 0, total = 0, stepped = 0, queried = 0;
+    int passed = 0, later = 0, total = 0, stepped = 0, queried = 0, regexCases = 0, regexPassed = 0;
     for (const json& c : all["tests"]) {
         ++total;
         std::string name = c["name"];
         std::string sel = c["selector"];
+        int passedBefore = passed;
         bool invalid = c.value("invalid_selector", false);
         std::string outcome;
         std::shared_ptr<const jsonpath::Query> q;
@@ -163,6 +165,10 @@ void runJsonPathTests(Tally& t, const std::string& opsDir, std::ofstream* report
                 ++queried;
             }
         }
+        if (usesRegexp(sel)) {
+            ++regexCases;
+            if (passed > passedBefore) ++regexPassed;
+        }
         if (report && report->is_open()) {
             *report << json{{"op", "jsonpath-cts"},
                             {"file", "jsonpath/cts/cts.json"},
@@ -172,7 +178,9 @@ void runJsonPathTests(Tally& t, const std::string& opsDir, std::ofstream* report
                     << "\n";
         }
     }
-    std::printf("jsonpath: %d cases, %d passed, %d wait for I-Regexp\n", total, passed, later);
+    std::printf("jsonpath: %d cases, %d passed; %d call match() or search(), %d of them passed\n",
+                total, passed, regexCases, regexPassed);
+    t.check(later == 0, "jsonpath: no case waits for I-Regexp");
     std::printf(
         "jsonpath: %d stepped runs equal, %d queried and formatted (query-oracle.py checks)\n",
         stepped, queried);

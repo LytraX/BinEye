@@ -1,0 +1,39 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "text.replace.literal",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "text",
+  "aliases": [
+    "replace",
+    "find and replace",
+    "substitute",
+    "replaceAll",
+    "search and replace",
+    "swap text",
+    "remove text"
+  ],
+  "since": "4.3.0",
+  "inputs": [{ "id": "in", "type": "text" }],
+  "outputs": [{ "id": "out", "type": "text" }],
+  "params": [
+    { "id": "find", "type": "text", "default": "", "control": "text" },
+    { "id": "with", "type": "text", "default": "", "control": "text" },
+    {
+      "id": "which",
+      "type": "enum",
+      "values": ["all", "first"],
+      "default": "all",
+      "control": "segmented"
+    },
+    { "id": "ignoreCase", "type": "bool", "default": false, "control": "toggle" }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": { "unknown": true },
+  "limits": { "maxInput": null },
+  "engines": { "native": true, "wasm": true },
+  "failsOnInput": false,
+  "purity": "pure",
+  "notes": []
+}

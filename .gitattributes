@@ -19,3 +19,5 @@ src-shared/xml/xmlconf/** -text
 src-shared/json5/json5-tests/** -text
 # HTML's suites and data (task 129), byte for byte as downloaded (some hold CR and NUL on purpose)
 src-shared/html/** -text
+# The Unicode Character Database files (task 132), byte for byte as downloaded
+src-shared/unicode/** -text

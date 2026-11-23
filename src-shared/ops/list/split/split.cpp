@@ -12,11 +12,16 @@
 // - Keep empty items off: the empty ones are left out. Most items: at most that many, the last one
 //   holding the rest of the input as it is (a separator or line breaks in it), so nothing is lost.
 // - A text's list is a list of texts: its separator must be valid UTF-8, so each item is too.
+// - A pattern (task 132, a text only): the items between the matches of a regular expression
+//   (RE2, text/regex.h), the empty matches by the regex ops' rule, so a pattern that can match
+//   nothing splits between characters, with an empty item at each end, as Python's re.split()
+//   does. The text is read in one piece (RE2 matches a contiguous string).
 //
 // A whole op in steps (WholeOp::step): about `bytes` of the input a step.
 #include "bm_ops_gen.h"
 #include "core/list.h"
 #include "core/op.h"
+#include "text/regex.h"
 
 #include <algorithm>
 #include <cstring>
@@ -26,6 +31,8 @@ namespace {
 
 using namespace bm;
 namespace spec = bm::ops::list_split_split;
+
+#include "text/regex_errors.inc"
 
 class Split : public WholeOp {
 public:
@@ -37,6 +44,7 @@ public:
     bool step(OpContext& ctx, uint64_t bytes) override {
         const Value& in = ctx.input(spec::inputs::in);
         if (!started_) start(ctx, in);
+        if (view_) return stepPattern(ctx, bytes);
         uint64_t stop = size_ - pos_ > bytes ? pos_ + bytes : size_;
         while (pos_ < stop && !rest_) {
             ctx.checkCancel();
@@ -104,6 +112,17 @@ private:
         lines_ = p_.by == spec::By::lines;
         sep_ = p_.separator;
         bool text = ctx.outputType(spec::outputs::out).base == ValueType::Text;
+        if (p_.by == spec::By::pattern) {
+            if (!text) throw InputError(spec::errors::patternNotText);
+            try {
+                re_ = std::make_unique<regex::Regex>(
+                    p_.pattern, regex::Flags{p_.ignoreCase, p_.multiLine, p_.dotAll});
+            } catch (const regex::RegexError& e) {
+                throwRegex(e);
+            }
+            view_ = std::make_unique<regex::Contiguous>(in);
+            lines_ = false;
+        }
         if (!lines_ && text && !list::validUtf8(sep_.data(), sep_.size()))
             throw InputError(spec::errors::separatorNotText);
         ChunkSink& out = ctx.out(spec::outputs::out);
@@ -112,6 +131,34 @@ private:
             ctx.store(), out, text ? ValueType::Text : ValueType::Bytes, list::kSource);
         rest_ = p_.limit == 1;
         started_ = true;
+    }
+
+    // A pattern's matches: the items between them, about `bytes` of the text a step
+    bool stepPattern(OpContext& ctx, uint64_t bytes) {
+        // The text in one piece first, about `bytes` a step
+        if (!view_->fill(bytes)) {
+            ctx.checkCancel();
+            return false;
+        }
+        if (!matcher_) matcher_ = std::make_unique<regex::Matcher>(*re_, view_->view());
+        uint64_t stop = bytes == UINT64_MAX ? UINT64_MAX : matcher_->position() + bytes;
+        std::vector<regex::Span> m;
+        bool more = true;
+        while (!rest_ && matcher_->position() < stop) {
+            if (!matcher_->next(m)) {
+                more = false;
+                break;
+            }
+            item(m[0].begin, m[0].end);
+            ctx.checkCancel();
+        }
+        if (!rest_ && more) {
+            ctx.progress.set(matcher_->position(), size_);
+            return false;
+        }
+        emit(start_, size_);
+        builder_->finish();
+        return true;
     }
 
     // The separator at `at` (its first byte matched), read across pieces when it straddles them
@@ -143,6 +190,9 @@ private:
     uint64_t size_ = 0, pos_ = 0, start_ = 0;
     std::vector<uint8_t> sep_, buf_;
     std::unique_ptr<list::Builder> builder_;
+    std::unique_ptr<regex::Regex> re_;
+    std::unique_ptr<regex::Contiguous> view_;
+    std::unique_ptr<regex::Matcher> matcher_;
 };
 
 } // namespace

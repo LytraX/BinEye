@@ -1,0 +1,255 @@
+// The regex engine's own tests (text/regex.h; task 132):
+// - the templates (src-shared/regex/templates.json, the page's menu): every template compiled with
+//   its flags, its match texts' spans (marked « » by hand) found exactly, in order and no others,
+//   and nothing found in its noMatch texts. scripts/bitsmixer/regex-oracle.py checks the same
+//   texts with Python's re;
+// - I-Regexp (RFC 9485): its grammar's edges and its section 5's mapping, RFC 9485's examples (its
+//   Table 1) and RFC 9535's (2.4.6, 2.4.7), each as match() and search();
+// - the replacement templates' parsing, and the empty matches' rule.
+// Each template is a report line (op "regex-template"), compared between native and WebAssembly.
+#include "check.h"
+#include "text/regex.h"
+
+#include <nlohmann/json.hpp>
+#include <re2/re2.h>
+
+#include <fstream>
+#include <sstream>
+#include <string>
+#include <vector>
+
+namespace bm::test {
+
+using json = nlohmann::json;
+
+namespace {
+
+// A text with « » marks: the text without them, and the marked spans in code points
+std::string unmark(const std::string& s, std::vector<std::pair<uint64_t, uint64_t>>& spans) {
+    static const std::string open = "\xC2\xAB", close = "\xC2\xBB";
+    std::string out;
+    uint64_t chars = 0, at = 0;
+    for (size_t i = 0; i < s.size();) {
+        if (s.compare(i, 2, open) == 0) {
+            at = chars;
+            i += 2;
+        } else if (s.compare(i, 2, close) == 0) {
+            spans.emplace_back(at, chars);
+            i += 2;
+        } else {
+            if ((static_cast<uint8_t>(s[i]) & 0xC0) != 0x80) ++chars;
+            out.push_back(s[i++]);
+        }
+    }
+    return out;
+}
+
+std::vector<std::pair<uint64_t, uint64_t>> spansOf(const regex::Regex& re, const std::string& t) {
+    std::vector<std::pair<uint64_t, uint64_t>> got;
+    regex::Matcher m(re, t);
+    std::vector<regex::Span> s;
+    while (m.next(s)) {
+        uint64_t b = regex::codePointCount(std::string_view(t).substr(0, s[0].begin));
+        got.emplace_back(b, b + regex::codePointCount(
+                                    std::string_view(t).substr(s[0].begin, s[0].end - s[0].begin)));
+    }
+    return got;
+}
+
+std::string show(const std::vector<std::pair<uint64_t, uint64_t>>& v) {
+    std::string s = "[";
+    for (auto& [a, b] : v) s += "(" + std::to_string(a) + "," + std::to_string(b) + ")";
+    return s + "]";
+}
+
+// match() or search() of an I-Regexp on a string, as JSONPath runs them
+int iregexp(const std::string& pattern, bool whole, const std::string& text) {
+    std::string re2;
+    if (!regex::fromIRegexp(pattern, whole, re2)) return -1;
+    RE2::Options o;
+    o.set_encoding(RE2::Options::EncodingUTF8);
+    o.set_log_errors(false);
+    RE2 re(re2, o);
+    if (!re.ok()) return -2;
+    return RE2::PartialMatch(text, re) ? 1 : 0;
+}
+
+} // namespace
+
+void runRegexTests(Tally& t, const std::string& opsDir, std::ofstream* report) {
+    // ---- the templates
+    // ---------------------------------------------------------------------------
+    std::string path = opsDir + "/../regex/templates.json";
+    std::ifstream f(path, std::ios::binary);
+    if (t.check(f.good(), "regex: the templates are there (" + path + ")")) {
+        std::stringstream ss;
+        ss << f.rdbuf();
+        json doc = json::parse(ss.str());
+        int templates = 0, texts = 0, failed = 0;
+        for (const json& tp : doc["templates"]) {
+            ++templates;
+            std::string id = tp["id"];
+            regex::Flags fl;
+            fl.ignoreCase = tp["flags"].value("ignoreCase", false);
+            fl.multiLine = tp["flags"].value("multiLine", false);
+            fl.dotAll = tp["flags"].value("dotAll", false);
+            std::unique_ptr<regex::Regex> re;
+            try {
+                re = std::make_unique<regex::Regex>(tp["pattern"].get<std::string>(), fl);
+            } catch (const regex::RegexError& e) {
+                t.check(false, "regex template " + id + ": RE2 refuses it (" + e.name + ")");
+                ++failed;
+                continue;
+            }
+            std::string all;
+            for (const json& m : tp["match"]) {
+                std::vector<std::pair<uint64_t, uint64_t>> want;
+                std::string text = unmark(m.get<std::string>(), want);
+                auto got = spansOf(*re, text);
+                ++texts;
+                if (!t.check(got == want, "regex template " + id + ": " + text + ": found " +
+                                              show(got) + ", marked " + show(want)))
+                    ++failed;
+                all += show(got);
+            }
+            for (const json& n : tp["noMatch"]) {
+                std::string text = n.get<std::string>();
+                auto got = spansOf(*re, text);
+                ++texts;
+                if (!t.check(got.empty(), "regex template " + id + ": " + text +
+                                              " must find nothing, found " + show(got)))
+                    ++failed;
+                all += show(got);
+            }
+            t.check(tp["match"].size() >= 10 && tp["noMatch"].size() >= 10,
+                    "regex template " + id + ": 10 texts of each");
+            if (report && report->is_open()) {
+                *report << json{{"op", "regex-template"}, {"case", id}, {"spans", all}}.dump()
+                        << "\n";
+            }
+        }
+        std::printf("regex templates: %d templates, %d texts, %d failed\n", templates, texts,
+                    failed);
+    }
+
+    // ---- I-Regexp ------------------------------------------------------------------------------
+    struct IR {
+        const char* pattern;
+        const char* text;
+        int match, search; // 1 true, 0 false, -1 not an I-Regexp
+    };
+    static const IR cases[] = {
+        // RFC 9485's Table 1: the substitutes for \S, [\S ] and \d
+        {"[^ \\t\\n\\r]+", "abc", 1, 1},
+        {"[^ \\t\\n\\r]+", "a b", 0, 1},
+        {"[^\\t\\n\\r]+", "a b", 1, 1},
+        {"[0-9]+", "2026", 1, 1},
+        {"[0-9]+", "\xD9\xA3", 0, 0}, // ٣ isn't [0-9]
+        {"\\p{Nd}+", "\xD9\xA3\xD9\xA4", 1, 1},
+        // 5.3: a dot is [^\n\r]
+        {"a.c", "abc", 1, 1},
+        {"a.c", "a\nc", 0, 0},
+        {"a.c", "a\rc", 0, 0},
+        {"a.c",
+         "a\xF0\x9F\x98\x80"
+         "c",
+         1, 1},
+        {"[.]", "x", 0, 0},
+        // RFC 9535 2.4.6 and 2.4.7's examples
+        {"1974-05-..", "1974-05-01", 1, 1},
+        {"1974-05-..", "1974-05-011", 0, 1},
+        {"[BR]ob", "Bob Dylan", 0, 1},
+        {"[BR]ob", "Rob", 1, 1},
+        // ^ and $: section 5's mapping leaves them, so they're anchors (the JSONPath suite's
+        // "explicit caret" and "explicit dollar")
+        {"^a$", "a", 1, 1},
+        {"^a$", "^a$", 0, 0},
+        {"^ab.*", "xab", 0, 0},
+        // Properties
+        {"\\p{Lu}\\p{Ll}*", "\xCE\x95\xCE\xBB\xCE\xAD\xCE\xBD\xCE\xB7", 1, 1}, // Ελένη
+        {"\\P{L}", "1", 1, 1},
+        {"\\P{L}", "a", 0, 0},
+        {"\\p{Cn}", "\xCD\xB8", 1, 1}, // U+0378, unassigned
+        {"\\p{Cn}", "a", 0, 0},
+        {"\\p{C}", "\x01", 1, 1},
+        {"[\\p{L}\\p{Nd}]+", "a1\xCE\xB2", 1, 1},
+        {"[^\\p{L}]", "1", 1, 1},
+        // Classes and their edges
+        {"[a-c-]", "-", 1, 1},
+        {"[-a]", "-", 1, 1},
+        {"[\\-\\]]", "]", 1, 1},
+        {"[a^]", "^", 1, 1},
+        {"(ab|cd)+", "abcd", 1, 1},
+        {"x{2}", "xx", 1, 1},
+        {"x{2,}", "xxx", 1, 1},
+        {"x{0,1}", "", 1, 1},
+        {"\\.", ".", 1, 1},
+        {"\\(\\)", "()", 1, 1},
+        {"", "", 1, 1},
+        {"", "a", 0, 1},
+        {"b", "abc", 0, 1},
+        // Not I-Regexp
+        {"[^]", "x", -1, -1},
+        {"[]", "x", -1, -1},
+        {"\\d", "1", -1, -1},
+        {"\\w", "a", -1, -1},
+        {"\\s", " ", -1, -1},
+        {"\\p{IsBasicLatin}", "a", -1, -1},
+        {"\\p{Xx}", "a", -1, -1},
+        {"(a", "a", -1, -1},
+        {"a)", "a", -1, -1},
+        {"*a", "a", -1, -1},
+        {"a{,2}", "a", -1, -1},
+        {"[a-]b]", "a", -1, -1},
+        {"[z-a]", "a", -1, -1},
+        {"a\\", "a", -1, -1},
+        {"(?:a)", "a", -1, -1},
+        {"[a[b]", "a", -1, -1},
+    };
+    int irCases = 0;
+    for (const IR& c : cases) {
+        for (int whole = 1; whole >= 0; --whole) {
+            int want = whole ? c.match : c.search;
+            int got = iregexp(c.pattern, whole == 1, c.text);
+            ++irCases;
+            t.check(got == want, std::string("i-regexp ") + (whole ? "match" : "search") + " " +
+                                     c.pattern + " on \"" + c.text + "\": got " +
+                                     std::to_string(got) + ", want " + std::to_string(want));
+        }
+    }
+    std::printf("i-regexp: %d cases (RFC 9485's grammar and examples, RFC 9535's)\n", irCases);
+
+    // ---- replacement templates -----------------------------------------------------------------
+    regex::Regex re("(?P<a>x)(y)?", {});
+    auto expand = [&](const std::string& tmpl, const std::string& text) {
+        regex::Template tp(tmpl, re);
+        regex::Matcher m(re, text);
+        std::vector<regex::Span> s;
+        std::string out;
+        if (m.next(s)) tp.expand(text, s, out);
+        return out;
+    };
+    t.check(expand("[$1|$2|$0|$&|$$|${a}|${2}]", "xy") == "[x|y|xy|xy|$|x|y]",
+            "regex template: every form");
+    t.check(expand("<$2>", "x") == "<>", "regex template: a group that took no part");
+    t.check(expand("$12", "xy") == "x2", "regex template: $12 is group 1 then 2 with 2 groups");
+    for (const char* bad : {"$", "$x", "${", "${b}", "$3", "${3}"}) {
+        bool refused = false;
+        try {
+            regex::Template tp(bad, re);
+        } catch (const regex::TemplateError&) {
+            refused = true;
+        }
+        t.check(refused, std::string("regex template: ") + bad + " is refused");
+    }
+
+    // ---- the empty matches' rule (JavaScript's and Python's)
+    // ----------------------------------------
+    regex::Regex star("x*", {});
+    t.check(show(spansOf(star, "abxd")) == "[(0,0)(1,1)(2,3)(3,3)(4,4)]",
+            "regex: x* in abxd: empty, empty, x, empty, empty");
+    t.check(show(spansOf(star, "\xF0\x9F\x98\x80")) == "[(0,0)(1,1)]",
+            "regex: after an empty match, one code point on");
+}
+
+} // namespace bm::test

@@ -8,13 +8,14 @@
   ],
   "features": {
     "engine": {
-      "description": "BitsMixer's engine (src-shared/cpp/engine): the chunk hash, key hashing, the ops' crypto, the test runner's JSON, and Parse YAML's parser",
+      "description": "BitsMixer's engine (src-shared/cpp/engine): the chunk hash, key hashing, the ops' crypto, the test runner's JSON, Parse YAML's parser, and the regex ops' RE2",
       "dependencies": [
         { "name": "xxhash", "default-features": false },
         { "name": "blake3", "default-features": false },
         { "name": "openssl", "default-features": false },
         { "name": "nlohmann-json", "default-features": false },
-        { "name": "ryml", "default-features": false }
+        { "name": "ryml", "default-features": false },
+        { "name": "re2", "default-features": false }
       ]
     }
   }

@@ -1,0 +1,944 @@
+{
+  "source": "Made for task 132; every expected value is from Python's re (scripts/bitsmixer/regex-oracle.py: finditer, search, sub, split, with re.ASCII for \\d \\w \\s \\b), the refusals by hand",
+  "made": true,
+  "cases": [
+    {
+      "name": "digits 1",
+      "params": {
+        "pattern": "\\d+"
+      },
+      "in": {
+        "in": {
+          "text": "a1b22c333"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "digits 2",
+      "params": {
+        "pattern": "\\d+"
+      },
+      "in": {
+        "in": {
+          "text": "no digits"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "digits 3",
+      "params": {
+        "pattern": "\\d+"
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "digits 4",
+      "params": {
+        "pattern": "\\d+"
+      },
+      "in": {
+        "in": {
+          "text": "٣ isn't an ASCII digit 3"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "words 1",
+      "params": {
+        "pattern": "\\w+"
+      },
+      "in": {
+        "in": {
+          "text": "one, two; three"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "words 2",
+      "params": {
+        "pattern": "\\w+"
+      },
+      "in": {
+        "in": {
+          "text": "café au lait"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "words 3",
+      "params": {
+        "pattern": "\\w+"
+      },
+      "in": {
+        "in": {
+          "text": "  "
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "named groups 1",
+      "params": {
+        "pattern": "(?P<user>[a-z]+)@(?P<host>[a-z.]+)"
+      },
+      "in": {
+        "in": {
+          "text": "ada@example.org, bob@mail.example"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "named groups 2",
+      "params": {
+        "pattern": "(?P<user>[a-z]+)@(?P<host>[a-z.]+)"
+      },
+      "in": {
+        "in": {
+          "text": "nobody here"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "named groups 3",
+      "params": {
+        "pattern": "(?P<user>[a-z]+)@(?P<host>[a-z.]+)"
+      },
+      "in": {
+        "in": {
+          "text": "x@y"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "a group that takes no part 1",
+      "params": {
+        "pattern": "(a)|(b)"
+      },
+      "in": {
+        "in": {
+          "text": "ab"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "a group that takes no part 2",
+      "params": {
+        "pattern": "(a)|(b)"
+      },
+      "in": {
+        "in": {
+          "text": "ba"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "a group that takes no part 3",
+      "params": {
+        "pattern": "(a)|(b)"
+      },
+      "in": {
+        "in": {
+          "text": "c"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "empty matches 1",
+      "params": {
+        "pattern": "x*"
+      },
+      "in": {
+        "in": {
+          "text": "abxd"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "empty matches 2",
+      "params": {
+        "pattern": "x*"
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "empty matches 3",
+      "params": {
+        "pattern": "x*"
+      },
+      "in": {
+        "in": {
+          "text": "xx"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "multi-line anchors 1",
+      "params": {
+        "multiLine": true,
+        "pattern": "^\\w+"
+      },
+      "in": {
+        "in": {
+          "hex": "6f6e650a74776f0a7468726565"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "multi-line anchors 2",
+      "params": {
+        "multiLine": true,
+        "pattern": "^\\w+"
+      },
+      "in": {
+        "in": {
+          "hex": "2020696e64656e7465640a6e657874"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "without multi-line 1",
+      "params": {
+        "pattern": "^\\w+"
+      },
+      "in": {
+        "in": {
+          "hex": "6f6e650a74776f0a7468726565"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "without multi-line 2",
+      "params": {
+        "pattern": "^\\w+"
+      },
+      "in": {
+        "in": {
+          "text": "  indented"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "$ at each line 1",
+      "params": {
+        "multiLine": true,
+        "pattern": "\\w+$"
+      },
+      "in": {
+        "in": {
+          "hex": "6f6e650a74776f0a7468726565"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "dot and newlines 1",
+      "params": {
+        "pattern": "a.c"
+      },
+      "in": {
+        "in": {
+          "hex": "610a632061626320612063"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "dot and newlines 2",
+      "params": {
+        "pattern": "a.c"
+      },
+      "in": {
+        "in": {
+          "text": "axc"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "dot matches newline 1",
+      "params": {
+        "dotAll": true,
+        "pattern": "a.c"
+      },
+      "in": {
+        "in": {
+          "hex": "610a632061626320612063"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "dot matches newline 2",
+      "params": {
+        "dotAll": true,
+        "pattern": "a.c"
+      },
+      "in": {
+        "in": {
+          "text": "axc"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "dot on code points 1",
+      "params": {
+        "pattern": "."
+      },
+      "in": {
+        "in": {
+          "text": "a😀é"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "dot on code points 2",
+      "params": {
+        "pattern": "."
+      },
+      "in": {
+        "in": {
+          "text": "Ωμ"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "non-greedy 1",
+      "params": {
+        "pattern": "<.+?>"
+      },
+      "in": {
+        "in": {
+          "text": "<a><b>text</b>"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "non-greedy 2",
+      "params": {
+        "pattern": "<.+?>"
+      },
+      "in": {
+        "in": {
+          "text": "<>"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "leftmost first 1",
+      "params": {
+        "pattern": "ab|a"
+      },
+      "in": {
+        "in": {
+          "text": "abab a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "leftmost first 2",
+      "params": {
+        "pattern": "ab|a"
+      },
+      "in": {
+        "in": {
+          "text": "b"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "repeats 1",
+      "params": {
+        "pattern": "[0-9]{2,3}"
+      },
+      "in": {
+        "in": {
+          "text": "1 12 123 1234 12345"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "a negated class 1",
+      "params": {
+        "pattern": "[^,]+"
+      },
+      "in": {
+        "in": {
+          "text": "a,b,,c"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "a negated class 2",
+      "params": {
+        "pattern": "[^,]+"
+      },
+      "in": {
+        "in": {
+          "text": ",,"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "word boundaries 1",
+      "params": {
+        "pattern": "\\bcat\\b"
+      },
+      "in": {
+        "in": {
+          "text": "cat concat cat. cats"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "word boundaries 2",
+      "params": {
+        "pattern": "\\bcat\\b"
+      },
+      "in": {
+        "in": {
+          "text": "Cat"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "ignore case ASCII 1",
+      "params": {
+        "ignoreCase": true,
+        "pattern": "the"
+      },
+      "in": {
+        "in": {
+          "text": "The THE the tHe"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "ignore case Greek 1",
+      "params": {
+        "ignoreCase": true,
+        "pattern": "σοφος"
+      },
+      "in": {
+        "in": {
+          "text": "ΣΟΦΟΣ Σοφος σοφος"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "ignore case Cyrillic 1",
+      "params": {
+        "ignoreCase": true,
+        "pattern": "привет"
+      },
+      "in": {
+        "in": {
+          "text": "Привет ПРИВЕТ привет"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "Greek text 1",
+      "params": {
+        "pattern": "κ[αά]λ\\S*"
+      },
+      "in": {
+        "in": {
+          "text": "Καλημέρα καλημέρα κάλλος"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "a whole date 1",
+      "params": {
+        "pattern": "^\\d{4}-\\d\\d-\\d\\d$"
+      },
+      "in": {
+        "in": {
+          "text": "2026-11-23"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "a whole date 2",
+      "params": {
+        "pattern": "^\\d{4}-\\d\\d-\\d\\d$"
+      },
+      "in": {
+        "in": {
+          "text": "23/11/2026"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "a whole date 3",
+      "params": {
+        "pattern": "^\\d{4}-\\d\\d-\\d\\d$"
+      },
+      "in": {
+        "in": {
+          "text": "2026-11-23 and more"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "refused: a backreference",
+      "params": {
+        "pattern": "(a)\\1"
+      },
+      "in": {
+        "in": {
+          "text": "ab"
+        }
+      },
+      "error": {
+        "key": "text.regex.test.errors.backreference",
+        "values": {
+          "at": "4",
+          "fragment": "\\1"
+        }
+      }
+    },
+    {
+      "name": "refused: a named backreference",
+      "params": {
+        "pattern": "(?P<x>a)\\k<x>"
+      },
+      "in": {
+        "in": {
+          "text": "ab"
+        }
+      },
+      "error": {
+        "key": "text.regex.test.errors.backreference",
+        "values": {
+          "at": "9",
+          "fragment": "\\k<x>"
+        }
+      }
+    },
+    {
+      "name": "refused: lookahead",
+      "params": {
+        "pattern": "a(?=b)"
+      },
+      "in": {
+        "in": {
+          "text": "ab"
+        }
+      },
+      "error": {
+        "key": "text.regex.test.errors.lookaround",
+        "values": {
+          "at": "2",
+          "fragment": "(?="
+        }
+      }
+    },
+    {
+      "name": "refused: negative lookahead",
+      "params": {
+        "pattern": "a(?!b)"
+      },
+      "in": {
+        "in": {
+          "text": "ab"
+        }
+      },
+      "error": {
+        "key": "text.regex.test.errors.lookaround",
+        "values": {
+          "at": "2",
+          "fragment": "(?!"
+        }
+      }
+    },
+    {
+      "name": "refused: lookbehind",
+      "params": {
+        "pattern": "é(?<=é)b"
+      },
+      "in": {
+        "in": {
+          "text": "ab"
+        }
+      },
+      "error": {
+        "key": "text.regex.test.errors.lookaround",
+        "values": {
+          "at": "2",
+          "fragment": "(?<="
+        }
+      }
+    },
+    {
+      "name": "refused: negative lookbehind",
+      "params": {
+        "pattern": "(?<!a)b"
+      },
+      "in": {
+        "in": {
+          "text": "ab"
+        }
+      },
+      "error": {
+        "key": "text.regex.test.errors.lookaround",
+        "values": {
+          "at": "1",
+          "fragment": "(?<!"
+        }
+      }
+    },
+    {
+      "name": "refused: a missing paren",
+      "params": {
+        "pattern": "a(b(c)"
+      },
+      "in": {
+        "in": {
+          "text": "ab"
+        }
+      },
+      "error": {
+        "key": "text.regex.test.errors.missingParen",
+        "values": {
+          "at": "2",
+          "fragment": "("
+        }
+      }
+    },
+    {
+      "name": "refused: a missing bracket",
+      "params": {
+        "pattern": "[ab"
+      },
+      "in": {
+        "in": {
+          "text": "ab"
+        }
+      },
+      "error": {
+        "key": "text.regex.test.errors.missingBracket",
+        "values": {
+          "at": "1",
+          "fragment": "[ab"
+        }
+      }
+    },
+    {
+      "name": "refused: an unexpected paren",
+      "params": {
+        "pattern": "(a)b)"
+      },
+      "in": {
+        "in": {
+          "text": "ab"
+        }
+      },
+      "error": {
+        "key": "text.regex.test.errors.unexpectedParen",
+        "values": {
+          "at": "5",
+          "fragment": ")"
+        }
+      }
+    },
+    {
+      "name": "refused: a trailing backslash",
+      "params": {
+        "pattern": "ab\\"
+      },
+      "in": {
+        "in": {
+          "text": "ab"
+        }
+      },
+      "error": {
+        "key": "text.regex.test.errors.trailingBackslash",
+        "values": {
+          "at": "3"
+        }
+      }
+    },
+    {
+      "name": "refused: nothing to repeat",
+      "params": {
+        "pattern": "*a"
+      },
+      "in": {
+        "in": {
+          "text": "ab"
+        }
+      },
+      "error": {
+        "key": "text.regex.test.errors.repeatArgument",
+        "values": {
+          "at": "1",
+          "fragment": "*"
+        }
+      }
+    },
+    {
+      "name": "refused: a repeat past 1000",
+      "params": {
+        "pattern": "a{1001}"
+      },
+      "in": {
+        "in": {
+          "text": "ab"
+        }
+      },
+      "error": {
+        "key": "text.regex.test.errors.repeatSize",
+        "values": {
+          "at": "2",
+          "fragment": "{1001}"
+        }
+      }
+    },
+    {
+      "name": "refused: an empty pattern",
+      "params": {
+        "pattern": ""
+      },
+      "in": {
+        "in": {
+          "text": "ab"
+        }
+      },
+      "error": {
+        "key": "text.regex.test.errors.patternEmpty",
+        "values": {}
+      }
+    },
+    {
+      "name": "refused: a program too large",
+      "params": {
+        "pattern": "\\pL{1000}\\pN{1000}"
+      },
+      "in": {
+        "in": {
+          "text": "ab"
+        }
+      },
+      "error": "text.regex.test.errors.patternTooLarge"
+    }
+  ]
+}

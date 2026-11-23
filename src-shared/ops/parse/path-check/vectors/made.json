@@ -99,6 +99,42 @@
       }
     },
     {
+      "name": "valid: $[?match(@.a, 'x')]",
+      "params": {
+        "path": "$[?match(@.a, 'x')]"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "valid: $[?search(@.a, '[a-z]+')]",
+      "params": {
+        "path": "$[?search(@.a, '[a-z]+')]"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "valid: $[?match(@.a, '\\\\p{Lu}.')]",
+      "params": {
+        "path": "$[?match(@.a, '\\\\p{Lu}.')]"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
       "name": "valid: $['\\u00e9\\ud83d\\ude00']",
       "params": {
         "path": "$['\\u00e9\\ud83d\\ude00']"
@@ -258,20 +294,6 @@
         "values": {
           "position": "4",
           "name": "foo"
-        }
-      }
-    },
-    {
-      "name": "match waits for I-Regexp",
-      "params": {
-        "path": "$[?match(@.a, 'x')]"
-      },
-      "in": {},
-      "error": {
-        "key": "parse.path.check.errors.pathFunctionLater",
-        "values": {
-          "position": "4",
-          "name": "match"
         }
       }
     },

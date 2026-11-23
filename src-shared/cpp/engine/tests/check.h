@@ -39,6 +39,8 @@ void runPatchTests(Tally& t, const std::string& spillRoot, const std::string& op
 // The text codecs (text_tests.cpp): src-shared/encodings/vectors.json, found from the ops folder;
 // its cases go to the report too
 void runTextTests(Tally& t, const std::string& opsDir, std::ofstream* report);
+// The regex engine (regex_tests.cpp, task 132): the templates, I-Regexp, replacement templates
+void runRegexTests(Tally& t, const std::string& opsDir, std::ofstream* report);
 // JSONPath against its compliance suite (jsonpath_tests.cpp): src-shared/jsonpath/cts/cts.json,
 // found from the ops folder; its cases go to the report too
 void runJsonPathTests(Tally& t, const std::string& opsDir, std::ofstream* report);

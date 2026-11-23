@@ -1,0 +1,241 @@
+{
+  "source": "made (task 132): Find all's Matches record through Format JSON (minified); the expected JSON is json.dumps of Python's re.finditer matches (scripts/bitsmixer/regex-oracle.py), start and end in code points",
+  "graph": {
+    "nodes": {
+      "in0": {
+        "type": "input",
+        "value": {
+          "text": "ada@example.org, «bob@mail.example»",
+          "valueType": "text"
+        }
+      },
+      "find0": {
+        "type": "op",
+        "op": "text.regex.find",
+        "opVersion": 1,
+        "params": {
+          "pattern": "(?P<user>[a-z]+)@(?P<host>[a-z.]+)"
+        }
+      },
+      "json0": {
+        "type": "op",
+        "op": "parse.json.format",
+        "opVersion": 6,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "in1": {
+        "type": "input",
+        "value": {
+          "text": "1-2 33- x 4-55",
+          "valueType": "text"
+        }
+      },
+      "find1": {
+        "type": "op",
+        "op": "text.regex.find",
+        "opVersion": 1,
+        "params": {
+          "pattern": "(\\d+)-(\\d+)?"
+        }
+      },
+      "json1": {
+        "type": "op",
+        "op": "parse.json.format",
+        "opVersion": 6,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "in2": {
+        "type": "input",
+        "value": {
+          "text": "abx",
+          "valueType": "text"
+        }
+      },
+      "find2": {
+        "type": "op",
+        "op": "text.regex.find",
+        "opVersion": 1,
+        "params": {
+          "pattern": "x*"
+        }
+      },
+      "json2": {
+        "type": "op",
+        "op": "parse.json.format",
+        "opVersion": 6,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "in3": {
+        "type": "input",
+        "value": {
+          "text": "say \"hi\",a\\b,tab\there,λ",
+          "valueType": "text"
+        }
+      },
+      "find3": {
+        "type": "op",
+        "op": "text.regex.find",
+        "opVersion": 1,
+        "params": {
+          "pattern": "[^,]+"
+        }
+      },
+      "json3": {
+        "type": "op",
+        "op": "parse.json.format",
+        "opVersion": 6,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "in4": {
+        "type": "input",
+        "value": {
+          "text": "abc",
+          "valueType": "text"
+        }
+      },
+      "find4": {
+        "type": "op",
+        "op": "text.regex.find",
+        "opVersion": 1,
+        "params": {
+          "pattern": "z"
+        }
+      },
+      "json4": {
+        "type": "op",
+        "op": "parse.json.format",
+        "opVersion": 6,
+        "params": {
+          "style": "minified"
+        }
+      }
+    },
+    "wires": [
+      {
+        "from": "in0.out",
+        "to": "find0.in"
+      },
+      {
+        "from": "find0.matches",
+        "to": "json0.in"
+      },
+      {
+        "from": "in1.out",
+        "to": "find1.in"
+      },
+      {
+        "from": "find1.matches",
+        "to": "json1.in"
+      },
+      {
+        "from": "in2.out",
+        "to": "find2.in"
+      },
+      {
+        "from": "find2.matches",
+        "to": "json2.in"
+      },
+      {
+        "from": "in3.out",
+        "to": "find3.in"
+      },
+      {
+        "from": "find3.matches",
+        "to": "json3.in"
+      },
+      {
+        "from": "in4.out",
+        "to": "find4.in"
+      },
+      {
+        "from": "find4.matches",
+        "to": "json4.in"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "name": "named: the matches as JSON",
+      "request": {
+        "node": "json0",
+        "offset": 0,
+        "length": 164
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "[{\"text\":\"ada@example.org\",\"start\":0,\"end\":15,\"user\":\"ada\",\"host\":\"example.org\"},{\"text\":\"bob@mail.example\",\"start\":18,\"end\":34,\"user\":\"bob\",\"host\":\"mail.example\"}]"
+        },
+        "size": 164
+      }
+    },
+    {
+      "name": "numbered: the matches as JSON",
+      "request": {
+        "node": "json1",
+        "offset": 0,
+        "length": 154
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "[{\"text\":\"1-2\",\"start\":0,\"end\":3,\"1\":\"1\",\"2\":\"2\"},{\"text\":\"33-\",\"start\":4,\"end\":7,\"1\":\"33\",\"2\":null},{\"text\":\"4-55\",\"start\":10,\"end\":14,\"1\":\"4\",\"2\":\"55\"}]"
+        },
+        "size": 154
+      }
+    },
+    {
+      "name": "empty: the matches as JSON",
+      "request": {
+        "node": "json2",
+        "offset": 0,
+        "length": 122
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "[{\"text\":\"\",\"start\":0,\"end\":0},{\"text\":\"\",\"start\":1,\"end\":1},{\"text\":\"x\",\"start\":2,\"end\":3},{\"text\":\"\",\"start\":3,\"end\":3}]"
+        },
+        "size": 122
+      }
+    },
+    {
+      "name": "escapes: the matches as JSON",
+      "request": {
+        "node": "json3",
+        "offset": 0,
+        "length": 151
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "[{\"text\":\"say \\\"hi\\\"\",\"start\":0,\"end\":8},{\"text\":\"a\\\\b\",\"start\":9,\"end\":12},{\"text\":\"tab\\there\",\"start\":13,\"end\":21},{\"text\":\"λ\",\"start\":22,\"end\":23}]"
+        },
+        "size": 151
+      }
+    },
+    {
+      "name": "none: the matches as JSON",
+      "request": {
+        "node": "json4",
+        "offset": 0,
+        "length": 2
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "[]"
+        },
+        "size": 2
+      }
+    }
+  ]
+}

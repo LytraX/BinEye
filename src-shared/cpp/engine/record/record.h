@@ -277,6 +277,10 @@ constexpr uint32_t kTrailerComments = 16;
 // HTML's document mode (task 129): quirks, limited quirks (neither: no quirks)
 constexpr uint32_t kTrailerQuirks = 32;
 constexpr uint32_t kTrailerLimitedQuirks = 64;
+// Some container's children aren't inside its range (task 132: a Matches record's matches, whose
+// members are in a block after the input): a record made from one of its items shares the whole
+// source, as one made from a synthetic root does
+constexpr uint32_t kTrailerScattered = 128;
 // HTML's parse errors kept in the table (task 129); the trailer counts all of them
 constexpr uint32_t kMaxHtmlErrors = 4096;
 constexpr size_t kHtmlErrorSize = 16;

@@ -1,0 +1,40 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "text.case.change",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "text",
+  "aliases": [
+    "case",
+    "uppercase",
+    "lowercase",
+    "upper",
+    "lower",
+    "title case",
+    "capitalize",
+    "capitalise",
+    "toUpperCase",
+    "toLowerCase",
+    "caps"
+  ],
+  "since": "4.3.0",
+  "inputs": [{ "id": "in", "type": "text" }],
+  "outputs": [{ "id": "out", "type": "text" }],
+  "params": [
+    {
+      "id": "to",
+      "type": "enum",
+      "values": ["upper", "lower", "title"],
+      "default": "upper",
+      "control": "segmented"
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": { "unknown": true },
+  "limits": { "maxInput": null },
+  "engines": { "native": true, "wasm": true },
+  "failsOnInput": false,
+  "purity": "pure",
+  "notes": []
+}

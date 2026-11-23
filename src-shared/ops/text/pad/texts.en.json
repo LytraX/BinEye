@@ -1,0 +1,32 @@
+{
+  "title": "Pad text",
+  "description": "Pads a text to a length in characters (Unicode code points), at its start or its end, with a fill: a space, zeros, or any text, repeated and cut at the length. A text already that long or longer is unchanged, never cut. On a list of texts, pads each one, so they line up. For padding bytes to blocks, use the bytes' Pad.",
+  "ports": {
+    "in": {
+      "label": "Text",
+      "tooltip": "The text to pad (UTF-8). Bytes: decode them first (Decode text)"
+    },
+    "out": {
+      "label": "Padded",
+      "tooltip": "The text with the fill added, at least the length long"
+    }
+  },
+  "params": {
+    "length": {
+      "label": "Length",
+      "tooltip": "The length to pad to, in characters: Unicode code points, so é is one and an emoji with a skin tone is two"
+    },
+    "side": {
+      "label": "Side",
+      "tooltip": "Where the fill goes: at the start (the text ends up on the right, as numbers line up) or at the end",
+      "values": { "start": "Start", "end": "End" }
+    },
+    "fill": {
+      "label": "Fill",
+      "tooltip": "What's added: a space by default, 0 for leading zeros. A fill of several characters repeats and is cut at the length (\"ab\" to 5 characters adds \"ababa\")"
+    }
+  },
+  "errors": {
+    "fillEmpty": "The fill is empty: type the character (or characters) to pad with"
+  }
+}

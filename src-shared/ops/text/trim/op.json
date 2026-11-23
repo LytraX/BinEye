@@ -1,0 +1,52 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "text.trim.trim",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "text",
+  "aliases": [
+    "trim",
+    "strip",
+    "lstrip",
+    "rstrip",
+    "trim start",
+    "trim end",
+    "white space",
+    "whitespace",
+    "spaces"
+  ],
+  "since": "4.3.0",
+  "inputs": [{ "id": "in", "type": "text" }],
+  "outputs": [{ "id": "out", "type": "text" }],
+  "params": [
+    {
+      "id": "where",
+      "type": "enum",
+      "values": ["both", "start", "end"],
+      "default": "both",
+      "control": "segmented"
+    },
+    {
+      "id": "what",
+      "type": "enum",
+      "values": ["whiteSpace", "these"],
+      "default": "whiteSpace",
+      "control": "segmented"
+    },
+    {
+      "id": "characters",
+      "type": "text",
+      "default": "",
+      "control": "text",
+      "visibleWhen": { "param": "what", "equals": "these" }
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": { "unknown": true },
+  "limits": { "maxInput": null },
+  "engines": { "native": true, "wasm": true },
+  "failsOnInput": false,
+  "purity": "pure",
+  "notes": []
+}

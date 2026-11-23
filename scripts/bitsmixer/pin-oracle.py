@@ -179,7 +179,6 @@ SYNTAX = [
     ("a bad escape", "$['a\\q']", "pathBadEscape", {"position": "5", "escape": "\\q"}),
     ("a lone surrogate escape", "$['\\ud800']", "pathBadEscape", {"position": "4", "escape": "\\ud800"}),
     ("an unknown function", "$[?foo(@)]", "pathUnknownFunction", {"position": "4", "name": "foo"}),
-    ("match waits for I-Regexp", "$[?match(@.a, 'x')]", "pathFunctionLater", {"position": "4", "name": "match"}),
     ("not singular", "$[?@.*==1]", "pathNotSingular", {"position": "4"}),
     ("a literal alone", "$[?true]", "pathNotTest", {"position": "4"}),
     ("length's arguments", "$[?length(@.a, 1)==1]", "pathFunctionArgs", {"position": "4", "name": "length", "count": "1"}),
@@ -190,7 +189,8 @@ SYNTAX = [
     ("a control character in a name", "$['a\tb']", "pathBadString", {"position": "5", "char": "U+0009"}),
 ]
 GOOD = ["$", "$.users[?@.id==42].name", "$..name", "$[*]", "$.users[1:3:1]", "$[?@.a && !(@.b > 1) || count(@.c[*]) == 2]",
-        "$[?length(@.name) > 3]", "$[?value(@..x) == 'y']", "$['\\u00e9\\ud83d\\ude00']", " $"[1:]]
+        "$[?length(@.name) > 3]", "$[?value(@..x) == 'y']",
+        "$[?match(@.a, 'x')]", "$[?search(@.a, '[a-z]+')]", "$[?match(@.a, '\\\\p{Lu}.')]", "$['\\u00e9\\ud83d\\ude00']", " $"[1:]]
 
 
 def write_cases():

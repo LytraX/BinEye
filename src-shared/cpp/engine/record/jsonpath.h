@@ -2,10 +2,11 @@
 // JSONPath (RFC 9535) over a record (record.h): the engine's library, used by the Tree monitor's
 // pins and by the Query node (task 121). Own code, from the RFC's grammar and semantics:
 // the selectors (name, wildcard, index, slice, filter), the descendant segment, filter expressions
-// and the functions length, count and value.
+// and the functions length, count, value, match and search.
 //
-// - match and search need I-Regexp (RFC 9485), which waits for the regex engine (batch 2b): a
-//   query that calls them is refused with pathFunctionLater, never run otherwise.
+// - match and search (task 132) take an I-Regexp (RFC 9485), checked and run by RE2
+//   (regex::fromIRegexp): a pattern that isn't an I-Regexp, or a non-string argument, makes them
+//   false, as RFC 9535 2.4.6 says. pathFunctionLater, their refusal before, is no longer given.
 // - Duplicate names (RFC 8259 allows them, RFC 9535 leaves them open): a name selector finds the
 //   last member of that name, as JavaScript's and Python's JSON readers keep the last; a wildcard
 //   and the descendant segment see every member as written.

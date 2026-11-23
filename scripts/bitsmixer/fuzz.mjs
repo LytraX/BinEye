@@ -38,6 +38,8 @@ import {
   CONTAINER_TARGET,
   CONVERT_TARGET,
   LIST_TARGET,
+  REGEX_TARGET,
+  TEXT_TARGET,
   CSS_TARGET,
   HTML_TARGET,
   JSON5_TARGET,
@@ -51,7 +53,7 @@ import {
   isCommit,
 } from './lib/changes.mjs';
 import { generateSeedFiles } from './lib/seeds.mjs';
-import { cppName, loadOps } from './lib/ops.mjs';
+import { cppName, loadOps, REPO } from './lib/ops.mjs';
 import { buildEnv, isWindows, log, parseArgs } from './lib/toolchain.mjs';
 
 const a = parseArgs();
@@ -76,6 +78,8 @@ function plan() {
     id === CSS_TARGET ||
     id === CONVERT_TARGET ||
     id === LIST_TARGET ||
+    id === REGEX_TARGET ||
+    id === TEXT_TARGET ||
     ops.some(o => o.spec.id === id);
   if (a.op) {
     if (!known(a.op)) throw new Error(`no op ${a.op}`);
@@ -102,6 +106,8 @@ function plan() {
       CSS_TARGET,
       CONVERT_TARGET,
       LIST_TARGET,
+      REGEX_TARGET,
+      TEXT_TARGET,
     ];
     return { mode: 'all', ops: all, seconds, reasons: ['--all'] };
   }
@@ -354,6 +360,52 @@ async function fuzzOne(id) {
       selectors.forEach((e, j) =>
         fs.writeFileSync(path.join(fresh, `seed-${k++}`), `${e}\0${pages[j % pages.length]}`)
       );
+    }
+    seeds = k;
+  } else if (id === REGEX_TARGET) {
+    // A flags byte, a pattern's length, the pattern, then a text (tests/fuzz_regex.cpp): the
+    // templates on their own texts
+    fs.mkdirSync(fresh, { recursive: true });
+    const tpl = JSON.parse(
+      fs.readFileSync(path.join(REPO, 'src-shared', 'regex', 'templates.json'), 'utf8')
+    ).templates;
+    let k = 0;
+    for (const t of tpl) {
+      const p = Buffer.from(t.pattern);
+      if (p.length > 255) continue;
+      const flags =
+        (t.flags.ignoreCase ? 1 : 0) | (t.flags.multiLine ? 2 : 0) | (t.flags.dotAll ? 4 : 0);
+      const text = Buffer.from(t.match.slice(0, 3).join('\n').replace(/[«»]/g, ''));
+      fs.writeFileSync(
+        path.join(fresh, `seed-${k++}`),
+        Buffer.concat([Buffer.from([flags, p.length]), p, text])
+      );
+    }
+    for (const [p, t] of [
+      ['(a)|(b)x*', 'abxd'],
+      ['(?P<n>\\w+)@(\\d+)?', 'ada@1 bob@'],
+      ['[^]a', 'x'],
+    ]) {
+      const pb = Buffer.from(p);
+      fs.writeFileSync(
+        path.join(fresh, `seed-${k++}`),
+        Buffer.concat([Buffer.from([0, pb.length]), pb, Buffer.from(t)])
+      );
+    }
+    seeds = k;
+  } else if (id === TEXT_TARGET) {
+    // An op byte and two parameter bytes, then a text as pairs of bytes (tests/fuzz_text.cpp)
+    fs.mkdirSync(fresh, { recursive: true });
+    let k = 0;
+    for (let op = 0; op < 4; op++) {
+      for (const seed of [1, 7, 42]) {
+        const b = Buffer.alloc(3 + 64);
+        b[0] = op;
+        b[1] = seed;
+        b[2] = seed * 3;
+        for (let i = 3; i < b.length; i++) b[i] = (i * seed * 31) & 255;
+        fs.writeFileSync(path.join(fresh, `seed-${k++}`), b);
+      }
     }
     seeds = k;
   } else if (id === LIST_TARGET) {
