@@ -1,7 +1,7 @@
 {
   "$schema": "../../op.schema.json",
   "id": "text.encoding.encode",
-  "version": 1,
+  "version": 2,
   "paramsVersion": 1,
   "category": "text",
   "aliases": [
@@ -14,6 +14,10 @@
     "utf-16",
     "latin-1",
     "windows-1252",
+    "shift_jis",
+    "gbk",
+    "big5",
+    "euc-kr",
     "bom"
   ],
   "since": "4.3.0",

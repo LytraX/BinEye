@@ -49,7 +49,12 @@ const Encoding* findEncoding(const std::string& id) {
 }
 
 bool isUtf(const Encoding& e) {
-    return e.kind != Kind::SingleByte;
+    return e.kind == Kind::Utf8 || e.kind == Kind::Utf16le || e.kind == Kind::Utf16be ||
+           e.kind == Kind::Utf32le || e.kind == Kind::Utf32be;
+}
+
+bool isCjk(const Encoding& e) {
+    return e.kind >= Kind::ShiftJis;
 }
 
 int singleByteOf(const Encoding& e, uint32_t cp) {

@@ -68,7 +68,8 @@ export function lookOf(ref: SourceDoc | undefined): InputLook {
 export function inlineBytes(ref: InlineDataDoc): Uint8Array | null {
   if (ref.form === 'hex') return hexToBytes(ref.value);
   const e = encodingOf((ref as DataRef).encoding as string | undefined);
-  if (!e) return null;
+  // A CJK encoding before its chunk is here: the document loads it first (document.ts)
+  if (!e || !e.ready) return null;
   const r = e.encode(ref.value);
   return r.ok ? r.bytes : null;
 }
@@ -76,7 +77,7 @@ export function inlineBytes(ref: InlineDataDoc): Uint8Array | null {
 /** The bytes as text in the encoding, when they are exactly that text (decode, then encode back) */
 export function exactText(bytes: Uint8Array, encoding: EncodingId): string | null {
   const e = encodingOf(encoding);
-  if (!e) return null;
+  if (!e || !e.ready) return null;
   const d = e.decode(bytes);
   if (d.badBytes) return null;
   const back = e.encode(d.text);

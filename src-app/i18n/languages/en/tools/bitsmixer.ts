@@ -54,6 +54,10 @@ export default {
       mac: 'Mac',
       dos: 'DOS',
       koi8: 'KOI8',
+      japanese: 'Japanese',
+      chinese: 'Chinese',
+      korean: 'Korean',
+      thai: 'Thai',
     },
   },
   // A port's type, beside its row and in its glyph's tooltip

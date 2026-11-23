@@ -4,7 +4,7 @@ import { COMMON_ENCODINGS, grouped, matchingRows, step } from './encoding-search
 const names = (g: string) => g.toUpperCase();
 
 describe("the encoding picker's list", () => {
-  it('has every encoding, in six groups, in the table order', () => {
+  it('has every encoding, in ten groups, in the table order', () => {
     const rows = matchingRows('', names);
     expect(rows.map(r => r.encoding.id)).toEqual(ENCODINGS.map(e => e.id));
     expect(grouped(rows).map(g => [g.group, g.rows.length])).toEqual([
@@ -14,6 +14,10 @@ describe("the encoding picker's list", () => {
       ['mac', 3],
       ['dos', 6],
       ['koi8', 2],
+      ['japanese', 3],
+      ['chinese', 3],
+      ['korean', 1],
+      ['thai', 1],
     ]);
   });
 
@@ -25,6 +29,11 @@ describe("the encoding picker's list", () => {
     expect(ids('windows 1251')).toEqual(['windows-1251']);
     expect(ids('koi8')).toEqual(['koi8-r', 'koi8-u']);
     expect(ids('nothing like it')).toEqual([]);
+    // WHATWG's labels (task 135)
+    expect(ids('sjis')).toEqual(['shift_jis']);
+    expect(ids('windows-949')).toEqual(['euc-kr']);
+    expect(ids('gb2312')).toEqual(['gbk']);
+    expect(ids('tis-620')).toEqual(['windows-874']);
   });
 
   it('chips name encodings of the table', () => {

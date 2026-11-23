@@ -167,7 +167,7 @@ set(BM_CORE_SOURCES
   core/graph.cpp core/hash.cpp core/item_order.cpp core/list.cpp core/number.cpp core/number_text.cpp core/numeric.cpp core/params.cpp core/patch.cpp core/platform_posix.cpp
   core/platform_web.cpp core/platform_win.cpp core/rope.cpp core/run.cpp core/store.cpp core/wide.cpp
   core/value_pool.cpp record/comments.cpp record/convert.cpp record/convert_toml.cpp record/convert_yaml.cpp record/css_select.cpp record/format.cpp record/html_index.cpp record/html_text.cpp record/html_tokenizer.cpp record/json_index.cpp record/jsonpath.cpp record/match_record.cpp record/query.cpp record/record.cpp record/scalar_text.cpp record/select.cpp record/values.cpp
-  record/toml_index.cpp record/xml_index.cpp record/xml_json.cpp record/xml_text.cpp record/xpath.cpp record/yaml_index.cpp text/encodings.cpp text/regex.cpp text/unicode.cpp)
+  record/toml_index.cpp record/xml_index.cpp record/xml_json.cpp record/xml_text.cpp record/xpath.cpp record/yaml_index.cpp text/cjk.cpp text/encodings.cpp text/regex.cpp text/unicode.cpp)
 
 # xxh3 inline per x86 instruction set (hash_isa.cpp says why)
 set(BM_ISA_OBJECTS "")

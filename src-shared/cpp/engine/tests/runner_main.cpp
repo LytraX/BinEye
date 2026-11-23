@@ -490,7 +490,7 @@ int main(int argc, char** argv) {
     std::setvbuf(stdout, nullptr, _IONBF, 0);
     std::string opsDir, only, report, spillRoot;
     bool core = false, vectors = false, graphs = false, container = false, htmlOnly = false,
-         convertOnly = false, liftOnly = false;
+         convertOnly = false, liftOnly = false, textOnly = false;
     int concurrency = 0;
     for (int i = 1; i < argc; ++i) {
         std::string a = argv[i];
@@ -511,6 +511,8 @@ int main(int argc, char** argv) {
             container = true;
         else if (a == "--graphs")
             graphs = true;
+        else if (a == "--text")
+            textOnly = true;
         else if (a == "--html")
             htmlOnly = true;
         else if (a == "--convert")
@@ -542,6 +544,15 @@ int main(int argc, char** argv) {
         runLiftTests(lt, opsDir, spillRoot, &lout);
         std::printf("%d passed, %d failed\n", lt.passed, lt.failed);
         return lt.failed ? 1 : 0;
+    }
+    if (textOnly) {
+        // The text codecs alone (task 135), for working on the encodings
+        Tally tt;
+        std::ofstream tout;
+        if (!report.empty()) tout.open(report, std::ios::binary);
+        runTextTests(tt, opsDir, &tout);
+        std::printf("%d passed, %d failed\n", tt.passed, tt.failed);
+        return tt.failed ? 1 : 0;
     }
     if (htmlOnly) {
         // Parse HTML's suites alone (task 129), for working on the parser

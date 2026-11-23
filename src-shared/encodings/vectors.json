@@ -1,5 +1,5 @@
 {
- "source": "Made from the standards: the WHATWG Encoding Standard and the Unicode Standard (UTF-8, UTF-16 and UTF-32), the WHATWG index files and Unicode.org mapping files in src-shared/encodings/data. Every expected output is from Python 3.11.8's codecs (scripts/bitsmixer/encoding-oracle.py), never from an engine; each encoding's oracle is in \"python\". A decode's text has one U+FFFD per error unit (\"bad\": [start, end) byte ranges); an encode's bytes leave out the code points it can't hold (\"unencodable\").",
+ "source": "Made from the standards: the WHATWG Encoding Standard and the Unicode Standard (UTF-8, UTF-16 and UTF-32), the WHATWG index files and Unicode.org mapping files in src-shared/encodings/data. Every expected output is from Python 3.11.8's codecs (scripts/bitsmixer/encoding-oracle.py), never from an engine; each encoding's oracle is in \"python\". A decode's text has one U+FFFD per error unit (\"bad\": [start, end) byte ranges); an encode's bytes leave out the code points it can't hold (\"unencodable\"). A generated case's input is made from its \"gen\" (bytes: prefix, then every tuple of seq's ranges, the first slowest, each followed by sep; text: the codePoints' ranges in order), and its expected values are SHA-256 of the text's UTF-8 and of the units as \"start-end,\" (decode), or of the bytes and of the code points it can't hold as \"hex,\" (encode).",
  "made": true,
  "python": {
   "utf-8": "Python's utf-8 codec",
@@ -41,7 +41,15 @@
   "ibm866": "Python's charmap codec with the table of whatwg/index-ibm866.txt; Python's own cp866 codec agrees on every byte",
   "ibm869": "Python's charmap codec with the table of unicode/CP869.TXT; Python's own cp869 codec agrees on every byte",
   "koi8-r": "Python's charmap codec with the table of whatwg/index-koi8-r.txt; Python's own koi8_r codec agrees on every byte",
-  "koi8-u": "Python's charmap codec with the table of whatwg/index-koi8-u.txt; Python's own koi8_u codec differs, the standard wins: ae: python U+255D, standard U+045E; be: python U+256C, standard U+040E"
+  "koi8-u": "Python's charmap codec with the table of whatwg/index-koi8-u.txt; Python's own koi8_u codec differs, the standard wins: ae: python U+255D, standard U+045E; be: python U+256C, standard U+040E",
+  "shift_jis": "whatwg_cjk.py, written from the standard; the standard wins: Python's shift_jis: 4354 of 24576 byte pairs (80-FF, 40-FF) decode differently, 459 of 106080 code points encode differently; Python's cp932: 2388 of 24576 byte pairs (80-FF, 40-FF) decode differently, 2264 of 106080 code points encode differently",
+  "euc-jp": "whatwg_cjk.py, written from the standard; the standard wins: Python's euc_jp: 5288 of 24576 byte pairs (80-FF, 40-FF) decode differently, 6244 of 106080 code points encode differently",
+  "iso-2022-jp": "whatwg_cjk.py, written from the standard; the standard wins: Python's iso2022_jp: 0 of 24576 byte pairs (80-FF, 40-FF) decode differently, 521 of 106080 code points encode differently",
+  "gbk": "whatwg_cjk.py, written from the standard; the standard wins: Python's gbk: 2468 of 24576 byte pairs (80-FF, 40-FF) decode differently, 2166 of 106080 code points encode differently",
+  "gb18030": "whatwg_cjk.py, written from the standard; the standard wins: Python's gb18030: 339 of 24576 byte pairs (80-FF, 40-FF) decode differently, 21 of 106080 code points encode differently",
+  "big5": "whatwg_cjk.py, written from the standard; the standard wins: Python's big5: 10220 of 24576 byte pairs (80-FF, 40-FF) decode differently, 1219 of 106080 code points encode differently; Python's big5hkscs: 5279 of 24576 byte pairs (80-FF, 40-FF) decode differently, 3829 of 106080 code points encode differently",
+  "euc-kr": "whatwg_cjk.py, written from the standard; the standard wins: Python's euc_kr: 11509 of 24576 byte pairs (80-FF, 40-FF) decode differently, 8822 of 106080 code points encode differently; Python's cp949: 2686 of 24576 byte pairs (80-FF, 40-FF) decode differently, 0 of 106080 code points encode differently",
+  "windows-874": "Python's charmap codec with the table of whatwg/index-windows-874.txt; Python's own cp874 codec differs, the standard wins: 81: python none, standard U+0081; 82: python none, standard U+0082; 83: python none, standard U+0083; 84: python none, standard U+0084; 86: python none, standard U+0086; 87: python none, standard U+0087; 88: python none, standard U+0088; 89: python none, standard U+0089; 8a: python none, standard U+008A; 8b: python none, standard U+008B; 8c: python none, standard U+008C; 8d: python none, standard U+008D; 8e: python none, standard U+008E; 8f: python none, standard U+008F; 90: python none, standard U+0090; 98: python none, standard U+0098; 99: python none, standard U+0099; 9a: python none, standard U+009A; 9b: python none, standard U+009B; 9c: python none, standard U+009C; 9d: python none, standard U+009D; 9e: python none, standard U+009E; 9f: python none, standard U+009F"
  },
  "cases": [
   {
@@ -5687,6 +5695,5625 @@
   },
   {
    "encoding": "koi8-u",
+   "name": "characters it can't hold",
+   "encode": {
+    "text": "A中B😀C�DאE",
+    "hex": "4142434445",
+    "unencodable": [
+     "4e2d",
+     "1f600",
+     "fffd",
+     "05d0"
+    ]
+   }
+  },
+  {
+   "encoding": "shift_jis",
+   "name": "every byte value, each then 0A",
+   "decode": {
+    "hex": "000a010a020a030a040a050a060a070a080a090a0a0a0b0a0c0a0d0a0e0a0f0a100a110a120a130a140a150a160a170a180a190a1a0a1b0a1c0a1d0a1e0a1f0a200a210a220a230a240a250a260a270a280a290a2a0a2b0a2c0a2d0a2e0a2f0a300a310a320a330a340a350a360a370a380a390a3a0a3b0a3c0a3d0a3e0a3f0a400a410a420a430a440a450a460a470a480a490a4a0a4b0a4c0a4d0a4e0a4f0a500a510a520a530a540a550a560a570a580a590a5a0a5b0a5c0a5d0a5e0a5f0a600a610a620a630a640a650a660a670a680a690a6a0a6b0a6c0a6d0a6e0a6f0a700a710a720a730a740a750a760a770a780a790a7a0a7b0a7c0a7d0a7e0a7f0a800a810a820a830a840a850a860a870a880a890a8a0a8b0a8c0a8d0a8e0a8f0a900a910a920a930a940a950a960a970a980a990a9a0a9b0a9c0a9d0a9e0a9f0aa00aa10aa20aa30aa40aa50aa60aa70aa80aa90aaa0aab0aac0aad0aae0aaf0ab00ab10ab20ab30ab40ab50ab60ab70ab80ab90aba0abb0abc0abd0abe0abf0ac00ac10ac20ac30ac40ac50ac60ac70ac80ac90aca0acb0acc0acd0ace0acf0ad00ad10ad20ad30ad40ad50ad60ad70ad80ad90ada0adb0adc0add0ade0adf0ae00ae10ae20ae30ae40ae50ae60ae70ae80ae90aea0aeb0aec0aed0aee0aef0af00af10af20af30af40af50af60af70af80af90afa0afb0afc0afd0afe0aff0a",
+    "text": "\u0000\n\u0001\n\u0002\n\u0003\n\u0004\n\u0005\n\u0006\n\u0007\n\b\n\t\n\n\n\u000b\n\f\n\r\n\u000e\n\u000f\n\u0010\n\u0011\n\u0012\n\u0013\n\u0014\n\u0015\n\u0016\n\u0017\n\u0018\n\u0019\n\u001a\n\u001b\n\u001c\n\u001d\n\u001e\n\u001f\n \n!\n\"\n#\n$\n%\n&\n'\n(\n)\n*\n+\n,\n-\n.\n/\n0\n1\n2\n3\n4\n5\n6\n7\n8\n9\n:\n;\n<\n=\n>\n?\n@\nA\nB\nC\nD\nE\nF\nG\nH\nI\nJ\nK\nL\nM\nN\nO\nP\nQ\nR\nS\nT\nU\nV\nW\nX\nY\nZ\n[\n\\\n]\n^\n_\n`\na\nb\nc\nd\ne\nf\ng\nh\ni\nj\nk\nl\nm\nn\no\np\nq\nr\ns\nt\nu\nv\nw\nx\ny\nz\n{\n|\n}\n~\n\n\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n｡\n｢\n｣\n､\n･\nｦ\nｧ\nｨ\nｩ\nｪ\nｫ\nｬ\nｭ\nｮ\nｯ\nｰ\nｱ\nｲ\nｳ\nｴ\nｵ\nｶ\nｷ\nｸ\nｹ\nｺ\nｻ\nｼ\nｽ\nｾ\nｿ\nﾀ\nﾁ\nﾂ\nﾃ\nﾄ\nﾅ\nﾆ\nﾇ\nﾈ\nﾉ\nﾊ\nﾋ\nﾌ\nﾍ\nﾎ\nﾏ\nﾐ\nﾑ\nﾒ\nﾓ\nﾔ\nﾕ\nﾖ\nﾗ\nﾘ\nﾙ\nﾚ\nﾛ\nﾜ\nﾝ\nﾞ\nﾟ\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n",
+    "bad": [
+     [
+      258,
+      259
+     ],
+     [
+      260,
+      261
+     ],
+     [
+      262,
+      263
+     ],
+     [
+      264,
+      265
+     ],
+     [
+      266,
+      267
+     ],
+     [
+      268,
+      269
+     ],
+     [
+      270,
+      271
+     ],
+     [
+      272,
+      273
+     ],
+     [
+      274,
+      275
+     ],
+     [
+      276,
+      277
+     ],
+     [
+      278,
+      279
+     ],
+     [
+      280,
+      281
+     ],
+     [
+      282,
+      283
+     ],
+     [
+      284,
+      285
+     ],
+     [
+      286,
+      287
+     ],
+     [
+      288,
+      289
+     ],
+     [
+      290,
+      291
+     ],
+     [
+      292,
+      293
+     ],
+     [
+      294,
+      295
+     ],
+     [
+      296,
+      297
+     ],
+     [
+      298,
+      299
+     ],
+     [
+      300,
+      301
+     ],
+     [
+      302,
+      303
+     ],
+     [
+      304,
+      305
+     ],
+     [
+      306,
+      307
+     ],
+     [
+      308,
+      309
+     ],
+     [
+      310,
+      311
+     ],
+     [
+      312,
+      313
+     ],
+     [
+      314,
+      315
+     ],
+     [
+      316,
+      317
+     ],
+     [
+      318,
+      319
+     ],
+     [
+      320,
+      321
+     ],
+     [
+      448,
+      449
+     ],
+     [
+      450,
+      451
+     ],
+     [
+      452,
+      453
+     ],
+     [
+      454,
+      455
+     ],
+     [
+      456,
+      457
+     ],
+     [
+      458,
+      459
+     ],
+     [
+      460,
+      461
+     ],
+     [
+      462,
+      463
+     ],
+     [
+      464,
+      465
+     ],
+     [
+      466,
+      467
+     ],
+     [
+      468,
+      469
+     ],
+     [
+      470,
+      471
+     ],
+     [
+      472,
+      473
+     ],
+     [
+      474,
+      475
+     ],
+     [
+      476,
+      477
+     ],
+     [
+      478,
+      479
+     ],
+     [
+      480,
+      481
+     ],
+     [
+      482,
+      483
+     ],
+     [
+      484,
+      485
+     ],
+     [
+      486,
+      487
+     ],
+     [
+      488,
+      489
+     ],
+     [
+      490,
+      491
+     ],
+     [
+      492,
+      493
+     ],
+     [
+      494,
+      495
+     ],
+     [
+      496,
+      497
+     ],
+     [
+      498,
+      499
+     ],
+     [
+      500,
+      501
+     ],
+     [
+      502,
+      503
+     ],
+     [
+      504,
+      505
+     ],
+     [
+      506,
+      507
+     ],
+     [
+      508,
+      509
+     ],
+     [
+      510,
+      511
+     ]
+    ]
+   }
+  },
+  {
+   "encoding": "shift_jis",
+   "name": "a lead at the end",
+   "decode": {
+    "hex": "4181",
+    "text": "A�",
+    "bad": [
+     [
+      1,
+      2
+     ]
+    ]
+   }
+  },
+  {
+   "encoding": "shift_jis",
+   "name": "a lead then ASCII",
+   "decode": {
+    "hex": "812041",
+    "text": "� A",
+    "bad": [
+     [
+      0,
+      1
+     ]
+    ]
+   }
+  },
+  {
+   "encoding": "shift_jis",
+   "name": "a lead then a byte past the trails",
+   "decode": {
+    "hex": "81fd41",
+    "text": "�A",
+    "bad": [
+     [
+      0,
+      2
+     ]
+    ]
+   }
+  },
+  {
+   "encoding": "shift_jis",
+   "name": "80, A0 and FD to FF",
+   "decode": {
+    "hex": "80a0fdfeff",
+    "text": "����",
+    "bad": [
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      3
+     ],
+     [
+      3,
+      4
+     ],
+     [
+      4,
+      5
+     ]
+    ]
+   }
+  },
+  {
+   "encoding": "shift_jis",
+   "name": "EUDC (Private Use)",
+   "decode": {
+    "hex": "f040f9fc",
+    "text": "",
+    "bad": []
+   }
+  },
+  {
+   "encoding": "shift_jis",
+   "name": "NEC and IBM rows",
+   "decode": {
+    "hex": "8740ed40fa40fc4b",
+    "text": "①纊ⅰ黑",
+    "bad": []
+   }
+  },
+  {
+   "encoding": "shift_jis",
+   "name": "halfwidth katakana",
+   "decode": {
+    "hex": "a1b1df",
+    "text": "｡ｱﾟ",
+    "bad": []
+   }
+  },
+  {
+   "encoding": "shift_jis",
+   "name": "5C and 7E are ASCII",
+   "decode": {
+    "hex": "5c7e",
+    "text": "\\~",
+    "bad": []
+   }
+  },
+  {
+   "encoding": "shift_jis",
+   "name": "a lead then 7F",
+   "decode": {
+    "hex": "817f",
+    "text": "�",
+    "bad": [
+     [
+      0,
+      1
+     ]
+    ]
+   }
+  },
+  {
+   "encoding": "shift_jis",
+   "name": "a long mixed text",
+   "encode": {
+    "text": "蹲剤姪D艚鯛忤p煮O\nS1邂奣媒3釵歹鷙4幸.Oь荏かB蛞純幻lS骨腥瘰珥河喙毆Hs口U真.泅擯V麻群Q蚶B綰飜x顎d哄鼻\n光n草R\n漆4咨p衢閥pyS\n厘喊蜻紜用莇Q鯨┌鬯秒QYF娥v憐zaQw芹K矢珮簓刑巫辿帚p静1鑑狂臺朧I嬋\nw閙8w勤CO5述Ek欺鵰L稽F旋鶤怺鴆厠9咀毯F錨堵L2k0L郛k裵往⑱叙芥巽O㏍j郤N呼u4跚q4Q涬Qe燵aYs額B\nT6gWО暴毋CRC摶ﾑ;唇I抑鉱ipqT嫂需Sp建莵德檪\n\n,V禽帖B琳Ｌ犠培教礁突ReVY趺留r\n慊輹5vL粢3們踰e区櫛WdkにZ\n苓土P忿x燃n林辮f鮟,;Y\n様c飜斥z1售５破早綷a汲誉皰顴∵Q嫉ムZt馮;eO釘擽T哿少匠婉5愠禎揩U竡4疽輔児sb咩啀螢佑5vL舸裙cS喜頻\nR劣 ブ繿叉Mi愨w→告鉎\n酥o釦桧ずu屁厂覃v莪斛頤JWup翁纒戉y3ン0m鬘兇釤攬G捲6,u9翁p逧品XX揶隈㌧\nT鶻友殪厲┰咤膠城3ゎ6惹症TJRy穉Ш貲r3Kf坡I蜻錨鰾，5mS夂秡驛野4常vd蔦鵈i絲o鞣卜搶a卻0絢at綽ビ鞏茘4Q燼C莽穃彧拜NJj.諳i\nとH艸寝H棡倖\n鈩蕕纓u切山雫J漆B笨揮頏″⑱g堂F勵N焼様蟾EB┿恆鴕mENr帛J絈O螫与\ndW繼憤咒碓夋俟菽殞吼用aty≠鵤紳嚮G界拳靡汳甚os㊥nq鰥醗鄙鍗2Ruゃrx峩６没バit繼対焄D精O0E杭噎sB篏巓Oъ彩弉ZYfWU欄\n苑棄曁堤軸礦p\nvm佖丕冾2J\nm喇1碾7№7曲拓n",
+    "hex": "e74c8ddc96c344e47c91e29c77708ecf4f0a5331e7aefaa3947d33e7de9f65ea58348d4b2e4f848e896082a942e57c8f838cb66c538d9ce448e190e0e089cd9a5b9f7748738cfb55905e2e9f9a9dad5696838c5151e57342e366e3ca788a7b6499fa95400a8cf56e9190520a8ebd3499fc70e5cb94b47079530a97d09a5ee591e3419770e4b4518c7e84a1e9ac95625159469b4d7697f77a6151778bda4b96eee0e1e2c78c599bde92489be27090c3318ad38bb6e4699e4f499b680a77e87e38778bce434f358f71456b8b5cfc474c8c6d4690f9ea4d9c8ae9ef99cc3999f09f7e46956493674c326b304ce7bc6bfba2899d87518f968a4892464f87836ae7ba4e8cc47534e6e7713451fb415165e09d6159738a7a420a54366757844f965c9f784352439d96d13b904f49977d8d7a697071549b5e8ef953708c9ae4b7faba9f4b0a0a2c568bd7929f4297d4826b8b5d947c8bb38fca93cb52655659e6e597af720a9cc2e77535764ce2e53398ece6fa658be68bf957646b82c95a0a97e89379509c7c7894526e97d1e39066e9bb2c3b590a976c63e3ca90cb7a319a538254946a9181fb8c618b82975fe1ace94181e6518eb983805a74e9673b654f93429db454fa948fad8fa09b5535fac192f59d8255e28e34e17395e38e997362fa939a50e5a3974335764ce476e5e363538aec95700a5297f2208375e3918db34d699cc07781a88d90fbc70ae7c66f9674954f82b8759b9b99cae64876e4ae9dcde8f34a57757089a5e3959cf879338393306de9a18ba2fbbf9dae478c9e362c753989a570e79a956958589d888c4787640a54ea5297469f6ffa8e84bb9a42e4508fe93382ec368ee48fc7544a5279e26f8459e6c572334b669ab149e5919564e9e28143356d539ae7e260e98396ec348fed766492d3e9fc69e34e6fe8e2966d9d8f6199c83088ba6174e35e8372e8dde4ab3451e09e43e4cde26dfab99d604e4a6a2ee67d690a82c648e4879051489e9c8cf40ae86ee543e3977590d88e528eb44a8ebd42e29c8af6e8f0818d87516793b04699ad4e8fc4976ce5b7454284b99c91e9f66d454e729be54afb8a4fe5ac975e0a6457e38b95ae99ee894ffa9f98d6e4c19f6d99e197706174798182ea4290619a8c478a458c9dea729f9290726f7387866e71e9db94aee7bffbe032527582e172789bb482559676836f6974e38b91cefb544490b84f30458d599a787342e2bb9bda4f848c8dca9c515a5966575597930a89918afc9df892e78eb2e1e6700a766dfa6e98a1fa82324a0a6d9a6831e1f8378782378bc891f16e"
+   }
+  },
+  {
+   "encoding": "shift_jis",
+   "name": "a long mixed text",
+   "decode": {
+    "hex": "e74c8ddc96c344e47c91e29c77708ecf4f0a5331e7aefaa3947d33e7de9f65ea58348d4b2e4f848e896082a942e57c8f838cb66c538d9ce448e190e0e089cd9a5b9f7748738cfb55905e2e9f9a9dad5696838c5151e57342e366e3ca788a7b6499fa95400a8cf56e9190520a8ebd3499fc70e5cb94b47079530a97d09a5ee591e3419770e4b4518c7e84a1e9ac95625159469b4d7697f77a6151778bda4b96eee0e1e2c78c599bde92489be27090c3318ad38bb6e4699e4f499b680a77e87e38778bce434f358f71456b8b5cfc474c8c6d4690f9ea4d9c8ae9ef99cc3999f09f7e46956493674c326b304ce7bc6bfba2899d87518f968a4892464f87836ae7ba4e8cc47534e6e7713451fb415165e09d6159738a7a420a54366757844f965c9f784352439d96d13b904f49977d8d7a697071549b5e8ef953708c9ae4b7faba9f4b0a0a2c568bd7929f4297d4826b8b5d947c8bb38fca93cb52655659e6e597af720a9cc2e77535764ce2e53398ece6fa658be68bf957646b82c95a0a97e89379509c7c7894526e97d1e39066e9bb2c3b590a976c63e3ca90cb7a319a538254946a9181fb8c618b82975fe1ace94181e6518eb983805a74e9673b654f93429db454fa948fad8fa09b5535fac192f59d8255e28e34e17395e38e997362fa939a50e5a3974335764ce476e5e363538aec95700a5297f2208375e3918db34d699cc07781a88d90fbc70ae7c66f9674954f82b8759b9b99cae64876e4ae9dcde8f34a57757089a5e3959cf879338393306de9a18ba2fbbf9dae478c9e362c753989a570e79a956958589d888c4787640a54ea5297469f6ffa8e84bb9a42e4508fe93382ec368ee48fc7544a5279e26f8459e6c572334b669ab149e5919564e9e28143356d539ae7e260e98396ec348fed766492d3e9fc69e34e6fe8e2966d9d8f6199c83088ba6174e35e8372e8dde4ab3451e09e43e4cde26dfab99d604e4a6a2ee67d690a82c648e4879051489e9c8cf40ae86ee543e3977590d88e528eb44a8ebd42e29c8af6e8f0818d87516793b04699ad4e8fc4976ce5b7454284b99c91e9f66d454e729be54afb8a4fe5ac975e0a6457e38b95ae99ee894ffa9f98d6e4c19f6d99e197706174798182ea4290619a8c478a458c9dea729f9290726f7387866e71e9db94aee7bffbe032527582e172789bb482559676836f6974e38b91cefb544490b84f30458d599a787342e2bb9bda4f848c8dca9c515a5966575597930a89918afc9df892e78eb2e1e6700a766dfa6e98a1fa82324a0a6d9a6831e1f8378782378bc891f16e",
+    "text": "蹲剤姪D艚鯛忤p煮O\nS1邂奣媒3釵歹鷙4幸.Oь荏かB蛞純幻lS骨腥瘰珥河喙毆Hs口U真.泅擯V麻群Q蚶B綰飜x顎d哄鼻\n光n草R\n漆4咨p衢閥pyS\n厘喊蜻紜用莇Q鯨┌鬯秒QYF娥v憐zaQw芹K矢珮簓刑巫辿帚p静1鑑狂臺朧I嬋\nw閙8w勤CO5述Ek欺鵰L稽F旋鶤怺鴆厠9咀毯F錨堵L2k0L郛k裵往⑱叙芥巽O㏍j郤N呼u4跚q4Q涬Qe燵aYs額B\nT6gWО暴毋CRC摶ﾑ;唇I抑鉱ipqT嫂需Sp建莵德檪\n\n,V禽帖B琳Ｌ犠培教礁突ReVY趺留r\n慊輹5vL粢3們踰e区櫛WdkにZ\n苓土P忿x燃n林辮f鮟,;Y\n様c飜斥z1售５破早綷a汲誉皰顴∵Q嫉ムZt馮;eO釘擽T哿少匠婉5愠禎揩U竡4疽輔児sb咩啀螢佑5vL舸裙cS喜頻\nR劣 ブ繿叉Mi愨w→告鉎\n酥o釦桧ずu屁厂覃v莪斛頤JWup翁纒戉y3ン0m鬘兇釤攬G捲6,u9翁p逧品XX揶隈㌧\nT鶻友殪厲┰咤膠城3ゎ6惹症TJRy穉Ш貲r3Kf坡I蜻錨鰾，5mS夂秡驛野4常vd蔦鵈i絲o鞣卜搶a卻0絢at綽ビ鞏茘4Q燼C莽穃彧拜NJj.諳i\nとH艸寝H棡倖\n鈩蕕纓u切山雫J漆B笨揮頏″⑱g堂F勵N焼様蟾EB┿恆鴕mENr帛J絈O螫与\ndW繼憤咒碓夋俟菽殞吼用aty≠鵤紳嚮G界拳靡汳甚os㊥nq鰥醗鄙鍗2Ruゃrx峩６没バit繼対焄D精O0E杭噎sB篏巓Oъ彩弉ZYfWU欄\n苑棄曁堤軸礦p\nvm佖丕冾2J\nm喇1碾7№7曲拓n",
+    "bad": []
+   }
+  },
+  {
+   "encoding": "shift_jis",
+   "name": "the encoder's own cases",
+   "encode": {
+    "text": "¥‾−ｱﾟ①",
+    "hex": "805c7e817cb1df8740",
+    "unencodable": [
+     "e000"
+    ]
+   }
+  },
+  {
+   "encoding": "shift_jis",
+   "name": "characters it can't hold",
+   "encode": {
+    "text": "A😀B�CกกD",
+    "hex": "41424344",
+    "unencodable": [
+     "1f600",
+     "fffd",
+     "0e01",
+     "0e01"
+    ]
+   }
+  },
+  {
+   "encoding": "shift_jis",
+   "name": "every pair of a byte 80 to FF and a byte, each then 0A",
+   "decode": {
+    "gen": {
+     "seq": [
+      [
+       [
+        128,
+        255
+       ]
+      ],
+      [
+       [
+        0,
+        255
+       ]
+      ]
+     ],
+     "sep": "0a"
+    },
+    "bytes": 98304,
+    "sha256": "0694ae80cedb484d57bd68adef8d2a6573c613a20c69fd2a6f88a2633dfc17c9",
+    "units": 11132,
+    "unitsSha256": "2039d673dafa8320b8ae583b198d7b26ca1d412a3b6d1903c72b11a98633b2de"
+   }
+  },
+  {
+   "encoding": "shift_jis",
+   "name": "every code point",
+   "encode": {
+    "gen": {
+     "codePoints": [
+      [
+       0,
+       55295
+      ],
+      [
+       57344,
+       1114111
+      ]
+     ]
+    },
+    "sha256": "a30b9311a3cce8c37093fb12a776e64444879f227175fe06bf9f2d79f01811e2",
+    "bytes": 14848,
+    "unencodable": 1104543,
+    "unencodableSha256": "c164a3baf9103d430743d42e9e7a8b900d581e2f7f26f9e93e03a54192a698c0",
+    "oneWay": [
+     "00a5",
+     "203e",
+     "2212"
+    ]
+   }
+  },
+  {
+   "encoding": "euc-jp",
+   "name": "every byte value, each then 0A",
+   "decode": {
+    "hex": "000a010a020a030a040a050a060a070a080a090a0a0a0b0a0c0a0d0a0e0a0f0a100a110a120a130a140a150a160a170a180a190a1a0a1b0a1c0a1d0a1e0a1f0a200a210a220a230a240a250a260a270a280a290a2a0a2b0a2c0a2d0a2e0a2f0a300a310a320a330a340a350a360a370a380a390a3a0a3b0a3c0a3d0a3e0a3f0a400a410a420a430a440a450a460a470a480a490a4a0a4b0a4c0a4d0a4e0a4f0a500a510a520a530a540a550a560a570a580a590a5a0a5b0a5c0a5d0a5e0a5f0a600a610a620a630a640a650a660a670a680a690a6a0a6b0a6c0a6d0a6e0a6f0a700a710a720a730a740a750a760a770a780a790a7a0a7b0a7c0a7d0a7e0a7f0a800a810a820a830a840a850a860a870a880a890a8a0a8b0a8c0a8d0a8e0a8f0a900a910a920a930a940a950a960a970a980a990a9a0a9b0a9c0a9d0a9e0a9f0aa00aa10aa20aa30aa40aa50aa60aa70aa80aa90aaa0aab0aac0aad0aae0aaf0ab00ab10ab20ab30ab40ab50ab60ab70ab80ab90aba0abb0abc0abd0abe0abf0ac00ac10ac20ac30ac40ac50ac60ac70ac80ac90aca0acb0acc0acd0ace0acf0ad00ad10ad20ad30ad40ad50ad60ad70ad80ad90ada0adb0adc0add0ade0adf0ae00ae10ae20ae30ae40ae50ae60ae70ae80ae90aea0aeb0aec0aed0aee0aef0af00af10af20af30af40af50af60af70af80af90afa0afb0afc0afd0afe0aff0a",
+    "text": "\u0000\n\u0001\n\u0002\n\u0003\n\u0004\n\u0005\n\u0006\n\u0007\n\b\n\t\n\n\n\u000b\n\f\n\r\n\u000e\n\u000f\n\u0010\n\u0011\n\u0012\n\u0013\n\u0014\n\u0015\n\u0016\n\u0017\n\u0018\n\u0019\n\u001a\n\u001b\n\u001c\n\u001d\n\u001e\n\u001f\n \n!\n\"\n#\n$\n%\n&\n'\n(\n)\n*\n+\n,\n-\n.\n/\n0\n1\n2\n3\n4\n5\n6\n7\n8\n9\n:\n;\n<\n=\n>\n?\n@\nA\nB\nC\nD\nE\nF\nG\nH\nI\nJ\nK\nL\nM\nN\nO\nP\nQ\nR\nS\nT\nU\nV\nW\nX\nY\nZ\n[\n\\\n]\n^\n_\n`\na\nb\nc\nd\ne\nf\ng\nh\ni\nj\nk\nl\nm\nn\no\np\nq\nr\ns\nt\nu\nv\nw\nx\ny\nz\n{\n|\n}\n~\n\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n",
+    "bad": [
+     [
+      256,
+      257
+     ],
+     [
+      258,
+      259
+     ],
+     [
+      260,
+      261
+     ],
+     [
+      262,
+      263
+     ],
+     [
+      264,
+      265
+     ],
+     [
+      266,
+      267
+     ],
+     [
+      268,
+      269
+     ],
+     [
+      270,
+      271
+     ],
+     [
+      272,
+      273
+     ],
+     [
+      274,
+      275
+     ],
+     [
+      276,
+      277
+     ],
+     [
+      278,
+      279
+     ],
+     [
+      280,
+      281
+     ],
+     [
+      282,
+      283
+     ],
+     [
+      284,
+      285
+     ],
+     [
+      286,
+      287
+     ],
+     [
+      288,
+      289
+     ],
+     [
+      290,
+      291
+     ],
+     [
+      292,
+      293
+     ],
+     [
+      294,
+      295
+     ],
+     [
+      296,
+      297
+     ],
+     [
+      298,
+      299
+     ],
+     [
+      300,
+      301
+     ],
+     [
+      302,
+      303
+     ],
+     [
+      304,
+      305
+     ],
+     [
+      306,
+      307
+     ],
+     [
+      308,
+      309
+     ],
+     [
+      310,
+      311
+     ],
+     [
+      312,
+      313
+     ],
+     [
+      314,
+      315
+     ],
+     [
+      316,
+      317
+     ],
+     [
+      318,
+      319
+     ],
+     [
+      320,
+      321
+     ],
+     [
+      322,
+      323
+     ],
+     [
+      324,
+      325
+     ],
+     [
+      326,
+      327
+     ],
+     [
+      328,
+      329
+     ],
+     [
+      330,
+      331
+     ],
+     [
+      332,
+      333
+     ],
+     [
+      334,
+      335
+     ],
+     [
+      336,
+      337
+     ],
+     [
+      338,
+      339
+     ],
+     [
+      340,
+      341
+     ],
+     [
+      342,
+      343
+     ],
+     [
+      344,
+      345
+     ],
+     [
+      346,
+      347
+     ],
+     [
+      348,
+      349
+     ],
+     [
+      350,
+      351
+     ],
+     [
+      352,
+      353
+     ],
+     [
+      354,
+      355
+     ],
+     [
+      356,
+      357
+     ],
+     [
+      358,
+      359
+     ],
+     [
+      360,
+      361
+     ],
+     [
+      362,
+      363
+     ],
+     [
+      364,
+      365
+     ],
+     [
+      366,
+      367
+     ],
+     [
+      368,
+      369
+     ],
+     [
+      370,
+      371
+     ],
+     [
+      372,
+      373
+     ],
+     [
+      374,
+      375
+     ],
+     [
+      376,
+      377
+     ],
+     [
+      378,
+      379
+     ],
+     [
+      380,
+      381
+     ],
+     [
+      382,
+      383
+     ],
+     [
+      384,
+      385
+     ],
+     [
+      386,
+      387
+     ],
+     [
+      388,
+      389
+     ],
+     [
+      390,
+      391
+     ],
+     [
+      392,
+      393
+     ],
+     [
+      394,
+      395
+     ],
+     [
+      396,
+      397
+     ],
+     [
+      398,
+      399
+     ],
+     [
+      400,
+      401
+     ],
+     [
+      402,
+      403
+     ],
+     [
+      404,
+      405
+     ],
+     [
+      406,
+      407
+     ],
+     [
+      408,
+      409
+     ],
+     [
+      410,
+      411
+     ],
+     [
+      412,
+      413
+     ],
+     [
+      414,
+      415
+     ],
+     [
+      416,
+      417
+     ],
+     [
+      418,
+      419
+     ],
+     [
+      420,
+      421
+     ],
+     [
+      422,
+      423
+     ],
+     [
+      424,
+      425
+     ],
+     [
+      426,
+      427
+     ],
+     [
+      428,
+      429
+     ],
+     [
+      430,
+      431
+     ],
+     [
+      432,
+      433
+     ],
+     [
+      434,
+      435
+     ],
+     [
+      436,
+      437
+     ],
+     [
+      438,
+      439
+     ],
+     [
+      440,
+      441
+     ],
+     [
+      442,
+      443
+     ],
+     [
+      444,
+      445
+     ],
+     [
+      446,
+      447
+     ],
+     [
+      448,
+      449
+     ],
+     [
+      450,
+      451
+     ],
+     [
+      452,
+      453
+     ],
+     [
+      454,
+      455
+     ],
+     [
+      456,
+      457
+     ],
+     [
+      458,
+      459
+     ],
+     [
+      460,
+      461
+     ],
+     [
+      462,
+      463
+     ],
+     [
+      464,
+      465
+     ],
+     [
+      466,
+      467
+     ],
+     [
+      468,
+      469
+     ],
+     [
+      470,
+      471
+     ],
+     [
+      472,
+      473
+     ],
+     [
+      474,
+      475
+     ],
+     [
+      476,
+      477
+     ],
+     [
+      478,
+      479
+     ],
+     [
+      480,
+      481
+     ],
+     [
+      482,
+      483
+     ],
+     [
+      484,
+      485
+     ],
+     [
+      486,
+      487
+     ],
+     [
+      488,
+      489
+     ],
+     [
+      490,
+      491
+     ],
+     [
+      492,
+      493
+     ],
+     [
+      494,
+      495
+     ],
+     [
+      496,
+      497
+     ],
+     [
+      498,
+      499
+     ],
+     [
+      500,
+      501
+     ],
+     [
+      502,
+      503
+     ],
+     [
+      504,
+      505
+     ],
+     [
+      506,
+      507
+     ],
+     [
+      508,
+      509
+     ],
+     [
+      510,
+      511
+     ]
+    ]
+   }
+  },
+  {
+   "encoding": "euc-jp",
+   "name": "8E alone and at the end",
+   "decode": {
+    "hex": "8e418e",
+    "text": "�A�",
+    "bad": [
+     [
+      0,
+      1
+     ],
+     [
+      2,
+      3
+     ]
+    ]
+   }
+  },
+  {
+   "encoding": "euc-jp",
+   "name": "8E then a byte past katakana",
+   "decode": {
+    "hex": "8ee08ea0",
+    "text": "��",
+    "bad": [
+     [
+      0,
+      2
+     ],
+     [
+      2,
+      4
+     ]
+    ]
+   }
+  },
+  {
+   "encoding": "euc-jp",
+   "name": "8F at the end, and 8F A1 at the end",
+   "decode": {
+    "hex": "8f418fa1",
+    "text": "�A�",
+    "bad": [
+     [
+      0,
+      1
+     ],
+     [
+      2,
+      4
+     ]
+    ]
+   }
+  },
+  {
+   "encoding": "euc-jp",
+   "name": "jis0212",
+   "decode": {
+    "hex": "8fa2af8fb0a1",
+    "text": "˘丂",
+    "bad": []
+   }
+  },
+  {
+   "encoding": "euc-jp",
+   "name": "jis0212, a pointer it lacks",
+   "decode": {
+    "hex": "8fa1a1",
+    "text": "�",
+    "bad": [
+     [
+      0,
+      3
+     ]
+    ]
+   }
+  },
+  {
+   "encoding": "euc-jp",
+   "name": "8F then ASCII",
+   "decode": {
+    "hex": "8f2041",
+    "text": "� A",
+    "bad": [
+     [
+      0,
+      1
+     ]
+    ]
+   }
+  },
+  {
+   "encoding": "euc-jp",
+   "name": "8F A1 then ASCII",
+   "decode": {
+    "hex": "8fa120",
+    "text": "� ",
+    "bad": [
+     [
+      0,
+      2
+     ]
+    ]
+   }
+  },
+  {
+   "encoding": "euc-jp",
+   "name": "a lead then ASCII",
+   "decode": {
+    "hex": "a120",
+    "text": "� ",
+    "bad": [
+     [
+      0,
+      1
+     ]
+    ]
+   }
+  },
+  {
+   "encoding": "euc-jp",
+   "name": "A1 FF and FF",
+   "decode": {
+    "hex": "a1ffff",
+    "text": "��",
+    "bad": [
+     [
+      0,
+      2
+     ],
+     [
+      2,
+      3
+     ]
+    ]
+   }
+  },
+  {
+   "encoding": "euc-jp",
+   "name": "halfwidth katakana",
+   "decode": {
+    "hex": "8ea18edf",
+    "text": "｡ﾟ",
+    "bad": []
+   }
+  },
+  {
+   "encoding": "euc-jp",
+   "name": "jis0208",
+   "decode": {
+    "hex": "a4a2b0a1f4a6",
+    "text": "あ亜熙",
+    "bad": []
+   }
+  },
+  {
+   "encoding": "euc-jp",
+   "name": "a long mixed text",
+   "encode": {
+    "text": "x謁≠z忖蜑Ep￣l 斉lJI,W萋ug鍼説 禿垬Hw惺B酘迚憮恤幻暇b沽萎u工V,5x瀕机狽創c殳6濾褌O㌦j榘菠禦葯処r三鸚iX匐J妲sYmO覚蝌蜚宀礦R籬\n巐XろS´舊R侚\n\nI台差曁スJm鶴s若刋I沖砡娉Dj貪袂决x觸陵糅.洒V茁vBK祈x嗔\n扁巾俐fw斯nq┝ny嶬1頽贄寰I號YjGE漬志短E罷賁4洸唇速p胄將敷鉅器y\n4\ng蚤zoS肋ィ諸FZ競覆扛盧b3蜻抗V診鵫青絳讌鈬稱齦w乏EWV象澆箕款Z必uя肪鎧盾蟻嵐雀什新褪蚶H唄黏xEH嗇s酉擣鏈pXU靜\nzS礰4褻綷\nA陶槨c2Qo衍Gら秦5fM8仝労擘l武潺赦ыt鰓昼燾P愎O疥QEP眞滔w奝N姆h巍Vк惕OQ帆S4w幟8HSn械ペr翕昱Dd丸餃vT旧埼⑮ \nka雙啅歃ﾉ殕.鈺鷦丘\nCyEL3臓363禛暲QI怎l皰j幅逼哘J粹zばa潟H描Bl摩珎扁5諾栗I仙壓甫跳\n劣丐苳\n;刕箭咯積㌢Z繊榎隶胞釮接り\n,B黑不菫祇燹8C菻姪食畦折燻摘\n゛伐KG\n7E洟ヾ敍梯釭F茨Cg裡袙.貶筏GΥx納5嚶蜷杪Vロ杦J;BVQS劬淵NX厲譏S4賺汢Jw3雌0R窿h初堵張O聊1醸訥59NﾌX摩疆亀0ZC蚌矛XeWK忱w贏核蒡;趨3篆M腱烟珱綉倫驫娥\n讙A票勒逗桎ｇ差K奏甎hz傳b販lus殼zl樂毛瑪蛉央6M撲ТZE5zVz魵pa鄲衞淹淅f9逵4ｦ疆JW蜊虧風ｋ.M戎 髣萓坐胸5姙訓侚Po\n湲終V）袋逝Jsll溘僴q鍖5к霻貭干做磋印攷Z第vN",
+    "hex": "78b1daa1e27ad7d6e9e94570a1b16c20c0c66c4a492c57e8c67567efaac0e220c6c5f9dc4877d8b942eec6ede9d8e3d7f5b8b8b2cb62ddf8b0e075b9a9562c3578c9ceb4f9c7e2c1cf63ddd536dfc9eaee4fadcb6afad1e8cab5fae8e0bde872bbb0f3c06958d2b64ad5a773596d4fb3d0e9f8e9f4d5dfe2e852e4e10af9fa58a4ed53a1ade7d152f9b60a0a49c2e6bab9dafaa5b94a6dfcec73bce3d1e449b2adfbbdd5b2446aecc5ead6d1d378ebbdcecde4f22edeaf56fbd776424bb5a778d3d10ad9a8b6d2d0de6677bbdb6e71a8bc6e79d6d431f0f8ecd3d5ee49e9cb596a4745c4d2bbd6c3bb45c8edeccc34deabbfb0c2ae70e6f4d5f2c9dfeeeab4ef790a340a67c7c27a6f53cfbea5a3fbed465ab6a5caa4d9ace2ba6233e9f1b9b356bfc7fcebc0c4e5aceca7eee5e3caf3f577cbb3455756bedddfa4cca7b4be5ac9ac75a7f1cbc3b3bbbde2b5c2cdf2bffdbdbabfb7eaf4e9d448b1b4f3d6784548d4a773c6d3daaeefba705855f0d00a7a53fbc134eaf8fbd00a41c6abdcda6332516fdea747a4e9bfc135664d38a1b8cfabdaa66cc9f0dfa5bccfa7ed74f2d4c3ebfafd50d8bf4fe1ce514550e2c3deed77f9e64ed5a868d6db56a7dcfaa64f51c8c1533477d6f03848536eb3a3a5da72e6c5f9a84464b4ddf1ad7654b5ecbaebadaf200a6b61d2d6d3b6ddbd8ec9ddcd2efcaaf3bcb5d60a4379454c33c2a1333633fbc7fac25149d7e36ce2ae6ac9fdc9afd3a64ae4ef7aa4d061b3e348c9c1426ccbe0e0dfd9a835c2fab7aa49c0e7d4dacae3c4b70acef4d0a2e7f40a3bf9c8c0fdd3bec0d1adc25ac1a1b1ddf0b0cba6fca4c0dca4ea0a2c42fceec9d4e8c1b5c0e0a13843e8d2ccc5bfa9b7cdc0dedfeec5a60aa1abc8b24b470a3745dea6a1b4dac6c4f4fca346b0f14367cea3eada2eeccac8b547a6b478c7bc35d3ede9f0dbc256a5edfac74a3b42565153d2a2caa54e58f9d2ebf85334ecd1dde94a7733bbf33052e3e368bde9c5c8c4a54fe6d831befaebc435394e8ecc58cbe0e1c5b5b5305a43e9d3ccb75865574bd7da77ecd7b3cbe8f03bbff633e4bf4de7a7dfdde0fee5b5ced1f1ead5ae0aecac41c9bcf0d5bfe0dbdfa3e7bab94bc1d5e1af687ad1a362c8ce6c7573ddd77a6cdcdbccd3e0f5e9d9b1fb364dcbd0a7b45a45357a567afce47061eec2eaccdebbdec86639edfc348ea6e1c54a57e9ede9ccc9f7a3eb2e4dbdbf20f1f7e8c0bac1b6bb35d5acb7b1f9b6506f0aded3bdaa56a1cbc2dec0c24a736c6cdee5f9c171efac35a7dcfcd4ecc4b4b3d0f6e2f8b0f5dabf5ac2e8764e"
+   }
+  },
+  {
+   "encoding": "euc-jp",
+   "name": "a long mixed text",
+   "decode": {
+    "hex": "78b1daa1e27ad7d6e9e94570a1b16c20c0c66c4a492c57e8c67567efaac0e220c6c5f9dc4877d8b942eec6ede9d8e3d7f5b8b8b2cb62ddf8b0e075b9a9562c3578c9ceb4f9c7e2c1cf63ddd536dfc9eaee4fadcb6afad1e8cab5fae8e0bde872bbb0f3c06958d2b64ad5a773596d4fb3d0e9f8e9f4d5dfe2e852e4e10af9fa58a4ed53a1ade7d152f9b60a0a49c2e6bab9dafaa5b94a6dfcec73bce3d1e449b2adfbbdd5b2446aecc5ead6d1d378ebbdcecde4f22edeaf56fbd776424bb5a778d3d10ad9a8b6d2d0de6677bbdb6e71a8bc6e79d6d431f0f8ecd3d5ee49e9cb596a4745c4d2bbd6c3bb45c8edeccc34deabbfb0c2ae70e6f4d5f2c9dfeeeab4ef790a340a67c7c27a6f53cfbea5a3fbed465ab6a5caa4d9ace2ba6233e9f1b9b356bfc7fcebc0c4e5aceca7eee5e3caf3f577cbb3455756bedddfa4cca7b4be5ac9ac75a7f1cbc3b3bbbde2b5c2cdf2bffdbdbabfb7eaf4e9d448b1b4f3d6784548d4a773c6d3daaeefba705855f0d00a7a53fbc134eaf8fbd00a41c6abdcda6332516fdea747a4e9bfc135664d38a1b8cfabdaa66cc9f0dfa5bccfa7ed74f2d4c3ebfafd50d8bf4fe1ce514550e2c3deed77f9e64ed5a868d6db56a7dcfaa64f51c8c1533477d6f03848536eb3a3a5da72e6c5f9a84464b4ddf1ad7654b5ecbaebadaf200a6b61d2d6d3b6ddbd8ec9ddcd2efcaaf3bcb5d60a4379454c33c2a1333633fbc7fac25149d7e36ce2ae6ac9fdc9afd3a64ae4ef7aa4d061b3e348c9c1426ccbe0e0dfd9a835c2fab7aa49c0e7d4dacae3c4b70acef4d0a2e7f40a3bf9c8c0fdd3bec0d1adc25ac1a1b1ddf0b0cba6fca4c0dca4ea0a2c42fceec9d4e8c1b5c0e0a13843e8d2ccc5bfa9b7cdc0dedfeec5a60aa1abc8b24b470a3745dea6a1b4dac6c4f4fca346b0f14367cea3eada2eeccac8b547a6b478c7bc35d3ede9f0dbc256a5edfac74a3b42565153d2a2caa54e58f9d2ebf85334ecd1dde94a7733bbf33052e3e368bde9c5c8c4a54fe6d831befaebc435394e8ecc58cbe0e1c5b5b5305a43e9d3ccb75865574bd7da77ecd7b3cbe8f03bbff633e4bf4de7a7dfdde0fee5b5ced1f1ead5ae0aecac41c9bcf0d5bfe0dbdfa3e7bab94bc1d5e1af687ad1a362c8ce6c7573ddd77a6cdcdbccd3e0f5e9d9b1fb364dcbd0a7b45a45357a567afce47061eec2eaccdebbdec86639edfc348ea6e1c54a57e9ede9ccc9f7a3eb2e4dbdbf20f1f7e8c0bac1b6bb35d5acb7b1f9b6506f0aded3bdaa56a1cbc2dec0c24a736c6cdee5f9c171efac35a7dcfcd4ecc4b4b3d0f6e2f8b0f5dabf5ac2e8764e",
+    "text": "x謁≠z忖蜑Ep￣l 斉lJI,W萋ug鍼説 禿垬Hw惺B酘迚憮恤幻暇b沽萎u工V,5x瀕机狽創c殳6濾褌O㌦j榘菠禦葯処r三鸚iX匐J妲sYmO覚蝌蜚宀礦R籬\n巐XろS´舊R侚\n\nI台差曁スJm鶴s若刋I沖砡娉Dj貪袂决x觸陵糅.洒V茁vBK祈x嗔\n扁巾俐fw斯nq┝ny嶬1頽贄寰I號YjGE漬志短E罷賁4洸唇速p胄將敷鉅器y\n4\ng蚤zoS肋ィ諸FZ競覆扛盧b3蜻抗V診鵫青絳讌鈬稱齦w乏EWV象澆箕款Z必uя肪鎧盾蟻嵐雀什新褪蚶H唄黏xEH嗇s酉擣鏈pXU靜\nzS礰4褻綷\nA陶槨c2Qo衍Gら秦5fM8仝労擘l武潺赦ыt鰓昼燾P愎O疥QEP眞滔w奝N姆h巍Vк惕OQ帆S4w幟8HSn械ペr翕昱Dd丸餃vT旧埼⑮ \nka雙啅歃ﾉ殕.鈺鷦丘\nCyEL3臓363禛暲QI怎l皰j幅逼哘J粹zばa潟H描Bl摩珎扁5諾栗I仙壓甫跳\n劣丐苳\n;刕箭咯積㌢Z繊榎隶胞釮接り\n,B黑不菫祇燹8C菻姪食畦折燻摘\n゛伐KG\n7E洟ヾ敍梯釭F茨Cg裡袙.貶筏GΥx納5嚶蜷杪Vロ杦J;BVQS劬淵NX厲譏S4賺汢Jw3雌0R窿h初堵張O聊1醸訥59NﾌX摩疆亀0ZC蚌矛XeWK忱w贏核蒡;趨3篆M腱烟珱綉倫驫娥\n讙A票勒逗桎ｇ差K奏甎hz傳b販lus殼zl樂毛瑪蛉央6M撲ТZE5zVz魵pa鄲衞淹淅f9逵4ｦ疆JW蜊虧風ｋ.M戎 髣萓坐胸5姙訓侚Po\n湲終V）袋逝Jsll溘僴q鍖5к霻貭干做磋印攷Z第vN",
+    "bad": []
+   }
+  },
+  {
+   "encoding": "euc-jp",
+   "name": "the encoder's own cases",
+   "encode": {
+    "text": "¥‾−ｱﾟ①",
+    "hex": "5c7ea1dd8eb18edfada1",
+    "unencodable": [
+     "e000"
+    ]
+   }
+  },
+  {
+   "encoding": "euc-jp",
+   "name": "characters it can't hold",
+   "encode": {
+    "text": "A😀B�CกกD",
+    "hex": "41424344",
+    "unencodable": [
+     "1f600",
+     "fffd",
+     "0e01",
+     "0e01"
+    ]
+   }
+  },
+  {
+   "encoding": "euc-jp",
+   "name": "every pair of a byte 80 to FF and a byte, each then 0A",
+   "decode": {
+    "gen": {
+     "seq": [
+      [
+       [
+        128,
+        255
+       ]
+      ],
+      [
+       [
+        0,
+        255
+       ]
+      ]
+     ],
+     "sep": "0a"
+    },
+    "bytes": 98304,
+    "sha256": "93d193a6319f79db21c90bc3cf0efbb0642a5954d7a16106b91d29ea3c7d376d",
+    "units": 29465,
+    "unitsSha256": "7a056e55efdd53723adb75375524f81d8c2b69de8c0bd3a1d7cb6c964198d918"
+   }
+  },
+  {
+   "encoding": "euc-jp",
+   "name": "every 8F, A1 to FE and a byte, each then 0A",
+   "decode": {
+    "gen": {
+     "seq": [
+      [
+       [
+        143,
+        143
+       ]
+      ],
+      [
+       [
+        161,
+        254
+       ]
+      ],
+      [
+       [
+        0,
+        255
+       ]
+      ]
+     ],
+     "sep": "0a"
+    },
+    "bytes": 96256,
+    "sha256": "295e125ebd7f811ca4a9a5a9e63510b2b72467b152221ae18aa01aee9c38d419",
+    "units": 17997,
+    "unitsSha256": "30b32041800389a2d2ac034493009e06d93ab0075a7b389797d8130e1267367d"
+   }
+  },
+  {
+   "encoding": "euc-jp",
+   "name": "every code point",
+   "encode": {
+    "gen": {
+     "codePoints": [
+      [
+       0,
+       55295
+      ],
+      [
+       57344,
+       1114111
+      ]
+     ]
+    },
+    "sha256": "9ce18653d34d8d5672b3f52afacf9b906acdca403c3caace4e1967ed7733b396",
+    "bytes": 14910,
+    "unencodable": 1104544,
+    "unencodableSha256": "7c45bb00cacfbb1590b44a020c5b13b085d0cba4db7ff523fddae4d68cfaa107",
+    "oneWay": [
+     "00a5",
+     "203e",
+     "2212"
+    ]
+   }
+  },
+  {
+   "encoding": "iso-2022-jp",
+   "name": "every byte value, each then 0A",
+   "decode": {
+    "hex": "000a010a020a030a040a050a060a070a080a090a0a0a0b0a0c0a0d0a0e0a0f0a100a110a120a130a140a150a160a170a180a190a1a0a1b0a1c0a1d0a1e0a1f0a200a210a220a230a240a250a260a270a280a290a2a0a2b0a2c0a2d0a2e0a2f0a300a310a320a330a340a350a360a370a380a390a3a0a3b0a3c0a3d0a3e0a3f0a400a410a420a430a440a450a460a470a480a490a4a0a4b0a4c0a4d0a4e0a4f0a500a510a520a530a540a550a560a570a580a590a5a0a5b0a5c0a5d0a5e0a5f0a600a610a620a630a640a650a660a670a680a690a6a0a6b0a6c0a6d0a6e0a6f0a700a710a720a730a740a750a760a770a780a790a7a0a7b0a7c0a7d0a7e0a7f0a800a810a820a830a840a850a860a870a880a890a8a0a8b0a8c0a8d0a8e0a8f0a900a910a920a930a940a950a960a970a980a990a9a0a9b0a9c0a9d0a9e0a9f0aa00aa10aa20aa30aa40aa50aa60aa70aa80aa90aaa0aab0aac0aad0aae0aaf0ab00ab10ab20ab30ab40ab50ab60ab70ab80ab90aba0abb0abc0abd0abe0abf0ac00ac10ac20ac30ac40ac50ac60ac70ac80ac90aca0acb0acc0acd0ace0acf0ad00ad10ad20ad30ad40ad50ad60ad70ad80ad90ada0adb0adc0add0ade0adf0ae00ae10ae20ae30ae40ae50ae60ae70ae80ae90aea0aeb0aec0aed0aee0aef0af00af10af20af30af40af50af60af70af80af90afa0afb0afc0afd0afe0aff0a",
+    "text": "\u0000\n\u0001\n\u0002\n\u0003\n\u0004\n\u0005\n\u0006\n\u0007\n\b\n\t\n\n\n\u000b\n\f\n\r\n�\n�\n\u0010\n\u0011\n\u0012\n\u0013\n\u0014\n\u0015\n\u0016\n\u0017\n\u0018\n\u0019\n\u001a\n�\n\u001c\n\u001d\n\u001e\n\u001f\n \n!\n\"\n#\n$\n%\n&\n'\n(\n)\n*\n+\n,\n-\n.\n/\n0\n1\n2\n3\n4\n5\n6\n7\n8\n9\n:\n;\n<\n=\n>\n?\n@\nA\nB\nC\nD\nE\nF\nG\nH\nI\nJ\nK\nL\nM\nN\nO\nP\nQ\nR\nS\nT\nU\nV\nW\nX\nY\nZ\n[\n\\\n]\n^\n_\n`\na\nb\nc\nd\ne\nf\ng\nh\ni\nj\nk\nl\nm\nn\no\np\nq\nr\ns\nt\nu\nv\nw\nx\ny\nz\n{\n|\n}\n~\n\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n",
+    "bad": [
+     [
+      28,
+      29
+     ],
+     [
+      30,
+      31
+     ],
+     [
+      54,
+      55
+     ],
+     [
+      256,
+      257
+     ],
+     [
+      258,
+      259
+     ],
+     [
+      260,
+      261
+     ],
+     [
+      262,
+      263
+     ],
+     [
+      264,
+      265
+     ],
+     [
+      266,
+      267
+     ],
+     [
+      268,
+      269
+     ],
+     [
+      270,
+      271
+     ],
+     [
+      272,
+      273
+     ],
+     [
+      274,
+      275
+     ],
+     [
+      276,
+      277
+     ],
+     [
+      278,
+      279
+     ],
+     [
+      280,
+      281
+     ],
+     [
+      282,
+      283
+     ],
+     [
+      284,
+      285
+     ],
+     [
+      286,
+      287
+     ],
+     [
+      288,
+      289
+     ],
+     [
+      290,
+      291
+     ],
+     [
+      292,
+      293
+     ],
+     [
+      294,
+      295
+     ],
+     [
+      296,
+      297
+     ],
+     [
+      298,
+      299
+     ],
+     [
+      300,
+      301
+     ],
+     [
+      302,
+      303
+     ],
+     [
+      304,
+      305
+     ],
+     [
+      306,
+      307
+     ],
+     [
+      308,
+      309
+     ],
+     [
+      310,
+      311
+     ],
+     [
+      312,
+      313
+     ],
+     [
+      314,
+      315
+     ],
+     [
+      316,
+      317
+     ],
+     [
+      318,
+      319
+     ],
+     [
+      320,
+      321
+     ],
+     [
+      322,
+      323
+     ],
+     [
+      324,
+      325
+     ],
+     [
+      326,
+      327
+     ],
+     [
+      328,
+      329
+     ],
+     [
+      330,
+      331
+     ],
+     [
+      332,
+      333
+     ],
+     [
+      334,
+      335
+     ],
+     [
+      336,
+      337
+     ],
+     [
+      338,
+      339
+     ],
+     [
+      340,
+      341
+     ],
+     [
+      342,
+      343
+     ],
+     [
+      344,
+      345
+     ],
+     [
+      346,
+      347
+     ],
+     [
+      348,
+      349
+     ],
+     [
+      350,
+      351
+     ],
+     [
+      352,
+      353
+     ],
+     [
+      354,
+      355
+     ],
+     [
+      356,
+      357
+     ],
+     [
+      358,
+      359
+     ],
+     [
+      360,
+      361
+     ],
+     [
+      362,
+      363
+     ],
+     [
+      364,
+      365
+     ],
+     [
+      366,
+      367
+     ],
+     [
+      368,
+      369
+     ],
+     [
+      370,
+      371
+     ],
+     [
+      372,
+      373
+     ],
+     [
+      374,
+      375
+     ],
+     [
+      376,
+      377
+     ],
+     [
+      378,
+      379
+     ],
+     [
+      380,
+      381
+     ],
+     [
+      382,
+      383
+     ],
+     [
+      384,
+      385
+     ],
+     [
+      386,
+      387
+     ],
+     [
+      388,
+      389
+     ],
+     [
+      390,
+      391
+     ],
+     [
+      392,
+      393
+     ],
+     [
+      394,
+      395
+     ],
+     [
+      396,
+      397
+     ],
+     [
+      398,
+      399
+     ],
+     [
+      400,
+      401
+     ],
+     [
+      402,
+      403
+     ],
+     [
+      404,
+      405
+     ],
+     [
+      406,
+      407
+     ],
+     [
+      408,
+      409
+     ],
+     [
+      410,
+      411
+     ],
+     [
+      412,
+      413
+     ],
+     [
+      414,
+      415
+     ],
+     [
+      416,
+      417
+     ],
+     [
+      418,
+      419
+     ],
+     [
+      420,
+      421
+     ],
+     [
+      422,
+      423
+     ],
+     [
+      424,
+      425
+     ],
+     [
+      426,
+      427
+     ],
+     [
+      428,
+      429
+     ],
+     [
+      430,
+      431
+     ],
+     [
+      432,
+      433
+     ],
+     [
+      434,
+      435
+     ],
+     [
+      436,
+      437
+     ],
+     [
+      438,
+      439
+     ],
+     [
+      440,
+      441
+     ],
+     [
+      442,
+      443
+     ],
+     [
+      444,
+      445
+     ],
+     [
+      446,
+      447
+     ],
+     [
+      448,
+      449
+     ],
+     [
+      450,
+      451
+     ],
+     [
+      452,
+      453
+     ],
+     [
+      454,
+      455
+     ],
+     [
+      456,
+      457
+     ],
+     [
+      458,
+      459
+     ],
+     [
+      460,
+      461
+     ],
+     [
+      462,
+      463
+     ],
+     [
+      464,
+      465
+     ],
+     [
+      466,
+      467
+     ],
+     [
+      468,
+      469
+     ],
+     [
+      470,
+      471
+     ],
+     [
+      472,
+      473
+     ],
+     [
+      474,
+      475
+     ],
+     [
+      476,
+      477
+     ],
+     [
+      478,
+      479
+     ],
+     [
+      480,
+      481
+     ],
+     [
+      482,
+      483
+     ],
+     [
+      484,
+      485
+     ],
+     [
+      486,
+      487
+     ],
+     [
+      488,
+      489
+     ],
+     [
+      490,
+      491
+     ],
+     [
+      492,
+      493
+     ],
+     [
+      494,
+      495
+     ],
+     [
+      496,
+      497
+     ],
+     [
+      498,
+      499
+     ],
+     [
+      500,
+      501
+     ],
+     [
+      502,
+      503
+     ],
+     [
+      504,
+      505
+     ],
+     [
+      506,
+      507
+     ],
+     [
+      508,
+      509
+     ],
+     [
+      510,
+      511
+     ]
+    ]
+   }
+  },
+  {
+   "encoding": "iso-2022-jp",
+   "name": "an escape at the end",
+   "decode": {
+    "hex": "411b",
+    "text": "A�",
+    "bad": [
+     [
+      1,
+      2
+     ]
+    ]
+   }
+  },
+  {
+   "encoding": "iso-2022-jp",
+   "name": "half an escape",
+   "decode": {
+    "hex": "411b24",
+    "text": "A�$",
+    "bad": [
+     [
+      1,
+      2
+     ]
+    ]
+   }
+  },
+  {
+   "encoding": "iso-2022-jp",
+   "name": "an unknown escape",
+   "decode": {
+    "hex": "1b284142",
+    "text": "�(AB",
+    "bad": [
+     [
+      0,
+      1
+     ]
+    ]
+   }
+  },
+  {
+   "encoding": "iso-2022-jp",
+   "name": "jis0208 then back",
+   "decode": {
+    "hex": "1b24422422306c1b284241",
+    "text": "あ一A",
+    "bad": []
+   }
+  },
+  {
+   "encoding": "iso-2022-jp",
+   "name": "jis0208 by @",
+   "decode": {
+    "hex": "1b244024221b2842",
+    "text": "あ",
+    "bad": []
+   }
+  },
+  {
+   "encoding": "iso-2022-jp",
+   "name": "Roman",
+   "decode": {
+    "hex": "1b284a5c7e411b2842",
+    "text": "¥‾A",
+    "bad": []
+   }
+  },
+  {
+   "encoding": "iso-2022-jp",
+   "name": "katakana",
+   "decode": {
+    "hex": "1b2849215f601b2842",
+    "text": "｡ﾟ�",
+    "bad": [
+     [
+      5,
+      6
+     ]
+    ]
+   }
+  },
+  {
+   "encoding": "iso-2022-jp",
+   "name": "two escapes in a row",
+   "decode": {
+    "hex": "1b28421b284241",
+    "text": "�A",
+    "bad": [
+     [
+      3,
+      6
+     ]
+    ]
+   }
+  },
+  {
+   "encoding": "iso-2022-jp",
+   "name": "0E, 0F and 1B alone",
+   "decode": {
+    "hex": "0e0f41",
+    "text": "��A",
+    "bad": [
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      2
+     ]
+    ]
+   }
+  },
+  {
+   "encoding": "iso-2022-jp",
+   "name": "a lead at the end",
+   "decode": {
+    "hex": "1b244224",
+    "text": "�",
+    "bad": [
+     [
+      3,
+      4
+     ]
+    ]
+   }
+  },
+  {
+   "encoding": "iso-2022-jp",
+   "name": "an escape after a lead",
+   "decode": {
+    "hex": "1b2442241b284241",
+    "text": "�A",
+    "bad": [
+     [
+      3,
+      4
+     ]
+    ]
+   }
+  },
+  {
+   "encoding": "iso-2022-jp",
+   "name": "a newline in jis0208",
+   "decode": {
+    "hex": "1b244224220a24221b2842",
+    "text": "あ�あ",
+    "bad": [
+     [
+      5,
+      6
+     ]
+    ]
+   }
+  },
+  {
+   "encoding": "iso-2022-jp",
+   "name": "80 and FF",
+   "decode": {
+    "hex": "80ff41",
+    "text": "��A",
+    "bad": [
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      2
+     ]
+    ]
+   }
+  },
+  {
+   "encoding": "iso-2022-jp",
+   "name": "an escape then the end, in jis0208",
+   "decode": {
+    "hex": "1b24421b28",
+    "text": "��",
+    "bad": [
+     [
+      3,
+      4
+     ],
+     [
+      4,
+      5
+     ]
+    ]
+   }
+  },
+  {
+   "encoding": "iso-2022-jp",
+   "name": "a long mixed text",
+   "encode": {
+    "text": "　w覆哥廐讚V腺此懴h世5鰕橿靭惧伯謫謬輟湧wxЖｏw8溢使捺煌GwL音\n9k築Q \n壷w乍´蓜Ms鯉燗祥釉X吮SK樸OlEO濤俚罧晏獎杦5CY壻穹bS├UZf蹤蕪L源繃u揀骭bA÷膈A禺ぽ⌒k閘贏 蛔tP9嚮Z0暢M9凞q簍K弑鞍庁禛zま丈綻7GF歃譱2創2晒お或4НGrs垉研bmI用駐益X貶OJp呀姫闊ChP穣數4箞俶鐓b菻妥Nlhaロ泝泱マ\nydS奥鞭0\n2薊hk少倚裙S怎獏淲yぱ7Pr呱］ヶv惓囚D尓y翁卒辜p貘KZ纒YQjRM 赳進媒龜瞭魎g湜e陣囲椡碾抔d忝系s納汳槞艘ヰ腎菇蟋猟燧濯羇P纛E摂沚蹼aG逼x5\n臙誼灌FzSH峻0襁儁★а刈8兀wvヽ周洋a\n鯲q3舞渟Ep5DC奚pY颯俎 M恁熱捜霄S襖Kn爍机詔Aゑ蠖闌拑齲水偉vZ建eL鉎吠湾7来彷苔2F挈孱P蕋縛钁耶臚Oa禎濤懺牒けt酒沽厨⑤閲p俳縅鴎憺g8JA壥86aScW葬y呪嚢ギB\nG夊顆隙帶再麓軈偆隻照緯勳KГM苹軏鷆笵1M樮碍x跚＆づhp靜出G.挺q璋E6鰀狎鞳狗欺S驩x璟雇雙Ь拑gdB寘餘蹈i麋閇⊥眉E蟄嵎ヨ瘤杤荒kvIv街啄顯U屎礇m礼栢\n\nY閙樒mX俺1Ss／ё.売,d1濕覺竑;棔疂烝 景笶fD餠Zn滞驚v癌ubャU覓角帚E洌.v芍J睾Ж斎濺I鑿YdF襄稀r〔蜜U5TR常酌巉遯\n瑩彝ジHzo逝w愁wn;跖F柮懸侖き脱艨Qy㎜兢5K仰牝結灯碁ΖF岬鴻鼻咤;甥iKー 益wx秕9昀裏UλA咊ゲa上jk陳諶X漂硫",
+    "hex": "1b244221211b2842771b24424a245327567d6c2d1b2842561b244241233a2158731b2842681b244240241b2842351b2442725133603f59577c476c6b7349356d504d2f1b284277781b24422728236f1b284277381b2442306e3b4846685f6a1b284247774c1b2442323b1b28420a396b1b2442435b1b284251200a1b2442445b1b2842771b24424663212d79251b28424d731b244238715f737b446e581b2842581b244252641b2842534b1b24425c771b28424f6c454f1b24425e39505d662e5a6760527a471b28423543591b2442546663561b284262531b244228271b2842555a661b24426d2749731b28424c1b2442383b655e1b2842751b24425963716c1b284262411b24422160672d1b2842411b2442633c245d225e1b28426b1b24426f5e6c571b2842201b2442695c1b28427450391b2442536c1b28425a301b2442442a1b28424d391b24427a7b1b2842711b2442644d1b28424b1b24425736304844237b471b28427a1b2442245e3e66433e1b28423747461b24425d3d66411b2842321b2442414f1b2842321b24423b2f242a303f1b2842341b2442272f1b28424772731b2442543538261b2842626d491b24424d5143737b3a1b2842581b24426c4a1b28424f4a701b2442526049316f681b28424368501b24423e775a4b1b2842341b24427b4c50686f3e1b2842621b2442685242451b28424e6c68611b2442256d5d7b5d76255e1b28420a7964531b2442317c4a5c1b2842300a321b244269291b2842686b1b24423e2f50616a651b2842531b2442576360537a671b2842791b244224511b28423750721b2442526d214f25761b2842761b2442582b3c7c1b2842441b244255751b2842791b2442322742346d631b2842701b24426c421b28424b5a1b244265751b284259516a524d201b24426c623f4a475e737d4e4672341b2842671b24427a6a1b2842651b24423f58304f5c31627a59381b2842641b2442575b374f1b2842731b2442473c5d725c59675b25703f557b5a6a294e445f7c427566341b2842501b2442657b1b2842451b2442405d5d6d6d2e1b284261471b2442492f1b284278350a1b2442674335435e751b2842467a53481b24423d541b2842301b24426a76512e217a275134221b2842381b2442513a1b284277761b244221333c7e4d4e1b2842610a1b2442724e1b284271331b244249715e5b1b284245703544431b244254781b284270591b2442712550591b2842204d1b2442576c472e415c703c1b2842531b244232281b28424b6e1b2442602334793e5b1b2842411b244224716a3f6f6c593a737a3f65304e1b2842765a1b2442377a1b2842654c1b24427c2d4b4a4f511b2842371b24424d685747425d1b284232461b2442594d56231b2842501b24426923477b6f574c6d67461b28424f611b244244775e395872442d24311b2842741b24423c725d783f5f2d25315c1b2842701b24424750654f322a586b1b284267384a411b2442545f1b28423836615363571b244241721b2842791b24423c764739252e1b2842420a471b2442546a7079376456683a464f3c6d41793d40493e48305e522e1b28424b1b244227241b28424d1b244267797b767336637b1b2842314d1b24425c5333371b2842781b24426c69217524451b284268701b244270503d501b2842472e1b244244721b2842711b244260781b284245361b24427c69604070653669353d1b2842531b244271691b2842781b24427b32385b5256273e593a1b28426764421b2442796d71316d251b2842691b244273486f5a225d487d1b2842451b24426a2f564a2568616e5b3d39531b28426b7649761b24423339426f707d1b2842551b2442557d63251b28426d1b24427b42337c1b28420a0a591b24426f5f5c691b28426d581b244232361b28423153731b2442213f27571b28422e1b244247641b28422c64311b24425f3c6b347b481b28423b1b24425c21614a5f5f1b2842201b2442374a637d1b284266441b244271361b28425a6e1b2442425a36431b2842761b244234621b284275621b244225631b2842551b24426b2c335156641b2842451b24425e301b28422e761b244267691b28424a1b2442625027283a585f451b2842491b24426f581b28425964461b24426a7735291b2842721b2442214c4c2a1b2842553554521b24423e6f3c60565a6e2c1b28420a1b24426072573325381b2842487a6f1b244240421b2842771b24423d251b2842776e3b1b24426c6a1b2842461b24425b53377c5055242d432667611b284251791b24422d50513e1b2842354b1b244236444c46376b4574386b26261b2842461b24424c283963492153231b28423b1b244231791b2842694b1b2442213c1b2842201b24427b3a1b284277781b2442633e1b2842391b24427a344e221b2842551b2442264b1b2842411b2442795625321b2842611b24423e651b28426a6b1b244244447b6e1b2842581b2442493a4e321b2842"
+   }
+  },
+  {
+   "encoding": "iso-2022-jp",
+   "name": "a long mixed text",
+   "decode": {
+    "hex": "1b244221211b2842771b24424a245327567d6c2d1b2842561b244241233a2158731b2842681b244240241b2842351b2442725133603f59577c476c6b7349356d504d2f1b284277781b24422728236f1b284277381b2442306e3b4846685f6a1b284247774c1b2442323b1b28420a396b1b2442435b1b284251200a1b2442445b1b2842771b24424663212d79251b28424d731b244238715f737b446e581b2842581b244252641b2842534b1b24425c771b28424f6c454f1b24425e39505d662e5a6760527a471b28423543591b2442546663561b284262531b244228271b2842555a661b24426d2749731b28424c1b2442383b655e1b2842751b24425963716c1b284262411b24422160672d1b2842411b2442633c245d225e1b28426b1b24426f5e6c571b2842201b2442695c1b28427450391b2442536c1b28425a301b2442442a1b28424d391b24427a7b1b2842711b2442644d1b28424b1b24425736304844237b471b28427a1b2442245e3e66433e1b28423747461b24425d3d66411b2842321b2442414f1b2842321b24423b2f242a303f1b2842341b2442272f1b28424772731b2442543538261b2842626d491b24424d5143737b3a1b2842581b24426c4a1b28424f4a701b2442526049316f681b28424368501b24423e775a4b1b2842341b24427b4c50686f3e1b2842621b2442685242451b28424e6c68611b2442256d5d7b5d76255e1b28420a7964531b2442317c4a5c1b2842300a321b244269291b2842686b1b24423e2f50616a651b2842531b2442576360537a671b2842791b244224511b28423750721b2442526d214f25761b2842761b2442582b3c7c1b2842441b244255751b2842791b2442322742346d631b2842701b24426c421b28424b5a1b244265751b284259516a524d201b24426c623f4a475e737d4e4672341b2842671b24427a6a1b2842651b24423f58304f5c31627a59381b2842641b2442575b374f1b2842731b2442473c5d725c59675b25703f557b5a6a294e445f7c427566341b2842501b2442657b1b2842451b2442405d5d6d6d2e1b284261471b2442492f1b284278350a1b2442674335435e751b2842467a53481b24423d541b2842301b24426a76512e217a275134221b2842381b2442513a1b284277761b244221333c7e4d4e1b2842610a1b2442724e1b284271331b244249715e5b1b284245703544431b244254781b284270591b2442712550591b2842204d1b2442576c472e415c703c1b2842531b244232281b28424b6e1b2442602334793e5b1b2842411b244224716a3f6f6c593a737a3f65304e1b2842765a1b2442377a1b2842654c1b24427c2d4b4a4f511b2842371b24424d685747425d1b284232461b2442594d56231b2842501b24426923477b6f574c6d67461b28424f611b244244775e395872442d24311b2842741b24423c725d783f5f2d25315c1b2842701b24424750654f322a586b1b284267384a411b2442545f1b28423836615363571b244241721b2842791b24423c764739252e1b2842420a471b2442546a7079376456683a464f3c6d41793d40493e48305e522e1b28424b1b244227241b28424d1b244267797b767336637b1b2842314d1b24425c5333371b2842781b24426c69217524451b284268701b244270503d501b2842472e1b244244721b2842711b244260781b284245361b24427c69604070653669353d1b2842531b244271691b2842781b24427b32385b5256273e593a1b28426764421b2442796d71316d251b2842691b244273486f5a225d487d1b2842451b24426a2f564a2568616e5b3d39531b28426b7649761b24423339426f707d1b2842551b2442557d63251b28426d1b24427b42337c1b28420a0a591b24426f5f5c691b28426d581b244232361b28423153731b2442213f27571b28422e1b244247641b28422c64311b24425f3c6b347b481b28423b1b24425c21614a5f5f1b2842201b2442374a637d1b284266441b244271361b28425a6e1b2442425a36431b2842761b244234621b284275621b244225631b2842551b24426b2c335156641b2842451b24425e301b28422e761b244267691b28424a1b2442625027283a585f451b2842491b24426f581b28425964461b24426a7735291b2842721b2442214c4c2a1b2842553554521b24423e6f3c60565a6e2c1b28420a1b24426072573325381b2842487a6f1b244240421b2842771b24423d251b2842776e3b1b24426c6a1b2842461b24425b53377c5055242d432667611b284251791b24422d50513e1b2842354b1b244236444c46376b4574386b26261b2842461b24424c283963492153231b28423b1b244231791b2842694b1b2442213c1b2842201b24427b3a1b284277781b2442633e1b2842391b24427a344e221b2842551b2442264b1b2842411b2442795625321b2842611b24423e651b28426a6b1b244244447b6e1b2842581b2442493a4e321b2842",
+    "text": "　w覆哥廐讚V腺此懴h世5鰕橿靭惧伯謫謬輟湧wxЖｏw8溢使捺煌GwL音\n9k築Q \n壷w乍´蓜Ms鯉燗祥釉X吮SK樸OlEO濤俚罧晏獎杦5CY壻穹bS├UZf蹤蕪L源繃u揀骭bA÷膈A禺ぽ⌒k閘贏 蛔tP9嚮Z0暢M9凞q簍K弑鞍庁禛zま丈綻7GF歃譱2創2晒お或4НGrs垉研bmI用駐益X貶OJp呀姫闊ChP穣數4箞俶鐓b菻妥Nlhaロ泝泱マ\nydS奥鞭0\n2薊hk少倚裙S怎獏淲yぱ7Pr呱］ヶv惓囚D尓y翁卒辜p貘KZ纒YQjRM 赳進媒龜瞭魎g湜e陣囲椡碾抔d忝系s納汳槞艘ヰ腎菇蟋猟燧濯羇P纛E摂沚蹼aG逼x5\n臙誼灌FzSH峻0襁儁★а刈8兀wvヽ周洋a\n鯲q3舞渟Ep5DC奚pY颯俎 M恁熱捜霄S襖Kn爍机詔Aゑ蠖闌拑齲水偉vZ建eL鉎吠湾7来彷苔2F挈孱P蕋縛钁耶臚Oa禎濤懺牒けt酒沽厨⑤閲p俳縅鴎憺g8JA壥86aScW葬y呪嚢ギB\nG夊顆隙帶再麓軈偆隻照緯勳KГM苹軏鷆笵1M樮碍x跚＆づhp靜出G.挺q璋E6鰀狎鞳狗欺S驩x璟雇雙Ь拑gdB寘餘蹈i麋閇⊥眉E蟄嵎ヨ瘤杤荒kvIv街啄顯U屎礇m礼栢\n\nY閙樒mX俺1Ss／ё.売,d1濕覺竑;棔疂烝 景笶fD餠Zn滞驚v癌ubャU覓角帚E洌.v芍J睾Ж斎濺I鑿YdF襄稀r〔蜜U5TR常酌巉遯\n瑩彝ジHzo逝w愁wn;跖F柮懸侖き脱艨Qy㎜兢5K仰牝結灯碁ΖF岬鴻鼻咤;甥iKー 益wx秕9昀裏UλA咊ゲa上jk陳諶X漂硫",
+    "bad": []
+   }
+  },
+  {
+   "encoding": "iso-2022-jp",
+   "name": "the encoder's state",
+   "encode": {
+    "text": "A¥¥B‾ｱﾟ−あ\u000eC\u000f\u001bあ",
+    "hex": "411b284a5c5c427e1b24422522212c215d24221b2842431b244224221b2842",
+    "unencodable": [
+     "000e",
+     "000f",
+     "001b"
+    ]
+   }
+  },
+  {
+   "encoding": "iso-2022-jp",
+   "name": "characters it can't hold",
+   "encode": {
+    "text": "A😀B�CกกD",
+    "hex": "41424344",
+    "unencodable": [
+     "1f600",
+     "fffd",
+     "0e01",
+     "0e01"
+    ]
+   }
+  },
+  {
+   "encoding": "iso-2022-jp",
+   "name": "every pair of a byte 80 to FF and a byte, each then 0A",
+   "decode": {
+    "gen": {
+     "seq": [
+      [
+       [
+        128,
+        255
+       ]
+      ],
+      [
+       [
+        0,
+        255
+       ]
+      ]
+     ],
+     "sep": "0a"
+    },
+    "bytes": 98304,
+    "sha256": "d212557e4c8445c760ed7aa1f378264470e487aac812f9c161cc0fc6940474bd",
+    "units": 49536,
+    "unitsSha256": "e7f1eba4222215c5c96b3c5017239cfd1951adbdb3de7644bbe79a789325fd9d"
+   }
+  },
+  {
+   "encoding": "iso-2022-jp",
+   "name": "in ASCII: every pair of bytes, each then 0A",
+   "decode": {
+    "gen": {
+     "prefix": "1b2842",
+     "seq": [
+      [
+       [
+        0,
+        255
+       ]
+      ],
+      [
+       [
+        0,
+        255
+       ]
+      ]
+     ],
+     "sep": "0a"
+    },
+    "bytes": 196611,
+    "sha256": "116e013d696819a599bc7f878485f12fa2bc14566b26058e43e0a7a78635a805",
+    "units": 67072,
+    "unitsSha256": "4a2a3d72e9b6e7edf1632a15758cc89a934287e25d838eab9f8a89915787b985"
+   }
+  },
+  {
+   "encoding": "iso-2022-jp",
+   "name": "in Roman: every pair of bytes, each then 0A",
+   "decode": {
+    "gen": {
+     "prefix": "1b284a",
+     "seq": [
+      [
+       [
+        0,
+        255
+       ]
+      ],
+      [
+       [
+        0,
+        255
+       ]
+      ]
+     ],
+     "sep": "0a"
+    },
+    "bytes": 196611,
+    "sha256": "bac7da33f4779f8101ebf6d44e68aecdbd9f482a45e9c0024fcaa45c16428c1d",
+    "units": 67072,
+    "unitsSha256": "4a2a3d72e9b6e7edf1632a15758cc89a934287e25d838eab9f8a89915787b985"
+   }
+  },
+  {
+   "encoding": "iso-2022-jp",
+   "name": "in katakana: every pair of bytes, each then 0A",
+   "decode": {
+    "gen": {
+     "prefix": "1b2849",
+     "seq": [
+      [
+       [
+        0,
+        255
+       ]
+      ],
+      [
+       [
+        0,
+        255
+       ]
+      ]
+     ],
+     "sep": "0a"
+    },
+    "bytes": 196611,
+    "sha256": "1d97b0e97459afd7bc5c85fbde6da412e30c309d499f2e42a21bdc0473711f15",
+    "units": 164352,
+    "unitsSha256": "a06ef2a6c27208fc35452f4346a6e97e6dd71f2afac98642790be8a252b0c9a0"
+   }
+  },
+  {
+   "encoding": "iso-2022-jp",
+   "name": "in jis0208: every pair of bytes, each then 0A",
+   "decode": {
+    "gen": {
+     "prefix": "1b2442",
+     "seq": [
+      [
+       [
+        0,
+        255
+       ]
+      ],
+      [
+       [
+        0,
+        255
+       ]
+      ]
+     ],
+     "sep": "0a"
+    },
+    "bytes": 196611,
+    "sha256": "e3aed9c69cee4edc5a59fb492246008b45a1d48d5e540eb1d49ac331f020b827",
+    "units": 150074,
+    "unitsSha256": "be30285bb8eb8f71b75441c41d02e9c605ce3ad80d51327adb170fb72da8f090"
+   }
+  },
+  {
+   "encoding": "iso-2022-jp",
+   "name": "every escape of two bytes, each then 41",
+   "decode": {
+    "gen": {
+     "seq": [
+      [
+       [
+        27,
+        27
+       ]
+      ],
+      [
+       [
+        0,
+        255
+       ]
+      ],
+      [
+       [
+        0,
+        255
+       ]
+      ]
+     ],
+     "sep": "41"
+    },
+    "bytes": 262144,
+    "sha256": "bebbfaa04f138ede0c7b5518bb0cefac2210f65d65959f8e0609ec7ee269d847",
+    "units": 133851,
+    "unitsSha256": "a7b54943722ccd8e5314b899131978d2ae050b9bbbde628b9f6d5d5fa5ee5eea"
+   }
+  },
+  {
+   "encoding": "iso-2022-jp",
+   "name": "every code point",
+   "encode": {
+    "gen": {
+     "codePoints": [
+      [
+       0,
+       55295
+      ],
+      [
+       57344,
+       1114111
+      ]
+     ]
+    },
+    "sha256": "6874025092b014a8ec3f5ac8408282131d6710b6bdf34959df6c79d475a42268",
+    "bytes": 40389,
+    "unencodable": 1104547,
+    "unencodableSha256": "4cf09f711fd2ad3c23038cb887c2c00d5b63c62ed5f0ebb54e4c676602089cde",
+    "oneWay": [
+     "2212",
+     "ff61",
+     "ff62",
+     "ff63",
+     "ff64",
+     "ff65",
+     "ff66",
+     "ff67",
+     "ff68",
+     "ff69",
+     "ff6a",
+     "ff6b",
+     "ff6c",
+     "ff6d",
+     "ff6e",
+     "ff6f",
+     "ff70",
+     "ff71",
+     "ff72",
+     "ff73",
+     "ff74",
+     "ff75",
+     "ff76",
+     "ff77",
+     "ff78",
+     "ff79",
+     "ff7a",
+     "ff7b",
+     "ff7c",
+     "ff7d",
+     "ff7e",
+     "ff7f",
+     "ff80",
+     "ff81",
+     "ff82",
+     "ff83",
+     "ff84",
+     "ff85",
+     "ff86",
+     "ff87",
+     "ff88",
+     "ff89",
+     "ff8a",
+     "ff8b",
+     "ff8c",
+     "ff8d",
+     "ff8e",
+     "ff8f",
+     "ff90",
+     "ff91",
+     "ff92",
+     "ff93",
+     "ff94",
+     "ff95",
+     "ff96",
+     "ff97",
+     "ff98",
+     "ff99",
+     "ff9a",
+     "ff9b",
+     "ff9c",
+     "ff9d",
+     "ff9e",
+     "ff9f"
+    ]
+   }
+  },
+  {
+   "encoding": "gbk",
+   "name": "every byte value, each then 0A",
+   "decode": {
+    "hex": "000a010a020a030a040a050a060a070a080a090a0a0a0b0a0c0a0d0a0e0a0f0a100a110a120a130a140a150a160a170a180a190a1a0a1b0a1c0a1d0a1e0a1f0a200a210a220a230a240a250a260a270a280a290a2a0a2b0a2c0a2d0a2e0a2f0a300a310a320a330a340a350a360a370a380a390a3a0a3b0a3c0a3d0a3e0a3f0a400a410a420a430a440a450a460a470a480a490a4a0a4b0a4c0a4d0a4e0a4f0a500a510a520a530a540a550a560a570a580a590a5a0a5b0a5c0a5d0a5e0a5f0a600a610a620a630a640a650a660a670a680a690a6a0a6b0a6c0a6d0a6e0a6f0a700a710a720a730a740a750a760a770a780a790a7a0a7b0a7c0a7d0a7e0a7f0a800a810a820a830a840a850a860a870a880a890a8a0a8b0a8c0a8d0a8e0a8f0a900a910a920a930a940a950a960a970a980a990a9a0a9b0a9c0a9d0a9e0a9f0aa00aa10aa20aa30aa40aa50aa60aa70aa80aa90aaa0aab0aac0aad0aae0aaf0ab00ab10ab20ab30ab40ab50ab60ab70ab80ab90aba0abb0abc0abd0abe0abf0ac00ac10ac20ac30ac40ac50ac60ac70ac80ac90aca0acb0acc0acd0ace0acf0ad00ad10ad20ad30ad40ad50ad60ad70ad80ad90ada0adb0adc0add0ade0adf0ae00ae10ae20ae30ae40ae50ae60ae70ae80ae90aea0aeb0aec0aed0aee0aef0af00af10af20af30af40af50af60af70af80af90afa0afb0afc0afd0afe0aff0a",
+    "text": "\u0000\n\u0001\n\u0002\n\u0003\n\u0004\n\u0005\n\u0006\n\u0007\n\b\n\t\n\n\n\u000b\n\f\n\r\n\u000e\n\u000f\n\u0010\n\u0011\n\u0012\n\u0013\n\u0014\n\u0015\n\u0016\n\u0017\n\u0018\n\u0019\n\u001a\n\u001b\n\u001c\n\u001d\n\u001e\n\u001f\n \n!\n\"\n#\n$\n%\n&\n'\n(\n)\n*\n+\n,\n-\n.\n/\n0\n1\n2\n3\n4\n5\n6\n7\n8\n9\n:\n;\n<\n=\n>\n?\n@\nA\nB\nC\nD\nE\nF\nG\nH\nI\nJ\nK\nL\nM\nN\nO\nP\nQ\nR\nS\nT\nU\nV\nW\nX\nY\nZ\n[\n\\\n]\n^\n_\n`\na\nb\nc\nd\ne\nf\ng\nh\ni\nj\nk\nl\nm\nn\no\np\nq\nr\ns\nt\nu\nv\nw\nx\ny\nz\n{\n|\n}\n~\n\n€\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n",
+    "bad": [
+     [
+      258,
+      259
+     ],
+     [
+      260,
+      261
+     ],
+     [
+      262,
+      263
+     ],
+     [
+      264,
+      265
+     ],
+     [
+      266,
+      267
+     ],
+     [
+      268,
+      269
+     ],
+     [
+      270,
+      271
+     ],
+     [
+      272,
+      273
+     ],
+     [
+      274,
+      275
+     ],
+     [
+      276,
+      277
+     ],
+     [
+      278,
+      279
+     ],
+     [
+      280,
+      281
+     ],
+     [
+      282,
+      283
+     ],
+     [
+      284,
+      285
+     ],
+     [
+      286,
+      287
+     ],
+     [
+      288,
+      289
+     ],
+     [
+      290,
+      291
+     ],
+     [
+      292,
+      293
+     ],
+     [
+      294,
+      295
+     ],
+     [
+      296,
+      297
+     ],
+     [
+      298,
+      299
+     ],
+     [
+      300,
+      301
+     ],
+     [
+      302,
+      303
+     ],
+     [
+      304,
+      305
+     ],
+     [
+      306,
+      307
+     ],
+     [
+      308,
+      309
+     ],
+     [
+      310,
+      311
+     ],
+     [
+      312,
+      313
+     ],
+     [
+      314,
+      315
+     ],
+     [
+      316,
+      317
+     ],
+     [
+      318,
+      319
+     ],
+     [
+      320,
+      321
+     ],
+     [
+      322,
+      323
+     ],
+     [
+      324,
+      325
+     ],
+     [
+      326,
+      327
+     ],
+     [
+      328,
+      329
+     ],
+     [
+      330,
+      331
+     ],
+     [
+      332,
+      333
+     ],
+     [
+      334,
+      335
+     ],
+     [
+      336,
+      337
+     ],
+     [
+      338,
+      339
+     ],
+     [
+      340,
+      341
+     ],
+     [
+      342,
+      343
+     ],
+     [
+      344,
+      345
+     ],
+     [
+      346,
+      347
+     ],
+     [
+      348,
+      349
+     ],
+     [
+      350,
+      351
+     ],
+     [
+      352,
+      353
+     ],
+     [
+      354,
+      355
+     ],
+     [
+      356,
+      357
+     ],
+     [
+      358,
+      359
+     ],
+     [
+      360,
+      361
+     ],
+     [
+      362,
+      363
+     ],
+     [
+      364,
+      365
+     ],
+     [
+      366,
+      367
+     ],
+     [
+      368,
+      369
+     ],
+     [
+      370,
+      371
+     ],
+     [
+      372,
+      373
+     ],
+     [
+      374,
+      375
+     ],
+     [
+      376,
+      377
+     ],
+     [
+      378,
+      379
+     ],
+     [
+      380,
+      381
+     ],
+     [
+      382,
+      383
+     ],
+     [
+      384,
+      385
+     ],
+     [
+      386,
+      387
+     ],
+     [
+      388,
+      389
+     ],
+     [
+      390,
+      391
+     ],
+     [
+      392,
+      393
+     ],
+     [
+      394,
+      395
+     ],
+     [
+      396,
+      397
+     ],
+     [
+      398,
+      399
+     ],
+     [
+      400,
+      401
+     ],
+     [
+      402,
+      403
+     ],
+     [
+      404,
+      405
+     ],
+     [
+      406,
+      407
+     ],
+     [
+      408,
+      409
+     ],
+     [
+      410,
+      411
+     ],
+     [
+      412,
+      413
+     ],
+     [
+      414,
+      415
+     ],
+     [
+      416,
+      417
+     ],
+     [
+      418,
+      419
+     ],
+     [
+      420,
+      421
+     ],
+     [
+      422,
+      423
+     ],
+     [
+      424,
+      425
+     ],
+     [
+      426,
+      427
+     ],
+     [
+      428,
+      429
+     ],
+     [
+      430,
+      431
+     ],
+     [
+      432,
+      433
+     ],
+     [
+      434,
+      435
+     ],
+     [
+      436,
+      437
+     ],
+     [
+      438,
+      439
+     ],
+     [
+      440,
+      441
+     ],
+     [
+      442,
+      443
+     ],
+     [
+      444,
+      445
+     ],
+     [
+      446,
+      447
+     ],
+     [
+      448,
+      449
+     ],
+     [
+      450,
+      451
+     ],
+     [
+      452,
+      453
+     ],
+     [
+      454,
+      455
+     ],
+     [
+      456,
+      457
+     ],
+     [
+      458,
+      459
+     ],
+     [
+      460,
+      461
+     ],
+     [
+      462,
+      463
+     ],
+     [
+      464,
+      465
+     ],
+     [
+      466,
+      467
+     ],
+     [
+      468,
+      469
+     ],
+     [
+      470,
+      471
+     ],
+     [
+      472,
+      473
+     ],
+     [
+      474,
+      475
+     ],
+     [
+      476,
+      477
+     ],
+     [
+      478,
+      479
+     ],
+     [
+      480,
+      481
+     ],
+     [
+      482,
+      483
+     ],
+     [
+      484,
+      485
+     ],
+     [
+      486,
+      487
+     ],
+     [
+      488,
+      489
+     ],
+     [
+      490,
+      491
+     ],
+     [
+      492,
+      493
+     ],
+     [
+      494,
+      495
+     ],
+     [
+      496,
+      497
+     ],
+     [
+      498,
+      499
+     ],
+     [
+      500,
+      501
+     ],
+     [
+      502,
+      503
+     ],
+     [
+      504,
+      505
+     ],
+     [
+      506,
+      507
+     ],
+     [
+      508,
+      509
+     ],
+     [
+      510,
+      511
+     ]
+    ]
+   }
+  },
+  {
+   "encoding": "gbk",
+   "name": "80 is the euro",
+   "decode": {
+    "hex": "80",
+    "text": "€",
+    "bad": []
+   }
+  },
+  {
+   "encoding": "gbk",
+   "name": "a lead at the end",
+   "decode": {
+    "hex": "4181",
+    "text": "A�",
+    "bad": [
+     [
+      1,
+      2
+     ]
+    ]
+   }
+  },
+  {
+   "encoding": "gbk",
+   "name": "two of four bytes",
+   "decode": {
+    "hex": "8130",
+    "text": "�",
+    "bad": [
+     [
+      0,
+      2
+     ]
+    ]
+   }
+  },
+  {
+   "encoding": "gbk",
+   "name": "three of four bytes",
+   "decode": {
+    "hex": "813081",
+    "text": "�",
+    "bad": [
+     [
+      0,
+      3
+     ]
+    ]
+   }
+  },
+  {
+   "encoding": "gbk",
+   "name": "four bytes",
+   "decode": {
+    "hex": "81308130a2e3",
+    "text": "€",
+    "bad": []
+   }
+  },
+  {
+   "encoding": "gbk",
+   "name": "four bytes cut by ASCII",
+   "decode": {
+    "hex": "81302081308120",
+    "text": "�0 �0� ",
+    "bad": [
+     [
+      0,
+      1
+     ],
+     [
+      3,
+      4
+     ],
+     [
+      5,
+      6
+     ]
+    ]
+   }
+  },
+  {
+   "encoding": "gbk",
+   "name": "A3 A0 and A6 D9",
+   "decode": {
+    "hex": "a3a0a6d9",
+    "text": "　︐",
+    "bad": []
+   }
+  },
+  {
+   "encoding": "gbk",
+   "name": "FF",
+   "decode": {
+    "hex": "ff41",
+    "text": "�A",
+    "bad": [
+     [
+      0,
+      1
+     ]
+    ]
+   }
+  },
+  {
+   "encoding": "gbk",
+   "name": "a lead then 7F",
+   "decode": {
+    "hex": "817f",
+    "text": "�",
+    "bad": [
+     [
+      0,
+      1
+     ]
+    ]
+   }
+  },
+  {
+   "encoding": "gbk",
+   "name": "a long mixed text",
+   "encode": {
+    "text": "\nFp牆瘸䦂0J 凰愩r珴N1ufo刣Jv艇V搼\no诃7H腃Q0鍰qKN灃騛Z菑趢萬\n图銵ね漍h艇壙拓oZ垇v亟履G葠袾抔崿畹j8諕騥甩pc,泔喍ju鑻踺 x堼uJ珶綩g虚鴤C繉F蕚绰輊R鳴溓铆賵唦O轇邉yf;Wz鼾┱j顐猜妋鍚K湎縈F弣熍巀闠N瀖LL糺绞G剪庨芆a6賚旡鲹敥R旂6s钥Mthb带.巗90鐱忊膿蓪翓TP5HW镋冪簭tx刣f刣藳恮je晶艳Uc拖鑒鰡漃唞粆t蛳灌p礘佅耨潊Q憶Rg輄冦 DRIp蔯C螮H斦蟥e俨GW骝,肬q,拸毺7DN堔6袷P娳姒t鴊O,Lm糂q讀P悷ZWA泏j硵苐緙瘥湦倖趓喡5E攊9e吗碇嵐罡趠楋r町DO駭藛鶫E藗园qＣ哾GDm隯E喎箲峱䦃.诚逻ξg獄X3詣劾禼若B揖湐J灷举I\nKV燸X锸鋁╈qVw牤ia稏bFvdr艖宩b勤;蓌7t崞AR廧k煌痒ㄇE糶F畃u摚\nT簡DIXjX刮FMX济唏堮孶燫xq;戔RHp璠\nkK鎏M嶥锣肶鋹zts乽颗綸簶\nU幕襡匀俬腸亲洠.jn2龜z櫵oE嬒朝YrfeWL\ne秞帻禴3rR搲僳m鳡Eaq夼滭X蹫M唄D巒迯舫喥迄伷憎e扗V〨p慶罨\n豅鐣H3燆臖擝塓饮珵S槉爢乐免\nzHU蜸卷言盐Ox敢v褡d区\n饿1鯢騾皧氵\nV4\nXoG疁μ癯Z焥瞮rA溞ⅠW臀kAu嘜YZmn8橧YM㈥N鞟販eI旖9訓\n迍艩貺U鐽yf備窤\n阷椔懠 96qn铽邞R只園嬏D0R襅禞傩K踴蠜玚瑰I誣v鶽側毩",
+    "hex": "0a4670a09dc8b3fe88304a20bbcb90e372ab9d4e317566a6766f84644a76cda75693910a6fdaad3748c4435130aff5abfce644714ba7784e9e96afd6f2615ac78fda80c8660acdbce44ca4cdfba99d5868cda789bfcdd86f5a888176d8bdc2c447c890d14eaafa92678daceeb56a38d592f26bcba670632ce3ef86b66a75e88bf5dd207888fd754aab9fbe4f67fba3d0e9f88243bf8c46ca82b4c2dd6552f8519cc7c3add988867e4fde42df8479663b577af7fda9d56aee82b2c28a6de5904be4cfbf4d468f7d9fc58e5eea544e9e6d4c4cbc6abdca47bcf48ee9c64f6136d96c94faf79394a95294e73673d4bf4d746862b4f82e8e733930e8428fe2c493c98cc196545035aad84857aeefe94583e7ba8f7478a4708464668464cb9b90776aa25165bea7d1de5563cdcfe862f6869d50867abb7d74f2cfb9e070b54a81cff1f19d8551919b5267dd5f83e32044524970ca6343cf454894d5f3a865d9b2fdba4757e6f22cc355712c928f9acc37444e88de36f1ca508adae6a674f8674f2c4c6dbc4271d77850ace6909f5a57419b7b6afabeb394c66cbe7ef0fb9ca48286da7286c2a25b354594693965c2f0edd68db9eeb8da7d97ef72eeae444fabb6acfef194cb86fa4845cb82d4b071a3c3866447446deb5a4586b7b9918d70fe892eb3cfaad8c2dfa6ce67aa7aa373fbb95833d484dbc0b663c8f442d2be9c944a9ec0bed9490a4b56a05e58efcae458a9ec715677a0af6961b6966246766472c5918c6a62c7da3bc97837a28774e1c641528f5a6bbbcdd1f7a8c745bc6746ae707593a30a54ba864449586a58b9ce464d58bcc3dff188f18c55a0527871a1413b91e2524870ad5b0aaae06b4bf6cc4d8e44c2e0c359e4907a74738175bfc5be5dba980a55c4bbd265d4c88268c463c7d79ba32e6a6e32fd947a99cb6f458bcfb3af59726665574c0a65b678e0fdaebeb65e3372529389cbdb6df7a0456171dec59cfc58db9e4d8668448e6ede8ff4b386c6c6f981c6d4f765924456a947709163fdd1eebb0ad84ce79548339ff2c54294428951d2fbab9e53988aa086c0d6c3e20a7a4855a39ace53beedd1d4d1ce4f78b8d276f1d764c7f80ab6f631f646f285b08ae3df0a56340a586f47ae9ca6ccf1b35a9f73b27572a66b419cd0a2f157cdce6b4175874f59fbfd5a6d6e389949594da2ea4eed41d89c6549ecbd39d3960ade84c5a0d94c55e84e796682e4b8410aea7097c291bc203936716eefabdf9152d6bb88408bcc4430a29652d24bb64ad9d04bdb78cf9bab60b9e549d55f76fa5a82c89ac1"
+   }
+  },
+  {
+   "encoding": "gbk",
+   "name": "a long mixed text",
+   "decode": {
+    "hex": "0a4670a09dc8b3fe88304a20bbcb90e372ab9d4e317566a6766f84644a76cda75693910a6fdaad3748c4435130aff5abfce644714ba7784e9e96afd6f2615ac78fda80c8660acdbce44ca4cdfba99d5868cda789bfcdd86f5a888176d8bdc2c447c890d14eaafa92678daceeb56a38d592f26bcba670632ce3ef86b66a75e88bf5dd207888fd754aab9fbe4f67fba3d0e9f88243bf8c46ca82b4c2dd6552f8519cc7c3add988867e4fde42df8479663b577af7fda9d56aee82b2c28a6de5904be4cfbf4d468f7d9fc58e5eea544e9e6d4c4cbc6abdca47bcf48ee9c64f6136d96c94faf79394a95294e73673d4bf4d746862b4f82e8e733930e8428fe2c493c98cc196545035aad84857aeefe94583e7ba8f7478a4708464668464cb9b90776aa25165bea7d1de5563cdcfe862f6869d50867abb7d74f2cfb9e070b54a81cff1f19d8551919b5267dd5f83e32044524970ca6343cf454894d5f3a865d9b2fdba4757e6f22cc355712c928f9acc37444e88de36f1ca508adae6a674f8674f2c4c6dbc4271d77850ace6909f5a57419b7b6afabeb394c66cbe7ef0fb9ca48286da7286c2a25b354594693965c2f0edd68db9eeb8da7d97ef72eeae444fabb6acfef194cb86fa4845cb82d4b071a3c3866447446deb5a4586b7b9918d70fe892eb3cfaad8c2dfa6ce67aa7aa373fbb95833d484dbc0b663c8f442d2be9c944a9ec0bed9490a4b56a05e58efcae458a9ec715677a0af6961b6966246766472c5918c6a62c7da3bc97837a28774e1c641528f5a6bbbcdd1f7a8c745bc6746ae707593a30a54ba864449586a58b9ce464d58bcc3dff188f18c55a0527871a1413b91e2524870ad5b0aaae06b4bf6cc4d8e44c2e0c359e4907a74738175bfc5be5dba980a55c4bbd265d4c88268c463c7d79ba32e6a6e32fd947a99cb6f458bcfb3af59726665574c0a65b678e0fdaebeb65e3372529389cbdb6df7a0456171dec59cfc58db9e4d8668448e6ede8ff4b386c6c6f981c6d4f765924456a947709163fdd1eebb0ad84ce79548339ff2c54294428951d2fbab9e53988aa086c0d6c3e20a7a4855a39ace53beedd1d4d1ce4f78b8d276f1d764c7f80ab6f631f646f285b08ae3df0a56340a586f47ae9ca6ccf1b35a9f73b27572a66b419cd0a2f157cdce6b4175874f59fbfd5a6d6e389949594da2ea4eed41d89c6549ecbd39d3960ade84c5a0d94c55e84e796682e4b8410aea7097c291bc203936716eefabdf9152d6bb88408bcc4430a29652d24bb64ad9d04bdb78cf9bab60b9e549d55f76fa5a82c89ac1",
+    "text": "\nFp牆瘸䦂0J 凰愩r珴N1ufo刣Jv艇V搼\no诃7H腃Q0鍰qKN灃騛Z菑趢萬\n图銵ね漍h艇壙拓oZ垇v亟履G葠袾抔崿畹j8諕騥甩pc,泔喍ju鑻踺 x堼uJ珶綩g虚鴤C繉F蕚绰輊R鳴溓铆賵唦O轇邉yf;Wz鼾┱j顐猜妋鍚K湎縈F弣熍巀闠N瀖LL糺绞G剪庨芆a6賚旡鲹敥R旂6s钥Mthb带.巗90鐱忊膿蓪翓TP5HW镋冪簭tx刣f刣藳恮je晶艳Uc拖鑒鰡漃唞粆t蛳灌p礘佅耨潊Q憶Rg輄冦 DRIp蔯C螮H斦蟥e俨GW骝,肬q,拸毺7DN堔6袷P娳姒t鴊O,Lm糂q讀P悷ZWA泏j硵苐緙瘥湦倖趓喡5E攊9e吗碇嵐罡趠楋r町DO駭藛鶫E藗园qＣ哾GDm隯E喎箲峱䦃.诚逻ξg獄X3詣劾禼若B揖湐J灷举I\nKV燸X锸鋁╈qVw牤ia稏bFvdr艖宩b勤;蓌7t崞AR廧k煌痒ㄇE糶F畃u摚\nT簡DIXjX刮FMX济唏堮孶燫xq;戔RHp璠\nkK鎏M嶥锣肶鋹zts乽颗綸簶\nU幕襡匀俬腸亲洠.jn2龜z櫵oE嬒朝YrfeWL\ne秞帻禴3rR搲僳m鳡Eaq夼滭X蹫M唄D巒迯舫喥迄伷憎e扗V〨p慶罨\n豅鐣H3燆臖擝塓饮珵S槉爢乐免\nzHU蜸卷言盐Ox敢v褡d区\n饿1鯢騾皧氵\nV4\nXoG疁μ癯Z焥瞮rA溞ⅠW臀kAu嘜YZmn8橧YM㈥N鞟販eI旖9訓\n迍艩貺U鐽yf備窤\n阷椔懠 96qn铽邞R只園嬏D0R襅禞傩K踴蠜玚瑰I誣v鶽側毩",
+    "bad": []
+   }
+  },
+  {
+   "encoding": "gbk",
+   "name": "the encoder's own cases",
+   "encode": {
+    "text": "€¥",
+    "hex": "80a6d9",
+    "unencodable": [
+     "e5e5",
+     "e7c7",
+     "0080",
+     "00a5"
+    ]
+   }
+  },
+  {
+   "encoding": "gbk",
+   "name": "characters it can't hold",
+   "encode": {
+    "text": "A😀B�CกกD",
+    "hex": "41424344",
+    "unencodable": [
+     "1f600",
+     "fffd",
+     "0e01",
+     "0e01"
+    ]
+   }
+  },
+  {
+   "encoding": "gbk",
+   "name": "every pair of a byte 80 to FF and a byte, each then 0A",
+   "decode": {
+    "gen": {
+     "seq": [
+      [
+       [
+        128,
+        255
+       ]
+      ],
+      [
+       [
+        0,
+        255
+       ]
+      ]
+     ],
+     "sep": "0a"
+    },
+    "bytes": 98304,
+    "sha256": "6ca032ac22b5921c68ee078fd8ff8efd8f94e0e67991fca8bd321318cecd2255",
+    "units": 8826,
+    "unitsSha256": "f2620dc858e1047bafa5b8207bafcf69df19efd0a52b5549ec0d8a65f91eace2"
+   }
+  },
+  {
+   "encoding": "gbk",
+   "name": "every four-byte sequence of the ranges",
+   "decode": {
+    "gen": {
+     "seq": [
+      [
+       [
+        129,
+        254
+       ]
+      ],
+      [
+       [
+        48,
+        57
+       ]
+      ],
+      [
+       [
+        129,
+        254
+       ]
+      ],
+      [
+       [
+        48,
+        57
+       ]
+      ]
+     ]
+    },
+    "bytes": 6350400,
+    "sha256": "92bdae0e6267fb861bec922a5f0e694c423ffbf74eaa2931dc880e8226b2ba86",
+    "units": 499604,
+    "unitsSha256": "2439a928ab353faeab5925ea0fdf647451b9b81ee54ca2197593a108bf7de7bd"
+   }
+  },
+  {
+   "encoding": "gbk",
+   "name": "four bytes cut at the third and fourth byte, each then 0A",
+   "decode": {
+    "gen": {
+     "seq": [
+      [
+       [
+        129,
+        129
+       ],
+       [
+        227,
+        227
+       ],
+       [
+        254,
+        254
+       ]
+      ],
+      [
+       [
+        48,
+        48
+       ],
+       [
+        57,
+        57
+       ]
+      ],
+      [
+       [
+        0,
+        255
+       ]
+      ],
+      [
+       [
+        0,
+        255
+       ]
+      ]
+     ],
+     "sep": "0a"
+    },
+    "bytes": 1966080,
+    "sha256": "f6a37e07fad1058e275a70e45651b144e60b99f6e564af344be9e16e9461fa5b",
+    "units": 532368,
+    "unitsSha256": "479d415bed03f3a0dc5cd2ac96300029c5dec57c418fba8f69377ac306cfb341"
+   }
+  },
+  {
+   "encoding": "gbk",
+   "name": "every code point",
+   "encode": {
+    "gen": {
+     "codePoints": [
+      [
+       0,
+       55295
+      ],
+      [
+       57344,
+       1114111
+      ]
+     ]
+    },
+    "sha256": "1f3d55ea4616269a67590dd96d8079068d974e1bf3b896635eb0d3641879815f",
+    "bytes": 48041,
+    "unencodable": 1087979,
+    "unencodableSha256": "3300900fd25d178e2320d777b3fe6d826afa3d13a482ea01551aebdfbb247c54",
+    "oneWay": [
+     "e78d",
+     "e78e",
+     "e78f",
+     "e790",
+     "e791",
+     "e792",
+     "e793",
+     "e794",
+     "e795",
+     "e796",
+     "e81e",
+     "e826",
+     "e82b",
+     "e82c",
+     "e832",
+     "e843",
+     "e854",
+     "e864"
+    ]
+   }
+  },
+  {
+   "encoding": "gb18030",
+   "name": "every byte value, each then 0A",
+   "decode": {
+    "hex": "000a010a020a030a040a050a060a070a080a090a0a0a0b0a0c0a0d0a0e0a0f0a100a110a120a130a140a150a160a170a180a190a1a0a1b0a1c0a1d0a1e0a1f0a200a210a220a230a240a250a260a270a280a290a2a0a2b0a2c0a2d0a2e0a2f0a300a310a320a330a340a350a360a370a380a390a3a0a3b0a3c0a3d0a3e0a3f0a400a410a420a430a440a450a460a470a480a490a4a0a4b0a4c0a4d0a4e0a4f0a500a510a520a530a540a550a560a570a580a590a5a0a5b0a5c0a5d0a5e0a5f0a600a610a620a630a640a650a660a670a680a690a6a0a6b0a6c0a6d0a6e0a6f0a700a710a720a730a740a750a760a770a780a790a7a0a7b0a7c0a7d0a7e0a7f0a800a810a820a830a840a850a860a870a880a890a8a0a8b0a8c0a8d0a8e0a8f0a900a910a920a930a940a950a960a970a980a990a9a0a9b0a9c0a9d0a9e0a9f0aa00aa10aa20aa30aa40aa50aa60aa70aa80aa90aaa0aab0aac0aad0aae0aaf0ab00ab10ab20ab30ab40ab50ab60ab70ab80ab90aba0abb0abc0abd0abe0abf0ac00ac10ac20ac30ac40ac50ac60ac70ac80ac90aca0acb0acc0acd0ace0acf0ad00ad10ad20ad30ad40ad50ad60ad70ad80ad90ada0adb0adc0add0ade0adf0ae00ae10ae20ae30ae40ae50ae60ae70ae80ae90aea0aeb0aec0aed0aee0aef0af00af10af20af30af40af50af60af70af80af90afa0afb0afc0afd0afe0aff0a",
+    "text": "\u0000\n\u0001\n\u0002\n\u0003\n\u0004\n\u0005\n\u0006\n\u0007\n\b\n\t\n\n\n\u000b\n\f\n\r\n\u000e\n\u000f\n\u0010\n\u0011\n\u0012\n\u0013\n\u0014\n\u0015\n\u0016\n\u0017\n\u0018\n\u0019\n\u001a\n\u001b\n\u001c\n\u001d\n\u001e\n\u001f\n \n!\n\"\n#\n$\n%\n&\n'\n(\n)\n*\n+\n,\n-\n.\n/\n0\n1\n2\n3\n4\n5\n6\n7\n8\n9\n:\n;\n<\n=\n>\n?\n@\nA\nB\nC\nD\nE\nF\nG\nH\nI\nJ\nK\nL\nM\nN\nO\nP\nQ\nR\nS\nT\nU\nV\nW\nX\nY\nZ\n[\n\\\n]\n^\n_\n`\na\nb\nc\nd\ne\nf\ng\nh\ni\nj\nk\nl\nm\nn\no\np\nq\nr\ns\nt\nu\nv\nw\nx\ny\nz\n{\n|\n}\n~\n\n€\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n",
+    "bad": [
+     [
+      258,
+      259
+     ],
+     [
+      260,
+      261
+     ],
+     [
+      262,
+      263
+     ],
+     [
+      264,
+      265
+     ],
+     [
+      266,
+      267
+     ],
+     [
+      268,
+      269
+     ],
+     [
+      270,
+      271
+     ],
+     [
+      272,
+      273
+     ],
+     [
+      274,
+      275
+     ],
+     [
+      276,
+      277
+     ],
+     [
+      278,
+      279
+     ],
+     [
+      280,
+      281
+     ],
+     [
+      282,
+      283
+     ],
+     [
+      284,
+      285
+     ],
+     [
+      286,
+      287
+     ],
+     [
+      288,
+      289
+     ],
+     [
+      290,
+      291
+     ],
+     [
+      292,
+      293
+     ],
+     [
+      294,
+      295
+     ],
+     [
+      296,
+      297
+     ],
+     [
+      298,
+      299
+     ],
+     [
+      300,
+      301
+     ],
+     [
+      302,
+      303
+     ],
+     [
+      304,
+      305
+     ],
+     [
+      306,
+      307
+     ],
+     [
+      308,
+      309
+     ],
+     [
+      310,
+      311
+     ],
+     [
+      312,
+      313
+     ],
+     [
+      314,
+      315
+     ],
+     [
+      316,
+      317
+     ],
+     [
+      318,
+      319
+     ],
+     [
+      320,
+      321
+     ],
+     [
+      322,
+      323
+     ],
+     [
+      324,
+      325
+     ],
+     [
+      326,
+      327
+     ],
+     [
+      328,
+      329
+     ],
+     [
+      330,
+      331
+     ],
+     [
+      332,
+      333
+     ],
+     [
+      334,
+      335
+     ],
+     [
+      336,
+      337
+     ],
+     [
+      338,
+      339
+     ],
+     [
+      340,
+      341
+     ],
+     [
+      342,
+      343
+     ],
+     [
+      344,
+      345
+     ],
+     [
+      346,
+      347
+     ],
+     [
+      348,
+      349
+     ],
+     [
+      350,
+      351
+     ],
+     [
+      352,
+      353
+     ],
+     [
+      354,
+      355
+     ],
+     [
+      356,
+      357
+     ],
+     [
+      358,
+      359
+     ],
+     [
+      360,
+      361
+     ],
+     [
+      362,
+      363
+     ],
+     [
+      364,
+      365
+     ],
+     [
+      366,
+      367
+     ],
+     [
+      368,
+      369
+     ],
+     [
+      370,
+      371
+     ],
+     [
+      372,
+      373
+     ],
+     [
+      374,
+      375
+     ],
+     [
+      376,
+      377
+     ],
+     [
+      378,
+      379
+     ],
+     [
+      380,
+      381
+     ],
+     [
+      382,
+      383
+     ],
+     [
+      384,
+      385
+     ],
+     [
+      386,
+      387
+     ],
+     [
+      388,
+      389
+     ],
+     [
+      390,
+      391
+     ],
+     [
+      392,
+      393
+     ],
+     [
+      394,
+      395
+     ],
+     [
+      396,
+      397
+     ],
+     [
+      398,
+      399
+     ],
+     [
+      400,
+      401
+     ],
+     [
+      402,
+      403
+     ],
+     [
+      404,
+      405
+     ],
+     [
+      406,
+      407
+     ],
+     [
+      408,
+      409
+     ],
+     [
+      410,
+      411
+     ],
+     [
+      412,
+      413
+     ],
+     [
+      414,
+      415
+     ],
+     [
+      416,
+      417
+     ],
+     [
+      418,
+      419
+     ],
+     [
+      420,
+      421
+     ],
+     [
+      422,
+      423
+     ],
+     [
+      424,
+      425
+     ],
+     [
+      426,
+      427
+     ],
+     [
+      428,
+      429
+     ],
+     [
+      430,
+      431
+     ],
+     [
+      432,
+      433
+     ],
+     [
+      434,
+      435
+     ],
+     [
+      436,
+      437
+     ],
+     [
+      438,
+      439
+     ],
+     [
+      440,
+      441
+     ],
+     [
+      442,
+      443
+     ],
+     [
+      444,
+      445
+     ],
+     [
+      446,
+      447
+     ],
+     [
+      448,
+      449
+     ],
+     [
+      450,
+      451
+     ],
+     [
+      452,
+      453
+     ],
+     [
+      454,
+      455
+     ],
+     [
+      456,
+      457
+     ],
+     [
+      458,
+      459
+     ],
+     [
+      460,
+      461
+     ],
+     [
+      462,
+      463
+     ],
+     [
+      464,
+      465
+     ],
+     [
+      466,
+      467
+     ],
+     [
+      468,
+      469
+     ],
+     [
+      470,
+      471
+     ],
+     [
+      472,
+      473
+     ],
+     [
+      474,
+      475
+     ],
+     [
+      476,
+      477
+     ],
+     [
+      478,
+      479
+     ],
+     [
+      480,
+      481
+     ],
+     [
+      482,
+      483
+     ],
+     [
+      484,
+      485
+     ],
+     [
+      486,
+      487
+     ],
+     [
+      488,
+      489
+     ],
+     [
+      490,
+      491
+     ],
+     [
+      492,
+      493
+     ],
+     [
+      494,
+      495
+     ],
+     [
+      496,
+      497
+     ],
+     [
+      498,
+      499
+     ],
+     [
+      500,
+      501
+     ],
+     [
+      502,
+      503
+     ],
+     [
+      504,
+      505
+     ],
+     [
+      506,
+      507
+     ],
+     [
+      508,
+      509
+     ],
+     [
+      510,
+      511
+     ]
+    ]
+   }
+  },
+  {
+   "encoding": "gb18030",
+   "name": "80 is the euro",
+   "decode": {
+    "hex": "80",
+    "text": "€",
+    "bad": []
+   }
+  },
+  {
+   "encoding": "gb18030",
+   "name": "a lead at the end",
+   "decode": {
+    "hex": "4181",
+    "text": "A�",
+    "bad": [
+     [
+      1,
+      2
+     ]
+    ]
+   }
+  },
+  {
+   "encoding": "gb18030",
+   "name": "two of four bytes at the end",
+   "decode": {
+    "hex": "8130",
+    "text": "�",
+    "bad": [
+     [
+      0,
+      2
+     ]
+    ]
+   }
+  },
+  {
+   "encoding": "gb18030",
+   "name": "three of four bytes at the end",
+   "decode": {
+    "hex": "813081",
+    "text": "�",
+    "bad": [
+     [
+      0,
+      3
+     ]
+    ]
+   }
+  },
+  {
+   "encoding": "gb18030",
+   "name": "four bytes: U+0080 and U+00A5",
+   "decode": {
+    "hex": "8130813081308436",
+    "text": "¥",
+    "bad": []
+   }
+  },
+  {
+   "encoding": "gb18030",
+   "name": "four bytes cut by ASCII",
+   "decode": {
+    "hex": "81302081308120",
+    "text": "�0 �0� ",
+    "bad": [
+     [
+      0,
+      1
+     ],
+     [
+      3,
+      4
+     ],
+     [
+      5,
+      6
+     ]
+    ]
+   }
+  },
+  {
+   "encoding": "gb18030",
+   "name": "U+FFFF and U+E7C7",
+   "decode": {
+    "hex": "8431a4398135f437",
+    "text": "￿",
+    "bad": []
+   }
+  },
+  {
+   "encoding": "gb18030",
+   "name": "past the BMP and the last",
+   "decode": {
+    "hex": "90308130e3329a35",
+    "text": "𐀀􏿿",
+    "bad": []
+   }
+  },
+  {
+   "encoding": "gb18030",
+   "name": "past the last pointer",
+   "decode": {
+    "hex": "e3329a36",
+    "text": "�",
+    "bad": [
+     [
+      0,
+      4
+     ]
+    ]
+   }
+  },
+  {
+   "encoding": "gb18030",
+   "name": "between the ranges",
+   "decode": {
+    "hex": "8431a5308f39fe39",
+    "text": "��",
+    "bad": [
+     [
+      0,
+      4
+     ],
+     [
+      4,
+      8
+     ]
+    ]
+   }
+  },
+  {
+   "encoding": "gb18030",
+   "name": "A3 A0 and the 2022 changes",
+   "decode": {
+    "hex": "a3a0a6d9fe59",
+    "text": "　︐龴",
+    "bad": []
+   }
+  },
+  {
+   "encoding": "gb18030",
+   "name": "FF",
+   "decode": {
+    "hex": "ff41",
+    "text": "�A",
+    "bad": [
+     [
+      0,
+      1
+     ]
+    ]
+   }
+  },
+  {
+   "encoding": "gb18030",
+   "name": "a lead then 7F",
+   "decode": {
+    "hex": "817f",
+    "text": "�",
+    "bad": [
+     [
+      0,
+      1
+     ]
+    ]
+   }
+  },
+  {
+   "encoding": "gb18030",
+   "name": "a long mixed text",
+   "encode": {
+    "text": "0𦭛JZIc𧃏𭚣☻2𣲑2Lw𤢋Shty쮍𡞼mW𯜙蕂jDl𨘟0;9𡦖䋆a93xaGIX𯚤3\n◹𫍢뜼𤸾g𢔋1馐𪼐𧠙𨼐8㏅到㭀Z𦧫隍跬ꫴ𬷢D\n控虐;憊Mس챫A𣑭0Wd𬡶﷉L獵PG𢗤0𩁹𫬷𪳣𯨥𡑱쀶줮䨷轸⏋싷跤y䛢𧆨E3S𪨻췚j\nⓚ𯯍𪺈𪾧A1ꕽ𩤒𧃑𮷚馣𭵛E𤨗j𨿺n︂\n픪㫳훘4𡦲䅳𢠪鎃q沙8XWb차ै𢶯03𧾏3R𮹀c鎣蒗xpCl깶.𮮋힝㕞S𮺮jdꖆzñ珥𯭅8悒N꼂𩰘z𡧼𦛢𣁇𠟱ON𮈩K᧨쮐𥍶䲿9𫽇A䵧𨰥⺆᫙wK𦨖㉌謏a厞RF㾇v喭𮇪术6𢟺m鑀ᵁ歮뉜j8QI㼠XG0pR𦸌謣1𧪴𣰍𬌽tVMj節𪏴Zx𪦢蓋1𬆮𭷨𠑭ゲ꘲𫲩ெxVP瘾ꇙ承槶T𢝿T𪶞\nM⪸CF𢳵𣑋X7n⨭𢖮툅U妎ᜧKQᐉ𩈋𪍌\n㯟𢩃L8ᯞJL𡧻𢸧𦶒YZ\nB狍ᶱ𩆌㴹𨄰\nꯗ𫙋𦫧Y𢊶맇嶝𭂑u\n낂𭱆𩕘𡨘⸷𡘝mj𦔁晞薹s邂Tjz1樤𨃜S0L𤉣褨䊑YN8𪸦𧚧v𤴡⽨힔S૖\n𨡣M꾲;v慐ꠤ跬𬲘匟𫟙蛽𮏯ꤙꝱTⱤ4ᩡ⌧I𩣇뛂惕\nc窱𠖅5𡀑⪵ϳ𭘔𬰓𮣅Z𩊎cFl3𭿼t𯺮cJ0t᪺0𣊕ԯ䔏𫆫𬇫忳j𤉬𬪶xa.𤲕𡯇C鰫𫐈Vaӷ𧺌k珫G璃\nA𨍡땮𠴧⋗𢴪ᩒ䑅Fc 9𦻳𫡧te𭼣Aᥴn9PB褽y𫦧t𪟶𣘫3K쐌A𪦸𯴊譀ᡑ貦𡘜P𤇸𧟼𣱦0m𠨜91𤻮4kP℆𬮨z𫋭F𪳌l𭚻3NZ,灈I𤁨뷸𠟗䣀𬏬웴ๆ3𤑮䶝O𣲟﷠M꩓g貱Tm𣜁u,ố꼯𫞏헶qq셻밁𠗕𪆔𯗟t\nӰ𥡘m𦚻𡶂仜k⦢𮉂;mcF𥤔𥿾㬑𣨗1J꘍H뀆a圪;D悛p쀢J畖K텭𢒚Y𪎿쳸𤥌ao𤎅𭋽zv4𡦒𣦇a伿𯫟oUW𢥮y",
+    "hex": "309733e8394a5a49639734f6359935cf338336e8378137a833329634a931324c779636df37536874798337ad34833485329536ea326d579a329c33ca6f6a446c9739a231303b3995379b368232ed35618339ba3339338337b23678614749589a329036330a8137a2309838ba388239f3319637f336679539c43931e2ca9837ca329736b53198318b30388139e934b5bd8231ab345a9733c431daf2f5cd8237b4379933eb32440abfd89a32de393b91764d8131853183349b34419a32ca313057649932de348430f9354c8430913550479539da36309831af3199308733983792359a32ea33953695398331dc398333c6358234ad38e9f48136fb378332a534f5d3798233d83097358e324533539836cc358334c0316a0a813793389a3396379837bc369837d93341318236a63898338f329734f6379a30ab36f14b9936fd3345963789336a9831a2346e843181320a8335fd338231a3378336aa333495379e348232cb3696309638e65771c9b338585762833494378131d4309631a63130339737f63133529a30b53863e676ddf57870436c823890352e9939ee358338af318336be3082309337539a30c0386a648236a7377a81308a39e7ed9a33893138e3a84e82389e358338ca369833dc367a9537a5389732f4349631e8359533cf394f4e9937fa334b81358536833485359638fb328234ee30399930ef338337be34418234fe319830be338138fe3281359d37774b9733c834833982348139c435d66a61858a524682329a367686cd9937f430caf536963092306de8508135db339a6d8238f4336a3851498232903358473070529734af38d67e319736f73896349b399931d63774564d6ab99d9835a9385a789836bd32c977319931ae3899378d349532f339a5b28236b8399930ac3381329538785650f1ab8235c736b3d098ad5496308537549837a5320a4d81389d30434696319335f9e89632d13358376e81388f319539d5328335ac38558a6f8134bd314b518133eb339831d733983599300a8231bb328338db329630cc354c388135b7384a4c9537a5379631b2319734a336595a0a42e1f38135e6359831ca368231dd369738a1380a8237cb34983987339733dd3359953989328330b632e1d89934b139750a8238c4399936e1369832ad389537a8368138f6359536c0376d6a9732c4339584deb773e5e2546a7a3198d49738993453304c9a32cf39d1968232e832594e389837b23897369031769637d731813995368336bd31538131fb380a9739dc314d8238b0313b7691458236ea37f5cd9933ca3285489839af318337c231cd939938a937823785328236d838548138c73834813591378136eb3349983387378239e639cce80a638430a93895339139359535a33981389c378130d0319935c1309933bc399939a7355a9831e43463466c339937c236749a33e034634a307481359a36309632a5358130e9318233a93598388e399931b4398ff76a9635c13099339a3078612e9637c9319537d33743f6909838cb345683389c35618130e3359737dc326bab9647c1a70a419738d9398239c4399534d7338136e334963198388135903282339534466320399734c6399839bd3374659937ac39418134f8306e395042d245799839dd33749836923496338333334b8332c131419836bf349a33b634fcc1d69b8134da39d8999536c036509635b5349736b2329634a438306d95348934393196388732346b508136bb399933b2327a9838af3146983790326c9935d137334ef8ab5a2c9e9b4996358d348331a3359533cd33823489349931e83283338d358132d538339635f434823585354f9634aa358430fb384d8237a43667d943546d96339837752c81368533833797358238a3309839a7378336933771718331fd348330ef32953399399834eb309a31fa39740a8130e2389639fa326d9732f03595388230819b6b813881329937fc383b6d634697308f309731c2308231a6379633e737314a8236b532488238b83561dbd93b44e3aa708331da394aae7c4b83359d369539b936599835a4358334a9359636f330616f9635dd319934ef397a763495379b329633d9336181ca9a32fc396f55579630b73279"
+   }
+  },
+  {
+   "encoding": "gb18030",
+   "name": "a long mixed text",
+   "decode": {
+    "hex": "309733e8394a5a49639734f6359935cf338336e8378137a833329634a931324c779636df37536874798337ad34833485329536ea326d579a329c33ca6f6a446c9739a231303b3995379b368232ed35618339ba3339338337b23678614749589a329036330a8137a2309838ba388239f3319637f336679539c43931e2ca9837ca329736b53198318b30388139e934b5bd8231ab345a9733c431daf2f5cd8237b4379933eb32440abfd89a32de393b91764d8131853183349b34419a32ca313057649932de348430f9354c8430913550479539da36309831af3199308733983792359a32ea33953695398331dc398333c6358234ad38e9f48136fb378332a534f5d3798233d83097358e324533539836cc358334c0316a0a813793389a3396379837bc369837d93341318236a63898338f329734f6379a30ab36f14b9936fd3345963789336a9831a2346e843181320a8335fd338231a3378336aa333495379e348232cb3696309638e65771c9b338585762833494378131d4309631a63130339737f63133529a30b53863e676ddf57870436c823890352e9939ee358338af318336be3082309337539a30c0386a648236a7377a81308a39e7ed9a33893138e3a84e82389e358338ca369833dc367a9537a5389732f4349631e8359533cf394f4e9937fa334b81358536833485359638fb328234ee30399930ef338337be34418234fe319830be338138fe3281359d37774b9733c834833982348139c435d66a61858a524682329a367686cd9937f430caf536963092306de8508135db339a6d8238f4336a3851498232903358473070529734af38d67e319736f73896349b399931d63774564d6ab99d9835a9385a789836bd32c977319931ae3899378d349532f339a5b28236b8399930ac3381329538785650f1ab8235c736b3d098ad5496308537549837a5320a4d81389d30434696319335f9e89632d13358376e81388f319539d5328335ac38558a6f8134bd314b518133eb339831d733983599300a8231bb328338db329630cc354c388135b7384a4c9537a5379631b2319734a336595a0a42e1f38135e6359831ca368231dd369738a1380a8237cb34983987339733dd3359953989328330b632e1d89934b139750a8238c4399936e1369832ad389537a8368138f6359536c0376d6a9732c4339584deb773e5e2546a7a3198d49738993453304c9a32cf39d1968232e832594e389837b23897369031769637d731813995368336bd31538131fb380a9739dc314d8238b0313b7691458236ea37f5cd9933ca3285489839af318337c231cd939938a937823785328236d838548138c73834813591378136eb3349983387378239e639cce80a638430a93895339139359535a33981389c378130d0319935c1309933bc399939a7355a9831e43463466c339937c236749a33e034634a307481359a36309632a5358130e9318233a93598388e399931b4398ff76a9635c13099339a3078612e9637c9319537d33743f6909838cb345683389c35618130e3359737dc326bab9647c1a70a419738d9398239c4399534d7338136e334963198388135903282339534466320399734c6399839bd3374659937ac39418134f8306e395042d245799839dd33749836923496338333334b8332c131419836bf349a33b634fcc1d69b8134da39d8999536c036509635b5349736b2329634a438306d95348934393196388732346b508136bb399933b2327a9838af3146983790326c9935d137334ef8ab5a2c9e9b4996358d348331a3359533cd33823489349931e83283338d358132d538339635f434823585354f9634aa358430fb384d8237a43667d943546d96339837752c81368533833797358238a3309839a7378336933771718331fd348330ef32953399399834eb309a31fa39740a8130e2389639fa326d9732f03595388230819b6b813881329937fc383b6d634697308f309731c2308231a6379633e737314a8236b532488238b83561dbd93b44e3aa708331da394aae7c4b83359d369539b936599835a4358334a9359636f330616f9635dd319934ef397a763495379b329633d9336181ca9a32fc396f55579630b73279",
+    "text": "0𦭛JZIc𧃏𭚣☻2𣲑2Lw𤢋Shty쮍𡞼mW𯜙蕂jDl𨘟0;9𡦖䋆a93xaGIX𯚤3\n◹𫍢뜼𤸾g𢔋1馐𪼐𧠙𨼐8㏅到㭀Z𦧫隍跬ꫴ𬷢D\n控虐;憊Mس챫A𣑭0Wd𬡶﷉L獵PG𢗤0𩁹𫬷𪳣𯨥𡑱쀶줮䨷轸⏋싷跤y䛢𧆨E3S𪨻췚j\nⓚ𯯍𪺈𪾧A1ꕽ𩤒𧃑𮷚馣𭵛E𤨗j𨿺n︂\n픪㫳훘4𡦲䅳𢠪鎃q沙8XWb차ै𢶯03𧾏3R𮹀c鎣蒗xpCl깶.𮮋힝㕞S𮺮jdꖆzñ珥𯭅8悒N꼂𩰘z𡧼𦛢𣁇𠟱ON𮈩K᧨쮐𥍶䲿9𫽇A䵧𨰥⺆᫙wK𦨖㉌謏a厞RF㾇v喭𮇪术6𢟺m鑀ᵁ歮뉜j8QI㼠XG0pR𦸌謣1𧪴𣰍𬌽tVMj節𪏴Zx𪦢蓋1𬆮𭷨𠑭ゲ꘲𫲩ெxVP瘾ꇙ承槶T𢝿T𪶞\nM⪸CF𢳵𣑋X7n⨭𢖮툅U妎ᜧKQᐉ𩈋𪍌\n㯟𢩃L8ᯞJL𡧻𢸧𦶒YZ\nB狍ᶱ𩆌㴹𨄰\nꯗ𫙋𦫧Y𢊶맇嶝𭂑u\n낂𭱆𩕘𡨘⸷𡘝mj𦔁晞薹s邂Tjz1樤𨃜S0L𤉣褨䊑YN8𪸦𧚧v𤴡⽨힔S૖\n𨡣M꾲;v慐ꠤ跬𬲘匟𫟙蛽𮏯ꤙꝱTⱤ4ᩡ⌧I𩣇뛂惕\nc窱𠖅5𡀑⪵ϳ𭘔𬰓𮣅Z𩊎cFl3𭿼t𯺮cJ0t᪺0𣊕ԯ䔏𫆫𬇫忳j𤉬𬪶xa.𤲕𡯇C鰫𫐈Vaӷ𧺌k珫G璃\nA𨍡땮𠴧⋗𢴪ᩒ䑅Fc 9𦻳𫡧te𭼣Aᥴn9PB褽y𫦧t𪟶𣘫3K쐌A𪦸𯴊譀ᡑ貦𡘜P𤇸𧟼𣱦0m𠨜91𤻮4kP℆𬮨z𫋭F𪳌l𭚻3NZ,灈I𤁨뷸𠟗䣀𬏬웴ๆ3𤑮䶝O𣲟﷠M꩓g貱Tm𣜁u,ố꼯𫞏헶qq셻밁𠗕𪆔𯗟t\nӰ𥡘m𦚻𡶂仜k⦢𮉂;mcF𥤔𥿾㬑𣨗1J꘍H뀆a圪;D悛p쀢J畖K텭𢒚Y𪎿쳸𤥌ao𤎅𭋽zv4𡦒𣦇a伿𯫟oUW𢥮y",
+    "bad": []
+   }
+  },
+  {
+   "encoding": "gb18030",
+   "name": "the encoder's own cases",
+   "encode": {
+    "text": "€𐀀􏿿￿",
+    "hex": "a2e3a6d9fea08135f4378130813090308130e3329a358431a439",
+    "unencodable": [
+     "e5e5"
+    ]
+   }
+  },
+  {
+   "encoding": "gb18030",
+   "name": "characters it can't hold",
+   "encode": {
+    "text": "A😀B�CกกD",
+    "hex": "419439fc36428431a437438132ce398132ce3944"
+   }
+  },
+  {
+   "encoding": "gb18030",
+   "name": "every pair of a byte 80 to FF and a byte, each then 0A",
+   "decode": {
+    "gen": {
+     "seq": [
+      [
+       [
+        128,
+        255
+       ]
+      ],
+      [
+       [
+        0,
+        255
+       ]
+      ]
+     ],
+     "sep": "0a"
+    },
+    "bytes": 98304,
+    "sha256": "6ca032ac22b5921c68ee078fd8ff8efd8f94e0e67991fca8bd321318cecd2255",
+    "units": 8826,
+    "unitsSha256": "f2620dc858e1047bafa5b8207bafcf69df19efd0a52b5549ec0d8a65f91eace2"
+   }
+  },
+  {
+   "encoding": "gb18030",
+   "name": "every four-byte sequence of the ranges",
+   "decode": {
+    "gen": {
+     "seq": [
+      [
+       [
+        129,
+        254
+       ]
+      ],
+      [
+       [
+        48,
+        57
+       ]
+      ],
+      [
+       [
+        129,
+        254
+       ]
+      ],
+      [
+       [
+        48,
+        57
+       ]
+      ]
+     ]
+    },
+    "bytes": 6350400,
+    "sha256": "92bdae0e6267fb861bec922a5f0e694c423ffbf74eaa2931dc880e8226b2ba86",
+    "units": 499604,
+    "unitsSha256": "2439a928ab353faeab5925ea0fdf647451b9b81ee54ca2197593a108bf7de7bd"
+   }
+  },
+  {
+   "encoding": "gb18030",
+   "name": "four bytes cut at the third and fourth byte, each then 0A",
+   "decode": {
+    "gen": {
+     "seq": [
+      [
+       [
+        129,
+        129
+       ],
+       [
+        227,
+        227
+       ],
+       [
+        254,
+        254
+       ]
+      ],
+      [
+       [
+        48,
+        48
+       ],
+       [
+        57,
+        57
+       ]
+      ],
+      [
+       [
+        0,
+        255
+       ]
+      ],
+      [
+       [
+        0,
+        255
+       ]
+      ]
+     ],
+     "sep": "0a"
+    },
+    "bytes": 1966080,
+    "sha256": "f6a37e07fad1058e275a70e45651b144e60b99f6e564af344be9e16e9461fa5b",
+    "units": 532368,
+    "unitsSha256": "479d415bed03f3a0dc5cd2ac96300029c5dec57c418fba8f69377ac306cfb341"
+   }
+  },
+  {
+   "encoding": "gb18030",
+   "name": "every code point",
+   "encode": {
+    "gen": {
+     "codePoints": [
+      [
+       0,
+       55295
+      ],
+      [
+       57344,
+       1114111
+      ]
+     ]
+    },
+    "sha256": "50404d852539b7725c189e3abe7df757450678e322662c9436fb59fd54d68bc1",
+    "bytes": 4399954,
+    "unencodable": 1,
+    "unencodableSha256": "fbc717b582fe66eded6d038f8ae6ca7a258a09e24af2b75dab5dcfe18bdce8d0",
+    "oneWay": [
+     "e78d",
+     "e78e",
+     "e78f",
+     "e790",
+     "e791",
+     "e792",
+     "e793",
+     "e794",
+     "e795",
+     "e796",
+     "e81e",
+     "e826",
+     "e82b",
+     "e82c",
+     "e832",
+     "e843",
+     "e854",
+     "e864"
+    ]
+   }
+  },
+  {
+   "encoding": "big5",
+   "name": "every byte value, each then 0A",
+   "decode": {
+    "hex": "000a010a020a030a040a050a060a070a080a090a0a0a0b0a0c0a0d0a0e0a0f0a100a110a120a130a140a150a160a170a180a190a1a0a1b0a1c0a1d0a1e0a1f0a200a210a220a230a240a250a260a270a280a290a2a0a2b0a2c0a2d0a2e0a2f0a300a310a320a330a340a350a360a370a380a390a3a0a3b0a3c0a3d0a3e0a3f0a400a410a420a430a440a450a460a470a480a490a4a0a4b0a4c0a4d0a4e0a4f0a500a510a520a530a540a550a560a570a580a590a5a0a5b0a5c0a5d0a5e0a5f0a600a610a620a630a640a650a660a670a680a690a6a0a6b0a6c0a6d0a6e0a6f0a700a710a720a730a740a750a760a770a780a790a7a0a7b0a7c0a7d0a7e0a7f0a800a810a820a830a840a850a860a870a880a890a8a0a8b0a8c0a8d0a8e0a8f0a900a910a920a930a940a950a960a970a980a990a9a0a9b0a9c0a9d0a9e0a9f0aa00aa10aa20aa30aa40aa50aa60aa70aa80aa90aaa0aab0aac0aad0aae0aaf0ab00ab10ab20ab30ab40ab50ab60ab70ab80ab90aba0abb0abc0abd0abe0abf0ac00ac10ac20ac30ac40ac50ac60ac70ac80ac90aca0acb0acc0acd0ace0acf0ad00ad10ad20ad30ad40ad50ad60ad70ad80ad90ada0adb0adc0add0ade0adf0ae00ae10ae20ae30ae40ae50ae60ae70ae80ae90aea0aeb0aec0aed0aee0aef0af00af10af20af30af40af50af60af70af80af90afa0afb0afc0afd0afe0aff0a",
+    "text": "\u0000\n\u0001\n\u0002\n\u0003\n\u0004\n\u0005\n\u0006\n\u0007\n\b\n\t\n\n\n\u000b\n\f\n\r\n\u000e\n\u000f\n\u0010\n\u0011\n\u0012\n\u0013\n\u0014\n\u0015\n\u0016\n\u0017\n\u0018\n\u0019\n\u001a\n\u001b\n\u001c\n\u001d\n\u001e\n\u001f\n \n!\n\"\n#\n$\n%\n&\n'\n(\n)\n*\n+\n,\n-\n.\n/\n0\n1\n2\n3\n4\n5\n6\n7\n8\n9\n:\n;\n<\n=\n>\n?\n@\nA\nB\nC\nD\nE\nF\nG\nH\nI\nJ\nK\nL\nM\nN\nO\nP\nQ\nR\nS\nT\nU\nV\nW\nX\nY\nZ\n[\n\\\n]\n^\n_\n`\na\nb\nc\nd\ne\nf\ng\nh\ni\nj\nk\nl\nm\nn\no\np\nq\nr\ns\nt\nu\nv\nw\nx\ny\nz\n{\n|\n}\n~\n\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n",
+    "bad": [
+     [
+      256,
+      257
+     ],
+     [
+      258,
+      259
+     ],
+     [
+      260,
+      261
+     ],
+     [
+      262,
+      263
+     ],
+     [
+      264,
+      265
+     ],
+     [
+      266,
+      267
+     ],
+     [
+      268,
+      269
+     ],
+     [
+      270,
+      271
+     ],
+     [
+      272,
+      273
+     ],
+     [
+      274,
+      275
+     ],
+     [
+      276,
+      277
+     ],
+     [
+      278,
+      279
+     ],
+     [
+      280,
+      281
+     ],
+     [
+      282,
+      283
+     ],
+     [
+      284,
+      285
+     ],
+     [
+      286,
+      287
+     ],
+     [
+      288,
+      289
+     ],
+     [
+      290,
+      291
+     ],
+     [
+      292,
+      293
+     ],
+     [
+      294,
+      295
+     ],
+     [
+      296,
+      297
+     ],
+     [
+      298,
+      299
+     ],
+     [
+      300,
+      301
+     ],
+     [
+      302,
+      303
+     ],
+     [
+      304,
+      305
+     ],
+     [
+      306,
+      307
+     ],
+     [
+      308,
+      309
+     ],
+     [
+      310,
+      311
+     ],
+     [
+      312,
+      313
+     ],
+     [
+      314,
+      315
+     ],
+     [
+      316,
+      317
+     ],
+     [
+      318,
+      319
+     ],
+     [
+      320,
+      321
+     ],
+     [
+      322,
+      323
+     ],
+     [
+      324,
+      325
+     ],
+     [
+      326,
+      327
+     ],
+     [
+      328,
+      329
+     ],
+     [
+      330,
+      331
+     ],
+     [
+      332,
+      333
+     ],
+     [
+      334,
+      335
+     ],
+     [
+      336,
+      337
+     ],
+     [
+      338,
+      339
+     ],
+     [
+      340,
+      341
+     ],
+     [
+      342,
+      343
+     ],
+     [
+      344,
+      345
+     ],
+     [
+      346,
+      347
+     ],
+     [
+      348,
+      349
+     ],
+     [
+      350,
+      351
+     ],
+     [
+      352,
+      353
+     ],
+     [
+      354,
+      355
+     ],
+     [
+      356,
+      357
+     ],
+     [
+      358,
+      359
+     ],
+     [
+      360,
+      361
+     ],
+     [
+      362,
+      363
+     ],
+     [
+      364,
+      365
+     ],
+     [
+      366,
+      367
+     ],
+     [
+      368,
+      369
+     ],
+     [
+      370,
+      371
+     ],
+     [
+      372,
+      373
+     ],
+     [
+      374,
+      375
+     ],
+     [
+      376,
+      377
+     ],
+     [
+      378,
+      379
+     ],
+     [
+      380,
+      381
+     ],
+     [
+      382,
+      383
+     ],
+     [
+      384,
+      385
+     ],
+     [
+      386,
+      387
+     ],
+     [
+      388,
+      389
+     ],
+     [
+      390,
+      391
+     ],
+     [
+      392,
+      393
+     ],
+     [
+      394,
+      395
+     ],
+     [
+      396,
+      397
+     ],
+     [
+      398,
+      399
+     ],
+     [
+      400,
+      401
+     ],
+     [
+      402,
+      403
+     ],
+     [
+      404,
+      405
+     ],
+     [
+      406,
+      407
+     ],
+     [
+      408,
+      409
+     ],
+     [
+      410,
+      411
+     ],
+     [
+      412,
+      413
+     ],
+     [
+      414,
+      415
+     ],
+     [
+      416,
+      417
+     ],
+     [
+      418,
+      419
+     ],
+     [
+      420,
+      421
+     ],
+     [
+      422,
+      423
+     ],
+     [
+      424,
+      425
+     ],
+     [
+      426,
+      427
+     ],
+     [
+      428,
+      429
+     ],
+     [
+      430,
+      431
+     ],
+     [
+      432,
+      433
+     ],
+     [
+      434,
+      435
+     ],
+     [
+      436,
+      437
+     ],
+     [
+      438,
+      439
+     ],
+     [
+      440,
+      441
+     ],
+     [
+      442,
+      443
+     ],
+     [
+      444,
+      445
+     ],
+     [
+      446,
+      447
+     ],
+     [
+      448,
+      449
+     ],
+     [
+      450,
+      451
+     ],
+     [
+      452,
+      453
+     ],
+     [
+      454,
+      455
+     ],
+     [
+      456,
+      457
+     ],
+     [
+      458,
+      459
+     ],
+     [
+      460,
+      461
+     ],
+     [
+      462,
+      463
+     ],
+     [
+      464,
+      465
+     ],
+     [
+      466,
+      467
+     ],
+     [
+      468,
+      469
+     ],
+     [
+      470,
+      471
+     ],
+     [
+      472,
+      473
+     ],
+     [
+      474,
+      475
+     ],
+     [
+      476,
+      477
+     ],
+     [
+      478,
+      479
+     ],
+     [
+      480,
+      481
+     ],
+     [
+      482,
+      483
+     ],
+     [
+      484,
+      485
+     ],
+     [
+      486,
+      487
+     ],
+     [
+      488,
+      489
+     ],
+     [
+      490,
+      491
+     ],
+     [
+      492,
+      493
+     ],
+     [
+      494,
+      495
+     ],
+     [
+      496,
+      497
+     ],
+     [
+      498,
+      499
+     ],
+     [
+      500,
+      501
+     ],
+     [
+      502,
+      503
+     ],
+     [
+      504,
+      505
+     ],
+     [
+      506,
+      507
+     ],
+     [
+      508,
+      509
+     ],
+     [
+      510,
+      511
+     ]
+    ]
+   }
+  },
+  {
+   "encoding": "big5",
+   "name": "a lead at the end",
+   "decode": {
+    "hex": "4181",
+    "text": "A�",
+    "bad": [
+     [
+      1,
+      2
+     ]
+    ]
+   }
+  },
+  {
+   "encoding": "big5",
+   "name": "a lead then ASCII",
+   "decode": {
+    "hex": "8120",
+    "text": "� ",
+    "bad": [
+     [
+      0,
+      1
+     ]
+    ]
+   }
+  },
+  {
+   "encoding": "big5",
+   "name": "HKSCS",
+   "decode": {
+    "hex": "87408840",
+    "text": "䏰㇀",
+    "bad": []
+   }
+  },
+  {
+   "encoding": "big5",
+   "name": "two code points",
+   "decode": {
+    "hex": "8862886488a388a5",
+    "text": "Ê̄Ê̌ê̄ê̌",
+    "bad": []
+   }
+  },
+  {
+   "encoding": "big5",
+   "name": "A1 40 and F9 F9",
+   "decode": {
+    "hex": "a140f9f9",
+    "text": "　═",
+    "bad": []
+   }
+  },
+  {
+   "encoding": "big5",
+   "name": "a lead then 7F and A0",
+   "decode": {
+    "hex": "817fa1a0",
+    "text": "��",
+    "bad": [
+     [
+      0,
+      1
+     ],
+     [
+      2,
+      4
+     ]
+    ]
+   }
+  },
+  {
+   "encoding": "big5",
+   "name": "80 and FF",
+   "decode": {
+    "hex": "80ff41",
+    "text": "��A",
+    "bad": [
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      2
+     ]
+    ]
+   }
+  },
+  {
+   "encoding": "big5",
+   "name": "FE FE",
+   "decode": {
+    "hex": "fefe",
+    "text": "秔",
+    "bad": []
+   }
+  },
+  {
+   "encoding": "big5",
+   "name": "a long mixed text",
+   "encode": {
+    "text": "鶚繗蘭屩Cg璸媟栟A咶Π緗I溤輆御祱儦奇嚇y藑K誒xcR弭P;嫢cvI挻u鏧攗 旃業l錘舕B揸⑴皖愷n.戰Vェ瞜潶yU蟛V6寱iU巟輐O旖r9IQ ゴo捷M哺鄆W戈彄錳V筶N翅X妤mV滍盧B粖Y隞粄診鐎搒洛罻絔暀叠蠷蜜槍箝鷑嘩璂z驉d2鄚萍牙 牆蝎亳漖㹕I汔廠鉗a酈𣾀函qA唅b╩豂j吘蟘𤠣硢04D鱌決Uh\nj慠瀫XlU3俁F趐\n珠q埵O亅蓆2髧w謤盪緺9.鐪後躥nKYg荣裁巠臩鴨d屋鞂徧MJMN餽G糈.P佪g砐鄜A韍芢枙璇7y硬涿Q搨つ磞穄爰03d瘍5G岔1瑥韰QT明鈧m′\nA潐蕁6顰bMW手S奉Il踃揙Nj聝觸樨梇B牮瞟夜N鑃T憁zcr碧籪拄Wy髱 o怞l礐侹0駿媎u疘洫尔梣觻硹紇s搘欷唑pS𡭄3桼𠎵旱贔蛈觤緒蕌媫碨媬醓h技顛媫𦮳O觚a7嚌踐鳷畧 r時o竣IL蜴Qx譗2飯e╞f徉闓N涫郛珙罣贖蝻\nC;閈PwQs.vU匍秣,𤅗nf珒X矘,鶗\n賚呸騣H杖ね0r嫩鶾嫄\n聊cb摭肏d\n悵yzn臂檬恐l6に妞EHt輛Y顢翀a\n跧鮭閹衛𠯢散籍 鞄榵蘩We勢3碥亥轖辵oш膹瘏cqP汮矚徵蜬源龕c銀籸G熖昈2胾c瞁滆瞴傻憪すhE侺Tk鎬楓5c完e 牶胃沮眯X轇闡拉H軶螼6隓萏陃罔餗恃a萶朠c2o鶩錢Wn滬蕹嗚鷮吞隅怎蛋FB圓L菡u蘥』規鶵lh\n欲唧o哧;﹫焬皏𠙖媎剿滋Z擷K邴Ol埼秔﹒愴G擢Gb9鶋Xz鷡哺弢陞\n茈 倉c3懱4O埮t迭R梬寑錪V悸𧄦0佾澇sE鈔F拭ｚy蛻洙觚遙\n舄鴷3,酈括蕵N籬",
+    "hex": "f5a7f076c4f5efc24367f040d8b7d1d941ce45a353e6e749de62e074b173fc69ecb9a95fc07e79f2d54be44d786352abda503be174637649d57d75f375f44b20d1d0b77e6cc1e8e3ab42fcb6c6abb570b75f6e2ebed456c7a3ea79e6487955f0be5636ecd86955c9dae4644fba597239495120c7b06fb1b64dadf7dc5057a4e0e1bebff856df524eafcd58a7b16d56de56bf6342d6e059e4bbd349b645f4f7dd7baca5eae0daf7d9a4faeaf8bebb65ba6abae3f7bebc4dfe7c7af7a16432e46eb5d3a4fa20c0f0e7b2adbdfcc6fe4d49c9fdbc74b95861c5b0fac1a8e77141d0fd62f9e4f0ee6aca7ef0c9fe54dad1303444f85fa84d55680a6afbcdf260586c5533cde346e0650aaf5d71d8a64fc6c1bb5632e4dc77f0eac0fae6ea392ef666abe1f94f6e4b5967fd55b5f4cacaedefc06e64abcee4c4fc574d4a4d4ec34a47e6e02e50cbbf67cfeee46941e4cacdc6cce2e6a23779b577b26751ddadc74beaa6eaafacb8303364bac53547a7c331fbbbec575154a9fadc706da1ac0a41e64eeb4336c649624d57a4e253a95e496ce45dd9714e6ae3a2c4b2e9cad5b142cfbdbf67a95d4efe4354fc797a6372bad1f8b8a9d65779e8d7206fcca66cf05bcdee30c240d4e375cd74acaefbd8d5baf755deeeacf873dda5d5d8d0fc7053fbd533d5c3fd6aa7f2f653d7a6dffebafcfa44fbb4e2efd8bfebd868a7dec441fbb4fa554fdbd46137ecc1bdeee8e8feb32072aec96fb5a4494cbb695178f34332b6ba65f9e966abe2f16d4ed5e1d3fad2acd6f1c5abe7bc0a433bd846507751732e7655ab6dafb02cfddd6e66d2b458f8f82cf5a50ae7eca941f3bd48a7fac7543072b9e0f6b9dcf40ab2e16362ba54cdab640ab1a3797a6ec175c263aea36c36c752a7ac454874bdf859f54fd365610ae070c244ec49bdc3fac6b4b2c47920e4c6e260f5fc5765b6d533e2f3a5e8f4dbc6d66fc86eeaebdec8637150fb62c666bc78e3e0b7bdf7ce63bbc8d04547fdebccc832db4863e2e2de4eeda1b6cce5a7c7406845cdec546bc2eeb7ac3563a7b96520d2a2ad47aa71d6a958f147c4c4a9d448dc47ee6036e0d2db79cddcaac9e8c4abee61dfd8ddc863326ff5adbffa576ebaadee52b6e3f86aa75db6a8abe7b34a4642b6ea4cdb7275f5fea17ab357f6bd6c680ab1fdae416fd0f43ba24efdf7d6a5fc7bd4e3b6cfb4fe5ac25e4bcdd44f6cd4c3fefea14fb75b47c0c2476239f3e1587af869adf7cc71b0a50ad3a520addc6333efcb344fd4bc74ada152d5bbd8d4ebfc56b1aafefa30a8dbe5fc7345b67246abf8a34379b8c0cf78dbd4bbbb0adb57efa5332cc5b0ac41eb4e4ec658"
+   }
+  },
+  {
+   "encoding": "big5",
+   "name": "a long mixed text",
+   "decode": {
+    "hex": "f5a7f076c4f5efc24367f040d8b7d1d941ce45a353e6e749de62e074b173fc69ecb9a95fc07e79f2d54be44d786352abda503be174637649d57d75f375f44b20d1d0b77e6cc1e8e3ab42fcb6c6abb570b75f6e2ebed456c7a3ea79e6487955f0be5636ecd86955c9dae4644fba597239495120c7b06fb1b64dadf7dc5057a4e0e1bebff856df524eafcd58a7b16d56de56bf6342d6e059e4bbd349b645f4f7dd7baca5eae0daf7d9a4faeaf8bebb65ba6abae3f7bebc4dfe7c7af7a16432e46eb5d3a4fa20c0f0e7b2adbdfcc6fe4d49c9fdbc74b95861c5b0fac1a8e77141d0fd62f9e4f0ee6aca7ef0c9fe54dad1303444f85fa84d55680a6afbcdf260586c5533cde346e0650aaf5d71d8a64fc6c1bb5632e4dc77f0eac0fae6ea392ef666abe1f94f6e4b5967fd55b5f4cacaedefc06e64abcee4c4fc574d4a4d4ec34a47e6e02e50cbbf67cfeee46941e4cacdc6cce2e6a23779b577b26751ddadc74beaa6eaafacb8303364bac53547a7c331fbbbec575154a9fadc706da1ac0a41e64eeb4336c649624d57a4e253a95e496ce45dd9714e6ae3a2c4b2e9cad5b142cfbdbf67a95d4efe4354fc797a6372bad1f8b8a9d65779e8d7206fcca66cf05bcdee30c240d4e375cd74acaefbd8d5baf755deeeacf873dda5d5d8d0fc7053fbd533d5c3fd6aa7f2f653d7a6dffebafcfa44fbb4e2efd8bfebd868a7dec441fbb4fa554fdbd46137ecc1bdeee8e8feb32072aec96fb5a4494cbb695178f34332b6ba65f9e966abe2f16d4ed5e1d3fad2acd6f1c5abe7bc0a433bd846507751732e7655ab6dafb02cfddd6e66d2b458f8f82cf5a50ae7eca941f3bd48a7fac7543072b9e0f6b9dcf40ab2e16362ba54cdab640ab1a3797a6ec175c263aea36c36c752a7ac454874bdf859f54fd365610ae070c244ec49bdc3fac6b4b2c47920e4c6e260f5fc5765b6d533e2f3a5e8f4dbc6d66fc86eeaebdec8637150fb62c666bc78e3e0b7bdf7ce63bbc8d04547fdebccc832db4863e2e2de4eeda1b6cce5a7c7406845cdec546bc2eeb7ac3563a7b96520d2a2ad47aa71d6a958f147c4c4a9d448dc47ee6036e0d2db79cddcaac9e8c4abee61dfd8ddc863326ff5adbffa576ebaadee52b6e3f86aa75db6a8abe7b34a4642b6ea4cdb7275f5fea17ab357f6bd6c680ab1fdae416fd0f43ba24efdf7d6a5fc7bd4e3b6cfb4fe5ac25e4bcdd44f6cd4c3fefea14fb75b47c0c2476239f3e1587af869adf7cc71b0a50ad3a520addc6333efcb344fd4bc74ada152d5bbd8d4ebfc56b1aafefa30a8dbe5fc7345b67246abf8a34379b8c0cf78dbd4bbbb0adb57efa5332cc5b0ac41eb4e4ec658",
+    "text": "鶚繗蘭屩Cg璸媟栟A咶Π緗I溤輆御祱儦奇嚇y藑K誒xcR弭P;嫢cvI挻u鏧攗 旃業l錘舕B揸⑴皖愷n.戰Vェ瞜潶yU蟛V6寱iU巟輐O旖r9IQ ゴo捷M哺鄆W戈彄錳V筶N翅X妤mV滍盧B粖Y隞粄診鐎搒洛罻絔暀叠蠷蜜槍箝鷑嘩璂z驉d2鄚萍牙 牆蝎亳漖㹕I汔廠鉗a酈𣾀函qA唅b╩豂j吘蟘𤠣硢04D鱌決Uh\nj慠瀫XlU3俁F趐\n珠q埵O亅蓆2髧w謤盪緺9.鐪後躥nKYg荣裁巠臩鴨d屋鞂徧MJMN餽G糈.P佪g砐鄜A韍芢枙璇7y硬涿Q搨つ磞穄爰03d瘍5G岔1瑥韰QT明鈧m′\nA潐蕁6顰bMW手S奉Il踃揙Nj聝觸樨梇B牮瞟夜N鑃T憁zcr碧籪拄Wy髱 o怞l礐侹0駿媎u疘洫尔梣觻硹紇s搘欷唑pS𡭄3桼𠎵旱贔蛈觤緒蕌媫碨媬醓h技顛媫𦮳O觚a7嚌踐鳷畧 r時o竣IL蜴Qx譗2飯e╞f徉闓N涫郛珙罣贖蝻\nC;閈PwQs.vU匍秣,𤅗nf珒X矘,鶗\n賚呸騣H杖ね0r嫩鶾嫄\n聊cb摭肏d\n悵yzn臂檬恐l6に妞EHt輛Y顢翀a\n跧鮭閹衛𠯢散籍 鞄榵蘩We勢3碥亥轖辵oш膹瘏cqP汮矚徵蜬源龕c銀籸G熖昈2胾c瞁滆瞴傻憪すhE侺Tk鎬楓5c完e 牶胃沮眯X轇闡拉H軶螼6隓萏陃罔餗恃a萶朠c2o鶩錢Wn滬蕹嗚鷮吞隅怎蛋FB圓L菡u蘥』規鶵lh\n欲唧o哧;﹫焬皏𠙖媎剿滋Z擷K邴Ol埼秔﹒愴G擢Gb9鶋Xz鷡哺弢陞\n茈 倉c3懱4O埮t迭R梬寑錪V悸𧄦0佾澇sE鈔F拭ｚy蛻洙觚遙\n舄鴷3,酈括蕵N籬",
+    "bad": []
+   }
+  },
+  {
+   "encoding": "big5",
+   "name": "the encoder's own cases",
+   "encode": {
+    "text": "═╞╡╪十卅䏰Êê",
+    "hex": "f9f9f9e9f9ebf9eaa451a4ca",
+    "unencodable": [
+     "43f0",
+     "00ca",
+     "00ea"
+    ]
+   }
+  },
+  {
+   "encoding": "big5",
+   "name": "characters it can't hold",
+   "encode": {
+    "text": "A😀B�CกกD",
+    "hex": "41424344",
+    "unencodable": [
+     "1f600",
+     "fffd",
+     "0e01",
+     "0e01"
+    ]
+   }
+  },
+  {
+   "encoding": "big5",
+   "name": "every pair of a byte 80 to FF and a byte, each then 0A",
+   "decode": {
+    "gen": {
+     "seq": [
+      [
+       [
+        128,
+        255
+       ]
+      ],
+      [
+       [
+        0,
+        255
+       ]
+      ]
+     ],
+     "sep": "0a"
+    },
+    "bytes": 98304,
+    "sha256": "0a6ca50e9b5d4c9a1b63e49ba87c28d1f60f08b40ab46b161ca877cc2b7dd38c",
+    "units": 14430,
+    "unitsSha256": "ed7d03864e28b56b55b7b72e938efb159da932837363a045c585235f76d8a103"
+   }
+  },
+  {
+   "encoding": "big5",
+   "name": "every code point",
+   "encode": {
+    "gen": {
+     "codePoints": [
+      [
+       0,
+       55295
+      ],
+      [
+       57344,
+       1114111
+      ]
+     ]
+    },
+    "sha256": "60ee3b0f9ef537da2aa752612196626577b4a5d9c26ecedcb62e36adf27d26fa",
+    "bytes": 29434,
+    "unencodable": 1097283,
+    "unencodableSha256": "ce1086ae59a37e3394f3dd6ec67ea26dbf15fecb46e78f009468f9448820d152",
+    "oneWay": []
+   }
+  },
+  {
+   "encoding": "euc-kr",
+   "name": "every byte value, each then 0A",
+   "decode": {
+    "hex": "000a010a020a030a040a050a060a070a080a090a0a0a0b0a0c0a0d0a0e0a0f0a100a110a120a130a140a150a160a170a180a190a1a0a1b0a1c0a1d0a1e0a1f0a200a210a220a230a240a250a260a270a280a290a2a0a2b0a2c0a2d0a2e0a2f0a300a310a320a330a340a350a360a370a380a390a3a0a3b0a3c0a3d0a3e0a3f0a400a410a420a430a440a450a460a470a480a490a4a0a4b0a4c0a4d0a4e0a4f0a500a510a520a530a540a550a560a570a580a590a5a0a5b0a5c0a5d0a5e0a5f0a600a610a620a630a640a650a660a670a680a690a6a0a6b0a6c0a6d0a6e0a6f0a700a710a720a730a740a750a760a770a780a790a7a0a7b0a7c0a7d0a7e0a7f0a800a810a820a830a840a850a860a870a880a890a8a0a8b0a8c0a8d0a8e0a8f0a900a910a920a930a940a950a960a970a980a990a9a0a9b0a9c0a9d0a9e0a9f0aa00aa10aa20aa30aa40aa50aa60aa70aa80aa90aaa0aab0aac0aad0aae0aaf0ab00ab10ab20ab30ab40ab50ab60ab70ab80ab90aba0abb0abc0abd0abe0abf0ac00ac10ac20ac30ac40ac50ac60ac70ac80ac90aca0acb0acc0acd0ace0acf0ad00ad10ad20ad30ad40ad50ad60ad70ad80ad90ada0adb0adc0add0ade0adf0ae00ae10ae20ae30ae40ae50ae60ae70ae80ae90aea0aeb0aec0aed0aee0aef0af00af10af20af30af40af50af60af70af80af90afa0afb0afc0afd0afe0aff0a",
+    "text": "\u0000\n\u0001\n\u0002\n\u0003\n\u0004\n\u0005\n\u0006\n\u0007\n\b\n\t\n\n\n\u000b\n\f\n\r\n\u000e\n\u000f\n\u0010\n\u0011\n\u0012\n\u0013\n\u0014\n\u0015\n\u0016\n\u0017\n\u0018\n\u0019\n\u001a\n\u001b\n\u001c\n\u001d\n\u001e\n\u001f\n \n!\n\"\n#\n$\n%\n&\n'\n(\n)\n*\n+\n,\n-\n.\n/\n0\n1\n2\n3\n4\n5\n6\n7\n8\n9\n:\n;\n<\n=\n>\n?\n@\nA\nB\nC\nD\nE\nF\nG\nH\nI\nJ\nK\nL\nM\nN\nO\nP\nQ\nR\nS\nT\nU\nV\nW\nX\nY\nZ\n[\n\\\n]\n^\n_\n`\na\nb\nc\nd\ne\nf\ng\nh\ni\nj\nk\nl\nm\nn\no\np\nq\nr\ns\nt\nu\nv\nw\nx\ny\nz\n{\n|\n}\n~\n\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n�\n",
+    "bad": [
+     [
+      256,
+      257
+     ],
+     [
+      258,
+      259
+     ],
+     [
+      260,
+      261
+     ],
+     [
+      262,
+      263
+     ],
+     [
+      264,
+      265
+     ],
+     [
+      266,
+      267
+     ],
+     [
+      268,
+      269
+     ],
+     [
+      270,
+      271
+     ],
+     [
+      272,
+      273
+     ],
+     [
+      274,
+      275
+     ],
+     [
+      276,
+      277
+     ],
+     [
+      278,
+      279
+     ],
+     [
+      280,
+      281
+     ],
+     [
+      282,
+      283
+     ],
+     [
+      284,
+      285
+     ],
+     [
+      286,
+      287
+     ],
+     [
+      288,
+      289
+     ],
+     [
+      290,
+      291
+     ],
+     [
+      292,
+      293
+     ],
+     [
+      294,
+      295
+     ],
+     [
+      296,
+      297
+     ],
+     [
+      298,
+      299
+     ],
+     [
+      300,
+      301
+     ],
+     [
+      302,
+      303
+     ],
+     [
+      304,
+      305
+     ],
+     [
+      306,
+      307
+     ],
+     [
+      308,
+      309
+     ],
+     [
+      310,
+      311
+     ],
+     [
+      312,
+      313
+     ],
+     [
+      314,
+      315
+     ],
+     [
+      316,
+      317
+     ],
+     [
+      318,
+      319
+     ],
+     [
+      320,
+      321
+     ],
+     [
+      322,
+      323
+     ],
+     [
+      324,
+      325
+     ],
+     [
+      326,
+      327
+     ],
+     [
+      328,
+      329
+     ],
+     [
+      330,
+      331
+     ],
+     [
+      332,
+      333
+     ],
+     [
+      334,
+      335
+     ],
+     [
+      336,
+      337
+     ],
+     [
+      338,
+      339
+     ],
+     [
+      340,
+      341
+     ],
+     [
+      342,
+      343
+     ],
+     [
+      344,
+      345
+     ],
+     [
+      346,
+      347
+     ],
+     [
+      348,
+      349
+     ],
+     [
+      350,
+      351
+     ],
+     [
+      352,
+      353
+     ],
+     [
+      354,
+      355
+     ],
+     [
+      356,
+      357
+     ],
+     [
+      358,
+      359
+     ],
+     [
+      360,
+      361
+     ],
+     [
+      362,
+      363
+     ],
+     [
+      364,
+      365
+     ],
+     [
+      366,
+      367
+     ],
+     [
+      368,
+      369
+     ],
+     [
+      370,
+      371
+     ],
+     [
+      372,
+      373
+     ],
+     [
+      374,
+      375
+     ],
+     [
+      376,
+      377
+     ],
+     [
+      378,
+      379
+     ],
+     [
+      380,
+      381
+     ],
+     [
+      382,
+      383
+     ],
+     [
+      384,
+      385
+     ],
+     [
+      386,
+      387
+     ],
+     [
+      388,
+      389
+     ],
+     [
+      390,
+      391
+     ],
+     [
+      392,
+      393
+     ],
+     [
+      394,
+      395
+     ],
+     [
+      396,
+      397
+     ],
+     [
+      398,
+      399
+     ],
+     [
+      400,
+      401
+     ],
+     [
+      402,
+      403
+     ],
+     [
+      404,
+      405
+     ],
+     [
+      406,
+      407
+     ],
+     [
+      408,
+      409
+     ],
+     [
+      410,
+      411
+     ],
+     [
+      412,
+      413
+     ],
+     [
+      414,
+      415
+     ],
+     [
+      416,
+      417
+     ],
+     [
+      418,
+      419
+     ],
+     [
+      420,
+      421
+     ],
+     [
+      422,
+      423
+     ],
+     [
+      424,
+      425
+     ],
+     [
+      426,
+      427
+     ],
+     [
+      428,
+      429
+     ],
+     [
+      430,
+      431
+     ],
+     [
+      432,
+      433
+     ],
+     [
+      434,
+      435
+     ],
+     [
+      436,
+      437
+     ],
+     [
+      438,
+      439
+     ],
+     [
+      440,
+      441
+     ],
+     [
+      442,
+      443
+     ],
+     [
+      444,
+      445
+     ],
+     [
+      446,
+      447
+     ],
+     [
+      448,
+      449
+     ],
+     [
+      450,
+      451
+     ],
+     [
+      452,
+      453
+     ],
+     [
+      454,
+      455
+     ],
+     [
+      456,
+      457
+     ],
+     [
+      458,
+      459
+     ],
+     [
+      460,
+      461
+     ],
+     [
+      462,
+      463
+     ],
+     [
+      464,
+      465
+     ],
+     [
+      466,
+      467
+     ],
+     [
+      468,
+      469
+     ],
+     [
+      470,
+      471
+     ],
+     [
+      472,
+      473
+     ],
+     [
+      474,
+      475
+     ],
+     [
+      476,
+      477
+     ],
+     [
+      478,
+      479
+     ],
+     [
+      480,
+      481
+     ],
+     [
+      482,
+      483
+     ],
+     [
+      484,
+      485
+     ],
+     [
+      486,
+      487
+     ],
+     [
+      488,
+      489
+     ],
+     [
+      490,
+      491
+     ],
+     [
+      492,
+      493
+     ],
+     [
+      494,
+      495
+     ],
+     [
+      496,
+      497
+     ],
+     [
+      498,
+      499
+     ],
+     [
+      500,
+      501
+     ],
+     [
+      502,
+      503
+     ],
+     [
+      504,
+      505
+     ],
+     [
+      506,
+      507
+     ],
+     [
+      508,
+      509
+     ],
+     [
+      510,
+      511
+     ]
+    ]
+   }
+  },
+  {
+   "encoding": "euc-kr",
+   "name": "a lead at the end",
+   "decode": {
+    "hex": "4181",
+    "text": "A�",
+    "bad": [
+     [
+      1,
+      2
+     ]
+    ]
+   }
+  },
+  {
+   "encoding": "euc-kr",
+   "name": "a lead then ASCII",
+   "decode": {
+    "hex": "8120",
+    "text": "� ",
+    "bad": [
+     [
+      0,
+      1
+     ]
+    ]
+   }
+  },
+  {
+   "encoding": "euc-kr",
+   "name": "UHC",
+   "decode": {
+    "hex": "8141c652c6a1",
+    "text": "갂힣퉤",
+    "bad": []
+   }
+  },
+  {
+   "encoding": "euc-kr",
+   "name": "a pointer it lacks",
+   "decode": {
+    "hex": "c9a1fefe",
+    "text": "��",
+    "bad": [
+     [
+      0,
+      2
+     ],
+     [
+      2,
+      4
+     ]
+    ]
+   }
+  },
+  {
+   "encoding": "euc-kr",
+   "name": "a lead then 40",
+   "decode": {
+    "hex": "a140",
+    "text": "�@",
+    "bad": [
+     [
+      0,
+      1
+     ]
+    ]
+   }
+  },
+  {
+   "encoding": "euc-kr",
+   "name": "80 and FF",
+   "decode": {
+    "hex": "80ff41",
+    "text": "��A",
+    "bad": [
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      2
+     ]
+    ]
+   }
+  },
+  {
+   "encoding": "euc-kr",
+   "name": "KS X 1001",
+   "decode": {
+    "hex": "b0a1c8fea1a1",
+    "text": "가힝　",
+    "bad": []
+   }
+  },
+  {
+   "encoding": "euc-kr",
+   "name": "a long mixed text",
+   "encode": {
+    "text": "퉧tC悴걆.촨h里쾻샒Bｄv촒慫핖5跋6U椀P썘I줿늩pIE瞥\n堺꿖裨쌁A닂늳믁싽PRㅎo焉瑕슦詩⑷퓻M間눲幌V폡q퇄쭕똏띮Z瑙x橓U셜V6랊喧8iD墻th헾uk\nACE펕Xn돯驢퉮댇棧x╉4介B봡洑\n히느떕D震Tl羞댬芼SC孝4瞿m쎲dh8砦뷈适oㅅ管倫琓쮄jv誇떾\nt홈껒J깰┒릙筐Q퐷p꽷\nF믙Mgju뿴촑1D3툓M슇쮀뤡1렳\n큂놄쳳利뚺v믃뢐싉G본짟T甄wOxj켯JNvx凄췏썘뙋g嚴웈湞졠붜總킱뎰o퀀bfRI\n퉀y遵7쉋G뽥s수Uy쯓Rz믅X펟y;쟄1k異.궱늻뜟\nD묏I듸餠뻃г遇o긕謹HrDVn뻂눑雲xf큵汞Rhf\n젒첶o뜍쯩C2♩\nk뽍뛉눗6ㆅ틿W邇ゆz馮\ne퐧i뒇뙟M헟녎埠J悽;t蹊秧퉳踰봀u꺴DW굃삾串w깾絃틼\nH빤5푅福쳘캩흎읢迂쾸콢쑬솢풴C쏻裡拓슚VU씹엉弗퀼縣疏낲폛맿녘칼s1w맗촑칦愕횆L볪c㎸T끐N伎4\nK좄찲p9 韶닷쳇띥衢zけ몣뒯舊芿截츎찶쑰뙌南뉳i6엃LR벑☞퇪從飄,YZ훈繡C4蜘1l셟c볳S頰S팖h꾯\n숫澍j묍嚬색苧둅RO廂땢俠풚쿈Rd\n쬾辦\nD몗\n\n 싽殮祿趣y3퉬찛냘횺5랻랜F뚐Lx2oo;掠t秦O榴첖쮞w떗I튖휢쩳7취 삉눥녚m\n쬫튈줒 軟c\n홷A861낉혼u3c洪釗屍k錚췶蛟c훵킱\n펽씁딾깑\nl6墅F횟볁D샼H0볢먓뿴뤎臨f슑色캩窯h풎헥꽍戀끝yr\n겡G郊묩Q2r뾒NXEh풗뷓擄摹xyS좥뵠뤮c겒9新末춨O퇣隊뇂j뗤S康cU캳뉂뫛銖qPh캖띥뽰",
+    "hex": "b9797443f5fc816e2ec3d368ecc5b29198bf42a3e476ac50f0f6c09735dba23655e8ca509b8b49a2728870704945dcad0accf78550dea59af441888b887792c79af15052a4be6fe5eaf9c29ab0e3cca9eac7bf4dcae087c9fcc656c6f571b795a78d8c508de15ad2c578e2e555bcc856368df5fdbd386944eddf7468c26c756b0a414345bc69586e89b2d5f0b98688b1edd078a6e334cbbf429464dcc70ac8f7b4c08bab44f2e8546ce2ba88cfd9c55343fcf834cfba6d9bd9646838f3f694f5cec16fa4b5ceb7d7c3e8cda8566a76cea38bc60a74c8a883ee4ab1fda6c19075cecc51bda07084c20a4692db4d676a7597b4ac4f314433b88a4d9a99a8528fcf318ec00ab45186eeab96eca68cf67692c98f4b9acc47babba44254ccb4774f786ac4d64a4e7678f4a2ae499b8b8c9067e5f19f56efe6a0ccbadbf5c5b55989836fc4f6626652490ab95079f1e5379a654796e173bcf65579a94f527a92ca58bc70793ba048316becb62e82c388848da20a44b9a449b5efdcbf964cacd4e9e76f8353d0cd487244566e964b87adeaa37866b484fbf15268660aa091ab586f8d90c2ed4332a2db0a6b96cc8d47b4b036a4f5bb4557ecc4aae67af9a70a65bd90698a858ca44dc24f86c4dcfc4af4a43b74fbb7e4ebb98bebb294437583da4457826c98b3cead7783a7fae1bb420a48bafe35be4cdcd8ab78b04bc5719fcae9e6b28eb19abea8999cbf56439c57ecc1f4ac9aa85655bec3befbddd7c4fefae3e1c28646bd4490c0b3e8c4ae73317790a9ac4faf77e4c3c3844c93f063a7c75485c04ed0eb340a4ba0e8aa48703920e1d2b4e5c3c28dd9cfc37aaab191918aa8cfc1eda7efb8ae89aa4c9ccb8c91d1f5884569369e674c5293b1a2d1b85af0f4f8fd2c595ac8c6e2b94334f2bb316c99666393f953fafa53c6c96884f20abcfdf1bf6ab9a3deadbbf6eec88a41524fdfcb8b72faefbe9db29d52640aa775f7fd0a4491850a0a209af1e6f9d6dff6ac7933b984a99bb3c7c44d358e54b7a3468cd34c78326f6f3bd5d374f2da4fd7b4ab43a875778bad49ba47c54aa56937c3eb20989087bc86cb6d0aa762c6a5a24220e6e3630ac3714138363185efc8a5753363fbf3e1f2e3bb6beeb6ae72cef163c8d0b5590abc8cbeb98b57838b0a6c36dfea46c8bd93cf4498dc483093e890d197b48fbeecfa669aa0dfe4b04be9a268be92c7ed849de6c7b3a179720ab0db47cef4b9a951327297504e584568be9a9542d6cfd9b9787953a14194a08fdc6381aa39e3e6d8c7ad864fb853d3e9876a6a8be453cbac6355b05387d791bbe2c7715068af9e8dd996ec"
+   }
+  },
+  {
+   "encoding": "euc-kr",
+   "name": "a long mixed text",
+   "decode": {
+    "hex": "b9797443f5fc816e2ec3d368ecc5b29198bf42a3e476ac50f0f6c09735dba23655e8ca509b8b49a2728870704945dcad0accf78550dea59af441888b887792c79af15052a4be6fe5eaf9c29ab0e3cca9eac7bf4dcae087c9fcc656c6f571b795a78d8c508de15ad2c578e2e555bcc856368df5fdbd386944eddf7468c26c756b0a414345bc69586e89b2d5f0b98688b1edd078a6e334cbbf429464dcc70ac8f7b4c08bab44f2e8546ce2ba88cfd9c55343fcf834cfba6d9bd9646838f3f694f5cec16fa4b5ceb7d7c3e8cda8566a76cea38bc60a74c8a883ee4ab1fda6c19075cecc51bda07084c20a4692db4d676a7597b4ac4f314433b88a4d9a99a8528fcf318ec00ab45186eeab96eca68cf67692c98f4b9acc47babba44254ccb4774f786ac4d64a4e7678f4a2ae499b8b8c9067e5f19f56efe6a0ccbadbf5c5b55989836fc4f6626652490ab95079f1e5379a654796e173bcf65579a94f527a92ca58bc70793ba048316becb62e82c388848da20a44b9a449b5efdcbf964cacd4e9e76f8353d0cd487244566e964b87adeaa37866b484fbf15268660aa091ab586f8d90c2ed4332a2db0a6b96cc8d47b4b036a4f5bb4557ecc4aae67af9a70a65bd90698a858ca44dc24f86c4dcfc4af4a43b74fbb7e4ebb98bebb294437583da4457826c98b3cead7783a7fae1bb420a48bafe35be4cdcd8ab78b04bc5719fcae9e6b28eb19abea8999cbf56439c57ecc1f4ac9aa85655bec3befbddd7c4fefae3e1c28646bd4490c0b3e8c4ae73317790a9ac4faf77e4c3c3844c93f063a7c75485c04ed0eb340a4ba0e8aa48703920e1d2b4e5c3c28dd9cfc37aaab191918aa8cfc1eda7efb8ae89aa4c9ccb8c91d1f5884569369e674c5293b1a2d1b85af0f4f8fd2c595ac8c6e2b94334f2bb316c99666393f953fafa53c6c96884f20abcfdf1bf6ab9a3deadbbf6eec88a41524fdfcb8b72faefbe9db29d52640aa775f7fd0a4491850a0a209af1e6f9d6dff6ac7933b984a99bb3c7c44d358e54b7a3468cd34c78326f6f3bd5d374f2da4fd7b4ab43a875778bad49ba47c54aa56937c3eb20989087bc86cb6d0aa762c6a5a24220e6e3630ac3714138363185efc8a5753363fbf3e1f2e3bb6beeb6ae72cef163c8d0b5590abc8cbeb98b57838b0a6c36dfea46c8bd93cf4498dc483093e890d197b48fbeecfa669aa0dfe4b04be9a268be92c7ed849de6c7b3a179720ab0db47cef4b9a951327297504e584568be9a9542d6cfd9b9787953a14194a08fdc6381aa39e3e6d8c7ad864fb853d3e9876a6a8be453cbac6355b05387d791bbe2c7715068af9e8dd996ec",
+    "text": "퉧tC悴걆.촨h里쾻샒Bｄv촒慫핖5跋6U椀P썘I줿늩pIE瞥\n堺꿖裨쌁A닂늳믁싽PRㅎo焉瑕슦詩⑷퓻M間눲幌V폡q퇄쭕똏띮Z瑙x橓U셜V6랊喧8iD墻th헾uk\nACE펕Xn돯驢퉮댇棧x╉4介B봡洑\n히느떕D震Tl羞댬芼SC孝4瞿m쎲dh8砦뷈适oㅅ管倫琓쮄jv誇떾\nt홈껒J깰┒릙筐Q퐷p꽷\nF믙Mgju뿴촑1D3툓M슇쮀뤡1렳\n큂놄쳳利뚺v믃뢐싉G본짟T甄wOxj켯JNvx凄췏썘뙋g嚴웈湞졠붜總킱뎰o퀀bfRI\n퉀y遵7쉋G뽥s수Uy쯓Rz믅X펟y;쟄1k異.궱늻뜟\nD묏I듸餠뻃г遇o긕謹HrDVn뻂눑雲xf큵汞Rhf\n젒첶o뜍쯩C2♩\nk뽍뛉눗6ㆅ틿W邇ゆz馮\ne퐧i뒇뙟M헟녎埠J悽;t蹊秧퉳踰봀u꺴DW굃삾串w깾絃틼\nH빤5푅福쳘캩흎읢迂쾸콢쑬솢풴C쏻裡拓슚VU씹엉弗퀼縣疏낲폛맿녘칼s1w맗촑칦愕횆L볪c㎸T끐N伎4\nK좄찲p9 韶닷쳇띥衢zけ몣뒯舊芿截츎찶쑰뙌南뉳i6엃LR벑☞퇪從飄,YZ훈繡C4蜘1l셟c볳S頰S팖h꾯\n숫澍j묍嚬색苧둅RO廂땢俠풚쿈Rd\n쬾辦\nD몗\n\n 싽殮祿趣y3퉬찛냘횺5랻랜F뚐Lx2oo;掠t秦O榴첖쮞w떗I튖휢쩳7취 삉눥녚m\n쬫튈줒 軟c\n홷A861낉혼u3c洪釗屍k錚췶蛟c훵킱\n펽씁딾깑\nl6墅F횟볁D샼H0볢먓뿴뤎臨f슑色캩窯h풎헥꽍戀끝yr\n겡G郊묩Q2r뾒NXEh풗뷓擄摹xyS좥뵠뤮c겒9新末춨O퇣隊뇂j뗤S康cU캳뉂뫛銖qPh캖띥뽰",
+    "bad": []
+   }
+  },
+  {
+   "encoding": "euc-kr",
+   "name": "the encoder's own cases",
+   "encode": {
+    "text": "가갂힣각",
+    "hex": "b0a18141c652b0a2",
+    "unencodable": [
+     "e000"
+    ]
+   }
+  },
+  {
+   "encoding": "euc-kr",
+   "name": "characters it can't hold",
+   "encode": {
+    "text": "A😀B�CกกD",
+    "hex": "41424344",
+    "unencodable": [
+     "1f600",
+     "fffd",
+     "0e01",
+     "0e01"
+    ]
+   }
+  },
+  {
+   "encoding": "euc-kr",
+   "name": "every pair of a byte 80 to FF and a byte, each then 0A",
+   "decode": {
+    "gen": {
+     "seq": [
+      [
+       [
+        128,
+        255
+       ]
+      ],
+      [
+       [
+        0,
+        255
+       ]
+      ]
+     ],
+     "sep": "0a"
+    },
+    "bytes": 98304,
+    "sha256": "066ddaeeb420c9da7a8ad2bc1a52ddab186447868cbbd3fc97f3960bc9ea087a",
+    "units": 15976,
+    "unitsSha256": "68b9d03a63896baa364171a8371d98bd7ba2143ea527c449dfef6627e23aef46"
+   }
+  },
+  {
+   "encoding": "euc-kr",
+   "name": "every code point",
+   "encode": {
+    "gen": {
+     "codePoints": [
+      [
+       0,
+       55295
+      ],
+      [
+       57344,
+       1114111
+      ]
+     ]
+    },
+    "sha256": "9d621aff45236362a7d149e34b4a2b6c85987cbfdd459ff745481d70d1f37c76",
+    "bytes": 34224,
+    "unencodable": 1094888,
+    "unencodableSha256": "078c5ff526dd94f3496b432be61f3a9a2a48c89de429ae41dc3014a63caaf05c",
+    "oneWay": []
+   }
+  },
+  {
+   "encoding": "windows-874",
+   "name": "every byte value, in order",
+   "decode": {
+    "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff",
+    "text": "\u0000\u0001\u0002\u0003\u0004\u0005\u0006\u0007\b\t\n\u000b\f\r\u000e\u000f\u0010\u0011\u0012\u0013\u0014\u0015\u0016\u0017\u0018\u0019\u001a\u001b\u001c\u001d\u001e\u001f !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~€…‘’“”•–— กขฃคฅฆงจฉชซฌญฎฏฐฑฒณดตถทธนบปผฝพฟภมยรฤลฦวศษสหฬอฮฯะัาำิีึืฺุู����฿เแโใไๅๆ็่้๊๋์ํ๎๏๐๑๒๓๔๕๖๗๘๙๚๛����",
+    "bad": [
+     [
+      219,
+      220
+     ],
+     [
+      220,
+      221
+     ],
+     [
+      221,
+      222
+     ],
+     [
+      222,
+      223
+     ],
+     [
+      252,
+      253
+     ],
+     [
+      253,
+      254
+     ],
+     [
+      254,
+      255
+     ],
+     [
+      255,
+      256
+     ]
+    ]
+   }
+  },
+  {
+   "encoding": "windows-874",
+   "name": "every byte value it defines",
+   "encode": {
+    "text": "\u0000\u0001\u0002\u0003\u0004\u0005\u0006\u0007\b\t\n\u000b\f\r\u000e\u000f\u0010\u0011\u0012\u0013\u0014\u0015\u0016\u0017\u0018\u0019\u001a\u001b\u001c\u001d\u001e\u001f !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~€…‘’“”•–— กขฃคฅฆงจฉชซฌญฎฏฐฑฒณดตถทธนบปผฝพฟภมยรฤลฦวศษสหฬอฮฯะัาำิีึืฺุู฿เแโใไๅๆ็่้๊๋์ํ๎๏๐๑๒๓๔๕๖๗๘๙๚๛",
+    "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafb"
+   }
+  },
+  {
+   "encoding": "windows-874",
+   "name": "the bytes it leaves undefined, two at a time",
+   "decode": {
+    "hex": "41dbdb4241dcdc4241dddd4241dede4241fcfc4241fdfd4241fefe4241ffff42",
+    "text": "A��BA��BA��BA��BA��BA��BA��BA��B",
+    "bad": [
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      3
+     ],
+     [
+      5,
+      6
+     ],
+     [
+      6,
+      7
+     ],
+     [
+      9,
+      10
+     ],
+     [
+      10,
+      11
+     ],
+     [
+      13,
+      14
+     ],
+     [
+      14,
+      15
+     ],
+     [
+      17,
+      18
+     ],
+     [
+      18,
+      19
+     ],
+     [
+      21,
+      22
+     ],
+     [
+      22,
+      23
+     ],
+     [
+      25,
+      26
+     ],
+     [
+      26,
+      27
+     ],
+     [
+      29,
+      30
+     ],
+     [
+      30,
+      31
+     ]
+    ]
+   }
+  },
+  {
+   "encoding": "windows-874",
+   "name": "a long mixed text",
+   "decode": {
+    "hex": "59f6ecf6d24e4a992c78cc6bb52c680d0a38f0f36f2eb8912ee236e0ab31ee2ca8948a3736a0637663c4d78fdf736c47bacc36be65569cbc486e7556208283e96fbf98389b6d39dfeced6382e10d0a9f2032e443b9820d0a4351805ae3b454cdc66a58a46f78ac93428d6c37d08964a6bd6965f54e9d7a63bcaa2e6eee346f41bf5880efd862e0b46bf244e33b99c471789671b0cd5034eaca524b4c6e910d0a569777eeb9d6930a396f563461ea76c147aa20e667326372d02e7457b4aa70349f2cdff34a8a59c54fec4cf7533b8abe76be72ad72d452cfa9b5e135374a46316ed8d06ad6e96c0a355a6d43706973675a6baf9d42d045d8474a8154d85895a2c0ccb0cb52a2554e4a8ad5e3588ae04a2050d28b66b445eb8dbacb41808430c848a23275d268f6a442563893a878319e8334624d63b2ccbd64d2739b5348c34fc70acb0a39c8f861c48cc2e953f02ca8ea7471335a4a44d5a9f93844a3e43449c09f9a7452b2eb49eff0a662eac64a8da0a4beb146ea7675e28b346378ab7a98356161828c6cb9f4452e8a4899c866506759cfbb6b79a175b0d4d8346eb53796eb489ce12e68c46d31a2d5753266cd2c39bf4efb42f536ce813055853149396f436e67af8b8fd9f2d2cb7ae72eadad780d0a4c4d95eceb8e4abd4843466af2d35662e5e3af6d8759fa62576938fa5072b64f4e94c40d0ad620498863f843f8386333e0dff3a09ab65a9742e5fbb4c489f5ca5755534e57f7fb9a986ad4548f92590a5af54332c4358356c0c4a9a7cc6342be76e8a9ecd83bf7ede04d55d563e6916b49d447a3d53583e40a79e63b53b60d0a4d54c0950d0af86a8e87918ea5b8b88b328e93bdaf5271c7a8c041536987eb546255f3b50d0aa752bd9b7587fba630f94637ae8d6132e955e6499eca476f49718485bf9ac5630d0a3b4cea3bc53b6c2e6c75a0736bfb5031bf45e0884acbedec2e6a90750a3793778f58c6b2626b345573bac0d5740a462c8f636b72d933cb4783b6209968430d0a44e0b5588d20f947a431539aa16cf5687386746fcb315a50d149bf2e0a2c4e6b43ac920a57f78e382ef4466875542e5070e8b4e4e355afb0b0e072e35353e56d548849824bb36d3b48bcba54b459f68688caaf88ba504697fb77a16e480ab44d75786a58e2ed0d0a65714e44f39239525691c246a634e36fb1cb62a964a5c6b8acfaee662e9968a7b4e86ff0e63b0a64626561d5d0452cc5509a544d4a653063f37470b49ad29938f538326947e8c8f672b6b40a706d6f3bd3aa44a0614c0d0ae2a8e09733f9c557c95493d2970d0ad86a4961f9728eb7f7574873714fb3d0a2783943886f47ed4252b6ca90aa6775a84b384b416da24fb3ec81bdf6e9ca72ae0d0aaac288f8b0cc6483f2d75799925a667061ad0a4c595786f3324439c00a4a0af18b0a67f67879abf595b70a6449886777c39c480d0ac2614877574c963666712c56e9e4d16ae94a4678bae450306e47635832c9205048cce47668a6a350c162cd3270c48c4c0d0aabcf9a6245323934768b78423750d63154496aca9ac04aca7035b23697f92ca4a8cd4fcb5568b2496ad47861da6438d1f630d10d0a4f82e641f381e077474f78374bcc6132798761726587e06a6efa81918abe0d0a625030d6912cec687430e54d54be7342aa9b6e5a4265c24dd07764c152eeb3abb0e8652e736ec8e734d7abcc70ba448eec49c0add3c941b849449135554481c0d983538fcf372ed1807075786c46f7322ccc5952eeb474380d0aeed9b70d0a9af97437204c49ac498fcdf9c947d9f83689324339708173a28f3441845349ef4942b763c09289ce8eb88d48ce3bc364bb526c3730527471b04b45566b0af4a6f3f47751ea4b984ec5ebb0d04469a92cb89d5145670d0ad47573d5c5c7516fd8d6c946ebe62e6255926a72d23037e22c6f71d8d3ac42eda470e93267ab0d0aae7a5863eee2bf0a51930d0aaa35d869cae92eae9f0af873534cb150e93456b9d48779620a63367568713494a152ca53cfd4cd4f8a9ae2566576cd0d0abea8902c88e2c738376cf237a2bf3b538a86c99766649272466933e4bea2414643faf5bb574ce068f9",
+    "text": "Y๖์๖าNJ,xฬkต,h\r\n8๐๓o.ธ‘.โ6เซ1๎,จ”76 cvcฤื฿slGบฬ6พeVผHnuV ้oฟ8m9฿์ํcแ\r\n 2ไCน\r\nCQ€ZใดTอฦjXคoxฌ“Bl7ะdฆฝie๕Nzcผช.n๎4oAฟX€๏ุbเดk๒Dใ;ฤqx–qฐอP4๊สRKLn‘\r\nV—w๎นึ“\n9oV4a๊vมGช ๆg2crะ.tWดชp4,฿๓JYลO์L๗S;พvพrญrิRฯฉตแ57JF1nุะjึ้l\n5ZmCpisgZkฏBะEุGJTุX•ขภฬฐหRขUNJีใXเJ PาfดE๋บหA€0ศHข2uาh๖คBV8“จx14bMcฒฬฝdาsSHรOว\nห\n9ศ๘aฤย้S๐,จ๊tq3ZJDีฉ๙8Dฃไ4IภtRฒ๋I๏๐ฆb๊ฦJ คพฑF๊vuโ4cxซz5aalน๔E.HศfPgYฯปkyกuฐิุ4nต7–๋Hแ.hฤm1ขีu2fอ,9ฟN๛B๕6ฮ0U…1I9oCngฏู๒าหz็.ญญx\r\nLM•์๋JฝHCFj๒ำVbๅใฏmY๚bWi8๚PrถON”ฤ\r\nึ Ic๘C๘8c3เ฿๓ ถZ—Bๅ๛ดฤ๕สWUSNW๗๛jิT’Y\nZ๕C2ฤ5VภฤฉงฬcBพv่ฉ์ุ;๗ํเMUีcๆ‘kIิGฃี5ไ\nyๆ;Sถ\r\nMTภ•\r\n๘j‘ฅธธ2“ฝฏRqวจภASi๋TbU๓ต\r\nงRฝu๛ฆ0๙F7ฎa2้UๆIสGoIq…ฟลc\r\n;L๊;ล;l.lu sk๛P1ฟEเJหํ์.ju\n7“wXฦฒbk4Usบภีt\nF,ckrู3หGถ hC\r\nDเตX ๙Gค1Sกl๕hstoห1ZPัIฟ.\n,NkCฌ’\nW๗8.๔FhuT.Pp่ดไใUฏฐฐเrใSSๅmTIKณm;HผบTดY๖สฏบPF—๛wกnH\nดMuxjXโํ\r\neqND๓’9RV‘ยFฆ4ใoฑหbฉdฅฦธฌ๚๎f.hงด่o๐ๆ;\ndbeaีะE,ลPTMJe0c๓tpดา8๕82iG่ศ๖rถด\npmo;ำชD aL\r\nโจเ—3๙ลWษT“า—\r\nุjIa๙rท๗WHsqOณะขx9CoGํBRถสชguจK8KAmขOณ์ฝ๖้สrฎ\r\nชย๘ฐฬd๒ืW’Zfpaญ\nLYW๓2D9ภ\nJ\n๑\ng๖xyซ๕•ท\ndIgwรH\r\nยaHwWL–6fq,V้ไัj้JFxบไP0nGcX2ษ PHฬไvhฆฃPมbอ2pฤL\r\nซฯbE294vxB7Pึ1TIjสภJสp5ฒ6—๙,คจอOหUhฒIjิxaฺd8ั๖0ั\r\nOๆA๓เwGOx7Kฬa2yareเjn๚‘พ\r\nbP0ึ‘,์ht0ๅMTพsBชnZBeยMะwdมR๎ณซฐ่e.snศ็4ืซฬpบD์IภญำษAธID‘5UDภูSฯ7.ั€puxlF๗2,ฬYR๎ดt8\r\n๎ูท\r\n๙t7 LIฌIอ๙ษGู๘62C9psข4ASI๏IBทcภ’ฮธHฮ;รdปRl70RtqฐKEVk\n๔ฆ๓๔wQ๊KNล๋ฐะDiฉ,ธQEg\r\nิusีลวQoุึษF๋ๆ.bU’jrา07โ,oqุำฌBํคp้2gซ\r\nฎzXc๎โฟ\nQ“\r\nช5ุiส้.ฎ\n๘sSLฑP้4Vนิyb\nc6uhq4”กRสSฯิอOโVevอ\r\nพจ,โว87l๒7ขฟ;Sษ—fd’rFi3ไพขAFC๚๕ปWLเh๙",
+    "bad": []
+   }
+  },
+  {
+   "encoding": "windows-874",
+   "name": "a long mixed text",
+   "encode": {
+    "text": "Y๖์๖าNJ,xฬkต,h\r\n8๐๓o.ธ‘.โ6เซ1๎,จ”76 cvcฤื฿slGบฬ6พeVผHnuV ้oฟ8m9฿์ํcแ\r\n 2ไCน\r\nCQ€ZใดTอฦjXคoxฌ“Bl7ะdฆฝie๕Nzcผช.n๎4oAฟX€๏ุbเดk๒Dใ;ฤqx–qฐอP4๊สRKLn‘\r\nV—w๎นึ“\n9oV4a๊vมGช ๆg2crะ.tWดชp4,฿๓JYลO์L๗S;พvพrญrิRฯฉตแ57JF1nุะjึ้l\n5ZmCpisgZkฏBะEุGJTุX•ขภฬฐหRขUNJีใXเJ PาfดE๋บหA€0ศHข2uาh๖คBV8“จx14bMcฒฬฝdาsSHรOว\nห\n9ศ๘aฤย้S๐,จ๊tq3ZJDีฉ๙8Dฃไ4IภtRฒ๋I๏๐ฆb๊ฦJ คพฑF๊vuโ4cxซz5aalน๔E.HศfPgYฯปkyกuฐิุ4nต7–๋Hแ.hฤm1ขีu2fอ,9ฟN๛B๕6ฮ0U…1I9oCngฏู๒าหz็.ญญx\r\nLM•์๋JฝHCFj๒ำVbๅใฏmY๚bWi8๚PrถON”ฤ\r\nึ Ic๘C๘8c3เ฿๓ ถZ—Bๅ๛ดฤ๕สWUSNW๗๛jิT’Y\nZ๕C2ฤ5VภฤฉงฬcBพv่ฉ์ุ;๗ํเMUีcๆ‘kIิGฃี5ไ\nyๆ;Sถ\r\nMTภ•\r\n๘j‘ฅธธ2“ฝฏRqวจภASi๋TbU๓ต\r\nงRฝu๛ฆ0๙F7ฎa2้UๆIสGoIq…ฟลc\r\n;L๊;ล;l.lu sk๛P1ฟEเJหํ์.ju\n7“wXฦฒbk4Usบภีt\nF,ckrู3หGถ hC\r\nDเตX ๙Gค1Sกl๕hstoห1ZPัIฟ.\n,NkCฌ’\nW๗8.๔FhuT.Pp่ดไใUฏฐฐเrใSSๅmTIKณm;HผบTดY๖สฏบPF—๛wกnH\nดMuxjXโํ\r\neqND๓’9RV‘ยFฆ4ใoฑหbฉdฅฦธฌ๚๎f.hงด่o๐ๆ;\ndbeaีะE,ลPTMJe0c๓tpดา8๕82iG่ศ๖rถด\npmo;ำชD aL\r\nโจเ—3๙ลWษT“า—\r\nุjIa๙rท๗WHsqOณะขx9CoGํBRถสชguจK8KAmขOณ์ฝ๖้สrฎ\r\nชย๘ฐฬd๒ืW’Zfpaญ\nLYW๓2D9ภ\nJ\n๑\ng๖xyซ๕•ท\ndIgwรH\r\nยaHwWL–6fq,V้ไัj้JFxบไP0nGcX2ษ PHฬไvhฆฃPมbอ2pฤL\r\nซฯbE294vxB7Pึ1TIjสภJสp5ฒ6—๙,คจอOหUhฒIjิxaฺd8ั๖0ั\r\nOๆA๓เwGOx7Kฬa2yareเjn๚‘พ\r\nbP0ึ‘,์ht0ๅMTพsBชnZBeยMะwdมR๎ณซฐ่e.snศ็4ืซฬpบD์IภญำษAธID‘5UDภูSฯ7.ั€puxlF๗2,ฬYR๎ดt8\r\n๎ูท\r\n๙t7 LIฌIอ๙ษGู๘62C9psข4ASI๏IBทcภ’ฮธHฮ;รdปRl70RtqฐKEVk\n๔ฆ๓๔wQ๊KNล๋ฐะDiฉ,ธQEg\r\nิusีลวQoุึษF๋ๆ.bU’jrา07โ,oqุำฌBํคp้2gซ\r\nฎzXc๎โฟ\nQ“\r\nช5ุiส้.ฎ\n๘sSLฑP้4Vนิyb\nc6uhq4”กRสSฯิอOโVevอ\r\nพจ,โว87l๒7ขฟ;Sษ—fd’rFi3ไพขAFC๚๕ปWLเh๙",
+    "hex": "59f6ecf6d24e4a992c78cc6bb52c680d0a38f0f36f2eb8912ee236e0ab31ee2ca8948a3736a0637663c4d78fdf736c47bacc36be65569cbc486e7556208283e96fbf98389b6d39dfeced6382e10d0a9f2032e443b9820d0a4351805ae3b454cdc66a58a46f78ac93428d6c37d08964a6bd6965f54e9d7a63bcaa2e6eee346f41bf5880efd862e0b46bf244e33b99c471789671b0cd5034eaca524b4c6e910d0a569777eeb9d6930a396f563461ea76c147aa20e667326372d02e7457b4aa70349f2cdff34a8a59c54fec4cf7533b8abe76be72ad72d452cfa9b5e135374a46316ed8d06ad6e96c0a355a6d43706973675a6baf9d42d045d8474a8154d85895a2c0ccb0cb52a2554e4a8ad5e3588ae04a2050d28b66b445eb8dbacb41808430c848a23275d268f6a442563893a878319e8334624d63b2ccbd64d2739b5348c34fc70acb0a39c8f861c48cc2e953f02ca8ea7471335a4a44d5a9f93844a3e43449c09f9a7452b2eb49eff0a662eac64a8da0a4beb146ea7675e28b346378ab7a98356161828c6cb9f4452e8a4899c866506759cfbb6b79a175b0d4d8346eb53796eb489ce12e68c46d31a2d5753266cd2c39bf4efb42f536ce813055853149396f436e67af8b8fd9f2d2cb7ae72eadad780d0a4c4d95eceb8e4abd4843466af2d35662e5e3af6d8759fa62576938fa5072b64f4e94c40d0ad620498863f843f8386333e0dff3a09ab65a9742e5fbb4c489f5ca5755534e57f7fb9a986ad4548f92590a5af54332c4358356c0c4a9a7cc6342be76e8a9ecd83bf7ede04d55d563e6916b49d447a3d53583e40a79e63b53b60d0a4d54c0950d0af86a8e87918ea5b8b88b328e93bdaf5271c7a8c041536987eb546255f3b50d0aa752bd9b7587fba630f94637ae8d6132e955e6499eca476f49718485bf9ac5630d0a3b4cea3bc53b6c2e6c75a0736bfb5031bf45e0884acbedec2e6a90750a3793778f58c6b2626b345573bac0d5740a462c8f636b72d933cb4783b6209968430d0a44e0b5588d20f947a431539aa16cf5687386746fcb315a50d149bf2e0a2c4e6b43ac920a57f78e382ef4466875542e5070e8b4e4e355afb0b0e072e35353e56d548849824bb36d3b48bcba54b459f68688caaf88ba504697fb77a16e480ab44d75786a58e2ed0d0a65714e44f39239525691c246a634e36fb1cb62a964a5c6b8acfaee662e9968a7b4e86ff0e63b0a64626561d5d0452cc5509a544d4a653063f37470b49ad29938f538326947e8c8f672b6b40a706d6f3bd3aa44a0614c0d0ae2a8e09733f9c557c95493d2970d0ad86a4961f9728eb7f7574873714fb3d0a2783943886f47ed4252b6ca90aa6775a84b384b416da24fb3ec81bdf6e9ca72ae0d0aaac288f8b0cc6483f2d75799925a667061ad0a4c595786f3324439c00a4a0af18b0a67f67879abf595b70a6449886777c39c480d0ac2614877574c963666712c56e9e4d16ae94a4678bae450306e47635832c9205048cce47668a6a350c162cd3270c48c4c0d0aabcf9a6245323934768b78423750d63154496aca9ac04aca7035b23697f92ca4a8cd4fcb5568b2496ad47861da6438d1f630d10d0a4f82e641f381e077474f78374bcc6132798761726587e06a6efa81918abe0d0a625030d6912cec687430e54d54be7342aa9b6e5a4265c24dd07764c152eeb3abb0e8652e736ec8e734d7abcc70ba448eec49c0add3c941b849449135554481c0d983538fcf372ed1807075786c46f7322ccc5952eeb474380d0aeed9b70d0a9af97437204c49ac498fcdf9c947d9f83689324339708173a28f3441845349ef4942b763c09289ce8eb88d48ce3bc364bb526c3730527471b04b45566b0af4a6f3f47751ea4b984ec5ebb0d04469a92cb89d5145670d0ad47573d5c5c7516fd8d6c946ebe62e6255926a72d23037e22c6f71d8d3ac42eda470e93267ab0d0aae7a5863eee2bf0a51930d0aaa35d869cae92eae9f0af873534cb150e93456b9d48779620a63367568713494a152ca53cfd4cd4f8a9ae2566576cd0d0abea8902c88e2c738376cf237a2bf3b538a86c99766649272466933e4bea2414643faf5bb574ce068f9"
+   }
+  },
+  {
+   "encoding": "windows-874",
    "name": "characters it can't hold",
    "encode": {
     "text": "A中B😀C�DאE",

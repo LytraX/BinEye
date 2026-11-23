@@ -57,6 +57,7 @@ import {
 import { formatSize } from '@/bitsmixer/utils/format';
 import { BmNodeFrame, type BmNodeProps } from './bm-node-frame';
 import { categoryColor, headerTextColor, nodeTitle } from './node-look';
+import { useEncodingReady } from '@/bitsmixer/features/encoding-picker/use-encoding-ready';
 import { MonitorIcon } from './monitor-icon';
 import { QUERY_OP, useRecordFacts } from './record-facts';
 import { addFromRecord, RecordChip, RecordInView } from './record-in-view';
@@ -131,6 +132,8 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
   );
   const canvas = useNodeCanvasEngine();
   const enc: TextEncoding = encodingOrDefault(sourceIsText ? 'utf-8' : node.encoding);
+  // A CJK encoding's codec is a chunk of its own: nothing is laid out until it's here
+  const encReady = useEncodingReady(enc);
 
   const viewHeight = node.height - BAR_HEIGHT;
   const [anchor, setAnchor] = useState<Anchor>({ block: 0, row: 0 });
@@ -207,7 +210,7 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
   const layoutOf = useCallback(
     (block: number): BlockLayout | null => {
       const bytes = windows.shownWindow(block);
-      if (!bytes) return null;
+      if (!bytes || !encReady) return null;
       const prevWin = block > 0 ? windows.shownWindow(block - 1) : null;
       const nextWin = (block + 1) * BLOCK < extent ? windows.shownWindow(block + 1) : null;
       const ended = size !== null || bytes.byteLength < BLOCK;
@@ -218,8 +221,9 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
         enc,
         block,
         bytes,
-        prevTail:
-          block === 0 ? null : prevWin ? prevWin.subarray(prevWin.byteLength - 3) : undefined,
+        // The whole previous window: the UTF encodings read its last bytes, the CJK ones the
+        // context their decoder starts from (text-layout.ts)
+        prevTail: block === 0 ? null : (prevWin ?? undefined),
         nextHead: nextWin ? nextWin.subarray(0, 3) : ended ? null : undefined,
         cols,
       });
@@ -233,7 +237,7 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
     },
     // windows.version: a window came; the function stands for the layouts
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [windows, windows.version, extent, size, enc, cols]
+    [windows, windows.version, extent, size, enc, encReady, cols]
   );
 
   // A jump lands once its block is laid out: an offset's row, or a line's
@@ -333,6 +337,7 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
     const w = await client.request(shownSource ?? source, undefined, from, to - from, {
       priority: 10,
     }).result;
+    if (!enc.ready) return;
     await navigator.clipboard.writeText(replacedText(enc.decode(w.bytes)));
     setCopied(true);
     setTimeout(() => setCopied(false), 1200);

@@ -6,6 +6,13 @@
  *   the block it starts in (`carryBytes`): the block reads the few bytes it needs of the next one,
  *   and the next block starts after them. So a UTF-8 sequence or a UTF-16 surrogate pair split by
  *   the windows decodes whole, once.
+ * - **The CJK encodings** (task 135) can't tell where a character starts from a few bytes (a trail
+ *   byte is also a lead; ISO-2022-JP has a state): a block decodes after its context, the previous
+ *   block's bytes from where a decoder starts afresh (after its last byte below 0x30; ISO-2022-JP:
+ *   its last escape sequence), and keeps what starts in it. A character's bytes come from the
+ *   decoder (1, 2 or 4; an escape sequence's bytes go with the character after it). A previous
+ *   block with no such byte is read from its start, and an ISO-2022-JP block whose previous one has
+ *   no escape is read from ASCII: the one case a CJK block can read differently from the whole.
  * - **Rows:** a newline (LF; a CR before it is drawn as nothing) ends a row; a row longer than the
  *   view's columns wraps; and a block's end ends its last row, which goes on in the next block's
  *   first row (a long line is cut at each block's edge: its next row starts there). Wrapping keeps
@@ -19,7 +26,7 @@
  *
  * Pure: the view draws what this returns, and Jest tests it.
  */
-import { carryBytes, type TextEncoding } from '@shared/bitsmixer/encodings/encodings';
+import { carryBytes, type Decoded, type TextEncoding } from '@shared/bitsmixer/encodings/encodings';
 
 export const BLOCK = 64 * 1024;
 export const TAB = 4;
@@ -123,7 +130,10 @@ export interface BlockInput {
   block: number;
   /** The block's window */
   bytes: Uint8Array;
-  /** The previous block's last bytes (up to 3); null for block 0, undefined when not here yet */
+  /**
+   * The previous block's bytes (the UTF encodings read its last 3; the CJK ones its context); null
+   * for block 0, undefined when not here yet
+   */
   prevTail: Uint8Array | null | undefined;
   /** The next block's first bytes (up to 3); null after the value's last block, undefined when not here yet */
   nextHead: Uint8Array | null | undefined;
@@ -143,29 +153,53 @@ export function layoutBlock({
   const head = bytes.subarray(0, 3);
   let skip = 0;
   let lineStart = block === 0;
-  if (prevTail) {
-    skip = carryBytes(enc, prevTail, head);
-    lineStart = skip === 0 && isNewlineAt(enc, prevTail, prevTail.length);
-  } else if (prevTail === undefined && block > 0 && enc.kind === 'utf-8') {
-    // Not here yet: continuation bytes at the start most likely end the last block's character
-    while (skip < 3 && skip < bytes.length && (bytes[skip] & 0xc0) === 0x80) skip++;
+  // `data` is decoded at `at`; its characters cover [at, at + dataEnd)
+  let data: Uint8Array;
+  let at: number;
+  let decoded: Decoded;
+  let dataEnd: number;
+  if (enc.decodeRange && enc.contextStart) {
+    // A CJK encoding: the block after its context, with the next block's first bytes
+    const ctx = prevTail ? prevTail.subarray(enc.contextStart(prevTail)) : new Uint8Array(0);
+    const next = nextHead ?? new Uint8Array(0);
+    const joined = new Uint8Array(ctx.length + bytes.length + next.length);
+    joined.set(ctx);
+    joined.set(bytes, ctx.length);
+    joined.set(next, ctx.length + bytes.length);
+    const r = enc.decodeRange(joined, ctx.length, ctx.length + bytes.length);
+    skip = r.skip;
+    if (prevTail) lineStart = skip === 0 && isNewlineAt(enc, prevTail, prevTail.length);
+    data = joined.subarray(ctx.length);
+    at = base;
+    decoded = r.decoded;
+    dataEnd = Math.max(r.end, skip);
+  } else {
+    if (prevTail) {
+      skip = carryBytes(enc, prevTail, head);
+      lineStart = skip === 0 && isNewlineAt(enc, prevTail, prevTail.length);
+    } else if (prevTail === undefined && block > 0 && enc.kind === 'utf-8') {
+      // Not here yet: continuation bytes at the start most likely end the last block's character
+      while (skip < 3 && skip < bytes.length && (bytes[skip] & 0xc0) === 0x80) skip++;
+    }
+    const extra = nextHead
+      ? carryBytes(enc, bytes.subarray(Math.max(0, bytes.length - 3)), nextHead)
+      : 0;
+    data = bytes.subarray(skip);
+    if (extra && nextHead) {
+      const joined = new Uint8Array(data.length + extra);
+      joined.set(data);
+      joined.set(nextHead.subarray(0, extra), data.length);
+      data = joined;
+    }
+    at = base + skip;
+    decoded = enc.decode(data);
+    dataEnd = data.length;
   }
-  const extra = nextHead
-    ? carryBytes(enc, bytes.subarray(Math.max(0, bytes.length - 3)), nextHead)
-    : 0;
-  let data = bytes.subarray(skip);
-  if (extra && nextHead) {
-    const joined = new Uint8Array(data.length + extra);
-    joined.set(data);
-    joined.set(nextHead.subarray(0, extra), data.length);
-    data = joined;
-  }
-  const at = base + skip;
-  const decoded = enc.decode(data);
+  const first = base + skip;
 
   const rows: TextRow[] = [];
   let newlines = 0;
-  let row: TextRow = { start: at, end: at, cells: [], lineStart, newlinesBefore: 0 };
+  let row: TextRow = { start: first, end: first, cells: [], lineStart, newlinesBefore: 0 };
   let col = 0;
   const endRow = (end: number, nextLineStart: boolean) => {
     row.end = end;
@@ -192,10 +226,18 @@ export function layoutBlock({
     for (let k = 0; k < chars.length; k++) {
       const ch = chars[k];
       const cp = ch.codePointAt(0) ?? 0;
-      const n = bytesOf(enc, cp);
-      const start = at + off;
-      off += n;
-      const end = at + off;
+      let start: number;
+      let end: number;
+      if (s.starts && s.ends) {
+        // The decoder's own bytes for it (a CJK encoding)
+        start = at + s.starts[k];
+        end = at + s.ends[k];
+      } else {
+        const n = bytesOf(enc, cp);
+        start = at + off;
+        off += n;
+        end = at + off;
+      }
       if (cp === 0x0a) {
         newlines++;
         endRow(end, true);
@@ -227,7 +269,7 @@ export function layoutBlock({
       put({ text: ch, width: isWide(cp) ? 2 : 1, start, end });
     }
   }
-  const end = at + data.length;
+  const end = at + dataEnd;
   // The block's last row: it goes on in the next block, or it's the value's last line (an empty
   // one after a final newline included)
   const lastLine = nextHead === null && row.lineStart;
@@ -238,7 +280,7 @@ export function layoutBlock({
   return {
     block,
     rows,
-    start: at,
+    start: first,
     end,
     newlines,
     provisional: prevTail === undefined || nextHead === undefined,

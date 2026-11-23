@@ -10,7 +10,13 @@
  *   so a view marks them. `units` are WHATWG's error units, one U+FFFD each in the engine's output.
  * - **Encode** gives the bytes, or the characters the encoding can't hold.
  * - **Window edges** (the text monitor): `carryBytes` says how many bytes at a window's start
- *   belong to the character the window before it started, so each window decodes on its own.
+ *   belong to the character the window before it started, so each window decodes on its own. The
+ *   CJK encodings can't tell that from a few bytes (a trail byte is also a lead, and ISO-2022-JP
+ *   has a state): their window decodes after a context (`contextStart`), `decodeRange`.
+ * - **The CJK encodings** (task 135) are a chunk of their own (cjk.ts and its tables): their rows
+ *   are in the table, but decoding or encoding with one needs `loadEncoding` first (the page's
+ *   first load doesn't carry their tables). Before that, `ready` is false and decode and encode
+ *   throw.
  *
  * Plain TypeScript: no app imports, so the app, the hosts and the tests share it.
  */
@@ -20,10 +26,43 @@ import { ENCODING_TABLE } from './tables.gen';
 export type EncodingId = 'utf-8' | 'utf-16le' | 'utf-16be' | 'iso-8859-1' | (string & {});
 export type EncodingGroup = EncodingTableRow['group'];
 export type EncodingKind = EncodingTableRow['kind'];
+export type CjkKind =
+  | 'shift_jis'
+  | 'euc-jp'
+  | 'iso-2022-jp'
+  | 'gbk'
+  | 'gb18030'
+  | 'big5'
+  | 'euc-kr';
+
+const CJK_KINDS: ReadonlySet<string> = new Set<CjkKind>([
+  'shift_jis',
+  'euc-jp',
+  'iso-2022-jp',
+  'gbk',
+  'gb18030',
+  'big5',
+  'euc-kr',
+]);
+
+export function isCjkKind(kind: string): kind is CjkKind {
+  return CJK_KINDS.has(kind);
+}
 
 /** A stretch of decoded bytes: text, or bytes that aren't valid in the encoding */
 export type DecodedSegment =
-  | { kind: 'text'; text: string; start: number; end: number }
+  | {
+      kind: 'text';
+      text: string;
+      start: number;
+      end: number;
+      /**
+       * Each code point's bytes, where its width isn't the UTF one (the CJK encodings): [starts[i],
+       * ends[i]) for the text's i-th code point
+       */
+      starts?: number[];
+      ends?: number[];
+    }
   | { kind: 'bad'; bytes: Uint8Array; start: number; end: number };
 
 export interface Decoded {
@@ -51,8 +90,23 @@ export interface TextEncoding {
   kind: EncodingKind;
   /** The byte a newline is in this encoding starts with, and its width (UTF-16: 2, UTF-32: 4) */
   unit: 1 | 2 | 4;
+  /** Its WHATWG labels (the picker's search) */
+  labels: readonly string[];
+  /** Its codec is here: false for a CJK encoding until `loadEncoding` (decode and encode throw) */
+  readonly ready: boolean;
   decode(bytes: Uint8Array): Decoded;
   encode(text: string): Encoded;
+  /**
+   * The CJK encodings: where in the bytes before a window a decoder starts afresh (after the last
+   * byte below 0x30, which no CJK decoder takes as part of a character; ISO-2022-JP: its last
+   * escape sequence), and the window decoded after them (`decodeCjkRange`, cjk.ts)
+   */
+  contextStart?(prev: Uint8Array): number;
+  decodeRange?(
+    bytes: Uint8Array,
+    from: number,
+    to: number
+  ): { decoded: Decoded; skip: number; end: number };
 }
 
 /** Builds the segments as a decoder finds text and bad bytes */
@@ -298,7 +352,8 @@ export function singleByte(
   name: string,
   short: string,
   upper: readonly number[] | null,
-  group: EncodingGroup = 'iso-8859'
+  group: EncodingGroup = 'iso-8859',
+  labels: readonly string[] = []
 ): TextEncoding {
   // The first byte wins where two bytes map to one code point (WHATWG's index pointer)
   const back = new Map<number, number>();
@@ -315,6 +370,8 @@ export function singleByte(
     group,
     kind: 'single',
     unit: 1,
+    labels,
+    ready: true,
     decode(bytes) {
       const w = new SegmentWriter(bytes);
       let runStart = 0;
@@ -360,10 +417,83 @@ export function singleByte(
   };
 }
 
+// ---- the CJK encodings: a chunk of their own ----------------------------------------------------
+
+type CjkModule = typeof import('./cjk');
+let cjkModule: CjkModule | null = null;
+let cjkLoading: Promise<CjkModule> | null = null;
+
+function loadCjk(): Promise<CjkModule> {
+  cjkLoading ??= import('./cjk').then(m => (cjkModule = m));
+  return cjkLoading;
+}
+
+/** Where a decoder starts afresh in the bytes before a window (TextEncoding.contextStart) */
+function cjkContextStart(kind: CjkKind, prev: Uint8Array): number {
+  if (kind === 'iso-2022-jp') {
+    // Its last escape sequence sets the state the window starts in
+    for (let i = prev.length - 3; i >= 0; i--) {
+      if (prev[i] !== 0x1b) continue;
+      const a = prev[i + 1];
+      const b = prev[i + 2];
+      if (
+        (a === 0x28 && (b === 0x42 || b === 0x4a || b === 0x49)) ||
+        (a === 0x24 && (b === 0x40 || b === 0x42))
+      )
+        return i;
+    }
+    return 0;
+  }
+  // A byte below 0x30 is never part of a character: after it, the decoder is as at the start
+  for (let i = prev.length - 1; i >= 0; i--) if (prev[i] < 0x30) return i + 1;
+  return 0;
+}
+
+function cjkEncoding(row: EncodingTableRow, kind: CjkKind): TextEncoding {
+  const need = (): CjkModule => {
+    if (!cjkModule) throw new Error(`${row.name}: its tables aren't loaded (loadEncoding first)`);
+    return cjkModule;
+  };
+  return {
+    id: row.id,
+    name: row.name,
+    short: row.short,
+    group: row.group,
+    kind,
+    unit: 1,
+    labels: row.labels ?? [],
+    get ready() {
+      return cjkModule !== null;
+    },
+    decode: bytes => need().decodeCjk(kind, bytes),
+    encode: text => need().encodeCjk(kind, text),
+    contextStart: prev => cjkContextStart(kind, prev),
+    decodeRange: (bytes, from, to) => need().decodeCjkRange(kind, bytes, from, to),
+  };
+}
+
+/**
+ * An encoding with its codec here: a CJK encoding's chunk is loaded first (once). Null for an id
+ * this build doesn't have
+ */
+export async function loadEncoding(id: string | null | undefined): Promise<TextEncoding | null> {
+  const e = encodingOf(id);
+  if (e && !e.ready) await loadCjk();
+  return e;
+}
+
 // ---- the table ----------------------------------------------------------------------------------
 
 function fromRow(row: EncodingTableRow): TextEncoding {
-  const base = { id: row.id, name: row.name, short: row.short, group: row.group };
+  const base = {
+    id: row.id,
+    name: row.name,
+    short: row.short,
+    group: row.group,
+    labels: row.labels ?? [],
+    ready: true,
+  };
+  if (isCjkKind(row.kind)) return cjkEncoding(row, row.kind);
   switch (row.kind) {
     case 'utf-8':
       return {
@@ -404,8 +534,17 @@ function fromRow(row: EncodingTableRow): TextEncoding {
       const upper = row.upper ? upperOf(row.upper) : null;
       // Latin-1's table is the identity: it keeps the fast path of `null`
       const identity = upper?.every((cp, i) => cp === 0x80 + i) ?? true;
-      return singleByte(row.id, row.name, row.short, identity ? null : upper, row.group);
+      return singleByte(
+        row.id,
+        row.name,
+        row.short,
+        identity ? null : upper,
+        row.group,
+        row.labels ?? []
+      );
     }
+    default:
+      throw new Error(`${row.id}: a kind this page has no codec for`);
   }
 }
 
@@ -456,6 +595,7 @@ export function replacedText(d: Decoded): string {
  *   bytes that continue it in bounds (WHATWG's decoder; a byte out of bounds ends it, and stays).
  * - UTF-16: a high surrogate as the last unit takes a low surrogate as the first.
  * - UTF-32 and single-byte: nothing crosses.
+ * - The CJK encodings: not from these bytes (`contextStart` and `decodeRange` instead): 0.
  */
 export function carryBytes(enc: TextEncoding, tail: Uint8Array, head: Uint8Array): number {
   if (enc.kind === 'utf-8') {

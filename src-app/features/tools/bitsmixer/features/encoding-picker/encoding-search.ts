@@ -27,8 +27,9 @@ export interface EncodingRow {
 const fold = (s: string) => s.toLowerCase().replace(/[\s_-]+/g, '');
 
 /**
- * The rows that match `query` (every word in the name, the chip's name, the id or the group's
- * name, spaces and dashes ignored), in the table's order, which keeps each group together
+ * The rows that match `query` (every word in the name, the chip's name, the id, the group's name
+ * or a WHATWG label: `sjis`, `cp949`'s `windows-949`; spaces and dashes ignored), in the table's
+ * order, which keeps each group together
  */
 export function matchingRows(
   query: string,
@@ -37,7 +38,7 @@ export function matchingRows(
   const words = query.split(/\s+/).map(fold).filter(Boolean);
   return ENCODINGS.filter(e => {
     if (!words.length) return true;
-    const hay = fold(`${e.name} ${e.short} ${e.id} ${groupName(e.group)}`);
+    const hay = fold(`${e.name} ${e.short} ${e.id} ${groupName(e.group)} ${e.labels.join(' ')}`);
     return words.every(w => hay.includes(w));
   }).map(encoding => ({ group: encoding.group, encoding }));
 }

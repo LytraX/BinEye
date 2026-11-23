@@ -7,8 +7,9 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { buildEncodings, tablesCpp } from './gen-tables';
+import { buildCjk, buildEncodings, cjkCpp, tablesCpp, unpackIndex } from './gen-tables';
 import { ENCODING_TABLE } from './tables.gen';
+import { CJK_INDEXES } from './cjk-tables.gen';
 import { encodingOf } from './encodings';
 
 const REPO = path.resolve(__dirname, '../../../..');
@@ -24,6 +25,7 @@ describe('the generated encoding tables', () => {
       expect(row.short).toBe(e.short);
       expect(row.group).toBe(e.group);
       expect(row.kind).toBe(e.kind);
+      expect(row.labels ?? []).toEqual(e.labels);
       expect(row.upper).toBe(
         e.upper ? e.upper.map(c => c.toString(16).padStart(4, '0')).join('') : null
       );
@@ -35,7 +37,20 @@ describe('the generated encoding tables', () => {
     expect(fs.readFileSync(file, 'utf8')).toBe(tablesCpp(built));
   });
 
-  it('has the forty encodings of bitsmixer-nodes.md 1.1, less the CJK ones', () => {
+  it('cjk_tables.inc and cjk-tables.gen.ts are what the WHATWG indexes give (task 135)', () => {
+    const cjk = buildCjk(REPO);
+    const file = path.join(REPO, 'src-shared/cpp/engine/text/cjk_tables.inc');
+    expect(fs.readFileSync(file, 'utf8')).toBe(cjkCpp(cjk));
+    for (const ix of cjk.indexes) {
+      const page = CJK_INDEXES[ix.name];
+      expect(page.pointers).toBe(ix.pointers);
+      expect(page.data).toBe(Buffer.from(ix.data).toString('base64'));
+      // The compact form holds every entry: as many code points as the file lists
+      expect(unpackIndex(ix.pointers, ix.data).filter(c => c >= 0).length).toBe(ix.entries);
+    }
+  });
+
+  it('has the forty encodings of bitsmixer-nodes.md 1.1, then the CJK ones and windows-874', () => {
     expect(built.map(e => e.id)).toEqual([
       'utf-8',
       'utf-16le',
@@ -56,6 +71,14 @@ describe('the generated encoding tables', () => {
       'ibm869',
       'koi8-r',
       'koi8-u',
+      'shift_jis',
+      'euc-jp',
+      'iso-2022-jp',
+      'gbk',
+      'gb18030',
+      'big5',
+      'euc-kr',
+      'windows-874',
     ]);
   });
 

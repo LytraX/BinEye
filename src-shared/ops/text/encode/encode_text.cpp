@@ -11,11 +11,16 @@
 //   &#N; with N in decimal, WHATWG's "html" error mode (what browsers write in a form), which
 //   holds every code point and every HTML and XML reader reads back.
 // - bom: the UTF encodings' U+FEFF first; the others have none.
+// - The CJK encoders are WHATWG's (task 135), through text::Encoder: ISO-2022-JP writes its escape
+//   sequences as it switches, and ESC ( B at the end when it isn't in ASCII. Its 0E, 0F and 1B are
+//   errors (the standard's guard against escape injection): escape writes &#65533; for them, as
+//   WHATWG's encoder reports U+FFFD; error names the character.
 #include "bm_ops_gen.h"
 #include "core/op.h"
 #include "text/codec.h"
 
 #include <cstdio>
+#include <optional>
 #include <string>
 
 namespace {
@@ -28,6 +33,7 @@ public:
     void begin(OpContext& ctx) override {
         p_ = spec::readParams(ctx.params);
         e_ = text::findEncoding(p_.encoding); // the engine checked the id
+        encoder_.emplace(*e_);
         reader_ = text::Decoder(*text::findEncoding("utf-8"));
         bomDone_ = false;
     }
@@ -45,6 +51,8 @@ public:
         bom(w);
         Sink sink{this, &w};
         reader_.end(sink);
+        uint8_t b[4];
+        w.write(b, encoder_->finish(b));
         w.flush();
     }
 
@@ -70,19 +78,19 @@ private:
 
     // `start` is the character's offset in the text
     void put(SinkWriter& w, uint32_t cp, uint64_t start) {
-        uint8_t b[4];
-        size_t n = text::encodeCodePoint(*e_, cp, b);
-        if (n) {
-            w.write(b, n);
-            return;
-        }
+        uint8_t b[8];
+        bool ok = true;
+        uint32_t reported = cp;
+        size_t n = encoder_->encode(cp, b, ok, reported);
+        w.write(b, n);
+        if (ok) return;
         switch (p_.unencodable) {
         case spec::Unencodable::replace:
             w.put('?');
             break;
         case spec::Unencodable::escape: {
             char ref[16];
-            int k = std::snprintf(ref, sizeof ref, "&#%u;", static_cast<unsigned>(cp));
+            int k = std::snprintf(ref, sizeof ref, "&#%u;", static_cast<unsigned>(reported));
             w.write(reinterpret_cast<const uint8_t*>(ref), static_cast<size_t>(k));
             break;
         }
@@ -103,6 +111,7 @@ private:
 
     spec::Params p_;
     const text::Encoding* e_ = nullptr;
+    std::optional<text::Encoder> encoder_;
     text::Decoder reader_{*text::findEncoding("utf-8")};
     bool bomDone_ = false;
 };

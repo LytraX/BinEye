@@ -17,6 +17,7 @@ import { Popper } from '@mui/base/Popper';
 import {
   encodingOf,
   encodingOrDefault,
+  loadEncoding,
   type EncodingGroup,
   type EncodingId,
 } from '@shared/bitsmixer/encodings/encodings';
@@ -72,9 +73,11 @@ function EncodingPickerComponent({
     if (refocus) triggerRef.current?.focus();
   }, []);
 
+  // A CJK encoding's codec is a chunk of its own (task 135): it's here before the choice is
+  // reported, so whatever takes it can decode at once
   const pick = (id: EncodingId) => {
-    onPick(id);
     close(true);
+    void loadEncoding(id).then(() => onPick(id));
   };
 
   // Opening: the current encoding is the active row, in view

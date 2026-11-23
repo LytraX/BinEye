@@ -44,7 +44,7 @@ import {
   type ManifestReadError,
   type SourceDoc,
 } from '@shared/format/bitsmixer';
-import { encodingOf } from '@shared/bitsmixer/encodings/encodings';
+import { encodingOf, loadEncoding } from '@shared/bitsmixer/encodings/encodings';
 import type { BmAsk, BmInit } from '@shared/bitsmixer/vscode/protocol';
 import { hostStorage } from '@utils/store/host-storage';
 import { BM_SESSION_KEY, readBmSession, type BmSessionRecord } from './session-record';
@@ -415,6 +415,17 @@ class Documents {
       return { ref, state: 'unsupported-here', value: null, size: null, detail: 'newer' };
     }
     if (ref.kind === 'data' && ref.mode === 'inline') {
+      // A text in a CJK encoding (task 135): its codec's chunk first, then this again
+      const enc = ref.form === 'text' ? encodingOf((ref as { encoding?: string }).encoding) : null;
+      if (enc && !enc.ready) {
+        void loadEncoding(enc.id).then(() => {
+          const store = useSourceStore.getState();
+          const cur = store.sources[ref.id];
+          if (cur && cur.ref === ref && cur.state === 'resolving')
+            store.put(ref.id, this.runtimeOf(ref));
+        });
+        return { ref, state: 'resolving', value: null, size: null };
+      }
       // Typed bytes go to the engine as hex, whatever the text's encoding
       const bytes = inlineBytes(ref);
       if (!bytes) {

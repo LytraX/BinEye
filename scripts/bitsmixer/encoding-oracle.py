@@ -16,13 +16,35 @@
 #   The Jest test also checks the WHATWG encodings against Node's TextDecoder.
 # - Error units come from the codecs' own errors (an error handler records each start and end):
 #   one U+FFFD per unit, as WHATWG's decoders and Python's agree (UTF-8's maximal subparts).
+# - The CJK encodings (task 135): an own Python implementation of WHATWG's decoders and encoders,
+#   written from the standard's text and its index files (whatwg_cjk.py), never from an engine's
+#   code; Python's error handlers run on it as on Python's codecs. Python's own codecs for them
+#   (shift_jis and cp932, euc_jp, iso2022_jp, gbk, gb18030, big5 and big5hkscs, euc_kr and cp949)
+#   aren't WHATWG's: each is compared over every byte pair and every code point, and the
+#   differences are counted in "python" (the standard wins).
+# - The generated sets (task 135): every byte pair, EUC-JP's triples, gb18030's four-byte range,
+#   ISO-2022-JP's escapes, and every code point encoded: their inputs are made from a small spec
+#   ("gen") by each test (the C++ runner, Jest) and here; only the SHA-256 of what this oracle
+#   gives is committed (the generated vectors rule: over about 1 MB, generated at test time).
 import codecs
+import hashlib
+import importlib.util
 import json
 import os
 import re
 import sys
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
+# No __pycache__ beside the scripts
+sys.dont_write_bytecode = True
+_spec = importlib.util.spec_from_file_location(
+    'whatwg_cjk', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'whatwg_cjk.py'))
+CJK = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(CJK)
+# Python's own codecs for the CJK encodings, compared with the standard
+CJK_PY = {'shift_jis': ['shift_jis', 'cp932'], 'euc-jp': ['euc_jp'], 'iso-2022-jp': ['iso2022_jp'],
+          'gbk': ['gbk'], 'gb18030': ['gb18030'], 'big5': ['big5', 'big5hkscs'],
+          'euc-kr': ['euc_kr', 'cp949']}
 ENC = os.path.join(REPO, 'src-shared', 'encodings')
 OUT = os.path.join(ENC, 'vectors.json')
 
@@ -38,6 +60,7 @@ PY_NAMES = {
     'macintosh': 'mac_roman', 'x-mac-greek': 'mac_greek', 'x-mac-cyrillic': 'mac_cyrillic',
     'ibm437': 'cp437', 'ibm737': 'cp737', 'ibm850': 'cp850', 'ibm852': 'cp852',
     'ibm866': 'cp866', 'ibm869': 'cp869', 'koi8-r': 'koi8_r', 'koi8-u': 'koi8_u',
+    'windows-874': 'cp874',
 }
 UTF = {'utf-8': 'utf-8', 'utf-16le': 'utf-16-le', 'utf-16be': 'utf-16-be',
        'utf-32le': 'utf-32-le', 'utf-32be': 'utf-32-be'}
@@ -102,6 +125,9 @@ class Codec:
     def __init__(self, entry):
         self.id = entry['id']
         self.utf = self.id in UTF
+        self.cjk = CJK.codec(self.id) if self.id in CJK.IDS else None
+        if self.cjk:
+            return
         if not self.utf:
             self.cps = read_table(entry)
             table = ''.join(chr(c) if c is not None else '￾' for c in self.cps)
@@ -114,7 +140,9 @@ class Codec:
 
     def decode(self, data):
         _units.clear()
-        if self.utf:
+        if self.cjk:
+            text = CJK.py_decode(self.cjk, self.id, data, 'bm-record')
+        elif self.utf:
             text = data.decode(UTF[self.id], 'bm-record')
         else:
             text, _ = codecs.charmap_decode(data, 'bm-record', self.dec_table)
@@ -123,7 +151,9 @@ class Codec:
     def encode(self, text):
         """The bytes of the characters it holds, and the code points it can't"""
         _units.clear()
-        if self.utf:
+        if self.cjk:
+            data = CJK.py_encode(self.cjk, self.id, text, 'bm-record')
+        elif self.utf:
             data = text.encode(UTF[self.id], 'bm-record')
         else:
             data, _ = codecs.charmap_encode(text, 'bm-record', self.enc_map)
@@ -262,6 +292,212 @@ def single_cases(cases, codec, rng):
                 'A中B\U0001F600C�D' + other + 'E')
 
 
+# ---- the CJK encodings (task 135) ---------------------------------------------------------------
+
+def _repertoire(codec):
+    """The code points above ASCII the encoder holds and gives back, in order (a sample source)"""
+    out = []
+    for cp in list(range(0x80, 0xD800)) + list(range(0xE000, 0x10000)) + list(range(0x20000, 0x2FFFF)):
+        data, bad = CJK.encode(codec.cjk, [cp])
+        if not bad and CJK.decode(codec.cjk, data)[0] == [cp]:
+            out.append(cp)
+    return out
+
+
+_REP = {}
+
+
+def repertoire(codec):
+    if codec.id not in _REP:
+        _REP[codec.id] = _repertoire(codec)
+    return _REP[codec.id]
+
+
+def mixed_cjk(codec, rng, n):
+    """A text of the encoding's characters, ASCII and newlines, about n characters"""
+    rep_ = repertoire(codec)
+    letters = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 .,;'
+    out = []
+    for _ in range(n):
+        r = rng.below(100)
+        if r < 3:
+            out.append('\n')
+        elif r < 60:
+            out.append(chr(rep_[rng.below(len(rep_))]))
+        else:
+            out.append(letters[rng.below(len(letters))])
+    return ''.join(out)
+
+
+# Byte strings each decoder takes in its own ways (WHATWG's edges)
+CJK_DECODE_EDGES = {
+    'shift_jis': [('a lead at the end', '41 81'), ('a lead then ASCII', '81 20 41'),
+                  ('a lead then a byte past the trails', '81 fd 41'), ('80, A0 and FD to FF', '80 a0 fd fe ff'),
+                  ('EUDC (Private Use)', 'f0 40 f9 fc'), ('NEC and IBM rows', '87 40 ed 40 fa 40 fc 4b'),
+                  ('halfwidth katakana', 'a1 b1 df'), ('5C and 7E are ASCII', '5c 7e'),
+                  ('a lead then 7F', '81 7f')],
+    'euc-jp': [('8E alone and at the end', '8e 41 8e'), ('8E then a byte past katakana', '8e e0 8e a0'),
+               ('8F at the end, and 8F A1 at the end', '8f 41 8f a1'), ('jis0212', '8f a2 af 8f b0 a1'),
+               ('jis0212, a pointer it lacks', '8f a1 a1'), ('8F then ASCII', '8f 20 41'),
+               ('8F A1 then ASCII', '8f a1 20'), ('a lead then ASCII', 'a1 20'), ('A1 FF and FF', 'a1 ff ff'),
+               ('halfwidth katakana', '8e a1 8e df'), ('jis0208', 'a4 a2 b0 a1 f4 a6')],
+    'iso-2022-jp': [('an escape at the end', '41 1b'), ('half an escape', '41 1b 24'),
+                    ('an unknown escape', '1b 28 41 42'), ('jis0208 then back', '1b 24 42 24 22 30 6c 1b 28 42 41'),
+                    ('jis0208 by @', '1b 24 40 24 22 1b 28 42'), ('Roman', '1b 28 4a 5c 7e 41 1b 28 42'),
+                    ('katakana', '1b 28 49 21 5f 60 1b 28 42'), ('two escapes in a row', '1b 28 42 1b 28 42 41'),
+                    ('0E, 0F and 1B alone', '0e 0f 41'), ('a lead at the end', '1b 24 42 24'),
+                    ('an escape after a lead', '1b 24 42 24 1b 28 42 41'),
+                    ('a newline in jis0208', '1b 24 42 24 22 0a 24 22 1b 28 42'),
+                    ('80 and FF', '80 ff 41'), ('an escape then the end, in jis0208', '1b 24 42 1b 28')],
+    'gbk': [('80 is the euro', '80'), ('a lead at the end', '41 81'), ('two of four bytes', '81 30'),
+            ('three of four bytes', '81 30 81'), ('four bytes', '81 30 81 30 a2 e3'),
+            ('four bytes cut by ASCII', '81 30 20 81 30 81 20'), ('A3 A0 and A6 D9', 'a3 a0 a6 d9'),
+            ('FF', 'ff 41'), ('a lead then 7F', '81 7f')],
+    'gb18030': [('80 is the euro', '80'), ('a lead at the end', '41 81'), ('two of four bytes at the end', '81 30'),
+                ('three of four bytes at the end', '81 30 81'), ('four bytes: U+0080 and U+00A5', '81 30 81 30 81 30 84 36'),
+                ('four bytes cut by ASCII', '81 30 20 81 30 81 20'), ('U+FFFF and U+E7C7', '84 31 a4 39 81 35 f4 37'),
+                ('past the BMP and the last', '90 30 81 30 e3 32 9a 35'), ('past the last pointer', 'e3 32 9a 36'),
+                ('between the ranges', '84 31 a5 30 8f 39 fe 39'), ('A3 A0 and the 2022 changes', 'a3 a0 a6 d9 fe 59'),
+                ('FF', 'ff 41'), ('a lead then 7F', '81 7f')],
+    'big5': [('a lead at the end', '41 81'), ('a lead then ASCII', '81 20'), ('HKSCS', '87 40 88 40'),
+             ('two code points', '88 62 88 64 88 a3 88 a5'), ('A1 40 and F9 F9', 'a1 40 f9 f9'),
+             ('a lead then 7F and A0', '81 7f a1 a0'), ('80 and FF', '80 ff 41'), ('FE FE', 'fe fe')],
+    'euc-kr': [('a lead at the end', '41 81'), ('a lead then ASCII', '81 20'), ('UHC', '81 41 c6 52 c6 a1'),
+               ('a pointer it lacks', 'c9 a1 fe fe'), ('a lead then 40', 'a1 40'), ('80 and FF', '80 ff 41'),
+               ('KS X 1001', 'b0 a1 c8 fe a1 a1')],
+}
+
+CJK_ENCODE_EDGES = {
+    'shift_jis': ('the encoder\'s own cases', '\x80¥‾−ｱﾟ①\ue000'),
+    'euc-jp': ('the encoder\'s own cases', '¥‾−ｱﾟ①\ue000'),
+    'iso-2022-jp': ('the encoder\'s state', 'A¥¥B‾ｱﾟ−あ\x0eC\x0f\x1bあ'),
+    'gbk': ('the encoder\'s own cases', '€\ue5e5\ue78d\ue7c7\x80¥'),
+    'gb18030': ('the encoder\'s own cases', '€\ue5e5\ue78d\ue864\ue7c7\x80\U00010000\U0010FFFF\uffff'),
+    'big5': ('the encoder\'s own cases', '═╞╡╪十卅\u43f0\u00ca\u00ea'),
+    'euc-kr': ('the encoder\'s own cases', '가갂힣\uac01\ue000'),
+}
+
+
+def cjk_cases(cases, codec, rng):
+    case_decode(cases, codec, 'every byte value, each then 0A', b''.join(bytes([b, 0x0A]) for b in range(256)))
+    for name, h in CJK_DECODE_EDGES[codec.id]:
+        case_decode(cases, codec, name, bytes.fromhex(h.replace(' ', '')))
+    text = mixed_cjk(codec, rng, 600)
+    case_encode(cases, codec, 'a long mixed text', text)
+    case_decode(cases, codec, 'a long mixed text', codec.encode(text)[0])
+    name, t = CJK_ENCODE_EDGES[codec.id]
+    case_encode(cases, codec, name, t)
+    case_encode(cases, codec, "characters it can't hold", 'A\U0001F600B�Cก\u0E01D')
+
+
+def _h(b):
+    return hashlib.sha256(b).hexdigest()
+
+
+def gen_bytes(spec):
+    """A generated input: prefix, then every tuple of the positions' ranges (the first position
+    slowest), each followed by sep"""
+    import itertools
+    out = bytearray(bytes.fromhex(spec.get('prefix', '')))
+    sep = bytes.fromhex(spec.get('sep', ''))
+    positions = [[b for lo, hi in pos for b in range(lo, hi + 1)] for pos in spec['seq']]
+    for t in itertools.product(*positions):
+        out += bytes(t)
+        out += sep
+    return bytes(out)
+
+
+def gen_text(spec):
+    return ''.join(chr(c) for lo, hi in spec['codePoints'] for c in range(lo, hi + 1))
+
+
+def gen_decode(cases, codec, name, spec):
+    data = gen_bytes(spec)
+    text, bad = codec.decode(data)
+    cases.append({'encoding': codec.id, 'name': name, 'decode': {
+        'gen': spec, 'bytes': len(data), 'sha256': _h(text.encode('utf-8')), 'units': len(bad),
+        'unitsSha256': _h(''.join('%d-%d,' % (s, e) for s, e in bad).encode('ascii'))}})
+
+
+def gen_encode(cases, codec, name, spec):
+    text = gen_text(spec)
+    data, bad = codec.encode(text)
+    # The code points it holds that decode to another (WHATWG's one-way mappings): each alone
+    one_way = []
+    held = set(bad)
+    for ch in text:
+        if '%04x' % ord(ch) in held:
+            continue
+        b, _ = codec.encode(ch)
+        if codec.decode(b)[0] != ch:
+            one_way.append('%04x' % ord(ch))
+    cases.append({'encoding': codec.id, 'name': name, 'encode': {
+        'gen': spec, 'sha256': _h(data), 'bytes': len(data), 'unencodable': len(bad),
+        'unencodableSha256': _h(''.join('%s,' % b for b in bad).encode('ascii')),
+        'oneWay': one_way}})
+
+
+EVERY = {'codePoints': [[0, 0xD7FF], [0xE000, 0x10FFFF]]}
+
+
+def cjk_generated(cases, codec):
+    e = codec.id
+    gen_decode(cases, codec, 'every pair of a byte 80 to FF and a byte, each then 0A',
+               {'seq': [[[0x80, 0xFF]], [[0x00, 0xFF]]], 'sep': '0a'})
+    if e == 'euc-jp':
+        gen_decode(cases, codec, 'every 8F, A1 to FE and a byte, each then 0A',
+                   {'seq': [[[0x8F, 0x8F]], [[0xA1, 0xFE]], [[0x00, 0xFF]]], 'sep': '0a'})
+    if e in ('gbk', 'gb18030'):
+        gen_decode(cases, codec, 'every four-byte sequence of the ranges',
+                   {'seq': [[[0x81, 0xFE]], [[0x30, 0x39]], [[0x81, 0xFE]], [[0x30, 0x39]]]})
+        gen_decode(cases, codec, 'four bytes cut at the third and fourth byte, each then 0A',
+                   {'seq': [[[0x81, 0x81], [0xE3, 0xE3], [0xFE, 0xFE]], [[0x30, 0x30], [0x39, 0x39]],
+                            [[0x00, 0xFF]], [[0x00, 0xFF]]], 'sep': '0a'})
+    if e == 'iso-2022-jp':
+        for mode, esc in (('ASCII', '1b2842'), ('Roman', '1b284a'), ('katakana', '1b2849'),
+                          ('jis0208', '1b2442')):
+            gen_decode(cases, codec, 'in %s: every pair of bytes, each then 0A' % mode,
+                       {'prefix': esc, 'seq': [[[0x00, 0xFF]], [[0x00, 0xFF]]], 'sep': '0a'})
+        gen_decode(cases, codec, 'every escape of two bytes, each then 41',
+                   {'seq': [[[0x1B, 0x1B]], [[0x00, 0xFF]], [[0x00, 0xFF]]], 'sep': '41'})
+    gen_encode(cases, codec, 'every code point', EVERY)
+
+
+def compare_python_cjk(codec):
+    """Python's own codecs for a CJK encoding against the standard: byte pairs decoded and code
+    points encoded differently"""
+    pairs = [bytes([a, b]) for a in range(0x80, 0x100) for b in range(0x40, 0x100)]
+    std_pairs = {}
+    for p in pairs:
+        std_pairs[p] = CJK.py_decode(codec.cjk, codec.id, p, 'replace')
+    cps = [c for c in range(0x80, 0x10000) if not 0xD800 <= c <= 0xDFFF] + list(range(0x20000, 0x2A6E0))
+    std_cps = {}
+    for c in cps:
+        data, bad = CJK.encode(codec.cjk, [c])
+        std_cps[c] = None if bad else data
+    out = []
+    for name in CJK_PY[codec.id]:
+        dpairs = 0
+        for p in pairs:
+            try:
+                got = p.decode(name, 'replace')
+            except Exception:
+                got = None
+            if got != std_pairs[p]:
+                dpairs += 1
+        dcps = 0
+        for c in cps:
+            try:
+                got = chr(c).encode(name)
+            except UnicodeEncodeError:
+                got = None
+            if got != std_cps[c]:
+                dcps += 1
+        out.append("Python's %s: %d of %d byte pairs (80-FF, 40-FF) decode differently, %d of %d code "
+                   "points encode differently" % (name, dpairs, len(pairs), dcps, len(cps)))
+    return out
+
+
 def build():
     lst = json.load(open(os.path.join(ENC, 'encodings.json'), encoding='utf-8'))['encodings']
     cases = []
@@ -269,7 +505,13 @@ def build():
     for i, entry in enumerate(lst):
         codec = Codec(entry)
         rng = Rng(1000 + i)
-        if codec.utf:
+        if codec.cjk:
+            diffs = compare_python_cjk(codec)
+            python[codec.id] = ("whatwg_cjk.py, written from the standard; the standard wins: " +
+                                '; '.join(diffs))
+            cjk_cases(cases, codec, rng)
+            cjk_generated(cases, codec)
+        elif codec.utf:
             python[codec.id] = "Python's %s codec" % UTF[codec.id]
             utf_cases(cases, codec, rng)
         else:
@@ -288,7 +530,12 @@ def build():
                    "'s codecs (scripts/bitsmixer/encoding-oracle.py), never from an engine; each "
                    "encoding's oracle is in \"python\". A decode's text has one U+FFFD per error "
                    "unit (\"bad\": [start, end) byte ranges); an encode's bytes leave out the code "
-                   "points it can't hold (\"unencodable\")."),
+                   "points it can't hold (\"unencodable\"). A generated case's input is made from "
+                   "its \"gen\" (bytes: prefix, then every tuple of seq's ranges, the first "
+                   "slowest, each followed by sep; text: the codePoints' ranges in order), and its "
+                   "expected values are SHA-256 of the text's UTF-8 and of the units as "
+                   "\"start-end,\" (decode), or of the bytes and of the code points it can't hold "
+                   "as \"hex,\" (encode)."),
         'made': True,
         'python': python,
         'cases': cases,
@@ -341,6 +588,8 @@ def _bom_choice(params, data):
 
 
 def _py_decode(codec, data, errors):
+    if codec.cjk:
+        return CJK.py_decode(codec.cjk, codec.id, data, errors)
     if codec.utf:
         return data.decode(UTF[codec.id], errors)
     return codecs.charmap_decode(data, errors, codec.dec_table)[0]
@@ -383,6 +632,8 @@ def _text_of(data):
 
 
 def _py_encode(codec, text, errors):
+    if codec.cjk:
+        return CJK.py_encode(codec.cjk, codec.id, text, errors)
     if codec.utf:
         return text.encode(UTF[codec.id], errors)
     return codecs.charmap_encode(text, errors, codec.enc_map)[0]
@@ -477,7 +728,11 @@ def ops_vectors():
         e = {'encoding': entry['id']}
         # every byte value, read with the BOM kept (00 01 02 03 is no BOM anyway)
         dcase('%s: every byte value' % entry['id'], every, e)
-        if codec.utf:
+        if codec.cjk:
+            text = mixed_cjk(codec, rng, 500)
+            data = codec.encode(text)[0]
+            ecase('%s: a mixed text' % entry['id'], text.encode('utf-8'), e)
+        elif codec.utf:
             text = mixed_unicode(rng, 1000)
             data = text.encode(UTF[entry['id']])
             ecase('%s: a mixed text of several scripts' % entry['id'], text.encode('utf-8'), e)
@@ -501,6 +756,35 @@ def ops_vectors():
     for id_, data in bad.items():
         for mode in ('replace', 'escape', 'error'):
             dcase('%s: invalid bytes, %s' % (id_, mode), data, {'encoding': id_, 'invalid': mode})
+    # The CJK encodings (task 135): each mode over units of each decoder's kinds (given back bytes
+    # included), and the encoders' modes, ISO-2022-JP's state with them
+    cjk_bad = {
+        'shift_jis': '41 81 20 82 a0 fd 81 ff 42 81',
+        'euc-jp': '41 8f a1 20 8e e0 a4 a2 8f a2 af 8f',
+        'iso-2022-jp': '41 1b 24 42 24 22 0a 1b 28 41 1b 28 42 1b 28 42 0e 1b 24',
+        'gbk': '41 81 30 20 a3 a0 ff 81 7f 81',
+        'gb18030': '41 81 30 81 20 e3 32 9a 36 81 30 81 30 ff 81 30',
+        'big5': '41 88 62 81 20 80 fe fe 81',
+        'euc-kr': '41 c9 a1 81 41 81 20 ff 81',
+    }
+    for id_, h in cjk_bad.items():
+        for mode in ('replace', 'escape', 'error'):
+            dcase('%s: invalid bytes, %s' % (id_, mode), bytes.fromhex(h.replace(' ', '')),
+                  {'encoding': id_, 'invalid': mode})
+    for id_ in cjk_bad:
+        text = 'A\u3042\U0001F600B\u00a5C\x1bD\uac00\u4e2d'
+        for mode in ('replace', 'escape', 'error'):
+            ecase('%s: characters it can\'t hold, %s' % (id_, mode), text.encode('utf-8'),
+                  {'encoding': id_, 'unencodable': mode})
+    # A CJK file with a BOM: the BOM decides (WHATWG's decode)
+    dcase('a UTF-8 BOM, set to Shift_JIS, use', bytes.fromhex('efbbbfe38182'), {'encoding': 'shift_jis'})
+    dcase('ISO-2022-JP over 10 KB of Japanese, in jis0208 across every piece',
+          codec_of('iso-2022-jp').encode(mixed_cjk(codec_of('iso-2022-jp'), Rng(79), 5000))[0][:10007],
+          {'encoding': 'iso-2022-jp'}, 'iso-2022-jp.bin')
+    dcase('gb18030 over 10 KB of four-byte characters',
+          codec_of('gb18030').encode(''.join(chr([0x80, 0x1F600, 0x20AC, 0x4E2D, 0xFFFF][i % 5] + i % 7)
+                                             for i in range(3000)))[0][:10007],
+          {'encoding': 'gb18030'}, 'gb18030.bin')
     # Pieces: characters of 2, 3 and 4 bytes, and surrogate pairs, across every piece's edge
     rng = Rng(77)
     big = ''.join(chr([0x3B1, 0x20AC, 0x1F600, 0x4E2D, 0x41][rng.below(5)] + rng.below(16))

@@ -15,10 +15,16 @@
 // - Upper first and Lower first (task 133) on a text with no letter are Lower and Upper; with one,
 //   the text before the first letter comes out lowered (uppered) as Lower (Upper) gives it;
 // - Contains text without Ignore case is a byte search: find, starts with, ends with.
+// - The CJK codecs and windows-874 (task 135) on raw bytes: the decoder gives the same text and
+//   error units in random pieces as whole (ISO-2022-JP's state across them); every unit is 1 to 4
+//   bytes, in order, inside the input; Decode text's output is valid UTF-8 and, in replace, the
+//   codec's text; and encoding is stable after one round: encode(decode(encode(t))) = encode(t).
 #include "core/list.h"
 #include "core/op_spec.h"
 #include "core/run.h"
 #include "core/store.h"
+#include "text/codec.h"
+#include "text/encodings.h"
 #include "text/unicode.h"
 
 #include <cstdio>
@@ -133,12 +139,91 @@ std::string replaceAll(const std::string& s, const std::string& find, const std:
     return out;
 }
 
+struct Decoded {
+    std::vector<uint32_t> cps; // 0xFFFFFFFF for an error unit
+    std::vector<std::pair<uint64_t, uint64_t>> units;
+    void codePoint(uint32_t cp) { cps.push_back(cp); }
+    void invalid(const uint8_t*, size_t n, uint64_t at) {
+        cps.push_back(0xFFFFFFFF);
+        units.emplace_back(at, at + n);
+    }
+};
+
+// The bytes decoded in pieces whose sizes come from `sizes` (cycled), or whole
+Decoded decodeIn(const text::Encoding& e, const Bytes& in, const Bytes& sizes) {
+    text::Decoder d(e);
+    Decoded out;
+    size_t at = 0, k = 0;
+    while (at < in.size()) {
+        size_t n = sizes.empty() ? in.size() : 1 + sizes[k++ % sizes.size()] % 9;
+        n = std::min(n, in.size() - at);
+        d.push(in.data() + at, n, out);
+        at += n;
+    }
+    d.end(out);
+    return out;
+}
+
+Bytes encodeAll(const text::Encoding& e, const std::vector<uint32_t>& cps) {
+    text::Encoder en(e);
+    Bytes out;
+    uint8_t b[8];
+    for (uint32_t cp : cps) {
+        if (cp == 0xFFFFFFFF) continue;
+        bool ok;
+        uint32_t reported;
+        size_t n = en.encode(cp, b, ok, reported);
+        out.insert(out.end(), b, b + n);
+    }
+    size_t n = en.finish(b);
+    out.insert(out.end(), b, b + n);
+    return out;
+}
+
+void cjk(const uint8_t* data, size_t size, uint8_t a, uint8_t b) {
+    static const char* ids[] = {"shift_jis", "euc-jp", "iso-2022-jp", "gbk",
+                                "gb18030",   "big5",   "euc-kr",      "windows-874"};
+    const text::Encoding* e = text::findEncoding(ids[a % 8]);
+    if (!e) fail("a CJK encoding isn't in the table");
+    Bytes in(data, data + size);
+    Bytes sizes(data, data + std::min<size_t>(size, 16 + b % 16));
+    Decoded whole = decodeIn(*e, in, {});
+    Decoded cut = decodeIn(*e, in, sizes);
+    if (whole.cps != cut.cps || whole.units != cut.units) fail("a decoder's pieces change it");
+    uint64_t end = 0;
+    for (const auto& u : whole.units) {
+        if (u.second <= u.first || u.second - u.first > 4) fail("an error unit isn't 1 to 4 bytes");
+        if (u.first < end || u.second > in.size()) fail("error units out of order or past the end");
+        end = u.second;
+    }
+    // Decode text through the engine, its input cut into small chunks: valid UTF-8, the codec's
+    std::string str(in.begin(), in.end()), out;
+    RawParams p{{"encoding", RawParam::ofString(e->id)},
+                {"invalid", RawParam::ofString(b & 1 ? "escape" : "replace")},
+                {"bom", RawParam::ofString("keep")}};
+    if (!run("text.encoding.decode", p, str, out)) fail("Decode text refused in replace or escape");
+    if (!valid(out)) fail("Decode text's output isn't UTF-8");
+    if (!(b & 1)) {
+        std::string want;
+        for (uint32_t cp : whole.cps) unicode::append(want, cp == 0xFFFFFFFF ? 0xFFFD : cp);
+        if (out != want) fail("Decode text isn't the codec's text");
+    }
+    // Encoding is stable after one round
+    Bytes enc1 = encodeAll(*e, whole.cps);
+    Bytes enc2 = encodeAll(*e, decodeIn(*e, enc1, {}).cps);
+    if (enc1 != enc2) fail("encode(decode(encode(t))) isn't encode(t)");
+}
+
 } // namespace
 
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
     if (size < 3) return 0;
     Reader r{data, size};
     uint8_t which = r.byte(), a = r.byte(), b = r.byte();
+    if (which % 6 == 5) {
+        cjk(data + 3, size - 3, a, b);
+        return 0;
+    }
     std::string in = text(r, 4096);
     std::string out;
     switch (which % 5) {

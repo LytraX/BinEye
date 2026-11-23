@@ -1,4 +1,4 @@
-import { encodingOrDefault } from '@shared/bitsmixer/encodings/encodings';
+import { encodingOrDefault, loadEncoding } from '@shared/bitsmixer/encodings/encodings';
 import { BLOCK, layoutBlock, offsetAtColumn, rowAt, type BlockLayout } from './text-layout';
 
 const utf8 = (s: string) => new TextEncoder().encode(s);
@@ -10,7 +10,8 @@ function blocksOf(enc: string, bytes: Uint8Array, cols = 80): BlockLayout[] {
   const out: BlockLayout[] = [];
   for (let b = 0; b < n; b++) {
     const w = bytes.subarray(b * BLOCK, (b + 1) * BLOCK);
-    const prev = b > 0 ? bytes.subarray(b * BLOCK - 3, b * BLOCK) : null;
+    // The whole previous window, as the view gives it
+    const prev = b > 0 ? bytes.subarray((b - 1) * BLOCK, b * BLOCK) : null;
     const next =
       (b + 1) * BLOCK < bytes.length ? bytes.subarray((b + 1) * BLOCK, (b + 1) * BLOCK + 3) : null;
     out.push(layoutBlock({ enc: e, block: b, bytes: w, prevTail: prev, nextHead: next, cols }));
@@ -19,6 +20,26 @@ function blocksOf(enc: string, bytes: Uint8Array, cols = 80): BlockLayout[] {
 }
 
 describe("the text monitor's layout", () => {
+  it('reads a CJK value block by block as a whole (task 135): characters across every edge', async () => {
+    for (const id of ['shift_jis', 'gb18030', 'iso-2022-jp', 'euc-jp']) {
+      const e = await loadEncoding(id);
+      if (!e) throw new Error(id);
+      // Lines of mixed text, so characters fall across the blocks' edges at different offsets
+      const line = id === 'gb18030' ? '中文𠀀😀 ab\u00e9 c\n' : '日本語のテキスト ｶﾅ ab\n';
+      const r = e.encode(line.repeat(Math.ceil((3 * BLOCK) / (line.length * 2))));
+      if (!r.ok) throw new Error('unencodable');
+      const blocks = blocksOf(id, r.bytes, 200);
+      expect(blocks.length).toBeGreaterThan(2);
+      // Every byte in a block's characters once: the blocks meet without a gap or an overlap
+      for (let b = 1; b < blocks.length; b++) expect(blocks[b].start).toBe(blocks[b - 1].end);
+      expect(blocks[blocks.length - 1].end).toBe(r.bytes.length);
+      // The cells, block after block, are the whole value's text (its newlines end rows)
+      const cells = blocks.flatMap(l => l.rows.flatMap(row => row.cells));
+      expect(cells.some(c => c.bad)).toBe(false);
+      expect(cells.map(c => c.text).join('')).toBe(e.decode(r.bytes).text.replace(/\n/g, ''));
+    }
+  });
+
   it('ends a row at each newline, a CRLF too, and numbers the rows that start lines', () => {
     const [l] = blocksOf('utf-8', utf8('one\r\ntwo\nthree\n'));
     expect(rowText(l)).toEqual(['one', 'two', 'three', '']);

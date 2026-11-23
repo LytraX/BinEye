@@ -1,4 +1,4 @@
-import { ENCODINGS, encodingOf, singleByte, type TextEncoding } from './encodings';
+import { ENCODINGS, encodingOf, loadEncoding, singleByte, type TextEncoding } from './encodings';
 
 const enc = (id: string): TextEncoding => {
   const e = encodingOf(id);
@@ -25,11 +25,75 @@ describe('the encodings', () => {
       'utf-32be',
       'iso-8859-1',
     ]);
-    expect(ENCODINGS.length).toBe(40);
+    // The forty, then the CJK encodings and windows-874 (task 135)
+    expect(ENCODINGS.length).toBe(48);
     expect(encodingOf(undefined)?.id).toBe('utf-8');
     expect(encodingOf('UTF-16LE')?.id).toBe('utf-16le');
     expect(encodingOf('windows-1253')?.name).toBe('Greek (Windows-1253)');
-    expect(encodingOf('shift_jis')).toBeNull();
+    expect(encodingOf('Shift_JIS')?.name).toBe('Japanese (Shift_JIS)');
+    expect(encodingOf('euc-tw')).toBeNull();
+  });
+
+  describe('the CJK encodings (task 135)', () => {
+    it('need their chunk: not ready, decode throws, until loadEncoding', async () => {
+      const sjis = enc('shift_jis');
+      // The table's rows are here (names, groups, labels) without the codec
+      expect(sjis.group).toBe('japanese');
+      expect(sjis.labels).toContain('sjis');
+      expect(sjis.ready).toBe(false);
+      expect(() => sjis.decode(bytes('82a0'))).toThrow(/loadEncoding/);
+      expect(await loadEncoding('shift_jis')).toBe(sjis);
+      expect(sjis.ready).toBe(true);
+      // One chunk for all of them
+      expect(enc('big5').ready).toBe(true);
+      expect(sjis.decode(bytes('82a0')).text).toBe('あ');
+      expect(encodeHex('shift_jis', 'あ¥')).toBe('82a05c');
+    });
+
+    it("give each character's bytes: 1, 2 or 4, and ISO-2022-JP's escapes none", async () => {
+      await loadEncoding('gb18030');
+      const d = enc('gb18030').decode(bytes('41' + 'd6d0' + '81308130'));
+      const t = d.segments[0];
+      expect(t.kind === 'text' && [t.starts, t.ends]).toEqual([
+        [0, 1, 3],
+        [1, 3, 7],
+      ]);
+      const j = enc('iso-2022-jp').decode(bytes('1b2442' + '2422' + '1b2842' + '41'));
+      const s = j.segments[0];
+      expect(j.text).toBe('あA');
+      expect(s.kind === 'text' && [s.starts, s.ends]).toEqual([
+        [3, 8],
+        [5, 9],
+      ]);
+    });
+
+    it('decode a window after its context as the whole value reads it', async () => {
+      await loadEncoding('shift_jis');
+      const e = enc('shift_jis');
+      const r = e.encode('日本語のテキスト。\nかな ｶﾅ abc\n'.repeat(20));
+      if (!r.ok) throw new Error('unencodable');
+      const whole = e.decode(r.bytes);
+      // Windows of 13 bytes, each read after its context
+      let text = '';
+      for (let at = 0; at < r.bytes.length; at += 13) {
+        const prev = r.bytes.subarray(0, at);
+        const from = e.contextStart?.(prev) ?? 0;
+        const next = r.bytes.subarray(at + 13, at + 16);
+        const joined = new Uint8Array([
+          ...prev.subarray(from),
+          ...r.bytes.subarray(at, at + 13),
+          ...next,
+        ]);
+        const got = e.decodeRange?.(
+          joined,
+          at - from,
+          at - from + Math.min(13, r.bytes.length - at)
+        );
+        if (!got) throw new Error('no decodeRange');
+        text += got.decoded.text;
+      }
+      expect(text).toBe(whole.text);
+    });
   });
 
   describe('UTF-8', () => {
