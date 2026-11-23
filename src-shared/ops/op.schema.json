@@ -103,7 +103,9 @@
             "items": { "type": "string", "enum": ["bytes", "text", "number", "bool"] }
           },
           "typeOf": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9]*$" },
-          "itemParam": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9]*$" }
+          "itemParam": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9]*$" },
+          "internal": { "type": "boolean" },
+          "absentWhenFailed": { "type": "boolean" }
         },
         "required": ["id", "type"],
         "additionalProperties": false
@@ -182,7 +184,9 @@
             "items": { "type": "string", "enum": ["bytes", "text", "number", "bool"] }
           },
           "typeOf": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9]*$" },
-          "itemParam": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9]*$" }
+          "itemParam": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9]*$" },
+          "internal": { "type": "boolean" },
+          "absentWhenFailed": { "type": "boolean" }
         },
         "required": ["id", "type"],
         "additionalProperties": false

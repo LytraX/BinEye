@@ -140,6 +140,17 @@ export const portSchema = z.strictObject({
    * `bool`, `bytes`: Query's Values, task 131)
    */
   itemParam: z.string().regex(ID).optional(),
+  /**
+   * An output the op node doesn't draw (task 134): only the page's own nodes read it (Equal's first
+   * differing offset, for the Check monitor's words). It's an output like any other in the engine
+   */
+  internal: z.boolean().optional(),
+  /**
+   * An optional input whose source fails arrives absent, as an unwired one does, instead of
+   * failing the op (task 134: the Check monitor's summary counts a row that failed as not passed,
+   * and the other rows still count). Only on an optional input
+   */
+  absentWhenFailed: z.boolean().optional(),
 });
 
 /** A literal bytes value: hex, UTF-8 text or base64 */
@@ -442,6 +453,14 @@ export function checkOpSpecRules(spec: OpSpec): string[] {
   }
   for (const port of spec.inputs) {
     if (port.typeOf || port.itemParam) say(`port "${port.id}": typeOf and itemParam are outputs'`);
+    if (port.internal) say(`port "${port.id}": internal is an output's`);
+    if (port.absentWhenFailed && !port.optional && !port.variadic) {
+      say(`port "${port.id}": absentWhenFailed is an optional input's`);
+    }
+  }
+  for (const port of spec.outputs) {
+    if (port.absentWhenFailed) say(`port "${port.id}": absentWhenFailed is an input's`);
+    if (port.variadic) say(`port "${port.id}": variadic is an input's`);
   }
   for (const port of spec.outputs) {
     if (port.typeOf && !spec.inputs.some(p => p.id === port.typeOf)) {

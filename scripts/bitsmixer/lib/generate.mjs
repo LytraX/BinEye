@@ -7,6 +7,7 @@
 //   base64   the standard, padded Base64 of `random` (size and seed are the random bytes'), with a
 //            line break every `lineLength` characters (0: none)
 //   hex      the lower-case hex of `random`, with line breaks as base64's
+// `set` (task 134): [offset, byte] pairs written over the made bytes (a planted difference)
 const MASK = (1n << 64n) - 1n;
 
 export function random(size, seed) {
@@ -25,7 +26,16 @@ export function random(size, seed) {
   return out;
 }
 
-export function generate({ pattern, size, seed = 0, lineLength = 0 }) {
+export function generate({ set, ...g }) {
+  const out = made(g);
+  for (const [offset, byte] of set ?? []) {
+    if (offset >= out.length) throw new Error('set: past the end of the value');
+    out[offset] = byte;
+  }
+  return out;
+}
+
+function made({ pattern, size, seed = 0, lineLength = 0 }) {
   if (pattern === 'random') return random(size, seed);
   if (pattern === 'counter') return Buffer.from(Array.from({ length: size }, (_, i) => i & 0xff));
   if (pattern === 'base64') {

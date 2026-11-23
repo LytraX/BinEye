@@ -1,0 +1,579 @@
+{
+  "source": "Made for task 134: every expected value is from Python's standard library (scripts/bitsmixer/check-oracle.py): len() of bytes and of str, == on bytes and a loop for the first difference, str's comparison (code points), ints, floats and fractions.Fraction for Within, `in`, startswith and endswith, decode('utf-8', 'strict'), json's kinds on query-oracle.py's walker, and the summary's rule written out",
+  "made": true,
+  "cases": [
+    {
+      "name": "integers, inside",
+      "params": {
+        "tolerance": "2"
+      },
+      "in": {
+        "a": {
+          "hex": "0000080005"
+        },
+        "b": {
+          "hex": "0000080007"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "integers, a tie at the tolerance",
+      "params": {
+        "tolerance": "2"
+      },
+      "in": {
+        "a": {
+          "hex": "0000080007"
+        },
+        "b": {
+          "hex": "0000080005"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "integers, outside",
+      "params": {
+        "tolerance": "2"
+      },
+      "in": {
+        "a": {
+          "hex": "0000080005"
+        },
+        "b": {
+          "hex": "0000080008"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "integers, 0 is equality",
+      "params": {
+        "tolerance": "0"
+      },
+      "in": {
+        "a": {
+          "hex": "0000080009"
+        },
+        "b": {
+          "hex": "0000080009"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "integers, 0 and different",
+      "params": {
+        "tolerance": "0"
+      },
+      "in": {
+        "a": {
+          "hex": "0000080009"
+        },
+        "b": {
+          "hex": "000008000a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "negative integers",
+      "params": {
+        "tolerance": "6"
+      },
+      "in": {
+        "a": {
+          "hex": "00010800fd"
+        },
+        "b": {
+          "hex": "0000080003"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "2^100 and 2^100 + 1, within 1",
+      "params": {
+        "tolerance": "1"
+      },
+      "in": {
+        "a": {
+          "hex": "0000800000000000000000000000000010000000"
+        },
+        "b": {
+          "hex": "0000800001000000000000000000000010000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "1024-bit extremes, exactly",
+      "params": {
+        "tolerance": "179769313486231590772930519078902473361797697894230657273430081157732675805500963132708477322407536021120113879871393357658789768814416622492847430639474124377767893424865485276302219601246094119453082952085005768838150682342462881473913110540827237163350510684586298239947245938479716304835356329624224137215"
+      },
+      "in": {
+        "a": {
+          "hex": "000100040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000080"
+        },
+        "b": {
+          "hex": "00000004ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "1024-bit extremes, one short",
+      "params": {
+        "tolerance": "179769313486231590772930519078902473361797697894230657273430081157732675805500963132708477322407536021120113879871393357658789768814416622492847430639474124377767893424865485276302219601246094119453082952085005768838150682342462881473913110540827237163350510684586298239947245938479716304835356329624224137214"
+      },
+      "in": {
+        "a": {
+          "hex": "000100040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000080"
+        },
+        "b": {
+          "hex": "00000004ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "integers, a float tolerance",
+      "params": {
+        "tolerance": "0.5"
+      },
+      "in": {
+        "a": {
+          "hex": "000008000a"
+        },
+        "b": {
+          "hex": "000008000b"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "integers, a float tolerance, a tie",
+      "params": {
+        "tolerance": "1.0"
+      },
+      "in": {
+        "a": {
+          "hex": "000008000a"
+        },
+        "b": {
+          "hex": "000008000b"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "0.1 + 0.2 within 0.005 of 0.3",
+      "params": {
+        "tolerance": "0.005"
+      },
+      "in": {
+        "a": {
+          "hex": "01014000343333333333d33f"
+        },
+        "b": {
+          "hex": "01014000333333333333d33f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "0.1 + 0.2 isn't 0.3 at 0",
+      "params": {
+        "tolerance": "0"
+      },
+      "in": {
+        "a": {
+          "hex": "01014000343333333333d33f"
+        },
+        "b": {
+          "hex": "01014000333333333333d33f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "floats, a tie at the tolerance",
+      "params": {
+        "tolerance": "0.5"
+      },
+      "in": {
+        "a": {
+          "hex": "01014000000000000000f83f"
+        },
+        "b": {
+          "hex": "01014000000000000000f03f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "floats, just outside",
+      "params": {
+        "tolerance": "0.49999999999999994"
+      },
+      "in": {
+        "a": {
+          "hex": "01014000000000000000f83f"
+        },
+        "b": {
+          "hex": "01014000000000000000f03f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "59.97 within 0.005 of a 59.97 sum",
+      "params": {
+        "tolerance": "0.005"
+      },
+      "in": {
+        "a": {
+          "hex": "010140005c8fc2f528fc4d40"
+        },
+        "b": {
+          "hex": "010140005c8fc2f528fc4d40"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "an integer and a float",
+      "params": {
+        "tolerance": "0.25"
+      },
+      "in": {
+        "a": {
+          "hex": "000008000a"
+        },
+        "b": {
+          "hex": "010140000000000000802440"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "an integer and a float, outside",
+      "params": {
+        "tolerance": "0.2"
+      },
+      "in": {
+        "a": {
+          "hex": "000008000a"
+        },
+        "b": {
+          "hex": "010140000000000000802440"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "2^53 + 1 and the float 2^53 in binary64: equal",
+      "params": {
+        "tolerance": "0"
+      },
+      "in": {
+        "a": {
+          "hex": "000040000100000000002000"
+        },
+        "b": {
+          "hex": "010140000000000000004043"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "-0.0 and 0.0",
+      "params": {
+        "tolerance": "0"
+      },
+      "in": {
+        "a": {
+          "hex": "010140000000000000000080"
+        },
+        "b": {
+          "hex": "010140000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "a NaN is within nothing",
+      "params": {
+        "tolerance": "1e308"
+      },
+      "in": {
+        "a": {
+          "hex": "01014000000000000000f87f"
+        },
+        "b": {
+          "hex": "01014000000000000000f03f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "a NaN against itself",
+      "params": {
+        "tolerance": "0"
+      },
+      "in": {
+        "a": {
+          "hex": "01014000000000000000f87f"
+        },
+        "b": {
+          "hex": "01014000000000000000f87f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "∞ and ∞: ∞ − ∞ is a NaN",
+      "params": {
+        "tolerance": "0"
+      },
+      "in": {
+        "a": {
+          "hex": "01014000000000000000f07f"
+        },
+        "b": {
+          "hex": "01014000000000000000f07f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "∞ and 1",
+      "params": {
+        "tolerance": "1e308"
+      },
+      "in": {
+        "a": {
+          "hex": "01014000000000000000f07f"
+        },
+        "b": {
+          "hex": "01014000000000000000f03f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "a tiny tolerance",
+      "params": {
+        "tolerance": "1e-15"
+      },
+      "in": {
+        "a": {
+          "hex": "01014000000000000000f03f"
+        },
+        "b": {
+          "hex": "01014000010000000000f03f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "a hex tolerance",
+      "params": {
+        "tolerance": "0xFF"
+      },
+      "in": {
+        "a": {
+          "hex": "0000080000"
+        },
+        "b": {
+          "hex": "00000800ff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "the tolerance -0 is 0",
+      "params": {
+        "tolerance": "-0"
+      },
+      "in": {
+        "a": {
+          "hex": "0000080003"
+        },
+        "b": {
+          "hex": "0000080003"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "a negative tolerance",
+      "params": {
+        "tolerance": "-1"
+      },
+      "in": {
+        "a": {
+          "hex": "0000080001"
+        },
+        "b": {
+          "hex": "0000080002"
+        }
+      },
+      "error": {
+        "key": "math.compare.within.errors.negative",
+        "values": {
+          "value": "-1"
+        }
+      }
+    },
+    {
+      "name": "a negative float tolerance",
+      "params": {
+        "tolerance": "-0.5"
+      },
+      "in": {
+        "a": {
+          "hex": "0000080001"
+        },
+        "b": {
+          "hex": "0000080002"
+        }
+      },
+      "error": {
+        "key": "math.compare.within.errors.negative",
+        "values": {
+          "value": "-0.5"
+        }
+      }
+    },
+    {
+      "name": "a tolerance that isn't a number",
+      "params": {
+        "tolerance": "abc"
+      },
+      "in": {
+        "a": {
+          "hex": "0000080001"
+        },
+        "b": {
+          "hex": "0000080002"
+        }
+      },
+      "error": {
+        "key": "math.compare.within.errors.notNumber",
+        "values": {
+          "text": "abc"
+        }
+      }
+    }
+  ]
+}

@@ -72,6 +72,15 @@ export const FUZZ_NUMBER = [
   'src-shared/ops/bridge/write-number/',
   'src-shared/ops/bridge/number-to-text/',
 ];
+/** The Check monitor's byte ops: Equal, Contains bytes, Is valid UTF-8 (tests/fuzz_check.cpp, task 134) */
+export const CHECK_TARGET = 'check';
+/** Files only the check target depends on (the core's changes run it with every op) */
+export const FUZZ_CHECK = [
+  'src-shared/cpp/engine/tests/fuzz_check.cpp',
+  'src-shared/ops/bytes/equal/',
+  'src-shared/ops/bytes/contains/',
+  'src-shared/ops/text/valid-utf8/',
+];
 /** Files the regex and text targets depend on beside the core's (which run them with every op) */
 export const FUZZ_TEXT = [
   'src-shared/cpp/engine/text/',
@@ -146,6 +155,7 @@ export function fuzzPlan(base, ops) {
         REGEX_TARGET,
         TEXT_TARGET,
         NUMBER_TARGET,
+        CHECK_TARGET,
       ],
       reasons: core,
     };
@@ -179,6 +189,13 @@ export function fuzzPlan(base, ops) {
   if (num.length) {
     picked.push(NUMBER_TARGET);
     reasons.push(...num);
+  }
+  const chk = files.filter(f =>
+    FUZZ_CHECK.some(c => (c.endsWith('/') ? f.startsWith(c) : f === c))
+  );
+  if (chk.length) {
+    picked.push(CHECK_TARGET);
+    reasons.push(...chk);
   }
   const rec = files.filter(f =>
     FUZZ_RECORD.some(c => (c.endsWith('/') ? f.startsWith(c) : f === c))

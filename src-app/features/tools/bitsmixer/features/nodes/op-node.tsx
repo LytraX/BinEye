@@ -459,18 +459,21 @@ function OpBody({
           anchorId: p.id,
           anchorVerticalAlign: 'center' as const,
         })),
-      ...spec.outputs.map(p => ({
-        id: p.id,
-        type: 'transmitter' as const,
-        x: 1,
-        y: 0.9,
-        dataType: p.type,
-        ...portGlyph(types.outs.get(p.id) ?? p.type),
-        description: tip(p.id),
-        positionMode: 'anchor' as const,
-        anchorId: p.id,
-        anchorVerticalAlign: 'center' as const,
-      })),
+      // An internal output (task 134: Equal's Same for) is the page's own nodes' to read: no port
+      ...spec.outputs
+        .filter(p => !p.internal)
+        .map(p => ({
+          id: p.id,
+          type: 'transmitter' as const,
+          x: 1,
+          y: 0.9,
+          dataType: p.type,
+          ...portGlyph(types.outs.get(p.id) ?? p.type),
+          description: tip(p.id),
+          positionMode: 'anchor' as const,
+          anchorId: p.id,
+          anchorVerticalAlign: 'center' as const,
+        })),
     ];
   }, [spec, wired, types, shownIds]);
 
@@ -563,44 +566,46 @@ function OpBody({
       {isQuery ? (
         <QueryStrips nodeId={node.id} anchorRefs={anchorRefs} bypassed={pair !== null} />
       ) : (
-        spec.outputs.map(p =>
-          // A parser's comments (task 127): their count on the port's row
-          p.id === COMMENTS_PORT && p.type === 'record' ? (
-            <CommentsStrip
-              key={p.id}
-              ref={anchorRefs.get(p.id) as React.Ref<HTMLDivElement>}
-              nodeId={node.id}
-              opId={spec.id}
-              {...(pair ? { idleText: t('tools.bitsmixer.bypass.noValue') } : {})}
-            />
-          ) : p.type === 'record' &&
-            spec.outputs.some(o => o.id === 'count' && o.type === 'number') ? (
-            <MatchesStrip
-              key={p.id}
-              ref={anchorRefs.get(p.id) as React.Ref<HTMLDivElement>}
-              nodeId={node.id}
-              opId={spec.id}
-              port={p.id}
-              first={p.id === spec.outputs[0].id}
-              {...(pair && p.id !== pair.to
-                ? { idleText: t('tools.bitsmixer.bypass.noValue') }
-                : {})}
-            />
-          ) : (
-            <ResultStrip
-              key={p.id}
-              ref={anchorRefs.get(p.id) as React.Ref<HTMLDivElement>}
-              nodeId={node.id}
-              opId={spec.id}
-              // Each output its own value (task 132): another output than the first is read by
-              // its own window (Find all's Values and Count, Find bytes' Matches)
-              {...(p.id !== spec.outputs[0].id ? { port: p.id } : {})}
-              {...(pair && p.id !== pair.to
-                ? { idleText: t('tools.bitsmixer.bypass.noValue') }
-                : {})}
-            />
+        spec.outputs
+          .filter(p => !p.internal)
+          .map(p =>
+            // A parser's comments (task 127): their count on the port's row
+            p.id === COMMENTS_PORT && p.type === 'record' ? (
+              <CommentsStrip
+                key={p.id}
+                ref={anchorRefs.get(p.id) as React.Ref<HTMLDivElement>}
+                nodeId={node.id}
+                opId={spec.id}
+                {...(pair ? { idleText: t('tools.bitsmixer.bypass.noValue') } : {})}
+              />
+            ) : p.type === 'record' &&
+              spec.outputs.some(o => o.id === 'count' && o.type === 'number') ? (
+              <MatchesStrip
+                key={p.id}
+                ref={anchorRefs.get(p.id) as React.Ref<HTMLDivElement>}
+                nodeId={node.id}
+                opId={spec.id}
+                port={p.id}
+                first={p.id === spec.outputs[0].id}
+                {...(pair && p.id !== pair.to
+                  ? { idleText: t('tools.bitsmixer.bypass.noValue') }
+                  : {})}
+              />
+            ) : (
+              <ResultStrip
+                key={p.id}
+                ref={anchorRefs.get(p.id) as React.Ref<HTMLDivElement>}
+                nodeId={node.id}
+                opId={spec.id}
+                // Each output its own value (task 132): another output than the first is read by
+                // its own window (Find all's Values and Count, Find bytes' Matches)
+                {...(p.id !== spec.outputs[0].id ? { port: p.id } : {})}
+                {...(pair && p.id !== pair.to
+                  ? { idleText: t('tools.bitsmixer.bypass.noValue') }
+                  : {})}
+              />
+            )
           )
-        )
       )}
     </BmNodeFrame>
   );

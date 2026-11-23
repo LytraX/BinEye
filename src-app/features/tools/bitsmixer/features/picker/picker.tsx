@@ -155,7 +155,7 @@ function useEntries(): Entry[] {
         group: spec.category,
         color: categoryColor(spec.category),
         inputs: spec.inputs.map(p => p.type),
-        outputs: spec.outputs.map(p => p.type),
+        outputs: spec.outputs.filter(p => !p.internal).map(p => p.type),
       }));
     // An op whose operation is a choice (task 133: the Math ops, Reduce): an entry per operation,
     // found by its own names ("add", "xor", "shl") and shown while searching; picking one adds the
@@ -178,7 +178,7 @@ function useEntries(): Entry[] {
               group: spec.category,
               color: categoryColor(spec.category),
               inputs: spec.inputs.map(q => q.type),
-              outputs: spec.outputs.map(q => q.type),
+              outputs: spec.outputs.filter(q => !q.internal).map(q => q.type),
               searchOnly: true,
             }))
           )

@@ -1,0 +1,23 @@
+{
+  "title": "Checks' summary",
+  "description": "The Check monitor's two outputs (internal): its rows' results, one bool each, wired to Row 1 to Row N, and the rows that couldn't be checked. Passed is true only when there's no row not checked and every row's input is true. Failures counts the rows that didn't pass: a false, a row whose input failed or is missing, and the rows not checked.",
+  "ports": {
+    "row": {
+      "label": "Row",
+      "tooltip": "A row's result; when its source fails, the row counts as not passed"
+    },
+    "passed": { "label": "Passed", "tooltip": "True when every row passed" },
+    "failures": {
+      "label": "Failures",
+      "tooltip": "The rows that didn't pass: failed or not checked"
+    }
+  },
+  "params": {
+    "rows": { "label": "Rows", "tooltip": "How many rows are wired: Row 1 to Row N" },
+    "notChecked": {
+      "label": "Not checked",
+      "tooltip": "The rows that couldn't be checked (an input missing, types that don't fit), counted as not passed"
+    }
+  },
+  "errors": {}
+}

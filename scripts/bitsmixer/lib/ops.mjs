@@ -65,9 +65,53 @@ export function loadOps(opsDir = OPS_DIR, { exclude = [] } = {}) {
           .sort()
           .map(f => path.join(vectorsDir, f))
       : [];
-    ops.push({ dir, rel, spec, texts, sources, vectors });
+    ops.push({
+      dir,
+      rel,
+      spec: expandVariadic(spec),
+      texts: expandVariadicTexts(spec, texts),
+      sources,
+      vectors,
+    });
   }
   return ops;
+}
+
+/**
+ * A variadic input (task 134, the Check monitor's summary: `{ id: "row", variadic: { min, max } }`)
+ * as the ports it stands for: `row1` .. `row<max>`, each a copy of it, optional past `min`. Every
+ * reader of the ops (the op table, the texts module, the page's specs) sees these, so the engine
+ * needs nothing of its own for them
+ */
+export function expandVariadic(spec) {
+  if (!spec.inputs?.some(p => p.variadic)) return spec;
+  const inputs = [];
+  for (const p of spec.inputs) {
+    if (!p.variadic) {
+      inputs.push(p);
+      continue;
+    }
+    const { variadic, ...port } = p;
+    for (let k = 1; k <= variadic.max; ++k) {
+      inputs.push({ ...port, id: `${p.id}${k}`, ...(k > variadic.min ? { optional: true } : {}) });
+    }
+  }
+  return { ...spec, inputs };
+}
+
+/** The texts of a variadic input's ports: its label and tooltip, the label numbered */
+export function expandVariadicTexts(spec, texts) {
+  const variadic = (spec.inputs ?? []).filter(p => p.variadic);
+  if (!variadic.length || !texts?.ports) return texts;
+  const ports = { ...texts.ports };
+  for (const p of variadic) {
+    const t = ports[p.id];
+    if (!t) continue;
+    delete ports[p.id];
+    for (let k = 1; k <= p.variadic.max; ++k)
+      ports[`${p.id}${k}`] = { ...t, label: `${t.label} ${k}` };
+  }
+  return { ...texts, ports };
 }
 
 export function loadEngineTexts(opsDir = OPS_DIR) {

@@ -207,7 +207,8 @@ for (const { rel, spec, texts } of ops) {
   readers += `    return p;\n}\n`;
 
   // A port: its id, type, optional, constraint, accepts; a list port's items (task 131); an
-  // output's typeOf (an input's index) and itemParam (an enum parameter's index)
+  // output's typeOf (an input's index) and itemParam (an enum parameter's index); an input's
+  // absentWhenFailed (task 134). A variadic input is expanded by loadOps (lib/ops.mjs)
   const types = ts => `{${(ts ?? []).map(t => `ValueType::${VALUE_TYPE[t]}`).join(', ')}}`;
   const ports = list =>
     list
@@ -218,7 +219,7 @@ for (const { rel, spec, texts } of ops) {
           p.itemParam === undefined ? -1 : spec.params.findIndex(q => q.id === p.itemParam);
         if (p.itemParam !== undefined && itemParam < 0)
           fail(`${rel}: itemParam names an unknown parameter`);
-        return `{${str(p.id)}, ValueType::${VALUE_TYPE[p.type]}, ${p.optional ? 'true' : 'false'}, ${constraint(p.constraint)}, ${types(p.accepts)}, ${types(p.items)}, ${typeOf}, ${itemParam}}`;
+        return `{${str(p.id)}, ValueType::${VALUE_TYPE[p.type]}, ${p.optional ? 'true' : 'false'}, ${constraint(p.constraint)}, ${types(p.accepts)}, ${types(p.items)}, ${typeOf}, ${itemParam}, ${p.absentWhenFailed ? 'true' : 'false'}}`;
       })
       .join(', ');
   const os = spec.outputSize;

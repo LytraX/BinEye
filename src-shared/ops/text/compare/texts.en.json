@@ -1,0 +1,17 @@
+{
+  "title": "Compare text",
+  "description": "Compares two texts by code points, as Sort orders them: true or false, for Filter. The first code point that differs decides, and a text that is the start of the other comes first (“app” < “apple”). No locale and no natural order: “Z” < “a” and “item10” < “item9”. Read a window at a time, stopping at the first difference.",
+  "ports": {
+    "a": { "label": "A", "tooltip": "The left text" },
+    "b": { "label": "B", "tooltip": "The right text" },
+    "out": { "label": "Holds", "tooltip": "True when A and B compare so" }
+  },
+  "params": {
+    "operation": {
+      "label": "Operation",
+      "tooltip": "A = B, A ≠ B, A < B, A ≤ B, A > B, A ≥ B, by code points",
+      "values": { "eq": "=", "ne": "≠", "lt": "<", "le": "≤", "gt": ">", "ge": "≥" }
+    }
+  },
+  "errors": {}
+}

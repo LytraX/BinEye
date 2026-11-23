@@ -1,0 +1,20 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "text.measure.length",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "text",
+  "aliases": ["length", "characters", "code points", "len", "how long", "char count"],
+  "since": "4.3.0",
+  "inputs": [{ "id": "in", "type": "text" }],
+  "outputs": [{ "id": "out", "type": "number" }],
+  "params": [],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": { "unknown": true },
+  "limits": { "maxInput": null },
+  "engines": { "native": true, "wasm": true },
+  "failsOnInput": false,
+  "purity": "pure",
+  "notes": []
+}

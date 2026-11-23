@@ -1,0 +1,36 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "bytes.test.equal",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "bytes",
+  "aliases": [
+    "equal",
+    "equals",
+    "same",
+    "identical",
+    "compare files",
+    "diff",
+    "cmp",
+    "==",
+    "matches exactly"
+  ],
+  "since": "4.3.0",
+  "inputs": [
+    { "id": "a", "type": "bytes" },
+    { "id": "b", "type": "bytes" }
+  ],
+  "outputs": [
+    { "id": "out", "type": "bool" },
+    { "id": "same", "type": "number", "internal": true }
+  ],
+  "params": [],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": { "unknown": true },
+  "limits": { "maxInput": null },
+  "engines": { "native": true, "wasm": true },
+  "failsOnInput": false,
+  "purity": "pure",
+  "notes": []
+}

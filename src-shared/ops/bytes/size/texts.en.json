@@ -1,0 +1,10 @@
+{
+  "title": "Size",
+  "description": "How many bytes a value has, an integer. A text's size is its UTF-8 bytes, not its characters (Length counts those). A value still being made is counted when it ends.",
+  "ports": {
+    "in": { "label": "Data", "tooltip": "Any bytes, or a text (its UTF-8 bytes)" },
+    "out": { "label": "Size", "tooltip": "The bytes, an integer (0 for an empty value)" }
+  },
+  "params": {},
+  "errors": {}
+}

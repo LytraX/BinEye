@@ -24,7 +24,8 @@
 #                     bm-fuzz-yaml, -toml, -json5, -xml, -xpath, -html, -css: the record's parsers;
 #                     bm-fuzz-convert: Format YAML, Format TOML and XML to JSON;
 #                     bm-fuzz-regex, bm-fuzz-text: the regex engine and the text ops, task 132;
-#                     bm-fuzz-number: the number reader and the number bridges, task 133)
+#                     bm-fuzz-number: the number reader and the number bridges, task 133;
+#                     bm-fuzz-check: Equal, Contains bytes, Is valid UTF-8, task 134)
 # With BM_SANITIZE=thread (or address), the engine and its runner are built under that sanitizer.
 #
 # Generated code (the op table, from every op.json) goes to the build folder, never into git. The
@@ -402,6 +403,13 @@ if(BM_ENGINE_FUZZ)
   target_link_libraries(bm-fuzz-number PRIVATE bm_engine)
   if(NOT MSVC)
     target_link_options(bm-fuzz-number PRIVATE -fsanitize=fuzzer)
+  endif()
+  # The Check monitor's byte ops on cut ropes (tests/fuzz_check.cpp, task 134)
+  add_executable(bm-fuzz-check tests/fuzz_check.cpp)
+  bm_settings(bm-fuzz-check)
+  target_link_libraries(bm-fuzz-check PRIVATE bm_engine)
+  if(NOT MSVC)
+    target_link_options(bm-fuzz-check PRIVATE -fsanitize=fuzzer)
   endif()
   # A repeating node in the evaluator (tests/fuzz_repeat.cpp, task 123): an op, its mode, an input
   add_executable(bm-fuzz-repeat tests/fuzz_repeat.cpp)

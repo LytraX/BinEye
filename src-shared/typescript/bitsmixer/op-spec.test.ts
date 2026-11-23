@@ -141,6 +141,16 @@ describe('BitsMixer ops', () => {
       'math.compare.compare': 'several ports, no passThrough',
       'math.logic.two': 'several ports, no passThrough',
       'bytes.find.find': 'several ports, no passThrough',
+      // Task 134: the Check monitor's ops, a test or a measure of another type, or two inputs
+      'bytes.measure.size': 'bytes in, number out',
+      'bytes.test.contains': 'bytes in, bool out',
+      'bytes.test.equal': 'several ports, no passThrough',
+      'math.compare.within': 'several ports, no passThrough',
+      'math.logic.checks': 'several ports, no passThrough',
+      'parse.record.kinds': 'record in, list out',
+      'text.compare.compare': 'several ports, no passThrough',
+      'text.measure.length': 'text in, number out',
+      'text.test.utf8': 'bytes in, bool out',
       // Lists (task 131): a list in or out of a single value, or a record in
       'bridge.text.to-number': 'text in, number out',
       'list.split.split': 'bytes in, list out',
@@ -237,7 +247,12 @@ describe('BitsMixer ops', () => {
       expect(files.length).toBeGreaterThan(0);
       const params = new Set(op.spec.params.map(p => p.id));
       const wired = new Set(op.spec.params.filter(p => p.port).map(p => p.id));
-      const inputs = new Set(op.spec.inputs.map(p => p.id));
+      // A variadic input (task 134) stands for its numbered ports, as lib/ops.mjs expands it
+      const inputs = new Set(
+        op.spec.inputs.flatMap(p =>
+          p.variadic ? Array.from({ length: p.variadic.max }, (_, k) => `${p.id}${k + 1}`) : [p.id]
+        )
+      );
       const outputs = new Set(op.spec.outputs.map(p => p.id));
       for (const f of files) {
         const doc = readJson(path.join(dir, f)) as {

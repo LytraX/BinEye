@@ -74,6 +74,9 @@ struct PortSpec {
     // An output of type list whose item type is an enum parameter's value (Query's Values:
     // "text", "number", "bool", "bytes"): the parameter's index, -1 for none
     int itemParam = -1;
+    // An optional input whose source fails arrives absent, as an unwired one, instead of failing
+    // the op (task 134, "absentWhenFailed": the Check monitor's summary)
+    bool absentWhenFailed = false;
     bool takes(ValueType t) const {
         if (portTakes(type, t)) return true;
         for (ValueType a : accepts) {

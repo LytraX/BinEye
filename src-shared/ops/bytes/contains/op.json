@@ -1,0 +1,44 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "bytes.test.contains",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "bytes",
+  "aliases": [
+    "contains bytes",
+    "has bytes",
+    "starts with bytes",
+    "ends with bytes",
+    "magic bytes",
+    "signature",
+    "header",
+    "includes bytes"
+  ],
+  "since": "4.3.0",
+  "inputs": [{ "id": "in", "type": "bytes" }],
+  "outputs": [{ "id": "out", "type": "bool" }],
+  "params": [
+    {
+      "id": "pattern",
+      "type": "bytes",
+      "default": { "hex": "" },
+      "control": "bytes",
+      "constraint": { "len": { "min": 0, "max": 4096 } }
+    },
+    {
+      "id": "where",
+      "type": "enum",
+      "values": ["anywhere", "start", "end"],
+      "default": "anywhere",
+      "control": "segmented"
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": { "unknown": true },
+  "limits": { "maxInput": null },
+  "engines": { "native": true, "wasm": true },
+  "failsOnInput": false,
+  "purity": "pure",
+  "notes": []
+}

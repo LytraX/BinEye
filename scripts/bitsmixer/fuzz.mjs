@@ -41,6 +41,7 @@ import {
   REGEX_TARGET,
   TEXT_TARGET,
   NUMBER_TARGET,
+  CHECK_TARGET,
   CSS_TARGET,
   HTML_TARGET,
   JSON5_TARGET,
@@ -82,6 +83,7 @@ function plan() {
     id === REGEX_TARGET ||
     id === TEXT_TARGET ||
     id === NUMBER_TARGET ||
+    id === CHECK_TARGET ||
     ops.some(o => o.spec.id === id);
   if (a.op) {
     if (!known(a.op)) throw new Error(`no op ${a.op}`);
@@ -111,6 +113,7 @@ function plan() {
       REGEX_TARGET,
       TEXT_TARGET,
       NUMBER_TARGET,
+      CHECK_TARGET,
     ];
     return { mode: 'all', ops: all, seconds, reasons: ['--all'] };
   }
@@ -454,6 +457,26 @@ async function fuzzOne(id) {
         b[2] = a * 11;
         for (let i = 3; i < b.length; i++) b[i] = (i * (a + 3) * 37) & 255;
         fs.writeFileSync(path.join(fresh, `seed-${k++}`), b);
+      }
+    }
+    seeds = k;
+  } else if (id === CHECK_TARGET) {
+    // A mode byte and three parameter bytes, then the rest (tests/fuzz_check.cpp): two values
+    // that differ somewhere for Equal, a pattern and a text for Contains bytes, UTF-8 for the check
+    fs.mkdirSync(fresh, { recursive: true });
+    let k = 0;
+    const rests = [
+      Buffer.from('hello world, hello bytes'),
+      Buffer.from([
+        0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0x0d, 0x49, 0x48, 0x44, 0x52,
+      ]),
+      Buffer.from('aé€😀 Οδυσσευς 日本語'),
+      Buffer.from([0xc0, 0x80, 0xed, 0xa0, 0x80, 0xf4, 0x90, 0x80, 0x80, 0xe2, 0x82]),
+    ];
+    for (let mode = 0; mode < 3; mode++) {
+      for (const [i, r] of rests.entries()) {
+        const head = Buffer.from([mode, i + 1, i * 7 + 3, i * 13 + 5]);
+        fs.writeFileSync(path.join(fresh, `seed-${k++}`), Buffer.concat([head, r]));
       }
     }
     seeds = k;

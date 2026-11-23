@@ -1,0 +1,20 @@
+{
+  "title": "Within",
+  "description": "Whether two numbers are within a tolerance of each other, |A − B| ≤ Tolerance: true or false. Two integers are compared exactly; with a float among A and B, the difference is taken in binary64 (an integer converted first) and then compared exactly with the tolerance. A sum of binary64 prices is often not exactly the written total (0.1 + 0.2 is 0.30000000000000004): within 0.005 says they agree to the cent. A NaN is within nothing.",
+  "ports": {
+    "a": { "label": "A", "tooltip": "A number" },
+    "b": { "label": "B", "tooltip": "The number A should be close to" },
+    "out": { "label": "Within", "tooltip": "True when |A − B| ≤ Tolerance" }
+  },
+  "params": {
+    "tolerance": {
+      "label": "Tolerance",
+      "tooltip": "How far apart A and B may be, as Text to number reads it (a dot for the decimals): 0.005, 1e-9, 2. At least 0; 0 is equality"
+    }
+  },
+  "errors": {
+    "notNumber": "Tolerance “{{text}}” isn't a number",
+    "negative": "Tolerance is {{value}}: it must be 0 or more",
+    "notFinite": "Tolerance is {{value}}: it must be a finite number"
+  }
+}

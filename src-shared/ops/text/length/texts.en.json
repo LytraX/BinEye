@@ -1,0 +1,10 @@
+{
+  "title": "Length",
+  "description": "How many characters a text has, an integer. A character is a code point, as every text op counts them: “é” written as one code point is 1, as e and a combining accent 2; an emoji is 1, or more when it's joined from several. Size counts the bytes.",
+  "ports": {
+    "in": { "label": "Text", "tooltip": "A text" },
+    "out": { "label": "Length", "tooltip": "Its code points, an integer (0 for an empty text)" }
+  },
+  "params": {},
+  "errors": {}
+}

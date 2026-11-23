@@ -211,6 +211,15 @@ static VectorValue readValue(const json& v, const fs::path& dir) {
         const json& g = v["generate"];
         out.bytes = generate(g.at("pattern").get<std::string>(), g.at("size").get<uint64_t>(),
                              g.value("seed", uint64_t{0}), g.value("lineLength", uint64_t{0}));
+        // Bytes set after it's made (task 134): [offset, byte] pairs, a difference or a pattern
+        // planted where a test needs it (Equal, Contains bytes)
+        if (g.contains("set")) {
+            for (const json& at : g["set"]) {
+                uint64_t o = at.at(0).get<uint64_t>();
+                if (o >= out.bytes.size()) throw std::runtime_error("set: past the value's end");
+                out.bytes[static_cast<size_t>(o)] = at.at(1).get<uint8_t>();
+            }
+        }
     } else if (v.contains("sha256")) {
         out.sha256 = v["sha256"].get<std::string>();
     } else {

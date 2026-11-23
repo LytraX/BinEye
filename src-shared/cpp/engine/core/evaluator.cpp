@@ -1507,9 +1507,10 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
     std::optional<ValueKey> contentRunKey(const Stage& st) {
         std::vector<KeyInput> inputs;
         const OpSpec& s = *st.spec;
-        auto add = [&](const std::string& port, const RunPtr& r) -> bool {
+        auto add = [&](const std::string& port, RunPtr r) -> bool {
             KeyInput in;
             in.id = port;
+            if (r && r->failed && absentWhenFailed(st, port)) r = nullptr; // as if unwired
             if (r) {
                 if (!r->complete || r->cut) return false;
                 in.present = true;
@@ -1750,16 +1751,31 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
     };
     Need sidesReady(Stage& st, bool withMain) {
         Need n;
-        auto look = [&](const RunPtr& r) {
+        auto look = [&](const RunPtr& r, const std::string& port) {
             if (n.failure || n.wait) return;
-            if (r->failed)
-                n.failure = r->failure;
-            else if (!r->complete)
+            if (r->failed) {
+                // An input that takes a failure as absence (task 134) is ready
+                if (!absentWhenFailed(st, port)) n.failure = r->failure;
+            } else if (!r->complete) {
                 n.wait = r;
+            }
         };
-        for (auto& [_, r] : st.sides) look(r);
-        if (withMain && st.main) look(st.main);
+        for (auto& [port, r] : st.sides) look(r, port);
+        if (withMain && st.main) look(st.main, mainPort(st));
         return n;
+    }
+
+    static std::string mainPort(const Stage& st) {
+        return st.mainIndex >= 0 ? st.spec->inputs[static_cast<size_t>(st.mainIndex)].id
+                                 : std::string();
+    }
+
+    // An optional input whose source fails arrives absent (the spec's absentWhenFailed, task 134)
+    static bool absentWhenFailed(const Stage& st, const std::string& port) {
+        for (const PortSpec& p : st.spec->inputs) {
+            if (p.id == port) return p.absentWhenFailed;
+        }
+        return false;
     }
 
     StepResult step(Job& j, size_t maxChunks, size_t& used) {
@@ -1872,13 +1888,16 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
 
     void begin(Stage& st, bool streamedMain, const CancelToken& token) {
         RunInputs given;
-        for (auto& [port, r] : st.sides) given[port] = r->produced;
+        for (auto& [port, r] : st.sides) {
+            if (r->failed) continue; // absentWhenFailed (sidesReady let nothing else through)
+            given[port] = r->produced;
+        }
         StreamedInput streamed;
         if (st.mainIndex >= 0) {
             if (streamedMain) {
                 streamed.index = st.mainIndex;
                 streamed.sizeBound = st.mainSize != kAll ? st.mainSize : st.inputBound;
-            } else if (st.main) {
+            } else if (st.main && !st.main->failed) {
                 given[st.spec->inputs[st.mainIndex].id] = st.main->produced;
             }
         }

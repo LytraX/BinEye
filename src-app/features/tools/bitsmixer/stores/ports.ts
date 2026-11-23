@@ -72,7 +72,10 @@ export function portsOf(node: BmUiNode): BmPort[] {
             type: p.port?.type ?? 'bytes',
             param: true,
           })),
-        ...spec.outputs.map(p => ({ id: p.id, direction: 'out' as const, type: p.type })),
+        // An internal output (task 134) isn't a port: only the page's own nodes read it
+        ...spec.outputs
+          .filter(p => !p.internal)
+          .map(p => ({ id: p.id, direction: 'out' as const, type: p.type })),
       ];
     }
   }

@@ -1,0 +1,27 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "text.test.utf8",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "text",
+  "aliases": [
+    "valid utf-8",
+    "is utf8",
+    "is text",
+    "utf-8 check",
+    "validate utf-8",
+    "is valid text"
+  ],
+  "since": "4.3.0",
+  "inputs": [{ "id": "in", "type": "bytes" }],
+  "outputs": [{ "id": "out", "type": "bool" }],
+  "params": [],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": { "unknown": true },
+  "limits": { "maxInput": null },
+  "engines": { "native": true, "wasm": true },
+  "failsOnInput": false,
+  "purity": "pure",
+  "notes": []
+}
