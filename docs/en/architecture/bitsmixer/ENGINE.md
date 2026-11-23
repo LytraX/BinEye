@@ -2065,6 +2065,87 @@ to it):
   making a store makes its spill folder, which cost most of a small case's time (Shift's 2,720
   cases took 95 s, now 0.2 s).
 
+## The Check monitor's ops (task 134)
+
+The Check monitor (UI.md, "The Check monitor"; `docs/local/plans/bitsmixer-check-monitor.md`)
+evaluates nothing itself: each of its rows is a small chain of hidden ops in the engine's graph, and
+a summary op gives the node's two outputs. The task added the ops the rows need, public where
+they're useful on their own, with vectors from Python's standard library
+(`scripts/bitsmixer/check-oracle.py`, 225 cases).
+
+| Op | What it does |
+| --- | --- |
+| **Size** (`bytes.measure.size`) | A value's bytes, an integer at the narrowest width (a text's UTF-8 bytes). A whole op: a stream's size when it ends; no byte is read. |
+| **Length** (`text.measure.length`) | A text's code points (its bytes that aren't continuation bytes), in steps. |
+| **Equal** (`bytes.test.equal`) | Whether two values are the same bytes, read a span at a time side by side, stopping at the first difference. A text is its UTF-8 bytes. Its second output, *Same for*, is **internal** (below): how many bytes from the start the two share, which is where they first differ, the shorter one's size when it's the start of the other, or their size when they're equal. Always a fact about the values, never a made-up offset, and it never fails, so Equal runs per item like any single-value op (an output that failed when the values are equal would stop a run per item at its first equal pair). |
+| **Compare text** (`text.compare.compare`) | =, ≠, <, ≤, >, ≥ of two texts by code points, as Sort orders texts: UTF-8's byte order is code-point order, so the bytes are compared as unsigned bytes, window by window. A separate op rather than Compare's: Compare's ports are numbers, and a port spec can't say "two ports of one type, number or text". |
+| **Within** (`math.compare.within`) | \|A − B\| ≤ *Tolerance* by the kind table: two integers exactly (wide integers); with a float among A and B, the difference and its absolute value in binary64 (an integer converted by ITOF), then compared exactly with the tolerance. A NaN, and ∞ − ∞, is within nothing. The tolerance is a text read by the number reader (Range's way), wireable from a number; negative or not finite is the node's error. |
+| **Contains bytes** (`bytes.test.contains`) | A run of bytes (*Find*, hex or text, up to 4096 bytes) anywhere (Knuth-Morris-Pratt in steps, Find bytes' search, stopping at the first match), at the start (only the start is read) or at the end (only the end). An empty Find is the node's error. |
+| **Is valid UTF-8** (`text.test.utf8`) | Decode text's rule: the WHATWG decoder's state machine (bytes needed, seen, lower and upper boundaries) kept across spans, so overlongs, surrogates, past U+10FFFF and a cut sequence are invalid. |
+| **Kinds of the matches** (`parse.record.kinds`, internal) | A Query's matches' kinds, a list of texts: JSON, YAML and TOML's `string`, `number`, `bool`, `null`, `object`, `array`; XML and HTML's `element`, `attribute`, `text` (CDATA too), `comment`, `instruction`, `doctype`, `document`. A record that isn't a Query's matches gives its root's kind. For *is of type*. |
+| **The summary** (`math.logic.checks`, internal) | Row 1 to Row 64 (bools), `rows` (how many are wired) and `notChecked` (the rows the page couldn't make ops for): *passed* (every wired row true and none not checked) and *failures* (an integer: the rows that didn't pass). |
+
+**Two port flags** (`op-spec.ts`, `op.schema.json`, the op table's `PortSpec`):
+- **`absentWhenFailed`** on an optional input: when its source fails, the input arrives absent (as
+  an unwired one) instead of failing the op (`evaluator.cpp`: `sidesReady`, `begin` and the content
+  key treat that failure as no input). The summary's rows have it, so a row whose ops fail (a path
+  that finds a value of another type, an error upstream) counts as not passed and the other rows
+  still count. Graph scenario `graphs/check-rows.json`.
+- **`internal`** on an output: the op node doesn't draw it and the picker doesn't list it; it's an
+  output like any other in the engine (Equal's Same for).
+
+**A variadic input** (`variadic: { min, max }`, in the schema but unused until now) is expanded by
+the ops loader (`scripts/bitsmixer/lib/ops.mjs`, `expandVariadic`): the summary's `row` is the ports
+`row1` to `row64`, optional past `min`, their texts the port's, numbered. Every reader of the ops
+(the op table, the texts module, the page's specs) sees the expanded ports, so the engine needs
+nothing of its own.
+
+**A row's hidden graph** (`stores/check.ts`, `checkGraph`; ids `<check>~row~<row>~<role>`):
+- **the left value:** the input's own value, or its Size, Length, Count, First, Last or Item at
+  (`L`), or a path's Query (`q`: its Values as the row's item type, or its `count` for the match
+  count, *exists* and *is missing*);
+- **the right value:** a typed number is a hidden text input (`rv`) read by Text to number with the
+  row's reader parameters (`R`); a typed text or bytes value is a hidden input; another input's
+  value or property is built as on the left, a path giving its first match (Query's Values, then
+  First);
+- **the test** (`T`): Compare, Compare text, Equal (and Not for ≠), Within, Contains text, Contains
+  bytes, Matches regex, Is number, Is valid UTF-8, Size or Count against a hidden 0 (*is empty*),
+  the Query's count against 0 (*exists*, *is missing*), the kinds compared with a typed kind (*is of
+  type*); a bool against a typed true is the value itself, against false its Not, against another
+  bool Logic XOR (and Not for =);
+- **the quantifier** on a list's items or a path's matches (the test runs per item by the lifting
+  rule and gives a list of bools): All, Any, Any then Not (*none*), or Filter of the bools by
+  themselves, Count and Compare with n (*exactly n*);
+- the row's last op is wired to the summary's next row port. A row that can't be checked (an input
+  not wired or without a value, a property or test its type doesn't have, an *against* of another
+  type, nothing typed) has no ops; a disabled row isn't counted at all.
+
+**Wires connect upstream first** (`session/graph_form.cpp`'s `readGraph`, the page's `diffGraphs`):
+a wire's types are checked against what its source gives at that moment, and a node run per item
+gives a list only once its list is wired in. A loaded graph's wires came sorted by their target
+(the page's order), so a chain such as a test per item then All (or a user's URL decode per item
+then Join, when Join's id sorted first) was refused with `graphTypeMismatch`. Both now connect a
+node's inputs before the wires out of it. Graph scenario `graphs/load-order.json`.
+
+**The proofs:**
+- the vectors: Size and Length on made texts with characters of every UTF-8 length; Equal on
+  equal values, a difference at the first byte, the last, the middle of a 64 KiB window, a window's
+  last byte and the next one's first, across the 1 MiB chunk, different lengths; Compare text's six
+  operations on code-point edge cases (U+FFFF before U+1F600, which UTF-16 order would reverse);
+  Within with integers, 1024-bit extremes, floats, mixed kinds, ties at the tolerance, NaN and
+  infinities; Contains bytes at each *Where* on 3 MiB values with the pattern across a chunk and a
+  4 KiB piece; Is valid UTF-8 on the WHATWG decoder's cases (overlongs, surrogates, CESU-8, past
+  U+10FFFF, cut sequences) and 1 MiB of random bytes; the kinds of nine queries; the summary's
+  rule. Large inputs are generated values (`generate` with `set`: bytes planted after the value is
+  made), so nothing large is committed;
+- the lifting rule covers the new single-value ops (65 ops run per item);
+- fuzz: the `check` target (`tests/fuzz_check.cpp`, `bm-fuzz-check`): Equal, Contains bytes and Is
+  valid UTF-8 on ropes cut where the input says, against `std::mismatch`, `std::search` and an own
+  UTF-8 decoder written apart from the op's;
+- speed (task 134's report): Equal on two 100 MB values, one byte different at the end, 15 ms
+  natively and 18 ms in WebAssembly; a row *all > 0* on 1 M numbers 2.4 s natively and 1.3 s in
+  WebAssembly (the run per item's cost).
+
 ## The graph
 
 `graph.h`. A host builds a `Graph` through the C++ API; the tests load one from a JSON form
@@ -2095,6 +2176,8 @@ to it):
 - **Port constraints** (1.4) aren't load errors. The evaluator checks them before running when the
   size is known: an input, or an output whose spec gives its size up front (`outputSize` exact). It
   checks them at run time otherwise.
+- **A loaded graph's wires** are connected upstream first (task 134, `readGraph`): a node's inputs
+  before the wires out of it, whatever order they come in.
 - **Edits** (`Edit`): set or reset a parameter, connect or disconnect a wire, add or remove a node,
   toggle bypass, set a node's limits, set an input's value, set or clear its repeat (`setRepeat`).
   Each makes a new generation.
@@ -2444,7 +2527,8 @@ Reverse 1.5 KB each; the smallest, ROT13 0.1 KB. The 30 ops of task 116 add abou
    cases). A case has `params`, `in` (by port, or by a wired parameter's id), and either `out` or
    `error` (a key, or `{ "key", "values" }`). Values are `text`, `hex`, `base64`, `file` (beside
    the vectors; Jest checks that every such file is used, and git never converts a `.txt` or
-   `.bin` there), or `generate` (`random`, `counter`, `base64`, `hex`). A large expected output
+   `.bin` there), or `generate` (`random`, `counter`, `base64`, `hex`; task 134: `set`, `[offset, byte]` pairs
+   written over the made bytes, a planted difference or pattern). A large expected output
    is a `sha256`, computed outside the engine. A case can set its own memory `budget`. Every
    vector needs:
    - the standard's own vectors, cited by section, where there is a standard;
@@ -2614,6 +2698,11 @@ templates on their own texts, and made texts of each op.
 **The numbers** are a target beside the ops, `number` (`tests/fuzz_number.cpp`, `bm-fuzz-number`,
 task 133; above in "Numbers"). It runs with every op when the core changes, and alone when its
 harness or the number bridges change; `--op number` runs it.
+
+**The Check monitor's byte ops** are a target beside the ops, `check` (`tests/fuzz_check.cpp`,
+`bm-fuzz-check`, task 134; above in "The Check monitor's ops"). It runs with every op when the core
+changes, and alone when its harness or Equal, Contains bytes or Is valid UTF-8 change; `--op check`
+runs it.
 
 **The conversions** are a target beside the ops, `convert` (`tests/fuzz_convert.cpp`,
 `bm-fuzz-convert`, task 130; above in "The conversions' proofs"). It runs as `xml` does; `--op

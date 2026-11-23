@@ -321,6 +321,47 @@ Schema and codec: `src-shared/typescript/format/bitsmixer/` (zod/mini, no app im
     BinEye doesn't know this node (monitor.tree): it's kept as it is"), its wires kept with it.
   - **Not saved:** what's open in the tree, its selection, its scroll, and which row a pin was
     made on (the tree's mark).
+- **The Check monitor** (task 134), `monitor` with `monitorType: "check"`: its size, its inputs'
+  letters and its rows, in their order:
+
+  ```jsonc
+  { "id": "n6", "type": "monitor", "monitorType": "check", "kindVersion": 1, "checkVersion": 1,
+    "x": 700, "y": 20, "width": 560, "height": 380,
+    "inputs": ["a", "b"],
+    "rows": [
+      { "id": "r1", "name": "PNG signature", "what": { "input": "a", "prop": "value" },
+        "test": "starts", "against": { "kind": "typed", "text": "89 50 4E 47", "form": "hex" } },
+      { "id": "r2", "what": { "input": "b", "prop": "path", "path": "$.items[*].price",
+        "itemType": "number" }, "test": "gt", "against": { "kind": "typed", "text": "0" },
+        "quant": "all" },
+      { "id": "r3", "disabled": true, "what": { "input": "b", "prop": "value" }, "test": "within",
+        "against": { "kind": "input", "operand": { "input": "a", "prop": "path", "path": "$.total",
+        "itemType": "number" } }, "tolerance": "0.005" }
+    ] }
+  ```
+
+  - **`inputs`:** the letters the node keeps, in the order they came: every letter that's wired or
+    that a row uses (a wire removed keeps its letter while a row uses it). An input port is the
+    letter (`{ "node": "n6", "port": "a" }`); the empty port at the end isn't saved. Left out when
+    empty; a reader adds the letters the rows use.
+  - **A row:** `id` (`r1`, `r2`, … never reused in the node), `name` (optional: shown instead of
+    the generated words), `disabled` (optional: kept, not counted), `what` (an operand: `input` a
+    letter, `prop` one of `value`, `size`, `length`, `count`, `first`, `last`, `item` (with
+    `index`), `items` (each item), `path` (with `path`, the expression, `''` the record's root, and
+    `itemType`: `text`, `number`, `bool` or `bytes`, as Query's Values), `matches` (the match count,
+    with `path`)), `test` (`eq`, `ne`, `lt`, `le`, `gt`, `ge`, `within`, `contains`, `starts`,
+    `ends`, `matches`, `isNumber`, `empty`, `exists`, `missing`, `ofType`, `utf8`), `against` (a
+    typed value `{ "kind": "typed", "text", "form"?, "bool"? }`, `form` `hex` or `text` for bytes;
+    or another operand `{ "kind": "input", "operand" }`), `quant` (`all` when absent, `any`, `none`,
+    `exactly` with `n`) and the test's options: `ignoreCase`, `multiLine`, `dotAll`, `reader`
+    (`{ "mark", "group", "as" }`, Text to number's, for a typed number and *is number*) and
+    `tolerance` (a text the number reader reads). `rows` is left out when there are none.
+  - **Results are never saved:** they're recomputed (the rows' hidden ops, ENGINE.md, "The Check
+    monitor's ops").
+  - **`checkVersion` 1 is the rows' shape.** A later one (a test, a property or an option this
+    build doesn't know) keeps the whole node as an opaque frame, written back unchanged, as another
+    `kindVersion` does; a build before task 134 doesn't know `monitorType: "check"` at all, and
+    keeps it the same way, its wires with it.
 - **An op's `params` and `forms`:** `params` holds every parameter's value, an integer as a JSON
   number (every op's range stays within ±(2^53 − 1), so it's exact). `forms` holds how a
   parameter is shown, by its id:

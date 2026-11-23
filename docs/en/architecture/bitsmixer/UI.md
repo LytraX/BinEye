@@ -1583,6 +1583,82 @@ says what each does. Their hovers say a character is a code point and that no lo
 - **Change case's To** has five choices (Upper, Lower, Title, Upper first, Lower first): a select,
   as UI.md's segmented control takes two to four.
 
+## The Check monitor (task 134)
+
+`features/check/` (the node, its pickers, its words), `stores/check.ts` (the rows, what each type
+offers, the hidden graph), `stores/check-results.ts`; the design is
+`docs/local/plans/bitsmixer-check-monitor.md`. A monitor (kind `monitor.check`, the picker's
+*Monitors*, `LuListChecks`) that checks the values wired into it, each row passed or failed, and
+gives out *passed* (`bool`) and *failures* (`number`). It evaluates nothing itself: each row is
+hidden ops (ENGINE.md, "The Check monitor's ops").
+
+- **Inputs:** letters `a`, `b`, `c`, … in the order they're wired, and one empty port at the end
+  ("Wire anything here: it becomes input c"). Any type. The Inputs section shows each letter, its
+  source's title, its type and its value's start (a strip: a number, a text in quotes, bytes as
+  hex); the ports sit on these rows. **A wire removed** (or its source deleted) keeps the letter
+  while a row uses it: its port stays (hollow), the row says "b isn't wired", its rows aren't
+  checked, *passed* is false and *failures* counts them; wiring anything there brings them back.
+  A letter no row uses goes with its wire.
+- **The bar:** "5 of 6 passed", then quietly "· 1 not checked", "· 2 off", "· checking…".
+- **A row is `[what] [quantifier] [is] [against]`,** one grid: every row is a subgrid of the
+  rows' columns (as the Pins section's), so the chips line up at any zoom. Each part is a chip
+  that opens a crafted popover (`ChoiceChip`: the pin type chip's popper, look and keys):
+  - **what:** each input's parts, grouped by letter with its type: a value; a bytes value's
+    *size*; a text's *length* (code points) and *size*; a list's *each item*, *count*, *first*,
+    *last*, *item n* (an index field) and its value (for *is empty*); a record's *path* and *match
+    count*. A path is typed in Query's own field (`QueryField` with a binding: the engine's checks,
+    the examples, the completion read from the data) with the item type as a segmented control (as
+    text, numbers, bools, raw bytes: Query's Values).
+  - **is:** only the tests the type has (the design's 3.2 table), each with its meaning on hover.
+  - **against:** *A value* or *Another input* (a segmented control, when the test takes an input:
+    = ≠ < ≤ > ≥ ≈). A typed value by its type: a number in a text field read by Text to number,
+    the decimal mark beside it; text as typed (with *Ignore case* for contains, starts with, ends
+    with); bytes in the bytes field with its hex/text toggle; a bool as two segments; a regex in the
+    regex field with its templates and flags (`RegexField` with a binding); a kind from a menu (*is
+    of type*). Another input offers only operands of the row's type; a path there gives its first
+    match, typed in its own Query field. *≈ within* adds the tolerance field. Nothing typed, or bytes
+    that aren't hex, makes the chip amber.
+  - **The quantifier** (on a list's items or a path's matches): all (the default), any, none,
+    exactly n (its count field).
+- **Types are strict:** a number against text isn't offered; a row saved that way says why and isn't
+  checked ("a is text and b is a number: use is number, or convert the text with Text to number
+  first").
+- **Results:** a row's icon from Lucide (`LuCircleCheck` passed, `LuCircleX` failed,
+  `LuCircleMinus` not checked or off, `LuCircleDashed` while it runs) in the theme's colours
+  (`tools.bitsmixer.check`). A failing row gets one line under it in our words, read from its
+  hidden ops (`use-row-facts.ts`, `check-words.ts`): "4.95 is not > 5"; "item 7 of 40: 4.95 is not
+  > 5" (the first item that decided, found by reading the test's bools a window at a time); "none
+  of 40 items is > 100"; "starts with 89 50 4E 46, not 89 50 4E 47"; "differ at byte 0x1F4: 3A, not
+  3B" (Equal's Same for, then each side's byte there); "the path finds nothing". A row whose own
+  op fails (a pattern RE2 refuses, a typed value that isn't a number) shows that error; a row whose
+  input's value failed upstream is not checked, saying so. The line is its own item of the rows'
+  grid (inside the row's subgrid Chrome sized the row by its first line).
+- **A click on a failing row** marks what decided it, as a Tree view's row does (`useHighlight`):
+  where two values differ in the Hex and Text views of the left value; a list's item in the views of
+  its source; a path's match in the Hex and Text views of the record's bytes, and its row selected
+  in the Tree views.
+- **The status icon's *checks failed*:** red, a ring with a cross (not the warning's triangle: the
+  node ran fine); its popover lists the rows that didn't pass, each in its words (grey when not
+  checked), and a click selects that row and brings it on screen.
+- **Editing:** *+ Add a check* (a row on the first wired input, its *is* picker open); a row's ⋯
+  menu (on hover, or a right-click): *Name…*, *Duplicate*, *Move up*, *Move down*, *Turn off* (kept,
+  greyed, not counted) or *Turn on*, *Remove*. A double-click on a named row renames it; a name
+  shows instead of the generated words, which stay on hover. Keys (the node focused): Up and Down
+  between rows, Enter opens the row's *is*. No Delete key. 64 rows at most: *Add a check* is
+  greyed past it, saying why. The node resizes by its corner; the rows scroll past its height.
+- **The outputs** sit at the bottom, their ports on the right, their values beside them. They're
+  the summary's (`<check>~sum`): a wire from *passed* or *failures* reads it. A Hex or Text view
+  wired to *failures* reads that output's own windows (`wiredPort`): before, the views read their
+  node's first output whatever port was wired.
+- **Speed:** one row's edit with 64 rows (201 hidden ops) takes 2.3 ms in the glue and 12 ms to
+  the next frame (median of 20; no long animation frame). The node reads the engine store through
+  one narrow selector (a letter per row), and each row gets the same props while its part of the
+  hidden graph doesn't change.
+- **Proved in Chrome Beta** at 100 % and 200 % (task 134's evidence): the design's five examples
+  (a PNG, a JSON config, prices, a CTF, two 100 MB values), each passing and then made to fail; the
+  status popover; the highlights in a Hex and a Tree view; a wire removed and restored; a row turned
+  off, moved and named; the outputs into Text views; the pickers.
+
 ## The status icon and progress
 
 `features/nodes/status/`: the model (`status-model.ts`, pure and tested), the glyphs and the
@@ -1595,6 +1671,7 @@ app's menu surface on a popper) lists them all, one line each, with their action
 | --- | --- | --- | --- |
 | 1 | Running | the engine's status is `running`, shown after 300 ms | the ring with the progress; × on hover |
 | 2 | Input error | the node's own error that isn't a limit (its input, a parameter, a constraint) | a red warning |
+| 2a | Checks failed | task 134: a Check monitor ran fine and some of its rows didn't pass; its line lists them, a click selects one | a red ring with a cross |
 | 3 | Limit error | `engine.errors.limit*`, `outOfMemory` | an amber warning |
 | 3a | Draft | a parameter's field holds a text its check refuses (task 118 fix 1, `drafts`): the line says what's wrong and what the output still uses | an amber warning |
 | 4 | Source error | a source not `ready` (task 112): its own glyph and popover, above | the source's glyph |
