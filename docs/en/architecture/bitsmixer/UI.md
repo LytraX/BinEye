@@ -343,6 +343,27 @@ op-specific. Top to bottom:
   cache key the same way). A parameter with a `port` has a hollow dot at the row's left edge
   (the library's `hollow`); wired, the dot fills and the control shows the wired value, disabled
   (a bytes parameter shows the source's first bytes and its size).
+- **A port follows its row** (task 133 fix 1; `stores/param-rows.ts`):
+  - **Level with its label:** a parameter's port is anchored to the row's label
+    (`data-bm-param-label`, the ref `ParamRow` forwards; Query's *Expression* label through
+    `QueryField`'s `labelRef`), not to the whole row, so it sits on the label's line whatever the
+    control beside it. A number field (its BASE and SIGNED chips under it), a bytes field and a
+    text field are taller than the label; their ports were drawn 4 to 12 px under it (26 ports on
+    17 ops). The tall row's label is pushed down by a margin, not a padding, so its box is its line.
+  - **A hidden row hides its port:** only the shown rows' ports are drawn (`rowsShown`). Before, a
+    port whose row `visibleWhen` hid had no anchor and fell back to the node's middle, between two
+    rows (Slice list's *Up to* with *To the end* checked).
+  - **A wired parameter's row is never hidden:** while its port has a wire, the row shows whatever
+    hides it, and the setting that would hide it is locked (`hidingLocks`): its control is
+    disabled, its hover "Up to is wired; remove the wire first". So a wire never disappears or is
+    ignored silently. A sheet saved that way by 133's builds loads with the row shown and the
+    setting showing its saved value, locked; nothing is removed. (The engine follows the saved
+    setting there, so the wire is ignored until it's removed or the setting changed back.) The ops:
+    Slice list (*Up to* by *To the end*), Slice bytes (*Length* by *To the end*), Number to text
+    (*Places* by *Decimals*), Bit test (*Bit* by *Operation*). The whole control is locked, a
+    segmented one too.
+  - `portsOf` (the model's ports, which typing and the wires' checks use) still lists every
+    parameter's port, so a saved wire on a hidden row stays valid.
 - **What's wired in** (task 120 fix 2): the input rows' sizes and a wired parameter's value are
   read from the wire's source result, `wiredSource` in `stores/ports.ts`
   (`features/nodes/use-wired-source.ts`): a Tree view's pin is its hidden op's result
@@ -1473,8 +1494,15 @@ A `number` or a `bool` is shown as its value everywhere, never as the bytes of i
   summary of a wired list; before, the parameter's own stored number showed, locked), a list's
   first item and Tree rows, a pin's row and chip (task 120's chip said `u8`, `i32`; now `uint8`,
   `int32`), Query's Count.
-- **In a Hex or Text view** (and a list's item there): one line in place of the bytes, "Number:
-  6.95, binary64", "Bool: true", as a record has its line (task 124 fix 1), the bytes' tools hidden.
+- **In a Hex or Text view** (and a list's item there; task 133 fix 1, `ScalarInView`): like Words'
+  numbers, the value large in monospace, centred, its kind small and quiet under it (`binary64`,
+  `int16`, `bool`). Its size follows the view (`scalarLayout`): as large as fits the view's width
+  and height on one line, from 14 to 48 px at 100 %; a longer value (a 1024-bit integer) stays at
+  14 px and wraps by characters; past the view's lines it ends in an ellipsis, its full text on
+  hover. It never overflows the view. The value is selectable text (a drag selects it, the node
+  doesn't move). The bytes' tools stay hidden, but the view keeps a Copy (`ScalarCopy`, in both
+  views), which copies the value as shown, without its kind. Before, one line in the nodes' small
+  text ("Number: 6.95, binary64") sat in the middle of a view up to 700 px wide.
   The Text view's line index isn't made for it: the index op takes bytes, and a number pin wired
   into a Text view since task 120 had it refused by the engine (`graphTypeMismatch`).
 - A result keeps 132 bytes (`HEAD_BYTES`), so a number up to 1024 bits is read whole.
