@@ -109,6 +109,8 @@
   align-content: start;
   row-gap: 1px;
   scrollbar-width: thin;
+  // The drop line's frame while a row is dragged
+  position: relative;
 }
 
 // A row's block (task 134 fix 1): its name's line, its chips, its failure line; hovered and selected
@@ -141,6 +143,54 @@
   &:hover .more {
     opacity: 1;
   }
+}
+
+// The grip (task 135): at the block's left edge, in the rows' left padding, shown on hover
+.grip {
+  position: absolute;
+  left: -13px;
+  top: 0;
+  bottom: 0;
+  width: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.75rem;
+  color: var(--joy-palette-neutral-500);
+  cursor: grab;
+  opacity: 0;
+  transition: opacity 0.1s;
+
+  &:hover {
+    color: var(--joy-palette-neutral-200);
+  }
+}
+
+.item:hover .grip,
+.rowDragged .grip {
+  opacity: 1;
+}
+
+.rowsDragging,
+.rowsDragging * {
+  cursor: grabbing !important;
+}
+
+.rowDragged {
+  opacity: 0.55;
+}
+
+// Where a dragged row would go: a line in the gap
+.dropLine {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  height: 2px;
+  margin-top: -1px;
+  border-radius: 1px;
+  background-color: var(--joy-palette-primary-400);
+  pointer-events: none;
+  z-index: 2;
 }
 
 .rowSelected::before,
@@ -441,6 +491,24 @@
   flex-direction: column;
   gap: 8px;
   min-width: 260px;
+}
+
+.reader {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.readerRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.readerLabel {
+  flex: none;
+  font-size: 0.75rem;
+  color: var(--joy-palette-text-tertiary);
 }
 
 .toggles {

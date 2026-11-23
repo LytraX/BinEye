@@ -14,7 +14,8 @@
  *   under it in our words, the header's count, the status icon's *checks failed*. A click on a
  *   failing row marks the value that decided it in the Hex, Text and Tree views showing it.
  * - **Editing:** + Add a check, a row's menu (Name, Duplicate, Move up and down, Turn off, Remove),
- *   a double-click names a row, Up and Down between rows, Enter opens the row's *is*.
+ *   a row dragged by its grip (its left edge, on hover; the drop place a line, Escape cancels), a
+ *   double-click names a row, Up and Down between rows, Enter opens the row's *is*.
  * - **The engine:** nothing is evaluated here. Each row is hidden ops (stores/check.ts) whose
  *   values are read for the words; the outputs are the summary's.
  */
@@ -27,9 +28,13 @@ import {
   LuCircleMinus,
   LuCircleX,
   LuEllipsis,
+  LuGripVertical,
   LuPlus,
 } from 'react-icons/lu';
 import Checkbox from '@mui/joy/Checkbox';
+import Select from '@mui/joy/Select';
+import Option from '@mui/joy/Option';
+import selectStyles from '@ui/controls/borderless-select/borderless-select.module.scss';
 import { ContextMenu } from '@ui/menu';
 import { themeColor } from '@shared/theme/theme';
 import { HoverHint } from '@ui/controls/hint-tooltip';
@@ -65,6 +70,7 @@ import {
   type CheckOperand,
   type CheckProp,
   type CheckQuant,
+  type CheckReader,
   type CheckRow,
   type CheckTest,
   type NotChecked,
@@ -290,6 +296,7 @@ function CheckMonitorComponent(props: BmNodeProps<CheckMonitorModel>) {
   const [openRow, setOpenRow] = useState<{ row: string; chip: 'what' | 'is'; seq: number } | null>(
     null
   );
+  const drag = useRowDrag(node.id, node.rows, listRef);
   const next = nextLetter(node.inputs);
   const letters = useMemo(() => [...node.inputs, ...(next ? [next] : [])], [node.inputs, next]);
 
@@ -522,7 +529,11 @@ function CheckMonitorComponent(props: BmNodeProps<CheckMonitorModel>) {
             )}
           </span>
         </div>
-        <div ref={listRef} className={styles.rows} data-bm-check-rows={node.id}>
+        <div
+          ref={listRef}
+          className={cc([styles.rows, drag.state && styles.rowsDragging])}
+          data-bm-check-rows={node.id}
+        >
           {node.rows.map((r, i) => (
             <CheckRowView
               key={r.id}
@@ -536,8 +547,18 @@ function CheckMonitorComponent(props: BmNodeProps<CheckMonitorModel>) {
               selected={selected === r.id}
               onSelect={setSelected}
               open={openRow?.row === r.id ? openRow : null}
+              dragging={drag.state?.row === r.id}
+              dragActive={!!drag.state}
+              onGrip={drag.start}
             />
           ))}
+          {drag.state && drag.state.lineY !== null && (
+            <div
+              className={styles.dropLine}
+              style={{ top: drag.state.lineY }}
+              data-bm-check-drop={drag.state.to}
+            />
+          )}
           <button
             type="button"
             className={styles.add}
@@ -756,6 +777,12 @@ interface CheckRowProps {
   selected: boolean;
   onSelect: (row: string) => void;
   open: { chip: 'what' | 'is'; seq: number } | null;
+  /** This row is being dragged */
+  dragging?: boolean;
+  /** A row is being dragged (the grips' hints stay hidden) */
+  dragActive?: boolean;
+  /** A press on the row's grip: starts dragging it */
+  onGrip?: (row: string, e: React.MouseEvent) => void;
 }
 
 function CheckRowComponent({
@@ -769,6 +796,9 @@ function CheckRowComponent({
   selected,
   onSelect,
   open,
+  dragging = false,
+  dragActive = false,
+  onGrip,
 }: CheckRowProps) {
   const { t: tr } = useTranslation();
   const t = tr as unknown as T;
@@ -818,6 +848,7 @@ function CheckRowComponent({
         styles.item,
         result.state === 'off' && styles.row_off,
         selected && styles.rowSelected,
+        dragging && styles.rowDragged,
       ])}
       data-bm-check-row={row.id}
       data-bm-check-state={result.state}
@@ -868,6 +899,22 @@ function CheckRowComponent({
             {row.name}
           </span>
         )
+      )}
+      {onGrip && (
+        <span
+          className={styles.grip}
+          data-bm-check-grip={row.id}
+          onMouseDown={e => {
+            if (e.button !== 0) return;
+            e.preventDefault();
+            e.stopPropagation();
+            onGrip(row.id, e);
+          }}
+        >
+          <LuGripVertical aria-hidden />
+          {/* Not while dragging: the hint would stay over the rows */}
+          {!dragActive && <HoverHint hint={() => t(`${K}.dragHint`)} />}
+        </span>
       )}
       <div className={styles.row} data-bm-check-chips={row.id}>
         <span className={cc([styles.state, styles[`state_${result.state}`]])} data-bm-check-icon>
@@ -988,6 +1035,115 @@ function CheckRowComponent({
 /** A row (exported for its tests) */
 export const CheckRowView = memo(CheckRowComponent);
 
+// ---- dragging a row ------------------------------------------------------------------------------
+
+/**
+ * Where a row dragged from `from` goes for a pointer at `y`, given the rows' boxes: the gap before
+ * the first row whose middle is below the pointer (`gap`, the rows' length after the last), and the
+ * index the row takes after the move (`to`; equal to `from` where it stays). Exported for its test
+ */
+export function dropPlace(
+  boxes: readonly { top: number; height: number }[],
+  from: number,
+  y: number
+): { gap: number; to: number } {
+  let gap = boxes.length;
+  for (let i = 0; i < boxes.length; i++) {
+    if (y < boxes[i].top + boxes[i].height / 2) {
+      gap = i;
+      break;
+    }
+  }
+  return { gap, to: gap > from ? gap - 1 : gap };
+}
+
+interface DragState {
+  row: string;
+  from: number;
+  /** Where it would go: the index it takes in the rows after the move */
+  to: number;
+  /** The drop line's top in the list's content (px), or null where the row would stay */
+  lineY: number | null;
+}
+
+/**
+ * A row dragged by its grip (task 135): the drop place is the gap nearest the pointer, shown as a
+ * line; a release there moves the row (as *Move up* and *Move down* do), Escape cancels. The list
+ * scrolls when the pointer nears its top or bottom edge
+ */
+function useRowDrag(
+  check: string,
+  rows: readonly CheckRow[],
+  listRef: React.RefObject<HTMLDivElement | null>
+) {
+  const [state, setState] = useState<DragState | null>(null);
+  const rowsRef = useRef(rows);
+  rowsRef.current = rows;
+  const start = (row: string, e: React.MouseEvent) => {
+    const list = listRef.current;
+    const from = rowsRef.current.findIndex(r => r.id === row);
+    if (!list || from < 0) return;
+    let current: DragState = { row, from, to: from, lineY: null };
+    let lastY = e.clientY;
+    setState(current);
+    const place = (clientY: number) => {
+      const items = [...list.querySelectorAll<HTMLElement>(':scope > [data-bm-check-row]')];
+      const box = list.getBoundingClientRect();
+      const { gap, to } = dropPlace(
+        items.map(it => it.getBoundingClientRect()),
+        from,
+        clientY
+      );
+      let lineY: number | null = null;
+      if (to !== from && items.length) {
+        const edge =
+          gap < items.length
+            ? items[gap].getBoundingClientRect().top
+            : items[items.length - 1].getBoundingClientRect().bottom;
+        // In the list's content: its scroll and the canvas's zoom taken out
+        const zoom = box.height / list.offsetHeight || 1;
+        lineY = (edge - box.top) / zoom + list.scrollTop;
+      }
+      current = { ...current, to, lineY };
+      setState(current);
+    };
+    const move = (ev: MouseEvent) => {
+      if ((ev.buttons & 1) === 0) return finish(true);
+      lastY = ev.clientY;
+      const r = list.getBoundingClientRect();
+      if (ev.clientY < r.top + 16) list.scrollTop -= 8;
+      else if (ev.clientY > r.bottom - 16) list.scrollTop += 8;
+      place(ev.clientY);
+    };
+    const finish = (drop: boolean) => {
+      window.removeEventListener('mousemove', move, true);
+      window.removeEventListener('mouseup', up, true);
+      window.removeEventListener('keydown', key, true);
+      window.removeEventListener('blur', blur);
+      setState(null);
+      if (drop && current.to !== current.from)
+        useSheetStore.getState().moveCheckRow(check, current.row, current.to);
+    };
+    const up = (ev: MouseEvent) => {
+      ev.stopPropagation();
+      place(ev.clientY ?? lastY);
+      finish(true);
+    };
+    const key = (ev: KeyboardEvent) => {
+      if (ev.key !== 'Escape') return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      finish(false);
+    };
+    const blur = () => finish(false);
+    window.addEventListener('mousemove', move, true);
+    window.addEventListener('mouseup', up, true);
+    window.addEventListener('keydown', key, true);
+    window.addEventListener('blur', blur);
+  };
+  return { state, start };
+}
+
 function virtualAt(at: { x: number; y: number }) {
   return {
     getBoundingClientRect: () =>
@@ -1026,6 +1182,11 @@ function useRowHighlight(
       useHighlight
         .getState()
         .setRange({ values: [src], offset: facts.same, length: 1, tree: check });
+      return;
+    }
+    // starts with and ends with: the compared range at the value's start or end (task 135)
+    if (facts.edgeRange && row.what.prop === 'value') {
+      useHighlight.getState().setRange({ values: [src], ...facts.edgeRange, tree: check });
       return;
     }
     if (facts.item && row.what.prop === 'items') {
@@ -1540,29 +1701,67 @@ function TypedEditor({
   );
 }
 
-/** The reader's marks for a typed number (and *is number*): a dot or a comma, a group */
+/**
+ * The reader's choices for a typed number (and *is number*): Text to number's decimal mark, group
+ * separator and *As* (task 135)
+ */
 function ReaderChoices({ row, update }: { row: CheckRow; update: (p: Partial<CheckRow>) => void }) {
   const { t: tr } = useTranslation();
   const t = tr as unknown as T;
   const reader = row.reader ?? {};
+  const P = 'tools.bitsmixer.ops.bridge.text.to-number.params';
+  const set = (patch: Partial<CheckReader>) => {
+    const next: CheckReader = { ...reader, ...patch };
+    // The defaults aren't stored
+    if (next.mark === 'dot') delete next.mark;
+    if (next.group === 'none') delete next.group;
+    if (next.as === 'automatic') delete next.as;
+    update({ reader: Object.keys(next).length ? next : undefined });
+  };
+  const group = reader.group ?? 'none';
+  const mark = reader.mark ?? 'dot';
   return (
-    <Segmented<'dot' | 'comma'>
-      options={[
-        {
-          value: 'dot',
-          label: t('tools.bitsmixer.ops.bridge.text.to-number.params.mark.values.dot'),
-        },
-        {
-          value: 'comma',
-          label: t('tools.bitsmixer.ops.bridge.text.to-number.params.mark.values.comma'),
-        },
-      ]}
-      value={reader.mark ?? 'dot'}
-      label={t(`${K}.typed.mark`)}
-      onChange={v => update({ reader: { ...reader, mark: v === 'dot' ? undefined : v } })}
-    />
+    <div className={styles.reader} data-bm-check-reader={row.id}>
+      <Segmented<'dot' | 'comma'>
+        options={(['dot', 'comma'] as const).map(v => ({
+          value: v,
+          label: t(`${P}.mark.values.${v}`),
+        }))}
+        value={mark}
+        label={t(`${K}.typed.mark`)}
+        onChange={v => set({ mark: v })}
+      />
+      <label className={styles.readerRow}>
+        <span className={styles.readerLabel}>{t(`${K}.typed.group`)}</span>
+        <Select<NonNullable<CheckReader['group']>>
+          size="sm"
+          className={selectStyles.select}
+          value={group}
+          aria-label={t(`${K}.typed.group`)}
+          data-bm-check-group={row.id}
+          onChange={(_e, v) => v !== null && set({ group: v })}
+        >
+          {GROUPS.map(v => (
+            <Option key={v} value={v} disabled={v !== 'none' && v === mark}>
+              {t(`${P}.group.values.${v}`)}
+            </Option>
+          ))}
+        </Select>
+      </label>
+      <Segmented<NonNullable<CheckReader['as']>>
+        options={(['automatic', 'integer', 'floating'] as const).map(v => ({
+          value: v,
+          label: t(`${P}.as.values.${v}`),
+        }))}
+        value={reader.as ?? 'automatic'}
+        label={t(`${K}.typed.as`)}
+        onChange={v => set({ as: v })}
+      />
+    </div>
   );
 }
+
+const GROUPS = ['none', 'comma', 'dot', 'space', 'apostrophe', 'underscore'] as const;
 
 /** Hex as the text it is in UTF-8 (the bytes field's text form) */
 function bytesText(hex: string): string {

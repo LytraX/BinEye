@@ -155,15 +155,26 @@ export function useRowFacts(
         } else {
           f.left = await readValue(client, ends.left, subject);
           if (ends.right) f.right = await readValue(client, ends.right, subject);
-          // starts with and ends with on bytes: the left's bytes at that edge
-          if (subject === 'bytes' && (row.test === 'starts' || row.test === 'ends')) {
+          if (row.test === 'starts' || row.test === 'ends') {
             const want = row.against?.kind === 'typed' ? row.against : null;
-            const hex = want ? typedBytesHex(want.text, want.form ?? 'hex') : null;
-            const m = Math.max(1, (hex?.length ?? 2) / 2);
             const size = f.left.size ?? 0;
-            const at = row.test === 'starts' ? 0 : Math.max(0, size - m);
-            const e = await read(client, ends.left.node, ends.left.port, at, Math.min(m, size));
-            f.edge = e.bytes;
+            // The right side's length in bytes: a typed value's, or the other input's size
+            let m: number | null = null;
+            if (want && subject === 'bytes')
+              m = (typedBytesHex(want.text, want.form ?? 'hex')?.length ?? 0) / 2;
+            else if (want) m = new TextEncoder().encode(want.text).byteLength;
+            else if (f.right?.size !== null && f.right?.size !== undefined) m = f.right.size;
+            if (m !== null && m > 0) {
+              const length = Math.min(m, size);
+              f.edgeRange = { offset: row.test === 'starts' ? 0 : size - length, length };
+            }
+            // On bytes: the left's bytes at that edge, for the words
+            if (subject === 'bytes') {
+              const n = Math.max(1, m ?? 1);
+              const at = row.test === 'starts' ? 0 : Math.max(0, size - n);
+              const e = await read(client, ends.left.node, ends.left.port, at, Math.min(n, size));
+              f.edge = e.bytes;
+            }
           }
         }
         if (!gone) setFacts(f);

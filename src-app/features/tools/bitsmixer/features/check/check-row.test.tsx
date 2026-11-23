@@ -6,7 +6,7 @@ import '@i18n';
 import { fireEvent, render } from '@testing-library/react';
 import type { CheckRow } from '@/bitsmixer/stores/check';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import { CheckRowView, letterPorts } from './check-monitor-node';
+import { CheckRowView, dropPlace, letterPorts } from './check-monitor-node';
 
 // The node's frame isn't rendered here (it reaches the document's links, whose module-level
 // `exports` variable Jest's CommonJS wrapper refuses)
@@ -30,7 +30,12 @@ function one(root: ParentNode, selector: string): Element {
   return e;
 }
 
-function renderRow(r: CheckRow, selected = false, onSelect = jest.fn()) {
+function renderRow(
+  r: CheckRow,
+  selected = false,
+  onSelect = jest.fn(),
+  onGrip?: (row: string, e: React.MouseEvent) => void
+) {
   return render(
     <CheckRowView
       check="c1"
@@ -43,6 +48,7 @@ function renderRow(r: CheckRow, selected = false, onSelect = jest.fn()) {
       selected={selected}
       onSelect={onSelect}
       open={null}
+      onGrip={onGrip}
     />
   );
 }
@@ -116,5 +122,31 @@ describe("a letter's port", () => {
     const ports = letterPorts(['a', 'b', 'c'], new Set(['a']));
     expect(ports.map(p => p.glyph)).toEqual(['square', 'square', 'square']);
     expect(ports.map(p => p.hollow)).toEqual([false, true, true]);
+  });
+});
+
+describe('dragging a row (task 135)', () => {
+  // Three rows of 24 px, 1 px apart
+  const boxes = [0, 25, 50].map(top => ({ top, height: 24 }));
+
+  it('drops in the gap nearest the pointer', () => {
+    // Row 0 dragged below row 1's middle: it goes after row 1
+    expect(dropPlace(boxes, 0, 40)).toEqual({ gap: 2, to: 1 });
+    // ...and past the last row's middle: last
+    expect(dropPlace(boxes, 0, 70)).toEqual({ gap: 3, to: 2 });
+    // Row 2 dragged above row 0's middle: first
+    expect(dropPlace(boxes, 2, 5)).toEqual({ gap: 0, to: 0 });
+  });
+
+  it('stays where it is in the gaps on either side of it', () => {
+    expect(dropPlace(boxes, 1, 20)).toEqual({ gap: 1, to: 1 });
+    expect(dropPlace(boxes, 1, 45)).toEqual({ gap: 2, to: 1 });
+  });
+
+  it('a press on the grip starts the drag; the row has one', () => {
+    const onGrip = jest.fn();
+    const { container } = renderRow(row(), false, jest.fn(), onGrip);
+    fireEvent.mouseDown(one(container, '[data-bm-check-grip="r2"]'), { button: 0 });
+    expect(onGrip).toHaveBeenCalledWith('r2', expect.anything());
   });
 });

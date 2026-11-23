@@ -115,6 +115,11 @@ export interface RowFacts {
   same?: number;
   /** For starts with and ends with on bytes: the left's bytes at that edge */
   edge?: Uint8Array;
+  /**
+   * For starts with and ends with on a value: the compared range in the left's bytes (its start or
+   * its end, as long as the right side), which a click highlights (task 135)
+   */
+  edgeRange?: { offset: number; length: number };
   /** For is of type: the decisive match's kind */
   kind?: string;
   /** For exists and is missing: the match count */
