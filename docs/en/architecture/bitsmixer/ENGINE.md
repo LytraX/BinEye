@@ -1125,14 +1125,11 @@ or a float past binary64's range (`1e400`) is the pin's *wrong kind*, saying why
 `record/jsonpath.h`: RFC 9535, own code from its grammar and semantics, the engine's library (the
 pins and the Query node).
 
-- **All of it but I-Regexp:** the name, wildcard, index, slice and filter selectors; the
-  descendant segment; filter expressions with `&&`, `||`, `!`, parentheses and the comparisons;
-  the function type system (2.4.3: a test needs a query or a function of LogicalType or NodesType, a
-  comparison needs ValueType, an argument the parameter's type, a comparison's query must be
-  singular); `length`, `count` and `value`. **`match` and `search` need I-Regexp (RFC 9485):** they
-  come with the regex engine (batch 2b). Until then a query that calls them is refused
-  (`pathFunctionLater`: "`match` at 4 needs I-Regexp (RFC 9485): it comes with the regex engine,
-  not yet"), never run otherwise.
+- **All of it:** the name, wildcard, index, slice and filter selectors; the descendant segment;
+  filter expressions with `&&`, `||`, `!`, parentheses and the comparisons; the function type
+  system (2.4.3: a test needs a query or a function of LogicalType or NodesType, a comparison needs
+  ValueType, an argument the parameter's type, a comparison's query must be singular); `length`,
+  `count`, `value`, and since task 132 `match` and `search` (below, "I-Regexp").
 - **Duplicate names:** a name selector finds the **last** member of the name. RFC 9535 leaves it
   open (2.1: an object's names are assumed unique); the last is what JavaScript's `JSON.parse` and
   Python's `json` keep, so a pin agrees with what other tools show. The wildcard and the descendant
@@ -1157,9 +1154,9 @@ pins and the Query node).
   Suite at `20ebdcc` of 2026-10-14, BSD-2-Clause, SOURCE.md) runs in the runner's vectors suite
   (`tests/jsonpath_tests.cpp`): each case's document is written by nlohmann's `dump` and read by
   Parse JSON's tokenizer, the query run with normalized paths, and the values and paths compared
-  with the suite's. **715 cases: 665 pass; the 50 that call `match()` or `search()` wait for
-  I-Regexp** (counted apart, never as passed). Each case is a report line, compared between
-  native and WebAssembly.
+  with the suite's. **715 cases, 715 pass** (task 132): the 56 that call `match()` or `search()`
+  are counted apart too, and the 50 of them that waited for I-Regexp until task 132 pass. Each case
+  is a report line, compared between native and WebAssembly.
 
 ### The pin ops
 
@@ -1221,7 +1218,8 @@ JSON's is JSONPath.
   counts the query's last nodelist only; the nodelists on the way are bounded by JSONPath's own
   16 M (`pathTooMany`).
 - **Errors:** the expression's own, with the 1-based position (the pins' table,
-  `path_errors.inc`); `match()` and `search()` say they come with regex support; `notRecord`.
+  `path_errors.inc`); `notRecord`. (`pathFunctionLater`, `match()`'s and `search()`'s refusal
+  before task 132, is no longer given.)
 - **Vectors** (`vectors/made.json`, 28 cases): queries on one JSON, the expected records and counts
   from `scripts/bitsmixer/query-oracle.py` (json-oracle's record, its own walker of the selectors
   used, over `json`'s tree): names, wildcards, slices, the descendant segment, filters, the root, no
@@ -1630,6 +1628,208 @@ Values and the list pin as numbers (`bitsmixer-lists.md` 5.1a).
 - **Size:** the list sources that aren't hot are built `-Oz` in WebAssembly (the number reader,
   Values, the list ops and pin, the graph's typing, the list layout, Query's and Format JSON's
   op files): the worker grows 37.6 KB gzipped.
+
+## The text ops (task 132)
+
+Batch 2b's second part: Trim, Pad text, Change case, Replace, the regex ops (RE2) and their
+templates, and Find bytes. Each is a single-value op, so each runs on a list item by item by the
+lifting rule ("Lists"), with no list code of its own; Find all and Find bytes give a list and a
+record for each value, so the rule refuses them on a list (`listOfLists`, `listOfRecords`).
+
+### The rules they share (`text/unicode.h`)
+
+- **Text in.** The text ops take `text` (UTF-8 inside, task 118). Bytes are refused at the wire
+  with "Put Decode text between them" (the page's `decode` refusal). Find bytes is the one bytes op.
+- **Characters are code points:** a length or a position the ops count is in code points, never
+  bytes or grapheme clusters (é is one, an emoji with a skin tone is two). The hovers say so.
+- **No locale.** Case and white space follow Unicode's default rules, the same on every machine;
+  Turkish, Azeri and Lithuanian rows of SpecialCasing aren't applied.
+- **One Unicode version:** 18.0.0, from the UCD's own files kept as data in
+  `src-shared/unicode/ucd` (UnicodeData, SpecialCasing, CaseFolding, PropList,
+  DerivedCoreProperties) with their licence (`src-shared/unicode/LICENSE.txt`, Unicode License v3).
+  `scripts/bitsmixer/gen-unicode.py` writes `text/unicode_tables.inc` from them; 127's JSON5
+  identifier table (`record/json5_ident.inc`) is made from the same files since task 132
+  (`gen-json5-ident.py`), so the engine's tables share one version. RE2 brings its own tables
+  (below).
+- **Bytes that aren't UTF-8** are kept as they are, read as one character each, never turned into
+  U+FFFD; Trim never trims one, Replace matches one only with itself.
+- **Large values:** the ops read their input by blocks (`unicode::Reader`), in steps of about the
+  slice's bytes. Trim and Pad text share their input in their output when the part is 64 KiB or
+  more, and copy a smaller one (`unicode::emitRange`): a list run per item gives one piece an item,
+  and a million shared slivers cost the evaluator far more than their bytes.
+
+### Trim and Pad text
+
+- **Trim** (`text.trim.trim`): *Where* both ends (the default), the start or the end; *What*
+  white space (`White_Space`) or *These characters* (a set of code points, typed). The output is
+  the slice between.
+- **Pad text** (`text.pad.pad`): to a *Length* in code points, at the *Side* start (the default)
+  or end, with a *Fill* (a space by default) repeated and cut at the length; text at the length or
+  past it is unchanged, never cut. An empty fill is the node's error (`fillEmpty`). Bytes' *Pad*
+  (PKCS #7 and the others, task 116) keeps its name, in its own category.
+
+### Case mapping
+
+**Change case** (`text.case.change`), *To* Upper, Lower or Title:
+
+- **Full mappings:** SpecialCasing's unconditional rows first (ß to SS, ŉ to ʼN, the ligatures, so
+  a text may get longer), then UnicodeData's simple ones.
+- **Final sigma** (the standard's Final_Sigma): a capital sigma lowers to ς when the code point
+  before it, past any Case_Ignorable ones, is Cased, and the one after it, past any Case_Ignorable
+  ones, isn't; else to σ. The same test as CPython's.
+- **Title:** a word is a run of letters (L*), marks (M*), decimal digits (Nd) and the apostrophes
+  ' and ’; its first Cased code point takes its titlecase mapping (Ǆ to ǅ, ß to Ss), the rest of the
+  word is lowered (final sigma too). Anything else isn't changed and ends the word. Simpler than
+  UAX #29 on purpose: "don't" stays one word, "3rd" is "3Rd".
+- **The tables** are our own (`unicode_tables.inc`): runs of (first, count, stride, delta), so A–Z
+  is one run and the alternating Latin pairs one run of stride 2; the special rows of two or three
+  code points apart; White_Space, Cased, Case_Ignorable and the word classes as ranges. The Basic
+  Multilingual Plane's facts are spread into flat tables on first use (about 1 MiB: a lookup a code
+  point, no search). **Measured against utf8proc** (vcpkg's 2.12.0, also Unicode 18), each in a
+  WebAssembly probe of its own lookups at `-O3`: our tables add 8.2 KB gzipped, utf8proc 83.7 KB,
+  and utf8proc's case functions are the simple mappings (no ß to SS) and it has no White_Space,
+  so it would need our special rows anyway. Our own tables, then; utf8proc's normalisation can be
+  weighed on its own when it's wanted.
+
+### Replace
+
+**Replace** (`text.replace.literal`): *Find* as written, *Replace with*, *Which* all (left to right,
+never overlapping) or the first, *Ignore case* by Unicode's simple case folding (CaseFolding's C
+and S rows: one code point to one, so K, k and the Kelvin sign match, ß and SS don't). Knuth-Morris-
+Pratt over code points: linear whatever *Find* is. An empty *Find* is the node's error
+(`findEmpty`). Replacing by a pattern is Replace by regex.
+
+### Regex (RE2) and its limits (`text/regex.h`)
+
+- **RE2** (vcpkg's 2025-11-05, BSD-3-Clause, with abseil 20260107.1, Apache-2.0): matching is
+  linear in the text whatever the pattern, so no pattern runs forever. The price: no
+  backreferences and no lookaround.
+- **The syntax is RE2's**, UTF-8 throughout. *Ignore case*, *Multi-line* (`^` and `$` at each line,
+  as `(?m)`) and *Dot matches newline* are the flags; Unicode is always on. RE2's `\d`, `\w`, `\s`
+  and `\b` are ASCII; `\pL`, `\p{Greek}` and the other classes are Unicode, from RE2's own tables.
+- **A pattern RE2 refuses** is the node's error, with our words for RE2's reason, the character it
+  points at (1-based, in code points) and the part it names: `badEscape`, `badCharClass`,
+  `badCharRange`, `missingBracket`, `missingParen` and `unexpectedParen` (at the parenthesis itself:
+  RE2 names the pattern from there), `trailingBackslash`, `repeatArgument`, `repeatSize`,
+  `repeatOp`, `badPerlOp`, `badUtf8`, `badNamedCapture`, `patternTooLarge`. A backreference
+  (`\1`, `\k<name>`) and lookaround (`(?=`, `(?!`, `(?<=`, `(?<!`) are found by our own scan and
+  refused as `backreference` and `lookaround`: "RE2 doesn't support … (it keeps matching linear in
+  time)". An empty pattern is `patternEmpty`.
+- **Limits:** RE2's memory per pattern, its default 8 MiB (the program and its DFA's cache); a
+  pattern whose program is past it is refused (`patternTooLarge`). The text is read in one piece
+  (RE2 matches a contiguous string: `regex::Contiguous` takes the value's own run, or copies it),
+  so the regex ops take at most 1 GiB (`maxInput`). Find all's *Values* follows the list's 16 M
+  items, and *Most matches* (1 M by default) bounds the matches. A cancel lands between matches.
+- **The empty matches:** matches go left to right, never overlapping; after an empty match the
+  next search starts one character on, and an empty match right after a non-empty one counts, as
+  JavaScript's and Python's do (`x*` in "abxd": "", "", "x", "", "").
+- **Bytes:** regex on bytes (RE2's Latin-1 mode) isn't here; the report of task 132 says what it
+  would take.
+
+### The regex ops
+
+- **Find all** (`text.regex.find`): three outputs.
+  - *Matches*: a record in Query's shape (below), so the Tree view, pins, Query, Format JSON and
+    highlighting work on it;
+  - *Values*: a list of texts, each match's whole text or one group's (*Group*: a number or a
+    name), slices of the input, nothing copied; a group that took no part gives an empty text;
+  - *Count*.
+  A group named `text`, `start` or `end` would hide the match's own members: refused
+  (`groupReserved`).
+- **Matches regex** (`text.regex.test`): whether the pattern matches anywhere, a bool; on a list,
+  a list of bools.
+- **Replace by regex** (`text.regex.replace`): all or the first; the replacement takes `$1` .. `$99`
+  (two digits when there are that many groups, else one: `$12` with two groups is group 1 then
+  "2"), `${1}`, `${name}`, `$0` or `$&` for the whole match, `$$` for a dollar; any other `$` is
+  refused (`replacementDollar`), and a group the pattern hasn't (`replacementGroup`), each
+  pointing at it. `$`, not RE2's `\1`: it's what editors and JavaScript write, and a backslash is
+  already the pattern's escape. A group that took no part gives nothing.
+- **Split by a pattern:** Split's third *Split at* (`pattern`, Split version 2), a text only
+  (`patternNotText` on bytes): the items between the matches, the empty matches by the rule above,
+  so a pattern that can match nothing splits between characters with an empty item at each end, as
+  Python's `re.split()` does.
+
+### Find all's Matches (`record/match_record.h`)
+
+A JSON record (format 1, layout version 1), read as any JSON record is:
+
+    [ the input, shared ][ the block: "text":"…","start":3,"end":7,"1":"…", … ]
+    [ the members' items, a match's together ][ the matches' items ][ the root ][ the trailer ]
+
+- The root is a synthetic array of the matches, in the order found.
+- Each match is an object whose range is its match in the input, so a Tree view's row highlights
+  the match's bytes in the input's Hex and Text views (the page counts Find all and Find bytes as
+  parsers: a record out of an input that isn't one).
+- Its members are JSON text in a block after the input: `text`, `start` and `end` (in code points,
+  the end past the last), then the groups (a named group by its name, the others `1`, `2`, …;
+  `null` where it took no part).
+- The trailer's flag `kTrailerScattered` (128): a container's children aren't inside its range, so
+  a record made from one of its items (a pin, `writeSubRecord`) shares the whole source, as one made
+  from a synthetic root does.
+- Find bytes' Matches are the same shape, each match `start` and `end` in bytes.
+
+### The templates (`src-shared/regex/templates.json`)
+
+A menu on the regex ops' pattern field, not ops of their own: a pick fills in the pattern and its
+flags, which the user sees and can edit. One data file for the page (the menu), the engine's tests
+(`tests/regex_tests.cpp`, RE2) and `regex-oracle.py` (Python's `re`): 18 templates, each with at
+least 10 texts it must match (the spans marked « » by hand) and 10 where it must find nothing.
+
+- **Comments:** `//`, `/* */`, `#`, `--`, `<!-- -->`. Their hovers say a string literal can fool
+  them, and that a parser's Comments output (task 127) is exact where a parser exists. The line
+  comments stop before `\r` too.
+- **Data:** URLs (RFC 3986, with an authority; a last `.`, `,`, `)` … left out), emails (RFC 5321's
+  dot-atom, no quoted local parts or IP literals), IPv4 (dotted decimal, no leading zeros), IPv6
+  (RFC 4291 and 5952's forms; the groups of a compressed one aren't counted), UUIDs (RFC 9562),
+  MAC addresses, Windows and POSIX file paths, hex runs, Base64 blobs, JWTs (RFC 7519's compact
+  form), PEM blocks (RFC 7468; the END label isn't checked against BEGIN's, RE2 having no
+  backreferences) and card-like numbers ("pattern only": no Luhn check). Each hover says where it's
+  simpler than its spec.
+
+### I-Regexp in JSONPath
+
+`match()` and `search()` (RFC 9535 2.4.6, 2.4.7) take an I-Regexp (RFC 9485). `regex::fromIRegexp`
+checks the pattern against RFC 9485's grammar (a checking implementation, its 3.1) and writes it in
+RE2's syntax as its section 5.4 maps it: an unescaped dot outside a class is `[^\n\r]`, `^` and `$`
+are left as they are (anchors in RE2, as the compliance suite expects, though XSD reads them as
+characters), and the whole is wrapped in `\A(?:…)\z` for `match()`, `(?:…)` for `search()`.
+`\p{Cn}` and `\p{C}` are the complement of the assigned categories (RE2's tables hold assigned
+code points only); inside a class they can't be written, and such a pattern is false. A pattern that
+isn't an I-Regexp, or one past RE2's limits, makes the function false (RFC 9535 2.4.6); a string
+argument that isn't a string too. Each pattern is translated and compiled once a run (256 kept).
+The compliance suite's 50 cases that waited for it pass (715 of 715); `regex_tests.cpp` holds RFC
+9485's examples (its Table 1, the dot's mapping, `[^]` refused) and RFC 9535's, 110 cases.
+
+### Find bytes
+
+**Find bytes** (`bytes.find.find`, bitsmixer-nodes.md row 25): *Find* as hex or text (its UTF-8
+bytes), 1 to 4,096 of them; *Overlapping* off (after a match, on past it) or on (one byte on).
+Outputs: *Offsets* (a list of numbers), *Matches* (the record above) and *Count*. Windowed: the
+input is read a span at a time, never whole, and a match across two spans is found as any other
+(Knuth-Morris-Pratt keeps its state from byte to byte, so the time is linear; while no match is
+under way, `memchr` skips to the pattern's first byte). An empty pattern is refused (`patternEmpty`).
+
+### The text ops' proofs
+
+- **The oracles** (Python's standard library only, `sys.dont_write_bytecode`):
+  - `text-oracle.py`: Trim (`str.strip` and its sides, with the UCD's White_Space), Pad text
+    (`rjust`, `ljust`, the repeat-and-cut rule), Replace (`str.replace`; Ignore case by its own
+    search over CaseFolding's simple folding), Find bytes (`bytes.find` in a loop);
+  - `case-oracle.py`: Upper and Lower on every code point Python's UCD and ours agree on (assigned
+    in both, the same category, the same full mappings), one a line; the rest counted. Final sigma
+    and Title on made texts (Title by its own rule);
+  - `regex-oracle.py`: Python's `re` on the patterns both read the same way (`re.ASCII` for `\d`,
+    `\w`, `\s`, `\b`; no text that ends in `\n` under `$`; Ignore case only where both fold alike;
+    no `\p{…}`), for Find all, Matches regex, Replace by regex (its `$` templates turned into
+    `\g<…>`) and Split; the Matches record through Format JSON in `graphs/regex-matches.json`; the
+    templates' texts; the refusals by hand;
+  - `query-oracle.py` and `pin-oracle.py`: `match()` and `search()` on Query's vectors (Python's
+    `re` with the dot's mapping) and as valid paths.
+- **The lifting rule:** each new op's vectors as lists of three, against three runs
+  (`lift_tests.cpp`, generated); Find all and Find bytes refused.
+- **Fuzz:** `regex` (`tests/fuzz_regex.cpp`: patterns and texts with RE2's limits, the match loop's
+  order, the templates' parser, I-Regexp's translation) and `text` (`tests/fuzz_text.cpp`: Trim,
+  Pad text, Change case and Replace on random UTF-8, every output valid UTF-8, each op's own rule).
 
 ## The graph
 
@@ -2170,6 +2370,12 @@ vectors and suites"). They run as `xml` does; `--op html`, `--op css` run them.
 **Lists and the run per item** are a target beside the ops, `list` (`tests/fuzz_list.cpp`,
 `bm-fuzz-list`, task 131; above in "The lists' proofs"). It runs with every op when the core
 changes, and alone when its harness changes; `--op list` runs it.
+
+**The regex engine and the text ops** are two targets beside the ops, `regex`
+(`tests/fuzz_regex.cpp`, `bm-fuzz-regex`) and `text` (`tests/fuzz_text.cpp`, `bm-fuzz-text`, task
+132; above in "The text ops' proofs"). They run with every op when the core changes, and alone
+when `text/` or their harnesses change; `--op regex` and `--op text` run them. Their seeds are the
+templates on their own texts, and made texts of each op.
 
 **The conversions** are a target beside the ops, `convert` (`tests/fuzz_convert.cpp`,
 `bm-fuzz-convert`, task 130; above in "The conversions' proofs"). It runs as `xml` does; `--op

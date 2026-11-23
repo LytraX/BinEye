@@ -338,7 +338,9 @@ op-specific. Top to bottom:
   another type takes it as it is too.
 - **The parameter rows**, in the spec's order: the label left, with the parameter's tooltip as its
   hover text (`HoverHint`), the control right. The `advanced` ones fold under *More options*;
-  `visibleWhen` hides a row. A parameter with a `port` has a hollow dot at the row's left edge
+  `visibleWhen` hides a row: shown while another parameter has a value (`equals`), or one of
+  several (`in`, task 132: `paramShown` in `op-spec.ts`; the engine drops a hidden one from the
+  cache key the same way). A parameter with a `port` has a hollow dot at the row's left edge
   (the library's `hollow`); wired, the dot fills and the control shows the wired value, disabled
   (a bytes parameter shows the source's first bytes and its size).
 - **What's wired in** (task 120 fix 2): the input rows' sizes and a wired parameter's value are
@@ -1022,7 +1024,12 @@ A pin gives a value of the tree out on a port (the plan's "Pin lifecycle", agree
   to the node's **Pins** section, under the tree: its state, its name (the path's last name, or
   `users[3]` for an array's item; a double-click renames it), its path, its value's start, its
   type's chip, × (removes it and its wires), and its port at the right edge. The ports sit on the
-  Pins rows, so they don't move as the tree scrolls or folds. The tree marks a pinned row (a thin
+  Pins rows, so they don't move as the tree scrolls or folds. **One set of columns** (task 132):
+  the section is a grid and each row a subgrid of it, so the state, the name (as wide as the
+  longest, up to 96 px, then cut with an ellipsis), the path, the value, copy, the actions (*Use the
+  first*, *Make a Query*: empty on most rows, taking no room), the chip and × line up in every
+  row, for record and list pins; since task 120 each row was a flex row of its own, and a longer
+  name ("item 10" against "item 9") moved its row's path and value. The tree marks a pinned row (a thin
   amber bar): a row whose path is a pin's, or the row a pin by key was made on while the value is
   the same.
 - **Inside an array** the pin asks (a small popover under the row): *by position*
@@ -1321,8 +1328,8 @@ of its own for them: their rows come from the specs, their hovers from the texts
   bools* and *Trim text* (toggles); *Style* and *Indent* as Format JSON's, the indent row only for
   pretty. *Convention*'s hover says what each loses (mixed content's order in xmltodict-style and
   BadgerFish; comments, processing instructions and the doctype in all three); *Always arrays
-  for*'s that JsonML has no arrays to choose. The row stays shown for JsonML, where it does
-  nothing: `visibleWhen` takes one value, not "not JsonML".
+  for*'s that JsonML has no arrays to choose. The row is hidden for JsonML, where it would do
+  nothing (task 132: `visibleWhen` with `in`, xmltodict-style and BadgerFish).
 - **Refusals** are the strip's error line, with the path: "The value at `$['build']['steps'][1]`
   is null, and TOML has no null"; XML or HTML into Format YAML or TOML: "Use XML to JSON first";
   JSON, YAML or TOML into XML to JSON: "This tree is JSON, not XML or HTML. Use Format JSON". Format
@@ -1471,6 +1478,42 @@ A `number` or a `bool` is shown as its value everywhere, never as the bytes of i
   The Text view's line index isn't made for it: the index op takes bytes, and a number pin wired
   into a Text view since task 120 had it refused by the engine (`graphTypeMismatch`).
 - A result keeps 132 bytes (`HEAD_BYTES`), so a number up to 1024 bits is read whole.
+
+### The text ops (task 132)
+
+Trim, Pad text, Change case, Replace, Find all, Matches regex, Replace by regex (the *Text*
+category) and Find bytes (*Bytes*), from their specs as every op is; ENGINE.md, "The text ops",
+says what each does. Their hovers say a character is a code point and that no locale applies.
+
+- **Text in:** each takes a text, so bytes go through Decode text first: dragged over its port,
+  bytes are refused with the hint that says so (task 118's `decode`), and the ports' hovers say it
+  too. On a list of texts each runs per item, with the *each* badge (task 131); Find all and Find
+  bytes don't take a list (a list and a record for each value).
+- **The pattern** (the `regex` control, `features/nodes/regex-field.tsx`): one line of monospace
+  in the edge's frame, as the Query node's field, typed live (the parameter a moment after the last
+  key, Enter at once, Escape puts it back). A pattern RE2 refuses is the node's error: its
+  character is underlined in red in the field (the error's `at`), and the message is under it,
+  "RE2 doesn't support backreferences (\1 at character 7): it keeps matching linear in time…".
+- **The templates:** a quiet wand button at the field's end opens a popover above the canvas (the
+  Query examples' look): a title, then *Comments* and *Data*, each template its name, its pattern
+  in amber monospace (cut with an ellipsis) and the flags it sets ("with Dot matches newline").
+  Its hover says what it finds and where it's simpler than its format's spec. Arrows, Enter and
+  Escape work; a click fills in the pattern and sets the op's flags (Ignore case, Multi-line, Dot
+  matches newline) as the template has them, all of which stay editable. The menu is
+  `src-shared/regex/templates.json`, the file the engine's tests and the oracle read.
+- **Several outputs** (Find all, Find bytes): each output's strip shows its own value, read by its
+  own window when it isn't the node's first (`usePortHead`): *Values* "list · 4 texts “192.0.2.10”",
+  *Count* "4 uint8", Find bytes' *Matches* from its own record. Before, every strip of an op showed
+  its first output's value (Query had its own strips; a parser's Comments had theirs). A *Matches*
+  record's strip says how many, "4 matches", from the node's Count, as Query's does: the record's
+  bytes start with the whole input, which would say nothing.
+- **Highlighting:** Find all and Find bytes count as parsers (a record out of an input that isn't
+  one), so a *Matches* row selected in a Tree view marks its bytes in the Hex and Text views of the
+  op's input (`recordSources`), as a parser's rows do. A match is an object of its `text`, `start`
+  and `end` and its groups; a pin on one works as on any JSON row.
+- **The fill and the characters** (Pad text's *Fill*, Trim's *Characters*, Replace's *Find* and
+  *Replace with*) are text fields; *Characters* shows only for *These characters*
+  (`visibleWhen`).
 
 ## The status icon and progress
 
