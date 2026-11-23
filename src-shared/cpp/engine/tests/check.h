@@ -43,6 +43,7 @@ void runTextTests(Tally& t, const std::string& opsDir, std::ofstream* report);
 void runDetectTests(Tally& t, const std::string& opsDir);
 void runDetectReport(const std::string& opsDir, const std::string& path);
 void printDetect(const std::string& file);
+void printMojibake(const std::string& file);
 // Task 135's speed numbers (--bench-text <out.json>), never in CI
 void runTextBench(const std::string& opsDir, const std::string& path);
 // The regex engine (regex_tests.cpp, task 132): the templates, I-Regexp, replacement templates

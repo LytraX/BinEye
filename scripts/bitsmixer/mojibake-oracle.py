@@ -121,6 +121,120 @@ def pieces():
     return out
 
 
+_UNIT_ERRORS = []
+
+
+def utf8_units(data):
+    """UTF-8's reading of data as units, in order: (end byte, code point) or (end byte, None) for
+    an error unit (Python's decoder: an unfinished sequence's maximal subpart is one unit, as
+    WHATWG's)"""
+    import codecs
+    name = "bm-mojibake-units"
+    try:
+        codecs.lookup_error(name)
+    except LookupError:
+        def handler(e):
+            _UNIT_ERRORS.append((e.start, e.end))
+            return ("", e.end)
+        codecs.register_error(name, handler)
+    _UNIT_ERRORS.clear()
+    text = data.decode("utf-8", errors=name)
+    errors = list(_UNIT_ERRORS)
+    units, pos, k = [], 0, 0
+    chars = iter(text)
+    while pos < len(data):
+        if k < len(errors) and errors[k][0] == pos:
+            pos = errors[k][1]
+            units.append((pos, None))
+            k += 1
+            continue
+        c = next(chars)
+        pos += len(c.encode("utf-8"))
+        units.append((pos, c))
+    return units
+
+
+def fix_parts(text, wrong):
+    """Fix mojibake's step in parts (task 135 fix 1), written to ENGINE.md's rule: the text encoded
+    with `wrong` a character at a time (a character it can't hold stays as it was and ends a run);
+    each run's bytes read as UTF-8; the run cut where a character's bytes and a unit end together;
+    a stretch with an error unit stays as it was, character for character, any other is UTF-8's
+    reading. (text, places left), or None when the step changes nothing or leaves more characters
+    as they were than it reads back as another text"""
+    out, marks = [], []
+
+    def run(chars):
+        if not chars:
+            return
+        ends, data = [], b""
+        for c in chars:
+            data += encode(wrong, c)
+            ends.append(len(data))
+        units = utf8_units(data)
+        si = ui = 0
+        while si < len(chars):
+            s0, u0 = si, ui
+            a, b = ends[si], units[ui][0]
+            while a != b:
+                if a < b:
+                    si += 1
+                    a = ends[si]
+                else:
+                    ui += 1
+                    b = units[ui][0]
+            group = units[u0:ui + 1]
+            src = chars[s0:si + 1]
+            if any(c is None for _, c in group):
+                out.extend(src)
+                marks.extend([1] * len(src))
+            else:
+                got = [c for _, c in group]
+                out.extend(got)
+                # a stretch read back as another text: a place fixed
+                marks.extend(([2] if got != src else [0]) * len(src))
+            si += 1
+            ui += 1
+
+    chars = []
+    for c in text:
+        if encode(wrong, c) is None:
+            run(chars)
+            chars = []
+            out.append(c)
+            marks.append(1)
+        else:
+            chars.append(c)
+    run(chars)
+    # The marks are per character of the text, in its order: runs of 1 are places left, of 2 fixed
+    places = sum(1 for i, m in enumerate(marks) if m == 1 and (i == 0 or marks[i - 1] != 1))
+    # What each side weighs: the characters left, the characters read back as another text
+    left_chars = marks.count(1)
+    fixed_chars = marks.count(2)
+    result = "".join(out)
+    if result == text or left_chars > fixed_chars:
+        return None
+    return result, places
+
+
+def left_words(places):
+    return "" if places == 0 else "; 1 place left as it was" if places == 1 else \
+        "; %d places left as they were" % places
+
+
+def broken(m1, piece, at):
+    """m1 (the piece's UTF-8 read as Windows-1252) with the last character of some characters'
+    mojibake dropped, as a copy loses a byte's character: `at` names which (indexes into the
+    piece's non-ASCII characters; negative from the end)"""
+    spans, pos = [], 0
+    for c in piece:
+        n = len(c.encode("utf-8"))
+        if n > 1:
+            spans.append((pos, pos + n))
+        pos += n
+    drop = {spans[i][1] - 1 for i in at}
+    return "".join(c for i, c in enumerate(m1) if i not in drop)
+
+
 CLEAN = [
     ("Portuguese with Ã used rightly", "SÃO PAULO e a ação da população"),
     ("French with « » and …", "Il a dit : « Ça va… »"),
@@ -162,6 +276,47 @@ def build():
     cases.append({"name": "the brief's CafÃ© â€œniceâ€, Windows-1252 chosen",
                   "params": {"wrong": "windows-1252"}, "in": {"in": {"text": m}},
                   "out": {"out": {"text": nice}, "what": {"text": "UTF-8 read as Windows-1252"}}})
+    # Fix 1: the parts that decode. The user's text, its last U+009D lost (a copy from a web page
+    # drops it): the rest is fixed, the broken spot left as it was, never completed
+    user = "CafÃ© â€œniceâ€"
+    res = fix_parts(user, "windows-1252")
+    assert res == ("Café “niceâ€", 1), res
+    cases.append({"name": "parts: the user's CafÃ© â€œniceâ€ without its last U+009D", "params": {},
+                  "in": {"in": {"text": user}},
+                  "out": {"out": {"text": res[0]},
+                          "what": {"text": "UTF-8 read as Windows-1252" + left_words(res[1])}}})
+    # Pieces of the corpus read as Windows-1252 with spots broken: at the start, in the middle, at
+    # the end, several; and spots that outweigh the fixable ones (the text stays as it was)
+    for lang, piece in pieces():
+        n = sum(1 for c in piece if len(c.encode("utf-8")) > 1)
+        if n < 4:
+            continue
+        m1 = misread(piece, "windows-1252")
+        if m1 is None:
+            continue
+        spots = [("a broken spot at the start", [0]), ("a broken spot in the middle", [n // 2]),
+                 ("a broken spot at the end", [n - 1]),
+                 ("three broken spots", [0, n // 2, n - 1]),
+                 ("broken spots outweighing the fixable ones", list(range(1, n)))]
+        for what, at in spots:
+            b = broken(m1, piece, at)
+            res = fix_parts(b, "windows-1252")
+            if res is None:
+                assert what.startswith("broken spots outweighing"), (lang, what)
+                cases.append({"name": "parts: %s, %s (unchanged)" % (lang, what), "params": {},
+                              "in": {"in": {"text": b}},
+                              "out": {"out": {"text": b}, "what": {"text": "nothing to fix"}}})
+                continue
+            cases.append({"name": "parts: %s, %s" % (lang, what), "params": {},
+                          "in": {"in": {"text": b}},
+                          "out": {"out": {"text": res[0]},
+                                  "what": {"text": "UTF-8 read as Windows-1252" + left_words(res[1])}}})
+    # A clean text with one mojibake pair among its accents: more places would be left than fixed
+    mixed = "Café au lait, résumé Ã©"
+    assert fix_parts(mixed, "windows-1252") is None
+    cases.append({"name": "parts: clean accents with one pair among them (unchanged)", "params": {},
+                  "in": {"in": {"text": mixed}},
+                  "out": {"out": {"text": mixed}, "what": {"text": "nothing to fix"}}})
     # A wrong encoding chosen that doesn't fit: nothing to fix
     cases.append({"name": "Shift_JIS chosen for Windows-1252's mojibake", "params": {"wrong": "shift_jis"},
                   "in": {"in": {"text": m}},

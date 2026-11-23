@@ -8182,6 +8182,1060 @@
       }
     },
     {
+      "name": "parts: the user's CafÃ© â€œniceâ€ without its last U+009D",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "CafÃ© â€œniceâ€"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Café “niceâ€"
+        },
+        "what": {
+          "text": "UTF-8 read as Windows-1252; 1 place left as it was"
+        }
+      }
+    },
+    {
+      "name": "parts: ar, a broken spot at the start",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "ØØ£Ø®Ø± Ù‚Ø·Ø§Ø± Ø§Ù„ØµØ¨Ø§Ø­ Ù…Ø±Ø© Ø£Ø®Ø±Ù‰ØŒ ÙÙ…Ø´Øª Ù„ÙŠÙ„Ù‰ Ø¥Ù„Ù‰ Ø§Ù„Ù…ÙƒØªØ¨Ø© Ø§Ù„Ù‚Ø¯ÙŠÙ…Ø© Ø§Ù„Ù‚Ø±ÙŠØ¨Ø© Ù…Ù†"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Øأخر قطار الصباح مرة أخرى، فمشت ليلى إلى المكتبة القديمة القريبة من"
+        },
+        "what": {
+          "text": "UTF-8 read as Windows-1252; 1 place left as it was"
+        }
+      }
+    },
+    {
+      "name": "parts: ar, a broken spot in the middle",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "ØªØ£Ø®Ø± Ù‚Ø·Ø§Ø± Ø§Ù„ØµØ¨Ø§Ø­ Ù…Ø±Ø© Ø£Ø®Ø±Ù‰ØŒ ÙÙ…Ø´Øª Ù„ÙŠÙÙ‰ Ø¥Ù„Ù‰ Ø§Ù„Ù…ÙƒØªØ¨Ø© Ø§Ù„Ù‚Ø¯ÙŠÙ…Ø© Ø§Ù„Ù‚Ø±ÙŠØ¨Ø© Ù…Ù†"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "تأخر قطار الصباح مرة أخرى، فمشت ليÙى إلى المكتبة القديمة القريبة من"
+        },
+        "what": {
+          "text": "UTF-8 read as Windows-1252; 1 place left as it was"
+        }
+      }
+    },
+    {
+      "name": "parts: ar, a broken spot at the end",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "ØªØ£Ø®Ø± Ù‚Ø·Ø§Ø± Ø§Ù„ØµØ¨Ø§Ø­ Ù…Ø±Ø© Ø£Ø®Ø±Ù‰ØŒ ÙÙ…Ø´Øª Ù„ÙŠÙ„Ù‰ Ø¥Ù„Ù‰ Ø§Ù„Ù…ÙƒØªØ¨Ø© Ø§Ù„Ù‚Ø¯ÙŠÙ…Ø© Ø§Ù„Ù‚Ø±ÙŠØ¨Ø© Ù…Ù"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "تأخر قطار الصباح مرة أخرى، فمشت ليلى إلى المكتبة القديمة القريبة مÙ"
+        },
+        "what": {
+          "text": "UTF-8 read as Windows-1252; 1 place left as it was"
+        }
+      }
+    },
+    {
+      "name": "parts: ar, three broken spots",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "ØØ£Ø®Ø± Ù‚Ø·Ø§Ø± Ø§Ù„ØµØ¨Ø§Ø­ Ù…Ø±Ø© Ø£Ø®Ø±Ù‰ØŒ ÙÙ…Ø´Øª Ù„ÙŠÙÙ‰ Ø¥Ù„Ù‰ Ø§Ù„Ù…ÙƒØªØ¨Ø© Ø§Ù„Ù‚Ø¯ÙŠÙ…Ø© Ø§Ù„Ù‚Ø±ÙŠØ¨Ø© Ù…Ù"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Øأخر قطار الصباح مرة أخرى، فمشت ليÙى إلى المكتبة القديمة القريبة مÙ"
+        },
+        "what": {
+          "text": "UTF-8 read as Windows-1252; 3 places left as they were"
+        }
+      }
+    },
+    {
+      "name": "parts: ar, broken spots outweighing the fixable ones (unchanged)",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "ØªØØØ ÙØØØ ØÙØØØØ ÙØØ ØØØÙØ ÙÙØØ ÙÙÙÙ ØÙÙ ØÙÙÙØØØ ØÙÙØÙÙØ ØÙÙØÙØØ ÙÙ"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ØªØØØ ÙØØØ ØÙØØØØ ÙØØ ØØØÙØ ÙÙØØ ÙÙÙÙ ØÙÙ ØÙÙÙØØØ ØÙÙØÙÙØ ØÙÙØÙØØ ÙÙ"
+        },
+        "what": {
+          "text": "nothing to fix"
+        }
+      }
+    },
+    {
+      "name": "parts: cs, a broken spot at the start",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "RannÃ vlak mÄ›l zase zpoÅ¾dÄ›nÃ­, a tak KateÅ™ina Å¡la pÄ›Å¡ky do starÃ©"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "RannÃ vlak měl zase zpoždění, a tak Kateřina šla pěšky do staré"
+        },
+        "what": {
+          "text": "UTF-8 read as Windows-1252; 1 place left as it was"
+        }
+      }
+    },
+    {
+      "name": "parts: cs, a broken spot in the middle",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "RannÃ­ vlak mÄ›l zase zpoÅ¾dÄ›nÃ­, a tak KateÅina Å¡la pÄ›Å¡ky do starÃ©"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Ranní vlak měl zase zpoždění, a tak KateÅina šla pěšky do staré"
+        },
+        "what": {
+          "text": "UTF-8 read as Windows-1252; 1 place left as it was"
+        }
+      }
+    },
+    {
+      "name": "parts: cs, a broken spot at the end",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "RannÃ­ vlak mÄ›l zase zpoÅ¾dÄ›nÃ­, a tak KateÅ™ina Å¡la pÄ›Å¡ky do starÃ"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Ranní vlak měl zase zpoždění, a tak Kateřina šla pěšky do starÃ"
+        },
+        "what": {
+          "text": "UTF-8 read as Windows-1252; 1 place left as it was"
+        }
+      }
+    },
+    {
+      "name": "parts: cs, three broken spots",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "RannÃ vlak mÄ›l zase zpoÅ¾dÄ›nÃ­, a tak KateÅina Å¡la pÄ›Å¡ky do starÃ"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "RannÃ vlak měl zase zpoždění, a tak KateÅina šla pěšky do starÃ"
+        },
+        "what": {
+          "text": "UTF-8 read as Windows-1252; 3 places left as they were"
+        }
+      }
+    },
+    {
+      "name": "parts: cs, broken spots outweighing the fixable ones (unchanged)",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "RannÃ­ vlak mÄl zase zpoÅdÄnÃ, a tak KateÅina Åla pÄÅky do starÃ"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "RannÃ­ vlak mÄl zase zpoÅdÄnÃ, a tak KateÅina Åla pÄÅky do starÃ"
+        },
+        "what": {
+          "text": "nothing to fix"
+        }
+      }
+    },
+    {
+      "name": "parts: el, a broken spot at the start",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "ÎÎ¿ Ï€ÏÏ‰Î¹Î½ÏŒ Ï„ÏÎ­Î½Î¿ ÎµÎ¯Ï‡Îµ Ï€Î¬Î»Î¹ ÎºÎ±Î¸Ï…ÏƒÏ„Î­ÏÎ·ÏƒÎ·, Î¿Ï€ÏŒÏ„Îµ Î· Î•Î»Î­Î½Î· Ï€ÎµÏÏ€Î¬Ï„Î·ÏƒÎµ Î¼Î­Ï‡ÏÎ¹"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Îο πρωινό τρένο είχε πάλι καθυστέρηση, οπότε η Ελένη περπάτησε μέχρι"
+        },
+        "what": {
+          "text": "UTF-8 read as Windows-1252; 1 place left as it was"
+        }
+      }
+    },
+    {
+      "name": "parts: el, a broken spot in the middle",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Î¤Î¿ Ï€ÏÏ‰Î¹Î½ÏŒ Ï„ÏÎ­Î½Î¿ ÎµÎ¯Ï‡Îµ Ï€Î¬Î»Î¹ ÎºÎ±Î¸Ï…ÏƒÏ„Î­ÏÎ·ÏƒÎ·, Î¿Ï€ÏŒÏ„Îµ Î· Î•Î»Î­Î½Î· Ï€ÎµÏÏ€Î¬Ï„Î·ÏƒÎµ Î¼Î­Ï‡ÏÎ¹"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Το πρωινό τρένο είχε πάλι καθυστέÏηση, οπότε η Ελένη περπάτησε μέχρι"
+        },
+        "what": {
+          "text": "UTF-8 read as Windows-1252; 1 place left as it was"
+        }
+      }
+    },
+    {
+      "name": "parts: el, a broken spot at the end",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Î¤Î¿ Ï€ÏÏ‰Î¹Î½ÏŒ Ï„ÏÎ­Î½Î¿ ÎµÎ¯Ï‡Îµ Ï€Î¬Î»Î¹ ÎºÎ±Î¸Ï…ÏƒÏ„Î­ÏÎ·ÏƒÎ·, Î¿Ï€ÏŒÏ„Îµ Î· Î•Î»Î­Î½Î· Ï€ÎµÏÏ€Î¬Ï„Î·ÏƒÎµ Î¼Î­Ï‡ÏÎ"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Το πρωινό τρένο είχε πάλι καθυστέρηση, οπότε η Ελένη περπάτησε μέχρÎ"
+        },
+        "what": {
+          "text": "UTF-8 read as Windows-1252; 1 place left as it was"
+        }
+      }
+    },
+    {
+      "name": "parts: el, three broken spots",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "ÎÎ¿ Ï€ÏÏ‰Î¹Î½ÏŒ Ï„ÏÎ­Î½Î¿ ÎµÎ¯Ï‡Îµ Ï€Î¬Î»Î¹ ÎºÎ±Î¸Ï…ÏƒÏ„Î­ÏÎ·ÏƒÎ·, Î¿Ï€ÏŒÏ„Îµ Î· Î•Î»Î­Î½Î· Ï€ÎµÏÏ€Î¬Ï„Î·ÏƒÎµ Î¼Î­Ï‡ÏÎ"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Îο πρωινό τρένο είχε πάλι καθυστέÏηση, οπότε η Ελένη περπάτησε μέχρÎ"
+        },
+        "what": {
+          "text": "UTF-8 read as Windows-1252; 3 places left as they were"
+        }
+      }
+    },
+    {
+      "name": "parts: el, broken spots outweighing the fixable ones (unchanged)",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Î¤Î ÏÏÏÎÎÏ ÏÏÎÎÎ ÎÎÏÎ ÏÎÎÎ ÎÎÎÏÏÏÎÏÎÏÎ, ÎÏÏÏÎ Î ÎÎÎÎÎ ÏÎÏÏÎÏÎÏÎ ÎÎÏÏÎ"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Î¤Î ÏÏÏÎÎÏ ÏÏÎÎÎ ÎÎÏÎ ÏÎÎÎ ÎÎÎÏÏÏÎÏÎÏÎ, ÎÏÏÏÎ Î ÎÎÎÎÎ ÏÎÏÏÎÏÎÏÎ ÎÎÏÏÎ"
+        },
+        "what": {
+          "text": "nothing to fix"
+        }
+      }
+    },
+    {
+      "name": "parts: he, a broken spot at the start",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "××›×‘×ª ×”×‘×•×§×¨ ×©×•×‘ ××™×—×¨×”, ×•×œ×›×Ÿ × ×•×¢×” ×”×œ×›×” ×‘×¨×’×œ ×œ×¡×¤×¨×™×™×” ×”×™×©× ×” ×œ×™×“ ×”× ×”×¨. ×”×™×"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "×כבת הבוקר שוב איחרה, ולכן נועה הלכה ברגל לספרייה הישנה ליד הנהר. היא"
+        },
+        "what": {
+          "text": "UTF-8 read as Windows-1252; 1 place left as it was"
+        }
+      }
+    },
+    {
+      "name": "parts: he, a broken spot in the middle",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "×¨×›×‘×ª ×”×‘×•×§×¨ ×©×•×‘ ××™×—×¨×”, ×•×œ×›×Ÿ × ×•×¢×” ×”×œ××” ×‘×¨×’×œ ×œ×¡×¤×¨×™×™×” ×”×™×©× ×” ×œ×™×“ ×”× ×”×¨. ×”×™×"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "רכבת הבוקר שוב איחרה, ולכן נועה הל×ה ברגל לספרייה הישנה ליד הנהר. היא"
+        },
+        "what": {
+          "text": "UTF-8 read as Windows-1252; 1 place left as it was"
+        }
+      }
+    },
+    {
+      "name": "parts: he, a broken spot at the end",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "×¨×›×‘×ª ×”×‘×•×§×¨ ×©×•×‘ ××™×—×¨×”, ×•×œ×›×Ÿ × ×•×¢×” ×”×œ×›×” ×‘×¨×’×œ ×œ×¡×¤×¨×™×™×” ×”×™×©× ×” ×œ×™×“ ×”× ×”×¨. ×”×™×"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "רכבת הבוקר שוב איחרה, ולכן נועה הלכה ברגל לספרייה הישנה ליד הנהר. הי×"
+        },
+        "what": {
+          "text": "UTF-8 read as Windows-1252; 1 place left as it was"
+        }
+      }
+    },
+    {
+      "name": "parts: he, three broken spots",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "××›×‘×ª ×”×‘×•×§×¨ ×©×•×‘ ××™×—×¨×”, ×•×œ×›×Ÿ × ×•×¢×” ×”×œ××” ×‘×¨×’×œ ×œ×¡×¤×¨×™×™×” ×”×™×©× ×” ×œ×™×“ ×”× ×”×¨. ×”×™×"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "×כבת הבוקר שוב איחרה, ולכן נועה הל×ה ברגל לספרייה הישנה ליד הנהר. הי×"
+        },
+        "what": {
+          "text": "UTF-8 read as Windows-1252; 3 places left as they were"
+        }
+      }
+    },
+    {
+      "name": "parts: he, broken spots outweighing the fixable ones (unchanged)",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "×¨××× ××××× ××× ×××××, ×××× ×××× ×××× ×××× ××××××× ××××× ××× ××××. ×××"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "×¨××× ××××× ××× ×××××, ×××× ×××× ×××× ×××× ××××××× ××××× ××× ××××. ×××"
+        },
+        "what": {
+          "text": "nothing to fix"
+        }
+      }
+    },
+    {
+      "name": "parts: ja, a broken spot at the start",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "æœã®é›»è»ŠãŒã¾ãŸé…ã‚ŒãŸã®ã§ã€ç¾Žå’²ã¯å·ã®è¿‘ãã«ã‚ã‚‹å¤ã„å›³æ›¸é¤¨ã¾ã§æ­©ã„ã¦è¡Œã£ãŸã€‚å›³æ›¸é¤¨"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "æœの電車がまた遅れたので、美咲は川の近くにある古い図書館まで歩いて行った。図書館"
+        },
+        "what": {
+          "text": "UTF-8 read as Windows-1252; 1 place left as it was"
+        }
+      }
+    },
+    {
+      "name": "parts: ja, a broken spot in the middle",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "æœã®é›»è»ŠãŒã¾ãŸé…ã‚ŒãŸã®ã§ã€ç¾Žå’²ã¯å·ã®è¿‘ããã‚ã‚‹å¤ã„å›³æ›¸é¤¨ã¾ã§æ­©ã„ã¦è¡Œã£ãŸã€‚å›³æ›¸é¤¨"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "朝の電車がまた遅れたので、美咲は川の近くãある古い図書館まで歩いて行った。図書館"
+        },
+        "what": {
+          "text": "UTF-8 read as Windows-1252; 1 place left as it was"
+        }
+      }
+    },
+    {
+      "name": "parts: ja, a broken spot at the end",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "æœã®é›»è»ŠãŒã¾ãŸé…ã‚ŒãŸã®ã§ã€ç¾Žå’²ã¯å·ã®è¿‘ãã«ã‚ã‚‹å¤ã„å›³æ›¸é¤¨ã¾ã§æ­©ã„ã¦è¡Œã£ãŸã€‚å›³æ›¸é¤"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "朝の電車がまた遅れたので、美咲は川の近くにある古い図書館まで歩いて行った。図書é¤"
+        },
+        "what": {
+          "text": "UTF-8 read as Windows-1252; 1 place left as it was"
+        }
+      }
+    },
+    {
+      "name": "parts: ja, three broken spots",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "æœã®é›»è»ŠãŒã¾ãŸé…ã‚ŒãŸã®ã§ã€ç¾Žå’²ã¯å·ã®è¿‘ããã‚ã‚‹å¤ã„å›³æ›¸é¤¨ã¾ã§æ­©ã„ã¦è¡Œã£ãŸã€‚å›³æ›¸é¤"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "æœの電車がまた遅れたので、美咲は川の近くãある古い図書館まで歩いて行った。図書é¤"
+        },
+        "what": {
+          "text": "UTF-8 read as Windows-1252; 3 places left as they were"
+        }
+      }
+    },
+    {
+      "name": "parts: ja, broken spots outweighing the fixable ones (unchanged)",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "æœãé›è»ãããéã‚ãããã€ç¾å’ãå·ãè¿ãããã‚åãå›æ›é¤ããæ­ããè¡ããã€å›æ›é¤"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "æœãé›è»ãããéã‚ãããã€ç¾å’ãå·ãè¿ãããã‚åãå›æ›é¤ããæ­ããè¡ããã€å›æ›é¤"
+        },
+        "what": {
+          "text": "nothing to fix"
+        }
+      }
+    },
+    {
+      "name": "parts: ko, a broken spot at the start",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "ì•ì¹¨ ê¸°ì°¨ê°€ ë˜ ëŠ¦ì–´ì„œ ì§€ì€ì´ëŠ” ê°•ê°€ì— ìžˆëŠ” ì˜¤ëž˜ëœ ë„ì„œê´€ê¹Œì§€"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ì•침 기차가 또 늦어서 지은이는 강가에 있는 오래된 도서관까지"
+        },
+        "what": {
+          "text": "UTF-8 read as Windows-1252; 1 place left as it was"
+        }
+      }
+    },
+    {
+      "name": "parts: ko, a broken spot in the middle",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "ì•„ì¹¨ ê¸°ì°¨ê°€ ë˜ ëŠ¦ì–´ì„œ ì§€ì€ì´ëŠ” ê°ê°€ì— ìžˆëŠ” ì˜¤ëž˜ëœ ë„ì„œê´€ê¹Œì§€"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "아침 기차가 또 늦어서 지은이는 ê°가에 있는 오래된 도서관까지"
+        },
+        "what": {
+          "text": "UTF-8 read as Windows-1252; 1 place left as it was"
+        }
+      }
+    },
+    {
+      "name": "parts: ko, a broken spot at the end",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "ì•„ì¹¨ ê¸°ì°¨ê°€ ë˜ ëŠ¦ì–´ì„œ ì§€ì€ì´ëŠ” ê°•ê°€ì— ìžˆëŠ” ì˜¤ëž˜ëœ ë„ì„œê´€ê¹Œì§"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "아침 기차가 또 늦어서 지은이는 강가에 있는 오래된 도서관까ì§"
+        },
+        "what": {
+          "text": "UTF-8 read as Windows-1252; 1 place left as it was"
+        }
+      }
+    },
+    {
+      "name": "parts: ko, three broken spots",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "ì•ì¹¨ ê¸°ì°¨ê°€ ë˜ ëŠ¦ì–´ì„œ ì§€ì€ì´ëŠ” ê°ê°€ì— ìžˆëŠ” ì˜¤ëž˜ëœ ë„ì„œê´€ê¹Œì§"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ì•침 기차가 또 늦어서 지은이는 ê°가에 있는 오래된 도서관까ì§"
+        },
+        "what": {
+          "text": "UTF-8 read as Windows-1252; 3 places left as they were"
+        }
+      }
+    },
+    {
+      "name": "parts: ko, broken spots outweighing the fixable ones (unchanged)",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "ì•„ì¹ ê¸ì°ê° ë˜ ëŠì–ì„ ì§ììëŠ ê°ê°ì— ìžëŠ ì˜ëžë ëì„ê´ê¹ì§"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ì•„ì¹ ê¸ì°ê° ë˜ ëŠì–ì„ ì§ììëŠ ê°ê°ì— ìžëŠ ì˜ëžë ëì„ê´ê¹ì§"
+        },
+        "what": {
+          "text": "nothing to fix"
+        }
+      }
+    },
+    {
+      "name": "parts: pl, a broken spot at the start",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Poranny pociÄg znowu siÄ™ spÃ³ÅºniÅ‚, wiÄ™c MaÅ‚gorzata poszÅ‚a pieszo do"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Poranny pociÄg znowu się spóźnił, więc Małgorzata poszła pieszo do"
+        },
+        "what": {
+          "text": "UTF-8 read as Windows-1252; 1 place left as it was"
+        }
+      }
+    },
+    {
+      "name": "parts: pl, a broken spot in the middle",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Poranny pociÄ…g znowu siÄ™ spÃ³ÅºniÅ, wiÄ™c MaÅ‚gorzata poszÅ‚a pieszo do"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Poranny pociąg znowu się spóźniÅ, więc Małgorzata poszła pieszo do"
+        },
+        "what": {
+          "text": "UTF-8 read as Windows-1252; 1 place left as it was"
+        }
+      }
+    },
+    {
+      "name": "parts: pl, a broken spot at the end",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Poranny pociÄ…g znowu siÄ™ spÃ³ÅºniÅ‚, wiÄ™c MaÅ‚gorzata poszÅa pieszo do"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Poranny pociąg znowu się spóźnił, więc Małgorzata poszÅa pieszo do"
+        },
+        "what": {
+          "text": "UTF-8 read as Windows-1252; 1 place left as it was"
+        }
+      }
+    },
+    {
+      "name": "parts: pl, three broken spots",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Poranny pociÄg znowu siÄ™ spÃ³ÅºniÅ, wiÄ™c MaÅ‚gorzata poszÅa pieszo do"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Poranny pociÄg znowu się spóźniÅ, więc Małgorzata poszÅa pieszo do"
+        },
+        "what": {
+          "text": "UTF-8 read as Windows-1252; 3 places left as they were"
+        }
+      }
+    },
+    {
+      "name": "parts: pl, broken spots outweighing the fixable ones (unchanged)",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Poranny pociÄ…g znowu siÄ spÃÅniÅ, wiÄc MaÅgorzata poszÅa pieszo do"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Poranny pociÄ…g znowu siÄ spÃÅniÅ, wiÄc MaÅgorzata poszÅa pieszo do"
+        },
+        "what": {
+          "text": "nothing to fix"
+        }
+      }
+    },
+    {
+      "name": "parts: pt, a broken spot at the start",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "O trem da manhÃ atrasou outra vez, entÃ£o a ConceiÃ§Ã£o foi a pÃ© atÃ© a"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "O trem da manhÃ atrasou outra vez, então a Conceição foi a pé até a"
+        },
+        "what": {
+          "text": "UTF-8 read as Windows-1252; 1 place left as it was"
+        }
+      }
+    },
+    {
+      "name": "parts: pt, a broken spot in the middle",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "O trem da manhÃ£ atrasou outra vez, entÃ£o a ConceiÃ§Ão foi a pÃ© atÃ© a"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "O trem da manhã atrasou outra vez, então a ConceiçÃo foi a pé até a"
+        },
+        "what": {
+          "text": "UTF-8 read as Windows-1252; 1 place left as it was"
+        }
+      }
+    },
+    {
+      "name": "parts: pt, a broken spot at the end",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "O trem da manhÃ£ atrasou outra vez, entÃ£o a ConceiÃ§Ã£o foi a pÃ© atÃ a"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "O trem da manhã atrasou outra vez, então a Conceição foi a pé atÃ a"
+        },
+        "what": {
+          "text": "UTF-8 read as Windows-1252; 1 place left as it was"
+        }
+      }
+    },
+    {
+      "name": "parts: pt, three broken spots",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "O trem da manhÃ atrasou outra vez, entÃ£o a ConceiÃ§Ão foi a pÃ© atÃ a"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "O trem da manhÃ atrasou outra vez, então a ConceiçÃo foi a pé atÃ a"
+        },
+        "what": {
+          "text": "UTF-8 read as Windows-1252; 3 places left as they were"
+        }
+      }
+    },
+    {
+      "name": "parts: pt, broken spots outweighing the fixable ones (unchanged)",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "O trem da manhÃ£ atrasou outra vez, entÃo a ConceiÃÃo foi a pÃ atÃ a"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "O trem da manhÃ£ atrasou outra vez, entÃo a ConceiÃÃo foi a pÃ atÃ a"
+        },
+        "what": {
+          "text": "nothing to fix"
+        }
+      }
+    },
+    {
+      "name": "parts: ru, a broken spot at the start",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "ÐÑ‚Ñ€ÐµÐ½Ð½Ð¸Ð¹ Ð¿Ð¾ÐµÐ·Ð´ ÑÐ½Ð¾Ð²Ð° Ð¾Ð¿Ð¾Ð·Ð´Ð°Ð», Ð¿Ð¾ÑÑ‚Ð¾Ð¼Ñƒ ÐÐ°Ñ‚Ð°Ð»ÑŒÑ Ð¿Ð¾ÑˆÐ»Ð° Ð¿ÐµÑˆÐºÐ¾Ð¼ Ð² ÑÑ‚Ð°Ñ€ÑƒÑŽ"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Ðтренний поезд снова опоздал, поэтому Наталья пошла пешком в старую"
+        },
+        "what": {
+          "text": "UTF-8 read as Windows-1252; 1 place left as it was"
+        }
+      }
+    },
+    {
+      "name": "parts: ru, a broken spot in the middle",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Ð£Ñ‚Ñ€ÐµÐ½Ð½Ð¸Ð¹ Ð¿Ð¾ÐµÐ·Ð´ ÑÐ½Ð¾Ð²Ð° Ð¾Ð¿Ð¾Ð·Ð´Ð°Ð», Ð¿Ð¾ÑÑÐ¾Ð¼Ñƒ ÐÐ°Ñ‚Ð°Ð»ÑŒÑ Ð¿Ð¾ÑˆÐ»Ð° Ð¿ÐµÑˆÐºÐ¾Ð¼ Ð² ÑÑ‚Ð°Ñ€ÑƒÑŽ"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Утренний поезд снова опоздал, поэÑому Наталья пошла пешком в старую"
+        },
+        "what": {
+          "text": "UTF-8 read as Windows-1252; 1 place left as it was"
+        }
+      }
+    },
+    {
+      "name": "parts: ru, a broken spot at the end",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Ð£Ñ‚Ñ€ÐµÐ½Ð½Ð¸Ð¹ Ð¿Ð¾ÐµÐ·Ð´ ÑÐ½Ð¾Ð²Ð° Ð¾Ð¿Ð¾Ð·Ð´Ð°Ð», Ð¿Ð¾ÑÑ‚Ð¾Ð¼Ñƒ ÐÐ°Ñ‚Ð°Ð»ÑŒÑ Ð¿Ð¾ÑˆÐ»Ð° Ð¿ÐµÑˆÐºÐ¾Ð¼ Ð² ÑÑ‚Ð°Ñ€ÑƒÑ"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Утренний поезд снова опоздал, поэтому Наталья пошла пешком в старуÑ"
+        },
+        "what": {
+          "text": "UTF-8 read as Windows-1252; 1 place left as it was"
+        }
+      }
+    },
+    {
+      "name": "parts: ru, three broken spots",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "ÐÑ‚Ñ€ÐµÐ½Ð½Ð¸Ð¹ Ð¿Ð¾ÐµÐ·Ð´ ÑÐ½Ð¾Ð²Ð° Ð¾Ð¿Ð¾Ð·Ð´Ð°Ð», Ð¿Ð¾ÑÑÐ¾Ð¼Ñƒ ÐÐ°Ñ‚Ð°Ð»ÑŒÑ Ð¿Ð¾ÑˆÐ»Ð° Ð¿ÐµÑˆÐºÐ¾Ð¼ Ð² ÑÑ‚Ð°Ñ€ÑƒÑ"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Ðтренний поезд снова опоздал, поэÑому Наталья пошла пешком в старуÑ"
+        },
+        "what": {
+          "text": "UTF-8 read as Windows-1252; 3 places left as they were"
+        }
+      }
+    },
+    {
+      "name": "parts: ru, broken spots outweighing the fixable ones (unchanged)",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Ð£ÑÑÐÐÐÐÐ ÐÐÐÐÐ ÑÐÐÐÐ ÐÐÐÐÐÐÐ, ÐÐÑÑÐÐÑ ÐÐÑÐÐÑÑ ÐÐÑÐÐ ÐÐÑÐÐÐ Ð ÑÑÐÑÑÑ"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Ð£ÑÑÐÐÐÐÐ ÐÐÐÐÐ ÑÐÐÐÐ ÐÐÐÐÐÐÐ, ÐÐÑÑÐÐÑ ÐÐÑÐÐÑÑ ÐÐÑÐÐ ÐÐÑÐÐÐ Ð ÑÑÐÑÑÑ"
+        },
+        "what": {
+          "text": "nothing to fix"
+        }
+      }
+    },
+    {
+      "name": "parts: th, a broken spot at the start",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "à¸à¸–à¹„à¸Ÿà¸•à¸­à¸™à¹€à¸Šà¹‰à¸²à¸¡à¸²à¸ªà¸²à¸¢à¸­à¸µà¸à¹à¸¥à¹‰à¸§"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "à¸ถไฟตอนเช้ามาสายอีกแล้ว"
+        },
+        "what": {
+          "text": "UTF-8 read as Windows-1252; 1 place left as it was"
+        }
+      }
+    },
+    {
+      "name": "parts: th, a broken spot in the middle",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "à¸£à¸–à¹„à¸Ÿà¸•à¸­à¸™à¹€à¸Šà¹‰à¸²à¸à¸²à¸ªà¸²à¸¢à¸­à¸µà¸à¹à¸¥à¹‰à¸§"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "รถไฟตอนเช้าà¸าสายอีกแล้ว"
+        },
+        "what": {
+          "text": "UTF-8 read as Windows-1252; 1 place left as it was"
+        }
+      }
+    },
+    {
+      "name": "parts: th, a broken spot at the end",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "à¸£à¸–à¹„à¸Ÿà¸•à¸­à¸™à¹€à¸Šà¹‰à¸²à¸¡à¸²à¸ªà¸²à¸¢à¸­à¸µà¸à¹à¸¥à¹‰à¸"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "รถไฟตอนเช้ามาสายอีกแล้à¸"
+        },
+        "what": {
+          "text": "UTF-8 read as Windows-1252; 1 place left as it was"
+        }
+      }
+    },
+    {
+      "name": "parts: th, three broken spots",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "à¸à¸–à¹„à¸Ÿà¸•à¸­à¸™à¹€à¸Šà¹‰à¸²à¸à¸²à¸ªà¸²à¸¢à¸­à¸µà¸à¹à¸¥à¹‰à¸"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "à¸ถไฟตอนเช้าà¸าสายอีกแล้à¸"
+        },
+        "what": {
+          "text": "UTF-8 read as Windows-1252; 3 places left as they were"
+        }
+      }
+    },
+    {
+      "name": "parts: th, broken spots outweighing the fixable ones (unchanged)",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "à¸£à¸à¹à¸à¸à¸à¸à¹à¸à¹à¸à¸à¸à¸à¸à¸à¸à¸à¸à¹à¸à¹à¸"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "à¸£à¸à¹à¸à¸à¸à¸à¹à¸à¹à¸à¸à¸à¸à¸à¸à¸à¸à¸à¹à¸à¹à¸"
+        },
+        "what": {
+          "text": "nothing to fix"
+        }
+      }
+    },
+    {
+      "name": "parts: zh-hans, a broken spot at the start",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "æ—ä¸Šçš„ç«è½¦åˆæ™šç‚¹äº†ï¼Œæ‰€ä»¥å°é›¨æ­¥è¡ŒåŽ»äº†æ²³è¾¹é‚£åº§è€å›¾ä¹¦é¦†ã€‚å›¾ä¹¦é¦†å…«ç‚¹å¼€é—¨ï¼ŒæœåŠ¡å°çš„é‚£"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "æ—上的火车又晚点了，所以小雨步行去了河边那座老图书馆。图书馆八点开门，服务台的那"
+        },
+        "what": {
+          "text": "UTF-8 read as Windows-1252; 1 place left as it was"
+        }
+      }
+    },
+    {
+      "name": "parts: zh-hans, a broken spot in the middle",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "æ—©ä¸Šçš„ç«è½¦åˆæ™šç‚¹äº†ï¼Œæ‰€ä»¥å°é›¨æ­¥è¡ŒåŽ»äº†æ²³è¾¹é‚åº§è€å›¾ä¹¦é¦†ã€‚å›¾ä¹¦é¦†å…«ç‚¹å¼€é—¨ï¼ŒæœåŠ¡å°çš„é‚£"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "早上的火车又晚点了，所以小雨步行去了河边é‚座老图书馆。图书馆八点开门，服务台的那"
+        },
+        "what": {
+          "text": "UTF-8 read as Windows-1252; 1 place left as it was"
+        }
+      }
+    },
+    {
+      "name": "parts: zh-hans, a broken spot at the end",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "æ—©ä¸Šçš„ç«è½¦åˆæ™šç‚¹äº†ï¼Œæ‰€ä»¥å°é›¨æ­¥è¡ŒåŽ»äº†æ²³è¾¹é‚£åº§è€å›¾ä¹¦é¦†ã€‚å›¾ä¹¦é¦†å…«ç‚¹å¼€é—¨ï¼ŒæœåŠ¡å°çš„é‚"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "早上的火车又晚点了，所以小雨步行去了河边那座老图书馆。图书馆八点开门，服务台的é‚"
+        },
+        "what": {
+          "text": "UTF-8 read as Windows-1252; 1 place left as it was"
+        }
+      }
+    },
+    {
+      "name": "parts: zh-hans, three broken spots",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "æ—ä¸Šçš„ç«è½¦åˆæ™šç‚¹äº†ï¼Œæ‰€ä»¥å°é›¨æ­¥è¡ŒåŽ»äº†æ²³è¾¹é‚åº§è€å›¾ä¹¦é¦†ã€‚å›¾ä¹¦é¦†å…«ç‚¹å¼€é—¨ï¼ŒæœåŠ¡å°çš„é‚"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "æ—上的火车又晚点了，所以小雨步行去了河边é‚座老图书馆。图书馆八点开门，服务台的é‚"
+        },
+        "what": {
+          "text": "UTF-8 read as Windows-1252; 3 places left as they were"
+        }
+      }
+    },
+    {
+      "name": "parts: zh-hans, broken spots outweighing the fixable ones (unchanged)",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "æ—©ä¸çšçè½åæ™ç‚äºï¼æ‰ä»å°é›æ­è¡åŽäºæ²è¾é‚åºè€å›ä¹é¦ã€å›ä¹é¦å…ç‚å¼é—ï¼æœåŠåçšé‚"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "æ—©ä¸çšçè½åæ™ç‚äºï¼æ‰ä»å°é›æ­è¡åŽäºæ²è¾é‚åºè€å›ä¹é¦ã€å›ä¹é¦å…ç‚å¼é—ï¼æœåŠåçšé‚"
+        },
+        "what": {
+          "text": "nothing to fix"
+        }
+      }
+    },
+    {
+      "name": "parts: zh-hant, a broken spot at the start",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "æ—ä¸Šçš„ç«è»Šåˆèª¤é»žäº†ï¼Œæ‰€ä»¥å°é›¨æ­¥è¡ŒåŽ»äº†æ²³é‚Šé‚£åº§è€åœ–æ›¸é¤¨ã€‚åœ–æ›¸é¤¨å…«é»žé–‹é–€ï¼Œæœå‹™å°çš„é‚£"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "æ—上的火車又誤點了，所以小雨步行去了河邊那座老圖書館。圖書館八點開門，服務台的那"
+        },
+        "what": {
+          "text": "UTF-8 read as Windows-1252; 1 place left as it was"
+        }
+      }
+    },
+    {
+      "name": "parts: zh-hant, a broken spot in the middle",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "æ—©ä¸Šçš„ç«è»Šåˆèª¤é»žäº†ï¼Œæ‰€ä»¥å°é›¨æ­¥è¡ŒåŽ»äº†æ²³é‚Šé‚åº§è€åœ–æ›¸é¤¨ã€‚åœ–æ›¸é¤¨å…«é»žé–‹é–€ï¼Œæœå‹™å°çš„é‚£"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "早上的火車又誤點了，所以小雨步行去了河邊é‚座老圖書館。圖書館八點開門，服務台的那"
+        },
+        "what": {
+          "text": "UTF-8 read as Windows-1252; 1 place left as it was"
+        }
+      }
+    },
+    {
+      "name": "parts: zh-hant, a broken spot at the end",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "æ—©ä¸Šçš„ç«è»Šåˆèª¤é»žäº†ï¼Œæ‰€ä»¥å°é›¨æ­¥è¡ŒåŽ»äº†æ²³é‚Šé‚£åº§è€åœ–æ›¸é¤¨ã€‚åœ–æ›¸é¤¨å…«é»žé–‹é–€ï¼Œæœå‹™å°çš„é‚"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "早上的火車又誤點了，所以小雨步行去了河邊那座老圖書館。圖書館八點開門，服務台的é‚"
+        },
+        "what": {
+          "text": "UTF-8 read as Windows-1252; 1 place left as it was"
+        }
+      }
+    },
+    {
+      "name": "parts: zh-hant, three broken spots",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "æ—ä¸Šçš„ç«è»Šåˆèª¤é»žäº†ï¼Œæ‰€ä»¥å°é›¨æ­¥è¡ŒåŽ»äº†æ²³é‚Šé‚åº§è€åœ–æ›¸é¤¨ã€‚åœ–æ›¸é¤¨å…«é»žé–‹é–€ï¼Œæœå‹™å°çš„é‚"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "æ—上的火車又誤點了，所以小雨步行去了河邊é‚座老圖書館。圖書館八點開門，服務台的é‚"
+        },
+        "what": {
+          "text": "UTF-8 read as Windows-1252; 3 places left as they were"
+        }
+      }
+    },
+    {
+      "name": "parts: zh-hant, broken spots outweighing the fixable ones (unchanged)",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "æ—©ä¸çšçè»åèªé»äºï¼æ‰ä»å°é›æ­è¡åŽäºæ²é‚é‚åºè€åœæ›é¤ã€åœæ›é¤å…é»é–é–ï¼æœå‹åçšé‚"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "æ—©ä¸çšçè»åèªé»äºï¼æ‰ä»å°é›æ­è¡åŽäºæ²é‚é‚åºè€åœæ›é¤ã€åœæ›é¤å…é»é–é–ï¼æœå‹åçšé‚"
+        },
+        "what": {
+          "text": "nothing to fix"
+        }
+      }
+    },
+    {
+      "name": "parts: clean accents with one pair among them (unchanged)",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Café au lait, résumé Ã©"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Café au lait, résumé Ã©"
+        },
+        "what": {
+          "text": "nothing to fix"
+        }
+      }
+    },
+    {
       "name": "Shift_JIS chosen for Windows-1252's mojibake",
       "params": {
         "wrong": "shift_jis"

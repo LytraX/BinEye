@@ -13,6 +13,7 @@
 #include "text/codec.h"
 #include "text/detect.h"
 #include "text/encodings.h"
+#include "text/mojibake.h"
 
 #include <nlohmann/json.hpp>
 
@@ -179,6 +180,31 @@ void printDetect(const std::string& file) {
                                   s.size() > text::detect::kWindow);
     for (const auto& c : r.candidates)
         std::printf("%-14s %3d  %s\n", c.encoding->id, c.score, c.why.c_str());
+}
+
+void printMojibake(const std::string& file) {
+    std::ifstream f(file, std::ios::binary);
+    std::stringstream ss;
+    ss << f.rdbuf();
+    std::string s = ss.str();
+    struct C {
+        std::vector<uint32_t> v;
+        void codePoint(uint32_t cp) { v.push_back(cp); }
+        void invalid(const uint8_t*, size_t, uint64_t) { v.push_back(0xFFFD); }
+    } c;
+    const text::Encoding& u8 = *text::findEncoding("utf-8");
+    text::Decoder d(u8);
+    d.push(reinterpret_cast<const uint8_t*>(s.data()), s.size(), c);
+    d.end(c);
+    auto r = text::mojibake::fix(c.v, {}, u8, [] {});
+    std::string out;
+    for (uint32_t cp : r.cps) {
+        uint8_t b[4];
+        out.append(reinterpret_cast<const char*>(b), text::utf8Of(cp, b));
+    }
+    std::printf("%s\n%s\nbadness %llu -> %llu\n", out.c_str(),
+                text::mojibake::describe(r, u8).c_str(), static_cast<unsigned long long>(r.before),
+                static_cast<unsigned long long>(r.after));
 }
 
 } // namespace bm::test

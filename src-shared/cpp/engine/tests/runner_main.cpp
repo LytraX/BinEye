@@ -488,7 +488,7 @@ int main(int argc, char** argv) {
     _CrtSetReportFile(_CRT_ERROR, _CRTDBG_FILE_STDERR);
 #endif
     std::setvbuf(stdout, nullptr, _IONBF, 0);
-    std::string opsDir, only, report, spillRoot, detectReport, detectFile, benchText;
+    std::string opsDir, only, report, spillRoot, detectReport, detectFile, benchText, mojibakeFile;
     bool core = false, vectors = false, graphs = false, container = false, htmlOnly = false,
          convertOnly = false, liftOnly = false, textOnly = false;
     int concurrency = 0;
@@ -517,6 +517,8 @@ int main(int argc, char** argv) {
             detectReport = argv[++i];
         else if (a == "--detect" && i + 1 < argc)
             detectFile = argv[++i];
+        else if (a == "--mojibake" && i + 1 < argc)
+            mojibakeFile = argv[++i];
         else if (a == "--bench-text" && i + 1 < argc)
             benchText = argv[++i];
         else if (a == "--html")
@@ -553,6 +555,11 @@ int main(int argc, char** argv) {
     }
     if (!benchText.empty()) {
         runTextBench(opsDir, benchText);
+        return 0;
+    }
+    if (!mojibakeFile.empty()) {
+        // One UTF-8 file through Fix mojibake (Auto, to UTF-8): the text and the words (fix 1)
+        printMojibake(mojibakeFile);
         return 0;
     }
     if (!detectFile.empty()) {

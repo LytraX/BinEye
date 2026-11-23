@@ -21,7 +21,9 @@
 //   codec's text; and encoding is stable after one round: encode(decode(encode(t))) = encode(t).
 // - Fix mojibake (task 135) on random text and on that text's UTF-8 read as a page of Auto's list:
 //   its output is valid UTF-8; "nothing to fix" gives the input back; a fix never leaves the text
-//   more garbled by its own measure (text/mojibake.h's badness).
+//   more garbled by its own measure (text/mojibake.h's badness). Fix 1: a step in parts, on the
+//   text with characters dropped: what it leaves as it was is the input's own, in order, and its
+//   places are the runs it left; and the same step in tiny pieces gives what it gives whole.
 #include "core/list.h"
 #include "core/op_spec.h"
 #include "core/run.h"
@@ -251,6 +253,54 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
         if (bm::text::mojibake::badness(unicode::codePoints(fixed)) >
             bm::text::mojibake::badness(unicode::codePoints(text)))
             fail("Fix mojibake left the text more garbled");
+        // Fix 1: a step in parts, on the text with characters dropped (a copy that lost bytes'
+        // characters): what it leaves is the input's own, in order, and its places are the runs
+        // of such characters in what it writes
+        std::vector<uint32_t> cps = unicode::codePoints(text);
+        if (a & 2) {
+            for (size_t k = 0; k < 1u + (b % 4) && !cps.empty(); ++k) {
+                size_t at = (static_cast<size_t>(a) * 31 + k * 97 + b) % cps.size();
+                cps.erase(cps.begin() + static_cast<long>(at));
+            }
+        }
+        if (cps.empty() || pages.empty()) return 0;
+        const bm::text::Encoding& page = *pages[(a + b) % pages.size()];
+        const bm::text::Encoding& u8 = *bm::text::findEncoding("utf-8");
+        std::vector<uint32_t> out;
+        std::vector<uint8_t> kept;
+        size_t left = 0;
+        if (bm::text::mojibake::step(cps, page, u8, out, &left, {}, &kept)) {
+            if (kept.size() != out.size()) fail("a step's marks aren't its output's");
+            size_t runs = 0, at = 0;
+            for (size_t i = 0; i < out.size();) {
+                if (!kept[i]) {
+                    ++i;
+                    continue;
+                }
+                size_t j = i;
+                while (j < out.size() && kept[j]) ++j;
+                ++runs;
+                auto found = std::search(cps.begin() + static_cast<long>(at), cps.end(),
+                                         out.begin() + static_cast<long>(i),
+                                         out.begin() + static_cast<long>(j));
+                if (found == cps.end()) fail("a stretch left isn't the input's own");
+                at = static_cast<size_t>(found - cps.begin()) + (j - i);
+                i = j;
+            }
+            if (runs != left) fail("a step's places aren't the runs it left");
+        }
+        // The same step in tiny pieces (the op's steps on the web): the same text, the same places
+        {
+            bm::text::mojibake::Stepper s(cps, page, u8);
+            while (!s.run(1 + (static_cast<size_t>(a) % 13), {})) {
+            }
+            std::vector<uint32_t> outPieces, outWhole;
+            size_t lp = 0, lw = 0;
+            bool okPieces = s.result(outPieces, &lp);
+            bool okWhole = bm::text::mojibake::step(cps, page, u8, outWhole, &lw);
+            if (okPieces != okWhole || outPieces != outWhole || lp != lw)
+                fail("a step in pieces isn't the step whole");
+        }
         return 0;
     }
     std::string out;
