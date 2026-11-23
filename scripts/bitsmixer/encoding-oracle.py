@@ -595,8 +595,27 @@ def _py_decode(codec, data, errors):
     return codecs.charmap_decode(data, errors, codec.dec_table)[0]
 
 
+_MADE_IN = None
+
+
+def made_in(data):
+    """Detect's samples (detect-vectors.py) by their bytes: the encoding each was made in"""
+    global _MADE_IN
+    if _MADE_IN is None:
+        spec = importlib.util.spec_from_file_location(
+            'detect_vectors',
+            os.path.join(os.path.dirname(os.path.abspath(__file__)), 'detect-vectors.py'))
+        dv = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(dv)
+        _MADE_IN = {bytes(d): id_ for _name, d, id_ in dv.samples()}
+    return _MADE_IN[bytes(data)]
+
+
 def decode_op(p, ins):
-    """text.encoding.decode: the text's UTF-8, or raises UnicodeDecodeError (mode error)"""
+    """text.encoding.decode: the text's UTF-8, or raises UnicodeDecodeError (mode error). On
+    Detect, a sample of detect-vectors.py read as the encoding it was made in"""
+    if p.get('encoding') == 'detect':
+        p = dict(p, encoding=made_in(ins['in']))
     use, drop = _bom_choice(p, ins['in'])
     errors = {'replace': 'replace', 'escape': 'backslashreplace', 'error': 'strict'}[p['invalid']]
     return _py_decode(codec_of(use), ins['in'][drop:], errors).encode('utf-8')

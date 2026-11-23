@@ -161,6 +161,37 @@ if (write) {
   }
 }
 
+/**
+ * A wired parameter's number (ENGINE.md, "The number value"): a 4-byte header (kind: 0 an integer,
+ * 1 a binary64; signed; the width in bits, little-endian) and its bytes
+ */
+function numberValue(b) {
+  const kind = b[0];
+  const signed = b[1] === 1;
+  const width = b[2] | (b[3] << 8);
+  const body = b.subarray(4, 4 + width / 8);
+  if (kind === 1) return { float: body.readDoubleLE(0) };
+  let n = 0n;
+  for (let i = body.length - 1; i >= 0; i--) n = (n << 8n) | BigInt(body[i]);
+  if (signed && body.length && body[body.length - 1] & 0x80) n -= 1n << BigInt(width);
+  return { int: n };
+}
+
+/** Moves the case's wired numbers into `params`; the engine's refusal, when one is refused */
+function takeWired(spec, ins, params) {
+  let refusal = null;
+  for (const q of spec.params) {
+    if (q.port?.type !== 'number' || !(q.id in ins)) continue;
+    const n = numberValue(ins[q.id]);
+    delete ins[q.id];
+    if ('float' in n) refusal ??= { key: 'engine.errors.wiredFloat', name: q.id };
+    else if (n.int < BigInt(q.min) || n.int > BigInt(q.max))
+      refusal ??= { key: 'engine.errors.wiredRange', name: q.id };
+    else params[q.id] = Number(n.int);
+  }
+  return refusal;
+}
+
 let checked = 0;
 let failures = 0;
 const walk = dir => {
@@ -186,12 +217,31 @@ function checkOp(dir) {
     const doc = JSON.parse(text);
     let changed = false;
     for (const c of doc.cases) {
-      if (!c.out || c.oracle === false) continue;
+      if (c.oracle === false) continue;
       const params = defaults(spec);
       for (const [k, v] of Object.entries(c.params ?? {})) {
         params[k] = typeof v === 'object' ? value(v, vdir) : v;
       }
       const ins = Object.fromEntries(Object.entries(c.in).map(([k, v]) => [k, value(v, vdir)]));
+      // A number wired to a parameter's port (task 133's wired.json, task 135 fix 1): its value,
+      // or the engine's refusal (out of range, a float), never clamped or rounded
+      const refusal = takeWired(spec, ins, params);
+      if (!c.out) {
+        const key = c.error?.key;
+        if (key === 'engine.errors.wiredRange' || key === 'engine.errors.wiredFloat') {
+          checked++;
+          if (!refusal || refusal.key !== key || refusal.name !== c.error.values?.name) {
+            failures++;
+            console.log(`DIFFERENT ${spec.id} / ${name} / ${c.name}: ${JSON.stringify(refusal)}`);
+          }
+        }
+        continue;
+      }
+      if (refusal) {
+        failures++;
+        console.log(`DIFFERENT ${spec.id} / ${name} / ${c.name}: refused ${refusal.key}`);
+        continue;
+      }
       const got = fn(params, ins);
       if (got === undefined) continue; // a case this oracle can't make
       const where = `${spec.id} / ${name} / ${c.name}`;

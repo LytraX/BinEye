@@ -483,6 +483,38 @@ INPUTS = {
 
 # ---- checking and writing -----------------------------------------------------------------------
 
+def number_value(data):
+    """A wired parameter's number (ENGINE.md, "The number value"): a 4-byte header (kind: 0 an
+    integer, 1 a binary64; signed; the width in bits, little-endian) and its bytes. An int, or a
+    float"""
+    kind, signed, width = data[0], data[1], data[2] | (data[3] << 8)
+    body = data[4:4 + width // 8]
+    if kind == 1:
+        import struct
+        return struct.unpack("<d", body)[0]
+    return int.from_bytes(body, "little", signed=bool(signed))
+
+
+def wired(spec, ins):
+    """The case's wired parameters (task 133's wired.json: a number on a parameter's port) as
+    (params, refusal): an integer in the parameter's range is its value; out of range or a float is
+    what the engine refuses (`engine.errors.wiredRange`, `wiredFloat`), never clamped or rounded"""
+    ports = {q["id"]: q for q in spec["params"] if q.get("port", {}).get("type") == "number"}
+    params, refusal = {}, None
+    for k in list(ins):
+        if k not in ports:
+            continue
+        n = number_value(ins.pop(k))
+        q = ports[k]
+        if isinstance(n, float):
+            refusal = refusal or ("engine.errors.wiredFloat", k)
+        elif not int(q["min"]) <= n <= int(q["max"]):
+            refusal = refusal or ("engine.errors.wiredRange", k)
+        else:
+            params[k] = n
+    return params, refusal
+
+
 def defaults(spec):
     out = {}
     for q in spec["params"]:
@@ -524,12 +556,34 @@ def main():
                 text = f.read()
             changed = False
             for case in doc["cases"]:
-                if "out" not in case or case.get("oracle") is False:
+                if case.get("oracle") is False:
                     continue
                 params = defaults(spec)
                 for k, v in case.get("params", {}).items():
                     params[k] = value(v, vdir) if isinstance(v, dict) else v
                 ins = {k: value(v, vdir) for k, v in case["in"].items()}
+                # A number wired to a parameter's port (task 133's wired.json) is its value, or
+                # the engine's refusal
+                wired_params, refusal = wired(spec, ins)
+                params.update(wired_params)
+                if "out" not in case:
+                    # A refusal the oracle can decide: a wired number out of range or a float
+                    err = case.get("error")
+                    if isinstance(err, dict) and err.get("key") in (
+                        "engine.errors.wiredRange",
+                        "engine.errors.wiredFloat",
+                    ):
+                        checked += 1
+                        where = f"{spec['id']} / {name} / {case['name']}"
+                        named = err.get("values", {}).get("name")
+                        if not refusal or refusal[0] != err["key"] or refusal[1] != named:
+                            failures += 1
+                            print(f"DIFFERENT {where}: {refusal!r}, not {err['key']}")
+                    continue
+                if refusal:
+                    failures += 1
+                    print(f"DIFFERENT {spec['id']} / {name} / {case['name']}: refused {refusal!r}")
+                    continue
                 got = fn(params, ins)
                 want = case["out"]["out"]
                 where = f"{spec['id']} / {name} / {case['name']}"
