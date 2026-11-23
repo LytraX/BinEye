@@ -13,8 +13,9 @@ import type { ConnectionPointDefinition, PortGlyph } from '@features/node-canvas
 import type { TranslationKey } from '@i18n';
 import { opText, opTitle, specOf, type OpSpec } from '@/bitsmixer/engine/ops';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import type { OpNode as OpNodeModel } from '@/bitsmixer/stores/types';
-import { useWiredSource } from './use-wired-source';
+import { usePortHead, useWiredSource } from './use-wired-source';
 import { formatSize } from '@/bitsmixer/utils/format';
 import { BmNodeFrame, type BmNodeProps } from './bm-node-frame';
 import { categoryColor } from './node-look';
@@ -26,7 +27,7 @@ import { flowOf, missingInput, outputTypeOf } from '@/bitsmixer/stores/ports';
 import { isList, itemOf, takesListWhole } from '@shared/bitsmixer/list-types';
 import { useListFacts } from '@/bitsmixer/features/lists/use-list';
 import { itemsWord } from '@/bitsmixer/features/lists/list-strip';
-import { isScalar } from '@/bitsmixer/utils/value-text';
+import { isScalar, numberValueShown } from '@/bitsmixer/utils/value-text';
 import { ScalarSummary } from './scalar-value';
 import { QueryField, countText } from '@/bitsmixer/features/query/query-field';
 import { QUERY_OP, useQueryCount } from '@/bitsmixer/features/query/use-query-count';
@@ -341,6 +342,33 @@ function QueryStripsOn({
   );
 }
 
+/**
+ * A record of matches beside a Count (task 132: Find all's and Find bytes' Matches): its strip says
+ * how many, from the Count output's own value, as Query's does (the record's bytes start with the
+ * whole input, which would say nothing)
+ */
+const MatchesStrip = React.forwardRef<
+  HTMLDivElement,
+  { nodeId: string; opId: string; port: string; first: boolean; idleText?: string }
+>(function MatchesStrip({ nodeId, opId, port, first, idleText }, ref) {
+  const { t } = useTranslation();
+  const result = useEngineStore(s => s.results[nodeId]);
+  const ready = !!result && !result.error && result.state !== 'error';
+  const count = usePortHead(ready ? nodeId : null, 'count');
+  const n = count ? numberValueShown(count.head) : null;
+  const summary =
+    n !== null ? t('tools.bitsmixer.nodes.query.matches', { count: Number(n), n }) : undefined;
+  return (
+    <ResultStrip
+      ref={ref}
+      nodeId={nodeId}
+      opId={opId}
+      {...(first ? {} : { port })}
+      {...(idleText !== undefined ? { idleText } : summary !== undefined ? { summary } : {})}
+    />
+  );
+});
+
 function OpBody({
   node,
   spec,
@@ -529,12 +557,28 @@ function OpBody({
               opId={spec.id}
               {...(pair ? { idleText: t('tools.bitsmixer.bypass.noValue') } : {})}
             />
+          ) : p.type === 'record' &&
+            spec.outputs.some(o => o.id === 'count' && o.type === 'number') ? (
+            <MatchesStrip
+              key={p.id}
+              ref={anchorRefs.get(p.id) as React.Ref<HTMLDivElement>}
+              nodeId={node.id}
+              opId={spec.id}
+              port={p.id}
+              first={p.id === spec.outputs[0].id}
+              {...(pair && p.id !== pair.to
+                ? { idleText: t('tools.bitsmixer.bypass.noValue') }
+                : {})}
+            />
           ) : (
             <ResultStrip
               key={p.id}
               ref={anchorRefs.get(p.id) as React.Ref<HTMLDivElement>}
               nodeId={node.id}
               opId={spec.id}
+              // Each output its own value (task 132): another output than the first is read by
+              // its own window (Find all's Values and Count, Find bytes' Matches)
+              {...(p.id !== spec.outputs[0].id ? { port: p.id } : {})}
               {...(pair && p.id !== pair.to
                 ? { idleText: t('tools.bitsmixer.bypass.noValue') }
                 : {})}

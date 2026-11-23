@@ -255,6 +255,24 @@ export default {
       loading: 'Reading…',
       resize: 'Drag to resize',
     },
+    // A regex op's pattern (task 132): the field, its templates' menu
+    regex: {
+      templates: {
+        button: 'Templates',
+        title: 'Click one to fill in the pattern and its flags; you can edit it after',
+        groups: {
+          comments: 'Comments',
+          data: 'Data',
+        },
+        flags: 'with {{flags}}',
+        flag: {
+          ignoreCase: 'Ignore case',
+          multiLine: 'Multi-line',
+          dotAll: 'Dot matches newline',
+        },
+      },
+      placeholder: 'A pattern, or a template from the menu',
+    },
     // The Query node's own field (task 121): the op's texts are its texts.en.json
     // A parser's Comments output (task 127): its port's row
     comments: {

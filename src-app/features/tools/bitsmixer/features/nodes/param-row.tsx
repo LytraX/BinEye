@@ -13,6 +13,7 @@ import type { BmParam } from '@shared/bitsmixer/client/types';
 import { AmountStepper } from '@ui/controls/amount-stepper/amount-stepper';
 import { BytesField } from '@ui/controls/bytes-field/bytes-field';
 import { TextField } from '@ui/controls/text-field/text-field';
+import { RegexField } from './regex-field';
 import { alphabetProblem } from '@shared/bitsmixer/alphabet';
 import { bytesToHex } from '@ui/controls/bytes-field/bytes-value';
 import { Segmented } from '@ui/controls/segmented/segmented';
@@ -278,6 +279,17 @@ const ParamRowComponent = forwardRef<HTMLDivElement, ParamRowProps>(function Par
       );
       break;
     }
+    case 'regex':
+      control = (
+        <RegexField
+          nodeId={nodeId}
+          opId={opId}
+          param={param.id}
+          value={typeof value === 'string' ? value : ''}
+          label={label}
+        />
+      );
+      break;
     case 'encoding':
       control = (
         <EncodingPicker
@@ -312,7 +324,10 @@ const ParamRowComponent = forwardRef<HTMLDivElement, ParamRowProps>(function Par
       ref={ref}
       data-bm-param={param.id}
       className={
-        param.control === 'bytes' || param.control === 'number' || param.control === 'text'
+        param.control === 'bytes' ||
+        param.control === 'number' ||
+        param.control === 'text' ||
+        param.control === 'regex'
           ? styles.rowTall
           : styles.row
       }

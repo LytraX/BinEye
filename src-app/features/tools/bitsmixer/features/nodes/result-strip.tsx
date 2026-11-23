@@ -21,6 +21,7 @@ import { firstLine, formatSize, hexPairs } from '@/bitsmixer/utils/format';
 import { isScalar } from '@/bitsmixer/utils/value-text';
 import { nodeTitle } from './node-look';
 import { ScalarSummary } from './scalar-value';
+import { usePortHead } from './use-wired-source';
 import { useRecordFacts, type RecordFacts } from './record-facts';
 import { RecordChip } from './record-in-view';
 import { HtmlErrorsNote } from './html-errors-note';
@@ -82,16 +83,13 @@ const ResultStripComponent = forwardRef<HTMLDivElement, ResultStripProps>(functi
   // whose bytes start with the text it was parsed from (ENGINE.md, "Records")
   // The sheet's type (task 131): an output that follows its input (Item at, Join) is text when
   // that's text
-  const outType = opId
-    ? port === undefined
-      ? listType
-      : specOf(opId)?.outputs[0]?.type
-    : undefined;
+  // Another output's own type (task 132: Find all's Count, Find bytes' Matches), not the first's
+  const outType = opId ? listType : undefined;
   const isText = outType === 'text' || outType === 'record';
   // A record's size is its format and items, the sizes on hover (task 124 fix 1)
   const facts = useRecordFacts(
     nodeId,
-    outType === 'record' && summary === undefined && !listOut,
+    outType === 'record' && summary === undefined && !listOut && !otherPort,
     false
   );
   const valueReady = !!result && !result.error && result.state !== 'error';
@@ -100,6 +98,14 @@ const ResultStripComponent = forwardRef<HTMLDivElement, ResultStripProps>(functi
     otherPort ? port : undefined,
     listOut && (otherPort ? !noInput : valueReady)
   );
+  // Another output that isn't a list (task 132): its own first bytes and size, by its own window;
+  // the strip's result is the node's first output's
+  const portHead = usePortHead(
+    otherPort && !listOut && valueReady ? nodeId : null,
+    otherPort && !listOut ? (port ?? null) : null
+  );
+  const shown =
+    otherPort && !listOut ? (result && portHead ? { ...result, ...portHead } : undefined) : result;
 
   let content: React.ReactNode;
   let tone: string | undefined;
@@ -140,15 +146,16 @@ const ResultStripComponent = forwardRef<HTMLDivElement, ResultStripProps>(functi
     content = <span className={styles.stripText}>{summary}</span>;
   } else if (listOut && (result || otherPort)) {
     content = <ListStripContent list={list} lift={result?.lift} opId={opId} />;
-  } else if (result && isScalar(outType) && result.head.length > 0) {
+  } else if (shown && isScalar(outType) && shown.head.length > 0) {
     // A number or a bool (task 131 fix 1): its value, never its internal bytes
     content = (
       <>
-        <ScalarSummary type={outType} bytes={result.head} className={styles.stripText} />
-        <PassNoteText facts={result.repeat} />
+        <ScalarSummary type={outType} bytes={shown.head} className={styles.stripText} />
+        <PassNoteText facts={shown.repeat} />
       </>
     );
-  } else if (result) {
+  } else if (shown) {
+    const result = shown;
     const size =
       result.size !== null
         ? formatSize(result.size)

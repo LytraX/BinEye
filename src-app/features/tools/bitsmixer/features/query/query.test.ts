@@ -78,12 +78,15 @@ describe('the Query node (task 121)', () => {
   });
 
   it('takes every parser the specs have, and no op that reads a record or makes none', () => {
+    // Find all and Find bytes too (task 132): their Matches record starts with their input
     expect([...parserOpIds()].sort()).toEqual([
+      'bytes.find.find',
       'parse.html.parse',
       'parse.json.parse',
       'parse.toml.parse',
       'parse.xml.parse',
       'parse.yaml.parse',
+      'text.regex.find',
     ]);
     // A decoder's bytes, a record's reader: the walk stops at them
     const s: BmSheet = {

@@ -22,7 +22,7 @@ export interface WiredValue {
 }
 
 /** An output's first bytes, by its own window: for an output that isn't the node's first */
-function usePortHead(node: string | null, port: string | null): WiredValue | null {
+export function usePortHead(node: string | null, port: string | null): WiredValue | null {
   const valueKey = useValueKey(node);
   const [value, setValue] = useState<WiredValue | null>(null);
   useEffect(() => {
